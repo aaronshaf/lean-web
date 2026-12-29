@@ -1,5 +1,5 @@
+import Wasm.Test.Large
 import Wasm.Test.Never
-import Wasm.Undefined
 import Wasm.Utf8
 
 /-!
@@ -49,6 +49,107 @@ theorem from_the_last_is_refused : ¬Reads fun clauses => firstTaken clauses.rev
 /-- spec 016 FR1: and so is one that only tries the first clause. -/
 theorem only_the_first_is_refused : ¬Reads fun clauses => firstTaken (clauses.take 1) := fun h =>
   absurd (h .I8 .S 255 0).1 (by decide +kernel)
+
+/-! ## What is too large for examples -/
+
+/-- What `growing_a_table` says of a function. -/
+def GrowsTables (grow : TableInst → Nat → Ref → Option TableInst) : Prop := ∀ table n r, grow table n r =
+  if (∀ j ∈ table.TYPE.limits.u64?, table.REFS.length + n ≤ j.toNat) ∧ table.REFS.length + n ≤ mostElements table.TYPE.addrtype then
+    some { TYPE := .mk table.TYPE.addrtype (.mk (BitVec.ofNat 64 (table.REFS.length + n)) table.TYPE.limits.u64?) table.TYPE.reftype
+           REFS := table.REFS ++ List.replicate n r }
+  else none
+
+/-- spec 016 FR1: ours does that. -/
+theorem grows_tables : GrowsTables Spec.growtable := growing_a_table
+
+/-- A growing that asks for the table's own limit only. -/
+def growingWithoutAddresses (table : TableInst) (n : Nat) (r : Ref) : Option TableInst :=
+  if ∀ j ∈ table.TYPE.limits.u64?, table.REFS.length + n ≤ j.toNat then
+    some { TYPE := .mk table.TYPE.addrtype (.mk (BitVec.ofNat 64 (table.REFS.length + n)) table.TYPE.limits.u64?) table.TYPE.reftype
+           REFS := table.REFS ++ List.replicate n r }
+  else none
+
+/-- spec 016 FR1: it is refused: a table with addresses of 32 bits has no 2^32 elements. -/
+theorem growing_without_addresses_is_refused : ¬GrowsTables growingWithoutAddresses := fun h => by
+  have := h { TYPE := .mk .I32 (.mk 0 none) (.REF none .FUNC), REFS := [] } (2 ^ 32) (.REF_FUNC_ADDR 0)
+  rw [growingWithoutAddresses, ite_eq_left (by simp), ite_eq_right (by simp [mostElements])] at this
+  exact Option.some_ne_none _ this
+
+/-- What `growing_a_memory` says of a function. -/
+def GrowsMemories (grow : MemInst → Nat → Option MemInst) : Prop :=
+  ∀ (addresses : AddrType) (least : U64) (most : Option U64) (bytes : List Byte) (n : Nat),
+    grow { TYPE := .PAGE addresses (.mk least most), BYTES := bytes } n =
+      if 65536 ∣ bytes.length ∧ (∀ j ∈ most, bytes.length / 65536 + n ≤ j.toNat) ∧ bytes.length / 65536 + n ≤ mostPages addresses then
+        some { TYPE := .PAGE addresses (.mk (BitVec.ofNat 64 (bytes.length / 65536 + n)) most)
+               BYTES := bytes ++ List.replicate (n * 65536) 0 }
+      else none
+
+/-- spec 016 FR1: ours does that. -/
+theorem grows_memories : GrowsMemories Spec.growmem := growing_a_memory
+
+/-- spec 016 FR1: one that adds bytes where pages are asked for is refused, and so is one that never grows. -/
+theorem growing_by_bytes_is_refused :
+    (¬GrowsMemories fun memory n => some { memory with BYTES := memory.BYTES ++ List.replicate n 0 }) ∧ ¬GrowsMemories fun _ _ => none := by
+  constructor <;> intro h <;> have := h .I32 0 none [] 1 <;> rw [ite_eq_left (by simp [mostPages])] at this
+  · have := congrArg (·.map (·.BYTES.length)) this
+    simp [-List.reduceReplicate] at this
+  · exact Option.some_ne_none _ this.symm
+
+/-- What `allocating_a_memory` says of a function. -/
+def AllocatesMemories (allocate : Store → MemType → Store × MemAddr) : Prop :=
+  ∀ (s : Store) (addresses : AddrType) (least : U64) (most : Option U64), allocate s (.PAGE addresses (.mk least most)) =
+    ({ s with MEMS := s.MEMS ++ [{ TYPE := .PAGE addresses (.mk least most), BYTES := List.replicate (least.toNat * 65536) 0 }] },
+      s.MEMS.length)
+
+/-- spec 016 FR1: ours does that. -/
+theorem allocates_memories : AllocatesMemories Spec.allocmem := allocating_a_memory
+
+/-- spec 016 FR1: a new memory without its pages is refused. -/
+theorem allocating_nothing_is_refused :
+    ¬AllocatesMemories fun s type => ({ s with MEMS := s.MEMS ++ [{ TYPE := type, BYTES := [] }] }, s.MEMS.length) := fun h => by
+  have := congrArg (fun p => p.1.MEMS.map (·.BYTES.length)) (h ⟨[], [], [], [], [], [], [], [], [], []⟩ .I32 1 none)
+  simp [-List.reduceReplicate] at this
+
+/-- What `division_has_no_result` says of a function. -/
+def Traps (divide : (N : Nat) → Sx → iN N → iN N → Option (Option (iN N))) : Prop :=
+  ∀ N sx i_1 i_2, divide N sx i_1 i_2 = some none ↔ i_2.toNat = 0 ∨ (sx = .S ∧ i_1.toInt = -2 ^ (N - 1) ∧ i_2.toInt = -1)
+
+/-- spec 016 FR1: ours does that. -/
+theorem division_traps : Traps Spec.idiv_ := division_has_no_result
+
+/-- spec 016 FR1: one that only traps for the divisor 0 is refused. -/
+theorem trapping_for_zero_only_is_refused : ¬Traps fun _ _ _ i_2 => if i_2.toNat = 0 then some none else some (some 0) := fun h =>
+  absurd ((h 32 .S (BitVec.ofNat 32 0x80000000) (BitVec.ofNat 32 0xFFFFFFFF)).mpr (by decide +kernel)) (by decide +kernel)
+
+/-- What `relaxed_swizzle_lane` says of a function. -/
+def Swizzles (swizzle : Choices → (N : Nat) → List (iN N) → iN N → Option (iN N)) : Prop :=
+  ∀ (P : Choices) {N : Nat} (cs : List (iN N)) (i : iN N), swizzle P N cs i =
+    if i.toNat < cs.length then cs[i.toNat]?
+    else if i.toInt < 0 then some 0
+    else if cs = [] then none
+    else (cs[i.toNat % cs.length]?).bind fun c => Spec.relaxed2 P P.R_swizzle 0 c
+
+/-- spec 016 FR1: ours does that. -/
+theorem relaxed_swizzles : Swizzles Spec.irelaxed_swizzle_lane_ := relaxed_swizzle_lane
+
+/-- A profile that chooses the second result of each relaxed operation. -/
+def secondResults : Choices where
+  ND := true
+  R_fmadd := ⟨1, by decide⟩
+  R_fmax := ⟨1, by decide⟩
+  R_fmin := ⟨1, by decide⟩
+  R_idot := ⟨1, by decide⟩
+  R_idot_add := ⟨1, by decide⟩
+  R_iq15mulr := ⟨1, by decide⟩
+  R_laneselect := ⟨1, by decide⟩
+  R_swizzle := ⟨1, by decide⟩
+  R_trunc_s := ⟨1, by decide⟩
+  R_trunc_u := ⟨1, by decide⟩
+  dots := ()
+
+/-- spec 016 FR1: the swizzle that is not relaxed is refused: it gives 0 where a profile may choose the lane of the index modulo their number. -/
+theorem the_plain_swizzle_is_refused : ¬Swizzles fun _ => Spec.iswizzle_lane_ := fun h =>
+  absurd (h secondResults (N := 8) [7] 1) (by decide +kernel)
 
 /-! ## What always holds -/
 
@@ -108,20 +209,13 @@ theorem one_type_for_each_definition_is_refused :
   obtain rfl := Option.some.inj h1
   exact absurd h2 (by decide)
 
-/-- A growing that asks for the table's own limit only. -/
-def growingWithoutAddresses (table : TableInst) (n : Nat) (r : Ref) : Option TableInst :=
-  if ∀ j ∈ table.TYPE.limits.u64?, table.REFS.length + n ≤ j.toNat then
-    some { TYPE := .mk table.TYPE.addrtype (.mk (BitVec.ofNat 64 (table.REFS.length + n)) table.TYPE.limits.u64?) table.TYPE.reftype
-           REFS := table.REFS ++ List.replicate n r }
-  else none
-
 /-- What `growing_too_far` says of a function. -/
 def StopsAt64Bits (grow : TableInst → Nat → Ref → Option TableInst) : Prop := ∀ table r, grow table (2 ^ 64) r = none
 
 /-- spec 016 FR1: ours does that. -/
 theorem stops_at_64_bits : StopsAt64Bits Spec.growtable := growing_too_far
 
-/-- spec 016 FR1: a growing that asks for the table's own limit only is refused. -/
+/-- spec 016 FR1: the growing that asks for the table's own limit only is refused by this, too. -/
 theorem growing_for_ever_is_refused : ¬StopsAt64Bits growingWithoutAddresses := fun h => by
   have := h { TYPE := .mk .I64 (.mk 0 none) (.REF none .FUNC), REFS := [] } (.REF_FUNC_ADDR 0)
   rw [growingWithoutAddresses, ite_eq_left (by simp)] at this

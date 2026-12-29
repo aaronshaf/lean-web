@@ -9,6 +9,7 @@ mod exp;
 mod fun;
 mod gram;
 mod hand;
+mod mutants;
 mod names;
 mod pat;
 mod rel;
@@ -19,7 +20,7 @@ mod values;
 
 pub use decl::{Generated, generate};
 pub use examples::{Examples, show};
-pub use hand::Status;
+pub use hand::{Status, not_found};
 
 use spectec::il::{DecD, DefK, Id};
 

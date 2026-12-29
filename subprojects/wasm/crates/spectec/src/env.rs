@@ -94,8 +94,9 @@ pub enum Outcome {
 /// What the evaluator did.
 #[derive(Debug, Default)]
 pub struct Trace {
-    /// How many expressions it reduced.
+    /// How many expressions it reduced, and after how many it stops with an error, if not 0.
     pub steps: Cell<u64>,
+    pub limit: Cell<u64>,
     /// The clauses that it came to, by the function and their places, and what became of them.
     pub outcomes: RefCell<BTreeSet<(Name, usize, Outcome)>>,
     /// Why the last premise failed.

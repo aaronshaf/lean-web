@@ -2,8 +2,9 @@
 //! official tool's, and it shares nothing with the translation to Lean but the source: each example says that the two agree,
 //! and the build fails where they do not.
 //!
-//! The search goes on while something is left that no example has: a choice for one of the arguments (`values`), or something that
-//! can become of a clause. What is left at the end is in [`Examples`], which `gen --coverage` prints.
+//! The search goes on while something is left that no example has: a choice for one of the arguments (`values`), something that can
+//! become of a clause, or a mistake that no example would find (`mutants`). What is left at the end is in [`Examples`], which
+//! `gen --coverage` prints.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -16,6 +17,7 @@ use spectec::subst::Subst;
 use super::defining::{defining, defining_type};
 use super::exp::{Cx, Fun, Lang, app, infix};
 use super::hand;
+use super::mutants::{Mutant, mutants};
 use super::parameter_type;
 use super::types::vars_of_args;
 use super::values::{Known, Values};
@@ -51,6 +53,9 @@ pub struct Examples {
     /// How many choices there were for their arguments, and those that no example has.
     pub choices: usize,
     pub not_used: Vec<(Name, String)>,
+    /// How many single changes of these functions there are where the evaluator can compute them, and those that no example sees.
+    pub mutants: usize,
+    pub not_found: Vec<(Name, usize, String)>,
 }
 
 /// Examples of every function that can be computed. `last` is the module that has all functions.
@@ -86,7 +91,13 @@ pub fn examples(lang: &Lang, last: &str, source: &Source) -> Result<Examples> {
             wanted: &mine.iter().filter(|fate| reason(fate).is_none()).cloned().collect(),
             seen: &mut seen,
             known: &known,
+            // The one that is written by hand has a theorem that says of all characters what these would.
+            mutants: (0..def.clauses.len())
+                .filter(|i| hand::defined(x).is_none() && !hidden.contains_key(&(x.clone(), *i)))
+                .flat_map(|i| mutants(&env, x, i))
+                .collect(),
         };
+        let count = search.mutants.len();
         let given = source.given.iter().filter(|(f, _)| f == x).map(|(_, args)| args.clone());
         let (mut found, choices, not_used) = search.run(given.collect())?;
         if found.is_empty() {
@@ -98,6 +109,8 @@ pub fn examples(lang: &Lang, last: &str, source: &Source) -> Result<Examples> {
             if !found.iter().any(|example| !example.ends_with("= none := by compute\n")) {
                 out.errors.push(format!("${x} has no example with a result"));
             }
+            out.mutants += count;
+            out.not_found.extend(search.mutants.into_iter().map(|m| (x.clone(), m.clause, m.what)));
             out.choices += choices;
             out.not_used.extend(not_used.into_iter().map(|c| (x.clone(), c)));
             possible.extend(mine);
@@ -115,11 +128,27 @@ pub fn examples(lang: &Lang, last: &str, source: &Source) -> Result<Examples> {
     for fate in seen.iter().filter(|(x, i, outcome)| hand::never(x, *i, *outcome).is_some()) {
         out.errors.push(format!("an example shows what is said to be impossible: {}", show(fate)));
     }
+    let mut left: BTreeMap<(&str, usize), Vec<&str>> = BTreeMap::new();
     if source.is_whole {
         for fate in hand::impossible().filter(|fate| !possible.contains(fate)) {
             out.errors.push(format!(
                 "there is no clause any more where it has to be impossible that {}",
                 show(&fate)
+            ));
+        }
+        left.extend(hand::with_mistakes().map(|clause| (clause, vec![])));
+    }
+    for (x, i, what) in &out.not_found {
+        left.entry((x, *i)).or_default().push(what);
+    }
+    for ((x, i), what) in left {
+        let expected = hand::not_found(x, i).map_or(0, |(n, _)| n);
+        if what.len() != expected {
+            let list = what.iter().map(|what| format!("\n    {what}")).collect::<String>();
+            let n = what.len();
+            out.errors.push(format!(
+                "clause {} of {x}: no example finds {n} mistakes, and not {expected}:{list}",
+                i + 1
             ));
         }
     }
@@ -259,6 +288,8 @@ struct Search<'a> {
     /// What an example shows, of any function.
     seen: &'a mut BTreeSet<Fate>,
     known: &'a Known,
+    /// Single changes of the function that no example has seen yet.
+    mutants: Vec<Mutant>,
 }
 
 impl Search<'_> {
@@ -274,7 +305,14 @@ impl Search<'_> {
         let mut given = given.into_iter();
         let mut last = 0;
         for turn in 0.. {
-            let done = !values.has_more() && self.wanted.is_subset(self.seen) && found[0] >= WANTED[0];
+            let done = !values.has_more()
+                && self.wanted.is_subset(self.seen)
+                && found[0] >= WANTED[0]
+                && self.mutants.iter().all(|m| hand::not_found(self.x, m.clause).is_some())
+                && (0..self.env.defs[self.x].clauses.len()).all(|i| {
+                    let expected = hand::not_found(self.x, i).map_or(0, |(n, _)| n);
+                    self.mutants.iter().filter(|m| m.clause == i).count() <= expected
+                });
             // What the evaluator cannot compute stays so.
             let hopeless = self.open && out.is_empty() && turn > HOPELESS;
             if turn > 0 && done || hopeless || turn > last + PATIENCE || trace.steps.get() > STEPS {
@@ -288,6 +326,7 @@ impl Search<'_> {
                 continue;
             };
             trace.outcomes.borrow_mut().clear();
+            let before = trace.steps.get();
             let DefEntry { typ, .. } = &*self.env.defs[self.x];
             let call = exp(CallE(id(self.x, NO_REGION), args.clone()), NO_REGION, s.typ(typ));
             let (result, defined) = self.env.reduce_exp(false, &call).map_err(|e| anyhow!("{e}"))?;
@@ -300,9 +339,14 @@ impl Search<'_> {
             };
             let shown = std::mem::take(&mut *trace.outcomes.borrow_mut());
             let given = if which == 0 { Some(&result) } else { None };
+            let steps = trace.steps.get();
+            let x = self.x;
+            let finds = |m: &Mutant| m.is_seen(x, &call, (given, steps - before), &shown);
             let is_new =
                 found[which] < WANTED[which] || values.is_new() || !shown.is_subset(self.seen) || is_given;
+            let is_new = is_new || self.mutants.iter().any(finds);
             if !is_new {
+                trace.steps.set(steps);
                 continue;
             }
             let text = self.text(&call, &args, given)?;
@@ -311,6 +355,8 @@ impl Search<'_> {
             }
             found[which] += 1;
             last = turn;
+            self.mutants.retain(|m| !finds(m));
+            trace.steps.set(steps);
             values.use_them();
             self.seen.extend(shown);
             out.push(text);

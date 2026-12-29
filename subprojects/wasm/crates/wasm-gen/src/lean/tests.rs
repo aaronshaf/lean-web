@@ -326,3 +326,18 @@ fn a_function_has_an_example_with_a_result() {
     let found = generate("syntax n = nat\ndef $f(n) : n\ndef $f(n) = $(n - (n + 1))").errors;
     assert!(found.contains(&"$f has no example with a result".to_string()), "{found:?}");
 }
+
+/// spec 016 FR1: a function whose examples would let a single mistake in one of its clauses pass stops the generator.
+#[test]
+fn a_mistake_that_no_example_finds_is_said() {
+    let errors = |text: &str| generate(text).errors.join("\n");
+    assert_eq!(errors("syntax n = nat\ndef $f(n, n) : n\ndef $f(n, m) = $(2 * n + m)"), "");
+    // The order of the two makes no difference.
+    let same = errors(
+        "syntax n = nat\ndef $f(n, n) : n\ndef $f(n, m) = $g(n, m)\ndef $g(n, n) : n\ndef $g(n, m) = $(n + m)",
+    );
+    assert_eq!(
+        same,
+        "clause 1 of f: no example finds 1 mistakes, and not 0:\n    the other order in $g(n, m)"
+    );
+}

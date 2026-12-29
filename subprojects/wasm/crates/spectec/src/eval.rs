@@ -250,6 +250,9 @@ impl Env {
     pub fn reduce_exp(&self, st: bool, e: &Exp) -> R<Exp> {
         if let Some(trace) = &self.trace {
             trace.steps.update(|n| n + 1);
+            if trace.limit.get() > 0 && trace.steps.get() > trace.limit.get() {
+                return error(e.at, "too many steps");
+            }
         }
         let mut ok = true;
         let r = |e1: &Exp| self.reduce_exp(st, e1);

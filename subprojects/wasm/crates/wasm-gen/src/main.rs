@@ -77,6 +77,8 @@ fn run(args: &[String]) -> Result<bool> {
         fates - not_seen.len(),
         choices - not_used.len()
     );
+    let Examples { mutants, not_found, .. } = &generated.examples;
+    println!("  they find {} of {mutants} single mistakes in these functions", mutants - not_found.len());
     generated.errors.iter().for_each(|e| println!("{e}"));
     let mut good = generated.errors.is_empty();
     if check {
@@ -118,6 +120,10 @@ fn show_coverage(generated: &Generated) {
     without.iter().for_each(|(name, why)| println!("no example {name}: {why}"));
     not_seen.iter().for_each(|(fate, why)| println!("no example where {}: {why}", lean::show(fate)));
     not_used.iter().for_each(|(name, choice)| println!("no example of {name} with {choice}"));
+    for (name, i, what) in &generated.examples.not_found {
+        let why = lean::not_found(name, *i).map_or("", |(_, why)| why);
+        println!("no example finds in clause {} of {name}: {what} ({why})", i + 1);
+    }
 }
 
 fn write(generated: &Generated) -> Result<()> {
