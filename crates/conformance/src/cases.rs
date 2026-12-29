@@ -344,6 +344,17 @@ done
             std::fs::write(root.join("program"), PROGRAM).unwrap();
             let is_program = std::fs::Permissions::from_mode(0o755);
             std::fs::set_permissions(root.join("program"), is_program).unwrap();
+            // Another test may have started a program while this file was open for writing. That one has it open too, until it has become its
+            // program, and nobody can run a file that is open for writing: "Text file busy". So wait until it can be run.
+            let is_busy = || {
+                let ran = std::process::Command::new(root.join("program"))
+                    .stdin(std::process::Stdio::null())
+                    .status();
+                ran.is_err_and(|why| why.kind() == std::io::ErrorKind::ExecutableFileBusy)
+            };
+            while is_busy() {
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
             Place(root)
         }
 

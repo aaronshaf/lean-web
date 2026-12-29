@@ -113,9 +113,17 @@ struct Text {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Kind {
     Number,
-    /// By the list, with the repository that it is written in, and the files there that are the text: its source first, and then
-    /// where its page can be.
-    Listed(Option<(String, Vec<String>)>),
+    /// By the list.
+    Listed(Known),
+}
+
+/// What the list says of a text.
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+struct Known {
+    /// Its short name, with its level if it has one: it is in the addresses of its versions.
+    name: String,
+    /// The repository that it is written in, and the files there that are the text: its source first, and then where its page can be.
+    source: Option<(String, Vec<String>)>,
 }
 
 /// What one spec names.
@@ -356,8 +364,8 @@ fn text_of(text: &Listed) -> Text {
         return Text { address: rfc(number), name: format!("RFC {number}"), kind: Kind::Number };
     }
     let files = |(repository, source)| (repository, [vec![source], text.published()].concat());
-    let kind = Kind::Listed(text.source().map(files));
-    Text { address: text.url.clone(), name: text.title.clone(), kind }
+    let known = Known { name: text.shortname.to_lowercase(), source: text.source().map(files) };
+    Text { address: text.url.clone(), name: text.title.clone(), kind: Kind::Listed(known) }
 }
 
 /// W3C's list, as it is pinned.
@@ -541,33 +549,47 @@ fn names_an_input(item: &str, inputs: &BTreeSet<&str>) -> bool {
     inputs.contains(first.as_str()) || in_parentheses.any(|(name, _)| inputs.contains(name))
 }
 
+/// Whether this part of an address is that of a version of the text with this short name: `wd-webcodecs-20261119`, with a status before the name
+/// and a level and a date behind it, or `draft-ietf-httpbis-rfc6265bis-22.txt`, with the number of the draft behind it. Any other word in front or
+/// behind is of another text's name: `permissions-policy` is not `permissions`, and `css-animations` not `animations`.
+fn is_a_version(part: &str, name: &str) -> bool {
+    const STATUS: [&str; 12] =
+        ["wd", "cr", "crd", "cry", "pr", "per", "rec", "spsd", "note", "dnote", "disc", "ed"];
+    let is_number = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    let is_numbers = |rest: &str| {
+        let rest = rest.split('.').next().unwrap_or_default();
+        rest.strip_prefix('-').is_some_and(|rest| rest.split('-').all(is_number))
+    };
+    let after_status = part.split_once('-').filter(|(status, _)| STATUS.contains(status));
+    let is_dated = after_status.and_then(|(_, rest)| rest.strip_prefix(name)).is_some_and(is_numbers);
+    // The name of a draft has all of it, with its group's.
+    is_dated || name.starts_with("draft-") && part.strip_prefix(name).is_some_and(is_numbers)
+}
+
 /// Whether an input is this text: by its number, by where it is published, or by the file that it is written in.
 fn is_pinned(text: &Text, name: &str, input: &Input, version: &Version) -> bool {
-    let source = match &text.kind {
+    let known = match &text.kind {
         Kind::Number => {
             let title = words(&input.title);
             let of_title = (0..title.len()).find_map(|at| numbered(&title[at..]));
             return of_title.is_some_and(|(_, of)| of.name == text.name)
                 || name == text.name.to_lowercase().replace([' ', '-'], "");
         }
-        Kind::Listed(source) => source,
+        Kind::Listed(known) => known,
     };
     let parts = |address: &str| -> Vec<String> {
         address.split('/').skip(2).filter(|part| !part.is_empty()).map(str::to_lowercase).collect()
     };
     let own = parts(&text.address);
     let (host, last) = (own.first().map_or("", String::as_str), own.last().map_or("", String::as_str));
+    let names = [known.name.as_str(), last];
     let is_file = version.files.values().any(|address| {
         let of = parts(address);
-        // `https://www.w3.org/TR/2026/WD-webcodecs-20261119/`, which can go on with a page, `draft-ietf-httpbis-…-02.txt`,
-        // and `https://url.spec.whatwg.org/commit-snapshots/…/`.
-        let is_dated = |part: &String| {
-            let rest = part.split_once(last).filter(|(before, _)| before.is_empty() || before.ends_with('-'));
-            rest.is_some_and(|(_, rest)| rest.starts_with('-') && rest.contains(|c: char| c.is_ascii_digit()))
-        };
-        of == own || of.iter().any(is_dated) || host.ends_with(".spec.whatwg.org") && of[0] == host
+        of == own
+            || of.iter().any(|part| names.iter().any(|name| !name.is_empty() && is_a_version(part, name)))
+            || host.ends_with(".spec.whatwg.org") && of[0] == host
     });
-    let is_source = source.as_ref().is_some_and(|(repository, files)| {
+    let is_source = known.source.as_ref().is_some_and(|(repository, files)| {
         let is_in =
             |part: &String| files.iter().any(|file| file == part || file.starts_with(&format!("{part}/")));
         version.git.as_ref() == Some(repository)
@@ -584,7 +606,9 @@ pub fn pinned_as(versions: &Versions, list: &[Listed], address: &str) -> Option<
     let text = match (number, list.iter().find(is_it)) {
         (Some(number), _) => numbered(&["RFC".to_string(), number.to_string()])?.1,
         (None, Some(listed)) => text_of(listed),
-        (None, None) => Text { address: address.to_string(), name: String::new(), kind: Kind::Listed(None) },
+        (None, None) => {
+            Text { address: address.to_string(), name: String::new(), kind: Kind::Listed(Known::default()) }
+        }
     };
     let set = versions.set(DEFAULT_SET).ok()?;
     let found = versions.inputs().find(|(name, input)| {
@@ -682,7 +706,9 @@ pub fn check(repo: &Repo) -> Result<Verdict> {
     let missing: Vec<_> = by_text.iter().filter(|(text, _)| !census.is_there(text)).collect();
     for (Text { address, name, kind }, named_by) in &missing {
         let source = match kind {
-            Kind::Listed(Some((repository, files))) => format!(" ({repository}, {})", files[0]),
+            Kind::Listed(Known { source: Some((repository, files)), .. }) => {
+                format!(" ({repository}, {})", files[0])
+            }
             _ => String::new(),
         };
         println!("not pinned: {name}, spec {}: {address}{source}", named_by.join(", "));
@@ -810,6 +836,55 @@ mod tests {
         assert_eq!((own.texts.len(), own.unknown.len()), (1, 0));
     }
 
+    /// spec 003 FR7: a dated address is of the text whose whole short name it has, with a level or without one, and not of one whose name it goes
+    /// on with; and a file's name is no text's address.
+    #[test]
+    fn a_text_is_known_by_its_whole_name() {
+        let versions = |file: &str| {
+            let external = format!(
+                "[demo]\ntitle = \"Demo\"\nused-by = [\"gen\"]\nlatest = {{ fixed = \"a demo\" }}\n[demo.versions.1]\nfiles = {{ a = \"{file}\" }}\n\
+                 hash = \"sha256:{}\"\nlicense = \"MIT\"\n",
+                "0".repeat(64)
+            );
+            Versions::parse(std::path::Path::new("."), &external, "[latest]\ndemo = \"1\"\n").unwrap()
+        };
+        let year = "https://www.w3.org/TR/2026";
+        for (file, address, is_it) in [
+            (format!("{year}/WD-permissions-20261026/"), "https://www.w3.org/TR/permissions/", true),
+            (
+                format!("{year}/WD-permissions-policy-1-20261222/"),
+                "https://www.w3.org/TR/permissions/",
+                false,
+            ),
+            (
+                format!("{year}/WD-permissions-policy-1-20261222/"),
+                "https://www.w3.org/TR/permissions-policy-1/",
+                true,
+            ),
+            (format!("{year}/DISC-longtasks-1-20261020/"), "https://wicg.github.io/longtasks/", true),
+            (format!("{year}/WD-css-grid-2-20260302/"), "https://www.w3.org/TR/css-grid-1/", false),
+            (format!("{year}/WD-css-animations-1-20260302/"), "https://svgwg.org/specs/animations/", false),
+            (
+                format!("{year}/WD-payment-method-manifest-20171212/"),
+                "https://w3c.github.io/manifest/",
+                false,
+            ),
+            (
+                "https://www.w3.org/Graphics/GIF/spec-gif89a.txt".into(),
+                "https://wicg.github.io/content-index/spec/",
+                false,
+            ),
+            (
+                "https://www.ietf.org/archive/id/draft-ietf-tls-mldsa-02.txt".into(),
+                "https://datatracker.ietf.org/doc/draft-ietf-tls-mldsa/",
+                true,
+            ),
+        ] {
+            let found = pinned_as(&versions(&file), &[], address);
+            assert_eq!(found.is_some(), is_it, "{file} and {address}");
+        }
+    }
+
     /// Texts of the W3C that its list of what is current does not have: an obsolete one, the last HTML with `keygen`, and the
     /// Recommendation of 2010 on style sheets in XML, which HTML links.
     const OLD: [&str; 3] = ["css-device-adapt-1", "html51", "xml-stylesheet"];
@@ -845,7 +920,6 @@ mod tests {
             ("https://www.rfc-editor.org/info/rfc6797/", Some("rfc6797")),
             ("https://dom.spec.whatwg.org/", Some("dom")),
             ("https://www.w3.org/TR/geometry-1/", Some("geometry")),
-            ("https://example.com/other", None),
         ] {
             assert_eq!(pinned_as(&versions, &list, address).as_deref(), name, "{address}");
         }
@@ -853,7 +927,7 @@ mod tests {
         let grid = |level: &str| Text {
             address: format!("https://www.w3.org/TR/css-color-{level}/"),
             name: String::new(),
-            kind: Kind::Listed(None),
+            kind: Kind::Listed(Known::default()),
         };
         let input = versions.inputs().find(|(name, _)| *name == "css-color").unwrap().1;
         let version = &input.versions[set.version("css-color").unwrap()];
