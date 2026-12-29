@@ -62,6 +62,7 @@ deriving instance ToExpr for Notation.Kind
 deriving instance ToExpr for Notation.Ty
 deriving instance ToExpr for Notation.AltPattern
 deriving instance ToExpr for Notation.ParamMode
+deriving instance ToExpr for Machine.Sameness
 deriving instance ToExpr for Machine.Exp
 deriving instance ToExpr for Machine.Test
 deriving instance ToExpr for Machine.Callee

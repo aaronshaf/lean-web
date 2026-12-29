@@ -3,10 +3,10 @@ import Ecma.Meta.Literal
 import EcmaEngine.Model
 
 /-!
-# The part of ES2026 that creates a realm, as a literal
+# Parts of ES2026 as literals
 
-The definitions that InitializeHostDefinedRealm (§9.3.1) uses, lowered, and the proof that they are the ones of the whole
-standard. `EcmaEngine.KernelTest` runs them. They are apart because the kernel checks a module with what it holds in memory
+The definitions that InitializeHostDefinedRealm (§9.3.1) uses, and those that compare two values (§7.2), lowered, and the proof that they are the
+ones of the whole standard. `EcmaEngine.KernelTest` and `EcmaEngine.ComparisonCorrect` run them. They are apart because the kernel checks a module with what it holds in memory
 (spec 003 FR4).
 -/
 
@@ -38,6 +38,10 @@ def used : List AlgId :=
   | .ok c => Meta.calledBy es2026 10000 c 0 []
   | .error _ => []
 
-literal_program Es2026 := lower Ecma.Gen.Es2026.program parser for used
+/-- The operations of §7.2 that compare two values, and those of the types that they call (`EcmaEngine.ComparisonCorrect`). -/
+def comparing : List AlgId := [n%"SameType", n%"SameValue", n%"SameValueZero", n%"IsStrictlyEqual", n%"SameValueNonNumber", n%"Number::sameValue",
+  n%"Number::sameValueZero", n%"Number::equal", n%"BigInt::equal"]
+
+literal_program Es2026 := lower Ecma.Gen.Es2026.program parser for (comparing ++ used.filter fun a => !comparing.contains a)
 
 end EcmaEngine.KernelTest

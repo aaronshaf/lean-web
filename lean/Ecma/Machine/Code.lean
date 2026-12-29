@@ -17,6 +17,18 @@ namespace Ecma.Machine
 
 open Notation
 
+/-- An operation of §7.2 that compares two values and does nothing else, so an expression can have it without a call. -/
+inductive Sameness where
+  /-- SameType (§7.2.7) -/
+  | type
+  /-- SameValue (§7.2.8) -/
+  | value
+  /-- SameValueZero (§7.2.9) -/
+  | valueZero
+  /-- IsStrictlyEqual (§7.2.13) -/
+  | strict
+deriving DecidableEq, Repr, Inhabited
+
 /-- An expression without calls. "Such that" conditions are loops, so they are not here either. -/
 inductive Exp where
   /-- The value of a local. -/
@@ -46,6 +58,8 @@ inductive Exp where
   /-- The early error rules of a parsed text, as Abstract Closures: for every Parse Node the rules apply to,
   in document order, the ones for its alternative (§17). -/
   | earlyErrors (root : Exp)
+  /-- SameValue(`a`, `b`) and the like: what the steps of that operation return (`EcmaEngine.ComparisonCorrect.gives_compared`). -/
+  | same (how : Sameness) (a b : Exp)
 deriving Inhabited
 
 /-- A condition without calls. -/

@@ -1,0 +1,89 @@
+import Ecma.Machine.Walk
+
+/-!
+# What one instruction does to the activations
+
+`GoesTo P H cx ag k fs σ fs' σ'` says that from the frames `fs` and the store `σ` a run comes to the frames `fs'` and the store `σ'` in `k` steps and
+changes nothing else, when `cx` is the execution context stack and `ag` the agent. Here it is said of each kind of instruction, for proofs that go
+through a piece of code instruction by instruction.
+-/
+
+namespace Ecma.Machine
+
+variable {M : Model} {H : HostOps M} {P : Program} {σ σ' σ'' : M.Store} {cx : List Ref} {ag : Ref}
+
+/-- From `fs` and `σ` a run comes to `fs'` and `σ'` in `k` steps, whatever the host's state, the number of steps and the choices are. -/
+def GoesTo (P : Program) (H : HostOps M) (cx : List Ref) (ag : Ref) (k : Nat) (fs : List (Frame M.toSorts)) (σ : M.Store)
+    (fs' : List (Frame M.toSorts)) (σ' : M.Store) : Prop :=
+  ∀ h m n cs, run (k + n) P H ⟨fs, cx, ag, σ, h, m⟩ cs = run n P H ⟨fs', cx, ag, σ', h, m + k⟩ cs
+
+theorem GoesTo.refl (fs : List (Frame M.toSorts)) : GoesTo P H cx ag 0 fs σ fs σ := fun h m n cs => by rw [Nat.zero_add, Nat.add_zero]
+
+theorem GoesTo.trans {j k : Nat} {fs fs' fs'' : List (Frame M.toSorts)} (h₁ : GoesTo P H cx ag j fs σ fs' σ')
+    (h₂ : GoesTo P H cx ag k fs' σ' fs'' σ'') : GoesTo P H cx ag (j + k) fs σ fs'' σ'' := fun h m n cs => by
+  rw [Nat.add_assoc, h₁ h m, h₂ h (m + j), Nat.add_assoc]
+
+/-- One step that goes on with other frames and another store only. -/
+theorem GoesTo.one {fs fs' : List (Frame M.toSorts)}
+    (hs : ∀ h m, step P H ⟨fs, cx, ag, σ, h, m⟩ = .next ⟨fs', cx, ag, σ', h, m + 1⟩) : GoesTo P H cx ag 1 fs σ fs' σ' := fun h m n cs => by
+  rw [Nat.add_comm 1 n]
+  simp only [run, hs]
+
+variable {a : AlgId} {pc : Nat} {p : Notation.StepPath} {L : Locals M} {dst : Nat} {below : List (Frame M.toSorts)}
+
+/-- The step at an instruction that is known. -/
+theorem step_at {i : Instr} (hf : fetch P a pc = some ⟨p, i⟩) (h : H.State) (m : Nat) :
+    step P H ⟨.alg a pc L dst :: below, cx, ag, σ, h, m⟩ =
+      seenByProgram P (m + 1) (exec a pc L dst below cx ag (m + 1) p H h ⟨P, below, cx, ag⟩ σ i) := by
+  show runLine P H a pc L dst below cx ag σ h m (fetch P a pc) = _
+  rw [hf]; rfl
+
+theorem goes_eval {d : Nat} {e : Exp} {v : Value M} (hf : fetch P a pc = some ⟨p, .eval d e⟩) (he : eval ⟨P, below, cx, ag⟩ L e σ = .ok v σ') :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1) (setLocal L d v) dst :: below) σ' :=
+  .one fun h m => by rw [step_at hf]; simp only [exec, he]; rfl
+
+theorem goes_yes {t : Test} {skip : Nat} (hf : fetch P a pc = some ⟨p, .branch t skip⟩) (ht : test ⟨P, below, cx, ag⟩ L t σ = .ok true σ') :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1) L dst :: below) σ' :=
+  .one fun h m => by rw [step_at hf]; simp only [exec, ht]; rfl
+
+theorem goes_no {t : Test} {skip : Nat} (hf : fetch P a pc = some ⟨p, .branch t skip⟩) (ht : test ⟨P, below, cx, ag⟩ L t σ = .ok false σ') :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1 + skip) L dst :: below) σ' :=
+  .one fun h m => by rw [step_at hf]; simp only [exec, ht]; rfl
+
+theorem goes_loop {back : Nat} (hf : fetch P a pc = some ⟨p, .loop back⟩) :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc - back) L dst :: below) σ :=
+  .one fun h m => by rw [step_at hf]; rfl
+
+theorem goes_next {x r skip : Nat} {v w : Value M} (hf : fetch P a pc = some ⟨p, .next x r skip⟩) (hr : (local? L r).visit = some (some (v, w))) :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1) (setLocal (setLocal L r w) x v) dst :: below) σ :=
+  .one fun h m => by rw [step_at hf]; simp only [exec, nextOf, hr]; rfl
+
+theorem goes_past {x r skip : Nat} (hf : fetch P a pc = some ⟨p, .next x r skip⟩) (hr : (local? L r).visit = some none) :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1 + skip) L dst :: below) σ :=
+  .one fun h m => by rw [step_at hf]; simp only [exec, nextOf, hr]; rfl
+
+theorem goes_assert {t : Test} (hf : fetch P a pc = some ⟨p, .assert t⟩) (ht : test ⟨P, below, cx, ag⟩ L t σ = .ok true σ') :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1) L dst :: below) σ' :=
+  .one fun h m => by rw [step_at hf]; simp only [exec, ht]; rfl
+
+theorem goes_ret {e : Exp} {v : Value M} {a' : AlgId} {pc' : Nat} {L' : Locals M} {dst' : Nat} (hf : fetch P a pc = some ⟨p, .ret e⟩)
+    (he : eval ⟨P, .alg a' pc' L' dst' :: below, cx, ag⟩ L e σ = .ok v σ') :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: .alg a' pc' L' dst' :: below) σ (.alg a' pc' (setLocal L' dst v) dst' :: below) σ' :=
+  .one fun h m => by rw [step_at hf]; simp only [exec, he]; rfl
+
+theorem goes_call {d : Nat} {f : AlgId} {args : List Exp} {vs vs' : List (Value M)} {q : Proc}
+    (hf : fetch P a pc = some ⟨p, .call d (.alg f) args⟩) (ha : evalArgs ⟨P, below, cx, ag⟩ L args σ = .ok vs σ') (hd : P.def? f = some (.proc q))
+    (hb : bindArgs false q.params vs σ' = .ok vs' σ'') :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg q.id 0 (initialLocals vs' q.size) d :: .alg a (pc + 1) L dst :: below) σ'' :=
+  .one fun h m => by
+    rw [step_at hf]
+    simp only [exec, ha]
+    show seenByProgram P (m + 1) (match P.def? f with
+      | some (.proc q) => started a pc L dst below cx ag h (m + 1) p q d (bindArgs false q.params vs σ')
+      | some .host => _
+      | none => _) = _
+    rw [hd]
+    show seenByProgram P (m + 1) (started a pc L dst below cx ag h (m + 1) p q d (bindArgs false q.params vs σ')) = _
+    rw [hb]; rfl
+
+end Ecma.Machine

@@ -365,6 +365,11 @@ def calleeOf (owner f : AlgId) : AlgId :=
   | true, true => everyDay
   | _, _ => f
 
+/-- The operations of §7.2 that compare two values and do nothing else. A call of one is part of an expression, so a condition about the
+elements of a List can have it and still be asked in one step. -/
+def sameness? (f : AlgId) : Option Sameness :=
+  find? f [(n%"SameType", .type), (n%"SameValue", .value), (n%"SameValueZero", .valueZero), (n%"IsStrictlyEqual", .strict)]
+
 /-- The meaning of a primitive whose arguments are lowered. Most are part of an expression. -/
 def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fun s =>
   match p with
@@ -592,7 +597,9 @@ def lowerExpr (c : Ctx) : Expr → L (Piece Exp)
     | (p, s) => match lowerExpr c i s with
       | (q, s) => combine c (ofTwo .index (.lit .undefined)) [p, q] s
   | .call a args, s => match lowerExprs c args s with
-    | (ps, s) => callInto c (.alg (calleeOf c.owner a)) ps s
+    | (ps, s) => match sameness? a with
+      | some how => combine c (ofTwo (.same how) (.lit .undefined)) ps s
+      | none => callInto c (.alg (calleeOf c.owner a)) ps s
   | .method r m args, s => match lowerExpr c r s with
     | (p, s) => match lowerExprs c args s with
       | (ps, s) => callInto c (.method m) (p :: ps) s

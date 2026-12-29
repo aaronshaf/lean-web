@@ -826,6 +826,36 @@ def andThen (rest : M.Store → Res M (List (Value M))) : Res M (Value M) → Re
   | .ok v σ => prependTo v (rest σ)
   | .fail why σ => .fail why σ
 
+/-- Whether a Number is *+0*𝔽 or *-0*𝔽. -/
+def isZero (x : M.Number) : Bool := M.numIs x (M.numOf (.int 0)) || M.numIs x M.numNegZero
+
+/-- Whether two values are of the same type of the language (SameType, §7.2.7). A value that is none of the language's has no type. -/
+def areOfOneType : Value M → Value M → Bool
+  | .undefined, .undefined | .null, .null | .bool _, .bool _ | .num _, .num _ | .big _, .big _ | .sym _, .sym _ | .str _, .str _ |
+    .obj _, .obj _ => true
+  | _, _ => false
+
+/-- What Number::sameValue, Number::sameValueZero and Number::equal (§6.1.6.1) return. -/
+def comparedNumbers (how : Sameness) (x y : M.Number) : Bool :=
+  match how with
+  | .type => true
+  | .value => M.numIs x y
+  | .valueZero => M.numIs x y || (isZero x && isZero y)
+  | .strict => !M.numIs x M.numNaN && !M.numIs y M.numNaN && (M.numIs x y || (isZero x && isZero y))
+
+/-- What an operation of §7.2 that compares two values returns. -/
+def compared (how : Sameness) (v w : Value M) : Bool :=
+  areOfOneType v w && match how, v, w with
+    | .type, _, _ => true
+    | how, .num x, .num y => comparedNumbers how x y
+    | _, v, w => isSame v w
+
+/-- The same, of evaluated expressions. -/
+def compareTwoValues (how : Sameness) : Res M (List (Value M)) → Res M (Value M)
+  | .ok [v, w] σ => .ok (.bool (compared how v w)) σ
+  | .ok _ σ => .fail (.stuck n%"not two values") σ
+  | .fail why σ => .fail why σ
+
 mutual
 /-- The value of an expression, and the store after it. -/
 def eval (E : Env M) (L : Locals M) : Exp → M.Store → Res M (Value M)
@@ -842,6 +872,7 @@ def eval (E : Env M) (L : Locals M) : Exp → M.Store → Res M (Value M)
   | .asCompletion e, σ => toCompletion (eval E L e σ)
   | .parse e g, σ => parseValues E (andThen (fun σ => andThen (.ok []) (eval E L g σ)) (eval E L e σ))
   | .earlyErrors e, σ => earlyErrorsOf E.prog (eval E L e σ)
+  | .same how a b, σ => compareTwoValues how (andThen (fun σ => andThen (.ok []) (eval E L b σ)) (eval E L a σ))
 /-- The values of expressions, from left to right. -/
 def evalAll (E : Env M) (L : Locals M) : List Exp → M.Store → Res M (List (Value M))
   | [], σ => .ok [] σ
