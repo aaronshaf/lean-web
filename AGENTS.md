@@ -2,7 +2,7 @@
 
 These rules apply to every contributor, human or agent. The specs in [specs/](specs/README.md) are the source of truth: this file summarizes them (mostly spec 002), and where the two differ, the specs win.
 
-**Status: M1, the foundations, holds; every subsystem is being built at once, in bulk** (spec 006 DEC-8). The checker, proofs about programs, causes and the effect kinds that only properties read come at the very end (spec 001 DEC-12). Start with [spec 001](specs/001-architecture/spec.md) (the shape of the project) and [spec 006](specs/006-milestones-and-lanes/spec.md) (milestones, lanes and who builds what), then the specs your lane owns.
+**Status: M1, the foundations, holds; a few subsystems are being built at a time, one agent each, each to complete, in bulk within each** (spec 006 DEC-8, DEC-9). The checker, proofs about programs, causes and the effect kinds that only properties read come at the very end (spec 001 DEC-12). Start with [spec 001](specs/001-architecture/spec.md) (the shape of the project) and [spec 006](specs/006-milestones-and-lanes/spec.md) (milestones, lanes and who builds what), then the specs your lane owns.
 
 ## Rule #1 — Correctness above all
 
@@ -15,7 +15,8 @@ These rules apply to every contributor, human or agent. The specs in [specs/](sp
 
 ## How to work
 
-- **Horizontal, in bulk** (vjeux, Dec 29 2026: "We want EVERYTHiNG so we need to schedule the work that way"): take the whole of your texts at once (every algorithm, table, production and section), transcribe or generate them in bulk, and work by construct across all of them. Examples, pages and tests measure; they never choose what comes next. Every subsystem is worked on now; milestones are checkpoints in any order, with only the front end, checker, proofs, speed layers and React after all of them. `cargo xtask coverage` counts what is done, and no landing may lower it (spec 002 FR18, spec 004 FR25, spec 006 DEC-8).
+- **Horizontal, in bulk** (vjeux, Dec 29 2026: "We want EVERYTHiNG so we need to schedule the work that way"): take the whole of your texts at once (every algorithm, table, production and section), transcribe or generate them in bulk, and work by construct across all of them. Examples, pages and tests measure; they never choose what comes next.
+- **Complete what you start** (vjeux, Dec 29 2026: "I want completion over a bunch of half done"): you work on one subsystem until it is complete, a few subsystems go on in parallel with one agent each, and you take another only when yours is complete (spec 006 DEC-9). Milestones are checkpoints in any order, with only the front end, checker, proofs, speed layers and React after all of them. `cargo xtask coverage` counts what is done, and no landing may lower it (spec 002 FR18, spec 004 FR25, spec 006 DEC-8).
 - **One place for departures** (vjeux, Dec 29 2026: "Yes make one place for the whole project"): what an engine, a browser, Node or a sub-project's reference does otherwise than its text goes in `docs/disagreements.md` with its case in `tests/profiles/`; what we mean to do otherwise goes in `DIFFERENCES.md` with vjeux's approval; what a text leaves open goes in `docs/open-points.md`. Nowhere else (spec 004 FR26).
 - **Specs first.** Read the spec and its `plan.md` before coding. No spec, or a wrong one: ask vjeux in one line before widening scope. Decisions go into specs with their date and vjeux's words.
 - **Your lane owns its directories** (spec 006). Touch another lane's only for a small interface fix, named as such.
