@@ -29,9 +29,9 @@ def hex (bytes : ByteArray) : String :=
 -- some "0c60c80f961f0e71f3a9b524af6012062fe037a6"
 ```
 
-`Hash` has MD4, MD5, SHA-1, SHA-2, SHA-3 and SHAKE.
+`Hash` has MD4, MD5, SHA-1, SHA-2 and SHA-3, and SHAKE with outputs of 256 and 512 bits (`shake128_256`, `shake256_512`). `Sha3.shake128` and `Sha3.shake256` give as many bits as you ask for.
 
-**Encrypt and decrypt.** What was changed on the way comes back as `none`:
+**Encrypt and decrypt.** The tag comes last in what `encrypt` gives, and `decrypt` gives `none` when it is wrong, or when the key or the nonce has another length:
 
 ```lean
 import Crypto.Cipher.ChaCha20Poly1305
@@ -47,6 +47,25 @@ def sealed : ByteArray := (ChaCha20Poly1305.encrypt key nonce "hello".toUTF8 aad
 #eval (ChaCha20Poly1305.decrypt key nonce sealed aad).map String.fromUTF8!
 -- some "hello"
 #eval (ChaCha20Poly1305.decrypt key nonce (sealed.set! 0 0) aad).isNone
+-- true
+```
+
+AES-GCM takes a key of 16, 24 or 32 bytes, and the length of the tag. This is test case 2 of "The Galois/Counter Mode of Operation (GCM)", which Node has among its tests. `ofNatBE 32 n` is the number `n` as 32 bytes:
+
+```lean
+import Crypto.Cipher.Aes
+import Crypto.Cipher.Gcm
+
+open Crypto
+
+/-- 16 zeros under a nonce of 12 zeros, with a tag of 16 bytes. -/
+def sealed (key : ByteArray) : Option ByteArray := do
+  let aes ← Aes.withKey key
+  Gcm.encrypt aes (zeros 12) (zeros 16) .empty 16
+
+#eval sealed (zeros 16) == some (ofNatBE 32 0x0388dace60b6a392f328c2b971b2fe78ab6e47d42cec13bdf53a67b21257bddf)
+-- true
+#eval (sealed (zeros 15)).isNone
 -- true
 ```
 
@@ -74,6 +93,44 @@ def b : ByteArray := ofNatLE 32 7654321
 -- true
 ```
 
+`.rfc` verifies as RFC 8032 says, and `.webCrypto` as the Web Crypto standard does, which accepts fewer keys and signatures.
+
+ECDSA on P-256, with the key and the signature that RFC 6979 gives for "sample" (A.2.5):
+
+```lean
+import Crypto.Curve.Ecdsa
+import Crypto.Curve.Nist
+
+open Crypto Curves
+
+def d : Nat := 0xC9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721
+def r : Nat := 0xEFD48B2AACB6A8FD1140DD9CD45E81D69D2C877B56AAF991C34D0EA84EAF3716
+def s : Nat := 0xF7CB1C942D657C41D436C7A1B6E29F65F3E900DBB9AFF4064DC4AB2F843ACDA8
+
+#eval Ecdsa.signDeterministic P256 .sha256 d "sample".toUTF8 == some (r, s)
+-- true
+#eval (P256.publicKey d).map (Ecdsa.verify P256 .sha256 · "sample".toUTF8 r s)
+-- some true
+#eval (P256.publicKey d).map (Ecdsa.verify P256 .sha256 · "Sample".toUTF8 r s)
+-- some false
+```
+
+ML-KEM: one side makes a pair of keys, the other one a secret and a ciphertext, from which the first gets the same secret. From a ciphertext that was changed it gets another secret, not `none`. Nothing here draws random bytes: you pass them in, here zeros.
+
+```lean
+import Crypto.Lattice.MlKem
+
+open Crypto MlKem
+
+def agreed : Option Bool := do
+  let (publicKey, privateKey) ← keyGen mlKem768 (zeros 32) (zeros 32)
+  let (secret, ciphertext) ← encaps mlKem768 publicKey (zeros 32)
+  return decaps mlKem768 privateKey ciphertext == some secret
+
+#eval agreed
+-- some true
+```
+
 **Prove something about it:**
 
 ```lean
@@ -87,14 +144,14 @@ example (key nonce text aad sealed : ByteArray) (h : ChaCha20Poly1305.encrypt ke
   ChaCha20Poly1305.decrypt_encrypt h
 ```
 
-There are also AES with its modes (`Crypto.Cipher`), HKDF (`Crypto.Kdf.Hkdf`), ECDSA and ECDH on NIST's curves (`Crypto.Curve`), RSA (`Crypto.Rsa`), and ML-KEM and ML-DSA (`Crypto.Lattice`).
+There are also CBC, CTR and key wrap (`Crypto.Cipher.Cbc`, `Crypto.Cipher.Ctr`, `Crypto.Cipher.KeyWrap`), HKDF (`Crypto.Kdf.Hkdf`), ECDH on P-256, P-384 and P-521 (`Crypto.Curve.Ecdh`), RSA (`Crypto.Rsa.Schemes`) and ML-DSA (`Crypto.Lattice.MlDsa`).
 
-**Not there yet:** key formats and certificates, and TLS. This library says what the right answers are, to compare with and to prove things about. It isn't made to keep secrets from somebody who measures how long it takes.
+**Not there yet:** key formats and certificates, TLS, X448 and Ed448, SLH-DSA, SM2 to SM4, Argon2, OCB, and most of what only Node has; the [plan](specs/063-cryptography/plan.md) has the whole list. This library says what the right answers are, to compare with and to prove things about. It isn't made to keep secrets from somebody who measures how long it takes.
 
 - [Spec 063](specs/063-cryptography/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Crypto/` is its library, `Crypto`. It imports nothing but Lean's own library.
 - `crates/crypto-vectors` reads the test vectors that others publish, and `lean/Crypto/Run/` answers them. `tests/expectations/` has what does not pass, and why.
-- `spec-data/` is for what it transcribes from a standard and other data, once there is some.
+- `spec-data/` has the notices of the texts that the project quotes, and is for what it transcribes from them.
 
 To build it and to check it alone, from the root of the repository:
 
