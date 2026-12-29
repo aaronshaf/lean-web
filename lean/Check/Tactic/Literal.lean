@@ -28,6 +28,16 @@ private unsafe def isTheSameUnsafe {α : Type} (a b : α) : Bool := ptrAddrUnsaf
 @[implemented_by isTheSameUnsafe]
 def isTheSame {α : Type} (_ _ : α) : Bool := false
 
+/-- A String with its pieces as numerals, and the proof that the kernel evaluates. -/
+instance : ToExpr Text where
+  toTypeExpr := mkConst ``Text
+  toExpr s := mkApp3 (mkConst ``Text.mk) (mkRawNatLit s.length)
+    (mkApp2 (mkConst ``Array.mk [0]) (mkConst ``Nat) (s.pieces.toList.foldr
+      (fun p e => mkApp3 (mkConst ``List.cons [0]) (mkConst ``Nat) (mkRawNatLit p) e) (mkApp (mkConst ``List.nil [0]) (mkConst ``Nat))))
+    (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``true))
+
+instance : ToExpr sorts.Str := inferInstanceAs (ToExpr Text)
+
 /-- A number for a Parse Node, the same for equal ones. -/
 def nodeHash : ParseNode → UInt64
   | .node id alt _ _ start stop _ _ => mixHash (hash (id, alt)) (hash (start, stop))
@@ -213,7 +223,7 @@ def cell (c : Cell) : LitM Expr := do
   let keyType := mkApp (const ``Key) sorts
   let propertyType := mkApp (const ``Property) sorts
   let bindingType := mkApp (const ``Binding) sorts
-  let stringType := const ``Utf16
+  let stringType := const ``Text
   let pairs {α β : Type} (a b : Expr) (l : List (α × β)) (f : α → Expr) (g : β → LitM Expr) : LitM Expr :=
     return listOf (pairType a b) (← l.mapM fun (x, y) => return pair a b (f x) (← g y))
   let e := mkAppN (const ``Cell.mk) #[nat c.kind, ← pairs nameType valueType c.fields nat value,

@@ -50,7 +50,7 @@ theorem days_of_the_calendar :
     dated .monthStart [1000001, 0, 1000001, 0, 1] = .value (.enum n%"empty") ∧
     dated .monthStart [1000001, 0, 1000001, 0, 1] .test262 = number 31494816403200000 .test262 ∧
     given (M := model .v8) .dateTimeString [.val (.num (Binary64.ofMath (.int (-62167219200001))))] =
-      .value (.str u%"-000001-12-31T23:59:59.999Z") := by
+      .value (.str ((model .v8).strLit u%"-000001-12-31T23:59:59.999Z")) := by
   decide +kernel
 
 end EcmaEngine.DateTest

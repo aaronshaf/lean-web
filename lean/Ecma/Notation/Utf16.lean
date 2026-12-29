@@ -2,8 +2,8 @@
 # Sequences of UTF-16 code units
 
 The String type of the specification (§6.1.4): "the set of all ordered sequences of zero or more
-16-bit unsigned integer values". String literals in algorithms and the exact model's strings (spec
-012 FR5) are values of `Ecma.Utf16`.
+16-bit unsigned integer values". String literals in algorithms are values of `Ecma.Utf16`, and the exact
+model's Strings (spec 012 FR5) are made of numbers with the same layout (`EcmaEngine.Text`).
 
 A sequence is packed into two numbers: how many units it has, and one number that holds unit `i` at
 bits `16 * i` to `16 * i + 15`. Comparing, concatenating and slicing are then a few operations on
@@ -32,10 +32,6 @@ def unitsOfCodePoint (cp : Nat) : List Nat :=
 /-- The code units of a Lean string. For the elaborator and for tools. -/
 def unitsOfString (s : String) : List Nat :=
   s.toList.flatMap fun c => unitsOfCodePoint c.toNat
-
-/-- How many code units a run makes a sequence of at most: 2^28 - 1. The bits are one number, and compiled code ends when it shifts by
-2^32 bits or more. This is a limit of the representation, below those of the engines (`docs/open-points.md`, spec 011 FR8). -/
-def maxLength : Nat := 268435455
 
 /-- The packed form of a list of units, each cut to 16 bits. -/
 def packBits : List Nat → Nat

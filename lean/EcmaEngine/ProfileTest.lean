@@ -44,7 +44,7 @@ def someProperties : List PropertyDef :=
   [property u%"all", .only n%"join-of-a-cycle" true (property u%"with"), .only n%"join-of-a-cycle" false (property u%"without")]
 
 /-- The keys of an intrinsic object with these properties in a new realm, and the numbers of those that the global object gets. -/
-def propertiesOf (p : Profile) : Option (List Utf16 × List (Val sorts)) :=
+def propertiesOf (p : Profile) : Option (List Text × List (Val sorts)) :=
   let M := model p
   let P : Machine.Program := lower {
     intrinsics := .ofEntries [(n%"Thing", { id := n%"Thing", clause := n%"test", prototype := none, properties := someProperties })]
@@ -55,14 +55,14 @@ def propertiesOf (p : Profile) : Option (List Utf16 × List (Val sorts)) :=
   let E : Env M := { prog := P, callers := [], context := [], agent }
   match Realm.createIntrinsics E realm is σ with
   | .ok _ σ => match M.field σ is n%"Thing", Prim.globalProperties E [] σ with
-    | .obj o, .ok (.list r) σ => some ((M.propKeys σ o).map fun | .str s => s | .sym _ => u%"a symbol", M.elems σ r)
+    | .obj o, .ok (.list r) σ => some ((M.propKeys σ o).map fun | .str s => s | .sym _ => .ofLiteral u%"a symbol", M.elems σ r)
     | _, _ => none
   | _ => none
 
 /-- spec 012 FR8: a realm has a property that only some profiles have when its profile is one of them. -/
 theorem properties_are_profile_parameters :
-    propertiesOf corrected = some ([u%"all", u%"with"], [.math (.int 0), .math (.int 1)]) ∧
-    propertiesOf .v8 = some ([u%"all", u%"without"], [.math (.int 0), .math (.int 2)]) := by
+    propertiesOf corrected = some ([.ofLiteral u%"all", .ofLiteral u%"with"], [.math (.int 0), .math (.int 1)]) ∧
+    propertiesOf .v8 = some ([.ofLiteral u%"all", .ofLiteral u%"without"], [.math (.int 0), .math (.int 2)]) := by
   decide +kernel
 
 /-- What a function of String.prototype gives for a *this* value and arguments. -/

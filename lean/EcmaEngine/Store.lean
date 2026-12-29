@@ -1,5 +1,6 @@
 import Ecma.Laws
 import EcmaEngine.Binary64.Ops
+import EcmaEngine.Text
 import EcmaEngine.Trie
 
 /-!
@@ -13,16 +14,15 @@ namespace EcmaEngine
 
 open Ecma
 
-/-- What the exact model represents JavaScript's data with: exact binary64 values, integers, packed code
-units. -/
+/-- What the exact model represents JavaScript's data with: exact binary64 values, integers, code units packed in pieces. -/
 abbrev sorts : Sorts where
   Number := Binary64
   BigInt := Int
-  Str := Utf16
+  Str := Text
 
 instance : DecidableEq sorts.Number := inferInstanceAs (DecidableEq Binary64)
 instance : DecidableEq sorts.BigInt := inferInstanceAs (DecidableEq Int)
-instance : DecidableEq sorts.Str := inferInstanceAs (DecidableEq Utf16)
+instance : DecidableEq sorts.Str := inferInstanceAs (DecidableEq Text)
 
 /-- What there is at one address. A cell of one kind leaves the parts of the others empty. -/
 structure Cell where
@@ -30,7 +30,7 @@ structure Cell where
   fields : List (Name × Val sorts) := []
   elems : Array (Val sorts) := #[]
   props : List (Key sorts × Property sorts) := []
-  bindings : List (Utf16 × Binding sorts) := []
+  bindings : List (Text × Binding sorts) := []
   suspended : List (Frame sorts) := []
 
 instance : DecidableEq Cell
@@ -48,7 +48,7 @@ deriving DecidableEq
 /-! ## Lists of pairs, by name, by key and by String -/
 
 /-- Whether two Strings are the same (§5.2.8). -/
-def strSame (s t : Utf16) : Bool := Nat.beq s.length t.length && Nat.beq s.bits t.bits
+def strSame (s t : Text) : Bool := Text.same s t
 
 /-- Whether two property keys are the same. -/
 def keySame : Key sorts → Key sorts → Bool
@@ -181,9 +181,7 @@ theorem nat_lawful : Lawful Nat.beq where
   symm a b := by rw [Bool.eq_iff_iff, Nat.beq_eq, Nat.beq_eq]; exact eq_comm
   trans a b c := by simp only [Nat.beq_eq]; exact Eq.trans
 
-theorem strSame_iff (s t : Utf16) : strSame s t = true ↔ s = t := by
-  cases s; cases t
-  simp [strSame, Nat.beq_eq]
+theorem strSame_iff (s t : Text) : strSame s t = true ↔ s = t := Text.same_iff s t
 
 theorem str_lawful : Lawful strSame where
   refl a := (strSame_iff a a).2 rfl
@@ -331,15 +329,15 @@ theorem setProps_eq (σ : Store) (r : Ref) (ps : List (Key sorts × Property sor
 def removeProp (σ : Store) (r : Ref) (k : Key sorts) : Store :=
   σ.change (fun c => { c with props := erase keySame k c.props }) r
 
-def bindings (σ : Store) (r : Ref) : List (Utf16 × Binding sorts) :=
+def bindings (σ : Store) (r : Ref) : List (Text × Binding sorts) :=
   match σ.cell? r with
   | some c => c.bindings
   | none => []
 
-def setBinding (σ : Store) (r : Ref) (n : Utf16) (b : Binding sorts) : Store :=
+def setBinding (σ : Store) (r : Ref) (n : Text) (b : Binding sorts) : Store :=
   σ.change (fun c => { c with bindings := write strSame n b c.bindings }) r
 
-def removeBinding (σ : Store) (r : Ref) (n : Utf16) : Store :=
+def removeBinding (σ : Store) (r : Ref) (n : Text) : Store :=
   σ.change (fun c => { c with bindings := erase strSame n c.bindings }) r
 
 def suspended (σ : Store) (r : Ref) : List (Frame sorts) :=

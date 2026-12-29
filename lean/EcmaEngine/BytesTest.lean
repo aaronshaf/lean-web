@@ -68,14 +68,14 @@ theorem blocks :
 
 /-- What the base64 encoding of bytes is, in an alphabet, with or without padding. -/
 def encoded (bs : List Int) (alphabet : Utf16) (omitPadding : Bool) : Given M :=
-  given .base64 [.list (ints bs), .val (.str alphabet), .val (.bool omitPadding)]
+  given .base64 [.list (ints bs), .val (.str (M.strLit alphabet)), .val (.bool omitPadding)]
 
 /-- spec 011 FR2 (§23.3.3.3, §23.3.3.7): base64, as RFC 4648 has it. -/
 theorem base64_texts :
-    encoded [77, 97, 110] u%"base64" false = .value (.text u%"TWFu") ∧ encoded [77, 97] u%"base64" false = .value (.text u%"TWE=") ∧
-    encoded [77, 97] u%"base64" true = .value (.text u%"TWE") ∧ encoded [251, 255] u%"base64" false = .value (.text u%"+/8=") ∧
-    encoded [251, 255] u%"base64url" false = .value (.text u%"-_8=") ∧ encoded [] u%"base64" false = .value (.text u%"") ∧
-    given (M := M) .bytesOfBase64 [.val (.str u%"TWFu")] = .elements (ints [77, 97, 110]) := by
+    encoded [77, 97, 110] u%"base64" false = .value (.text (M.strLit u%"TWFu")) ∧ encoded [77, 97] u%"base64" false = .value (.text (M.strLit u%"TWE=")) ∧
+    encoded [77, 97] u%"base64" true = .value (.text (M.strLit u%"TWE")) ∧ encoded [251, 255] u%"base64" false = .value (.text (M.strLit u%"+/8=")) ∧
+    encoded [251, 255] u%"base64url" false = .value (.text (M.strLit u%"-_8=")) ∧ encoded [] u%"base64" false = .value (.text (M.strLit u%"")) ∧
+    given (M := M) .bytesOfBase64 [.val (.str (M.strLit u%"TWFu"))] = .elements (ints [77, 97, 110]) := by
   decide +kernel
 
 end EcmaEngine.BytesTest

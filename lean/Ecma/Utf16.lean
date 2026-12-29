@@ -4,8 +4,7 @@ import Ecma.Notation.Utf16
 /-!
 # The code units of a packed sequence
 
-What `Ecma.Utf16` holds, as a list, and the operations on packed sequences (§6.1.4). They are a few
-operations on natural numbers each.
+What `Ecma.Utf16` holds, as a list, and how lists of code units are packed into numbers (§6.1.4).
 -/
 
 namespace Ecma.Utf16
@@ -174,45 +173,10 @@ def ofUnitsByHalves (us : List Nat) : Utf16 where
   unfold ofUnits ofUnitsByHalves
   simp only [packOnto_eq _ _ _ (Nat.le_refl us.length), List.take_length]
 
-/-! ## Operations
+/-! ## Putting packed numbers together and cutting them
 
-They move and mask bits. Dividing by a power of two gives the same numbers, but its time grows faster than the
-length. -/
-
-/-- The code unit at an index; `none` at or beyond the length. -/
-def unit? (s : Utf16) (i : Nat) : Option Nat :=
-  match Nat.blt i s.length with
-  | true => some (Nat.land (Nat.shiftRight s.bits (16 * i)) 65535)
-  | false => none
-
-theorem append_valid (s t : Utf16) :
-    Nat.blt (s.bits + t.bits * 2 ^ (16 * s.length)) (2 ^ (16 * (s.length + t.length))) = true := by
-  have hs : s.bits < 2 ^ (16 * s.length) := by simpa [Nat.blt_eq] using s.valid
-  have ht : t.bits < 2 ^ (16 * t.length) := by simpa [Nat.blt_eq] using t.valid
-  rw [Nat.blt_eq, Nat.mul_add, Nat.pow_add]
-  calc s.bits + t.bits * 2 ^ (16 * s.length)
-      < 2 ^ (16 * s.length) + t.bits * 2 ^ (16 * s.length) := Nat.add_lt_add_right hs _
-    _ = (t.bits + 1) * 2 ^ (16 * s.length) := by
-      rw [Nat.succ_mul t.bits (2 ^ (16 * s.length)), Nat.add_comm]
-    _ ≤ 2 ^ (16 * t.length) * 2 ^ (16 * s.length) := Nat.mul_le_mul_right _ ht
-    _ = 2 ^ (16 * s.length) * 2 ^ (16 * t.length) := Nat.mul_comm ..
-
-/-- The units of `s`, then those of `t`: "the string-concatenation of" two Strings (§6.1.4). -/
-def append (s t : Utf16) : Utf16 :=
-  ⟨s.length + t.length, s.bits + Nat.shiftLeft t.bits (16 * s.length), by
-    rw [show Nat.shiftLeft t.bits (16 * s.length) = _ from Nat.shiftLeft_eq ..]; exact append_valid s t⟩
-
-/-- The first `n` units from a packed number. -/
-def cut (n bits : Nat) : Utf16 :=
-  ⟨n, Nat.land bits (2 ^ (16 * n) - 1), by
-    rw [Nat.blt_eq, mask_eq]; exact Nat.mod_lt _ (Nat.two_pow_pos _)⟩
-
-/-- The units from the index `a` to before the index `b`: "the substring of _S_ from _inclusiveStart_ to
-_exclusiveEnd_" (§6.1.4). -/
-def sub (s : Utf16) (a b : Nat) : Utf16 :=
-  match Nat.ble s.length b with
-  | true => cut (s.length - a) (Nat.shiftRight s.bits (16 * a))
-  | false => cut (b - a) (Nat.shiftRight s.bits (16 * a))
+These are what the operations on the exact model's Strings are proved with (`EcmaEngine.Text`). They move and mask bits: dividing by a power
+of two gives the same numbers, but its time grows faster than the length. -/
 
 theorem unpack_append : ∀ (n m x y : Nat), x < 2 ^ (16 * n) →
     unpack (n + m) (x + y * 2 ^ (16 * n)) = unpack n x ++ unpack m y
@@ -230,54 +194,12 @@ theorem unpack_append : ∀ (n m x y : Nat), x < 2 ^ (16 * n) →
     rw [show n + 1 + m = n + m + 1 by omega, unpack_succ, unpack_succ, h1, h2,
       unpack_append n m _ y hx, List.cons_append]
 
-theorem units_append (s t : Utf16) : (append s t).units = s.units ++ t.units := by
-  rw [units_eq, units_eq, units_eq]
-  show unpack _ (s.bits + Nat.shiftLeft t.bits (16 * s.length)) = _
-  rw [show Nat.shiftLeft t.bits (16 * s.length) = _ from Nat.shiftLeft_eq ..]
-  exact unpack_append _ _ _ _ (by simpa [Nat.blt_eq] using s.valid)
-
-theorem drop_unpack : ∀ (a n bits : Nat),
-    (unpack n bits).drop a = unpack (n - a) (bits / 2 ^ (16 * a))
-  | 0, n, bits => by simp
-  | a + 1, 0, bits => by simp [unpack]
-  | a + 1, n + 1, bits => by
-    rw [show n + 1 - (a + 1) = n - a by omega, ← div_div_unit]
-    exact drop_unpack a n (bits / 65536)
-
-theorem take_unpack : ∀ (k n bits : Nat), k ≤ n → (unpack n bits).take k = unpack k bits
-  | 0, n, bits, _ => by simp [unpack]
-  | k + 1, 0, bits, h => by omega
-  | k + 1, n + 1, bits, h => by
-    simp only [unpack, List.take_succ_cons]
-    rw [take_unpack k n _ (by omega)]
-
 theorem unpack_mod : ∀ (n bits : Nat), unpack n (bits % 2 ^ (16 * n)) = unpack n bits
   | 0, _ => rfl
   | n + 1, bits => by
     have hp : 2 ^ (16 * (n + 1)) = 65536 * 2 ^ (16 * n) := by
       rw [Nat.mul_succ, Nat.pow_add, Nat.mul_comm]
     rw [unpack_succ, unpack_succ, hp, Nat.mod_mul_right_mod, Nat.mod_mul_right_div_self, unpack_mod n]
-
-theorem units_cut (n bits : Nat) : (cut n bits).units = unpack n bits := by
-  rw [units_eq]
-  show unpack n (Nat.land bits (2 ^ (16 * n) - 1)) = _
-  rw [mask_eq, unpack_mod]
-
-theorem units_sub (s : Utf16) (a b : Nat) : (sub s a b).units = (s.units.take b).drop a := by
-  unfold sub
-  split
-  · next h =>
-    have h : s.length ≤ b := by simpa using h
-    rw [units_cut, shift_eq, List.take_of_length_le (by rw [length_units]; exact h), units_eq]
-    exact (drop_unpack ..).symm
-  · next h =>
-    have h : b < s.length := by
-      have : ¬ s.length ≤ b := fun h' => by
-        rw [← Nat.ble_eq] at h'; rw [h'] at h; cases h
-      omega
-    rw [units_cut, shift_eq, units_eq]
-    rw [take_unpack b _ _ (Nat.le_of_lt h)]
-    exact (drop_unpack ..).symm
 
 theorem getElem?_unpack : ∀ (i n bits : Nat),
     (unpack n bits)[i]? = if i < n then some (bits / 2 ^ (16 * i) % 65536) else none
@@ -287,19 +209,8 @@ theorem getElem?_unpack : ∀ (i n bits : Nat),
     rw [unpack_succ, List.getElem?_cons_succ, getElem?_unpack i n, div_div_unit]
     simp
 
-theorem unit?_eq (s : Utf16) (i : Nat) : s.unit? i = s.units[i]? := by
-  unfold unit?
-  rw [units_eq, getElem?_unpack, shift_eq, show (65535 : Nat) = 2 ^ 16 - 1 from rfl, mask_eq]
-  by_cases h : i < s.length
-  · rw [show Nat.blt i s.length = true by rw [Nat.blt_eq]; exact h]; simp [h]
-  · rw [show Nat.blt i s.length = false by rw [← Bool.not_eq_true, Nat.blt_eq]; exact h]; simp [h]
-
 /-- spec 012 FR5: a sequence long enough to be halved, packed and unpacked. -/
 example : (ofUnitsByHalves (List.range 100)).units = List.range 100 ∧
     ofUnitsByHalves (List.range 100) = ofUnits (List.range 100) := by decide +kernel
-
-example : append u%"foo" u%"bar" = u%"foobar" := by decide
-example : sub u%"foobar" 2 5 = u%"oba" := by decide
-example : unit? u%"foobar" 3 = some 0x62 := by decide
 
 end Ecma.Utf16

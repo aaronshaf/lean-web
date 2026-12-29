@@ -37,9 +37,9 @@ def lexicographic : List Nat → List Nat → Int
     | false, true => 1
     | false, false => lexicographic as bs
 
-/-- How two Strings compare: -1, 0 or 1, as V8 answers. `none` when one has other characters. -/
-def compareAscii (s t : Utf16) : Option Int :=
-  match s.units.mapM asciiWeight, t.units.mapM asciiWeight with
+/-- How two Strings with these code units compare: -1, 0 or 1, as V8 answers. `none` when one has other characters. -/
+def compareAscii (s t : List Nat) : Option Int :=
+  match s.mapM asciiWeight, t.mapM asciiWeight with
   | some s, some t => match lexicographic (s.map (·.1)) (t.map (·.1)) with
     | 0 => some (lexicographic (s.map (·.2)) (t.map (·.2)))
     | d => some d
@@ -47,9 +47,9 @@ def compareAscii (s t : Utf16) : Option Int :=
 
 /-- spec 012 FR4: case counts last, a prefix comes first, punctuation comes before digits and letters. -/
 theorem compareAscii_as_icu :
-    compareAscii u%"a" u%"B" = some (-1) ∧ compareAscii u%"a" u%"A" = some (-1) ∧ compareAscii u%"Ab" u%"aa" = some 1 ∧
-    compareAscii u%"re" u%"RED" = some (-1) ∧ compareAscii u%"a-b" u%"ab" = some (-1) ∧ compareAscii u%"$1" u%"10" = some (-1) ∧
-    compareAscii u%"" u%"" = some 0 ∧ compareAscii u%"a" u%"é" = none := by
+    compareAscii (u%"a").units (u%"B").units = some (-1) ∧ compareAscii (u%"a").units (u%"A").units = some (-1) ∧ compareAscii (u%"Ab").units (u%"aa").units = some 1 ∧
+    compareAscii (u%"re").units (u%"RED").units = some (-1) ∧ compareAscii (u%"a-b").units (u%"ab").units = some (-1) ∧ compareAscii (u%"$1").units (u%"10").units = some (-1) ∧
+    compareAscii (u%"").units (u%"").units = some 0 ∧ compareAscii (u%"a").units (u%"é").units = none := by
   decide +kernel
 
 end EcmaEngine.Unicode

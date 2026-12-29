@@ -14,9 +14,9 @@ open Ecma Ecma.Machine EcmaEngine.PrimResult
 
 abbrev M : Model := model .v8
 
-def str (s : Utf16) : Arg M := .val (.str s)
-def result (s : Utf16) : Given M := .value (.str s)
-def text (s : Utf16) : Arg M := .val (.text s)
+def str (s : Utf16) : Arg M := .val (.str (M.strLit s))
+def result (s : Utf16) : Given M := .value (.str (M.strLit s))
+def text (s : Utf16) : Arg M := .val (.text (M.strLit s))
 
 /-- spec 012 FR5 (§22.1.3.32.1): white space and line terminators go, on the side that is asked for; other characters that show
 nothing, as U+200B, stay. -/
@@ -57,14 +57,31 @@ ICU; and what the model does not know stops the run: other text, and another loc
 theorem compares :
     compared u%"Å" u%"A\u030A" = number 0 ∧ compared u%"a" u%"B" = number (-1) ∧ compared u%"re-sent" u%"resent" = number (-1) ∧
     compared u%"b" u%"a" = number 1 ∧ compared u%"é" u%"f" = .fault (.unsupported n%"localeCompare") ∧
-    compared u%"a" u%"b" (.str u%"de") = .fault (.unsupported n%"locales") := by
+    compared u%"a" u%"b" (.str (M.strLit u%"de")) = .fault (.unsupported n%"locales") := by
   decide +kernel
 
-/-- spec 011 FR2 (§22.1.3.17.2): a String that is repeated and cut off, and no memory for one that no run has room for. -/
+/-- spec 011 FR2, FR8 (§22.1.3.17.2): a String that is repeated and cut off, and the limit for one that is too long for V8. -/
 theorem repeats :
     given .cycle [str u%"xyz", .val (.math (.int 5))] = result u%"xyzxy" ∧ given .cycle [str u%"", .val (.math (.int 0))] = result u%"" ∧
-    given .cycle [str u%"a", .val (.math (.int (2 ^ 28)))] = .fault (.limit n%"representation of a String") ∧
+    given .cycle [str u%"a", .val (.math (.int 536870889))] = .fault (.limit n%"String length") ∧
     given .cycle [str u%"a", .val (.math (.int (2 ^ 30)))] = .fault (.limit n%"String length") := by
   decide +kernel
+
+/-- 600 code units, all different: three pieces. -/
+def three : Text := Text.ofUnits (List.range 600)
+
+/-- spec 005 FR13, spec 012 FR5: the laws of a model refuse Strings that go wrong between two pieces: a code unit that is looked for in the first
+piece only, a part that ends with the piece in which it begins, a concatenation that begins a new piece for its second String, and two
+Strings that are the same if their first pieces are. -/
+theorem laws_refuse_wrong_strings :
+    ¬ Laws { ops .v8 with strUnit := fun s i => s.unit? (i % 256) } ∧
+    ¬ Laws { ops .v8 with strSub := fun s a b => s.sub a (Nat.min b (256 * (a / 256 + 1))) } ∧
+    ¬ Laws { ops .v8 with strConcat := fun s t => Text.ofUnits (s.units ++ List.replicate (256 * s.pieces.size - s.length) 0 ++ t.units) } ∧
+    ¬ Laws { ops .v8 with strIs := fun s t => Nat.beq s.length t.length && Nat.beq (s.pieces.getD 0 0) (t.pieces.getD 0 0) } := by
+  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩
+  · exact absurd (h.strUnit_eq three 300) (by decide +kernel)
+  · exact absurd (h.strUnits_sub three 200 300) (by decide +kernel)
+  · exact absurd (h.strUnits_concat (Text.ofLiteral u%"a") (Text.ofLiteral u%"b")) (by decide +kernel)
+  · exact absurd ((h.strIs_iff three (Text.ofUnits (List.range 300 ++ List.replicate 300 7))).1 (by decide +kernel)) (by decide +kernel)
 
 end EcmaEngine.TextTest

@@ -5,7 +5,7 @@ Lane: numerics (built by the machine agent). Order of work; each task names the 
 1. **Exact binary64** (FR1, FR2): `EcmaEngine.Binary64`, its rational value, and rounding. Shown by `theorem Binary64.round_correct`, which states §6.1.6.1's definition of "the Number value for x" word for word, and `binary64_edge_cases`.
 2. **The operations of §6.1.6.1** (FR1, FR2): each by its spec algorithm over exact values. Shown by their laws in `theorem EcmaEngine.laws` and by comparison with Node (task 6).
 3. **`Number::toString` and `StringToNumber`** (FR4): the shortest digits, nearest to the exact value; numeric literals, exactly rounded. Shown by theorems on the digits and by task 6.
-4. **Strings and BigInts** (FR5, FR7): strings are packed code units (`Ecma.Utf16`), BigInts are Lean integers. Shown by the laws.
+4. **Strings and BigInts** (FR5, FR7): strings are code units packed in pieces of 256 (`EcmaEngine.Text`), BigInts are Lean integers. Shown by the laws.
 5. **The store and the model** (spec 011 FR3): `EcmaEngine.model`. Shown by `theorem EcmaEngine.laws`.
 6. **Comparison with Node** (FR10, for what M1 has): a Rust tool generates edge cases and random inputs, runs them in Node and in a compiled Lean program, and compares. Shown by its own run, through `cargo xtask`.
 7. **Profiles and open points** (FR8, FR9): `EcmaEngine.Profile` and `docs/open-points.md`. Shown by review.

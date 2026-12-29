@@ -5,9 +5,8 @@ import EcmaEngine.BigIntCorrect
 # The operations that put Strings together
 
 "The String type is the set of all ordered sequences of zero or more 16-bit unsigned integer values (“elements”) up to a maximum length
-of 2^53 - 1 elements" (§6.1.4), but an implementation has a limit, and so has our representation, which is below that of the engines
-(spec 011 FR8). These theorems say what the primitives give for all parts: the code units of all of them in order, and one of the two
-limits exactly where a String would have more code units than that.
+of 2^53 - 1 elements" (§6.1.4), but an implementation has a limit below that (spec 011 FR8). These theorems say what the primitives give for
+all parts: the code units of all of them in order, and the limit exactly where a String would have more code units than that.
 
 After the statements come implementations that they refuse (spec 005 FR13).
 -/
@@ -19,12 +18,10 @@ open EcmaEngine.BigIntCorrect (Primitive givesUp)
 
 variable {M : Model}
 
-/-- For these arguments `f` gives the String with the code units `us`. Where the implementation has none that long, it reaches the
-implementation's limit, and where only the representation has none, the limit with that name. -/
+/-- For these arguments `f` gives the String with the code units `us`, or reaches the limit if the implementation has none that long. -/
 def Gives (f : Primitive M) (args : List (Value M)) (σ : M.Store) (us : List Nat) : Prop :=
   ∀ E : Env M,
-    (us.length ≤ M.limits.stringLength → us.length ≤ Utf16.maxLength → ∃ s, f E args σ = .ok (.str s) σ ∧ M.strUnits s = us) ∧
-    (us.length ≤ M.limits.stringLength → Utf16.maxLength < us.length → f E args σ = .fail (.limit n%"representation of a String") σ) ∧
+    (us.length ≤ M.limits.stringLength → ∃ s, f E args σ = .ok (.str s) σ ∧ M.strUnits s = us) ∧
     (M.limits.stringLength < us.length → f E args σ = .fail (.limit n%"String length") σ)
 
 /-- The code units that a part of a string-concatenation stands for: those of a String, one code unit, or a List of them. -/
@@ -55,39 +52,28 @@ empty String, unless `n` is 0. -/
 def Repeats (f : Primitive M) : Prop :=
   ∀ (σ : M.Store) (s : M.Str) (n : Nat), M.strUnits s ≠ [] ∨ n = 0 → Gives f [.str s, nat n] σ (cycled (M.strUnits s) n)
 
-/-- The same as a part of a String with `total` code units: the limits are about that one, and there are none below. -/
+/-- The same as a part of a String with `total` code units: the limit is about that one, and there is none below. -/
 def RepeatsWithin (f : Primitive M) : Prop :=
   ∀ (E : Env M) (σ : M.Store) (s : M.Str) (n total : Nat), M.strUnits s ≠ [] ∨ n = 0 → n ≤ total →
-    (total ≤ M.limits.stringLength → total ≤ Utf16.maxLength →
+    (total ≤ M.limits.stringLength →
       ∃ t, f E [.str s, nat n, nat total] σ = .ok (.str t) σ ∧ M.strUnits t = cycled (M.strUnits s) n) ∧
     (M.limits.stringLength < total → f E [.str s, nat n, nat total] σ = .fail (.limit n%"String length") σ)
 
 /-! ## The proofs -/
 
-theorem tooLong_none {n : Nat} (h : n ≤ M.limits.stringLength) (h' : n ≤ Utf16.maxLength) : tooLong M n = none := by
+theorem tooLong_none {n : Nat} (h : n ≤ M.limits.stringLength) : tooLong M n = none := by
   unfold tooLong
-  rw [Nat.ble_eq.mpr h, Nat.ble_eq.mpr h']
-
-theorem ble_false {a b : Nat} (h : b < a) : Nat.ble a b = false := by
-  rw [← Bool.not_eq_true, Nat.ble_eq]; omega
-
-theorem tooLong_representation {n : Nat} (h : n ≤ M.limits.stringLength) (h' : Utf16.maxLength < n) :
-    tooLong M n = some (.limit n%"representation of a String") := by
-  unfold tooLong
-  rw [Nat.ble_eq.mpr h, ble_false h']
+  rw [Nat.ble_eq.mpr h]
 
 theorem tooLong_limit {n : Nat} (h : M.limits.stringLength < n) : tooLong M n = some (.limit n%"String length") := by
   unfold tooLong
-  rw [ble_false h]
+  rw [show Nat.ble n M.limits.stringLength = false by rw [← Bool.not_eq_true, Nat.ble_eq]; omega]
 
 /-- A primitive that asks `tooLong` first, about the length that its result has, gives what it is to give. -/
 theorem gives_of {f : Primitive M} {args : List (Value M)} {σ : M.Store} {us : List Nat} {s : M.Str} (hs : M.strUnits s = us)
     (h : ∀ E, f E args σ = match tooLong M us.length with | none => .ok (.str s) σ | some why => .fail why σ) : Gives f args σ us := by
   intro E
-  refine ⟨fun h₁ h₂ => ⟨s, ?_, hs⟩, fun h₁ h₂ => ?_, fun h₁ => ?_⟩
-  · rw [h, tooLong_none h₁ h₂]
-  · rw [h, tooLong_representation h₁ h₂]
-  · rw [h, tooLong_limit h₁]
+  exact ⟨fun h₁ => ⟨s, by rw [h, tooLong_none h₁], hs⟩, fun h₁ => by rw [h, tooLong_limit h₁]⟩
 
 theorem unitsOfVals_nat : ∀ us : List Nat, unitsOfVals (us.map nat : List (Value M)) = some us
   | [] => rfl
@@ -300,7 +286,7 @@ theorem repeats_within : RepeatsWithin (run (M := M) .cycle) := by
     show cycleWithin s n (Nat.max n total) σ = _
     rw [show Nat.max n total = total from Nat.max_eq_right hn]
   rw [hr, hc]
-  exact ⟨fun h₁ h₂ => ⟨t, by rw [tooLong_none h₁ h₂], ht⟩, fun h₁ => by rw [tooLong_limit h₁]⟩
+  exact ⟨fun h₁ => ⟨t, by rw [tooLong_none h₁], ht⟩, fun h₁ => by rw [tooLong_limit h₁]⟩
 
 /-! ## What these statements refuse -/
 
@@ -320,10 +306,10 @@ def oneTooEarly : Primitive M := fun E args σ =>
   | true => .fail (.limit n%"String length") σ
   | false => run .stringConcat E args σ
 
-/-- string-concatenation that calls the implementation's limit that of the representation. -/
+/-- string-concatenation that calls the limit by another name, for which no profile has an error. -/
 def otherName : Primitive M := fun E args σ =>
   match run .stringConcat E args σ with
-  | .fail (.limit _) σ => .fail (.limit n%"representation of a String") σ
+  | .fail (.limit _) σ => .fail (.limit n%"string length") σ
   | r => r
 
 /-- Joining that puts the separator before the first String too. -/
@@ -341,23 +327,23 @@ def wholeCopies : Primitive M := fun _ args σ =>
 theorem two (s t : S.Str) : Parts S.empty [.str s, .str t] (S.strUnits s ++ (S.strUnits t ++ [])) :=
   .cons (.string s) (.cons (.string t) .nil)
 
-/-- spec 005 FR13, spec 012 FR5: `Concatenates` refuses a way without a limit, one that stops too early, one with the name of the other
-limit, one that never answers, and one that puts the parts in another order. -/
+/-- spec 005 FR13, spec 012 FR5: `Concatenates` refuses a way without a limit, one that stops too early, one with another name for
+the limit, one that never answers, and one that puts the parts in another order. -/
 theorem not_concatenates : ¬ Concatenates (withoutLimit (M := S)) ∧ ¬ Concatenates (oneTooEarly (M := S)) ∧
     ¬ Concatenates (otherName (M := S)) ∧ ¬ Concatenates (givesUp (M := S)) ∧
     ¬ Concatenates (fun E args σ => run (M := S) .stringConcat E args.reverse σ) := by
   refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩
-  · have := (h _ _ _ (two (S.strLit u%"ab") (S.strLit u%"c")) PrimResult.env).2.2 (by decide)
+  · have := (h _ _ _ (two (S.strLit u%"ab") (S.strLit u%"c")) PrimResult.env).2 (by decide)
     cases this
-  · obtain ⟨s, hs, _⟩ := (h _ _ _ (two (S.strLit u%"a") (S.strLit u%"b")) PrimResult.env).1 (by decide) (by decide)
+  · obtain ⟨s, hs, _⟩ := (h _ _ _ (two (S.strLit u%"a") (S.strLit u%"b")) PrimResult.env).1 (by decide)
     cases hs
-  · have := (h _ _ _ (two (S.strLit u%"ab") (S.strLit u%"c")) PrimResult.env).2.2 (by decide)
+  · have := (h _ _ _ (two (S.strLit u%"ab") (S.strLit u%"c")) PrimResult.env).2 (by decide)
     injection this with this
     injection this with this
     exact absurd this (by decide)
-  · obtain ⟨s, hs, _⟩ := (h S.empty [] [] .nil PrimResult.env).1 (by decide) (by decide)
+  · obtain ⟨s, hs, _⟩ := (h S.empty [] [] .nil PrimResult.env).1 (by decide)
     cases hs
-  · obtain ⟨s, hs, hu⟩ := (h _ _ _ (two (S.strLit u%"a") (S.strLit u%"b")) PrimResult.env).1 (by decide) (by decide)
+  · obtain ⟨s, hs, hu⟩ := (h _ _ _ (two (S.strLit u%"a") (S.strLit u%"b")) PrimResult.env).1 (by decide)
     cases hs
     exact absurd hu (by decide)
 
@@ -367,7 +353,7 @@ theorem not_joins : ¬ Joins (separatorFirst (M := S)) ∧ ¬ Joins (givesUp (M 
       f PrimResult.env [.list r, .str (S.strLit u%"b")] σ = .ok (.str s) σ ∧ S.strUnits s = (u%"a").units := fun h => by
     let σ := S.setElems (S.alloc S.empty n%"List" []).2 (S.alloc S.empty n%"List" []).1 [.str (S.strLit u%"a")]
     obtain ⟨s, hs, hu⟩ := (h σ (S.alloc S.empty n%"List" []).1 [S.strLit u%"a"] (.str (S.strLit u%"b")) _ rfl (.string _)
-      (fun _ => nofun) PrimResult.env).1 (by decide) (by decide)
+      (fun _ => nofun) PrimResult.env).1 (by decide)
     exact ⟨_, σ, s, rfl, hs, hu⟩
   refine ⟨fun h => ?_, fun h => ?_⟩
   · obtain ⟨r, σ, s, he, hs, hu⟩ := one h
@@ -384,19 +370,16 @@ theorem not_repeats_within : ¬ RepeatsWithin (fun E args σ => run (M := S) .cy
   refine ⟨fun h => ?_, fun h => ?_⟩
   · have := (h PrimResult.env S.empty (S.strLit u%"a") 2 3 (.inl (by decide)) (by decide)).2 (by decide)
     cases this
-  · obtain ⟨t, ht, _⟩ := (h PrimResult.env S.empty (S.strLit u%"a") 1 2 (.inl (by decide)) (by decide)).1 (by decide) (by decide)
+  · obtain ⟨t, ht, _⟩ := (h PrimResult.env S.empty (S.strLit u%"a") 1 2 (.inl (by decide)) (by decide)).1 (by decide)
     cases ht
 
 /-- spec 005 FR13, spec 012 FR5: `Repeats` refuses a way that gives whole copies only, and one that never answers. -/
 theorem not_repeats : ¬ Repeats (wholeCopies (M := EcmaEngine.model .v8)) ∧ ¬ Repeats (givesUp (M := EcmaEngine.model .v8)) := by
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · obtain ⟨s, hs, hu⟩ := (h (EcmaEngine.model .v8).empty u%"ab" 3 (.inl (by decide)) PrimResult.env).1 (by decide) (by decide)
+  · obtain ⟨s, hs, hu⟩ := (h (EcmaEngine.model .v8).empty ((EcmaEngine.model .v8).strLit u%"ab") 3 (.inl (by decide)) PrimResult.env).1 (by decide)
     cases hs
     exact absurd hu (by decide)
-  · obtain ⟨s, hs, _⟩ := (h (EcmaEngine.model .v8).empty u%"ab" 3 (.inl (by decide)) PrimResult.env).1 (by decide) (by decide)
+  · obtain ⟨s, hs, _⟩ := (h (EcmaEngine.model .v8).empty ((EcmaEngine.model .v8).strLit u%"ab") 3 (.inl (by decide)) PrimResult.env).1 (by decide)
     cases hs
-
-/-- spec 011 FR8: compiled code ends when a number is shifted by 2^32 bits or more, and no String has so many. -/
-theorem no_string_is_shifted_too_far : 16 * Utf16.maxLength < 2 ^ 32 := by decide
 
 end EcmaEngine.StringCorrect

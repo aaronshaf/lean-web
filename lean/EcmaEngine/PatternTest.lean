@@ -26,7 +26,8 @@ theorem characters_without_case :
 def set (chars : Chars) (strings : List (List Nat) := []) : Arg M := .val (.charSet ⟨chars, strings⟩)
 def result (chars : Chars) (strings : List (List Nat) := []) : Given M := .value (.charSet ⟨chars, strings⟩)
 def int (n : Int) : Arg M := .val (.math (.int n))
-def text (s : Utf16) : Arg M := .val (.text s)
+def str (s : Utf16) : Arg M := .val (.str (M.strLit s))
+def text (s : Utf16) : Arg M := .val (.text (M.strLit s))
 
 /-- spec 011 FR2 (§22.2.2.9): CharSets of characters are kept as the places where membership changes. `a` to `z` and `x` to U+7F
 overlap; two that touch become one; a sequence of characters is no character. -/
@@ -46,14 +47,14 @@ theorem properties :
     holds .isPropertyValue [text u%"General_Category", text u%"Lu"] = some true ∧
     holds .isPropertyValue [text u%"General_Category", text u%"lu"] = some false ∧
     holds .isPropertyValue [text u%"Script", text u%"Grek"] = some true ∧
-    given (M := M) .canonicalPropertyValue [text u%"Script", text u%"Grek"] = .value (.text u%"Greek") ∧
+    given (M := M) .canonicalPropertyValue [text u%"Script", text u%"Grek"] = .value (.text (M.strLit u%"Greek")) ∧
     given (M := M) .charactersWithProperty [text u%"Script", text u%"Ogam"] = result [0x1680, 0x169D] ∧
     given (M := M) .elementsWithProperty [text u%"ASCII_Hex_Digit"] = result [0x30, 0x3A, 0x41, 0x47, 0x61, 0x67] := by
   decide +kernel
 
 /-- spec 011 FR2 (§22.2.6.13.1): a slash and a line terminator are escaped in the text of a pattern, but not a slash in a class. -/
 theorem pattern_texts :
-    given (M := M) .escapedPattern [.val (.str u%"a/[/]\n"), .val (.str u%"")] = .value (.str u%"a\\/[/]\\n") := by
+    given (M := M) .escapedPattern [str u%"a/[/]\n", str u%""] = .value (.str (M.strLit u%"a\\/[/]\\n")) := by
   decide +kernel
 
 end EcmaEngine.PatternTest

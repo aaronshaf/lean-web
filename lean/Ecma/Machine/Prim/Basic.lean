@@ -99,13 +99,11 @@ def badArgs {α : Type} (σ : M.Store) : Res M α := .fail (.stuck n%"argument t
 /-- A value and the same store. -/
 def pure (v : Value M) (σ : M.Store) : Res M (Value M) := .ok v σ
 
-/-- Why no String has `n` code units, if none has. The implementation has a limit; one that is within it can still be too long for the
-representation here, and that limit has a name of its own (spec 011 FR8). -/
+/-- Why no String has `n` code units, if none has: the implementation has a limit (spec 011 FR8). -/
 def tooLong (M : Model) (n : Nat) : Option Fault :=
-  match Nat.ble n M.limits.stringLength, Nat.ble n Utf16.maxLength with
-  | true, true => none
-  | false, _ => some (.limit n%"String length")
-  | true, false => some (.limit n%"representation of a String")
+  match Nat.ble n M.limits.stringLength with
+  | true => none
+  | false => some (.limit n%"String length")
 
 /-- The String with some code units, unless they are too many. -/
 def stringOf (us : List Nat) : Except Fault M.Str :=

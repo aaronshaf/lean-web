@@ -40,14 +40,14 @@ open Ecma
   bigIs := fun (a b : Int) => decide (a = b)
   bigOf := fun n => n
   bigInt := fun n => n
-  strUnits := Utf16.units
-  strOfUnits := Utf16.ofUnits
-  strLit := fun s => s
+  strUnits := Text.units
+  strOfUnits := Text.ofUnits
+  strLit := Text.ofLiteral
   strIs := strSame
-  strLength := Utf16.length
-  strUnit := Utf16.unit?
-  strConcat := Utf16.append
-  strSub := Utf16.sub
+  strLength := Text.length
+  strUnit := Text.unit?
+  strConcat := Text.append
+  strSub := Text.sub
   Store := Store
   empty := ⟨0, .leaf⟩
   alloc := fun σ k fs => σ.add { kind := k, fields := present fs }
@@ -89,7 +89,7 @@ open Ecma
     | .v8 => some (V8.dateOf Unicode.database.spaceSeparators s.units)
     | .unknown => none
   dayLimits := p.dayLimits
-  localeCompare := Unicode.compareAscii
+  localeCompare := fun s t => Unicode.compareAscii s.units t.units
   utcName := p.utcName
 
 /-! ## The laws -/
@@ -156,14 +156,14 @@ theorem laws : Laws (ops p) where
   numDigits_shortest _ _ _ := Binary64.digits_spec
   bigInt_of _ := rfl
   bigIs_iff (a b : Int) := show decide (a = b) = true ↔ a = b from decide_eq_true_iff
-  strUnits_lt := Utf16.units_lt
-  strUnits_of := Utf16.units_ofUnits
-  strUnits_lit _ := rfl
-  strIs_iff s t := (strSame_iff s t).trans Utf16.units_inj.symm
-  strLength_eq s := (Utf16.length_units s).symm
-  strUnit_eq := Utf16.unit?_eq
-  strUnits_concat := Utf16.units_append
-  strUnits_sub := Utf16.units_sub
+  strUnits_lt := Text.units_lt
+  strUnits_of := Text.units_ofUnits
+  strUnits_lit := Text.units_ofLiteral
+  strIs_iff s t := (strSame_iff s t).trans Text.units_inj.symm
+  strLength_eq s := (Text.length_units s).symm
+  strUnit_eq := Text.unit?_eq
+  strUnits_concat := Text.units_append
+  strUnits_sub := Text.units_sub
   contents_empty r := by
     rw [contents_eq]
     show contentsOf p (Store.cell? ⟨0, .leaf⟩ r) = _
@@ -276,7 +276,7 @@ def model (p : Profile) : Model := { ops p with laws := laws p }
 
 instance (p : Profile) : DecidableEq (model p).Number := inferInstanceAs (DecidableEq Binary64)
 instance (p : Profile) : DecidableEq (model p).BigInt := inferInstanceAs (DecidableEq Int)
-instance (p : Profile) : DecidableEq (model p).Str := inferInstanceAs (DecidableEq Utf16)
+instance (p : Profile) : DecidableEq (model p).Str := inferInstanceAs (DecidableEq Text)
 instance (p : Profile) : DecidableEq (model p).Store := inferInstanceAs (DecidableEq Store)
 
 end EcmaEngine
