@@ -12,7 +12,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 | Part | Modules |
 |---|---|
-| Font files: windows on bytes, the data types, structures written as the standard's tables, offsets with where they count from, the table directory and its rules | `Fonts.Bytes`, `Fonts.Shape`, `Fonts.Record`, `Fonts.Link`, `Fonts.Tree`, `Fonts.Sfnt`, `Fonts.Directory` |
+| Font files: windows on bytes, the data types, structures written as the standard's tables, offsets with where they count from, the table directory and its rules | `Fonts.Bytes`, `Fonts.Shape`, `Fonts.Record`, `Fonts.Link`, `Fonts.Tree`, `Fonts.Sfnt`, `Fonts.Places`, `Fonts.Directory` |
 | **Every structure of OpenType 1.9.1**, 350 of them, and its tables of masks and numbers | `Fonts.Gen.*`, generated, one module for each table or two; `Fonts.Gen.Common` for what layout tables share, and `Fonts.Gen.Numbers`. `Fonts.Table.*` for what is done with some of them |
 | Variable fonts: axes and `avar`, regions and their scalars, the two kinds of stores, `gvar`, `cvar`, `HVAR`, `VVAR`, `MVAR` | `Fonts.Variations.*` |
 | TrueType outlines: `glyf` and `loca`, and the glyph that they mean at an instance | `Fonts.TrueType.*` |

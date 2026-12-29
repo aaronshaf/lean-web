@@ -1,3 +1,4 @@
+import Fonts.Places
 import Fonts.Sfnt
 
 /-!
@@ -47,9 +48,11 @@ inductive DirectoryRule where
   | tags
   /-- Every table begins at a multiple of four (`otff#table-directory:9`). -/
   | aligned
-  /-- What is between tables is 0 (`otff#table-directory:9`). In a collection the tables of all of its fonts count. -/
+  /-- What is between tables is 0 (`otff#table-directory:9`). In a collection the tables of all of its fonts count, and what is between them
+  can be a directory. -/
   | padded
-  /-- No two tables have bytes in common (`otff#table-directory:11`), but for one that is there under two tags. -/
+  /-- No table has bytes in common with another one (`otff#table-directory:11`), in a collection with one of another font either. One that is
+  there under two tags, or that two fonts share, is no other one. -/
   | apart
   /-- The length of a table is that of its data, without what fills it up (`otff#table-directory:10`, `otff#calculating-checksums:1`), so
   that it ends in the file; and the record has the table's checksum, in a collection too (`otff#calculating-checksums:4`). -/
@@ -57,29 +60,37 @@ inductive DirectoryRule where
   /-- `checksumAdjustment` of `head` is what `adjustment` says. In a collection it says nothing, and can be 0
   (`otff#calculating-checksums`). -/
   | wholeChecksum
+  /-- The signature of a collection is behind all tables of its fonts, at the end of the file (`otff#ttc-header:1`,
+  `dsig#signatures-for-font-collection-files:1`), and begins at a multiple of four like every table. Without one the numbers for it are 0
+  (`otff#ttc-header`). -/
+  | signature
 deriving DecidableEq, Repr
 
-/-- A range of bytes: where it begins, and how many there are. -/
-abbrev Range := Nat × Nat
+/-- Where the tables of a font are, in the order of its records. -/
+def Font.places (f : Font) : List Range := f.tables.toList.map fun r => (r.offset, r.length)
 
-/-- Ranges in the order of their places, with one more. Those without bytes are nowhere, and one that is there already is no other one. -/
-def insert (r : Range) : List Range → List Range
-  | [] => if r.2 = 0 then [] else [r]
-  | next :: rest =>
-    if r.2 = 0 ∨ r = next then next :: rest
-    else if r.1 < next.1 ∨ (r.1 = next.1 ∧ r.2 < next.2) then r :: next :: rest
-    else next :: insert r rest
+/-- The parts of a collection: where they are in the file. -/
+structure Collection where
+  header : TTCHeader
+  /-- The tables of all of its fonts. -/
+  tables : List Range
+  /-- The directories of its fonts, any of which can be between tables. -/
+  directories : List Range
 
-/-- Where the tables of a font are, in their order. -/
-def Font.places (f : Font) : List Range := f.tables.toList.foldr (init := []) fun r => insert (r.offset, r.length)
+/-- The signature of a collection, a table that is in no directory (`otff#ttc-header`). -/
+def Collection.signature (c : Collection) : Option Range := do
+  guard (c.header.dsigTag = some (Tag.of "DSIG").code)
+  return (← c.header.dsigOffset, ← c.header.dsigLength)
 
-/-- The rules that the directory of a font breaks. In a collection the other fonts have tables between those of this one: `others` is where
-they are, and a font that is alone has none. -/
-def Font.brokenRules (f : Font) (directory : TableDirectory) (isInCollection : Bool) (others : List Range := []) : List DirectoryRule :=
+/-- The rules that the directory of a font breaks, which is alone in its file or in a collection. -/
+def Font.brokenRules (f : Font) (directory : TableDirectory) (collection : Option Collection := none) : List DirectoryRule :=
   let tables := f.tables.toList
-  -- the end of each table with the beginning of the next one
-  let steps (places : List Range) := (places.map fun (start, size) => start + size).zip ((places.drop 1).map (·.1))
+  -- the places of all tables of the file
+  let places := match collection with
+    | none => f.places
+    | some c => c.tables ++ c.signature.toList
   let isZero (i : Nat) : Bool := (f.file.u8 i).toOption = some 0
+  let isOfADirectory (i : Nat) : Bool := collection.any (·.directories.any (·.Has i))
   let isRight (r : TableRecord) : Bool :=
     (f.file.sub r.offset r.length).toOption.any fun b => tableChecksum r.tableTag b = r.checksum
   let ofStandard := (tables.map (·.tableTag)).filter standardTables.contains
@@ -90,19 +101,34 @@ def Font.brokenRules (f : Font) (directory : TableDirectory) (isInCollection : B
     | .once => ofStandard.Nodup
     | .tags => tables.all (·.tableTag.isValid)
     | .aligned => tables.all (·.offset % 4 = 0)
-    | .padded => (steps (others.foldr insert f.places)).all fun (first, next) => (List.range (next - first)).all fun k => isZero (first + k)
-    | .apart => (steps f.places).all fun (first, next) => first ≤ next
+    | .padded => (Places.between places).all fun (end_, next) =>
+      -- an offset can be any number, and where the file ends there is no 0
+      next ≤ end_ || (next ≤ f.file.size && (List.range (next - end_)).all fun k => isZero (end_ + k) || isOfADirectory (end_ + k))
+    | .apart => f.places.all fun r => places.all fun s => r = s ∨ r.isApart s
     | .checksums => tables.all isRight
-    | .wholeChecksum => isInCollection || (checksum f.file = 0xB1B0AFBA)
-  [.searchFields, .sorted, .once, .tags, .aligned, .padded, .apart, .checksums, .wholeChecksum].filter (!holds ·)
+    | .wholeChecksum => collection.isSome || (checksum f.file = 0xB1B0AFBA)
+    | .signature => collection.all fun c => match c.signature with
+      | none => [c.header.dsigTag, c.header.dsigLength, c.header.dsigOffset].all (·.getD 0 = 0)
+      | some (start, size) =>
+        -- at most three bytes behind it fill it up
+        start % 4 = 0 && c.tables.all (fun r => r.1 + r.2 ≤ start) && start + size ≤ f.file.size && f.file.size ≤ (start + size + 3) / 4 * 4
+  [.searchFields, .sorted, .once, .tags, .aligned, .padded, .apart, .checksums, .wholeChecksum, .signature].filter (!holds ·)
+
+/-- The parts of a file that is a collection, whose fonts have these directories, each with where it begins and ends. -/
+def collection? (file : Bytes) (fonts : List Font) (directories : List (Nat × Nat)) : Read (Option Collection) := do
+  if (← Tag.shape.read file 0) ≠ Tag.of "ttcf" then return none
+  return some {
+    header := ← TTCHeader.read file
+    tables := fonts.flatMap (·.places)
+    directories := directories.map fun (start, end_) => (start, end_ - start) }
 
 /-- The rules that each font of a file breaks. -/
 def brokenRulesOfFile (data : ByteArray) : Read (List (List DirectoryRule)) := do
   let file := Bytes.ofFile data
-  let directories ← Font.directories file
-  let fonts ← (List.range directories.size).mapM fun index => Font.ofFile data index
-  let isInCollection := (← Tag.shape.read file 0) = Tag.of "ttcf"
-  (fonts.zip directories.toList).mapM fun (font, offset) => do
-    return font.brokenRules (← TableDirectory.read file offset) isInCollection (fonts.flatMap (·.places))
+  let starts ← Font.directories file
+  let fonts ← (List.range starts.size).mapM fun index => Font.ofFile data index
+  let directories ← starts.toList.mapM fun start => TableDirectory.readThen file start
+  let collection ← collection? file fonts (starts.toList.zip (directories.map (·.2)))
+  return (fonts.zip directories).map fun (font, directory, _) => font.brokenRules directory collection
 
 end Fonts

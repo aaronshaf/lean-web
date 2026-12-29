@@ -27,7 +27,7 @@ def rows : List Row := [("aaaa", 5, 60, 4), ("head", 3, 64, 12), ("zzzz", 0x0707
 def broken (rows : List Row) (adjustment : Nat) (search : List Int := [32, 1, 16]) (after : List UInt8 := [])
     (isInCollection : Bool := false) : Option (List DirectoryRule) := do
   let (font, directory) ← (file rows (data adjustment ++ after) search).toOption
-  return font.brokenRules directory isInCollection
+  return font.brokenRules directory (if isInCollection then some { header := default, tables := font.places, directories := [] } else none)
 
 /-- What makes the font add up to the constant. -/
 def adjusted (rows : List Row) (search : List Int := [32, 1, 16]) (after : List UInt8 := []) : Nat :=
@@ -62,7 +62,9 @@ theorem rules_for_places :
     changed [rows[0]!, rows[1]!, ("zzzz", 0x07070000, 77, 2)] = some [.aligned, .padded] ∧
     changed [rows[0]!, rows[1]!, ("zzzz", 9, 80, 4)] [32, 1, 16] (long 9) = some [.padded] ∧
     -- a table that goes on into the next one: 5 and the first number of `head`
-    changed [("aaaa", 6, 60, 8), rows[1]!, rows[2]!] = some [.apart] := by
+    changed [("aaaa", 6, 60, 8), rows[1]!, rows[2]!] = some [.apart] ∧
+    -- a table that is far behind the end of the file, and whose place is nowhere near a multiple of four
+    changed [rows[0]!, rows[1]!, ("zzzz", 0x07070700, 0xFFFFFFFF, 3)] = some [.aligned, .padded, .checksums] := by
   decide +kernel
 
 /-- spec 064 FR1: what the rules allow. A table that the standard does not have can be there twice (`otff#table-directory`), one table can
@@ -85,20 +87,55 @@ theorem tables_that_are_missing :
     missing ["OS/2", "STAT", "cmap", "fvar", "head", "hhea", "hmtx", "maxp", "name", "post"] = some [] := by
   decide +kernel
 
-/-- A collection of two fonts with a table each, at these places of the bytes from 76 on: a 1 and a 2, and what comes after. -/
-def collection (first second : Nat × Nat) (after : List UInt8 := []) : ByteArray :=
-  let own (tag : String) (at_ : Nat × Nat) (checksum : Nat) :=
-    long 0x00010000 ++ words [1, 16, 0, 0] ++ long (Tag.of tag).code ++ long checksum ++ long at_.1 ++ long at_.2
-  ⟨(long (Tag.of "ttcf").code ++ words [1, 0] ++ long 2 ++ long 20 ++ long 48 ++ own "aaaa" first 1 ++ own "bbbb" second 2 ++
-    long 1 ++ long 2 ++ after).toArray⟩
+/-- A collection of two fonts with a table each, in numbers of four bytes: its header, the first directory at 32, the numbers `before` from
+60 on, the second directory, and the numbers `after`. The tables are given by where they begin and how long they are, and for a signature
+there are the three numbers of the header. -/
+def collection (first second : Nat × Nat) (before after : List Nat) (signature : List Nat := [0, 0, 0]) : ByteArray :=
+  let header := [(Tag.of "ttcf").code, 0x00020000, 2, 32, 60 + 4 * before.length] ++ signature
+  let directory (tag : String) (place : Nat × Nat) (checksum : Nat) :=
+    [0x00010000, 0x00010010, 0, (Tag.of tag).code, checksum, place.1, place.2]
+  let numbers (checksums : Nat × Nat) :=
+    header ++ directory "aaaa" first checksums.1 ++ before ++ directory "bbbb" second checksums.2 ++ after
+  let sum (place : Nat × Nat) := (((numbers (0, 0)).drop (place.1 / 4)).take (place.2 / 4)).foldl (· + ·) 0
+  ⟨((numbers (sum first, sum second)).flatMap long).toArray⟩
 
-/-- spec 064 FR1: what is between the tables of one font of a collection can be a table of another one, and is no reason to say that
-something is not filled up with zeros. A font that is in a collection has no checksum of the whole file. -/
+/-- spec 064 FR1: what is between the tables of one font of a collection can be a table of another one, or a directory, and is no reason to
+say that something is not filled up with zeros. A font that is in a collection has no checksum of the whole file. -/
 theorem rules_in_a_collection :
-    (brokenRulesOfFile (collection (76, 4) (80, 4))).toOption = some [[], []] ∧
-    -- between the two tables there is the 2, which is of neither
-    (brokenRulesOfFile (collection (76, 4) (84, 4) (long 2))).toOption = some [[.padded], [.padded]] ∧
+    let broken (first second : Nat × Nat) (before after : List Nat) := (brokenRulesOfFile (collection first second before after)).toOption
+    broken (88, 4) (92, 4) [] [1, 2] = some [[], []] ∧ broken (88, 4) (100, 4) [] [1, 0, 0, 4] = some [[], []] ∧
+    -- the second directory is between the two tables, with a 0 before it and one behind it, and with a 2
+    broken (60, 4) (100, 4) [1, 0] [0, 4] = some [[], []] ∧ broken (60, 4) (100, 4) [1, 2] [0, 4] = some [[.padded], [.padded]] ∧
+    broken (60, 4) (100, 4) [1, 0] [2, 4] = some [[.padded], [.padded]] ∧
+    -- between the two tables there is a 2, which is of neither
+    broken (88, 4) (96, 4) [] [1, 2, 3] = some [[.padded], [.padded]] ∧
     (brokenRulesOfFile (fontFile 0x00010000 [("aaaa", [0, 0, 0, 1])])).toOption = some [[.searchFields, .checksums, .wholeChecksum]] := by
+  decide +kernel
+
+/-- spec 064 FR1: a table of a collection that lies in a longer one of another font: at its beginning, in the middle, and at its end. What the
+longer one has behind it is not between tables. Fonts can share a table, and one that is in no other one breaks no rule because of those. -/
+theorem tables_in_each_other :
+    let broken (first second : Nat × Nat) := (brokenRulesOfFile (collection first second [] [1, 2, 3, 4])).toOption
+    broken (88, 16) (88, 4) = some [[.apart], [.apart]] ∧ broken (88, 16) (92, 4) = some [[.apart], [.apart]] ∧
+    broken (88, 16) (100, 4) = some [[.apart], [.apart]] ∧ broken (92, 4) (88, 16) = some [[.apart], [.apart]] ∧
+    broken (88, 16) (88, 16) = some [[], []] := by
+  decide +kernel
+
+/-- spec 064 FR1: a signature of a collection is behind the tables, with what is between them and it filled up, and at the end; and the
+header says nothing of one that is not there. -/
+theorem signature_of_a_collection :
+    let of (signature after : List Nat) := (brokenRulesOfFile (collection (88, 4) (92, 4) [] after signature)).toOption
+    let broken (place : Nat × Nat) := of [(Tag.of "DSIG").code, place.2, place.1]
+    broken (96, 4) [1, 2, 3] = some [[], []] ∧ broken (96, 2) [1, 2, 0x30000] = some [[], []] ∧
+    broken (100, 4) [1, 2, 0, 3] = some [[], []] ∧ broken (100, 4) [1, 2, 3, 4] = some [[.padded], [.padded]] ∧
+    -- it ends before the file, and after it
+    broken (96, 4) [1, 2, 3, 0] = some [[.signature], [.signature]] ∧ broken (96, 8) [1, 2, 3] = some [[.signature], [.signature]] ∧
+    -- it begins at 98
+    broken (98, 2) [1, 2, 3] = some [[.signature], [.signature]] ∧
+    of [0, 4, 0] [1, 2] = some [[.signature], [.signature]] ∧ of [0, 0, 96] [1, 2] = some [[.signature], [.signature]] ∧
+    of [5, 0, 0] [1, 2] = some [[.signature], [.signature]] ∧ of [0, 0, 0] [1, 2] = some [[], []] ∧
+    -- in the second table, which has bytes in common with it, and before a table
+    broken (92, 4) [1, 2] = some [[.signature], [.signature]] ∧ broken (94, 2) [1, 2] = some [[.signature], [.apart, .signature]] := by
   decide +kernel
 
 /-- spec 064 FR1: fonts that break the rules for checksums, of a table and of the whole font. -/
