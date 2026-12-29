@@ -75,19 +75,35 @@ def hasInternalMethod (E : Env M) (σ : M.Store) (m : Name) : Value M → Bool
   | .obj r => isThere (internalMethodOf E σ r m)
   | _ => false
 
-/-- Whether none of the essential internal methods of an object is its own: it is an ordinary object
-(§6.1.7.2). -/
-def isOrdinary (E : Env M) (σ : M.Store) (r : Ref) : Bool :=
-  match E.prog.objects.find? n%"ordinary object" with
-  | some ms => ms.all fun (m, _) => !isThere (M.field σ r m)
-  | none => false
+/-- Whether an internal method of an object is the one that a kind of object has. -/
+def hasMethodOf (E : Env M) (σ : M.Store) (kind m : Name) (r : Ref) : Bool :=
+  match internalMethodOf E σ r m, Prim.methodOf E kind m with
+  | .alg a, .alg b => Nat.beq a b
+  | _, _ => false
 
-/-- Whether an object has an internal method as a kind of exotic object defines it. -/
-def isExotic (E : Env M) (σ : M.Store) (kind m : Name) : Value M → Bool
-  | .obj r => match M.field σ r m, Prim.methodOf E kind m with
-    | .alg a, .alg b => Nat.beq a b
+/-- The internal methods that only some objects have: "[[Call]] and (if applicable) [[Construct]]" (§10.4.1, §10.5). -/
+def functionMethods : List Name := [n%"Call", n%"Construct"]
+
+/-- Whether an object is of a kind of exotic object: its essential internal methods are those of the kind, "and its other essential internal
+methods use the definitions found in" §10.1 (§10.4, §10.5). One that is only there for functions is that of the kind, or is not there. -/
+def isExotic (E : Env M) (σ : M.Store) (kind : Name) : Value M → Bool
+  | .obj r => match E.prog.objects.find? kind, E.prog.objects.find? n%"ordinary object" with
+    | some own, some ms =>
+      (ms.all fun (m, _) => match Ecma.find? m own with
+        | some _ => hasMethodOf E σ kind m r
+        | none => hasMethodOf E σ n%"ordinary object" m r) &&
+      functionMethods.all fun m => !isThere (internalMethodOf E σ r m) || hasMethodOf E σ kind m r
     | _, _ => false
   | _ => false
+
+/-- Whether an object is an ordinary one: its essential internal methods are those of §10.1, and [[Call]] and [[Construct]], if it has them,
+those of an ECMAScript or a built-in function object (§6.1.7.2). -/
+def isOrdinary (E : Env M) (σ : M.Store) (r : Ref) : Bool :=
+  match E.prog.objects.find? n%"ordinary object" with
+  | some ms => (ms.all fun (m, _) => hasMethodOf E σ n%"ordinary object" m r) &&
+      functionMethods.all fun m => !isThere (internalMethodOf E σ r m) ||
+        hasMethodOf E σ n%"ECMAScript function object" m r || hasMethodOf E σ n%"built-in function object" m r
+  | none => false
 
 /-- Whether an object's [[Extensible]] internal slot is *true*. -/
 def isExtensible (σ : M.Store) : Value M → Bool
@@ -181,7 +197,7 @@ def isKind (E : Env M) (σ : M.Store) (v : Value M) : Kind → Bool
   | .constructor => hasInternalMethod E σ n%"Construct" v
   | .ecmaScriptFunction => hasSlot σ n%"ECMAScriptCode" v
   | .builtinFunction => hasSlot σ n%"Behaviour" v
-  | .boundFunction => hasSlot σ n%"BoundTargetFunction" v
+  | .boundFunction => isExotic E σ n%"bound function exotic object" v && hasInternalMethod E σ n%"Call" v
   | .ordinaryObject => match v with
     | .obj r => isOrdinary E σ r
     | _ => false
@@ -189,14 +205,15 @@ def isKind (E : Env M) (σ : M.Store) (v : Value M) : Kind → Bool
   | .ordinaryExtensibleObject => match v with
     | .obj r => isOrdinary E σ r && isExtensible σ v
     | _ => false
-  | .immutablePrototype =>
-    isExotic E σ n%"immutable prototype exotic object" n%"SetPrototypeOf" v
-  | .array => isExotic E σ n%"Array exotic object" n%"DefineOwnProperty" v
-  | .stringExotic => isExotic E σ n%"String exotic object" n%"GetOwnProperty" v
-  | .argumentsExotic => isExotic E σ n%"arguments exotic object" n%"GetOwnProperty" v
-  | .typedArray => hasSlot σ n%"TypedArrayName" v
-  | .moduleNamespace => isExotic E σ n%"module namespace exotic object" n%"GetOwnProperty" v
-  | .proxy => hasSlot σ n%"ProxyHandler" v
+  | .immutablePrototype => match v with
+    | .obj r => hasMethodOf E σ n%"immutable prototype exotic object" n%"SetPrototypeOf" r
+    | _ => false
+  | .array => isExotic E σ n%"Array exotic object" v
+  | .stringExotic => isExotic E σ n%"String exotic object" v
+  | .argumentsExotic => isExotic E σ n%"arguments exotic object" v
+  | .typedArray => isExotic E σ n%"TypedArray" v
+  | .moduleNamespace => isExotic E σ n%"module namespace exotic object" v
+  | .proxy => isExotic E σ n%"Proxy exotic object" v
   | .promise => hasSlot σ n%"PromiseState" v
   | .generator => hasSlot σ n%"GeneratorState" v
   | .asyncGenerator => hasSlot σ n%"AsyncGeneratorState" v

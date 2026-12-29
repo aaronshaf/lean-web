@@ -1,0 +1,864 @@
+import Ecma.Calendar
+import Ecma.Machine.Eval
+import Ecma.Machine.Memory
+
+/-!
+# What the terms of ECMA-262 mean here
+
+ECMA-262 defines its terms in sentences: "A _function object_ is an object that supports the [[Call]] internal method" (§6.1.7.2).
+The steps use a term through a type (`Notation.Ty`), a condition or a primitive, whose meaning is a function of the machine. Each
+theorem here says of one term that this function is what its sentence says. In the transcription, the mark of that sentence names the
+theorem (spec 010 FR12), and `notation gen --check` looks for it.
+
+A value of the machine is of one of the kinds of `Val`, which is the list of the types (§6.1, §6.2). `Val.isLanguageValue` tells the
+language's from the others.
+-/
+
+namespace Ecma.Terms
+
+open Notation Machine
+
+variable {M : Model} (E : Env M) (σ : M.Store) (v : Value M)
+
+/-! ## The types of the language (§6.1) -/
+
+/-- §6.1: "The ECMAScript language types are Undefined, Null, Boolean, String, Symbol, Number, BigInt, and Object." -/
+theorem languageValue : isA E σ (.kind .languageValue) v = true ↔
+    v = .undefined ∨ v = .null ∨ (∃ b, v = .bool b) ∨ (∃ s, v = .str s) ∨ (∃ r, v = .sym r) ∨ (∃ x, v = .num x) ∨
+      (∃ x, v = .big x) ∨ ∃ r, v = .obj r := by
+  cases v <;> simp [isA, isKind, Val.isLanguageValue]
+
+/-- §6.1.3: "The Boolean type represents a logical entity having two values, called *true* and *false*." -/
+theorem boolean : isA E σ .boolean v = true ↔ v = .bool true ∨ v = .bool false := by
+  cases v with
+  | bool b => cases b <;> simp [isA]
+  | _ => simp [isA]
+
+/-- §6.1.4: a value of the String type is a String. -/
+theorem string : isA E σ .string v = true ↔ ∃ s, v = .str s := by cases v <;> simp [isA]
+
+/-- §6.1.5: a value of the Symbol type is a Symbol. -/
+theorem symbol : isA E σ .symbol v = true ↔ ∃ r, v = .sym r := by cases v <;> simp [isA]
+
+/-- §6.1.6.1: a value of the Number type is a Number. -/
+theorem number : isA E σ .number v = true ↔ ∃ x, v = .num x := by cases v <;> simp [isA]
+
+/-- §6.1.6.2: a value of the BigInt type is a BigInt. -/
+theorem bigint : isA E σ .bigint v = true ↔ ∃ x, v = .big x := by cases v <;> simp [isA]
+
+/-- §6.1.7: a value of the Object type is an Object. -/
+theorem object : isA E σ .object v = true ↔ ∃ r, v = .obj r := by cases v <;> simp [isA]
+
+/-- §6.1.7: "A property key is either a String or a Symbol. All Strings and Symbols, including the empty String, are valid as property
+keys." -/
+theorem propertyKey : isA E σ (.kind .propertyKey) v = true ↔ (∃ s, v = .str s) ∨ ∃ r, v = .sym r := by
+  cases v <;> simp [isA, isKind]
+
+/-! ### Strings (§6.1.4) -/
+
+/-- §6.1.4: "The String type is the set of all ordered sequences of zero or more 16-bit unsigned integer values": each String is one, and
+each such sequence is that of a String, of one only. -/
+theorem strings_are_sequences : (∀ s : M.Str, ∀ u ∈ M.strUnits s, u < 2 ^ 16) ∧
+    (∀ us : List Nat, (∀ u ∈ us, u < 2 ^ 16) → M.strUnits (M.strOfUnits us) = us) ∧
+    ∀ s t : M.Str, M.strIs s t = true ↔ M.strUnits s = M.strUnits t :=
+  ⟨fun s => M.laws.strUnits_lt s, fun us h => M.laws.strUnits_of us h, M.laws.strIs_iff⟩
+
+/-- §6.1.4: "These positions are indexed with non-negative integers. The first element (if any) is at index 0, the next element (if any)
+at index 1, and so on. The length of a String is the number of elements (i.e., 16-bit values) within it. The empty String has length
+zero and therefore contains no elements." -/
+theorem elements_of_a_string (s : M.Str) : M.strLength s = (M.strUnits s).length ∧
+    (∀ i, M.strUnit s i = (M.strUnits s)[i]?) ∧ M.strUnits (M.strOfUnits []) = [] :=
+  ⟨M.laws.strLength_eq s, M.laws.strUnit_eq s, M.laws.strUnits_of [] (by simp)⟩
+
+/-- A natural number that is not below `lo` and not above `hi`. -/
+theorem between (lo hi : Nat) : Machine.between lo hi v = true ↔ ∃ n : Nat, v = .math (.int n) ∧ lo ≤ n ∧ n ≤ hi := by
+  unfold Machine.between
+  split
+  · next n =>
+    rw [Bool.and_eq_true, Nat.ble_eq, Nat.ble_eq]
+    exact ⟨fun h => ⟨n, rfl, h⟩, fun ⟨m, hm, h⟩ => by injection hm with hm; injection hm with hm; injection hm with hm; exact hm ▸ h⟩
+  · next h => simp only [Bool.false_eq_true, false_iff, not_exists, not_and]; intro n hv; exact absurd hv (h n)
+
+/-- §6.1.4: "every code unit with a numeric value in the inclusive interval from 0xD800 to 0xDBFF (… a leading surrogate …) and every code
+unit with a numeric value in the inclusive interval from 0xDC00 to 0xDFFF (… a trailing surrogate …)". -/
+theorem surrogates :
+    (isA E σ (.kind .leadingSurrogate) v = true ↔ ∃ n : Nat, v = .math (.int n) ∧ 0xD800 ≤ n ∧ n ≤ 0xDBFF) ∧
+    (isA E σ (.kind .trailingSurrogate) v = true ↔ ∃ n : Nat, v = .math (.int n) ∧ 0xDC00 ≤ n ∧ n ≤ 0xDFFF) :=
+  ⟨between v _ _, between v _ _⟩
+
+/-- §6.1.4: "the string-concatenation of _A_, _B_, ..." of two Strings "denotes the String value whose sequence of code units is the
+concatenation of the code units (in order) of each of the arguments (in order)". `EcmaEngine.StringCorrect.concatenates` says it of any
+number of them, and of code units. -/
+theorem stringConcatenation (s t : M.Str) : M.strUnits (M.strConcat s t) = M.strUnits s ++ M.strUnits t := M.laws.strUnits_concat s t
+
+/-- §6.1.4: "the substring of _S_ from _inclusiveStart_ to _exclusiveEnd_ … denotes the String value consisting of the consecutive code
+units of _S_ beginning at index _inclusiveStart_ and ending immediately before index _exclusiveEnd_". -/
+theorem substring (s : M.Str) (a b : Nat) (h : a ≤ b) (hb : b ≤ M.strLength s) :
+    Prim.substring E [.str s, .math (.int a), .math (.int b)] σ = .ok (.str (M.strSub s a b)) σ ∧
+      (M.strUnits (M.strSub s a b)).length = b - a ∧ ∀ i, i < b - a → (M.strUnits (M.strSub s a b))[i]? = (M.strUnits s)[a + i]? := by
+  have hb' := hb
+  rw [M.laws.strLength_eq] at hb'
+  refine ⟨?_, ?_, ?_⟩
+  · show (match Nat.ble a b && Nat.ble b (M.strLength s) with
+      | true => Prim.pure (.str (M.strSub s a b)) σ
+      | false => _) = _
+    rw [Nat.ble_eq.mpr h, Nat.ble_eq.mpr hb]; rfl
+  · rw [M.laws.strUnits_sub, List.length_drop, List.length_take]; omega
+  · intro i hi
+    rw [M.laws.strUnits_sub, List.getElem?_drop, List.getElem?_take]
+    simp; omega
+
+/-- §6.1.4: "If the "to" suffix is omitted, the length of _S_ is used as the value of _exclusiveEnd_." -/
+theorem substringWithoutEnd (s : M.Str) (a : Nat) :
+    Prim.substringFrom E [.str s, .math (.int a)] σ = Prim.substring E [.str s, .math (.int a), .math (.int (M.strLength s))] σ := by
+  show (match Nat.ble a (M.strLength s) with | true => _ | false => _) =
+    match Nat.ble a (M.strLength s) && Nat.ble (M.strLength s) (M.strLength s) with | true => _ | false => _
+  rw [show Nat.ble (M.strLength s) (M.strLength s) = true from Nat.ble_eq.mpr (Nat.le_refl _), Bool.and_true]
+
+/-! ### Numbers (§5.2.6, §6.1.6.1) -/
+
+/-- What a Number is, by its mathematical value: the finite ones have one. -/
+theorem numMath_isSome (x : M.Number) : (M.numMath x).isSome = true ↔
+    M.numView x ≠ .nan ∧ M.numView x ≠ .posInf ∧ M.numView x ≠ .negInf := by
+  rw [M.laws.numMath_eq]; cases M.numView x <;> simp
+
+/-- §5.2.6: "A conversion from a Number … _x_ to a mathematical value is denoted as "the mathematical value of _x_", or ℝ(_x_). The
+mathematical value of *+0*𝔽 and *-0*𝔽 is the mathematical value 0. The mathematical value of non-finite values is not defined." -/
+theorem mathematicalValueOf (x : M.Number) :
+    (∀ q, M.numView x = .real q → Prim.toMath E [.num x] σ = .ok (.math (.ofRat q)) σ) ∧
+    (M.numView x = .negZero → Prim.toMath E [.num x] σ = .ok (.math (.int 0)) σ) ∧
+    (M.numView x = .nan ∨ M.numView x = .posInf ∨ M.numView x = .negInf → ∃ why, Prim.toMath E [.num x] σ = .fail why σ) := by
+  have h : Prim.toMath E [.num x] σ = Prim.defined (M.numMath x) σ := rfl
+  rw [h, M.laws.numMath_eq]
+  refine ⟨fun q h => by rw [h]; rfl, fun h => by rw [h]; rfl, fun h => ?_⟩
+  rcases h with h | h | h <;> rw [h] <;> exact ⟨_, rfl⟩
+
+/-- §5.2.6: "The extended mathematical value of _x_ is the mathematical value of _x_ for finite values, and is +∞ and -∞ for *+∞*𝔽 and *-∞*𝔽
+respectively; it is not defined for *NaN*." -/
+theorem extendedMathematicalValueOf (x : M.Number) :
+    (M.numView x = .posInf → Prim.toExtendedMath E [.num x] σ = .ok (.math .posInf) σ) ∧
+    (M.numView x = .negInf → Prim.toExtendedMath E [.num x] σ = .ok (.math .negInf) σ) ∧
+    (M.numView x = .nan → ∃ why, Prim.toExtendedMath E [.num x] σ = .fail why σ) ∧
+    (M.numView x = .negZero ∨ (∃ q, M.numView x = .real q) → Prim.toExtendedMath E [.num x] σ = Prim.toMath E [.num x] σ) := by
+  have h : Prim.toExtendedMath E [.num x] σ = match M.numView x with
+    | .posInf => Prim.pure (.math .posInf) σ
+    | .negInf => Prim.pure (.math .negInf) σ
+    | _ => Prim.defined (M.numMath x) σ := rfl
+  have h' : Prim.toMath E [.num x] σ = Prim.defined (M.numMath x) σ := rfl
+  rw [h, h', M.laws.numMath_eq]
+  refine ⟨fun h => by rw [h]; rfl, fun h => by rw [h]; rfl, fun h => by rw [h]; exact ⟨_, rfl⟩, fun h => ?_⟩
+  rcases h with h | ⟨q, h⟩ <;> rw [h]
+
+/-- §5.2.6: a BigInt has its integer as its mathematical value, and "the BigInt value for" an integer is the BigInt that has it. -/
+theorem bigIntValueFor (n : Int) (x : M.BigInt) :
+    M.bigInt (M.bigOf n) = n ∧ Prim.toMath E [.big x] σ = .ok (.math (.int (M.bigInt x))) σ := ⟨M.laws.bigInt_of n, rfl⟩
+
+/-- §5.2.6: "the Number value for _x_" or 𝔽(_x_), "defined in" §6.1.6.1, for a mathematical value that is exact. -/
+theorem numberValueFor (x : Math) (q : Rat) (h : x.rat? = some q) :
+    Prim.toNumber E [.math x] σ = .ok (.num (M.numOf x)) σ ∧ NumberValueFor q (M.numView (M.numOf x)) := ⟨rfl, M.laws.numView_of x q h⟩
+
+/-- §5.2.6: a value is a mathematical value when it is a real number: an integer, another rational number, or a real one that is only
+described (§21.3). -/
+theorem mathematicalValue : isA E σ (.kind .mathematicalValue) v = true ↔
+    (∃ n, v = .math (.int n)) ∨ (∃ q h, v = .math (.frac q h)) ∨ ∃ x, v = .real x := by
+  cases v with
+  | math x => cases x with
+    | frac q h => simp [isA, isKind, h]
+    | _ => simp [isA, isKind]
+  | _ => simp [isA, isKind]
+
+/-- §5.2.6: "Extended mathematical values: Mathematical values together with +∞ and -∞." -/
+theorem extendedMathematicalValue (x : Math) : (∃ q, x.rat? = some q) ∨ x = .posInf ∨ x = .negInf := by
+  cases x <;> simp [Math.rat?]
+
+/-- §5.2.6: "the term integer … refers to a mathematical value which is in the set of integers". -/
+theorem integer : isA E σ (.kind .integer) v = true ↔ ∃ n : Int, v = .math (.int n) := by
+  cases v with
+  | math x => cases x <;> simp [isA, isKind]
+  | _ => simp [isA, isKind]
+
+/-- §5.2.6: "the term integral Number … refers to a finite Number value whose mathematical value is in the set of integers". -/
+theorem integralNumber : isA E σ (.kind .integralNumber) v = true ↔ ∃ x, v = .num x ∧ ∃ n : Int, M.numMath x = some (.int n) := by
+  cases v with
+  | num x =>
+    simp only [isA, isKind, Prim.intOfNum]
+    cases h : M.numMath x with
+    | none => simp [h]
+    | some y => cases y <;> simp [h]
+  | _ => simp [isA, isKind]
+
+/-- §6.1.6.1: the finite Numbers are those that have a mathematical value (§5.2.6): not *NaN*, *+∞*𝔽 and *-∞*𝔽. -/
+theorem finite (x : M.Number) : predicate E σ .isFinite [.num x] = .ok (M.numMath x).isSome := by
+  show (match M.numView x with | .real _ | .negZero => Except.ok true | _ => .ok false) = _
+  rw [M.laws.numMath_eq]
+  cases M.numView x <;> rfl
+
+/-- `<` goes on from one to the next, over the extended real numbers. -/
+theorem lt_trans {x y z : Math} (h : x.lt y = true) (h' : y.lt z = true) : x.lt z = true := by
+  have rat (p : Rat) (x : Math) (hx : x.rat? = some p) (q : Rat) (y : Math) (hy : y.rat? = some q) := Math.lt_iff hx hy
+  have finite (x : Math) : (∃ p, x.rat? = some p) ∨ x = .posInf ∨ x = .negInf := by cases x <;> simp [Math.rat?]
+  rcases finite x with ⟨p, hx⟩ | rfl | rfl <;> rcases finite y with ⟨q, hy⟩ | rfl | rfl <;> rcases finite z with ⟨r, hz⟩ | rfl | rfl
+  · rw [rat p x hx r z hz]; exact Std.lt_trans ((rat p x hx q y hy).mp h) ((rat q y hy r z hz).mp h')
+  all_goals first
+    | (cases x <;> simp [Math.lt, Math.rat?] at *; done)
+    | (cases y <;> simp [Math.lt, Math.rat?] at *; done)
+    | (cases z <;> simp [Math.lt, Math.rat?] at *; done)
+    | simp [Math.lt] at *
+
+/-- §5.2.6: "The phrase "the result of clamping _x_ between _lower_ and _upper_" … produces _lower_ if _x_ < _lower_, produces _upper_ if
+_x_ > _upper_, and otherwise produces _x_." -/
+theorem clamping (x lower upper : Math) (h : lower.lt upper = true ∨ lower = upper) : Prim.clamp E [.math x, .math lower, .math upper] σ =
+    .ok (.math (if x.lt lower then lower else if upper.lt x then upper else x)) σ := by
+  show Prim.pure (.math ((x.max lower).min upper)) σ = _
+  unfold Prim.pure Math.max Math.min
+  have self (y : Math) : y.lt y = false := by
+    cases y <;> simp [Math.lt, Math.intLt_eq]
+  cases hx : x.lt lower with
+  | true =>
+    simp only [ite_true]
+    rcases h with h | h
+    · have : upper.lt lower = false := by
+        rw [← Bool.not_eq_true]; intro h'
+        exact absurd (lt_trans h h') (by simp [self])
+      simp [this]
+    · subst h; simp [self]
+  | false => simp
+
+/-- §5.2.6: "An interval from _a_ (inclusive) to _b_ (inclusive) … includes all values _x_ of the same numeric type such that _a_ ≤ _x_ ≤
+_b_, and no others." For the values of a type that are in such an interval of mathematical values. -/
+theorem inclusiveInterval (t : Ty) (a b : Int) : isA E σ (.interval t (.math a 1) (.math b 1)) v = true ↔
+    isA E σ t v = true ∧ ∃ x : Math, v = .math x ∧ (Math.int a).le x = true ∧ x.le (.int b) = true := by
+  have whole (n : Int) : Prim.literal E σ (.math n 1) = .ok (.math (.int n)) := by simp only [Prim.literal, Prim.ratio]
+  simp only [isA, whole, Bool.and_eq_true]
+  refine and_congr_right fun _ => ?_
+  cases v <;> simp [intervalLe]
+
+/-- §5.2.6: "For the purpose of defining intervals, *-0*𝔽 < *+0*𝔽 …. *NaN* is never included in an interval." -/
+theorem numberInterval (a x b : M.Number) (h : intervalLe (M := M) (.num a) (.num x) = true ∧ intervalLe (M := M) (.num x) (.num b) = true) :
+    M.numView x ≠ .nan := by
+  intro hx
+  have lt (y : M.Number) : M.numLt y x = false ∧ M.numLt x y = false := by
+    simp only [← Bool.not_eq_true, M.laws.numLt_iff, hx]
+    cases M.numView y <;> simp [NumberView.Lt]
+  have hn : M.numIs x M.numNaN = true := by rw [M.laws.numIs_iff, hx, M.laws.numView_nan]
+  have hz : M.numIs x M.numNegZero = false := by
+    rw [← Bool.not_eq_true, M.laws.numIs_iff, hx, M.laws.numView_negZero]; simp
+  have := h.2
+  simp only [intervalLe, (lt b).2, hn, hz] at this
+  cases hb : M.numIs x b <;> simp [hb] at this
+
+/-! ## Objects (§6.1.7) -/
+
+/-- §6.1.7.2: "A function object is an object that supports the [[Call]] internal method. A constructor is an object that supports the
+[[Construct]] internal method." -/
+theorem functionObject : (isA E σ (.kind .functionObject) v = true ↔ ∃ r, v = .obj r ∧ isThere (internalMethodOf E σ r n%"Call") = true) ∧
+    (isA E σ (.kind .constructor) v = true ↔ ∃ r, v = .obj r ∧ isThere (internalMethodOf E σ r n%"Construct") = true) := by
+  constructor <;> cases v <;> simp [isA, isKind, hasInternalMethod]
+
+/-- §6.1.7.2: an internal method of an object is the one that a kind of object has when it is the same algorithm. An object that has none of its
+own uses that of §10.1 (`internalMethodOf`). -/
+theorem hasMethod (kind m : Name) (r : Ref) : hasMethodOf E σ kind m r = true ↔
+    ∃ a, internalMethodOf E σ r m = .alg a ∧ Prim.methodOf E kind m = (.alg a : Value M) := by
+  unfold hasMethodOf
+  split
+  · next a b ha hb => simp only [ha, hb, Nat.beq_eq, Val.alg.injEq, exists_eq_left']; exact eq_comm
+  · next h =>
+    constructor
+    · intro h'; cases h'
+    · rintro ⟨a, ha, hb⟩; exact absurd hb (h a a ha)
+
+/-- §6.1.7.2: "An ordinary object is an object that satisfies all of the following criteria: For the internal methods listed in Table 4, the
+object uses those defined in §10.1. If the object has a [[Call]] internal method, it uses either the one defined in §10.2.1 or the one
+defined in §10.3.1. If the object has a [[Construct]] internal method, it uses either the one defined in §10.2.2 or the one defined in
+§10.3.2." -/
+theorem ordinaryObject (ms : List (Name × AlgId)) (h : E.prog.objects.find? n%"ordinary object" = some ms) :
+    isA E σ (.kind .ordinaryObject) v = true ↔ ∃ r, v = .obj r ∧ (∀ p ∈ ms, hasMethodOf E σ n%"ordinary object" p.1 r = true) ∧
+      ∀ m ∈ [n%"Call", n%"Construct"], isThere (internalMethodOf E σ r m) = true →
+        hasMethodOf E σ n%"ECMAScript function object" m r = true ∨ hasMethodOf E σ n%"built-in function object" m r = true := by
+  have one (r : Ref) (m : Name) : (!isThere (internalMethodOf E σ r m) || hasMethodOf E σ n%"ECMAScript function object" m r ||
+      hasMethodOf E σ n%"built-in function object" m r) = true ↔ (isThere (internalMethodOf E σ r m) = true →
+        hasMethodOf E σ n%"ECMAScript function object" m r = true ∨ hasMethodOf E σ n%"built-in function object" m r = true) := by
+    cases isThere (internalMethodOf E σ r m) <;> simp
+  cases v with
+  | obj r =>
+    simp only [isA, isKind, isOrdinary, h, functionMethods, Bool.and_eq_true, List.all_eq_true, one, Val.obj.injEq, exists_eq_left']
+  | _ => simp [isA, isKind]
+
+/-- §6.1.7.2: "An exotic object is an object that is not an ordinary object." -/
+theorem notOrdinary : isA E σ .object v = true ∧ isA E σ (.kind .ordinaryObject) v = false ↔ ∃ r, v = .obj r ∧ isOrdinary E σ r = false := by
+  cases v <;> simp [isA, isKind]
+
+/-- §10.4.1 to §10.4.6, §10.5: "An object is an Array exotic object … if its [[DefineOwnProperty]] internal method uses the following
+implementation, and its other essential internal methods use the definitions found in §10.1", and so on: each essential internal method is
+the one of the kind if the kind has one, and else that of §10.1, and there is no [[Call]] or [[Construct]] but that of the kind. `own` has
+the internal methods that the section of the kind defines, and `ms` those of §10.1. -/
+theorem exoticObject (kind : Name) (own ms : List (Name × AlgId)) (hk : E.prog.objects.find? kind = some own)
+    (ho : E.prog.objects.find? n%"ordinary object" = some ms) : isExotic E σ kind v = true ↔ ∃ r, v = .obj r ∧
+      (∀ p ∈ ms, hasMethodOf E σ (if (Ecma.find? p.1 own).isSome then kind else n%"ordinary object") p.1 r = true) ∧
+      ∀ m ∈ [n%"Call", n%"Construct"], isThere (internalMethodOf E σ r m) = true → hasMethodOf E σ kind m r = true := by
+  have one (r : Ref) (m : Name) : (!isThere (internalMethodOf E σ r m) || hasMethodOf E σ kind m r) = true ↔
+      (isThere (internalMethodOf E σ r m) = true → hasMethodOf E σ kind m r = true) := by
+    cases isThere (internalMethodOf E σ r m) <;> simp
+  cases v with
+  | obj r =>
+    simp only [isExotic, hk, ho, functionMethods, Bool.and_eq_true, List.all_eq_true, one, Val.obj.injEq, exists_eq_left']
+    exact and_congr_left fun _ => forall₂_congr fun p _ => by cases Ecma.find? p.1 own <;> rfl
+  | _ => simp [isExotic]
+
+/-- The kinds of exotic object, each by the section that defines it (§10.4, §10.5). "its [[Call]] and (if applicable) [[Construct]]": a bound
+function exotic object has a [[Call]]. -/
+theorem exoticKinds : isA E σ (.kind .array) v = isExotic E σ n%"Array exotic object" v ∧
+    isA E σ (.kind .stringExotic) v = isExotic E σ n%"String exotic object" v ∧
+    isA E σ (.kind .argumentsExotic) v = isExotic E σ n%"arguments exotic object" v ∧
+    isA E σ (.kind .typedArray) v = isExotic E σ n%"TypedArray" v ∧
+    isA E σ (.kind .moduleNamespace) v = isExotic E σ n%"module namespace exotic object" v ∧
+    isA E σ (.kind .proxy) v = isExotic E σ n%"Proxy exotic object" v ∧
+    isA E σ (.kind .boundFunction) v = (isExotic E σ n%"bound function exotic object" v && isA E σ (.kind .functionObject) v) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- §10.4.7: "An object is an immutable prototype exotic object if its [[SetPrototypeOf]] internal method uses the following implementation.
+(Its other essential internal methods may use any implementation …)" -/
+theorem immutablePrototype : isA E σ (.kind .immutablePrototype) v = true ↔
+    ∃ r, v = .obj r ∧ hasMethodOf E σ n%"immutable prototype exotic object" n%"SetPrototypeOf" r = true := by
+  cases v <;> simp [isA, isKind]
+
+/-- An object that has an internal slot. -/
+theorem withSlot (f : Name) : hasSlot σ f v = true ↔ ∃ r, v = .obj r ∧ isThere (M.field σ r f) = true := by
+  cases v <;> simp [hasSlot]
+
+/-! ### Indices (§6.1.7) -/
+
+/-- The digits of a natural number as decimal code units, without a zero in front: how Number::toString writes one that is below 10^21
+(§6.1.6.1.20). -/
+def IsDecimal (n : Nat) (units : List Nat) : Prop :=
+  (∀ u ∈ units, 0x30 ≤ u ∧ u ≤ 0x39) ∧ units ≠ [] ∧ (units.head? = some 0x30 → units = [0x30]) ∧
+    units.foldl (fun n u => 10 * n + (u - 0x30)) 0 = n
+
+/-- What the machine reads as digits. -/
+theorem decimal_eq : ∀ (us : List Nat) (n m : Nat), Prim.decimal n us = some m ↔
+    (∀ u ∈ us, 0x30 ≤ u ∧ u ≤ 0x39) ∧ us.foldl (fun n u => 10 * n + (u - 0x30)) n = m
+  | [], n, m => by simp [Prim.decimal]
+  | u :: us, n, m => by
+    unfold Prim.decimal
+    cases h : Nat.ble 0x30 u && Nat.ble u 0x39 with
+    | true =>
+      rw [Bool.and_eq_true, Nat.ble_eq, Nat.ble_eq] at h
+      simp only [decimal_eq us, List.mem_cons, forall_eq_or_imp, h, true_and, List.foldl_cons, and_self]
+    | false =>
+      have : ¬(0x30 ≤ u ∧ u ≤ 0x39) := fun ⟨a, b⟩ => by
+        rw [Nat.ble_eq.mpr a, Nat.ble_eq.mpr b] at h; cases h
+      simp only [reduceCtorEq, List.mem_cons, forall_eq_or_imp, false_iff, not_and]
+      intro ⟨h', _⟩; exact absurd h' this
+
+/-- More digits spell a larger number. -/
+theorem spelled_ge : ∀ (us : List Nat) (n : Nat), n * 10 ^ us.length ≤ us.foldl (fun n u => 10 * n + (u - 0x30)) n
+  | [], n => by simp
+  | u :: us, n => by
+    have := spelled_ge us (10 * n + (u - 0x30))
+    rw [List.foldl_cons, List.length_cons, Nat.pow_succ]
+    refine Nat.le_trans ?_ this
+    rw [Nat.mul_comm (10 ^ us.length) 10, ← Nat.mul_assoc, Nat.mul_comm n 10]
+    exact Nat.mul_le_mul_right _ (Nat.le_add_right _ _)
+
+/-- `indexBelow?` finds the number below `bound` that a String is, if it has at most `digits` digits. -/
+theorem indexBelow (digits bound : Nat) (s : M.Str) (n : Nat) (h0 : 0 < digits) (h1 : 0 < bound) (hb : bound ≤ 10 ^ digits) :
+    Prim.indexBelow? digits bound s = some n ↔ IsDecimal n (M.strUnits s) ∧ n < bound := by
+  unfold Prim.indexBelow?
+  rw [M.laws.strLength_eq]
+  cases hl : Nat.ble (M.strUnits s).length digits with
+  | false =>
+    simp only [reduceCtorEq, false_iff, not_and]
+    intro ⟨hu, hne, hz, hn⟩ hlt
+    have hlong : digits < (M.strUnits s).length := by
+      rw [← Nat.not_le, ← Nat.ble_eq, hl]; simp
+    cases hs : M.strUnits s with
+    | nil => exact hne hs
+    | cons u us =>
+      rw [hs] at hu hz hn hlong
+      by_cases h0 : u = 0x30
+      · subst h0
+        have := hz rfl
+        rw [List.cons.injEq] at this
+        rw [this.2] at hlong hn
+        simp at hlong hn
+        omega
+      · have hu' := hu u (by simp)
+        have := spelled_ge us (10 * 0 + (u - 0x30))
+        rw [List.foldl_cons] at hn
+        rw [hn] at this
+        rw [List.length_cons] at hlong
+        have h1 : 1 * 10 ^ digits ≤ (10 * 0 + (u - 0x30)) * 10 ^ us.length :=
+          Nat.mul_le_mul (by omega) (Nat.pow_le_pow_right (by decide) (by omega))
+        omega
+  | true =>
+    simp only
+    cases hs : M.strUnits s with
+    | nil => simp [IsDecimal]
+    | cons u us =>
+      dsimp only
+      cases h0 : Nat.beq u 0x30 with
+      | true =>
+        rw [Nat.beq_eq] at h0; subst h0
+        cases us with
+        | nil =>
+          simp only [Option.some.injEq, IsDecimal, List.mem_singleton, forall_eq, List.foldl_cons, List.foldl_nil]
+          constructor
+          · rintro rfl; exact ⟨⟨by omega, by simp, by simp, by omega⟩, h1⟩
+          · rintro ⟨⟨_, _, _, h⟩, _⟩; omega
+        | cons w ws => simp [IsDecimal]
+      | false =>
+        have h0' : u ≠ 0x30 := fun h => by rw [← Nat.beq_eq] at h; simp [h] at h0
+        have canonical : IsDecimal n (u :: us) ↔ Prim.decimal 0 (u :: us) = some n := by
+          rw [decimal_eq]
+          exact ⟨fun ⟨h, _, _, h'⟩ => ⟨h, h'⟩, fun ⟨h, h'⟩ => ⟨h, by simp, fun h => absurd (Option.some.inj h) h0', h'⟩⟩
+        rw [canonical]
+        dsimp only
+        cases Prim.decimal 0 (u :: us) with
+        | none => simp
+        | some m =>
+          simp only [Option.some.injEq]
+          cases hm : Nat.blt m bound with
+          | true =>
+            rw [Nat.blt_eq] at hm
+            simp only [Option.some.injEq]
+            exact ⟨fun h => ⟨h, h ▸ hm⟩, fun h => h.1⟩
+          | false =>
+            simp only [reduceCtorEq, false_iff, not_and]
+            rintro rfl h
+            rw [← Nat.blt_eq, hm] at h; cases h
+
+/-- §6.1.7: "An array index is an integer index _n_ such that CanonicalNumericIndexString(_n_) returns an integral Number in the inclusive
+interval from *+0*𝔽 to 𝔽(2^32 - 2)": the Strings that such a number is written as. -/
+theorem arrayIndex (s : M.Str) : isA E σ (.kind .arrayIndex) (.str s) = true ↔ ∃ n, IsDecimal n (M.strUnits s) ∧ n ≤ 2 ^ 32 - 2 := by
+  show (Prim.arrayIndex? s).isSome = true ↔ _
+  rw [Option.isSome_iff_exists]
+  refine exists_congr fun n => ?_
+  rw [Prim.arrayIndex?, indexBelow 10 4294967295 s n (by decide) (by decide) (by decide)]
+  exact and_congr_right fun _ => by omega
+
+/-- §6.1.7: "An integer index is a property name _n_ such that CanonicalNumericIndexString(_n_) returns an integral Number in the inclusive
+interval from *+0*𝔽 to 𝔽(2^53 - 1)." -/
+theorem integerIndex (s : M.Str) : (Prim.integerIndex? s).isSome = true ↔ ∃ n, IsDecimal n (M.strUnits s) ∧ n ≤ 2 ^ 53 - 1 := by
+  rw [Option.isSome_iff_exists]
+  refine exists_congr fun n => ?_
+  rw [Prim.integerIndex?, indexBelow 16 9007199254740992 s n (by decide) (by decide) (by decide)]
+  exact and_congr_right fun _ => by omega
+
+/-! ## Lists and Records (§6.2.2) -/
+
+/-- §6.2.2: "Values of the List type are simply ordered sequences of list elements containing the individual values. These sequences may be
+of any length. The elements of a list may be randomly accessed using 0-origin indices. … _arguments_[2] is shorthand for saying the
+3rd element of the List _arguments_." -/
+theorem elementOfAList (r i : Nat) : getElement (.ok (.math (.int i))) (.ok (.list r) σ) = match (M.elems σ r)[i]? with
+    | some v => .ok v σ
+    | none => .fail (.stuck n%"List index") σ := by
+  show (match M.elem σ r i with | some v => Res.ok v σ | none => _) = _
+  rw [M.laws.elem_eq]
+
+/-- §6.2.2: "A Record type value consists of one or more named fields": a new Record has the fields that its literal gives it, and "[a]ny
+fields that are not explicitly listed are considered to be absent". -/
+theorem fieldsOfARecord (schema f : Name) (fs : List (Name × Value M)) (h : (fs.map (·.1)).Nodup) :
+    M.field (M.alloc σ schema fs).2 (M.alloc σ schema fs).1 f = (find? f fs).getD .absent := M.laws.field_alloc σ schema f fs h
+
+/-- `lexLe` is the order that IsLessThan gives two Strings (§7.2.12). -/
+theorem lexLe_total : ∀ xs ys : List Nat, Prim.lexLe xs ys = true ∨ Prim.lexLe ys xs = true
+  | [], _ => .inl rfl
+  | _ :: _, [] => .inr rfl
+  | x :: xs, y :: ys => by
+    simp only [Prim.lexLe]
+    rcases Nat.lt_trichotomy x y with h | rfl | h
+    · rw [show Nat.beq x y = false by rw [← Bool.not_eq_true, Nat.beq_eq]; omega, Nat.blt_eq]; exact .inl h
+    · rw [show Nat.beq x x = true from Nat.beq_eq.mpr rfl]; exact lexLe_total xs ys
+    · rw [show Nat.beq y x = false by rw [← Bool.not_eq_true, Nat.beq_eq]; omega, Nat.blt_eq]; exact .inr h
+
+/-- That order goes on from one to the next. -/
+theorem lexLe_trans : ∀ {xs ys zs : List Nat}, Prim.lexLe xs ys = true → Prim.lexLe ys zs = true → Prim.lexLe xs zs = true
+  | [], _, _, _, _ => rfl
+  | _ :: _, [], _, h, _ => by simp [Prim.lexLe] at h
+  | _ :: _, _ :: _, [], _, h => by simp [Prim.lexLe] at h
+  | x :: xs, y :: ys, z :: zs, h, h' => by
+    simp only [Prim.lexLe] at h h' ⊢
+    cases hxy : Nat.beq x y with
+    | true =>
+      rw [Nat.beq_eq] at hxy; subst hxy
+      rw [show Nat.beq x x = true from Nat.beq_eq.mpr rfl] at h
+      cases hxz : Nat.beq x z with
+      | true => rw [hxz] at h'; exact lexLe_trans h h'
+      | false => rw [hxz] at h'; exact h'
+    | false =>
+      rw [hxy] at h
+      simp only [Nat.blt_eq] at h
+      cases hyz : Nat.beq y z with
+      | true => rw [Nat.beq_eq] at hyz; subst hyz; rw [hxy]; exact Nat.blt_eq.mpr h
+      | false =>
+        rw [hyz] at h'
+        simp only [Nat.blt_eq] at h'
+        rw [show Nat.beq x z = false by rw [← Bool.not_eq_true, Nat.beq_eq]; omega]
+        exact Nat.blt_eq.mpr (Nat.lt_trans h h')
+
+/-- The keys are in order. -/
+def Sorted (l : List (List Nat × Value M)) : Prop := l.Pairwise fun a b => Prim.lexLe a.1 b.1 = true
+
+/-- A key goes to its place, and nothing is lost. -/
+theorem insertByKey_spec (k : List Nat) (v : Value M) : ∀ {l : List (List Nat × Value M)}, Sorted l →
+    Sorted (Prim.insertByKey k v l) ∧ (Prim.insertByKey k v l).Perm ((k, v) :: l)
+  | [], _ => ⟨List.pairwise_singleton _ _, .refl _⟩
+  | (j, w) :: l, h => by
+    have ⟨h₁, h₂⟩ := List.pairwise_cons.mp h
+    have ⟨ih, ip⟩ := insertByKey_spec k v h₂
+    unfold Prim.insertByKey
+    cases hj : Prim.lexLe j k with
+    | true =>
+      refine ⟨List.pairwise_cons.mpr ⟨fun p hp => ?_, ih⟩, (ip.cons _).trans (.swap _ _ _)⟩
+      rcases List.mem_cons.mp (ip.mem_iff.mp hp) with rfl | hp
+      · exact hj
+      · exact h₁ p hp
+    | false =>
+      refine ⟨List.pairwise_cons.mpr ⟨fun p hp => ?_, h⟩, .refl _⟩
+      have hk : Prim.lexLe k j = true := (lexLe_total k j).resolve_right (by simp [hj])
+      rcases List.mem_cons.mp hp with rfl | hp
+      · exact hk
+      · exact lexLe_trans hk (h₁ p hp)
+
+/-- A String with its code units as its key. -/
+def keyed (s : M.Str) : List Nat × Value M := (M.strUnits s, .str s)
+
+/-- Strings with their keys, in another order, are the Strings in another order with theirs. -/
+theorem keyed_of_perm {l : List (List Nat × Value M)} {ss : List M.Str} (h : l.Perm (ss.map keyed)) : ∃ ts : List M.Str, l = ts.map keyed ∧
+    ts.Perm ss := by
+  have : ∀ p ∈ l, ∃ s, keyed s = p := fun p hp => by
+    obtain ⟨s, _, h⟩ := List.mem_map.mp (h.mem_iff.mp hp); exact ⟨s, h⟩
+  have made : ∃ ts : List M.Str, l = ts.map keyed := by
+    clear h
+    induction l with
+    | nil => exact ⟨[], rfl⟩
+    | cons p l ih =>
+      obtain ⟨s, rfl⟩ := this p (by simp)
+      obtain ⟨ts, rfl⟩ := ih fun p hp => this p (by simp [hp])
+      exact ⟨s :: ts, rfl⟩
+  obtain ⟨ts, rfl⟩ := made
+  refine ⟨ts, rfl, ?_⟩
+  have back (ts : List M.Str) : (ts.map keyed).filterMap (fun p : List Nat × Value M => match p.2 with | .str s => some s | _ => none) = ts := by
+    induction ts with
+    | nil => rfl
+    | cons t ts ih => simp only [List.map_cons, List.filterMap_cons, keyed, ih]
+  have := h.filterMap fun p : List Nat × Value M => match p.2 with | .str s => some s | _ => none
+  rwa [back, back] at this
+
+/-- `sortStrings` puts Strings in order among sorted ones. -/
+theorem sortStrings_spec : ∀ (ss ts : List M.Str), Sorted (ts.map keyed) → ∃ us : List M.Str,
+    Prim.sortStrings (ss.map .str) (ts.map keyed) = some (us.map .str) ∧ Sorted (us.map keyed) ∧ us.Perm (ss ++ ts)
+  | [], ts, h => ⟨ts, by simp [Prim.sortStrings, keyed], h, .refl _⟩
+  | s :: ss, ts, h => by
+    obtain ⟨hs, hp⟩ := insertByKey_spec (M.strUnits s) (.str s) h
+    obtain ⟨ts', he, hp'⟩ := keyed_of_perm (ss := s :: ts) hp
+    rw [he] at hs
+    obtain ⟨us, hu, hs', hu'⟩ := sortStrings_spec ss ts' hs
+    refine ⟨us, ?_, hs', hu'.trans ?_⟩
+    · show Prim.sortStrings (ss.map .str) (Prim.insertByKey (M.strUnits s) (.str s) (ts.map keyed)) = _
+      rw [he, hu]
+    · exact ((List.Perm.refl ss).append hp').trans List.perm_middle
+
+/-- §6.2.2: "As applied to a List of Strings, the phrase "sorted according to lexicographic code unit order" means sorting by the numeric
+value of each code unit up to the length of the shorter string, and sorting the shorter string before the longer string if all are
+equal, as described in the abstract operation IsLessThan." -/
+theorem lexicographicCodeUnitOrder (r : Ref) (ss : List M.Str) (h : M.elems σ r = ss.map .str) : ∃ us : List M.Str,
+    Prim.sortedStrings E [.list r] σ = Prim.newList (us.map .str) σ ∧ us.Perm ss ∧
+      us.Pairwise fun s t => Prim.lexLe (M.strUnits s) (M.strUnits t) = true := by
+  obtain ⟨us, hu, hs, hp⟩ := sortStrings_spec ss [] List.Pairwise.nil
+  refine ⟨us, ?_, by simpa using hp, List.pairwise_map.mp hs⟩
+  show (match Prim.sortStrings (M.elems σ r) [] with | some vs => _ | none => _) = _
+  rw [h]
+  rw [List.map_nil] at hu
+  rw [hu]
+
+/-! ## Completion Records (§6.2.4) -/
+
+/-- §6.2.4: "The following terms are used …: *normal completion* refers to any Completion Record with a [[Type]] value of ~normal~", and so
+on for ~break~, ~continue~, ~return~ and ~throw~, and "*abrupt completion* refers to any Completion Record with a [[Type]] value other than
+~normal~". One "*containing* some type of value" has "a value of that type in its [[Value]] field". -/
+theorem completion (k : CompletionKind) (t : Ty) : isA E σ (.completion k t) v = true ↔
+    ∃ type value target, v = .completion type value target ∧ isA E σ t value = true ∧ match k with
+      | .normal => type = n%"normal"
+      | .break_ => type = n%"break"
+      | .continue_ => type = n%"continue"
+      | .return_ => type = n%"return"
+      | .throw_ => type = n%"throw"
+      | .abrupt => type ≠ n%"normal" := by
+  cases v with
+  | completion type value target =>
+    simp only [isA, Bool.and_eq_true, Val.completion.injEq]
+    constructor
+    · intro ⟨h, h'⟩
+      refine ⟨type, value, target, ⟨rfl, rfl, rfl⟩, h', ?_⟩
+      cases k <;> simpa [isCompletionKind, ← Bool.not_eq_true] using h
+    · rintro ⟨_, _, _, ⟨rfl, rfl, rfl⟩, h', h⟩
+      refine ⟨?_, h'⟩
+      cases k <;> simpa [isCompletionKind, ← Bool.not_eq_true] using h
+  | _ => simp [isA]
+
+/-! ## Data Blocks (§6.2.9) -/
+
+/-- §6.2.9: "A byte value is an integer in the inclusive interval from 0 to 255." -/
+theorem byteValue : isA E σ (.kind .byte) v = true ↔ ∃ n : Nat, v = .math (.int n) ∧ n ≤ 255 := by
+  refine (between v 0 255).trans ?_
+  simp
+
+/-- §6.2.9: "A Data Block value is created with a fixed number of bytes that each have the initial value 0." -/
+theorem newDataBlock (n : Nat) (h : n ≤ Prim.blockCapacity) : ∃ r σ', Prim.newDataBlock E [.math (.int n)] σ = .ok (.record r) σ' ∧
+    M.elems σ' r = List.replicate n (Prim.nat 0) := by
+  have there : M.kind (M.alloc σ n%"Data Block" []).2 (M.alloc σ n%"Data Block" []).1 ≠ none := by
+    have := congrArg Contents.kind (M.laws.alloc_contents σ n%"Data Block" [] (M.alloc σ n%"Data Block" []).1)
+    simp only [↓reduceIte] at this
+    rw [show M.kind _ _ = some n%"Data Block" from this]; simp
+  refine ⟨(M.alloc σ n%"Data Block" []).1,
+    M.setElems (M.alloc σ n%"Data Block" []).2 (M.alloc σ n%"Data Block" []).1 (List.replicate n (Prim.nat 0)), ?_, ?_⟩
+  · show (match Nat.ble n Prim.blockCapacity with | true => _ | false => _) = _
+    rw [Nat.ble_eq.mpr h]
+  · have := congrArg Contents.elems (M.laws.setElems_eq (M.alloc σ n%"Data Block" []).2 _ (List.replicate n (Prim.nat 0)) there
+      (M.alloc σ n%"Data Block" []).1)
+    simp only [↓reduceIte] at this
+    exact this
+
+/-! ## Abstract Closures (§6.2.8) -/
+
+/-- §6.2.8: "The Abstract Closure specification type is used to refer to algorithm steps together with a collection of values": a step that makes
+one keeps the values that the aliases it captures have then. -/
+theorem abstractClosure (L : Locals M) (a : AlgId) (captures : List Nat) :
+    eval E L (.closure a captures) σ = .ok (.closure a (capture L captures)) σ ∧
+      (capture L captures).length = captures.length ∧ (isA E σ (.kind .closure) v = true ↔ ∃ a vs, v = .closure a vs) := by
+  refine ⟨rfl, ?_, by cases v <;> simp [isA, isKind]⟩
+  induction captures with
+  | nil => rfl
+  | cons i is ih => simp [capture, ih]
+
+/-! ## Execution contexts and agents (§9.4, §9.6) -/
+
+/-- §9.4: "The running execution context is always the top element of this stack." -/
+theorem runningExecutionContext (r : Ref) (rs : List Ref) (h : E.context = r :: rs) :
+    Prim.runningContext E [] σ = .ok (.record r) σ := by
+  show (match ([] : List (Value M)), E.context with
+    | [], c :: _ => Prim.pure (.record c) σ
+    | [], [] => _
+    | _, _ => _) = _
+  rw [h]; rfl
+
+/-- §9.4: "The value of the Realm component of the running execution context is also called the current Realm Record. The value of the
+Function component of the running execution context is also called the active function object." -/
+theorem currentRealmRecord (r : Ref) (rs : List Ref) (h : E.context = r :: rs) :
+    Prim.currentRealm E [] σ = Prim.component E [.record r, .enum n%"Realm"] σ ∧
+    Prim.activeFunction E [] σ = Prim.component E [.record r, .enum n%"Function"] σ := by
+  constructor
+  · show (match ([] : List (Value M)), E.context with
+      | [], c :: _ => Prim.fieldOf σ c n%"Realm"
+      | [], [] => _
+      | _, _ => _) = _
+    rw [h]; rfl
+  · show (match ([] : List (Value M)), E.context with
+      | [], c :: _ => Prim.fieldOf σ c n%"Function"
+      | [], [] => _
+      | _, _ => _) = _
+    rw [h]; rfl
+
+/-- §9.6: "The steps use the surrounding agent to access the specification-level execution objects held within the agent": "the Agent Record
+of the surrounding agent" is the one that the machine runs. -/
+theorem surroundingAgent : Prim.agentRecord E [] σ = .ok (.record E.agent) σ := rfl
+
+/-! ## Parse Nodes (§5.1.4, §5.2.3) -/
+
+/-- §5.1.4: "Parse Nodes are considered the same Parse Node if and only if they represent the same span of source text, are instances of the
+same grammar symbol, and resulted from the same parser invocation." The Record of a source text is new for every invocation (`parseText`), and
+the nodes of a tree have different numbers (`EcmaParse`). -/
+theorem sameParseNode (t t' : Ref) (n n' : ParseNode) :
+    isSame (M := M) (.node t n) (.node t' n') = true ↔ t = t' ∧ n.id = n'.id := by
+  show (Nat.beq t t' && Nat.beq n.id n'.id) = true ↔ _
+  rw [Bool.and_eq_true, Nat.beq_eq, Nat.beq_eq]
+
+/-- §5.2.3: "The source text matched by a grammar production or Parse Node derived from it is the portion of the source text that starts at
+the beginning of the first terminal that participated in the match and ends at the end of the last terminal that participated in the
+match." Where a node starts and stops is `EcmaParse.Parse.ranged`. -/
+theorem sourceTextMatchedBy (t : Ref) (n : ParseNode) (s : M.Str) (h : M.field σ t n%"Text" = .text s) :
+    ∃ s', Prim.sourceText E [.node t n] σ = .ok (.text s') σ ∧ M.strUnits s' = ((M.strUnits s).take n.stop).drop n.start := by
+  refine ⟨M.strSub s n.start n.stop, ?_, M.laws.strUnits_sub s n.start n.stop⟩
+  have : Prim.textOf σ t n = some (M.strSub s n.start n.stop) := by simp only [Prim.textOf, h]
+  show (match Prim.textOf σ t n with | some s => _ | none => _) = _
+  rw [this]; rfl
+
+/-! ## Property Descriptors (§6.2.6) -/
+
+/-- §6.2.6: "A fully populated Property Descriptor is one that is either an accessor Property Descriptor or a data Property Descriptor and
+that has all of the corresponding fields". -/
+theorem fullyPopulated (d : Ref) : isFullyPopulated σ d = true ↔
+    (isThere (M.field σ d n%"Enumerable") = true ∧ isThere (M.field σ d n%"Configurable") = true) ∧
+      ((isThere (M.field σ d n%"Get") = true ∧ isThere (M.field σ d n%"Set") = true) ∨
+        isThere (M.field σ d n%"Value") = true ∧ isThere (M.field σ d n%"Writable") = true) := by
+  simp only [isFullyPopulated, Bool.and_eq_true, Bool.or_eq_true]
+
+/-! ## Times (§21.4.1.1) -/
+
+/-- §21.4.1.1: "A time value is a Number, either a finite integral Number representing an instant in time to millisecond precision or *NaN*
+representing no specific instant." -/
+theorem timeValue : isA E σ (.either [.kind .integralNumber, .lit (.number .nan)]) v = true ↔
+    ∃ x, v = .num x ∧ ((∃ n : Int, M.numMath x = some (.int n)) ∨ M.numView x = .nan) := by
+  have nan (x : M.Number) : isSame (.num x : Value M) (.num M.numNaN) = true ↔ M.numView x = .nan := by
+    show M.numIs x M.numNaN = true ↔ _
+    rw [M.laws.numIs_iff, M.laws.numView_nan]
+  have either (t u : Ty) : isA E σ (.either [t, u]) v = true ↔ isA E σ t v = true ∨ isA E σ u v = true := by
+    simp only [isA, isAnyOf]
+    cases isA E σ t v <;> cases isA E σ u v <;> simp
+  rw [either, integralNumber]
+  have : isA E σ (.lit (.number .nan)) v = true ↔ ∃ x, v = .num x ∧ M.numView x = .nan := by
+    show isSame v (.num M.numNaN) = true ↔ _
+    cases v with
+    | num x => rw [nan]; simp
+    | _ => simp [isSame, isSameDeep, isSameFlat]
+  rw [this]
+  constructor
+  · rintro (⟨x, h, h'⟩ | ⟨x, h, h'⟩)
+    · exact ⟨x, h, .inl h'⟩
+    · exact ⟨x, h, .inr h'⟩
+  · rintro ⟨x, h, h' | h'⟩
+    · exact .inl ⟨x, h, h'⟩
+    · exact .inr ⟨x, h, h'⟩
+
+/-- §21.4.1.1: "an epoch of midnight at the beginning of 1 January 1970 UTC, and an accounting of every day as comprising exactly 86,400
+seconds (each of which is 1000 milliseconds long)". -/
+theorem epoch : Calendar.dayFromYear 1970 = 0 ∧ Calendar.dateOfDay 0 = (1970, 0, 1) ∧ Calendar.msPerDay = 86400 * 1000 := by decide +kernel
+
+/-! ## Memory (§29.1) -/
+
+/-- Whether an index is in a range. -/
+def InRange (e : Memory.Access) (i : Nat) : Prop := e.start ≤ i ∧ i < e.start + e.size
+
+/-- §29.1: "Two events' memory ranges are equal when the events have the same [[Block]], [[ByteIndex]], and [[ElementSize]]": for events
+of one block, which are the only ones that the machine compares. Then they have the same integers, and only then, if they have any. -/
+theorem equalRanges (e d : Memory.Access) : (e.sameRange d = true ↔ e.start = d.start ∧ e.size = d.size) ∧
+    (0 < e.size → (e.sameRange d = true ↔ ∀ i, InRange e i ↔ InRange d i)) := by
+  have h : e.sameRange d = true ↔ e.start = d.start ∧ e.size = d.size := by
+    simp only [Memory.Access.sameRange, Bool.and_eq_true, Nat.beq_eq]
+  refine ⟨h, fun he => h.trans ⟨fun ⟨a, b⟩ i => by simp only [InRange, a, b], fun hi => ?_⟩⟩
+  have h₁ := (hi e.start).mp ⟨Nat.le_refl _, by omega⟩
+  have h₂ := (hi d.start).mpr ⟨Nat.le_refl _, by have := h₁.1; have := h₁.2; omega⟩
+  have h₃ := (hi (e.start + e.size - 1)).mp ⟨by omega, by omega⟩
+  have h₄ := (hi (d.start + d.size - 1)).mpr ⟨by have := h₁.2; have := h₁.1; omega, by have := h₁.2; have := h₁.1; omega⟩
+  simp only [InRange] at h₁ h₂ h₃ h₄
+  omega
+
+/-- §29.1: "overlapping when the events have the same [[Block]], the ranges are not equal, and their intersection is non-empty". -/
+def Overlap (e d : Memory.Access) : Prop := e.sameRange d = false ∧ ∃ i, InRange e i ∧ InRange d i
+
+/-- §29.1, §29.9: two events that touch the same byte, neither of which happens before the other and one of which writes it, are in a data
+race when they are not both ~seq-cst~ or their ranges overlap: this is what the machine asks. -/
+theorem races (e d : Memory.Access) (i : Nat) (he : InRange e i) (hd : InRange d i) :
+    e.races d = true ↔ ¬(e.isSeqCst = true ∧ d.isSeqCst = true) ∨ Overlap e d := by
+  simp only [Memory.Access.races, Overlap]
+  have : ∃ i, InRange e i ∧ InRange d i := ⟨i, he, hd⟩
+  cases e.isSeqCst <;> cases d.isSeqCst <;> cases e.sameRange d <;> simp [this]
+
+/-! ## Sorting (§23.1.3.30.1) -/
+
+/-- §23.1.3.30.1: "An Abstract Closure or function _comparator_ is a consistent comparator for a set of values _S_ if all of the
+requirements below are met for all values _a_, _b_, and _c_ (possibly the same value) in the set _S_". `compare a b` is the Number that
+_comparator_(_a_, _b_) returns: "always … the same value _v_ when given a specific pair of values". "_a_ <C _b_ means ℝ(_comparator_(_a_,
+_b_)) < 0; _a_ =C _b_ means ℝ(_comparator_(_a_, _b_)) = 0; and _a_ >C _b_ means ℝ(_comparator_(_a_, _b_)) > 0." -/
+structure ConsistentComparator {α : Type} (S : α → Prop) (compare : α → α → NumberView) : Prop where
+  /-- "_v_ is a Number, and _v_ is not *NaN*." -/
+  isNumber : ∀ a b, S a → S b → compare a b ≠ .nan
+  /-- "_a_ =C _a_ (reflexivity)" -/
+  reflexive : ∀ a, S a → (compare a a).isZero = true
+  /-- "If _a_ =C _b_, then _b_ =C _a_ (symmetry)" -/
+  symmetric : ∀ a b, S a → S b → (compare a b).isZero = true → (compare b a).isZero = true
+  /-- "If _a_ =C _b_ and _b_ =C _c_, then _a_ =C _c_ (transitivity of =C)" -/
+  equal_trans : ∀ a b c, S a → S b → S c → (compare a b).isZero = true → (compare b c).isZero = true → (compare a c).isZero = true
+  /-- "If _a_ <C _b_ and _b_ <C _c_, then _a_ <C _c_ (transitivity of <C)" -/
+  less_trans : ∀ a b c, S a → S b → S c → (compare a b).Lt (.real 0) → (compare b c).Lt (.real 0) → (compare a c).Lt (.real 0)
+  /-- "If _a_ >C _b_ and _b_ >C _c_, then _a_ >C _c_ (transitivity of >C)" -/
+  greater_trans : ∀ a b c, S a → S b → S c → NumberView.Lt (.real 0) (compare a b) → NumberView.Lt (.real 0) (compare b c) →
+    NumberView.Lt (.real 0) (compare a c)
+
+/-- §23.1.3.30.1: "this implies that exactly one of _a_ <C _b_, _a_ =C _b_, and _a_ >C _b_ will be true for a given pair of _a_ and _b_." -/
+theorem exactlyOne (x : NumberView) (h : x ≠ .nan) :
+    (x.Lt (.real 0) ∧ x.isZero = false ∧ ¬NumberView.Lt (.real 0) x) ∨ (¬x.Lt (.real 0) ∧ x.isZero = true ∧ ¬NumberView.Lt (.real 0) x) ∨
+      (¬x.Lt (.real 0) ∧ x.isZero = false ∧ NumberView.Lt (.real 0) x) := by
+  cases x with
+  | nan => exact absurd rfl h
+  | real q =>
+    simp only [NumberView.Lt, NumberView.value, NumberView.isZero, decide_eq_false_iff_not, decide_eq_true_eq]
+    rcases Std.lt_trichotomy q 0 with h | rfl | h
+    · exact .inl ⟨h, fun h' => Std.lt_irrefl (h' ▸ h), fun h' => Std.lt_irrefl (Std.lt_trans h h')⟩
+    · exact .inr (.inl ⟨Std.lt_irrefl, rfl, Std.lt_irrefl⟩)
+    · exact .inr (.inr ⟨fun h' => Std.lt_irrefl (Std.lt_trans h h'), fun h' => Std.lt_irrefl (h' ▸ h), h⟩)
+  | _ => simp [NumberView.Lt, NumberView.value, NumberView.isZero, Std.lt_irrefl]
+
+/-! ## Identity (§5.2.8) -/
+
+/-- §5.2.8: "each value with identity is unique and therefore only equal to itself": objects, symbols, Lists and Records are the same when they
+are at one address, and a new one is at an address where nothing was (`Laws.alloc_new`). -/
+theorem withIdentity (r r' : Ref) : (isSame (.obj r : Value M) (.obj r') = true ↔ r = r') ∧ (isSame (.sym r : Value M) (.sym r') = true ↔ r = r') ∧
+    (isSame (.list r : Value M) (.list r') = true ↔ r = r') ∧ (isSame (.record r : Value M) (.record r') = true ↔ r = r') := by
+  simp [isSame, isSameFlat, Nat.beq_eq]
+
+/-- §5.2.8: "Values without identity are equal to other values without identity if all of their innate characteristics are the same —
+characteristics such as the magnitude of an integer or the length of a sequence." -/
+theorem withoutIdentity (x y : Math) (s t : M.Str) (a b : M.Number) (m n : M.BigInt) (e f : Name) :
+    (isSame (.math x : Value M) (.math y) = true ↔ x = y) ∧ (isSame (.str s : Value M) (.str t) = true ↔ M.strUnits s = M.strUnits t) ∧
+    (isSame (.num a : Value M) (.num b) = true ↔ M.numView a = M.numView b) ∧ (isSame (.big m : Value M) (.big n) = true ↔ M.bigInt m = M.bigInt n) ∧
+    (isSame (.enum e : Value M) (.enum f) = true ↔ e = f) := by
+  simp [isSame, isSameFlat, Nat.beq_eq, Math.same_iff, M.laws.strIs_iff, M.laws.numIs_iff, M.laws.bigIs_iff]
+
+/-- §6.2.9: "Two data blocks are equal only if the sets of the locations they contain are equal …. Finally, Shared Data Blocks can be
+distinguished from Data Blocks." A block is one address, which the agents of a cluster share with the store, and its kind is told by its
+name, for the names of blocks are those of no schema. -/
+theorem sharedDataBlock (n : Nat) (h : n ≤ Prim.blockCapacity) (hs : E.prog.schemas.find? n%"Shared Data Block" = none) :
+    ∃ r σ', Prim.newSharedDataBlock E [.math (.int n)] σ = .ok (.record r) σ' ∧
+      isA E σ' (.kind .sharedDataBlock) (.record r) = true ∧ isA E σ' (.kind .dataBlock) (.record r) = false := by
+  -- what is written into a block or beside it does not change its kind
+  have kind_alloc (σ : M.Store) (k : Name) (r : Ref) (hr : M.kind σ r = some n%"Shared Data Block") :
+      M.kind (M.alloc σ k []).2 r = some n%"Shared Data Block" := by
+    have h := congrArg Contents.kind (M.laws.alloc_contents σ k [] r)
+    have hne : r ≠ (M.alloc σ k []).1 := by
+      rintro rfl
+      have := congrArg Contents.kind (M.laws.alloc_new σ k [])
+      rw [show (M.contents σ (M.alloc σ k []).1).kind = _ from hr] at this
+      cases this
+    simp only [hne, ↓reduceIte] at h
+    exact (show M.kind _ r = M.kind σ r from h).trans hr
+  have kind_elems (σ : M.Store) (l r : Ref) (vs : List (Value M)) (hl : M.kind σ l ≠ none) (hr : M.kind σ r = some n%"Shared Data Block") :
+      M.kind (M.setElems σ l vs) r = some n%"Shared Data Block" := by
+    have h := congrArg Contents.kind (M.laws.setElems_eq σ l vs hl r)
+    split at h
+    · next h' => subst h'; exact (show M.kind _ r = M.kind σ r from h).trans hr
+    · exact (show M.kind _ r = M.kind σ r from h).trans hr
+  have kind_new (σ : M.Store) (k : Name) : M.kind (M.alloc σ k []).2 (M.alloc σ k []).1 = some k := by
+    have h := congrArg Contents.kind (M.laws.alloc_contents σ k [] (M.alloc σ k []).1)
+    simp only [↓reduceIte] at h
+    exact h
+  -- the store after each write
+  let r := (M.alloc σ n%"Shared Data Block" []).1
+  let σ₁ := M.setElems (M.alloc σ n%"Shared Data Block" []).2 r (List.replicate n (Prim.nat 0))
+  have h₁ : M.kind σ₁ r = some n%"Shared Data Block" :=
+    kind_elems _ _ _ _ (by rw [kind_new]; simp) (kind_new _ _)
+  let ws := (M.alloc σ₁ n%"List" []).1
+  let σ₂ := M.setElems (M.alloc σ₁ n%"List" []).2 ws (List.replicate (M.length (M.alloc σ₁ n%"List" []).2 r) (.rest []))
+  have h₂ : M.kind σ₂ r = some n%"Shared Data Block" := kind_elems _ _ _ _ (by rw [kind_new]; simp) (kind_alloc _ _ _ h₁)
+  let σ₃ := M.setField σ₂ r n%"Writes" (.list ws)
+  have h₃ : M.kind σ₃ r = some n%"Shared Data Block" := by
+    have h := congrArg Contents.kind (M.laws.setField_eq σ₂ r n%"Writes" (.list ws) (by rw [h₂]; simp) r)
+    simp only [↓reduceIte] at h
+    exact (show M.kind _ r = M.kind σ₂ r from h).trans h₂
+  refine ⟨r, σ₃, ?_, ?_, ?_⟩
+  · have hb : Prim.newBlock n%"Shared Data Block" [.math (.int n)] σ = .ok (.record r) σ₁ := by
+      show (match Nat.ble n Prim.blockCapacity with | true => _ | false => _) = _
+      rw [Nat.ble_eq.mpr h]
+    show (match Prim.newBlock n%"Shared Data Block" [.math (.int n)] σ with
+      | .ok (.record r) σ => _
+      | result => result) = _
+    rw [hb]
+  · show (match M.kind σ₃ r with | some k => _ | none => false) = true
+    rw [h₃]; rfl
+  · show (match M.kind σ₃ r with | some k => _ | none => false) = false
+    rw [h₃]
+    show isSubschema E n%"Data Block" 8 n%"Shared Data Block" = false
+    simp [isSubschema, hs]
+
+end Ecma.Terms
