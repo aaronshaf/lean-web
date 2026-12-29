@@ -1,25 +1,13 @@
-import Init
+import Raster.Conversion
 
 /-!
-# Conversions of binary floating point
+# Functions of binary floating point
 
-What C++ does with a `float` and a `double`, by Lean's model of them, where Lean's own functions are calls of C that nothing is
+What C and C++ do with a `float` and a `double`, by Lean's model of them, where Lean's own functions are calls of C that nothing is
 known about.
 -/
 
 namespace Raster
-
-/-- The conversion of C++ from `float` to `double`, which is exact. -/
-def widen (x : Float32) : Float :=
-  .ofModel (.pack (match x.toModel.unpack with
-    | .finite sign mantissa exponent _ => .round .binary64 sign mantissa exponent
-    | x => x))
-
-/-- The conversion of C++ from `double` to `float`, which rounds to the nearest one. -/
-def narrow (x : Float) : Float32 :=
-  .ofModel (.pack (match x.toModel.unpack with
-    | .finite sign mantissa exponent _ => .round .binary32 sign mantissa exponent
-    | x => x))
 
 /-- The greatest integer that is not greater than a finite number. -/
 def floor (x : Float32) : Int :=
