@@ -9,7 +9,7 @@
 //! ```
 //!
 //! `waits` has the constructs that hold it back, with names taken out, so that equal ones add up over all texts. One without anything
-//! there is transcribed. The texts of the web have no transcription here yet: each unit of theirs waits. `uses` names what it links to,
+//! there is transcribed. The texts of the web have no transcription here yet: each unit of theirs waits. `uses` names what it calls,
 //! so that `cargo xtask coverage` can say what is closed. `excluded` has the reason why a list of steps is no algorithm.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,30 +19,28 @@ use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use versions::{VersionSet, Versions};
 
-use crate::edition::Transcribed;
-use crate::spec::Spec;
 use notation::library::{self, called, excluded, in_parallel, targets};
 use notation::prose::{Text, sentences};
 use notation::whatwg::{Listed, OtherKind, Standard, Step};
 
 /// What a paragraph outside a list waits for.
-const SENTENCE: &str = "a sentence outside a list";
+pub const SENTENCE: &str = "a sentence outside a list";
 
 /// What a paragraph waits for that asks for nothing in so many words: it can define something, or only tell.
-const PROSE: &str = "somebody to look at it";
+pub const PROSE: &str = "somebody to look at it";
 
 /// The words with which a text says what must be (RFC 2119).
 const ASKS: &[&str] = &["must", "shall", "should", "may", "required", "recommended", "optional"];
 
 /// A unit.
-struct Unit {
-    text: String,
-    unit: String,
-    kind: &'static str,
-    waits: BTreeSet<String>,
-    uses: BTreeSet<String>,
-    excluded: Option<&'static str>,
-    subsystem: Option<&'static str>,
+pub struct Unit {
+    pub text: String,
+    pub unit: String,
+    pub kind: &'static str,
+    pub waits: BTreeSet<String>,
+    pub uses: BTreeSet<String>,
+    pub excluded: Option<&'static str>,
+    pub subsystem: Option<&'static str>,
 }
 
 impl Unit {
@@ -59,7 +57,7 @@ impl Unit {
 }
 
 /// Whether a sentence says what must be.
-fn asks(sentence: &str) -> bool {
+pub fn asks(sentence: &str) -> bool {
     sentence
         .split(|c: char| !c.is_ascii_alphabetic())
         .any(|word| ASKS.contains(&word.to_ascii_lowercase().as_str()))
@@ -87,7 +85,7 @@ pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {
     }
     let mut out = Vec::new();
     if wanted.contains_key("ecma262") {
-        out.extend(of_the_language(&crate::edition::Edition::new(
+        out.extend(crate::clauses::units(&crate::edition::Edition::new(
             set.version("ecma262")?,
             &set.directory("ecma262")?,
         ))?);
@@ -101,209 +99,6 @@ pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {
     }
     print!("{text}");
     Ok(true)
-}
-
-/// A part of a clause: what it is, its lines, and whether the layout has a hole in its place.
-struct Part {
-    kind: &'static str,
-    text: String,
-    is_data: bool,
-}
-
-/// The parts of a clause's own lines, in order, without notes and examples.
-fn parts(lines: &[String]) -> Vec<Part> {
-    let mut out: Vec<Part> = Vec::new();
-    let mut note = false;
-    // The part that is open, and the tag that ends it.
-    let mut open: Option<(Part, &'static str)> = None;
-    for line in lines {
-        let tag = line.trim();
-        if note {
-            note = !tag.contains("</emu-note>");
-            continue;
-        }
-        if tag.starts_with("<emu-note") {
-            note = !tag.contains("</emu-note>");
-            continue;
-        }
-        if open.is_none() {
-            let is_example = tag.contains(" example");
-            let started = [
-                ("<emu-alg", "algorithm", "</emu-alg>"),
-                ("<emu-grammar type=\"definition\"", "production", "</emu-grammar>"),
-                ("<emu-table", "table", "</emu-table>"),
-                ("<p>", "requirement", "</p>"),
-                ("<li>", "requirement", "</li>"),
-                ("<dt", "requirement", "</dt>"),
-                ("<dd>", "requirement", "</dd>"),
-                ("<emu-eqn", "definition", "</emu-eqn>"),
-            ];
-            let Some((_, kind, end)) =
-                started.iter().find(|(start, ..)| tag.starts_with(start)).filter(|_| !is_example)
-            else {
-                continue;
-            };
-            open = Some((Part { kind, text: String::new(), is_data: false }, end));
-        }
-        let Some((part, end)) = &mut open else { continue };
-        part.is_data |= tag.contains("{{");
-        part.text.push_str(tag);
-        part.text.push(' ');
-        if tag.contains(*end) || *end == "</li>" && tag.starts_with("<ul") {
-            out.extend(open.take().map(|(part, _)| part));
-        }
-    }
-    out
-}
-
-/// The names that a block of grammar defines: `Name[Yield] :`, `Name ::`, `Name :::`.
-fn productions(text: &str) -> usize {
-    let is_name = |word: &str| {
-        word.starts_with(|c: char| c.is_ascii_uppercase())
-            && word.chars().all(|c| c.is_ascii_alphanumeric() || "[],?~+_".contains(c))
-    };
-    let words: Vec<&str> = text.split_whitespace().collect();
-    // `Name[Yield, Await] :` has its parameters in several words.
-    let starts = words.iter().enumerate().filter(|(i, word)| {
-        matches!(**word, ":" | "::" | ":::") && *i > 0 && {
-            let before = words[..*i].iter().rev().take(6).copied().collect::<Vec<_>>();
-            is_name(before[0]) || before[0].ends_with(']')
-        }
-    });
-    starts.count().max(1)
-}
-
-/// The units of ECMA-262: the algorithms, productions, tables and requirements of each clause. What the transcription has is a hole in
-/// the layout, and `gen --check` compares it with the text byte for byte.
-fn of_the_language(edition: &crate::edition::Edition) -> Result<Vec<Unit>> {
-    let transcribed: Vec<Transcribed> = edition.read()?;
-    let spec = Spec::read(&edition.source.join("spec.html"))?;
-    let own = own_lines(spec.lines.iter().cloned());
-    let layout = own_lines(transcribed.iter().flat_map(|part| part.layout.lines().map(str::to_string)));
-    let missing: BTreeMap<String, usize> = crate::check::missing(&spec, &transcribed).into_iter().collect();
-    let mut out = Vec::new();
-    for clause in spec.all() {
-        let text = own.get(&clause.id).map(|lines| parts(lines)).unwrap_or_default();
-        // A clause without a layout has nothing that is data.
-        let kept = layout.get(&clause.id).map(|lines| parts(lines));
-        let has_layout = kept.is_some();
-        let kept = kept.unwrap_or_default();
-        // The paragraphs that the layout has as they are.
-        let mut left: BTreeMap<&str, usize> = BTreeMap::new();
-        kept.iter().filter(|part| !part.is_data).for_each(|part| *left.entry(&part.text).or_default() += 1);
-        let mut count: BTreeMap<&str, usize> = BTreeMap::new();
-        for part in &text {
-            let defines = part.text.contains("<dfn");
-            let of_text = left.get_mut(part.text.as_str()).filter(|n| **n > 0);
-            let is_left = of_text.map(|n| *n -= 1).is_some() || !has_layout;
-            let asks = asks(&without_tags(&part.text)) || part.text.contains("Syntax Error");
-            let kind = match part.kind {
-                "requirement" if defines => "definition",
-                // What it says is data in the transcription.
-                "requirement" if asks || !is_left => "requirement",
-                "requirement" => "prose",
-                kind => kind,
-            };
-            let waits = match kind {
-                _ if !is_left => None,
-                "algorithm" => Some("an algorithm that is no data yet"),
-                "production" => Some("a production that is no data yet"),
-                "table" => Some("a table"),
-                "prose" => Some(PROSE),
-                _ => Some(SENTENCE),
-            };
-            for _ in 0..if kind == "production" { productions(&part.text) } else { 1 } {
-                let n = count.entry(kind).or_default();
-                *n += 1;
-                let unit = match (kind, *n) {
-                    ("algorithm", 1) => clause.id.clone(),
-                    (kind, n) => format!("{}/{kind}-{n}", clause.id),
-                };
-                out.push(Unit {
-                    text: "ecma262".to_string(),
-                    unit,
-                    kind,
-                    waits: waits.into_iter().map(str::to_string).collect(),
-                    uses: BTreeSet::new(),
-                    excluded: None,
-                    subsystem: None,
-                });
-            }
-        }
-        // A function that the text has only sentences about, such as `Set.prototype.keys`, which is another function.
-        let is_function = !text.iter().any(|part| part.kind == "algorithm")
-            && spec.lines[clause.start].contains(" type=\"");
-        if is_function {
-            let waits =
-                missing.contains_key(&clause.id).then(|| "a function that sentences define".to_string());
-            out.push(Unit {
-                text: "ecma262".to_string(),
-                unit: clause.id.clone(),
-                kind: "algorithm",
-                waits: waits.into_iter().collect(),
-                uses: BTreeSet::new(),
-                excluded: None,
-                subsystem: None,
-            });
-        }
-    }
-    // What `gen --check` says is missing (`missing.txt`) has a unit here that waits.
-    let waiting: BTreeSet<&str> = out
-        .iter()
-        .filter(|unit| !unit.waits.is_empty())
-        .filter_map(|unit| unit.unit.split('/').next())
-        .collect();
-    let unseen: Vec<Unit> = missing
-        .keys()
-        .filter(|id| !waiting.contains(id.as_str()))
-        .map(|id| Unit {
-            text: "ecma262".to_string(),
-            unit: format!("{id}/part-1"),
-            kind: "requirement",
-            waits: BTreeSet::from(["a part of a clause that is no data yet".to_string()]),
-            uses: BTreeSet::new(),
-            excluded: None,
-            subsystem: None,
-        })
-        .collect();
-    out.extend(unseen);
-    Ok(out)
-}
-
-/// A text without its tags.
-fn without_tags(text: &str) -> String {
-    let mut out = String::new();
-    let mut inside = false;
-    for c in text.chars() {
-        match c {
-            '<' => inside = true,
-            '>' => inside = false,
-            _ if !inside => out.push(c),
-            _ => {}
-        }
-    }
-    out
-}
-
-/// The lines of each clause that are in no clause inside it.
-fn own_lines(lines: impl Iterator<Item = String>) -> BTreeMap<String, Vec<String>> {
-    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let mut open: Vec<String> = Vec::new();
-    for line in lines {
-        let tag = line.trim_start();
-        if tag.starts_with("<emu-clause") || tag.starts_with("<emu-annex") {
-            open.push(crate::spec::attribute(tag, "id").unwrap_or_default().to_string());
-            continue;
-        }
-        if matches!(tag, "</emu-clause>" | "</emu-annex>") {
-            open.pop();
-            continue;
-        }
-        if let Some(id) = open.last() {
-            out.entry(id.clone()).or_default().push(line);
-        }
-    }
-    out
 }
 
 /// The units of the texts of the web with these names. Nothing of them is transcribed here yet, so each waits for its construct.
@@ -521,29 +316,5 @@ mod tests {
         );
         assert_eq!(units[0].uses, BTreeSet::from(["x:other".to_string()]));
         assert!(units.iter().all(|unit| !unit.waits.is_empty()));
-    }
-
-    /// spec 004 FR25: the units of a clause are its algorithms, productions, tables, and the paragraphs that ask for something, without
-    /// notes; one that is data in the layout is another one than one that is there as it was.
-    #[test]
-    fn coverage_counts_units_of_a_clause() {
-        let lines = |text: &str| text.lines().map(str::to_string).collect::<Vec<_>>();
-        let found = parts(&lines(
-            "<p>It must be so.</p>\n<p>It is so.</p>\n<emu-note>\n<p>It must not.</p>\n</emu-note>\n<emu-alg>\n1. Return.\n</emu-alg>\n\
-             <emu-grammar type=\"definition\">\nA[Yield, Await] :\n`a`\nB ::\n`b`\n</emu-grammar>\n<emu-alg example>\n1. No.\n</emu-alg>\n<emu-alg>\n{{steps}}\n</emu-alg>",
-        ));
-        let shown: Vec<(&str, bool)> = found.iter().map(|part| (part.kind, part.is_data)).collect();
-        assert_eq!(
-            shown,
-            [
-                ("requirement", false),
-                ("requirement", false),
-                ("algorithm", false),
-                ("production", false),
-                ("algorithm", true)
-            ]
-        );
-        assert_eq!(productions(&found[3].text), 2);
-        assert!(asks(&found[0].text) && !asks(&found[1].text));
     }
 }

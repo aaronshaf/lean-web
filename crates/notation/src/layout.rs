@@ -199,6 +199,71 @@ fn to_show(item: &Item) -> Vec<Shown> {
     }
 }
 
+/// What stands in a hole of a layout.
+#[derive(Clone, Debug)]
+pub struct Held {
+    pub clause: String,
+    /// The number of the item in the clause, from 0.
+    pub item: usize,
+    /// Whether what stands there is what defines the item: its steps, its rows, its productions.
+    pub defines: bool,
+    /// Whether it is a cell of the table with the cases of an algorithm.
+    pub is_case: bool,
+    /// The terms that are printed there.
+    pub terms: Vec<Term>,
+}
+
+/// The terms of some steps and of those under them.
+pub fn all_steps(lines: &[Line], out: &mut Vec<Term>) {
+    for line in lines {
+        out.push(line.step.clone());
+        all_steps(&line.body, out);
+    }
+}
+
+fn held(clause: &str, item: usize, of: &Item, shown: &[Shown]) -> Held {
+    let mut held = Held { clause: clause.to_string(), item, defines: false, is_case: false, terms: vec![] };
+    let symbols = |productions: &[Production]| {
+        productions.iter().map(|p| Term::node("symbol", vec![Term::word(&p.name)])).collect::<Vec<_>>()
+    };
+    for part in shown {
+        held.defines |= matches!(part, Shown::Steps | Shown::Table | Shown::Grammar);
+        match (part, of) {
+            (Shown::Steps, Item::Algorithm(_, steps) | Item::Property(_, _, steps)) => {
+                all_steps(steps, &mut held.terms);
+            }
+            (Shown::Steps, Item::Rule(productions, steps)) => {
+                held.terms.extend(symbols(productions));
+                all_steps(steps, &mut held.terms);
+            }
+            (Shown::Error(i), Item::Errors(productions, errors)) => {
+                held.terms.extend(symbols(productions));
+                held.terms.push(errors[*i].clone());
+            }
+            (
+                Shown::Fact(i),
+                Item::Object(_, facts) | Item::Constants(facts) | Item::Property(_, facts, _),
+            ) => {
+                held.defines = true;
+                held.terms.push(facts[*i].clone());
+            }
+            (Shown::Fact(i), Item::Defaults(facts) | Item::Extension(facts, _) | Item::Rules(_, facts)) => {
+                held.terms.push(facts[*i].clone());
+            }
+            (Shown::Fact(i), Item::Algorithm(header, _)) => held.terms.push(header.facts[*i].clone()),
+            (Shown::Cell(i, j), Item::Table(table)) => held.terms.push(table.rows[*i].parts()[*j].clone()),
+            (Shown::Cell(i, _), Item::Algorithm(_, steps)) => {
+                (held.defines, held.is_case) = (true, true);
+                if let Some((_, cases)) = cases(steps) {
+                    all_steps(&cases[*i].body, &mut held.terms);
+                }
+            }
+            _ => {}
+        }
+    }
+    held
+}
+
 /// The cases of an algorithm that does something else for each type, which the text has in a table under
 /// it: the place of the step with them, and a line for each.
 fn cases(steps: &[Line]) -> Option<(usize, &[Line])> {
@@ -221,6 +286,8 @@ struct Position<'a> {
     left: Vec<Shown>,
     /// The lines of a text of several lines that are not shown yet.
     more: Vec<String>,
+    /// What the holes have shown since somebody asked.
+    seen: Vec<Shown>,
 }
 
 impl<'a> Position<'a> {
@@ -250,6 +317,7 @@ impl<'a> Position<'a> {
             )
         })?;
         self.left.remove(at);
+        self.seen.push(part);
         Ok(())
     }
 
@@ -300,7 +368,17 @@ fn hole(line: &str) -> Option<(&str, &str, &str, &str)> {
 impl Filler<'_> {
     /// The text of a layout with its holes filled.
     pub fn fill(&self, clauses: &[Clause], layout: &str) -> Result<Vec<String>> {
+        Ok(self.walk(clauses, layout)?.0)
+    }
+
+    /// What stands in each hole of a layout, in their order.
+    pub fn held(&self, clauses: &[Clause], layout: &str) -> Result<Vec<Held>> {
+        Ok(self.walk(clauses, layout)?.1)
+    }
+
+    fn walk(&self, clauses: &[Clause], layout: &str) -> Result<(Vec<String>, Vec<Held>)> {
         let mut out = Vec::new();
+        let mut holes = Vec::new();
         let mut open: Vec<Option<Position>> = Vec::new();
         let mut seen = 0;
         for (i, line) in layout.lines().enumerate() {
@@ -309,7 +387,8 @@ impl Filler<'_> {
                 let id = attribute(tag, "id").context("a clause without id")?;
                 let clause = clauses.iter().find(|c| c.id == id);
                 seen += usize::from(clause.is_some());
-                open.push(clause.map(|clause| Position { clause, item: 0, left: vec![], more: vec![] }));
+                let start = |clause| Position { clause, item: 0, left: vec![], more: vec![], seen: vec![] };
+                open.push(clause.map(start));
             }
             match hole(line) {
                 // A clause that has files of its own.
@@ -324,6 +403,8 @@ impl Filler<'_> {
                     let filled = self
                         .hole(position, kind, options, alone)
                         .with_context(|| format!("layout line {}: `{}`", i + 1, line.trim()))?;
+                    let shown = std::mem::take(&mut position.seen);
+                    holes.push(held(&position.clause.id, position.item - 1, position.current()?, &shown));
                     match alone {
                         true => {
                             let indent = &before[..before.len() - before.trim_start().len()];
@@ -347,7 +428,7 @@ impl Filler<'_> {
             }
         }
         ensure!(seen == clauses.len(), "the layout has {seen} of the {} clauses of the file", clauses.len());
-        Ok(out)
+        Ok((out, holes))
     }
 
     /// The lines that fill a hole. `alone` when the hole has its line for itself.

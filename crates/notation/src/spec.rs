@@ -35,6 +35,11 @@ pub fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     Some(rest.split_once('"')?.0)
 }
 
+/// Whether a tag has an attribute without a value: `<emu-annex id="…" normative>`.
+pub fn has_flag(tag: &str, name: &str) -> bool {
+    tag.trim_end_matches('>').split(' ').any(|part| part == name)
+}
+
 impl Clause {
     /// The clause and everything under it, in order.
     pub fn walk<'a>(&'a self, out: &mut Vec<&'a Clause>) {

@@ -19,6 +19,7 @@
 mod alternatives;
 mod annex;
 mod check;
+mod clauses;
 mod code;
 mod constants;
 mod corrections;
