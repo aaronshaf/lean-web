@@ -39,6 +39,7 @@ pub fn inputs(versions: &Versions) -> Result<BTreeMap<String, Input>> {
 }
 
 /// Everything that marks can name.
+#[derive(Default)]
 pub struct Known {
     lean: Arc<Declarations>,
     /// The clauses and tables of the text, by their ids, with the number of the clause.
@@ -55,14 +56,8 @@ pub struct Known {
 }
 
 impl Known {
-    /// What the marks of ECMA-262 can name.
-    pub fn new(
-        root: &Path,
-        spec: &Spec,
-        book: &Phrasebook,
-        inputs: BTreeMap<String, Input>,
-    ) -> Result<Known> {
-        let project = Known::of_the_project(root, inputs)?;
+    /// What the marks of a text in ecmarkup can name: those of ECMA-262, or of a later text, whose open points stand under its title.
+    pub fn of_a_text(&self, spec: &Spec, book: &Phrasebook, title: Option<&str>) -> Known {
         let mut ids = BTreeMap::new();
         for clause in spec.all() {
             ids.insert(clause.id.clone(), clause.number.clone());
@@ -74,8 +69,11 @@ impl Known {
             }
         }
         // What stands under the title of another text is about that one.
-        let is_ours = |heading: &str| !project.inputs.values().any(|input| input.title == heading);
-        Ok(project.with(ids, book, is_ours))
+        let is_ours = |heading: &str| match title {
+            Some(title) => heading == title,
+            None => !self.inputs.values().any(|input| input.title == heading),
+        };
+        self.with(ids, book, is_ours)
     }
 
     /// What every text can name: the project's Lean, its inputs, the open points and the pages about texts.

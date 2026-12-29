@@ -59,7 +59,7 @@ differs: sec-timestring #cbce06c0e539b631
 - **A clause can change one of the edition**: its id is that clause's, now or in `oldids`, or its heading is a link there. The notation says so, `clause sec-temporal-date in the place of sec-date`. One with `[...]` in it, or with rows of a table and no headings, adds to the clause: `clause sec-more-sizes adds to sec-sizes`. A production that takes the place of another in words only has a line `instead`, with a number that is made of the one that is there.
 - **What is changed is there.** `gen` fails when the clause or the production is not in the edition or is another one there, when a heading leads to nothing, when two texts change the same, when a text defines something again without saying what it takes the place of, when a table gets a second row for the same key, when a step still calls or a production still has what is gone, and when a correction of the edition is about what goes, unless the text corrects it too. `gen --check` also compares the heading, the steps and the grammar that such a clause had before its changes with those of the edition, since the text can have been written for an older one: `differs` has the clauses in which somebody has looked at what is not the same, with a number that is made of both.
 
-**Where the terms of a text do not let us write down what it says**, it has no `contents.txt`, no notation and no layouts. `gen` reads it from the pinned source each time, and every line has to be read; `gen --check` prints it back all the same.
+**Where the terms of a text do not let us write down what it says**, it has no `contents.txt`, no notation and no layouts. `gen` reads it from the pinned source each time, and every line has to be read; `gen --check` prints it back all the same. What a layout would have is in a file: `marks.txt` has a line `<unit> <mark>` for each sentence that has one (see "Sentences outside the lists").
 
 The program with Annex B has the later texts of its edition in it, since every profile but `strict-spec` has that one.
 
@@ -301,13 +301,15 @@ Definitions, requirements and other paragraphs that are no data have a mark in t
 
 Several can stand behind each other with `; `. The last three stand alone. Every word of a clause is in a unit, but for headings, notes and examples: `gen --check` tells of others. Words beside data need a mark too, in front of it: `<dd>{{= Ecma.Machine.Realm.functionMethods}}{{for}} (when the method is present)</dd>`. The words in a table that is data are units by their cells, `sec-cyclic-module-records/table-1/cell-7-3` in row 7 and column 3, with the mark behind the tag: `<td>{{= steps sec-parsemodule}}`. A sentence that means the same wherever it stands has its mark in the phrasebook's `[sentences]`: a line with the mark, and the words under it, where `…` is any text without a tag and `{x}` a reference. The mark can have `{x}` too, for the id that is referred to: `data {x}`.
 
+These take a later text with `--edition <name>`:
+
 - `notation units [<unit or clause> …]` prints units with what they wait for, their mark and their words; `--lean` adds what the mark names.
 - `notation mark <file>` writes marks into the layouts, from lines `<unit> <mark>`.
 - `notation read --by <lane> <unit or clause> …` says that the lane has read them. Until then the units wait for "a second reader". `readings.txt` has a number for the words, the mark and the Lean it names; when one of them changes, the unit waits again.
 
 ## What is done, and what is not
 
-`notation coverage --input <name>=<directory> …` counts the units of the texts that this crate reads (spec 004 FR25): ECMA-262, and every text of the web that is pinned as a page. The names of its inputs are in `crates/notation/Cargo.toml`, and `cargo xtask coverage` calls it with all of them at once. Each unit is a line of JSON:
+`notation coverage --input <name>=<directory> …` counts the units of the texts that this crate reads (spec 004 FR25): ECMA-262 with the texts that add to it, and every text of the web that is pinned as a page. The names of its inputs are in `crates/notation/Cargo.toml`, and `cargo xtask coverage` calls it with all of them at once. Each unit is a line of JSON:
 
 ```text
 {"text":"dom","unit":"concept-node-append","kind":"algorithm","waits":["Return the result"],"uses":["dom:concept-node-pre-insert"]}

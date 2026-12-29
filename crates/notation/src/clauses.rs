@@ -6,7 +6,7 @@
 //! definitions: a part uses those of the terms that it has, too.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
 use notation::library::in_parallel;
@@ -22,6 +22,7 @@ use crate::phrase::Phrasebook;
 use crate::spec::{self, Spec};
 use crate::term::Term;
 use crate::terms::{Terms, without_tags};
+use crate::texts::Read;
 
 /// What a unit can define and another one call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -48,7 +49,7 @@ const READER: &str = "it only tells the reader something";
 const HEAD: &str = "it only introduces what stands under it";
 
 /// The lines of a clause that are in no clause inside it, each with its place in the file.
-type Own = Vec<(usize, String)>;
+pub type Own = Vec<(usize, String)>;
 
 /// A part of a clause.
 struct Part {
@@ -378,13 +379,52 @@ pub struct Library {
     pub readings: Readings,
 }
 
-impl Library {
-    pub fn of(versions: &Versions, edition: &Edition) -> Result<Library> {
-        let spec = edition.text()?;
-        let known = Known::new(Path::new("."), &spec, &edition.phrasebook()?, known::inputs(versions)?)?;
-        Ok(Library { known, readings: Readings::at(&edition.data)? })
+/// A text with everything that is asked to say what its units are, and what each waits for.
+pub struct Units {
+    pub read: Read,
+    pub library: Library,
+    /// What the edition defines that it adds to.
+    of: Option<Defined>,
+}
+
+/// What every text of the project can name in its marks.
+pub fn project(versions: &Versions) -> Result<Known> {
+    Known::of_the_project(Path::new("."), known::inputs(versions)?)
+}
+
+impl Units {
+    pub fn new(project: &Known, edition: &Edition) -> Result<Units> {
+        let of = match &edition.of {
+            Some(of) => Some(Units::new(project, of)?.with_what_they_define()?.1),
+            None => None,
+        };
+        let read = Read::new(edition)?;
+        let title = edition.of.as_ref().map(|_| edition.title.as_str());
+        let known = project.of_a_text(&edition.text()?, &read.book, title);
+        Ok(Units { read, library: Library { known, readings: Readings::at(&edition.data)? }, of })
+    }
+
+    /// All of them, in the order of the text.
+    pub fn all(&self) -> Result<Vec<Unit>> {
+        Ok(self.with_what_they_define()?.0)
+    }
+
+    fn with_what_they_define(&self) -> Result<(Vec<Unit>, Defined)> {
+        units(&self.read, &self.library, self.of.as_ref())
     }
 }
+
+/// What the units of a text define, for the steps and the words of one that adds to it.
+struct Defined {
+    /// Its name among the inputs.
+    text: String,
+    names: BTreeMap<Name, BTreeSet<String>>,
+    terms: Terms,
+    families: Families,
+}
+
+/// What a text describes once for several of a kind: the word that it has for them, and their names.
+type Families = Vec<(&'static str, BTreeSet<String>)>;
 
 /// What somebody said of a sentence.
 struct Marked<'a> {
@@ -492,13 +532,17 @@ fn cells_of<'a>(text: &'a Part, data: Option<&'a Part>, holes: &[&Held]) -> Vec<
     own.map(|(cell, of)| (cell, of.mark.as_deref())).collect()
 }
 
-/// The units of an edition.
-pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
-    let transcribed: Vec<Transcribed> = edition.read()?;
+/// The units of a text, and what they define. `of` is what the edition defines that the text adds to.
+fn units(read: &Read, library: &Library, of: Option<&Defined>) -> Result<(Vec<Unit>, Defined)> {
+    let Read { edition, book, transcribed } = read;
+    let one = |unit: String, kind, waits| Unit {
+        text: edition.input.clone(),
+        page: edition.file.clone().into(),
+        ..one(unit, kind, waits)
+    };
     let spec = edition.text()?;
-    let book = edition.phrasebook()?;
-    let held = in_parallel(&transcribed, |part| {
-        Filler { book: &book, words: &part.words }
+    let held = in_parallel(transcribed, |part| {
+        Filler { book, words: &part.words }
             .held(&part.clauses, &part.layout)
             .with_context(|| format!("in {}", part.id))
     });
@@ -509,9 +553,12 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
         .map(|clause| (clause.id.as_str(), clause))
         .collect();
     let own = own_lines(spec.lines.iter().cloned());
-    let layout = own_lines(numbered(&transcribed).into_iter());
-    let missing: BTreeMap<String, usize> = crate::check::missing(&spec, &transcribed).into_iter().collect();
+    let layout = own_lines(numbered(transcribed).into_iter());
+    let missing: BTreeMap<String, usize> = crate::check::missing(&spec, transcribed).into_iter().collect();
     let informative = informative(&spec);
+    // Nothing is said yet of the chapters that amend another standard, not even what a sentence means wherever it stands.
+    let left_out: Vec<&spec::Clause> =
+        spec.clauses.iter().filter(|top| edition.leaves_out(&top.id)).collect();
     let mut out: Vec<Unit> = Vec::new();
     // What every unit calls, and which units define what.
     let mut calls: Vec<BTreeSet<Name>> = Vec::new();
@@ -534,6 +581,7 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
             others.join(" ")
         );
         let names_of_parts = names_of(&clause.id, &parts_of, &data)?;
+        let is_left_out = left_out.iter().any(|top| (top.start..top.end).contains(&clause.start));
         let first = out.len();
         for (i, part) in parts_of.iter().enumerate() {
             let own: Vec<_> = names_of_parts.iter().filter(|(.., of)| *of == i).collect();
@@ -542,7 +590,7 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
                 data.get(i).into_iter().flat_map(|part| &part.holes).map(|&n| &held[n]).collect();
             let own_mark = data.get(i).and_then(|part| part.mark.as_deref());
             let is_whole = !holes.is_empty() && !data[i].says_more_than_data();
-            let marked = Marked::of(own_mark, &book, &part.text, !is_whole)?;
+            let marked = Marked::of(own_mark, book, &part.text, !is_whole && !is_left_out)?;
             let waits = match kind {
                 _ if is_whole => None,
                 "algorithm" => Some("an algorithm that is no data yet"),
@@ -603,7 +651,7 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
                 }
                 let mut new = Unit {
                     says: part.text.trim().to_string(),
-                    page: spec.file_of(part.first).into(),
+                    page: page_of(&spec, edition, part.first),
                     ..one(unit, kind, waits)
                 };
                 if let Some(marked) = &marked {
@@ -617,7 +665,7 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
                 out.push(new);
                 for (cell, own_mark) in cells {
                     let unit = format!("{table}/cell-{}-{}", cell.row, cell.column);
-                    let marked = Marked::of(own_mark, &book, &cell.text, true)?;
+                    let marked = Marked::of(own_mark, book, &cell.text, true)?;
                     let kind = kind_of_words(&cell.text);
                     let waits = marked
                         .as_ref()
@@ -631,7 +679,7 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
                     texts.push(cell.text.clone());
                     let mut new = Unit {
                         says: cell.text.clone(),
-                        page: spec.file_of(cell.first).into(),
+                        page: page_of(&spec, edition, cell.first),
                         ..one(unit, kind, waits)
                     };
                     if let Some(marked) = &marked {
@@ -680,13 +728,17 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
             let named = of_clause.or_else(|| Some(BTreeSet::from([terms.with_id(&id[1..])?.clone()])));
             let named = named.with_context(|| format!("no unit has `{id}`, which {} names", unit.unit))?;
             let others = named.into_iter().filter(|named| *named != unit.unit);
-            unit.uses.extend(others.map(|named| format!("ecma262:{named}")));
+            unit.uses.extend(others.map(|named| format!("{}:{named}", edition.input)));
         }
-        let used = terms.used(text);
-        unit.uses
-            .extend(used.into_iter().filter(|used| *used != unit.unit).map(|used| format!("ecma262:{used}")));
+        let used = terms.used(text).into_iter().filter(|used| *used != unit.unit);
+        unit.uses.extend(used.map(|used| format!("{}:{used}", edition.input)));
+        if let Some(of) = of {
+            unit.uses.extend(of.terms.used(text).into_iter().map(|used| format!("{}:{used}", of.text)));
+        }
     }
-    uses(&book, &transcribed, &defined, &calls, &mut out)?;
+    let defined =
+        Defined { text: edition.input.clone(), names: defined, terms, families: families(transcribed) };
+    uses(book, &defined, of, &calls, &mut out)?;
     // What `gen --check` says is missing (`missing.txt`) has a unit here that waits.
     let waiting: BTreeSet<&str> = out
         .iter()
@@ -699,7 +751,15 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
         .map(|id| one(format!("{id}/part-1"), "requirement", Some("a part of a clause that is no data yet")))
         .collect();
     out.extend(unseen);
-    Ok(out)
+    Ok((out, defined))
+}
+
+/// The file that a line is from.
+fn page_of(spec: &Spec, edition: &Edition, line: usize) -> PathBuf {
+    match spec.file_of(line) {
+        crate::spec::MAIN => edition.file.clone().into(),
+        imported => imported.into(),
+    }
 }
 
 fn one(unit: String, kind: &'static str, waits: Option<&str>) -> Unit {
@@ -764,10 +824,19 @@ pub fn keep_marks(old: &str, new: &str) -> String {
     out
 }
 
-/// A layout with the marks of the units that are named, instead of those that it has for them; what it takes is no longer in `wanted`.
-pub fn with_marks(spec: &Spec, layout: &str, wanted: &mut BTreeMap<String, String>) -> Result<String> {
+/// The lines of a text by its clauses.
+pub fn lines_of(spec: &Spec) -> BTreeMap<String, Own> {
+    own_lines(spec.lines.iter().cloned())
+}
+
+/// A layout with the marks of the units that are named, instead of those that it has for them; what it takes is no longer in `wanted`. `texts`
+/// has the lines of the text.
+pub fn with_marks(
+    texts: &BTreeMap<String, Own>,
+    layout: &str,
+    wanted: &mut BTreeMap<String, String>,
+) -> Result<String> {
     let mut lines: Vec<String> = layout.lines().map(str::to_string).collect();
-    let texts = own_lines(spec.lines.iter().cloned());
     for (clause, own) in own_lines(layout.lines().map(str::to_string)) {
         let (text, data) =
             (parts(texts.get(&clause).with_context(|| format!("no clause {clause}"))?), parts(&own));
@@ -823,8 +892,8 @@ fn names_of(clause: &str, text: &[Part], data: &[Part]) -> Result<Vec<(String, &
 /// host in passing (`[host]` of the phrasebook). What our own operations call (`[operations]`), their callers call.
 fn uses(
     book: &Phrasebook,
-    transcribed: &[Transcribed],
-    defined: &BTreeMap<Name, BTreeSet<String>>,
+    own: &Defined,
+    of: Option<&Defined>,
     calls: &[BTreeSet<Name>],
     out: &mut [Unit],
 ) -> Result<()> {
@@ -842,18 +911,24 @@ fn uses(
         let header = crate::file::header(line)?;
         ours.insert(named(header.kind, &header.name), BTreeSet::new());
     }
-    let families = families(transcribed);
+    // What a text defines itself is what its steps mean, and else what the edition defines.
+    let all: Vec<&Defined> = [own].into_iter().chain(of).collect();
     let mut unknown = BTreeSet::new();
     for (unit, called) in out.iter_mut().zip(calls) {
         let mut open: Vec<Name> = called.iter().cloned().collect();
         let mut seen: BTreeSet<Name> = called.clone();
         while let Some(name) = open.pop() {
-            if let Some(units) = defined.get(&name) {
-                let used = units.iter().filter(|used| **used != unit.unit);
-                unit.uses.extend(used.map(|used| format!("ecma262:{used}")));
+            if let Some((text, units)) =
+                all.iter().find_map(|defined| Some((&defined.text, defined.names.get(&name)?)))
+            {
+                let used = units.iter().filter(|used| **used != unit.unit || *text != unit.text);
+                unit.uses.extend(used.map(|used| format!("{text}:{used}")));
             } else if let Some(more) = ours.get(&name) {
                 open.extend(more.iter().filter(|name| seen.insert((*name).clone())).cloned());
-            } else if let Some(general) = families.iter().find_map(|(one, all)| general(&name, one, all))
+            } else if let Some(general) = all
+                .iter()
+                .flat_map(|defined| &defined.families)
+                .find_map(|(one, all)| general(&name, one, all))
                 && seen.insert(general.clone())
             {
                 open.push(general);
@@ -868,7 +943,7 @@ fn uses(
 }
 
 /// The native errors and the constructors of TypedArrays, which the text describes once for all of them.
-fn families(transcribed: &[Transcribed]) -> Vec<(&'static str, BTreeSet<String>)> {
+fn families(transcribed: &[Transcribed]) -> Families {
     let mut errors = BTreeSet::new();
     let mut arrays = BTreeSet::new();
     for item in transcribed.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items) {
@@ -1136,10 +1211,10 @@ mod tests {
         let layout = spec.replace("[[A]]", "{{0}}");
         let mut wanted = BTreeMap::from([("sec-a/table-1/cell-1-2".to_string(), "reader".to_string())]);
         let spec = Spec::parse(&spec).expect("it has a clause");
-        let marked = with_marks(&spec, &layout, &mut wanted).expect("there is such a cell");
+        let marked = with_marks(&lines_of(&spec), &layout, &mut wanted).expect("there is such a cell");
         assert!(wanted.is_empty() && marked.contains("<td>{{= reader}}\n<p>It must not change.</p>"));
         let mut wanted = BTreeMap::from([("sec-a/table-1/cell-1-1".to_string(), "reader".to_string())]);
-        assert!(with_marks(&spec, &layout, &mut wanted).is_err());
+        assert!(with_marks(&lines_of(&spec), &layout, &mut wanted).is_err());
     }
 
     /// spec 004 FR25, spec 010 FR12: every word of a clause is in a part, or in a heading, a note or an example. What is in none is told.
@@ -1177,7 +1252,7 @@ mod tests {
         let layout = spec.replace("a function", "{{for}}");
         let mut wanted = BTreeMap::from([("sec-a/requirement-1".to_string(), "Ecma.A".to_string())]);
         let spec = Spec::parse(spec).expect("it has a clause");
-        let marked = with_marks(&spec, &layout, &mut wanted).expect("there is such a unit");
+        let marked = with_marks(&lines_of(&spec), &layout, &mut wanted).expect("there is such a unit");
         assert!(marked.contains("<dd>{{= Ecma.A}}{{for}} (when it is there)</dd>"));
         let part = Transcribed {
             id: "sec-a".to_string(),

@@ -37,12 +37,17 @@ pub struct Edition {
     pub namespace: String,
     /// For a text that adds to an edition and changes it: which edition that is.
     pub of: Option<Box<Edition>>,
+    /// The name that the text has among the project's inputs.
+    pub input: String,
     /// The clauses of its first level that are about another standard.
     pub without: Vec<String>,
 }
 
 /// The file that says of a text that it is a later one, and of what.
 const ABOUT: &str = "about.txt";
+
+/// The file with the marks of a text that has no layouts.
+const MARKS: &str = "marks.txt";
 
 /// A part of the standard's text.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -129,6 +134,7 @@ impl Edition {
             lean: Path::new("lean/Ecma/Gen").join(&module),
             namespace: format!("Ecma.Gen.{module}"),
             of: None,
+            input: "ecma262".to_string(),
             without: vec![],
         }
     }
@@ -161,6 +167,7 @@ impl Edition {
             lean: edition.lean.clone(),
             namespace: edition.namespace.clone(),
             of: Some(Box::new(edition)),
+            input: input.to_string(),
             without: all("without")
                 .map(|line| line.split(' ').next().unwrap_or_default().to_string())
                 .collect(),
@@ -275,6 +282,22 @@ impl Edition {
     /// Whether the notation is there. Where the terms of a text do not let us keep what it says, it is made from the text each time.
     pub fn is_committed(&self) -> bool {
         self.data.join("contents.txt").is_file()
+    }
+
+    /// The marks of the sentences of a text without layouts, from lines `<unit> <mark>`.
+    pub fn marks(&self) -> Result<String> {
+        let path = self.data.join(MARKS);
+        if path.is_file() { read(&path) } else { Ok(String::new()) }
+    }
+
+    /// Write them.
+    pub fn write_marks(&self, marks: &BTreeMap<String, String>) -> Result<()> {
+        let mut text = format!(
+            "# What makes the sentences of {} true here (docs/notation.md, \"Sentences outside the lists\").\n\n",
+            self.title
+        );
+        marks.iter().for_each(|(unit, mark)| text += &format!("{unit} {mark}\n"));
+        write(&self.data.join(MARKS), &text)
     }
 
     /// What `about.txt` says with a word: every line that starts with it.

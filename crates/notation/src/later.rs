@@ -232,7 +232,9 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::*;
+    use crate::clauses::Units;
     use crate::edition::{self, Edition};
+    use crate::known::Known;
     use crate::program::Files;
     use crate::{Read, lean_of, places};
 
@@ -702,6 +704,38 @@ $n - 2
         );
     }
 
+    /// spec 010 FR12, spec 004 FR25: the sentences of a text without layouts have their marks in a file, each by the name of its unit.
+    #[test]
+    fn a_text_without_layouts_has_its_marks_in_a_file() {
+        let texts = Texts::new("marks");
+        texts.change(
+            "lids.html",
+            "  <h1>Letters with a lid</h1>\n",
+            "  <h1>Letters with a lid</h1>\n  <p>A lid can sit on a letter.</p>\n",
+        );
+        let layout = || {
+            let read = Read::new(&texts.proposal)?;
+            let part = read.transcribed.into_iter().find(|part| part.layout.contains("A lid can sit"));
+            anyhow::Ok(part.expect("a part has the sentence").layout)
+        };
+        assert!(layout().expect("it reads").contains("<p>A lid can sit on a letter.</p>"));
+        let marks = |text: &str| texts.write(&texts.proposal.data.join("marks.txt"), text);
+        marks("# What we say.\nsec-letters-with-lids/prose-1 reader\n");
+        assert!(layout().expect("it reads").contains("<p>{{= reader}}A lid can sit on a letter.</p>"));
+        for (text, expected) in [
+            (
+                "sec-letters-with-lids/prose-2 reader\n",
+                "marks.txt of lids has no such units: sec-letters-with-lids/prose-2",
+            ),
+            ("sec-lid/prose-1 nonsense\n", "the mark of sec-lid/prose-1"),
+            ("sec-lid/prose-1 reader\nsec-lid/prose-1 head\n", "sec-lid/prose-1 has two marks"),
+        ] {
+            marks(text);
+            let error = format!("{:#}", layout().unwrap_err());
+            assert!(error.contains(expected), "{error}");
+        }
+    }
+
     /// spec 010 FR1, FR10: an operation that a text leaves to an implementation has the steps that ours has, and only one that it leaves.
     #[test]
     fn what_a_text_leaves_open_has_our_steps() {
@@ -727,5 +761,44 @@ $n - 2
         assert!(new.contains(".math 7 1"), "{new}");
         ours("sec-lid", "implementation operation Lid(): integer");
         assert!(texts.error().contains("sec-lid does not declare implementation operation Lid(): integer"));
+    }
+
+    /// spec 004 FR25: a later text has units like its edition, under the name of its input. What its steps and its words mean is what it defines
+    /// itself, and else what the edition does. Of a chapter about another standard nothing is done.
+    #[test]
+    fn a_later_text_has_units() {
+        let texts = Texts::new("units");
+        texts.change("lids.html", "Return _lid_.", "Return Open(_lid_).");
+        texts.change(
+            "lids.html",
+            "  <h1>Letters with a lid</h1>\n",
+            "  <h1>Letters with a lid</h1>\n  <p>A <dfn>lidded letter</dfn> has one more.</p>\n",
+        );
+        let proposal = Edition { input: "example-lids".to_string(), ..texts.proposal.clone() };
+        let units =
+            Units::new(&Known::default(), &proposal).and_then(|units| units.all()).expect("they are counted");
+        let of =
+            |name: &str| units.iter().find(|unit| unit.unit == name).unwrap_or_else(|| panic!("no {name}"));
+        assert!(units.iter().all(|unit| unit.text == "example-lids"));
+        let state = |name: &str| {
+            let unit = of(name);
+            let list = |all: &BTreeSet<String>| all.iter().cloned().collect::<Vec<_>>().join(", ");
+            (list(&unit.waits), list(&unit.uses), unit.page.display().to_string())
+        };
+        let file = |name: &str| name.to_string();
+        assert_eq!(state("sec-lid"), (String::new(), "ecma262:sec-open".to_string(), file("lids.html")));
+        assert_eq!(
+            state("sec-boxof"),
+            (String::new(), "example-lids:sec-lid".to_string(), file("spec.html"))
+        );
+        assert_eq!(state("sec-letters-with-lids/production-1").0, "");
+        assert_eq!(state("sec-letters-with-lids/definition-1").0, "a sentence outside a list");
+        assert_eq!(state("sec-elsewhere-more").0, "an algorithm that is no data yet");
+        // The edition's own units are as they were.
+        let edition = Units::new(&Known::default(), &texts.edition)
+            .and_then(|units| units.all())
+            .expect("they are counted");
+        let open = edition.iter().find(|unit| unit.unit == "sec-open").expect("it is there");
+        assert_eq!(open.uses, BTreeSet::from(["ecma262:sec-boxof".to_string()]));
     }
 }

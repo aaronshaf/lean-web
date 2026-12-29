@@ -58,6 +58,7 @@ mod realm;
 mod spec;
 mod term;
 mod terms;
+mod texts;
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -67,9 +68,11 @@ use notation::{grammar, prose};
 use versions::Versions;
 
 use check::Status;
+use clauses::Units;
 use edition::{Edition, Transcribed};
 use later::Later;
 use program::{Files, LaterTexts, Target};
+use texts::Read;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -125,8 +128,12 @@ fn run(args: &[String]) -> Result<bool> {
                     true => {
                         let check = flags.contains(&"--check");
                         ok &= generate(&edition, &later, check, flags.contains(&"--coverage"))?;
-                        ok &=
-                            !check || marking::check(&edition, &clauses::Library::of(&versions, &edition)?)?;
+                        if check {
+                            let project = clauses::project(&versions)?;
+                            for text in [&edition].into_iter().chain(&later) {
+                                ok &= marking::check(&Units::new(&project, text)?)?;
+                            }
+                        }
                     }
                     false => println!("{name}: not transcribed"),
                 }
@@ -167,15 +174,14 @@ fn run(args: &[String]) -> Result<bool> {
             known(&["--lean"])?;
             let latest = versions.set(versions::DEFAULT_SET)?.version("ecma262")?;
             let name = chosen.map_or(latest, String::as_str);
-            let edition = Edition::new(name, &versions.directory("ecma262", name));
-            let mut library = clauses::Library::of(&versions, &edition)?;
+            let mut units = Units::new(&clauses::project(&versions)?, &Edition::named(&versions, name)?)?;
             match (command.as_str(), names.as_slice()) {
-                ("units", _) => marking::print(&edition, &library, &names, flags.contains(&"--lean"))?,
-                ("mark", [file]) => marking::mark(&edition, &library, &edition::read(Path::new(file))?)?,
+                ("units", _) => marking::print(&units, &names, flags.contains(&"--lean"))?,
+                ("mark", [file]) => marking::mark(&units, &edition::read(Path::new(file))?)?,
                 ("mark", _) => bail!("`mark` needs a file with a unit and its mark on each line"),
                 _ => {
                     let lane = reader.context("`read` needs the lane of the reader: --by <lane>")?;
-                    marking::read(&edition, &mut library, lane, &names)?;
+                    marking::read(&mut units, lane, &names)?;
                 }
             }
             Ok(true)
@@ -184,65 +190,10 @@ fn run(args: &[String]) -> Result<bool> {
     }
 }
 
-/// A text of ECMA-262 with what it has: an edition, or a later text.
-struct Read {
-    edition: Edition,
-    book: phrase::Phrasebook,
-    transcribed: Vec<Transcribed>,
-}
-
-impl Read {
-    fn new(edition: &Edition) -> Result<Read> {
-        let book = edition.phrasebook()?;
-        let transcribed = match edition.is_committed() {
-            true => edition.read()?,
-            false => drafted(edition, &book)?,
-        };
-        let items: usize = transcribed.iter().flat_map(|t| &t.clauses).map(|c| c.items.len()).sum();
-        println!("{}: {} parts, {items} items", edition.name, transcribed.len());
-        println!("{} corrections (docs/spec-issues/)", edition.corrections()?.len());
-        Ok(Read { edition: edition.clone(), book, transcribed })
-    }
-
-    /// Whether the parts print the text, and `missing.txt` lists what is not transcribed.
-    fn check(&self, spec: &spec::Spec) -> Result<bool> {
-        let names = self.edition.names(spec, &self.book)?;
-        self.edition.check_old_steps(&self.transcribed)?;
-        let wrong = check::check(&self.book, &names, spec, &self.transcribed);
-        for message in &wrong {
-            println!("{message}");
-        }
-        let equal = self.transcribed.len() - wrong.len();
-        println!("round trip: {equal} of {} parts equal the standard", self.transcribed.len());
-        let missing = check::missing(spec, &self.transcribed);
-        let is_listed = !self.edition.is_committed() || missing == self.edition.missing()?;
-        if !is_listed {
-            println!("missing.txt does not list what is missing: `notation draft --write` writes it");
-        }
-        Ok(wrong.is_empty() && is_listed)
-    }
-}
-
-/// The parts of a later text whose notation is not committed: they are read from the text again each time, and every line has to be read.
-fn drafted(edition: &Edition, book: &phrase::Phrasebook) -> Result<Vec<Transcribed>> {
-    let spec = edition.text()?;
-    let names = edition.names(&spec, book)?;
-    let mut out = Vec::new();
-    let mut problems = Vec::new();
-    for part in edition::parts(&spec).into_iter().filter(|part| !edition.leaves_out(&part.top)) {
-        let draft = draft::draft(book, &names, part.text(&spec));
-        problems
-            .extend(draft.problems.iter().map(|problem| format!("{}: {}", problem.place, problem.message)));
-        let (id, top, layout) = (part.id, part.top, draft.layout.join("\n") + "\n");
-        out.push(Transcribed { id, top, clauses: draft.clauses, layout, words: draft.words });
-    }
-    ensure!(problems.is_empty(), "{} lines are not read:\n{}", problems.len(), problems.join("\n"));
-    Ok(out)
-}
-
 fn generate(edition: &Edition, later: &[Edition], check: bool, coverage: bool) -> Result<bool> {
     let own = Read::new(edition)?;
     let later: Vec<Read> = later.iter().map(Read::new).collect::<Result<_>>()?;
+    [&own].into_iter().chain(&later).try_for_each(|read| read.show())?;
     let files = lean_of(&own, &later)?;
     let mut ok = true;
     if check {
