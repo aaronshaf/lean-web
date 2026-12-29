@@ -92,6 +92,5 @@ What is not there yet, and stops with its name:
 - The document's prose that the official tool generates from the source (its algorithms in words): it restates the same rules, and the round trip compares the formulas.
 - A theorem for each kind of change that leaves a function the same: 61 of the 136 mistakes that no example finds (`NOT_FOUND`) have a reason in words, and 75 rest on a theorem.
 - The comparison rule by rule for types: their cases, fields and side conditions.
-- Examples that are only searched for when the source or the generator changed: the search is most of the time that `gen` takes.
 - Type soundness (the specification's appendix): a theorem of its own, useful to the machine and not needed by it.
 - The custom sections that carry no meaning for execution (names, branch hints), beyond accepting them as the specification asks.

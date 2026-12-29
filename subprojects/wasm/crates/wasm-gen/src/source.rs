@@ -12,7 +12,7 @@ use spectec::{elab, il, parse};
 use crate::given;
 
 /// Where the files are in the specification's repository.
-const FILES: &str = "specification/wasm-latest";
+pub const FILES: &str = "specification/wasm-latest";
 
 pub struct Source {
     /// The names of the files, from the root of the repository.

@@ -13,6 +13,7 @@ transcribes = true
 
 [dependencies]
 anyhow.workspace = true
+sha2.workspace = true
 spectec = { path = "../spectec" }
 versions.workspace = true
 

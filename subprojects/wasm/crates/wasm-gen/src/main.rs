@@ -5,9 +5,10 @@
 //! wasm-gen gen [--check] [--coverage]
 //! ```
 //!
-//! `gen` reads the source and writes the language in Lean, a module for each file. With `--check` it writes
-//! nothing: it holds the modules that are there to what it would write, and what it read to what the official tool
-//! says of the same source. With `--coverage` it lists every definition that is not generated, with the reason.
+//! `gen` reads the source and writes the language in Lean, a module for each file, unless nothing has changed since the
+//! last time. With `--check` it writes nothing: it holds the modules that are there to what it would write, and what it read
+//! to what the official tool says of the same source. With `--coverage` it lists every definition that is not generated,
+//! with the reason.
 //!
 //! Exit status: 0 all is well, 1 something was found, 2 could not run.
 
@@ -15,6 +16,7 @@ mod given;
 mod lean;
 mod official;
 mod source;
+mod written;
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -26,9 +28,13 @@ use versions::Versions;
 
 use lean::{Examples, Generated, Noticed, Of, Status};
 use source::Source;
+use written::Written;
 
 /// Where the generated modules are.
 const OUT: &str = "subprojects/wasm/lean/Wasm/Gen";
+
+/// Where `gen` keeps a hash of what it read and wrote.
+const RECORD: &str = "target/wasm-gen/written.txt";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -62,9 +68,16 @@ fn run(args: &[String]) -> Result<bool> {
     let versions = Versions::load(Path::new("."))?;
     let latest = versions.set(versions::DEFAULT_SET)?;
     let directory = latest.directory("wasm")?;
+    let version = latest.version("wasm")?;
+    let mut from = written::files(&directory.join(source::FILES))?;
+    from.push(std::env::current_exe().context("finding this program")?);
+    let written = Written::new(from, Path::new(OUT), Path::new(RECORD))?;
+    if !check && !coverage && written.is_current()? {
+        println!("wasm {version}: {OUT} is what this program wrote from the same source");
+        return Ok(true);
+    }
     let source = Source::read(&directory)?;
     let generated = lean::generate(&source, check || coverage).context("writing Lean")?;
-    let version = latest.version("wasm")?;
     println!("wasm {version}: {} definitions in {} files", generated.all.len(), source.files.0.len() - 1);
     for (status, count) in counts(&generated) {
         println!("  {count:4} {status}");
@@ -102,6 +115,10 @@ fn run(args: &[String]) -> Result<bool> {
         good &= official::check(&source, &directory).context("comparing with the official tool")?;
     } else {
         write(&generated)?;
+        // With an error, it says so again the next time.
+        if good {
+            written.record()?;
+        }
     }
     if coverage {
         show_coverage(&generated);
@@ -154,7 +171,12 @@ fn write(generated: &Generated) -> Result<()> {
             written += 1;
         }
     }
-    println!("{OUT}: {} Lean files, {written} changed", generated.modules.len());
+    // Lake would build what another version of the source or of this program wrote.
+    let old = written::others(out, &generated.modules)?;
+    for path in &old {
+        fs::remove_file(path).with_context(|| format!("removing {}", path.display()))?;
+    }
+    println!("{OUT}: {} Lean files, {written} changed, {} removed", generated.modules.len(), old.len());
     Ok(())
 }
 
@@ -168,6 +190,10 @@ fn is_written(generated: &Generated) -> Result<bool> {
             println!("{}: not what the source gives", path.display());
             good = false;
         }
+    }
+    for path in written::others(Path::new(OUT), &generated.modules)? {
+        println!("{}: nothing of the source gives this", path.display());
+        good = false;
     }
     Ok(good)
 }
