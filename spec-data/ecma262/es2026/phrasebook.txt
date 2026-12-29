@@ -1228,7 +1228,7 @@ not #isDeletable($env, $n)
   the binding for $n in $env cannot be deleted
 #isIndirect(envRec, $n)
   the binding for $n is an indirect binding
-not #hasBinding(DclRecord, N)
+not #hasBinding(DclRec, N)
   If the binding exists, it must be in the Object Environment Record {in-object-record}
 $x is #runningContext()
   $x is now the running execution context {now}

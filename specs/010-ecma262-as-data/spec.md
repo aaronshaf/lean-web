@@ -39,7 +39,7 @@ The JavaScript semantics is the text of ECMA-262, transcribed into a formal nota
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `notation_parses_every_construct` (one case per construct of §5.1–5.2) | unit |
+| FR1 | `notation_parses_every_construct` (one case per construct of §5.1–5.2); `theorem EcmaEngine.AliasTest.aliases_are_declared` and `theorem EcmaEngine.AliasTest.uses_that_are_too_early` (every alias is declared before a step uses it, §5.2) | unit |
 | FR2 | `what_is_lost_is_seen`; `what_a_loop_writes_over_is_not_used_after_it`, `every_kind_of_steps_is_checked_for_loops`; `TODO` a complete transcription (`xtask gen --coverage` lists every clause, and which are missing) | unit, integration |
 | FR3 | `xtask gen --check`; `a_clause_goes_around`, `check_fails_on_a_changed_step`, `ambiguous_phrases_are_refused` | integration, unit |
 | FR4 | `xtask gen --check` (twice, identical output); `lean_is_generated_the_same_twice`, `no_step_is_lost_in_the_lean` | integration, unit |

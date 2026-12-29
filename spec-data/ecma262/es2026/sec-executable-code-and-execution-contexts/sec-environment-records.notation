@@ -242,7 +242,7 @@ clause sec-global-environment-records-initializebinding-n-v
     let DclRec = envRec.[[DeclarativeRecord]]
     if ! DclRec.HasBinding(N) is true then
       return ! DclRec.InitializeBinding(N, V)
-    assert not #hasBinding(DclRecord, N)
+    assert not #hasBinding(DclRec, N)
     let ObjRec = envRec.[[ObjectRecord]]
     return ? ObjRec.InitializeBinding(N, V)
 
