@@ -44,6 +44,22 @@ def regionScalar : List RegionAxisCoordinates → List Int → Rat
   | [], _ => 1
   | r :: region, instance_ => r.scalar (instance_.headD 0) * regionScalar region instance_.tail
 
+/-- The scalars of the axes "are multiplied together to produce an overall scalar". -/
+def IsProduct (scalar : List RegionAxisCoordinates → List Int → Rat) : Prop :=
+  (∀ c, scalar [] c = 1) ∧ ∀ r region c, scalar (r :: region) c = r.scalar (c.headD 0) * scalar region c.tail
+
+/-- spec 064 FR3: the scalar of a region is the product of those of its axes. -/
+theorem regionScalar_isProduct : IsProduct regionScalar := ⟨fun _ => rfl, fun _ _ _ => rfl⟩
+
+/-- The smallest scalar of an axis in place of the product: it is between 0 and 1, too, and right at the default and at the peaks. -/
+def smallestScalar : List RegionAxisCoordinates → List Int → Rat
+  | [], _ => 1
+  | r :: region, c => min (r.scalar (c.headD 0)) (smallestScalar region c.tail)
+
+/-- spec 064 FR3: `regionScalar_isProduct` refuses the smallest scalar (spec 005 FR13). -/
+theorem smallestScalar_is_wrong : ¬ IsProduct smallestScalar :=
+  fun h => absurd (h.2 ⟨0, 2, 2⟩ [⟨0, 2, 2⟩] [1, 1]) (by decide +kernel)
+
 /-- What the deltas of a region count at an instance. The default instance "uses the default values for such items without any
 adjustments", also where a region has its peak at the default on every axis, and is everywhere by the algorithm alone. -/
 def deltaScalar (region : List RegionAxisCoordinates) (instance_ : List Int) : Rat :=
@@ -79,7 +95,33 @@ theorem regionScalar_of_factor {region : List RegionAxisCoordinates} {c : List I
     · rw [← h, Rat.zero_mul]
     · rw [ih h, Rat.mul_zero]
 
-/-- spec 064 FR3, FR10: the scalar that is computed is the one that the theorems are about, or there is none. -/
+/-- What is computed for a region, when it is computed: what its deltas count. A limit can stop it, and nothing else. -/
+def ComputesScalar (read : List RegionAxisCoordinates → List Int → Nat → Read Rat) : Prop :=
+  ∀ region c most, read region c most = .ok (deltaScalar region c) ∨ read region c most = tooLong
+
+/-- spec 064 FR3, FR10: the scalar that is computed is the one that the theorems are about, or a limit is reached. -/
+theorem readScalar_computes : ComputesScalar fun region c most => readScalar region c most := by
+  intro region c most
+  dsimp only
+  unfold readScalar deltaScalar
+  dsimp only
+  by_cases hc : c.all (· = 0) = true
+  · rw [ite_eq_left (.inl hc), ite_eq_left hc]; exact .inl rfl
+  · by_cases hz : (0 : Rat) ∈ regionFactors region c
+    · rw [ite_eq_left (.inr hz), ite_eq_right hc, regionScalar_of_factor hz]; exact .inl rfl
+    · rw [ite_eq_right (not_or.mpr ⟨hc, hz⟩), ite_eq_right hc]
+      split
+      · exact .inl rfl
+      · exact .inr rfl
+
+/-- spec 064 FR3: `readScalar_computes` refuses the algorithm for scalars alone, which has no exception for the default (spec 005
+FR13): a region with its peak there counts everywhere by it. -/
+theorem unguarded_scalar_is_wrong : ¬ ComputesScalar fun region c _ => .ok (regionScalar region c) := by
+  intro h
+  rcases h [⟨0, 0, 0⟩] [0] 0 with h | h
+  · exact absurd (Except.ok.inj h) (by decide +kernel)
+  · cases h
+
 theorem readScalar_eq {region : List RegionAxisCoordinates} {c : List Int} {most : Nat} {s : Rat}
     (h : readScalar region c most = .ok s) : s = deltaScalar region c := by
   unfold readScalar at h
@@ -276,6 +318,54 @@ theorem regionScalar_peaks : IsWholeAtPeaks regionScalar := by
     by_cases hp : r.peakCoord = 0
     · exact RegionAxisCoordinates.scalar_isInterpolation.everywhere r _ h hp
     · exact RegionAxisCoordinates.scalar_isInterpolation.peak r h hp
+
+/-- The three statements about whole regions hold of the smallest scalar in place of the product, too: what is between 0 and 1, and right
+at the default and at the peaks, can still be wrong between them. `regionScalar_isProduct` is what leaves no choice. -/
+theorem smallestScalar_passes : IsPart smallestScalar ∧ IsNothingAtDefault smallestScalar ∧ IsWholeAtPeaks smallestScalar := by
+  have part : IsPart smallestScalar := by
+    intro region c
+    induction region generalizing c with
+    | nil => unfold smallestScalar; decide
+    | cons r region ih =>
+      unfold smallestScalar
+      have h₁ := r.scalar_mem (c.headD 0)
+      have h₂ := ih c.tail
+      grind
+  refine ⟨part, ?_, ?_⟩
+  · intro region ordered peak c hc
+    induction region generalizing c with
+    | nil => simp at peak
+    | cons r region ih =>
+      have head : c.headD 0 = 0 := by cases c with
+        | nil => rfl
+        | cons x c => exact hc x List.mem_cons_self
+      have tail : ∀ x ∈ c.tail, x = 0 := fun x hx => hc x (List.mem_of_mem_tail hx)
+      have h₁ := r.scalar_mem 0
+      have h₂ := part region c.tail
+      unfold smallestScalar
+      rw [head]
+      by_cases hp : r.peakCoord = 0
+      · obtain ⟨q, hq, hne⟩ := peak
+        have hq : q ∈ region := by
+          rcases List.mem_cons.mp hq with rfl | hq
+          · exact absurd hp hne
+          · exact hq
+        have := ih (fun q hq => ordered q (List.mem_cons_of_mem _ hq)) ⟨q, hq, hne⟩ _ tail
+        grind
+      · have := RegionAxisCoordinates.scalar_default (ordered r List.mem_cons_self) hp
+        grind
+  · intro region ordered
+    induction region with
+    | nil => rfl
+    | cons r region ih =>
+      have := ih fun q hq => ordered q (List.mem_cons_of_mem _ hq)
+      have h := ordered r List.mem_cons_self
+      have : r.scalar r.peakCoord = 1 := by
+        by_cases hp : r.peakCoord = 0
+        · exact RegionAxisCoordinates.scalar_isInterpolation.everywhere r _ h hp
+        · exact RegionAxisCoordinates.scalar_isInterpolation.peak r h hp
+      simp only [smallestScalar, List.map_cons, List.headD_cons, List.tail_cons]
+      grind
 
 /-! ### Scalars that are wrong
 

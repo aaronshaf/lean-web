@@ -166,6 +166,25 @@ theorem operators_of_cff2 :
     (blended [n 1, n 2, n 3, 12, 10, n 5, 22, n 9, 14, n 6, 6]).toOption = some [.moveTo 5 0, .lineTo 11 0] := by
   decide +kernel
 
+/-- The scalars of the regions by the algorithm for them alone, without the exception for the default. -/
+def unguardedScalars (variations? : Option ItemVariations) (instance_ : Array Int) (vsindex _ : Nat) : Read (Array Rat) := do
+  let some v := variations? | throw "a blend without variations"
+  (← v.regionsOf vsindex).mapM fun k => return regionScalar (← v.region k).toList instance_.toList
+
+/-- spec 064 FR3: `scalars_default` refuses scalars with which a region that has its peak at the default counts there, too (spec 005
+FR13). -/
+theorem unguardedScalars_is_wrong : ¬ Cff.CountNothingAtDefault unguardedScalars := by
+  intro h
+  -- a store with that region alone
+  let store := (ItemVariations.read (window (words [1, 0, 12, 1, 0, 22, 1, 1, 0, 0, 0x4000, 0, 0, 1, 0])) 1).toOption.getD default
+  have one : (unguardedScalars (some store) #[0] 0 0).toOption = some #[1] := by decide +kernel
+  cases hs : unguardedScalars (some store) #[0] 0 0 with
+  | error e => rw [hs] at one; cases one
+  | ok a =>
+    rw [hs] at one
+    cases one
+    exact absurd (h _ _ (by decide) _ _ _ hs 1 (by simp)) (by decide)
+
 /-- spec 064 FR10: what `blend` leaves has a length, too, in a charstring and in a Private DICT, also when nothing uses it. Here 7 and 7
 make 14, a number of 3 bits after its first one. -/
 theorem lengths_of_blended_numbers :

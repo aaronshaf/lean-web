@@ -363,9 +363,14 @@ theorem forall_of_mapM {α β : Type} {f : α → Read β} {P : β → Prop} (hf
         · exact hf a _ ha
         · exact ih rest hl b hb
 
+/-- What is asked of the scalars of a part of the store: at the default no region counts. -/
+def CountNothingAtDefault (scalars : Option ItemVariations → Array Int → Nat → Nat → Read (Array Rat)) : Prop :=
+  ∀ v? c, c.toList.all (· = 0) = true → ∀ k most a, scalars v? c k most = .ok a → ∀ s ∈ a, s = 0
+
 /-- spec 064 FR3: at the default no region of a part of the store counts, so `blend_default` is about every charstring there. -/
-theorem scalars_default (v? : Option ItemVariations) {c : Array Int} (h : c.toList.all (· = 0) = true) (k most : Nat) {a : Array Rat}
-    (ha : scalars v? c k most = .ok a) : ∀ s ∈ a, s = 0 := by
+theorem scalars_default : CountNothingAtDefault fun v? c k most => scalars v? c k most := by
+  intro v? c h k most a ha
+  dsimp only at ha
   unfold scalars at ha
   cases v? with
   | none => cases ha

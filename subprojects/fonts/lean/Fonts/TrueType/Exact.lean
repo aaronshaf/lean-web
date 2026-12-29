@@ -205,7 +205,8 @@ the same reason why there is none. -/
 def IsPlainAtDefault (glyph : Source → Nat → List Nat → Nat → Nat → Read (ExactGlyph × Nat)) : Prop :=
   ∀ s : Source, s.instance_.all (· = 0) = true → ∀ nesting, glyph s nesting = glyph s.withoutVariations nesting
 
-/-- spec 064 FR3: the default instance of a font is the font without its variations, whatever is in `gvar`. -/
+/-- spec 064 FR3: a glyph at the default instance is the glyph without its variations, whatever its deltas are. A `gvar` that does not
+fit to the font is refused before, at every instance (`Font.glyphVariations?`, FR1). -/
 theorem glyph_default : IsPlainAtDefault glyph := by
   intro s h nesting
   have vary : s.vary = s.withoutVariations.vary := by
