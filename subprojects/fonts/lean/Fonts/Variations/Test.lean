@@ -179,6 +179,21 @@ theorem advances_of_an_instance :
       [some 50, some 30, some 30, some 30] := by
   decide +kernel
 
+/-- spec 064 FR1, FR14: `HVAR` and `VVAR` have a map for each of the two bearings, and without one a bearing does not vary. -/
+theorem maps_of_bearings :
+    -- the row of the glyph 0 for the left or top bearing, and of the glyph 1 for the other one
+    let rows (m? : Read (Option MetricsVariations)) : Option (List (List (Nat × Nat))) := Except.toOption do
+      let some m ← m? | throw "no metrics variations"
+      let row (map? : Option DeltaSetIndexMap) (glyph : Nat) : Read (List (Nat × Nat)) := map?.toList.mapM (·.get glyph)
+      return [← row m.bearings? 0, ← row m.farBearings? 1]
+    let get (left right : Int) := rows do
+      (← Font.ofFile (metricsFont "HVAR" [1, 0, 0, 26, 0, 0, 0, left, 0, right, 0x000F, 2, 0x0201] [])).hvar?
+    let getV (top bottom : Int) := rows do
+      (← Font.ofFile (metricsFont "VVAR" [1, 0, 0, 30, 0, 0, 0, top, 0, bottom, 0, 0, 0x000F, 2, 0x0201] [])).vvar?
+    get 0 0 = some [[], []] ∧ get 20 0 = some [[(0, 2)], []] ∧ get 0 20 = some [[], [(0, 1)]] ∧
+    getV 24 0 = some [[(0, 2)], []] ∧ getV 0 24 = some [[], [(0, 1)]] := by
+  decide +kernel
+
 /-- spec 064 FR3, FR14: a value of the whole font is found by its tag. The records can be longer than the ones that are known. -/
 theorem values_of_an_instance :
     let xhgt : List Int := [0x7868, 0x6774]

@@ -36,6 +36,8 @@ structure MetricsVariations where
   advances? : Option DeltaSetIndexMap
   /-- The rows of the bearings on the left, or on the top. Without a map there are none. -/
   bearings? : Option DeltaSetIndexMap
+  /-- The rows of the bearings on the right, or at the bottom, in the same way. -/
+  farBearings? : Option DeltaSetIndexMap := none
   /-- The rows of the vertical origins. -/
   origins? : Option DeltaSetIndexMap := none
 deriving Inhabited
@@ -52,7 +54,8 @@ def Font.hvar? (f : Font) : Read (Option MetricsVariations) := do
   return some {
     store := ← ItemVariations.read (← b.drop t.itemVariationStoreOffset) axisCount
     advances? := ← readMap? b t.advanceWidthMappingOffset
-    bearings? := ← readMap? b t.lsbMappingOffset }
+    bearings? := ← readMap? b t.lsbMappingOffset
+    farBearings? := ← readMap? b t.rsbMappingOffset }
 
 /-- The table `VVAR`, if the font has one. -/
 def Font.vvar? (f : Font) : Read (Option MetricsVariations) := do
@@ -63,6 +66,7 @@ def Font.vvar? (f : Font) : Read (Option MetricsVariations) := do
     store := ← ItemVariations.read (← b.drop t.itemVariationStoreOffset) axisCount
     advances? := ← readMap? b t.advanceHeightMappingOffset
     bearings? := ← readMap? b t.tsbMappingOffset
+    farBearings? := ← readMap? b t.bsbMappingOffset
     origins? := ← readMap? b t.vOrgMappingOffset }
 
 /-- The row of a glyph's advance. -/
