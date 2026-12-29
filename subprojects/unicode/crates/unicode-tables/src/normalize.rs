@@ -20,7 +20,8 @@ pub struct Normalizer {
     /// Each mapping, and whether it is a canonical one.
     mappings: BTreeMap<u32, (bool, Vec<u32>)>,
     classes: BTreeMap<u32, u8>,
-    composites: BTreeMap<(u32, u32), u32>,
+    /// The primary composites but for Hangul syllables, by what they are decomposed to (D114).
+    pub composites: BTreeMap<(u32, u32), u32>,
     /// "Composition Exclusions + Singletons + Non-Starter Decompositions" (DerivedNormalizationProps.txt).
     pub excluded: Vec<u32>,
 }

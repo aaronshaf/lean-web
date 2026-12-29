@@ -11,6 +11,7 @@ use crate::names::{
     NONE, as_value, combining_classes, enumeration, function, lines, list, others, special, type_name,
     value_type, values_of,
 };
+use crate::normalize::Normalizer;
 use crate::sequences::{EMOJI, IDNA_2008, STATUSES};
 use crate::terms::{Shape, Terms};
 
@@ -497,11 +498,18 @@ impl Making<'_> {
         let of_emoji = |data: &Data| data.emoji.iter().map(|(string, n)| (string.clone(), n + 1)).collect();
         let emoji: Vec<BTreeMap<Vec<u32>, u32>> = self.versions.iter().map(of_emoji).collect();
         let variations = self.versions.iter().map(|data| data.variants.clone()).collect();
+        let of_pairs = |data: &Data| -> Result<BTreeMap<Vec<u32>, u32>> {
+            let pairs = Normalizer::new(data)?.composites;
+            Ok(pairs.into_iter().map(|((first, second), to)| (vec![first, second], to)).collect())
+        };
+        let composites = self.versions.iter().map(of_pairs).collect::<Result<_>>()?;
+        let of_composites = "The primary composites but for Hangul syllables, by the two characters that they are decomposed to.";
         let about = "The strings with an entry in the collation table, by the numbers of their elements.";
         for (file, about, own) in [
             ("Contractions", about, contractions),
             ("Emoji", "The recommended emoji, by the lists that they are in.", emoji),
             ("Variations", "The characters with a variation selector.", variations),
+            ("Composites", of_composites, composites),
         ] {
             let mut terms = Terms::default();
             let roots: Vec<usize> = own.iter().map(|strings| terms.strings(strings)).collect();
