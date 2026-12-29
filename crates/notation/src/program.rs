@@ -19,6 +19,7 @@ use crate::constants::Constants;
 use crate::edition::Transcribed;
 use crate::file::{self, Clause, Header, Item, Kind, Table};
 use crate::grammar::Production;
+use crate::instances;
 use crate::later::{self, Later};
 use crate::lean::{Named, Writer, lookup, production};
 use crate::members;
@@ -374,6 +375,7 @@ fn modules(
 ) -> Result<Modules> {
     let mut parts = families(parts);
     look_up(&mut parts)?;
+    instances::put_in(&mut parts)?;
     Constants::of(&parts, &book.tables)?.put_in(&mut parts)?;
     let parts: &[&Transcribed] = &parts.iter().collect::<Vec<_>>();
     let alternatives = Alternatives::new(parts)?;

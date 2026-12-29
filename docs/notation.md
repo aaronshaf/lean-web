@@ -227,6 +227,8 @@ Words name a type (`language value`, `nonnegative integer`, `Property Descriptor
 
 What the standard says in prose is one primitive each: `#name(…)` in an expression is a `Prim` of `lean/Ecma/Notation/Prim.lean`, in a condition a `Pred`, as a step an `Action`. There, each has the sentence it stands for and its clause as its documentation, and the machine gives its meaning (spec 011 FR2). There is no other way to say something in prose: a sentence that fits no phrase stays `untranscribed`.
 
+`|A[+B]|` is a nonterminal of its own (§5.1.5.4), and our Parse Nodes do not say with which arguments they were made. For `#itemsIn(symbol |A[+B]|, node)` the generator takes the production that has `A[+B]` on its right-hand side, and makes an operation that looks for the `|A|` among the children of its nodes. Where the grammar alone does not tell the arguments, as in `C[B] : A[?B]`, it refuses the step.
+
 ## The phrasebook
 
 `phrasebook.txt` is the only place where English gets a meaning (spec 010 FR3). An entry is a pattern in the notation and, under it, the words that stand for it:

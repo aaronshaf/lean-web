@@ -38,6 +38,7 @@ mod coverage;
 mod draft;
 mod edition;
 mod file;
+mod instances;
 mod json;
 mod known;
 mod later;

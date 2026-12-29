@@ -1649,7 +1649,6 @@ clause sec-letters
   rule Item : Statement
     if CodePointsToString(#sourceText(|Statement|)) is \"a\" then return \"\"
     let first = First(symbol |Statement|, thisNode)
-    let all = #itemsIn(symbol |Statement[+Long]|, thisNode)
     return \"\"
 
   operation CodePointsToString(text: source text): String
@@ -1658,7 +1657,6 @@ clause sec-letters
         let of = |notation: &str| generate_from("sec-letters", notation);
         let lean = of(notation).expect("it generates")["Clauses/Letters.lean"].clone();
         let lean = lean.split_whitespace().collect::<Vec<_>>().join(" ");
-        assert!(lean.contains(".itemsIn [.lit (.nonterminal n%\"Statement\"), .thisNode]"), "{lean}");
         assert!(
             lean.contains(".call n%\"First\" [.lit (.nonterminal n%\"Statement\"), .thisNode]"),
             "{lean}"

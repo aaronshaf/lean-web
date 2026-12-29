@@ -483,16 +483,6 @@ impl Writer<'_> {
         let text = |i: usize| parts[i].text();
         let expr = |i: usize| self.expr(&parts[i]);
         let exprs = |i: usize| each(&parts[i], |t| self.expr(t));
-        // The nodes of a nonterminal in a tree: its arguments are those that the tree has there.
-        if let Term::Node("prim", _) = term
-            && ON_SYMBOLS.contains(&text(0))
-            && let [Term::Node("symbol", symbol), rest @ ..] = parts[1].parts()
-        {
-            let nt = symbol[0].text().split('[').next().unwrap_or_default();
-            let rest = rest.iter().map(|term| self.expr(term)).collect::<Result<Vec<_>>>()?;
-            let args = [apply(".lit", vec![apply(".nonterminal", vec![name(nt)])])].into_iter().chain(rest);
-            return Ok(apply(".prim", vec![atom(format!(".{}", text(0))), Code::List(args.collect())]));
-        }
         // A grammar symbol is no Parse Node: `|X|` there would be a part that was not found.
         let symbols = parts.iter().chain(parts.last().map_or(&[][..], |args| args.parts()));
         let takes_symbols = match *head {
