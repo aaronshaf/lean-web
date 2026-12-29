@@ -1644,3 +1644,66 @@ latest = { head = "https://github.com/w3c/browser-specs", branch = "web-specs@la
 [browser-specs.versions.2026-12-17]
 hash = "sha256:f6ecf54dd89474bb7648b7dc6316693d09825a369f3bdcb03a7552fee712f605"
 license = "CC0-1.0 for index.json; MIT for the rest (LICENSE.md)"
+
+# The ITU's recommendations that the Scopes name and that it gives out as files (spec 003 FR7). X.690's 2021-09 and
+# H.222.0's 2025-04 versions are not given out as files yet, so the newest that are stay pinned until they are.
+
+[g711]
+title = "ITU-T G.711, Pulse code modulation (PCM) of voice frequencies"
+read-by = "people"
+latest = { page = "https://www.itu.int/rec/T-REC-G.711/en", pattern = "T-REC-G.711-{version}-I\"" }
+
+[g711.versions.198811]
+files = { "g711.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-G.711-198811-I!!PDF-E&type=items" }
+hash = "sha256:b76ef689ca1ffe94f6940d7ac0b9c4ccffff4c0a2b1a7ed28c5397f7c2e15b30"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[h264]
+title = "ITU-T H.264, Advanced video coding for generic audiovisual services"
+read-by = "people"
+latest = { page = "https://www.itu.int/rec/T-REC-H.264/en", pattern = "T-REC-H.264-{version}-I\"" }
+
+[h264.versions.202606]
+files = { "h264.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-H.264-202606-I!!PDF-E&type=items" }
+hash = "sha256:e21af1e7b84927dff3546c9f02d650b1e183cc3cf94338f00d5e674ed79996a4"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[h265]
+title = "ITU-T H.265, High efficiency video coding"
+read-by = "people"
+latest = { page = "https://www.itu.int/rec/T-REC-H.265/en", pattern = "T-REC-H.265-{version}-I\"" }
+
+[h265.versions.202601]
+files = { "h265.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-H.265-202601-I!!PDF-E&type=items" }
+hash = "sha256:42b66b0e08597da6d91bb717086b82afc4cd5eb764359b71b884e80b44c79e06"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[h222-0]
+title = "ITU-T H.222.0, Generic coding of moving pictures and associated audio information: Systems"
+read-by = "people"
+latest = { page = "https://www.itu.int/rec/T-REC-H.222.0/en", pattern = "T-REC-H.222.0-{version}-I\"" }
+
+[h222-0.versions.202308]
+files = { "h222-0.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-H.222.0-202308-S!!PDF-E&type=items" }
+hash = "sha256:11e752afb5031e6407d593162829683b824084c7474849ba33c39f0388947181"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[x509]
+title = "ITU-T X.509, The Directory: Public-key and attribute certificate frameworks"
+read-by = "people"
+latest = { page = "https://www.itu.int/rec/T-REC-X.509/en", pattern = "T-REC-X.509-{version}-I\"" }
+
+[x509.versions.201910]
+files = { "x509.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-X.509-201910-I!!PDF-E&type=items" }
+hash = "sha256:e4143a85fd7bc20f544f9544fbf3cb6c8c97f7c93f680a1875a87392bfda9dbf"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[x690]
+title = "ITU-T X.690, ASN.1 encoding rules: BER, CER and DER"
+read-by = "people"
+latest = { page = "https://www.itu.int/rec/T-REC-X.690/en", pattern = "T-REC-X.690-{version}-I\"" }
+
+[x690.versions.202102]
+files = { "x690.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-X.690-202102-I!!PDF-E&type=items" }
+hash = "sha256:ed1b18a585a540b2e3ab7b3d79795f3e80535e7af7b2ddc8ce514376b6bce2aa"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
