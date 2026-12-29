@@ -292,7 +292,7 @@ impl Lang {
     }
 
     /// The arguments of a function, with the value that its types depend on.
-    fn with_extra(&self, f: &Name, args: &[Arg]) -> Result<Vec<Arg>> {
+    pub fn with_extra(&self, f: &Name, args: &[Arg]) -> Result<Vec<Arg>> {
         let mut args = args.to_vec();
         if let Some(extra) = self.extra.borrow().get(f) {
             let def = self.types.env.defs.get(f).context("a function")?;

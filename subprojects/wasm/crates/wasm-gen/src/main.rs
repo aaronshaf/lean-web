@@ -24,7 +24,7 @@ use std::process::ExitCode;
 use anyhow::{Context, Result, anyhow, bail};
 use versions::Versions;
 
-use lean::{Examples, Generated, Status};
+use lean::{Examples, Generated, Noticed, Of, Status};
 use source::Source;
 
 /// Where the generated modules are.
@@ -63,7 +63,7 @@ fn run(args: &[String]) -> Result<bool> {
     let latest = versions.set(versions::DEFAULT_SET)?;
     let directory = latest.directory("wasm")?;
     let source = Source::read(&directory)?;
-    let generated = lean::generate(&source).context("writing Lean")?;
+    let generated = lean::generate(&source, check || coverage).context("writing Lean")?;
     let version = latest.version("wasm")?;
     println!("wasm {version}: {} definitions in {} files", generated.all.len(), source.files.0.len() - 1);
     for (status, count) in counts(&generated) {
@@ -81,6 +81,22 @@ fn run(args: &[String]) -> Result<bool> {
     println!("  they find {} of {mutants} single mistakes in these functions", mutants - not_found.len());
     generated.errors.iter().for_each(|e| println!("{e}"));
     let mut good = generated.errors.is_empty();
+    if let Some(Noticed { constructors, untouched, of, not }) = &generated.noticed {
+        println!(
+            "  {constructors} constructors are held to the source; of single changes in them, this notices"
+        );
+        for (of, (all, missed)) in of {
+            println!("  {:6} of {all} {}", all - missed, of.name());
+        }
+        if *untouched > 0 {
+            println!("no change is about {untouched} words of them");
+            good = false;
+        }
+        for (_, what) in not.iter().filter(|(of, _)| *of != Of::Type) {
+            println!("no difference to the source in {what}");
+            good = false;
+        }
+    }
     if check {
         good &= is_written(&generated)?;
         good &= official::check(&source, &directory).context("comparing with the official tool")?;

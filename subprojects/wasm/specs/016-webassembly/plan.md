@@ -1,6 +1,19 @@
 # Plan: WebAssembly
 
-Lane: wasm. Order of work, except that task 3 comes after task 4: the internal form is already the official tool's, so nothing waits for the round trip, and everything after waits for the language in Lean; each task names the requirements it serves and the test that shows it. "The source" is the core specification's SpecTec text, "the document" its prose with the formulas the source is spliced into.
+Lane: wasm. Each task names the requirements it serves and the test that shows it; its number is its name, and not its place in the order. "The source" is the core specification's SpecTec text, "the document" its prose with the formulas the source is spliced into.
+
+**The order** is by what each step unlocks in the whole of the texts, and each step takes a construct everywhere at once (spec 002 FR18). The numbers are a first count of Dec 29 2026; `cargo xtask coverage` will have them (spec 004 FR25).
+
+| Step | Tasks | What it unlocks |
+|---|---|---|
+| there | 1, 2, 4 | 781 of the 997 definitions of the source |
+| first | 6: every grammar of the text format | 138 definitions |
+| second | 5: every function that the document defines in its prose | 78 definitions; then all 997 are in Lean |
+| third | the rest of 6, and 7, 8, 9: the parser, the decoder, the validator and the machine, for every instruction at once | the 260 files of the core suite, about 65,500 commands |
+| fourth | 13: the 36 operations of the embedding appendix, and what else the steps of the JS API and the Web API call | the 113 algorithms of these two texts, which notation transcribes |
+| fifth | 3: the round trip | a check of the 1,873 places where the document quotes the source |
+| beside them | 12, 11, 10: threads, the other proposals, and the engines' profiles | 13 texts, not counted yet |
+
 
 1. **The pinned input** (FR1, FR8; spec 003 FR7). `wasm` in `external.toml`: the specification's repository at the commit its latest published draft was built from (version `20261211`, the W3C Candidate Recommendation Draft of December 11 2026), with the source, the document, the core test suite and the official tool's own expected outputs; and, with task 3, the published pages of that same commit. Nothing of it is copied into the repository. Shown by `cargo xtask fetch`.
 2. **A reader of SpecTec** (FR1), `crates/spectec`: its lexical structure, its grammar, and its elaboration into the internal language, where every notation is resolved, every variable has its type and every coercion is written out. Shown by `cargo xtask gen --check`: our internal form of the whole source, printed, equals byte for byte the 11,886 lines the official tool prints for it (`crates/wasm-gen`, which is not a port, compares them).
@@ -16,7 +29,7 @@ Lane: wasm. Order of work, except that task 3 comes after task 4: the internal f
 12. **Threads** (FR7): shared memories and atomic instructions over the memory model the machine lane builds for ECMA-262. They are a proposal, not part of the pinned version, so they come from the proposal's own specification (FR4). Shown by `suite wasm/threads`.
 13. **The JavaScript and Web APIs** (FR5, FR6), with the check and parser lanes, in `lean/Web/` and `lean/Node/`. Shown by `suite wpt/wasm/jsapi` and `suite wpt/wasm/webapi`.
 
-Tasks 6 to 9 land in parts: a chapter of the language at a time, each with its scripts.
+Tasks 5 to 9 are each done for the whole language at once, never a chapter or an example at a time.
 
 ## The language in Lean (task 4)
 
@@ -27,7 +40,7 @@ Tasks 6 to 9 land in parts: a chapter of the language at a time, each with its s
 - **Subtyping.** `ref <: val` is a function `Ref.toVal` and its partial inverse `Val.toRef?`.
 - **Functions.** The clauses are tried in order. A premise that is false leads to the next clause, and so does one that is undefined: an index, `!`, a number out of its type's range, a partial function (DEC-7 of the spec). Where the result of a clause is undefined, the call is. A function where that can happen, or that has no clause for some arguments, gives an `Option`; the generator finds which are total. Numbers are computed exactly, and only have to fit where a type says so. Lean needs three helpers: `f_each` maps a recursive `f` over a list, `f_rev` is a function that the source defines from the end of its list, and a function whose types depend on a partial function takes that function's value as one more parameter.
 - **Functions that are relations.** Nine functions have premises that use a relation (`$instantiate`), or clauses that do not say how to find the result. Each is an inductive proposition over its arguments and its result.
-- **Relations and grammars** are inductive propositions, a constructor for each rule and production, with everything partial as a premise `e = some v`. Both sides of an `or` have to be defined, as both official texts have it. A premise under an iteration is one for each element (`∀ x ∈ xs`; `∀ x y, (x, y) ∈ List.zip xs ys`, with equal lengths apart). `otherwise` is that no earlier rule applies: `¬ Spec.Step_pure.before_<rule> …`, a proposition of its own over the earlier rules that can meet the same input. A grammar relates a string of bytes to its value.
+- **Relations and grammars** are inductive propositions, a constructor for each rule and production, with everything partial as a premise `e = some v`. A quotient or a difference that is used as a natural number has to be one: `8 ∣ Spec.size nt` and `1 ≤ n` are premises, which the source does not write, and where one does not hold the rule does not apply, as with everything undefined (DEC-7). Both sides of an `or` have to be defined, as both official texts have it. A premise under an iteration is one for each element (`∀ x ∈ xs`; `∀ x y, (x, y) ∈ List.zip xs ys`, with equal lengths apart). `otherwise` is that no earlier rule applies: `¬ Spec.Step_pure.before_<rule> …`, a proposition of its own over the earlier rules that can meet the same input. A grammar relates a string of bytes to its value.
 - **What the source leaves open** is a parameter of whatever uses it: `P : Choices` has `$ND` and the choices of relaxed operations (`$R_fmadd`), and `H : Host` what host functions do (`$hostcall`).
 - **By hand** is `$utf8single`, whose clauses only say of which bytes a character is the number: it is Lean's own encoder, with the theorem that the clauses, which are generated too, hold of nothing else.
 
@@ -41,6 +54,10 @@ What holds it to the source, besides reading:
   - Every function with examples has one with a result, or `gen` stops: examples of `none` alone say little.
   - The generator makes single changes in the clauses of each function (`mutants.rs`): a number that is one more, another comparison or operation, two parts in the other order, another variable or case of the same type, a condition the other way round or left out. For each it asks the evaluator whether an example would see it, and the search goes on until one does. How many no example finds is in the list `NOT_FOUND` (`hand.rs`) for each clause, with the reason: the function is the same with the change, or the evaluator cannot compute what would show it (the values are too large, or it needs a function without clauses), and then a theorem of `Wasm.Test.Large` says for all arguments what the function is, or when it has no result. `gen` stops at any other number.
   - `gen --coverage` lists the functions without an example, what no example shows, the changes that none finds, and the choices that none has.
+- **Rule by rule** (`complete.rs`): relations and grammars do not compute, so no example reaches them. `gen` reads every constructor back from the text that it wrote, works out from the source what the rule, the clause or the production says, and stops unless the two are the same: each premise, the conclusion, the types of the variables, and what the proposition is over. What `otherwise` negates has to have every earlier rule whose left side can be the same, and a clause that is taken apart a constructor for each case.
+  - `gen --check` measures this comparison. It changes every constructor in one place at a time: each premise left out, each word made another one (a variable, a sign, a number, a case, a field, a function), each part of a sequence left out, each two arguments exchanged, each variable given another type or made one with another. It fails if a change gives no difference, and if it has none for some word. Changes that only Lean's types see are counted apart, such as the equation of a `cast`.
+  - Both sides share the reader, the names of things, how types reduce, how a rule is taken into its parts, and which functions are partial or propositions; a mistake there would be in both.
+  - Of types, and of functions that compute, it only sees that they are there. Examples hold the functions, and types are read.
 - **Clause by clause** (`Gen/Clauses.lean`): for each function where one clause can lead to the next, what becomes of every clause is a list, `Spec.<f>_tried`, and Lean proves that the function is what the first clause gives that applies (`Wasm/Tried.lean`). So the order of the clauses and what an undefined premise does are stated once, and not once for each function.
 - `Wasm.Test.Language` has small derivations of typing, steps and the binary format, and what cannot be derived.
 - `Wasm.Test.Strength` has a wrong version that each named theorem refuses (spec 005 FR13).
@@ -72,5 +89,8 @@ What is not there yet, and stops with its name:
 ## Not yet
 
 - The document's prose that the official tool generates from the source (its algorithms in words): it restates the same rules, and the round trip compares the formulas.
+- A theorem for each kind of change that leaves a function the same: 61 of the 136 mistakes that no example finds (`NOT_FOUND`) have a reason in words, and 75 rest on a theorem.
+- The comparison rule by rule for types: their cases, fields and side conditions.
+- Examples that are only searched for when the source or the generator changed: the search is most of the time that `gen` takes.
 - Type soundness (the specification's appendix): a theorem of its own, useful to the machine and not needed by it.
 - The custom sections that carry no meaning for execution (names, branch hints), beyond accepting them as the specification asks.

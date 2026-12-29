@@ -281,7 +281,7 @@ fn letter(g: &Sym) -> Typ {
 }
 
 /// The variables that a symbol reads as numbers from values of Lean's own types.
-fn read(types: &Types, g: &Sym, out: &mut Contents) {
+pub fn read(types: &Types, g: &Sym, out: &mut Contents) {
     match &g.it {
         AttrG(e, g1) => {
             if let (VarE(x), RangeG(..)) = (&strip(e).it, &g1.it) {

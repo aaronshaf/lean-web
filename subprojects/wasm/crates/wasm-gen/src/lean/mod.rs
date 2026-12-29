@@ -1,7 +1,11 @@
 //! The language of the source in Lean: types, functions, relations and grammars.
 
+mod changes;
 mod code;
+mod complete;
 mod con;
+mod conditions;
+mod constructors;
 mod decl;
 mod defining;
 mod examples;
@@ -11,13 +15,17 @@ mod gram;
 mod hand;
 mod mutants;
 mod names;
+mod parse;
 mod pat;
 mod rel;
+mod terms;
 #[cfg(test)]
 mod tests;
 mod types;
 mod values;
 
+pub use changes::Of;
+pub use complete::Noticed;
 pub use decl::{Generated, generate};
 pub use examples::{Examples, show};
 pub use hand::{Status, not_found};

@@ -15,7 +15,7 @@ use super::pat::coerced;
 use super::types::*;
 
 /// How many of the parts of a relation its rules are chosen by, for `otherwise`: those before the arrow, or all.
-fn inputs(op: &Mixop, n: usize) -> usize {
+pub fn inputs(op: &Mixop, n: usize) -> usize {
     fn count<A>(m: &Mix<A>, seen: &mut usize, arrow: &mut Option<usize>) {
         let atom = |a: &Atom, seen: usize, arrow: &mut Option<usize>| {
             if a.it.text().starts_with("~>") {

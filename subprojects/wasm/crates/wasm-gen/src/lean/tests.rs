@@ -7,7 +7,7 @@ use crate::source::Source;
 fn generate(text: &str) -> Generated {
     let source = Source::of(&[("1-test.spectec".to_string(), text.to_string())]);
     let source = source.unwrap_or_else(|e| panic!("{e}\n{text}"));
-    super::generate(&source).unwrap_or_else(|e| panic!("{e:#}\n{text}"))
+    super::generate(&source, false).unwrap_or_else(|e| panic!("{e:#}\n{text}"))
 }
 
 /// Checks that `text` is in Lean with each of these parts in it.
@@ -250,8 +250,8 @@ def $after(n) = n'' -- Next: |- n : n' -- if n'' = $(n' + 1)
 #[test]
 fn own_types_are_what_the_source_says() {
     let source = |text: &str| Source::of(&[("1-test.spectec".into(), text.into())]).unwrap();
-    assert!(super::generate(&source("syntax byte = 0x00 | ... | 0xFF")).is_ok());
-    assert!(super::generate(&source("syntax byte = 0x00 | ... | 0x7F")).is_err());
+    assert!(super::generate(&source("syntax byte = 0x00 | ... | 0xFF"), false).is_ok());
+    assert!(super::generate(&source("syntax byte = 0x00 | ... | 0x7F"), false).is_err());
 }
 
 /// spec 016 FR1: where a premise is undefined the next clause is tried, as where it does not hold. The function is written so; its
@@ -318,6 +318,171 @@ rule R: |- n_1 : n_2 -- if $minus(n_1, 1) = 0 \\/ $minus(n_2, 1) = 0
       Spec.R n_1 n_2
 "],
     );
+}
+
+/// Rules like the source's, in its own words.
+const RULES: &str = "
+syntax N = nat
+syntax n = nat
+syntax el = nat
+syntax byte = 0x00 | ... | 0xFF
+syntax uN(N) = 0 | ... | $nat$(2^N-1)
+syntax inn = | I32 | I64
+syntax valtype = | I32 | I64 | F32 | V128
+syntax instr = | CONST valtype n | SELECT | BR n | BR_IF n | BR_TABLE n* n | BLOCK instr* | IF instr* ELSE instr* | COPY n n | LOAD n | TRAP
+syntax context = {TABLES valtype*, LABELS (valtype*)*}
+var t : valtype
+var C : context
+def $bytes(n) : n*
+def $bytes(n) = 0^n
+relation Valtype_sub: context |- valtype : valtype
+rule Valtype_sub: C |- t : t
+relation Instr_ok: context |- instr : valtype* -> valtype*
+rule Instr_ok/select-impl: C |- SELECT : t t I32 -> t -- Valtype_sub: C |- t : t' -- if t' = I32 \\/ t' = V128
+rule Instr_ok/br_if: C |- BR_IF n : t* I32 -> t* -- if C.LABELS[n] = t*
+rule Instr_ok/table.copy: C |- COPY n_1 n_2 : I32 I32 I32 -> eps -- if C.TABLES[n_1] = t_1 -- if C.TABLES[n_2] = t_2 -- Valtype_sub: C |- t_2 : t_1
+relation Step: instr* ~> instr*
+rule Step/if-true: (CONST I32 n) (IF instr_1* ELSE instr_2*) ~> (BLOCK instr_1*) -- if n =/= 0
+rule Step/if-false: (CONST I32 n) (IF instr_1* ELSE instr_2*) ~> (BLOCK instr_2*) -- otherwise
+rule Step/br_table-lt: (CONST I32 n) (BR_TABLE n_1* n') ~> (BR n_1*[n]) -- if n < |n_1*|
+rule Step/br_table-ge: (CONST I32 n) (BR_TABLE n_1* n') ~> (BR n') -- if n >= |n_1*|
+rule Step/load-oob: (CONST I32 n) (LOAD n_1) ~> TRAP -- if $(n + n_1 + n_1/8 > |$bytes(n)|)
+relation Less: |- n : n
+rule Less: |- n_1 : n_2 -- if n_1 < n_2
+relation All: |- n* : n*
+rule All: |- n_1* : n_2* -- (Less: |- n_1 : n_2)*
+relation Below: |- n
+rule Below: |- n_2 -- (Less: |- n_2 : i)^(i<n_2)
+def $root(valtype, n) : n
+def $root(inn, n) = n' -- if n = $(n' * n')
+grammar Bbyte : byte = 0x00 | ... | 0xFF
+grammar BuN(N) : uN(N) =
+  | n:Bbyte => n -- if $(n < 2^7 /\\ n < 2^N)
+  | n:Bbyte m:BuN(($(N-7))) => $(2^7 * m + (n - 2^7)) -- if $(n >= 2^7 /\\ N > 7)
+grammar Blist(grammar BX : el) : el* =
+  | n:BuN(32) (el:BX)^n => el^n
+grammar Bdigit : byte = 0x30 | ... | 0x39
+grammar Bpair : byte* = 0x01 (b:Bdigit)^2 => b^2
+grammar Bsome : n = 0x02 (b:Bdigit)+ => 1
+grammar Bcopies : byte* = b:Bdigit m:Bdigit => b^m
+";
+
+/// The language of `text`, and its definitions in Lean without the examples.
+fn language(text: &str) -> (Source, super::exp::Lang, String) {
+    let source = Source::of(&[("1-test.spectec".to_string(), text.to_string())]).unwrap();
+    let mut lang = super::exp::Lang::new(&source).unwrap();
+    let out = super::decl::written(&source, &mut lang).unwrap();
+    assert_eq!(out.errors, Vec::<String>::new());
+    (source, lang, out.modules.into_iter().map(|(_, text)| text).collect())
+}
+
+/// What is wrong with the definitions of `RULES` in Lean once `from` is `to`.
+fn missing(from: &str, to: &str) -> String {
+    let (source, lang, lean) = language(RULES);
+    assert!(lean.contains(from), "{from}\nis not in\n{lean}");
+    super::complete::missing(&source, &lang, &lean.replacen(from, to, 1)).join("\n")
+}
+
+/// spec 016 FR1, FR2: the generator stops at a rule or a production that says something else in its text than in the source, wherever
+/// that is: a premise, a length, the end of a range, the place of a variable, a sign, or a whole rule.
+#[test]
+fn what_is_missing_is_found() {
+    assert_eq!(missing("inductive", "inductive"), "");
+    let each: &[(&str, &str, &str)] = &[
+        // Whole definitions, rules and cases.
+        ("inductive Spec.Less ", "inductive Spec.Fewer ", "Spec.Less is not there"),
+        ("  | if_true ", "  -- ", "Spec.Step.before_if_false has nothing of line 22"),
+        ("  | br_table_ge ", "  -- ", "Spec.Step has 4 constructors, and not 5"),
+        ("  | clause_1_1 ", "  -- ", "Spec.root: no constructor for inn = I32"),
+        (
+            "inductive Spec.Less : Nat → Nat →",
+            "inductive Spec.Less : Nat → Int →",
+            "Spec.Less is over Nat, Int, and not Nat, Nat",
+        ),
+        // A premise, an element, a proof that something is defined.
+        (
+            "      Spec.Valtype_sub C t t' →\n",
+            "",
+            "select_impl has nothing that says `Spec.Valtype_sub ( C , t , t' )`",
+        ),
+        ("      n_1 < n_2 →\n", "", "mk has nothing that says `( n_1 < n_2 )`"),
+        ("[t, t, ValType.I32]", "[t, ValType.I32]", "select_impl has the conclusion"),
+        ("      7 ≤ N →\n", "", "uN has nothing that says `( 7 ≤ N )`"),
+        // Lengths, ranges and numbers.
+        (
+            "      els.length = bs_1s.length →\n",
+            "",
+            "nothing that says `( .length ( els ) = .length ( string ( BX , 2 ) ) )`",
+        ),
+        ("      els.length = n.toNat →\n", "", "nothing that says `( .length ( els ) = toNat ( n ) )`"),
+        (
+            "      n_1s.length = n_2s.length →\n",
+            "",
+            "nothing that says `( .length ( n_1s ) = .length ( n_2s ) )`",
+        ),
+        (".length = 2 →", ".length ≥ 2 →", "which the source does not say"),
+        (" ≠ [] →", " = [] →", "nothing that says `( bs ≠ [ ] )`"),
+        ("≤ 0x39", "≤ 0x38", "nothing that says `( v ≤ 57 )`"),
+        ("      0x30 ≤ v →\n", "", "nothing that says `( 48 ≤ v )`"),
+        ("[0x01]", "[0x02]", "mk has the conclusion"),
+        ("(List.replicate m.toNat b)", "(List.replicate b.toNat m)", "mk has the conclusion"),
+        // `otherwise`, and for each element.
+        (
+            "      ¬ Spec.Step.before_if_false ",
+            "      Spec.Step.before_if_false ",
+            "if_false has nothing that says `( ¬ ",
+        ),
+        (
+            "(n_1, n_2) ∈ List.zip n_1s n_2s",
+            "(n_1, n_2) ∈ List.zip n_2s n_1s",
+            "nothing that says for each of `zip ( n_1s , n_2s )`: `Spec.Less",
+        ),
+        (
+            "(∀ i < n_2, Spec.Less n_2 i)",
+            "(∀ i < n_2, Spec.Less i n_2)",
+            "nothing that says for each of `range ( n_2 )`: `Spec.Less",
+        ),
+        // Six changes that Lean's types allow: without its subtype, the subtype the other way round, without the condition of the
+        // branch, the other branch, and two comparisons that are off by one.
+        (
+            "t' = ValType.I32 ∨ t' = ValType.V128",
+            "t' = ValType.I32 ∧ t' = ValType.V128",
+            "nothing that says `( ( t' = ValType.I32 ) ∨ ( t' = ValType.V128 ) )`",
+        ),
+        (
+            "      Spec.Valtype_sub C t_2 t_1 →",
+            "      Spec.Valtype_sub C t_1 t_2 →",
+            "nothing that says `Spec.Valtype_sub ( C , t_2 , t_1 )`",
+        ),
+        ("(ts ++ [ValType.I32]) ts", "ts ts", "br_if has the conclusion"),
+        ("[Instr.BLOCK instr_1s]", "[Instr.BLOCK instr_2s]", "if_true has the conclusion"),
+        ("n ≥ n_1s.length", "n > n_1s.length", "nothing that says `( n ≥ .length ( n_1s ) )`"),
+        (" > (", " ≥ (", "load_oob has nothing that says"),
+    ];
+    let of = |(from, to, message): &(&str, &str, &str)| {
+        let said = missing(from, to);
+        (!said.contains(message)).then(|| format!("{from} -> {to}: {said}, and not {message}"))
+    };
+    assert_eq!(each.iter().filter_map(of).collect::<Vec<_>>(), Vec::<String>::new());
+}
+
+/// spec 016 FR1, FR2: no single change in the text of a rule or a production goes unseen, but for what only Lean's types ask for.
+#[test]
+fn every_single_change_is_found() {
+    let (source, lang, lean) = language(RULES);
+    let found = super::complete::noticed(&source, &lang, &lean);
+    let missed: Vec<&String> =
+        found.not.iter().filter(|(of, _)| *of != super::Of::Type).map(|(_, what)| what).collect();
+    assert_eq!(missed, Vec::<&String>::new());
+    // There are changes of every kind.
+    assert!(found.of.len() == 8 && found.of.values().all(|(all, _)| *all >= 5), "{:?}", found.of);
+}
+
+/// spec 016 FR1: what is computed from literals is a literal.
+#[test]
+fn literals_are_computed() {
+    let text = "syntax n = nat\ndef $f(n) : n\ndef $f(n) = $(n + (3 + 2) * (7 - 4) + 6 / 2 + 2^4)";
+    check(text, &["def Spec.f (n : Nat) : Nat :=\n  n + 15 + 3 + 16\n"]);
 }
 
 /// spec 016 FR1: a function without an example that has a result stops the generator.

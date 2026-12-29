@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result, bail, ensure};
 use spectec::il::*;
 
+use super::complete::{self, Noticed};
 use super::examples::{self, Examples};
 use super::exp::{Cx, Fun, Lang, app, exists, paren};
 use super::fun::{self, Decl};
@@ -24,16 +25,24 @@ pub struct Generated {
     /// Every definition with its file, and what became of it.
     pub all: Vec<(Name, String, Status)>,
     pub errors: Vec<String>,
+    /// What the comparison with the source notices.
+    pub noticed: Option<Noticed>,
     /// How many functions have a theorem about the order of their clauses.
     pub tried: usize,
     pub examples: Examples,
 }
 
-pub fn generate(source: &Source) -> Result<Generated> {
+/// Writes the language. `measures` asks what the comparison with the source notices, which takes a while.
+pub fn generate(source: &Source, measures: bool) -> Result<Generated> {
     let mut lang = Lang::new(source)?;
-    // Once to see which coercions there are, and once with each after its types.
-    write(source, &mut lang)?;
-    let mut out = write(source, &mut lang)?;
+    let mut out = written(source, &mut lang)?;
+    let text: String = out.modules.iter().map(|(_, text)| text.as_str()).collect();
+    if out.errors.is_empty() {
+        out.errors = complete::missing(source, &lang, &text);
+    }
+    if measures {
+        out.noticed = Some(complete::noticed(source, &lang, &text));
+    }
     let last = out.modules.last().map_or("", |(name, _)| name.trim_end_matches(".lean"));
     let last = format!("Wasm.Gen.{last}");
     out.examples = examples::examples(&lang, &last, source)?;
@@ -57,6 +66,13 @@ pub fn generate(source: &Source) -> Result<Generated> {
     }
     out.modules.append(&mut out.examples.modules);
     Ok(out)
+}
+
+/// Writes the definitions.
+pub fn written(source: &Source, lang: &mut Lang) -> Result<Generated> {
+    // Once to see which coercions there are, and once with each after its types.
+    write(source, lang)?;
+    write(source, lang)
 }
 
 fn clauses_module(last: &str, clauses: &[&str], undefined: &str) -> String {
@@ -200,8 +216,7 @@ fn write(source: &Source, lang: &mut Lang) -> Result<Generated> {
             modules.entry(rank).or_default().push_str(&w.text);
         }
     }
-    let mut errors = std::mem::take(&mut w.errors);
-    errors.extend(missing_definitions(source, w.lang, &modules));
+    let errors = std::mem::take(&mut w.errors);
     let name = |file: u16| {
         let path = &source.files.0[usize::from(file)];
         let stem = path.rsplit('/').next().unwrap_or(path).trim_end_matches(".spectec");
@@ -219,41 +234,7 @@ fn write(source: &Source, lang: &mut Lang) -> Result<Generated> {
         out.push((format!("{name}.lean"), format!("{head}\n{text}end Wasm\n")));
         before = format!("Wasm.Gen.{name}");
     }
-    Ok(Generated { modules: out, all, errors, tried: 0, examples: Examples::default() })
-}
-
-/// The definitions that should be in the modules and are not, by their names.
-fn missing_definitions(source: &Source, lang: &Lang, modules: &BTreeMap<u16, String>) -> Vec<String> {
-    const WORDS: &[&str] = &["def ", "abbrev ", "structure ", "inductive ", "opaque ", "@[reducible] def "];
-    let mut there: BTreeSet<&str> = BTreeSet::new();
-    for line in modules.values().flat_map(|text| text.lines()) {
-        let rest = WORDS.iter().find_map(|word| line.strip_prefix(word));
-        // What the semantics leaves open is a field.
-        let field = || line.strip_prefix("  ").filter(|line| line.contains(" : "));
-        there.extend(rest.or_else(field).and_then(|rest| rest.split(' ').next()));
-    }
-    let mut out = Vec::new();
-    for d in source.defs.iter().flat_map(members) {
-        let path = &source.files.0[usize::from(d.at.left.file)];
-        let Some(status) = hand::status(&d.it, path) else { continue };
-        let name = match (&d.it, status) {
-            (_, Status::LeftOut(_)) | (GramD(..), Status::NotYet(_)) | (TypD(..), Status::Replaced(_)) => {
-                continue;
-            }
-            (TypD(x, ..), _) => names::typ(&x.it),
-            (DecD(x, _, _, clauses), _) if clauses.is_empty() && super::is_open(x, &d.it) => {
-                names::def(&x.it)
-            }
-            (DecD(x, ..), Status::Replaced(_)) => format!("Spec.{}_clauses", lang.function_name(&x.it)),
-            (DecD(x, ..), _) => format!("Spec.{}", lang.function_name(&x.it)),
-            (RelD(x, ..) | GramD(x, ..), _) => format!("Spec.{}", names::def(&x.it)),
-            _ => continue,
-        };
-        if !there.contains(name.as_str()) {
-            out.push(format!("{path} line {}: {name} is not there", d.at.left.line));
-        }
-    }
-    out
+    Ok(Generated { modules: out, all, errors, noticed: None, tried: 0, examples: Examples::default() })
 }
 
 impl Writer<'_> {
