@@ -1,5 +1,6 @@
 import Ecma.Laws
 import EcmaEngine.Binary64.Ops
+import EcmaEngine.Row
 import EcmaEngine.Text
 import EcmaEngine.Trie
 
@@ -24,18 +25,29 @@ instance : DecidableEq sorts.Number := inferInstanceAs (DecidableEq Binary64)
 instance : DecidableEq sorts.BigInt := inferInstanceAs (DecidableEq Int)
 instance : DecidableEq sorts.Str := inferInstanceAs (DecidableEq Text)
 
+/-- What a block of elements that isn't there would have. No List of the store lacks one. -/
+instance : Inhabited (Val sorts) := ⟨.undefined⟩
+
 /-- What there is at one address. A cell of one kind leaves the parts of the others empty. -/
 structure Cell where
   kind : Name
   fields : List (Name × Val sorts) := []
-  elems : Array (Val sorts) := #[]
+  /-- The elements of a List: a `Row` in two parts, which saves an object for each cell. -/
+  before : Blocks (Val sorts) := .none
+  last : Array (Val sorts) := #[]
   props : List (Key sorts × Property sorts) := []
   bindings : List (Text × Binding sorts) := []
   suspended : List (Frame sorts) := []
 
 instance : DecidableEq Cell
-  | ⟨k, f, e, p, b, s⟩, ⟨k', f', e', p', b', s'⟩ =>
-    decidable_of_iff (k = k' ∧ f = f' ∧ e = e' ∧ p = p' ∧ b = b' ∧ s = s') (by simp)
+  | ⟨k, f, e, l, p, b, s⟩, ⟨k', f', e', l', p', b', s'⟩ =>
+    decidable_of_iff (k = k' ∧ f = f' ∧ e = e' ∧ l = l' ∧ p = p' ∧ b = b' ∧ s = s') (by simp)
+
+/-- The elements of a cell. -/
+def Cell.elems (c : Cell) : Row (Val sorts) := ⟨c.before, c.last⟩
+
+/-- A cell with other elements. -/
+def Cell.withElems (c : Cell) (r : Row (Val sorts)) : Cell := { c with before := r.before, last := r.last }
 
 /-- The exact store. -/
 structure Store where
@@ -287,19 +299,23 @@ theorem setFields_eq (σ : Store) (r : Ref) (fs : List (Name × Val sorts)) :
   | nil => rfl
   | cons p fs ih => exact ih { c with fields := setIn p.1 p.2 c.fields }
 
-def elemArray (σ : Store) (r : Ref) : Array (Val sorts) :=
+def elems (σ : Store) (r : Ref) : Row (Val sorts) :=
   match σ.cell? r with
   | some c => c.elems
-  | none => #[]
+  | none => {}
 
 def setElems (σ : Store) (r : Ref) (vs : List (Val sorts)) : Store :=
-  σ.change (fun c => { c with elems := vs.toArray }) r
+  σ.change (·.withElems (.ofList vs)) r
+
+def extend (σ : Store) (r other : Ref) (vs : List (Val sorts)) : Store :=
+  let elems := (σ.elems other).pushAll vs
+  σ.change (·.withElems elems) r
 
 def setElem (σ : Store) (r : Ref) (i : Nat) (v : Val sorts) : Store :=
-  σ.change (fun c => { c with elems := c.elems.setIfInBounds i v }) r
+  σ.change (fun c => c.withElems (c.elems.set i v)) r
 
 def push (σ : Store) (r : Ref) (v : Val sorts) : Store :=
-  σ.change (fun c => { c with elems := c.elems.push v }) r
+  σ.change (fun c => c.withElems (c.elems.push v)) r
 
 def props (σ : Store) (r : Ref) : List (Key sorts × Property sorts) :=
   match σ.cell? r with

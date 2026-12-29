@@ -56,10 +56,11 @@ open Ecma
   fields := Store.fields
   setField := Store.setField
   setFields := Store.setFields
-  elems := fun σ r => (σ.elemArray r).toList
-  length := fun σ r => (σ.elemArray r).size
-  elem := fun σ r i => (σ.elemArray r)[i]?
+  elems := fun σ r => (σ.elems r).toList
+  length := fun σ r => (σ.elems r).size
+  elem := fun σ r i => (σ.elems r).get? i
   setElems := Store.setElems
+  extend := Store.extend
   setElem := Store.setElem
   push := Store.push
   prop := fun σ r k => lookup keySame k (σ.props r)
@@ -102,7 +103,7 @@ def contentsOf : Option Cell → Contents (ops p)
   | some c =>
     { kind := some c.kind
       fields := c.fields
-      elems := c.elems.toList
+      elems := (Row.mk c.before c.last).toList
       prop := fun k => lookup keySame k c.props
       propKeys := c.props.map Prod.fst
       binding := fun n => lookup strSame n c.bindings
@@ -111,7 +112,7 @@ def contentsOf : Option Cell → Contents (ops p)
 theorem contents_eq (σ : Store) (r : Ref) :
     (ops p).contents σ r = contentsOf p (σ.cell? r) := by
   unfold Ops.contents
-  simp only [Store.kind, Store.fields, Store.elemArray, Store.props, Store.bindings, Store.suspended]
+  simp only [Store.kind, Store.fields, Store.elems, Store.props, Store.bindings, Store.suspended]
   cases σ.cell? r <;> rfl
 
 /-- A change of a cell changes the contents of its address only. -/
@@ -192,28 +193,30 @@ theorem laws : Laws (ops p) where
     rw [contents_eq, hc, this]
     rfl
   setFields_eq := Store.setFields_eq
-  length_eq σ r := by
-    show (σ.elemArray r).size = (σ.elemArray r).toList.length
-    simp
-  elem_eq σ r i := by
-    show (σ.elemArray r)[i]? = (σ.elemArray r).toList[i]?
-    simp
+  length_eq _ _ := (Row.length_toList _).symm
+  elem_eq _ _ _ := Row.get?_eq ..
   setElems_eq σ r vs hk := changed_of_cell p hk fun c hc => by
-    rw [contents_eq, hc]; simp [contentsOf]
+    rw [contents_eq, hc]
+    show ({ contentsOf p (some c) with elems := (Row.ofList vs).toList } : Contents (ops p)) = _
+    rw [Row.toList_ofList]
+  extend_eq σ r other vs hk := changed_of_cell p hk fun c hc => by
+    rw [contents_eq, hc]
+    show ({ contentsOf p (some c) with elems := ((σ.elems other).pushAll vs).toList } : Contents (ops p)) = _
+    rw [Row.toList_pushAll]
   setElem_eq σ r i v hk := changed_of_cell p hk fun c hc => by
     rw [contents_eq, hc]
     have : (ops p).elems σ r = c.elems.toList := by
-      show (σ.elemArray r).toList = _
-      unfold Store.elemArray
+      show (σ.elems r).toList = _
+      unfold Store.elems
       rw [hc]
-    rw [this]; simp [contentsOf]
+    rw [this, ← Row.toList_set]; rfl
   push_eq σ r v hk := changed_of_cell p hk fun c hc => by
     rw [contents_eq, hc]
     have : (ops p).elems σ r = c.elems.toList := by
-      show (σ.elemArray r).toList = _
-      unfold Store.elemArray
+      show (σ.elems r).toList = _
+      unfold Store.elems
       rw [hc]
-    rw [this]; simp [contentsOf]
+    rw [this, ← Row.toList_push]; rfl
   props_spec _ _ _ _ := exists_of_lookup
   prop_isSome σ r k := by
     rw [keyIs_eq]
@@ -264,7 +267,7 @@ theorem laws : Laws (ops p) where
     rw [h]
   bindings_spec _ _ _ _ := exists_of_lookup
   setSuspended_eq σ r fs hk := changed_of_cell p hk fun c hc => by
-    rw [contents_eq, hc]; simp [contentsOf]
+    rw [contents_eq, hc]; rfl
   mem_foldSources := Unicode.mem_foldSources
   mem_upperSources _ _ := Unicode.mem_upperSources
   folded_iff := Unicode.folded_iff

@@ -287,6 +287,8 @@ structure Laws (O : Ops) : Prop where
   elem_eq : ∀ σ r i, O.elem σ r i = (O.elems σ r)[i]?
   setElems_eq : ∀ σ r vs, O.kind σ r ≠ none → O.Changed σ (O.setElems σ r vs) r
     { O.contents σ r with elems := vs }
+  extend_eq : ∀ σ r other vs, O.kind σ r ≠ none → O.Changed σ (O.extend σ r other vs) r
+    { O.contents σ r with elems := O.elems σ other ++ vs }
   setElem_eq : ∀ σ r i v, O.kind σ r ≠ none → O.Changed σ (O.setElem σ r i v) r
     { O.contents σ r with elems := (O.elems σ r).set i v }
   push_eq : ∀ σ r v, O.kind σ r ≠ none → O.Changed σ (O.push σ r v) r

@@ -26,14 +26,24 @@ def allElems (σ : M.Store) : List (Value M) → Option (List (Value M))
     | none => none
   | _ => none
 
+/-- A new List with the elements of `r`, and then `vs`. -/
+def extended (r : Ref) (vs : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match M.alloc σ n%"List" [] with
+  | (r', σ) => .ok (.list r') (M.extend σ r' r vs)
+
+/-- The rules for the lists of the grammar say "the list-concatenation of" what the members before give and what the last one gives. So the first
+List is the long one, and what it has in common with the new one is there once. -/
 def listConcat (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
-  match allElems σ args with
-  | some vs => newList vs σ
-  | none => badArgs σ
+  match args with
+  | [] => newList [] σ
+  | .list r :: more => match allElems σ more with
+    | some vs => extended r vs σ
+    | none => badArgs σ
+  | _ => badArgs σ
 
 def copy (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.list r] => newList (M.elems σ r) σ
+  | [.list r] => extended r [] σ
   | [.record r] => match M.kind σ r with
     | some k => match M.alloc σ k (M.fields σ r) with
       | (r', σ) => .ok (.record r') σ
@@ -42,14 +52,14 @@ def copy (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
 
 def first (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.list r] => match M.elems σ r with
-    | v :: _ => pure v σ
-    | [] => .fail (.stuck n%"empty List") σ
+  | [.list r] => match M.elem σ r 0 with
+    | some v => pure v σ
+    | none => .fail (.stuck n%"empty List") σ
   | _ => badArgs σ
 
 def last (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.list r] => match (M.elems σ r).getLast? with
+  | [.list r] => match M.elem σ r (M.length σ r - 1) with
     | some v => pure v σ
     | none => .fail (.stuck n%"empty List") σ
   | _ => badArgs σ

@@ -218,6 +218,18 @@ def frameType : Expr := mkApp (const ``Frame) sorts
 
 /-! ## The store -/
 
+/-- 32 values, with the proof that they are 32. -/
+def block (b : Vector (Val EcmaEngine.sorts) 32) : LitM Expr := do
+  let size := mkRawNatLit 32
+  return mkApp4 (mkConst ``Vector.mk [0]) valueType size (arrayOf valueType (← b.toList.mapM value))
+    (mkApp2 (mkConst ``Eq.refl [1]) (const ``Nat) size)
+
+def blocks : Trie (Vector (Val EcmaEngine.sorts) 32) → LitM Expr
+  | .leaf => return mkApp (const ``Trie.leaf) blockType
+  | .node b l r => return mkApp4 (const ``Trie.node) blockType (optionOf blockType (← b.mapM block)) (← blocks l) (← blocks r)
+where
+  blockType := mkApp2 (mkConst ``Vector [0]) valueType (mkRawNatLit 32)
+
 def cell (c : Cell) : LitM Expr := do
   let nameType := const ``Ecma.Name
   let keyType := mkApp (const ``Key) sorts
@@ -226,8 +238,11 @@ def cell (c : Cell) : LitM Expr := do
   let stringType := const ``Text
   let pairs {α β : Type} (a b : Expr) (l : List (α × β)) (f : α → Expr) (g : β → LitM Expr) : LitM Expr :=
     return listOf (pairType a b) (← l.mapM fun (x, y) => return pair a b (f x) (← g y))
+  let before ← match c.before with
+    | .none => pure (mkApp (const ``Blocks.none) valueType)
+    | .some n t => return mkApp3 (const ``Blocks.some) valueType (nat n) (← blocks t)
   let e := mkAppN (const ``Cell.mk) #[nat c.kind, ← pairs nameType valueType c.fields nat value,
-    arrayOf valueType (← c.elems.toList.mapM value), ← pairs keyType propertyType c.props key property,
+    before, arrayOf valueType (← c.last.toList.mapM value), ← pairs keyType propertyType c.props key property,
     ← pairs stringType bindingType c.bindings toExpr binding, listOf frameType (← c.suspended.mapM frame)]
   constant (const ``Cell) e
 

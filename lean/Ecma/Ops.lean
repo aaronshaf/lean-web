@@ -203,6 +203,9 @@ structure Ops extends Sorts where
   elem : Store → Ref → Nat → Option (Val toSorts)
   /-- Replaces the elements of a List. -/
   setElems : Store → Ref → List (Val toSorts) → Store
+  /-- Gives a List the elements of another one and then some more: "the list-concatenation of" them (§6.2.2). What the two have in common can be
+  there once. -/
+  extend : Store → Ref → (other : Ref) → List (Val toSorts) → Store
   /-- Replaces the element at an index of a List. -/
   setElem : Store → Ref → Nat → Val toSorts → Store
   /-- "Append _x_ to _list_." -/
