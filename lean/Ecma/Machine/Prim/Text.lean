@@ -1,3 +1,4 @@
+import Ecma.Loops
 import Ecma.Machine.Prim.Basic
 
 /-!
@@ -19,6 +20,20 @@ def unitsOfVals : List (Value M) → Option (List Nat)
     | some us => some (u :: us)
     | none => none
   | _ => none
+
+/-- `unitsOfVals` in a loop (`Ecma.eachOnto`). -/
+def unitsOfValsLoop (vs : List (Value M)) : Option (List Nat) := eachOnto (fun | .math (.int (.ofNat u)) => some u | _ => none) [] vs
+
+@[csimp] theorem unitsOfVals_eq : @unitsOfVals = @unitsOfValsLoop := by
+  funext M vs
+  refine eq_eachOnto _ (unitsOfVals (M := M)) rfl (fun v vs => ?_) vs
+  cases v with
+  | math a => cases a with
+    | int n => cases n with
+      | ofNat n => cases h : unitsOfVals vs <;> simp only [unitsOfVals, h]
+      | negSucc n => rfl
+    | _ => rfl
+  | _ => rfl
 
 /-- The String a part of a string-concatenation is: a String, a code unit, or a List of code units. -/
 def strOfPart (σ : M.Store) : Value M → Option M.Str
@@ -47,15 +62,50 @@ def strsOfParts (σ : M.Store) : List (Value M) → Option (List M.Str)
     | some s, some ss => some (s :: ss)
     | _, _ => none
 
+/-- `strsOfParts` in a loop. -/
+def strsOfPartsLoop (σ : M.Store) (vs : List (Value M)) : Option (List M.Str) := eachOnto (strOfPart σ) [] vs
+
+@[csimp] theorem strsOfParts_eq : @strsOfParts = @strsOfPartsLoop := by
+  funext M σ vs
+  refine eq_eachOnto _ (strsOfParts σ) rfl (fun v vs => ?_) vs
+  rw [strsOfParts]
+  cases strOfPart σ v <;> cases strsOfParts σ vs <;> rfl
+
 /-- How many code units some parts have. -/
 def partsLength (σ : M.Store) : List (Value M) → Nat
   | [] => 0
   | v :: vs => Nat.add (partLength σ v) (partsLength σ vs)
 
+/-- `partsLength` in a loop. -/
+def partsLengthLoop (σ : M.Store) (vs : List (Value M)) : Nat := vs.foldl (fun n v => Nat.add n (partLength σ v)) 0
+
+@[csimp] theorem partsLength_eq : @partsLength = @partsLengthLoop := by
+  funext M σ vs
+  suffices h : ∀ n, vs.foldl (fun n v => Nat.add n (partLength σ v)) n = n + partsLength σ vs by
+    rw [partsLengthLoop, h 0, Nat.zero_add]
+  induction vs with
+  | nil => intro n; rfl
+  | cons v vs ih => intro n; rw [List.foldl_cons, ih]; exact Nat.add_assoc ..
+
 /-- Every String with the one after it. -/
 def inPairs : List M.Str → List M.Str
   | s :: t :: ss => M.strConcat s t :: inPairs ss
   | ss => ss
+
+/-- `inPairs` in a loop. -/
+def inPairsLoop : (done : List M.Str) → List M.Str → List M.Str
+  | done, s :: t :: ss => inPairsLoop (M.strConcat s t :: done) ss
+  | done, ss => done.reverseAux ss
+
+theorem inPairsLoop_eq : ∀ (done ss : List M.Str), inPairsLoop done ss = done.reverse ++ inPairs ss
+  | done, [] => by simp [inPairsLoop, inPairs, List.reverseAux_eq]
+  | done, [s] => by simp [inPairsLoop, inPairs, List.reverseAux_eq]
+  | done, s :: t :: ss => by rw [inPairsLoop, inPairs, inPairsLoop_eq]; simp
+
+def inPairsByLoop (ss : List M.Str) : List M.Str := inPairsLoop [] ss
+
+@[csimp] theorem inPairs_eq : @inPairs = @inPairsByLoop := by
+  funext M ss; rw [inPairsByLoop, inPairsLoop_eq]; rfl
 
 /-- The Strings one after the other. They are put together in pairs, and those again: so a long one isn't copied for each that follows.
 `rounds` bounds how often. -/
@@ -88,6 +138,27 @@ def insertByKey (k : List Nat) (v : Value M) :
     | true => (j, w) :: insertByKey k v ws
     | false => (k, v) :: (j, w) :: ws
 
+/-- `insertByKey` in a loop. -/
+def insertByKeyLoop (k : List Nat) (v : Value M) : (done ws : List (List Nat × Value M)) → List (List Nat × Value M)
+  | done, [] => ((k, v) :: done).reverse
+  | done, (j, w) :: ws => match lexLe j k with
+    | true => insertByKeyLoop k v ((j, w) :: done) ws
+    | false => done.reverseAux ((k, v) :: (j, w) :: ws)
+
+theorem insertByKeyLoop_eq (k : List Nat) (v : Value M) : ∀ done ws : List (List Nat × Value M),
+    insertByKeyLoop k v done ws = done.reverse ++ insertByKey k v ws
+  | done, [] => by simp [insertByKeyLoop, insertByKey]
+  | done, (j, w) :: ws => by
+    rw [insertByKeyLoop, insertByKey]
+    split
+    · rw [insertByKeyLoop_eq]; simp
+    · simp [List.reverseAux_eq]
+
+def insertByKeyByLoop (k : List Nat) (v : Value M) (ws : List (List Nat × Value M)) : List (List Nat × Value M) := insertByKeyLoop k v [] ws
+
+@[csimp] theorem insertByKey_eq : @insertByKey = @insertByKeyByLoop := by
+  funext M k v ws; rw [insertByKeyByLoop, insertByKeyLoop_eq]; rfl
+
 /-- The Strings in lexicographic order of their code units (§7.2.12), and no other values. -/
 def sortStrings : List (Value M) → (sorted : List (List Nat × Value M)) → Option (List (Value M))
   | [], sorted => some (sorted.map (·.2))
@@ -110,15 +181,53 @@ def strings? : List (Value M) → Option (List M.Str)
     | none => none
   | _ => none
 
+/-- `strings?` in a loop (`Ecma.eachOnto`). -/
+def stringsLoop (vs : List (Value M)) : Option (List M.Str) := eachOnto (fun | .str s => some s | _ => none) [] vs
+
+@[csimp] theorem strings_eq : @strings? = @stringsLoop := by
+  funext M vs
+  refine eq_eachOnto _ (strings? (M := M)) rfl (fun v vs => ?_) vs
+  cases v with
+  | str s => cases h : strings? vs <;> simp only [strings?, h]
+  | _ => rfl
+
 /-- The Strings with `separator` between them. -/
 def separated (separator : M.Str) : List M.Str → List M.Str
   | s :: t :: ss => s :: separator :: separated separator (t :: ss)
   | ss => ss
 
+/-- `separated` in a loop. -/
+def separatedLoop (separator : M.Str) : (done : List M.Str) → List M.Str → List M.Str
+  | done, [] => done.reverse
+  | done, s :: ss => match ss with
+    | [] => (s :: done).reverse
+    | t :: ss => separatedLoop separator (separator :: s :: done) (t :: ss)
+
+theorem separatedLoop_eq (separator : M.Str) : ∀ (done ss : List M.Str), separatedLoop separator done ss = done.reverse ++ separated separator ss
+  | done, [] => by simp [separatedLoop, separated]
+  | done, [s] => by simp [separatedLoop, separated]
+  | done, s :: t :: ss => by rw [separatedLoop, separated, separatedLoop_eq]; simp
+
+def separatedByLoop (separator : M.Str) (ss : List M.Str) : List M.Str := separatedLoop separator [] ss
+
+@[csimp] theorem separated_eq : @separated = @separatedByLoop := by
+  funext M separator ss; rw [separatedByLoop, separatedLoop_eq]; rfl
+
 /-- How many code units some Strings have. -/
 def lengthOfAll : List M.Str → Nat
   | [] => 0
   | s :: ss => Nat.add (M.strLength s) (lengthOfAll ss)
+
+/-- `lengthOfAll` in a loop. -/
+def lengthOfAllLoop (ss : List M.Str) : Nat := ss.foldl (fun n s => Nat.add n (M.strLength s)) 0
+
+@[csimp] theorem lengthOfAll_eq : @lengthOfAll = @lengthOfAllLoop := by
+  funext M ss
+  suffices h : ∀ n, ss.foldl (fun n s => Nat.add n (M.strLength s)) n = n + lengthOfAll ss by
+    rw [lengthOfAllLoop, h 0, Nat.zero_add]
+  induction ss with
+  | nil => intro n; rfl
+  | cons s ss ih => intro n; rw [List.foldl_cons, ih]; exact Nat.add_assoc ..
 
 /-- Strings one after the other. -/
 def joined (ss : List M.Str) (σ : M.Store) : Res M (Value M) :=
@@ -186,6 +295,29 @@ def codePointsOf : List Nat → List Nat
       | true => ((u - 0xD800) * 0x400 + (v - 0xDC00) + 0x10000) :: codePointsOf vs
       | false => u :: codePointsOf (v :: vs)
 
+/-- `codePointsOf` in a loop. -/
+def codePointsLoop : (done : List Nat) → List Nat → List Nat
+  | done, [] => done.reverse
+  | done, u :: us => match us with
+    | [] => (u :: done).reverse
+    | v :: vs => match Nat.beq (Nat.div u 1024) 54 && Nat.beq (Nat.div v 1024) 55 with
+      | true => codePointsLoop (((u - 0xD800) * 0x400 + (v - 0xDC00) + 0x10000) :: done) vs
+      | false => codePointsLoop (u :: done) (v :: vs)
+
+theorem codePointsLoop_eq : ∀ (done us : List Nat), codePointsLoop done us = done.reverse ++ codePointsOf us
+  | done, [] => by simp [codePointsLoop, codePointsOf]
+  | done, [u] => by simp [codePointsLoop, codePointsOf]
+  | done, u :: v :: vs => by
+    rw [codePointsLoop, codePointsOf]
+    split
+    · rw [codePointsLoop_eq]; simp
+    · rw [codePointsLoop_eq]; simp
+
+def codePointsByLoop (us : List Nat) : List Nat := codePointsLoop [] us
+
+@[csimp] theorem codePointsOf_eq : @codePointsOf = @codePointsByLoop := by
+  funext us; rw [codePointsByLoop, codePointsLoop_eq]; rfl
+
 /-- The UTF-16 encoding of code points (§11.1.1). -/
 def encode : List Nat → List Nat
   | [] => []
@@ -193,6 +325,24 @@ def encode : List Nat → List Nat
     | true => cp :: encode cps
     | false => (Nat.div (cp - 0x10000) 0x400 + 0xD800) ::
         (Nat.mod (cp - 0x10000) 0x400 + 0xDC00) :: encode cps
+
+/-- `encode` in a loop. -/
+def encodeLoop : (done : List Nat) → List Nat → List Nat
+  | done, [] => done.reverse
+  | done, cp :: cps => match Nat.ble cp 0xFFFF with
+    | true => encodeLoop (cp :: done) cps
+    | false => encodeLoop ((Nat.mod (cp - 0x10000) 0x400 + 0xDC00) :: (Nat.div (cp - 0x10000) 0x400 + 0xD800) :: done) cps
+
+theorem encodeLoop_eq : ∀ (done cps : List Nat), encodeLoop done cps = done.reverse ++ encode cps
+  | done, [] => by simp [encodeLoop, encode]
+  | done, cp :: cps => by
+    rw [encodeLoop, encode]
+    split <;> rw [encodeLoop_eq] <;> simp
+
+def encodeByLoop (cps : List Nat) : List Nat := encodeLoop [] cps
+
+@[csimp] theorem encode_eq : @encode = @encodeByLoop := by
+  funext cps; rw [encodeByLoop, encodeLoop_eq]; rfl
 
 /-- The source text a Parse Node matches, in UTF-16. `tree` is the record of the text it was parsed
 from. -/
@@ -241,6 +391,16 @@ def excluded : List ParseNode → Nat
   | [] => 0
   | n :: ns => (n.stop - n.start) + excluded ns
 
+/-- `excluded` in a loop. -/
+def excludedLoop (ns : List ParseNode) : Nat := ns.foldl (fun k n => k + (n.stop - n.start)) 0
+
+@[csimp] theorem excluded_eq : @excluded = @excludedLoop := by
+  funext ns
+  suffices h : ∀ k, ns.foldl (fun k n => k + (n.stop - n.start)) k = k + excluded ns by rw [excludedLoop, h 0, Nat.zero_add]
+  induction ns with
+  | nil => intro k; rfl
+  | cons n ns ih => intro k; rw [List.foldl_cons, ih, excluded, Nat.add_assoc]
+
 def codePointCountExcluding (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.node t n, .enum nt] => match codePointsVal σ (.node t n) with
@@ -280,6 +440,26 @@ def digitsAtStart (radix : Nat) : List Nat → Nat
   | u :: us => match Nat.blt (digitOf u) radix with
     | true => digitsAtStart radix us + 1
     | false => 0
+
+/-- `digitsAtStart` in a loop. -/
+def digitsAtStartLoop (radix : Nat) : (n : Nat) → List Nat → Nat
+  | n, [] => n
+  | n, u :: us => match Nat.blt (digitOf u) radix with
+    | true => digitsAtStartLoop radix (n + 1) us
+    | false => n
+
+theorem digitsAtStartLoop_eq (radix : Nat) : ∀ (us : List Nat) (n : Nat), digitsAtStartLoop radix n us = n + digitsAtStart radix us
+  | [], _ => rfl
+  | u :: us, n => by
+    rw [digitsAtStartLoop, digitsAtStart]
+    split
+    · rw [digitsAtStartLoop_eq radix us]; omega
+    · rfl
+
+def digitsAtStartByLoop (radix : Nat) (us : List Nat) : Nat := digitsAtStartLoop radix 0 us
+
+@[csimp] theorem digitsAtStart_eq : @digitsAtStart = @digitsAtStartByLoop := by
+  funext radix us; rw [digitsAtStartByLoop, digitsAtStartLoop_eq, Nat.zero_add]
 
 def radixDigitsEnd (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with

@@ -50,11 +50,43 @@ def decode (pos : Nat) : List Nat → List Ch
       ⟨pos, pos + 2, (u - 0xD800) * 0x400 + (v - 0xDC00) + 0x10000, []⟩ :: decode (pos + 2) us
     else ⟨pos, pos + 1, u, []⟩ :: decode (pos + 1) (v :: us)
 
+/-- `decode` in a loop, for compiled code: a text can have millions of code units. -/
+def decodeLoop (done : List Ch) (pos : Nat) : List Nat → List Ch
+  | [] => done.reverse
+  | [u] => (⟨pos, pos + 1, u, []⟩ :: done).reverse
+  | u :: v :: us =>
+    if isLeading u && isTrailing v then
+      decodeLoop (⟨pos, pos + 2, (u - 0xD800) * 0x400 + (v - 0xDC00) + 0x10000, []⟩ :: done) (pos + 2) us
+    else decodeLoop (⟨pos, pos + 1, u, []⟩ :: done) (pos + 1) (v :: us)
+
+/-- spec 011 FR17: the loop gives what the definition does, after what is done. -/
+theorem decodeLoop_eq (done : List Ch) (pos : Nat) (us : List Nat) : decodeLoop done pos us = done.reverse ++ decode pos us := by
+  fun_induction decodeLoop done pos us <;> simp_all [decode]
+
+def decodeByLoop (pos : Nat) (us : List Nat) : List Ch := decodeLoop [] pos us
+
+@[csimp] theorem decode_eq : @decode = @decodeByLoop := by
+  funext pos us; rw [decodeByLoop, decodeLoop_eq]; rfl
+
 /-- Every code unit as a code point of its own: “UTF-16 decoding is not applied to the elements” (§22.2.3.3), of a
 pattern without the flags `u` and `v`. -/
 def separate (pos : Nat) : List Nat → List Ch
   | [] => []
   | u :: us => ⟨pos, pos + 1, u, []⟩ :: separate (pos + 1) us
+
+/-- `separate` in a loop, for compiled code: a text can have millions of code units. -/
+def separateLoop (done : List Ch) (pos : Nat) : List Nat → List Ch
+  | [] => done.reverse
+  | u :: us => separateLoop (⟨pos, pos + 1, u, []⟩ :: done) (pos + 1) us
+
+theorem separateLoop_eq : ∀ (us : List Nat) (done : List Ch) (pos : Nat), separateLoop done pos us = done.reverse ++ separate pos us
+  | [], done, _ => by simp [separateLoop, separate]
+  | u :: us, done, pos => by rw [separateLoop, separate, separateLoop_eq us]; simp
+
+def separateByLoop (pos : Nat) (us : List Nat) : List Ch := separateLoop [] pos us
+
+@[csimp] theorem separate_eq : @separate = @separateByLoop := by
+  funext pos us; rw [separateByLoop, separateLoop_eq]; rfl
 
 namespace Elem
 

@@ -93,12 +93,50 @@ variable {κ α : Type} (same : κ → κ → Bool)
     | true => (j, v) :: ps
     | false => (j, w) :: write k v ps
 
+/-- `write` in a loop. -/
+@[specialize] def writeLoop (k : κ) (v : α) : (done ps : List (κ × α)) → List (κ × α)
+  | done, [] => ((k, v) :: done).reverse
+  | done, (j, w) :: ps => match same k j with
+    | true => done.reverseAux ((j, v) :: ps)
+    | false => writeLoop k v ((j, w) :: done) ps
+
+theorem writeLoop_eq (k : κ) (v : α) : ∀ ps done : List (κ × α), writeLoop same k v done ps = done.reverse ++ write same k v ps
+  | [], done => by simp [writeLoop, write]
+  | (j, w) :: ps, done => by
+    rw [writeLoop, write]
+    split
+    · simp [List.reverseAux_eq]
+    · rw [writeLoop_eq k v ps]; simp
+
+@[specialize] def writeByLoop (k : κ) (v : α) (ps : List (κ × α)) : List (κ × α) := writeLoop same k v [] ps
+
+@[csimp] theorem write_eq : @write = @writeByLoop := by
+  funext κ α same k v ps; rw [writeByLoop, writeLoop_eq]; rfl
+
 /-- The pairs without those of a key. -/
 @[specialize] def erase (k : κ) : List (κ × α) → List (κ × α)
   | [] => []
   | (j, w) :: ps => match same j k with
     | true => erase k ps
     | false => (j, w) :: erase k ps
+
+/-- `erase` in a loop. -/
+@[specialize] def eraseLoop (k : κ) : (done ps : List (κ × α)) → List (κ × α)
+  | done, [] => done.reverse
+  | done, (j, w) :: ps => match same j k with
+    | true => eraseLoop k done ps
+    | false => eraseLoop k ((j, w) :: done) ps
+
+theorem eraseLoop_eq (k : κ) : ∀ ps done : List (κ × α), eraseLoop same k done ps = done.reverse ++ erase same k ps
+  | [], done => by simp [eraseLoop, erase]
+  | (j, w) :: ps, done => by
+    rw [eraseLoop, erase]
+    split <;> rw [eraseLoop_eq k ps] <;> simp
+
+@[specialize] def eraseByLoop (k : κ) (ps : List (κ × α)) : List (κ × α) := eraseLoop same k [] ps
+
+@[csimp] theorem erase_eq : @erase = @eraseByLoop := by
+  funext κ α same k ps; rw [eraseByLoop, eraseLoop_eq]; rfl
 
 /-- What a comparison of keys has to be for the operations above to be those of a map. -/
 structure Lawful : Prop where

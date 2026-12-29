@@ -55,6 +55,27 @@ def elementsAt (σ : M.Store) (r : Ref) : (n i : Nat) → Option (List (Value M)
     | some v, some vs => some (v :: vs)
     | _, _ => none
 
+/-- `elementsAt` in a loop. -/
+def elementsAtLoop (σ : M.Store) (r : Ref) : (done : List (Value M)) → (n i : Nat) → Option (List (Value M))
+  | done, 0, _ => some done.reverse
+  | done, n + 1, i => match M.elem σ r i with
+    | some v => elementsAtLoop σ r (v :: done) n (i + 1)
+    | none => none
+
+theorem elementsAtLoop_eq (σ : M.Store) (r : Ref) : ∀ (n i : Nat) (done : List (Value M)),
+    elementsAtLoop σ r done n i = (elementsAt σ r n i).map (done.reverse ++ ·)
+  | 0, _, done => by simp [elementsAtLoop, elementsAt]
+  | n + 1, i, done => by
+    rw [elementsAtLoop, elementsAt]
+    cases M.elem σ r i with
+    | none => rfl
+    | some v => simp only [elementsAtLoop_eq σ r n]; cases elementsAt σ r n (i + 1) <;> simp
+
+def elementsAtByLoop (σ : M.Store) (r : Ref) (n i : Nat) : Option (List (Value M)) := elementsAtLoop σ r [] n i
+
+@[csimp] theorem elementsAt_eq : @elementsAt = @elementsAtByLoop := by
+  funext M σ r n i; rw [elementsAtByLoop, elementsAtLoop_eq]; cases elementsAt σ r n i <;> rfl
+
 def bytesAt (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.record r, .math (.int (.ofNat i)), .math (.int (.ofNat n))] => match elementsAt σ r n i with
@@ -69,10 +90,34 @@ def ofBytes : List Nat → Nat
   | [] => 0
   | b :: bs => b + 256 * ofBytes bs
 
+/-- `ofBytes` in a loop, from the last byte on. -/
+def ofBytesLoop (bs : List Nat) : Nat := bs.reverse.foldl (fun n b => b + 256 * n) 0
+
+@[csimp] theorem ofBytes_eq : @ofBytes = @ofBytesLoop := by
+  funext bs
+  rw [ofBytesLoop, List.foldl_reverse]
+  induction bs with
+  | nil => rfl
+  | cons b bs ih => rw [ofBytes, List.foldr_cons, ← ih]
+
 /-- The lowest `n` bytes of a number, the lowest first. -/
 def toBytes : (n k : Nat) → List Nat
   | 0, _ => []
   | n + 1, k => Nat.mod k 256 :: toBytes n (Nat.div k 256)
+
+/-- `toBytes` in a loop. -/
+def toBytesLoop : (done : List Nat) → (n k : Nat) → List Nat
+  | done, 0, _ => done.reverse
+  | done, n + 1, k => toBytesLoop (Nat.mod k 256 :: done) n (Nat.div k 256)
+
+theorem toBytesLoop_eq : ∀ (n k : Nat) (done : List Nat), toBytesLoop done n k = done.reverse ++ toBytes n k
+  | 0, _, _ => by simp [toBytesLoop, toBytes]
+  | n + 1, k, done => by rw [toBytesLoop, toBytes, toBytesLoop_eq]; simp
+
+def toBytesByLoop (n k : Nat) : List Nat := toBytesLoop [] n k
+
+@[csimp] theorem toBytes_eq : @toBytes = @toBytesByLoop := by
+  funext n k; rw [toBytesByLoop, toBytesLoop_eq]; rfl
 
 /-- The bytes that a List holds. -/
 def bytesOf (σ : M.Store) : Value M → Option (List Nat)
@@ -176,6 +221,36 @@ def encode64 (url omitPadding : Bool) : List Nat → List Nat
       | true => []
       | false => [0x3D, 0x3D]
   | [] => []
+
+/-- `encode64` in a loop: three bytes at a time, and then the last ones. -/
+def encode64Loop (url omitPadding : Bool) : (done : List Nat) → List Nat → List Nat
+  | done, a :: b :: c :: rest =>
+    let n := (a * 256 + b) * 256 + c
+    encode64Loop url omitPadding (digit64 url (Nat.mod n 64) :: digit64 url (Nat.mod (Nat.div n 64) 64) ::
+      digit64 url (Nat.mod (Nat.div n 4096) 64) :: digit64 url (Nat.div n 262144) :: done) rest
+  | done, [a, b] =>
+    let n := (a * 256 + b) * 4
+    done.reverseAux (digit64 url (Nat.div n 4096) :: digit64 url (Nat.mod (Nat.div n 64) 64) :: digit64 url (Nat.mod n 64) ::
+      match omitPadding with
+      | true => []
+      | false => [0x3D])
+  | done, [a] =>
+    let n := a * 16
+    done.reverseAux (digit64 url (Nat.div n 64) :: digit64 url (Nat.mod n 64) ::
+      match omitPadding with
+      | true => []
+      | false => [0x3D, 0x3D])
+  | done, [] => done.reverse
+
+theorem encode64Loop_eq (url omitPadding : Bool) : ∀ (done bs : List Nat),
+    encode64Loop url omitPadding done bs = done.reverse ++ encode64 url omitPadding bs
+  | done, a :: b :: c :: rest => by rw [encode64Loop, encode64, encode64Loop_eq]; simp
+  | done, [] | done, [_] | done, [_, _] => by simp [encode64Loop, encode64, List.reverseAux_eq]
+
+def encode64ByLoop (url omitPadding : Bool) (bs : List Nat) : List Nat := encode64Loop url omitPadding [] bs
+
+@[csimp] theorem encode64_eq : @encode64 = @encode64ByLoop := by
+  funext url omitPadding bs; rw [encode64ByLoop, encode64Loop_eq]; rfl
 
 def base64 (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with

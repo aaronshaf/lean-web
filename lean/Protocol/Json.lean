@@ -61,6 +61,53 @@ def printFields : List (String × Json) → List Char
   | (k, v) :: fs => printString k ++ ':' :: print v ++ ',' :: printFields fs
 end
 
+mutual
+/-- `print` in a loop: `done` is the text before this value, the last character first. What a program prints is an array in its answer, with an item for
+each line, and there can be millions (spec 011 FR17). -/
+def printOnto (done : List Char) : Json → List Char
+  | .null => ['n', 'u', 'l', 'l'].reverseAux done
+  | .bool true => ['t', 'r', 'u', 'e'].reverseAux done
+  | .bool false => ['f', 'a', 'l', 's', 'e'].reverseAux done
+  | .num n => (toString n).toList.reverseAux done
+  | .str s => (printString s).reverseAux done
+  | .arr items => ']' :: printItemsOnto ('[' :: done) items
+  | .obj fields => '}' :: printFieldsOnto ('{' :: done) fields
+def printItemsOnto (done : List Char) : List Json → List Char
+  | [] => done
+  | [j] => printOnto done j
+  | j :: js => printItemsOnto (',' :: printOnto done j) js
+def printFieldsOnto (done : List Char) : List (String × Json) → List Char
+  | [] => done
+  | [(k, v)] => printOnto (':' :: (printString k).reverseAux done) v
+  | (k, v) :: fs => printFieldsOnto (',' :: printOnto (':' :: (printString k).reverseAux done) v) fs
+end
+
+mutual
+theorem printOnto_eq (done : List Char) : ∀ j : Json, printOnto done j = (print j).reverse ++ done
+  | .null | .bool true | .bool false | .num _ | .str _ => by simp only [printOnto, print, List.reverseAux_eq]
+  | .arr items => by simp only [printOnto, print, printItemsOnto_eq _ items, List.reverse_append, List.reverse_cons, List.reverse_nil,
+      List.nil_append, List.append_assoc, List.cons_append]
+  | .obj fields => by simp only [printOnto, print, printFieldsOnto_eq _ fields, List.reverse_append, List.reverse_cons, List.reverse_nil,
+      List.nil_append, List.append_assoc, List.cons_append]
+theorem printItemsOnto_eq (done : List Char) : ∀ js : List Json, printItemsOnto done js = (printItems js).reverse ++ done
+  | [] => rfl
+  | [j] => by simp only [printItemsOnto, printItems, printOnto_eq done j]
+  | j :: i :: js => by simp only [printItemsOnto, printItems, printOnto_eq done j, printItemsOnto_eq _ (i :: js), List.reverse_append,
+      List.reverse_cons, List.nil_append, List.append_assoc, List.cons_append]
+theorem printFieldsOnto_eq (done : List Char) : ∀ fs : List (String × Json), printFieldsOnto done fs = (printFields fs).reverse ++ done
+  | [] => rfl
+  | [(k, v)] => by simp only [printFieldsOnto, printFields, printOnto_eq _ v, List.reverseAux_eq, List.reverse_append, List.reverse_cons,
+      List.nil_append, List.append_assoc, List.cons_append]
+  | (k, v) :: f :: fs => by simp only [printFieldsOnto, printFields, printOnto_eq _ v, printFieldsOnto_eq _ (f :: fs), List.reverseAux_eq,
+      List.reverse_append, List.reverse_cons, List.nil_append, List.append_assoc, List.cons_append]
+end
+
+def printByLoop (j : Json) : List Char := (printOnto [] j).reverse
+
+/-- spec 011 FR17: the loop prints the same. -/
+@[csimp] theorem print_eq : @print = @printByLoop := by
+  funext j; rw [printByLoop, printOnto_eq, List.append_nil, List.reverse_reverse]
+
 instance : ToString Json where
   toString j := String.ofList j.print
 

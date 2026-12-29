@@ -179,6 +179,21 @@ def integers (down : Bool) : (first : Int) → (count : Nat) → List (Val S)
   | _, 0 => []
   | a, n + 1 => math (.int a) :: integers down (after down a) n
 
+/-- `integers` in a loop. -/
+def integersLoop (down : Bool) : (done : List (Val S)) → (first : Int) → (count : Nat) → List (Val S)
+  | done, _, 0 => done.reverse
+  | done, a, n + 1 => integersLoop down (math (.int a) :: done) (after down a) n
+
+theorem integersLoop_eq (down : Bool) : ∀ (n : Nat) (a : Int) (done : List (Val S)),
+    integersLoop down done a n = done.reverse ++ integers down a n
+  | 0, _, done => by simp [integersLoop, integers]
+  | n + 1, a, done => by rw [integersLoop, integers, integersLoop_eq down n]; simp
+
+def integersByLoop (down : Bool) (first : Int) (count : Nat) : List (Val S) := integersLoop down [] first count
+
+@[csimp] theorem integers_eq : @integers = @integersByLoop := by
+  funext S down first count; rw [integersByLoop, integersLoop_eq]; rfl
+
 /-- What a "For each" step does with the elements it has still to visit: the next one and those after it, or *none* when there
 are no more. -/
 def visit : Val S → Option (Option (Val S × Val S))

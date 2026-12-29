@@ -23,6 +23,65 @@ def Val.addRefsOfList {S : Sorts} : List (Val S) → (acc : List Ref) → List R
   | v :: vs, acc => addRefsOfList vs (v.addRefs acc)
 end
 
+/-! ## A loop for compiled code
+
+A closure can hold another one, and a chain of them can be as long as a String: a matcher holds the matcher of what comes after it. `addRefs` calls
+itself for each. Compiled code has the values that are left in lists instead. -/
+
+namespace Val
+variable {S : Sorts}
+
+mutual
+/-- How many turns the loop takes for a value, and for some. The loop ends because of it, and never computes it. -/
+def turns : Val S → Nat
+  | .completion _ v w => v.turns + w.turns + 1
+  | .closure _ vs | .rest vs => turnsOfList vs + 2
+  | .prop _ k => k.turns + 2
+  | _ => 1
+def turnsOfList : List (Val S) → Nat
+  | [] => 0
+  | v :: vs => v.turns + turnsOfList vs
+end
+
+/-- The turns for lists of values. -/
+def turnsOfLists : List (List (Val S)) → Nat
+  | [] => 0
+  | vs :: more => turnsOfList vs + 1 + turnsOfLists more
+
+theorem turns_pos : ∀ v : Val S, 0 < v.turns := fun v => by cases v <;> simp [turns]
+
+/-- The addresses in `values` and in the lists `more`, in front of `acc`. -/
+def refsLoop (acc : List Ref) (values : List (Val S)) (more : List (List (Val S))) : List Ref :=
+  match values, more with
+  | [], [] => acc
+  | [], values :: more => refsLoop acc values more
+  | v :: values, more => match v with
+    | .sym r | .obj r | .list r | .record r | .node r _ => refsLoop (r :: acc) values more
+    | .completion _ v w => refsLoop acc (w :: v :: values) more
+    | .closure _ vs | .rest vs => refsLoop acc vs (values :: more)
+    | .prop o k => refsLoop acc (k :: .obj o :: values) more
+    | .undefined | .null | .bool _ | .str _ | .num _ | .big _ | .math _ | .enum _ | .alg _ | .text _ | .real _ | .charSet _ | .interval _ _ _ |
+      .absent => refsLoop acc values more
+termination_by turnsOfList values + turnsOfLists more
+decreasing_by all_goals simp only [turnsOfList, turnsOfLists, turns]; omega
+
+/-- spec 011 FR17: the loop finds what the definition does, in the same order. -/
+theorem refsLoop_eq (acc : List Ref) (values : List (Val S)) (more : List (List (Val S))) :
+    refsLoop acc values more = more.foldl (fun acc vs => addRefsOfList vs acc) (addRefsOfList values acc) := by
+  fun_induction refsLoop acc values more <;> simp_all [addRefsOfList, addRefs]
+
+def addRefsByLoop (v : Val S) (acc : List Ref) : List Ref := refsLoop acc [v] []
+def addRefsOfListByLoop (vs : List (Val S)) (acc : List Ref) : List Ref := refsLoop acc vs []
+
+@[csimp] theorem addRefs_eq_loop : @addRefs = @addRefsByLoop := by
+  funext S v acc; rw [addRefsByLoop, refsLoop_eq]; rfl
+@[csimp] theorem addRefsOfList_eq_loop : @addRefsOfList = @addRefsOfListByLoop := by
+  funext S vs acc; rw [addRefsOfListByLoop, refsLoop_eq]; rfl
+
+end Val
+
+/-! ## What they are -/
+
 namespace Val
 variable {S : Sorts}
 

@@ -45,12 +45,29 @@ def numbersOf : List (Value M) → Option (List M.Number)
   | .num x :: vs => (numbersOf vs).map (x :: ·)
   | _ => none
 
+/-- `numbersOf` in a loop. -/
+def numbersOfLoop (vs : List (Value M)) : Option (List M.Number) := eachOnto (fun | .num x => some x | _ => none) [] vs
+
+@[csimp] theorem numbersOf_eq : @numbersOf = @numbersOfLoop := by
+  funext M vs
+  refine eq_eachOnto _ (numbersOf (M := M)) rfl (fun v vs => ?_) vs
+  cases h : numbersOf vs <;> cases v <;> simp [numbersOf, h]
+
 /-- The mathematical values of finite Numbers. -/
 def rationalsOf : List M.Number → Option (List Rat)
   | [] => some []
   | x :: xs => match (M.numMath x).bind Math.rat?, rationalsOf xs with
     | some q, some qs => some (q :: qs)
     | _, _ => none
+
+/-- `rationalsOf` in a loop. -/
+def rationalsOfLoop (xs : List M.Number) : Option (List Rat) := eachOnto (fun x => (M.numMath x).bind Math.rat?) [] xs
+
+@[csimp] theorem rationalsOf_eq : @rationalsOf = @rationalsOfLoop := by
+  funext M xs
+  refine eq_eachOnto _ (rationalsOf (M := M)) rfl (fun x xs => ?_) xs
+  rw [rationalsOf]
+  cases (M.numMath x).bind Math.rat? <;> cases rationalsOf xs <;> rfl
 
 def sumOfSquares (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
@@ -65,6 +82,23 @@ def givenNumbers (σ : M.Store) : List (Value M) → List M.Number
   | .num x :: vs => x :: givenNumbers σ vs
   | .list r :: vs => (numbersOf (M.elems σ r)).getD [] ++ givenNumbers σ vs
   | _ :: vs => givenNumbers σ vs
+
+/-- `givenNumbers` in a loop. -/
+def givenLoop (σ : M.Store) : (done : List M.Number) → List (Value M) → List M.Number
+  | done, [] => done.reverse
+  | done, .num x :: vs => givenLoop σ (x :: done) vs
+  | done, .list r :: vs => givenLoop σ (((numbersOf (M.elems σ r)).getD []).reverseAux done) vs
+  | done, _ :: vs => givenLoop σ done vs
+
+theorem givenLoop_eq (σ : M.Store) : ∀ (vs : List (Value M)) (done : List M.Number), givenLoop σ done vs = done.reverse ++ givenNumbers σ vs
+  | [], done => by simp [givenLoop, givenNumbers]
+  | v :: vs, done => by
+    cases v <;> simp [givenLoop, givenNumbers, givenLoop_eq σ vs, List.reverseAux_eq]
+
+def givenByLoop (σ : M.Store) (vs : List (Value M)) : List M.Number := givenLoop σ [] vs
+
+@[csimp] theorem givenNumbers_eq : @givenNumbers = @givenByLoop := by
+  funext M σ vs; rw [givenByLoop, givenLoop_eq]; rfl
 
 /-- Lowering adds the function that asks and the Numbers it has: an implementation computes with these. -/
 def approximate (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=

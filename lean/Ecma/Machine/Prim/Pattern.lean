@@ -1,3 +1,4 @@
+import Ecma.Loops
 import Ecma.Machine.Prim.Text
 import Ecma.Notation.Utf16
 
@@ -114,6 +115,27 @@ def charSetOf (σ : M.Store) : List (Value M) → Option CharSet
     | some s, some A => some ((CharSet.single s).union A)
     | _, _ => none
 
+/-- `charSetOf` in a loop: the elements first, and then their union from the last one on. -/
+def charSetOfLoop (σ : M.Store) (vs : List (Value M)) : Option CharSet :=
+  (eachOnto (charSetElement σ) [] vs).map fun ss => ss.reverse.foldl (fun A s => (CharSet.single s).union A) .empty
+
+@[csimp] theorem charSetOf_eq : @charSetOf = @charSetOfLoop := by
+  funext M σ vs
+  let each : List (Value M) → Option (List (List Nat)) := fun vs => eachOnto (charSetElement σ) [] vs
+  suffices h : ∀ vs, charSetOf σ vs = (vs.mapM (charSetElement σ)).map fun ss => ss.foldr (fun s A => (CharSet.single s).union A) .empty by
+    rw [h, charSetOfLoop]
+    congr 1
+    · funext ss; rw [List.foldl_reverse]
+    · refine eq_eachOnto _ (List.mapM (charSetElement σ)) rfl (fun v vs => ?_) vs
+      rw [List.mapM_cons]
+      cases charSetElement σ v <;> cases vs.mapM (charSetElement σ) <;> rfl
+  intro vs
+  induction vs with
+  | nil => rfl
+  | cons v vs ih =>
+    rw [charSetOf, ih, List.mapM_cons]
+    cases charSetElement σ v <;> cases vs.mapM (charSetElement σ) <;> rfl
+
 def charSet (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.list r] => match charSetOf σ (M.elems σ r) with
@@ -166,6 +188,22 @@ def newLists : List (List Nat) → M.Store → List (Value M) × M.Store
   | s :: ss, σ => match M.alloc σ n%"List" [] with
     | (r, σ) => match newLists ss (M.setElems σ r (s.map nat)) with
       | (vs, σ) => (.list r :: vs, σ)
+
+/-- `newLists` in a loop. -/
+def newListsLoop : (done : List (Value M)) → List (List Nat) → M.Store → List (Value M) × M.Store
+  | done, [], σ => (done.reverse, σ)
+  | done, s :: ss, σ => match M.alloc σ n%"List" [] with
+    | (r, σ) => newListsLoop (.list r :: done) ss (M.setElems σ r (s.map nat))
+
+theorem newListsLoop_eq : ∀ (ss : List (List Nat)) (done : List (Value M)) (σ : M.Store),
+    newListsLoop done ss σ = (done.reverse ++ (newLists ss σ).1, (newLists ss σ).2)
+  | [], done, σ => by simp [newListsLoop, newLists]
+  | s :: ss, done, σ => by simp [newListsLoop, newLists, newListsLoop_eq ss]
+
+def newListsByLoop (ss : List (List Nat)) (σ : M.Store) : List (Value M) × M.Store := newListsLoop [] ss σ
+
+@[csimp] theorem newLists_eq : @newLists = @newListsByLoop := by
+  funext M ss σ; rw [newListsByLoop, newListsLoop_eq]; rfl
 
 /-- A List of Lists. -/
 def listOfLists (ss : List (List Nat)) (σ : M.Store) : Res M (Value M) :=
@@ -304,6 +342,36 @@ def escapeFrom : (inClass escaped : Bool) → List Nat → List Nat
         | true => u :: escapeFrom inClass false us
         | false => 0x5C :: u :: escapeFrom inClass false us
       | _ => u :: escapeFrom inClass false us
+
+/-- `escapeFrom` in a loop. -/
+def escapeLoop : (done : List Nat) → (inClass escaped : Bool) → List Nat → List Nat
+  | done, _, _, [] => done.reverse
+  | done, inClass, escaped, u :: us => match escapeOf u, escaped with
+    | some e, true => escapeLoop (e.reverse ++ done) inClass false us
+    | some e, false => escapeLoop (e.reverse ++ 0x5C :: done) inClass false us
+    | none, true => escapeLoop (u :: done) inClass false us
+    | none, false => match u with
+      | 0x5C => escapeLoop (u :: done) inClass true us
+      | 0x5B => escapeLoop (u :: done) true false us
+      | 0x5D => escapeLoop (u :: done) false false us
+      | 0x2F => match inClass with
+        | true => escapeLoop (u :: done) inClass false us
+        | false => escapeLoop (u :: 0x5C :: done) inClass false us
+      | _ => escapeLoop (u :: done) inClass false us
+
+theorem escapeLoop_eq : ∀ (us done : List Nat) (inClass escaped : Bool),
+    escapeLoop done inClass escaped us = done.reverse ++ escapeFrom inClass escaped us
+  | [], done, _, _ => by simp [escapeLoop, escapeFrom]
+  | u :: us, done, inClass, escaped => by
+    unfold escapeLoop escapeFrom
+    cases escapeOf u <;> cases escaped <;> simp only [escapeLoop_eq us, List.reverse_append, List.reverse_cons, List.reverse_reverse,
+      List.append_assoc, List.cons_append, List.nil_append]
+    split <;> first | rfl | (cases inClass <;> simp)
+
+def escapeByLoop (inClass escaped : Bool) (us : List Nat) : List Nat := escapeLoop [] inClass escaped us
+
+@[csimp] theorem escapeFrom_eq : @escapeFrom = @escapeByLoop := by
+  funext inClass escaped us; rw [escapeByLoop, escapeLoop_eq]; rfl
 
 /-- "If _P_ is the empty String, this specification can be met by letting _S_ be *"(?:)"*." -/
 def escapePattern : List Nat → List Nat

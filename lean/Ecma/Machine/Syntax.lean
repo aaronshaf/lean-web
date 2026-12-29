@@ -40,6 +40,26 @@ def prologue : List ParseNode → List (Nat × Nat)
     | some d => d :: prologue ns
     | none => []
 
+/-- `prologue` in a loop. -/
+def prologueLoop : (done : List (Nat × Nat)) → List ParseNode → List (Nat × Nat)
+  | done, [] => done.reverse
+  | done, n :: ns => match directive? n with
+    | some d => prologueLoop (d :: done) ns
+    | none => done.reverse
+
+theorem prologueLoop_eq : ∀ (ns : List ParseNode) (done : List (Nat × Nat)), prologueLoop done ns = done.reverse ++ prologue ns
+  | [], done => by simp [prologueLoop, prologue]
+  | n :: ns, done => by
+    rw [prologueLoop, prologue]
+    split
+    · rw [prologueLoop_eq ns]; simp
+    · simp
+
+def prologueByLoop (ns : List ParseNode) : List (Nat × Nat) := prologueLoop [] ns
+
+@[csimp] theorem prologue_eq : @prologue = @prologueByLoop := by
+  funext ns; rw [prologueByLoop, prologueLoop_eq]; rfl
+
 /-- The items of a body: the |ModuleItem|s of a |ModuleBody|, and otherwise the |StatementListItem|s of a |ScriptBody| or a
 |FunctionBody|. A |ModuleBody| has only |ModuleItem|s, and the others have no |ModuleItem| at all, so one walk is enough. -/
 def bodyItems (n : ParseNode) : List ParseNode :=

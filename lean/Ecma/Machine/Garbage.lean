@@ -773,6 +773,24 @@ def others : List (Value M) → Marks M → List (Value M)
     | true => others vs m
     | false => v :: others vs (m.addAll v.refs)
 
+/-- `others` in a loop. -/
+def othersLoop : (done vs : List (Value M)) → Marks M → List (Value M)
+  | done, [], _ => done.reverse
+  | done, v :: vs, m => match m.hasAny v with
+    | true => othersLoop done vs m
+    | false => othersLoop (v :: done) vs (m.addAll v.refs)
+
+theorem othersLoop_eq : ∀ (vs done : List (Value M)) (m : Marks M), othersLoop done vs m = done.reverse ++ others vs m
+  | [], done, _ => by simp [othersLoop, others]
+  | v :: vs, done, m => by
+    rw [othersLoop, others]
+    split <;> rw [othersLoop_eq vs] <;> simp
+
+def othersByLoop (vs : List (Value M)) (m : Marks M) : List (Value M) := othersLoop [] vs m
+
+@[csimp] theorem others_eq : @others = @othersByLoop := by
+  funext M vs m; rw [othersByLoop, othersLoop_eq]; rfl
+
 /-- The objects and symbols that something alive holds weakly and that are not alive. -/
 def garbage (home : Name) (σ : M.Store) (roots : List Ref) : Option (List (Value M)) :=
   (reached home σ roots).map fun F => others (F.holders.reverse.flatMap (held σ)) F.marks
@@ -797,6 +815,18 @@ def emptyTarget (isTaken : Value M → Bool) (r : Ref) (σ : M.Store) : M.Store 
 def emptyMembers (isTaken : Value M → Bool) : List (Value M) → List (Value M)
   | [] => []
   | v :: vs => (match isTaken v with | true => empty | false => v) :: emptyMembers isTaken vs
+
+/-- `emptyMembers` in a loop. -/
+def emptyMembersLoop (isTaken : Value M → Bool) (vs : List (Value M)) : List (Value M) :=
+  (vs.foldl (fun done v => (match isTaken v with | true => empty | false => v) :: done) []).reverse
+
+@[csimp] theorem emptyMembers_eq : @emptyMembers = @emptyMembersLoop := by
+  funext M isTaken vs
+  suffices h : ∀ done, vs.foldl (fun done v => (match isTaken v with | true => empty | false => v) :: done) done =
+      (emptyMembers isTaken vs).reverse ++ done by simp [emptyMembersLoop, h]
+  induction vs with
+  | nil => intro done; rfl
+  | cons v vs ih => intro done; rw [List.foldl_cons, ih, emptyMembers]; simp
 
 /-- "Replace the element of _set_.[[WeakSetData]] whose value is _value_ with an element whose value is ~empty~." -/
 def emptySet (isTaken : Value M → Bool) (r : Ref) (σ : M.Store) : M.Store :=

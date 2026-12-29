@@ -19,5 +19,8 @@ Compiled code is faster than its definition in one way that needs no entry here:
 - `Machine.run_eq`, for the walks of `Contains`, `ContainsArguments` and `AllPrivateIdentifiersValid` over a tree: `run` takes all steps of such a walk in one go, counts them, and comes to the same configuration;
 - `Utf16.ofUnits_eq` and `log2_eq_nat`, for packing code units and for the highest bit of a number;
 - `Raster.widen_eq` and `Raster.narrow_eq`, for the conversions between binary32 and binary64: a few operations on the bits, in the place of a mantissa and an exponent of any size.
+- a loop for each function that would take a stack frame for every element of a program's List or String (spec 011 FR17):
+  `Ecma.eq_eachOnto`, and the theorems `…_eq` beside functions named `…Loop` and `…ByLoop`, in `Ecma/`, `Ecma/Machine/`,
+  `EcmaEngine/`, `EcmaParse/Lex/Chars.lean`, `Host/Test/State.lean` and `Protocol/Json.lean`.
 
 Hardware floating point will come the same way (spec 012 DEC-1): since Lean 4.37 the arithmetic of `Float` has a logical model, so an exact operation can be proved equal to the hardware's instead of being replaced by it.

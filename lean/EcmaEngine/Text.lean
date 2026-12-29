@@ -31,6 +31,27 @@ def unitsOf : (n : Nat) → List Nat → List Nat
   | _, [] => []
   | n, p :: ps => Utf16.unpackOnto 8 (inFirst n) p (unitsOf (n - 256) ps)
 
+/-- `unitsOf` in a loop, over the pieces from the last to the first: `n` units come before the end of the first of `ps`, and `rest` are the units
+after it. -/
+def unitsLoop : (pieces : List (Nat × Nat)) → (rest : List Nat) → List Nat
+  | [], rest => rest
+  | (n, p) :: ps, rest => unitsLoop ps (Utf16.unpackOnto 8 (inFirst n) p rest)
+
+/-- Each piece with the number of units from its start on, the last one first. -/
+def withCounts : (done : List (Nat × Nat)) → (n : Nat) → List Nat → List (Nat × Nat)
+  | done, _, [] => done
+  | done, n, p :: ps => withCounts ((n, p) :: done) (n - 256) ps
+
+theorem unitsLoop_withCounts : ∀ (ps : List Nat) (n : Nat) (done : List (Nat × Nat)),
+    unitsLoop (withCounts done n ps) [] = unitsLoop done (unitsOf n ps)
+  | [], _, _ => by simp [withCounts, unitsOf]
+  | p :: ps, n, done => by rw [withCounts, unitsLoop_withCounts ps, unitsLoop, unitsOf]
+
+def unitsByLoop (n : Nat) (ps : List Nat) : List Nat := unitsLoop (withCounts [] n ps) []
+
+@[csimp] theorem unitsOf_eq : @unitsOf = @unitsByLoop := by
+  funext n ps; rw [unitsByLoop, unitsLoop_withCounts]; rfl
+
 end Text
 
 /-- A String of the exact model. -/

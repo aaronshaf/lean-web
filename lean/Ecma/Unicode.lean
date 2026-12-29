@@ -78,6 +78,24 @@ def lowercaseAfter : (before : List Nat) → List Nat → List Nat
     | true => 0x3C2 :: lowercaseAfter (c :: before) rest
     | false => U.lower c ++ lowercaseAfter (c :: before) rest
 
+/-- `lowercaseAfter` in a loop. -/
+def lowercaseLoop : (done before : List Nat) → List Nat → List Nat
+  | done, _, [] => done.reverse
+  | done, before, c :: rest => match Nat.beq c 0x3A3 && U.isNextToCased before && !U.isNextToCased rest with
+    | true => lowercaseLoop (0x3C2 :: done) (c :: before) rest
+    | false => lowercaseLoop ((U.lower c).reverseAux done) (c :: before) rest
+
+theorem lowercaseLoop_eq : ∀ rest done before : List Nat, U.lowercaseLoop done before rest = done.reverse ++ U.lowercaseAfter before rest
+  | [], done, _ => by simp [lowercaseLoop, lowercaseAfter]
+  | c :: rest, done, before => by
+    rw [lowercaseLoop, lowercaseAfter]
+    split <;> rw [lowercaseLoop_eq rest] <;> simp [List.reverseAux_eq]
+
+def lowercaseByLoop (before rest : List Nat) : List Nat := U.lowercaseLoop [] before rest
+
+@[csimp] theorem lowercaseAfter_eq : @lowercaseAfter = @lowercaseByLoop := by
+  funext U before rest; rw [lowercaseByLoop, lowercaseLoop_eq]; rfl
+
 /-- toLowercase(X) -/
 def toLowercase (text : List Nat) : List Nat := U.lowercaseAfter [] text
 
@@ -113,6 +131,26 @@ def insertMark (k c : Nat) : List (Nat × Nat) → List (Nat × Nat)
     | true => (k, c) :: (j, d) :: marks
     | false => (j, d) :: insertMark k c marks
 
+/-- `insertMark` in a loop: a character can have any number of marks after it. -/
+def insertMarkLoop (k c : Nat) : (done marks : List (Nat × Nat)) → List (Nat × Nat)
+  | done, [] => ((k, c) :: done).reverse
+  | done, (j, d) :: marks => match Nat.blt k j with
+    | true => done.reverseAux ((k, c) :: (j, d) :: marks)
+    | false => insertMarkLoop k c ((j, d) :: done) marks
+
+theorem insertMarkLoop_eq (k c : Nat) : ∀ marks done : List (Nat × Nat), insertMarkLoop k c done marks = done.reverse ++ insertMark k c marks
+  | [], done => by simp [insertMarkLoop, insertMark]
+  | (j, d) :: marks, done => by
+    rw [insertMarkLoop, insertMark]
+    split
+    · simp [List.reverseAux_eq]
+    · rw [insertMarkLoop_eq k c marks]; simp
+
+def insertMarkByLoop (k c : Nat) (marks : List (Nat × Nat)) : List (Nat × Nat) := insertMarkLoop k c [] marks
+
+@[csimp] theorem insertMark_eq : @insertMark = @insertMarkByLoop := by
+  funext k c marks; rw [insertMarkByLoop, insertMarkLoop_eq]; rfl
+
 /-- Canonical Ordering Algorithm (D109): "exchange the positions of the characters in each Reorderable Pair until the sequence
 contains no more Reorderable Pairs". Characters come with their combining classes; `marks` are those since the last
 starter, in order. -/
@@ -121,6 +159,24 @@ def reorder : (marks : List (Nat × Nat)) → List Nat → List (Nat × Nat)
   | marks, c :: cs => match U.combiningClass c with
     | 0 => marks ++ (0, c) :: reorder [] cs
     | k => reorder (insertMark k c marks) cs
+
+/-- `reorder` in a loop. -/
+def reorderLoop : (done marks : List (Nat × Nat)) → List Nat → List (Nat × Nat)
+  | done, marks, [] => done.reverseAux marks
+  | done, marks, c :: cs => match U.combiningClass c with
+    | 0 => reorderLoop ((0, c) :: marks.reverseAux done) [] cs
+    | k => reorderLoop done (insertMark k c marks) cs
+
+theorem reorderLoop_eq : ∀ (cs : List Nat) (done marks : List (Nat × Nat)), U.reorderLoop done marks cs = done.reverse ++ U.reorder marks cs
+  | [], done, marks => by simp [reorderLoop, reorder, List.reverseAux_eq]
+  | c :: cs, done, marks => by
+    rw [reorderLoop, reorder]
+    split <;> rw [reorderLoop_eq cs] <;> simp [List.reverseAux_eq]
+
+def reorderByLoop (marks : List (Nat × Nat)) (cs : List Nat) : List (Nat × Nat) := U.reorderLoop [] marks cs
+
+@[csimp] theorem reorder_eq : @reorder = @reorderByLoop := by
+  funext U marks cs; rw [reorderByLoop, reorderLoop_eq]; rfl
 
 /-- The Primary Composite that is canonically equivalent to <L, C> (D114), with Hangul Syllable Composition (§3.12). -/
 def compositeOf (l c : Nat) : Option Nat :=
@@ -148,11 +204,55 @@ def composeAfter (l : Nat) : (passed : List Nat) → (last : Option Nat) → Lis
       | 0 => l :: passed.reverse ++ composeAfter c [] none rest
       | k + 1 => composeAfter l (c :: passed) (some (k + 1)) rest
 
+/-- `composeAfter` in a loop. -/
+def composeLoop (l : Nat) : (done passed : List Nat) → (last : Option Nat) → List (Nat × Nat) → List Nat
+  | done, passed, _, [] => done.reverseAux (l :: passed.reverse)
+  | done, passed, last, (k, c) :: rest =>
+    let isBlocked := match last with
+      | none => false
+      | some j => Nat.beq j 0 || Nat.ble k j
+    match isBlocked, U.compositeOf l c with
+    | false, some p => composeLoop p done passed last rest
+    | _, _ => match k with
+      | 0 => composeLoop c (passed ++ l :: done) [] none rest
+      | k + 1 => composeLoop l done (c :: passed) (some (k + 1)) rest
+
+theorem composeLoop_eq : ∀ (rest : List (Nat × Nat)) (l : Nat) (done passed : List Nat) (last : Option Nat),
+    U.composeLoop l done passed last rest = done.reverse ++ U.composeAfter l passed last rest
+  | [], l, done, passed, _ => by simp [composeLoop, composeAfter, List.reverseAux_eq]
+  | (k, c) :: rest, l, done, passed, last => by
+    unfold composeLoop composeAfter
+    dsimp only
+    split
+    · exact composeLoop_eq rest ..
+    · split <;> rw [composeLoop_eq rest] <;> simp
+
+def composeByLoop (l : Nat) (passed : List Nat) (last : Option Nat) (rest : List (Nat × Nat)) : List Nat := U.composeLoop l [] passed last rest
+
+@[csimp] theorem composeAfter_eq : @composeAfter = @composeByLoop := by
+  funext U l passed last rest; rw [composeByLoop, composeLoop_eq]; rfl
+
 /-- `composeAfter` from the first starter on. -/
 def compose : List (Nat × Nat) → List Nat
   | [] => []
   | (0, c) :: rest => U.composeAfter c [] none rest
   | (_, c) :: rest => c :: compose rest
+
+/-- `compose` in a loop: the marks before the first starter stay. -/
+def composeAllLoop : (done : List Nat) → List (Nat × Nat) → List Nat
+  | done, [] => done.reverse
+  | done, (0, c) :: rest => done.reverseAux (U.composeAfter c [] none rest)
+  | done, (_, c) :: rest => composeAllLoop (c :: done) rest
+
+theorem composeAllLoop_eq : ∀ (rest : List (Nat × Nat)) (done : List Nat), U.composeAllLoop done rest = done.reverse ++ U.compose rest
+  | [], done => by simp [composeAllLoop, compose]
+  | (0, c) :: rest, done => by simp [composeAllLoop, compose, List.reverseAux_eq]
+  | (k + 1, c) :: rest, done => by rw [composeAllLoop, compose, composeAllLoop_eq rest] <;> simp
+
+def composeAllByLoop (rest : List (Nat × Nat)) : List Nat := U.composeAllLoop [] rest
+
+@[csimp] theorem compose_eq : @compose = @composeAllByLoop := by
+  funext U rest; rw [composeAllByLoop, composeAllLoop_eq]; rfl
 
 /-- The normalization form of a text (D118 to D121): with compatibility mappings for NFKC and NFKD, composed for NFC and
 NFKC. -/

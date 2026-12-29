@@ -27,6 +27,24 @@ def allElems (σ : M.Store) : List (Value M) → Option (List (Value M))
     | none => none
   | _ => none
 
+/-- `allElems` in a loop. -/
+def allElemsLoop (σ : M.Store) : (done : List (Value M)) → List (Value M) → Option (List (Value M))
+  | done, [] => some done.reverse
+  | done, .list r :: args => allElemsLoop σ ((M.elems σ r).reverseAux done) args
+  | _, _ => none
+
+theorem allElemsLoop_eq (σ : M.Store) : ∀ (args done : List (Value M)), allElemsLoop σ done args = (allElems σ args).map (done.reverse ++ ·)
+  | [], done => by simp [allElemsLoop, allElems]
+  | v :: args, done => by
+    cases v <;> first
+      | rfl
+      | (rw [allElemsLoop, allElems, allElemsLoop_eq]; cases allElems σ args <;> simp [List.reverseAux_eq])
+
+def allElemsByLoop (σ : M.Store) (args : List (Value M)) : Option (List (Value M)) := allElemsLoop σ [] args
+
+@[csimp] theorem allElems_eq : @allElems = @allElemsByLoop := by
+  funext M σ args; rw [allElemsByLoop, allElemsLoop_eq]; cases allElems σ args <;> rfl
+
 /-- A new List with the elements of `r`, and then `vs`. -/
 def extended (r : Ref) (vs : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match M.alloc σ n%"List" [] with
@@ -120,6 +138,34 @@ def insertBy (σ : M.Store) (f : Name) (k : Int) (v : Value M) : List (Value M) 
     | _ => none
   | _ => none
 
+/-- `insertBy` in a loop. -/
+def insertByLoop (σ : M.Store) (f : Name) (k : Int) (v : Value M) : (done vs : List (Value M)) → Option (List (Value M))
+  | done, [] => some (v :: done).reverse
+  | done, .record s :: vs => match M.field σ s f with
+    | .math (.int m) => match decide (k < m) with
+      | true => some (done.reverseAux (v :: .record s :: vs))
+      | false => insertByLoop σ f k v (.record s :: done) vs
+    | _ => none
+  | _, _ => none
+
+theorem insertByLoop_eq (σ : M.Store) (f : Name) (k : Int) (v : Value M) : ∀ (vs done : List (Value M)),
+    insertByLoop σ f k v done vs = (insertBy σ f k v vs).map (done.reverse ++ ·)
+  | [], done => by simp [insertByLoop, insertBy]
+  | w :: vs, done => by
+    cases w <;> first
+      | rfl
+      | (rw [insertByLoop, insertBy]
+         split
+         · split
+           · simp [List.reverseAux_eq]
+           · rw [insertByLoop_eq σ f k v vs]; cases insertBy σ f k v vs <;> simp
+         · rfl)
+
+def insertByByLoop (σ : M.Store) (f : Name) (k : Int) (v : Value M) (vs : List (Value M)) : Option (List (Value M)) := insertByLoop σ f k v [] vs
+
+@[csimp] theorem insertBy_eq : @insertBy = @insertByByLoop := by
+  funext M σ f k v vs; rw [insertByByLoop, insertByLoop_eq]; cases insertBy σ f k v vs <;> rfl
+
 /-- Records sorted by an integer field, among those of `sorted`. -/
 def sortRecords (σ : M.Store) (f : Name) : List (Value M) → (sorted : List (Value M)) → Option (List (Value M))
   | [], sorted => some sorted
@@ -158,6 +204,23 @@ def indexOf (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M)
     | true => count is ws + 1
     | false => count is ws
 
+/-- `count` in a loop. -/
+@[specialize] def countLoop (is : Value M → Bool) (ws : List (Value M)) : Nat :=
+  ws.foldl (fun n w => match is w with | true => n + 1 | false => n) 0
+
+@[csimp] theorem count_eq : @count = @countLoop := by
+  funext M is ws
+  suffices h : ∀ n, ws.foldl (fun n w => match is w with | true => n + 1 | false => n) n = n + count is ws by
+    rw [countLoop, h 0, Nat.zero_add]
+  induction ws with
+  | nil => intro n; rfl
+  | cons w ws ih =>
+    intro n
+    rw [List.foldl_cons, ih, count]
+    cases is w
+    · rfl
+    · exact Nat.add_right_comm n 1 (count is ws)
+
 def occurrences (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | .list r :: v :: more => pure (nat (count (sameIn (!more.isEmpty) v) (M.elems σ r))) σ
@@ -169,6 +232,22 @@ def pairs : List (Name × Value M) → M.Store → List (Value M) × M.Store
   | (f, v) :: fs, σ => match M.alloc σ n%"List" [] with
     | (r, σ) => match pairs fs (M.setElems σ r [.enum f, v]) with
       | (vs, σ) => (.list r :: vs, σ)
+
+/-- `pairs` in a loop. -/
+def pairsLoop : (done : List (Value M)) → List (Name × Value M) → M.Store → List (Value M) × M.Store
+  | done, [], σ => (done.reverse, σ)
+  | done, (f, v) :: fs, σ => match M.alloc σ n%"List" [] with
+    | (r, σ) => pairsLoop (.list r :: done) fs (M.setElems σ r [.enum f, v])
+
+theorem pairsLoop_eq : ∀ (fs : List (Name × Value M)) (done : List (Value M)) (σ : M.Store),
+    pairsLoop done fs σ = (done.reverse ++ (pairs fs σ).1, (pairs fs σ).2)
+  | [], done, σ => by simp [pairsLoop, pairs]
+  | (f, v) :: fs, done, σ => by simp [pairsLoop, pairs, pairsLoop_eq fs]
+
+def pairsByLoop (fs : List (Name × Value M)) (σ : M.Store) : List (Value M) × M.Store := pairsLoop [] fs σ
+
+@[csimp] theorem pairs_eq : @pairs = @pairsByLoop := by
+  funext M fs σ; rw [pairsByLoop, pairsLoop_eq]; rfl
 
 def entries (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with

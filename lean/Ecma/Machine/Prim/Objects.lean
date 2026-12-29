@@ -367,6 +367,26 @@ def insertIndex (n : Nat) (k : Value M) : List (Nat × Value M) → List (Nat ×
     | true => (n, k) :: (m, j) :: rest
     | false => (m, j) :: insertIndex n k rest
 
+/-- `insertIndex` in a loop. -/
+def insertIndexLoop (n : Nat) (k : Value M) : (done ks : List (Nat × Value M)) → List (Nat × Value M)
+  | done, [] => ((n, k) :: done).reverse
+  | done, (m, j) :: rest => match Nat.ble m n with
+    | true => done.reverseAux ((n, k) :: (m, j) :: rest)
+    | false => insertIndexLoop n k ((m, j) :: done) rest
+
+theorem insertIndexLoop_eq (n : Nat) (k : Value M) : ∀ done ks : List (Nat × Value M), insertIndexLoop n k done ks = done.reverse ++ insertIndex n k ks
+  | done, [] => by simp [insertIndexLoop, insertIndex]
+  | done, (m, j) :: rest => by
+    rw [insertIndexLoop, insertIndex]
+    split
+    · simp [List.reverseAux_eq]
+    · rw [insertIndexLoop_eq]; simp
+
+def insertIndexByLoop (n : Nat) (k : Value M) (ks : List (Nat × Value M)) : List (Nat × Value M) := insertIndexLoop n k [] ks
+
+@[csimp] theorem insertIndex_eq : @insertIndex = @insertIndexByLoop := by
+  funext M n k ks; rw [insertIndexByLoop, insertIndexLoop_eq]; rfl
+
 /-- The array indices among the keys, the largest first, in front of `acc`. -/
 def indexKeys : List (Key M.toSorts) → (acc : List (Nat × Value M)) → List (Nat × Value M)
   | [], acc => acc
@@ -393,6 +413,26 @@ def stringKeys : List (Key M.toSorts) → List (Value M)
     | some _ => stringKeys ks
     | none => .str s :: stringKeys ks
 
+/-- `stringKeys` in a loop. -/
+def stringKeysLoop : (done : List (Value M)) → List (Key M.toSorts) → List (Value M)
+  | done, [] => done.reverse
+  | done, .sym _ :: ks => stringKeysLoop done ks
+  | done, .str s :: ks => match arrayIndex? s with
+    | some _ => stringKeysLoop done ks
+    | none => stringKeysLoop (.str s :: done) ks
+
+theorem stringKeysLoop_eq : ∀ (done : List (Value M)) (ks : List (Key M.toSorts)), stringKeysLoop done ks = done.reverse ++ stringKeys ks
+  | done, [] => by simp [stringKeysLoop, stringKeys]
+  | done, .sym _ :: ks => by rw [stringKeysLoop, stringKeys, stringKeysLoop_eq]
+  | done, .str s :: ks => by
+    rw [stringKeysLoop, stringKeys]
+    split <;> rw [stringKeysLoop_eq] <;> simp
+
+def stringKeysByLoop (ks : List (Key M.toSorts)) : List (Value M) := stringKeysLoop [] ks
+
+@[csimp] theorem stringKeys_eq : @stringKeys = @stringKeysByLoop := by
+  funext M ks; rw [stringKeysByLoop, stringKeysLoop_eq]; rfl
+
 def ownStringKeys (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.obj o] => newList (stringKeys (M.propKeys σ o)) σ
@@ -403,6 +443,22 @@ def symbolKeys : List (Key M.toSorts) → List (Value M)
   | [] => []
   | .sym r :: ks => .sym r :: symbolKeys ks
   | .str _ :: ks => symbolKeys ks
+
+/-- `symbolKeys` in a loop. -/
+def symbolKeysLoop : (done : List (Value M)) → List (Key M.toSorts) → List (Value M)
+  | done, [] => done.reverse
+  | done, .sym r :: ks => symbolKeysLoop (.sym r :: done) ks
+  | done, .str _ :: ks => symbolKeysLoop done ks
+
+theorem symbolKeysLoop_eq : ∀ (done : List (Value M)) (ks : List (Key M.toSorts)), symbolKeysLoop done ks = done.reverse ++ symbolKeys ks
+  | done, [] => by simp [symbolKeysLoop, symbolKeys]
+  | done, .sym r :: ks => by rw [symbolKeysLoop, symbolKeys, symbolKeysLoop_eq]; simp
+  | done, .str _ :: ks => by rw [symbolKeysLoop, symbolKeys, symbolKeysLoop_eq]
+
+def symbolKeysByLoop (ks : List (Key M.toSorts)) : List (Value M) := symbolKeysLoop [] ks
+
+@[csimp] theorem symbolKeys_eq : @symbolKeys = @symbolKeysByLoop := by
+  funext M ks; rw [symbolKeysByLoop, symbolKeysLoop_eq]; rfl
 
 def ownSymbolKeys (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with

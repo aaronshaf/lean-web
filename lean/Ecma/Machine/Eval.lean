@@ -406,6 +406,27 @@ def codePointsIn (σ : M.Store) : List (Value M) → Option (List Nat)
     | some a, some b => some (a ++ b)
     | _, _ => none
 
+/-- `codePointsIn` in a loop. -/
+def codePointsInLoop (σ : M.Store) : (done : List Nat) → List (Value M) → Option (List Nat)
+  | done, [] => some done.reverse
+  | done, v :: vs => match Prim.characterNumbers σ v with
+    | some a => codePointsInLoop σ (a.reverseAux done) vs
+    | none => none
+
+theorem codePointsInLoop_eq (σ : M.Store) : ∀ (vs : List (Value M)) (done : List Nat),
+    codePointsInLoop σ done vs = (codePointsIn σ vs).map (done.reverse ++ ·)
+  | [], done => by simp [codePointsInLoop, codePointsIn]
+  | v :: vs, done => by
+    rw [codePointsInLoop, codePointsIn]
+    cases Prim.characterNumbers σ v with
+    | none => rfl
+    | some a => simp only [codePointsInLoop_eq σ vs]; cases codePointsIn σ vs <;> simp [List.reverseAux_eq]
+
+def codePointsInByLoop (σ : M.Store) (vs : List (Value M)) : Option (List Nat) := codePointsInLoop σ [] vs
+
+@[csimp] theorem codePointsIn_eq : @codePointsIn = @codePointsInByLoop := by
+  funext M σ vs; rw [codePointsInByLoop, codePointsInLoop_eq]; cases codePointsIn σ vs <;> rfl
+
 /-- What is true of the nodes around a Parse Node, the closest first. -/
 def aroundIs (σ : M.Store) (t : Ref) (n : ParseNode) (f : List ParseNode → Bool) : Except Fault Bool :=
   match Prim.around σ t n with
@@ -863,6 +884,25 @@ def earlyErrorClosures (P : Program) (tree : Ref) : List ParseNode → List (Val
   | n :: ns => match P.earlyErrors.find? n.alt with
     | some rs => closuresFor tree n rs ++ earlyErrorClosures P tree ns
     | none => earlyErrorClosures P tree ns
+
+/-- `earlyErrorClosures` in a loop: a text can have millions of Parse Nodes. -/
+def earlyLoop (P : Program) (tree : Ref) : (done : List (Value M)) → List ParseNode → List (Value M)
+  | done, [] => done.reverse
+  | done, n :: ns => match P.earlyErrors.find? n.alt with
+    | some rs => earlyLoop P tree ((closuresFor tree n rs).reverseAux done) ns
+    | none => earlyLoop P tree done ns
+
+theorem earlyLoop_eq (P : Program) (tree : Ref) : ∀ (ns : List ParseNode) (done : List (Value M)),
+    earlyLoop P tree done ns = done.reverse ++ earlyErrorClosures P tree ns
+  | [], done => by simp [earlyLoop, earlyErrorClosures]
+  | n :: ns, done => by
+    rw [earlyLoop, earlyErrorClosures]
+    split <;> rw [earlyLoop_eq P tree ns] <;> simp [List.reverseAux_eq]
+
+def earlyByLoop (P : Program) (tree : Ref) (ns : List ParseNode) : List (Value M) := earlyLoop P tree [] ns
+
+@[csimp] theorem earlyErrorClosures_eq : @earlyErrorClosures = @earlyByLoop := by
+  funext M P tree ns; rw [earlyByLoop, earlyLoop_eq]; rfl
 
 /-- The early error rules of a parsed text. -/
 def earlyErrorsOf (P : Program) : Res M (Value M) → Res M (Value M)

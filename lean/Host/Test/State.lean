@@ -104,6 +104,27 @@ def characters : List Nat → List Char
       Char.ofNat (0x10000 + (u - 0xD800) * 0x400 + (v - 0xDC00)) :: characters us
     else Char.ofNat (if Nat.ble 0xD800 u && Nat.ble u 0xDFFF then 0xFFFD else u) :: characters (v :: us)
 
+/-- `characters` in a loop. -/
+def charactersLoop : (done : List Char) → List Nat → List Char
+  | done, [] => done.reverse
+  | done, [u] => (Char.ofNat (if Nat.ble 0xD800 u && Nat.ble u 0xDFFF then 0xFFFD else u) :: done).reverse
+  | done, u :: v :: us =>
+    if Nat.ble 0xD800 u && Nat.ble u 0xDBFF && Nat.ble 0xDC00 v && Nat.ble v 0xDFFF then
+      charactersLoop (Char.ofNat (0x10000 + (u - 0xD800) * 0x400 + (v - 0xDC00)) :: done) us
+    else charactersLoop (Char.ofNat (if Nat.ble 0xD800 u && Nat.ble u 0xDFFF then 0xFFFD else u) :: done) (v :: us)
+
+theorem charactersLoop_eq : ∀ (done : List Char) (us : List Nat), charactersLoop done us = done.reverse ++ characters us
+  | done, [] => by simp [charactersLoop, characters]
+  | done, [u] => by simp [charactersLoop, characters]
+  | done, u :: v :: us => by
+    rw [charactersLoop, characters]
+    split <;> rw [charactersLoop_eq] <;> simp
+
+def charactersByLoop (us : List Nat) : List Char := charactersLoop [] us
+
+@[csimp] theorem characters_eq : @characters = @charactersByLoop := by
+  funext us; rw [charactersByLoop, charactersLoop_eq]; rfl
+
 /-- A String as text. -/
 def textOf (s : M.Str) : String := .ofList (characters (M.strUnits s))
 
@@ -172,6 +193,22 @@ def reportError (error : Value M) : Op M (State M) := fun step σ s =>
 def parts : (path part : List Nat) → List (List Nat)
   | [], part => [part.reverse]
   | u :: us, part => if Nat.beq u 0x2F then part.reverse :: parts us [] else parts us (u :: part)
+
+/-- `parts` in a loop. -/
+def partsLoop : (done : List (List Nat)) → (path part : List Nat) → List (List Nat)
+  | done, [], part => (part.reverse :: done).reverse
+  | done, u :: us, part => if Nat.beq u 0x2F then partsLoop (part.reverse :: done) us [] else partsLoop done us (u :: part)
+
+theorem partsLoop_eq : ∀ (path : List Nat) (done : List (List Nat)) (part : List Nat), partsLoop done path part = done.reverse ++ parts path part
+  | [], done, part => by simp [partsLoop, parts]
+  | u :: us, done, part => by
+    rw [partsLoop, parts]
+    split <;> rw [partsLoop_eq us] <;> simp
+
+def partsByLoop (path part : List Nat) : List (List Nat) := partsLoop [] path part
+
+@[csimp] theorem parts_eq : @parts = @partsByLoop := by
+  funext path part; rw [partsByLoop, partsLoop_eq]; rfl
 
 /-- Go from the directory `dir`, whose parts are latest first, along a path: `.` stays and `..` goes up, but
 not out of the root, whose only part is empty. -/
@@ -301,6 +338,27 @@ def takeFirst {α : Type} (p : α → Bool) : List α → Option (α × List α)
     | true => some (a, as)
     | false => (takeFirst p as).map fun (b, bs) => (b, a :: bs)
 
+/-- `takeFirst` in a loop. -/
+@[specialize] def takeFirstLoop {α : Type} (p : α → Bool) : (done : List α) → List α → Option (α × List α)
+  | _, [] => none
+  | done, a :: as => match p a with
+    | true => some (a, done.reverseAux as)
+    | false => takeFirstLoop p (a :: done) as
+
+theorem takeFirstLoop_eq {α : Type} (p : α → Bool) : ∀ (as done : List α),
+    takeFirstLoop p done as = (takeFirst p as).map fun (b, bs) => (b, done.reverse ++ bs)
+  | [], _ => rfl
+  | a :: as, done => by
+    rw [takeFirstLoop, takeFirst]
+    split
+    · simp [List.reverseAux_eq]
+    · rw [takeFirstLoop_eq p as]; cases takeFirst p as <;> simp
+
+@[specialize] def takeFirstByLoop {α : Type} (p : α → Bool) (as : List α) : Option (α × List α) := takeFirstLoop p [] as
+
+@[csimp] theorem takeFirst_eq : @takeFirst = @takeFirstByLoop := by
+  funext α p as; rw [takeFirstByLoop, takeFirstLoop_eq]; cases takeFirst p as <;> rfl
+
 /-- `HostRetrieve ( _AR_ )`: waits for a broadcast, which is a Record with the fields [[Buffer]] and [[Value]]. The agent goes
 on because of the one that sent it, too. -/
 def retrieve (AR : Value M) : Op M (State M) := fun step σ s =>
@@ -386,6 +444,22 @@ def firstDue (k : Nat) : List (Timer M) → Option (Timer M)
       | false => some t
     | true, none => some t
     | false, u => u
+
+/-- `firstDue` in a loop, from the last one on: `u` is the first that is due of those after. -/
+def firstDueLoop (k : Nat) (ts : List (Timer M)) : Option (Timer M) :=
+  ts.reverse.foldl (init := none) fun u t => match Nat.beq t.agent k, u with
+    | true, some u => match Nat.blt u.due t.due with
+      | true => some u
+      | false => some t
+    | true, none => some t
+    | false, u => u
+
+@[csimp] theorem firstDue_eq : @firstDue = @firstDueLoop := by
+  funext M k ts
+  rw [firstDueLoop, List.foldl_reverse]
+  induction ts with
+  | nil => rfl
+  | cons t ts ih => rw [firstDue, List.foldr_cons, ← ih]
 
 /-- Whether an agent waits for a promise that `Atomics.waitAsync` gave: a Waiter Record of it whose [[PromiseCapability]] is
 not ~blocking~ (§25.4.1). -/

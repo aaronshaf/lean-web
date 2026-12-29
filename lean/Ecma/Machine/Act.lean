@@ -50,6 +50,26 @@ def prepend (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) :
     | true => ws
     | false => w :: without is ws
 
+/-- `without` in a loop. -/
+@[specialize] def withoutLoop (is : Value M → Bool) : (done ws : List (Value M)) → List (Value M)
+  | done, [] => done.reverse
+  | done, w :: ws => match is w with
+    | true => done.reverseAux ws
+    | false => withoutLoop is (w :: done) ws
+
+theorem withoutLoop_eq (is : Value M → Bool) : ∀ ws done : List (Value M), withoutLoop is done ws = done.reverse ++ without is ws
+  | [], done => by simp [withoutLoop, without]
+  | w :: ws, done => by
+    rw [withoutLoop, without]
+    split
+    · simp [List.reverseAux_eq]
+    · rw [withoutLoop_eq is ws]; simp
+
+@[specialize] def withoutByLoop (is : Value M → Bool) (ws : List (Value M)) : List (Value M) := withoutLoop is [] ws
+
+@[csimp] theorem without_eq : @without = @withoutByLoop := by
+  funext M is ws; rw [withoutByLoop, withoutLoop_eq]; rfl
+
 def remove (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | v :: .list r :: more => .ok (M.setElems σ r (without (sameIn (!more.isEmpty) v) (M.elems σ r))) cx
@@ -76,6 +96,27 @@ def removeLast (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref
     | true => w :: xs
     | false => x :: replaced is w xs
 
+/-- `replaced` in a loop. -/
+@[specialize] def replacedLoop (is : Value M → Bool) (w : Value M) : (done xs : List (Value M)) → List (Value M)
+  | done, [] => done.reverse
+  | done, x :: xs => match is x with
+    | true => done.reverseAux (w :: xs)
+    | false => replacedLoop is w (x :: done) xs
+
+theorem replacedLoop_eq (is : Value M → Bool) (w : Value M) : ∀ xs done : List (Value M),
+    replacedLoop is w done xs = done.reverse ++ replaced is w xs
+  | [], done => by simp [replacedLoop, replaced]
+  | x :: xs, done => by
+    rw [replacedLoop, replaced]
+    split
+    · simp [List.reverseAux_eq]
+    · rw [replacedLoop_eq is w xs]; simp
+
+@[specialize] def replacedByLoop (is : Value M → Bool) (w : Value M) (xs : List (Value M)) : List (Value M) := replacedLoop is w [] xs
+
+@[csimp] theorem replaced_eq : @replaced = @replacedByLoop := by
+  funext M is w xs; rw [replacedByLoop, replacedLoop_eq]; rfl
+
 def replace (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | v :: .list r :: w :: more => .ok (M.setElems σ r (replaced (sameIn (!more.isEmpty) v) w (M.elems σ r))) cx
@@ -88,6 +129,22 @@ def inserted (v : Value M) : (i : Nat) → List (Value M) → Option (List (Valu
   | i + 1, w :: ws => match inserted v i ws with
     | some ws => some (w :: ws)
     | none => none
+
+/-- `inserted` in a loop. -/
+def insertedLoop (v : Value M) : (done : List (Value M)) → (i : Nat) → List (Value M) → Option (List (Value M))
+  | done, 0, ws => some (done.reverseAux (v :: ws))
+  | _, _ + 1, [] => none
+  | done, i + 1, w :: ws => insertedLoop v (w :: done) i ws
+
+theorem insertedLoop_eq (v : Value M) : ∀ (i : Nat) (ws done : List (Value M)), insertedLoop v done i ws = (inserted v i ws).map (done.reverse ++ ·)
+  | 0, ws, done => by simp [insertedLoop, inserted, List.reverseAux_eq]
+  | _ + 1, [], _ => rfl
+  | i + 1, w :: ws, done => by rw [insertedLoop, inserted, insertedLoop_eq v i ws]; cases inserted v i ws <;> simp
+
+def insertedByLoop (v : Value M) (i : Nat) (ws : List (Value M)) : Option (List (Value M)) := insertedLoop v [] i ws
+
+@[csimp] theorem inserted_eq : @inserted = @insertedByLoop := by
+  funext M v i ws; rw [insertedByLoop, insertedLoop_eq]; cases inserted v i ws <;> rfl
 
 def insertAt (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with

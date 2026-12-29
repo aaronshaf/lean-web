@@ -52,6 +52,35 @@ def combineFrom (f : Bool → Bool → Bool) : (fuel : Nat) → (x y : Bool) →
     | false, true => change (f x y) (f x (!y)) q (combineFrom f fuel x (!y) (p :: ps) qs)
     | false, false => change (f x y) (f (!x) (!y)) p (combineFrom f fuel (!x) (!y) ps qs)
 
+/-- `combineFrom` in a loop: a class can have as many places as there are characters. -/
+def combineLoop (f : Bool → Bool → Bool) : (done : Chars) → (fuel : Nat) → (x y : Bool) → Chars → Chars → Chars
+  | done, 0, _, _, _, _ => done.reverse
+  | done, _ + 1, _, _, [], [] => done.reverse
+  | done, fuel + 1, x, y, p :: ps, [] => combineLoop f (change (f x y) (f (!x) y) p done) fuel (!x) y ps []
+  | done, fuel + 1, x, y, [], q :: qs => combineLoop f (change (f x y) (f x (!y)) q done) fuel x (!y) [] qs
+  | done, fuel + 1, x, y, p :: ps, q :: qs => match Nat.blt p q, Nat.blt q p with
+    | true, _ => combineLoop f (change (f x y) (f (!x) y) p done) fuel (!x) y ps (q :: qs)
+    | false, true => combineLoop f (change (f x y) (f x (!y)) q done) fuel x (!y) (p :: ps) qs
+    | false, false => combineLoop f (change (f x y) (f (!x) (!y)) p done) fuel (!x) (!y) ps qs
+
+theorem reverse_change (a b : Bool) (p : Nat) (done rest : Chars) : (change a b p done).reverse ++ rest = done.reverse ++ change a b p rest := by
+  unfold change; split <;> simp
+
+theorem combineLoop_eq (f : Bool → Bool → Bool) : ∀ (fuel : Nat) (done : Chars) (x y : Bool) (s t : Chars),
+    combineLoop f done fuel x y s t = done.reverse ++ combineFrom f fuel x y s t
+  | 0, done, _, _, _, _ => by simp [combineLoop, combineFrom]
+  | _ + 1, done, _, _, [], [] => by simp [combineLoop, combineFrom]
+  | fuel + 1, done, x, y, p :: ps, [] => by rw [combineLoop, combineFrom, combineLoop_eq f fuel, reverse_change]
+  | fuel + 1, done, x, y, [], q :: qs => by rw [combineLoop, combineFrom, combineLoop_eq f fuel, reverse_change]
+  | fuel + 1, done, x, y, p :: ps, q :: qs => by
+    rw [combineLoop, combineFrom]
+    split <;> rw [combineLoop_eq f fuel, reverse_change]
+
+def combineByLoop (f : Bool → Bool → Bool) (fuel : Nat) (x y : Bool) (s t : Chars) : Chars := combineLoop f [] fuel x y s t
+
+@[csimp] theorem combineFrom_eq : @combineFrom = @combineByLoop := by
+  funext f fuel x y s t; rw [combineByLoop, combineLoop_eq]; rfl
+
 /-- The characters for which `f` of the memberships in two sets is true. `f false false` has to be false: characters without
 a bound are in no set. -/
 def combine (f : Bool → Bool → Bool) (s t : Chars) : Chars := combineFrom f (s.length + t.length) false false s t
@@ -65,10 +94,38 @@ def toList : Chars → List Nat
   | p :: q :: ps => List.range' p (q - p) ++ toList ps
   | _ => []
 
+/-- `toList` in a loop. -/
+def toListLoop : (done : List Nat) → Chars → List Nat
+  | done, p :: q :: ps => toListLoop ((List.range' p (q - p)).reverseAux done) ps
+  | done, _ => done.reverse
+
+theorem toListLoop_eq : ∀ (done : List Nat) (s : Chars), toListLoop done s = done.reverse ++ toList s
+  | done, p :: q :: ps => by rw [toListLoop, toList, toListLoop_eq]; simp [List.reverseAux_eq]
+  | done, [] | done, [_] => by simp [toListLoop, toList]
+
+def toListByLoop (s : Chars) : List Nat := toListLoop [] s
+
+@[csimp] theorem toList_eq : @toList = @toListByLoop := by
+  funext s; rw [toListByLoop, toListLoop_eq]; rfl
+
 /-- How many characters a set has. -/
 def size : Chars → Nat
   | p :: q :: ps => (q - p) + size ps
   | _ => 0
+
+/-- `size` in a loop. -/
+def sizeLoop : (n : Nat) → Chars → Nat
+  | n, p :: q :: ps => sizeLoop (n + (q - p)) ps
+  | n, _ => n
+
+theorem sizeLoop_eq : ∀ (n : Nat) (s : Chars), sizeLoop n s = n + size s
+  | n, p :: q :: ps => by rw [sizeLoop, size, sizeLoop_eq, Nat.add_assoc]
+  | n, [] | n, [_] => rfl
+
+def sizeByLoop (s : Chars) : Nat := sizeLoop 0 s
+
+@[csimp] theorem size_eq : @size = @sizeByLoop := by
+  funext s; rw [sizeByLoop, sizeLoop_eq, Nat.zero_add]
 
 /-- The set of characters in increasing order. -/
 def ofOrdered : List Nat → Chars
@@ -78,6 +135,24 @@ def ofOrdered : List Nat → Chars
     | p :: ps => match Nat.beq p (c + 1) with
       | true => c :: ps
       | false => c :: (c + 1) :: p :: ps
+
+/-- One character more, before the others: what `ofOrdered` does with each. -/
+def before (c : Nat) (s : Chars) : Chars :=
+  match s with
+  | [] => [c, c + 1]
+  | p :: ps => match Nat.beq p (c + 1) with
+    | true => c :: ps
+    | false => c :: (c + 1) :: p :: ps
+
+/-- `ofOrdered` in a loop, from the last character on. -/
+def ofOrderedLoop (cs : List Nat) : Chars := cs.reverse.foldl (fun s c => before c s) []
+
+@[csimp] theorem ofOrdered_eq : @ofOrdered = @ofOrderedLoop := by
+  funext cs
+  rw [ofOrderedLoop, List.foldl_reverse]
+  induction cs with
+  | nil => rfl
+  | cons c cs ih => rw [List.foldr_cons, ← ih, ofOrdered]; rfl
 
 /-! ## What the operations are -/
 
@@ -532,6 +607,30 @@ def insert (s : List Nat) : List (List Nat) → List (List Nat)
     | false => match Nat.blt t.length s.length || (Nat.beq t.length s.length && before s t) with
       | true => s :: t :: ts
       | false => t :: insert s ts
+
+/-- `insert` in a loop. -/
+def insertLoop (s : List Nat) : (done ts : List (List Nat)) → List (List Nat)
+  | done, [] => (s :: done).reverse
+  | done, t :: ts => match sameSequence s t with
+    | true => done.reverseAux (t :: ts)
+    | false => match Nat.blt t.length s.length || (Nat.beq t.length s.length && before s t) with
+      | true => done.reverseAux (s :: t :: ts)
+      | false => insertLoop s (t :: done) ts
+
+theorem insertLoop_eq (s : List Nat) : ∀ ts done : List (List Nat), insertLoop s done ts = done.reverse ++ insert s ts
+  | [], done => by simp [insertLoop, insert]
+  | t :: ts, done => by
+    rw [insertLoop, insert]
+    split
+    · simp [List.reverseAux_eq]
+    · split
+      · simp [List.reverseAux_eq]
+      · rw [insertLoop_eq s ts]; simp
+
+def insertByLoop (s : List Nat) (ts : List (List Nat)) : List (List Nat) := insertLoop s [] ts
+
+@[csimp] theorem insert_eq : @insert = @insertByLoop := by
+  funext s ts; rw [insertByLoop, insertLoop_eq]; rfl
 
 /-- "the empty CharSet" -/
 def empty : CharSet := ⟨[], []⟩

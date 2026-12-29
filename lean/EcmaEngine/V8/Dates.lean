@@ -126,6 +126,42 @@ def tokens (spaces : Chars) : (fuel : Nat) → List Nat → List Token
         | true => .space :: tokens spaces fuel cs
         | false => .unknown :: tokens spaces fuel cs
 
+/-- `tokens` in a loop. -/
+def tokensLoop (spaces : Chars) : (done : List Token) → (fuel : Nat) → List Nat → List Token
+  | done, 0, _ => done.reverse
+  | done, _, [] => done.reverse
+  | done, fuel + 1, c :: cs => match c with
+    | 0 => done.reverse
+    | 0x3A | 0x2D | 0x2B | 0x2E | 0x29 => tokensLoop spaces (.symbol c :: done) fuel cs
+    | 0x28 => tokensLoop spaces (.unknown :: done) fuel (afterParentheses 0 (c :: cs))
+    | _ => match isDigit c, isLetter spaces c with
+      | true, _ => match numeral 0 0 0 (c :: cs) with
+        | ((v, n), cs) => tokensLoop spaces (.number v n :: done) fuel cs
+      | false, true => match letters spaces 0 (c :: cs) with
+        | (n, rest) => tokensLoop spaces (.word (meaning (firstLetters n (c :: cs)) n) n :: done) fuel rest
+      | false, false => match isSpace spaces c || Nat.beq c 0x0A || Nat.beq c 0x0D with
+        | true => tokensLoop spaces (.space :: done) fuel cs
+        | false => tokensLoop spaces (.unknown :: done) fuel cs
+
+theorem tokensLoop_eq (spaces : Chars) : ∀ (fuel : Nat) (done : List Token) (cs : List Nat),
+    tokensLoop spaces done fuel cs = done.reverse ++ tokens spaces fuel cs
+  | 0, done, _ => by simp [tokensLoop, tokens]
+  | _ + 1, done, [] => by simp [tokensLoop, tokens]
+  | fuel + 1, done, c :: cs => by
+    unfold tokensLoop tokens
+    split
+    · simp
+    all_goals simp only [tokensLoop_eq spaces fuel, List.reverse_cons, List.append_assoc, List.cons_append, List.nil_append]
+    split
+    · rfl
+    · rfl
+    · split <;> rfl
+
+def tokensByLoop (spaces : Chars) (fuel : Nat) (cs : List Nat) : List Token := tokensLoop spaces [] fuel cs
+
+@[csimp] theorem tokens_eq : @tokens = @tokensByLoop := by
+  funext spaces fuel cs; rw [tokensByLoop, tokensLoop_eq]; rfl
+
 /-- What is known of the date and the time so far. -/
 structure Parts where
   /-- The numbers of the date, at most three. -/
@@ -186,7 +222,7 @@ def milliseconds (value length : Nat) : Nat :=
   | n => Nat.div value (10 ^ (Nat.min n 9 - 3))
 
 /-- What comes of a number that is not before a `:`, nor before a `.` in the time; `goOn` reads what follows. -/
-def takeNumber (goOn : Parts → List Token → Option Parts) (p : Parts) (n : Nat) (ts : List Token) : Option Parts :=
+@[inline] def takeNumber (goOn : Parts → List Token → Option Parts) (p : Parts) (n : Nat) (ts : List Token) : Option Parts :=
   match p.expectsMinutes n, p.expectsTime n with
   | true, _ => goOn { p with minutes := some n } ts
   | false, true => match ts with
