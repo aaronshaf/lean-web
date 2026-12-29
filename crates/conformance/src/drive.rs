@@ -2,7 +2,7 @@
 //! FR4, FR5). What a suite is made of is its own: `test262` is one, and `cases` has those of the sub-projects.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -109,6 +109,21 @@ pub struct Summary {
     pub counts: BTreeMap<Status, usize>,
     /// What the runs of `unexpected` say, the most frequent first.
     pub reasons: Vec<Reason>,
+}
+
+/// How the runs of a suite end by what is expected of them, without running any. A directory on the skip list counts for the tests
+/// that it has.
+pub fn expected<S: Runs>(suite: &S, expectations: &Path, set: &str) -> Result<BTreeMap<Status, usize>> {
+    let file = expectations.join(format!("{set}.txt"));
+    let text = std::fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
+    let expected = Expectations::read(&text).with_context(|| format!("reading {}", file.display()))?;
+    let Plan { runs, skipped } = suite.plan(&expected.slices.iter().cloned().collect::<Vec<_>>())?;
+    let of_runs = runs.iter().map(|(key, _)| expected.of(key).map_or(Status::Pass, |cause| cause.status));
+    let mut counts = count(of_runs);
+    if !skipped.is_empty() {
+        *counts.entry(Status::Skip).or_default() += skipped.len();
+    }
+    Ok(counts)
 }
 
 /// Runs that say the same.

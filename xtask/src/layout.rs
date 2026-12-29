@@ -91,6 +91,8 @@ pub struct Metadata {
     /// Its program generates Lean.
     #[serde(rename = "gen")]
     pub generates: Option<Generates>,
+    /// Its program counts the units of texts.
+    pub coverage: Option<Counts>,
 }
 
 /// `[package.metadata.suites.<name>]`, what `cargo xtask conformance <sub-project>/<name>` needs to know.
@@ -149,8 +151,28 @@ pub struct Generates {
     pub transcribes: bool,
 }
 
+/// `[package.metadata.coverage]`: its program counts the units of texts, as `coverage.rs` says.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Counts {
+    /// The texts that it counts, by the names of their inputs.
+    #[serde(default)]
+    pub inputs: Vec<String>,
+    /// Every text with a file of such a name that no crate has in its `inputs`: `*.html`, where `*` is any part of a name.
+    #[serde(default)]
+    pub every: Vec<String>,
+    /// What it reads beside them, and is no text whose units count.
+    #[serde(default)]
+    pub reads: Vec<String>,
+}
+
 /// Every crate of every sub-project.
 pub fn crates(tree: &Tree) -> Result<Vec<Crate>> {
+    Ok(all_crates(tree)?.into_iter().filter(|own| !own.sub_project.is_empty()).collect())
+}
+
+/// Those, and before them the main project's, whose sub-project has no name.
+pub fn all_crates(tree: &Tree) -> Result<Vec<Crate>> {
     #[derive(Deserialize)]
     struct Manifest {
         package: Package,
@@ -162,8 +184,9 @@ pub fn crates(tree: &Tree) -> Result<Vec<Crate>> {
         metadata: Metadata,
     }
     let mut found = Vec::new();
-    for (sub_project, _) in SUB_PROJECTS {
-        for (path, text) in tree.under(&format!("{}crates/", folder(sub_project)), "/Cargo.toml") {
+    let sub_projects = SUB_PROJECTS.iter().map(|(name, _)| (*name, folder(name)));
+    for (sub_project, folder) in [("", String::new())].into_iter().chain(sub_projects) {
+        for (path, text) in tree.under(&format!("{folder}crates/"), "/Cargo.toml") {
             let manifest: Manifest = toml::from_str(text).with_context(|| format!("reading {path}"))?;
             let Package { name, metadata } = manifest.package;
             let directory = path.trim_end_matches("Cargo.toml").to_string();

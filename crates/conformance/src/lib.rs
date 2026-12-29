@@ -20,7 +20,7 @@ mod test262;
 
 pub use budget::{Budget, Budgets, Occasion};
 pub use cases::{Case, Inputs, Suite, main};
-pub use drive::{Long, Options, Reason, Summary, drive, show_counts};
+pub use drive::{Long, Options, Reason, Summary, drive, expected, show_counts};
 pub use expectations::{Cause, Expectations};
 pub use judge::{Status, Verdict};
 pub use log::Log;

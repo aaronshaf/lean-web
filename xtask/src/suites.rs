@@ -2,14 +2,15 @@
 //! The suites are in `crates/conformance`; this file gives them the version set's inputs, the built
 //! runner and the limits.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{
-    Budget, Budgets, Expectations, Limits, Long, Occasion, Options, Program, Summary, Test262,
+    Budget, Budgets, Expectations, Limits, Long, Occasion, Options, Program, Status, Summary, Test262,
 };
-use versions::Versions;
+use versions::{VersionSet, Versions};
 
 use crate::cli::{Args, Verdict};
 use crate::repo::{self, Repo};
@@ -154,12 +155,7 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
         wrong.iter().for_each(|problem| println!("the runner's protocol: {problem}"));
         ensure!(wrong.is_empty(), "the runner does not answer as spec 004 FR18 says; nothing else was run");
     }
-    let expectations = repo.path("tests/expectations/test262");
-    let suite = Test262 {
-        suite: set.directory("test262")?,
-        skips: expectations.join("skip.toml"),
-        edition: set.version("ecma262")?.to_string(),
-    };
+    let (suite, expectations) = of_test262(repo, set)?;
     let options = Options {
         expectations,
         set: set.name.to_string(),
@@ -178,6 +174,23 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
         origin: origin(repo),
     };
     conformance::drive(&suite, &options)
+}
+
+/// How the runs of test262 end by what is expected of them: nothing is run.
+pub fn expected(repo: &Repo, set: VersionSet<'_>) -> Result<BTreeMap<Status, usize>> {
+    let (suite, expectations) = of_test262(repo, set)?;
+    conformance::expected(&suite, &expectations, set.name)
+}
+
+/// The suite, and where its expectations are.
+fn of_test262(repo: &Repo, set: VersionSet<'_>) -> Result<(Test262, PathBuf)> {
+    let expectations = repo.path("tests/expectations/test262");
+    let suite = Test262 {
+        suite: set.directory("test262")?,
+        skips: expectations.join("skip.toml"),
+        edition: set.version("ecma262")?.to_string(),
+    };
+    Ok((suite, expectations))
 }
 
 fn budgets(repo: &Repo) -> Result<Budgets> {

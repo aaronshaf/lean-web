@@ -1,0 +1,209 @@
+# What `cargo xtask coverage` cannot see in the specs (spec 004 FR25).
+
+# Whose text it is, by the rows of the map of spec 006. A text needs no line when the Scope of one subsystem's specs names it, or,
+# where none does, when one subsystem names it at all. `<input>/<path>` is only what is there of the input.
+[texts]
+"ECMA-262" = ["ecma262"]
+"WebAssembly" = [
+    "wasm",
+    "wasm/document/js-api",
+    "wasm/document/legacy",
+    "wasm/document/web-api",
+    "wasm-acquire-release-atomics/proposals/acquire-release-atomics",
+    "wasm-compact-import-section/proposals/compact-import-section",
+    "wasm-compilation-hints/proposals/compilation-hints",
+    "wasm-content-security-policy/proposals/CSP.md",
+    "wasm-custom-descriptors/proposals/custom-descriptors",
+    "wasm-custom-page-sizes/proposals/custom-page-sizes",
+    "wasm-esm-integration/proposals/esm-integration",
+    "wasm-extended-name-section/proposals/extended-name-section",
+    "wasm-js-promise-integration/proposals/js-promise-integration",
+    "wasm-js-types/proposals/js-types",
+    "wasm-stack-switching/proposals/stack-switching",
+    "wasm-threads/proposals/threads",
+    "wasm-wide-arithmetic/proposals/wide-arithmetic",
+]
+"Intl" = ["ecma402", "rfc4647"]
+"Temporal" = ["tc39-temporal", "tzdb"]
+"Web platform" = [
+    "dom",
+    "execcommand",
+    "fetch",
+    "fullscreen",
+    "html",
+    "mimesniff",
+    "pointerevents",
+    "pointerlock-2",
+    "prefetch",
+    "public-suffix-list",
+    "quirks",
+    "requestidlecallback",
+    "selection-api",
+    "storage",
+    "testutils",
+    "timing-entrytypes-registry",
+    "url",
+    "web-locks",
+    "webdriver-bidi",
+    "webdriver2",
+    "webidl",
+    "xml-stylesheet",
+    "xpath-1",
+    "xslt-1",
+]
+"Node" = ["node/doc/api"]
+"CSS, layout and rendering" = [
+    "css-backgrounds",
+    "css-borders",
+    "css-device-adapt-1",
+    "css-images",
+    "css-images-4",
+    "css-shapes",
+    "css-shapes-2",
+    "css-transforms",
+    "css-transforms-2",
+    "css2",
+    "graphics-aam-1-0",
+    "graphics-aria-1-0",
+    "html-aam-1-0",
+    "svg-aam-1-0",
+]
+"Canvas, SVG and frames" = ["css-masking", "filter-effects", "filter-effects-2", "svg2"]
+"Workers, storage and devices" = [
+    "image-resource",
+    "payment-method-id",
+    "payment-method-manifest",
+    "webrtc",
+    "websockets",
+    "webtransport",
+]
+"WebGL and WebGPU" = ["khronos-gles", "webgl1", "webgl2", "webgpu"]
+"Media and audio" = ["chromium-media-encryption", "media-source-2", "webcodecs", "webm-encryption"]
+"Security policies" = ["digital-credentials", "permissions-policy", "secure-contexts", "storage-access"]
+"Unicode" = ["unicode"]
+"Compression" = ["rfc7692", "rfc9842"]
+"Cryptography" = [
+    "chromium-root-store",
+    "hpke-pq",
+    "html51",
+    "hybrid-kems",
+    "nist-objects",
+    "nss-root-store",
+    "pkcs3",
+    "rfc10007",
+    "rfc10079",
+    "rfc2202",
+    "rfc2315",
+    "rfc2630",
+    "rfc2985",
+    "rfc3174",
+    "rfc3281",
+    "rfc3686",
+    "rfc4231",
+    "rfc4518",
+    "rfc5756",
+    "rfc5911",
+    "rfc5912",
+    "rfc6070",
+    "rfc6234",
+    "rfc8692",
+    "rfc9549",
+    "rfc9598",
+    "rfc9618",
+    "rfc9629",
+    "rfc9814",
+    "rfc9864",
+    "rfc9879",
+    "ripemd160",
+    "sec1",
+    "sec2",
+    "siphash",
+    "sm2",
+    "sm3",
+    "sm4",
+    "sp800-56a",
+    "sp800-56c",
+    "webcrypto-modern-algos",
+    "webcrypto-secure-curves",
+    "wtls",
+    "x501",
+    "x520",
+    "x680",
+    "x681",
+    "x682",
+    "x683",
+]
+"Fonts" = ["cff", "opentype", "postscript"]
+"Raster" = [
+    "chromium-source",
+    "compositing",
+    "css-color",
+    "css-color-5",
+    "css-color-hdr",
+    "h273",
+    "icc",
+    "icc-v2",
+    "optimized-routines",
+    "skia",
+]
+"Images" = ["avif", "gif89a", "sdk-api", "win32-docs"]
+"Codecs" = ["ebu-tech-3306", "g711", "h264", "id3v2", "minimp3", "rfc6386", "vorbis-1", "vp9-bitstream"]
+"Network protocols" = [
+    "httpbis-rfc6265bis",
+    "layered-cookies",
+    "no-vary-search",
+    "rfc8831",
+    "rfc8832",
+    "rfc9113",
+    "rfc9114",
+    "rfc9429",
+]
+
+# Inputs that are no texts of their own, each with why.
+[no-text]
+acvp = "test vectors"
+acvp-unread = "test vectors that no suite reads yet"
+blake2-vectors = "test vectors"
+boringssl = "test vectors, and a library to compare with"
+brotli = "test vectors, and a library to compare with"
+browser-specs = "the W3C's list of texts"
+cavp = "test vectors"
+cavp-unread = "test vectors that no suite reads yet"
+chromium = "a browser to compare with"
+firefox = "a browser to compare with"
+javascriptcore = "an engine to compare with"
+lean = "what checks the proofs"
+nist-corrections = "corrections, which are read with the texts that they correct"
+node-crypto-source = "how Node calls OpenSSL: Node's documentation is the text"
+openssl = "how the library behind Node does what the standards leave open"
+openssl-vectors = "test vectors"
+pkits = "test vectors"
+react = "what programs use: the checker's models of it are of the very end"
+rfc-errata = "corrections, which are read with the texts that they correct"
+rfc-errata-later = "corrections, which are read with the texts that they correct"
+rfc2119 = "what its key words mean, for whoever reads the others"
+rfc8174 = "what its key words mean, for whoever reads the others"
+siphash-vectors = "test vectors"
+spidermonkey = "an engine to compare with"
+test262 = "a suite"
+typescript = "what programs are written with: the front end is of the very end"
+vite = "what programs are bundled with: the front end is of the very end"
+webkit = "a browser to compare with"
+wpt = "a suite"
+wuffs = "test vectors"
+wycheproof = "test vectors"
+x509-limbo = "test vectors"
+zlib = "test vectors"
+
+# Texts that are left out, each with why: the decision that gives it up, or what it says of itself.
+[left-out]
+
+# Texts that are not pinned on purpose, by their titles, each with why.
+[not-pinned]
+"CSS Scoping Module Level 1" = "it went into CSS Shadow 1"
+"ISO 21496-1" = "sold"
+"ISO/IEC 10118-3" = "sold"
+"ISO/IEC 18181-1" = "sold"
+"ISO/IEC 23001-7" = "sold"
+"ISO/IEC 23008-12" = "sold"
+"Worklets Level 1" = "its authors retired it: HTML has worklets"

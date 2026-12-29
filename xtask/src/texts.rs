@@ -121,6 +121,7 @@ enum Kind {
 /// What one spec names.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Named {
+    has_scope: bool,
     texts: BTreeSet<Text>,
     /// The items of its Scope in which no text was found.
     unknown: Vec<String>,
@@ -491,7 +492,7 @@ fn pieces(item: &str) -> Vec<&str> {
 /// The texts that a spec names, and the items of its Scope in which there is none.
 fn named(text: &str, titles: &Titles, inputs: &BTreeSet<&str>) -> Named {
     let (has_scope, lines) = about(text);
-    let mut named = Named::default();
+    let mut named = Named { has_scope, ..Named::default() };
     let mut is_head = true;
     for line in lines {
         // A line of a list is about its texts, and a row of a table about the one in its first cell.
@@ -595,8 +596,9 @@ pub fn pinned_as(versions: &Versions, list: &[Listed], address: &str) -> Option<
 /// What the specs of the map name, and which texts of that are pinned.
 struct Census {
     of_specs: Vec<(u16, Named)>,
-    /// The titles that are pinned. Two texts can have one, as the two on cookies: a spec is about the one that is pinned.
-    there: BTreeSet<String>,
+    /// The titles that are pinned, each with its inputs. Two texts can have one, as the two on cookies: a spec is about the one that
+    /// is pinned.
+    there: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl Census {
@@ -617,15 +619,20 @@ impl Census {
             .filter_map(|number| specs.get(&number))
             .map(|spec| (spec.number, named(&tree.files[&spec.path], &titles, &inputs)))
             .collect();
-        let is_one =
-            |text: &&Text| pins.iter().any(|(name, input, version)| is_pinned(text, name, input, version));
         let texts = of_specs.iter().flat_map(|(_, named)| &named.texts).collect::<BTreeSet<_>>();
-        let there = texts.into_iter().filter(is_one).map(|text| text.name.clone()).collect();
+        let mut there: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for text in texts {
+            let own = pins.iter().filter(|(name, input, version)| is_pinned(text, name, input, version));
+            let own: BTreeSet<String> = own.map(|(name, ..)| name.to_string()).collect();
+            if !own.is_empty() {
+                there.entry(text.name.clone()).or_default().extend(own);
+            }
+        }
         Ok(Census { of_specs, there })
     }
 
     fn is_there(&self, text: &Text) -> bool {
-        self.there.contains(&text.name)
+        self.there.contains_key(&text.name)
     }
 }
 
@@ -636,6 +643,33 @@ pub fn missing(repo: &Repo, spec: u16) -> Result<Vec<String>> {
     let (_, named) = own.with_context(|| format!("spec 006's map has no spec {spec:03} that is written"))?;
     let missing = named.texts.iter().filter(|text| !census.is_there(text) && !text.address.is_empty());
     Ok(missing.map(|text| text.address.clone()).collect())
+}
+
+/// What a spec of the map is about.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct About {
+    /// Whether it has a Scope. One without is about what it names anywhere, some of it in passing.
+    pub has_scope: bool,
+    /// The inputs of the texts that it names.
+    pub inputs: BTreeSet<String>,
+    /// The names of the texts that nobody has pinned, and the items of its Scope that no list has.
+    pub missing: BTreeSet<String>,
+}
+
+/// What each spec of the map is about.
+pub fn of_specs(repo: &Repo) -> Result<BTreeMap<u16, About>> {
+    let census = Census::take(repo)?;
+    let of = |named: &Named| {
+        let inputs = |text: &Text| census.there.get(&text.name).cloned().unwrap_or_default();
+        let missing = named.texts.iter().filter(|text| !census.is_there(text));
+        let missing = missing.map(|text| text.name.clone());
+        About {
+            has_scope: named.has_scope,
+            inputs: named.texts.iter().flat_map(inputs).collect(),
+            missing: missing.chain(named.unknown.iter().cloned()).collect(),
+        }
+    };
+    Ok(census.of_specs.iter().map(|(spec, named)| (*spec, of(named))).collect())
 }
 
 /// Say which texts the specs of the map are about and nobody has pinned, with where each is, and what no list has.
@@ -656,7 +690,7 @@ pub fn check(repo: &Repo) -> Result<Verdict> {
     for (spec, named) in &census.of_specs {
         named.unknown.iter().for_each(|what| println!("in no list, spec {spec:03}: {what}"));
     }
-    for (spec, Named { texts, unknown }) in &census.of_specs {
+    for (spec, Named { texts, unknown, .. }) in &census.of_specs {
         let there = texts.iter().filter(|text| census.is_there(text)).count();
         println!("spec {spec:03}: {} texts, {there} pinned, {} in no list", texts.len(), unknown.len());
     }

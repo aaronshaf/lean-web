@@ -55,7 +55,7 @@ lean-web/
     numbers/                     Number arithmetic against Node's, an operation at a time (spec 012 FR10)
     report/                      reading checker and runner output for humans and agents (spec 041)
   xtask/                         `cargo xtask` (FR6), and what it reads: landing.toml, the landing map (spec 004
-                                 FR10); public.toml (FR9); literals.toml (spec 002 FR17); lean/, the programs
+                                 FR10); public.toml (FR9); literals.toml (spec 002 FR17); coverage.toml (spec 004 FR25); lean/, the programs
                                  behind `axioms` and `compare-builds`
   subprojects/                   the sub-projects, a folder each (spec 060): unicode/, compression/, crypto/,
                                  fonts/, raster/, images/, shaders/, codecs/, net/, wasm/; each with its
@@ -199,6 +199,7 @@ The first cell of a row is the command as its `--help` shows it, and a test hold
 | `spec-check [--coverage] [--citations] [--whole-names] [--inputs]` | Every spec against the rules of `specs/README.md`, every name in its verification plan (spec 005 FR14), and every citation of a spec, a requirement or a decision anywhere in the repository. `--coverage` prints how the verification of each requirement stands: it resolves, it is to be built, or it is by review. `--citations` prints every citation with the title of what it cites (FR18). `--whole-names` first writes each theorem and test of a verification plan by its whole name, where it is only the end of one, and leaves what fits several. `--inputs` says which texts the specs of spec 006's map are about and `external.toml` does not have (FR7), and exits with 1 while there are any. | every landing, cycle, `pre-push` |
 | `files` | What is committed: no script (spec 002 FR2), `forbid(unsafe_code)` in every crate and no unlisted dependency (FR5), nothing generated (FR8), no version named in code (FR13), licenses beside standards' text (FR14), nothing of a sub-project outside its layout (spec 060 FR1), nothing named by a sub-project's crate that is not there (Annex B), no link that leads nowhere (FR15), no expectations file that cannot be read or explains a run by something that does not exist (spec 004 FR5). | every landing, cycle, `pre-push` |
 | `deps [--external]` | Every import of every Lean module, those of generated modules too, against the graph of FR2. With `--external` also that there is no package, and that `Lean` is imported only under `Meta/` and `Tactic/` (FR4). | every landing, cycle, `pre-push` |
+| `coverage [<subsystem>...]` | How much of every subsystem is done (spec 004 FR25): for each row of spec 006's map the units that its texts have, how many somebody has read once, how many are transcribed and closed, and what is left out; then the constructs that hold units back, largest first, the texts that nobody has pinned, and how the runs of every suite are expected to end. With names, the texts of those subsystems and all that they wait for. The crates that read texts count them, as their `Cargo.toml` says (Annex B); a text that none reads has a unit for each of its sections. | by hand; the scoreboard, once the cycle keeps it |
 | `test-knowledge [--versions <set>]` | That nothing of a test suite is in the libraries (spec 002 FR17). It takes every string, number and list from the code of each module that is no module of test cases, those that a generator writes included, and looks for it in every file of the suites that are fetched and of `tests/`, and in the files' names. What a test has there and no text that is fetched is refused, and so is a string that is the name of a suite, unless `xtask/literals.toml` says where it comes from (Annex B). How it compares is below. | landings that touch Lean, its generators and their data, or tests; cycle |
 | `public-check [--base <rev>] [--history]` | FR9, on the commits of the branch and on what is not committed; with `--history` on every commit there is. | `pre-push`, and whoever pushes |
 | `fetch [--versions <set>] [--verify] [--latest] [--pin] [--sub-project <name>] [<input>...]` | Brings the inputs of a version set (FR7): the named ones, or those that some command reads, or those that one sub-project cannot be checked without. It says which it leaves out, and why. Without the name of an input it also starts the Lean that builds, which elan brings, since slean unpacks its library at its first start. `--verify` brings nothing: it computes the hash of everything that is there. `--latest` brings nothing either: it compares every default, and the pinned slean and Rust, with the newest published version, and exits with 1 when one is behind. `--pin` takes addresses of texts, or the numbers of specs for all that they name and nobody has pinned: it brings the newest version of each and writes its entry and its line in `versions.toml`, or says why not. | by hand; `--verify` in the cycle, `--latest` before a default moves and before a release |
@@ -239,7 +240,6 @@ A command that gets built moves up, with its test. The milestone is the one that
 | `assumptions [<library>...]` | Prints every assumption (spec 005 FR4) with the theorems that take it, and how many there are. An assumption is a proposition defined in a module called `Assumptions`, one for each library that has some. It refuses a theorem whose statement has one anywhere else than as a hypothesis of its own, for then the statement would hide it, and an assumption that no theorem takes. | cycle, release; M7 |
 | `bench [<scenario>...]` | spec 004 FR12. | release; M6 |
 | `check-browser [--seed <n>] [--seconds <n>] [--case <file>] <browser>` | spec 004 FR19. | cycle; M22 |
-| `coverage [--check] [<subsystem>...]` | spec 004 FR25: for every subsystem and pinned text, the units the text has and how many are done, with what is not done by construct, largest first; `--check` refuses a landing that lowers a count of done units. | landing (`--check`) and cycle; now (spec 002 DEC-4) |
 | `corpus [--pick]` | Picks the npm corpus (spec 004 FR23) and writes it into `external.toml`. It runs the packages' own tests in the pinned Node to see which qualify, so it is run by a person, and its result is reviewed like any change of a pin. | by hand; M4 |
 | `counterexample-replay [<trace>...]` | Runs traces of the checker on L0, with the real libraries where a model was used: those kept in `tests/050-model-checker/traces/`, or the named files. The property has to break at the step that the trace names, and the observation has to be the trace's byte for byte (spec 005 FR7, spec 050 FR8). | landings that reach the checker or the machine; cycle; M5 |
 | `effects [--audit]` | Finds in the built libraries `Web` and `Node` every function that reaches the one that appends an effect (spec 014 FR5), and compares them with the list of effect sites that the analysis has (spec 052 FR2). One that is missing in either is refused. | landings that reach `Web`, `Node` or `Effects`; M7 |
@@ -252,7 +252,7 @@ A command that gets built moves up, with its test. The milestone is the one that
 | `replay-determinism [--versions <set>] <suite> [<slice>...]` | Runs slices twice, the second time from the choices that the first wrote (spec 014 FR7), in another order and with another number of programs at once. Every observation has to be the same byte for byte (spec 001 FR2). | cycle |
 | `web-apis [--inventory]` | Prints every interface of the API inventory with the spec that models it and its state, member by member (spec 024 FR14). An interface that no spec has is refused. | cycle; M13 |
 
-And options of commands that there are: `full-check --release` (spec 004 FR10); `conformance --step-coverage` (spec 010 FR8) and `conformance --layers <stack> --compare <stack>` (spec 004 FR8); the suites of spec 004 Annex B and the comparisons of its Annex C that are marked as to be built.
+And options of commands that there are: `coverage --check` (spec 004 FR25), which refuses a landing that lowers a count of done units; `full-check --release` (spec 004 FR10); `conformance --step-coverage` (spec 010 FR8) and `conformance --layers <stack> --compare <stack>` (spec 004 FR8); the suites of spec 004 Annex B and the comparisons of its Annex C that are marked as to be built.
 
 ## Annex B — The files that people write
 
@@ -305,6 +305,8 @@ unicode = "17.0.0"
 
 **`xtask/literals.toml`** has what the libraries say that a test says too and no text that is fetched (`test-knowledge`), in three tables: `[strings]`, each whole or only the part that the check names, `[numbers]` as the module writes them, in lowercase and without `_`, and `[bytes]` in hexadecimal digits. Each line is `"<literal>" = "<where it comes from>"`: an engine whose behavior a profile has, a standard that is not fetched, or the project itself. `[suites.<name>]` is for the name of a suite that is also the name of something else: `modules`, by their paths, and `why`. Whoever reads a change checks the origin of each new line, and a line that nothing needs is refused.
 
+**`xtask/coverage.toml`** has what `coverage` cannot see in the specs (spec 004 FR25), in four tables. `[texts]` has, for a row of spec 006's map, the texts that are its own though the Scopes of several rows name them or none does: an input, or `<input>/<path>` for what is there of it, where `*` is any part of a path. A part beside its input is a text of its own, which the input is without. `[no-text]` has the inputs that are no texts of their own, such as a suite, and `[left-out]` the texts that are not to be done, each with why: the decision that gives it up, or what it says of itself. `[not-pinned]` has texts that are not pinned on purpose, by their titles, each with why: it is sold, or another text has taken its place. Every input of `external.toml` MUST be a text whose row the specs or this file say, or be in one of these tables: whoever pins one says whose it is, and none falls out of the count without a word.
+
 **The `Cargo.toml` of a sub-project's crate** says to the tools what it adds (spec 060 FR3), so that a sub-project changes nothing outside its folder but `lakefile.toml` and `external.toml`:
 
 ```toml
@@ -323,11 +325,22 @@ seconds = 30                           # how long a cycle looks for something ne
 [package.metadata.gen]                 # its program is a generator (FR8)
 writes = "lean/<Lib>/Gen/"             # from the folder of the sub-project
 transcribes = false                    # whether it takes `gen --coverage`
+
+[package.metadata.coverage]            # its program counts the units of texts (spec 004 FR25)
+inputs = ["<input>", …]                # the texts that it reads
+every = ["<pattern>", …]               # every text with a file of such a name that is in no other crate's inputs: "rfc*.txt"
+reads = ["<input>", …]                 # what it reads beside them, and is no text whose units count
 ```
 
 - A suite is run as `<package> <name>`, with what `cargo xtask` gives it: the names of the suite and of the version set, the program that answers, a directory for each input, the sub-project's `tests/`, the places of the expectations, the log and the summary, the limits, how many programs may run at once, and the slices. `conformance::main` reads them, so a crate only has its cases and how each is judged.
 - A comparison is run as `<package> compare <name> --runner <program> --input <input>=<directory>… --found <directory>`, and then `--seed <n> --seconds <n>` or `--case <file>`. It writes into `--found` each case that shows a difference, as small as it can make it, in a form that `--case` takes.
-- Both, and a generator, exit as FR6 says.
+- Units are counted by `<package> coverage --input <input>=<directory>…`, called once with all of its texts at the root of the checkout. A crate of the main project says so too. It prints a line of JSON for each unit, in any order, and nothing for a text that it cannot read:
+  - `text`, the input, and `unit`, its name in the text, which no other unit of the text has;
+  - `kind`: `algorithm`, `definition`, `requirement`, `table`, `production`, `structure`, `data` for examples and test vectors, or `prose` for a paragraph in which no word says that it asks for something and that nobody has looked at yet: these count apart;
+  - `waits`: the constructs that have to be there first, the same words for the same construct in every text, and nothing when the unit is transcribed. One that nobody but its writer has read waits for `a second reader`;
+  - `uses`: the units that it calls or refers to, `5.1.3` of its own text and `fips180-4:6.4` of another;
+  - `excluded`: why it is not to be done, the decision that gives it up or what the text says of it; and `subsystem`, the row of spec 006's map that it belongs to where that is not its text's.
+- These, and a generator, exit as FR6 says.
 
 ## Annex C — The files that tools write
 

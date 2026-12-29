@@ -25,7 +25,7 @@ checks = ["rust"]
 # Data that the tools and their tests read.
 [[rule]]
 paths = [
-  "external.toml", "versions.toml", "xtask/landing.toml", "xtask/public.toml", "xtask/lean/**",
+  "external.toml", "versions.toml", "xtask/landing.toml", "xtask/public.toml", "xtask/coverage.toml", "xtask/lean/**",
   "tests/expectations/**",
 ]
 checks = ["rust"]

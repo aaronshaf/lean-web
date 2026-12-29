@@ -10,6 +10,7 @@ mod citations;
 mod cli;
 mod commits;
 mod compare_builds;
+mod coverage;
 mod cycle;
 mod deps;
 mod diff;
@@ -86,6 +87,19 @@ pub const COMMANDS: &[Command] = &[
             },
         ],
         run: spec_check::spec_check,
+    },
+    Command {
+        name: "coverage",
+        summary: "Count how much of every subsystem is done, from its texts, and what the rest waits for.",
+        serves: &[Req(4, 25), Req(2, 18), Req(6, 13)],
+        args: &[Arg::Positional {
+            name: "subsystem",
+            help: "a row of spec 006's map, for its texts and all that they wait for; every subsystem without one",
+            min: 0,
+            max: usize::MAX,
+            one_of: &[],
+        }],
+        run: coverage::coverage,
     },
     Command {
         name: "files",

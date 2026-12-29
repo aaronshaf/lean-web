@@ -2,11 +2,12 @@
 //! of its sub-project, whose `Cargo.toml` says what this file needs to run it (`conformance::Suite`), so that a new
 //! suite changes nothing outside of its folder but the inputs and the executables that it adds.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::process::Command;
 
 use anyhow::{Context as _, Result, ensure};
-use conformance::{Occasion, Summary};
-use versions::Versions;
+use conformance::{Occasion, Status, Summary};
+use versions::{VersionSet, Versions};
 
 use crate::cli::Verdict;
 use crate::layout::Crate;
@@ -172,24 +173,14 @@ impl OwnSuite {
 
     /// Run slices of it, or all of it. What it reads is there, and its executable is built.
     pub fn run(&self, repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
-        let layout::Suite { runner, inputs, seconds, megabytes, .. } = &self.entry;
-        let suite = self.name.split_once('/').map_or("", |(_, suite)| suite);
+        let layout::Suite { runner, seconds, megabytes, .. } = &self.entry;
         ensure!(settings.steps.is_none(), "{} has no steps: --seconds is what stops a case", self.name);
         ensure!(lake::lake(repo, &["--quiet"], &[runner])? == Verdict::Pass, "{runner} does not build");
         let versions = Versions::load(&repo.root)?;
-        let summary =
-            repo.path(format!("target/conformance/{}-{set}.summary.json", self.name.replace('/', "-")));
-        let mut command = repo::cargo(repo);
-        command.args(["run", "--quiet", "--package", &self.package, "--", suite]);
-        command.args(["--name", &self.name, "--set", set, "--origin", &suites::origin(repo)]);
-        command.arg("--expectations").arg(repo.path(format!("{}tests/expectations/{suite}", self.folder)));
-        command.arg("--own").arg(repo.path(format!("{}tests", self.folder)));
+        let mut command = self.command(repo, versions.set(set)?)?;
+        command.args(["--origin", &suites::origin(repo)]);
         command.arg("--runner").arg(repo.path(".lake/build/bin").join(runner));
-        command.arg("--log").arg(&settings.log).arg("--summary").arg(&summary);
-        for input in inputs {
-            let directory = versions.set(set)?.directory(input)?;
-            command.arg("--input").arg(format!("{input}={}", directory.to_str().context("not UTF-8")?));
-        }
+        command.arg("--log").arg(&settings.log);
         let seconds = settings.seconds.unwrap_or(*seconds).to_string();
         let jobs = settings.jobs.min(processes::jobs(*megabytes)).to_string();
         command.args(["--seconds", &seconds, "--megabytes", &megabytes.to_string(), "--jobs", &jobs]);
@@ -201,6 +192,36 @@ impl OwnSuite {
             ("--update", settings.update),
         ];
         command.args(flags.iter().filter(|(_, is_set)| *is_set).map(|(flag, _)| flag)).args(&settings.slices);
+        self.summary(repo, command, set)
+    }
+
+    /// How its cases end by what is expected of them: nothing is run.
+    pub fn expected(&self, repo: &Repo, set: VersionSet<'_>) -> Result<BTreeMap<Status, usize>> {
+        let mut command = self.command(repo, set)?;
+        command.arg("--expected");
+        Ok(self.summary(repo, command, set.name)?.counts)
+    }
+
+    /// The call of its crate, with what it reads.
+    fn command(&self, repo: &Repo, set: VersionSet<'_>) -> Result<Command> {
+        let suite = self.name.split_once('/').map_or("", |(_, suite)| suite);
+        let mut command = repo::cargo(repo);
+        command.args(["run", "--quiet", "--package", &self.package, "--", suite]);
+        command.args(["--name", &self.name, "--set", set.name]);
+        command.arg("--expectations").arg(repo.path(format!("{}tests/expectations/{suite}", self.folder)));
+        command.arg("--own").arg(repo.path(format!("{}tests", self.folder)));
+        for input in &self.entry.inputs {
+            let directory = set.directory(input)?;
+            command.arg("--input").arg(format!("{input}={}", directory.to_str().context("not UTF-8")?));
+        }
+        Ok(command)
+    }
+
+    /// Run such a call, and read what it says at the end.
+    fn summary(&self, repo: &Repo, mut command: Command, set: &str) -> Result<Summary> {
+        let summary =
+            repo.path(format!("target/conformance/{}-{set}.summary.json", self.name.replace('/', "-")));
+        command.arg("--summary").arg(&summary);
         let _ = std::fs::remove_file(&summary);
         std::fs::create_dir_all(repo.path("target/conformance")).context("creating target/conformance")?;
         let status = command.status().context("running cargo")?;
