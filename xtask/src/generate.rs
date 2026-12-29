@@ -2,6 +2,9 @@
 //! FR8). Each generator is a crate of its own with one program; this runs them all, and keeps the
 //! `Gen/` directories to what they write.
 
+use std::collections::{BTreeMap, BTreeSet};
+use std::process::Command;
+
 use anyhow::{Context as _, Result, bail, ensure};
 
 use crate::cli::{Args, Verdict};
@@ -72,6 +75,55 @@ pub fn generate(repo: &Repo, args: &Args) -> Result<Verdict> {
         }
     }
     Ok(Verdict::pass_if(good))
+}
+
+/// Where the crates of the generators are, and those of this project that they are built from by the lock file, each with a `/` at the end.
+pub fn directories(tree: &Tree) -> Result<BTreeSet<String>> {
+    let crates: BTreeMap<String, String> =
+        layout::all_crates(tree)?.into_iter().map(|own| (own.name, own.directory)).collect();
+    let lock = tree.files.get("Cargo.lock").context("no Cargo.lock")?;
+    let lock: toml::Table = lock.parse().context("reading Cargo.lock")?;
+    let needs = |package: &str| -> Vec<String> {
+        let all = lock.get("package").and_then(toml::Value::as_array).into_iter().flatten();
+        let own = all.filter(|entry| entry.get("name").and_then(toml::Value::as_str) == Some(package));
+        let needs = own.filter_map(|entry| entry.get("dependencies")?.as_array()).flatten();
+        // `serde`, or `serde 1.0.219` where there are several.
+        needs.filter_map(|one| one.as_str()?.split(' ').next()).map(str::to_string).collect()
+    };
+    let mut open: Vec<String> = generators(tree)?.into_iter().map(|generator| generator.package).collect();
+    let mut found = BTreeSet::new();
+    while let Some(package) = open.pop() {
+        let directory = crates.get(&package).with_context(|| format!("no crate {package}"))?;
+        if found.insert(directory.clone()) {
+            open.extend(needs(&package).into_iter().filter(|name| crates.contains_key(name)));
+        }
+    }
+    Ok(found)
+}
+
+/// The crates that generate Lean, each with the directory that it writes.
+pub fn packages(tree: &Tree) -> Result<BTreeMap<String, String>> {
+    Ok(generators(tree)?.into_iter().map(|generator| (generator.package, generator.writes)).collect())
+}
+
+/// Have the programs of these packages, as this checkout has built them, write in another place, which has what they read; those that
+/// don't, each with what it says.
+pub fn write_in(repo: &Repo, place: &Repo, packages: &[&str]) -> Result<BTreeMap<String, String>> {
+    let write = |package: &str| -> Result<Option<String>> {
+        let program = repo.path("target/release").join(package);
+        ensure!(program.is_file(), "{} is not built: `cargo xtask gen` builds it", program.display());
+        let output = Command::new(&program).arg("gen").current_dir(&place.root).output();
+        let output = output.with_context(|| format!("running {package}"))?;
+        let said = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        Ok((!output.status.success()).then_some(said))
+    };
+    let ended: Vec<Result<Option<String>>> = std::thread::scope(|scope| {
+        let running: Vec<_> = packages.iter().map(|package| scope.spawn(move || write(package))).collect();
+        running.into_iter().map(|one| one.join().expect("no generator panics here")).collect()
+    });
+    let ended =
+        packages.iter().zip(ended).map(|(package, ended)| Ok(ended?.map(|why| (package.to_string(), why))));
+    Ok(ended.collect::<Result<Vec<_>>>()?.into_iter().flatten().collect())
 }
 
 /// Write everything, and remove what no generator writes: git ignores generated files, so those of

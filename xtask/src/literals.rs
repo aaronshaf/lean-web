@@ -4,6 +4,8 @@
 use std::collections::BTreeSet;
 use std::ops::Range;
 
+use units::lean as parts;
+
 use crate::lean;
 
 /// How many bytes in a row, or digits of a number, say something. Fewer are everywhere.
@@ -53,13 +55,32 @@ pub fn literals(source: &str) -> Vec<(usize, Literal)> {
     };
     let checks = lean::declarations(source).into_iter().filter(is_guarded).map(|check| check.start).collect();
     let (code, left_out) = without_examples(&split.code, &checks);
+    of_code(&code, &split.literals, &left_out)
+}
+
+/// The same of a program in Rust, without its tests.
+pub fn literals_of_rust(source: &str) -> Vec<(usize, Literal)> {
+    let split = split_rust(source);
+    let left_out = tests_of_rust(&split.code);
+    of_code(&blank(&split.code, &left_out), &split.literals, &left_out)
+}
+
+/// The same of a file of data, all of which it says: the strings are what is between its double quotes.
+pub fn literals_of_data(text: &str) -> Vec<(usize, Literal)> {
+    let split = split_quotes(text);
+    of_code(&split.code, &split.literals, &[])
+}
+
+/// What code says in which the comments and the insides of literals are blank, and these literals beside it, but for those in the places
+/// that are left out.
+fn of_code(code: &str, written: &[parts::Literal], left_out: &[Range<usize>]) -> Vec<(usize, Literal)> {
     let ends: Vec<usize> = code.match_indices('\n').map(|(at, _)| at).collect();
     let line_at = |at: usize| 1 + ends.partition_point(|end| *end < at);
     let mut found = Vec::new();
     // Characters one after another are a string too.
     let mut chars: Option<(usize, usize, String)> = None;
     let is_there = |place: &Range<usize>| !left_out.iter().any(|out| out.contains(&place.start));
-    for literal in split.literals.iter().filter(|literal| is_there(&literal.place)) {
+    for literal in written.iter().filter(|literal| is_there(&literal.place)) {
         let text = if literal.is_raw { literal.text.clone() } else { unescaped(&literal.text) };
         if !literal.is_char {
             // A string of `\x28\x85\xab` has a character for each byte.
@@ -183,49 +204,204 @@ fn without_examples(code: &str, checks: &BTreeSet<usize>) -> (String, Vec<Range<
         at += line.len();
     }
     left_out.extend(start.map(|start| start..code.len()));
-    let mut out = code.as_bytes().to_vec();
-    for place in &left_out {
-        out[place.clone()].iter_mut().filter(|byte| **byte != b'\n').for_each(|byte| *byte = b' ');
-    }
-    (String::from_utf8(out).expect("a command ends between two characters"), left_out)
+    (blank(code, &left_out), left_out)
 }
 
-/// The strings of a Rust program, with what their escapes stand for: what its comments quote is none.
-pub fn strings_of_rust(program: &str) -> BTreeSet<String> {
+/// The code with nothing in these places but its lines.
+fn blank(code: &str, places: &[Range<usize>]) -> String {
+    let mut out = code.as_bytes().to_vec();
+    for place in places {
+        out[place.clone()].iter_mut().filter(|byte| **byte != b'\n').for_each(|byte| *byte = b' ');
+    }
+    String::from_utf8(out).expect("a place ends between two characters")
+}
+
+/// A Rust program split into code, comments and literals, as a module of Lean is. Its numbers have no types in the code: `0xd1u8` is `0xd1`.
+pub fn split_rust(program: &str) -> parts::Split {
     let text = program.as_bytes();
     let from = |at: usize, end: &[u8]| {
-        text[at..].windows(end.len()).position(|here| here == end).map_or(text.len(), |n| at + n)
+        text[at.min(text.len())..]
+            .windows(end.len())
+            .position(|here| here == end)
+            .map_or(text.len(), |n| at + n)
     };
-    let mut found = BTreeSet::new();
+    let is_word = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_' || byte >= 0x80;
+    let mut code = text.to_vec();
+    let mut split = parts::Split { code: String::new(), comments: Vec::new(), literals: Vec::new() };
     let mut at = 0;
+    let mut line = 1;
     while at < text.len() {
         let rest = &text[at..];
+        let begins = at == 0 || !is_word(text[at - 1]);
+        // Where a comment ends, or a literal with what is in it.
+        let mut comment = None;
+        let mut literal: Option<(Range<usize>, usize, bool)> = None;
+        let prefix = [&b"b"[..], b"c"].iter().find(|p| begins && rest.starts_with(p)).map_or(0, |p| p.len());
         if rest.starts_with(b"//") {
-            at = from(at, b"\n");
+            comment = Some(from(at, b"\n"));
         } else if rest.starts_with(b"/*") {
-            at = from(at, b"*/") + 2;
-        } else if rest.starts_with(b"'\"'") || rest.starts_with(b"'\\") {
-            // A character, `'"'` or `'\''`; `'a` can also be a lifetime.
-            at = from(at + 2, b"'").max(at + 2) + 1;
-        } else if let Some(marks) = raw_string(rest) {
+            // One can be in another.
+            let (mut end, mut open) = (at + 2, 1);
+            while end < text.len() && open > 0 {
+                match &text[end..] {
+                    more if more.starts_with(b"/*") => (end, open) = (end + 2, open + 1),
+                    more if more.starts_with(b"*/") => (end, open) = (end + 2, open - 1),
+                    _ => end += 1,
+                }
+            }
+            comment = Some(end.min(text.len()));
+        } else if let Some(marks) = raw_string(&rest[prefix..]).filter(|_| begins) {
             let end = [b"\"".as_slice(), &b"#".repeat(marks)].concat();
-            let start = at + 2 + marks;
+            let start = at + prefix + 2 + marks;
             let close = from(start, &end);
-            found.insert(String::from_utf8_lossy(&text[start..close]).into_owned());
-            at = close + end.len();
-        } else if rest[0] == b'"' {
-            let mut end = at + 1;
+            literal = Some((start..close, (close + end.len()).min(text.len()), true));
+        } else if rest[prefix..].starts_with(b"\"") {
+            let mut end = at + prefix + 1;
             while end < text.len() && text[end] != b'"' {
                 end += if text[end] == b'\\' { 2 } else { 1 };
             }
             let end = end.min(text.len());
-            found.insert(unescaped(&program[at + 1..end]));
-            at = end + 1;
-        } else {
-            at += 1;
+            literal = Some((at + prefix + 1..end, (end + 1).min(text.len()), false));
+        } else if let Some(end) = character(program, at + prefix) {
+            literal = Some((at + prefix + 1..end - 1, end, false));
+        } else if begins && text[at].is_ascii_digit() {
+            let end = (at..text.len()).find(|end| !is_word(text[*end])).unwrap_or(text.len());
+            let types = type_of_a_number(&program[at..end]);
+            code[end - types..end].fill(b' ');
+            at = end;
+            continue;
         }
+        let end = match (&comment, &literal) {
+            (Some(end), _) => *end,
+            (_, Some((_, end, _))) => *end,
+            _ => {
+                line += usize::from(text[at] == b'\n');
+                at += 1;
+                continue;
+            }
+        };
+        let hidden = literal.as_ref().map_or(at..end, |(inside, ..)| inside.clone());
+        code[hidden].iter_mut().filter(|byte| **byte != b'\n').for_each(|byte| *byte = b' ');
+        match literal {
+            Some((inside, end, is_raw)) => split.literals.push(parts::Literal {
+                text: program[inside].to_string(),
+                is_char: text[at + prefix] == b'\'',
+                is_raw,
+                line,
+                place: at..end,
+            }),
+            None => {
+                split.comments.push(parts::Comment { text: program[at..end].to_string(), line, end });
+            }
+        }
+        line += text[at..end].iter().filter(|byte| **byte == b'\n').count();
+        at = end;
+    }
+    split.code = String::from_utf8(code).expect("a literal ends between two characters");
+    split
+}
+
+/// Where a character of Rust ends that starts here, `'"'`, `'\''` or `'\u{1F600}'`: `'a` can also be a lifetime.
+fn character(program: &str, at: usize) -> Option<usize> {
+    let mut chars = program.get(at..)?.strip_prefix('\'')?.chars();
+    let first = chars.next()?;
+    let mut end = at + 1 + first.len_utf8();
+    if first == '\\' {
+        // What the backslash is before can be a quotation mark.
+        end += chars.next()?.len_utf8();
+        end += program[end..].find('\'')?;
+    }
+    program[end..].starts_with('\'').then_some(end + 1)
+}
+
+/// How much of a number of Rust is its type: `0xd1u8`, `1_000_u64`, `1f64`. In a hexadecimal one `f` is a digit.
+fn type_of_a_number(number: &str) -> usize {
+    const WHOLE: [&str; 12] =
+        ["u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize"];
+    let of_fractions: &[&str] = if number.starts_with("0x") { &[] } else { &["f32", "f64"] };
+    let all = WHOLE.iter().chain(of_fractions);
+    all.filter(|name| number.ends_with(**name)).map(|name| name.len()).max().unwrap_or(0)
+}
+
+/// Where the tests of a program are: each item with `#[cfg(test)]`, up to the end of its braces, or up to `;`.
+fn tests_of_rust(code: &str) -> Vec<Range<usize>> {
+    const MARK: &str = "#[cfg(test)]";
+    let mut found: Vec<Range<usize>> = Vec::new();
+    for (start, _) in code.match_indices(MARK) {
+        if found.last().is_some_and(|last| last.contains(&start)) {
+            continue;
+        }
+        let mut open = 0;
+        let mut end = code.len();
+        for (at, byte) in code.bytes().enumerate().skip(start + MARK.len()) {
+            match byte {
+                b'{' | b'(' | b'[' => open += 1,
+                b'}' | b')' | b']' => open -= 1,
+                _ => {}
+            }
+            if open <= 0 && (byte == b';' || byte == b'}') {
+                end = at + 1;
+                break;
+            }
+        }
+        found.push(start..end);
     }
     found
+}
+
+/// The files that a program in Rust has in it once it is built, by the names that it gives them, each with its line: `include_str!("a.txt")`,
+/// `#[path = "a.rs"]`. There is no name where that is put together by something else. What only its tests have in them is not here.
+pub fn files_of_rust(program: &str) -> Vec<(usize, Option<String>)> {
+    let split = split_rust(program);
+    let code = blank(&split.code, &tests_of_rust(&split.code));
+    let includes = ["include!", "include_str!", "include_bytes!"].into_iter();
+    let includes = includes.flat_map(|word| code.match_indices(word).map(|(at, word)| at + word.len()));
+    let of_an_attribute = |(start, _): (usize, &str)| {
+        let attribute = code[start..].split(']').next().unwrap_or_default();
+        let sets = |(at, word): (usize, &str)| {
+            let after = at + word.len();
+            attribute[after..].trim_start().starts_with('=').then_some(start + after)
+        };
+        attribute.match_indices("path").filter_map(sets).collect::<Vec<_>>()
+    };
+    let mut places: Vec<usize> = includes.chain(code.match_indices("#[").flat_map(of_an_attribute)).collect();
+    places.sort_unstable();
+    let named = |from: usize| {
+        let at = code.len() - code[from..].trim_start_matches([' ', '\n', '(', '[', '{', '=']).len();
+        let name = split.literals.iter().find(|literal| literal.place.start == at && !literal.is_char);
+        let line = 1 + code[..from].matches('\n').count();
+        (line, name.map(|name| if name.is_raw { name.text.clone() } else { unescaped(&name.text) }))
+    };
+    places.into_iter().map(named).collect()
+}
+
+/// A text of which nobody knows the language, with what is between double quotes in one line as its literals.
+fn split_quotes(text: &str) -> parts::Split {
+    let mut split = parts::Split { code: String::new(), comments: Vec::new(), literals: Vec::new() };
+    let mut start = 0;
+    let mut code = text.as_bytes().to_vec();
+    for (i, line) in text.split_inclusive('\n').enumerate() {
+        let quotes: Vec<usize> = line.match_indices('"').map(|(at, _)| start + at).collect();
+        for two in quotes.as_chunks::<2>().0 {
+            code[two[0] + 1..two[1]].fill(b' ');
+            split.literals.push(parts::Literal {
+                text: text[two[0] + 1..two[1]].to_string(),
+                is_char: false,
+                is_raw: true,
+                line: i + 1,
+                place: two[0]..two[1] + 1,
+            });
+        }
+        start += line.len();
+    }
+    split.code = String::from_utf8(code).expect("a quotation mark is one byte");
+    split
+}
+
+/// The strings of a Rust program, with what their escapes stand for: what its comments quote is none.
+pub fn strings_of_rust(program: &str) -> BTreeSet<String> {
+    let strings = split_rust(program).literals.into_iter().filter(|literal| !literal.is_char);
+    strings.map(|literal| if literal.is_raw { literal.text } else { unescaped(&literal.text) }).collect()
 }
 
 /// How many `#` a raw string that starts here has: `r"…"`, `r#"…"#`.
@@ -681,6 +857,63 @@ mod tests {
         }
         assert_eq!(read("| 0, 0 => 9 | 0, 1 => 8 | 1, 0 => 7")[5], [9, 8, 7]);
         assert_eq!(read("UInt8.ofNat 184, 300, 5 + x1 + 0x1ff")[0], [184, 5]);
+    }
+
+    /// spec 002 FR17: a program in Rust says what a module would: its strings, bytes, characters and numbers, whatever their types, and its
+    /// lists. What its comments and its tests say it does not.
+    #[test]
+    fn a_program_is_read_as_a_module() {
+        let read = |program: &str| -> Vec<String> {
+            let of_a_row = |literal: &Literal| matches!(literal, Literal::Row(_));
+            let all = literals_of_rust(program).into_iter().filter(|(_, literal)| !of_a_row(literal));
+            all.map(|(line, literal)| format!("{line}: {literal}")).collect()
+        };
+        for (program, said) in [
+            ("let a = 0x3fd6_2e42_u32;", vec!["1: 0x3fd62e42"]),
+            ("let a = 1071001154usize + x0x3fd62e42;", vec!["1: 1071001154"]),
+            ("let a = 0.30000000000000004_f64;", vec!["1: 0.30000000000000004"]),
+            (
+                "f(&[0xd1u8, 0xa5, 0xb2, 0xc3u8, 0xe4, 0xf6, 0x07, 0x18])",
+                vec!["1: the bytes d1a5b2c3e4f60718"],
+            ),
+            (
+                "f(b\"\\xd1\\xa5\\xb2\\xc3\")",
+                vec!["1: the bytes d1a5b2c3", "1: \"\u{d1}\u{a5}\u{b2}\u{c3}\""],
+            ),
+            ("['a', '\\'', '\"', '\\u{41}']", vec!["1: \"a'\\\"A\""]),
+            ("/* 0x3fd62e42 /* \"a\" */ \"b\" */\n// \"c\"\nf(\"d\")", vec!["3: \"d\""]),
+            (
+                "fn f<'a>(a: &'a str) {}\n#[cfg(test)]\nmod tests { const A: &str = \"}\"; }\nconst B: &str = \"b\";",
+                vec!["4: \"b\""],
+            ),
+            ("#[cfg(test)]\nmod tests;\nconst B: &str = r#\"a \"b\"\"#;", vec!["3: \"a \\\"b\\\"\""]),
+            ("let a = \"never closed", vec!["1: \"never closed\""]),
+        ] {
+            assert_eq!(read(program), said, "{program}");
+        }
+        // A type is no part of a number, and in a hexadecimal one `f64` are digits.
+        assert_eq!(
+            [type_of_a_number("0x1f64"), type_of_a_number("1f64"), type_of_a_number("0x1u8")],
+            [0, 3, 2]
+        );
+        // Data says all that it has, and in quotes a string.
+        let data: Vec<Literal> =
+            literals_of_data("-- 0x3fd62e42 \"a b\" c\"").into_iter().map(|(_, one)| one).collect();
+        assert_eq!(data, [Literal::Text("a b".into()), Literal::Number("0x3fd62e42".into())]);
+    }
+
+    /// spec 002 FR17: a program has the files in it that it names, and nobody knows which where the name is put together. Those of its tests
+    /// are not in the program.
+    #[test]
+    fn files_that_a_program_has_in_it_are_found() {
+        let program = "const A: &str = include_str!(\"a.txt\"); // include_str!(\"b\")\n\
+            const B: &[u8] = include_bytes!( r\"c.bin\");\nstd::include!{\"d.rs\"}\n#[path = \"../e.rs\"]\nmod e;\n\
+            const F: &str = include_str!(concat!(\"f\", \".txt\"));\nlet path = \"g\";\n#[cfg_attr(unix, path = \"h.rs\")]\nmod h;\n\
+            #[cfg(test)]\nmod tests { const I: &str = include_str!(\"../tests/i.txt\"); }\n#[doc = \"a path\"]\nstruct A;\n";
+        let found = files_of_rust(program);
+        let found: Vec<(usize, &str)> =
+            found.iter().map(|(line, name)| (*line, name.as_deref().unwrap_or("?"))).collect();
+        assert_eq!(found, [(1, "a.txt"), (2, "c.bin"), (3, "d.rs"), (4, "../e.rs"), (6, "?"), (8, "h.rs")]);
     }
 
     /// spec 002 FR17: a program says its strings, and not what its comments quote.

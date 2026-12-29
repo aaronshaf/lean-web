@@ -8,6 +8,10 @@
 //!
 //! The runners are read like the libraries, for a table of answers would do most in the program that is asked. But they speak
 //! to our own programs, and what those say as a string too is a name of what they agreed on: `x25519 public key`.
+//!
+//! The tables of a generator have numbers by the thousands, and any of them can be in some test by chance. So of a module that a generator
+//! writes, only the strings are looked for, and of the generator what it says itself, and its data: what is in neither, it has from the inputs
+//! that it reads. That these are no tests is made sure of by having it write the same where it finds no others.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ops::Range;
@@ -22,12 +26,13 @@ use versions::Versions;
 use crate::cli::{Args, Verdict};
 use crate::layout;
 use crate::literals::{
-    Base, LEAST, LEAST_NUMBERS, Literal, decimals, decoded, hex, in_lists, is_binary64, joined, literals,
-    number, sequences, strings_of_rust, without_escapes, without_references, words,
+    Base, LEAST, LEAST_NUMBERS, Literal, decimals, decoded, files_of_rust, hex, in_lists, is_binary64,
+    joined, literals, literals_of_data, literals_of_rust, number, sequences, strings_of_rust,
+    without_escapes, without_references, words,
 };
 use crate::modules::{self, Module};
 use crate::repo::Repo;
-use crate::tree::{self, Finding};
+use crate::tree::{self, Finding, Tree};
 use crate::{deps, differential, fetch, generate, processes};
 
 /// Where the exceptions are, each with its origin.
@@ -154,8 +159,12 @@ fn check(repo: &Repo, set: &str, modules: &[Module]) -> Result<Verdict> {
     let text = std::fs::read_to_string(repo.path(LIST)).with_context(|| format!("reading {LIST}"))?;
     let listed = Listed::read(&text).with_context(|| format!("reading {LIST}"))?;
     let corpus = Corpus::load(repo, set)?;
-    let said = said(modules);
-    let mut findings = compare(&said, &corpus, &listed)?;
+    let tree = Tree::load(repo)?;
+    let (generators, mut findings) = of_generators(&tree)?;
+    let said = said(modules, &generators);
+    let write = |place: &Repo, packages: &[&str]| generate::write_in(repo, place, packages);
+    findings.extend(write_without_tests(repo, &tree, modules, write)?);
+    findings.extend(compare(&said, &corpus, &listed)?);
     findings.extend(names_of_suites(modules, &corpus.suites, &listed.suites));
     let verdict = tree::report("test-knowledge", &mut findings);
     println!(
@@ -170,19 +179,262 @@ fn check(repo: &Repo, set: &str, modules: &[Module]) -> Result<Verdict> {
     Ok(verdict)
 }
 
-/// What the modules say, and where each first says it, in a generated module only if no other says it, and in a runner only if
-/// no library does. A module of test cases has them by its nature.
-fn said(modules: &[Module]) -> BTreeMap<Literal, (String, usize)> {
+/// What the modules say, and where each first says it, in a runner only if no library does. A module of test cases has them by its nature.
+/// Of a module that a generator writes, only the strings are here. Its numbers and lists are what the generator says itself, which is here in
+/// their place, or what it reads, and that is no test (`write_without_tests`).
+fn said(modules: &[Module], generators: &[Said]) -> BTreeMap<Literal, (String, usize)> {
     let mut said = BTreeMap::new();
     let mut modules: Vec<&Module> = modules.iter().filter(|module| !deps::is_test(&module.name)).collect();
     // What a library says too is not only a runner's.
-    modules.sort_by_key(|module| (deps::is_of_a_program(&module.name), generate::is_generated(&module.path)));
+    modules.sort_by_key(|module| (generate::is_generated(&module.path), deps::is_of_a_program(&module.name)));
     for module in modules {
+        let is_generated = generate::is_generated(&module.path);
         for (line, literal) in literals(&module.text) {
-            said.entry(literal).or_insert_with(|| (module.path.clone(), line));
+            if !is_generated || matches!(literal, Literal::Text(_)) {
+                said.entry(literal).or_insert_with(|| (module.path.clone(), line));
+            }
         }
     }
+    for (path, line, literal) in generators {
+        said.entry(literal.clone()).or_insert_with(|| (path.clone(), *line));
+    }
     said
+}
+
+/// Whether only a generator says this. A string of its own is looked for in what it writes, and here only for the digits in it: they can be
+/// numbers there.
+fn is_of_a_generator(path: &str) -> bool {
+    !path.ends_with(".lean")
+}
+
+/// Something that a file says, with its path and its line.
+type Said = (String, usize, Literal);
+
+/// The variable that tells a program at any place where the checkout is that it was built in.
+const BUILT_AT: &str = "CARGO_MANIFEST_DIR";
+
+/// What the generators say themselves, in their own crates, in those of this project that they are built from, and in the data that they read
+/// beside their inputs. What of a program nobody could see that way is refused: a file that is no text, one that it has in it and that is not
+/// read here, and what a crate does while it is built.
+fn of_generators(tree: &Tree) -> Result<(Vec<Said>, Vec<Finding>)> {
+    let crates = generate::directories(tree)?;
+    let packages = generate::packages(tree)?;
+    let data = packages.values().map(|writes| format!("{}spec-data/", layout::part(writes).0));
+    let data: BTreeSet<String> = data.collect();
+    let in_a_crate =
+        |path: &str| crates.iter().find_map(|own| path.strip_prefix(own.as_str())).map(str::to_string);
+    let programs = tree.files.iter().filter(|(path, _)| path.ends_with(".rs") && in_a_crate(path).is_some());
+    let tests_apart: Vec<String> = programs.filter_map(|(path, text)| tests_apart(path, text)).collect();
+    let is_read = |path: &str| match in_a_crate(path) {
+        // What people read about it, and its tests, are no part of the program.
+        Some(inside) => {
+            let is_about_it = inside == "README.md" || inside.starts_with("LICENSE");
+            let is_test =
+                inside.starts_with("tests/") || tests_apart.iter().any(|tests| is_part_of(path, tests));
+            !is_about_it && !is_test
+        }
+        None => data.iter().any(|data| path.starts_with(data)),
+    };
+    let mut findings = Vec::new();
+    let mut refuse = |path: &str, line: usize, what: &str| {
+        let message = format!("{what}: nobody can see what a generator has of a test then (spec 002 FR17)");
+        findings.push(Finding::new(path, line, message));
+    };
+    let mut found = Vec::new();
+    for (path, text) in tree.files.iter().filter(|(path, _)| is_read(path)) {
+        if in_a_crate(path).is_some() && path.ends_with(".rs") {
+            for (line, name) in files_of_rust(text) {
+                let name = name.unwrap_or_default();
+                let file = inside_of(path, &name);
+                if !file.is_some_and(|file| tree.files.contains_key(&file) && is_read(&file)) {
+                    refuse(path, line, &format!("it has the file `{name}` in it, which is not looked at"));
+                }
+            }
+        }
+        for (line, literal) in
+            if path.ends_with(".rs") { literals_of_rust(text) } else { literals_of_data(text) }
+        {
+            if literal == Literal::Text(BUILT_AT.to_string()) {
+                refuse(path, line, "it knows where it was built, and finds from there what it may not read");
+            }
+            found.push((path.clone(), line, literal));
+        }
+    }
+    for directory in &crates {
+        let manifest = format!("{directory}Cargo.toml");
+        let text = tree.files.get(&manifest).with_context(|| format!("no {manifest}"))?;
+        let entries: toml::Table = text.parse().with_context(|| format!("reading {manifest}"))?;
+        let has = |table: &str, key: &str| entries.get(table).is_some_and(|table| table.get(key).is_some());
+        if has("package", "build") || tree.files.contains_key(&format!("{directory}build.rs")) {
+            refuse(&manifest, 0, "it has a program that runs while it is built");
+        }
+        if has("lib", "proc-macro") {
+            refuse(&manifest, 0, "it is a macro, which runs while others are built");
+        }
+    }
+    for path in tree.binary.iter().filter(|path| is_read(path)) {
+        refuse(path, 0, "it is no text");
+    }
+    Ok((found, findings))
+}
+
+/// The file that another one names, by its path from there; nothing for one outside of the repository.
+fn inside_of(file: &str, name: &str) -> Option<String> {
+    let mut parts: Vec<&str> = file.split('/').collect();
+    parts.pop();
+    for part in name.split('/') {
+        match part {
+            "." => {}
+            ".." => drop(parts.pop()?),
+            part => parts.push(part),
+        }
+    }
+    Some(parts.join("/"))
+}
+
+/// The module of tests that a file of Rust declares in a file of its own, without its ending.
+fn tests_apart(path: &str, text: &str) -> Option<String> {
+    let (_, tests) = text.split_once("#[cfg(test)]")?;
+    let (name, _) = tests.trim_start().strip_prefix("mod ")?.split_once(';')?;
+    let is_name = name.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_');
+    is_name.then(|| beside(path, name))
+}
+
+/// Where the generators write once more, with no test to be found, and what each of them has written there last. It is outside of the
+/// checkout, so that what is above it is no way to the tests.
+const WRITTEN: &str = "target/test-knowledge/generators.json";
+
+/// Have the generators write in a place of its own, where the only inputs are those that say `gen`, without what of them is a test
+/// (`PARTS`), and refuse a module that is another one there: what it says can be from a test. What a generator has written there once,
+/// has come from no test, so it is not asked again while its modules are the same and it may read the same.
+fn write_without_tests(
+    repo: &Repo,
+    tree: &Tree,
+    modules: &[Module],
+    write: impl Fn(&Repo, &[&str]) -> Result<BTreeMap<String, String>>,
+) -> Result<Vec<Finding>> {
+    let (allowed, mut findings) = allowed(repo)?;
+    let hash = |writes: &str, modules: &[Module]| {
+        let own = modules.iter().filter(|module| module.path.starts_with(writes));
+        let own = own.map(|module| format!("{} {}\n", module.path, fetch::sha256(module.text.as_bytes())));
+        fetch::sha256(format!("{}{}", allowed.says, own.collect::<String>()).as_bytes())
+    };
+    let generators = generate::packages(tree)?;
+    let record = std::fs::read_to_string(repo.path(WRITTEN)).unwrap_or_default();
+    let mut written: BTreeMap<String, String> = serde_json::from_str(&record).unwrap_or_default();
+    let is_new = |package: &str, writes: &str| written.get(package) != Some(&hash(writes, modules));
+    let new: BTreeMap<&String, &String> =
+        generators.iter().filter(|(package, writes)| is_new(package, writes)).collect();
+    if new.is_empty() {
+        return Ok(findings);
+    }
+    let place = std::env::temp_dir().join(format!("lean-web-without-tests-{}", std::process::id()));
+    let place = Repo { root: place };
+    let there = allowed.lay_out(&place).and_then(|()| {
+        let packages: Vec<&str> = new.keys().map(|package| package.as_str()).collect();
+        Ok((write(&place, &packages)?, modules::load(&place)?))
+    });
+    let _ = std::fs::remove_dir_all(&place.root);
+    let (failed, there) = there?;
+    for (package, writes) in new {
+        if let Some(why) = failed.get(package) {
+            let message = format!(
+                "does not write where it finds only its own inputs, without their tests (spec 002 FR17): {why}"
+            );
+            findings.push(Finding::new(package, 0, message));
+            continue;
+        }
+        let texts = |modules: &[Module]| -> BTreeMap<String, String> {
+            let own = modules.iter().filter(|module| module.path.starts_with(writes.as_str()));
+            own.map(|module| (module.path.clone(), module.text.clone())).collect()
+        };
+        let there = texts(&there);
+        let others: Vec<String> = texts(modules)
+            .into_iter()
+            .filter(|(path, text)| there.get(path) != Some(text))
+            .map(|(path, _)| path)
+            .collect();
+        if others.is_empty() {
+            written.insert(package.clone(), hash(writes, modules));
+        }
+        findings.extend(others.iter().map(|path| {
+            let message = match there.contains_key(path) {
+                true => format!("{package} writes another one where it finds only the inputs that say `gen`, without their tests: it has read something else (spec 002 FR17)"),
+                false => format!("{package} does not write it where it finds only the inputs that say `gen`, without their tests: it has read something else (spec 002 FR17), or the module is left over from another branch and can be removed"),
+            };
+            Finding::new(path, 0, message)
+        }));
+    }
+    let record = repo.path(WRITTEN);
+    std::fs::create_dir_all(record.parent().context("a record without a directory")?)?;
+    std::fs::write(&record, serde_json::to_string_pretty(&written)?)
+        .with_context(|| format!("writing {}", record.display()))?;
+    Ok(findings)
+}
+
+/// What the generators may read.
+struct Allowed {
+    /// Each with where it is in a place of their own.
+    files: Vec<(PathBuf, String)>,
+    /// The inputs among them, by their hashes, and what of them is left out.
+    says: String,
+}
+
+/// What generators may read: what is pinned, `spec-data/`, and every version of the inputs that say `gen`, but for the tests in them.
+fn allowed(repo: &Repo) -> Result<(Allowed, Vec<Finding>)> {
+    let mut findings = Vec::new();
+    let mut files: Vec<(PathBuf, String)> =
+        ["external.toml", "versions.toml"].map(|file| (repo.path(file), file.to_string())).into();
+    let data = layout::folders().map(|folder| format!("{folder}spec-data"));
+    files.extend(data.map(|data| (repo.path(&data), data)).filter(|(from, _)| from.is_dir()));
+    let mut says = String::new();
+    let versions = Versions::load(&repo.root)?;
+    for (name, input) in versions.inputs().filter(|(_, input)| input.used_by.iter().any(|line| line == "gen"))
+    {
+        let tests = match PARTS.iter().find(|(part, ..)| *part == name) {
+            Some((_, tests, _)) => *tests,
+            None if input.used_by.iter().any(|line| line.starts_with("conformance ")) => {
+                let message = format!(
+                    "generators and a suite read `{name}`: PARTS in xtask/src/test_knowledge.rs has to say what of it is a test (spec 002 FR17)"
+                );
+                findings.push(Finding::new("external.toml", 0, message));
+                continue;
+            }
+            None => &[],
+        };
+        for (version, pin) in &input.versions {
+            says += &format!("{name} {version} {} without {tests:?}\n", pin.hash);
+            let from = versions.directory(name, version);
+            // One that is not fetched can't be read here either.
+            let Ok(entries) = std::fs::read_dir(&from) else { continue };
+            for entry in entries {
+                let called = entry?.file_name().to_string_lossy().into_owned();
+                let is_deeper = |test: &&&str| test.trim_end_matches('/').starts_with(&format!("{called}/"));
+                ensure!(
+                    !tests.iter().any(|test| is_deeper(&test)),
+                    "{name}: the tests in {called}/ can't be left out alone"
+                );
+                if !tests.iter().any(|test| test.trim_end_matches('/') == called) {
+                    files.push((from.join(&called), format!("external/{name}/{version}/{called}")));
+                }
+            }
+        }
+    }
+    Ok((Allowed { files, says }, findings))
+}
+
+impl Allowed {
+    /// Links to all of it in this place.
+    fn lay_out(&self, place: &Repo) -> Result<()> {
+        std::fs::create_dir_all(place.path("lean"))
+            .with_context(|| format!("creating {}", place.root.display()))?;
+        for (from, to) in &self.files {
+            let to = place.path(to);
+            std::fs::create_dir_all(to.parent().context("a file is in a directory")?)?;
+            std::os::unix::fs::symlink(from, &to).with_context(|| format!("linking {}", to.display()))?;
+        }
+        Ok(())
+    }
 }
 
 /// The names of suites that modules say, but for those that may, each in its own modules; and what is listed and not needed. In
@@ -245,12 +497,13 @@ fn compare(
     };
     let mut wanted = Wanted::default();
     for literal in said.keys() {
-        let is_agreed = corpus.is_agreed(literal, &said[literal].0);
+        let path = &said[literal].0;
+        let is_said_elsewhere = matches!(literal, Literal::Text(_)) && is_of_a_generator(path);
         match literal {
             // In a runner too: what asks a suite says its name, and what is asked has no use for it but to know it. Which
             // modules may say it is asked of each, below.
             Literal::Text(text) if corpus.suites.contains(text) => {}
-            _ => wanted.add(literal, is_agreed),
+            _ => wanted.add(literal, is_said_elsewhere || corpus.is_agreed(literal, path)),
         }
     }
     let in_tests = look(&corpus.tests, &wanted.index())?;
@@ -375,15 +628,8 @@ impl Corpus {
                         let text =
                             std::fs::read_to_string(&place).with_context(|| format!("reading {path}"))?;
                         // Its own tests may have a string of a suite, there or in a file of their own.
-                        let (program, tests) = text.split_once("#[cfg(test)]").unwrap_or((&text, ""));
-                        let own =
-                            tests.trim_start().strip_prefix("mod ").and_then(|rest| rest.split_once(';'));
-                        let is_name = |name: &str| {
-                            name.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-                        };
-                        if let Some((name, _)) = own.filter(|(name, _)| is_name(name)) {
-                            tests_apart.push(beside(&path, name));
-                        }
+                        let program = text.split_once("#[cfg(test)]").map_or(&*text, |(program, _)| program);
+                        tests_apart.extend(self::tests_apart(&path, &text));
                         corpus.programs.push((path, strings_of_rust(program)));
                     }
                 }
@@ -476,6 +722,14 @@ fn steps(numbers: impl Iterator<Item = u64> + Clone) -> usize {
     numbers.zip(next).map(|(one, next)| next.wrapping_sub(one)).collect::<BTreeSet<u64>>().len()
 }
 
+/// Whether what is at this place of a list that is written as words, all of them that many bytes, goes on in even steps: that says no more
+/// than it does as numbers. Only what is there as a whole counts, and two of them are too few to go on in any way.
+fn counts_in_words(numbers: &[u64], bytes: usize, place: &Range<usize>) -> bool {
+    let width = (bytes / numbers.len()).max(1);
+    let words = numbers.get(place.start.div_ceil(width)..place.end / width).unwrap_or_default();
+    words.len() > 2 && steps(words.iter().copied()) < 2
+}
+
 /// How many of these numbers are one more than the one before them. To count is to say nothing: a module numbers its rules, and
 /// in a test it is a key, `2, 3, 4, …, 15`.
 fn counted(bytes: &[u8]) -> usize {
@@ -530,6 +784,8 @@ struct Sought<'a> {
     bytes: Vec<u8>,
     /// The bytes are the characters of a string.
     is_text: bool,
+    /// The bytes are a list of numbers in decimal.
+    is_joined: bool,
     parts: Vec<(Range<usize>, Key)>,
 }
 
@@ -546,7 +802,15 @@ impl Sought<'_> {
                 && is_a_phrase(whole)
                 && self.is_in_a_sentence(at..at + whole.len())
         };
-        self.bytes[at..].starts_with(whole) && !is_within(at) && !is_within(at + whole.len()) && !is_english()
+        let place = at..at + whole.len();
+        let counts = || match self.literal {
+            Literal::Numbers(numbers) if !self.is_joined => {
+                counts_in_words(numbers, self.bytes.len(), &place)
+            }
+            _ => false,
+        };
+        let is_there = self.bytes[at..].starts_with(whole) && !is_within(at) && !is_within(place.end);
+        is_there && !is_english() && !counts()
     }
 }
 
@@ -557,7 +821,8 @@ struct Wanted<'a> {
 }
 
 impl<'a> Wanted<'a> {
-    /// Look for a literal in all its forms, but as a string only if it is no name that is agreed on. Digits stay digits.
+    /// Look for a literal in all its forms, but as a string only if it is no name that is agreed on, and none that is looked for in what a
+    /// generator writes. Digits stay digits.
     fn add(&mut self, literal: &'a Literal, is_agreed: bool) {
         for (i, bytes) in sequences(literal).into_iter().enumerate().skip(usize::from(is_agreed)) {
             let is_text = i == 0 && matches!(literal, Literal::Text(_));
@@ -575,6 +840,11 @@ impl<'a> Wanted<'a> {
                 }
                 (Literal::Text(_), 0) => windows(PART_OF_A_STRING),
                 (Literal::Numbers(numbers), 0) => of_numbers(numbers),
+                (Literal::Numbers(numbers), _) => {
+                    let mut parts: Vec<(Range<usize>, Key)> = windows(PART);
+                    parts.retain(|(place, _)| !counts_in_words(numbers, bytes.len(), place));
+                    parts
+                }
                 (Literal::Row(_), _) => {
                     let mut parts: Vec<(Range<usize>, Key)> = windows(PART);
                     // Of a whole module, fewer in a row or the same few again and again can be anything.
@@ -586,7 +856,8 @@ impl<'a> Wanted<'a> {
                 }
                 _ => windows(PART),
             };
-            self.all.push(Sought { literal, bytes, is_text, parts });
+            let is_joined = i == 0 && matches!(literal, Literal::Numbers(_));
+            self.all.push(Sought { literal, bytes, is_text, is_joined, parts });
         }
     }
 
@@ -882,7 +1153,7 @@ mod tests {
         fn refused(&self, module: &str, listed: &str) -> Vec<String> {
             let modules = [Module::new("lean/Ecma/A.lean", module)];
             let listed = Listed::read(listed).unwrap();
-            let mut found = compare(&said(&modules), &self.corpus, &listed).unwrap();
+            let mut found = compare(&said(&modules, &[]), &self.corpus, &listed).unwrap();
             found.extend(names_of_suites(&modules, &self.corpus.suites, &listed.suites));
             found.iter().map(|finding| format!("{}: {}", finding.line, finding.message)).collect()
         }
@@ -915,7 +1186,7 @@ mod tests {
         ),
         (
             VECTORS,
-            "Msg = 00d1a5b2c3e4f60718293a4b5c6d7e8f\nMD = 9f86d081884c7d659a2feaa0c55ad015\nCount = 1717986918400123\nDigits = 34323631373430353530",
+            "Msg = 00d1a5b2c3e4f60718293a4b5c6d7e8f\nMD = 9f86d081884c7d659a2feaa0c55ad015\nCount = 1717986918400123\nDigits = 34323631373430353530\nYears = 07d107d207d307d407d507d607d707d8",
         ),
         (
             SPACED,
@@ -1123,12 +1394,22 @@ mod tests {
             &*rules,
             "def a := #[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 9]",
             "def a := #[9, 2, 3, 4, 5, 6, 7, 8, 9, 0]",
+            // As words of 16 bits these are bytes that a test has.
+            "def years := [1998, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009]",
         ] {
             assert_eq!(demo.refused(module, ""), Vec::<String>::new(), "{module}");
         }
         demo.refuses(C, &["def a := #[9, 0, 1, 2, 4, 5, 6, 8, 10, 11, 12, 15]"]);
         demo.refuses(VECTORS, &["def a := #[0xc3, 0xe4, 0xf6, 0x07, 0x18, 0x29, 0x3a, 0x4b]"]);
         demo.refuses(FLOATS, &["def digits := \"x0123456789abcdefghijklmnopqrstuv\""]);
+        // Words that only begin in even steps, and two that are all of it.
+        demo.refuses(
+            VECTORS,
+            &[
+                "def a := [0x00d1, 0xa5b2, 0xc3e4, 0xf607, 0x1829, 0x3a4b, 0x5c6d, 0x7e8f]",
+                "def a := [0x7, 0x9f86d081884c7d65, 0x9a2feaa0c55ad015, 0x8]",
+            ],
+        );
     }
 
     /// spec 002 FR17: what a text says is no test's, and neither is what only shows something.
@@ -1170,7 +1451,7 @@ mod tests {
         let demo = Demo::new("names");
         let refused = |path: &str, text: &str| {
             let modules = [Module::new(path, &format!("def a := \"{text}\""))];
-            compare(&said(&modules), &demo.corpus, &Listed::default()).unwrap().len()
+            compare(&said(&modules, &[]), &demo.corpus, &Listed::default()).unwrap().len()
         };
         let (generated, written) = ("lean/Ecma/Gen/Es2026/A.lean", "lean/Ecma/A.lean");
         assert_eq!((refused(generated, "get dotAll"), refused(written, "get dotAll")), (0, 1));
@@ -1182,7 +1463,7 @@ mod tests {
         assert_eq!(names.map(words), expected);
         // One that is in both is one that somebody wrote.
         let modules = [generated, written].map(|path| Module::new(path, "def a := \"get dotAll\""));
-        assert_eq!(said(&modules)[&Literal::Text("get dotAll".into())].0, written);
+        assert_eq!(said(&modules, &[])[&Literal::Text("get dotAll".into())].0, written);
     }
 
     /// spec 002 FR17: what is listed says where it comes from, and goes when nothing needs it.
@@ -1207,7 +1488,7 @@ mod tests {
         let demo = Demo::new("runners");
         let count = |path: &str, text: &str| {
             let modules = [Module::new(path, &format!("def a := {text}"))];
-            compare(&said(&modules), &demo.corpus, &Listed::default()).unwrap().len()
+            compare(&said(&modules, &[]), &demo.corpus, &Listed::default()).unwrap().len()
                 + names_of_suites(&modules, &demo.corpus.suites, &BTreeMap::new()).len()
         };
         let (runner, main) = ("subprojects/crypto/lean/Crypto/Run/Main.lean", "lean/Run/Test262.lean");
@@ -1227,7 +1508,7 @@ mod tests {
         }
         // What a library says too is the library's.
         let modules = [runner, library].map(|path| Module::new(path, "def a := \"an odd input\""));
-        assert_eq!(said(&modules)[&Literal::Text("an odd input".into())].0, library);
+        assert_eq!(said(&modules, &[])[&Literal::Text("an odd input".into())].0, library);
     }
 
     /// spec 002 FR17: a module that may say the name of a suite lets no other one say it, and a line that no module needs goes.
@@ -1270,6 +1551,207 @@ mod tests {
         assert!(!is_part("crates/a/src/tests_of.rs") && !is_part("crates/a/src/lib.rs"));
     }
 
+    /// A project with a generator that reads one input, which has a test in it, and the module that it has written.
+    fn with_a_generator(name: &str) -> (Repo, Tree, Vec<Module>) {
+        let repo =
+            Repo { root: std::env::temp_dir().join(format!("lean-web-known-{name}-{}", std::process::id())) };
+        let _ = std::fs::remove_dir_all(&repo.root);
+        let hash = "0".repeat(64);
+        let external = format!(
+            "[unicode]\ntitle = \"x\"\nused-by = [\"gen\", \"conformance unicode/a\"]\nlatest = {{ fixed = \"it is one\" }}\n[unicode.versions.1]\n\
+             files = {{ \"a\" = \"https://example.com/a\" }}\nhash = \"sha256:{hash}\"\nlicense = \"MIT\"\n"
+        );
+        let files = [
+            ("external.toml", external.as_str()),
+            ("versions.toml", "[latest]\nunicode = \"1\"\n"),
+            ("external/unicode/1/Data.txt", "49374, 57005"),
+            ("external/unicode/1/NormalizationTest.txt", "51966, 47806"),
+            ("lean/README.md", ""),
+            (
+                "Cargo.lock",
+                "[[package]]\nname = \"tables\"\nversion = \"0.0.0\"\ndependencies = [\n \"marks\",\n]\n[[package]]\nname = \"marks\"\nversion = \"0.0.0\"\n[[package]]\nname = \"other\"\nversion = \"0.0.0\"\n",
+            ),
+            (
+                "subprojects/net/crates/tables/Cargo.toml",
+                "[package]\nname = \"tables\"\n[package.metadata.gen]\nwrites = \"lean/Net/Gen/\"\n[dependencies]\nmarks = { path = \"../marks\" }\n",
+            ),
+            (
+                "subprojects/net/crates/tables/src/main.rs",
+                "mod parts;\nconst A: u32 = 0x3fd6_2e42;\n#[cfg(test)]\nmod apart;\n#[cfg(test)]\nmod tests { const B: u32 = 19761118; }\n",
+            ),
+            ("subprojects/net/crates/tables/src/apart.rs", "const C: u32 = 19761119;\n"),
+            ("subprojects/net/crates/tables/src/parts.rs", "f(\"9f86d081884c7d659a2feaa0c55ad015\")\n"),
+            ("subprojects/net/crates/marks/Cargo.toml", "[package]\nname = \"marks\"\n"),
+            ("subprojects/net/crates/marks/src/lib.rs", "const D: u32 = 19761120;\n"),
+            ("subprojects/net/crates/other/Cargo.toml", "[package]\nname = \"other\"\n"),
+            ("subprojects/net/crates/other/src/main.rs", "const E: u32 = 19761121;\n"),
+            ("subprojects/net/spec-data/rfc1/a.txt", "octets 19761122\n"),
+            ("subprojects/fonts/spec-data/cmap/a.txt", "19761123\n"),
+        ];
+        for (path, text) in files {
+            let path = repo.path(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+        // The main project's generators, and those that they are built from.
+        let main = ["unicode", "notation"]
+            .map(|name| (format!("crates/{name}/Cargo.toml"), format!("[package]\nname = \"{name}\"\n")));
+        let all: Vec<(&str, &str)> =
+            files.into_iter().chain(main.iter().map(|(path, text)| (path.as_str(), text.as_str()))).collect();
+        (
+            repo,
+            Tree::of(&all),
+            vec![Module::new("subprojects/net/lean/Net/Gen/A.lean", "def a := [49374, 57005]\n")],
+        )
+    }
+
+    /// spec 002 FR17: what a generated module has as numbers is looked for in its generator, in what that is built from and in its data, with
+    /// the digits of its strings; what the generated module has as a string is looked for as ever, and tests of a generator are none of it.
+    #[test]
+    fn numbers_of_a_generator_are_its_own() {
+        let (repo, tree, _) = with_a_generator("own-numbers");
+        let (generators, refused) = of_generators(&tree).unwrap();
+        let numbers: Vec<String> = generators
+            .iter()
+            .filter(|(_, _, literal)| matches!(literal, Literal::Number(_)))
+            .map(|(path, line, literal)| {
+                format!("{}:{line} {literal}", path.trim_start_matches("subprojects/net/"))
+            })
+            .collect();
+        assert_eq!(
+            numbers,
+            [
+                "crates/marks/src/lib.rs:1 19761120",
+                "crates/tables/src/main.rs:2 0x3fd62e42",
+                "spec-data/rfc1/a.txt:1 19761122"
+            ]
+        );
+        assert!(refused.is_empty());
+        std::fs::remove_dir_all(&repo.root).unwrap();
+
+        let demo = Demo::new("generators");
+        let found = |module: &str, generators: &[Said]| {
+            let modules = [Module::new("subprojects/net/lean/Net/Gen/A.lean", module)];
+            let found = compare(&said(&modules, generators), &demo.corpus, &Listed::default()).unwrap();
+            found.into_iter().map(|finding| format!("{}:{}", finding.path, finding.line)).collect::<Vec<_>>()
+        };
+        let table = "def a := (0x3fd62e42, [195, 228, 246, 7, 24, 41, 58, 75])\ndef b := \"an odd input\"";
+        assert_eq!(found(table, &[]), ["subprojects/net/lean/Net/Gen/A.lean:2"]);
+        let own = |literal: Literal| ("crates/tables/src/main.rs".to_string(), 7, literal);
+        assert_eq!(found("", &[own(Literal::Number("0x3fd62e42".into()))]), ["crates/tables/src/main.rs:7"]);
+        assert_eq!(
+            found("", &[own(Literal::Text("9f86d081884c7d659a2feaa0c55ad015".into()))]),
+            ["crates/tables/src/main.rs:7"]
+        );
+        // A message of a program is none of its module's, and a string that is in the module too is.
+        let message = [own(Literal::Text("an odd input".into()))];
+        assert!(found("", &message).is_empty());
+        assert_eq!(found("def a := \"an odd input\"", &message), ["subprojects/net/lean/Net/Gen/A.lean:1"]);
+    }
+
+    /// spec 002 FR17: what a generator has in it can all be seen. A file that it has in it is one that is looked at, which its tests and its
+    /// README are not, and nothing of it runs while it is built.
+    #[test]
+    fn a_generator_hides_nothing() {
+        let (repo, tree, _) = with_a_generator("hides-nothing");
+        std::fs::remove_dir_all(&repo.root).unwrap();
+        let read = |files: &[(&str, &str)], binary: &[&str]| {
+            let of_crates = |path: &str| format!("subprojects/net/crates/{path}");
+            let mut all = tree.files.clone();
+            all.extend(files.iter().map(|(path, text)| (of_crates(path), text.to_string())));
+            let binary = binary.iter().map(|path| of_crates(path)).collect();
+            of_generators(&Tree { files: all, binary }).unwrap()
+        };
+        let refused = |files: &[(&str, &str)], binary: &[&str]| -> Vec<String> {
+            let found = read(files, binary).1.into_iter();
+            found
+                .map(|finding| {
+                    format!("{}:{}", finding.path.trim_start_matches("subprojects/net/crates/"), finding.line)
+                })
+                .collect()
+        };
+        let (beside, tests) = (("tables/src/a.txt", "19761124"), ("tables/tests/a.txt", "19761124"));
+        for (program, file, is_refused) in [
+            ("include_str!(\"a.txt\")", beside, false),
+            ("include_str!(\"./../src/a.txt\")", beside, false),
+            ("include_str!(\"b.txt\")", beside, true),
+            ("include_str!(\"../tests/a.txt\")", tests, true),
+            ("include_str!(\"../README.md\")", ("tables/README.md", "19761124"), true),
+            ("include_str!(\"../../../../../tests/a.json\")", beside, true),
+            ("include_str!(\"../../../../../../a.json\")", beside, true),
+            ("include_str!(\"/a.txt\")", beside, true),
+            ("include_bytes!(concat!(\"a\", \".txt\"))", beside, true),
+            ("#[path = \"../tests/a.rs\"]\nmod a;", ("tables/tests/a.rs", ""), true),
+            ("const A: &str = env!(\"CARGO_MANIFEST_DIR\");", beside, true),
+            ("#[cfg(test)]\nmod tests { const A: &str = include_str!(\"../tests/a.txt\"); }", tests, false),
+        ] {
+            let expected = vec!["tables/src/main.rs:1"; usize::from(is_refused)];
+            assert_eq!(refused(&[("tables/src/main.rs", program), file], &[]), expected, "{program}");
+        }
+        let manifest = "[package]\nname = \"marks\"\n";
+        for (path, text, of) in [
+            ("tables/build.rs", String::new(), vec!["tables/Cargo.toml:0"]),
+            ("marks/Cargo.toml", format!("{manifest}build = \"a.rs\"\n"), vec!["marks/Cargo.toml:0"]),
+            ("marks/Cargo.toml", format!("{manifest}[lib]\nproc-macro = true\n"), vec!["marks/Cargo.toml:0"]),
+            ("other/build.rs", String::new(), vec![]),
+        ] {
+            assert_eq!(refused(&[(path, &text)], &[]), of, "{path}");
+        }
+        assert_eq!(refused(&[], &["tables/src/a.bin", "other/src/a.bin"]), ["tables/src/a.bin:0"]);
+        // A module of the program can be called `tests`, and data has no tests.
+        let (found, _) =
+            read(&[("tables/src/tests/a.rs", "19761124"), ("../spec-data/tests/README.md", "")], &[]);
+        assert!(found.iter().any(|(.., literal)| *literal == Literal::Number("19761124".into())));
+    }
+
+    /// spec 002 FR17: a generator that reads a test of a suite, or anything but its inputs, writes something else where these are not, and is
+    /// refused. One that has written the same once is not asked again until something that it reads or writes is another one.
+    #[test]
+    fn a_generator_reads_no_test() {
+        let (repo, tree, modules) = with_a_generator("reads-no-test");
+        let asked = AtomicUsize::new(0);
+        let check = |modules: &[Module], reads: &[&str]| -> Vec<String> {
+            let write = |place: &Repo, packages: &[&str]| -> Result<BTreeMap<String, String>> {
+                asked.fetch_add(packages.len(), Ordering::Relaxed);
+                let read = reads.iter().map(|file| std::fs::read_to_string(place.path(file)));
+                let Ok(all) = read.collect::<std::io::Result<Vec<String>>>() else {
+                    return Ok([("tables".to_string(), "it is not there".to_string())].into());
+                };
+                let directory = place.path("subprojects/net/lean/Net/Gen");
+                std::fs::create_dir_all(&directory)?;
+                std::fs::write(directory.join("A.lean"), format!("def a := [{}]\n", all.join(", ")))?;
+                Ok(BTreeMap::new())
+            };
+            let found = write_without_tests(&repo, &tree, modules, write).unwrap();
+            found.into_iter().map(|finding| format!("{}: {}", finding.path, finding.message)).collect()
+        };
+        let (data, test) = ("external/unicode/1/Data.txt", "external/unicode/1/NormalizationTest.txt");
+        assert_eq!(check(&modules, &[data]), Vec::<String>::new());
+        // Three generators, of which the main project's two have no modules here.
+        assert_eq!(asked.swap(0, Ordering::Relaxed), 3);
+        assert_eq!(check(&modules, &[data]), Vec::<String>::new());
+        assert_eq!(asked.load(Ordering::Relaxed), 0);
+        let others = [Module::new(&modules[0].path, "def a := [49374, 57005, 51966, 47806]\n")];
+        let found = check(&others, &[data, test]);
+        assert!(
+            found.len() == 1
+                && found[0].starts_with("tables: does not write")
+                && found[0].ends_with("it is not there"),
+            "{found:?}"
+        );
+        let found = check(&others, &[data]);
+        assert!(found.len() == 1 && found[0].contains("writes another one"), "{found:?}");
+        let left_over = Module::new("subprojects/net/lean/Net/Gen/B.lean", "");
+        let found = check(&[modules[0].clone(), left_over], &[data]);
+        assert!(found.len() == 1 && found[0].contains("left over"), "{found:?}");
+        // An input that generators and a suite read has to say what of it is a test.
+        let external = std::fs::read_to_string(repo.path("external.toml")).unwrap().replace("unicode", "ucd");
+        std::fs::write(repo.path("external.toml"), external).unwrap();
+        std::fs::write(repo.path("versions.toml"), "[latest]\nucd = \"1\"\n").unwrap();
+        assert!(allowed(&repo).unwrap().1[0].message.contains("PARTS"));
+        std::fs::remove_dir_all(&repo.root).unwrap();
+    }
+
     /// spec 002 FR17: a module of test cases may have them. One that is written by a generator is no other than the rest: what
     /// it has from a standard is in the standard.
     #[test]
@@ -1282,7 +1764,11 @@ mod tests {
             ("lean/Run/Test262.lean", true),
             ("subprojects/crypto/lean/Crypto/Hash.lean", true),
         ] {
-            assert_eq!(said(&[Module::new(path, "def a := \"a b\"")]).len(), usize::from(is_read), "{path}");
+            assert_eq!(
+                said(&[Module::new(path, "def a := \"a b\"")], &[]).len(),
+                usize::from(is_read),
+                "{path}"
+            );
         }
     }
 }
