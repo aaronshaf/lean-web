@@ -132,7 +132,7 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 | WebAssembly | 016 | wasm (the core language, the embedding operations and what the APIs call); notation (the JS API and the Web API, in its bulk pass) | M14 |
 | Intl | 017 | queue, 1st | M15 |
 | Temporal | 010 FR10, 013 (shipped by all three engines; its calendars and time zones with 017) | queue, 2nd; machine for its time zones and calendars | M2 |
-| Web platform | 020 | notation (every text in bulk), check (the host's hooks, the page runner, and the readings of DOM, HTML and Web IDL, by construct as notation's pass lists them, read by notation) | M3, M9 |
+| Web platform | 020 | notation (the bulk pass over every text and its reader; Infra, HTML but for the parts below, DOM, Fetch, and every standard no lane has taken), check (the host's hooks, the page runner, the readings of DOM, HTML and Web IDL, and the phrasebooks of positions in a string, Encoding, URL, MIME Sniffing and Web IDL), raster-images (the phrasebook of HTML's canvas sections), parser (the phrasebook of HTML's tokenizer and tree builder, after its search for square costs); each standard's output read by another of them | M3, M9 |
 | Node | 021 | queue, 3rd | M4 |
 | CSS, layout and rendering | 022 | notation (the CSS standards' algorithms in bulk); its readings: queue, 4th | M11, M12 |
 | Canvas, SVG and frames | 023 | notation (the algorithms in bulk); SVG's readings: queue, 5th | M18 |
