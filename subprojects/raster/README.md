@@ -20,42 +20,91 @@ def triangle : Raster.Path := [{ start := ⟨0, 0⟩, segments := [.line ⟨2, 2
 
 #eval [0, 1].map (fun row => [0, 1].map fun column => (triangle.coverage .nonzero column row 0).1)
 -- [[(1 : Rat)/2, 0], [1, (1 : Rat)/2]]
+
+/-- A curve from (0, 1) to (1, 1) that is drawn towards (1/2, 0). A third of the pixel is under it. -/
+def arch : Raster.Path := [{ start := ⟨0, 1⟩, segments := [.quad ⟨1 / 2, 0⟩ ⟨1, 1⟩] }]
+
+-- two bounds, by the curve halved 0, 1, 2 and 3 times
+#eval [0, 1, 2, 3].map (arch.coverage .nonzero 0 0)
+-- [(0, (1 : Rat)/3), ((1 : Rat)/6, (1 : Rat)/3), ((7 : Rat)/24, (1 : Rat)/3), ((31 : Rat)/96, (1 : Rat)/3)]
 ```
 
-A path with curves gets two bounds, which come as close to each other as you like (the last argument says how often a curve is halved). `Raster.curved_coverage_is_area` proves that they bound the area that is really inside.
+A curve gets two bounds, which come as close to each other as you like: the last argument says how often it is halved. For straight edges both are the exact number. `Raster.curved_coverage_is_area`, in `Raster.Region`, proves that they bound the area that is really inside.
 
-**A canvas, as Chromium draws it.** The two are compared pixel by pixel:
+**A canvas, as Chromium draws it.** `cargo xtask differential raster/chromium` compares the two pixel by pixel, on drawings that it makes up:
 
 ```lean
 import Raster.Blink.Canvas
 
 open Raster Raster.Blink
 
-/-- A canvas with a filled triangle on it. -/
-def drawn : Except Skia.Gap Canvas :=
-  let path := (({} : CanvasPath).moveTo ⟨0, 0⟩ |>.lineTo ⟨6, 6⟩).lineTo ⟨0, 6⟩
-  ({ width := 6, height := 6, path } : Canvas).fill
-
-/-- The rows of a picture: `#` for black, `+` for a pixel that is partly covered, `.` for none. -/
-def rows (canvas : Canvas) : List String :=
-  (List.range canvas.height).map fun y => String.ofList <| (List.range canvas.width).map fun x =>
-    match canvas.alphas[y * canvas.width + x]! with
-    | 0 => '.' | 255 => '#' | _ => '+'
-
-#eval match drawn with
-  | .ok canvas => IO.println ("\n".intercalate (rows canvas))
+/-- Shows a picture: `#` for black, `+` for a pixel that is partly covered, `.` for none. -/
+def draw : Except Skia.Gap Canvas → IO Unit
   | .error _ => IO.println "not drawn"
+  | .ok canvas => do
+    let alphas := canvas.alphas
+    for y in [0:canvas.height] do
+      IO.println <| String.ofList <| (List.range canvas.width).map fun x =>
+        match alphas[y * canvas.width + x]! with
+        | 0 => '.' | 255 => '#' | _ => '+'
+
+-- a path, filled
+def triangle : CanvasPath := (({} : CanvasPath).moveTo ⟨0, 0⟩ |>.lineTo ⟨6, 6⟩).lineTo ⟨0, 6⟩
+#eval draw ({ width := 6, height := 6, path := triangle } : Canvas).fill
 -- +.....
 -- #+....
 -- ##+...
 -- ###+..
 -- ####+.
 -- #####+
+
+-- a line, stroked with a pen of two pixels and with dashes
+def line : CanvasPath := (({} : CanvasPath).moveTo ⟨0, 2⟩).lineTo ⟨20, 2⟩
+#eval draw (({ width := 20, height := 4, path := line } : Canvas).setLineWidth 2 |>.setLineDash [5, 3] |>.stroke)
+-- ....................
+-- #####...#####...####
+-- #####...#####...####
+-- ....................
+
+-- a square, turned by an eighth of a circle around the middle
+#eval draw (({ width := 12, height := 12 } : Canvas).translate 6 6 |>.rotate 0.7853981633974483 |>.fillRect (-3) (-3) 6 6)
+-- ............
+-- .....++.....
+-- ....++++....
+-- ...++##++...
+-- ..++####++..
+-- .++######++.
+-- .++######++.
+-- ..++####++..
+-- ...++##++...
+-- ....++++....
+-- .....++.....
+-- ............
+
+-- a number that is none draws nothing, and a radius below 0 throws in JavaScript: here the path stays, and this says why
+#eval draw (({ width := 4, height := 1 } : Canvas).fillRect 0 0 (0 / 0) 1)
+-- ....
+#eval (({} : CanvasPath).arc ⟨5, 5⟩ (-1) 0 3 false).2
+-- some (Raster.Blink.Refusal.radius (-1.000000))
 ```
 
-A canvas also has `stroke`, `fillRect`, `strokeRect`, `clearRect`, `rotate`, `scale`, `translate`, `setLineWidth`, `setLineDash`, `save` and `restore`, and a path has `arc`, `ellipse`, `rect`, `roundRect` and curves.
+`canvas.alphas` has a byte for each pixel, row by row. A canvas also has `strokeRect`, `clearRect`, `scale`, `transform`, `save`, `restore` and all line styles, and a path has `arc`, `ellipse`, `arcTo`, `rect`, `roundRect`, `closePath` and curves. What draws gives an `Except`, whose error is `.tooLongAnOutline` for a stroke that would have an outline of more than a million steps. The other one, `.tooManySteps`, is for a walk along a path that takes more steps than there can be, which none ever did.
 
-**Not there yet:** everything is drawn in black. There are no colors, no blending, no filters and no images yet, and nothing of how Firefox and WebKit draw.
+**In a proof of your own,** a triangle whose corners are on one line covers nothing of any pixel:
+
+```lean
+import Raster.Triangle
+
+open Raster
+
+example (a b c : Point) (h : cross a b c = 0) (x y : Int) : coverage .nonzero (triangle a b c) x y = 0 := by
+  have most := triangle_coverage_le a b c x y
+  have least := (coverage_between_0_and_1 .nonzero (triangle a b c) x y).1
+  rw [h] at most
+  grind
+```
+
+**Not there yet:** everything is drawn in black. There are no colors, no blending, no clips, no shadows, no filters and no images, no `Path2D` and no `isPointInPath`. A canvas that is too large for Chromium, with more than 65,535 pixels in a row or a column or more than 2²⁸ in all, is drawn here and stays empty there. What Firefox and WebKit draw is not here either.
 
 - [Spec 065](specs/065-raster-and-color/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Raster/` is its library, `Raster`. It imports nothing but Lean's own library.
