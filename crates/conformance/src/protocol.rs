@@ -137,8 +137,12 @@ const REFUSED: &[(&str, &str)] = &[
     ("no such prelude", r#"{"test": "TEST", "mode": "strict", "preludes": ["NONE"], "steps": 9000000}"#),
 ];
 
-/// Ask every case, twice in one batch and once in the one-shot form, then what has to be refused, and say what is wrong. The
-/// files are written to `directory`.
+/// Makes the runner let go of everything a few times in each run, so that it has to compute its state again (spec 011
+/// FR15).
+const LETS_GO: &[&str] = &["--drop-every", "500", "--drop-all"];
+
+/// Ask every case, twice in one batch, once in the one-shot form and once with states that are computed again, then what
+/// has to be refused, and say what is wrong. The files are written to `directory`.
 pub fn check(batch: &Program, limits: Limits, directory: &Path) -> Result<Vec<String>> {
     std::fs::create_dir_all(directory).with_context(|| format!("creating {}", directory.display()))?;
     let mut worker = Worker::new(batch.clone(), limits);
@@ -161,10 +165,16 @@ pub fn check(batch: &Program, limits: Limits, directory: &Path) -> Result<Vec<St
         if worker.ask(request)? != Outcome::Answer(answer.clone()) {
             wrong.push(format!("{}: another answer the second time", case.name));
         }
-        match one_shot(batch, request) {
+        match one_shot(batch, request, &[]) {
             Ok(alone) if alone == answer => {}
             Ok(alone) => wrong.push(format!("{}: {alone:?} on its own, {answer:?} in a batch", case.name)),
             Err(why) => wrong.push(format!("{}: on its own: {why:#}", case.name)),
+        }
+        match one_shot(batch, request, LETS_GO) {
+            Ok(again) => {
+                wrong.extend(differs_again(&answer, again).map(|why| format!("{}: {why}", case.name)))
+            }
+            Err(why) => wrong.push(format!("{}: computed again: {why:#}", case.name)),
         }
     }
     wrong.extend(change(&mut worker, limits, directory)?);
@@ -179,6 +189,19 @@ pub fn check(batch: &Program, limits: Limits, directory: &Path) -> Result<Vec<St
         wrong.push(format!("a long request: {why}"));
     }
     Ok(wrong)
+}
+
+/// What is wrong with an answer from states that were computed again: it says so, and is otherwise the same.
+fn differs_again(answer: &Answer, again: Answer) -> Option<String> {
+    let times = again.recomputed;
+    let again = Answer { recomputed: answer.recomputed, ..again };
+    if again != *answer {
+        return Some(format!("{again:?} when states are computed again, {answer:?} otherwise"));
+    }
+    // Every program needs more steps than that for its realm alone, unless its budget ends first.
+    let is_long = answer.completion != Completion::OutOfSteps;
+    (is_long && times == 0)
+        .then(|| "a runner that lets go of everything does not compute it again".to_string())
 }
 
 /// What is wrong when a runner is asked a request of a megabyte: 100,000 keys that nobody knows. One that goes through all of the text
@@ -262,13 +285,14 @@ fn compare(case: &Case, request: &Request, answer: &Answer) -> Result<(), String
     if answer.steps > request.steps {
         return Err(format!("it took {} steps of {}", answer.steps, request.steps));
     }
+    differs("how often a state was computed again", answer.recomputed.to_string(), "0".to_string())?;
     Ok(())
 }
 
-/// The one-shot form: the same request on the command line.
-fn one_shot(batch: &Program, request: &Request) -> Result<Answer> {
+/// The one-shot form: the same request on the command line, after `options`.
+fn one_shot(batch: &Program, request: &Request, options: &[&str]) -> Result<Answer> {
     let mut command = Command::new(&batch.path);
-    command.args(batch.args.iter().filter(|arg| *arg != "--batch"));
+    command.args(batch.args.iter().filter(|arg| *arg != "--batch")).args(options);
     match request.mode {
         "strict" => drop(command.arg("--strict")),
         "module" => drop(command.arg("--module")),
@@ -293,10 +317,17 @@ mod tests {
     /// wrong, in a batch and on its own, and accepted on the one it gets right.
     #[test]
     fn runner_protocol_cases() {
-        // In a batch it answers each line; on its own, what follows the script on the command line.
-        let answer = r#"{"completion":"normal","in":null,"error":null,"printed":[],"async":null,"steps":1}"#;
+        // In a batch it answers each line; on its own, what follows the script on the command line. It says that it computed
+        // something again when it was told to let go of everything.
+        let answer = |recomputed: u32| {
+            format!(
+                r#"{{"completion":"normal","in":null,"error":null,"printed":[],"async":null,"steps":1,"recomputed":{recomputed}}}"#
+            )
+        };
+        let (answer, again) = (answer(0), answer(1));
         let script = format!(
-            "if [ $# = 0 ]; then while read -r line; do echo '{answer}'; done; else echo '{answer}'; fi"
+            "if [ $# = 0 ]; then while read -r line; do echo '{answer}'; done; else
+            case \"$*\" in *--drop-all*) echo '{again}';; *) echo '{answer}';; esac; fi"
         );
         let runner = Program { path: "sh".into(), args: vec!["-c".into(), script, "runner".into()] };
         let limits = Limits { steps: 100, time: Duration::from_secs(5), memory: 4096 };
@@ -311,12 +342,35 @@ mod tests {
         assert!(refused.all(|name| wrong.iter().any(|w| w.starts_with(&format!("{name}: ")))));
     }
 
+    /// spec 004 FR18, spec 011 FR15: a runner whose answer depends on what is in memory is found, and so is one that never
+    /// computes anything again: then this check would see nothing.
+    #[test]
+    fn answers_from_states_that_are_computed_again_are_the_same() {
+        let answer = |completion, printed: &str, recomputed| Answer {
+            completion,
+            in_: None,
+            error: None,
+            printed: vec![printed.into()],
+            async_: None,
+            steps: 9,
+            recomputed,
+        };
+        let is_wrong = |again| differs_again(&answer(Completion::Normal, "a", 0), again);
+        assert_eq!(is_wrong(answer(Completion::Normal, "a", 3)), None);
+        assert!(
+            is_wrong(answer(Completion::Normal, "b", 3)).is_some_and(|why| why.contains("computed again"))
+        );
+        assert!(is_wrong(answer(Completion::Normal, "a", 0)).is_some_and(|why| why.contains("does not")));
+        let short = answer(Completion::OutOfSteps, "a", 0);
+        assert_eq!(differs_again(&short, short.clone()), None);
+    }
+
     /// spec 004 FR18: a runner that keeps what stood in a file the first time is found.
     #[test]
     fn a_runner_reads_changed_files_again() {
         let answer = |n: u32| {
             format!(
-                r#"echo '{{"completion":"normal","in":null,"error":null,"printed":["{n}"],"async":null,"steps":1}}'"#
+                r#"echo '{{"completion":"normal","in":null,"error":null,"printed":["{n}"],"async":null,"steps":1,"recomputed":0}}'"#
             )
         };
         let limits = Limits { steps: 100, time: Duration::from_secs(5), memory: 4096 };
@@ -377,6 +431,7 @@ mod tests {
             printed: vec![],
             async_: None,
             steps: 1,
+            recomputed: 0,
         };
         let request = Request {
             test: "a.js".into(),

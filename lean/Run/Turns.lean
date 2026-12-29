@@ -1,3 +1,4 @@
+import Ecma.Machine.Again
 import Host.Test.Laws
 
 /-!
@@ -9,6 +10,10 @@ choices that an operation asks for are always ones that it allows (`need_exact`)
 
 The time is made up. It moves on with every step, and when all agents wait it jumps to the first moment that one of them
 waits for. So a test that waits for ten seconds takes none, and the same files give the same run.
+
+Nearly everything that a step makes is never looked at again, and memory would run out long before time does. So from time to time the runner
+lets go of all that the run can't reach any more (`Live.drop`). That is the same state (`Again.forget_state`): what is asked for after all is
+computed again, from the start of the request. It should never come to that, so an answer says how often it did.
 -/
 
 namespace Run
@@ -47,40 +52,173 @@ def randomBits (steps : Nat) : UInt64 :=
 /-- How many steps an agent takes before the next one goes on, when there are several. -/
 def turnSteps : Nat := 1000
 
+/-! ## Pieces of a run -/
+
+/-- How a piece of a run ended. -/
+inductive Paused (M : Model) where
+  /-- The agent's algorithm returned. -/
+  | done (v : Value M)
+  | stop (why : Stop)
+  | outOfSteps
+  /-- The next step needs something from outside; without a need it asks for a choice that no operation has. -/
+  | needs (what : Option Host.Test.Need)
+  /-- The agent is over, or another one is in the middle of an event. -/
+  | cannotGoOn
+
+/-- Run the agent `k` until the run has taken `last` steps or it needs something. -/
+def piece (P : Machine.Program) (last k : Nat) (choices : List Choice) (c : Conf M) : Paused M × Conf M :=
+  match c with
+  | ⟨C, jumped⟩ =>
+    let agents := C.agents
+    match Cluster.config (Host.Test.agents M) C k with
+    | none => (.cannotGoOn, ⟨C, jumped⟩)
+    | some c => match Machine.run (last - c.steps) P (TestHost M) c choices with
+      | .done v c _ => (.done v, ⟨Cluster.put agents k c, jumped⟩)
+      | .stop why c _ => (.stop why, ⟨Cluster.put agents k c, jumped⟩)
+      | .outOfSteps c _ => (.outOfSteps, ⟨Cluster.put agents k c, jumped⟩)
+      | .needsChoice c =>
+        let what := (nextCall P c).map fun (alg, args) => Host.Test.need alg args c.store c.host
+        (.needs what, ⟨Cluster.put agents k c, jumped⟩)
+
+/-! ## What stays in memory -/
+
+/-- How often a state had to be computed again, in this process. -/
+initialize recomputations : IO.Ref Nat ← IO.mkRef 0
+
+private unsafe def countedUnsafe {α : Type} (f : Unit → α) : Unit → α := fun u =>
+  unsafeBaseIO do
+    recomputations.modify (· + 1)
+    return f u
+
+/-- `f`. When compiled code calls it, `recomputations` counts that. -/
+@[implemented_by countedUnsafe]
+def counted {α : Type} (f : Unit → α) : Unit → α := f
+
+/-- What the test host has of the program's values, for whatever agent. The pattern names every field of its state, so that a new one has to be
+thought of here. Those that are left out have no value of the program: the ledger keeps errors and effects as text and numbers. -/
+def valuesOf (s : Host.Test.State M) : List (Value M) :=
+  let ofJob (j : PendingJob M) : List (Value M) := [j.job, j.realm]
+  match s with
+  | ⟨_ledger, jobs, _reads, _reading, _running, resting, scripts, _begun, _left, waiting, tasks, timers, _timerCount, mail, reports⟩ =>
+    match waiting with
+    | ⟨lists, inside, _woken, _now⟩ =>
+      jobs.flatMap ofJob ++ resting.flatMap (fun ⟨_cause, jobs, _reading⟩ => jobs.flatMap ofJob) ++ tasks.flatMap (fun t => ofJob t.2) ++
+        timers.flatMap (fun t => ofJob t.job) ++ scripts.flatMap (fun ⟨sourceText, path, _past⟩ => [sourceText, path]) ++
+        mail.flatMap (fun ⟨_agent, buffer, value, _cause, _past⟩ => [buffer, value]) ++ reports.map (fun ⟨text, _past⟩ => text) ++
+        lists.flatMap (fun (block, _, wl) => [.record block, .record wl]) ++ inside.map fun x => .record x.1
+
+/-- The addresses that a run can go on from. `held` are the values that the runner itself has. -/
+def rootsOf (held : List (Value M)) (c : Conf M) : List Ref :=
+  let ofAgents := c.cluster.agents.foldl (fun acc a => a.record :: a.context ++ Garbage.addFrames a.frames acc) []
+  Val.addRefsOfList held (Val.addRefsOfList (valuesOf c.host) ofAgents)
+
+/-- When a run lets go of values, and of which. -/
+structure Dropping where
+  /-- After how many steps. Without a number, it depends on how much stays. -/
+  every : Option Nat := none
+  /-- Of everything, also of what the run can still reach. That is computed again then, so a test sees that no answer depends on it. -/
+  all : Bool := false
+
+/-- The state of a run, with what it takes to compute it again. -/
+structure Live (M : Model) where
+  conf : Again (Conf M)
+  /-- After how many steps the run last let go of what it couldn't reach. -/
+  dropped : Nat := conf.state.steps
+  /-- How much there was to look at then (`Ops.forget`). -/
+  stayed : Nat := 0
+
+namespace Live
+
+abbrev state (r : Live M) : Conf M := r.conf.state
+
+/-- One change of the state. -/
+def run {β : Type} (r : Live M) (f : Conf M → β × Conf M) : β × Live M :=
+  match r with
+  | { conf, dropped, stayed } => match conf.run f with
+    | (b, conf) => (b, { conf, dropped, stayed })
+
+/-- When the run lets go of values the next time. The search for what it can reach takes about a step's time for each value that stays, so there are
+eight times as many steps between two of them, and a million at least. -/
+def dropsAt (d : Dropping) (r : Live M) : Nat :=
+  r.dropped + match d.every with
+    | some n => max n 1
+    | none => max 1000000 (8 * r.stayed)
+
+/-- A state with another store. -/
+def withStore (c : Conf M) (σ : M.Store) : Conf M := { c with cluster := { c.cluster with store := σ } }
+
+theorem withStore_store (c : Conf M) : withStore c c.store = c := rfl
+
+/-- Let go of what the run can't reach, if it is time for that. -/
+def drop (d : Dropping) (held : List (Value M)) (r : Live M) : Live M :=
+  if r.state.steps < r.dropsAt d then r else
+    let steps := r.state.steps
+    let roots := if d.all then [] else rootsOf held r.state
+    match r with
+    | { conf, .. } =>
+      match conf.forget (·.store) withStore withStore_store counted (fun _ => rfl) roots with
+      | (stayed, conf) => { conf, dropped := steps, stayed }
+
+/-- spec 011 FR15, spec 002 FR3: letting go of values changes no state. -/
+theorem state_drop (d : Dropping) (held : List (Value M)) (r : Live M) : (r.drop d held).state = r.state := by
+  obtain ⟨conf, dropped, stayed⟩ := r
+  unfold drop
+  split
+  · rfl
+  · exact Again.forget_state (x := conf) (withStore := withStore) (h := withStore_store) (hw := fun _ => rfl)
+
+end Live
+
+/-- What a request says about its run. -/
+structure Limits (M : Model) where
+  /-- How many steps the whole request may take. -/
+  budget : Nat
+  dropping : Dropping := {}
+  /-- The values that the runner has. -/
+  held : List (Value M) := []
+
+/-! ## Turns -/
+
 /-- How a turn ended. -/
 inductive Turn (M : Model) where
-  /-- As a run of the machine ends, or with its steps used up. -/
-  | ended (r : Machine.RunResult M (TestHost M))
+  | done (v : Value M)
+  | stop (why : Stop)
+  /-- Its steps are used up. -/
+  | outOfSteps
   /-- The agent waits for a time, or, without one, for another agent. -/
-  | waits (c : Config M (TestHost M)) (time : Option Nat)
+  | waits (time : Option Nat)
+  | cannotGoOn
 
 /-- Run one agent until it has to wait or the run has taken `last` steps, and give it what it needs. -/
-partial def turn (P : Machine.Program) (last jumped : Nat) (c : Config M (TestHost M)) (choices : List Choice) :
-    IO (Turn M) := do
-  match Machine.run (last - c.steps) P (TestHost M) c choices with
-  | .needsChoice c =>
-    let some (alg, args) := nextCall P c | return .ended (.needsChoice c)
-    match Host.Test.need alg args c.store c.host with
+partial def turn (P : Machine.Program) (l : Limits M) (last k : Nat) (r : Live M) (choices : List Choice) : IO (Turn M × Live M) := do
+  let r := r.drop l.dropping l.held
+  let (paused, r) := r.run (piece P (min last (r.dropsAt l.dropping)) k choices)
+  match paused with
+  | .done v => return (.done v, r)
+  | .stop why => return (.stop why, r)
+  | .cannotGoOn => return (.cannotGoOn, r)
+  | .outOfSteps => if r.state.steps ≥ last then return (.outOfSteps, r) else turn P l last k r []
+  | .needs none => return (.stop (.unsupported n%"choice"), r)
+  | .needs (some need) => match need with
     | .file read path =>
       let result ← try pure (.ok (← IO.FS.readBinFile path)) catch _ => pure (.error "ENOENT")
-      turn P last jumped c [.io read result]
-    | .random => turn P last jumped c [.random (randomBits c.steps)]
+      turn P l last k r [.io read result]
+    | .random => turn P l last k r [.random (randomBits r.state.steps)]
     -- a collection takes all that it can
-    | .garbage objs => turn P last jumped c [.collect objs]
+    | .garbage objs => turn P l last k r [.collect objs]
     | .time t =>
-      let now := time c.steps jumped
-      if t ≤ now then turn P last jumped c [.now now] else return .waits c (some t)
-    | .others => return .waits c none
-  | r => return .ended r
+      let now := time r.state.steps r.state.jumped
+      if t ≤ now then turn P l last k r [.now now] else return (.waits (some t), r)
+    | .others => return (.waits none, r)
 
 /-- What came of a run of all agents. -/
 inductive Ended (M : Model) where
   /-- The first agent's algorithm returned. -/
-  | done (v : Value M) (c : Conf M)
-  | stop (why : Stop) (c : Conf M)
-  | outOfSteps (c : Conf M)
+  | done (v : Value M)
+  | stop (why : Stop)
+  | outOfSteps
   /-- Every agent waits for another one. -/
-  | allWait (c : Conf M)
+  | allWait
 
 /-- The earlier of two times, if there is any. -/
 def earlier : Option Nat → Option Nat → Option Nat
@@ -88,55 +226,51 @@ def earlier : Option Nat → Option Nat → Option Nat
   | some a, none => some a
   | none, b => b
 
+/-- The first step of the agent `k`: why the run stops, if it does, or *none* when another agent is in the middle of an event. -/
+def beginAgent (P : Machine.Program) (k : Nat) (c : Conf M) : Option (Option Stop) × Conf M :=
+  match c with
+  | ⟨C, jumped⟩ => match Cluster.step P (Host.Test.agents M) C k with
+    | some (.next C) => (some none, ⟨C, jumped⟩)
+    | some (.stop why C) => (some (some why), ⟨C, jumped⟩)
+    | _ => (none, ⟨C, jumped⟩)
+
 /-- Let the agents take turns, from the agent `k` on, until the algorithm of the first one returns. The last `waiting` agents
 could not go on, the first of them at the time `wake`. -/
-partial def takeTurns (P : Machine.Program) (budget : Nat) (c : Conf M) (k waiting : Nat) (wake : Option Nat) :
-    IO (Ended M) := do
-  let A := Host.Test.agents M
-  let count := 1 + (A.started c.host).length
+partial def takeTurns (P : Machine.Program) (l : Limits M) (r : Live M) (k waiting : Nat) (wake : Option Nat) :
+    IO (Ended M × Live M) := do
+  let count := 1 + ((Host.Test.agents M).started r.state.host).length
   if waiting ≥ count then
     match wake with
-    | some t => takeTurns P budget { c with jumped := c.jumped + (t - time c.steps c.jumped) } k 0 none
-    | none => return .allWait c
+    | some t =>
+      let r := (r.run fun c => ((), { c with jumped := c.jumped + (t - time c.steps c.jumped) })).2
+      takeTurns P l r k 0 none
+    | none => return (.allWait, r)
   else
     let k := if k < count then k else 0
-    let ⟨C, jumped⟩ := c
-    let agents := C.agents
-    if k = agents.length then
-      match Cluster.step P A C k with
-      | some (.next C) => takeTurns P budget ⟨C, jumped⟩ k 0 none
-      | some (.stop why C) => return .stop why ⟨C, jumped⟩
-      -- not while another one is in the middle of an event
-      | _ => takeTurns P budget ⟨C, jumped⟩ (k + 1) (waiting + 1) wake
-    else match Cluster.config A C k with
-      -- it is over, or another one is in the middle of an event
-      | none => takeTurns P budget ⟨C, jumped⟩ (k + 1) (waiting + 1) wake
-      | some conf =>
-        let first := conf.steps
-        let last := if count = 1 then budget else min budget (first + turnSteps)
-        match ← turn P last jumped conf [] with
-        | .waits conf t =>
-          let went := conf.steps > first
-          let c := ⟨Cluster.put agents k conf, jumped⟩
-          if went then takeTurns P budget c (k + 1) 1 t else takeTurns P budget c (k + 1) (waiting + 1) (earlier wake t)
-        | .ended r => match r with
-          | .outOfSteps conf _ =>
-            let c := ⟨Cluster.put agents k conf, jumped⟩
-            if c.steps ≥ budget then return .outOfSteps c else takeTurns P budget c (k + 1) 0 none
-          | .done v conf _ =>
-            let c := ⟨Cluster.put agents k conf, jumped⟩
-            if k = 0 then return .done v c else takeTurns P budget c (k + 1) 0 none
-          | .stop why conf _ => return .stop why ⟨Cluster.put agents k conf, jumped⟩
-          | .needsChoice conf => return .stop (.unsupported n%"choice") ⟨Cluster.put agents k conf, jumped⟩
+    if k = r.state.cluster.agents.length then
+      match r.run (beginAgent P k) with
+      | (some none, r) => takeTurns P l r k 0 none
+      | (some (some why), r) => return (.stop why, r)
+      | (none, r) => takeTurns P l r (k + 1) (waiting + 1) wake
+    else
+      let first := r.state.steps
+      let last := if count = 1 then l.budget else min l.budget (first + turnSteps)
+      match ← turn P l last k r [] with
+      | (.cannotGoOn, r) => takeTurns P l r (k + 1) (waiting + 1) wake
+      | (.waits t, r) =>
+        if r.state.steps > first then takeTurns P l r (k + 1) 1 t else takeTurns P l r (k + 1) (waiting + 1) (earlier wake t)
+      | (.outOfSteps, r) => if r.state.steps ≥ l.budget then return (.outOfSteps, r) else takeTurns P l r (k + 1) 0 none
+      | (.done v, r) => if k = 0 then return (.done v, r) else takeTurns P l r (k + 1) 0 none
+      | (.stop why, r) => return (.stop why, r)
 
-/-- The first agent calls an algorithm of the host, when the one before it has returned. -/
-def call (P : Machine.Program) (alg : AlgId) (args : List (Value M)) (c : Conf M) : Except Stop (Conf M) :=
-  let ⟨⟨agents, σ, s, n⟩, jumped⟩ := c
-  match agents with
-  | [] => .error (.stuck alg 0 n%"no agent")
-  | a :: agents => match activate P alg args σ with
-    | .ok (frame, σ) => .ok ⟨⟨{ a with frames := [frame] } :: agents, σ, s, n⟩, jumped⟩
-    | .error why => .error why
+/-- The first agent calls an algorithm of the host, when the one before it has returned; or why it can't. -/
+def call (P : Machine.Program) (alg : AlgId) (args : List (Value M)) (c : Conf M) : Option Stop × Conf M :=
+  match c with
+  | ⟨⟨agents, σ, s, n⟩, jumped⟩ => match agents with
+    | [] => (some (.stuck alg 0 n%"no agent"), c)
+    | a :: agents => match activate P alg args σ with
+      | .ok (frame, σ) => (none, ⟨⟨{ a with frames := [frame] } :: agents, σ, s, n⟩, jumped⟩)
+      | .error why => (some why, c)
 
 /-- Whether the first agent only waits for a job, which is where a program is over that waits for nothing else. -/
 def isIdle (P : Machine.Program) (c : Conf M) : Bool :=

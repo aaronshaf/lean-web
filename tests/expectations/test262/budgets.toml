@@ -1,7 +1,7 @@
 # How far a run of a test goes before it counts as a timeout, which is neither right nor wrong (spec 004
 # FR4). The steps are the machine's and stop a run at the same place on every computer. Behind them are the
 # seconds, for a runner that hangs, and the megabytes, which a runner that takes more is stopped at: that is
-# a crash. A run keeps all it allocates, some 15 bytes for a step, so a budget of more steps needs more.
+# a crash. A run keeps what it can still reach (spec 011 FR15), so more steps alone don't need more.
 #
 # `latest.txt` is written with the cycle's budget. A run that passes with it, and with more steps than the
 # landing's, is listed as `long`: a landing does not run it, and in the cycle it has to pass.

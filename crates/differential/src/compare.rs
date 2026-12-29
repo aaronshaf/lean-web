@@ -343,7 +343,7 @@ mod tests {
     fn answer(completion: Completion, error: Option<(&str, &str)>, printed: &[&str]) -> Answer {
         let error = error.map(|(name, message)| Thrown { name: name.into(), message: message.into() });
         let printed = printed.iter().map(|line| line.to_string()).collect();
-        Answer { completion, in_: None, error, printed, async_: None, steps: 1 }
+        Answer { completion, in_: None, error, printed, async_: None, steps: 1, recomputed: 0 }
     }
 
     /// spec 004 FR6, spec 013 FR5: a program can be several scripts, of which each runs when the one before it is done.

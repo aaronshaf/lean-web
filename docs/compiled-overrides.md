@@ -2,7 +2,13 @@
 
 Operations whose compiled code is not the definition the kernel sees, through `@[implemented_by]` or `@[extern]` (spec 005 FR5, spec 012 FR3). Each one would need a check against its exact definition.
 
-**There are none.** Numbers are computed exactly, with natural numbers, in compiled code and in the kernel alike.
+| Definition | Test |
+|---|---|
+| `Run.counted` | it is the identity, and in compiled code it also counts how often it is called; `a_state_that_is_computed_again_is_a_crash` shows what a suite makes of the count |
+| `Run.recomputations` | the counter itself, made when the program starts (`initialize`); the same test |
+
+They are observers. Only `Run.counted` changes the counter, and only the runner's report reads it, for the field `recomputed` of an answer; it decides
+no result and no step. **No operation of the semantics has another definition in compiled code.** Numbers are computed exactly, with natural numbers, in compiled code and in the kernel alike.
 
 Compiled code is faster than its definition in one way that needs no entry here: a `@[csimp]` theorem proves that two functions are equal, and the compiler uses the faster one. The kernel has checked the proof, so nothing is assumed. They are:
 

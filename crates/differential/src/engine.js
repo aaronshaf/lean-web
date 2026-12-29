@@ -175,7 +175,7 @@ const show = (error) => {
 const answering = function* ({ test, mode, preludes, steps, parse }) {
   const printed = [];
   const ended = (completion, file, error = null) =>
-    ({ completion, in: file, error, printed: printed.slice(), async: null, steps: 0 });
+    ({ completion, in: file, error, printed: printed.slice(), async: null, steps: 0, recomputed: 0 });
   // One step is not enough for anything.
   if (steps <= 1) return ended('out-of-steps', null);
   if (parse) {

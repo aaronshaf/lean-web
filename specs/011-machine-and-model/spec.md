@@ -115,7 +115,7 @@ theorem run_spec : run n P H c cs = r → r.ended → Runs P H c cs r
 | FR12 | `theorem EcmaEngine.Test.host_defined_calls_go_through_op`; `xtask deps` (no import of `Host` from `Ecma`) | unit, integration |
 | FR13 | `theorem EcmaEngine.Test.configurations_are_compared`, `theorem EcmaEngine.Memory.ext` (two stores that say the same are equal) | unit, proof |
 | FR14 | `theorem EcmaEngine.Test.Kernel.runs_small` (a small concrete run evaluated by `decide` in the kernel); `theorem EcmaEngine.KernelTest.creates_a_realm` (the kernel creates a realm of the whole standard); `theorem Ecma.lower_eq` (and in every build the command kernel_reducible, in EcmaEngine.ReducibleTest: nothing that the machine and the exact model compute with is defined by well-founded recursion) | proof |
-| FR15 | `theorem EcmaEngine.Store.forget_eq`; `theorem EcmaEngine.ForgetTest.forgets_what_nothing_reaches`, `theorem EcmaEngine.ForgetTest.what_is_gone_is_still_there`, `theorem EcmaEngine.ForgetTest.laws_refuse_a_lost_cell`; `TODO the runner lets go of values` | proof, unit |
+| FR15 | `theorem EcmaEngine.Store.forget_eq`, `theorem Ecma.Machine.Again.forget_state`, `theorem Run.Live.state_drop`; `theorem EcmaEngine.ForgetTest.forgets_what_nothing_reaches`, `theorem EcmaEngine.ForgetTest.what_is_gone_is_still_there`, `theorem EcmaEngine.ForgetTest.laws_refuse_a_lost_cell`; `a_state_that_is_computed_again_is_a_crash`; `suite test262`, in which no run computes a state again | proof, unit, conformance |
 
 ## Decision log
 

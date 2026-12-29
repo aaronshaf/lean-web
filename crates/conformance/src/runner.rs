@@ -57,6 +57,9 @@ pub struct Answer {
     #[serde(rename = "async")]
     pub async_: Option<AsyncEnd>,
     pub steps: u64,
+    /// How often the runner had to compute a state again, for something that it had let go of (spec 004 FR18). It costs
+    /// time and changes no answer.
+    pub recomputed: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -282,7 +285,7 @@ mod tests {
         }
     }
 
-    const ANSWER: &str = r#"{"completion":"throw","in":null,"error":{"name":"TypeError","message":"m"},"printed":["a"],"async":"done","steps":3}"#;
+    const ANSWER: &str = r#"{"completion":"throw","in":null,"error":{"name":"TypeError","message":"m"},"printed":["a"],"async":"done","steps":3,"recomputed":0}"#;
 
     /// spec 004 FR18: a request and an answer have exactly the fields of the protocol.
     #[test]

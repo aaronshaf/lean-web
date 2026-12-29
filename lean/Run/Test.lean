@@ -16,6 +16,19 @@ theorem profile_cases :
     (takeProfile ["--profile", "v9", "a.js"]).toOption = none := by
   decide +kernel
 
+/-- When and what a runner that gets these arguments lets go of, and the arguments that are left. -/
+def droppingOf (args : List String) : Option (Option Nat × Bool × List String) :=
+  (takeDropping args).toOption.map fun (d, as) => (d.every, d.all, as)
+
+/-- spec 004 FR18, spec 011 FR15: `--drop-every` and `--drop-all` can stand anywhere among the arguments too, and without them the runner finds
+the number of steps itself. -/
+theorem dropping_cases :
+    droppingOf ["--batch"] = some (none, false, ["--batch"]) ∧
+    droppingOf ["--drop-every", "1000", "--batch"] = some (some 1000, false, ["--batch"]) ∧
+    droppingOf ["--strict", "--drop-all", "--drop-every", "7", "a.js"] = some (some 7, true, ["--strict", "a.js"]) ∧
+    droppingOf ["--drop-every", "often", "a.js"] = none ∧ droppingOf ["--drop-every", "-1", "a.js"] = none := by
+  decide +kernel
+
 /-- What a request says about how its test runs. -/
 def ways (r : Except String Request) : Option (String × Bool × Nat) :=
   r.toOption.map fun r => (r.mode, r.canBlock, r.steps)

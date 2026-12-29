@@ -69,6 +69,13 @@ fn judge_answer(metadata: &Metadata, answer: &Answer) -> Verdict {
         Some(file) => format!("in {}: ", file.rsplit('/').next().unwrap_or(file)),
         None => String::new(),
     };
+    // The answer is right, but the runner had let go of something that the run could still reach (spec 011 FR15).
+    if answer.recomputed > 0 {
+        return verdict(
+            Status::Crash,
+            format!("{place}{} times a state was computed again", answer.recomputed),
+        );
+    }
     match answer.completion {
         Completion::Unsupported => {
             let what = answer.error.as_ref().map_or(String::new(), |e| match e.name.as_str() {
@@ -147,7 +154,7 @@ mod tests {
 
     fn answer(completion: Completion, name: &str) -> Answer {
         let error = (!name.is_empty()).then(|| Thrown { name: name.into(), message: "m".into() });
-        Answer { completion, in_: None, error, printed: vec![], async_: None, steps: 1 }
+        Answer { completion, in_: None, error, printed: vec![], async_: None, steps: 1, recomputed: 0 }
     }
 
     fn status(yaml: &str, answer: Answer) -> Status {
@@ -229,6 +236,18 @@ mod tests {
             let harness = Answer { in_: Some("h/assert.js".into()), ..stuck };
             let said = judge(&metadata(yaml), &Outcome::Answer(harness));
             assert_eq!(said, verdict(Status::Crash, "in assert.js: stuck: m"));
+        }
+    }
+
+    /// spec 004 FR18, spec 011 FR15: a runner that needed something again that it had let go of is reported, whatever
+    /// it answers.
+    #[test]
+    fn a_state_that_is_computed_again_is_a_crash() {
+        for (yaml, answer) in
+            [(POSITIVE, answer(Completion::Normal, "")), (NEGATIVE, answer(Completion::OutOfSteps, "x"))]
+        {
+            let said = judge(&metadata(yaml), &Outcome::Answer(Answer { recomputed: 2, ..answer }));
+            assert_eq!(said, verdict(Status::Crash, "2 times a state was computed again"));
         }
     }
 

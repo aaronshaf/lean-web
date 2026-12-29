@@ -552,6 +552,7 @@ mod tests {
                         printed: vec![],
                         async_: None,
                         steps: steps.min(limits.steps),
+                        recomputed: 0,
                     })
                 };
                 match request.test.rsplit('/').next().unwrap() {
@@ -636,6 +637,7 @@ mod tests {
                     printed: vec![],
                     async_: None,
                     steps: if is_long { 8 } else { 3 },
+                    recomputed: 0,
                 })
             };
             let summary = drive(&Fake { suite: &demo.suite, answer }, &demo.options).unwrap();
