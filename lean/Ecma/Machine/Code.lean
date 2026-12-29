@@ -35,6 +35,9 @@ inductive Exp where
   | closure (proc : AlgId) (captures : List Nat)
   /-- The elements of a List, for a "For each" step to go over. -/
   | elements (e : Exp)
+  /-- "each child node of" a Parse Node (§8.5.1), for a "For each" step to go over: `args` is that node. Nothing else can refer to the List
+  of them, so there is none in the store. -/
+  | childNodes (args : List Exp)
   /-- "the Completion Record that is the result of evaluating" something (§10.3.3): a value that is not one
   is the [[Value]] of a normal completion. -/
   | asCompletion (e : Exp)

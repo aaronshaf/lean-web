@@ -86,6 +86,10 @@ example : code [.forEach 1 n%"e" x [.if_ 2 (.is y (.var n%"e")) [.break_ 3] [.co
     [(1, .eval 3 (.elements (.var 0))), (1, .next 2 3 5), (2, .branch (.is (.var 1) (.var 2)) 2),
       (3, .jump 3), (2, .jump 1), (4, .jump 0), (1, .loop 5)] := rfl
 
+/-- spec 011 FR4 (§8.5.1): "For each child node _child_ of" a Parse Node goes over the nodes themselves, and makes no List of them. -/
+example : code [.forEach 1 n%"child" (.prim .children [x]) [.note 2]] =
+    [(1, .eval 3 (.childNodes [.var 0])), (1, .next 2 3 1), (1, .loop 1)] := rfl
+
 /-- spec 011 FR4: "Repeat, while" tests the condition before each round. -/
 example : code [.while_ 1 (.is x y) [.set 2 x y]] =
     [(1, .branch (.is (.var 0) (.var 1)) 2), (2, .eval 0 (.var 1)), (1, .loop 2)] := rfl

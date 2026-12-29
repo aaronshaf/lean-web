@@ -738,6 +738,12 @@ def elementsOf : Res M (Value M) → Res M (Value M)
   | .ok _ σ => .fail (.stuck n%"not a List") σ
   | .fail why σ => .fail why σ
 
+/-- The child nodes a "For each" step goes over, of a node that is there. -/
+def childNodesOf : Res M (List (Value M)) → Res M (Value M)
+  | .ok [.node t n] σ => .ok (.rest (Prim.presentKids t n.kids)) σ
+  | .ok _ σ => Prim.badArgs σ
+  | .fail why σ => .fail why σ
+
 /-- A value as a Completion Record. -/
 def toCompletion : Res M (Value M) → Res M (Value M)
   | .ok (.completion t v w) σ => .ok (.completion t v w) σ
@@ -832,6 +838,7 @@ def eval (E : Env M) (L : Locals M) : Exp → M.Store → Res M (Value M)
   | .prim p args, σ => runPrim p E (evalArgs E L args σ)
   | .closure a captures, σ => .ok (.closure a (capture L captures)) σ
   | .elements e, σ => elementsOf (eval E L e σ)
+  | .childNodes args, σ => childNodesOf (evalArgs E L args σ)
   | .asCompletion e, σ => toCompletion (eval E L e σ)
   | .parse e g, σ => parseValues E (andThen (fun σ => andThen (.ok []) (eval E L g σ)) (eval E L e σ))
   | .earlyErrors e, σ => earlyErrorsOf E.prog (eval E L e σ)
@@ -1062,6 +1069,42 @@ theorem seekOne_finds_the_only_one (E : Env M) (c : Test) (x : Nat) (p : Value M
     | true => cases found with
       | none => exact ih (some v)
       | some w => rfl
+
+/-- spec 011 FR4, FR2 (§8.5.1): "For each child node _child_ of" a Parse Node. A loop goes over the elements of the List that `children` makes, or it fails
+as that does. Only the store is another one: it doesn't have that List, which nothing but the loop could refer to. -/
+theorem childNodes_are_children (E : Env M) (L : Locals M) (args : List Exp) (σ : M.Store) :
+    (∃ why σ', eval E L (.childNodes args) σ = .fail why σ' ∧ eval E L (.elements (.prim .children args)) σ = .fail why σ') ∨
+    ∃ vs σ' r σ'', eval E L (.childNodes args) σ = .ok (.rest vs) σ' ∧ Prim.newList vs σ' = .ok (.list r) σ'' ∧
+      eval E L (.elements (.prim .children args)) σ = .ok (.rest vs) σ'' := by
+  show (∃ why σ', childNodesOf (evalArgs E L args σ) = .fail why σ' ∧ elementsOf (runPrim .children E (evalArgs E L args σ)) = .fail why σ') ∨
+    ∃ vs σ' r σ'', childNodesOf (evalArgs E L args σ) = .ok (.rest vs) σ' ∧ Prim.newList vs σ' = .ok (.list r) σ'' ∧
+      elementsOf (runPrim .children E (evalArgs E L args σ)) = .ok (.rest vs) σ''
+  cases evalArgs E L args σ with
+  | fail why σ => exact .inl ⟨why, σ, rfl, rfl⟩
+  | ok vs σ =>
+    show (∃ why σ', childNodesOf (.ok vs σ) = .fail why σ' ∧ elementsOf (Prim.children E vs σ) = .fail why σ') ∨
+      ∃ ws σ' r σ'', childNodesOf (.ok vs σ) = .ok (.rest ws) σ' ∧ Prim.newList ws σ' = .ok (.list r) σ'' ∧
+        elementsOf (Prim.children E vs σ) = .ok (.rest ws) σ''
+    unfold Prim.children
+    split
+    · next t n =>
+      have new := M.laws.alloc_contents σ n%"List" [] (M.alloc σ n%"List" []).1
+      rw [ite_eq_left rfl] at new
+      have kind : M.kind (M.alloc σ n%"List" []).2 (M.alloc σ n%"List" []).1 = some n%"List" := congrArg Contents.kind new
+      have set := M.laws.setElems_eq (M.alloc σ n%"List" []).2 (M.alloc σ n%"List" []).1 (Prim.presentKids t n.kids)
+        (by rw [kind]; exact nofun) (M.alloc σ n%"List" []).1
+      rw [ite_eq_left rfl] at set
+      refine .inr ⟨Prim.presentKids t n.kids, σ, _, _, rfl, rfl, ?_⟩
+      show Res.ok (Val.rest (M.elems _ _)) _ = _
+      rw [show M.elems (M.setElems (M.alloc σ n%"List" []).2 (M.alloc σ n%"List" []).1 (Prim.presentKids t n.kids)) (M.alloc σ n%"List" []).1 =
+        Prim.presentKids t n.kids from congrArg Contents.elems set]
+    · next h =>
+      refine .inl ⟨.stuck n%"argument types", σ, ?_, rfl⟩
+      unfold childNodesOf
+      split
+      · next he => cases he; exact absurd rfl (h _ _)
+      · next he => cases he; rfl
+      · next he => cases he
 
 /-- The locals after a search. -/
 def setFound (L : Locals M) (x : Nat) : Option (Value M) → Locals M

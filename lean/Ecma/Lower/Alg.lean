@@ -144,6 +144,12 @@ leaves the loop only if it skips one more. -/
 def eachOf (x rest : Nat) (body : List Instr) : List Instr :=
   .next x rest (body.length + 1) :: body ++ [.loop (body.length + 1)]
 
+/-- The elements that a loop goes over. "each child node of" a Parse Node is a List that nothing but the loop sees
+(`Ecma.Machine.childNodes_are_children`). -/
+def elementsOf : Exp → Exp
+  | .prim .children args => .childNodes args
+  | xs => .elements xs
+
 /-- The truth value in a local. -/
 def isTrue (t : Nat) : Test := .is (.var t) (.lit (.bool true))
 
@@ -187,7 +193,7 @@ def searchAny (x rest t : Nat) (xs : Piece Exp) (cond : Piece Test) : List Instr
   | [] => xs.code ++ [.search .any t x xs.result cond.result]
   | code =>
     let found := code ++ choose cond.result [setBool t true, .jump 2] []
-    xs.code ++ .eval rest (.elements xs.result) :: eachOf x rest found ++ [setBool t false]
+    xs.code ++ .eval rest (elementsOf xs.result) :: eachOf x rest found ++ [setBool t false]
 
 /-- "every element `x` of `xs` is such that `cond`": `t` says whether. -/
 def searchAll (x rest t : Nat) (xs : Piece Exp) (cond : Piece Test) : List Instr :=
@@ -195,7 +201,7 @@ def searchAll (x rest t : Nat) (xs : Piece Exp) (cond : Piece Test) : List Instr
   | [] => xs.code ++ [.search .all t x xs.result cond.result]
   | code =>
     let failed := code ++ choose cond.result [] [setBool t false, .jump 2]
-    xs.code ++ .eval rest (.elements xs.result) :: eachOf x rest failed ++ [setBool t true]
+    xs.code ++ .eval rest (elementsOf xs.result) :: eachOf x rest failed ++ [setBool t true]
 
 /-- "Exactly one element `x` of `xs` is such that `cond`": `t` says whether, and `keep` holds the element
 until the end. -/
@@ -205,7 +211,7 @@ def searchOne (x rest t keep : Nat) (xs : Piece Exp) (cond : Piece Test) : List 
   | code =>
     let found := choose (isTrue t) [setBool t false, .jump 6] [setBool t true, .eval keep (.var x)]
     let body := code ++ choose cond.result found []
-    xs.code ++ .eval rest (.elements xs.result) :: setBool t false :: eachOf x rest body ++
+    xs.code ++ .eval rest (elementsOf xs.result) :: setBool t false :: eachOf x rest body ++
       choose (isTrue t) [.eval x (.var keep)] []
 
 /-- "the element `x` of `xs` such that `cond`", in the local `t`. The text says there is one. -/
@@ -214,7 +220,7 @@ def searchThe (x rest t : Nat) (xs : Piece Exp) (cond : Piece Test) : List Instr
   | [] => xs.code ++ [.search .the t x xs.result cond.result]
   | code =>
     let found := code ++ choose cond.result [.eval t (.var x), .jump 2] []
-    xs.code ++ .eval rest (.elements xs.result) :: eachOf x rest found ++ [.assert (.or [])]
+    xs.code ++ .eval rest (elementsOf xs.result) :: eachOf x rest found ++ [.assert (.or [])]
 
 /-! ## Calls and Completion Records -/
 
@@ -779,7 +785,7 @@ def lowerStep (c : Ctx) : Step → L (List Op)
     | (q, s) => match temp c s with
       | (rest, s) => match lowerSteps c body s with
         | (body, s) =>
-          (ops p (q.code ++ [.eval rest (.elements q.result)]) ++
+          (ops p (q.code ++ [.eval rest (elementsOf q.result)]) ++
             loopOf p [] (fun skip => [.next (c.slot (.alias x)) rest skip]) body, s)
   | .return_ p e, s => match lowerExpr c e s with
     | (q, s) => match c.wrap && !isMarked e with
