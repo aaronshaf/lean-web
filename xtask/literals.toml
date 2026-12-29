@@ -110,3 +110,7 @@ why = "the name of the LZW rules that Wuffs' decoder has, in the same requests (
 [suites.zlib]
 modules = ["subprojects/compression/lean/Compression/Run/Main.lean"]
 why = "the name of a format in the same requests (RFC 1950)"
+
+[suites.zstd]
+modules = ["subprojects/compression/lean/Compression/Run/Main.lean"]
+why = "the name of a format in the same requests (RFC 8878)"
