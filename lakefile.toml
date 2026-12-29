@@ -188,6 +188,12 @@ name = "lean-web-numbers"
 srcDir = "lean"
 root = "Run.Numbers"
 
+# The Character Database and the algorithms on it, for Unicode's own files (spec 061 FR17).
+[[lean_exe]]
+name = "lean-web-unicode"
+srcDir = "subprojects/unicode/lean"
+root = "Unicode.Run.Main"
+
 # The decoders of compressed formats, for their suites (spec 062 FR5).
 [[lean_exe]]
 name = "lean-web-compression"

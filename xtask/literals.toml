@@ -99,6 +99,10 @@ why = "the name of a format in the requests of `lean-web-compression` (spec 062)
 modules = ["lean/EcmaEngine/Profile.lean", "lean/Host/Test/Program.lean", "lean/Run/Test262.lean"]
 why = "the name of a profile, for what test262 asserts (spec 002 FR1), and of the host of the runner (spec 004 FR18)"
 
+[suites.unicode]
+modules = ["lean/Ecma/Gen/Es2026/AnnexB/Program.lean", "lean/Ecma/Gen/Es2026/Clauses/RegexpRegularExpressionObjects.lean", "lean/Ecma/Gen/Es2026/Program.lean"]
+why = "the name of a property of regular expressions, for their flag `u` (ECMA-262 §22.2.6.18)"
+
 [suites.wuffs]
 modules = ["subprojects/compression/lean/Compression/Run/Main.lean"]
 why = "the name of the LZW rules that Wuffs' decoder has, in the same requests (spec 062 FR13)"

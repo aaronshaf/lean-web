@@ -1,0 +1,150 @@
+import Protocol.Batch
+import Unicode.Database
+
+/-!
+# The program for the suites (spec 061 FR17)
+
+`lean-web-unicode` answers a line of JSON for each line of JSON. A request has the `"version"` of the standard, and `"ask"` says what
+is asked. Values are written as the files of the Character Database write them:
+
+* `property`, with its `"name"`: `{"runs": [[0, "Cc"], [32, "Zs"], …]}`, from which code point on it has which value. A code point that
+  a mapping has as itself is `#`, and where there is no value it is empty;
+* `domains`: the same for the status, the mapping and the note of `IdnaMappingTable.txt`, with semicolons between them;
+* `collation`, `emoji` and `variations`, each with `"strings"`: `{"of": […], "strings": […], "count": …}`: what every code point has by
+  itself, then each of the strings, and how many strings are in the tree;
+* `names`: every property with its names, and those of its values;
+* `lists`: what the other files say that is about a few characters.
+-/
+
+namespace Unicode.Run
+
+open Protocol (Json)
+
+/-- A number in hexadecimal digits, four at least. -/
+def hex (n : Nat) : String :=
+  let digits := (Nat.toDigits 16 n).map Char.toUpper
+  "".pushn '0' (4 - digits.length) ++ String.ofList digits
+
+def spaced (parts : List String) : String := " ".intercalate parts
+
+/-- What a value is called. -/
+def shown (p : Property) : PropertyValue → String
+  | .binary b => if b then "Y" else "N"
+  | .named place => nameAt place
+  | .set places => spaced (places.map nameAt)
+  | .number none => "NaN"
+  | .number (some n) => if n.den = 1 then s!"{n.num}" else s!"{n.num}/{n.den}"
+  | .points none => ""
+  | .points (some text) => spaced (text.map hex)
+where
+  nameAt (place : Nat) : String := (p.values[place]?.bind List.head?).getD s!"value {place}"
+
+/-- From which code point on a function has which value, `left` code points from `c` on after those in `found`. -/
+def runsFrom {α : Type} [DecidableEq α] (f : Nat → α) : (left c : Nat) → (found : Array (Nat × α)) → Array (Nat × α)
+  | 0, _, found => found
+  | left + 1, c, found =>
+    let value := f c
+    match found.back? with
+    | some (_, last) => if last = value then runsFrom f left (c + 1) found else runsFrom f left (c + 1) (found.push (c, value))
+    | none => runsFrom f left (c + 1) (found.push (c, value))
+
+/-- A value for each code point. -/
+def runs {α : Type} [DecidableEq α] (f : Nat → α) (show' : α → String) : Json :=
+  .obj [("runs", .arr ((runsFrom f codePoints 0 #[]).toList.map fun (c, value) => .arr [.num c, .str (show' value)]))]
+
+/-- A property of all code points. Nothing stands for the code point itself. -/
+def ofProperty (db : Database) (p : Property) : Json :=
+  let value (c : Nat) : Option PropertyValue := match p.value db c with
+    | .points (some [other]) => if other = c then none else some (.points (some [other]))
+    | value => some value
+  runs value fun | none => "#" | some value => shown p value
+
+def nameOfStatus : IdnaStatus → String
+  | .valid => "valid"
+  | .ignored => "ignored"
+  | .mapped => "mapped"
+  | .deviation => "deviation"
+  | .disallowed => "disallowed"
+
+def ofDomains (db : Database) : Json :=
+  runs (fun c => (db.idnaStatus c, db.idnaMapping c, db.idna2008 c)) fun (status, mapping, note) =>
+    ";".intercalate [nameOfStatus status, spaced ((mapping.getD []).map hex),
+      match note with | .allowed => "" | .nv8 => "NV8" | .xv8 => "XV8"]
+
+/-- `[.1C47.0020.0002]`, and a star for a variable element. -/
+def shownElement (e : CollationElement) : String :=
+  s!"[{if e.isVariable then "*" else "."}{hex e.primary}.{hex e.secondary}.{hex e.tertiary}]"
+
+def nameOfEmoji : EmojiSequence → String
+  | .basicEmoji => "Basic_Emoji"
+  | .keycap => "Emoji_Keycap_Sequence"
+  | .modifier => "RGI_Emoji_Modifier_Sequence"
+  | .flag => "RGI_Emoji_Flag_Sequence"
+  | .tag => "RGI_Emoji_Tag_Sequence"
+  | .zwj => "RGI_Emoji_ZWJ_Sequence"
+
+def shownVariation : Variation → String
+  | .textStyle => "text style"
+  | .emojiStyle => "emoji style"
+  | .glyph none => "glyph"
+  | .glyph (some s) => spaced ("glyph" :: [(s.isolate, "isolate"), (s.initial, "initial"), (s.medial, "medial"),
+      (s.final, "final")].filterMap fun (is, name) => if is then some name else none)
+
+/-- What the strings with one code point have, and then those that are asked. -/
+def ofStrings (f : List Nat → Option String) (count : Nat) (strings : List (List Nat)) : Json :=
+  let one := (List.range codePoints).filterMap fun c => (f [c]).map fun text => Json.arr [.num c, .str text]
+  .obj [("of", .arr one), ("strings", .arr (strings.map fun s => .str ((f s).getD ""))), ("count", .num count)]
+
+def nameOfContext : CaseContext → String
+  | .finalSigma => "Final_Sigma"
+  | .afterSoftDotted => "After_Soft_Dotted"
+  | .moreAbove => "More_Above"
+  | .notBeforeDot => "Not_Before_Dot"
+  | .afterI => "After_I"
+
+def ofLists (db : Database) : Json :=
+  let points (text : List Nat) := spaced (text.map hex)
+  let line (fields : List String) : Json := .str ("; ".intercalate fields)
+  .obj [
+    ("SpecialCasing", .arr (db.specialCases.map fun s => line [hex s.point, points s.lower, points s.title, points s.upper,
+      spaced (s.language.toList ++ (s.context.map nameOfContext).toList)])),
+    ("CaseFolding", .arr (db.turkicFoldings.map fun (c, text) => line [hex c, "T", points text])),
+    ("BidiMirroring", .arr (db.bestFits.map fun c => .str (hex c))),
+    ("NormalizationCorrections", .arr (db.corrections.map fun n =>
+      line [hex n.point, points n.original, points n.corrected, n.version])),
+    ("allkeys", .arr (db.implicitWeights.map fun (first, last, base) => line [s!"{hex first}..{hex last}", hex base]))]
+
+def ofNames : Json :=
+  let line (names : List String) : Json := .str ("; ".intercalate names)
+  .obj [("of", .arr (properties.map fun p => .arr [line p.names, .arr ((p.values.filter (!·.isEmpty)).map line)]))]
+
+/-- The answer to a request. -/
+def respond (request : Json) : Except String (IO Json) := do
+  let version ← request.get "version" Json.str?
+  let some db := edition? version | .error s!"no version {version}"
+  let strings : Except String (List (List Nat)) := do
+    (← request.get "strings" Json.arr?).mapM fun string => match string.arr?.bind (·.mapM Json.nat?) with
+      | some string => .ok string
+      | none => .error "a string is a list of numbers"
+  match ← request.get "ask" Json.str? with
+  | "property" =>
+    let name ← request.get "name" Json.str?
+    let some p := property? name | .error s!"no property {name}"
+    pure (pure (ofProperty db p))
+  | "domains" => pure (pure (ofDomains db))
+  | "names" => pure (pure ofNames)
+  | "collation" =>
+    let entry (s : List Nat) := (db.collationEntry? s).map fun elements => String.join (elements.map shownElement)
+    return pure (ofStrings entry db.contractions.toList.length (← strings))
+  | "emoji" => return pure (ofStrings (fun s => (db.emojiSequence? s).map nameOfEmoji) db.emoji.toList.length (← strings))
+  | "variations" =>
+    let own (s : List Nat) := match s with
+      | [c, selector] => (db.variation? c selector).map shownVariation
+      | _ => none
+    return pure (ofStrings own db.variations.toList.length (← strings))
+  | "lists" => pure (pure (ofLists db))
+  | other => return pure (Protocol.unsupported other)
+
+end Unicode.Run
+
+def main : IO UInt32 := Protocol.serve Unicode.Run.respond

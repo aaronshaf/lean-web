@@ -498,6 +498,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "unicode-tests"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "conformance",
+ "serde_json",
+]
+
+[[package]]
 name = "units"
 version = "0.0.0"
 dependencies = [
