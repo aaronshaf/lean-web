@@ -1464,7 +1464,7 @@ license = "MIT"
 
 [rfc7932]
 title = "RFC 7932, Brotli Compressed Data Format: its dictionary, transformations and lookup tables are generated from it"
-used-by = ["gen"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc7932.versions."2016-07"]
@@ -1496,7 +1496,7 @@ license = "BSD-3-Clause (LICENSE); GPL-2.0 is another choice"
 
 [rfc8878]
 title = "RFC 8878, Zstandard Compression: its codes, default distributions and decoding tables are generated from it"
-used-by = ["gen"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8878.versions."2021-02"]
@@ -1528,7 +1528,7 @@ license = "free to copy and distribute with its notice (its section \"Notices\")
 # The texts that the decoders of `Compression` quote (spec 062 FR1).
 [rfc1950]
 title = "RFC 1950, ZLIB Compressed Data Format Specification"
-read-by = "people"
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc1950.versions."1996-05"]
@@ -1538,7 +1538,7 @@ license = "free to copy and distribute with its notice (\"Notices\")"
 
 [rfc1951]
 title = "RFC 1951, DEFLATE Compressed Data Format Specification"
-read-by = "people"
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc1951.versions."1996-05"]
@@ -1548,7 +1548,7 @@ license = "free to copy and distribute with its notice (\"Notices\")"
 
 [rfc1952]
 title = "RFC 1952, GZIP file format specification"
-read-by = "people"
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc1952.versions."1996-05"]
@@ -1578,7 +1578,7 @@ license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section
 
 [rfc9659]
 title = "RFC 9659, Window Sizing for Zstandard Content Encoding"
-read-by = "people"
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9659.versions."2024-09"]
