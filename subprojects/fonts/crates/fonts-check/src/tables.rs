@@ -21,6 +21,8 @@ struct Answer {
     faults: Vec<String>,
     /// At how many places two numbers have some of their bytes in common.
     shared: usize,
+    /// How many numbers are not in the table, or not as a whole.
+    outside: usize,
     /// The ranges that nothing reads: where each begins, its size, and whether it is all zeros.
     unread: Vec<(usize, usize, bool)>,
 }
@@ -77,6 +79,9 @@ fn judged(answer: &Answer) -> Verdict {
     if answer.shared > 0 {
         return Verdict::fail("two numbers have some of their bytes in common");
     }
+    if answer.outside > 0 {
+        return Verdict::fail(format!("{} numbers are not in the table", answer.outside));
+    }
     let (zeros, others): (Vec<_>, Vec<_>) = answer
         .unread
         .iter()
@@ -98,7 +103,8 @@ mod tests {
     #[test]
     fn a_table_is_read_whole() {
         let why = |faults: &[&str], shared: usize, unread: &[(usize, usize, bool)]| {
-            let answer = json!({ "faults": faults, "shared": shared, "unread": unread, "numbers": 5 });
+            let answer =
+                json!({ "faults": faults, "shared": shared, "outside": 0, "unread": unread, "numbers": 5 });
             Tables.judge(&Case { id: "a".into(), request: json!({}), expected: Value::Null }, &answer).why
         };
         assert_eq!([why(&[], 0, &[]), why(&[], 0, &[(8, 3, true), (20, 1, true)])], ["", ""]);
@@ -115,6 +121,8 @@ mod tests {
             why(&[], 0, &[(6, 9, true), (15, 1, false), (20, 2, false)]),
             "nothing reads 3 of its bytes"
         );
+        let answer = json!({ "faults": [], "shared": 0, "outside": 2, "unread": [] });
+        assert_eq!(judged(&Answer::deserialize(&answer).unwrap()).why, "2 numbers are not in the table");
         assert_eq!(["OS/2", "CFF ", "a\0 b"].map(named), ["OS_2", "CFF", "a%00%20b"]);
     }
 }

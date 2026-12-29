@@ -319,7 +319,7 @@ def Found.line (file : Bytes) (table : Nat) (f : Found) : String :=
   match f.fields with
   | .ok fields => fields.foldl (init := s!"S {f.start - table} {f.name}") fun line field =>
       if field.type = "uint8[]" then (List.range field.size).foldl (init := line) fun line k =>
-        s!"{line} {last field.path}={(file.u8 (field.position + k)).toOption.getD 0}"
+        s!"{line} {last field.path}={(file.u8 (field.position + k)).toOption.elim "-" toString}"
       else line ++ " " ++ last field.path ++ "=" ++ value field.value
   | .error fault => s!"L {f.start - table} {f.name}: {words fault}"
 
@@ -340,18 +340,26 @@ def allOf (f : Font) (r : TableRecord) : Option (Array Found) :=
 
 /-- How the bytes of a table are read: by nothing, as the first byte of a number, or as another byte of it. -/
 structure Marks where
+  /-- Where the table begins in the file. -/
+  start : Nat
   bytes : ByteArray
   /-- At how many places something is read that shares bytes with something else. -/
   shared : Nat := 0
+  /-- How many numbers are not in the table, or not as a whole. -/
+  outside : Nat := 0
 
-/-- A number is read at a place. The same number twice, by two structures that begin at one place, is one. -/
+/-- A number is read at a place of the file. The same number twice, by two structures that begin at one place, is one. -/
 def Marks.read (m : Marks) (position size : Nat) : Marks :=
-  let at_ (k : Nat) : UInt8 := (m.bytes[position + k]?).getD 0
-  let rest := (List.range (size - 1)).map (· + 1)
-  if at_ 0 = 0 ∧ rest.all (at_ · = 0) then
-    { m with bytes := rest.foldl (init := m.bytes.set! position 1) fun bytes k => bytes.set! (position + k) 2 }
-  else if at_ 0 = 1 ∧ rest.all (at_ · = 2) ∧ at_ size ≠ 2 then m
-  else { m with shared := m.shared + 1 }
+  let first := position - m.start
+  if h : m.start ≤ position ∧ first + size ≤ m.bytes.size then
+    let own := (List.range size).map fun k => m.bytes[first + k]?
+    if own.all (· = some 0) then
+      let bytes := size.fold (init := (⟨m.bytes, rfl⟩ : { b : ByteArray // b.size = m.bytes.size })) fun k _ b =>
+        ⟨b.1.set (first + k) (if k = 0 then 1 else 2) (by have := b.2; omega), (Array.size_set _).trans b.2⟩
+      { m with bytes := bytes.1 }
+    else if own = some 1 :: List.replicate (size - 1) (some 2) ∧ m.bytes[first + size]? ≠ some 2 then m
+    else { m with shared := m.shared + 1 }
+  else { m with outside := m.outside + 1 }
 
 /-- The ranges that nothing reads, each with its start, its size, and whether it has only zeros. -/
 def Marks.unread (m : Marks) (byte : Nat → Nat) : Array (Nat × Nat × Bool) :=
@@ -371,7 +379,8 @@ def tableOf (f : Font) (tag : String) : Except String TableRecord :=
   | none => throw s!"no table {tag}"
 
 /-- The answer to `{"whole": "<tag>", "of": "<path>", "index": <n>}`: how many structures and how many numbers a table has, each kind of
-what is wrong with it once, at how many places two numbers share some of their bytes, and which bytes nothing reads. -/
+what is wrong with it once, at how many places two numbers share some of their bytes, how many numbers are not in the table, and which
+bytes nothing reads. -/
 def wholeTable (f : Font) (tag : String) : Except String Json := do
   let r ← tableOf f tag
   let isTag := tag.toList.all fun c => ' ' ≤ c ∧ c ≤ '~'
@@ -386,17 +395,18 @@ def wholeTable (f : Font) (tag : String) : Except String Json := do
   let numbers := fields.filter (·.size > 0)
   -- a font can say any length of a table that is not there
   let size := (f.table r.tableTag).toOption.elim 0 (·.size)
-  let marks := numbers.foldl (init := ({ bytes := ⟨.replicate size 0⟩ } : Marks)) fun m field =>
-    m.read (field.position - r.offset) field.size
+  let marks := numbers.foldl (init := ({ start := r.offset, bytes := ⟨.replicate size 0⟩ } : Marks)) fun m field =>
+    m.read field.position field.size
   let byte (k : Nat) : Nat := (f.file.u8 (r.offset + k)).toOption.getD 0
   return .obj [("structures", .num (all.size - faults.length)), ("numbers", .num numbers.size),
-    ("faults", .arr (faults.eraseDups.map .str)), ("shared", .num marks.shared),
+    ("faults", .arr (faults.eraseDups.map .str)), ("shared", .num marks.shared), ("outside", .num marks.outside),
     ("unread", .arr ((marks.unread byte).toList.map fun (start, size, isZero) => .arr [.num start, .num size, .bool isZero]))]
 
 /-- The answer to `{"table": "<tag>", "of": "<path>", "index": <n>}`: every structure of a table, a line for each, for a comparison with
 another reader. -/
 def tableLines (f : Font) (tag : String) : Except String Json := do
   let r ← tableOf f tag
-  return .arr (((allOf f r).getD #[]).toList.map fun structure_ => .str (structure_.line f.file r.offset))
+  let some all := allOf f r | return Protocol.unsupported s!"OpenType has no structure for {tag}"
+  return .arr (all.toList.map fun structure_ => .str (structure_.line f.file r.offset))
 
 end Fonts.Run
