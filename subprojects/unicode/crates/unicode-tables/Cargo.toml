@@ -1,0 +1,18 @@
+[package]
+name = "unicode-tables"
+description = "The Unicode Character Database as Lean tables, several versions at once (spec 061 FR1, FR7)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Unicode/Gen/"
+
+[dependencies]
+anyhow.workspace = true
+versions.workspace = true
+
+[lints]
+workspace = true
