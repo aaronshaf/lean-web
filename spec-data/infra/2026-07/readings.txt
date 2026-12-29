@@ -245,11 +245,11 @@ set-replace a72fefb7ee1edde9 coordinator
 set-subset c834ba0c1cb0761f coordinator
 set-superset dc946cb4396ce0da coordinator
 set-union 0bc5210ff517a821 coordinator
-singleton/prose-1 ae0c802e0e1e63a2 coordinator
-singleton/prose-2 df4b56fb5b78f4a1 coordinator
-singleton/prose-3 648805baf7741e32 coordinator
-singleton/prose-4 3ce5dca1271715e0 coordinator
-singleton/prose-5 7e5c75517c6c40d0 coordinator
+singleton/prose-1 84c54e037d48bd65 notation
+singleton/prose-2 2c24f6bc2954a25a notation
+singleton/prose-3 2eac12a1dffb96d5 notation
+singleton/prose-4 9af77bacbae4853b notation
+singleton/prose-5 15abb3599f10798b notation
 skip-ascii-whitespace eaf8118a67ea9f08 coordinator
 split-on-ascii-whitespace 68beacca5fe055a6 coordinator
 split-on-commas a93714a1e1b208df coordinator

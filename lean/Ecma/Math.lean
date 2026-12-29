@@ -258,6 +258,133 @@ theorem floor_eq {x : Math} {p : Rat} (hx : x.rat? = some p) : floor x = some p.
   cases x <;> simp only [rat?, Option.some.injEq, reduceCtorEq] at hx <;>
     subst hx <;> simp [floor, Rat.floor_intCast]
 
+/-! ## The functions that the text defines (§5.2.6) -/
+
+/-- "The mathematical function floor(x) produces the largest integer (closest to +∞) that is not larger than x." -/
+theorem floor_spec {x : Math} {p : Rat} (hx : x.rat? = some p) : ∃ n, floor x = some n ∧ (n : Rat) ≤ p ∧ ∀ m : Int, (m : Rat) ≤ p → m ≤ n :=
+  ⟨p.floor, floor_eq hx, Rat.floor_le p, fun _ h => Rat.le_floor_iff.2 h⟩
+
+/-- "The mathematical function truncate(x) removes the fractional part of x by rounding towards zero, producing -floor(-x) if x < 0 and otherwise
+producing floor(x)." -/
+theorem truncate_spec {x : Math} {p : Rat} (hx : x.rat? = some p) : truncate x = if x.lt 0 then (floor x.neg).map (-·) else floor x := by
+  have h0 : (0 : Math).rat? = some ((0 : Int) : Rat) := rfl
+  have hn := rat?_neg hx
+  by_cases h : p < 0
+  · rw [ite_eq_left ((lt_iff hx h0).2 (by simpa using h)), floor_eq hn]
+    cases x with
+    | int n =>
+      simp only [rat?, Option.some.injEq] at hx; subst hx
+      simp [truncate, ← Rat.intCast_neg, Rat.floor_intCast]
+    | frac q hq => simp only [rat?, Option.some.injEq] at hx; subst hx; simp [truncate, h]
+    | _ => simp [rat?] at hx
+  · rw [ite_eq_right (fun h' => h (by simpa using (lt_iff hx h0).1 h')), floor_eq hx]
+    cases x with
+    | int n => simp only [rat?, Option.some.injEq] at hx; subst hx; simp [truncate, Rat.floor_intCast]
+    | frac q hq => simp only [rat?, Option.some.injEq] at hx; subst hx; simp [truncate, h]
+    | _ => simp [rat?] at hx
+
+/-- "The mathematical function abs(x) produces the absolute value of x, which is -x if x < 0 and otherwise is x itself", of the extended values. -/
+theorem abs_spec (x : Math) : abs x = if x.lt 0 then neg x else x := by
+  cases x with
+  | int n =>
+    show int n.natAbs = if intLt n 0 = true then int (-n) else int n
+    rw [intLt_eq]
+    by_cases h : n < 0
+    · simp only [h, decide_true, ite_true]; congr 1; omega
+    · simp only [h, decide_false]; show int _ = int n; congr 1; omega
+  | frac q h =>
+    show (if q < 0 then _ else _) = if decide (q < ((0 : Int) : Rat)) = true then _ else _
+    by_cases h' : q < 0 <;> simp [h', neg]
+  | posInf => rfl
+  | negInf => rfl
+
+/-- The remainder that goes with the floor of a quotient is between 0 and the divisor, and not the divisor. -/
+theorem sub_mul_floor {p q : Rat} (h : q ≠ 0) :
+    (0 < q → 0 ≤ p - q * (p / q).floor ∧ p - q * (p / q).floor < q) ∧ (q < 0 → q < p - q * (p / q).floor ∧ p - q * (p / q).floor ≤ 0) := by
+  have h₁ := Rat.floor_le (p / q)
+  have h₂ := Rat.lt_floor_add_one (p / q)
+  rw [Rat.intCast_add] at h₂
+  have hp : p / q * q = p := Rat.div_mul_cancel h
+  constructor
+  · intro hq
+    have a := Rat.mul_le_mul_of_nonneg_right h₁ (Rat.le_of_lt hq)
+    have b := Rat.mul_lt_mul_of_pos_right h₂ hq
+    constructor <;> grind
+  · intro hq
+    have hq' : 0 < -q := by grind
+    have a := Rat.mul_le_mul_of_nonneg_right h₁ (Rat.le_of_lt hq')
+    have b := Rat.mul_lt_mul_of_pos_right h₂ hq'
+    constructor <;> grind
+
+/-- The remainder of the division that rounds down is between 0 and the divisor, and not the divisor. -/
+theorem fmod_bounds (a : Int) {b : Int} (h : b ≠ 0) : (0 < b → 0 ≤ a.fmod b ∧ a.fmod b < b) ∧ (b < 0 → b < a.fmod b ∧ a.fmod b ≤ 0) := by
+  refine ⟨fun hb => ⟨Int.fmod_nonneg_of_pos a hb, Int.fmod_lt_of_pos a hb⟩, fun hb => ?_⟩
+  have h₁ := Int.emod_nonneg a h
+  have h₂ : a % b < -b := by have := Int.emod_lt_of_pos a (b := -b) (by omega); rwa [Int.emod_neg] at this
+  rw [Int.fmod_eq_emod]
+  split
+  · next hd =>
+    have : a % b = 0 := by
+      rcases hd with hd | hd
+      · omega
+      · exact Int.emod_eq_zero_of_dvd hd
+    omega
+  · next hd =>
+    have : a % b ≠ 0 := fun h' => hd (.inr (Int.dvd_of_emod_eq_zero h'))
+    omega
+
+/-- The floor of a quotient of integers is the quotient that rounds down. -/
+theorem floor_div_intCast {a b : Int} (h : b ≠ 0) : ((a : Rat) / (b : Rat)).floor = Int.fdiv a b := by
+  have hb : (b : Rat) ≠ 0 := by simpa using h
+  obtain ⟨pos, neg⟩ := sub_mul_floor (p := a) hb
+  have e : (a : Rat) - b * ((a : Rat) / b).floor = ((a - b * ((a : Rat) / b).floor : Int) : Rat) := by
+    rw [Rat.intCast_sub, Rat.intCast_mul]
+  rw [e] at pos neg
+  have z : (0 : Rat) = ((0 : Int) : Rat) := rfl
+  simp only [z, Rat.intCast_le_intCast, Rat.intCast_lt_intCast] at pos neg
+  generalize ((a : Rat) / (b : Rat)).floor = n at pos neg
+  obtain ⟨pos', neg'⟩ := fmod_bounds a h
+  have key := Int.mul_fdiv_add_fmod a b
+  generalize a.fdiv b = m at key ⊢
+  generalize a.fmod b = r at key pos' neg'
+  -- both remainders are between 0 and b, so b times the difference of the quotients is less than b
+  have d : b * (n - m) = r - (a - b * n) := by rw [Int.mul_sub]; omega
+  -- A product with a factor that is no less than 1, or no more than -1, is as large as the other factor.
+  have large (x y : Int) (hx : 0 ≤ x) (hy : 1 ≤ y) : x ≤ x * y := by simpa using Int.mul_le_mul_of_nonneg_left hy hx
+  have same : n - m = 0 := by
+    rcases Std.lt_trichotomy b 0 with hb | hb | hb
+    · have := neg hb; have := neg' hb
+      rcases Std.lt_trichotomy (n - m) 0 with hn | hn | hn
+      · have := large (-b) (-(n - m)) (by omega) (by omega); rw [Int.neg_mul_neg] at this; omega
+      · exact hn
+      · have := large (-b) (n - m) (by omega) (by omega); rw [Int.neg_mul] at this; omega
+    · exact absurd hb h
+    · have := pos hb; have := pos' hb
+      rcases Std.lt_trichotomy (n - m) 0 with hn | hn | hn
+      · have := large b (-(n - m)) (by omega) (by omega); rw [Int.mul_neg] at this; omega
+      · exact hn
+      · have := large b (n - m) (by omega) (by omega); omega
+  omega
+
+/-- "The notation “x modulo y” (y must be finite and non-zero) computes a value k of the same sign as y (or zero) such that abs(k) < abs(y) and
+x - k = q × y for some integer q." -/
+theorem modulo_spec {x y : Math} {p q : Rat} (hx : x.rat? = some p) (hy : y.rat? = some q) (h : q ≠ 0) : ∃ k : Rat,
+    (modulo x y).bind rat? = some k ∧ (0 < q → 0 ≤ k ∧ k < q) ∧ (q < 0 → q < k ∧ k ≤ 0) ∧ ∃ n : Int, p - k = n * q := by
+  refine ⟨p - q * (p / q).floor, ?_, (sub_mul_floor h).1, (sub_mul_floor h).2, (p / q).floor, by grind⟩
+  have general (x y : Math) (hx : x.rat? = some p) (hy : y.rat? = some q) : (match x.rat?, y.rat? with
+      | some p, some q => if q = 0 then none else some (ofRat (p - q * (p / q).floor))
+      | _, _ => none).bind rat? = some (p - q * (p / q).floor) := by
+    simp only [hx, hy, h, ite_false, Option.bind_some, rat?_ofRat]
+  cases x with
+  | int a => cases y with
+    | int b =>
+      simp only [rat?, Option.some.injEq] at hx hy; subst hx; subst hy
+      have hb : b ≠ 0 := by simpa using h
+      simp only [modulo, hb, ite_false, Option.bind_some, rat?, Option.some.injEq]
+      rw [floor_div_intCast hb, Int.fmod_def, Rat.intCast_sub, Rat.intCast_mul]
+    | _ => exact general _ _ hx hy
+  | _ => exact general _ _ hx hy
+
 end Math
 
 end Ecma

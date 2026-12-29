@@ -29,6 +29,15 @@ theorem languageValue : isA E σ (.kind .languageValue) v = true ↔
       (∃ x, v = .big x) ∨ ∃ r, v = .obj r := by
   cases v <;> simp [isAIn, isKind, Val.isLanguageValue]
 
+/-- §4.4.5: "member of one of the types Undefined, Null, Boolean, Number, BigInt, Symbol, or String": a value of the language that is no object. -/
+theorem primitiveValue : (isA E σ (.kind .languageValue) v && !isA E σ .object v) = true ↔
+    v = .undefined ∨ v = .null ∨ (∃ b, v = .bool b) ∨ (∃ x, v = .num x) ∨ (∃ x, v = .big x) ∨ (∃ r, v = .sym r) ∨ ∃ s, v = .str s := by
+  cases v <;> simp [isAIn, isKind, Val.isLanguageValue]
+
+/-- §4.4.13, §4.4.15: the "type whose sole value is the *undefined* value", and the "type whose sole value is the *null* value". -/
+theorem undefinedAndNull : (isA E σ .undefined v = true ↔ v = .undefined) ∧ (isA E σ .null v = true ↔ v = .null) := by
+  cases v <;> simp [isAIn]
+
 /-- §6.1.3: "The Boolean type represents a logical entity having two values, called *true* and *false*." -/
 theorem boolean : isA E σ .boolean v = true ↔ v = .bool true ∨ v = .bool false := by
   cases v with
@@ -220,6 +229,63 @@ theorem lt_trans {x y z : Math} (h : x.lt y = true) (h' : y.lt z = true) : x.lt 
     | (cases z <;> simp [Math.lt, Math.rat?] at *; done)
     | simp [Math.lt] at *
 
+/-- `<` holds in at most one direction, and when it holds in none the values are the same. -/
+theorem lt_or_eq (x y : Math) : x.lt y = true ∧ y.lt x = false ∨ x.lt y = false ∧ y.lt x = true ∨ x.lt y = false ∧ y.lt x = false ∧ x = y := by
+  have finite (x : Math) : (∃ p, x.rat? = some p) ∨ x = .posInf ∨ x = .negInf := by cases x <;> simp [Math.rat?]
+  have rat {p q : Rat} (hx : x.rat? = some p) (hy : y.rat? = some q) := And.intro (Math.lt_iff hx hy) (Math.lt_iff hy hx)
+  simp only [← Bool.not_eq_true]
+  rcases finite x with ⟨p, hx⟩ | rfl | rfl <;> rcases finite y with ⟨q, hy⟩ | rfl | rfl
+  · rw [(rat hx hy).1, (rat hx hy).2]
+    rcases Std.lt_trichotomy p q with h | h | h
+    · exact .inl ⟨h, fun h' => Std.lt_irrefl (Std.lt_trans h h')⟩
+    · subst h; exact .inr (.inr ⟨Std.lt_irrefl, Std.lt_irrefl, Math.eq_of_rat? hx hy⟩)
+    · exact .inr (.inl ⟨fun h' => Std.lt_irrefl (Std.lt_trans h h'), h⟩)
+  all_goals first
+    | (cases x <;> simp [Math.lt, Math.rat?] at *; done)
+    | (cases y <;> simp [Math.lt, Math.rat?] at *; done)
+    | simp [Math.lt]
+
+/-- `f` applied to the first value and each of the others in turn gives one of them that `better` prefers to no other. -/
+theorem fold_spec (f : Math → Math → Math) (le : Math → Math → Prop) (refl : ∀ x, le x x) (trans : ∀ {x y z}, le x y → le y z → le x z)
+    (pick : ∀ x y, (f x y = x ∨ f x y = y) ∧ le (f x y) x ∧ le (f x y) y) : ∀ (xs : List Math) (a : Math),
+    ∃ m, Prim.fold f a (xs.map fun x => (.math x : Value M)) = some m ∧ m ∈ a :: xs ∧ ∀ x ∈ a :: xs, le m x
+  | [], a => ⟨a, rfl, by simp, by simp [refl]⟩
+  | x :: xs, a => by
+    obtain ⟨m, h₁, h₂, h₃⟩ := fold_spec f le refl trans pick xs (f a x)
+    obtain ⟨p₁, p₂, p₃⟩ := pick a x
+    refine ⟨m, h₁, ?_, ?_⟩
+    · rcases List.mem_cons.1 h₂ with h | h
+      · rcases p₁ with p | p <;> simp [h, p]
+      · simp [h]
+    · have hf := h₃ (f a x) (by simp)
+      intro y hy
+      rcases List.mem_cons.1 hy with rfl | hy
+      · exact trans hf p₂
+      · rcases List.mem_cons.1 hy with rfl | hy
+        · exact trans hf p₃
+        · exact h₃ y (by simp [hy])
+
+/-- §5.2.6: "The mathematical function min(_x1_, _x2_, … , _xN_) produces the mathematically smallest of _x1_ through _xN_. The mathematical function
+max(_x1_, _x2_, ..., _xN_) produces the mathematically largest of _x1_ through _xN_. The domain and range of these mathematical functions are the
+extended mathematical values": it is one of them, and none is smaller, or larger. -/
+theorem smallestAndLargest (a : Math) (xs : List Math) :
+    (∃ m, Prim.min E ((a :: xs).map .math) σ = .ok (.math m) σ ∧ m ∈ a :: xs ∧ ∀ x ∈ a :: xs, x.lt m = false) ∧
+    ∃ m, Prim.max E ((a :: xs).map .math) σ = .ok (.math m) σ ∧ m ∈ a :: xs ∧ ∀ x ∈ a :: xs, m.lt x = false := by
+  have refl (x : Math) : x.lt x = false := by rcases lt_or_eq x x with h | h | h <;> simp_all
+  have trans {x y z : Math} (h : y.lt x = false) (h' : z.lt y = false) : z.lt x = false := by
+    rw [← Bool.not_eq_true]; intro h''
+    rcases lt_or_eq x y with ⟨h₁, _⟩ | ⟨_, h₁⟩ | ⟨_, _, rfl⟩
+    · rw [lt_trans h'' h₁] at h'; cases h'
+    · rw [h] at h₁; cases h₁
+    · rw [h'] at h''; cases h''
+  constructor
+  · obtain ⟨m, h₁, h₂, h₃⟩ := fold_spec (M := M) Math.min (fun x y => y.lt x = false) refl trans (fun x y => by
+      unfold Math.min; rcases lt_or_eq x y with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h', _⟩ <;> simp [h, h', refl]) xs a
+    exact ⟨m, by show Prim.defined (Prim.fold Math.min a (xs.map _)) σ = _; rw [h₁]; rfl, h₂, h₃⟩
+  · obtain ⟨m, h₁, h₂, h₃⟩ := fold_spec (M := M) Math.max (fun x y => x.lt y = false) refl (fun h h' => trans h' h) (fun x y => by
+      unfold Math.max; rcases lt_or_eq x y with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h', _⟩ <;> simp [h, h', refl]) xs a
+    exact ⟨m, by show Prim.defined (Prim.fold Math.max a (xs.map _)) σ = _; rw [h₁]; rfl, h₂, h₃⟩
+
 /-- §5.2.6: "The phrase "the result of clamping _x_ between _lower_ and _upper_" … produces _lower_ if _x_ < _lower_, produces _upper_ if
 _x_ > _upper_, and otherwise produces _x_." -/
 theorem clamping (x lower upper : Math) (h : lower.lt upper = true ∨ lower = upper) : Prim.clamp E [.math x, .math lower, .math upper] σ =
@@ -238,6 +304,75 @@ theorem clamping (x lower upper : Math) (h : lower.lt upper = true ∨ lower = u
       simp [this]
     · subst h; simp [self]
   | false => simp
+
+/-- §5.2.6: "Numeric operators such as +, ×, =, and ≥ refer to those operations as determined by the type of the operands": the operations of `Math`
+for mathematical values, which `Math.rat?_add` and its companions say are "the usual" ones and which are not there for "indeterminate forms",
+and those of IEEE 754-2019 for Numbers, as `Laws` has them. -/
+theorem numericOperators (x y : Math) (a b : M.Number) :
+    (Prim.add E [.math x, .math y] σ = Prim.defined (x.add y) σ ∧ Prim.sub E [.math x, .math y] σ = Prim.defined (x.sub y) σ ∧
+      Prim.mul E [.math x, .math y] σ = Prim.defined (x.mul y) σ ∧ Prim.div E [.math x, .math y] σ = Prim.defined (x.div y) σ) ∧
+    (Prim.add E [.num a, .num b] σ = .ok (.num (M.numAdd a b)) σ ∧ Prim.sub E [.num a, .num b] σ = .ok (.num (M.numAdd a (M.numNeg b))) σ ∧
+      Prim.mul E [.num a, .num b] σ = .ok (.num (M.numMul a b)) σ ∧ Prim.div E [.num a, .num b] σ = .ok (.num (M.numDiv a b)) σ) :=
+  ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl⟩
+
+/-- §5.2.6: "When applied to BigInts, the operators refer to the usual mathematical operations applied to the mathematical value of the BigInt",
+unless the implementation has no room for the result. -/
+theorem numericOperatorsOnBigInts (m n : M.BigInt) :
+    (∀ r σ', Prim.add E [.big m, .big n] σ = .ok r σ' → ∃ k, r = .big k ∧ M.bigInt k = M.bigInt m + M.bigInt n) ∧
+    (∀ r σ', Prim.sub E [.big m, .big n] σ = .ok r σ' → ∃ k, r = .big k ∧ M.bigInt k = M.bigInt m - M.bigInt n) ∧
+    ∀ r σ', Prim.mul E [.big m, .big n] σ = .ok r σ' → ∃ k, r = .big k ∧ M.bigInt k = M.bigInt m * M.bigInt n := by
+  have room (op : BigIntOperator) (x y k : Int) (r : Value M) (σ' : M.Store)
+      (h : Prim.withRoom E op x y (fun σ => Prim.bigOf k σ) σ = .ok r σ') : ∃ b, r = .big b ∧ M.bigInt b = k := by
+    unfold Prim.withRoom at h
+    split at h
+    · cases h
+    · unfold Prim.bigOf at h
+      split at h
+      · cases h; exact ⟨_, rfl, M.laws.bigInt_of k⟩
+      · cases h
+  exact ⟨fun r σ' => room .sum _ _ _ r σ', fun r σ' => room .sum _ (-M.bigInt n) _ r σ', fun r σ' => room .product _ _ _ r σ'⟩
+
+/-- §5.2.6: "Numeric operators applied to mixed-type operands (such as a Number and a mathematical value) are not defined": the machine stops. -/
+theorem mixedOperands (x : Math) (a : M.Number) (n : M.BigInt) :
+    ∀ f ∈ ([Machine.Prim.add, Machine.Prim.sub, Machine.Prim.mul, Machine.Prim.div] : List (Env M → List (Value M) → M.Store → Res M (Value M))),
+      ∀ args ∈ [[.math x, .num a], [.num a, .math x], [.math x, .big n], [.big n, .math x], [.num a, .big n], [.big n, .num a]],
+        f E args σ = Prim.badArgs σ := by
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+  cases x <;> exact ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- `min` and `max` go through their arguments, and there is no way past one that is no mathematical value. -/
+theorem fold_none (g : Math → Math → Math) {v : Value M} (hv : ∀ x, v ≠ .math x) : ∀ (vs : List (Value M)) (a : Math), v ∈ vs → Prim.fold g a vs = none
+  | w :: vs, a, hw => by
+    cases w with
+    | math b => exact fold_none g hv vs _ ((List.mem_cons.1 hw).resolve_left (hv b))
+    | _ => rfl
+
+/-- §5.2.6: "Mathematical functions min, max, abs, floor, and truncate are not defined for Numbers and BigInts": the machine stops when one is
+among the arguments. -/
+theorem functionsOfNumbers (vs : List (Value M)) (h : ∃ v ∈ vs, (∃ x, v = .num x) ∨ ∃ x, v = .big x) :
+    ∀ f ∈ ([Machine.Prim.min, Machine.Prim.max, Machine.Prim.abs, Machine.Prim.floor, Machine.Prim.truncate] :
+      List (Env M → List (Value M) → M.Store → Res M (Value M))), ∃ why, f E vs σ = .fail why σ := by
+  obtain ⟨v, hv, h⟩ := h
+  have ne (x : Math) : v ≠ .math x := by rintro rfl; simp at h
+  have ends (g : Math → Math → Math) (a : Math) (ws : List (Value M)) (hw : v ∈ .math a :: ws) :
+      ∃ why, (Prim.defined (Prim.fold g a ws) σ : Res M (Value M)) = .fail why σ := by
+    rw [fold_none g ne ws a ((List.mem_cons.1 hw).resolve_left (ne a))]; exact ⟨_, rfl⟩
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+  match vs, hv with
+  | [w], hv =>
+    obtain rfl := List.mem_singleton.1 hv
+    rcases h with ⟨x, rfl⟩ | ⟨x, rfl⟩ <;> exact ⟨⟨_, rfl⟩, ⟨_, rfl⟩, ⟨_, rfl⟩, ⟨_, rfl⟩, _, rfl⟩
+  | w :: w' :: ws, hv =>
+    -- `floor` has a case for one argument that is a quotient by a power of 2, and none for two.
+    have floor : ∃ why, Machine.Prim.floor E (w :: w' :: ws) σ = .fail why σ := by
+      unfold Machine.Prim.floor
+      split
+      · next h => simp at h
+      · next h => simp at h
+      · exact ⟨_, rfl⟩
+    cases w <;> first
+      | exact ⟨ends _ _ _ hv, ends _ _ _ hv, ⟨_, rfl⟩, floor, _, rfl⟩
+      | exact ⟨⟨_, rfl⟩, ⟨_, rfl⟩, ⟨_, rfl⟩, floor, _, rfl⟩
 
 /-- §5.2.6: "An interval from _a_ (inclusive) to _b_ (inclusive) … includes all values _x_ of the same numeric type such that _a_ ≤ _x_ ≤
 _b_, and no others." For the values of a type that are in such an interval of mathematical values. -/
@@ -280,6 +415,32 @@ theorem numberInterval (a x b : M.Number) (h : intervalLe (M := M) (.num a) (.nu
   have := h.2
   simp only [intervalLe, (lt b).2, hn, hz] at this
   cases hb : M.numIs x b <;> simp [hb] at this
+
+/-- §5.2.6: "an inclusive interval with a lower bound of *+0*𝔽 includes *+0*𝔽 but not *-0*𝔽". -/
+theorem intervalFromZero : intervalLe (M := M) (.num (M.numOf (.int 0))) (.num (M.numOf (.int 0))) = true ∧
+    intervalLe (M := M) (.num (M.numOf (.int 0))) (.num M.numNegZero) = false := by
+  -- The Number for 0 is the member of the set that is closest to 0, and 0 is one.
+  have hview : M.numView (M.numOf (.int 0)) = .real 0 := by
+    obtain ⟨q, hq, h⟩ := M.laws.numView_of (.int 0) 0 rfl
+    have h0 := hq.closest 0 (.inl (.inl rfl))
+    have : q = 0 := by
+      have a := Rat.abs_nonneg (x := 0 - q)
+      rw [Rat.sub_self, Rat.abs_zero] at h0
+      have := Rat.abs_eq_zero_iff.1 (Std.le_antisymm h0 a); grind
+    subst this
+    have large : (0 : Rat) < 2 ^ 1024 := Rat.pow_pos (by decide)
+    rw [h, ite_eq_right (Std.ne_of_lt large), ite_eq_right (by grind), ite_eq_right (fun h => Std.lt_irrefl h.2)]
+  have hlt (x : M.Number) (hx : M.numView x = .real 0 ∨ M.numView x = .negZero) : M.numLt (M.numOf (.int 0)) x = false := by
+    rw [← Bool.not_eq_true, M.laws.numLt_iff, hview]
+    rcases hx with hx | hx <;> simp [hx, NumberView.Lt, NumberView.value, Std.lt_irrefl]
+  have hnan : M.numIs (M.numOf (.int 0)) M.numNaN = false := by
+    rw [← Bool.not_eq_true, M.laws.numIs_iff, hview, M.laws.numView_nan]; exact nofun
+  have hneg : M.numIs (M.numOf (.int 0)) M.numNegZero = false := by
+    rw [← Bool.not_eq_true, M.laws.numIs_iff, hview, M.laws.numView_negZero]; exact nofun
+  have hself : M.numIs (M.numOf (.int 0)) (M.numOf (.int 0)) = true := (M.laws.numIs_iff _ _).2 rfl
+  constructor
+  · simp only [intervalLe, hlt _ (.inl hview), hself, hnan, Bool.not_false]
+  · simp only [intervalLe, hlt _ (.inr M.laws.numView_negZero), hneg, Bool.false_and]
 
 /-! ## Objects (§6.1.7) -/
 
@@ -921,6 +1082,33 @@ theorem exactlyOne (x : NumberView) (h : x ≠ .nan) :
 
 /-! ## Identity (§5.2.8) -/
 
+/-- The values that have identity: what tells two of them apart is where they are. Records are Property Descriptors, Data Blocks, Private Names and
+execution contexts, too. Completion Records and Abstract Closures are not among them, although the text gives them identity: here they have no
+address, and `isSame` says why no step can tell. -/
+def hasIdentity : Value M → Bool
+  | .sym _ | .obj _ | .list _ | .record _ | .node .. => true
+  | _ => false
+
+/-- §5.2.8: "A value without identity is never equal to a value with identity." -/
+theorem neverEqual (v w : Value M) (h : isSame v w = true) : hasIdentity v = hasIdentity w := by
+  cases v <;> cases w <;> first | rfl | (simp [isSame, isSameDeep, isSameFlat] at h)
+
+/-- §5.2.8: "The ECMAScript language values without specification identity … are *undefined*, *null*, Booleans, Strings, Numbers, and BigInts." Those
+with it "are Symbols … and Objects". -/
+theorem languageValuesWithIdentity (h : isA E σ (.kind .languageValue) v = true) :
+    (hasIdentity v = false ↔ v = .undefined ∨ v = .null ∨ (∃ b, v = .bool b) ∨ (∃ s, v = .str s) ∨ (∃ x, v = .num x) ∨ ∃ x, v = .big x) ∧
+    (hasIdentity v = true ↔ (∃ r, v = .sym r) ∨ ∃ r, v = .obj r) := by
+  cases v <;> simp [hasIdentity, isAIn, isKind, Val.isLanguageValue] at h ⊢
+
+/-- §5.2.8: "Specification identity agrees with language identity for all ECMAScript language values": what SameValue answers (`compared .value`, which
+`EcmaEngine.ComparisonCorrect.sameValue_steps` proves of its steps) is what “is” means. "Symbol values produced by Symbol.for have specification
+identity, but not language identity": they are equal to themselves only, but who has the key gets one again from Symbol.for (§20.4.2.2), so
+CanBeHeldWeakly (§9.13) refuses them. -/
+theorem identitiesAgree (v w : Value M) (hv : isA E σ (.kind .languageValue) v = true) (hw : isA E σ (.kind .languageValue) w = true) :
+    compared .value v w = isSame v w := by
+  cases v <;> simp [isAIn, isKind, Val.isLanguageValue] at hv <;> cases w <;> simp [isAIn, isKind, Val.isLanguageValue] at hw <;>
+    simp [compared, areOfOneType, comparedNumbers, isSame, isSameFlat]
+
 /-- §5.2.8: "each value with identity is unique and therefore only equal to itself": objects, symbols, Lists and Records are the same when they
 are at one address, and a new one is at an address where nothing was (`Laws.alloc_new`). -/
 theorem withIdentity (r r' : Ref) : (isSame (.obj r : Value M) (.obj r') = true ↔ r = r') ∧ (isSame (.sym r : Value M) (.sym r') = true ↔ r = r') ∧
@@ -929,10 +1117,11 @@ theorem withIdentity (r r' : Ref) : (isSame (.obj r : Value M) (.obj r') = true 
 
 /-- §5.2.8: "Values without identity are equal to other values without identity if all of their innate characteristics are the same —
 characteristics such as the magnitude of an integer or the length of a sequence." -/
-theorem withoutIdentity (x y : Math) (s t : M.Str) (a b : M.Number) (m n : M.BigInt) (e f : Name) :
+theorem withoutIdentity (x y : Math) (s t : M.Str) (a b : M.Number) (m n : M.BigInt) (e f : Name) (g h : AlgId) :
     (isSame (.math x : Value M) (.math y) = true ↔ x = y) ∧ (isSame (.str s : Value M) (.str t) = true ↔ M.strUnits s = M.strUnits t) ∧
     (isSame (.num a : Value M) (.num b) = true ↔ M.numView a = M.numView b) ∧ (isSame (.big m : Value M) (.big n) = true ↔ M.bigInt m = M.bigInt n) ∧
-    (isSame (.enum e : Value M) (.enum f) = true ↔ e = f) := by
+    (isSame (.enum e : Value M) (.enum f) = true ↔ e = f) ∧ (isSame (.alg g : Value M) (.alg h) = true ↔ g = h) ∧
+    (isSame (.text s : Value M) (.text t) = true ↔ M.strUnits s = M.strUnits t) := by
   simp [isSame, isSameFlat, Nat.beq_eq, Math.same_iff, M.laws.strIs_iff, M.laws.numIs_iff, M.laws.bigIs_iff]
 
 /-- §6.2.9: "Two data blocks are equal only if the sets of the locations they contain are equal …. Finally, Shared Data Blocks can be
