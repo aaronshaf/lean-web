@@ -6,7 +6,7 @@
 
       <emu-clause id="sec-dataview-with-buffer-witness-records">
         <h1>DataView With Buffer Witness Records</h1>
-        <p>A <dfn variants="DataView With Buffer Witness Records">DataView With Buffer Witness Record</dfn> is a Record value used to encapsulate a DataView along with a cached byte length of the viewed buffer. It is used to help ensure there is a single ReadSharedMemory event of the byte length data block when the viewed buffer is a growable SharedArrayBuffer.</p>
+        <p>{{= Ecma.Machine.isRecordOf; data table-dataview-with-buffer-witness-record-fields; steps sec-makedataviewwithbufferwitnessrecord}}A <dfn variants="DataView With Buffer Witness Records">DataView With Buffer Witness Record</dfn> is a Record value used to encapsulate a DataView along with a cached byte length of the viewed buffer. It is used to help ensure there is a single ReadSharedMemory event of the byte length data block when the viewed buffer is a growable SharedArrayBuffer.</p>
         <p>DataView With Buffer Witness Records have the fields listed in <emu-xref href="#table-dataview-with-buffer-witness-record-fields"></emu-xref>.</p>
         <emu-table id="table-dataview-with-buffer-witness-record-fields" caption="{{members * Fields}}">
           <table>
@@ -146,7 +146,7 @@
 
     <emu-clause id="sec-properties-of-the-dataview-prototype-object">
       <h1>Properties of the DataView Prototype Object</h1>
-      <p>The <dfn>DataView prototype object</dfn>:</p>
+      <p>{{= data}}The <dfn>DataView prototype object</dfn>:</p>
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>

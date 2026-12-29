@@ -4,7 +4,7 @@
     <emu-clause id="sec-fixed-length-and-growable-sharedarraybuffer-objects">
       <h1>Fixed-length and Growable SharedArrayBuffer Objects</h1>
       <p>A <dfn>fixed-length SharedArrayBuffer</dfn> is a SharedArrayBuffer whose byte length cannot change after creation.</p>
-      <p>A <dfn>growable SharedArrayBuffer</dfn> is a SharedArrayBuffer whose byte length may increase after creation via calls to <emu-xref href="#sec-sharedarraybuffer.prototype.grow" title></emu-xref>.</p>
+      <p>{{= steps sec-isgrowablesharedarraybuffer, sec-sharedarraybuffer.prototype.grow}}A <dfn>growable SharedArrayBuffer</dfn> is a SharedArrayBuffer whose byte length may increase after creation via calls to <emu-xref href="#sec-sharedarraybuffer.prototype.grow" title></emu-xref>.</p>
       <p>The kind of SharedArrayBuffer object that is created depends on the arguments passed to <emu-xref href="#sec-sharedarraybuffer-length" title></emu-xref>.</p>
     </emu-clause>
 
@@ -125,7 +125,7 @@
 
     <emu-clause id="sec-properties-of-the-sharedarraybuffer-prototype-object">
       <h1>Properties of the SharedArrayBuffer Prototype Object</h1>
-      <p>The <dfn>SharedArrayBuffer prototype object</dfn>:</p>
+      <p>{{= data}}The <dfn>SharedArrayBuffer prototype object</dfn>:</p>
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>

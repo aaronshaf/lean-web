@@ -1,6 +1,6 @@
 <emu-clause id="sec-global-object">
   <h1>The Global Object</h1>
-  <p>The <dfn variants="global objects">global object</dfn>:</p>
+  <p>{{= steps sec-initializehostdefinedrealm, sec-setdefaultglobalbindings; choice sec-initializehostdefinedrealm}}The <dfn variants="global objects">global object</dfn>:</p>
   <ul>
     <li>is created before control enters any execution context.</li>
     <li>does not have a [[Construct]] internal method; it cannot be used as a constructor with the `new` operator.</li>

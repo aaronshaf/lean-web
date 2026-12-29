@@ -8,7 +8,7 @@
 
       <emu-clause id="sec-set-records">
         <h1>Set Records</h1>
-        <p>A <dfn variants="Set Records">Set Record</dfn> is a Record value used to encapsulate the interface of a Set or similar object.</p>
+        <p>{{= Ecma.Machine.isRecordOf; data table-set-record-fields}}A <dfn variants="Set Records">Set Record</dfn> is a Record value used to encapsulate the interface of a Set or similar object.</p>
         <p>Set Records have the fields listed in <emu-xref href="#table-set-record-fields"></emu-xref>.</p>
         <emu-table id="table-set-record-fields" caption="{{members * Fields}}">
           <table>
@@ -165,7 +165,7 @@
 
     <emu-clause id="sec-properties-of-the-set-prototype-object">
       <h1>Properties of the Set Prototype Object</h1>
-      <p>The <dfn>Set prototype object</dfn>:</p>
+      <p>{{= data}}The <dfn>Set prototype object</dfn>:</p>
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
@@ -342,7 +342,7 @@
 
     <emu-clause id="sec-set-iterator-objects">
       <h1>Set Iterator Objects</h1>
-      <p>A <dfn variants="Set Iterators,Set Iterator object,Set Iterator objects">Set Iterator</dfn> is an ordinary object, with the structure defined below, that represents a specific iteration over some specific Set instance object. There is not a named constructor for Set Iterator objects. Instead, Set Iterator objects are created by calling certain methods of Set instance objects.</p>
+      <p>{{= steps sec-createsetiterator}}A <dfn variants="Set Iterators,Set Iterator object,Set Iterator objects">Set Iterator</dfn> is an ordinary object, with the structure defined below, that represents a specific iteration over some specific Set instance object. There is not a named constructor for Set Iterator objects. Instead, Set Iterator objects are created by calling certain methods of Set instance objects.</p>
 
       <emu-clause id="sec-createsetiterator" type="abstract operation" oldids="sec-properties-of-set-iterator-instances,table-51,table-internal-slots-of-set-iterator-instances">
         <h1>

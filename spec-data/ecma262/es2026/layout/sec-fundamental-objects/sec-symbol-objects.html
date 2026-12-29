@@ -42,7 +42,7 @@
         <emu-alg>
           {{steps}}
         </emu-alg>
-        <p>The <dfn>GlobalSymbolRegistry List</dfn> is an append-only List that is globally available. It is shared by all realms. Prior to the evaluation of any ECMAScript code, it is initialized as a new empty List. Elements of the GlobalSymbolRegistry List are Records with the structure defined in <emu-xref href="#table-globalsymbolregistry-record-fields"></emu-xref>.</p>
+        <p>{{= Ecma.Machine.Prim.symbolRegistry, Ecma.Machine.createAgent; data table-globalsymbolregistry-record-fields}}The <dfn>GlobalSymbolRegistry List</dfn> is an append-only List that is globally available. It is shared by all realms. Prior to the evaluation of any ECMAScript code, it is initialized as a new empty List. Elements of the GlobalSymbolRegistry List are Records with the structure defined in <emu-xref href="#table-globalsymbolregistry-record-fields"></emu-xref>.</p>
         <emu-table id="table-globalsymbolregistry-record-fields" caption="{{members * Fields}}" oldids="table-44">
           <table>
             <thead>
@@ -173,7 +173,7 @@
 
     <emu-clause id="sec-properties-of-the-symbol-prototype-object">
       <h1>Properties of the Symbol Prototype Object</h1>
-      <p>The <dfn>Symbol prototype object</dfn>:</p>
+      <p>{{= data}}The <dfn>Symbol prototype object</dfn>:</p>
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>

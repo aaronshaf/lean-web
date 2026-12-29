@@ -177,7 +177,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It returns the number of left-capturing parentheses in _node_. A <dfn variants="left-capturing parentheses">left-capturing parenthesis</dfn> is any `(` pattern character that is matched by the `(` terminal of the <emu-grammar>Atom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar> production.</dd>
+          <dd>{{= steps}}It returns the number of left-capturing parentheses in _node_. A <dfn variants="left-capturing parentheses">left-capturing parenthesis</dfn> is any `(` pattern character that is matched by the `(` terminal of the <emu-grammar>Atom :: `(` GroupSpecifier? Disjunction `)`</emu-grammar> production.</dd>
         </dl>
         <emu-note>
           <p>This section is amended in <emu-xref href="#sec-countleftcapturingparens-annexb"></emu-xref>.</p>
@@ -580,7 +580,7 @@
         <h1>Notation</h1>
         <p>The descriptions below use the following internal data structures:</p>
         <ul>
-          <li>
+          <li>{{= Ecma.CharSet, Ecma.CharSet.contains}}
             A <dfn>CharSetElement</dfn> is one of the two following entities:
             <ul>
               <li>
@@ -591,7 +591,7 @@
               </li>
             </ul>
           </li>
-          <li>
+          <li>{{= Ecma.CharSet, Ecma.CharSet.contains_union, Ecma.CharSet.contains_inter, Ecma.CharSet.contains_diff, Ecma.CharSet.contains_single}}
             A <dfn id="pattern-charset" variants="CharSets">CharSet</dfn> is a mathematical set of CharSetElements.
           </li>
           <li>
@@ -600,17 +600,17 @@
           <li>
             {{record}}
           </li>
-          <li>
+          <li>{{= Ecma.Terms.abstractClosure; steps sec-compilepattern, sec-compilesubpattern, sec-runtime-semantics-repeatmatcher-abstract-operation}}
             A <dfn id="pattern-matchercontinuation" variants="MatcherContinuations">MatcherContinuation</dfn> is an Abstract Closure that takes one MatchState argument and returns either a MatchState or ~failure~. The MatcherContinuation attempts to match the remaining portion (specified by the closure's captured values) of the pattern against _Input_, starting at the intermediate state given by its MatchState argument. If the match succeeds, the MatcherContinuation returns the final MatchState that it reached; if the match fails, the MatcherContinuation returns ~failure~.
           </li>
-          <li>
+          <li>{{= Ecma.Terms.abstractClosure; steps sec-compilesubpattern, sec-runtime-semantics-repeatmatcher-abstract-operation, sec-matchtwoalternatives, sec-matchsequence}}
             A <dfn id="pattern-matcher" variants="Matchers">Matcher</dfn> is an Abstract Closure that takes two arguments—a MatchState and a MatcherContinuation—and returns either a MatchState or ~failure~. A Matcher attempts to match a middle subpattern (specified by the closure's captured values) of the pattern against the MatchState's [[Input]], starting at the intermediate state given by its MatchState argument. The MatcherContinuation argument should be a closure that matches the rest of the pattern. After matching the subpattern of a pattern to obtain a new MatchState, the Matcher then calls MatcherContinuation on that new MatchState to test if the rest of the pattern can match as well. If it can, the Matcher returns the MatchState returned by MatcherContinuation; if not, the Matcher may try different choices at its choice points, repeatedly calling MatcherContinuation until it either succeeds or all possibilities have been exhausted.
           </li>
         </ul>
 
         <emu-clause id="sec-regexp-records">
           <h1>RegExp Records</h1>
-          <p>A <dfn variants="RegExp Records">RegExp Record</dfn> is a Record value used to store information about a RegExp that is needed during compilation and possibly during matching.</p>
+          <p>{{= Ecma.Machine.isRecordOf; data table-regexp-record-fields}}A <dfn variants="RegExp Records">RegExp Record</dfn> is a Record value used to store information about a RegExp that is needed during compilation and possibly during matching.</p>
           <p>It has the following fields:</p>
           <emu-table id="table-regexp-record-fields" caption="{{members * Fields}}">
             <table>
@@ -1947,7 +1947,7 @@
 
     <emu-clause id="sec-properties-of-the-regexp-prototype-object">
       <h1>Properties of the RegExp Prototype Object</h1>
-      <p>The <dfn>RegExp prototype object</dfn>:</p>
+      <p>{{= data}}The <dfn>RegExp prototype object</dfn>:</p>
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
@@ -2215,7 +2215,7 @@
 
       <emu-clause id="sec-match-records">
         <h1>Match Records</h1>
-        <p>A <dfn variants="Match Records">Match Record</dfn> is a Record value used to encapsulate the start and end indices of a regular expression match or capture.</p>
+        <p>{{= Ecma.Machine.isRecordOf; data table-match-record}}A <dfn variants="Match Records">Match Record</dfn> is a Record value used to encapsulate the start and end indices of a regular expression match or capture.</p>
         <p>Match Records have the fields listed in <emu-xref href="#table-match-record"></emu-xref>.</p>
         <emu-table id="table-match-record" caption="{{members * Fields}}">
           <table>
@@ -2290,7 +2290,7 @@
 
     <emu-clause id="sec-regexp-string-iterator-objects">
       <h1>RegExp String Iterator Objects</h1>
-      <p>A <dfn variants="RegExp String Iterators,RegExp String Iterator object,RegExp String Iterator objects">RegExp String Iterator</dfn> is an object that represents a specific iteration over some specific String instance object, matching against some specific RegExp instance object. There is not a named constructor for RegExp String Iterator objects. Instead, RegExp String Iterator objects are created by calling certain methods of RegExp instance objects.</p>
+      <p>{{= data table-regexp-string-iterator-instance-slots; steps sec-createregexpstringiterator}}A <dfn variants="RegExp String Iterators,RegExp String Iterator object,RegExp String Iterator objects">RegExp String Iterator</dfn> is an object that represents a specific iteration over some specific String instance object, matching against some specific RegExp instance object. There is not a named constructor for RegExp String Iterator objects. Instead, RegExp String Iterator objects are created by calling certain methods of RegExp instance objects.</p>
 
       <emu-clause id="sec-createregexpstringiterator" type="abstract operation">
         <h1>

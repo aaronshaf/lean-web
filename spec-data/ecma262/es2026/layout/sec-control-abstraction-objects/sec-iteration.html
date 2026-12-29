@@ -40,7 +40,7 @@
 
       <emu-clause id="sec-iterator-interface">
         <h1>The Iterator Interface</h1>
-        <p>An object that implements the <dfn variants="iterator object,iterator objects,iterator,iterators">iterator interface</dfn> must include the property in <emu-xref href="#table-iterator-interface-required-properties"></emu-xref>. Such objects may also implement the properties in <emu-xref href="#table-iterator-interface-optional-properties"></emu-xref>.</p>
+        <p>{{= data table-iterator-interface-required-properties, table-iterator-interface-optional-properties}}An object that implements the <dfn variants="iterator object,iterator objects,iterator,iterators">iterator interface</dfn> must include the property in <emu-xref href="#table-iterator-interface-required-properties"></emu-xref>. Such objects may also implement the properties in <emu-xref href="#table-iterator-interface-optional-properties"></emu-xref>.</p>
         <emu-table id="table-iterator-interface-required-properties" caption="{{members * Required Properties}}" oldids="table-53">
           <table>
             <thead>
@@ -139,7 +139,7 @@
 
       <emu-clause id="sec-asynciterator-interface">
         <h1>The Async Iterator Interface</h1>
-        <p>An object that implements the <dfn variants="async iterator object,async iterator objects,async iterator,async iterators">async iterator interface</dfn> must include the properties in <emu-xref href="#table-async-iterator-required"></emu-xref>. Such objects may also implement the properties in <emu-xref href="#table-async-iterator-optional"></emu-xref>.</p>
+        <p>{{= data table-async-iterator-required, table-async-iterator-optional}}An object that implements the <dfn variants="async iterator object,async iterator objects,async iterator,async iterators">async iterator interface</dfn> must include the properties in <emu-xref href="#table-async-iterator-required"></emu-xref>. Such objects may also implement the properties in <emu-xref href="#table-async-iterator-optional"></emu-xref>.</p>
         <emu-table id="table-async-iterator-required" caption="{{members * Required Properties}}">
           <table>
             <thead>
@@ -199,7 +199,7 @@
 
       <emu-clause id="sec-iteratorresult-interface">
         <h1>The IteratorResult Interface</h1>
-        <p>The <dfn variants="IteratorResult object,IteratorResult objects">IteratorResult interface</dfn> includes the properties listed in <emu-xref href="#table-iteratorresult-interface-properties"></emu-xref>:</p>
+        <p>{{= data table-iteratorresult-interface-properties}}The <dfn variants="IteratorResult object,IteratorResult objects">IteratorResult interface</dfn> includes the properties listed in <emu-xref href="#table-iteratorresult-interface-properties"></emu-xref>:</p>
         <emu-table id="table-iteratorresult-interface-properties" caption="{{members * Properties}}" oldids="table-55">
           <table>
             <thead>
@@ -244,7 +244,7 @@
 
     <emu-clause id="sec-iterator-helper-objects">
       <h1>Iterator Helper Objects</h1>
-      <p>An <dfn variants="Iterator Helper objects">Iterator Helper object</dfn> is an ordinary object that represents a lazy transformation of some specific source iterator object. There is not a named constructor for Iterator Helper objects. Instead, Iterator Helper objects are created by calling certain methods of Iterator instance objects.</p>
+      <p>{{= steps sec-iterator.prototype.drop, sec-iterator.prototype.filter, sec-iterator.prototype.flatmap, sec-iterator.prototype.map, sec-iterator.prototype.take}}An <dfn variants="Iterator Helper objects">Iterator Helper object</dfn> is an ordinary object that represents a lazy transformation of some specific source iterator object. There is not a named constructor for Iterator Helper objects. Instead, Iterator Helper objects are created by calling certain methods of Iterator instance objects.</p>
 
       <emu-clause id="sec-%iteratorhelperprototype%-object">
         <h1>The %IteratorHelperPrototype% Object</h1>
@@ -353,7 +353,7 @@
 
       <emu-clause oldids="sec-%iteratorprototype%-object" id="sec-%iterator.prototype%-object">
         <h1>Properties of the Iterator Prototype Object</h1>
-        <p>The <dfn>Iterator prototype object</dfn>:</p>
+        <p>{{= data}}The <dfn>Iterator prototype object</dfn>:</p>
         <ul>
           <li>{{fact}}</li>
           <li>{{fact}}</li>
@@ -537,7 +537,7 @@
 
     <emu-clause id="sec-async-from-sync-iterator-objects">
       <h1>Async-from-Sync Iterator Objects</h1>
-      <p>An <dfn variants="Async-from-Sync Iterator objects">Async-from-Sync Iterator object</dfn> is an async iterator that adapts a specific synchronous iterator. Async-from-Sync Iterator objects are never directly accessible to ECMAScript code. There is not a named constructor for Async-from-Sync Iterator objects. Instead, Async-from-Sync Iterator objects are created by the CreateAsyncFromSyncIterator abstract operation as needed.</p>
+      <p>{{= data table-async-from-sync-iterator-internal-slots; steps sec-createasyncfromsynciterator}}An <dfn variants="Async-from-Sync Iterator objects">Async-from-Sync Iterator object</dfn> is an async iterator that adapts a specific synchronous iterator. Async-from-Sync Iterator objects are never directly accessible to ECMAScript code. There is not a named constructor for Async-from-Sync Iterator objects. Instead, Async-from-Sync Iterator objects are created by the CreateAsyncFromSyncIterator abstract operation as needed.</p>
 
       <emu-clause id="sec-createasyncfromsynciterator" type="abstract operation">
         <h1>
