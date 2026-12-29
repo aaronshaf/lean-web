@@ -124,13 +124,13 @@ impl File {
                     let from: usize = widths[..i].iter().sum();
                     row[from..from + widths[i]].iter().fold(0_usize, |value, b| value << 8 | usize::from(*b))
                 };
-                // "If the first element is zero, the type field shall not be present, and shall default to type 1".
+                // With no width for its kind, an entry has none, and is of the kind 1 (7.5.8.2, table 17).
                 let kind = if widths[0] == 0 { 1 } else { field(0) };
                 let place = match kind {
                     0 => None,
                     1 => Some(Place::At(field(1))),
                     2 => Some(Place::In(u32::try_from(field(1))?, field(2))),
-                    // "Any other value shall be interpreted as a reference to the null object".
+                    // A kind that is not known yet is as if there were nothing (7.5.8.3).
                     _ => None,
                 };
                 self.places.entry(u32::try_from(n)?).or_insert(place);
@@ -158,7 +158,7 @@ impl File {
 
     pub fn object(&self, number: u32) -> Result<Object> {
         match self.places.get(&number).copied().flatten() {
-            // "An indirect reference to an undefined object shall not be considered an error".
+            // What leads to an object that is not there leads to nothing, and is no mistake (7.3.10).
             None => Ok(Object::Null),
             Some(Place::At(at)) => {
                 let (own, object) =

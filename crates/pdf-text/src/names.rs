@@ -307,8 +307,8 @@ pub fn own_of_unicode(c: char) -> char {
     OWN.iter().find(|(of, _)| *of == c).map_or(c, |(_, own)| *own)
 }
 
-/// Where the encodings of a PDF differ from the indexes: "all unused codes greater than 40 map to the bullet character", 255 is a
-/// second hyphen and 312 a second space (ISO 32000-1, D.2, in octal).
+/// Where the encodings of a PDF differ from the indexes (ISO 32000-1, D.2): a code of Windows above the space that has no character is a
+/// bullet, 0xAD is a second hyphen, and Macintosh's 0xDB is the sign of any currency.
 const OF_WINDOWS: [(u8, char); 7] =
     [(0x7F, '•'), (0x81, '•'), (0x8D, '•'), (0x8F, '•'), (0x90, '•'), (0x9D, '•'), (0xAD, '-')];
 const OF_MACINTOSH: [(u8, char); 1] = [(0xDB, '¤')];

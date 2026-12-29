@@ -199,13 +199,14 @@ mod tests {
         entries.iter().map(|(key, value)| (key.to_string(), Object::Integer(*value))).collect()
     }
 
-    /// spec 004 FR25: the filters give what ISO 32000-1 says, by its own examples where it has one.
+    /// spec 004 FR25: the filters give what was packed.
     #[test]
     fn filters_unpack() {
         let none = Dictionary::new();
-        // The example of 7.4.4.2.
-        let packed = [0x80, 0x0B, 0x60, 0x50, 0x22, 0x0C, 0x0C, 0x85, 0x01];
-        assert_eq!(apply("LZWDecode", &none, &packed).unwrap(), [45, 45, 45, 45, 45, 65, 45, 45, 45, 66]);
+        // `n`, `a`, `na`, `nan`, `an`, `ana` and `!`: the codes 110, 97, 258, 260, 259, 262 and 33. The third code from the start is of a
+        // text that is there already, and 260 and 262 are made with the very code that has them.
+        let packed = [0x80, 0x1B, 0x8C, 0x30, 0x28, 0x24, 0x0E, 0x0C, 0x21, 0x80, 0x80];
+        assert_eq!(apply("LZWDecode", &none, &packed).unwrap(), b"nananananana!");
         assert_eq!(apply("ASCIIHexDecode", &none, b"48 65 6C 6c 7>").unwrap(), b"Hellp");
         assert_eq!(apply("ASCII85Decode", &none, b"87cURD]i,\"Ebo80~>").unwrap(), b"Hello World!");
         assert_eq!(apply("ASCII85Decode", &none, b"z87cUR~>").unwrap(), b"\0\0\0\0Hell");

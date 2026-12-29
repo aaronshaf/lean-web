@@ -185,7 +185,7 @@ impl<'a> Reader<'a> {
             let key = self.next()?;
             let Some(Object::Name(key)) = key else { bail!("no name in a dictionary at {at}: {key:?}") };
             let Some(value) = self.next()? else { bail!("`{key}` without a value at {at}") };
-            // "A dictionary entry whose value is null is treated the same as if the entry does not exist" (7.3.7).
+            // An entry with `null` is none (7.3.7).
             if value != Object::Null {
                 entries.insert(key, value);
             }
@@ -242,7 +242,7 @@ impl<'a> Reader<'a> {
                                 code = code * 8 + u32::from(more - b'0');
                                 self.at += 1;
                             }
-                            // "High-order overflow shall be ignored".
+                            // Three digits can be more than a byte: only the lower eight bits count (7.3.4.2, table 3).
                             out.push((code & 0xFF) as u8);
                         }
                         b'\r' => self.at += usize::from(self.peek() == Some(b'\n')),
@@ -251,7 +251,7 @@ impl<'a> Reader<'a> {
                     }
                     continue;
                 }
-                // "An end-of-line marker … shall be treated as a byte value of (0Ah)".
+                // However a line ends, it is one 0x0A in the string (7.3.4.2).
                 b'\r' => {
                     self.at += usize::from(self.peek() == Some(b'\n'));
                     out.push(b'\n');
@@ -278,7 +278,7 @@ impl<'a> Reader<'a> {
                 digits.push(value);
             }
         }
-        // "If the final digit … is missing … the final digit shall be assumed to be 0".
+        // Where a digit is missing at the end, it is 0 (7.3.4.3).
         Ok(digits.chunks(2).map(|two| two[0] << 4 | two.get(1).copied().unwrap_or(0)).collect())
     }
 
