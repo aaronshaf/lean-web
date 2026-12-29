@@ -42,6 +42,9 @@ impl Element {
     }
 }
 
+/// The attribute of the root of a page with the file that it is from, for a text of several pages.
+pub const PAGE: &str = "#file";
+
 /// Elements that have no content and no end tag.
 const VOID: &[&str] =
     &["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"];
@@ -1218,6 +1221,8 @@ pub struct Listed {
     /// The ids of all the headings that it is under, the outer ones first.
     pub under: Vec<String>,
     pub algorithm: Algorithm,
+    /// The file that it is in.
+    pub page: String,
     /// Why it is none of the text's algorithms, when nothing that is to be done calls it: the text says that its section is
     /// informative, for instance.
     pub aside: Option<&'static str>,
@@ -1249,6 +1254,8 @@ pub struct Other {
     pub text: Text,
     /// The ids of the definitions in it.
     pub ids: Vec<String>,
+    /// The file that it is in.
+    pub page: String,
     /// Why nothing in it is to be done, when the text says so.
     pub aside: Option<&'static str>,
 }
@@ -1313,7 +1320,7 @@ fn add_other(kind: OtherKind, text: Text, ids: Vec<String>, found: &Found, out: 
     let heading = found.headings.last().map_or_else(|| "start".to_string(), |(_, id, ..)| id.clone());
     let aside = found.headings.iter().find_map(|(.., why)| *why);
     let under = found.headings.iter().map(|(_, id, ..)| id.clone()).collect();
-    out.push(Other { kind, heading, under, text, ids, aside });
+    out.push(Other { kind, heading, under, text, ids, page: found.page.clone(), aside });
 }
 
 /// What `lists` found so far.
@@ -1323,9 +1330,19 @@ struct Found {
     headings: Vec<(u8, String, String, Option<&'static str>)>,
     counts: BTreeMap<String, usize>,
     ids: BTreeSet<String>,
+    /// The file of the page.
+    page: String,
 }
 
 impl Found {
+    /// The pages after the first are the last children of its root.
+    fn turn(&mut self, element: &Element) {
+        let page = element.attribute(PAGE);
+        if !page.is_empty() {
+            self.page = page.to_string();
+        }
+    }
+
     /// Go on under a heading, in the element around it.
     fn enter(&mut self, heading: &Element, around: &Element) {
         let level = heading.name.as_bytes()[1] - b'0';
@@ -1449,6 +1466,7 @@ impl Standard {
                 headings: Vec::new(),
                 counts: BTreeMap::new(),
                 ids: BTreeSet::new(),
+                page: self.root.attribute(PAGE).to_string(),
             };
             self.lists_in(&self.root, &mut found);
             found.out
@@ -1459,6 +1477,7 @@ impl Standard {
         let mut next = 0;
         for (i, node) in element.children.iter().enumerate() {
             let Node::Element(child) = node else { continue };
+            found.turn(child);
             // The table of contents and the index are lists too.
             let is_around = child.name == "nav" || child.has_class("toc") || child.has_class("index");
             if i < next || aside(child) || is_around {
@@ -1545,6 +1564,7 @@ impl Standard {
                 heading: deepest,
                 under,
                 algorithm: Algorithm { intro, steps, after: vec![] },
+                page: found.page.clone(),
                 aside,
             });
         }
@@ -1552,8 +1572,13 @@ impl Standard {
 
     /// What the text says outside its lists of steps, in order: paragraphs, tables, blocks of IDL and of grammars.
     pub fn others(&self) -> Vec<Other> {
-        let mut found =
-            Found { out: Vec::new(), headings: Vec::new(), counts: BTreeMap::new(), ids: BTreeSet::new() };
+        let mut found = Found {
+            out: Vec::new(),
+            headings: Vec::new(),
+            counts: BTreeMap::new(),
+            ids: BTreeSet::new(),
+            page: self.root.attribute(PAGE).to_string(),
+        };
         let mut out = Vec::new();
         self.others_in(&self.root, &mut found, &mut out);
         out
@@ -1572,6 +1597,7 @@ impl Standard {
             };
             let words = std::mem::take(&mut loose);
             add_other(OtherKind::Paragraph, prose(&words), definitions_in(element, &words), found, out);
+            found.turn(child);
             let class = |names: &[&str]| names.iter().any(|name| child.has_class(name));
             let is_around = matches!(child.name.as_str(), "nav" | "head" | "script" | "style" | "template")
                 || class(&[

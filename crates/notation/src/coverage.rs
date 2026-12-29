@@ -11,7 +11,7 @@
 //! `waits` has the constructs that hold it back, with names taken out, so that equal ones add up over all texts. One without anything
 //! there is transcribed. The texts of the web have no transcription here yet: each unit of theirs waits. `uses` names what it calls,
 //! so that `cargo xtask coverage` can say what is closed. `excluded` has the reason why a list of steps is no algorithm. A line for each text
-//! says which of its files were read: `{"text":"dom","read":["spec.html"]}`.
+//! says which of its files were read, and how many units are from each: `{"text":"dom","read":{"spec.html":893}}`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -45,6 +45,8 @@ pub struct Unit {
     pub uses: BTreeSet<String>,
     pub excluded: Option<&'static str>,
     pub subsystem: Option<&'static str>,
+    /// The file that it is in.
+    pub page: PathBuf,
     /// Its text, and what is said about it in the layout, for who looks at it.
     pub says: String,
     pub mark: Option<String>,
@@ -91,21 +93,29 @@ pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {
         );
     }
     let mut out = Vec::new();
-    let mut read: BTreeMap<String, Vec<PathBuf>> = BTreeMap::new();
+    // The files of each text that are read, by their paths in it, each with how many units are from it.
+    let mut read: BTreeMap<String, BTreeMap<PathBuf, usize>> = BTreeMap::new();
     if wanted.contains_key("ecma262") {
         let edition = crate::edition::Edition::new(set.version("ecma262")?, &set.directory("ecma262")?);
         out.extend(crate::clauses::units(&edition, &crate::clauses::Library::of(versions, &edition)?)?);
-        read.insert("ecma262".to_string(), crate::spec::Spec::files(&edition.source.join("spec.html"))?);
+        let spec = crate::spec::Spec::read(&edition.source.join(crate::spec::MAIN))?;
+        let files = spec.imports.iter().map(|(name, _)| &name[..]).chain([crate::spec::MAIN]);
+        read.insert("ecma262".to_string(), files.map(|name| (name.into(), 0)).collect());
     }
     let names: BTreeSet<&str> = wanted.keys().copied().collect();
     out.extend(of_the_web(versions, &set, &names)?);
-    let pages = library::pinned(versions, &set)?.into_iter().filter(|text| names.contains(&text.name[..]));
-    read.extend(pages.map(|text| (text.name, text.pages)));
+    for text in library::pinned(versions, &set)?.into_iter().filter(|text| names.contains(&text.name[..])) {
+        let directory = set.directory(&text.name)?;
+        let own = text.pages.iter().map(|page| Ok((page.strip_prefix(&directory)?.to_path_buf(), 0)));
+        read.insert(text.name, own.collect::<Result<_>>()?);
+    }
+    for unit in &out {
+        let files = read.get_mut(&unit.text).with_context(|| format!("nothing is read of {}", unit.text))?;
+        let count = files.iter_mut().find(|(file, _)| unit.page.ends_with(file));
+        *count.with_context(|| format!("{} of {} is from no file", unit.unit, unit.text))?.1 += 1;
+    }
     let mut text = String::new();
     for (name, files) in read {
-        let directory = set.directory(&name)?;
-        let files: Vec<&Path> =
-            files.iter().map(|path| path.strip_prefix(&directory)).collect::<Result<_, _>>()?;
         text.push_str(&format!("{}\n", json!({"text": name, "read": files})));
     }
     for unit in &out {
@@ -130,25 +140,27 @@ fn of_the_web(versions: &Versions, set: &VersionSet, names: &BTreeSet<&str>) -> 
 
 /// The units of a text: its lists of steps, and what it says outside of them.
 fn of_a_text(called: &BTreeSet<String>, name: &str, page: &Standard) -> Vec<Unit> {
-    let unit = |unit: String, kind: &'static str, waits: BTreeSet<String>, under: &[String]| Unit {
-        text: name.to_string(),
-        unit,
-        kind,
-        waits,
-        uses: BTreeSet::new(),
-        excluded: None,
-        says: String::new(),
-        mark: None,
-        subsystem: (name == "html" && under.iter().any(|id| CANVAS.contains(&id.as_str())))
-            .then_some("Canvas, SVG and frames"),
-    };
+    let unit =
+        |unit: String, kind: &'static str, waits: BTreeSet<String>, under: &[String], file: &str| Unit {
+            text: name.to_string(),
+            page: PathBuf::from(file),
+            unit,
+            kind,
+            waits,
+            uses: BTreeSet::new(),
+            excluded: None,
+            says: String::new(),
+            mark: None,
+            subsystem: (name == "html" && under.iter().any(|id| CANVAS.contains(&id.as_str())))
+                .then_some("Canvas, SVG and frames"),
+        };
     let of_list = |listed: &Listed| {
         let mut waits = BTreeSet::new();
         constructs(&listed.algorithm.steps, &mut waits);
         Unit {
             uses: links(name, &listed.algorithm.steps),
             excluded: excluded(called, name, listed),
-            ..unit(listed.id.clone(), "algorithm", waits, &listed.under)
+            ..unit(listed.id.clone(), "algorithm", waits, &listed.under, &listed.page)
         }
     };
     let mut out: Vec<Unit> = page.lists().iter().map(of_list).collect();
@@ -172,6 +184,7 @@ fn of_a_text(called: &BTreeSet<String>, name: &str, page: &Standard) -> Vec<Unit
                 kind,
                 BTreeSet::from([waits.to_string()]),
                 &other.under,
+                &other.page,
             )
         };
         match other.kind {
@@ -201,6 +214,7 @@ fn of_a_text(called: &BTreeSet<String>, name: &str, page: &Standard) -> Vec<Unit
                         "definition",
                         BTreeSet::from(["a definition".to_string()]),
                         &other.under,
+                        &other.page,
                     ));
                 }
             }
@@ -333,5 +347,43 @@ mod tests {
         );
         assert_eq!(units[0].uses, BTreeSet::from(["x:other".to_string()]));
         assert!(units.iter().all(|unit| !unit.waits.is_empty()));
+    }
+
+    /// spec 004 FR25: of a text of several pages, each unit is from the page that it is in, one under a heading without an id too, whose
+    /// name says nothing about the page.
+    #[test]
+    fn units_say_which_page_they_are_from() {
+        let root = std::env::temp_dir().join(format!("lean-web-pages-of-units-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let pages = [
+            ("spec.html", "<h1>Shapes</h1><nav><a href=\"b.html\">B</a> <a href=\"a.html\">A</a></nav>"),
+            ("a.html", "<h1>Appendix A</h1><p>Do this:</p><ol><li>Return 1.</ol><p>It must be round.</p>"),
+            (
+                "b.html",
+                "<h1 id=b>B</h1><p>A <dfn id=shape>shape</dfn> is a string.</p><div><p>It must be so.</div>",
+            ),
+            ("c.html", "<h1>Changes</h1>"),
+        ];
+        let mut own = Vec::new();
+        for (name, text) in pages {
+            std::fs::write(root.join(name), text).unwrap();
+            own.push(root.join(name));
+        }
+        let page = library::tree(&own).map(Standard::of).unwrap();
+        std::fs::remove_dir_all(&root).unwrap();
+        let units = of_a_text(&called(&[("x", &page)]), "x", &page);
+        let shown: Vec<(&str, &str)> = units
+            .iter()
+            .map(|unit| (unit.unit.as_str(), unit.page.file_name().and_then(|name| name.to_str()).unwrap()))
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                ("appendix-a/1", "a.html"),
+                ("shape", "b.html"),
+                ("b/requirement-1", "b.html"),
+                ("appendix-a/requirement-1", "a.html"),
+            ]
+        );
     }
 }

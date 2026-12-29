@@ -547,7 +547,11 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
                 if !holes.is_empty() {
                     data_of.entry(clause.id.clone()).or_default().insert(unit.clone());
                 }
-                let mut new = Unit { says: part.text.trim().to_string(), ..one(unit, kind, waits) };
+                let mut new = Unit {
+                    says: part.text.trim().to_string(),
+                    page: spec.file_of(part.first).into(),
+                    ..one(unit, kind, waits)
+                };
                 if let Some(marked) = &marked {
                     marked.tell(&mut new, library, clause, &clauses, &spec, || {
                         introduces(&parts_of, i, &data, has_more)
@@ -569,7 +573,11 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
                     }
                     calls.push(BTreeSet::new());
                     texts.push(cell.text.clone());
-                    let mut new = Unit { says: cell.text.clone(), ..one(unit, kind, waits) };
+                    let mut new = Unit {
+                        says: cell.text.clone(),
+                        page: spec.file_of(cell.first).into(),
+                        ..one(unit, kind, waits)
+                    };
                     if let Some(marked) = &marked {
                         marked.tell(&mut new, library, clause, &clauses, &spec, || {
                             bail!("nothing stands under a cell")
@@ -641,6 +649,7 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
 fn one(unit: String, kind: &'static str, waits: Option<&str>) -> Unit {
     Unit {
         text: "ecma262".to_string(),
+        page: crate::spec::MAIN.into(),
         unit,
         kind,
         waits: waits.into_iter().map(str::to_string).collect(),

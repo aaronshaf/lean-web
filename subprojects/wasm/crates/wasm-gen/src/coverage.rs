@@ -43,10 +43,14 @@ pub struct Unit {
     pub uses: Vec<String>,
 }
 
+/// The files that are read, by their paths in the text, each with how many units are from it.
+pub type Read = BTreeMap<String, usize>;
+
 /// The units of the text, and the files that they are from. `corrected` is the source that `gen` writes in Lean.
-pub fn units(source: &Source, corrected: &Source, directory: &Path) -> Result<(Vec<Unit>, Vec<String>)> {
-    let mut read: Vec<String> = source.files.0.iter().filter(|name| !name.is_empty()).cloned().collect();
-    let mut out = definitions(source, corrected)?;
+pub fn units(source: &Source, corrected: &Source, directory: &Path) -> Result<(Vec<Unit>, Read)> {
+    let mut read: Read =
+        source.files.0.iter().filter(|name| !name.is_empty()).map(|name| (name.clone(), 0)).collect();
+    let mut out = definitions(source, corrected, &mut read)?;
     let functions = Functions::of(source, directory)?;
     for chapter in CHAPTERS {
         let folder = directory.join(DOCUMENT).join(chapter);
@@ -58,18 +62,19 @@ pub fn units(source: &Source, corrected: &Source, directory: &Path) -> Result<(V
             let is_text = name.ends_with(".rst") || name.starts_with("index-");
             // The first page of a chapter only lists the others.
             let is_text = is_text && name != "index.rst";
-            if is_text {
-                read.push(format!("{DOCUMENT}/{chapter}/{name}"));
-            }
-            names.extend(name.rsplit_once('.').filter(|_| is_text).map(|(stem, _)| stem.to_string()));
+            names.extend(
+                name.rsplit_once('.').filter(|_| is_text).map(|(stem, _)| (stem.to_string(), name.clone())),
+            );
         }
         names.sort_unstable();
         ensure!(!names.is_empty(), "no text in {}", folder.display());
-        for name in &names {
+        for (name, own) in &names {
             let file = folder.join(format!("{name}.rst"));
             let text = if file.is_file() { fs::read_to_string(&file)? } else { String::new() };
             let of_page = document(&format!("{chapter}/{name}"), &text, &functions);
-            out.extend(of_page.with_context(|| format!("in {}", file.display()))?);
+            let of_page = of_page.with_context(|| format!("in {}", file.display()))?;
+            read.insert(format!("{DOCUMENT}/{chapter}/{own}"), of_page.len());
+            out.extend(of_page);
         }
     }
     let mut seen = BTreeSet::new();
@@ -82,7 +87,7 @@ pub fn units(source: &Source, corrected: &Source, directory: &Path) -> Result<(V
 // The source.
 
 /// Each definition by its name, which has a `$` if it is a function.
-fn definitions(source: &Source, corrected: &Source) -> Result<Vec<Unit>> {
+fn definitions(source: &Source, corrected: &Source, read: &mut Read) -> Result<Vec<Unit>> {
     let generated = lean::language(corrected)?;
     ensure!(generated.errors.is_empty(), "the generator stops: {}", generated.errors.join("; "));
     let waits = |status: &Status| match status {
@@ -112,6 +117,7 @@ fn definitions(source: &Source, corrected: &Source) -> Result<Vec<Unit>> {
             x.it
         );
         let Some(waits) = waits(&status) else { continue };
+        *read.entry(path.clone()).or_default() += 1;
         let name = if matches!(d.it, DecD(..)) { format!("${}", x.it) } else { x.it.to_string() };
         out.push(Unit { name, kind, waits, uses: used(d) });
     }
@@ -703,7 +709,10 @@ Then go on.
         // What only a correction adds is no unit: the text does not have it.
         let corrected =
             Source::of(&[("1-test.spectec".to_string(), format!("{text}\nsyntax m = nat"))]).unwrap();
-        let found = definitions(&source, &corrected).unwrap();
+        let mut read = Read::new();
+        let found = definitions(&source, &corrected, &mut read).unwrap();
+        // Each counts for the file that it is in.
+        assert_eq!(read, [("1-test.spectec".to_string(), 3)].into());
         let shown: Vec<String> =
             found.iter().map(|u| format!("{} {:?} {}", u.name, u.waits, u.uses.join(" "))).collect();
         assert_eq!(

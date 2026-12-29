@@ -1112,19 +1112,33 @@ fn read(
 }
 
 /// The files of a text that its reader has not read. A text can be of the right kind, and written in a way that the crate does not know yet:
-/// then it has read none.
-fn left_of(package: &str, text: &Text, read: Option<&Vec<String>>) -> Result<Vec<String>> {
+/// then it has read none. One in which it found something has to be a file of the text, and one in which it found
+/// nothing has to be none: a line of `[no-text]` says why nothing is in it.
+fn left_of(package: &str, text: &Text, read: Option<&BTreeMap<String, usize>>) -> Result<Vec<String>> {
     let mut left = text.files()?;
-    for path in read.into_iter().flatten() {
-        let at = left.iter().position(|own| own == path);
-        let at = at.with_context(|| {
-            format!(
-                "{package} says that it has read `{path}` of {}, which is no file of that text",
+    let mut empty = Vec::new();
+    for (path, units) in read.into_iter().flatten() {
+        ensure!(
+            text.directory.join(path).is_file(),
+            "{package} says that it has read `{path}` of {}, which is not there",
+            text.name
+        );
+        match (units, left.iter().position(|own| own == path)) {
+            (0, Some(_)) => empty.push(&path[..]),
+            (0, None) => {}
+            (_, Some(at)) => drop(left.remove(at)),
+            (_, None) => bail!(
+                "{package} finds {units} units in `{path}` of {}, which is no file of that text",
                 text.name
-            )
-        })?;
-        left.remove(at);
+            ),
+        }
     }
+    ensure!(
+        empty.is_empty(),
+        "{package} has read these files of {} and finds nothing in them, and no line of `[no-text]` in {WHOSE} says why: {}",
+        text.name,
+        empty.join(", ")
+    );
     Ok(left)
 }
 
@@ -1133,11 +1147,11 @@ fn left_of(package: &str, text: &Text, read: Option<&Vec<String>>) -> Result<Vec
 #[serde(deny_unknown_fields)]
 struct Read {
     text: String,
-    read: Vec<String>,
+    read: BTreeMap<String, usize>,
 }
 
 /// The files of each text that its reader has read.
-type AllRead = BTreeMap<String, Vec<String>>;
+type AllRead = BTreeMap<String, BTreeMap<String, usize>>;
 
 /// What a reader has printed: the units of its texts, and which files of each it has read.
 fn said(package: &str, own: &[&Text], lines: &str) -> Result<(Vec<Unit>, AllRead)> {
@@ -1169,6 +1183,11 @@ fn said(package: &str, own: &[&Text], lines: &str) -> Result<(Vec<Unit>, AllRead
     }
     if let Some(empty) = read.keys().find(|name| !counted.contains(&name[..])) {
         bail!("{package} has read {empty}, and finds nothing in it");
+    }
+    for (text, files) in &read {
+        let all = units.iter().filter(|unit| unit.text == *text).count();
+        let of_files: usize = files.values().sum();
+        ensure!(all == of_files, "{package} counts {all} units of {text}, and {of_files} in its files");
     }
     Ok((units, read))
 }
@@ -2962,9 +2981,9 @@ mod tests {
         let texts = [text("one", "Shapes"), text("two", "Words")];
         let own: Vec<&Text> = texts.iter().collect();
         let unit = r#"{"text":"one","unit":"3.1","kind":"algorithm","waits":[]}"#;
-        let read = r#"{"text":"one","read":["a.html"]}"#;
+        let read = r#"{"text":"one","read":{"a.html":1,"b.html":0}}"#;
         let (units, files) = said("pages", &own, &format!("{unit}\n{read}\n")).unwrap();
-        assert_eq!((units.len(), &files["one"][..]), (1, &["a.html".to_string()][..]));
+        assert_eq!((units.len(), files["one"]["a.html"]), (1, 1));
         // Of `two` it says nothing: it could not read it.
         assert!(!files.contains_key("two"));
         for (lines, why) in [
@@ -2976,6 +2995,10 @@ mod tests {
                 "pages counts `three`, which it was not given",
             ),
             (format!("{unit}\n{}", read.replace("read", "files")), "pages prints"),
+            (
+                format!("{unit}\n{}", read.replace(":1", ":2")),
+                "pages counts 1 units of one, and 2 in its files",
+            ),
             (
                 format!("{unit}\n{read}\n{}", r#"{"text":"one","unit":"4"}"#),
                 "does not say what kind of unit `4` of one is",
@@ -2990,16 +3013,26 @@ mod tests {
             std::fs::write(place.join(name), "x").unwrap();
         }
         let one = Text { directory: place.clone(), ..text("one", "Shapes") };
-        let left = |read: Option<&[&str]>| {
-            let read: Option<Vec<String>> =
-                read.map(|names| names.iter().map(|name| name.to_string()).collect());
+        let left = |read: Option<&[(&str, usize)]>| {
+            let read =
+                read.map(|files| files.iter().map(|(name, units)| (name.to_string(), *units)).collect());
             left_of("pages", &one, read.as_ref())
         };
-        assert_eq!(left(Some(&["a.html"])).unwrap(), ["b.html"]);
-        assert_eq!(left(Some(&["b.html", "a.html"])).unwrap(), [""; 0]);
+        assert_eq!(left(Some(&[("a.html", 3)])).unwrap(), ["b.html"]);
+        assert_eq!(left(Some(&[("b.html", 1), ("a.html", 3)])).unwrap(), [""; 0]);
         assert_eq!(left(None).unwrap(), ["a.html", "b.html"]);
-        for wrong in [&["c.html"][..], &["a.html", "a.html"], &["LICENSE"]] {
-            assert!(left(Some(wrong)).is_err(), "{wrong:?}");
+        // The license is no text, so that nothing has to be in it.
+        assert_eq!(left(Some(&[("a.html", 3), ("LICENSE", 0)])).unwrap(), ["b.html"]);
+        for (wrong, why) in [
+            (&[("c.html", 1)][..], "`c.html` of one, which is not there"),
+            (&[("LICENSE", 1)], "finds 1 units in `LICENSE` of one, which is no file of that text"),
+            (
+                &[("a.html", 1), ("b.html", 0)],
+                "no line of `[no-text]` in xtask/coverage.toml says why: b.html",
+            ),
+        ] {
+            let error = left(Some(wrong)).unwrap_err().to_string();
+            assert!(error.contains(why), "{error}");
         }
         std::fs::remove_dir_all(&place).unwrap();
     }

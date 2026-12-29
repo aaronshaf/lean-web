@@ -23,10 +23,12 @@ fn run(arguments: &[String]) -> Result<()> {
     let (inputs, others) = units::inputs(arguments)?;
     ensure!(others == ["coverage"], "the command is `rfc-text coverage --input <text>=<directory> …`");
     let mut out = std::io::stdout().lock();
+    let found = rfc_text::coverage(Path::new("."), &inputs)?;
     for (text, file) in rfc_text::files(&inputs) {
-        writeln!(out, "{}", units::read_line(text, &[file]))?;
+        let count = found.iter().filter(|unit| unit.text == text).count();
+        writeln!(out, "{}", units::read_line(text, &[(file, count)].into()))?;
     }
-    for unit in rfc_text::coverage(Path::new("."), &inputs)? {
+    for unit in found {
         writeln!(out, "{}", unit.line()?)?;
     }
     Ok(())

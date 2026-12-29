@@ -1,5 +1,6 @@
 //! A unit of a text, as `cargo xtask coverage` reads it (spec 004 FR25).
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use anyhow::{Context as _, Result, bail};
@@ -47,8 +48,8 @@ impl Unit {
 /// Texts by the names of their inputs, each with its directory.
 pub type Inputs = Vec<(String, PathBuf)>;
 
-/// The line in which a reader says which files of a text it has read, by their paths in it.
-pub fn read_line(text: &str, files: &[String]) -> String {
+/// The line in which a reader says which files of a text it has read, by their paths in it, each with how many units are from it.
+pub fn read_line(text: &str, files: &BTreeMap<String, usize>) -> String {
     serde_json::json!({"text": text, "read": files}).to_string()
 }
 

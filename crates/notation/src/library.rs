@@ -139,7 +139,7 @@ pub fn pinned(versions: &Versions, set: &VersionSet) -> Result<Vec<Pinned>> {
 /// The texts, read.
 pub fn read(versions: &Versions, set: &VersionSet, texts: &[Pinned]) -> Result<Vec<Standard>> {
     let mut trees: Vec<Element> =
-        in_parallel(texts, |text| tree(text).with_context(|| format!("in {}", text.name)))
+        in_parallel(texts, |text| tree(&text.pages).with_context(|| format!("in {}", text.name)))
             .into_iter()
             .collect::<Result<_>>()?;
     let ids: HashMap<&str, HashSet<String>> =
@@ -155,12 +155,15 @@ pub fn read(versions: &Versions, set: &VersionSet, texts: &[Pinned]) -> Result<V
 }
 
 /// The pages of a text as one tree.
-fn tree(text: &Pinned) -> Result<Element> {
+pub fn tree(pages: &[PathBuf]) -> Result<Element> {
     let page = |path: &PathBuf| {
-        crate::whatwg::page(&text_of(path)?).with_context(|| format!("in {}", path.display()))
+        let mut page =
+            crate::whatwg::page(&text_of(path)?).with_context(|| format!("in {}", path.display()))?;
+        page.attributes.push((crate::whatwg::PAGE.to_string(), path.display().to_string()));
+        anyhow::Ok(page)
     };
-    let mut pages = text.pages.iter().map(page).collect::<Result<Vec<Element>>>()?.into_iter();
-    let mut out = pages.next().context("a text has a page")?;
+    let mut read = pages.iter().map(page).collect::<Result<Vec<Element>>>()?.into_iter();
+    let mut out = read.next().context("a text has a page")?;
     // The others after the first, in the order in which its table of contents names them.
     let file =
         |path: &PathBuf| path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
@@ -171,10 +174,10 @@ fn tree(text: &Pinned) -> Result<Element> {
             order.push(link.to_string());
         }
     });
-    let mut others: Vec<(usize, String, Element)> = text.pages[1..]
+    let mut others: Vec<(usize, String, Element)> = pages[1..]
         .iter()
         .map(file)
-        .zip(pages)
+        .zip(read)
         .map(|(name, page)| {
             (order.iter().position(|known| *known == name).unwrap_or(order.len()), name, page)
         })
