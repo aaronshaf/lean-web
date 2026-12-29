@@ -284,6 +284,7 @@ pub struct Phrase {
 }
 
 /// All the phrases of a standard.
+#[derive(Default)]
 pub struct Phrasebook {
     pub phrases: Vec<Phrase>,
     /// Assertions that a run can not check, as the standard words them after “Assert: ”. Only these

@@ -1,14 +1,14 @@
-//! `notation units`, `mark` and `read`: the units of ECMA-262 with their marks (`marks.rs`), for whoever writes or reads them.
+//! `notation units`, `mark` and `read`: the units of ECMA-262 with their marks (`notation::marks`), for whoever writes or reads them.
 
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
+use notation::marks::marks;
 
 use crate::clauses::{Library, general_of, name_of_sentence, units, with_marks, with_reference};
 use crate::coverage::{SECOND, Unit};
 use crate::edition::{Edition, Transcribed, parts};
 use crate::layout::Words;
-use crate::marks::marks;
 use crate::spec::Spec;
 
 /// Whether a unit is named, or what it is in: its clause, or the table that it is a cell of.
@@ -112,7 +112,7 @@ pub fn read(edition: &Edition, library: &mut Library, lane: &str, names: &[&str]
             count += 1;
         }
     }
-    library.readings.write(edition)?;
+    library.readings.write(&edition.data)?;
     println!("{count} read");
     Ok(())
 }

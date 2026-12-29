@@ -18,7 +18,7 @@
 //! writes their files, or lists what it could not read.
 //!
 //! `units` prints the units of ECMA-262 with their text and their marks, `mark` writes marks into the layouts, and `read` says that a
-//! lane has read them (`marks.rs`).
+//! lane has read them (`notation::marks`).
 //!
 //! Exit status: 0 all is well, 1 something was found, 2 could not run.
 
@@ -35,11 +35,11 @@ mod draft;
 mod edition;
 mod file;
 mod json;
+mod known;
 mod layout;
 mod lean;
 mod lex;
 mod marking;
-mod marks;
 mod members;
 mod names;
 mod parse;

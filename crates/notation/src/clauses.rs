@@ -9,18 +9,18 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
+use notation::library::in_parallel;
+use notation::marks::{Mark, Readings, marks};
 use versions::Versions;
 
+use crate::coverage::{PROSE, SECOND, SENTENCE, Unit, asks};
 use crate::edition::{Edition, Transcribed};
 use crate::file::{Clause, Item, Kind};
+use crate::known::{self, Known};
 use crate::layout::{Filler, Held, MARK, all_steps, without_mark};
-use crate::marks::{Known, Mark, Readings, marks};
 use crate::phrase::Phrasebook;
 use crate::spec::{self, Spec};
 use crate::term::Term;
-use notation::library::in_parallel;
-
-use crate::coverage::{PROSE, SECOND, SENTENCE, Unit, asks};
 use crate::terms::{Terms, without_tags};
 
 /// What a unit can define and another one call.
@@ -381,11 +381,8 @@ pub struct Library {
 impl Library {
     pub fn of(versions: &Versions, edition: &Edition) -> Result<Library> {
         let spec = Spec::read(&edition.source.join("spec.html"))?;
-        let set = versions.set(versions::DEFAULT_SET)?;
-        let place = |name: &str| Ok((name.to_string(), versions.directory(name, set.version(name)?)));
-        let inputs = versions.inputs().map(|(name, _)| place(name)).collect::<Result<_>>()?;
-        let known = Known::new(Path::new("."), &spec, &edition.phrasebook()?, inputs)?;
-        Ok(Library { known, readings: Readings::of(edition)? })
+        let known = Known::new(Path::new("."), &spec, &edition.phrasebook()?, known::inputs(versions)?)?;
+        Ok(Library { known, readings: Readings::at(&edition.data)? })
     }
 }
 

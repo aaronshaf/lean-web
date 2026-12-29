@@ -19,20 +19,22 @@
 //!
 //! Sentences that mean the same wherever they stand have their mark in the phrasebook, under `[sentences]`.
 //!
-//! `gen --check` looks for everything that a mark names. Whether it is the right mark is for a second agent to say, whose reading
-//! `readings.txt` keeps with a number for the words, the mark and the Lean. When one of them changes, it has to be read again.
+//! `gen --check` looks for everything that a mark names (`known.rs`). Whether it is the right mark is for a second agent to say, whose
+//! reading `readings.txt` keeps with a number for the words, the mark and the Lean. When one of them changes, it has to be read again.
+//!
+//! Nothing here is about one text only: a sub-project's own document can have such marks, too.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use crate::edition::{Edition, read, write};
-use crate::phrase::Phrasebook;
-use crate::spec::{self, Spec};
-
 /// Why something that the text asks for is not to be done.
-const REASONS: &[&str] = &["how long something takes is not part of what a program does"];
+const REASONS: &[&str] = &[
+    "how long something takes is not part of what a program does",
+    "it says how standards are to be written",
+    "it says what others may consider",
+];
 
 /// What a mark says.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -127,7 +129,7 @@ impl Declarations {
     }
 
     /// The declarations of a file.
-    fn add(&mut self, text: &str) {
+    pub fn add(&mut self, text: &str) {
         let lines: Vec<&str> = text.lines().collect();
         // The namespaces and sections that are open; a section adds nothing to a name.
         let mut open: Vec<Option<&str>> = Vec::new();
@@ -249,160 +251,20 @@ fn members(lines: &[&str]) -> Vec<(String, String)> {
     starts.iter().zip(ends).map(said).collect()
 }
 
-/// Everything that marks can name.
-pub struct Known {
-    lean: Declarations,
-    /// The clauses and tables of the text, by their ids, with the number of the clause.
-    ids: BTreeMap<String, String>,
-    /// The inputs of the project, each with where it is.
-    inputs: BTreeMap<String, PathBuf>,
-    /// The sections of ECMA-262 that `docs/open-points.md` has a row for.
-    choices: BTreeSet<String>,
-    /// The pages of `docs/spec-issues/`.
-    issues: BTreeSet<String>,
-    /// What the phrases of the phrasebook mean, by their words.
-    words: BTreeMap<String, Vec<String>>,
+/// A number for a text, which is another one when the text is (FNV-1a). A reading keeps that of what was read.
+pub fn number_of(text: &str) -> u64 {
+    text.bytes()
+        .fold(0xCBF2_9CE4_8422_2325, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01B3))
 }
 
-impl Known {
-    pub fn new(
-        root: &Path,
-        spec: &Spec,
-        book: &Phrasebook,
-        inputs: BTreeMap<String, PathBuf>,
-    ) -> Result<Known> {
-        let mut ids = BTreeMap::new();
-        for clause in spec.all() {
-            ids.insert(clause.id.clone(), clause.number.clone());
-            for line in &spec.lines[clause.start..clause.end] {
-                let tag = line.trim_start();
-                if let Some(id) = spec::attribute(tag, "id").filter(|_| tag.starts_with("<emu-table")) {
-                    ids.insert(id.to_string(), clause.number.clone());
-                }
-            }
-        }
-        let choices = sections_of_rows(&read(&root.join("docs/open-points.md"))?);
-        let mut issues = BTreeSet::new();
-        for entry in std::fs::read_dir(root.join("docs/spec-issues")).context("reading docs/spec-issues")? {
-            let name = entry?.file_name().to_string_lossy().into_owned();
-            issues.extend(name.strip_suffix(".md").map(str::to_string));
-        }
-        let mut words: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for phrase in &book.phrases {
-            words
-                .entry(phrase.text.clone())
-                .or_default()
-                .push(format!("{}: {:?}", phrase.text, phrase.pattern));
-        }
-        Ok(Known { lean: Declarations::of(&root.join("lean"))?, ids, inputs, choices, issues, words })
-    }
-
-    /// Fail unless the marks of a sentence in a clause name what there is.
-    pub fn check(&self, marks: &[Mark], clause: &str) -> Result<()> {
-        marks.iter().try_for_each(|mark| self.check_one(mark, clause))
-    }
-
-    fn check_one(&self, mark: &Mark, clause: &str) -> Result<()> {
-        for id in mark.ids() {
-            ensure!(self.ids.contains_key(id), "the text has no `{id}`");
-        }
-        match mark {
-            Mark::Lean(names) => {
-                for name in names {
-                    ensure!(self.lean.said(name).is_some(), "no Lean is called `{name}`");
-                }
-            }
-            Mark::Words(words) => {
-                ensure!(self.words.contains_key(words), "the phrasebook has no words `{words}`");
-            }
-            Mark::Text(section) => {
-                let (name, id) =
-                    section.split_once('#').with_context(|| format!("no section of a text: `{section}`"))?;
-                let input = self.inputs.get(name).with_context(|| format!("no input is called `{name}`"))?;
-                ensure!(has_section(input, id)?, "{name} has no section `{id}`");
-            }
-            Mark::Issue(pages) => {
-                for page in pages {
-                    ensure!(self.issues.contains(page), "docs/spec-issues has no page `{page}`");
-                }
-            }
-            Mark::Choice(ids) => {
-                let own = [clause.to_string()];
-                for id in if ids.is_empty() { &own[..] } else { ids } {
-                    let number = self.ids.get(id).with_context(|| format!("the text has no `{id}`"))?;
-                    let is_open = self.choices.contains(number);
-                    ensure!(is_open, "docs/open-points.md says nothing about §{number}, `{id}`");
-                }
-            }
-            _ => {}
-        }
-        Ok(())
-    }
-
-    /// A number for the words of a sentence, its mark and the Lean that it names.
-    pub fn number(&self, says: &str, text: &str, marks: &[Mark]) -> u64 {
-        let mut all = format!("{says}\n{text}");
-        self.lean_of(marks).iter().for_each(|said| all += &format!("\n{said}"));
-        // FNV-1a
-        all.bytes()
-            .fold(0xCBF2_9CE4_8422_2325, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01B3))
-    }
-
-    /// The Lean that marks name, and the meaning of the words.
-    pub fn lean_of(&self, marks: &[Mark]) -> Vec<&str> {
-        let of = |mark: &Mark| -> Vec<&str> {
-            match mark {
-                Mark::Lean(names) => names.iter().filter_map(|name| self.lean.said(name)).collect(),
-                Mark::Words(words) => {
-                    self.words.get(words).into_iter().flatten().map(String::as_str).collect()
-                }
-                _ => vec![],
-            }
-        };
-        marks.iter().flat_map(of).collect()
-    }
+/// The text of a file.
+fn read(path: &Path) -> Result<String> {
+    std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
 }
 
-/// The sections of ECMA-262 in the first cells of the rows of `docs/open-points.md`: `| §6.1.6.1.3 Number::exponentiate, §21.3.2.27 Math.pow |`,
-/// `| Annex B.3.6 [[IsHTMLDDA]] |`, `| Longest String, in code units (§6.1.4) |`. The rows for the texts of a sub-project stand under headings of
-/// their own, whose words name it: “Where the texts that `subprojects/fonts/` follows leave a choice”.
-fn sections_of_rows(text: &str) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    let mut is_ours = true;
-    for line in text.lines() {
-        let Some(cell) = line.strip_prefix("| ").and_then(|line| line.split(" |").next()) else {
-            is_ours = line.starts_with('#') || is_ours && !line.contains("`subprojects/");
-            continue;
-        };
-        if !is_ours {
-            continue;
-        }
-        for (at, start) in cell.match_indices('§').chain(cell.match_indices("Annex ")) {
-            let rest = &cell[at + start.len()..];
-            let end = rest.find(|c: char| !c.is_ascii_alphanumeric() && c != '.').unwrap_or(rest.len());
-            out.insert(rest[..end].trim_end_matches('.').to_string());
-        }
-    }
-    out
-}
-
-/// Whether one of the pages of an input has an element with this id.
-fn has_section(input: &Path, id: &str) -> Result<bool> {
-    let quoted = [format!("id=\"{id}\""), format!("id={id} "), format!("id={id}>")];
-    let mut open = vec![input.to_path_buf()];
-    while let Some(path) = open.pop() {
-        if path.is_dir() {
-            for entry in std::fs::read_dir(&path).with_context(|| format!("reading {}", path.display()))? {
-                open.push(entry?.path());
-            }
-        } else if path.extension().is_some_and(|end| end == "html") {
-            let text = read(&path)?;
-            if quoted.iter().any(|id| text.contains(id)) {
-                return Ok(true);
-            }
-        }
-    }
-    Ok(false)
+/// Write a file.
+fn write(path: &Path, text: &str) -> Result<()> {
+    std::fs::write(path, text).with_context(|| format!("writing {}", path.display()))
 }
 
 /// Who has read which sentence: `sec-object-type/definition-1 0123456789abcdef machine`. One of the phrasebook has its line as its name
@@ -410,6 +272,7 @@ fn has_section(input: &Path, id: &str) -> Result<bool> {
 #[derive(Default)]
 pub struct Readings(BTreeMap<String, (u64, String)>);
 
+/// The words at the top of `readings.txt`.
 const HEAD: &str = "\
 # The sentences outside of lists whose mark a second agent has read: the unit, the number of the words, the mark and the Lean that it
 # named then, and the lane of the reader. `notation read --by <lane> <unit> …` writes it. When the number of a sentence changes, it has
@@ -417,8 +280,9 @@ const HEAD: &str = "\
 ";
 
 impl Readings {
-    pub fn of(edition: &Edition) -> Result<Readings> {
-        let path = edition.data.join("readings.txt");
+    /// The readings in the directory of a text.
+    pub fn at(data: &Path) -> Result<Readings> {
+        let path = data.join("readings.txt");
         if !path.is_file() {
             return Ok(Readings::default());
         }
@@ -432,12 +296,18 @@ impl Readings {
         Ok(Readings(out))
     }
 
-    pub fn write(&self, edition: &Edition) -> Result<()> {
-        let mut text = HEAD.to_string();
+    /// Write them into the directory of a text.
+    pub fn write(&self, data: &Path) -> Result<()> {
+        self.write_with(data, HEAD)
+    }
+
+    /// The same, with other words at the top.
+    pub fn write_with(&self, data: &Path, head: &str) -> Result<()> {
+        let mut text = head.to_string();
         for (unit, (number, lane)) in &self.0 {
             text += &format!("{unit} {number:016x} {lane}\n");
         }
-        write(&edition.data.join("readings.txt"), &text)
+        write(&data.join("readings.txt"), &text)
     }
 
     /// Whether somebody has read the unit as it is.
@@ -445,8 +315,19 @@ impl Readings {
         self.0.get(unit).is_some_and(|(read, _)| *read == number)
     }
 
+    /// Whether somebody has read the unit when it said or meant something else.
+    pub fn had(&self, unit: &str, number: u64) -> bool {
+        self.0.get(unit).is_some_and(|(read, _)| *read != number)
+    }
+
+    /// Say that a lane has read the unit as it is.
     pub fn add(&mut self, unit: &str, number: u64, lane: &str) {
         self.0.insert(unit.to_string(), (number, lane.to_string()));
+    }
+
+    /// Take out what is not there any more.
+    pub fn keep(&mut self, there: &BTreeSet<String>) {
+        self.0.retain(|unit, _| there.contains(unit));
     }
 
     /// What it has a reading of that is not there any more.
@@ -511,66 +392,27 @@ mod tests {
         assert_eq!(lean.said("A.B.top"), None);
     }
 
-    /// spec 010 FR12: what a mark names has to be there: Lean, a clause or a table, an entry of the open points, a page about the text, an
-    /// input, words of the phrasebook. Its number changes with the words, the mark and the Lean.
+    /// spec 010 FR12: a reading is of the words, the mark and the Lean as they were, and is kept until they change.
     #[test]
-    fn marks_name_what_there_is() {
-        let other = std::env::temp_dir().join(format!("notation-marks-{}", std::process::id()));
-        std::fs::create_dir_all(other.join("spec")).expect("a directory for a page");
-        std::fs::write(other.join("spec/page.html"), "<h1 id=\"sec-x\">X</h1>").expect("it is written");
-        // A section of another text is none of this one, whatever its row begins with, and neither is one in another column.
-        let rows = "## Limits\n\n| §4.1.2 Something | see §4.1 |\n| Longest (§4.3) | … |\n\n## Fonts\n\nThose of `subprojects/fonts/`.\n\n\
-                    | §4.1 A thing | … |\n| #5177 §4.1, `random` | … |\n\n## Dates\n\n| Annex B.2 A date | … |\n";
-        let known = |lean_text: &str| {
-            let mut lean = Declarations::default();
-            lean.add(lean_text);
-            let ids = [("sec-a", "4.1"), ("sec-b", "4.1.2"), ("table-c", "4.1")];
-            Known {
-                lean,
-                ids: ids.map(|(id, number)| (id.to_string(), number.to_string())).into(),
-                inputs: BTreeMap::from([("other".to_string(), other.clone())]),
-                choices: sections_of_rows(rows),
-                issues: BTreeSet::from(["a-page".to_string()]),
-                words: BTreeMap::from([("the thing".to_string(), vec!["$x".to_string()])]),
-            }
-        };
-        let first = known("theorem a : 1 = 1 := rfl\ndef A.b := 2\n");
-        let says = |text: &str| first.check(&marks(text).expect("it is a mark"), "sec-a").is_ok();
-        for text in [
-            "A.b",
-            "steps sec-b",
-            "data table-c",
-            "words the thing",
-            "text other#sec-x",
-            "choice sec-b",
-            "steps; issue a-page",
-            "reader",
-        ] {
-            assert!(says(text), "{text}");
-        }
-        for text in [
-            "A.c",
-            "A.b, A.c",
-            "steps sec-c",
-            "data table-d",
-            "words a thing",
-            "text another#sec-x",
-            "text other#sec-y",
-            "choice",
-            "issue another-page",
-            "steps; A.c",
-        ] {
-            assert!(!says(text), "{text}");
-        }
-        assert_eq!(sections_of_rows(rows), BTreeSet::from(["4.1.2", "4.3", "B.2"].map(str::to_string)));
-        std::fs::remove_dir_all(&other).expect("it is there");
-        let number = |known: &Known, says: &str, text: &str| {
-            known.number(says, text, &marks(text).expect("it is a mark"))
-        };
-        let same = number(&first, "It is so.", "A.b");
-        assert_eq!(same, number(&known("def A.b := 2\ndef c := 3\n"), "It is so.", "A.b"));
-        assert_ne!(same, number(&known("def A.b := 3\n"), "It is so.", "A.b"));
-        assert_ne!(same, number(&first, "It is not so.", "A.b"));
-        assert_ne!(same, number(&first, "It is so.", "steps"));
+    fn readings_are_of_what_was_read() {
+        let data = std::env::temp_dir().join(format!("notation-readings-{}", std::process::id()));
+        std::fs::create_dir_all(&data).expect("a directory for a text");
+        assert!(!Readings::at(&data).expect("there are none").has("a/prose-1", 1));
+        let mut readings = Readings::default();
+        let number = number_of("It is so.");
+        readings.add("a/prose-1", number, "machine");
+        readings.add("b/prose-1", 2, "parser");
+        readings.write(&data).expect("they are written");
+        let mut back = Readings::at(&data).expect("they are read");
+        assert!(back.has("a/prose-1", number) && !back.had("a/prose-1", number));
+        let other = number_of("It is not so.");
+        assert!(
+            !back.has("a/prose-1", other) && back.had("a/prose-1", other) && !back.had("c/prose-1", other)
+        );
+        let there = BTreeSet::from(["a/prose-1".to_string()]);
+        assert_eq!(back.gone(&there), ["b/prose-1"]);
+        back.keep(&there);
+        assert!(back.gone(&there).is_empty() && back.has("a/prose-1", number));
+        std::fs::remove_dir_all(&data).expect("it is there");
     }
 }
