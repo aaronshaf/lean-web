@@ -352,7 +352,8 @@ const BASE: &str = "target/landing/base";
 
 /// The generated modules that are not what the generators of the base write from its data and its inputs, by name. Those of this checkout are
 /// written already, and only the generators that are other ones or have other data are asked: `changed` says which. When those of the base
-/// cannot write, every module of theirs counts as another one. What imports a module that is gone has changed too, or `deps` refuses it.
+/// cannot write, every module of theirs counts as another one. A generator that is gone is in no list: what imports a module of its has changed
+/// too, or `deps` refuses it.
 pub fn generated(repo: &Repo, base: &str, changed: &Differences) -> Result<BTreeSet<String>> {
     let commit = format!("{base}^{{commit}}");
     let commit = repo::output(repo.command("git").args(["rev-parse", "--verify", &commit]))?;

@@ -92,6 +92,7 @@ pub fn check_present(repo: &Repo) -> Result<Verdict> {
 fn check(repo: &Repo, modules: &[Module], external: bool) -> Result<Verdict> {
     let tree = Tree::load(repo)?;
     let mut findings = check_imports(modules);
+    findings.extend(check_there(modules));
     findings.extend(check_lakefile(&tree)?);
     if external {
         findings.extend(check_external(&tree, modules)?);
@@ -168,6 +169,23 @@ fn check_imports(modules: &[Module]) -> Vec<Finding> {
                 let may = if named.is_empty() { "no other library".to_string() } else { named.join(", ") };
                 let message = format!("{library} may not import {}: it may import {may}", import.module);
                 findings.push(Finding::new(path, import.line, message));
+            }
+        }
+    }
+    findings
+}
+
+/// A module of ours that is imported is there. A landing builds what a change reaches, and nothing says that it reaches a module when what that
+/// imports is gone with the generator that wrote it.
+fn check_there(modules: &[Module]) -> Vec<Finding> {
+    let there: BTreeSet<&str> = modules.iter().map(|module| module.name.as_str()).collect();
+    let mut findings = Vec::new();
+    for module in modules {
+        for import in lean::header(&module.text).imports {
+            let root = import.module.split('.').next().unwrap_or_default();
+            if is_library(root) && !there.contains(import.module.as_str()) {
+                let message = format!("imports {}, which is not there", import.module);
+                findings.push(Finding::new(&module.path, import.line, message));
             }
         }
     }
@@ -404,6 +422,21 @@ mod tests {
         ] {
             assert_eq!(findings(path, &format!("import {import}\n")), Vec::<String>::new());
         }
+    }
+
+    /// spec 003 FR2, spec 004 FR10: what a module imports is there, also when a generator that wrote it is gone; what ships with Lean is not
+    /// looked for.
+    #[test]
+    fn imports_of_what_is_gone_are_refused() {
+        let of = |paths: &[&str]| {
+            let text = "import Std.Data.HashMap\nimport Compression.Gen.Dictionary\n";
+            let mut modules = vec![Module::new("subprojects/compression/lean/Compression/Brotli.lean", text)];
+            modules.extend(paths.iter().map(|path| Module::new(path, "import Lean\n")));
+            check_there(&modules).iter().map(Finding::to_string).collect::<Vec<_>>()
+        };
+        let expected = "subprojects/compression/lean/Compression/Brotli.lean:2: imports Compression.Gen.Dictionary, which is not there";
+        assert_eq!(of(&[]), [expected]);
+        assert_eq!(of(&["subprojects/compression/lean/Compression/Gen/Dictionary.lean"]), [""; 0]);
     }
 
     /// spec 003 FR1, FR17, spec 060 FR1: a module belongs to a library of the layout, or nothing would build it.

@@ -65,7 +65,7 @@ A result of lean-web is only worth what it rests on. This spec lists everything 
 | FR12 | `xtask axioms`, `xtask replay` (generated modules included); `TODO xtask gen --check` | proof, integration |
 | FR13 | `TODO xtask mutate` (against the theorems); `TODO every_named_theorem_has_a_refuted_wrong_implementation` (a `¬ Spec wrong` theorem beside each); `review: each reading answers the four questions` | integration, unit, review |
 | FR14 | `xtask spec-check` (every name of every table exists, or says `TODO`), `a_draft_names_only_what_is_there`, `a_table_runs_what_a_crate_has`, `a_table_runs_what_test262_has`, `a_suite_belongs_to_its_sub_project`, `what_is_there_is_not_to_be_built`; `a_name_is_whole` (one that fits several is refused), `theorems_cite_what_they_prove`, `new_rules_hold_from_their_time`; `TODO names_of_a_message_are_there` (those that a commit message names) | integration, unit |
-| FR15 | `xtask axioms`; `silent_reads_are_refused`, `axioms_refuses_each_fault` | integration, unit |
+| FR15 | `xtask axioms`; `silent_reads_are_refused`, `silent_reads_of_private_definitions_are_found`, `axioms_refuses_each_fault` | integration, unit |
 
 ## Decision log
 
