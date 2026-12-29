@@ -1,0 +1,90 @@
+//! `codecs/notation`: every function, table and constant that the library has of a text, against the text itself, sign by sign (spec 068 FR21).
+//! The library's Lean is made from the same pages (`codecs-notation`), so what this finds is a part of the way from the page to the program that
+//! loses or changes something. One more case asks for what the library has and the text does not.
+//!
+//! Two things may be written in another way: a number (`0x1F` is 31), and a list, which can have a comma behind its last item.
+
+use anyhow::{Result, ensure};
+use codecs_notation::tree::Item;
+use codecs_notation::{av1, parse};
+use conformance::{Case, Inputs, Suite, Verdict};
+use serde_json::{Value, json};
+
+pub struct Notation;
+
+impl Suite for Notation {
+    fn name(&self) -> &str {
+        "notation"
+    }
+
+    fn cases(&self, inputs: &Inputs) -> Result<Vec<Case>> {
+        let text = av1::read(inputs.directory("av1-spec")?)?;
+        let (mut cases, mut names) = (Vec::new(), Vec::new());
+        for piece in &text.pieces {
+            for item in &piece.items {
+                let (kind, name) = match item {
+                    Item::Function(function) => ("function", &function.name),
+                    Item::Table(name, ..) => ("table", name),
+                    Item::Step(_) | Item::Value(_) => continue,
+                };
+                let mut signs = Vec::new();
+                item.signs(&mut signs);
+                names.push(name.clone());
+                cases.push(Case {
+                    id: format!("av1/{}/{name}", piece.section),
+                    request: json!({ "text": "av1", kind: name }),
+                    expected: json!({ "section": piece.section, "signs": plain(&signs) }),
+                });
+            }
+        }
+        for constant in &text.constants {
+            let mut signs = Vec::new();
+            constant.value.signs(&mut signs);
+            names.push(constant.name.clone());
+            cases.push(Case {
+                id: format!("av1/{}/constants/{}", constant.section, constant.name),
+                request: json!({ "text": "av1", "constant": constant.name }),
+                expected: json!({ "section": constant.section, "signs": plain(&signs) }),
+            });
+        }
+        ensure!(!cases.is_empty(), "nothing in the text");
+        names.sort_unstable();
+        cases.push(Case {
+            id: "av1/none-is-made-up".into(),
+            request: json!({ "text": "av1", "names": true }),
+            expected: json!(names),
+        });
+        Ok(cases)
+    }
+
+    fn judge(&self, case: &Case, answer: &Value) -> Verdict {
+        if *answer == case.expected {
+            return Verdict::pass();
+        }
+        if answer["section"] != case.expected["section"] {
+            return Verdict::fail("another section");
+        }
+        Verdict::fail("other signs than the text")
+    }
+}
+
+/// The signs with numbers in decimal digits, and without a comma behind the last item of a list.
+fn plain(signs: &[String]) -> Vec<String> {
+    let is_last = |at: usize| signs[at] == "," && signs.get(at + 1).is_some_and(|next| next == "}");
+    let own = (0..signs.len()).filter(|&at| !is_last(at)).map(|at| &signs[at]);
+    own.map(|sign| parse::value(sign).map_or_else(|| sign.clone(), |value| value.to_string())).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 068 FR21: signs are compared as they are, but for how a number is written and the last comma of a list.
+    #[test]
+    fn signs_are_compared_as_they_are() {
+        let own = |signs: &str| plain(&signs.split(' ').map(str::to_string).collect::<Vec<_>>()).join(" ");
+        assert_eq!(own("a [ 0x1F ] = { 1 , { 0b1_0000 , } , }"), "a [ 31 ] = { 1 , { 16 } }");
+        assert_eq!(own("f ( a , b )"), "f ( a , b )");
+        assert_eq!(own("a <= 1.5"), "a <= 1.5");
+    }
+}

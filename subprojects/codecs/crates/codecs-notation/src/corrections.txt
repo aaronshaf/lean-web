@@ -1,0 +1,11 @@
+# What the texts have by mistake, and what is read in its place (spec 068 FR21). A line has the section, which of its pieces it is, the sign, and
+# whether that goes away or comes in; behind them the page of docs/spec-issues/ that says why.
+#
+#   <section> <piece> - <number of the sign> <sign>     the sign goes away
+#   <section> <piece> + <number of the sign> <sign>     the sign comes in, before the one with this number
+5.11.15 1 - 69 } av1-braces
+5.11.45 1 + 93 } av1-braces
+8.3.2 4 - 83 ) av1-braces
+9.3 8 + 32 , av1-braces
+E.4.1 1 - 20 , av1-braces
+E.6.5 1 - 24 , av1-braces

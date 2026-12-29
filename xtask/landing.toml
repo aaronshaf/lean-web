@@ -76,7 +76,7 @@ paths = [
   "lean/**.lean", "subprojects/*/lean/**.lean", "specs/**/spec.md", "subprojects/*/specs/**/spec.md", "docs/open-points.md",
   "spec-data/**", "subprojects/*/spec-data/**", "xtask/coverage.toml",
 ]
-crates = ["fonts-check", "notation", "pdf-text", "rfc-text", "wasm-gen"]
+crates = ["codecs-notation", "fonts-check", "notation", "pdf-text", "rfc-text", "wasm-gen"]
 tools = ["coverage"]
 inputs = ["coverage", "gen"]
 checks = ["coverage"]

@@ -1,0 +1,22 @@
+[package]
+name = "codecs-tests"
+description = "The suites of codecs (spec 068 FR19, FR21)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+codecs-notation = { path = "../codecs-notation" }
+conformance.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+# Every function, table and constant of the library, against the signs of the texts.
+[package.metadata.suites.notation]
+runner = "lean-web-codecs"
+inputs = ["av1-spec"]

@@ -8181,7 +8181,7 @@ license = "the Alliance for Open Media's (http://aomedia.org/license/)"
 
 [av1-spec]
 title = "AV1 Bitstream & Decoding Process Specification"
-used-by = ["coverage"]
+used-by = ["gen", "conformance codecs/notation", "coverage"]
 latest = { head = "https://github.com/AOMediaCodec/av1-spec" }
 
 [av1-spec.versions.2023-06-12]

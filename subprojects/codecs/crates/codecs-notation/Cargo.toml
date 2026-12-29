@@ -1,0 +1,23 @@
+[package]
+name = "codecs-notation"
+description = "The syntax tables, the pseudo-code and the tables of numbers of the texts about codecs, as Lean (spec 068 FR21)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Codecs/Gen/"
+reads = ["av1-spec"]
+
+[package.metadata.coverage]
+inputs = ["av1-spec"]
+
+[dependencies]
+anyhow.workspace = true
+units.workspace = true
+versions.workspace = true
+
+[lints]
+workspace = true
