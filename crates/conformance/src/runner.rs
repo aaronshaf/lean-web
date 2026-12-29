@@ -19,6 +19,18 @@ pub struct Program {
     pub args: Vec<String>,
 }
 
+impl Program {
+    /// The program with its arguments, with room to recurse, and ending at its first panic. Lean's compiled code says a panic, such as
+    /// a read outside of an array, only on its standard error, and goes on with a default value. The answer can be right by luck then,
+    /// and nobody reads the line. With this variable it ends there by a signal, SIGABRT, and its case is a crash that shows the line.
+    pub fn command(&self) -> Command {
+        let mut command = Command::new(&self.path);
+        command.args(&self.args).env("LEAN_ABORT_ON_PANIC", "1");
+        with_room_to_recurse(&mut command);
+        command
+    }
+}
+
 /// What stops a run. The steps stop it from inside, at the same step on every machine; time and memory are
 /// behind them, and stop it from outside.
 #[derive(Clone, Copy, Debug)]
@@ -182,9 +194,8 @@ impl Drop for Worker {
 
 impl Process {
     fn start(program: &Program) -> Result<Process> {
-        let mut command = Command::new(&program.path);
-        command.args(&program.args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        with_room_to_recurse(&mut command);
+        let mut command = program.command();
+        command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = command.spawn().with_context(|| format!("starting {}", program.path.display()))?;
         let input = child.stdin.take().context("no standard input")?;
         let output = child.stdout.take().context("no standard output")?;
@@ -237,7 +248,7 @@ impl Process {
     }
 
     /// What to say about a runner that broke: `why`, or how it ended when it did by itself, and the
-    /// last line of its standard error.
+    /// last line of its standard error, or the one before a backtrace, whose addresses are others each time.
     fn end(mut self, why: &str) -> String {
         // It closed its output, so it is ending: give it the time to do it by itself.
         let deadline = Instant::now() + Duration::from_secs(2);
@@ -252,7 +263,7 @@ impl Process {
         let _ = self.child.kill();
         let errors = self.errors.recv_timeout(Duration::from_secs(1)).unwrap_or_default();
         let _ = self.child.wait();
-        match errors.lines().last() {
+        match errors.lines().take_while(|line| *line != "backtrace:").last() {
             Some(last) => format!("{how}: {}", excerpt(last)),
             None => how,
         }
@@ -343,6 +354,19 @@ mod tests {
         }
         for bad in [ANSWER.replace("\"steps\":3", "\"steps\":3,\"x\":1"), ANSWER.replace("throw", "thrown")] {
             assert!(serde_json::from_str::<Answer>(&bad).is_err());
+        }
+    }
+
+    /// spec 004 FR4, FR18: a runner ends at its first panic. Its case is a crash, which says what Lean said and no addresses.
+    #[test]
+    fn a_panic_ends_the_runner() {
+        let mut worker = stand_in(
+            "[ \"$LEAN_ABORT_ON_PANIC\" = 1 ] && { \
+             printf 'Error: index out of bounds\\nbacktrace:\\nrun(+0x1cd607) [0x55e9]\\n' >&2; exit 134; }",
+        );
+        match worker.ask::<Answer>(&request()).unwrap() {
+            Outcome::Broken(why) => assert!(why.ends_with(": Error: index out of bounds"), "{why}"),
+            other => panic!("{other:?}"),
         }
     }
 

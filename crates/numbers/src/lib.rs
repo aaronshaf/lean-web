@@ -64,7 +64,8 @@ impl Tally {
 
 /// Compares the two programs on some calculations, by operation.
 pub fn compare(node: &Path, lean: &Path, lines: Vec<String>) -> Result<BTreeMap<String, Tally>> {
-    let ours = ask(&mut Command::new(lean), &lines)?;
+    // It ends at a panic, and does not go on with a default value (`conformance::Program::command`).
+    let ours = ask(Command::new(lean).env("LEAN_ABORT_ON_PANIC", "1"), &lines)?;
     let theirs = ask(Command::new(node).args(["-e", SCRIPT]), &lines)?;
     let mut tallies: BTreeMap<String, Tally> = BTreeMap::new();
     for ((line, ours), theirs) in lines.into_iter().zip(ours).zip(theirs) {

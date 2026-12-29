@@ -4,7 +4,7 @@
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use anyhow::{Context as _, Result, ensure};
 
@@ -233,9 +233,8 @@ fn change(worker: &mut Worker, limits: Limits, directory: &Path) -> Result<Vec<S
 
 /// Whether the runner refuses a request.
 fn refuse(batch: &Program, request: &str) -> Result<()> {
-    let mut command = Command::new(&batch.path);
-    crate::runner::with_room_to_recurse(&mut command);
-    command.args(&batch.args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut command = batch.command();
+    command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut runner = command.spawn().with_context(|| format!("running {}", batch.path.display()))?;
     // It may be gone before it has read everything.
     let _ = writeln!(runner.stdin.take().context("it has no input")?, "{request}");
@@ -292,9 +291,9 @@ fn compare(case: &Case, request: &Request, answer: &Answer) -> Result<(), String
 
 /// The one-shot form: the same request on the command line, after `options`.
 fn one_shot(batch: &Program, request: &Request, options: &[&str]) -> Result<Answer> {
-    let mut command = Command::new(&batch.path);
-    crate::runner::with_room_to_recurse(&mut command);
-    command.args(batch.args.iter().filter(|arg| *arg != "--batch")).args(options);
+    let args = batch.args.iter().filter(|arg| *arg != "--batch").cloned().collect();
+    let mut command = Program { path: batch.path.clone(), args }.command();
+    command.args(options);
     match request.mode {
         "strict" => drop(command.arg("--strict")),
         "module" => drop(command.arg("--module")),
