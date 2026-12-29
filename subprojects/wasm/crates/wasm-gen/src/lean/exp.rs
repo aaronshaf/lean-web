@@ -115,6 +115,8 @@ pub struct Cx<'l> {
     facts: BTreeSet<String>,
     /// The terms that read a variable as a number, with the variable and its type.
     pub reads: Vec<(String, String, Typ)>,
+    /// The strings of the symbols of a production.
+    pub sizes: Vec<(String, String)>,
     /// What there are proofs of, and their names.
     pub proofs: Vec<(String, String)>,
     /// The function that is defined here: how its recursive calls are written.
@@ -303,6 +305,7 @@ impl<'l> Cx<'l> {
             known: vec![],
             facts: BTreeSet::new(),
             reads: vec![],
+            sizes: vec![],
             proofs: vec![],
             open: BTreeSet::new(),
             compares: false,
@@ -667,6 +670,14 @@ impl<'l> Cx<'l> {
             BinE(op, _, e1, e2) if !op.is_bool() => {
                 let (a, b) = (self.number(e1)?, self.number(e2)?);
                 self.arithmetic(*op, a, b)?
+            }
+            SizeE(g) => {
+                let g = spectec::print::sym(g);
+                let of = self.sizes.iter().filter(|(h, _)| *h == g).collect::<Vec<_>>();
+                let [(_, s)] = of.as_slice() else {
+                    bail!("the size of {g}, which is there {} times", of.len())
+                };
+                plain(format!("{}.length", paren(s)), Nat)
             }
             LenE(e1) => {
                 let term = self.exp(e1)?.0;

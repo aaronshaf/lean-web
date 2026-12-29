@@ -154,6 +154,52 @@ inductive Spec.Step.before_else_ : List Instr → Prop where
     );
 }
 
+/// spec 016 FR1, FR2: a production of the binary format says which bytes stand for which value.
+#[test]
+fn grammars_are_relations_of_bytes_and_values() {
+    check(
+        "
+syntax N = nat
+syntax n = nat
+syntax el = nat
+syntax byte = 0x00 | ... | 0xFF
+syntax uN(N) = 0 | ... | $nat$(2^N-1)
+grammar Bbyte : byte = 0x00 | ... | 0xFF
+grammar BuN(N) : uN(N) =
+  | n:Bbyte => n -- if $(n < 2^7) -- if $(n < 2^N)
+  | n:Bbyte m:BuN(($(N-7))) => $(2^7 * m + (n - 2^7)) -- if $(n >= 2^7) -- if $(N > 7)
+grammar Blist(grammar BX : el) : el* =
+  | n:BuN(32) (el:BX)^n => el^n
+",
+        &[
+            "
+inductive Spec.Bbyte : List Byte → Byte → Prop where
+  | mk {v : Byte} :
+      Spec.Bbyte [v] v
+",
+            "
+      7 ≤ N →
+      Spec.Bbyte bs n →
+      Spec.BuN (N - 7) bs_1 m →
+      n.toNat ≥ 2 ^ 7 →
+      N > 7 →
+      Int.toNat? (((2 ^ 7 * m.toNat : Nat) : Int) + ((n.toNat : Int) - ((2 ^ 7 : Nat) : Int))) = some n_1 →
+      uN.mk? N n_1 = some c →
+      Spec.BuN N (bs ++ bs_1) c
+",
+            "
+inductive Spec.Blist (BX : List Byte → El → Prop) : List Byte → List El → Prop where
+  | mk {n : uN 32} {els : List El} {bs : List Byte} {bs_1s : List (List Byte)} :
+      Spec.BuN 32 bs n →
+      els.length = n.toNat →
+      els.length = bs_1s.length →
+      (∀ el bs_1, (el, bs_1) ∈ List.zip els bs_1s → BX bs_1 el) →
+      Spec.Blist BX (bs ++ bs_1s.flatten) els
+",
+        ],
+    );
+}
+
 /// spec 016 FR1: a type that is one of Lean's own has to be defined as that is.
 #[test]
 fn own_types_are_what_the_source_says() {

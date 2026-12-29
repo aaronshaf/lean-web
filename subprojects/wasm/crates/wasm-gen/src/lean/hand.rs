@@ -72,7 +72,8 @@ pub fn status(d: &DefK, file: &str) -> Option<Status> {
         _ if file.starts_with("X.") => {
             Status::LeftOut("the document shows its notation with it, in the chapter on conventions")
         }
-        GramD(..) => Status::NotYet("the grammars of both formats"),
+        GramD(..) if file.starts_with("6.") => Status::NotYet("the grammars of the text format"),
+        GramD(..) => Status::Generated("grammars"),
         RelD(..) => Status::Generated("relations"),
         TypD(x, ..) if super::types::own(&x.it).is_some() => Status::Replaced("a type that Lean has"),
         TypD(x, ..) if is_letter(x) => Status::Replaced("a letter for a type, which is written itself"),

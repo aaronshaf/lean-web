@@ -1,5 +1,5 @@
-//! The constructors of inductive propositions: for the rules of a relation, and for the clauses of a function that cannot
-//! be computed.
+//! The constructors of inductive propositions: for the rules of a relation, the clauses of a function that cannot
+//! be computed, and the productions of a grammar.
 //!
 //! Everything that is undefined in part is a premise: `C.LOCALS[x]` is an `lct` with `C.LOCALS[x]? = some lct`.
 

@@ -27,20 +27,20 @@ Tasks 6 to 9 land in parts: a chapter of the language at a time, each with its s
 - **Subtyping.** `ref <: val` is a function `Ref.toVal` and its partial inverse `Val.toRef?`.
 - **Functions.** The clauses are tried in order. A premise that is false leads to the next clause, and so does one that is undefined: an index, `!`, a number out of its type's range, a partial function. Where the result of a clause is undefined, the call is. A function where that can happen, or that has no clause for some arguments, gives an `Option`; the generator finds which are total. Numbers are computed exactly, and only have to fit where a type says so. Lean needs three helpers: `f_each` maps a recursive `f` over a list, `f_rev` is a function that the source defines from the end of its list, and a function whose types depend on a partial function takes that function's value as one more parameter.
 - **Functions that are relations.** Nine functions have premises that use a relation (`$instantiate`), or clauses that do not say how to find the result. Each is an inductive proposition over its arguments and its result.
-- **Relations** are inductive propositions, a constructor for each rule, with everything partial as a premise `e = some v`. Both sides of an `or` have to be defined, as both official texts have it. A premise under an iteration is one for each element (`∀ x ∈ xs`; `∀ x y, (x, y) ∈ List.zip xs ys`, with equal lengths apart). `otherwise` is that no earlier rule applies: `¬ Spec.Step_pure.before_<rule> …`, a proposition of its own over the earlier rules that can meet the same input.
+- **Relations and grammars** are inductive propositions, a constructor for each rule and production, with everything partial as a premise `e = some v`. Both sides of an `or` have to be defined, as both official texts have it. A premise under an iteration is one for each element (`∀ x ∈ xs`; `∀ x y, (x, y) ∈ List.zip xs ys`, with equal lengths apart). `otherwise` is that no earlier rule applies: `¬ Spec.Step_pure.before_<rule> …`, a proposition of its own over the earlier rules that can meet the same input. A grammar relates a string of bytes to its value.
 - **What the source leaves open** is a parameter of whatever uses it: `P : Choices` has `$ND` and the choices of relaxed operations (`$R_fmadd`), and `H : Host` what host functions do (`$hostcall`).
 - **By hand** is `$utf8single`, whose clauses only say of which bytes a character is the number: it is Lean's own encoder, with the theorem that the clauses, which are generated too, hold of nothing else.
 
 What holds it to the source, besides reading:
 
 - Lean checks the types of everything, and every module goes through the kernel twice.
-- `Wasm.Test.Language` has small derivations of typing and steps, and what cannot be derived.
+- `Wasm.Test.Language` has small derivations of typing, steps and the binary format, and what cannot be derived.
 - `Wasm.Test.Strength` has a wrong version that each named theorem refuses (spec 005 FR13).
 
 What is not there yet, and stops with its name:
 
 - **78 functions that the document defines in its prose** (`hint(builtin)`): integers and floating-point numbers, conversions, vectors' lanes, bytes of values, and two on sequences. Until tasks 5 and 9 write them, each is a constant without a value (`opaque`) of the type that the source says, so that a theorem can say nothing about what it computes.
-- **225 grammars**: the 87 of the binary format are next, and the 138 of the text format come with task 6, where the lexer decides what a token is.
+- **138 grammars of the text format**, with task 6, where the lexer decides what a token is.
 - **The length of `list` and `name`, below 2^32,** which the source has as a side condition. It would be about values of the types being defined, so it is in none of them. It becomes a predicate, `WellFormed`, which the decoder and the parser are proved to give; until then the generated types have values that the source excludes.
 - **The document's notation** (files `X.*`, 30 definitions) shows how the document writes grammars and rules, and defines nothing.
 

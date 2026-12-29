@@ -1,10 +1,11 @@
-//! The language of the source in Lean: types, functions and relations.
+//! The language of the source in Lean: types, functions, relations and grammars.
 
 mod code;
 mod con;
 mod decl;
 mod exp;
 mod fun;
+mod gram;
 mod hand;
 mod names;
 mod pat;

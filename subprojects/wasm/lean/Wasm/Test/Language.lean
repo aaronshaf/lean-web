@@ -1,4 +1,6 @@
+import Wasm.Gen.BinaryModules
 import Wasm.Gen.ExecutionInstructions
+import Wasm.Tactic.Compute
 
 /-!
 # Examples of what the generated language says
@@ -139,5 +141,81 @@ theorem copies_need_both (a b c : BitVec 32) (x y : Idx) :
   · generalize start : (⟨z, three a b c (.MEMORY_INIT x y)⟩ : Config) = from_ at step
     generalize stop : [Instr.TRAP] = to at step
     cases step <;> simp_all [three]
+
+/-! ## The binary format -/
+
+/-- spec 016 FR1, FR2: 624485 in LEB128, as it is short and with a byte more. -/
+theorem leb128 : Spec.BuN 32 [0xE5, 0x8E, 0x26] 624485 ∧ Spec.BuN 32 [0xE5, 0x8E, 0xA6, 0x00] 624485 := by
+  have low (N : Nat) (b : Byte) (h : b.toNat < 2 ^ 7) (h' : b.toNat < 2 ^ N) : Spec.BuN N [b] (BitVec.ofNat N b.toNat) :=
+    .byte .mk h h' (by simp [uN.mk?, h'])
+  have more (N : Nat) (b : Byte) (bs : List Byte) (m : uN (N - 7)) (n : Nat) (c : uN N) (h : Spec.BuN (N - 7) bs m) (hN : 7 < N)
+      (hb : 2 ^ 7 ≤ b.toNat) (hn : Int.toNat? ((2 ^ 7 * m.toNat : Nat) + ((b.toNat : Int) - (2 ^ 7 : Nat))) = some n)
+      (hc : uN.mk? N n = some c) : Spec.BuN N (b :: bs) c := .uN (bs := [b]) (by omega) .mk h hb hN hn hc
+  constructor
+  · exact more 32 0xE5 _ 4878 624485 _ (more 25 0x8E _ 38 4878 _ (low 18 0x26 (by decide) (by decide))
+      (by decide) (by decide) (by compute) (by compute)) (by decide) (by decide) (by compute) (by compute)
+  · exact more 32 0xE5 _ 4878 624485 _ (more 25 0x8E _ 38 4878 _ (more 18 0xA6 _ 0 38 _ (low 11 0 (by decide) (by decide))
+      (by decide) (by decide) (by compute) (by compute)) (by decide) (by decide) (by compute) (by compute))
+      (by decide) (by decide) (by compute) (by compute)
+
+/-- A number in LEB128 is its first byte, or that byte and the rest of the number. -/
+theorem buN_cons {N : Nat} {b : Byte} {bs : List Byte} {c : uN N} (h : Spec.BuN N (b :: bs) c) :
+    bs = [] ∧ b.toNat < 2 ^ 7 ∧ b.toNat < 2 ^ N ∨ 2 ^ 7 ≤ b.toNat ∧ 7 < N ∧ ∃ m, Spec.BuN (N - 7) bs m := by
+  generalize start : b :: bs = from_ at h
+  cases h with
+  | byte first low fits => cases first; simp_all
+  | uN _ first rest high more =>
+    cases first
+    simp only [List.cons_append, List.nil_append, List.cons.injEq] at start
+    obtain ⟨rfl, rfl⟩ := start
+    exact .inr ⟨high, more, _, rest⟩
+
+/-- spec 016 FR1, FR2: five bytes with a bit past the 32nd are no number of 32 bits, and neither is 0 in six bytes. -/
+theorem leb128_is_refused (c : uN 32) :
+    ¬Spec.BuN 32 [0x80, 0x80, 0x80, 0x80, 0x10] c ∧ ¬Spec.BuN 32 [0x80, 0x80, 0x80, 0x80, 0x80, 0x00] c := by
+  constructor <;> intro h
+  · rcases buN_cons h with h | ⟨_, _, _, h⟩
+    · simp at h
+    rcases buN_cons h with h | ⟨_, _, _, h⟩
+    · simp at h
+    rcases buN_cons h with h | ⟨_, _, _, h⟩
+    · simp at h
+    rcases buN_cons h with h | ⟨_, _, _, h⟩
+    · simp at h
+    rcases buN_cons h with ⟨_, _, h⟩ | ⟨h, _⟩ <;> revert h <;> decide
+  · rcases buN_cons h with h | ⟨_, _, _, h⟩
+    · simp at h
+    rcases buN_cons h with h | ⟨_, _, _, h⟩
+    · simp at h
+    rcases buN_cons h with h | ⟨_, _, _, h⟩
+    · simp at h
+    rcases buN_cons h with h | ⟨_, _, _, h⟩
+    · simp at h
+    rcases buN_cons h with h | ⟨_, h, _⟩
+    · simp at h
+    · revert h; decide
+
+/-- spec 016 FR1, FR2: the empty module is the magic number and the version, with every section left out. -/
+theorem empty_module : Spec.Bmodule [0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00] emptyModule := by
+  have none (bs : List Byte) (h : bs ∈ []) : Spec.Bcustomsec bs := nomatch h
+  have h := Spec.Bmodule.mk (typeidxs := []) (n? := .none) (exprs := []) (localss := []) (u? := .none) .mk .mk none (.mk .mk) none
+    (.mk .mk) none (.mk .mk) none (.mk .mk) none (.mk .mk) none (.mk .mk) none (.mk .mk) none (.mk .mk) none (.mk .mk rfl) none
+    (.mk .mk) none rfl (.mk .mk rfl) none rfl (.mk .mk) none (.mk .mk) none (by simp) (dataidxs := []) rfl (.inr rfl) (funcs := []) rfl rfl
+    (by simp)
+  simpa [emptyModule] using h
+
+/-- spec 016 FR1, FR2: what the production of modules says of data indices, `n? =/= eps \/ $dataidx_funcs(func*) = eps`, is only
+defined where the function is, so bytes are only a module where it is: with a data count too. -/
+theorem data_indices_are_defined {bs : List Byte} {m : Module} (h : Spec.Bmodule bs m) :
+    (Spec.dataidx_funcs m.funcs).isSome := by
+  cases h
+  rename Spec.dataidx_funcs _ = some _ => indices
+  exact Option.isSome_iff_exists.mpr ⟨_, indices⟩
+
+/-- spec 016 FR1, FR2: every module starts with the magic number and the version. -/
+theorem modules_start {bs : List Byte} {m : Module} (h : Spec.Bmodule bs m) :
+    bs.take 8 = [0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00] := by
+  cases h with
+  | mk magic version => cases magic; cases version; simp [List.append_assoc]
 
 end Wasm.Test

@@ -8,6 +8,7 @@ use spectec::il::*;
 
 use super::exp::{Cx, Fun, Lang, app, exists, paren};
 use super::fun::{self, Decl};
+use super::gram::{self, Gram};
 use super::hand::{self, Status};
 use super::names;
 use super::pat::{Pat, Supply, coerced, missing};
@@ -207,7 +208,7 @@ fn missing_definitions(source: &Source, lang: &Lang, modules: &BTreeMap<u16, Str
             }
             (DecD(x, ..), Status::Replaced(_)) => format!("Spec.{}_clauses", lang.function_name(&x.it)),
             (DecD(x, ..), _) => format!("Spec.{}", lang.function_name(&x.it)),
-            (RelD(x, ..), _) => format!("Spec.{}", names::def(&x.it)),
+            (RelD(x, ..) | GramD(x, ..), _) => format!("Spec.{}", names::def(&x.it)),
             _ => continue,
         };
         if !there.contains(name.as_str()) {
@@ -228,16 +229,32 @@ impl Writer<'_> {
             TypD(..) => self.types(std::slice::from_ref(d), false),
             DecD(..) => self.function(std::slice::from_ref(d), false),
             RelD(..) => self.relations(&[d]),
+            GramD(..) => self.grammars(&[d]),
             RecD(ds) => match ds.iter().find(|d| !matches!(d.it, HintD(..))).map(|d| &d.it) {
                 Some(TypD(..)) => self.types(ds, true),
                 Some(DecD(..)) => self.function(ds, true),
                 Some(RelD(..)) => {
                     self.relations(&ds.iter().filter(|d| matches!(d.it, RelD(..))).collect::<Vec<_>>())
                 }
+                Some(GramD(..)) => {
+                    self.grammars(&ds.iter().filter(|d| matches!(d.it, GramD(..))).collect::<Vec<_>>())
+                }
                 _ => Ok(()),
             },
             _ => Ok(()),
         }
+    }
+
+    fn grammars(&mut self, ds: &[&Def]) -> Result<()> {
+        let mut all = Vec::new();
+        for d in ds {
+            let GramD(id, params, typ, prods, _) = &d.it else { bail!("a grammar") };
+            all.push(Gram { id, params, typ, prods });
+        }
+        let texts = gram::grammars(self.lang, &all)?;
+        self.casts();
+        texts.iter().for_each(|t| self.put(t));
+        Ok(())
     }
 
     // Types.
