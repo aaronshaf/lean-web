@@ -70,9 +70,9 @@ theorem repeats :
 /-- 600 code units, all different: three pieces. -/
 def three : Text := Text.ofUnits (List.range 600)
 
-/-- spec 005 FR13, spec 012 FR5: the laws of a model refuse Strings that go wrong between two pieces: a code unit that is looked for in the first
-piece only, a part that ends with the piece in which it begins, a concatenation that begins a new piece for its second String, and two
-Strings that are the same if their first pieces are. -/
+/-- spec 005 FR13, spec 011 FR3, spec 012 FR5: the laws of a model refuse Strings that go wrong between two pieces: a code unit that is looked for
+in the first piece only, a part that ends with the piece in which it begins, a concatenation that begins a new piece for its second String,
+and two Strings that are the same if their first pieces are. -/
 theorem laws_refuse_wrong_strings :
     ¬ Laws { ops .v8 with strUnit := fun s i => s.unit? (i % 256) } ∧
     ¬ Laws { ops .v8 with strSub := fun s a b => s.sub a (Nat.min b (256 * (a / 256 + 1))) } ∧
