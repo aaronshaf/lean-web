@@ -224,10 +224,9 @@ def beginMask (env : Env) (s : State) (isHint : Bool) : Read State := do
   return { s with part := .counters }
 
 /-- The bits of a mask, one for each stem, the highest bit of the first byte first. "Unused bits in the mask, if any,
-must be zero." -/
+must be zero", and mean nothing when they are not. -/
 def readMask (b : Bytes) (offset stems : Nat) : Read (Array Bool) := do
   let bits ← (List.range ((stems + 7) / 8 * 8)).mapM fun k => return (← b.u8 (offset + k / 8)).testBit (7 - k % 8)
-  if (bits.drop stems).any id then throw "a mask with a bit for no stem"
   return (bits.take stems).toArray
 
 /-! ## Operators -/

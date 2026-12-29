@@ -258,8 +258,18 @@ theorem stems_before_a_mask :
     (steps [n 10, n 20, 19, 0x80, n 0, 22, 14]).toOption = some [[.vstem 10 30, .hintmask #[true], .moveTo 0 0]] ∧
     (steps [n 5, n 6, 18, n 10, n 20, 19, 0x40, n 0, 22, 14]).toOption =
       some [[.hstem 5 11, .vstem 10 30, .hintmask #[false, true], .moveTo 0 0]] ∧
-    fault (steps [19, 0x80, n 0, 22, 14]) = some (.broken "a mask without stems") ∧
-    fault (steps [n 10, n 20, 19, 0xC0, n 0, 22, 14]) = some (.broken "a mask with a bit for no stem") := by
+    fault (steps [19, 0x80, n 0, 22, 14]) = some (.broken "a mask without stems") := by
+  decide +kernel
+
+/-- spec 064 FR2: bits of a mask for stems that are not there "must be zero" (Adobe #5177 §4.3), and mean nothing when they are not:
+the glyph is the one with the bits at 0. -/
+theorem bits_for_no_stem :
+    let steps (mask : UInt8) : Read (List (List Step)) := do
+      let f ← Font.ofFile (cff [[14], [n 10, n 20, 19, mask, n 0, 22, 14]])
+      let some t ← f.cff? | throw "no CFF"
+      return (← glyphSteps t 1 100).parts.toList.map (·.toList)
+    (steps 0x80).toOption = some [[.vstem 10 30, .hintmask #[true], .moveTo 0 0]] ∧
+    (steps 0xC0).toOption = (steps 0x80).toOption ∧ (steps 0xFF).toOption = (steps 0x80).toOption := by
   decide +kernel
 
 /-! ## DICTs -/
