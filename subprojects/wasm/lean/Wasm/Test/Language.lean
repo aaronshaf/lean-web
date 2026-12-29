@@ -1,5 +1,6 @@
 import Wasm.Gen.BinaryModules
 import Wasm.Gen.ExecutionInstructions
+import Wasm.Gen.SoundnessContexts
 import Wasm.Tactic.Compute
 
 /-!
@@ -218,5 +219,29 @@ theorem modules_start {bs : List Byte} {m : Module} (h : Spec.Bmodule bs m) :
     bs.take 8 = [0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00] := by
   cases h with
   | mk magic version => cases magic; cases version; simp [List.append_assoc]
+
+/-! ## Contexts of the appendix on soundness -/
+
+theorem mem_zip3 {α β γ : Type} : ∀ {a : List α} {b : List β} {c : List γ}, a.length = b.length → a.length = c.length → ∀ x ∈ a,
+    ∃ y z, (x, y, z) ∈ List.zip a (List.zip b c)
+  | [], _, _, _, _, _, h => by simp at h
+  | a :: as, [], _, h, _, _, _ => by simp at h
+  | a :: as, _ :: _, [], _, h, _, _ => by simp at h
+  | a :: as, b :: bs, c :: cs, h, h', x, m => by
+    simp only [List.length_cons, Nat.succ.injEq] at h h'
+    rcases List.mem_cons.mp m with rfl | m
+    · exact ⟨b, c, by simp⟩
+    · obtain ⟨y, z, k⟩ := mem_zip3 h h' x m
+      exact ⟨y, z, by simp only [List.zip_cons_cons, List.mem_cons]; exact Or.inr k⟩
+
+/-- spec 016 FR1: `Context_ok`, which nothing in the source uses, holds only for a context whose functions all take one value and give
+one (`docs/spec-issues/wasm-context-of-functions.md`). -/
+theorem one_value_to_one {C : Context} (h : Spec.Context_ok C) {dt : DefType} (m : dt ∈ C.FUNCS) :
+    ∃ t_1 t_2, Spec.Expand dt (CompType.FUNC [t_1] [t_2]) := by
+  cases h with
+  | mk _ _ e _ _ _ _ _ _ _ _ _ a b each =>
+    subst e
+    obtain ⟨y, z, k⟩ := mem_zip3 a b dt m
+    exact ⟨y, z, each _ _ _ k⟩
 
 end Wasm.Test
