@@ -218,6 +218,24 @@ A layout is the standard's text with a hole for each transcribed piece, in order
 
 In a words file, ` @declared="x"` after the labels gives the attributes of a step, ` ~ (see …)` what follows it for the reader only, and ` %tbody` how the table under it is written.
 
+## What is done, and what is not
+
+`notation coverage --input <name>=<directory> …` counts the units of the texts that this crate reads (spec 004 FR25): ECMA-262, and every text of the web that is pinned as a page. The names of its inputs are in `crates/notation/Cargo.toml`, and `cargo xtask coverage` calls it with all of them at once. Each unit is a line of JSON:
+
+```text
+{"text":"dom","unit":"concept-node-append","kind":"algorithm","waits":["Return the result"],"uses":["dom:concept-node-pre-insert"]}
+```
+
+- **`unit`** is the id that the text gives it. What has none is counted under its heading: `interface-element/requirement-2`.
+- **`kind`** is `algorithm` for a list of steps, `definition`, `requirement` for a paragraph outside a list that says what must be, `table`, `production`, `structure` for a block of IDL and for the table of a property or an element, and `data` for a style sheet. `prose` is every other paragraph, item or loose sentence. It can define something without a word that says so (“The supported property names are …”), or only tell the reader something, and nobody has looked at it yet: `cargo xtask coverage` counts these apart. Whoever does look makes it a definition or a requirement, or says why it is neither. Notes, examples, indexes and informative sections have no units.
+- **`waits`** has the constructs that hold the unit back, with names, values and numbers taken out, so that equal ones add up over all texts. A unit without any is transcribed.
+- **`uses`** has the definitions that its steps link to.
+- **`excluded`** has the reason why something that looks like a unit is none: a block is code for the reader, or a list of steps is no algorithm, because its section says that it is informative, says what has changed, or has what W3C asks of the text itself. When an algorithm that is to be done calls it, it is one.
+
+A unit of ECMA-262 is done when its place in the layout is a hole: `gen --check` puts the transcription there and compares the whole with the text, byte for byte. The texts of the web have no transcription yet, so all of their units wait.
+
+`crates/notation/src/whatwg.rs` reads a page of the WHATWG, the W3C or the Khronos Group into its lists of steps, definitions and other parts, and `library.rs` finds the pages that are pinned and names each link by the definition that it leads to: `dom#concept-node`, whichever address of that text the link has. The addresses are those of W3C's list of the web's specifications (`browser-specs`).
+
 ## The generated Lean
 
 `Ecma.Gen.<Edition>.Program.program` is an `Ecma.Notation.Program` (`lean/Ecma/Notation/Program.lean`): productions, algorithms, syntax-directed operations, early errors, schemas of Records, internal methods, tables, intrinsic objects, well-known symbols and the global object's properties. Every name in it is a number, the name's bytes read as one (`n%"ToBoolean"`), so it does not move when something is added, and the tables are balanced search trees that Lean's kernel can evaluate (spec 011 FR14).

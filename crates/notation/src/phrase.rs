@@ -653,7 +653,7 @@ impl Printer<'_> {
 
     fn piece(&mut self, part: &Part, filled: &Filled) -> Result<String> {
         Ok(match part {
-            Part::Fixed(kind) => Token { kind: kind.clone(), space: false }.text(),
+            Part::Fixed(kind) => Token { kind: kind.clone(), space: false, link: None }.text(),
             Part::Name(mark, name) => {
                 let text = filled[name].1.text();
                 mark.map_or_else(|| text.to_string(), |m| m.wrap(text))
@@ -683,7 +683,7 @@ impl Printer<'_> {
                         out.push(' ');
                     }
                     match named(category, item.text()) {
-                        Some(kind) => out.push_str(&Token { kind, space: false }.text()),
+                        Some(kind) => out.push_str(&Token { kind, space: false, link: None }.text()),
                         None => out.push_str(&self.term(item, *index, category)?),
                     }
                 }

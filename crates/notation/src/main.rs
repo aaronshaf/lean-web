@@ -22,6 +22,7 @@ mod check;
 mod code;
 mod constants;
 mod corrections;
+mod coverage;
 mod draft;
 mod edition;
 mod file;
@@ -34,7 +35,6 @@ mod parse;
 mod phrase;
 mod print;
 mod program;
-mod prose;
 mod read;
 mod realm;
 mod spec;
@@ -44,7 +44,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail, ensure};
-use notation::grammar;
+use notation::{grammar, prose};
 use versions::Versions;
 
 use check::Status;
@@ -106,6 +106,11 @@ fn run(args: &[String]) -> Result<bool> {
             let latest = versions.set(versions::DEFAULT_SET)?.version("ecma262")?;
             let name = chosen.map_or(latest, String::as_str);
             draft_parts(&Edition::new(name, &versions.directory("ecma262", name)), &names, &flags)
+        }
+        "coverage" => {
+            known(&["--input"])?;
+            coverage::print(&versions, &names)?;
+            Ok(true)
         }
         _ => bail!("no command `{command}`"),
     }

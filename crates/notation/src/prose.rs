@@ -26,6 +26,8 @@ pub enum Mark {
     Nonterminal,
     /// `` `typeof` ``
     Code,
+    /// ` ``GET`` `: a byte sequence by the characters with the values of its bytes (Infra §4.5).
+    Bytes,
     /// `` `&gt;&gt;` ``: the same with `>` written as an entity, as in headings and tables.
     Entity,
     /// `*"&"*`: a String value with an `&` that is not written as an entity.
@@ -50,6 +52,7 @@ pub const MARKS: &[(Mark, &str, &str)] = &[
     (Mark::Intrinsic, "%", "%"),
     (Mark::Field, "[[", "]]"),
     (Mark::Nonterminal, "|", "|"),
+    (Mark::Bytes, "``", "``"),
     (Mark::Code, "`", "`"),
 ];
 
@@ -146,10 +149,24 @@ pub enum Kind {
 pub struct Token {
     pub kind: Kind,
     pub space: bool,
+    /// The link that starts here.
+    pub link: Option<LinkFrom>,
+}
+
+/// A link in some tokens: where it leads, and how many tokens it has.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct LinkFrom {
+    pub target: String,
+    pub len: usize,
 }
 
 /// The tokens of a line of prose.
 pub fn tokens(text: &str) -> Vec<Token> {
+    placed(text).into_iter().map(|(_, token)| token).collect()
+}
+
+/// The tokens of a line of prose, each with the place where it starts.
+fn placed(text: &str) -> Vec<(usize, Token)> {
     let mut out = Vec::new();
     let mut rest = text;
     let mut space = false;
@@ -160,11 +177,171 @@ pub fn tokens(text: &str) -> Vec<Token> {
             continue;
         }
         let (kind, len) = token(rest);
-        out.push(Token { kind, space });
+        out.push((text.len() - rest.len(), Token { kind, space, link: None }));
         space = false;
         rest = &rest[len..];
     }
     out
+}
+
+/// A line of prose, and where its links lead. The web standards link a word to its definition, which says what the word means there:
+/// “append” is one thing for a list and another for a node.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Text {
+    words: String,
+    links: Vec<Link>,
+}
+
+/// A link, by its place in the line.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Link {
+    pub start: usize,
+    pub end: usize,
+    pub target: String,
+}
+
+impl std::ops::Deref for Text {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.words
+    }
+}
+
+impl std::fmt::Display for Text {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.words)
+    }
+}
+
+/// The words are the same, wherever the links lead.
+impl PartialEq<&str> for Text {
+    fn eq(&self, other: &&str) -> bool {
+        self.words == *other
+    }
+}
+
+impl From<&str> for Text {
+    fn from(words: &str) -> Text {
+        Text { words: words.to_string(), links: vec![] }
+    }
+}
+
+impl From<String> for Text {
+    fn from(words: String) -> Text {
+        Text { words, links: vec![] }
+    }
+}
+
+impl Text {
+    pub fn new(words: String, links: Vec<Link>) -> Text {
+        Text { words, links }
+    }
+
+    pub fn links(&self) -> &[Link] {
+        &self.links
+    }
+
+    /// The text from one place to another, with the links that are whole in it.
+    pub fn slice(&self, from: usize, to: usize) -> Text {
+        let inside = self.links.iter().filter(|link| link.start >= from && link.end <= to);
+        let links = inside.map(|link| Link {
+            start: link.start - from,
+            end: link.end - from,
+            target: link.target.clone(),
+        });
+        Text { links: links.collect(), words: self.words[from..to].to_string() }
+    }
+
+    /// This text and another one after it.
+    pub fn push(&mut self, more: &Text) {
+        let at = self.words.len();
+        self.words.push_str(&more.words);
+        self.links.extend(more.links.iter().map(|link| Link {
+            start: at + link.start,
+            end: at + link.end,
+            target: link.target.clone(),
+        }));
+    }
+
+    /// Texts after each other, with something between them.
+    pub fn join(parts: &[Text], between: &str) -> Text {
+        let mut out = Text::default();
+        for (i, part) in parts.iter().enumerate() {
+            if i > 0 {
+                out.words.push_str(between);
+            }
+            out.push(part);
+        }
+        out
+    }
+
+    /// Texts and words after each other.
+    pub fn of(parts: &[&dyn Part]) -> Text {
+        let mut out = Text::default();
+        for part in parts {
+            part.add_to(&mut out);
+        }
+        out
+    }
+
+    pub fn trimmed(&self) -> Text {
+        let start = self.words.len() - self.words.trim_start().len();
+        let end = self.words.trim_end().len().max(start);
+        self.slice(start, end)
+    }
+
+    /// The text with a capital first letter.
+    pub fn capital(&self) -> Text {
+        let mut chars = self.words.chars();
+        let Some(first) = chars.next() else { return self.clone() };
+        let upper: String = first.to_uppercase().collect();
+        if upper.len() != first.len_utf8() {
+            return Text { words: upper + chars.as_str(), links: vec![] };
+        }
+        Text { words: upper + chars.as_str(), links: self.links.clone() }
+    }
+
+    /// The text from the place where one of its slices starts.
+    pub fn from_slice(&self, slice: &str) -> Text {
+        let start = slice.as_ptr() as usize - self.words.as_ptr() as usize;
+        self.slice(start, start + slice.len())
+    }
+
+    /// The tokens, each link at its first one.
+    pub fn tokens(&self) -> Vec<Token> {
+        let mut out = placed(&self.words);
+        for link in &self.links {
+            let len = |place: usize| out.get(place + 1).map_or(self.words.len(), |(start, _)| *start);
+            let Some(first) = (0..out.len()).find(|&i| link.start < len(i)) else { continue };
+            let count = out[first..].iter().take_while(|(start, _)| *start < link.end).count().max(1);
+            out[first].1.link = Some(LinkFrom { target: link.target.clone(), len: count });
+        }
+        out.into_iter().map(|(_, token)| token).collect()
+    }
+}
+
+/// What a text can be put together from.
+pub trait Part {
+    fn add_to(&self, out: &mut Text);
+}
+
+impl Part for Text {
+    fn add_to(&self, out: &mut Text) {
+        out.push(self);
+    }
+}
+
+impl Part for str {
+    fn add_to(&self, out: &mut Text) {
+        out.words.push_str(self);
+    }
+}
+
+impl Part for &str {
+    fn add_to(&self, out: &mut Text) {
+        out.words.push_str(self);
+    }
 }
 
 /// Whether a mark can hold this text: a text that is no name means the mark's character stands for
@@ -175,6 +352,8 @@ fn fits(mark: Mark, text: &str) -> bool {
     };
     match mark {
         Mark::Grammar | Mark::Str | Mark::Code => true,
+        // The grammar of templates has `` ``` ``.
+        Mark::Bytes => !text.is_empty() && !text.contains('`'),
         Mark::Clause | Mark::Title => !text.contains(['"', '<', ' ']),
         Mark::Alias => named(""),
         Mark::Field => named("%.@"),
@@ -321,6 +500,32 @@ pub fn untokenize(tokens: &[Token]) -> String {
         }
         out.push_str(&token.text());
     }
+    out
+}
+
+/// The sentences of a step, each with a capital letter after a full stop.
+pub fn sentences(text: &Text) -> Vec<Text> {
+    let mut out = Vec::new();
+    let mut start = 0;
+    let mut quoted = false;
+    let bytes = text.as_bytes();
+    for (i, c) in text.char_indices() {
+        quoted ^= c == '`' || c == '"';
+        let ends = c == '.' && !quoted && bytes.get(i + 1) == Some(&b' ');
+        let starts = ends
+            && text[i + 2..]
+                .starts_with(|c: char| c.is_ascii_uppercase() || c == '_' || c == '`' || c == '(');
+        // “i.e. ”, “e.g. ”, “vs. ”
+        let short = text[..i].ends_with("i.e")
+            || text[..i].ends_with("e.g")
+            || text[..i].ends_with("vs")
+            || text[..i].ends_with("etc");
+        if starts && !short {
+            out.push(text.slice(start, i + 1).trimmed());
+            start = i + 2;
+        }
+    }
+    out.push(text.slice(start, text.len()).trimmed());
     out
 }
 
