@@ -8371,3 +8371,27 @@ latest = { page = "https://www.w3.org/standards/history/ambient-light/", pattern
 files = { "spec.html" = "https://www.w3.org/TR/2026/WD-ambient-light-20261026/" }
 hash = "sha256:c1ddbf4a7de4fba910533ec96b58b99a5e15a20590f651713b9b07796cc504e4"
 license = "W3C Software and Document License"
+
+[background-sync]
+title = "Web Background Synchronization"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/background-sync" }
+
+[background-sync.versions.2021-11-12]
+git = "https://github.com/WICG/background-sync"
+commit = "04f129e5dd6104a8ad7a59a5c12dc3206d0ac7c4"
+paths = ["LICENSE", "LICENSE.md", "spec/index.html"]
+hash = "sha256:3940218d7b8b8e5e7f382274bebec2805f19bb7644292544640be58af794bff5"
+license = "W3C Software and Document License (LICENSE.md); Apache-2.0 for the code (LICENSE)"
+
+[content-index]
+title = "Content Index"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/content-index", branch = "gh-pages" }
+
+[content-index.versions.2021-04-13]
+git = "https://github.com/WICG/content-index"
+commit = "4bd8be09bc3227450c126541731370ff02eda874"
+paths = ["spec/index.html"]
+hash = "sha256:775935337e3e522155ce52faae345daa33cc401edbfddf0793e64ffb58173800"
+license = "W3C Community Contributor License Agreement"
