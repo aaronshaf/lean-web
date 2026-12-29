@@ -116,6 +116,19 @@ theorem subroutines_of_charstrings :
 theorem biases_of_subroutines :
     [0, 1239, 1240, 33899, 33900, 65535].map bias = [107, 107, 1131, 1131, 32768, 32768] := by decide +kernel
 
+/-- spec 064 FR2: vertical stems by both of their operators, and counters (§4.3): each operator begins at 0 again, and the parts of
+a charstring have an order (§3.1). -/
+theorem stems_and_counters :
+    let steps (bytes : List UInt8) := runs (bytes ++ [n 0, 22, 14])
+    let get (bytes : List UInt8) := (steps bytes).toOption.map (·.steps.toList)
+    get [n 1, n 2, n 3, n 4, 3, n 5, n 6, 23, 20, 0x40] =
+      some [.vstem 1 3, .vstem 6 10, .vstem 5 11, .cntrmask #[false, true, false], .moveTo 0 0] ∧
+    get [n 1, n 2, 18, n 5, n 6, 20, 0xC0, 20, 0x80, 19, 0x40] =
+      some [.hstem 1 3, .vstem 5 11, .cntrmask #[true, true], .cntrmask #[true, false], .hintmask #[false, true], .moveTo 0 0] ∧
+    fault (steps [n 1, n 2, 1, 19, 0x80, 20, 0x80]) = some (.broken "counters after a mask") ∧
+    fault (steps [n 1, n 2, 3, n 1, n 2, 1]) = some (.broken "a stem after what has to follow it") := by
+  decide +kernel
+
 /-- spec 064 FR2: `dotsection` does nothing (Appendix C), and an operator that is not defined is a fault. -/
 theorem other_operators :
     path [] [12, 0] = some [] ∧ fault (runs [n 0, 22, 12, 99, 14]) = some (.broken "an operator that is not defined") ∧

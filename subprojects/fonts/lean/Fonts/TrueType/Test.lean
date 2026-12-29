@@ -220,6 +220,56 @@ theorem metrics_of_a_component :
       some [(0, 0), (10, 0), (0, 20), (90, 0), (100, 0), (90, 20)] := by
   decide +kernel
 
+/-- spec 064 FR2: of two components with USE_MY_METRICS "the last component" counts (`glyf`). The glyph 0 has an advance of 100, and the
+glyph 1 one of 101. -/
+theorem metrics_of_the_last_component :
+    let get (first second : Nat) := points (get (font [triangle, triangle, composite [
+      (offsets + useMyMetrics, first, [0, 0]), (offsets + useMyMetrics, second, [0, 0]), (0, 0, [7, 0])]]) 2)
+    (get 0 1).map (·.drop 6) = some [(101, 0), (111, 0), (101, 20)] ∧
+    (get 1 0).map (·.drop 6) = some [(100, 0), (110, 0), (100, 20)] := by
+  decide +kernel
+
+/-- spec 064 FR2: a component is scaled before it is placed by one of its own phantom points: at half its size its next glyph would
+start at 50. -/
+theorem phantom_points_that_are_scaled :
+    points (made [(offsets, 0, [0, 0]), (oneScale, 0, [1, 4, 0x2000])]) =
+      some [(0, 0), (10, 0), (0, 20), (-40, 0), (-35, 0), (-40, 10)] := by
+  decide +kernel
+
+/-- Vertical metrics for two glyphs: an advance of 300, and 7 from the top to where the glyph begins. -/
+def vertical : List (String × List UInt8) := [("vhea", metricsHeader 2), ("vmtx", words [300, 7, 300, 7])]
+
+/-- spec 064 FR2, FR14: the glyph begins 7 above its highest point, at 27, and the next one 300 below that. -/
+theorem vertical_phantom_points :
+    let get (parent : Nat) := points (get (font [triangle, composite [(offsets, 0, [0, 0]), (0, 0, [parent, 0])]] vertical) 1)
+    (get 5).map (·.drop 3) = some [(0, 27), (10, 27), (0, 47)] ∧ (get 6).map (·.drop 3) = some [(0, -273), (10, -273), (0, -253)] := by
+  decide +kernel
+
+/-- spec 064 FR2: what the vertical phantom points of a font without vertical metrics are, the standard leaves open: they are at 0. -/
+theorem phantom_points_without_vertical_metrics :
+    ∀ point ∈ [5, 6], points (made [(offsets, 0, [0, 0]), (0, 0, [point, 2])]) =
+      some [(0, 0), (10, 0), (0, 20), (0, -20), (10, -20), (0, 0)] := by
+  decide +kernel
+
+/-- spec 064 FR2: a composite glyph has instructions when its last component says so, whatever the others say. -/
+theorem instructions_of_composites :
+    let read (first last : Nat) (after : List UInt8) := do
+      let glyph := words [-1, 0, 0, 10, 20, 0x0022 + first, 0, 0, 0x0002 + last, 0, 0] ++ after
+      let some g ← readGlyph (window glyph) | throw "no glyph"
+      let .composite g := g.shape | throw "no composite glyph"
+      return (g.components.size, g.instructions.toByteArray.data.toList)
+    (read 0 0x0100 [0, 2, 7, 8]).toOption = some (2, [7, 8]) ∧ (read 0x0100 0 [0, 2, 7, 8]).toOption = some (2, []) ∧
+    fault (read 0 0x0100 [0, 2, 7]) = some (.broken "a part reaches beyond the end") := by
+  decide +kernel
+
+/-- spec 064 FR2, FR14: a glyph is moved until its lowest x is its left side bearing, here 4, and its phantom points go with it. -/
+theorem left_bearings :
+    let get (components : List (Nat × Nat × List Int)) (glyph : Nat) := points
+      (get (font [triangle, composite components] [("hmtx", words [100, 4, 101, 4])]) glyph)
+    get [] 0 = some [(4, 0), (14, 0), (4, 20)] ∧
+    get [(offsets, 0, [0, 0]), (0, 0, [4, 1])] 1 = some [(4, 0), (14, 0), (4, 20), (91, 0), (101, 0), (91, 20)] := by
+  decide +kernel
+
 /-- spec 064 FR2: USE_MY_METRICS is "undefined" for a component that is turned, so it is refused. One that is only mirrored has not
 been turned. -/
 theorem metrics_of_a_turned_component :
@@ -240,6 +290,34 @@ theorem phantom_points_of_composites :
     points (get data 1) = some [(0, 0), (10, 0), (0, 20), (91, 0), (101, 0), (91, 20)] ∧
     points (get data 1 #[0x2000]) = some [(0, 0), (10, 0), (0, 20), (111, 0), (121, 0), (111, 20)] ∧
     points (get data 1 #[0x4000]) = some [(0, 0), (10, 0), (0, 20), (131, 0), (141, 0), (131, 20)] := by
+  decide +kernel
+
+/-- spec 064 FR3: the vertical phantom points of a composite glyph vary up and down only ("For AH and TSB points, apply the net Y
+delta adjustments, and ignore X deltas"). -/
+theorem vertical_phantom_points_of_composites :
+    let deltas : List UInt8 := words [1, 10, 7, 0xA000 - 0x10000, 0x4000] ++ [1, 0, 4, 0, 40, 0, 7, 0]
+    let data := font [triangle, composite [(offsets, 0, [0, 0]), (0, 0, [5, 0])]] ([
+      ("fvar", axes 1),
+      ("gvar", words [1, 0, 1, 0, 0, 26, 2, 0, 0, 26, 0, 0, 9] ++ deltas)] ++ vertical)
+    (points (get data 1)).map (·.drop 3) = some [(0, 27), (10, 27), (0, 47)] ∧
+    (points (get data 1 #[0x4000])).map (·.drop 3) = some [(0, 34), (10, 34), (0, 54)] := by
+  decide +kernel
+
+/-- spec 064 FR3: deltas that have no points of their own, when there are none that several share, are for all points. -/
+theorem deltas_without_points :
+    let data (index : Int) (deltas : List UInt8) : List (String × List UInt8) := [("fvar", axes 1),
+      ("gvar", words [1, 0, 1, 0, 0, 24, 1, 0, 0, 24, 0, 11] ++ words [1, 10, 12, index, 0x4000] ++ deltas)]
+    let get (index : Int) (deltas : List UInt8) := points (get (font [triangle] (data index deltas)) 0 #[0x4000])
+    -- 5 across for each of the three points
+    get (0x8000 - 0x10000) [2, 5, 5, 5, 0x83, 0x86, 0, 0, 0, 0, 0, 0] = some [(5, 0), (15, 0), (5, 20)] ∧
+    -- the same with a list of its own, for the point 1
+    get (0xA000 - 0x10000) [1, 0, 1, 0, 5, 0x80, 0, 0, 0, 0, 0, 0] = some [(5, 0), (15, 0), (5, 20)] := by
+  decide +kernel
+
+/-- spec 064 FR3: a point that is named twice gets both of its deltas ("applied cumulatively to the given point"). -/
+theorem points_that_are_named_twice :
+    let v : TupleVariation := { peak := tuple [10], data := window [2, 1, 1, 0, 3, 3, 4, 5, 6], shared := none }
+    (glyphDeltas #[v] #[10] #[] (.replicate 3 0) (.replicate 3 0) 100).toOption.map (·.1) = some #[(0, 0), (7, 11), (0, 0)] := by
   decide +kernel
 
 /-- spec 064 FR10: the numbers of regions, of axes, of points and of deltas are all work for a glyph, and numbers have a length. -/

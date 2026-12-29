@@ -132,11 +132,11 @@ def cff (charStrings : List (List UInt8)) (top privateDict : List UInt8 := []) (
     ("maxp", words [0, 0x5000, glyphCount])] ++ others)
 
 /-- A font `CFF2` with an axis, and with one region on it that has this peak and end, unless `regions` has others, each with its
-start, peak and end. `length?` is what the store says of its own length, `axisCount` how many axes `fvar` has, and `others` are more
-tables. -/
+start, peak and end. `length?` is what the store says of its own length, `axisCount` how many axes `fvar` has, `others` are more
+tables, and `fontDict` is what the FontDICT begins with. -/
 def cff2 (charStrings : List (List UInt8)) (peak : Int := 0x4000) (regions : List (List Int) := [[0, peak, peak]])
     (length? : Option Nat := none) (axisCount : Nat := 1) (others : List (String × List UInt8) := [])
-    (privateDict : List UInt8 := []) : ByteArray :=
+    (privateDict fontDict : List UInt8 := []) : ByteArray :=
   let index2 (objects : List (List UInt8)) : List UInt8 := words [0] ++ index objects
   let count : Int := regions.length
   let length : Int := (length?.map fun n => (n : Int)).getD (22 + 8 * count)
@@ -146,7 +146,7 @@ def cff2 (charStrings : List (List UInt8)) (peak : Int := 0x4000) (regions : Lis
   let before (d : List UInt8) := [2, 0, 5] ++ words [d.length] ++ d ++ index2 []
   let start := (before (dict 0 0 0)).length
   let glyphs := index2 charStrings
-  let fonts (at_ : Nat) := index2 [number privateDict.length ++ number at_ ++ [18]]
+  let fonts (at_ : Nat) := index2 [fontDict ++ number privateDict.length ++ number at_ ++ [18]]
   let regions := start + glyphs.length + (fonts 0).length
   fontFile (Tag.of "OTTO").code ([
     ("CFF2", before (dict start (start + glyphs.length) regions) ++ glyphs ++ fonts (regions + store.length) ++ store ++ privateDict),
@@ -209,6 +209,15 @@ theorem lengths_of_stores :
     ∀ length ∈ [0, 12, 29, 31, 0xFFFE], get length = none := by
   decide +kernel
 
+/-- spec 064 FR3: the Private DICT says which part of the store `blend` uses, unless the charstring does. This store has the part 0
+alone. -/
+theorem parts_of_the_store :
+    let get (privateDict charString : List UInt8) := glyphAt (cff2 [[], charString] (privateDict := privateDict)) #[0x4000] 1
+    (get [n 0, 22] longer).toOption.isSome ∧ (get [n 1, 22] ([n 0, 15] ++ longer)).toOption.isSome ∧
+    fault (get [n 1, 22] longer) = some (.broken "no such part of an item variation store") ∧
+    fault (get [] ([n 1, 15] ++ longer)) = some (.broken "no such part of an item variation store") := by
+  decide +kernel
+
 /-- spec 064 FR1: the store has regions for as many axes as `fvar` has, and `maxp` counts as many glyphs as there are charstrings.
 A font whose `fvar` has no axes is one without variations. -/
 theorem tables_agree :
@@ -232,6 +241,22 @@ theorem flexes_by_size :
       some [(0, 0), (10, 0), (20, 5), (30, 5), (40, 5), (50, 0), (60, 0), (60, 100)]
     let at_ (size : Rat) := points (cff [[14], bent]) #[] { size? := some (size, size) }
     at_ 16 = line ∧ at_ 99 = line ∧ at_ 100 = curves ∧ at_ 1000 = curves ∧ points (cff [[14], bent]) = curves := by
+  decide +kernel
+
+/-- spec 064 FR2: how deep a flex is, is measured up or down when its last control point is further across than up, and that is
+not asked of its last point. A FontMatrix that turns the glyph turns the depth, too: here it is measured across the pixels. -/
+theorem directions_of_flexes :
+    let count (charString : List UInt8) (size : Rat × Rat) (top : List UInt8 := []) :=
+      (points (cff [[14], charString] top) #[] { size? := some size }).map (·.length)
+    -- from (0, 0) by (5, 9) to (10, 9) and (5, 14): 5 units deep, and not at all by the other axis
+    let bent2 := [n 0, 22, n 0, n 0, n 5, n 9, n 0, n 0, n 0, n 0, n 5, n 0, n (-5), n 5, n 50, 12, 35, 14]
+    count bent2 (100, 100) = some 7 ∧ count bent2 (99, 99) = some 2 ∧
+    -- one that goes up, and is 5 units deep across
+    let up := [n 0, 22, n 0, n 10, n 5, n 10, n 0, n 10, n 0, n 10, n (-5), n 10, n 0, n 10, n 50, 12, 35, 14]
+    count up (100, 1000) = some 7 ∧ count up (99, 1000) = some 2 ∧
+    let turned := [n 0] ++ thousandth ++ [30, 0xEA, 0x00, 0x1F] ++ [n 0, n 0, n 0, 12, 7]
+    count bent (10, 100) = some 8 ∧ count bent (100, 10) = some 3 ∧
+    count bent (100, 10) turned = some 8 ∧ count bent (10, 100) turned = some 3 := by
   decide +kernel
 
 /-- `random 100 mul random 100 mul rmoveto 10 hlineto 10 vlineto endchar` -/
@@ -311,6 +336,15 @@ theorem operators_that_cff2_does_not_have :
     (read false).bind (·.get? 20) = some #[2] ∧ (read false).bind (·.get? 10) = some #[3] := by
   decide +kernel
 
+/-- spec 064 FR1, FR2: an operator of another DICT is ignored where CFF2 does not have it, which the text leaves open: here a FontMatrix
+of 0.002 in a FontDICT. It can not be there twice either. -/
+theorem operators_of_another_dict :
+    let double : List UInt8 := [30, 0xA0, 0x02, 0xFF, n 0, n 0, 30, 0xA0, 0x02, 0xFF, n 0, n 0, 12, 7]
+    let get (fontDict : List UInt8) := glyphAt (cff2 [[], longer] (fontDict := fontDict)) #[0] 1
+    (get double).toOption = (get []).toOption ∧ (get []).toOption.isSome ∧
+    fault (get (double ++ double)) = some (.broken "an operator that is twice in a DICT") := by
+  decide +kernel
+
 /-- spec 064 FR2: the ranges of FDSelect begin with glyph 0, are in order, and end where the glyphs do (Adobe #5176 §19). -/
 theorem ranges_of_glyphs :
     let read (firsts : List Nat) (sentinel : Nat) := FontSelect.ofRanges firsts.length sentinel 5 fun k => .ok (firsts[k]!, k)
@@ -320,6 +354,59 @@ theorem ranges_of_glyphs :
     fault (read [0, 3] 6) = some (.broken "a sentinel that is not the number of glyphs") ∧
     ∀ firsts ∈ [[1, 3], [0, 3, 3], [0, 3, 2], [0, 5], []],
       fault (read firsts 5) = some (.broken "ranges of glyphs that are not in order") := by
+  decide +kernel
+
+/-- spec 064 FR2: the predefined charsets, and the two formats with ranges, the last of which can go on beyond the glyphs (Adobe
+#5176 §13). A font with CIDs has no predefined one. -/
+theorem formats_of_charsets :
+    let get (count offset : Nat) (bytes : List UInt8) (others : Dict := []) := Table.charset {
+      (default : Table) with
+      bytes := window (0 :: 0 :: 0 :: bytes), top := (15, #[(offset : Rat)]) :: others
+      charStrings := { (default : Index) with count } }
+    (get 5 3 ([1] ++ words [10] ++ [1] ++ words [20] ++ [5])).toOption = some #[0, 10, 11, 20, 21] ∧
+    (get 5 3 ([2] ++ words [10, 1, 20, 5])).toOption = some #[0, 10, 11, 20, 21] ∧
+    (get 3 3 ([0] ++ words [7, 9])).toOption = some #[0, 7, 9] ∧
+    fault (get 3 3 [3]) = some (.broken "an unknown format of a charset") ∧
+    (get 3 0 []).toOption = some #[0, 1, 2] ∧ (get 3 1 []).toOption = some #[0, 1, 229] ∧
+    (get 3 2 []).toOption = some #[0, 1, 231] ∧
+    fault (get 3 0 [] [(0x0C1E, #[1, 2, 0])]) = some (.broken "a CIDFont with a charset of names") := by
+  decide +kernel
+
+/-- spec 064 FR1, FR2: the offsets of an INDEX begin with 1 and go up (Adobe #5176 §5). -/
+theorem offsets_of_an_index :
+    let get (offsets : List UInt8) := do
+      let (i, _) ← Index.read false (window (words [1] ++ [1] ++ offsets ++ [7, 8, 9])) 0
+      return (← i.get 0).toByteArray.data.toList
+    (get [1, 3]).toOption = some [7, 8] ∧ (get [2, 3]).toOption = some [8] ∧ (get [2, 2]).toOption = some [] ∧
+    ∀ offsets ∈ [[0, 3], [3, 2]], fault (get offsets) = some (.broken "the offsets of an INDEX are not in order") := by
+  decide +kernel
+
+/-! ## Contours and subroutines -/
+
+/-- spec 064 FR2: a contour of one point draws nothing, and a last point that is the first one is there once. -/
+theorem ends_of_contours :
+    let get (charString : List UInt8) := (glyphAt (cff [[14], charString]) #[] 1).toOption.map fun o =>
+      (o.points.toList.map fun p => (p.x, p.y), o.ends.toList)
+    get [n 1, 22, n 2, n 3, 21, n 9, 6, n 5, 22, 14] = some ([(3, 3), (12, 3)], [1]) ∧
+    -- a line that goes nowhere
+    get [n 1, 22, n 0, 6, n 2, n 3, 21, n 9, 6, 14] = some ([(3, 3), (12, 3)], [1]) ∧
+    get [n 0, 22, n 9, n 9, n (-9), n (-9), 6, n 4, 22, n 5, 6, 14] = some ([(0, 0), (9, 0), (9, 9), (0, 9), (4, 0), (9, 0)], [3, 5]) := by
+  decide +kernel
+
+/-- spec 064 FR2: a contour of one point where the one before it ends takes nothing from that, at the end of a glyph and before another
+contour. -/
+theorem points_after_a_contour :
+    let get (charString : List UInt8) := (glyphAt (cff [[14], charString]) #[] 1).toOption.map fun o =>
+      (o.points.toList.map fun p => (p.x, p.y), o.ends.toList)
+    get [n 0, 22, n 10, n 0, n 0, n 20, 5, n 0, n 0, 21, 14] = some ([(0, 0), (10, 0), (10, 20)], [2]) ∧
+    get [n 0, 22, n 10, n 0, n 0, n 20, 5, n 0, n 0, 21, n 4, 22, n 5, 6, 14] =
+      some ([(0, 0), (10, 0), (10, 20), (14, 20), (19, 20)], [2, 4]) := by
+  decide +kernel
+
+/-- spec 064 FR2: the subroutines of a font are where its Private DICT says, counted from its own beginning. -/
+theorem subroutines_of_a_private_dict :
+    points (cff [[14], [n 0, 22, n 9, n (-107), 10, 14]] [] [n 2, 19] (afterPrivate := index [[6, 11]])) =
+      some [(0, 0), (9, 0)] := by
   decide +kernel
 
 /-- spec 064 FR1: of `CFF ` and `CFF2` in one font `CFF2` counts, as in engines. One of them counts without `glyf` in a font that says

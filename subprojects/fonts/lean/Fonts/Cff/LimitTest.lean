@@ -88,4 +88,28 @@ theorem lengths_of_masks :
     (get 90).toOption.isSome ∧ fault (get 89) = some (.limit "operators of a charstring") := by
   decide +kernel
 
+/-- spec 064 FR2, FR10: the limits of Adobe #5177, Appendix B: 96 stems and 32 places of the transient array. `blend` needs a store. -/
+theorem limits_of_the_standard :
+    let refused (cff2 : Bool) (charString : List UInt8) := fault (glyphSteps (alone cff2 charString) 0 200)
+    let stems (count : Nat) : List UInt8 := List.replicate (2 * count) (n 1) ++ [1]
+    refused false (stems 24 ++ stems 24 ++ stems 24 ++ stems 24 ++ [14]) = none ∧
+    refused false (stems 24 ++ stems 24 ++ stems 24 ++ stems 24 ++ stems 1 ++ [14]) = some (.broken "too many stems") ∧
+    refused false [n 7, n 31, 12, 20, n 31, 12, 21, 22, 14] = none ∧
+    (∀ place ∈ [32, -1], refused false [n 7, n place, 12, 20, 14] = some (.broken "a place that is not in the transient array")) ∧
+    refused true [n 5, n 0, 16, 22] = some (.broken "a blend without variations") := by
+  decide +kernel
+
+/-- spec 064 FR2, FR10: a charstring has at most 65,535 bytes (Adobe #5177, Appendix B). -/
+def longest_charstring : Bool :=
+  let bytes (count : Nat) : List UInt8 := [n 0, 22, 14] ++ List.replicate (count - 3) 0
+  let table (count : Nat) : Table := {
+    (default : Table) with
+    select := .one
+    charStrings := {
+      bytes := window (long 1 ++ long (count + 1) ++ bytes count), count := 1, offsetSize := 4, offsets := 0, base := 7 } }
+  let get (count : Nat) := glyphSteps (table count) 0 100
+  decide ((get 65535).toOption.isSome = true ∧ fault (get 65536) = some (.broken "a charstring that is too long"))
+
+#guard longest_charstring
+
 end Fonts.Cff.LimitTest

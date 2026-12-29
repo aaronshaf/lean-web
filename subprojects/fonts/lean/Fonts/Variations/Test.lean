@@ -48,7 +48,9 @@ theorem scalars_of_many_axes :
       readScalar (region count) (first :: List.replicate (count - 1) 0x1FFF) most
     (read 3 0x1FFF).toOption = some ((0x1FFF / 0x3FFF) * (0x1FFF / 0x3FFF) * (0x1FFF / 0x3FFF)) ∧
     (read 40 0x1FFF).toOption.isSome ∧ fault (read 41 0x1FFF) = some (.limit "digits of a number") ∧
-    (read 41 0x1FFF 1100).toOption.isSome ∧ (read 41 (-1)).toOption = some 0 := by
+    (read 41 0x1FFF 1100).toOption.isSome ∧ (read 41 (-1)).toOption = some 0 ∧
+    -- each factor has 25 bits: 12 and 13, less the first one of each
+    (read 3 0x1FFF 75).toOption.isSome ∧ fault (read 3 0x1FFF 74) = some (.limit "digits of a number") := by
   decide +kernel
 
 /-- What a store adds by the algorithm for scalars alone, without the exception for the default. -/
@@ -140,6 +142,14 @@ theorem coordinates_of_an_instance :
     (at_ [] [("wdth", 75), ("wdth", 9999), ("slnt", 5)]).toOption = some [0, 0x4000] ∧
     (at_ bent [("wght", 550), ("wdth", 75)]).toOption = some [0x2000, -8192] := by
   decide +kernel
+
+/-- spec 064 FR3: the 2.14 of a 16.16 is rounded by adding 2 and shifting, so halves go up. -/
+theorem roundings_to_2_14 : [1, 2, 5, 6, -1, -2, -3, -6, -7].map toF2Dot14 = [0, 1, 1, 2, 0, 0, -1, -1, -2] := by decide +kernel
+
+/-- spec 064 FR3: a quotient is rounded to the nearest number, halves away from zero, whatever its signs are. -/
+theorem roundings_of_quotients :
+    [(1, 2), (-1, 2), (1, -2), (-1, -2), (3, 2), (-3, 2), (1, 3), (-1, 3), (2, 3), (-2, 3)].map (fun (a, b) => roundedQuotient a b) =
+      [1, -1, -1, 1, 2, -2, 0, 0, 1, -1] := by decide +kernel
 
 /-- spec 064 FR3: the value of `avar` is rounded once. In the standard's example a ratio that is rounded first would give -32766 here,
 and -8191 for the 2.14. -/
@@ -243,7 +253,9 @@ of 0 stands for all points. -/
 theorem packed_points :
     let read (bytes : List UInt8) := (readPackedPoints (window bytes) 0).toOption
     read [0] = some (none, 1) ∧ read [3, 1, 2, 5, 0x80, 1, 0] = some (some #[2, 7, 263], 7) ∧
-    read [0x80, 2, 1, 4, 4] = some (some #[4, 8], 5) ∧ read [2, 1, 4] = none := by
+    read [0x80, 2, 1, 4, 4] = some (some #[4, 8], 5) ∧ read [2, 1, 4] = none ∧
+    -- a run that goes on beyond the count, of numbers and of deltas
+    read [1, 2, 5, 9, 9] = some (some #[5], 3) ∧ (readPackedDeltas (window [3, 1, 2, 3, 4]) 0 2).toOption = some (#[1, 2], 3) := by
   decide +kernel
 
 end Fonts.VariationsTest
