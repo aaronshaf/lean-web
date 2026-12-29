@@ -429,7 +429,7 @@
 
       <emu-clause id="sec-cyclic-module-records">
         <h1>Cyclic Module Records</h1>
-        <p>{{= Ecma.Machine.isSubschema; data table-cyclic-module-fields}}A <dfn id="cyclic-module-record" variants="Cyclic Module Records">Cyclic Module Record</dfn> is used to represent information about a module that can participate in dependency cycles with other modules that are subclasses of the Cyclic Module Record type. Module Records that are not subclasses of the Cyclic Module Record type must not participate in dependency cycles with Source Text Module Records.</p>
+        <p>{{= Ecma.Machine.isSubschema, EcmaEngine.ModuleRecordTest.only_cyclic_modules_hold_modules; data table-cyclic-module-fields, table-loadedmodulerequest-fields; steps sec-GetImportedModule}}A <dfn id="cyclic-module-record" variants="Cyclic Module Records">Cyclic Module Record</dfn> is used to represent information about a module that can participate in dependency cycles with other modules that are subclasses of the Cyclic Module Record type. Module Records that are not subclasses of the Cyclic Module Record type must not participate in dependency cycles with Source Text Module Records.</p>
         <p>In addition to the fields defined in <emu-xref href="#table-module-record-fields"></emu-xref> Cyclic Module Records have the additional fields listed in <emu-xref href="#table-cyclic-module-fields"></emu-xref></p>
         <emu-table id="table-cyclic-module-fields" caption="{{members Additional Fields of *s}}">
           <table>
