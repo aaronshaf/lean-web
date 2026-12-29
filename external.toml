@@ -7806,3 +7806,67 @@ latest = { page = "https://www.w3.org/standards/history/permissions/", pattern =
 files = { "spec.html" = "https://www.w3.org/TR/2026/WD-permissions-20261026/" }
 hash = "sha256:e65d1677a45565f909639e5864b58f210c789e0b54f8fbba18dc8045f09a365c"
 license = "W3C Software and Document License"
+
+[xml-stylesheet]
+title = "Associating Style Sheets with XML documents 1.0 (Second Edition)"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/xml-stylesheet/", pattern = "-xml-stylesheet-{version}/" }
+
+[xml-stylesheet.versions.20101028]
+files = { "spec.html" = "https://www.w3.org/TR/2010/REC-xml-stylesheet-20101028/", "xml-stylesheet.xml" = "https://www.w3.org/TR/2010/REC-xml-stylesheet-20101028/xml-stylesheet.xml" }
+hash = "sha256:a9130bf9cded10d59b98c38a563642880b0c708ca9a1b2b533f5206ea7d24a13"
+license = "W3C Document License"
+
+[prefetch]
+title = "Prefetch and Prerendering (the drafts of WICG's nav-speculation)"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/nav-speculation", branch = "gh-pages" }
+
+[prefetch.versions.2026-11-06]
+git = "https://github.com/WICG/nav-speculation"
+commit = "a722d679091c8f23fa3fee0a6e280361fc34bcc5"
+paths = ["prefetch.html", "prerendering.html"]
+hash = "sha256:8d70c1e24345547c3175420c8a7b417523640211bd060f7437ce6033ea273b6a"
+license = "W3C Community Contributor License Agreement"
+
+[payment-method-id]
+title = "Payment Method Identifiers"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/payment-method-id/", pattern = "-payment-method-id-{version}/" }
+
+[payment-method-id.versions.20261118]
+files = { "spec.html" = "https://www.w3.org/TR/2026/REC-payment-method-id-20261118/" }
+hash = "sha256:bbefef7325c5465393964e0d8338fdf5fa68d24d434ceafc0fb641f3921acc12"
+license = "W3C Software and Document License"
+
+[payment-method-manifest]
+title = "Payment Method Manifest"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/payment-method-manifest/", pattern = "-payment-method-manifest-{version}/" }
+
+[payment-method-manifest.versions.20171212]
+files = { "spec.html" = "https://www.w3.org/TR/2017/WD-payment-method-manifest-20171212/" }
+hash = "sha256:cdc5633d1753b6266a00521bd1697281a6a69109d15b2b5a82714de90dedd1cb"
+license = "W3C Software and Document License"
+
+[execcommand]
+title = "execCommand"
+used-by = ["coverage"]
+latest = { head = "https://github.com/w3c/editing", branch = "gh-pages" }
+
+[execcommand.versions.2026-10-06]
+git = "https://github.com/w3c/editing"
+commit = "85de9ff4a9816139d06fc2dc39d5dacdc456fddc"
+paths = ["LICENSE.md", "docs/execCommand/index.html"]
+hash = "sha256:f521e826945eb1cce88ddc17edb2bbe24f26ba915c7d62e599656e25da5b8a8f"
+license = "CC0-1.0 and the W3C Community Contributor License Agreement, as the text says; LICENSE.md: W3C Software and Document License"
+
+[image-resource]
+title = "Image Resource"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/image-resource/", pattern = "-image-resource-{version}/" }
+
+[image-resource.versions.20210604]
+files = { "spec.html" = "https://www.w3.org/TR/2021/WD-image-resource-20210604/" }
+hash = "sha256:8111585c6e1964246294f75a3411d76457be4011bd953490ca993f5f46f92895"
+license = "W3C Software and Document License"

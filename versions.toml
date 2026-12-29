@@ -685,6 +685,12 @@ cff = "2003-12"
 postscript = "edition-3"
 webdriver2 = "20261223"
 permissions = "20261026"
+xml-stylesheet = "20101028"
+prefetch = "2026-11-06"
+payment-method-id = "20261118"
+payment-method-manifest = "20171212"
+execcommand = "2026-10-06"
+image-resource = "20210604"
 
 # What the engines of this set bring themselves, and their profiles have (spec 012 FR8).
 [latest.profiles]
