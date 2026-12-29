@@ -21,11 +21,12 @@ def a24 : Nat := 121665
 
 /-- A u-coordinate from 32 bytes: the most significant bit of the last one is masked, and what is not below p is taken modulo p,
 since the RFC asks that non-canonical values be accepted (5). -/
-def decodeU (u : ByteArray) : Nat := toNatLE (u.set! 31 (u.get! 31 &&& 0x7f)) % p
+def decodeU (u : ByteArray) : Nat := toNatLE (tabulate 32 fun i => if i = 31 then u[31]! &&& 0x7f else u[i]!) % p
 
 /-- A scalar from 32 bytes: the three least significant bits of the first one and the most significant of the last cleared, and
 the second most significant of the last set (5). -/
-def decodeScalar (k : ByteArray) : Nat := toNatLE ((k.set! 0 (k.get! 0 &&& 248)).set! 31 ((k.get! 31 &&& 127) ||| 64))
+def decodeScalar (k : ByteArray) : Nat :=
+  toNatLE (tabulate 32 fun i => if i = 0 then k[0]! &&& 248 else if i = 31 then (k[31]! &&& 127) ||| 64 else k[i]!)
 
 /-- The state of the ladder: x₂, z₂, x₃, z₃ and `swap`. -/
 structure Ladder where

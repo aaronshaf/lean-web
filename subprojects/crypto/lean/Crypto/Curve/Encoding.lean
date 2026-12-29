@@ -55,13 +55,13 @@ with another first byte, with a coordinate that is not below `p`, or off the cur
 def decode (m : ByteArray) : Option (Point c) :=
   let l := c.fieldSize
   if m.size = 1 then
-    if m.get! 0 = 0 then some .infinity else none
+    if m[0]! = 0 then some .infinity else none
   else if m.size = l + 1 then
-    if m.get! 0 = 2 ∨ m.get! 0 = 3 then
-      (coordinate? (m.extract 1 m.size)).bind fun x => withX x (m.get! 0 = 3)
+    if m[0]! = 2 ∨ m[0]! = 3 then
+      (coordinate? (m.extract 1 m.size)).bind fun x => withX x (m[0]! = 3)
     else none
   else if m.size = 2 * l + 1 then
-    if m.get! 0 = 4 then
+    if m[0]! = 4 then
       (coordinate? (m.extract 1 (l + 1))).bind fun x =>
         (coordinate? (m.extract (l + 1) m.size)).bind fun y =>
           if h : y * y = x * x * x + c.a * x + c.b then some (.affine x y h) else none

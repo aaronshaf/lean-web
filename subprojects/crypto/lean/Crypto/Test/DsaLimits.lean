@@ -116,7 +116,7 @@ theorem swapped_seeds_are_refused : ¬ Decodes swappedSeeds := fun h => by
   have theirs := h (P := bare) (s := twoSeeds) (by decide) sizes.1 sizes.2.1 sizes.2.2 (fun i hi => absurd hi (none_ i))
     (fun i hi => absurd hi (none_ i)) (fun i hi => absurd hi (none_ i))
   rw [swappedSeeds, ours, Option.map_some, Option.some.injEq] at theirs
-  have first := congrArg (fun s : Secret bare => s.rho.get! 0) theirs
+  have first := congrArg (fun s : Secret bare => s.rho[0]!) theirs
   exact absurd first (by decide +kernel)
 
 end Crypto.Test.DsaLimits

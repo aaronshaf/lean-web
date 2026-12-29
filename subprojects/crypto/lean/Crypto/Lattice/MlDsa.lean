@@ -96,14 +96,14 @@ def hintUnpackFrom (omega : Nat) (y : ByteArray) : (ends : List Nat) → (index 
   | [], index => some ([], index)
   | stop :: ends, index =>
     if stop < index ∨ omega < stop then none else
-      let here := (List.range (stop - index)).map fun j => (y.get! (index + j)).toNat
+      let here := (List.range (stop - index)).map fun j => y[index + j]!.toNat
       if increasing here then (hintUnpackFrom omega y ends stop).map fun (rest, last) => (here :: rest, last) else none
 
 /-- HintBitUnpack (Algorithm 21). `none` for bytes that no hint has: ends that go back or past ω, places that do not grow, or bytes after
 the last place that are not 0. -/
 def hintUnpack (k omega : Nat) (y : ByteArray) : Option (Hint k) := do
-  let (lists, last) ← hintUnpackFrom omega y ((List.range k).map fun i => (y.get! (omega + i)).toNat) 0
-  if (List.range (omega - last)).all fun j => y.get! (last + j) = 0 then
+  let (lists, last) ← hintUnpackFrom omega y ((List.range k).map fun i => y[omega + i]!.toNat) 0
+  if (List.range (omega - last)).all fun j => y[last + j]! = 0 then
     return Vector.ofFn fun i => let here := lists.getD i.val []; Vector.ofFn fun j => here.contains j.val
   else none
 
@@ -116,7 +116,7 @@ def H (str : ByteArray) (l : Nat) : ByteArray := Sha3.shake256 str (8 * l)
 def takeThree (block : ByteArray) : (n i : Nat) → Array (Field q) → Array (Field q)
   | 0, _, a => a
   | n + 1, i, a =>
-    let z := (block.get! i).toNat + 2 ^ 8 * (block.get! (i + 1)).toNat + 2 ^ 16 * ((block.get! (i + 2)).toNat % 128)
+    let z := block[i]!.toNat + 2 ^ 8 * block[i + 1]!.toNat + 2 ^ 16 * (block[i + 2]!.toNat % 128)
     takeThree block n (i + 3) (if h : z < q then if a.size < 256 then a.push ⟨z, h⟩ else a else a)
 
 /-- 256 numbers, once there are as many. -/
@@ -140,7 +140,7 @@ def pushed (a : Array (Field q)) : Option (Field q) → Array (Field q)
 def takeHalves (eta : Nat) (block : ByteArray) : (n i : Nat) → Array (Field q) → Array (Field q)
   | 0, _, a => a
   | n + 1, i, a =>
-    let z := (block.get! i).toNat
+    let z := block[i]!.toNat
     takeHalves eta block n (i + 1) (pushed (pushed a (fromHalfByte eta (z % 16))) (fromHalfByte eta (z / 16)))
 
 def rejBoundedPoly (eta : Nat) (rho : ByteArray) : Option Poly :=
@@ -161,7 +161,7 @@ def Ball.next (tau signs : Nat) (s : Ball) (j : Nat) : Ball :=
 
 def Ball.take (tau signs : Nat) (block : ByteArray) : (n i : Nat) → Ball → Ball
   | 0, _, s => s
-  | n + 1, i, s => Ball.take tau signs block n (i + 1) (s.next tau signs (block.get! i).toNat)
+  | n + 1, i, s => Ball.take tau signs block n (i + 1) (s.next tau signs block[i]!.toNat)
 
 /-- SampleInBall (Algorithm 29): a polynomial with τ coefficients 1 or -1, and zeros. The first 8 bytes are the signs. -/
 def sampleInBall (tau : Nat) (rho : ByteArray) : Option Poly :=

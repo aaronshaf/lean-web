@@ -19,7 +19,7 @@ structure HmacKey where
 def hmacKey (hash : Hash) (key : ByteArray) : HmacKey :=
   let key := if hash.blockSize < key.size then hash.digest key else key
   let block := key ++ zeros (hash.blockSize - key.size)
-  let with' := fun (pad : UInt8) => tabulate hash.blockSize fun i => block.get! i ^^^ pad
+  let with' := fun (pad : UInt8) => tabulate hash.blockSize fun i => block[i]! ^^^ pad
   ⟨with' 0x36, with' 0x5C⟩
 
 /-- HMAC of a text under a key that is prepared (RFC 2104, 2): H(K XOR opad, H(K XOR ipad, text)). -/

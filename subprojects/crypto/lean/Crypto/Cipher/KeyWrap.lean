@@ -145,10 +145,10 @@ theorem words_bytes (r : Array UInt64) : words (bytes r) = r := by
 /-- Two strings of whole words are the same when all their words are. -/
 theorem ext_words {a b : ByteArray} (size : a.size = b.size) (whole : a.size % 8 = 0)
     (h : ∀ i < a.size / 8, read64BE a (8 * i) = read64BE b (8 * i)) : a = b := by
-  refine ext_get! size fun k hk => ?_
+  refine ext_getElem! size fun k hk => ?_
   have part (c : ByteArray) (hc : 8 * (k / 8) + 8 ≤ c.size) :
-      c.get! k = (push64BE .empty (read64BE c (8 * (k / 8)))).get! (k % 8) := by
-    rw [push64BE_read64BE hc, get!_extract (by simp; omega), show 8 * (k / 8) + k % 8 = k by omega]
+      c[k]! = (push64BE .empty (read64BE c (8 * (k / 8))))[k % 8]! := by
+    rw [push64BE_read64BE hc, getElem!_extract (by simp; omega), show 8 * (k / 8) + k % 8 = k by omega]
   rw [part a (by omega), part b (by omega), h _ (by omega)]
 
 /-- The bytes of the words that bytes are. -/

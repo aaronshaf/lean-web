@@ -57,7 +57,7 @@ where
   /-- From the byte at `i` on, with `n` bytes left. -/
   go : (n i : Nat) → Option ByteArray
     | 0, _ => none
-    | n + 1, i => if x.get! i = 0 then go n (i + 1) else if x.get! i = 1 then some (x.extract (i + 1) x.size) else none
+    | n + 1, i => if x[i]! = 0 then go n (i + 1) else if x[i]! = 1 then some (x.extract (i + 1) x.size) else none
 
 /-- EME-OAEP decoding (7.1.2, step 3) of k bytes: `none` for any "decryption error". -/
 def oaepDecode (hash : Hash) (mgf : Mgf) (em label : ByteArray) : Option ByteArray :=
@@ -67,7 +67,7 @@ def oaepDecode (hash : Hash) (mgf : Mgf) (em label : ByteArray) : Option ByteArr
     (mgf.mask maskedDb hLen).bind fun seedMask =>
       (mgf.mask (xor (em.extract 1 (hLen + 1)) seedMask) (em.size - hLen - 1)).bind fun dbMask =>
         let db := xor maskedDb dbMask
-        if em.get! 0 = 0 ∧ db.extract 0 hLen = hash.digest label then afterOne (db.extract hLen db.size) else none
+        if em[0]! = 0 ∧ db.extract 0 hLen = hash.digest label then afterOne (db.extract hLen db.size) else none
   else none
 
 /-- RSAES-OAEP-ENCRYPT (7.1.1) with a label, the hash function, a mask generation function and the random seed. -/
@@ -86,7 +86,7 @@ def oaepDecrypt (key : PrivateKey) (hash : Hash) (mgf : Mgf) (ciphertext label :
 /-- EME-PKCS1-v1_5 encoding (7.2.1, steps 1 and 2) to `k` bytes, with the random padding PS: 0x00, 0x02, PS, 0x00 and the message.
 `none` for a message of more than k - 11 bytes, or a padding that is not of k - mLen - 3 bytes that are all other than 0. -/
 def pkcs1Pad (message ps : ByteArray) (k : Nat) : Option ByteArray :=
-  if message.size + 11 ≤ k ∧ ps.size = k - message.size - 3 ∧ ∀ i < ps.size, ps.get! i ≠ 0 then
+  if message.size + 11 ≤ k ∧ ps.size = k - message.size - 3 ∧ ∀ i < ps.size, ps[i]! ≠ 0 then
     some ((ByteArray.empty.push 0).push 2 ++ (ps ++ ByteArray.empty.push 0 ++ message))
   else none
 
@@ -96,13 +96,13 @@ where
   /-- From the byte at `i` on, with `n` bytes left. -/
   go : (n i : Nat) → Option (ByteArray × ByteArray)
     | 0, _ => none
-    | n + 1, i => if x.get! i = 0 then some (x.extract 0 i, x.extract (i + 1) x.size) else go n (i + 1)
+    | n + 1, i => if x[i]! = 0 then some (x.extract 0 i, x.extract (i + 1) x.size) else go n (i + 1)
 
 /-- EME-PKCS1-v1_5 decoding (7.2.2, step 3): `none` for any "decryption error": the first two bytes other than 0 and 2, no 0 after
 the padding, or a padding of fewer than 8 bytes. -/
 def pkcs1Unpad (em : ByteArray) : Option ByteArray :=
   (atZero (em.extract 2 em.size)).bind fun (ps, message) =>
-    if em.get! 0 = 0 ∧ em.get! 1 = 2 ∧ 8 ≤ ps.size then some message else none
+    if em[0]! = 0 ∧ em[1]! = 2 ∧ 8 ≤ ps.size then some message else none
 
 /-- RSAES-PKCS1-V1_5-ENCRYPT (7.2.1) with the random padding PS. -/
 def pkcs1Encrypt (key : PublicKey) (message ps : ByteArray) : Option ByteArray :=
@@ -164,7 +164,7 @@ def pkcs1Verify (key : PublicKey) (algorithm : DigestAlgorithm) (message signatu
 
 /-- The bytes with their leftmost `bits` bits 0, for fewer than 8 bits (9.1.1, step 11; 9.1.2, steps 6 and 9). -/
 def clearLeft (bytes : ByteArray) (bits : Nat) : ByteArray :=
-  tabulate bytes.size fun i => if i = 0 then bytes.get! 0 &&& (0xff >>> bits.toUInt8) else bytes.get! i
+  tabulate bytes.size fun i => if i = 0 then bytes[0]! &&& (0xff >>> bits.toUInt8) else bytes[i]!
 
 /-- EMSA-PSS-ENCODE (9.1.1) with the salt: `none` when emLen is less than hLen + sLen + 2 ("encoding error"). -/
 def pssEncode (hash : Hash) (mgf : Mgf) (message : ByteArray) (emBits : Nat) (salt : ByteArray) : Option ByteArray := do
@@ -185,10 +185,10 @@ def pssOpen (mgf : Mgf) (hLen sLen : Nat) (em : ByteArray) (emBits : Nat) : Opti
   let left := 8 * emLen - emBits
   let maskedDb := em.extract 0 dbLen
   let h := em.extract dbLen (emLen - 1)
-  if em.size = emLen ∧ hLen + sLen + 2 ≤ emLen ∧ em.get! (emLen - 1) = 0xbc ∧ clearLeft maskedDb left = maskedDb then
+  if em.size = emLen ∧ hLen + sLen + 2 ≤ emLen ∧ em[emLen - 1]! = 0xbc ∧ clearLeft maskedDb left = maskedDb then
     (mgf.mask h dbLen).bind fun mask =>
       let db := clearLeft (xor maskedDb mask) left
-      if (∀ i < dbLen - sLen - 1, db.get! i = 0) ∧ db.get! (dbLen - sLen - 1) = 1 then some (db.extract (dbLen - sLen) dbLen, h)
+      if (∀ i < dbLen - sLen - 1, db[i]! = 0) ∧ db[dbLen - sLen - 1]! = 1 then some (db.extract (dbLen - sLen) dbLen, h)
       else none
   else none
 

@@ -222,7 +222,7 @@ theorem pkcs1_encryption_spec : Pkcs1Encryption pkcs1Decrypt := pkcs1Decrypt_iff
 /-- A decryption that forgets that the padding has 8 bytes or more. -/
 def shortPadding (key : PrivateKey) (ciphertext : ByteArray) : Option ByteArray :=
   (dp key (os2ip ciphertext)).bind fun m => (i2osp m (byteLength key.modulus)).bind fun em =>
-    (atZero (em.extract 2 em.size)).bind fun (_, message) => if em.get! 0 = 0 ∧ em.get! 1 = 2 then some message else none
+    (atZero (em.extract 2 em.size)).bind fun (_, message) => if em[0]! = 0 ∧ em[1]! = 2 then some message else none
 
 /-- The ciphertext of 54 bytes after a padding of 7. -/
 def shortPadded : ByteArray :=

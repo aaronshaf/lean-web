@@ -38,11 +38,11 @@ def pad (input : ByteArray) : ByteArray :=
 
 /-- What has this padding, without it. -/
 def unpad? (padded : ByteArray) : Option ByteArray :=
-  let n := (padded.get! (padded.size - 1)).toNat
-  if padded.size ≠ 0 ∧ padded.size % 16 = 0 ∧ 1 ≤ n ∧ n ≤ 16 ∧
-      padded.extract (padded.size - n) padded.size = tabulate n fun _ => n.toUInt8 then
-    some (padded.extract 0 (padded.size - n))
-  else none
+  if padded.size = 0 then none else
+    let n := padded[padded.size - 1]!.toNat
+    if padded.size % 16 = 0 ∧ 1 ≤ n ∧ n ≤ 16 ∧ padded.extract (padded.size - n) padded.size = tabulate n fun _ => n.toUInt8 then
+      some (padded.extract 0 (padded.size - n))
+    else none
 
 /-- CBC encryption of any string of bytes, with padding. -/
 def encryptPadded (cipher : BlockCipher) (iv : Block) (plaintext : ByteArray) : ByteArray :=
@@ -165,9 +165,9 @@ theorem unpad?_pad (input : ByteArray) : unpad? (pad input) = some input := by
   have bounds : 1 ≤ n ∧ n ≤ 16 := by omega
   have pad : pad input = input ++ tabulate n fun _ => n.toUInt8 := by simp [pad, hn]
   have size : (Cbc.pad input).size = input.size + n := by simp [pad]
-  have last : ((Cbc.pad input).get! ((Cbc.pad input).size - 1)).toNat = n := by
-    rw [size, pad, show input.size + n - 1 = input.size + (n - 1) by omega, get!_append_right (by simp; omega),
-      get!_tabulate _ (by omega)]
+  have last : ((Cbc.pad input)[(Cbc.pad input).size - 1]!).toNat = n := by
+    rw [size, pad, show input.size + n - 1 = input.size + (n - 1) by omega, getElem!_append_right (by simp; omega),
+      getElem!_tabulate _ (by omega)]
     simp
     omega
   have start : input.size + n - n = input.size := by omega
@@ -176,7 +176,8 @@ theorem unpad?_pad (input : ByteArray) : unpad? (pad input) = some input := by
   have whole : (Cbc.pad input).extract 0 input.size = input := by rw [pad, ByteArray.extract_append_eq_left rfl]
   rw [size] at last
   simp only [unpad?, size, last, start, padded, whole]
-  exact ite_eq_left ⟨by omega, by omega, bounds.1, bounds.2, trivial⟩
+  rw [ite_eq_right (by omega)]
+  exact ite_eq_left ⟨by omega, bounds.1, bounds.2, trivial⟩
 
 /-- spec 063 FR5: what is encrypted with padding is decrypted, for every string of bytes. -/
 theorem decryptPadded_encryptPadded (cipher : BlockCipher) (iv : Block) (plaintext : ByteArray) :
@@ -188,12 +189,14 @@ theorem decryptPadded_encryptPadded (cipher : BlockCipher) (iv : Block) (plainte
 /-- Only the padding of a string is taken away. -/
 theorem pad_unpad? {padded input : ByteArray} (h : unpad? padded = some input) : pad input = padded := by
   simp only [unpad?] at h
-  generalize (padded.get! (padded.size - 1)).toNat = n at h
   split at h
-  · next right =>
+  · simp at h
+  generalize padded[padded.size - 1]!.toNat = n at h
+  split at h
+  · next nonempty right =>
     simp only [Option.some.injEq] at h
     subst h
-    have ⟨_, whole, least, most, same⟩ := right
+    have ⟨whole, least, most, same⟩ := right
     have size : (padded.extract 0 (padded.size - n)).size = padded.size - n := by simp
     have count : 16 - (padded.size - n) % 16 = n := by omega
     simp only [pad, size, count]

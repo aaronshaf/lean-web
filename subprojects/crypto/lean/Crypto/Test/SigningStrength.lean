@@ -61,7 +61,7 @@ theorem hints_once_spec : HintsOnce hintUnpack :=
 
 /-- HintBitUnpack without the check that the bytes after the last place are 0 (Algorithm 21, steps 16 and 17). -/
 def noTrailingCheck (k omega : Nat) (y : ByteArray) : Option (Hint k) := do
-  let (lists, _) ← hintUnpackFrom omega y ((List.range k).map fun i => (y.get! (omega + i)).toNat) 0
+  let (lists, _) ← hintUnpackFrom omega y ((List.range k).map fun i => y[omega + i]!.toNat) 0
   return Vector.ofFn fun i => let here := lists.getD i.val []; Vector.ofFn fun j => here.contains j.val
 
 /-- With one polynomial and ω = 1: the bytes 1 and 0, a place that is left out and an end of 0. -/

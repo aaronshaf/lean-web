@@ -39,10 +39,10 @@ def invSboxTable : ByteArray := table [
   0x172b047eba77d626e169146355210c7d]
 
 /-- SBOX() (5.1.1). -/
-@[inline] def sbox (b : UInt8) : UInt8 := sboxTable.get! b.toNat
+@[inline] def sbox (b : UInt8) : UInt8 := sboxTable[b.toNat]!
 
 /-- INVSBOX() (5.3.2). -/
-@[inline] def invSbox (b : UInt8) : UInt8 := invSboxTable.get! b.toNat
+@[inline] def invSbox (b : UInt8) : UInt8 := invSboxTable[b.toNat]!
 
 /-- Four bytes: a word of the key schedule, or a column of the state from its row 0 to its row 3 (3.5). -/
 structure Word where
@@ -142,7 +142,7 @@ def expandWords (nk : Nat) : (n : Nat) → (rcon : UInt8) → Array Word → Arr
 /-- KEYEXPANSION() (5.2): the round keys for `rounds` rounds, one more than there are rounds. -/
 def expandKey (key : ByteArray) (rounds : Nat) : List State :=
   let nk := key.size / 4
-  let word := fun i => (⟨key.get! (4 * i), key.get! (4 * i + 1), key.get! (4 * i + 2), key.get! (4 * i + 3)⟩ : Word)
+  let word := fun i => (⟨key[4 * i]!, key[4 * i + 1]!, key[4 * i + 2]!, key[4 * i + 3]!⟩ : Word)
   let w := expandWords nk (4 * (rounds + 1) - nk) 0x01 (Array.ofFn fun i : Fin nk => word i)
   let get := fun i => w.getD i ⟨0, 0, 0, 0⟩
   (List.range (rounds + 1)).map fun r => ⟨get (4 * r), get (4 * r + 1), get (4 * r + 2), get (4 * r + 3)⟩
@@ -181,18 +181,18 @@ theorem map_invSbox : sboxTable.data.toList.map invSbox = (List.range 256).map N
 set_option maxRecDepth 100000 in
 theorem map_sbox : invSboxTable.data.toList.map sbox = (List.range 256).map Nat.toUInt8 := by decide +kernel
 
-/-- What a function makes of the entry of a table for `b`, from what it makes of the whole table. -/
-theorem of_map {table : ByteArray} {f : UInt8 → UInt8} (h : table.data.toList.map f = (List.range 256).map Nat.toUInt8)
-    (b : UInt8) : f (table.get! b.toNat) = b := by
+/-- What a function makes of the entry of a table for `b`, from what it makes of the whole table. `g b` is that entry. -/
+theorem of_map {table : ByteArray} {f g : UInt8 → UInt8} (h : table.data.toList.map f = (List.range 256).map Nat.toUInt8)
+    (hg : ∀ b, g b = table[b.toNat]!) (b : UInt8) : f (g b) = b := by
   have lt : b.toNat < 256 := b.toNat_lt
   have size : table.data.toList.length = 256 := by simpa using congrArg List.length h
   have at_b : (table.data.toList.map f)[b.toNat]'(by simp [size, lt]) = b := by simp [h]
   rw [List.getElem_map] at at_b
-  rw [get!_eq_getElem (by show b.toNat < table.data.size; rw [← Array.length_toList, size]; exact lt)]
+  rw [hg, getElem!_eq_getElem (by show b.toNat < table.data.size; rw [← Array.length_toList, size]; exact lt)]
   exact at_b
 
-theorem invSbox_sbox (b : UInt8) : invSbox (sbox b) = b := of_map map_invSbox b
-theorem sbox_invSbox (b : UInt8) : sbox (invSbox b) = b := of_map map_sbox b
+theorem invSbox_sbox (b : UInt8) : invSbox (sbox b) = b := of_map map_invSbox (fun _ => by unfold sbox; rfl) b
+theorem sbox_invSbox (b : UInt8) : sbox (invSbox b) = b := of_map map_sbox (fun _ => by unfold invSbox; rfl) b
 
 theorem xor_cancel_left (a b : UInt8) : a ^^^ (a ^^^ b) = b := by rw [← UInt8.xor_assoc, UInt8.xor_self, UInt8.zero_xor]
 theorem xor_left_comm (a b c : UInt8) : a ^^^ (b ^^^ c) = b ^^^ (a ^^^ c) := by

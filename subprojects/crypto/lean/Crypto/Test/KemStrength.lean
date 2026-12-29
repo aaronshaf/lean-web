@@ -220,11 +220,11 @@ def neverRejecting (P : Params) (dk c : ByteArray) : Option ByteArray :=
   some (G (pkeDecrypt P (dk.extract 0 (384 * P.k)) c ++ dk.extract (768 * P.k + 32) (768 * P.k + 64))).1
 
 /-- The secret that a rejection gives depends on z, where the one of a message does not: their first bytes. -/
-theorem rejection_zeros : (J (zeros 32 ++ zeros 32)).get! 0 = 126 := by decide +kernel
-theorem rejection_ones : (J (ones ++ zeros 32)).get! 0 = 219 := by decide +kernel
+theorem rejection_zeros : (J (zeros 32 ++ zeros 32))[0]! = 126 := by decide +kernel
+theorem rejection_ones : (J (ones ++ zeros 32))[0]! = 219 := by decide +kernel
 
 theorem rejections_differ : J (zeros 32 ++ zeros 32) ≠ J (ones ++ zeros 32) := fun same =>
-  absurd (rejection_zeros.symm.trans ((congrArg (·.get! 0) same).trans rejection_ones)) (by decide)
+  absurd (rejection_zeros.symm.trans ((congrArg (·[0]!) same).trans rejection_ones)) (by decide)
 
 /-- spec 063 FR5: the first is refused, though a wrong secret is all that it gives. -/
 theorem always_rejecting_is_refused : ¬ Decapsulates alwaysRejecting := fun h => by
@@ -246,11 +246,11 @@ theorem always_rejecting_is_refused : ¬ Decapsulates alwaysRejecting := fun h =
 /-- 64 bytes whose first number of 2 bits is 1, which no message gives: compressed to 2 bits, 0 and 1665 are 0 and 2. -/
 def neither : ByteArray := (ByteArray.empty.push 1) ++ zeros 63
 
-theorem rejection_of_it_zeros : (J (zeros 32 ++ neither)).get! 0 = 82 := by decide +kernel
-theorem rejection_of_it_ones : (J (ones ++ neither)).get! 0 = 111 := by decide +kernel
+theorem rejection_of_it_zeros : (J (zeros 32 ++ neither))[0]! = 82 := by decide +kernel
+theorem rejection_of_it_ones : (J (ones ++ neither))[0]! = 111 := by decide +kernel
 
 theorem rejections_of_it_differ : J (zeros 32 ++ neither) ≠ J (ones ++ neither) := fun same =>
-  absurd (rejection_of_it_zeros.symm.trans ((congrArg (·.get! 0) same).trans rejection_of_it_ones)) (by decide)
+  absurd (rejection_of_it_zeros.symm.trans ((congrArg (·[0]!) same).trans rejection_of_it_ones)) (by decide)
 
 theorem first_of_it : (Lattice.unpack 2 neither)[0] = 1 := by decide +kernel
 

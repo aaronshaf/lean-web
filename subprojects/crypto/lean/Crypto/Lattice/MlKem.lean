@@ -54,9 +54,9 @@ def lengthen (d : Nat) (B : ByteArray) : Poly := (unpack d B).map (decompress d)
 
 /-- The numbers below q among the two of 12 bits that 3 bytes are (Algorithm 7, steps 6 to 15), after those that are there. -/
 def take3 (block : ByteArray) (i : Nat) (a : Array (Field q)) : Array (Field q) :=
-  let c0 := (block.get! i).toNat
-  let c1 := (block.get! (i + 1)).toNat
-  let c2 := (block.get! (i + 2)).toNat
+  let c0 := block[i]!.toNat
+  let c1 := block[i + 1]!.toNat
+  let c2 := block[i + 2]!.toNat
   let d1 := c0 + 256 * (c1 % 16)
   let d2 := c1 / 16 + 16 * c2
   let a := if h : d1 < q then a.push ⟨d1, h⟩ else a
@@ -72,7 +72,7 @@ def sampleNtt (B : ByteArray) : Option Poly :=
   Lattice.sample 168 B (fun block a => takeBlock block 56 0 a) (fun a => if h : a.size = 256 then some ⟨a, h⟩ else none) (Array.mkEmpty 256)
 
 /-- The bit `i` of a string of bytes (Algorithm 4). -/
-def bit (B : ByteArray) (i : Nat) : Nat := (B.get! (i / 8)).toNat >>> (i % 8) % 2
+def bit (B : ByteArray) (i : Nat) : Nat := B[i / 8]!.toNat >>> (i % 8) % 2
 
 /-- SamplePolyCBD_η (Algorithm 8), of 64 η bytes. -/
 def samplePolyCbd (eta : Nat) (B : ByteArray) : Poly :=

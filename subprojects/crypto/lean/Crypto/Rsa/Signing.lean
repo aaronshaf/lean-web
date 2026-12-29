@@ -74,41 +74,41 @@ theorem pkcs1Verify_sign {k : PublicKey} {key : PrivateKey} (h : Belongs k key) 
 
 @[simp] theorem size_clearLeft (bytes : ByteArray) (bits : Nat) : (clearLeft bytes bits).size = bytes.size := size_tabulate _ _
 
-theorem get!_clearLeft {bytes : ByteArray} {i : Nat} (bits : Nat) (h : i < bytes.size) :
-    (clearLeft bytes bits).get! i = if i = 0 then bytes.get! 0 &&& (0xff >>> bits.toUInt8) else bytes.get! i := get!_tabulate _ h
+theorem getElem!_clearLeft {bytes : ByteArray} {i : Nat} (bits : Nat) (h : i < bytes.size) :
+    (clearLeft bytes bits)[i]! = if i = 0 then bytes[0]! &&& (0xff >>> bits.toUInt8) else bytes[i]! := getElem!_tabulate _ h
 
 /-- Bits that are cleared stay so. -/
 theorem clearLeft_clearLeft (bytes : ByteArray) (bits : Nat) : clearLeft (clearLeft bytes bits) bits = clearLeft bytes bits := by
-  refine ext_get! (by simp) fun i hi => ?_
+  refine ext_getElem! (by simp) fun i hi => ?_
   simp only [size_clearLeft] at hi
-  rw [get!_clearLeft bits (by simpa using hi)]
+  rw [getElem!_clearLeft bits (by simpa using hi)]
   split
-  · next zero => subst zero; rw [get!_clearLeft bits hi, ite_eq_left rfl, UInt8.and_assoc, UInt8.and_self]
+  · next zero => subst zero; rw [getElem!_clearLeft bits hi, ite_eq_left rfl, UInt8.and_assoc, UInt8.and_self]
   · rfl
 
 /-- What a mask covered, the mask uncovers, but for the bits that are cleared. -/
 theorem clearLeft_unmask {db mask : ByteArray} (bits : Nat) (h : db.size ≤ mask.size) :
     clearLeft (xor (clearLeft (xor db mask) bits) mask) bits = clearLeft db bits := by
   have size : (xor db mask).size = db.size := by rw [size_xor, Nat.min_eq_left h]
-  refine ext_get! (by simp [Nat.min_eq_left h]) fun i hi => ?_
+  refine ext_getElem! (by simp [Nat.min_eq_left h]) fun i hi => ?_
   simp only [size_clearLeft, size_xor, Nat.min_eq_left h] at hi
-  rw [get!_clearLeft bits (by simp [Nat.min_eq_left h, hi]), get!_clearLeft bits hi]
+  rw [getElem!_clearLeft bits (by simp [Nat.min_eq_left h, hi]), getElem!_clearLeft bits hi]
   split
   · next zero =>
     subst zero
-    rw [get!_xor (by simp [Nat.min_eq_left h, hi]), get!_clearLeft bits (by omega), ite_eq_left rfl, get!_xor (by omega)]
-    generalize db.get! 0 = d; generalize mask.get! 0 = m; generalize (0xff : UInt8) >>> bits.toUInt8 = keep
+    rw [getElem!_xor (by simp [Nat.min_eq_left h, hi]), getElem!_clearLeft bits (by omega), ite_eq_left rfl, getElem!_xor (by omega)]
+    generalize db[0]! = d; generalize mask[0]! = m; generalize (0xff : UInt8) >>> bits.toUInt8 = keep
     apply UInt8.toBitVec_inj.mp; ext i hi; simp; grind
   · next other =>
-    rw [get!_xor (by simp [Nat.min_eq_left h, hi]), get!_clearLeft bits (by omega), ite_eq_right other, get!_xor (by omega),
+    rw [getElem!_xor (by simp [Nat.min_eq_left h, hi]), getElem!_clearLeft bits (by omega), ite_eq_right other, getElem!_xor (by omega),
       UInt8.xor_assoc, UInt8.xor_self, UInt8.xor_zero]
 
 /-- Clearing fewer than 8 bits changes nothing when the first byte is 0 or 1. -/
-theorem clearLeft_of_first {bytes : ByteArray} {bits : Nat} (hb : bits < 8) (first : bytes.get! 0 = 0 ∨ bytes.get! 0 = 1) :
+theorem clearLeft_of_first {bytes : ByteArray} {bits : Nat} (hb : bits < 8) (first : bytes[0]! = 0 ∨ bytes[0]! = 1) :
     clearLeft bytes bits = bytes := by
-  refine ext_get! (by simp) fun i hi => ?_
+  refine ext_getElem! (by simp) fun i hi => ?_
   simp only [size_clearLeft] at hi
-  rw [get!_clearLeft bits hi]
+  rw [getElem!_clearLeft bits hi]
   split
   · next zero =>
     subst zero
@@ -157,14 +157,14 @@ theorem Mgf.size_mask {mgf : Mgf} {seed mask : ByteArray} {length : Nat} (h : mg
 /-- DB is zeros, the byte 1 and the salt (9.1.1, step 8). -/
 theorem db_spec (z : Nat) (salt : ByteArray) :
     (zeros z ++ ByteArray.empty.push 1 ++ salt).size = z + 1 + salt.size ∧
-      (∀ i < z, (zeros z ++ ByteArray.empty.push 1 ++ salt).get! i = 0) ∧
-      (zeros z ++ ByteArray.empty.push 1 ++ salt).get! z = 1 ∧
+      (∀ i < z, (zeros z ++ ByteArray.empty.push 1 ++ salt)[i]! = 0) ∧
+      (zeros z ++ ByteArray.empty.push 1 ++ salt)[z]! = 1 ∧
       (zeros z ++ ByteArray.empty.push 1 ++ salt).extract (z + 1) (z + 1 + salt.size) = salt := by
   have front : (zeros z ++ ByteArray.empty.push 1).size = z + 1 := by simp
   refine ⟨by simp, fun i hi => ?_, ?_, ?_⟩
-  · rw [get!_append_left (by omega), get!_append_left (by simpa using hi), zeros, get!_tabulate _ hi]
-  · rw [get!_append_left (by omega)]
-    have := get!_append_right (a := zeros z) (b := ByteArray.empty.push 1) (i := 0) (by simp)
+  · rw [getElem!_append_left (by omega), getElem!_append_left (by simpa using hi), zeros, getElem!_tabulate _ hi]
+  · rw [getElem!_append_left (by omega)]
+    have := getElem!_append_right (a := zeros z) (b := ByteArray.empty.push 1) (i := 0) (by simp)
     rw [size_zeros, Nat.add_zero] at this
     rw [this]; rfl
   · exact ByteArray.extract_append_eq_right front.symm (by rw [front])
@@ -191,7 +191,7 @@ theorem pssOpen_encode {hash : Hash} {mgf : Mgf} {message salt em : ByteArray} {
     generalize hmL : (emBits + 7) / 8 = emLen at *
     have dbLen : db.size = emLen - hash.outputSize - 1 := by omega
     have leftSmall : left < 8 := by omega
-    have first : db.get! 0 = 0 ∨ db.get! 0 = 1 := by
+    have first : db[0]! = 0 ∨ db[0]! = 1 := by
       rcases Nat.eq_zero_or_pos z with zero | pos
       · right; rw [← zero]; exact dbOne
       · left; exact dbZeros 0 pos
@@ -200,8 +200,8 @@ theorem pssOpen_encode {hash : Hash} {mgf : Mgf} {message salt em : ByteArray} {
     have maskedSize : masked.size = emLen - hash.outputSize - 1 := by
       rw [← hM, size_clearLeft, size_xor, maskSize, dbLen, Nat.min_self]
     have emSize : em.size = emLen := by rw [← made, ByteArray.size_push, ByteArray.size_append, maskedSize, sizeH]; omega
-    have last : em.get! (emLen - 1) = 0xbc := by
-      have := get!_push_self (masked ++ H) 0xbc
+    have last : em[emLen - 1]! = 0xbc := by
+      have := ByteArray.getElem!_push_eq (masked ++ H) 0xbc
       rw [ByteArray.size_append, maskedSize, sizeH, made] at this
       rwa [show emLen - 1 = emLen - hash.outputSize - 1 + hash.outputSize by omega]
     have split : em = masked ++ (H ++ ByteArray.empty.push 0xbc) := by rw [← made, push_eq_append, ByteArray.append_assoc]
@@ -247,10 +247,10 @@ theorem byteLength_spec {n : Nat} (h : 0 < n) : 256 ^ (byteLength n - 1) ≤ n �
     Nat.lt_of_lt_of_le high (Nat.pow_le_pow_right (by decide) (by omega))⟩
 
 /-- A number whose first byte is `b` is below (b + 1) 256^m, with m bytes after it. -/
-theorem os2ip_lt {bytes : ByteArray} {m : Nat} (h : bytes.size = m + 1) : os2ip bytes < ((bytes.get! 0).toNat + 1) * 256 ^ m := by
+theorem os2ip_lt {bytes : ByteArray} {m : Nat} (h : bytes.size = m + 1) : os2ip bytes < (bytes[0]!.toNat + 1) * 256 ^ m := by
   unfold os2ip toNatBE
   rw [h, toNatBE.go]
-  obtain ⟨e, small⟩ := toNatBE_go_eq bytes m (0 + 1) (0 * 256 + (bytes.get! 0).toNat)
+  obtain ⟨e, small⟩ := toNatBE_go_eq bytes m (0 + 1) (0 * 256 + bytes[0]!.toNat)
   rw [e, Nat.zero_mul, Nat.zero_add, Nat.add_mul, Nat.one_mul]
   omega
 
@@ -322,13 +322,13 @@ theorem pkcs1Sign_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key) 
     · assumption
     · simp at encoded
   · intro room
-    have some' : ∃ em, pkcs1Encode algorithm message (byteLength k.n) = some em ∧ em.get! 0 = 0 := by
+    have some' : ∃ em, pkcs1Encode algorithm message (byteLength k.n) = some em ∧ em[0]! = 0 := by
       unfold pkcs1Encode
       dsimp only
       rw [ite_eq_left room]
       refine ⟨_, rfl, ?_⟩
       simp only [ByteArray.append_eq]
-      rw [get!_append_left (by simp), get!_push_of_lt _ (by simp; omega), get!_append_left (by simp)]
+      rw [getElem!_append_left (by simp), ByteArray.getElem!_push_lt _ _ _ (by simp; omega), getElem!_append_left (by simp)]
       rfl
     obtain ⟨em, encoded, first⟩ := some'
     have size := size_pkcs1Encode encoded
@@ -392,10 +392,10 @@ theorem os2ip_pssEncode_lt {hash : Hash} {mgf : Mgf} {message salt em : ByteArra
     generalize zeros ((emBits + 7) / 8 - salt.size - hash.outputSize - 2) ++ ByteArray.empty.push 1 ++ salt = db at made dbSize
     have xorSize : (xor db mask).size = (emBits + 7) / 8 - hash.outputSize - 1 := by rw [size_xor, maskSize]; omega
     -- The first byte has only the bits that were kept.
-    have first : (em.get! 0).toNat + 1 ≤ 2 ^ (8 - left) := by
+    have first : em[0]!.toNat + 1 ≤ 2 ^ (8 - left) := by
       have kept : ∀ l < 8, ((0xff : UInt8) >>> l.toUInt8).toNat + 1 = 2 ^ (8 - l) := by decide
-      rw [← made, get!_push_of_lt _ (by rw [ByteArray.size_append, size_clearLeft]; omega),
-        get!_append_left (by rw [size_clearLeft]; omega), get!_clearLeft left (by omega), ite_eq_left rfl, UInt8.toNat_and,
+      rw [← made, ByteArray.getElem!_push_lt _ _ _ (by rw [ByteArray.size_append, size_clearLeft]; omega),
+        getElem!_append_left (by rw [size_clearLeft]; omega), getElem!_clearLeft left (by omega), ite_eq_left rfl, UInt8.toNat_and,
         ← kept left leftSmall]
       exact Nat.succ_le_succ Nat.and_le_right
     have lt := os2ip_lt (bytes := em) (m := (emBits + 7) / 8 - 1) (by omega)
@@ -440,30 +440,30 @@ theorem pssSign_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (h
     exact signs h lt
 
 /-- DB, whose first bytes are 0 and then 1, is zeros, the byte 1 and what comes after it. -/
-theorem db_eq {db : ByteArray} {z : Nat} (room : z < db.size) (zero : ∀ i < z, db.get! i = 0) (one : db.get! z = 1) :
+theorem db_eq {db : ByteArray} {z : Nat} (room : z < db.size) (zero : ∀ i < z, db[i]! = 0) (one : db[z]! = 1) :
     zeros z ++ ByteArray.empty.push 1 ++ db.extract (z + 1) db.size = db := by
   obtain ⟨size, zeros', one', rest⟩ := db_spec z (db.extract (z + 1) db.size)
   have salt : (db.extract (z + 1) db.size).size = db.size - (z + 1) := by rw [ByteArray.size_extract]; omega
   rw [salt] at size
-  refine ext_get! (by omega) fun i hi => ?_
+  refine ext_getElem! (by omega) fun i hi => ?_
   rcases Nat.lt_trichotomy i z with lt | eq | gt
   · rw [zeros' i lt, zero i lt]
   · rw [eq, one', one]
   · have front : (zeros z ++ ByteArray.empty.push 1).size = z + 1 := by simp
-    have := get!_append_right (a := zeros z ++ ByteArray.empty.push 1) (b := db.extract (z + 1) db.size) (i := i - (z + 1)) (by omega)
+    have := getElem!_append_right (a := zeros z ++ ByteArray.empty.push 1) (b := db.extract (z + 1) db.size) (i := i - (z + 1)) (by omega)
     rw [front, show z + 1 + (i - (z + 1)) = i by omega] at this
-    rw [this, get!_extract (by omega), show z + 1 + (i - (z + 1)) = i by omega]
+    rw [this, getElem!_extract (by omega), show z + 1 + (i - (z + 1)) = i by omega]
 
 /-- An encoded message that ends with 0xbc is its three parts (9.1.1, step 12). -/
-theorem em_parts {em : ByteArray} {dbLen hLen : Nat} (size : em.size = dbLen + hLen + 1) (last : em.get! (dbLen + hLen) = 0xbc) :
+theorem em_parts {em : ByteArray} {dbLen hLen : Nat} (size : em.size = dbLen + hLen + 1) (last : em[dbLen + hLen]! = 0xbc) :
     (em.extract 0 dbLen ++ em.extract dbLen (dbLen + hLen)).push 0xbc = em := by
   rw [ByteArray.extract_append_extract, Nat.min_eq_left (Nat.zero_le _), Nat.max_eq_right (Nat.le_add_right _ _)]
   have front : (em.extract 0 (dbLen + hLen)).size = dbLen + hLen := by rw [ByteArray.size_extract]; omega
-  refine ext_get! (by rw [ByteArray.size_push]; omega) fun i hi => ?_
+  refine ext_getElem! (by rw [ByteArray.size_push]; omega) fun i hi => ?_
   rw [ByteArray.size_push, front] at hi
   rcases Nat.lt_or_ge i (dbLen + hLen) with lt | ge
-  · rw [get!_push_of_lt _ (by omega), get!_extract (by omega), Nat.zero_add]
-  · have := get!_push_self (em.extract 0 (dbLen + hLen)) 0xbc
+  · rw [ByteArray.getElem!_push_lt _ _ _ (by omega), getElem!_extract (by omega), Nat.zero_add]
+  · have := ByteArray.getElem!_push_eq (em.extract 0 (dbLen + hLen)) 0xbc
     rw [front] at this
     rw [show i = dbLen + hLen by omega, this, last]
 

@@ -60,7 +60,7 @@ seed has as many bytes as a digest (7.1.1, step 2.d). -/
 theorem rsa_oaep_refusals :
     (oaep (bytes 22)).any (fun c =>
       oaepDecrypt key .sha1 (.mgf1 .sha1) c (bytes 4) == none && oaepDecrypt key .sha1 (.mgf1 .sha1) (c.extract 0 63) (bytes 3) == none &&
-      oaepDecrypt key .sha1 (.mgf1 .sha1) (c.set! 63 (c.get! 63 ^^^ 1)) (bytes 3) == none) ∧
+      oaepDecrypt key .sha1 (.mgf1 .sha1) (c.set! 63 (c[63]! ^^^ 1)) (bytes 3) == none) ∧
       oaepEncrypt pub .sha1 (.mgf1 .sha1) (bytes 22) (bytes 3) (bytes 19) = none := by
   refine ⟨?_, ?_⟩ <;> decide +kernel
 

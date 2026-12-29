@@ -20,7 +20,7 @@ where
 def zeros (n : Nat) : ByteArray := tabulate n fun _ => 0
 
 /-- The exclusive or of two strings of bytes, byte by byte; as long as the shorter one. -/
-def xor (a b : ByteArray) : ByteArray := tabulate (min a.size b.size) fun i => a.get! i ^^^ b.get! i
+def xor (a b : ByteArray) : ByteArray := tabulate (min a.size b.size) fun i => a[i]! ^^^ b[i]!
 
 /-- The number that bytes stand for, the first one the most significant: OS2IP (RFC 8017, 4.2). -/
 def toNatBE (bytes : ByteArray) : Nat := go bytes.size 0 0
@@ -28,7 +28,7 @@ where
   /-- The number that `n` bytes from the one at `i` on stand for, after the bytes that `before` stands for. -/
   go : (n i before : Nat) → Nat
     | 0, _, before => before
-    | n + 1, i, before => go n (i + 1) (before * 256 + (bytes.get! i).toNat)
+    | n + 1, i, before => go n (i + 1) (before * 256 + bytes[i]!.toNat)
 
 /-- The number that bytes stand for, the first one the least significant. -/
 def toNatLE (bytes : ByteArray) : Nat := go bytes.size 0
@@ -36,7 +36,7 @@ where
   /-- The number that `n` bytes from the one at `i` on stand for. -/
   go : (n i : Nat) → Nat
     | 0, _ => 0
-    | n + 1, i => (bytes.get! i).toNat + 256 * go n (i + 1)
+    | n + 1, i => bytes[i]!.toNat + 256 * go n (i + 1)
 
 /-- The `length` bytes of a number, the first one the most significant. More than they have room for is left out. -/
 def ofNatBE (length n : Nat) : ByteArray := tabulate length fun i => (n >>> (8 * (length - 1 - i))).toUInt8

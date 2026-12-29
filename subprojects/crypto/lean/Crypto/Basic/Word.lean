@@ -11,14 +11,14 @@ namespace Crypto
 @[inline] def wordBE (a b c d : UInt8) : UInt32 :=
   a.toUInt32 <<< 24 ||| b.toUInt32 <<< 16 ||| c.toUInt32 <<< 8 ||| d.toUInt32
 
-/-- The word of 32 bits at a place in bytes. Past the end, bytes are 0. -/
+/-- The word of 32 bits at a place in bytes, which have to go on for four from there. -/
 @[inline] def read32BE (bytes : ByteArray) (i : Nat) : UInt32 :=
-  wordBE (bytes.get! i) (bytes.get! (i + 1)) (bytes.get! (i + 2)) (bytes.get! (i + 3))
+  wordBE (bytes[i]!) (bytes[i + 1]!) (bytes[i + 2]!) (bytes[i + 3]!)
 
 @[inline, inherit_doc read32BE] def read32LE (bytes : ByteArray) (i : Nat) : UInt32 :=
-  wordBE (bytes.get! (i + 3)) (bytes.get! (i + 2)) (bytes.get! (i + 1)) (bytes.get! i)
+  wordBE (bytes[i + 3]!) (bytes[i + 2]!) (bytes[i + 1]!) (bytes[i]!)
 
-/-- The word of 64 bits at a place in bytes. Past the end, bytes are 0. -/
+/-- The word of 64 bits at a place in bytes, which have to go on for eight from there. -/
 @[inline] def read64BE (bytes : ByteArray) (i : Nat) : UInt64 :=
   (read32BE bytes i).toUInt64 <<< 32 ||| (read32BE bytes (i + 4)).toUInt64
 

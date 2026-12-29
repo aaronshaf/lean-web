@@ -295,8 +295,7 @@ def sha512 (m : ByteArray) : ByteArray := Hash.sha512.digest m
 
 /-- The secret scalar of a private key (5.1.5, steps 2 and 3): the first half of its digest, pruned, as a little-endian number. -/
 def secretScalar (h : ByteArray) : Nat :=
-  let lower := h.extract 0 32
-  toNatLE ((lower.set! 0 (lower.get! 0 &&& 248)).set! 31 ((lower.get! 31 &&& 127) ||| 64))
+  toNatLE (tabulate 32 fun i => if i = 0 then h[0]! &&& 248 else if i = 31 then (h[31]! &&& 127) ||| 64 else h[i]!)
 
 /-- The public key of a private key of 32 bytes (5.1.5). -/
 def publicKey (seed : ByteArray) : Option ByteArray :=

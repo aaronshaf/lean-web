@@ -48,7 +48,7 @@ def kem_round_trip : Bool :=
     | some (ek, dk), some (_, dk') =>
       match encaps P ek (bytesFrom 4) with
       | some (K, c) =>
-        let changed := c.set! 0 (c.get! 0 ^^^ 1)
+        let changed := c.set! 0 (c[0]! ^^^ 1)
         ek.size == ekSize && dk.size == dkSize && c.size == cSize && K.size == 32 && decaps P dk c == some K && decaps P dk' c == some K &&
           decaps P dk changed == some (J (bytesFrom 2 ++ changed)) && decaps P dk' changed == some (J (bytesFrom 3 ++ changed))
       | none => false
@@ -64,7 +64,7 @@ def kem_refusals : Bool :=
     match keyGen mlKem512 (zeros 32) (zeros 32) with
     | some (_, dk) =>
       decaps mlKem512 dk (zeros 768) != none && decaps mlKem512 dk (zeros 767) == none && decaps mlKem512 (dk.push 0) (zeros 768) == none &&
-        decaps mlKem512 (dk.set! 1568 (dk.get! 1568 ^^^ 1)) (zeros 768) == none
+        decaps mlKem512 (dk.set! 1568 (dk[1568]! ^^^ 1)) (zeros 768) == none
     | none => false
 #guard kem_refusals
 
@@ -78,7 +78,7 @@ def kem_sampling_not_cut_short : Bool :=
 one with its first. -/
 def kem_last_byte_of_digest : Bool :=
   match keyGen mlKem512 (zeros 32) (zeros 32) with
-  | some (_, dk) => decaps mlKem512 (dk.set! 1599 (dk.get! 1599 ^^^ 1)) (zeros 768) == none
+  | some (_, dk) => decaps mlKem512 (dk.set! 1599 (dk[1599]! ^^^ 1)) (zeros 768) == none
   | none => false
 #guard kem_last_byte_of_digest
 
@@ -87,7 +87,7 @@ key whose first number is 3329, with its digest, still decapsulates, though enca
 def kem_decapsulation_key_numbers : Bool :=
   match keyGen mlKem512 (zeros 32) (zeros 32) with
   | some (ek, dk) =>
-    let large := (ek.set! 0 0x01).set! 1 ((ek.get! 1 &&& 0xF0) ||| 0x0D)
+    let large := (ek.set! 0 0x01).set! 1 ((ek[1]! &&& 0xF0) ||| 0x0D)
     let key := dk.extract 0 768 ++ large ++ H large ++ dk.extract 1600 1632
     !isEncapsulationKey mlKem512 large && encaps mlKem512 large (zeros 32) == none && (decaps mlKem512 key (zeros 768)).isSome
   | none => false

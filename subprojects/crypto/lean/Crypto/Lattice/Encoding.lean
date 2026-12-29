@@ -60,10 +60,11 @@ theorem inRange_of_short {a b c : Nat} (ha : c ≤ a) (hb : c ≤ b) (hq : a + b
 theorem size_bytesOf (l : List Nat) : (bytesOf l).size = l.length := by
   show ((l.map Nat.toUInt8).toArray).size = _; simp
 
-theorem get_bytesOf {l : List Nat} (h : ∀ x ∈ l, x < 256) {i : Nat} (hi : i < l.length) : ((bytesOf l).get! i).toNat = l[i] := by
-  have : (bytesOf l).get! i = (l[i]).toUInt8 := by
-    show ((l.map Nat.toUInt8).toArray)[i]! = _
-    simp [hi]
+theorem get_bytesOf {l : List Nat} (h : ∀ x ∈ l, x < 256) {i : Nat} (hi : i < l.length) : ((bytesOf l)[i]!).toNat = l[i] := by
+  have : (bytesOf l)[i]! = (l[i]).toUInt8 := by
+    rw [getElem!_eq_getElem (by rw [size_bytesOf]; exact hi)]
+    show ((l.map Nat.toUInt8).toArray)[i]'(by simpa using hi) = _
+    simp
   rw [this]
   exact Nat.mod_eq_of_lt (h _ (List.getElem_mem hi))
 
@@ -91,14 +92,14 @@ theorem mem_places {h : Vector Bool 256} {j : Nat} : j ∈ places h ↔ j < 256 
 
 /-- The loop of HintBitUnpack reads the lists that HintBitPack wrote, one after the other. -/
 theorem hintUnpackFrom_ends {omega : Nat} {y : ByteArray} (lists : List (List Nat)) (index : Nat)
-    (bytes : ∀ j (hj : j < lists.flatten.length), (y.get! (index + j)).toNat = lists.flatten[j])
+    (bytes : ∀ j (hj : j < lists.flatten.length), y[index + j]!.toNat = lists.flatten[j])
     (sorted : ∀ l ∈ lists, increasing l = true) (room : index + lists.flatten.length ≤ omega) :
     hintUnpackFrom omega y (ends index lists) index = some (lists, index + lists.flatten.length) := by
   induction lists generalizing index with
   | nil => simp [hintUnpackFrom, ends]
   | cons l lists ih =>
     rw [List.flatten_cons, List.length_append] at room
-    have here : ((List.range (index + l.length - index)).map fun j => (y.get! (index + j)).toNat) = l := by
+    have here : ((List.range (index + l.length - index)).map fun j => y[index + j]!.toNat) = l := by
       apply List.ext_getElem
       · simp
       · intro j hj hj'
@@ -157,7 +158,7 @@ theorem hintUnpack_hintPack {k omega : Nat} (ho : omega < 256) (h : Hint k) (few
   have total : (lists.flatten ++ List.replicate (omega - lists.flatten.length) 0 ++ ends 0 lists).length = omega + k := by
     rw [List.length_append, first, ends_length, count]
   generalize hL : lists.flatten ++ List.replicate (omega - lists.flatten.length) 0 ++ ends 0 lists = L at *
-  have stops : ((List.range k).map fun i => ((bytesOf L).get! (omega + i)).toNat) = ends 0 lists := by
+  have stops : ((List.range k).map fun i => ((bytesOf L)[omega + i]!).toNat) = ends 0 lists := by
     apply List.ext_getElem
     · simp [ends_length, count]
     · intro i hi hi'
@@ -174,7 +175,7 @@ theorem hintUnpack_hintPack {k omega : Nat} (ho : omega < 256) (h : Hint k) (few
     · rw [← hl] at hm
       obtain ⟨p, _, rfl⟩ := List.mem_map.mp hm
       exact (increasing_iff _).mpr (places_increasing p)
-  have zeros : ((List.range (omega - (0 + lists.flatten.length))).all fun j => (bytesOf L).get! (0 + lists.flatten.length + j) = 0) = true := by
+  have zeros : ((List.range (omega - (0 + lists.flatten.length))).all fun j => (bytesOf L)[0 + lists.flatten.length + j]! = 0) = true := by
     rw [List.all_eq_true]
     intro j hj
     have hj := List.mem_range.mp hj
@@ -202,7 +203,7 @@ theorem hintUnpack_hintPack {k omega : Nat} (ho : omega < 256) (h : Hint k) (few
 theorem hintUnpackFrom_spec {omega : Nat} {y : ByteArray} (stops : List Nat) (index : Nat) {lists : List (List Nat)} {last : Nat}
     (h : hintUnpackFrom omega y stops index = some (lists, last)) :
     stops = ends index lists ∧ last = index + lists.flatten.length ∧ (∀ l ∈ lists, increasing l = true) ∧
-      (∀ j (hj : j < lists.flatten.length), (y.get! (index + j)).toNat = lists.flatten[j]) ∧ (index ≤ omega → last ≤ omega) := by
+      (∀ j (hj : j < lists.flatten.length), y[index + j]!.toNat = lists.flatten[j]) ∧ (index ≤ omega → last ≤ omega) := by
   induction stops generalizing index lists last with
   | nil =>
     simp only [hintUnpackFrom, Option.some.injEq, Prod.mk.injEq] at h
@@ -220,7 +221,7 @@ theorem hintUnpackFrom_spec {omega : Nat} {y : ByteArray} (stops : List Nat) (in
         simp only [Prod.mk.injEq] at h
         obtain ⟨rfl, rfl⟩ := h
         obtain ⟨stops', last_, sorted', bytes, room⟩ := ih _ hr
-        have length : ((List.range (stop - index)).map fun j => (y.get! (index + j)).toNat).length = stop - index := by simp
+        have length : ((List.range (stop - index)).map fun j => y[index + j]!.toNat).length = stop - index := by simp
         refine ⟨?_, ?_, ?_, ?_, fun _ => room (by omega)⟩
         · rw [ends, length, show index + (stop - index) = stop by omega, ← stops']
         · rw [last_, List.flatten_cons, List.length_append, length]; omega
@@ -301,7 +302,7 @@ theorem hintPack_hintUnpack {k omega : Nat} (ho : omega < 256) {y : ByteArray} (
       · have := ends_small x hx; omega
     have total : (lists.flatten ++ List.replicate (omega - lists.flatten.length) 0 ++ ends 0 lists).length = omega + k := by
       rw [List.length_append, first, ends_length, count]
-    refine ext_get! (by rw [size_bytesOf, total, hy]) fun i hi => ?_
+    refine ext_getElem! (by rw [size_bytesOf, total, hy]) fun i hi => ?_
     rw [size_bytesOf, total] at hi
     apply UInt8.toNat_inj.mp
     rw [get_bytesOf all_small (by omega)]
@@ -314,7 +315,7 @@ theorem hintPack_hintUnpack {k omega : Nat} (ho : omega < 256) {y : ByteArray} (
         rw [decide_eq_true_eq, show last + (i - last) = i by omega] at this
         rw [this]; rfl
     · rw [List.getElem_append_right (by omega)]
-      have at_ : (ends 0 lists)[i - omega]? = some ((y.get! (omega + (i - omega))).toNat) := by
+      have at_ : (ends 0 lists)[i - omega]? = some (y[omega + (i - omega)]!.toNat) := by
         rw [← stops, List.getElem?_map, List.getElem?_range (by omega)]; rfl
       rw [show omega + (i - omega) = i by omega] at at_
       simp only [first]

@@ -40,7 +40,7 @@ theorem opens_private_unique {length : Nat} {k : PublicKey} {key : PrivateKey} (
 
 /-- An encoding of k bytes whose first is 0 is encrypted. -/
 theorem encrypts {k : PublicKey} {key : PrivateKey} (h : Belongs k key)
-    {em : ByteArray} (size : em.size = byteLength k.n) (pos : 0 < em.size) (first : em.get! 0 = 0) :
+    {em : ByteArray} (size : em.size = byteLength k.n) (pos : 0 < em.size) (first : em[0]! = 0) :
     ((ep k (os2ip em)).bind fun c => i2osp c (byteLength k.n)).isSome := by
   have npos := h.pos
   have ⟨low, high⟩ := byteLength_spec npos
@@ -58,7 +58,7 @@ theorem encrypts {k : PublicKey} {key : PrivateKey} (h : Belongs k key)
 
 theorem afterOne_go (x : ByteArray) (n i : Nat) (m : ByteArray) (h : i + n = x.size) :
     afterOne.go x n i = some m ↔
-      ∃ z, i ≤ z ∧ z < x.size ∧ (∀ j, i ≤ j → j < z → x.get! j = 0) ∧ x.get! z = 1 ∧ x.extract (z + 1) x.size = m := by
+      ∃ z, i ≤ z ∧ z < x.size ∧ (∀ j, i ≤ j → j < z → x[j]! = 0) ∧ x[z]! = 1 ∧ x.extract (z + 1) x.size = m := by
   induction n generalizing i with
   | zero =>
     simp only [afterOne.go]
@@ -156,10 +156,10 @@ theorem oaepDecode_iff {hash : Hash} {mgf : Mgf} {em label message : ByteArray} 
           xor_xor_self (by omega), hseedMask, Option.bind_some, xor_xor_self (by omega), Option.some.injEq]
         -- The three parts are EM.
         have front : ByteArray.empty.push 0 = em.extract 0 1 := by
-          refine ext_get! (by rw [ByteArray.size_push, ByteArray.size_empty, ByteArray.size_extract]; omega) fun i hi => ?_
+          refine ext_getElem! (by rw [ByteArray.size_push, ByteArray.size_empty, ByteArray.size_extract]; omega) fun i hi => ?_
           have : i = 0 := by simpa using hi
           subst this
-          rw [get!_extract (by rw [ByteArray.size_extract]; omega), first]; rfl
+          rw [getElem!_extract (by rw [ByteArray.size_extract]; omega), first]; rfl
         rw [front, ← hs, ← hd, ByteArray.extract_append_extract, Nat.min_eq_left (Nat.zero_le _), Nat.max_eq_right (by omega),
           ByteArray.extract_append_extract, Nat.min_eq_left (Nat.zero_le _), Nat.max_eq_right (by omega), ByteArray.extract_zero_size]
       · simp at decoded
@@ -182,8 +182,8 @@ theorem oaepDecode_iff {hash : Hash} {mgf : Mgf} {em label message : ByteArray} 
       have parts := three_parts (a := ByteArray.empty.push 0) (b := xor seed seedMask) (c := xor (hash.digest label ++ rest) dbMask)
         (i := 1) (j := hash.outputSize) rfl (by rw [size_xor, seedSize, s1, Nat.min_self])
       rw [encoded, Nat.add_comm 1] at parts
-      have first : em.get! 0 = 0 := by
-        rw [← encoded, get!_append_left (by simp; omega), get!_append_left (by simp)]; rfl
+      have first : em[0]! = 0 := by
+        rw [← encoded, getElem!_append_left (by simp; omega), getElem!_append_left (by simp)]; rfl
       unfold oaepDecode
       dsimp only
       rw [ite_eq_left (by omega), parts.1, parts.2, hseedMask, Option.bind_some, xor_xor_self (by omega), hdbMask, Option.bind_some,
@@ -193,7 +193,7 @@ theorem oaepDecode_iff {hash : Hash} {mgf : Mgf} {em label message : ByteArray} 
     · simp at encoded
 
 theorem size_oaepEncode {hash : Hash} {mgf : Mgf} {message label seed em : ByteArray} {k : Nat}
-    (h : oaepEncode hash mgf message label seed k = some em) : em.size = k ∧ em.get! 0 = 0 ∧ 0 < em.size := by
+    (h : oaepEncode hash mgf message label seed k = some em) : em.size = k ∧ em[0]! = 0 ∧ 0 < em.size := by
   unfold oaepEncode at h
   dsimp only at h
   split at h
@@ -208,7 +208,7 @@ theorem size_oaepEncode {hash : Hash} {mgf : Mgf} {message label seed em : ByteA
       simp only [ByteArray.size_append, ByteArray.size_push, ByteArray.size_empty, size_xor, hash.size_digest, size_zeros]
       omega
     refine ⟨size, ?_, by omega⟩
-    rw [← h, get!_append_left (by simp; omega), get!_append_left (by simp)]; rfl
+    rw [← h, getElem!_append_left (by simp; omega), getElem!_append_left (by simp)]; rfl
   · simp at h
 
 /-- spec 063 FR14: **RSAES-OAEP encrypts every message for which the modulus has room** (7.1.1, step 1.b), with a seed as long as a
@@ -280,7 +280,7 @@ theorem oaepDecrypt_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (
 
 theorem atZero_go (x : ByteArray) (n i : Nat) (ps m : ByteArray) (h : i + n = x.size) :
     atZero.go x n i = some (ps, m) ↔
-      ∃ z, i ≤ z ∧ z < x.size ∧ (∀ j, i ≤ j → j < z → x.get! j ≠ 0) ∧ x.get! z = 0 ∧ x.extract 0 z = ps ∧ x.extract (z + 1) x.size = m := by
+      ∃ z, i ≤ z ∧ z < x.size ∧ (∀ j, i ≤ j → j < z → x[j]! ≠ 0) ∧ x[z]! = 0 ∧ x.extract 0 z = ps ∧ x.extract (z + 1) x.size = m := by
   induction n generalizing i with
   | zero =>
     simp only [atZero.go]
@@ -312,31 +312,31 @@ theorem atZero_go (x : ByteArray) (n i : Nat) (ps m : ByteArray) (h : i + n = x.
 
 /-- `atZero` reads exactly the strings of some bytes that are not 0, a byte 0 and the rest. -/
 theorem atZero_iff {x ps m : ByteArray} :
-    atZero x = some (ps, m) ↔ x = ps ++ ByteArray.empty.push 0 ++ m ∧ ∀ i < ps.size, ps.get! i ≠ 0 := by
+    atZero x = some (ps, m) ↔ x = ps ++ ByteArray.empty.push 0 ++ m ∧ ∀ i < ps.size, ps[i]! ≠ 0 := by
   rw [atZero, atZero_go x x.size 0 ps m (by omega)]
   constructor
   · intro ⟨z, _, lt, other, zero, front, rest⟩
     have size : ps.size = z := by rw [← front, ByteArray.size_extract]; omega
     have middle : x.extract z (z + 1) = ByteArray.empty.push 0 := by
-      refine ext_get! (by rw [ByteArray.size_push, ByteArray.size_empty, ByteArray.size_extract]; omega) fun i hi => ?_
+      refine ext_getElem! (by rw [ByteArray.size_push, ByteArray.size_empty, ByteArray.size_extract]; omega) fun i hi => ?_
       rw [ByteArray.size_extract] at hi
       have : i = 0 := by omega
       subst this
-      rw [get!_extract (by rw [ByteArray.size_extract]; omega), Nat.add_zero, zero]; rfl
+      rw [getElem!_extract (by rw [ByteArray.size_extract]; omega), Nat.add_zero, zero]; rfl
     refine ⟨?_, fun i hi => ?_⟩
     · rw [← front, ← rest, ← middle, ByteArray.extract_append_extract, Nat.min_eq_left (Nat.zero_le _), Nat.max_eq_right (by omega),
         ByteArray.extract_append_extract, Nat.min_eq_left (Nat.zero_le _), Nat.max_eq_right (by omega), ByteArray.extract_zero_size]
-    · rw [← front, get!_extract (by rw [ByteArray.size_extract]; omega), Nat.zero_add]
+    · rw [← front, getElem!_extract (by rw [ByteArray.size_extract]; omega), Nat.zero_add]
       exact other i (Nat.zero_le _) (by omega)
   · intro ⟨hx, other⟩
     have parts := three_parts (a := ps) (b := ByteArray.empty.push 0) (c := m) (i := ps.size) (j := 1) rfl rfl
     have size : x.size = ps.size + 1 + m.size := by rw [hx]; simp
     rw [← hx] at parts
     refine ⟨ps.size, Nat.zero_le _, by omega, fun j _ hj => ?_, ?_, ?_, parts.2⟩
-    · rw [hx, get!_append_left (by simp; omega), get!_append_left hj]; exact other j hj
-    · have := get!_append_right (a := ps) (b := ByteArray.empty.push 0) (i := 0) (by simp)
+    · rw [hx, getElem!_append_left (by simp; omega), getElem!_append_left hj]; exact other j hj
+    · have := getElem!_append_right (a := ps) (b := ByteArray.empty.push 0) (i := 0) (by simp)
       rw [Nat.add_zero] at this
-      rw [hx, get!_append_left (by simp), this]; rfl
+      rw [hx, getElem!_append_left (by simp), this]; rfl
     · rw [hx, ByteArray.append_assoc]; exact ByteArray.extract_append_eq_left rfl
 
 /-- **EME-PKCS1-v1_5 decodes exactly what it encodes**: a string decodes to a message exactly when it is the message's encoding
@@ -358,9 +358,9 @@ theorem pkcs1Unpad_iff {em message : ByteArray} : pkcs1Unpad em = some message �
       unfold pkcs1Pad
       rw [ite_eq_left ⟨by omega, by omega, other⟩, ← hx, Option.some.injEq]
       have front : (ByteArray.empty.push 0).push 2 = em.extract 0 2 := by
-        refine ext_get! (by simp only [ByteArray.size_push, ByteArray.size_empty, ByteArray.size_extract]; omega) fun i hi => ?_
+        refine ext_getElem! (by simp only [ByteArray.size_push, ByteArray.size_empty, ByteArray.size_extract]; omega) fun i hi => ?_
         simp only [ByteArray.size_push, ByteArray.size_empty] at hi
-        rw [get!_extract (by rw [ByteArray.size_extract]; omega), Nat.zero_add]
+        rw [getElem!_extract (by rw [ByteArray.size_extract]; omega), Nat.zero_add]
         rcases (by omega : i = 0 ∨ i = 1) with eq | eq <;> subst eq
         · rw [zero]; rfl
         · rw [two]; rfl
@@ -378,12 +378,12 @@ theorem pkcs1Unpad_iff {em message : ByteArray} : pkcs1Unpad em = some message �
       rw [rest, atZero_iff.mpr ⟨rfl, other⟩, Option.bind_some]
       dsimp only
       refine ite_eq_left ⟨?_, ?_, by omega⟩
-      · rw [← encoded, get!_append_left (by simp)]; rfl
-      · rw [← encoded, get!_append_left (by simp)]; rfl
+      · rw [← encoded, getElem!_append_left (by simp)]; rfl
+      · rw [← encoded, getElem!_append_left (by simp)]; rfl
     · simp at encoded
 
 theorem size_pkcs1Pad {message ps em : ByteArray} {k : Nat} (h : pkcs1Pad message ps k = some em) :
-    em.size = k ∧ em.get! 0 = 0 ∧ 11 ≤ em.size := by
+    em.size = k ∧ em[0]! = 0 ∧ 11 ≤ em.size := by
   unfold pkcs1Pad at h
   split at h
   · next room =>
@@ -391,14 +391,14 @@ theorem size_pkcs1Pad {message ps em : ByteArray} {k : Nat} (h : pkcs1Pad messag
     have size : em.size = k := by
       rw [← h]; simp only [ByteArray.size_append, ByteArray.size_push, ByteArray.size_empty]; omega
     refine ⟨size, ?_, by omega⟩
-    rw [← h, get!_append_left (by simp)]; rfl
+    rw [← h, getElem!_append_left (by simp)]; rfl
   · simp at h
 
 /-- spec 063 FR14: **RSAES-PKCS1-v1_5 encrypts every message for which the modulus has room** (7.2.1, step 1), with a padding of the
 length that is left and without a byte 0, for every private key that belongs to the public key. -/
 theorem pkcs1Encrypt_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (message ps : ByteArray) :
     (pkcs1Encrypt k message ps).isSome ↔
-      message.size + 11 ≤ byteLength k.n ∧ ps.size = byteLength k.n - message.size - 3 ∧ ∀ i < ps.size, ps.get! i ≠ 0 := by
+      message.size + 11 ≤ byteLength k.n ∧ ps.size = byteLength k.n - message.size - 3 ∧ ∀ i < ps.size, ps[i]! ≠ 0 := by
   unfold pkcs1Encrypt
   constructor
   · intro encrypted

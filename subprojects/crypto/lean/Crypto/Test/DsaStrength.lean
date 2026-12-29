@@ -128,7 +128,7 @@ def Ball.nextInPlace (tau signs : Nat) (s : Ball) (j : Nat) : Ball :=
 
 def Ball.takeInPlace (tau signs : Nat) (block : ByteArray) : (n i : Nat) → Ball → Ball
   | 0, _, s => s
-  | n + 1, i, s => Ball.takeInPlace tau signs block n (i + 1) (s.nextInPlace tau signs (block.get! i).toNat)
+  | n + 1, i, s => Ball.takeInPlace tau signs block n (i + 1) (s.nextInPlace tau signs block[i]!.toNat)
 
 end Crypto.MlDsa
 

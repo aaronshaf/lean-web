@@ -23,6 +23,12 @@ def bytes (r : Json) (name : String) : Except String ByteArray := r.get name Jso
 /-- A number that need not be there. -/
 def nat? (r : Json) (name : String) : Option Nat := (r.field? name).bind Json.nat?
 
+/-- How many bits of a message count: its `length`, or all of them. -/
+def lengthOf (r : Json) (message : ByteArray) : Except String Nat :=
+  match nat? r "length" with
+  | some length => if length ≤ 8 * message.size then .ok length else .error s!"a message of fewer than {length} bits"
+  | none => .ok (8 * message.size)
+
 /-- Whether a field is there and true. -/
 def flag (r : Json) (name : String) : Bool := r.field? name == some (.bool true)
 

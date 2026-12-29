@@ -25,14 +25,14 @@ def length (bits : Bits) : Nat := 8 * bits.bytes.size - bits.unused
 def close (bits : Bits) : ByteArray :=
   match bits.unused, bits.bytes.size with
   | unused + 1, last + 1 =>
-    let kept := (bits.bytes.get! last).toNat >>> (unused + 1)
+    let kept := bits.bytes[last]!.toNat >>> (unused + 1)
     (bits.bytes.extract 0 last).push ((2 * kept + 1) <<< unused).toUInt8
   | _, _ => bits.bytes.push 0x80
 
 /-- The same string, with bits 0 in the place of those that are not part of it. -/
 def clear (bits : Bits) : Bits :=
   { bits with bytes := tabulate bits.bytes.size fun i =>
-      if i + 1 = bits.bytes.size then bits.bytes.get! i >>> bits.unused.toUInt8 <<< bits.unused.toUInt8 else bits.bytes.get! i }
+      if i + 1 = bits.bytes.size then bits.bytes[i]! >>> bits.unused.toUInt8 <<< bits.unused.toUInt8 else bits.bytes[i]! }
 
 @[simp] theorem size_clear (bits : Bits) : bits.clear.bytes.size = bits.bytes.size := size_tabulate _ _
 
@@ -48,9 +48,9 @@ theorem cleared_xor (a k u : UInt8) : ((a ^^^ k) >>> u <<< u ^^^ k) >>> u <<< u 
   simp
   grind
 
-theorem get!_clear {bits : Bits} {i : Nat} (h : i < bits.bytes.size) : bits.clear.bytes.get! i =
-    if i + 1 = bits.bytes.size then bits.bytes.get! i >>> bits.unused.toUInt8 <<< bits.unused.toUInt8 else bits.bytes.get! i :=
-  get!_tabulate _ h
+theorem getElem!_clear {bits : Bits} {i : Nat} (h : i < bits.bytes.size) : bits.clear.bytes[i]! =
+    if i + 1 = bits.bytes.size then bits.bytes[i]! >>> bits.unused.toUInt8 <<< bits.unused.toUInt8 else bits.bytes[i]! :=
+  getElem!_tabulate _ h
 
 /-- Combining with the same string of bytes twice changes nothing, if it is long enough. -/
 theorem clear_xor_clear_xor (bits : Bits) {key : ByteArray} (h : bits.bytes.size ≤ key.size) :
@@ -64,14 +64,14 @@ theorem clear_xor_clear_xor (bits : Bits) {key : ByteArray} (h : bits.bytes.size
   suffices second.clear.bytes = bits.clear.bytes from by
     cases hx : second.clear; cases hy : bits.clear
     simp_all
-  refine ext_get! (by rw [size_clear, size_clear, ht]) fun i hi => ?_
+  refine ext_getElem! (by rw [size_clear, size_clear, ht]) fun i hi => ?_
   rw [size_clear, ht] at hi
-  have one : first.bytes.get! i = bits.bytes.get! i ^^^ key.get! i := by rw [← hf]; exact get!_xor (by omega)
-  have two : second.bytes.get! i = first.clear.bytes.get! i ^^^ key.get! i := by
-    rw [← hg]; exact get!_xor (by rw [size_clear, hs]; omega)
+  have one : first.bytes[i]! = bits.bytes[i]! ^^^ key[i]! := by rw [← hf]; exact getElem!_xor (by omega)
+  have two : second.bytes[i]! = first.clear.bytes[i]! ^^^ key[i]! := by
+    rw [← hg]; exact getElem!_xor (by rw [size_clear, hs]; omega)
   have three : first.unused = bits.unused := by rw [← hf]
   have four : second.unused = bits.unused := by rw [← hg]
-  rw [get!_clear (by omega), get!_clear hi, two, get!_clear (by omega), one, ht, hs, three, four]
+  rw [getElem!_clear (by omega), getElem!_clear hi, two, getElem!_clear (by omega), one, ht, hs, three, four]
   split
   · rw [cleared_xor]
   · rw [UInt8.xor_assoc, UInt8.xor_self, UInt8.xor_zero]

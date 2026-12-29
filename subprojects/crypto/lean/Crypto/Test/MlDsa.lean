@@ -84,7 +84,7 @@ def dsa_round_trip : Bool :=
         pk.size == pkSize && sk.size == skSize && sigma.size == sigSize && sigma'.size == sigSize &&
           verify P pk message .empty sigma && verify P pk message context sigma' &&
           !verify P pk (bytesFrom 17 4) .empty sigma && !verify P pk message (bytesFrom 1 0) sigma && !verify P pk message .empty sigma' &&
-          !verify P pk message .empty (sigma.set! 0 (sigma.get! 0 ^^^ 1)) && !verify P (pk.set! 40 (pk.get! 40 ^^^ 1)) message .empty sigma
+          !verify P pk message .empty (sigma.set! 0 (sigma[0]! ^^^ 1)) && !verify P (pk.set! 40 (pk[40]! ^^^ 1)) message .empty sigma
       | _, _ => false
     | none => false
 #guard dsa_round_trip
@@ -103,7 +103,7 @@ def dsa_refusals : Bool :=
           !verify mlDsa44 pk (zeros 1) (zeros 256) sigma && sign mlDsa44 (sk.push 0) (zeros 1) .empty (zeros 32) == none &&
           sign mlDsa44 (sk.extract 0 2559) (zeros 1) .empty (zeros 32) == none &&
           -- 7 in the first three bits of s₁: 2 - 7 is -5, outside -2 to 2.
-          sign mlDsa44 (sk.set! 128 ((sk.get! 128 &&& 0xF8) ||| 7)) (zeros 1) .empty (zeros 32) == none &&
+          sign mlDsa44 (sk.set! 128 ((sk[128]! &&& 0xF8) ||| 7)) (zeros 1) .empty (zeros 32) == none &&
           sign mlDsa44 sk (zeros 1) .empty (zeros 31) == none &&
           !verify mlDsa44 (pk.push 0) (zeros 1) .empty sigma && !verify mlDsa44 pk (zeros 1) .empty (sigma.push 0) &&
           !verify mlDsa44 pk (zeros 1) .empty (sigma.extract 0 2419) &&

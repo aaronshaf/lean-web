@@ -111,17 +111,17 @@ def Suffix.hash : Suffix := ⟨0b10, 2⟩
 /-- 1111, for the extendable-output functions (6.2). -/
 def Suffix.xof : Suffix := ⟨0b1111, 4⟩
 
-/-- A message of `length` bits, its suffix, and the padding (5.1): a bit 1, the fewest bits 0 that make whole blocks of `rate`
-bytes, and a bit 1. -/
+/-- The first `length` bits of a message, which has as many, its suffix, and the padding (5.1): a bit 1, the fewest bits 0 that make
+whole blocks of `rate` bytes, and a bit 1. -/
 def pad (rate : Nat) (message : ByteArray) (length : Nat) (suffix : Suffix) : ByteArray :=
   let whole := length / 8
   let part := length % 8
   -- What is left of the message, with the suffix and the first bit 1: the bits of one byte or two.
-  let tail := (if part = 0 then 0 else (message.get! whole).toNat % 2 ^ part) + (suffix.value + 2 ^ suffix.bits) * 2 ^ part
+  let tail := (if part = 0 then 0 else message[whole]!.toNat % 2 ^ part) + (suffix.value + 2 ^ suffix.bits) * 2 ^ part
   let size := ((length + suffix.bits + 1) / (8 * rate) + 1) * rate
   tabulate size fun i =>
     let byte :=
-      if i < whole then message.get! i else if i = whole then tail.toUInt8 else if i = whole + 1 then (tail / 256).toUInt8 else 0
+      if i < whole then message[i]! else if i = whole then tail.toUInt8 else if i = whole + 1 then (tail / 256).toUInt8 else 0
     if i + 1 = size then byte ||| 0x80 else byte
 
 /-- KECCAK[c](N, d) (5.2), where N is a message of `length` bits with its suffix and the rate is `rate` bytes: `d` bits, in as many
@@ -131,7 +131,7 @@ def keccak (rate : Nat) (suffix : Suffix) (message : ByteArray) (length d : Nat)
   let a := absorbAll padded rate (padded.size / rate) 0 .zero
   let output := squeeze rate ((d - 1) / (8 * rate)) a .empty
   let whole := output.extract 0 (d / 8)
-  if d % 8 = 0 then whole else whole.push (output.get! (d / 8) % (1 <<< (d % 8).toUInt8))
+  if d % 8 = 0 then whole else whole.push (output[d / 8]! % (1 <<< (d % 8).toUInt8))
 
 /-- SHA3-224, SHA3-256, SHA3-384 and SHA3-512 (6.1): a digest of `size` bytes, with a capacity of twice as many. -/
 def digest (size : Nat) (message : ByteArray) (length : Nat := 8 * message.size) : ByteArray :=

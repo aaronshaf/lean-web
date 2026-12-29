@@ -13,7 +13,8 @@ open Request
 def digest (r : Json) : Answer := do
   let (h, onBits) ← hash r
   let message ← bytes r "message"
-  return value "digest" (match nat? r "length" with | some length => onBits message length | none => h.digest message)
+  let length ← lengthOf r message
+  return value "digest" (if (nat? r "length").isSome then onBits message length else h.digest message)
 
 /-- An extendable-output function by its name: of a message, how many bits of output, and how many bits of the message. -/
 def xofOf (r : Json) : Except String (ByteArray → Nat → Nat → ByteArray) := do
@@ -24,7 +25,7 @@ def xofOf (r : Json) : Except String (ByteArray → Nat → Nat → ByteArray) :
 
 def xof (r : Json) : Answer := do
   let message ← bytes r "message"
-  return value "output" ((← xofOf r) message (← nat r "bits") ((nat? r "length").getD (8 * message.size)))
+  return value "output" ((← xofOf r) message (← nat r "bits") (← lengthOf r message))
 
 /-- The checkpoint after a seed in the tests of pseudorandomly generated messages (SHAVS, 6.4; SHA3VS, 6.2.3). -/
 def digestChain (r : Json) : Answer := do
