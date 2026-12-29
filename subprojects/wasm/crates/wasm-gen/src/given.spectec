@@ -1,0 +1,200 @@
+;; Calls whose arguments have to fit together, which are examples beside those that the search finds. They are in the notation
+;; of the source and read after it; a function here without parameters that calls one of the source is an example of that one.
+;; What a call gives is not written here: the evaluator computes it, as for all other examples, and Lean has to agree.
+
+;; The types of a module: a function from i32 and i64 to f32, two structures that refer to each other, and an array.
+
+def $given_function : rectype
+def $given_function = REC (SUB FINAL eps (FUNC (I32 I64) -> F32))
+def $given_structures : rectype
+def $given_structures = REC ((SUB eps eps (STRUCT (MUT I8) (REF NULL (_IDX 2)))) (SUB eps eps (STRUCT (REF eps (_IDX 1)))))
+def $given_array : rectype
+def $given_array = REC (SUB eps eps (ARRAY (MUT (REF NULL (_IDX 0)))))
+
+;; A block type with an index, of a function type and of one that is none.
+
+def $given_state : state
+def $given_state = {}; {MODULE {TYPES (_DEF $given_function 0) (_DEF $given_array 0)}}
+def $given_blocktype_of_a_function : instrtype
+def $given_blocktype_of_a_function = $blocktype_($given_state, _IDX 0)
+def $given_blocktype_of_an_array : instrtype
+def $given_blocktype_of_an_array = $blocktype_($given_state, _IDX 1)
+
+;; A module with two of everything that a module can define, imports of each kind and exports of each kind, allocated in a store
+;; that has something of each kind. Its types refer to the ones before them, and its functions, tables and segments to its types.
+
+def $given_store : store
+def $given_store = {
+  TAGS {TYPE (_DEF $given_function 0)},
+  GLOBALS {TYPE (MUT I32), VALUE (CONST I32 7)},
+  MEMS {TYPE (I32 `[1 .. 2] PAGE), BYTES 0x01 0x02},
+  TABLES {TYPE (I32 `[1 .. 2] (REF NULL FUNC)), REFS (REF.NULL_ADDR)},
+  FUNCS {TYPE (_DEF $given_function 0), MODULE {}, CODE (FUNC 0 eps (UNREACHABLE))},
+  DATAS {BYTES 0xFF},
+  ELEMS {TYPE (REF NULL FUNC), REFS (REF.FUNC_ADDR 0)}
+}
+def $given_module : module
+def $given_module = MODULE
+  ((TYPE $given_function) (TYPE $given_structures) (TYPE $given_array))
+  ((IMPORT eps eps (TAG (_IDX 0))) (IMPORT eps eps (GLOBAL ((MUT) I32))) (IMPORT eps eps (MEM (I32 `[0 .. eps] PAGE)))
+    (IMPORT eps eps (TABLE (I32 `[0 .. eps] (REF (NULL) FUNC)))) (IMPORT eps eps (FUNC (_IDX 0))))
+  ((TAG (_IDX 0)) (TAG (_IDX 0)))
+  ((GLOBAL ((MUT) I64) (CONST I64 1)) (GLOBAL (eps (REF (NULL) (_IDX 1))) (REF.NULL (_IDX 1))))
+  ((MEMORY (I64 `[0 .. 1] PAGE)) (MEMORY (I32 `[0 .. eps] PAGE)))
+  ((TABLE (I64 `[2 .. eps] (REF (NULL) (_IDX 3))) (REF.NULL (_IDX 3))) (TABLE (I32 `[0 .. 0] (REF (NULL) FUNC)) (REF.NULL FUNC)))
+  ((FUNC 0 eps UNREACHABLE) (FUNC 0 (LOCAL I32) (NOP (LOCAL.GET 0))))
+  ((DATA (0x00 0x01) PASSIVE) (DATA eps (ACTIVE 1 (CONST I32 0))))
+  ((ELEM (REF (NULL) (_IDX 0)) (REF.FUNC 0) PASSIVE) (ELEM (REF (NULL) FUNC) eps DECLARE))
+  (START 0)
+  ((EXPORT eps (TAG 1)) (EXPORT eps (GLOBAL 2)) (EXPORT eps (MEM 0)) (EXPORT eps (TABLE 1)) (EXPORT eps (FUNC 2)))
+def $given_imports : externaddr*
+def $given_imports = (TAG 0) (GLOBAL 0) (MEM 0) (TABLE 0) (FUNC 0)
+
+;; The elements of the two segments: two and none. They are given by the segment's place, since two sequences side by side would
+;; be read as one.
+def $given_elements(nat) : ref*
+def $given_elements(0) = (REF.FUNC_ADDR 1) (REF.NULL_ADDR)
+def $given_elements(1) = eps
+def $given_allocation : (store, moduleinst)
+def $given_allocation = $allocmodule($given_store, $given_module, $given_imports, (CONST I64 1) (REF.NULL_ADDR),
+  (REF.FUNC_ADDR 0) (REF.NULL_ADDR), ($given_elements(i))^(i<2))
+;; A value too few for the globals, and an export of what is not there.
+def $given_allocation_without_a_value : (store, moduleinst)
+def $given_allocation_without_a_value = $allocmodule($given_store, $given_module, $given_imports, (CONST I64 1),
+  (REF.FUNC_ADDR 0) (REF.NULL_ADDR), ($given_elements(i))^(i<2))
+def $given_allocation_without_imports : (store, moduleinst)
+def $given_allocation_without_imports = $allocmodule($given_store, $given_module, eps, (CONST I64 1) (REF.NULL_ADDR),
+  (REF.FUNC_ADDR 0) (REF.NULL_ADDR), ($given_elements(i))^(i<2))
+def $given_types : deftype*
+def $given_types = $alloctypes((TYPE $given_function) (TYPE $given_structures) (TYPE $given_array))
+def $given_free : free
+def $given_free = $free_module($given_module)
+
+;; A state with three of everything, and a module whose indices are not the addresses: index 0 is the last one, and index 1 the
+;; first. So whoever takes an index for an address, or the place beside it, gets something else.
+
+def $given_code(nat) : funcinst
+def $given_code(n) = {TYPE (_DEF $given_function 0), MODULE {}, CODE (FUNC 0 (LOCAL I32)^n (UNREACHABLE))}
+def $given_full : state
+def $given_full = {
+  GLOBALS {TYPE (MUT I32), VALUE (CONST I32 7)} {TYPE (MUT I32), VALUE (CONST I32 8)} {TYPE (MUT I32), VALUE (CONST I32 9)},
+  MEMS {TYPE (I32 `[0 .. eps] PAGE), BYTES 0x01 0x02 0x03 0x04} {TYPE (I32 `[0 .. 1] PAGE), BYTES 0x05} {TYPE (I32 `[0 .. 2] PAGE), BYTES 0x06 0x07 0x08 0x09},
+  TABLES {TYPE (I32 `[1 .. 2] (REF NULL FUNC)), REFS (REF.FUNC_ADDR 0) (REF.FUNC_ADDR 1) (REF.FUNC_ADDR 2)} {TYPE (I32 `[1 .. 3] (REF NULL FUNC)), REFS eps} {TYPE (I32 `[1 .. 4] (REF NULL FUNC)), REFS (REF.FUNC_ADDR 3) (REF.FUNC_ADDR 4) (REF.FUNC_ADDR 5)},
+  FUNCS $given_code(0) $given_code(1) $given_code(2),
+  DATAS {BYTES 0x0A} {BYTES 0x0B} {BYTES 0x0C},
+  ELEMS {TYPE (REF NULL FUNC), REFS (REF.FUNC_ADDR 6)} {TYPE (REF NULL FUNC), REFS (REF.FUNC_ADDR 7)} {TYPE (REF NULL FUNC), REFS (REF.FUNC_ADDR 8)},
+  STRUCTS {TYPE (_DEF $given_structures 0), FIELDS (CONST I32 1) (CONST I32 2) (CONST I32 3)} {TYPE (_DEF $given_structures 1), FIELDS (CONST I32 4) (CONST I32 5) (CONST I32 6)},
+  ARRAYS {TYPE (_DEF $given_array 0), FIELDS (CONST I32 1) (CONST I32 2) (CONST I32 3)} {TYPE (_DEF $given_array 0), FIELDS (CONST I32 4) (CONST I32 5) (CONST I32 6)}
+}; {MODULE {GLOBALS 2 0, MEMS 2 0, TABLES 2 0, FUNCS 2 0, DATAS 2 0, ELEMS 2 0}}
+def $given_func_1 : funcinst
+def $given_func_1 = $func($given_full, 0)
+def $given_func_2 : funcinst
+def $given_func_2 = $func($given_full, 1)
+def $given_mem_1 : meminst
+def $given_mem_1 = $mem($given_full, 0)
+def $given_mem_2 : meminst
+def $given_mem_2 = $mem($given_full, 1)
+def $given_table_1 : tableinst
+def $given_table_1 = $table($given_full, 0)
+def $given_table_2 : tableinst
+def $given_table_2 = $table($given_full, 1)
+def $given_data_1 : datainst
+def $given_data_1 = $data($given_full, 0)
+def $given_data_2 : datainst
+def $given_data_2 = $data($given_full, 1)
+def $given_elem_1 : eleminst
+def $given_elem_1 = $elem($given_full, 0)
+def $given_elem_2 : eleminst
+def $given_elem_2 = $elem($given_full, 1)
+def $given_with_global_1 : state
+def $given_with_global_1 = $with_global($given_full, 0, (CONST I32 1))
+def $given_with_tableinst_1 : state
+def $given_with_tableinst_1 = $with_tableinst($given_full, 0, {TYPE (I32 `[0 .. eps] (REF NULL FUNC)), REFS (REF.FUNC_ADDR 9)})
+def $given_with_meminst_1 : state
+def $given_with_meminst_1 = $with_meminst($given_full, 0, {TYPE (I32 `[3 .. eps] PAGE), BYTES 0xFF})
+def $given_with_elem_1 : state
+def $given_with_elem_1 = $with_elem($given_full, 0, (REF.FUNC_ADDR 9))
+def $given_with_data_1 : state
+def $given_with_data_1 = $with_data($given_full, 0, 0xFF 0xFE)
+def $given_with_table_1 : state
+def $given_with_table_1 = $with_table($given_full, 0, 1, (REF.FUNC_ADDR 9))
+def $given_with_table_2 : state
+def $given_with_table_2 = $with_table($given_full, 0, 2, (REF.FUNC_ADDR 9))
+def $given_with_mem_1 : state
+def $given_with_mem_1 = $with_mem($given_full, 0, 1, 2, 0xFF 0xFE)
+def $given_with_mem_2 : state
+def $given_with_mem_2 = $with_mem($given_full, 0, 2, 1, 0xFF 0xFE 0xFD)
+def $given_with_mem_3 : state
+def $given_with_mem_3 = $with_mem($given_full, 0, 3, 1, 0xFF)
+def $given_with_global_2 : state
+def $given_with_global_2 = $with_global($given_full, 1, (CONST I32 1))
+def $given_with_tableinst_2 : state
+def $given_with_tableinst_2 = $with_tableinst($given_full, 1, {TYPE (I32 `[0 .. eps] (REF NULL FUNC)), REFS (REF.FUNC_ADDR 9)})
+def $given_with_meminst_2 : state
+def $given_with_meminst_2 = $with_meminst($given_full, 1, {TYPE (I32 `[3 .. eps] PAGE), BYTES 0xFF})
+def $given_with_elem_2 : state
+def $given_with_elem_2 = $with_elem($given_full, 1, (REF.FUNC_ADDR 9))
+def $given_with_data_2 : state
+def $given_with_data_2 = $with_data($given_full, 1, 0xFF 0xFE)
+def $given_with_table_3 : state
+def $given_with_table_3 = $with_table($given_full, 1, 1, (REF.FUNC_ADDR 9))
+def $given_with_table_4 : state
+def $given_with_table_4 = $with_table($given_full, 1, 2, (REF.FUNC_ADDR 9))
+def $given_with_mem_4 : state
+def $given_with_mem_4 = $with_mem($given_full, 1, 1, 2, 0xFF 0xFE)
+def $given_with_mem_5 : state
+def $given_with_mem_5 = $with_mem($given_full, 1, 2, 1, 0xFF 0xFE 0xFD)
+def $given_with_mem_6 : state
+def $given_with_mem_6 = $with_mem($given_full, 1, 3, 1, 0xFF)
+def $given_with_struct_1 : state
+def $given_with_struct_1 = $with_struct($given_full, 0, 1, (CONST I32 0))
+def $given_with_struct_2 : state
+def $given_with_struct_2 = $with_struct($given_full, 1, 0, (CONST I32 0))
+def $given_with_struct_3 : state
+def $given_with_struct_3 = $with_struct($given_full, 1, 2, (CONST I32 0))
+def $given_with_array_1 : state
+def $given_with_array_1 = $with_array($given_full, 0, 1, (CONST I32 0))
+def $given_with_array_2 : state
+def $given_with_array_2 = $with_array($given_full, 1, 0, (CONST I32 0))
+def $given_with_array_3 : state
+def $given_with_array_3 = $with_array($given_full, 1, 2, (CONST I32 0))
+def $given_with_table_5 : state
+def $given_with_table_5 = $with_table($given_full, 0, 3, (REF.FUNC_ADDR 9))
+def $given_with_mem_7 : state
+def $given_with_mem_7 = $with_mem($given_full, 0, 3, 2, 0xFF 0xFE)
+def $given_with_struct_4 : state
+def $given_with_struct_4 = $with_struct($given_full, 1, 3, (CONST I32 0))
+def $given_with_array_4 : state
+def $given_with_array_4 = $with_array($given_full, 1, 3, (CONST I32 0))
+
+;; Sequences whose elements differ, where one element does not show which of them is taken.
+
+def $given_funcs : (store, funcaddr*)
+def $given_funcs = $allocfuncs($given_store, (_DEF $given_function 0) (_DEF $given_array 0) (_DEF $given_structures 0),
+  (FUNC 0 eps UNREACHABLE) (FUNC 1 eps UNREACHABLE) (FUNC 2 eps UNREACHABLE), {TAGS 0} {TAGS 1} {TAGS 2})
+def $given_grown_table : tableinst
+def $given_grown_table = $growtable({TYPE (I32 `[2 .. 4] (REF NULL FUNC)), REFS (REF.FUNC_ADDR 1) (REF.FUNC_ADDR 2)}, 2, (REF.FUNC_ADDR 3))
+def $given_substituted_valtype : valtype
+def $given_substituted_valtype = $subst_all_valtype(REF (NULL) (_IDX 1), (_IDX 5) (_IDX 6))
+def $given_substituted_externtype : externtype
+def $given_substituted_externtype = $subst_externtype((FUNC (_IDX 0)), (_IDX 0), (_IDX 5))
+def $given_locals : context
+def $given_locals = $with_locals({LOCALS (SET I32) (SET I32) (SET I32)}, 0 1 2, (UNSET I32) (SET I64) (UNSET F32))
+def $given_unrolled : subtype
+def $given_unrolled = $unrollht_({TYPES (_DEF $given_function 0) (_DEF $given_array 0)}, _IDX 0)
+def $given_closed : deftype*
+def $given_closed = $clos_deftypes((_DEF $given_function 0) (_DEF $given_array 0) (_DEF (REC (SUB eps eps (ARRAY (eps (REF eps (_IDX 1)))))) 0))
+def $given_typesd : type*
+def $given_typesd = $typesd((TYPE $given_function) (TYPE $given_array))
+def $given_tagsd : tag*
+def $given_tagsd = $tagsd((TAG (_IDX 0)) (TAG (_IDX 1)))
+def $given_datasd : data*
+def $given_datasd = $datasd((DATA 0x00 PASSIVE) (DATA 0x01 PASSIVE))
+def $given_exportsd : export*
+def $given_exportsd = $exportsd((EXPORT eps (TAG 0)) (EXPORT eps (TAG 1)))
+def $given_free_of_a_cast : free
+def $given_free_of_a_cast = $free_instr(BR_ON_CAST 0 (REF (NULL) (_IDX 1)) (REF (NULL) (_IDX 2)))
+def $given_free_of_a_failed_cast : free
+def $given_free_of_a_failed_cast = $free_instr(BR_ON_CAST_FAIL 0 (REF (NULL) (_IDX 1)) (REF (NULL) (_IDX 2)))
+def $given_free_of_a_table_of_labels : free
+def $given_free_of_a_table_of_labels = $free_instr(BR_TABLE 1 2 3)

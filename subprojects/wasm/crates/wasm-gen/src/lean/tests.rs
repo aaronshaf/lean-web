@@ -1,4 +1,5 @@
-//! Small texts, and what they are in Lean. That the whole language compiles is checked by building `Wasm.Gen`.
+//! Small texts, and what they are in Lean. That the whole language compiles, and that its functions compute what the source's own
+//! evaluator does, is checked by building `Wasm.Gen`.
 
 use super::Generated;
 use crate::source::Source;
@@ -200,6 +201,51 @@ inductive Spec.Blist (BX : List Byte → El → Prop) : List Byte → List El �
     );
 }
 
+/// spec 016 FR1: examples have the results of the source's evaluator, also where there is none.
+#[test]
+fn examples_have_the_evaluators_results() {
+    let generated = generate("syntax n = nat\ndef $minus(n, n) : n\ndef $minus(n_1, n_2) = $(n_1 - n_2)");
+    let (_, text) = generated.modules.last().unwrap();
+    let mut results = [0, 0];
+    for line in text.lines().filter_map(|l| l.strip_prefix("example : Spec.minus ")) {
+        let words: Vec<&str> = line.split(' ').collect();
+        let (a, b): (i32, i32) = (words[0].parse().unwrap(), words[1].parse().unwrap());
+        let right = if a < b { "none".to_string() } else { format!("some {}", a - b) };
+        assert!(line.contains(&format!("= {right} :=")), "{line}");
+        results[usize::from(a < b)] += 1;
+    }
+    assert!(results[0] >= 5 && results[1] >= 2, "{text}");
+    assert_eq!(generated.examples.not_seen, vec![]);
+}
+
+/// The arguments and the result of each example of a function.
+fn examples(text: &str, function: &str) -> Vec<(String, String)> {
+    let generated = generate(text);
+    assert_eq!(generated.examples.not_seen, vec![], "{text}");
+    let start = format!("example : Spec.{function} ");
+    let lines = generated.modules.iter().flat_map(|(_, text)| text.lines());
+    let calls = lines.filter_map(|l| l.strip_prefix(start.as_str())?.strip_suffix(" := by compute"));
+    calls.filter_map(|l| l.split_once(" = ")).map(|(a, r)| (a.to_string(), r.to_string())).collect()
+}
+
+/// spec 016 FR1: a premise can define what the result is made of, with an equation or with a relation that says what it is.
+#[test]
+fn examples_compute_what_premises_define() {
+    let source = "
+syntax n = nat
+relation Next: |- n : n
+rule Next: |- n : n' -- if n' = $(n + 1)
+def $twice(n) : n
+def $twice(n) = $(2 * n') -- if n' = $(n + 1)
+def $after(n) : n
+def $after(n) = n'' -- Next: |- n : n' -- if n'' = $(n' + 1)
+";
+    let next = |f: fn(u32) -> u32| move |(a, r): &(String, String)| r.parse() == Ok(f(a.parse().unwrap()));
+    let (twice, after) = (examples(source, "twice"), examples(source, "after"));
+    assert!(twice.len() >= 3 && twice.iter().all(next(|n| 2 * (n + 1))), "{twice:?}");
+    assert!(after.len() >= 3 && after.iter().all(next(|n| n + 2)), "{after:?}");
+}
+
 /// spec 016 FR1: a type that is one of Lean's own has to be defined as that is.
 #[test]
 fn own_types_are_what_the_source_says() {
@@ -209,7 +255,7 @@ fn own_types_are_what_the_source_says() {
 }
 
 /// spec 016 FR1: where a premise is undefined the next clause is tried, as where it does not hold. The function is written so; its
-/// clauses are there one by one, with the theorem that the first one that applies gives the result.
+/// clauses are there one by one, with the theorem that the first one that applies gives the result; and examples show both.
 #[test]
 fn undefined_premises_lead_to_the_next_clause() {
     let source = "
@@ -246,6 +292,11 @@ def Spec.withUndefinedPremises : List (String × List String) :=
 ",
         ],
     );
+    let found = examples(source, "f");
+    let right = |n: u32| if n > 7 { "some 1" } else { "some 2" };
+    assert!(found.iter().all(|(n, r)| r == right(n.parse().unwrap())), "{found:?}");
+    // `examples` checks that each thing that can become of a clause is in one: that 5 is more than n is, and that it is not.
+    assert!(found.iter().any(|(n, _)| n.parse::<u32>().unwrap() < 5), "{found:?}");
 }
 
 /// spec 016 FR1: an `or` with an undefined side is undefined, so a rule with one needs both.
@@ -267,4 +318,11 @@ rule R: |- n_1 : n_2 -- if $minus(n_1, 1) = 0 \\/ $minus(n_2, 1) = 0
       Spec.R n_1 n_2
 "],
     );
+}
+
+/// spec 016 FR1: a function without an example that has a result stops the generator.
+#[test]
+fn a_function_has_an_example_with_a_result() {
+    let found = generate("syntax n = nat\ndef $f(n) : n\ndef $f(n) = $(n - (n + 1))").errors;
+    assert!(found.contains(&"$f has no example with a result".to_string()), "{found:?}");
 }

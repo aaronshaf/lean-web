@@ -1,6 +1,7 @@
 //! What is not generated, and why: the functions that are written by hand, what is not there yet, and what the
 //! library has no use for.
 
+use spectec::env::Outcome;
 use spectec::il::*;
 
 use super::exp::Fun;
@@ -37,6 +38,36 @@ const DEFINED: &[(&str, Fun, &str)] = &[(
     Fun::Total,
     "by hand, since its clauses only say of which bytes a character is the number",
 )];
+
+/// What cannot become of a clause, or only for arguments that are too large to compute with, by its function and its place from 1.
+/// The generator does not find these out; whatever else no example shows stops it, and so does one of these that an example shows.
+/// Each reason is a theorem in `Wasm.Test.Never`.
+const NEVER: &[(&str, usize, Outcome, &str)] = &[
+    ("imin_", 2, Outcome::False, "it holds wherever the clause before it does not (`min_and_max_are_whole`)"),
+    ("imax_", 2, Outcome::False, "it holds wherever the clause before it does not (`min_and_max_are_whole`)"),
+    ("allocmodule", 1, Outcome::False, "it always holds (`functions_get_the_next_addresses`)"),
+    ("unrolldt", 1, Outcome::Undefined, "it is always defined (`unrollrt_defined`)"),
+    ("clos_deftypes", 2, Outcome::Undefined, TYPES),
+    ("clos_valtype", 1, Outcome::Undefined, TYPES),
+    ("clos_deftype", 1, Outcome::Undefined, TYPES),
+    ("clos_tagtype", 1, Outcome::Undefined, TYPES),
+    ("clos_externtype", 1, Outcome::Undefined, TYPES),
+    ("clos_moduletype", 1, Outcome::Undefined, TYPES),
+    ("alloctypes", 2, Outcome::Undefined, "it takes 2^32 types or more (`alloctypes_defined`)"),
+    ("growtable", 1, Outcome::Undefined, "it takes a table of 2^64 elements (`growing_too_far`)"),
+];
+
+const TYPES: &str = "it takes more than 2^32 types (`clos_deftypes_defined`)";
+
+/// Why no example shows something, where it is in the list.
+pub fn never(x: &str, clause: usize, outcome: Outcome) -> Option<&'static str> {
+    NEVER.iter().find(|(y, i, o, _)| *y == x && *i == clause + 1 && *o == outcome).map(|(.., why)| *why)
+}
+
+/// Everything that is said to be impossible, with places from 0.
+pub fn impossible() -> impl Iterator<Item = (Name, usize, Outcome)> {
+    NEVER.iter().map(|(x, i, outcome, _)| (Name::from(*x), i - 1, *outcome))
+}
 
 /// Whether a type is a letter that stands for another one. The document writes values with it.
 pub fn is_letter(x: &Id) -> bool {

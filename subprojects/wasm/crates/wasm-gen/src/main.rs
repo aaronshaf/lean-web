@@ -11,6 +11,7 @@
 //!
 //! Exit status: 0 all is well, 1 something was found, 2 could not run.
 
+mod given;
 mod lean;
 mod official;
 mod source;
@@ -20,10 +21,10 @@ use std::fs;
 use std::path::Path;
 use std::process::ExitCode;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use versions::Versions;
 
-use lean::{Generated, Status};
+use lean::{Examples, Generated, Status};
 use source::Source;
 
 /// Where the generated modules are.
@@ -31,7 +32,9 @@ const OUT: &str = "subprojects/wasm/lean/Wasm/Gen";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    match run(&args) {
+    // The evaluator goes as deep as values are nested.
+    let run = std::thread::Builder::new().stack_size(512 << 20).spawn(move || run(&args));
+    match run.map_err(anyhow::Error::from).and_then(|t| t.join().map_err(|_| anyhow!("it panicked"))?) {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::from(1),
         Err(e) => {
@@ -67,6 +70,13 @@ fn run(args: &[String]) -> Result<bool> {
         println!("  {count:4} {status}");
     }
     println!("  {} functions have a theorem that their clauses are tried in order", generated.tried);
+    let Examples { count, functions, without, fates, not_seen, choices, not_used, .. } = &generated.examples;
+    println!("  {count} examples of {functions} functions; {} functions have none", without.len());
+    println!(
+        "  they show {} of the {fates} things that can become of these functions' clauses, and have {} of the {choices} choices for their arguments",
+        fates - not_seen.len(),
+        choices - not_used.len()
+    );
     generated.errors.iter().for_each(|e| println!("{e}"));
     let mut good = generated.errors.is_empty();
     if check {
@@ -104,6 +114,10 @@ fn show_coverage(generated: &Generated) {
         };
         println!("{word:10} {name} ({file}): {why}");
     }
+    let Examples { without, not_seen, not_used, .. } = &generated.examples;
+    without.iter().for_each(|(name, why)| println!("no example {name}: {why}"));
+    not_seen.iter().for_each(|(fate, why)| println!("no example where {}: {why}", lean::show(fate)));
+    not_used.iter().for_each(|(name, choice)| println!("no example of {name} with {choice}"));
 }
 
 fn write(generated: &Generated) -> Result<()> {

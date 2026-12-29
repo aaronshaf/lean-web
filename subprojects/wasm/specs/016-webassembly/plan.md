@@ -34,9 +34,17 @@ Tasks 6 to 9 land in parts: a chapter of the language at a time, each with its s
 What holds it to the source, besides reading:
 
 - Lean checks the types of everything, and every module goes through the kernel twice.
+- **Examples** (`Gen/Examples*.lean`): the source's own evaluator, which the reader has as a port of the official tool's, computes functions, and Lean has to give the same, `none` included. The two share nothing but the source. `gen` prints the numbers.
+  - The arguments are searched for by their types (`values.rs`). Each place of an argument has choices: the cases of its type, no element and up to 16, the edges of numbers (0, 1, 2^N, 2^(N-1) and the numbers before them for the widths among the arguments, and every number that the source names there), and widths from 0 to 128. The search takes first what no example has yet.
+  - The evaluator notes what becomes of each clause that it comes to: taken, a premise that does not hold, or one that is undefined. `gen` stops when no example shows one of these, unless it is known why: the clause needs a function that is not there yet, or it is in the list `NEVER` (`hand.rs`), whose reasons are theorems in `Wasm.Test.Never`. An entry of that list that an example shows stops it too.
+  - Calls whose arguments have to fit together are given in the source's own notation (`given.spectec`), such as the allocation of a module that has two of everything, and a state whose indices are not the addresses. What they give is computed like the rest.
+  - Every function with examples has one with a result, or `gen` stops: examples of `none` alone say little.
+  - `gen --coverage` lists the functions without an example, what no example shows, and the choices that none has.
 - **Clause by clause** (`Gen/Clauses.lean`): for each function where one clause can lead to the next, what becomes of every clause is a list, `Spec.<f>_tried`, and Lean proves that the function is what the first clause gives that applies (`Wasm/Tried.lean`). So the order of the clauses and what an undefined premise does are stated once, and not once for each function.
 - `Wasm.Test.Language` has small derivations of typing, steps and the binary format, and what cannot be derived.
 - `Wasm.Test.Strength` has a wrong version that each named theorem refuses (spec 005 FR13).
+
+The official evaluator is made for what the types of the source need, and stops or errs on some things that functions do. Ours differs in seven places, each marked in `crates/spectec/src/eval.rs` and with a test that fails without it: what is computed for each element is computed after its variables have values; content that is no tuple can be checked, and a field is checked by its own type; an optional value matches an optional pattern; an iteration over an optional value gives an optional one; a function given as an argument gets its name in the clause, and not the other way round; and a case that a smaller type has not is no value of it. For the examples it also stops where it is open whether an earlier clause applies, at a call with an argument that is undefined, and at sequences of more than 4,096 elements. The printed internal form stays the official tool's.
 
 What is not there yet, and stops with its name:
 

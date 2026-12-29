@@ -3,6 +3,8 @@
 mod code;
 mod con;
 mod decl;
+mod defining;
+mod examples;
 mod exp;
 mod fun;
 mod gram;
@@ -13,8 +15,10 @@ mod rel;
 #[cfg(test)]
 mod tests;
 mod types;
+mod values;
 
 pub use decl::{Generated, generate};
+pub use examples::{Examples, show};
 pub use hand::Status;
 
 use spectec::il::{DecD, DefK, Id};

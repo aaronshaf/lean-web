@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result, bail, ensure};
 use spectec::il::*;
 
+use super::examples::{self, Examples};
 use super::exp::{Cx, Fun, Lang, app, exists, paren};
 use super::fun::{self, Decl};
 use super::gram::{self, Gram};
@@ -25,6 +26,7 @@ pub struct Generated {
     pub errors: Vec<String>,
     /// How many functions have a theorem about the order of their clauses.
     pub tried: usize,
+    pub examples: Examples,
 }
 
 pub fn generate(source: &Source) -> Result<Generated> {
@@ -34,6 +36,8 @@ pub fn generate(source: &Source) -> Result<Generated> {
     let mut out = write(source, &mut lang)?;
     let last = out.modules.last().map_or("", |(name, _)| name.trim_end_matches(".lean"));
     let last = format!("Wasm.Gen.{last}");
+    out.examples = examples::examples(&lang, &last, source)?;
+    out.errors.append(&mut out.examples.errors);
     let clauses = lang.tried.borrow();
     let undefined = clauses.iter().filter(|(_, c)| c.as_ref().is_some_and(|(_, undefined)| *undefined));
     let undefined: Vec<String> = undefined
@@ -51,6 +55,7 @@ pub fn generate(source: &Source) -> Result<Generated> {
         out.modules
             .push(("Clauses.lean".to_string(), clauses_module(&last, &clauses, &undefined.join(",\n   "))));
     }
+    out.modules.append(&mut out.examples.modules);
     Ok(out)
 }
 
@@ -98,6 +103,7 @@ impl Lang {
             appends: RefCell::default(),
             casts: RefCell::default(),
             extra: RefCell::default(),
+            asks: RefCell::default(),
             tried: RefCell::default(),
         })
     }
@@ -213,7 +219,7 @@ fn write(source: &Source, lang: &mut Lang) -> Result<Generated> {
         out.push((format!("{name}.lean"), format!("{head}\n{text}end Wasm\n")));
         before = format!("Wasm.Gen.{name}");
     }
-    Ok(Generated { modules: out, all, errors, tried: 0 })
+    Ok(Generated { modules: out, all, errors, tried: 0, examples: Examples::default() })
 }
 
 /// The definitions that should be in the modules and are not, by their names.

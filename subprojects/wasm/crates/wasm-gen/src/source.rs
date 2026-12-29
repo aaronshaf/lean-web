@@ -9,6 +9,8 @@ use spectec::env::Env;
 use spectec::source::Files;
 use spectec::{elab, il, parse};
 
+use crate::given;
+
 /// Where the files are in the specification's repository.
 const FILES: &str = "specification/wasm-latest";
 
@@ -19,6 +21,10 @@ pub struct Source {
     pub defs: Vec<il::Def>,
     /// What is known about each name.
     pub env: Env,
+    /// Calls that are examples of their functions.
+    pub given: Vec<given::Call>,
+    /// Whether it is the whole language: then what the generator says of single definitions has to be true.
+    pub is_whole: bool,
 }
 
 impl Source {
@@ -38,7 +44,7 @@ impl Source {
             Ok((format!("{FILES}/{name}"), text))
         };
         let texts: Vec<(String, String)> = names.iter().map(text).collect::<Result<_>>()?;
-        Source::of(&texts)
+        Ok(Source { given: given::calls(&texts)?, is_whole: true, ..Source::of(&texts)? })
     }
 
     /// Files, by their names and what is in them, in this order.
@@ -53,6 +59,6 @@ impl Source {
             defs.extend(more.map_err(|e| anyhow!(files.describe(&e)))?);
         }
         let (defs, env) = elab::script(&defs).map_err(|e| anyhow!(files.describe(&e)))?;
-        Ok(Source { files, defs, env })
+        Ok(Source { files, defs, env, given: vec![], is_whole: false })
     }
 }

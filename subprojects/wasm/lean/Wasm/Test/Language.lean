@@ -5,7 +5,8 @@ import Wasm.Tactic.Compute
 /-!
 # Examples of what the generated language says
 
-What a small program means by the generated relations, and what they do not say.
+What a small program means by the generated relations, and what they do not say. The functions have their examples in
+`Wasm.Gen.Examples1` and the modules after it.
 -/
 
 namespace Wasm.Test

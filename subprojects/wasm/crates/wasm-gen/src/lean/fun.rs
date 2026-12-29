@@ -12,7 +12,7 @@ use spectec::il::*;
 use spectec::subst::Subst;
 
 use super::code::{Block, block, optional, tried};
-use super::exp::{Cx, Extra, Fun, Group, Lang, Member, Step, app, paren};
+use super::exp::{Asks, Cx, Extra, Fun, Group, Lang, Member, Step, app, paren};
 use super::names;
 use super::pat::{Pat, Supply, coerced, missing};
 use super::types::*;
@@ -580,6 +580,14 @@ pub fn define(lang: &Lang, d: &Decl, group: Option<Rc<Group>>) -> Result<Defined
         }
         kept.push(g);
     }
+    let mut asks = vec![Asks::default(); d.clauses.len()];
+    for r in kept.iter().flatten() {
+        let a = &mut asks[r.clause];
+        a.reached = true;
+        a.can_be_false |= can_be_false(&r.guards);
+        a.can_be_undefined |= can_be_undefined(&r.guards);
+    }
+    lang.asks.borrow_mut().insert(d.id.it.clone(), asks);
     let whole = vec![Pat::Any; width];
     let uncovered = missing(&done, &whole).is_some();
     // What a clause asks for can be undefined in a total function, where another clause follows.

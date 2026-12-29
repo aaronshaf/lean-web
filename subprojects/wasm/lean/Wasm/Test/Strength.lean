@@ -1,3 +1,4 @@
+import Wasm.Test.Never
 import Wasm.Undefined
 import Wasm.Utf8
 
@@ -49,6 +50,83 @@ theorem from_the_last_is_refused : ¬Reads fun clauses => firstTaken clauses.rev
 theorem only_the_first_is_refused : ¬Reads fun clauses => firstTaken (clauses.take 1) := fun h =>
   absurd (h .I8 .S 255 0).1 (by decide +kernel)
 
+/-! ## What always holds -/
+
+/-- What `min_and_max_are_whole` says of the conditions of a second clause, one for `$imin_` and one for `$imax_`. -/
+def Whole (min max : Nat → Nat → Prop) : Prop := ∀ (N : Nat) (i_1 i_2 : iN N),
+  (¬i_1.toNat ≤ i_2.toNat → min i_1.toNat i_2.toNat) ∧ (¬i_1.toNat ≥ i_2.toNat → max i_1.toNat i_2.toNat)
+
+/-- spec 016 FR1: the source's are whole. -/
+theorem conditions_are_whole : Whole (· > ·) (· < ·) := min_and_max_are_whole
+
+/-- spec 016 FR1: a condition that leaves out a pair is refused. -/
+theorem a_gap_is_refused : ¬Whole (fun a b => a > b + 1) (· < ·) := fun h => absurd (h 8 1 0).1 (by decide +kernel)
+
+/-- What `functions_get_the_next_addresses` says of a way to allocate functions. -/
+def NextAddresses (allocate : Store → List DefType → List FuncCode → List ModuleInst → Option (Store × List FuncAddr)) : Prop :=
+  ∀ {s s_2 s_4 s_5 s_6 s_7 : Store} {jts gts vals gas mts tts refs tas oks bss das rts refss eas dts codes mis fas},
+    Spec.allocglobals (Spec.alloctags s jts).1 gts vals = some (s_2, gas) → Spec.alloctables (Spec.allocmems s_2 mts).1 tts refs = some (s_4, tas) →
+    Spec.allocdatas s_4 oks bss = some (s_5, das) → Spec.allocelems s_5 rts refss = some (s_6, eas) → allocate s_6 dts codes mis = some (s_7, fas) →
+    fas = (List.range dts.length).map fun i => s.FUNCS.length + i
+
+/-- spec 016 FR1: ours does that. -/
+theorem next_addresses : NextAddresses Spec.allocfuncs := functions_get_the_next_addresses
+
+def noStore : Store := ⟨[], [], [], [], [], [], [], [], [], []⟩
+def noModule : ModuleInst := ⟨[], [], [], [], [], [], [], [], []⟩
+
+/-- spec 016 FR1: addresses that count from 1 are refused. -/
+theorem counting_from_one_is_refused : ¬NextAddresses fun s dts codes mis =>
+    (Spec.allocfuncs s dts codes mis).map fun (s', fas) => (s', fas.map (· + 1)) := fun h => by
+  have := h (s := noStore) (jts := []) (gts := []) (vals := []) (mts := []) (tts := []) (refs := []) (oks := []) (bss := []) (rts := [])
+    (refss := []) (dts := [.DEF (.REC []) 0]) (codes := [.HOSTFUNC ""]) (mis := [noModule]) rfl rfl rfl rfl rfl
+  exact absurd this (by decide)
+
+/-- What `clos_deftypes_defined` and `alloctypes_defined` say of functions: they give a type for each one, up to 2^32 of them. -/
+def Closes (close : List DefType → Option (List DefType)) : Prop :=
+  ∀ dts, dts.length ≤ 2 ^ 32 → ∃ dts', close dts = some dts' ∧ dts'.length = dts.length
+def AllocatesTypes (allocate : List TypeDef → Option (List DefType)) : Prop :=
+  ∀ types, typeCount types < 2 ^ 32 → ∃ dts, allocate types = some dts ∧ dts.length = typeCount types
+
+/-- spec 016 FR1: ours does. -/
+theorem closes : Closes Spec.clos_deftypes := clos_deftypes_defined
+
+/-- spec 016 FR1: and so does ours for the types of a module. -/
+theorem allocates_types : AllocatesTypes Spec.alloctypes := alloctypes_defined
+
+/-- spec 016 FR1: a closing that leaves out the first type is refused, and so is one that never answers. -/
+theorem closing_the_rest_is_refused : (¬Closes fun dts => Spec.clos_deftypes dts.tail) ∧ ¬Closes fun _ => none := by
+  constructor <;> intro h <;> obtain ⟨dts', h1, h2⟩ := h [.DEF (.REC []) 0] (by decide)
+  · obtain rfl : [] = dts' := Option.some.inj h1
+    simp at h2
+  · simp at h1
+
+/-- spec 016 FR1: allocating one type for each definition is refused: a definition can have two types that refer to each other. -/
+theorem one_type_for_each_definition_is_refused :
+    ¬AllocatesTypes fun types => some (types.map fun type => .DEF type.rectype 0) := fun h => by
+  obtain ⟨dts, h1, h2⟩ := h [.TYPE (.REC [.SUB none [] (.STRUCT []), .SUB none [] (.STRUCT [])])] (by decide)
+  obtain rfl := Option.some.inj h1
+  exact absurd h2 (by decide)
+
+/-- A growing that asks for the table's own limit only. -/
+def growingWithoutAddresses (table : TableInst) (n : Nat) (r : Ref) : Option TableInst :=
+  if ∀ j ∈ table.TYPE.limits.u64?, table.REFS.length + n ≤ j.toNat then
+    some { TYPE := .mk table.TYPE.addrtype (.mk (BitVec.ofNat 64 (table.REFS.length + n)) table.TYPE.limits.u64?) table.TYPE.reftype
+           REFS := table.REFS ++ List.replicate n r }
+  else none
+
+/-- What `growing_too_far` says of a function. -/
+def StopsAt64Bits (grow : TableInst → Nat → Ref → Option TableInst) : Prop := ∀ table r, grow table (2 ^ 64) r = none
+
+/-- spec 016 FR1: ours does that. -/
+theorem stops_at_64_bits : StopsAt64Bits Spec.growtable := growing_too_far
+
+/-- spec 016 FR1: a growing that asks for the table's own limit only is refused. -/
+theorem growing_for_ever_is_refused : ¬StopsAt64Bits growingWithoutAddresses := fun h => by
+  have := h { TYPE := .mk .I64 (.mk 0 none) (.REF none .FUNC), REFS := [] } (.REF_FUNC_ADDR 0)
+  rw [growingWithoutAddresses, ite_eq_left (by simp)] at this
+  exact Option.some_ne_none _ this
+
 /-! ## What the reading of undefined premises is about -/
 
 /-- What `functions_with_undefined_premises` and `uses_that_matter` say of the list that the generator writes. -/
@@ -99,5 +177,19 @@ theorem widths : HaveWidths Spec.lsizenn := lanes_have_a_width
 
 /-- spec 016 FR1: a lane without bits is refused. -/
 theorem no_bits_are_refused : ¬HaveWidths fun lt => Spec.lsizenn lt - 8 := fun h => absurd (h .I8) (by decide)
+
+/-! ## Recursive types -/
+
+/-- What `unrollrt_defined` says of a function: a recursive type can be unrolled. -/
+def Unrolls (unroll : RecType → Option RecType) : Prop := ∀ rt, ∃ rt', unroll rt = some rt'
+
+/-- spec 016 FR1: ours does. -/
+theorem unrolls : Unrolls Spec.unrollrt := unrollrt_defined
+
+/-- spec 016 FR1: one with a variable too few is refused. -/
+theorem unrolling_with_a_variable_too_few_is_refused : ¬Unrolls fun
+    | .REC sts => (sts.mapM fun st => Spec.subst_subtype st ((List.range (sts.length - 1)).map TypeVar.REC)
+        ((List.range sts.length).map fun i => TypeUse.DEF (.REC sts) i)).map .REC := fun h => by
+  exact absurd (Option.isSome_iff_exists.mpr (h (.REC [.SUB none [.REC 0] (.STRUCT [])]))) (by decide +kernel)
 
 end Wasm.Test

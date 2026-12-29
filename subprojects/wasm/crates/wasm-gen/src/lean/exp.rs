@@ -50,9 +50,20 @@ pub struct Lang {
     /// Equations between two ways to write a type, with their names.
     pub casts: RefCell<BTreeMap<String, String>>,
     pub extra: RefCell<Map<Extra>>,
+    /// What can become of each clause of a function.
+    pub asks: RefCell<Map<Vec<Asks>>>,
     /// For the functions with a clause that can lead to the next one: what becomes of the clauses, and that the function is what
     /// the first one gives that applies; and whether one can lead to the next because a premise is undefined.
     pub tried: RefCell<Map<Option<(String, bool)>>>,
+}
+
+/// What can become of a clause whose patterns match, as far as the steps before its result tell.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Asks {
+    /// Whether some value comes to it.
+    pub reached: bool,
+    pub can_be_false: bool,
+    pub can_be_undefined: bool,
 }
 
 /// Functions that are defined together, each by recursion on one of its parameters.
@@ -125,6 +136,8 @@ pub struct Cx<'l> {
     /// The function that is defined here: how its recursive calls are written.
     pub open: BTreeSet<&'static str>,
     pub compares: bool,
+    /// Whether everything is a value: then proofs are found by computing, and numbers fit.
+    pub closed: bool,
     /// The function that is defined here on a list from its end, and which parameter that is.
     pub reversed: Option<(Name, usize)>,
     /// The functions that are defined together with this one.
@@ -312,6 +325,7 @@ impl<'l> Cx<'l> {
             proofs: vec![],
             open: BTreeSet::new(),
             compares: false,
+            closed: false,
             reversed: None,
             group: None,
             parts: BTreeSet::new(),
@@ -392,6 +406,10 @@ impl<'l> Cx<'l> {
 
     /// The name of a proof of `prop`.
     fn proof(&mut self, prop: String) -> String {
+        if self.closed {
+            // The kernel, since the elaborator does not compute with rational numbers.
+            return "(by decide +kernel)".into();
+        }
         if let Some((_, h)) = self.proofs.iter().find(|(p, _)| *p == prop) {
             return h.clone();
         }
@@ -1088,6 +1106,15 @@ impl<'l> Cx<'l> {
         if let Some(term) = always_fits(own.lean, &args, &n) {
             return Ok(term);
         }
+        if let (true, Some(z)) = (self.closed, &n.value) {
+            let make = match own.lean {
+                "uN" => format!("BitVec.ofNat {}", args[0]),
+                "sN" => format!("BitVec.ofInt {}", args[0]),
+                "Char" => "Char.ofNat".to_string(),
+                _ => bail!("the {} {z}", own.lean),
+            };
+            return Ok(app(&make, &[z.to_string()]));
+        }
         let want = self.number_type(&t1)?.context("a number")?;
         args.push(self.convert(n, want)?);
         let typ = self.typ(r)?;
@@ -1365,7 +1392,10 @@ impl<'l> Cx<'l> {
                 }
             }
         };
-        let args = self.lang.with_extra(&x.it, args)?;
+        let mut args = self.lang.with_extra(&x.it, args)?;
+        if let (true, Some(extra)) = (self.closed, self.lang.extra.borrow().get(&x.it)) {
+            args[extra.at] = self.types().reduce_args(&args[extra.at..=extra.at])?.remove(0);
+        }
         let mut s = Subst::default();
         let (mut front, mut terms) = (Vec::new(), Vec::new());
         if let Some(open) = self.lang.open.borrow().get(&x.it) {
