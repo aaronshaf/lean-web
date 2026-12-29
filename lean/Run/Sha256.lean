@@ -38,7 +38,7 @@ def pad (message : ByteArray) : ByteArray :=
 
 /-- Four bytes as a word, the first one highest. -/
 def word (bytes : ByteArray) (i : Nat) : UInt32 :=
-  let byte (j : Nat) := (bytes.get! (i + j)).toUInt32
+  let byte (j : Nat) := bytes[i + j]!.toUInt32
   (byte 0 <<< 24) ||| (byte 1 <<< 16) ||| (byte 2 <<< 8) ||| byte 3
 
 /-- The 64 words that a block becomes (§6.2.2, step 1). -/

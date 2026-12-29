@@ -1,4 +1,4 @@
-//! `cargo xtask axioms`: what every theorem rests on (spec 005 FR2, FR5, FR6). `lean/Axioms.lean`, beside
+//! `cargo xtask axioms`: what every theorem rests on (spec 005 FR2, FR5, FR6), and that no definition reads on outside of the bounds (FR15). `lean/Axioms.lean`, beside
 //! this crate's `src/`, reads the modules that stock Lean has built from the sources and says what it sees; this file runs it
 //! and judges. Stock Lean compiles it as well, for `leanchecker` accepts every axiom: what finds one is as much to be trusted
 //! as the kernel (FR11).
@@ -14,7 +14,7 @@ use crate::modules::Module;
 use crate::repo::Repo;
 use crate::stock::{self, Built, Stock};
 use crate::tree::{self, Finding};
-use crate::{lean, processes};
+use crate::{deps, lean, processes};
 
 /// The list of accepted overrides (spec 005 FR5).
 const OVERRIDES: &str = "docs/compiled-overrides.md";
@@ -41,6 +41,9 @@ pub fn check_libraries(repo: &Repo, libraries: &[&str], summary: bool) -> Result
             Fact::Wrong { module, name, what } => {
                 let path = paths.get(module.as_str()).copied().unwrap_or(module);
                 findings.push(Finding::new(path, 0, format!("`{name}` {what}")));
+            }
+            Fact::Silent { module, name, function } => {
+                findings.extend(goes_on(module, &paths, name, function))
             }
         }
     }
@@ -98,6 +101,12 @@ pub enum Fact {
         name: String,
         what: String,
     },
+    /// A definition that uses a function of Lean's library which goes on silently outside of the bounds.
+    Silent {
+        module: String,
+        name: String,
+        function: String,
+    },
 }
 
 impl Fact {
@@ -110,6 +119,20 @@ impl Fact {
     }
 }
 
+/// What is wrong with a definition that uses `ByteArray.get!` or one like it: nothing in a module of test cases.
+fn goes_on(module: &str, paths: &BTreeMap<&str, &str>, name: &str, function: &str) -> Option<Finding> {
+    let path = paths.get(module).copied().unwrap_or(module);
+    let (instead, says) = match function.rsplit('.').next() {
+        Some("set!") => ("`x.set i v h`, or `if h : i < x.size`", "leaves everything as it is"),
+        _ => ("`x[i]!`, or `x[i]?`", "gives 0"),
+    };
+    let message = format!(
+        "`{name}` uses `{function}`, which {says} outside of the bounds and says nothing, so that no check sees it: {instead} \
+         (spec 005 FR15)"
+    );
+    (!deps::is_test(module)).then(|| Finding::new(path, 0, message))
+}
+
 /// Run the program on modules that can be imported together.
 fn facts_of(program: &mut Command, modules: &[&str]) -> Result<Vec<Fact>> {
     let text = processes::answer(program, &modules.join("\n")).context(PROGRAM)?;
@@ -118,6 +141,9 @@ fn facts_of(program: &mut Command, modules: &[&str]) -> Result<Vec<Fact>> {
             ["theorem", _, name, axioms] => Ok(Fact::Theorem { name: name.into(), axioms: axioms.into() }),
             ["wrong", module, name, what] => {
                 Ok(Fact::Wrong { module: module.into(), name: name.into(), what: what.into() })
+            }
+            ["silent", module, name, function] => {
+                Ok(Fact::Silent { module: module.into(), name: name.into(), function: function.into() })
             }
             _ => bail!("{PROGRAM} printed `{line}`"),
         })
@@ -167,7 +193,8 @@ mod tests {
     use crate::repo;
 
     /// One theorem per rule that breaks it, and two that break none.
-    const CASES: &str = "axiom bad : 1 = 2
+    const CASES: &str = "import Std
+axiom bad : 1 = 2
 theorem usesAxiom : 1 = 2 := bad
 theorem usesSorry : 1 = 2 := sorry
 theorem usesNative : 10 * 10 = 100 := by native_decide
@@ -196,6 +223,12 @@ partial def unreached (n : Nat) : Nat := unreached (n + 1)
 inductive Shape | round | square deriving DecidableEq
 theorem good : Shape.round ≠ Shape.square := by decide
 theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
+def byte (b : ByteArray) (i : Nat) : UInt8 := b.get! i + b[i]!
+def patched (b : ByteArray) (f : FloatArray) : ByteArray × FloatArray := (b.set! 1 2, f.set! (f.get! 0).toUInt8.toNat 2)
+theorem saysOfIt (b : ByteArray) : b.get! 0 = b.get! 0 := rfl
+def sliced (b : ByteArray) (a : Array Nat) : UInt8 × Nat := (b.toByteSlice.get! 9, (a.toSubarray 0 2).get! 9)
+partial def rounds (b : ByteArray) (n : Nat) : UInt8 := if n = 0 then b.get! 0 else rounds b (n - 1)
+def matched (b : ByteArray) : Nat → UInt8 | 0 => 0 | n + 1 => b.get! n + matched b n
 ";
 
     /// What is wrong in a module of a test, which stock Lean builds from its source, and what each of its theorems rests on.
@@ -217,16 +250,18 @@ theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
             match fact {
                 Fact::Theorem { name, axioms } => drop(rests.insert(name, axioms)),
                 Fact::Wrong { name, what, .. } => wrong.push(format!("{name} {what}")),
+                Fact::Silent { name, function, .. } => wrong.push(format!("{name} uses {function}")),
             }
         }
         wrong.sort();
         (wrong, rests)
     }
 
-    /// spec 005 FR2, FR5, FR6: a theorem that rests on anything but the three axioms, or reaches a
+    /// spec 005 FR2, FR5, FR6, FR15: a theorem that rests on anything but the three axioms, or reaches a
     /// `partial` definition or an override, is refused with the way it got there; so is an override
     /// that is not listed. The others are accepted. What a listed override runs, and nothing else, may rest on the axioms that
-    /// Lean has for its compiler; `counting` and its `helper` do, and `stray`, which no override runs, may not.
+    /// Lean has for its compiler; `counting` and its `helper` do, and `stray`, which no override runs, may not. A definition that reads on
+    /// outside of the bounds is found, and a theorem that says something of such a read is not.
     #[test]
     fn axioms_refuses_each_fault() {
         let list = "| `tested` | a test |\n| `counted` | another one |\n| `ran` | a third |\n";
@@ -234,11 +269,19 @@ theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
         let expected = [
             "alone is `implemented_by fast`, and docs/compiled-overrides.md does not list it (spec 005 FR5)",
             "bad is an axiom, reached by `usesAxiom` → `bad`",
+            "byte uses ByteArray.get!",
             "foreign is `extern`, reached by `usesExtern` → `foreign`",
             "lcProof is an axiom, reached by `stray` → `unsafeCast` → `unsafeCast._proof_1` → `lcProof`",
             "loop is `partial`, reached by `usesPartial` → `loop`",
+            "matched uses ByteArray.get!",
             "one is `init two`, reached by `usesInit` → `one`",
             "own is an axiom, reached by `running` → `own`",
+            "patched uses ByteArray.set!",
+            "patched uses FloatArray.get!",
+            "patched uses FloatArray.set!",
+            "rounds uses ByteArray.get!",
+            "sliced uses ByteSlice.get!",
+            "sliced uses Subarray.get!",
             "slow is `implemented_by fast`, reached by `usesImplementedBy` → `slow`",
             "sorryAx is an axiom, reached by `usesSorry` → `sorryAx`",
             "usesNative._native.native_decide.ax_1_1 is an axiom, reached by `usesNative` → `usesNative._native.native_decide.ax_1_1`",
@@ -248,7 +291,27 @@ theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
         assert_eq!(rests["good"], "");
         assert_eq!(rests["classical"], "Classical.choice,Quot.sound,propext");
         assert_eq!(rests["usesCounted"], "");
-        assert_eq!(rests.len(), 11);
+        assert_eq!(rests.len(), 12);
+    }
+
+    /// spec 005 FR15: what goes on silently outside of the bounds is refused in every library and every runner, with what to write in its
+    /// place, and not in the modules of test cases.
+    #[test]
+    fn silent_reads_are_refused() {
+        let paths = [("Crypto.Hash.Sha2", "subprojects/crypto/lean/Crypto/Hash/Sha2.lean")].into();
+        let of = |module: &str, function: &str| {
+            goes_on(module, &paths, "word", function).map(|finding| finding.to_string())
+        };
+        let read = of("Crypto.Hash.Sha2", "ByteArray.get!").unwrap();
+        assert!(
+            read.starts_with("subprojects/crypto/lean/Crypto/Hash/Sha2.lean: `word` uses `ByteArray.get!`"),
+            "{read}"
+        );
+        assert!(read.contains("gives 0") && read.contains("`x[i]!`"), "{read}");
+        assert!(of("Run.Sha256", "FloatArray.set!").unwrap().contains("leaves everything as it is"));
+        for module in ["Crypto.Test.Hash", "EcmaEngine.MathTest"] {
+            assert_eq!(of(module, "ByteArray.get!"), None);
+        }
     }
 
     /// spec 005 FR2: the three axioms are those of Lean's own library. A module that does not import it can declare another one with

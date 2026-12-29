@@ -1,7 +1,8 @@
 import Lean
+import Std
 
 /-!
-# What the theorems of the repository rest on (spec 005 FR2, FR6)
+# What the theorems of the repository rest on (spec 005 FR2, FR6, FR15)
 
 `cargo xtask axioms` runs this program with modules on standard input, one per line, which it imports
 together. The module of an executable gets a process of its own, because two of them would both declare
@@ -14,7 +15,8 @@ made for; where something is already, it reads a copy instead. That happens to a
 It prints one line per fact, with tabs between the fields:
 
 * `theorem  <module>  <name>  <axioms, separated by commas>` for every theorem written in a source file;
-* `wrong  <module>  <name>  <what is wrong with it>` for everything the specs forbid.
+* `wrong  <module>  <name>  <what is wrong with it>` for everything the specs forbid;
+* `silent  <module>  <name>  <function>` for every definition that uses a function which goes on silently outside of the bounds.
 
 It follows every constant that a statement or a proof uses, in the declarations the kernel checked;
 it does not use what Lean records about them on the side.
@@ -58,6 +60,16 @@ def notTotal? (env : Environment) (name : Name) (info : ConstantInfo) : Option S
   else if (info matches .opaqueInfo _) && env.contains (Compiler.mkUnsafeRecName name) then
     some "is `partial`"
   else none
+
+/-- Functions of Lean's library whose compiled code goes on silently outside of the bounds: a read gives 0 and a write does nothing. A
+check that has programs end at their first panic, as spec 004 FR4 does, sees nothing of it. `x[i]!` on the same types panics. -/
+def silent : Array Name :=
+  #[``ByteArray.get!, ``ByteArray.set!, ``FloatArray.get!, ``FloatArray.set!, ``ByteSlice.get!, ``Subarray.get!]
+
+/-- The name that is in the source of what Lean makes of a definition: `loop` for `loop._unsafe_rec` and `loop._f`. -/
+def inSource (name : Name) : Name :=
+  let isMade := fun | .str _ s => s.startsWith "_" | _ => false
+  (name.components.takeWhile (!isMade ·)).foldl (· ++ ·) .anonymous
 
 /-- Tactics and code generation: modules under a `Meta/` or `Tactic/` directory (spec 003 FR4). -/
 def isTactic (module : Name) : Bool :=
@@ -136,6 +148,13 @@ def judge (modules : Array Name) (listed : NameSet) : IO Unit := do
     if written name then
       let its := axioms.filterMap fun (ax, next) => if next.contains name then some ax.toString else none
       fact ["theorem", module.toString, name.toString, ",".intercalate (its.qsort (· < ·)).toList]
+  -- A theorem is not run, and may say something about them.
+  let mut said : NameHashSet := {}
+  for (module, name, info) in mine.filter (·.2.2 matches .defnInfo _ | .opaqueInfo _) do
+    for other in silent.filter (uses info).contains do
+      unless said.contains (inSource name ++ other) do
+        said := said.insert (inSource name ++ other)
+        fact ["silent", module.toString, (inSource name).toString, other.toString]
   -- An axiom is wrong wherever it is, and so is an override that is not listed, outside tactic
   -- code; anything else is wrong where a theorem reaches it.
   for name in constants do
