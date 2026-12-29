@@ -21,7 +21,8 @@ Lane: tooling, for FR2, FR3, FR6 and the list of FR5.
 - **What judges the theorems is not made by slean:** neither the modules, which stock Lean builds from the sources, nor the programs of `xtask/lean/`, which it compiles, in 2 seconds, when they have changed. `leanchecker` accepts every axiom, so what lists the axioms is as much to be trusted as the kernel.
 - **What stock Lean's build costs a landing:** on 174 processors 82 to 98 s for everything, from nothing, and what is up to date stays from one landing to the next. The cycle builds it from nothing each time.
 - **slean writes the files that stock Lean writes** (`SLEAN_PACK=0`), for `compare-builds` reads no others. That costs nothing but the room: 834 MB in place of 374 MB (Dec 28 2026).
-- **`compare-builds` is for what runs:** the theorems are about what stock Lean has built, and a definition that slean had read wrongly from its source would be another one. On Dec 29 2026 all 56,040 declarations of 553 modules were the same, and 24 theorems had another proof. It takes 22 s when both have built everything.
+- **`compare-builds` is for what runs:** the theorems are about what stock Lean has built, and a definition that slean had read wrongly from its source would be another one. On Dec 29 2026 all 58,670 declarations of 582 modules were the same, and 95 theorems had another proof. It takes 22 s when both have built everything.
+- **Why a proof is another one is worked out from the two terms,** at every place where they part, by a function for each difference that slean lists and that shows here. There is one until now: `omega` looks up an atom past the tenth, which is the reason for all 95, at 338 places. The function holds the whole of both terms at the place to what the difference says, the atom, its number and the list, so that nothing else passes under its name.
 
 ## Not in M1
 
