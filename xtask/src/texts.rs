@@ -776,8 +776,9 @@ mod tests {
         assert_eq!((own.texts.len(), own.unknown.len()), (1, 0));
     }
 
-    /// Texts of the W3C that nothing current is called like: an obsolete one, and the last HTML with `keygen`.
-    const OLD: [&str; 2] = ["css-device-adapt-1", "html51"];
+    /// Texts of the W3C that its list of what is current does not have: an obsolete one, the last HTML with `keygen`, and the
+    /// Recommendation of 2010 on style sheets in XML, which HTML links.
+    const OLD: [&str; 3] = ["css-device-adapt-1", "html51", "xml-stylesheet"];
 
     /// spec 003 FR7: what is pinned is known as such by where it comes from: every text of W3C, WHATWG and the IETF that is pinned.
     #[test]
