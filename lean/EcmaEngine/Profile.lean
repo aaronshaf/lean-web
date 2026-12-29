@@ -80,7 +80,8 @@ def v8 : Profile where
     arguments := 125430, dataBlockBytes := 140737488355328, errors := rangeErrors }
   operatorRoom := .v8
   annexB := true
-  corrections := [n%"atomics-error-after-a-resize"]
+  corrections := [n%"atomics-error-after-a-resize", n%"back-reference-inside-a-pair", n%"empty-match-inside-a-pair",
+    n%"pair-around-last-index", n%"split-in-v8", n%"split-of-a-v-pattern"]
   nativeCode := u%" { [native code] }"
   mathFunctions := .v8
   otherDates := .v8
@@ -111,8 +112,8 @@ def javascriptcore : Profile where
     arguments := 638740, dataBlockBytes := 17179869184, errors := rangeErrors }
   operatorRoom := .ofResult
   annexB := true
-  corrections := [n%"atomics-error-after-a-resize", n%"filter-keeps-zero", n%"limit-of-an-iterator",
-    n%"promise-try-without-a-wrap"]
+  corrections := [n%"atomics-error-after-a-resize", n%"empty-match-inside-a-pair", n%"filter-keeps-zero", n%"limit-of-an-iterator",
+    n%"promise-try-without-a-wrap", n%"split-in-javascriptcore"]
   nativeCode := nativeCodeOnItsLine
   mathFunctions := .unknown
   otherDates := .unknown

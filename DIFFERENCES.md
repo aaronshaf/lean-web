@@ -179,7 +179,7 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **The reference**: with the flag `u` or `v` and a `lastIndex` between the two halves of a surrogate pair, the match begins at the first half, and its index and its text begin at the second one. For an empty match an assertion fails.
 - **Here** ([last-index-inside-a-pair](docs/spec-issues/last-index-inside-a-pair.md)): the index is that of the first half, and the text has the whole character, as the standard has it since December 2026.
 - **Why**: a match is made of characters, and the text has no answer for the empty one.
-- **The engines**: V8 and SpiderMonkey do the same, and test262 asserts it. JavaScriptCore begins at the character after the pair, which its profile does not do yet ([engine-disagreements](docs/engine-disagreements.md)).
+- **The engines**: V8 and SpiderMonkey do the same, and test262 asserts it. JavaScriptCore does not go back to the first half: in its profile the match is tried between the halves, and then at the character after the pair ([empty-match-inside-a-pair](docs/spec-issues/empty-match-inside-a-pair.md)).
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`, `a_match_has_whole_characters`; `tests/profiles/last-index-inside-a-pair.js`; test262: the 8 runs of `u-lastindex-mid-surrogate.js`, `u-lastindex-mid-surrogate-sticky.js`, `u-lastindex-mid-surrogate-indices.js` and `v-lastindex-mid-surrogate-indices.js` in `built-ins/RegExp/prototype/exec` fail without the correction and pass with it.
 
@@ -263,6 +263,51 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **The engines**: SpiderMonkey and JavaScriptCore give the promise itself. V8 makes another one.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/promise-try-without-a-wrap.js`; test262: the 4 runs of `built-ins/Promise/try/avoids-wrap.js` and `avoids-wrap-for-subclass.js` fail without the correction and pass with it.
+
+### A match of nothing between the halves of a surrogate pair, by profile (ES2026 §22.2.7.2, §22.2.2.7.1 and §22.2.6.14)
+
+- **The reference**: with the flag `u` or `v` a String is a list of characters, and a match begins at one of them. `split` asks only at characters.
+- **Here** ([empty-match-inside-a-pair](docs/spec-issues/empty-match-inside-a-pair.md)): with the profiles `v8` and `javascriptcore` a match can also begin between the two halves of a pair, where no character is on either side, so only a pattern that matches nothing does. `split` finds such places too, while the RegExp and what it inherits are as they were made (see below). `spidermonkey` and `test262` follow the text.
+- **Why**: each engine profile does what its engine does.
+- **The engines**: V8 and JavaScriptCore do so. SpiderMonkey does as the text says. test262 has no test for it yet, and an open pull request there asserts the text.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `a_match_between_the_halves`; `tests/profiles/empty-match-inside-a-pair.js`, `last-index-inside-a-pair.js`, `place-inside-a-pair.js` and `split-inside-a-pair.js`.
+
+### The whole pair first, by profile (ES2026 §22.2.7.2)
+
+- **The reference**: from a `lastIndex` between the two halves of a pair, a match begins at the first half or at a character after it.
+- **Here** ([pair-around-last-index](docs/spec-issues/pair-around-last-index.md)): with the profile `v8` the first half is tried, then the place between the halves, then what comes after.
+- **Why**: each engine profile does what its engine does.
+- **The engines**: V8 does so. JavaScriptCore does not go back to the first half.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `a_match_between_the_halves`; `tests/profiles/last-index-inside-a-pair.js` and `place-inside-a-pair.js`.
+
+### A back reference between the halves of a surrogate pair, by profile (ES2026 §22.2.2.7.2, step 1.g)
+
+- **The reference**: a back reference to a group that has not matched, or has matched nothing, matches nothing, wherever it stands.
+- **Here** ([back-reference-inside-a-pair](docs/spec-issues/back-reference-inside-a-pair.md)): with the profile `v8` it does not match between the two halves of a pair, a place that only `v8` and `javascriptcore` have, unless it stands in the group that it is to.
+- **Why**: each engine profile does what its engine does.
+- **The engines**: V8 does so. JavaScriptCore matches such a back reference.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `a_back_reference_between_the_halves`; `tests/profiles/place-inside-a-pair.js`.
+
+### `split` with the flag `v`, by profile (ES2026 §22.2.6.14, step 6)
+
+- **The reference**: `split` goes on by a whole character when the flags have `u` or `v`.
+- **Here** ([split-of-a-v-pattern](docs/spec-issues/split-of-a-v-pattern.md)): with the profile `v8` it does so for `u` only, and goes on by one code unit with `v`. The others follow the text.
+- **Why**: each engine profile does what its engine does.
+- **The engines**: V8 does so. SpiderMonkey and JavaScriptCore do as the text says, and we found no test262 test for it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/split-inside-a-pair.js`.
+
+### Which `split` finds places inside of a surrogate pair, by profile (ES2026 §22.2.6.14, steps 11 and 13)
+
+- **The reference**: `split` asks the RegExp that it makes, whatever else the objects are. It does not ask for the `lastIndex` of the RegExp, and its limit is only a limit.
+- **Here** ([split-in-v8](docs/spec-issues/split-in-v8.md), [split-in-javascriptcore](docs/spec-issues/split-in-javascriptcore.md)): with the profiles `v8` and `javascriptcore`, `split` finds the places between the halves of a pair only while certain properties of `RegExp`, of `RegExp.prototype`, of the RegExp and, for `javascriptcore`, of `String.prototype` and `Object.prototype` are as they were made. The pages say which: they are not the same for the two. `v8` also asks that the limit and `lastIndex` are integers from 0 to 2<sup>31</sup> - 1. The others never find these places.
+- **Why**: each engine profile does what its engine does.
+- **The engines**: V8 and JavaScriptCore do so. What they remember of earlier changes, and no object shows, the profiles do not do (`tests/profiles/split-after-a-touch.js`).
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/split-inside-a-pair.js`, `split-after-a-change.js` and `split-without-a-method.js`.
 
 ## Proper tail calls, by profile
 

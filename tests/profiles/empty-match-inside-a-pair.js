@@ -1,4 +1,3 @@
-// not yet: v8, javascriptcore
 // With the flag `u` or `v` a String is a list of characters, and a match begins at one of them (§22.2.7.2). V8 and
 // JavaScriptCore also try between the two halves of a surrogate pair, where a pattern that matches nothing can match.
 const units = (text) => Array.from({ length: text.length }, (_, i) => text.charCodeAt(i).toString(16)).join(' ');

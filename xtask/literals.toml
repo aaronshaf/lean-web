@@ -30,6 +30,7 @@
 "cofactored" = "a key of the requests of `lean-web-crypto`: the name of a choice of `Ed25519.Rule` (spec 063 FR16)"
 "decryption error" = "RFC 8017 §7.1.2 and §7.2.2: what the decryption of RSAES answers for every failure, in these words"
 "data-view-out-of-bounds" = "the name of one of our corrections (spec 010 FR7), which its page in `docs/spec-issues/` and its program in `tests/profiles/` have too"
+"empty-match-inside-a-pair" = "the name of one of our corrections (spec 010 FR7), after our own program in `tests/profiles/`, which had it first"
 "free variables" = "an error message of our own tactic"
 "isBefore" = "a variable of an operation of our own, for the same"
 "javascriptcore" = "the name of a profile (spec 012 FR8)"

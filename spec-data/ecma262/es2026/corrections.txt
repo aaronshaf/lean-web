@@ -240,6 +240,223 @@ correction last-index-inside-a-pair
     assert r is a MatchState
     if fullUnicode is true then set lastIndex = GetStringIndex(S, inputIndex)
 
+# V8 and JavaScriptCore try the pattern at every place between two code units, so also between the two halves of a surrogate pair.
+# There is no character on either side of such a place: what matches there is empty. The code units are its input, so that the
+# indices of the match are those of the String.
+correction empty-match-inside-a-pair
+  in sec-regexpbuiltinexec RegExpBuiltinExec
+  step 13.3
+    let r = matcher.(input, inputIndex)
+  becomes
+    if #has(~empty-match-inside-a-pair~) and fullUnicode is true and lastIndex > 0 and CodePointAt(S, lastIndex - 1).[[CodeUnitCount]] = 2 then
+      let r = matcher.(#codeUnits(S), lastIndex)
+      if r is not ~failure~ then set fullUnicode = false
+    else let r = matcher.(input, inputIndex)
+
+correction empty-match-inside-a-pair
+  in sec-regexpbuiltinexec RegExpBuiltinExec
+  step 13.4.2
+    set lastIndex = AdvanceStringIndex(S, lastIndex, fullUnicode)
+  becomes
+    if #has(~empty-match-inside-a-pair~) then set lastIndex = lastIndex + 1
+    else set lastIndex = AdvanceStringIndex(S, lastIndex, fullUnicode)
+
+correction empty-match-inside-a-pair
+  in sec-runtime-semantics-charactersetmatcher-abstract-operation CharacterSetMatcher
+  step 2.8
+    if f < 0 or f > InputLength then return ~failure~
+  becomes
+    if f < 0 or f > InputLength or #has(~empty-match-inside-a-pair~) and e > 0 and e < InputLength and Input[e] is a trailing surrogate and Input[e - 1] is a leading surrogate and HasEitherUnicodeFlag(rer) is true then return ~failure~
+
+# From a `lastIndex` between the two halves, V8 looks from the start of the pair first.
+correction pair-around-last-index
+  in sec-regexpbuiltinexec RegExpBuiltinExec
+  step 12
+    note "Each element of _input_ is considered to be a character."
+  becomes
+    if #has(~pair-around-last-index~) and fullUnicode is true and lastIndex > 0 and lastIndex < length and CodePointAt(S, lastIndex - 1).[[CodeUnitCount]] = 2 then
+      let r = matcher.(input, #characterIndex(input, lastIndex))
+      if r is not ~failure~ then
+        set lastIndex = lastIndex - 1
+        set matchSucceeded = true
+
+# V8's `split` goes on by one code unit when the flag is `v`.
+correction split-of-a-v-pattern
+  in sec-regexp.prototype-%symbol.split% RegExp.prototype [ %Symbol.split% ]
+  step 6
+    if flags contains "u" or flags contains "v" then let unicodeMatching = true
+  becomes
+    if flags contains "u" or flags contains "v" and not #has(~split-of-a-v-pattern~) then let unicodeMatching = true
+
+# As long as the RegExp and what it inherits are as they were made, `split` of V8 and JavaScriptCore looks for the next match from _q_ on,
+# which can be between the two halves of a pair. The two do not look at the same of what it inherits: `split-in-v8`,
+# `split-in-javascriptcore`.
+correction empty-match-inside-a-pair
+  in sec-regexp.prototype-%symbol.split% RegExp.prototype [ %Symbol.split% ]
+  step 5
+    let flags = ? ToString(? Get(rx, "flags"))
+  becomes
+    let flags = ? ToString(? Get(rx, "flags"))
+    if #has(~empty-match-inside-a-pair~) and (flags contains "u" or flags contains "v") and flags does not contain "y" and C is %RegExp% and (limit is undefined or limit is a Number) then let searches = IsUnchangedRegExp(rx)
+    else let searches = false
+
+correction empty-match-inside-a-pair
+  in sec-regexp.prototype-%symbol.split% RegExp.prototype [ %Symbol.split% ]
+  step 19.3.1
+    set q = AdvanceStringIndex(S, q, unicodeMatching)
+  becomes
+    if searches is true then set q = q + 1
+    else set q = AdvanceStringIndex(S, q, unicodeMatching)
+
+correction empty-match-inside-a-pair
+  in sec-regexp.prototype-%symbol.split%
+  adds
+    operation IsUnchangedRegExp(R: Object): Boolean
+      if IsPlainRegExp(R) is false or HasItsFlags() is false then return false
+      if HasMethod(%RegExp.prototype%, "exec", %RegExp.prototype.exec%) is false then return false
+      return HasMethod(%RegExp.prototype%, "constructor", %RegExp%)
+
+    operation IsPlainRegExp(R: Object): Boolean
+      if R is not an Object with slot [[RegExpMatcher]] or R.[[Prototype]] is not %RegExp.prototype% then return false
+      return R.[[Extensible]]
+
+    operation HasItsFlags(): Boolean
+      if HasGetter(%RegExp.prototype%, "flags", %get RegExp.prototype.flags%) is false then return false
+      if HasGetter(%RegExp.prototype%, "hasIndices", %get RegExp.prototype.hasIndices%) is false then return false
+      if HasGetter(%RegExp.prototype%, "global", %get RegExp.prototype.global%) is false then return false
+      if HasGetter(%RegExp.prototype%, "ignoreCase", %get RegExp.prototype.ignoreCase%) is false then return false
+      if HasGetter(%RegExp.prototype%, "multiline", %get RegExp.prototype.multiline%) is false then return false
+      if HasGetter(%RegExp.prototype%, "dotAll", %get RegExp.prototype.dotAll%) is false then return false
+      if HasGetter(%RegExp.prototype%, "unicode", %get RegExp.prototype.unicode%) is false then return false
+      if HasGetter(%RegExp.prototype%, "unicodeSets", %get RegExp.prototype.unicodeSets%) is false then return false
+      return HasGetter(%RegExp.prototype%, "sticky", %get RegExp.prototype.sticky%)
+
+    operation HasGetter(O: Object, P: property key, getter: function object): Boolean
+      let property = OrdinaryGetOwnProperty(O, P)
+      if property is undefined or IsAccessorDescriptor(property) is false then return false
+      if property.[[Get]] is getter and property.[[Set]] is undefined and property.[[Enumerable]] is false and property.[[Configurable]] is true then return true
+      return false
+
+    operation HasMethod(O: Object, P: property key, method: function object): Boolean
+      let property = OrdinaryGetOwnProperty(O, P)
+      if IsLikeAMethod(property) is true and property.[[Value]] is method then return true
+      return false
+
+    operation IsLikeAMethod(property: Property Descriptor | undefined): Boolean
+      if property is undefined or IsDataDescriptor(property) is false then return false
+      if property.[[Writable]] is true and property.[[Enumerable]] is false and property.[[Configurable]] is true then return true
+      return false
+
+# JavaScriptCore looks at the values of the methods that are named by a symbol, and at what a String inherits.
+correction split-in-javascriptcore
+  in sec-regexp.prototype-%symbol.split% RegExp.prototype [ %Symbol.split% ]
+  step 11
+    let A = ! ArrayCreate(0)
+  becomes
+    if #has(~split-in-javascriptcore~) and searches is true then
+      if #listLength(OrdinaryOwnPropertyKeys(rx)) > 1 or HasItsSymbols() is false or AreStringsPlain(%Symbol.split%) is false then set searches = false
+      if HasGetter(%RegExp%, %Symbol.species%, %get RegExp [ Symbol.species ]%) is false then set searches = false
+    let A = ! ArrayCreate(0)
+
+correction split-in-javascriptcore
+  in sec-regexp.prototype-%symbol.split%
+  adds
+    operation HasItsSymbols(): Boolean
+      if HasMethod(%RegExp.prototype%, %Symbol.match%, %RegExp.prototype [ Symbol.match ]%) is false then return false
+      if HasMethod(%RegExp.prototype%, %Symbol.matchAll%, %RegExp.prototype [ Symbol.matchAll ]%) is false then return false
+      if HasMethod(%RegExp.prototype%, %Symbol.replace%, %RegExp.prototype [ Symbol.replace ]%) is false then return false
+      if HasMethod(%RegExp.prototype%, %Symbol.search%, %RegExp.prototype [ Symbol.search ]%) is false then return false
+      return HasMethod(%RegExp.prototype%, %Symbol.split%, %RegExp.prototype [ Symbol.split ]%)
+
+    operation AreStringsPlain(P: property key): Boolean
+      if %String.prototype%.[[Prototype]] is not %Object.prototype% then return false
+      if OrdinaryGetOwnProperty(%String.prototype%, P) is not undefined or OrdinaryGetOwnProperty(%Object.prototype%, P) is not undefined then return false
+      let methods = « "at", "charAt", "charCodeAt", "codePointAt", "concat", "endsWith", "includes", "indexOf", "isWellFormed", "lastIndexOf", "localeCompare", "match", "matchAll", "normalize", "padEnd", "padStart", "repeat", "replace", "replaceAll", "search", "slice", "split", "startsWith", "toLocaleLowerCase", "toLocaleUpperCase", "toLowerCase", "toString", "toUpperCase", "toWellFormed", "trim", "valueOf", "anchor", "big", "blink", "bold", "fixed", "fontcolor", "fontsize", "italics", "link", "small", "strike", "sub", "substr", "sup" »
+      for each name in methods
+        if OrdinaryGetOwnProperty(%String.prototype%, name) is undefined then return false
+      return true
+
+# V8 looks at which properties `RegExp.prototype` has and what they are, but at the values of only some. The limit and `lastIndex` have
+# to be integers below 2^31.
+correction split-in-v8
+  in sec-regexp.prototype-%symbol.split% RegExp.prototype [ %Symbol.split% ]
+  step 13
+    if limit is undefined then let lim = 2 ^ 32 - 1 else let lim = #toMath(? ToUint32(limit))
+  becomes
+    if #has(~split-in-v8~) and searches is true then
+      set searches = HaveTheirFirstShape(rx)
+      let lastIndex = OrdinaryGetOwnProperty(rx, "lastIndex")
+      if lastIndex.[[Writable]] is false or IsSmallInteger(lastIndex.[[Value]]) is false then set searches = false
+      if limit is not undefined and IsSmallInteger(limit) is false then set searches = false
+    if limit is undefined then let lim = 2 ^ 32 - 1 else let lim = #toMath(? ToUint32(limit))
+
+correction split-in-v8
+  in sec-regexp.prototype-%symbol.split%
+  adds
+    operation HaveTheirFirstShape(R: Object): Boolean
+      let prototype = %RegExp.prototype%
+      if CountOfOthers(R) > 1 or CountOfOthers(prototype) > 20 then return false
+      if prototype.[[Extensible]] is false or prototype.[[Prototype]] is not %Object.prototype% then return false
+      let methods = « "compile", "toString", "test", %Symbol.match%, %Symbol.matchAll%, %Symbol.replace%, %Symbol.search%, %Symbol.split% »
+      for each P in methods
+        if IsLikeAMethod(OrdinaryGetOwnProperty(prototype, P)) is false then return false
+      if HasGetter(prototype, "source", %get RegExp.prototype.source%) is false then return false
+      let species = OrdinaryGetOwnProperty(%RegExp%, %Symbol.species%)
+      if species is undefined or IsAccessorDescriptor(species) is false then return false
+      if species.[[Get]] is not %get RegExp [ Symbol.species ]% or species.[[Set]] is not undefined or species.[[Enumerable]] is true then return false
+      if species.[[Configurable]] is false and %RegExp%.[[Extensible]] is true then return false
+      return true
+
+    operation CountOfOthers(O: Object): integer
+      let count = 0
+      for each P in OrdinaryOwnPropertyKeys(O)
+        let property = OrdinaryGetOwnProperty(O, P)
+        let isElement = false
+        if P is an array index and IsDataDescriptor(property) is true and property.[[Writable]] is true then set isElement = true
+        if isElement is false then set count = count + 1
+      return count
+
+    operation IsSmallInteger(x: language value): Boolean
+      if x is not an integral Number or x is -0𝔽 then return false
+      if #toMath(x) >= 0 and #toMath(x) < 2 ^ 31 then return true
+      return false
+
+# A back reference of V8 does not match between the two halves, also when it would match nothing. One to the group that it stands in has
+# nothing to match, wherever it is, and V8 leaves it out of the pattern.
+correction back-reference-inside-a-pair
+  in sec-compileatom AtomEscape :: DecimalEscape
+  step 3
+    return BackreferenceMatcher(rer, « n », direction)
+  becomes
+    if #has(~back-reference-inside-a-pair~) and HasEitherUnicodeFlag(rer) is true and IsInItsOwnGroup(this |AtomEscape|, « n ») is true then return EmptyMatcher()
+    return BackreferenceMatcher(rer, « n », direction)
+
+correction back-reference-inside-a-pair
+  in sec-compileatom AtomEscape :: `k` GroupName
+  step 4
+    return BackreferenceMatcher(rer, parenIndices, direction)
+  becomes
+    if #has(~back-reference-inside-a-pair~) and HasEitherUnicodeFlag(rer) is true and IsInItsOwnGroup(this |AtomEscape|, parenIndices) is true then return EmptyMatcher()
+    return BackreferenceMatcher(rer, parenIndices, direction)
+
+correction back-reference-inside-a-pair
+  in sec-compileatom
+  adds
+    operation IsInItsOwnGroup(node: Parse Node, ns: List of positive integer): Boolean
+      for each group in #nodesIn(symbol |Atom|, #enclosing(symbol |Pattern|, node))
+        if group derives ⟨Atom :: `(` GroupSpecifier? Disjunction `)`⟩ and #isWithin(node, group) then
+          if ns contains CountLeftCapturingParensBefore(group) + 1 then return true
+      return false
+
+correction back-reference-inside-a-pair
+  in sec-backreference-matcher BackreferenceMatcher
+  step 1.7
+    if r is undefined then return c.(x)
+  becomes
+    let place = x.[[EndIndex]]
+    if #has(~back-reference-inside-a-pair~) and place > 0 and place < #listLength(Input) and Input[place] is a trailing surrogate and Input[place - 1] is a leading surrogate and HasEitherUnicodeFlag(rer) is true then return ~failure~
+    if r is undefined then return c.(x)
+
 correction sort-of-one-element
   in sec-array.prototype.sort Array.prototype.sort
   step 3
