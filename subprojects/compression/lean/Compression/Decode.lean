@@ -27,7 +27,7 @@ these.
 
 It does not say that there are streams: a decoder that refuses every input is faithful too. What the ones here decode to is held
 to the texts by their tests, and to other decoders by the suites. Nor does it say how much is used when a run needs more input
-or finds an error, only that it is no more than there is (`Decoded.used`). -/
+or finds an error, only that fewer bytes than that ask for more (`fewer`), and that it is enough for the limits (`allows`). -/
 structure Faithful (limits : Limits) (decode : ByteArray → Decoded ε) : Prop where
   /-- A stream is exactly the bytes that are used, and so is what a limit stops: whatever has the same bytes at its beginning
   decodes to the same, -/
