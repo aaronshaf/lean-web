@@ -12,10 +12,14 @@ use versions::{Latest, Version, VersionSet, Versions};
 
 use crate::cli::{self, Args, Verdict};
 use crate::layout;
+use crate::pin::{self, Outside};
 use crate::repo::{self, Repo};
 use crate::stock::Toolchain;
 
 pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
+    if args.flag("pin") {
+        return pin::pin_all(repo, &args.positional);
+    }
     let versions = Versions::load(&repo.root)?;
     let set = versions.set(args.value("versions").unwrap_or(versions::DEFAULT_SET))?;
     for name in &args.positional {
@@ -231,14 +235,74 @@ fn bring(repo: &Repo, directory: &Path, pin: &Version) -> Result<()> {
     let result = download(repo, &work, &tree, pin).context(NotThere).and_then(|()| {
         let (hash, files) = tree_hash(&tree)?;
         ensure!(hash == pin.hash, "{files} files with the hash {hash}; external.toml says {}", pin.hash);
-        if directory.exists() {
-            fs::remove_dir_all(directory).with_context(|| format!("removing {}", directory.display()))?;
-        }
-        fs::rename(&tree, directory).with_context(|| format!("creating {}", directory.display()))?;
-        fs::write(stamp_path(directory), format!("{hash}\n")).context("writing the hash")
+        put_in_place(&tree, directory)
     });
     fs::remove_dir_all(&work).with_context(|| format!("removing {}", work.display()))?;
     result
+}
+
+/// Make what was brought the version's directory, with its hash beside it.
+pub fn put_in_place(tree: &Path, directory: &Path) -> Result<()> {
+    if directory.exists() {
+        fs::remove_dir_all(directory).with_context(|| format!("removing {}", directory.display()))?;
+    }
+    fs::create_dir_all(directory.parent().context("a version's directory has a parent")?)?;
+    let (hash, _) = tree_hash(tree)?;
+    fs::rename(tree, directory).with_context(|| format!("creating {}", directory.display()))?;
+    fs::write(stamp_path(directory), format!("{hash}\n")).context("writing the hash")
+}
+
+/// The network, for `fetch --pin`.
+pub struct Network<'a> {
+    pub repo: &'a Repo,
+    /// A directory for what git gets.
+    pub work: PathBuf,
+}
+
+impl Outside for Network<'_> {
+    fn page(&self, address: &str) -> Result<String> {
+        Ok(text(&repo::bytes(curl(self.repo, &PATIENCE).arg(address))?))
+    }
+
+    fn head(&self, repository: &str, branch: Option<&str>) -> Result<Option<String>> {
+        let line = repo::output(git(self.repo).args(["ls-remote", repository, &reference(branch)]))?;
+        Ok(line.split_whitespace().next().map(str::to_string))
+    }
+
+    fn commit(&self, repository: &str, commit: &str) -> Result<(String, Vec<String>)> {
+        if self.work.exists() {
+            fs::remove_dir_all(&self.work).with_context(|| format!("removing {}", self.work.display()))?;
+        }
+        fs::create_dir_all(&self.work).with_context(|| format!("creating {}", self.work.display()))?;
+        let run = |args: &[&str]| repo::output(git(self.repo).arg("--git-dir").arg(&self.work).args(args));
+        run(&["init", "--quiet", "--bare"])?;
+        run(&["fetch", "--quiet", "--depth=1", "--no-tags", "--filter=blob:none", repository, commit])?;
+        let day = run(&["show", "--no-patch", "--date=format-local:%Y-%m-%d", "--format=%cd", commit])?;
+        let files = run(&["ls-tree", "-r", "-z", "--name-only", commit])?;
+        let files = files.split('\0').filter(|file| !file.is_empty()).map(str::to_string).collect();
+        Ok((day.trim().to_string(), files))
+    }
+
+    fn commits(&self, repository: &str, path: &str) -> Result<Vec<(String, String)>> {
+        let own = self.work.with_file_name("history");
+        if own.exists() {
+            fs::remove_dir_all(&own).with_context(|| format!("removing {}", own.display()))?;
+        }
+        fs::create_dir_all(&own).with_context(|| format!("creating {}", own.display()))?;
+        let run = |args: &[&str]| repo::output(git(self.repo).arg("--git-dir").arg(&own).args(args));
+        run(&["init", "--quiet", "--bare"])?;
+        run(&["fetch", "--quiet", "--no-tags", "--filter=blob:none", "--depth=200", repository, "HEAD"])?;
+        let of = ["log", "-30", "--date=format-local:%Y-%m-%d", "--format=%H %cd", "FETCH_HEAD", "--", path];
+        let log = run(&of)?;
+        Ok(log.lines().filter_map(|line| line.split_once(' ')).map(|(a, b)| (a.into(), b.into())).collect())
+    }
+
+    fn bring(&self, pin: &Version, to: &Path) -> Result<String> {
+        let work = self.work.with_file_name("brought");
+        fs::create_dir_all(&work).with_context(|| format!("creating {}", work.display()))?;
+        download(self.repo, &work, to, pin)?;
+        Ok(tree_hash(to)?.0)
+    }
 }
 
 fn download(repo: &Repo, work: &Path, tree: &Path, pin: &Version) -> Result<()> {
@@ -496,7 +560,7 @@ fn reference(branch: Option<&str>) -> String {
 /// The greatest version that `pattern` finds in a listing. `{version}` in it stands for numbers
 /// joined by `.` or `-`, with one more letter allowed (`2026f`); so `27.0.0-alpha.1` is not one. Where it stands twice, the
 /// version is all from the first one to the end of the last.
-fn found(listing: &str, pattern: &str) -> Option<String> {
+pub fn found(listing: &str, pattern: &str) -> Option<String> {
     let parts: Vec<&str> = pattern.split("{version}").collect();
     let [before, between @ .., after] = &parts[..] else { return None };
     let candidates = listing.match_indices(before).filter_map(|(at, _)| {
@@ -691,6 +755,50 @@ mod tests {
             (Verdict::Pass, Verdict::Fail, Verdict::Fail)
         );
         fs::remove_dir_all(&repo.root).unwrap();
+    }
+
+    /// spec 003 FR7: `fetch --pin` asks a repository for its newest commit, that commit's day and its files, and takes some of them.
+    #[test]
+    fn a_repository_says_what_is_new() {
+        let theirs = crate::repo::Scratch::new("theirs");
+        fs::create_dir_all(theirs.0.path("spec")).unwrap();
+        let commit = theirs.commit(&[("LICENSE", Some("MIT")), ("spec/index.html", Some("one"))], "one");
+        let head = theirs.git(&["rev-parse", &commit]).trim().to_string();
+        let day = theirs.git(&["show", "--no-patch", "--date=format-local:%Y-%m-%d", "--format=%cd"]);
+        // A server lets one ask for a commit; of a directory, one has to allow it.
+        theirs.git(&["config", "uploadpack.allowAnySHA1InWant", "true"]);
+        theirs.git(&["config", "uploadpack.allowFilter", "true"]);
+        let url = format!("file://{}", theirs.0.root.display());
+        let base = std::env::temp_dir().join(format!("lean-web-network-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let network = Network { repo: &theirs.0, work: base.join("git") };
+        assert_eq!(network.head(&url, None).unwrap().as_deref(), Some(head.as_str()));
+        assert_eq!(network.head(&url, Some("gh-pages")).unwrap(), None);
+        for _ in 0..2 {
+            let (at, files) = network.commit(&url, &head).unwrap();
+            assert_eq!(
+                (at.as_str(), &files[..]),
+                (day.trim(), &["LICENSE".into(), "spec/index.html".into()][..])
+            );
+        }
+        let more = theirs.commit(&[("spec/index.html", Some("two"))], "two");
+        theirs.commit(&[("LICENSE", Some("MIT, again"))], "three");
+        let of_page: Vec<String> =
+            network.commits(&url, "spec/index.html").unwrap().into_iter().map(|(commit, _)| commit).collect();
+        assert_eq!(of_page, [theirs.git(&["rev-parse", &more]).trim(), &head]);
+        let pin = Version {
+            git: Some(url),
+            commit: Some(head),
+            paths: vec!["spec/index.html".into()],
+            ..Version::default()
+        };
+        let tree = base.join("tree");
+        fs::create_dir_all(&tree).unwrap();
+        let hash = network.bring(&pin, &tree).unwrap();
+        assert_eq!(tree_hash(&tree).unwrap(), (hash.clone(), 1));
+        put_in_place(&tree, &base.join("external/x/1")).unwrap();
+        assert_eq!(stamp(&base.join("external/x/1")), Some(hash));
+        fs::remove_dir_all(&base).unwrap();
     }
 
     /// spec 003 FR7: what is behind is told, and so is what cannot be looked up: neither passes.

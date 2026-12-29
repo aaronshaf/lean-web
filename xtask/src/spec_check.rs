@@ -15,7 +15,7 @@ use crate::lean;
 use crate::repo::{self, Repo};
 use crate::specs::{self, Entry, Requirement, Spec};
 use crate::tree::{self, Finding, Tree};
-use crate::{own_comparisons, own_suites};
+use crate::{own_comparisons, own_suites, texts};
 
 /// Why something that a table names does not hold a requirement.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -40,6 +40,7 @@ pub fn spec_check(repo: &Repo, args: &Args) -> Result<Verdict> {
             println!("{line}");
         }
     }
+    let inputs = if args.flag("inputs") { texts::check(repo)? } else { Verdict::Pass };
     if args.flag("whole-names") {
         let tree = Tree::load(repo)?;
         for (path, text) in with_whole_names(&tree) {
@@ -47,7 +48,8 @@ pub fn spec_check(repo: &Repo, args: &Args) -> Result<Verdict> {
             println!("{path}: names are whole now");
         }
     }
-    check_repo(repo, args.flag("coverage"))
+    let specs = check_repo(repo, args.flag("coverage"))?;
+    Ok(Verdict::pass_if(inputs == Verdict::Pass && specs == Verdict::Pass))
 }
 
 /// The specs in whose verification plans a name is only the end of the one that it means, with the whole names. One that fits

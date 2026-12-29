@@ -1750,7 +1750,7 @@ latest = { page = "https://www.w3.org/standards/history/css-device-adapt-1/", pa
 [css-device-adapt-1.versions.20160329]
 files = { "spec.html" = "https://www.w3.org/TR/2016/WD-css-device-adapt-1-20160329/" }
 hash = "sha256:9f8a64aa84a35b0dc66007c7c5893a43769b77250626e88dfc0dfa3a7543d62f"
-license = "W3C Software and Document License"
+license = "W3C Document License (its 2015 rules: \"W3C liability, trademark and document use rules apply\")"
 
 [khronos-gles]
 title = "Khronos: OpenGL ES 2.0 and 3.0, and the OpenGL ES Shading Language 1.00 and 3.00"

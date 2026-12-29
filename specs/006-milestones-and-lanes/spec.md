@@ -183,7 +183,7 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 | FR10 | `review: every commit on main was landed by the coordinator` | review |
 | FR11 | `what_lands_was_read` (with `Read-by:`, spec 002 FR11); `review: hand-offs moved to the backup after 30 minutes, corrected texts confirmed` | unit, review |
 | FR12 | `review: each spec's audit commit, read` | review |
-| FR13 | `review: the map names every subsystem of spec 001 FR10 items 1 to 4 and changes with each assignment`; `TODO coverage_prints_every_subsystem_of_the_map` (spec 004 FR25); `review: each status gives every row` | review, unit |
+| FR13 | `review: the map names every subsystem of spec 001 FR10 items 1 to 4 and changes with each assignment`; `the_map_is_read`; `TODO coverage_prints_every_subsystem_of_the_map` (spec 004 FR25); `review: each status gives every row` | review, unit |
 
 ## Decision log
 

@@ -22,9 +22,11 @@ mod lake;
 mod layout;
 mod lean;
 mod literals;
+mod map;
 mod modules;
 mod own_comparisons;
 mod own_suites;
+mod pin;
 mod processes;
 mod public_check;
 mod replay;
@@ -35,6 +37,7 @@ mod steps;
 mod stock;
 mod suites;
 mod test_knowledge;
+mod texts;
 mod tree;
 
 use std::process::ExitCode;
@@ -75,6 +78,10 @@ pub const COMMANDS: &[Command] = &[
             Arg::Flag {
                 name: "whole-names",
                 help: "write each theorem and test of a verification plan by its whole name, then check",
+            },
+            Arg::Flag {
+                name: "inputs",
+                help: "say which texts the specs are about and external.toml does not have, and where they are",
             },
         ],
         run: spec_check::spec_check,
@@ -124,6 +131,11 @@ pub const COMMANDS: &[Command] = &[
             VERSIONS,
             Arg::Flag { name: "verify", help: "check what is there against the pins, without the network" },
             Arg::Flag { name: "latest", help: "compare every default with its latest published version" },
+            Arg::Flag {
+                name: "pin",
+                help: "write entries for texts that external.toml does not have, at their newest versions, by their \
+                       addresses or by the numbers of the specs that name them",
+            },
             Arg::Value {
                 name: "sub-project",
                 value: "name",

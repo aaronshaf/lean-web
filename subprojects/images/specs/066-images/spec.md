@@ -30,7 +30,7 @@ Each is pinned at its latest published version (spec 003 FR7).
 | RFC 9649, RFC 6386 | WebP's container, animation and canvas assembly, alpha, lossless bitstream; VP8's key frames | FR4 |
 | AVIF 1.2, HEIF and MIAF (ISO/IEC 23008-12, 23000-22), ISOBMFF (ISO/IEC 14496-12), AV1-ISOBMFF | items, properties, layered items, sequences, auxiliary and derived items, groups, brands, profiles, required boxes | FR5 |
 | ISO/IEC 18181-1 to -4 | JPEG XL's codestream, file format, conformance and reference software | FR16 |
-| Microsoft's `BITMAPFILEHEADER`, `BITMAPINFOHEADER`, `BITMAPV4HEADER` and `BITMAPV5HEADER`, and the file structures of icons and cursors | every header and compression browsers accept | FR6 |
+| Microsoft's documentation (`win32-docs`, `sdk-api`): `BITMAPFILEHEADER`, `BITMAPINFOHEADER`, `BITMAPV4HEADER` and `BITMAPV5HEADER`, and the file structures of icons and cursors | every header and compression browsers accept | FR6 |
 | Exif (CIPA DC-008), ICC.1, XMP, CIPA DC-007 (multi-picture), ISO 21496-1 (gain maps) | where each format keeps them, and what of them changes pixels or sizes | FR7, FR13 |
 | MIME Sniffing | the image type patterns (§6.1), sniffing in an image context (§8.2) | FR11 |
 | HTML | preparing an image for presentation (§4.8.4.3.6), images as sources of a canvas (§4.12.5.1.9), serializing bitmaps to a file (§4.12.5.5), `ImageBitmap` (§8.11.2) | FR7, FR12, FR14 |
