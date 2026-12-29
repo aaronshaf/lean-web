@@ -41,7 +41,19 @@ pub fn print(arguments: &[String]) -> Result<()> {
     for (name, directory) in inputs {
         ensure!(name == TEXT, "`{name}` is no text that this program reads");
         let known = Known::read(Path::new("."), &version(&directory)?)?;
-        for (unit, open) in units(&pages(&directory)?, &known)? {
+        let pages = pages(&directory)?;
+        let found = units(&pages, &known)?;
+        if !is_of_sentences {
+            let mut read: BTreeMap<_, _> =
+                pages.iter().map(|page| (format!("{}.md", page.name), 0)).collect();
+            for (Unit { unit, .. }, _) in &found {
+                // `gvar#processing`, `gvar/'gvar' header`
+                let page = unit.split(['#', '/']).next().unwrap_or_default();
+                *read.get_mut(&format!("{page}.md")).with_context(|| format!("`{unit}` is of no page"))? += 1;
+            }
+            writeln!(out, "{}", units::read_line(TEXT, &read))?;
+        }
+        for (unit, open) in found {
             match is_of_sentences {
                 true => open.open.iter().try_for_each(|sentence| writeln!(out, "{sentence}"))?,
                 false => writeln!(out, "{}", unit.line()?)?,
