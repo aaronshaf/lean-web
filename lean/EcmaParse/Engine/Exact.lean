@@ -172,7 +172,7 @@ theorem mark_some {org A : Nat} : ∀ {ss ss' : Seen}, mark org A ss = some ss' 
 /-- The item of a predicted production of which nothing is matched yet. These are not kept: `mask`
 stands for them. -/
 def Plain (C : CG) (i mask : Nat) (θ : Thread) : Prop :=
-  ∃ q, mask.testBit q.lhs = true ∧ q ∈ C.prodsOf q.lhs ∧ CG.plain C.tail q = true ∧
+  ∃ q, mask.testBit q.lhs = true ∧ q ∈ C.prodsOf q.lhs ∧ CG.plain q = true ∧
     θ = fresh q q.lhs i
 
 variable {C : CG} {I : Input} {goals : List Nat}
@@ -180,9 +180,9 @@ variable {C : CG} {I : Input} {goals : List Nat}
 /-- `c` holds exactly the items at boundary `i` that wait for a nonterminal. -/
 structure ColRight (C : CG) (I : Input) (goals : List Nat) (i : Nat) (c : Col) : Prop where
   wait : ∀ θ ∈ c.wait, Item C I goals i θ ∧
-    ∃ A rest, θ.rest = .n A :: rest ∧ C.isTail A rest = false
+    ∃ A rest, θ.rest = .n A :: rest ∧ θ.isTail C A rest = false
   mask : ∀ A, c.mask.testBit A = true → ∀ q ∈ C.prodsOf A, Item C I goals i (fresh q A i)
-  all : ∀ θ A rest, Item C I goals i θ → θ.rest = .n A :: rest → C.isTail A rest = false →
+  all : ∀ θ A rest, Item C I goals i θ → θ.rest = .n A :: rest → θ.isTail C A rest = false →
     θ ∈ c.wait ∨ Plain C i c.mask θ
 
 /-- `s` holds exactly the items at boundary `i`, and at most one complete instance of each
@@ -206,7 +206,7 @@ structure Inv (C : CG) (I : Input) (goals : List Nat) (cols : Tab Col) (i : Nat)
     (P : Thread → Prop) (todo : List Thread) (s : Cur) : Prop where
   item : ∀ θ, P θ ∨ θ ∈ todo → Item C I goals i θ
   mask : ∀ A, s.mask.testBit A = true → ∀ q ∈ C.prodsOf A, Item C I goals i (fresh q A i)
-  wait : ∀ θ, θ ∈ s.wait ↔ P θ ∧ ∃ A rest, θ.rest = .n A :: rest ∧ C.isTail A rest = false
+  wait : ∀ θ, θ ∈ s.wait ↔ P θ ∧ ∃ A rest, θ.rest = .n A :: rest ∧ θ.isTail C A rest = false
   scan : ∀ θ, θ ∈ s.scan ↔ P θ ∧ ∃ a rest, θ.rest = .t a :: rest
   done : ∀ d, d ∈ s.done ↔ ∃ θ, P θ ∧ θ.rest = [] ∧ d = ⟨θ.org, θ.nt, θ.tree⟩
   uniq : ∀ d ∈ s.done, ∀ d' ∈ s.done, d.org = d'.org → d.nt = d'.nt → d = d'
@@ -215,14 +215,14 @@ structure Inv (C : CG) (I : Input) (goals : List Nat) (cols : Tab Col) (i : Nat)
     P (θ.step rest (.raw r)) ∨ θ.step rest (.raw r) ∈ todo
   z : ∀ θ, P θ → ∀ c rest, θ.rest = .z c :: rest → I.zw i c (θ.kids.map Kid.full) →
     P (θ.skip rest) ∨ θ.skip rest ∈ todo
-  into : ∀ θ, P θ → ∀ A rest, θ.rest = .n A :: rest → C.isTail A rest = true →
+  into : ∀ θ, P θ → ∀ A rest, θ.rest = .n A :: rest → θ.isTail C A rest = true →
     ∀ q ∈ C.prodsOf A, P (θ.into q) ∨ θ.into q ∈ todo
-  call : ∀ θ, P θ → ∀ A rest, θ.rest = .n A :: rest → C.isTail A rest = false →
+  call : ∀ θ, P θ → ∀ A rest, θ.rest = .n A :: rest → θ.isTail C A rest = false →
     s.mask.testBit A = true
   ret : ∀ θ, P θ → θ.rest = [] → ∀ θ' ∈ returns C cols θ.org θ.nt θ.tree [], P θ' ∨ θ' ∈ todo
   closed : ∀ A, s.mask.testBit A = true → ∀ q ∈ C.prodsOf A, ∀ D,
-    CG.firstN C.tail q = some D → s.mask.testBit D = true
-  spec : ∀ A, s.mask.testBit A = true → ∀ q ∈ C.prodsOf A, CG.plain C.tail q = false →
+    CG.firstN q = some D → s.mask.testBit D = true
+  spec : ∀ A, s.mask.testBit A = true → ∀ q ∈ C.prodsOf A, CG.plain q = false →
     P (fresh q A i) ∨ fresh q A i ∈ todo
 
 /-- Matching something moves on: a derivation never ends before it starts, and one that matches an
@@ -245,9 +245,14 @@ theorem Der.lt {A j i : Nat} {t : Raw} (hC : C.Ok) (h : Der C I A j i t) : j < i
 theorem Item.org_lt {i : Nat} {θ : Thread} (hC : C.Ok) (h : Item C I goals i θ)
     (hr : θ.rest = []) : θ.org < i := Der.lt hC (h.der hr)
 
-theorem plain_rest {q : Prod} {tail : Nat} (h : CG.plain tail q = true) :
-    (∃ a rest, q.rhs = .t a :: rest) ∨
-    (∃ A rest, q.rhs = .n A :: rest ∧ CG.firstN tail q = some A) := by
+theorem firstN_iff {q : Prod} {A : Nat} : CG.firstN q = some A ↔ ∃ rest, q.rhs = .n A :: rest := by
+  unfold CG.firstN
+  split
+  · rename_i B rest hr; rw [hr]; simp
+  · rename_i hn; simp only [reduceCtorEq, false_iff, not_exists]; exact hn A
+
+theorem plain_rest {q : Prod} (h : CG.plain q = true) :
+    (∃ a rest, q.rhs = .t a :: rest) ∨ (∃ A rest, q.rhs = .n A :: rest) := by
   simp only [CG.plain, Bool.or_eq_true] at h
   rcases h with h | h
   · simp only [CG.firstT] at h
@@ -255,29 +260,7 @@ theorem plain_rest {q : Prod} {tail : Nat} (h : CG.plain tail q = true) :
     · rename_i a rest hr; exact .inl ⟨a, rest, hr⟩
     · simp at h
   · obtain ⟨A, hA⟩ := Option.isSome_iff_exists.mp h
-    refine .inr ⟨A, ?_⟩
-    have hA' := hA
-    simp only [CG.firstN] at hA'
-    split at hA'
-    · rename_i B rest hr
-      split at hA'
-      · simp at hA'
-      · cases hA'; exact ⟨rest, hr, hA⟩
-    · simp at hA'
-
-theorem firstN_eq {q : Prod} {A : Nat} {rest : List Sym} (hr : q.rhs = .n A :: rest)
-    (h : C.isTail A rest = false) : CG.firstN C.tail q = some A := by
-  simp only [CG.firstN, hr]
-  simp only [CG.isTail] at h
-  simp [h]
-
-theorem not_tail_of_firstN {q : Prod} {A : Nat} {rest : List Sym} (hr : q.rhs = .n A :: rest)
-    {D : Nat} (h : CG.firstN C.tail q = some D) : D = A ∧ C.isTail A rest = false := by
-  simp only [CG.firstN, hr] at h
-  simp only [CG.isTail]
-  split at h
-  · simp at h
-  · rename_i hn; cases h; exact ⟨rfl, by simpa using hn⟩
+    exact .inr ⟨A, firstN_iff.mp hA⟩
 
 theorem mem_returns {cols : Tab Col} {org A : Nat} {t : Kid} {acc : List Thread} {θ' : Thread} :
     θ' ∈ returns C cols org A t acc ↔ θ' ∈ acc ∨ θ' ∈ returns C cols org A t [] := by
@@ -304,14 +287,9 @@ theorem returns_item (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C
   simp only [returns, hc, mem_pastN, mem_pastFirst, List.not_mem_nil, false_or] at hm
   rcases hm with ⟨q, hq, hb, rfl⟩ | ⟨θ'', hw, rest, hr', rfl⟩
   · obtain ⟨hq, hf⟩ := (hC.startN _ _).mp hq
-    have hf' := hf
-    simp only [CG.firstN] at hf'
-    split at hf'
-    · rename_i B rest hrhs
-      obtain ⟨rfl, ht⟩ := not_tail_of_firstN hrhs hf
-      have := Item.ret h hr (right.mask _ hb q hq) (θ' := fresh q q.lhs θ.org) hrhs ht
-      rw [hrhs]; exact this
-    · simp at hf'
+    obtain ⟨rest, hrhs⟩ := firstN_iff.mp hf
+    have := Item.ret h hr (right.mask _ hb q hq) (θ' := fresh q q.lhs θ.org) hrhs fresh_isTail
+    rw [hrhs]; exact this
   · obtain ⟨hi, A, rest', hr'', ht⟩ := right.wait θ'' hw
     rw [hr'] at hr''; cases hr''
     exact .ret h hr hi hr' ht
@@ -320,14 +298,14 @@ theorem returns_item (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C
 theorem returns_all (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I goals i cols)
     {θ θ' : Thread} {rest : List Sym} (h : Item C I goals i θ) (hr : θ.rest = [])
     (h' : Item C I goals θ.org θ') (hr' : θ'.rest = .n θ.nt :: rest)
-    (ht : C.isTail θ.nt rest = false) :
+    (ht : θ'.isTail C θ.nt rest = false) :
     θ'.step rest θ.tree ∈ returns C cols θ.org θ.nt θ.tree [] := by
   obtain ⟨c, hc, right⟩ := hcols θ.org (Item.org_lt hC h hr)
   simp only [returns, hc, mem_pastN, mem_pastFirst, List.not_mem_nil, false_or]
   rcases right.all θ' _ rest h' hr' ht with hw | ⟨q, hb, hq, _, rfl⟩
   · exact .inr ⟨θ', hw, rest, hr', rfl⟩
   · have hr' : q.rhs = .n θ.nt :: rest := hr'
-    refine .inl ⟨q, (hC.startN _ _).mpr ⟨hq, firstN_eq hr' ht⟩, hb, ?_⟩
+    refine .inl ⟨q, (hC.startN _ _).mpr ⟨hq, firstN_iff.mpr ⟨_, hr'⟩⟩, hb, ?_⟩
     rw [hr']; rfl
 
 /-- Working off one item `θ`: what has to be shown for `Inv` to hold again. -/
@@ -337,21 +315,21 @@ theorem Inv.work {cols : Tab Col} {i : Nat} {P : Thread → Prop} {θ : Thread} 
     (mono : ∀ A, s.mask.testBit A = true → s₁.mask.testBit A = true)
     (mask : ∀ A, s₁.mask.testBit A = true → ∀ q ∈ C.prodsOf A, Item C I goals i (fresh q A i))
     (wait : ∀ x, x ∈ s₁.wait ↔ x ∈ s.wait ∨
-      (x = θ ∧ ∃ A rest, θ.rest = .n A :: rest ∧ C.isTail A rest = false))
+      (x = θ ∧ ∃ A rest, θ.rest = .n A :: rest ∧ θ.isTail C A rest = false))
     (scan : ∀ x, x ∈ s₁.scan ↔ x ∈ s.scan ∨ (x = θ ∧ ∃ a rest, θ.rest = .t a :: rest))
     (done : ∀ d, d ∈ s₁.done ↔ d ∈ s.done ∨ (θ.rest = [] ∧ d = ⟨θ.org, θ.nt, θ.tree⟩))
     (uniq : ∀ d ∈ s₁.done, ∀ d' ∈ s₁.done, d.org = d'.org → d.nt = d'.nt → d = d')
     (seen : ∀ o A, (seenAt o s₁.seen).testBit A = true ↔ ∃ d ∈ s₁.done, d.org = o ∧ d.nt = A)
     (e : ∀ r rest, θ.rest = .e r :: rest → θ.step rest (.raw r) ∈ todo')
     (z : ∀ c rest, θ.rest = .z c :: rest → I.zw i c (θ.kids.map Kid.full) → θ.skip rest ∈ todo')
-    (into : ∀ A rest, θ.rest = .n A :: rest → C.isTail A rest = true →
+    (into : ∀ A rest, θ.rest = .n A :: rest → θ.isTail C A rest = true →
       ∀ q ∈ C.prodsOf A, θ.into q ∈ todo')
-    (call : ∀ A rest, θ.rest = .n A :: rest → C.isTail A rest = false → s₁.mask.testBit A = true)
+    (call : ∀ A rest, θ.rest = .n A :: rest → θ.isTail C A rest = false → s₁.mask.testBit A = true)
     (ret : θ.rest = [] → ∀ θ' ∈ returns C cols θ.org θ.nt θ.tree [], θ' ∈ todo')
     (closed : ∀ A, s₁.mask.testBit A = true → ∀ q ∈ C.prodsOf A, ∀ D,
-      CG.firstN C.tail q = some D → s₁.mask.testBit D = true)
+      CG.firstN q = some D → s₁.mask.testBit D = true)
     (spec : ∀ A, s₁.mask.testBit A = true → s.mask.testBit A = false → ∀ q ∈ C.prodsOf A,
-      CG.plain C.tail q = false → fresh q A i ∈ todo') :
+      CG.plain q = false → fresh q A i ∈ todo') :
     Inv C I goals cols i (fun x => P x ∨ x = θ) todo' s₁ := by
   have k : ∀ {x : Thread}, P x ∨ x ∈ θ :: todo → (P x ∨ x = θ) ∨ x ∈ todo' := by
     intro x hx
@@ -423,16 +401,11 @@ theorem Inv.work {cols : Tab Col} {i : Nat} {P : Thread → Prop} {θ : Thread} 
 
 /-- Everything that `preOf` predicts for a nonterminal is an item where one waits for it. -/
 theorem called_items (hC : C.Ok) {i A : Nat} {θ : Thread} {rest : List Sym} (hθ : Item C I goals i θ) (hr : θ.rest = .n A :: rest)
-    (ht : C.isTail A rest = false) : ∀ B, (C.preOf A).testBit B = true → ∀ q ∈ C.prodsOf B, Item C I goals i (fresh q B i) := by
+    (ht : θ.isTail C A rest = false) : ∀ B, (C.preOf A).testBit B = true → ∀ q ∈ C.prodsOf B, Item C I goals i (fresh q B i) := by
   refine hC.pre_ind A (fun B => ∀ q ∈ C.prodsOf B, Item C I goals i (fresh q B i)) (fun q hq => .call hθ hr ht hq) ?_
   intro B hB q hq D hD q' hq'
-  have hf := hD
-  simp only [CG.firstN] at hf
-  split at hf
-  · rename_i E rest' hrhs
-    obtain ⟨rfl, ht'⟩ := not_tail_of_firstN hrhs hD
-    exact .call (hB q hq) hrhs ht' hq'
-  · simp at hf
+  obtain ⟨rest', hrhs⟩ := firstN_iff.mp hD
+  exact .call (hB q hq) hrhs fresh_isTail hq'
 
 /-- `close` keeps the invariant and works everything off. -/
 theorem close_inv (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I goals i cols)
@@ -574,7 +547,7 @@ theorem close_inv (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I 
           · intro A h h'; exact (same h h').elim
         | n A =>
           simp only [close, hr] at h
-          by_cases ht : C.isTail A rest = true
+          by_cases ht : θ.isTail C A rest = true
           · simp only [ht] at h
             have sub : ∀ x ∈ todo, x ∈ startInto θ (C.prodsOf A) todo :=
               fun x hx => mem_startInto.mpr (.inl hx)
@@ -600,7 +573,7 @@ theorem close_inv (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I 
             · intro B rest' h h'; rw [hr] at h; cases h; rw [ht] at h'; cases h'
             · intro h; rw [hr] at h; cases h
             · intro A h h'; exact (same h h').elim
-          · have ht : C.isTail A rest = false := by simpa using ht
+          · have ht : θ.isTail C A rest = false := by simpa using ht
             simp only [ht] at h
             have sub : ∀ x ∈ todo, x ∈ start s.mask i (C.specOf A) todo :=
               fun x hx => mem_start.mpr (.inl hx)
@@ -654,7 +627,7 @@ theorem close_inv (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I 
 with that symbol. -/
 theorem plain_nonempty {i mask : Nat} {θ : Thread} (h : Plain C i mask θ) : θ.rest ≠ [] := by
   obtain ⟨q, _, _, hp, rfl⟩ := h
-  rcases plain_rest hp with ⟨a, rest, hr⟩ | ⟨A, rest, hr, _⟩ <;>
+  rcases plain_rest hp with ⟨a, rest, hr⟩ | ⟨A, rest, hr⟩ <;>
     (show q.rhs ≠ []; rw [hr]; simp)
 
 /-- When everything is worked off, every item is there: worked off, or one that `mask` stands for.
@@ -669,17 +642,17 @@ theorem Inv.all (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I go
   have first : ∀ A, s.mask.testBit A = true → ∀ q ∈ C.prodsOf A,
       P (fresh q A i) ∨ Plain C i s.mask (fresh q A i) := by
     intro A hA q hq
-    cases hp : CG.plain C.tail q with
+    cases hp : CG.plain q with
     | true =>
       have hl := hC.lhs A q hq
       exact .inr ⟨q, by rw [hl]; exact hA, by rw [hl]; exact hq, hp, by rw [hl]⟩
     | false => exact .inl ((inv.spec A hA q hq hp).resolve_right (by simp))
   -- a nonterminal that an item waits for is predicted
   have called : ∀ θ A rest, P θ ∨ Plain C i s.mask θ → θ.rest = .n A :: rest →
-      C.isTail A rest = false → s.mask.testBit A = true := by
+      θ.isTail C A rest = false → s.mask.testBit A = true := by
     rintro θ A rest (h | ⟨q, hb, hq, hp, rfl⟩) hr ht
     · exact inv.call θ h A rest hr ht
-    · exact inv.closed _ hb q hq A (firstN_eq hr ht)
+    · exact inv.closed _ hb q hq A (firstN_iff.mpr ⟨_, hr⟩)
   suffices key : ∀ j θ, Item C I goals j θ → j = i → P θ ∨ Plain C i s.mask θ from
     fun θ h => key i θ h rfl
   intro j θ h
@@ -692,24 +665,20 @@ theorem Inv.all (hC : C.Ok) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I go
     · exact .inl ((inv.e _ h _ _ hr).resolve_right (by simp))
     · exfalso
       have hr : q.rhs = _ := hr
-      rcases plain_rest hp with ⟨_, _, hr'⟩ | ⟨_, _, hr', _⟩ <;> rw [hr'] at hr <;> cases hr
+      rcases plain_rest hp with ⟨_, _, hr'⟩ | ⟨_, _, hr'⟩ <;> rw [hr'] at hr <;> cases hr
   | z _ hr hz ih =>
     intro e; subst e
     rcases ih rfl with h | ⟨q, _, _, hp, rfl⟩
     · exact .inl ((inv.z _ h _ _ hr hz).resolve_right (by simp))
     · exfalso
       have hr : q.rhs = _ := hr
-      rcases plain_rest hp with ⟨_, _, hr'⟩ | ⟨_, _, hr', _⟩ <;> rw [hr'] at hr <;> cases hr
+      rcases plain_rest hp with ⟨_, _, hr'⟩ | ⟨_, _, hr'⟩ <;> rw [hr'] at hr <;> cases hr
   | call _ hr ht hq ih => intro e; subst e; exact first _ (called _ _ _ (ih rfl) hr ht) _ hq
   | tcall _ hr ht hq ih =>
     intro e; subst e
     rcases ih rfl with h | ⟨q, _, _, hp, rfl⟩
     · exact .inl ((inv.into _ h _ _ hr ht _ hq).resolve_right (by simp))
-    · exfalso
-      have hr : q.rhs = _ := hr
-      rcases plain_rest hp with ⟨_, _, hr'⟩ | ⟨_, _, hr', hf⟩ <;> rw [hr'] at hr <;> cases hr
-      have := (not_tail_of_firstN hr' hf).2
-      rw [ht] at this; cases this
+    · rw [fresh_isTail] at ht; cases ht
   | ret h hr h' hr' ht ih _ =>
     intro e; subst e
     rcases ih rfl with hp | hp
@@ -802,8 +771,8 @@ theorem Inv.start {cols : Tab Col} {i : Nat} {todo : List Thread} {mask : Nat}
     (item : ∀ θ ∈ todo, Item C I goals i θ)
     (hmask : ∀ A, mask.testBit A = true → ∀ q ∈ C.prodsOf A, Item C I goals i (fresh q A i))
     (closed : ∀ A, mask.testBit A = true → ∀ q ∈ C.prodsOf A, ∀ D,
-      CG.firstN C.tail q = some D → mask.testBit D = true)
-    (spec : ∀ A, mask.testBit A = true → ∀ q ∈ C.prodsOf A, CG.plain C.tail q = false →
+      CG.firstN q = some D → mask.testBit D = true)
+    (spec : ∀ A, mask.testBit A = true → ∀ q ∈ C.prodsOf A, CG.plain q = false →
       fresh q A i ∈ todo) :
     Inv C I goals cols i (fun _ => False) todo (.start mask) where
   item := fun θ h => item θ (h.resolve_left id)
@@ -824,7 +793,7 @@ theorem Inv.start {cols : Tab Col} {i : Nat} {todo : List Thread} {mask : Nat}
 theorem goals_spec (hC : C.Ok) : ∀ (As : List Nat),
     (∀ B, (St.goals C As).2.testBit B = true ↔ ∃ A ∈ As, (C.preOf A).testBit B = true) ∧
     (∀ θ ∈ (St.goals C As).1, ∃ A ∈ As, ∃ q ∈ C.specOf A, θ = fresh q q.lhs 0) ∧
-    (∀ B, (St.goals C As).2.testBit B = true → ∀ q ∈ C.prodsOf B, CG.plain C.tail q = false →
+    (∀ B, (St.goals C As).2.testBit B = true → ∀ q ∈ C.prodsOf B, CG.plain q = false →
       fresh q B 0 ∈ (St.goals C As).1) := by
   intro As
   induction As with
@@ -864,13 +833,8 @@ theorem goal_items (hC : C.Ok) {A : Nat} (hA : A ∈ goals) : ∀ B, (C.preOf A)
     Item C I goals 0 (fresh q B 0) := by
   refine hC.pre_ind A (fun B => ∀ q ∈ C.prodsOf B, Item C I goals 0 (fresh q B 0)) (fun q hq => .goal hA hq) ?_
   intro B hB q hq D hD q' hq'
-  have hf := hD
-  simp only [CG.firstN] at hf
-  split at hf
-  · rename_i E rest' hrhs
-    obtain ⟨rfl, ht'⟩ := not_tail_of_firstN hrhs hD
-    exact .call (hB q hq) hrhs ht' hq'
-  · simp at hf
+  obtain ⟨rest', hrhs⟩ := firstN_iff.mp hD
+  exact .call (hB q hq) hrhs fresh_isTail hq'
 
 /-- The columns with the current one stored are right. -/
 theorem Right.cols_set {s : St} (right : s.Right C I goals) (fit : s.i + 1 < 2 ^ Tab.depth) :

@@ -77,8 +77,8 @@ theorem asi_more_cases :
     inserted u%"do x; while(y) z" = some [14, 16] := by
   decide +kernel
 
-/-- The nonterminals of the syntactic grammar whose instances in last position are tail calls (`CG.isTail`), among those that these
-texts are parsed with. -/
+/-- The nonterminals of the syntactic grammar that are right-recursive, so that calls between them are tail calls (`Thread.isTail`), among
+those that these texts are parsed with. -/
 def tailCalls (nts : List Name) : Option (List Name) :=
   allSome (fun nt => (source.X.instId nt 0).map fun A => (nt, source.C.tail.testBit A)) nts |>.map fun ts =>
     (ts.filter (·.2)).map (·.1)
@@ -93,6 +93,54 @@ theorem chains_are_tail_calls :
     tailCalls chains = some chains ∧
     tailCalls [n%"MemberExpression", n%"VariableDeclarationList", n%"Block", n%"ObjectLiteral", n%"ClassBody",
       n%"LogicalORExpression", n%"VariableStatement"] = some [] := by
+  decide +kernel
+
+/-- The state after all tokens of a text, which need not be a whole script. -/
+def after (src : Utf16) (P : Parser := source) : Option Work :=
+  let text := decode 0 src.units
+  match P.X.instId n%"Script" 0 with
+  | none => none
+  | some A => match P.start? A P.goals.hashbang text with
+    | .ok w => go P w text
+    | _ => none
+where
+  /-- Read on; every token has a code point. -/
+  go (P : Parser) (w : Work) : List Ch → Option Work
+    | [] => some w
+    | _ :: f => match P.nextToken true w with
+      | .ok (.fin _) => some w
+      | .ok (.tok _ src m _) => match P.push w (Token.source src m.st.i) (P.tokenTerms P.toks src m.st) with
+        | some (.ok w) => go P w f
+        | _ => none
+      | _ => none
+
+/-- How many items there are after a text: those that wait for a nonterminal, and those that read a token. -/
+def items (src : Utf16) : Option (Nat × Nat) := (after src).map fun w => (w.st.cur.wait.length, w.st.cur.scan.length)
+
+/-- spec 015 FR17: where a statement or an expression may begin, their productions are no items: `Col.mask` stands for them. Nested blocks and
+long lists of arguments take memory for every item. -/
+theorem few_items_where_something_begins :
+    items u%"" = some (1, 0) ∧ items u%"{" = some (2, 1) ∧ items u%"{{{{" = some (2, 1) ∧ items u%"function f(){" = some (2, 1) ∧
+    items u%"var a=" = some (1, 0) ∧ items u%"f(1," = some (1, 2) ∧ items u%"[" = some (6, 1) := by
+  decide +kernel
+
+/-- A text with a chain in it, once and three times as long, and how many items there are at its end: those that wait for a nonterminal, those that
+read a token, and those that are finished. -/
+def chainItems (P : Parser) : List (Option (Nat × Nat × Nat) × Option (Nat × Nat × Nat)) :=
+  [(u%"a=a", u%"a=a=a=a"), (u%"a=>a", u%"a=>a=>a=>a"), (u%"a?b:a", u%"a?b:a?b:a?b:a"), (u%"a**a", u%"a**a**a**a"),
+    (u%"if(a);else ;", u%"if(a);else if(a);else if(a);else ;"), (u%"while(a);", u%"while(a)while(a)while(a);")].map
+      fun (once, thrice) => (count once, count thrice)
+where
+  count (src : Utf16) := (after src P).map fun w => (w.st.cur.wait.length, w.st.cur.scan.length, w.st.cur.done.length)
+
+/-- spec 015 FR17, FR4: where a chain ends, no level of it is left: one that is three times as long has as many items there. -/
+theorem chains_have_as_many_items : (chainItems source).all fun (once, thrice) => once.isSome && decide (once = thrice) := by
+  decide +kernel
+
+/-- spec 015 FR17, spec 005 FR13: without tail calls each of these chains leaves items for every level. -/
+theorem chains_without_tail_calls :
+    (chainItems { source with C := { source.C with tail := 0 } }).all fun (once, thrice) =>
+      once.isSome && thrice.isSome && decide (once ≠ thrice) := by
   decide +kernel
 
 /-- spec 015 FR1, FR10: which goal symbol reads a `/` or a `}` depends on what the grammar permits there, also

@@ -77,6 +77,25 @@ def kept (tail n : Nat) : Option Nat :=
 of items does not grow with the length of the input, without them it does. -/
 example : kept 1 40 = kept 1 4 ∧ kept 0 40 ≠ kept 0 4 := by decide +kernel
 
+/-- `S : 1 L` with the `L` of `list`: a nonterminal that is not recursive ends with one that is. -/
+def before : Option CG := CG.build [
+  ⟨0, 0, 0, [.t 5, .n 0]⟩, ⟨0, 1, 0, [.t 5]⟩, ⟨0, 2, 0, [.t 6, .n 0]⟩, ⟨0, 3, 0, [.t 6]⟩, ⟨1, 4, 0, [.t 1, .n 0]⟩] 1
+
+/-- The numbers of items that wait for something, and that read something, after `as`. -/
+def items (C : Option CG) (goal : Nat) (as : List Nat) : Option (Nat × Nat) :=
+  match C with
+  | none => none
+  | some C => match St.init C [goal] fun _ _ => true with
+    | .ok s => match St.feedAll C (fun _ _ _ => true) (as.map tok) s with
+      | some (.ok s) => some (s.cur.wait.length, s.cur.scan.length)
+      | _ => none
+    | _ => none
+
+/-- spec 015 FR17: where a list may begin, only the production that asked for it is an item, and all of the list's are in `Col.mask`: `S : 1 L` is
+no tail call. In the list `L : 5 L` is one, which takes an item for each production of the `L` that comes next, and no more after more of them. -/
+example : items before 1 [1] = some (1, 0) ∧ items before 1 [1, 5] = some (0, 4) ∧ items before 1 [1, 5, 6, 5, 6] = some (0, 4) ∧
+    parse before 1 [1, 5, 6] = .tree [104, 1, 100, 5, 103, 6, 99, 99, 99] := by decide +kernel
+
 /-- spec 015 FR3: with two derivations the engine says so, and returns neither.
 `S : S S | 7` over `7 7 7`. -/
 example : parse (CG.build [⟨0, 0, 0, [.n 0, .n 0]⟩, ⟨0, 1, 0, [.t 7]⟩] 0) 0 [7, 7, 7] = .ambiguous ∧

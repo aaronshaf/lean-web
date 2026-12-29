@@ -62,7 +62,8 @@ structure CG where
   startT : Tab (List Prod)
   /-- For each nonterminal, the productions that start with it. -/
   startN : Tab (List Prod)
-  /-- The nonterminals whose instances in last position are tail calls. -/
+  /-- The nonterminals that can end with an instance of themselves, directly or through others: right recursion. Calls between them are
+  tail calls (`Thread.isTail`). -/
   tail   : Nat
   /-- The numbers of the nonterminals are below this one. -/
   size   : Nat
@@ -75,8 +76,8 @@ namespace CG
 /-- The productions of `A`. -/
 def prodsOf (C : CG) (A : Nat) : List Prod := (C.prods.get? A).getD []
 
-/-- Is `n A` followed by `rest` a tail call? -/
-def isTail (C : CG) (A : Nat) (rest : List Sym) : Bool := rest.isEmpty && C.tail.testBit A
+/-- Can `n A` followed by `rest` be a tail call? `Thread.isTail` says when it is one. -/
+def mayTail (C : CG) (A : Nat) (rest : List Sym) : Bool := rest.isEmpty && C.tail.testBit A
 
 end CG
 

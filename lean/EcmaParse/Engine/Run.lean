@@ -141,7 +141,7 @@ def close (C : CG) (cols : Tab Col) (zw : Nat → List Kid → Bool) (i : Nat) :
       | true => close C cols zw i f (θ.skip rest :: todo) s
       | false => close C cols zw i f todo s
     | .n A :: rest =>
-      match C.isTail A rest with
+      match θ.isTail C A rest with
       | true => close C cols zw i f (startInto θ (C.prodsOf A) todo) s
       | false =>
         close C cols zw i f (start s.mask i (C.specOf A) todo)

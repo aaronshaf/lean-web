@@ -83,7 +83,7 @@ def union (rank : Tab Nat) (A : Nat) : List Prod → Option Nat
     match union rank A qs with
     | none => none
     | some m =>
-      match CG.firstN C.tail q with
+      match CG.firstN q with
       | none => some m
       | some D =>
         if Nat.beq D A then some m
@@ -96,7 +96,7 @@ def pre (rank : Tab Nat) (A : Nat) : Bool :=
   match union C rank A (C.prodsOf A) with
   | some m => Nat.beq m (C.preOf A)
   | none =>
-    match CG.closePre C.prods C.tail (2 ^ 30) [A] (1 <<< A) with
+    match CG.closePre C.prods (2 ^ 30) [A] (1 <<< A) with
     | some m => Nat.beq m (C.preOf A)
     | none => false
 
@@ -115,8 +115,8 @@ nonterminals. -/
 def nonterminal (rank : Tab Nat) (N A : Nat) : Bool :=
   pre C rank A && (C.prodsOf A).all fun q =>
     (match CG.firstT q with | some a => isIn q (C.startsT a) | none => true) &&
-    (match CG.firstN C.tail q with | some B => isIn q (C.startsN B) | none => true) &&
-    (CG.plain C.tail q || range (fun B => !(C.preOf B).testBit A || isIn q (C.specOf B)) N 0) &&
+    (match CG.firstN q with | some B => isIn q (C.startsN B) | none => true) &&
+    (CG.plain q || range (fun B => !(C.preOf B).testBit A || isIn q (C.specOf B)) N 0) &&
     costs C q.rhs
 
 /-- The tables hold nothing about other nonterminals. -/
@@ -131,12 +131,12 @@ def startT : Bool :=
 /-- Nothing else is in the table of the productions by their first nonterminal. -/
 def startN : Bool :=
   C.startN.all fun A qs => Nat.ble qs.length C.most && qs.all fun q =>
-    (match CG.firstN C.tail q with | some B => Nat.beq B A | none => false) && isIn q (C.prodsOf q.lhs)
+    (match CG.firstN q with | some B => Nat.beq B A | none => false) && isIn q (C.prodsOf q.lhs)
 
 /-- Nothing else is in the table of the productions that need an item of their own. -/
 def spec : Bool :=
   C.spec.all fun A qs => Nat.ble qs.length C.most && qs.all fun q =>
-    (C.preOf A).testBit q.lhs && !CG.plain C.tail q && isIn q (C.prodsOf q.lhs)
+    (C.preOf A).testBit q.lhs && !CG.plain q && isIn q (C.prodsOf q.lhs)
 
 /-! ## What they show -/
 
@@ -303,17 +303,17 @@ productions of a member start with, and no others. -/
 structure Closure (C : CG) (A m : Nat) : Prop where
   self : m.testBit A = true
   step : ∀ B, m.testBit B = true → ∀ q ∈ C.prodsOf B, ∀ D,
-    CG.firstN C.tail q = some D → m.testBit D = true
+    CG.firstN q = some D → m.testBit D = true
   ind : ∀ P : Nat → Prop, P A →
-    (∀ B, P B → ∀ q ∈ C.prodsOf B, ∀ D, CG.firstN C.tail q = some D → P D) →
+    (∀ B, P B → ∀ q ∈ C.prodsOf B, ∀ D, CG.firstN q = some D → P D) →
     ∀ B, m.testBit B = true → P B
 
 theorem union_spec {rank : Tab Nat} {A : Nat}
     (ih : ∀ D, (rank.get? D).getD 0 < (rank.get? A).getD 0 → Closure C D (C.preOf D)) :
     ∀ {qs : List Prod} {m : Nat}, union C rank A qs = some m → m.testBit A = true ∧
-      (∀ q ∈ qs, ∀ D, CG.firstN C.tail q = some D → D = A ∨
+      (∀ q ∈ qs, ∀ D, CG.firstN q = some D → D = A ∨
         (Closure C D (C.preOf D) ∧ ∀ B, (C.preOf D).testBit B = true → m.testBit B = true)) ∧
-      (∀ B, m.testBit B = true → B = A ∨ ∃ q ∈ qs, ∃ D, CG.firstN C.tail q = some D ∧ D ≠ A ∧
+      (∀ B, m.testBit B = true → B = A ∨ ∃ q ∈ qs, ∃ D, CG.firstN q = some D ∧ D ≠ A ∧
         Closure C D (C.preOf D) ∧ (C.preOf D).testBit B = true) := by
   intro qs
   induction qs with
@@ -329,9 +329,9 @@ theorem union_spec {rank : Tab Nat} {A : Nat}
     · cases h
     · rename_i m' hm
       obtain ⟨u₁, u₂, u₃⟩ := ihq hm
-      have older : ∀ {B}, (B = A ∨ ∃ q ∈ qs, ∃ D, CG.firstN C.tail q = some D ∧ D ≠ A ∧
+      have older : ∀ {B}, (B = A ∨ ∃ q ∈ qs, ∃ D, CG.firstN q = some D ∧ D ≠ A ∧
           Closure C D (C.preOf D) ∧ (C.preOf D).testBit B = true) →
-          B = A ∨ ∃ q' ∈ q :: qs, ∃ D, CG.firstN C.tail q' = some D ∧ D ≠ A ∧
+          B = A ∨ ∃ q' ∈ q :: qs, ∃ D, CG.firstN q' = some D ∧ D ≠ A ∧
             Closure C D (C.preOf D) ∧ (C.preOf D).testBit B = true := by
         rintro B (h | ⟨q', hq', h⟩)
         · exact .inl h

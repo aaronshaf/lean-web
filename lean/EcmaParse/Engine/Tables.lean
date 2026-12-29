@@ -89,15 +89,15 @@ def firstT (q : Prod) : Option Nat :=
   | .t a :: _ => some a
   | _ => none
 
-/-- The nonterminal a production starts with, when that is not a tail call. -/
-def firstN (tail : Nat) (q : Prod) : Option Nat :=
+/-- The nonterminal a production starts with. -/
+def firstN (q : Prod) : Option Nat :=
   match q.rhs with
-  | .n A :: rest => if rest.isEmpty && tail.testBit A then none else some A
+  | .n A :: _ => some A
   | _ => none
 
 /-- Is the production's first item one that the table `pre` stands for? The others get an item of
 their own as soon as their nonterminal is predicted. -/
-def plain (tail : Nat) (q : Prod) : Bool := (firstT q).isSome || (firstN tail q).isSome
+def plain (q : Prod) : Bool := (firstT q).isSome || (firstN q).isSome
 
 /-- The table lookups. -/
 def preOf (C : CG) (A : Nat) : Nat := (C.pre.get? A).getD (1 <<< A)
@@ -119,7 +119,7 @@ def cost (C : CG) : (f : Nat) → List Sym → Option Nat
   | _ + 1, .t _ :: _ => some 1
   | f + 1, .e _ :: rest => (cost C f rest).map (· + 1)
   | f + 1, .z _ :: rest => (cost C f rest).map (· + 1)
-  | f + 1, .n A :: rest => match C.isTail A rest with
+  | f + 1, .n A :: rest => match C.mayTail A rest with
     | true => (sumSome ((C.prodsOf A).map fun q => cost C f q.rhs)).map (· + 1)
     | false => some 1
 
@@ -137,16 +137,16 @@ structure Ok (C : CG) : Prop where
   /-- No production matches nothing. -/
   eats : ∀ A, ∀ q ∈ C.prodsOf A, q.rhs.any Sym.eats = true
   startT : ∀ a q, q ∈ C.startsT a ↔ q ∈ C.prodsOf q.lhs ∧ firstT q = some a
-  startN : ∀ A q, q ∈ C.startsN A ↔ q ∈ C.prodsOf q.lhs ∧ firstN C.tail q = some A
+  startN : ∀ A q, q ∈ C.startsN A ↔ q ∈ C.prodsOf q.lhs ∧ firstN q = some A
   pre_self : ∀ A, (C.preOf A).testBit A = true
   pre_step : ∀ A B, (C.preOf A).testBit B = true → ∀ q ∈ C.prodsOf B, ∀ D,
-    firstN C.tail q = some D → (C.preOf A).testBit D = true
+    firstN q = some D → (C.preOf A).testBit D = true
   /-- `pre` holds nothing else: a property of `A` that steps preserve holds of all of it. -/
   pre_ind : ∀ A (P : Nat → Prop), P A →
-    (∀ B, P B → ∀ q ∈ C.prodsOf B, ∀ D, firstN C.tail q = some D → P D) →
+    (∀ B, P B → ∀ q ∈ C.prodsOf B, ∀ D, firstN q = some D → P D) →
     ∀ B, (C.preOf A).testBit B = true → P B
   spec : ∀ A q, q ∈ C.specOf A ↔
-    (C.preOf A).testBit q.lhs = true ∧ q ∈ C.prodsOf q.lhs ∧ plain C.tail q = false
+    (C.preOf A).testBit q.lhs = true ∧ q ∈ C.prodsOf q.lhs ∧ plain q = false
 
 /-- What the engine relies on to come to an end: the numbers `size` and `most` are right. -/
 structure Tame (C : CG) : Prop where
@@ -156,30 +156,30 @@ structure Tame (C : CG) : Prop where
   startN : ∀ A, (C.startsN A).length ≤ C.most
 
 /-- Add the nonterminal that `q` starts with to the set, and to the work list when it is new. -/
-def grow (tail : Nat) (r : List Nat × Nat) (q : Prod) : List Nat × Nat :=
-  match firstN tail q with
+def grow (r : List Nat × Nat) (q : Prod) : List Nat × Nat :=
+  match firstN q with
   | some D => if r.2.testBit D then r else (D :: r.1, r.2 ||| (1 <<< D))
   | none => r
 
 /-- The closure of a set of nonterminals under `firstN`: `todo` are those in `m` whose productions
 are still to be looked at. -/
-def closePre (prods : Tab (List Prod)) (tail : Nat) : Nat → List Nat → Nat → Option Nat
+def closePre (prods : Tab (List Prod)) : Nat → List Nat → Nat → Option Nat
   | 0, _, _ => none
   | _ + 1, [], m => some m
   | f + 1, A :: todo, m =>
-    let r := (prods.list A).foldl (grow tail) (todo, m)
-    closePre prods tail f r.1 r.2
+    let r := (prods.list A).foldl grow (todo, m)
+    closePre prods f r.1 r.2
 
 /-- `pre` for the given nonterminals. -/
-def preTable (prods : Tab (List Prod)) (tail fuel : Nat) : List Nat → Option (Tab Nat)
+def preTable (prods : Tab (List Prod)) (fuel : Nat) : List Nat → Option (Tab Nat)
   | [] => some .nil
   | A :: As =>
-    match preTable prods tail fuel As with
+    match preTable prods fuel As with
     | none => none
     | some t =>
       if (t.get? A).isSome then some t
       else
-        match closePre prods tail fuel [A] (1 <<< A) with
+        match closePre prods fuel [A] (1 <<< A) with
         | none => none
         | some m => some (t.set A m)
 
@@ -192,25 +192,25 @@ def specTable (pre : Tab Nat) (special : List Prod) : List Nat → Tab (List Pro
     else t.set A (special.filter fun q => ((pre.get? A).getD 0).testBit q.lhs)
 
 /-- What `build` asks of a production: its ids fit in the tables and it matches something. -/
-def fine (tail : Nat) (q : Prod) : Bool :=
+def fine (q : Prod) : Bool :=
   Tab.fits q.lhs && q.rhs.any Sym.eats && ((firstT q).getD 0 |> Tab.fits) &&
-    ((firstN tail q).getD 0 |> Tab.fits)
+    ((firstN q).getD 0 |> Tab.fits)
 
-/-- The compiled grammar with these productions, where instances of the nonterminals in the set
-`tail` in last position are tail calls. `none` when a production cannot be used; `compile` then
+/-- The compiled grammar with these productions, where calls between the nonterminals in the set `tail` are
+tail calls (`Thread.isTail`). `none` when a production cannot be used; `compile` then
 reports it. -/
 def build (ps : List Prod) (tail : Nat) : Option CG :=
-  if ps.all (fine tail) then
+  if ps.all fine then
     let prods := Tab.file (fun q => some q.lhs) ps
     let lhss := ps.map Prod.lhs
-    match preTable prods tail (2 ^ 30) lhss with
+    match preTable prods (2 ^ 30) lhss with
     | none => none
     | some pre =>
       let C : CG := {
                  prods, pre, tail,
-                 spec := specTable pre (ps.filter fun q => !plain tail q) lhss,
+                 spec := specTable pre (ps.filter fun q => !plain q) lhss,
                  startT := Tab.file firstT ps,
-                 startN := Tab.file (firstN tail) ps,
+                 startN := Tab.file firstN ps,
                  size := lhss.foldl Nat.max 0 + 1, most := 0 }
       some { C with
         most := ((ps.map fun q => C.mostOf q.rhs) ++ lhss.map fun A =>
@@ -218,7 +218,7 @@ def build (ps : List Prod) (tail : Nat) : Option CG :=
   else none
 
 section proofs
-variable {prods : Tab (List Prod)} {tail : Nat}
+variable {prods : Tab (List Prod)}
 
 theorem testBit_one_shift (D B : Nat) : (1 <<< D).testBit B = decide (B = D) := by
   rw [Nat.testBit_shiftLeft]
@@ -238,23 +238,23 @@ theorem testBit_add (m D B : Nat) :
   rw [Nat.testBit_or, testBit_one_shift]
 
 theorem grow_spec (qs : List Prod) (r : List Nat × Nat) :
-    let r' := qs.foldl (grow tail) r
+    let r' := qs.foldl grow r
     (∀ B, r.2.testBit B = true → r'.2.testBit B = true) ∧ (∀ B ∈ r.1, B ∈ r'.1) ∧
     (∀ B, r'.2.testBit B = true → r.2.testBit B = true ∨
-      (B ∈ r'.1 ∧ ∃ q ∈ qs, firstN tail q = some B)) ∧
-    (∀ q ∈ qs, ∀ D, firstN tail q = some D → r'.2.testBit D = true) := by
+      (B ∈ r'.1 ∧ ∃ q ∈ qs, firstN q = some B)) ∧
+    (∀ q ∈ qs, ∀ D, firstN q = some D → r'.2.testBit D = true) := by
   induction qs generalizing r with
   | nil => simp
   | cons q qs ih =>
     simp only [List.foldl_cons]
-    obtain ⟨h₁, h₂, h₃, h₄⟩ := ih (grow tail r q)
-    have g : (∀ B, r.2.testBit B = true → (grow tail r q).2.testBit B = true) ∧
-        (∀ B ∈ r.1, B ∈ (grow tail r q).1) ∧
-        (∀ B, (grow tail r q).2.testBit B = true → r.2.testBit B = true ∨
-          (B ∈ (grow tail r q).1 ∧ firstN tail q = some B)) ∧
-        (∀ D, firstN tail q = some D → (grow tail r q).2.testBit D = true) := by
+    obtain ⟨h₁, h₂, h₃, h₄⟩ := ih (grow r q)
+    have g : (∀ B, r.2.testBit B = true → (grow r q).2.testBit B = true) ∧
+        (∀ B ∈ r.1, B ∈ (grow r q).1) ∧
+        (∀ B, (grow r q).2.testBit B = true → r.2.testBit B = true ∨
+          (B ∈ (grow r q).1 ∧ firstN q = some B)) ∧
+        (∀ D, firstN q = some D → (grow r q).2.testBit D = true) := by
       unfold grow
-      cases hq : firstN tail q with
+      cases hq : firstN q with
       | none => simp
       | some D =>
         by_cases hD : r.2.testBit D = true
@@ -282,14 +282,14 @@ theorem grow_spec (qs : List Prod) (r : List Nat × Nat) :
 
 /-- `closePre` computes the least set that contains `m` and is closed under `firstN`. -/
 theorem closePre_spec (P : Nat → Prop)
-    (hP : ∀ B, P B → ∀ q ∈ prods.list B, ∀ D, firstN tail q = some D → P D) :
-    ∀ (f : Nat) (todo : List Nat) (m m' : Nat), closePre prods tail f todo m = some m' →
+    (hP : ∀ B, P B → ∀ q ∈ prods.list B, ∀ D, firstN q = some D → P D) :
+    ∀ (f : Nat) (todo : List Nat) (m m' : Nat), closePre prods f todo m = some m' →
       (∀ B, m.testBit B = true → B ∈ todo ∨
-        ∀ q ∈ prods.list B, ∀ D, firstN tail q = some D → m.testBit D = true) →
+        ∀ q ∈ prods.list B, ∀ D, firstN q = some D → m.testBit D = true) →
       (∀ B ∈ todo, m.testBit B = true) → (∀ B, m.testBit B = true → P B) →
       (∀ B, m.testBit B = true → m'.testBit B = true) ∧
       (∀ B, m'.testBit B = true →
-        ∀ q ∈ prods.list B, ∀ D, firstN tail q = some D → m'.testBit D = true) ∧
+        ∀ q ∈ prods.list B, ∀ D, firstN q = some D → m'.testBit D = true) ∧
       (∀ B, m'.testBit B = true → P B) := by
   intro f
   induction f with
@@ -302,7 +302,7 @@ theorem closePre_spec (P : Nat → Prop)
       exact ⟨fun _ h => h, fun B hB => (hc B hB).resolve_left (by simp), hs⟩
     | cons A todo =>
       simp only [closePre] at h
-      obtain ⟨g₁, g₂, g₃, g₄⟩ := grow_spec (tail := tail) (prods.list A) (todo, m)
+      obtain ⟨g₁, g₂, g₃, g₄⟩ := grow_spec (prods.list A) (todo, m)
       have hA := ht A List.mem_cons_self
       obtain ⟨r₁, r₂, r₃⟩ := ih _ _ m' h
         (fun B hB => by
@@ -316,15 +316,15 @@ theorem closePre_spec (P : Nat → Prop)
         (fun B hB => by
           -- everything on the work list is in the set
           have key : ∀ (qs : List Prod) (r : List Nat × Nat), (∀ B ∈ r.1, r.2.testBit B = true) →
-              ∀ B ∈ (qs.foldl (grow tail) r).1, (qs.foldl (grow tail) r).2.testBit B = true := by
+              ∀ B ∈ (qs.foldl grow r).1, (qs.foldl grow r).2.testBit B = true := by
             intro qs
             induction qs with
             | nil => intro r h; exact h
             | cons q qs ih =>
               intro r h
-              refine ih (grow tail r q) fun B hB => ?_
+              refine ih (grow r q) fun B hB => ?_
               unfold grow at hB ⊢
-              cases hq : firstN tail q with
+              cases hq : firstN q with
               | none => simp only [hq] at hB ⊢; exact h B hB
               | some D =>
                 simp only [hq] at hB ⊢
@@ -342,17 +342,17 @@ theorem closePre_spec (P : Nat → Prop)
       exact ⟨fun B hB => r₁ B (g₁ B hB), r₂, r₃⟩
 
 /-- `closePre` from one nonterminal. -/
-theorem closePre_one {f A m : Nat} (h : closePre prods tail f [A] (1 <<< A) = some m) :
+theorem closePre_one {f A m : Nat} (h : closePre prods f [A] (1 <<< A) = some m) :
     m.testBit A = true ∧
     (∀ B, m.testBit B = true →
-      ∀ q ∈ prods.list B, ∀ D, firstN tail q = some D → m.testBit D = true) ∧
+      ∀ q ∈ prods.list B, ∀ D, firstN q = some D → m.testBit D = true) ∧
     (∀ P : Nat → Prop, P A →
-      (∀ B, P B → ∀ q ∈ prods.list B, ∀ D, firstN tail q = some D → P D) →
+      (∀ B, P B → ∀ q ∈ prods.list B, ∀ D, firstN q = some D → P D) →
       ∀ B, m.testBit B = true → P B) := by
   have one : ∀ B, (1 <<< A).testBit B = true → B = A := by
     intro B h; rw [testBit_one_shift] at h; exact of_decide_eq_true h
   have hA : (1 <<< A).testBit A = true := by rw [testBit_one_shift]; exact decide_eq_true rfl
-  have go := fun P hPA hP => closePre_spec (prods := prods) (tail := tail) P hP f [A] _ m h
+  have go := fun P hPA hP => closePre_spec (prods := prods) P hP f [A] _ m h
     (fun B hB => .inl (by rw [one B hB]; exact List.mem_cons_self))
     (fun B hB => by rw [List.mem_singleton.mp hB]; exact hA)
     (fun B hB => by rw [one B hB]; exact hPA)

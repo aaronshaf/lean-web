@@ -110,7 +110,7 @@ where
     let mut rank := rank.insert a 0
     let mut r := 0
     for q in c.prodsOf a do
-      if let some b := CG.firstN c.tail q then
+      if let some b := CG.firstN q then
         if b != a then
           rank := visit rank b
           r := max r (rank.getD b 0 + 1)

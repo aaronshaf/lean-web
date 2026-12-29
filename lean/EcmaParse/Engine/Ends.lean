@@ -90,7 +90,7 @@ theorem cost_succ : ∀ {f : Nat} {ss : List Sym} {k : Nat}, C.cost f ss = some 
     simp only [CG.cost.eq_5]; rw [cost_succ hm]; rfl
   | f + 1, .n A :: rest, k, h => by
     unfold CG.cost at h ⊢
-    cases ht : C.isTail A rest with
+    cases ht : C.mayTail A rest with
     | false => rw [ht] at h; exact h
     | true =>
       rw [ht] at h
@@ -254,12 +254,12 @@ theorem returns_tame (hC : C.Ok) (tame : C.Tame) {cols : Tab Col} {org A : Nat} 
 
 /-- The set of the nonterminals that are predicted has with each one all that can start it. -/
 theorem closed_pre (hC : C.Ok) {mask : Nat} (closed : ∀ A, mask.testBit A = true → ∀ q ∈ C.prodsOf A, ∀ D,
-    CG.firstN C.tail q = some D → mask.testBit D = true) {A : Nat} (hA : mask.testBit A = true) :
+    CG.firstN q = some D → mask.testBit D = true) {A : Nat} (hA : mask.testBit A = true) :
     ∀ B, (C.preOf A).testBit B = true → mask.testBit B = true :=
   hC.pre_ind A (fun B => mask.testBit B = true) hA fun B hB q hq D hD => closed B hB q hq D hD
 
 theorem start_left (hC : C.Ok) (tame : C.Tame) {mask i A : Nat} {todo : List Thread} (closed : ∀ A, mask.testBit A = true →
-    ∀ q ∈ C.prodsOf A, ∀ D, CG.firstN C.tail q = some D → mask.testBit D = true) :
+    ∀ q ∈ C.prodsOf A, ∀ D, CG.firstN q = some D → mask.testBit D = true) :
     total C (start mask i (C.specOf A) todo) + C.most * C.most * free C.size (mask ||| C.preOf A) ≤
       total C todo + C.most * C.most * free C.size mask := by
   have mono : ∀ B, mask.testBit B = true → (mask ||| C.preOf A).testBit B = true := fun B hB => by
@@ -298,7 +298,7 @@ theorem steps_past {θ θ' : Thread} {x : Sym} {rest : List Sym} (h : Tame C θ)
 theorem close_ends (hC : C.Ok) (tame : C.Tame) {cols : Tab Col} {i : Nat} (hcols : ColsRight C I goals i cols)
     {zw : Nat → List Kid → Bool} (hzw : ∀ c ks, zw c ks = true ↔ I.zw i c (ks.map Kid.full)) :
     ∀ (f : Nat) (todo : List Thread) (s : Cur), (∀ θ ∈ todo, Item C I goals i θ) →
-      (∀ A, s.mask.testBit A = true → ∀ q ∈ C.prodsOf A, ∀ D, CG.firstN C.tail q = some D → s.mask.testBit D = true) →
+      (∀ A, s.mask.testBit A = true → ∀ q ∈ C.prodsOf A, ∀ D, CG.firstN q = some D → s.mask.testBit D = true) →
       left C cols i todo s.mask s.seen < f → close C cols zw i f todo s ≠ .limit := by
   intro f
   induction f with
@@ -379,7 +379,7 @@ theorem close_ends (hC : C.Ok) (tame : C.Tame) {cols : Tab Col} {i : Nat} (hcols
               have hs : steps C θ = k := by simp only [steps, hk, Option.getD_some]
               rw [hr, show CG.nesting = 31 + 1 from rfl] at hk
               unfold CG.cost at hk
-              rw [ht] at hk
+              rw [Thread.mayTail ht] at hk
               simp only [Option.map_eq_some_iff] at hk
               obtain ⟨m, hm, rfl⟩ := hk
               have := startInto_total (θ := θ) (acc := todo) (f := 31) (by decide) hm

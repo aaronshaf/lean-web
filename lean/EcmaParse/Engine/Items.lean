@@ -92,6 +92,16 @@ theorem tree_full (θ : Thread) :
 
 end Thread
 
+/-- Whether a call of `A` at the end of `θ` is a tail call: the instance goes on in the item itself, and nothing waits for it. Right
+recursion has one item so, where it would have one for each level and all of them would be gone through at every position. So the
+nonterminal that calls has to be one of those too, and has to have matched something. At its start it is no tail call: there `Col.mask`
+stands for all that can come, whoever waits for it, and a tail call would take an item for each production, at every place where one
+can start. -/
+def Thread.isTail (C : CG) (θ : Thread) (A : Nat) (rest : List Sym) : Bool :=
+  C.mayTail A rest && match θ.frames with
+    | [] => !θ.kids.isEmpty && C.tail.testBit θ.nt
+    | _ :: _ => true
+
 /-- Start `q`, an instance of `A`, at boundary `i`. -/
 def fresh (q : Prod) (A i : Nat) : Thread :=
   { alt := q.alt, args := q.args, rest := q.rhs, kids := [], frames := [], org := i, nt := A }
@@ -104,21 +114,29 @@ inductive Item (C : CG) (I : Input) (goals : List Nat) : Nat → Thread → Prop
   | e {i θ r rest} : Item C I goals i θ → θ.rest = .e r :: rest → Item C I goals i (θ.step rest (.raw r))
   | z {i θ c rest} : Item C I goals i θ → θ.rest = .z c :: rest → I.zw i c (θ.kids.map Kid.full) →
       Item C I goals i (θ.skip rest)
-  | call {i θ A rest q} : Item C I goals i θ → θ.rest = .n A :: rest → C.isTail A rest = false →
+  | call {i θ A rest q} : Item C I goals i θ → θ.rest = .n A :: rest → θ.isTail C A rest = false →
       q ∈ C.prodsOf A → Item C I goals i (fresh q A i)
-  | tcall {i θ A rest q} : Item C I goals i θ → θ.rest = .n A :: rest → C.isTail A rest = true →
+  | tcall {i θ A rest q} : Item C I goals i θ → θ.rest = .n A :: rest → θ.isTail C A rest = true →
       q ∈ C.prodsOf A → Item C I goals i (θ.into q)
   | ret {i θ θ' rest} : Item C I goals i θ → θ.rest = [] → Item C I goals θ.org θ' →
-      θ'.rest = .n θ.nt :: rest → C.isTail θ.nt rest = false →
+      θ'.rest = .n θ.nt :: rest → θ'.isTail C θ.nt rest = false →
       Item C I goals i (θ'.step rest θ.tree)
 
 variable {C : CG} {I : Input} {goals : List Nat}
 
-theorem isTail_rest {A : Nat} {rest : List Sym} (h : C.isTail A rest = true) : rest = [] := by
-  simp only [CG.isTail, Bool.and_eq_true] at h
+theorem Thread.mayTail {θ : Thread} {A : Nat} {rest : List Sym} (h : θ.isTail C A rest = true) : C.mayTail A rest = true := by
+  simp only [Thread.isTail, Bool.and_eq_true] at h; exact h.1
+
+theorem isTail_rest {θ : Thread} {A : Nat} {rest : List Sym} (h : θ.isTail C A rest = true) : rest = [] := by
+  have h := Thread.mayTail h
+  simp only [CG.mayTail, Bool.and_eq_true] at h
   cases rest with
   | nil => rfl
   | cons a b => simp at h
+
+/-- Nothing is a tail call at the start of a production. -/
+theorem fresh_isTail {q : Prod} {B i A : Nat} {rest : List Sym} : (fresh q B i).isTail C A rest = false := by
+  simp [Thread.isTail, fresh]
 
 /-- What an item promises: whatever finishes it derives an instance of its nonterminal. -/
 def Promise (C : CG) (I : Input) (i : Nat) (θ : Thread) : Prop :=
@@ -167,7 +185,7 @@ theorem Item.complete {rest : List Sym} {i i' : Nat} {ks ks' : List Raw}
     exact ih (θ := θ.step _ _) (.t h hr hk) rfl (congrArg (_ :: ·) hks)
   | @n A q rest j m i ks ks' ks₁ hq _ _ ih₁ ih₂ =>
     intro θ h hr hks
-    by_cases ht : C.isTail A rest = true
+    by_cases ht : θ.isTail C A rest = true
     · have := isTail_rest ht; subst this
       rename_i _ hd
       cases hd
@@ -175,7 +193,7 @@ theorem Item.complete {rest : List Sym} {i i' : Nat} {ks ks' : List Raw}
       refine ⟨θ', h', hr', ho, hn, ?_⟩
       rw [htr, ← hks]
       simp only [Thread.into, Kid.fullFrames, Kid.fullAll_eq, closeFrames, List.reverse_cons]
-    · have ht : C.isTail A rest = false := by simpa using ht
+    · have ht : θ.isTail C A rest = false := by simpa using ht
       obtain ⟨θ', h', hr', ho, hn, htr⟩ := ih₁ (.call h hr ht hq) rfl rfl
       have h₂ : Item C I goals m (θ.step rest θ'.tree) :=
         .ret h' hr' (by rw [ho]; exact h) (by rw [hn]; exact hr) (by rw [hn]; exact ht)
@@ -216,7 +234,7 @@ theorem Open.item {i : Nat} {q : Prod} {rest : List Sym} {ks : List Raw}
   | goal hA hq => exact ⟨_, .goal hA hq, rfl, rfl⟩
   | @pred i q q' A rest ks _ hq ih =>
     obtain ⟨θ, h, hr, _⟩ := ih (by simp)
-    by_cases ht : C.isTail A rest = true
+    by_cases ht : θ.isTail C A rest = true
     · exact ⟨_, .tcall h hr ht hq, rfl, rfl⟩
     · exact ⟨_, .call h hr (by simpa using ht) hq, rfl, rfl⟩
   | t _ hk ih =>
@@ -224,8 +242,8 @@ theorem Open.item {i : Nat} {q : Prod} {rest : List Sym} {ks : List Raw}
     exact ⟨_, .t h hr hk, rfl, congrArg (_ :: ·) hks⟩
   | @n j i q A rest ks t _ hd ih =>
     obtain ⟨θ, h, hr, hks⟩ := ih (by simp)
-    have ht : C.isTail A rest = false := by
-      cases h : C.isTail A rest with
+    have ht : θ.isTail C A rest = false := by
+      cases h : θ.isTail C A rest with
       | false => rfl
       | true => exact absurd (isTail_rest h) hn
     obtain ⟨q', hq', ks', hd', rfl⟩ := hd
