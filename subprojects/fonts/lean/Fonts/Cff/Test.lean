@@ -299,10 +299,16 @@ theorem decimals :
 
 /-- spec 064 FR2: an operator that is twice in a DICT counts the last time in `CFF `, and is refused in CFF2. -/
 theorem operators_that_are_twice :
-    let twice : List UInt8 := [n 1, 20, n 2, 20]
-    let read (isCff2 : Bool) := Dict.read isCff2 (.ofFile ⟨twice.toArray⟩)
-    ((read false).toOption.bind (·.get? 20)) = some #[2] ∧
-    fault (read true) = some (.broken "an operator that is twice in a DICT") := by
+    let twice (operator : UInt8) : Bytes := window [n 1, operator, n 2, operator]
+    ((Dict.read false (twice 10)).toOption.bind (·.get? 10)) = some #[2] ∧
+    fault (Dict.read true (twice 10)) = some (.broken "an operator that is twice in a DICT") := by
+  decide +kernel
+
+/-- spec 064 FR1, FR2: an operator that CFF2 does not have "is ignored", however often it is there (OpenType, CFF2, "DICT data"). -/
+theorem operators_that_cff2_does_not_have :
+    let read (isCff2 : Bool) := (Dict.read isCff2 (window [n 1, 20, n 2, 20, n 3, 10])).toOption
+    (read true).map (·.map (·.1)) = some [10] ∧ (read true).bind (·.get? 10) = some #[3] ∧
+    (read false).bind (·.get? 20) = some #[2] ∧ (read false).bind (·.get? 10) = some #[3] := by
   decide +kernel
 
 /-- spec 064 FR2: the ranges of FDSelect begin with glyph 0, are in order, and end where the glyphs do (Adobe #5176 §19). -/

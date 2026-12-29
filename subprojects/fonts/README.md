@@ -57,7 +57,7 @@ What breaks a rule of the format and still has one meaning is read, and what has
 | `gvar`, phantom points of a font without vertical metrics | Nothing | They stay at 0 |
 | `glyf`, instructions after components (WE_HAVE_INSTRUCTIONS) | The prose has them when any component has the flag, the pseudo-code when the last one has it | The last one counts |
 | `glyf`, USE_MY_METRICS on a component that is turned | It is undefined | A fault. A component that is only mirrored is not turned |
-| #5176 §4, an operator twice in a DICT | Nothing; CFF2 forbids it | In `CFF ` the last one counts, in `CFF2` it is a fault |
+| #5176 §4, an operator twice in a DICT | Nothing; CFF2 forbids it | In `CFF ` the last one counts, in `CFF2` it is a fault. One that `CFF2` does not know is ignored however often it is there |
 | #5176 §4, how a decimal number is written | Nothing; CFF2 has a regular expression and examples, which do not agree about `E5` | In `CFF ` zeros may come first, and a part may be missing. In `CFF2` the examples count |
 | #5176 Table 9, a Top DICT with a FontMatrix, beside `unitsPerEm` of `head` | OpenType does not say which one counts; in CFF2 they "must correspond" | `unitsPerEm`: the matrix is divided by its own scale |
 | #5176 §18, a Font DICT with a FontMatrix, beside one in the Top DICT | Nothing; PLRM §5.11, after Table 5.14, says that "the concatenation" of the two counts | That is done: first the one of the Font DICT and then the other one, and `unitsPerEm` says how many units an em has. How the scale is divided between the two does not matter |

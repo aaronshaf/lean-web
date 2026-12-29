@@ -163,6 +163,10 @@ def readReal (cff2 : Bool) (b : Bytes) (offset : Nat) (mostBits : Nat := mostBit
   unless ended do throw "a real number without an end"
   return (← decimalOf cff2 nibbles.reverse mostBits, offset)
 
+/-- The operators that the DICTs of `CFF2` can have: those of the TopDICT, of a FontDICT and of a PrivateDICT, but for `blend`. -/
+def operators2 : List Nat := [17, 24, 0x0C07, 0x0C24, 0x0C25, 18, 6, 7, 8, 9, 0x0C09, 0x0C0A, 0x0C0B, 10, 11, 0x0C0C, 0x0C0D, 0x0C11,
+  0x0C12, 19, 22]
+
 /-- The operators of a DICT and their numbers (§4). `blend` is what the CFF2 operator of that name does to the numbers
 before it; `none` where there is none. -/
 def read (cff2 : Bool) (b : Bytes) (blend : Option (Array Rat → Read (Array Rat)) := none)
@@ -208,8 +212,9 @@ def read (cff2 : Bool) (b : Bytes) (blend : Option (Array Rat → Read (Array Ra
       offset := offset + 1
     else throw "a byte that is not in a DICT"
   unless operands.isEmpty do throw "numbers without an operator"
+  if cff2 then dict := dict.filter (operators2.contains ·.1)
   -- CFF2: "A given key must not be defined more than once in any DICT"
-  if cff2 ∧ !decide (dict.map (·.1)).Nodup then throw "an operator that is twice in a DICT"
+  if cff2 ∧ (dict.length > operators2.length ∨ !decide (dict.map (·.1)).Nodup) then throw "an operator that is twice in a DICT"
   return dict.reverse
 
 /-- The numbers of an operator. One that is there twice in `CFF ` counts the last time, as a key of a dictionary does;
