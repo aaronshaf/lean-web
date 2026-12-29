@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result, bail, ensure};
 
+use crate::data::{Place, Tables};
 use crate::prose::{Block, Module, Said, add};
-use crate::rows::{Place, Tables};
 
 /// A field of a structure, as `record` in `Fonts/Record.lean` writes it.
 #[derive(Clone, Debug, Default)]

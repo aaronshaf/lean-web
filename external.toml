@@ -8175,7 +8175,7 @@ license = "W3C Software and Document License"
 "text.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/text.html"
 "types.html" = "https://www.w3.org/TR/2026/CR-SVG2-20261006/types.html"
 
-# Fonts (spec 064). None of the words of these texts are in the repository.
+# Fonts (spec 064).
 
 # Fonts that people use, of several makers: hinted by hand (DejaVu, Liberation), with CFF outlines (Source Sans), and
 # one for each script that shaping has a model for. Another choice is another version.
@@ -8219,8 +8219,8 @@ hash = "sha256:b582abb6443ba90746f320f9420e018fba3a738397f73c1ffc2cdc2ff93dc1ad"
 license = "MIT-Modern-Variant (COPYING), and the licenses of the fonts"
 
 # Microsoft's pages, as text. Each says when it was last published, and one that is published again has another hash.
-# `fonts-tables` makes the structures of the library from their tables of types and names, and the suites read them again. Nothing of them
-# may be in the repository, so nothing is built without them.
+# `fonts-tables take` brings the rows of their tables into `spec-data/opentype/`, from which the structures of the library are made;
+# `gen --check` and the suites compare those with the pages again.
 [opentype]
 title = "The OpenType specification, and Microsoft's pages on shaping scripts"
 used-by = ["gen", "conformance fonts/structures", "conformance fonts/values", "conformance fonts/examples", "coverage"]

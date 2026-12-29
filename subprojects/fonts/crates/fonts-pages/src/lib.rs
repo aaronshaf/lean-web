@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 //! The pages of the OpenType specification, `external/opentype/<version>/`, read for their sections and their tables. The pages are not in
-//! the repository: `fonts-tables take` has written into `spec-data/` what the library is made from, and the suites read them each time.
+//! the repository: `fonts-tables take` writes the rows of their tables into `spec-data/`, and the suites read the pages each time.
 
 mod rows;
 

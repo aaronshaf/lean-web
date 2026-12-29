@@ -1,0 +1,2318 @@
+# Rows of the tables on the pages of the OpenType specification, written by `fonts-tables take` and not by hand (spec 064 FR23).
+# Not under the license of the rest of the repository: see LICENSE.md.
+
+avar | Axis variation table
+  uint16 | majorVersion
+  uint16 | minorVersion
+  uint16 | (reserved)
+  uint16 | axisCount
+  SegmentMaps | axisSegmentMaps[axisCount]
+
+avar | SegmentMaps record
+  uint16 | positionMapCount
+  AxisValueMap | axisValueMaps[positionMapCount]
+
+avar | AxisValueMap record
+  F2DOT14 | fromCoordinate
+  F2DOT14 | toCoordinate
+
+base | BASE Header, version 1.0
+  uint16 | majorVersion
+  uint16 | minorVersion
+  Offset16 | horizAxisOffset | to horizontal Axis table | from BASE table
+  Offset16 | vertAxisOffset | to vertical Axis table | from BASE table
+
+base | BASE Header, version 1.1
+  uint16 | majorVersion
+  uint16 | minorVersion
+  Offset16 | horizAxisOffset | to horizontal Axis table | from BASE table
+  Offset16 | vertAxisOffset | to vertical Axis table | from BASE table
+  Offset32 | itemVarStoreOffset | to ItemVariationStore table | from BASE table
+
+base | Axis table
+  Offset16 | baseTagListOffset | to BaseTagList table | from Axis table
+  Offset16 | baseScriptListOffset | to BaseScriptList table | from Axis table
+
+base | BaseTagList table
+  uint16 | baseTagCount
+  Tag | baselineTags[baseTagCount]
+
+base | BaseScriptList table
+  uint16 | baseScriptCount
+  BaseScriptRecord | baseScriptRecords[baseScriptCount]
+
+base | BaseScriptRecord
+  Tag | baseScriptTag
+  Offset16 | baseScriptOffset | to BaseScript table | from BaseScriptList
+
+base | BaseScript table
+  Offset16 | baseValuesOffset | to BaseValues table | from BaseScript table
+  Offset16 | defaultMinMaxOffset | to MinMax table | from BaseScript table
+  uint16 | baseLangSysCount
+  BaseLangSys | baseLangSysRecords[baseLangSysCount]
+
+base | BaseLangSys record
+  Tag | baseLangSysTag
+  Offset16 | minMaxOffset | to MinMax table | from BaseScript table
+
+base | BaseValues table
+  uint16 | defaultBaselineIndex
+  uint16 | baseCoordCount
+  Offset16 | baseCoordOffsets[baseCoordCount] | to BaseCoord tables | from BaseValues table
+
+base | MinMax table
+  Offset16 | minCoordOffset | to BaseCoord table that defines the minimum extent value | from MinMax table
+  Offset16 | maxCoordOffset | to BaseCoord table that defines maximum extent value | from MinMax table
+  uint16 | featMinMaxCount
+  FeatMinMax | featMinMaxRecords[featMinMaxCount]
+
+base | FeatMinMax record
+  Tag | featureTag
+  Offset16 | minCoordOffset | to BaseCoord table that defines the minimum extent value | from MinMax table
+  Offset16 | maxCoordOffset | to BaseCoord table that defines the maximum extent value | from MinMax table
+
+base | BaseCoordFormat1 table: Design units only
+  uint16 | format
+  int16 | coordinate
+
+base | BaseCoordFormat2 table: Design units plus contour point
+  uint16 | format
+  int16 | coordinate
+  uint16 | referenceGlyph
+  uint16 | baseCoordPoint
+
+base | BaseCoordFormat3 table: Design units plus Device or VariationIndex table
+  uint16 | format
+  int16 | coordinate
+  Offset16 | deviceOffset | to Device table | from BaseCoord table
+
+cbdt | CbdtHeader
+  uint16 | majorVersion
+  uint16 | minorVersion
+
+cbdt | BigGlyphMetrics record
+  uint8 | height
+  uint8 | width
+  int8 | horiBearingX
+  int8 | horiBearingY
+  uint8 | horiAdvance
+  int8 | vertBearingX
+  int8 | vertBearingY
+  uint8 | vertAdvance
+
+cbdt | SmallGlyphMetrics record
+  uint8 | height
+  uint8 | width
+  int8 | bearingX
+  int8 | bearingY
+  uint8 | advance
+
+cbdt | GlyphBitmapFormat17 table
+  smallGlyphMetrics | glyphMetrics
+  uint32 | dataLen
+  uint8 | data[dataLen]
+
+cbdt | GlyphBitmapFormat18 table
+  bigGlyphMetrics | glyphMetrics
+  uint32 | dataLen
+  uint8 | data[dataLen]
+
+cbdt | GlyphBitmapFormat19 table
+  uint32 | dataLen
+  uint8 | data[dataLen]
+
+cblc | CblcHeader
+  uint16 | majorVersion
+  uint16 | minorVersion
+  uint32 | numSizes
+  BitmapSize | bitmapSizes[numSizes]
+
+cblc | BitmapSize record
+  Offset32 | indexSubtableListOffset | to index subtable | from CBLC
+  uint32 | indexSubtableListSize
+  uint32 | numberOfIndexSubtables
+  uint32 | colorRef
+  SbitLineMetrics | hori
+  SbitLineMetrics | vert
+  uint16 | startGlyphIndex
+  uint16 | endGlyphIndex
+  uint8 | ppemX
+  uint8 | ppemY
+  uint8 | bitDepth
+  int8 | flags
+
+cff2 | INDEX table
+  uint32 | count
+  uint8 | offsetSize
+  Offset8 or Offset16 or Offset24 or Offset32 | offsets[count+1]
+  uint8 | data[variable]
+
+cff2 | CFF2 Header
+  uint8 | majorVersion
+  uint8 | minorVersion
+  uint8 | headerSize
+  uint16 | topDICTSize
+
+cff2 | FontDICTSelectFormat0 table
+  uint8 | format
+  uint8 | fontDICTIDs[numGlyphs]
+
+cff2 | FontDICTSelectFormat3 table
+  uint8 | format
+  uint16 | numRanges
+  Range3 | ranges[numRanges]
+  uint16 | sentinel
+
+cff2 | Range3 record
+  uint16 | first
+  uint8 | fontDICTID
+
+cff2 | FontDICTSelectFormat4 table
+  uint8 | format
+  uint32 | numRanges
+  Range4 | ranges[numRanges]
+  uint32 | sentinel
+
+cff2 | Range4 record
+  uint32 | first
+  uint16 | fontDICTID
+
+cff2 | VariationStore table
+  uint16 | length
+  uint8 | data[length]
+
+chapter2 | ScriptList table
+  uint16 | scriptCount
+  ScriptRecord | scriptRecords[scriptCount]
+
+chapter2 | ScriptRecord
+  Tag | scriptTag
+  Offset16 | scriptOffset | to Script table | from ScriptList
+
+chapter2 | Script table
+  Offset16 | defaultLangSysOffset | to default LangSys table | from Script table
+  uint16 | langSysCount
+  LangSysRecord | langSysRecords[langSysCount]
+
+chapter2 | LangSysRecord
+  Tag | langSysTag
+  Offset16 | langSysOffset | to LangSys table | from Script table
+
+chapter2 | LangSys table
+  Offset16 | lookupOrderOffset
+  uint16 | requiredFeatureIndex
+  uint16 | featureIndexCount
+  uint16 | featureIndices[featureIndexCount]
+
+chapter2 | FeatureList table
+  uint16 | featureCount
+  FeatureRecord | featureRecords[featureCount]
+
+chapter2 | FeatureRecord
+  Tag | featureTag
+  Offset16 | featureOffset | to Feature table | from FeatureList
+
+chapter2 | Feature table
+  Offset16 | featureParamsOffset | to feature parameters table | from Feature table
+  uint16 | lookupIndexCount
+  uint16 | lookupListIndices[lookupIndexCount]
+
+chapter2 | LookupList table
+  uint16 | lookupCount
+  Offset16 | lookupOffsets[lookupCount] | to Lookup tables | from LookupList
+
+chapter2 | Lookup table
+  uint16 | lookupType
+  uint16 | lookupFlag
+  uint16 | subTableCount
+  Offset16 | subtableOffsets[subTableCount] | to lookup subtables | from Lookup table
+  uint16 | markFilteringSet
+
+chapter2 | CoverageFormat1 table: Individual glyph indices
+  uint16 | format
+  uint16 | glyphCount
+  uint16 | glyphArray[glyphCount]
+
+chapter2 | CoverageFormat2 table: Range of glyphs
+  uint16 | format
+  uint16 | rangeCount
+  RangeRecord | rangeRecords[rangeCount]
+
+chapter2 | RangeRecord
+  uint16 | startGlyphID
+  uint16 | endGlyphID
+  uint16 | startCoverageIndex
+
+chapter2 | ClassDefFormat1 table: Class array
+  uint16 | format
+  uint16 | startGlyphID
+  uint16 | glyphCount
+  uint16 | classValues[glyphCount]
+
+chapter2 | ClassDefFormat2 table: Class ranges
+  uint16 | format
+  uint16 | classRangeCount
+  ClassRange | classRangeRecords[classRangeCount]
+
+chapter2 | ClassRange record
+  uint16 | startGlyphID
+  uint16 | endGlyphID
+  uint16 | class
+
+chapter2 | SequenceLookup record
+  uint16 | sequenceIndex
+  uint16 | lookupListIndex
+
+chapter2 | SequenceContextFormat1 table
+  uint16 | format
+  Offset16 | coverageOffset | to Coverage table | from SequenceContextFormat1 table
+  uint16 | seqRuleSetCount
+  Offset16 | seqRuleSetOffsets[seqRuleSetCount] | to SequenceRuleSet tables | from SequenceContextFormat1 table
+
+chapter2 | SequenceRuleSet table—all contexts beginning with the same glyph
+  uint16 | seqRuleCount
+  Offset16 | seqRuleOffsets[seqRuleCount] | to SequenceRule tables | from SequenceRuleSet table
+
+chapter2 | SequenceRule table
+  uint16 | glyphCount
+  uint16 | seqLookupCount
+  uint16 | inputSequence[glyphCount - 1]
+  SequenceLookup | seqLookupRecords[seqLookupCount]
+
+chapter2 | SequenceContextFormat2 table
+  uint16 | format
+  Offset16 | coverageOffset | to Coverage table | from SequenceContextFormat2 table
+  Offset16 | classDefOffset | to ClassDef table | from SequenceContextFormat2 table
+  uint16 | classSeqRuleSetCount
+  Offset16 | classSeqRuleSetOffsets[classSeqRuleSetCount] | to ClassSequenceRuleSet tables | from SequenceContextFormat2 table
+
+chapter2 | ClassSequenceRuleSet table
+  uint16 | classSeqRuleCount
+  Offset16 | classSeqRuleOffsets[classSeqRuleCount] | to ClassSequenceRule tables | from ClassSequenceRuleSet table
+
+chapter2 | ClassSequenceRule table
+  uint16 | glyphCount
+  uint16 | seqLookupCount
+  uint16 | inputSequence[glyphCount - 1]
+  SequenceLookup | seqLookupRecords[seqLookupCount]
+
+chapter2 | SequenceContextFormat3 table
+  uint16 | format
+  uint16 | glyphCount
+  uint16 | seqLookupCount
+  Offset16 | coverageOffsets[glyphCount] | to Coverage tables | from SequenceContextFormat3 subtable
+  SequenceLookup | seqLookupRecords[seqLookupCount]
+
+chapter2 | ChainedSequenceContextFormat1 table
+  uint16 | format
+  Offset16 | coverageOffset | to Coverage table | from ChainSequenceContextFormat1 table
+  uint16 | chainedSeqRuleSetCount
+  Offset16 | chainedSeqRuleSetOffsets[chainedSeqRuleSetCount] | to ChainedSeqRuleSet tables | from ChainedSequenceContextFormat1 table
+
+chapter2 | ChainedSequenceRuleSet table
+  uint16 | chainedSeqRuleCount
+  Offset16 | chainedSeqRuleOffsets[chainedSeqRuleCount] | to ChainedSequenceRule tables | from ChainedSequenceRuleSet table
+
+chapter2 | ChainedSequenceRule table
+  uint16 | backtrackGlyphCount
+  uint16 | backtrackSequence[backtrackGlyphCount]
+  uint16 | inputGlyphCount
+  uint16 | inputSequence[inputGlyphCount - 1]
+  uint16 | lookaheadGlyphCount
+  uint16 | lookaheadSequence[lookaheadGlyphCount]
+  uint16 | seqLookupCount
+  SequenceLookup | seqLookupRecords[seqLookupCount]
+
+chapter2 | ChainedSequenceContextFormat2 table
+  uint16 | format
+  Offset16 | coverageOffset | to Coverage table | from ChainedSequenceContextFormat2 table
+  Offset16 | backtrackClassDefOffset | to ClassDef table containing backtrack sequence context | from ChainedSequenceContextFormat2 table
+  Offset16 | inputClassDefOffset | to ClassDef table containing input sequence context | from ChainedSequenceContextFormat2 table
+  Offset16 | lookaheadClassDefOffset | to ClassDef table containing lookahead sequence context | from ChainedSequenceContextFormat2 table
+  uint16 | chainedClassSeqRuleSetCount
+  Offset16 | chainedClassSeqRuleSetOffsets[chainedClassSeqRuleSetCount] | to ChainedClassSequenceRuleSet tables | from ChainedSequenceContextFormat2 table
+
+chapter2 | ChainedClassSequenceRuleSet table
+  uint16 | chainedClassSeqRuleCount
+  Offset16 | chainedClassSeqRuleOffsets[chainedClassSeqRuleCount] | to ChainedClassSequenceRule tables | from ChainedClassSequenceRuleSet
+
+chapter2 | ChainedClassSequenceRule table
+  uint16 | backtrackGlyphCount
+  uint16 | backtrackSequence[backtrackGlyphCount]
+  uint16 | inputGlyphCount
+  uint16 | inputSequence[inputGlyphCount - 1]
+  uint16 | lookaheadGlyphCount
+  uint16 | lookaheadSequence[lookaheadGlyphCount]
+  uint16 | seqLookupCount
+  SequenceLookup | seqLookupRecords[seqLookupCount]
+
+chapter2 | ChainedSequenceContextFormat3 table
+  uint16 | format
+  uint16 | backtrackGlyphCount
+  Offset16 | backtrackCoverageOffsets[backtrackGlyphCount] | to coverage tables for the backtrack sequence
+  uint16 | inputGlyphCount
+  Offset16 | inputCoverageOffsets[inputGlyphCount] | to coverage tables for the input sequence
+  uint16 | lookaheadGlyphCount
+  Offset16 | lookaheadCoverageOffsets[lookaheadGlyphCount] | to coverage tables for the lookahead sequence
+  uint16 | seqLookupCount
+  SequenceLookup | seqLookupRecords[seqLookupCount]
+
+chapter2 | Device table
+  uint16 | startSize
+  uint16 | endSize
+  uint16 | deltaFormat
+  uint16 | deltaValue[ ]
+
+chapter2 | VariationIndex table
+  uint16 | deltaSetOuterIndex
+  uint16 | deltaSetInnerIndex
+  uint16 | deltaFormat
+
+chapter2 | FeatureVariations table
+  uint16 | majorVersion
+  uint16 | minorVersion
+  uint32 | featureVariationRecordCount
+  FeatureVariationRecord | featureVariationRecords[featureVariationRecordCount]
+
+chapter2 | FeatureVariationRecord
+  Offset32 | conditionSetOffset | to condition set table | from FeatureVariations table
+  Offset32 | featureTableSubstitutionOffset | to feature table substitution table | from FeatureVariations table
+
+chapter2 | ConditionSet Table
+  uint16 | conditionCount
+  Offset32 | conditionOffsets[conditionCount] | to condition tables | from ConditionSet table
+
+chapter2 | ConditionFormat1 table
+  uint16 | format
+  uint16 | axisIndex
+  F2DOT14 | filterRangeMinValue
+  F2DOT14 | filterRangeMaxValue
+
+chapter2 | FeatureTableSubstitution table
+  uint16 | majorVersion
+  uint16 | minorVersion
+  uint16 | substitutionCount
+  FeatureTableSubstitutionRecord | substitutions[substitutionCount]
+
+chapter2 | FeatureTableSubstitutionRecord
+  uint16 | featureIndex
+  Offset32 | alternateFeatureOffset | to alternate feature table | from FeatureTableSubstitution table
+
+cmap | 'cmap' Header
+  uint16 | version
+  uint16 | numTables
+  EncodingRecord | encodingRecords[numTables]
+
+cmap | EncodingRecord
+  uint16 | platformID
+  uint16 | encodingID
+  Offset32 | subtableOffset | to subtable for this encoding | from table
+
+cmap | 'cmap' Subtable Format 0
+  uint16 | format
+  uint16 | length
+  uint16 | language
+  uint8 | glyphIdArray[256]
+
+cmap | 'cmap' Subtable Format 2
+  uint16 | format
+  uint16 | length
+  uint16 | language
+  uint16 | subHeaderKeys[256]
+  SubHeader | subHeaders[ ]
+  uint16 | glyphIdArray[ ]
+
+cmap | SubHeader Record
+  uint16 | firstCode
+  uint16 | entryCount
+  int16 | idDelta
+  uint16 | idRangeOffset
+
+cmap | 'cmap' Subtable Format 4
+  uint16 | format
+  uint16 | length
+  uint16 | language
+  uint16 | segCountX2
+  uint16 | searchRange
+  uint16 | entrySelector
+  uint16 | rangeShift
+  uint16 | endCode[segCount]
+  uint16 | reservedPad
+  uint16 | startCode[segCount]
+  int16 | idDelta[segCount]
+  uint16 | idRangeOffset[segCount]
+  uint16 | glyphIdArray[ ]
+
+cmap | 'cmap' Subtable Format 6
+  uint16 | format
+  uint16 | length
+  uint16 | language
+  uint16 | firstCode
+  uint16 | entryCount
+  uint16 | glyphIdArray[entryCount]
+
+cmap | 'cmap' Subtable Format 8
+  uint16 | format
+  uint16 | reserved
+  uint32 | length
+  uint32 | language
+  uint8 | is32[8192]
+  uint32 | numGroups
+  SequentialMapGroup | groups[numGroups]
+
+cmap | SequentialMapGroup Record
+  uint32 | startCharCode
+  uint32 | endCharCode
+  uint32 | startGlyphID
+
+cmap | 'cmap' Subtable Format 10
+  uint16 | format
+  uint16 | reserved
+  uint32 | length
+  uint32 | language
+  uint32 | startCharCode
+  uint32 | numChars
+  uint16 | glyphIdArray[]
+
+cmap | 'cmap' Subtable Format 12
+  uint16 | format
+  uint16 | reserved
+  uint32 | length
+  uint32 | language
+  uint32 | numGroups
+  SequentialMapGroup | groups[numGroups]
+
+cmap | 'cmap' Subtable Format 13
+  uint16 | format
+  uint16 | reserved
+  uint32 | length
+  uint32 | language
+  uint32 | numGroups
+  ConstantMapGroup | groups[numGroups]
+
+cmap | ConstantMapGroup Record
+  uint32 | startCharCode
+  uint32 | endCharCode
+  uint32 | glyphID
+
+cmap | 'cmap' Subtable Format 14
+  uint16 | format
+  uint32 | length
+  uint32 | numVarSelectorRecords
+  VariationSelector | varSelector[numVarSelectorRecords]
+
+cmap | VariationSelector Record
+  uint24 | varSelector
+  Offset32 | defaultUVSOffset | to Default UVS table | from format 14 subtable
+  Offset32 | nonDefaultUVSOffset | to Non-Default UVS table | from format 14 subtable
+
+cmap | DefaultUVS Table
+  uint32 | numUnicodeValueRanges
+  UnicodeRange | ranges[numUnicodeValueRanges]
+
+cmap | UnicodeRange Record
+  uint24 | startUnicodeValue
+  uint8 | additionalCount
+
+cmap | NonDefaultUVS Table
+  uint32 | numUVSMappings
+  UVSMapping | uvsMappings[numUVSMappings]
+
+cmap | UVSMapping Record
+  uint24 | unicodeValue
+  uint16 | glyphID
+
+colr | COLR version 0
+  uint16 | version
+  uint16 | numBaseGlyphRecords
+  Offset32 | baseGlyphRecordsOffset | to baseGlyphRecords array | from COLR table
+  Offset32 | layerRecordsOffset | to layerRecords array | from COLR table
+  uint16 | numLayerRecords
+
+colr | COLR version 1
+  uint16 | version
+  uint16 | numBaseGlyphRecords
+  Offset32 | baseGlyphRecordsOffset | to baseGlyphRecords array | from COLR table
+  Offset32 | layerRecordsOffset | to layerRecords array | from COLR table
+  uint16 | numLayerRecords
+  Offset32 | baseGlyphListOffset | to BaseGlyphList table | from COLR table
+  Offset32 | layerListOffset | to LayerList table | from COLR table
+  Offset32 | clipListOffset | to ClipList table | from COLR table
+  Offset32 | varIndexMapOffset | to DeltaSetIndexMap table | from COLR table
+  Offset32 | itemVariationStoreOffset | to ItemVariationStore | from COLR table
+
+colr | BaseGlyph record
+  uint16 | glyphID
+  uint16 | firstLayerIndex
+  uint16 | numLayers
+
+colr | Layer record
+  uint16 | glyphID
+  uint16 | paletteIndex
+
+colr | BaseGlyphList table
+  uint32 | numBaseGlyphPaintRecords
+  BaseGlyphPaintRecord | baseGlyphPaintRecords[numBaseGlyphPaintRecords]
+
+colr | BaseGlyphPaintRecord
+  uint16 | glyphID
+  Offset32 | paintOffset | to Paint table | from BaseGlyphList table
+
+colr | LayerList table
+  uint32 | numLayers
+  Offset32 | paintOffsets[numLayers] | to Paint tables | from LayerList table
+
+colr | ClipList table
+  uint8 | format
+  uint32 | numClips
+  Clip | clips[numClips]
+
+colr | Clip record
+  uint16 | startGlyphID
+  uint16 | endGlyphID
+  Offset24 | clipBoxOffset | to ClipBox table | from ClipList table
+
+colr | ClipBoxFormat1 table, static clip box
+  uint8 | format
+  FWORD | xMin
+  FWORD | yMin
+  FWORD | xMax
+  FWORD | yMax
+
+colr | ClipBoxFormat2 table, variable clip box
+  uint8 | format
+  FWORD | xMin
+  FWORD | yMin
+  FWORD | xMax
+  FWORD | yMax
+  uint32 | varIndexBase
+
+colr | ColorStop record
+  F2DOT14 | stopOffset
+  uint16 | paletteIndex
+  F2DOT14 | alpha
+
+colr | VarColorStop record
+  F2DOT14 | stopOffset
+  uint16 | paletteIndex
+  F2DOT14 | alpha
+  uint32 | varIndexBase
+
+colr | ColorLine table
+  uint8 | extend
+  uint16 | numStops
+  ColorStop | colorStops[numStops]
+
+colr | VarColorLine table
+  uint8 | extend
+  uint16 | numStops
+  VarColorStop | colorStops[numStops]
+
+colr | PaintColrLayers table (format 1)
+  uint8 | format
+  uint8 | numLayers
+  uint32 | firstLayerIndex
+
+colr | PaintSolid table (format 2)
+  uint8 | format
+  uint16 | paletteIndex
+  F2DOT14 | alpha
+
+colr | PaintVarSolid table (format 3)
+  uint8 | format
+  uint16 | paletteIndex
+  F2DOT14 | alpha
+  uint32 | varIndexBase
+
+colr | PaintLinearGradient table (format 4)
+  uint8 | format
+  Offset24 | colorLineOffset | to ColorLine table | from PaintLinearGradient table
+  FWORD | x0
+  FWORD | y0
+  FWORD | x1
+  FWORD | y1
+  FWORD | x2
+  FWORD | y2
+
+colr | PaintVarLinearGradient table (format 5)
+  uint8 | format
+  Offset24 | colorLineOffset | to VarColorLine table | from PaintVarLinearGradient table
+  FWORD | x0
+  FWORD | y0
+  FWORD | x1
+  FWORD | y1
+  FWORD | x2
+  FWORD | y2
+  uint32 | varIndexBase
+
+colr | PaintRadialGradient table (format 6)
+  uint8 | format
+  Offset24 | colorLineOffset | to ColorLine table | from PaintRadialGradient table
+  FWORD | x0
+  FWORD | y0
+  UFWORD | radius0
+  FWORD | x1
+  FWORD | y1
+  UFWORD | radius1
+
+colr | PaintVarRadialGradient table (format 7)
+  uint8 | format
+  Offset24 | colorLineOffset | to VarColorLine table | from PaintVarRadialGradient table
+  FWORD | x0
+  FWORD | y0
+  UFWORD | radius0
+  FWORD | x1
+  FWORD | y1
+  UFWORD | radius1
+  uint32 | varIndexBase
+
+colr | PaintSweepGradient table (format 8)
+  uint8 | format
+  Offset24 | colorLineOffset | to ColorLine table | from PaintSweepGradient table
+  FWORD | centerX
+  FWORD | centerY
+  F2DOT14 | startAngle
+  F2DOT14 | endAngle
+
+colr | PaintVarSweepGradient table (format 9)
+  uint8 | format
+  Offset24 | colorLineOffset | to VarColorLine table | from PaintVarSweepGradient table
+  FWORD | centerX
+  FWORD | centerY
+  F2DOT14 | startAngle
+  F2DOT14 | endAngle
+  uint32 | varIndexBase
+
+colr | PaintGlyph table (format 10)
+  uint8 | format
+  Offset24 | paintOffset | to Paint table | from PaintGlyph table
+  uint16 | glyphID
+
+colr | PaintColrGlyph table (format 11)
+  uint8 | format
+  uint16 | glyphID
+
+colr | PaintTransform table (format 12)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintTransform table
+  Offset24 | transformOffset | to Affine2x3 table | from PaintTransform table
+
+colr | PaintVarTransform table (format 13)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintVarTransform table
+  Offset24 | transformOffset | to VarAffine2x3 table | from PaintVarTransform table
+
+colr | Affine2x3 table
+  Fixed | xx
+  Fixed | yx
+  Fixed | xy
+  Fixed | yy
+  Fixed | dx
+  Fixed | dy
+
+colr | VarAffine2x3 table
+  Fixed | xx
+  Fixed | yx
+  Fixed | xy
+  Fixed | yy
+  Fixed | dx
+  Fixed | dy
+  uint32 | varIndexBase
+
+colr | PaintTranslate table (format 14)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintTranslate table
+  FWORD | dx
+  FWORD | dy
+
+colr | PaintVarTranslate table (format 15)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintVarTranslate table
+  FWORD | dx
+  FWORD | dy
+  uint32 | varIndexBase
+
+colr | PaintScale table (format 16)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintScale table
+  F2DOT14 | scaleX
+  F2DOT14 | scaleY
+
+colr | PaintVarScale table (format 17)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintVarScale table
+  F2DOT14 | scaleX
+  F2DOT14 | scaleY
+  uint32 | varIndexBase
+
+colr | PaintScaleAroundCenter table (format 18)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintScaleAroundCenter table
+  F2DOT14 | scaleX
+  F2DOT14 | scaleY
+  FWORD | centerX
+  FWORD | centerY
+
+colr | PaintVarScaleAroundCenter table (format 19)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintVarScaleAroundCenter table
+  F2DOT14 | scaleX
+  F2DOT14 | scaleY
+  FWORD | centerX
+  FWORD | centerY
+  uint32 | varIndexBase
+
+colr | PaintScaleUniform table (format 20)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintScaleUniform table
+  F2DOT14 | scale
+
+colr | PaintVarScaleUniform table (format 21)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintVarScaleUniform table
+  F2DOT14 | scale
+  uint32 | varIndexBase
+
+colr | PaintScaleUniformAroundCenter table (format 22)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintScaleUniformAroundCenter table
+  F2DOT14 | scale
+  FWORD | centerX
+  FWORD | centerY
+
+colr | PaintVarScaleUniformAroundCenter table (format 23)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintVarScaleUniformAroundCenter table
+  F2DOT14 | scale
+  FWORD | centerX
+  FWORD | centerY
+  uint32 | varIndexBase
+
+colr | PaintRotate table (format 24)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintRotate table
+  F2DOT14 | angle
+
+colr | PaintVarRotate table (format 25)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintVarRotate table
+  F2DOT14 | angle
+  uint32 | varIndexBase
+
+colr | PaintRotateAroundCenter table (format 26)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintRotateAroundCenter table
+  F2DOT14 | angle
+  FWORD | centerX
+  FWORD | centerY
+
+colr | PaintVarRotateAroundCenter table (format 27)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintVarRotateAroundCenter table
+  F2DOT14 | angle
+  FWORD | centerX
+  FWORD | centerY
+  uint32 | varIndexBase
+
+colr | PaintSkew table (format 28)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintSkew table
+  F2DOT14 | xSkewAngle
+  F2DOT14 | ySkewAngle
+
+colr | PaintVarSkew table (format 29)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintVarSkew table
+  F2DOT14 | xSkewAngle
+  F2DOT14 | ySkewAngle
+  uint32 | varIndexBase
+
+colr | PaintSkewAroundCenter table (format 30)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintSkewAroundCenter table
+  F2DOT14 | xSkewAngle
+  F2DOT14 | ySkewAngle
+  FWORD | centerX
+  FWORD | centerY
+
+colr | PaintVarSkewAroundCenter table (format 31)
+  uint8 | format
+  Offset24 | paintOffset | to Paint subtable | from PaintVarSkewAroundCenter table
+  F2DOT14 | xSkewAngle
+  F2DOT14 | ySkewAngle
+  FWORD | centerX
+  FWORD | centerY
+  uint32 | varIndexBase
+
+colr | PaintComposite table (format 32)
+  uint8 | format
+  Offset24 | sourcePaintOffset | to source Paint table | from PaintComposite table
+  uint8 | compositeMode
+  Offset24 | backdropPaintOffset | to backdrop Paint table | from PaintComposite table
+
+cpal | CPAL version 0
+  uint16 | version
+  uint16 | numPaletteEntries
+  uint16 | numPalettes
+  uint16 | numColorRecords
+  Offset32 | colorRecordsArrayOffset | to first ColorRecord | from CPAL table
+  uint16 | colorRecordIndices[numPalettes]
+
+cpal | CPAL version1
+  uint16 | version
+  uint16 | numPaletteEntries
+  uint16 | numPalettes
+  uint16 | numColorRecords
+  Offset32 | colorRecordsArrayOffset | to first ColorRecord | from CPAL table
+  uint16 | colorRecordIndices[numPalettes]
+  Offset32 | paletteTypesArrayOffset | to Palette Types Array | from CPAL table
+  Offset32 | paletteLabelsArrayOffset | to Palette Labels Array | from CPAL table
+  Offset32 | paletteEntryLabelsArrayOffset | to Palette Entry Labels Array | from CPAL table
+
+cpal | Palette entries and color records
+  ColorRecord | colorRecords[numColorRecords]
+
+cpal | ColorRecord
+  uint8 | blue
+  uint8 | green
+  uint8 | red
+  uint8 | alpha
+
+cpal | Palette types array
+  uint32 | paletteTypes[numPalettes]
+
+cpal | Palette labels array
+  uint16 | paletteLabels[numPalettes]
+
+cpal | Palette entry label array
+  uint16 | paletteEntryLabels[numPaletteEntries]
+
+cvar | 'cvar' table header
+  uint16 | majorVersion
+  uint16 | minorVersion
+  uint16 | tupleVariationCount
+  Offset16 | dataOffset | to serialized data | from 'cvar' table
+  TupleVariationHeader | tupleVariationHeaders[tupleVariationCount]
+
+cvt |
+  FWORD[ n ] |
+
+dsig | DsigHeader
+  uint32 | version
+  uint16 | numSignatures
+  uint16 | flags
+  SignatureRecord | signatureRecords[numSignatures]
+
+dsig | SignatureRecord
+  uint32 | format
+  uint32 | length
+  Offset32 | signatureBlockOffset | to signature block | from table
+
+dsig | Signature Block Format 1
+  uint16 | reserved1
+  uint16 | reserved2
+  uint32 | signatureLength
+  uint8 | signature[signatureLength]
+
+ebdt | EBDT Header
+  uint16 | majorVersion
+  uint16 | minorVersion
+
+ebdt | BigGlyphMetrics record
+  uint8 | height
+  uint8 | width
+  int8 | horiBearingX
+  int8 | horiBearingY
+  uint8 | horiAdvance
+  int8 | vertBearingX
+  int8 | vertBearingY
+  uint8 | vertAdvance
+
+ebdt | SmallGlyphMetrics record
+  uint8 | height
+  uint8 | width
+  int8 | bearingX
+  int8 | bearingY
+  uint8 | advance
+
+ebdt | EbdtComponent record
+  uint16 | glyphID
+  int8 | xOffset
+  int8 | yOffset
+
+ebdt | GlyphBitmapFormat1 table
+  SmallGlyphMetrics | smallMetrics
+  uint8 | imageData[variable]
+
+ebdt | GlyphBitmapFormat2 table
+  SmallGlyphMetrics | smallMetrics
+  uint8 | imageData[variable]
+
+ebdt | GlyphBitmapFormat5 table
+  uint8 | imageData[variable]
+
+ebdt | GlyphBitmapFormat6 table
+  BigGlyphMetrics | bigMetrics
+  uint8 | imageData[variable]
+
+ebdt | GlyphBitmapFormat7 table
+  BigGlyphMetrics | bigMetrics
+  uint8 | imageData[variable]
+
+ebdt | GlyphBitmapFormat8 table
+  SmallGlyphMetrics | smallMetrics
+  uint8 | pad
+  uint16 | numComponents
+  EbdtComponent | components[numComponents]
+
+ebdt | GlyphBitmapFormat9 table
+  BigGlyphMetrics | bigMetrics
+  uint16 | numComponents
+  EbdtComponent | components[numComponents]
+
+eblc | EBLC Header
+  uint16 | majorVersion
+  uint16 | minorVersion
+  uint32 | numSizes
+  BitmapSize | bitmapSizes[numSizes]
+
+eblc | BitmapSize record
+  Offset32 | indexSubtableListOffset | to IndexSubtableList | from EBLC
+  uint32 | indexSubtableListSize
+  uint32 | numberOfIndexSubtables
+  uint32 | colorRef
+  SbitLineMetrics | hori
+  SbitLineMetrics | vert
+  uint16 | startGlyphIndex
+  uint16 | endGlyphIndex
+  uint8 | ppemX
+  uint8 | ppemY
+  uint8 | bitDepth
+  int8 | flags
+
+eblc | SbitLineMetrics record
+  int8 | ascender
+  int8 | descender
+  uint8 | widthMax
+  int8 | caretSlopeNumerator
+  int8 | caretSlopeDenominator
+  int8 | caretOffset
+  int8 | minOriginSB
+  int8 | minAdvanceSB
+  int8 | maxBeforeBL
+  int8 | minAfterBL
+  int8 | pad1
+  int8 | pad2
+
+eblc | BigGlyphMetrics record
+  uint8 | height
+  uint8 | width
+  int8 | horiBearingX
+  int8 | horiBearingY
+  uint8 | horiAdvance
+  int8 | vertBearingX
+  int8 | vertBearingY
+  uint8 | vertAdvance
+
+eblc | SmallGlyphMetrics record
+  uint8 | height
+  uint8 | width
+  int8 | bearingX
+  int8 | bearingY
+  uint8 | advance
+
+eblc | IndexSubtableList table
+  IndexSubtableRecord | indexSubtableRecords[numberOfIndexSubtables ]
+
+eblc | IndexSubtableRecord
+  uint16 | firstGlyphIndex
+  uint16 | lastGlyphIndex
+  Offset32 | indexSubtableOffset | to IndexSubtable | from IndexSubtableList
+
+eblc | IndexSubHeader record
+  uint16 | indexFormat
+  uint16 | imageFormat
+  Offset32 | imageDataOffset | to image data
+
+eblc | IndexSubtableFormat1 table
+  IndexSubHeader | header
+  Offset32 | sbitOffsets[numOffsets] | to bitmap data for each glyph
+
+eblc | IndexSubtableFormat2 table
+  IndexSubHeader | header
+  uint32 | imageSize
+  BigGlyphMetrics | bigMetrics
+
+eblc | IndexSubtableFormat3 table
+  IndexSubHeader | header
+  Offset16 | sbitOffsets[numOffsets] | to bitmap data for each glyph
+
+eblc | IndexSubtableFormat4 table
+  IndexSubHeader | header
+  uint32 | numGlyphs
+  GlyphIdOffsetPair | glyphArray[numGlyphs + 1]
+
+eblc | GlyphIdOffsetPair record
+  uint16 | glyphID
+  Offset16 | sbitOffset
+
+eblc | IndexSubtableFormat5 table
+  IndexSubHeader | header
+  uint32 | imageSize
+  BigGlyphMetrics | bigMetrics
+  uint32 | numGlyphs
+  uint16 | glyphIdArray[numGlyphs]
+
+ebsc | EBSC table
+  uint16 | majorVersion
+  uint16 | minorVersion
+  uint32 | numSizes
+  BitmapScale | strikes[numSizes]
+
+ebsc | BitmapScale record
+  SbitLineMetrics | hori
+  SbitLineMetrics | vert
+  uint8 | ppemX
+  uint8 | ppemY
+  uint8 | substitutePpemX
+  uint8 | substitutePpemY
+
+features_ae | Tag: 'cv01' – 'cv99'
+  uint16 | format
+  uint16 | featUiLabelNameId
+  uint16 | featUiTooltipTextNameId
+  uint16 | sampleTextNameId
+  uint16 | numNamedParameters
+  uint16 | firstParamUiLabelNameId
+  uint16 | charCount
+  uint24 | character[charCount]
+
+fpgm |
+  uint8[ n ] |
+
+fvar | Font variations header
+  uint16 | majorVersion
+  uint16 | minorVersion
+  Offset16 | axesArrayOffset | to VariationAxisRecord array | from table
+  uint16 | (reserved)
+  uint16 | axisCount
+  uint16 | axisSize
+  uint16 | instanceCount
+  uint16 | instanceSize
+
+fvar | 'fvar' Header
+  VariationAxisRecord | axes[axisCount]
+  InstanceRecord | instances[instanceCount]
+
+fvar | VariationAxisRecord
+  Tag | axisTag
+  Fixed | minValue
+  Fixed | defaultValue
+  Fixed | maxValue
+  uint16 | flags
+  uint16 | axisNameID
+
+fvar | UserTuple record
+  Fixed | coordinates[axisCount]
+
+fvar | InstanceRecord
+  uint16 | subfamilyNameID
+  uint16 | flags
+  UserTuple | coordinates
+  uint16 | postScriptNameID
+
+gasp | 'gasp' Header
+  uint16 | version
+  uint16 | numRanges
+  GaspRange | gaspRanges[numRanges]
+
+gasp | GaspRange Record
+  uint16 | rangeMaxPPEM
+  uint16 | rangeGaspBehavior
+
+gdef | GDEF Header, version 1.0
+  uint16 | majorVersion
+  uint16 | minorVersion
+  Offset16 | glyphClassDefOffset | to class definition table for glyph type | from GDEF header
+  Offset16 | attachListOffset | to attachment point list table | from GDEF header
+  Offset16 | ligCaretListOffset | to ligature caret list table | from GDEF header
+  Offset16 | markAttachClassDefOffset | to class definition table for mark attachment type | from GDEF header
+
+gdef | GDEF Header, version 1.2
+  uint16 | majorVersion
+  uint16 | minorVersion
+  Offset16 | glyphClassDefOffset | to class definition table for glyph type | from GDEF header
+  Offset16 | attachListOffset | to attachment point list table | from GDEF header
+  Offset16 | ligCaretListOffset | to ligature caret list table | from GDEF header
+  Offset16 | markAttachClassDefOffset | to class definition table for mark attachment type | from GDEF header
+  Offset16 | markGlyphSetsDefOffset | to table of mark glyph set definitions | from GDEF header
+
+gdef | GDEF Header, version 1.3
+  uint16 | majorVersion
+  uint16 | minorVersion
+  Offset16 | glyphClassDefOffset | to class definition table for glyph type | from GDEF header
+  Offset16 | attachListOffset | to attachment point list table | from GDEF header
+  Offset16 | ligCaretListOffset | to ligature caret list table | from GDEF header
+  Offset16 | markAttachClassDefOffset | to class definition table for mark attachment type | from GDEF header
+  Offset16 | markGlyphSetsDefOffset | to table of mark glyph set definitions | from GDEF header
+  Offset32 | itemVarStoreOffset | to item variation store table | from GDEF header
+
+gdef | AttachList table
+  Offset16 | coverageOffset | to Coverage table | from AttachList table
+  uint16 | glyphCount
+  Offset16 | attachPointOffsets[glyphCount] | to AttachPoint tables | from AttachList table
+
+gdef | AttachPoint table
+  uint16 | pointCount
+  uint16 | pointIndices[pointCount]
+
+gdef | LigCaretList table
+  Offset16 | coverageOffset | to Coverage table | from LigCaretList table
+  uint16 | ligGlyphCount
+  Offset16 | ligGlyphOffsets[ligGlyphCount] | to LigGlyph tables | from LigCaretList table
+
+gdef | LigGlyph table
+  uint16 | caretCount
+  Offset16 | caretValueOffsets[caretCount] | to caret value tables | from LigGlyph table
+
+gdef | CaretValueFormat1 table: Design units only
+  uint16 | format
+  int16 | coordinate
+
+gdef | CaretValueFormat2 table: Contour point
+  uint16 | format
+  uint16 | caretValuePointIndex
+
+gdef | CaretValueFormat3 table: Design units plus Device or VariationIndex table
+  uint16 | format
+  int16 | coordinate
+  Offset16 | deviceOffset | to Device table | from CaretValue table
+
+gdef | MarkGlyphSets table
+  uint16 | format
+  uint16 | markGlyphSetCount
+  Offset32 | coverageOffsets[markGlyphSetCount] | to mark glyph set coverage tables | from MarkGlyphSets table
+
+glyf | Glyph Header
+  int16 | numberOfContours
+  int16 | xMin
+  int16 | yMin
+  int16 | xMax
+  int16 | yMax
+
+glyf | Simple Glyph table
+  uint16 | endPtsOfContours[numberOfContours]
+  uint16 | instructionLength
+  uint8 | instructions[instructionLength]
+  uint8 | flags[variable]
+  uint8 or int16 | xCoordinates[variable]
+  uint8 or int16 | yCoordinates[variable]
+
+glyf | Component Glyph record
+  uint16 | flags
+  uint16 | glyphIndex
+  uint8, int8, uint16 or int16 | argument1
+  uint8, int8, uint16 or int16 | argument2
+  [transform data] |
+
+gpos | GPOS Header, version 1.0
+  uint16 | majorVersion
+  uint16 | minorVersion
+  Offset16 | scriptListOffset | to ScriptList table | from GPOS table
+  Offset16 | featureListOffset | to FeatureList table | from GPOS table
+  Offset16 | lookupListOffset | to LookupList table | from GPOS table
+
+gpos | GPOS Header, version 1.1
+  uint16 | majorVersion
+  uint16 | minorVersion
+  Offset16 | scriptListOffset | to ScriptList table | from GPOS table
+  Offset16 | featureListOffset | to FeatureList table | from GPOS table
+  Offset16 | lookupListOffset | to LookupList table | from GPOS table
+  Offset32 | featureVariationsOffset | to FeatureVariations table | from GPOS table
+
+gpos | SinglePosFormat1 subtable
+  uint16 | format
+  Offset16 | coverageOffset | to Coverage table | from SinglePos subtable
+  uint16 | valueFormat
+  ValueRecord | valueRecord
+
+gpos | SinglePosFormat2 subtable
+  uint16 | format
+  Offset16 | coverageOffset | to Coverage table | from SinglePos subtable
+  uint16 | valueFormat
+  uint16 | valueCount
+  ValueRecord | valueRecords[valueCount]
+
+gpos | PairPosFormat1 subtable
+  uint16 | format
+  Offset16 | coverageOffset | to Coverage table | from PairPos subtable
+  uint16 | valueFormat1
+  uint16 | valueFormat2
+  uint16 | pairSetCount
+  Offset16 | pairSetOffsets[pairSetCount] | to PairSet tables | from PairPos subtable
+
+gpos | PairSet table
+  uint16 | pairValueCount
+  PairValue | pairValueRecords[pairValueCount]
+
+gpos | PairValue record
+  uint16 | secondGlyph
+  ValueRecord | valueRecord1
+  ValueRecord | valueRecord2
+
+gpos | PairPosFormat2 subtable
+  uint16 | format
+  Offset16 | coverageOffset | to Coverage table | from PairPos subtable
+  uint16 | valueFormat1
+  uint16 | valueFormat2
+  Offset16 | classDef1Offset | to ClassDef table | from PairPos subtable
+  Offset16 | classDef2Offset | to ClassDef table | from PairPos subtable
+  uint16 | class1Count
+  uint16 | class2Count
+  Class1 | class1Records[class1Count]
+
+gpos | Class1 record
+  Class2 | class2Records[class2Count]
+
+gpos | Class2 record
+  ValueRecord | valueRecord1
+  ValueRecord | valueRecord2
+
+gpos | CursivePosFormat1 subtable
+  uint16 | format
+  Offset16 | coverageOffset | to Coverage table | from CursivePos subtable
+  uint16 | entryExitCount
+  EntryExit | entryExitRecords[entryExitCount]
+
+gpos | EntryExit record
+  Offset16 | entryAnchorOffset | to entryAnchor table | from CursivePos subtable
+  Offset16 | exitAnchorOffset | to exitAnchor table | from CursivePos subtable
+
+gpos | MarkBasePosFormat1 subtable
+  uint16 | format
+  Offset16 | markCoverageOffset | to markCoverage table | from MarkBasePos subtable
+  Offset16 | baseCoverageOffset | to baseCoverage table | from MarkBasePos subtable
+  uint16 | markClassCount
+  Offset16 | markArrayOffset | to MarkArray table | from MarkBasePos subtable
+  Offset16 | baseArrayOffset | to BaseArray table | from MarkBasePos subtable
+
+gpos | BaseArray table
+  uint16 | baseCount
+  BaseRecord | baseRecords[baseCount]
+
+gpos | BaseRecord
+  Offset16 | baseAnchorOffsets[markClassCount] | to Anchor tables | from BaseArray table
+
+gpos | MarkLigPosFormat1 subtable
+  uint16 | format
+  Offset16 | markCoverageOffset | to markCoverage table | from MarkLigPos subtable
+  Offset16 | ligatureCoverageOffset | to ligatureCoverage table | from MarkLigPos subtable
+  uint16 | markClassCount
+  Offset16 | markArrayOffset | to MarkArray table | from MarkLigPos subtable
+  Offset16 | ligatureArrayOffset | to LigatureArray table | from MarkLigPos subtable
+
+gpos | LigatureArray table
+  uint16 | ligatureCount
+  Offset16 | ligatureAttachOffsets[ligatureCount] | to LigatureAttach tables | from LigatureArray table
+
+gpos | LigatureAttach table
+  uint16 | componentCount
+  ComponentRecord | componentRecords[componentCount]
+
+gpos | ComponentRecord
+  Offset16 | ligatureAnchorOffsets[markClassCount] | to Anchor tables | from LigatureAttach table
+
+gpos | MarkMarkPosFormat1 subtable
+  uint16 | format
+  Offset16 | mark1CoverageOffset | to Combining Mark Coverage table | from MarkMarkPos subtable
+  Offset16 | mark2CoverageOffset | to Base Mark Coverage table | from MarkMarkPos subtable
+  uint16 | markClassCount
+  Offset16 | mark1ArrayOffset | to MarkArray table for mark1 | from MarkMarkPos subtable
+  Offset16 | mark2ArrayOffset | to Mark2Array table for mark2 | from MarkMarkPos subtable
+
+gpos | Mark2Array table
+  uint16 | mark2Count
+  Mark2 | mark2Records[mark2Count]
+
+gpos | Mark2 record
+  Offset16 | mark2AnchorOffsets[markClassCount] | to Anchor tables | from Mark2Array table
+
+gpos | PosExtensionFormat1 subtable
+  uint16 | format
+  uint16 | extensionLookupType
+  Offset32 | extensionOffset | to extension subtable | from PosExtensionFormat1 subtable
+
+gpos | ValueRecord
+  int16 | xPlacement
+  int16 | yPlacement
+  int16 | xAdvance
+  int16 | yAdvance
+  Offset16 | xPlaDeviceOffset | to Device table | from immediate parent table
+  Offset16 | yPlaDeviceOffset | to Device table | from immediate parent table
+  Offset16 | xAdvDeviceOffset | to Device table | from immediate parent table
+  Offset16 | yAdvDeviceOffset | to Device table | from immediate parent table
+
+gpos | AnchorFormat1 table
+  uint16 | format
+  int16 | xCoordinate
+  int16 | yCoordinate
+
+gpos | AnchorFormat2 table
+  uint16 | format
+  int16 | xCoordinate
+  int16 | yCoordinate
+  uint16 | anchorPoint
+
+gpos | AnchorFormat3 table
+  uint16 | format
+  int16 | xCoordinate
+  int16 | yCoordinate
+  Offset16 | xDeviceOffset | to Device table | from Anchor table
+  Offset16 | yDeviceOffset | to Device table | from Anchor table
+
+gpos | MarkArray table
+  uint16 | markCount
+  MarkRecord | markRecords[markCount]
+
+gpos | MarkRecord
+  uint16 | markClass
+  Offset16 | markAnchorOffset | to Anchor table | from MarkArray table
+
+gsub | GSUB Header, version 1.0
+  uint16 | majorVersion
+  uint16 | minorVersion
+  Offset16 | scriptListOffset | to ScriptList table | from GSUB table
+  Offset16 | featureListOffset | to FeatureList table | from GSUB table
+  Offset16 | lookupListOffset | to LookupList table | from GSUB table
+
+gsub | GSUB Header, version 1.1
+  uint16 | majorVersion
+  uint16 | minorVersion
+  Offset16 | scriptListOffset | to ScriptList table | from GSUB table
+  Offset16 | featureListOffset | to FeatureList table | from GSUB table
+  Offset16 | lookupListOffset | to LookupList table | from GSUB table
+  Offset32 | featureVariationsOffset | to FeatureVariations table | from GSUB table
+
+gsub | SingleSubstFormat1 subtable
+  uint16 | format
+  Offset16 | coverageOffset | to Coverage table | from substitution subtable
+  int16 | deltaGlyphID
+
+gsub | SingleSubstFormat2 subtable
+  uint16 | format
+  Offset16 | coverageOffset | to Coverage table | from substitution subtable
+  uint16 | glyphCount
+  uint16 | substituteGlyphIDs[glyphCount]
+
+gsub | MultipleSubstFormat1 subtable
+  uint16 | format
+  Offset16 | coverageOffset | to Coverage table | from substitution subtable
+  uint16 | sequenceCount
+  Offset16 | sequenceOffsets[sequenceCount] | to Sequence tables | from substitution subtable
+
+gsub | Sequence table
+  uint16 | glyphCount
+  uint16 | substituteGlyphIDs[glyphCount]
+
+gsub | AlternateSubstFormat1 subtable
+  uint16 | format
+  Offset16 | coverageOffset | to Coverage table | from substitution subtable
+  uint16 | alternateSetCount
+  Offset16 | alternateSetOffsets[alternateSetCount] | to AlternateSet tables | from substitution subtable
+
+gsub | AlternateSet table
+  uint16 | glyphCount
+  uint16 | alternateGlyphIDs[glyphCount]
+
+gsub | LigatureSubstFormat1 subtable
+  uint16 | format
+  Offset16 | coverageOffset | to Coverage table | from substitution subtable
+  uint16 | ligatureSetCount
+  Offset16 | ligatureSetOffsets[ligatureSetCount] | to LigatureSet tables | from substitution subtable
+
+gsub | LigatureSet table
+  uint16 | ligatureCount
+  Offset16 | ligatureOffsets[LigatureCount] | to Ligature tables | from LigatureSet table
+
+gsub | Ligature table
+  uint16 | ligatureGlyph
+  uint16 | componentCount
+  uint16 | componentGlyphIDs[componentCount - 1]
+
+gsub | SubstExtensionFormat1 subtable
+  uint16 | format
+  uint16 | extensionLookupType
+  Offset32 | extensionOffset | to extension subtable | from ExtensionSubstFormat1 subtable
+
+gsub | ReverseChainSingleSubstFormat1 subtable
+  uint16 | format
+  Offset16 | coverageOffset | to Coverage table | from substitution subtable
+  uint16 | backtrackGlyphCount
+  Offset16 | backtrackCoverageOffsets[backtrackGlyphCount] | to coverage tables
+  uint16 | lookaheadGlyphCount
+  Offset16 | lookaheadCoverageOffsets[lookaheadGlyphCount] | to coverage tables
+  uint16 | glyphCount
+  uint16 | substituteGlyphIDs[glyphCount]
+
+gvar | 'gvar' header
+  uint16 | majorVersion
+  uint16 | minorVersion
+  uint16 | axisCount
+  uint16 | sharedTupleCount
+  Offset32 | sharedTuplesOffset | to shared tuple records | from this table
+  uint16 | glyphCount
+  uint16 | flags
+  Offset32 | glyphVariationDataArrayOffset | to array of GlyphVariationData tables | from this table
+  Offset16 or Offset32 | glyphVariationDataOffsets[glyphCount + 1] | to each GlyphVariationData table | from GlyphVariationData array
+
+gvar | Shared tuples array
+  Tuple | sharedTuples[sharedTupleCount]
+
+gvar | GlyphVariationData header
+  uint16 | tupleVariationCount
+  Offset16 | dataOffset | to serialized data | from GlyphVariationData table
+  TupleVariationHeader | tupleVariationHeaders[tupleCount]
+
+hdmx | HdmxHeader
+  uint16 | version
+  uint16 | numRecords
+  uint32 | sizeDeviceRecord
+  DeviceRecord | records[numRecords]
+
+hdmx | DeviceRecord
+  uint8 | pixelSize
+  uint8 | maxWidth
+  uint8 | widths[numGlyphs]
+
+head |
+  uint16 | majorVersion
+  uint16 | minorVersion
+  Fixed | fontRevision
+  uint32 | checksumAdjustment
+  uint32 | magicNumber
+  uint16 | flags
+  uint16 | unitsPerEm
+  LONGDATETIME | created
+  LONGDATETIME | modified
+  int16 | xMin
+  int16 | yMin
+  int16 | xMax
+  int16 | yMax
+  uint16 | macStyle
+  uint16 | lowestRecPPEM
+  int16 | fontDirectionHint
+  int16 | indexToLocFormat
+  int16 | glyphDataFormat
+
+hhea |
+  uint16 | majorVersion
+  uint16 | minorVersion
+  FWORD | ascender
+  FWORD | descender
+  FWORD | lineGap
+  UFWORD | advanceWidthMax
+  FWORD | minLeftSideBearing
+  FWORD | minRightSideBearing
+  FWORD | xMaxExtent
+  int16 | caretSlopeRise
+  int16 | caretSlopeRun
+  int16 | caretOffset
+  int16 | (reserved)
+  int16 | (reserved)
+  int16 | (reserved)
+  int16 | (reserved)
+  int16 | metricDataFormat
+  uint16 | numberOfHMetrics
+
+hmtx | Horizontal Metrics Table
+  LongHorMetric | hMetrics[numberOfHMetrics]
+  FWORD | leftSideBearings[numGlyphs - numberOfHMetrics]
+
+hmtx | LongHorMetric Record
+  UFWORD | advanceWidth
+  FWORD | lsb
+
+hvar | Horizontal metrics variations table
+  uint16 | majorVersion
+  uint16 | minorVersion
+  Offset32 | itemVariationStoreOffset | to item variation store table | from this table
+  Offset32 | advanceWidthMappingOffset | to delta-set index mapping for advance widths | from this table
+  Offset32 | lsbMappingOffset | to delta-set index mapping for left side bearings | from this table
+  Offset32 | rsbMappingOffset | to delta-set index mapping for right side bearings | from this table
+
+jstf | JSTF header
+  uint16 | majorVersion
+  uint16 | minorVersion
+  uint16 | jstfScriptCount
+  JstfScriptRecord | jstfScriptRecords[jstfScriptCount]
+
+jstf | JstfScriptRecord
+  Tag | jstfScriptTag
+  Offset16 | jstfScriptOffset | to JstfScript table | from JSTF Header
+
+jstf | JstfScript table
+  Offset16 | extenderGlyphOffset | to ExtenderGlyph table | from JstfScript table
+  Offset16 | defJstfLangSysOffset | to default JstfLangSys table | from JstfScript table
+  uint16 | jstfLangSysCount
+  JstfLangSysRecord | jstfLangSysRecords[jstfLangSysCount]
+
+jstf | JstfLangSysRecord
+  Tag | jstfLangSysTag
+  Offset16 | jstfLangSysOffset | to JstfLangSys table | from JstfScript table
+
+jstf | ExtenderGlyph table
+  uint16 | glyphCount
+  uint16 | extenderGlyphs[glyphCount]
+
+jstf | JstfLangSys table
+  uint16 | jstfPriorityCount
+  Offset16 | jstfPriorityOffsets[jstfPriorityCount] | to JstfPriority tables | from JstfLangSys table
+
+jstf | JstfPriority table
+  Offset16 | gsubShrinkageEnableOffset | to GSUB shrinkage-enable JstfModList table | from JstfPriority table
+  Offset16 | gsubShrinkageDisableOffset | to GSUB shrinkage-disable JstfModList table | from JstfPriority table
+  Offset16 | gposShrinkageEnableOffset | to GPOS shrinkage-enable JstfModList table | from JstfPriority table
+  Offset16 | gposShrinkageDisableOffset | to GPOS shrinkage-disable JstfModList table | from JstfPriority table
+  Offset16 | shrinkageJstfMaxOffset | to shrinkage JstfMax table | from JstfPriority table
+  Offset16 | gsubExtensionEnableOffset | to GSUB extension-enable JstfModList table | from JstfPriority table
+  Offset16 | gsubExtensionDisableOffset | to GSUB extension-disable JstfModList table | from JstfPriority table
+  Offset16 | gposExtensionEnableOffset | to GPOS extension-enable JstfModList table | from JstfPriority table
+  Offset16 | gposExtensionDisableOffset | to GPOS extension-disable JstfModList table | from JstfPriority table
+  Offset16 | extensionJstfMaxOffset | to extension JstfMax table | from JstfPriority table
+
+jstf | JstfModList table
+  uint16 | lookupCount
+  uint16 | lookupIndices[lookupCount]
+
+jstf | JstfMax table
+  uint16 | lookupCount
+  Offset16 | lookupOffsets[lookupCount] | to GPOS-type lookup tables | from JstfMax table
+
+kern | KernHeader
+  uint16 | version
+  uint16 | nTables
+
+kern |
+  uint16 | version
+  uint16 | length
+  uint16 | coverage
+
+kern | KernSubtableFormat0
+  uint16 | nPairs
+  uint16 | searchRange
+  uint16 | entrySelector
+  uint16 | rangeShift
+  KernPair | kernPairs[nPairs]
+
+kern | KernPair record
+  uint16 | left
+  uint16 | right
+  FWORD | value
+
+kern | KernSubtableFormat2
+  uint16 | rowWidth
+  Offset16 | leftClassOffset | to left-hand class table | from this subtable
+  Offset16 | rightClassOffset | to right-hand class table | from this subtable
+  Offset16 | kerningArrayOffset | to kerning array | from this subtable
+
+kern | Format 2
+  uint16 | firstGlyph
+  uint16 | nGlyphs
+
+loca | Short format
+  Offset16 | offsets[numGlyphs + 1]
+
+loca | Long format
+  Offset32 | offsets[numGlyphs + 1]
+
+ltsh |
+  uint16 | version
+  uint16 | numGlyphs
+  uint8 | yPixels[numGlyphs]
+
+math | MathValueRecord
+  FWORD | value
+  Offset16 | deviceOffset | to device table | from parent table
+
+math | MATH Header
+  uint16 | majorVersion
+  uint16 | minorVersion
+  Offset16 | mathConstantsOffset | to MathConstants table | from MATH table
+  Offset16 | mathGlyphInfoOffset | to MathGlyphInfo table | from MATH table
+  Offset16 | mathVariantsOffset | to MathVariants table | from MATH table
+
+math | MathConstants table
+  int16 | scriptPercentScaleDown
+  int16 | scriptScriptPercentScaleDown
+  UFWORD | delimitedSubFormulaMinHeight
+  UFWORD | displayOperatorMinHeight
+  MathValueRecord | mathLeading
+  MathValueRecord | axisHeight
+  MathValueRecord | accentBaseHeight
+  MathValueRecord | flattenedAccentBaseHeight
+  MathValueRecord | subscriptShiftDown
+  MathValueRecord | subscriptTopMax
+  MathValueRecord | subscriptBaselineDropMin
+  MathValueRecord | superscriptShiftUp
+  MathValueRecord | superscriptShiftUpCramped
+  MathValueRecord | superscriptBottomMin
+  MathValueRecord | superscriptBaselineDropMax
+  MathValueRecord | subSuperscriptGapMin
+  MathValueRecord | superscriptBottomMaxWithSubscript
+  MathValueRecord | spaceAfterScript
+  MathValueRecord | upperLimitGapMin
+  MathValueRecord | upperLimitBaselineRiseMin
+  MathValueRecord | lowerLimitGapMin
+  MathValueRecord | lowerLimitBaselineDropMin
+  MathValueRecord | stackTopShiftUp
+  MathValueRecord | stackTopDisplayStyleShiftUp
+  MathValueRecord | stackBottomShiftDown
+  MathValueRecord | stackBottomDisplayStyleShiftDown
+  MathValueRecord | stackGapMin
+  MathValueRecord | stackDisplayStyleGapMin
+  MathValueRecord | stretchStackTopShiftUp
+  MathValueRecord | stretchStackBottomShiftDown
+  MathValueRecord | stretchStackGapAboveMin
+  MathValueRecord | stretchStackGapBelowMin
+  MathValueRecord | fractionNumeratorShiftUp
+  MathValueRecord | fractionNumeratorDisplayStyleShiftUp
+  MathValueRecord | fractionDenominatorShiftDown
+  MathValueRecord | fractionDenominatorDisplayStyleShiftDown
+  MathValueRecord | fractionNumeratorGapMin
+  MathValueRecord | fractionNumDisplayStyleGapMin
+  MathValueRecord | fractionRuleThickness
+  MathValueRecord | fractionDenominatorGapMin
+  MathValueRecord | fractionDenomDisplayStyleGapMin
+  MathValueRecord | skewedFractionHorizontalGap
+  MathValueRecord | skewedFractionVerticalGap
+  MathValueRecord | overbarVerticalGap
+  MathValueRecord | overbarRuleThickness
+  MathValueRecord | overbarExtraAscender
+  MathValueRecord | underbarVerticalGap
+  MathValueRecord | underbarRuleThickness
+  MathValueRecord | underbarExtraDescender
+  MathValueRecord | radicalVerticalGap
+  MathValueRecord | radicalDisplayStyleVerticalGap
+  MathValueRecord | radicalRuleThickness
+  MathValueRecord | radicalExtraAscender
+  MathValueRecord | radicalKernBeforeDegree
+  MathValueRecord | radicalKernAfterDegree
+  int16 | radicalDegreeBottomRaisePercent
+
+math | MathGlyphInfo table
+  Offset16 | mathItalicsCorrectionInfoOffset | to MathItalicsCorrectionInfo table | from MathGlyphInfo table
+  Offset16 | mathTopAccentAttachmentOffset | to MathTopAccentAttachment table | from MathGlyphInfo table
+  Offset16 | extendedShapeCoverageOffset | to ExtendedShapes coverage table | from MathGlyphInfo table
+  Offset16 | mathKernInfoOffset | to MathKernInfo table | from MathGlyphInfo table
+
+math | MathItalicsCorrectionInfo table
+  Offset16 | italicsCorrectionCoverageOffset | to Coverage table | from MathItalicsCorrectionInfo table
+  uint16 | italicsCorrectionCount
+  MathValueRecord | italicsCorrection[italicsCorrectionCount]
+
+math | MathTopAccentAttachment table
+  Offset16 | topAccentCoverageOffset | to Coverage table | from MathTopAccentAttachment table
+  uint16 | topAccentAttachmentCount
+  MathValueRecord | topAccentAttachment[topAccentAttachmentCount]
+
+math | MathKernInfo table
+  Offset16 | mathKernCoverageOffset | to Coverage table | from MathKernInfo table
+  uint16 | mathKernCount
+  MathKernInfoRecord | mathKernInfoRecords[mathKernCount]
+
+math | MathKernInfoRecord
+  Offset16 | topRightMathKernOffset | to MathKern table for top right corner | from MathKernInfo table
+  Offset16 | topLeftMathKernOffset | to MathKern table for the top left corner | from MathKernInfo table
+  Offset16 | bottomRightMathKernOffset | to MathKern table for bottom right corner | from MathKernInfo table
+  Offset16 | bottomLeftMathKernOffset | to MathKern table for bottom left corner | from MathKernInfo table
+
+math | MathKern table
+  uint16 | heightCount
+  MathValueRecord | correctionHeight[heightCount]
+  MathValueRecord | kernValues[heightCount + 1]
+
+math | MathVariants table
+  UFWORD | minConnectorOverlap
+  Offset16 | vertGlyphCoverageOffset | to Coverage table | from MathVariants table
+  Offset16 | horizGlyphCoverageOffset | to Coverage table | from MathVariants table
+  uint16 | vertGlyphCount
+  uint16 | horizGlyphCount
+  Offset16 | vertGlyphConstructionOffsets[vertGlyphCount] | to MathGlyphConstruction tables | from MathVariants table
+  Offset16 | horizGlyphConstructionOffsets[horizGlyphCount] | to MathGlyphConstruction tables | from MathVariants table
+
+math | MathGlyphConstruction table
+  Offset16 | glyphAssemblyOffset | to GlyphAssembly table for this shape | from MathGlyphConstruction table
+  uint16 | variantCount
+  MathGlyphVariantRecord | mathGlyphVariantRecords[variantCount]
+
+math | MathGlyphVariantRecord
+  uint16 | variantGlyph
+  UFWORD | advanceMeasurement
+
+math | GlyphAssembly table
+  MathValueRecord | italicsCorrection
+  uint16 | partCount
+  GlyphPart | partRecords[partCount]
+
+math | GlyphPart record
+  uint16 | glyphID
+  UFWORD | startConnectorLength
+  UFWORD | endConnectorLength
+  UFWORD | fullAdvance
+  uint16 | partFlags
+
+maxp | Version 0.5
+  Version16Dot16 | version
+  uint16 | numGlyphs
+
+maxp | Version 1.0
+  Version16Dot16 | version
+  uint16 | numGlyphs
+  uint16 | maxPoints
+  uint16 | maxContours
+  uint16 | maxCompositePoints
+  uint16 | maxCompositeContours
+  uint16 | maxZones
+  uint16 | maxTwilightPoints
+  uint16 | maxStorage
+  uint16 | maxFunctionDefs
+  uint16 | maxInstructionDefs
+  uint16 | maxStackElements
+  uint16 | maxSizeOfInstructions
+  uint16 | maxComponentElements
+  uint16 | maxComponentDepth
+
+merg | MergHeader
+  uint16 | version
+  uint16 | mergeClassCount
+  Offset16 | mergeDataOffset | to array of merge-entry data
+  uint16 | classDefCount
+  Offset16 | offsetToClassDefOffsets | to array of offsets to class definition tables | from MERG table
+
+merg | MergeEntry table
+  MergeEntryRow | mergeEntryRows[mergeClassCount]
+
+merg | MergeEntryRow record
+  uint8 | mergeEntries[mergeClassCount]
+
+meta | MetaHeader
+  uint32 | version
+  uint32 | flags
+  uint32 | (reserved)
+  uint32 | dataMapsCount
+  DataMap | dataMaps[dataMapsCount]
+
+meta | DataMap record
+  Tag | tag
+  Offset32 | dataOffset | to data for this tag | from metadata table
+  uint32 | dataLength
+
+mvar | Metrics variations table
+  uint16 | majorVersion
+  uint16 | minorVersion
+  uint16 | (reserved)
+  uint16 | valueRecordSize
+  uint16 | valueRecordCount
+  Offset16 | itemVariationStoreOffset | to item variation store table | from this table
+  ValueRecord | valueRecords[valueRecordCount]
+
+mvar | ValueRecord
+  Tag | valueTag
+  uint16 | deltaSetOuterIndex
+  uint16 | deltaSetInnerIndex
+
+name | Naming table version 0
+  uint16 | version
+  uint16 | count
+  Offset16 | storageOffset | from string storage
+  NameRecord | nameRecord[count]
+  (Variable) |
+
+name | Naming table version 1
+  uint16 | version
+  uint16 | count
+  Offset16 | storageOffset | from string storage
+  NameRecord | nameRecord[count]
+  uint16 | langTagCount
+  LangTagRecord | langTagRecord[langTagCount]
+  (Variable) |
+
+name | Naming table version 1 (2)
+  uint16 | length
+  Offset16 | langTagOffset | from storage area
+
+name | Name records
+  uint16 | platformID
+  uint16 | encodingID
+  uint16 | languageID
+  uint16 | nameID
+  uint16 | length
+  Offset16 | stringOffset | from storage area
+
+os2 | Version 5
+  uint16 | version
+  FWORD | xAvgCharWidth
+  uint16 | usWeightClass
+  uint16 | usWidthClass
+  uint16 | fsType
+  FWORD | ySubscriptXSize
+  FWORD | ySubscriptYSize
+  FWORD | ySubscriptXOffset
+  FWORD | ySubscriptYOffset
+  FWORD | ySuperscriptXSize
+  FWORD | ySuperscriptYSize
+  FWORD | ySuperscriptXOffset
+  FWORD | ySuperscriptYOffset
+  FWORD | yStrikeoutSize
+  FWORD | yStrikeoutPosition
+  int16 | sFamilyClass
+  uint8 | panose[10]
+  uint32 | ulUnicodeRange1
+  uint32 | ulUnicodeRange2
+  uint32 | ulUnicodeRange3
+  uint32 | ulUnicodeRange4
+  Tag | achVendID
+  uint16 | fsSelection
+  uint16 | usFirstCharIndex
+  uint16 | usLastCharIndex
+  FWORD | sTypoAscender
+  FWORD | sTypoDescender
+  FWORD | sTypoLineGap
+  UFWORD | usWinAscent
+  UFWORD | usWinDescent
+  uint32 | ulCodePageRange1
+  uint32 | ulCodePageRange2
+  FWORD | sxHeight
+  FWORD | sCapHeight
+  uint16 | usDefaultChar
+  uint16 | usBreakChar
+  uint16 | usMaxContext
+  uint16 | usLowerOpticalPointSize
+  uint16 | usUpperOpticalPointSize
+
+os2 | Version 4
+  uint16 | version
+  FWORD | xAvgCharWidth
+  uint16 | usWeightClass
+  uint16 | usWidthClass
+  uint16 | fsType
+  FWORD | ySubscriptXSize
+  FWORD | ySubscriptYSize
+  FWORD | ySubscriptXOffset
+  FWORD | ySubscriptYOffset
+  FWORD | ySuperscriptXSize
+  FWORD | ySuperscriptYSize
+  FWORD | ySuperscriptXOffset
+  FWORD | ySuperscriptYOffset
+  FWORD | yStrikeoutSize
+  FWORD | yStrikeoutPosition
+  int16 | sFamilyClass
+  uint8 | panose[10]
+  uint32 | ulUnicodeRange1
+  uint32 | ulUnicodeRange2
+  uint32 | ulUnicodeRange3
+  uint32 | ulUnicodeRange4
+  Tag | achVendID
+  uint16 | fsSelection
+  uint16 | usFirstCharIndex
+  uint16 | usLastCharIndex
+  FWORD | sTypoAscender
+  FWORD | sTypoDescender
+  FWORD | sTypoLineGap
+  UFWORD | usWinAscent
+  UFWORD | usWinDescent
+  uint32 | ulCodePageRange1
+  uint32 | ulCodePageRange2
+  FWORD | sxHeight
+  FWORD | sCapHeight
+  uint16 | usDefaultChar
+  uint16 | usBreakChar
+  uint16 | usMaxContext
+
+os2 | Version 1
+  uint16 | version
+  FWORD | xAvgCharWidth
+  uint16 | usWeightClass
+  uint16 | usWidthClass
+  uint16 | fsType
+  FWORD | ySubscriptXSize
+  FWORD | ySubscriptYSize
+  FWORD | ySubscriptXOffset
+  FWORD | ySubscriptYOffset
+  FWORD | ySuperscriptXSize
+  FWORD | ySuperscriptYSize
+  FWORD | ySuperscriptXOffset
+  FWORD | ySuperscriptYOffset
+  FWORD | yStrikeoutSize
+  FWORD | yStrikeoutPosition
+  int16 | sFamilyClass
+  uint8 | panose[10]
+  uint32 | ulUnicodeRange1
+  uint32 | ulUnicodeRange2
+  uint32 | ulUnicodeRange3
+  uint32 | ulUnicodeRange4
+  Tag | achVendID
+  uint16 | fsSelection
+  uint16 | usFirstCharIndex
+  uint16 | usLastCharIndex
+  FWORD | sTypoAscender
+  FWORD | sTypoDescender
+  FWORD | sTypoLineGap
+  UFWORD | usWinAscent
+  UFWORD | usWinDescent
+  uint32 | ulCodePageRange1
+  uint32 | ulCodePageRange2
+
+os2 | Version 0
+  uint16 | version
+  FWORD | xAvgCharWidth
+  uint16 | usWeightClass
+  uint16 | usWidthClass
+  uint16 | fsType
+  FWORD | ySubscriptXSize
+  FWORD | ySubscriptYSize
+  FWORD | ySubscriptXOffset
+  FWORD | ySubscriptYOffset
+  FWORD | ySuperscriptXSize
+  FWORD | ySuperscriptYSize
+  FWORD | ySuperscriptXOffset
+  FWORD | ySuperscriptYOffset
+  FWORD | yStrikeoutSize
+  FWORD | yStrikeoutPosition
+  int16 | sFamilyClass
+  uint8 | panose[10]
+  uint32 | ulUnicodeRange1
+  uint32 | ulUnicodeRange2
+  uint32 | ulUnicodeRange3
+  uint32 | ulUnicodeRange4
+  Tag | achVendID
+  uint16 | fsSelection
+  uint16 | usFirstCharIndex
+  uint16 | usLastCharIndex
+  FWORD | sTypoAscender
+  FWORD | sTypoDescender
+  FWORD | sTypoLineGap
+  UFWORD | usWinAscent
+  UFWORD | usWinDescent
+
+os2 | panose
+  uint8 | bFamilyType
+  uint8 | bSerifStyle
+  uint8 | bWeight
+  uint8 | bProportion
+  uint8 | bContrast
+  uint8 | bStrokeVariation
+  uint8 | bArmStyle
+  uint8 | bLetterform
+  uint8 | bMidline
+  uint8 | bXHeight
+
+otff | TableDirectory
+  uint32 | sfntVersion
+  uint16 | numTables
+  uint16 | searchRange
+  uint16 | entrySelector
+  uint16 | rangeShift
+  TableRecord | tableRecords[numTables]
+
+otff | TableRecord
+  Tag | tableTag
+  uint32 | checksum
+  Offset32 | offset | from font file
+  uint32 | length
+
+otff | TTCHeader Version 1.0
+  Tag | ttcTag
+  uint16 | majorVersion
+  uint16 | minorVersion
+  uint32 | numFonts
+  Offset32 | tableDirectoryOffsets[numFonts] | to TableDirectory for each font | from file
+
+otff | TTCHeader Version 2.0
+  Tag | ttcTag
+  uint16 | majorVersion
+  uint16 | minorVersion
+  uint32 | numFonts
+  Offset32 | tableDirectoryOffsets[numFonts] | to TableDirectory for each font | from file
+  uint32 | dsigTag
+  uint32 | dsigLength
+  uint32 | dsigOffset
+
+otvarcommonformats | Tuple record
+  F2DOT14 | coordinates[axisCount]
+
+otvarcommonformats | GlyphVariationData header
+  uint16 | tupleVariationCount
+  Offset16 | dataOffset | to serialized data | from GlyphVariationData table
+  TupleVariationHeader | tupleVariationHeaders[tupleVariationCount]
+
+otvarcommonformats | 'cvar' table header
+  uint16 | majorVersion
+  uint16 | minorVersion
+  uint16 | tupleVariationCount
+  Offset16 | dataOffset | to serialized data | from 'cvar' table
+  TupleVariationHeader | tupleVariationHeaders[tupleVariationCount]
+
+otvarcommonformats | TupleVariationHeader
+  uint16 | variationDataSize
+  uint16 | tupleIndex
+  Tuple | peakTuple
+  Tuple | intermediateStartTuple
+  Tuple | intermediateEndTuple
+
+otvarcommonformats | DeltaSetIndexMap format 0
+  uint8 | format
+  uint8 | entryFormat
+  uint16 | mapCount
+  uint8 | mapData[variable]
+
+otvarcommonformats | DeltaSetIndexMap format 1
+  uint8 | format
+  uint8 | entryFormat
+  uint32 | mapCount
+  uint8 | mapData[variable]
+
+otvarcommonformats | VariationRegionList
+  uint16 | axisCount
+  uint16 | regionCount
+  VariationRegion | variationRegions[regionCount]
+
+otvarcommonformats | VariationRegion record
+  RegionAxisCoordinates | regionAxes[axisCount]
+
+otvarcommonformats | RegionAxisCoordinates record
+  F2DOT14 | startCoord
+  F2DOT14 | peakCoord
+  F2DOT14 | endCoord
+
+otvarcommonformats | ItemVariationStore table
+  uint16 | format
+  Offset32 | variationRegionListOffset | to variation region list | from item variation store
+  uint16 | itemVariationDataCount
+  Offset32 | itemVariationDataOffsets[itemVariationDataCount] | to each item variation data subtable | from item variation store
+
+otvarcommonformats | ItemVariationData subtable
+  uint16 | itemCount
+  uint16 | wordDeltaCount
+  uint16 | regionIndexCount
+  uint16 | regionIndexes[regionIndexCount]
+  DeltaSet | deltaSets[itemCount]
+
+otvarcommonformats | DeltaSet record
+  int16 and int8 or int32 and int16 | deltaData[regionIndexCount]
+
+pclt |
+  uint16 | majorVersion
+  uint16 | minorVersion
+  uint32 | fontNumber
+  uint16 | pitch
+  uint16 | xHeight
+  uint16 | style
+  uint16 | typeFamily
+  uint16 | capHeight
+  uint16 | symbolSet
+  int8 | typeface[16]
+  int8 | characterComplement[8]
+  int8 | fileName[6]
+  int8 | strokeWeight
+  int8 | widthType
+  uint8 | serifStyle
+  uint8 | (reserved—set to 0)
+
+post | Header
+  Version16Dot16 | version
+  Fixed | italicAngle
+  FWORD | underlinePosition
+  FWORD | underlineThickness
+  uint32 | isFixedPitch
+  uint32 | minMemType42
+  uint32 | maxMemType42
+  uint32 | minMemType1
+  uint32 | maxMemType1
+
+post | Version 2.0
+  uint16 | numGlyphs
+  uint16 | glyphNameIndex[numGlyphs]
+  uint8 | stringData[variable]
+
+post | Version 2.5
+  uint16 | numGlyphs
+  int8 | offset[numGlyphs]
+
+prep |
+  uint8[ n ] |
+
+sbix | sbixHeader
+  uint16 | version
+  uint16 | flags
+  uint32 | numStrikes
+  Offset32 | strikeOffsets[numStrikes] | to data for each individual bitmap strike | from 'sbix' table
+
+sbix | Strikes
+  uint16 | ppem
+  uint16 | ppi
+  Offset32 | glyphDataOffsets[numGlyphs+1] | to bitmap data for an individual glyph ID | from strike data header
+
+sbix | Glyph data
+  int16 | originOffsetX
+  int16 | originOffsetY
+  Tag | graphicType
+  uint8 | data[]
+
+stat | Style attributes header
+  uint16 | majorVersion
+  uint16 | minorVersion
+  uint16 | designAxisSize
+  uint16 | designAxisCount
+  Offset32 | designAxesOffset | to design axes array | from STAT table
+  uint16 | axisValueCount
+  Offset32 | offsetToAxisValueOffsets | to design axes value offsets array | from STAT table
+  uint16 | elidedFallbackNameID
+
+stat | Style Attributes Header
+  AxisRecord | designAxes[designAxisCount]
+  Offset16 | axisValueOffsets[axisValueCount] | to axis value tables | from axis value offsets array
+
+stat | AxisRecord
+  Tag | axisTag
+  uint16 | axisNameID
+  uint16 | axisOrdering
+
+stat | AxisValueFormat1
+  uint16 | format
+  uint16 | axisIndex
+  uint16 | flags
+  uint16 | valueNameID
+  Fixed | value
+
+stat | AxisValueFormat2
+  uint16 | format
+  uint16 | axisIndex
+  uint16 | flags
+  uint16 | valueNameID
+  Fixed | nominalValue
+  Fixed | rangeMinValue
+  Fixed | rangeMaxValue
+
+stat | AxisValueFormat3
+  uint16 | format
+  uint16 | axisIndex
+  uint16 | flags
+  uint16 | valueNameID
+  Fixed | value
+  Fixed | linkedValue
+
+stat | AxisValueFormat4
+  uint16 | format
+  uint16 | axisCount
+  uint16 | flags
+  uint16 | valueNameID
+  AxisValue | axisValues[axisCount]
+
+stat | AxisValue record
+  uint16 | axisIndex
+  Fixed | value
+
+svg | SVG Header
+  uint16 | version
+  Offset32 | svgDocumentListOffset | to SVGDocumentList | from SVG table
+  uint32 | reserved
+
+svg | SVGDocumentList
+  uint16 | numEntries
+  SVGDocumentRecord | documentRecords[numEntries]
+
+svg | SVGDocumentRecord
+  uint16 | startGlyphID
+  uint16 | endGlyphID
+  Offset32 | svgDocOffset | to SVG document | from SVGDocumentList
+  uint32 | svgDocLength
+
+vdmx | VdmxHeader
+  uint16 | version
+  uint16 | numRecs
+  uint16 | numRatios
+  RatioRange | ratRange[numRatios]
+  Offset16 | vdmxGroupOffsets[numRatios] | to VDMXGroup table for a corresponding RatioRange record | from this table
+
+vdmx | RatioRange record
+  uint8 | bCharSet
+  uint8 | xRatio
+  uint8 | yStartRatio
+  uint8 | yEndRatio
+
+vdmx | VDMXGroup table
+  uint16 | recs
+  uint8 | startsz
+  uint8 | endsz
+  vTable | entry[recs]
+
+vdmx | vTable record
+  uint16 | yPelHeight
+  int16 | yMax
+  int16 | yMin
+
+vhea | VheaHeader, version 1.0
+  Version16Dot16 | version
+  FWORD | ascent
+  FWORD | descent
+  FWORD | lineGap
+  UFWORD | advanceHeightMax
+  FWORD | minTopSideBearing
+  FWORD | minBottomSideBearing
+  FWORD | yMaxExtent
+  int16 | caretSlopeRise
+  int16 | caretSlopeRun
+  int16 | caretOffset
+  int16 | reserved
+  int16 | reserved
+  int16 | reserved
+  int16 | reserved
+  int16 | metricDataFormat
+  uint16 | numOfLongVerMetrics
+
+vhea | VheaHeader, version 1.1
+  Version16Dot16 | version
+  FWORD | vertTypoAscender
+  FWORD | vertTypoDescender
+  FWORD | vertTypoLineGap
+  UFWORD | advanceHeightMax
+  FWORD | minTopSideBearing
+  FWORD | minBottomSideBearing
+  FWORD | yMaxExtent
+  int16 | caretSlopeRise
+  int16 | caretSlopeRun
+  int16 | caretOffset
+  int16 | reserved
+  int16 | reserved
+  int16 | reserved
+  int16 | reserved
+  int16 | metricDataFormat
+  uint16 | numOfLongVerMetrics
+
+vmtx | Table formats
+  UFWORD | advanceHeight
+  FWORD | topSideBearing
+
+vmtx | Table formats (2)
+  FWORD | topSideBearing[]
+
+vorg | VerticalOrigin table
+  uint16 | majorVersion
+  uint16 | minorVersion
+  int16 | defaultVertOriginY
+  uint16 | numVertOriginYMetrics
+  VertOriginYMetrics | vertOriginYMetrics[numVertOriginYMetrics]
+
+vorg | VertOriginYMetrics record
+  uint16 | glyphIndex
+  int16 | vertOriginY
+
+vvar | Vertical metrics variations table
+  uint16 | majorVersion
+  uint16 | minorVersion
+  Offset32 | itemVariationStoreOffset | to item variation store table | from this table
+  Offset32 | advanceHeightMappingOffset | to delta-set index mapping for advance heights | from this table
+  Offset32 | tsbMappingOffset | to delta-set index mapping for top side bearings | from this table
+  Offset32 | bsbMappingOffset | to delta-set index mapping for bottom side bearings | from this table
+  Offset32 | vOrgMappingOffset | to delta-set index mapping for Y coordinates of vertical origins | from this table

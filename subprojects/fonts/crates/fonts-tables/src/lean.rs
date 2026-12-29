@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
+use crate::data::Place;
 use crate::model::{Field, Formats, Item, Numbers, Own, Structure, To, is_bytes};
-use crate::rows::Place;
 
 /// How many characters a line of Lean has at most (docs/style.md).
 const WIDTH: usize = 140;

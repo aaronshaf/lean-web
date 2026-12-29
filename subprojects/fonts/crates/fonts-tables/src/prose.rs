@@ -20,12 +20,7 @@
 
 use anyhow::{Context as _, Result, ensure};
 
-use crate::rows::Place;
-
-fn place(line: &str) -> Result<Place> {
-    let (page, caption) = line.split_once(" |").context("a place is `<page> | <caption>`")?;
-    Ok((page.to_string(), caption.trim_start().to_string()))
-}
+use crate::data::{Place, place};
 
 /// What is said of one thing by hand: a word, what follows it, and its line in the file.
 #[derive(Clone, Debug)]

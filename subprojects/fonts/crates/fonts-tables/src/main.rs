@@ -1,9 +1,13 @@
 #![forbid(unsafe_code)]
-//! `fonts-tables gen [--check]`: the structures and the tables of numbers of the OpenType specification, as Lean (spec 064 FR23; spec 003
-//! FR8). The rows come from the pages in `external/opentype/` each time, for nothing of the pages may be in the repository; what they say
-//! in prose is in `prose.txt`, in our own words. The suites `fonts/structures` and `fonts/values` compare what the modules say with the
-//! pages again.
+//! `fonts-tables`: the structures and the tables of numbers of the OpenType specification, as Lean (spec 064 FR23; spec 003 FR8).
+//!
+//! - `take` writes the rows of the pages in `external/opentype/` into `spec-data/opentype/<version>/`.
+//! - `gen` makes the modules from these rows, and from what the pages say in prose, which is in `prose.txt` by hand.
+//! - `gen --check` compares the modules with what `gen` writes, and where the pages are there, the rows with those that `take` finds.
+//!
+//! The suites `fonts/structures` and `fonts/values` compare what the modules say with the pages again.
 
+mod data;
 mod lean;
 mod model;
 mod prose;
@@ -16,8 +20,15 @@ use anyhow::{Context as _, Result, bail, ensure};
 use fonts_pages::Page;
 use versions::{DEFAULT_SET, Versions};
 
-/// Where the modules are, from the root of the repository.
+use crate::data::{Tables, tables};
+
+/// Where the modules are, and where the rows are by the version of the pages, both from the root of the repository.
 const OUT: &str = "subprojects/fonts/lean/Fonts/Gen/";
+const ROWS: &str = "subprojects/fonts/spec-data/opentype/";
+
+/// The files of the rows.
+const STRUCTURES: &str = "structures.txt";
+const NUMBERS: &str = "numbers.txt";
 
 const PROSE: &str = include_str!("prose.txt");
 
@@ -35,39 +46,84 @@ fn main() -> ExitCode {
 
 /// Run a command at the root of the repository; `false` when it found something wrong.
 fn run(arguments: &[String]) -> Result<bool> {
-    let is_check = match arguments.iter().map(String::as_str).collect::<Vec<_>>()[..] {
-        ["gen"] => false,
-        ["gen", "--check"] => true,
-        _ => bail!("the command is `fonts-tables gen [--check]`"),
-    };
     let versions = Versions::load(Path::new("."))?;
-    let directory = versions.set(DEFAULT_SET)?.directory("opentype")?;
-    ensure!(
-        directory.is_dir(),
-        "{} is not there. `cargo xtask fetch` brings it as long as its server has these pages; then somebody who has them does",
-        directory.display()
-    );
-    let modules = modules(&fonts_pages::pages(&directory)?, PROSE)?;
-    let out = Path::new(OUT);
-    if is_check {
-        let is_written = |(name, text): &&(String, String)| {
-            std::fs::read_to_string(out.join(name)).is_ok_and(|written| written == *text)
-        };
-        let wrong: Vec<_> = modules.iter().filter(|module| !is_written(module)).collect();
-        wrong.iter().for_each(|(name, _)| eprintln!("{OUT}{name} is not what `fonts-tables gen` writes"));
-        return Ok(wrong.is_empty());
+    let set = versions.set(DEFAULT_SET)?;
+    let pages = set.directory("opentype")?;
+    let rows = Path::new(ROWS).join(set.version("opentype")?);
+    match arguments.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["take"] => {
+            write(&rows, &taken(&fonts_pages::pages(&pages)?)?)?;
+            Ok(true)
+        }
+        ["gen"] => {
+            let modules = modules(&read(&rows, STRUCTURES)?, &read(&rows, NUMBERS)?, PROSE)?;
+            write(Path::new(OUT), &modules)?;
+            println!("fonts-tables: {} modules written", modules.len());
+            Ok(true)
+        }
+        ["gen", "--check"] => {
+            let modules = modules(&read(&rows, STRUCTURES)?, &read(&rows, NUMBERS)?, PROSE)?;
+            let mut is_good = is_written(Path::new(OUT), &modules, "gen");
+            if pages.is_dir() {
+                is_good &= is_written(&rows, &taken(&fonts_pages::pages(&pages)?)?, "take");
+            } else {
+                // Their server has only the newest ones.
+                println!("fonts-tables: NOT COMPARED: {} is not there", pages.display());
+            }
+            Ok(is_good)
+        }
+        _ => bail!("the commands are `fonts-tables take` and `fonts-tables gen [--check]`"),
     }
-    std::fs::create_dir_all(out)?;
-    for (name, text) in &modules {
-        std::fs::write(out.join(name), text).with_context(|| format!("writing {OUT}{name}"))?;
-    }
-    println!("fonts-tables: {} modules written", modules.len());
-    Ok(true)
 }
 
-/// The modules, by their names, from the pages and from what is said of them by hand.
-fn modules(pages: &[Page], prose: &str) -> Result<Vec<(String, String)>> {
-    let all = model::library(&prose::prose(prose)?, &rows::of_structures(pages), &rows::of_numbers(pages))?;
+/// Files by their names, each with its text.
+type Files = Vec<(String, String)>;
+
+fn write(directory: &Path, files: &Files) -> Result<()> {
+    std::fs::create_dir_all(directory)?;
+    for (name, text) in files {
+        let path = directory.join(name);
+        std::fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
+    }
+    Ok(())
+}
+
+/// Whether the files are what a command writes. Each that isn't is named.
+fn is_written(directory: &Path, files: &Files, command: &str) -> bool {
+    let mut is_good = true;
+    for (name, text) in files {
+        let path = directory.join(name);
+        if !std::fs::read_to_string(&path).is_ok_and(|written| written == *text) {
+            eprintln!("{} is not what `fonts-tables {command}` writes", path.display());
+            is_good = false;
+        }
+    }
+    is_good
+}
+
+fn read(directory: &Path, name: &str) -> Result<Tables> {
+    let path = directory.join(name);
+    let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+    tables(&text).with_context(|| path.display().to_string())
+}
+
+/// The files with the rows of the pages.
+fn taken(pages: &[Page]) -> Result<Files> {
+    let of = |name: &str, own: rows::InOrder| {
+        let text = data::text(&own);
+        // A cell can have the marks of the file in it.
+        ensure!(
+            tables(&text)? == own.into_iter().collect::<Tables>(),
+            "{name} would not say what the pages say"
+        );
+        Ok((name.to_string(), text))
+    };
+    Ok(vec![of(STRUCTURES, rows::of_structures(pages))?, of(NUMBERS, rows::of_numbers(pages))?])
+}
+
+/// The modules, by their names, from the rows of the pages and from what is said of them by hand.
+fn modules(structures: &Tables, numbers: &Tables, prose: &str) -> Result<Files> {
+    let all = model::library(&prose::prose(prose)?, structures, numbers)?;
     let own = all.iter().filter(|own| !own.items.is_empty());
     let mut modules: Vec<_> = own.map(|own| (format!("{}.lean", own.name), lean::module(own))).collect();
     modules.push(("Numbers.lean".to_string(), lean::numbers(&all)));
@@ -136,8 +192,9 @@ record Header (length : Nat) in "aaaa" "Header, version 1.0" to setOffsets,
 end Fonts.Aaaa
 "#;
 
-    fn written(page: &str, said: &str) -> Result<Vec<(String, String)>> {
-        modules(&[fonts_pages::page("aaaa", page)], said)
+    fn written(page: &str, said: &str) -> Result<Files> {
+        let taken = taken(&[fonts_pages::page("aaaa", page)])?;
+        modules(&tables(&taken[0].1)?, &tables(&taken[1].1)?, said)
     }
 
     /// spec 064 FR23: what a page has of structures and of numbers is Lean with what is said by hand: an offset with its target and its
@@ -159,6 +216,14 @@ end Fonts.Aaaa
         let index = of("Index.lean");
         assert_eq!(index.matches(".layouts").count(), 5);
         assert_eq!(index.matches("Fonts.Aaaa.Flag.tables").count(), 1);
+    }
+
+    /// spec 064 FR23: a page whose words would be read as something else is refused, and is no reason to write a wrong file.
+    #[test]
+    fn what_the_rows_can_not_say_is_refused() {
+        let page = "# a\n\n| Value | Name |\n|---|---|\n| 1 | left \\| right |\n";
+        assert!(taken(&[fonts_pages::page("aaaa", page)]).is_err());
+        assert!(taken(&[fonts_pages::page("aaaa", &page.replace(" \\| ", " or "))]).is_ok());
     }
 
     /// spec 064 FR23: nothing is left out without a word, and nothing is guessed: a structure or a table of numbers that nobody says anything

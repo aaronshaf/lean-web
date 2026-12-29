@@ -1,40 +1,38 @@
 //! What the pages give formally: the rows of every table that describes a structure, with what an offset leads to and where it counts
 //! from, and those of every table that gives numbers a meaning.
 
-use std::collections::BTreeMap;
-
 use fonts_pages::{Page, descriptions, digits, structures, values};
 
-/// A table of the pages: its page and its caption, and its rows, each as cells.
-pub type Place = (String, String);
-pub type Tables = BTreeMap<Place, Vec<Vec<String>>>;
+use crate::data::{Place, is_offset};
+
+/// The tables in the order of the pages, each with its rows.
+pub type InOrder = Vec<(Place, Vec<Vec<String>>)>;
 
 /// The structures of all pages. A row is a type and a name, and for an offset what is there and from where it counts, both in the words
 /// of the page.
-pub fn of_structures(pages: &[Page]) -> Tables {
-    let mut found = Tables::new();
+pub fn of_structures(pages: &[Page]) -> InOrder {
+    let mut found = InOrder::new();
     for page in pages {
         for entry in structures(page).0 {
             let says = descriptions(&page.tables[entry.tables[0]]);
             let row = |((type_, name), says): (&(String, String), String)| {
                 let mut row = vec![type_.clone(), name.clone()];
-                // `Offset16`, and not `GlyphIdOffsetPair`, which is a record.
-                if type_.starts_with("Offset") {
+                if is_offset(type_) {
                     let (to, from) = leads_to(&says);
                     row.extend([to.to_string(), from.to_string()]);
                 }
                 row
             };
             let rows = entry.rows.iter().zip(says).map(row).collect();
-            found.insert((page.name.clone(), entry.name), rows);
+            found.push(((page.name.clone(), entry.name), rows));
         }
     }
     found
 }
 
 /// The tables of numbers of all pages. A row is a number, or the first and the last one, as Lean writes them, and what it stands for.
-pub fn of_numbers(pages: &[Page]) -> Tables {
-    let mut found = Tables::new();
+pub fn of_numbers(pages: &[Page]) -> InOrder {
+    let mut found = InOrder::new();
     for page in pages {
         for entry in values(page).0 {
             let digits = digits(&page.tables[entry.tables[0]]);
@@ -43,7 +41,7 @@ pub fn of_numbers(pages: &[Page]) -> Tables {
                 let last = if first == last { String::new() } else { format!(" to {}", number(*last)) };
                 vec![format!("{}{last}", number(*first)), words.clone()]
             };
-            found.insert((page.name.clone(), entry.name), entry.rows.iter().map(row).collect());
+            found.push(((page.name.clone(), entry.name), entry.rows.iter().map(row).collect()));
         }
     }
     found
@@ -140,13 +138,12 @@ mod tests {
         let place = |caption: &str| ("head".to_string(), caption.to_string());
         let pages = [page];
         let (structures, numbers) = (of_structures(&pages), of_numbers(&pages));
-        assert_eq!(structures.len(), 1);
-        assert_eq!(
-            structures[&place("A table")],
-            [vec!["uint16", "n"], vec!["Offset16", "aOffset", "B table", "A table"]]
-        );
-        assert_eq!(numbers.len(), 2);
-        assert_eq!(numbers[&place("F")], [["0x01", "X"], ["0x02", "Y"]]);
-        assert_eq!(numbers[&place("C")], [["3 to 5", "z"]]);
+        let rows = |rows: &[&[&str]]| -> Vec<Vec<String>> {
+            rows.iter().map(|row| row.iter().map(|cell| (*cell).to_string()).collect()).collect()
+        };
+        let own = rows(&[&["uint16", "n"], &["Offset16", "aOffset", "B table", "A table"]]);
+        assert_eq!(structures, [(place("A table"), own)]);
+        let flags = (place("F"), rows(&[&["0x01", "X"], &["0x02", "Y"]]));
+        assert_eq!(numbers, [flags, (place("C"), rows(&[&["3 to 5", "z"]]))]);
     }
 }
