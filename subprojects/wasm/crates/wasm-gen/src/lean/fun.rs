@@ -11,7 +11,7 @@ use anyhow::{Context, Result, bail, ensure};
 use spectec::il::*;
 use spectec::subst::Subst;
 
-use super::code::{Block, block};
+use super::code::{Block, block, optional, tried};
 use super::exp::{Cx, Extra, Fun, Group, Lang, Member, Step, app, paren};
 use super::names;
 use super::pat::{Pat, Supply, coerced, missing};
@@ -607,6 +607,28 @@ pub fn define(lang: &Lang, d: &Decl, group: Option<Rc<Group>>) -> Result<Defined
     if !is_whole(&kept) {
         arms.push((whole.clone(), Block::new("none")));
     }
+    let clauses = if kept.iter().any(|g| g[..g.len() - 1].iter().any(|r| can_fail(&r.guards))) {
+        ensure!(reversed(d).is_none(), "conditions in {}, which starts from the end of a list", d.id.it);
+        let mut arms = Vec::new();
+        for g in &kept {
+            let rows = g.iter().map(|r| tried(&r.guards, &optional(&r.steps, &r.term)?));
+            let mut lines = vec!["[".to_string()];
+            lines.extend(rows.collect::<Result<Vec<_>>>()?.iter().map(|r| format!("  {r},")));
+            if let Some(last) = lines.last_mut() {
+                *last = format!("{}]", last.trim_end_matches(','));
+            }
+            arms.push((g[0].pats.clone(), Block { monadic: false, lines }));
+        }
+        if !is_whole(&kept) {
+            arms.push((whole.clone(), Block::new("[]")));
+        }
+        Some(tried_clauses(lang, d, &arms, partial, &open, compares)?)
+    } else {
+        None
+    };
+    // Whether an undefined premise leads from one clause to another.
+    let undefined = kept.iter().any(|g| g[..g.len() - 1].iter().any(|r| can_be_undefined(&r.guards)));
+    lang.tried.borrow_mut().insert(d.id.it.clone(), clauses.map(|text| (text, undefined)));
     let (text, after) = write(lang, d, &arms, partial, &open, compares)?;
     let kind = if partial { Fun::Partial } else { Fun::Total };
     Ok(Defined { text, after, kind, open, compares, calls, eaches })
@@ -794,6 +816,48 @@ pub fn binders(
     Ok(out)
 }
 
+/// What becomes of each clause for some arguments, in their order, as `Spec.<f>_tried`; and the theorem that the function gives
+/// what the first one gives that applies.
+fn tried_clauses(
+    lang: &Lang,
+    d: &Decl,
+    arms: &[(Vec<Pat>, Block)],
+    partial: bool,
+    open: &BTreeSet<&'static str>,
+    compares: bool,
+) -> Result<String> {
+    let name = format!("{}_tried", names::def(&d.id.it));
+    let (text, _) = write_as(lang, d, &name, arms, &|t| app("List", &[app("Tried", &[t])]), open, compares)?;
+    let mut cx = Cx::new(lang);
+    let mut head = binders(&mut cx, d.params, open, compares)?;
+    let mut args: Vec<String> = open.iter().map(|p| p.to_string()).collect();
+    args.extend(d.params.iter().filter_map(|p| match &p.it {
+        DefP(x, ..) => Some(names::def(&x.it)),
+        _ => None,
+    }));
+    // The source can give a value the name of its type.
+    cx.used.extend(
+        d.params.iter().filter_map(|p| if let TypP(x) = &p.it { Some(names::ident(&x.it)) } else { None }),
+    );
+    for p in d.params {
+        if let ExpP(x, t) = &p.it {
+            let typ = cx.typ(t)?;
+            // One without a name in the source has none that others use.
+            let x = if &*x.it == "_" { cx.fresh("x") } else { cx.bind(&x.it, t) };
+            head += &format!(" ({x} : {typ})");
+            args.push(x);
+        }
+    }
+    let f = format!("Spec.{}", names::def(&d.id.it));
+    let call = app(&f, &args);
+    let call = if partial { call } else { app("some", &[call]) };
+    let first = app("firstTaken", &[app(&format!("Spec.{name}"), &args)]);
+    Ok(format!(
+        "/-- What becomes of the clauses of `${0}`. -/\n{text}\n/-- `${0}` is what the first clause gives that applies. -/\ntheorem {f}_eq_first{head} : {call} = {first} := by\n  tried {f} Spec.{name}\n",
+        d.id.it
+    ))
+}
+
 fn write(
     lang: &Lang,
     d: &Decl,
@@ -802,13 +866,23 @@ fn write(
     open: &BTreeSet<&'static str>,
     compares: bool,
 ) -> Result<(String, String)> {
-    let name = names::def(&d.id.it);
+    let typ = |t| if partial { app("Option", &[t]) } else { t };
+    write_as(lang, d, &names::def(&d.id.it), arms, &typ, open, compares)
+}
+
+/// A definition with the name, whose result `result` makes of the function's.
+fn write_as(
+    lang: &Lang,
+    d: &Decl,
+    name: &str,
+    arms: &[(Vec<Pat>, Block)],
+    result: &dyn Fn(String) -> String,
+    open: &BTreeSet<&'static str>,
+    compares: bool,
+) -> Result<(String, String)> {
     let mut cx = Cx::new(lang);
     let head = binders(&mut cx, d.params, open, compares)?;
-    let result = |cx: &Cx| -> Result<String> {
-        let t = cx.typ(d.typ)?;
-        Ok(if partial { app("Option", &[t]) } else { t })
-    };
+    let result = |cx: &Cx| -> Result<String> { Ok(result(cx.typ(d.typ)?)) };
     let exps: Vec<(&Id, &Typ)> =
         d.params.iter().filter_map(|p| if let ExpP(x, t) = &p.it { Some((x, t)) } else { None }).collect();
     // One clause for everything has its names as parameters.

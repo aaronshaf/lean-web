@@ -66,6 +66,7 @@ fn run(args: &[String]) -> Result<bool> {
     for (status, count) in counts(&generated) {
         println!("  {count:4} {status}");
     }
+    println!("  {} functions have a theorem that their clauses are tried in order", generated.tried);
     generated.errors.iter().for_each(|e| println!("{e}"));
     let mut good = generated.errors.is_empty();
     if check {

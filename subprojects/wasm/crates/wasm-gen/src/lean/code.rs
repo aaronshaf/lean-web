@@ -185,6 +185,27 @@ pub fn optional(steps: &[Step], result: &str) -> Result<String> {
     Ok(if monadic { format!("do {out}") } else { out })
 }
 
+/// What becomes of a clause, on one line: `result` where the steps hold, and else whether one is false or undefined.
+pub fn tried(steps: &[Step], result: &str) -> Result<String> {
+    let mut out = app(".taken", &[result.to_string()]);
+    for step in steps.iter().rev() {
+        out = match step {
+            Step::Let { var, term, .. } => {
+                format!("(match {term} with | some {var} => {out} | none => .undefined)")
+            }
+            Step::Def { var, term } => format!("let {var} := {term}; {out}"),
+            Step::Match { pat, sure: true, term } => format!("let {} := {term}; {out}", paren(pat)),
+            Step::Match { pat, term, .. } => format!("(match {term} with | {pat} => {out} | _ => .no)"),
+            Step::Need { name: Some(h), prop } => format!("if {h} : {prop} then {out} else .undefined"),
+            Step::Need { prop, .. } => format!("if {prop} then {out} else .undefined"),
+            Step::Cond(prop) => format!("if {prop} then {out} else .no"),
+            Step::Graph { prop, .. } => bail!("a relation in a function: {prop}"),
+            Step::Any { .. } => bail!("any value in a function"),
+        };
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -206,6 +227,10 @@ mod tests {
         let b = block(&steps, Block::new("some (n - 1)"), &Block::new("some 0")).unwrap();
         assert!(b.monadic);
         assert_eq!(b.lines, ["if ∃ n ∈ f x, 0 < n then", "  let n ← f x", "  some (n - 1)", "else some 0"]);
+        assert_eq!(
+            tried(&steps, "some 1").unwrap(),
+            "(match f x with | some n => if 0 < n then .taken (some 1) else .no | none => .undefined)"
+        );
         assert_eq!(
             optional(&steps, "n - 1").unwrap(),
             "do let n ← f x; if 0 < n then some (n - 1) else none"

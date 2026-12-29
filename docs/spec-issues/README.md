@@ -4,7 +4,7 @@ Places where a standard contradicts itself, stops a run, or does not say what it
 
 **What runs.** The transcription says what the standard says, word for word. The semantics runs it as it is written, unless this column says otherwise. What is generated differently is listed in `spec-data/<standard>/<version>/corrections.txt`, and each such place is a difference from the reference with an entry in [DIFFERENCES.md](../../DIFFERENCES.md) (spec 002 FR1).
 
-**Upstream.** The state on Dec 28 2026 of the place in tc39/ecma262:
+**Upstream.** The state on Dec 28 2026 of the place in tc39/ecma262, or in WebAssembly/spec for a page about WebAssembly:
 
 - *fixed in the draft*: the text after ES2026 is another one there, with the pull request that changed it. “The draft” here and in the pages is that of commit db75a09a, of Dec 23 2026.
 - *changed in the draft*: the same, where the text of ES2026 is clear and what it asks for became something else.
@@ -13,7 +13,7 @@ Places where a standard contradicts itself, stops a run, or does not say what it
 - *reported, closed without a change*: there was one, and the draft still has the text.
 - *not reported*: we searched the issues and pull requests by keyword and found none, so one with other words can have escaped us. We report nothing ourselves without a decision about it (spec 002 FR8).
 
-| Page | Clause (ES2026) | What it is | What runs | Upstream |
+| Page | Clause (of ES2026, unless it says otherwise) | What it is | What runs | Upstream |
 |---|---|---|---|---|
 | [annex-b-modifier-errors](annex-b-modifier-errors.md) | §22.2.1.1, §B.1.2 | The early errors for modifiers in a group are missing for Annex B's patterns | the same rules for those | not reported |
 | [annex-b-quantified-assertion](annex-b-quantified-assertion.md) | §B.1.2.5 CompileSubpattern | A rule asks for CompileAtom of a node that only has CompileAssertion | a rule that takes the one for the other | not reported |
@@ -45,6 +45,7 @@ Places where a standard contradicts itself, stops a run, or does not say what it
 | [races-between-ordered-events](races-between-ordered-events.md) | §29.8 Races | Two events are in a race although one is before the other | what is meant: neither is before the other | reported, closed without a change ([#4021](https://github.com/tc39/ecma262/pull/4021)) |
 | [sort-of-one-element](sort-of-one-element.md) | §23.1.3.30 `sort` of an array | The only element of an array is read and written, and no engine does that | step 3 corrected: it is left alone | changed in the draft ([#4103](https://github.com/tc39/ecma262/pull/4103)) |
 | [split-by-nothing](split-by-nothing.md) | §22.1.3.23 `String.prototype.split` | Code units where language values are needed | step 10 corrected: Strings of one code unit | not reported |
+| [spectec-undefined-premise](spectec-undefined-premise.md) | SpecTec, the notation of the WebAssembly specification: `reduce_exp_call`, `MATCH-ctx-fail2` | Where a premise of a clause is undefined, the tool goes on to the next clause, and the formal semantics has no result | as the tool: no module can tell | not reported |
 | [zero-times-a-negative](zero-times-a-negative.md) | §6.1.6.1.4 Number::multiply | `0 * -5` is *+0* by the steps, and *-0* by the rules that the clause names | steps 4 and 5 corrected | fixed in the draft ([#4072](https://github.com/tc39/ecma262/pull/4072)) |
 
 A public list with the same purpose is that of [ecma-formal](https://drcarney66.github.io/ecma-formal/errata.html), a transcription of ECMA-262 into another formal language; a page names its entry when it has one for the same place. The pages here are written from the standard's text and from runs of our own.

@@ -50,6 +50,9 @@ pub struct Lang {
     /// Equations between two ways to write a type, with their names.
     pub casts: RefCell<BTreeMap<String, String>>,
     pub extra: RefCell<Map<Extra>>,
+    /// For the functions with a clause that can lead to the next one: what becomes of the clauses, and that the function is what
+    /// the first one gives that applies; and whether one can lead to the next because a premise is undefined.
+    pub tried: RefCell<Map<Option<(String, bool)>>>,
 }
 
 /// Functions that are defined together, each by recursion on one of its parameters.

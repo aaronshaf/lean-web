@@ -208,7 +208,8 @@ fn own_types_are_what_the_source_says() {
     assert!(super::generate(&source("syntax byte = 0x00 | ... | 0x7F")).is_err());
 }
 
-/// spec 016 FR1: where a premise is undefined the next clause is tried, as where it does not hold. The function is written so.
+/// spec 016 FR1: where a premise is undefined the next clause is tried, as where it does not hold. The function is written so; its
+/// clauses are there one by one, with the theorem that the first one that applies gives the result.
 #[test]
 fn undefined_premises_lead_to_the_next_clause() {
     let source = "
@@ -218,14 +219,32 @@ def $minus(n_1, n_2) = $(n_1 - n_2)
 def $f(n) : n
 def $f(n) = 1 -- if $minus(n, 5) > 2
 def $f(n) = 2 -- otherwise
+def $g(n) : n
+def $g(n) = $f(n)
 ";
     check(
         source,
-        &["
+        &[
+            "
 def Spec.f (n : Nat) : Option Nat :=
   if ∃ n_1 ∈ Spec.minus n 5, n_1 > 2 then some 1
   else some 2
-"],
+",
+            "
+def Spec.f_tried (n : Nat) : List (Tried Nat) :=
+  [
+    (match Spec.minus n 5 with | some n_1 => if n_1 > 2 then .taken (some 1) else .no | none => .undefined),
+    .taken (some 2)]
+",
+            "
+theorem Spec.f_eq_first (n : Nat) : Spec.f n = firstTaken (Spec.f_tried n) := by
+  tried Spec.f Spec.f_tried
+",
+            "
+def Spec.withUndefinedPremises : List (String × List String) :=
+  [(\"f\", [\"g\"])]
+",
+        ],
     );
 }
 

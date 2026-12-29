@@ -23,13 +23,44 @@ pub struct Generated {
     /// Every definition with its file, and what became of it.
     pub all: Vec<(Name, String, Status)>,
     pub errors: Vec<String>,
+    /// How many functions have a theorem about the order of their clauses.
+    pub tried: usize,
 }
 
 pub fn generate(source: &Source) -> Result<Generated> {
     let mut lang = Lang::new(source)?;
     // Once to see which coercions there are, and once with each after its types.
     write(source, &mut lang)?;
-    write(source, &mut lang)
+    let mut out = write(source, &mut lang)?;
+    let last = out.modules.last().map_or("", |(name, _)| name.trim_end_matches(".lean"));
+    let last = format!("Wasm.Gen.{last}");
+    let clauses = lang.tried.borrow();
+    let undefined = clauses.iter().filter(|(_, c)| c.as_ref().is_some_and(|(_, undefined)| *undefined));
+    let undefined: Vec<String> = undefined
+        .map(|(x, _)| {
+            let users = source.defs.iter().flat_map(members).filter(|d| free_def(d).def.contains(x));
+            let users = users
+                .flat_map(|d| bound_def(d).def.into_iter().chain(bound_def(d).rel).chain(bound_def(d).gram));
+            let users: BTreeSet<String> = users.filter(|y| y != x).map(|y| format!("\"{y}\"")).collect();
+            format!("(\"{x}\", [{}])", users.into_iter().collect::<Vec<_>>().join(", "))
+        })
+        .collect();
+    let clauses: Vec<&str> = clauses.values().flatten().map(|(text, _)| text.as_str()).collect();
+    out.tried = clauses.len();
+    if !clauses.is_empty() {
+        out.modules
+            .push(("Clauses.lean".to_string(), clauses_module(&last, &clauses, &undefined.join(",\n   "))));
+    }
+    Ok(out)
+}
+
+fn clauses_module(last: &str, clauses: &[&str], undefined: &str) -> String {
+    let head = "The functions whose clauses have conditions, clause by clause: `Spec.<f>_tried` is what becomes of each of them, in the order of
+the source, and the function is what the first one gives that applies. Generated from the WebAssembly specification. Do not edit.";
+    format!(
+        "import Wasm.Tried\nimport {last}\n\n/-!\n{head}\n-/\n\nset_option linter.unusedVariables false\n\nnamespace Wasm\n\n{}\n/-- The functions where an undefined premise leads from one clause to another, each with the functions, relations and grammars\nthat use it. -/\ndef Spec.withUndefinedPremises : List (String × List String) :=\n  [{undefined}]\n\nend Wasm\n",
+        clauses.join("\n")
+    )
 }
 
 impl Lang {
@@ -67,6 +98,7 @@ impl Lang {
             appends: RefCell::default(),
             casts: RefCell::default(),
             extra: RefCell::default(),
+            tried: RefCell::default(),
         })
     }
 }
@@ -181,7 +213,7 @@ fn write(source: &Source, lang: &mut Lang) -> Result<Generated> {
         out.push((format!("{name}.lean"), format!("{head}\n{text}end Wasm\n")));
         before = format!("Wasm.Gen.{name}");
     }
-    Ok(Generated { modules: out, all, errors })
+    Ok(Generated { modules: out, all, errors, tried: 0 })
 }
 
 /// The definitions that should be in the modules and are not, by their names.
