@@ -75,7 +75,8 @@ theorem headers_of_literals_are_in_their_block :
         (match literalsSection .standard 10 none none block with | .error e => some e | .ok _ => none) = some .literalsEnd := by
   decide +kernel
 
-/-- spec 062 FR1: "Each frame is independent", and skippable ones "simply need to be skipped" (RFC 8878 §3.1). -/
+/-- spec 062 FR1: "Each frame is independent and can be decompressed independently of other frames" (RFC 8878 §3.1), and skippable ones
+"simply need to be skipped" (RFC 8878 §3.1.2). -/
 theorem files_have_frames :
     let hi := frame (block 0 2 [0x68, 0x69])
     let skipped : ByteArray := ⟨#[0x5F, 0x2A, 0x4D, 0x18, 0x03, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03]⟩
@@ -97,6 +98,17 @@ theorem skippable_frames_are_found :
     skippables (one ++ hi ++ two ++ hi ++ one) = [⟨15, ⟨#[1, 2, 3]⟩⟩, ⟨0, .empty⟩, ⟨15, ⟨#[1, 2, 3]⟩⟩] ∧
     skippables (one ++ hi.extract 0 9 ++ two) = [⟨15, ⟨#[1, 2, 3]⟩⟩] ∧ skippables (two ++ one.extract 0 10) = [⟨0, .empty⟩] ∧
     skippables hi = [] ∧ skippables .empty = [] := by
+  decide +kernel
+
+/-- spec 062 FR11, FR13: they are found behind whatever is a frame by the rules, as `decodeFrames` reads the file: here behind one that
+copies from its dictionary. By the text all of the copy is in reach, and the reference decoder finds that the block goes too far
+(`Rules.dictionaryByBlock`). -/
+theorem skippable_frames_are_found_by_the_rules :
+    let known := (Dictionary.raw "dictiona".toUTF8).toOption.getD .none
+    let file : ByteArray := ⟨#[0x28, 0xB5, 0x2F, 0xFD, 0x00, 0x00, 0x02, 0x20, 0x00, 0x61, 0x45, 0x00, 0x00, 0x00, 0x01, 0x54, 0x00, 0x0A,
+      0x00, 0x07, 0x04, 0x53, 0x2A, 0x4D, 0x18, 0x01, 0x00, 0x00, 0x00, 0x07]⟩
+    skippables file .standard known = [⟨3, ⟨#[7]⟩⟩] ∧ (decodeFrames file {} .standard known).ended = .done ∧
+    skippables file .reference known = [] ∧ (decodeFrames file {} .reference known).ended = .error .offset := by
   decide +kernel
 
 /-- spec 062 FR9: the identifiers that are reserved are those up to 32,767 and those from 2³¹ on (RFC 8878 §3.1.1.1.3, §5). -/
@@ -188,6 +200,9 @@ theorem every_error_of_zstandard_has_a_frame :
     block' [0x00, 0x01, 0x80, 0x05] = some .accuracy ∧
     block' [0x00, 0x01, 0x80, 0x10, 0xFE, 0xFF, 0xFF, 0xFF] = some .distribution ∧
     block' [0x00, 0x01, 0x00, 0x00] = some .sequencesStream ∧ block' [0x00, 0x01, 0x54, 0, 2, 0, 0x01] = some .sequencesStream ∧
+    -- "a" and three bytes from one before take no bits, so one that is there is too many, and so is a byte.
+    block' [0x08, 0x61, 0x01, 0x54, 1, 0, 0, 0x01] = none ∧ block' [0x08, 0x61, 0x01, 0x54, 1, 0, 0, 0x02] = some .sequencesStream ∧
+    block' [0x08, 0x61, 0x01, 0x54, 1, 0, 0, 0x00, 0x01] = some .sequencesStream ∧
     block' [0x00, 0x01, 0x54, 1, 2, 0, 0x04] = some .literalsUsed ∧
     block' (copy 2) = some .offset ∧ block' [0x00, 0x01, 0x54, 0, 1, 0, 0x03] = some .offset ∧
     error (frame (filled ++ compressed [0x08, 0x61, 0x01, 0x54, 1, 10, 0, 0x04, 0x04])) = some .windowOffset ∧

@@ -227,6 +227,9 @@ pub struct Bytes {
     has_more: bool,
 }
 
+/// The parts of a drawing as a reader expects them: each with its name, and how many bytes it has when that is fixed.
+pub type Parts<'a> = &'a [(&'a str, Option<usize>)];
+
 /// What stands behind bytes that others follow.
 const MORE: &str = "(more-->)";
 
@@ -278,6 +281,22 @@ impl Bytes {
         numbers.into_iter().chain([rule.clone(), format!("| {names} | {more}"), rule]).collect()
     }
 
+    /// Whether these are its parts.
+    pub fn has(&self, parts: Parts) -> bool {
+        self.parts.iter().map(|(name, count)| (name.as_str(), *count)).eq(parts.iter().copied())
+    }
+
+    /// Whether other bytes are said to follow: `(more-->)`.
+    pub fn has_more(&self) -> bool {
+        self.has_more
+    }
+
+    /// Whether the bytes have their numbers above them. They are those from 0 on, so nothing depends on them, and a text has them in some
+    /// drawings and not in others.
+    pub fn has_numbers(&self) -> bool {
+        self.has_numbers
+    }
+
     /// Where a part begins, in bytes, and how many it has.
     pub fn place(&self, name: &str) -> Result<(usize, usize)> {
         let mut start = 0;
@@ -291,6 +310,9 @@ impl Bytes {
         bail!("no bytes are called `{name}`")
     }
 }
+
+/// What an arrow points at, by its place in a line, and what stands at its end.
+pub type Arrow = (usize, String);
 
 /// Bytes that are drawn by their eight bits, with what is said above them and, by arrows, below them.
 ///
@@ -309,12 +331,15 @@ pub struct Bits {
     pub bytes: Vec<String>,
     pub above: Vec<String>,
     pub below: Vec<String>,
+    /// Where the box begins in its lines.
+    start: usize,
 }
 
 impl Bits {
     pub fn read(paragraph: &Paragraph) -> Result<Bits> {
         let is_rule = |line: &String| line.trim().starts_with("+--------+");
         let at = paragraph.lines.iter().position(is_rule).context("no box of eight bits")?;
+        let start = crate::pages::indentation(&paragraph.lines[at]);
         let row = paragraph.lines.get(at + 1).context("no bits in the box")?.trim();
         let inside =
             row.strip_prefix('|').and_then(|row| row.strip_suffix('|')).context("the box is open")?;
@@ -323,7 +348,7 @@ impl Bits {
         ensure!(bytes.iter().all(is_byte), "`{inside}` are not eight bits each");
         let (above, below) =
             (paragraph.lines[..at].to_vec(), paragraph.lines.get(at + 3..).unwrap_or_default().to_vec());
-        let bits = Bits { bytes, above, below };
+        let bits = Bits { bytes, above, below, start };
         hold(&bits.print(), &paragraph.lines)?;
         Ok(bits)
     }
@@ -338,6 +363,38 @@ impl Bits {
             .chain([rule.clone(), bits, rule])
             .chain(self.below.iter().cloned())
             .collect()
+    }
+
+    /// The arrows below the bytes, from left to right. The bit with the number `n` in the byte `i` of the drawing, whose first one is 0, is
+    /// at `9 * i + 8 - n`.
+    pub fn arrows(&self) -> Result<Vec<Arrow>> {
+        let start = self.start;
+        let own = |line: &String| line.get(start..).unwrap_or_default().trim_end().to_string();
+        let lines: Vec<String> = self.below.iter().map(own).collect();
+        let first = lines.first().context("no arrows below the bytes")?;
+        let mut open: Vec<usize> = first.match_indices('^').map(|(at, _)| at).collect();
+        let points = |signs: &[usize], sign: char| {
+            let mut line = vec![' '; signs.last().map_or(0, |last| last + 1)];
+            signs.iter().for_each(|at| line[*at] = sign);
+            line.into_iter().collect::<String>()
+        };
+        ensure!(*first == points(&open, '^'), "`{first}` has something else than arrows");
+        ensure!(lines.get(1) == Some(&points(&open, '|')), "the arrows do not go on for one line");
+        let mut found = Vec::new();
+        for line in &lines[2..] {
+            let (last, before) = open.split_last().context("a line below all arrows")?;
+            let lines = points(&open, '|');
+            // The last one of those that are open ends here.
+            let said = line.strip_prefix(&lines[..*last]).and_then(|rest| rest.strip_prefix('+'));
+            let said = said.with_context(|| format!("`{line}` ends no arrow"))?;
+            let text =
+                said.trim_start_matches('-').strip_prefix(' ').context("nothing at the end of an arrow")?;
+            found.push((*last, text.to_string()));
+            open = before.to_vec();
+        }
+        ensure!(open.is_empty(), "{} arrows have no end", open.len());
+        found.reverse();
+        Ok(found)
     }
 
     /// The bytes, when all of their bits are given.

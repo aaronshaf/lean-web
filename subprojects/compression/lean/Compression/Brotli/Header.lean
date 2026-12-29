@@ -181,7 +181,7 @@ deriving Repr, DecidableEq
 /-- The current block of a category. "Part of that context is three current block types, one for each category. A block type is in
 the range of 0..255. For each category there is a count of how many elements of that category remain to be decoded using the
 current block type" (§2) "The previous and current block types are initialized to 1 and 0, respectively, at the end of the
-meta-block header" (§6) -/
+meta-block header" (§6). §10 has these numbers in another order (`docs/spec-issues/brotli-first-block-types.md`). -/
 structure Block where
   /-- Its type. "The block types are numbered from 0 to the maximum block type number of 255, and the first block of each block
   category is type 0" (§2) -/

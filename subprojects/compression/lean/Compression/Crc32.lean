@@ -51,8 +51,9 @@ theorem make_eq (crc_table : Array UInt32) (computed : Nat) :
   unfold Gen.Gzip.make_crc_table
   exact congrArg (fun s : Array UInt32 × UInt32 => s.1) loop
 
-/-- spec 062 FR18: "Make the table for a fast CRC": the code of the text gives this table. -/
-theorem table_eq_text : (Gen.Gzip.make_crc_table (.replicate 256 0) 0).1 = table := by
+/-- spec 062 FR18: "Make the table for a fast CRC": the code of the text gives this table, from what its variables are at first. -/
+theorem table_eq_text : (Gen.Gzip.make_crc_table Gen.Gzip.crc_table_at_first Gen.Gzip.crc_table_computed_at_first).1 = table := by
+  unfold Gen.Gzip.crc_table_at_first
   rw [make_eq]
   apply Array.ext_getElem?
   intro k

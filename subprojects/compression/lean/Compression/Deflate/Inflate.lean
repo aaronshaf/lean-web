@@ -11,7 +11,8 @@ arbitrarily long sequentially presented input data stream, using only an a prior
 hence can be used in data communications or similar structures such as Unix filters;" "Is compatible with the file format produced
 by the current widely used gzip utility, in that conforming decompressors will be able to read data produced by the existing gzip
 compressor" (§1.1). "The specification specifies a method for representing a sequence of bytes as a (usually shorter) sequence of
-bits, and a method for packing the latter bit sequence into bytes" (§1.3).
+bits, and a method for packing the latter bit sequence into bytes" (§1.3). "Unless otherwise indicated below, a compliant
+decompressor must be able to accept and decompress any data set that conforms to all the specifications presented here" (§1.4).
 
 "A compressed data set consists of a series of blocks, corresponding to successive blocks of input data. The block sizes are
 arbitrary, except that non-compressible blocks are limited to 65,535 bytes. Each block is compressed using a combination of the
@@ -26,7 +27,7 @@ a block, except for uncompressible blocks, which are limited as noted above. Eac
 in the compressed data is represented using a Huffman code, using one code tree for literals and lengths and a separate code tree
 for distances. The code trees for each block appear in a compact form just before the compressed data for that block" (§2)
 
-What the text says to compressors is not here yet (§3.3), nor is the algorithm of §4.
+What the text says to compressors is not here yet (§1.4, §3.3), nor is the algorithm of §4.
 -/
 
 namespace Compression.Deflate
@@ -66,9 +67,9 @@ deriving Repr, DecidableEq
 
 /-- Where the text and the decoders of browsers differ (spec 060 FR6). -/
 structure Rules where
-  /-- How many distance codes a block may have. The text allows 32: "HDIST, # of Distance codes - 1 (1 - 32)" (§3.2.7), and "a
-  compliant decompressor must accept the full range of possible values" (§3.3). There are only 30 that can occur, and zlib
-  refuses a block with more. -/
+  /-- How many distance codes a block may have. The text allows 32: "HDIST, # of Distance codes - 1 (1 - 32)" (§3.2.7), and "A
+  compliant decompressor must accept the full range of possible values defined in the previous section" (§3.3). There are only 30 that
+  can occur, and zlib refuses a block with more. -/
   distanceCodes : Nat
 deriving Repr, DecidableEq
 
@@ -99,11 +100,12 @@ def endOfBlock (last : Bool) (p : Piece) : Next State := if last then .last p el
 
 /-! ## Lengths and distances (§3.2.5) -/
 
-/-- The first length and the number of extra bits of a value above 256; "literal/length values 286-287 will never actually occur"
-(§3.2.6). With five bits of 1, code 284 is 258 as code 285 is. The table of the text ends that row at 257; zlib takes it. -/
+/-- The first length and the number of extra bits of a value above 256. "Literal/length values 286-287 will never actually occur in
+the compressed data" (§3.2.6). With five bits of 1, code 284 is 258 as code 285 is. The table of the text ends that row at 257; zlib takes it. -/
 def lengthOf (value : Nat) : Option (Nat × Nat) := Gen.Deflate.lengths[value - Gen.Deflate.firstLength]?
 
-/-- The first distance and the number of extra bits of a code; "distance codes 30-31 will never actually occur" (§3.2.6). -/
+/-- The first distance and the number of extra bits of a code. "Note that distance codes 30-31 will never actually occur in the compressed
+data" (§3.2.6). -/
 def distanceOf (code : Nat) : Option (Nat × Nat) := Gen.Deflate.distances[code]?
 
 /-! ## Codes (§3.2.6, §3.2.7) -/
@@ -210,7 +212,7 @@ def header (rules : Rules) : Reader Error (Next State) := do
   match Gen.Deflate.BlockType.of (Gen.Deflate.BTYPE.of bits) with
   | .stored =>
     .align
-    let lengths ← .number 32
+    let lengths ← .number (8 * Gen.Deflate.lengthBytes)
     let length := Gen.Deflate.LEN.of lengths
     if length + Gen.Deflate.NLEN.of lengths ≠ 65535 then .fail .storedLengths
     else match length with

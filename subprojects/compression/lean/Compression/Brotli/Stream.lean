@@ -311,7 +311,7 @@ the window size; any such distance is interpreted as a reference to a static dic
 string may overlap the current position, for example, if the last 2 bytes decoded have values X and Y, a string reference with
 <length = 5, distance = 2> adds X,Y,X,Y,X to the uncompressed stream" (§10). Between the output and those words are the bytes of
 `known`, the LZ77 dictionary (RFC 9841 §3.2). "Similarly, distances that represent static dictionary words (see Section 8) are not
-pushed to the ring buffer of last distances" (§4). -/
+pushed to the ring buffer of last distances" (RFC 7932 §4). -/
 def copy (rules : Rules) (known : ByteArray) (m : MetaBlock) (length distance : Nat) (isLast isFree : Bool) (out : ByteArray) :
     Reader Error (Next State) :=
   let most := min m.header.window.size out.size

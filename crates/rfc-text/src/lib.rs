@@ -2,6 +2,7 @@
 //! Reads RFCs (spec 004 FR25): their sections without the pages, and which of them the libraries have.
 
 pub mod c;
+pub mod changes;
 mod errata;
 pub mod notation;
 pub mod pages;

@@ -38,6 +38,18 @@ theorem elements_are_packed_as_drawn :
     Test.stream (numbers.take 2 ++ codes ++ numbers.drop 2) = example_ := by
   decide +kernel
 
+/-- spec 062 FR1: RFC 1950 §2.2: with every CMF and all other bits of FLG there is a FCHECK "such that CMF and FLG, when viewed as a 16-bit
+unsigned integer stored in MSB order (CMF*256 + FLG), is a multiple of 31". And FLEVEL is in FLG above FDICT. -/
+theorem every_header_of_zlib_has_check_bits :
+    (∀ cmf < 256, ∀ rest < 8, ∃ check < 2 ^ Gen.Zlib.FCHECK.count,
+      let flg := 2 ^ Gen.Zlib.FCHECK.count * rest + check
+      Gen.Zlib.FCHECK.of flg = check ∧ (256 * cmf + flg) % Gen.Zlib.checkMultiple = 0) ∧
+    [0x7801, 0x785E, 0x789C, 0x78DA].map (fun head => Zlib.levelOf? ⟨#[(head / 256).toUInt8, head.toUInt8]⟩) =
+      [some .fastest, some .fast, some .normal, some .maximum] ∧
+    -- With a dictionary, and without the right check bits.
+    Zlib.levelOf? ⟨#[0x78, 0xBB, 0, 0, 0, 1]⟩ = some .normal ∧ Zlib.levelOf? ⟨#[0x78, 0x9D]⟩ = none := by
+  decide +kernel
+
 /-! ## Prefix codes (RFC 1951 §3.2.1, §3.2.2, RFC 7932 §3.1, §3.2) -/
 
 /-- The symbols that some codes give, one after the other, with the tree of the codes: 0 for the first one, and so on. -/
@@ -55,8 +67,8 @@ def symbolsOf (codes : List (List Nat)) : Option (List Nat) := do
 /-- The codes by their lengths, as lists of bits. -/
 def codesFrom (lengths : List Nat) : List (List Nat) := (codesOf 15 lengths).map fun (_, code) => code.map Bool.toNat
 
-/-- spec 062 FR1: RFC 1951 §3.2.1, RFC 7932 §3.1: the tree that is drawn is that of its codes, and "[a] parser can decode the next symbol
-from an encoded input stream by walking down the tree". -/
+/-- spec 062 FR1: the tree that is drawn in RFC 1951 §3.2.1 and RFC 7932 §3.1 is that of its codes, and "A parser can decode the next
+symbol from an encoded input stream by walking down the tree from the root" (RFC 1951 §3.2.1). -/
 theorem the_drawn_tree_reads_its_codes :
     Gen.Brotli.Examples.treeCodes = Gen.Deflate.Examples.treeCodes ∧
     symbolsOf Gen.Deflate.Examples.treeCodes = some [0, 1, 2, 3] := by
@@ -71,7 +83,8 @@ theorem codes_are_those_of_the_examples :
     codesFrom lengths = Gen.Deflate.Examples.codes ∧
     (Gen.Deflate.Examples.counts.all fun (length, count) => (blCount 4 lengths)[length]! = count) = true ∧
     (Gen.Deflate.Examples.nextCodes.all fun (length, code) => next[length]! = code) = true ∧
-    ((withBits 0 lengths (codesByText 4 lengths).toList).map fun (_, code) => code.map Bool.toNat) = Gen.Deflate.Examples.codes := by
+    withLengths 0 lengths (codesByText 4 lengths).toList =
+      Gen.Deflate.Examples.codes.zipIdx.map fun (code, s) => (s, code.length, valueOf (code.map (· = 1))) := by
   decide +kernel
 
 /-- spec 062 FR1: RFC 7932 §3.2 has the examples of RFC 1951 §3.2.2. -/

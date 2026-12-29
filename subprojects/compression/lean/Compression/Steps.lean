@@ -8,8 +8,8 @@ import Compression.PrefixCode
 
 RFC 1951 §3.2.2 and RFC 7932 §3.2 give an algorithm in C. "The following algorithm generates the codes as integers, intended to be
 read from most- to least-significant bit. The code lengths are initially in tree[I].Len; the codes are produced in tree[I].Code"
-`codesOf`, which the decoders use, is a recursion that the kernel can run fast, and gives what the code of the texts does
-(`codesOf_eq`), whatever the lengths are.
+(RFC 1951 §3.2.2) `codesOf`, which the decoders use, is a recursion that the kernel can run fast, and its codes are the integers that
+the code of the texts gives (`codesOf_eq`), whatever the lengths are.
 -/
 
 namespace Compression
@@ -26,10 +26,41 @@ def codesByText (most : Nat) (lengths : List Nat) : Array Nat :=
 /-- Both texts have the same code. -/
 theorem steps_are_the_same : Gen.Brotli.step2 = Gen.Deflate.step2 ∧ Gen.Brotli.step3 = Gen.Deflate.step3 := ⟨rfl, rfl⟩
 
-/-- The symbols that have a code, with their bits: "Codes that are never used (which have a bit length of zero) must not be assigned a
-value". -/
-def withBits (first : Nat) (lengths codes : List Nat) : List (Nat × List Bool) :=
-  ((lengths.zip codes).zipIdx first).filterMap fun ((length, code), s) => if length = 0 then none else some (s, codeBits length code)
+/-- The integer that some bits are, when they are read "from most- to least-significant bit". -/
+def valueOf (bits : List Bool) : Nat := bits.foldl (fun value bit => 2 * value + bit.toNat) 0
+
+/-- Codes as the text has them: each symbol with how many bits its code has, and with the integer. -/
+def asIntegers (codes : List (Nat × List Bool)) : List (Nat × Nat × Nat) :=
+  codes.map fun (s, code) => (s, code.length, valueOf code)
+
+/-- The symbols from `first` on that have a code, with its length and the integer that the text gives: "Codes that are never used (which
+have a bit length of zero) must not be assigned a value". A code is as long as its length says, so of an integer that is larger, which
+only lengths of too many codes have, it is the lowest bits. -/
+def withLengths (first : Nat) (lengths codes : List Nat) : List (Nat × Nat × Nat) :=
+  ((lengths.zip codes).zipIdx first).filterMap fun ((length, code), s) =>
+    if length = 0 then none else some (s, length, code % 2 ^ length)
+
+/-! ## Bits -/
+
+theorem length_codeBits (length code : Nat) : (codeBits length code).length = length := by
+  induction length with
+  | zero => rfl
+  | succ length ih => rw [codeBits, List.length_cons, ih]
+
+theorem valueOf_codeBits (length code : Nat) : valueOf (codeBits length code) = code % 2 ^ length := by
+  have go (length value : Nat) :
+      (codeBits length code).foldl (fun value bit => 2 * value + bit.toNat) value = value * 2 ^ length + code % 2 ^ length := by
+    induction length generalizing value with
+    | zero => simp [codeBits, Nat.mod_one]
+    | succ length ih =>
+      rw [codeBits, List.foldl_cons, ih, Nat.mod_pow_succ, Nat.testBit_eq_decide_div_mod_eq, Nat.pow_succ]
+      have : code / 2 ^ length % 2 < 2 := Nat.mod_lt _ (by decide)
+      have bit : (decide (code / 2 ^ length % 2 = 1)).toNat = code / 2 ^ length % 2 := by
+        rcases (by omega : code / 2 ^ length % 2 = 0 ∨ code / 2 ^ length % 2 = 1) with h | h <;> rw [h] <;> rfl
+      rw [bit, Nat.add_mul, Nat.mul_comm 2 value, Nat.mul_assoc, Nat.mul_comm 2 (2 ^ length),
+        Nat.mul_comm (code / 2 ^ length % 2)]
+      omega
+  exact (go length 0).trans (by rw [Nat.zero_mul, Nat.zero_add])
 
 /-! ## Step 2 -/
 
@@ -113,15 +144,18 @@ def numbersOf (next : Array Nat) : (lengths : List Nat) → List Nat
 
 /-- `assignCodes` gives those codes. -/
 theorem assignCodes_eq (next : Array Nat) (s : Nat) (lengths : List Nat) :
-    assignCodes next s lengths = withBits s lengths (numbersOf next lengths) := by
+    asIntegers (assignCodes next s lengths) = withLengths s lengths (numbersOf next lengths) := by
   induction lengths generalizing next s with
   | nil => rfl
   | cons l lengths ih =>
     cases l with
     | zero => rw [assignCodes, ih]; rfl
     | succ l =>
-      rw [assignCodes, ih]
-      · rfl
+      have first : (s, (codeBits (l + 1) next[l + 1]!).length, valueOf (codeBits (l + 1) next[l + 1]!)) =
+          (s, l + 1, next[l + 1]! % 2 ^ (l + 1)) := by
+        rw [length_codeBits, valueOf_codeBits]
+      rw [assignCodes]
+      · exact (congrArg (· :: _) first).trans (congrArg (_ :: ·) (ih _ _))
       · exact Nat.succ_ne_zero l
 
 theorem count_round3 (lens : List Nat) (done lengths : List Nat) (hl : lens = done ++ lengths) (codes next : Array Nat) (len : Nat)
@@ -182,10 +216,10 @@ theorem count_round3 (lens : List Nat) (done lengths : List Nat) (hl : lens = do
       · simp
       · simp
 
-/-- spec 062 FR1, FR10: the codes of the decoders are those that the C code of RFC 1951 §3.2.2 and RFC 7932 §3.2 computes, for all
-lengths of codes, in any number. -/
+/-- spec 062 FR1, FR10: the codes of the decoders are the integers that the C code of RFC 1951 §3.2.2 and RFC 7932 §3.2 computes, "read
+from most- to least-significant bit", for all lengths of codes, in any number. -/
 theorem codesOf_eq (most : Nat) (lengths : List Nat) :
-    codesOf most lengths = withBits 0 lengths (codesByText most lengths).toList := by
+    asIntegers (codesOf most lengths) = withLengths 0 lengths (codesByText most lengths).toList := by
   unfold codesOf codesByText
   dsimp only
   rw [assignCodes_eq, step2_codes, step3_eq]

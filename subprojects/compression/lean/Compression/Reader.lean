@@ -4,15 +4,15 @@
 "byte: 8 bits stored or transmitted as a unit (same as an octet). (For this specification, a byte is exactly 8 bits, even on
 machines which store a character on a number of bits different from 8.)" (RFC 1950 §1.5, RFC 1952 §1.5). "Byte: 8 bits stored or
 transmitted as a unit (same as an octet). For this specification, a byte is exactly 8 bits, even on machines which store a
-character on a number of bits different from eight." "String: a sequence of arbitrary bytes" (RFC 1951 §1.5): they are `UInt8` and
-`ByteArray`. "Bytes stored within a computer do not have a "bit order", since they are always treated as a unit. However, a byte
+character on a number of bits different from eight" (RFC 1951 §1.5). "String: a sequence of arbitrary bytes" (RFC 1951 §1.5, RFC
+7932 §1.5). They are `UInt8` and `ByteArray`. "Bytes stored within a computer do not have a "bit order", since they are always treated as a unit. However, a byte
 considered as an integer between 0 and 255 does have a most- and least-significant bit, and since we write numbers with the
 most-significant digit on the left, we also write bytes with the most-significant bit on the left" (RFC 1950 §2.1, RFC 1951 §3.1,
 RFC 1952 §2.1).
 
-"This document does not address the issue of the order in which bits of a byte are transmitted on a bit-sequential medium", "since
-the final data format described here is byte- rather than bit-oriented" (RFC 1951 §3.1.1), or "since the data format described
-here is byte- rather than bit-oriented" (RFC 1952 §2.1). "However, we describe the compressed block format in below, as a sequence
+"This document does not address the issue of the order in which bits of a byte are transmitted on a bit-sequential medium" (RFC
+1951 §3.1.1, RFC 1952 §2.1), "since the final data format described here is byte- rather than bit-oriented" (RFC 1951 §3.1.1), or
+"since the data format described here is byte- rather than bit-oriented" (RFC 1952 §2.1). "However, we describe the compressed block format in below, as a sequence
 of data elements of various bit lengths, not a sequence of bytes. We must therefore specify how to pack these data elements into
 bytes to form the final compressed byte sequence:" "Data elements are packed into bytes in order of increasing bit number within
 the byte, i.e., starting with the least-significant bit of the byte. Data elements other than Huffman codes are packed starting

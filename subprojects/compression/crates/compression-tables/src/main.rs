@@ -1,10 +1,14 @@
 #![forbid(unsafe_code)]
 //! `compression-tables gen [--check]`: the tables that the standards of compressed formats print, as Lean, from their
-//! pinned texts (spec 062 FR10, FR11; spec 003 FR8).
+//! pinned texts (spec 062 FR10, FR11; spec 003 FR8). `--check` holds the files to the texts, and the texts to the library: every sentence is
+//! read here, quoted there, or left out with a reason, and every change of what is read is noticed.
+//!
+//! `compression-tables left-out`: what is left out, with the reasons.
 
 mod brotli;
 mod coding;
 mod deflate;
+mod drawn;
 mod gzip;
 mod layout;
 mod lean;
@@ -17,6 +21,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context as _, Result, bail};
+use rfc_text::changes::unnoticed;
 use rfc_text::reading::Reading;
 use versions::{DEFAULT_SET, Versions};
 
@@ -50,10 +55,11 @@ fn main() -> ExitCode {
 
 /// Run a command at the root of the repository; `false` when it found something wrong.
 fn run(arguments: &[String]) -> Result<bool> {
-    let is_check = match arguments.iter().map(String::as_str).collect::<Vec<_>>()[..] {
-        ["gen"] => false,
-        ["gen", "--check"] => true,
-        _ => bail!("the command is `compression-tables gen [--check]`"),
+    let (is_check, is_list) = match arguments.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["gen"] => (false, false),
+        ["gen", "--check"] => (true, false),
+        ["left-out"] => (false, true),
+        _ => bail!("the commands are `compression-tables gen [--check]` and `compression-tables left-out`"),
     };
     let versions = Versions::load(Path::new("."))?;
     let text = |rfc: &str| -> Result<String> {
@@ -62,18 +68,32 @@ fn run(arguments: &[String]) -> Result<bool> {
     };
     let mut files = Vec::new();
     let mut open = Vec::new();
+    let mut is_all_noticed = true;
     for (name, read) in TEXTS {
         let mut rfc = Reading::new(&text(name)?);
-        files.extend(
-            read(&mut rfc)
-                .and_then(|files| rfc.end().map(|()| files))
-                .with_context(|| (*name).to_string())?,
-        );
+        let own = read(&mut rfc)
+            .and_then(|files| rfc.end().map(|()| files))
+            .with_context(|| (*name).to_string())?;
+        if is_check {
+            let (unnoticed, count) = unnoticed(&rfc, &own, read);
+            unnoticed.iter().for_each(|change| println!("{name} {change}: nobody would notice"));
+            println!("{name}: {} of {count} changes of what is read are noticed", count - unnoticed.len());
+            is_all_noticed &= unnoticed.is_empty();
+        }
+        files.extend(own);
         open.push((name, rfc));
     }
     let deflate = Reading::new(&text("rfc1951")?);
     for (_, rfc) in open.iter_mut().filter(|(name, _)| **name == "rfc7932") {
         brotli::shared(rfc, &deflate).context("RFC 7932")?;
+    }
+    if is_list {
+        for (name, rfc) in &open {
+            for (section, why, what) in rfc.left_out() {
+                println!("{name} {section}: {why}: {what}");
+            }
+        }
+        return Ok(true);
     }
     let paths = files.iter().map(|(name, lean)| (Path::new(DIRECTORY).join(name), lean));
     let stale: Vec<(PathBuf, &String)> =
@@ -84,13 +104,21 @@ fn run(arguments: &[String]) -> Result<bool> {
         let tree = units::Tree::read(Path::new("."))?;
         let mut count = 0;
         for (name, rfc) in &open {
-            for (section, sentence) in rfc.open(tree.quotations(name)) {
+            for (section, sentence) in rfc.open(name, tree.quotations(name)) {
                 println!("{name} {section}: {sentence}");
                 count += 1;
             }
         }
         println!("{count} sentences are neither read, nor quoted by the library, nor left out with a reason");
-        return Ok(stale.is_empty() && count == 0);
+        // And what the library quotes is where it says.
+        let mut is_all_there = true;
+        for (at, quotation, places) in &tree.placed {
+            for (name, _) in open.iter().filter(|(name, rfc)| !rfc.has(name, quotation, places)) {
+                println!("{at}: \"{quotation}\" is not in the places that it names of {name}");
+                is_all_there = false;
+            }
+        }
+        return Ok(stale.is_empty() && count == 0 && is_all_noticed && is_all_there);
     }
     for (path, lean) in &stale {
         std::fs::create_dir_all(path.parent().context("the file has a directory")?)?;

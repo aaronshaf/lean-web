@@ -8,7 +8,7 @@ such that different symbols may be represented by bit sequences of different len
 string unambiguously symbol-by-symbol. We define a prefix code in terms of a binary tree in which the two edges descending from
 each non-leaf node are labeled 0 and 1 and in which the leaf nodes correspond one-for-one with (are labeled with) the symbols of
 the alphabet; then the code for a symbol is the sequence of 0's and 1's on the edges leading from the root to the leaf labeled
-with that symbol" (RFC 1951 §3.2.1; RFC 7932 §3.1 has the same text).
+with that symbol" (RFC 1951 §3.2.1). RFC 7932 §3.1 says the same.
 
 "The Huffman codes used for each alphabet in the "deflate" format have two additional rules: All codes of a given bit length have
 lexicographically consecutive values, in the same order as the symbols they represent; Shorter codes lexicographically precede

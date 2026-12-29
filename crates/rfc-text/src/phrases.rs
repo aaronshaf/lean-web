@@ -20,13 +20,33 @@ enum Hole {
 
 const HOLES: [(&str, Hole); 3] = [("{n}", Hole::Number), ("{ns}", Hole::Numbers), ("{w}", Hole::Word)];
 
+/// Where a word of some paragraphs is: in the one line of all of them, and in its own: the number of its paragraph, that of its line,
+/// and the byte with which it begins there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Place {
+    pub at: usize,
+    pub paragraph: usize,
+    pub line: usize,
+    pub column: usize,
+}
+
 /// The words of some paragraphs in one line, and where each paragraph ends in it. A word that was divided at the end of a line is
 /// whole again: `4-` and `bit` are `4-bit`.
 pub fn in_one_line(paragraphs: &[Paragraph]) -> (String, Vec<usize>) {
-    let (mut out, mut ends) = (String::new(), Vec::new());
-    for paragraph in paragraphs {
-        for line in &paragraph.lines {
+    let (out, ends, _) = with_places(paragraphs);
+    (out, ends)
+}
+
+/// The same, and where each word is.
+pub fn with_places(paragraphs: &[Paragraph]) -> (String, Vec<usize>, Vec<Place>) {
+    let (mut out, mut ends, mut places) = (String::new(), Vec::new(), Vec::new());
+    for (i, paragraph) in paragraphs.iter().enumerate() {
+        for (n, line) in paragraph.lines.iter().enumerate() {
+            let mut from = 0;
             for word in line.split_whitespace() {
+                let column = from + line[from..].find(word).unwrap_or(0);
+                places.push(Place { at: out.len(), paragraph: i, line: n, column });
+                from = column + word.len();
                 out += word;
                 out.push(' ');
             }
@@ -41,7 +61,7 @@ pub fn in_one_line(paragraphs: &[Paragraph]) -> (String, Vec<usize>) {
         }
         ends.push(out.len());
     }
-    (out, ends)
+    (out, ends, places)
 }
 
 /// A number as RFCs write them. A comma stands before each three digits, or nowhere: `5,6` is no number.
@@ -63,8 +83,15 @@ pub fn numbers(text: &str) -> Result<Vec<u64>> {
     text.split(',').map(number).collect()
 }
 
-/// What stands in the holes of a sentence, and where the sentence is in the text.
-pub type Said = (Vec<String>, Range<usize>);
+/// A sentence that a text says.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Said {
+    /// What stands in its holes, and where.
+    pub values: Vec<String>,
+    pub holes: Vec<Range<usize>>,
+    /// Where all of it is.
+    pub place: Range<usize>,
+}
 
 /// Where a text says a sentence, which it has to do once and word for word.
 pub fn says(text: &str, sentence: &str) -> Result<Said> {
@@ -83,7 +110,9 @@ pub fn says(text: &str, sentence: &str) -> Result<Said> {
     };
     let mut found = text.match_indices(first).filter(|(at, _)| is_start(*at)).filter_map(|(at, _)| {
         let (values, length) = fill(&text[at..], &pieces, &holes)?;
-        Some((values, at..at + length))
+        let holes: Vec<Range<usize>> = values.iter().map(|own| at + own.start..at + own.end).collect();
+        let values = holes.iter().map(|own| text[own.clone()].trim().to_string()).collect();
+        Some(Said { values, holes, place: at..at + length })
     });
     let Some(said) = found.next() else { bail!("the text does not say `{sentence}`") };
     ensure!(found.next().is_none(), "the text says `{sentence}` more than once");
@@ -106,8 +135,8 @@ fn pieces(sentence: &str) -> (Vec<&str>, Vec<Hole>) {
     (pieces, holes)
 }
 
-/// What stands in the holes when the text begins with the sentence, and how long that is.
-fn fill(text: &str, pieces: &[&str], holes: &[Hole]) -> Option<(Vec<String>, usize)> {
+/// Where what stands in the holes is when the text begins with the sentence, and how long that is.
+fn fill(text: &str, pieces: &[&str], holes: &[Hole]) -> Option<(Vec<Range<usize>>, usize)> {
     let mut rest = text.strip_prefix(pieces[0])?;
     let mut values = Vec::new();
     for (hole, piece) in holes.iter().zip(&pieces[1..]) {
@@ -127,7 +156,8 @@ fn fill(text: &str, pieces: &[&str], holes: &[Hole]) -> Option<(Vec<String>, usi
                 && after.starts_with(piece)
                 && (!piece.is_empty() || after.is_empty() || !is_part_of_number(after))
         })?;
-        values.push(rest[..end].trim().to_string());
+        let at = text.len() - rest.len();
+        values.push(at..at + end);
         rest = &rest[end + piece.len()..];
     }
     Some((values, text.len() - rest.len()))
@@ -161,7 +191,7 @@ mod tests {
             paragraph("In the order: 16, 17, 18,\n  0, 8.  If HSKIP is 2, more."),
         ]);
         assert_eq!((ends.len(), ends[1], &text[ends[0]..ends[0] + 6]), (2, text.len(), "In the"));
-        let says = |sentence: &str| says(&text, sentence).ok().map(|(values, _)| values);
+        let says = |sentence: &str| says(&text, sentence).ok().map(|said| said.values);
         assert_eq!(
             says("ID1 = {n} ({n}, \\037) is of a {n}-bit"),
             Some(vec!["31".into(), "0x1f".into(), "4".into()])
@@ -193,14 +223,32 @@ mod tests {
             ("1..11 bits", "{n} bits", None),
             ("of -1 and", "{n} and", None),
         ] {
-            let found = super::says(whole, sentence).ok().map(|(values, _)| values.concat());
+            let found = super::says(whole, sentence).ok().map(|said| said.values.concat());
             assert_eq!(found.as_deref(), value, "`{sentence}` in `{whole}`");
         }
-        assert_eq!(super::says("1..11 bits", "{n}..{n} bits").unwrap().0, ["1", "11"]);
+        assert_eq!(super::says("1..11 bits", "{n}..{n} bits").unwrap().values, ["1", "11"]);
         // Not inside of a word: `D1 = ` is there, but only in `ID1 = `.
         assert!(says("D1 = {n}").is_none() && says("(0x1f").is_some());
         // Where it is: here all of the second paragraph but for its last sentence.
-        let (_, place) = super::says(&text, "In the order: {ns}.").unwrap();
-        assert_eq!(&text[place], "In the order: 16, 17, 18, 0, 8.");
+        let said = super::says(&text, "In the order: {ns}.").unwrap();
+        assert_eq!(
+            (&text[said.place], &text[said.holes[0].clone()]),
+            ("In the order: 16, 17, 18, 0, 8.", "16, 17, 18, 0, 8")
+        );
+    }
+
+    /// spec 003 FR8: every word of the one line is where it says in the lines of its paragraph.
+    #[test]
+    fn words_have_places() {
+        let all = [paragraph("a  4-\n   bit bit"), paragraph("  field")];
+        let (text, _, places) = with_places(&all);
+        assert_eq!(text, "a 4-bit bit field ");
+        assert_eq!(places.len(), 5);
+        for word in &places {
+            let line = &all[word.paragraph].lines[word.line];
+            let own = line[word.column..].split(' ').next().unwrap();
+            assert!(text[word.at..].starts_with(own), "{own}");
+        }
+        assert_eq!(places[3], Place { at: 8, paragraph: 0, line: 1, column: 7 });
     }
 }

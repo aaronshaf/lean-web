@@ -3,8 +3,8 @@
 //! - `uint8_t` and `unsigned char` are `UInt8`, `uint32_t` and `unsigned long` `UInt32`: a `long` has 32 bits at least, and these
 //!   functions have no larger values. An `int` is a `Nat`: none of theirs is meant to be negative, and one that gets there is no silent
 //!   0, for `minus` of the library panics. What C converts is converted here.
-//! - An array that a function changes, or a variable outside of it, is an argument and a part of the result. Bytes are changed by
-//!   `setByte`, which the library that has the code defines, because `ByteArray.set!` goes on silently outside of the bounds (spec 005
+//! - An array that a function changes, or a variable outside of it, is an argument and a part of the result. What a variable outside is at
+//!   first is a definition, `<name>_at_first`. Bytes are changed by `setByte`, which the library that has the code defines, because `ByteArray.set!` goes on silently outside of the bounds (spec 005
 //!   FR15).
 //! - A loop that counts is one of Lean's. Any other loop has a bound on how often it runs, which whoever reads the text gives; when the
 //!   loop would go on beyond it, the function gives a panic.
@@ -659,6 +659,10 @@ impl<'a> Writer<'a> {
             Statement::For { first, test, step, body } => {
                 let changed = |statements: &[Statement]| self.changes(statements);
                 if let Some((variable, from, to, is_last)) = count(statement, &changed) {
+                    ensure!(
+                        self.types.contains_key(variable),
+                        "`{variable}` is not declared before its loop"
+                    );
                     // In Lean it is another one than what has its name outside.
                     ensure!(
                         self.counted.contains(variable),
@@ -717,9 +721,11 @@ impl<'a> Writer<'a> {
         Ok(())
     }
 
-    fn declare(&mut self, of: &[String], variable: &Variable) -> Result<()> {
+    /// The type of a variable, and what it is before anything is assigned to it: 0, or as many zeros as an array has places. For one
+    /// outside of the functions that is what C says; for one inside, no program may depend on it.
+    fn first_value(&mut self, of: &[String], variable: &Variable) -> Result<(Type, String)> {
         let of = Type::of(of)?.context("a variable that is `void`")?;
-        let (of, value) = match (&variable.size, &variable.value) {
+        Ok(match (&variable.size, &variable.value) {
             (Some(size), None) => {
                 let size = self.value(size)?.apart();
                 let array = format!("Array.replicate {size} 0");
@@ -733,8 +739,13 @@ impl<'a> Writer<'a> {
             (None, None) if of == Type::Bytes => (of, ".empty".to_string()),
             (None, None) => (of, "0".to_string()),
             (Some(_), Some(_)) => bail!("`{}` has a list of values", variable.name),
-        };
-        self.types.insert(variable.name.clone(), of.clone());
+        })
+    }
+
+    fn declare(&mut self, of: &[String], variable: &Variable) -> Result<()> {
+        let (of, value) = self.first_value(of, variable)?;
+        let before = self.types.insert(variable.name.clone(), of.clone());
+        ensure!(before.is_none(), "`{}` is declared twice in `{}`", variable.name, self.function);
         if !self.counted.contains(&variable.name) {
             let is_changed = if self.changed.contains(&variable.name) { "mut " } else { "" };
             self.put(format!("let {is_changed}{} : {} := {value}", name(&variable.name), of.lean()));
@@ -862,12 +873,14 @@ impl Source {
                     (own, format!("def {} : {} := {}\n", name(own), value.of.lean(), value.text))
                 }
                 Item::Global(of, variables) => {
-                    for variable in variables {
-                        let of = Type::of(of)?.context("a variable that is `void`")?;
-                        let of = if variable.size.is_some() { of.array() } else { of };
-                        writer.globals.insert(variable.name.clone(), of);
-                    }
-                    continue;
+                    let [variable] = &variables[..] else {
+                        bail!("several variables outside of the functions in one line")
+                    };
+                    let (of, value) = writer.first_value(of, variable)?;
+                    let before = writer.globals.insert(variable.name.clone(), of.clone());
+                    ensure!(before.is_none(), "`{}` is declared twice", variable.name);
+                    let own = format!("{}_at_first", variable.name);
+                    (&variable.name, format!("def {own} : {} := {value}\n", of.lean()))
                 }
                 Item::Function(function) => (
                     &function.name,
@@ -883,15 +896,21 @@ impl Source {
     }
 }
 
-/// Equations as one function of these parameters, all of which are natural numbers: the last one is its value.
-pub fn function_of(name: &str, parameters: &[&str], equations: &[(String, Expr)]) -> Result<String> {
+/// Equations as one function of these parameters, all of which are natural numbers: the last one, whose name in the text is `of`, is its
+/// value.
+pub fn function_of(
+    name: &str,
+    of: &str,
+    parameters: &[&str],
+    equations: &[(String, Expr)],
+) -> Result<String> {
     let parameters: Vec<(&str, Type)> = parameters.iter().map(|name| (*name, Type::Int)).collect();
-    function(name, &parameters, &[], equations)
+    function((name, of), &parameters, &[], equations)
 }
 
 /// Equations as one function of these bytes, which can use tables of bytes that are defined before it. It gives a natural number.
 pub fn function_of_bytes(
-    name: &str,
+    name: (&str, &str),
     bytes: &[&str],
     tables: &[&str],
     equations: &[(String, Expr)],
@@ -901,7 +920,7 @@ pub fn function_of_bytes(
 }
 
 fn function(
-    own: &str,
+    (own, of): (&str, &str),
     parameters: &[(&str, Type)],
     tables: &[&str],
     equations: &[(String, Expr)],
@@ -925,6 +944,7 @@ fn function(
         depth: 0,
     };
     let (last, before) = equations.split_last().context("no equation")?;
+    ensure!(last.0 == of, "the last equation says what `{}` is, and not `{of}`", last.0);
     for (part, value) in before {
         let value = writer.value(value)?;
         writer.put(format!("let {} := {}", name(part), value.text));
@@ -994,13 +1014,27 @@ mod tests {
         let bound = Bound { function: "all", most: "len" };
         assert_eq!(
             lean(text, &[bound]).unwrap(),
-            "\n/-- step -/\ndef step (word : ByteArray) (pos : Nat) : Nat × ByteArray := Id.run do\n  let mut word := word\n  \
+            "\n/-- done -/\ndef done_at_first : Nat := 0\n\n/-- step -/\n\
+             def step (word : ByteArray) (pos : Nat) : Nat × ByteArray := Id.run do\n  let mut word := word\n  \
              word := setByte word pos (word[pos]!.toNat ^^^ 32).toUInt8\n  return (1, word)\n\n/-- all -/\n\
              def all (word : ByteArray) (len : Nat) (done : Nat) : ByteArray × Nat := Id.run do\n  let mut word := word\n  \
              let mut done := done\n  let mut i : Nat := 0\n  for _ in [0:len] do\n    if ¬ (i < len) then break\n    \
              let called := step word i\n    word := called.2\n    i := i + called.1\n  \
              if i < len then return panic! \"a loop of all goes on beyond its bound\"\n  done := 1\n  return (word, done)\n"
         );
+        // What is outside has a comment and its value, and stands in a line of its own.
+        let table = "/* The table. */ unsigned long t[4]; int f(int n) { return n; }";
+        assert!(
+            Source::read(table)
+                .unwrap()
+                .lean(&[], |name| (name == "f").then(String::new))
+                .unwrap()
+                .starts_with(
+                    "\n/-- \"The table.\" -/\ndef t_at_first : Array UInt32 := Array.replicate 4 0\n"
+                )
+        );
+        assert!(lean("int a, b; int f(int n) { return n; }", &[]).is_err());
+        assert!(lean("int a; int a; int f(int n) { return n; }", &[]).is_err());
         // A loop without a bound, and a bound without a loop.
         assert!(lean(text, &[]).is_err() && lean(text, &[bound, bound]).is_err());
     }
@@ -1032,6 +1066,8 @@ mod tests {
             ("int f(int a) { int i = 0; for (; i < two(a); i++) { a = a + 0; } return i; }", 1),
             ("int f(uint8_t* w) { return step(); }", 0),
             ("#define TWO 1 + 1\n int f(int a) { return TWO * a; }", 0),
+            ("int f(int a) { int n; int n; for (n = 0; n < a; n++) { a = a + 1; } return a; }", 0),
+            ("int f(int a) { int s = 0; for (n = 0; n < a; n++) { s = s + 1; } int n; return s; }", 0),
         ] {
             let bounds = vec![bound; bounds];
             let error = lean(&format!("{step}{text}"), &bounds);
@@ -1118,20 +1154,26 @@ mod tests {
     fn equations_are_a_function() {
         let read = equations("h = (d - N) >> P\n x = ((2 + (h & 1)) << b) - 4", &[]).unwrap();
         assert_eq!(
-            function_of("f", &["d", "N", "P", "b"], &read).unwrap(),
+            function_of("f", "x", &["d", "N", "P", "b"], &read).unwrap(),
             "def f (d N P b : Nat) : Nat :=\n  let h := (minus d N) >>> P\n  minus ((2 + (h &&& 1)) <<< b) 4\n"
         );
-        assert!(function_of("f", &["d"], &read).is_err());
+        assert!(
+            function_of("f", "x", &["d"], &read).is_err()
+                && function_of("f", "h", &["d", "N", "P", "b"], &read).is_err()
+        );
         let read = equations("x = 16 + (48 << N)", &[]).unwrap();
-        assert_eq!(function_of("f", &["N"], &read).unwrap(), "def f (N : Nat) : Nat :=\n  16 + (48 <<< N)\n");
+        assert_eq!(
+            function_of("f", "x", &["N"], &read).unwrap(),
+            "def f (N : Nat) : Nat :=\n  16 + (48 <<< N)\n"
+        );
         let read = equations("ID = (T[p] << 3) | T[q]", &[]).unwrap();
         assert_eq!(
-            function_of_bytes("f", &["p", "q"], &["T"], &read).unwrap(),
+            function_of_bytes(("f", "ID"), &["p", "q"], &["T"], &read).unwrap(),
             "def f (p q : UInt8) : Nat :=\n  (T[p.toNat]!.toNat <<< 3) ||| T[q.toNat]!.toNat\n"
         );
         let read = equations("ID = p >> 2", &[]).unwrap();
         assert_eq!(
-            function_of_bytes("f", &["p", "q"], &[], &read).unwrap(),
+            function_of_bytes(("f", "ID"), &["p", "q"], &[], &read).unwrap(),
             "def f (p _q : UInt8) : Nat :=\n  p.toNat >>> 2\n"
         );
     }

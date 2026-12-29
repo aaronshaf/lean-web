@@ -28,15 +28,15 @@ structure Rules where
   anyDictionary : Bool
   /-- The largest offset code: "Offset codes are values ranging from 0 to N. A decoder is free to limit its maximum supported value for N.
   Support for values of at least 22 is recommended. At the time of this writing, the reference decoder supports a maximum N value of 31"
-  (§3.1.1.3.2.1.1). A code is a byte, so without such a limit it is 255 at most, and one that goes beyond the window is an error where it
-  is used. -/
+  (§3.1.1.3.2.1.1). "That expected number of symbols never exceeds 256" (§4.1.1), so without such a limit it is 255, and an offset that
+  goes beyond the window is an error where it is used. -/
   offsetCode : Nat
 deriving Repr, DecidableEq
 
 /-- What RFC 8878 says. -/
 def Rules.standard : Rules :=
   { depth := Gen.Zstd.mostTreeDepth, weights := (12, 12), dictionaryByBlock := false, symbols := 2, anyDictionary := false,
-    offsetCode := 255 }
+    offsetCode := Gen.Zstd.mostSymbols - 1 }
 
 /-- What the reference decoder does, since its version 1.6, but for three things that it lets through and that are errors by these
 rules too: a stream of literals that is not used up, an offset beyond Window_Size into the frame's own content, and the

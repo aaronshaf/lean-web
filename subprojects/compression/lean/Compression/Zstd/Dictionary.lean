@@ -45,9 +45,10 @@ def isReservedId (id : Nat) : Bool := id < Gen.Zstd.reservedBelow || Gen.Zstd.re
 /-- "Each repeat offset must have a value less than the dictionary size", which erratum 9266, held for a next version of the
 text, corrects: from 1 to the size of the content, because only that can be copied. -/
 def readRecent (bytes : ByteArray) (start : Nat) : Except Error Recent :=
-  let offset (i : Nat) := little bytes (start + 4 * i) 4
-  let size := bytes.size - (start + 12)
-  if bytes.size < start + 12 || [offset 0, offset 1, offset 2].any (fun o => o = 0 || size < o) then .error .dictionaryFormat
+  let offset (i : Nat) := little bytes (start + Gen.Zstd.dictionaryOffsetBytes * i) Gen.Zstd.dictionaryOffsetBytes
+  let content := start + 3 * Gen.Zstd.dictionaryOffsetBytes
+  let isNone (offset : Nat) := offset = 0 || bytes.size - content < offset
+  if bytes.size < content || [offset 0, offset 1, offset 2].any isNone then .error .dictionaryFormat
   else .ok ⟨offset 0, offset 1, offset 2⟩
 
 /-- The table of a symbol type in a dictionary, and the position after its description. -/
@@ -62,19 +63,22 @@ ID, value 0xEC30A437, little-endian format" and "Entropy_Tables: Follow the same
 are stored in the following order: Huffman table for literals, FSE table for offsets, FSE table for match lengths, and FSE table
 for literals lengths" (§5). -/
 def Dictionary.of (bytes : ByteArray) (rules : Rules := .standard) : Except Error Dictionary := do
-  if bytes.size < 8 || little bytes 0 4 ≠ Gen.Zstd.dictionaryMagic then return ← Dictionary.raw bytes rules
+  let head := Gen.Zstd.dictionaryMagicBytes + Gen.Zstd.dictionaryIdBytes
+  if bytes.size < head || little bytes 0 Gen.Zstd.dictionaryMagicBytes ≠ Gen.Zstd.dictionaryMagic then
+    return ← Dictionary.raw bytes rules
+  let id := little bytes Gen.Zstd.dictionaryMagicBytes Gen.Zstd.dictionaryIdBytes
   -- "Dictionary_ID can be any value, except 0 (which means no Dictionary_ID)."
-  if ¬ rules.anyDictionary ∧ little bytes 4 4 = 0 then throw .dictionaryFormat
-  let (tree, used) ← match treeDescription rules (bytes.extract 8 bytes.size) with
+  if ¬ rules.anyDictionary ∧ id = 0 then throw .dictionaryFormat
+  let (tree, used) ← match treeDescription rules (bytes.extract head bytes.size) with
     | .ok found => pure found
     | .error _ => throw .dictionaryFormat
-  let (offsets, start) ← dictionaryTable rules (rules.offsetCode + 1) Gen.Zstd.mostOffsetLog bytes (8 + used)
+  let (offsets, start) ← dictionaryTable rules (rules.offsetCode + 1) Gen.Zstd.mostOffsetLog bytes (head + used)
   let (matchLengths, start) ← dictionaryTable rules Gen.Zstd.matchLengthCodes.size Gen.Zstd.mostLengthLog bytes start
   let (literalsLengths, start) ← dictionaryTable rules Gen.Zstd.literalsLengthCodes.size Gen.Zstd.mostLengthLog bytes start
   let recent ← readRecent bytes start
   return {
-    id := little bytes 4 4
+    id
     entropy := { tree := some tree, tables := some { literalsLengths, offsets, matchLengths }, recent }
-    content := bytes.extract (start + 12) bytes.size }
+    content := bytes.extract (start + 3 * Gen.Zstd.dictionaryOffsetBytes) bytes.size }
 
 end Compression.Zstd

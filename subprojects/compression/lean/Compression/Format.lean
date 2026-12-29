@@ -10,10 +10,11 @@ them: it carries the elements out, holds the output to its limits, and stops at 
 input, or at an error.
 
 An element is read whole or not at all. A run that needs more input can go on where it stopped when there is more
-(`Format.run` from the position, the output and the state in its `Stop`), and gives what a run on all of the input gives. So the formats
-"[c]an be produced or consumed, even for an arbitrarily long sequentially presented input data stream" (RFC 1950 §1.1, RFC 1951 §1.1, RFC
-1952 §1.1, RFC 7932 §1.1), and a decoder is one function of bytes, "independent of CPU type, operating system, file system, and character
-set". What it needs of the output before is the window; the output here is all there.
+(`Format.run` from the position, the output and the state in its `Stop`), and gives what a run on all of the input gives. So the
+formats "[c]an be produced or consumed, even for an arbitrarily long sequentially presented input data stream" (RFC 1950 §1.1, RFC
+1951 §1.1), and gzip "[c]an compress or decompress a data stream (as opposed to a randomly accessible file) to produce another data
+stream" (RFC 1952 §1.1). A decoder is one function of bytes, "independent of CPU type, operating system, file system, and character
+set" (RFC 7932 §1.1). What it needs of the output before is the window; the output here is all there.
 -/
 
 namespace Compression

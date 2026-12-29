@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, ensure};
 
-use crate::citations::{citations, text_of_a_file};
+use crate::citations::{Citation, citations, text_of_a_file};
 use crate::lean;
-use crate::sentences::{Quotation, quotations};
+use crate::sentences::{Quotation, placed, quotations};
 
 /// What a module is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -39,6 +39,8 @@ pub struct Tree {
     errata: BTreeMap<u32, Told>,
     /// What each text is quoted with: the quotations of every comment that names it, or that is in a file about it.
     quotations: BTreeMap<String, Vec<Quotation>>,
+    /// The quotations that name a place right behind them, of tests too: where each comment is, the quotation, and the places.
+    pub placed: Vec<(String, String, Vec<Citation>)>,
     /// The places that a decision of a spec leaves out by name, with that decision: `spec 063 DEC-3`.
     left_out: BTreeMap<(String, String), String>,
     /// The modules that are there, and the generated ones that they import, by their names.
@@ -128,9 +130,11 @@ impl Tree {
         for number in cited.errata {
             tell(self.errata.entry(number).or_default());
         }
+        let own = placed(comment, about).into_iter().map(|(text, places)| (at.to_string(), text, places));
+        self.placed.extend(own);
         // A test quotes to say what it is about, and holds nothing to it.
         if role == Role::Library {
-            let quoted = quotations(comment);
+            let quoted = quotations(comment, about);
             for text in texts.into_iter().filter(|_| !quoted.is_empty()) {
                 self.quotations.entry(text.to_string()).or_default().extend(quoted.iter().cloned());
             }
@@ -174,7 +178,7 @@ impl Tree {
     pub fn read_open_points(&mut self, page: &str) {
         for paragraph in page.split("\n\n").flat_map(|part| part.split('\n').collect::<Vec<_>>()) {
             let cited = citations(paragraph, None);
-            let quoted = quotations(paragraph);
+            let quoted = quotations(paragraph, None);
             for text in cited.texts {
                 self.quotations.entry(text).or_default().extend(quoted.iter().cloned());
             }

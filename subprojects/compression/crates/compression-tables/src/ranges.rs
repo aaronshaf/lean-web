@@ -5,14 +5,24 @@ use rfc_text::phrases::number;
 use rfc_text::reading::Reading;
 use rfc_text::tables::Columns;
 
-/// `11,12`, `67-82`, `10..13`, `0 - 143` or `258`.
+/// `67-82`, `10..13`, `0 - 143`, `258`, or `11,12` for two that follow one another.
 pub fn range(text: &str) -> Result<(u64, u64)> {
-    let parts: Vec<&str> = text.split(['-', ',', '.']).filter(|part| !part.is_empty()).collect();
-    match parts[..] {
-        [one] => Ok((number(one)?, number(one)?)),
-        [first, last] => Ok((number(first)?, number(last)?)),
-        _ => anyhow::bail!("`{text}` is no range"),
+    if let Some((first, last)) = text.split_once(',') {
+        let (first, last) = (number(first)?, number(last)?);
+        ensure!(last == first + 1, "`{text}` do not follow one another");
+        return Ok((first, last));
     }
+    match text.split_once("..").or_else(|| text.split_once('-')) {
+        Some((first, last)) => Ok((number(first)?, number(last)?)),
+        None => Ok((number(text)?, number(text)?)),
+    }
+}
+
+/// How many hundredths `3.75` has.
+pub fn hundredths(text: &str) -> Result<u64> {
+    let (whole, part) = text.split_once('.').with_context(|| format!("`{text}` has no point"))?;
+    ensure!(part.len() == 2, "`{text}` has not two digits behind its point");
+    Ok(100 * number(whole)? + number(part)?)
 }
 
 /// The first number and the extra bits of each code. The codes follow one another from `code` on, and their numbers from `next` on:
@@ -38,21 +48,41 @@ pub fn ranges(table: &Columns, mut code: u64, mut next: u64, short: Option<u64>)
 /// How bytes are drawn, and the two bytes of the example: "the decimal number 520 is stored as". Gives the bytes, for a test.
 pub fn conventions(rfc: &mut Reading, section: &str, has_boxes: bool) -> Result<String> {
     if has_boxes {
-        rfc.leave(section, "+---+", "the box of a byte, which `rfc_text::tables::Bytes` reads")?;
-        rfc.leave(section, "+====", "the box of a number of bytes, which it reads too")?;
-        // In RFC 1951 the first of these is a part of the title.
+        // `rfc_text::tables::Bytes` reads both kinds of boxes. In RFC 1951 the words before the first one are a part of the title.
+        rfc.leave(section, "+---+ | | <-- the vertical bars might be missing +---+", "the box of a byte")?;
         rfc.says(section, "represents one byte; a box like this:")?;
+        rfc.leave(section, "+==============+ | | +==============+", "the box of a number of bytes")?;
         rfc.says(section, "represents a variable number of bytes.")?;
     }
     let numbers = rfc.boxed(section, &["76543210"])?;
     ensure!(numbers.rows.is_empty(), "the numbers of the bits have a row more");
     let [example] = rfc.numbers::<1>(section, "For example, the decimal number {n} is stored as:")?;
-    let bytes = rfc.bits(section)?.values()?;
-    // Each byte is said to be so many times 256 or less, and both together are the number.
-    let [first, second] = bytes[..] else { anyhow::bail!("{} bytes, and not two", bytes.len()) };
-    let (low, high) =
-        if u64::from(first) + 256 * u64::from(second) == example { (first, second) } else { (second, first) };
-    ensure!(u64::from(low) + 256 * u64::from(high) == example, "{bytes:?} are not {example}");
+    let drawn = rfc.bits(section)?;
+    let [first, second] = drawn.values()?[..] else {
+        anyhow::bail!("{} bytes, and not two", drawn.bytes.len())
+    };
+    ensure!(
+        drawn.above.iter().flat_map(|line| line.split_whitespace()).eq(["0", "1"]),
+        "the two bytes have other numbers"
+    );
+    // Below each byte stands what it counts: as many ones, or as many times 256. Both together are the number.
+    let mut sum = 0;
+    let mut whats = Vec::new();
+    for ((at, said), (i, byte)) in drawn.arrows()?.iter().zip([first, second].iter().enumerate()) {
+        ensure!(at / 9 == i, "`{said}` stands below another byte");
+        let (what, value) =
+            said.split_once(" significant byte = ").context("another sentence below a byte")?;
+        let factors = value.split(['x', '*']).map(|one| number(one.trim())).collect::<Result<Vec<_>>>()?;
+        let one = if what == "more" { 256 } else { 1 };
+        ensure!(
+            factors == if one == 1 { vec![u64::from(*byte)] } else { vec![u64::from(*byte), one] },
+            "the byte {byte} is not `{said}`"
+        );
+        sum += u64::from(*byte) * one;
+        whats.push(what.to_string());
+    }
+    whats.sort_unstable();
+    ensure!(whats == ["less", "more"] && sum == example, "{first} and {second} are not {example}");
     Ok(format!("([{first}, {second}], {example})"))
 }
 
@@ -114,7 +144,10 @@ mod tests {
         assert!(ranges(&columns(TABLE), 6, 3, Some(10)).is_err());
         assert!(ranges(&columns(&TABLE.replace("6..9", "6..8")), 7, 3, Some(10)).is_err());
         assert!(ranges(&columns(&TABLE.replace("4,5 ", "4,6 ")), 7, 3, Some(10)).is_err());
-        assert!(range("1-2-3").is_err() && range("a").is_err() && range("0 - 143").unwrap() == (0, 143));
+        for wrong in ["1-2-3", "a", "1..2..3", "1.2", "3,5", "1...2"] {
+            assert!(range(wrong).is_err(), "{wrong}");
+        }
+        assert_eq!((range("0 - 143").unwrap(), range("4,5").unwrap()), ((0, 143), (4, 5)));
     }
 
     /// spec 062 FR8: the codes that the text shows are those that follow from the lengths.

@@ -64,12 +64,12 @@ def sizeFormat (type : Gen.Zstd.LiteralsBlockType) (first : Nat) : SizeFormat :=
 
 /-- The Literals_Section at the beginning of a block. "This field describes how literals are packed" (§3.1.1.3.1.1) It is one of
 
-* "Raw_Literals_Block: Literals are stored uncompressed. Literals_Section_Content is Regenerated_Size." "The data in Stream_1 is
-  Regenerated_Size bytes long. It contains the raw literals data to be used during Sequence Execution (Section 3.1.1.3.2)"
-  (§3.1.1.3.1.2)
-* "RLE_Literals_Block: Literals consist of a single-byte value repeated Regenerated_Size times. Literals_Section_Content is 1."
-  "Stream_1 consists of a single byte that should be repeated Regenerated_Size times to generate the decoded literals"
-  (§3.1.1.3.1.3)
+* "Raw_Literals_Block: Literals are stored uncompressed. Literals_Section_Content is Regenerated_Size" (§3.1.1.3.1.1). "The data in
+  Stream_1 is Regenerated_Size bytes long. It contains the raw literals data to be used during Sequence Execution (Section
+  3.1.1.3.2)" (§3.1.1.3.1.2)
+* "RLE_Literals_Block: Literals consist of a single-byte value repeated Regenerated_Size times. Literals_Section_Content is 1"
+  (§3.1.1.3.1.1). "Stream_1 consists of a single byte that should be repeated Regenerated_Size times to generate the decoded
+  literals" (§3.1.1.3.1.3)
 * "Compressed_Literals_Block: This is a standard Huffman-compressed block, starting with a Huffman tree description. See details
   below. Literals_Section_Content is Compressed_Size."
 * "Treeless_Literals_Block: This is a Huffman-compressed block, using the Huffman tree from the previous Compressed_Literals_Block

@@ -15,9 +15,10 @@ the existing gzip compressor" (§1.1). "The specification specifies a compressio
 only that a file can store a sequence of arbitrary bytes). It does not specify any particular interface to a file system or
 anything about character sets or encodings (except for file names and comments, which are optional)" (§1.3). "A gzip file consists
 of a series of "members" (compressed data sets)" (§2.2). A member is a DEFLATE stream between a header and the CRC-32 and the size
-of what it decodes to.
+of what it decodes to. "Unless otherwise indicated below, a compliant decompressor must be able to accept and decompress any file
+that conforms to all the specifications presented here" (§1.4).
 
-What the text says to compressors is not here yet (§2.3.1.2). "The material in the appendices is not part of the specification per
+What the text says to compressors is not here yet (§1.4, §2.3.1.2). "The material in the appendices is not part of the specification per
 se and is not relevant to compliance" (§1.4), and nor is §7, about the program gzip.
 -/
 
@@ -59,7 +60,7 @@ structure Header where
   compression started. MTIME = 0 means no time stamp is available." -/
   time : Nat
   /-- "XFL (eXtra FLags) These flags are available for use by specific compression methods. The "deflate" method (CM = 8) sets
-  these flags as follows:" They are `Gen.Gzip.maximumXFL` and `Gen.Gzip.fastestXFL`. -/
+  these flags as follows:" `Header.isSmallest` and `Header.isFastest` say which. -/
   extraFlags : Nat
   /-- "OS (Operating System) This identifies the type of file system on which compression took place. This may be useful in
   determining end-of-line convention for text files" `Gen.Gzip.systems` has the names of the numbers. -/
@@ -200,6 +201,12 @@ the option of leaving it cleared and a decompressor always has the option of ign
 issues of data conversion" (§2.3.1) -/
 def Header.isText (h : Header) : Bool := Gen.Gzip.FTEXT.of h.flags = 1
 
+/-- Whether XFL says that the "compressor used maximum compression, slowest algorithm" (§2.3.1). -/
+def Header.isSmallest (h : Header) : Bool := h.extraFlags = Gen.Gzip.maximumXFL
+
+/-- Whether XFL says that the "compressor used fastest algorithm" (§2.3.1). -/
+def Header.isFastest (h : Header) : Bool := h.extraFlags = Gen.Gzip.fastestXFL
+
 /-- Bytes as "ISO 8859-1 (LATIN-1) characters", which have the numbers of Unicode's first 256. -/
 def latin1 (bytes : ByteArray) : String := String.ofList (bytes.data.toList.map fun b => Char.ofNat b.toNat)
 
@@ -244,8 +251,12 @@ def subfieldsFrom (extra : ByteArray) : (fuel i : Nat) → Option (List Subfield
       let rest ← subfieldsFrom extra fuel stop
       return ⟨(Gen.Gzip.SI1.of head, Gen.Gzip.SI2.of head), extra.extract start stop⟩ :: rest
 
-/-- The subfields of the extra field, when there is one and it has them. "Subfield IDs with SI2 = 0 are reserved for future use"
-(§2.3.1.1) `Gen.Gzip.subfields` has those that the text defines. -/
+/-- What a subfield is, when its ID is one of those that "are currently defined". "Subfield IDs with SI2 = 0 are reserved for future use"
+(§2.3.1.1). -/
+def Subfield.about? (s : Subfield) : Option String :=
+  (Gen.Gzip.subfields.find? fun (first, second, _) => (first, second) = s.id).map (·.2.2)
+
+/-- The subfields of the extra field, when there is one and it has them. -/
 def Header.subfields? (h : Header) : Option (List Subfield) :=
   if Gen.Gzip.FEXTRA.of h.flags = 1 then subfieldsFrom h.extra (h.extra.size + 1) 0 else none
 

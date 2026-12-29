@@ -68,14 +68,14 @@ fn with_switches(commands: &[Vec<Element>], blocks: &[Vec<[u64; 2]>]) -> Result<
 
 /// Reads the example and writes it.
 pub fn example(rfc: &mut Reading, out: &mut Module) -> Result<()> {
-    let commands = groups(&rfc.paragraph("2", "(IaC0, L0")?.text(), ['(', ')'])?;
+    let commands = groups(&rfc.paragraph("§2", "(IaC0, L0")?.text(), ['(', ')'])?;
     let mut blocks = Vec::new();
     for (category, (beginning, what)) in
         [("[IaC0, IaC1]", "insert-and-copy"), ("[L0, L1]", "literals"), ("[D0]", "distances")]
             .into_iter()
             .enumerate()
     {
-        let line = rfc.paragraph("2", beginning)?.text();
+        let line = rfc.paragraph("§2", beginning)?.text();
         let (symbols, types) = line.split_once("<--").context("no types next to the blocks")?;
         let own = groups(symbols, ['[', ']'])?;
         let types = types.trim().strip_prefix(&format!("{what}: block types ")).context("other blocks")?;
@@ -94,7 +94,7 @@ pub fn example(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         blocks
             .push(types.iter().zip(&own).map(|(block, own)| [*block, own.len() as u64]).collect::<Vec<_>>());
     }
-    let printed = layout(&rfc.paragraph("2", "IaC0 L0 L1")?.text())?;
+    let printed = layout(&rfc.paragraph("§2", "IaC0 L0 L1")?.text())?;
     let follows = with_switches(&commands, &blocks)?;
     if printed != follows {
         bail!("the layout is {printed:?}, and by the blocks it is {follows:?}");

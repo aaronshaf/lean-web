@@ -290,7 +290,8 @@ def decode (data : ByteArray) (limits : Limits := {}) (rules : Rules := .standar
   window := State.window
 
 /-- What a file of frames decodes to, or a body with the content coding `Gen.Zstd.coding`, "A stream of bytes compressed using the
-Zstandard protocol" (§7.2), and what IANA registered of it (§7). The text before this one had no limit of the block's size for a
+Zstandard protocol" (§7.2). IANA registered more names for such data (§7): the media type `Gen.Zstd.mediaType` with the file extension
+`Gen.Zstd.extension`, and the suffix `Gen.Zstd.suffix` of other media types. The text before this one had no limit of the block's size for a
 Raw_Block; here every block has it. "The decompressed content of multiple concatenated frames is the concatenation of each
 frame's decompressed content" (§3.1). -/
 def decodeFrames (data : ByteArray) (limits : Limits := {}) (rules : Rules := .standard) (dictionary : Dictionary := .none) :
@@ -329,22 +330,22 @@ def skippableAt? (data : ByteArray) (start : Nat) : Option (Skippable × Nat) :=
   else some (⟨magic % 16, data.extract content stop⟩, stop - start)
 
 /-- The skippable frames of a file from `start` on, as far as its frames are whole: `fuel` of them at most. -/
-def skippablesFrom (dictionary : Dictionary) (data : ByteArray) : (fuel start : Nat) → List Skippable
+def skippablesFrom (rules : Rules) (dictionary : Dictionary) (data : ByteArray) : (fuel start : Nat) → List Skippable
   | 0, _ => []
   | fuel + 1, start => match skippableAt? data start with
-    | some (found, size) => found :: skippablesFrom dictionary data fuel (start + size)
+    | some (found, size) => found :: skippablesFrom rules dictionary data fuel (start + size)
     | none =>
-      let frame := decode (data.extract start data.size) {} .reference dictionary
+      let frame := decode (data.extract start data.size) {} rules dictionary
       match frame.ended with
-      | .done => skippablesFrom dictionary data fuel (start + frame.used)
+      | .done => skippablesFrom rules dictionary data fuel (start + frame.used)
       | _ => []
 
-/-- The skippable frames of a file. "It should be noted that a skippable frame can be used to watermark a stream of concatenated
+/-- The skippable frames of a file, whose other frames are whole by `rules`, as in `decodeFrames`. "It should be noted that a skippable frame can be used to watermark a stream of concatenated
 frames embedding any kind of tracking information (even just a Universally Unique Identifier (UUID)). Users wary of such
 possibility should scan the stream of concatenated frames in an attempt to detect such frames for analysis or removal" (§3.1.2).
 "As discussed in Section 3.1.2, it is possible to store arbitrary user metadata in skippable frames. While such frames are ignored
 during decompression of the data, they can be used as a watermark to track the path of the compressed payload" (§8) -/
-def skippables (data : ByteArray) (dictionary : Dictionary := .none) : List Skippable :=
-  skippablesFrom dictionary data data.size 0
+def skippables (data : ByteArray) (rules : Rules := .standard) (dictionary : Dictionary := .none) : List Skippable :=
+  skippablesFrom rules dictionary data data.size 0
 
 end Compression.Zstd

@@ -7,9 +7,9 @@ import Compression.Gzip
 
 namespace Compression.Test
 
-/-- The bytes of a stream with these fields, each a number and how many bits it has: "Data elements […] are packed into bytes in
-order of increasing bit number within the byte", and numbers "starting with the least-significant bit of the data element" (RFC
-7932 §1.5.1). GIF's codes are packed in the same way (GIF89a, appendix F). -/
+/-- The bytes of a stream with these fields, each a number and how many bits it has: "Data elements are packed into bytes in order of
+increasing bit number within the byte", and "Data elements other than prefix codes are packed starting with the least significant bit
+of the data element" (RFC 7932 §1.5.1). GIF's codes are packed in the same way (GIF89a, appendix F). -/
 def stream (fields : List (Nat × Nat)) : ByteArray :=
   let (n, size) := fields.foldr (fun (n, size) (rest, all) => (n + rest * 2 ^ size, size + all)) (0, 0)
   ⟨((List.range ((size + 7) / 8)).map fun i => (n / 2 ^ (8 * i)).toUInt8).toArray⟩
