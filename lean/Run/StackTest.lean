@@ -31,8 +31,16 @@ stack_grows_only_in
   Ecma.Machine.Memory Host.Waiting Host.Causes
   -- values in one another: completions, and what a closure captured, when two closures are compared
   Ecma.Machine.isSameDeep Ecma.Machine.areSameDeep Ecma.instDecidableEqRealTerm
-  -- the parser: spec 015 FR17
-  EcmaParse
+  -- the parser: a tree of a source text, by its depth, and the children of a node (spec 015 FR17)
+  EcmaParse.Raw.count EcmaParse.Raw.countAll EcmaParse.Raw.tokens EcmaParse.Raw.tokensAll EcmaParse.Raw.cps EcmaParse.Raw.cpsAll EcmaParse.Kid.full
+  EcmaParse.Kid.fullAll EcmaParse.Kid.fullFrames EcmaParse.Finish.node EcmaParse.Finish.nodes EcmaParse.Finish.nodeTo EcmaParse.Finish.lexNode
+  EcmaParse.Finish.lexNodes EcmaParse.Finish.wrap EcmaParse.Finish.inBlocks EcmaParse.Finish.prologue EcmaParse.Finish.beginsStrict
+  EcmaParse.Finish.beginsStrictAny
+  -- the places where what ends at one place begins, which are as many as it is deep there
+  EcmaParse.Engine.mark
+  -- the grammar: parameters, restrictions, classes of characters, terminals, goals, and the digits of a number of it
+  EcmaParse.argMask EcmaParse.Finish.coverMask.maskOf EcmaParse.Parser.holding EcmaParse.Lexer.classIds EcmaParse.Engine.shift EcmaParse.St.goals
+  EcmaParse.Tab.store
   -- a value in another one, in what the runner is asked and answers, and the items and fields of a request
   Protocol.Json.printOnto Protocol.Json.printItemsOnto Protocol.Json.printFieldsOnto Protocol.Json.readValue Protocol.Json.readItems
   Protocol.Json.readFields

@@ -52,6 +52,23 @@ def parens : List Ch → Nat
   | [] => 0
   | c :: cs => (match Nat.beq c.cp 0x28 with | true => 1 | false => 0) + parens cs
 
+/-- `n` and how many `(` there are. -/
+def parensFrom (n : Nat) : List Ch → Nat
+  | [] => n
+  | c :: cs => parensFrom (n + match Nat.beq c.cp 0x28 with | true => 1 | false => 0) cs
+
+/-- `parens`, in a loop. -/
+def parensByLoop (cs : List Ch) : Nat := parensFrom 0 cs
+
+theorem parensFrom_eq : ∀ (cs : List Ch) (n : Nat), parensFrom n cs = n + parens cs
+  | [], _ => rfl
+  | c :: cs, n => by rw [parensFrom, parensFrom_eq cs, parens, Nat.add_assoc]
+
+/-- spec 011 FR17: the loop is the definition. -/
+@[csimp] theorem parens_eq : @parens = @parensByLoop := by
+  funext cs
+  rw [parensByLoop, parensFrom_eq, Nat.zero_add]
+
 variable (P : PatternParser)
 
 /-- The lexer for patterns with `n` groups. -/
@@ -78,6 +95,11 @@ def search (gs : List Lexer.Asked) (mask : Nat) (cs : List Ch) : Nat → Res (Op
     | .ok none => search gs mask cs n
     | r => r
 
+/-- Whether a name follows a `(?`: `(?<a>`, but not `(?<=` or `(?<!`. -/
+def isNamed : List Ch → Bool
+  | e :: f :: _ => Nat.beq e.cp 0x3C && !Nat.beq f.cp 0x3D && !Nat.beq f.cp 0x21
+  | _ => false
+
 /-- How many groups a pattern seems to have, by its text alone. `parse` starts with this number and does not rely on
 it. `inClass`: a `[` is open. -/
 def guess (inClass : Bool) : List Ch → Nat
@@ -88,11 +110,34 @@ def guess (inClass : Bool) : List Ch → Nat
     else if inClass then guess (!Nat.beq c.cp 0x5D) (d :: cs)
     else if Nat.beq c.cp 0x5B then guess true (d :: cs)
     else
-      -- `(` begins a group, and `(?` only one with a name: `(?<a>`, but not `(?<=` or `(?<!`
-      let named := match cs with
-        | e :: f :: _ => Nat.beq e.cp 0x3C && !Nat.beq f.cp 0x3D && !Nat.beq f.cp 0x21
-        | _ => false
-      (if Nat.beq c.cp 0x28 && (!Nat.beq d.cp 0x3F || named) then 1 else 0) + guess false (d :: cs)
+      -- `(` begins a group, and `(?` only one with a name
+      (if Nat.beq c.cp 0x28 && (!Nat.beq d.cp 0x3F || isNamed cs) then 1 else 0) + guess false (d :: cs)
+
+/-- `n` and how many groups there seem to be. -/
+def guessFrom (n : Nat) (inClass : Bool) : List Ch → Nat
+  | [] => n
+  | [_] => n
+  | c :: d :: cs =>
+    if Nat.beq c.cp 0x5C then guessFrom n inClass cs
+    else if inClass then guessFrom n (!Nat.beq c.cp 0x5D) (d :: cs)
+    else if Nat.beq c.cp 0x5B then guessFrom n true (d :: cs)
+    else guessFrom (n + if Nat.beq c.cp 0x28 && (!Nat.beq d.cp 0x3F || isNamed cs) then 1 else 0) false (d :: cs)
+
+/-- `guess`, in a loop. -/
+def guessByLoop (inClass : Bool) (cs : List Ch) : Nat := guessFrom 0 inClass cs
+
+theorem guessFrom_eq (n : Nat) (inClass : Bool) (cs : List Ch) : guessFrom n inClass cs = n + guess inClass cs := by
+  fun_induction guessFrom n inClass cs with
+  | case1 | case2 => rfl
+  | case3 n b c d cs h ih => rw [ih, guess, ite_eq_left h]
+  | case4 n c d cs h ih => rw [ih, guess, ite_eq_right h, ite_eq_left rfl]
+  | case5 n b c d cs h hb hc ih => rw [ih, guess, ite_eq_right h, ite_eq_right hb, ite_eq_left hc]
+  | case6 n b c d cs h hb hc ih => rw [ih, guess, ite_eq_right h, ite_eq_right hb, ite_eq_right hc, Nat.add_assoc]
+
+/-- spec 011 FR17: the loop is the definition. -/
+@[csimp] theorem guess_eq : @guess = @guessByLoop := by
+  funext inClass cs
+  rw [guessByLoop, guessFrom_eq, Nat.zero_add]
 
 /-- The parse tree of a pattern, or that there is none. A tree that does not have the number of groups it was found for is
 not one; then every number that there can be is tried. The outer `none` when the compiled grammar has no such parameters. -/

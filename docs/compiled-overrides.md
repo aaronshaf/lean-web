@@ -22,6 +22,6 @@ Compiled code is faster than its definition in one way that needs no entry here:
 - `EcmaEngine.Pairs.set_eq`, for the properties of an object and the bindings of an Environment Record: with more than 16 keys they go over from a list to a table;
 - a loop for each function that would take a stack frame for every element of a program's List or String (spec 011 FR17):
   `Ecma.eq_eachOnto`, and the theorems `…_eq` beside functions named `…Loop` and `…ByLoop`, in `Ecma/`, `Ecma/Machine/`,
-  `EcmaEngine/`, `EcmaParse/Lex/Chars.lean`, `Host/Test/State.lean` and `Protocol/Json.lean`.
+  `EcmaEngine/`, `EcmaParse/Lex/`, `Host/Test/State.lean` and `Protocol/Json.lean`.
 
 Hardware floating point will come the same way (spec 012 DEC-1): since Lean 4.37 the arithmetic of `Float` has a logical model, so an exact operation can be proved equal to the hardware's instead of being replaced by it.

@@ -70,6 +70,52 @@ def mark (gs : List Asked) : List Ch → Res (List Ch)
       | .limit => .limit
     | r => r
 
+/-! ### In a loop
+
+`mark` takes a stack frame for each code point. The code that runs goes along the text turned around (spec 011 FR17). -/
+
+/-- Go on with the code points `cs`, the last one first, before the marked text `done`. -/
+def markOnto (gs : List Asked) : (cs done : List Ch) → Res (List Ch)
+  | [], done => .ok done
+  | c :: cs, done =>
+    match L.markOne done (L.bitsAt c) gs c with
+    | .ok c => markOnto gs cs (c :: done)
+    | .ambiguous => .ambiguous
+    | .limit => .limit
+
+/-- `mark`, in a loop. -/
+def markByLoop (gs : List Asked) (cs : List Ch) : Res (List Ch) := L.markOnto gs cs.reverse []
+
+/-- What stops at the end of a text stops all of it. -/
+theorem mark_append {gs : List Asked} {bs : List Ch} (h : ∀ cs, L.mark gs bs ≠ .ok cs) :
+    ∀ as, L.mark gs (as ++ bs) = L.mark gs bs
+  | [] => rfl
+  | a :: as => by
+    rw [List.cons_append, mark, mark_append h as]
+    cases hb : L.mark gs bs with
+    | ok cs => exact absurd hb (h cs)
+    | ambiguous => rfl
+    | limit => rfl
+
+theorem markOnto_eq {gs : List Asked} : ∀ (cs : List Ch) {bs done : List Ch}, L.mark gs bs = .ok done →
+    L.markOnto gs cs done = L.mark gs (cs.reverse ++ bs)
+  | [], _, _, h => h.symm
+  | c :: cs, bs, done, h => by
+    have one : L.mark gs (c :: bs) = match L.markOne done (L.bitsAt c) gs c with
+        | .ok c => .ok (c :: done)
+        | .ambiguous => .ambiguous
+        | .limit => .limit := by rw [mark, h]
+    rw [markOnto, List.reverse_cons, List.append_assoc, List.singleton_append]
+    cases hc : L.markOne done (L.bitsAt c) gs c with
+    | ok c' => rw [hc] at one; exact markOnto_eq cs one
+    | ambiguous => rw [hc] at one; rw [L.mark_append (fun _ => by rw [one]; nofun), one]
+    | limit => rw [hc] at one; rw [L.mark_append (fun _ => by rw [one]; nofun), one]
+
+/-- spec 011 FR17: the loop is the definition. -/
+@[csimp] theorem mark_eq : @mark = @markByLoop := by
+  funext L gs cs
+  rw [markByLoop, L.markOnto_eq cs.reverse (bs := []) rfl, List.reverse_reverse, List.append_nil]
+
 /-! ## The nonterminals that restrictions ask for -/
 
 /-- The number of the instance that the check number `c` asks for. None, when no alternative of the nonterminal is
