@@ -6,7 +6,8 @@ import Crypto.Number.Primes
 
 A case on each side of each limit, computed by the kernel with a key of 508 bits: its primes, 2^255 - 19 and the order of
 edwards25519's base point, are two that the library has certificates for, so the theorems hold for it. NIST's and Wycheproof's
-vectors, with keys of 1,024 to 8,192 bits, run in the suites.
+vectors, with keys of 1,024 to 8,192 bits, run in the suites. `Test/RsaOaep.lean` and `Test/RsaPss.lean` have the other two schemes with
+the same key.
 -/
 
 namespace Crypto.Test.Rsa
@@ -42,28 +43,6 @@ theorem rsa_number_limits :
       i2osp 255 1 = some (ByteArray.empty.push 255) ∧ i2osp 256 1 = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
-/-- OAEP with SHA-1 for the hash and the mask, the label 01 02 03 and the seed 01 … 14. -/
-def oaep (message : ByteArray) : Option ByteArray := oaepEncrypt pub .sha1 (.mgf1 .sha1) message (bytes 3) (bytes 20)
-
-set_option maxRecDepth 100000 in
-/-- spec 063 FR3, FR15: OAEP with SHA-1 and a modulus of 64 bytes has room for 64 - 2 × 20 - 2 = 22 bytes (7.1.1): a message of 22
-is encrypted and comes back, with either form of the key, and one of 23 is "too long". -/
-theorem rsa_oaep_room :
-    (oaep (bytes 22)).any (fun c =>
-      oaepDecrypt key .sha1 (.mgf1 .sha1) c (bytes 3) == some (bytes 22) && oaepDecrypt plain .sha1 (.mgf1 .sha1) c (bytes 3) == some (bytes 22)) ∧
-      oaep (bytes 23) = none := by
-  refine ⟨?_, ?_⟩ <;> decide +kernel
-
-set_option maxRecDepth 100000 in
-/-- spec 063 FR3, FR15: a ciphertext of OAEP does not decrypt with another label, a byte less or a changed byte (7.1.2), and the
-seed has as many bytes as a digest (7.1.1, step 2.d). -/
-theorem rsa_oaep_refusals :
-    (oaep (bytes 22)).any (fun c =>
-      oaepDecrypt key .sha1 (.mgf1 .sha1) c (bytes 4) == none && oaepDecrypt key .sha1 (.mgf1 .sha1) (c.extract 0 63) (bytes 3) == none &&
-      oaepDecrypt key .sha1 (.mgf1 .sha1) (c.set! 63 (c[63]! ^^^ 1)) (bytes 3) == none) ∧
-      oaepEncrypt pub .sha1 (.mgf1 .sha1) (bytes 22) (bytes 3) (bytes 19) = none := by
-  refine ⟨?_, ?_⟩ <;> decide +kernel
-
 set_option maxRecDepth 100000 in
 /-- spec 063 FR3, FR15: PKCS #1 v1.5 has room for 64 - 11 = 53 bytes (7.2.1), after 8 bytes of padding that are not 0; one more is
 "too long", and a padding with a 0 is none. Fewer than 8 bytes of padding do not decrypt (7.2.2). -/
@@ -85,23 +64,5 @@ theorem rsa_pkcs1_signature_limits :
       !pkcs1Verify pub .sha256 (bytes 3) (s.extract 0 63) && pkcs1Sign plain .sha256 (bytes 3) == some s) ∧
       pkcs1Sign key .sha384 (bytes 3) = none := by
   refine ⟨?_, ?_⟩ <;> decide +kernel
-
-/-- PSS with SHA-1 for the hash and the mask, of the message 01 02 03. -/
-def pss (salt : ByteArray) : Option ByteArray := pssSign key .sha1 (.mgf1 .sha1) (bytes 3) salt
-
-set_option maxRecDepth 100000 in
-/-- spec 063 FR3, FR15: PSS with SHA-1 has room for a salt of 64 - 20 - 2 = 42 bytes (9.1.1), and not for 43. -/
-theorem rsa_pss_room :
-    (pss (bytes 42)).any (fun s => pssVerify pub .sha1 (.mgf1 .sha1) (bytes 3) s 42) ∧ pss (bytes 43) = none := by
-  refine ⟨?_, ?_⟩ <;> decide +kernel
-
-set_option maxRecDepth 100000 in
-/-- spec 063 FR3, FR15: a signature of PSS is refused for another message, another length of the salt and a byte less (8.1.2,
-9.1.2). -/
-theorem rsa_pss_refusals :
-    (pss (bytes 42)).any (fun s =>
-      !pssVerify pub .sha1 (.mgf1 .sha1) (bytes 4) s 42 && !pssVerify pub .sha1 (.mgf1 .sha1) (bytes 3) s 41 &&
-      !pssVerify pub .sha1 (.mgf1 .sha1) (bytes 3) (s.extract 0 63) 42) := by
-  decide +kernel
 
 end Crypto.Test.Rsa

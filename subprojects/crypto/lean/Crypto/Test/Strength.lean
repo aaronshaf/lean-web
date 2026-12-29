@@ -1,6 +1,6 @@
 import Crypto.Curve.Ed25519
 import Crypto.Rsa.Encryption
-import Crypto.Test.Rsa
+import Crypto.Test.RsaOaep
 
 /-!
 # What the theorems refuse
