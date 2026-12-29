@@ -8,24 +8,23 @@ features `size` and `ss01` to `ss20`, which the pages of tags describe in prose.
 
 namespace Fonts.Common
 
-/-- By how many pixels each size from `startSize` to `endSize` is corrected: numbers of 2, 4 or 8 bits with a sign, from the highest bits
-of each `uint16` down. -/
-def Device.deltas (d : Device) : Read (Array Int) :=
+/-- By how many pixels the size `startSize + k` is corrected: a number of 2, 4 or 8 bits with a sign. The first ones are in the highest bits
+of each `uint16`. -/
+def Device.correction (d : Device) (k : Nat) : Read Int := do
   let bits := 2 ^ d.deltaFormat
   let perWord := 16 / bits
-  (Array.range (d.endSize + 1 - d.startSize)).mapM fun k => do
-    let word ← d.deltaValue.get (k / perWord)
-    return Bytes.signed bits (word >>> (16 - bits * (k % perWord + 1)) % 2 ^ bits)
+  let word ← d.deltaValue.get (k / perWord)
+  return Bytes.signed bits (word >>> (16 - bits * (k % perWord + 1)) % 2 ^ bits)
 
 /-- By how many pixels a value is corrected at a size; the sizes with a correction are those from `startSize` to `endSize`. -/
 def Device.delta (d : Device) (size : Nat) : Read Int := do
   if size < d.startSize ∨ d.endSize < size then return 0
-  return (← d.deltas)[size - d.startSize]!
+  d.correction (size - d.startSize)
 
 /-- The table with its corrections. They have no bytes of their own. -/
 def Device.fullTree (d : Device) : Tree := match d.tree with
   | .fields name all => .fields name (all ++ [("deltas", .list (d.endSize + 1 - d.startSize) 0 fun k => do
-      return .number s!"int{2 ^ d.deltaFormat}" 0 (← d.deltas)[k]!)])
+      return .number s!"int{2 ^ d.deltaFormat}" 0 (← d.correction k))])
   | tree => tree
 
 /-- A correction of a value: the third field says which of the two tables it is, and what the first two are

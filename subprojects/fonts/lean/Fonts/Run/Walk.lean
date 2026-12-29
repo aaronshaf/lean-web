@@ -44,9 +44,30 @@ structure Ahead where
   around : Around
   get : Unit → Read Tree
 
+/-- How many parts of a table are looked at, unless somebody says another number: each number, list and structure, also one without a byte,
+and every 8 bytes of a run of bytes. A font of 80 bytes can have billions of them: a subtable of `GPOS` says how many classes it has, and a
+pair of classes without values takes no byte. The largest table of the corpus has 1.2 million. -/
+def mostParts : Nat := 3000000
+
+/-- What a structure has so far, what it leads to, and how many parts can still be looked at. -/
+structure Reading where
+  fields : Array Found.Field := #[]
+  ahead : Array Ahead := #[]
+  left : Nat
+
+/-- What reads a structure part by part. What it has looked at counts too when it ends with a fault. -/
+abbrev ReadParts := ExceptT Fault (StateM Reading)
+
+/-- Some parts are looked at. -/
+def look (parts : Nat) : ReadParts Unit := do
+  let left := (← get).left
+  if left < parts then throwThe Fault (.limit "parts of a table")
+  modify ({ · with left := left - parts })
+
 /-- The fields of a structure at a position, and the position after it. What its offsets lead to is put aside. -/
-partial def fieldsOf (knows : Knows) (around : Around) (path : String) (start : Nat) :
-    Tree → StateT (Array Found.Field × Array Ahead) (Except Fault) Nat
+partial def fieldsOf (knows : Knows) (around : Around) (path : String) (start : Nat) (tree : Tree) : ReadParts Nat := do
+  look 1
+  match tree with
   | .number type size n => put { path, type, position := start, size, value := .num n }
   | .tag t => put { path, type := "Tag", position := start, size := 4, value := .str (toString t) }
   | .place type size place to => do
@@ -60,48 +81,60 @@ partial def fieldsOf (knows : Knows) (around : Around) (path : String) (start : 
     -- bytes are one field, however many they are
     if count > 0 ∧ stride = 1 then
       if let .number "uint8" 1 _ ← get 0 then
+        look (count / 8)
         return ← put { path, type := "uint8[]", position := start, size := count, value := .null }
     let mut position := start
     for k in [0:count] do
       let after ← fieldsOf knows around s!"{path}[{k}]" position (← get k)
       position := if stride = 0 then after else start + (k + 1) * stride
     return position
-  | .fields _ all => all.foldlM (init := start) fun position (name, tree) =>
+  | .fields _ all =>
+    all.foldlM (init := start) fun position (name, tree) =>
       fieldsOf knows (all ++ around) (if path = "" then name else s!"{path}.{name}") position tree
   | .absent => return start
 where
-  put (field : Found.Field) : StateT (Array Found.Field × Array Ahead) (Except Fault) Nat := do
-    modify fun (fields, ahead) => (fields.push field, ahead)
+  put (field : Found.Field) : ReadParts Nat := do
+    modify fun r => { r with fields := r.fields.push field }
     return field.position + field.size
   -- an offset of 0 leads nowhere (`otff#data-types`)
-  link (offset : Nat) (next : Ahead) : StateT (Array Found.Field × Array Ahead) (Except Fault) Unit := do
-    unless offset = 0 do modify fun (fields, ahead) => (fields, ahead.push next)
+  link (offset : Nat) (next : Ahead) : ReadParts Unit := do
+    unless offset = 0 do modify fun r => { r with ahead := r.ahead.push next }
 
-/-- Everything that some structures lead to. What several lead to is looked at once: `known` has the names and the places. -/
-partial def walk (knows : Knows) (ahead : Array Ahead) : StateM (Std.HashSet (String × Nat) × Array Found) Unit := do
-  let some next := ahead.back? | return
-  let mut ahead := ahead.pop
-  let (known, found) ← getModify fun _ => ({}, #[])
-  if known.contains (next.name, next.start) then set (known, found)
-  else
-    let read : Read (String × Array Found.Field × Array Ahead) := do
-      let tree ← next.get ()
-      let name := match tree with
-        | .fields name _ => name
-        | _ => next.name
-      let (_, fields, ahead) ← (fieldsOf knows next.around "" next.start tree).run (#[], #[])
-      return (name, fields, ahead)
-    let known := known.insert (next.name, next.start)
-    match read with
-    | .error fault => set (known, found.push { name := next.name, start := next.start, fields := .error fault })
-    | .ok (name, fields, more) =>
-      set (known, found.push { name, start := next.start, fields := .ok fields })
-      ahead := ahead ++ more
-  walk knows ahead
+/-- What was looked at. -/
+structure Walked where
+  /-- The names and the places of structures: what several lead to is looked at once. -/
+  known : Std.HashSet (String × Nat) := {}
+  found : Array Found := #[]
+  /-- How many parts can still be looked at. -/
+  left : Nat := mostParts
+deriving Inhabited
 
-/-- All that a tree has, which begins at a position. -/
-def found (knows : Knows) (name : String) (start : Nat) (get : Unit → Read Tree) : Array Found :=
-  ((walk knows #[⟨name, start, [], get⟩]).run ({}, #[])).2.2
+/-- Everything that some structures lead to, or the limit that it goes beyond. -/
+partial def walk (knows : Knows) (ahead : Array Ahead) (w : Walked) : Except String Walked :=
+  match ahead.back? with
+  | none => .ok w
+  | some next =>
+    let ahead := ahead.pop
+    let { known, found, left } := w
+    if known.contains (next.name, next.start) then walk knows ahead { known, found, left }
+    else
+      let known := known.insert (next.name, next.start)
+      let read : ReadParts String := do
+        let tree ← next.get ()
+        let _ ← fieldsOf knows next.around "" next.start tree
+        return match tree with
+          | .fields name _ => name
+          | _ => next.name
+      match (read.run.run { left } : Except Fault String × Reading) with
+      | (.ok name, r) =>
+        walk knows (ahead ++ r.ahead) { known, found := found.push { name, start := next.start, fields := .ok r.fields }, left := r.left }
+      | (.error (.limit which), _) => .error which
+      | (.error fault, r) =>
+        walk knows ahead { known, found := found.push { name := next.name, start := next.start, fields := .error fault }, left := r.left }
+
+/-- All that a tree has, which begins at a position, in so many parts at most. -/
+def found (knows : Knows) (name : String) (start most : Nat) (get : Unit → Read Tree) : Except String (Array Found) :=
+  (·.found) <$> walk knows #[⟨name, start, [], get⟩] { left := most }
 
 /-- The words for a fault. -/
 def words : Fault → String
@@ -125,7 +158,7 @@ these bytes at which a structure begins: the names of these structures here, and
 leads is only read from there; one that has to be told something else cannot be read otherwise. -/
 def walkFrom (structures : List Layout) (bytes : Bytes) (starts : List Json) : Except String Json := do
   let mut names := #[]
-  let mut state : Std.HashSet (String × Nat) × Array Found := ({}, #[])
+  let mut walked : Walked := {}
   for start in starts do
     let .arr [.str page, .str caption, .num position] := start | throw "a start is a page, a caption and a position"
     let some layout := structures.find? fun s => s.page = page ∧ s.caption = caption
@@ -133,9 +166,11 @@ def walkFrom (structures : List Layout) (bytes : Bytes) (starts : List Json) : E
     names := names.push layout.name
     let position := position.toNat
     if let some read := layout.read? then
-      unless state.2.any (·.start = position) do
+      unless walked.found.any (·.start = position) do
         let next : Ahead := ⟨layout.name, position, [], fun _ => bytes.drop position >>= read⟩
-        state := ((walk (fun _ _ => none) #[next]).run state).2
-  return .obj [("names", .arr (names.toList.map .str)), ("found", .arr (state.2.toList.map Found.json))]
+        match walk (fun _ _ => none) #[next] walked with
+        | .ok more => walked := more
+        | .error which => return Protocol.limit which
+  return .obj [("names", .arr (names.toList.map .str)), ("found", .arr (walked.found.toList.map Found.json))]
 
 end Fonts.Run

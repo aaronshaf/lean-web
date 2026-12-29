@@ -28,9 +28,9 @@ def read (b : Bytes) (axisCount : Nat) : Read ItemVariations := do
   return { regions, data }
 
 /-- The regions of one part, by its number. -/
-def regionsOf (v : ItemVariations) (outer : Nat) : Read (Array Nat) := do
+def regionsOf (v : ItemVariations) (outer : Nat) : Read (Elems Nat) := do
   let some (some part) := v.data[outer]? | throw "no such part of an item variation store"
-  part.regionIndexes.toArray
+  return part.regionIndexes
 
 /-- The deltas of an item, each with the number of its region. The numbers 0xFFFF and 0xFFFF stand for an item that
 does not vary. An item that is not in the store does not vary either: the standard says so where a part is not there,

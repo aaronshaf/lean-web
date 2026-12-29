@@ -425,8 +425,10 @@ def step (env : Env) (b : Bytes) (offset : Nat) (s : State) : Read Next := do
         let scalars ← match s.scalars? with
           | some scalars => pure scalars
           | none => env.scalars s.vsindex
-        let stack ← (← blend scalars s.stack).mapM (bounded env.mostBits)
-        return .go 0 { s with stack, canPick := false, scalars? := some scalars }
+        -- the state lets go of the stack first, which changes in place then
+        let stack := s.stack
+        let s := { s with stack := #[], canPick := false, scalars? := some scalars }
+        return .go 0 { s with stack := ← blendWithin env.mostBits scalars stack }
       | _ => return .go 0 { s with stack := #[] }
     else match b0 with
       | CharString.return => return .back s

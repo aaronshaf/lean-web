@@ -70,16 +70,17 @@ def cff (charStrings : List (List UInt8)) (top privateDict : List UInt8 := []) (
     ("head", headTable 1000 200),
     ("maxp", words [0, 0x5000, glyphCount])] ++ others)
 
-/-- A font `CFF2` with an axis, and with one region on it that has this peak and end, unless `regions` has others, each with its
-start, peak and end. `length?` is what the store says of its own length, `axisCount` how many axes `fvar` has, `others` are more
+/-- A font `CFF2` with an axis, and with one region on it that has this peak and end, unless `regions` has others, each with a start, a
+peak and an end for each axis. `length?` is what the store says of its own length, `axisCount` how many axes `fvar` has, `others` are more
 tables, and `fontDict` is what the FontDICT begins with. -/
 def cff2 (charStrings : List (List UInt8)) (peak : Int := 0x4000) (regions : List (List Int) := [[0, peak, peak]])
     (length? : Option Nat := none) (axisCount : Nat := 1) (others : List (String × List UInt8) := [])
     (privateDict fontDict : List UInt8 := []) : ByteArray :=
   let index2 (objects : List (List UInt8)) : List UInt8 := words [0] ++ index objects
   let count : Int := regions.length
-  let length : Int := (length?.map fun n => (n : Int)).getD (22 + 8 * count)
-  let store := words [length, 1, 0, 12, 1, 0, 16 + 6 * count] ++ words ([1, count] ++ regions.flatten) ++
+  let axesOfRegions : Int := ((regions.headD [0, 0, 0]).length / 3 : Nat)
+  let length : Int := (length?.map fun n => (n : Int)).getD (22 + 6 * axesOfRegions * count + 2 * count)
+  let store := words [length, 1, 0, 12, 1, 0, 16 + 6 * axesOfRegions * count] ++ words ([axesOfRegions, count] ++ regions.flatten) ++
     words ([0, 0, count] ++ (List.range regions.length).map fun (k : Nat) => (k : Int))
   let dict (glyphs fonts regions : Nat) := number glyphs ++ [17] ++ number fonts ++ [12, 36] ++ number regions ++ [24]
   let before (d : List UInt8) := [2, 0, 5] ++ words [d.length] ++ d ++ index2 []

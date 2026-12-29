@@ -29,11 +29,12 @@ def answer (request : Json) : Except String (IO Json) := do
   if let some (.arr starts) := request.field? "walk" then
     let some bytes := (request.field? "bytes").bind Json.hex? | throw "bytes to walk over, in hexadecimal digits"
     return pure (← walkFrom structures (.ofFile bytes) starts)
-  let ofFont (tag : String) (answer : Font → String → Except String Json) : Except String (IO Json) := do
+  let ofFont (tag : String) (answer : Font → String → (most : Nat) → Except String Json) : Except String (IO Json) := do
     let some (.str path) := request.field? "of" | throw "a table is one of a file"
+    let most := ((request.field? "most").bind Json.nat?).getD mostParts
     return do
       let font := Font.ofFile (← IO.FS.readBinFile path) (((request.field? "index").bind Json.nat?).getD 0)
-      match font.mapError words >>= (answer · tag) with
+      match font.mapError words >>= (answer · tag most) with
       | .ok answer => return answer
       | .error why => throw (.userError why)
   if let some (.str tag) := request.field? "whole" then return ← ofFont tag wholeTable

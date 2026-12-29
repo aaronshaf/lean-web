@@ -14,21 +14,28 @@ structure ImagePlace where
   size : Nat
 deriving Repr, DecidableEq, Inhabited
 
-/-- Where the images of a subtable are, in the order of their glyphs; `glyphCount` is how many its range has. An image reaches up to where
-the next one begins (`eblc#indexsubtable-formats:4`), and one of size 0 is none. -/
-def IndexSubtable.images (t : IndexSubtable) (glyphCount : Nat) : Read (Array ImagePlace) := do
-  let between (h : IndexSubHeader) (offsets : Array Nat) : Read (Array ImagePlace) :=
-    (Array.range (offsets.size - 1)).mapM fun k => do
-      let (first, next) := (offsets[k]!, offsets[k + 1]!)
-      if next < first then throw "the offsets of images are not in order"
-      return ⟨h.imageFormat, h.imageDataOffset + first, next - first⟩
-  let every (h : IndexSubHeader) (size count : Nat) : Array ImagePlace :=
-    (Array.range count).map fun k => ⟨h.imageFormat, h.imageDataOffset + k * size, size⟩
+/-- How many images a subtable is about; `glyphCount` is how many glyphs its range has. -/
+def IndexSubtable.imageCount (glyphCount : Nat) : IndexSubtable → Nat
+  | .format1 t => t.sbitOffsets.count - 1
+  | .format2 _ => glyphCount
+  | .format3 t => t.sbitOffsets.count - 1
+  | .format4 t => t.glyphArray.count - 1
+  | .format5 t => t.numGlyphs
+
+/-- Where an image of a subtable is, by its place among the glyphs. An image reaches up to where the next one begins
+(`eblc#indexsubtable-formats:4`), and one of size 0 is none. -/
+def IndexSubtable.image (t : IndexSubtable) (glyphCount k : Nat) : Read ImagePlace := do
+  if k ≥ t.imageCount glyphCount then throw "an index beyond the end of an array"
+  let between (h : IndexSubHeader) (offset : Nat → Read Nat) : Read ImagePlace := do
+    let (first, next) := (← offset k, ← offset (k + 1))
+    if next < first then throw "the offsets of images are not in order"
+    return ⟨h.imageFormat, h.imageDataOffset + first, next - first⟩
+  let every (h : IndexSubHeader) (size : Nat) : ImagePlace := ⟨h.imageFormat, h.imageDataOffset + k * size, size⟩
   match t with
-  | .format1 t => between t.header (← t.sbitOffsets.toArray)
-  | .format2 t => return every t.header t.imageSize glyphCount
-  | .format3 t => between t.header (← t.sbitOffsets.toArray)
-  | .format4 t => between t.header ((← t.glyphArray.toArray).map (·.sbitOffset))
-  | .format5 t => return every t.header t.imageSize t.numGlyphs
+  | .format1 t => between t.header t.sbitOffsets.get
+  | .format2 t => return every t.header t.imageSize
+  | .format3 t => between t.header t.sbitOffsets.get
+  | .format4 t => between t.header fun k => return (← t.glyphArray.get k).sbitOffset
+  | .format5 t => return every t.header t.imageSize
 
 end Fonts.Bitmap

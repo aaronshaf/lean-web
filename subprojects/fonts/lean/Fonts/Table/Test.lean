@@ -27,7 +27,8 @@ as many as there are sizes. The table has the words that they need, the last one
 theorem corrections_of_device_tables :
     let table (numbers : List Int) := do
       let .device d ← Common.DeviceTable.read (window (words numbers)) | throw "no Device table"
-      return (d.deltaValue.count, (← d.deltas).toList, ← [d.startSize - 1, d.startSize, d.endSize, d.endSize + 1].mapM d.delta)
+      let sizes := (List.range (d.endSize + 1 - d.startSize)).map (d.startSize + ·)
+      return (d.deltaValue.count, ← sizes.mapM d.delta, ← [d.startSize - 1, d.startSize, d.endSize, d.endSize + 1].mapM d.delta)
     -- 01 00 11 10 01 01 00 00, 01
     (table [11, 19, 1, 0x4E50, 0x4000]).toOption = some (2, [1, 0, -1, -2, 1, 1, 0, 0, 1], [0, 1, 1, 0]) ∧
     (table [11, 18, 1, 0x4E52]).toOption = some (1, [1, 0, -1, -2, 1, 1, 0, -2], [0, 1, -2, 0]) ∧
@@ -77,8 +78,10 @@ one after the other where all have one size. Two offsets that are the same leave
 subtable. -/
 theorem places_of_images :
     let places (glyphs : Nat) (bytes : List UInt8) := do
-      let images ← (← IndexSubtable.read (glyphs + 1) (window bytes)).images glyphs
-      return images.toList.map fun i => (i.format, i.offset, i.size)
+      let t ← IndexSubtable.read (glyphs + 1) (window bytes)
+      (List.range (t.imageCount glyphs)).mapM fun k => do
+        let i ← t.image glyphs k
+        return (i.format, i.offset, i.size)
     let header (format : Int) := words [format, 17] ++ long 1000
     let metrics : List UInt8 := [1, 2, 3, 4, 5, 6, 7, 8]
     let subtable (format : Int) (bytes : List UInt8) := places 3 (header format ++ bytes)

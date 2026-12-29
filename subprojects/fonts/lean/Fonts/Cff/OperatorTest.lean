@@ -183,7 +183,7 @@ theorem operators_of_cff2 :
 /-- The scalars of the regions by the algorithm for them alone, without the exception for the default. -/
 def unguardedScalars (variations? : Option ItemVariations) (instance_ : Array Int) (vsindex _ : Nat) : Read (Array Rat) := do
   let some v := variations? | throw "a blend without variations"
-  (← v.regionsOf vsindex).mapM fun k => return regionScalar (← v.region k).toList instance_.toList
+  (← (← v.regionsOf vsindex).toArray).mapM fun k => return regionScalar (← v.region k).toList instance_.toList
 
 /-- spec 064 FR3: `scalars_default` refuses scalars with which a region that has its peak at the default counts there, too (spec 005
 FR13). -/
@@ -207,7 +207,10 @@ theorem lengths_of_blended_numbers :
     let glyph (most : Nat) := run { cff2 := true, globalSubrs := .empty, localSubrs := .empty, scalars := one, mostBits := most } 100 []
       (window [n 7, n 7, n 1, 16, 12, 99]) 0 { x := 0, y := 0, widthDone := true }
     let dict (most : Nat) := Table.readFont (window [n 7, n 7, n 1, 23, 10]) true [(18, #[5, 0])] one most
-    (glyph 3).toOption.isSome ∧ fault (glyph 2) = limit ∧ (dict 3).toOption.isSome ∧ fault (dict 2) = limit := by
+    (glyph 3).toOption.isSome ∧ fault (glyph 2) = limit ∧ (dict 3).toOption.isSome ∧ fault (dict 2) = limit ∧
+    -- without regions the values are left as they are
+    (blendWithin 2 #[] #[14, 7, 2]).toOption = some #[14, 7] ∧ (blendWithin 2 #[] #[14, 7, 1]).toOption = some #[14, 7] ∧
+    fault (blendWithin 2 #[] #[14, 7, 3]) = some (.broken "blend without enough numbers") := by
   decide +kernel
 
 /-- spec 064 FR2: the three formats of FDSelect, the last of which is for CFF2 alone. -/

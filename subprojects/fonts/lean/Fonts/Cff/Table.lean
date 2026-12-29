@@ -330,8 +330,9 @@ for each, whatever they count: the stack has 513 numbers. So the first 513 are e
 def scalars (variations? : Option ItemVariations) (instance_ : Array Int) (vsindex : Nat) (mostBits : Nat := mostBits) :
     Read (Array Rat) := do
   let some v := variations? | throw "a blend without variations"
-  let scalars ← ((← v.regionsOf vsindex).toList.take 513).mapM fun k => do
-    readScalar (← v.region k).toList instance_.toList mostBits
+  let regions ← v.regionsOf vsindex
+  let scalars ← (List.range (min regions.count 513)).mapM fun k => do
+    readScalar (← v.region (← regions.get k)).toList instance_.toList mostBits
   addable mostBits scalars.toArray
 
 /-- What holds of everything that a reader gives holds of all that it gives for a list. -/
@@ -374,9 +375,11 @@ theorem scalars_default : CountNothingAtDefault fun v? c k most => scalars v? c 
     | ok regions =>
       rw [hr] at ha
       have ha : (do
-        let scalars ← (regions.toList.take 513).mapM fun k => do readScalar (← v.region k).toList c.toList most
+        let scalars ← (List.range (min regions.count 513)).mapM fun k => do
+          readScalar (← v.region (← regions.get k)).toList c.toList most
         addable most scalars.toArray : Read (Array Rat)) = .ok a := ha
-      cases hm : ((regions.toList.take 513).mapM fun k => do readScalar (← v.region k).toList c.toList most : Read (List Rat)) with
+      cases hm : ((List.range (min regions.count 513)).mapM fun k => do
+          readScalar (← v.region (← regions.get k)).toList c.toList most : Read (List Rat)) with
       | error e => rw [hm] at ha; cases ha
       | ok r =>
         rw [hm] at ha
@@ -390,9 +393,14 @@ theorem scalars_default : CountNothingAtDefault fun v? c k most => scalars v? c 
         intro s hs
         refine forall_of_mapM (P := (· = 0)) ?_ _ _ hm s (by simpa using hs)
         intro k s hk
-        cases hx : v.region k with
-        | error e => rw [hx] at hk; cases hk
-        | ok region => rw [hx] at hk; exact readScalar_default h hk
+        cases hg : regions.get k with
+        | error e => rw [hg] at hk; cases hk
+        | ok r =>
+          rw [hg] at hk
+          have hk : (do readScalar (← v.region r).toList c.toList most : Read Rat) = .ok s := hk
+          cases hx : v.region r with
+          | error e => rw [hx] at hk; cases hk
+          | ok region => rw [hx] at hk; exact readScalar_default h hk
 
 /-- What `blend` does with the numbers before it (`cff2#variation-operators`): they are `n` values, for each value its delta in each of
 the `k` regions, and `n`. To each value come its deltas, each by the scalar of its region. -/
@@ -400,11 +408,20 @@ def blend (scalars : Array Rat) (stack : Array Rat) : Read (Array Rat) := do
   let some last := stack.back? | throw "blend without a number"
   let k := scalars.size
   unless last.den = 1 ∧ last.num ≥ 0 ∧ last.num.toNat * (k + 1) < stack.size do throw "blend without enough numbers"
+  -- without regions the values are already there
+  if k = 0 then return stack.pop
   let n := last.num.toNat
   let base := stack.size - 1 - n * (k + 1)
   let blended := (Array.range n).map fun i =>
     (List.range k).foldl (init := stack[base + i]!) fun v j => v + stack[base + n + i * k + j]! * scalars[j]!
-  return stack.extract 0 base ++ blended
+  return stack.shrink base ++ blended
+
+/-- `blend`, whose results are not too long. What is below them on the stack is as it was, and without regions they are, too. -/
+def blendWithin (most : Nat) (scalars stack : Array Rat) : Read (Array Rat) := do
+  let n := if scalars.isEmpty then 0 else (stack.back?.map (·.num.toNat)).getD 0
+  let result ← blend scalars stack
+  for k in [result.size - n:result.size] do let _ ← bounded most result[k]!
+  return result
 
 /-- What `blend` leaves when no region counts: the values without their deltas. -/
 def IsPlainWithoutScalars (blend : Array Rat → Array Rat → Read (Array Rat)) : Prop :=
@@ -423,15 +440,33 @@ theorem blend_default : IsPlainWithoutScalars blend := by
     dsimp only at hb
     split at hb
     next hn =>
-      cases hb
       obtain ⟨hd, hp, hs⟩ := hn
-      refine ⟨stack.size - 1 - last.num.toNat * (scalars.size + 1), last.num.toNat, by omega, ?_, ?_⟩
-      · congr 1
+      have hlast : last = (last.num.toNat : Rat) := by
         refine Rat.ext ?_ ?_
         · show last.num = _
           rw [Rat.num_natCast, Int.toNat_of_nonneg hp]
         · rw [hd, Rat.den_natCast]
-      · congr 1
+      refine ⟨stack.size - 1 - last.num.toNat * (scalars.size + 1), last.num.toNat, by omega, congrArg some hlast, ?_⟩
+      split at hb
+      next hk =>
+        cases hb
+        rw [hk] at hs ⊢
+        refine Array.ext (by simp; omega) fun i h1 _ => ?_
+        have h1 : i < stack.size - 1 := by simpa using h1
+        rw [Array.getElem_pop, Array.getElem_append]
+        split
+        · rw [Array.getElem_extract]
+          simp
+        next hi =>
+          have hi : stack.size - 1 - last.num.toNat * (0 + 1) ≤ i := by simp at hi; omega
+          simp only [Array.getElem_map, Array.getElem_range, Array.size_extract]
+          rw [getElem!_pos stack _ (by omega)]
+          congr 1
+          omega
+      next =>
+        cases hb
+        rw [Array.shrink_eq_take]
+        congr 1
         refine Array.map_congr_left fun i _ => ?_
         have go : ∀ (l : List Nat) (v : Rat) (f : Nat → Rat), (∀ j ∈ l, j < scalars.size) →
             l.foldl (init := v) (fun v j => v + f j * scalars[j]!) = v := by
@@ -528,9 +563,9 @@ def readFont (b : Bytes) (cff2 : Bool) (dict : Dict) (scalars : Nat → Read (Ar
   let unblended ← Dict.read cff2 bytes (if cff2 then some fun _ => .ok #[] else none) mostBits
   let vsindex ← if cff2 then unblended.natural? PrivateDict2.vsindex else pure none
   let vsindex := vsindex.getD 0
-  -- a value, so that it is computed once for all of the DICT; it only has to be there when there is a `blend`
-  let scalars := scalars vsindex
-  let blended (operands : Array Rat) : Read (Array Rat) := do (← blend (← scalars) operands).mapM (bounded mostBits)
+  -- computed once for all of the DICT, and only when there is a `blend`
+  let scalars := Thunk.mk fun _ => scalars vsindex
+  let blended (operands : Array Rat) : Read (Array Rat) := do blendWithin mostBits (← scalars.get) operands
   let privateDict ← Dict.read cff2 bytes (if cff2 then some blended else none) mostBits
   let subrs ← match ← privateDict.natural? PrivateDict.Subrs with
     | some o => (·.1) <$> Index.read cff2 b (offset + o)
