@@ -131,13 +131,14 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 | ECMA-262 | 010–015 | notation (transcription), machine (machine and exact model), parser (parser and test host), check (the host interface of spec 014) | M2 |
 | WebAssembly | 016 | wasm (the core language, the embedding operations and what the APIs call); notation (the JS API and the Web API, in its bulk pass) | M14 |
 | Intl | 017 | queue, 1st | M15 |
+| Temporal | 010 FR10, 013 (shipped by all three engines; its calendars and time zones with 017) | queue, 2nd; machine for its time zones and calendars | M2 |
 | Web platform | 020 | notation (every text in bulk), check (the host's hooks, the page runner, and the readings of DOM, HTML and Web IDL, by construct as notation's pass lists them, read by notation) | M3, M9 |
-| Node | 021 | queue, 2nd | M4 |
-| CSS, layout and rendering | 022 | notation (the CSS standards' algorithms in bulk); its readings: queue, 3rd | M11, M12 |
-| Canvas, SVG and frames | 023 | notation (the algorithms in bulk); SVG's readings: queue, 4th | M18 |
+| Node | 021 | queue, 3rd | M4 |
+| CSS, layout and rendering | 022 | notation (the CSS standards' algorithms in bulk); its readings: queue, 4th | M11, M12 |
+| Canvas, SVG and frames | 023 | notation (the algorithms in bulk); SVG's readings: queue, 5th | M18 |
 | Workers, storage and devices | 024 | notation (the algorithms in bulk) | M10, M13 |
-| WebGL and WebGPU | 026 | queue, 8th | M19 |
-| Media and audio | 027 | queue, 9th | M20 |
+| WebGL and WebGPU | 026 | queue, 9th | M19 |
+| Media and audio | 027 | queue, 10th | M20 |
 | Security policies | 029 | notation (the algorithms in bulk) | M21 |
 | Unicode | 061 | compression-unicode, after compression | M16 |
 | Compression | 062 | compression-unicode | M16 |
@@ -145,10 +146,10 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 | Fonts | 064 | fonts | M17 |
 | Raster | 065 | raster-images (the exact functions, Skia's stages, formulas and tables); notation (the algorithms of HTML's canvas sections and of the CSS, Compositing, Filter Effects and SVG 2 texts, in its bulk pass) | M18 |
 | Images | 066 | raster-images, beside raster (the readers of tables of fields first) | M18 |
-| Shaders | 067 | queue, 7th | M19 |
-| Codecs | 068 | queue, 6th | M20 |
-| Network protocols | 069 | queue, 5th | M21 |
-| PDF | 070 | queue, 10th, once its spec lands | M23 |
+| Shaders | 067 | queue, 8th | M19 |
+| Codecs | 068 | queue, 7th | M20 |
+| Network protocols | 069 | queue, 6th | M21 |
+| PDF | 070 | queue, 11th, once its spec lands | M23 |
 
 ## Requirements
 
