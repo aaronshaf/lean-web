@@ -104,6 +104,7 @@ fn checks(set: &str, own_suites: &[OwnSuite]) -> Vec<Check> {
         check("stock", "lean: stock Lean builds them", Line::xtask(&["build", "--stock", "--from-nothing"])),
         check("axioms", "lean: axioms", Line::xtask(&["axioms", "--summary"])),
         check("replay", "lean: replay", Line::xtask(&["replay"])),
+        check("replay-text", "lean: replay from a text", Line::xtask(&["replay", "--text"])),
         check("compare-builds", "lean: the same from stock Lean", Line::xtask(&["compare-builds"])),
     ];
     // Half a minute of new cases each time, for the cycle goes on all the time.
@@ -148,6 +149,7 @@ fn checks_of(sub_project: &str, set: &str, packages: &[String], own_suites: &[Ow
     checks.push(own("stock", "lean: stock Lean builds them", by_stock));
     checks.push(own("axioms", "lean: axioms", of_libraries(&["axioms", "--summary"])));
     checks.push(own("replay", "lean: replay", of_libraries(&["replay"])));
+    checks.push(own("replay-text", "lean: replay from a text", of_libraries(&["replay", "--text"])));
     let same = of_libraries(&["compare-builds"]);
     checks.push(own("compare-builds", "lean: the same from stock Lean", same));
     let is_own = |suite: &&OwnSuite| suite.name.starts_with(&format!("{sub_project}/"));
@@ -517,14 +519,14 @@ mod tests {
 
     use super::*;
 
-    /// spec 004 FR10: the cycle has everything a landing can ask for, `replay`, and every suite with its
-    /// larger budget, and each of its command lines is one that exists.
+    /// spec 004 FR9, FR10: the cycle has everything a landing can ask for, every declaration checked from a text of it, and every
+    /// suite with its larger budget, and each of its command lines is one that exists.
     #[test]
     fn the_cycle_has_every_check() {
         let checks = checks("latest", &[]);
         let ids: BTreeSet<&str> = checks.iter().map(|check| check.id.as_str()).collect();
         assert_eq!(ids.len(), checks.len(), "two checks share a reference");
-        for id in crate::gates::landing_checks().chain(["inputs-latest", "compare-builds"]) {
+        for id in crate::gates::landing_checks().chain(["inputs-latest", "replay-text", "compare-builds"]) {
             assert!(ids.contains(id), "the cycle has no {id}");
         }
         for suite in suites::SUITES {
@@ -571,7 +573,8 @@ mod tests {
                     }
                 };
                 let has = |word: &str| words.iter().any(|w| w == word);
-                if ["build", "stock", "axioms", "replay", "compare-builds"].contains(&id(check).as_str()) {
+                let of_lean = ["build", "stock", "axioms", "replay", "replay-text", "compare-builds"];
+                if of_lean.contains(&id(check).as_str()) {
                     assert!(libraries.iter().all(|library| has(library)), "{words:?}");
                 }
                 assert_eq!(has("test") || has("clippy"), has("tables") && has("vectors"), "{words:?}");

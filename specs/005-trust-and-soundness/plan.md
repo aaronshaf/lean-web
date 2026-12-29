@@ -4,7 +4,7 @@ Lane: tooling, for FR2, FR3, FR6 and the list of FR5.
 
 1. **`cargo xtask axioms`** (FR2, FR6). Loads every module of every library, prints the axioms of every theorem, and fails on anything but `propext`, `Quot.sound` and `Classical.choice`, on an `axiom` declared in the repository, on a `partial` or `unsafe` definition or an override that a theorem reaches, on an override outside tactic code that `docs/compiled-overrides.md` does not list (FR5), and on anything written `partial` or `unsafe` in `Ecma` and `EcmaEngine` (spec 011 FR5). Shown by a fixture with one bad theorem per rule, each refused, and one good one, accepted.
 2. **`cargo xtask build --stock`** (FR11). Has stock Lean build the libraries from the sources, in a place of their own. `axioms` and `replay` look at that and at nothing else.
-3. **`cargo xtask replay`** (FR3, FR11). Runs stock Lean's `leanchecker` on every module that stock Lean has built. Shown by running it on this repository, and on a module that proves `1 = 2` and was built without a check.
+3. **`cargo xtask replay`** (FR3, FR11). Runs stock Lean's `leanchecker` on every module that stock Lean has built. Shown by running it on this repository, and on a module that proves `1 = 2` and was built without a check. With `--text` it has every declaration written as text and checked from that by `con-leche`. Shown by the same two, by an axiom that is not allowed, and by texts from which something is gone.
 4. **`cargo xtask compare-builds`** (FR11). Compares what slean has built with what stock Lean has. Shown by two builds that differ in one thing at a time.
 
 ## Decisions
@@ -19,6 +19,9 @@ Lane: tooling, for FR2, FR3, FR6 and the list of FR5.
 - **Lake cannot tell the two apart either:** in a tree that stock Lean has built, slean's Lake finds nothing to do. So `cargo xtask` reads in the trace of each module which Lean has built it, and when another one than the build's own has built some, everything is built again. With a new release of slean that happens once.
 - **A landing does not notice a module that is exchanged after it was built,** for Lake looks at the traces and not at the files. The cycle and a release build everything from nothing.
 - **What judges the theorems is not made by slean:** neither the modules, which stock Lean builds from the sources, nor the programs of `xtask/lean/`, which it compiles, in 2 seconds, when they have changed. `leanchecker` accepts every axiom, so what lists the axioms is as much to be trusted as the kernel.
+- **A text of all modules is one,** for what they share is written once in it: 577 modules with all that they use of Lean's library are 226,760 declarations, 1.2 GB. `leanexport` needs a minute for it, with one thread, and `con-leche` 20 s with 64 threads and 25 GB, 50 s with 16 and 9 GB, and 4 minutes with 3 and 3.5 GB (Dec 29 2026). A program gets a text of its own, of what it runs, because two modules with a `main` cannot be imported together. Everything takes two minutes on 174 processors.
+- **A checker says what it accepts, and not what is missing:** it accepts a text without a declaration. So `xtask` counts the declarations of the text itself, and looks for every theorem in it by name. `leanexport` leaves out what a module keeps to itself and does not use, and such theorems get a text of their own.
+- **Of named modules `replay --text` checks the theorems with all that they use,** and not their other declarations: a definition that no theorem uses cannot make one wrong.
 - **What stock Lean's build costs a landing:** on 174 processors 82 to 98 s for everything, from nothing, and what is up to date stays from one landing to the next. The cycle builds it from nothing each time.
 - **slean writes the files that stock Lean writes** (`SLEAN_PACK=0`), for `compare-builds` reads no others. That costs nothing but the room: 834 MB in place of 374 MB (Dec 28 2026).
 - **`compare-builds` is for what runs:** the theorems are about what stock Lean has built, and a definition that slean had read wrongly from its source would be another one. On Dec 29 2026 all 58,670 declarations of 582 modules were the same, and 95 theorems had another proof. It takes 22 s when both have built everything.
@@ -26,4 +29,4 @@ Lane: tooling, for FR2, FR3, FR6 and the list of FR5.
 
 ## Not in M1
 
-Every declaration as text, checked by `con-leche` in the cycle (FR1, DEC-7), and `compare-builds` on Lean's own library (FR11), are next. `assumptions` (FR4), `overrides --check` (FR5: that each listed override has a passing test; none is listed yet), `counterexample-replay` (FR7).
+`compare-builds` on Lean's own library (FR11) is next. `assumptions` (FR4), `overrides --check` (FR5: that each listed override has a passing test; none is listed yet), `counterexample-replay` (FR7).

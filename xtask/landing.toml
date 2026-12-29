@@ -44,6 +44,7 @@ checks = ["gen", "lean"]
 paths = [
   "xtask/src/axioms.rs", "xtask/src/gates.rs", "xtask/src/lake.rs", "xtask/src/lean.rs",
   "xtask/src/modules.rs", "xtask/src/replay.rs", "xtask/src/repo.rs", "xtask/src/steps.rs", "xtask/src/stock.rs",
+  "xtask/src/text.rs",
 ]
 checks = ["gen", "lean"]
 

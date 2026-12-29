@@ -72,9 +72,10 @@ pub fn facts(
     let mut facts = Vec::new();
     let mut sizes = Vec::new();
     for group in groups(modules) {
-        let name = if group.len() == 1 { group[0].to_string() } else { format!("{} modules", group.len()) };
+        let names: Vec<&str> = group.iter().map(|module| module.name.as_str()).collect();
+        let name = if names.len() == 1 { names[0].to_string() } else { format!("{} modules", names.len()) };
         let mut command = stock.command(repo, &program, built);
-        let (found, largest) = processes::watch(|| facts_of(command.args(listed(&overrides)), &group));
+        let (found, largest) = processes::watch(|| facts_of(command.args(listed(&overrides)), &names));
         facts.extend(found.with_context(|| format!("looking at {name}"))?);
         sizes.extend(largest.map(|largest| format!("{} MB for {name}", largest.megabytes)));
     }
@@ -125,12 +126,16 @@ fn facts_of(program: &mut Command, modules: &[&str]) -> Result<Vec<Fact>> {
 
 /// The modules in the groups that a process each imports: the ones that declare `main` alone, since two
 /// `main`s cannot be imported together.
-fn groups(modules: &[Module]) -> Vec<Vec<&str>> {
-    let is_executable = |m: &&Module| lean::declarations(&m.text).iter().any(|d| d.name == "main");
-    let (executables, others): (Vec<&Module>, Vec<&Module>) = modules.iter().partition(is_executable);
-    let others: Vec<&str> = others.iter().map(|m| m.name.as_str()).collect();
-    let alone = executables.iter().map(|m| vec![m.name.as_str()]);
+pub fn groups(modules: &[Module]) -> Vec<Vec<&Module>> {
+    let (programs, others): (Vec<&Module>, Vec<&Module>) =
+        modules.iter().partition(|module| is_program(module));
+    let alone = programs.into_iter().map(|module| vec![module]);
     std::iter::once(others).filter(|group| !group.is_empty()).chain(alone).collect()
+}
+
+/// Whether a module declares `main`.
+pub fn is_program(module: &Module) -> bool {
+    lean::declarations(&module.text).iter().any(|declaration| declaration.name == "main")
 }
 
 /// The overrides the list names: the first cell of its tables, in backticks.
@@ -273,6 +278,10 @@ theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
             Module::new("lean/Run/B.lean", "namespace B\ndef main := 1\nend B"),
             Module::new("lean/Run/C.lean", "unsafe def main : IO Unit := pure ()"),
         ];
+        let groups = |modules: &[Module]| -> Vec<Vec<String>> {
+            let names = |group: Vec<&Module>| group.into_iter().map(|module| module.name.clone()).collect();
+            groups(modules).into_iter().map(names).collect()
+        };
         assert_eq!(groups(&modules), [vec!["Ecma.A", "Run.B"], vec!["Run.A"], vec!["Run.C"]]);
         assert_eq!(groups(&modules[1..2]), [["Run.A"]]);
     }

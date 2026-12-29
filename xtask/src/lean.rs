@@ -184,7 +184,7 @@ pub struct Header {
     pub imports: Vec<Import>,
 }
 
-/// A word of the code: text between spaces, so a name keeps its dots.
+/// A word of the code: text between spaces, so a name keeps its dots, and `«two words»` is one.
 struct Word<'a> {
     text: &'a str,
     /// 1-based.
@@ -199,7 +199,12 @@ fn words(code: &str) -> impl Iterator<Item = Word<'_>> {
     std::iter::from_fn(move || {
         let start = rest + code[rest..].find(|c: char| !c.is_whitespace())?;
         line += code[rest..start].matches('\n').count();
-        let end = code[start..].find(char::is_whitespace).map_or(code.len(), |n| start + n);
+        let mut is_marked = false;
+        let ends = |c: char| {
+            is_marked = c == '«' || is_marked && c != '»' && c != '\n';
+            c.is_whitespace() && !is_marked
+        };
+        let end = code[start..].find(ends).map_or(code.len(), |n| start + n);
         rest = end;
         Some(Word { text: &code[start..end], line, at: start })
     })
@@ -290,7 +295,10 @@ pub fn declarations(source: &str) -> Vec<Declaration> {
             }
             "theorem" | "lemma" | "def" => {
                 let Some(next) = words.peek() else { continue };
-                let end = next.text.find(['(', '{', '[', ':', '⦃']).unwrap_or(next.text.len());
+                // In marks a name has everything: `«a: b»`.
+                let begin = next.text.rfind('»').unwrap_or(0);
+                let end =
+                    next.text[begin..].find(['(', '{', '[', ':', '⦃']).map_or(next.text.len(), |n| begin + n);
                 // Universe parameters: `foo.{u, v}`.
                 let own = next.text[..end].trim_end_matches('.').replace(['«', '»'], "");
                 if own.is_empty() {
@@ -415,9 +423,12 @@ mod tests {
         let source = "namespace A.B\nsection\nvariable (n : Nat)\n@[simp] theorem one : n = n := rfl\nend\n\
             /-- theorem no : -/\nprivate theorem C.two.{u} (x : Sort u) : True := trivial\nmutual\n\
             theorem three: True := trivial\nend\ntheorem _root_.four : True := trivial\nend A.B\n\
-            section S\ntheorem five : True := trivial\nend S\n";
+            section S\ntheorem five : True := trivial\nend S\ntheorem «six: a b»: True := trivial\n\
+            theorem N.«7».seven(n : Nat) : n = n := rfl\n-- « a list »\ntheorem eight : True := trivial\n";
         let names: Vec<_> = declarations(source).into_iter().map(|t| t.name).collect();
-        assert_eq!(names, ["A.B.one", "A.B.C.two", "A.B.three", "four", "five"]);
+        let expected =
+            ["A.B.one", "A.B.C.two", "A.B.three", "four", "five", "six: a b", "N.7.seven", "eight"];
+        assert_eq!(names, expected);
     }
 
     /// spec 003 FR6: a definition is a test when a `#guard` or a `run_meta` runs it.

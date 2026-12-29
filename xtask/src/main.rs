@@ -37,6 +37,7 @@ mod steps;
 mod stock;
 mod suites;
 mod test_knowledge;
+mod text;
 mod texts;
 mod tree;
 
@@ -209,6 +210,11 @@ pub const COMMANDS: &[Command] = &[
         summary: "Have stock Lean's kernel check every module that stock Lean has built again, with its `leanchecker`.",
         serves: &[Req(5, 3), Req(5, 11), Req(4, 9)],
         args: &[
+            Arg::Flag {
+                name: "text",
+                help: "have the declarations written as text and checked from that by `con-leche` instead; of what is \
+                       named, the theorems and all that they use",
+            },
             IF_PRESENT,
             Arg::Positional {
                 name: "module",

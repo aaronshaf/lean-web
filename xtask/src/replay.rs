@@ -12,10 +12,11 @@ use std::path::Path;
 use anyhow::{Result, ensure};
 
 use crate::cli::{Args, Verdict};
-use crate::deps;
+use crate::modules::Module;
 use crate::processes::{self, Ended};
 use crate::repo::Repo;
 use crate::stock::{self, Built, Stock};
+use crate::{deps, text};
 
 /// How many of the largest processes are named.
 const NAMED: usize = 5;
@@ -24,13 +25,30 @@ const NAMED: usize = 5;
 const LARGEST: u64 = 2_048;
 
 pub fn replay(repo: &Repo, args: &Args) -> Result<Verdict> {
-    let refused = check(repo, &args.positional, args.flag("if-present"))?;
+    let named = &args.positional;
+    if args.flag("text") {
+        let Some((built, names)) = chosen(repo, named, args.flag("if-present"))? else {
+            return Ok(Verdict::Pass);
+        };
+        let modules: Vec<Module> =
+            built.modules.iter().filter(|m| names.contains(&m.name)).cloned().collect();
+        return text::check(repo, &built, &modules, !named.is_empty());
+    }
+    let refused = check(repo, named, args.flag("if-present"))?;
     Ok(Verdict::pass_if(refused.is_empty()))
 }
 
 /// Replay what is named, modules or whole libraries, or everything without a name; the modules that were refused.
 /// A name that is none is an error, unless `if_present` says to leave it out: another commit may not have it yet.
 pub fn check(repo: &Repo, named: &[String], if_present: bool) -> Result<Vec<String>> {
+    match chosen(repo, named, if_present)? {
+        Some((built, names)) => again(repo, &built, names),
+        None => Ok(Vec::new()),
+    }
+}
+
+/// What stock Lean has built of what is named, and the names of its modules; nothing if there is none of it.
+fn chosen(repo: &Repo, named: &[String], if_present: bool) -> Result<Option<(Built, Vec<String>)>> {
     let library = |name: &str| name.split('.').next().unwrap_or_default().to_string();
     // Only what is asked for is built, so that a sub-project is checked without the others.
     let libraries: BTreeSet<String> = named.iter().map(|name| library(name)).collect();
@@ -47,10 +65,7 @@ pub fn check(repo: &Repo, named: &[String], if_present: bool) -> Result<Vec<Stri
         ensure!(if_present || unknown.is_empty(), "no module or library {}", unknown.join(", "));
         names.retain(|name| named.contains(name) || named.contains(&library(name)));
     }
-    match built {
-        Some(built) => again(repo, &built, names),
-        None => Ok(Vec::new()),
-    }
+    Ok(built.map(|built| (built, names)))
 }
 
 /// Replay these modules of what stock Lean has built; those that were refused.
