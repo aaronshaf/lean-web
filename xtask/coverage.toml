@@ -82,7 +82,16 @@
 "WebGL and WebGPU" = ["khronos-gles", "webgl1", "webgl2", "webgpu"]
 "Media and audio" = ["chromium-media-encryption", "media-source-2", "webcodecs", "webm-encryption"]
 "Security policies" = ["digital-credentials", "permissions-policy", "secure-contexts", "storage-access"]
-"Unicode" = ["unicode"]
+"Unicode" = [
+    "rfc5891",
+    "rfc6452",
+    "uax24",
+    "uax29",
+    "uax50",
+    "unicode",
+    "unicode-standard",
+    "uts10",
+]
 "Compression" = ["rfc7692", "rfc9842"]
 "Cryptography" = [
     "chromium-root-store",
@@ -189,6 +198,9 @@ siphash-vectors = "test vectors"
 spidermonkey = "an engine to compare with"
 test262 = "a suite"
 typescript = "what programs are written with: the front end is of the very end"
+uax42 = "how `unicode-xml` is written"
+unicode-tests = "a suite"
+unicode-xml = "another edition of `unicode`, to compare with"
 vite = "what programs are bundled with: the front end is of the very end"
 webkit = "a browser to compare with"
 wpt = "a suite"
@@ -208,4 +220,7 @@ zlib = "test vectors"
 "ISO/IEC 18181-1" = "sold"
 "ISO/IEC 23001-7" = "sold"
 "ISO/IEC 23008-12" = "sold"
+"UTS #37" = "spec 061 FR18: fonts have ideographic variation sequences in their own tables"
+"UTS #39" = "spec 061 FR18: spoofing belongs to a browser's own interface and not to a page"
+"UTS #58" = "spec 061 FR18: finding links belongs to a browser's own interface and not to a page"
 "Worklets Level 1" = "its authors retired it: HTML has worklets"

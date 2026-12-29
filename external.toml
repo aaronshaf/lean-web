@@ -723,7 +723,7 @@ license = "W3C Software and Document License for document/; Apache-2.0 for test/
 
 [unicode]
 title = "The Unicode Character Database, and the data of UTS #10 (collation), UTS #46 (domains) and UTS #51 (emoji)"
-used-by = ["gen"]
+used-by = ["gen", "conformance unicode/database"]
 latest = { page = "https://www.unicode.org/Public/UCD/latest/ReadMe.txt", pattern = "for version {version} of the" }
 
 # What the engines have today, and test262 with them: the version of the profiles (versions.toml).
@@ -830,6 +830,339 @@ license = "Unicode-3.0 (https://www.unicode.org/license.txt)"
 "emoji-zwj-sequences.txt" = "https://www.unicode.org/Public/18.0.0/emoji/emoji-zwj-sequences.txt"
 "IdnaMappingTable.txt" = "https://www.unicode.org/Public/18.0.0/idna/IdnaMappingTable.txt"
 "allkeys.txt" = "https://www.unicode.org/Public/18.0.0/uca/allkeys.txt"
+
+# The texts of the Unicode Standard that spec 061 is about, and its test files. Unicode does not let anybody publish the texts again,
+# so they are fetched and never kept here.
+
+[uax9]
+title = "UAX #9, Unicode Bidirectional Algorithm"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr9/", pattern = "Version</td>\n      <td valign=\"top\">Unicode {version}</td>" }
+
+[uax9.versions."17.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr9/tr9-51.html" }
+hash = "sha256:55fd0a9bb9aa1953004f884742a5e98490c19364b782c9911a950bbc067f0688"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax9.versions."18.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr9/tr9-52.html" }
+hash = "sha256:5d9e4d8905ac0b69fb6944d2ffbb298f5e5a868bd8666709dcfac0a34f8e88df"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uts10]
+title = "UTS #10, Unicode Collation Algorithm"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr10/", pattern = "Version</td>\n\t\t\t<td>{version}</td>" }
+
+[uts10.versions."17.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr10/tr10-53.html" }
+hash = "sha256:a6075616e6df70d304b598dbc18a62751fe66b53770128ed8aa8e8659113b3fc"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uts10.versions."18.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr10/tr10-55.html" }
+hash = "sha256:7f5351f3eafe3d539cba6d6e50b36b7369d2f631172f1af259cbfeeb8800bece"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax11]
+title = "UAX #11, East Asian Width"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr11/", pattern = "Version</td>\n      <td>Unicode {version}</td>" }
+
+[uax11.versions."17.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr11/tr11-44.html" }
+hash = "sha256:097ae0d8960c5d3dad646410573ebf9de0eee8291e9f5ef06b3be00dd8a8660c"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax11.versions."18.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr11/tr11-46.html" }
+hash = "sha256:71b6b95988ffa4b20836c77f38e2a8be0f9a3c55ae3de8f3eb48a70319fa27ab"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax14]
+title = "UAX #14, Unicode Line Breaking Algorithm"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr14/", pattern = "Version</td>\n      <td>Unicode {version}</td>" }
+
+[uax14.versions."17.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr14/tr14-55.html" }
+hash = "sha256:65419852f64aa958ff77b1e829a65ba4c345fdc3f7c97f2de30586cee4696710"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax14.versions."18.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr14/tr14-57.html" }
+hash = "sha256:4bc24cf408cd759d16dabb9f6b56e11af9ac95242c22e46583bfa772a0db6383"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax15]
+title = "UAX #15, Unicode Normalization Forms"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr15/", pattern = "Version</td>\n      <td>Unicode {version}</td>" }
+
+[uax15.versions."17.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr15/tr15-57.html" }
+hash = "sha256:50b29e6e1d8926feacb13f3456de70d196145e99d3e36c593e5c3eed23c945fc"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax15.versions."18.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr15/tr15-58.html" }
+hash = "sha256:7a6121a481a3f54493ef8436fcddcf90534b2184833d478bd0139816599bb1f3"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax24]
+title = "UAX #24, Unicode Script Property"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr24/", pattern = "Version</td>\n      <td>Unicode {version}</td>" }
+
+[uax24.versions."17.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr24/tr24-39.html" }
+hash = "sha256:f83a21618e2323608c3d611f2cb52fe3ce5501221e09490081aeb17b40fb6abc"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax24.versions."18.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr24/tr24-41.html" }
+hash = "sha256:6cf161f3e68757fbde13abab3a340d82c9c25029fae7cce79cc6c6a71ad84b86"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax29]
+title = "UAX #29, Unicode Text Segmentation"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr29/", pattern = "Version</td>\n\t\t\t\t<td valign=\"top\">Unicode {version}</td>" }
+
+[uax29.versions."17.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr29/tr29-47.html" }
+hash = "sha256:e53c923c7f0e0b1073b680d1ed82ff83edce999e703b3df599d1fd6515aa38a2"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax29.versions."18.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr29/tr29-49.html" }
+hash = "sha256:c3b1033f244e700d1483faebbcfada3cb9d922c11c4e25f31485851fa33ac09d"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax31]
+title = "UAX #31, Unicode Identifiers and Syntax"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr31/", pattern = "Version</td>\n\t\t\t\t<td>Unicode {version}</td>" }
+
+[uax31.versions."17.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr31/tr31-43.html" }
+hash = "sha256:5951d51aeb62e12df02d21ff51a8209ce6c606bca32f787e2c874b0f3a37b03b"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax31.versions."18.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr31/tr31-45.html" }
+hash = "sha256:2be802faa7f9ea2ac58c24b69e2a3b6612a9b40073611680eb75b3955fd71127"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax44]
+title = "UAX #44, Unicode Character Database"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr44/", pattern = "Version</td>\n      <td valign=\"top\">Unicode {version}</td>" }
+
+[uax44.versions."17.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr44/tr44-36.html" }
+hash = "sha256:da99fb4ef8f4bdc7b7ecf3c98a3b95480698b434e12cf7d7f22f239bada01e27"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax44.versions."18.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr44/tr44-38.html" }
+hash = "sha256:c5a01eff0d59e2807a86c1d8b8581a7581b4f60a7e34c4e11e36dcd3c8df818e"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+# How the database in XML, below, is written.
+[uax42]
+title = "UAX #42, Unicode Character Database in XML"
+read-by = "people"
+latest = { page = "https://www.unicode.org/reports/tr42/", pattern = "Version</td>\n                  <td valign=\"top\">Unicode {version}</td>" }
+
+[uax42.versions."17.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr42/tr42-38.html" }
+hash = "sha256:f86c757debf2561ebcc2306ea5ba9596125852300235bbf4d894679a23bcec84"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax42.versions."18.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr42/tr42-40.html" }
+hash = "sha256:9390f949a2ddc5fbab7dfa13c4aa3bdf669327546dc3965e850b4ece0d130f0a"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uts46]
+title = "UTS #46, Unicode IDNA Compatibility Processing"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr46/", pattern = "Version</td>\n\t\t\t\t<td>{version}</td>" }
+
+[uts46.versions."17.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr46/tr46-35.html" }
+hash = "sha256:e7de8d6d18660e0fa83bae32b9baf0e0f947b7d8e15cc8b759f31261438b5eb0"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uts46.versions."18.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr46/tr46-36.html" }
+hash = "sha256:7532c906623d52895ba4faddf0589c147d33e778ac93be6a315cb9183d29a4c3"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax50]
+title = "UAX #50, Unicode Vertical Text Layout"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr50/", pattern = "Version</td>\n                <td valign=\"top\">Unicode {version}</td>" }
+
+[uax50.versions."17.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr50/tr50-33.html" }
+hash = "sha256:22aaaa2f283f360e3afb48b780180c3f2d5311a84c0f97f070d3cf2064346d64"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax50.versions."18.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr50/tr50-35.html" }
+hash = "sha256:f5e3b6d876f673e2b9da375e97ea6a29d6f0fd7e8402545bac4a7ec4d136757c"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uts51]
+title = "UTS #51, Unicode Emoji"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr51/", pattern = "Version</td>\n\t\t\t\t<td>{version}</td>" }
+
+[uts51.versions."17.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr51/tr51-29.html" }
+hash = "sha256:473fd0b827941d1e4d02b3c4f2a451784e050db78544b702d3e21cd9d18f38a1"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uts51.versions."18.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr51/tr51-31.html" }
+hash = "sha256:02d5b9e6b717e9c540ca581aa73355b35d88e958676fe88223c5a13dcea5eb0f"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax53]
+title = "UAX #53, Unicode Arabic Mark Rendering"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr53/", pattern = "Version</td>\n\t\t\t\t<td>Unicode {version}</td>" }
+
+[uax53.versions."17.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr53/tr53-11.html" }
+hash = "sha256:8865b95d65d320f40ae124916e72d3af2b11f964128124d22e7a53b68ae155e4"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax53.versions."18.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr53/tr53-13.html" }
+hash = "sha256:e29b3b9a47cad64a563bd02f4c7ed29cc701f34a6e385d49bf27aa4f73202ebd"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[unicode-standard]
+title = "The Unicode Standard, chapter 3, Conformance"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/Public/UCD/latest/ReadMe.txt", pattern = "for version {version} of the" }
+
+[unicode-standard.versions."17.0.0"]
+files = { "chapter-3.html" = "https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-3/" }
+hash = "sha256:ebe952f313071eb980e8075f0668995e101b9bdd7348b9e555b302d76b1c0a66"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[unicode-standard.versions."18.0.0"]
+files = { "chapter-3.html" = "https://www.unicode.org/versions/Unicode18.0.0/core-spec/chapter-3/" }
+hash = "sha256:7b7c2143cc519652f13be3287d2dbc9c653f251a93178feb0fbf88a1d5fdc568"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[unicode-xml]
+title = "The Unicode Character Database in XML (UAX #42), without the properties of the Unihan database"
+used-by = ["conformance unicode/database"]
+latest = { page = "https://www.unicode.org/Public/UCD/latest/ReadMe.txt", pattern = "for version {version} of the" }
+
+[unicode-xml.versions."17.0.0"]
+archives = { ucd = "https://www.unicode.org/Public/17.0.0/ucdxml/ucd.nounihan.grouped.zip" }
+hash = "sha256:4a1d9b84e914bd550ae91e8c9cea7a0de98f0135f085d8d287f16e12ea82888c"
+license = "Unicode-3.0 (https://www.unicode.org/license.txt)"
+
+[unicode-xml.versions."18.0.0"]
+archives = { ucd = "https://www.unicode.org/Public/18.0.0/ucdxml/ucd.nounihan.grouped.zip" }
+hash = "sha256:1da32ffb62b20428ee50b100d826f691286d22defa41da8d7539a0bd59216d17"
+license = "Unicode-3.0 (https://www.unicode.org/license.txt)"
+
+[unicode-tests]
+title = "Unicode's test files: bidirectional text, breaks, domains, emoji and collation"
+used-by = ["conformance unicode/bidi", "conformance unicode/breaks", "conformance unicode/idna", "conformance unicode/emoji", "conformance unicode/collation"]
+latest = { page = "https://www.unicode.org/Public/UCD/latest/ReadMe.txt", pattern = "for version {version} of the" }
+
+[unicode-tests.versions."17.0.0"]
+hash = "sha256:07dd3c3b55f3ef5fe213d45d56bf1e98ecaee7896c6549ab9886aceda687e5b1"
+license = "Unicode-3.0 (https://www.unicode.org/license.txt)"
+
+[unicode-tests.versions."17.0.0".files]
+"BidiTest.txt" = "https://www.unicode.org/Public/17.0.0/ucd/BidiTest.txt"
+"BidiCharacterTest.txt" = "https://www.unicode.org/Public/17.0.0/ucd/BidiCharacterTest.txt"
+"LineBreakTest.txt" = "https://www.unicode.org/Public/17.0.0/ucd/auxiliary/LineBreakTest.txt"
+"GraphemeBreakTest.txt" = "https://www.unicode.org/Public/17.0.0/ucd/auxiliary/GraphemeBreakTest.txt"
+"WordBreakTest.txt" = "https://www.unicode.org/Public/17.0.0/ucd/auxiliary/WordBreakTest.txt"
+"SentenceBreakTest.txt" = "https://www.unicode.org/Public/17.0.0/ucd/auxiliary/SentenceBreakTest.txt"
+"IdnaTestV2.txt" = "https://www.unicode.org/Public/17.0.0/idna/IdnaTestV2.txt"
+"emoji-test.txt" = "https://www.unicode.org/Public/17.0.0/emoji/emoji-test.txt"
+
+[unicode-tests.versions."17.0.0".archives]
+collation = "https://www.unicode.org/Public/17.0.0/uca/CollationTest.zip"
+
+[unicode-tests.versions."18.0.0"]
+hash = "sha256:339228512e9af08f0ef2b1b715947c3e22e87f5db0de49e775751fb53a647069"
+license = "Unicode-3.0 (https://www.unicode.org/license.txt)"
+
+[unicode-tests.versions."18.0.0".files]
+"BidiTest.txt" = "https://www.unicode.org/Public/18.0.0/ucd/BidiTest.txt"
+"BidiCharacterTest.txt" = "https://www.unicode.org/Public/18.0.0/ucd/BidiCharacterTest.txt"
+"LineBreakTest.txt" = "https://www.unicode.org/Public/18.0.0/ucd/auxiliary/LineBreakTest.txt"
+"GraphemeBreakTest.txt" = "https://www.unicode.org/Public/18.0.0/ucd/auxiliary/GraphemeBreakTest.txt"
+"WordBreakTest.txt" = "https://www.unicode.org/Public/18.0.0/ucd/auxiliary/WordBreakTest.txt"
+"SentenceBreakTest.txt" = "https://www.unicode.org/Public/18.0.0/ucd/auxiliary/SentenceBreakTest.txt"
+"IdnaTestV2.txt" = "https://www.unicode.org/Public/18.0.0/idna/IdnaTestV2.txt"
+"emoji-test.txt" = "https://www.unicode.org/Public/18.0.0/emoji/emoji-test.txt"
+
+[unicode-tests.versions."18.0.0".archives]
+collation = "https://www.unicode.org/Public/18.0.0/uca/CollationTest.zip"
+
+[rfc3492]
+title = "RFC 3492, Punycode: A Bootstring encoding of Unicode for Internationalized Domain Names in Applications (IDNA)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc3492.versions."2003-03"]
+files = { "rfc3492.txt" = "https://www.rfc-editor.org/rfc/rfc3492.txt" }
+hash = "sha256:56544270109f3b13d9d7585aaf27e9cbdf144b6564746ac4032293c1d29d8867"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc5891]
+title = "RFC 5891, Internationalized Domain Names in Applications (IDNA): Protocol"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5891.versions."2010-08"]
+files = { "rfc5891.txt" = "https://www.rfc-editor.org/rfc/rfc5891.txt" }
+hash = "sha256:96687fc855ef9b5c04cb29b4392107ebb534a20b8018634e4b224d949cf92cd0"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc5892]
+title = "RFC 5892, The Unicode Code Points and Internationalized Domain Names for Applications (IDNA)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5892.versions."2010-08"]
+files = { "rfc5892.txt" = "https://www.rfc-editor.org/rfc/rfc5892.txt" }
+hash = "sha256:fa772f1c0f11dd1d2ca9e065493ae8cfd6f74f03a257d13d3ceee8910ddaed37"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc5893]
+title = "RFC 5893, Right-to-Left Scripts for Internationalized Domain Names for Applications (IDNA)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5893.versions."2010-08"]
+files = { "rfc5893.txt" = "https://www.rfc-editor.org/rfc/rfc5893.txt" }
+hash = "sha256:ab9459740b0642492ef02749975e0bf954ded19d9850a9f3ee586ed1fc6f9fe5"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc6452]
+title = "RFC 6452, The Unicode Code Points and Internationalized Domain Names for Applications (IDNA) - Unicode 6.0"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6452.versions."2011-11"]
+files = { "rfc6452.txt" = "https://www.rfc-editor.org/rfc/rfc6452.txt" }
+hash = "sha256:ba482286ef49253cd9ca9a49bd7a3833532b25115936b623afb2e7ff09c3fde6"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
 
 [tzdb]
 title = "The IANA time zone database"
