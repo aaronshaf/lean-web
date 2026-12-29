@@ -3,9 +3,10 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use spectec::il::*;
 
+use super::Again;
 use super::complete::{self, Noticed};
 use super::examples::{self, Examples};
 use super::exp::{Cx, Fun, Lang, app, exists, paren};
@@ -32,20 +33,23 @@ pub struct Generated {
     pub examples: Examples,
 }
 
-/// Writes the language. `measures` asks what the comparison with the source notices, which takes a while.
-pub fn generate(source: &Source, measures: bool) -> Result<Generated> {
+/// Writes the language. `measures` asks what the comparison with the source notices, which takes a while: other threads find it out,
+/// while this one looks for the examples.
+pub fn generate(source: &Source, measures: Option<Again>) -> Result<Generated> {
     let mut lang = Lang::new(source)?;
     let mut out = written(source, &mut lang)?;
     let text: String = out.modules.iter().map(|(_, text)| text.as_str()).collect();
     if out.errors.is_empty() {
         out.errors = complete::missing(source, &lang, &text);
     }
-    if measures {
-        out.noticed = Some(complete::noticed(source, &lang, &text));
-    }
     let last = out.modules.last().map_or("", |(name, _)| name.trim_end_matches(".lean"));
     let last = format!("Wasm.Gen.{last}");
-    out.examples = examples::examples(&lang, &last, source)?;
+    std::thread::scope(|scope| {
+        let noticed = measures.map(|again| scope.spawn(|| complete::noticed_at_once(again, &text)));
+        out.examples = examples::examples(&lang, &last, source)?;
+        out.noticed = noticed.map(|found| found.join().map_err(|_| anyhow!("it panicked"))?).transpose()?;
+        anyhow::Ok(())
+    })?;
     out.errors.append(&mut out.examples.errors);
     let clauses = lang.tried.borrow();
     let undefined = clauses.iter().filter(|(_, c)| c.as_ref().is_some_and(|(_, undefined)| *undefined));

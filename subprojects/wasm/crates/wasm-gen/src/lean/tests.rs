@@ -7,7 +7,7 @@ use crate::source::Source;
 fn generate(text: &str) -> Generated {
     let source = Source::of(&[("1-test.spectec".to_string(), text.to_string())]);
     let source = source.unwrap_or_else(|e| panic!("{e}\n{text}"));
-    super::generate(&source, false).unwrap_or_else(|e| panic!("{e:#}\n{text}"))
+    super::generate(&source, None).unwrap_or_else(|e| panic!("{e:#}\n{text}"))
 }
 
 /// Checks that `text` is in Lean with each of these parts in it.
@@ -250,8 +250,8 @@ def $after(n) = n'' -- Next: |- n : n' -- if n'' = $(n' + 1)
 #[test]
 fn own_types_are_what_the_source_says() {
     let source = |text: &str| Source::of(&[("1-test.spectec".into(), text.into())]).unwrap();
-    assert!(super::generate(&source("syntax byte = 0x00 | ... | 0xFF"), false).is_ok());
-    assert!(super::generate(&source("syntax byte = 0x00 | ... | 0x7F"), false).is_err());
+    assert!(super::generate(&source("syntax byte = 0x00 | ... | 0xFF"), None).is_ok());
+    assert!(super::generate(&source("syntax byte = 0x00 | ... | 0x7F"), None).is_err());
 }
 
 /// spec 016 FR1: where a premise is undefined the next clause is tried, as where it does not hold. The function is written so; its
@@ -483,6 +483,19 @@ fn every_single_change_is_found() {
     assert_eq!(missed, Vec::<&String>::new());
     // There are changes of every kind.
     assert!(found.of.len() == 8 && found.of.values().all(|(all, _)| *all >= 5), "{:?}", found.of);
+}
+
+/// spec 016 FR1, spec 002 FR15: several threads notice what one does, in the same order.
+#[test]
+fn threads_notice_the_same_changes() {
+    let (one, lang, lean) = language(RULES);
+    let alone = super::complete::noticed(&one, &lang, &lean);
+    let together = super::complete::noticed_at_once(&|| Ok(language(RULES).0), &lean).unwrap();
+    assert!(alone.constructors > 1 && !alone.not.is_empty());
+    assert_eq!(
+        (alone.constructors, alone.untouched, alone.of, alone.not),
+        (together.constructors, together.untouched, together.of, together.not)
+    );
 }
 
 /// spec 016 FR1: what the source says of a length is written or stops the generator, also where nothing in Lean would ask for it.

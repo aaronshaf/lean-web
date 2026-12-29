@@ -39,7 +39,7 @@ const RECORD: &str = "target/wasm-gen/written.txt";
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     // The evaluator goes as deep as values are nested.
-    let run = std::thread::Builder::new().stack_size(512 << 20).spawn(move || run(&args));
+    let run = std::thread::Builder::new().stack_size(lean::STACK).spawn(move || run(&args));
     match run.map_err(anyhow::Error::from).and_then(|t| t.join().map_err(|_| anyhow!("it panicked"))?) {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::from(1),
@@ -77,7 +77,19 @@ fn run(args: &[String]) -> Result<bool> {
         return Ok(true);
     }
     let source = Source::read(&directory)?;
-    let generated = lean::generate(&source, check || coverage).context("writing Lean")?;
+    let again = || Source::read(&directory);
+    // What the official tool says is compared at the same time.
+    let compare = || official::check(&again()?, &directory).context("comparing with the official tool");
+    let (generated, official) = std::thread::scope(|scope| {
+        let official =
+            check.then(|| std::thread::Builder::new().stack_size(lean::STACK).spawn_scoped(scope, compare));
+        let measures: Option<lean::Again> = if check || coverage { Some(&again) } else { None };
+        let generated = lean::generate(&source, measures).context("writing Lean");
+        let official =
+            official.map(|found| found.context("a thread")?.join().map_err(|_| anyhow!("it panicked"))?);
+        (generated, official)
+    });
+    let generated = generated?;
     println!("wasm {version}: {} definitions in {} files", generated.all.len(), source.files.0.len() - 1);
     for (status, count) in counts(&generated) {
         println!("  {count:4} {status}");
@@ -112,7 +124,9 @@ fn run(args: &[String]) -> Result<bool> {
     }
     if check {
         good &= is_written(&generated)?;
-        good &= official::check(&source, &directory).context("comparing with the official tool")?;
+        let (is_same, said) = official.context("it was compared")??;
+        println!("{said}");
+        good &= is_same;
     } else {
         write(&generated)?;
         // With an error, it says so again the next time.

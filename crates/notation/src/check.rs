@@ -1,6 +1,7 @@
 //! The checks of `notation gen --check` and the list of `notation gen --coverage`.
 
 use anyhow::Result;
+use notation::library::in_parallel;
 
 use crate::draft::draft;
 use crate::edition::{Part, Transcribed, parts};
@@ -17,22 +18,24 @@ use crate::term;
 /// - the phrasebook reads the standard's text in one way only, and that is the transcription.
 pub fn check(book: &Phrasebook, names: &Names, spec: &Spec, transcribed: &[Transcribed]) -> Vec<String> {
     let parts = parts(spec);
-    let mut wrong = Vec::new();
-    for part in transcribed {
+    let of_part = |part: &Transcribed| {
+        let mut wrong = Vec::new();
         if let Err(e) = part.check_notation() {
             wrong.push(format!("{}: {e:#}", part.id));
         }
         let Some(source) = parts.iter().find(|p| p.id == part.id) else {
             wrong.push(format!("{}: the standard has no such part", part.id));
-            continue;
+            return wrong;
         };
         if let Err(e) =
             compare(book, spec, source, part).and_then(|()| read_again(book, names, spec, source, part))
         {
             wrong.push(format!("{}: {e:#}", part.id));
         }
-    }
-    wrong
+        wrong
+    };
+    // No part needs another one, and what is wrong comes out in their order.
+    in_parallel(transcribed, of_part).into_iter().flatten().collect()
 }
 
 /// Fail unless reading the standard's text gives the transcription. The same words can stand for two

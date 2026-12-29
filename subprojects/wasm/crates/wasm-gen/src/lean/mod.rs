@@ -30,7 +30,16 @@ pub use decl::{Generated, generate};
 pub use examples::{Examples, show};
 pub use hand::{Status, not_found};
 
+use anyhow::Result;
 use spectec::il::{DecD, DefK, Id};
+
+use crate::source::Source;
+
+/// Reads the source once more, for another thread.
+pub type Again<'a> = &'a (dyn Fn() -> Result<Source> + Sync);
+
+/// The stack of a thread that evaluates: it goes as deep as values are nested.
+pub const STACK: usize = 512 << 20;
 
 /// Whether a function without clauses is a choice that the semantics leaves to its parameters, which are generated:
 /// constants, and what host functions do.

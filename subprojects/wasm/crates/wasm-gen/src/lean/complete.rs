@@ -21,6 +21,7 @@
 
 use std::collections::BTreeMap;
 
+use anyhow::{Context, Result, anyhow};
 use spectec::il::*;
 use spectec::subst::Subst;
 
@@ -281,6 +282,17 @@ pub struct Noticed {
 }
 
 impl Noticed {
+    /// This and what was noticed of other constructors.
+    fn add(&mut self, other: Noticed) {
+        self.constructors += other.constructors;
+        self.untouched += other.untouched;
+        for (of, (all, missed)) in other.of {
+            let n = self.of.entry(of).or_default();
+            *n = (n.0 + all, n.1 + missed);
+        }
+        self.not.extend(other.not);
+    }
+
     fn try_changes(&mut self, name: &str, needs: &Needs, constructor: &str) {
         self.constructors += 1;
         let names = needs.read(constructor).names;
@@ -502,10 +514,55 @@ pub fn missing(source: &Source, lang: &Lang, text: &str) -> Vec<String> {
 }
 
 /// What `missing` notices of single changes in the text.
+#[cfg(test)]
 pub fn noticed(source: &Source, lang: &Lang, text: &str) -> Noticed {
-    let mut out = Noticed::default();
-    look(source, lang, text, &mut |name, needs, constructor| out.try_changes(name, needs, constructor));
+    all(noticed_of(source, lang, text, (0, 1)))
+}
+
+/// What `missing` notices of single changes in every `n`th constructor from the `first` on, each with its place among all.
+fn noticed_of(source: &Source, lang: &Lang, text: &str, (first, n): (usize, usize)) -> Vec<(usize, Noticed)> {
+    let mut out = Vec::new();
+    let mut place = 0;
+    look(source, lang, text, &mut |name, needs, constructor| {
+        if place % n == first {
+            let mut one = Noticed::default();
+            one.try_changes(name, needs, constructor);
+            out.push((place, one));
+        }
+        place += 1;
+    });
     out
+}
+
+/// What was noticed of the constructors one by one, in their order.
+fn all(mut parts: Vec<(usize, Noticed)>) -> Noticed {
+    parts.sort_by_key(|(place, _)| *place);
+    let mut out = Noticed::default();
+    parts.into_iter().for_each(|(_, one)| out.add(one));
+    out
+}
+
+/// How many threads look for changes that `missing` does not notice.
+const THREADS: usize = 8;
+
+/// What `missing` notices of single changes in the text, by several threads. What is known of the language stays in one thread, so each
+/// has its own from the source that `again` reads.
+pub fn noticed_at_once(again: super::Again, text: &str) -> Result<Noticed> {
+    let of_thread = |first: usize| {
+        let source = again()?;
+        let mut lang = Lang::new(&source)?;
+        super::decl::written(&source, &mut lang)?;
+        Ok(noticed_of(&source, &lang, text, (first, THREADS)))
+    };
+    let parts: Vec<Result<Vec<(usize, Noticed)>>> = std::thread::scope(|scope| {
+        let start = |first: usize| {
+            let thread = std::thread::Builder::new().stack_size(super::STACK);
+            thread.spawn_scoped(scope, move || of_thread(first)).context("a thread")
+        };
+        let running: Vec<_> = (0..THREADS).map(start).collect();
+        running.into_iter().map(|one| one?.join().map_err(|_| anyhow!("it panicked"))?).collect()
+    });
+    Ok(all(parts.into_iter().collect::<Result<Vec<_>>>()?.into_iter().flatten().collect()))
 }
 
 /// What `missing` says; `each` gets every constructor.

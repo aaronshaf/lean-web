@@ -92,15 +92,22 @@ pub fn write(repo: &Repo) -> Result<Verdict> {
 }
 
 /// Write everything, then have each generator check what is there: that writing it again gives the same
-/// bytes, and what else it promises.
+/// bytes, and what else it promises. They do so at the same time, and each says what it has to say in one piece.
 pub fn check(repo: &Repo) -> Result<Verdict> {
     if write(repo)? == Verdict::Fail {
         return Ok(Verdict::Fail);
     }
     let mut wrong = Vec::new();
     let generators = generators(&Tree::load(repo)?)?;
-    for generator in &generators {
-        if run(repo, generator, &["gen", "--check"])? == Verdict::Fail {
+    let said: Vec<Result<(Verdict, String)>> = std::thread::scope(|scope| {
+        let check = |generator| scope.spawn(move || said(repo, generator, &["gen", "--check"]));
+        let running: Vec<_> = generators.iter().map(check).collect();
+        running.into_iter().map(|one| one.join().expect("no check panics")).collect()
+    });
+    for (generator, said) in generators.iter().zip(said) {
+        let (verdict, text) = said?;
+        print!("{text}");
+        if verdict == Verdict::Fail {
             wrong.push(generator.package.as_str());
         }
     }
@@ -121,11 +128,27 @@ fn is_left_over(path: &str, generators: &[Generator]) -> bool {
     is_generated(path) && !generators.iter().any(|generator| path.starts_with(&generator.writes))
 }
 
-fn run(repo: &Repo, generator: &Generator, args: &[&str]) -> Result<Verdict> {
-    let package = generator.package.as_str();
+fn command(repo: &Repo, generator: &Generator, args: &[&str]) -> std::process::Command {
     let mut command = repo::cargo(repo);
-    command.args(["run", "--quiet", "--release", "--package", package, "--"]).args(args);
-    let status = command.status().context("running cargo")?;
+    command.args(["run", "--quiet", "--release", "--package", generator.package.as_str(), "--"]).args(args);
+    command
+}
+
+fn run(repo: &Repo, generator: &Generator, args: &[&str]) -> Result<Verdict> {
+    verdict(generator, args, command(repo, generator, args).status().context("running cargo")?)
+}
+
+/// What a generator finds, and what it says.
+fn said(repo: &Repo, generator: &Generator, args: &[&str]) -> Result<(Verdict, String)> {
+    let output = command(repo, generator, args).output().context("running cargo")?;
+    let text =
+        [output.stdout, output.stderr].map(|text| String::from_utf8_lossy(&text).into_owned()).concat();
+    let verdict = verdict(generator, args, output.status).with_context(|| text.clone())?;
+    Ok((verdict, text))
+}
+
+fn verdict(generator: &Generator, args: &[&str], status: std::process::ExitStatus) -> Result<Verdict> {
+    let package = generator.package.as_str();
     match status.code() {
         Some(0) => Ok(Verdict::Pass),
         Some(1) => Ok(Verdict::Fail),

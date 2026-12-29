@@ -25,21 +25,18 @@ const EXPECTED: &str = "spectec/test-frontend/TEST.md";
 const FROM: &str = "../../../../";
 
 /// Whether the internal form of the source is the official one.
-pub fn check(source: &Source, directory: &Path) -> Result<bool> {
+pub fn check(source: &Source, directory: &Path) -> Result<(bool, String)> {
     let text = fs::read_to_string(directory.join(EXPECTED)).with_context(|| format!("reading {EXPECTED}"))?;
     let theirs = internal_form(&text).with_context(|| format!("no internal form in {EXPECTED}"))?;
     let files = Files(source.files.0.iter().map(|name| format!("{FROM}{name}")).collect());
     let ours = Printer { files: &files }.script(&source.defs);
     match difference(&ours, theirs) {
         None => {
-            println!("the internal form is the official tool's: {} lines", ours.lines().count());
-            Ok(true)
+            Ok((true, format!("the internal form is the official tool's: {} lines", ours.lines().count())))
         }
         Some((line, ours, theirs)) => {
-            println!("the internal form differs from the official tool's in line {line}:");
-            println!("  ours:   {ours}");
-            println!("  theirs: {theirs}");
-            Ok(false)
+            let where_ = format!("the internal form differs from the official tool's in line {line}:");
+            Ok((false, format!("{where_}\n  ours:   {ours}\n  theirs: {theirs}")))
         }
     }
 }
