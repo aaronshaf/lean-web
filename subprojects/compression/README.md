@@ -6,82 +6,148 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 ## Use it from Lean
 
-How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Compression`.
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Compression`. Each block below is a whole file, and `-- …` has what a command prints.
 
-**Decode something.** A decoder takes bytes, and gives the output, how many bytes it used, and how it ended:
-
-```lean
-import Compression.Zlib
-import Compression.Crc32
-
-open Compression
-
-/-- The letter `a`, as zlib compresses it. -/
-def stream : ByteArray := .mk #[0x78, 0x9c, 0x4b, 0x04, 0x00, 0x00, 0x62, 0x00, 0x62]
-
-#eval String.fromUTF8! (Zlib.decode stream).output
--- "a"
-#eval (Zlib.decode stream).ended
--- Compression.End.done
-
--- cut short, with a wrong checksum, and with a limit on the output
-#eval (Zlib.decode (stream.extract 0 5)).ended
--- Compression.End.needsInput
-#eval (Zlib.decode (stream.set! 8 0)).ended
--- Compression.End.error (Compression.Zlib.Error.dataCheck)
-#eval (Zlib.decode stream { output := some 0 }).ended
--- Compression.End.limit (Compression.Limit.output)
-
-#eval Crc32.of "123456789".toUTF8
--- 3421780262
-```
-
-**Every format works the same way:**
+**Each format** has a function that takes bytes and gives what they decode to:
 
 ```lean
-import Compression.Brotli.Stream
-import Compression.Deflate.Inflate
 import Compression.Gzip
-
+import Compression.Zlib
+import Compression.Brotli.Stream
+import Compression.Zstd.Frame
+import Compression.Lzw.Expand
 open Compression
 
-#eval String.fromUTF8! (Deflate.decode (.mk #[0x4b, 0x04, 0x00])).output
--- "a"
-#eval String.fromUTF8! (Brotli.decode (.mk #[0x0b, 0x00, 0x80, 0x61, 0x03])).output
--- "a"
-#eval String.fromUTF8! (Gzip.decode (.mk #[0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3, 0x4b, 4, 0, 0x43, 0xbe, 0xb7, 0xe8, 1, 0, 0, 0])).output
--- "a"
+#eval Gzip.decode (hex "1f8b 0800 0000 0000 0003 f348 cdc9 c907 0082 89d1 f705 0000 00")
+-- { output := "Hello".toUTF8, used := 25, ended := Compression.End.done }
+#eval Zlib.decode (hex "789c f348 cdc9 c907 0005 8c01 f5")
+-- { output := "Hello".toUTF8, used := 13, ended := Compression.End.done }
+#eval Deflate.decode (hex "f348 cdc9 c907 00")
+-- { output := "Hello".toUTF8, used := 7, ended := Compression.End.done }
+#eval Brotli.decode (hex "0b02 8048 656c 6c6f 03")
+-- { output := "Hello".toUTF8, used := 9, ended := Compression.End.done }
+#eval Zstd.decode (hex "28b5 2ffd 2005 2900 0048 656c 6c6f")
+-- { output := "Hello".toUTF8, used := 14, ended := Compression.End.done }
+
+-- the pixels of a GIF's image, by its minimum code size and its codes
+#eval Lzw.decode 2 (hex "8c2d 9905")
+-- { output := [1, 1, 1, 1, 1, 2, 2, 2, 2, 2], used := 4, ended := Compression.End.done }
 ```
 
-**Prove something about it.** What is proved here holds for every input, and you can use it in your own proofs:
+The input is a `ByteArray`, as `IO.FS.readBinFile` reads one; `hex` is there to write a short one down.
+
+**What comes back** has always three parts: the output as far as it goes, how many bytes of the input that took, and how it ended. Nothing throws, and nothing runs forever:
 
 ```lean
-import Compression.Zlib
-
+import Compression.Gzip
 open Compression
 
-/-- Whatever follows a complete stream changes nothing. -/
-example (data more : ByteArray) (h : (Zlib.decode data).ended = .done) : Zlib.decode (data ++ more) = Zlib.decode data := by
-  have settled : (Zlib.decode data).ended.isSettled := by rw [h]; rfl
-  exact Format.decode_append (Zlib.lawful .standard []) settled more
+-- cut short: more input is needed, and what is there so far is given
+#eval Gzip.decode (hex "1f8b 0800 0000 0000 0003 f348 cdc9")
+-- { output := "Hel".toUTF8, used := 14, ended := Compression.End.needsInput }
+
+-- broken: the check value is another one. Each way to be malformed has a name
+#eval Gzip.decode (hex "1f8b 0800 0000 0000 0003 f348 cdc9 c907 0000 0000 0005 0000 00")
+-- { output := "Hello".toUTF8, used := 17, ended := Compression.End.error (Compression.Gzip.Error.dataCheck) }
+
+-- too large: these 29 bytes are a thousand zeros, and no more than five are wanted
+#eval Gzip.decode (hex "1f8b 0800 0000 0000 0003 6360 1805 a360 140c 7700 0080 170b 06e8 0300 00") { output := some 5 }
+-- { output := [0, 0, 0, 0, 0], used := 14, ended := Compression.End.limit (Compression.Limit.output) }
+
+-- in a program
+def text (data : ByteArray) : Except String String :=
+  match Gzip.decode data { output := some 1000000 } with
+  | { output, ended := .done, .. } => .ok ((String.fromUTF8? output).getD "no text")
+  | { ended := .needsInput, .. } => .error "it is cut short"
+  | { ended := .limit _, .. } => .error "it is too large"
+  | { ended := .error e, .. } => .error s!"it is malformed: {repr e}"
+
+#eval text (hex "1f8b 0800 0000 0000 0003 f348 cdc9 c907 0082 89d1 f705 0000 00")
+-- Except.ok "Hello"
 ```
 
-**Not there yet:** there are only decoders, nothing that compresses. The table under "The library" has every format with its module.
+The limits are `output`, `ratio` (bytes of output for each byte of input) and `window` (how large a window a stream may ask for).
+
+**As the standard says, or as browsers do:** where the two are not the same, `rules` says which is meant. Without it, it is the standard, but for three checks of Brotli that are still to come: a block of the same type as the one before it, and block types and prefix codes that nothing uses, are taken (RFC 7932 §2, §6, §7.3).
+
+```lean
+import Compression.Deflate.Inflate
+open Compression
+
+-- a block whose header has 31 codes for distances: the standard allows it, and zlib, which all browsers have, does not
+def block := hex "0dde 8100 0000 0080 20d6 fc25 3e13 0b"
+#eval Deflate.decode block
+-- { output := "aaaa".toUTF8, used := 15, ended := Compression.End.done }
+#eval Deflate.decode block (rules := .zlib)
+-- { output := "".toUTF8, used := 0, ended := Compression.End.error (Compression.Deflate.Error.tooManySymbols) }
+```
+
+Brotli and Zstandard have `.reference` for the same: what the programs of their authors do. LZW has a rule for each browser: `.wuffs`, which is Chromium's decoder, `.firefox` and `.webkit`.
+
+**A file with several members, a dictionary, and the checksums:**
+
+```lean
+import Compression.Gzip
+import Compression.Zlib
+import Compression.Zstd.Frame
+import Compression.Xxh64
+open Compression
+
+-- "Hel" and "lo", each compressed by itself: all of the file, and only its first member
+def file := hex "1f8b 0800 0000 0000 0003 f348 cd01 00fb b746 dd03 0000 001f 8b08 0000 0000 0000 03cb c907 009d 4a9c 5502 0000 00"
+#eval Gzip.decodeFile file
+-- { output := "Hello".toUTF8, used := 45, ended := Compression.End.done }
+#eval Gzip.decode file
+-- { output := "Hel".toUTF8, used := 23, ended := Compression.End.done }
+#eval Zstd.decodeFrames (hex "28b5 2ffd 2003 1900 0048 656c 28b5 2ffd 2002 1100 006c 6f")
+-- { output := "Hello".toUTF8, used := 23, ended := Compression.End.done }
+
+-- a text that both sides know before the stream
+def known := "Hello, world. ".toUTF8
+#eval Zlib.decode (hex "78bb 2522 04b7 f3c0 c6f3 494d ccd3 0300 781a 08a5") (dictionaries := [known])
+-- { output := "Hello, world. Hello, Lean.".toUTF8, used := 20, ended := Compression.End.done }
+def frame := hex "28b5 2ffd 201a 5d00 0028 4c65 616e 2e01 00f1 4d20"
+#eval (Zstd.Dictionary.of known).map fun dictionary => Zstd.decode frame (dictionary := dictionary)
+-- Except.ok { output := "Hello, world. Hello, Lean.".toUTF8, used := 20, ended := Compression.End.done }
+
+#eval (Crc32.of "Hello".toUTF8, Adler32.of "Hello".toUTF8, Xxh64.of "Hello".toUTF8)
+-- (4157704578, 93061621, 753694413698530628)
+
+-- a check value goes on with the next piece
+#eval Crc32.update (Crc32.of "Hel".toUTF8) "lo".toUTF8
+-- 4157704578
+```
+
+**In a proof of your own:** for each format there is a theorem that says what holds of every input: `Gzip.gzip_is_faithful` and `Zlib.zlib_is_faithful` are in the modules of their decoders, and `Deflate.inflate_is_faithful`, `Brotli.brotli_is_faithful`, `Zstd.zstd_is_faithful` and `Lzw.lzw_is_faithful` in `Compression.Deflate.Laws`, `Compression.Brotli.Laws`, `Compression.Zstd.Laws` and `Compression.Lzw.Laws`. These follow in one line each:
+
+```lean
+import Compression.Gzip
+open Compression
+
+-- What follows a complete stream changes nothing, so nobody has to cut it off first.
+example {data : ByteArray} (h : (Gzip.decode data).ended = .done) (more : ByteArray) :
+    Gzip.decode (data ++ more) = Gzip.decode data :=
+  (Gzip.gzip_is_faithful {} .standard).append h more
+
+-- A stream that is cut short always says so.
+example {data : ByteArray} {n : Nat} (h : n < (Gzip.decode data).used) :
+    (Gzip.decode (data.extract 0 n)).ended = .needsInput :=
+  (Gzip.gzip_is_faithful {} .standard).fewer h
+
+-- No input gives more than the limit.
+example (data : ByteArray) : (Gzip.decode data { output := some 1000 }).output.size ≤ 1000 :=
+  ((Gzip.gzip_is_faithful { output := some 1000 } .standard).allows data).1 1000 rfl
+```
+
+**What isn't here yet:** compressing. All of this decodes. Encoders come next, with the theorem that decoding what they write gives back what went in, and then the compressed messages of WebSocket and HTTP's content codings; [the plan](specs/062-compression/plan.md) has the order.
+
+## What is in this folder
 
 - [Spec 062](specs/062-compression/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Compression/` is its library, `Compression`. It imports nothing but Lean's own library.
 - `spec-data/` is for what it transcribes from a standard and other data, `tests/` for its own cases and what its suites are expected to do, and `crates/` for its Rust tools, each once there is one.
 
 ## The library
-
-Every decoder takes a byte string and limits, and gives what it decoded, how much of the input that was, and how it ended, also when a stream is malformed, cut short, or too large:
-
-```text
-import Compression.Zlib
-
-Compression.Zlib.decode data { output := some 1_000_000 }
--- ⟨output, used, .done⟩, or .needsInput, .limit .output, .error .dataCheck, …
-```
 
 | Format | Module | What decodes it |
 |---|---|---|
@@ -160,10 +226,9 @@ One of the examples that Zstandard's own tests give for valid frames is none: `2
 
 ## Checking
 
-To build it and to check it alone, from the root of the repository:
+To check it alone, from the root of the repository:
 
 ```
-cargo xtask build Compression
 cargo xtask full-check --cycle --sub-project compression
 ```
 

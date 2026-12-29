@@ -194,6 +194,18 @@ structure Decoded (ε : Type) where
   ended : End ε
 deriving DecidableEq
 
+/-- How bytes are shown: as a text when they are one that has a line to stand in, and as numbers otherwise. -/
+def showBytes (bytes : ByteArray) : Std.Format :=
+  let isShown (c : Char) := 32 ≤ c.toNat && c.toNat != 127
+  match String.fromUTF8? bytes with
+  | some text => if text.toList.all isShown then repr text ++ ".toUTF8" else repr bytes.toList
+  | none => repr bytes.toList
+
+instance [Repr ε] : Repr (Decoded ε) where
+  reprPrec d _ :=
+    let parts := ["output := " ++ showBytes d.output, "used := " ++ repr d.used, "ended := " ++ repr d.ended]
+    .bracket "{ " (.joinSep parts ("," ++ .line)) " }"
+
 /-- What the input decodes to. What follows the stream is not looked at. -/
 @[specialize] def Format.decode (F : Format σ ε) (data : ByteArray) (limits : Limits := {}) : Decoded ε :=
   let stop := F.runFrom limits data 0 .empty F.start

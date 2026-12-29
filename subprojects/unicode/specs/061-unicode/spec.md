@@ -93,12 +93,12 @@ Engines ship different versions of this data and tailor some of the algorithms, 
 | Req | Verification | Level |
 |---|---|---|
 | FR1 | `xtask gen --check` (the tables are what the pinned files give, and every derived property is what the others make of it); `suite unicode/database` (every property of every code point against the edition in XML, and the other files); `theorem Unicode.derived_properties_follow_from_the_others`, `missing_values_are_those_of_the_files`, `values_that_contradict_each_other_are_refused`, `characters_have_the_extracted_values`, `cases_come_from_both_files`, `derived_values_are_what_the_others_make_of_them` | integration, conformance, proof, unit |
-| FR2 | `suite unicode/normalization` (each line of `NormalizationTest.txt`, every form of every column, and every code point that its part 1 does not list); `theorem Unicode.Database.composite_iff`; `theorem Unicode.Database.exclusions_are_three_kinds`; `theorem Unicode.Database.order_unique`; `theorem Unicode.Database.concatenate_eq`; `theorem Unicode.Database.isStreamSafe_streamSafe`; `theorem Unicode.NormalizationTest.basic_examples`; `theorem Unicode.NormalizationTest.nfkc_casefold_examples`; `theorem Unicode.NormalizationTest.syllable_blocks_are_as_defined`; `theorem Unicode.NormalizationTest.older_versions_examples` | conformance, proof |
+| FR2 | `suite unicode/normalization` (each line of `NormalizationTest.txt`, every form of every column, and every code point that its part 1 does not list); `theorem Unicode.Database.composite_iff`; `theorem Unicode.Database.exclusions_are_three_kinds`; `theorem Unicode.Database.order_unique`; `theorem Unicode.Database.concatenate_eq`; `theorem Unicode.Database.isStreamSafe_streamSafe`; `theorem Unicode.NormalizationTest.basic_examples`; `theorem Unicode.NormalizationTest.nfkc_casefold_examples`; `theorem Unicode.NormalizationTest.syllable_blocks_are_as_defined`; `theorem Unicode.NormalizationTest.older_versions_examples`; for strings: `theorem Unicode.isEquivalentTo_iff`, `theorem Unicode.isCompatibleWith_iff`, `theorem Unicode.TextTest.forms_of_strings`, `theorem Unicode.TextTest.equivalent_strings`, `theorem Unicode.TextTest.wrong_equivalences_are_refused` | conformance, proof |
 | FR3 | `TODO suite unicode/bidi` (both files); `TODO higher_level_protocols_cases` | conformance, unit |
 | FR4 | `TODO suite unicode/breaks` (the four files of line, grapheme, word and sentence breaks) | conformance |
 | FR5 | `TODO suite unicode/collation`; `TODO each_rule_and_setting_of_a_tailoring` | conformance, unit |
 | FR6 | `review: no table of the UCD outside subprojects/unicode/` | review |
-| FR7 | `theorem Unicode.DatabaseTest.versions_answer_side_by_side` | proof |
+| FR7 | `theorem Unicode.DatabaseTest.versions_answer_side_by_side`; `theorem Unicode.TextTest.versions_are_arguments` | proof |
 | FR8 | `TODO suite unicode/casing` (every code point against UnicodeData.txt and SpecialCasing.txt); `TODO special_casing_conditions` | conformance, unit |
 | FR9 | `TODO script_runs_cases`; `TODO arabic_marks_are_ordered` (the examples of UAX #53) | unit |
 | FR10 | `TODO suite unicode/emoji` | conformance |
@@ -111,7 +111,7 @@ Engines ship different versions of this data and tailor some of the algorithms, 
 | FR17 | `TODO suite unicode` (every suite above, for every version) | conformance |
 | FR18 | `review` | review |
 | FR19 | `TODO profiles_say_what_engines_do` | differential |
-| FR20 | `theorem Unicode.Database.normalize_normalize`; `theorem Unicode.Database.areEquivalent_iff`; `theorem Unicode.Database.isNormalized_of_quickCheck_yes`; `theorem Unicode.Database.isNormalized_of_quickCheck_no`; `theorem Unicode.Hangul.compose_iff`; `TODO theorem Unicode.Bidi.reorder_perm`; `TODO theorem Unicode.Collator.compare_total` | proof |
+| FR20 | `theorem Unicode.Database.normalize_normalize`; `theorem Unicode.Database.areEquivalent_iff`; `theorem Unicode.codePoints_normalize`, `theorem Unicode.normalize_normalize` (the same for strings), `theorem Unicode.TextTest.surrogates_are_no_characters`; `theorem Unicode.Database.isNormalized_of_quickCheck_yes`; `theorem Unicode.Database.isNormalized_of_quickCheck_no`; `theorem Unicode.Hangul.compose_iff`; `TODO theorem Unicode.Bidi.reorder_perm`; `TODO theorem Unicode.Collator.compare_total` | proof |
 | FR21 | `TODO xtask differential chromium --unicode` | differential |
 
 ## Decision log

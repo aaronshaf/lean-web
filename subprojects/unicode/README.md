@@ -6,60 +6,109 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 ## Use it from Lean
 
-How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Unicode`.
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Unicode`. Each block below is a whole file, and `-- …` has what a command prints.
 
-**Ask about characters and texts.** A text is a list of code points:
+`import Unicode.Text` has all of what is here, and `open Unicode` its names.
+
+**A property of a character** is a function of a version. `reference` is the newest one, Unicode 18.0.0:
 
 ```lean
-import Unicode.Normalization.Forms
-
+import Unicode.Text
 open Unicode
 
-/-- The code points of a text. -/
-def points (text : String) : List Nat := text.toList.map Char.toNat
+#eval reference.generalCategory 'é'
+-- Unicode.GeneralCategory.Ll
+#eval Named.names (reference.generalCategory 'é')
+-- ["Ll", "Lowercase_Letter"]
+#eval reference.script 'я'
+-- Unicode.Script.Cyrillic
+#eval reference.isAlphabetic 'я'
+-- true
+#eval reference.numericValue '½'
+-- some (1 : Rat)/2
+#eval reference.lineBreak '猫'
+-- Unicode.LineBreak.ID
+#eval ofCodePoints (reference.uppercaseMapping 'ß')
+-- "SS"
+```
 
-#eval reference.version
--- "18.0.0"
-#eval reference.generalCategory 0x41
--- Unicode.GeneralCategory.Lu
+There is a function for each of the 106 properties, with the name that Unicode gives it, and it takes any code point, as `reference.generalCategory 0xD800`. `property? "Script"` finds a property by a name that a program reads, and `Named.ofLooseName? Script "latin"` a value.
 
--- an e with an accent after it, composed, and é, decomposed
-#eval reference.normalize .nfc [0x65, 0x301]
--- [233]
-#eval reference.normalize .nfd (points "é")
--- [101, 769]
-#eval reference.normalize .nfkc (points "ﬁ")
--- [102, 105]
-#eval reference.areEquivalent false [0x65, 0x301] [0xE9]
+**The four normal forms** of a string, and whether two strings are the same by them:
+
+```lean
+import Unicode.Text
+open Unicode
+
+#eval "café".length
+-- 4
+#eval ("café".normalize .nfd).length
+-- 5
+#eval ("café".normalize .nfd).normalize .nfc == "café"
+-- true
+#eval "ﬁn".normalize .nfkc
+-- "fin"
+
+-- "é" as one character, and as an "e" with an accent
+#eval "\u00E9" == "e\u0301"
+-- false
+#eval "\u00E9".isEquivalentTo "e\u0301"
+-- true
+#eval "ﬁn".isEquivalentTo "fin"
+-- false
+#eval "ﬁn".isCompatibleWith "fin"
 -- true
 ```
 
-`reference` is the latest version of Unicode here, and `ofProfiles` is the one that browsers have. `edition? "17.0.0"` finds one by its number. There is a function for every property of the Character Database: `reference.canonicalCombiningClass`, `reference.decompositionType`, and so on, in `Unicode.Database`.
+Every string has its forms, so nothing can fail here. A text with surrogates, which JavaScript has and Lean's `String` can't have, is a list of code points: `reference.normalize .nfd [0xD800, 0xE9]`.
 
-**Prove something about it.** What is proved here holds for every text:
+**Another version of Unicode** is another argument. Those that are here answer side by side:
 
 ```lean
-import Unicode.Normalization.Data
-
+import Unicode.Text
 open Unicode
 
-/-- Bringing a text into form C twice is the same as once. -/
-example (text : List Nat) : reference.normalize .nfc (reference.normalize .nfc text) = reference.normalize .nfc text :=
-  Database.normalize_idempotent (by simp [reference, editions]) .nfc text
+#eval editions.map (·.version)
+-- ["17.0.0", "18.0.0"]
+
+-- the figure dash changed its class for line breaks
+#eval editions.map (·.lineBreak '\u2012')
+-- [Unicode.LineBreak.HH, Unicode.LineBreak.BA]
+#eval "é".normalize .nfd v17_0_0 == "é".normalize .nfd
+-- true
 ```
 
-**Not there yet:** bidirectional text, line breaking, segmentation into characters and words, and collation.
+**In a proof of your own:** what is said of the forms holds for every string, not only for those that somebody tried, and Lean's kernel has checked the data of each version for it. Here a table of users is asked by names in NFC, and whoever types an equivalent name finds the same user:
+
+```lean
+import Unicode.Text
+open Unicode
+
+def find (users : List (String × Nat)) (name : String) : Option Nat := users.lookup (name.normalize .nfc)
+
+theorem find_same (users : List (String × Nat)) {a b : String} (h : a.isEquivalentTo b = true) : find users a = find users b := by
+  rw [find, find, (isEquivalentTo_iff reference_mem a b .nfc rfl).1 h]
+
+-- And a form of a form is the same form.
+example (s : String) : (s.normalize .nfkd).normalize .nfkd = s.normalize .nfkd := normalize_normalize reference_mem s .nfkd
+```
+
+**What isn't here yet:** the case of whole texts, their division into clusters, words and sentences, line breaks, the order of bidirectional texts, collation and domain names; [the plan](specs/061-unicode/plan.md) has their order. The data for them are here already, as `reference.wordBreak` and `reference.bidiClass`. The names of characters, such as LATIN SMALL LETTER E, are left out on purpose, because nothing in a browser reads them ([spec 061](specs/061-unicode/spec.md) FR18).
+
+## What is in this folder
 
 - [Spec 061](specs/061-unicode/spec.md) says what it has to do, and which tests hold it to that.
 - Its [plan](specs/061-unicode/plan.md) says in which order, and what is done.
 - `lean/Unicode/` is its library, `Unicode`. It imports nothing but Lean's own library. The Character Database and normalization are there, in versions 17.0.0 and 18.0.0; the other algorithms come next.
 - `crates/unicode-tables` generates the database's tables from the files that Unicode publishes, and `crates/unicode-tests` has the suites, which read them once more.
-- `tests/` has what the suites are expected to do. `spec-data/` is for what is transcribed from a standard, once there is something: the texts of the annexes may not be published again, so they are only fetched.
+- `tests/` has what the suites are expected to do. The annexes are cited by the numbers of their sections and definitions, and none of their words are here ([spec 003](../../specs/003-repository-and-tooling/spec.md) FR14).
 
-To build it and to check it alone, from the root of the repository:
+## Checking
+
+To check it alone, from the root of the repository:
 
 ```
-cargo xtask build Unicode
 cargo xtask conformance unicode/database
+cargo xtask conformance unicode/normalization
 cargo xtask full-check --cycle --sub-project unicode
 ```

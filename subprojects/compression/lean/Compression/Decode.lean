@@ -44,6 +44,12 @@ structure Faithful (limits : Limits) (decode : ByteArray → Decoded ε) : Prop 
   /-- What is used is a part of the input. -/
   used : ∀ data, (decode data).used ≤ data.size
 
+/-- spec 062 FR4: when a stream is complete, what follows it changes nothing. -/
+theorem Faithful.append {limits : Limits} {decode : ByteArray → Decoded ε} (h : Faithful limits decode) {data : ByteArray}
+    (hd : (decode data).ended = .done) (more : ByteArray) : decode (data ++ more) = decode data := by
+  refine h.same (by rw [hd]; rfl) ?_
+  rw [ByteArray.extract_append, Nat.zero_sub, Nat.sub_eq_zero_of_le (h.used data), ByteArray.extract_same, ByteArray.append_empty]
+
 /-- A decoder that refuses whatever it is given, for something that it knows before, is faithful. -/
 theorem faithful_refusal (limits : Limits) (e : ε) : Faithful limits fun _ => ⟨.empty, 0, .error e⟩ where
   same h := nomatch h

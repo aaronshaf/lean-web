@@ -1,8 +1,30 @@
 /-!
-# Bytes of byte strings that are put together or taken apart
+# Byte strings
+
+How one is written down, and what is known of the bytes of those that are put together or taken apart.
 -/
 
 namespace Compression
+
+/-- The value of a hexadecimal digit. -/
+def digit? (c : Char) : Option Nat :=
+  if '0' ≤ c ∧ c ≤ '9' then some (c.toNat - 48)
+  else if 'a' ≤ c ∧ c ≤ 'f' then some (c.toNat - 87)
+  else if 'A' ≤ c ∧ c ≤ 'F' then some (c.toNat - 55)
+  else none
+
+/-- The bytes that pairs of hexadecimal digits stand for; white space between them does not count. -/
+def hex? (text : String) : Option ByteArray :=
+  go (text.toList.filter (!·.isWhitespace)) #[]
+where
+  go : List Char → Array UInt8 → Option ByteArray
+    | [], bytes => some ⟨bytes⟩
+    | [_], _ => none
+    | a :: b :: rest, bytes => do go rest (bytes.push (UInt8.ofNat (16 * (← digit? a) + (← digit? b))))
+
+/-- The bytes that pairs of hexadecimal digits stand for, written down: `hex "1f8b 0800"`. Other text is refused where it is
+written, for no proof of `isHex` is found then. -/
+def hex (text : String) (isHex : (hex? text).isSome := by decide +kernel) : ByteArray := (hex? text).get isHex
 
 theorem getElem!_append_left {a : ByteArray} (b : ByteArray) {i : Nat} (h : i < a.size) : (a ++ b)[i]! = a[i]! := by
   have : i < (a ++ b).size := by rw [ByteArray.size_append]; omega

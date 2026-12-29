@@ -3,6 +3,7 @@
 The Character Database, normalization, bidirectional text, breaks and collation. Spec [061](../../specs/061-unicode/spec.md).
 
 - `Unicode.Database` is where to begin: `reference.generalCategory 0x41`, a function for each property and each other file, for any version (`v18_0_0`, or by its role `reference` and `ofProfiles`), and properties and versions by their names.
+- `Unicode.Text` has all of it for Lean's `String` and `Char`: `"é".normalize .nfd`, `reference.generalCategory 'é'`, and the laws of the forms for strings.
 - `Unicode.Data` has the types that are no values of a property, and the loose matching of names; `Unicode.Property` a property as a value, with its names; `Unicode.Hangul` the arithmetic of the syllables.
 - `Unicode.Table` has the trees that everything is in, with the theorems about them. `Unicode.Gen` is generated: `cargo xtask gen` writes it.
 - `Unicode.Normalization.Forms` has the four forms (`reference.normalize .nfc text`) and all that UAX #15 builds on them; `Unicode.Combination` the kinds of characters that combine and their sequences.

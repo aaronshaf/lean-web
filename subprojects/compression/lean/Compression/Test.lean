@@ -14,6 +14,25 @@ def stream (fields : List (Nat × Nat)) : ByteArray :=
   let (n, size) := fields.foldr (fun (n, size) (rest, all) => (n + rest * 2 ^ size, size + all)) (0, 0)
   ⟨((List.range ((size + 7) / 8)).map fun i => (n / 2 ^ (8 * i)).toUInt8).toArray⟩
 
+/-- spec 062 FR6: bytes in hexadecimal digits, large or small, with white space between them; half a byte and other signs are
+none. -/
+theorem bytes_are_written_as_digits :
+    hex "1f8B 08\n00" = ⟨#[0x1F, 0x8B, 8, 0]⟩ ∧ hex "" = .empty ∧ hex? "1f8" = none ∧ hex? "1g" = none ∧ hex? "0x1f" = none := by
+  decide +kernel
+
+/-- What is shown of a result. -/
+def shown (d : Decoded Gzip.Error) : String := (repr d).pretty
+
+/-- spec 062 FR6: a result is shown with its output: as a text when it is one, and as numbers when it has bytes that no line
+shows. -/
+def results_are_shown : Bool :=
+  shown ⟨"Hello".toUTF8, 25, .done⟩ == "{ output := \"Hello\".toUTF8, used := 25, ended := Compression.End.done }" &&
+  shown ⟨⟨#[10, 65]⟩, 2, .needsInput⟩ == "{ output := [10, 65], used := 2, ended := Compression.End.needsInput }" &&
+  shown ⟨⟨#[0xFF]⟩, 1, .limit .ratio⟩ ==
+    "{ output := [255], used := 1, ended := Compression.End.limit (Compression.Limit.ratio) }"
+
+#guard results_are_shown
+
 /-- spec 062 FR2: the limits of a gzip file are those of all of it. After a member of nothing in 20 bytes, one of 1,033 zero
 bytes may have 10 for each byte of the file, and not for each of its own; and it may have what fits into the rest of the
 output. -/
