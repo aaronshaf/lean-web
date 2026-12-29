@@ -252,7 +252,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>{{= steps}}It attempts to change the bound value of the current binding of the identifier whose name is _N_ to the value _V_. A binding for _N_ normally already exists, but in rare cases it may not. If the binding is an immutable binding, a *TypeError* is thrown if _S_ is *true*.</dd>
+            <dd>{{= steps; issue descriptions-of-operations}}It attempts to change the bound value of the current binding of the identifier whose name is _N_ to the value _V_. A binding for _N_ normally already exists, but in rare cases it may not. If the binding is an immutable binding, a *TypeError* is thrown if _S_ is *true*.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -394,7 +394,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>{{= steps}}It determines if its associated binding object has a property whose name is _N_.</dd>
+            <dd>{{= steps; issue descriptions-of-operations}}It determines if its associated binding object has a property whose name is _N_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -762,7 +762,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>{{= steps}}It creates a new immutable binding for the name _N_ that is uninitialized. A binding must not already exist in this Environment Record for _N_. If _S_ is *true*, the new binding is marked as a strict binding.</dd>
+            <dd>{{= steps; issue descriptions-of-operations}}It creates a new immutable binding for the name _N_ that is uninitialized. A binding must not already exist in this Environment Record for _N_. If _S_ is *true*, the new binding is marked as a strict binding.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -794,7 +794,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>{{= steps}}It attempts to change the bound value of the current binding of the identifier whose name is _N_ to the value _V_. If the binding is an immutable binding and _S_ is *true*, a *TypeError* is thrown. A property named _N_ normally already exists but if it does not or is not currently writable, error handling is determined by _S_.</dd>
+            <dd>{{= steps sec-global-environment-records-setmutablebinding-n-v-s, sec-declarative-environment-records-setmutablebinding-n-v-s, sec-object-environment-records-setmutablebinding-n-v-s; issue descriptions-of-operations}}It attempts to change the bound value of the current binding of the identifier whose name is _N_ to the value _V_. If the binding is an immutable binding and _S_ is *true*, a *TypeError* is thrown. A property named _N_ normally already exists but if it does not or is not currently writable, error handling is determined by _S_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -810,7 +810,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>{{= steps}}It returns the value of its bound identifier whose name is _N_. If the binding is an uninitialized binding throw a *ReferenceError* exception. A property named _N_ normally already exists but if it does not or is not currently writable, error handling is determined by _S_.</dd>
+            <dd>{{= steps sec-global-environment-records-getbindingvalue-n-s, sec-object-environment-records-getbindingvalue-n-s, sec-declarative-environment-records-getbindingvalue-n-s; issue descriptions-of-operations}}It returns the value of its bound identifier whose name is _N_. If the binding is an uninitialized binding throw a *ReferenceError* exception. A property named _N_ normally already exists but if it does not or is not currently writable, error handling is determined by _S_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -944,7 +944,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>{{= steps}}It creates and initializes a mutable binding in the associated Object Environment Record. If a binding already exists, it is reused and assumed to be initialized.</dd>
+            <dd>{{= steps; issue descriptions-of-operations}}It creates and initializes a mutable binding in the associated Object Environment Record. If a binding already exists, it is reused and assumed to be initialized.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -1031,7 +1031,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>{{= steps}}It creates a new initialized immutable indirect binding for the name _N_. A binding must not already exist in _envRec_ for _N_. _N2_ is the name of a binding that exists in _M_'s Module Environment Record. Accesses to the value of the new binding will indirectly access the bound value of the target binding.</dd>
+            <dd>{{= steps; issue descriptions-of-operations}}It creates a new initialized immutable indirect binding for the name _N_. A binding must not already exist in _envRec_ for _N_. _N2_ is the name of a binding that exists in _M_'s Module Environment Record. Accesses to the value of the new binding will indirectly access the bound value of the target binding.</dd>
           </dl>
           <emu-alg>
             {{steps}}

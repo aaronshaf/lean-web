@@ -241,7 +241,7 @@
               <td>
                 *"{{cell}}"*
               </td>
-              <td>{{= steps sec-object-environment-records-hasbinding-n}}
+              <td>{{= steps sec-object-environment-records-hasbinding-n; issue descriptions-in-tables}}
                 An object valued property whose own and inherited property names are property names that are excluded from the `with` environment bindings of the associated object.
               </td>
             </tr>
@@ -1442,7 +1442,7 @@
               <td>
                 {{signature}}
               </td>
-              <td>{{= steps sec-ordinary-object-internal-methods-and-internal-slots-getprototypeof, sec-module-namespace-exotic-objects-getprototypeof, sec-proxy-object-internal-methods-and-internal-slots-getprototypeof}}
+              <td>{{= steps sec-ordinary-object-internal-methods-and-internal-slots-getprototypeof, sec-module-namespace-exotic-objects-getprototypeof, sec-proxy-object-internal-methods-and-internal-slots-getprototypeof; issue descriptions-in-tables}}
                 Determine the object that provides inherited properties for this object. A *null* value indicates that there are no inherited properties.
               </td>
             </tr>
@@ -1453,7 +1453,7 @@
               <td>
                 {{signature}}
               </td>
-              <td>{{= steps sec-ordinary-object-internal-methods-and-internal-slots-setprototypeof-v, sec-module-namespace-exotic-objects-setprototypeof-v, sec-immutable-prototype-exotic-objects-setprototypeof-v, sec-proxy-object-internal-methods-and-internal-slots-setprototypeof-v}}
+              <td>{{= steps sec-ordinary-object-internal-methods-and-internal-slots-setprototypeof-v, sec-module-namespace-exotic-objects-setprototypeof-v, sec-immutable-prototype-exotic-objects-setprototypeof-v, sec-proxy-object-internal-methods-and-internal-slots-setprototypeof-v; issue descriptions-in-tables}}
                 Associate this object with another object that provides inherited properties. Passing *null* indicates that there are no inherited properties. Returns *true* indicating that the operation was completed successfully or *false* indicating that the operation was not successful.
               </td>
             </tr>
@@ -1497,7 +1497,7 @@
               <td>
                 {{signature}}
               </td>
-              <td>{{= steps sec-ordinary-object-internal-methods-and-internal-slots-defineownproperty-p-desc, sec-array-exotic-objects-defineownproperty-p-desc, sec-string-exotic-objects-defineownproperty-p-desc, sec-arguments-exotic-objects-defineownproperty-p-desc, sec-typedarray-defineownproperty, sec-module-namespace-exotic-objects-defineownproperty-p-desc, sec-proxy-object-internal-methods-and-internal-slots-defineownproperty-p-desc}}
+              <td>{{= steps sec-ordinary-object-internal-methods-and-internal-slots-defineownproperty-p-desc, sec-array-exotic-objects-defineownproperty-p-desc, sec-string-exotic-objects-defineownproperty-p-desc, sec-arguments-exotic-objects-defineownproperty-p-desc, sec-typedarray-defineownproperty, sec-module-namespace-exotic-objects-defineownproperty-p-desc, sec-proxy-object-internal-methods-and-internal-slots-defineownproperty-p-desc; issue descriptions-in-tables}}
                 Create or alter the own property, whose key is _propertyKey_, to have the state described by _PropertyDescriptor_. Return *true* if that property was successfully created/updated or *false* if the property could not be created or updated.
               </td>
             </tr>
@@ -1508,7 +1508,7 @@
               <td>
                 {{signature}}
               </td>
-              <td>{{= steps sec-ordinary-object-internal-methods-and-internal-slots-hasproperty-p, sec-typedarray-hasproperty, sec-module-namespace-exotic-objects-hasproperty-p, sec-proxy-object-internal-methods-and-internal-slots-hasproperty-p}}
+              <td>{{= steps sec-ordinary-object-internal-methods-and-internal-slots-hasproperty-p, sec-typedarray-hasproperty, sec-module-namespace-exotic-objects-hasproperty-p, sec-proxy-object-internal-methods-and-internal-slots-hasproperty-p; issue descriptions-in-tables}}
                 Return a Boolean value indicating whether this object already has either an own or inherited property whose key is _propertyKey_.
               </td>
             </tr>
@@ -1541,7 +1541,7 @@
               <td>
                 {{signature}}
               </td>
-              <td>{{= steps sec-ordinary-object-internal-methods-and-internal-slots-delete-p, sec-arguments-exotic-objects-delete-p, sec-typedarray-delete, sec-module-namespace-exotic-objects-delete-p, sec-proxy-object-internal-methods-and-internal-slots-delete-p}}
+              <td>{{= steps sec-ordinary-object-internal-methods-and-internal-slots-delete-p, sec-arguments-exotic-objects-delete-p, sec-typedarray-delete, sec-module-namespace-exotic-objects-delete-p, sec-proxy-object-internal-methods-and-internal-slots-delete-p; issue descriptions-in-tables}}
                 Remove the own property whose key is _propertyKey_ from this object. Return *false* if the property was not deleted and is still present. Return *true* if the property was deleted or is not present.
               </td>
             </tr>
@@ -1581,7 +1581,7 @@
               <td>
                 {{signature}}
               </td>
-              <td>{{= Ecma.Terms.functionObject; steps sec-ecmascript-function-objects-call-thisargument-argumentslist, sec-built-in-function-objects-call-thisargument-argumentslist, sec-bound-function-exotic-objects-call-thisargument-argumentslist, sec-proxy-object-internal-methods-and-internal-slots-call-thisargument-argumentslist, sec-evaluatecall, sec-iscallable}}
+              <td>{{= Ecma.Terms.functionObject; steps sec-ecmascript-function-objects-call-thisargument-argumentslist, sec-built-in-function-objects-call-thisargument-argumentslist, sec-bound-function-exotic-objects-call-thisargument-argumentslist, sec-proxy-object-internal-methods-and-internal-slots-call-thisargument-argumentslist, sec-evaluatecall, sec-iscallable; issue descriptions-in-tables}}
                 Executes code associated with this object. Invoked via a function call expression. The arguments to the internal method are a *this* value and a List whose elements are the arguments passed to the function by a call expression. Objects that implement this internal method are <em>callable</em>.
               </td>
             </tr>
@@ -1592,7 +1592,7 @@
               <td>
                 {{signature}}
               </td>
-              <td>{{= Ecma.Terms.functionObject; steps sec-ecmascript-function-objects-construct-argumentslist-newtarget, sec-built-in-function-objects-construct-argumentslist-newtarget, sec-bound-function-exotic-objects-construct-argumentslist-newtarget, sec-proxy-object-internal-methods-and-internal-slots-construct-argumentslist-newtarget, sec-evaluatenew, sec-super-keyword-runtime-semantics-evaluation, sec-isconstructor}}
+              <td>{{= Ecma.Terms.functionObject; steps sec-ecmascript-function-objects-construct-argumentslist-newtarget, sec-built-in-function-objects-construct-argumentslist-newtarget, sec-bound-function-exotic-objects-construct-argumentslist-newtarget, sec-proxy-object-internal-methods-and-internal-slots-construct-argumentslist-newtarget, sec-evaluatenew, sec-super-keyword-runtime-semantics-evaluation, sec-isconstructor; issue descriptions-in-tables}}
                 Creates an object. Invoked via the `new` operator or a `super` call. The first argument to the internal method is a List whose elements are the arguments of the constructor invocation or the `super` call. The second argument is the object to which the `new` operator was initially applied. Objects that implement this internal method are called <em>constructors</em>. A function object is not necessarily a constructor and such non-constructor function objects do not have a [[Construct]] internal method.
               </td>
             </tr>

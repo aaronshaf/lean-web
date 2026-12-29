@@ -530,7 +530,7 @@
               <td>
                 {{type}}
               </td>
-              <td>{{= steps sec-parsemodule, sec-innermoduleevaluation, sec-async-module-execution-fulfilled, sec-async-module-execution-rejected}}
+              <td>{{= steps sec-parsemodule, sec-innermoduleevaluation, sec-async-module-execution-fulfilled, sec-async-module-execution-rejected; issue descriptions-in-tables}}
                 This field is initially set to ~unset~, and remains ~unset~ for fully synchronous modules. For modules that are either themselves asynchronous or have an asynchronous dependency, it is set to an integer that determines the order in which execution of pending modules is queued by <emu-xref href="#sec-async-module-execution-fulfilled"></emu-xref>. Once the pending module is successfully executed, the field is set to ~done~.
               </td>
             </tr>
@@ -599,7 +599,7 @@
               <td>
                 {{method}}
               </td>
-              <td>{{= steps sec-source-text-module-record-execute-module, sec-innermoduleevaluation, sec-execute-async-module}}
+              <td>{{= steps sec-source-text-module-record-execute-module, sec-innermoduleevaluation, sec-execute-async-module; issue descriptions-in-tables}}
                 It evaluates the module's code within its execution context. If this module has *true* in [[HasTLA]], then a PromiseCapability Record is passed as an argument, and the method is expected to resolve or reject the given capability. In this case, the method must not throw an exception, but instead reject the PromiseCapability Record if necessary.
               </td>
               <td>
@@ -655,7 +655,7 @@
               <td>
                 {{type}}
               </td>
-              <td>{{= steps sec-LoadRequestedModules, sec-InnerModuleLoading}}
+              <td>{{= steps sec-LoadRequestedModules, sec-InnerModuleLoading; issue descriptions-in-tables}}
                 It tracks the number of pending HostLoadImportedModule calls.
               </td>
             </tr>
@@ -775,7 +775,7 @@
               <dd>{{for}}</dd>
 
               <dt>description</dt>
-              <dd>{{= steps}}Evaluate transitions this module's [[Status]] from ~linked~ to either ~evaluating-async~ or ~evaluated~. The first time it is called on a module in a given strongly connected component, Evaluate creates and returns a Promise which resolves when the module has finished evaluating. This Promise is stored in the [[TopLevelCapability]] field of the [[CycleRoot]] for the component. Future invocations of Evaluate on any module in the component return the same Promise. (Most of the work is done by the auxiliary function InnerModuleEvaluation.)</dd>
+              <dd>{{= steps; issue descriptions-of-operations}}Evaluate transitions this module's [[Status]] from ~linked~ to either ~evaluating-async~ or ~evaluated~. The first time it is called on a module in a given strongly connected component, Evaluate creates and returns a Promise which resolves when the module has finished evaluating. This Promise is stored in the [[TopLevelCapability]] field of the [[CycleRoot]] for the component. Future invocations of Evaluate on any module in the component return the same Promise. (Most of the work is done by the auxiliary function InnerModuleEvaluation.)</dd>
             </dl>
 
             <emu-alg>
@@ -1605,7 +1605,7 @@
               <td>
                 {{type}}
               </td>
-              <td>{{= steps sec-static-semantics-exportentries, sec-static-semantics-exportentriesformodule, sec-parsemodule}}
+              <td>{{= steps sec-static-semantics-exportentries, sec-static-semantics-exportentriesformodule, sec-parsemodule; issue descriptions-in-tables}}
                 The ModuleRequest Record representing the |ModuleSpecifier| and import attributes of the |ExportDeclaration|. *null* if the |ExportDeclaration| does not have a |ModuleSpecifier|.
               </td>
             </tr>
@@ -1616,7 +1616,7 @@
               <td>
                 {{type}}
               </td>
-              <td>{{= steps sec-static-semantics-exportentries, sec-static-semantics-exportentriesformodule, sec-parsemodule}}
+              <td>{{= steps sec-static-semantics-exportentries, sec-static-semantics-exportentriesformodule, sec-parsemodule; issue descriptions-in-tables}}
                 The name under which the desired binding is exported by the module identified by [[ModuleRequest]]. *null* if the |ExportDeclaration| does not have a |ModuleSpecifier|. ~all~ is used for `export * as ns from "mod"` declarations. ~all-but-default~ is used for `export * from "mod"` declarations.
               </td>
             </tr>

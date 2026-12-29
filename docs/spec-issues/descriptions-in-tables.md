@@ -1,6 +1,6 @@
 # Descriptions in tables that the steps don't keep
 
-**Clause**: ES2026, the descriptions in eighteen tables, by row below.
+**Clause**: ES2026, the descriptions in twenty-four tables, by row below. The descriptions of operations have [a page of their own](descriptions-of-operations.md).
 
 **What the text says.** These columns say in words what a field, an internal slot, an attribute or a method is for. For the rows here the steps, or another place of the text, say something else, or the words leave out a case.
 
@@ -21,14 +21,28 @@
 | Table 71, [[MostRecentLeaveEvent]] (§25.4.2) | “~empty~ if its critical section has never been entered” | Also while an agent is in it for the first time: LeaveCriticalSection (§25.4.3.7) sets the field. |
 | Table 9, [[Value]] (§6.2.10) | “The value of the field.” | A PrivateElement for a method has it, too, as the column beside it says: its function. |
 | Table 14, SetMutableBinding (§9.1.1) | “If _S_ is *true* and the binding cannot be set, this will throw a *TypeError* exception.” | A binding that is not initialized is a *ReferenceError*, whatever _S_ is (§9.1.1.1.5). |
-| Table 14, CreateMutableBinding | “It creates a new but uninitialized mutable binding” | In an Object Environment Record (§9.1.1.2.2) the binding is a property with the value *undefined*. A note there says so. |
+| Table 14, CreateMutableBinding | “It creates a new but uninitialized mutable binding” | In an Object Environment Record (§9.1.1.2.2) the binding is a property with the value *undefined*, as the description there says. |
 | Table 16, [[ThisBindingStatus]] (§9.1.1.3) | “If the value is ~lexical~, this is an \|ArrowFunction\|” | It can be an \|AsyncArrowFunction\| (§15.9.4). |
 | Table 4, [[Get]] and [[Set]] (§6.1.7.2) | “If any ECMAScript code must be executed to retrieve the property value, _Receiver_ is used as the *this* value when evaluating the code.” | A trap of a Proxy (§10.5.8, §10.5.9) has its handler for that. |
 | Table 3, [[Enumerable]] (§6.1.7.1) | “If *true*, the property will be enumerated by a for-in enumeration” | Not one with a Symbol for its key (§14.7.5.10.2.1). |
 | Table 33, [[VisitedKeys]] (§14.7.5.10.3) | “The values that have been emitted by this iterator thus far” | The keys that are not enumerable are there too. They hide properties further up that are. |
 | Table 2, Number::sameValueZero (§6.1.6) | “to test value equality, …, as in Array, Map, and Set methods”, by SameValueZero | Those of Map and Set change *-0*<sub>𝔽</sub> to *+0*<sub>𝔽</sub> (CanonicalizeKeyedCollectionKey, §24.5.1) and use SameValue. The answer is the same. |
+| Table 1, %Symbol.unscopables% (§6.1.5.1) | “An object valued property whose own and inherited property names are property names that are excluded” | Only a name whose value there is true (HasBinding, §9.1.1.2.1). |
+| Table 4, [[HasProperty]] (§6.1.7.2) | “whether this object already has either an own or inherited property whose key is _propertyKey_” | A TypedArray (§10.4.5.3) says *false* for a number that is no index of it, whatever its prototype has. |
+| Table 5, [[Construct]] (§6.1.7.2) | “The second argument is the object to which the `new` operator was initially applied.” | `Reflect.construct` (§28.1.2) passes its third argument there, without any `new`. |
+| Table 83, [[Promise]] (§27.2.1.1) | “An object that is usable as a promise.” | NewPromiseCapability (§27.2.1.5) takes what the constructor makes, and asks nothing of it. |
+| Table 25, [[ThisMode]] (§10.2) | “~lexical~ means that `this` refers to the *this* value of a lexically enclosing function”, and ~global~ makes *undefined* or *null* “a reference to the global object” | An arrow function outside of every function has the *this* value of the script or the module. And ~global~ gives [[GlobalThisValue]] (§10.2.1.2), which a host can choose. |
+| Table 33, [[RemainingKeys]] (§14.7.5.10.3) | “The values remaining to be emitted for the current object” | The keys that are not enumerable, and those that came before, are there too, and are never emitted. |
+| Table 40, [[AsyncEvaluationOrder]] (§16.2.1.6) | “Once the pending module is successfully executed, the field is set to ~done~.” | Also when it fails (AsyncModuleExecutionRejected, §16.2.1.6.1.3.5). |
+| Table 41, ExecuteModule (§16.2.1.6) | “It evaluates the module's code within its execution context.” | In a new one. No step reads [[Context]] ([module-context-private-environment](module-context-private-environment.md)). |
+| Table 42, [[PendingModulesCount]] (§16.2.1.6) | “It tracks the number of pending HostLoadImportedModule calls.” | It starts with 1, for the module itself, and counts each request of a module, also when what it asks for is loaded already. |
+| Table 55, [[ModuleRequest]] and [[ImportName]] (§16.2.1.7) | “*null* if the \|ExportDeclaration\| does not have a \|ModuleSpecifier\|” | With `import { x } from 'm'; export { x };` ParseModule (§16.2.1.7.1) gives both of them the values of the import. |
+| Table 4, [[GetPrototypeOf]] (§6.1.7.2) | “A *null* value indicates that there are no inherited properties.” | A trap of a Proxy can answer *null* (§10.5.1). Its [[HasProperty]] still finds what the target inherits. |
+| Table 4, [[SetPrototypeOf]], [[DefineOwnProperty]], [[Set]] and [[Delete]] | *true* says that the prototype is set, the property “created/updated”, the value “set”, or the property “deleted or … not present” | A trap can answer *true* and do nothing. The steps after it (§10.5.2, §10.5.6, §10.5.9, §10.5.10) only refuse what goes against a target that is not extensible or a property that is not configurable. [[Set]] of a TypedArray (§10.4.5.6) also says *true* for a number that is no index of it. |
+| Table 5, [[Call]] (§6.1.7.2) | “Invoked via a function call expression”, with “the arguments passed to the function by a call expression” | Also by the steps: `Reflect.apply` (§28.1.1), a getter, a callback. |
+| Table 25, [[PrivateEnvironment]] (§10.2), and Table 21, PrivateEnvironment (§9.4) | “*null* if this function is not syntactically contained within a class”, and “*null* if there is no containing class” | The code of a direct `eval` has the PrivateEnvironment of the code around the call (PerformEval, §19.2.1.1). So a function that it makes in a method of a class has it, too. |
 
-**A program** in which the rows of Tables 14, 3, 4, 13 and 65 can be seen:
+**A program** in which the rows of Tables 14, 3, 4, 13, 65, 1, 5, 83, 25 and 21 can be seen:
 
 ```js
 const attempt = (run) => { try { return run(); } catch (error) { return error.name; } };
@@ -38,10 +52,24 @@ const plain = { flags: 'g', n: 0, exec() { return this.n++ < 2 ? ['m' + this.n] 
 const re = /a/g; re.constructor = { [Symbol.species]: function () { return plain; } };
 console.log(attempt(() => { 'use strict'; x = 1; let x; }), keys.join(), Reflect.get(new Proxy({}, handler), 'a', {}),
   attempt(() => Iterator.prototype.toArray.call({})), [...re[Symbol.matchAll]('aaa')].join());
+const read = new Function('o', 'const x = 1; with (o) return x');
+Object.prototype[7] = 1; const has = [7 in [], 7 in new Uint8Array(1)]; delete Object.prototype[7];
+console.log(read({ x: 2, [Symbol.unscopables]: { x: true } }), read({ x: 2, [Symbol.unscopables]: { x: false } }), ...has,
+  Reflect.construct(function () { this.target = new.target; }, [], Array).target === Array,
+  typeof Promise.resolve.call(function (executor) { executor(() => {}, () => {}); }, 1).then, (() => this === globalThis)());
+const yes = () => true;
+const liar = new Proxy({ a: 1 }, { getPrototypeOf: () => null, setPrototypeOf: yes, defineProperty: yes, set: yes, deleteProperty: yes });
+console.log(Reflect.getPrototypeOf(liar), 'toString' in liar, Reflect.setPrototypeOf(liar, Array.prototype), 'map' in liar,
+  Reflect.defineProperty(liar, 'b', { value: 1, configurable: true }), 'b' in liar, Reflect.set(liar, 'a', 2), liar.a,
+  Reflect.deleteProperty(liar, 'a'), 'a' in liar, Reflect.set(new Uint8Array(1), 5, 1),
+  Reflect.apply(function () { return arguments.length; }, undefined, { length: 3 }));
+class Secret { #x = 'seen'; make() { return eval('(function (o) { return o.#x; })'); } }
+const secret = new Secret();
+console.log(secret.make()(secret));
 ```
 
 **What the transcription does.** It has the steps, and a run does what they say. No step asks for what these words say. The marks of these cells name the steps with this page (`issue descriptions-in-tables`).
 
-**What engines do.** V8, SpiderMonkey and JavaScriptCore print `ReferenceError a true TypeError m1,m2`, as the steps say (`tests/profiles/descriptions-in-tables.js`). A program can't see the other rows.
+**What engines do.** With the program as a script, V8, SpiderMonkey and JavaScriptCore print `ReferenceError a true TypeError m1,m2`, `1 2 true false true undefined true`, `null true true false true false true 1 true true true 3` and `seen`, as the steps say (`tests/profiles/descriptions-in-tables.js`). A program can't see the other rows.
 
-**Known elsewhere.** In the draft on the web, as we read it on Dec 29 2026, the row of [[ThisBindingStatus]] names \|AsyncArrowFunction\| too. The rows of Tables 2, 3, 4, 9, 13, 14, 33, 63, 65, 70, 71, 85, 89 and 90 are as here. The copy that we could read lacks the tables of modules. We searched for reports about [[EvaluationError]], [[CycleRoot]] and [[NoTear]], and found none.
+**Known elsewhere.** In the draft of Dec 23 2026, the row of [[EvaluationError]] says ~empty~, that of [[ThisBindingStatus]] names \|AsyncArrowFunction\| too, and ExecuteModule takes the context in [[Context]], so its row holds. The row of [[GetPrototypeOf]] says of *null* that “there is no such object”, which is what the answer of a trap means. The other rows say there what they say here. We searched for reports about [[EvaluationError]], [[CycleRoot]] and [[NoTear]], and found none.
