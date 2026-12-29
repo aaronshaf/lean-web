@@ -119,7 +119,7 @@ From Dec 28 2026, five more agents work on the sub-projects of spec 060, alongsi
 7. **fonts** (lane fonts): `subprojects/fonts/` (spec 064).
 8. **raster-images** (lanes raster, images): `subprojects/raster/` first, then `subprojects/images/` (specs 065, 066).
 9. **crypto** (lane crypto): `subprojects/crypto/` (spec 063).
-10. **wasm** (lane wasm): `subprojects/wasm/`, and the JavaScript and Web APIs' bindings in `lean/Web/` and `lean/Node/` when the core runs (spec 016).
+10. **wasm** (lane wasm): `subprojects/wasm/`, the embedding operations, and what the steps of the JS API and the Web API call, which notation transcribes (spec 016).
 
 Their milestones (M14, M16–M18) started Dec 28 2026: these sub-projects import nothing of the JavaScript semantics, so they wait for none of the others. Since DEC-8 every subsystem milestone has started, and each sub-project agent takes the whole of its specs at once, horizontally (spec 060 FR11).
 ## The map
@@ -129,7 +129,7 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 | Subsystem | Specs | Agent now | Checkpoint |
 |---|---|---|---|
 | ECMA-262 | 010–015 | notation (transcription), machine (machine and exact model), parser (parser and test host), check (the host interface of spec 014) | M2 |
-| WebAssembly | 016 | wasm | M14 |
+| WebAssembly | 016 | wasm (the core language, the embedding operations and what the APIs call); notation (the JS API and the Web API, in its bulk pass) | M14 |
 | Intl | 017 | queue, 1st | M15 |
 | Web platform | 020 | notation (every text in bulk), check (the host's hooks, the page runner, and the readings of DOM, HTML and Web IDL, by construct as notation's pass lists them, read by notation) | M3, M9 |
 | Node | 021 | queue, 2nd | M4 |
@@ -143,8 +143,8 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 | Compression | 062 | compression-unicode | M16 |
 | Cryptography | 063 | crypto | M16 |
 | Fonts | 064 | fonts | M17 |
-| Raster | 065 | raster-images | M18 |
-| Images | 066 | raster-images, after raster | M18 |
+| Raster | 065 | raster-images (the exact functions, Skia's stages, formulas and tables); notation (the algorithms of HTML's canvas sections and of the CSS, Compositing, Filter Effects and SVG 2 texts, in its bulk pass) | M18 |
+| Images | 066 | raster-images, beside raster (the readers of tables of fields first) | M18 |
 | Shaders | 067 | queue, 7th | M19 |
 | Codecs | 068 | queue, 6th | M20 |
 | Network protocols | 069 | queue, 5th | M21 |
