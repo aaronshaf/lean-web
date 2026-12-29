@@ -7880,3 +7880,67 @@ latest = { page = "https://www.w3.org/standards/history/image-resource/", patter
 files = { "spec.html" = "https://www.w3.org/TR/2021/WD-image-resource-20210604/" }
 hash = "sha256:8111585c6e1964246294f75a3411d76457be4011bd953490ca993f5f46f92895"
 license = "W3C Software and Document License"
+
+[woff]
+title = "WOFF File Format 1.0"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/WOFF/", pattern = "-WOFF-{version}/" }
+
+[woff.versions.20121213]
+files = { "spec.html" = "https://www.w3.org/TR/2012/REC-WOFF-20121213/", "errata.html" = "https://www.w3.org/Fonts/REC-WOFF-20121213-errata.html" }
+hash = "sha256:252964cf36b2f254a35f582272e913a63249ece8d791859897c0914cb6a25b6e"
+license = "W3C Document License"
+
+[woff2]
+title = "WOFF File Format 2.0"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/WOFF2/", pattern = "-WOFF2-{version}/" }
+
+[woff2.versions.20240808]
+files = { "spec.html" = "https://www.w3.org/TR/2024/REC-WOFF2-20240808/" }
+hash = "sha256:e39779aa3cf35c329e924bfed138c0fd19c00116215e44ca872a83a8d1d7f56a"
+license = "W3C Software and Document License"
+
+[ift]
+title = "Incremental Font Transfer"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/IFT/", pattern = "-IFT-{version}/" }
+
+[ift.versions.20261013]
+files = { "spec.html" = "https://www.w3.org/TR/2026/CRD-IFT-20261013/" }
+hash = "sha256:ca856181a50f9dc8510437e84a75d5953b6e0e269ba5fdcd35461dbdb317a197"
+license = "W3C Software and Document License"
+
+# Lists of codes that ISO standards keep with their maintenance agencies, which publish them free.
+
+[iso-4217]
+title = "ISO 4217, codes for currencies: list one of its maintenance agency, SIX"
+used-by = ["coverage"]
+latest = { fixed = "the list as SIX publishes it, dated by its attribute Pblshd" }
+
+[iso-4217.versions.2026-09-17]
+files = { "list-one.xml" = "https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml" }
+hash = "sha256:da55a78c436d36fcfe0bcbc55c13f26d405a6d1c612be86058009e61211d804b"
+license = "the maintenance agency's (SIX), which publishes the list free"
+
+[iso-15924]
+title = "ISO 15924, codes for the names of scripts: the list of its registration authority, Unicode"
+used-by = ["coverage"]
+latest = { fixed = "the list as the registration authority publishes it, dated by its newest change" }
+
+[iso-15924.versions.2025-04-24]
+files = { "iso15924.txt" = "https://www.unicode.org/iso15924/iso15924.txt" }
+hash = "sha256:d4fc4e3cbcb4b7bf9bbb068b5ee90a2bc3b5835206f81d6a3b7287af86595595"
+license = "(c) ISO and Unicode, Inc.; free to read and copy under Unicode's terms of use"
+
+# Microsoft's Open Specifications: the one that HTTP's authentication with NTLM needs.
+
+[ms-nlmp]
+title = "[MS-NLMP]: NT LAN Manager (NTLM) Authentication Protocol"
+used-by = ["coverage"]
+latest = { page = "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-nlmp/b38c36ed-2804-4868-a9ff-8dd3182128e4", pattern = "%5bMS-NLMP%5d-{version}.docx" }
+
+[ms-nlmp.versions."261110"]
+files = { "MS-NLMP.pdf" = "https://winprotocoldocs-bhdugrdyduf5h2e4.b02.azurefd.net/MS-NLMP/%5bMS-NLMP%5d-261110.pdf" }
+hash = "sha256:7544f3bb0d1a2fd55953bb7a195f06769cd3688360d37b90a8238ea0ce7d6592"
+license = "Microsoft's Intellectual Property Rights Notice for Open Specifications Documentation, as the text says"

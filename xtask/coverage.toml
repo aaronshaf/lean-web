@@ -23,7 +23,7 @@
     "wasm-threads/proposals/threads",
     "wasm-wide-arithmetic/proposals/wide-arithmetic",
 ]
-"Intl" = ["ecma402", "rfc4647"]
+"Intl" = ["ecma402", "iso-4217", "rfc4647"]
 "Temporal" = ["tc39-temporal", "tzdb"]
 "Web platform" = [
     "dom",
@@ -133,7 +133,7 @@
     "x682",
     "x683",
 ]
-"Fonts" = ["cff", "opentype", "postscript"]
+"Fonts" = ["cff", "opentype", "postscript", "woff"]
 "Raster" = [
     "chromium-source",
     "compositing",
