@@ -1,6 +1,5 @@
 # The clauses with something that is not transcribed yet: algorithms, rules, early errors, grammars and
 # tables, by their number. `notation draft --write` writes this list, and `gen --check` checks it.
-sec-syntactic-grammar 1
 sec-weakref-execution 1
 sec-event-set 2
 sec-sharedatablockeventset 2
