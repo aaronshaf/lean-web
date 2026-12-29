@@ -11,6 +11,7 @@ use versions::{VersionSet, Versions};
 
 use crate::cli::Verdict;
 use crate::layout::Crate;
+use crate::reach::Differences;
 use crate::repo::{self, Repo};
 use crate::suites::Settings;
 use crate::tree::{Finding, Tree};
@@ -117,17 +118,24 @@ fn root(tree: &Tree, executable: &str) -> Result<Option<String>> {
     Ok(found.next().and_then(|table| text(table, "root")))
 }
 
-/// The suites that a landing runs: those whose executable the change reaches, and those of a changed crate, and of
+/// The suites that a landing runs: those whose executable the change reaches, those whose crate or inputs are other ones, and those of
 /// a sub-project whose `tests/` have changed; all of them when nothing says what the change reaches.
-pub fn of_plan(tree: &Tree, changed: &[String], reached: Option<&BTreeSet<String>>) -> Result<Vec<OwnSuite>> {
+pub fn of_plan(
+    tree: &Tree,
+    changed: &Differences,
+    reached: Option<&BTreeSet<String>>,
+) -> Result<Vec<OwnSuite>> {
     let Some(reached) = reached else { return all(tree) };
     let mut found = Vec::new();
     for suite in all(tree)? {
-        let is_own = |path: &String| {
-            path.starts_with(&suite.directory) || path.starts_with(&format!("{}tests/", suite.folder))
-        };
+        let tests = format!("{}tests/", suite.folder);
         let root = root(tree, &suite.entry.runner)?;
-        if root.is_some_and(|root| reached.contains(&root)) || changed.iter().any(is_own) {
+        if root.is_some_and(|root| reached.contains(&root))
+            || changed.crates.contains(&suite.package)
+            || changed.tools.contains("own_suites")
+            || changed.commands.contains(&format!("conformance {}", suite.name))
+            || changed.files.iter().any(|path| path.starts_with(&tests))
+        {
             found.push(suite);
         }
     }
@@ -296,22 +304,35 @@ pub mod tests {
     }
 
     /// spec 060 FR3, spec 004 FR10: a landing runs the suites that a change reaches: by the executable's modules, by
-    /// the crate, by the cases and expectations of the sub-project.
+    /// the crate and what it is built from, by an input that is another one, and by the cases and expectations of the sub-project.
     #[test]
     fn a_change_runs_the_suites_it_reaches() {
-        let of = |changed: &str, reached: &str| -> Vec<String> {
+        let of = |changed: &Differences, reached: &str| -> String {
             let reached = BTreeSet::from([reached.to_string()]);
-            let found = of_plan(&tree(), &[changed.to_string()], Some(&reached)).unwrap();
-            found.into_iter().map(|suite| suite.name).collect()
+            let found = of_plan(&tree(), changed, Some(&reached)).unwrap();
+            found.into_iter().map(|suite| suite.name).collect::<Vec<_>>().join(" ")
         };
-        assert_eq!(of("subprojects/crypto/lean/Crypto/Sha2.lean", "Crypto.Run.Main"), ["crypto/cavp"]);
-        assert!(of("subprojects/crypto/lean/Crypto/Rsa.lean", "Crypto.Rsa").is_empty());
-        for changed in ["crates/crypto-vectors/src/main.rs", "tests/expectations/cavp/latest.txt"] {
-            let changed = format!("subprojects/crypto/{changed}");
-            assert_eq!(of(&changed, "Crypto.Rsa"), ["crypto/cavp", "crypto/x509"], "{changed}");
-        }
-        assert!(of("subprojects/net/tests/a.txt", "Net.Dns").is_empty());
-        assert_eq!(of_plan(&tree(), &[], None).unwrap().len(), 2);
+        let file = |path: &str| Differences { files: vec![path.to_string()], ..Differences::default() };
+        let nothing = Differences::default();
+        assert_eq!(of(&nothing, "Crypto.Run.Main"), "crypto/cavp");
+        assert_eq!(of(&nothing, "Crypto.Rsa"), "");
+        assert_eq!(
+            of(&file("subprojects/crypto/tests/expectations/cavp/latest.txt"), "Crypto.Rsa"),
+            "crypto/cavp crypto/x509"
+        );
+        assert_eq!(of(&file("subprojects/net/tests/a.txt"), "Net.Dns"), "");
+        let of_crate =
+            Differences { crates: ["crypto-vectors".to_string()].into(), ..Differences::default() };
+        assert_eq!(of(&of_crate, "Crypto.Rsa"), "crypto/cavp crypto/x509");
+        let of_input = Differences {
+            commands: ["conformance crypto/x509".to_string()].into(),
+            ..Differences::default()
+        };
+        assert_eq!(of(&of_input, "Crypto.Rsa"), "crypto/x509");
+        // What runs them.
+        let of_tool = Differences { tools: ["own_suites".to_string()].into(), ..Differences::default() };
+        assert_eq!(of(&of_tool, "Crypto.Rsa"), "crypto/cavp crypto/x509");
+        assert_eq!(of_plan(&tree(), &nothing, None).unwrap().len(), 2);
     }
 
     /// spec 003 FR7, spec 002 FR13: a suite goes without an input that is not fetched and may be gone, and says so. One

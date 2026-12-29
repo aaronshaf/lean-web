@@ -3,6 +3,7 @@
 //! `Gen/` directories to what they write.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
 use std::process::Command;
 
 use anyhow::{Context as _, Result, bail, ensure};
@@ -68,7 +69,7 @@ pub fn sources(tree: &Tree) -> Vec<(String, String)> {
 }
 
 pub fn generate(repo: &Repo, args: &Args) -> Result<Verdict> {
-    let mut good = if args.flag("check") { check(repo)? } else { write(repo)? } == Verdict::Pass;
+    let mut good = if args.flag("check") { check(repo, None)? } else { write(repo)? } == Verdict::Pass;
     if args.flag("coverage") {
         for generator in generators(&Tree::load(repo)?)?.iter().filter(|g| g.transcribes) {
             good &= run(repo, generator, &["gen", "--coverage"])? == Verdict::Pass;
@@ -135,22 +136,61 @@ pub fn write(repo: &Repo) -> Result<Verdict> {
             return Ok(Verdict::Fail);
         }
     }
-    let modules = modules::load(repo)?;
-    for path in modules.iter().map(|m| m.path.as_str()).filter(|path| is_left_over(path, &generators)) {
-        std::fs::remove_file(repo.path(path)).with_context(|| format!("removing {path}"))?;
-        println!("{path}: removed, since no generator writes it");
-    }
+    remove_left_over(repo, &generators)?;
     Ok(Verdict::Pass)
 }
 
-/// Write everything, then have each generator check what is there: that writing it again gives the same
+/// How a generator is run in another tree.
+pub enum Program {
+    /// By that tree's own cargo, which builds it.
+    Built(Command),
+    /// One that is built.
+    There(PathBuf),
+}
+
+/// Have generators write in another tree, each with the directory that it writes, saying nothing; an error when one does not. What an
+/// earlier commit wrote there goes first: it can be what no generator writes now.
+pub fn write_there(
+    tree: &Repo,
+    generators: &[(String, String)],
+    program: &dyn Fn(&str) -> Program,
+) -> Result<()> {
+    for (package, writes) in generators {
+        let directory = tree.path(writes);
+        if directory.is_dir() {
+            std::fs::remove_dir_all(&directory).with_context(|| format!("removing {writes}"))?;
+        }
+        let mut command = match program(package) {
+            Program::Built(mut cargo) => {
+                cargo.args(["run", "--quiet", "--release", "--package", package, "--"]);
+                cargo
+            }
+            Program::There(path) => Command::new(path),
+        };
+        command.current_dir(&tree.root).arg("gen");
+        repo::output(&mut command)?;
+    }
+    Ok(())
+}
+
+fn remove_left_over(repo: &Repo, generators: &[Generator]) -> Result<()> {
+    let modules = modules::load(repo)?;
+    for path in modules.iter().map(|m| m.path.as_str()).filter(|path| is_left_over(path, generators)) {
+        std::fs::remove_file(repo.path(path)).with_context(|| format!("removing {path}"))?;
+        println!("{path}: removed, since no generator writes it");
+    }
+    Ok(())
+}
+
+/// Write everything, then have each generator, or each of these, check what is there: that writing it again gives the same
 /// bytes, and what else it promises. They do so at the same time, and each says what it has to say in one piece.
-pub fn check(repo: &Repo) -> Result<Verdict> {
+pub fn check(repo: &Repo, these: Option<&BTreeSet<String>>) -> Result<Verdict> {
     if write(repo)? == Verdict::Fail {
         return Ok(Verdict::Fail);
     }
     let mut wrong = Vec::new();
-    let generators = generators(&Tree::load(repo)?)?;
+    let mut generators = generators(&Tree::load(repo)?)?;
+    generators.retain(|generator| these.is_none_or(|these| these.contains(&generator.package)));
     let said: Vec<Result<(Verdict, String)>> = std::thread::scope(|scope| {
         let check = |generator| scope.spawn(move || said(repo, generator, &["gen", "--check"]));
         let running: Vec<_> = generators.iter().map(check).collect();

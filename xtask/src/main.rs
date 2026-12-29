@@ -30,8 +30,10 @@ mod own_suites;
 mod pin;
 mod processes;
 mod public_check;
+mod reach;
 mod replay;
 mod repo;
+mod second_tree;
 mod spec_check;
 mod specs;
 mod steps;
@@ -395,7 +397,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "full-check",
-        summary: "Everything that has to hold: for a landing, what the changed files ask for in xtask/landing.toml; in the cycle, all.",
+        summary: "Everything that has to hold: for a landing, what the change can affect, by xtask/landing.toml; in the cycle, all.",
         serves: &[Req(4, 10), Req(2, 10), Req(3, 6), Req(3, 11), Req(5, 3), Req(60, 3)],
         args: &[
             Arg::Flag { name: "landing", help: "the check before landing, in under five minutes" },

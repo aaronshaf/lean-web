@@ -37,3 +37,7 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 opt-level = 3
+
+# Every landing and every build runs the generators, which are built this way. A crate of theirs that has changed is compiled again in part.
+[profile.release]
+incremental = true

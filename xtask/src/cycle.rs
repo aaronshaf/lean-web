@@ -2,8 +2,8 @@
 //! what fails, the commit that broke it.
 
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::path::PathBuf;
+use std::process::Stdio;
 use std::time::Instant;
 
 use anyhow::{Context as _, Result, bail, ensure};
@@ -18,7 +18,7 @@ use crate::repo::{self, Repo};
 use crate::steps::{Ended, Steps};
 use crate::suites::{self, Settings};
 use crate::tree::Tree;
-use crate::{COMMANDS, differential, fetch, layout, own_comparisons, replay};
+use crate::{COMMANDS, differential, layout, own_comparisons, replay, second_tree};
 
 /// A command line, so that a check is the same here and on any other commit.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -451,25 +451,16 @@ struct Elsewhere<'a> {
 
 impl Elsewhere<'_> {
     fn open<'a>(repo: &'a Repo, set: &'a str) -> Result<Elsewhere<'a>> {
-        let tree = Repo { root: repo.path("target/cycle/tree") };
+        let tree = second_tree::open(repo, "target/cycle/tree")?;
         let logs = repo.path(LOGS);
         // The logs are of one search.
         let _ = std::fs::remove_dir_all(&logs);
         std::fs::create_dir_all(&logs).with_context(|| format!("creating {}", logs.display()))?;
-        if !tree.path(".git").exists() {
-            // What is left of one that was not finished.
-            let _ = std::fs::remove_dir_all(&tree.root);
-            repo::output(repo.command("git").args(["worktree", "prune"]))?;
-            let add = ["worktree", "add", "--quiet", "--force", "--detach"];
-            repo::output(repo.command("git").args(add).arg(&tree.root).arg("HEAD"))?;
-        }
         Ok(Elsewhere { repo, tree, logs, set })
     }
 
     fn go_to(&self, commit: &str) -> Result<()> {
-        repo::output(self.tree.command("git").args(["checkout", "--quiet", "--force", "--detach", commit]))?;
-        // Where the inputs cannot be found or brought, the probes say so.
-        let _ = fetch::lend(self.repo, &self.tree);
+        second_tree::go_to(self.repo, &self.tree, commit)?;
         self.run(&Line::xtask(&["fetch", "--versions", self.set]), commit)?;
         Ok(())
     }
@@ -486,31 +477,10 @@ impl Elsewhere<'_> {
         };
         let shown: Vec<&str> = first.iter().copied().chain(words.iter().map(String::as_str)).collect();
         std::io::Write::write_all(&mut log, format!("$ cargo {}\n", shown.join(" ")).as_bytes())?;
-        let mut command = plain_cargo(&self.tree.root);
+        let mut command = second_tree::cargo(&self.tree.root);
         command.args(shown).stdin(Stdio::null()).stdout(log.try_clone()?).stderr(log);
         Ok(line.ended(command.status().context("running cargo")?.code()))
     }
-}
-
-/// Cargo as a shell would start it in that tree. This program was itself started by cargo, which tells it so
-/// in the environment: the toolchain and the package are the commit's to say, and it builds in its own place.
-fn plain_cargo(directory: &Path) -> Command {
-    let mut command = Command::new("cargo");
-    command.current_dir(directory);
-    std::env::vars_os().map(|(name, _)| name).filter(|name| is_ours(&name.to_string_lossy())).for_each(
-        |name| {
-            command.env_remove(name);
-        },
-    );
-    command
-}
-
-/// Whether a variable is about this build, and not about the machine, as the proxy or cargo's home are.
-fn is_ours(name: &str) -> bool {
-    let exact =
-        ["CARGO", "CARGO_TARGET_DIR", "CARGO_PRIMARY_PACKAGE", "RUSTUP_TOOLCHAIN", "RUST_RECURSION_COUNT"];
-    let starts = ["CARGO_MANIFEST_", "CARGO_PKG_", "CARGO_BIN_", "CARGO_CRATE_"];
-    exact.contains(&name) || starts.iter().any(|start| name.starts_with(start))
 }
 
 #[cfg(test)]
@@ -646,20 +616,5 @@ mod tests {
         ] {
             assert_eq!(probe(wanted).judge(got), tried, "wanted {wanted:?}, got {got:?}");
         }
-    }
-
-    /// spec 004 FR10: what a commit is tried with is its own: this build's toolchain, package and place to
-    /// build do not reach it, and what the machine needs does.
-    #[test]
-    fn a_commit_is_tried_with_its_own_cargo() {
-        let gone = ["CARGO", "CARGO_TARGET_DIR", "CARGO_MANIFEST_DIR", "CARGO_PKG_NAME", "RUSTUP_TOOLCHAIN"];
-        assert!(gone.into_iter().all(is_ours));
-        let kept = ["CARGO_HOME", "CARGO_HTTP_PROXY", "CARGO_NET_GIT_FETCH_WITH_CLI", "RUSTUP_HOME", "PATH"];
-        assert!(!kept.into_iter().any(is_ours));
-        // Cargo says these to every test.
-        let command = plain_cargo(Path::new("/"));
-        let removed: Vec<_> =
-            command.get_envs().filter(|(_, value)| value.is_none()).map(|(name, _)| name).collect();
-        assert!(removed.contains(&std::ffi::OsStr::new("CARGO_MANIFEST_DIR")), "{removed:?}");
     }
 }

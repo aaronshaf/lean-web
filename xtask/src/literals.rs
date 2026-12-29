@@ -375,6 +375,12 @@ pub fn files_of_rust(program: &str) -> Vec<(usize, Option<String>)> {
     places.into_iter().map(named).collect()
 }
 
+/// The code of a program in Rust, without its tests, its comments and what is in its strings.
+pub fn code_of_rust(program: &str) -> String {
+    let code = split_rust(program).code;
+    blank(&code, &tests_of_rust(&code))
+}
+
 /// A text of which nobody knows the language, with what is between double quotes in one line as its literals.
 fn split_quotes(text: &str) -> parts::Split {
     let mut split = parts::Split { code: String::new(), comments: Vec::new(), literals: Vec::new() };

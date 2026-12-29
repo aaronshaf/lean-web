@@ -1,108 +1,87 @@
-# What a landing checks, by the files the change touches (spec 004 FR10): each changed file asks for
-# what every rule that matches it lists. In a pattern, `*` is any text without `/`, `**` any text.
-# A file that no rule matches fails the landing. Files, commits, specs and imports are always checked.
+# What a landing checks, by what the change makes different (spec 004 FR10). Files, commits, specs and imports are always checked.
+# A changed file that no rule names fails the landing.
 #
-# checks: `rust` = format, clippy and the tests of every crate;
-#         `gen`  = `cargo xtask gen --check`: the generated Lean, written twice, and what its generators
-#                  promise;
-#         `lean` = the build of libraries, the axioms of their theorems, and stock Lean's second look at the
-#                  modules that the change reaches (`replay`). For a change to a module, the libraries are those
-#                  with modules that import it, however indirectly; for one to the tools or the data of a
-#                  sub-project, the same for its own modules (spec 060 FR3); for any other file, every library;
-#         `test-knowledge` = `cargo xtask test-knowledge`: nothing of a test suite is in the libraries;
-#         `profiles` = `cargo xtask profiles`: what each profile and its engine print for tests/profiles.
-# reaches: modules. A rule is for a change to these too, and to whatever they import, however indirectly.
+# A rule asks for its checks when one of these is different:
+#   paths    a file; in a pattern, `*` is any text without `/`, and `**` any text
+#   crates   a crate, or what it is built from: a crate that it depends on, or a package from outside with another entry in Cargo.lock
+#   tools    a module of `cargo xtask`, or one that it names. Not what that one names: a change there that makes a check blind, and that
+#            no test of `cargo xtask` notices, is for the cycle to find. All the way down, a change to any tool would run everything
+#   inputs   an input that one of these commands reads, by its `used-by` in external.toml: another pin, or another one in versions.toml
+#   reaches  one of these modules, or a module that it imports, however indirectly
+#
+# checks: `rust`           format, clippy and the tests of every crate; those of `cargo xtask` run in every landing, for they read everything;
+#         `gen`            `cargo xtask gen --check` of every generator: the generated Lean, written twice, and what it promises;
+#         `lean-of-all`    every library built by both Leans, the axioms of every theorem, and `replay` of every module;
+#         `test-knowledge` nothing of a test suite is in the libraries;
+#         `profiles`       what each profile and its engine print for tests/profiles.
 # test262: slices to run; they are in tests/expectations/test262/latest.txt.
+#
+# Three things need no rule. The modules of Lean that the change reaches, by what imports what, are built by both Leans, their
+# theorems' axioms are looked at, and `replay` checks them again: from the committed modules that have changed, from the generated ones
+# that are not what the base's generators write, and from the entries of lakefile.toml that are other ones. A generator is checked when
+# its crate, its `spec-data/` or an input of `gen` is another one. And a suite of a sub-project runs when its executable, its crate, its
+# inputs, the `tests/` of its folder or what runs it (`own_suites`) are other ones.
 
-# Text: the checks that always run read it.
+# Text, which the checks that always run read.
 [[rule]]
 paths = ["**.md", "LICENSE", ".gitignore"]
 
 [[rule]]
-paths = ["**.rs", "crates/**.js", "**Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rustfmt.toml", ".cargo/config.toml"]
+paths = [
+  "xtask/**", "crates/**", "subprojects/*/crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rustfmt.toml",
+  ".cargo/config.toml",
+]
 checks = ["rust"]
 
 # Data that the tools and their tests read.
 [[rule]]
 paths = [
-  "external.toml", "versions.toml", "xtask/landing.toml", "xtask/public.toml", "xtask/coverage.toml", "xtask/lean/**",
-  "tests/expectations/**",
+  "external.toml", "versions.toml", "spec-data/**", "docs/engine-disagreements.md", "docs/spec-issues/**", "tests/profiles/**",
+  "tests/expectations/**", "subprojects/*/spec-data/**", "subprojects/*/tests/**",
 ]
 checks = ["rust"]
 
-# What generates Lean: the generators that xtask/src/generate.rs lists, what they read, and which
-# version of it.
+# Their own kinds of files, which need no more than what every change to them gets.
 [[rule]]
-paths = [
-  "crates/notation/**", "crates/unicode/**", "crates/versions/**", "spec-data/**",
-  "xtask/src/generate.rs", "external.toml", "versions.toml",
-]
-checks = ["gen", "lean"]
+paths = ["lean/**.lean", "subprojects/*/lean/**.lean", "lakefile.toml"]
 
-# What these checks are made of: a change to them runs them.
+# What the checks of Lean and of the generated Lean are made of: a change to them runs them on everything.
 [[rule]]
-paths = [
-  "crates/units/src/lean.rs", "xtask/src/axioms.rs", "xtask/src/gates.rs", "xtask/src/lake.rs", "xtask/src/lean.rs",
-  "xtask/src/modules.rs", "xtask/src/replay.rs", "xtask/src/repo.rs", "xtask/src/steps.rs", "xtask/src/stock.rs",
-  "xtask/src/text.rs",
-]
-checks = ["gen", "lean"]
+tools = ["generate"]
+checks = ["gen"]
 
 [[rule]]
-paths = [
-  "lean/**.lean", "subprojects/*/lean/**.lean", "lakefile.toml", "lake-manifest.json", "lean-toolchain",
-  "xtask/lean/**",
-]
-checks = ["lean"]
+paths = ["lean-toolchain", "lake-manifest.json", "docs/compiled-overrides.md", "xtask/lean/**", "xtask/src/gates.rs"]
+tools = ["axioms", "lake", "reach", "replay", "stock"]
+inputs = ["axioms", "compare-builds", "replay"]
+checks = ["lean-of-all"]
 
 # What a library says, written by hand or by a generator, and what it is compared with: the suites, our own tests
 # and the texts.
 [[rule]]
 paths = [
-  "lean/**.lean", "subprojects/*/lean/**.lean", "crates/notation/**", "crates/unicode/**", "spec-data/**",
-  "subprojects/*/crates/**", "subprojects/*/spec-data/**", "tests/**", "subprojects/*/tests/**", "external.toml",
-  "versions.toml", "xtask/literals.toml", "crates/units/src/lean.rs", "xtask/src/deps.rs", "xtask/src/lean.rs",
-  "xtask/src/literals.rs",
-  "xtask/src/test_knowledge.rs",
+  "lean/**.lean", "subprojects/*/lean/**.lean", "tests/**", "subprojects/*/tests/**", "xtask/literals.toml",
 ]
+tools = ["test_knowledge"]
+inputs = ["gen", "conformance **", "differential **"]
 checks = ["test-knowledge"]
 
+# The comparison with real engines, and what each profile prints.
 [[rule]]
-paths = ["xtask/literals.toml"]
-checks = ["rust"]
+paths = ["tests/profiles/**", "docs/engine-disagreements.md", "xtask/landing.toml"]
+crates = ["differential"]
+tools = ["differential"]
+inputs = ["differential node", "differential spidermonkey", "differential javascriptcore"]
+checks = ["profiles"]
 
-# The tools and the data of a sub-project, which its generated Lean comes from, and its own cases.
-[[rule]]
-paths = ["subprojects/*/crates/**", "subprojects/*/spec-data/**"]
-checks = ["rust", "gen", "lean"]
-
-[[rule]]
-paths = ["subprojects/*/tests/**"]
-checks = ["rust"]
-
-# Tests read the transcriptions too.
-[[rule]]
-paths = ["spec-data/**"]
-checks = ["rust"]
-
-# The comparison with real engines, whose grammar is data, and what each profile prints.
-[[rule]]
-paths = [
-  "crates/differential/**", "tests/profiles/**", "xtask/src/differential.rs", "docs/engine-disagreements.md",
-]
-checks = ["rust", "profiles"]
-
-# What a run of test262 goes through, and what the profiles print: the semantics, its parser and its test
-# host, by what the runner imports; what generates them and from what, the runners, and what is expected.
-# The slices are those of M1 (spec 006).
+# What a run of test262 goes through, and what the profiles print: the semantics, its parser and its test host, by what the runner
+# imports; the runner of the suites; and what is expected. The slices are those of M1 (spec 006).
 [[rule]]
 reaches = ["Run.Test262"]
-paths = [
-  "lakefile.toml", "lean-toolchain", "external.toml", "versions.toml", "spec-data/**",
-  "crates/conformance/**", "crates/notation/**", "crates/unicode/**", "crates/versions/**",
-  "xtask/src/gates.rs", "xtask/src/generate.rs", "xtask/src/lake.rs", "xtask/src/suites.rs",
-  "xtask/landing.toml", "tests/expectations/test262/**",
-]
+paths = ["xtask/src/gates.rs", "xtask/landing.toml", "tests/expectations/test262/**"]
+crates = ["conformance"]
+tools = ["suites"]
+inputs = ["conformance test262"]
 checks = ["profiles"]
 test262 = [
   "built-ins/Promise/prototype/then",

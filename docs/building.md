@@ -18,7 +18,7 @@ cargo xtask fetch
 cargo xtask full-check --landing
 ```
 
-`fetch` brings the inputs that some command reads into `external/`, each checked against its hash in `external.toml`. `full-check --landing` runs what the changed files ask for in `xtask/landing.toml`, and everything in it when nothing changed since `origin/main`.
+`fetch` brings the inputs that some command reads into `external/`, each checked against its hash in `external.toml`. `full-check --landing` runs what the change can affect: it compares with where the branch left `origin/main`, says what is different, and runs what `xtask/landing.toml` asks for then, or everything in it when nothing has changed. The first time it builds the generators of that commit too, in `target/landing/base`.
 
 ## While working
 
@@ -44,7 +44,7 @@ cargo xtask full-check --landing
 What a browser has besides JavaScript is in `subprojects/`, a folder for each part, with its own specs, libraries, data and tests, and each can be built and checked without the rest ([spec 060](../specs/060-sub-projects/spec.md)). `cargo xtask build Unicode`, `cargo xtask axioms Unicode` and `cargo xtask replay Unicode` are for one library, and `cargo xtask full-check --cycle --sub-project unicode` is everything there is to check in one folder.
 
 - The commands that look at the whole repository find what is in the folders: `spec-check`, `files`, `deps`, `gen`, `spec-data`, `axioms` and `replay`. A new spec needs its line in `specs/README.md`.
-- A landing builds the libraries with modules that the change reaches, by what imports what, and checks the axioms of their theorems. So a change to a sub-project asks for nothing of the others, unless they import what changed.
+- A landing builds the libraries with modules that the change reaches, by what imports what, and checks the axioms of their theorems. So a change to a sub-project asks for nothing of the others, unless they import what changed. A generator that writes the same as before reaches no module, and a new library in `lakefile.toml` reaches only its own.
 - A crate goes into the sub-project's `crates/`, and says in its `Cargo.toml` what the tools need to know, so that nothing outside of the folder changes. The first crate of any sub-project adds `"subprojects/*/crates/*"` to the members in the root's `Cargo.toml`, which `files` asks for.
 - A crate whose program generates Lean says where it writes, from the folder of the sub-project. It is called as `<package> gen` and `<package> gen --check`:
 
