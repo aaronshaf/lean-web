@@ -47,8 +47,8 @@
 //!   becomes
 //!     [+In] B
 //! ```
-//! The number at the end is made of what stands there, so that a grammar need not be written down whose terms do not let us
-//! (`places.rs`).
+//! The number at the end is made of what stands there, so that nothing of a text has to be here whose words must not be (`places.rs`). A
+//! step can have one as well, `step 7 #cbf29ce484222325`, with `becomes` right after it.
 
 use std::collections::BTreeSet;
 
@@ -62,6 +62,7 @@ use crate::file::{self, Item, Kind};
 use crate::grammar::{self, Alternatives, Production};
 use crate::parse;
 use crate::places;
+use crate::print;
 use crate::term::{Line, SEVERAL, Term};
 
 /// Something that is generated differently from how the standard writes it.
@@ -107,11 +108,19 @@ struct Step {
     item: String,
     /// The place of the step: `[3, 1]` is step 3.a.
     path: Vec<usize>,
-    written: Line,
+    written: Written,
     /// What takes its place, a step or several.
     becomes: Vec<Line>,
     /// Whether only the line is another one, and the steps under it stay.
     keeps: bool,
+}
+
+/// The step that is there.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Written {
+    Line(Line),
+    /// A number that is made of it, as the notation prints it.
+    Number(String),
 }
 
 /// Read the corrections of an edition.
@@ -185,7 +194,9 @@ fn one(lines: &[&str]) -> Result<Correction> {
         let change = Change::LeavesOut(item.to_string());
         return Ok(Correction { name, clause: clause.to_string(), change });
     }
-    let path = field(2, "  step ")?.split('.').map(str::parse).collect::<Result<_, _>>()?;
+    let place = field(2, "  step ")?;
+    let (path, number) = place.split_once(" #").map_or((place, None), |(path, number)| (path, Some(number)));
+    let path = path.split('.').map(str::parse).collect::<Result<_, _>>()?;
     let becomes = lines.iter().position(|line| *line == "  becomes").context("no `becomes`")?;
     let steps = |lines: &[&str]| -> Result<(Vec<Line>, bool)> {
         let lines: Vec<&str> = lines.iter().copied().filter(|line| !line.trim().is_empty()).collect();
@@ -200,11 +211,20 @@ fn one(lines: &[&str]) -> Result<Correction> {
         ensure!(!steps.is_empty(), "no step");
         Ok((steps, false))
     };
-    let (mut written, keeps) = steps(&lines[3..becomes])?;
-    ensure!(written.len() == 1, "one step is corrected, and here are {}", written.len());
-    let (becomes, kept) = steps(&lines[becomes + 1..])?;
-    ensure!(keeps == kept, "`…` in one of the two steps only");
-    let written = written.remove(0);
+    let below = &lines[3..becomes];
+    let (becomes, keeps) = steps(&lines[becomes + 1..])?;
+    let written = match number {
+        Some(number) => {
+            ensure!(below.is_empty(), "a step with a number is not written down");
+            Written::Number(number.to_string())
+        }
+        None => {
+            let (mut written, kept) = steps(below)?;
+            ensure!(written.len() == 1, "one step is corrected, and here are {}", written.len());
+            ensure!(keeps == kept, "`…` in one of the two steps only");
+            Written::Line(written.remove(0))
+        }
+    };
     let change = Change::Step(Box::new(Step { item: item.to_string(), path, written, becomes, keeps }));
     Ok(Correction { name, clause: clause.to_string(), change })
 }
@@ -382,8 +402,23 @@ impl Correction {
             steps = &mut steps.get_mut(at - 1).with_context(|| format!("no step {path:?}"))?.body;
         }
         let step = steps.get_mut(last - 1).with_context(|| format!("no step {path:?}"))?;
-        let same = step.step == written.step && (*keeps || step.body == written.body);
-        ensure!(same, "the standard has something else at step {path:?}: {:?}", step.step);
+        match written {
+            Written::Line(written) => {
+                let same = step.step == written.step && (*keeps || step.body == written.body);
+                ensure!(same, "the standard has something else at step {path:?}: {:?}", step.step);
+            }
+            Written::Number(number) => {
+                let shown = {
+                    let one = if *keeps { Line::of(step.step.clone()) } else { step.clone() };
+                    let mut out = String::new();
+                    print::lines(&[one], 4, &mut out);
+                    out
+                };
+                let there = places::number_of(&shown);
+                let place = path.iter().map(usize::to_string).collect::<Vec<_>>().join(".");
+                ensure!(there == *number, "step {place} has the number {there}, and not {number}:\n{shown}");
+            }
+        }
         match becomes.as_slice() {
             [one] if *keeps => step.step = one.step.clone(),
             [one] => (step.step, step.body) = (one.step.clone(), one.body.clone()),
@@ -398,7 +433,6 @@ mod tests {
     use super::*;
     use crate::alternatives::Alternatives;
     use crate::lean::Writer;
-    use crate::print;
 
     /// spec 010 FR7, spec 003 FR15: every correction in the repository is about the step it quotes, and has a page that
     /// explains it.
@@ -457,6 +491,30 @@ mod tests {
         let error = corrected(block, &other, "    return x\n");
         let error = format!("{:#}", error.expect_err("the steps under it are others"));
         assert!(error.contains("something else at step [1]"), "{error}");
+    }
+
+    /// spec 010 FR7, FR10: a step of a text whose words are not here is named by a number, which is made of the notation of what stands there:
+    /// of the line alone when the steps under it stay.
+    #[test]
+    fn a_step_is_named_by_a_number() {
+        let block = "    if x is \"\" then\n      set x = \"a\"\n      return x\n";
+        let of = |number: &str, becomes: &str| {
+            let text = format!("correction x\n  in sec-a F\n  step 1 #{number}\n  becomes\n{becomes}");
+            let part = part(&format!("clause sec-a\n\n  operation F(x: String): String\n{block}"));
+            let parts = parse(&text).and_then(|corrections| apply(vec![part], &corrections));
+            parts.map(|parts| file::show(&parts[0].clauses)).map_err(|e| format!("{e:#}"))
+        };
+        let (whole, line) = (places::number_of(block), places::number_of("    if x is \"\" then\n"));
+        assert!(of(&whole, "    return x\n").expect("it is that step").ends_with(": String\n    return x\n"));
+        let kept = of(&line, "    if x is not \"\" then …\n").expect("it is that line");
+        assert!(kept.ends_with(&block.replace("is", "is not")), "{kept}");
+        let error = of(&line, "    return x\n").unwrap_err();
+        assert!(
+            error.contains(&format!("step 1 has the number {whole}, and not {line}:\n{block}")),
+            "{error}"
+        );
+        let error = of(&format!("{whole}\n    return x"), "    return x\n").unwrap_err();
+        assert!(error.contains("a step with a number is not written down"), "{error}");
     }
 
     /// spec 010 FR7: `…` changes a line and leaves the steps under it; without it, they are a part of the step.
