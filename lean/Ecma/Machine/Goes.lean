@@ -62,6 +62,12 @@ theorem goes_past {x r skip : Nat} (hf : fetch P a pc = some ⟨p, .next x r ski
     GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1 + skip) L dst :: below) σ :=
   .one fun h m => by rw [step_at hf]; simp only [exec, nextOf, hr]; rfl
 
+theorem goes_such {x r skip : Nat} {t : Test} {o : Sought} {L' : Locals M} (hf : fetch P a pc = some ⟨p, .nextSuch x r t skip⟩)
+    (hs : seekNext ⟨P, below, cx, ag⟩ t x r mostInAStep L σ = .ok (o, L') σ') :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ
+      (.alg a (match o with | .found => pc + 1 | .nothing => pc + 1 + skip | .more => pc) L' dst :: below) σ' :=
+  .one fun h m => by rw [step_at hf]; simp only [exec, hs]; cases o <;> rfl
+
 theorem goes_assert {t : Test} (hf : fetch P a pc = some ⟨p, .assert t⟩) (ht : test ⟨P, below, cx, ag⟩ L t σ = .ok true σ') :
     GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1) L dst :: below) σ' :=
   .one fun h m => by rw [step_at hf]; simp only [exec, ht]; rfl

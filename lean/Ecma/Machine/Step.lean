@@ -407,6 +407,13 @@ def nextOf (x r skip : Nat) (σ : M.Store) (rest : Value M) : StepResult M H :=
   | some none => .next ⟨.alg alg (pc + 1 + skip) L dst :: fs, cx, ag, σ, h, k⟩
   | none => stopHere alg pc L dst fs cx ag h k p (.stuck n%"not a List") σ
 
+/-- `nextSuch` -/
+def nextFound (skip : Nat) : Res M (Sought × Locals M) → StepResult M H
+  | .ok (.found, L) σ => .next ⟨.alg alg (pc + 1) L dst :: fs, cx, ag, σ, h, k⟩
+  | .ok (.nothing, L) σ => .next ⟨.alg alg (pc + 1 + skip) L dst :: fs, cx, ag, σ, h, k⟩
+  | .ok (.more, L) σ => .next ⟨.alg alg pc L dst :: fs, cx, ag, σ, h, k⟩
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
 /-- `search` -/
 def searched (what : Search) (d x : Nat) : Res M (Option (Value M)) → StepResult M H
   | .ok found σ => match what.answer found with
@@ -434,6 +441,7 @@ def exec (H : HostOps M) (h : H.State) (E : Env M) (σ : M.Store) : Instr → St
   | .loop back => .next ⟨.alg alg (pc - back) L dst :: fs, cx, ag, σ, h, k⟩
   | .branch t skip => branchOn alg pc L dst fs cx ag h k p skip (test E L t σ)
   | .next x r skip => nextOf alg pc L dst fs cx ag h k p x r skip σ (local? L r)
+  | .nextSuch x r c skip => nextFound alg pc L dst fs cx ag h k p skip (seekNext E c x r mostInAStep L σ)
   | .search what d x xs c =>
     searched alg pc L dst fs cx ag h k p what d x (find E L what c x (allElements (eval E L (.elements xs) σ)))
   | .assert t => assertThat alg pc L dst fs cx ag h k p (test E L t σ)

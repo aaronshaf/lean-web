@@ -1137,6 +1137,33 @@ theorem childNodes_are_children (E : Env M) (L : Locals M) (args : List Exp) (σ
       · next he => cases he; rfl
       · next he => cases he
 
+/-- How many elements of a List one step looks at that asks a question about each. So a step never takes long, however long a List is, and how many
+steps a run takes says how much it does. -/
+def mostInAStep : Nat := 1024
+
+/-- What came of a look for the next element for which a condition holds. -/
+inductive Sought where
+  /-- It is in the local `x`. -/
+  | found
+  /-- There is none among those that were left. -/
+  | nothing
+  /-- There is none among those that the step looked at, and more are left. -/
+  | more
+deriving DecidableEq, Repr
+
+/-- Takes elements out of the local `r`, `most` at most, each into `x`, up to the first for which the condition holds. -/
+def seekNext (E : Env M) (c : Test) (x r : Nat) : (most : Nat) → Locals M → M.Store → Res M (Sought × Locals M)
+  | 0, L, σ => .ok (.more, L) σ
+  | most + 1, L, σ => match (local? L r).visit with
+    | some (some (v, rest)) =>
+      let L := setLocal (setLocal L r rest) x v
+      match test E L c σ with
+      | .ok true σ => .ok (.found, L) σ
+      | .ok false σ => seekNext E c x r most L σ
+      | .fail why σ => .fail why σ
+    | some none => .ok (.nothing, L) σ
+    | none => .fail (.stuck n%"not a List") σ
+
 /-- The locals after a search. -/
 def setFound (L : Locals M) (x : Nat) : Option (Value M) → Locals M
   | some v => setLocal L x v

@@ -137,6 +137,9 @@ inductive Instr where
   | branch (c : Test) (skip : Nat)
   /-- Take the next element out of the local `rest` and put it in `x`; skip when there is none. -/
   | next (x rest : Nat) (skip : Nat)
+  /-- Take elements out of the local `rest`, each into `x`, up to the first for which `c` holds; skip when there is none. One step looks at
+  `mostInAStep` of them at most, and is taken again when more are left. -/
+  | nextSuch (x rest : Nat) (c : Test) (skip : Nat)
   /-- Look for an element of the List `xs`, in the local `x`, and put the answer in the local `dst`; `x` has the element that was
   found. A condition with calls in it is not here: a search for that is a loop. -/
   | search (what : Search) (dst x : Nat) (xs : Exp) (c : Test)

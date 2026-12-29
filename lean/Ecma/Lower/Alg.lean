@@ -545,6 +545,31 @@ def loopOf (p : StepPath) (head : List Instr) (enter : (skip : Nat) → List Ins
   ops p (head ++ enter) ++ inLoop body.length body ++
     ops p [.loop (head.length + enter.length + body.length)]
 
+/-- "For each _x_ of the elements that are left, do": they are in the local `rest`, and `body` is done for one after the other. -/
+def eachLeft (p : StepPath) (x rest : Nat) (body : List Op) : List Op :=
+  loopOf p [] (fun skip => [.next x rest skip]) body
+
+/-- "For each _x_ of the elements that are left, do: if `t`, then `yes`". One step can ask that of one element after the other, up to the first for
+which it holds (`Instr.nextSuch`). This does what `eachLeft` does (`Ecma.Lower.such_is_each`). -/
+def eachSuch (p d : StepPath) (x rest : Nat) (t : Test) (yes : List Op) : List Op :=
+  ops d [.nextSuch x rest t (yes.length + 1)] ++ inLoop yes.length yes ++ ops p [.loop (yes.length + 1)]
+
+/-- The question of a loop whose body only asks one and calls nothing for it: where that step is, the condition, and the code of what is done when it
+holds. When it doesn't, the body is over. -/
+def question? : List Op → Option (StepPath × Test × List Op)
+  | .line ⟨d, .branch t skip⟩ :: yes => match Nat.beq skip yes.length with
+    | true => some (d, t, yes)
+    | false => none
+  | _ => none
+
+/-- "For each _x_ of `xs`, do": the elements that are left are in the local `rest`. A loop over the child nodes of a Parse Node takes them one by one,
+also when it asks one question: compiled code takes the walks of an operation over a tree in one go, and knows them by their steps
+(`Ecma.Machine.Walk`). -/
+def forEachOf (p : StepPath) (x rest : Nat) (xs : Exp) (body : List Op) : List Op :=
+  ops p [.eval rest (elementsOf xs)] ++ match elementsOf xs, question? body with
+    | .childNodes _, _ | _, none => eachLeft p x rest body
+    | _, some (d, t, yes) => eachSuch p d x rest t yes
+
 /-- The lines of an algorithm. A jump that is in no loop is an error of the transcription. -/
 def linesOf : List Op → List Line
   | [] => []
@@ -791,9 +816,7 @@ def lowerStep (c : Ctx) : Step → L (List Op)
   | .forEach p x xs body, s => match lowerExpr c xs s with
     | (q, s) => match temp c s with
       | (rest, s) => match lowerSteps c body s with
-        | (body, s) =>
-          (ops p (q.code ++ [.eval rest (elementsOf q.result)]) ++
-            loopOf p [] (fun skip => [.next (c.slot (.alias x)) rest skip]) body, s)
+        | (body, s) => (ops p q.code ++ forEachOf p (c.slot (.alias x)) rest q.result body, s)
   | .return_ p e, s => match lowerExpr c e s with
     | (q, s) => match c.wrap && !isMarked e with
       | true => (ops p (q.code ++ [.ret (.asCompletion q.result)]), s)
