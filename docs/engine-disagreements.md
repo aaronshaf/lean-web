@@ -90,3 +90,18 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `third-private-accessor` | a class has a private name once, or once for a getter and once for a setter (§15.7.1) | takes a third entry when it is an accessor again: `get #a() {} set #a(v) {} get #a() {}` |
 | `symbol-that-is-a-key` | a symbol that is the key of a property is live (§9.9.2) | lets it go: a WeakRef of it is empty, and the property is still there |
 | `general-category-of-everything` | `Any`, `ASCII` and `Assigned` are no values of General_Category (§22.2.1.1) | takes `\p{gc=Any}` and the like |
+
+## The text format of WebAssembly
+
+What its two parsers do otherwise than the core specification, or than each other: the reference interpreter at the commit of the W3C draft of Dec 11 2026, and the shell of SpiderMonkey 162.0.2. V8 and JavaScriptCore have no such parser. The specification is meant with its corrections ([DIFFERENCES.md](../DIFFERENCES.md#webassembly)), and the generated Lean does as it says. All seen on Dec 29 2026; the programs come with the runner of the core suite (spec 016 FR8).
+
+| What | What the specification says | Reference interpreter | SpiderMonkey |
+|---|---|---|---|
+| A plus sign before an integer that needs its highest bit: `(i32.const +4294967295)` | refuses it: a number with a sign is below 2^31 | reads it | reads it |
+| Two parameters of one name where there is no body: `(tag (param $x i32) (param $x i32))`, or the same in an import | refuses it: “the parameters do not contain duplicate identifiers” | reads it | reads it |
+| A local with a name in a function whose type is not there, or is no function type: `(func (type 4) (local $x i32))` | refuses it: nothing says which index the local has | refuses it | reads it, and it is not valid |
+| An operand that is not folded: `(drop i32.const 0)` | the grammar derives it, and the prose has only “nested folded instructions” | refuses it | reads it |
+| A segment of functions inside of a table: `(table funcref (elem $f))` | its type is `(ref func)` | that of the table | `(ref func)` |
+| An annotation in which another one has an empty id, `(@x (@""))`, or in which a dollar sign has no name after it, `(@x $)` and `(@x $"")` | reads them | refuses them | reads them |
+| An annotation with an id in quotation marks and no space after it: `(@"x"y)` | reads it | reads it | refuses it |
+| A text with nothing in it | a module without anything | the same | refuses it |

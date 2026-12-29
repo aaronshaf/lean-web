@@ -2,17 +2,22 @@
 
 Lane: wasm. Each task names the requirements it serves and the test that shows it; its number is its name, and not its place in the order. "The source" is the core specification's SpecTec text, "the document" its prose with the formulas the source is spliced into.
 
-**The order** is by what each step unlocks in the whole of the texts, and each step takes a construct everywhere at once (spec 002 FR18). The numbers are a first count of Dec 29 2026; `cargo xtask coverage` will have them (spec 004 FR25).
+**The order**, agreed with the coordinator on Dec 29 2026 after vjeux's words of 12:56 (spec 006 DEC-9): WebAssembly to complete, each step for the whole of its texts at once (spec 002 FR18). The Lean comes from the text: generated where the text is formal, and written from its sentences, which it quotes, where it is prose (spec 060 FR12). Each step also reads the paragraphs of the chapters that it is about. The sizes are those of that day; `cargo xtask coverage WebAssembly` has them now.
 
-| Step | Tasks | What it unlocks |
-|---|---|---|
-| there | 1, 2, 4, and of 6 every grammar | 919 of the 997 definitions of the source |
-| first | 5: every function that the document defines in its prose | 78 definitions; then all 997 are in Lean |
-| second | the rest of 6, and 7, 8, 9: the parser, the decoder, the validator and the machine, for every instruction at once | the 260 files of the core suite, about 65,500 commands |
-| third | 13: the 36 operations of the embedding appendix, and what else the steps of the JS API and the Web API call | the 113 algorithms of these two texts, which notation transcribes |
-| fourth | 3: the round trip | a check of the 1,873 places where the document quotes the source |
-| beside them | 12, 11, 10: threads, the other proposals, and the engines' profiles | 13 texts, not counted yet |
-
+| Step | Tasks | What it has to do | Size |
+|---|---|---|---|
+| there | 1, 2, 4, and of 6 every grammar, with the corrections | the source in Lean | 919 of its 997 definitions |
+| 1 | 5 | the functions that the document defines in its chapter on numerics, and a comparison of those that the source has too | 78 and 43 |
+| 2 | 7 | the decoder, with the theorem that it accepts exactly what the grammar derives | 170 grammars, 707 productions |
+| 3 | 6 | the text parser and the reader of scripts, with the same theorem | 258 grammars, 898 productions |
+| 4 | 8 | the validator, with its theorem, and the algorithm of the appendix | 265 rules, 57 units |
+| 5 | 9 | the machine and instantiation, with their theorem | 245 rules |
+| 6 | 6 to 9 | the core suite, with every failure explained, and the reference interpreter beside it | 260 files, about 62,900 assertions |
+| 7 | 10, 13 | the embedding interface, the limits, custom sections and names | 36 operations, 64 limits, 24 units |
+| 8 | 13 | the JavaScript API and the Web API, with their suites | 110 and 3 algorithms, 142 files of tests |
+| 9 | 3 | the round trip against the published pages | 1,873 quoted places |
+| 10 | 4 | what only the document has: rules, formulas and requirements, and the rest of its paragraphs | 152 units; 1,298 paragraphs in all chapters |
+| 11 | 12, 11, 10 | the proposals that a pinned engine has on by default, for that engine's profile, threads first (DEC-4 of the spec) | 7 texts |
 
 1. **The pinned input** (FR1, FR8; spec 003 FR7). `wasm` in `external.toml`: the specification's repository at the commit its latest published draft was built from (version `20261211`, the W3C Candidate Recommendation Draft of December 11 2026), with the source, the document, the core test suite and the official tool's own expected outputs; and, with task 3, the published pages of that same commit. Nothing of it is copied into the repository. Shown by `cargo xtask fetch`.
 2. **A reader of SpecTec** (FR1), `crates/spectec`: its lexical structure, its grammar, and its elaboration into the internal language, where every notation is resolved, every variable has its type and every coercion is written out. Shown by `cargo xtask gen --check`: our internal form of the whole source, printed, equals byte for byte the 11,886 lines the official tool prints for it (`crates/wasm-gen`, which is not a port, compares them).
@@ -50,7 +55,7 @@ Tasks 5 to 9 are each done for the whole language at once, never a chapter or an
 - **Corrections of the source** (DEC-8 of the spec) are in `spec-data/wasm/20261211/corrections.txt`, each with its lines before and after. `source.rs` makes the changes before the reader reads the files, so that a correction goes through everything that the source goes through; `official.rs` compares the source without them.
   - A module is a sequence of declarations, `Tdecldots_(I, J)`, some of which stand for several. `J` has the declarations before each, so an inline export names its function by its index, `x = |J.FUNCS|`. The source has a fresh identifier there instead, which no grammar can say of its own text.
   - `Wasm.Test.Corrections` has a derivation, or a proof that there is none, for each of the 37 places that the corrections change. Leaving out one place at a time was tried for all of them on Dec 29 2026: either a theorem fails, or the reader refuses what is left.
-  - The modules of the pages in `docs/spec-issues/` were read by SpiderMonkey's shell and by the reference interpreter of the same commit, which was built for that outside of the repository. Both also read every short text: white space, comments and annotations of at most six signs out of nine, and numbers of at most five out of 15, beside a recognizer that follows the corrected grammars. As the suite's runner comes, the interpreter becomes a differential test (FR8), and the parser in Lean takes the recognizer's place.
+  - The modules of the pages in `docs/spec-issues/` were read by SpiderMonkey's shell and by the reference interpreter of the same commit, which was built for that outside of the repository. Both also read every short text: white space, comments and annotations of at most six signs out of nine, and numbers of at most five out of 15, beside a recognizer that follows the corrected grammars. Where the two differ, from the source or from each other, is in `docs/engine-disagreements.md` (spec 004 FR26). As the suite's runner comes, the interpreter becomes a differential test (FR8), and the parser in Lean takes the recognizer's place.
 - **What the source leaves open** is a parameter of whatever uses it: `P : Choices` has `$ND` and the choices of relaxed operations (`$R_fmadd`), and `H : Host` what host functions do (`$hostcall`).
 - **By hand** is `$utf8single`, whose clauses only say of which bytes a character is the number: it is Lean's own encoder, with the theorem that the clauses, which are generated too, hold of nothing else.
 
@@ -70,7 +75,7 @@ What holds it to the source, besides reading:
   - Of types, and of functions that compute, it only sees that they are there. Examples hold the functions, and types are read.
   - The other side was measured in the reading of Dec 29 2026: of 47,536 single changes in the source, held against the unchanged text, the check saw all but 4,451, and these say the same as before, but for lengths such as `(x+)*`. The source has none; the generator stops at one now.
 - **Clause by clause** (`Gen/Clauses.lean`): for each function where one clause can lead to the next, what becomes of every clause is a list, `Spec.<f>_tried`, and Lean proves that the function is what the first clause gives that applies (`Wasm/Tried.lean`). So the order of the clauses and what an undefined premise does are stated once, and not once for each function.
-- `Wasm.Test.Language` has small derivations of typing, steps and the binary format, and `Wasm.Test.Text` of the text format, and what cannot be derived. `Wasm.Test.TextReading` has what the reader of the text format's grammars expected of them, written without looking at the generator. `Wasm.Test.Corrections` has what the corrections change.
+- `Wasm.Test.Language` has small derivations of typing, steps and the binary format, and `Wasm.Test.Text` of the text format, and what cannot be derived. `Wasm.Test.TextReading` has what the reader of the text format's grammars expected of them, written without looking at the generator. `Wasm.Test.Corrections` has what the corrections change, and `Wasm.Test.TwoMeanings` which texts have two meanings.
 - `Wasm.Test.Strength` has a wrong version that each named theorem refuses (spec 005 FR13).
 
 The official evaluator is made for what the types of the source need, and stops or errs on some things that functions do. Ours differs in seven places, each marked in `crates/spectec/src/eval.rs` and with a test that fails without it: what is computed for each element is computed after its variables have values; content that is no tuple can be checked, and a field is checked by its own type; an optional value matches an optional pattern; an iteration over an optional value gives an optional one; a function given as an argument gets its name in the clause, and not the other way round; and a case that a smaller type has not is no value of it. For the examples it also stops where it is open whether an earlier clause applies, at a call with an argument that is undefined, and at sequences of more than 4,096 elements. The printed internal form stays the official tool's.
@@ -78,7 +83,7 @@ The official evaluator is made for what the types of the source need, and stops 
 What is not there yet, and stops with its name:
 
 - **78 functions that the document defines in its prose** (`hint(builtin)`): integers and floating-point numbers, conversions, vectors' lanes, bytes of values, and two on sequences. Until tasks 5 and 9 write them, each is a constant without a value (`opaque`) of the type that the source says, so that a theorem can say nothing about what it computes.
-- **What the document says of the text format and no grammar does**, with the parser of task 6: that a token is the longest match, that `;;` and `(;` start a comment wherever they stand (in an annotation the grammar can take them for reserved signs, too), that the keywords are the words in the grammars, that every other token is reserved, which space is between tokens, what a fresh identifier is, that abbreviations are expanded in the order in which they appear, that a type use without an index stands for the smallest index of its type, and that such a type comes to the end of the module if it is not there.
+- **What the document says of the text format and no grammar does**, with the parser of task 6: that a token is the longest match, that `;;` and `(;` start a comment wherever they stand (in an annotation the grammar can take them for reserved signs, too), that the keywords are the words in the grammars, that every other token is reserved, which space is between tokens, what a fresh identifier is, that abbreviations are expanded in the order in which they appear, that a type use without an index stands for the smallest index of its type, and that such a type comes to the end of the module if it is not there. And which meaning is meant where the grammars give two (`Wasm.Test.TwoMeanings`): `select` without `result` is the instruction without types, a block without a type has no result and not the index of a type, a line comment ends with its line, and the operands of a folded instruction are folded.
 - **The length of `list` and `name`, below 2^32,** which the source has as a side condition. It would be about values of the types being defined, so it is in none of them. It becomes a predicate, `WellFormed`, which the decoder and the parser are proved to give; until then the generated types have values that the source excludes.
 - **The document's notation** (files `X.*`, 30 definitions) shows how the document writes grammars and rules, and defines nothing.
 
