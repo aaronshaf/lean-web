@@ -20,7 +20,7 @@ struct Edge {
 /// The content of the dictionary for the frames that are about one. The beginnings of it are dictionaries of raw content too.
 const DICTIONARY: &[u8] = b"ABCDEFGHIJKLMNOP";
 
-const EDGES: [Edge; 67] = [
+const EDGES: [Edge; 73] = [
     // Frame_Content_Size (§3.1.1.1.4), with a window of 1 KiB: the reference decoder sees at once that there is more when the
     // size is at most that of the window, two blocks and 64 bytes, which is 3,136, and otherwise after the last block.
     Edge {
@@ -316,6 +316,33 @@ const EDGES: [Edge; 67] = [
         name: "header-of-3-and-no-byte-to-repeat",
         frame: "28b52ffd00001d00000d0000",
         says: Err("error.literalsEnd"),
+    },
+    // That byte is asked for before the size is looked at, which is more than Block_Maximum_Size here.
+    Edge {
+        name: "nothing-to-repeat-too-often",
+        frame: "28b52ffd0000150000f5ff",
+        says: Err("error.literalsEnd"),
+    },
+    // Six frames of fonts, who read the decoder and broke it in ways that nothing here noticed. A magic number that begins as a
+    // skippable frame's and goes on as the other one's (§3.1.1, §3.1.2), and the unused bit of a header (§3.1.1.1.1.3).
+    Edge { name: "half-of-each-magic-number", frame: "50b52ffd000009000061", says: Err("error.magic") },
+    Edge { name: "the-unused-bit", frame: "28b52ffd103809000061", says: Ok(1) },
+    // Weights whose sum no single one more makes a power of 2 (§4.2.1).
+    Edge {
+        name: "weights-that-lack-two-more",
+        frame: "28b52ffd00383d000012c00081130300",
+        says: Err("error.weights"),
+    },
+    // The largest literals length code, alone in its table (§3.1.1.3.2.1.1), and 254 sequences, the most that take two bytes.
+    Edge {
+        name: "the-largest-code-alone",
+        frame: "28b52ffd00386500000d0010610154230000000001",
+        says: Ok(65_539),
+    },
+    Edge {
+        name: "254-sequences",
+        frame: "28b52ffd00382000006162636445000000fe005400000001",
+        says: Ok(96_772),
     },
     // Distributions of one symbol, which the text does not allow (§4.1.1) and the reference decoder takes, and of two.
     Edge {

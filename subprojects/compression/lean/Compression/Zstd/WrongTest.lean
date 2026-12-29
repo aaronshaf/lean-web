@@ -105,4 +105,12 @@ def evenSteps (size free : Nat) : (fuel position : Nat) → Nat
 theorem wrong_searches_are_refused : FindsFreeCells nextFree ∧ ¬ FindsFreeCells evenSteps :=
   ⟨a_free_cell_is_found, fun h => absurd (h (log := 5) (free := 1) (Nat.le_refl _) Nat.one_pos 1) (by decide +kernel)⟩
 
+/-- A value in as many bits as the largest one has, without the values that take one bit less. -/
+def wholeField (most : Nat) : Reader Error Nat := .number (most.log2 + 1)
+
+/-- spec 005 FR13, spec 062 FR11: of the values from 0 to 157, the text's example, it gives 255. -/
+theorem wrong_values_are_refused : GivesPossible readValue ∧ ¬ GivesPossible wholeField :=
+  ⟨a_value_is_possible, fun h => absurd (h (most := 157) (by decide) (data := ⟨#[0xFF]⟩) (pos := 0) (value := 255) (pos' := 8)
+    (by decide +kernel)) (by decide)⟩
+
 end Compression.Zstd.WrongTest

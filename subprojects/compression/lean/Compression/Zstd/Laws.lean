@@ -505,10 +505,14 @@ theorem repeats (rules : Rules) (dictionary : Dictionary) :
 
 /-! ## Values of a distribution -/
 
+/-- What a reader of values gives is one of those that are possible. -/
+def GivesPossible (read : (most : Nat) → Reader Error Nat) : Prop :=
+  ∀ {most : Nat}, most ≠ 0 → ∀ {data : ByteArray} {pos value pos' : Nat}, read most data pos = .ok value pos' → value ≤ most
+
 /-- spec 062 FR11: a value is one of those that are possible. So no symbol "makes the cumulated total go above (1 <<
 Accuracy_Log)" (§4.1.1): one with the value `v` has `v - 1` points, and up to `left + 1` are possible (`readPoints`). -/
-theorem a_value_is_possible {most : Nat} (h0 : most ≠ 0) {data : ByteArray} {pos value pos' : Nat}
-    (h : readValue most data pos = .ok value pos') : value ≤ most := by
+theorem a_value_is_possible : GivesPossible readValue := by
+  intro most h0 data pos value pos' h
   unfold readValue at h
   dsimp only at h
   have hlow := Nat.log2_self_le h0
