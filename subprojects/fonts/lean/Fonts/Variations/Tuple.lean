@@ -1,3 +1,4 @@
+import Fonts.Gen.Tuple
 import Fonts.Table.Head
 import Fonts.Variations.Region
 import Fonts.Variations.Space
@@ -9,35 +10,6 @@ Where a font keeps the deltas of all points of a glyph (`gvar`), or of the value
 numbers of the points that move, and how far each one does (`otvarcommonformats#tuple-variation-store`). -/
 
 namespace Fonts
-
-/-- A place in the variation space. -/
-record Tuple (axisCount : Nat) in "otvarcommonformats" "Tuple record" where
-  coordinates : F2DOT14[axisCount]
-
-/-- What the deltas of one region begin with. `tupleIndex` says whether the peak is here or among the tuples that the
-glyphs share, whether the region has its own start and end, and whether the deltas have their own numbers of points. -/
-record TupleVariationHeader (axisCount : Nat) in "otvarcommonformats" "TupleVariationHeader" where
-  variationDataSize : uint16
-  tupleIndex : uint16
-  peakTuple : Tuple(axisCount) if (tupleIndex / 0x8000 = 1)
-  intermediateStartTuple : Tuple(axisCount) if (tupleIndex / 0x4000 % 2 = 1)
-  intermediateEndTuple : Tuple(axisCount) if (tupleIndex / 0x4000 % 2 = 1)
-
-/-- The deltas of a glyph. -/
-record GlyphVariationData (axisCount : Nat) in "otvarcommonformats" "GlyphVariationData header" where
-  tupleVariationCount : uint16
-  dataOffset : Offset16
-  tupleVariationHeaders "tupleVariationHeaders[tupleVariationCount]" :
-    each TupleVariationHeader(axisCount)[tupleVariationCount % 0x1000]
-
-/-- The table `cvar`. -/
-record Cvar (axisCount : Nat) in "cvar" "'cvar' table header" where
-  majorVersion : uint16
-  minorVersion : uint16
-  tupleVariationCount : uint16
-  dataOffset : Offset16
-  tupleVariationHeaders "tupleVariationHeaders[tupleVariationCount]" :
-    each TupleVariationHeader(axisCount)[tupleVariationCount % 0x1000]
 
 /-! ## Packed numbers -/
 
@@ -54,8 +26,8 @@ def readPackedPoints (b : Bytes) (offset : Nat) : Read (Option (Array Nat) × Na
     if points.size ≥ count then break
     let control ← b.u8 offset
     offset := offset + 1
-    let words := control ≥ 0x80
-    for _ in [0:min (control % 0x80 + 1) (count - points.size)] do
+    let words := has control PointRun.POINTS_ARE_WORDS
+    for _ in [0:min ((control &&& PointRun.POINT_RUN_COUNT_MASK) + 1) (count - points.size)] do
       last := last + (← if words then b.u16 offset else b.u8 offset)
       offset := offset + if words then 2 else 1
       points := points.push last
@@ -69,11 +41,11 @@ def readPackedDeltas (b : Bytes) (offset count : Nat) : Read (Array Int × Nat) 
     if deltas.size ≥ count then break
     let control ← b.u8 offset
     offset := offset + 1
-    let run := min (control % 0x40 + 1) (count - deltas.size)
-    if control ≥ 0x80 then
+    let run := min ((control &&& DeltaRun.DELTA_RUN_COUNT_MASK) + 1) (count - deltas.size)
+    if has control DeltaRun.DELTAS_ARE_ZERO then
       deltas := deltas ++ Array.replicate run 0
     else
-      let words := control ≥ 0x40
+      let words := has control DeltaRun.DELTAS_ARE_WORDS
       for _ in [0:run] do
         deltas := deltas.push (← if words then b.i16 offset else b.i8 offset)
         offset := offset + if words then 2 else 1
@@ -114,16 +86,16 @@ def readTupleVariations (b : Bytes) (count dataOffset : Nat) (headers : Array Tu
     (sharedTuples : Elems Tuple) : Read (Array TupleVariation) := do
   let mut offset := dataOffset
   let mut shared : Option (Array Nat) := none
-  if count / 0x8000 = 1 then (shared, offset) ← readPackedPoints b offset
+  if has count TupleVariationCount.SHARED_POINT_NUMBERS then (shared, offset) ← readPackedPoints b offset
   let mut all := Array.emptyWithCapacity headers.size
   for h in headers do
     all := all.push {
       peak := ← match h.peakTuple with
         | some peak => pure peak
-        | none => sharedTuples.get (h.tupleIndex % 0x1000)
+        | none => sharedTuples.get (h.tupleIndex &&& TupleIndex.TUPLE_INDEX_MASK)
       ends? := h.intermediateStartTuple.bind fun start => h.intermediateEndTuple.map (start, ·)
       data := ← b.sub offset h.variationDataSize
-      shared := if h.tupleIndex / 0x2000 % 2 = 1 then none else some shared }
+      shared := if has h.tupleIndex TupleIndex.PRIVATE_POINT_NUMBERS then none else some shared }
     offset := offset + h.variationDataSize
   return all
 
@@ -143,36 +115,6 @@ end TupleVariation
 
 /-! ## The table `gvar` -/
 
-/-- Where the deltas of a glyph are, and how it is stored: half of it, in the short format. -/
-structure GlyphVariationOffset where
-  offset : Nat
-  long : Bool
-deriving Inhabited
-
-/-- How such an offset is stored: bit 0 of the flags says that it is long. -/
-def GlyphVariationOffset.shape (flags : Nat) : Shape GlyphVariationOffset :=
-  if flags % 2 = 1 then Offset32.map (⟨·, true⟩) else Offset16.map (⟨2 * ·, false⟩)
-
-/-- What is stored. -/
-def GlyphVariationOffset.tree (o : GlyphVariationOffset) : Tree :=
-  if o.long then .number "Offset32" 4 o.offset else .number "Offset16" 2 (o.offset / 2 : Nat)
-
-/-- The table `gvar`. -/
-record Gvar in "gvar" "'gvar' header" where
-  majorVersion : uint16
-  minorVersion : uint16
-  axisCount : uint16
-  sharedTupleCount : uint16
-  sharedTuplesOffset : Offset32
-  glyphCount : uint16
-  flags : uint16
-  glyphVariationDataArrayOffset : Offset32
-  glyphVariationDataOffsets : "Offset16 or Offset32" GlyphVariationOffset(flags)[glyphCount + 1]
-
-/-- The tuples that the glyphs share. -/
-record SharedTuples (axisCount sharedTupleCount : Nat) in "gvar" "Shared tuples array" where
-  sharedTuples : Tuple(axisCount)[sharedTupleCount]
-
 /-- The variations of a font's glyphs. -/
 structure GlyphVariations where
   bytes : Bytes
@@ -188,8 +130,8 @@ def Font.glyphVariations? (f : Font) : Read (Option GlyphVariations) := do
   sameAxes axisCount header.axisCount
   -- the number of glyphs is that of the font (`gvar/'gvar' header:2`)
   unless header.glyphCount = (← f.numGlyphs) do throw "gvar has another number of glyphs than maxp"
-  let shared ← SharedTuples.read header.axisCount header.sharedTupleCount bytes header.sharedTuplesOffset
-  return some { bytes, header, sharedTuples := shared.sharedTuples }
+  let sharedTuples ← if header.sharedTupleCount = 0 then pure default else SharedTuples.sharedTuples <$> header.sharedTuplesOffset.get
+  return some { bytes, header, sharedTuples }
 
 /-- The bytes that a glyph has. -/
 def GlyphVariations.data (v : GlyphVariations) (glyph : Nat) : Read Bytes := do
@@ -197,12 +139,12 @@ def GlyphVariations.data (v : GlyphVariations) (glyph : Nat) : Read Bytes := do
   let last := (← v.header.glyphVariationDataOffsets.get (glyph + 1)).offset
   if last < first then throw "the offsets of gvar are not in order"
   if last = first then return .empty
-  v.bytes.sub (v.header.glyphVariationDataArrayOffset + first) (last - first)
+  v.bytes.sub (v.header.glyphVariationDataArrayOffset.offset + first) (last - first)
 
 /-- The variations that such bytes describe. A glyph without bytes has none. -/
 def GlyphVariations.read (v : GlyphVariations) (b : Bytes) : Read (Array TupleVariation) := do
   if b.size = 0 then return #[]
   let data ← GlyphVariationData.read v.header.axisCount b
-  readTupleVariations b data.tupleVariationCount data.dataOffset data.tupleVariationHeaders v.sharedTuples
+  readTupleVariations b data.tupleVariationCount data.dataOffset.offset data.tupleVariationHeaders v.sharedTuples
 
 end Fonts

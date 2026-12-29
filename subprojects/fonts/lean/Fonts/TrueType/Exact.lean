@@ -160,7 +160,7 @@ def glyph (s : Source) : (nesting : Nat) → (parents : List Nat) → (glyph wor
     | none =>
       let (phantoms, work) ← s.vary glyph #[] (← s.phantoms glyph 0 0) work
       return ({ phantoms }, work)
-    | some ⟨header, shape⟩ =>
+    | some ⟨header, shape, _⟩ =>
       let own ← s.phantoms glyph header.xMin header.yMax
       match shape with
       | .simple g =>

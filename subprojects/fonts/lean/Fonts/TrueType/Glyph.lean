@@ -1,3 +1,4 @@
+import Fonts.Gen.Glyph
 import Fonts.Table.Head
 import Fonts.Outline
 
@@ -9,22 +10,6 @@ import Fonts.Outline
 -/
 
 namespace Fonts
-
-/-- The locations of the glyphs, short form: an offset is stored divided by 2. -/
-record LocaShort (numGlyphs : Nat) in "loca" "Short format" where
-  offsets : Offset16[numGlyphs + 1]
-
-/-- The locations of the glyphs, long form. -/
-record LocaLong (numGlyphs : Nat) in "loca" "Long format" where
-  offsets : Offset32[numGlyphs + 1]
-
-/-- The start of every description. Zero contours or more: a simple glyph; less than zero: a composite one. -/
-record GlyphHeader in "glyf" "Glyph Header" where
-  numberOfContours : int16
-  xMin : int16
-  yMin : int16
-  xMax : int16
-  yMax : int16
 
 namespace TrueType
 
@@ -78,20 +63,15 @@ def layouts : List Layout := [{ page := "glyf", caption := "Component Glyph reco
    ("uint8, int8, uint16 or int16", "argument2"), ("[transform data]", "")] }]
 
 /-- Whether a component has a flag. -/
-def has (c : Component) (mask : Nat) : Bool := c.flags &&& mask ≠ 0
+def has (c : Component) (mask : Nat) : Bool := Fonts.has c.flags mask
 
-/-- ROUND_XY_TO_GRID -/
-def roundXYToGrid (c : Component) : Bool := c.has 0x0004
-/-- WE_HAVE_A_SCALE, WE_HAVE_AN_X_AND_Y_SCALE or WE_HAVE_A_TWO_BY_TWO -/
-def hasTransform (c : Component) : Bool := c.has 0x00C8
-/-- USE_MY_METRICS -/
-def useMyMetrics (c : Component) : Bool := c.has 0x0200
-/-- OVERLAP_COMPOUND -/
-def overlapCompound (c : Component) : Bool := c.has 0x0400
-/-- SCALED_COMPONENT_OFFSET -/
-def scaledComponentOffset (c : Component) : Bool := c.has 0x0800
-/-- UNSCALED_COMPONENT_OFFSET -/
-def unscaledComponentOffset (c : Component) : Bool := c.has 0x1000
+def roundXYToGrid (c : Component) : Bool := c.has ComponentFlag.ROUND_XY_TO_GRID
+def hasTransform (c : Component) : Bool :=
+  c.has ComponentFlag.WE_HAVE_A_SCALE || c.has ComponentFlag.WE_HAVE_AN_X_AND_Y_SCALE || c.has ComponentFlag.WE_HAVE_A_TWO_BY_TWO
+def useMyMetrics (c : Component) : Bool := c.has ComponentFlag.USE_MY_METRICS
+def overlapCompound (c : Component) : Bool := c.has ComponentFlag.OVERLAP_COMPOUND
+def scaledComponentOffset (c : Component) : Bool := c.has ComponentFlag.SCALED_COMPONENT_OFFSET
+def unscaledComponentOffset (c : Component) : Bool := c.has ComponentFlag.UNSCALED_COMPONENT_OFFSET
 
 end Component
 
@@ -111,6 +91,8 @@ deriving Inhabited
 structure GlyphDescription where
   header : GlyphHeader
   shape : GlyphShape
+  /-- How many bytes it takes. What is after them only fills up the place that `loca` gives it. -/
+  size : Nat
 
 /-! ## Simple glyphs -/
 
@@ -126,7 +108,7 @@ where
       if flags.size ≥ n then .ok (flags, offset)
       else do
         let flag ← b.u8 offset
-        if flag &&& 0x08 ≠ 0 then  -- REPEAT_FLAG
+        if has flag PointFlag.REPEAT_FLAG then
           let more ← b.u8 (offset + 1)
           go fuel (more.repeat (·.push flag) (flags.push flag)) (offset + 2)
         else go fuel (flags.push flag) (offset + 1)
@@ -138,18 +120,18 @@ def readCoordinates (b : Bytes) (flags : Array Nat) (short same : Nat) (offset :
   let mut value : Int := 0
   let mut offset := offset
   for flag in flags do
-    if flag &&& short ≠ 0 then
+    if has flag short then
       let d ← b.u8 offset
-      value := if flag &&& same ≠ 0 then value + d else value - d
+      value := if has flag same then value + d else value - d
       offset := offset + 1
-    else if flag &&& same = 0 then
+    else if !has flag same then
       value := value + (← b.i16 offset)
       offset := offset + 2
     coordinates := coordinates.push value
   return (coordinates, offset)
 
-/-- The simple glyph with a number of contours, from the offset after its header. -/
-def readSimpleGlyph (b : Bytes) (numberOfContours offset : Nat) : Read SimpleGlyph := do
+/-- The simple glyph with a number of contours, from the offset after its header, and the offset after it. -/
+def readSimpleGlyph (b : Bytes) (numberOfContours offset : Nat) : Read (SimpleGlyph × Nat) := do
   let ends ← (← Elems.of uint16 b offset numberOfContours).toArray
   let mut numPoints := 0
   for last in ends do
@@ -159,12 +141,12 @@ def readSimpleGlyph (b : Bytes) (numberOfContours offset : Nat) : Read SimpleGly
   let instructionLength ← b.u16 offset
   let instructions ← b.sub (offset + 2) instructionLength
   let (flags, offset) ← readFlags b numPoints (offset + 2 + instructionLength)
-  let (xs, offset) ← readCoordinates b flags 0x02 0x10 offset
-  let (ys, _) ← readCoordinates b flags 0x04 0x20 offset
+  let (xs, offset) ← readCoordinates b flags PointFlag.X_SHORT_VECTOR PointFlag.X_IS_SAME_OR_POSITIVE_X_SHORT_VECTOR offset
+  let (ys, offset) ← readCoordinates b flags PointFlag.Y_SHORT_VECTOR PointFlag.Y_IS_SAME_OR_POSITIVE_Y_SHORT_VECTOR offset
   let mut points := Array.emptyWithCapacity numPoints
   for flag in flags, x in xs, y in ys do
-    points := points.push { x, y, onCurve := flag &&& 0x01 ≠ 0 }
-  return { endPtsOfContours := ends, instructions, points, overlap := flags[0]?.any (· &&& 0x40 ≠ 0) }
+    points := points.push { x, y, onCurve := has flag PointFlag.ON_CURVE_POINT }
+  return ({ endPtsOfContours := ends, instructions, points, overlap := flags[0]?.any (has · PointFlag.OVERLAP_SIMPLE) }, offset)
 
 /-! ## Composite glyphs -/
 
@@ -173,21 +155,21 @@ def readComponent (b : Bytes) (offset : Nat) : Read (Component × Nat) := do
   let flags ← b.u16 offset
   let glyph ← b.u16 (offset + 2)
   let offset := offset + 4
-  let words := flags &&& 0x0001 ≠ 0  -- ARG_1_AND_2_ARE_WORDS
+  let words := has flags ComponentFlag.ARG_1_AND_2_ARE_WORDS
   let placement ←
-    if flags &&& 0x0002 ≠ 0 then  -- ARGS_ARE_XY_VALUES
+    if has flags ComponentFlag.ARGS_ARE_XY_VALUES then
       if words then pure (Placement.offset (← b.i16 offset) (← b.i16 (offset + 2)))
       else pure (Placement.offset (← b.i8 offset) (← b.i8 (offset + 1)))
     else if words then pure (Placement.points (← b.u16 offset) (← b.u16 (offset + 2)))
     else pure (Placement.points (← b.u8 offset) (← b.u8 (offset + 1)))
   let offset := offset + if words then 4 else 2
   let c : Component := { flags, glyph, placement }
-  if flags &&& 0x0008 ≠ 0 then  -- WE_HAVE_A_SCALE
+  if has flags ComponentFlag.WE_HAVE_A_SCALE then
     let scale ← b.i16 offset
     return ({ c with xscale := scale, yscale := scale }, offset + 2)
-  else if flags &&& 0x0040 ≠ 0 then  -- WE_HAVE_AN_X_AND_Y_SCALE
+  else if has flags ComponentFlag.WE_HAVE_AN_X_AND_Y_SCALE then
     return ({ c with xscale := ← b.i16 offset, yscale := ← b.i16 (offset + 2) }, offset + 4)
-  else if flags &&& 0x0080 ≠ 0 then  -- WE_HAVE_A_TWO_BY_TWO
+  else if has flags ComponentFlag.WE_HAVE_A_TWO_BY_TWO then
     return ({ c with
       xscale := ← b.i16 offset, scale01 := ← b.i16 (offset + 2)
       scale10 := ← b.i16 (offset + 4), yscale := ← b.i16 (offset + 6) }, offset + 8)
@@ -201,17 +183,17 @@ where
     | 0, _, _ => Bytes.beyond
     | fuel + 1, components, offset => do
       let (c, offset) ← readComponent b offset
-      if c.has 0x0020 then go fuel (components.push c) offset else return (components.push c, offset)
+      if c.has ComponentFlag.MORE_COMPONENTS then go fuel (components.push c) offset else return (components.push c, offset)
 
 /-- The components from an offset, and the instructions after them, if the last component says that there are any (WE_HAVE_INSTRUCTIONS).
 The prose says that they follow the last one when any of them has the flag; the pseudo-code tests the flags of the last one, as is done
-here. -/
-def readCompositeGlyph (b : Bytes) (offset : Nat) : Read CompositeGlyph := do
+here. With them comes the offset after them. -/
+def readCompositeGlyph (b : Bytes) (offset : Nat) : Read (CompositeGlyph × Nat) := do
   let (components, offset) ← readComponents b offset
-  if components.back?.any (·.has 0x0100) then
+  if components.back?.any (·.has ComponentFlag.WE_HAVE_INSTRUCTIONS) then
     let length ← b.u16 offset
-    return { components, instructions := ← b.sub (offset + 2) length }
-  else return { components, instructions := .empty }
+    return ({ components, instructions := ← b.sub (offset + 2) length }, offset + 2 + length)
+  else return ({ components, instructions := .empty }, offset)
 
 /-- The glyph that some bytes describe; none for no bytes. -/
 def readGlyph (b : Bytes) : Read (Option GlyphDescription) := do
@@ -220,9 +202,12 @@ def readGlyph (b : Bytes) : Read (Option GlyphDescription) := do
   if header.numberOfContours ≥ 0 then
     if header.numberOfContours = 0 ∧ b.size ≤ offset + 1 then
       -- a glyph without contours can end after its header (`glyf#simple-glyph-description:1`)
-      return some { header, shape := .simple { (default : SimpleGlyph) with endPtsOfContours := #[] } }
-    return some { header, shape := .simple (← readSimpleGlyph b header.numberOfContours.toNat offset) }
-  else return some { header, shape := .composite (← readCompositeGlyph b offset) }
+      return some { header, shape := .simple { (default : SimpleGlyph) with endPtsOfContours := #[] }, size := offset }
+    let (g, size) ← readSimpleGlyph b header.numberOfContours.toNat offset
+    return some { header, shape := .simple g, size }
+  else
+    let (g, size) ← readCompositeGlyph b offset
+    return some { header, shape := .composite g, size }
 
 /-! ## The tables -/
 

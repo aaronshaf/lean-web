@@ -1,0 +1,19 @@
+[package]
+name = "fonts-tables"
+description = "The structures and the tables of numbers of the OpenType specification, as Lean (spec 064 FR23)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Fonts/Gen/"
+
+[dependencies]
+anyhow.workspace = true
+fonts-pages = { path = "../fonts-pages" }
+versions.workspace = true
+
+[lints]
+workspace = true

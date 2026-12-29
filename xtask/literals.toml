@@ -57,7 +57,10 @@
 
 # Of fonts (spec 064).
 "257,0,0,0" = "codes of the Expert Encoding of Adobe's Technical Note #5176, Appendix B"
+"RangeRecord" = "a structure on OpenType's page about the formats that tables for layout share"
 "Version 0" = "the caption of a table on OpenType's page about `OS/2` (spec 064 FR23)"
+"Version 2.5" = "the caption of a table on OpenType's page about `post`"
+"cross-stream" = "a bit of `coverage`, on OpenType's page about `kern`"
 "offsetSize" = "a field of an INDEX, on OpenType's page about `CFF2` (spec 064 FR23)"
 "one two three four five" = "names of glyphs, as Adobe's Technical Note #5176 lists them in Appendix A"
 

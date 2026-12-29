@@ -6,5 +6,5 @@ mod structures;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    conformance::main(&[&structures::Structures])
+    conformance::main(&[&structures::Structures, &structures::Values])
 }

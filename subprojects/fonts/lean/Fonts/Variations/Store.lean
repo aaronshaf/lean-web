@@ -9,64 +9,6 @@ has a row of deltas, one for each region that its part of the store names. A val
 
 namespace Fonts
 
-/-- A region of the variation space. -/
-record VariationRegion (axisCount : Nat) in "otvarcommonformats" "VariationRegion record" where
-  regionAxes : RegionAxisCoordinates[axisCount]
-
-/-- The regions of a store. -/
-record VariationRegionList in "otvarcommonformats" "VariationRegionList" where
-  axisCount : uint16
-  regionCount : uint16
-  variationRegions : VariationRegion(axisCount)[regionCount]
-
-/-- The header of a store. -/
-record ItemVariationStore in "otvarcommonformats" "ItemVariationStore table" where
-  format : uint16
-  variationRegionListOffset : Offset32
-  itemVariationDataCount : uint16
-  itemVariationDataOffsets : Offset32[itemVariationDataCount]
-
-/-- The deltas of an item, in the order of the regions. The first ones have more bytes than the others. -/
-structure DeltaSet where
-  deltaData : Array Int
-  /-- How many of them are the longer ones, and how many bytes the others have. -/
-  words : Nat
-  bytes : Nat
-deriving Inhabited
-
-namespace DeltaSet
-
-/-- How a row is stored: `wordDeltaCount` has the number of the longer deltas, and in its highest bit whether both
-kinds are twice as long. -/
-def shape (wordDeltaCount regionIndexCount : Nat) : Shape DeltaSet :=
-  let long := has wordDeltaCount 0x8000
-  let words := wordDeltaCount &&& 0x7FFF
-  let unit := if long then 2 else 1
-  { size := (regionIndexCount + words) * unit
-    read bytes offset := (DeltaSet.mk · words unit) <$> (Array.range regionIndexCount).mapM fun k =>
-      if k < words then
-        if long then bytes.i32 (offset + 4 * k) else bytes.i16 (offset + 2 * k)
-      else if long then bytes.i16 (offset + 2 * (words + k)) else bytes.i8 (offset + words + k) }
-
-/-- The row of the standard's table. -/
-def layouts : List Layout :=
-  [{ page := "otvarcommonformats", caption := "DeltaSet record", name := "DeltaSet",
-     rows := [("int16 and int8 or int32 and int16", "deltaData[regionIndexCount]")] }]
-
-def tree (x : DeltaSet) : Tree := .fields "DeltaSet" [("deltaData", .list x.deltaData.size 0 fun k =>
-  let size := if k < x.words then 2 * x.bytes else x.bytes
-  .ok (.number s!"int{8 * size}" size x.deltaData[k]!))]
-
-end DeltaSet
-
-/-- A part of a store: rows for the same regions. -/
-record ItemVariationData in "otvarcommonformats" "ItemVariationData subtable" where
-  itemCount : uint16
-  wordDeltaCount : uint16
-  regionIndexCount : uint16
-  regionIndexes : uint16[regionIndexCount]
-  deltaSets : DeltaSet(wordDeltaCount, regionIndexCount)[itemCount]
-
 /-- A store. A part whose offset is 0 is not there. -/
 structure ItemVariations where
   regions : VariationRegionList
@@ -79,11 +21,10 @@ namespace ItemVariations
 def read (b : Bytes) (axisCount : Nat) : Read ItemVariations := do
   let header ← ItemVariationStore.read b
   if header.format ≠ 1 then throw "an unknown format of an item variation store"
-  let regions ← VariationRegionList.read b header.variationRegionListOffset
+  let regions ← header.variationRegionListOffset.get
   -- a font without axes has no use for the regions
   unless axisCount = 0 do sameAxes axisCount regions.axisCount
-  let data ← (← header.itemVariationDataOffsets.toArray).mapM fun offset =>
-    if offset = 0 then pure none else some <$> ItemVariationData.read b offset
+  let data ← (← header.itemVariationDataOffsets.toArray).mapM (·.get?)
   return { regions, data }
 
 /-- The regions of one part, by its number. -/
@@ -193,43 +134,22 @@ end ItemVariations
 
 /-! ## Maps to the rows of a store -/
 
-/-- A map with a number of entries of 16 bits. -/
-record DeltaSetIndexMapFormat0 in "otvarcommonformats" "DeltaSetIndexMap format 0" where
-  format : uint8
-  entryFormat : uint8
-  mapCount : uint16
-  mapData "mapData[variable]" : uint8[mapCount * (entryFormat / 0x10 % 4 + 1)]
-
-/-- A map with a number of entries of 32 bits. -/
-record DeltaSetIndexMapFormat1 in "otvarcommonformats" "DeltaSetIndexMap format 1" where
-  format : uint8
-  entryFormat : uint8
-  mapCount : uint32
-  mapData "mapData[variable]" : uint8[mapCount * (entryFormat / 0x10 % 4 + 1)]
-
-/-- Which row of a store each value of a table uses. -/
-structure DeltaSetIndexMap where
-  entryFormat : Nat
-  mapCount : Nat
-  mapData : Elems Nat
-deriving Inhabited
-
 namespace DeltaSetIndexMap
 
-def read (b : Bytes) (offset : Nat := 0) : Read DeltaSetIndexMap := do
-  match ← b.u8 offset with
-  | 0 => let m ← DeltaSetIndexMapFormat0.read b offset; return { m with }
-  | 1 => let m ← DeltaSetIndexMapFormat1.read b offset; return { m with }
-  | _ => throw "an unknown format of a delta-set index map"
+/-- How the entries are stored, how many there are, and their bytes. -/
+def entries : DeltaSetIndexMap → Nat × Nat × Elems Nat
+  | format0 m => (m.entryFormat, m.mapCount, m.mapData)
+  | format1 m => (m.entryFormat, m.mapCount, m.mapData)
 
 /-- The two numbers of the row that a value uses. An index beyond the end uses the last entry. -/
 def get (m : DeltaSetIndexMap) (index : Nat) : Read (Nat × Nat) := do
-  if m.mapCount = 0 then throw "an empty delta-set index map"
-  let index := min index (m.mapCount - 1)
-  let size := m.entryFormat / 0x10 % 4 + 1
+  let (entryFormat, mapCount, mapData) := m.entries
+  if mapCount = 0 then throw "an empty delta-set index map"
+  let index := min index (mapCount - 1)
+  let size := entrySize entryFormat
   let mut entry := 0
-  for k in [0:size] do entry := entry * 0x100 + (← m.mapData.get (index * size + k))
-  let bits := m.entryFormat % 0x10 + 1
+  for k in [0:size] do entry := entry * 0x100 + (← mapData.get (index * size + k))
+  let bits := (entryFormat &&& EntryFormat.INNER_INDEX_BIT_COUNT_MASK) + 1
   return (entry / 2 ^ bits, entry % 2 ^ bits)
 
 end DeltaSetIndexMap

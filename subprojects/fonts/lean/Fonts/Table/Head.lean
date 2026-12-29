@@ -1,3 +1,4 @@
+import Fonts.Gen.Head
 import Fonts.Sfnt
 
 /-!
@@ -7,146 +8,6 @@ import Fonts.Sfnt
 -/
 
 namespace Fonts
-
-/-- The font header. -/
-record Head in "head" "" where
-  majorVersion : uint16
-  minorVersion : uint16
-  fontRevision : Fixed
-  checksumAdjustment : uint32
-  magicNumber : uint32
-  flags : uint16
-  /-- The size of the em in font design units, from 16 to 16384. -/
-  unitsPerEm : uint16
-  created : LONGDATETIME
-  modified : LONGDATETIME
-  xMin : int16
-  yMin : int16
-  xMax : int16
-  yMax : int16
-  macStyle : uint16
-  lowestRecPPEM : uint16
-  fontDirectionHint : int16
-  /-- 0 for short offsets in `loca`, 1 for long ones. -/
-  indexToLocFormat : int16
-  glyphDataFormat : int16
-
-/-- The maximum profile of a font without TrueType outlines. -/
-record Maxp05 in "maxp" "Version 0.5" where
-  version : Version16Dot16
-  numGlyphs : uint16
-
-/-- The maximum profile of a font with TrueType outlines. -/
-record Maxp in "maxp" "Version 1.0" where
-  version : Version16Dot16
-  numGlyphs : uint16
-  maxPoints : uint16
-  maxContours : uint16
-  maxCompositePoints : uint16
-  maxCompositeContours : uint16
-  /-- 1 if instructions do not use the twilight zone, 2 if they do. -/
-  maxZones : uint16
-  maxTwilightPoints : uint16
-  maxStorage : uint16
-  maxFunctionDefs : uint16
-  maxInstructionDefs : uint16
-  maxStackElements : uint16
-  maxSizeOfInstructions : uint16
-  maxComponentElements : uint16
-  maxComponentDepth : uint16
-
-/-- The horizontal header. -/
-record Hhea in "hhea" "" where
-  majorVersion : uint16
-  minorVersion : uint16
-  ascender : FWORD
-  descender : FWORD
-  lineGap : FWORD
-  advanceWidthMax : UFWORD
-  minLeftSideBearing : FWORD
-  minRightSideBearing : FWORD
-  xMaxExtent : FWORD
-  caretSlopeRise : int16
-  caretSlopeRun : int16
-  caretOffset : int16
-  reserved₁ "(reserved)" : int16
-  reserved₂ "(reserved)" : int16
-  reserved₃ "(reserved)" : int16
-  reserved₄ "(reserved)" : int16
-  metricDataFormat : int16
-  numberOfHMetrics : uint16
-
-/-- The advance width and the left side bearing of a glyph. -/
-record LongHorMetric in "hmtx" "LongHorMetric Record" where
-  advanceWidth : UFWORD
-  lsb : FWORD
-
-/-- The horizontal metrics. The last advance width holds for every glyph after it too. -/
-record Hmtx (numGlyphs numberOfHMetrics : Nat) in "hmtx" "Horizontal Metrics Table" where
-  hMetrics : LongHorMetric[numberOfHMetrics]
-  leftSideBearings : FWORD[numGlyphs - numberOfHMetrics]
-
-/-- The vertical header, version 1.0. -/
-record Vhea10 in "vhea" "VheaHeader, version 1.0" where
-  version : Version16Dot16
-  ascent : FWORD
-  descent : FWORD
-  lineGap : FWORD
-  advanceHeightMax : UFWORD
-  minTopSideBearing : FWORD
-  minBottomSideBearing : FWORD
-  yMaxExtent : FWORD
-  caretSlopeRise : int16
-  caretSlopeRun : int16
-  caretOffset : int16
-  reserved₁ "reserved" : int16
-  reserved₂ "reserved" : int16
-  reserved₃ "reserved" : int16
-  reserved₄ "reserved" : int16
-  metricDataFormat : int16
-  numOfLongVerMetrics : uint16
-
-/-- The vertical header, version 1.1: version 1.0 with other names and meanings for three fields. -/
-record Vhea in "vhea" "VheaHeader, version 1.1" where
-  version : Version16Dot16
-  vertTypoAscender : FWORD
-  vertTypoDescender : FWORD
-  vertTypoLineGap : FWORD
-  advanceHeightMax : UFWORD
-  minTopSideBearing : FWORD
-  minBottomSideBearing : FWORD
-  yMaxExtent : FWORD
-  caretSlopeRise : int16
-  caretSlopeRun : int16
-  caretOffset : int16
-  reserved₁ "reserved" : int16
-  reserved₂ "reserved" : int16
-  reserved₃ "reserved" : int16
-  reserved₄ "reserved" : int16
-  metricDataFormat : int16
-  numOfLongVerMetrics : uint16
-
-/-- The advance height and the top side bearing of a glyph. -/
-record LongVerMetric in "vmtx" "Table formats" where
-  advanceHeight : UFWORD
-  topSideBearing : FWORD
-
-/-- What follows the entries of `vmtx`: a bearing for each glyph without an advance of its own. -/
-record TopSideBearings (count : Nat) in "vmtx" "Table formats (2)" where
-  topSideBearing "topSideBearing[]" : FWORD[count]
-
-/-- The y coordinate of a glyph's vertical origin. -/
-record VertOriginYMetrics in "vorg" "VertOriginYMetrics record" where
-  glyphIndex : uint16
-  vertOriginY : int16
-
-/-- The vertical origins of a font with CFF outlines. -/
-record Vorg in "vorg" "VerticalOrigin table" where
-  majorVersion : uint16
-  minorVersion : uint16
-  defaultVertOriginY : int16
-  numVertOriginYMetrics : uint16
-  vertOriginYMetrics : VertOriginYMetrics[numVertOriginYMetrics]
 
 /-- The advance of a glyph and its bearing on the side where it starts, in font design units. -/
 structure Metric where
@@ -186,8 +47,13 @@ end Metrics
 
 /-! ## The tables of a font
 
-The version of a table is looked at before the table is read (`otff#table-version-numbers:1`): one with a major version that is known is
-read, whatever its minor version is, and one with another is a fault. -/
+The version of a table is looked at before the table is read (`otff#table-version-numbers:1`). One with a major version that is known is
+read, whatever its minor version is. One with another major version is not read, and counts as missing (`otff#table-version-numbers:5,6`):
+here that is a fault with a name, so that nobody takes such a font for one without the table, and who wants to go on can
+(`docs/open-points.md`).
+
+Numbers and bits that are reserved are read, and nothing asks for them (`otff#table-version-numbers:2`). Who writes a font has 0 there,
+and who checks one says so (`otff#table-version-numbers:3,4`). -/
 
 namespace Font
 

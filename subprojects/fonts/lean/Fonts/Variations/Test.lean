@@ -82,7 +82,7 @@ theorem maps_to_rows :
       [some (1, 3), some (4, 5), some (4, 5), some (4, 5)] ∧
     (get [1, 0x2F, 0, 0, 0, 1, 0x02, 0x01, 0x03] 0).toOption = some (2, 0x103) ∧
     fault (get [0, 0, 0, 0] 0) = some (.broken "an empty delta-set index map") ∧
-    fault (get [2, 0, 0, 0] 0) = some (.broken "an unknown format of a delta-set index map") := by
+    fault (get [2, 0, 0, 0] 0) = some (.broken "an unknown format of DeltaSetIndexMap") := by
   decide +kernel
 
 /-! ## The examples of the standard -/
@@ -214,7 +214,7 @@ theorem values_of_an_instance :
     (delta two "xhgt" 0x4000).toOption = some 10 ∧ (delta two "capp" 0x2000).toOption = some 15 ∧
     (delta two "strs" 0x4000).toOption = some 0 ∧
     (delta ([1, 0, 0, 10, 2, 32, 0x6361, 0x7070, 0, 1, 99] ++ xhgt ++ [0, 0, 99]) "xhgt" 0x4000).toOption = some 10 ∧
-    fault (delta ([1, 0, 0, 6, 1, 20] ++ xhgt ++ [0, 0]) "xhgt" 0) = some (.broken "the values of MVAR are too short") := by
+    fault (delta ([1, 0, 0, 6, 1, 20] ++ xhgt ++ [0, 0]) "xhgt" 0) = some (.broken "an array with less room for a record than ValueRecord needs") := by
   decide +kernel
 
 /-- spec 064 FR1, FR10: a table about variations with a major version or a format that is not known is a fault, and version 2 of `avar`
@@ -236,7 +236,7 @@ theorem versions_of_variations :
     one "avar" [2, 0, 0, 1, 0] = some (.unsupported "version 2 of avar (boring-expansion-spec, avar2.md)") ∧
     -- axes of 22, 20 and 18 bytes
     let sized (size : Int) := read [("fvar", words [1, 0, 16, 2, 1, size, 0, 8] ++ List.replicate 22 0)]
-    sized 22 = none ∧ sized 20 = none ∧ sized 18 = some (.broken "the axes of fvar are too short") := by
+    sized 22 = none ∧ sized 20 = none ∧ sized 18 = some (.broken "an array with less room for a record than VariationAxisRecord needs") := by
   decide +kernel
 
 /-- What is said of a table for another number of axes. -/
@@ -260,7 +260,7 @@ theorem variations_of_control_values :
       let b := window bytes
       let t ← Cvar.read 1 b
       let shared ← SharedTuples.read 1 0 b
-      let all ← readTupleVariations b t.tupleVariationCount t.dataOffset t.tupleVariationHeaders shared.sharedTuples
+      let all ← readTupleVariations b t.tupleVariationCount t.dataOffset.offset t.tupleVariationHeaders shared.sharedTuples
       all.toList.mapM fun (v : TupleVariation) => do
         let (points, deltas) ← v.deltas 3 1
         return ((← v.region).toList.flatMap fun (r : RegionAxisCoordinates) => [r.startCoord, r.peakCoord, r.endCoord], points, deltas)

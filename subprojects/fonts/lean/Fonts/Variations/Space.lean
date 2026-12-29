@@ -1,3 +1,4 @@
+import Fonts.Gen.Space
 import Fonts.Sfnt
 
 /-!
@@ -9,51 +10,15 @@ place on an axis is normalized before anything else uses it: the lowest value is
 
 namespace Fonts
 
-/-- The table `fvar`. -/
-record Fvar in "fvar" "Font variations header" where
-  majorVersion : uint16
-  minorVersion : uint16
-  axesArrayOffset : Offset16
-  reserved₁ "(reserved)" : uint16
-  axisCount : uint16
-  axisSize : uint16
-  instanceCount : uint16
-  instanceSize : uint16
-
-/-- An axis. Values are in 1/65536. -/
-record VariationAxisRecord in "fvar" "VariationAxisRecord" where
-  axisTag : Tag
-  minValue : Fixed
-  defaultValue : Fixed
-  maxValue : Fixed
-  flags : uint16
-  axisNameID : uint16
-
-/-- A place in the variation space, in the units of the axes. -/
-record UserTuple (axisCount : Nat) in "fvar" "UserTuple record" where
-  coordinates : Fixed[axisCount]
-
-/-- An instance that the font has a name for. The last field is there only when the records are long enough. -/
-record InstanceRecord (axisCount instanceSize : Nat) in "fvar" "InstanceRecord" where
-  subfamilyNameID : uint16
-  flags : uint16
-  coordinates : UserTuple(axisCount)
-  postScriptNameID : uint16 if (instanceSize ≥ 4 * axisCount + 6)
-
-/-- The arrays after the header. -/
-record FvarArrays (axisCount instanceCount instanceSize : Nat) in "fvar" "'fvar' Header" where
-  axes : VariationAxisRecord[axisCount]
-  instances : InstanceRecord(axisCount, instanceSize)[instanceCount; instanceSize]
-
-/-- The header of `fvar`, if the font has one, with the bytes of the table. -/
-def Font.fvar? (f : Font) : Read (Option (Fvar × Bytes)) := do
+/-- The header of `fvar`, if the font has one. -/
+def Font.fvar? (f : Font) : Read (Option Fvar) := do
   let some b ← f.table? (.of "fvar") | return none
   let header ← Fvar.read b
   if header.majorVersion ≠ 1 then throw "an unknown version of fvar"
-  return some (header, b)
+  return some header
 
 /-- How many axes the font has. -/
-def Font.axisCount (f : Font) : Read Nat := return ((← f.fvar?).map (·.1.axisCount)).getD 0
+def Font.axisCount (f : Font) : Read Nat := return ((← f.fvar?).map (·.axisCount)).getD 0
 
 /-- A table that is about variations, and how many axes there are. A font whose `fvar` has no axes is none that varies, and no such table
 of it counts (`fvar#fvar-header:3`). -/
@@ -75,32 +40,10 @@ deriving Inhabited
 
 /-- The table `fvar`, if the font has one with axes. -/
 def Font.variationSpace? (f : Font) : Read (Option VariationSpace) := do
-  let some (header, b) ← f.fvar? | return none
+  let some header ← f.fvar? | return none
   if header.axisCount = 0 then return none
-  if header.axisSize < VariationAxisRecord.shape.size then throw "the axes of fvar are too short"
-  let axes ← (← Elems.of { VariationAxisRecord.shape with size := header.axisSize } b header.axesArrayOffset
-    header.axisCount).toArray
-  let instances ← Elems.of ((InstanceRecord.shape header.axisCount header.instanceSize).every header.instanceSize) b
-    (header.axesArrayOffset + header.axisCount * header.axisSize) header.instanceCount
-  return some { axes, instances }
-
-/-- One correspondence of `avar`: a value before and after. -/
-record AxisValueMap in "avar" "AxisValueMap record" where
-  fromCoordinate : F2DOT14
-  toCoordinate : F2DOT14
-
-/-- The correspondences of an axis. -/
-record SegmentMaps in "avar" "SegmentMaps record" where
-  positionMapCount : uint16
-  axisValueMaps : AxisValueMap[positionMapCount]
-
-/-- The table `avar`. -/
-record Avar in "avar" "Axis variation table" where
-  majorVersion : uint16
-  minorVersion : uint16
-  reserved₁ "(reserved)" : uint16
-  axisCount : uint16
-  axisSegmentMaps : each SegmentMaps[axisCount]
+  let arrays ← header.axesArrayOffset.get
+  return some { axes := ← arrays.axes.toArray, instances := arrays.instances }
 
 /-- The table `avar`, if the font has one. -/
 def Font.avar? (f : Font) : Read (Option Avar) := do

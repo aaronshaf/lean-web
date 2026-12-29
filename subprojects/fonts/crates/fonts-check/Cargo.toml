@@ -10,6 +10,8 @@ publish.workspace = true
 [dependencies]
 anyhow.workspace = true
 conformance.workspace = true
+fonts-pages = { path = "../fonts-pages" }
+serde.workspace = true
 serde_json.workspace = true
 
 [lints]
@@ -17,5 +19,10 @@ workspace = true
 
 # Every structure of the OpenType specification.
 [package.metadata.suites.structures]
+runner = "lean-web-fonts"
+inputs = ["opentype"]
+
+# Its tables of masks and of other numbers with a meaning.
+[package.metadata.suites.values]
 runner = "lean-web-fonts"
 inputs = ["opentype"]

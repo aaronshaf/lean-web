@@ -162,7 +162,25 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "conformance",
+ "fonts-pages",
+ "serde",
  "serde_json",
+]
+
+[[package]]
+name = "fonts-pages"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+]
+
+[[package]]
+name = "fonts-tables"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "fonts-pages",
+ "versions",
 ]
 
 [[package]]

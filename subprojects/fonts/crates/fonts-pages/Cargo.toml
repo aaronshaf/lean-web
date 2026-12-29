@@ -1,0 +1,14 @@
+[package]
+name = "fonts-pages"
+description = "The pages of the OpenType specification, read for their sections and their tables (spec 064 FR23)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+
+[lints]
+workspace = true

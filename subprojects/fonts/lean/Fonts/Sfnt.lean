@@ -1,49 +1,22 @@
-import Fonts.Record
+import Fonts.Gen.Sfnt
 
 /-!
 # Font files
 
-An OpenType font file is a directory of tables, or a collection of such directories that share tables (OpenType,
-"OpenType font file"). A table is found by its tag.
--/
+An OpenType font file is a directory of tables, or a collection of such directories that share tables (`otff#`). A table is found by its
+tag.
+
+A file is what its bytes say, whatever its name is (`otff#filenames`). Names that end in .TTC and .OTC are for collections
+(`otff#filenames:1`), the first for those with TrueType outlines and the second for those with `CFF ` or `CFF2`
+(`otff#the-font-collection-file-structure:6,7`). -/
 
 namespace Fonts
 
-/-- Where a table is. The offset is from the beginning of the file, in a collection too. -/
-record TableRecord in "otff" "TableRecord" where
-  tableTag : Tag
-  checksum : uint32
-  offset : Offset32
-  length : uint32
-
-/-- The table directory. What helps a binary search follows from `numTables` and is not used, as the standard
-recommends. -/
-record TableDirectory in "otff" "TableDirectory" where
-  sfntVersion : uint32
-  numTables : uint16
-  searchRange : uint16
-  entrySelector : uint16
-  rangeShift : uint16
-  tableRecords : TableRecord[numTables]
-
-/-- The start of a font collection. -/
-record TTCHeader in "otff" "TTCHeader Version 1.0" where
-  ttcTag : Tag
-  majorVersion : uint16
-  minorVersion : uint16
-  numFonts : uint32
-  tableDirectoryOffsets : Offset32[numFonts]
-
-/-- The start of a font collection that can have a digital signature. -/
-record TTCHeader2 in "otff" "TTCHeader Version 2.0" where
-  ttcTag : Tag
-  majorVersion : uint16
-  minorVersion : uint16
-  numFonts : uint32
-  tableDirectoryOffsets : Offset32[numFonts]
-  dsigTag : uint32
-  dsigLength : uint32
-  dsigOffset : uint32
+/-- What helps a binary search in a directory: 16 bytes for each record of the largest power of 2 that is not more than `numTables`, the
+logarithm of that power, and the bytes of the records that are left. -/
+def searchFields (numTables : Nat) : Nat × Nat × Nat :=
+  let searchRange := 2 ^ numTables.log2 * 16
+  (searchRange, numTables.log2, numTables * 16 - searchRange)
 
 /-- One font of a file. -/
 structure Font where
@@ -53,8 +26,13 @@ structure Font where
 
 namespace Font
 
-/-- The offsets of the table directories in a file: one for a font, and as many as there are fonts for a
-collection. -/
+/-- The offsets of the table directories in a file: one for a font, and as many as there are fonts for a collection
+(`otff#font-collections`, `otff#the-font-collection-file-structure`, `otff#ttc-header`). The header is at the beginning of the file, and
+each font has a whole directory (`otff#the-font-collection-file-structure:1,2`).
+
+What the fonts of a collection share is theirs to say, and nothing here depends on it: the tables that say which font it is and what its
+characters are would be its own, and those with glyphs and instructions shared (`otff#the-font-collection-file-structure:3,4,5`). A
+signature is at the end of the file (`otff#ttc-header:1`), and is not looked at. -/
 def directories (file : Bytes) : Read (Array Nat) := do
   if (← Tag.shape.read file 0) = Tag.of "ttcf" then
     let header ← TTCHeader.read file
@@ -62,7 +40,9 @@ def directories (file : Bytes) : Read (Array Nat) := do
     header.tableDirectoryOffsets.toArray
   else return #[0]
 
-/-- What a font can say its version is: 1.0, 'OTTO', and 'true' in fonts for Apple's systems. -/
+/-- What a font can say its version is: 1.0, 'OTTO', and 'true' in fonts for Apple's systems. A font with TrueType outlines has the first,
+and one with `CFF ` or `CFF2` the second (`otff#table-directory:1,2`). Apple's is none of OpenType's (`otff#table-directory:3`), and
+browsers read it. -/
 def versions : List Nat := [0x00010000, (Tag.of "OTTO").code, (Tag.of "true").code]
 
 /-- The font with an index in a file. -/
@@ -89,8 +69,8 @@ def table (f : Font) (tag : Tag) : Read Bytes := do
 
 end Font
 
-/-- The checksum of a table: the sum of its `uint32` units modulo 2^32, as if zeros filled the last one
-("Calculating Checksums"). -/
+/-- The checksum of a table: the sum of its `uint32` units modulo 2^32 (`otff#calculating-checksums`). Data whose length is no multiple of
+four is filled up with zeros (`otff#calculating-checksums:2`). -/
 def checksum (b : Bytes) : Nat :=
   let byte (i : Nat) : Nat := if h : i < b.size then (b.get i h).toNat else 0
   (List.range ((b.size + 3) / 4)).foldl (init := 0) fun sum k =>

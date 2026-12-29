@@ -8178,10 +8178,11 @@ license = "W3C Software and Document License"
 # Fonts (spec 064). None of the words of these texts are in the repository.
 
 # Microsoft's pages, as text. Each says when it was last published, and one that is published again has another hash.
-# The suite reads the tables of types and names on them.
+# `fonts-tables` makes the structures of the library from their tables of types and names, and the suites read them again. Nothing of them
+# may be in the repository, so nothing is built without them.
 [opentype]
 title = "The OpenType specification, and Microsoft's pages on shaping scripts"
-used-by = ["conformance fonts/structures"]
+used-by = ["gen", "conformance fonts/structures", "conformance fonts/values"]
 kept-for = "as long as it does not publish the page again"
 latest = { page = "https://learn.microsoft.com/en-us/typography/opentype/spec/head?accept=text/markdown", pattern = "(OpenType {version})" }
 

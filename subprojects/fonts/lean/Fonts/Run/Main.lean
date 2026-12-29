@@ -18,9 +18,14 @@ def answer (request : Json) : Except String (IO Json) := do
   if let some one := request.field? "structure" then
     let (page, caption) ← pair one
     return pure (rowsOf page caption)
-  let some (.arr all) := request.field? "structures" | throw "neither a structure nor structures"
-  let all ← all.mapM pair
-  return pure (unknownStructures all)
+  if let some one := request.field? "values" then
+    let (page, caption) ← pair one
+    return pure (valuesOf page caption)
+  if let some (.arr all) := request.field? "structures" then
+    return pure (unknown (structures.map fun s => (s.page, s.caption)) (← all.mapM pair))
+  if let some (.arr all) := request.field? "allValues" then
+    return pure (unknown (values.map fun s => (s.page, s.caption)) (← all.mapM pair))
+  throw "nothing that is asked"
 
 end Fonts.Run
 

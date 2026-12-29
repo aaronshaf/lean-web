@@ -1,0 +1,1843 @@
+# What the pages of the OpenType specification say in prose of the structures and the tables of numbers that `fonts-tables take` found,
+# by hand: how each is called here, how many elements an array has, when a field is there, where an offset counts from when its
+# row does not say it. `fonts-tables gen` makes the modules of `lean/Fonts/Gen/` from all of it (spec 064 FR23).
+
+module Sfnt in Fonts
+> # The directory of a font file, and that of a collection
+>
+> `Fonts.Sfnt` finds tables by them.
+
+otff | TableRecord
+  > Where a table is. The offset is from the beginning of the file, in a collection too.
+
+otff | TableDirectory
+  > The table directory (`otff#table-directory`). The three fields that help a binary search are not used, as is recommended
+  > (`otff#table-directory:4`): `searchFields` has them from the number of tables.
+
+otff | TTCHeader Version 1.0
+  name TTCHeader
+  > The start of a font collection.
+  tableDirectoryOffsets apart
+
+otff | TTCHeader Version 2.0
+  name TTCHeader2
+  > The start of a font collection that can have a digital signature.
+  tableDirectoryOffsets apart
+
+module Head in Fonts
+> # The headers of a font, and the metrics of its glyphs
+>
+> `head`, `maxp`, `hhea` with `hmtx`, and `vhea` with `vmtx` and `VORG`, as they are stored. `Fonts.Table.Head` reads them of a
+> font.
+
+head |
+  name Head
+  > The font header. What it asks of fonts, none of which changes how it is read: `checksumAdjustment` counts for nothing in a
+  > collection (`head/table:1`), and nothing here uses it. Of the bits of `flags`, 3 is for fonts with instructions, 5 to 10 and,
+  > with embedded bitmaps, 13 are better left at 0 (`head/table:2,3,4`), and `unitsPerEm` is best a power of 2 with TrueType
+  > outlines (`head/table:5`).
+  unitsPerEm > The size of the em in font design units, from 16 to 16384.
+  indexToLocFormat > 0 for short offsets in `loca`, 1 for long ones.
+
+maxp | Version 0.5
+  name Maxp05
+  > The maximum profile of a font without TrueType outlines.
+
+maxp | Version 1.0
+  name Maxp
+  > The maximum profile of a font with TrueType outlines. `maxZones` is 1 or 2, by whether instructions use the twilight zone, and 2
+  > is what most fonts are to have (`maxp/Version 1.0:1`).
+  maxZones > 1 if instructions do not use the twilight zone, 2 if they do.
+
+hhea |
+  name Hhea
+  > The horizontal header. Its two smallest side bearings are those of the glyphs that have an outline (`hhea/table:1,2`), and
+  > nothing here takes them for the bearings of a glyph.
+
+hmtx | LongHorMetric Record
+  > The advance width and the left side bearing of a glyph.
+
+hmtx | Horizontal Metrics Table
+  name Hmtx
+  > The horizontal metrics. The last advance width holds for every glyph after it too.
+  with numGlyphs numberOfHMetrics
+
+vhea | VheaHeader, version 1.0
+  name Vhea10
+  > The vertical header, version 1.0. `advanceHeightMax`, the two smallest side bearings and `yMaxExtent` follow from the glyphs
+  > (`vhea/VheaHeader, version 1.0:1`, `vhea/VheaHeader, version 1.1:1`), so a font can have them wrong. Nothing here uses them.
+
+vhea | VheaHeader, version 1.1
+  name Vhea
+  > The vertical header, version 1.1: version 1.0 with other names and meanings for three fields.
+
+vmtx | Table formats
+  name LongVerMetric
+  > The advance height and the top side bearing of a glyph.
+
+vmtx | Table formats (2)
+  name TopSideBearings
+  > What follows the entries of `vmtx`: a bearing for each glyph without an advance of its own.
+  topSideBearing count count
+
+vorg | VertOriginYMetrics record
+  > The y coordinate of a glyph's vertical origin.
+
+vorg | VerticalOrigin table
+  name Vorg
+  > The vertical origins of a font with CFF outlines.
+
+module Os2 in Fonts
+> # `OS/2` and Windows metrics
+>
+> Each version of the table has the fields of the one before it and some more, so it is read in parts. `Fonts.Table.Os2` puts them
+> together.
+
+os2 | usWeightClass
+  numbers WeightClass
+  > The weights. A font can have others from 1 to 1000.
+
+os2 | usWidthClass
+  numbers WidthClass
+  > The widths.
+
+os2 | fsType
+  numbers EmbeddingType
+  > How a font can be put into a document (`fsType`), which binds whoever puts it there and nothing here. The first four bits are
+  > one number: 0 for no restriction, 2 for a font that only its owner can let somebody embed, 4 for documents that can be read and
+  > printed only, 8 for documents that can be changed (`os2/fsType:1,2,3`). Bit 8 is against taking only a part of the font, and the
+  > reserved bits are 0 (`os2/fsType:4,5`).
+
+os2 | fsSelection
+  numbers SelectionBit
+  > What the bits of `fsSelection` are. With USE_TYPO_METRICS the lines of the font are as far apart as its `sTypo` metrics say
+  > (`os2/fsSelection:1`).
+
+os2 | ulCodePageRange*
+  numbers CodePageBit
+  > Which code pages the bits of `ulCodePageRange1` and `ulCodePageRange2` stand for, those of the second from 32 on.
+
+os2 | ulUnicodeRange*
+  numbers UnicodeRangeBit
+  > Which blocks the bits of the four `ulUnicodeRange` fields stand for, the first of several.
+
+os2 | panose
+  > How the font looks, in ten numbers that PANOSE defines. The first one says what the others are about.
+
+os2 | Version 0
+os2 | Version 1
+os2 | Version 4
+os2 | Version 5
+  name Os2
+  part usLastCharIndex Os2Base > The fields that every version has.
+  part usWinDescent Os2Typo > The metrics of lines: version 0 as Microsoft defined it.
+  part ulCodePageRange2 Os2CodePages > What version 1 added.
+  part usMaxContext Os2Heights > What version 2 added. Versions 3 and 4 have the same fields.
+  part usUpperOpticalPointSize Os2OpticalSizes > What version 5 added.
+
+module Space in Fonts
+> # `fvar` and `avar`
+>
+> The axes of a font and its named instances, and how the coordinates of an axis are bent, as they are stored. What is done with
+> them is in `Fonts.Variations.Space`.
+
+fvar | VariationAxisRecord
+  numbers AxisFlag
+  > What a user interface does with an axis: it does not show a hidden one (`fvar/VariationAxisRecord (values):1`).
+
+fvar | VariationAxisRecord
+  > An axis. Values are in 1/65536, and `flags` are of `AxisFlag`.
+
+fvar | UserTuple record
+  > A place in the variation space, in the units of the axes.
+
+fvar | InstanceRecord
+  > An instance that the font has a name for. The last field is there only when the records are long enough.
+  with axisCount instanceSize
+  postScriptNameID if instanceSize ≥ 4 * axisCount + 6
+
+fvar | 'fvar' Header
+  name FvarArrays
+  > The axes and the instances. The sizes of the records are those that the font gives.
+  axes size axisSize
+  instances size instanceSize
+
+fvar | Font variations header
+  name Fvar
+  > The table `fvar`.
+  axesArrayOffset to FvarArrays
+  reserved as reserved₁
+
+avar | AxisValueMap record
+  > One correspondence of `avar`: a value before and after.
+
+avar | SegmentMaps record
+  > The correspondences of an axis.
+
+avar | Axis variation table
+  name Avar
+  > The table `avar`.
+  axisSegmentMaps each axisCount
+  reserved as reserved₁
+
+module Store in Fonts
+> # Regions of the variation space, and item variation stores
+>
+> How they are stored. What is done with them is in `Fonts.Variations.Region` and `Fonts.Variations.Store`.
+import Fonts.Table.Parts = DeltaSet(wordDeltaCount regionIndexCount)
+functions "entrySize"
+itself "item variation store"
+
+otvarcommonformats | RegionAxisCoordinates record
+  > Where a region begins, is strongest and ends, on one axis.
+
+otvarcommonformats | VariationRegion record
+  > A region of the variation space.
+
+otvarcommonformats | VariationRegionList
+  > The regions of a store, over all axes of the font, and at most 32,767 of them (`otvarcommonformats/VariationRegionList:1,2`).
+  > What reads a store checks the axes, and any `regionCount` is read.
+
+otvarcommonformats | Item Variation Store Header and Item Variation Data Subtables
+  numbers WordDeltaCount
+  > How many deltas of a row are the longer ones, and whether both kinds are twice as long.
+
+otvarcommonformats | ItemVariationData subtable
+  > A part of a store: rows for the same regions.
+
+otvarcommonformats | ItemVariationStore table
+  > The header of a store.
+
+otvarcommonformats | entryFormat field masks
+  numbers EntryFormat
+  > How many bits of an entry are the inner number, less one, and how many bytes an entry has, less one.
+
+otvarcommonformats | DeltaSetIndexMap format 0
+  > A map with a number of entries of 16 bits.
+  mapData count mapCount * entrySize entryFormat
+
+otvarcommonformats | DeltaSetIndexMap format 1
+  > A map with a number of entries of 32 bits.
+  mapData count mapCount * entrySize entryFormat
+
+formats DeltaSetIndexMap by uint8
+  > Which row of a store each value of a table uses.
+
+by hand DeltaSet
+otvarcommonformats | DeltaSet record
+
+module Tuple in Fonts
+> # Tuple variation stores: `gvar` and `cvar`
+>
+> How they are stored. What is done with them is in `Fonts.Variations.Tuple`.
+import Fonts.Gen.Space
+import Fonts.Table.Parts = GlyphVariationOffset(flags)
+functions "has"
+words "serialized data" = "serialized data"
+
+otvarcommonformats | Tuple record
+  > A place in the variation space: a coordinate for each axis of the font (`otvarcommonformats/Tuple record:1`).
+
+otvarcommonformats | Tuple Variation Store Header
+  numbers TupleVariationCount
+  > How many regions there are, and whether several of them have the same points.
+
+otvarcommonformats | tupleIndex format
+  numbers TupleIndex
+  > Where a region is described, and its points. `cvar` has no tuples that are shared, so EMBEDDED_PEAK_TUPLE is always set there
+  > (`otvarcommonformats/tupleIndex format:1`).
+
+otvarcommonformats | TupleVariationHeader
+  > What the deltas of one region begin with. `tupleIndex` says whether the peak is here or among the tuples that the glyphs share,
+  > whether the region has its own start and end, and whether the deltas have their own numbers of points. In `cvar` the peak is
+  > always here (`otvarcommonformats/TupleVariationHeader:1`).
+  peakTuple if has tupleIndex TupleIndex.EMBEDDED_PEAK_TUPLE
+  intermediateStartTuple if has tupleIndex TupleIndex.INTERMEDIATE_REGION
+  intermediateEndTuple if has tupleIndex TupleIndex.INTERMEDIATE_REGION
+
+gvar | GlyphVariationData header
+otvarcommonformats | GlyphVariationData header
+  name GlyphVariationData
+  > The deltas of a glyph.
+  tupleVariationHeaders each tupleVariationCount &&& TupleVariationCount.COUNT_MASK
+
+cvar | 'cvar' table header
+otvarcommonformats | 'cvar' table header
+  name Cvar
+  > The table `cvar`.
+  tupleVariationHeaders each tupleVariationCount &&& TupleVariationCount.COUNT_MASK
+
+otvarcommonformats | Packed “Point” Numbers
+  numbers PointRun
+  > How many numbers of points a run has, less one, and of what size they are.
+
+otvarcommonformats | Packed Deltas
+  numbers DeltaRun
+  > How many deltas a run has, less one, and of what size they are, or that they are all 0.
+
+gvar | Shared tuples array
+  name SharedTuples
+  > The tuples that the glyphs share.
+  with axisCount sharedTupleCount
+
+gvar | 'gvar' header
+  name Gvar
+  > The table `gvar`.
+  sharedTuplesOffset to SharedTuples
+  glyphVariationDataArrayOffset to "array of glyph variation data"
+  glyphVariationDataOffsets type GlyphVariationOffset
+  glyphVariationDataOffsets apart
+
+module Metrics in Fonts
+> # `HVAR`, `VVAR` and `MVAR`
+>
+> How they are stored. What is done with them is in `Fonts.Variations.Metrics`.
+import Fonts.Gen.Store
+
+hvar | Horizontal metrics variations table
+  name Hvar
+  > The table `HVAR`.
+  advanceWidthMappingOffset to DeltaSetIndexMap
+  lsbMappingOffset to DeltaSetIndexMap
+  rsbMappingOffset to DeltaSetIndexMap
+
+vvar | Vertical metrics variations table
+  name Vvar
+  > The table `VVAR`.
+  advanceHeightMappingOffset to DeltaSetIndexMap
+  tsbMappingOffset to DeltaSetIndexMap
+  bsbMappingOffset to DeltaSetIndexMap
+  vOrgMappingOffset to DeltaSetIndexMap
+
+mvar | ValueRecord
+  > What a font-wide value changes by.
+
+mvar | Metrics variations table
+  name Mvar
+  > The table `MVAR`. A record has at least the bytes of its fields, and there is a store exactly when there are records
+  > (`mvar/Metrics variations table:1,2`). The records are in the order of their tags (`mvar/Metrics variations table:3`), and here
+  > a record is found in any order.
+  valueRecords size valueRecordSize
+  reserved as reserved₁
+
+module Glyph in Fonts
+> # `loca`, and the header of a description in `glyf`
+>
+> The rest of a description has no size that could be said before it is read: `Fonts.TrueType.Glyph` does that.
+
+loca | Short format
+  name LocaShort
+  > The locations of the glyphs, short form: an offset is stored divided by 2.
+
+loca | Long format
+  name LocaLong
+  > The locations of the glyphs, long form.
+
+glyf | Glyph Header
+  > The start of every description. Zero contours or more: a simple glyph; less than zero: a composite one, with -1 (`glyf/Glyph
+  > Header:1`), and any other such number is read as well.
+
+by hand Simple
+glyf | Simple Glyph table
+
+by hand Component
+glyf | Component Glyph record
+
+module GlyphFlags in Fonts.TrueType
+> # The flags of `glyf`
+
+glyf | Simple Glyph flags
+  numbers PointFlag
+  > What a simple glyph says of each of its points. OVERLAP_SIMPLE is about all of the glyph, and only the flag of its first point
+  > has it (`glyf/Simple Glyph flags:2`). Contours can overlap without it (`glyf/Simple Glyph flags:1`).
+  0x40 > Counts on the first flag.
+
+glyf | Component Glyph flags
+  numbers ComponentFlag
+  > What a composite glyph says of each of its parts. OVERLAP_COMPOUND is about all of the glyph, and only its first component has
+  > it (`glyf/Component Glyph flags:2`). Components can overlap without it (`glyf/Component Glyph flags:1`).
+  0x0400 > Counts on the first part.
+
+module Cff in Fonts
+> # The structures of `CFF2`
+>
+> What is done with them is in `Fonts.Cff.Table`.
+
+cff2 | CFF2 Header
+  name Cff2Header
+  > The start of the `CFF2` table.
+
+cff2 | FontDICTSelectFormat0 table
+  > The Font DICT of each glyph.
+
+cff2 | Range3 record
+  > Glyphs from `first` to the next range's have one Font DICT.
+
+cff2 | FontDICTSelectFormat3 table
+  > Ranges of glyphs.
+
+cff2 | Range4 record
+  > Glyphs from `first` to the next range's have one Font DICT.
+
+cff2 | FontDICTSelectFormat4 table
+  > Ranges of glyphs, in wider numbers.
+
+cff2 | VariationStore table
+  name Cff2VariationStore
+  > The regions that charstrings blend by: an item variation store after its length.
+
+by hand INDEX
+cff2 | INDEX table
+
+module Operators in Fonts.Cff
+> # The operators of `CFF2`
+
+cff2 | TopDICT operator summary
+  numbers TopDict2
+  > The operators of the TopDICT of `CFF2`.
+
+cff2 | PrivateDICT operator summary
+  numbers PrivateDict2
+  > The operators of a PrivateDICT of `CFF2`.
+
+cff2 | CharString operator summary
+  numbers CharString2
+  > The operators of a charstring of `CFF2`.
+
+module Common in Fonts.Common
+> # Layout tables: what `GSUB`, `GPOS`, `GDEF` and `BASE` share
+>
+> The page `chapter2` of the OpenType specification: scripts, languages, features and lookups, sets and classes of glyphs, contexts,
+> corrections for sizes and instances, and other lookups for parts of a variation space. This file says how all of it is stored;
+> what is done with it is in `Fonts.Layout.*`.
+import Fonts.Table.Parts
+functions "deltaWords" "has"
+itself "ChainSequenceContextFormat1 table"
+
+chapter2 | LookupFlag bit enumeration
+  numbers LookupFlag
+  > What a lookup does with the glyphs that it goes over.
+  0x0001 > Only for cursive attachment: the last glyph of a chain stays on the baseline, and not the first one.
+  0x0010 > Marks that are not in the set of `GDEF` that `markFilteringSet` names are ignored.
+  0xFF00 > If it is not 0, marks of another class of `GDEF`'s mark attachment classes are ignored.
+
+chapter2 | DeltaFormat values
+  numbers DeltaFormat
+  > How the corrections of a `Device` table are packed, or that it is a `VariationIndex` table.
+
+chapter2 | Device table
+  > Corrections of a value in pixels, one for each size from `startSize` to `endSize`, for fonts without variations.
+  deltaValue count deltaWords startSize endSize deltaFormat
+
+chapter2 | VariationIndex table
+  > The row of an item variation store that says how a value changes with the instance, for fonts with variations.
+
+chapter2 | LangSys table
+  > The features of a language in a script. Index 0xFFFF is no required feature.
+
+chapter2 | LangSysRecord
+  > A language with features of its own.
+
+chapter2 | Script table
+  > The features of a script, by language, and those for all other languages.
+
+chapter2 | ScriptRecord
+  > A script that has features of its own.
+
+chapter2 | ScriptList table
+  > The scripts, in the order of their tags. `DFLT` is for text in a script that is not here, or in none.
+
+chapter2 | Feature table
+  > The lookups of a feature.
+  featureParamsOffset to "feature parameters table"
+
+chapter2 | FeatureRecord
+  > A feature. Several can have the same tag, for different scripts and languages.
+
+chapter2 | FeatureList table
+  > The features, in the order of their tags.
+
+chapter2 | Lookup table
+  > Some steps of one kind: its subtables are tried in order, and the first one that fits counts. What they are depends on the table
+  > that has the lookup, and on `lookupType`.
+  subtableOffsets to "lookup subtable"
+  markFilteringSet if has lookupFlag LookupFlag.USE_MARK_FILTERING_SET
+
+chapter2 | LookupList table
+  > The lookups, in the order in which they are applied.
+
+chapter2 | CoverageFormat1 table: Individual glyph indices
+  > A set of glyphs, in the order of their numbers. The place of a glyph in the array is its coverage index.
+
+chapter2 | RangeRecord
+  > A range of glyphs, and the coverage index of its first one.
+
+chapter2 | CoverageFormat2 table: Range of glyphs
+  > A set of glyphs as ranges, in the order of their numbers.
+
+chapter2 | ClassDefFormat1 table: Class array
+  > The classes of some glyphs with numbers in a row. All others have class 0.
+
+chapter2 | ClassRange record
+  > A range of glyphs that have one class.
+
+chapter2 | ClassDefFormat2 table: Class ranges
+  > The classes of glyphs by ranges, in the order of their numbers. All others have class 0.
+
+chapter2 | SequenceLookup record
+  > A lookup that is applied to one glyph of a sequence that was found.
+
+formats Coverage by uint16
+  > A set of glyphs, each with a number of its own, its coverage index.
+
+chapter2 | SequenceRule table
+  > A sequence of glyphs, from the second one on, and what is done with it.
+
+chapter2 | SequenceRuleSet table—all contexts beginning with the same glyph
+  > The sequences that begin with one glyph. The first one that fits counts.
+
+chapter2 | SequenceContextFormat1 table
+  > Sequences of glyphs. The first glyph of each is in the coverage table.
+
+formats ClassDef by uint16
+  > The classes of glyphs.
+
+chapter2 | ClassSequenceRule table
+  > A sequence of classes, from the second one on, and what is done with it.
+
+chapter2 | ClassSequenceRuleSet table
+  > The sequences that begin with one class. The first one that fits counts.
+
+chapter2 | SequenceContextFormat2 table
+  > Sequences of classes. The first glyph has to be in the coverage table, too.
+
+chapter2 | SequenceContextFormat3 table
+  > One sequence, with a set of glyphs for each place.
+
+chapter2 | ChainedSequenceRule table
+  > A sequence of glyphs with others before it, in reverse order, and after it, and what is done with it.
+
+chapter2 | ChainedSequenceRuleSet table
+  > The sequences whose input begins with one glyph. The first one that fits counts.
+
+chapter2 | ChainedSequenceContextFormat1 table
+  > Sequences of glyphs with others before and after them.
+  chainedSeqRuleSetOffsets to ChainedSequenceRuleSet
+
+chapter2 | ChainedClassSequenceRule table
+  > A sequence of classes with others before it, in reverse order, and after it, and what is done with it.
+
+chapter2 | ChainedClassSequenceRuleSet table
+  > The sequences whose input begins with one class. The first one that fits counts.
+
+chapter2 | ChainedSequenceContextFormat2 table
+  > Sequences of classes with others before and after them, each part with classes of its own.
+
+chapter2 | ChainedSequenceContextFormat3 table
+  > One sequence with others before and after it, with a set of glyphs for each place.
+
+chapter2 | ConditionFormat1 table
+  > An axis has a value in a range, both ends included.
+
+formats Condition by uint16
+  > A condition for the instance. One with a format that is not known does not hold.
+
+chapter2 | ConditionSet Table
+  > Conditions that have to hold together.
+
+chapter2 | FeatureTableSubstitutionRecord
+  > A feature by its index, and the table that is used in its place.
+
+chapter2 | FeatureTableSubstitution table
+  > The features that are replaced, in the order of their indices.
+
+chapter2 | FeatureVariationRecord
+  > Features that are replaced when some conditions hold.
+
+chapter2 | FeatureVariations table
+  > Other lookups for some features in parts of the variation space. The first record whose conditions hold counts.
+
+features_ae | Tag: 'cv01' – 'cv99'
+  name CharacterVariantParams
+  > What a feature `cv01` to `cv99` says of itself: names for menus, and the characters that it has other glyphs for. Without names
+  > for its parameters `firstParamUiLabelNameId` is 0 (`features_ae/Tag: 'cv01' – 'cv99':1`).
+
+formats SequenceContext by uint16
+  > What a contextual lookup looks for.
+
+formats ChainedSequenceContext by uint16
+  > What a chained contextual lookup looks for.
+
+module Gsub in Fonts.Gsub
+> # `GSUB`: glyphs that take the place of others
+>
+> How the table is stored (the page `gsub` of the OpenType specification).
+import Fonts.Gen.Common
+itself "ExtensionSubstFormat1 subtable"
+itself "substitution subtable"
+
+gsub | GsubLookupType enumeration
+  numbers LookupType
+  > What the subtables of a lookup do.
+
+gsub | GSUB Header, version 1.0
+gsub | GSUB Header, version 1.1
+  name Header
+  > The start of the table.
+
+gsub | SingleSubstFormat1 subtable
+  > Glyphs whose numbers all change by the same, modulo 65536.
+
+gsub | SingleSubstFormat2 subtable
+  > Another glyph for each one, in the order of the coverage table.
+
+gsub | Sequence table
+  > The glyphs that take the place of one. There is always one at least (`gsub/Sequence table:1`), and what a sequence without
+  > glyphs does is an open question for shaping.
+
+gsub | MultipleSubstFormat1 subtable
+  > Some glyphs for each one.
+
+gsub | AlternateSet table
+  > The glyphs that can take the place of one.
+
+gsub | AlternateSubstFormat1 subtable
+  > Glyphs of which one is chosen, for each one.
+
+gsub | Ligature table
+  > A glyph for a sequence of others, and these from the second one on.
+
+gsub | LigatureSet table
+  > The ligatures that begin with one glyph. The first one that fits counts.
+  ligatureOffsets count ligatureCount
+
+gsub | LigatureSubstFormat1 subtable
+  > Ligatures, by their first glyph.
+
+gsub | SubstExtensionFormat1 subtable
+  > A subtable of another type at a 32-bit offset.
+  extensionOffset to "lookup subtable"
+
+gsub | ReverseChainSingleSubstFormat1 subtable
+  > Another glyph for one that has some before and after it. It goes over the text from the end to the start.
+
+formats SingleSubst by uint16
+  > One glyph for one.
+
+formats MultipleSubst by uint16
+  > Several glyphs for one.
+
+formats AlternateSubst by uint16
+  > One of several glyphs for one.
+
+formats LigatureSubst by uint16
+  > One glyph for several.
+
+formats SubstExtension by uint16
+  > A subtable that is further away.
+
+formats ReverseChainSingleSubst by uint16
+  > One glyph for one in a context, from the end of the text.
+
+formats LookupSubtable by lookupType
+  > What a lookup does, by its type.
+  1 single : SingleSubst
+  2 multiple : MultipleSubst
+  3 alternate : AlternateSubst
+  4 ligature : LigatureSubst
+  5 contextual : SequenceContext
+  6 chainedContexts : ChainedSequenceContext
+  7 extension : SubstExtension
+  8 reverseChaining : ReverseChainSingleSubst
+
+module Gdef in Fonts.Gdef
+> # `GDEF`: what kinds of glyphs there are
+>
+> How the table is stored (the page `gdef` of the OpenType specification). It also has the item variation store for the corrections
+> of `GDEF`, `GPOS` and `JSTF`.
+import Fonts.Gen.Common
+import Fonts.Table.Device = Common.DeviceTable
+import Fonts.Gen.Store
+
+gdef | GlyphClassDef enumeration
+  numbers GlyphClass
+  > The classes of `glyphClassDefOffset`. A glyph of class 0 is none of these.
+
+gdef | AttachPoint table
+  > The points of a glyph where others can be attached.
+
+gdef | AttachList table
+  > These points for each glyph, in the order of the coverage table.
+
+gdef | CaretValueFormat1 table: Design units only
+  > A place in design units.
+
+gdef | CaretValueFormat2 table: Contour point
+  > A point of the outline.
+
+gdef | CaretValueFormat3 table: Design units plus Device or VariationIndex table
+  > A place in design units, with corrections for sizes or instances.
+  deviceOffset to DeviceTable
+
+formats CaretValue by uint16
+  > Where a caret can stand in a ligature.
+
+gdef | LigGlyph table
+  > The carets of a ligature, one less than it has parts.
+
+gdef | LigCaretList table
+  > The carets of ligatures, in the order of the coverage table.
+
+gdef | MarkGlyphSets table
+  > Sets of marks for lookups that go over some marks only (`LookupFlag.USE_MARK_FILTERING_SET`).
+
+gdef | GDEF Header, version 1.0
+gdef | GDEF Header, version 1.2
+gdef | GDEF Header, version 1.3
+  name Header
+  > The start of the table.
+  glyphClassDefOffset to ClassDef
+  attachListOffset to AttachList
+  ligCaretListOffset to LigCaretList
+  markAttachClassDefOffset to ClassDef
+  markGlyphSetsDefOffset to MarkGlyphSets
+
+module Gpos in Fonts.Gpos
+> # `GPOS`: where glyphs are put
+>
+> How the table is stored (the page `gpos` of the OpenType specification).
+import Fonts.Gen.Common
+import Fonts.Table.Device = Common.DeviceTable
+functions "has"
+words "Device table" = DeviceTable
+words "markCoverage table" = Coverage
+
+gpos | GposLookupType enumeration
+  numbers LookupType
+  > What the subtables of a lookup do.
+
+gpos | ValueFormat flags
+  numbers ValueFormat
+  > The fields that a `ValueRecord` has.
+
+gpos | GPOS Header, version 1.0
+gpos | GPOS Header, version 1.1
+  name Header
+  > The start of the table.
+
+gpos | ValueRecord
+  > By how much a glyph is moved, and its advance changed. `table` is the subtable whose record it is, or the `PairSet` table: that
+  > is where its offsets count from.
+  xPlacement if has valueFormat ValueFormat.X_PLACEMENT
+  yPlacement if has valueFormat ValueFormat.Y_PLACEMENT
+  xAdvance if has valueFormat ValueFormat.X_ADVANCE
+  yAdvance if has valueFormat ValueFormat.Y_ADVANCE
+  xPlaDeviceOffset if has valueFormat ValueFormat.X_PLACEMENT_DEVICE
+  yPlaDeviceOffset if has valueFormat ValueFormat.Y_PLACEMENT_DEVICE
+  xAdvDeviceOffset if has valueFormat ValueFormat.X_ADVANCE_DEVICE
+  yAdvDeviceOffset if has valueFormat ValueFormat.Y_ADVANCE_DEVICE
+
+gpos | SinglePosFormat1 subtable
+  > The same change for all glyphs of a set.
+
+gpos | SinglePosFormat2 subtable
+  > A change for each glyph, in the order of the coverage table. There are as many as the coverage table has glyphs
+  > (`gpos/SinglePosFormat2 subtable:1`).
+
+gpos | PairValue record
+  > The second glyph of a pair, and the changes of both.
+  valueRecord1 with valueFormat := valueFormat1
+  valueRecord2 with valueFormat := valueFormat2
+
+gpos | PairSet table
+  > The pairs that begin with one glyph, in the order of the second one.
+
+gpos | PairPosFormat1 subtable
+  > Changes for pairs of glyphs, by the first one.
+
+gpos | Class2 record
+  > The changes for a pair of classes.
+  valueRecord1 with valueFormat := valueFormat1
+  valueRecord2 with valueFormat := valueFormat2
+
+gpos | Class1 record
+  > The changes for the pairs that begin with one class.
+
+gpos | PairPosFormat2 subtable
+  > Changes for pairs of classes. The first glyph has to be in the coverage table, too.
+
+gpos | AnchorFormat1 table
+  > A place in design units.
+
+gpos | AnchorFormat2 table
+  > The same, and the point of the outline that is there: after hinting that is where the glyph is attached.
+
+gpos | AnchorFormat3 table
+  > A place in design units, with corrections for sizes or instances.
+
+formats Anchor by uint16
+  > A place where a glyph is attached to another one.
+
+gpos | EntryExit record
+  > Where a glyph is attached to the one before it, and to the one after it.
+  entryAnchorOffset to Anchor
+  exitAnchorOffset to Anchor
+
+gpos | CursivePosFormat1 subtable
+  > Glyphs that are written without a gap.
+
+gpos | MarkRecord
+  > The class of a mark, and where it is attached.
+
+gpos | MarkArray table
+  > The marks, in the order of their coverage table.
+
+gpos | BaseRecord
+  > Where marks are attached to a glyph, by the class of the mark.
+
+gpos | BaseArray table
+  > The glyphs that marks are attached to, in the order of their coverage table.
+
+gpos | MarkBasePosFormat1 subtable
+  > Marks on base glyphs.
+  baseCoverageOffset to Coverage
+
+gpos | ComponentRecord
+  > Where marks are attached to a part of a ligature, by the class of the mark.
+
+gpos | LigatureAttach table
+  > The parts of a ligature, in the order of the text.
+
+gpos | LigatureArray table
+  > The ligatures, in the order of their coverage table.
+
+gpos | MarkLigPosFormat1 subtable
+  > Marks on ligatures.
+  ligatureCoverageOffset to Coverage
+
+gpos | Mark2 record
+  > Where marks are attached to another mark, by their class.
+
+gpos | Mark2Array table
+  > The marks that others are attached to, in the order of their coverage table.
+
+gpos | MarkMarkPosFormat1 subtable
+  > Marks on marks.
+
+gpos | PosExtensionFormat1 subtable
+  > A subtable of another type at a 32-bit offset.
+  extensionOffset to "lookup subtable"
+
+formats SinglePos by uint16
+  > Changes of single glyphs.
+
+formats PairPos by uint16
+  > Changes of pairs of glyphs: kerning.
+
+formats CursivePos by uint16
+  > Glyphs that are written without a gap.
+
+formats MarkBasePos by uint16
+  > Marks on base glyphs.
+
+formats MarkLigPos by uint16
+  > Marks on ligatures.
+
+formats MarkMarkPos by uint16
+  > Marks on marks.
+
+formats PosExtension by uint16
+  > A subtable that is further away.
+
+formats LookupSubtable by lookupType
+  > What a lookup does, by its type.
+  1 single : SinglePos
+  2 pair : PairPos
+  3 cursive : CursivePos
+  4 markToBase : MarkBasePos
+  5 markToLigature : MarkLigPos
+  6 markToMark : MarkMarkPos
+  7 contextual : SequenceContext
+  8 chainedContexts : ChainedSequenceContext
+  9 extension : PosExtension
+
+module Base in Fonts.Base
+> # `BASE`: baselines
+>
+> How the table is stored (the page `base` of the OpenType specification).
+import Fonts.Gen.Common
+import Fonts.Table.Device = Common.DeviceTable
+import Fonts.Gen.Store
+
+base | BaseTagList table
+  > The baselines, in the order of their tags (`base/BaseTagList table:1`).
+
+base | BaseCoordFormat1 table: Design units only
+  > A place in design units.
+
+base | BaseCoordFormat2 table: Design units plus contour point
+  > The same, and the point of a glyph that is there: after hinting that is where the baseline is.
+
+base | BaseCoordFormat3 table: Design units plus Device or VariationIndex table
+  > A place in design units, with corrections for sizes or instances.
+  deviceOffset to DeviceTable
+
+formats BaseCoord by uint16
+  > A place on the axis across the line.
+
+base | BaseValues table
+  > The baseline of a script, and where each baseline of the list is in its glyphs: as many as the list has (`base/BaseValues
+  > table:1`).
+
+base | FeatMinMax record
+  > How far glyphs reach when a feature is on. The feature is one that `GSUB` or `GPOS` has (`base/FeatMinMax record:1`).
+
+base | MinMax table
+  > How far the glyphs of a script or a language reach from the baseline.
+
+base | BaseLangSys record
+  > A language whose glyphs reach further or less far than those of its script.
+
+base | BaseScript table
+  > The baselines of a script, and how far its glyphs reach.
+
+base | BaseScriptRecord
+  > A script by its tag.
+
+base | BaseScriptList table
+  > The scripts, in the order of their tags.
+
+base | Axis table
+  > The baselines of text in one direction.
+
+base | BASE Header, version 1.0
+base | BASE Header, version 1.1
+  name Header
+  > The start of the table (`base#base-header`): an axis for each direction of text, without an offset for a direction that has no
+  > values.
+
+module Jstf in Fonts.Jstf
+> # `JSTF`: how lines are made longer or shorter
+>
+> How the table is stored (the page `jstf` of the OpenType specification). HarfBuzz reads it and does nothing with it.
+import Fonts.Gen.Common
+
+jstf | ExtenderGlyph table
+  > Glyphs that make a line longer when they are put between others, such as kashidas.
+
+jstf | JstfModList table
+  > Lookups of `GSUB` or `GPOS` that are turned on or off.
+
+jstf | JstfMax table
+  > Lookups that say by how much glyphs can be moved at most.
+
+jstf | JstfPriority table
+  > What can be done first, or next, to make a line shorter or longer.
+
+jstf | JstfLangSys table
+  > What can be done for a language, the most wanted first.
+
+jstf | JstfLangSysRecord
+  > A language with a way of its own.
+
+jstf | JstfScript table
+  > What can be done for a script.
+
+jstf | JstfScriptRecord
+  > A script by its tag.
+
+jstf | JSTF header
+  name Header
+  > The start of the table.
+
+module MathTable in Fonts.MathTable
+> # `MATH`: how formulas are set
+>
+> How the table is stored (the page `math` of the OpenType specification). What each value is for is in the standard's table.
+import Fonts.Gen.Common
+import Fonts.Table.Device = Common.DeviceTable
+
+math | MathValueRecord
+  > A value, with corrections for sizes or instances. `table` is the table that the record is in.
+  deviceOffset to DeviceTable
+
+math | MathConstants table
+  > The values that are the same for all of a formula: gaps, shifts, sizes and thicknesses.
+
+math | MathItalicsCorrectionInfo table
+  > By how much a glyph that leans reaches beyond its advance. There is one for each covered glyph (`math/MathItalicsCorrectionInfo
+  > table:1`).
+
+math | MathTopAccentAttachment table
+  > Where the middle of an accent is put above a glyph, for each glyph that the coverage table has
+  > (`math/MathTopAccentAttachment table:1`).
+
+math | MathKern table
+  > How a script is moved towards a glyph at a height. At a height from `correctionHeight[k - 1]` on and below `correctionHeight[k]`
+  > it is `kernValues[k]`, which goes on below the first height and above the last one.
+
+math | MathKernInfoRecord
+  > The kerning at the four corners of a glyph.
+
+math | MathKernInfo table
+  > The kerning of the glyphs of a set, one record for each that the coverage table has (`math/MathKernInfo table:1`).
+
+math | MathGlyphInfo table
+  > What single glyphs need. What is beside an extended shape goes by the box of its ink, and not by the constants
+  > (`math/MathGlyphInfo table:1`).
+
+math | GlyphPart record
+  > A part of a glyph that is put together, from the start to the end.
+  partFlags type uint16
+
+math | GlyphAssembly table
+  > The parts that make a glyph of any size. Its italics correction is one for all sizes (`math/GlyphAssembly table:1`).
+  partCount type uint16
+  partRecords type GlyphPart
+  partRecords count partCount
+
+math | MathGlyphVariantRecord
+  > A glyph of another size.
+
+math | MathGlyphConstruction table
+  > The larger forms of a glyph, and how the largest ones are put together.
+
+math | MathVariants table
+  > The larger forms of glyphs, in both directions. Each count is the number of glyphs that the coverage table of its direction has
+  > (`math/MathVariants table:1,2`).
+
+math | MATH Header
+  name Header
+  > The start of the table.
+
+module Kern in Fonts.Kern
+> # `kern`: kerning
+>
+> How the table is stored (the page `kern` of the OpenType specification). Apple has other versions and formats of it, which are not
+> here.
+
+kern | KernHeader
+  > The start of the table.
+
+kern |
+  numbers CoverageBit
+  > What the bits of `KernSubtableHeader.coverage` are. With the last one a value takes the place of the sum so far (`kern/table
+  > (values):1`).
+
+kern |
+  name KernSubtableHeader
+  > The start of a subtable, and its length with this header. `coverage` has its format in the upper byte.
+
+kern | KernPair record
+  > Two glyphs, and by how much they are moved apart.
+
+kern | KernSubtableFormat0
+  > Pairs of glyphs, in their order.
+
+kern | Format 2
+  name KernClassTable
+  > The classes of some glyphs with numbers in a row, one `uint16` for each, which follow. They are multiplied already: a class of a
+  > glyph on the left is the offset of its row.
+
+kern | KernSubtableFormat2
+  > Pairs of classes. `table` is the subtable with its header, for the offsets count from its start.
+  rowWidth type uint16
+  leftClassOffset to KernClassTable
+  leftClassOffset from table
+  rightClassOffset to KernClassTable
+  rightClassOffset from table
+  kerningArrayOffset to "kerning array"
+  kerningArrayOffset from table
+
+module Cmap in Fonts.Cmap
+> # `cmap`: from characters to glyphs
+>
+> How the table is stored, with all its formats (the page `cmap` of the OpenType specification).
+import Fonts.Table.Parts
+functions "subHeaderCount"
+
+cmap | 'cmap' Subtable Format 0
+  > A glyph for each byte.
+
+cmap | SubHeader Record
+  > The second bytes from `firstCode` on that go with some first byte, and where their glyphs are.
+
+cmap | 'cmap' Subtable Format 2
+  > Characters of one or two bytes, as in the older encodings of East Asia. `length` is that of the subtable, so what is behind its
+  > other fields goes up to there.
+  subHeaders count subHeaderCount subHeaderKeys
+  glyphIdArray count (length - 518 - 8 * subHeaderCount subHeaderKeys) / 2
+
+cmap | 'cmap' Subtable Format 4
+  > Ranges of characters up to U+FFFF, in the order of their ends. The glyphs of a range follow from `idDelta` alone when its
+  > `idRangeOffset` is 0; otherwise they are in `glyphIdArray`, which ends where the subtable does, by its `length`.
+  endCode count segCountX2 / 2
+  startCode count segCountX2 / 2
+  idDelta count segCountX2 / 2
+  idRangeOffset count segCountX2 / 2
+  glyphIdArray count (length - 16 - 8 * (segCountX2 / 2)) / 2
+
+cmap | 'cmap' Subtable Format 6
+  > A glyph for each character of one range, up to U+FFFF.
+
+cmap | SequentialMapGroup Record
+  > Characters in a row whose glyphs are in a row, too.
+
+cmap | 'cmap' Subtable Format 8
+  > Characters of 16 and of 32 bits together. A bit of `is32` says of the first 16 bits that others follow. The standard discourages
+  > its use.
+
+cmap | 'cmap' Subtable Format 10
+  > A glyph for each character of one range.
+  glyphIdArray count numChars
+
+cmap | 'cmap' Subtable Format 12
+  > Ranges of all characters, in their order.
+
+cmap | ConstantMapGroup Record
+  > Characters in a row that all have the same glyph.
+
+cmap | 'cmap' Subtable Format 13
+  > Ranges of characters that share a glyph: a font of last resort.
+
+cmap | UnicodeRange Record
+  > A character, and how many follow it.
+
+cmap | DefaultUVS Table
+  > Characters that keep their glyph when the variation selector follows them.
+
+cmap | UVSMapping Record
+  > A character, and its glyph with the variation selector.
+
+cmap | NonDefaultUVS Table
+  > Characters that have another glyph when the variation selector follows them.
+
+cmap | VariationSelector Record
+  > A variation selector, and the characters that it goes with.
+
+cmap | 'cmap' Subtable Format 14
+  > What variation selectors do. It is only for platform 0 with encoding 5, beside another subtable.
+
+formats Subtable by uint16
+  > A mapping from characters to glyphs.
+
+cmap | EncodingRecord
+  > What a mapping is for: a platform, and one of its encodings.
+  subtableOffset from table
+
+cmap | 'cmap' Header
+  > The start of the table.
+
+module Encoding in Fonts
+> # Platforms and their encodings
+
+cmap | Platform IDs
+name | Platform IDs
+  numbers Platform
+  > What an encoding is of.
+
+cmap | Unicode platform (platform ID = 0)
+name | Unicode platform (platform ID = 0)
+  numbers UnicodeEncoding
+  > The encodings of the platform `Platform.unicode`.
+
+cmap | ISO platform (platform ID = 2)
+  numbers IsoEncoding
+  > The encodings of the platform `Platform.iso`.
+  0 as ascii
+
+cmap | Windows platform (platform ID = 3)
+name | Windows encoding IDs
+  numbers WindowsEncoding
+  > The encodings of the platform `Platform.windows`.
+
+cmap | Custom platform (platform ID = 4) and OTF Windows NT compatibility mapping
+  numbers CustomEncoding
+  > The encodings of the platform `Platform.custom`.
+
+name | Macintosh encoding IDs (script manager codes)
+  numbers MacintoshEncoding
+  > The encodings of the platform `Platform.macintosh`: scripts.
+
+module Name in Fonts.Name
+> # `name`: strings
+>
+> How the table is stored (the page `name` of the OpenType specification). Offsets of strings count from the start of the storage.
+itself "string storage"
+
+name | Name IDs
+  numbers NameID
+  > What a string is. The rules are for who makes a font, and for what shows its names.
+  1 > At most four fonts have it in common: the regular, the italic, the bold and the bold italic one, as bits 0 and 5 of
+  1 > `fsSelection` say too (`name/Name IDs:1,2,3`). In a larger family the other fonts have a name of their own here, and all of
+  1 > them have 16 and 17 for the whole family (`name/Name IDs:4,5,6`).
+  2 > Which of the four it is, and nothing else (`name/Name IDs:7,8`): what else a font of a larger family is, 17 says beside the 16
+  2 > that they share (`name/Name IDs:9`). A font of its own that is neither bold nor italic is "Regular" in English (`name/Name
+  2 > IDs:10`).
+  4 as fullName
+  4 > A font whose subfamily is "Regular" only by the rule of four has 16 and 17, and this name is made of those (`name/Name
+  4 > IDs:11`).
+  5 > It begins with the word "Version" in any letters, a space, and two numbers below 65,535 with a full stop between them
+  5 > (`name/Name IDs:12,13`).
+  6 > At most 63 characters of ASCII from 33 to 126, without brackets of any of the four kinds, `/` and `%` (`name/Name IDs:14`).
+  7 > What it says is for lawyers (`name/Name IDs:15`).
+  17 > No two fonts of a family have the same (`name/Name IDs:16`).
+  20 > The characters that the name for PostScript can have, and any number of them (`name/Name IDs:17`).
+  21 > Only where bit 8 of `fsSelection` is not set, for that bit says that 16 does already (`name/Name IDs:18,19`).
+  22 > Like 21, only without bit 8 of `fsSelection` (`name/Name IDs:20`).
+  25 > It is the same in every language (`name/Name IDs:21`).
+
+name | Name records
+  name NameRecord
+  > A string: what it is, in which language, and how it is encoded.
+  stringOffset to "string"
+  stringOffset from storage
+
+name | Naming table version 1 (2)
+  name LangTagRecord
+  > A language by its tag of BCP 47. The first of them is language 0x8000, and the others follow.
+  langTagOffset to "language tag"
+  langTagOffset from storage
+
+name | Naming table version 0
+name | Naming table version 1
+  name NamingTable
+  > The table. Version 1 has names of languages.
+  storageOffset to "storage"
+  nameRecord with storage := here.tail storageOffset
+  langTagRecord count langTagCount.getD 0
+  langTagRecord with storage := here.tail storageOffset
+  7 type uint8
+  7 count ..
+  7 as storage
+
+module Meta in Fonts.Meta
+> # `meta`: metadata
+>
+> How the table is stored (the page `meta` of the OpenType specification).
+
+meta | DataMap record
+  > Some data by its tag. Its offset counts from the start of the table. It can begin at any byte (`meta/DataMap record:1`).
+  dataOffset to "metadata"
+
+meta | MetaHeader
+  > The table.
+
+module Post in Fonts.Post
+> # `post`: names of glyphs, and the underline
+>
+> How the table is stored (the page `post` of the OpenType specification). Versions 1.0 and 3.0 end after the header.
+
+post | Header
+  name PostHeader
+  > What every version begins with. A line below is as thick as the underscore, and as a line through the text, which `OS/2` has
+  > (`post/Header:1`).
+
+post | Version 2.0
+  name PostNames
+  > What follows in version 2.0: for each glyph a number, up to 257 of a standard name, and above that of a string in `stringData`.
+  > `numGlyphs` is that of `maxp` (`post/Version 2.0:1`), and the table is read by its own.
+  stringData count ..
+
+post | Version 2.5
+  name PostOffsets
+  > What follows in version 2.5: how far the standard name of each glyph is from its own number.
+
+module Hints in Fonts.Hints
+> # Tables for hinting: `cvt `, `fpgm`, `prep`, `gasp`, `hdmx`, `LTSH` and `VDMX`
+>
+> How the tables are stored (OpenType, the chapters of these names). What instructions do is in `Fonts.TrueType.Interpreter`.
+
+gasp | RangeGaspBehavior flags
+  numbers GaspBehavior
+  > What is done with glyphs at some sizes.
+
+cvt |
+  name ControlValues
+  > The table `cvt `: values that instructions use.
+  1 type FWORD
+  1 count ..
+  1 as controlValues
+
+fpgm |
+  name FontProgram
+  > The table `fpgm`: instructions that are run once for a font.
+  1 type uint8
+  1 count ..
+  1 as instructions
+
+gasp | GaspRange Record
+  > What is done at sizes up to `rangeMaxPPEM` that no record before is for.
+
+gasp | 'gasp' Header
+  name GaspHeader
+  > The table `gasp`, in the order of the sizes.
+
+hdmx | DeviceRecord
+  > The advances of all glyphs at one size, in pixels.
+
+hdmx | HdmxHeader
+  > The table `hdmx`, in the order of the sizes.
+  records size sizeDeviceRecord
+
+ltsh |
+  name Ltsh
+  > The table `LTSH`: the size from which on the advance of each glyph scales as it does without instructions.
+
+prep |
+  name ControlValueProgram
+  > The table `prep`: instructions that are run when the size changes.
+  1 type uint8
+  1 count ..
+  1 as instructions
+
+vdmx | Character Set Values, Version 0
+  numbers CharacterSet0
+  > Which glyphs a group of version 0 is about.
+
+vdmx | Character Set Values, Version 1
+  numbers CharacterSet1
+  > The same in version 1. 0 is for groups that were added to a font which had those of the Windows characters alone
+  > (`vdmx/Character Set Values, Version 1:1`).
+
+vdmx | RatioRange record
+  > A range of ratios of the horizontal and the vertical resolution.
+
+vdmx | vTable record
+  > How far all glyphs reach up and down at one size.
+
+vdmx | VDMXGroup table
+  > The same for each size, in their order.
+
+vdmx | VdmxHeader
+  > The table `VDMX`.
+
+module Colr in Fonts.Colr
+> # `COLR`: glyphs in color
+>
+> How the table is stored (the page `colr` of the OpenType specification), in both versions. A `varIndexBase` names the rows of the
+> item variation store by which the fields of a variable table change, the first of them for the first field that can (0xFFFFFFFF is
+> none).
+import Fonts.Gen.Store
+words "Paint subtable" = "Paint table"
+words "Paint table" = "Paint table"
+
+colr | Extend enumeration
+  numbers Extend
+  > What is left and right of a color line. Any other number stands for EXTEND_PAD
+  > (`colr#color-references-colorstop-and-colorline:4`).
+
+colr | CompositeMode enumeration
+  numbers CompositeMode
+  > How two paints are put together, as W3C's Compositing and Blending Level 1 defines it (`colr#format-32-paintcomposite:1`).
+
+colr | BaseGlyph record
+  > A color glyph of version 0: some layers in a row.
+
+colr | Layer record
+  > A glyph that is filled with one color of the palette. 0xFFFF is the color of the text.
+
+colr | BaseGlyphPaintRecord
+  > A color glyph, and its paint.
+
+colr | BaseGlyphList table
+  > The color glyphs of version 1, in the order of their numbers.
+
+colr | LayerList table
+  > Paints that `PaintColrLayers` puts on top of each other.
+  paintOffsets to "Paint table"
+
+colr | ClipBoxFormat1 table, static clip box
+  > The box outside of which nothing of a glyph is drawn.
+
+colr | ClipBoxFormat2 table, variable clip box
+  > The same box, when it changes with the instance.
+
+formats ClipBox by uint8
+  > The box outside of which nothing of a glyph is drawn.
+
+colr | Clip record
+  > A range of glyphs with one box.
+
+colr | ClipList table
+  > The boxes, in the order of their glyphs.
+
+colr | COLR version 0
+colr | COLR version 1
+  name Header
+  > The start of the table. Version 0 has layers of one color each; version 1 can have them too, and has paints beside them.
+  baseGlyphRecordsOffset to BaseGlyph[numBaseGlyphRecords]
+  layerRecordsOffset to Layer[numLayerRecords]
+
+colr | ColorStop record
+  > A color at a place of a color line.
+
+colr | VarColorStop record
+  > A color at a place of a color line. Both change with the instance.
+
+colr | ColorLine table
+  > The colors of a gradient.
+
+colr | VarColorLine table
+  > The colors of a gradient that changes with the instance.
+
+colr | PaintColrLayers table (format 1)
+  > Some paints of the layer list on top of each other, the first one at the bottom.
+
+colr | PaintSolid table (format 2)
+  > One color.
+
+colr | PaintVarSolid table (format 3)
+  > One color whose alpha changes with the instance.
+
+colr | PaintLinearGradient table (format 4)
+  > Colors along the line from p₀ to p₁, the same in the direction from p₀ to p₂.
+
+colr | PaintVarLinearGradient table (format 5)
+  > The same, when it changes with the instance.
+
+colr | PaintRadialGradient table (format 6)
+  > Colors from one circle to another one.
+
+colr | PaintVarRadialGradient table (format 7)
+  > The same, when it changes with the instance.
+
+colr | PaintSweepGradient table (format 8)
+  > Colors around a point.
+
+colr | PaintVarSweepGradient table (format 9)
+  > The same, when it changes with the instance.
+
+colr | PaintGlyph table (format 10)
+  > A paint inside of the outline of a glyph.
+
+colr | PaintColrGlyph table (format 11)
+  > Another color glyph.
+
+colr | Affine2x3 table
+  > An affine transformation: x becomes `xx`·x + `xy`·y + `dx`, and y becomes `yx`·x + `yy`·y + `dy`.
+
+colr | PaintTransform table (format 12)
+  > A paint after a transformation.
+
+colr | VarAffine2x3 table
+  > A transformation that changes with the instance.
+
+colr | PaintVarTransform table (format 13)
+  > A paint after a transformation that changes with the instance.
+
+colr | PaintTranslate table (format 14)
+  > A paint that is moved.
+
+colr | PaintVarTranslate table (format 15)
+  > A paint that is moved, by what the instance says.
+
+colr | PaintScale table (format 16)
+  > A paint that is scaled from the origin.
+
+colr | PaintVarScale table (format 17)
+  > The same, by what the instance says.
+
+colr | PaintScaleAroundCenter table (format 18)
+  > A paint that is scaled from a point.
+
+colr | PaintVarScaleAroundCenter table (format 19)
+  > The same, by what the instance says.
+
+colr | PaintScaleUniform table (format 20)
+  > A paint that is scaled from the origin, in both directions alike.
+
+colr | PaintVarScaleUniform table (format 21)
+  > The same, by what the instance says.
+
+colr | PaintScaleUniformAroundCenter table (format 22)
+  > A paint that is scaled from a point, in both directions alike.
+
+colr | PaintVarScaleUniformAroundCenter table (format 23)
+  > The same, by what the instance says.
+
+colr | PaintRotate table (format 24)
+  > A paint that is turned about the origin, counter-clockwise.
+
+colr | PaintVarRotate table (format 25)
+  > The same, by what the instance says.
+
+colr | PaintRotateAroundCenter table (format 26)
+  > A paint that is turned about a point.
+
+colr | PaintVarRotateAroundCenter table (format 27)
+  > The same, by what the instance says.
+
+colr | PaintSkew table (format 28)
+  > A paint that is slanted from the origin.
+
+colr | PaintVarSkew table (format 29)
+  > The same, by what the instance says.
+
+colr | PaintSkewAroundCenter table (format 30)
+  > A paint that is slanted from a point.
+
+colr | PaintVarSkewAroundCenter table (format 31)
+  > The same, by what the instance says.
+
+colr | PaintComposite table (format 32)
+  > Two paints that are put together by a mode.
+  sourcePaintOffset to "Paint table"
+  backdropPaintOffset to "Paint table"
+
+formats Paint by uint8
+  > A step of how a color glyph is drawn. The steps make a graph, which is walked over with a limit: a font can have a cycle in it.
+
+module Cpal in Fonts.Cpal
+> # `CPAL`: palettes
+>
+> How the table is stored (the page `cpal` of the OpenType specification).
+
+cpal | Palette types array
+  numbers PaletteType
+  > What a palette is for.
+
+cpal | ColorRecord
+  > A color in sRGB. Its alpha is not multiplied into the others.
+
+cpal | Palette entries and color records
+  name ColorRecords
+  > The colors of all palettes.
+
+cpal | Palette types array
+  name PaletteTypes
+  > What each palette is for (`PaletteType`).
+
+cpal | Palette labels array
+  name PaletteLabels
+  > The names of the palettes, by their number in `name`. 0xFFFF is none.
+
+cpal | Palette entry label array
+  name PaletteEntryLabels
+  > The names of the entries, the same for all palettes. 0xFFFF is none.
+
+cpal | CPAL version 0
+cpal | CPAL version1
+  name Header
+  > The start of the table. A palette is `numPaletteEntries` colors in a row, and two palettes can share some.
+  colorRecordsArrayOffset to ColorRecords
+  paletteTypesArrayOffset to PaletteTypes
+  paletteLabelsArrayOffset to PaletteLabels
+  paletteEntryLabelsArrayOffset to PaletteEntryLabels
+
+module Bitmap in Fonts.Bitmap
+> # Glyphs as bitmaps: `EBDT`, `EBLC` and `EBSC`, and `CBDT` with `CBLC`
+>
+> How the tables are stored (the pages of these names in the OpenType specification). `CBLC` is `EBLC` with another version and one
+> more bit depth, and `CBDT` is `EBDT` with three more formats. What `EBLC` calls an offset of image data counts from the start of
+> `EBDT`, another table, so these are plain numbers here.
+
+eblc | Table structure
+  numbers BitDepth
+  > How many levels of gray a pixel can have, or that it is a color (32, only in `CBLC`).
+  2 as levels4
+  4 as levels16
+  8 as levels256
+
+eblc | Bitmap flags enumeration
+  numbers BitmapFlag
+  > What small glyph metrics are about.
+
+ebdt | SmallGlyphMetrics record
+cbdt | SmallGlyphMetrics record
+eblc | SmallGlyphMetrics record
+  > The size of a bitmap and where it is, for text in one direction.
+
+cbdt | GlyphBitmapFormat17 table
+  > A PNG image with small metrics.
+
+ebdt | BigGlyphMetrics record
+cbdt | BigGlyphMetrics record
+eblc | BigGlyphMetrics record
+  > The size of a bitmap and where it is, for text in both directions.
+
+cbdt | GlyphBitmapFormat18 table
+  > A PNG image with big metrics.
+
+cbdt | GlyphBitmapFormat19 table
+  > A PNG image whose metrics are in `CBLC`.
+
+ebdt | EBDT Header
+cbdt | CbdtHeader
+  name DataHeader
+  > The start of `EBDT` (2.0) and of `CBDT` (3.0).
+
+ebdt | EbdtComponent record
+  > A bitmap that is a part of another one, and where it is put.
+
+ebdt | GlyphBitmapFormat1 table
+  > Small metrics, and rows that each begin with a new byte.
+  imageData count ..
+
+ebdt | GlyphBitmapFormat2 table
+  > Small metrics, and rows without anything between them.
+  imageData count ..
+
+ebdt | GlyphBitmapFormat5 table
+  > Rows without anything between them. The metrics are in `EBLC`.
+  imageData count ..
+
+ebdt | GlyphBitmapFormat6 table
+  > Big metrics, and rows that each begin with a new byte.
+  imageData count ..
+
+ebdt | GlyphBitmapFormat7 table
+  > Big metrics, and rows without anything between them.
+  imageData count ..
+
+ebdt | GlyphBitmapFormat8 table
+  > A bitmap that is put together from others, with small metrics.
+
+ebdt | GlyphBitmapFormat9 table
+  > A bitmap that is put together from others, with big metrics.
+
+eblc | IndexSubHeader record
+  > How a range of glyphs is stored: the format of the subtable, the format of the bitmaps, and where they begin.
+  imageDataOffset apart
+
+eblc | IndexSubtableFormat1 table
+  > Glyphs of different sizes, with 32-bit offsets. The last one is where the last bitmap ends.
+  sbitOffsets apart
+
+eblc | IndexSubtableFormat2 table
+  > Glyphs that all have the same size and metrics.
+
+eblc | IndexSubtableFormat3 table
+  > Glyphs of different sizes, with 16-bit offsets.
+  sbitOffsets apart
+
+eblc | GlyphIdOffsetPair record
+  > A glyph, and where its bitmap is.
+
+eblc | IndexSubtableFormat4 table
+  > Glyphs of different sizes that are not in a row. The last pair is where the last bitmap ends.
+
+eblc | IndexSubtableFormat5 table
+  > Glyphs that all have the same size and metrics, and are not in a row.
+
+formats IndexSubtable by uint16
+  > Where the bitmaps of a range of glyphs are. `numOffsets` is one more than the range has glyphs: the last offset is the end.
+
+eblc | IndexSubtableRecord
+  > A range of glyphs, the last one included, and where its subtable is.
+  indexSubtableOffset with numOffsets := lastGlyphIndex + 2 - firstGlyphIndex
+
+eblc | IndexSubtableList table
+  > The ranges of a strike, in the order of their first glyph.
+
+eblc | SbitLineMetrics record
+  > The metrics of a line at one size.
+
+eblc | BitmapSize record
+cblc | BitmapSize record
+  > A strike: the bitmaps for one size.
+  indexSubtableListOffset to IndexSubtableList
+
+eblc | EBLC Header
+cblc | CblcHeader
+  name LocationHeader
+  > The start of `EBLC` (2.0) and of `CBLC` (3.0).
+
+ebsc | BitmapScale record
+  > A size whose bitmaps are made from those of another size.
+
+ebsc | EBSC table
+  name ScalingTable
+  > The table `EBSC`: sizes that are made by scaling.
+
+module Sbix in Fonts.Sbix
+> # `sbix`: glyphs as images
+>
+> How the table is stored (the page `sbix` of the OpenType specification).
+
+sbix | Strikes
+  name Strike
+  > The images for one size. `glyphDataOffsets` count from here: an image goes from its offset to the next one, and one of length 0
+  > is none.
+  glyphDataOffsets apart
+
+sbix | sbixHeader
+  name Header
+  > The start of the table. Bit 1 of `flags` says that the outline is drawn, too.
+  strikeOffsets to Strike
+
+sbix | Glyph data
+  > An image, and where its lower left corner is. A `dupe` has the number of a glyph whose image is taken instead.
+  data count ..
+
+module Svg in Fonts.Svg
+> # `SVG `: glyphs as SVG documents
+>
+> How the table is stored (the page `svg` of the OpenType specification).
+
+svg | SVGDocumentRecord
+  > A range of glyphs that are in one document, as text or packed with gzip. The glyph with the number n is its element with the id
+  > `glyph<n>`. Neither the offset nor the length is 0 (`svg/SVGDocumentRecord:1`).
+  svgDocOffset to "SVG document"
+
+svg | SVGDocumentList
+  > The documents, in the order of their glyphs. There is one at least (`svg/SVGDocumentList:1`).
+
+svg | SVG Header
+  name Header
+  > The start of the table, which always has a list (`svg/SVG Header:1`).
+
+module Stat in Fonts.Stat
+> # `STAT`: names for styles
+>
+> How the table is stored (the page `stat` of the OpenType specification).
+
+stat | Flags
+  numbers AxisValueFlag
+  > What is said of an axis value.
+  0x0001 > It is about another font of the family.
+  0x0002 > It is the normal value, whose name can be left out.
+
+stat | AxisRecord
+  > An axis of the design, its name, and its place in the names of faces.
+
+stat | AxisValueFormat1
+  > A name for a value. Here and in the other formats `axisIndex` names an axis that is there (`stat/AxisValueFormat1:1`,
+  > `stat/AxisValueFormat2:1`, `stat/AxisValueFormat3:1`, `stat/AxisValue record:1`).
+
+stat | AxisValueFormat2
+  > A name for a range of values.
+
+stat | AxisValueFormat3
+  > A name for a value, and the value that is its bold, or the like.
+
+stat | AxisValue record
+  > A value on an axis.
+
+stat | AxisValueFormat4
+  > A name for values on several axes together.
+
+formats AxisValueTable by uint16
+  > A name for a value of an axis. One in a format that nobody knows can be left out, and is a fault of its own here.
+  1 format1 : AxisValueFormat1
+  2 format2 : AxisValueFormat2
+  3 format3 : AxisValueFormat3
+  4 format4 : AxisValueFormat4
+
+stat | Style attributes header
+  name Header
+  > The start of the table. Every axis of `fvar` is here (`stat/Style attributes header:1`), and values are of axes (`stat/Style
+  > attributes header:2`). An offset is 0 exactly when there is nothing of what it leads to (`stat/Style attributes header:3,4`).
+  designAxesOffset to DesignAxes
+  offsetToAxisValueOffsets to AxisValueOffsets
+
+stat | Style Attributes Header
+  name Arrays
+  designAxes size designAxisSize
+  axisValueOffsets to AxisValueTable
+  axisValueOffsets from here
+  part designAxes DesignAxes > The axes of the design, as many bytes after each other as `designAxisSize` says (`stat#style-attributes-header:2`). Without axes it says nothing, and fonts have 0 there.
+  part axisValueOffsets AxisValueOffsets > Where the axis values are. Their offsets count from the start of this array.
+
+module Dsig in Fonts.Dsig
+> # `DSIG`: digital signatures
+>
+> How the table is stored (the page `dsig` of the OpenType specification). Whether a signature is right is not looked at: that is up
+> to the host, and no browser does.
+
+dsig | Signature Block Format 1
+  > A signature as a PKCS#7 packet.
+
+formats SignatureBlock by format
+  > A signature. There is one format so far.
+
+dsig | SignatureRecord
+  > Where a signature is, and in which format.
+  signatureBlockOffset from table
+
+dsig | DsigHeader
+  > The start of the table.
+
+module Merg in Fonts.Merg
+> # `MERG`: which glyphs are joined before they are smoothed
+>
+> How the table is stored, and what it says of a run of glyphs (the page `merg` of the OpenType specification). A font without the
+> table asks for glyphs that are always joined first (`merg#:5`), and no browser reads the table.
+import Fonts.Gen.Common
+
+merg | Merge entry flags
+  numbers MergeEntryFlag
+  > What is done with two glyphs, each flag for one direction.
+
+merg | MergeEntryRow record
+  > The entries of one class of a first glyph, for each class of the second one.
+
+merg | MergeEntry table
+  name MergeEntryTable
+  > The entries of all pairs of classes.
+
+structure ClassDefOffsets
+  row Offset16 | classDefOffsets[classDefCount]
+  > The array that `offsetToClassDefOffsets` leads to, which the page describes in prose (`merg#table-formats`). Its offsets count
+  > from the start of the table.
+  classDefOffsets to ClassDef
+  classDefOffsets from table
+
+merg | MergHeader
+  > The start of the table.
+  mergeDataOffset to MergeEntryTable
+  offsetToClassDefOffsets to ClassDefOffsets
+
+module Pclt in Fonts.Pclt
+> # `PCLT`: a font for printers with PCL 5
+>
+> How the table is stored, and what its numbers mean (the page `pclt` of the OpenType specification). OpenType advises against the
+> table (`pclt#:1`), and no browser reads it.
+
+pclt |
+  name Pclt
+  > The table.
+
+pclt | style
+  numbers Structure
+  > What bits 5 to 9 of `style` say.
+
+pclt | style (2)
+  numbers Width
+  > What bits 2 to 4 of `style` say.
+
+pclt | style (3)
+  numbers Posture
+  > What bits 0 and 1 of `style` say.
+
+pclt | typeFamily
+  numbers Vendor
+  > What bits 12 to 15 of `typeFamily` say.
+
+pclt | characterComplement
+  numbers Complement
+  > What bits of `characterComplement` say.
+
+pclt | strokeWeight
+  > What `strokeWeight` says.
+
+pclt | widthType
+  > What `widthType` says.
+
+pclt | Bottom 6 bit values
+  numbers SerifStyle
+  > What the 6 lower bits of `serifStyle` say.
+
+pclt | Top 2 bit values
+  numbers SerifContrast
+  > What the 2 upper bits of `serifStyle` say.
+
+module NotYet in Fonts
+> The byte of `SROUND` and `S45ROUND`, which come with the instructions.
+
+not yet: with the instructions
+tt_instructions | period
+tt_instructions | phase
+tt_instructions | threshold
+tt_instructions | For example
+  numbers Rounding

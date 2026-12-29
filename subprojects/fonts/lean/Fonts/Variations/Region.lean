@@ -1,3 +1,4 @@
+import Fonts.Gen.Store
 import Fonts.Sfnt
 
 /-!
@@ -10,12 +11,6 @@ Coordinates are normalized: the default of an axis is 0, its ends are -1 and 1. 
 -/
 
 namespace Fonts
-
-/-- Where a region begins, is strongest and ends, on one axis. -/
-record RegionAxisCoordinates in "otvarcommonformats" "RegionAxisCoordinates record" where
-  startCoord : F2DOT14
-  peakCoord : F2DOT14
-  endCoord : F2DOT14
 
 namespace RegionAxisCoordinates
 
