@@ -1629,3 +1629,18 @@ commit = "cb2308fa39a7451e03405ef4796d62dc9924d82d"
 paths = ["LICENSE", "testvectors_v1"]
 hash = "sha256:2adb74d5a4f7deaacf98ba7a63ea8cd8f2dc9872df9a8c35b8ca657d0784b671"
 license = "Apache-2.0 (LICENSE)"
+
+# W3C's list of web specifications, which `spec-check --inputs` matches the titles of our Scopes against (spec 003
+# FR7): each text's title, short name, address and newest version, as the branch `web-specs@latest` publishes it.
+[browser-specs]
+title = "W3C's list of web specifications (browser-specs)"
+used-by = ["spec-check --inputs"]
+latest = { head = "https://github.com/w3c/browser-specs", branch = "web-specs@latest" }
+
+[browser-specs.versions.2026-12-17.files]
+"index.json" = "https://raw.githubusercontent.com/w3c/browser-specs/09f6681937d2a36a335e4e940cac762a0d25b40c/index.json"
+"LICENSE.md" = "https://raw.githubusercontent.com/w3c/browser-specs/09f6681937d2a36a335e4e940cac762a0d25b40c/LICENSE.md"
+
+[browser-specs.versions.2026-12-17]
+hash = "sha256:f6ecf54dd89474bb7648b7dc6316693d09825a369f3bdcb03a7552fee712f605"
+license = "CC0-1.0 for index.json; MIT for the rest (LICENSE.md)"
