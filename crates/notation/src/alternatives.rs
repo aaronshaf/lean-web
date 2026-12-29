@@ -173,6 +173,12 @@ impl Alternatives {
                 a.symbols.iter().filter(shown).map(grammar::show_symbol).collect::<Vec<_>>()
             };
             found.retain(|(a, _)| restrictions(a) == restrictions(written));
+            // And those that differ in arguments, `Separator[+Extended]` and `Separator[~Extended]`, when the rule has them.
+            let is_written =
+                |(a, _): &(&Alternative, Case)| children(&a.symbols) == children(&written.symbols);
+            if found.iter().any(is_written) {
+                found.retain(is_written);
+            }
             let guards = |i: usize| &found[i].0.guards;
             let apart = |i: usize| !guards(i).is_empty() && (0..i).all(|j| guards(i) != guards(j));
             let one = found.len() == 1 || (!found.is_empty() && (0..found.len()).all(apart));

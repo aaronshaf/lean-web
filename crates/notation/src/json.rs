@@ -62,7 +62,7 @@ fn module(version: &str, productions: &[Production]) -> Result<String> {
     );
     let imports = ["Ecma.Notation.Grammar", "Ecma.Notation.NameMap"].map(str::to_string).to_vec();
     let doc = format!("The productions of ECMA-404 ({version}): the syntax of JSON.");
-    let text = code::module(&Module { imports, doc, definitions }, NAMESPACE);
+    let text = code::module(&Module { imports, doc, definitions, ..Module::default() }, NAMESPACE);
     Ok(text.replacen("from spec-data/", "from the source of ECMA-404", 1))
 }
 

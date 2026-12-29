@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use crate::file::{Clause, Header, Item, Kind, is_accessor};
+use crate::file::{Clause, Header, Item, Kind, Members, is_accessor};
 use crate::grammar::{self, Production};
 use crate::phrase::{Choices, Phrasebook};
 use crate::spec::attribute;
@@ -146,6 +146,9 @@ enum Shown {
     Cell(usize, usize),
 }
 
+/// The number of the first cell of a member that is there for lookups, behind its name, what it is for, its type and its default value.
+const OTHERS: usize = 4;
+
 fn to_show(item: &Item) -> Vec<Shown> {
     match item {
         Item::Grammar(_) => vec![Shown::Grammar],
@@ -170,9 +173,12 @@ fn to_show(item: &Item) -> Vec<Shown> {
             let columns: &[usize] = match (members.kind, has_only) {
                 ("components", _) => &[0],
                 ("attributes", _) => &[0, 1, 2, 3],
+                _ if members.all.iter().all(|member| member.parts()[1].is("tany")) => &[0],
                 (_, true) => &[0, 1, 2],
                 (_, false) => &[0, 2],
             };
+            let others = members.table.as_ref().map_or(0, |table| table.columns.len().saturating_sub(1));
+            let columns: Vec<usize> = columns.iter().copied().chain(OTHERS..OTHERS + others).collect();
             let cells = (0..members.all.len()).flat_map(|i| columns.iter().map(move |j| Shown::Cell(i, *j)));
             [Shown::Table].into_iter().chain(cells).collect()
         }
@@ -273,6 +279,9 @@ fn held(clause: &str, item: usize, of: &Item, shown: &[Shown]) -> Held {
             (Shown::Cell(i, j), Item::Table(table)) => held.terms.push(table.rows[*i].parts()[*j].clone()),
             (Shown::Cell(i, 2), Item::Members(members)) => {
                 held.terms.push(members.all[*i].parts()[1].clone())
+            }
+            (Shown::Cell(i, j), Item::Members(Members { table: Some(table), .. })) if *j >= OTHERS => {
+                held.terms.push(table.rows[*i].parts()[j - OTHERS + 1].clone())
             }
             (Shown::Cell(i, _), Item::Algorithm(_, steps)) => {
                 (held.defines, held.is_case) = (true, true);
@@ -439,6 +448,14 @@ impl Filler<'_> {
                     let filled = self
                         .hole(position, kind, options, alone)
                         .with_context(|| format!("layout line {}: `{}`", i + 1, line.trim()))?;
+                    // The id of a table that has members stands in the tag, or in the one above the caption.
+                    if let ("members", Item::Members(Members { table: Some(table), .. })) =
+                        (kind, position.current()?)
+                    {
+                        let id = format!("id=\"{}\"", table.id);
+                        let above = out.last().is_some_and(|line: &String| line.contains(&id));
+                        ensure!(before.contains(&id) || above, "layout line {}: not {}", i + 1, table.id);
+                    }
                     let shown = std::mem::take(&mut position.seen);
                     holes.push(held(&position.clause.id, position.item - 1, position.current()?, &shown));
                     match alone {
@@ -472,7 +489,35 @@ impl Filler<'_> {
         match kind {
             "header" => {
                 let Item::Algorithm(header, _) = at.next(Shown::Header)? else { bail!("no header here") };
-                self.header(at, header, alone)
+                self.header(at, header, options, alone)
+            }
+            // `EpochTimeToDayNumber(_t_) = floor(…)`, or the head of an equation and a line for each case.
+            "equation" => {
+                let Item::Algorithm(header, steps) = at.next(Shown::Header)? else {
+                    bail!("no equation here")
+                };
+                at.show(Shown::Steps)?;
+                let params: Vec<String> =
+                    header.params.iter().map(|p| format!("_{}_", p.parts()[1].text())).collect();
+                let head = format!("{}({})", header.name, params.join(", "));
+                let equals = match options {
+                    "" => "= ",
+                    "tight" => "=",
+                    _ => bail!("no option `{options}`"),
+                };
+                let value = |(i, line): (usize, &Line)| {
+                    ensure!(line.is_plain(), "a value of an equation is one step");
+                    Ok(format!("{equals}{}", self.print(at, &show_path(&[i + 1]), &line.step, "equation")?))
+                };
+                let values = steps.iter().enumerate().map(value).collect::<Result<Vec<_>>>()?;
+                match (alone, values.as_slice()) {
+                    (false, [value]) => Ok(vec![format!("{head} {value}")]),
+                    (false, _) => bail!("an equation with cases on one line"),
+                    (true, _) => Ok([head]
+                        .into_iter()
+                        .chain(values.iter().map(|value| format!("  {value}")))
+                        .collect()),
+                }
             }
             "for" => {
                 at.show(Shown::For)?;
@@ -600,7 +645,16 @@ impl Filler<'_> {
                     _ => bail!("no facts here"),
                 };
                 let place = format!("f{}", i + 1);
-                Ok(vec![self.with_aside(at, &place, self.print(at, &place, &facts[i], "fact")?)?])
+                let text = self.with_aside(at, &place, self.print(at, &place, &facts[i], "fact")?)?;
+                // `{{fact 7}}`: seven words are on the first line, and the rest is on the next.
+                let mut words = text.split(' ');
+                let mut out = Vec::new();
+                for width in options.split_whitespace() {
+                    let line: Vec<&str> = words.by_ref().take(width.parse()?).collect();
+                    out.push(line.join(" "));
+                }
+                out.push(words.collect::<Vec<_>>().join(" "));
+                Ok(out)
             }
             "table" => {
                 let Item::Table(table) = at.next(Shown::Table)? else { bail!("no table here") };
@@ -680,7 +734,7 @@ impl Filler<'_> {
                 let Some(Shown::Cell(i, 0)) = next else { bail!("no method is left") };
                 at.show(Shown::Cell(i, 0))?;
                 let Item::Abstract(_, methods) = at.current()? else { bail!("no abstract methods here") };
-                self.header_at(at, &methods[i], &format!("h{}", i + 1), alone)
+                self.header_at(at, &methods[i], &format!("h{}", i + 1), "", alone)
             }
             // `{{internal}}` is the caption of the table with the essential internal methods.
             "internal" => {
@@ -696,18 +750,41 @@ impl Filler<'_> {
                 Ok(vec![signature_text(&methods[i], print)?])
             }
             // The first cell of a row is its key. `same` is for the cells after this one that the text
-            // does not write again, because one of the row before is as high as both.
+            // does not write again, because one of the row before is as high as both, and `under=2` for the two before it.
             "key" | "cell" => {
                 let next = at.left.first().copied();
-                let Some(Shown::Cell(i, j)) = next else { bail!("no cell is left") };
+                let Some(Shown::Cell(i, mut j)) = next else { bail!("no cell is left") };
+                let options = match options.strip_prefix("under=") {
+                    Some(rest) => {
+                        let (count, rest) = rest.split_once(' ').unwrap_or((rest, ""));
+                        let Item::Table(table) = at.current()? else { bail!("no table here") };
+                        let rows =
+                            i.checked_sub(1).map(|above| (table.rows[above].parts(), table.rows[i].parts()));
+                        for _ in 0..count.parse::<usize>()? {
+                            let is_same = rows.is_some_and(|(above, row)| above.get(j) == row.get(j));
+                            ensure!(is_same, "cell {j} of row {i} is not the one above it");
+                            at.show(Shown::Cell(i, j))?;
+                            j += 1;
+                        }
+                        rest
+                    }
+                    None => options,
+                };
                 ensure!((kind == "key") == (j == 0), "a {kind} where cell {j} of row {i} comes");
                 at.show(Shown::Cell(i, j))?;
-                let table = match at.current()? {
-                    Item::Table(table) => table,
+                let (table, j) = match at.current()? {
+                    Item::Table(table) => (table, j),
+                    Item::Members(Members { table: Some(table), .. }) if j >= OTHERS => {
+                        (table, j - OTHERS + 1)
+                    }
                     Item::Algorithm(_, steps) => return self.case(at, steps, i, j, options),
                     _ => bail!("no table here"),
                 };
                 let row = table.rows[i].parts();
+                // `words`: a calculation, not a value.
+                if options == "words" {
+                    return Ok(vec![self.print(at, &cell_place(i, j), &row[j], "expr")?]);
+                }
                 if options == "same" {
                     for (k, cell) in row.iter().enumerate().skip(j + 1) {
                         let above = i.checked_sub(1).and_then(|above| table.rows[above].parts().get(k));
@@ -774,13 +851,25 @@ impl Filler<'_> {
         }
     }
 
-    /// A header: on one line, or with a line for each parameter when it has its lines for itself.
-    fn header(&self, at: &Position, header: &Header, alone: bool) -> Result<Vec<String>> {
-        self.header_at(at, header, "", alone)
+    /// A header: on one line, or with a line for each parameter when it has its lines for itself. Options for these: `flat`, when they
+    /// are no deeper than the name, and `open`, when the last one has no comma.
+    fn header(&self, at: &Position, header: &Header, options: &str, alone: bool) -> Result<Vec<String>> {
+        self.header_at(at, header, "", options, alone)
     }
 
     /// The same for one of several headers of an item, with `place` in front of the places of its words.
-    fn header_at(&self, at: &Position, header: &Header, place: &str, alone: bool) -> Result<Vec<String>> {
+    fn header_at(
+        &self,
+        at: &Position,
+        header: &Header,
+        place: &str,
+        options: &str,
+        alone: bool,
+    ) -> Result<Vec<String>> {
+        let options: Vec<&str> = options.split_whitespace().collect();
+        if let Some(unknown) = options.iter().find(|o| !["flat", "open"].contains(o) || !alone) {
+            bail!("no option `{unknown}`");
+        }
         let returns = match &header.returns {
             Some(returns) => format!(": {}", self.print(at, &format!("{place}returns"), returns, "type")?),
             None => String::new(),
@@ -793,7 +882,12 @@ impl Filler<'_> {
             .collect::<Result<Vec<_>>>()?;
         if alone {
             let mut out = vec![format!("{} (", header.name)];
-            out.extend(params.iter().map(|p| format!("  {p},")));
+            let deeper = if options.contains(&"flat") { "" } else { "  " };
+            out.extend(params.iter().map(|p| format!("{deeper}{p},")));
+            if options.contains(&"open") {
+                let last = out.last_mut().filter(|_| !params.is_empty()).context("no parameter")?;
+                last.pop();
+            }
             out.push(format!("){returns}"));
             return Ok(out);
         }
@@ -838,6 +932,14 @@ impl Filler<'_> {
             };
             let text = self.with_aside(at, &place, self.print(at, &place, &line.step, "line")?)?;
             let indent = "  ".repeat(path.len() - 1);
+            if let Some(rows) = wording.style.as_deref().and_then(Rows::read) {
+                let (first, fields) = rows.cut(&text)?;
+                out.push(format!("{indent}1. {attributes}{first}"));
+                out.extend(fields.iter().map(|line| format!("{indent}{line}")));
+                ensure!(line.body.is_empty(), "steps under a Record");
+                path.pop();
+                continue;
+            }
             let mut rows = text.split(" ¶ ");
             let mut parts = rows.next().expect("a first part").split(" • ");
             out.push(format!("{indent}1. {attributes}{}", parts.next().expect("a first part")));
@@ -854,6 +956,81 @@ impl Filler<'_> {
             path.pop();
         }
         Ok(())
+    }
+}
+
+/// How a Record is written that has a line for each of its fields: how much deeper these are than the step, how much the one that ends it,
+/// and whether the last field has a comma too.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Rows {
+    fields: usize,
+    close: usize,
+    has_comma: bool,
+}
+
+impl Rows {
+    /// From the lines after the first, without the indentation of the step.
+    pub fn of(lines: &[&str]) -> Option<Rows> {
+        let depth = |line: &str| line.len() - line.trim_start().len();
+        let (close, fields) = lines.split_last()?;
+        let last = fields.last()?;
+        let rows = Rows { fields: depth(last), close: depth(close), has_comma: last.ends_with(',') };
+        let is_field = |line: &&str| depth(line) == rows.fields && line.trim_start().starts_with("[[");
+        let is_whole = fields[..fields.len() - 1].iter().all(|line| line.ends_with(','));
+        (is_whole && fields.iter().all(is_field)).then_some(rows)
+    }
+
+    /// The fields and the end as they would stand on the line of the step.
+    pub fn joined(&self, lines: &[&str]) -> String {
+        let text: String = lines.iter().map(|line| format!(" {}", line.trim_start())).collect();
+        if self.has_comma { text.replacen(", }", " }", 1) } else { text }
+    }
+
+    /// As the words file has it: `rows=4,2`, `rows=2,2,comma`.
+    pub fn show(&self) -> String {
+        let comma = if self.has_comma { ",comma" } else { "" };
+        format!("rows={},{}{comma}", self.fields, self.close)
+    }
+
+    pub fn read(text: &str) -> Option<Rows> {
+        let (fields, rest) = text.strip_prefix("rows=")?.split_once(',')?;
+        let (close, has_comma) = rest.strip_suffix(",comma").map_or((rest, false), |close| (close, true));
+        Some(Rows { fields: fields.parse().ok()?, close: close.parse().ok()?, has_comma })
+    }
+
+    /// The first line of a step that ends with a Record, and those of its fields and its end.
+    fn cut(&self, text: &str) -> Result<(String, Vec<String>)> {
+        let mut depth = 0_i32;
+        let mut open = None;
+        let mut fields: Vec<&str> = Vec::new();
+        let mut start = 0;
+        let mut close = None;
+        for (at, c) in text.char_indices() {
+            match c {
+                '{' if depth == 0 => (open, start) = (Some(at), at + 2),
+                '}' if depth == 1 => {
+                    fields.push(text[start..at].trim_end());
+                    close = Some(at);
+                }
+                ',' if depth == 1 && text[at..].starts_with(", [[") => {
+                    fields.push(&text[start..at]);
+                    start = at + 2;
+                }
+                _ => {}
+            }
+            depth += match c {
+                '(' | '{' | '«' => 1,
+                ')' | '}' | '»' => -1,
+                _ => 0,
+            };
+        }
+        let (Some(open), Some(close)) = (open, close) else { bail!("no Record in `{text}`") };
+        let last = fields.len() - 1;
+        let comma = |i: usize| if i < last || self.has_comma { "," } else { "" };
+        let field = |(i, field): (usize, &&str)| format!("{}{field}{}", " ".repeat(self.fields), comma(i));
+        let mut lines: Vec<String> = fields.iter().enumerate().map(field).collect();
+        lines.push(format!("{}{}", " ".repeat(self.close), &text[close..]));
+        Ok((text[..=open].to_string(), lines))
     }
 }
 
@@ -986,6 +1163,11 @@ pub fn params_of(kind: Kind) -> &'static str {
         Kind::Function | Kind::Shorthand | Kind::Redefinition => "argument",
         _ => "param",
     }
+}
+
+/// The place of a cell in the words file: `c3.5`.
+pub fn cell_place(row: usize, column: usize) -> String {
+    format!("c{}.{}", row + 1, column + 1)
 }
 
 /// The place of a step in the words file: `3.1.2`.

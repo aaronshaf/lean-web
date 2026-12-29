@@ -453,7 +453,7 @@ fn each_rule(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::program::{Files, Target, generate};
+    use crate::program::{Files, LaterTexts, Target, generate};
 
     const MAIN: &str = "\
 clause sec-a
@@ -539,8 +539,9 @@ clause sec-b
 
     fn generated() -> Files {
         let book = crate::phrase::Phrasebook::parse("[atom]\n@var($x)\n  _$x_\n").expect("it reads");
-        let target = Target { namespace: "Test.Gen", title: "A test", types: &[] };
-        generate(&target, &book, &[&part("sec-a", MAIN)], &[&part("sec-b", ANNEX)]).expect("it generates")
+        let target = Target { namespace: "Test.Gen", title: "A test" };
+        generate(&target, &book, &[&part("sec-a", MAIN)], &[&part("sec-b", ANNEX)], &LaterTexts::default())
+            .expect("it generates")
     }
 
     /// spec 010 FR2: an annex adds alternatives and takes the place of productions, rules and
@@ -627,8 +628,14 @@ clause sec-b
     return 3
 ";
         let book = crate::phrase::Phrasebook::parse("[atom]\n@var($x)\n  _$x_\n").expect("it reads");
-        let target = Target { namespace: "Test.Gen", title: "A test", types: &[] };
-        let files = generate(&target, &book, &[&part("sec-a", main)], &[&part("sec-b", annex)]);
+        let target = Target { namespace: "Test.Gen", title: "A test" };
+        let files = generate(
+            &target,
+            &book,
+            &[&part("sec-a", main)],
+            &[&part("sec-b", annex)],
+            &LaterTexts::default(),
+        );
         let files = files.expect("it generates");
         let lean = |file: &str| files[file].split_whitespace().collect::<Vec<_>>().join(" ");
         let (clauses, program) = (lean("AnnexB/Clauses.lean"), lean("AnnexB/Program.lean"));
@@ -672,6 +679,9 @@ clause sec-b
                 data,
                 ..crate::edition::Edition::new(&name, std::path::Path::new(""))
             };
+            if !edition.is_committed() {
+                continue;
+            }
             let parts = edition.read().expect("the transcription reads");
             let (main, annex): (Vec<_>, Vec<_>) = parts.iter().partition(|part| !part.in_annex());
             let merged = merge(&main, &annex).expect("the annex fits");

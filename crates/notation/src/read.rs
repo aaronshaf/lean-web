@@ -165,7 +165,9 @@ impl Reader<'_> {
                 continue;
             }
             for (end, found, open) in self.pieces(&phrase.template, true, at, vec![]) {
-                add(&mut reads, Read { end, term: fill(&phrase.pattern, &found), level: *level, open });
+                if let Some(term) = phrase.filled(&found) {
+                    add(&mut reads, Read { end, term, level: *level, open });
+                }
             }
         }
         let mut next = 0;
@@ -195,12 +197,14 @@ impl Reader<'_> {
                 // A place at the start is open to the left.
                 let level = (*level).min(asked);
                 for (end, found, open) in starts {
-                    if phrase.template.len() == 1 {
-                        add(&mut reads, Read { end, term: fill(&phrase.pattern, &found), level, open });
-                        continue;
-                    }
-                    for (end, found, open) in self.pieces(&phrase.template[1..], false, end, found) {
-                        add(&mut reads, Read { end, term: fill(&phrase.pattern, &found), level, open });
+                    let whole = match phrase.template.len() {
+                        1 => vec![(end, found, open)],
+                        _ => self.pieces(&phrase.template[1..], false, end, found),
+                    };
+                    for (end, found, open) in whole {
+                        if let Some(term) = phrase.filled(&found) {
+                            add(&mut reads, Read { end, term, level, open });
+                        }
                     }
                 }
             }
@@ -287,7 +291,7 @@ impl Reader<'_> {
             Part::Schema(name) | Part::Title(name) => {
                 let words = self.while_words(at, spaced, |text| {
                     text.starts_with(|c: char| c.is_ascii_uppercase())
-                        && text.chars().all(|c| c.is_ascii_alphanumeric())
+                        && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
                 });
                 let named = |text: String| match &piece.part {
                     Part::Title(_) => text,
@@ -381,6 +385,7 @@ impl Reader<'_> {
             Join::Commas | Join::Bullets | Join::Nor | Join::Rows => None,
             Join::And => Some("and"),
             Join::Or => Some("or"),
+            Join::EachAnd | Join::EachOr => None,
         };
         if let Some(at) = word.and_then(last).filter(|_| can_go_on) {
             for (end, item, open) in self.item(category, at) {
@@ -393,6 +398,8 @@ impl Reader<'_> {
             Join::Bullets => self.follows(end, "•", true),
             Join::Rows => self.follows(end, "¶", true),
             Join::Nor => self.follows(end, "nor", true),
+            Join::EachAnd => self.follows(end, ",", false).and_then(|at| self.follows(at, "and", true)),
+            Join::EachOr => self.follows(end, ",", false).and_then(|at| self.follows(at, "or", true)),
             _ => self.follows(end, ",", false),
         };
         if let Some(at) = next
@@ -426,11 +433,11 @@ impl Reader<'_> {
 /// Whether a word can be the name of an algorithm.
 fn is_name(text: &str) -> bool {
     text.starts_with(|c: char| c.is_ascii_alphabetic())
-        && text.chars().all(|c| c.is_ascii_alphanumeric() || ":_/".contains(c))
+        && text.chars().all(|c| c.is_ascii_alphanumeric() || ":_/.".contains(c))
 }
 
 /// A pattern with its places filled.
-fn fill(pattern: &Term, found: &Found) -> Term {
+pub fn fill(pattern: &Term, found: &[(String, Term)]) -> Term {
     match pattern {
         Term::Meta(name) => {
             found.iter().find(|(n, _)| n == name).map_or_else(|| pattern.clone(), |(_, t)| t.clone())

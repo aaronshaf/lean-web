@@ -380,7 +380,7 @@ pub struct Library {
 
 impl Library {
     pub fn of(versions: &Versions, edition: &Edition) -> Result<Library> {
-        let spec = Spec::read(&edition.source.join("spec.html"))?;
+        let spec = edition.text()?;
         let known = Known::new(Path::new("."), &spec, &edition.phrasebook()?, known::inputs(versions)?)?;
         Ok(Library { known, readings: Readings::at(&edition.data)? })
     }
@@ -495,7 +495,7 @@ fn cells_of<'a>(text: &'a Part, data: Option<&'a Part>, holes: &[&Held]) -> Vec<
 /// The units of an edition.
 pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
     let transcribed: Vec<Transcribed> = edition.read()?;
-    let spec = Spec::read(&edition.source.join("spec.html"))?;
+    let spec = edition.text()?;
     let book = edition.phrasebook()?;
     let held = in_parallel(&transcribed, |part| {
         Filler { book: &book, words: &part.words }
@@ -927,6 +927,7 @@ fn names(clause: &Clause, hole: &Held) -> Result<Vec<Name>> {
             let rows = table.rows.iter().filter_map(|row| intrinsic(&row.parts()[0]));
             [(Sort::Table, table.id.clone())].into_iter().chain(rows).collect()
         }
+        Item::Members(members) => members.table.iter().map(|table| (Sort::Table, table.id.clone())).collect(),
         Item::Object(name, _) | Item::Property(name, ..) => vec![(Sort::Intrinsic, name.replace('%', ""))],
         Item::Constants(_) => {
             let constants = hole.terms.iter().flat_map(|fact| fact.parts()[1].parts().first());

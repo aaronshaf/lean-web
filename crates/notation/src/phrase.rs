@@ -24,6 +24,7 @@ use anyhow::{Context, Result, bail, ensure};
 use crate::file::{self, Clause, Item};
 use crate::parse;
 use crate::prose::{self, Kind, Mark, Token};
+use crate::read;
 use crate::term::Term;
 
 /// What kind of thing a place in a term holds.
@@ -149,6 +150,7 @@ pub const ROWS: &[&[&str]] = &[
     &["prose"],
     &["record"],
     &["closure"],
+    &["equation"],
 ];
 
 /// The category a place of this sort asks for when the template does not say.
@@ -177,6 +179,10 @@ pub enum Join {
     Or,
     /// `a nor b nor c`
     Nor,
+    /// `a, and b, and c`
+    EachAnd,
+    /// `a, or b, or c`
+    EachOr,
     /// One line each, after a mark of its own: `• a • b`. The lines are put together again when the
     /// text of a step is read or written (`layout.rs`).
     Bullets,
@@ -192,6 +198,8 @@ impl Join {
             Join::Bullets => return prose::tokens(" •"),
             Join::Rows => return prose::tokens(" ¶"),
             Join::Nor => return prose::tokens(" nor"),
+            Join::EachAnd => return prose::tokens(", and"),
+            Join::EachOr => return prose::tokens(", or"),
             Join::And => " and",
             Join::Or => " or",
         };
@@ -281,6 +289,16 @@ pub struct Phrase {
     pub line: usize,
     /// The words as they stand there.
     pub text: String,
+    /// The places that the pattern has more than once.
+    pub twice: Vec<String>,
+}
+
+impl Phrase {
+    /// The pattern with its places filled, unless something would be evaluated twice that the words have once.
+    pub fn filled(&self, found: &[(String, Term)]) -> Option<Term> {
+        let is_twice = |(name, term): &(String, Term)| self.twice.contains(name) && !can_repeat(term);
+        (!found.iter().any(is_twice)).then(|| read::fill(&self.pattern, found))
+    }
 }
 
 /// All the phrases of a standard.
@@ -295,6 +313,8 @@ pub struct Phrasebook {
     pub host: Vec<(String, String)>,
     /// Operations of our own, for words whose meaning needs steps, by the clause with those words.
     pub operations: Vec<Clause>,
+    /// The steps that this implementation has for what the text leaves to an implementation: operations that it declares without any.
+    pub implementation: Vec<Clause>,
     /// Which schema of Records extends which: the child, then its parent.
     pub parents: Vec<(String, String)>,
     /// How sentences about objects start that say nothing the data needs: what follows from the
@@ -313,6 +333,10 @@ pub struct Phrasebook {
     /// What tables list the members of and no type is called, where some word of it is written small: `iterator interface`. The caption of
     /// a table has every word capitalized.
     pub members: Vec<String>,
+    /// The tables that steps look something up in.
+    pub tables: Vec<Looked>,
+    /// What the names of types mean that the generator does not know.
+    pub types: Vec<(String, Term)>,
 }
 
 /// What a pattern's places are filled with: the part of the term and its number, counting every
@@ -329,6 +353,7 @@ const SECTIONS: &[&str] = &[
     "claims",
     "host",
     "operations",
+    "implementation",
     "unnamed",
     "parents",
     "remarks",
@@ -337,7 +362,30 @@ const SECTIONS: &[&str] = &[
     "forms",
     "sentences",
     "members",
+    "tables",
 ];
+
+/// A table that steps look something up in.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Looked {
+    pub id: String,
+    /// The columns that are there for it, from 0.
+    pub columns: Vec<usize>,
+    /// Whether steps name its columns. They do when there are more than two.
+    pub by_name: bool,
+}
+
+impl Looked {
+    /// `table-white-space-code-points: 1 3`, `table-temporal-rounding-modes: 1 2 by name`
+    fn read(line: &str) -> Option<Looked> {
+        let (id, columns) = line.split_once(": ")?;
+        let (columns, by_name) =
+            columns.strip_suffix(" by name").map_or((columns, false), |columns| (columns, true));
+        let column = |text: &str| text.parse::<usize>().ok()?.checked_sub(1);
+        let columns: Vec<usize> = columns.split(' ').map(column).collect::<Option<_>>()?;
+        Some(Looked { id: id.to_string(), by_name: by_name || columns.len() > 2, columns })
+    }
+}
 
 impl Phrasebook {
     /// Read a phrasebook.
@@ -349,11 +397,14 @@ impl Phrasebook {
         let mut remarks = Vec::new();
         let mut asides = Vec::new();
         let mut slots = Vec::new();
+        let mut tables = Vec::new();
+        let mut types = Vec::new();
         let mut forms = Vec::new();
         let mut sentences = Vec::new();
         let mut members = Vec::new();
         let mut mark = String::new();
         let mut unnamed = Vec::new();
+        let mut implementation = String::new();
         let mut own = String::new();
         // The operations that a phrase calls although its words do not name them, with its line.
         let mut calls = Vec::new();
@@ -374,6 +425,7 @@ impl Phrasebook {
             }
             let text = said.to_string();
             Ok::<_, anyhow::Error>(Phrase {
+                twice: pattern.twice(),
                 text,
                 category: category.to_string(),
                 pattern: pattern.clone(),
@@ -399,9 +451,10 @@ impl Phrasebook {
                 claims.push(line.to_string());
                 continue;
             }
-            if category == "operations" {
-                own += line;
-                own.push('\n');
+            if category == "operations" || category == "implementation" {
+                let text = if category == "operations" { &mut own } else { &mut implementation };
+                *text += line;
+                text.push('\n');
                 continue;
             }
             if category == "host" {
@@ -437,6 +490,10 @@ impl Phrasebook {
                 members.push(line.to_string());
                 continue;
             }
+            if category == "tables" {
+                tables.push(Looked::read(line).with_context(at)?);
+                continue;
+            }
             if category == "sentences" {
                 match line.strip_prefix("  ") {
                     Some(words) => sentences.push((mark.clone(), words.to_string())),
@@ -455,26 +512,33 @@ impl Phrasebook {
             }
 
             if category == "typenames" {
-                // `name | one | several`
-                let parts: Vec<&str> = line.split(" | ").collect();
-                let [name, one, several] = parts.as_slice() else {
-                    bail!("expected `name | one | several`, {}", at())
+                // `name | one | several`, and what it is where the generator does not know it: ` | String`. A name alone, or with
+                // ` = String` after it, has the usual words: `a name` and `names`.
+                let (name, words, meaning) = if has_usual_words(line) {
+                    let (name, meaning) =
+                        line.split_once(" = ").map_or((line, None), |(name, m)| (name, Some(m)));
+                    let one = format!("{} {name}", if takes_an(name) { "an" } else { "a" });
+                    (name, [one, format!("{name}s")], meaning)
+                } else {
+                    let parts: Vec<&str> = line.splitn(4, " | ").collect();
+                    let [name, one, several, meaning @ ..] = parts.as_slice() else {
+                        bail!("expected `name | one | several`, {}", at())
+                    };
+                    (*name, [one.to_string(), several.to_string()], meaning.first().copied())
                 };
-                let name = Term::node("tname", vec![Term::word(*name)]);
-                phrases.push(phrase("kind", &name, one, None, i + 1).with_context(at)?);
-                phrases.push(phrase("types", &name, several, None, i + 1).with_context(at)?);
+                if let Some(meaning) = meaning {
+                    types.push((name.to_string(), parse::ty(meaning).with_context(at)?));
+                }
+                let name = Term::node("tname", vec![Term::word(name)]);
+                for (category, words) in ["kind", "types"].into_iter().zip(&words) {
+                    phrases.push(phrase(category, &name, words, None, i + 1).with_context(at)?);
+                }
                 continue;
             }
             if let Some(template) = line.strip_prefix("  ") {
                 let pattern = pattern.clone().with_context(at)?;
-                let (template, label) = match template.strip_suffix('}').and_then(|t| t.rsplit_once(" {")) {
-                    Some((template, label))
-                        if label.chars().all(|c| c.is_ascii_alphanumeric() || "-, ".contains(c)) =>
-                    {
-                        (template, Some(label.to_string()))
-                    }
-                    _ => (template, None),
-                };
+                let (template, label) = labelled(template);
+                let label = label.map(str::to_string);
                 // A paragraph that tells what a function does sums its steps up.
                 if category != "prose" {
                     let mut called = Vec::new();
@@ -492,6 +556,7 @@ impl Phrasebook {
             pattern = Some(read_pattern(&category, line).with_context(at)?);
         }
         let operations = file::parse(&own).context("in [operations]")?;
+        let implementation = file::parse(&implementation).context("in [implementation]")?;
         let declared: Vec<&str> = operations
             .iter()
             .flat_map(|clause| &clause.items)
@@ -508,12 +573,19 @@ impl Phrasebook {
                 problems.push(format!("phrasebook line {line}: the words do not name {operation}"));
             }
         }
+        problems.extend(
+            types
+                .iter()
+                .filter(|(name, _)| means_itself(name, &types))
+                .map(|(name, _)| format!("[typenames] says what `{name}` is with `{name}` itself")),
+        );
         ensure!(problems.is_empty(), "{}", problems.join("\n"));
         Ok(Phrasebook {
             phrases,
             claims,
             host,
             operations,
+            implementation,
             parents,
             remarks,
             asides,
@@ -521,6 +593,8 @@ impl Phrasebook {
             forms,
             sentences,
             members,
+            tables,
+            types,
         })
     }
 
@@ -587,12 +661,38 @@ impl Phrasebook {
             return None;
         }
         let solver = Solver { book: self, tokens: &tokens };
-        solver
-            .term(term, 0, category, 0, false)
-            .into_iter()
-            .find(|(end, _)| *end == tokens.len())
-            .map(|r| r.1)
+        // Two phrases for one term can have the same label, and then the first of them is what it means.
+        let is_printed =
+            |choices: &Choices| self.print(term, category, choices).is_ok_and(|shown| shown == text);
+        let found = solver.term(term, 0, category, 0, false).into_iter();
+        found.filter(|(end, _)| *end == tokens.len()).map(|(_, choices)| choices).find(is_printed)
     }
+}
+
+/// Whether what the name of a type means has that name in it, or in what one of its names means.
+fn means_itself(name: &str, types: &[(String, Term)]) -> bool {
+    fn names<'a>(term: &'a Term, out: &mut Vec<&'a str>) {
+        if term.is("tname") {
+            out.push(term.parts()[0].text());
+        }
+        term.parts().iter().for_each(|part| names(part, out));
+    }
+    let mut known: Vec<&str> = vec![name];
+    let mut at = 0;
+    while at < known.len() {
+        let mut inside = Vec::new();
+        types.iter().filter(|(of, _)| of == known[at]).for_each(|(_, meaning)| names(meaning, &mut inside));
+        if inside.contains(&name) {
+            return true;
+        }
+        for name in inside {
+            if !known.contains(&name) {
+                known.push(name);
+            }
+        }
+        at += 1;
+    }
+    false
 }
 
 /// How much of a pattern is not a place to fill.
@@ -821,6 +921,10 @@ impl Solver<'_> {
         let usual = self.book.usual(term, category).map(|p| p.line);
         for phrase in self.book.of_category(category) {
             let Some(filled) = unify(&phrase.pattern, term, index) else { continue };
+            // Without a label, only the usual phrase is printed.
+            if phrase.label.is_none() && usual != Some(phrase.line) {
+                continue;
+            }
             let label = phrase.label.iter().filter(|_| usual != Some(phrase.line));
             let start: Choices = label.map(|l| (index, l.clone())).collect();
             let mut ends = vec![(at, start)];
@@ -953,7 +1057,7 @@ fn read_pattern(category: &str, text: &str) -> Result<Term> {
         "cond" | "either" | "both" | "test" => parse::cond(text),
         "type" | "types" | "onetype" | "kind" | "signature" | "record" => parse::ty(text),
         "closure" => parse::closure_kind(text),
-        "step" | "line" | "value" | "prose" => Ok(parse::line(text)?.0),
+        "step" | "line" | "value" | "prose" | "equation" => Ok(parse::line(text)?.0),
         "entry" => parse::entry(text),
         "fact" => parse::fact(text),
         "error" => parse::error(text),
@@ -1039,9 +1143,24 @@ fn whole(category: &str) -> Sort {
     match category {
         "cond" | "either" | "both" | "test" => Sort::Cond,
         "type" | "types" | "onetype" | "kind" | "signature" | "record" | "closure" => Sort::Type,
-        "step" | "line" | "prose" => Sort::Step,
+        "step" | "line" | "prose" | "equation" => Sort::Step,
         "error" => Sort::Rule,
         _ => Sort::Expr,
+    }
+}
+
+/// Whether a line of `[typenames]` has only a name, and maybe what it is: `Time Record`, `month code = String`.
+pub fn has_usual_words(line: &str) -> bool {
+    line.split_once(" | ").is_none_or(|(name, _)| name.contains(" = "))
+}
+
+/// A template, and its label when it has one: `the value of $x {value}`.
+pub fn labelled(template: &str) -> (&str, Option<&str>) {
+    match template.strip_suffix('}').and_then(|template| template.rsplit_once(" {")) {
+        Some((template, label)) if label.chars().all(|c| c.is_ascii_alphanumeric() || "-, ".contains(c)) => {
+            (template, Some(label))
+        }
+        _ => (template, None),
     }
 }
 
@@ -1096,6 +1215,30 @@ fn read_template(text: &str, pattern: &Term, category: &str) -> Result<Vec<Piece
     Ok(pieces)
 }
 
+/// How the marks after a place say that a list stands there.
+const JOINS: &[(&str, Join)] = &[
+    ("{,}", Join::Commas),
+    ("{,and}", Join::And),
+    ("{,or}", Join::Or),
+    ("{nor}", Join::Nor),
+    ("{, and}", Join::EachAnd),
+    ("{, or}", Join::EachOr),
+    ("{•}", Join::Bullets),
+    ("{¶}", Join::Rows),
+];
+
+/// How long a place of a template is after its `$`.
+pub fn hole_len(text: &str) -> usize {
+    let word = |text: &str| text.find(|c: char| !c.is_ascii_alphanumeric()).unwrap_or(text.len());
+    let mut len = word(text);
+    if let Some(after) =
+        text[len..].strip_prefix(':').filter(|after| after.starts_with(|c: char| c.is_ascii_alphabetic()))
+    {
+        len += 1 + word(after);
+    }
+    len + JOINS.iter().find(|(mark, _)| text[len..].starts_with(mark)).map_or(0, |(mark, _)| mark.len())
+}
+
 /// A place of a template, after its `$`: `x`, `x:sum`, `x:Step`, `xs{,and}`, `xs:test{,or}`,
 /// `x:rest`.
 fn read_hole(text: &str, sorts: &BTreeMap<String, Sort>) -> Result<(Part, usize)> {
@@ -1114,17 +1257,9 @@ fn read_hole(text: &str, sorts: &BTreeMap<String, Sort>) -> Result<(Part, usize)
         category = category.to_lowercase();
         len += 1 + end;
     }
-    let joins = [
-        ("{,}", Join::Commas),
-        ("{,and}", Join::And),
-        ("{,or}", Join::Or),
-        ("{nor}", Join::Nor),
-        ("{•}", Join::Bullets),
-        ("{¶}", Join::Rows),
-    ];
-    let join = joins.into_iter().find(|(mark, _)| text[len..].starts_with(mark));
+    let join = JOINS.iter().find(|(mark, _)| text[len..].starts_with(mark));
     if let Some((mark, join)) = join {
-        return Ok((Part::Items(name, category, join), len + mark.len()));
+        return Ok((Part::Items(name, category, *join), len + mark.len()));
     }
     let part = match (sort, category.as_str()) {
         (_, "rest") => Part::Rest(name),
@@ -1195,5 +1330,72 @@ some a in $xs satisfies (some b in $xs satisfies (a is not b))
         assert!(of("[host]\nsec-a: host operation Define(x: String): ~unused~\n").is_ok());
         let named = phrase.replace("create the property $x", "perform Define($x)");
         assert!(Phrasebook::parse(&named).is_ok());
+    }
+
+    /// spec 010 FR2: the name of a type alone has the usual words, and what it is can stand behind it. What it is does not have the name itself
+    /// in it, on no way round.
+    #[test]
+    fn a_type_has_a_name_and_a_meaning() {
+        let of = |types: &str| Phrasebook::parse(&format!("[typenames]\n{types}\n"));
+        let book = of("hat\numbrella = String | hat\ntie | the tie | ties of silk | hat").expect("it reads");
+        let print = |category: &str, name: &str| {
+            book.print(&parse::ty(name).expect("a type"), category, &vec![]).expect("it has words")
+        };
+        assert_eq!((print("type", "hat"), print("types", "hat")), ("a hat".to_string(), "hats".to_string()));
+        assert_eq!(print("type", "umbrella"), "an umbrella");
+        assert_eq!(
+            (print("type", "tie"), print("types", "tie")),
+            ("the tie".to_string(), "ties of silk".to_string())
+        );
+        let names: Vec<&str> = book.types.iter().map(|(name, _)| name.as_str()).collect();
+        assert_eq!(names, ["umbrella", "tie"]);
+        let error = of("hat = List of tie\ntie = hat | String").err().expect("it goes round").to_string();
+        assert!(error.contains("says what `hat` is with `hat` itself"), "{error}");
+        assert!(of("hat = hat").is_err());
+    }
+
+    /// spec 010 FR2, FR3: a list can be joined with “, and” or “, or” between any two of its items.
+    #[test]
+    fn a_list_is_joined_in_several_ways() {
+        let text = format!(
+            "{BOOK}\n[both]\n@and($cs)\n  $cs:test{{, and}}\n\n[either]\n@or($cs)\n  $cs:both{{, or}}\n"
+        );
+        let book = Phrasebook::parse(&text).expect("the phrasebook reads");
+        let term = parse::cond("a is not b and b is not c and c is not d").expect("a condition");
+        let words = book.print(&term, "both", &vec![]).expect("it has words");
+        assert_eq!(words, "_a_ is not _b_, and _b_ is not _c_, and _c_ is not _d_");
+        let read = read::read(&book, &crate::names::Names::default(), "cond", &words).expect("it reads");
+        assert_eq!(read, std::slice::from_ref(&term));
+        assert_eq!(book.solve(&term, "both", &words), Some(vec![]));
+    }
+
+    /// spec 010 FR2: a table that steps look something up in, with the numbers of its columns, and whether steps name them.
+    #[test]
+    fn tables_have_columns() {
+        let of =
+            |line: &str| Phrasebook::parse(&format!("[tables]\n{line}\n")).map(|book| book.tables[0].clone());
+        let looked =
+            |columns: &[usize], by_name| Looked { id: "table-a".into(), columns: columns.to_vec(), by_name };
+        assert_eq!(of("table-a: 1 3").expect("it reads"), looked(&[0, 2], false));
+        assert_eq!(of("table-a: 1 3 by name").expect("it reads"), looked(&[0, 2], true));
+        assert_eq!(of("table-a: 2 3 5").expect("it reads"), looked(&[1, 2, 4], true));
+        assert!(of("table-a: 0 1").is_err() && of("table-a").is_err());
+    }
+
+    /// spec 010 FR3: a wording is only used where it prints as itself: one without a label that is not the usual one, or with the label of an
+    /// earlier phrase for the same term, does not.
+    #[test]
+    fn a_wording_that_would_not_be_printed_is_none() {
+        let with = |more: &str| {
+            let book =
+                Phrasebook::parse(&format!("{BOOK}\n[test]\n$x is not $y\n{more}\n")).expect("it reads");
+            let term = parse::cond("a is not b").expect("a condition");
+            let choices = book.solve(&term, "test", "_a_ differs from _b_");
+            choices.map(|choices| book.print(&term, "test", &choices).expect("it has words"))
+        };
+        assert_eq!(with("  $x differs from $y"), None);
+        assert_eq!(with("  $x and $y differ {differ}\n  $x differs from $y {differ}"), None);
+        let shown = with("  $x and $y differ {differ}\n  $x differs from $y {from}");
+        assert_eq!(shown.as_deref(), Some("_a_ differs from _b_"));
     }
 }

@@ -1,58 +1,182 @@
-//! The constants that a standard names: `msPerDay = *86400000*<sub>𝔽</sub> = msPerHour × 𝔽(HoursPerDay)`
-//! (§21.4.1.2). In the generated Lean their values stand in their place.
+//! What the generated Lean has written out. The constants that a standard names, `msPerDay = *86400000*<sub>𝔽</sub> = msPerHour ×
+//! 𝔽(HoursPerDay)` (§21.4.1.2), are their values there. So are the values in a column of a table, and a Record of which every field has
+//! the same value has its fields.
 
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
 
 use crate::edition::Transcribed;
-use crate::file::{Header, Item};
+use crate::file::{Header, Item, Members};
+use crate::phrase::Looked;
 use crate::term::{Line, Term};
 
-/// Each constant with its value, a number that is written out.
 #[derive(Default)]
-pub struct Constants(BTreeMap<String, Term>);
+pub struct Constants {
+    /// Each constant with its value, a number that is written out.
+    values: BTreeMap<String, Term>,
+    /// The cells of each column, by the id of the table and the heading.
+    columns: BTreeMap<(String, String), Vec<Term>>,
+    /// The heading of each column, by the id of the table and the number that the column has in the text.
+    headings: BTreeMap<(String, usize), String>,
+    /// The fields of each Record that a table lists.
+    fields: BTreeMap<String, Vec<Term>>,
+}
 
-/// A whole number, and whether it is a Number of the language or a mathematical value.
-type Whole = (bool, i128);
+/// What a term with one name names.
+fn named(term: &Term) -> String {
+    term.parts().first().map(Term::text).unwrap_or_default().to_string()
+}
+
+/// What each constant is equal to: its value, and how the text calculates it.
+type Definitions<'a> = BTreeMap<&'a str, &'a [Term]>;
+
+/// A number, as a fraction, and whether it is a Number of the language or a mathematical value.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Value {
+    is_number: bool,
+    over: i128,
+    under: i128,
+}
+
+impl Value {
+    fn new(is_number: bool, over: i128, under: i128) -> Value {
+        let (mut a, mut b) = (over.abs(), under.abs());
+        while b != 0 {
+            (a, b) = (b, a % b);
+        }
+        Value { is_number, over: over / a.max(1), under: under / a.max(1) }
+    }
+
+    /// `86400000`, `8.64`
+    fn read(is_number: bool, text: &str) -> Result<Value> {
+        let (whole, part) = text.split_once('.').unwrap_or((text, ""));
+        let digits = format!("{whole}{part}").parse().with_context(|| format!("not a number: {text}"))?;
+        let under = 10_i128.checked_pow(part.len().try_into()?).context("too small a constant")?;
+        Ok(Value::new(is_number, digits, under))
+    }
+
+    /// As a term, when it is whole.
+    fn term(self) -> Result<Term> {
+        ensure!(self.under == 1, "{}/{} is not whole", self.over, self.under);
+        let kind = if self.is_number { "number" } else { "math" };
+        Ok(Term::node(kind, vec![Term::word(self.over.to_string())]))
+    }
+}
+
+impl std::fmt::Display for Value {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let under = if self.under == 1 { String::new() } else { format!("/{}", self.under) };
+        write!(f, "{}{under}", self.over)
+    }
+}
 
 impl Constants {
     /// The constants that the parts define. A definition that has more than the value has to give it:
-    /// 86400000 is msPerHour × HoursPerDay.
-    pub fn of(parts: &[Transcribed]) -> Result<Constants> {
-        let mut out = Constants::default();
+    /// 86400000 is msPerHour × HoursPerDay. `looked` are the tables that steps look something up in.
+    pub fn of(parts: &[Transcribed], looked: &[Looked]) -> Result<Constants> {
+        let mut definitions = Definitions::new();
         for item in parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items) {
             let Item::Constants(facts) = item else { continue };
             for fact in facts {
-                let (name, value, definition) = match fact.parts()[1].parts() {
-                    [name, value] => (name, value, None),
-                    [name, value, definition] => (name, value, Some(definition)),
-                    _ => bail!("not a constant: {fact:?}"),
-                };
+                let [name, equal @ ..] = fact.parts()[1].parts() else { bail!("not a constant: {fact:?}") };
                 let name = name.parts().first().map(Term::text).context("a constant without a name")?;
-                let is = out.whole(value).with_context(|| format!("the constant {name}"))?;
-                if let Some(definition) = definition {
-                    let calculated = out.whole(definition).with_context(|| format!("the constant {name}"))?;
-                    ensure!(is == calculated, "{name} is {} by its definition", calculated.1);
-                }
-                ensure!(out.0.insert(name.to_string(), value.clone()).is_none(), "{name} is defined twice");
+                ensure!(definitions.insert(name, equal).is_none(), "{name} is defined twice");
+            }
+        }
+        let mut out = Constants::default();
+        for name in definitions.keys() {
+            out.define(name, &definitions, &mut Vec::new())?;
+        }
+        for item in parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items) {
+            for (i, heading) in item.table().into_iter().flat_map(|t| t.columns.iter().enumerate()) {
+                let table = item.table().expect("just seen");
+                let cells = table.rows.iter().map(|row| out.cell(&row.parts()[i])).collect::<Result<_>>()?;
+                out.columns.insert((table.id.clone(), heading.clone()), cells);
+                let looked = looked.iter().find(|looked| looked.id == table.id);
+                let number = looked.map_or(Some(i), |looked| looked.columns.get(i).copied());
+                let number =
+                    number.with_context(|| format!("{} has more columns than are looked up", table.id))?;
+                out.headings.insert((table.id.clone(), number + 1), heading.clone());
+            }
+            if let Item::Members(Members { kind: "fields", of, all, .. }) = item {
+                let names = all.iter().map(|member| member.parts()[0].parts()[0].clone());
+                out.fields.entry(of.clone()).or_default().extend(names);
             }
         }
         Ok(out)
     }
 
-    fn whole(&self, term: &Term) -> Result<Whole> {
-        let number = |text: &str| text.parse::<i128>().with_context(|| format!("not a whole number: {text}"));
+    /// Calculate a constant, and before it those that it is calculated from: they can stand further down. `above` are those whose
+    /// calculation asks for this one.
+    fn define<'a>(
+        &mut self,
+        name: &'a str,
+        definitions: &Definitions<'a>,
+        above: &mut Vec<&'a str>,
+    ) -> Result<()> {
+        if self.values.contains_key(name) {
+            return Ok(());
+        }
+        let equal = definitions.get(name).with_context(|| format!("no constant {name}"))?;
+        ensure!(!above.contains(&name), "{name} is calculated from itself");
+        above.push(name);
+        let mut names = Vec::new();
+        equal.iter().for_each(|term| in_term(term, &mut names));
+        for name in names {
+            self.define(name, definitions, above)?;
+        }
+        above.pop();
+        let values = equal
+            .iter()
+            .map(|term| self.calculated(term))
+            .collect::<Result<Vec<_>>>()
+            .with_context(|| format!("the constant {name}"))?;
+        let is = *values.first().with_context(|| format!("{name} has no value"))?;
+        if let Some(other) = values.iter().find(|value| **value != is) {
+            bail!("{name} is {other} by its definition");
+        }
+        self.values.insert(name.to_string(), is.term().with_context(|| format!("the constant {name}"))?);
+        Ok(())
+    }
+
+    fn calculated(&self, term: &Term) -> Result<Value> {
+        let too_large = "too large a constant";
         match term {
-            Term::Node("math", parts) => Ok((false, number(parts[0].text())?)),
-            Term::Node("number", parts) => Ok((true, number(parts[0].text())?)),
-            Term::Node("constant", _) => self.whole(self.value(term)?),
+            Term::Node("math", parts) => Value::read(false, parts[0].text()),
+            Term::Node("number", parts) => Value::read(true, parts[0].text()),
+            Term::Node("constant", _) => self.calculated(self.value(term)?),
             Term::Node("prim", parts) => match (parts[0].text(), parts[1].parts()) {
-                ("toNumber", [of]) => Ok((true, self.whole(of)?.1)),
-                ("mul", [a, b]) => {
-                    let (a, b) = (self.whole(a)?, self.whole(b)?);
-                    ensure!(a.0 == b.0, "a Number times a mathematical value");
-                    Ok((a.0, a.1.checked_mul(b.1).context("too large a constant")?))
+                (name @ ("toNumber" | "toMath"), [of]) => {
+                    Ok(Value { is_number: name == "toNumber", ..self.calculated(of)? })
+                }
+                ("neg", [of]) => {
+                    let of = self.calculated(of)?;
+                    Ok(Value { over: -of.over, ..of })
+                }
+                ("pow", [base, times]) => {
+                    let (base, times) = (self.calculated(base)?, self.calculated(times)?);
+                    ensure!(times.under == 1 && times.over >= 0, "a power of {times}");
+                    let power = |x: i128| x.checked_pow(times.over.try_into().ok()?);
+                    let (over, under) = power(base.over).zip(power(base.under)).context(too_large)?;
+                    Ok(Value::new(base.is_number, over, under))
+                }
+                (name @ ("mul" | "add" | "sub"), [a, b]) => {
+                    let (a, b) = (self.calculated(a)?, self.calculated(b)?);
+                    ensure!(
+                        a.is_number == b.is_number,
+                        "a Number and a mathematical value in one calculation"
+                    );
+                    let over = match name {
+                        "mul" => a.over.checked_mul(b.over),
+                        _ => {
+                            a.over.checked_mul(b.under).zip(b.over.checked_mul(a.under)).and_then(|(x, y)| {
+                                if name == "add" { x.checked_add(y) } else { x.checked_sub(y) }
+                            })
+                        }
+                    };
+                    let (over, under) = over.zip(a.under.checked_mul(b.under)).context(too_large)?;
+                    Ok(Value::new(a.is_number, over, under))
                 }
                 _ => bail!("not a value of a constant: {term:?}"),
             },
@@ -63,17 +187,68 @@ impl Constants {
     /// The value of the constant that `term` names.
     fn value(&self, term: &Term) -> Result<&Term> {
         let name = term.parts()[0].text();
-        self.0.get(name).with_context(|| format!("no constant {name}"))
+        self.values.get(name).with_context(|| format!("no constant {name}"))
     }
 
     fn term(&self, term: &Term) -> Result<Term> {
         let all = |parts: &[Term]| parts.iter().map(|p| self.term(p)).collect::<Result<Vec<_>>>();
         Ok(match term {
             Term::Node("constant", _) => self.value(term)?.clone(),
+            Term::Node("prim", parts) if parts[0].text() == "tableColumn" => {
+                let [table, column] = parts[1].parts() else { bail!("not a column: {term:?}") };
+                let column = self.heading(table, column)?;
+                let cells = self.columns.get(&(named(table), named(&column)));
+                Term::node(
+                    "list",
+                    vec![Term::List(cells.with_context(|| format!("no column {term:?}"))?.clone())],
+                )
+            }
+            // “the _to_ in the row whose _from_ is _key_”
+            Term::Node(head @ ("prim" | "pred"), parts)
+                if matches!(parts[0].text(), "tableValue" | "isInTable") && parts[1].parts().len() > 2 =>
+            {
+                let [table, from, key, rest @ ..] = parts[1].parts() else {
+                    unreachable!("they were counted")
+                };
+                let mut args = vec![table.clone(), self.heading(table, from)?, self.term(key)?];
+                args.extend(rest.iter().map(|to| self.heading(table, to)).collect::<Result<Vec<_>>>()?);
+                Term::Node(head, vec![parts[0].clone(), Term::List(args)])
+            }
+            Term::Node("prim", parts) if parts[0].text() == "recordOfAll" => {
+                let [of, value] = parts[1].parts() else { bail!("not a Record: {term:?}") };
+                let of = of.parts().first().context("a Record without a name")?;
+                let fields = self
+                    .fields
+                    .get(of.text())
+                    .with_context(|| format!("no table has the fields of {}", of.text()))?;
+                let value = self.term(value)?;
+                let field = |name: &Term| Term::node("init", vec![name.clone(), value.clone()]);
+                Term::node("record", vec![of.clone(), Term::List(fields.iter().map(field).collect())])
+            }
             Term::Node(head, parts) => Term::Node(head, all(parts)?),
             Term::List(parts) => Term::List(all(parts)?),
             Term::Word(_) | Term::Meta(_) => term.clone(),
         })
+    }
+
+    /// A column that steps name by its heading, or by the number that it has in the text.
+    fn heading(&self, table: &Term, column: &Term) -> Result<Term> {
+        if !column.is("math") {
+            return Ok(column.clone());
+        }
+        let number = named(column).parse()?;
+        let heading = self.headings.get(&(named(table), number));
+        let heading =
+            heading.with_context(|| format!("{} has no column {number} to look up", named(table)))?;
+        Ok(Term::node("string", vec![Term::word(heading)]))
+    }
+
+    /// The value of a cell that a table calculates: `3.6 × 10<sup>12</sup>`.
+    fn cell(&self, cell: &Term) -> Result<Term> {
+        match cell {
+            Term::Node("prim" | "constant", _) => self.calculated(cell)?.term(),
+            _ => Ok(cell.clone()),
+        }
     }
 
     fn lines(&self, lines: &[Line]) -> Result<Vec<Line>> {
@@ -95,10 +270,24 @@ impl Constants {
                     *steps = self.lines(steps)?;
                 }
                 Item::Rule(_, steps) | Item::Property(_, _, steps) => *steps = self.lines(steps)?,
+                Item::Table(table) | Item::Members(Members { table: Some(table), .. }) => {
+                    for row in &mut table.rows {
+                        let cells = row.parts().iter().map(|cell| self.cell(cell));
+                        *row = Term::node("row", cells.collect::<Result<Vec<_>>>()?);
+                    }
+                }
                 _ => {}
             }
         }
         Ok(())
+    }
+}
+
+/// The constants that a term names.
+fn in_term<'a>(term: &'a Term, out: &mut Vec<&'a str>) {
+    match term {
+        Term::Node("constant", parts) => out.push(parts[0].text()),
+        _ => term.parts().iter().for_each(|part| in_term(part, out)),
     }
 }
 
@@ -132,7 +321,7 @@ clause sec-a
     #[test]
     fn a_constant_is_its_value() {
         let mut parts = parts("1000𝔽 * #toNumber(@secondsPerDay)");
-        let constants = Constants::of(&parts).expect("they are defined");
+        let constants = Constants::of(&parts, &[]).expect("they are defined");
         constants.put_in(&mut parts).expect("they are known");
         assert!(crate::file::show(&parts[0].clauses).contains("return t / 86400000𝔽"));
     }
@@ -141,10 +330,37 @@ clause sec-a
     #[test]
     fn a_constant_with_two_values_is_refused() {
         let error =
-            Constants::of(&parts("100𝔽 * #toNumber(@secondsPerDay)")).err().expect("the numbers differ");
+            Constants::of(&parts("100𝔽 * #toNumber(@secondsPerDay)"), &[]).err().expect("the numbers differ");
         assert!(format!("{error:#}").contains("msPerDay is 8640000 by its definition"), "{error:#}");
         let error =
-            Constants::of(&parts("1000 * #toNumber(@secondsPerDay)")).err().expect("the types differ");
-        assert!(format!("{error:#}").contains("a Number times a mathematical value"), "{error:#}");
+            Constants::of(&parts("1000 * #toNumber(@secondsPerDay)"), &[]).err().expect("the types differ");
+        let expected = "a Number and a mathematical value in one calculation";
+        assert!(format!("{error:#}").contains(expected), "{error:#}");
+        let error = Constants::of(&parts("@msPerDay"), &[]).err().expect("it is no calculation");
+        assert!(format!("{error:#}").contains("msPerDay is calculated from itself"), "{error:#}");
+    }
+
+    /// spec 010 FR1: a constant can be calculated from one that stands further down, with powers, differences and decimals, and its value
+    /// can be the last.
+    #[test]
+    fn a_constant_is_calculated() {
+        let text = "\
+clause sec-a
+
+  constants
+    where constant(@most, 10 ^ 8 * @nsPerDay, 8.64 * 10 ^ 21)
+    where constant(@least, - @most, -8.64 * 10 ^ 21)
+    where constant(@nsPerDay, 10 ^ 6 * #toMath(@msPerDay), 8.64 * 10 ^ 13)
+    where constant(@msPerDay, 86400000𝔽)
+    where constant(@longest, 2 ^ 53 * 10 ^ 9 - 1, 9007199254740991999999999)
+";
+        let mut parts = parts("1𝔽");
+        parts[0].clauses = crate::file::parse(text).expect("the notation reads");
+        let constants = Constants::of(&parts, &[]).expect("they are defined");
+        let value = |name: &str| constants.values[name].parts()[0].text().to_string();
+        assert_eq!(value("most"), "8640000000000000000000");
+        assert_eq!(value("least"), "-8640000000000000000000");
+        assert_eq!(value("nsPerDay"), "86400000000000");
+        assert_eq!(value("longest"), "9007199254740991999999999");
     }
 }

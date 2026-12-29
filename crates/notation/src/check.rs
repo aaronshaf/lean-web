@@ -237,7 +237,7 @@ pub fn lost<'a>(before: &[(String, usize)], now: &'a [(String, usize)]) -> Vec<&
 mod tests {
     use super::*;
     use crate::draft::Draft;
-    use crate::program::{Files, Target, generate};
+    use crate::program::{Files, LaterTexts, Target, generate};
 
     /// A standard with one clause, and the words of the few constructs it uses.
     const SPEC: &str = "\
@@ -263,6 +263,11 @@ mod tests {
     const BOOK: &str = "\
 [claims]
 The caller has checked _n_
+
+[tables]
+table-the-typedarray-constructors: 1 2 3 4
+table-binary-unicode-properties: 1 2
+table-white-space-code-points: 1 3
 
 [asides]
 \" (see {x}).\"
@@ -483,7 +488,10 @@ clause sec-pad
             assert_eq!(name, "names.html");
             Ok(names.to_string())
         };
-        let mut standard = read_standard(BOOK, Spec::cut(spec, &imported).expect("it has clauses"));
+        let mut standard = read_standard(
+            BOOK,
+            Spec::cut(spec, &imported, crate::spec::Changes::None).expect("it has clauses"),
+        );
         assert_eq!(wrong(&standard), Vec::<String>::new());
         let notation = "\
 clause sec-c
@@ -566,9 +574,10 @@ clause sec-less
         return y
 ";
         assert_eq!(file::show(&standard.parts[0].clauses), notation);
-        let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
+        let target = Target { namespace: "Test.Gen.One", title: "A test" };
         let parts: Vec<&Transcribed> = standard.parts.iter().collect();
-        let files = generate(&target, &standard.book, &parts, &[]).expect("it generates");
+        let files =
+            generate(&target, &standard.book, &parts, &[], &LaterTexts::default()).expect("it generates");
         let lean = files.values().map(String::as_str).collect::<String>();
         let lean = lean.split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(
@@ -605,9 +614,10 @@ Repeated($x)
         let spec = SPEC.replace("If _n_ is 0, return _x_.", "If _n_ is 0, return _x_ twice.");
         let standard = standard_of(&book, &spec);
         assert_eq!(wrong(&standard), Vec::<String>::new());
-        let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
+        let target = Target { namespace: "Test.Gen.One", title: "A test" };
         let parts: Vec<&Transcribed> = standard.parts.iter().collect();
-        let files = generate(&target, &standard.book, &parts, &[]).expect("it generates");
+        let files =
+            generate(&target, &standard.book, &parts, &[], &LaterTexts::default()).expect("it generates");
         assert!(files["Clauses/OwnOperations.lean"].contains("def «Repeated»"));
         let calls = |text: &String| text.contains(".call n%\"Repeated\" [.var n%\"x\"]");
         assert!(files.values().any(calls), "{:?}", files.keys());
@@ -658,7 +668,7 @@ Repeated($x)
         let problems = draft(&book, &names, text).problems;
         assert_eq!(problems.len(), 1, "{problems:?}");
         assert!(problems[0].message.starts_with("several readings"), "{}", problems[0].message);
-        assert_eq!(problems[0].line, 9);
+        assert_eq!(problems[0].place.line, 9);
     }
 
     /// spec 010 FR4, spec 002 FR13: an algorithm with a line that can not be read is in the data as
@@ -860,12 +870,12 @@ clause sec-letters
   rule Item : `;`
     return \"\"
 ";
-        let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
+        let target = Target { namespace: "Test.Gen.One", title: "A test" };
         let generated = |notation: &str| {
             let (id, top) = ("sec-letters".into(), "sec-a".into());
             let clauses = file::parse(notation).expect("the notation reads");
             let part = Transcribed { id, top, clauses, layout: String::new(), words: Default::default() };
-            generate(&target, &book, &[&part], &[])
+            generate(&target, &book, &[&part], &[], &LaterTexts::default())
         };
         assert!(generated(notation).is_ok(), "{:?}", generated(notation).err());
         let error = generated(&notation.replace("of |Statement|", "of symbol |Other|"));
@@ -881,11 +891,11 @@ clause sec-letters
 
     fn generate_from(id: &str, notation: &str) -> Result<Files> {
         let book = Phrasebook::parse(BOOK).expect("the phrasebook reads");
-        let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
+        let target = Target { namespace: "Test.Gen.One", title: "A test" };
         let clauses = file::parse(notation).expect("the notation reads");
         let (layout, words) = Default::default();
         let part = Transcribed { id: id.into(), top: id.into(), clauses, layout, words };
-        generate(&target, &book, &[&part], &[])
+        generate(&target, &book, &[&part], &[], &LaterTexts::default())
     }
 
     /// What the realm of the tests below starts from.
@@ -966,8 +976,9 @@ clause sec-globals
                 Transcribed { id: "sec-globals".into(), top: "sec-globals".into(), clauses, layout, words };
             let parts = crate::corrections::apply(vec![part], &corrections)?;
             let book = Phrasebook::parse(BOOK).expect("the phrasebook reads");
-            let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
-            let files = generate(&target, &book, &parts.iter().collect::<Vec<_>>(), &[])?;
+            let target = Target { namespace: "Test.Gen.One", title: "A test" };
+            let files =
+                generate(&target, &book, &parts.iter().collect::<Vec<_>>(), &[], &LaterTexts::default())?;
             Ok(files["Program.lean"].split_whitespace().collect::<Vec<_>>().join(" "))
         };
         let plain = with("").expect("it generates");
@@ -1311,12 +1322,12 @@ clause sec-c
                 "<emu-clause id=\"sec-w\">\n  <h1>W</h1>\n{table}  <emu-grammar type=\"definition\">\n    Space ::\n      &lt;TAB&gt;\n      &lt;USP&gt;\n  </emu-grammar>\n</emu-clause>\n"
             )
         };
-        let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
+        let target = Target { namespace: "Test.Gen.One", title: "A test" };
         let made = |name: &str| {
             let standard = standard_of(BOOK, &spec(name));
             assert_eq!(wrong(&standard), Vec::<String>::new());
             let parts: Vec<&Transcribed> = standard.parts.iter().collect();
-            generate(&target, &standard.book, &parts, &[])
+            generate(&target, &standard.book, &parts, &[], &LaterTexts::default())
         };
         let files = made("&lt;TAB>").expect("it generates");
         let grammar =
@@ -1333,13 +1344,441 @@ clause sec-c
     #[test]
     fn lean_is_generated_the_same_twice() {
         let standard = standard(BOOK);
-        let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
+        let target = Target { namespace: "Test.Gen.One", title: "A test" };
         let parts: Vec<&Transcribed> = standard.parts.iter().collect();
-        let files = generate(&target, &standard.book, &parts, &[]).expect("it generates");
-        assert_eq!(files, generate(&target, &standard.book, &parts, &[]).expect("it generates"));
+        let files =
+            generate(&target, &standard.book, &parts, &[], &LaterTexts::default()).expect("it generates");
+        assert_eq!(
+            files,
+            generate(&target, &standard.book, &parts, &[], &LaterTexts::default()).expect("it generates")
+        );
         let clause = &files["Clauses/Pad.lean"];
         let step = ".if_ 0x02 (.is (.var n%\"n\") (.lit (.math 0 1))) [.return_ 0x0200 (.var n%\"x\")] []";
         assert!(clause.contains(step), "{clause}");
         assert!(files["Program.lean"].contains("def program : Program"));
+    }
+
+    /// The Lean that a standard gives, with one space for any.
+    fn lean_of(standard: &Standard) -> String {
+        let target = Target { namespace: "Test.Gen.One", title: "A test" };
+        let parts: Vec<&Transcribed> = standard.parts.iter().collect();
+        let files =
+            generate(&target, &standard.book, &parts, &[], &LaterTexts::default()).expect("it generates");
+        files.values().flat_map(|text| text.split_whitespace()).collect::<Vec<_>>().join(" ")
+    }
+
+    /// A clause with these lines after its heading.
+    fn clause_with(lines: &str) -> String {
+        format!("<emu-clause id=\"sec-e\">\n  <h1>E</h1>\n{lines}</emu-clause>\n")
+    }
+
+    /// The words of equations and their cases.
+    const EQUATIONS: &str = "
+[atom]
+$f($xs...)
+  $f($xs{,})
+
+[test]
+$a < $b
+  $a &lt; $b
+
+[equation]
+return $x
+  $x
+if $c then return $x
+  $x if $c
+";
+
+    /// spec 010 FR1, FR3, FR4: an equation of the text defines a function, on one line or with a line for each case, and prints back. What it
+    /// has twice is evaluated once. Its name can be called, and it has to have a value for everything.
+    #[test]
+    fn an_equation_is_a_function() {
+        let spec = clause_with(
+            "  <emu-eqn id=\"eqn-Less\" aoid=\"Less\">Less(_x_) = _x_ - 1</emu-eqn>
+  <emu-eqn id=\"eqn-Near\" aoid=\"Near\">
+    Near(_x_, _y_)
+      = Less(_x_) if Less(_x_) &lt; _y_
+      = 2 if Less(_x_) is 3
+  </emu-eqn>
+  <emu-eqn id=\"eqn-Two\" aoid=\"Two\">
+    Two(_x_)
+      =2
+  </emu-eqn>
+",
+        );
+        let standard = standard_of(&format!("{BOOK}{EQUATIONS}"), &spec);
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let notation = "\
+clause sec-e
+
+  equation Less(x)
+    return x - 1
+
+  equation Near(x, y)
+    if Less(x) < y then return Less(x)
+    if Less(x) is 3 then return 2
+
+  equation Two(x)
+    return 2
+";
+        assert_eq!(file::show(&standard.parts[0].clauses), notation);
+        let lean = lean_of(&standard);
+        assert_eq!(lean.matches(".call n%\"Less\" [.var n%\"x\"]").count(), 1, "{lean}");
+        assert!(lean.contains(".let_ 0x01 n%\"value1\" (.call n%\"Less\" [.var n%\"x\"])"), "{lean}");
+        assert!(standard.names.know(&crate::parse::expr("Near(1, 2)").expect("it reads")));
+        assert!(!standard.names.know(&crate::parse::expr("Far(1, 2)").expect("it reads")));
+        let other = standard_of(
+            &format!("{BOOK}{EQUATIONS}"),
+            &spec.replace("Less(_x_) = _x_ - 1", "Less(_x_) = many"),
+        );
+        assert!(!file::show(&other.parts[0].clauses).contains("Less(x)\n    return"), "it is not read");
+    }
+
+    /// The words of steps about a table and about Records.
+    const LOOKUPS: &str = "
+[tables]
+table-hats: 1 2 4
+table-ties: 1 2 by name
+
+[typenames]
+Hat Record
+
+[single]
+#tableValue(~$t~, 1, $k, 4)
+  the colour of $k in <emu-xref href=\"#$t\"></emu-xref>
+#tableColumn(~$t~, 1)
+  the hats in <emu-xref href=\"#$t\"></emu-xref>
+#recordOfAll(~$r~, $v)
+  a new $r:title of nothing but $v
+#tableValue(~table-ties~, 2, $k, 1)
+  the tie for $k
+
+[atom]
+[[$f]]
+  [[$f]]
+~$e~
+  ~$e~
+
+[field]
+[[$f]]: $v
+  [[$f]]: $v
+
+[single]
+@record($r, $fs)
+  $r:schema { $fs{,} }
+";
+
+    fn hats() -> String {
+        let table = table(
+            "id=\"table-hats\"",
+            &["Field Name", "Size", "Meaning", "Colour"],
+            &[&["[[Top]]", "3 - 1", "It.", "~red~"], &["[[Flat]]", "1", "It.", "~blue~"]],
+        );
+        let ties = table_of_ties();
+        table.replacen("<table>", "<emu-caption>Hat Record Fields</emu-caption>\n    <table>", 1) + &ties
+    }
+
+    fn table_of_ties() -> String {
+        table("id=\"table-ties\"", &["Tie", "Name"], &[&["~long~", "*\"l\"*"], &["~short~", "*\"s\"*"]])
+    }
+
+    fn steps(lines: &str) -> String {
+        format!(
+            "  <emu-clause id=\"sec-pad\" type=\"abstract operation\">\n    <h1>Pad ( _x_: a String ): a String</h1>\n    <dl class=\"header\">\n    </dl>\n    <emu-alg>\n{lines}    </emu-alg>\n  </emu-clause>\n"
+        )
+    }
+
+    /// spec 010 FR1, FR3, FR13: a table that lists the fields of a Record can have cells for lookups behind them, and a cell can be a
+    /// calculation. The caption can stand on a line of its own. Steps name a column by its heading or by the number that it has in the text,
+    /// and the Lean has what is in a column, and the fields of a Record of which all have one value.
+    #[test]
+    fn a_table_has_columns_for_steps() {
+        let lines = "      1. Let _a_ be the colour of _x_ in <emu-xref href=\"#table-hats\"></emu-xref>.
+      1. Let _b_ be the hats in <emu-xref href=\"#table-hats\"></emu-xref>.
+      1. Let _c_ be the tie for _x_.
+      1. Return a new Hat Record of nothing but 1.
+";
+        let standard = standard_of(&format!("{BOOK}{LOOKUPS}"), &clause_with(&(hats() + &steps(lines))));
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let shown = standard.parts.iter().map(|part| file::show(&part.clauses)).collect::<String>();
+        let notation = "\
+clause sec-e
+
+  fields Hat Record in table-hats (\"Field Name\", \"Size\", \"Colour\")
+    [[Top]] => 3 - 1 => ~red~
+    [[Flat]] => 1 => ~blue~
+
+  table table-ties (\"Tie\", \"Name\")
+    ~long~ => \"l\"
+    ~short~ => \"s\"
+";
+        assert!(shown.starts_with(notation), "{shown}");
+        let lean = lean_of(&standard);
+        for said in [
+            "«table-hats:Field Name:Colour» : List (Lit × Lit) := [(.field n%\"Top\", .enum n%\"red\")",
+            "«table-hats:Field Name:Size» : List (Lit × Lit) := [(.field n%\"Top\", .math 2 1)",
+            "(.prim .tableValue [.lit (.enum n%\"table-hats:Field Name:Colour\"), .var n%\"x\"])",
+            "(.prim .tableValue [.lit (.enum n%\"table-ties:Name:Tie\"), .var n%\"x\"])",
+            "n%\"b\" (.list [.lit (.field n%\"Top\"), .lit (.field n%\"Flat\")])",
+            "(.record n%\"Hat Record\" [n%\"Top\", n%\"Flat\"] [.lit (.math 1 1), .lit (.math 1 1)])",
+        ] {
+            assert!(lean.contains(said), "{said}\n{lean}");
+        }
+        // A column that is not among those for lookups.
+        let other = LOOKUPS.replace("#tableValue(~$t~, 1, $k, 4)", "#tableValue(~$t~, 1, $k, 3)");
+        let standard = standard_of(&format!("{BOOK}{other}"), &clause_with(&(hats() + &steps(lines))));
+        let target = Target { namespace: "Test.Gen.One", title: "A test" };
+        let parts: Vec<&Transcribed> = standard.parts.iter().collect();
+        let error = generate(&target, &standard.book, &parts, &[], &LaterTexts::default()).err();
+        assert!(format!("{error:?}").contains("table-hats has no column 3 to look up"), "{error:?}");
+    }
+
+    /// spec 010 FR3: a Record can have a line for each of its fields, with or without a comma behind the last, and the end at another depth.
+    #[test]
+    fn a_record_goes_over_several_lines() {
+        for (fields, end, comma, style) in
+            [("  ", "", ",", "rows=2,0,comma"), ("     ", "   ", "", "rows=5,3"), ("  ", "", "", "rows=2,0")]
+        {
+            let lines = format!(
+                "      1. Return Hat Record {{\n      {fields}[[Top]]: _x_,\n      {fields}[[Flat]]: 3 - 1{comma}\n      {end}}}.\n"
+            );
+            let standard = standard_of(&format!("{BOOK}{LOOKUPS}"), &clause_with(&steps(&lines)));
+            assert_eq!(wrong(&standard), Vec::<String>::new(), "{lines}");
+            let part = &standard.parts[0];
+            let notation = "return Hat Record { [[Top]]: x, [[Flat]]: 3 - 1 }";
+            assert!(file::show(&part.clauses).contains(notation), "{}", file::show(&part.clauses));
+            assert!(part.words.show().contains(style), "{style}: {}", part.words.show());
+        }
+    }
+
+    /// spec 010 FR3: a header can have its parameters no deeper than its name, and no comma behind the last, and a heading can be a link.
+    #[test]
+    fn a_header_is_written_in_several_ways() {
+        let header = |text: &str| {
+            let steps = steps("      1. Return _x_.\n");
+            steps.replace("    <h1>Pad ( _x_: a String ): a String</h1>\n", text)
+        };
+        for text in [
+            "    <h1>\n      Pad (\n        _x_: a String,\n        _y_: an integer,\n      ): a String\n    </h1>\n",
+            "    <h1>\n      Pad (\n        _x_: a String,\n        _y_: an integer\n      ): a String\n    </h1>\n",
+            "    <h1>\n      Pad (\n      _x_: a String,\n      _y_: an integer,\n      ): a String\n    </h1>\n",
+            "    <h1>\n      Pad (\n      _x_: a String,\n      _y_: an integer\n      ): a String\n    </h1>\n",
+            "    <h1><a href=\"https://example.com/#sec-pad\">Pad ( _x_: a String, _y_: an integer ): a String</a></h1>\n",
+        ] {
+            let standard = standard_of(BOOK, &clause_with(&header(text)));
+            assert_eq!(wrong(&standard), Vec::<String>::new(), "{text}");
+            let shown = standard.parts.iter().map(|part| file::show(&part.clauses)).collect::<String>();
+            assert!(
+                shown.contains("operation Pad(x: String, y: integer): String\n    return x\n"),
+                "{shown}"
+            );
+            assert!(standard.names.know(&crate::parse::expr("Pad(x, 1)").expect("it reads")), "{text}");
+        }
+    }
+
+    /// spec 010 FR2, FR3: a paragraph can say something about an object over several lines, and one that says such a thing in words that
+    /// nothing reads is a problem.
+    #[test]
+    fn a_fact_goes_over_several_lines() {
+        let book = format!("{BOOK}\n[fact]\nvalue(`$p`, $v)\n  The initial value of `$p` is $v.\n");
+        let property = |says: &str| {
+            format!(
+                "<emu-clause id=\"sec-a\">\n  <h1>A</h1>\n  <emu-clause id=\"sec-a.b\">\n    <h1>A.b</h1>\n    <p>\n{says}    </p>\n  </emu-clause>\n</emu-clause>\n"
+            )
+        };
+        let spec = property("      The initial value\n      of `A.b`\n      is 3 - 1.\n");
+        let standard = standard_of(&book, &spec);
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let shown = standard.parts.iter().map(|part| file::show(&part.clauses)).collect::<String>();
+        assert_eq!(shown, "clause sec-a.b\n\n  property A.b\n    where value(`A.b`, 3 - 1)\n");
+        let spec = Spec::parse(&property("      The initial value of `A.b`\n      is another one.\n"))
+            .expect("it has clauses");
+        let book = Phrasebook::parse(&book).expect("the phrasebook reads");
+        let names = Names::new(&spec, &book).expect("the headings have names");
+        assert_eq!(draft(&book, &names, parts(&spec)[1].text(&spec)).problems.len(), 1);
+    }
+
+    /// spec 010 FR1, FR4: alternatives that differ in their arguments only are told apart by a rule that has them, and a rule without any is
+    /// for all that differ in their guards.
+    #[test]
+    fn arguments_tell_alternatives_apart() {
+        let notation = "\
+clause sec-letters
+
+  grammar
+    Pair[Long] ::
+      Half[+Long]
+      Half[~Long]
+
+    Half[Long] ::
+      [+Long] `a`
+      [~Long] `b`
+
+  sdo Letters(): String
+
+  rule Pair :: Half[~Long]
+    return \"\"
+";
+        let of = |notation: &str| generate_from("sec-letters", notation);
+        let lean = of(notation).expect("one is meant")["Clauses/Letters.lean"].clone();
+        assert!(lean.contains("«Letters@Pair.2»") && !lean.contains("Pair.1"), "{lean}");
+        let error = of(&notation.replace("rule Pair :: Half[~Long]", "rule Pair :: Half")).err();
+        assert!(format!("{error:?}").contains("several alternatives of the definition"), "{error:?}");
+    }
+
+    /// spec 010 FR3, FR4: a Parse Node is no String: its text is what can be one. A nonterminal with arguments names the nodes of it in a
+    /// tree, and an operation with a parameter for a grammar symbol can be given one.
+    #[test]
+    fn a_parse_node_is_no_string() {
+        let notation = "\
+clause sec-letters
+
+  grammar
+    Item :
+      Statement[+Long]
+      `;`
+
+    Statement[Long] :
+      `a`
+
+  operation First(symbol: grammar symbol, node: Parse Node): Parse Node
+    return #itemsIn(symbol, node)[0]
+
+  sdo Letters(): String
+
+  rule Item : Statement
+    if CodePointsToString(#sourceText(|Statement|)) is \"a\" then return \"\"
+    let first = First(symbol |Statement|, thisNode)
+    let all = #itemsIn(symbol |Statement[+Long]|, thisNode)
+    return \"\"
+
+  operation CodePointsToString(text: source text): String
+    return \"\"
+";
+        let of = |notation: &str| generate_from("sec-letters", notation);
+        let lean = of(notation).expect("it generates")["Clauses/Letters.lean"].clone();
+        let lean = lean.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(lean.contains(".itemsIn [.lit (.nonterminal n%\"Statement\"), .thisNode]"), "{lean}");
+        assert!(
+            lean.contains(".call n%\"First\" [.lit (.nonterminal n%\"Statement\"), .thisNode]"),
+            "{lean}"
+        );
+        for (old, new) in [
+            ("CodePointsToString(#sourceText(|Statement|)) is \"a\"", "|Statement| is \"a\""),
+            ("CodePointsToString(#sourceText(|Statement|)) is \"a\"", "|Statement| is one of (\"a\", \"b\")"),
+        ] {
+            let error = of(&notation.replace(old, new)).err();
+            assert!(format!("{error:?}").contains("a Parse Node is compared with a String"), "{error:?}");
+        }
+    }
+
+    /// spec 010 FR4, FR10: a text that comes later can say in one sentence that its object is a property of the global object, and have
+    /// constructors that are properties of that object.
+    #[test]
+    fn an_object_has_constructors() {
+        let globals = DEFAULTS.replace("  property Int8Array\n    where see(~sec-typedarrays~)\n", "");
+        let text = format!(
+            "{globals}
+  object %Hats%
+    where is(%Hats%)
+    where global(\"Hats\")
+    where ordinary()
+
+  property Hats.Top
+    where see(~sec-globals~)
+
+  property Hats[ %Symbol.toStringTag% ]
+    where value(%Symbol.toStringTag%, \"Hats\")
+
+  object %Hats.Top%
+    where is(%Hats.Top%)
+    where constructor(%Hats.Top%)
+
+  function Hats.Top(size)
+    if NewTarget is undefined then throw TypeError
+    return size
+"
+        );
+        let lean = generated("sec-globals", &text, "Program.lean");
+        assert!(lean.contains(".data (.string u%\"Hats\") (.lit (.intrinsic n%\"Hats\"))"), "{lean}");
+        assert!(lean.contains("id := n%\"Hats.Top\""), "{lean}");
+        assert!(lean.contains(".symbol n%\"Symbol.toStringTag\""), "{lean}");
+    }
+
+    /// spec 010 FR3: steps that come to their end without a result are refused. A note after the last step, and a step that the text says is
+    /// never reached, change nothing about it.
+    #[test]
+    fn steps_end_with_a_result() {
+        let of = |steps: &str| {
+            let text = format!("clause sec-a\n\n  operation A(xs: List of integer): integer\n{steps}");
+            generate_from("sec-a", &text).err().map(|e| format!("{e:#}")).unwrap_or_default()
+        };
+        let search = "    for each x in xs\n      return x\n";
+        assert_eq!(of(&format!("{search}    return 1\n    note \"That was it.\"\n")), "");
+        assert_eq!(of(&format!("{search}    assert not #isReached()\n")), "");
+        let expected = "in clause sec-a: the steps of A can end without a result";
+        assert_eq!(of(search), expected);
+        assert_eq!(of(&format!("{search}    note \"That was it.\"\n")), expected);
+        assert_eq!(of(&format!("{search}    assert xs is not 1\n")), expected);
+    }
+
+    /// spec 010 FR3: the first cell of a row can be as high as several rows, and then the next one begins with its second.
+    #[test]
+    fn a_high_cell_begins_several_rows() {
+        let high = |cells: [&str; 3], under: [&str; 2]| {
+            let cell = |text: &str, attributes: &str| format!("        <td{attributes}>{text}</td>\n");
+            format!(
+                "      <tr>\n{}{}{}      </tr>\n      <tr>\n{}{}      </tr>\n",
+                cell(cells[0], " rowspan=\"2\""),
+                cell(cells[1], ""),
+                cell(cells[2], ""),
+                cell(under[0], ""),
+                cell(under[1], "")
+            )
+        };
+        let rows = high(["~up~", "~one~", "~red~"], ["~two~", "~red~"])
+            + &high(["~down~", "~one~", "~red~"], ["~one~", "~blue~"]);
+        let table = format!(
+            "  <emu-table id=\"table-hats\">\n    <table>\n      <tr>\n        <th>Way</th>\n        <th>Count</th>\n        <th>Colour</th>\n      </tr>\n{rows}    </table>\n  </emu-table>\n"
+        );
+        let book = format!("{BOOK}\n[tables]\ntable-hats: 1 2 3\n");
+        let standard = standard_of(&book, &clause_with(&table));
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let notation = "\
+clause sec-e
+
+  table table-hats (\"Way\", \"Count\", \"Colour\")
+    ~up~ => ~one~ => ~red~
+    ~up~ => ~two~ => ~red~
+    ~down~ => ~one~ => ~red~
+    ~down~ => ~one~ => ~blue~
+";
+        assert_eq!(file::show(&standard.parts[0].clauses), notation);
+        // A row that is not under the one that its cell reaches down from.
+        let mut other = standard;
+        other.parts[0].clauses =
+            file::parse(&notation.replacen("~up~ => ~two~", "~left~ => ~two~", 1)).expect("it reads");
+        assert_eq!(wrong(&other).len(), 1);
+    }
+
+    /// spec 010 FR3: a rule for several alternatives that stand under one left-hand side has a line for each in the notation, and prints back.
+    #[test]
+    fn a_rule_has_a_line_for_each_alternative() {
+        let steps =
+            "\n    <emu-grammar>\n      List :\n        Head\n        Head Tail\n    </emu-grammar>\n";
+        let spec = RULES.replacen(
+            "\n    <emu-grammar>\n      List : Head\n      List : Head Tail\n    </emu-grammar>\n",
+            steps,
+            1,
+        );
+        assert_ne!(spec, RULES);
+        let standard = standard_of(&format!("{BOOK}\n{NONTERMINALS}"), &spec);
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let shown = file::show(&standard.parts[0].clauses);
+        assert!(
+            shown.contains("  rule List : Head\n  rule List : Head Tail\n    return Letters of |Head|\n"),
+            "{shown}"
+        );
+        assert_eq!(standard.parts[0].check_notation().map_err(|e| e.to_string()), Ok(()));
     }
 }

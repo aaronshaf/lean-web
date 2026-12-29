@@ -39,6 +39,30 @@ Everything about an edition is in `spec-data/ecma262/<edition>/`:
 
 `cargo run --release -p notation -- draft 14.6` reads a clause of the standard with the phrasebook and prints its notation; with `--write` it writes the three files, with `--problems` it lists the lines it can not read. A draft is only a start: what counts is what is committed and passes `--check`.
 
+## Later texts
+
+What comes after an edition, a proposal or a chapter that the standard's draft has by now, is a text of its own beside it, `spec-data/ecma262/<name>/`, and `about.txt` says what it is (spec 010 FR10):
+
+```text
+title: Temporal
+input: tc39-temporal
+file: spec.html
+edition: es2026
+without: sec-temporal-intl amends ECMA-402
+instead: UTCOffset of sec-time-zone-offset-strings
+differs: sec-timestring #eb254e9c4890c13f
+```
+
+- **`input` and `file`** say where its text is, and `edition` what it adds to. `without` names a chapter that is about another standard.
+- **It uses the edition's words**, and `phrasebook.txt` has those that are its own. Its `corrections.txt` is like that of an edition.
+- **Between `<ins>` and `</ins>`** it has what it adds to the edition's text, and between `<del>` and `</del>` what it takes out: it is read with these changes made.
+- **A clause can change one of the edition**: its id is that clause's, now or in `oldids`, or its heading is a link there. The notation says so, `clause sec-temporal-date in the place of sec-date`. One with `[...]` in it, or with rows of a table and no headings, adds to the clause: `clause sec-more-sizes adds to sec-sizes`. A production that takes the place of another in words only has a line `instead`.
+- **What is changed is there.** `gen` fails when the clause or the production is not in the edition, when two texts change the same, when a text defines something again without saying what it takes the place of, when a step still calls what is gone, and when a clause takes the place of one that has a correction, unless the text corrects it too. `gen --check` also compares the steps that such a clause had before its changes with those of the edition, since the text can have been written for an older one: `differs` has the clauses in which somebody has looked at what is not the same, with a number that is made of both.
+
+**Where the terms of a text do not let us write down what it says**, it has no `contents.txt`, no notation and no layouts. `gen` reads it from the pinned source each time, and every line has to be read; `gen --check` prints it back all the same.
+
+The program with Annex B has the later texts of its edition in it, since every profile but `strict-spec` has that one.
+
 ## A transcription file
 
 A file is a list of clauses. What a clause defines is indented by two spaces, steps by four, and the steps under a step by two more. An empty line means nothing.
@@ -58,17 +82,18 @@ A file is a list of clauses. What a clause defines is indented by two spaces, st
 | `rules Evaluation` | The rules after it define more of an operation that another clause declares. In Annex B it can have facts, for rules of the main text that are also those of other alternatives: `where ruleLike(⟨Term :: ExtendedAtom⟩, ⟨Term :: Atom⟩, symbol \|ExtendedAtom\|, symbol \|Atom\|)`. |
 | ``rule Statement : LabelledStatement`` | The definition of the operation for an alternative. Several `rule` lines after each other share the steps under the last one. |
 | ``errors Block : `{` StatementList `}` `` | The early errors of an alternative, one per line under it. |
-| `table table-…` | A table that algorithms look something up in: `` `b` => 0x0008 `` per line. With more than two columns it has their headings, `table table-x ("Element Type", "Element Size", …)`, and a step names the ones it means: `#tableValue(~table-x~, "Element Type", type, "Element Size")`, `#isInTable(~table-x~, "Code Point", cp)`. |
+| `table table-…` | A table that algorithms look something up in: `` `b` => 0x0008 `` per line. With more than two columns it has their headings, `table table-x ("Element Type", "Element Size", …)`, and a step names the ones it means: `#tableValue(~table-x~, "Element Type", type, "Element Size")`, `#isInTable(~table-x~, "Code Point", cp)`. It can also name them by the numbers that they have in the text: `#tableValue(~table-x~, 1, type, 3)`. `#tableColumn(~table-x~, 1)` is the List of everything in a column. |
 | `object %Promise.prototype%` | An intrinsic object, and what the clause says about it (see [Objects](#objects-of-a-realm)). |
 | `property Promise.prototype.constructor` | A property that has a clause of its own and is not a function defined there. |
 | `defaults` | What holds for built-in objects unless a clause says otherwise (§18). |
 | `extension` | Productions of Annex B, which add to those of the main text or take their place, with what the text says about them as facts: `where augments(symbol \|IfStatement\|, ~sec-if-statement~)`, `where nonstrict()`. |
 | `redefinition ParsePattern(patternText, u, v)` | Other steps for an operation of the main text, in Annex B. |
+| `equation EpochTimeToDayNumber(t)` | A function of numbers that an equation of the text defines, with one step for its value, or one for each case: `if y modulo 4 != 0 then return 365`. What it calls twice with the same arguments is generated once, before the steps. |
 | `constants` | Constants with their values, one `where constant(@msPerDay, 86400000𝔽, @msPerHour * …)` for each: its value, and how the text calculates it when it says so, which has to give the same number (§21.4.1.2). |
 
 A parameter is `x: T`, `optional x: T` or `rest x: T`. A header can end in `skipping return checks` (§5.2.4.1).
 
-**Corrections.** A transcription says what the standard says, also where that can not be run. `corrections.txt` lists the steps that are generated differently: the clause, the algorithm, the step as it is written, and the one that takes its place. Several steps can take the place of one, and all have its number then, so that a run that stops there names a step of the standard. With `adds`, a correction adds items to a clause instead, such as an early error rule that is missing. With `production`, it has another production in the place of one. What only some engines do asks for the profile: `if #has(~limit-of-an-iterator~) and … then` holds where the profile has the correction of that name (`Profile.corrections`), and `gen` writes the names that are asked for to `Corrections.lean`. The same question on a property that a correction adds, `where #has(~internal-error~)`, gives the property to these profiles only, and `leaves out` in the place of `adds` takes a property that the standard has away from them (`PropertyDef.only`). A correction can only ask for itself, and a transcription for none. The name of a correction is that of the page in [spec-issues](spec-issues/README.md) that explains it (spec 010 FR7).
+**Corrections.** A transcription says what the standard says, also where that can not be run. `corrections.txt` lists the steps that are generated differently: the clause, the algorithm, the step as it is written, and the one that takes its place. Several steps can take the place of one, and all have its number then, so that a run that stops there names a step of the standard. With `adds`, a correction adds items to a clause instead, such as an early error rule that is missing. With `production`, it has another production in the place of one, and with `production A, alternative 2 #<number>` only another alternative, whose number is made of the one that is there. What only some engines do asks for the profile: `if #has(~limit-of-an-iterator~) and … then` holds where the profile has the correction of that name (`Profile.corrections`), and `gen` writes the names that are asked for to `Corrections.lean`. The same question on a property that a correction adds, `where #has(~internal-error~)`, gives the property to these profiles only, and `leaves out` in the place of `adds` takes a property that the standard has away from them (`PropertyDef.only`). A correction can only ask for itself, and a transcription for none. The name of a correction is that of the page in [spec-issues](spec-issues/README.md) that explains it (spec 010 FR7).
 
 **`untranscribed`** in the place of steps, or of an early error, says that the standard defines something here that is not in the notation yet. Its text stays in the layout, `--coverage` counts it, and the generated Lean carries the mark, so that a run which needs it stops as unsupported instead of doing something wrong (spec 004 FR17).
 
@@ -78,7 +103,7 @@ A table that lists what a Record, an object, a property, an execution context or
 
 | Item | A line under it |
 |---|---|
-| `fields Iterator Record` | `[[Done]]: Boolean`, the name of a field and its type. `for ~field~, ~method~` says for which values of [[Kind]] it is there. |
+| `fields Iterator Record` | `[[Done]]: Boolean`, the name of a field and its type. `for ~field~, ~method~` says for which values of [[Kind]] it is there. When steps look something up in the other columns of the table, these stand behind it: `fields Hat Record in table-hats ("Field Name", "Size", "Colour")` with `[[Top]]: integer => 2 => ~red~`. A step can then make a Record with one value in every field: `#recordOfAll(~Hat Record~, 0)`. |
 | `slots bound function exotic object` | `[[BoundThis]]: language value`, an internal slot and its type. |
 | `attributes property` | `[[Writable]] for data: Boolean default false`: what the attribute is there for, its type and its default value. |
 | `components execution context` | `~Function~`, a state component. |
@@ -217,11 +242,13 @@ $op of $n
 
 The first wording is the usual one. Another has a label, and the words file says where it is used: `sec-isstrict 1 1 2=the` is clause, item, step, and the part of the step's term whose wording it is. Of several entries that fit, the most specific pattern gives the usual words.
 
-A place is `$x`. After a colon it can have a category: `$x:sum` takes a sum or something narrower. Categories are levels of precedence, so that “_a_ + _b_ × _c_” reads one way: `expr`, `sum`, `product`, `power`, `prefix`, `single`, `atom` for expressions; `cond`, `either`, `both`, `test` for conditions; `type`, `onetype`, `kind` for types. A phrase that ends in a place takes as much as fits there. `$x:Step` starts with a capital letter. `$xs{,}`, `$xs{,and}`, `$xs{,or}` are lists, `$xs{•}` one with a line for each item, `$xs{¶}` the rows of a table. `a(n)` is “a” or “an” by the word after it. `@child($n, 2)` is a pattern for what has no notation of its own, by the name of its constructor. `{unread}` marks words that are printed for a pattern but are read as something else first.
+A place is `$x`. After a colon it can have a category: `$x:sum` takes a sum or something narrower. Categories are levels of precedence, so that “_a_ + _b_ × _c_” reads one way: `expr`, `sum`, `product`, `power`, `prefix`, `single`, `atom` for expressions; `cond`, `either`, `both`, `test` for conditions; `type`, `onetype`, `kind` for types. A phrase that ends in a place takes as much as fits there. `$x:Step` starts with a capital letter. `$xs{,}`, `$xs{,and}`, `$xs{,or}` are lists, `$xs{, and}` and `$xs{, or}` those with the word before every item, `$xs{•}` one with a line for each item, `$xs{¶}` the rows of a table. `a(n)` is “a” or “an” by the word after it. `@child($n, 2)` is a pattern for what has no notation of its own, by the name of its constructor. `{unread}` marks words that are printed for a pattern but are read as something else first.
 
-A name for a type is a line `name | one | several` under `[typenames]`. `[claims]` lists the assertions that a run can not check, `[host]` the host-defined operations that the text asks for in passing, `[parents]` which schema of Records extends which, `[created]` the internal slots that a kind of object is created with, where no table lists them, `[forms]` the fields and slots that only a sentence gives to Records, values and objects, `[members]` what tables list the members of that is no type. `[asides]` lists what can follow a sentence for the reader only, such as `" (see {x})."`, where `{x}` is a reference to a clause. `[remarks]` lists the sentences about built-in objects that say nothing the data needs, by how they start, or whole clauses, `#sec-…`: any other sentence there has to be a fact.
+A name for a type is a line `name | one | several` under `[typenames]`, or `name` alone when these are “a name” and “names”. What the type is, when the generator does not know the name, stands behind it: `month code = String`, `hat | the hat | hats | String`. `[claims]` lists the assertions that a run can not check, `[host]` the host-defined operations that the text asks for in passing, `[parents]` which schema of Records extends which, `[created]` the internal slots that a kind of object is created with, where no table lists them, `[forms]` the fields and slots that only a sentence gives to Records, values and objects, `[members]` what tables list the members of that is no type. `[asides]` lists what can follow a sentence for the reader only, such as `" (see {x})."`, where `{x}` is a reference to a clause. `[remarks]` lists the sentences about built-in objects that say nothing the data needs, by how they start, or whole clauses, `#sec-…`: any other sentence there has to be a fact.
 
-`[operations]` has operations of our own, in the notation, for words whose meaning needs steps, by the clause with those words: “If _R_ contains any |GroupName|” asks for the pattern that an object was made from. They are generated into `Clauses/OwnOperations.lean`.
+`[tables]` lists the tables that steps look something up in, with the columns that they need: `table-x: 1 3`. With more than two of them, or with `by name` behind them, steps name the columns.
+
+`[operations]` has operations of our own, in the notation, for words whose meaning needs steps, by the clause with those words: “If _R_ contains any |GroupName|” asks for the pattern that an object was made from. They are generated into `Clauses/OwnOperations.lean`. `[implementation]` has the steps of the operations that the text leaves to an implementation, by their clause and with the header that the text gives them.
 
 `[prose]` is for the built-in functions that the standard describes in a sentence instead of steps: the pattern has the steps that the sentence means, with `;` between them. A function without steps and without such a sentence is in the notation as `untranscribed`, so that its object is there and a call of it stops as unsupported. Where the sentence comes after steps that do not end with a result, it is a fact of the function, `where result(#localeCompare(S, thatValue))`: the last step. Every algorithm that gives a result has to give one wherever its steps end.
 
@@ -231,11 +258,23 @@ A name for a type is a line `name | one | several` under `[typenames]`. `[claims
 
 **Nothing is lost.** A new phrase can make a line unreadable that was read before. `draft --write` writes nothing when a clause would have less than it has; `--lose` writes it all the same.
 
+**Words by their place.** Where the terms of a later text do not let us write its words down, its phrasebook has the place where they stand instead, and `gen` takes them from the pinned source:
+
+```text
+let $x = #floor($q)
+  @sec-round:12.4-61 $x=9 $x=42 $q=48-60 #7c0361be6c297fee {largest}
+```
+
+That is line 12 of the clause, counted from its opening tag, and there the characters 4 to 61, with `$x` in the place of the 9th and the 42nd, and `$q` in that of the 48th to the 60th. The number at the end is made of the words, so that `gen` refuses a meaning whose words have changed. Several lines are one with a space between them: `@sec-round:12-14.4-161`. A place can stand wherever words do, also under `[typenames]` and `[asides]`.
+
+- `notation places --edition <name> <file>` takes a phrasebook with words and prints it by places. For each wording it takes the first place in the text that has it.
+- `notation words --edition <name>` prints the phrasebook of a text with the words at its places, to read it or to add to it.
+
 ## The layout
 
-A layout is the standard's text with a hole for each transcribed piece, in order: `{{header}}`, `{{for}}`, `{{skip}}`, `{{param}}`, `{{use}}`, `{{steps}}`, `{{prose}}` for the steps that a paragraph says, `{{grammar}}`, `{{rules}}`, `{{rule}}`, `{{error}}` and `{{more}}` for its further lines, `{{value}}` for a rule written “The MV of … is …”, `{{property}}` for the path in a heading, `{{fact}}`, `{{table}}`, `{{key}}` for the first cell of a row and `{{cell}}` for another; `{{cell same}}` says that the next cells of the row are those above, which are as high as both rows, and `{{cell empty}}` that nothing is in the next one. The table with the cases of an algorithm is after `{{steps}}`: `{{key}}` is the type of a case, `{{cell}}` its step as a sentence, and `{{cell steps}}` its steps as an algorithm. `{{clause <id>}}` stands for a subclause with files of its own. Some holes have options for how the source is written: `{{rule block}}`, `{{grammar keep=A}}`. Every part of every item has to be in exactly one hole.
+A layout is the standard's text with a hole for each transcribed piece, in order: `{{header}}`, `{{for}}`, `{{skip}}`, `{{param}}`, `{{use}}`, `{{steps}}`, `{{prose}}` for the steps that a paragraph says, `{{grammar}}`, `{{rules}}`, `{{rule}}`, `{{error}}` and `{{more}}` for its further lines, `{{value}}` for a rule written “The MV of … is …”, `{{property}}` for the path in a heading, `{{fact}}`, `{{table}}`, `{{key}}` for the first cell of a row and `{{cell}}` for another; `{{cell same}}` says that the next cells of the row are those above, which are as high as both rows, `{{cell under=1}}` that the first cell of the row is the one above it, `{{cell words}}` that it has a calculation, and `{{cell empty}}` that nothing is in the next one. `{{equation}}` is an equation, `{{fact 7 9}}` a sentence whose first line has seven words and whose second has nine. The table with the cases of an algorithm is after `{{steps}}`: `{{key}}` is the type of a case, `{{cell}}` its step as a sentence, and `{{cell steps}}` its steps as an algorithm. `{{clause <id>}}` stands for a subclause with files of its own. Some holes have options for how the source is written: `{{rule block}}`, `{{grammar keep=A}}`, `{{header flat open}}` for parameters that are no deeper than the name and the last without a comma. Every part of every item has to be in exactly one hole.
 
-In a words file, ` @declared="x"` after the labels gives the attributes of a step, ` ~ (see …)` what follows it for the reader only, and ` %tbody` how the table under it is written.
+In a words file, ` @declared="x"` after the labels gives the attributes of a step, ` ~ (see …)` what follows it for the reader only, and ` %tbody` how the table under it is written, or ` %rows=4,2,comma` a Record with a line for each field: how much deeper than the step these are, and the line that ends it, and whether the last has a comma.
 
 ## Sentences outside the lists
 
@@ -289,5 +328,7 @@ A unit of ECMA-262 is done when its place in the layout is a hole: `gen --check`
 `Ecma.Gen.<Edition>.Program.program` is an `Ecma.Notation.Program` (`lean/Ecma/Notation/Program.lean`): productions, algorithms, syntax-directed operations, early errors, schemas of Records, what tables list of Records and objects (`members`, `abstractMethods`), internal methods, tables, intrinsic objects, well-known symbols and the global object's properties. Every name in it is a number, the name's bytes read as one (`n%"ToBoolean"`), so it does not move when something is added, and the tables are balanced search trees that Lean's kernel can evaluate (spec 011 FR14).
 
 **With Annex B.** `Ecma.Gen.<Edition>.AnnexB` has `productions`, `earlyErrors` and `program` once more, for the standard with Annex B in it: its productions, rules, early errors and algorithms take the place of those for the same alternative or of the same name, and its objects and properties are added. Only what differs is defined in that namespace. An alternative that the annex adds comes after the others of its production, so their ids stay. Text that “only applies when parsing non-strict code” is an early error for those alternatives, and `asBlocks` says which of them are “processed as if” a function declaration were alone in a block (B.3.3). A profile chooses one of the two programs (spec 012 FR9).
+
+**With later texts.** The program with Annex B also has the texts that came after the edition. What is new in one is in modules of its own, `AnnexB/<Text>/<Clause>.lean`; what takes the place of something in the edition is where that is, so that the properties of an object keep their order.
 
 The id of an algorithm is its name; a method has its owner in front (`Declarative Environment Record.HasBinding`, `ordinary object.[[Get]]`), a rule its operation and alternative (`BoundNames@LexicalDeclaration.1`), and a built-in function is between percent signs (`%Promise.prototype.then%`). A step has its place, packed: step 3.a.ii is `0x030102`; a step on the line of an `if` has 0 as its last digit.

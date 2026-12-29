@@ -9,7 +9,6 @@ use crate::clauses::{Library, general_of, name_of_sentence, units, with_marks, w
 use crate::coverage::{SECOND, Unit};
 use crate::edition::{Edition, Transcribed, parts};
 use crate::layout::Words;
-use crate::spec::Spec;
 
 /// Whether a unit is named, or what it is in: its clause, or the table that it is a cell of.
 fn is_named(unit: &Unit, name: &str) -> bool {
@@ -58,7 +57,7 @@ pub fn check(edition: &Edition, library: &Library) -> Result<bool> {
 
 /// Write marks into the layouts, from lines `<unit> <mark>`.
 pub fn mark(edition: &Edition, library: &Library, lines: &str) -> Result<()> {
-    let spec = Spec::read(&edition.source.join("spec.html"))?;
+    let spec = edition.text()?;
     let mut wanted: BTreeMap<String, String> = BTreeMap::new();
     for line in lines.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#')) {
         let (unit, mark) =

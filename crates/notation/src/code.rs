@@ -183,8 +183,11 @@ pub fn module(module: &Module, namespace: &str) -> String {
     let opened = if namespace.starts_with("Ecma.") { "Ecma.Notation" } else { "Ecma Ecma.Notation" };
     let (doc, body) =
         (&module.doc, module.definitions.iter().map(|(_, text)| text.as_str()).collect::<String>());
-    let _ =
-        write!(out, "\n/-! {doc} -/\n\nnamespace {namespace}\n\nopen {opened}\n{body}\nend {namespace}\n");
+    let options: String = module.options.iter().map(|option| format!("\nset_option {option}\n")).collect();
+    let _ = write!(
+        out,
+        "\n/-! {doc} -/\n\nnamespace {namespace}\n\nopen {opened}\n{options}{body}\nend {namespace}\n"
+    );
     out
 }
 
@@ -196,6 +199,8 @@ pub type Definitions = Vec<(String, String)>;
 pub struct Module {
     pub imports: Vec<String>,
     pub doc: String,
+    /// Lean's options that hold in it: `maxRecDepth 100000`.
+    pub options: Vec<String>,
     pub definitions: Definitions,
 }
 

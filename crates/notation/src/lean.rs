@@ -1,7 +1,7 @@
 //! Generated Lean: the values of `Ecma.Notation` that the notation's terms stand for
 //! (spec 010 FR4).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -402,7 +402,9 @@ pub struct Writer<'a> {
     /// The early errors of the parts, by the alternative they are for.
     pub errors: BTreeMap<String, Vec<&'a Term>>,
     /// Names of types beside those of `TYPES`, with their Lean: a standard's own.
-    pub types: &'a [(&'a str, &'a str)],
+    pub types: &'a [(String, Term)],
+    /// The operations that take a grammar symbol: `ParseText(_sourceText_, |Script|)`.
+    pub on_symbols: BTreeSet<&'a str>,
 }
 
 /// Aliases replaced by expressions, to write a shorthand out.
@@ -481,11 +483,21 @@ impl Writer<'_> {
         let text = |i: usize| parts[i].text();
         let expr = |i: usize| self.expr(&parts[i]);
         let exprs = |i: usize| each(&parts[i], |t| self.expr(t));
+        // The nodes of a nonterminal in a tree: its arguments are those that the tree has there.
+        if let Term::Node("prim", _) = term
+            && ON_SYMBOLS.contains(&text(0))
+            && let [Term::Node("symbol", symbol), rest @ ..] = parts[1].parts()
+        {
+            let nt = symbol[0].text().split('[').next().unwrap_or_default();
+            let rest = rest.iter().map(|term| self.expr(term)).collect::<Result<Vec<_>>>()?;
+            let args = [apply(".lit", vec![apply(".nonterminal", vec![name(nt)])])].into_iter().chain(rest);
+            return Ok(apply(".prim", vec![atom(format!(".{}", text(0))), Code::List(args.collect())]));
+        }
         // A grammar symbol is no Parse Node: `|X|` there would be a part that was not found.
         let symbols = parts.iter().chain(parts.last().map_or(&[][..], |args| args.parts()));
         let takes_symbols = match *head {
             "sdo" => text(0) == "Contains",
-            "call" => text(0) == "ParseText",
+            "call" => self.on_symbols.contains(text(0)),
             "prim" => ON_SYMBOLS.contains(&text(0)),
             "find" | "list" | "record" => true,
             _ => false,
@@ -538,6 +550,17 @@ impl Writer<'_> {
         let exprs = |i: usize| each(&parts[i], |t| self.expr(t));
         let cond = |i: usize| self.cond(&parts[i]);
         let conds = |i: usize| each(&parts[i], |t| self.cond(t));
+        // It would always be false: the text of the node is what can be a String.
+        let is_node = |term: &Term| term.is("child") || term.is("thisnode");
+        let others = parts
+            .get(1)
+            .map_or(&[][..], |other| if other.is("string") { &parts[1..2] } else { other.parts() });
+        if matches!(*head, "is" | "isoneof")
+            && is_node(&parts[0])
+            && others.iter().any(|term| term.is("string"))
+        {
+            bail!("a Parse Node is compared with a String: {term:?}");
+        }
         Ok(match *head {
             "is" => apply(".is", vec![expr(0)?, expr(1)?]),
             "isoneof" => apply(".isOneOf", vec![expr(0)?, exprs(1)?]),
@@ -595,8 +618,10 @@ impl Writer<'_> {
             "tany" => atom(".any"),
             "tname" => {
                 let words = text(0);
-                let known = TYPES.iter().chain(self.types).find(|(n, _)| *n == words);
-                if let Some((_, code)) = known {
+                let known = TYPES.iter().find(|(n, _)| *n == words);
+                if let Some((_, meaning)) = self.types.iter().find(|(n, _)| n == words) {
+                    self.ty(meaning)?
+                } else if let Some((_, code)) = known {
                     match code.split_once(' ') {
                         Some((head, arg)) => apply(head, vec![atom(arg)]),
                         None => atom(*code),

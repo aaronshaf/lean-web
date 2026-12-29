@@ -62,6 +62,22 @@ impl Term {
         }
     }
 
+    /// The places that a pattern has more than once.
+    pub fn twice(&self) -> Vec<String> {
+        fn places(term: &Term, out: &mut Vec<String>) {
+            match term {
+                Term::Meta(name) => out.push(name.clone()),
+                _ => term.parts().iter().for_each(|part| places(part, out)),
+            }
+        }
+        let mut all = Vec::new();
+        places(self, &mut all);
+        all.sort();
+        let mut twice: Vec<String> = all.windows(2).filter(|w| w[0] == w[1]).map(|w| w[0].clone()).collect();
+        twice.dedup();
+        twice
+    }
+
     /// The text of a word; empty for anything else.
     pub fn text(&self) -> &str {
         match self {

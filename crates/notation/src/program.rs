@@ -5,7 +5,7 @@
 //! `Program`. The order of everything is that of the parts' ids or of the names, so the files depend
 //! on the transcription only.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use anyhow::{Context, Result, bail, ensure};
 
@@ -19,6 +19,7 @@ use crate::constants::Constants;
 use crate::edition::Transcribed;
 use crate::file::{self, Clause, Header, Item, Kind, Table};
 use crate::grammar::Production;
+use crate::later::{self, Later};
 use crate::lean::{Named, Writer, lookup, production};
 use crate::members;
 use crate::phrase::Phrasebook;
@@ -35,8 +36,6 @@ pub struct Target<'a> {
     pub namespace: &'a str,
     /// `ECMA-262, ES2026`, for the comments.
     pub title: &'a str,
-    /// The standard's own names of types, each with a constructor of `Ty`.
-    pub types: &'a [(&'a str, &'a str)],
 }
 
 /// A definition of the generated Lean, and the clause it comes from.
@@ -136,7 +135,7 @@ fn families(parts: &[&Transcribed]) -> Vec<Transcribed> {
 fn look_up(parts: &mut [Transcribed]) -> Result<()> {
     let mut known: BTreeMap<String, Term> = BTreeMap::new();
     for item in parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items) {
-        let Item::Table(table) = item else { continue };
+        let Some(table) = item.table() else { continue };
         for (id, from, to) in lookups(table) {
             for row in &table.rows {
                 known.insert(format!("{id}:{}", print::expr(&row.parts()[from])), row.parts()[to].clone());
@@ -228,19 +227,24 @@ pub fn generate(
     book: &Phrasebook,
     main: &[&Transcribed],
     annex: &[&Transcribed],
+    later: &LaterTexts,
 ) -> Result<Files> {
-    let ours = own_operations(book);
+    let ours = own_operations(&book.operations);
     let main: &[&Transcribed] = &main.iter().copied().chain(&ours).collect::<Vec<_>>();
-    let plain = modules(target, book, main, &[])?;
+    let plain = modules(target, book, main, &[], &[])?;
     if annex.is_empty() {
+        ensure!(later.texts.is_empty(), "a later text without an annex to go with");
         return Ok(files(target, &plain, ""));
     }
-    let merged = annex::merge(main, annex)?;
+    let mut merged = annex::merge(main, annex)?;
+    let whole_book = later.book.as_ref().unwrap_or(book);
+    let declared = whole_book.host.iter().map(|(_, line)| Ok(file::header(line)?.name));
+    let texts = later::merge(&mut merged.parts, &later.texts, &declared.collect::<Result<_>>()?)?;
     let namespace = format!("{}.AnnexB", target.namespace);
     let title = format!("{} with Annex B", target.title);
-    let inner = Target { namespace: &namespace, title: &title, types: target.types };
+    let inner = Target { namespace: &namespace, title: &title };
     let parts: Vec<&Transcribed> = merged.parts.iter().collect();
-    let whole = modules(&inner, book, &parts, &merged.as_blocks)?;
+    let whole = modules(&inner, whole_book, &parts, &merged.as_blocks, &texts)?;
     let mut out = files(target, &plain, "");
     out.extend(files(&inner, &only_changed(target, &inner, &plain, whole), "AnnexB/"));
     Ok(out)
@@ -256,7 +260,7 @@ fn lookups(table: &Table) -> Vec<(String, usize, usize)> {
         let cells: Vec<&Term> = table.rows.iter().map(|row| &row.parts()[column]).collect();
         cells.iter().enumerate().all(|(i, cell)| !cells[..i].contains(cell))
     };
-    if table.columns.len() > 2 {
+    if !table.columns.is_empty() {
         for from in (0..width).filter(|&from| unique(from)) {
             // Whether something is in the column, whatever stands beside it.
             out.push((lookup(&table.id, &table.columns[from], None), from, usize::from(from == 0)));
@@ -268,14 +272,37 @@ fn lookups(table: &Table) -> Vec<(String, usize, usize)> {
     out
 }
 
-/// The part that the phrasebook's own operations are, if it has any.
-fn own_operations(book: &Phrasebook) -> Option<Transcribed> {
-    let clauses = book.operations.clone();
+/// The later texts that a program has, and the phrasebook with the words of all of them.
+#[derive(Default)]
+pub struct LaterTexts {
+    pub texts: Vec<Later>,
+    pub book: Option<Phrasebook>,
+}
+
+/// The part that the operations of a phrasebook are, if it has any.
+pub fn own_operations(clauses: &[Clause]) -> Option<Transcribed> {
+    let clauses = clauses.to_vec();
     let (id, layout, words) = (OWN.to_string(), String::new(), Default::default());
     (!clauses.is_empty()).then(|| Transcribed { top: id.clone(), id, clauses, layout, words })
 }
 
 const OWN: &str = "sec-own-operations";
+
+/// Give the operations that a text leaves to an implementation the steps that ours has.
+pub fn implement(parts: &mut [Transcribed], clauses: &[Clause]) -> Result<()> {
+    for (id, item) in clauses.iter().flat_map(|clause| clause.items.iter().map(|item| (&clause.id, item))) {
+        let Item::Algorithm(ours, steps) = item else { bail!("no operation in {id} of [implementation]") };
+        let declared = parts.iter_mut().flat_map(|part| &mut part.clauses).filter(|clause| clause.id == *id);
+        let found = declared.flat_map(|clause| &mut clause.items).find_map(|item| match item {
+            Item::Algorithm(header, steps) if header == ours => Some(steps),
+            _ => None,
+        });
+        let found = found.with_context(|| format!("{id} does not declare {}", file::show_header(ours)))?;
+        ensure!(found.is_empty(), "the text has steps for {}", ours.name);
+        found.clone_from(steps);
+    }
+    Ok(())
+}
 
 /// The definitions of `whole` that `plain` does not have, or that use one of those.
 fn only_changed(target: &Target, inner: &Target, plain: &Modules, whole: Modules) -> Modules {
@@ -298,34 +325,56 @@ fn only_changed(target: &Target, inner: &Target, plain: &Modules, whole: Modules
     }
     let mut out = Modules::new();
     for (path, one) in whole {
-        let path = path.split('/').next().expect("a path has a first part").to_string();
+        // One module for what the edition's clauses have now, and one for each part of a later text.
+        let first = path.split('/').next().expect("a path has a first part");
+        let path = if AMONG.contains(&first) { first.to_string() } else { path };
         let all = out.entry(path).or_default();
         all.definitions.extend(one.definitions.into_iter().filter(|(name, _)| changed.contains(name)));
+        all.doc = one.doc;
     }
+    out.retain(|path, one| AMONG.contains(&path.as_str()) || !one.definitions.is_empty());
     let notation = |module: &str| format!("Ecma.Notation.{module}");
-    let ours = |module: &str| format!("{}.{module}", inner.namespace);
+    let ours = |module: &str| format!("{}.{}", inner.namespace, module.replace('/', "."));
+    let of_texts: Vec<String> = out.keys().filter(|path| path.contains('/')).map(|path| ours(path)).collect();
     for (path, one) in &mut out {
         let theirs = format!("{}.{path}", target.namespace);
         let (imports, doc) = match path.as_str() {
             "Grammar" => (vec![notation("Grammar")], "The productions that Annex B adds or changes."),
             "Clauses" => (vec![notation("Program")], "What Annex B adds to the clauses or changes in them."),
             "Productions" => (vec![theirs, ours("Grammar")], "The table of the productions with Annex B."),
-            _ => (vec![theirs, ours("Productions"), ours("Clauses")], "The tables with Annex B."),
+            "Program" => {
+                let first = vec![theirs, ours("Productions"), ours("Clauses")];
+                (first.into_iter().chain(of_texts.clone()).collect(), "The tables with Annex B.")
+            }
+            // Of a later text: its own words are right.
+            _ => (vec![notation("Program")], ""),
         };
-        (one.imports, one.doc) = (imports, doc.to_string());
+        one.imports = imports;
+        // Its tables are longer than those of the edition.
+        if path == "Program" && !of_texts.is_empty() {
+            one.options = vec!["maxRecDepth 100000".to_string()];
+        }
+        if !doc.is_empty() {
+            one.doc = doc.to_string();
+        }
     }
     out
 }
 
+/// The modules with what differs from the edition's own, one for all of its parts.
+const AMONG: &[&str] = &["Grammar", "Clauses", "Productions", "Program"];
+
+/// The modules of a program. `texts` says of which later text each part is; without anything, all are the edition's.
 fn modules(
     target: &Target,
     book: &Phrasebook,
     parts: &[&Transcribed],
     as_blocks: &[(String, String)],
+    texts: &[Option<String>],
 ) -> Result<Modules> {
     let mut parts = families(parts);
     look_up(&mut parts)?;
-    Constants::of(&parts)?.put_in(&mut parts)?;
+    Constants::of(&parts, &book.tables)?.put_in(&mut parts)?;
     let parts: &[&Transcribed] = &parts.iter().collect::<Vec<_>>();
     let alternatives = Alternatives::new(parts)?;
     let mut shorthands = BTreeMap::new();
@@ -346,20 +395,21 @@ fn modules(
     }
     members::check(parts, &book.parents, &book.forms, &book.slots)?;
     let named = named(parts)?;
-    let writer = Writer { shorthands, alternatives, errors, types: target.types };
+    let writer =
+        Writer { shorthands, alternatives, errors, types: &book.types, on_symbols: on_symbols(parts) };
     let mut out = Modules::new();
     let mut tables = Tables { as_blocks: as_blocks.to_vec(), named, ..Tables::default() };
     let mut add = |directory: &str, id: &str, import: &str, doc: String, definitions: Definitions| {
         let name = module_of(id);
         out.insert(
             format!("{directory}/{name}"),
-            Module { imports: vec![import.to_string()], doc, definitions },
+            Module { imports: vec![import.to_string()], doc, definitions, ..Module::default() },
         );
         format!("{}.{directory}.{name}", target.namespace)
     };
     let mut grammars = Vec::new();
     let mut clauses = Vec::new();
-    for part in parts {
+    for (i, part) in parts.iter().enumerate() {
         let mut grammar = Definitions::new();
         let mut algorithms = Definitions::new();
         for clause in &part.clauses {
@@ -377,7 +427,9 @@ fn modules(
                 }
                 id => format!("Algorithms, rules and early errors of `{id}`."),
             };
-            clauses.push(add("Clauses", &part.id, "Ecma.Notation.Program", doc, algorithms));
+            let text = texts.get(i).and_then(Option::as_ref);
+            let directory = text.map_or("Clauses".to_string(), |text| module_of(text));
+            clauses.push(add(&directory, &part.id, "Ecma.Notation.Program", doc, algorithms));
         }
     }
     let mut host = Definitions::new();
@@ -417,7 +469,7 @@ fn modules(
         imports.extend(grammars);
         let definitions = production_table(&tables);
         let doc = format!("The table of the productions of {}.", target.title);
-        out.insert("Productions".to_string(), Module { imports, doc, definitions });
+        out.insert("Productions".to_string(), Module { imports, doc, definitions, ..Module::default() });
     }
     let mut imports = vec!["Ecma.Notation.Program".to_string()];
     if grammar {
@@ -426,9 +478,12 @@ fn modules(
     imports.extend(clauses);
     let definitions = program(target, book, &writer, &tables, realm.as_ref())?;
     let doc = format!("The tables of {}, and its program.", target.title);
-    out.insert("Program".to_string(), Module { imports, doc, definitions });
+    out.insert("Program".to_string(), Module { imports, doc, definitions, ..Module::default() });
     Ok(out)
 }
+
+/// The table of the well-known symbols, which is more than something to look up.
+const SYMBOLS: &str = "table-well-known-symbols";
 
 /// The definitions of one clause.
 fn clause_code(
@@ -479,7 +534,10 @@ fn clause_code(
                     }
                     _ => {
                         let id = alg_id(header)?;
-                        let lines = &with_result(header, lines);
+                        let lines = &match header.kind {
+                            Kind::Equation => calls_once(lines),
+                            _ => with_result(header, lines),
+                        };
                         ensure!(
                             header.returns.is_none() && header.kind != Kind::Function
                                 || lines.is_empty()
@@ -561,7 +619,7 @@ fn clause_code(
                 let known = tables.abstracts.entry(of.clone()).or_default();
                 known.extend(methods.iter().map(|header| header.name.clone()));
             }
-            Item::Table(table) if table.id == "table-well-known-symbols" => {
+            Item::Table(table) if table.id == SYMBOLS => {
                 for row in &table.rows {
                     let [Term::Node("intrinsic", symbol), Term::Node("string", description)] = row.parts()
                     else {
@@ -571,23 +629,26 @@ fn clause_code(
                     tables.symbols.push(symbol[0].text().to_string());
                 }
             }
-            Item::Table(table) => {
-                for (id, from, to) in lookups(table) {
-                    let rows = table
-                        .rows
-                        .iter()
-                        .map(|row| {
-                            let cell = |i: usize| match writer.expr(&row.parts()[i])? {
-                                Code::Apply(head, args) if head == ".lit" => Ok(args[0].flat(false)),
-                                _ => bail!("not a value: {row:?}"),
-                            };
-                            Ok(atom(format!("({}, {})", cell(from)?, cell(to)?)))
-                        })
-                        .collect::<Result<_>>()?;
-                    define(&id, "List (Lit × Lit)", &Code::List(rows), out);
-                    tables.tables.push(id);
-                }
-            }
+            // What steps look up in it comes after this.
+            Item::Table(_) => {}
+        }
+        for (table, (id, from, to)) in item
+            .table()
+            .into_iter()
+            .filter(|table| table.id != SYMBOLS)
+            .flat_map(|table| lookups(table).into_iter().map(move |lookup| (table, lookup)))
+        {
+            let cell = |cell: &Term| match writer.expr(cell)? {
+                Code::Apply(head, args) if head == ".lit" => Ok(args[0].flat(false)),
+                _ => bail!("not a value: {cell:?}"),
+            };
+            let row = |row: &Term| {
+                let (from, to) = (cell(&row.parts()[from])?, cell(&row.parts()[to])?);
+                Ok(atom(format!("({from}, {to})")))
+            };
+            let rows = table.rows.iter().map(row).collect::<Result<_>>()?;
+            define(&id, "List (Lit × Lit)", &Code::List(rows), out);
+            tables.tables.push(id);
         }
     }
     Ok(())
@@ -625,11 +686,72 @@ fn with_result(header: &Header, lines: &[Line]) -> Vec<Line> {
     lines.iter().cloned().chain(results).collect()
 }
 
+/// The operations that have a parameter for a grammar symbol.
+fn on_symbols<'a>(parts: &[&'a Transcribed]) -> BTreeSet<&'a str> {
+    let symbol = |param: &Term| {
+        let of = &param.parts()[2];
+        of.is("tname") && matches!(of.parts()[0].text(), "grammar symbol" | "nonterminal")
+    };
+    let items = parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items);
+    items
+        .filter_map(|item| match item {
+            Item::Algorithm(header, _) if header.params.iter().any(symbol) => Some(header.name.as_str()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The steps of an equation with each call that it has more than once in front of them: the functions that equations define are functions
+/// of numbers, so that the same call has the same value.
+fn calls_once(steps: &[Line]) -> Vec<Line> {
+    fn calls<'a>(term: &'a Term, out: &mut Vec<&'a Term>) {
+        if term.is("call") {
+            out.push(term);
+        } else {
+            term.parts().iter().for_each(|part| calls(part, out));
+        }
+    }
+    fn named(term: &Term, twice: &[Term]) -> Term {
+        if let Some(i) = twice.iter().position(|call| call == term) {
+            return Term::node("var", vec![Term::word(value_of(i))]);
+        }
+        match term {
+            Term::Node(head, parts) => {
+                Term::Node(head, parts.iter().map(|part| named(part, twice)).collect())
+            }
+            Term::List(parts) => Term::List(parts.iter().map(|part| named(part, twice)).collect()),
+            Term::Word(_) | Term::Meta(_) => term.clone(),
+        }
+    }
+    let mut all = Vec::new();
+    steps.iter().for_each(|line| calls(&line.step, &mut all));
+    let mut twice: Vec<Term> = Vec::new();
+    for (i, call) in all.iter().enumerate() {
+        if all[..i].contains(call) && !twice.contains(call) {
+            twice.push((*call).clone());
+        }
+    }
+    let values = twice.iter().enumerate();
+    let values =
+        values.map(|(i, call)| Line::of(Term::node("let", vec![Term::word(value_of(i)), call.clone()])));
+    values.chain(steps.iter().map(|line| Line::of(named(&line.step, &twice)))).collect()
+}
+
+/// The name of a value that an equation has several times.
+fn value_of(i: usize) -> String {
+    format!("value{}", i + 1)
+}
+
 /// Whether the steps can come to their end without a result.
 fn can_end(lines: &[Line]) -> bool {
     fn step(term: &Term) -> bool {
         match term {
             Term::Node("return" | "throw", _) => false,
+            // “Assert: This step is never reached.”
+            Term::Node("assert", parts) => {
+                let is_reached = |c: &Term| c.is("pred") && c.parts()[0].text() == "isReached";
+                !(parts[0].is("not") && is_reached(&parts[0].parts()[0]))
+            }
             Term::Node("steps", steps) => steps[0].parts().last().is_none_or(step),
             Term::Node("ifthenelse", parts) => step(&parts[1]) || step(&parts[2]),
             _ => true,
@@ -644,6 +766,8 @@ fn can_end(lines: &[Line]) -> bool {
         // A loop without an end goes on until it returns. A table has a case for every type.
         Term::Node("repeat" | "bytype" | UNTRANSCRIBED, _) => false,
         Term::Node(SEVERAL, _) => can_end(&last.body),
+        // A note after the last step does nothing.
+        Term::Node("note", _) => can_end(before),
         Term::Node("else" | "elsedo", _) => {
             let chain = before.iter().rev();
             let first = |line: &&Line| matches!(line.step, Term::Node("if" | "ifthen", _));

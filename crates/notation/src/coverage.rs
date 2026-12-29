@@ -98,8 +98,8 @@ pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {
     if wanted.contains_key("ecma262") {
         let edition = crate::edition::Edition::new(set.version("ecma262")?, &set.directory("ecma262")?);
         out.extend(crate::clauses::units(&edition, &crate::clauses::Library::of(versions, &edition)?)?);
-        let spec = crate::spec::Spec::read(&edition.source.join(crate::spec::MAIN))?;
-        let files = spec.imports.iter().map(|(name, _)| &name[..]).chain([crate::spec::MAIN]);
+        let spec = edition.text()?;
+        let files = spec.imports.iter().map(String::as_str).chain([crate::spec::MAIN]);
         read.insert("ecma262".to_string(), files.map(|name| (name.into(), 0)).collect());
     }
     let names: BTreeSet<&str> = wanted.keys().copied().collect();

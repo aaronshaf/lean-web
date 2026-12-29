@@ -105,6 +105,19 @@ impl Production {
     }
 }
 
+impl Production {
+    /// One production for each alternative.
+    pub fn apart(self) -> Vec<Production> {
+        match &self.alternatives {
+            Alternatives::Lines(lines) if lines.len() > 1 => {
+                let one = |line: &Alternative| Alternatives::Lines(vec![line.clone()]);
+                lines.iter().map(|line| Production { alternatives: one(line), ..self.clone() }).collect()
+            }
+            _ => vec![self],
+        }
+    }
+}
+
 /// Reads the text of a grammar.
 struct Reader<'a> {
     rest: &'a str,

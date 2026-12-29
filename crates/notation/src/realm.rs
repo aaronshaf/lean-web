@@ -147,8 +147,9 @@ fn plain(path: &str) -> String {
 /// `Promise [ %Symbol.species% ]`. None for a property of the global object.
 fn place(path: &str) -> (Option<String>, Key) {
     let path = plain(path);
-    if let Some((owner, symbol)) = path.strip_suffix(" ]").and_then(|p| p.split_once(" [ ")) {
-        return (Some(owner.to_string()), Key::Symbol(symbol.to_string()));
+    // Some headings have no space before the bracket.
+    if let Some((owner, symbol)) = path.strip_suffix(" ]").and_then(|p| p.split_once("[ ")) {
+        return (Some(owner.trim_end().to_string()), Key::Symbol(symbol.to_string()));
     }
     match path.rsplit_once('.') {
         Some((owner, key)) => (Some(owner.to_string()), Key::Text(key.to_string())),
@@ -349,11 +350,18 @@ pub fn realm<'a>(parts: &[&'a Transcribed]) -> Result<Option<Realm>> {
     });
     // Another standard than ECMA-262, or one whose §18 is not transcribed yet.
     let Some(defaults) = defaults else { return Ok(None) };
+    let mut by_clause: BTreeMap<&str, String> = parts.iter().filter_map(|part| first(part)).collect();
+    // The same for a clause of the first level: `Temporal.PlainDate` has one.
+    for part in parts {
+        if let Some((_, id)) = first(part) {
+            by_clause.entry(&part.top).or_insert(id);
+        }
+    }
     let mut reader = Reader {
         defaults: Defaults::read(&defaults)?,
         objects: BTreeMap::new(),
         order: vec![],
-        by_clause: parts.iter().filter_map(|part| first(part)).collect(),
+        by_clause,
         named: BTreeSet::new(),
         globals: vec![],
         missing: vec![],
@@ -459,7 +467,9 @@ impl<'a> Reader<'a> {
         }
         let id = plain(&header.name);
         let own = header.name == format!("%{id}%");
-        if own || !header.name.contains(['.', ' ']) {
+        // `Temporal.PlainDate`: a constructor that is a property of another object than the global one, which a clause of its own says.
+        let is_constructor = self.objects.get(&id).is_some_and(|it| fact(&it.facts, "constructor").is_some());
+        if own || is_constructor || !header.name.contains(['.', ' ']) {
             // `%ThrowTypeError%`, a constructor, `eval`.
             if let Some(args) = fact(&facts, "intrinsic") {
                 ensure!(args[0].parts()[0].text() == id, "it is said to be {:?}", args[0]);
@@ -531,6 +541,18 @@ impl<'a> Reader<'a> {
     }
 
     fn finish(mut self, listed: &[(String, Option<String>)]) -> Result<Realm> {
+        // “is the initial value of the *"Temporal"* property of the global object”: ECMA-262 has a clause for each of these as well, but
+        // a text that comes later can say it here only.
+        for (id, object) in &self.objects {
+            for args in all(&object.facts, "global") {
+                let key = Key::Text(args[0].parts()[0].text().to_string());
+                if !self.globals.iter().any(|property| property.key == key) {
+                    let attributes = self.defaults.data;
+                    let definition = Definition::Data { value: intrinsic(id), attributes };
+                    self.globals.push(Property { key, definition, only: only(&object.facts)? });
+                }
+            }
+        }
         for id in &self.named {
             let symbol = id.starts_with("Symbol.") && id != "Symbol.prototype";
             if !symbol && !self.objects.contains_key(id) {

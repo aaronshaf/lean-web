@@ -368,14 +368,22 @@ impl Parser {
         }
         // A Record: the words of its schema, then its fields.
         let mut words = 0;
-        while matches!(self.peek_at(words), Some(Tok::Name(n)) if !FOLLOWERS.contains(&n.as_str())) {
-            words += 1;
+        loop {
+            match (self.peek_at(words), self.peek_at(words + 1)) {
+                (Some(Tok::Name(name)), _) if !FOLLOWERS.contains(&name.as_str()) => words += 1,
+                // `Year-Week Record`
+                (Some(Tok::Sym("-")), Some(Tok::Name(_))) => words += 2,
+                _ => break,
+            }
         }
         if matches!(self.peek_at(words), Some(Tok::Sym("{"))) {
             let mut schema = name;
             for _ in 0..words {
-                if let Tok::Name(more) = self.next()? {
-                    schema = format!("{schema} {more}");
+                match self.next()? {
+                    Tok::Name(more) if schema.ends_with('-') => schema += &more,
+                    Tok::Name(more) => schema = format!("{schema} {more}"),
+                    Tok::Sym(joint) => schema += joint,
+                    other => bail!("no part of a schema: {other:?}"),
                 }
             }
             self.symbol("{")?;
@@ -680,6 +688,14 @@ impl Parser {
                 {
                     words.push(more.clone());
                     self.at += 1;
+                    // `Year-Week Record`, `Temporal.PlainDate`
+                    while let (Some(Tok::Sym(joint @ ("-" | "."))), Some(Tok::Name(more))) =
+                        (self.peek(), self.peek_at(1))
+                    {
+                        let last = words.last_mut().expect("just pushed");
+                        *last += &format!("{joint}{more}");
+                        self.at += 2;
+                    }
                 }
                 if self.is_word("with") && matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "slot") {
                     self.at += 2;
@@ -1056,8 +1072,9 @@ pub fn row(text: &str) -> Result<Term> {
     Ok(Term::node("row", cells))
 }
 
-/// A member of a Record, an object or an interface, from text: `[[Value]] for ~field~, ~method~: language value`.
-pub fn member(text: &str) -> Result<Term> {
+/// A member of a Record, an object or an interface, from text: `[[Value]] for ~field~, ~method~: language value`. Then the row of its
+/// table: its name, and the cells behind it when it has some: `[[Era]]: String => "era"`.
+pub fn member(text: &str) -> Result<(Term, Term)> {
     let mut parser = Parser::new(text)?;
     let name = parser.primary()?;
     let mut only = Vec::new();
@@ -1071,8 +1088,12 @@ pub fn member(text: &str) -> Result<Term> {
         true => parser.ty()?,
         false => Term::node("tany", vec![]),
     };
+    let mut cells = vec![name.clone()];
+    while parser.take_symbol("=>") {
+        cells.push(parser.expr()?);
+    }
     parser.finish()?;
-    Ok(Term::node("member", vec![name, of, Term::List(only)]))
+    Ok((Term::node("member", vec![name, of, Term::List(only)]), Term::node("row", cells)))
 }
 
 /// The headings of a table's columns, from text: `("Code Point", "Value")`, or nothing.

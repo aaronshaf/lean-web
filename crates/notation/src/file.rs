@@ -42,6 +42,8 @@ pub enum Kind {
     Shorthand,
     /// Other steps for an operation that the main text declares: Annex B's ParsePattern.
     Redefinition,
+    /// A function of mathematical values that an equation defines, with a step for each of its cases.
+    Equation,
 }
 
 /// The words of the headers, and the `type` attribute of their clauses.
@@ -57,6 +59,7 @@ pub const KINDS: &[(Kind, &str, &str)] = &[
     (Kind::Function, "function", "built-in function"),
     (Kind::Shorthand, "shorthand", ""),
     (Kind::Redefinition, "redefinition", ""),
+    (Kind::Equation, "equation", ""),
 ];
 
 /// The header of an algorithm.
@@ -96,6 +99,19 @@ pub struct Members {
     pub of: String,
     /// `member` terms: the name, the type (`tdefault` with the value that it has at first), and what it is there for, unless for all.
     pub all: Vec<Term>,
+    /// The table itself, when steps look something up in its other columns: a row for each member, which starts with its name.
+    pub table: Option<Table>,
+}
+
+impl Item {
+    /// The table that the item is, or has.
+    pub fn table(&self) -> Option<&Table> {
+        match self {
+            Item::Table(table) => Some(table),
+            Item::Members(members) => members.table.as_ref(),
+            _ => None,
+        }
+    }
 }
 
 /// Fields of Records, internal slots of objects, attributes of properties, state components of execution contexts, the properties of
@@ -143,7 +159,24 @@ pub enum Item {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Clause {
     pub id: String,
+    /// In a text that changes an edition: the clause of the edition that it is about.
+    pub of: Option<Of>,
     pub items: Vec<Item>,
+}
+
+/// What a clause of a later text does to one of the edition.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Of {
+    pub clause: String,
+    /// Whether it adds to that clause. Otherwise it takes its place.
+    pub adds: bool,
+}
+
+impl Of {
+    /// What stands between the two ids on the line of the clause.
+    fn words(adds: bool) -> &'static str {
+        if adds { " adds to " } else { " in the place of " }
+    }
 }
 
 /// The lines of a file that belong to one thing: its first line and the deeper ones after it.
@@ -187,11 +220,17 @@ pub fn parse(text: &str) -> Result<Vec<Clause>> {
     let lines: Vec<&str> = text.lines().collect();
     let mut out = Vec::new();
     for block in blocks(&lines, 1, 0)? {
-        let id = block.head.strip_prefix("clause ").with_context(|| {
+        let named = block.head.strip_prefix("clause ").with_context(|| {
             format!("line {}: expected `clause <id>`, found `{}`", block.line, block.head)
         })?;
+        // `clause sec-temporal-date in the place of sec-date`
+        let of = [false, true].into_iter().find_map(|adds| {
+            let (id, clause) = named.split_once(Of::words(adds))?;
+            Some((id, Of { clause: clause.to_string(), adds }))
+        });
+        let (id, of) = of.map_or((named, None), |(id, of)| (id, Some(of)));
         let items = items(block.body, block.line + 1).with_context(|| format!("in clause {id}"))?;
-        out.push(Clause { id: id.to_string(), items });
+        out.push(Clause { id: id.to_string(), of, items });
     }
     Ok(out)
 }
@@ -211,10 +250,25 @@ fn items(lines: &[&str], first: usize) -> Result<Vec<Item>> {
         let members =
             MEMBERS.iter().find_map(|kind| Some((*kind, block.head.strip_prefix(kind)?.strip_prefix(' ')?)));
         if let Some((kind, of)) = members {
-            let all = blocks(block.body, block.line + 1, 4)?;
-            let all =
-                all.iter().map(|line| parse::member(line.head)).collect::<Result<_>>().with_context(at)?;
-            out.push(Item::Members(Members { kind, of: of.to_string(), all }));
+            let lines = blocks(block.body, block.line + 1, 4)?;
+            // `fields Calendar Fields Record in table-… ("Field Name", "Default", …)`, with a cell for each column behind the member.
+            let (of, named) = of.split_once(" in ").map_or((of, None), |(of, table)| (of, Some(table)));
+            let (mut all, mut rows) = (Vec::new(), Vec::new());
+            for line in lines {
+                let (member, row) = parse::member(line.head).with_context(at)?;
+                ensure!(row.parts().len() == 1 || named.is_some(), "cells of no table, {}", at());
+                all.push(member);
+                rows.push(row);
+            }
+            let table = match named {
+                Some(named) => {
+                    let (id, columns) = named.split_once(' ').with_context(at)?;
+                    let columns = parse::columns(columns).with_context(at)?;
+                    Some(Table { id: id.to_string(), columns, rows })
+                }
+                None => None,
+            };
+            out.push(Item::Members(Members { kind, of: of.to_string(), all, table }));
             continue;
         }
         match word {
@@ -411,6 +465,12 @@ pub fn show_header(header: &Header) -> String {
     text
 }
 
+/// The headings of a table's columns, ` ("Element Type", "Element Size")`.
+fn columns(table: &Table) -> String {
+    let columns: Vec<String> = table.columns.iter().map(|c| format!("\"{c}\"")).collect();
+    if columns.is_empty() { String::new() } else { format!(" ({})", columns.join(", ")) }
+}
+
 /// Write a transcription file.
 pub fn show(clauses: &[Clause]) -> String {
     let mut out = String::new();
@@ -418,7 +478,9 @@ pub fn show(clauses: &[Clause]) -> String {
         if !out.is_empty() {
             out.push('\n');
         }
-        out += &format!("clause {}\n", clause.id);
+        let of =
+            clause.of.as_ref().map_or(String::new(), |of| format!("{}{}", Of::words(of.adds), of.clause));
+        out += &format!("clause {}{of}\n", clause.id);
         for item in &clause.items {
             out.push('\n');
             match item {
@@ -459,17 +521,20 @@ pub fn show(clauses: &[Clause]) -> String {
                     print::lines(steps, 4, &mut out);
                 }
                 Item::Table(table) => {
-                    let columns: Vec<String> = table.columns.iter().map(|c| format!("\"{c}\"")).collect();
-                    let columns = columns.join(", ");
-                    let columns = if columns.is_empty() { columns } else { format!(" ({columns})") };
-                    out += &format!("  table {}{columns}\n", table.id);
+                    out += &format!("  table {}{}\n", table.id, columns(table));
                     for row in &table.rows {
                         out += &format!("    {}\n", print::row(row));
                     }
                 }
                 Item::Members(members) => {
-                    out += &format!("  {} {}\n", members.kind, members.of);
-                    members.all.iter().for_each(|member| out += &format!("    {}\n", print::member(member)));
+                    let of_table = members.table.as_ref();
+                    let table = of_table.map_or(String::new(), |t| format!(" in {}{}", t.id, columns(t)));
+                    out += &format!("  {} {}{table}\n", members.kind, members.of);
+                    for (i, member) in members.all.iter().enumerate() {
+                        let cells = of_table.map_or(&[][..], |table| &table.rows[i].parts()[1..]);
+                        let cells: String = cells.iter().map(|c| format!(" => {}", print::expr(c))).collect();
+                        out += &format!("    {}{cells}\n", print::member(member));
+                    }
                 }
                 Item::Abstract(of, methods) => {
                     out += &format!("  abstract {of}\n");

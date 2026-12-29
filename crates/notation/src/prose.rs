@@ -433,7 +433,7 @@ fn token(rest: &str) -> (Kind, usize) {
     plain(first.len_utf8())
 }
 
-/// The length of a word: letters and digits, with `-`, `'` and `::` inside. A `'s` at the end is a
+/// The length of a word: letters and digits, with `-`, `.`, `'` and `::` inside. A `'s` at the end is a
 /// token of its own.
 fn word_length(rest: &str) -> usize {
     let mut len = 0;
@@ -449,7 +449,8 @@ fn word_length(rest: &str) -> usize {
         if after.starts_with("'s") && !after[2..].starts_with(|c: char| c.is_alphanumeric()) {
             return len;
         }
-        if joins("-") || joins("'") || joins("’") {
+        // `Date-Time`, `doesn't`, `Temporal.PlainDate`
+        if joins("-") || joins("'") || joins("’") || joins(".") {
             len += after.chars().next().expect("a mark").len_utf8();
         } else if joins("::") {
             len += 2;

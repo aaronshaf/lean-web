@@ -39,7 +39,16 @@
 //!
 //! A correction can also add items to a clause, with `adds` and the items under it, where the text
 //! has no rule for something that it says there is one for. And it can have another production in the
-//! place of one, with `production` in the place of the step.
+//! place of one, with `production` in the place of the step, or only another alternative:
+//! ```text
+//! correction one-of-two
+//!   in sec-a
+//!   production A, alternative 2 #af63dd4c8601b1a5
+//!   becomes
+//!     [+In] B
+//! ```
+//! The number at the end is made of what stands there, so that a grammar need not be written down whose terms do not let us
+//! (`places.rs`).
 
 use std::collections::BTreeSet;
 
@@ -50,8 +59,9 @@ use crate::code::{self, Code, Definitions, Module};
 use crate::edition::Edition;
 use crate::edition::Transcribed;
 use crate::file::{self, Item, Kind};
-use crate::grammar::{self, Production};
+use crate::grammar::{self, Alternatives, Production};
 use crate::parse;
+use crate::places;
 use crate::term::{Line, SEVERAL, Term};
 
 /// Something that is generated differently from how the standard writes it.
@@ -59,7 +69,7 @@ use crate::term::{Line, SEVERAL, Term};
 pub struct Correction {
     /// The name of its page, `docs/spec-issues/<name>.md`.
     pub name: String,
-    clause: String,
+    pub clause: String,
     change: Change,
 }
 
@@ -68,10 +78,22 @@ enum Change {
     Step(Box<Step>),
     /// Another production in the place of one.
     Production(Box<(Production, Production)>),
+    Alternative(Box<Alternative>),
     /// Items that the clause does not have.
     Adds(Vec<Item>),
     /// A property that the profiles with the correction do not have, by its path.
     LeavesOut(String),
+}
+
+/// Another alternative in the place of one of a production.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Alternative {
+    production: String,
+    /// From 1.
+    at: usize,
+    /// The number of the one that is there.
+    number: String,
+    becomes: grammar::Alternative,
 }
 
 /// What an item says that a correction leaves out: the profiles with it do not have the property. No file can say it: its name has a
@@ -131,6 +153,20 @@ fn one(lines: &[&str]) -> Result<Correction> {
             );
         }
         return Ok(Correction { name, clause: place.to_string(), change: Change::Adds(items) });
+    }
+    if let Ok(what) = field(2, "  production ") {
+        let read = || {
+            let (production, rest) = what.split_once(", alternative ")?;
+            let (at, number) = rest.split_once(" #")?;
+            Some((production.to_string(), at.parse().ok()?, number.to_string()))
+        };
+        let (production, at, number) = read().context("`production A, alternative 2 #<number>` expected")?;
+        let lines: Vec<&str> =
+            lines[3..].iter().map(|line| line.trim()).filter(|line| !line.is_empty()).collect();
+        let ["becomes", becomes] = lines.as_slice() else { bail!("`becomes` and one alternative expected") };
+        let becomes = grammar::alternative(becomes)?;
+        let change = Change::Alternative(Box::new(Alternative { production, at, number, becomes }));
+        return Ok(Correction { name, clause: place.to_string(), change });
     }
     if field(2, "  production").is_ok() {
         let becomes = lines.iter().position(|line| *line == "  becomes").context("no `becomes`")?;
@@ -214,7 +250,7 @@ impl Change {
     fn questions(&self, visit: &mut impl FnMut(&Term) -> Result<()>) -> Result<()> {
         match self {
             Change::Step(step) => questions(&step.becomes, visit),
-            Change::Production(_) => Ok(()),
+            Change::Production(_) | Change::Alternative(_) => Ok(()),
             Change::Adds(items) => items.iter().try_for_each(|item| questions_in(item, visit)),
             Change::LeavesOut(_) => Ok(()),
         }
@@ -255,7 +291,10 @@ pub fn module(namespace: &str, names: &BTreeSet<String>) -> String {
     let doc = "The corrections that some profiles have and others do not, by their names in DIFFERENCES.md.";
     code::define("corrections", "List Name", doc, &names, &mut definitions);
     let doc = "What `#has` asks for in the steps.".to_string();
-    code::module(&Module { imports: vec!["Ecma.Notation.NameMap".into()], doc, definitions }, namespace)
+    code::module(
+        &Module { imports: vec!["Ecma.Notation.NameMap".into()], doc, definitions, ..Module::default() },
+        namespace,
+    )
 }
 
 /// The transcription with the corrected steps in it.
@@ -284,6 +323,27 @@ impl Correction {
                 });
                 let known = productions.find_map(|all| all.iter_mut().find(|p| *p == written));
                 *known.with_context(|| format!("no such production of {}", written.name))? = becomes.clone();
+                return Ok(());
+            }
+            Change::Alternative(change) => {
+                let Alternative { production, at, number, becomes } = change.as_ref();
+                let productions = clause.items.iter_mut().filter_map(|item| match item {
+                    Item::Grammar(productions) | Item::Extension(_, productions) => Some(productions),
+                    _ => None,
+                });
+                let mut of = productions.flatten().filter(|p| p.name == *production);
+                let of = of.next().with_context(|| format!("the clause has no production {production}"))?;
+                let Alternatives::Lines(all) = &mut of.alternatives else {
+                    bail!("{production} is a `one of`")
+                };
+                let one = at.checked_sub(1).and_then(|at| all.get_mut(at));
+                let one = one.with_context(|| format!("{production} has no alternative {at}"))?;
+                let there = places::number_of(&grammar::show_alternative(one));
+                ensure!(
+                    there == *number,
+                    "alternative {at} of {production} has the number {there}, and not {number}"
+                );
+                *one = becomes.clone();
                 return Ok(());
             }
             Change::Adds(items) => {
@@ -356,7 +416,10 @@ mod tests {
                 assert!(page.is_file(), "no page {}", page.display());
             }
             all += corrections.len();
-            apply(edition.read().expect("the transcription reads"), &corrections).expect("they fit");
+            // `gen` tries those of a text whose transcription is not here.
+            if edition.is_committed() {
+                apply(edition.read().expect("the transcription reads"), &corrections).expect("they fit");
+            }
         }
         assert!(all > 0, "no correction was looked at");
     }
@@ -421,7 +484,8 @@ mod tests {
         let Item::Algorithm(_, steps) = &parts[0].clauses[0].items[0] else { panic!("an algorithm") };
         let alternatives = Alternatives::new(&[]).expect("there are none");
         let (shorthands, errors) = Default::default();
-        let code = Writer { shorthands, alternatives, errors, types: &[] }.lines(steps, &[]);
+        let code = Writer { shorthands, alternatives, errors, types: &[], on_symbols: BTreeSet::new() }
+            .lines(steps, &[]);
         let Code::List(code) = code.expect("they are steps") else { panic!("steps are a list") };
         let numbers: Vec<_> = code
             .iter()
@@ -497,6 +561,9 @@ mod tests {
             let data = data.expect("the entry reads").path();
             let name = data.file_name().expect("an edition has a name").to_string_lossy().into_owned();
             let edition = Edition { data, ..Edition::new(&name, std::path::Path::new("")) };
+            if !edition.is_committed() {
+                continue;
+            }
             let corrections = edition.corrections().expect("the corrections read");
             let parts =
                 apply(edition.read().expect("the transcription reads"), &corrections).expect("they fit");
