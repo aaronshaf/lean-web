@@ -19,7 +19,7 @@ use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
     axioms, commits, coverage, cycle, deps, differential, fetch, files, generate, lake, layout, public_check,
-    replay, spec_check, specs, stock, test_knowledge,
+    readmes, replay, spec_check, specs, stock, test_knowledge,
 };
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
@@ -161,6 +161,11 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
                 replay::again(repo, &built, modules.filter(|module| plan.reaches(module)).collect())?;
             Ok(Verdict::pass_if(refused.is_empty()))
         });
+    }
+    let tree = Tree::load(repo)?;
+    let examples = readmes::of_plan(&tree, &changed, &|module| plan.reaches(module));
+    if !examples.is_empty() {
+        steps.step("readmes", || readmes::hold(repo, &tree, &examples, false));
     }
     let set = args.value("versions").unwrap_or(versions::DEFAULT_SET);
     if has(Check::TestKnowledge) {
@@ -802,7 +807,8 @@ mod tests {
         let versions = Versions::load(&repo.root).unwrap();
         let known = |command: &str| {
             let first = command.split(' ').next().unwrap_or_default();
-            let in_none = ["coverage", "spec-check", "axioms", "compare-builds", "replay", "gen"];
+            // The examples that read an input need no rule: `readmes::of_plan` has them.
+            let in_none = ["coverage", "spec-check", "axioms", "compare-builds", "replay", "gen", "readmes"];
             first == "conformance" || first == "differential" || in_none.contains(&first)
         };
         for (name, input) in versions.inputs() {

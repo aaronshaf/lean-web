@@ -45,6 +45,16 @@ pub fn lake(repo: &Repo, options: &[&str], targets: &[&str]) -> Result<Verdict> 
     build_generated(repo, options, targets, threads())
 }
 
+/// slean builds these modules and what they import, on the generated Lean that there is.
+pub fn build_modules(repo: &Repo, modules: &BTreeSet<String>) -> Result<Verdict> {
+    if modules.is_empty() {
+        return Ok(Verdict::Pass);
+    }
+    let targets: Vec<String> = modules.iter().map(|module| format!("+{module}")).collect();
+    let targets: Vec<&str> = targets.iter().map(String::as_str).collect();
+    build_generated(repo, STRICT, &targets, threads())
+}
+
 /// Both Leans build these libraries, or all of them without one, on Lean generated just now. They do it at the same time, with half
 /// of the threads each, where there are enough: a landing waits for both. slean needs less time, and builds the programs too that
 /// the landing runs after that.

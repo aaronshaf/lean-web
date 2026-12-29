@@ -59,12 +59,15 @@ fn start_toolchain(repo: &Repo) -> Verdict {
 /// The commands that every sub-project needs: what writes its Lean, and what checks it.
 const FOR_ALL: [&str; 4] = ["gen", "axioms", "replay", "compare-builds"];
 
-/// The inputs that a sub-project cannot be checked without: those of its suites and comparisons, and those that every one needs.
+/// The inputs that a sub-project cannot be checked without: those of its suites and comparisons, of the examples of its README, and those that
+/// every one needs.
 fn of_sub_project(versions: &Versions, sub_project: &str) -> Result<Vec<String>> {
     ensure!(!layout::libraries(&layout::folder(sub_project)).is_empty(), "no sub-project `{sub_project}`");
     let own = ["conformance", "differential"].map(|command| format!("{command} {sub_project}/"));
-    let is_read =
-        |line: &String| FOR_ALL.contains(&line.as_str()) || own.iter().any(|own| line.starts_with(own));
+    let readme = format!("readmes {sub_project}");
+    let is_read = |line: &String| {
+        FOR_ALL.contains(&line.as_str()) || *line == readme || own.iter().any(|own| line.starts_with(own))
+    };
     let read = versions
         .inputs()
         .filter(|(name, input)| is_used(versions, name) && input.used_by.iter().any(is_read));

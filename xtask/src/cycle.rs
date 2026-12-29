@@ -106,6 +106,7 @@ fn checks(set: &str, own_suites: &[OwnSuite]) -> Vec<Check> {
         check("replay", "lean: replay", Line::xtask(&["replay"])),
         check("replay-text", "lean: replay from a text", Line::xtask(&["replay", "--text"])),
         check("compare-builds", "lean: the same from stock Lean", Line::xtask(&["compare-builds"])),
+        check("readmes", "readmes", Line::xtask(&["readmes"])),
     ];
     // Half a minute of new cases each time, for the cycle goes on all the time.
     let numbers = ["differential", "node", "--numbers", "--seconds", "30", "--versions", set];
@@ -154,6 +155,7 @@ fn checks_of(sub_project: &str, set: &str, packages: &[String], own_suites: &[Ow
     checks.push(own("replay-text", "lean: replay from a text", of_libraries(&["replay", "--text"])));
     let same = of_libraries(&["compare-builds"]);
     checks.push(own("compare-builds", "lean: the same from stock Lean", same));
+    checks.push(own("readmes", "its README", Line::xtask(&["readmes", sub_project])));
     let is_own = |suite: &&OwnSuite| suite.name.starts_with(&format!("{sub_project}/"));
     checks.extend(own_suites.iter().filter(is_own).map(|suite| Check::of_suite(&suite.name, set)));
     checks

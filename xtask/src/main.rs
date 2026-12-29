@@ -31,6 +31,7 @@ mod pin;
 mod processes;
 mod public_check;
 mod reach;
+mod readmes;
 mod replay;
 mod repo;
 mod second_tree;
@@ -217,6 +218,22 @@ pub const COMMANDS: &[Command] = &[
             },
         ],
         run: lake::build,
+    },
+    Command {
+        name: "readmes",
+        summary: "Compile the examples of the READMEs, and compare what they print with what stands below them.",
+        serves: &[Req(3, 19)],
+        args: &[
+            Arg::Flag { name: "update", help: "write what the commands of the examples print" },
+            Arg::Positional {
+                name: "system",
+                help: "a library, a sub-project, or `lean-web` for the README of the whole project; every README without one",
+                min: 0,
+                max: usize::MAX,
+                one_of: &[],
+            },
+        ],
+        run: readmes::readmes,
     },
     Command {
         name: "axioms",

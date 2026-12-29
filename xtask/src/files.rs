@@ -11,7 +11,7 @@ use crate::generate;
 use crate::layout;
 use crate::repo::Repo;
 use crate::tree::{self, Finding, Tree};
-use crate::{own_comparisons, own_suites, stock};
+use crate::{own_comparisons, own_suites, readmes, stock};
 
 /// Scripts by their extension; tools are Rust (spec 002 FR2).
 const SCRIPTS: [&str; 9] = ["sh", "bash", "zsh", "fish", "ps1", "bat", "py", "pl", "rb"];
@@ -37,6 +37,7 @@ pub fn check_repo(repo: &Repo, tree: &Tree) -> Result<Vec<Finding>> {
     findings.extend(own_suites::check(tree, &versions)?);
     findings.extend(own_comparisons::check(tree, &versions)?);
     findings.extend(check_links(tree));
+    findings.extend(readmes::check(tree)?);
     findings.extend(check_spec_data(tree).0);
     findings.extend(check_versions(tree, &names));
     findings.extend(stock::check_version(tree, &versions)?);

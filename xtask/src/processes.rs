@@ -7,7 +7,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result, ensure};
 
@@ -29,6 +29,34 @@ pub fn answer(program: &mut Command, input: &str) -> Result<String> {
     let out = child.wait_with_output()?;
     ensure!(out.status.success(), "{}", ended(out.status));
     String::from_utf8(out.stdout).context("what it prints is not UTF-8")
+}
+
+/// What a program wrote, and how it ended when that was no success.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Said {
+    pub said: String,
+    pub how: Result<(), String>,
+}
+
+/// Run a program that gets no input, for no longer than this. What it writes goes to a file.
+pub fn within(program: &mut Command, log: &Path, most: Duration) -> Result<Said> {
+    let output = fs::File::create(log).with_context(|| format!("creating {}", log.display()))?;
+    program.stdin(Stdio::null()).stdout(output.try_clone()?).stderr(output);
+    let mut child = program.spawn().context("starting it")?;
+    let started = Instant::now();
+    let how = loop {
+        if let Some(status) = child.try_wait()? {
+            break if status.success() { Ok(()) } else { Err(ended(status)) };
+        }
+        if started.elapsed() > most {
+            child.kill()?;
+            child.wait()?;
+            break Err(format!("stopped after {} seconds", most.as_secs()));
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    let said = fs::read(log).with_context(|| format!("reading {}", log.display()))?;
+    Ok(Said { said: String::from_utf8_lossy(&said).into_owned(), how })
 }
 
 /// A process and the most resident memory it has had, in MiB.
