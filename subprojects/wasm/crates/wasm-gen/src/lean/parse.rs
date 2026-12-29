@@ -43,14 +43,45 @@ const METHODS: &[&str] = &["map", "mapM", "drop", "take", "set", "getD"];
 
 // Text with brackets.
 
-fn change(c: char) -> i32 {
-    i32::from("([{⟨".contains(c)) - i32::from(")]}⟩".contains(c))
+/// How a character changes the depth of brackets.
+pub fn change(c: char) -> i32 {
+    i32::from("([{⟨«".contains(c)) - i32::from(")]}⟩»".contains(c))
+}
+
+/// The characters with their places, without what is inside of strings: these begin and end with a quotation mark.
+pub fn code(text: &str) -> impl Iterator<Item = (usize, char)> + '_ {
+    let (mut is_inside, mut is_escaped) = (false, false);
+    text.char_indices().filter(move |(_, c)| {
+        if !is_inside {
+            is_inside = *c == '"';
+            return true;
+        }
+        if is_escaped {
+            is_escaped = false;
+            return false;
+        }
+        is_escaped = *c == '\\';
+        is_inside = *c != '"';
+        !is_inside
+    })
+}
+
+/// The string at the start of the text, with its quotation marks, and what follows.
+pub fn string(text: &str) -> Option<(&str, &str)> {
+    text.strip_prefix('"')?;
+    let end = code(text).nth(1)?.0 + 1;
+    Some(text.split_at(end))
+}
+
+/// The text with nothing in its strings, whose words are no names.
+pub fn without_strings(text: &str) -> String {
+    code(text).map(|(_, c)| c).collect()
 }
 
 /// What is before and after the first `sign` that is in no brackets.
 pub fn split<'t>(text: &'t str, sign: &str) -> Option<(&'t str, &'t str)> {
     let mut depth = 0;
-    let at = text.char_indices().find_map(|(i, c)| {
+    let at = code(text).find_map(|(i, c)| {
         depth += change(c);
         (depth == 0 && text[i..].starts_with(sign)).then_some(i)
     })?;
@@ -60,7 +91,7 @@ pub fn split<'t>(text: &'t str, sign: &str) -> Option<(&'t str, &'t str)> {
 /// The text up to the bracket that closes the one at its start, and what follows.
 pub fn closed(text: &str) -> (&str, &str) {
     let mut depth = 0;
-    let end = text.char_indices().find_map(|(i, c)| {
+    let end = code(text).find_map(|(i, c)| {
         depth += change(c);
         (depth == 0).then_some(i + c.len_utf8())
     });
@@ -76,11 +107,11 @@ pub fn open(text: &str) -> &str {
 pub fn argument(text: &str) -> (&str, &str) {
     let mut depth = 0;
     let text = text.trim_start();
-    let ends = |c: char| {
+    let end = code(text).find_map(|(i, c)| {
         depth += change(c);
-        depth < 0 || depth == 0 && (c.is_whitespace() || c == ',')
-    };
-    text.split_at(text.find(ends).unwrap_or(text.len()))
+        (depth < 0 || depth == 0 && (c.is_whitespace() || c == ',')).then_some(i)
+    });
+    text.split_at(end.unwrap_or(text.len()))
 }
 
 /// Whether a name can have the character in it.
@@ -287,6 +318,13 @@ impl<'t> Parser<'t> {
         self.rest = self.rest.trim_start();
         let mut out = match self.rest.chars().next() {
             Some('(' | '[' | '{') => Some(self.group()),
+            Some('"') => {
+                let Some((text, after)) = string(self.rest) else {
+                    return Head::Value(self.all_unknown("a string"));
+                };
+                self.rest = after;
+                Some(word(text).into())
+            }
             _ => None,
         };
         loop {
@@ -467,5 +505,23 @@ fn named(name: &str, args: Vec<Read>) -> Read {
         _ if last == "mk" || is_upper(last) => call(word(name), args).into(),
         (_, [of]) if is_coercion(last) => of.clone().into(),
         _ => unknown(name).into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 016 FR2: what is in a string is no bracket, no sign and no name.
+    #[test]
+    fn strings_are_no_brackets() {
+        let text = r#"["(", "a b", "\""] ++ x = y ++ [")"]"#;
+        assert_eq!(split(text, " = "), Some((r#"["(", "a b", "\""] ++ x"#, r#"y ++ [")"]"#)));
+        assert_eq!(argument(text).0, r#"["(", "a b", "\""]"#);
+        assert_eq!(string(r#""a \" b" ++ x"#), Some((r#""a \" b""#, " ++ x")));
+        let mut parser = Parser::new([("x".to_string(), word("x"))].into(), BTreeMap::new());
+        let shown = |term: Term| term.join(" ");
+        assert_eq!(shown(parser.term(r#"["("] ++ x ++ ["y", ")"]"#)), r#"[ "(" ] x [ "y" , ")" ]"#);
+        assert_eq!(shown(parser.term(r#""x".toList"#)), r#"toList ( "x" )"#);
     }
 }

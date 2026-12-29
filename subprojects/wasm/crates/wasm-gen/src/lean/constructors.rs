@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::parse::{NUMBERS, Names, Parser, argument, closed, in_name, open, split, value};
+use super::parse::{NUMBERS, Names, Parser, argument, closed, in_name, open, split, value, without_strings};
 use super::terms::{
     ANY, Kind, Premise, Term, all_of, apply, letter_of, parts_of, place_in, sign_of, string_of, unknown,
     value_of, word,
@@ -373,7 +373,7 @@ pub fn read(
         |p: &&str| p.starts_with(['∀', '∃']) || [" → ", " ↔ "].iter().any(|sign| split(p, sign).is_some());
     wrong.extend(premises(constructor).filter(takes).map(|p| format!("`{p}` without brackets")));
     // Any value is another one wherever the source has one.
-    let body = constructor.split_once(" :\n").map_or("", |(_, body)| body);
+    let body = without_strings(constructor.split_once(" :\n").map_or("", |(_, body)| body));
     let of = |w: &str, x: &str| w.split('.').next() == Some(x);
     let times = |x: &str| body.split(|c| !in_name(c)).filter(|w| of(w, x)).count();
     // Nothing would hold for a variable more, if its type has no value.

@@ -15,6 +15,7 @@ use spectec::subst::Subst;
 
 use super::code::optional;
 use super::names;
+use super::parse::{change, code};
 use super::types::*;
 
 /// What a function of the source is in Lean.
@@ -189,10 +190,9 @@ fn level(s: &str) -> u32 {
     let mut depth = 0i32;
     let mut found = ATOM;
     let mut word = String::new();
-    for c in s.chars().chain([' ']) {
+    for c in code(s).map(|(_, c)| c).chain([' ']) {
         match c {
-            '(' | '[' | '{' | '⟨' | '«' => depth += 1,
-            ')' | ']' | '}' | '⟩' | '»' => depth -= 1,
+            _ if change(c) != 0 => depth += change(c),
             ' ' if depth == 0 => {
                 let word = std::mem::take(&mut word);
                 // What a function takes last can be anything.
@@ -216,13 +216,9 @@ fn level(s: &str) -> u32 {
 }
 
 fn has_space(s: &str) -> bool {
-    let mut depth = 0i32;
-    s.chars().any(|c| {
-        match c {
-            '(' | '[' | '{' | '⟨' | '«' => depth += 1,
-            ')' | ']' | '}' | '⟩' | '»' => depth -= 1,
-            _ => {}
-        }
+    let mut depth = 0;
+    code(s).any(|(_, c)| {
+        depth += change(c);
         c == ' ' && depth == 0
     })
 }
@@ -250,10 +246,9 @@ fn op_of(s: &str) -> Option<&'static str> {
     const OPS: &[&str] = &["++", "+", "*", "∧", "∨"];
     let mut depth = 0i32;
     let mut words = vec![String::new()];
-    for c in s.chars() {
+    for (_, c) in code(s) {
         match c {
-            '(' | '[' | '{' | '⟨' | '«' => depth += 1,
-            ')' | ']' | '}' | '⟩' | '»' => depth -= 1,
+            _ if change(c) != 0 => depth += change(c),
             ' ' if depth == 0 => {
                 words.push(String::new());
                 continue;
@@ -1691,7 +1686,7 @@ fn unparen(s: &str) -> &str {
     match s.strip_prefix('(').and_then(|s| s.strip_suffix(')')) {
         Some(inner) if level(s) == 1024 => {
             let mut depth = 1;
-            let closed = inner.chars().any(|c| {
+            let closed = code(inner).any(|(_, c)| {
                 depth += i32::from(c == '(') - i32::from(c == ')');
                 depth == 0
             });
@@ -1711,7 +1706,7 @@ pub fn identifiers(s: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut word = String::new();
     let mut before = ' ';
-    for c in s.chars().chain([' ']) {
+    for c in code(s).map(|(_, c)| c).chain([' ']) {
         if is_part(c) {
             word.push(c);
             continue;
@@ -1729,14 +1724,21 @@ pub fn identifiers(s: &str) -> Vec<String> {
 fn rename(s: &str, names: &BTreeMap<&str, String>) -> String {
     let mut out = String::new();
     let mut word = String::new();
-    for c in s.chars().map(Some).chain([None]) {
-        if let Some(c) = c.filter(|c| is_part(*c)) {
+    let mut last = 0;
+    for (i, c) in code(s).map(|(i, c)| (i, Some(c))).chain([(s.len(), None)]) {
+        // What is in a string stays.
+        let text = &s[last..i];
+        last = i + c.map_or(0, char::len_utf8);
+        if text.is_empty()
+            && let Some(c) = c.filter(|c| is_part(*c))
+        {
             word.push(c);
             continue;
         }
         let field = out.ends_with('.');
         out += names.get(&*word).filter(|_| !field).unwrap_or(&word);
         word.clear();
+        out += text;
         out.extend(c);
     }
     out

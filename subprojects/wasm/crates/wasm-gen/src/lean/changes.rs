@@ -3,14 +3,14 @@
 use std::collections::BTreeSet;
 
 use super::constructors::{binders, is_proof, premises};
-use super::parse::{OPERATORS, argument, closed, in_name, open, split};
+use super::parse::{OPERATORS, argument, closed, in_name, open, split, string, without_strings};
 
 /// What a change is of.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Of {
     /// A premise or a proof, which is not there.
     Condition,
-    /// A variable, a sign, a number, a case, a field or a function, which is another one.
+    /// A variable, a sign, a number, a text, a case, a field or a function, which is another one.
     Word,
     /// An element of a sequence that is written out, or one of two sequences that are joined, which is not there.
     Element,
@@ -170,7 +170,8 @@ pub fn changes(
         let (before, rest) = constructor.split_at(at);
         let sign = ["++", "=>", ":="].iter().find(|sign| rest.starts_with(**sign)).map(|sign| sign.len());
         let name = in_name(c).then(|| rest.find(|c| !in_name(c)).unwrap_or(rest.len()));
-        let end = name.or(sign).unwrap_or(c.len_utf8());
+        let text = string(rest).map(|(text, _)| text.len());
+        let end = text.or(name).or(sign).unwrap_or(c.len_utf8());
         let word = &rest[..end];
         if word == "cast" {
             equation = constructor.len() - argument(&rest[end..]).1.len();
@@ -207,8 +208,8 @@ pub fn changes(
             push(Of::Element, format!("without `++ {term}`"), format!("{first}{after}"));
         }
         // Two arguments of one function, of which the second begins here.
-        if before.ends_with(' ') && (in_name(c) || "([{".contains(c)) {
-            let whole = if in_name(c) { end } else { closed(rest).0.len() };
+        if before.ends_with(' ') && (in_name(c) || "([{\"".contains(c)) {
+            let whole = if in_name(c) || c == '"' { end } else { closed(rest).0.len() };
             let whole = whole + rest[whole..].find(|c| !in_name(c)).unwrap_or(rest.len() - whole);
             let is_argument = |text: &str| !matches!(text, "fun" | "do" | "let" | "with");
             if let Some((i, j)) = last.filter(|(_, j)| j + 1 == at)
@@ -245,7 +246,7 @@ pub fn changes(
 /// Whether a name is bound here and nothing uses it. With another name this is the same premise.
 fn is_free(before: &str, word: &str, after: &str) -> bool {
     let is_bound = ["∃ ", "∀ ", "fun ", "let "].iter().any(|sign| before.ends_with(sign));
-    let line = after.lines().next().unwrap_or_default();
+    let line = without_strings(after.lines().next().unwrap_or_default());
     is_bound && !line.split(|c| !in_name(c)).any(|w| w.split('.').next() == Some(word))
 }
 
@@ -286,6 +287,11 @@ fn with_name(text: &str, x: &str, y: &str) -> String {
     let mut out = String::new();
     let mut rest = text;
     while let Some(c) = rest.chars().next() {
+        if let Some((text, after)) = string(rest) {
+            out.push_str(text);
+            rest = after;
+            continue;
+        }
         let end = if in_name(c) { rest.find(|c| !in_name(c)).unwrap_or(rest.len()) } else { c.len_utf8() };
         let (word, after) = rest.split_at(end);
         let (head, fields) = word.split_at(word.find('.').unwrap_or(word.len()));
@@ -331,6 +337,9 @@ fn operation<'t>(before: &str, text: &'t str) -> Option<&'t str> {
 fn changed(word: &str, names: &[(&str, &str)], is_same: &dyn Fn(&str, &str) -> bool) -> Option<String> {
     if let Some((_, new)) = OTHERS.iter().find(|(old, _)| *old == word) {
         return Some(new.to_string());
+    }
+    if let Some(text) = word.strip_prefix('"') {
+        return Some(format!("\"x{text}"));
     }
     if let Some(hex) = word.strip_prefix("0x") {
         return u32::from_str_radix(hex, 16).ok().map(|n| format!("0x{:02X}", n ^ 1));
