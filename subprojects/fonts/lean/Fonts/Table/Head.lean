@@ -47,10 +47,10 @@ end Metrics
 
 /-! ## The tables of a font
 
-The version of a table is looked at before the table is read (`otff#table-version-numbers:1`). One with a major version that is known is
-read, whatever its minor version is. One with another major version is not read, and counts as missing (`otff#table-version-numbers:5,6`):
-here that is a fault with a name, so that nobody takes such a font for one without the table, and who wants to go on can
-(`docs/open-points.md`).
+Every reader of a table looks at its version first (`otff#table-version-numbers:1`), as `known` says in the modules of `Fonts/Gen/`. One
+with a major version that is known is read, whatever its minor version is; and a version of one number says as much as a minor one, so a
+higher one is read, too. One with another major version is not read, and counts as missing (`otff#table-version-numbers:5,6`): here that is
+a fault with a name, so that nobody takes such a font for one without the table, and who wants to go on can (`docs/open-points.md`).
 
 Numbers and bits that are reserved are read, and nothing asks for them (`otff#table-version-numbers:2`). Who writes a font has 0 there,
 and who checks one says so (`otff#table-version-numbers:3,4`). -/
@@ -61,38 +61,26 @@ namespace Font
 none. -/
 def head (f : Font) : Read Head := do
   let t ← Head.read (← f.table (.of "head"))
-  if t.majorVersion ≠ 1 then throw "an unknown version of head"
   if t.unitsPerEm = 0 then throw "a font without units for its em"
   return t
 
-/-- The table `maxp` and its major version: 0 for version 0.5, and 1. -/
-def maxpBytes (f : Font) : Read (Bytes × Nat) := do
+/-- The table `maxp`: what every version has, and the maximum profile, if the table has one. -/
+def maxp (f : Font) : Read (MaxpBase × Option MaxpTrueType) := do
   let b ← f.table (.of "maxp")
-  let version := (← b.u32 0) / 0x10000
-  if version > 1 then throw "an unknown version of maxp"
-  return (b, version)
+  let (base, offset) ← MaxpBase.readThen b
+  if base.version < 0x00010000 then return (base, none) else return (base, some (← MaxpTrueType.read b offset))
 
 /-- How many glyphs the font has. -/
-def numGlyphs (f : Font) : Read Nat := do return (← Maxp05.read (← f.maxpBytes).1).numGlyphs
+def numGlyphs (f : Font) : Read Nat := do return (← MaxpBase.read (← f.table (.of "maxp"))).numGlyphs
 
-/-- The maximum profile, if the table has one: version 1.0. -/
-def maxp? (f : Font) : Read (Option Maxp) := do
-  let (b, version) ← f.maxpBytes
-  if version = 1 then some <$> Maxp.read b else return none
-
-def hhea (f : Font) : Read Hhea := do
-  let t ← Hhea.read (← f.table (.of "hhea"))
-  if t.majorVersion ≠ 1 then throw "an unknown version of hhea"
-  return t
+def hhea (f : Font) : Read Hhea := do Hhea.read (← f.table (.of "hhea"))
 
 def horizontalMetrics (f : Font) : Read Metrics := do
   Metrics.ofHmtx (← f.table (.of "hmtx")) (← f.numGlyphs) (← f.hhea).numberOfHMetrics
 
 def vhea? (f : Font) : Read (Option Vhea) := do
   let some b ← f.table? (.of "vhea") | return none
-  let t ← Vhea.read b
-  if t.version / 0x10000 ≠ 1 then throw "an unknown version of vhea"
-  return some t
+  some <$> Vhea.read b
 
 /-- The vertical metrics, if the font has `vhea` and `vmtx`. -/
 def verticalMetrics? (f : Font) : Read (Option Metrics) := do

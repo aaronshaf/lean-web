@@ -102,7 +102,7 @@ theorem faults_of_tables :
     refusedTable 1 [cid fun _ => []] = some (.broken "a CIDFont without an FDArray") ∧
     refusedTable 1 [cid fonts] = some (.broken "a CIDFont without an FDSelect") ∧
     refusedTable 1 [cid fun at_ => fonts at_ ++ select at_] = none ∧
-    fault (Table.read2 (window [1, 0, 5, 0, 0]) #[] 0) = some (.broken "an unknown version of CFF2") ∧
+    fault (Table.read2 (window [1, 0, 5, 0, 0]) #[] 0) = some (.broken "an unknown version of Cff2Header") ∧
     refusedTable2 (fun _ => []) = some (.broken "no CharStringINDEX") ∧
     refusedTable2 glyphs = some (.broken "no FontDICTINDEX") ∧
     refusedTable2 (fun at_ => glyphs at_ ++ fonts at_) = some (.broken "Font DICTs without a FontDICTSelect") ∧

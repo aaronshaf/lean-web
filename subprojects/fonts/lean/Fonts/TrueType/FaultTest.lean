@@ -30,7 +30,7 @@ a fault of that glyph alone, and not at the default. -/
 theorem faults_of_gvar :
     let get (major : Int) (offsets : List Int) (glyph : Nat) (coordinate : Int) := fault <| get (font [triangle, triangle, triangle]
       [("fvar", axes 1), ("gvar", words ([major, 0, 1, 0, 0, 28, 3, 0, 0, 28] ++ offsets))]) glyph #[coordinate]
-    get 1 [0, 0, 0, 0] 1 5 = none ∧ get 2 [0, 0, 0, 0] 1 5 = some (.broken "an unknown version of gvar") ∧
+    get 1 [0, 0, 0, 0] 1 5 = none ∧ get 2 [0, 0, 0, 0] 1 5 = some (.broken "an unknown version of Gvar") ∧
     get 1 [0, 1, 0, 0] 1 5 = some (.broken "the offsets of gvar are not in order") ∧ get 1 [0, 1, 0, 0] 1 0 = none ∧
     get 1 [0, 1, 0, 0] 2 5 = none := by
   decide +kernel

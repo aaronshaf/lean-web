@@ -28,7 +28,6 @@ deriving Inhabited
 def Font.hvar? (f : Font) : Read (Option MetricsVariations) := do
   let some (b, axisCount) ← f.variationTable? (.of "HVAR") | return none
   let t ← Hvar.read b
-  if t.majorVersion ≠ 1 then throw "an unknown version of HVAR"
   return some {
     store := ← t.itemVariationStoreOffset.read (ItemVariations.read · axisCount)
     advances? := ← t.advanceWidthMappingOffset.get?
@@ -39,7 +38,6 @@ def Font.hvar? (f : Font) : Read (Option MetricsVariations) := do
 def Font.vvar? (f : Font) : Read (Option MetricsVariations) := do
   let some (b, axisCount) ← f.variationTable? (.of "VVAR") | return none
   let t ← Vvar.read b
-  if t.majorVersion ≠ 1 then throw "an unknown version of VVAR"
   return some {
     store := ← t.itemVariationStoreOffset.read (ItemVariations.read · axisCount)
     advances? := ← t.advanceHeightMappingOffset.get?
@@ -63,7 +61,6 @@ deriving Inhabited
 def Font.mvar? (f : Font) : Read (Option ValueVariations) := do
   let some (b, axisCount) ← f.variationTable? (.of "MVAR") | return none
   let t ← Mvar.read b
-  if t.majorVersion ≠ 1 then throw "an unknown version of MVAR"
   if t.valueRecordCount = 0 then return none
   return some { records := ← t.valueRecords.toArray, store := ← t.itemVariationStoreOffset.read (ItemVariations.read · axisCount) }
 

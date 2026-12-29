@@ -228,11 +228,11 @@ theorem versions_of_variations :
     let store (format : Int) : List Int := [format, 0, 8, 0, 1, 0]
     (∀ major ∈ [1, 2],
       let is (tag : String) := if major = 1 then none else some (Fault.broken s!"an unknown version of {tag}")
-      one "HVAR" ([major, 0, 0, 20, 0, 0, 0, 0, 0, 0] ++ store 1) = is "HVAR" ∧
-      one "VVAR" ([major, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0] ++ store 1) = is "VVAR" ∧
-      one "MVAR" ([major, 0, 0, 8, 1, 20, 0x6861, 0x7363, 0, 0] ++ store 1) = is "MVAR") ∧
+      one "HVAR" ([major, 0, 0, 20, 0, 0, 0, 0, 0, 0] ++ store 1) = is "Hvar" ∧
+      one "VVAR" ([major, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0] ++ store 1) = is "Vvar" ∧
+      one "MVAR" ([major, 0, 0, 8, 1, 20, 0x6861, 0x7363, 0, 0] ++ store 1) = is "Mvar") ∧
     one "HVAR" ([1, 0, 0, 20, 0, 0, 0, 0, 0, 0] ++ store 2) = some (.broken "an unknown format of an item variation store") ∧
-    one "avar" [1, 0, 0, 1, 0] = none ∧ one "avar" [3, 0, 0, 1, 0] = some (.broken "an unknown version of avar") ∧
+    one "avar" [1, 0, 0, 1, 0] = none ∧ one "avar" [3, 0, 0, 1, 0] = some (.broken "an unknown version of Avar") ∧
     one "avar" [2, 0, 0, 1, 0] = some (.unsupported "version 2 of avar (boring-expansion-spec, avar2.md)") ∧
     -- axes of 22, 20 and 18 bytes
     let sized (size : Int) := read [("fvar", words [1, 0, 16, 2, 1, size, 0, 8] ++ List.replicate 22 0)]

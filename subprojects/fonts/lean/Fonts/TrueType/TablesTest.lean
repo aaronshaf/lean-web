@@ -34,9 +34,9 @@ theorem outlines_and_axes_agree :
 
 /-- spec 064 FR1: a font whose `fvar` has a major version that is not known has no outlines at any instance. -/
 theorem unknown_fvar :
-    refused [("fvar", words [2] ++ (axes 1).drop 2)] = some (.broken "an unknown version of fvar") ∧
+    refused [("fvar", words [2] ++ (axes 1).drop 2)] = some (.broken "an unknown version of Fvar") ∧
     fault (get (font [triangle] [("fvar", words [2] ++ (axes 1).drop 2), gvar 1 1]) 0) =
-      some (.broken "an unknown version of fvar") := by
+      some (.broken "an unknown version of Fvar") := by
   decide +kernel
 
 /-- spec 064 FR3: a font whose `fvar` has no axes is none that varies, and nothing that is about variations counts (`fvar#fvar-header:3`).

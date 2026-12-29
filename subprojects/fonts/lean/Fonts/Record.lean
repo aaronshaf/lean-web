@@ -31,6 +31,8 @@ What the standard says in prose is written after the type:
 - `axisSegmentMaps : each SegmentMaps[axisCount]` is an array whose elements say themselves how long they are. They
   are read one after the other.
 - `peakTuple : Tuple(axisCount) if (hasPeak tupleIndex)` is there only when the condition holds.
+- `majorVersion : uint16 known 1, 2` refuses any other major version, for who doesn't know it must not read the structure
+  (`otff#table-version-numbers:5`). Of a `Version16Dot16` the upper half is the major one.
 - `coverageOffset : Offset16 → Coverage` leads to a structure, and counts from the start of this one. `here` is the window that
   begins with this structure.
 - `scriptOffset : Offset16 → Script from list` counts from the start of another one, a parameter of the record:
@@ -121,6 +123,14 @@ def Elems.readThen {α : Type} (shape : Shape α) (count : Nat) (bytes : Bytes) 
     Read (Elems α × Nat) :=
   return (← Elems.of shape bytes offset count, offset + count * shape.size)
 
+/-- A field with the major version of a structure, and the offset after it. A structure is not read when its major version is not known
+(`otff#table-version-numbers:5`): nobody could say what its bytes mean. A `Version16Dot16` has it in its upper half. -/
+def readKnown (name : String) (isPacked : Bool) (known : List Nat) (read : Bytes → Nat → Read (Nat × Nat)) (bytes : Bytes)
+    (offset : Nat) : Read (Nat × Nat) := do
+  let (version, offset) ← read bytes offset
+  if known.contains (if isPacked then version / 0x10000 else version) then return (version, offset)
+  else throw s!"an unknown version of {name}"
+
 /-- An array whose elements begin `size` bytes after each other. -/
 def Shape.every {α : Type} (shape : Shape α) (size : Nat) : Shape α := { shape with size }
 
@@ -137,10 +147,11 @@ def Elems.readEvery {α : Type} (name : String) (shape : Shape α) (size count :
 syntax recordArgs := "(" term,+ ")"
 
 /-- The type of a field: the name of a data type or of a record, its parameters in parentheses, the number of
-elements of an array in brackets, `each` before it when the elements have different sizes, where an offset leads, and `if` with the
-condition under which the field is there. A string before all of it is the standard's text for the type. -/
+elements of an array in brackets, `each` before it when the elements have different sizes, where an offset leads, `if` with the condition
+under which the field is there, and the major versions that are known. A string before all of it is the standard's text for the type. -/
 syntax fieldType := (str)? (&"each ")? ident (noWs recordArgs)? (noWs "[" (".." <|> (term (";" term)?)) "]")?
   (" → " (str <|> (ident (noWs recordArgs)? (noWs "[" term "]")?)) (" from " ident)?)? (" if " "(" term ")")?
+  (&" known " num,+)?
 
 /-- One row of a record. A string after the name is the standard's text for the name. -/
 syntax recordField := atomic((docComment)? ident (ppSpace str)? " : ") fieldType
@@ -219,6 +230,11 @@ def argsOf (args? : Option (TSyntax ``recordArgs)) : MacroM (Array Term) := do
 def lastName (type : Ident) : String := match type.getId with
   | .str _ s => s
   | name => toString name
+
+/-- What a fault calls a structure: its name, with the module's before it where several modules have one of that name. -/
+def nameOf (type : Ident) : MacroM String := do
+  let inside := (← Macro.getCurrNamespace).replacePrefix `Fonts .anonymous
+  return if type.getId = `Header then toString (inside ++ type.getId) else lastName type
 
 /-- The window that begins with the structure. -/
 def here : Ident := mkIdent `here
@@ -342,6 +358,11 @@ macro_rules
         tree ← `(Tree.ofOption $tree)
         let inner := reader
         reader ← `(readIf $c $inner)
+      if (part 7).getNumArgs ≠ 0 then
+        let known : Array Term := (part 7)[1].getSepArgs.map fun number => ⟨number⟩
+        let inner := reader
+        let isPacked := typeName.getId = `Version16Dot16
+        reader ← `(readKnown $(quote (← nameOf name)) $(if isPacked then mkIdent `true else mkIdent `false) [$known,*] $inner)
       if isFixed then size ← `($size + $fieldSize)
       let read := reader
       steps := steps.push fun body => `(Except.bind ($read bytes offset) fun ($id, offset) => $body)

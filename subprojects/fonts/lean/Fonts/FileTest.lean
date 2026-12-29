@@ -52,16 +52,17 @@ def fault {α : Type} : Read α → Option Fault
 
 /-! ## Files -/
 
-/-- spec 064 FR1: a font is found in a file by itself, and by its number in a collection of either version. A table is found by its
-tag, and one that is not all in the file is a fault. -/
+/-- spec 064 FR1: a font is found in a file by itself, and by its number in a collection of either version, the second of which says where
+its signature is. A table is found by its tag, and one that is not all in the file is a fault. -/
 theorem files_and_collections :
     let table (r : Read Font) (tag : String) : Read (Option (List UInt8)) := do
       return (← (← r).table? (.of tag)).map (·.toByteArray.data.toList)
     let one := fontFile 0x00010000 [("aaaa", [1, 2]), ("bbbb", [3]), ("bbbb", [4])]
     let two (version : Int) :=
-      let (first, start) := (directory 24 0x00010000 [("aaaa", [1])], 24 + 29)
-      (⟨(long (Tag.of "ttcf").code ++ words [version, 0] ++ long 2 ++ long 24 ++ long start ++ long 0 ++ first ++
-        directory start (Tag.of "OTTO").code [("aaaa", [2])]).toArray⟩ : ByteArray)
+      let signature := if version = 2 then long 0 ++ long 0 ++ long 0 else []
+      let start := 20 + signature.length
+      (⟨(long (Tag.of "ttcf").code ++ words [version, 0] ++ long 2 ++ long start ++ long (start + 29) ++ signature ++
+        directory start 0x00010000 [("aaaa", [1])] ++ directory (start + 29) (Tag.of "OTTO").code [("aaaa", [2])]).toArray⟩ : ByteArray)
     (table (Font.ofFile one) "aaaa").toOption = some (some [1, 2]) ∧
     -- of two with one tag it is the first
     (table (Font.ofFile one) "bbbb").toOption = some (some [3]) ∧ (table (Font.ofFile one) "cccc").toOption = some none ∧
@@ -70,7 +71,7 @@ theorem files_and_collections :
       (table (Font.ofFile (two version) 1) "aaaa").toOption = some (some [2]) ∧
       ((Font.ofFile (two version) 1).toOption.map (·.sfntVersion)) = some (Tag.of "OTTO").code ∧
       fault (Font.ofFile (two version) 2) = some (.broken "no font with this index")) ∧
-    fault (Font.ofFile (two 3)) = some (.broken "an unknown version of the TTC header") ∧
+    fault (Font.ofFile (two 3)) = some (.broken "an unknown version of TTCHeader") ∧
     fault (table (Font.ofFile (one.extract 0 (one.size - 1))) "bbbb") = none ∧
     fault (table (Font.ofFile (one.extract 0 (one.size - 2))) "bbbb") =
       some (.broken "the table bbbb reaches beyond the end of the file") ∧
@@ -106,10 +107,10 @@ theorem versions_that_are_read :
 /-- spec 064 FR1: a table with a major version that is not known is refused, and so is a font without units for its em. -/
 theorem versions_that_are_refused :
     fault (numbers (versioned 0x00020000 [1, 0] [1, 0] [1, 0] [1, 0])) = some (.broken "an unknown version of a font") ∧
-    fault (numbers (versioned 0x00010000 [2, 0] [1, 0] [1, 0] [1, 0])) = some (.broken "an unknown version of head") ∧
-    fault (numbers (versioned 0x00010000 [1, 0] [2, 0] [1, 0] [1, 0])) = some (.broken "an unknown version of maxp") ∧
-    fault (numbers (versioned 0x00010000 [1, 0] [1, 0] [0, 0] [1, 0])) = some (.broken "an unknown version of hhea") ∧
-    fault (numbers (versioned 0x00010000 [1, 0] [1, 0] [1, 0] [2, 0])) = some (.broken "an unknown version of vhea") ∧
+    fault (numbers (versioned 0x00010000 [2, 0] [1, 0] [1, 0] [1, 0])) = some (.broken "an unknown version of Head") ∧
+    fault (numbers (versioned 0x00010000 [1, 0] [2, 0] [1, 0] [1, 0])) = some (.broken "an unknown version of MaxpBase") ∧
+    fault (numbers (versioned 0x00010000 [1, 0] [1, 0] [0, 0] [1, 0])) = some (.broken "an unknown version of Hhea") ∧
+    fault (numbers (versioned 0x00010000 [1, 0] [1, 0] [1, 0] [2, 0])) = some (.broken "an unknown version of Vhea") ∧
     fault (numbers (versioned 0x00010000 [1, 0] [1, 0] [1, 0] [1, 0] 0)) = some (.broken "a font without units for its em") := by
   decide +kernel
 

@@ -31,12 +31,12 @@ fail (subprojects/fonts/tests/tables-that-are-not-whole.md): CBDT: a read beyond
 fail (subprojects/fonts/tests/tables-that-are-not-whole.md): CBDT: an array reaches beyond the end
   harfbuzz/test/shape/data/in-house/fonts/7b6ce3c3344258d040b3d7031de89b093c3951b7.ttf/CBDT
 
-fail (subprojects/fonts/tests/tables-that-are-not-whole.md): CBDT: an unknown version of the table
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): CBDT: an unknown version of CbdtHeader
   harfbuzz/test/api/fonts/chromacheck-cbdt.ttf/CBDT
   harfbuzz/test/shape/data/in-house/fonts/3cf6f8ac6d647473a43a3100e7494b202b2cfafe.ttf/CBDT
   harfbuzz/test/shape/data/in-house/fonts/ee39587d13b2afa5499cc79e45780aa79293bbd4.ttf/CBDT
 
-fail (subprojects/fonts/tests/tables-that-are-not-whole.md): CBLC: an unknown version of the table
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): CBLC: an unknown version of CblcHeader
   harfbuzz/test/api/fonts/chromacheck-cbdt.ttf/CBLC
   harfbuzz/test/shape/data/in-house/fonts/3cf6f8ac6d647473a43a3100e7494b202b2cfafe.ttf/CBLC
   harfbuzz/test/shape/data/in-house/fonts/ee39587d13b2afa5499cc79e45780aa79293bbd4.ttf/CBLC
@@ -64,7 +64,7 @@ fail (after 1.9.1): Condition: an unknown format of Condition
 fail (subprojects/fonts/tests/tables-that-are-not-whole.md): Coverage: an unknown format of Coverage, and 46 faults more
   harfbuzz/test/shape/data/in-house/fonts/ecc344a5fa31c4d69350231bb3b96cc693646089.ttf/GSUB
 
-fail (subprojects/fonts/tests/tables-that-are-not-whole.md): GDEF: an unknown version of the table
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): GDEF: an unknown version of Gdef.Header
   harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/GDEF
 
 fail (subprojects/fonts/tests/tables-that-are-not-whole.md): GPOS: the table GPOS reaches beyond the end of the file
@@ -88,7 +88,7 @@ fail (subprojects/fonts/tests/tables-that-are-not-whole.md): Ligature: an offset
 fail (subprojects/fonts/tests/tables-that-are-not-whole.md): OS/2: the table OS/2 reaches beyond the end of the file
   harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/OS_2
 
-fail (after 1.9.1): avar: an unknown version of the table
+fail (after 1.9.1): avar: an unknown version of Avar
   harfbuzz/test/api/fonts/TestAvar2Instance.ttf/avar
   harfbuzz/test/api/fonts/feature-variation-precision-GPOS-legacy-avar2.ttf/avar
   harfbuzz/test/api/fonts/feature-variation-precision-GPOS-lookup-avar2.ttf/avar

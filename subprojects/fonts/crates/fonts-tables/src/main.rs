@@ -145,10 +145,10 @@ mod tests {
     use super::*;
 
     const PAGE: &str = "# aaaa\n\n*Header, version 1.0*\n\n| Type | Name | Description |\n|---|---|---|\n\
-        | uint16 | majorVersion |  |\n| uint16 | minorVersion |  |\n| uint16 | setCount |  |\n\
+        | uint16 | majorVersion | Major version, = 1. |\n| uint16 | minorVersion |  |\n| uint16 | setCount |  |\n\
         | Offset16 | setOffsets[setCount] | Offsets to Set tables, from beginning of aaaa table. |\n\n\
         *Header, version 1.1*\n\n| Type | Name | Description |\n|---|---|---|\n\
-        | uint16 | majorVersion |  |\n| uint16 | minorVersion |  |\n| uint16 | setCount |  |\n\
+        | uint16 | majorVersion | Major version, = 1. |\n| uint16 | minorVersion |  |\n| uint16 | setCount |  |\n\
         | Offset16 | setOffsets[setCount] | Offsets to Set tables, from beginning of aaaa table. |\n\
         | Offset32 | dataOffset | Offset to the data, from beginning of aaaa table (may be NULL). |\n\n\
         *SetFormat1 table*\n\n| Type | Name | Description |\n|---|---|---|\n| uint16 | format |  |\n\
@@ -192,7 +192,7 @@ variants Set (length : Nat) by uint16 where
 /-- The start. -/
 record Header (length : Nat) in "aaaa" "Header, version 1.0" to setOffsets,
     "aaaa" "Header, version 1.1" where
-  majorVersion : uint16
+  majorVersion : uint16 known 1
   minorVersion : uint16
   setCount : uint16
   setOffsets : Offset16[setCount] → Set(length)
@@ -261,5 +261,11 @@ end Fonts.Aaaa
             "Offsets to Set tables, from beginning of bbbb table",
         );
         assert!(refused(&other, SAID).contains("counts from `bbbb table`, which is not said to be this"));
+        for (says, why) in [
+            ("Major version of the table.", "nobody says which `majorVersion` of Header is known"),
+            ("0x0001000g for version 1.0", "nobody says which `majorVersion` of Header is known"),
+        ] {
+            assert!(refused(&PAGE.replace("Major version, = 1.", says), SAID).contains(why));
+        }
     }
 }

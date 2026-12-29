@@ -3,7 +3,7 @@
 
 use fonts_pages::{Page, descriptions, digits, structures, values};
 
-use crate::data::{Place, is_offset};
+use crate::data::{Place, is_offset, is_version};
 
 /// The tables in the order of the pages, each with its rows.
 pub type InOrder = Vec<(Place, Vec<Vec<String>>)>;
@@ -20,6 +20,8 @@ pub fn of_structures(pages: &[Page]) -> InOrder {
                 if is_offset(type_) {
                     let (to, from) = leads_to(&says);
                     row.extend([to.to_string(), from.to_string()]);
+                } else if is_version(type_, name) {
+                    row.push(versions(&says));
                 }
                 row
             };
@@ -50,6 +52,19 @@ pub fn of_numbers(pages: &[Page]) -> InOrder {
 /// A number in whole bytes: 0x0C22.
 fn even(digits: String) -> String {
     if digits.len().is_multiple_of(2) { format!("0x{digits}") } else { format!("0x0{digits}") }
+}
+
+/// The numbers that a description has for a version, one after the other: the major one alone, `= 1` or `set to 1`, or both parts in one,
+/// `0x00010000 for version 1.0`, of which some can follow each other without a space. Nothing for words that say none in this way.
+fn versions(says: &str) -> String {
+    let digits = |text: &str, radix: u32| text.chars().take_while(|c| c.is_digit(radix)).collect::<String>();
+    let packed = says.match_indices("0x").filter_map(|(at, _)| {
+        let number = digits(&says[at + 2..], 16);
+        (number.len() == 8 && says[at + 10..].starts_with(" for version")).then(|| format!("0x{number}"))
+    });
+    let major = ["= ", "set to "].iter().flat_map(|words| says.split(words).skip(1));
+    let major = major.map(|after| digits(after, 10)).filter(|number| !number.is_empty());
+    packed.chain(major).collect::<Vec<_>>().join(" ")
 }
 
 /// What an offset leads to, and from where it counts, in the words of its description; nothing where the description does not say it.
@@ -123,6 +138,23 @@ mod tests {
             ("Reserved—set to NULL.", "", ""),
         ] {
             assert_eq!(leads_to(says), (to, from), "{says}");
+        }
+    }
+
+    /// spec 064 FR23: the major versions that a page has, however it says them.
+    #[test]
+    fn versions_are_numbers() {
+        for (says, numbers) in [
+            ("Major version of the A table, = 1.", "1"),
+            ("Major version number of A — set to 2", "2"),
+            ("Format major version (set to 3).", "3"),
+            ("0x00005000 for version 0.5", "0x00005000"),
+            ("0x00010000 for version 1.00x00020000 for version 2.0", "0x00010000 0x00020000"),
+            ("Version 1.0 of the table", ""),
+            ("0x0001000g for version 1.0, 0x00010000", ""),
+            ("", ""),
+        ] {
+            assert_eq!(versions(says), numbers, "{says}");
         }
     }
 

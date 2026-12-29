@@ -14,7 +14,6 @@ namespace Fonts
 def Font.fvar? (f : Font) : Read (Option Fvar) := do
   let some b ← f.table? (.of "fvar") | return none
   let header ← Fvar.read b
-  if header.majorVersion ≠ 1 then throw "an unknown version of fvar"
   return some header
 
 /-- How many axes the font has. -/
@@ -50,7 +49,6 @@ def Font.avar? (f : Font) : Read (Option Avar) := do
   let some (b, axisCount) ← f.variationTable? (.of "avar") | return none
   if (← b.u16 0) = 2 then unsupported "version 2 of avar (boring-expansion-spec, avar2.md)"
   let table ← Avar.read b
-  if table.majorVersion ≠ 1 then throw "an unknown version of avar"
   sameAxes axisCount table.axisCount
   return some table
 

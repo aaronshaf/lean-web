@@ -4,7 +4,7 @@
 //!
 //! ```text
 //! gpos | GPOS Header, version 1.0
-//!   uint16 | majorVersion
+//!   uint16 | majorVersion | is 1
 //!   Offset16 | scriptListOffset | to ScriptList table | from GPOS table
 //! ```
 
@@ -15,15 +15,21 @@ use anyhow::{Context as _, Result, ensure};
 
 /// A table of a page: its page and its caption.
 pub type Place = (String, String);
-/// The rows of tables, each as cells: a type and a name, and for an offset what is there and from where it counts, both in the words of
-/// the page; or a number and what it stands for.
+/// The rows of tables, each as cells: a type and a name, for an offset what is there and from where it counts, both in the words of the
+/// page, and for a version with a major part the numbers that the page has for it; or a number and what it stands for.
 pub type Tables = BTreeMap<Place, Vec<Vec<String>>>;
 
 const HEAD: &str = "# Rows of the tables on the pages of the OpenType specification, written by `fonts-tables take` and not by hand (spec 064 FR23).\n\
     # Not under the license of the rest of the repository: see LICENSE.md.\n";
 
-/// The words before the third and the fourth cell of an offset.
-const MARKS: [&str; 2] = ["to ", "from "];
+/// The words before the cells behind the type and the name.
+fn marks(row: &[String]) -> &'static [&'static str] {
+    match () {
+        () if is_offset(&row[0]) => &["to ", "from "],
+        () if is_version(&row[0], &row[1]) => &["is "],
+        () => &[],
+    }
+}
 
 /// The text of a file with these tables, in their order.
 pub fn text(tables: &[(Place, Vec<Vec<String>>)]) -> String {
@@ -32,7 +38,7 @@ pub fn text(tables: &[(Place, Vec<Vec<String>>)]) -> String {
         let _ = writeln!(out, "\n{}", format!("{page} | {caption}").trim_end());
         for row in rows {
             let _ = write!(out, "  {}", row[..2].join(" | "));
-            for (mark, cell) in MARKS.iter().zip(&row[2..]).filter(|(_, cell)| !cell.is_empty()) {
+            for (mark, cell) in marks(row).iter().zip(&row[2..]).filter(|(_, cell)| !cell.is_empty()) {
                 let _ = write!(out, " | {mark}{cell}");
             }
             // A row of a type without a name ends with nothing.
@@ -73,10 +79,11 @@ pub fn place(line: &str) -> Result<Place> {
 fn row(line: &str) -> Vec<String> {
     let mut row: Vec<String> =
         line.split(" |").map(|cell| cell.strip_prefix(' ').unwrap_or(cell).to_string()).collect();
-    if is_offset(&row[0]) {
+    let marks = marks(&row);
+    if !marks.is_empty() {
         let marked = row.split_off(2);
         let after = |mark: &str| marked.iter().find_map(|cell| cell.strip_prefix(mark)).unwrap_or_default();
-        row.extend(MARKS.map(|mark| after(mark).to_string()));
+        row.extend(marks.iter().map(|mark| after(mark).to_string()));
     }
     row
 }
@@ -84,6 +91,12 @@ fn row(line: &str) -> Vec<String> {
 /// `Offset16`, and not `GlyphIdOffsetPair`, which is a record.
 pub fn is_offset(type_: &str) -> bool {
     type_.starts_with("Offset")
+}
+
+/// A version with a major part, which has to be known to who reads the structure: `majorVersion`, and `Version16Dot16` with it in its upper
+/// half. A version that is one number is none: it says as much as a minor one.
+pub fn is_version(type_: &str, name: &str) -> bool {
+    name == "majorVersion" || type_ == "Version16Dot16"
 }
 
 #[cfg(test)]
@@ -100,7 +113,12 @@ mod tests {
         let own = [
             (
                 place("B table"),
-                rows(&[&["Offset16", "a", "A table, or B", "B table"], &["Offset32", "b", "", "head table"]]),
+                rows(&[
+                    &["Offset16", "a", "A table, or B", "B table"],
+                    &["Offset32", "b", "", "head table"],
+                    &["uint16", "majorVersion", "2"],
+                    &["Version16Dot16", "version", ""],
+                ]),
             ),
             (
                 place(""),

@@ -532,7 +532,6 @@ def readVariations (b : Bytes) (offset axisCount : Nat) : Read ItemVariations :=
 /-- The table `CFF2` at an instance, whose coordinates are in 1/16384, of a font with so many axes. -/
 def read2 (b : Bytes) (instance_ : Array Int) (axisCount : Nat) (mostBits : Nat := Fonts.mostBits) : Read Table := do
   let header ← Cff2Header.read b
-  if header.majorVersion ≠ 2 then throw "an unknown version of CFF2"
   let top ← Dict.read true (← b.sub header.headerSize header.topDICTSize) none mostBits
   let (globalSubrs, _) ← Index.read true b (header.headerSize + header.topDICTSize)
   let some offset ← top.natural? TopDict2.CharStringINDEXOffset | throw "no CharStringINDEX"

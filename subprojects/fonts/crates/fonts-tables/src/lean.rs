@@ -306,6 +306,10 @@ fn line_of(field: &Field) -> String {
     if let Some(condition) = &field.condition {
         let _ = write!(line, " if ({condition})");
     }
+    if !field.known.is_empty() {
+        let known: Vec<String> = field.known.iter().map(u32::to_string).collect();
+        let _ = write!(line, " known {}", known.join(", "));
+    }
     line
 }
 

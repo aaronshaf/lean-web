@@ -35,9 +35,7 @@ characters are would be its own, and those with glyphs and instructions shared (
 signature is at the end of the file (`otff#ttc-header:1`), and is not looked at. -/
 def directories (file : Bytes) : Read (Array Nat) := do
   if (← Tag.shape.read file 0) = Tag.of "ttcf" then
-    let header ← TTCHeader.read file
-    unless header.majorVersion = 1 ∨ header.majorVersion = 2 do throw "an unknown version of the TTC header"
-    header.tableDirectoryOffsets.toArray
+    (← TTCHeader.read file).tableDirectoryOffsets.toArray
   else return #[0]
 
 /-- What a font can say its version is: 1.0, 'OTTO', and 'true' in fonts for Apple's systems. A font with TrueType outlines has the first,

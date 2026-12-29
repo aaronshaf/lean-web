@@ -15,14 +15,11 @@ otff | TableDirectory
   > (`otff#table-directory:4`): `searchFields` has them from the number of tables.
 
 otff | TTCHeader Version 1.0
+otff | TTCHeader Version 2.0
   name TTCHeader
-  > The start of a font collection.
+  > The start of a font collection. In version 2.0 it can have a digital signature.
   tableDirectoryOffsets apart
 
-otff | TTCHeader Version 2.0
-  name TTCHeader2
-  > The start of a font collection that can have a digital signature.
-  tableDirectoryOffsets apart
 
 module Head in Fonts
 > # The headers of a font, and the metrics of its glyphs
@@ -40,14 +37,11 @@ head |
   indexToLocFormat > 0 for short offsets in `loca`, 1 for long ones.
 
 maxp | Version 0.5
-  name Maxp05
-  > The maximum profile of a font without TrueType outlines.
-
 maxp | Version 1.0
   name Maxp
-  > The maximum profile of a font with TrueType outlines. `maxZones` is 1 or 2, by whether instructions use the twilight zone, and 2
-  > is what most fonts are to have (`maxp/Version 1.0:1`).
   maxZones > 1 if instructions do not use the twilight zone, 2 if they do.
+  part numGlyphs MaxpBase > What both versions of `maxp` begin with. Version 0.5 is that of a font without TrueType outlines, and ends here.
+  part maxComponentDepth MaxpTrueType > The maximum profile of a font with TrueType outlines: what version 1.0 has behind the number of glyphs. `maxZones` is 1 or 2, by whether instructions use the twilight zone, and 2 is what most fonts are to have (`maxp/Version 1.0:1`).
 
 hhea |
   name Hhea
@@ -1563,9 +1557,11 @@ cbdt | GlyphBitmapFormat19 table
   > A PNG image whose metrics are in `CBLC`.
 
 ebdt | EBDT Header
+  name EbdtHeader
+  > The start of `EBDT`.
+
 cbdt | CbdtHeader
-  name DataHeader
-  > The start of `EBDT` (2.0) and of `CBDT` (3.0).
+  > The start of `CBDT`.
 
 ebdt | EbdtComponent record
   > A bitmap that is a part of another one, and where it is put.
@@ -1639,9 +1635,11 @@ cblc | BitmapSize record
   indexSubtableListOffset to IndexSubtableList
 
 eblc | EBLC Header
+  name EblcHeader
+  > The start of `EBLC`.
+
 cblc | CblcHeader
-  name LocationHeader
-  > The start of `EBLC` (2.0) and of `CBLC` (3.0).
+  > The start of `CBLC`.
 
 ebsc | BitmapScale record
   > A size whose bitmaps are made from those of another size.
@@ -1728,6 +1726,8 @@ stat | Style attributes header
   name Header
   > The start of the table. Every axis of `fvar` is here (`stat/Style attributes header:1`), and values are of axes (`stat/Style
   > attributes header:2`). An offset is 0 exactly when there is nothing of what it leads to (`stat/Style attributes header:3,4`).
+  > Version 1.0 ends before `elidedFallbackNameID` (`stat#style-attributes-header`).
+  elidedFallbackNameID if minorVersion ≥ 1
   designAxesOffset to DesignAxes
   offsetToAxisValueOffsets to AxisValueOffsets
 
@@ -1796,7 +1796,8 @@ module Pclt in Fonts.Pclt
 
 pclt |
   name Pclt
-  > The table.
+  > The table. Its version is 1.0 (`pclt#majorversion-and-minorversion`).
+  majorVersion is 1
 
 pclt | style
   numbers Structure

@@ -95,14 +95,14 @@ def bitmap (format : Nat) (b : Bytes) : Read Tree := match format with
   | 19 => Bitmap.GlyphBitmapFormat19.tree <$> Bitmap.GlyphBitmapFormat19.read b
   | _ => throw "an unknown format of an image"
 
-/-- `EBDT` or `CBDT` with its images, which `EBLC` or `CBLC` says where to find. -/
-def bitmaps (b location : Bytes) : Read Tree := do
-  let sizes ← (← Bitmap.LocationHeader.read location).bitmapSizes.toArray
+/-- `EBDT` or `CBDT`, whose start this is, with its images, which `EBLC` or `CBLC` says where to find by its sizes. -/
+def bitmaps (header : Tree) (b : Bytes) (sizes : Elems Bitmap.BitmapSize) : Read Tree := do
+  let sizes ← sizes.toArray
   let places ← sizes.flatMapM fun size => do
     (← (← size.indexSubtableListOffset.get).indexSubtableRecords.toArray).flatMapM fun r => do
       (← r.indexSubtableOffset.get).images (r.lastGlyphIndex + 1 - r.firstGlyphIndex)
   let places := places.filter (·.size ≠ 0)
-  return together "Bitmaps" [(← Bitmap.DataHeader.read b).tree, .fields "" [("images", .list places.size 0 fun k => do
+  return together "Bitmaps" [header, .fields "" [("images", .list places.size 0 fun k => do
     let place := places[k]!
     return apart s!"image of format {place.format}" (← b.sub place.offset place.size) (bitmap place.format))]]
 
@@ -224,23 +224,14 @@ def kerning (b : Bytes) : Read Tree := do
     offset := offset + own.length
   return together "Kern" [header.tree, .fields "" [("subtables", Tree.ofArray id subtables)]]
 
-/-- The major versions of the tables that say one, in their first two bytes. `OS/2` is not here: each of its versions begins like the
-one before it, and so does one that comes after them. -/
-def majorVersions : List (String × List Nat) :=
-  [("BASE", [1]), ("CBDT", [3]), ("CBLC", [3]), ("COLR", [0, 1]), ("CPAL", [0, 1]), ("EBDT", [2]), ("EBLC", [2]), ("EBSC", [2]),
-    ("GDEF", [1]), ("GPOS", [1]), ("GSUB", [1]), ("HVAR", [1]), ("JSTF", [1]), ("LTSH", [0]), ("MATH", [1]), ("MERG", [0]), ("MVAR", [1]),
-    ("PCLT", [1]), ("STAT", [1]), ("SVG ", [0]), ("VDMX", [0, 1]), ("VORG", [1]), ("VVAR", [1]), ("avar", [1]), ("cmap", [0]), ("cvar", [1]),
-    ("fvar", [1]), ("gasp", [0, 1]), ("gvar", [1]), ("hdmx", [0]), ("head", [1]), ("hhea", [1]), ("maxp", [0, 1]), ("name", [0, 1]),
-    ("post", [1, 2, 3]), ("sbix", [1]), ("vhea", [1])]
-
 /-- How all of a table of a font is read, or nothing for a table that has no structure here. -/
 def Font.tableTree? (f : Font) (tag : Tag) : Option (Unit → Read Tree) :=
   let of {α : Type} (tree : α → Tree) (read : Bytes → Read α) : Unit → Read Tree := fun _ => do return tree (← read (← f.table tag))
   match toString tag with
   | "head" => some (of Head.tree fun b => Head.read b)
   | "maxp" => some fun _ => do
-    let (b, version) ← f.maxpBytes
-    if version = 0 then Maxp05.tree <$> Maxp05.read b else Maxp.tree <$> Maxp.read b
+    let (base, profile?) ← f.maxp
+    return together "Maxp" ([base.tree] ++ (profile?.map MaxpTrueType.tree).toList)
   | "hhea" => some (of Hhea.tree fun b => Hhea.read b)
   | "hmtx" => some (of Hmtx.tree fun b => do Hmtx.read (← f.numGlyphs) (← f.hhea).numberOfHMetrics b)
   | "vhea" => some (of Vhea.tree fun b => Vhea.read b)
@@ -299,9 +290,14 @@ def Font.tableTree? (f : Font) (tag : Tag) : Option (Unit → Read Tree) :=
   | "sbix" => some fun _ => do
     let t ← Sbix.Header.read (← f.numGlyphs) (← f.table tag)
     return together "Sbix" [t.tree, .fields "" [("images", Tree.ofArray id (← sbixImages t).toArray)]]
-  | "CBLC" | "EBLC" => some (of Bitmap.LocationHeader.tree fun b => Bitmap.LocationHeader.read b)
-  | "CBDT" => some fun _ => do bitmaps (← f.table tag) (← f.table (.of "CBLC"))
-  | "EBDT" => some fun _ => do bitmaps (← f.table tag) (← f.table (.of "EBLC"))
+  | "CBLC" => some (of Bitmap.CblcHeader.tree fun b => Bitmap.CblcHeader.read b)
+  | "EBLC" => some (of Bitmap.EblcHeader.tree fun b => Bitmap.EblcHeader.read b)
+  | "CBDT" => some fun _ => do
+    let b ← f.table tag
+    bitmaps (← Bitmap.CbdtHeader.read b).tree b (← Bitmap.CblcHeader.read (← f.table (.of "CBLC"))).bitmapSizes
+  | "EBDT" => some fun _ => do
+    let b ← f.table tag
+    bitmaps (← Bitmap.EbdtHeader.read b).tree b (← Bitmap.EblcHeader.read (← f.table (.of "EBLC"))).bitmapSizes
   | "EBSC" => some (of Bitmap.ScalingTable.tree fun b => Bitmap.ScalingTable.read b)
   | "meta" => some (of Meta.MetaHeader.tree fun b => Meta.MetaHeader.read b)
   | "DSIG" => some (of Dsig.DsigHeader.tree fun b => Dsig.DsigHeader.read b)
@@ -340,8 +336,6 @@ def featureTags (table : Tag) (b : Bytes) : Read (Array Tag) := do
 def allOf (f : Font) (r : TableRecord) : Option (Array Found) :=
   let features := ((f.table r.tableTag >>= featureTags r.tableTag).toOption).getD #[]
   (Font.tableTree? f r.tableTag).map fun get => found (known r.tableTag features) (toString r.tableTag) r.offset fun _ => do
-    if let some versions := majorVersions.lookup (toString r.tableTag) then
-      unless versions.contains (← (← f.table r.tableTag).u16 0) do throw "an unknown version of the table"
     get ()
 
 /-- How the bytes of a table are read: by nothing, as the first byte of a number, or as another byte of it. -/

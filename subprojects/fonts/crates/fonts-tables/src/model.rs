@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result, bail, ensure};
 
-use crate::data::{Place, Tables};
+use crate::data::{Place, Tables, is_version};
 use crate::prose::{Block, Module, Said, add};
 
 /// A field of a structure, as `record` in `Fonts/Record.lean` writes it.
@@ -24,6 +24,8 @@ pub struct Field {
     pub to: Option<To>,
     pub from: Option<String>,
     pub condition: Option<String>,
+    /// The major versions that are known, for a field that says one.
+    pub known: Vec<u32>,
     /// From where the page says that the offset counts.
     base: String,
     /// What is said by hand of the arguments: a parameter, and its value.
@@ -409,6 +411,14 @@ fn structure(block: &Block, structures: &Tables) -> Result<Structure> {
         }
     }
     since(&mut own);
+    // Every place of a structure has versions of its own.
+    for place in &block.places {
+        for row in get(place)?.iter().filter(|row| is_version(&row[0], &row[1])) {
+            let field = own.fields.iter_mut().find(|field| field.name == plain_name(&row[1]));
+            let field = field.with_context(|| format!("no field `{}`", row[1]))?;
+            field.known.extend(majors(&row[2])?);
+        }
+    }
     for said in &block.lines {
         if ["name", "row", "part"].contains(&said.key.as_str()) {
             continue;
@@ -416,9 +426,23 @@ fn structure(block: &Block, structures: &Tables) -> Result<Structure> {
         say(&mut own, &said.key, &said.value)
             .with_context(|| format!("line {}: `{} {}`", said.line, said.key, said.value))?;
     }
+    for field in own.fields.iter_mut().filter(|field| is_version(&field.type_, &field.name)) {
+        field.known.sort_unstable();
+        field.known.dedup();
+        ensure!(!field.known.is_empty(), "nobody says which `{}` of {} is known", field.name, own.name);
+    }
     let has_names = own.fields.iter().all(|field| !field.name.is_empty());
     ensure!(has_names, "a field of {} has no name", own.name);
     Ok(own)
+}
+
+/// The major versions in a cell of `take`, or behind `is`: `1`, or `0x00010000 0x00020000`.
+fn majors(numbers: &str) -> Result<Vec<u32>> {
+    let major = |number: &str| match number.strip_prefix("0x") {
+        Some(digits) => u32::from_str_radix(digits, 16).map(|both| both >> 16),
+        None => number.parse(),
+    };
+    numbers.split_whitespace().map(|n| major(n).with_context(|| format!("`{n}` is no version"))).collect()
 }
 
 /// The parts of a table that are read apart, each to its last field: `part usWinDescent Os2Typo > <comment>`.
@@ -458,30 +482,35 @@ fn capital_of_a_record(text: &str) -> String {
 
 /// The fields that a later version of a structure has more: they are there from that version on.
 fn since(own: &mut Structure) {
-    let is_version = |name: &str| own.fields.iter().any(|field| field.name == name);
-    let what = if is_version("minorVersion") { "minorVersion" } else { "version" };
-    let versions: Vec<Option<u32>> = own
-        .places
-        .iter()
-        .map(|((_, caption), _)| {
-            let digits: String = caption
-                .chars()
-                .rev()
-                .take_while(char::is_ascii_digit)
-                .collect::<String>()
-                .chars()
-                .rev()
-                .collect();
-            digits.parse().ok().filter(|_| caption.contains("ersion"))
-        })
-        .collect();
+    let versions: Vec<Option<(u32, Option<u32>)>> =
+        own.places.iter().map(|((_, caption), _)| version_of(caption)).collect();
     let places: Vec<BTreeSet<usize>> =
         own.places.iter().map(|(_, there)| there.iter().copied().collect()).collect();
+    let is_packed = own.fields.iter().any(|field| field.type_ == "Version16Dot16");
     for (at, field) in own.fields.iter_mut().enumerate() {
-        let first = places.iter().position(|there| there.contains(&at));
-        if let Some(version) = first.filter(|first| *first > 0).and_then(|first| versions[first]) {
-            field.condition = Some(format!("{what} ≥ {version}"));
-        }
+        let first = places.iter().position(|there| there.contains(&at)).filter(|first| *first > 0);
+        let Some((major, minor)) = first.and_then(|first| versions[first]) else { continue };
+        let was_there = |before: &Option<(u32, Option<u32>)>| before.is_some_and(|(own, _)| own == major);
+        field.condition = Some(match minor {
+            None => format!("version ≥ {major}"),
+            Some(minor) if is_packed => format!("version ≥ 0x{major:04X}{minor:0<4}"),
+            Some(minor) if versions.iter().take(first.unwrap_or(0)).any(was_there) => {
+                format!("minorVersion ≥ {minor}")
+            }
+            Some(_) => format!("majorVersion ≥ {major}"),
+        });
+    }
+}
+
+/// The version that a caption ends with, one number or two: `GSUB Header, version 1.1`, `COLR version 1`.
+fn version_of(caption: &str) -> Option<(u32, Option<u32>)> {
+    let end = caption.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
+    if !end.trim_end().to_lowercase().ends_with("version") {
+        return None;
+    }
+    match caption[end.len()..].split_once('.') {
+        Some((major, minor)) => Some((major.parse().ok()?, Some(minor.parse().ok()?))),
+        None => Some((caption[end.len()..].parse().ok()?, None)),
     }
 }
 
@@ -518,6 +547,7 @@ fn say(own: &mut Structure, key: &str, value: &str) -> Result<()> {
                     Some(quoted.map_or_else(|| To::Said(rest.into()), |words| To::Words(words.into())));
             }
             "from" => field.from = Some(rest.to_string()),
+            "is" => field.known = majors(rest)?,
             // What it leads to is read by hand, from the number.
             "apart" => field.to = None,
             "with" => {

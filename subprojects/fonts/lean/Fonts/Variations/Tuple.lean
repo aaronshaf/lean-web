@@ -126,7 +126,6 @@ deriving Inhabited
 def Font.glyphVariations? (f : Font) : Read (Option GlyphVariations) := do
   let some (bytes, axisCount) ← f.variationTable? (.of "gvar") | return none
   let header ← Gvar.read bytes
-  if header.majorVersion ≠ 1 then throw "an unknown version of gvar"
   sameAxes axisCount header.axisCount
   -- the number of glyphs is that of the font (`gvar/'gvar' header:2`)
   unless header.glyphCount = (← f.numGlyphs) do throw "gvar has another number of glyphs than maxp"
