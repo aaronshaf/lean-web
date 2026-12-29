@@ -10,4 +10,4 @@ mod tree;
 mod unit;
 
 pub use tree::{Role, Told, Tree};
-pub use unit::{Inputs, Kind, Unit, inputs};
+pub use unit::{Inputs, Kind, Unit, inputs, read_line};

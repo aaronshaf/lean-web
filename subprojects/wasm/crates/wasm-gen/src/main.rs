@@ -171,7 +171,9 @@ fn show_units(directory: &Path) -> Result<bool> {
     // The units are those of the text as it is written, and what is done is what `gen` writes, with the corrections.
     let written = Source::read(directory, &[])?;
     let corrected = Source::read(directory, &read_corrections(&corrections)?)?;
-    for unit in coverage::units(&written, &corrected, directory)? {
+    let (units, read) = coverage::units(&written, &corrected, directory)?;
+    println!("{}", serde_json::json!({"text": "wasm", "read": read}));
+    for unit in units {
         let waits: Vec<&str> = unit.waits.into_iter().collect();
         let line = serde_json::json!({
             "text": "wasm", "unit": unit.name, "kind": unit.kind, "waits": waits, "uses": unit.uses,

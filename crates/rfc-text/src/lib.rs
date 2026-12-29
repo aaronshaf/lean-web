@@ -39,14 +39,28 @@ pub fn coverage(root: &Path, inputs: &[(String, PathBuf)]) -> Result<Vec<Unit>> 
     Ok(found)
 }
 
+/// Each text among these inputs, with the file that it is read from.
+pub fn files(inputs: &[(String, PathBuf)]) -> impl Iterator<Item = (&str, String)> {
+    let texts = inputs.iter().filter(|(name, _)| name != errata::INPUT);
+    texts.map(|(name, _)| (name.as_str(), file(name)))
+}
+
+fn is_rfc(name: &str) -> bool {
+    name.strip_prefix("rfc").is_some_and(|number| number.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// The file of an input that is an RFC or a draft.
+fn file(name: &str) -> String {
+    if is_rfc(name) { format!("{name}.txt") } else { DRAFT.to_string() }
+}
+
 /// An RFC, or a draft, and the name that comments cite it by. Some old ones have letters that are not UTF-8.
 fn text(name: &str, directory: &Path) -> Result<(String, String)> {
-    let is_rfc = name.strip_prefix("rfc").is_some_and(|number| number.bytes().all(|b| b.is_ascii_digit()));
-    let path = directory.join(if is_rfc { format!("{name}.txt") } else { DRAFT.to_string() });
+    let path = directory.join(file(name));
     let bytes = std::fs::read(&path)
         .with_context(|| format!("reading {}: is {name} an RFC or a draft?", path.display()))?;
     let text = String::from_utf8_lossy(&bytes).into_owned();
-    if is_rfc {
+    if is_rfc(name) {
         return Ok((text, name.to_string()));
     }
     // Its first page has its name in a line of its own.

@@ -1,6 +1,6 @@
 //! The published text of the standard: `spec.html`, cut into its clauses.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
 
@@ -57,6 +57,17 @@ impl Spec {
             std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
         };
         Spec::cut(&read(path)?, &|name| read(&path.with_file_name(name)))
+    }
+
+    /// `spec.html`, and the files that it imports.
+    pub fn files(path: &Path) -> Result<Vec<PathBuf>> {
+        let imported = std::cell::RefCell::new(vec![path.to_path_buf()]);
+        let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+        Spec::cut(&text, &|name| {
+            imported.borrow_mut().push(path.with_file_name(name));
+            Ok(String::new())
+        })?;
+        Ok(imported.into_inner())
     }
 
     /// Cut the text of a standard that imports nothing into clauses.

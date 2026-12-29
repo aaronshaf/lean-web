@@ -43,8 +43,9 @@ pub struct Unit {
     pub uses: Vec<String>,
 }
 
-/// The units of the text. `corrected` is the source that `gen` writes in Lean.
-pub fn units(source: &Source, corrected: &Source, directory: &Path) -> Result<Vec<Unit>> {
+/// The units of the text, and the files that they are from. `corrected` is the source that `gen` writes in Lean.
+pub fn units(source: &Source, corrected: &Source, directory: &Path) -> Result<(Vec<Unit>, Vec<String>)> {
+    let mut read: Vec<String> = source.files.0.iter().filter(|name| !name.is_empty()).cloned().collect();
     let mut out = definitions(source, corrected)?;
     let functions = Functions::of(source, directory)?;
     for chapter in CHAPTERS {
@@ -55,12 +56,16 @@ pub fn units(source: &Source, corrected: &Source, directory: &Path) -> Result<Ve
             let name = entry?.file_name().to_string_lossy().into_owned();
             // The document's own tool makes the index of instructions, which is a program there.
             let is_text = name.ends_with(".rst") || name.starts_with("index-");
+            // The first page of a chapter only lists the others.
+            let is_text = is_text && name != "index.rst";
+            if is_text {
+                read.push(format!("{DOCUMENT}/{chapter}/{name}"));
+            }
             names.extend(name.rsplit_once('.').filter(|_| is_text).map(|(stem, _)| stem.to_string()));
         }
         names.sort_unstable();
         ensure!(!names.is_empty(), "no text in {}", folder.display());
-        // The first page of a chapter only lists the others.
-        for name in names.iter().filter(|name| *name != "index") {
+        for name in &names {
             let file = folder.join(format!("{name}.rst"));
             let text = if file.is_file() { fs::read_to_string(&file)? } else { String::new() };
             let of_page = document(&format!("{chapter}/{name}"), &text, &functions);
@@ -70,7 +75,7 @@ pub fn units(source: &Source, corrected: &Source, directory: &Path) -> Result<Ve
     let mut seen = BTreeSet::new();
     match out.iter().find(|unit| !seen.insert(&unit.name)) {
         Some(twice) => bail!("two units have the name {}", twice.name),
-        None => Ok(out),
+        None => Ok((out, read)),
     }
 }
 

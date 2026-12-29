@@ -1,7 +1,8 @@
 # What `cargo xtask coverage` cannot see in the specs (spec 004 FR25).
 
 # Whose text it is, by the rows of the map of spec 006. A text needs no line when the Scope of one subsystem's specs names it, or,
-# where none does, when one subsystem names it at all. `<input>/<path>` is only what is there of the input.
+# where none does, when one subsystem names it at all. `<input>/<path>` is only what is there of the input. Every file of an input is in one
+# text, or in one line of `[no-text]`: of all the names that have it, the one that says the most of its path has it.
 [texts]
 "ECMA-262" = ["ecma262", "tc39-error-capturestacktrace", "tc39-legacy-function-reflection"]
 "WebAssembly" = [
@@ -10,18 +11,33 @@
     "wasm/document/legacy",
     "wasm/document/web-api",
     "wasm-acquire-release-atomics/proposals/acquire-release-atomics",
+    "wasm-compact-import-section/document/core",
     "wasm-compact-import-section/proposals/compact-import-section",
+    "wasm-compact-import-section/specification/wasm-latest",
     "wasm-compilation-hints/proposals/compilation-hints",
+    "wasm-content-security-policy/document/js-api",
     "wasm-content-security-policy/proposals/CSP.md",
+    "wasm-custom-descriptors/document/core",
+    "wasm-custom-descriptors/document/js-api",
     "wasm-custom-descriptors/proposals/custom-descriptors",
+    "wasm-custom-descriptors/specification/wasm-latest",
     "wasm-custom-page-sizes/proposals/custom-page-sizes",
+    "wasm-esm-integration/document/js-api",
     "wasm-esm-integration/proposals/esm-integration",
+    "wasm-extended-name-section/document/core",
     "wasm-extended-name-section/proposals/extended-name-section",
+    "wasm-extended-name-section/specification/wasm-latest",
+    "wasm-js-promise-integration/document/js-api",
     "wasm-js-promise-integration/proposals/js-promise-integration",
+    "wasm-js-types/document/js-api",
     "wasm-js-types/proposals/js-types",
     "wasm-stack-switching/proposals/stack-switching",
+    "wasm-threads/document/core",
+    "wasm-threads/document/js-api",
     "wasm-threads/proposals/threads",
+    "wasm-wide-arithmetic/document/core",
     "wasm-wide-arithmetic/proposals/wide-arithmetic",
+    "wasm-wide-arithmetic/specification/wasm-latest",
 ]
 "Intl" = ["ecma402", "iso-4217", "rfc4647"]
 "Temporal" = ["tc39-temporal", "tzdb"]
@@ -144,7 +160,7 @@
     "x682",
     "x683",
 ]
-"Fonts" = ["cff", "opentype", "postscript", "woff"]
+"Fonts" = ["cff", "opentype", "postscript", "skia/fonts", "woff"]
 "Raster" = [
     "chromium-source",
     "compositing",
@@ -156,9 +172,9 @@
     "icc",
     "icc-v2",
     "optimized-routines",
-    "skia",
+    "skia/drawing",
 ]
-"Images" = ["avif", "gif89a", "sdk-api", "win32-docs"]
+"Images" = ["avif", "gif89a", "sdk-api", "skia/images", "win32-docs"]
 "Codecs" = ["ebu-tech-3306", "g711", "h264", "id3v2", "minimp3", "rfc6386", "vorbis-1", "vp9-bitstream"]
 "Network protocols" = [
     "httpbis-rfc6265bis",
@@ -172,10 +188,103 @@
     "rfc9842",
 ]
 
-# Inputs that are no texts of their own, each with why.
+# Texts that are several parts of an input, under a name of ours, each with their paths.
+[parts]
+# What Chromium builds of Skia and reaches when it draws in software (spec 065 FR12).
+"skia/drawing" = [
+    "include/core",
+    "include/effects",
+    "include/pathops",
+    "include/private",
+    "include/sksl",
+    "modules/skcms",
+    "src/core",
+    "src/cpu",
+    "src/effects",
+    "src/image",
+    "src/opts",
+    "src/pathops",
+    "src/shaders",
+    "src/sksl",
+    "src/utils/SkDashPath*",
+    "src/utils/SkFloatUtils.h",
+    "src/utils/SkMatrix22.*",
+    "src/utils/SkPatchUtils.*",
+]
+# With what Chromium and WebKit for Linux draw glyphs (spec 064 FR8 and its Annex I).
+"skia/fonts" = [
+    "include/core/SkFont*",
+    "include/core/SkStrikeRef.h",
+    "include/core/SkTextBlob.h",
+    "include/core/SkTypeface.h",
+    "include/ports/SkFontConfigInterface.h",
+    "include/ports/SkFontMgr_FontConfigInterface.h",
+    "include/ports/SkFontMgr_fontconfig.h",
+    "include/ports/SkFontScanner_*",
+    "include/ports/SkTypeface_fontations.h",
+    "src/core/SkAdvancedTypefaceMetrics.h",
+    "src/core/SkDescriptor.*",
+    "src/core/SkDraw_text.cpp",
+    "src/core/SkFont*",
+    "src/core/SkGlyph*",
+    "src/core/SkMaskGamma.*",
+    "src/core/SkScalerContext.*",
+    "src/core/SkStrike*",
+    "src/core/SkTextBlob*",
+    "src/core/SkTextFormatParams.h",
+    "src/core/SkTypeface*",
+    "src/ports/SkFontConfig*",
+    "src/ports/SkFontHost_FreeType*",
+    "src/ports/SkFontMgr_FontConfigInterface.cpp",
+    "src/ports/SkFontMgr_fontconfig*",
+    "src/ports/SkFontScanner_*",
+    "src/ports/SkTypeface_FreeType.h",
+    "src/ports/SkTypeface_fontations*",
+    "src/ports/SkTypeface_proxy.*",
+    "src/ports/fontations",
+    "src/sfnt",
+    "src/text/GlyphRun.*",
+]
+# How Chromium decodes GIF, JPEG and WebP, and how it encodes (spec 066).
+"skia/images" = ["include/codec", "include/encode", "rust", "src/codec", "src/encode"]
+
+# Texts that are another one with changes in it, each with the inputs that have it without them. Only the sections count that none of these has
+# in the same file, word for word: what a proposal says in the text of WebAssembly itself.
+[copies]
+"wasm-compact-import-section/document/core" = ["wasm", "wasm-content-security-policy", "wasm-custom-page-sizes"]
+"wasm-compact-import-section/specification/wasm-latest" = ["wasm", "wasm-content-security-policy", "wasm-esm-integration"]
+"wasm-content-security-policy/document/js-api" = ["wasm", "wasm-custom-page-sizes"]
+"wasm-custom-descriptors/document/core" = ["wasm", "wasm-custom-page-sizes"]
+"wasm-custom-descriptors/document/js-api" = ["wasm", "wasm-stack-switching"]
+"wasm-custom-descriptors/specification/wasm-latest" = ["wasm", "wasm-custom-page-sizes"]
+"wasm-esm-integration/document/js-api" = ["wasm", "wasm-custom-page-sizes"]
+"wasm-extended-name-section/document/core" = ["wasm", "wasm-custom-page-sizes"]
+"wasm-extended-name-section/specification/wasm-latest" = ["wasm", "wasm-content-security-policy", "wasm-custom-page-sizes"]
+"wasm-js-promise-integration/document/js-api" = ["wasm", "wasm-compilation-hints", "wasm-custom-page-sizes"]
+"wasm-js-types/document/js-api" = ["wasm", "wasm-compilation-hints"]
+"wasm-threads/document/core" = ["wasm", "wasm-compilation-hints", "wasm-js-types"]
+"wasm-threads/document/js-api" = ["wasm", "wasm-compilation-hints"]
+"wasm-wide-arithmetic/document/core" = ["wasm", "wasm-content-security-policy", "wasm-custom-page-sizes"]
+"wasm-wide-arithmetic/specification/wasm-latest" = ["wasm", "wasm-content-security-policy", "wasm-esm-integration"]
+
+# Inputs that are no texts of their own, each with why. `<input>/<path>` is a part of one, and an input that has texts stands for all the rest of
+# it. A `*` in the name of an input is any part of a name.
 [no-text]
 acvp = "test vectors"
 acvp-unread = "test vectors that no suite reads yet"
+"av1-spec/98.testing.md" = "trials of the format, and no part of the text, as it says itself"
+"av1-spec/Gemfile*" = "what the page is built with"
+"av1-spec/Gruntfile.coffee" = "what the page is built with"
+"av1-spec/_config.yml" = "what the page is built with"
+"av1-spec/_layouts" = "what the page is built with"
+"av1-spec/assets" = "what the page is shown with"
+"av1-spec/browserconfig.xml" = "what the page is shown with"
+"av1-spec/docs" = "the page that is built from the sources, with the same headings"
+"av1-spec/index.md" = "a list of the sources"
+"av1-spec/manifest.json" = "what the page is shown with"
+"av1-spec/pdf.md" = "a list of the sources"
+"av1-spec/*legend.md" = "the covers of its drafts"
+"av1-spec/*links.md" = "the addresses of its own sections"
 blake2-vectors = "test vectors"
 boringssl = "test vectors, and a library to compare with"
 brotli = "test vectors, and a library to compare with"
@@ -183,11 +292,20 @@ browser-specs = "the W3C's list of texts"
 cavp = "test vectors"
 cavp-unread = "test vectors that no suite reads yet"
 chromium = "a browser to compare with"
+"ecma262/biblio" = "what others build their pages with"
+"ecma262/esmeta-ignore.json" = "what the page is checked with"
+"ecma262/scripts" = "what the page is built with"
+"ecma262/*.md" = "what the repository says of itself"
+"encoding/encodings.json" = "the table of names and labels of the page again"
+"encoding/indexes.json" = "the tables of the files `index-*.txt` again"
 firefox = "a browser to compare with"
 javascriptcore = "an engine to compare with"
 lean = "what checks the proofs"
 nist-corrections = "corrections, which are read with the texts that they correct"
 node-crypto-source = "how Node calls OpenSSL: Node's documentation is the text"
+"node/lib" = "Node's source, for reading only (spec 001 DEC-6)"
+"node/release" = "the program itself"
+"node/test" = "a suite"
 openssl = "how the library behind Node does what the standards leave open"
 openssl-vectors = "test vectors"
 pkits = "test vectors"
@@ -197,18 +315,51 @@ rfc-errata-later = "corrections, which are read with the texts that they correct
 rfc2119 = "what its key words mean, for whoever reads the others"
 rfc8174 = "what its key words mean, for whoever reads the others"
 siphash-vectors = "test vectors"
+"skia" = "what draws on other devices, reads and writes other formats or is for other systems than those of the profiles, and what Skia is built and tested with (spec 065 FR12, spec 064 Annex I)"
+"skia/include/private/chromium" = "for a GPU"
+"skia/include/private/gpu" = "for a GPU"
+"skia/src/sksl/codegen/SkSLGLSL*" = "for a GPU"
+"skia/src/sksl/codegen/SkSLHLSL*" = "for a GPU"
+"skia/src/sksl/codegen/SkSLMetal*" = "for a GPU"
+"skia/src/sksl/codegen/SkSLNativeShader.h" = "for a GPU"
+"skia/src/sksl/codegen/SkSLSPIRV*" = "for a GPU"
+"skia/src/sksl/codegen/SkSLWGSL*" = "for a GPU"
 spidermonkey = "an engine to compare with"
 test262 = "a suite"
 typescript = "what programs are written with: the front end is of the very end"
+"tc39-temporal/spec/biblio.json" = "where its links to ECMA-402 lead"
+"tzdb/tzdata/*.awk" = "what checks and converts the data"
 uax42 = "how `unicode-xml` is written"
 unicode-tests = "a suite"
 unicode-xml = "another edition of `unicode`, to compare with"
 vite = "what programs are bundled with: the front end is of the very end"
+"wasm-threads/document/threads-luxury-todos.md" = "what its authors mean to do"
+"wasm-*/document" = "WebAssembly's text as the proposal found it, or another proposal's, and nothing of its own; where it has something, that part is a text"
+"wasm-*/proposals" = "proposals that are in WebAssembly's text by now"
+"wasm-*/specification/wasm-latest" = "WebAssembly's source as the proposal found it, and nothing of its own; where it has something, that part is a text"
+"wasm/spectec" = "what the official tool says of the source, to compare with"
+"wasm*/document/core/index.bs" = "the W3C's cover of the same document"
+"wasm*/document/deploy.sh" = "what the documents are built with"
+"wasm*/document/index.html" = "a list of the documents"
+"wasm*/document/util" = "what the documents are built with"
+"wasm*/document/versions" = "earlier releases"
+"wasm*/document/*/conf.py" = "what the documents are built with"
+"wasm*/document/*/index.rst" = "a list of pages"
+"wasm*/document/*/util" = "what the documents are built with"
+"wasm*/specification/wasm-1.0" = "an earlier release"
+"wasm*/specification/wasm-2.0" = "an earlier release"
+"wasm*/specification/wasm-3.0" = "an earlier release"
+"wasm*/specification/*.sh" = "what the documents are built with"
+"wasm*/test" = "a suite"
+"wasm*/document/*/README.md" = "how to build the documents"
+"wasm*/document/README.md" = "how to build the documents"
+"wasm/interpreter" = "a program that runs the text, to compare with"
 webkit = "a browser to compare with"
 wpt = "a suite"
 wuffs = "test vectors"
 wycheproof = "test vectors"
 x509-limbo = "test vectors"
+"xml-stylesheet/xml-stylesheet.xml" = "the source of the page"
 zlib = "test vectors"
 zstd = "test vectors, and a library to compare with"
 

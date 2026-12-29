@@ -47,6 +47,11 @@ impl Unit {
 /// Texts by the names of their inputs, each with its directory.
 pub type Inputs = Vec<(String, PathBuf)>;
 
+/// The line in which a reader says which files of a text it has read, by their paths in it.
+pub fn read_line(text: &str, files: &[String]) -> String {
+    serde_json::json!({"text": text, "read": files}).to_string()
+}
+
 /// The inputs of a command, `--input rfc8032=<directory>` each, and its other arguments.
 pub fn inputs(arguments: &[String]) -> Result<(Inputs, Vec<String>)> {
     let (mut inputs, mut others) = (Vec::new(), Vec::new());

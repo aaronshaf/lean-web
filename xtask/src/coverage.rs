@@ -42,7 +42,11 @@ const SHOWN: usize = 25;
 struct Whose {
     /// Texts by their subsystem: an input, or `<input>/<path>` for a part of it.
     texts: BTreeMap<String, Vec<String>>,
-    /// Inputs that are no texts, each with why.
+    /// Texts that are several parts of an input, `<input>/<name>`, each with their paths in it.
+    #[serde(default)]
+    parts: BTreeMap<String, Vec<String>>,
+    /// Inputs that are no texts, each with why. `<input>/<path>` is a part of one, or of several where the input has a `*`, and an input of which
+    /// parts are texts stands for all the rest of it.
     no_text: BTreeMap<String, String>,
     /// Texts that are left out, each with why.
     left_out: BTreeMap<String, String>,
@@ -59,6 +63,28 @@ struct Whose {
     /// Units of a text that are for another subsystem than the text's own, by that subsystem and the text.
     #[serde(default)]
     units: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+    /// Texts that are another one with changes in it, each with the inputs that have it without them: only the sections count that none of these
+    /// has in the same file.
+    #[serde(default)]
+    copies: BTreeMap<String, Vec<String>>,
+}
+
+/// A part of an input: a directory, a file, or a pattern for some of these.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Part {
+    path: String,
+    /// Whether the line that has it is about several inputs, `wasm*/document`: it says less than one about this input alone.
+    is_of_several: bool,
+}
+
+impl Part {
+    /// How closely it says what a file of the input is: by the characters that it has of its path, and then whether it is a path of this input and
+    /// no pattern.
+    fn closeness(&self, path: &str) -> Option<(usize, bool)> {
+        let stars = self.path.matches('*').count();
+        let is_there = self.path.is_empty() || is_in(path, &self.path);
+        is_there.then(|| (self.path.len() - stars, stars == 0 && !self.is_of_several))
+    }
 }
 
 /// A text of a subsystem.
@@ -69,9 +95,9 @@ struct Text {
     input: String,
     subsystem: String,
     /// Only what is there of the input.
-    part: Option<String>,
-    /// The parts that are texts of their own, for the input as a whole.
-    without: Vec<String>,
+    parts: Vec<Part>,
+    /// The other parts of the input that are named: texts of their own, and what is none.
+    others: Vec<Part>,
     /// That of the input.
     directory: PathBuf,
 }
@@ -79,15 +105,30 @@ struct Text {
 impl Text {
     /// Where its reader finds it.
     fn place(&self) -> PathBuf {
-        match &self.part {
-            Some(part) if !part.contains('*') => self.directory.join(part),
+        match &self.parts[..] {
+            [part] if !part.path.contains('*') && !part.path.is_empty() => self.directory.join(&part.path),
             _ => self.directory.clone(),
         }
     }
 
+    fn is_whole_input(&self) -> bool {
+        self.name == self.input
+    }
+
+    /// How closely it names a file that is in it.
+    fn closeness(&self, path: &str) -> Option<(usize, bool)> {
+        self.parts.iter().filter_map(|part| part.closeness(path)).max()
+    }
+
+    /// Whether a file is this text's: of all the parts that have it, the one that is named most closely has it.
     fn has(&self, path: &str) -> bool {
-        let is_of_another = self.without.iter().any(|part| is_in(path, part));
-        self.part.as_ref().is_none_or(|part| is_in(path, part)) && !is_of_another && !is_beside(path)
+        let is_of_another = |own| self.others.iter().any(|part| part.closeness(path) > Some(own));
+        !is_beside(path) && self.closeness(path).is_some_and(|own| !is_of_another(own))
+    }
+
+    /// The paths of its files, in their order.
+    fn files(&self) -> Result<Vec<String>> {
+        Ok(files(&self.directory)?.into_iter().filter(|path| self.has(path)).collect())
     }
 }
 
@@ -250,6 +291,7 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
     known.has_what_can_be_fetched(|text| {
         args.positional.is_empty() || args.positional.contains(&text.subsystem)
     })?;
+    let no_text = no_text(&known)?;
     let counted = known.count(repo, &|package| of_this_checkout(repo, package))?;
     print!("{}", counted.show(&args.positional, &known.there));
     let set = known.versions.set(DEFAULT_SET)?;
@@ -275,6 +317,10 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
     }
     print!("{}", not_pinned(&counted.rows, &known.about, &known.whose, &args.positional));
     if args.positional.is_empty() {
+        println!("\nWhat is there beside the texts of an input, and why it is none:");
+        for (name, files) in no_text {
+            println!("- {name}, {} files: {}", grouped(files), known.whose.no_text[&name]);
+        }
         println!("\n{}", of_suites(&suites));
     }
     Ok(Verdict::Pass)
@@ -316,7 +362,7 @@ impl Known {
 
     /// The units of every text that is here, each by the program that `reader` starts for a crate.
     fn count(&self, repo: &Repo, reader: &Start<'_>) -> Result<Counted> {
-        let units = read(&self.tree, self.versions.set(DEFAULT_SET)?, &self.there, reader)?;
+        let units = read(&self.tree, self.versions.set(DEFAULT_SET)?, &self.there, &self.whose, reader)?;
         Counted::new(self.rows.clone(), units, &self.there, &self.whose)
             .with_context(|| format!("counting in {}", repo.root.display()))
     }
@@ -404,6 +450,7 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
         repo::output(repo.command("git").args(["rev-parse", "--verify", &commit]))?.trim().to_string();
     let known = Known::of(repo)?;
     known.has_what_can_be_fetched(|_| true)?;
+    no_text(&known)?;
     let messages: Vec<String> =
         commits::since(repo, base)?.into_iter().map(|commit| commit.message).collect();
     let said = Said::read(&messages)?;
@@ -777,30 +824,36 @@ fn whose_is_each(
     whose: &Whose,
 ) -> Result<Vec<Text>> {
     let inputs: BTreeSet<&str> = versions.inputs().map(|(name, _)| name).collect();
-    // By their inputs: the subsystem, and the part that it is.
-    let mut told: BTreeMap<&str, Vec<(&String, Option<&str>)>> = BTreeMap::new();
+    // By their inputs: the subsystem, and the name for what it is of the input.
+    let mut told: BTreeMap<&str, Vec<(&String, Option<&String>)>> = BTreeMap::new();
     for (subsystem, names) in &whose.texts {
         ensure!(rows.iter().any(|row| row.subsystem == *subsystem), "{WHOSE}: the map has no `{subsystem}`");
         for name in names {
-            let (input, part) =
-                name.split_once('/').map_or((&name[..], None), |(input, part)| (input, Some(part)));
+            let (input, part) = name.split_once('/').unwrap_or((name, ""));
             ensure!(inputs.contains(input), "{WHOSE}: external.toml has no `{input}`");
+            let part = (!part.is_empty()).then_some(name);
             let own = told.entry(input).or_default();
             ensure!(own.iter().all(|(_, other)| *other != part), "{WHOSE}: `{name}` is there twice");
             own.push((subsystem, part));
         }
     }
-    let reasons = whose.no_text.iter().chain(&whose.left_out);
-    for (name, why) in reasons.clone().chain(&whose.not_pinned).chain(&whose.held) {
+    for (name, why) in whose.reasons() {
         ensure!(!why.trim().is_empty(), "{WHOSE}: `{name}` has no reason");
     }
-    for (name, _) in reasons {
-        ensure!(inputs.contains(&name[..]), "{WHOSE}: external.toml has no `{name}`");
-        ensure!(
-            !whose.no_text.contains_key(name) || !told.contains_key(&name[..]),
-            "{WHOSE}: `{name}` is there twice"
-        );
+    for (name, parts) in &whose.parts {
+        let is_named = whose.texts.values().flatten().any(|text| text == name);
+        ensure!(is_named && name.contains('/'), "{WHOSE}: `{name}` has parts, and is no text of a subsystem");
+        ensure!(!parts.is_empty(), "{WHOSE}: `{name}` has no parts");
     }
+    for name in whose.no_text.keys().chain(whose.left_out.keys()) {
+        let (input, part) = name.split_once('/').unwrap_or((name, ""));
+        let is_one =
+            inputs.iter().any(|own| matches(input, own)) && (!part.is_empty() || !input.contains('*'));
+        ensure!(is_one, "{WHOSE}: external.toml has no `{input}`");
+        let is_told = whose.texts.values().flatten().any(|text| text == name);
+        ensure!(!whose.no_text.contains_key(name) || !is_told, "{WHOSE}: `{name}` is there twice");
+    }
+    let is_no_text = |name: &str| whose.no_text.contains_key(name) && !told.contains_key(name);
     let named_by = |name: &str, has_scope: bool| -> BTreeSet<&String> {
         let names = |spec: &u16| {
             about.get(spec).is_some_and(|about| about.has_scope == has_scope && about.inputs.contains(name))
@@ -808,10 +861,10 @@ fn whose_is_each(
         rows.iter().filter(|row| row.specs.iter().any(names)).map(|row| &row.subsystem).collect()
     };
     let (mut found, mut open) = (Vec::new(), Vec::new());
-    for (name, input) in versions.inputs().filter(|(name, _)| !whose.no_text.contains_key(*name)) {
+    for (name, input) in versions.inputs().filter(|(name, _)| !is_no_text(name)) {
         let is_text =
             input.used_by.iter().any(|by| by == "gen" || by == "coverage") || input.read_by.is_some();
-        let named: Vec<(String, Option<&str>)> = match told.get(name) {
+        let named: Vec<(String, Option<&String>)> = match told.get(name) {
             Some(own) => own.iter().map(|(subsystem, part)| (subsystem.to_string(), *part)).collect(),
             // What suites read can be a text all the same.
             None if !is_text => {
@@ -834,22 +887,126 @@ fn whose_is_each(
         let version = set.version(name)?;
         // One that is not here is named.
         let directory = versions.if_there(name, version)?.unwrap_or(versions.directory(name, version));
-        let parts: Vec<String> = named.iter().filter_map(|(_, part)| part.map(str::to_string)).collect();
-        found.extend(named.iter().map(|(subsystem, part)| Text {
-            name: part.map_or(name.to_string(), |part| format!("{name}/{part}")),
-            input: name.to_string(),
-            subsystem: subsystem.clone(),
-            part: part.map(str::to_string),
-            without: if part.is_none() { parts.clone() } else { Vec::new() },
-            directory: directory.clone(),
-        }));
+        let parts_of = |text: Option<&String>| -> Vec<Part> {
+            let of = |path: &str| Part { path: path.to_string(), is_of_several: false };
+            let path = text.and_then(|text| text.split_once('/')).map_or("", |(_, path)| path);
+            match text.and_then(|text| whose.parts.get(text)) {
+                Some(paths) => paths.iter().map(|path| of(path)).collect(),
+                None => vec![of(path)],
+            }
+        };
+        for (i, (subsystem, text)) in named.iter().enumerate() {
+            let others = named.iter().enumerate().filter(|(j, _)| *j != i);
+            let others = others.flat_map(|(_, (_, other))| parts_of(*other));
+            found.push(Text {
+                name: text.map_or(name, |text| text).to_string(),
+                input: name.to_string(),
+                subsystem: subsystem.clone(),
+                parts: parts_of(*text),
+                others: others.chain(whose.none_of(name).map(|(_, part)| part)).collect(),
+                directory: directory.clone(),
+            });
+        }
     }
     ensure!(
         open.is_empty(),
         "{WHOSE} has to say whose these texts are, for no spec names them or several do: {}",
         open.join(", ")
     );
+    for name in whose.no_text.keys().filter(|name| name.contains('/')) {
+        let has_texts = found.iter().any(|text| part_for(name, &text.input).is_some());
+        ensure!(has_texts, "{WHOSE}: `{name}` is no text, and neither is all the rest of its input");
+    }
+    check_copies(&whose.copies, &found, &inputs)?;
     Ok(found)
+}
+
+/// What a line of `xtask/coverage.toml` says of an input: `document/core` for `wasm*/document/core`, and nothing more for the whole input.
+fn part_for<'a>(name: &'a str, input: &str) -> Option<&'a str> {
+    let (own, part) = name.split_once('/').unwrap_or((name, ""));
+    matches(own, input).then_some(part)
+}
+
+/// What a text is a copy of is an input, and no two are copies of each other: what both of them have would count for neither.
+fn check_copies(
+    copies: &BTreeMap<String, Vec<String>>,
+    texts: &[Text],
+    inputs: &BTreeSet<&str>,
+) -> Result<()> {
+    let mut open: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (name, of) in copies {
+        let text = texts.iter().find(|text| text.name == *name);
+        let text =
+            text.with_context(|| format!("{WHOSE}: no text is called `{name}`, which is said to be a copy"))?;
+        if let Some(other) = of.iter().find(|input| !inputs.contains(&input[..]) || **input == text.input) {
+            bail!("{WHOSE}: `{name}` cannot be a copy of `{other}`");
+        }
+        ensure!(!of.is_empty(), "{WHOSE}: `{name}` is a copy of nothing");
+        // The same part of the others.
+        let path = &name[text.input.len()..];
+        open.insert(name.clone(), of.iter().map(|input| format!("{input}{path}")).collect());
+    }
+    while let Some(name) = open.iter().find(|(_, of)| of.iter().all(|other| !open.contains_key(other))) {
+        let name = name.0.clone();
+        open.remove(&name);
+    }
+    let names: Vec<&str> = open.keys().map(String::as_str).collect();
+    ensure!(open.is_empty(), "{WHOSE}: these are copies of each other: {}", names.join(", "));
+    Ok(())
+}
+
+/// The lines of `[no-text]` about inputs that have texts too, each with how many files it is about. Every file of an input is in one text, or in
+/// one such line: nothing that is pinned falls out of the count without a word.
+fn no_text(known: &Known) -> Result<Vec<(String, usize)>> {
+    let (whose, mut wrong) = (&known.whose, Vec::new());
+    let mut found: BTreeMap<&String, usize> = BTreeMap::new();
+    let mut of_input: BTreeMap<&String, Vec<&Text>> = BTreeMap::new();
+    for text in &known.there {
+        of_input.entry(&text.input).or_default().push(text);
+    }
+    for (input, texts) in of_input {
+        let lines: Vec<(&String, Part)> = whose.none_of(input).collect();
+        for (name, _) in &lines {
+            found.entry(name).or_default();
+        }
+        if texts.iter().any(|text| text.is_whole_input()) && lines.is_empty() {
+            continue;
+        }
+        let mut lost = Vec::new();
+        let mut twice: BTreeMap<[&String; 2], Vec<String>> = BTreeMap::new();
+        for path in files(&texts[0].directory)?.into_iter().filter(|path| !is_beside(path)) {
+            let of_texts = texts.iter().filter_map(|text| Some((text.closeness(&path)?, &text.name)));
+            let of_lines = lines.iter().filter_map(|(name, part)| Some((part.closeness(&path)?, *name)));
+            let all: Vec<_> = of_texts.chain(of_lines).collect();
+            let closest = all.iter().map(|(close, _)| *close).max();
+            let mut have = all.iter().filter(|(close, _)| Some(*close) == closest).map(|(_, name)| *name);
+            match (have.next(), have.next()) {
+                (None, _) => lost.push(path),
+                (Some(one), Some(other)) => twice.entry([one, other]).or_default().push(path),
+                (Some(one), None) => *found.entry(one).or_default() += 1,
+            }
+        }
+        let some = |files: &[String]| files[..files.len().min(4)].join(", ");
+        for ([one, other], files) in &twice {
+            let count = grouped(files.len());
+            wrong
+                .push(format!("{count} files of `{input}` are in `{one}` and in `{other}`: {}", some(files)));
+        }
+        if !lost.is_empty() {
+            let count = grouped(lost.len());
+            wrong.push(format!(
+                "{count} files of `{input}` are in no text, and no line says why: {}",
+                some(&lost)
+            ));
+        }
+    }
+    // What is about an input that is not here can have its files there.
+    let is_whole = |name: &str| known.gone.iter().all(|text| part_for(name, &text.input).is_none());
+    let empty = found.iter().filter(|(name, files)| **files == 0 && is_whole(name));
+    wrong.extend(empty.map(|(name, _)| format!("`{name}` has no file")));
+    ensure!(wrong.is_empty(), "{WHOSE}: {}", wrong.join("; "));
+    let lines = found.into_iter().filter(|(name, _)| whose.no_text.contains_key(*name));
+    Ok(lines.map(|(name, files)| (name.clone(), files)).collect())
 }
 
 /// A crate that counts units.
@@ -875,7 +1032,7 @@ fn readers<'a>(
             (0..readers.len()).filter(|i| readers[*i].counts.inputs.contains(&text.name)).collect();
         // Who reads all of a kind reads a whole input, never a part of one.
         if own.is_empty()
-            && text.part.is_none()
+            && text.is_whole_input()
             && readers.iter().any(|reader| !reader.counts.every.is_empty())
         {
             let names = files(text)?;
@@ -911,16 +1068,19 @@ fn matches(pattern: &str, name: &str) -> bool {
 }
 
 /// The units of every text: from its reader, or else its sections.
-fn read(tree: &Tree, set: VersionSet<'_>, texts: &[Text], start: &Start<'_>) -> Result<Vec<Unit>> {
+fn read(
+    tree: &Tree,
+    set: VersionSet<'_>,
+    texts: &[Text],
+    whose: &Whose,
+    start: &Start<'_>,
+) -> Result<Vec<Unit>> {
     let all: Vec<Reader> = layout::all_crates(tree)?
         .into_iter()
         .filter_map(|own| Some(Reader { package: own.name, counts: own.metadata.coverage? }))
         .collect();
-    let files = |text: &Text| {
-        let own = files(&text.directory)?.into_iter().filter(|path| text.has(path));
-        Ok(own.map(|path| last(&path).to_string()).collect())
-    };
-    let (of_each, mut unread) = readers(&all, texts, files)?;
+    let names = |text: &Text| Ok(text.files()?.iter().map(|path| last(path).to_string()).collect());
+    let (of_each, unread) = readers(&all, texts, names)?;
     let of_each: Vec<_> = of_each.into_iter().filter(|(_, own)| !own.is_empty()).collect();
     let all_lines: Vec<Result<String>> = std::thread::scope(|scope| {
         let mut asked = Vec::new();
@@ -930,27 +1090,87 @@ fn read(tree: &Tree, set: VersionSet<'_>, texts: &[Text], start: &Start<'_>) -> 
         asked.into_iter().map(|reader| reader.join().expect("no thread panicked")).collect()
     });
     let mut units = Vec::new();
+    let copied = |text: &Text| -> Result<Vec<PathBuf>> {
+        let of = whose.copies.get(&text.name).into_iter().flatten();
+        of.map(|input| set.directory(input)).collect()
+    };
+    for text in unread {
+        units.extend(sections(text, &text.files()?, &copied(text)?)?);
+    }
     for ((Reader { package, .. }, own), lines) in of_each.into_iter().zip(all_lines) {
         let lines = lines.with_context(|| format!("{package} counts its texts"))?;
-        let of_reader: Vec<Unit> = lines
-            .lines()
-            .map(|line| serde_json::from_str(line).with_context(|| format!("{package} prints `{line}`")))
-            .collect::<Result<_>>()?;
-        if let Some(unit) = of_reader.iter().find(|unit| unit.kind.is_none() && unit.excluded.is_none()) {
-            bail!("{package} does not say what kind of unit `{}` of {} is", unit.unit, unit.text);
+        let (mut of_reader, read) = said(package, &own, &lines)?;
+        for text in own {
+            let left = left_of(package, text, read.get(&text.name))?;
+            if !left.is_empty() {
+                of_reader.extend(sections(text, &left, &copied(text)?)?);
+            }
         }
-        let read: BTreeSet<&str> = of_reader.iter().map(|unit| unit.text.as_str()).collect();
-        if let Some(other) = read.iter().find(|name| own.iter().all(|text| text.name != **name)) {
-            bail!("{package} counts `{other}`, which it was not given");
-        }
-        // It may be of the right kind, and written in a way that the crate does not know yet.
-        unread.extend(own.iter().filter(|text| !read.contains(&text.name[..])));
         units.extend(of_reader);
     }
-    for text in unread {
-        units.extend(sections(text)?);
-    }
     Ok(units)
+}
+
+/// The files of a text that its reader has not read. A text can be of the right kind, and written in a way that the crate does not know yet:
+/// then it has read none.
+fn left_of(package: &str, text: &Text, read: Option<&Vec<String>>) -> Result<Vec<String>> {
+    let mut left = text.files()?;
+    for path in read.into_iter().flatten() {
+        let at = left.iter().position(|own| own == path);
+        let at = at.with_context(|| {
+            format!(
+                "{package} says that it has read `{path}` of {}, which is no file of that text",
+                text.name
+            )
+        })?;
+        left.remove(at);
+    }
+    Ok(left)
+}
+
+/// The files of a text that its reader has read: it prints a line of these beside those of the units.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Read {
+    text: String,
+    read: Vec<String>,
+}
+
+/// The files of each text that its reader has read.
+type AllRead = BTreeMap<String, Vec<String>>;
+
+/// What a reader has printed: the units of its texts, and which files of each it has read.
+fn said(package: &str, own: &[&Text], lines: &str) -> Result<(Vec<Unit>, AllRead)> {
+    let (mut units, mut read) = (Vec::<Unit>::new(), BTreeMap::new());
+    for line in lines.lines() {
+        let context = || format!("{package} prints `{line}`");
+        let value: serde_json::Value = serde_json::from_str(line).with_context(context)?;
+        if value.get("read").is_none() {
+            units.push(serde_json::from_value(value).with_context(context)?);
+            continue;
+        }
+        let Read { text, read: files } = serde_json::from_value(value).with_context(context)?;
+        ensure!(
+            read.insert(text.clone(), files).is_none(),
+            "{package} says twice what it has read of {text}"
+        );
+    }
+    if let Some(unit) = units.iter().find(|unit| unit.kind.is_none() && unit.excluded.is_none()) {
+        bail!("{package} does not say what kind of unit `{}` of {} is", unit.unit, unit.text);
+    }
+    let counted: BTreeSet<&str> = units.iter().map(|unit| unit.text.as_str()).collect();
+    let named = counted.iter().copied().chain(read.keys().map(String::as_str));
+    if let Some(other) = named.into_iter().find(|name| own.iter().all(|text| text.name != **name)) {
+        bail!("{package} counts `{other}`, which it was not given");
+    }
+    // What it does not say, nobody would miss: files that it leaves out, or a text in which it finds nothing.
+    if let Some(silent) = counted.iter().find(|name| !read.contains_key(**name)) {
+        bail!("{package} does not say which files of {silent} it has read");
+    }
+    if let Some(empty) = read.keys().find(|name| !counted.contains(&name[..])) {
+        bail!("{package} has read {empty}, and finds nothing in it");
+    }
+    Ok((units, read))
 }
 
 /// What a reader prints about its texts.
@@ -990,62 +1210,133 @@ fn last(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
 }
 
-/// A text by the headings that are in it, for one that no crate reads: a unit for each, or one for a whole file that has none.
-fn sections(text: &Text) -> Result<Vec<Unit>> {
-    let mut units: Vec<Unit> = Vec::new();
-    let mut names: BTreeMap<String, usize> = BTreeMap::new();
-    for path in files(&text.directory)?.into_iter().filter(|path| text.has(path)) {
-        let bytes = std::fs::read(text.directory.join(&path)).with_context(|| format!("reading {path}"))?;
-        let (reader, found) = headings(&path, &String::from_utf8_lossy(&bytes));
-        let found = if found.is_empty() { vec![String::new()] } else { found };
-        for heading in found {
-            let name = if heading.is_empty() { path.clone() } else { format!("{path}: {heading}") };
-            let times = names.entry(name.clone()).or_default();
+/// Sections, by their file and their name, each with what has to read it and its words.
+type Sections = BTreeMap<(String, String), (&'static str, Vec<String>)>;
+
+/// Every section of these files of a directory. The second one of a name is another one.
+fn sections_of(directory: &Path, files: &[String]) -> Result<Sections> {
+    let mut all = Sections::new();
+    for path in files {
+        let bytes = std::fs::read(directory.join(path)).with_context(|| format!("reading {path}"))?;
+        let (reader, found) = cut(path, &String::from_utf8_lossy(&bytes));
+        let mut names: BTreeMap<String, usize> = BTreeMap::new();
+        for (heading, words) in found {
+            let times = names.entry(heading.clone()).or_default();
             *times += 1;
-            units.push(Unit {
-                text: text.name.clone(),
-                unit: if *times == 1 { name } else { format!("{name} ({times})") },
-                kind: None,
-                waits: vec![format!("a reader of {reader}")],
-                uses: Vec::new(),
-                excluded: None,
-                subsystem: None,
-            });
+            let name = if *times == 1 { heading } else { format!("{heading} ({times})") };
+            all.insert((path.clone(), name), (reader, words));
         }
+    }
+    Ok(all)
+}
+
+/// These files of a text by their headings, for what no crate reads: a unit for each, or one for a whole file that has none. Of a copy, only what
+/// it changes: a section that none of the others has in the same file, word for word, and one that all of them have there and it has not.
+fn sections(text: &Text, files: &[String], copied: &[PathBuf]) -> Result<Vec<Unit>> {
+    let unit = |path: &str, heading: &str, reader: &str| Unit {
+        text: text.name.clone(),
+        unit: if heading.is_empty() { path.to_string() } else { format!("{path}: {heading}") },
+        kind: None,
+        waits: vec![format!("a reader of {reader}")],
+        uses: Vec::new(),
+        excluded: None,
+        subsystem: None,
+    };
+    let own = sections_of(&text.directory, files)?;
+    let mut others = Vec::new();
+    for directory in copied {
+        let there: Vec<String> = self::files(directory)?.into_iter().filter(|path| text.has(path)).collect();
+        let shown = directory.display();
+        ensure!(!there.is_empty(), "{} is no copy of {shown}, which has none of its files", text.name);
+        others.push(sections_of(directory, &there)?);
+    }
+    let has_words = |path: &String, words: &Vec<String>| {
+        others.iter().flatten().any(|((other, _), (_, there))| other == path && there == words)
+    };
+    let changed = own.iter().filter(|((path, _), (_, words))| !has_words(path, words));
+    let mut units: Vec<Unit> =
+        changed.map(|((path, heading), (reader, _))| unit(path, heading, reader)).collect();
+    if let Some((first, rest)) = others.split_first() {
+        let is_gone = |name: &(String, String)| {
+            !own.contains_key(name) && rest.iter().all(|other| other.contains_key(name))
+        };
+        let gone = first.iter().filter(|(name, _)| is_gone(name));
+        units.extend(gone.map(|((path, heading), (reader, _))| {
+            unit(path, format!("{heading}, which it takes out").trim_start_matches(", "), reader)
+        }));
     }
     ensure!(!units.is_empty(), "nothing of {} is a text", text.name);
     Ok(units)
 }
 
-/// Whether a file is in a part of an input: a directory, a file, or a pattern.
+/// Whether a file is in a part of an input: a directory, a file, or a pattern for some of these.
 fn is_in(path: &str, part: &str) -> bool {
     match part.contains('*') {
-        true => matches(part, path),
+        true => matches(part, path) || matches(&format!("{part}/*"), path),
         false => path.strip_prefix(part).is_some_and(|rest| rest.is_empty() || rest.starts_with('/')),
     }
 }
 
-/// Whether a file is beside a text: its license, what a repository says of itself, its pictures, and what a page is shown with.
+/// Whether a file is beside a text: its license, what a repository says of itself and is built with, its pictures, and what a page is shown with.
 fn is_beside(path: &str) -> bool {
     let name = last(path).to_lowercase();
-    let is_license =
-        ["license", "copying", "notice", "patents", "."].iter().any(|start| name.starts_with(start));
+    // `LICENSE-MIT` too.
+    let is_license = ["license", "copying", "notice", "patents"]
+        .iter()
+        .any(|start| name.strip_prefix(start).is_some_and(|rest| !rest.starts_with(char::is_alphanumeric)));
+    let says = ["authors", "owners", "contributing", "code_of_conduct", "security"];
+    let is_of_repository = says.contains(&name.split('.').next().unwrap_or_default());
+    let builds = [
+        "makefile",
+        "make.bat",
+        "build.bazel",
+        "build.gn",
+        "cargo.toml",
+        "package.json",
+        "package-lock.json",
+    ];
     let extension = name.rsplit_once('.').map_or("", |(_, extension)| extension);
     let is_shown = ["png", "jpg", "jpeg", "gif", "svg", "css", "js", "ico", "woff", "woff2", "ttf"];
-    is_license || path.to_lowercase().starts_with("readme") || is_shown.contains(&extension)
+    let is_hidden = path.split('/').any(|name| name.starts_with('.'));
+    let is_readme = path.to_lowercase().starts_with("readme");
+    is_license
+        || is_of_repository
+        || is_hidden
+        || is_readme
+        || builds.contains(&&name[..])
+        || is_shown.contains(&extension)
 }
 
-/// What has to read such a file, and the headings that it has.
-fn headings(path: &str, text: &str) -> (&'static str, Vec<String>) {
+/// What has to read such a file, and its sections: each heading, and the words from there to the next one. What stands before the first one
+/// belongs to that.
+type Cut = (&'static str, Vec<(String, Vec<String>)>);
+
+fn cut(path: &str, text: &str) -> Cut {
     let extension = last(path).rsplit_once('.').map_or("", |(_, extension)| extension);
-    match extension {
-        "html" | "htm" | "emu" => ("pages like this", in_order(of_tags(&without_code(text)))),
-        "bs" | "md" => ("sources like this", in_order(of_source(text))),
+    let (reader, mut found) = match extension {
+        "html" | "htm" | "emu" => ("pages like this", of_tags(&without_code(text))),
+        "bs" | "md" => ("sources like this", of_source(text)),
+        "rst" => ("reStructuredText", of_underlines(text)),
+        "spectec" => ("SpecTec", of_definitions(text)),
         "txt" => ("plain texts like this", of_numbers(text)),
         "pdf" => ("PDFs", Vec::new()),
         "c" | "cc" | "cpp" | "h" | "hpp" => ("C++", Vec::new()),
         _ => ("data like this", Vec::new()),
+    };
+    found.sort();
+    match found.first_mut() {
+        Some((at, _)) => *at = 0,
+        None => found.push((0, String::new())),
     }
+    let ends = found.iter().skip(1).map(|(at, _)| *at).chain([text.len()]).collect::<Vec<_>>();
+    let words = |from: usize, to: usize| -> Vec<String> {
+        String::from_utf8_lossy(&text.as_bytes()[from.min(to)..to])
+            .split_whitespace()
+            .map(str::to_string)
+            .collect()
+    };
+    let sections = found.iter().zip(ends).map(|((at, heading), end)| (heading.clone(), words(*at, end)));
+    (reader, sections.collect())
 }
 
 /// Where a tag ends: its `>` that is in no quotation marks.
@@ -1060,11 +1351,6 @@ fn end_of_tag(text: &str) -> Option<usize> {
         }
         None
     })
-}
-
-fn in_order(mut found: Vec<(usize, String)>) -> Vec<String> {
-    found.sort();
-    found.into_iter().map(|(_, heading)| heading).collect()
 }
 
 /// A page with spaces for its comments, scripts and styles.
@@ -1117,59 +1403,98 @@ fn of_tags(page: &str) -> Vec<(usize, String)> {
     found
 }
 
+/// The lines of a text, each with where it begins.
+fn numbered(text: &str) -> Vec<(usize, &str)> {
+    text.split_inclusive('\n').map(|line| (line.as_ptr() as usize - text.as_ptr() as usize, line)).collect()
+}
+
 /// The headings of a source: `## Memory`, a line with `===` or `---` below it, and those of HTML. What stands before the text between
 /// two `---`, and code, have none.
 fn of_source(source: &str) -> Vec<(usize, String)> {
-    let lines: Vec<&str> = source.lines().collect();
-    let is_line = |line: &&str| line.trim() == "---";
+    let lines = numbered(source);
+    let is_line = |(_, line): &(usize, &str)| line.trim() == "---";
     let mut start = 0;
     if lines.first().is_some_and(is_line) {
         start = lines.iter().skip(1).position(is_line).map_or(0, |end| end + 2);
     }
     let mut found = Vec::new();
+    // The source with spaces for all that is no prose, so that every place is as it was.
     let mut prose = String::new();
     let mut is_code = false;
-    for (i, line) in lines.iter().enumerate().skip(start) {
+    for (i, (at, line)) in lines.iter().enumerate() {
         let trimmed = line.trim();
-        if trimmed.starts_with("```") {
-            is_code = !is_code;
-        }
-        if is_code || trimmed.starts_with("```") {
-            continue;
-        }
+        let is_mark = i >= start && trimmed.starts_with("```");
+        is_code ^= is_mark;
         let marks = trimmed.bytes().take_while(|byte| *byte == b'#').count();
-        let below = lines.get(i + 1).map_or("", |line| line.trim());
+        let below = lines.get(i + 1).map_or("", |(_, line)| line.trim());
         let is_underlined =
             below.len() >= 3 && (below.bytes().all(|b| b == b'=') || below.bytes().all(|b| b == b'-'));
-        let is_alone = i == start || lines[i - 1].trim().is_empty();
-        let heading = if (1..=6).contains(&marks) && trimmed[marks..].starts_with(' ') {
+        let is_alone = i == start || i > start && lines[i - 1].1.trim().is_empty();
+        let heading = if i < start || is_code || is_mark {
+            None
+        } else if (1..=6).contains(&marks) && trimmed[marks..].starts_with(' ') {
             Some(&trimmed[marks..])
         } else {
             let is_text = trimmed.starts_with(char::is_alphanumeric) && !trimmed.contains('|');
             (is_underlined && is_alone && is_text).then_some(trimmed)
         };
-        match heading {
-            // `## Memory ## {#memory}`
-            Some(heading) => {
-                let heading = heading.split(" {#").next().unwrap_or_default();
-                found.push((prose.len(), heading.trim().trim_end_matches('#').trim().to_string()));
-            }
-            None => prose.push_str(line),
+        // `## Memory ## {#memory}`
+        if let Some(heading) = heading {
+            let heading = heading.split(" {#").next().unwrap_or_default();
+            found.push((*at, heading.trim().trim_end_matches('#').trim().to_string()));
         }
-        prose.push('\n');
+        match i >= start && !is_code && !is_mark && heading.is_none() {
+            true => prose.push_str(line),
+            false => prose.extend(line.bytes().map(|byte| if byte == b'\n' { '\n' } else { ' ' })),
+        }
     }
     found.extend(of_tags(&without_code(&prose)));
     found
 }
 
+/// The headings of reStructuredText: a line with another one of the same sign below it that is not much shorter.
+fn of_underlines(source: &str) -> Vec<(usize, String)> {
+    let is_line = |line: &str| {
+        let mut signs = line.trim().bytes();
+        let first = signs.next();
+        first.is_some_and(|sign| sign.is_ascii_punctuation()) && signs.all(|sign| Some(sign) == first)
+    };
+    let lines = numbered(source);
+    let headings = lines.windows(2).enumerate().filter(|(i, two)| {
+        let (title, below) = (two[0].1.trim_end(), two[1].1.trim_end());
+        let is_alone = *i == 0 || lines[i - 1].1.trim().is_empty() || is_line(lines[i - 1].1);
+        let is_title = !title.is_empty() && !title.starts_with(' ') && !is_line(title);
+        is_title && is_alone && is_line(below) && below.len() >= 3 && below.len() + 2 >= title.chars().count()
+    });
+    headings.map(|(_, two)| (two[0].0, two[0].1.trim().to_string())).collect()
+}
+
+/// The definitions of a SpecTec source, each by its first words: `relation Expr_ok`, `rule Step/block`. Those of one name in a row are one.
+fn of_definitions(source: &str) -> Vec<(usize, String)> {
+    let words = ["syntax", "def", "relation", "rule", "rulegroup", "grammar", "var"];
+    let mut found: Vec<(usize, String)> = Vec::new();
+    for (at, line) in numbered(source) {
+        let Some((word, rest)) = line.split_once(' ').filter(|(word, _)| words.contains(word)) else {
+            continue;
+        };
+        let name = rest.trim_start().split(|c: char| c.is_whitespace() || c == '(' || c == ':').next();
+        let name = format!("{word} {}", name.unwrap_or_default());
+        if found.last().is_none_or(|(_, last)| *last != name) {
+            found.push((at, name));
+        }
+    }
+    found
+}
+
 /// The numbered headings of a plain text, `3.1. Blocks`: a line by itself. Those of a table of contents and the items of a list have
 /// others beside them.
-fn of_numbers(text: &str) -> Vec<String> {
-    let lines: Vec<&str> = text.lines().map(str::trim).collect();
-    let is_empty = |at: Option<usize>| at.and_then(|at| lines.get(at)).is_none_or(|line| line.is_empty());
+fn of_numbers(text: &str) -> Vec<(usize, String)> {
+    let lines = numbered(text);
+    let is_empty =
+        |at: Option<usize>| at.and_then(|at| lines.get(at)).is_none_or(|(_, line)| line.trim().is_empty());
     let mut found = Vec::new();
-    for (i, line) in lines.iter().enumerate() {
-        let Some((number, title)) = line.split_once(' ') else { continue };
+    for (i, (at, line)) in lines.iter().enumerate() {
+        let Some((number, title)) = line.trim().split_once(' ') else { continue };
         let is_number = number.starts_with(|c: char| c.is_ascii_digit())
             && number.contains('.')
             && number.split('.').all(|part| part.len() < 3 && part.bytes().all(|byte| byte.is_ascii_digit()));
@@ -1179,7 +1504,7 @@ fn of_numbers(text: &str) -> Vec<String> {
             && is_empty(i.checked_sub(1))
             && is_empty(Some(i + 1))
         {
-            found.push(format!("{} {title}", number.trim_end_matches('.')));
+            found.push((*at, format!("{} {title}", number.trim_end_matches('.'))));
         }
     }
     found
@@ -1379,7 +1704,7 @@ impl Counted {
             texts.iter().filter(|text| self.unread.contains(&text.name) && is_named(&text.subsystem));
         let _ = writeln!(
             out,
-            "\n{} of {} texts have no reader yet: each of their sections is a unit, and a file without any is one.",
+            "\n{} of {} texts have files that no crate reads yet: each of their sections is a unit, and a file without any is one.",
             unread.count(),
             texts.iter().filter(|text| is_named(&text.subsystem)).count()
         );
@@ -1542,6 +1867,19 @@ fn expected(repo: &Repo, known: &Known, set: VersionSet<'_>, named: &[String]) -
 }
 
 impl Whose {
+    /// Everything that has to say why.
+    fn reasons(&self) -> impl Iterator<Item = (&String, &String)> {
+        self.no_text.iter().chain(&self.left_out).chain(&self.not_pinned).chain(&self.held)
+    }
+
+    /// What is no text of an input: each line, with the part that it is about.
+    fn none_of(&self, input: &str) -> impl Iterator<Item = (&String, Part)> {
+        self.no_text.keys().filter_map(move |name| {
+            let is_of_several = name.split('/').next() != Some(input);
+            Some((name, Part { path: part_for(name, input)?.to_string(), is_of_several }))
+        })
+    }
+
     /// Whether nothing says why this text is not pinned.
     fn has_no_reason(&self, title: &str) -> bool {
         !self.not_pinned.contains_key(title) && !self.held.contains_key(title)
@@ -1778,13 +2116,17 @@ mod tests {
         vec![row("Shapes", 1), row("Words", 2), row("Nothing yet", 3)]
     }
 
+    fn part(path: &str) -> Part {
+        Part { path: path.to_string(), is_of_several: false }
+    }
+
     fn text(name: &str, subsystem: &str) -> Text {
         Text {
             name: name.into(),
             input: name.into(),
             subsystem: subsystem.into(),
-            part: None,
-            without: Vec::new(),
+            parts: vec![part("")],
+            others: Vec::new(),
             directory: PathBuf::new(),
         }
     }
@@ -2396,15 +2738,21 @@ mod tests {
         let about: BTreeMap<u16, texts::About> =
             [(1, about(true, &["one"])), (2, about(true, &["two"])), (3, about(false, &["one", "two"]))]
                 .into();
-        let of = |whose: &str| -> Result<Vec<(String, String, Option<String>)>> {
+        let of = |whose: &str| -> Result<Vec<(String, String, Vec<String>)>> {
             let whose: Whose = toml::from_str(whose)?;
             let set = versions.set("latest")?;
             let texts = whose_is_each(&rows(), &about, &versions, set, &whose)?;
-            Ok(texts.into_iter().map(|text| (text.name, text.subsystem, text.part)).collect())
+            let paths = |text: &Text| {
+                text.parts.iter().map(|part| part.path.clone()).filter(|path| !path.is_empty()).collect()
+            };
+            Ok(texts
+                .into_iter()
+                .map(|text| (text.name.clone(), text.subsystem.clone(), paths(&text)))
+                .collect())
         };
         let empty = "[no-text]\n[left-out]\n[not-pinned]\n";
-        let row = |name: &str, subsystem: &str, part: Option<&str>| {
-            (name.to_string(), subsystem.to_string(), part.map(str::to_string))
+        let row = |name: &str, subsystem: &str, parts: &[&str]| {
+            (name.to_string(), subsystem.to_string(), parts.iter().map(|part| part.to_string()).collect())
         };
         // `three` is named by no spec, and what only a suite reads can be a text too.
         let error = of(&format!("[texts]\n{empty}")).unwrap_err().to_string();
@@ -2415,23 +2763,63 @@ mod tests {
         assert_eq!(
             found.unwrap(),
             [
-                row("one", "Words", None),
-                row("suite", "Shapes", None),
-                row("three/a/b", "Shapes", Some("a/b")),
-                row("three", "Words", None),
-                row("two", "Words", None)
+                row("one", "Words", &[]),
+                row("suite", "Shapes", &[]),
+                row("three/a/b", "Shapes", &["a/b"]),
+                row("three", "Words", &[]),
+                row("two", "Words", &[])
+            ]
+        );
+        // Of `three` and of `suite` only parts are texts, one of them under a name for several, and the rest is none.
+        let parts = "[texts]\n\"Shapes\" = [\"three/drawing\", \"suite/doc\"]\n[parts]\n\"three/drawing\" = [\"a\", \"b/*.h\"]\n\
+                     [no-text]\nthree = \"tools\"\n\"s*/doc/old\" = \"it is old\"\nsuite = \"tests\"\n[left-out]\n[not-pinned]\n";
+        assert_eq!(
+            of(parts).unwrap(),
+            [
+                row("one", "Shapes", &[]),
+                row("suite/doc", "Shapes", &["doc"]),
+                row("three/drawing", "Shapes", &["a", "b/*.h"]),
+                row("two", "Words", &[])
             ]
         );
         let lists = "[no-text]\nsuite = \"tests\"\nthree = \"it is a list\"\n";
         let without = of(&format!("[texts]\n[left-out]\n[not-pinned]\n{lists}")).unwrap();
-        assert_eq!(without, [row("one", "Shapes", None), row("two", "Words", None)]);
+        assert_eq!(without, [row("one", "Shapes", &[]), row("two", "Words", &[])]);
         for (wrong, why) in [
             ("[texts]\n\"Sounds\" = [\"three\"]\n", "the map has no `Sounds`"),
             ("[texts]\n\"Shapes\" = [\"four\"]\n", "external.toml has no `four`"),
             ("[texts]\n\"Shapes\" = [\"three\"]\n\"Words\" = [\"three\"]\n", "`three` is there twice"),
             ("[texts]\n\"Words\" = [\"three/a\", \"three/a\"]\n", "`three/a` is there twice"),
+            ("[texts]\n[parts]\n\"three/a\" = [\"b\"]\n", "`three/a` has parts, and is no text"),
+            ("[texts]\n\"Words\" = [\"three/a\"]\n[parts]\n\"three/a\" = []\n", "`three/a` has no parts"),
+            (
+                "[copies]\n\"one\" = [\"two\"]\n\"two\" = [\"one\"]\n[texts]\n",
+                "are copies of each other: one, two",
+            ),
+            ("[copies]\n\"one\" = [\"one\"]\n[texts]\n", "`one` cannot be a copy of `one`"),
+            ("[copies]\n\"one\" = [\"four\"]\n[texts]\n", "`one` cannot be a copy of `four`"),
+            ("[copies]\n\"four\" = [\"one\"]\n[texts]\n", "no text is called `four`"),
         ] {
-            let error = of(&format!("{wrong}{empty}")).unwrap_err().to_string();
+            let rest = if wrong.contains("[copies]") {
+                "[no-text]\nthree = \"x\"\nsuite = \"x\"\n[left-out]\n[not-pinned]\n"
+            } else {
+                empty
+            };
+            let error = of(&format!("{wrong}{rest}")).unwrap_err().to_string();
+            assert!(error.contains(why), "{error}");
+        }
+        for (wrong, why) in [
+            (
+                "\"three/a\" = \"x\"\nthree = \"x\"\nsuite = \"x\"",
+                "`three/a` is no text, and neither is all the rest",
+            ),
+            ("\"four/a\" = \"x\"", "external.toml has no `four`"),
+            ("\"f*/a\" = \"x\"", "external.toml has no `f*`"),
+            ("\"t*\" = \"x\"", "external.toml has no `t*`"),
+        ] {
+            let error = of(&format!("[texts]\n[no-text]\n{wrong}\n[left-out]\n[not-pinned]\n"))
+                .unwrap_err()
+                .to_string();
             assert!(error.contains(why), "{error}");
         }
         for table in [
@@ -2456,6 +2844,8 @@ mod tests {
         let set = versions.set(DEFAULT_SET).unwrap();
         let found = whose_is_each(&rows, &about, &versions, set, &whose).unwrap();
         assert!(found.len() > 600, "{} texts", found.len());
+        // Of those that are here, no file is lost.
+        no_text(&Known::of(&repo).unwrap()).unwrap();
         for row in rows.iter().filter(|row| row.subsystem != "PDF") {
             assert!(
                 found.iter().any(|text| text.subsystem == row.subsystem),
@@ -2497,6 +2887,225 @@ mod tests {
         );
     }
 
+    /// spec 004 FR25: every file of an input is in one text, or in one line that says why it is in none.
+    #[test]
+    fn no_file_of_a_pinned_text_is_lost() {
+        let place = std::env::temp_dir().join(format!("lean-web-coverage-files-{}", std::process::id()));
+        for name in [
+            "one/1/spec.md",
+            "one/1/tools/a.py",
+            "one/1/LICENSE",
+            "one-b/1/doc/spec.md",
+            "one-b/1/doc/old/a.md",
+            "one-b/1/c.md",
+        ] {
+            let path = place.join("external").join(name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, "# x\n").unwrap();
+        }
+        let input = |name: &str| {
+            format!(
+                "[{name}]\ntitle = \"x\"\nused-by = [\"coverage\"]\nlatest = {{ fixed = \"it is one\" }}\n[{name}.versions.1]\n\
+                 files = {{ a = \"https://example.com/{name}\" }}\nhash = \"sha256:0\"\nlicense = \"MIT\"\n"
+            )
+            .replace("sha256:0", &format!("sha256:{}", "0".repeat(64)))
+        };
+        let sets = "[latest]\none = \"1\"\none-b = \"1\"\n";
+        let versions = Versions::parse(&place, &(input("one") + &input("one-b")), sets).unwrap();
+        for name in ["one", "one-b"] {
+            let stamp = versions::stamp_path(&versions.directory(name, "1"));
+            std::fs::write(stamp, format!("sha256:{}\n", "0".repeat(64))).unwrap();
+        }
+        let of = |whose: &str| -> Result<Vec<(String, usize)>> {
+            let whose: Whose = toml::from_str(&format!("{whose}\n[left-out]\n[not-pinned]\n"))?;
+            let there = whose_is_each(&rows(), &BTreeMap::new(), &versions, versions.set("latest")?, &whose)?;
+            let (tree, about) = (Tree::default(), BTreeMap::new());
+            no_text(&Known {
+                tree,
+                rows: rows(),
+                versions: versions.clone(),
+                about,
+                whose,
+                there,
+                gone: vec![],
+            })
+        };
+        let lines = |lines: &[(&str, usize)]| {
+            lines.iter().map(|(name, files)| (name.to_string(), *files)).collect::<Vec<_>>()
+        };
+        // Nothing is said of parts: all of both is text.
+        let whole = "[texts]\n\"Shapes\" = [\"one\", \"one-b\"]\n[no-text]\n";
+        assert_eq!(of(whole).unwrap(), []);
+        // The rest of `one` is text; of `one-b` only what is named. A line about both is about what nothing says more of.
+        let parts = "[texts]\n\"Shapes\" = [\"one\", \"one-b/doc\"]\n[no-text]\n";
+        let error = of(parts).unwrap_err().to_string();
+        assert!(error.contains("1 files of `one-b` are in no text, and no line says why: c.md"), "{error}");
+        let said =
+            of(&format!("{parts}one-b = \"a list\"\n\"one*/tools\" = \"x\"\n\"one*/doc/old\" = \"old\"\n"));
+        assert_eq!(said.unwrap(), lines(&[("one*/doc/old", 1), ("one*/tools", 1), ("one-b", 1)]));
+        let said = of(&format!("{parts}one-b = \"a list\"\n\"one*/doc\" = \"x\"\n"));
+        assert!(said.unwrap_err().to_string().contains("`one*/doc` has no file"));
+        // Two that say as much, and one that is about nothing.
+        let two = "[texts]\n\"Shapes\" = [\"one\", \"one-b/doc\", \"one-b/both\"]\n[parts]\n\"one-b/both\" = [\"doc\"]\n[no-text]\n";
+        let error = of(&format!("{two}one-b = \"x\"\n")).unwrap_err().to_string();
+        assert!(error.contains("2 files of `one-b` are in `one-b/doc` and in `one-b/both`"), "{error}");
+        let error =
+            of(&format!("{parts}one-b = \"a list\"\n\"one-b/gone\" = \"x\"\n")).unwrap_err().to_string();
+        assert!(error.ends_with("`one-b/gone` has no file"), "{error}");
+        std::fs::remove_dir_all(&place).unwrap();
+    }
+
+    /// spec 004 FR25: a reader says which files of a text it has read, and the others count by their sections: nothing of a text can be left out
+    /// by who reads it.
+    #[test]
+    fn readers_say_what_they_have_read() {
+        let texts = [text("one", "Shapes"), text("two", "Words")];
+        let own: Vec<&Text> = texts.iter().collect();
+        let unit = r#"{"text":"one","unit":"3.1","kind":"algorithm","waits":[]}"#;
+        let read = r#"{"text":"one","read":["a.html"]}"#;
+        let (units, files) = said("pages", &own, &format!("{unit}\n{read}\n")).unwrap();
+        assert_eq!((units.len(), &files["one"][..]), (1, &["a.html".to_string()][..]));
+        // Of `two` it says nothing: it could not read it.
+        assert!(!files.contains_key("two"));
+        for (lines, why) in [
+            (unit.to_string(), "pages does not say which files of one it has read"),
+            (read.to_string(), "pages has read one, and finds nothing in it"),
+            (format!("{unit}\n{read}\n{read}"), "pages says twice what it has read of one"),
+            (
+                format!("{unit}\n{read}\n{}", read.replace("one", "three")),
+                "pages counts `three`, which it was not given",
+            ),
+            (format!("{unit}\n{}", read.replace("read", "files")), "pages prints"),
+            (
+                format!("{unit}\n{read}\n{}", r#"{"text":"one","unit":"4"}"#),
+                "does not say what kind of unit `4` of one is",
+            ),
+        ] {
+            let error = said("pages", &own, &lines).unwrap_err().to_string();
+            assert!(error.contains(why), "{error}");
+        }
+        let place = std::env::temp_dir().join(format!("lean-web-coverage-read-{}", std::process::id()));
+        std::fs::create_dir_all(place.join("img")).unwrap();
+        for name in ["a.html", "b.html", "img/a.png", "LICENSE"] {
+            std::fs::write(place.join(name), "x").unwrap();
+        }
+        let one = Text { directory: place.clone(), ..text("one", "Shapes") };
+        let left = |read: Option<&[&str]>| {
+            let read: Option<Vec<String>> =
+                read.map(|names| names.iter().map(|name| name.to_string()).collect());
+            left_of("pages", &one, read.as_ref())
+        };
+        assert_eq!(left(Some(&["a.html"])).unwrap(), ["b.html"]);
+        assert_eq!(left(Some(&["b.html", "a.html"])).unwrap(), [""; 0]);
+        assert_eq!(left(None).unwrap(), ["a.html", "b.html"]);
+        for wrong in [&["c.html"][..], &["a.html", "a.html"], &["LICENSE"]] {
+            assert!(left(Some(wrong)).is_err(), "{wrong:?}");
+        }
+        std::fs::remove_dir_all(&place).unwrap();
+    }
+
+    /// spec 004 FR25: of a text that is another one with changes in it, the changes count: what is new or has other words, and what it takes out.
+    #[test]
+    fn copies_count_by_what_they_change() {
+        let place = std::env::temp_dir().join(format!("lean-web-coverage-copies-{}", std::process::id()));
+        let write = |name: &str, text: &str| {
+            let path = place.join(name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, text).unwrap();
+        };
+        let page = "Preface.\n\n.. _a:\n\nMemories\n========\n\nA memory is\na vector.\n\nTables\n------\n\nA table.\n\nGlobals\n-------\n\nA global.\n";
+        write("old/doc/a.rst", page);
+        write("older/doc/a.rst", &page.replace("A table.", "A table, as it was."));
+        // Only the lines are other ones; the words are the same. `Tables` is as in the older one.
+        write(
+            "new/doc/a.rst",
+            &(page
+                .replace("is\na vector", "is a\nvector")
+                .replace("A table.", "A table, as it was.")
+                .replace("Globals\n-------\n\nA global.\n", "")
+                + "\nThreads\n-------\n\nA thread.\n"),
+        );
+        // The words of `Tables`, but in another file: a text can say the same in two places.
+        write("new/doc/b.rst", "Tables\n------\n\nA table.\n");
+        write("new/c.rst", "Not here\n========\n");
+        let of = |directory: &str| Text {
+            name: "new/doc".into(),
+            input: "new".into(),
+            parts: vec![part("doc")],
+            directory: place.join(directory),
+            ..text("new", "Shapes")
+        };
+        let names = |copied: &[&str]| -> Result<Vec<String>> {
+            let (text, copied) = (of("new"), copied.iter().map(|name| place.join(name)).collect::<Vec<_>>());
+            Ok(sections(&text, &text.files()?, &copied)?.into_iter().map(|unit| unit.unit).collect())
+        };
+        assert_eq!(names(&[]).unwrap().len(), 4);
+        assert_eq!(
+            names(&["old"]).unwrap(),
+            [
+                "doc/a.rst: Tables",
+                "doc/a.rst: Threads",
+                "doc/b.rst: Tables",
+                "doc/a.rst: Globals, which it takes out"
+            ]
+        );
+        assert_eq!(
+            names(&["old", "older"]).unwrap(),
+            ["doc/a.rst: Threads", "doc/b.rst: Tables", "doc/a.rst: Globals, which it takes out"]
+        );
+        // What stands before the first heading is not lost.
+        write("older/doc/a.rst", &page.replace("Preface.", "Another preface."));
+        write("new/doc/a.rst", &page.replace("Preface.", "A preface."));
+        let expected = ["doc/a.rst: Memories", "doc/b.rst: Tables"];
+        assert_eq!(names(&["old", "older"]).unwrap(), expected);
+        // One of the others has `Globals` no more either: it is the text that has changed.
+        write("new/doc/a.rst", &page.replace("Globals\n-------\n\nA global.\n", ""));
+        write("older/doc/a.rst", &page.replace("Globals", "Others"));
+        assert_eq!(names(&["old", "older"]).unwrap(), ["doc/b.rst: Tables"]);
+        std::fs::remove_dir_all(place.join("older/doc")).unwrap();
+        assert!(names(&["old", "older"]).unwrap_err().to_string().contains("which has none of its files"));
+        std::fs::remove_dir_all(&place).unwrap();
+    }
+
+    /// spec 004 FR25: the sections of WebAssembly's documents and the definitions of its source are found, with all of their words.
+    #[test]
+    fn documents_and_sources_are_cut_into_sections() {
+        let of = |path: &str, text: &str| -> Vec<(String, String)> {
+            cut(path, text).1.into_iter().map(|(heading, words)| (heading, words.join(" "))).collect()
+        };
+        let own = |all: &[(&str, &str)]| -> Vec<(String, String)> {
+            all.iter().map(|(heading, words)| (heading.to_string(), words.to_string())).collect()
+        };
+        let page = ".. index:: a\n.. _a:\n\nMemories\n--------\n\nText.\n\n:math:`\\K{a}~x`\n...............\n\n* one\n\n+----+\n| no |\n+----+\n\n   indented\n   --------\n";
+        assert_eq!(
+            of("a.rst", page),
+            own(&[
+                ("Memories", ".. index:: a .. _a: Memories -------- Text."),
+                (
+                    ":math:`\\K{a}~x`",
+                    ":math:`\\K{a}~x` ............... * one +----+ | no | +----+ indented --------"
+                ),
+            ])
+        );
+        let source = ";; notes\nsyntax N = nat\ndef $min(nat, nat) : nat\ndef $min(i, j) = i\n  -- if i <= j\nrule Step/block:\n  a\nrelation Ok: b\n";
+        assert_eq!(
+            of("1.spectec", source),
+            own(&[
+                ("syntax N", ";; notes syntax N = nat"),
+                ("def $min", "def $min(nat, nat) : nat def $min(i, j) = i -- if i <= j"),
+                ("rule Step/block", "rule Step/block: a"),
+                ("relation Ok", "relation Ok: b"),
+            ])
+        );
+        // Code belongs to its section, and has no headings.
+        let source = "# One\n\n```\n# no\n```\n## Two\n<h3>Three</h3> more\n";
+        assert_eq!(
+            of("a.md", source),
+            own(&[("One", "# One ``` # no ```"), ("Two", "## Two"), ("Three", "<h3>Three</h3> more")])
+        );
+        assert_eq!(of("a.dat", "a  b\n"), own(&[("", "a b")]));
+    }
+
     /// spec 004 FR25: each text goes to the crate that names it, or to the one that reads all of its kind. No text has two.
     #[test]
     fn each_text_has_one_reader() {
@@ -2532,8 +3141,13 @@ mod tests {
         let error = readers(&two, &texts, files).unwrap_err().to_string();
         assert_eq!(error, "page is read by others and more: one of them has to");
         // A part of an input is for its own reader.
-        let part = [Text { part: Some("doc".into()), ..text("page", "Shapes") }];
-        assert_eq!(names(&readers(&all, &part, files).unwrap().1), ["page"]);
+        let of_page = [Text {
+            name: "page/doc".into(),
+            input: "page".into(),
+            parts: vec![part("doc")],
+            ..text("page", "Shapes")
+        }];
+        assert_eq!(names(&readers(&all, &of_page, files).unwrap().1), ["page/doc"]);
         for (pattern, name, expected) in [
             ("*.html", "spec.html", true),
             ("*.html", ".html", true),
@@ -2553,7 +3167,9 @@ mod tests {
     /// any is one. What is beside a text is none.
     #[test]
     fn a_text_without_a_reader_counts_by_its_sections() {
-        let shown = |path: &str, text: &str| headings(path, text).1;
+        let shown = |path: &str, text: &str| -> Vec<String> {
+            cut(path, text).1.into_iter().map(|(heading, _)| heading).collect()
+        };
         let page = "<style>/* <h1>no</h1> */</style><!-- <h2>no</h2> -->\n<h1 title=\"a > b\">The <a href=x>text</a></h1><hr>\n\
                     <H2>1\n Words</H2>\n<h3 id=a>Not closed\n<p>more</p><script>\"<h2>no</h2>\"</script><header>x</header><h2></h2>";
         assert_eq!(shown("spec.html", page), ["The text", "1 Words", "Not closed", "h2"]);
@@ -2563,15 +3179,24 @@ mod tests {
         let plain = "1. INTRODUCTION\n\nTable\n1. Introduction ... 1\n2. Words ..... 3\n\n   1. Blocks.\n\n   text\n1. an item\n\n\
                      2.1 Words\n\n   10.2.3. More words\n\n   3. The rest is a sentence that\n   goes on.\n";
         assert_eq!(shown("a.txt", plain), ["1 INTRODUCTION", "1 Blocks.", "2.1 Words", "10.2.3 More words"]);
-        assert_eq!(headings("a.pdf", ""), ("PDFs", vec![]));
+        assert_eq!(cut("a.pdf", "x"), ("PDFs", vec![(String::new(), vec!["x".to_string()])]));
         for (path, expected) in [
             ("README.md", true),
             ("doc/readme.md", false),
             ("LICENSE", true),
+            ("LICENSE-MIT.txt", true),
             ("a/style.css", true),
             ("a/b.png", true),
             (".gitignore", true),
+            (".github/workflows/build.yml", true),
+            ("src/BUILD.bazel", true),
+            ("CONTRIBUTING.md", true),
             ("api/fs.md", false),
+            // These say something of the subject.
+            ("doc/security-model.md", false),
+            ("src/ownership.md", false),
+            ("licensed.txt", false),
+            ("spec/copyingObjects.html", false),
         ] {
             assert_eq!(is_beside(path), expected, "{path}");
         }
@@ -2588,14 +3213,15 @@ mod tests {
         ] {
             std::fs::write(place.join(name), text).unwrap();
         }
-        let own = Text { part: Some("doc".into()), directory: place.clone(), ..text("own", "Shapes") };
+        let own = Text { parts: vec![part("doc")], directory: place.clone(), ..text("own", "Shapes") };
+        let sections = |text: &Text| sections(text, &text.files().unwrap(), &[]);
         let units = sections(&own).unwrap();
         let names: Vec<&str> = units.iter().map(|unit| unit.unit.as_str()).collect();
         assert_eq!(names, ["doc/a.md: One", "doc/a.md: Same", "doc/a.md: Same (2)", "doc/b.dat"]);
         assert!(units.iter().all(|unit| unit.kind.is_none() && !unit.is_transcribed()));
-        assert!(sections(&Text { part: Some("nowhere".into()), ..own.clone() }).is_err());
+        assert!(sections(&Text { parts: vec![part("nowhere")], ..own.clone() }).is_err());
         // What of an input is a text of its own is not in the rest of it.
-        let rest = Text { part: None, without: vec!["doc".into()], ..own };
+        let rest = Text { parts: vec![part("")], others: vec![part("doc")], ..own };
         let names: Vec<String> = sections(&rest).unwrap().into_iter().map(|unit| unit.unit).collect();
         assert_eq!(names, ["c.md: No"]);
         std::fs::remove_dir_all(&place).unwrap();

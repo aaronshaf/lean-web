@@ -10,7 +10,8 @@
 //!
 //! `waits` has the constructs that hold it back, with names taken out, so that equal ones add up over all texts. One without anything
 //! there is transcribed. The texts of the web have no transcription here yet: each unit of theirs waits. `uses` names what it calls,
-//! so that `cargo xtask coverage` can say what is closed. `excluded` has the reason why a list of steps is no algorithm.
+//! so that `cargo xtask coverage` can say what is closed. `excluded` has the reason why a list of steps is no algorithm. A line for each text
+//! says which of its files were read: `{"text":"dom","read":["spec.html"]}`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -90,13 +91,23 @@ pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {
         );
     }
     let mut out = Vec::new();
+    let mut read: BTreeMap<String, Vec<PathBuf>> = BTreeMap::new();
     if wanted.contains_key("ecma262") {
         let edition = crate::edition::Edition::new(set.version("ecma262")?, &set.directory("ecma262")?);
         out.extend(crate::clauses::units(&edition, &crate::clauses::Library::of(versions, &edition)?)?);
+        read.insert("ecma262".to_string(), crate::spec::Spec::files(&edition.source.join("spec.html"))?);
     }
     let names: BTreeSet<&str> = wanted.keys().copied().collect();
     out.extend(of_the_web(versions, &set, &names)?);
+    let pages = library::pinned(versions, &set)?.into_iter().filter(|text| names.contains(&text.name[..]));
+    read.extend(pages.map(|text| (text.name, text.pages)));
     let mut text = String::new();
+    for (name, files) in read {
+        let directory = set.directory(&name)?;
+        let files: Vec<&Path> =
+            files.iter().map(|path| path.strip_prefix(&directory)).collect::<Result<_, _>>()?;
+        text.push_str(&format!("{}\n", json!({"text": name, "read": files})));
+    }
     for unit in &out {
         text.push_str(&unit.line().to_string());
         text.push('\n');
