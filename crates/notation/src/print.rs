@@ -351,6 +351,7 @@ pub fn error(term: &Term) -> String {
 /// What is said about an object, a function or a property.
 pub fn fact(term: &Term) -> String {
     match term.parts() {
+        _ if term.is("pred") => cond(term),
         [kind, args] => format!("{}({})", name(kind), joined(args, ", ", expr)),
         _ => name(term),
     }

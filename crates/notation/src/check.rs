@@ -835,6 +835,76 @@ clause sec-globals
         assert_eq!(error.to_string(), "the realm has no object for the global property Int8Array");
     }
 
+    /// spec 012 FR8, spec 010 FR4, FR7: a correction gives a property to the profiles that have it, or takes one of the standard's away from
+    /// them. Both together put one property in the place of another. The rest is in every realm.
+    #[test]
+    fn a_property_is_for_some_profiles() {
+        let globals = DEFAULTS.replace("  property Int8Array\n    where see(~sec-typedarrays~)\n", "");
+        let text = format!(
+            "{globals}
+  object %A%
+    where is(%A%)
+    where ordinary()
+
+  property A
+    where see(~sec-globals~)
+
+  function A.b(x)
+    return x
+
+  property A.d
+    where value(`A.d`, 1𝔽)
+"
+        );
+        let with = |corrections: &str| -> Result<String> {
+            let corrections = crate::corrections::parse(corrections)?;
+            let (layout, words) = Default::default();
+            let clauses = file::parse(&text).expect("the notation reads");
+            let part =
+                Transcribed { id: "sec-globals".into(), top: "sec-globals".into(), clauses, layout, words };
+            let parts = crate::corrections::apply(vec![part], &corrections)?;
+            let book = Phrasebook::parse(BOOK).expect("the phrasebook reads");
+            let target = Target { namespace: "Test.Gen.One", title: "A test", types: &[] };
+            let files = generate(&target, &book, &parts.iter().collect::<Vec<_>>(), &[])?;
+            Ok(files["Program.lean"].split_whitespace().collect::<Vec<_>>().join(" "))
+        };
+        let plain = with("").expect("it generates");
+        assert!(!plain.contains(".only"), "{plain}");
+        let adds = |item: &str| {
+            let has = "      where #has(~x~)\n";
+            format!("correction x\n  in sec-globals\n  adds\n    {}\n", item.replace("HAS\n", has))
+        };
+        let added = with(&adds("property E\n      where see(~sec-globals~)\nHAS\n")).expect("it generates");
+        assert!(
+            added.contains(".only n%\"x\" true (.data (.string u%\"E\") (.lit (.intrinsic n%\"A\"))"),
+            "{added}"
+        );
+        let added = with(&adds("function get A.c\nHAS\n      return this\n")).expect("it generates");
+        assert!(added.contains(".only n%\"x\" true (.accessor (.string u%\"c\")"), "{added}");
+        // Another function in the place of the standard's.
+        let left_out = "correction x\n  in sec-globals A.b\n  leaves out\n";
+        let other = "property A.b\n      where value(`A.b`, 2𝔽)\nHAS\n";
+        let both = with(&format!("{left_out}\n{}", adds(other))).expect("it generates");
+        assert!(both.contains(".only n%\"x\" false (.data (.string u%\"b\") (.function"), "{both}");
+        assert!(both.contains(".only n%\"x\" true (.data (.string u%\"b\") (.lit (.number"), "{both}");
+        // Without that, some profile would have both.
+        assert!(with(&adds(other)).is_err_and(|error| format!("{error:#}").contains("defined twice")));
+        assert!(
+            with("correction x\n  in sec-globals A.e\n  leaves out\n").is_err(),
+            "there is no such property"
+        );
+        // Of two such corrections only one could count.
+        let twice = with(&format!("{left_out}\n{}", left_out.replace("correction x", "correction y")));
+        assert!(twice.is_err_and(|error| format!("{error:#}").contains("leaves out A.b already")));
+        // An object is there for all, and what `leaves out` says is nothing that a file can say.
+        assert!(with(&adds("object %E%\n      where ordinary()\nHAS\n")).is_err());
+        assert!(
+            with(&adds("property E\n      where see(~sec-globals~)\n      where left out(~y~)\n")).is_err()
+        );
+        let names = |text: &str| crate::corrections::by_profile(&crate::corrections::parse(text)?);
+        assert_eq!(names(left_out).expect("it reads").into_iter().collect::<Vec<_>>(), ["x"]);
+    }
+
     /// spec 010 FR2, FR4: what the standard says once for every `_TypedArray_` is there for each name of the
     /// table, with the values that the table gives it, and each global is the object of its own name.
     #[test]

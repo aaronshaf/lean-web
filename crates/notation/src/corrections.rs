@@ -23,6 +23,20 @@
 //! correction with that name, which is the one that asks (spec 012 FR8). A transcription has no such
 //! question.
 //!
+//! A profile can have a property that the standard does not have, and lack one that it has:
+//! ```text
+//! correction internal-error
+//!   in sec-constructor-properties-of-the-global-object-rangeerror
+//!   adds
+//!     property InternalError
+//!       where see(~sec-native-error-types-used-in-this-standard-rangeerror~)
+//!       where #has(~internal-error~)
+//!
+//! correction no-sum-precise
+//!   in sec-math.sumprecise Math.sumPrecise
+//!   leaves out
+//! ```
+//!
 //! A correction can also add items to a clause, with `adds` and the items under it, where the text
 //! has no rule for something that it says there is one for. And it can have another production in the
 //! place of one, with `production` in the place of the step.
@@ -35,7 +49,7 @@ use crate::code::{self, Code, Definitions, Module};
 #[cfg(test)]
 use crate::edition::Edition;
 use crate::edition::Transcribed;
-use crate::file::{self, Item};
+use crate::file::{self, Item, Kind};
 use crate::grammar::{self, Production};
 use crate::parse;
 use crate::term::{Line, SEVERAL, Term};
@@ -56,7 +70,13 @@ enum Change {
     Production(Box<(Production, Production)>),
     /// Items that the clause does not have.
     Adds(Vec<Item>),
+    /// A property that the profiles with the correction do not have, by its path.
+    LeavesOut(String),
 }
+
+/// What an item says that a correction leaves out: the profiles with it do not have the property. No file can say it: its name has a
+/// space.
+pub const LEFT_OUT: &str = "left out";
 
 /// Another step in the place of one.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -102,6 +122,14 @@ fn one(lines: &[&str]) -> Result<Correction> {
         let clauses = file::parse(&text)?;
         let items = clauses.into_iter().next().context("no items")?.items;
         ensure!(!items.is_empty(), "nothing is added");
+        for item in &items {
+            // Every realm has the object, which nobody can reach where no property has it.
+            let Item::Object(id, facts) = item else { continue };
+            ensure!(
+                !facts.iter().any(|fact| fact.is("pred")),
+                "%{id}% is in every realm: a property can ask `#has`"
+            );
+        }
         return Ok(Correction { name, clause: place.to_string(), change: Change::Adds(items) });
     }
     if field(2, "  production").is_ok() {
@@ -116,6 +144,11 @@ fn one(lines: &[&str]) -> Result<Correction> {
         return Ok(Correction { name, clause: place.to_string(), change });
     }
     let (clause, item) = place.split_once(' ').context("a clause without an item")?;
+    if lines.get(2) == Some(&"  leaves out") {
+        ensure!(lines[3..].iter().all(|line| line.trim().is_empty()), "nothing goes under `leaves out`");
+        let change = Change::LeavesOut(item.to_string());
+        return Ok(Correction { name, clause: clause.to_string(), change });
+    }
     let path = field(2, "  step ")?.split('.').map(str::parse).collect::<Result<_, _>>()?;
     let becomes = lines.iter().position(|line| *line == "  becomes").context("no `becomes`")?;
     let steps = |lines: &[&str]| -> Result<(Vec<Line>, bool)> {
@@ -181,6 +214,7 @@ impl Change {
             Change::Step(step) => questions(&step.becomes, visit),
             Change::Production(_) => Ok(()),
             Change::Adds(items) => items.iter().try_for_each(|item| questions_in(item, visit)),
+            Change::LeavesOut(_) => Ok(()),
         }
     }
 }
@@ -201,6 +235,9 @@ impl Correction {
 pub fn by_profile(corrections: &[Correction]) -> Result<BTreeSet<String>> {
     let mut out = BTreeSet::new();
     for correction in corrections {
+        if matches!(correction.change, Change::LeavesOut(_)) {
+            out.insert(correction.name.clone());
+        }
         correction.change.questions(&mut |_| {
             out.insert(correction.name.clone());
             Ok(())
@@ -249,6 +286,21 @@ impl Correction {
             }
             Change::Adds(items) => {
                 clause.items.extend(items.iter().cloned());
+                return Ok(());
+            }
+            Change::LeavesOut(path) => {
+                let facts = clause.items.iter_mut().find_map(|item| match item {
+                    Item::Algorithm(header, _) if header.kind == Kind::Function && header.name == *path => {
+                        Some(&mut header.facts)
+                    }
+                    Item::Property(name, facts, _) if name == path => Some(facts),
+                    _ => None,
+                });
+                let facts = facts.with_context(|| format!("no property {path} in the clause"))?;
+                let is_left_out = |fact: &Term| fact.parts()[0].text() == LEFT_OUT;
+                ensure!(!facts.iter().any(is_left_out), "another correction leaves out {path} already");
+                let name = Term::List(vec![Term::node("enum", vec![Term::word(&self.name)])]);
+                facts.push(Term::node("fact", vec![Term::word(LEFT_OUT), name]));
                 return Ok(());
             }
         };

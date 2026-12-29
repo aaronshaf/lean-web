@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result, bail, ensure};
 
 use crate::code::{Code, apply, atom, boolean, name, quoted, table};
+use crate::corrections::LEFT_OUT;
 use crate::edition::Transcribed;
 use crate::file::{Header, Item, Kind};
 use crate::lean::literal;
@@ -34,7 +35,11 @@ enum Key {
 struct Property {
     key: Key,
     definition: Definition,
+    only: Only,
 }
+
+/// The correction that a profile has when it has a property, or, with `false`, when it does not have it.
+type Only = Option<(String, bool)>;
 
 enum Definition {
     Data {
@@ -74,6 +79,17 @@ fn fact<'a>(facts: &[&'a Term], kind: &str) -> Option<&'a [Term]> {
 /// What the facts of a kind say about the thing they name first: `slot([[Prototype]], %Object%)`.
 fn about<'a>(facts: &[&'a Term], kind: &str, what: &str) -> Option<&'a Term> {
     all(facts, kind).into_iter().find(|args| args[0].parts()[0].text() == what).map(|args| &args[1])
+}
+
+/// Which profiles have a property, by what is said about it.
+fn only(facts: &[&Term]) -> Result<Only> {
+    let named = |kind: &str| fact(facts, kind).map(|args| args[0].parts()[0].text().to_string());
+    match (named("has"), named(LEFT_OUT)) {
+        (Some(added), None) => Ok(Some((added, true))),
+        (None, Some(left_out)) => Ok(Some((left_out, false))),
+        (None, None) => Ok(None),
+        (Some(added), Some(left_out)) => bail!("{added} adds it, and {left_out} leaves it out"),
+    }
 }
 
 /// The value of a field of a Record: `{ [[Writable]]: false }`.
@@ -277,7 +293,7 @@ fn made_by(steps: &[Line]) -> Result<Vec<Property>> {
             // CreateDataProperty (§7.3.5) gives “the same attributes … used for properties created by
             // the ECMAScript language assignment operator”.
             let definition = Definition::Data { value: value(of_value)?, attributes: [true; 3] };
-            return Ok(Property { key: Key::Text(key[0].text().to_string()), definition });
+            return Ok(Property { key: Key::Text(key[0].text().to_string()), definition, only: None });
         }
         bail!("a step that adds no property: {:?}", line.step)
     };
@@ -394,7 +410,13 @@ impl<'a> Reader<'a> {
                 }
             },
         };
-        ensure!(properties.iter().all(|p| p.key != property.key), "{:?} is defined twice", property.key);
+        // No profile has both when one is for those with a correction and the other for those without it.
+        let both = |a: &Only, b: &Only| match (a, b) {
+            (Some((a, with)), Some((b, without))) => a != b || with == without,
+            _ => true,
+        };
+        let is_twice = properties.iter().any(|p| p.key == property.key && both(&p.only, &property.only));
+        ensure!(!is_twice, "{:?} is defined twice", property.key);
         properties.push(property);
         Ok(())
     }
@@ -413,9 +435,10 @@ impl<'a> Reader<'a> {
             if !object.properties.iter().any(|p| p.key == key) {
                 let attributes = self.defaults.accessor;
                 let definition = Definition::Accessor { get: None, set: None, attributes };
-                object.properties.push(Property { key: key.clone(), definition });
+                object.properties.push(Property { key: key.clone(), definition, only: only(&facts)? });
             }
             let property = object.properties.iter_mut().find(|p| p.key == key).expect("it was just added");
+            ensure!(property.only == only(&facts)?, "the getter is for other profiles than the setter");
             let Definition::Accessor { get, set, .. } = &mut property.definition else {
                 bail!("it is a data property")
             };
@@ -435,11 +458,13 @@ impl<'a> Reader<'a> {
             let object = self.object(&id, clause);
             ensure!(object.function.is_none(), "there are two such functions");
             object.function = Some(header);
+            let object_facts = facts.clone();
             object.facts.extend(facts);
             if global {
                 let attributes = self.defaults.data;
                 let definition = Definition::Data { value: intrinsic(&id), attributes };
-                self.add(None, Property { key: Key::Text(id), definition })?;
+                let only = only(&object_facts)?;
+                self.add(None, Property { key: Key::Text(id), definition, only })?;
             }
             return Ok(());
         }
@@ -456,7 +481,8 @@ impl<'a> Reader<'a> {
         };
         let definition = Definition::Data { value, attributes: given.unwrap_or(self.defaults.data) };
         ensure!(owner.is_some(), "a function of the global object with a path");
-        self.add(owner, Property { key, definition })
+        let only = only(&header.facts.iter().collect::<Vec<_>>())?;
+        self.add(owner, Property { key, definition, only })
     }
 
     /// A property that has a clause and is not a function defined there.
@@ -491,7 +517,7 @@ impl<'a> Reader<'a> {
         } else {
             bail!("nothing says what its value is")
         };
-        self.add(owner, Property { key, definition })
+        self.add(owner, Property { key, definition, only: only(facts)? })
     }
 
     fn finish(mut self) -> Result<Realm> {
@@ -559,7 +585,7 @@ impl<'a> Reader<'a> {
                     _ => bail!("the attributes of {key}"),
                 };
                 let definition = Definition::Data { value, attributes: attributes(&args[1])? };
-                properties.push(self::definition(&Property { key: Key::Text(key), definition })?);
+                properties.push(self::definition(&Property { key: Key::Text(key), definition, only: None })?);
             }
         } else {
             ensure!(!constructor, "a constructor without steps");
@@ -570,7 +596,7 @@ impl<'a> Reader<'a> {
                 let key = Key::Text(args[0].parts()[0].text().to_string());
                 let attributes = args.get(2).map(attributes).transpose()?.unwrap_or(self.defaults.data);
                 let definition = Definition::Data { value: value(&args[1])?, attributes };
-                properties.push(self::definition(&Property { key, definition })?);
+                properties.push(self::definition(&Property { key, definition, only: None })?);
             }
         }
         let prototype = match about(facts, "slot", "Prototype") {
@@ -612,7 +638,7 @@ fn definition(property: &Property) -> Result<Code> {
         Key::Text(text) => apply(".string", vec![utf16(text)]),
         Key::Symbol(symbol) => apply(".symbol", vec![name(symbol)]),
     };
-    Ok(match &property.definition {
+    let defined = match &property.definition {
         Definition::Data { value, attributes } => {
             let mut args = vec![key, value.clone()];
             args.extend(attributes.map(boolean));
@@ -625,5 +651,9 @@ fn definition(property: &Property) -> Result<Code> {
             args.extend(attributes.map(boolean));
             apply(".accessor", args)
         }
+    };
+    Ok(match &property.only {
+        Some((correction, has)) => apply(".only", vec![name(correction), boolean(*has), defined]),
+        None => defined,
     })
 }

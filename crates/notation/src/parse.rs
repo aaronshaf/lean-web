@@ -1007,6 +1007,10 @@ pub fn field_type(text: &str) -> Result<Term> {
 
 /// What is said about an object, a function or a property, from text: `prototype(%Object%)`.
 pub fn fact(text: &str) -> Result<Term> {
+    // `#has(~join-of-a-cycle~)`: only a profile with this correction has the property.
+    if text.starts_with("#has(") {
+        return cond(text);
+    }
     let mut parser = Parser::new(text)?;
     let kind = match parser.next()? {
         Tok::Name(kind) => Term::word(kind),
