@@ -46,10 +46,10 @@ structure SimpleGlyph where
 deriving Inhabited
 
 /-- What the standard says a simple glyph is made of. How long its last three arrays are, only reading them tells. -/
-def SimpleGlyph.layout : Layout := ⟨"glyf", "Simple Glyph table",
+def SimpleGlyph.layouts : List Layout := [{ page := "glyf", caption := "Simple Glyph table", name := "Simple", rows :=
   [("uint16", "endPtsOfContours[numberOfContours]"), ("uint16", "instructionLength"),
    ("uint8", "instructions[instructionLength]"), ("uint8", "flags[variable]"),
-   ("uint8 or int16", "xCoordinates[variable]"), ("uint8 or int16", "yCoordinates[variable]")]⟩
+   ("uint8 or int16", "xCoordinates[variable]"), ("uint8 or int16", "yCoordinates[variable]")] }]
 
 /-- Where a component goes ("argument1 and argument2"). -/
 inductive Placement where
@@ -73,9 +73,9 @@ deriving Repr, Inhabited
 namespace Component
 
 /-- What the standard says a component is made of. Its flags say of what type the arguments are, and what follows. -/
-def layout : Layout := ⟨"glyf", "Component Glyph record",
+def layouts : List Layout := [{ page := "glyf", caption := "Component Glyph record", name := "Component", rows :=
   [("uint16", "flags"), ("uint16", "glyphIndex"), ("uint8, int8, uint16 or int16", "argument1"),
-   ("uint8, int8, uint16 or int16", "argument2"), ("[transform data]", "")]⟩
+   ("uint8, int8, uint16 or int16", "argument2"), ("[transform data]", "")] }]
 
 /-- Whether a component has a flag. -/
 def has (c : Component) (mask : Nat) : Bool := c.flags &&& mask ≠ 0

@@ -72,11 +72,12 @@ structure Os2 where
 
 /-- The layouts of the versions as the standard gives them, whole. -/
 def Os2.layouts : List Layout :=
-  let v0 := Os2Base.layout.rows ++ Os2Typo.layout.rows
-  let v1 := v0 ++ Os2CodePages.layout.rows
-  let v4 := v1 ++ Os2Heights.layout.rows
-  [⟨"os2", "Version 0", v0⟩, ⟨"os2", "Version 1", v1⟩, ⟨"os2", "Version 4", v4⟩,
-   ⟨"os2", "Version 5", v4 ++ Os2OpticalSizes.layout.rows⟩]
+  let rows (layouts : List Layout) := layouts.flatMap (·.rows)
+  let v0 := rows Os2Base.layouts ++ rows Os2Typo.layouts
+  let v1 := v0 ++ rows Os2CodePages.layouts
+  let v4 := v1 ++ rows Os2Heights.layouts
+  [("Version 0", v0), ("Version 1", v1), ("Version 4", v4), ("Version 5", v4 ++ rows Os2OpticalSizes.layouts)].map
+    fun (caption, rows) => { page := "os2", caption, rows, name := "Os2" }
 
 def Os2.read (b : Bytes) : Read Os2 := do
   let (base, offset) ← Os2Base.readThen b

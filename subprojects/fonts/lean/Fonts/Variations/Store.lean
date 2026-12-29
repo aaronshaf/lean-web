@@ -29,6 +29,9 @@ record ItemVariationStore in "otvarcommonformats" "ItemVariationStore table" whe
 /-- The deltas of an item, in the order of the regions. The first ones have more bytes than the others. -/
 structure DeltaSet where
   deltaData : Array Int
+  /-- How many of them are the longer ones, and how many bytes the others have. -/
+  words : Nat
+  bytes : Nat
 deriving Inhabited
 
 namespace DeltaSet
@@ -36,18 +39,23 @@ namespace DeltaSet
 /-- How a row is stored: `wordDeltaCount` has the number of the longer deltas, and in its highest bit whether both
 kinds are twice as long. -/
 def shape (wordDeltaCount regionIndexCount : Nat) : Shape DeltaSet :=
-  let long := wordDeltaCount / 0x8000 = 1
-  let words := wordDeltaCount % 0x8000
+  let long := has wordDeltaCount 0x8000
+  let words := wordDeltaCount &&& 0x7FFF
   let unit := if long then 2 else 1
   { size := (regionIndexCount + words) * unit
-    read bytes offset := DeltaSet.mk <$> (Array.range regionIndexCount).mapM fun k =>
+    read bytes offset := (DeltaSet.mk · words unit) <$> (Array.range regionIndexCount).mapM fun k =>
       if k < words then
         if long then bytes.i32 (offset + 4 * k) else bytes.i16 (offset + 2 * k)
       else if long then bytes.i16 (offset + 2 * (words + k)) else bytes.i8 (offset + words + k) }
 
 /-- The row of the standard's table. -/
-def layout : Layout :=
-  ⟨"otvarcommonformats", "DeltaSet record", [("int16 and int8 or int32 and int16", "deltaData[regionIndexCount]")]⟩
+def layouts : List Layout :=
+  [{ page := "otvarcommonformats", caption := "DeltaSet record", name := "DeltaSet",
+     rows := [("int16 and int8 or int32 and int16", "deltaData[regionIndexCount]")] }]
+
+def tree (x : DeltaSet) : Tree := .fields "DeltaSet" [("deltaData", .list x.deltaData.size 0 fun k =>
+  let size := if k < x.words then 2 * x.bytes else x.bytes
+  .ok (.number s!"int{8 * size}" size x.deltaData[k]!))]
 
 end DeltaSet
 

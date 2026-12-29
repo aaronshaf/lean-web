@@ -19,30 +19,30 @@ namespace Fonts.Run
 open Protocol
 
 /-- The structures, by page. -/
-def structures : List Layout :=
+def structures : List Layout := List.flatten (
   -- otff, head, maxp, hhea, hmtx, vhea, vmtx, vorg, os2
-  [TableDirectory.layout, TableRecord.layout, TTCHeader.layout, TTCHeader2.layout,
-   Head.layout, Maxp05.layout, Maxp.layout, Hhea.layout, Hmtx.layout, LongHorMetric.layout,
-   Vhea10.layout, Vhea.layout, LongVerMetric.layout, TopSideBearings.layout,
-   VertOriginYMetrics.layout, Vorg.layout]
-  ++ Os2.layouts
+  [TableDirectory.layouts, TableRecord.layouts, TTCHeader.layouts, TTCHeader2.layouts,
+   Head.layouts, Maxp05.layouts, Maxp.layouts, Hhea.layouts, Hmtx.layouts, LongHorMetric.layouts,
+   Vhea10.layouts, Vhea.layouts, LongVerMetric.layouts, TopSideBearings.layouts,
+   VertOriginYMetrics.layouts, Vorg.layouts]
+  ++ [Os2.layouts]
   -- fvar, avar, otvarcommonformats, cvar, gvar, hvar, vvar, mvar
-  ++ [Fvar.layout, FvarArrays.layout, VariationAxisRecord.layout, UserTuple.layout, InstanceRecord.layout,
-    Avar.layout, SegmentMaps.layout, AxisValueMap.layout,
-    Tuple.layout, TupleVariationHeader.layout, GlyphVariationData.layout, Cvar.layout, Gvar.layout, SharedTuples.layout,
+  ++ [Fvar.layouts, FvarArrays.layouts, VariationAxisRecord.layouts, UserTuple.layouts, InstanceRecord.layouts,
+    Avar.layouts, SegmentMaps.layouts, AxisValueMap.layouts,
+    Tuple.layouts, TupleVariationHeader.layouts, GlyphVariationData.layouts, Cvar.layouts, Gvar.layouts, SharedTuples.layouts,
     -- two that the standard has on a second page, one of them with another name
-    { Cvar.layout with page := "otvarcommonformats" },
-    { GlyphVariationData.layout with
+    Cvar.layouts.map ({ · with page := "otvarcommonformats" }),
+    GlyphVariationData.layouts.map fun l => { l with
       page := "gvar"
-      rows := GlyphVariationData.layout.rows.dropLast ++ [("TupleVariationHeader", "tupleVariationHeaders[tupleCount]")] },
-    RegionAxisCoordinates.layout, VariationRegion.layout, VariationRegionList.layout, ItemVariationStore.layout,
-    ItemVariationData.layout, DeltaSet.layout, DeltaSetIndexMapFormat0.layout, DeltaSetIndexMapFormat1.layout,
-    Hvar.layout, Vvar.layout, Mvar.layout, ValueRecord.layout]
+      rows := l.rows.dropLast ++ [("TupleVariationHeader", "tupleVariationHeaders[tupleCount]")] },
+    RegionAxisCoordinates.layouts, VariationRegion.layouts, VariationRegionList.layouts, ItemVariationStore.layouts,
+    ItemVariationData.layouts, DeltaSet.layouts, DeltaSetIndexMapFormat0.layouts, DeltaSetIndexMapFormat1.layouts,
+    Hvar.layouts, Vvar.layouts, Mvar.layouts, ValueRecord.layouts]
   -- loca, glyf
-  ++ [LocaShort.layout, LocaLong.layout, GlyphHeader.layout, TrueType.SimpleGlyph.layout, TrueType.Component.layout]
+  ++ [LocaShort.layouts, LocaLong.layouts, GlyphHeader.layouts, TrueType.SimpleGlyph.layouts, TrueType.Component.layouts]
   -- cff2
-  ++ [Cff2Header.layout, Cff.Index.layout, FontDICTSelectFormat0.layout, FontDICTSelectFormat3.layout, Range3.layout,
-    FontDICTSelectFormat4.layout, Range4.layout, Cff2VariationStore.layout]
+  ++ [Cff2Header.layouts, Cff.Index.layouts, FontDICTSelectFormat0.layouts, FontDICTSelectFormat3.layouts, Range3.layouts,
+    FontDICTSelectFormat4.layouts, Range4.layouts, Cff2VariationStore.layouts])
 
 /-- Pages with structures that no browser needs to show text, and why. -/
 def notRead : List (String × String) :=

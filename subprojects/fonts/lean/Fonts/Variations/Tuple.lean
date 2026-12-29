@@ -143,12 +143,19 @@ end TupleVariation
 
 /-! ## The table `gvar` -/
 
-/-- Where the deltas of a glyph are: half of it is stored in the short format. -/
-abbrev GlyphVariationOffset := Nat
+/-- Where the deltas of a glyph are, and how it is stored: half of it, in the short format. -/
+structure GlyphVariationOffset where
+  offset : Nat
+  long : Bool
+deriving Inhabited
 
 /-- How such an offset is stored: bit 0 of the flags says that it is long. -/
 def GlyphVariationOffset.shape (flags : Nat) : Shape GlyphVariationOffset :=
-  if flags % 2 = 1 then Offset32 else ⟨2, fun b i => (2 * ·) <$> b.u16 i⟩
+  if flags % 2 = 1 then Offset32.map (⟨·, true⟩) else Offset16.map (⟨2 * ·, false⟩)
+
+/-- What is stored. -/
+def GlyphVariationOffset.tree (o : GlyphVariationOffset) : Tree :=
+  if o.long then .number "Offset32" 4 o.offset else .number "Offset16" 2 (o.offset / 2 : Nat)
 
 /-- The table `gvar`. -/
 record Gvar in "gvar" "'gvar' header" where
@@ -186,8 +193,8 @@ def Font.glyphVariations? (f : Font) : Read (Option GlyphVariations) := do
 
 /-- The bytes that a glyph has. -/
 def GlyphVariations.data (v : GlyphVariations) (glyph : Nat) : Read Bytes := do
-  let first ← v.header.glyphVariationDataOffsets.get glyph
-  let last ← v.header.glyphVariationDataOffsets.get (glyph + 1)
+  let first := (← v.header.glyphVariationDataOffsets.get glyph).offset
+  let last := (← v.header.glyphVariationDataOffsets.get (glyph + 1)).offset
   if last < first then throw "the offsets of gvar are not in order"
   if last = first then return .empty
   v.bytes.sub (v.header.glyphVariationDataArrayOffset + first) (last - first)

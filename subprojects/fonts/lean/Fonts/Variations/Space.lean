@@ -40,14 +40,10 @@ record InstanceRecord (axisCount instanceSize : Nat) in "fvar" "InstanceRecord" 
   coordinates : UserTuple(axisCount)
   postScriptNameID : uint16 if (instanceSize ≥ 4 * axisCount + 6)
 
-/-- Each record begins so many bytes after the one before it as `axisSize` or `instanceSize` says (`fvar#fvar-header`). -/
-def InstanceRecord.shape (axisCount instanceSize : Nat) : Shape InstanceRecord :=
-  ⟨instanceSize, fun b offset => InstanceRecord.read axisCount instanceSize b offset⟩
-
 /-- The arrays after the header. -/
 record FvarArrays (axisCount instanceCount instanceSize : Nat) in "fvar" "'fvar' Header" where
   axes : VariationAxisRecord[axisCount]
-  instances : InstanceRecord(axisCount, instanceSize)[instanceCount]
+  instances : InstanceRecord(axisCount, instanceSize)[instanceCount; instanceSize]
 
 /-- The header of `fvar`, if the font has one, with the bytes of the table. -/
 def Font.fvar? (f : Font) : Read (Option (Fvar × Bytes)) := do
@@ -84,7 +80,7 @@ def Font.variationSpace? (f : Font) : Read (Option VariationSpace) := do
   if header.axisSize < VariationAxisRecord.shape.size then throw "the axes of fvar are too short"
   let axes ← (← Elems.of { VariationAxisRecord.shape with size := header.axisSize } b header.axesArrayOffset
     header.axisCount).toArray
-  let instances ← Elems.of (InstanceRecord.shape header.axisCount header.instanceSize) b
+  let instances ← Elems.of ((InstanceRecord.shape header.axisCount header.instanceSize).every header.instanceSize) b
     (header.axesArrayOffset + header.axisCount * header.axisSize) header.instanceCount
   return some { axes, instances }
 

@@ -71,8 +71,9 @@ deriving Inhabited
 namespace Index
 
 /-- The row of the standard's table for CFF2. -/
-def layout : Layout := ⟨"cff2", "INDEX table", [("uint32", "count"), ("uint8", "offsetSize"),
-  ("Offset8 or Offset16 or Offset24 or Offset32", "offsets[count+1]"), ("uint8", "data[variable]")]⟩
+def layouts : List Layout := [{ page := "cff2", caption := "INDEX table", name := "INDEX", rows := [
+  ("uint32", "count"), ("uint8", "offsetSize"),
+  ("Offset8 or Offset16 or Offset24 or Offset32", "offsets[count+1]"), ("uint8", "data[variable]")] }]
 
 /-- An INDEX without objects. -/
 def empty : Index := default

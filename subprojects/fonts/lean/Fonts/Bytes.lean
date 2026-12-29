@@ -96,6 +96,10 @@ def drop (b : Bytes) (offset : Nat) : Read Bytes :=
     .ok ⟨b.file, b.start + offset, b.size - offset, by have := b.inFile; omega⟩
   else throw "an offset points beyond the end"
 
+/-- The window from an offset to the end, and an empty one from beyond the end: for offsets that count from there. -/
+def tail (b : Bytes) (offset : Nat) : Bytes :=
+  ⟨b.file, b.start + min offset b.size, b.size - offset, by have := b.inFile; omega⟩
+
 /-- The bytes of the window. -/
 def toByteArray (b : Bytes) : ByteArray := b.file.extract b.start (b.start + b.size)
 
