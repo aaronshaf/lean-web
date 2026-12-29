@@ -1,0 +1,955 @@
+//! C as Lean: each function a `do` block with the statements of the text in their order, so that both can be read side by side.
+//!
+//! - `uint8_t` and `unsigned char` are `UInt8`, `uint32_t` and `unsigned long` `UInt32`: a `long` has 32 bits at least, and these
+//!   functions have no larger values. An `int` is a `Nat`, for none of theirs is ever negative. What C converts is converted here.
+//! - An array that a function changes, or a variable outside of it, is an argument and a part of the result. Bytes are changed by
+//!   `setByte`, which the library that has the code defines, because `ByteArray.set!` goes on silently outside of the bounds (spec 005
+//!   FR15).
+//! - A loop that counts is one of Lean's. Any other loop has a bound on how often it runs, which whoever reads the text gives.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use anyhow::{Context as _, Result, bail, ensure};
+
+use super::{Block, Expr, Function, Item, Source, Statement, Variable};
+
+/// How often a loop of a function runs at most that does not count: an expression of Lean. A function has them in their order.
+#[derive(Clone, Copy, Debug)]
+pub struct Bound<'a> {
+    pub function: &'a str,
+    pub most: &'a str,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Type {
+    /// A number that is written out, and takes the type of what it is with.
+    Literal,
+    U8,
+    U32,
+    U64,
+    Int,
+    Bytes,
+    Array(Box<Type>),
+}
+
+impl Type {
+    /// None for `void`.
+    fn of(words: &[String]) -> Result<Option<Type>> {
+        let own: Vec<&str> = words.iter().map(String::as_str).filter(|word| *word != "const").collect();
+        let (own, is_array) = match own.split_last() {
+            Some((&"*", own)) => (own, true),
+            Some((&"&", own)) => (own, false),
+            _ => (&own[..], false),
+        };
+        let one = match own {
+            ["uint8_t"] | ["unsigned", "char"] => Type::U8,
+            ["uint32_t"] | ["unsigned", "long"] => Type::U32,
+            ["uint64_t"] => Type::U64,
+            ["int"] => Type::Int,
+            ["string"] => Type::Bytes,
+            ["void"] => return Ok(None),
+            _ => bail!("the type `{}`", words.join(" ")),
+        };
+        Ok(Some(if is_array { one.array() } else { one }))
+    }
+
+    fn array(self) -> Type {
+        if self == Type::U8 { Type::Bytes } else { Type::Array(Box::new(self)) }
+    }
+
+    fn element(&self) -> Result<Type> {
+        match self {
+            Type::Bytes => Ok(Type::U8),
+            Type::Array(of) => Ok((**of).clone()),
+            _ => bail!("{} is no array", self.lean()),
+        }
+    }
+
+    fn lean(&self) -> String {
+        match self {
+            Type::Literal | Type::Int => "Nat".to_string(),
+            Type::U8 => "UInt8".to_string(),
+            Type::U32 => "UInt32".to_string(),
+            Type::U64 => "UInt64".to_string(),
+            Type::Bytes => "ByteArray".to_string(),
+            Type::Array(of) => format!("Array {}", of.lean()),
+        }
+    }
+
+    /// What two numbers are when they are with one another: "the usual arithmetic conversions" of C.
+    fn with(&self, other: &Type) -> Result<Type> {
+        let has = |one: &Type| self == one || other == one;
+        Ok(match () {
+            () if has(&Type::Bytes) || matches!((self, other), (Type::Array(_), _) | (_, Type::Array(_))) => {
+                bail!("an array is no number")
+            }
+            () if has(&Type::U64) => Type::U64,
+            () if has(&Type::U32) => Type::U32,
+            () if *self == Type::Literal && *other == Type::Literal => Type::Literal,
+            () => Type::Int,
+        })
+    }
+}
+
+/// An expression of Lean.
+struct Value {
+    text: String,
+    of: Type,
+    /// Whether it stands alone, without parentheses.
+    is_one: bool,
+}
+
+impl Value {
+    fn one(text: impl Into<String>, of: Type) -> Value {
+        Value { text: text.into(), of, is_one: true }
+    }
+
+    /// As an argument or an operand.
+    fn apart(&self) -> String {
+        if self.is_one { self.text.clone() } else { format!("({})", self.text) }
+    }
+
+    /// As a value of another type.
+    fn to(self, of: &Type) -> Result<Value> {
+        // A number that is written out is one of any type, and both of these are `Nat`.
+        if self.of == *of || self.of == Type::Literal || self.of == Type::Int && *of == Type::Literal {
+            return Ok(Value { of: of.clone(), ..self });
+        }
+        let name = match of {
+            Type::U8 => "toUInt8",
+            Type::U32 => "toUInt32",
+            Type::U64 => "toUInt64",
+            Type::Int | Type::Literal => "toNat",
+            _ => bail!("`{}` is no {}", self.text, of.lean()),
+        };
+        Ok(Value::one(format!("{}.{name}", self.apart()), of.clone()))
+    }
+}
+
+/// What a function takes and gives.
+#[derive(Clone, Debug)]
+struct Signature {
+    parameters: Vec<(String, Type)>,
+    result: Option<Type>,
+    /// What it changes of its parameters and of the variables outside.
+    changes: Vec<String>,
+}
+
+impl Signature {
+    /// The part of the result with this number, of what a call gives.
+    fn part(&self, call: &str, i: usize) -> String {
+        let count = usize::from(self.result.is_some()) + self.changes.len();
+        match i {
+            _ if count == 1 => call.to_string(),
+            _ if i + 1 == count => call.to_string() + &".2".repeat(i),
+            _ => call.to_string() + &".2".repeat(i) + ".1",
+        }
+    }
+}
+
+const KEYWORDS: [&str; 8] = ["at", "end", "from", "in", "open", "section", "where", "with"];
+
+fn name(name: &str) -> String {
+    if KEYWORDS.contains(&name) { format!("«{name}»") } else { name.to_string() }
+}
+
+/// The variable that an expression is a part of: `tree[n].Len` is one of an array that is called `tree_Len` here.
+fn base(expr: &Expr) -> Option<String> {
+    match expr {
+        Expr::Name(name) => Some(name.clone()),
+        Expr::Index(of, _) => base(of),
+        Expr::Member(of, member) if matches!(&**of, Expr::Index(..)) => {
+            Some(format!("{}_{member}", base(of)?))
+        }
+        Expr::Parentheses(inside) => base(inside),
+        _ => None,
+    }
+}
+
+/// An expression with those in it.
+fn inside<'a>(expr: &'a Expr, see: &mut dyn FnMut(&'a Expr)) {
+    see(expr);
+    match expr {
+        Expr::Name(_) | Expr::Number(_) => {}
+        Expr::Unary(_, one) | Expr::Cast(_, one) | Expr::Member(one, _) | Expr::Parentheses(one) => {
+            inside(one, see)
+        }
+        Expr::Binary(_, left, right) | Expr::Index(left, right) => {
+            inside(left, see);
+            inside(right, see);
+        }
+        Expr::Choice(test, yes, no) => [test, yes, no].into_iter().for_each(|one| inside(one, see)),
+        Expr::Call(of, arguments) => {
+            inside(of, see);
+            arguments.iter().for_each(|one| inside(one, see));
+        }
+    }
+}
+
+/// Every expression in some statements, each with those in it.
+fn expressions<'a>(statements: &'a [Statement], see: &mut dyn FnMut(&'a Expr)) {
+    for statement in statements {
+        match statement {
+            Statement::Declare(_, variables) => {
+                let all = variables.iter().flat_map(|variable| variable.size.iter().chain(&variable.value));
+                all.for_each(|one| inside(one, see));
+            }
+            Statement::Assign(target, _, value) => {
+                inside(target, see);
+                inside(value, see);
+            }
+            Statement::Step { target, .. } => inside(target, see),
+            Statement::If(test, body, other) => {
+                inside(test, see);
+                expressions(&body.statements, see);
+                other.iter().for_each(|other| expressions(&other.statements, see));
+            }
+            Statement::For { first, test, step, body } => {
+                first.iter().for_each(|one| expressions(std::slice::from_ref(one), see));
+                test.iter().for_each(|one| inside(one, see));
+                step.iter().for_each(|one| expressions(std::slice::from_ref(one), see));
+                expressions(&body.statements, see);
+            }
+            Statement::While(test, body) => {
+                inside(test, see);
+                expressions(&body.statements, see);
+            }
+            Statement::Return(value) => value.iter().for_each(|one| inside(one, see)),
+            Statement::Do(call) => inside(call, see),
+        }
+    }
+}
+
+/// The statements that some statements have, and those in them.
+fn all<'a>(statements: &'a [Statement], see: &mut dyn FnMut(&'a Statement)) {
+    for statement in statements {
+        see(statement);
+        match statement {
+            Statement::If(_, body, other) => {
+                all(&body.statements, see);
+                other.iter().for_each(|other| all(&other.statements, see));
+            }
+            Statement::For { first, step, body, .. } => {
+                first.iter().chain(step).for_each(|one| all(std::slice::from_ref(one), see));
+                all(&body.statements, see);
+            }
+            Statement::While(_, body) => all(&body.statements, see),
+            _ => {}
+        }
+    }
+}
+
+/// Whether some statements end with a value, whichever way they go.
+fn returns(statements: &[Statement]) -> bool {
+    match statements.last() {
+        Some(Statement::Return(_)) => true,
+        Some(Statement::If(_, body, Some(other))) => returns(&body.statements) && returns(&other.statements),
+        _ => false,
+    }
+}
+
+fn uses(statements: &[Statement], name: &str) -> usize {
+    let mut count = 0;
+    expressions(statements, &mut |expr| count += usize::from(matches!(expr, Expr::Name(own) if own == name)));
+    count
+}
+
+/// `for (n = a; n < b; n++)`, where nothing else changes `n` or `b`: the variable, and from where to where.
+fn count<'a>(
+    statement: &'a Statement,
+    changed: &dyn Fn(&'a [Statement]) -> BTreeSet<String>,
+) -> Option<(&'a str, &'a Expr, &'a Expr, bool)> {
+    let Statement::For { first: Some(first), test: Some(test), step: Some(step), body } = statement else {
+        return None;
+    };
+    let Statement::Assign(Expr::Name(name), sign, from) = &**first else { return None };
+    let Expr::Binary(less, left, to) = test else { return None };
+    let Statement::Step { target: Expr::Name(stepped), sign: plus, .. } = &**step else { return None };
+    let is_it = sign == "=" && plus == "++" && stepped == name && **left == Expr::Name(name.clone());
+    let changed = changed(&body.statements);
+    let is_fixed = !changed.contains(name) && base(to).is_none_or(|to| !changed.contains(&to));
+    (is_it && is_fixed && matches!(&less[..], "<" | "<=")).then_some((name, from, to, less == "<="))
+}
+
+struct Writer<'a> {
+    /// The functions so far, and the types of the variables outside.
+    signatures: BTreeMap<String, Signature>,
+    globals: BTreeMap<String, Type>,
+    constants: BTreeSet<String>,
+    bounds: Vec<Bound<'a>>,
+    /// Of the function that is being written.
+    types: BTreeMap<String, Type>,
+    /// Its variables that are only there for loops that count, which Lean's loops declare themselves.
+    counted: BTreeSet<String>,
+    /// What it changes anywhere.
+    changed: BTreeSet<String>,
+    own: Option<Signature>,
+    function: String,
+    lines: Vec<String>,
+    depth: usize,
+}
+
+impl<'a> Writer<'a> {
+    fn put(&mut self, line: impl AsRef<str>) {
+        self.lines.push(format!("{}{}", "  ".repeat(self.depth + 1), line.as_ref()));
+    }
+
+    fn type_of(&self, name: &str) -> Result<Type> {
+        let known = self.types.get(name).or_else(|| self.globals.get(name));
+        known.cloned().with_context(|| format!("`{name}` is not declared"))
+    }
+
+    /// What some statements change.
+    fn changes(&self, statements: &[Statement]) -> BTreeSet<String> {
+        let mut found = BTreeSet::new();
+        all(statements, &mut |statement| {
+            if let Statement::Assign(target, ..) | Statement::Step { target, .. } = statement {
+                found.extend(base(target));
+            }
+        });
+        expressions(statements, &mut |expr| {
+            let Expr::Call(of, arguments) = expr else { return };
+            if let Expr::Member(of, member) = &**of {
+                found.extend(base(of).filter(|_| member == "append"));
+            }
+            let Some(own) = base(of).and_then(|name| self.signatures.get(&name)) else { return };
+            for changed in &own.changes {
+                let place = own.parameters.iter().position(|(name, _)| name == changed);
+                found.extend(place.and_then(|i| arguments.get(i)).map_or(Some(changed.clone()), base));
+            }
+        });
+        found
+    }
+
+    fn value(&mut self, expr: &Expr) -> Result<Value> {
+        Ok(match expr {
+            Expr::Parentheses(inside) => self.value(inside)?,
+            Expr::Number(digits) => {
+                let digits = digits.trim_end_matches(['U', 'L']);
+                ensure!(
+                    digits.starts_with("0x") || !digits.starts_with('0') || digits == "0",
+                    "`{digits}` is octal"
+                );
+                Value::one(digits, Type::Literal)
+            }
+            Expr::Name(own) if self.constants.contains(own) => Value::one(name(own), Type::Int),
+            Expr::Name(own) => Value::one(name(own), self.type_of(own)?),
+            Expr::Index(..) | Expr::Member(..) => {
+                let (array, of, index) = self.element(expr)?;
+                Value::one(format!("{array}[{index}]!"), of)
+            }
+            Expr::Cast(of, inside) => {
+                let of = Type::of(of)?.context("a value that is `void`")?;
+                self.value(inside)?.to(&of)?
+            }
+            Expr::Choice(test, yes, no) => {
+                let test = self.test(test)?;
+                let (yes, no) = (self.value(yes)?, self.value(no)?);
+                let of = yes.of.with(&no.of)?;
+                let text = format!("if {test} then {} else {}", yes.to(&of)?.text, no.to(&of)?.text);
+                Value { text, of, is_one: false }
+            }
+            Expr::Binary(sign, left, right) => {
+                let sign = match &sign[..] {
+                    "&" => "&&&",
+                    "|" => "|||",
+                    "^" => "^^^",
+                    "<<" => "<<<",
+                    ">>" => ">>>",
+                    "+" | "-" | "*" | "/" | "%" => sign,
+                    _ => bail!("`{sign}` gives no number"),
+                };
+                let (left, right) = (self.value(left)?, self.value(right)?);
+                let is_shift = matches!(sign, "<<<" | ">>>");
+                let of = if is_shift { left.of.with(&Type::Literal)? } else { left.of.with(&right.of)? };
+                // Lean takes a number on the left for a natural one, unless it says what it is.
+                let is_number = left.of == Type::Literal && !matches!(of, Type::Literal | Type::Int);
+                let (left, right) = (left.to(&of)?, right.to(&of)?);
+                let left = if is_number { format!("({} : {})", left.text, of.lean()) } else { left.apart() };
+                Value { text: format!("{left} {sign} {}", right.apart()), of, is_one: false }
+            }
+            Expr::Call(of, arguments) => match &**of {
+                Expr::Member(of, member) if member == "size" && arguments.is_empty() => {
+                    Value::one(format!("{}.size", self.value(of)?.apart()), Type::Int)
+                }
+                Expr::Name(own) if own == "string" => {
+                    let [count, byte] = &arguments[..] else {
+                        bail!("a string of {} arguments", arguments.len())
+                    };
+                    let (count, byte) = (self.value(count)?.apart(), self.value(byte)?.to(&Type::U8)?.text);
+                    Value::one(format!("(⟨Array.replicate {count} {byte}⟩ : ByteArray)"), Type::Bytes)
+                }
+                Expr::Name(own) => {
+                    self.call(own, arguments)?.context("the value of a function that has none")?
+                }
+                _ => bail!("a call of {of:?}"),
+            },
+            Expr::Unary(sign, _) => bail!("`{sign}` before a value"),
+        })
+    }
+
+    /// A call. What the function changes is taken from its result, in lines of their own before the statement that has the call.
+    fn call(&mut self, function: &str, arguments: &[Expr]) -> Result<Option<Value>> {
+        let own = self
+            .signatures
+            .get(function)
+            .cloned()
+            .with_context(|| format!("no function `{function}` before"))?;
+        ensure!(
+            own.parameters.len() >= arguments.len(),
+            "`{function}` has not {} parameters",
+            arguments.len()
+        );
+        let mut call = function.to_string();
+        for (i, (parameter, of)) in own.parameters.iter().enumerate() {
+            let outside = Expr::Name(parameter.clone());
+            let value = self.value(arguments.get(i).unwrap_or(&outside))?.to(of)?;
+            call += &format!(" {}", value.apart());
+        }
+        let Some(result) = own.result.clone().filter(|_| own.changes.is_empty()) else {
+            self.put(format!("let called := {call}"));
+            let first = usize::from(own.result.is_some());
+            for (i, changed) in own.changes.iter().enumerate() {
+                let place = own.parameters.iter().position(|(name, _)| name == changed);
+                let target = place.and_then(|i| arguments.get(i)).map_or(Some(changed.clone()), base);
+                let target = target.with_context(|| format!("`{function}` changes what has no name"))?;
+                self.put(format!("{} := {}", name(&target), own.part("called", first + i)));
+            }
+            return Ok(own.result.clone().map(|of| Value::one(own.part("called", 0), of)));
+        };
+        Ok(Some(Value { text: call, of: result, is_one: false }))
+    }
+
+    /// The array of an element, the type of the element, and its index.
+    fn element(&mut self, expr: &Expr) -> Result<(String, Type, String)> {
+        let (index, array) = match expr {
+            Expr::Index(_, index) => (index, base(expr)),
+            Expr::Member(of, _) => match &**of {
+                Expr::Index(_, index) => (index, base(expr)),
+                _ => bail!("`{expr:?}` is no element"),
+            },
+            _ => bail!("`{expr:?}` is no element"),
+        };
+        let array = array.context("an element of what has no name")?;
+        let of = self.type_of(&array)?.element()?;
+        Ok((name(&array), of, self.value(index)?.to(&Type::Int)?.text))
+    }
+
+    /// What is asked of an expression: whether it holds, or is not 0.
+    fn test(&mut self, expr: &Expr) -> Result<String> {
+        Ok(match expr {
+            Expr::Parentheses(inside) => self.test(inside)?,
+            Expr::Unary(sign, inside) if sign == "!" => format!("{} = 0", self.value(inside)?.apart()),
+            Expr::Binary(sign, left, right) if matches!(&sign[..], "and" | "&&" | "or" | "||") => {
+                let sign = if matches!(&sign[..], "and" | "&&") { "∧" } else { "∨" };
+                format!("({}) {sign} ({})", self.test(left)?, self.test(right)?)
+            }
+            Expr::Binary(sign, left, right) if matches!(&sign[..], "<" | "<=" | ">" | ">=" | "==" | "!=") => {
+                let (left, right) = (self.value(left)?, self.value(right)?);
+                let of = left.of.with(&right.of)?;
+                let sign = match &sign[..] {
+                    "<=" => "≤",
+                    ">=" => "≥",
+                    "==" => "=",
+                    "!=" => "≠",
+                    other => other,
+                };
+                format!("{} {sign} {}", left.to(&of)?.apart(), right.to(&of)?.apart())
+            }
+            Expr::Call(of, arguments) if arguments.is_empty() => match &**of {
+                Expr::Member(of, member) if member == "empty" => {
+                    format!("{}.size = 0", self.value(of)?.apart())
+                }
+                _ => format!("{} ≠ 0", self.value(expr)?.apart()),
+            },
+            _ => format!("{} ≠ 0", self.value(expr)?.apart()),
+        })
+    }
+
+    fn assign(&mut self, target: &Expr, value: Value) -> Result<()> {
+        if let Expr::Name(own) = target {
+            let value = value.to(&self.type_of(own)?)?;
+            self.put(format!("{} := {}", name(own), value.text));
+        } else {
+            let (array, of, index) = self.element(target)?;
+            let index = if index.contains(' ') { format!("({index})") } else { index };
+            let value = value.to(&of)?.apart();
+            let set = if of == Type::U8 { format!("setByte {array}") } else { format!("{array}.set!") };
+            self.put(format!("{array} := {set} {index} {value}"));
+        }
+        Ok(())
+    }
+
+    fn block(&mut self, block: &Block) -> Result<()> {
+        self.depth += 1;
+        if block.statements.is_empty() {
+            self.put("pure ()");
+        }
+        self.statements(&block.statements)?;
+        self.depth -= 1;
+        Ok(())
+    }
+
+    fn statements(&mut self, statements: &[Statement]) -> Result<()> {
+        statements.iter().try_for_each(|one| self.statement(one))
+    }
+
+    /// A loop that does not count.
+    fn repeat(&mut self, test: Option<&Expr>, body: &Block, step: Option<&Statement>) -> Result<()> {
+        let at = self.bounds.iter().position(|bound| bound.function == self.function);
+        let at = at.with_context(|| format!("a loop of `{}` has no bound", self.function))?;
+        let bound = self.bounds.remove(at);
+        self.put(format!("for _ in [0:{}] do", bound.most));
+        self.depth += 1;
+        let test = self.test(test.context("a loop without a test")?)?;
+        self.put(format!("if ¬ ({test}) then break"));
+        self.statements(&body.statements)?;
+        step.map_or(Ok(()), |step| self.statement(step))?;
+        self.depth -= 1;
+        Ok(())
+    }
+
+    fn statement(&mut self, statement: &Statement) -> Result<()> {
+        match statement {
+            Statement::Declare(of, variables) => {
+                variables.iter().try_for_each(|one| self.declare(of, one))?
+            }
+            Statement::Assign(target, sign, value) => {
+                let value = match sign.strip_suffix('=') {
+                    Some("") | None => self.value(value)?,
+                    Some(sign) => {
+                        let (left, right) =
+                            (Box::new(target.clone()), Box::new(Expr::Parentheses(Box::new(value.clone()))));
+                        self.value(&Expr::Binary(sign.to_string(), left, right))?
+                    }
+                };
+                self.assign(target, value)?;
+            }
+            Statement::Step { target, sign, .. } => {
+                let one = Box::new(Expr::Number("1".to_string()));
+                let value =
+                    self.value(&Expr::Binary(sign[1..].to_string(), Box::new(target.clone()), one))?;
+                self.assign(target, value)?;
+            }
+            Statement::If(test, body, other) => {
+                let test = self.test(test)?;
+                self.put(format!("if {test} then"));
+                self.block(body)?;
+                if let Some(other) = other {
+                    self.put("else");
+                    self.block(other)?;
+                }
+            }
+            Statement::For { first, test, step, body } => {
+                let changed = |statements: &[Statement]| self.changes(statements);
+                if let Some((variable, from, to, is_last)) = count(statement, &changed) {
+                    let (from, to) = (self.value(from)?.to(&Type::Int)?, self.value(to)?.to(&Type::Int)?);
+                    let to = if is_last { format!("{} + 1", to.apart()) } else { to.text };
+                    let variable =
+                        if uses(&body.statements, variable) == 0 { "_".to_string() } else { name(variable) };
+                    self.put(format!("for {variable} in [{}:{to}] do", from.text));
+                    self.block(body)?;
+                } else {
+                    first.as_ref().map_or(Ok(()), |first| self.statement(first))?;
+                    self.repeat(test.as_ref(), body, step.as_deref())?;
+                }
+            }
+            Statement::While(test, body) => self.repeat(Some(test), body, None)?,
+            Statement::Return(value) => {
+                let own = self.own.clone().context("no function")?;
+                let value = match (value, &own.result) {
+                    (Some(value), Some(of)) => Some(self.value(value)?.to(of)?.text),
+                    (None, None) => None,
+                    _ => bail!("`{}` returns another number of values", self.function),
+                };
+                self.put(result(value, &own.changes));
+            }
+            Statement::Do(Expr::Call(of, arguments)) => match &**of {
+                Expr::Member(of, member) if member == "append" => self.append(of, arguments)?,
+                Expr::Name(own) => {
+                    self.call(own, arguments)?;
+                }
+                _ => bail!("a call of {of:?}"),
+            },
+            Statement::Do(other) => bail!("{other:?} does nothing"),
+        }
+        Ok(())
+    }
+
+    /// `c.append(1, 12)` and `c.append(&u[i], 65536)` of C++.
+    fn append(&mut self, of: &Expr, arguments: &[Expr]) -> Result<()> {
+        let [first, second] = arguments else { bail!("`append` with {} arguments", arguments.len()) };
+        let own = self.value(of)?.text;
+        let more = if let Expr::Unary(sign, from) = first {
+            ensure!(sign == "&", "`{sign}` before an argument");
+            let (array, _, index) = self.element(from)?;
+            let count = self.value(second)?.to(&Type::Int)?;
+            format!("{array}.extract {index} ({index} + {})", count.apart())
+        } else {
+            let (count, byte) = (self.value(first)?, self.value(second)?.to(&Type::U8)?);
+            ensure!(count.text == "1", "`append` of {} equal bytes", count.text);
+            self.put(format!("{own} := {own}.push {}", byte.apart()));
+            return Ok(());
+        };
+        self.put(format!("{own} := {own} ++ {more}"));
+        Ok(())
+    }
+
+    fn declare(&mut self, of: &[String], variable: &Variable) -> Result<()> {
+        let of = Type::of(of)?.context("a variable that is `void`")?;
+        let (of, value) = match (&variable.size, &variable.value) {
+            (Some(size), None) => {
+                let size = self.value(size)?.apart();
+                let array = format!("Array.replicate {size} 0");
+                let array = if of == Type::U8 { format!("⟨{array}⟩") } else { array };
+                (of.array(), array)
+            }
+            (None, Some(value)) => {
+                let value = self.value(value)?.to(&of)?.text;
+                (of, value)
+            }
+            (None, None) if of == Type::Bytes => (of, ".empty".to_string()),
+            (None, None) => (of, "0".to_string()),
+            (Some(_), Some(_)) => bail!("`{}` has a list of values", variable.name),
+        };
+        self.types.insert(variable.name.clone(), of.clone());
+        if !self.counted.contains(&variable.name) {
+            let is_changed = if self.changed.contains(&variable.name) { "mut " } else { "" };
+            self.put(format!("let {is_changed}{} : {} := {value}", name(&variable.name), of.lean()));
+        }
+        Ok(())
+    }
+
+    fn function(&mut self, function: &Function) -> Result<String> {
+        self.function.clone_from(&function.name);
+        self.types.clear();
+        let mut parameters: Vec<(String, Type)> = Vec::new();
+        for (of, name) in &function.parameters {
+            parameters.push((name.clone(), Type::of(of)?.with_context(|| format!("`{name}` is `void`"))?));
+        }
+        let body = &function.body.statements;
+        // The variables outside that it uses, by itself or by what it calls.
+        let mut outside: BTreeSet<String> =
+            self.globals.keys().filter(|name| uses(body, name) > 0).cloned().collect();
+        expressions(body, &mut |expr| {
+            let Expr::Name(called) = expr else { return };
+            let of_called = self.signatures.get(called).into_iter().flat_map(|own| &own.parameters);
+            outside.extend(
+                of_called.map(|(name, _)| name).filter(|name| self.globals.contains_key(*name)).cloned(),
+            );
+        });
+        for name in outside {
+            let of = self.globals[&name].clone();
+            parameters.push((name, of));
+        }
+        self.types.extend(parameters.iter().cloned());
+        // A variable of loops that nothing outside of them uses.
+        let mut counted: BTreeMap<String, usize> = BTreeMap::new();
+        let changed = |statements: &[Statement]| self.changes(statements);
+        all(body, &mut |statement| {
+            if let Some((name, ..)) = count(statement, &changed) {
+                *counted.entry(name.to_string()).or_default() += uses(std::slice::from_ref(statement), name);
+            }
+        });
+        self.counted = counted
+            .into_iter()
+            .filter(|(name, inside)| uses(body, name) == *inside)
+            .map(|(name, _)| name)
+            .collect();
+        let changes = self.changes(body);
+        self.changed.clone_from(&changes);
+        let is_array = |of: &Type| matches!(of, Type::Bytes | Type::Array(_));
+        let is_outside = |name: &String, of: &Type| is_array(of) || self.globals.contains_key(name);
+        let given = parameters.iter().filter(|(name, of)| changes.contains(name) && is_outside(name, of));
+        let own = Signature {
+            changes: given.map(|(name, _)| name.clone()).collect(),
+            result: Type::of(&function.result)?,
+            parameters: parameters.clone(),
+        };
+        let results =
+            own.result.iter().cloned().chain(own.changes.iter().map(|name| self.types[name].clone()));
+        let results: Vec<String> = results.map(|of| of.lean()).collect();
+        ensure!(!results.is_empty(), "`{}` gives nothing", function.name);
+        self.own = Some(own.clone());
+        self.lines.clear();
+        for (parameter, _) in parameters.iter().filter(|(name, _)| changes.contains(name)) {
+            let own = name(parameter);
+            self.put(format!("let mut {own} := {own}"));
+        }
+        self.statements(body)?;
+        if !returns(body) {
+            ensure!(own.result.is_none(), "`{}` ends without a value", function.name);
+            self.put(result(None, &own.changes));
+        }
+        let taken = parameters.iter().map(|(own, of)| format!(" ({} : {})", name(own), of.lean()));
+        self.signatures.insert(function.name.clone(), own);
+        let mut head = format!("def {}", name(&function.name));
+        let mut length = head.chars().count();
+        for part in taken.chain([format!(" : {} := Id.run do", results.join(" × "))]) {
+            length += part.chars().count();
+            if length > 120 {
+                head += "\n   ";
+                length = part.chars().count() + 3;
+            }
+            head += &part;
+        }
+        Ok(format!("{head}\n{}\n", self.lines.join("\n")))
+    }
+}
+
+/// What a function gives: its value, and what it changed.
+fn result(value: Option<String>, changes: &[String]) -> String {
+    let all: Vec<String> = value.into_iter().chain(changes.iter().map(|own| name(own))).collect();
+    if let [one] = &all[..] { format!("return {one}") } else { format!("return ({})", all.join(", ")) }
+}
+
+impl Source {
+    /// The definitions in Lean, one after the other. A function has the text's own comment, or else what `about` says of its name.
+    pub fn lean(&self, bounds: &[Bound], about: impl Fn(&str) -> Option<String>) -> Result<String> {
+        let mut writer = Writer {
+            signatures: BTreeMap::new(),
+            globals: BTreeMap::new(),
+            constants: BTreeSet::new(),
+            bounds: bounds.to_vec(),
+            types: BTreeMap::new(),
+            counted: BTreeSet::new(),
+            changed: BTreeSet::new(),
+            own: None,
+            function: String::new(),
+            lines: Vec::new(),
+            depth: 0,
+        };
+        let mut out = String::new();
+        for (item, comment) in &self.items {
+            let (own, lean) = match item {
+                Item::Define(own, value) => {
+                    let value = writer.value(value)?;
+                    writer.constants.insert(own.clone());
+                    (own, format!("def {} : {} := {}\n", name(own), value.of.lean(), value.text))
+                }
+                Item::Global(of, variables) => {
+                    for variable in variables {
+                        let of = Type::of(of)?.context("a variable that is `void`")?;
+                        let of = if variable.size.is_some() { of.array() } else { of };
+                        writer.globals.insert(variable.name.clone(), of);
+                    }
+                    continue;
+                }
+                Item::Function(function) => (
+                    &function.name,
+                    writer.function(function).with_context(|| format!("`{}`", function.name))?,
+                ),
+            };
+            let comment = comment.as_ref().map(|comment| format!("\"{comment}\""));
+            let comment = about(own).or(comment).with_context(|| format!("nothing says what `{own}` is"))?;
+            out += &format!("\n/-- {} -/\n{lean}", wrapped(&comment));
+        }
+        ensure!(writer.bounds.is_empty(), "{:?} is not used", writer.bounds);
+        Ok(out)
+    }
+}
+
+/// Equations as one function of these parameters, all of which are natural numbers: the last one is its value.
+pub fn function_of(name: &str, parameters: &[&str], equations: &[(String, Expr)]) -> Result<String> {
+    let parameters: Vec<(&str, Type)> = parameters.iter().map(|name| (*name, Type::Int)).collect();
+    function(name, &parameters, &[], equations)
+}
+
+/// Equations as one function of these bytes, which can use tables of bytes that are defined before it. It gives a natural number.
+pub fn function_of_bytes(
+    name: &str,
+    bytes: &[&str],
+    tables: &[&str],
+    equations: &[(String, Expr)],
+) -> Result<String> {
+    let parameters: Vec<(&str, Type)> = bytes.iter().map(|name| (*name, Type::U8)).collect();
+    function(name, &parameters, tables, equations)
+}
+
+fn function(
+    own: &str,
+    parameters: &[(&str, Type)],
+    tables: &[&str],
+    equations: &[(String, Expr)],
+) -> Result<String> {
+    let mut writer = Writer {
+        signatures: BTreeMap::new(),
+        globals: BTreeMap::new(),
+        constants: BTreeSet::new(),
+        bounds: Vec::new(),
+        types: tables
+            .iter()
+            .map(|table| (*table, Type::Bytes))
+            .chain(parameters.iter().cloned())
+            .map(|(name, of)| (name.to_string(), of))
+            .collect(),
+        counted: BTreeSet::new(),
+        changed: BTreeSet::new(),
+        own: None,
+        function: own.to_string(),
+        lines: Vec::new(),
+        depth: 0,
+    };
+    let (last, before) = equations.split_last().context("no equation")?;
+    for (part, value) in before {
+        let value = writer.value(value)?;
+        writer.put(format!("let {} := {}", name(part), value.text));
+        writer.types.insert(part.clone(), Type::Int);
+    }
+    let value = writer.value(&last.1)?.to(&Type::Int)?;
+    writer.put(value.text);
+    let (_, of) = parameters.first().context("a function of nothing")?;
+    ensure!(parameters.iter().all(|(_, other)| other == of), "the parameters have several types");
+    // One that no equation has is there for those that call several of these functions in the same way.
+    let mut used = BTreeSet::new();
+    for (_, value) in equations {
+        inside(value, &mut |expr| used.extend(base(expr)));
+    }
+    let shown = |one: &str| if used.contains(one) { name(one) } else { format!("_{one}") };
+    let taken = parameters.iter().map(|(one, _)| shown(one)).collect::<Vec<_>>().join(" ");
+    Ok(format!("def {own} ({taken} : {}) : Nat :=\n{}\n", of.lean(), writer.lines.join("\n")))
+}
+
+/// A comment in lines of at most 120 characters.
+fn wrapped(text: &str) -> String {
+    let mut lines = vec![String::new()];
+    for word in text.split_whitespace() {
+        let last = lines.last_mut().expect("there is one");
+        if last.len() + word.len() > 115 && !last.is_empty() {
+            lines.push(word.to_string());
+        } else {
+            *last += if last.is_empty() { "" } else { " " };
+            *last += word;
+        }
+    }
+    lines.join("\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::c::equations;
+
+    fn lean(text: &str, bounds: &[Bound]) -> Result<String> {
+        Source::read(text)?.lean(bounds, |name| Some(name.to_string()))
+    }
+
+    /// spec 003 FR8: a function in Lean has the statements of the one in C, with C's conversions.
+    #[test]
+    fn functions_are_do_blocks() {
+        let text = "#define BASE 65521
+            unsigned long sum(unsigned long s, unsigned char *buf, int len) {
+              int n;
+              for (n = 0; n < len; n++) { s = (s + buf[n]) % BASE; }
+              return (s << 16) + 1;
+            }";
+        assert_eq!(
+            lean(text, &[]).unwrap(),
+            "\n/-- BASE -/\ndef BASE : Nat := 65521\n\n/-- sum -/\n\
+             def sum (s : UInt32) (buf : ByteArray) (len : Nat) : UInt32 := Id.run do\n  let mut s := s\n  \
+             for n in [0:len] do\n    s := (s + buf[n]!.toUInt32) % BASE.toUInt32\n  return (s <<< 16) + 1\n"
+        );
+    }
+
+    /// spec 003 FR8: what a function changes is in its result, also what is outside of it, and who calls it takes it from there.
+    #[test]
+    fn what_is_changed_is_given_back() {
+        let text = "int done = 0;
+            int step(uint8_t* word, int pos) { word[pos] = word[pos] ^ 32; return 1; }
+            void all(uint8_t* word, int len) { int i = 0; while (i < len) { i += step(word, i); } done = 1; }";
+        let bound = Bound { function: "all", most: "len" };
+        assert_eq!(
+            lean(text, &[bound]).unwrap(),
+            "\n/-- step -/\ndef step (word : ByteArray) (pos : Nat) : Nat × ByteArray := Id.run do\n  let mut word := word\n  \
+             word := setByte word pos (word[pos]!.toNat ^^^ 32).toUInt8\n  return (1, word)\n\n/-- all -/\n\
+             def all (word : ByteArray) (len : Nat) (done : Nat) : ByteArray × Nat := Id.run do\n  let mut word := word\n  \
+             let mut done := done\n  let mut i : Nat := 0\n  for _ in [0:len] do\n    if ¬ (i < len) then break\n    \
+             let called := step word i\n    word := called.2\n    i := i + called.1\n  done := 1\n  return (word, done)\n"
+        );
+        // A loop without a bound, and a bound without a loop.
+        assert!(lean(text, &[]).is_err() && lean(text, &[bound, bound]).is_err());
+    }
+
+    /// spec 003 FR8: tests, choices, and members of elements, which are arrays of their own.
+    #[test]
+    fn tests_ask_for_zero() {
+        let text = "void f(const int* tree_Len, int* next, int max) {
+              int n;
+              for (n = 1; n <= max; n++) { if (tree[n].Len != 0 and !next[0]) next[n] = n & 1 ? 2 : n; else { } }
+            }";
+        assert_eq!(
+            lean(text, &[]).unwrap(),
+            "\n/-- f -/\ndef f (tree_Len : Array Nat) (next : Array Nat) (max : Nat) : Array Nat := Id.run do\n  \
+             let mut next := next\n  for n in [1:max + 1] do\n    if (tree_Len[n]! ≠ 0) ∧ (next[0]! = 0) then\n      \
+             next := next.set! n (if (n &&& 1) ≠ 0 then 2 else n)\n    else\n      pure ()\n  return next\n"
+        );
+        for wrong in [
+            "void f(int n) { n = 1; }",
+            "int f(int n) { return m; }",
+            "int f(int n) { return -n; }",
+            "int f(float x) { return 1; }",
+        ] {
+            assert!(lean(wrong, &[]).is_err(), "{wrong}");
+        }
+    }
+
+    /// spec 003 FR8: strings of C++, as RFC 7932 uses them.
+    #[test]
+    fn strings_are_bytes() {
+        let text = "string f(const string& u) { if (u.empty()) { return string(1, 6); } string c; c.append(1, u.size() >> 5);
+            c.append(&u[2], 3); return c; }";
+        assert_eq!(
+            lean(text, &[]).unwrap(),
+            "\n/-- f -/\ndef f (u : ByteArray) : ByteArray := Id.run do\n  if u.size = 0 then\n    \
+             return (⟨Array.replicate 1 6⟩ : ByteArray)\n  let mut c : ByteArray := .empty\n  \
+             c := c.push (u.size >>> 5).toUInt8\n  c := c ++ u.extract 2 (2 + 3)\n  return c\n"
+        );
+    }
+
+    /// spec 003 FR8: a function can end in any of its branches, and one that has a way without a value is refused.
+    #[test]
+    fn every_way_has_a_value() {
+        let text = "int f(int n) { const int m = 3; if (n < 2) { return 1; } else if (n < m) { return 2; } else { return 3; } }";
+        assert_eq!(
+            lean(text, &[]).unwrap(),
+            "\n/-- f -/\ndef f (n : Nat) : Nat := Id.run do\n  let m : Nat := 3\n  if n < 2 then\n    return 1\n  else\n    \
+             if n < m then\n      return 2\n    else\n      return 3\n"
+        );
+        assert!(lean("int f(int n) { if (n < 2) { return 1; } }", &[]).is_err());
+        let counts = "int f(int n) { int k; for (k = 0; k < 8; k++) { n = n * 2; } return n; }";
+        assert!(lean(counts, &[]).unwrap().contains("for _ in [0:8] do"));
+    }
+
+    /// spec 003 FR8: a number says its type where Lean would take it for another one.
+    #[test]
+    fn numbers_on_the_left_have_a_type() {
+        let text = "uint32_t f(uint32_t c, int n) { c = 0xedb88320L ^ (c >> 1); n = 2 + n; return 1 + c; }";
+        let lean = lean(text, &[]).unwrap();
+        for line in ["c := (0xedb88320 : UInt32) ^^^ (c >>> 1)", "n := 2 + n", "return (1 : UInt32) + c"] {
+            assert!(lean.contains(line), "{lean}");
+        }
+    }
+
+    /// spec 003 FR8: equations are a function whose value is the last of them.
+    #[test]
+    fn equations_are_a_function() {
+        let read = equations("h = (d - N) >> P\n x = ((2 + (h & 1)) << b) - 4", &[]).unwrap();
+        assert_eq!(
+            function_of("f", &["d", "N", "P", "b"], &read).unwrap(),
+            "def f (d N P b : Nat) : Nat :=\n  let h := (d - N) >>> P\n  ((2 + (h &&& 1)) <<< b) - 4\n"
+        );
+        assert!(function_of("f", &["d"], &read).is_err());
+        let read = equations("x = 16 + (48 << N)", &[]).unwrap();
+        assert_eq!(function_of("f", &["N"], &read).unwrap(), "def f (N : Nat) : Nat :=\n  16 + (48 <<< N)\n");
+        let read = equations("ID = (T[p] << 3) | T[q]", &[]).unwrap();
+        assert_eq!(
+            function_of_bytes("f", &["p", "q"], &["T"], &read).unwrap(),
+            "def f (p q : UInt8) : Nat :=\n  (T[p.toNat]!.toNat <<< 3) ||| T[q.toNat]!.toNat\n"
+        );
+        let read = equations("ID = p >> 2", &[]).unwrap();
+        assert_eq!(
+            function_of_bytes("f", &["p", "q"], &[], &read).unwrap(),
+            "def f (p _q : UInt8) : Nat :=\n  p.toNat >>> 2\n"
+        );
+    }
+}
