@@ -126,3 +126,71 @@ correction wasm-any-function-type
         ----
         -- if I.TYPEDEFS[x] = _DEF (REC st*) i
         -- if st*[i] = SUB final? yy* (FUNC t_1* -> t_2*)
+
+correction wasm-unknown-types
+  in 6.1-text.values.spectec
+    grammar Tfieldidx__(I, x : idx) : fieldidx = Tidx_(I.FIELDS[x])
+  becomes
+    grammar Tfieldidx__(I, x : idx) : fieldidx =
+      | i:Tidx_(I.FIELDS[x]) => i
+      | i:Tu32 => i  -- if x >= |I.FIELDS|
+  in 6.2-text.types.spectec
+        -- if I' = {LOCALS (id?)*}
+        -- Idctxt_ok: |- I' : OK
+      | ...
+  becomes
+        -- if I' = {LOCALS (id?)*}
+        -- Idctxt_ok: |- I' : OK
+      | "(" "type" x:Ttypeidx_(I) ")" => (x, {})
+        -- if x >= |I.TYPEDEFS|
+      | "(" "type" x:Ttypeidx_(I) ")" => (x, {})
+        ----
+        -- if I.TYPEDEFS[x] = _DEF (REC st*) i
+        -- if st*[i] = SUB final? yy* (STRUCT ft*)
+      | "(" "type" x:Ttypeidx_(I) ")" => (x, {})
+        ----
+        -- if I.TYPEDEFS[x] = _DEF (REC st*) i
+        -- if st*[i] = SUB final? yy* (ARRAY ft)
+      | ...
+  in 6.4-text.modules.spectec
+    grammar Tfunc_(I) : (func, idctxt) =
+      | "(" "func" id?:Tid? (x,I_1):Ttypeuse_(I) ((loc*,I_2):Tlocal_(I))* e:Texpr_(I') ")" =>
+        (FUNC x ($concat_(local, loc**)) e, {FUNCS (id?)})
+        ----
+        -- if I' = I ++ I_1 ++ $concat_idctxt(I_2*)
+        -- Idctxt_ok: |- I' : OK
+  becomes
+    def $has_functype(idctxt, typeidx) : bool
+    def $has_functype(I, x) = true
+      -- if I.TYPEDEFS[x] = _DEF (REC st*) i
+      -- if st*[i] = SUB final? yy* (FUNC t_1* -> t_2*)
+    def $has_functype(I, x) = false  -- otherwise
+
+    grammar Tfunc_(I) : (func, idctxt) =
+      | "(" "func" id?:Tid? (x,I_1):Ttypeuse_(I) ((loc*,I_2):Tlocal_(I))* e:Texpr_(I') ")" =>
+        (FUNC x ($concat_(local, loc**)) e, {FUNCS (id?)})
+        ----
+        -- if I' = I ++ I_1 ++ $concat_idctxt(I_2*)
+        -- Idctxt_ok: |- I' : OK
+        -- if $concatopt_(name, $concat_idctxt(I_2*).LOCALS) = eps \/ $has_functype(I, x)
+
+correction wasm-unnamed-labels
+  in 6.3-text.instructions.spectec
+      | eps => (eps, {LABELS eps} ++ I)
+  becomes
+      | eps => (eps, {LABELS (id?)} ++ I)                   -- if id? = eps
+
+correction wasm-mixed-instructions
+  in 6.3-text.instructions.spectec
+      | in**:Tfoldedinstr_(I)* => $concat_(instr, in**)
+  becomes
+      | in_1*:Tfoldedinstr_(I) in_2*:Tinstrs_(I) => in_1* in_2*
+      | in:Tinstr_(I) in_2*:Tinstrs_(I) => in in_2*
+
+correction wasm-label-of-an-if
+  in 6.3-text.instructions.spectec
+      | "if" Tlabel_(I) Tblocktype_(I) Tinstrs_(I) "end" Tid? ==
+        "if" Tlabel_(I) Tblocktype_(I) Tinstrs_(I) "else" "end" Tid?
+  becomes
+      | "if" Tlabel_(I) Tblocktype_(I) Tinstrs_(I') "end" Tid? ==
+        "if" Tlabel_(I) Tblocktype_(I) Tinstrs_(I') "else" "end" Tid?

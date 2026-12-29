@@ -392,4 +392,264 @@ theorem open_types_can_have_parameters :
     (.cons (.mk (id? := none) (bs? := none) (bs_1 := ["i32"]) rfl (by simp [zip?]) (.numtype (nt := .I32) .I32)) parameter_is_read) .nil
     rfl rfl rfl (.mk (fieldss := []) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl (by simp) rfl)⟩
 
+/-! ## Labels -/
+
+/-- spec 016 FR2 (`wasm-unnamed-labels`): a block without a name has an entry too, so that the labels around it are one further. -/
+theorem unnamed_blocks_count (l : Name) (hI : I.LABELS = [some l]) :
+    ∃ I', Spec.Tlabel_ I [] (none, I') ∧ I'.LABELS[1]? = some (some l) :=
+  ⟨_, .mk rfl, by simp [hI]⟩
+
+/-! ## Instructions -/
+
+theorem no_instructions : Spec.Tinstrs_ I [] [] := .instr (ins := []) (bss := []) rfl (by simp)
+
+theorem nop_folded : Spec.Tfoldedinstr_ I ["(", "nop", ")"] [.NOP] :=
+  .abbrev_plaininstr (bs := ["nop"]) (bs_1 := []) .NOP no_instructions (.instrs_2 (bs := ["nop"]) (.plaininstr .NOP) no_instructions)
+
+/-- spec 016 FR2 (`wasm-mixed-instructions`): folded instructions and others can follow each other: `(nop) nop (nop)`. -/
+theorem instructions_can_be_mixed :
+    Spec.Tinstrs_ I ["(", "nop", ")", "nop", "(", "nop", ")"] [.NOP, .NOP, .NOP] :=
+  .instrs (bs := ["(", "nop", ")"]) nop_folded
+    (.instrs_2 (bs := ["nop"]) (.plaininstr .NOP) (.instrs (bs := ["(", "nop", ")"]) (bs_1 := []) nop_folded no_instructions))
+
+/-- A branch to the innermost label. -/
+theorem br_to_the_innermost : Spec.Tinstrs_ I ["br", "0"] [.BR 0] :=
+  .instrs_2 (bs := ["br", "0"]) (.plaininstr (.BR (bs := ["0"]) (.mk (zero_is_read _)))) no_instructions
+
+/-- spec 016 FR2 (`wasm-label-of-an-if`): the body of an `if` without an `else` is read with the label of the `if`: `if $l br $l end`. -/
+theorem if_has_its_label {l : List String} {name : Name} (hl : Lexeme Spec.Tid l name) (hI : ¬some name ∈ I.LABELS) :
+    Spec.Tblockinstr_ I (["if"] ++ l ++ ["br"] ++ l ++ ["end"]) (.IF_ELSE (.RESULT none) [.BR 0] []) := by
+  have label := Spec.Tlabel_.id hl hI
+  have type : Spec.Tblocktype_ I [] (.RESULT none) := .RESULT (t? := none) .nil
+  have body : Spec.Tinstrs_ { I with LABELS := [some name] ++ I.LABELS } (["br"] ++ l) [.BR 0] := by
+    have br := Spec.Tinstrs_.instrs_2 (I := { I with LABELS := [some name] ++ I.LABELS }) (bs := ["br"] ++ l)
+      (.plaininstr (.BR (l := 0) (.mk (.id hl rfl)))) no_instructions
+    simpa using br
+  have whole := Spec.Tblockinstr_.IF_ELSE (bs_3? := none) (bs_5? := none) (id_1? := none) (id_2? := none) label type body rfl
+    (by simp [zip?]) no_instructions rfl (by simp [zip?]) (.inl rfl) (.inl rfl)
+  have short := Spec.Tblockinstr_.abbrev_if (bs_3? := none) (name? := none) label type body rfl (by simp [zip?]) (by simpa using whole)
+  simpa using short
+
+/-! ## Unknown types -/
+
+/-- spec 016 FR2 (`wasm-unknown-types`): a type use can name a type that is not there. The module is read, and is not valid. -/
+theorem unknown_types_can_be_used : Spec.Ttypeuse_ nothing ["(", "type", "0", ")"] (0, nothing) :=
+  .typeidx_2 (bs := ["0"]) (.mk (zero_is_read _)) (Nat.zero_le _)
+
+/-- spec 016 FR2 (`wasm-unknown-types`): so it can name a type that is there and is no function type. -/
+theorem other_types_can_be_used (ft : FieldType) (fts : List FieldType) (final? : Option Final) (yys : List TypeUse) :
+    Spec.Ttypeuse_ { nothing with TYPES := [none], TYPEDEFS := [some (.DEF (.REC [.SUB final? yys (.STRUCT fts)]) 0)] }
+        ["(", "type", "0", ")"] (0, nothing) ∧
+      Spec.Ttypeuse_ { nothing with TYPES := [none], TYPEDEFS := [some (.DEF (.REC [.SUB final? yys (.ARRAY ft)]) 0)] }
+        ["(", "type", "0", ")"] (0, nothing) :=
+  ⟨.typeidx_3 (bs := ["0"]) (.mk (zero_is_read _)) rfl rfl, .typeidx_4 (bs := ["0"]) (.mk (zero_is_read _)) rfl rfl⟩
+
+/-- spec 016 FR2 (`wasm-unknown-types`): with a parameter beside it, a type use of a type that is not there is not read. -/
+theorem unknown_types_have_no_parameters {v : TypeIdx × IdCtxt} :
+    ¬Spec.Ttypeuse_ nothing ["(", "type", "0", ")", "(", "param", "i32", ")"] v := by
+  intro h
+  generalize e : ["(", "type", "0", ")", "(", "param", "i32", ")"] = s at h
+  cases h with
+  | typeidx _ h _ _ => simp [nothing, Spec.concat_idctxt] at h
+  | result _ _ _ _ h _ _ _ => simp [nothing, Spec.concat_idctxt] at h
+  | typeidx_2 h _ =>
+    cases h with
+    | mk h =>
+      obtain ⟨_, rfl, _⟩ := Reading.index_is_a_token h
+      simp at e
+  | typeidx_3 _ h _ => simp [nothing, Spec.concat_idctxt] at h
+  | typeidx_4 _ h _ => simp [nothing, Spec.concat_idctxt] at h
+  | abbrev_param _ _ _ h _ _ _ => simp [nothing, Spec.concat_idctxt] at h
+
+/-- What a plain instruction starts with: no bracket, and not the word of a declaration. -/
+theorem plain_starts {s : List String} {instr : Instr} (h : Spec.Tplaininstr_ I s instr) :
+    ∃ k rest, s = k :: rest ∧ k ≠ "(" ∧ k ≠ "local" ∧ k ≠ "type" := by
+  cases h <;> exact ⟨_, _, rfl, by decide, by decide, by decide⟩
+
+theorem instruction_starts {s : List String} {instr : Instr} (h : Spec.Tinstr_ I s instr) : ∃ k rest, s = k :: rest ∧ k ≠ "(" := by
+  cases h with
+  | plaininstr h =>
+    obtain ⟨k, rest, e, h, _⟩ := plain_starts h
+    exact ⟨k, rest, e, h⟩
+  | blockinstr h => cases h <;> exact ⟨_, _, rfl, by decide⟩
+
+/-- No instruction starts as a type use or the declaration of a local does. -/
+theorem instructions_start {s : List String} {instrs : List Instr} (h : Spec.Tinstrs_ I s instrs) (rest : List String) :
+    s ≠ "(" :: "local" :: rest ∧ s ≠ "(" :: "type" :: rest := by
+  cases h with
+  | @instr _ _ bss len each =>
+    cases bss with
+    | nil => simp
+    | cons bs bss =>
+      match instrs, len with
+      | i :: _, _ =>
+        obtain ⟨k, _, rfl, start⟩ := instruction_starts (each i bs (by simp))
+        simp [start]
+  | instrs h _ =>
+    cases h with
+    | abbrev_plaininstr h _ _ =>
+      obtain ⟨k, _, rfl, _, start, start'⟩ := plain_starts h
+      simp [start, start']
+    | abbrev_block | abbrev_loop | abbrev_if | abbrev_try_table => simp
+  | instrs_2 h _ =>
+    obtain ⟨k, _, rfl, start⟩ := instruction_starts h
+    simp [start]
+
+/-- The context of a local without a name. -/
+def oneLocal (name? : Option Name) : IdCtxt := { nothing with LOCALS := [name?] }
+
+theorem local_is_read : Spec.Tlocal_.many I ["(", "local", "i32", ")"] [([.LOCAL .I32], oneLocal none)] :=
+  .cons (rest := []) (.mk (id? := none) (bs? := none) (bs_1 := ["i32"]) rfl (by simp [zip?]) (.numtype (nt := .I32) .I32)) .nil
+
+/-- spec 016 FR2 (`wasm-unknown-types`): a function with a type that is not there can have locals without names. -/
+theorem unknown_types_can_have_locals :
+    Spec.Tfunc_ nothing ["(", "func", "(", "type", "0", ")", "(", "local", "i32", ")", ")"]
+      (.FUNC 0 [.LOCAL .I32] [], { nothing with FUNCS := [none] }) :=
+  .mk (id? := none) (bs? := none) (bs_1 := ["(", "type", "0", ")"]) (bs_2 := ["(", "local", "i32", ")"]) (bs_3 := [])
+    (locss := [[.LOCAL .I32]]) (I_2s := [oneLocal none]) (b := false) rfl (by simp [zip?]) unknown_types_can_be_used rfl local_is_read
+    (.mk (.instr (bss := []) rfl (by simp))) rfl (.mk (fieldss := []) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl (by simp) rfl)
+    (.clause_2 fun h => by cases h with | clause_1 h _ => simp [nothing, Spec.concat_idctxt] at h) (.inl rfl)
+
+/-- A value type starts with a bracket or a word, and is not empty. -/
+theorem valtype_starts {s : List String} {t : ValType} (h : Spec.Tvaltype_ I s t) : ∃ k rest, s = k :: rest ∧ k ≠ "$x" := by
+  cases h with
+  | numtype h => cases h <;> exact ⟨_, _, rfl, by decide⟩
+  | vectype h => cases h <;> exact ⟨_, _, rfl, by decide⟩
+  | reftype h => cases h <;> exact ⟨_, _, rfl, by decide⟩
+
+theorem params_start {s : List String} {vs : List (ValType × Option Name)} (h : Spec.Tparam_.many I s vs) :
+    s = [] ∨ ∃ rest, s = "(" :: "param" :: rest := by
+  cases h with
+  | nil => exact .inl rfl
+  | cons h _ => cases h with | mk => exact .inr ⟨_, rfl⟩
+  | abbrev_param => exact .inr ⟨_, rfl⟩
+
+theorem results_start {s : List String} {vs : List ValType} (h : Spec.Tresult_.many I s vs) :
+    s = [] ∨ ∃ rest, s = "(" :: "result" :: rest := by
+  cases h with
+  | nil => exact .inl rfl
+  | cons h _ => cases h with | mk => exact .inr ⟨_, rfl⟩
+  | abbrev_result => exact .inr ⟨_, rfl⟩
+
+theorem locals_start {s : List String} {vs : List (List Local × IdCtxt)} (h : Spec.Tlocal_.many I s vs) :
+    s = [] ∨ ∃ rest, s = "(" :: "local" :: rest := by
+  cases h with
+  | nil => exact .inl rfl
+  | cons h _ => cases h with | mk => exact .inr ⟨_, rfl⟩
+  | abbrev_local => exact .inr ⟨_, rfl⟩
+
+/-- An identifier is a token that starts with a dollar sign. -/
+theorem id_starts {s : List String} {name : Name} (h : Lexeme Spec.Tid s name) : ∃ t cs, s = [t] ∧ t.toList = '$' :: cs := by
+  cases h with
+  | nothing h => cases h
+  | @token t _ _ h =>
+    generalize e : t.toList = cs at h
+    cases h with
+    | idchar => exact ⟨t, _, rfl, e⟩
+    | name => exact ⟨t, _, rfl, e⟩
+
+/-- What a type use can be in front of a local: nothing, or `(type 0)` and then the type 0, or a function type. -/
+theorem type_use_of_zero {s more rest : List String} {x : TypeIdx} {I' : IdCtxt} (h : Spec.Ttypeuse_ I s (x, I'))
+    (e : s ++ more = "(" :: "type" :: "0" :: ")" :: rest) :
+    s = [] ∨ Spec.has_functype I 0 true ∨ s = ["(", "type", "0", ")"] ∧ x = 0 := by
+  have zero {bs tail : List String} {x : Idx} (h : Spec.Ttypeidx_ I bs x) (e : bs ++ tail = "0" :: ")" :: rest) : bs = ["0"] ∧ x = 0 := by
+    cases h with
+    | mk h =>
+      obtain ⟨t, rfl, n⟩ := Reading.index_is_a_token h
+      simp only [List.cons_append, List.nil_append, List.cons.injEq] at e
+      obtain ⟨rfl, _⟩ := e
+      exact ⟨rfl, BitVec.eq_of_toNat_eq (Reading.unsigned (n (by decide)) (by decide)).1⟩
+  generalize ev : (x, I') = v at h
+  cases h with
+  | typeidx i d t _ =>
+    cases ev
+    obtain ⟨_, rfl⟩ := zero (tail := ")" :: more) i (by simpa using e)
+    exact .inr (.inl (.clause_1 d t))
+  | @result _ _ _ _ _ _ _ _ _ _ bs_1 bs_2 i _ _ _ d t _ _ =>
+    cases ev
+    obtain ⟨_, rfl⟩ := zero (tail := ")" :: (bs_1 ++ (bs_2 ++ more))) i (by simpa using e)
+    exact .inr (.inl (.clause_1 d t))
+  | typeidx_2 i _ | typeidx_3 i _ _ | typeidx_4 i _ _ =>
+    cases ev
+    obtain ⟨rfl, rfl⟩ := zero (tail := ")" :: more) i (by simpa using e)
+    exact .inr (.inr ⟨rfl, rfl⟩)
+  | abbrev_param _ p r _ _ _ _ =>
+    rcases params_start p with rfl | ⟨_, rfl⟩
+    · rcases results_start r with rfl | ⟨_, rfl⟩
+      · exact .inl rfl
+      · simp at e
+    · simp at e
+
+/-- A local that is written with `$x` has a name. -/
+theorem local_has_its_name {s more rest : List String} {vs : List (List Local × IdCtxt)} (h : Spec.Tlocal_.many I s vs)
+    (e : s ++ more = "(" :: "local" :: "$x" :: rest) : s = [] ∨ ∃ locs name others, vs = (locs, oneLocal (some name)) :: others := by
+  cases h with
+  | nil => exact .inl rfl
+  | cons h _ =>
+    cases h with
+    | @mk _ id? bs? _ same _ t =>
+      match id?, bs?, same with
+      | none, none, _ =>
+        obtain ⟨_, _, rfl, no⟩ := valtype_starts t
+        simp [no] at e
+      | some name, some _, _ => exact .inr ⟨_, name, _, rfl⟩
+  | @abbrev_local bss types _ _ len each _ =>
+    match bss, types, len with
+    | [], [], _ => simp at e
+    | bs :: _, t :: _, _ =>
+      obtain ⟨_, _, rfl, no⟩ := valtype_starts (each bs t (by simp))
+      simp [no] at e
+
+/-- spec 016 FR2 (`wasm-unknown-types`): which index a local has depends on how many parameters there are, so a local with a name needs a
+function type. `(func (type 0) (local $x i32))` is no function where the type 0 is not there, or is a structure or an array. -/
+theorem named_locals_need_a_function_type {v : Func × IdCtxt}
+    (h : Spec.Tfunc_ I ["(", "func", "(", "type", "0", ")", "(", "local", "$x", "i32", ")", ")"] v) : Spec.has_functype I 0 true := by
+  generalize e : ["(", "func", "(", "type", "0", ")", "(", "local", "$x", "i32", ")", ")"] = s at h
+  cases h with
+  | @mk x locss _ id? I_1 I_2s _ bs? bs_1 bs_2 bs_3 b same ids use len locals body _ _ is named =>
+    have e : bs?.getD [] ++ (bs_1 ++ (bs_2 ++ (bs_3 ++ [")"]))) = ["(", "type", "0", ")", "(", "local", "$x", "i32", ")", ")"] := by
+      simpa using e.symm
+    match id?, bs?, same with
+    | some name, some bs, _ =>
+      obtain ⟨t, _, rfl, d⟩ := id_starts (ids name bs (by simp [zip?]))
+      simp only [Option.getD_some, List.cons_append, List.cons.injEq] at e
+      rw [e.1] at d
+      simp at d
+    | none, none, _ =>
+      -- What the body starts with, when nothing is in front of it.
+      have front {k a : String} {rest : List String} (e : bs_3 ++ [")"] = "(" :: k :: a :: rest) : ∃ more, bs_3 = "(" :: k :: more := by
+        match bs_3, e with
+        | [], e => simp at e
+        | [_], e => simp at e
+        | _ :: _ :: more, e =>
+          simp only [List.cons_append, List.cons.injEq] at e
+          obtain ⟨rfl, rfl, _⟩ := e
+          exact ⟨more, rfl⟩
+      have starts {instrs : List Instr} {J : IdCtxt} (h : Spec.Tinstrs_ J bs_3 instrs) := instructions_start h
+      cases body with
+      | mk body =>
+      rcases type_use_of_zero use e with rfl | h | ⟨rfl, rfl⟩
+      · rcases locals_start locals with rfl | ⟨_, rfl⟩
+        · obtain ⟨more, e⟩ := front e
+          exact absurd e (starts body more).2
+        · simp at e
+      · exact h
+      · have e : bs_2 ++ (bs_3 ++ [")"]) = "(" :: "local" :: "$x" :: ["i32", ")", ")"] := by simpa using e
+        rcases local_has_its_name locals e with rfl | ⟨_, name, _, e⟩
+        · obtain ⟨more, e⟩ := front e
+          exact absurd e (starts body more).1
+        · match I_2s, locss, len with
+          | [], [], _ => simp at e
+          | I_2 :: _, _ :: _, _ =>
+            simp only [List.zip_cons_cons, List.map_cons, List.cons.injEq, Prod.mk.injEq] at e
+            obtain ⟨⟨_, rfl⟩, _⟩ := e
+            rcases named with no | rfl
+            · cases no
+            · exact is
+
+/-- spec 016 FR2 (`wasm-unknown-types`): so can `struct.get` name a field of a type that is not there, by its index. -/
+theorem fields_of_unknown_types : Spec.Tplaininstr_ nothing ["struct.get", "0", "0"] (.STRUCT_GET none 0 0) :=
+  .STRUCT_GET (bs := ["0"]) (bs_1 := ["0"]) (.mk (zero_is_read _))
+    (.u32 (.token (by decide) (.mk (.num (.digit .mk) (by decide) rfl))) (Nat.zero_le _))
+
 end Wasm.Test.Corrections

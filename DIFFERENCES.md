@@ -430,3 +430,39 @@ The reference is the source of the core specification in SpecTec, at the commit 
 - **Who does so**: `gc/type-subtyping.wast` of the core suite, the reference interpreter and SpiderMonkey 162.0.2.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
 - **Tests**: `Wasm.Test.Corrections.open_types_can_be_used`; `corrections_have_a_page_and_an_entry`.
+
+### A type that is not there can be named (`6.2-text.types.spectec`, lines 161 to 171; `6.1-text.values.spectec`, line 193)
+
+- **The reference**: `(func (type 4))` has no derivation where there is no type 4, or where it is no function type, since the type use looks the parameters up. The same holds for the index of a field. Such a module would be malformed.
+- **Here** ([wasm-unknown-types](docs/spec-issues/wasm-unknown-types.md)): it is read, and is not valid. With parameters or results beside it, such a type use has no derivation, as before, and neither has a function of such a type with a local that has a name.
+- **Why**: the core suite wants 11 such modules invalid and not malformed, and one with a parameter beside it malformed.
+- **Who does so**: The core suite, the reference interpreter and SpiderMonkey 162.0.2. A function with a named local is read by SpiderMonkey, and refused by the interpreter and here.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.unknown_types_can_be_used`, `unknown_types_have_no_parameters`, `unknown_types_can_have_locals`, `named_locals_need_a_function_type`, `fields_of_unknown_types`; `corrections_have_a_page_and_an_entry`.
+
+### A block without a name counts for the labels (`6.3-text.instructions.spectec`, line 8)
+
+- **The reference**: a block without a name adds no entry to the labels, so in `(block $l (block (br $l)))` the branch leaves the inner block.
+- **Here** ([wasm-unnamed-labels](docs/spec-issues/wasm-unnamed-labels.md)): it adds an entry without a name, and the branch leaves the outer block.
+- **Why**: the document says that the new entry “effectively shifts all existing labels up by one”.
+- **Who does so**: The core suite, with at least 53 such branches, the reference interpreter and SpiderMonkey 162.0.2.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.unnamed_blocks_count`; `corrections_have_a_page_and_an_entry`.
+
+### Folded instructions and others can be mixed (`6.3-text.instructions.spectec`, lines 19 to 24)
+
+- **The reference**: either all instructions of a sequence are folded or none is.
+- **Here** ([wasm-mixed-instructions](docs/spec-issues/wasm-mixed-instructions.md)): each can follow each.
+- **Why**: the document says that a folded instruction “can appear anywhere a regular instruction can”.
+- **Who does so**: `token.wast` of the core suite, the reference interpreter and SpiderMonkey 162.0.2.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.instructions_can_be_mixed`; `corrections_have_a_page_and_an_entry`.
+
+### An `if` without an `else` has its label (`6.3-text.instructions.spectec`, lines 89 and 90)
+
+- **The reference**: the instructions of such an `if` are read without its label, so `if $l br $l end` has no derivation.
+- **Here** ([wasm-label-of-an-if](docs/spec-issues/wasm-label-of-an-if.md)): they are read with it.
+- **Why**: the rule for the whole `if` has it, and the short form stands for that.
+- **Who does so**: `labels.wast` of the core suite, the reference interpreter and SpiderMonkey 162.0.2.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.if_has_its_label`; `corrections_have_a_page_and_an_entry`.
