@@ -43,6 +43,8 @@ structure Ctx where
   wrap : Bool
   /-- Whether it has a *this* value and NewTarget: a built-in function, or steps inside one. -/
   hasThis : Bool
+  /-- Whether a Number beside a mathematical value counts by its value (`Notation.Alg.quantities`). -/
+  quantities : Bool := false
 
 /-- What the lowering of an algorithm collects. -/
 structure St where
@@ -370,6 +372,23 @@ elements of a List can have it and still be asked in one step. -/
 def sameness? (f : AlgId) : Option Sameness :=
   find? f [(n%"SameType", .type), (n%"SameValue", .value), (n%"SameValueZero", .valueZero), (n%"IsStrictlyEqual", .strict)]
 
+/-! In a text that has Numbers and mathematical values together, what looks for a value among others, in a List or a table, gets one argument more and
+compares by value. -/
+
+def searchesPrim : Prim → Bool
+  | .indexOf | .occurrences | .tableValue => true
+  | _ => false
+
+def searchesPred : Pred → Bool
+  | .hasDuplicates | .isInTable => true
+  | _ => false
+
+def searchesAction : Action → Bool
+  | .remove | .replace => true
+  | _ => false
+
+def byValue : List Exp := [.lit (.enum n%"by value")]
+
 /-- The meaning of a primitive whose arguments are lowered. Most are part of an expression. -/
 def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fun s =>
   match p with
@@ -638,7 +657,10 @@ def lowerExpr (c : Ctx) : Expr → L (Piece Exp)
     | (p, s) => match lowerExprs c args s with
       | (ps, s) => callInto c (.sdo op) (p :: ps) s
   | .prim p args, s => match lowerExprs c args s with
-    | (ps, s) => lowerPrim c p ps s
+    | (ps, s) => match c.quantities, isArithmetic p || isOfMathematicalValues p, searchesPrim p with
+      | true, true, _ => combine c (.byValue p) ps s
+      | true, _, true => combine c (fun es => .prim p (es ++ byValue)) ps s
+      | _, _, _ => lowerPrim c p ps s
   | .find x xs d, s => match lowerExpr c xs s with
     | (p, s) => match lowerCond c d s with
       | (q, s) => match temp c s with
@@ -678,7 +700,8 @@ def lowerExpr (c : Ctx) : Expr → L (Piece Exp)
     let inner : Ctx := {
       grammar := c.grammar, owner := id, locals, size := locals.length, params := names
       wrap := (c.wrap && !makesModification c.owner) || job || isFunction
-      hasThis := c.hasThis || isFunction }
+      hasThis := c.hasThis || isFunction
+      quantities := c.quantities }
     match lowerSteps inner body {} with
     | (code, t) =>
       let proc : Proc := {
@@ -707,19 +730,27 @@ def lowerExprs (c : Ctx) : List Expr → L (List (Piece Exp))
 def lowerCond (c : Ctx) : Cond → L (Piece Test)
   | .is a b, s => match lowerExpr c a s with
     | (p, s) => match lowerExpr c b s with
-      | (q, s) => combine c (ofTwo .is (.or [])) [p, q] s
+      | (q, s) => match c.quantities with
+        | true => combine c (ofTwo (fun a b => .isByValue a [b]) (.or [])) [p, q] s
+        | false => combine c (ofTwo .is (.or [])) [p, q] s
   | .isOneOf a bs, s => match lowerExpr c a s with
     | (p, s) => match lowerExprs c bs s with
-      | (ps, s) => combine c (fun | a :: bs => .isOneOf a bs | [] => .or []) (p :: ps) s
+      | (ps, s) => match c.quantities with
+        | true => combine c (fun | a :: bs => .isByValue a bs | [] => .or []) (p :: ps) s
+        | false => combine c (fun | a :: bs => .isOneOf a bs | [] => .or []) (p :: ps) s
   -- "the parent of _candidate_ is not a |UnaryExpression| Parse Node" (§25.5.2.5): that node itself, not one it stands for
   | .isA (.prim .parent args) (.node nt), s => match lowerExprs c args s with
     | (ps, s) => match lowerPrim c .parent ps s with
       | (p, s) => (⟨p.code, .pred .isInstanceOf [p.result, .lit (.nonterminal nt)]⟩, s)
   | .isA a t, s => match lowerExpr c a s with
-    | (p, s) => (⟨p.code, .isA p.result t⟩, s)
+    | (p, s) => match c.quantities with
+      | true => (⟨p.code, .isAByValue p.result t⟩, s)
+      | false => (⟨p.code, .isA p.result t⟩, s)
   | .compare op a b, s => match lowerExpr c a s with
     | (p, s) => match lowerExpr c b s with
-      | (q, s) => combine c (ofTwo (.compare op) (.or [])) [p, q] s
+      | (q, s) => match c.quantities with
+        | true => combine c (ofTwo (.compareByValue op) (.or [])) [p, q] s
+        | false => combine c (ofTwo (.compare op) (.or [])) [p, q] s
   | .not d, s => match lowerCond c d s with
     | (p, s) => (⟨p.code, .not p.result⟩, s)
   | .and cs, s => match lowerConds c cs s with
@@ -745,7 +776,9 @@ def lowerCond (c : Ctx) : Cond → L (Piece Test)
     | (p, s) => (⟨p.code, .hasInternalMethod p.result m⟩, s)
   | .contains xs x, s => match lowerExpr c xs s with
     | (p, s) => match lowerExpr c x s with
-      | (q, s) => combine c (ofTwo .contains (.or [])) [p, q] s
+      | (q, s) => match c.quantities with
+        | true => combine c (ofTwo .containsByValue (.or [])) [p, q] s
+        | false => combine c (ofTwo .contains (.or [])) [p, q] s
   | .exists_ x xs d, s => match lowerExpr c xs s with
     | (p, s) => match lowerCond c d s with
       | (q, s) => match temp c s with
@@ -765,7 +798,9 @@ def lowerCond (c : Ctx) : Cond → L (Piece Test)
   | .isInstanceOf n alts, s => match lowerExpr c n s with
     | (p, s) => (⟨p.code, .isInstanceOf p.result alts⟩, s)
   | .pred p args, s => match lowerExprs c args s with
-    | (ps, s) => lowerPred c p ps s
+    | (ps, s) => match c.quantities && searchesPred p with
+      | true => combine c (fun es => .pred p (es ++ byValue)) ps s
+      | false => lowerPred c p ps s
 
 /-- `lowerCond` for each condition of a list. -/
 def lowerConds (c : Ctx) : List Cond → L (List (Piece Test))
@@ -842,7 +877,7 @@ def lowerStep (c : Ctx) : Step → L (List Op)
     | none, (ps, s) => match byEnvironment? a with
       | some answer => match callInto c (.alg answer.id) ps s with
         | (q, s) => (ops p q.code, s)
-      | none => match combine c (.act a) ps s with
+      | none => match combine c (fun es => .act a (match c.quantities && searchesAction a with | true => es ++ byValue | false => es)) ps s with
         | (q, s) => (ops p (q.code ++ [q.result]), s)
   | .claim _, s => ([], s)
   | .note _, s => ([], s)

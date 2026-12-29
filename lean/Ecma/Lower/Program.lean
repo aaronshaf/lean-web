@@ -49,7 +49,7 @@ def fillPassed (locals : List Local) : List Local → List Line
 arguments as `modes` says, and the algorithms of the closures in it. -/
 def lowerBody (grammar : NameMap Production) (id : AlgId) (isConstructor : Bool) (first : List Local)
     (modes : List ParamMode) (params : List Param) (wrap : Bool) (body : List Step) (isBuiltin : Bool := false)
-    (completion : Bool := wrap) : List Proc :=
+    (completion : Bool := wrap) (quantities : Bool := false) : List Proc :=
   let asked := match isBuiltin, (steps body).any Local.arguments.same with
     | false, _ => []
     | true, false => (steps body).filter isPassed
@@ -70,7 +70,7 @@ def lowerBody (grammar : NameMap Production) (id : AlgId) (isConstructor : Bool)
     | false => modes
   let c : Ctx := {
     grammar, owner := id, locals, size := locals.length, params := params.map (·.name), wrap
-    hasThis := first.any ofFunction }
+    hasThis := first.any ofFunction, quantities }
   match lowerSteps c body {} with
   | (code, s) => {
       id, isConstructor
@@ -117,7 +117,8 @@ def define (grammar : NameMap Production) (first : List Local) (firstModes : Lis
   let first := first ++ aliases a.params
   let modes := firstModes ++ a.params.map (·.mode)
   match a.body with
-  | .steps body => (lowerBody grammar a.id (isConstructor a) first modes a.params (wraps a) body (isBuiltin a) a.completion).map
+  | .steps body => (lowerBody grammar a.id (isConstructor a) first modes a.params (wraps a) body (isBuiltin a) a.completion
+      a.quantities).map
       fun p => (p.id, .proc p)
   | .hostDefined | .hostDefault _ => [(a.id, .host)]
   | .untranscribed => (missing a.id first modes a.id).map fun p => (p.id, .proc p)

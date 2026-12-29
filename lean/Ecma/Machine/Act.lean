@@ -43,16 +43,16 @@ def prepend (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) :
   | [v, .list r] => .ok (M.setElems σ r (v :: M.elems σ r)) cx
   | _ => badArgs σ
 
-/-- The elements without the first one that is `v`. -/
-def without (v : Value M) : List (Value M) → List (Value M)
+/-- The elements without the first one that `is` says yes to. -/
+@[specialize] def without (is : Value M → Bool) : List (Value M) → List (Value M)
   | [] => []
-  | w :: ws => match isSame v w with
+  | w :: ws => match is w with
     | true => ws
-    | false => w :: without v ws
+    | false => w :: without is ws
 
 def remove (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
-  | [v, .list r] => .ok (M.setElems σ r (without v (M.elems σ r))) cx
+  | v :: .list r :: more => .ok (M.setElems σ r (without (sameIn (!more.isEmpty) v) (M.elems σ r))) cx
   | _ => badArgs σ
 
 def removeFirst (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
@@ -69,16 +69,16 @@ def removeLast (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref
     | vs => .ok (M.setElems σ r vs.dropLast) cx
   | _ => badArgs σ
 
-/-- The elements with the first one that is `v` replaced by `w`. -/
-def replaced (v w : Value M) : List (Value M) → List (Value M)
+/-- The elements with the first one that `is` says yes to replaced by `w`. -/
+@[specialize] def replaced (is : Value M → Bool) (w : Value M) : List (Value M) → List (Value M)
   | [] => []
-  | x :: xs => match isSame v x with
+  | x :: xs => match is x with
     | true => w :: xs
-    | false => x :: replaced v w xs
+    | false => x :: replaced is w xs
 
 def replace (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
-  | [v, .list r, w] => .ok (M.setElems σ r (replaced v w (M.elems σ r))) cx
+  | v :: .list r :: w :: more => .ok (M.setElems σ r (replaced (sameIn (!more.isEmpty) v) w (M.elems σ r))) cx
   | _ => badArgs σ
 
 /-- The elements with `v` before position `i`; `none` when there are fewer than `i`. -/

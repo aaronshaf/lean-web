@@ -1,3 +1,4 @@
+import Ecma.Machine.Prim.Quantities
 import Ecma.Machine.Prim.Basic
 
 /-!
@@ -136,30 +137,30 @@ def sortedBy (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M
     | none => badArgs σ
   | _ => badArgs σ
 
-/-- The position of the first element that is `v`, counted from `i`. -/
-def position (v : Value M) : (i : Nat) → List (Value M) → Option Nat
+/-- The position of the first element that `is` says yes to, counted from `i`. -/
+@[specialize] def position (is : Value M → Bool) : (i : Nat) → List (Value M) → Option Nat
   | _, [] => none
-  | i, w :: ws => match isSame v w with
+  | i, w :: ws => match is w with
     | true => some i
-    | false => position v (i + 1) ws
+    | false => position is (i + 1) ws
 
 def indexOf (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.list r, v] => match position v 0 (M.elems σ r) with
+  | .list r :: v :: more => match position (sameIn (!more.isEmpty) v) 0 (M.elems σ r) with
     | some i => pure (nat i) σ
     | none => .fail (.stuck n%"not in the List") σ
   | _ => badArgs σ
 
-/-- How many of the values are `v`. -/
-def count (v : Value M) : List (Value M) → Nat
+/-- How many of the values `is` says yes to. -/
+@[specialize] def count (is : Value M → Bool) : List (Value M) → Nat
   | [] => 0
-  | w :: ws => match isSame v w with
-    | true => count v ws + 1
-    | false => count v ws
+  | w :: ws => match is w with
+    | true => count is ws + 1
+    | false => count is ws
 
 def occurrences (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.list r, v] => pure (nat (count v (M.elems σ r))) σ
+  | .list r :: v :: more => pure (nat (count (sameIn (!more.isEmpty) v) (M.elems σ r))) σ
   | _ => badArgs σ
 
 /-- A new List of the name and the value of each field. -/

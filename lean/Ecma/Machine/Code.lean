@@ -60,6 +60,8 @@ inductive Exp where
   | earlyErrors (root : Exp)
   /-- SameValue(`a`, `b`) and the like: what the steps of that operation return (`EcmaEngine.ComparisonCorrect.gives_compared`). -/
   | same (how : Sameness) (a b : Exp)
+  /-- A primitive of a text that has Numbers and mathematical values together (`Notation.Alg.quantities`). -/
+  | byValue (p : Prim) (args : List Exp)
 deriving Inhabited
 
 /-- A condition without calls. -/
@@ -79,7 +81,26 @@ inductive Test where
   | contains (xs x : Exp)
   | isInstanceOf (node : Exp) (alts : List AltPattern)
   | pred (p : Pred) (args : List Exp)
+  /-- "`a` is `b`" and "`a` is one of" the others, in a text that has Numbers and mathematical values together (`Notation.Alg.quantities`). -/
+  | isByValue (a : Exp) (bs : List Exp)
+  /-- "`a` is a `t`", in such a text: a Number is an integer, 0 or in an interval when its value is. -/
+  | isAByValue (a : Exp) (t : Ty)
+  /-- "`a` < `b`" and the like, in such a text. -/
+  | compareByValue (op : Compare) (a b : Exp)
+  /-- "`xs` contains `x`", in such a text. -/
+  | containsByValue (xs x : Exp)
 deriving Inhabited
+
+/-- The operators that mathematical values and Numbers can stand in together: those of arithmetic (§5.2.6). -/
+def isArithmetic : Prim → Bool
+  | .add | .sub | .mul | .div | .pow | .modulo | .min | .max | .clamp => true
+  | _ => false
+
+/-- The functions that are there for mathematical values only (§5.2.6, §21.3.2), so in a text that has both kinds of numbers together a Number in them is
+its value: "abs(_x_)", "min(_x1_, _x2_)", "_x_ modulo _y_", "the square root of _x_". -/
+def isOfMathematicalValues : Prim → Bool
+  | .modulo | .min | .max | .clamp | .abs | .floor | .truncate | .realFunction | .closestInteger => true
+  | _ => false
 
 /-- What a call instruction calls. A receiver, a Parse Node or a function value is the first argument. -/
 inductive Callee where

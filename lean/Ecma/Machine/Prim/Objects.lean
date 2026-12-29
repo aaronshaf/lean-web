@@ -1,3 +1,4 @@
+import Ecma.Machine.Prim.Quantities
 import Ecma.Machine.Prim.Text
 
 /-!
@@ -131,30 +132,30 @@ def literal (E : Env M) (σ : M.Store) : Lit → Except Fault (Value M)
   | .algorithm id => .ok (.alg id)
   | .field x => .ok (.enum x)
 
-/-- The value beside `key` in a table. -/
-def lookUp (E : Env M) (key : Value M) (σ : M.Store) : List (Lit × Lit) → Res M (Value M)
+/-- The value beside the key in a table that `is` says yes to. -/
+@[specialize] def lookUp (E : Env M) (is : Value M → Bool) (σ : M.Store) : List (Lit × Lit) → Res M (Value M)
   | [] => .fail (.stuck n%"not in the table") σ
   | (k, v) :: rows => match literal E σ k with
-    | .ok k => match isSame k key with
+    | .ok k => match is k with
       | true => match literal E σ v with
         | .ok v => pure v σ
         | .error why => .fail why σ
-      | false => lookUp E key σ rows
+      | false => lookUp E is σ rows
     | .error why => .fail why σ
 
-/-- Whether `key` is in the first column of a table. -/
-def isInRows (E : Env M) (key : Value M) (σ : M.Store) : List (Lit × Lit) → Except Fault Bool
+/-- Whether `is` says yes to something in the first column of a table. -/
+@[specialize] def isInRows (E : Env M) (is : Value M → Bool) (σ : M.Store) : List (Lit × Lit) → Except Fault Bool
   | [] => .ok false
   | (k, _) :: rows => match literal E σ k with
-    | .ok k => match isSame k key with
+    | .ok k => match is k with
       | true => .ok true
-      | false => isInRows E key σ rows
+      | false => isInRows E is σ rows
     | .error why => .error why
 
 def tableValue (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.enum table, key] => match E.prog.tables.find? table with
-    | some rows => lookUp E key σ rows
+  | .enum table :: key :: more => match E.prog.tables.find? table with
+    | some rows => lookUp E (sameIn (!more.isEmpty) key) σ rows
     | none => .fail (.unsupported table) σ
   | _ => badArgs σ
 

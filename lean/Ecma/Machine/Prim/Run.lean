@@ -6,6 +6,7 @@ import Ecma.Machine.Prim.Nodes
 import Ecma.Machine.Prim.Numbers
 import Ecma.Machine.Prim.Objects
 import Ecma.Machine.Prim.Pattern
+import Ecma.Machine.Prim.Quantities
 import Ecma.Machine.Prim.Reals
 import Ecma.Machine.Prim.Text
 
@@ -232,6 +233,10 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .listFrom => drop
   | .resume => lowered
   | .resumeCaller => lowered
+
+/-- A primitive in a text that has Numbers and mathematical values together (`Notation.Alg.quantities`). -/
+def runByValue (p : Notation.Prim) (E : Env M) (vs : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  run p E (operands p vs) σ
 
 end Prim
 

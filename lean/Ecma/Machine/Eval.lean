@@ -22,12 +22,19 @@ def isAmong (v : Value M) : List (Value M) → Bool
     | true => true
     | false => isAmong v ws
 
-/-- Whether two of the values are the same. -/
-def hasDuplicates : List (Value M) → Bool
+/-- Whether a value is among some values, by value (`isSameByValue`). -/
+def isAmongByValue (v : Value M) : List (Value M) → Bool
   | [] => false
-  | v :: vs => match isAmong v vs with
+  | w :: ws => match isSameByValue v w with
     | true => true
-    | false => hasDuplicates vs
+    | false => isAmongByValue v ws
+
+/-- Whether two of the values are the same. -/
+@[specialize] def hasDuplicates (same : Value M → Value M → Bool) : List (Value M) → Bool
+  | [] => false
+  | v :: vs => match vs.any (same v) with
+    | true => true
+    | false => hasDuplicates same vs
 
 /-! ## What a value is -/
 
@@ -243,9 +250,15 @@ def intervalLe : Value M → Value M → Bool
   | .big a, .big b => decide (M.bigInt a ≤ M.bigInt b)
   | _, _ => false
 
+/-- The kinds of values that say how much something is, and not what it is. -/
+def isOfQuantity : Kind → Bool
+  | .integer | .nonNegativeInteger | .positiveInteger => true
+  | _ => false
+
 mutual
-/-- "`v` is a T". -/
-def isA (E : Env M) (σ : M.Store) : Ty → Value M → Bool
+/-- "`v` is a T". In a text that has Numbers and mathematical values together (`byValue`), a Number is an integer, 0 or in an interval when its value
+is. -/
+def isAIn (byValue : Bool) (E : Env M) (σ : M.Store) : Ty → Value M → Bool
   | .any, _ => true
   | .undefined, v => match v with | .undefined => true | _ => false
   | .null, v => match v with | .null => true | _ => false
@@ -255,51 +268,58 @@ def isA (E : Env M) (σ : M.Store) : Ty → Value M → Bool
   | .number, v => match v with | .num _ => true | _ => false
   | .bigint, v => match v with | .big _ => true | _ => false
   | .object, v => match v with | .obj _ => true | _ => false
-  | .kind k, v => isKind E σ v k
+  | .kind k, v => match byValue && isOfQuantity k with
+    | true => isKind E σ v k || isKind E σ (asQuantity v) k
+    | false => isKind E σ v k
   | .lit l, v => match Prim.literal E σ l with
-    | .ok w => isSame v w
+    | .ok w => sameIn byValue v w
     | .error _ => false
   | .record schema, v => isRecordOf E σ schema v
   | .recordWith fields types, v => match v with
-    | .record r => fieldsAre E σ r fields types
+    | .record r => fieldsAreIn byValue E σ r fields types
     | _ => false
   | .listOf t, v => match v with
-    | .list r => (M.elems σ r).all fun w => isA E σ t w
+    | .list r => (M.elems σ r).all fun w => isAIn byValue E σ t w
     | _ => false
   | .nonEmptyListOf t, v => match v with
     | .list r => match M.elems σ r with
       | [] => false
-      | ws => ws.all fun w => isA E σ t w
+      | ws => ws.all fun w => isAIn byValue E σ t w
     | _ => false
   | .completion k t, v => match v with
-    | .completion type w _ => isCompletionKind type k && isA E σ t w
+    | .completion type w _ => isCompletionKind type k && isAIn byValue E σ t w
     | _ => false
-  | .either ts, v => isAnyOf E σ ts v
-  | .butNot t u, v => isA E σ t v && !isA E σ u v
+  | .either ts, v => isAnyOfIn byValue E σ ts v
+  | .butNot t u, v => isAIn byValue E σ t v && !isAIn byValue E σ u v
   | .node nt, v => match v with
     | .node _ n => (n.as? nt).isSome
     | _ => false
-  | .interval t lo hi, v => isA E σ t v && match Prim.literal E σ lo, Prim.literal E σ hi with
-    | .ok a, .ok b => intervalLe a v && intervalLe v b
+  | .interval t lo hi, v => isAIn byValue E σ t v && match Prim.literal E σ lo, Prim.literal E σ hi with
+    | .ok a, .ok b => match byValue && isMathematical a with
+      | true => intervalLe a (asQuantity v) && intervalLe (asQuantity v) b
+      | false => intervalLe a v && intervalLe v b
     | _, _ => false
   | .errorObject _, v => hasSlot σ n%"ErrorData" v
   | .withSlot f, v => hasSlot σ f v
 /-- Whether a value is of one of the types. -/
-def isAnyOf (E : Env M) (σ : M.Store) : List Ty → Value M → Bool
+def isAnyOfIn (byValue : Bool) (E : Env M) (σ : M.Store) : List Ty → Value M → Bool
   | [], _ => false
-  | t :: ts, v => match isA E σ t v with
+  | t :: ts, v => match isAIn byValue E σ t v with
     | true => true
-    | false => isAnyOf E σ ts v
+    | false => isAnyOfIn byValue E σ ts v
 /-- Whether a Record has the fields, with values of the types. -/
-def fieldsAre (E : Env M) (σ : M.Store) (r : Ref) : List Name → List Ty → Bool
+def fieldsAreIn (byValue : Bool) (E : Env M) (σ : M.Store) (r : Ref) : List Name → List Ty → Bool
   | f :: fs, t :: ts => match M.field σ r f with
     | .absent => false
-    | v => match isA E σ t v with
-      | true => fieldsAre E σ r fs ts
+    | v => match isAIn byValue E σ t v with
+      | true => fieldsAreIn byValue E σ r fs ts
       | false => false
   | [], [] => true
   | _, _ => false
 end
+
+/-- "`v` is a T". -/
+abbrev isA (E : Env M) (σ : M.Store) (t : Ty) (v : Value M) : Bool := isAIn false E σ t v
 
 /-! ## Predicates -/
 
@@ -466,7 +486,7 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .isEmpty, [.list r] => .ok (Nat.beq (M.length σ r) 0)
   | .isEmpty, [.text s] => .ok (Nat.beq (M.strLength s) 0)
   | .isEmpty, [.str s] => .ok (Nat.beq (M.strLength s) 0)
-  | .hasDuplicates, [.list r] => .ok (hasDuplicates (M.elems σ r))
+  | .hasDuplicates, .list r :: more => .ok (hasDuplicates (sameIn (!more.isEmpty)) (M.elems σ r))
   | .sameCodeUnits, [.str a, .str b] => .ok (M.strIs a b)
   | .isStrictModeCode, [.node _ n] => .ok n.strict
   | .hasUseStrictDirective, [.node t n] => hasUseStrict σ t n
@@ -510,8 +530,8 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .isJsonText, [v] => match Prim.codePointsVal σ v with
     | some cps => isMatchedBy E cps n%"JSONText"
     | none => badTest
-  | .isInTable, [.enum table, key] => match E.prog.tables.find? table with
-    | some rows => Prim.isInRows E key σ rows
+  | .isInTable, .enum table :: key :: more => match E.prog.tables.find? table with
+    | some rows => Prim.isInRows E (sameIn (!more.isEmpty) key) σ rows
     | none => .error (.unsupported table)
   | .isReached, _ => .ok true
   | .isIntegerIndex, [v] => .ok (match v with
@@ -624,6 +644,18 @@ def compareValues (op : Compare) : Value M → Value M → Except Fault Bool
     | .eq => decide (a = b)
     | .ne => !decide (a = b)
   | _, _ => badTest
+
+/-- `compareValues`, where a Number beside a mathematical value counts by its value. *NaN* has none, so every comparison with it is false, but ≠. -/
+def compareByValue (op : Compare) : Value M → Value M → Except Fault Bool
+  | .num x, w => match isMathematical w, extendedValue x with
+    | true, some a => compareValues op (.math a) w
+    | true, none => .ok (op == .ne)
+    | false, _ => compareValues op (.num x) w
+  | v, .num y => match isMathematical v, extendedValue y with
+    | true, some b => compareValues op v (.math b)
+    | true, none => .ok (op == .ne)
+    | false, _ => compareValues op v (.num y)
+  | v, w => compareValues op v w
 
 /-- Whether the symbols of a right-hand side are there or not, as a rule or a pattern asks: `(i, b)` for
 the symbol at position `i`. -/
@@ -746,6 +778,11 @@ def getElement (i : M.Store → Res M (Value M)) : Res M (Value M) → Res M (Va
 /-- The value of a primitive, when its arguments are evaluated. -/
 def runPrim (p : Notation.Prim) (E : Env M) : Res M (List (Value M)) → Res M (Value M)
   | .ok vs σ => Prim.run p E vs σ
+  | .fail why σ => .fail why σ
+
+/-- A primitive of evaluated arguments, by value (`Prim.runByValue`). -/
+def runPrimByValue (p : Notation.Prim) (E : Env M) : Res M (List (Value M)) → Res M (Value M)
+  | .ok vs σ => Prim.runByValue p E vs σ
   | .fail why σ => .fail why σ
 
 /-- The elements a "For each" step goes over. -/
@@ -889,6 +926,7 @@ def eval (E : Env M) (L : Locals M) : Exp → M.Store → Res M (Value M)
   | .asCompletion e, σ => toCompletion (eval E L e σ)
   | .parse e g, σ => parseValues E (andThen (fun σ => andThen (.ok []) (eval E L g σ)) (eval E L e σ))
   | .earlyErrors e, σ => earlyErrorsOf E.prog (eval E L e σ)
+  | .byValue p args, σ => runPrimByValue p E (evalArgs E L args σ)
   | .same how a b, σ => compareTwoValues how (andThen (fun σ => andThen (.ok []) (eval E L b σ)) (eval E L a σ))
 /-- The values of expressions, from left to right. -/
 def evalAll (E : Env M) (L : Locals M) : List Exp → M.Store → Res M (List (Value M))
@@ -937,6 +975,18 @@ def firstIsAmong (vs : List (Value M)) (_ : M.Store) : Except Fault Bool :=
   | v :: ws => .ok (isAmong v ws)
   | _ => badTest
 
+/-- "`a` is one of" the others, by value. -/
+def firstIsAmongByValue (vs : List (Value M)) (_ : M.Store) : Except Fault Bool :=
+  match vs with
+  | v :: ws => .ok (isAmongByValue v ws)
+  | _ => badTest
+
+/-- "`a` < `b`" and the like, by value. -/
+def compareTwoByValue (op : Compare) (vs : List (Value M)) (_ : M.Store) : Except Fault Bool :=
+  match vs with
+  | [v, w] => compareByValue op v w
+  | _ => badTest
+
 /-- "`a` < `b`" and the like. -/
 def compareTwo (op : Compare) (vs : List (Value M)) (_ : M.Store) : Except Fault Bool :=
   match vs with
@@ -973,6 +1023,12 @@ def listHas (vs : List (Value M)) (σ : M.Store) : Except Fault Bool :=
   | [.str s, .str t] => .ok (hasPart (M.strUnits t) (M.strUnits s))
   | [.str s, .math (.int (.ofNat u))] => .ok ((M.strUnits s).any (Nat.beq u))
   | _ => badTest
+
+/-- "`xs` contains `x`", by value. -/
+def listHasByValue (vs : List (Value M)) (σ : M.Store) : Except Fault Bool :=
+  match vs with
+  | [.list r, v] => .ok (isAmongByValue v (M.elems σ r))
+  | vs => listHas vs σ
 
 /-- "`v` has a [[f]] field" -/
 def hasFieldOf (f : Name) (v : Value M) (σ : M.Store) : Except Fault Bool :=
@@ -1027,6 +1083,10 @@ def test (E : Env M) (L : Locals M) : Test → M.Store → Res M Bool
   | .contains xs x, σ => aboutAll listHas (evalAll E L [xs, x] σ)
   | .isInstanceOf e alts, σ => about (isOneOfAlts alts) (eval E L e σ)
   | .pred p args, σ => aboutAll (fun vs σ => predicate E σ p vs) (evalAll E L args σ)
+  | .isByValue a bs, σ => aboutAll firstIsAmongByValue (evalAll E L (a :: bs) σ)
+  | .isAByValue a t, σ => about (fun v σ => .ok (isAIn true E σ t v)) (eval E L a σ)
+  | .compareByValue op a b, σ => aboutAll (compareTwoByValue op) (evalAll E L [a, b] σ)
+  | .containsByValue xs x, σ => aboutAll listHasByValue (evalAll E L [xs, x] σ)
 /-- Whether all the conditions hold. -/
 def testAll (E : Env M) (L : Locals M) : List Test → M.Store → Res M Bool
   | [], σ => .ok true σ

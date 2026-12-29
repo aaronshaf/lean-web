@@ -440,6 +440,10 @@ structure Alg where
   completion : Bool := false
   /-- “skip return checks”: the implicit NormalCompletion does not apply (§5.2.4.1). -/
   skipReturnChecks : Bool := false
+  /-- Whether a Number beside a mathematical value counts by its value. ECMA-262 never has the two together: "Numeric operators applied to mixed-type
+  operands (such as a Number and a mathematical value) are not defined" (§5.2.6). The standards of the web do: a `double` of Web IDL is a Number,
+  and their steps compare it with 0 and add 1 to it. -/
+  quantities : Bool := false
   body : Body
 deriving Inhabited
 

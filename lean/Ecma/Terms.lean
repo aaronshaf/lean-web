@@ -27,33 +27,33 @@ variable {M : Model} (E : Env M) (σ : M.Store) (v : Value M)
 theorem languageValue : isA E σ (.kind .languageValue) v = true ↔
     v = .undefined ∨ v = .null ∨ (∃ b, v = .bool b) ∨ (∃ s, v = .str s) ∨ (∃ r, v = .sym r) ∨ (∃ x, v = .num x) ∨
       (∃ x, v = .big x) ∨ ∃ r, v = .obj r := by
-  cases v <;> simp [isA, isKind, Val.isLanguageValue]
+  cases v <;> simp [isAIn, isKind, Val.isLanguageValue]
 
 /-- §6.1.3: "The Boolean type represents a logical entity having two values, called *true* and *false*." -/
 theorem boolean : isA E σ .boolean v = true ↔ v = .bool true ∨ v = .bool false := by
   cases v with
-  | bool b => cases b <;> simp [isA]
-  | _ => simp [isA]
+  | bool b => cases b <;> simp [isAIn]
+  | _ => simp [isAIn]
 
 /-- §6.1.4: a value of the String type is a String. -/
-theorem string : isA E σ .string v = true ↔ ∃ s, v = .str s := by cases v <;> simp [isA]
+theorem string : isA E σ .string v = true ↔ ∃ s, v = .str s := by cases v <;> simp [isAIn]
 
 /-- §6.1.5: a value of the Symbol type is a Symbol. -/
-theorem symbol : isA E σ .symbol v = true ↔ ∃ r, v = .sym r := by cases v <;> simp [isA]
+theorem symbol : isA E σ .symbol v = true ↔ ∃ r, v = .sym r := by cases v <;> simp [isAIn]
 
 /-- §6.1.6.1: a value of the Number type is a Number. -/
-theorem number : isA E σ .number v = true ↔ ∃ x, v = .num x := by cases v <;> simp [isA]
+theorem number : isA E σ .number v = true ↔ ∃ x, v = .num x := by cases v <;> simp [isAIn]
 
 /-- §6.1.6.2: a value of the BigInt type is a BigInt. -/
-theorem bigint : isA E σ .bigint v = true ↔ ∃ x, v = .big x := by cases v <;> simp [isA]
+theorem bigint : isA E σ .bigint v = true ↔ ∃ x, v = .big x := by cases v <;> simp [isAIn]
 
 /-- §6.1.7: a value of the Object type is an Object. -/
-theorem object : isA E σ .object v = true ↔ ∃ r, v = .obj r := by cases v <;> simp [isA]
+theorem object : isA E σ .object v = true ↔ ∃ r, v = .obj r := by cases v <;> simp [isAIn]
 
 /-- §6.1.7: "A property key is either a String or a Symbol. All Strings and Symbols, including the empty String, are valid as property
 keys." -/
 theorem propertyKey : isA E σ (.kind .propertyKey) v = true ↔ (∃ s, v = .str s) ∨ ∃ r, v = .sym r := by
-  cases v <;> simp [isA, isKind]
+  cases v <;> simp [isAIn, isKind]
 
 /-! ### Strings (§6.1.4) -/
 
@@ -174,33 +174,33 @@ theorem mathematicalValue : isA E σ (.kind .mathematicalValue) v = true ↔
     (∃ n, v = .math (.int n)) ∨ (∃ q h, v = .math (.frac q h)) ∨ ∃ x, v = .real x := by
   cases v with
   | math x => cases x with
-    | frac q h => simp [isA, isKind, h]
-    | _ => simp [isA, isKind]
-  | _ => simp [isA, isKind]
+    | frac q h => simp [isAIn, isKind, h]
+    | _ => simp [isAIn, isKind]
+  | _ => simp [isAIn, isKind]
 
 /-- §5.2.6: "Extended mathematical values: Mathematical values together with +∞ and -∞": besides the real numbers that are only described, a
 mathematical value here is a rational number or one of the two infinities. -/
 theorem extendedMathematicalValue : ((∃ x, v = .math x) ∨ ∃ x, v = .real x) ↔
     isA E σ (.kind .mathematicalValue) v = true ∨ v = .math .posInf ∨ v = .math .negInf := by
   cases v with
-  | math x => cases x <;> simp [isA, isKind]
-  | _ => simp [isA, isKind]
+  | math x => cases x <;> simp [isAIn, isKind]
+  | _ => simp [isAIn, isKind]
 
 /-- §5.2.6: "the term integer … refers to a mathematical value which is in the set of integers". -/
 theorem integer : isA E σ (.kind .integer) v = true ↔ ∃ n : Int, v = .math (.int n) := by
   cases v with
-  | math x => cases x <;> simp [isA, isKind]
-  | _ => simp [isA, isKind]
+  | math x => cases x <;> simp [isAIn, isKind]
+  | _ => simp [isAIn, isKind]
 
 /-- §5.2.6: "the term integral Number … refers to a finite Number value whose mathematical value is in the set of integers". -/
 theorem integralNumber : isA E σ (.kind .integralNumber) v = true ↔ ∃ x, v = .num x ∧ ∃ n : Int, M.numMath x = some (.int n) := by
   cases v with
   | num x =>
-    simp only [isA, isKind, Prim.intOfNum]
+    simp only [isAIn, isKind, Prim.intOfNum]
     cases h : M.numMath x with
     | none => simp [h]
     | some y => cases y <;> simp [h]
-  | _ => simp [isA, isKind]
+  | _ => simp [isAIn, isKind]
 
 /-- §6.1.6.1: the finite Numbers are those that have a mathematical value (§5.2.6): not *NaN*, *+∞*𝔽 and *-∞*𝔽. -/
 theorem finite (x : M.Number) : predicate E σ .isFinite [.num x] = .ok (M.numMath x).isSome := by
@@ -244,7 +244,7 @@ _b_, and no others." For the values of a type that are in such an interval of ma
 theorem inclusiveInterval (t : Ty) (a b : Int) : isA E σ (.interval t (.math a 1) (.math b 1)) v = true ↔
     isA E σ t v = true ∧ ∃ x : Math, v = .math x ∧ (Math.int a).le x = true ∧ x.le (.int b) = true := by
   have whole (n : Int) : Prim.literal E σ (.math n 1) = .ok (.math (.int n)) := by simp only [Prim.literal, Prim.ratio]
-  simp only [isA, whole, Bool.and_eq_true]
+  simp only [isAIn, whole, Bool.and_eq_true]
   refine and_congr_right fun _ => ?_
   cases v <;> simp [intervalLe]
 
@@ -287,7 +287,7 @@ theorem numberInterval (a x b : M.Number) (h : intervalLe (M := M) (.num a) (.nu
 [[Construct]] internal method." -/
 theorem functionObject : (isA E σ (.kind .functionObject) v = true ↔ ∃ r, v = .obj r ∧ isThere (internalMethodOf E σ r n%"Call") = true) ∧
     (isA E σ (.kind .constructor) v = true ↔ ∃ r, v = .obj r ∧ isThere (internalMethodOf E σ r n%"Construct") = true) := by
-  constructor <;> cases v <;> simp [isA, isKind, hasInternalMethod]
+  constructor <;> cases v <;> simp [isAIn, isKind, hasInternalMethod]
 
 /-- §6.1.7.2: an internal method of an object is the one that a kind of object has when it is the same algorithm. An object that has none of its
 own uses that of §10.1 (`internalMethodOf`). -/
@@ -315,12 +315,13 @@ theorem ordinaryObject (ms : List (Name × AlgId)) (h : E.prog.objects.find? n%"
     cases isThere (internalMethodOf E σ r m) <;> simp
   cases v with
   | obj r =>
-    simp only [isA, isKind, isOrdinary, h, functionMethods, Bool.and_eq_true, List.all_eq_true, one, Val.obj.injEq, exists_eq_left']
-  | _ => simp [isA, isKind]
+    simp only [isAIn, Bool.false_and, isKind, isOrdinary, h, functionMethods, Bool.and_eq_true, List.all_eq_true, one, Val.obj.injEq,
+      exists_eq_left']
+  | _ => simp [isAIn, isKind]
 
 /-- §6.1.7.2: "An exotic object is an object that is not an ordinary object." -/
 theorem notOrdinary : isA E σ .object v = true ∧ isA E σ (.kind .ordinaryObject) v = false ↔ ∃ r, v = .obj r ∧ isOrdinary E σ r = false := by
-  cases v <;> simp [isA, isKind]
+  cases v <;> simp [isAIn, isKind]
 
 /-- §10.4.1 to §10.4.6, §10.5: "An object is an Array exotic object … if its [[DefineOwnProperty]] internal method uses the following
 implementation, and its other essential internal methods use the definitions found in §10.1", and so on: each essential internal method is
@@ -354,7 +355,7 @@ theorem exoticKinds : isA E σ (.kind .array) v = isExotic E σ n%"Array exotic 
 (Its other essential internal methods may use any implementation …)" -/
 theorem immutablePrototype : isA E σ (.kind .immutablePrototype) v = true ↔
     ∃ r, v = .obj r ∧ hasMethodOf E σ n%"immutable prototype exotic object" n%"SetPrototypeOf" r = true := by
-  cases v <;> simp [isA, isKind]
+  cases v <;> simp [isAIn, isKind]
 
 /-- An object that has an internal slot. -/
 theorem withSlot (f : Name) : hasSlot σ f v = true ↔ ∃ r, v = .obj r ∧ isThere (M.field σ r f) = true := by
@@ -621,7 +622,7 @@ theorem completion (k : CompletionKind) (t : Ty) : isA E σ (.completion k t) v 
       | .abrupt => type ≠ n%"normal" := by
   cases v with
   | completion type value target =>
-    simp only [isA, Bool.and_eq_true, Val.completion.injEq]
+    simp only [isAIn, Bool.and_eq_true, Val.completion.injEq]
     constructor
     · intro ⟨h, h'⟩
       refine ⟨type, value, target, ⟨rfl, rfl, rfl⟩, h', ?_⟩
@@ -629,7 +630,7 @@ theorem completion (k : CompletionKind) (t : Ty) : isA E σ (.completion k t) v 
     · rintro ⟨_, _, _, ⟨rfl, rfl, rfl⟩, h', h⟩
       refine ⟨?_, h'⟩
       cases k <;> simpa [isCompletionKind, ← Bool.not_eq_true] using h
-  | _ => simp [isA]
+  | _ => simp [isAIn]
 
 /-! ## Data Blocks (§6.2.9) -/
 
@@ -676,7 +677,7 @@ one keeps the values that the aliases it captures have then. -/
 theorem abstractClosure (L : Locals M) (a : AlgId) (captures : List Nat) :
     eval E L (.closure a captures) σ = .ok (.closure a (capture L captures)) σ ∧
       (capture L captures).length = captures.length ∧ (isA E σ (.kind .closure) v = true ↔ ∃ a vs, v = .closure a vs) := by
-  refine ⟨rfl, ?_, by cases v <;> simp [isA, isKind]⟩
+  refine ⟨rfl, ?_, by cases v <;> simp [isAIn, isKind]⟩
   induction captures with
   | nil => rfl
   | cons i is ih => simp [capture, ih]
@@ -760,8 +761,8 @@ theorem timeValue : isA E σ (.either [.kind .integralNumber, .lit (.number .nan
     show M.numIs x M.numNaN = true ↔ _
     rw [M.laws.numIs_iff, M.laws.numView_nan]
   have either (t u : Ty) : isA E σ (.either [t, u]) v = true ↔ isA E σ t v = true ∨ isA E σ u v = true := by
-    simp only [isA, isAnyOf]
-    cases isA E σ t v <;> cases isA E σ u v <;> simp
+    simp only [isA, isAIn, isAnyOfIn]
+    cases isAIn false E σ t v <;> cases isAIn false E σ u v <;> simp
   rw [either, integralNumber]
   have : isA E σ (.lit (.number .nan)) v = true ↔ ∃ x, v = .num x ∧ M.numView x = .nan := by
     show isSame v (.num M.numNaN) = true ↔ _
