@@ -305,6 +305,7 @@ name = "raster-tests"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "conformance",
  "serde_json",
 ]
 

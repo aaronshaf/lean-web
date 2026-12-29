@@ -118,8 +118,7 @@ impl Sides {
     /// The Lean program, before it runs. A compiled one goes on with a default value where it reads outside of an array, and
     /// says so only on its standard error; this one ends there, which is the answer for the scene.
     fn runs(&self) -> Command {
-        let mut command = Command::new(&self.runner);
-        command.env("LEAN_ABORT_ON_PANIC", "1");
+        let mut command = conformance::Program { path: self.runner.clone(), args: Vec::new() }.command();
         command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
         command
     }
@@ -255,5 +254,17 @@ mod tests {
         let told = sides.runs().output().expect("`env` says what it is given");
         let told = String::from_utf8_lossy(&told.stdout);
         assert!(told.lines().any(|line| line == "LEAN_ABORT_ON_PANIC=1"), "{told}");
+    }
+
+    /// spec 004 FR18, spec 015 FR17: the program is started as every other of ours is, with room for what is as deep as its input. Without the
+    /// variable it has the stack that a thread has by default.
+    #[test]
+    fn the_program_has_room_to_recurse() {
+        let sides = Sides { runner: "env".into(), browser: PathBuf::new(), pages: PathBuf::new() };
+        let told = sides.runs().output().expect("`env` says what it is given");
+        let told = String::from_utf8_lossy(&told.stdout);
+        let room =
+            told.lines().find_map(|line| line.strip_prefix("LEAN_STACK_SIZE_KB=")?.parse::<u64>().ok());
+        assert!(room.is_some_and(|room| room > 1024 * 1024), "{told}");
     }
 }
