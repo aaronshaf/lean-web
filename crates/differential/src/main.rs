@@ -205,9 +205,16 @@ fn engines(settings: &Settings, adapter: &str) -> Result<Vec<(Engine, Program)>>
 
 /// The programs in a directory.
 fn programs(directory: &Path) -> Result<Vec<PathBuf>> {
+    files(directory, &["js"])
+}
+
+/// The files of a directory with one of these endings, by their names.
+fn files(directory: &Path, endings: &[&str]) -> Result<Vec<PathBuf>> {
     let entries = std::fs::read_dir(directory).with_context(|| format!("reading {}", directory.display()))?;
     let mut paths: Vec<PathBuf> = entries.map(|entry| Ok(entry?.path())).collect::<Result<_>>()?;
-    paths.retain(|path| path.extension().is_some_and(|extension| extension == "js"));
+    paths.retain(|path| {
+        path.extension().and_then(|own| own.to_str()).is_some_and(|own| endings.contains(&own))
+    });
     paths.sort();
     Ok(paths)
 }

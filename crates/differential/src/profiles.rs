@@ -26,7 +26,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use anyhow::{Context as _, Result, bail, ensure};
-use conformance::{Answer, Completion, Limits, Outcome, Program, Request, Worker};
+use conformance::{Answer, Completion, Limits, NOT_YET, OPEN_SINCE, Outcome, Program, Request, Worker};
+#[cfg(test)]
+use conformance::{GIVEN, Given};
 
 use crate::compare::{Difference, Engine, REFUSES, TAKES, Way, begins_a_script, ended, write_scripts};
 use crate::tokens::shape;
@@ -66,8 +68,8 @@ const ALSO: [(Option<&str>, &str); 4] = [
 /// What a text that is only parsed is said to be.
 const PROGRAM: &str = "is a program";
 const NO_PROGRAM: &str = "is no program";
-const NOT_YET: &str = "// not yet: ";
-const OPEN_SINCE: &str = "// open since: ";
+/// How a comment of a program begins.
+const COMMENT: &str = "// ";
 
 impl Case {
     fn read(text: &str) -> Result<Case> {
@@ -93,11 +95,12 @@ impl Case {
                     let mode = modes.find(|mode| line[MODE.len()..] == **mode);
                     case.way.mode = mode.with_context(|| format!("no such mode: `{line}`"))?;
                 }
-                _ if is_top && line.starts_with(NOT_YET) => {
-                    case.not_yet = line[NOT_YET.len()..].split(", ").map(str::to_string).collect();
+                _ if is_top && said(line, NOT_YET).is_some() => {
+                    let names = said(line, NOT_YET).unwrap_or_default();
+                    case.not_yet = names.split(", ").map(str::to_string).collect();
                 }
-                _ if is_top && line.starts_with(OPEN_SINCE) => {
-                    case.open_since = Some(line[OPEN_SINCE.len()..].to_string());
+                _ if is_top && said(line, OPEN_SINCE).is_some() => {
+                    case.open_since = said(line, OPEN_SINCE).map(str::to_string);
                 }
                 _ => match ALSO.into_iter().find(|(_, start)| is_top && line.starts_with(start)) {
                     Some((mode, start)) => {
@@ -147,10 +150,10 @@ impl Case {
             text += &format!("{PARSE}\n");
         }
         if !self.not_yet.is_empty() {
-            text += &format!("{NOT_YET}{}\n", self.not_yet.join(", "));
+            text += &format!("{COMMENT}{NOT_YET}{}\n", self.not_yet.join(", "));
         }
         if let Some(date) = &self.open_since {
-            text += &format!("{OPEN_SINCE}{date}\n");
+            text += &format!("{COMMENT}{OPEN_SINCE}{date}\n");
         }
         // What the comments say comes first, and then what else it is about.
         let is_comment = |line: &&str| line.starts_with("//") && !self.also.is_empty();
@@ -179,6 +182,11 @@ impl Case {
         }
         text + "*/\n"
     }
+}
+
+/// What a comment says after these words.
+fn said<'a>(line: &'a str, words: &str) -> Option<&'a str> {
+    line.strip_prefix(COMMENT)?.strip_prefix(words)
 }
 
 /// The profiles that a line names, if it is a label.
@@ -484,17 +492,24 @@ impl Kept {
     }
 }
 
-/// The programs in which not all do the same, by their names, a text's own with its folder: each with the profiles that do not do so yet. One that
-/// nobody has explained is not among them.
+/// The cases in which not all do the same, programs and inputs for the references of the sub-projects, by their names, a text's own with its folder:
+/// each with the profiles that do not do so yet. One that nobody has explained is not among them.
 #[cfg(test)]
 fn departures(directory: &Path, folder: &str) -> Result<Vec<(String, Vec<String>)>> {
     let mut found = Vec::new();
-    for path in crate::programs(directory)? {
-        let case = Case::read(&std::fs::read_to_string(&path)?)?;
-        let is_one = case.prints.values().any(|lines| Some(lines) != case.prints.values().next());
-        if (is_one || !case.not_yet.is_empty()) && case.open_since.is_none() {
+    for path in crate::files(directory, &["js", GIVEN])? {
+        let text = std::fs::read_to_string(&path)?;
+        let (gives, not_yet, open_since) = if path.extension().is_some_and(|ending| ending == GIVEN) {
+            let case = Given::read(&text).with_context(|| path.display().to_string())?;
+            (case.gives, case.not_yet, case.open_since)
+        } else {
+            let case = Case::read(&text)?;
+            (case.prints, case.not_yet, case.open_since)
+        };
+        let is_one = gives.values().any(|lines| Some(lines) != gives.values().next());
+        if (is_one || !not_yet.is_empty()) && open_since.is_none() {
             let name = path.file_stem().and_then(|name| name.to_str()).context("a file has a name")?;
-            found.push((format!("{folder}{name}"), case.not_yet));
+            found.push((format!("{folder}{name}"), not_yet));
         }
     }
     for entry in std::fs::read_dir(directory)? {
@@ -685,7 +700,7 @@ mod tests {
     }
 
     /// spec 004 FR26, FR20, spec 002 FR1, spec 003 FR15: the one page of where implementations depart from their texts has a line for every
-    /// program in which not all do the same, of every text, with the profiles that do not do so yet; and none for any other.
+    /// program and every input in which not all do the same, of every text, with the profiles that do not do so yet; and none for any other.
     #[test]
     fn disagreements_names_every_departure() {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
