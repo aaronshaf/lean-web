@@ -219,12 +219,16 @@ def lengthOf (db : Database) : (text : List Nat) → Nat
     | true => Nat.add 1 (lengthOf db rest)
     | false => Nat.add (db.decomposeWith true 2 c).length (lengthOf db rest)
 
+/-- What is checked of a mapping. Most have only characters without a mapping, and are as long as they are. -/
+def isShort (db : Database) (text : List Nat) : Bool :=
+  text.all (ofNumber db.isAlone) && Nat.ble text.length 30 || Nat.ble (db.lengthOf text) 30
+
 def mappingsAreShort (db : Database) : Bool :=
-  db.decompositionMappingTable.check (fun _ number => Nat.ble (db.lengthOf (textOf number)) 30) && db.isAlone graphemeJoiner &&
+  db.decompositionMappingTable.check (fun _ number => db.isShort (textOf number)) && db.isAlone graphemeJoiner &&
     db.isStarter graphemeJoiner
 
 set_option maxRecDepth 4000 in
-theorem mappings_are_short : ∀ db ∈ editions, db.mappingsAreShort = true := by decide +kernel
+theorem mappings_are_short : ∀ db ∈ editions, db.mappingsAreShort = true := of_editions (by decide +kernel) (by decide +kernel)
 
 theorem lengthOf_eq (text : List Nat) : db.lengthOf text = (text.flatMap (db.decomposeWith true 2)).length := by
   induction text with
@@ -234,6 +238,20 @@ theorem lengthOf_eq (text : List Nat) : db.lengthOf text = (text.flatMap (db.dec
     split
     · next h => rw [decomposeWith_of_none (mapping?_of_isAlone h _)]; rfl
     · rfl
+
+theorem lengthOf_of_isAlone {text : List Nat} (h : text.all db.isAlone = true) : db.lengthOf text = text.length := by
+  induction text with
+  | nil => rfl
+  | cons c rest ih =>
+    rw [List.all_cons, Bool.and_eq_true] at h
+    rw [lengthOf, h.1, ih h.2]
+    exact Nat.add_comm 1 rest.length
+
+theorem lengthOf_le_of_isShort {text : List Nat} (h : db.isShort text = true) : db.lengthOf text ≤ 30 := by
+  rw [isShort, Bool.or_eq_true, Bool.and_eq_true, funext (ofNumber_eq db.isAlone)] at h
+  rcases h with ⟨h1, h2⟩ | h
+  · rw [lengthOf_of_isAlone h1]; exact Nat.le_of_ble_eq_true h2
+  · exact Nat.le_of_ble_eq_true h
 
 theorem editions_are_streamable {db : Database} (h : db ∈ editions) : db.IsStreamable := by
   have hr := mappings_are_right db h
@@ -268,7 +286,7 @@ theorem editions_are_streamable {db : Database} (h : db ∈ editions) : db.IsStr
       dsimp only
       cases (db.decompositionType c).isApplied true with
       | true =>
-        have := Nat.ble_eq.mp (Table.check_spec hd hl hm hn)
+        have := lengthOf_le_of_isShort (Table.check_spec hd hl hm hn)
         rwa [lengthOf_eq] at this
       | false => exact show 1 ≤ 30 by omega
 

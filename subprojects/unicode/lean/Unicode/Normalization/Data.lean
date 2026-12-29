@@ -60,11 +60,20 @@ def isCompatibilityType (n : Nat) : Bool := match DecompositionType.ofNat n with
   | .None | .Canonical => false
   | _ => true
 
-set_option maxRecDepth 4000 in
-theorem mappings_are_right : ∀ db ∈ editions, db.mappingsAreRight = true := by decide +kernel
+/-- What holds of the first version and of the others holds of every one. The kernel looks at them one after the other then, and
+needs less memory than for all of them at once. -/
+theorem of_editions {p : Database → Prop} (first : ∀ db ∈ editions.take 1, p db) (others : ∀ db ∈ editions.drop 1, p db) :
+    ∀ db ∈ editions, p db := fun db h => by
+  rw [← List.take_append_drop 1 editions] at h
+  exact (List.mem_append.1 h).elim (first db) (others db)
 
 set_option maxRecDepth 4000 in
-theorem composites_are_right : ∀ db ∈ editions, db.compositesAreRight = true := by decide +kernel
+theorem mappings_are_right : ∀ db ∈ editions, db.mappingsAreRight = true :=
+  of_editions (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 4000 in
+theorem composites_are_right : ∀ db ∈ editions, db.compositesAreRight = true :=
+  of_editions (by decide +kernel) (by decide +kernel)
 
 theorem jamo_are_alone : ∀ db ∈ editions, db.jamoAreAlone = true := by decide +kernel
 

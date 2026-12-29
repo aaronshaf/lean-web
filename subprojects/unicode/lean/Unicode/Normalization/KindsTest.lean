@@ -119,8 +119,8 @@ theorem misplaced_selectors_examples :
 D57d say. -/
 theorem assigned_sequences_are_variation_sequences : ∀ db ∈ editions, (db.variations.toList.all fun (s, _) => match s with
       | [c, selector] => db.isVariationSequence c selector
-      | _ => false) = true := by
-  decide +kernel
+      | _ => false) = true :=
+  of_editions (by decide +kernel) (by decide +kernel)
 
 /-! ## Kinds of decompositions (§3.7, §3.11) -/
 

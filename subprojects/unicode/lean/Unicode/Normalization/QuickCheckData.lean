@@ -85,13 +85,14 @@ def hangulIsQuick : Bool :=
     isWithin (Nat.lor syllables (rangePoints 0x1100 19)) (db.pointsOf form .Yes) &&
       isWithin (Nat.lor (rangePoints 0x1161 21) (rangePoints 0x11A8 27)) (db.pointsOf form .Maybe)
 
-theorem hangul_is_quick : ∀ db ∈ editions, db.hangulIsQuick = true := by decide +kernel
+theorem hangul_is_quick : ∀ db ∈ editions, db.hangulIsQuick = true := of_editions (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 8000 in
-theorem sets_are_quick : ∀ db ∈ editions, db.setsAreQuick = true := by decide +kernel
+theorem sets_are_quick : ∀ db ∈ editions, db.setsAreQuick = true := of_editions (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 8000 in
-theorem composites_are_quick : ∀ db ∈ editions, db.compositesAreQuick = true := by decide +kernel
+theorem composites_are_quick : ∀ db ∈ editions, db.compositesAreQuick = true :=
+  of_editions (by decide +kernel) (by decide +kernel)
 
 theorem classes_are_shaped : (∀ form, (tableOf form).isShaped = true ∧ (tableOf form).half = 4096) ∧
     Gen.decompositionTypeOfClass.isShaped = true ∧ Gen.decompositionTypeOfClass.half = 4096 := by

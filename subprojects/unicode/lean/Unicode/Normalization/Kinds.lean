@@ -86,15 +86,13 @@ def compositesArePrimary : Bool :=
       isWithin excluded mapped && isWithin mapped (Nat.lor excluded (compositePoints db.composites.toList)) &&
         Nat.beq (Nat.land excluded (compositePoints db.composites.toList)) 0 && Nat.beq (Nat.land excluded syllables) 0
 
--- One version after the other, for all of them at once take twice the memory.
 set_option maxRecDepth 4000 in
-theorem entries_of_the_first_are_excluded : ∀ db ∈ editions.take 1, db.entriesAreExcludedAsDefined = true := by decide +kernel
-
-set_option maxRecDepth 4000 in
-theorem entries_of_the_others_are_excluded : ∀ db ∈ editions.drop 1, db.entriesAreExcludedAsDefined = true := by decide +kernel
+theorem entries_are_excluded : ∀ db ∈ editions, db.entriesAreExcludedAsDefined = true :=
+  of_editions (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 8000 in
-theorem composites_are_primary : ∀ db ∈ editions, db.compositesArePrimary = true := by decide +kernel
+theorem composites_are_primary : ∀ db ∈ editions, db.compositesArePrimary = true :=
+  of_editions (by decide +kernel) (by decide +kernel)
 
 theorem compositionExclusion_is_shaped : Gen.isFullCompositionExclusionOfClass.isShaped = true ∧
     Gen.isFullCompositionExclusionOfClass.half = 4096 := by decide +kernel
@@ -116,9 +114,6 @@ theorem testBit_of_mem {pairs : List (List Nat × Nat)} {s : List Nat} {c : Nat}
       show (1 <<< c).testBit c = true
       rw [Nat.testBit_shiftLeft]; simp
     · exact .inl (ih h)
-
-theorem mem_editions {db : Database} (h : db ∈ editions) : db ∈ editions.take 1 ∨ db ∈ editions.drop 1 := by
-  rw [← List.take_append_drop 1 editions, List.mem_append] at h; exact h
 
 /-- What `compositesArePrimary` says of one code point. -/
 theorem of_compositesArePrimary (hdb : db ∈ editions) {c : Nat} (hc : c < 0x200000) :
@@ -209,8 +204,7 @@ theorem composite_iff (hdb : db ∈ editions) {l c p : Nat} :
 /-- What `entriesAreExcludedAsDefined` says of a character with a mapping of the table. -/
 theorem of_entriesAreExcludedAsDefined (hdb : db ∈ editions) {c : Nat} (hn : db.decompositionMappingTable.get c ≠ 0) :
     db.isExcludedAsDefined (db.classOf c) (textOf (db.decompositionMappingTable.get c)) = true := by
-  have h : db.entriesAreExcludedAsDefined = true := (mem_editions hdb).elim (entries_of_the_first_are_excluded db)
-    (entries_of_the_others_are_excluded db)
+  have h : db.entriesAreExcludedAsDefined = true := entries_are_excluded db hdb
   have hr := mappings_are_right db hdb
   simp only [mappingsAreRight, Bool.and_eq_true] at hr
   have := Table.check_spec hr.1.1 hr.1.2 h hn
