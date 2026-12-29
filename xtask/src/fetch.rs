@@ -15,6 +15,7 @@ use crate::layout;
 use crate::pin::{self, Outside};
 use crate::repo::{self, Repo};
 use crate::stock::Toolchain;
+use crate::whole;
 
 pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
     if args.flag("pin") {
@@ -109,7 +110,16 @@ pub fn bring_set(
                 Err(why) => State::Wrong(format!("{why:#}")),
             }
         };
-        good &= !matches!(state, State::Wrong(_));
+        // A text that is as pinned can still be a part of one.
+        let input = versions.inputs().find(|(own, _)| *own == name).map(|(_, input)| input);
+        let parts = match (&state, input) {
+            (State::Good(_), Some(input)) => whole::check(input, pin, &directory)?,
+            _ => Vec::new(),
+        };
+        for wrong in &parts {
+            println!("{name} {version}: NOT WHOLE: {wrong}");
+        }
+        good &= !matches!(state, State::Wrong(_)) && parts.is_empty();
         match state {
             State::Good(state) | State::Gone(state) => println!("{name} {version}: {state}"),
             State::Wrong(wrong) => println!("{name} {version}: WRONG: {wrong}"),

@@ -15,6 +15,7 @@ use crate::cli::Verdict;
 use crate::fetch::{self, Network};
 use crate::repo::Repo;
 use crate::texts::{self, Listed};
+use crate::whole;
 
 /// What pinning a text takes from the network. A test has its own.
 pub trait Outside {
@@ -51,6 +52,8 @@ struct Pinned {
     name: String,
     version: String,
     entry: String,
+    /// What it names as a part of itself and was not brought.
+    missing: Vec<String>,
 }
 
 /// The line that says who reads a text: `coverage` counts what it has.
@@ -377,7 +380,17 @@ fn title_of_page(text: &str) -> Option<String> {
 /// Bring the newest version of a text to a directory, and write its entry.
 fn pin(outside: &dyn Outside, address: &str, list: &[Listed], to: &Path) -> Result<Pinned> {
     let Newest { name, latest, version, mut pin, main, title } = newest(outside, address, list)?;
+    let mut beside = pin.paths.clone();
     pin.hash = outside.bring(&pin, to)?;
+    // A source that includes others is no text without them, and they can be anywhere in its repository.
+    if !pin.paths.is_empty() && !whole::missing(to)?.included.is_empty() {
+        fs::remove_dir_all(to).with_context(|| format!("removing {}", to.display()))?;
+        fs::create_dir_all(to).with_context(|| format!("creating {}", to.display()))?;
+        beside = std::mem::take(&mut pin.paths);
+        pin.hash = outside.bring(&pin, to)?;
+    }
+    let whole::Missing { included, linked } = whole::missing(to)?;
+    let missing: Vec<String> = included.into_iter().chain(linked).collect();
     let read = |file: &str| -> Result<String> {
         let path = to.join(file);
         let bytes = fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
@@ -398,17 +411,17 @@ fn pin(outside: &dyn Outside, address: &str, list: &[Listed], to: &Path) -> Resu
         version = version.or(Some(month));
     }
     // The text says its license. Where it says nothing of whose it is, a file beside it does.
-    let others: Vec<String> = pin.paths.iter().filter(|path| **path != main).cloned().collect();
+    beside.retain(|path| *path != main);
     let mut found = license(&text).map(str::to_string);
-    let beside = match notice(&text) {
+    let whose = match notice(&text) {
         Notice::None => Some(String::new()),
         Notice::Bare(whose) => Some(format!("; the page itself says only \"{whose}\"")),
         Notice::WithTerms => None,
     };
-    if let (None, Some(beside)) = (&found, beside) {
-        for file in others {
+    if let (None, Some(whose)) = (&found, whose) {
+        for file in beside {
             let license = license_of_repository(&read(&file)?);
-            found = found.or(license.map(|license| format!("{license} ({file}){beside}")));
+            found = found.or(license.map(|license| format!("{license} ({file}){whose}")));
         }
     }
     pin.license = found.with_context(|| {
@@ -424,7 +437,7 @@ fn pin(outside: &dyn Outside, address: &str, list: &[Listed], to: &Path) -> Resu
         title.or_else(|| title_of_page(&text)).with_context(|| format!("{name} does not say its title"))?;
     let version = version.with_context(|| format!("{name} does not say its version"))?;
     let entry = entry(&name, &title, &latest, &version, &pin);
-    Ok(Pinned { name, version, entry })
+    Ok(Pinned { name, version, entry, missing })
 }
 
 /// A string as TOML writes it.
@@ -458,7 +471,9 @@ fn entry(name: &str, title: &str, latest: &Latest, version: &str, pin: &Version)
         let paths: Vec<String> = pin.paths.iter().map(|path| quoted(path)).collect();
         lines.push(format!("git = {}", quoted(git)));
         lines.push(format!("commit = {}", quoted(commit)));
-        lines.push(format!("paths = [{}]", paths.join(", ")));
+        if !paths.is_empty() {
+            lines.push(format!("paths = [{}]", paths.join(", ")));
+        }
     }
     let files: Vec<String> =
         pin.files.iter().map(|(name, address)| format!("{} = {}", quoted(name), quoted(address))).collect();
@@ -520,7 +535,7 @@ pub fn pin_all(repo: &Repo, named: &[String]) -> Result<Verdict> {
     if work.exists() {
         fs::remove_dir_all(&work).with_context(|| format!("removing {}", work.display()))?;
     }
-    let mut not = 0;
+    let (mut not, mut not_whole) = (0, 0);
     for address in &addresses {
         let tree = work.join("tree");
         fs::create_dir_all(&tree).with_context(|| format!("creating {}", tree.display()))?;
@@ -528,15 +543,22 @@ pub fn pin_all(repo: &Repo, named: &[String]) -> Result<Verdict> {
             .and_then(|pinned| put(repo, &pinned, &tree).map(|()| pinned));
         fs::remove_dir_all(&work).with_context(|| format!("removing {}", work.display()))?;
         match result {
-            Ok(Pinned { name, version, .. }) => println!("{name} {version}: pinned, from {address}"),
+            Ok(Pinned { name, version, missing, .. }) => {
+                println!("{name} {version}: pinned, from {address}");
+                // Whether that belongs to it is for people to say, and until then nothing takes the text for whole.
+                if !missing.is_empty() {
+                    not_whole += 1;
+                    println!("{name} {version}: NOT WHOLE: {}", whole::unsaid(&missing));
+                }
+            }
             Err(why) => {
                 not += 1;
                 println!("{address}: NOT PINNED: {why:#}");
             }
         }
     }
-    println!("fetch --pin: {} texts, {not} of them not pinned", addresses.len());
-    Ok(Verdict::pass_if(not == 0))
+    println!("fetch --pin: {} texts, {not} of them not pinned, {not_whole} not whole", addresses.len());
+    Ok(Verdict::pass_if(not + not_whole == 0))
 }
 
 /// Write the entry and the line, and put the version in its place.
@@ -567,6 +589,8 @@ mod tests {
         heads: BTreeMap<(String, String), (String, String, Vec<String>)>,
         /// What every file has.
         text: String,
+        /// What the last text that was pinned names and does not have.
+        missing: std::cell::RefCell<Vec<String>>,
     }
 
     impl Outside for Pages {
@@ -594,7 +618,13 @@ mod tests {
         }
 
         fn bring(&self, pin: &Version, to: &Path) -> Result<String> {
-            for name in pin.files.keys().chain(&pin.paths) {
+            // Without paths it is the whole repository.
+            let whole = self
+                .heads
+                .values()
+                .find(|(commit, ..)| pin.paths.is_empty() && pin.commit.as_ref() == Some(commit));
+            let whole = whole.into_iter().flat_map(|(_, _, files)| files);
+            for name in pin.files.keys().chain(&pin.paths).chain(whole) {
                 let path = to.join(name);
                 fs::create_dir_all(path.parent().unwrap()).unwrap();
                 let mit = "Permission is hereby granted, free of charge, to any\n person obtaining a copy";
@@ -615,7 +645,8 @@ mod tests {
         let to = std::env::temp_dir().join(format!("lean-web-pin-{}-{number}", std::process::id()));
         let result = pin(outside, address, list, &to);
         let _ = fs::remove_dir_all(&to);
-        let Pinned { name, version, entry } = result?;
+        let Pinned { name, version, entry, missing } = result?;
+        outside.missing.replace(missing);
         let sets = with_line("[latest]\n\n# More.\n[latest.profiles]\n", &name, &version)?;
         Ok((Versions::parse(Path::new("."), &entry, &sets)?, name, version))
     }
@@ -663,6 +694,7 @@ mod tests {
             ]
             .into(),
             text: W3C.to_string(),
+            ..Pages::default()
         };
         let latest = |versions: &Versions, name: &str| {
             let set = versions.set("latest").unwrap();
@@ -714,6 +746,22 @@ mod tests {
         outside.text = "<p>Copyright &copy; 2026 Somebody. All rights reserved.".to_string();
         let error = pinned(&outside, "https://wicg.github.io/sync/spec/", &list).unwrap_err();
         assert!(format!("{error:#}").contains("it says: <p>Copyright &copy; 2026 Somebody"), "{error:#}");
+
+        // A source that includes others comes with its whole repository. What is not there either is told, and so is a chapter that
+        // a page links.
+        outside.heads.remove(&key("WICG/sync", "gh-pages"));
+        outside.text = "{% include_relative one.bs %}".to_string();
+        let files = ["LICENSE.md", "spec/index.bs", "spec/one.bs"];
+        for (files, missing) in [(&files[..], &[][..]), (&files[..2], &["spec/one.bs"][..])] {
+            outside.heads.insert(key("WICG/sync", "main"), head(files));
+            let (versions, ..) = pinned(&outside, "https://wicg.github.io/sync/spec/", &list).unwrap();
+            let pin = latest(&versions, "sync");
+            assert_eq!((&pin.paths[..], pin.license.as_str()), (&[][..], "MIT (LICENSE.md)"));
+            assert_eq!(*outside.missing.borrow(), missing);
+        }
+        outside.text = format!("<title>Old</title><a href=\"chapter.html\">2</a>{W3C}");
+        pinned(&outside, "https://old.spec.whatwg.org/", &[]).unwrap();
+        assert_eq!(*outside.missing.borrow(), ["chapter.html"]);
 
         // Nothing is made up: not a license, not a version, not a maker.
         for (address, text, why) in [

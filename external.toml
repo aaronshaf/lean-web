@@ -114,6 +114,9 @@ title = "Encoding Standard"
 used-by = ["gen"]
 latest = { page = "https://encoding.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
 
+[encoding.without]
+"*.html" = "pictures of the indexes"
+
 [encoding.versions.2026-12]
 hash = "sha256:c7d45dfa328f3fc1d1e50c8f62c4ac02691762db05eb885c0518100750a63042"
 license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
@@ -162,6 +165,9 @@ license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
 title = "Web IDL Standard"
 used-by = ["gen"]
 latest = { page = "https://webidl.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
+
+[webidl.without]
+"dfn-DOMException" = "a slip for a term of the text itself"
 
 [webidl.versions.2026-09]
 files = { "spec.html" = "https://webidl.spec.whatwg.org/review-drafts/2026-09/" }
@@ -1658,6 +1664,9 @@ title = "Filter Effects Module Level 1"
 used-by = ["gen"]
 latest = { page = "https://www.w3.org/standards/history/filter-effects-1/", pattern = "-filter-effects-1-{version}/" }
 
+[filter-effects.without]
+"ChangeLog" = "what has changed, for people"
+
 [filter-effects.versions.20181218]
 files = { "spec.html" = "https://www.w3.org/TR/2018/WD-filter-effects-1-20181218/" }
 hash = "sha256:42d3bc96b435237c24c507881fff14f3cc842db24363b479cc7c0cb48d39bf37"
@@ -1677,6 +1686,9 @@ license = "W3C Software and Document License"
 title = "CSS Masking Module Level 1"
 used-by = ["gen"]
 latest = { page = "https://www.w3.org/standards/history/css-masking-1/", pattern = "-css-masking-1-{version}/" }
+
+[css-masking.without]
+"ChangeLog" = "what has changed, for people"
 
 [css-masking.versions.20210805]
 files = { "spec.html" = "https://www.w3.org/TR/2021/CRD-css-masking-1-20210805/" }
@@ -1767,6 +1779,9 @@ license = "W3C Software and Document License"
 title = "CSS Color Module Level 5"
 used-by = ["gen"]
 latest = { page = "https://www.w3.org/standards/history/css-color-5/", pattern = "-css-color-5-{version}/" }
+
+[css-color-5.without]
+"css-color-4" = "a slip for the address of another text, the input `css-color`"
 
 [css-color-5.versions.20261218]
 files = { "spec.html" = "https://www.w3.org/TR/2026/WD-css-color-5-20261218/" }
@@ -1956,6 +1971,11 @@ license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its sect
 title = "AV1 Image File Format (AVIF)"
 used-by = ["gen"]
 latest = { tags = "https://github.com/AOMediaCodec/av1-avif", pattern = "refs/tags/v{version}\n" }
+
+[avif.without]
+"index.html" = "the newest version, a draft or this one"
+"latest-approved.html" = "the newest approved version, this one"
+"v1.1.0.html" = "the version before"
 
 [avif.versions."1.2.0"]
 files = { "spec.html" = "https://aomediacodec.github.io/av1-avif/v1.2.0.html" }
@@ -3540,6 +3560,9 @@ title = "HTML 5.1, second edition: the last with `keygen` and its SignedPublicKe
 used-by = ["coverage"]
 latest = { fixed = "later editions do not have the element" }
 
+[html51.without]
+"*.html" = "the other chapters: HTML of today has them, and only `keygen` is read here"
+
 [html51.versions.20171003]
 files = { "sec-forms.html" = "https://www.w3.org/TR/2017/REC-html51-20171003/sec-forms.html" }
 hash = "sha256:4a95e1f3da29f589a7b84305744652cc8a15b85cd2ddded06447e337848607df"
@@ -4185,6 +4208,11 @@ title = "Cascading Style Sheets Level 2"
 used-by = ["coverage"]
 latest = { page = "https://www.w3.org/standards/history/CSS2/", pattern = "-CSS2-{version}/" }
 
+[css2.without]
+"cover.html" = "its first page, which is `spec.html` here"
+"css2.txt" = "the same as plain text"
+"leftblank.html" = "a page with nothing on it"
+
 [css2.versions.20110607]
 hash = "sha256:d9b72bfb5682d4c4e2e13acc5d62186f3843d6096f91b17e9dee42d55b65c139"
 license = "W3C Document License"
@@ -4284,6 +4312,9 @@ license = "W3C Community Contributor License Agreement"
 title = "WebGL 2.0 Specification"
 used-by = ["coverage"]
 latest = { head = "https://github.com/KhronosGroup/WebGL" }
+
+[webgl2.without]
+"specs/latest/1.0/index.html" = "the input `webgl1`"
 
 [webgl2.versions.2026-12-23]
 git = "https://github.com/KhronosGroup/WebGL"
@@ -5289,6 +5320,9 @@ title = "CSS Table Module Level 3"
 used-by = ["coverage"]
 latest = { page = "https://www.w3.org/standards/history/css-tables-3/", pattern = "-css-tables-3-{version}/" }
 
+[css-tables-3.without]
+"border-specificity" = "a slip for a place in the text itself"
+
 [css-tables-3.versions.20251216]
 files = { "spec.html" = "https://www.w3.org/TR/2025/WD-css-tables-3-20251216/" }
 hash = "sha256:e2b847d0d8fe6a0339da7df78e81b7e21e732f17285e2f3d273aa8135661f586"
@@ -5569,6 +5603,9 @@ title = "HTML Accessibility API Mappings 1.0"
 used-by = ["coverage"]
 latest = { page = "https://www.w3.org/standards/history/html-aam-1.0/", pattern = "-html-aam-1.0-{version}/" }
 
+[html-aam-1-0.without]
+"termref" = "a slip for a term of WAI-ARIA"
+
 [html-aam-1-0.versions.20261216]
 files = { "spec.html" = "https://www.w3.org/TR/2026/WD-html-aam-1.0-20261216/" }
 hash = "sha256:b0ae2a0d187227ffe431b7cfe2bfc5ba2d9d99799cc33fbada5588df92a0a871"
@@ -5679,6 +5716,9 @@ title = "Selectors Level 4"
 used-by = ["coverage"]
 latest = { page = "https://www.w3.org/standards/history/selectors-4/", pattern = "-selectors-4-{version}/" }
 
+[selectors-4.without]
+"selectors-5" = "a slip for the address of another text, the input `selectors-5`"
+
 [selectors-4.versions.20260122]
 files = { "spec.html" = "https://www.w3.org/TR/2026/WD-selectors-4-20260122/" }
 hash = "sha256:4b611dea1f680a8315fcabc168f1bbc0dfe7a7962740f67c2bce4b0a6b016b89"
@@ -5748,6 +5788,10 @@ license = "W3C Software and Document License"
 title = "Scalable Vector Graphics (SVG) 1.1 (Second Edition)"
 used-by = ["coverage"]
 latest = { page = "https://www.w3.org/standards/history/SVG11/", pattern = "-SVG11-{version}/" }
+
+[svg11.without]
+"Overview.html" = "its first page, which is `spec.html` here"
+"single-page.html" = "all of its pages in one"
 
 [svg11.versions.20110816]
 hash = "sha256:80522d9f94d78f94349f6c53fd3bdc8e6cd1506df3eb5486f10ce663e4a67c08"
@@ -5887,6 +5931,9 @@ license = "W3C Community Contributor License Agreement"
 title = "CPU Performance API"
 used-by = ["coverage"]
 latest = { head = "https://github.com/WICG/cpu-performance", branch = "gh-pages" }
+
+[cpu-performance.without]
+"security-privacy-questionnaire.md" = "questions of its reviewers, with the answers"
 
 [cpu-performance.versions.2026-08-15]
 git = "https://github.com/WICG/cpu-performance"
@@ -6822,6 +6869,9 @@ title = "WebVTT: The Web Video Text Tracks Format"
 used-by = ["coverage"]
 latest = { page = "https://www.w3.org/standards/history/webvtt1/", pattern = "-webvtt1-{version}/" }
 
+[webvtt1.without]
+"changes.html" = "what has changed since its first draft"
+
 [webvtt1.versions.20260520]
 files = { "spec.html" = "https://www.w3.org/TR/2026/CRD-webvtt1-20260520/" }
 hash = "sha256:ed47e1add528e4b765b7c0253583145410eb86fba209a2f265aa333e3421b934"
@@ -6867,6 +6917,9 @@ license = "W3C Community Contributor License Agreement"
 title = "Document-Isolation-Policy"
 used-by = ["coverage"]
 latest = { head = "https://github.com/WICG/document-isolation-policy", branch = "gh-pages" }
+
+[document-isolation-policy.without]
+"concept-settings-object-cross-origin-isolated-capability" = "a slip for a term of HTML"
 
 [document-isolation-policy.versions.2024-09-18]
 git = "https://github.com/WICG/document-isolation-policy"
@@ -7918,6 +7971,9 @@ title = "Temporal"
 used-by = ["coverage"]
 latest = { head = "https://github.com/tc39/proposal-temporal", branch = "gh-pages" }
 
+[tc39-temporal.without]
+"<no location>" = "a slip of the program that wrote the page"
+
 [tc39-temporal.versions.2026-12-21]
 git = "https://github.com/tc39/proposal-temporal"
 commit = "be7bb89c034a918e72639e8f0174a88e4b16259f"
@@ -7986,6 +8042,9 @@ title = "AV1 Codec ISO Media File Format Binding"
 used-by = ["coverage"]
 latest = { head = "https://github.com/AOMediaCodec/av1-isobmff", branch = "gh-pages" }
 
+[av1-isobmff.without]
+"v1.2.0.html" = "the version that was approved before"
+
 [av1-isobmff.versions.2023-12-11]
 git = "https://github.com/AOMediaCodec/av1-isobmff"
 commit = "26eedbd9acdca07bdacdfe134c624a71db987820"
@@ -8022,6 +8081,9 @@ license = "Ecma International text and software policies (LICENSE.md)"
 title = "Scalable Vector Graphics (SVG) 2"
 used-by = ["gen", "coverage"]
 latest = { page = "https://www.w3.org/standards/history/SVG2/", pattern = "-SVG2-{version}/" }
+
+[svg2.without]
+"single-page.html" = "all of its pages in one"
 
 [svg2.versions.20261006]
 hash = "sha256:b63a015c25436f435ca771291db6f488efdecd38fd1c51863bc0825ae6227b88"
@@ -8292,6 +8354,9 @@ license = "W3C Software and Document License"
 title = "WOFF File Format 1.0"
 used-by = ["coverage"]
 latest = { page = "https://www.w3.org/standards/history/WOFF/", pattern = "-WOFF-{version}/" }
+
+[woff.without]
+"metadata/woffmeta.rng" = "the schema of its metadata once more: where the two differ, its own words count"
 
 [woff.versions.20121213]
 files = { "spec.html" = "https://www.w3.org/TR/2012/REC-WOFF-20121213/", "errata.html" = "https://www.w3.org/Fonts/REC-WOFF-20121213-errata.html" }

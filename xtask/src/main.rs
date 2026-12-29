@@ -43,6 +43,7 @@ mod test_knowledge;
 mod text;
 mod texts;
 mod tree;
+mod whole;
 
 use std::process::ExitCode;
 

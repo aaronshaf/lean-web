@@ -54,6 +54,9 @@ pub struct Input {
     /// How long its server keeps a version, when that is not for good. Then a version may be gone, and what uses
     /// it says that it goes without.
     pub kept_for: Option<String>,
+    /// What a text names as a part of it and is not in the version's directory, and why: `examples/*`.
+    #[serde(default)]
+    pub without: BTreeMap<String, String>,
     pub latest: Latest,
     pub versions: BTreeMap<String, Version>,
 }
@@ -130,6 +133,12 @@ impl Versions {
             }
             if let Latest::Fixed { fixed } = &input.latest {
                 ensure!(!fixed.trim().is_empty(), "external.toml: {name} is fixed, and does not say why");
+            }
+            for (part, why) in &input.without {
+                ensure!(
+                    !why.trim().is_empty(),
+                    "external.toml: {name} is without `{part}`, and does not say why"
+                );
             }
             ensure!(!input.versions.is_empty(), "external.toml: {name} has no version");
             for (version, pin) in &input.versions {
@@ -419,6 +428,7 @@ mod tests {
                 "{ fixed = \" \" }",
             ),
             ("title =", "titel ="),
+            ("used-by = [\"gen\"]", "used-by = [\"gen\"]\nwithout = { \"a.html\" = \"\" }"),
         ] {
             assert!(EXTERNAL.contains(from), "no `{from}`");
             assert!(parse(&EXTERNAL.replacen(from, to, 1), SETS).is_err(), "`{from}` → `{to}` was accepted");
