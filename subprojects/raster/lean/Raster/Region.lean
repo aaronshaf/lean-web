@@ -380,12 +380,19 @@ theorem Path.share_near (rule : FillRule) (path : Path) {ε : Rat} (hε : 0 < ε
   simp only at m
   constructor <;> grind
 
-/-- spec 065 FR2: exact coverage is area, for paths with curves. The share of the points of a pixel that are inside the path
-comes as close as one likes to every pair of bounds, when enough points are looked at. -/
-theorem curved_coverage_is_area (rule : FillRule) (path : Path) (i j : Int) (n : Nat) {ε : Rat} (hε : 0 < ε) :
-    ∃ N₀ : Nat, ∀ N, N₀ ≤ N → 0 < N →
-      (path.coverage rule i j n).1 - ε ≤ path.share rule i j N ∧
-      path.share rule i j N ≤ (path.coverage rule i j n).2 + ε := by
+/-- A lower and an upper bound for what a path covers of a pixel, by its curves halved some number of times. -/
+abbrev Bounds := FillRule → Path → Int → Int → Nat → Rat × Rat
+
+/-- What it means that the area of what is inside is between two bounds: the share of the points of a pixel that are inside the path
+comes as close as one likes to the numbers from one to the other, when enough points are looked at. -/
+def BoundsArea (f : Bounds) : Prop :=
+  ∀ rule path i j n {ε : Rat}, 0 < ε → ∃ N₀ : Nat, ∀ N, N₀ ≤ N → 0 < N →
+    (f rule path i j n).1 - ε ≤ path.share rule i j N ∧ path.share rule i j N ≤ (f rule path i j n).2 + ε
+
+/-- spec 065 FR2: exact coverage is area, for paths with curves. -/
+theorem curved_coverage_is_area : BoundsArea fun rule path i j n => path.coverage rule i j n := by
+  intro rule path i j n ε hε
+  dsimp only
   obtain ⟨k₀, h⟩ := path.share_near rule (ε := ε / 2) (by grind)
   obtain ⟨C, hC⟩ := h (n + k₀) (by omega)
   obtain ⟨N₀, hN₀⟩ := exists_div_le C (ε := ε / 2) (by grind)
@@ -402,11 +409,16 @@ theorem curved_coverage_is_area (rule : FillRule) (path : Path) (i j : Int) (n :
   unfold Path.piecesAt at c1 c2
   constructor <;> grind
 
-/-- spec 065 FR2: the bounds close on the coverage. They are no further apart than twice the slack, which goes down by 4 with
-each halving, at least. -/
-theorem coverage_bounds_close (rule : FillRule) (path : Path) (i j : Int) (n : Nat) :
-    (path.coverage rule i j n).2 - (path.coverage rule i j n).1 ≤ 2 * slackOf i j (path.piecesAt n) ∧
-    slackOf i j (path.piecesAt (n + 1)) ≤ slackOf i j (path.piecesAt n) / 4 := by
+/-- What it means that bounds close on a number: they are no further apart than twice the slack, which goes down by 4 with each
+halving, at least. -/
+def BoundsClose (f : Bounds) : Prop :=
+  ∀ rule path i j n, (f rule path i j n).2 - (f rule path i j n).1 ≤ 2 * slackOf i j (path.piecesAt n) ∧
+    slackOf i j (path.piecesAt (n + 1)) ≤ slackOf i j (path.piecesAt n) / 4
+
+/-- spec 065 FR2: the bounds close on the coverage. -/
+theorem coverage_bounds_close : BoundsClose fun rule path i j n => path.coverage rule i j n := by
+  intro rule path i j n
+  dsimp only
   have h := coverage_between_0_and_1 rule (path.flatten n) i j
   have s := slackOf_nonneg i j (path.piecesAt n)
   constructor
@@ -429,10 +441,14 @@ theorem coverage_bounds_close (rule : FillRule) (path : Path) (i j : Int) (n : N
     rw [e]
     exact slackOf_split_le i j _
 
+/-- What it means that bounds are parts of a pixel, the lower one first. -/
+def BoundsShare (f : Bounds) : Prop :=
+  ∀ rule path i j n, 0 ≤ (f rule path i j n).1 ∧ (f rule path i j n).1 ≤ (f rule path i j n).2 ∧ (f rule path i j n).2 ≤ 1
+
 /-- spec 065 FR2: the coverage of a path with curves is between 0 and 1, and so are its bounds. -/
-theorem curved_coverage_between_0_and_1 (rule : FillRule) (path : Path) (i j : Int) (n : Nat) :
-    0 ≤ (path.coverage rule i j n).1 ∧ (path.coverage rule i j n).1 ≤ (path.coverage rule i j n).2 ∧
-      (path.coverage rule i j n).2 ≤ 1 := by
+theorem curved_coverage_between_0_and_1 : BoundsShare fun rule path i j n => path.coverage rule i j n := by
+  intro rule path i j n
+  dsimp only
   have h := coverage_between_0_and_1 rule (path.flatten n) i j
   have s := slackOf_nonneg i j (path.piecesAt n)
   unfold Path.piecesAt at s
@@ -460,12 +476,18 @@ theorem coverage_of_straight (rule : FillRule) (path : Path) (h : curvesOf path.
   simp only [Path.coverage, b.1, b.2, Prod.mk.injEq]
   constructor <;> grind
 
+/-- What it means that bounds add up when no point is inside both of two paths: the sum of their bounds and the bounds of both together
+have a number in common, for every number of halvings. -/
+def BoundsAddUp (f : Bounds) : Prop :=
+  ∀ rule (p q : Path), (∀ x, ¬ (p.Inside rule x ∧ q.Inside rule x)) → ∀ i j n,
+    (f rule p i j n).1 + (f rule q i j n).1 ≤ (f rule (p ++ q) i j n).2 ∧
+      (f rule (p ++ q) i j n).1 ≤ (f rule p i j n).2 + (f rule q i j n).2
+
 open Classical in
-/-- spec 065 FR2: the coverages of two paths add up when no point is inside both, curves or not: the sum of their bounds and
-the bounds of both together have a number in common, for every number of halvings. -/
-theorem curved_coverage_adds (rule : FillRule) (p q : Path) (h : ∀ x, ¬ (p.Inside rule x ∧ q.Inside rule x)) (i j : Int)
-    (n : Nat) : (p.coverage rule i j n).1 + (q.coverage rule i j n).1 ≤ ((p ++ q).coverage rule i j n).2 ∧
-      ((p ++ q).coverage rule i j n).1 ≤ (p.coverage rule i j n).2 + (q.coverage rule i j n).2 := by
+/-- spec 065 FR2: the coverages of two paths add up when no point is inside both, curves or not. -/
+theorem curved_coverage_adds : BoundsAddUp fun rule path i j n => path.coverage rule i j n := by
+  intro rule p q h i j n
+  dsimp only
   suffices ∀ ε : Rat, 0 < ε →
       (p.coverage rule i j n).1 + (q.coverage rule i j n).1 ≤ ((p ++ q).coverage rule i j n).2 + ε ∧
       ((p ++ q).coverage rule i j n).1 ≤ (p.coverage rule i j n).2 + (q.coverage rule i j n).2 + ε by

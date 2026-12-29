@@ -546,11 +546,15 @@ theorem countP_centres (i j : Int) {N : Nat} (hN : 0 < N) (p : Point → Bool) :
   simp only [mean₂, mean, sum_mul]
   grind
 
-/-- spec 065 FR2: exact coverage is area. Of the centres of N × N equal cells of a pixel, the share that is inside is the
-coverage, up to a constant over N. The constant depends on the number of edges alone. -/
-theorem exact_coverage_is_area (rule : FillRule) (edges : List Edge) (i j : Int) {N : Nat} (hN : 0 < N) :
-    ((((centres i j N).countP (inside rule edges) : Nat) : Rat) / (N * N) - coverage rule edges i j).abs ≤
-      (edges.length * edges.length + 5 * edges.length) / N := by
+/-- What it means that a function gives the area of what is inside in each pixel: of the centres of N × N equal cells of the pixel,
+the share that is inside is that number, up to a constant over N. The constant depends on the number of edges alone. -/
+def IsArea (f : FillRule → List Edge → Int → Int → Rat) : Prop :=
+  ∀ rule edges i j N, 0 < N → ((((centres i j N).countP (inside rule edges) : Nat) : Rat) / (N * N) - f rule edges i j).abs ≤
+    (edges.length * edges.length + 5 * edges.length) / N
+
+/-- spec 065 FR2: exact coverage is area. -/
+theorem exact_coverage_is_area : IsArea coverage := by
+  intro rule edges i j N hN
   rw [countP_centres i j hN]
   have h := mean_coverage rule edges i j hN
   simp only at h
@@ -566,9 +570,26 @@ theorem eq_of_le_div {x y C : Rat} (h : ∀ n : Nat, 0 < n → x - y ≤ C * (1 
   have h2 := nonpos_of_le_div fun n hn => (h n hn).2
   grind
 
+/-- spec 065 FR2: `IsArea` leaves no choice: no other function gives the area. -/
+theorem IsArea.eq_coverage {f : FillRule → List Edge → Int → Int → Rat} (h : IsArea f) : f = coverage := by
+  funext rule edges i j
+  apply eq_of_le_div (C := 2 * (edges.length * edges.length + 5 * edges.length))
+  intro n hn
+  have a := h rule edges i j n hn
+  have b := exact_coverage_is_area rule edges i j n hn
+  generalize ((((centres i j n).countP (inside rule edges) : Nat) : Rat) / (n * n)) = share at a b
+  have e : ((edges.length : Rat) * edges.length + 5 * edges.length) / n =
+      (edges.length * edges.length + 5 * edges.length) * (1 / n) := by grind
+  rw [e] at a b
+  unfold Rat.abs at a b
+  constructor <;> split at a <;> split at b <;> grind
+
+/-- What it means that a function gives a part of each pixel. -/
+def IsShare (f : FillRule → List Edge → Int → Int → Rat) : Prop := ∀ rule edges i j, 0 ≤ f rule edges i j ∧ f rule edges i j ≤ 1
+
 /-- spec 065 FR2: every coverage is between 0 and 1. -/
-theorem coverage_between_0_and_1 (rule : FillRule) (edges : List Edge) (i j : Int) :
-    0 ≤ coverage rule edges i j ∧ coverage rule edges i j ≤ 1 := by
+theorem coverage_between_0_and_1 : IsShare coverage := by
+  intro rule edges i j
   have b := fun y => slice_bounds rule (sidesWithin (sidesOf edges) j (j + 1)) i y
   have h := integral_bounds (cuts := cutsWithin (heights (sidesWithin (sidesOf edges) j (j + 1)) i (i + 1)) j (j + 1))
     (s := (j : Rat)) (t := j + 1) (lo := 0) (hi := 1) (by grind) (fun y _ _ => b y)
@@ -603,10 +624,14 @@ theorem inside_append (rule : FillRule) {es fs : List Edge} {p : Point}
       have : (a + b) % 2 = a % 2 := by omega
       simp [one, hb, this]; grind
 
+/-- What it means that the numbers of regions without a common point add up. -/
+def AddsUp (f : FillRule → List Edge → Int → Int → Rat) : Prop :=
+  ∀ rule es fs, (∀ p, ¬ (inside rule es p = true ∧ inside rule fs p = true)) → ∀ i j,
+    f rule (es ++ fs) i j = f rule es i j + f rule fs i j
+
 /-- spec 065 FR2: the coverages of regions without a common point add up. -/
-theorem coverage_adds (rule : FillRule) {es fs : List Edge}
-    (h : ∀ p, ¬ (inside rule es p = true ∧ inside rule fs p = true)) (i j : Int) :
-    coverage rule (es ++ fs) i j = coverage rule es i j + coverage rule fs i j := by
+theorem coverage_adds : AddsUp coverage := by
+  intro rule es fs h i j
   apply eq_of_le_div (C := (es ++ fs).length * (es ++ fs).length + 5 * (es ++ fs).length +
     (es.length * es.length + 5 * es.length) + (fs.length * fs.length + 5 * fs.length))
   intro n hn
