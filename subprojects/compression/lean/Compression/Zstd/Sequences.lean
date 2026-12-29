@@ -20,30 +20,28 @@ deriving Repr, DecidableEq
 /-- Predefined_Mode: "The decoding table uses an accuracy log of 6 bits (64 states)", and for offset codes "of 5 bits (32
 states)" (§3.1.1.3.2.2). -/
 def predefined : Tables where
-  literalsLengths := .of { log := 6, points := Gen.Zstd.literalsLengthDefault.toArray }
-  offsets := .of { log := 5, points := Gen.Zstd.offsetDefault.toArray }
-  matchLengths := .of { log := 6, points := Gen.Zstd.matchLengthDefault.toArray }
+  literalsLengths := .of { log := Gen.Zstd.literalsLengthDefaultLog, points := Gen.Zstd.literalsLengthDefault.toArray }
+  offsets := .of { log := Gen.Zstd.offsetDefaultLog, points := Gen.Zstd.offsetDefault.toArray }
+  matchLengths := .of { log := Gen.Zstd.matchLengthDefaultLog, points := Gen.Zstd.matchLengthDefault.toArray }
 
-/-- The largest offset code: "A decoder is free to limit its maximum supported value for N. […] At the time of this writing, the
-reference decoder supports a maximum N value of 31" (§3.1.1.3.2.1.1). -/
-def mostOffsetCode : Nat := 31
-
-/-- The table of a symbol type by its Compression_Mode, and the position after its description. `symbols` is how many codes
+/-- The table of a symbol type by its Compression_Mode, and the position after its description. Of FSE_Compressed_Mode the text says: "This
+mode must not be used when only one symbol is present; RLE_Mode should be used instead (although any other mode will work)"
+(§3.1.1.3.2.1), and `Rules.symbols` has what a decoder makes of it. `symbols` is how many codes
 there are, and `mostLog` "the maximum allowed accuracy log". -/
-def readTable (rules : Rules) (mode : Nat) (default : Table) (before : Option Table) (symbols mostLog : Nat) (block : ByteArray) (start : Nat) :
-    Except Error (Table × Nat) :=
+def readTable (rules : Rules) (mode : Gen.Zstd.CompressionMode) (default : Table) (before : Option Table) (symbols mostLog : Nat)
+    (block : ByteArray) (start : Nat) : Except Error (Table × Nat) :=
   match mode with
-  | 0 => .ok (default, start)
-  | 1 =>
+  | .predefined_Mode => .ok (default, start)
+  | .rle_Mode =>
     if block.size ≤ start then .error .tableEnd
     else
       let symbol := block[start]!.toNat
       if symbols ≤ symbol then .error .symbol else .ok (.always symbol, start + 1)
-  | 2 => match readDistribution mostLog symbols rules.symbols block (8 * start) with
+  | .fse_Compressed_Mode => match readDistribution mostLog symbols rules.symbols block (8 * start) with
     | .ok distribution pos => .ok (.of distribution, pos / 8)
     | .needsInput => .error .tableEnd
     | .error e => .error e
-  | _ => match before with
+  | .repeat_Mode => match before with
     | some table => .ok (table, start)
     | none => .error .noTable
 
@@ -51,10 +49,12 @@ def readTable (rules : Rules) (mode : Nat) (default : Table) (before : Option Ta
 def readCount (block : ByteArray) (start : Nat) : Except Error (Nat × Nat) :=
   let byte (i : Nat) := block[start + i]!.toNat
   if block.size < start + 1 then .error .sequencesEnd
-  else if byte 0 < 128 then .ok (byte 0, start + 1)
-  else if byte 0 < 255 then
-    if block.size < start + 2 then .error .sequencesEnd else .ok ((byte 0 - 128) * 256 + byte 1, start + 2)
-  else if block.size < start + 3 then .error .sequencesEnd else .ok (byte 1 + byte 2 * 256 + 0x7F00, start + 3)
+  else if byte 0 < Gen.Zstd.shortCount then .ok (byte 0, start + 1)
+  else if byte 0 < Gen.Zstd.longCount then
+    if block.size < start + 2 then .error .sequencesEnd
+    else .ok ((byte 0 - Gen.Zstd.shortCount) * 256 + byte 1, start + 2)
+  else if block.size < start + 3 then .error .sequencesEnd
+  else .ok (byte 1 + byte 2 * 256 + Gen.Zstd.longCountOffset, start + 3)
 
 /-- What the section says before its bitstream. -/
 structure SequencesHeader where
@@ -74,13 +74,14 @@ def readSequencesHeader (rules : Rules) (block : ByteArray) (start : Nat) (befor
     if start < block.size then throw .extraData else return none
   if block.size ≤ start then throw .sequencesEnd
   let modes := block[start]!.toNat
-  if modes % 4 ≠ 0 then throw .reservedModes
-  let (literalsLengths, start) ← readTable rules (modes / 64) predefined.literalsLengths (before.map (·.literalsLengths))
-    Gen.Zstd.literalsLengthCodes.size 9 block (start + 1)
-  let (offsets, start) ← readTable rules (modes / 16 % 4) predefined.offsets (before.map (·.offsets))
-    (mostOffsetCode + 1) 8 block start
-  let (matchLengths, start) ← readTable rules (modes / 4 % 4) predefined.matchLengths (before.map (·.matchLengths))
-    Gen.Zstd.matchLengthCodes.size 9 block start
+  if Gen.Zstd.Reserved.of modes ≠ 0 then throw .reservedModes
+  let mode (field : Field) := Gen.Zstd.CompressionMode.of (field.of modes)
+  let (literalsLengths, start) ← readTable rules (mode Gen.Zstd.Literal_Lengths_Mode) predefined.literalsLengths
+    (before.map (·.literalsLengths)) Gen.Zstd.literalsLengthCodes.size Gen.Zstd.mostLengthLog block (start + 1)
+  let (offsets, start) ← readTable rules (mode Gen.Zstd.Offsets_Mode) predefined.offsets (before.map (·.offsets))
+    (rules.offsetCode + 1) Gen.Zstd.mostOffsetLog block start
+  let (matchLengths, start) ← readTable rules (mode Gen.Zstd.Match_Lengths_Mode) predefined.matchLengths
+    (before.map (·.matchLengths)) Gen.Zstd.matchLengthCodes.size Gen.Zstd.mostLengthLog block start
   return some { count, tables := { literalsLengths, offsets, matchLengths }, start }
 
 /-! ## Offsets (§3.1.1.5) -/
@@ -89,17 +90,24 @@ def readSequencesHeader (rules : Rules) (block : ByteArray) (start : Nat) (befor
 starting offset history is populated with the following values: Repeated_Offset1 (1), Repeated_Offset2 (4), and Repeated_Offset3
 (8), unless a dictionary is used, in which case they come from the dictionary." -/
 structure Recent where
-  first : Nat := 1
-  second : Nat := 4
-  third : Nat := 8
+  first : Nat
+  second : Nat
+  third : Nat
 deriving Repr, DecidableEq
+
+/-- Those of the first block. -/
+def Recent.start : Recent := match Gen.Zstd.firstOffsets with
+  | [first, second, third] => { first, second, third }
+  | _ => ⟨0, 0, 0⟩
 
 /-- The offset that an Offset_Value stands for, and the Repeated_Offsets after it. "If offset_value is 1, then the offset used
 is Repeated_Offset1, etc. There is one exception: when the current sequence's literals_length is 0, repeated offsets are shifted
 by 1, so an offset_value of 1 means Repeated_Offset2, an offset_value of 2 means Repeated_Offset3, and an offset_value of 3
 means Repeated_Offset1 - 1_byte." -/
 def Recent.resolve (r : Recent) (value literalsLength : Nat) : Nat × Recent :=
-  if value > 3 then (value - 3, ⟨value - 3, r.first, r.second⟩)
+  if value > Gen.Zstd.repeatCodes then
+    let offset := value - Gen.Zstd.repeatCodes
+    (offset, ⟨offset, r.first, r.second⟩)
   else match (if literalsLength = 0 then value + 1 else value) with
     | 1 => (r.first, r)
     | 2 => (r.second, ⟨r.second, r.first, r.third⟩)
@@ -131,7 +139,8 @@ def appendSlice (source : ByteArray) : (count i : Nat) → (to : ByteArray) → 
   | 0, _, to => to
   | count + 1, i, to => appendSlice source count (i + 1) (to.push source[i]!)
 
-/-- "To execute a sequence, first copy literals_length bytes from the decoded literals to the output. Then, match_length bytes
+/-- "The offset is defined as from the current position (after copying the literals), so an offset of 6 and a match length of 3 means that 3
+bytes should be copied from 6 bytes back" (§3.1.1.4). "To execute a sequence, first copy literals_length bytes from the decoded literals to the output. Then, match_length bytes
 are copied from previous decoded data." `content` is what the block has so far, and `used` how many of its literals are in
 there. "Previous decoded data" go "up to a distance of Window_Size, or the beginning of the Frame, whichever is smaller"
 (§3.1.1.3), and before the beginning is the dictionary, "[a]s long as the amount of data decoded from this frame is less than or
@@ -205,7 +214,7 @@ def runSequences (c : Context) (t : Tables) (literals stream : ByteArray) :
         | none => .error .sequencesStream
         | some (literalsExtra, pos) =>
           let literalsLength := literalsBase + literalsExtra
-          let (offset, recent) := e.recent.resolve (1 <<< o.symbol + offsetExtra) literalsLength
+          let (offset, recent) := e.recent.resolve (Gen.Zstd.Offset_Value o.symbol offsetExtra) literalsLength
           match execute c literals literalsLength (matchBase + matchExtra) offset e.used e.content with
           | .error why => .error why
           | .ok (used, content) =>
@@ -223,9 +232,10 @@ structure Entropy where
   /-- "Previous Finite State Entropy (FSE) decoding tables, required by Repeat_Mode". -/
   tables : Option Tables := none
   /-- "List of "recent offsets" from the previous Compressed_Block." -/
-  recent : Recent := {}
+  recent : Recent := .start
 
-/-- What a Compressed_Block decodes to. "When all sequences are decoded, if there are literals
+/-- What a Compressed_Block decodes to. "To decompress a compressed block, the compressed size must be provided from the Block_Size field
+within Block_Header" (§3.1.1.3): it is that of `block`. "When all sequences are decoded, if there are literals
 left in the Literals_Section, these bytes are added at the end of the block" (§3.1.1.3.2). -/
 def decodeBlock (c : Context) (before : Entropy) (block : ByteArray) : Except Error (ByteArray × Entropy) := do
   let literals ← literalsSection c.rules c.most c.room before.tree block
@@ -236,7 +246,7 @@ def decodeBlock (c : Context) (before : Entropy) (block : ByteArray) : Except Er
       let some last := lastBit? stream | throw .sequencesStream
       let some (states, pos) := readStates header.tables stream last | throw .sequencesStream
       let executed ← runSequences c header.tables literals.bytes stream header.count pos states
-        { content := .emptyWithCapacity (min c.most 131072), used := 0, recent := before.recent }
+        { content := .emptyWithCapacity (min c.most Gen.Zstd.mostBlock), used := 0, recent := before.recent }
       pure (executed, some header.tables)
   let size := executed.content.size + (literals.bytes.size - executed.used)
   if c.room.any (· < size) then throw .contentSize

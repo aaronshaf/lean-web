@@ -61,7 +61,7 @@ theorem offsets_repeat_as_in_the_standard :
     let next := fun ((r, seen) : Recent × List Recent) (value, length) =>
       let r := (r.resolve value length).2
       (r, seen ++ [r])
-    (sequences.foldl next ({}, [])).2 = [⟨1111, 1, 4⟩, ⟨1111, 1, 4⟩, ⟨2222, 1111, 1⟩, ⟨1111, 2222, 1111⟩, ⟨3333, 1111, 2222⟩,
+    (sequences.foldl next (.start, [])).2 = [⟨1111, 1, 4⟩, ⟨1111, 1, 4⟩, ⟨2222, 1111, 1⟩, ⟨1111, 2222, 1111⟩, ⟨3333, 1111, 2222⟩,
       ⟨1111, 3333, 2222⟩, ⟨2222, 1111, 3333⟩, ⟨2221, 2222, 1111⟩, ⟨2222, 2221, 1111⟩, ⟨1111, 2222, 2221⟩] := by
   decide +kernel
 
@@ -144,6 +144,22 @@ theorem files_have_frames :
     decodeFrames .empty = ⟨.empty, 0, .needsInput⟩ := by
   decide +kernel
 
+/-- spec 062 FR11: the skippable frames of a file, with their magic numbers and data, before, between and after others; and those before
+a frame that is not whole (RFC 8878 §3.1.2). -/
+theorem skippable_frames_are_found :
+    let one : ByteArray := ⟨#[0x5F, 0x2A, 0x4D, 0x18, 0x03, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03]⟩
+    let two : ByteArray := ⟨#[0x50, 0x2A, 0x4D, 0x18, 0x00, 0x00, 0x00, 0x00]⟩
+    let hi := frame (block 0 2 [0x68, 0x69])
+    skippables (one ++ hi ++ two ++ hi ++ one) = [⟨15, ⟨#[1, 2, 3]⟩⟩, ⟨0, .empty⟩, ⟨15, ⟨#[1, 2, 3]⟩⟩] ∧
+    skippables (one ++ hi.extract 0 9 ++ two) = [⟨15, ⟨#[1, 2, 3]⟩⟩] ∧ skippables (two ++ one.extract 0 10) = [⟨0, .empty⟩] ∧
+    skippables hi = [] ∧ skippables .empty = [] := by
+  decide +kernel
+
+/-- spec 062 FR9: the identifiers that are reserved are those up to 32,767 and those from 2³¹ on (RFC 8878 §3.1.1.1.3, §5). -/
+theorem reserved_identifiers :
+    [1, 32767, 32768, 2 ^ 31 - 1, 2 ^ 31, 2 ^ 32 - 1].map isReservedId = [true, true, false, false, true, true] := by
+  decide +kernel
+
 /-! ## Dictionaries (RFC 8878 §5) -/
 
 /-- A dictionary of 44 bytes: its identifier is 1, its Huffman code has two symbols of one bit, its offsets are 4, 4 and 4, and
@@ -181,6 +197,15 @@ theorem windows_of_frames :
       [1024, 1024 + 128, 1024 + 7 * 128, 2048, 2 ^ 20 + 2 ^ 17, 2 ^ 41 + 7 * 2 ^ 38] ∧
     asked [0x20, 0x05] = 5 ∧ asked [0x60, 0x05, 0x01] = 0x105 + 256 ∧ asked [0x80, 0x00, 0x05, 0x00, 0x00, 0x00] = 1024 ∧
     (format .standard .none).asked ⟨#[0x50, 0x2A, 0x4D, 0x18, 0x01, 0x00, 0x00, 0x00, 0x00]⟩ = 0 := by
+  decide +kernel
+
+/-- spec 062 FR1, FR2: the content coding `zstd` (RFC 9659 §3, §4): a window of 8 MB is taken, and the next larger one is not; what the
+two RFCs say of the least and the largest window is the same (RFC 9659 §1, RFC 8878 §3.1.1.1.2). -/
+theorem windows_of_the_content_coding :
+    let ends (descriptor : UInt8) :=
+      (decode ⟨([0x28, 0xB5, 0x2F, 0xFD, 0x00, descriptor] ++ block 0 2 [0x68, 0x69]).toArray⟩ codingLimits).ended
+    windowSize 0x68 = Gen.Zstd.mostCodingWindow ∧ ends 0x68 = .done ∧ ends 0x69 = .limit .window ∧
+    windowSize 0x00 = Gen.Zstd.leastWindow ∧ windowSize 0xFF = Gen.Zstd.mostWindow ∧ Gen.Zstd.coding = "zstd" := by
   decide +kernel
 
 /-- spec 062 FR2: a frame that asks for 1,025 bytes of window when 1,024 are allowed; and a block of 131,072 bytes that comes
@@ -284,6 +309,14 @@ def distributions_of_one_symbol_by_rules : Bool :=
   endings (literal [0x05, 0x10, 0xF8, 0x01, 0x00, 0x04]) = (.error .distribution, .error .weights)
 
 #guard distributions_of_one_symbol_by_rules
+
+/-- spec 062 FR13: "Offset codes are values ranging from 0 to N. A decoder is free to limit its maximum supported value for N"
+(§3.1.1.3.2.1.1): a sequence whose offset has the code 31, and one with 32. Both go back further than there is anything. -/
+def offset_codes_by_rules : Bool :=
+  let ends (code : UInt8) (bits : List UInt8) := endings (frame (compressed ([0x00, 0x01, 0x54, 0, code, 0] ++ bits)))
+  ends 31 [0, 0, 0, 0x80] = (.error .offset, .error .offset) && ends 32 [0, 0, 0, 0, 1] = (.error .offset, .error .symbol)
+
+#guard offset_codes_by_rules
 
 /-- spec 062 FR9, FR13: which bytes are a dictionary. Raw ones "must be at least 8 bytes", "Dictionary_ID can be any value, except
 0", and a table of a dictionary has two symbols too (§5): the last one here is as in facebook/zstd's document. -/

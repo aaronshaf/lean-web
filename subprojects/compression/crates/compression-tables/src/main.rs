@@ -3,6 +3,7 @@
 //! pinned texts (spec 062 FR10, FR11; spec 003 FR8).
 
 mod brotli;
+mod coding;
 mod deflate;
 mod gzip;
 mod layout;
@@ -46,6 +47,7 @@ fn run(arguments: &[String]) -> Result<bool> {
     };
     let mut files = brotli::files(&text("rfc7932")?).context("RFC 7932")?;
     files.extend(zstd::files(&text("rfc8878")?).context("RFC 8878")?);
+    files.push(coding::file(&text("rfc9659")?).context("RFC 9659")?);
     files.extend(zlib::files(&text("rfc1950")?).context("RFC 1950")?);
     files.extend(deflate::files(&text("rfc1951")?).context("RFC 1951")?);
     files.extend(gzip::files(&text("rfc1952")?).context("RFC 1952")?);

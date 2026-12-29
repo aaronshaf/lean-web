@@ -14,10 +14,10 @@ structure Field where
   low : Nat
   /-- How many bits it has. -/
   count : Nat
-deriving Repr, DecidableEq
+deriving Repr, DecidableEq, Inhabited
 
 /-- The value of a field: `FDICT.of flg`. -/
-def Field.of (f : Field) (value : Nat) : Nat := value / 2 ^ f.low % 2 ^ f.count
+def Field.of (f : Field) (value : Nat) : Nat := (value >>> f.low) % (1 <<< f.count)
 
 /-- A number of things that a field says: they are at least `least`, so the field has only what is above it, and at most `most`. -/
 structure Count where
@@ -28,5 +28,17 @@ deriving Repr, DecidableEq
 
 /-- The number of things: `HLIT.of header`. -/
 def Count.of (c : Count) (value : Nat) : Nat := c.field.of value + c.least
+
+/-- How the Literals_Section_Header of a block is, for a value of Size_Format (RFC 8878 §3.1.1.3.1.1). -/
+structure SizeFormat where
+  /-- How many streams follow. -/
+  streams : Nat
+  /-- How many bytes the header has. -/
+  bytes : Nat
+  /-- Regenerated_Size. -/
+  regenerated : Field
+  /-- Compressed_Size, without any bits when it is not there. -/
+  compressed : Field
+deriving Repr, DecidableEq, Inhabited
 
 end Compression

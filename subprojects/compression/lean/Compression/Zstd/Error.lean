@@ -8,7 +8,8 @@ inductive Error where
   /-- The magic number is neither that of a Zstandard frame, "0xFD2FB528", nor one of a skippable frame, "0x184D2A5?, which
   means any value from 0x184D2A50 to 0x184D2A5F" (§3.1.1, §3.1.2). -/
   | magic
-  /-- The reserved bit of the frame's header: "A decoder compliant with this specification version must ensure it is not set"
+  /-- The reserved bit of the frame's header: "Its value must be zero. A decoder compliant with this specification version must ensure it
+  is not set. This bit may be used in a future revision to signal a feature that must be interpreted to decode the frame correctly"
   (§3.1.1.1.1.4). -/
   | reserved
   /-- The frame asks for a dictionary with another Dictionary_ID: "Any payload presented for decompression that references an

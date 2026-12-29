@@ -4,7 +4,10 @@ import Compression.Reader
 # Streams that are read from their end (RFC 8878 §4.1, §4.2.2)
 
 "In zstd, the compressor writes bits forward into a block, and the decompressor must read the bitstream backwards"
-(§3.1.1.3.2.1.2). A position in such a stream is how many of its bits are left.
+(§3.1.1.3.2.1.2). "FSE encoding/decoding involves a state that is carried over between symbols, so decoding must be done in the opposite
+direction as encoding. Therefore, all FSE bitstreams are read from end to beginning" (§4.1), and of the literals "Each bitstream must be
+read backward, starting from the end and going up to the beginning. Therefore, it is necessary to know the size of each bitstream"
+(§4.2.2). A position in such a stream is how many of its bits are left.
 -/
 
 namespace Compression.Zstd

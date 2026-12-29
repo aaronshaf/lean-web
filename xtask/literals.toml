@@ -148,5 +148,5 @@ modules = ["subprojects/compression/lean/Compression/Run/Main.lean"]
 why = "the name of a format in the same requests (RFC 1950)"
 
 [suites.zstd]
-modules = ["subprojects/compression/lean/Compression/Run/Main.lean"]
-why = "the name of a format in the same requests (RFC 8878)"
+modules = ["subprojects/compression/lean/Compression/Gen/Zstd/Coding.lean", "subprojects/compression/lean/Compression/Run/Main.lean"]
+why = "the name of a content coding of HTTP (RFC 9659 §5.1), and of a format in the same requests (RFC 8878)"

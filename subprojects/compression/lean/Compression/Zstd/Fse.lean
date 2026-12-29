@@ -1,8 +1,12 @@
+import Compression.Gen.Zstd.Tables
 import Compression.Zstd.Backward
 import Compression.Zstd.Error
 
 /-!
 # Finite State Entropy (RFC 8878 §4.1)
+
+"Two types of entropy encoding are used by the Zstandard format: FSE and Huffman coding. Huffman is used to compress literals, while FSE
+is used for all other symbols (Literals_Length_Code, Match_Length_Code, and offset codes) and to compress Huffman headers" (§4).
 
 "FSE decoding involves a decoding table that has a power-of-2 size and contains three elements: Symbol, Num_Bits, and Baseline.
 The base 2 logarithm of the table size is its Accuracy_Log. An FSE state value represents an index in this table."
@@ -12,7 +16,8 @@ namespace Compression.Zstd
 
 /-! ## The description of a table (§4.1.1) -/
 
-/-- A value from 0 to `most`: "Small values use 1 fewer bit. For example, presuming values from 0 to 157, inclusive, are
+/-- A value from 0 to `most`: "presuming an Accuracy_Log of 8, and presuming 100 probabilities points have already been distributed, the
+decoder may read any value from 0 to (256 - 100 + 1) == 157, inclusive. Therefore, it must read log_(2)sup(157) == 8 bits" (§4.1.1). "Small values use 1 fewer bit. For example, presuming values from 0 to 157, inclusive, are
 possible, 255 - 157 = 98 values are remaining in an 8-bit field. The first 98 values (hence, from 0 to 97) use only 7 bits, and
 values from 98 to 157 use 8 bits." -/
 def readValue (most : Nat) : Reader Error Nat := fun data pos =>
@@ -58,7 +63,7 @@ deriving Repr, DecidableEq
 /-- What describes a table, for at most `symbols` symbols, of which `fewest` have a probability at least. "If low4bits designates the lowest 4 bits of the first byte, then Accuracy_Log = low4bits + 5." "The bitstream consumes a
 round number of bytes." -/
 def readDistribution (mostLog symbols fewest : Nat) : Reader Error Distribution := do
-  let log := (← .number 4) + 5
+  let log := (← .number Gen.Zstd.low4bits.count) + Gen.Zstd.leastLog
   if mostLog < log then .fail .accuracy
   else
     let points ← readPoints symbols (1 <<< log) 0 false #[]
@@ -80,15 +85,13 @@ structure Table where
   cells : Array Cell
 deriving Repr, DecidableEq, Inhabited
 
-/-- "position += (tableSize >> 1) + (tableSize >> 3) + 3; position &= tableSize - 1;" -/
-def step (size position : Nat) : Nat := (position + size >>> 1 + size >>> 3 + 3) % size
-
-/-- The position after this one: "A position is skipped if it is already occupied by a "less than 1" probability symbol", which
+/-- The position after this one: "Each successor position follows this rule: position += (tableSize >> 1) + (tableSize >> 3) + 3;
+position &= tableSize - 1; A position is skipped if it is already occupied by a "less than 1" probability symbol", which
 are the ones from `free` on. `fuel` is more than there are positions. -/
 def nextFree (size free : Nat) : (fuel position : Nat) → Nat
   | 0, position => position
   | fuel + 1, position =>
-    let position := step size position
+    let position := Gen.Zstd.nextPosition size position
     if position < free then position else nextFree size free fuel position
 
 /-- "[E]ach symbol gets allocated as many cells as its probability": `count` cells for a symbol, from a position on. -/

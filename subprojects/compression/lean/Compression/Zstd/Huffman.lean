@@ -31,7 +31,7 @@ def readTurns (t : Table) (stream : ByteArray) : (fuel pos current other : Nat) 
 interleaved states, sharing a single distribution table. […] It's also necessary to know its maximum possible decompressed size,
 which is 255, since literal values span from 0 to 255, and the last symbol's Weight is not represented." -/
 def compressedWeights (rules : Rules) (bytes : ByteArray) : Except Error (Array Nat) :=
-  match readDistribution 6 256 rules.symbols bytes 0 with
+  match readDistribution Gen.Zstd.mostWeightLog 256 rules.symbols bytes 0 with
   | .needsInput => .error .tableEnd
   | .error e => .error e
   | .ok distribution pos =>
@@ -43,7 +43,7 @@ def compressedWeights (rules : Rules) (bytes : ByteArray) : Except Error (Array 
       let weights := do
         let (state1, pos) ← takeBefore stream (← lastBit? stream) table.log
         let (state2, pos) ← takeBefore stream pos table.log
-        readTurns table stream 255 pos state1 state2 #[]
+        readTurns table stream Gen.Zstd.mostWeights pos state1 state2 #[]
       match weights with
       | some weights => .ok weights
       | none => .error .weights
@@ -51,7 +51,8 @@ def compressedWeights (rules : Rules) (bytes : ByteArray) : Except Error (Array 
 /-- "This is a direct representation, where each Weight is written directly as a 4-bit field (0-15). They are encoded forward, 2
 weights to a byte with the first weight taking the top 4 bits and the second taking the bottom 4". -/
 def directWeights (bytes : ByteArray) (count : Nat) : Array Nat :=
-  (Array.range count).map fun i => if i % 2 = 0 then bytes[i / 2]!.toNat / 16 else bytes[i / 2]!.toNat % 16
+  (Array.range count).map fun i =>
+    (if i % 2 = 0 then Gen.Zstd.firstWeight else Gen.Zstd.secondWeight).of bytes[i / 2]!.toNat
 
 /-! ## The code (§4.2.1.3) -/
 
@@ -63,7 +64,10 @@ structure Huffman where
   cells : Array (UInt8 × Nat)
 deriving Repr, DecidableEq
 
-/-- The code of a series of weights, whose longest codes have `most` bits at most. "The Weight of 5 can be determined by
+/-- The code of a series of weights, whose longest codes have `most` bits at most. "The prefix code must not exceed a maximum code length" (§4.2.1).
+
+The example of the text begins with "presume the following Huffman tree must be described", and has codes of 1, 2, 3, 0, 4 and 4 bits for
+the values 0 to 5: "The Weight of 5 can be determined by
 advancing to the next power of 2. The sum of 2^((Weight-1)) (excluding 0's) is 15. The nearest power of 2 is 16. Therefore,
 Max_Number_of_Bits = 4 and Weight[5] = 16 - 15 = 1." When the sum is a power of 2 already the next one is meant, because the
 last symbol "is present with a nonzero Weight". What is missing has to be a power of 2 itself, and Max_Number_of_Bits is "the
@@ -85,7 +89,9 @@ def Huffman.of (most : Nat) (weights : Array Nat) : Except Error Huffman :=
     else
       let cells := (List.range depth).foldl (init := .emptyWithCapacity (1 <<< depth)) fun cells w =>
         weights.size.fold (init := cells) fun symbol _ cells =>
-          if weights[symbol] = w + 1 then cells ++ Array.replicate (1 <<< w) (symbol.toUInt8, depth - w) else cells
+          if weights[symbol] = w + 1 then
+            cells ++ Array.replicate (1 <<< w) (symbol.toUInt8, Gen.Zstd.Number_of_Bits depth weights[symbol])
+          else cells
       .ok { depth, cells }
 
 /-- Huffman_Tree_Description at the beginning of some bytes, and how many of them it has. "headerByte < 128: […] The length of
@@ -94,11 +100,12 @@ weights to a byte". -/
 def treeDescription (rules : Rules) (bytes : ByteArray) : Except Error (Huffman × Nat) := do
   if bytes.size = 0 then throw .literalsEnd
   let header := bytes[0]!.toNat
-  let count := header - 127
-  let size := if header < 128 then header else (count + 1) / 2
+  let count := header - Gen.Zstd.directWeightsLess
+  let isDirect := Gen.Zstd.directWeights ≤ header
+  let size := if isDirect then (count + 1) / 2 else header
   if bytes.size < 1 + size then throw .literalsEnd
   let own := bytes.extract 1 (1 + size)
-  let weights ← if header < 128 then compressedWeights rules own else pure (directWeights own count)
+  let weights ← if isDirect then pure (directWeights own count) else compressedWeights rules own
   if weights.any (12 < ·) then throw .weights
   return (← Huffman.of rules.depth weights, 1 + size)
 

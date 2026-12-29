@@ -20,14 +20,13 @@ theorem moves {ε α β : Type} {r : Reader ε α} {f : α → Reader ε β} (hr
 theorem moves_number {ε : Type} {n : Nat} (hn : 0 < n) : (number n : Reader ε Nat).Steady ∧ (number n : Reader ε Nat).Eager :=
   ⟨steady_number _, eager_number hn⟩
 
-theorem moves_magicByte (zstandard : Nat) (skippable : Nat → Bool) (possible : Bool × Bool) :
-    (magicByte zstandard skippable possible).Steady ∧ (magicByte zstandard skippable possible).Eager := by
+theorem moves_magicByte (i : Nat) (possible : Bool × Bool) : (magicByte i possible).Steady ∧ (magicByte i possible).Eager := by
   unfold magicByte
   exact moves (moves_number (by decide)) fun _ => by steady
 
 theorem moves_readMagic : readMagic.Steady ∧ readMagic.Eager :=
-  moves (moves_magicByte _ _ _) fun _ => steady_bind (moves_magicByte _ _ _).1 fun _ =>
-    steady_bind (moves_magicByte _ _ _).1 fun _ => steady_bind (moves_magicByte _ _ _).1 fun _ => steady_pure _
+  moves (moves_magicByte _ _) fun _ => steady_bind (moves_magicByte _ _).1 fun _ =>
+    steady_bind (moves_magicByte _ _).1 fun _ => steady_bind (moves_magicByte _ _).1 fun _ => steady_pure _
 
 theorem steady_readContentSize (flag : Nat) (isSingle : Bool) : (readContentSize flag isSingle).Steady := by
   unfold readContentSize
@@ -114,8 +113,7 @@ theorem frames_go_on : (frames rules dictionary).GoesOn := by
 
 /-! ## Whole bytes -/
 
-theorem whole_magicByte (zstandard : Nat) (skippable : Nat → Bool) (possible : Bool × Bool) :
-    (magicByte zstandard skippable possible).Whole := by
+theorem whole_magicByte (i : Nat) (possible : Bool × Bool) : (magicByte i possible).Whole := by
   unfold magicByte
   whole
 
@@ -136,8 +134,8 @@ theorem whole_next (s : State) (out : ByteArray) : (next rules dictionary s out)
   cases s <;> unfold next
   case start =>
     refine whole_bind ?_ fun _ => ?_
-    · exact whole_bind (h1 _ _ _) fun _ => whole_bind (h1 _ _ _) fun _ => whole_bind (h1 _ _ _) fun _ =>
-        whole_bind (h1 _ _ _) fun _ => whole_pure _
+    · exact whole_bind (h1 _ _) fun _ => whole_bind (h1 _ _) fun _ => whole_bind (h1 _ _) fun _ =>
+        whole_bind (h1 _ _) fun _ => whole_pure _
     · split
       · exact whole_bind h2 fun _ => by whole
       · exact whole_pure _
@@ -196,14 +194,14 @@ theorem next_window {rules : Rules} {dictionary : Dictionary} {s : State} {out d
     unfold next readBlockHeader at h
     obtain ⟨header, _, _, h⟩ := bind_ok h
     dsimp only at h
-    generalize header / 2 % 4 = type, header / 8 = size at h
+    generalize Gen.Zstd.BlockType.of _ = type, Gen.Zstd.Block_Size.of header = size at h
     match type, size with
-    | 0, 0 => have := ends h; exact ⟨this.1, fun _ => this.2, nofun⟩
-    | 0, more + 1 => obtain ⟨_, rfl, rfl⟩ := or_fail h; exact ⟨nofun, fun _ => rfl, nofun⟩
-    | 1, _ => obtain ⟨_, rfl, rfl⟩ := or_fail h; exact ⟨nofun, fun _ => rfl, nofun⟩
-    | 2, 0 => cases h
-    | 2, more + 1 => obtain ⟨_, rfl, rfl⟩ := or_fail h; exact ⟨nofun, fun _ => rfl, nofun⟩
-    | type + 3, _ => cases h
+    | .raw_Block, 0 => have := ends h; exact ⟨this.1, fun _ => this.2, nofun⟩
+    | .raw_Block, more + 1 => obtain ⟨_, rfl, rfl⟩ := or_fail h; exact ⟨nofun, fun _ => rfl, nofun⟩
+    | .rle_Block, _ => obtain ⟨_, rfl, rfl⟩ := or_fail h; exact ⟨nofun, fun _ => rfl, nofun⟩
+    | .compressed_Block, 0 => cases h
+    | .compressed_Block, more + 1 => obtain ⟨_, rfl, rfl⟩ := or_fail h; exact ⟨nofun, fun _ => rfl, nofun⟩
+    | .reserved, _ => cases h
   | raw f e isLast more =>
     unfold next at h
     obtain ⟨_, _, _, h⟩ := bind_ok h
@@ -395,14 +393,11 @@ theorem next_after (before : ByteArray) (s : State) (out : ByteArray) :
     rw [decoded]
     refine after_bind _ fun header => ?_
     dsimp only
-    generalize header / 2 % 4 = type, header / 8 = size
+    generalize Gen.Zstd.BlockType.of _ = type, Gen.Zstd.Block_Size.of header = size
     match type, size with
-    | 0, 0 => exact endBlock_after ..
-    | 0, more + 1 => exact after_ite (after_fail ..) (after_pure ..)
-    | 1, _ => exact after_ite (after_fail ..) (after_pure ..)
-    | 2, 0 => exact after_fail ..
-    | 2, more + 1 => exact after_ite (after_fail ..) (after_pure ..)
-    | type + 3, _ => exact after_fail ..
+    | .raw_Block, 0 => exact endBlock_after ..
+    | .raw_Block, more + 1 | .compressed_Block, more + 1 | .rle_Block, _ => exact after_ite (after_fail ..) (after_pure ..)
+    | .compressed_Block, 0 | .reserved, _ => exact after_fail ..
   | raw f e isLast more =>
     simp only [next, State.after, decoded]
     refine after_bind _ fun b => after_ite (after_fail ..) ?_
@@ -461,11 +456,12 @@ theorem next_within (s : State) (out : ByteArray) : TakesNothing (next rules dic
   | block f e =>
     refine takes_bind fun header => ?_
     dsimp only
-    generalize header / 2 % 4 = type, header / 8 = size
+    generalize Gen.Zstd.BlockType.of _ = type, Gen.Zstd.Block_Size.of header = size
     match type, size with
-    | 0, 0 => exact takes_endBlock _ _ _ _ fun _ => trivial
-    | 0, _ + 1 | 1, _ | 2, _ + 1 => exact takes_ite (takes_fail _) (takes_pure fun _ => trivial)
-    | 2, 0 | _ + 3, _ => exact takes_fail _
+    | .raw_Block, 0 => exact takes_endBlock _ _ _ _ fun _ => trivial
+    | .raw_Block, _ + 1 | .rle_Block, _ | .compressed_Block, _ + 1 =>
+      exact takes_ite (takes_fail _) (takes_pure fun _ => trivial)
+    | .compressed_Block, 0 | .reserved, _ => exact takes_fail _
   | raw f e isLast more =>
     refine takes_bind fun b => takes_ite (takes_fail _) ?_
     cases more with
@@ -555,9 +551,17 @@ theorem odd_steps_reach_all {s : Nat} (hs : s % 2 = 1) (t : Nat) : ∀ k, ∃ j 
       congr 2
       omega
 
-theorem nextFree_of_reaches {size free : Nat} : ∀ (fuel position : Nat),
-    (∃ j, 0 < j ∧ j ≤ fuel ∧ (position + j * (size >>> 1 + size >>> 3 + 3)) % size < free) →
-      nextFree size free fuel position < free
+/-- "position &= tableSize - 1" is the rest of the division by the size of the table, which is a power of 2. -/
+theorem nextPosition_eq (log position : Nat) : Gen.Zstd.nextPosition (2 ^ log) position =
+    (position + (2 ^ log >>> 1 + 2 ^ log >>> 3 + 3)) % 2 ^ log := by
+  unfold Gen.Zstd.nextPosition
+  rw [Nat.and_two_pow_sub_one_eq_mod]
+  congr 1
+  omega
+
+theorem nextFree_of_reaches {log free : Nat} : ∀ (fuel position : Nat),
+    (∃ j, 0 < j ∧ j ≤ fuel ∧ (position + j * (2 ^ log >>> 1 + 2 ^ log >>> 3 + 3)) % 2 ^ log < free) →
+      nextFree (2 ^ log) free fuel position < free
   | 0, _, ⟨j, h0, h, _⟩ => absurd h (by omega)
   | fuel + 1, position, ⟨j, h0, h, hj⟩ => by
     unfold nextFree
@@ -568,16 +572,10 @@ theorem nextFree_of_reaches {size free : Nat} : ∀ (fuel position : Nat),
     refine nextFree_of_reaches fuel _ ⟨j - 1, ?_, by omega, ?_⟩
     · refine Nat.pos_of_ne_zero fun h1 => hn ?_
       obtain rfl : j = 1 := by omega
-      unfold step
-      rw [Nat.one_mul] at hj
-      rwa [show position + size >>> 1 + size >>> 3 + 3 = position + (size >>> 1 + size >>> 3 + 3) by omega]
-    · unfold step
-      rw [Nat.mod_add_mod, show position + size >>> 1 + size >>> 3 + 3 + (j - 1) * (size >>> 1 + size >>> 3 + 3) =
-        position + j * (size >>> 1 + size >>> 3 + 3) from ?_]
-      · exact hj
-      · obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
-        rw [Nat.add_sub_cancel, Nat.succ_mul]
-        omega
+      rwa [nextPosition_eq, ← Nat.one_mul (2 ^ log >>> 1 + 2 ^ log >>> 3 + 3)]
+    · obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
+      rw [nextPosition_eq, Nat.mod_add_mod, Nat.add_sub_cancel, Nat.add_assoc, Nat.add_comm _ (i * _), ← Nat.succ_mul]
+      exact hj
 
 /-- What spec 062 FR2 asks of the search for a cell: that it finds one that is free, whatever the table has, when there is one.
 `Compression.Zstd.WrongTest` has a search that does not. -/

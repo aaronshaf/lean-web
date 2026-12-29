@@ -6,7 +6,9 @@ import Compression.Zstd.Sequences
 
 namespace Compression.Zstd
 
-/-- What is known before a frame. -/
+/-- What is known before a frame. "Dictionaries are not included in the compressed content but rather are provided out of band. That is,
+the Dictionary_ID identifies which should be used, but this specification does not describe the mechanism by which the dictionary is
+obtained prior to use during compression or decompression" (§5). -/
 structure Dictionary where
   /-- Dictionary_ID, which "can be any value, except 0 (which means no Dictionary_ID)". -/
   id : Nat := 0
@@ -22,7 +24,12 @@ def Dictionary.none : Dictionary := {}
 /-- "Zstandard is compatible with "raw content" dictionaries, free of any format restriction, except that they must be at least
 8 bytes. These dictionaries function as if they were just the content part of a formatted dictionary." -/
 def Dictionary.raw (content : ByteArray) (rules : Rules := .standard) : Except Error Dictionary :=
-  if ¬ rules.anyDictionary ∧ content.size < 8 then .error .dictionaryFormat else .ok { content }
+  if ¬ rules.anyDictionary ∧ content.size < Gen.Zstd.leastRawDictionary then .error .dictionaryFormat else .ok { content }
+
+/-- Whether an identifier is one of those "reserved for use only with dictionaries that have been registered with IANA" (§3.1.1.1.3, §5).
+There is no such registry: "At present, there are no such dictionaries published for public use" (§7.4). A decoder does the same with all
+identifiers that it does not know (`Error.dictionary`), and so this is only for those who write frames. -/
+def isReservedId (id : Nat) : Bool := id < Gen.Zstd.reservedBelow || Gen.Zstd.reservedFrom ≤ id
 
 /-- "Each repeat offset must have a value less than the dictionary size", which erratum 9266, held for a next version of the
 text, corrects: from 1 to the size of the content, because only that can be copied. -/
@@ -34,7 +41,7 @@ def readRecent (bytes : ByteArray) (start : Nat) : Except Error Recent :=
 
 /-- The table of a symbol type in a dictionary, and the position after its description. -/
 def dictionaryTable (rules : Rules) (symbols mostLog : Nat) (bytes : ByteArray) (start : Nat) : Except Error (Table × Nat) :=
-  match readTable rules 2 default none symbols mostLog bytes start with
+  match readTable rules .fse_Compressed_Mode default none symbols mostLog bytes start with
   | .ok found => .ok found
   | .error _ => .error .dictionaryFormat
 
@@ -42,15 +49,15 @@ def dictionaryTable (rules : Rules) (symbols mostLog : Nat) (bytes : ByteArray) 
 0xEC30A437, little-endian format", or raw content. "Entropy_Tables: […] They are stored in the following order: Huffman table
 for literals, FSE table for offsets, FSE table for match lengths, and FSE table for literals lengths." -/
 def Dictionary.of (bytes : ByteArray) (rules : Rules := .standard) : Except Error Dictionary := do
-  if bytes.size < 8 || little bytes 0 4 ≠ 0xEC30A437 then return ← Dictionary.raw bytes rules
+  if bytes.size < 8 || little bytes 0 4 ≠ Gen.Zstd.dictionaryMagic then return ← Dictionary.raw bytes rules
   -- "Dictionary_ID can be any value, except 0 (which means no Dictionary_ID)."
   if ¬ rules.anyDictionary ∧ little bytes 4 4 = 0 then throw .dictionaryFormat
   let (tree, used) ← match treeDescription rules (bytes.extract 8 bytes.size) with
     | .ok found => pure found
     | .error _ => throw .dictionaryFormat
-  let (offsets, start) ← dictionaryTable rules (mostOffsetCode + 1) 8 bytes (8 + used)
-  let (matchLengths, start) ← dictionaryTable rules Gen.Zstd.matchLengthCodes.size 9 bytes start
-  let (literalsLengths, start) ← dictionaryTable rules Gen.Zstd.literalsLengthCodes.size 9 bytes start
+  let (offsets, start) ← dictionaryTable rules (rules.offsetCode + 1) Gen.Zstd.mostOffsetLog bytes (8 + used)
+  let (matchLengths, start) ← dictionaryTable rules Gen.Zstd.matchLengthCodes.size Gen.Zstd.mostLengthLog bytes start
+  let (literalsLengths, start) ← dictionaryTable rules Gen.Zstd.literalsLengthCodes.size Gen.Zstd.mostLengthLog bytes start
   let recent ← readRecent bytes start
   return {
     id := little bytes 4 4
