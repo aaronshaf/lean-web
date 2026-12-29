@@ -333,6 +333,10 @@ fn write_numbers(own: &Numbers, out: &mut String) {
     for row in &own.rows {
         comment(&row.comment, "  ", out);
         let text = if row.text == row.name { String::new() } else { format!(" \"{}\"", row.text) };
-        let _ = writeln!(out, "  {}{text} := {}", row.name, row.number);
+        let number = match row.number.strip_prefix('\'').and_then(|tag| tag.strip_suffix('\'')) {
+            Some(tag) => format!("tag \"{tag}\""),
+            None => row.number.clone(),
+        };
+        let _ = writeln!(out, "  {}{text} := {number}", row.name);
     }
 }

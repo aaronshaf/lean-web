@@ -1,7 +1,7 @@
 //! What the pages give formally: the rows of every table that describes a structure, with what an offset leads to and where it counts
 //! from, and those of every table that gives numbers a meaning.
 
-use fonts_pages::{Page, descriptions, digits, structures, values};
+use fonts_pages::{Page, descriptions, digits, is_of_tags, structures, values};
 
 use crate::data::{Place, is_offset, is_version};
 
@@ -32,13 +32,21 @@ pub fn of_structures(pages: &[Page]) -> InOrder {
     found
 }
 
-/// The tables of numbers of all pages. A row is a number, or the first and the last one, as Lean writes them, and what it stands for.
+/// The tables of numbers of all pages. A row is a number, or the first and the last one, as Lean writes them, or a tag between two marks,
+/// and what it stands for.
 pub fn of_numbers(pages: &[Page]) -> InOrder {
     let mut found = InOrder::new();
     for page in pages {
         for entry in values(page).0 {
-            let digits = digits(&page.tables[entry.tables[0]]);
-            let number = |n: i64| digits.map_or_else(|| n.to_string(), |least| even(format!("{n:0least$X}")));
+            let table = &page.tables[entry.tables[0]];
+            let digits = digits(table);
+            let number = |n: i64| match is_of_tags(table) {
+                true => {
+                    let bytes = [24, 16, 8, 0].map(|shift| char::from((n >> shift & 0xFF) as u8));
+                    format!("'{}'", bytes.iter().collect::<String>())
+                }
+                false => digits.map_or_else(|| n.to_string(), |least| even(format!("{n:0least$X}"))),
+            };
             let row = |(first, last, words): &(i64, i64, String)| {
                 let last = if first == last { String::new() } else { format!(" to {}", number(*last)) };
                 vec![format!("{}{last}", number(*first)), words.clone()]
@@ -165,7 +173,8 @@ mod tests {
             "head",
             "# head\n\n*A table*\n\n| Type | Name | Description |\n|---|---|---|\n| uint16 | n | how many |\n\
              | Offset16 | aOffset | Offset to B table, from beginning of A table. |\n\n## F\n\n\
-             | Mask | Name |\n|---|---|\n| 0x01 | X |\n| 0x02 | Y |\n\n## C\n\n| Bit | Meaning |\n|---|---|\n| 3 – 5 | z |\n",
+             | Mask | Name |\n|---|---|\n| 0x01 | X |\n| 0x02 | Y |\n\n## C\n\n| Bit | Meaning |\n|---|---|\n| 3 – 5 | z |\n\n\
+             ## T\n\n| Tag | Name |\n|---|---|\n| ['abc '](ab) | One |\n",
         );
         let place = |caption: &str| ("head".to_string(), caption.to_string());
         let pages = [page];
@@ -176,6 +185,7 @@ mod tests {
         let own = rows(&[&["uint16", "n"], &["Offset16", "aOffset", "B table", "A table"]]);
         assert_eq!(structures, [(place("A table"), own)]);
         let flags = (place("F"), rows(&[&["0x01", "X"], &["0x02", "Y"]]));
-        assert_eq!(numbers, [flags, (place("C"), rows(&[&["3 to 5", "z"]]))]);
+        let tags = (place("T"), rows(&[&["'abc '", "One"]]));
+        assert_eq!(numbers, [flags, (place("C"), rows(&[&["3 to 5", "z"]])), tags]);
     }
 }

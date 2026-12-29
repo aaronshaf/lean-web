@@ -16,7 +16,7 @@ use anyhow::{Context as _, Result, ensure};
 /// A table of a page: its page and its caption.
 pub type Place = (String, String);
 /// The rows of tables, each as cells: a type and a name, for an offset what is there and from where it counts, both in the words of the
-/// page, and for a version with a major part the numbers that the page has for it; or a number and what it stands for.
+/// page, and for a version with a major part the numbers that the page has for it; or a number or a tag, and what it stands for.
 pub type Tables = BTreeMap<Place, Vec<Vec<String>>>;
 
 const HEAD: &str = "# Rows of the tables on the pages of the OpenType specification, written by `fonts-tables take` and not by hand (spec 064 FR23).\n\

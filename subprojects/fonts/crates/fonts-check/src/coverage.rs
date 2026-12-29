@@ -570,7 +570,8 @@ mod tests {
         *SetFormat1 table*\n\n| Type | Name | Description |\n|---|---|---|\n| uint16 | count | How many |\n\n\
         | Value | Name |\n|---|---|\n| 1 | ONE |\n\n\
         ## Processing\n\nThe sets should be in order.\n\n1. Take [one](#header).\n2. Give it back.\n\n\
-        ## Tags\n\n| Tag | Name |\n|---|---|\n| 'abcd' | A tag |\n\n\
+        ## Tables\n\n| Tag | Name |\n|---|---|\n| 'aaaa' | This one |\n\n\
+        ## Tags\n\n| Script | Script Tag |\n|---|---|\n| A script | 'abcd' |\n\n\
         ## Example 1\n\n| Hex Data | Source | Comments |\n|---|---|---|\n| 0001 | 1 | version |\n";
 
     /// The repository as it is with these modules, and with suites that say this.
@@ -604,6 +605,7 @@ mod tests {
                 "aaaa/Header Structure waits a sentence that says what must be uses aaaa/SetFormat1 table & otff#data-types",
                 "aaaa/SetFormat1 table Structure waits  uses otff#data-types",
                 "aaaa/Header (values) Table waits  uses ",
+                "aaaa/Tables Table waits  uses ",
                 "aaaa/Example 1 Data waits  uses ",
                 "aaaa# Prose waits somebody to look at it uses ",
                 "aaaa#overview Prose waits somebody to look at it uses ",

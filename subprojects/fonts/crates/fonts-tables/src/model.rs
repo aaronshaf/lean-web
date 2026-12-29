@@ -224,7 +224,7 @@ fn is_name(text: &str) -> bool {
 }
 
 /// Words that Lean has for itself.
-const KEYWORDS: [&str; 7] = ["class", "end", "extend", "from", "in", "private", "return"];
+const KEYWORDS: [&str; 8] = ["class", "end", "extend", "from", "in", "meta", "private", "return"];
 
 /// Names with a number below when there are several alike, and a stroke where Lean has the word.
 fn distinct(names: Vec<String>) -> Vec<String> {
@@ -259,8 +259,13 @@ fn of_numbers(block: &Block, numbers: &Tables) -> Result<Numbers> {
     for row in rows {
         own.rows.push(Row { number: row[0].clone(), text: row[1].clone(), ..Row::default() });
     }
-    let texts: Vec<&str> = rows.iter().map(|row| row[1].as_str()).collect();
-    let mut names = called(&texts);
+    // A tag is its own name.
+    let tag =
+        |row: &Vec<String>| Some(row[0].strip_prefix('\'')?.strip_suffix('\'')?.trim_end().replace('/', ""));
+    let mut names = match rows.iter().map(tag).collect() {
+        Some(tags) => tags,
+        None => called(&rows.iter().map(|row| row[1].as_str()).collect::<Vec<_>>()),
+    };
     for said in block.lines.iter().filter(|said| said.key != "numbers") {
         let at = own.rows.iter().position(|row| before(&row.number, " to ") == said.key);
         let at = at.with_context(|| format!("line {}: no row `{}`", said.line, said.key))?;

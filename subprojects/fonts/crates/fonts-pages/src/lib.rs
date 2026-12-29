@@ -15,7 +15,7 @@ use std::path::Path;
 use anyhow::{Context as _, Result, ensure};
 
 pub use line::Line;
-pub use rows::{descriptions, digits, structures, values};
+pub use rows::{descriptions, digits, is_of_tags, structures, values};
 pub use table::{PLACES, Table};
 
 use table::Row;

@@ -65,6 +65,42 @@ theorem rules_for_places :
     changed [("aaaa", 6, 60, 8), rows[1]!, rows[2]!] = some [.apart] := by
   decide +kernel
 
+/-- spec 064 FR1: what the rules allow. A table that the standard does not have can be there twice (`otff#table-directory`), one table can
+have two tags, and one without bytes has none in common with another, wherever it is: where that begins, in either order of the records,
+or between its bytes. With four records the data begin at 76. -/
+theorem what_a_directory_can_have :
+    let four (first second third last : Row) := changed [first, second, third, last] [64, 2, 0]
+    let (head, end_) : Row × Row := (("head", 3, 80, 12), ("zzzz", 0x07070700, 92, 3))
+    four ("aaaa", 5, 76, 4) head end_ end_ = some [] ∧ four ("aaaa", 5, 76, 4) ("bbbb", 5, 76, 4) head end_ = some [] ∧
+    four ("aaaa", 0, 76, 0) ("bbbb", 5, 76, 4) head end_ = some [] ∧ four ("aaaa", 5, 76, 4) ("bbbb", 0, 76, 0) head end_ = some [] ∧
+    four ("aaaa", 0, 84, 0) ("bbbb", 5, 76, 4) head end_ = some [] := by
+  decide +kernel
+
+/-- spec 064 FR1: which of the tables that every font needs one does not have. A font with variations needs one more. -/
+theorem tables_that_are_missing :
+    let missing (tags : List String) := ((Font.ofFile (fontFile 0x00010000 (tags.map (·, [1])))).toOption.map (·.missingTables)).map (·.map toString)
+    missing ["head", "OS/2", "zzzz"] = some ["cmap", "hhea", "hmtx", "maxp", "name", "post"] ∧
+    missing ["cmap", "head", "hhea", "hmtx", "maxp", "name", "OS/2", "post"] = some [] ∧
+    missing ["OS/2", "cmap", "fvar", "head", "hhea", "hmtx", "maxp", "name", "post"] = some ["STAT"] ∧
+    missing ["OS/2", "STAT", "cmap", "fvar", "head", "hhea", "hmtx", "maxp", "name", "post"] = some [] := by
+  decide +kernel
+
+/-- A collection of two fonts with a table each, at these places of the bytes from 76 on: a 1 and a 2, and what comes after. -/
+def collection (first second : Nat × Nat) (after : List UInt8 := []) : ByteArray :=
+  let own (tag : String) (at_ : Nat × Nat) (checksum : Nat) :=
+    long 0x00010000 ++ words [1, 16, 0, 0] ++ long (Tag.of tag).code ++ long checksum ++ long at_.1 ++ long at_.2
+  ⟨(long (Tag.of "ttcf").code ++ words [1, 0] ++ long 2 ++ long 20 ++ long 48 ++ own "aaaa" first 1 ++ own "bbbb" second 2 ++
+    long 1 ++ long 2 ++ after).toArray⟩
+
+/-- spec 064 FR1: what is between the tables of one font of a collection can be a table of another one, and is no reason to say that
+something is not filled up with zeros. A font that is in a collection has no checksum of the whole file. -/
+theorem rules_in_a_collection :
+    (brokenRulesOfFile (collection (76, 4) (80, 4))).toOption = some [[], []] ∧
+    -- between the two tables there is the 2, which is of neither
+    (brokenRulesOfFile (collection (76, 4) (84, 4) (long 2))).toOption = some [[.padded], [.padded]] ∧
+    (brokenRulesOfFile (fontFile 0x00010000 [("aaaa", [0, 0, 0, 1])])).toOption = some [[.searchFields, .checksums, .wholeChecksum]] := by
+  decide +kernel
+
 /-- spec 064 FR1: fonts that break the rules for checksums, of a table and of the whole font. -/
 theorem rules_for_checksums :
     changed [rows[0]!, rows[1]!, ("zzzz", 0x07070701, 76, 3)] = some [.checksums] ∧

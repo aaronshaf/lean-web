@@ -20,6 +20,41 @@ otff | TTCHeader Version 2.0
   > The start of a font collection. In version 2.0 it can have a digital signature.
   tableDirectoryOffsets apart
 
+otff | Required Tables
+  numbers RequiredTables
+  > The tables that every font needs (`otff#required-tables:1`). `Font.missingTables` has those that one does not have.
+
+otff | Tables Related to TrueType Outlines
+  numbers TrueTypeTables
+  > What fonts with TrueType outlines can have.
+
+otff | Tables Related to CFF Outlines
+  numbers CffTables
+  > What fonts with CFF outlines can have. A font for vertical text is better with `VORG` (`otff#tables-related-to-cff-outlines:1`).
+
+otff | Table Related to SVG Outlines
+  numbers SvgTables
+  > SVG images for glyphs.
+
+otff | Tables Related to Bitmap Glyphs
+  numbers BitmapTables
+  > Bitmaps for glyphs.
+
+otff | Advanced Typographic Tables
+  numbers LayoutTables
+  > The tables for layout.
+
+otff | Tables used for OpenType Font Variations
+  numbers VariationTables
+  > What fonts with variations can have. Which of these they need is in the overview (`otff#tables-used-for-opentype-font-variations:1`).
+
+otff | Tables Related to Color Fonts
+  numbers ColorTables
+  > What fonts with colors can have. Some of these are in other lists too.
+
+otff | Other OpenType Tables
+  numbers OtherTables
+  > The rest. A font with variations needs `STAT` (`otff#other-opentype-tables:1`).
 
 module Head in Fonts
 > # The headers of a font, and the metrics of its glyphs

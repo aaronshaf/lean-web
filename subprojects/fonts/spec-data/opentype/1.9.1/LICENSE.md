@@ -6,7 +6,7 @@
 [OpenType specification](https://learn.microsoft.com/en-us/typography/opentype/spec/), version 1.9.1, as Microsoft publishes them on
 learn.microsoft.com; `external.toml` says which pages these were, and when. The rest of each page is not here. The changes are this project's:
 of a table that describes a structure there are the types and the names of its fields, for an offset the words that say what it leads to and
-where it counts from, and for a version its numbers; of a table of numbers there are the numbers and the first sentence of what each
+where it counts from, and for a version its numbers; of a table of numbers or of tags there are these, and the first sentence of what each
 stands for.
 
 They are here by the decision of the project's owner ([spec 060](../../../../../specs/060-sub-projects/spec.md)), so that what this project

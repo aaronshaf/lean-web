@@ -72,6 +72,8 @@ several numbers gets the first and the last one:
 table_of LookupFlag in "chapter2" "LookupFlag bit enumeration" where
   RIGHT_TO_LEFT := 0x0001
 ```
+
+and a table of tags in the same way, `cmap "Character to glyph mapping" := tag "cmap"`.
 -/
 
 namespace Fonts
@@ -171,10 +173,13 @@ syntax recordFormat := "| " num " => " ident " : " ident (noWs recordArgs)?
 scoped syntax (name := variantsCommand) (docComment)? "variants " ident bracketedBinder* " by " ident " where"
   (ppIndent(ppLine recordFormat))* : command
 
-/-- A number with its name, or some with the first and the last one. A string after the name is the standard's text for it. -/
-syntax valueRow := atomic((docComment)? ident (ppSpace str)? " := ") ("-" noWs)? num (&" to " num)?
+/-- A number, some by the first and the last one, or a tag: `tag "cmap"`. -/
+syntax valueOf := (&"tag " str) <|> (("-" noWs)? num (&" to " num)?)
 
-/-- A table of masks or of other numbers. The standard can have it on several pages, with some of its rows. -/
+/-- A number with its name. A string after the name is the standard's text for it. -/
+syntax valueRow := atomic((docComment)? ident (ppSpace str)? " := ") valueOf
+
+/-- A table of masks, of other numbers or of tags. The standard can have it on several pages, with some of its rows. -/
 scoped syntax (name := valuesCommand) (docComment)? "table_of " ident " in " recordPlace,+ " where"
   (ppIndent(ppLine valueRow))* : command
 
@@ -470,16 +475,21 @@ macro_rules
     let mut ids : Array Ident := #[]
     let mut all : Array Term := #[]
     for row in rows do
-      let `(valueRow| $[$rowDoc:docComment]? $id:ident $[$standard?:str]? := $[-%$minus?]? $n:num $[to $last?:num]?) := row
+      let `(valueRow| $[$rowDoc:docComment]? $id:ident $[$standard?:str]? := $value:valueOf) := row
         | Macro.throwErrorAt row "a row is written name := number"
       let words := (standard?.map (·.getString)).getD (toString id.getId)
       let id' := mkIdentFrom id (name.getId ++ id.getId)
+      ids := ids.push id
+      if let `(valueOf| tag $tag:str) := value then
+        commands := commands.push (← `($[$rowDoc:docComment]? def $id' : Tag := .of $tag))
+        all := all.push (← `((Int.ofNat (Tag.code $id'), Int.ofNat (Tag.code $id'), $(quote words))))
+        continue
+      let `(valueOf| $[-%$minus?]? $n:num $[to $last?:num]?) := value | Macro.throwErrorAt value "a value is a number or a tag"
       commands := commands.push (← match minus?, last? with
         | none, none => `($[$rowDoc:docComment]? @[match_pattern] def $id' : Nat := $n)
         | none, some last => `($[$rowDoc:docComment]? def $id' : Nat × Nat := ($n, $last))
         | some _, none => `($[$rowDoc:docComment]? def $id' : Int := -$n)
         | some _, some _ => Macro.throwErrorAt row "a number below 0 stands alone")
-      ids := ids.push id
       all := all.push (← if minus?.isSome then `((-$n, -$n, $(quote words))) else `(($n, $(last?.getD n), $(quote words))))
     let mut tables : Array Term := #[]
     for place in places.getElems do

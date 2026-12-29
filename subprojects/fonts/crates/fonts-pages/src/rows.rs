@@ -62,8 +62,27 @@ fn unnamed(table: &Table) -> Option<Vec<(i64, i64, String)>> {
     is_one.then(|| numbered(std::iter::once(&table.columns).chain(&table.rows), 0, 1))?
 }
 
+/// A table that says what some tags name, with nothing else in it. A tag is a number too, that of its four bytes.
+pub fn is_of_tags(table: &Table) -> bool {
+    table.columns == ["Tag", "Name"]
+}
+
+/// The number of a tag: `'cvt '`, or `OS/2` without the marks around it.
+fn tag(text: &str) -> Option<i64> {
+    let letters = text.strip_prefix('\'').and_then(|text| text.strip_suffix('\'')).unwrap_or(text);
+    let is_one = letters.len() == 4 && letters.bytes().all(|b| (0x20..0x7F).contains(&b));
+    is_one.then(|| letters.bytes().fold(0, |n, byte| n * 0x100 + i64::from(byte)))
+}
+
 /// The rows of a table by the names of its columns.
 fn named(table: &Table) -> Option<Vec<(i64, i64, String)>> {
+    if is_of_tags(table) {
+        let row = |row: &Vec<String>| {
+            let code = tag(row.first()?)?;
+            Some((code, code, row.get(1)?.clone()))
+        };
+        return table.rows.iter().map(row).collect();
+    }
     // `Platform ID` stands before `Encoding ID` where a table is about the encodings of one platform.
     let number = table.column(&["Mask", "Encoding ID"]).or_else(|| table.column(&NUMBERS))?;
     let meaning = table.column(&MEANINGS)?;
@@ -190,7 +209,10 @@ mod tests {
             ## J\n\n| Offset/length | Value | Name |\n|---|---|---|\n| 0/4 | 7 | version |\n\n\
             ## K\n\n| Hex | Dec | Name |\n|---|---|---|\n| 0x11 | 17 | a |\n| 0x0c24 | 12,36 | b |\n| 0x0c 0x23 | 12 35 | c |\n\n\
             ## L\n\n| Hex | Dec | Name |\n|---|---|---|\n| 0x11 | 18 | a |\n\n\
-            ## M\n\n| Entry # | Value | Description |\n|---|---|---|\n| 0 | 1082 | a height |\n",
+            ## M\n\n| Entry # | Value | Description |\n|---|---|---|\n| 0 | 1082 | a height |\n\n\
+            ## N\n\n| Tag | Name |\n|---|---|\n| ['abc '](ab) | One. And more |\n| A/2x | Two |\n\n\
+            ## O\n\n| Tag | Name |\n|---|---|\n| 'ab' | Too short |\n\n\
+            ## P\n\n| Tag | Name | Format |\n|---|---|---|\n| 'abcd' | One | text |\n",
         );
         let rows = |rows: &[(i64, i64, &str)]| -> Vec<(i64, i64, String)> {
             rows.iter().map(|(first, last, name)| (*first, *last, name.to_string())).collect()
@@ -207,6 +229,10 @@ mod tests {
                 ("G".to_string(), rows(&[(0, 0, "a"), (1, 1, "b"), (2, 2, "c")])),
                 ("H".to_string(), rows(&[(-2, -2, "Thin"), (0, 0, "Book, etc"), (3, 9, "Bold")])),
                 ("K".to_string(), rows(&[(17, 17, "a"), (0x0C24, 0x0C24, "b"), (0x0C23, 0x0C23, "c")])),
+                (
+                    "N".to_string(),
+                    rows(&[(0x6162_6320, 0x6162_6320, "One. And more"), (0x412F_3278, 0x412F_3278, "Two")])
+                ),
             ]
         );
     }
