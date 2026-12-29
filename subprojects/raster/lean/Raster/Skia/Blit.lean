@@ -355,4 +355,7 @@ def Blit.clip (c : IRect) : Blit → List Blit
       else [.antiRect r.left r.top (r.width - 2).toNat r.height.toNat a b]
   | .mask bounds clip alphas => let r := clip.inter c; if r.isEmpty then [] else [.mask bounds r alphas]
 
+/-- What is left of all pieces. -/
+def clipAll (c : IRect) (blits : Array Blit) : Array Blit := blits.foldl (fun done b => (b.clip c).foldl .push done) #[]
+
 end Raster.Skia

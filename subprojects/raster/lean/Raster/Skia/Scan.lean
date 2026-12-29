@@ -88,7 +88,7 @@ def Path.fillAntialiased (p : Path) (clip : IRect) (inRows : Bool := false) : Ex
   if bounds.isEmpty || shared.isEmpty then .ok #[]
   else if shared.left < -8192 || shared.top < -8192 || 8191 < shared.right || 8191 < shared.bottom then
     -- a quarter of a pixel would not fit into 16 bits
-    .ok (p.fillAliased clip).toArray
+    .ok (p.fillAliased clip)
   else
     -- the runs of a row have 16 bits for a place in it
     let most : Int := 32767
@@ -98,7 +98,7 @@ def Path.fillAntialiased (p : Path) (clip : IRect) (inRows : Bool := false) : Ex
       | none => .error .tooManySteps
       | some blits =>
         let isWider := bounds.left < clip.left || clip.right < bounds.right
-        .ok (if isWider then (blits.toList.flatMap (Blit.clip clip)).toArray else blits)
+        .ok (if isWider then clipAll clip blits else blits)
 
 /-- `SkPathPriv::TooBigForMath`: whether a rectangle reaches so far that Skia does not draw what is in it. -/
 def FRect.isTooBig (r : FRect) : Bool :=
@@ -110,6 +110,6 @@ of the rows, which a clip that is antialiased itself needs. It draws nothing for
 def Path.fill (p : Path) (clip : IRect) (isAntialiased : Bool := true) (inRows : Bool := false) : Except Gap (Array Blit) :=
   if (p.bounds.getD ⟨0, 0, 0, 0⟩).isTooBig then .ok #[]
   else if isAntialiased then p.fillAntialiased clip inRows
-  else .ok (p.fillAliased clip).toArray
+  else .ok (p.fillAliased clip)
 
 end Raster.Skia

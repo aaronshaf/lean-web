@@ -203,13 +203,13 @@ def noteCrossing (event : Fixed) (d e : Option Edge) (now : Fixed) : Fixed :=
 def tooClose (x : Fixed) (e : Edge) (to : Fixed) : Bool := e.upperY < to && e.x - abs e.dx ≤ x + one
 
 /-- Puts an edge where it belongs among those that are passed, the last one first. Says how many are to its right. -/
-def insert (e : Edge) : (passed : List Edge) → List Edge × Nat
-  | [] => ([e], 0)
-  | d :: passed =>
-    if e.x < d.x then
-      let (passed, right) := insert e passed
-      (d :: passed, right + 1)
-    else (e :: d :: passed, 0)
+def insert (e : Edge) (passed : List Edge) : List Edge × Nat :=
+  go [] 0 passed
+where
+  /-- `later` are those to its right that were found so far, the first one first. -/
+  go (later : List Edge) (right : Nat) : List Edge → List Edge × Nat
+    | [] => (later.reverseAux [e], right)
+    | d :: passed => if e.x < d.x then go (d :: later) (right + 1) passed else (later.reverseAux (e :: d :: passed), right)
 
 /-- Where a step is, from the left to the right. -/
 structure Step where
@@ -282,7 +282,7 @@ def begin_ (y : Fixed) (isMoved : Bool) : (edges : List Edge) → (passed later 
       let later := later.dropWhile (·.x < e.x)
       let passed := left.reverse ++ passed
       let event := noteCrossing event passed.head? (some e) y
-      let event := if isMoved then noteCrossing event (some e) (later ++ edges).head? y else event
+      let event := if isMoved then noteCrossing event (some e) (later.head?.or edges.head?) y else event
       begin_ y isMoved edges (e :: passed) later (note event e.lowerY y)
 
 /-- `aaa_walk_edges`: draws a shape from the height `y` down. `event` is the next height at which something happens. Nothing if

@@ -106,10 +106,10 @@ def withSteps (c : CanvasPath) : CanvasPath :=
 /-- `UpdatePathFromLineOrArcIfNecessaryForMutation`: the path as one that can become anything. -/
 def general (c : CanvasPath) : CanvasPath := { c.withSteps with simple := .none }
 
-/-- A call that makes the path a general one. -/
+/-- A call that makes the path a general one. What `f` holds must not hold the path, or its steps are copied. -/
 def change (c : CanvasPath) (f : PathBuilder → PathBuilder) : CanvasPath :=
-  let c := c.general
-  { c with builder := f c.builder, convexity := none }
+  let { builder, flat, isVolatile, .. } := c.general
+  { builder := f builder, flat, isVolatile }
 
 /-- `PathBuilder::Reset`: the path without steps. -/
 def withoutSteps (c : CanvasPath) : CanvasPath := { c with builder := {}, convexity := none, isVolatile := false }
@@ -139,7 +139,10 @@ def lineTo (c : CanvasPath) (p : FPoint) : CanvasPath :=
 def begun (b : PathBuilder) (p : FPoint) : PathBuilder := if b.verbs.isEmpty then b.moveTo p else b
 
 def quadraticCurveTo (c : CanvasPath) (p q : FPoint) : CanvasPath :=
-  if !(p.isFinite && q.isFinite) then c else c.change fun b => (begun b p).quadTo (c.place p) (c.place q)
+  if !(p.isFinite && q.isFinite) then c
+  else
+    let (p', q') := (c.place p, c.place q)
+    c.change fun b => (begun b p).quadTo p' q'
 
 def bezierCurveTo (c : CanvasPath) (p q r : FPoint) : CanvasPath :=
   if !(p.isFinite && q.isFinite && r.isFinite) then c

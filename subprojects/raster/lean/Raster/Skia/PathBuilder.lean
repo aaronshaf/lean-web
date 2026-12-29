@@ -133,7 +133,7 @@ def transform (b : PathBuilder) (m : Matrix) : PathBuilder :=
 
 /-- `addRaw` for a convex shape: the path knows that it is convex when there was nothing before it. -/
 def addShape (b : PathBuilder) (steps : List Verb) : PathBuilder :=
-  let wasEmpty := match b.verbs.toList with | [] | [.move _] => true | _ => false
+  let wasEmpty := b.verbs.isEmpty || (b.verbs.size == 1 && match b.verbs.back? with | some (.move _) => true | _ => false)
   let b := steps.foldl step b
   if wasEmpty then { b with convexity := some true } else b
 
@@ -176,11 +176,11 @@ def arcTo (b : PathBuilder) (oval : FRect) (start sweep : Float32) (begins : Boo
     let start := fmod start 360
     let begins := begins || b.verbs.isEmpty
     let (x, y) := (middle oval.left oval.right, middle oval.top oval.bottom)
-    let goTo (p : FPoint) : PathBuilder := if begins then b.moveTo p else b.lineTo p
-    if sweep == 0 && (start == 0 || start == 360) then goTo ⟨oval.right, y⟩
-    else if width == 0 && height == 0 then goTo ⟨oval.right, oval.top⟩
+    let goTo (b : PathBuilder) (p : FPoint) : PathBuilder := if begins then b.moveTo p else b.lineTo p
+    if sweep == 0 && (start == 0 || start == 360) then goTo b ⟨oval.right, y⟩
+    else if width == 0 && height == 0 then goTo b ⟨oval.right, oval.top⟩
     else
-      let goNear (p : FPoint) : PathBuilder := if !begins && isNear b.last p then b else goTo p
+      let goNear (b : PathBuilder) (p : FPoint) : PathBuilder := if !begins && isNear b.last p then b else goTo b p
       let stopAngle := radians (start + sweep)
       let (from_, to) := (onCircle (radians start), onCircle stopAngle)
       -- almost all of an ellipse, which has to stay so: a little less of it, which is another point at once
@@ -189,12 +189,12 @@ def arcTo (b : PathBuilder) (oval : FRect) (start sweep : Float32) (begins : Boo
           onCircle (stopAngle - (if sweep < 0 then -(1 / 512) else 1 / 512))
         else to
       if from_ == to then
-        goNear ⟨x + width / 2 * Libm.cos stopAngle, y + height / 2 * Libm.sin stopAngle⟩
+        goNear b ⟨x + width / 2 * Libm.cos stopAngle, y + height / 2 * Libm.sin stopAngle⟩
       else
         let m := (Matrix.scale (width / 2) (height / 2)).thenShift x y
         match unitArc from_ to (decide (0 < sweep)) m with
-        | [] => goNear (m.mapOne to)
-        | c :: conics => (c :: conics).foldl (fun b c => b.conicTo c.p₁ c.p₂ c.w) (goNear c.p₀)
+        | [] => goNear b (m.mapOne to)
+        | c :: conics => (c :: conics).foldl (fun b c => b.conicTo c.p₁ c.p₂ c.w) (goNear b c.p₀)
 
 /-- `arcTo` with two tangents: a line towards `p₁` and an arc of a circle that touches it and the line from `p₁` to `p₂`. -/
 def arcBetween (b : PathBuilder) (p₁ p₂ : FPoint) (radius : Float32) : PathBuilder :=

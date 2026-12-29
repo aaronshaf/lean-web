@@ -81,19 +81,22 @@ namespace Path
 
 /-! ## The segments of a path -/
 
-/-- `SkPathEdgeIter`: the segments of some steps, with a line that closes each part of the path. `start` is where the part
-began, `here` where the last segment ended, and `isOpen` says that there is one that is not closed yet. -/
-def segmentsFrom (start here : FPoint) (isOpen : Bool) : List Verb → List Segment
-  | [] => if isOpen then [.line here start] else []
-  | .move p :: vs => if isOpen then .line here start :: segmentsFrom p p false vs else segmentsFrom p p false vs
-  | .close :: vs => if isOpen then .line here start :: segmentsFrom start here false vs else segmentsFrom start here false vs
-  | .line p :: vs => .line here p :: segmentsFrom start p true vs
-  | .quad p₁ p₂ :: vs => .quad ⟨here, p₁, p₂⟩ :: segmentsFrom start p₂ true vs
-  | .conic p₁ p₂ w :: vs => .conic ⟨here, p₁, p₂, w⟩ :: segmentsFrom start p₂ true vs
-  | .cubic p₁ p₂ p₃ :: vs => .cubic ⟨here, p₁, p₂, p₃⟩ :: segmentsFrom start p₃ true vs
-
+/-- `SkPathEdgeIter`: the segments of a path, with a line that closes each part of it. -/
 def segments (p : Path) : List Segment :=
-  segmentsFrom ⟨0, 0⟩ ⟨0, 0⟩ false p.verbs
+  go [] ⟨0, 0⟩ ⟨0, 0⟩ false p.verbs
+where
+  /-- Those of the steps that are left, behind the ones before, the last one first. `start` is where the part began, `here` where the
+  last segment ended, and `isOpen` says that there is one that is not closed yet. -/
+  go (done : List Segment) (start here : FPoint) (isOpen : Bool) : List Verb → List Segment
+    | [] => (closed done start here isOpen).reverse
+    | .move p :: vs => go (closed done start here isOpen) p p false vs
+    | .close :: vs => go (closed done start here isOpen) start here false vs
+    | .line p :: vs => go (.line here p :: done) start p true vs
+    | .quad p₁ p₂ :: vs => go (.quad ⟨here, p₁, p₂⟩ :: done) start p₂ true vs
+    | .conic p₁ p₂ w :: vs => go (.conic ⟨here, p₁, p₂, w⟩ :: done) start p₂ true vs
+    | .cubic p₁ p₂ p₃ :: vs => go (.cubic ⟨here, p₁, p₂, p₃⟩ :: done) start p₃ true vs
+  closed (done : List Segment) (start here : FPoint) (isOpen : Bool) : List Segment :=
+    if isOpen then .line here start :: done else done
 
 def points (p : Path) : List FPoint :=
   p.verbs.flatMap Verb.points
