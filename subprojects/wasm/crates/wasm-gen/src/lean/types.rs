@@ -461,6 +461,17 @@ pub fn ranged_in(e1: &Exp, ite: &IterExp) -> Option<Exp> {
     matches!(&inner.it, VarE(y) if y.it == x.it).then(|| source.clone())
 }
 
+/// What says of the sequences in `e` how long they are, where `e` is under an iteration and nothing would look at it: `(x+)*`, and
+/// `(x^n)**`. For `(x^n)*` something does. The source has none of these.
+pub fn lost(e: &Exp) -> Option<String> {
+    let IterE(e1, ite) = &e.it else { return None };
+    let deeper = |e: &Exp| matches!(&e.it, IterE(_, ite) if matches!(ite.iter, Iter::ListN(..)));
+    if matches!(ite.iter, Iter::List1) {
+        return Some(spectec::print::exp(e));
+    }
+    if deeper(e1) { Some(spectec::print::exp(e1)) } else { lost(e1) }
+}
+
 /// The variable `x`, as an expression.
 pub fn var(x: &str, t: &Typ) -> Exp {
     exp(VarE(Id { it: x.into(), at: NO_REGION }), NO_REGION, t.clone())

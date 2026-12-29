@@ -1462,6 +1462,9 @@ impl<'l> Cx<'l> {
         let out = if matches!(ite.iter, Iter::Opt) { Iter::Opt } else { Iter::List };
         // `x*` alone is the sequence it ranges over, and so is `x**`.
         if let Some(source) = ranged_in(e, ite) {
+            if let Some(it) = lost(e) {
+                bail!("the length of {it} under another iteration");
+            }
             let (xs, t) = self.exp(&source)?;
             self.length(&xs, &ite.iter)?;
             if let IterE(_, inner) = &e.it

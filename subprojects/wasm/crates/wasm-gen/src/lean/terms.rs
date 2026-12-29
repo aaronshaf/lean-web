@@ -62,13 +62,16 @@ impl std::fmt::Display for Premise {
 
 pub const OPEN: &str = "(";
 pub const CLOSE: &str = ")";
-/// A letter that has no name in the source.
-pub const LETTER: &str = "«letter»";
 /// Any of two values, as in `NULL?`.
 pub const ANY: &str = "«any»";
 
 pub fn word(w: &str) -> Term {
     vec![w.to_string()]
+}
+
+/// The letter number `n` of those that have no name in the source.
+pub fn letter_of(n: usize) -> Term {
+    word(&format!("«letter {n}»"))
 }
 
 /// What nothing in the source is.

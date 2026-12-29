@@ -577,6 +577,9 @@ fn look(source: &Source, lang: &Lang, text: &str, each: Visit) -> Vec<String> {
             let clause = name.strip_prefix(&format!("clause_{}", i + 1));
             clause.is_some_and(|rest| rest.is_empty() || rest.starts_with('_'))
         };
+        for c in constructors.iter().filter(|c| !(0..cases.len()).any(|i| is(i, name_of(c)))) {
+            say(line, format!("{name} has {}, which is of no clause", name_of(c)));
+        }
         for (i, case) in cases.iter().enumerate() {
             let mine: Vec<&String> = constructors.iter().filter(|c| is(i, name_of(c))).collect();
             if mine.is_empty() {

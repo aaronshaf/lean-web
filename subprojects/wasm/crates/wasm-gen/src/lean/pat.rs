@@ -369,6 +369,7 @@ impl Cx<'_> {
     }
 
     fn iter_pattern(&mut self, e: &Exp, ite: &IterExp, t: &Typ, supply: &mut Supply) -> Result<Pat> {
+        ensure!(!matches!(ite.iter, Iter::List1), "the length of {}+ in a pattern", spectec::print::exp(e));
         // `x^n*`: sequences of the length n.
         let mut lengths = Vec::new();
         let mut inner = e.clone();
@@ -377,6 +378,11 @@ impl Cx<'_> {
             _ => return self.compared(e, ite, t, supply),
         };
         while let IterE(e2, ite2) = &inner.clone().it {
+            ensure!(
+                !matches!(ite2.iter, Iter::List1),
+                "the length of {} in a pattern",
+                spectec::print::exp(&inner)
+            );
             match ite2.vars.as_slice() {
                 [(y, source)] if matches!(&source.it, VarE(z) if z.it == name.it) => {
                     if let Iter::ListN(n, _) = &ite2.iter {
@@ -511,6 +517,9 @@ impl Cx<'_> {
                 let f = self.inverse(&x.it, &y.it)?;
                 let value = self.step(&small, app(&f, &[term.to_string()]));
                 self.define(e1, &value, &small)?;
+            }
+            IterE(_, ite) if matches!(ite.iter, Iter::List1) => {
+                bail!("an equation for {}", spectec::print::exp(p))
             }
             IterE(e1, ite) if ranged_in(e1, ite).is_some() && !counted(p) => {
                 let source = ranged_in(e1, ite).context("a sequence")?;

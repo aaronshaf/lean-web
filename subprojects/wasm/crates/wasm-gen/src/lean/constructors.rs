@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::parse::{NUMBERS, Names, Parser, argument, closed, in_name, open, split, value};
 use super::terms::{
-    ANY, Kind, LETTER, Premise, Term, all_of, apply, parts_of, place_in, sign_of, string_of, unknown,
+    ANY, Kind, Premise, Term, all_of, apply, letter_of, parts_of, place_in, sign_of, string_of, unknown,
     value_of, word,
 };
 
@@ -319,14 +319,17 @@ pub fn read(
         needs: BTreeSet::new(),
     };
     let defined: BTreeSet<&str> = premises(constructor).filter_map(|p| Some(definition(p)?.1)).collect();
-    let mut any = Vec::new();
+    let (mut any, mut letters) = (Vec::new(), 0);
     for (x, typ) in binders.iter().filter(|(x, _)| r.new.contains(x) && !defined.contains(x)) {
         let term = match *typ {
             "List Byte" | "List (List Byte)" | "Option (List Byte)" => {
                 r.strings.insert(x);
                 continue;
             }
-            "Byte" => word(LETTER),
+            "Byte" => {
+                letters += 1;
+                letter_of(letters)
+            }
             _ if is_proof(typ) => vec![],
             _ if typ.starts_with("Option ") => {
                 any.push(*x);

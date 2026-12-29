@@ -365,6 +365,7 @@ grammar Bdigit : byte = 0x30 | ... | 0x39
 grammar Bpair : byte* = 0x01 (b:Bdigit)^2 => b^2
 grammar Bsome : n = 0x02 (b:Bdigit)+ => 1
 grammar Bcopies : byte* = b:Bdigit m:Bdigit => b^m
+grammar Bthree : nat = a:Bbyte (0x41 | ... | 0x46) (0x41 | ... | 0x5A) => a
 ";
 
 /// The language of `text`, and its definitions in Lean without the examples.
@@ -394,6 +395,7 @@ fn what_is_missing_is_found() {
         ("  | if_true ", "  -- ", "Spec.Step.before_if_false has nothing of line 22"),
         ("  | br_table_ge ", "  -- ", "Spec.Step has 4 constructors, and not 5"),
         ("  | clause_1_1 ", "  -- ", "Spec.root: no constructor for inn = I32"),
+        ("  | clause_1_2 ", "  | clause_2 ", "Spec.root has clause_2, which is of no clause"),
         (
             "inductive Spec.Less : Nat → Nat →",
             "inductive Spec.Less : Nat → Int →",
@@ -425,6 +427,11 @@ fn what_is_missing_is_found() {
         ("≤ 0x39", "≤ 0x38", "nothing that says `( v ≤ 57 )`"),
         ("      0x30 ≤ v →\n", "", "nothing that says `( 48 ≤ v )`"),
         ("[0x01]", "[0x02]", "mk has the conclusion"),
+        // Two letters without a name are not the same one.
+        ("[b, b_1]", "[b_1, b]", "mk has the conclusion"),
+        ("[b, b_1]", "[b, b]", "mk has the conclusion"),
+        ("0x41 ≤ b_1", "0x41 ≤ b", "nothing that says `( 65 ≤ «letter 2» )`"),
+        ("b_1 ≤ 0x5A", "b ≤ 0x5A", "nothing that says `( «letter 2» ≤ 90 )`"),
         ("(List.replicate m.toNat b)", "(List.replicate b.toNat m)", "mk has the conclusion"),
         // `otherwise`, and for each element.
         (
@@ -476,6 +483,25 @@ fn every_single_change_is_found() {
     assert_eq!(missed, Vec::<&String>::new());
     // There are changes of every kind.
     assert!(found.of.len() == 8 && found.of.values().all(|(all, _)| *all >= 5), "{:?}", found.of);
+}
+
+/// spec 016 FR1: what the source says of a length is written or stops the generator, also where nothing in Lean would ask for it.
+#[test]
+fn lengths_are_written_or_refused() {
+    let rule = |typ: &str, conclusion: &str| {
+        format!("syntax n = nat\nrelation R: |- {typ}\nrule R: |- {conclusion}")
+    };
+    check(&rule("n*", "n+"), &["      ns ≠ [] →\n"]);
+    check(&rule("(n*)*", "(n^2)*"), &["      (∀ xs ∈ nss, xs.length = 2) →\n"]);
+    let first = "syntax n = nat\ndef $f(n*) : n\ndef $f(n+) = |n+|";
+    check(first, &["      ns ≠ [] →\n      Spec.f ns ns.length\n"]);
+    for (conclusion, lost) in [("((n+)*)*", "n+"), ("((n*)+)*", "n*{n <- `n*`}+"), ("((n^2)*)*", "n^2")] {
+        let said = generate(&rule("((n*)*)*", conclusion)).errors.join("\n");
+        assert!(
+            said.contains(&format!("the length of {lost}")) && said.contains("under another iteration"),
+            "{said}"
+        );
+    }
 }
 
 /// spec 016 FR1: what is computed from literals is a literal.

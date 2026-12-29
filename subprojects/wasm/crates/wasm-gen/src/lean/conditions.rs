@@ -15,10 +15,11 @@ use super::exp::{Fun, Lang, strip};
 use super::names;
 use super::parse::value;
 use super::terms::{
-    ANY, Kind, LETTER, Premise, Term, all_of, apply, arguments_of, call, element_of, fitted, joined, mapped,
-    operation, place_in, record, sequence, sign_before, string_of, unknown, value_of, word, wrapped, zipped,
+    ANY, Kind, Premise, Term, all_of, apply, arguments_of, call, element_of, fitted, joined, letter_of,
+    mapped, operation, place_in, record, sequence, sign_before, string_of, unknown, value_of, word, wrapped,
+    zipped,
 };
-use super::types::{Kind as Defined, Types, ranged_in, var};
+use super::types::{Kind as Defined, Types, lost, ranged_in, var};
 
 #[derive(Clone, Debug)]
 struct Condition {
@@ -56,9 +57,10 @@ pub struct Conditions<'l> {
     /// The parameters that are grammars, and those that are types.
     local: Vec<Name>,
     types: Vec<Name>,
-    /// How many symbols and how many uses of grammars were there so far.
+    /// How many symbols, uses of grammars, and letters without a name were there so far.
     symbols: usize,
     uses: usize,
+    letters: usize,
     /// The strings of symbols, by how these are written.
     sizes: Vec<(String, Term)>,
     /// What got a name that the source does not have, in their order.
@@ -102,6 +104,7 @@ impl<'l> Conditions<'l> {
             types: of(&|p| if let TypP(x) = p { Some(x) } else { None }),
             symbols: 0,
             uses: 0,
+            letters: 0,
             sizes: vec![],
             new: vec![],
             is_inner: false,
@@ -460,11 +463,11 @@ impl<'l> Conditions<'l> {
         self.lang.types.reduce(t).is_ok_and(|t| matches!(&t.it, IterT(_, Iter::Opt)))
     }
 
-    /// The letter with this value: the variable whose content the value is.
-    fn letter(&self, value: Option<&Exp>) -> Term {
+    /// The name of the letter with this value: the variable whose content the value is.
+    fn letter(&self, value: Option<&Exp>) -> Option<Term> {
         match value.map(|e| &strip(e).it) {
-            Some(VarE(x)) if self.contents.contains_key(&x.it) => word(&names::var(&x.it)),
-            _ => word(LETTER),
+            Some(VarE(x)) if self.contents.contains_key(&x.it) => Some(word(&names::var(&x.it))),
+            _ => None,
         }
     }
 
@@ -835,6 +838,13 @@ impl<'l> Conditions<'l> {
             let is_new = self.value(&source);
             let xs = self.term(&source);
             self.length(&xs, &ite.iter);
+            if let Some(it) = lost(e) {
+                self.add(
+                    Kind::Holds,
+                    unknown("length"),
+                    format!("the length of {it} under another iteration"),
+                );
+            }
             if let IterE(_, inner) = &e.it
                 && let Iter::ListN(n, _) = &inner.iter
             {
@@ -1030,14 +1040,16 @@ impl<'l> Conditions<'l> {
                 strings.reduce(joined).unwrap_or_else(|| sequence(vec![]))
             }
             RangeG(a, b) => {
-                let letter = self.letter(value.as_ref().and_then(|v| v.exp));
                 // A value that is read from a letter says which one it is.
-                if letter == word(LETTER) {
+                let letter = self.letter(value.as_ref().and_then(|v| v.exp)).unwrap_or_else(|| {
+                    self.letters += 1;
+                    let letter = letter_of(self.letters);
                     self.new.push(letter.clone());
                     if let Some(v) = value {
                         self.add(Kind::Sign("="), operation(letter.clone(), "=", v.term), says("letter"));
                     }
-                }
+                    letter
+                });
                 if let NumG(n) = a.it
                     && n > 0x00
                 {
@@ -1102,6 +1114,7 @@ impl<'l> Conditions<'l> {
                 }
                 all.iter().skip(1).for_each(|other| self.as_long(&first, other, ite));
                 (self.symbols, self.uses, self.sizes) = (inner.symbols, inner.uses, inner.sizes);
+                self.letters = inner.letters;
                 self.new.extend(inner.new);
                 for (i, c) in inner.all.into_iter().enumerate() {
                     let over = zipped(used(&all, &c.premise));
