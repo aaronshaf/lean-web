@@ -908,6 +908,43 @@ clause sec-globals
         assert_eq!(names(left_out).expect("it reads").into_iter().collect::<Vec<_>>(), ["x"]);
     }
 
+    /// spec 010 FR4, spec 012 FR8: a function that a step names is an object of its own, also one that is only in an accessor property,
+    /// so that the step can ask whether it is still there. The others are in their property alone.
+    #[test]
+    fn a_function_that_a_step_names_is_an_intrinsic() {
+        let objects = "
+  object %A%
+    where is(%A%)
+    where ordinary()
+
+  function A.b(x)
+    return x
+
+  function get A.c
+    return this
+
+  operation IsWhole(f: function object): Boolean
+    if f is one of (NAMES) then return true
+    return false
+";
+        let with = |names: &str| {
+            let text = format!("{DEFAULTS}{objects}")
+                .replace("  property Int8Array\n    where see(~sec-typedarrays~)\n", "");
+            generated("sec-globals", &text.replace("NAMES", names), "Program.lean")
+        };
+        let plain = with("1");
+        assert!(
+            plain.contains("(.function { alg := n%\"%get A.c%\"") && !plain.contains("id := n%\"get A.c\""),
+            "{plain}"
+        );
+        let named = with("%get A.c%, %A.b%");
+        assert!(named.contains("(some (.lit (.intrinsic n%\"get A.c\")))"), "{named}");
+        for id in ["get A.c", "A.b"] {
+            assert!(named.contains(&format!("id := n%\"{id}\"")), "{id}: {named}");
+        }
+        assert!(named.contains("name := u%\"get c\""), "{named}");
+    }
+
     /// spec 010 FR2, FR4: what the standard says once for every `_TypedArray_` is there for each name of the
     /// table, with the values that the table gives it, and each global is the object of its own name.
     #[test]

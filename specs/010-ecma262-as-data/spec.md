@@ -39,8 +39,8 @@ The JavaScript semantics is the text of ECMA-262, transcribed into a formal nota
 |---|---|---|
 | FR1 | `notation_parses_every_construct` (one case per construct of §5.1–5.2) | unit |
 | FR2 | `what_is_lost_is_seen`; `TODO` a complete transcription (`xtask gen --coverage` lists every clause, and which are missing) | unit, integration |
-| FR3 | `TODO xtask gen --check`; `a_clause_goes_around`, `check_fails_on_a_changed_step`, `ambiguous_phrases_are_refused` | integration, unit |
-| FR4 | `TODO xtask gen --check` (twice, identical output); `lean_is_generated_the_same_twice` | integration, unit |
+| FR3 | `xtask gen --check`; `a_clause_goes_around`, `check_fails_on_a_changed_step`, `ambiguous_phrases_are_refused` | integration, unit |
+| FR4 | `xtask gen --check` (twice, identical output); `lean_is_generated_the_same_twice` | integration, unit |
 | FR5 | `review: lean/Ecma outside Gen/ holds primitives and the machine only` | review |
 | FR6 | `TODO machine_stops_on_failed_assert`; `suite test262` | unit, conformance |
 | FR7 | `review: docs/spec-issues/ entries have a minimal program that runs` ; `TODO xtask spec-issues --run` | review, integration |

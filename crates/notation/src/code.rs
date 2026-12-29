@@ -222,14 +222,25 @@ pub fn mentions(text: &str, names: &HashSet<String>) -> bool {
     false
 }
 
+/// Whether a String of the code, `u%"…"`, has more than 16 code units. An escape counts with what it is written with.
+fn has_a_long_text(code: &Code) -> bool {
+    let is_long = |text: &str| text.starts_with("u%\"") && text.encode_utf16().count() > "u%\"\"".len() + 16;
+    match code {
+        Code::Atom(text) => is_long(text),
+        Code::Apply(head, args) => is_long(head) || args.iter().any(has_a_long_text),
+        Code::List(items) => items.iter().any(has_a_long_text),
+        Code::Fields(fields) => fields.iter().any(|(_, code)| has_a_long_text(code)),
+    }
+}
+
 /// A definition, with a comment when `doc` is not empty.
 pub fn define(name: &str, kind: &str, doc: &str, code: &Code, definitions: &mut Definitions) {
     let mut text = String::new();
     let out = &mut text;
     out.push('\n');
-    if ["NameMap Intrinsic", "List PropertyDef"].contains(&kind) {
-        // A property's key can have more than 16 code units; `u%` compares its bits with a power of
-        // two that is above the elaborator's usual limit for a whole table.
+    if has_a_long_text(code) {
+        // `u%` compares the bits of a String with a power of two, which is above the elaborator's usual limit for more than 16
+        // code units.
         out.push_str("set_option exponentiation.threshold 16777216 in\n");
     }
     if !doc.is_empty() {
@@ -239,4 +250,26 @@ pub fn define(name: &str, kind: &str, doc: &str, code: &Code, definitions: &mut 
     code.write(2, false, out);
     out.push('\n');
     definitions.push((name.to_string(), text));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 010 FR5, spec 003 FR17: a definition with a String of more than 16 code units builds without a warning.
+    #[test]
+    fn long_texts_get_their_option() {
+        let define = |text: &str| {
+            let code =
+                apply(".lit", vec![Code::List(vec![apply(".string", vec![atom(format!("u%\"{text}\""))])])]);
+            let mut definitions = Definitions::new();
+            super::define("x", "Expr", "", &code, &mut definitions);
+            definitions.remove(0).1
+        };
+        assert!(!define("toLocaleLowerCas").contains("set_option"));
+        assert!(
+            define("toLocaleLowerCase")
+                .starts_with("\nset_option exponentiation.threshold 16777216 in\ndef x : Expr")
+        );
+    }
 }

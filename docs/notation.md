@@ -91,7 +91,7 @@ clause sec-promise.prototype.constructor
 
 The facts are the patterns of the phrasebook's `[fact]` section: `constructor(%C%)`, `slot([[F]], v)`, `property("name", v)`, `exotic(~Array exotic object~)`, `length(2𝔽)`, `name("[Symbol.iterator]")`, `async()`, `attributes(Record { [[Writable]]: false, … })`, `value(p, v)`, `accessor(p, …)`, `see(~sec-math-object~)` and a few more. `_NativeError_` in a name stands for each of the native errors (§20.5.6), and `_TypedArray_` for each of the constructors in the table of §23.2. A property's steps, when it has any, are those of “an object created by the following steps”.
 
-From these items the generator makes the intrinsic objects with their properties, and the properties of the global object. The *"length"* of a function is the number of required parameters in its heading, and its *"name"* the key of its property, unless a fact says otherwise. A function that something names, such as `%Array.prototype.values%`, is an intrinsic of its own.
+From these items the generator makes the intrinsic objects with their properties, and the properties of the global object. The *"length"* of a function is the number of required parameters in its heading, and its *"name"* the key of its property, unless a fact says otherwise. A function that something names, such as `%Array.prototype.values%` or `%get RegExp.prototype.flags%`, is an intrinsic of its own.
 
 ## Grammar
 

@@ -426,7 +426,16 @@ impl<'a> Reader<'a> {
         let facts: Vec<&Term> = header.facts.iter().collect();
         if let Some((accessor @ ("get" | "set"), path)) = header.name.split_once(' ') {
             let (owner, key) = place(path);
-            let code = apply(".function", vec![function(header, &facts, Some(&key), false)?]);
+            let id = plain(&header.name);
+            let code = if self.named.contains(&id) {
+                // `%get RegExp.prototype.flags%`: a step asks whether it is still this function.
+                let object = self.object(&id, clause);
+                object.function = Some(header);
+                object.facts.extend(facts.iter().copied());
+                intrinsic(&id)
+            } else {
+                apply(".function", vec![function(header, &facts, Some(&key), false)?])
+            };
             let owner = owner.context("an accessor property of the global object")?;
             let Some(object) = self.objects.get_mut(&owner) else {
                 self.missing.push(format!("%{owner}%, for the function {}", header.name));
