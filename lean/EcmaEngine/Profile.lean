@@ -113,7 +113,7 @@ def javascriptcore : Profile where
   operatorRoom := .ofResult
   annexB := true
   corrections := [n%"atomics-error-after-a-resize", n%"empty-match-inside-a-pair", n%"filter-keeps-zero", n%"limit-of-an-iterator",
-    n%"promise-try-without-a-wrap", n%"split-in-javascriptcore"]
+    n%"promise-try-without-a-wrap", n%"split-in-javascriptcore", n%"sticky-replace-from-the-start"]
   nativeCode := nativeCodeOnItsLine
   mathFunctions := .unknown
   otherDates := .unknown

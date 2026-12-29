@@ -309,6 +309,15 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/split-inside-a-pair.js`, `split-after-a-change.js` and `split-without-a-method.js`.
 
+### `replace` with the flag `y`, by profile (ES2026 §22.1.3.19, step 3.b.i)
+
+- **The reference**: with the flag `y` a match begins at `lastIndex`, which is set to its end, or to 0 when there is none.
+- **Here** ([sticky-replace-from-the-start](docs/spec-issues/sticky-replace-from-the-start.md)): with the profile `javascriptcore`, `replace` with `y` and without `g` looks for a match at the start of the String and leaves `lastIndex` alone, while the RegExp and what it inherits are as they were made; its page says what is looked at. The others follow the text.
+- **Why**: each engine profile does what its engine does.
+- **The engines**: JavaScriptCore does so. V8 and SpiderMonkey do as the text says. test262 has no test for it yet, and an open pull request there asserts the text.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `replace_asks_another_regexp`; `tests/profiles/sticky-replace-from-the-start.js`, `split-after-a-change.js` and `split-without-a-method.js`.
+
 ## Proper tail calls, by profile
 
 - **Reference:** ECMA-262, §15.10 and §15.10.3 (PrepareForTailCall). A call in tail position in strict mode code gives up the execution context of the function it ends, so any number of such calls fits on the stack. The same holds for the calls that `Function.prototype.call`, `Function.prototype.apply` and `Reflect.apply` make.

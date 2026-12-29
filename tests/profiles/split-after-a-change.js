@@ -1,4 +1,3 @@
-// not yet: javascriptcore
 // In V8 and JavaScriptCore `split` finds places inside of a surrogate pair (split-inside-a-pair.js), and in JavaScriptCore `replace`
 // with `y` begins at the start (sticky-replace-from-the-start.js), as long as the RegExp and what it inherits are as they were
 // made. What they look at is not the same. Each change is made in a realm of its own, and a line has those that change nothing.

@@ -1,4 +1,3 @@
-// not yet: javascriptcore
 // With the flags `u` and `v`, a match that begins at a `lastIndex` between the two halves of a surrogate pair has the whole
 // character, and its index is that of the first half (§22.2.7.2, as the standard has it after ES2026). JavaScriptCore looks
 // from the second half on, which is no character for it: a pattern of characters matches later, or with `y` not at all, and one

@@ -42,6 +42,7 @@
 "resolution-error" = "a completion of the runner's protocol (spec 004 FR18)"
 "setAttributes" = "the name of a file system operation (spec 014 FR4)"
 "spidermonkey" = "the name of a profile (spec 012 FR8)"
+"sticky-replace-from-the-start" = "the name of one of our corrections (spec 010 FR7), which its page in `docs/spec-issues/` and its program in `tests/profiles/` have too"
 "the point at infinity" = "an answer of `lean-web-crypto` (spec 063)"
 "timeZoneIdentifiers" = "the name of a primitive of the machine"
 "too many arguments" = "an error message of the machine"

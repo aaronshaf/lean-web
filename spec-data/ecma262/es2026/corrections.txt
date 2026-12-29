@@ -421,6 +421,24 @@ correction split-in-v8
       if #toMath(x) >= 0 and #toMath(x) < 2 ^ 31 then return true
       return false
 
+# With the flag `y` and without `g`, `replace` of JavaScriptCore matches at the start of the String and leaves *"lastIndex"* alone, as if
+# another RegExp had been asked.
+correction sticky-replace-from-the-start
+  in sec-string.prototype.replace String.prototype.replace
+  step 3.2.1
+    return ? Call(replacer, searchValue, « O, replaceValue »)
+  becomes
+    if #has(~sticky-replace-from-the-start~) and replacer is %RegExp.prototype [ Symbol.replace ]% and searchValue is an Object with slot [[RegExpMatcher]] and searchValue.[[OriginalFlags]] contains "y" and searchValue.[[OriginalFlags]] does not contain "g" and OrdinaryGetOwnProperty(searchValue, "lastIndex").[[Value]] is a Number and IsUnchangedForReplace(searchValue) is true then return ? Call(replacer, ! RegExpCreate(searchValue.[[OriginalSource]], searchValue.[[OriginalFlags]]), « O, replaceValue »)
+    return ? Call(replacer, searchValue, « O, replaceValue »)
+
+correction sticky-replace-from-the-start
+  in sec-string.prototype.replace
+  adds
+    operation IsUnchangedForReplace(R: Object): Boolean
+      if IsPlainRegExp(R) is false or #listLength(OrdinaryOwnPropertyKeys(R)) > 1 then return false
+      if HasItsFlags() is false or HasItsSymbols() is false or AreStringsPlain(%Symbol.replace%) is false then return false
+      return HasMethod(%RegExp.prototype%, "exec", %RegExp.prototype.exec%)
+
 # A back reference of V8 does not match between the two halves, also when it would match nothing. One to the group that it stands in has
 # nothing to match, wherever it is, and V8 leaves it out of the pattern.
 correction back-reference-inside-a-pair

@@ -27,7 +27,7 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 | `object-of-a-template` | the array of a tagged template is in the [[TemplateMap]] of its realm (§13.2.8.4), and here that keeps it | all three let it go when its code is gone |
 | `iterator-that-is-done` | what an iterator went over can go when it is done, and the target of a proxy when that is revoked (§9.9.2) | V8 keeps an array and the function of an iterator helper; JavaScriptCore also a Map, a Set and the target |
 | `limits-that-throw` | sets no limits (spec 011 FR8), so an implementation can only say that it has one. All three throw a RangeError for a BigInt that would be too large, and for a String that `repeat`, `padStart` or `padEnd` would make too long, and so do the profiles | SpiderMonkey throws an `InternalError`, which the standard does not have, when calls are nested too deep and for every other String that would be too long; its profile stops there with a named limit |
-| `split-after-a-touch` | `split` finds the same whatever was done before, as long as the objects are the same (§22.2.6.14) | V8 and JavaScriptCore stop looking inside of surrogate pairs ([empty-match-inside-a-pair](spec-issues/empty-match-inside-a-pair.md)) once somebody has written `exec`, also with the same value, or has put something back |
+| `split-after-a-touch` | `split` finds the same whatever was done before, as long as the objects are the same (§22.2.6.14) | V8 and JavaScriptCore stop looking inside of surrogate pairs ([empty-match-inside-a-pair](spec-issues/empty-match-inside-a-pair.md)) once somebody has written `exec`, also with the same value, or has put something back; `replace` of JavaScriptCore ([sticky-replace-from-the-start](spec-issues/sticky-replace-from-the-start.md)) likewise |
 
 ## V8
 
@@ -66,9 +66,6 @@ The versions are those of `external.toml`: V8 in Node 26.15.1, SpiderMonkey of F
 
 | Program | What the standard says | What JavaScriptCore does |
 |---|---|---|
-| `last-index-inside-a-pair` | `replace` with the flag `y` begins at `lastIndex` (§22.2.7.2) | begins at the start of the String |
-| `split-after-a-change` | the same | the same |
-| `split-without-a-method` | the same | the same |
 | `bind-asks-for-the-prototype-last` | `bind` asks a function for its prototype first (§10.4.1.3) | last |
 | `cause-of-an-aggregate-error` | the error of `Promise.any` has no `cause` (§27.2.4.3.1) | it has one, undefined |
 | `finally-takes-other-jobs` | after how many jobs the promise of `finally` is settled (§27.2.5.3) | another number |

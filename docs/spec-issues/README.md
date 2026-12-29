@@ -52,6 +52,7 @@ Places where a standard contradicts itself, stops a run, or does not say what it
 | [split-in-javascriptcore](split-in-javascriptcore.md) | §22.2.6.14 `split` with a RegExp | What JavaScriptCore finds inside of a surrogate pair depends on what the objects are | by profile: so in `javascriptcore` | the text is right |
 | [split-in-v8](split-in-v8.md) | §22.2.6.14 `split` with a RegExp | What V8 finds inside of a surrogate pair depends on what the objects are, on the limit and on *"lastIndex"* | by profile: so in `v8` | the text is right |
 | [split-of-a-v-pattern](split-of-a-v-pattern.md) | §22.2.6.14 `split` with a RegExp | V8 goes on by code units with the flag `v` | by profile: so in `v8` | the text is right |
+| [sticky-replace-from-the-start](sticky-replace-from-the-start.md) | §22.1.3.19 `replace` | With the flag `y`, JavaScriptCore looks at the start of the String and not at *"lastIndex"* | by profile: so in `javascriptcore` | the text is right |
 | [zero-times-a-negative](zero-times-a-negative.md) | §6.1.6.1.4 Number::multiply | `0 * -5` is *+0* by the steps, and *-0* by the rules that the clause names | steps 4 and 5 corrected | fixed in the draft ([#4072](https://github.com/tc39/ecma262/pull/4072)) |
 
 A public list with the same purpose is that of [ecma-formal](https://drcarney66.github.io/ecma-formal/errata.html), a transcription of ECMA-262 into another formal language; a page names its entry when it has one for the same place. The pages here are written from the standard's text and from runs of our own.

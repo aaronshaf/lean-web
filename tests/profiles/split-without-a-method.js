@@ -1,4 +1,3 @@
-// not yet: javascriptcore
 // JavaScriptCore keeps its own ways of `split` and `replace` (split-after-a-change.js) only while `String.prototype` has the most of its
 // methods, whatever these are now. V8 does not look at them.
 const without = (key) => $262.createRealm().global.eval(`(() => {
