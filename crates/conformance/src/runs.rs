@@ -7,6 +7,7 @@ use std::path::Path;
 use anyhow::{Context as _, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
+use crate::expectations::{Cause, NO_EDITION};
 use crate::metadata::{Flag, Metadata};
 
 /// How a run executes its test.
@@ -156,22 +157,22 @@ impl Skips {
         self.directories.iter().find(|(directory, _)| is_inside(directory)).map(|(_, why)| why.as_str())
     }
 
-    /// Why a test is not run with this edition of ECMA-262, if it is not. This is the one place
-    /// where editions are compared; their names sort by year.
-    pub fn reason(&self, test: &str, metadata: &Metadata, edition: &str) -> Result<Option<String>> {
+    /// Why a test is not run with this edition of ECMA-262, if it is not: for good where no edition has what it is
+    /// about. This is the one place where editions are compared; their names sort by year.
+    pub fn reason(&self, test: &str, metadata: &Metadata, edition: &str) -> Result<Option<Cause>> {
         if let Some(why) = self.directory(test) {
-            return Ok(Some(why.to_string()));
+            return Ok(Some(Cause::left_out(why, None)));
         }
         for feature in &metadata.features {
             ensure!(self.known.contains(feature), "unknown feature `{feature}`");
             if self.proposals.contains(feature) {
-                return Ok(Some(format!("{feature} is a proposal")));
+                return Ok(Some(Cause::left_out(format!("{feature} is a proposal"), Some(NO_EDITION))));
             }
             if let Some(why) = self.foreign.get(feature) {
-                return Ok(Some(why.clone()));
+                return Ok(Some(Cause::left_out(why, Some(NO_EDITION))));
             }
             if let Some(first) = self.editions.get(feature).filter(|first| first.as_str() > edition) {
-                return Ok(Some(format!("{feature} is in {first}")));
+                return Ok(Some(Cause::left_out(format!("{feature} is in {first}"), None)));
             }
         }
         Ok(None)
@@ -228,14 +229,26 @@ mod tests {
     #[test]
     fn test262_features_skipped_by_edition() {
         let skips = Skips::read(LIST, FEATURES).unwrap();
-        let reason =
-            |test: &str, yaml: &str, edition: &str| skips.reason(test, &metadata(yaml), edition).unwrap();
+        let reason = |test: &str, yaml: &str, edition: &str| {
+            let cause = skips.reason(test, &metadata(yaml), edition).unwrap();
+            cause.map(|cause| cause.to_string())
+        };
         assert_eq!(reason("a.js", "features: [let]", "es2026"), None);
-        assert_eq!(reason("a.js", "features: [let, Temporal]", "es2026").unwrap(), "Temporal is in es2027");
+        assert_eq!(
+            reason("a.js", "features: [let, Temporal]", "es2026").unwrap(),
+            "skip: Temporal is in es2027"
+        );
         assert_eq!(reason("a.js", "features: [Temporal]", "es2027"), None);
-        assert_eq!(reason("a.js", "features: [decorators]", "es2027").unwrap(), "decorators is a proposal");
-        assert_eq!(reason("a.js", "features: [IsHTMLDDA]", "es2027").unwrap(), "only browsers have it");
-        assert_eq!(reason("intl402/a.js", "features: [let]", "es2026").unwrap(), "no ECMA-402");
+        // What no edition has is left out for good, and what a later one has only as long as this one is meant.
+        assert_eq!(
+            reason("a.js", "features: [decorators]", "es2027").unwrap(),
+            "skip (spec 004 FR16): decorators is a proposal"
+        );
+        assert_eq!(
+            reason("a.js", "features: [IsHTMLDDA]", "es2027").unwrap(),
+            "skip (spec 004 FR16): only browsers have it"
+        );
+        assert_eq!(reason("intl402/a.js", "features: [let]", "es2026").unwrap(), "skip: no ECMA-402");
         assert_eq!(reason("intl402x/a.js", "features: [let]", "es2026"), None);
         assert_eq!(reason("a.js", "flags: [CanBlockIsFalse]", "es2026"), None);
         assert!(skips.reason("a.js", &metadata("features: [lett]"), "es2026").is_err());

@@ -43,10 +43,16 @@ pub struct Cause {
     pub status: Status,
     /// What the run says, on one line.
     pub why: String,
-    /// What explains it: a page of this repository, a requirement, or a version. An explanation is about one
-    /// way to go wrong, so the run has to go on saying the same.
+    /// What explains it: a page of this repository, a requirement or a decision, or a version. An explanation is
+    /// about one way to go wrong, so the run has to go on saying the same.
     pub explained: Option<String>,
 }
+
+/// What explains that a file is not run which is there beside the tests: their license, or what they are.
+pub const NO_TEST: &str = "no test";
+
+/// What explains that a test is not run whose subject no edition of its standard has.
+pub const NO_EDITION: &str = "spec 004 FR16";
 
 /// The word for listed runs that pass, but not while a landing waits.
 const LONG: &str = "long";
@@ -61,6 +67,12 @@ impl Cause {
             _ => verdict.why.replace('\n', " ").trim().to_string(),
         };
         Some(Cause { status: verdict.status, why, explained: None })
+    }
+
+    /// Why a suite does not run something that is in its files. What it needs is not there yet, unless something is
+    /// named that leaves it out for good: a decision, a requirement, `NO_TEST` or `NO_EDITION`.
+    pub fn left_out(why: impl Into<String>, by: Option<&str>) -> Cause {
+        Cause { status: Status::Skip, why: why.into(), explained: by.map(str::to_string) }
     }
 
     /// The word the file has for it.

@@ -1,7 +1,7 @@
 //! NIST's vectors: the response files of the Cryptographic Algorithm Validation System.
 
 use anyhow::{Context as _, Result, bail, ensure};
-use conformance::{Case, Inputs, Suite, Verdict};
+use conformance::{Case, Cause, Inputs, NO_TEST, Suite, Verdict};
 use serde_json::{Value, json};
 
 use crate::files::{self, Found, Sorted, Use};
@@ -57,25 +57,26 @@ const READ: &[(&str, &str, Reader)] = &[
     ("rsa-186-2/SigVerPSS", ".rsp", rsa_pss_verify),
 ];
 
-/// The files without a reader, by a directory and what stands in the name after it, and why. The first line that fits counts,
-/// before `READ`.
-const LEFT_OUT: &[(&str, &str, &str)] = &[
-    ("", "Readme", "it says what the files are"),
-    ("", "readme", "it says what the files are"),
-    ("aes-", "CFB", "AES in CFB mode is not there yet (spec 063 FR19)"),
-    ("aes-", "OFB", "AES in OFB mode is not there yet (spec 063 FR19)"),
-    ("aes-kat/", ".html", "it says what the files are"),
-    ("kw/", "KWP_", "key wrap with padding is not there yet (spec 063 FR19)"),
-    ("kw/", "TKW_", "nothing in scope wraps keys with Triple DES as SP 800-38F does (spec 063 DEC-3)"),
-    ("rsa/", "931", X931),
-    ("rsa-186-2/", "931", X931),
+/// The files without a reader, by a directory and what stands in the name after it, and why, with what leaves them out for good. The first
+/// line that fits counts, before `READ`.
+const LEFT_OUT: &[(&str, &str, &str, Option<&str>)] = &[
+    ("", "Readme", "it says what the files are", Some(NO_TEST)),
+    ("", "readme", "it says what the files are", Some(NO_TEST)),
+    ("aes-", "CFB", "AES in CFB mode is not there yet (spec 063 FR19)", None),
+    ("aes-", "OFB", "AES in OFB mode is not there yet (spec 063 FR19)", None),
+    ("aes-kat/", ".html", "it says what the files are", Some(NO_TEST)),
+    ("kw/", "KWP_", "key wrap with padding is not there yet (spec 063 FR19)", None),
+    ("kw/", "TKW_", "nothing in scope wraps keys with Triple DES as SP 800-38F does", Some("spec 063 DEC-3")),
+    ("rsa/", "931", X931, None),
+    ("rsa-186-2/", "931", X931, None),
     // These two are of X9.31 too, as their second line says.
-    ("rsa-186-2/", "SigGenRSA", X931),
-    ("rsa-186-2/", "SigVerRSA", X931),
+    ("rsa-186-2/", "SigGenRSA", X931, None),
+    ("rsa-186-2/", "SigVerRSA", X931, None),
     (
         "rsa/",
         "3_3_KAT",
         "whether numbers are prime by Miller and Rabin's test is not there yet (spec 063 FR19)",
+        None,
     ),
 ];
 
@@ -83,8 +84,8 @@ const X931: &str = "RSA with the padding of X9.31 is not there yet (spec 063 FR1
 
 fn what(name: &str) -> Option<Use<Reader>> {
     let fits = |start: &str, part: &str| name.strip_prefix(start).is_some_and(|rest| rest.contains(part));
-    if let Some((_, _, why)) = LEFT_OUT.iter().find(|(start, part, _)| fits(start, part)) {
-        return Some(Use::LeftOut(why));
+    if let Some((_, _, why, by)) = LEFT_OUT.iter().find(|(start, part, ..)| fits(start, part)) {
+        return Some(Use::LeftOut(why, *by));
     }
     let reads = |(start, end, _): &&(&str, &str, Reader)| name.starts_with(start) && name.ends_with(end);
     READ.iter().find(reads).map(|(_, _, reader)| Use::Read(*reader))
@@ -112,7 +113,7 @@ impl Suite for Cavp {
         judge(&case.expected, answer)
     }
 
-    fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, String)>> {
+    fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, Cause)>> {
         Ok(sorted(inputs)?.left_out)
     }
 }

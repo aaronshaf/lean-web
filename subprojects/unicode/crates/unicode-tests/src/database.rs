@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result, ensure};
-use conformance::{Case, Inputs, Suite, Verdict, excerpt};
+use conformance::{Case, Cause, Inputs, Suite, Verdict, excerpt};
 use serde_json::{Value, json};
 
 use crate::files::{Files, Points, points, range};
@@ -266,12 +266,12 @@ impl Suite for Database {
         })
     }
 
-    fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, String)>> {
+    fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, Cause)>> {
         let mut found = Vec::new();
         for (version, directory) in inputs.versions("unicode")? {
             for names in (Files { directory }).properties()? {
-                let why = is_left_out(&names[1]);
-                found.extend(why.map(|why| (format!("property/{version}/{}", names[0]), why.to_string())));
+                let cause = is_left_out(&names[1]).map(|why| Cause::left_out(why, Some("spec 061 FR18")));
+                found.extend(cause.map(|cause| (format!("property/{version}/{}", names[0]), cause)));
             }
         }
         Ok(found)

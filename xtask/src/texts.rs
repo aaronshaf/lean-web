@@ -444,6 +444,41 @@ fn up_to(text: &Text, words: &[String]) -> Vec<Text> {
     (from + 1..last).map(of).collect()
 }
 
+/// ISO's texts that these words go on with after one of them: `, 23000-22` and `and 23003-4` are others, and `to -4` is every part up to it.
+/// With how many words that takes.
+fn more_of_iso(text: &Text, words: &[String]) -> (usize, Vec<Text>) {
+    let Some((body, first)) =
+        text.name.split_once(' ').filter(|(body, _)| matches!(*body, "ISO/IEC" | "ISO" | "IEC"))
+    else {
+        return (0, Vec::new());
+    };
+    let of =
+        |number: &str| Text { address: String::new(), name: format!("{body} {number}"), kind: Kind::Number };
+    let part = |number: &str| {
+        Some((number.split_once('-')?.0.to_string(), number.split_once('-')?.1.parse::<u32>().ok()?))
+    };
+    // A year is none: `ISO/IEC 14496-3, 2019`.
+    let is_number = |word: &str| {
+        part(word).is_some_and(|(standard, _)| {
+            standard.len() > 3 && standard.bytes().all(|byte| byte.is_ascii_digit())
+        })
+    };
+    let mut found = Vec::new();
+    let mut taken = 0;
+    while let [mark, next, ..] = &words[taken..] {
+        // `words` leaves the `-` of `-4` out.
+        match (mark.as_str(), part(first), next.parse::<u32>().ok()) {
+            ("to", Some((standard, from)), Some(to)) => {
+                found.extend((from + 1..=to).map(|part| of(&format!("{standard}-{part}"))));
+            }
+            (COMMA | "and", ..) if is_number(next) => found.push(of(next)),
+            _ => break,
+        }
+        taken += 2;
+    }
+    (taken, found)
+}
+
 /// The texts in a piece of a spec.
 fn found(piece: &str, titles: &Titles) -> Vec<Text> {
     let words = words(piece);
@@ -454,8 +489,10 @@ fn found(piece: &str, titles: &Titles) -> Vec<Text> {
         let before = at.checked_sub(1).map(|before| &words[before]);
         if let Some((taken, text)) = numbered(rest) {
             found.extend(up_to(&text, &rest[taken..]));
+            let (more, others) = more_of_iso(&text, &rest[taken..]);
             found.push(text);
-            at += taken;
+            found.extend(others);
+            at += taken + more;
         } else if let Some((taken, texts)) = titles.at(rest, before) {
             found.extend(texts);
             at += taken;
@@ -807,6 +844,13 @@ mod tests {
             ]
         );
         assert_eq!(names("CSS Grid 2 names the area H.1 and version 3.0 of X"), ["Grid 2"]);
+        // ISO's numbers go on without its name.
+        assert_eq!(
+            names("HEIF and MIAF (ISO/IEC 23008-12, 23000-22), and ISO/IEC 18181-1 to -3"),
+            ["ISO/IEC 23008-12", "ISO/IEC 23000-22", "ISO/IEC 18181-1", "ISO/IEC 18181-2", "ISO/IEC 18181-3"]
+        );
+        assert_eq!(names("ISO/IEC 23003-3 and 23003-4, of 2020"), ["ISO/IEC 23003-3", "ISO/IEC 23003-4"]);
+        assert_eq!(names("ISO/IEC 14496-3, 2019, and 5 others"), ["ISO/IEC 14496-3"]);
     }
 
     /// spec 003 FR7: an item of a Scope that is about no text is told, unless it names the input itself.

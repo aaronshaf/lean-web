@@ -11,14 +11,16 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use anyhow::{Context as _, Result, bail, ensure};
-use conformance::Status;
+use conformance::{Cause, NO_EDITION, NO_TEST, Reason, Status, Summary};
 use serde::{Deserialize, Serialize};
 use versions::{DEFAULT_SET, VersionSet, Versions};
 
+use crate::citations::{Citation, citations};
 use crate::cli::{Args, Verdict};
 use crate::layout::{self, Counts};
 use crate::map::{self, Row};
 use crate::repo::{self, Repo};
+use crate::specs::{self, Entry, Spec};
 use crate::tree::{self, Finding, Tree};
 use crate::{commits, generate, own_suites, second_tree, suites, texts};
 
@@ -46,6 +48,17 @@ struct Whose {
     left_out: BTreeMap<String, String>,
     /// Texts that are not pinned on purpose, by their titles, each with why.
     not_pinned: BTreeMap<String, String>,
+    /// Texts that are sold and of which there is a private copy, by their titles, each with what is read of it: nobody can fetch them, so
+    /// they are not pinned, and they are to be done like the others.
+    #[serde(default)]
+    held: BTreeMap<String, String>,
+    /// Runs of a suite that are for another subsystem than the suite's own, by what they say, `<suite>: <reason>`, each with that subsystem.
+    /// A commit before this one has no such table, and `coverage --check` reads its file.
+    #[serde(default)]
+    runs: BTreeMap<String, String>,
+    /// Units of a text that are for another subsystem than the text's own, by that subsystem and the text.
+    #[serde(default)]
+    units: BTreeMap<String, BTreeMap<String, Vec<String>>>,
 }
 
 /// A text of a subsystem.
@@ -239,6 +252,19 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
     })?;
     let counted = known.count(repo, &|package| of_this_checkout(repo, package))?;
     print!("{}", counted.show(&args.positional, &known.there));
+    let set = known.versions.set(DEFAULT_SET)?;
+    let specs = specs::read(&known.tree).0;
+    let suites = expected(repo, &known, set, &args.positional)?;
+    let left: Vec<Left> = known
+        .rows
+        .iter()
+        .filter(|row| args.positional.is_empty() || args.positional.contains(&row.subsystem))
+        .map(|row| Left::of(row, &counted, &known, &specs, &suites))
+        .collect();
+    print!("{}", what_is_left(left, !args.positional.is_empty()));
+    for row in known.rows.iter().filter(|row| args.positional.contains(&row.subsystem)) {
+        print!("{}", as_meant(&row.subsystem, &not_passing(row, &known.whose, &specs, &suites, true)));
+    }
     if !known.gone.is_empty() {
         let names: BTreeSet<&str> = known.gone.iter().map(|text| text.input.as_str()).collect();
         let names: Vec<&str> = names.into_iter().collect();
@@ -249,7 +275,7 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
     }
     print!("{}", not_pinned(&counted.rows, &known.about, &known.whose, &args.positional));
     if args.positional.is_empty() {
-        println!("\n{}", of_suites(repo, &known.tree, known.versions.set(DEFAULT_SET)?)?);
+        println!("\n{}", of_suites(&suites));
     }
     Ok(Verdict::Pass)
 }
@@ -688,18 +714,25 @@ fn not_pinned(rows: &[Row], about: &BTreeMap<u16, texts::About>, whose: &Whose, 
         let written: Vec<&texts::About> = row.specs.iter().filter_map(|spec| about.get(spec)).collect();
         let missing: BTreeSet<&str> =
             written.iter().flat_map(|about| &about.missing).map(String::as_str).collect();
-        let missing: Vec<&str> =
-            missing.into_iter().filter(|name| !whose.not_pinned.contains_key(*name)).collect();
+        let missing: Vec<&str> = missing.into_iter().filter(|name| whose.has_no_reason(name)).collect();
         if written.is_empty() {
             let _ = writeln!(out, "- {}: its spec is not written", row.subsystem);
         } else if !missing.is_empty() {
             let _ = writeln!(out, "- {}, {}: {}", row.subsystem, missing.len(), missing.join("; "));
         }
     }
-    if named.is_empty() && !whose.not_pinned.is_empty() {
-        out.push_str("\nTexts that are not pinned on purpose, and why:\n");
-        for (name, why) in &whose.not_pinned {
-            let _ = writeln!(out, "- {name}: {why}");
+    for (what, names) in [
+        (
+            "Texts that are sold, of which there is a private copy, and whose units nobody counts yet",
+            &whose.held,
+        ),
+        ("Texts that are not pinned on purpose, and why", &whose.not_pinned),
+    ] {
+        if named.is_empty() && !names.is_empty() {
+            let _ = writeln!(out, "\n{what}:");
+            for (name, why) in names {
+                let _ = writeln!(out, "- {name}: {why}");
+            }
         }
     }
     out
@@ -735,7 +768,7 @@ fn whose_is_each(
         }
     }
     let reasons = whose.no_text.iter().chain(&whose.left_out);
-    for (name, why) in reasons.clone().chain(&whose.not_pinned) {
+    for (name, why) in reasons.clone().chain(&whose.not_pinned).chain(&whose.held) {
         ensure!(!why.trim().is_empty(), "{WHOSE}: `{name}` has no reason");
     }
     for (name, _) in reasons {
@@ -1133,6 +1166,18 @@ impl Counted {
     fn new(rows: Vec<Row>, units: Vec<Unit>, texts: &[Text], whose: &Whose) -> Result<Counted> {
         let of_text: BTreeMap<&str, &str> =
             texts.iter().map(|text| (text.name.as_str(), text.subsystem.as_str())).collect();
+        let mut elsewhere: BTreeMap<(String, String), &str> = BTreeMap::new();
+        for (subsystem, texts) in &whose.units {
+            for (text, units) in texts {
+                let own =
+                    of_text.get(&text[..]).with_context(|| format!("{WHOSE}: no text is called `{text}`"))?;
+                ensure!(own != subsystem, "{WHOSE}: `{text}` is {subsystem}'s with all of its units");
+                for unit in units {
+                    let is_new = elsewhere.insert((text.clone(), unit.clone()), subsystem).is_none();
+                    ensure!(is_new, "{WHOSE}: `{unit}` of `{text}` is named twice in `units`");
+                }
+            }
+        }
         let mut found = Vec::new();
         let mut names = BTreeSet::new();
         let (mut unread, mut without_calls) = (BTreeSet::new(), BTreeSet::new());
@@ -1146,7 +1191,8 @@ impl Counted {
             );
             let own =
                 of_text.get(&unit.text[..]).with_context(|| format!("no text is called `{}`", unit.text))?;
-            let subsystem = unit.subsystem.clone().unwrap_or_else(|| own.to_string());
+            let named = elsewhere.remove(&(unit.text.clone(), unit.unit.clone())).map(str::to_string);
+            let subsystem = named.or(unit.subsystem.clone()).unwrap_or_else(|| own.to_string());
             ensure!(
                 rows.iter().any(|row| row.subsystem == subsystem),
                 "`{}` of {} is of `{subsystem}`, which the map does not have",
@@ -1164,6 +1210,11 @@ impl Counted {
         }
         for (_, unit) in found.iter().filter(|(_, unit)| !unit.uses.is_empty()) {
             without_calls.remove(&unit.text);
+        }
+        // Of a text that is not fetched there are none.
+        let has_units = |text: &str| found.iter().any(|(_, unit)| unit.text == text);
+        if let Some((text, unit)) = elsewhere.keys().find(|(text, _)| has_units(text)) {
+            bail!("{WHOSE}: `{text}` has no unit `{unit}`");
         }
         let is_closed = closed(&found);
         let left_out = whose.left_out.keys().cloned().collect();
@@ -1380,19 +1431,127 @@ fn is_a_number(name: &str) -> bool {
     (is_digits(first) || is_letter) && parts.all(is_digits)
 }
 
-/// The cases of every suite, by how the expectations say that they end: nothing is run.
-fn of_suites(repo: &Repo, tree: &Tree, set: VersionSet<'_>) -> Result<String> {
-    let mut out = "What the suites say, by their expectations:\n\n| Suite | Runs | Pass | Fail | Crash | Timeout | Skipped |\n|---|---|---|---|---|---|---|".to_string();
-    let mut all = vec![("test262".to_string(), suites::expected(repo, set)?)];
-    let versions = Versions::load(&repo.root)?;
-    let mut without = String::new();
-    for suite in own_suites::all(tree)? {
-        match suite.without(&versions, set.name)? {
-            Some(why) => without.push_str(&format!("\n{why}")),
-            None => all.push((suite.name.clone(), suite.expected(repo, set)?)),
-        }
+/// A subsystem, what runs for it say, and how many say so.
+type Says<'a> = (&'a str, String, usize);
+
+/// A suite that is there, with what its expectations say of its runs: nothing is run.
+struct Expected {
+    /// `test262`, `crypto/cavp`.
+    name: String,
+    subsystem: String,
+    /// Without what it reads, nobody knows.
+    said: Result<Summary, String>,
+}
+
+impl Expected {
+    /// The runs that do not pass, those that are as they are meant to be apart from the others: by what they say, each with the subsystem that
+    /// they are for, and how many they are. A suite of which nobody knows what it says has one that is not.
+    fn not_passing<'a>(
+        &'a self,
+        whose: &'a Whose,
+        specs: &BTreeMap<u16, Spec>,
+        is_meant: bool,
+    ) -> Vec<Says<'a>> {
+        let said = match &self.said {
+            Ok(said) => said,
+            Err(_) if is_meant => return Vec::new(),
+            Err(why) => return vec![(&self.subsystem, why.clone(), 1)],
+        };
+        let own = said.reasons.iter().filter(|reason| is_explained(&reason.cause, specs) == is_meant);
+        let of = |reason: &'a Reason| {
+            let own = whose.runs.get(&self.says(&reason.cause)).unwrap_or(&self.subsystem);
+            (own.as_str(), format!("{}, {}", self.name, reason.cause), reason.runs)
+        };
+        own.map(of).collect()
     }
-    for (name, counts) in all {
+
+    /// What such a run says, as `xtask/coverage.toml` names it.
+    fn says(&self, cause: &Cause) -> String {
+        format!("{}: {}", self.name, cause.why)
+    }
+}
+
+/// Whether a run that does not pass is as it is meant to be, by what explains it and never by what it says: a decision or a requirement that is
+/// there and leaves something out by its title, `spec 063 DEC-3`; that no edition has it; that it is no test; or the page of the disagreements.
+fn is_explained(cause: &Cause, specs: &BTreeMap<u16, Spec>) -> bool {
+    let Some(explained) = &cause.explained else { return false };
+    let leaves_out = |Citation { spec, item, .. }: Citation| {
+        let title = specs.get(&spec).zip(item).and_then(|(spec, item)| spec.titles.get(&item));
+        title.is_some_and(|title| title.ends_with("left out"))
+    };
+    [NO_EDITION, NO_TEST, "docs/disagreements.md"].contains(&explained.as_str())
+        || citations(explained).into_iter().any(leaves_out)
+}
+
+/// Every suite of the project; with names, those that say something about these subsystems.
+fn expected(repo: &Repo, known: &Known, set: VersionSet<'_>, named: &[String]) -> Result<Vec<Expected>> {
+    let is_asked = |suite: &str, own: &str| {
+        let start = format!("{suite}: ");
+        let others = known.whose.runs.iter().filter(|(runs, _)| runs.starts_with(&start));
+        let mut of = others.map(|(_, subsystem)| subsystem.as_str()).chain([own]);
+        named.is_empty() || of.any(|subsystem| named.iter().any(|name| name == subsystem))
+    };
+    let mut all = Vec::new();
+    if is_asked("test262", "ECMA-262") {
+        let said = Ok(suites::expected(repo, set)?);
+        all.push(Expected { name: "test262".to_string(), subsystem: "ECMA-262".to_string(), said });
+    }
+    for suite in own_suites::all(&known.tree)? {
+        // The spec of its sub-project says whose it is: `subprojects/crypto/specs/063-cryptography`.
+        let folder = format!("{}specs/", layout::folder(suite.name.split('/').next().unwrap_or_default()));
+        let number = |path: &String| path.strip_prefix(&folder)?.split('-').next()?.parse::<u16>().ok();
+        let specs: BTreeSet<u16> = known.tree.files.keys().filter_map(number).collect();
+        let row = known.rows.iter().find(|row| row.specs.iter().any(|spec| specs.contains(spec)));
+        let row = row.with_context(|| format!("the map has no subsystem for the suite {}", suite.name))?;
+        if !is_asked(&suite.name, &row.subsystem) {
+            continue;
+        }
+        let said = match suite.without(&known.versions, set.name)? {
+            Some(why) => Err(why),
+            None => Ok(suite.expected(repo, set)?),
+        };
+        all.push(Expected { name: suite.name, subsystem: row.subsystem.clone(), said });
+    }
+    if named.is_empty() {
+        known.whose.check_runs(&known.rows, &all)?;
+    }
+    Ok(all)
+}
+
+impl Whose {
+    /// Whether nothing says why this text is not pinned.
+    fn has_no_reason(&self, title: &str) -> bool {
+        !self.not_pinned.contains_key(title) && !self.held.contains_key(title)
+    }
+
+    /// What says that runs are for another subsystem is about runs that there are, and about a subsystem of the map.
+    fn check_runs(&self, rows: &[Row], suites: &[Expected]) -> Result<()> {
+        for (runs, subsystem) in &self.runs {
+            let is_there = rows.iter().any(|row| row.subsystem == *subsystem);
+            ensure!(is_there, "{WHOSE}: the map has no `{subsystem}`");
+            let says = |suite: &Expected| match &suite.said {
+                Ok(said) => said.reasons.iter().any(|reason| suite.says(&reason.cause) == *runs),
+                // Nobody knows.
+                Err(_) => runs.starts_with(&format!("{}: ", suite.name)),
+            };
+            ensure!(suites.iter().any(says), "{WHOSE}: no run says `{runs}`");
+        }
+        Ok(())
+    }
+}
+
+/// The cases of every suite.
+fn of_suites(suites: &[Expected]) -> String {
+    let mut out = "What the suites say, by their expectations:\n\n| Suite | Runs | Pass | Fail | Crash | Timeout | Skipped |\n|---|---|---|---|---|---|---|".to_string();
+    let mut without = String::new();
+    for Expected { name, said, .. } in suites {
+        let counts = match said {
+            Ok(said) => &said.counts,
+            Err(why) => {
+                without.push_str(&format!("\n{why}"));
+                continue;
+            }
+        };
         let of = |status: Status| grouped(counts.get(&status).copied().unwrap_or(0));
         let _ = write!(
             out,
@@ -1405,7 +1564,180 @@ fn of_suites(repo: &Repo, tree: &Tree, set: VersionSet<'_>) -> Result<String> {
             of(Status::Skip)
         );
     }
-    Ok(out + &without)
+    out + &without
+}
+
+/// What keeps a subsystem from being complete (spec 006, Milestones): every text of its Scope is pinned and has a reader, every unit is
+/// transcribed and closed with no paragraph left that nobody has looked at, and its suites and comparisons are complete.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Left {
+    subsystem: String,
+    is_written: bool,
+    /// Texts of its Scope that are not pinned, or not here, and that `xtask/coverage.toml` has no reason for.
+    not_pinned: BTreeSet<String>,
+    /// Texts whose sections stand in for units, and those of which there is only a private copy, whose units nobody knows here.
+    without_reader: BTreeSet<String>,
+    /// Units that are not transcribed, those that are and are not known to be closed, and paragraphs that nobody has looked at.
+    open: usize,
+    not_closed: usize,
+    prose: usize,
+    /// What runs say that do not pass, each with how many they are, the most first.
+    runs: Vec<(String, usize)>,
+    /// The suites and comparisons that its specs name and that are still to be built. What several subsystems have in one spec counts for each.
+    to_be_built: BTreeSet<String>,
+    /// The other tests, theorems and commands that are. They are shown, and are no part of what spec 006 calls complete.
+    others_to_be_built: BTreeSet<String>,
+}
+
+/// What runs for a subsystem say that do not pass, the most first: those that are as they are meant to be, or the others.
+fn not_passing(
+    row: &Row,
+    whose: &Whose,
+    specs: &BTreeMap<u16, Spec>,
+    suites: &[Expected],
+    is_meant: bool,
+) -> Vec<(String, usize)> {
+    let all = suites.iter().flat_map(|suite| suite.not_passing(whose, specs, is_meant));
+    let own = all.filter(|(subsystem, ..)| *subsystem == row.subsystem);
+    let mut runs: Vec<(String, usize)> = own.map(|(_, said, runs)| (said, runs)).collect();
+    runs.sort_by_key(|(said, runs)| (std::cmp::Reverse(*runs), said.clone()));
+    runs
+}
+
+impl Left {
+    fn of(
+        row: &Row,
+        counted: &Counted,
+        known: &Known,
+        specs: &BTreeMap<u16, Spec>,
+        suites: &[Expected],
+    ) -> Left {
+        let written: Vec<&texts::About> = row.specs.iter().filter_map(|spec| known.about.get(spec)).collect();
+        let missing = || written.iter().flat_map(|about| &about.missing);
+        let held = missing().filter(|name| known.whose.held.contains_key(*name));
+        let held = held.map(|name| format!("{name} (a private copy)"));
+        let own = |texts: &[Text], is_it: &dyn Fn(&Text) -> bool| -> BTreeSet<String> {
+            let own = texts.iter().filter(|text| text.subsystem == row.subsystem && is_it(text));
+            own.map(|text| text.name.clone()).collect()
+        };
+        let count = counted.count(|subsystem, _| subsystem == row.subsystem);
+        let runs = not_passing(row, &known.whose, specs, suites, false);
+        let plans = row.specs.iter().filter_map(|spec| specs.get(spec)).flat_map(|spec| &spec.rows);
+        let todo = plans.flat_map(|plan| {
+            let entries = plan.entries.iter().chain(&plan.explained);
+            entries.filter_map(move |entry| match entry {
+                Entry::Todo(what) => Some((what.clone(), is_a_comparison(what, plan))),
+                _ => None,
+            })
+        });
+        let (to_be_built, others): (Vec<_>, Vec<_>) = todo.partition(|(_, is_one)| *is_one);
+        let names = |all: Vec<(String, bool)>| all.into_iter().map(|(what, _)| what).collect();
+        Left {
+            subsystem: row.subsystem.clone(),
+            is_written: !written.is_empty(),
+            not_pinned: missing()
+                .filter(|name| known.whose.has_no_reason(name))
+                .cloned()
+                .chain(own(&known.gone, &|_| true))
+                .collect(),
+            without_reader: held
+                .chain(own(&known.there, &|text| counted.unread.contains(&text.name)))
+                .collect(),
+            open: count.units - count.left_out - count.transcribed,
+            not_closed: count.transcribed - count.closed,
+            prose: count.prose,
+            runs,
+            to_be_built: names(to_be_built),
+            others_to_be_built: names(others),
+        }
+    }
+
+    /// Whether nothing is left but what spec 006 does not ask for.
+    fn is_complete(&self) -> bool {
+        let (subsystem, others_to_be_built) = (self.subsystem.clone(), self.others_to_be_built.clone());
+        *self == Left { subsystem, is_written: true, others_to_be_built, ..Left::default() }
+    }
+
+    /// How much there is to do in its texts: what decides which one is nearest to complete. A subsystem whose spec is not written can have any
+    /// number of units.
+    fn distance(&self) -> (bool, usize) {
+        (!self.is_written, self.open + self.not_closed + self.prose)
+    }
+}
+
+/// The runs that do not pass and that nothing is left of, with what explains each: so that whoever reads that a subsystem is complete sees
+/// what it was excused.
+fn as_meant(subsystem: &str, runs: &[(String, usize)]) -> String {
+    let mut out = String::new();
+    if !runs.is_empty() {
+        let _ = writeln!(out, "\nWhat runs for {subsystem} say that do not pass and are not meant to:");
+    }
+    for (said, runs) in runs {
+        let _ = writeln!(out, "{:>8}  {said}", grouped(*runs));
+    }
+    out
+}
+
+/// What a verification plan has as a run of a suite, or as a comparison with something else. A comparison can be a test, and then the type of its
+/// row says so. Such a row can have other tests too, and nothing says which: all of them count.
+fn is_a_comparison(what: &str, plan: &specs::Row) -> bool {
+    let words =
+        ["suite ", "xtask differential", "xtask conformance", "xtask profiles", "xtask check-browser"];
+    words.iter().any(|start| what.starts_with(start)) || plan.is_differential && !what.starts_with("theorem ")
+}
+
+/// Whether each subsystem is complete, and what is left of it, the nearest to complete first; with `is_named`, also what the runs say that do
+/// not pass, and what is to be built.
+fn what_is_left(mut all: Vec<Left>, is_named: bool) -> String {
+    all.sort_by_key(Left::distance);
+    let complete = all.iter().filter(|left| left.is_complete()).count();
+    let mut out = format!(
+        "\n{complete} of {} subsystems are complete (spec 006, Milestones). What is left, the nearest first:\n\n",
+        all.len()
+    );
+    out.push_str("| Subsystem | Complete | Units open | Transcribed, not closed | Paragraphs not looked at | Texts not pinned | Texts without a reader | Runs that do not pass | Suites and comparisons to be built | Other checks to be built |\n|---|---|---|---|---|---|---|---|---|---|\n");
+    let mut more = String::new();
+    for left in all {
+        let name = &left.subsystem;
+        if !left.is_written {
+            let _ = writeln!(out, "| {name} | no: its spec is not written | | | | | | | | |");
+            continue;
+        }
+        let numbers = [
+            left.open,
+            left.not_closed,
+            left.prose,
+            left.not_pinned.len(),
+            left.without_reader.len(),
+            left.runs.iter().map(|(_, runs)| runs).sum(),
+            left.to_be_built.len(),
+            left.others_to_be_built.len(),
+        ];
+        let numbers = numbers.map(grouped).join(" | ");
+        let is_complete = if left.is_complete() { "**yes**" } else { "no" };
+        let _ = writeln!(out, "| {name} | {is_complete} | {numbers} |");
+        if !is_named {
+            continue;
+        }
+        if !left.runs.is_empty() {
+            let _ = writeln!(more, "\nWhat runs for {name} say that do not pass:");
+            for (said, runs) in &left.runs {
+                let _ = writeln!(more, "{:>8}  {said}", grouped(*runs));
+            }
+        }
+        for (what, names) in [
+            ("Texts that are not pinned", &left.not_pinned),
+            ("Texts without a reader", &left.without_reader),
+            ("Suites and comparisons to be built", &left.to_be_built),
+            ("Other tests, theorems and commands to be built", &left.others_to_be_built),
+        ] {
+            if !names.is_empty() {
+                let names: Vec<&str> = names.iter().map(String::as_str).collect();
+                let _ = writeln!(more, "\n{what}, for {name}: {}", names.join("; "));
+            }
+        }
+    }
+    out + &more
 }
 
 #[cfg(test)]
@@ -1437,6 +1769,11 @@ mod tests {
     fn units(lines: &str) -> Vec<Unit> {
         lines.lines().map(|line| serde_json::from_str(line).unwrap()).collect()
     }
+
+    /// The spec of `Words`, which has 002: its decision 3 leaves something out.
+    const SPEC_OF_WORDS: &str = "# Spec\n\n**Status**: Active | **Lane**: a\n\n- **FR1 — A.** A MUST b.\n\n\
+        ## Verification plan\n\n| FR | Verification | Type |\n|---|---|---|\n| FR1 | PLAN | unit |\n\n\
+        ## Decision log\n\n### DEC-3 — What is left out\n\nEd448.\n\n### DEC-4 — What is taken\n\nEd25519.\n";
 
     /// Two texts: of `one` all calls are known, and `two` says of none what it calls.
     const LINES: &str = r#"{"text":"one","unit":"3.1","kind":"algorithm","waits":[],"uses":["3.2","4"]}
@@ -1752,6 +2089,203 @@ mod tests {
         assert!(shown.contains("\n       1  spec 001 DEC-3\n"), "{shown}");
     }
 
+    /// spec 004 FR25, spec 006 FR1, FR13: a subsystem is complete when nothing of its texts and of its suites is left, and what is left is shown with
+    /// the nearest to complete first. A run that a decision explains is not left, and neither is a known disagreement.
+    #[test]
+    fn a_subsystem_is_complete_when_nothing_is_left() {
+        let cause = |status, why: &str, explained: Option<&str>| Cause {
+            status,
+            why: why.to_string(),
+            explained: explained.map(str::to_string),
+        };
+        let suite = |subsystem: &str, causes: Vec<Cause>| {
+            let reason = |cause| Reason { cause, runs: 3, test: "a".to_string() };
+            let said = Summary { reasons: causes.into_iter().map(reason).collect(), ..Summary::default() };
+            Expected { name: format!("{subsystem}/a"), subsystem: subsystem.to_string(), said: Ok(said) }
+        };
+        // `Words` has the text `two` for itself, all of which is done here but for what each case says.
+        let whose = |held: &[&str]| Whose {
+            held: held.iter().map(|name| (name.to_string(), "all of it".to_string())).collect(),
+            not_pinned: [("ISO 9".to_string(), "sold".to_string())].into(),
+            ..Whose::default()
+        };
+        let of = |unit_c: &str, missing: &[&str], causes: Vec<Cause>, plan: &str| {
+            let done = LINES.replace(r#""waits":["a table"]}"#, r#""waits":[],"uses":["b"]}"#);
+            let done = done.replace(r#""kind":"data","waits":[]}"#, r#""kind":"data","waits":[],"uses":[]}"#);
+            let done = done.replace(r#","subsystem":"Words""#, "");
+            let done = done.replace(r#""kind":"prose","waits":["somebody to look at it"]}"#, unit_c);
+            let texts = vec![text("one", "Shapes"), text("two", "Words")];
+            let counted = Counted::new(rows(), units(&done), &texts, &Whose::default()).unwrap();
+            let row = rows().into_iter().find(|row| row.subsystem == "Words").unwrap();
+            let number = *row.specs.first().unwrap();
+            let about = texts::About {
+                has_scope: true,
+                inputs: BTreeSet::new(),
+                missing: missing.iter().map(|name| name.to_string()).collect(),
+            };
+            let known = Known {
+                tree: Tree::default(),
+                rows: rows(),
+                versions: changed(&[]).1,
+                about: [(number, about)].into(),
+                whose: whose(&["ISO 3"]),
+                there: texts,
+                gone: Vec::new(),
+            };
+            let path = format!("specs/{number:03}-a/spec.md");
+            let (plan, level) = plan.split_once(" | ").unwrap_or((plan, "unit"));
+            let spec = SPEC_OF_WORDS.replace("PLAN | unit", &format!("{plan} | {level}"));
+            let (specs, _) = specs::read(&Tree::of(&[(&path, &spec)]));
+            Left::of(
+                &row,
+                &counted,
+                &known,
+                &specs,
+                &[suite("Words", causes), suite("Shapes", vec![cause(Status::Fail, "x", None)])],
+            )
+        };
+        let done = r#""kind":"prose","waits":[],"uses":[]}"#;
+        // Some of these are not there, and `spec-check` reads this file too.
+        let by = |what: &str| {
+            cause(Status::Skip, "unsupported: Ed448", Some(what.replace('§', "spec")).as_deref())
+        };
+        let complete = of(done, &[], Vec::new(), "`xtask coverage`");
+        assert!(complete.is_complete(), "{complete:?}");
+        let explained = vec![
+            by("§ 002 DEC-3"),
+            cause(Status::Skip, "decorators is a proposal", Some(NO_EDITION)),
+            cause(Status::Skip, "it is the license", Some(NO_TEST)),
+            cause(Status::Fail, "another answer", Some("docs/disagreements.md")),
+        ];
+        assert!(of(done, &[], explained.clone(), "`TODO theorem A.b`").is_complete());
+        // They are shown with what explains them, apart from those that are left.
+        let (specs, _) = specs::read(&Tree::of(&[("specs/002-a/spec.md", SPEC_OF_WORDS)]));
+        let row = rows().into_iter().find(|row| row.subsystem == "Words").unwrap();
+        let all = [suite("Words", [explained, vec![cause(Status::Fail, "x", None)]].concat())];
+        let runs = |is_meant| not_passing(&row, &Whose::default(), &specs, &all, is_meant);
+        assert_eq!(runs(false), [("Words/a, fail: x".to_string(), 3)]);
+        assert_eq!(as_meant("Words", &[]), "");
+        assert_eq!(
+            as_meant("Words", &runs(true)),
+            "\nWhat runs for Words say that do not pass and are not meant to:\n       \
+             3  Words/a, fail (docs/disagreements.md): another answer\n       \
+             3  Words/a, skip (no test): it is the license\n       \
+             3  Words/a, skip (spec 002 DEC-3): unsupported: Ed448\n       \
+             3  Words/a, skip (spec 004 FR16): decorators is a proposal\n"
+        );
+        for (left, what) in [
+            (of(r#""kind":"prose","waits":["somebody to look at it"]}"#, &[], Vec::new(), ""), "a paragraph"),
+            (of(r#""kind":"prose","waits":["a second reader"]}"#, &[], Vec::new(), ""), "a unit read once"),
+            (of(r#""kind":"prose","waits":[],"uses":["d"]}"#, &[], Vec::new(), ""), "one that is not closed"),
+            (of(done, &["ISO 1"], Vec::new(), ""), "a text that nobody has pinned"),
+            (of(done, &[], vec![cause(Status::Skip, "unsupported: Ed448", None)], ""), "unsupported"),
+            (
+                of(done, &[], vec![cause(Status::Skip, "Ed448 (its spec's DEC-3)", None)], ""),
+                "only its words",
+            ),
+            (of(done, &[], vec![cause(Status::Skip, "no edition has it", None)], ""), "only its words"),
+            (of(done, &[], vec![by("§ 002 DEC-4")], ""), "a decision that leaves nothing out"),
+            (of(done, &[], vec![by("§ 002 FR1")], ""), "a requirement that leaves nothing out"),
+            (of(done, &[], vec![by("§ 002 DEC-33")], ""), "one that is not there"),
+            (of(done, &[], vec![by("§ 999 DEC-3")], ""), "of a spec that is not there"),
+            (of(done, &[], vec![by("§ 002")], ""), "a spec, and nothing in it"),
+            (of(done, &[], vec![cause(Status::Timeout, "out of steps", None)], ""), "a timeout"),
+            (of(done, &[], vec![cause(Status::Fail, "x", Some("docs/open-points.md"))], ""), "an open point"),
+            (of(done, &[], Vec::new(), "`TODO suite words/a`"), "a suite to be built"),
+            (of(done, &[], Vec::new(), "`TODO words_match` | differential"), "a comparison that is a test"),
+        ] {
+            assert!(!left.is_complete(), "{what}: {left:?}");
+        }
+        // Spec 006 does not ask for other tests and theorems, which are only shown.
+        for plan in ["`TODO words_cases`", "`TODO theorem A.b` | proof, differential"] {
+            let left = of(done, &[], Vec::new(), plan);
+            assert!(left.is_complete() && left.others_to_be_built.len() == 1, "{plan}: {left:?}");
+        }
+        // What is not pinned on purpose is not left; what somebody holds a private copy of is.
+        assert!(of(done, &["ISO 9"], Vec::new(), "").is_complete());
+        let held = of(done, &["ISO 3"], Vec::new(), "");
+        assert!(!held.is_complete() && held.not_pinned.is_empty(), "{held:?}");
+        assert_eq!(held.without_reader, ["ISO 3 (a private copy)".to_string()].into());
+        // A text without a reader is named, although its sections are open units too.
+        let unread = of(r#""waits":["a reader"]}"#, &[], Vec::new(), "");
+        assert_eq!((unread.open, unread.without_reader), (1, ["two".to_string()].into()));
+        let far = Left { open: 7, ..complete.clone() };
+        let near = Left { prose: 1, runs: vec![("words/a, fail: x".into(), 3)], ..complete.clone() };
+        let shown = what_is_left(vec![Left::default(), far, near, complete], true);
+        let lines: Vec<&str> = shown.lines().filter(|line| line.starts_with("| ")).skip(1).collect();
+        assert_eq!(
+            lines,
+            [
+                "| Words | **yes** | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |",
+                "| Words | no | 0 | 0 | 1 | 0 | 0 | 3 | 0 | 0 |",
+                "| Words | no | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |",
+                "|  | no: its spec is not written | | | | | | | | |",
+            ]
+        );
+        assert!(
+            shown.starts_with("\n1 of 4 subsystems are complete")
+                && shown.contains("\n       3  words/a, fail: x\n"),
+            "{shown}"
+        );
+    }
+
+    /// spec 004 FR25: units of a text can be for another subsystem than the text's own: the frames that a document on a compression defines are
+    /// the network's. A unit that the text does not have, and one that is the text's own subsystem's anyway, are refused.
+    #[test]
+    fn units_are_for_the_subsystem_that_is_named() {
+        let texts = [text("one", "Shapes"), text("two", "Words")];
+        let count = |named: &[(&str, &str, &[&str])]| {
+            let mut whose = Whose::default();
+            for (subsystem, text, units) in named {
+                let units = units.iter().map(|unit| unit.to_string()).collect();
+                whose.units.entry(subsystem.to_string()).or_default().insert(text.to_string(), units);
+            }
+            Counted::new(rows(), units(LINES), &texts, &whose)
+        };
+        let of = |counted: &Counted, subsystem: &str| -> Vec<String> {
+            let own = counted.units.iter().filter(|(of, _)| of == subsystem);
+            own.map(|(_, unit)| format!("{} {}", unit.text, unit.unit)).collect()
+        };
+        let before = count(&[]).unwrap();
+        let after = count(&[("Words", "one", &["3.1", "3.2"])]).unwrap();
+        assert!(of(&before, "Shapes").contains(&"one 3.1".to_string()));
+        assert_eq!(of(&after, "Shapes").len() + 2, of(&before, "Shapes").len());
+        assert!(["one 3.1", "one 3.2"].iter().all(|unit| of(&after, "Words").contains(&unit.to_string())));
+        for wrong in [
+            &[("Words", "one", &["3.1", "77"][..])][..],
+            &[("Shapes", "one", &["3.1"])],
+            &[("Words", "one", &["3.1", "3.1"])],
+            &[("Words", "three", &["1"])],
+            &[("Numbers", "one", &["3.1"])],
+        ] {
+            assert!(count(wrong).is_err(), "{wrong:?}");
+        }
+    }
+
+    /// spec 004 FR25: runs of a suite can be for another subsystem than the suite's own, by what they say: Temporal's in test262.
+    #[test]
+    fn runs_are_for_the_subsystem_that_they_need() {
+        let says = |why: &str| Cause { status: Status::Skip, why: why.to_string(), explained: None };
+        let reason = |why: &str, runs| Reason { cause: says(why), runs, test: "a".to_string() };
+        let said =
+            Summary { reasons: vec![reason("x is in es2027", 5), reason("a line", 2)], ..Summary::default() };
+        let all = [Expected { name: "test262".into(), subsystem: "Shapes".into(), said: Ok(said) }];
+        let whose = |runs: &str, subsystem: &str| Whose {
+            runs: [(runs.to_string(), subsystem.to_string())].into(),
+            ..Whose::default()
+        };
+        let own = whose("test262: x is in es2027", "Words");
+        assert!(own.check_runs(&rows(), &all).is_ok());
+        let of = |is_meant| -> Vec<(&str, usize)> {
+            let all = all[0].not_passing(&own, &BTreeMap::new(), is_meant).into_iter();
+            all.map(|(subsystem, _, runs)| (subsystem, runs)).collect()
+        };
+        assert_eq!((of(false), of(true)), (vec![("Words", 5), ("Shapes", 2)], vec![]));
+        // What no run says any more, and what the map does not have.
+        assert!(whose("test262: x is in es2028", "Words").check_runs(&rows(), &all).is_err());
+        assert!(whose("test262: x is in es2027", "Numbers").check_runs(&rows(), &all).is_err());
+    }
+
     /// spec 004 FR25: whose a text is comes from the Scopes, and a file says it only where several name it or none does. One that nobody
     /// answers for is refused, so that none is forgotten.
     #[test]
@@ -1869,6 +2403,14 @@ mod tests {
         let shown = not_pinned(&rows(), &about, &whose, &[]);
         assert!(
             shown.contains("- Shapes, 1: RFC 1\n") && shown.ends_with("why:\n- ISO 2: sold\n"),
+            "{shown}"
+        );
+        // One that somebody has bought is to be done, and nobody can fetch it.
+        whose.not_pinned.clear();
+        whose.held.insert("ISO 2".to_string(), "all of it".to_string());
+        let shown = not_pinned(&rows(), &about, &whose, &[]);
+        assert!(
+            shown.contains("- Shapes, 1: RFC 1\n") && shown.ends_with("counts yet:\n- ISO 2: all of it\n"),
             "{shown}"
         );
     }

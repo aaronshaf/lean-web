@@ -3,13 +3,14 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, bail};
+use conformance::Cause;
 
 /// What becomes of a file.
 pub enum Use<R> {
     /// It has cases, which this reads.
     Read(R),
-    /// It is left out, for this reason.
-    LeftOut(&'static str),
+    /// It is left out, for this reason, by what is named: a decision, or `NO_TEST`. Without a name it is not there yet.
+    LeftOut(&'static str, Option<&'static str>),
 }
 
 /// A file of an input that is read.
@@ -23,7 +24,7 @@ pub struct Found<R> {
 /// The files of an input, by what becomes of them.
 pub struct Sorted<R> {
     pub read: Vec<Found<R>>,
-    pub left_out: Vec<(String, String)>,
+    pub left_out: Vec<(String, Cause)>,
 }
 
 /// Every file below a directory, sorted by `what`. A file of which `what` says nothing is an error.
@@ -32,7 +33,7 @@ pub fn sort<R>(root: &Path, what: impl Fn(&str) -> Option<Use<R>>) -> Result<Sor
     for (name, path) in below(root)? {
         match what(&name) {
             Some(Use::Read(reader)) => sorted.read.push(Found { path, name, reader }),
-            Some(Use::LeftOut(why)) => sorted.left_out.push((name, why.to_string())),
+            Some(Use::LeftOut(why, by)) => sorted.left_out.push((name, Cause::left_out(why, by))),
             None => bail!("{name} is neither read nor on the list of what is left out"),
         }
     }
@@ -62,6 +63,8 @@ fn below(root: &Path) -> Result<Vec<(String, PathBuf)>> {
 
 #[cfg(test)]
 mod tests {
+    use conformance::NO_TEST;
+
     use super::*;
 
     /// spec 063 FR6: a file of a suite that nobody reads needs a reason, and one that nobody knows is an error.
@@ -74,13 +77,14 @@ mod tests {
         }
         let what = |name: &str| match name {
             _ if name.ends_with(".rsp") => Some(Use::Read(name.len())),
-            "aes/readme.txt" => Some(Use::LeftOut("it is no vector")),
+            "aes/readme.txt" => Some(Use::LeftOut("it is no vector", Some(NO_TEST))),
             _ => None,
         };
         let sorted = sort(&root, what).unwrap();
         let read: Vec<_> = sorted.read.iter().map(|file| (file.name.as_str(), file.reader)).collect();
         assert_eq!(read, [("aes/new/CBC.rsp", 15), ("sha.rsp", 7)]);
-        assert_eq!(sorted.left_out, [("aes/readme.txt".to_string(), "it is no vector".to_string())]);
+        let left_out = Cause::left_out("it is no vector", Some("no test"));
+        assert_eq!(sorted.left_out, [("aes/readme.txt".to_string(), left_out)]);
         std::fs::write(root.join("aes/more.txt"), "").unwrap();
         let why = sort(&root, what).err().unwrap().to_string();
         std::fs::remove_dir_all(&root).unwrap();

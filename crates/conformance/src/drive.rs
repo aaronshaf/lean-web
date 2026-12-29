@@ -14,6 +14,7 @@ use crate::expectations::{Cause, Expectations, Key, is_in, show_key};
 use crate::judge::{Status, Verdict};
 use crate::log::{Going, Log, Logged, Ran};
 use crate::runner::{Limits, Program, Worker};
+use crate::runs::Mode;
 
 /// What makes a suite.
 pub trait Runs: Sync {
@@ -44,7 +45,7 @@ pub trait Runs: Sync {
 /// What to run, in the order in which it is best run.
 pub struct Plan<R> {
     pub runs: Vec<(Key, R)>,
-    pub skipped: BTreeMap<String, String>,
+    pub skipped: BTreeMap<String, Cause>,
 }
 
 /// How a run ended.
@@ -111,19 +112,25 @@ pub struct Summary {
     pub reasons: Vec<Reason>,
 }
 
-/// How the runs of a suite end by what is expected of them, without running any. A directory on the skip list counts for the tests
-/// that it has.
-pub fn expected<S: Runs>(suite: &S, expectations: &Path, set: &str) -> Result<BTreeMap<Status, usize>> {
+/// How the runs of a suite end by what is expected of them, without running any, with what those that do not pass say. A test on the skip list
+/// counts as one run, with the reason that is there.
+pub fn expected<S: Runs>(suite: &S, expectations: &Path, set: &str) -> Result<Summary> {
     let file = expectations.join(format!("{set}.txt"));
     let text = std::fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
     let expected = Expectations::read(&text).with_context(|| format!("reading {}", file.display()))?;
     let Plan { runs, skipped } = suite.plan(&expected.slices.iter().cloned().collect::<Vec<_>>())?;
-    let of_runs = runs.iter().map(|(key, _)| expected.of(key).map_or(Status::Pass, |cause| cause.status));
-    let mut counts = count(of_runs);
-    if !skipped.is_empty() {
-        *counts.entry(Status::Skip).or_default() += skipped.len();
+    let skipped: Vec<(Key, Cause)> =
+        skipped.into_iter().map(|(test, cause)| ((test, Mode::Only), cause)).collect();
+    let listed = runs.iter().filter_map(|(key, _)| Some((key, expected.of(key)?)));
+    let listed = listed.filter(|(_, cause)| cause.status != Status::Pass);
+    let all = listed.chain(skipped.iter().map(|(key, cause)| (key, cause)));
+    let all: Vec<(&Key, &Cause)> = all.collect();
+    let mut counts = count(all.iter().map(|(_, cause)| cause.status));
+    let passing = runs.len() + skipped.len() - all.len();
+    if passing > 0 {
+        counts.insert(Status::Pass, passing);
     }
-    Ok(counts)
+    Ok(Summary { counts, reasons: reasons(all), ..Summary::default() })
 }
 
 /// Runs that say the same.
@@ -225,10 +232,11 @@ pub fn drive<S: Runs>(suite: &S, options: &Options) -> Result<Summary> {
             }
         );
     }
-    let mut not_run: BTreeMap<&str, usize> = BTreeMap::new();
-    skipped.values().for_each(|why| *not_run.entry(why).or_default() += 1);
-    for (why, tests) in not_run {
-        println!("  on the skip list: {tests} tests: {why}");
+    let mut not_run: BTreeMap<&Cause, usize> = BTreeMap::new();
+    skipped.values().for_each(|cause| *not_run.entry(cause).or_default() += 1);
+    for (Cause { why, explained, .. }, tests) in not_run {
+        let by = explained.as_ref().map_or(String::new(), |by| format!(" ({by})"));
+        println!("  on the skip list: {tests} tests: {why}{by}");
     }
     if log.ran.left > 0 {
         println!(

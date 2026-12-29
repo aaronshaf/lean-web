@@ -2,13 +2,12 @@
 //! The suites are in `crates/conformance`; this file gives them the version set's inputs, the built
 //! runner and the limits.
 
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{
-    Budget, Budgets, Expectations, Limits, Long, Occasion, Options, Program, Status, Summary, Test262,
+    Budget, Budgets, Expectations, Limits, Long, Occasion, Options, Program, Summary, Test262,
 };
 use versions::{VersionSet, Versions};
 
@@ -177,7 +176,7 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
 }
 
 /// How the runs of test262 end by what is expected of them: nothing is run.
-pub fn expected(repo: &Repo, set: VersionSet<'_>) -> Result<BTreeMap<Status, usize>> {
+pub fn expected(repo: &Repo, set: VersionSet<'_>) -> Result<Summary> {
     let (suite, expectations) = of_test262(repo, set)?;
     conformance::expected(&suite, &expectations, set.name)
 }

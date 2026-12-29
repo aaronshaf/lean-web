@@ -171,7 +171,7 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `review: milestone exit criteria checked by their commands`; `review: each agent has one subsystem in flight and takes it to complete (the map); no lane holds back work for its milestone's number, and none starts M5 to M8 or M24 early`; `xtask coverage --check` (spec 004 FR25) | review, integration |
+| FR1 | `review: milestone exit criteria checked by their commands`; `review: each agent has one subsystem in flight and takes it to complete (the map); no lane holds back work for its milestone's number, and none starts M5 to M8 or M24 early`; `xtask coverage` (whether each row of the map is complete), `xtask coverage --check` (spec 004 FR25) | review, integration |
 | FR2 | `TODO xtask owners --check` (every directory listed in `OWNERS.toml`, generated from this spec) | integration |
 | FR3 | `xtask spec-check` (a lane's spec has `plan.md` once a test protects it) | integration |
 | FR4 | `review` | review |
@@ -183,7 +183,7 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 | FR10 | `review: every commit on main was landed by the coordinator` | review |
 | FR11 | `what_lands_was_read` (with `Read-by:`, spec 002 FR11); `review: hand-offs moved to the backup after 30 minutes, corrected texts confirmed` | unit, review |
 | FR12 | `review: each spec's audit commit, read` | review |
-| FR13 | `review: the map names every subsystem of spec 001 FR10 items 1 to 4 and changes with each assignment`; `the_map_is_read`; `xtask coverage` (spec 004 FR25); `coverage_prints_every_subsystem_of_the_map`; `review: each status gives every row` | review, unit |
+| FR13 | `review: the map names every subsystem of spec 001 FR10 items 1 to 4 and changes with each assignment`; `the_map_is_read`; `xtask coverage` (spec 004 FR25); `coverage_prints_every_subsystem_of_the_map`, `a_subsystem_is_complete_when_nothing_is_left`; `review: each status gives every row` | review, unit |
 
 ## Decision log
 

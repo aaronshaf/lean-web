@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use anyhow::{Context as _, Result, anyhow, ensure};
-use conformance::{Case, Inputs, Suite, Verdict};
+use conformance::{Case, Cause, Inputs, NO_TEST, Suite, Verdict};
 use serde_json::{Value, json};
 
 use crate::case::{Format, Hex, crc32, read_hex};
@@ -58,7 +58,7 @@ impl Suite for Vectors {
         }
     }
 
-    fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, String)>> {
+    fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, Cause)>> {
         let mut left_out = infcover(&read(&inputs.directory("zlib")?.join("test/infcover.c"))?)?.left_out;
         left_out.extend(golden::left_out(inputs.directory("zstd")?)?);
         Ok(left_out)
@@ -87,7 +87,7 @@ fn id(file: &str, number: usize, about: &str) -> String {
 
 struct Infcover {
     cases: Vec<Case>,
-    left_out: Vec<(String, String)>,
+    left_out: Vec<(String, Cause)>,
 }
 
 /// What the pinned reference decoder makes of a stream, when nothing else says it: zlib's tests have some of which they say
@@ -141,7 +141,7 @@ fn infcover(source: &str) -> Result<Infcover> {
                 "15" | "47" | "0" | "8" => Format::Zlib,
                 "1" => {
                     let why = "is about what zlib takes for a window parameter, and has no stream";
-                    found.left_out.push((id, why.to_string()));
+                    found.left_out.push((id, Cause::left_out(why, Some(NO_TEST))));
                     continue;
                 }
                 _ => anyhow::bail!("`{window}` is no window of a call of inf"),

@@ -2,7 +2,7 @@
 //! the answers of one algorithm.
 
 use anyhow::{Context as _, Result, bail, ensure};
-use conformance::{Case, Inputs, Suite, Verdict};
+use conformance::{Case, Cause, Inputs, NO_TEST, Suite, Verdict};
 use serde_json::{Value, json};
 
 use crate::cavp::{even, number as canonical};
@@ -66,12 +66,12 @@ fn algorithm(name: &str) -> Option<&str> {
 fn what(name: &str) -> Option<Use<Reader>> {
     let Some(algorithm) = algorithm(name) else {
         return (name == "README.md")
-            .then_some(Use::LeftOut("it says what the files are, and has the license"));
+            .then_some(Use::LeftOut("it says what the files are, and has the license", Some(NO_TEST)));
     };
     if let Some((_, reader)) = READ.iter().find(|(name, _)| *name == algorithm) {
         return Some(Use::Read(*reader));
     }
-    NOT_YET.iter().find(|(start, _)| algorithm.starts_with(start)).map(|(_, why)| Use::LeftOut(why))
+    NOT_YET.iter().find(|(start, _)| algorithm.starts_with(start)).map(|(_, why)| Use::LeftOut(why, None))
 }
 
 fn sorted(inputs: &Inputs) -> Result<Sorted<Reader>> {
@@ -96,7 +96,7 @@ impl Suite for Acvp {
         judge(&case.expected, answer)
     }
 
-    fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, String)>> {
+    fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, Cause)>> {
         Ok(sorted(inputs)?.left_out)
     }
 }
@@ -510,7 +510,7 @@ mod tests {
     fn a_file_of_an_unknown_algorithm_stops_the_suite() {
         let of = |algorithm: &str| what(&format!("gen-val/json-files/{algorithm}/internalProjection.json"));
         assert!(matches!(of("ACVP-AES-CTR-1.0"), Some(Use::Read(_))));
-        assert!(matches!(of("KMAC-128-1.0"), Some(Use::LeftOut(_))));
+        assert!(matches!(of("KMAC-128-1.0"), Some(Use::LeftOut(_, None))));
         assert!(of("ACVP-AES-CTR-2.0").is_none());
         assert!(what("gen-val/json-files/ACVP-AES-CTR-1.0/prompt.json").is_none());
     }

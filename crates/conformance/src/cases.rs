@@ -25,7 +25,7 @@ use serde_json::Value;
 
 use crate::budget::Occasion;
 use crate::drive::{Ended, Options, Plan, Runs, Summary, drive, expected};
-use crate::expectations::is_in;
+use crate::expectations::{Cause, is_in};
 use crate::judge::{Status, Verdict, without_answer};
 use crate::runner::{Limits, Outcome, Program, Worker, excerpt};
 use crate::runs::Mode;
@@ -51,8 +51,8 @@ pub trait Suite: Sync {
     /// not there yet is skipped, and one that stops at a limit is a timeout (spec 004 FR4, FR17).
     fn judge(&self, case: &Case, answer: &Value) -> Verdict;
 
-    /// What is in the inputs and is no case, each with why (spec 002 FR13).
-    fn left_out(&self, _inputs: &Inputs) -> Result<Vec<(String, String)>> {
+    /// What is in the inputs and is no case, each with why (spec 002 FR13): `Cause::left_out`.
+    fn left_out(&self, _inputs: &Inputs) -> Result<Vec<(String, Cause)>> {
         Ok(Vec::new())
     }
 }
@@ -119,7 +119,7 @@ struct Loaded<'a> {
     /// The suite's name on the command line, with the sub-project's.
     name: String,
     cases: Vec<Case>,
-    left_out: Vec<(String, String)>,
+    left_out: Vec<(String, Cause)>,
 }
 
 impl<'a> Loaded<'a> {
@@ -273,9 +273,7 @@ fn run(suites: &[&dyn Suite], arguments: impl Iterator<Item = String>) -> Result
     }
     let suite = Loaded::load(suite, name, &inputs)?;
     let summary = match is_counted {
-        true => {
-            Summary { counts: expected(&suite, &options.expectations, &options.set)?, ..Summary::default() }
-        }
+        true => expected(&suite, &options.expectations, &options.set)?,
         false => drive(&suite, &options)?,
     };
     if let Some(file) = summary_file {
@@ -290,6 +288,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::expectations::NO_EDITION;
 
     /// Cases whose names say what the program answers.
     struct Demo(&'static [&'static str]);
@@ -315,8 +314,8 @@ mod tests {
             }
         }
 
-        fn left_out(&self, _: &Inputs) -> Result<Vec<(String, String)>> {
-            Ok(vec![("old.txt".into(), "of a withdrawn standard".into())])
+        fn left_out(&self, _: &Inputs) -> Result<Vec<(String, Cause)>> {
+            Ok(vec![("old.txt".into(), Cause::left_out("of a withdrawn standard", Some(NO_EDITION)))])
         }
     }
 

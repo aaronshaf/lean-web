@@ -2,11 +2,11 @@
 //! of its sub-project, whose `Cargo.toml` says what this file needs to run it (`conformance::Suite`), so that a new
 //! suite changes nothing outside of its folder but the inputs and the executables that it adds.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::process::Command;
 
 use anyhow::{Context as _, Result, ensure};
-use conformance::{Occasion, Status, Summary};
+use conformance::{Occasion, Summary};
 use versions::{VersionSet, Versions};
 
 use crate::cli::Verdict;
@@ -227,10 +227,10 @@ impl OwnSuite {
     }
 
     /// How its cases end by what is expected of them: nothing is run.
-    pub fn expected(&self, repo: &Repo, set: VersionSet<'_>) -> Result<BTreeMap<Status, usize>> {
+    pub fn expected(&self, repo: &Repo, set: VersionSet<'_>) -> Result<Summary> {
         let mut command = self.command(repo, set)?;
         command.arg("--expected");
-        Ok(self.summary(repo, command, set.name)?.counts)
+        self.summary(repo, command, set.name)
     }
 
     /// The call of its crate, with what it reads.

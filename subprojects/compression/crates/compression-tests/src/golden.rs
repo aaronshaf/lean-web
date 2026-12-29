@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use anyhow::{Context as _, Result, ensure};
-use conformance::Case;
+use conformance::{Case, Cause, NO_EDITION};
 use serde_json::{Value, json};
 
 use crate::case::{Format, Hex, read_hex};
@@ -63,11 +63,11 @@ pub fn cases(zstd: &Path, node: &mut Node) -> Result<Vec<Case>> {
 }
 
 /// What is not there, with the reason.
-pub fn left_out(zstd: &Path) -> Result<Vec<(String, String)>> {
+pub fn left_out(zstd: &Path) -> Result<Vec<(String, Cause)>> {
     let examples = examples(&read(&zstd.join("doc/decompressor_errata.md"))?)?;
     let magicless = examples.iter().filter(|example| example.title == MAGICLESS);
-    let why = "is a frame without a magic number, which spec 062 FR1 leaves out";
-    Ok(magicless.map(|example| (example.id("errata"), why.to_string())).collect())
+    let cause = Cause::left_out("is a frame without a magic number (spec 062 FR1)", Some(NO_EDITION));
+    Ok(magicless.map(|example| (example.id("errata"), cause.clone())).collect())
 }
 
 /// The files of a directory, by their names, but for those that are for git.

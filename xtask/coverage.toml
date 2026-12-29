@@ -92,7 +92,7 @@
     "unicode-standard",
     "uts10",
 ]
-"Compression" = ["rfc7692", "rfc9842", "xxhash"]
+"Compression" = ["rfc7692", "xxhash"]
 "Cryptography" = [
     "chromium-root-store",
     "hpke-pq",
@@ -169,6 +169,7 @@
     "rfc9113",
     "rfc9114",
     "rfc9429",
+    "rfc9842",
 ]
 
 # Inputs that are no texts of their own, each with why.
@@ -217,12 +218,40 @@ zstd = "test vectors, and a library to compare with"
 # Texts that are not pinned on purpose, by their titles, each with why.
 [not-pinned]
 "CSS Scoping Module Level 1" = "it went into CSS Shadow 1"
-"ISO 21496-1" = "sold"
 "ISO/IEC 10118-3" = "sold"
-"ISO/IEC 18181-1" = "sold"
-"ISO/IEC 23001-7" = "sold"
-"ISO/IEC 23008-12" = "sold"
+"ISO/IEC 18181-4" = "sold: it is JPEG XL's reference software, whose source is public"
+"ISO/IEC 23003-3" = "spec 068: xHE-AAC is left out, since no browser profile decodes it in the browser itself"
+"ISO/IEC 23003-4" = "spec 068: xHE-AAC is left out, since no browser profile decodes it in the browser itself"
 "UTS #37" = "spec 061 FR18: fonts have ideographic variation sequences in their own tables"
 "UTS #39" = "spec 061 FR18: spoofing belongs to a browser's own interface and not to a page"
 "UTS #58" = "spec 061 FR18: finding links belongs to a browser's own interface and not to a page"
 "Worklets Level 1" = "its authors retired it: HTML has worklets"
+
+# Texts that are sold and of which there is a private copy, by the title that a Scope gives them, each with what is read of it. Nobody can
+# fetch them, so they are not pinned; they are read outside of the repository and cited by clause, and their units are to be done like all others.
+[held]
+"ISO 21496-1" = "gain maps (spec 066)"
+"ISO/IEC 13818-7" = "MPEG-2 AAC with its corrigenda (spec 068 FR13)"
+"ISO/IEC 14496-1" = "the descriptors in `esds` (spec 068 FR1)"
+"ISO/IEC 14496-12" = "ISOBMFF (spec 066, spec 068 FR1)"
+"ISO/IEC 14496-14" = "MP4 (spec 068 FR1)"
+"ISO/IEC 14496-15" = "NAL units in MP4 (spec 068 FR1)"
+"ISO/IEC 14496-22" = "Open Font Format, for what OpenType's pages leave out (spec 064)"
+"ISO/IEC 14496-3" = "AAC (spec 068 FR13)"
+"ISO/IEC 18181-1" = "JPEG XL's codestream (spec 066 FR16)"
+"ISO/IEC 18181-2" = "JPEG XL's file format (spec 066 FR16)"
+"ISO/IEC 18181-3" = "JPEG XL's conformance (spec 066 FR16)"
+"ISO/IEC 23000-22" = "MIAF (spec 066)"
+"ISO/IEC 23001-7" = "common encryption (spec 063, spec 068)"
+"ISO/IEC 23008-12" = "HEIF with its amendments (spec 066)"
+
+# Runs of a suite that are for another subsystem than the suite's own, by what they say: `<suite>: <reason>`.
+[runs]
+"test262: Temporal is in es2027" = "Temporal"
+
+# Units of a text that are for another subsystem than the text's own.
+[units."Compression"]
+rfc9842 = ["4", "5"]
+
+[units."Network protocols"]
+rfc7692 = ["1", "2", "3", "4", "5", "5.1", "5.2", "6", "6.1", "6.2", "7.3", "8", "9.1", "9.2"]

@@ -40,6 +40,8 @@ pub struct Row {
     /// What the explanations name with a word before it: a theorem, a suite, a command, or what is to be built. What
     /// explains something that is to be built is not here.
     pub explained: Vec<Entry>,
+    /// Whether something here is held to what somebody else's program does.
+    pub is_differential: bool,
     pub line: usize,
 }
 
@@ -342,7 +344,8 @@ impl Reader<'_> {
         if verification.matches('`').count() % 2 == 1 {
             self.find(n, format!("FR{number}: a backtick is not closed"));
         }
-        spec.rows.push(Row { requirement: number, entries, explained, line: n });
+        let is_differential = levels.split(", ").any(|level| level == "differential");
+        spec.rows.push(Row { requirement: number, entries, explained, is_differential, line: n });
     }
 
     /// The verification plan has one row per requirement, and review entries only where they count.

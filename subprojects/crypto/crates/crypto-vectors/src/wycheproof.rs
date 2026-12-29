@@ -1,7 +1,7 @@
 //! Project Wycheproof's vectors.
 
 use anyhow::{Context as _, Result, bail, ensure};
-use conformance::{Case, Inputs, Suite, Verdict};
+use conformance::{Case, Cause, Inputs, NO_TEST, Suite, Verdict};
 use serde_json::{Value, json};
 
 use crate::files::{self, Sorted, Use};
@@ -63,7 +63,6 @@ const NOT_YET: &[(&str, &str)] = &[
     ("ecdsa_secp256r1", "signatures in DER are not there yet (spec 063 FR8)"),
     ("ecdsa_secp384r1", "signatures in DER are not there yet (spec 063 FR8)"),
     ("ecdsa_secp521r1", "signatures in DER are not there yet (spec 063 FR8)"),
-    ("ed25519_to_x25519", "nothing in scope reaches the algorithm (spec 063 DEC-3)"),
     ("ed448", "Ed448 is not there yet"),
     ("x25519_", "the formats of keys are not there yet"),
     ("x448", "X448 is not there yet"),
@@ -100,6 +99,7 @@ const NOT_YET: &[(&str, &str)] = &[
 
 /// The files whose algorithms nothing in scope reaches (spec 063 DEC-3).
 const LEFT_OUT: &[&str] = &[
+    "ed25519_to_x25519",
     "a128cbc_hs256",
     "a192cbc_hs384",
     "a256cbc_hs512",
@@ -121,7 +121,7 @@ const LEFT_OUT: &[&str] = &[
 
 fn what(name: &str) -> Option<Use<Reader>> {
     let Some(file) = name.strip_prefix("testvectors_v1/") else {
-        return (name == "LICENSE").then_some(Use::LeftOut("it is the license"));
+        return (name == "LICENSE").then_some(Use::LeftOut("it is the license", Some(NO_TEST)));
     };
     if let Some((_, reader)) = READ.iter().find(|(start, _)| file.starts_with(start)) {
         return Some(Use::Read(*reader));
@@ -134,12 +134,10 @@ fn what(name: &str) -> Option<Use<Reader>> {
         return Some(Use::Read(rsa_pss_verify));
     }
     if let Some((_, why)) = NOT_YET.iter().find(|(start, _)| file.starts_with(start)) {
-        return Some(Use::LeftOut(why));
+        return Some(Use::LeftOut(why, None));
     }
-    LEFT_OUT
-        .iter()
-        .any(|start| file.starts_with(start))
-        .then_some(Use::LeftOut("nothing in scope reaches the algorithm (spec 063 DEC-3)"))
+    let is_left_out = LEFT_OUT.iter().any(|start| file.starts_with(start));
+    is_left_out.then_some(Use::LeftOut("nothing in scope reaches the algorithm", Some("spec 063 DEC-3")))
 }
 
 fn sorted(inputs: &Inputs) -> Result<Sorted<Reader>> {
@@ -167,7 +165,7 @@ impl Suite for Wycheproof {
         judge(&case.expected, answer)
     }
 
-    fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, String)>> {
+    fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, Cause)>> {
         Ok(sorted(inputs)?.left_out)
     }
 }
