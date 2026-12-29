@@ -6,7 +6,7 @@ pub mod notation;
 pub mod pages;
 pub mod references;
 pub mod sections;
-mod units;
+pub mod units;
 
 use std::path::{Path, PathBuf};
 

@@ -120,7 +120,7 @@ pub fn units(of: &Text, errata: &[Erratum], tree: &Tree) -> Vec<Unit> {
 }
 
 /// What a section waits for in which no word says that it asks for something.
-const PROSE: &str = "somebody to look at it";
+pub const PROSE: &str = "somebody to look at it";
 
 /// The unit of a section; none for one that only thanks or refers, or that has nothing but sections.
 fn unit(
@@ -143,7 +143,7 @@ fn unit(
     let is_data = is_data(section, rfc);
     let says_nothing =
         passage.sentences().is_empty() && constructs.iter().all(|one| *one == Construct::Figure);
-    let is_none = NOT_WHAT_IT_SAYS.contains(&title(section).as_str()) || references::is_list(section);
+    let is_none = says_nothing_of_its_subject(&section.title) || references::is_list(section);
     if section.paragraphs.is_empty() || is_none {
         return None;
     }
@@ -189,7 +189,8 @@ fn unit(
     })
 }
 
-fn kind(constructs: &BTreeSet<Construct>, passage: &Passage, is_data: bool) -> Kind {
+/// The kind of a unit that has these notations and says this.
+pub fn kind(constructs: &BTreeSet<Construct>, passage: &Passage, is_data: bool) -> Kind {
     let has = |of: &[Construct]| of.iter().any(|construct| constructs.contains(construct));
     if is_data {
         Kind::Data
@@ -214,8 +215,28 @@ fn kind(constructs: &BTreeSet<Construct>, passage: &Passage, is_data: bool) -> K
     }
 }
 
-fn title(section: &Section) -> String {
-    words(&section.title).join(" ")
+/// The words of a title as the lists above have them.
+pub fn title(title: &str) -> String {
+    words(title).join(" ")
+}
+
+/// Whether what has this title is no part of what a text says: thanks, addresses, the law.
+pub fn says_nothing_of_its_subject(own: &str) -> bool {
+    NOT_WHAT_IT_SAYS.contains(&title(own).as_str())
+}
+
+/// Whether what has this title is about the text itself or discusses it, so that it only counts where a sentence binds, or a notation
+/// is there.
+pub fn is_about_a_text(own: &str) -> bool {
+    let own = title(own);
+    let defines = own.contains("terminology") || own.contains("definitions") || own.contains("notation");
+    ABOUT_THE_TEXT.contains(&own.as_str()) || !defines && DISCUSSIONS.contains(&own.as_str())
+}
+
+/// Whether a title is one of examples or of test vectors.
+pub fn is_of_data(own: &str) -> bool {
+    let title = format!(" {} ", title(own));
+    DATA.iter().any(|data| title.contains(&format!(" {data} ")))
 }
 
 /// The section and those it is in.
@@ -228,19 +249,16 @@ fn with_parents<'a>(section: &'a Section, rfc: &'a Rfc) -> impl Iterator<Item = 
 
 /// Whether a section has examples or test vectors: by its title, or by that of one it is in.
 fn is_data(section: &Section, rfc: &Rfc) -> bool {
-    with_parents(section, rfc).any(|section| {
-        let title = format!(" {} ", title(section));
-        DATA.iter().any(|data| title.contains(&format!(" {data} ")))
-    })
+    with_parents(section, rfc).any(|section| is_of_data(&section.title))
 }
 
 fn is_about_the_text(section: &Section, rfc: &Rfc) -> bool {
-    let own = title(section);
+    let own = title(&section.title);
     // Of these, the sections that say what words mean are units.
     let defines = own.contains("terminology") || own.contains("definitions") || own.contains("notation");
     let discusses = !defines
         && with_parents(section, rfc).any(|section| {
-            let title = title(section);
+            let title = title(&section.title);
             DISCUSSIONS.iter().any(|name| *name == title)
         });
     let is_named = ABOUT_THE_TEXT.contains(&own.as_str())

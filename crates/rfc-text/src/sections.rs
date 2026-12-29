@@ -44,7 +44,7 @@ impl Number {
     }
 
     /// Whether `next` can be the section after this one.
-    fn is_followed_by(&self, next: &Number) -> bool {
+    pub fn is_followed_by(&self, next: &Number) -> bool {
         if !self.is_appendix && next.is_appendix {
             return next.path == [1];
         }
@@ -114,7 +114,9 @@ pub fn numbered(line: &str) -> Option<(Number, String)> {
     if number.is_appendix && number.depth() == 1 && !is_named && !has_sign {
         return None;
     }
-    if !title.is_empty() && !title.starts_with(' ') {
+    // `Appendix A—KMAC in Terms of KECCAK[c]`, as NIST has it.
+    let title = if is_named { title.trim_start_matches(['—', '–']) } else { title };
+    if !title.is_empty() && !title.starts_with(' ') && !(is_named && after.starts_with(['—', '–'])) {
         // `A.4.4.Handshake finalization message`, but `A.ISI.EDU` is a name.
         if !has_sign || number.depth() == 1 || !title.starts_with(char::is_uppercase) {
             return None;

@@ -296,6 +296,10 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "flate2",
+ "rfc-text",
+ "units",
+ "versions",
+ "zip",
 ]
 
 [[package]]

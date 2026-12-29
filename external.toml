@@ -3314,7 +3314,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [nist-corrections]
 title = "NIST's lists of corrections to FIPS 186-5, FIPS 203, FIPS 204 and SP 800-186 that are not in the texts yet"
-read-by = "people"
+used-by = ["coverage"]
 kept-for = "as long as it adds no correction"
 latest = { fixed = "NIST changes the sheets in place; the day is that of its newest note on the pages of the four" }
 
