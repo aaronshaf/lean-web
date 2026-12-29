@@ -59,6 +59,8 @@ struct Part {
     /// Whether it is data in the layout, and the numbers of the holes that are there for it (`numbered`).
     is_data: bool,
     holes: Vec<usize>,
+    /// Whether it says something beside its data: “a built-in function object _F_ (when the method is present)” (§10.3.2).
+    says_more: bool,
     mark: Option<String>,
     /// The cells of a table.
     cells: Vec<Cell>,
@@ -76,6 +78,7 @@ struct Cell {
     /// What it says, without notes.
     text: String,
     is_data: bool,
+    says_more: bool,
     mark: Option<String>,
 }
 
@@ -86,32 +89,53 @@ const STARTS: &[(&str, &str, &str)] = &[
     ("<emu-table", "table", "</emu-table>"),
     ("<p>", "requirement", "</p>"),
     ("<li>", "requirement", "</li>"),
+    // `<li oldids="sec-function.length">`
+    ("<li ", "requirement", "</li>"),
     ("<dt", "requirement", "</dt>"),
     ("<dd>", "requirement", "</dd>"),
     ("<emu-eqn", "definition", "</emu-eqn>"),
+    // The two forms that a finite Number has (§6.1.6.1), and the elements and forms of the Date Time String Format (§21.4.1.32).
+    ("<div class=\"math-display\"", "requirement", "</div>"),
+    ("<figure", "table", "</figure>"),
+    ("<pre", "requirement", "</pre>"),
 ];
+
+/// What is no part, and where it ends: the name of something, and what is only for the reader.
+const NO_PARTS: &[(&str, &str)] = &[("<h1", "</h1>"), ("<h2", "</h2>"), ("<emu-note", "</emu-note>")];
 
 /// The parts of a clause's own lines, in order, without notes and examples.
 fn parts(lines: &Own) -> Vec<Part> {
+    parts_and_rest(lines).0
+}
+
+/// The parts of a clause's own lines, and the words that are in none of them, no name, no note and no example.
+fn parts_and_rest(lines: &Own) -> (Vec<Part>, Vec<String>) {
     let mut out: Vec<Part> = Vec::new();
-    let mut note = false;
+    let mut rest = Vec::new();
+    // What ends that which is no part.
+    let mut skipped: Option<&str> = None;
     // The part that is open, and the tag that ends it.
     let mut open: Option<(Part, &'static str)> = None;
     let mut cells = Cells::default();
     for (place, line) in lines {
         let (line, mark) = without_mark(line);
         let tag = line.trim();
-        // One in a table is a part of its cell.
-        if note || open.is_none() && tag.starts_with("<emu-note") {
-            note = !tag.contains("</emu-note>");
+        // A note in a table is a part of its cell.
+        if open.is_none() && skipped.is_none() {
+            // `<emu-alg example>`; a paragraph can have the word.
+            let is_example = tag.split('>').next().is_some_and(|tag| spec::has_flag(tag, "example"));
+            let examples = [("<emu-alg", "</emu-alg>"), ("<emu-grammar", "</emu-grammar>")];
+            let examples = examples.iter().filter(|_| is_example);
+            let none = NO_PARTS.iter().chain(examples).find(|(start, _)| tag.starts_with(start));
+            skipped = none.map(|(_, end)| *end);
+        }
+        if let Some(end) = skipped {
+            skipped = skipped.filter(|_| !tag.contains(end));
             continue;
         }
         if open.is_none() {
-            // `<emu-alg example>`; a paragraph can have the word.
-            let is_example = tag.split('>').next().is_some_and(|tag| spec::has_flag(tag, "example"));
-            let Some((_, kind, end)) =
-                STARTS.iter().find(|(start, ..)| tag.starts_with(start)).filter(|_| !is_example)
-            else {
+            let Some((_, kind, end)) = STARTS.iter().find(|(start, ..)| tag.starts_with(start)) else {
+                rest.extend(says_words(tag).then(|| tag.to_string()));
                 continue;
             };
             let part = Part {
@@ -120,6 +144,7 @@ fn parts(lines: &Own) -> Vec<Part> {
                 text: String::new(),
                 is_data: false,
                 holes: vec![],
+                says_more: false,
                 mark: None,
                 cells: vec![],
             };
@@ -128,6 +153,7 @@ fn parts(lines: &Own) -> Vec<Part> {
         let Some((part, end)) = &mut open else { continue };
         part.is_data |= tag.contains("{{");
         part.holes.extend(number_of_hole(tag));
+        part.says_more |= says_words(tag);
         let is_of_cell = part.kind == "table" && cells.line(*place, tag, mark);
         part.mark = part.mark.take().or(mark.filter(|_| !is_of_cell).map(str::to_string));
         part.text.push_str(tag);
@@ -138,7 +164,28 @@ fn parts(lines: &Own) -> Vec<Part> {
             out.extend(part.filter(|part| part.is_data || !is_empty(part)));
         }
     }
-    out
+    (out, rest)
+}
+
+/// Whether a line of a layout says something that is no data: it has letters outside of its tags and its holes. How data is written says
+/// nothing: `&lt;{{key}}>`, and the 𝔽 of a Number, `*{{key}}*<sub>𝔽</sub>`.
+fn says_words(line: &str) -> bool {
+    let mut rest = line.to_string();
+    for (start, end) in [("{{", "}}"), ("<sub>", "</sub>"), ("<", ">"), ("&", ";")] {
+        while let Some((before, (_, after))) =
+            rest.split_once(start).and_then(|(before, rest)| Some((before, rest.split_once(end)?)))
+        {
+            rest = format!("{before}{after}");
+        }
+    }
+    rest.contains(char::is_alphanumeric)
+}
+
+impl Part {
+    /// Whether it says something that its data doesn't. What a table says beside it is in its cells.
+    fn says_more_than_data(&self) -> bool {
+        self.says_more && self.kind != "table"
+    }
 }
 
 /// Whether nothing stands between the tags of a paragraph, an item or a label.
@@ -176,6 +223,7 @@ impl Cells {
             cell.text.push_str(said.strip_suffix("</td>").unwrap_or(said));
             cell.text.push('\n');
         }
+        cell.says_more |= !self.is_in_note && says_words(said);
         self.is_in_note &= !tag.contains("</emu-note>");
         cell.is_data |= tag.contains("{{");
         cell.mark = cell.mark.take().or(mark.map(str::to_string));
@@ -192,15 +240,17 @@ fn numbered(transcribed: &[Transcribed]) -> Vec<String> {
     let mut n = 0;
     let mut out = Vec::new();
     for line in transcribed.iter().flat_map(|part| part.layout.lines()) {
-        // One that has a mark is no data.
-        let hole = line.split_once("{{").filter(|(_, rest)| !rest.starts_with("= "));
-        match hole.and_then(|(before, rest)| Some((before, rest.split_once("}}")?))) {
+        // A mark is no data, and data can stand behind one.
+        let mark = line.find(MARK).and_then(|at| Some(at + line[at..].find("}}")? + 2));
+        let (marked, line) = line.split_at(mark.unwrap_or(0));
+        let hole = line.split_once("{{");
+        out.push(match hole.and_then(|(before, rest)| Some((before, rest.split_once("}}")?))) {
             Some((before, (inside, after))) if !inside.starts_with("clause ") => {
-                out.push(format!("{before}{{{{{n}}}}}{after}"));
                 n += 1;
+                format!("{marked}{before}{{{{{}}}}}{after}", n - 1)
             }
-            _ => out.push(line.to_string()),
-        }
+            _ => format!("{marked}{line}"),
+        });
     }
     out
 }
@@ -429,7 +479,7 @@ pub fn with_reference(mark: &str, says: &str) -> String {
 }
 
 /// The cells of a table that are units of their own, each with its mark: those with words of their own, in a table that is data. The name of a
-/// code point that stands beside its number is a part of it: `<U+0008 BACKSPACE>`.
+/// code point that stands beside its number is a part of the number: `<U+0008 BACKSPACE>`.
 fn cells_of<'a>(text: &'a Part, data: Option<&'a Part>, holes: &[&Held]) -> Vec<(&'a Cell, Option<&'a str>)> {
     let Some(data) = data.filter(|_| !holes.is_empty()) else { return vec![] };
     let is_name = |said: &str| {
@@ -440,7 +490,7 @@ fn cells_of<'a>(text: &'a Part, data: Option<&'a Part>, holes: &[&Held]) -> Vec<
     };
     let own = text.cells.iter().zip(&data.cells).filter(|(cell, of)| {
         let said = without_tags(&cell.text);
-        !of.is_data && !said.trim().is_empty() && !is_name(said.trim())
+        (!of.is_data || of.says_more) && !said.trim().is_empty() && !is_name(said.trim())
     });
     own.map(|(cell, of)| (cell, of.mark.as_deref())).collect()
 }
@@ -476,10 +526,16 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
     let mut data_of: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let all = spec.all();
     for clause in all.iter().copied() {
-        let parts_of = own.get(&clause.id).map(parts).unwrap_or_default();
+        let (parts_of, others) = own.get(&clause.id).map(parts_and_rest).unwrap_or_default();
         let has_more = all.iter().any(|inner| inner.start > clause.start && inner.end < clause.end);
         // A clause without a layout has nothing that is data.
-        let data = layout.get(&clause.id).map(parts).unwrap_or_default();
+        let (data, others) = layout.get(&clause.id).map_or((vec![], others), parts_and_rest);
+        ensure!(
+            others.is_empty() || informative.contains(&clause.id),
+            "no unit has these words of {}: {}",
+            clause.id,
+            others.join(" ")
+        );
         let names_of_parts = names_of(&clause.id, &parts_of, &data)?;
         let first = out.len();
         for (i, part) in parts_of.iter().enumerate() {
@@ -488,9 +544,10 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
             let holes: Vec<&Held> =
                 data.get(i).into_iter().flat_map(|part| &part.holes).map(|&n| &held[n]).collect();
             let own_mark = data.get(i).and_then(|part| part.mark.as_deref());
-            let marked = Marked::of(own_mark, &book, &part.text, holes.is_empty())?;
+            let is_whole = !holes.is_empty() && !data[i].says_more_than_data();
+            let marked = Marked::of(own_mark, &book, &part.text, !is_whole)?;
             let waits = match kind {
-                _ if !holes.is_empty() => None,
+                _ if is_whole => None,
                 "algorithm" => Some("an algorithm that is no data yet"),
                 "production" => Some("a production that is no data yet"),
                 "table" => Some("a table"),
@@ -556,6 +613,8 @@ pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
                     marked.tell(&mut new, library, clause, &clauses, &spec, || {
                         introduces(&parts_of, i, &data, has_more)
                     })?;
+                    // What it says beside its data can be only for the reader; the data is not.
+                    new.excluded = new.excluded.filter(|_| holes.is_empty());
                 }
                 let table = new.unit.clone();
                 out.push(new);
@@ -716,14 +775,16 @@ pub fn with_marks(spec: &Spec, layout: &str, wanted: &mut BTreeMap<String, Strin
         let (text, data) =
             (parts(texts.get(&clause).with_context(|| format!("no clause {clause}"))?), parts(&own));
         for (unit, _, i) in names_of(&clause, &text, &data)? {
-            let own = wanted.remove(&unit).map(|mark| (unit.clone(), mark, data[i].is_data, data[i].first));
+            let is_whole = data[i].is_data && !data[i].says_more_than_data();
+            let own = wanted.remove(&unit).map(|mark| (unit.clone(), mark, is_whole, data[i].first));
             let of_cell = |cell: &Cell| {
                 let unit = format!("{unit}/cell-{}-{}", cell.row, cell.column);
-                wanted.remove(&unit).map(|mark| (unit, mark, cell.is_data, cell.first))
+                let is_whole = cell.is_data && !cell.says_more;
+                wanted.remove(&unit).map(|mark| (unit, mark, is_whole, cell.first))
             };
             let of_cells: Vec<_> = data[i].cells.iter().filter_map(of_cell).collect();
-            for (unit, mark, is_data, place) in own.into_iter().chain(of_cells) {
-                ensure!(!is_data, "{unit} is data and needs no mark");
+            for (unit, mark, is_whole, place) in own.into_iter().chain(of_cells) {
+                ensure!(!is_whole, "{unit} is data and needs no mark");
                 let line = &mut lines[place];
                 *line = without_mark(line).0;
                 let at = line.find('>').with_context(|| format!("{unit} starts without a tag"))? + 1;
@@ -1081,6 +1142,56 @@ mod tests {
         assert!(wanted.is_empty() && marked.contains("<td>{{= reader}}\n<p>It must not change.</p>"));
         let mut wanted = BTreeMap::from([("sec-a/table-1/cell-1-1".to_string(), "reader".to_string())]);
         assert!(with_marks(&spec, &layout, &mut wanted).is_err());
+    }
+
+    /// spec 004 FR25, spec 010 FR12: every word of a clause is in a part, or in a heading, a note or an example. What is in none is told.
+    #[test]
+    fn every_word_is_in_a_unit() {
+        let own = |text: &str| parts_and_rest(&text.lines().map(str::to_string).enumerate().collect());
+        let kinds = |text: &str| own(text).0.iter().map(|part| part.kind).collect::<Vec<_>>();
+        assert_eq!(kinds("<li oldids=\"sec-a.length\">has a length.</li>\n<ul>\n</ul>"), ["requirement"]);
+        assert_eq!(
+            kinds("<div class=\"math-display\">\n_s_ × _m_\n</div>\n<pre>\nYYYY\n</pre>"),
+            ["requirement"; 2]
+        );
+        assert_eq!(
+            kinds("<figure>\n<table>\n<tr>\n<td>`Z`</td>\n</tr>\n</table>\n</figure>\n<p>So.</p>"),
+            ["table", "requirement"]
+        );
+        let rest = |text: &str| own(text).1;
+        let named = "<h1>A</h1>\n<h2>\nSyntax\n</h2>\n<emu-note>\n<p>It is.</p>\n</emu-note>\n<emu-grammar example>\nA : `a`\n</emu-grammar>\n\
+                     <emu-alg example>\n1. Return.\n</emu-alg>\n<ul>\n</ul>\n<emu-grammar>{{0}}</emu-grammar>";
+        assert!(rest(named).is_empty());
+        assert_eq!(rest("<p>It is.</p>\nIt must be.\n<h1>A</h1>"), ["It must be."]);
+        // The grammar over a rule of steps is data in a layout. In a clause without one, it isn't.
+        assert_eq!(rest("<emu-grammar>A : `a`</emu-grammar>"), ["<emu-grammar>A : `a`</emu-grammar>"]);
+    }
+
+    /// spec 010 FR12: words beside data need a mark, and it stands in front of the data. How data is written says nothing.
+    #[test]
+    fn words_beside_data_are_told() {
+        let own = |text: &str| parts(&text.lines().map(str::to_string).enumerate().collect());
+        let says_more = |text: &str| own(text)[0].says_more_than_data();
+        assert!(says_more("<dd>{{0}} (when the method is present)</dd>"));
+        assert!(!says_more("<dd>{{0}}</dd>") && !says_more("<p>&lt;{{0}}><sub>𝔽</sub>: *{{1}}*</p>"));
+        let spec =
+            "<emu-clause id=\"sec-a\">\n<h1>A</h1>\n<dd>a function (when it is there)</dd>\n</emu-clause>\n";
+        let layout = spec.replace("a function", "{{for}}");
+        let mut wanted = BTreeMap::from([("sec-a/requirement-1".to_string(), "Ecma.A".to_string())]);
+        let spec = Spec::parse(spec).expect("it has a clause");
+        let marked = with_marks(&spec, &layout, &mut wanted).expect("there is such a unit");
+        assert!(marked.contains("<dd>{{= Ecma.A}}{{for}} (when it is there)</dd>"));
+        let part = Transcribed {
+            id: "sec-a".to_string(),
+            top: "sec-a".to_string(),
+            clauses: vec![],
+            layout: marked,
+            words: crate::layout::Words::default(),
+        };
+        // The hole is counted, the mark is none, and what the text says is the same without it.
+        let lines = own_lines(numbered(&[part]).into_iter());
+        let found = parts(&lines["sec-a"]);
+        assert_eq!((found[0].holes.clone(), found[0].mark.as_deref()), (vec![0], Some("Ecma.A")));
     }
 
     /// spec 004 FR25: a description without words is no unit, and one with words is.
