@@ -1,4 +1,5 @@
 import Fonts.Run.Structures
+import Fonts.Run.Walk
 
 /-!
 # The program of the suites
@@ -25,6 +26,9 @@ def answer (request : Json) : Except String (IO Json) := do
     return pure (unknown (structures.map fun s => (s.page, s.caption)) (← all.mapM pair))
   if let some (.arr all) := request.field? "allValues" then
     return pure (unknown (values.map fun s => (s.page, s.caption)) (← all.mapM pair))
+  if let some (.arr starts) := request.field? "walk" then
+    let some bytes := (request.field? "bytes").bind Json.hex? | throw "bytes to walk over, in hexadecimal digits"
+    return pure (← walkFrom structures (.ofFile bytes) starts)
   throw "nothing that is asked"
 
 end Fonts.Run

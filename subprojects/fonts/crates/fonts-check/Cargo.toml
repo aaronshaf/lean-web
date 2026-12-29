@@ -26,3 +26,8 @@ inputs = ["opentype"]
 [package.metadata.suites.values]
 runner = "lean-web-fonts"
 inputs = ["opentype"]
+
+# Its examples that have their bytes.
+[package.metadata.suites.examples]
+runner = "lean-web-fonts"
+inputs = ["opentype"]
