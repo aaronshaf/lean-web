@@ -1,69 +1,13 @@
-import Compression.Gen.Zstd.Examples
 import Compression.Test
 import Compression.Zstd.Laws
 
 /-!
 # Tests of Zstandard
 
-Small frames that the kernel decodes, written byte for byte, and the examples of RFC 8878.
+Small frames that the kernel decodes, written byte for byte. The examples of RFC 8878 are in `Compression/TextsTest.lean`.
 -/
 
 namespace Compression.Zstd.Test
-
-/-! ## The examples of the text -/
-
-/-- spec 062 FR11: the tables that the default distributions give are those of appendix A. -/
-theorem default_tables_are_those_of_the_standard :
-    let shown (t : Table) := t.cells.toList.map fun c => (c.symbol, c.bits, c.base)
-    shown predefined.literalsLengths = Gen.Zstd.literalsLengthTable ∧
-    shown predefined.matchLengths = Gen.Zstd.matchLengthTable ∧
-    shown predefined.offsets = Gen.Zstd.offsetTable := by
-  decide +kernel
-
-/-- spec 062 FR11: values from 0 to 157, of which "[t]he first 98 values (hence, from 0 to 97) use only 7 bits, and values from
-98 to 157 use 8 bits" (RFC 8878 §4.1.1, table 20). -/
-theorem small_values_take_a_bit_less :
-    let read (n : Nat) := match readValue 157 ⟨#[n.toUInt8]⟩ 0 with | .ok value bits => (value, bits) | _ => (0, 0)
-    [0, 97, 98, 127, 128, 225, 226, 255].map read =
-      [(0, 7), (97, 7), (98, 8), (127, 8), (0, 7), (97, 7), (128, 8), (157, 8)] := by
-  decide +kernel
-
-/-- spec 062 FR11: the five states of a symbol with the probability 5, in a table with an accuracy log of 7 (RFC 8878 §4.1.1,
-table 21). -/
-theorem states_take_their_width_from_the_baseline :
-    ((assign 7 (List.replicate 5 0) #[5] #[]).toList.map fun c => (c.bits, c.base)) =
-      [(5, 32), (5, 64), (5, 96), (4, 0), (4, 16)] := by
-  decide +kernel
-
-/-- spec 062 FR11: the prefix codes of RFC 8878 §4.2.1, tables 24 and 25: the literal values 0 to 5 have the weights 4, 3, 2, 0,
-1, and 1, which is left out, and the codes 1, 01, 001, 0000 and 0001. -/
-theorem weights_give_the_codes_of_the_standard :
-    let shown (code : Huffman) := (code.depth, code.cells.toList.map fun (s, bits) => (s.toNat, bits))
-    (Huffman.of 11 #[4, 3, 2, 0, 1]).toOption.map shown =
-      some (4, [(4, 4), (5, 4), (2, 3), (2, 3)] ++ List.replicate 4 (1, 2) ++ List.replicate 8 (0, 1)) := by
-  decide +kernel
-
-/-- spec 062 FR11: the literals 0, 1, 4 and 5 in the bits 0000_0001 00001_1_01 (RFC 8878 §4.2.2, table 26, whose codes for 4 and
-5 erratum 8195 swaps). Another marker, one symbol less, or one more, does not take all of the bits. -/
-theorem symbols_take_all_of_their_stream :
-    let read (count : Nat) (stream : List UInt8) := do
-      let code ← Huffman.of 11 #[4, 3, 2, 0, 1]
-      readStream code ⟨stream.toArray⟩ count .empty
-    (read 4 [0x01, 0x0D]).toOption = some ⟨#[0, 1, 4, 5]⟩ ∧ (read 4 [0x01, 0x1D]).toOption = none ∧
-    (read 3 [0x01, 0x0D]).toOption = none ∧ (read 5 [0x01, 0x0D]).toOption = none ∧ (read 0 [0x01]).toOption = some .empty ∧
-    (read 0 []).toOption = none := by
-  decide +kernel
-
-/-- spec 062 FR11: the offsets that repeat, after each sequence of RFC 8878 §3.1.1.5, table 18, with its errata 6442, which
-corrects an offset value, and 8085, which corrects an offset. -/
-theorem offsets_repeat_as_in_the_standard :
-    let sequences := [(1114, 11), (1, 22), (2225, 22), (1114, 111), (3336, 33), (2, 22), (3, 33), (3, 0), (1, 0), (2, 0)]
-    let next := fun ((r, seen) : Recent × List Recent) (value, length) =>
-      let r := (r.resolve value length).2
-      (r, seen ++ [r])
-    (sequences.foldl next (.start, [])).2 = [⟨1111, 1, 4⟩, ⟨1111, 1, 4⟩, ⟨2222, 1111, 1⟩, ⟨1111, 2222, 1111⟩, ⟨3333, 1111, 2222⟩,
-      ⟨1111, 3333, 2222⟩, ⟨2222, 1111, 3333⟩, ⟨2221, 2222, 1111⟩, ⟨2222, 2221, 1111⟩, ⟨1111, 2222, 2221⟩] := by
-  decide +kernel
 
 /-! ## Frames -/
 

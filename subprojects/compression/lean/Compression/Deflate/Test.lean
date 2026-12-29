@@ -49,12 +49,6 @@ theorem errata_of_deflate :
     decode ⟨#[0x05, 0xC0, 0x01, 0x09, 0, 0, 0, 0, 0x90, 0xAD, 0xFE, 0x9F, 0x10, 0x04]⟩ = ⟨"aaaa".toUTF8, 14, .done⟩ := by
   decide +kernel
 
-/-- spec 062 FR1: the example of RFC 1951 §3.2.2, for the alphabet ABCDEFGH with bit lengths (3, 3, 3, 3, 3, 2, 4, 4). -/
-theorem codes_of_the_standard :
-    ((codesOf 15 [3, 3, 3, 3, 3, 2, 4, 4]).map fun (_, code) => code.map Bool.toNat) =
-      ([[0, 1, 0], [0, 1, 1], [1, 0, 0], [1, 0, 1], [1, 1, 0], [0, 0], [1, 1, 1, 0], [1, 1, 1, 1]] : List (List Nat)) := by
-  decide +kernel
-
 /-- spec 062 FR1: the first and the last code of each row of the table of RFC 1951 §3.2.6. -/
 theorem fixed_codes_of_the_standard :
     let code (s : Nat) : Option (List Nat) := (codesOf 15 fixedLiterals)[s]?.map fun (_, code) => code.map Bool.toNat
