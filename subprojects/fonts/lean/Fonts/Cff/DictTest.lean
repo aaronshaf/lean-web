@@ -33,7 +33,7 @@ theorem operators_that_are_twice :
     fault (Dict.read true (twice 10)) = some (.broken "an operator that is twice in a DICT") := by
   decide +kernel
 
-/-- spec 064 FR1, FR2: an operator that CFF2 does not have "is ignored", however often it is there (OpenType, CFF2, "DICT data"). -/
+/-- spec 064 FR1, FR2: an operator that CFF2 does not have is ignored, however often it is there (`cff2#dict-data`). -/
 theorem operators_that_cff2_does_not_have :
     let read (isCff2 : Bool) := (Dict.read isCff2 (window [n 1, 20, n 2, 20, n 3, 10])).toOption
     (read true).map (·.map (·.1)) = some [10] ∧ (read true).bind (·.get? 10) = some #[3] ∧
@@ -76,27 +76,47 @@ theorem formats_of_charsets :
     fault (get 3 0 [] [(0x0C1E, #[1, 2, 0])]) = some (.broken "a CIDFont with a charset of names") := by
   decide +kernel
 
-/-- spec 064 FR1: the glyph of each code (Adobe #5176 §12): an array, ranges, and codes for glyphs that have one already. The font has the
-glyphs `.notdef`, `A`, `B` and `C`. A predefined encoding is one of names, a font with CIDs has none, and codes beyond the glyphs or
-beyond 255 are for nothing. -/
+/-- The codes that have a glyph, by an encoding at 11, which `operator` names. The font has the glyphs `.notdef`, `A`, `B` and `C`; their
+charset is at 4. -/
+def codes (bytes : List UInt8) (operator : Dict := [(16, #[11])]) (others : Dict := []) : Read (List (Nat × Nat)) := do
+  let glyphs ← Table.encoding {
+    (default : Table) with
+    bytes := window ([0, 0, 0, 0, 0] ++ words [34, 35, 36] ++ bytes), top := operator ++ (15, #[4]) :: others
+    charStrings := { (default : Index) with count := 4 } }
+  return (glyphs.toList.zipIdx.filter (·.1 ≠ 0)).map fun (glyph, code) => (code, glyph)
+
+/-- spec 064 FR1: the glyph of each code (Adobe #5176 §12), by an array and by ranges. Codes beyond the glyphs or beyond 255 are for
+nothing. -/
 theorem formats_of_encodings :
-    let get (bytes : List UInt8) (operator : Dict := [(16, #[11])]) (others : Dict := []) : Read (List (Nat × Nat)) := do
-      let glyphs ← Table.encoding {
-        (default : Table) with
-        -- the charset is at 4, and the encoding after it
-        bytes := window ([0, 0, 0, 0, 0] ++ words [34, 35, 36] ++ bytes), top := operator ++ (15, #[4]) :: others
-        charStrings := { (default : Index) with count := 4 } }
-      return (glyphs.toList.zipIdx.filter (·.1 ≠ 0)).map fun (glyph, code) => (code, glyph)
-    (get [0, 2, 80, 70]).toOption = some [(70, 2), (80, 1)] ∧ (get [0, 5, 80, 70, 60, 50, 40]).toOption = some [(60, 3), (70, 2), (80, 1)] ∧
-    (get [1, 2, 70, 0, 50, 1]).toOption = some [(50, 2), (51, 3), (70, 1)] ∧ (get [1, 1, 254, 2]).toOption = some [(254, 1), (255, 2)] ∧
-    -- the last glyph of a code counts, also one that is added
-    (get [0, 2, 70, 70]).toOption = some [(70, 2)] ∧
-    (get ([0x80, 2, 80, 70, 2, 70] ++ words [36] ++ [90] ++ words [34])).toOption = some [(70, 3), (80, 1), (90, 1)] ∧
-    (get ([0x81, 1, 70, 1, 1, 90] ++ words [34])).toOption = some [(70, 1), (71, 2), (90, 1)] ∧
-    fault (get ([0x80, 0, 1, 70] ++ words [99])) = some (.broken "a code for a glyph that is not in the font") ∧
-    fault (get [2, 0]) = some (.broken "an unknown format of an encoding") ∧
-    (get [] []).toOption = some [(65, 1), (66, 2), (67, 3)] ∧ (get [] [(16, #[0])]).toOption = some [(65, 1), (66, 2), (67, 3)] ∧
-    (get [] [(16, #[1])]).toOption = some [] ∧ (get [0, 1, 70] [(16, #[11])] [(0x0C1E, #[1, 2, 0])]).toOption = some [] := by
+    (codes [0, 2, 80, 70]).toOption = some [(70, 2), (80, 1)] ∧
+    (codes [0, 5, 80, 70, 60, 50, 40]).toOption = some [(60, 3), (70, 2), (80, 1)] ∧
+    (codes [1, 2, 70, 0, 50, 1]).toOption = some [(50, 2), (51, 3), (70, 1)] ∧ (codes [1, 1, 254, 2]).toOption = some [(254, 1), (255, 2)] ∧
+    fault (codes [2, 0]) = some (.broken "an unknown format of an encoding") := by
+  decide +kernel
+
+/-- spec 064 FR1: the last glyph of a code counts, also one that a supplement adds (Adobe #5176 §12), and a supplement names glyphs of the
+font. -/
+theorem supplements_of_encodings :
+    (codes [0, 2, 70, 70]).toOption = some [(70, 2)] ∧
+    (codes ([0x80, 2, 80, 70, 2, 70] ++ words [36] ++ [90] ++ words [34])).toOption = some [(70, 3), (80, 1), (90, 1)] ∧
+    (codes ([0x81, 1, 70, 1, 1, 90] ++ words [34])).toOption = some [(70, 1), (71, 2), (90, 1)] ∧
+    fault (codes ([0x80, 0, 1, 70] ++ words [99])) = some (.broken "a code for a glyph that is not in the font") := by
+  decide +kernel
+
+/-- spec 064 FR1: a predefined encoding is one of names (Adobe #5176 §12), and the Standard Encoding is that of a font that says none. -/
+theorem standard_encoding : (codes [] []).toOption = some [(65, 1), (66, 2), (67, 3)] := by
+  decide +kernel
+
+/-- spec 064 FR1: the Standard Encoding by its number. -/
+theorem standard_encoding_by_number : (codes [] [(16, #[0])]).toOption = some [(65, 1), (66, 2), (67, 3)] := by
+  decide +kernel
+
+/-- spec 064 FR1: the Expert Encoding by its number. It has none of these three glyphs. -/
+theorem expert_encoding : (codes [] [(16, #[1])]).toOption = some [] := by
+  decide +kernel
+
+/-- spec 064 FR1: a font with CIDs has no encoding, whatever it says (Adobe #5176 §12). -/
+theorem encoding_of_a_cid_font : (codes [0, 1, 70] [(16, #[11])] [(0x0C1E, #[1, 2, 0])]).toOption = some [] := by
   decide +kernel
 
 /-- spec 064 FR1, FR2: the offsets of an INDEX begin with 1 and go up (Adobe #5176 §5). -/
