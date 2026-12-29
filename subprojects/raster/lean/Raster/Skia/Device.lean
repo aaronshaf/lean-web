@@ -73,6 +73,16 @@ def coverage (device : Device) (area : IRect) (blits : Array Blit) : ByteArray :
 
 end Device
 
+/-- The alpha of the pixels of a bitmap, row by row, after some coats of black are drawn on nothing, one over the other. What
+clears takes everything away where it is. -/
+def alphas (width height : Nat) (coats : Array Coat) : ByteArray :=
+  let area : IRect := ⟨0, 0, width, height⟩
+  coats.foldl (init := Device.empty area) fun pixels coat =>
+    if coat.clears then
+      let gone := Device.a8.coverage area coat.blits
+      ⟨pixels.data.mapIdx fun i a => if gone.get! i == 0 then a else 0⟩
+    else (Device.argb32 (coat.alpha.toNat * coat.part / 256).toUInt8).draw area pixels coat.blits
+
 /-- `SkScalerContext::GenerateImageFromPath`, up to the filters that follow: the coverage of a glyph's outline in the pixels of
 `bounds`, row by row, with `samples` of them in a row for each pixel. Skia takes 1, or 4 for glyphs with colors of subpixels.
 The outline is in pixels, y down. -/

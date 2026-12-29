@@ -12,7 +12,7 @@ namespace Raster.Blink.Test
 
 /-- What is drawn in each row of a canvas, in two hexadecimal digits for each pixel. -/
 def rows (width height : Nat) (path : CanvasPath) (rule : FillRule := .nonzero) (t : Transform := {}) : List String :=
-  Skia.Test.digits width height ((path.fill rule t width height).map (·.blits))
+  Skia.Test.drawn width height ((path.fill rule t width height).map (·.blits))
 
 /-- What only some calls answer with: nothing was thrown. -/
 def _root_.Raster.Blink.Outcome.path (o : Outcome) : CanvasPath := o.1
@@ -173,7 +173,7 @@ def convexity_is_remembered : Bool :=
   let t : Transform := ⟨1, 0, 0, 1, 34, 9⟩
   let last (slow : Nat) (path : CanvasPath) : Option (List String × CanvasPath × Nat) :=
     match path.fill .nonzero t 19 9 slow with
-    | .ok f => some ((Skia.Test.digits 19 9 (.ok f.blits)).drop 8, f.path, f.slow)
+    | .ok f => some ((Skia.Test.drawn 19 9 (.ok f.blits)).drop 8, f.path, f.slow)
     | .error _ => none
   match last 0 path, last 6 path with
   | some (rows, drawn, slow), some (others, _, _) =>
@@ -200,7 +200,7 @@ def slow_paths_are_counted : Bool :=
       let more ← (path drawn.path).fill .nonzero t 19 9 drawn.slow
       return { more with blits := drawn.blits ++ more.blits, path := more.path.clear }
     let paths := [fun _ => small first, large, large, large, large, large, last]
-    (Skia.Test.digits 19 9 ((paths.foldlM fill { path := {}, slow := 0 }).map (·.blits))).drop 8
+    (Skia.Test.drawn 19 9 ((paths.foldlM fill { path := {}, slow := 0 }).map (·.blits))).drop 8
   row (({} : CanvasPath).lineTo ⟨-30, -8⟩) == ["00000000000000000000000000000000083969"] &&
   row (({} : CanvasPath).moveTo ⟨-30, -8⟩) == ["00000000000000000000000000000000083969"] &&
   row (({} : CanvasPath).moveTo ⟨-30, -8⟩).closePath == ["00000000000000000000000000000000093969"]

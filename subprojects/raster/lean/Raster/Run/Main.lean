@@ -96,7 +96,8 @@ def answer (request : Json) : Except String (IO Json) := do
   let (blits, errors) ←
     if ← request.getD "aliased" Json.bool? false then
       -- the path of an SVG image, whose steps are those of Skia
-      pure ((← calls.foldlM draw {}).path rule |>.drawOnCanvas width height false, [])
+      let made := (← calls.foldlM draw {}).path rule |>.drawOnCanvas width height false
+      pure (made.map fun (coats, _) => coats.flatMap (·.blits), [])
     else
       let matrix ← match ← readNumbers (← request.getD "matrix" Json.arr? []) with
         | [] => pure {}

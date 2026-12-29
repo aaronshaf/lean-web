@@ -33,7 +33,8 @@ These parts of the repository are ported from [Skia](https://skia.googlesource.c
 - `lean/Raster/Skia/Dash.lean`, from `src/core/SkContourMeasure.cpp`, `src/utils/SkDashPath.cpp` and
   `src/effects/SkDashPathEffect.cpp`;
 - `lean/Raster/Skia/Pen.lean`, from `include/core/SkPaint.h` and `include/core/SkStrokeRec.h`;
-- `lean/Raster/Skia/Draw.lean`, from `src/core/SkBitmapDevice.cpp`, `src/core/SkCanvas.cpp` and `src/core/SkM44.cpp`;
+- `lean/Raster/Skia/Draw.lean`, from `src/core/SkBitmapDevice.cpp`, `src/core/SkCanvas.cpp`, `src/core/SkDraw.cpp`,
+  `src/core/SkStrokeRec.cpp` and `src/core/SkM44.cpp`;
 - `lean/Raster/Skia/Device.lean`, from `src/core/SkBlitter_ARGB32.cpp`, `src/core/SkBlitter_A8.cpp` and
   `src/core/SkScalerContext.cpp`.
 

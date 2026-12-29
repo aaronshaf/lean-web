@@ -320,11 +320,12 @@ ones that may be drawn again. For that it asks the path whether it is convex, as
 answer. Once there are six, a path is only asked when it is drawn, and rounding can have changed the answer. -/
 def CanvasPath.fill (c : CanvasPath) (rule : FillRule) (t : Transform) (width height : Nat) (slow : Nat := 0) :
     Except Gap Filled :=
+  let drawn (made : Except Gap (Array Coat × Skia.Path)) : Except Gap (Array Blit) := made.map fun (coats, _) => coats.flatMap (·.blits)
   if c.isEmpty || !t.isInvertible || !t.reaches c.bounds width height then .ok { path := c, slow }
   else match c.simple with
     | .line .. => .ok { path := c, slow }
     | .arc a => match a.shape with
-      | some shape => return { blits := ← shape.path.drawOnCanvas width height true t.toSkia shape.bounds, path := c, slow }
+      | some shape => return { blits := ← drawn (shape.path.drawOnCanvas width height true t.toSkia shape.bounds), path := c, slow }
       | none => .ok { path := c, slow }
     | _ => do
       let c := c.withSteps
@@ -334,7 +335,7 @@ def CanvasPath.fill (c : CanvasPath) (rule : FillRule) (t : Transform) (width he
         | some r => r.right - r.left < 64 && r.bottom - r.top < 64
         | none => true
       let slow := if slow < 6 && !path.isConvex && (c.isVolatile || !isSmall) then slow + 1 else slow
-      let blits ← { path with convexity := known }.drawOnCanvas width height true t.toSkia
+      let blits ← drawn ({ path with convexity := known }.drawOnCanvas width height true t.toSkia)
       return { blits, path := { c with convexity := known }, slow }
 
 end Raster.Blink

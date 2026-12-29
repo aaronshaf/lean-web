@@ -64,6 +64,17 @@ def concat (a b : Matrix) : Matrix :=
     { sx := sum a.sx b.sx a.kx b.ky, kx := sum a.sx b.kx a.kx b.sy, tx := sum a.sx b.tx a.kx b.ty + a.tx
       ky := sum a.ky b.sx a.sy b.ky, sy := sum a.ky b.kx a.sy b.sy, ty := sum a.ky b.tx a.sy b.ty + a.ty }
 
+/-- `SkM44::preTranslate`: the matrix that moves and then does what `m` does, in the numbers of a canvas, whose matrix has four
+rows and four columns. -/
+def afterShift (m : Matrix) (x y : Float32) : Matrix :=
+  { m with tx := m.sx * x + (m.kx * y + m.tx), ty := m.ky * x + (m.sy * y + m.ty) }
+
+/-- `SkM44::setConcat`: the matrix that does what `b` does and then what `a` does, in the same numbers. The products with the zeros
+of the other rows are left out: they are not 0 only when `a` has a number that is not finite, and then nothing is drawn. -/
+def join (a b : Matrix) : Matrix :=
+  { sx := a.sx * b.sx + a.kx * b.ky, kx := a.sx * b.kx + a.kx * b.sy, tx := a.sx * b.tx + (a.kx * b.ty + a.tx)
+    ky := a.ky * b.sx + a.sy * b.ky, sy := a.ky * b.kx + a.sy * b.sy, ty := a.ky * b.tx + (a.sy * b.ty + a.ty) }
+
 /-- `mapPoints`: where a point goes, by the function for matrices of this kind. -/
 def map (m : Matrix) (p : FPoint) : FPoint :=
   if m.hasSkew then ⟨p.x * m.sx + p.y * m.kx + m.tx, p.y * m.sy + p.x * m.ky + m.ty⟩
