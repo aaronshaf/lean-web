@@ -173,6 +173,14 @@ def fast (n : Nat) : Nat := n
 theorem usesImplementedBy : slow 1 = 1 := rfl
 @[implemented_by fast] def tested (n : Nat) : Nat := n + 0
 theorem usesTested : tested 1 = 1 := rfl
+unsafe def helper (n : Nat) : Nat := unsafeCast n
+unsafe def counting (n : Nat) : Nat := helper n
+@[implemented_by counting] def counted (n : Nat) : Nat := n + 0
+theorem usesCounted : counted 1 = 1 := rfl
+unsafe def stray (n : Nat) : Nat := unsafeCast (counting n)
+unsafe axiom own : 1 = 2
+unsafe def running (n : Nat) : Nat := let _ := own; n
+@[implemented_by running] def ran (n : Nat) : Nat := n + 0
 @[implemented_by fast] def alone (n : Nat) : Nat := n + 0
 @[extern \"case\"] def foreign (n : Nat) : Nat := n
 theorem usesExtern : foreign 1 = 1 := rfl
@@ -184,7 +192,8 @@ theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
 
     /// spec 005 FR2, FR5, FR6: a theorem that rests on anything but the three axioms, or reaches a
     /// `partial` definition or an override, is refused with the way it got there; so is an override
-    /// that is not listed. The others are accepted.
+    /// that is not listed. The others are accepted. What a listed override runs, and nothing else, may rest on the axioms that
+    /// Lean has for its compiler; `counting` and its `helper` do, and `stray`, which no override runs, may not.
     #[test]
     fn axioms_refuses_each_fault() {
         let repo = Repo::find().unwrap();
@@ -197,7 +206,8 @@ theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
         compile.arg(directory.join("Cases.lean"));
         repo::output(&mut compile).unwrap();
         let mut program = stock.command(&repo, &stock.compiled(&repo, PROGRAM).unwrap(), &directory);
-        let facts = facts_of(program.args(listed("| `tested` | a test |\n")), &["Cases"]).unwrap();
+        let list = "| `tested` | a test |\n| `counted` | another one |\n| `ran` | a third |\n";
+        let facts = facts_of(program.args(listed(list)), &["Cases"]).unwrap();
         std::fs::remove_dir_all(&directory).unwrap();
 
         let mut wrong: Vec<String> = Vec::new();
@@ -213,7 +223,9 @@ theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
             "alone is `implemented_by fast`, and docs/compiled-overrides.md does not list it (spec 005 FR5)",
             "bad is an axiom, reached by `usesAxiom` → `bad`",
             "foreign is `extern`, reached by `usesExtern` → `foreign`",
+            "lcProof is an axiom, reached by `stray` → `unsafeCast` → `unsafeCast._proof_1` → `lcProof`",
             "loop is `partial`, reached by `usesPartial` → `loop`",
+            "own is an axiom, reached by `running` → `own`",
             "slow is `implemented_by fast`, reached by `usesImplementedBy` → `slow`",
             "sorryAx is an axiom, reached by `usesSorry` → `sorryAx`",
             "usesNative._native.native_decide.ax_1_1 is an axiom, reached by `usesNative` → `usesNative._native.native_decide.ax_1_1`",
@@ -222,7 +234,8 @@ theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
         assert_eq!(rests["usesSorry"], "sorryAx");
         assert_eq!(rests["good"], "");
         assert_eq!(rests["classical"], "Classical.choice,Quot.sound,propext");
-        assert_eq!(rests.len(), 9);
+        assert_eq!(rests["usesCounted"], "");
+        assert_eq!(rests.len(), 10);
     }
 
     /// spec 005 FR6: in the libraries of the machine and its model, nothing is written `partial` or

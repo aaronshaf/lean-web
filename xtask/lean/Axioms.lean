@@ -57,6 +57,11 @@ def notTotal? (env : Environment) (name : Name) (info : ConstantInfo) : Option S
 def isTactic (module : Name) : Bool :=
   module.getPrefix.components.any [`Meta, `Tactic].contains
 
+/-- An axiom that Lean's own library has for its compiler, `lcProof` below every `unsafeCast` among them. The kernel refuses it in
+every declaration that is not `unsafe` itself, so no theorem can rest on one. -/
+def isOfCompiler (module : Name) (info : ConstantInfo) : Bool :=
+  (info matches .axiomInfo _) && info.isUnsafe && [`Init, `Std, `Lean].contains module.getRoot
+
 /-- For each constant that `roots` reach, the constants that mention it. -/
 def explore (env : Environment) (roots : Array Name) : HashMap Name (Array Name) := Id.run do
   let mut seen : NameHashSet := {}
@@ -110,6 +115,9 @@ def judge (modules : Array Name) (listed : NameSet) : IO Unit := do
   let theorems := mine.filter fun (_, _, info) => info matches .thmInfo _
   let isTheorem : NameHashSet := theorems.foldl (·.insert ·.2.1) {}
   let usedBy := explore env (mine.map (·.2.1))
+  -- What the listed overrides run in place of their definitions, with all that it uses.
+  let run := listed.toList.toArray.filterMap (Compiler.getImplementedBy? env)
+  let isRun := let below := explore env run; fun name => run.contains name || below.contains name
   -- Every constant there is to judge: what is declared here, and what that uses.
   let mut constants := mine.map (·.2.1)
   for (name, _) in usedBy do
@@ -132,8 +140,10 @@ def judge (modules : Array Name) (listed : NameSet) : IO Unit := do
     let some fault := (if isAxiom then some "is an axiom" else notTotal? env name info <|> override)
       | continue
     let next := reaching usedBy name
-    let users := mine.filterMap fun (_, user, _) =>
-      if next.contains user && (isAxiom || isTheorem.contains user) then some user else none
+    -- What a listed override runs may be `unsafe`, and rest on what the compiler has for that.
+    let isExcused := fun user (own : ConstantInfo) => isOfCompiler module info && own.isUnsafe && isRun user
+    let users := mine.filterMap fun (_, user, own) =>
+      if next.contains user && ((isAxiom && !isExcused user own) || isTheorem.contains user) then some user else none
     let wrong := fun what => fact ["wrong", module.toString, name.toString, s!"{fault}{what}"]
     if let some first := users.find? written <|> users[0]? then
       let more := if users.size == 1 then "" else s!", and by {users.size - 1} more"
