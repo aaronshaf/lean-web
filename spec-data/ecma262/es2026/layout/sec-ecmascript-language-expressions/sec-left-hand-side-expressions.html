@@ -376,7 +376,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It completes the process of a dynamic import originally started by an <emu-xref href="#sec-import-calls">`import()`</emu-xref> call, resolving or rejecting the promise returned by that call as appropriate.</dd>
+          <dd>{{= steps}}It completes the process of a dynamic import originally started by an <emu-xref href="#sec-import-calls">`import()`</emu-xref> call, resolving or rejecting the promise returned by that call as appropriate.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -424,7 +424,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It allows hosts to provide property keys and values for the object returned from `import.meta`.</dd>
+            <dd>{{= Host.Hooks.getImportMetaProperties}}It allows hosts to provide property keys and values for the object returned from `import.meta`.</dd>
           </dl>
 
           <p>The default implementation of HostGetImportMetaProperties is to return a new empty List.</p>
@@ -436,7 +436,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It allows hosts to perform any extraordinary operations to prepare the object returned from `import.meta`.</dd>
+            <dd>{{= Host.Hooks.finalizeImportMeta}}It allows hosts to perform any extraordinary operations to prepare the object returned from `import.meta`.</dd>
           </dl>
 
           <p>Most hosts will be able to simply define HostGetImportMetaProperties, and leave HostFinalizeImportMeta with its default behaviour. However, HostFinalizeImportMeta provides an "escape hatch" for hosts which need to directly manipulate the object before it is exposed to ECMAScript code.</p>

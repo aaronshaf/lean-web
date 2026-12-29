@@ -19,7 +19,7 @@
           <td>
             {{name}}
           </td>
-          <td>
+          <td>{{= Ecma.Ops.suspended, Ecma.Frame}}
             Any state needed to perform, suspend, and resume evaluation of the code associated with this execution context.
           </td>
         </tr>
@@ -27,7 +27,7 @@
           <td>
             {{name}}
           </td>
-          <td>
+          <td>{{= steps sec-prepareforordinarycall, sec-builtincallorconstruct, sec-runtime-semantics-scriptevaluation, sec-source-text-module-record-initialize-environment, sec-source-text-module-record-execute-module, sec-smr-Evaluate, sec-performeval, sec-createiteratorfromclosure}}
             If this execution context is evaluating the code of a function object, then the value of this component is that function object. If the context is evaluating the code of a |Script| or |Module|, the value is *null*.
           </td>
         </tr>
@@ -35,7 +35,7 @@
           <td>
             {{name}}
           </td>
-          <td>
+          <td>{{= Ecma.Terms.currentRealmRecord; steps sec-prepareforordinarycall, sec-builtincallorconstruct, sec-runtime-semantics-scriptevaluation, sec-source-text-module-record-initialize-environment, sec-source-text-module-record-execute-module, sec-smr-Evaluate, sec-performeval, sec-createiteratorfromclosure}}
             The Realm Record from which associated code accesses ECMAScript resources.
           </td>
         </tr>
@@ -43,7 +43,7 @@
           <td>
             {{name}}
           </td>
-          <td>
+          <td>{{= steps sec-initializehostdefinedrealm, sec-prepareforordinarycall, sec-builtincallorconstruct, sec-runtime-semantics-scriptevaluation, sec-source-text-module-record-initialize-environment, sec-source-text-module-record-execute-module, sec-smr-Evaluate, sec-performeval, sec-createiteratorfromclosure}}
             The Module Record or Script Record from which associated code originates. If there is no originating script or module, as is the case for the original execution context created in InitializeHostDefinedRealm, the value is *null*.
           </td>
         </tr>
@@ -68,7 +68,7 @@
           <td>
             {{name}}
           </td>
-          <td>
+          <td>{{= steps sec-resolvebinding}}
             Identifies the Environment Record used to resolve identifier references made by code within this execution context.
           </td>
         </tr>
@@ -76,7 +76,7 @@
           <td>
             {{name}}
           </td>
-          <td>
+          <td>{{= steps sec-prepareforordinarycall, sec-functiondeclarationinstantiation, sec-runtime-semantics-scriptevaluation, sec-source-text-module-record-initialize-environment, sec-performeval, sec-variable-statement-runtime-semantics-evaluation}}
             Identifies the Environment Record that holds bindings created by |VariableStatement|s within this execution context.
           </td>
         </tr>
@@ -84,7 +84,7 @@
           <td>
             {{name}}
           </td>
-          <td>
+          <td>{{= steps sec-prepareforordinarycall, sec-runtime-semantics-classdefinitionevaluation, sec-runtime-semantics-scriptevaluation, sec-source-text-module-record-initialize-environment, sec-performeval}}
             Identifies the PrivateEnvironment Record that holds Private Names created by |ClassElement|s in the nearest containing class. *null* if there is no containing class.
           </td>
         </tr>
@@ -108,7 +108,7 @@
           <td>
             {{name}}
           </td>
-          <td>
+          <td>{{= steps sec-generatorstart, sec-asyncgeneratorstart}}
             The Generator that this execution context is evaluating.
           </td>
         </tr>
@@ -121,7 +121,7 @@
       <h1>{{header}}</h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It is used to determine the running script or module, based on the running execution context.</dd>
+        <dd>{{= steps}}It is used to determine the running script or module, based on the running execution context.</dd>
       </dl>
 
       <emu-alg>
@@ -135,7 +135,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It is used to determine the binding of _name_. _env_ can be used to explicitly provide the Environment Record that is to be searched for the binding.</dd>
+        <dd>{{= steps}}It is used to determine the binding of _name_. _env_ can be used to explicitly provide the Environment Record that is to be searched for the binding.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -149,7 +149,7 @@
       <h1>{{header}}</h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It finds the Environment Record that currently supplies the binding of the keyword `this`.</dd>
+        <dd>{{= steps}}It finds the Environment Record that currently supplies the binding of the keyword `this`.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -163,7 +163,7 @@
       <h1>{{header}}</h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It determines the binding of the keyword `this` using the LexicalEnvironment of the running execution context.</dd>
+        <dd>{{= steps}}It determines the binding of the keyword `this` using the LexicalEnvironment of the running execution context.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -174,7 +174,7 @@
       <h1>{{header}}</h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It determines the NewTarget value using the LexicalEnvironment of the running execution context.</dd>
+        <dd>{{= steps}}It determines the NewTarget value using the LexicalEnvironment of the running execution context.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -185,7 +185,7 @@
       <h1>{{header}}</h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It returns the global object used by the currently running execution context.</dd>
+        <dd>{{= steps}}It returns the global object used by the currently running execution context.</dd>
       </dl>
       <emu-alg>
         {{steps}}

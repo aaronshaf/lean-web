@@ -9,7 +9,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts its _input_ argument to a non-Object type. If an object is capable of converting to more than one primitive type, it may use the optional hint _preferredType_ to favour that type.</dd>
+        <dd>{{= steps}}It converts its _input_ argument to a non-Object type. If an object is capable of converting to more than one primitive type, it may use the optional hint _preferredType_ to favour that type.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -36,7 +36,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _argument_ to a value of type Boolean.</dd>
+        <dd>{{= steps}}It converts _argument_ to a value of type Boolean.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -49,7 +49,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It returns _value_ converted to a Number or a BigInt.</dd>
+        <dd>{{= steps}}It returns _value_ converted to a Number or a BigInt.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -62,7 +62,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _argument_ to a value of type Number.</dd>
+        <dd>{{= steps}}It converts _argument_ to a value of type Number.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -161,7 +161,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It converts _n_ to a Number in an implementation-defined manner. For the purposes of this abstract operation, a digit is significant if it is not zero or there is a non-zero digit to its left and there is a non-zero digit to its right. For the purposes of this abstract operation, "the mathematical value denoted by" a representation of a mathematical value is the inverse of "the decimal representation of" a mathematical value.</dd>
+            <dd>{{= steps; EcmaEngine.DecimalCorrect.HasAtMost, EcmaEngine.DecimalCorrect.digits_decided; choice}}It converts _n_ to a Number in an implementation-defined manner. For the purposes of this abstract operation, a digit is significant if it is not zero or there is a non-zero digit to its left and there is a non-zero digit to its right. For the purposes of this abstract operation, "the mathematical value denoted by" a representation of a mathematical value is the inverse of "the decimal representation of" a mathematical value.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -176,7 +176,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _argument_ to an integer representing its Number value with fractional part truncated, or to +∞ or -∞ when that Number value is infinite.</dd>
+        <dd>{{= steps}}It converts _argument_ to an integer representing its Number value with fractional part truncated, or to +∞ or -∞ when that Number value is infinite.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -192,7 +192,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _argument_ to one of 2<sup>32</sup> integral Number values in the inclusive interval from 𝔽(-2<sup>31</sup>) to 𝔽(2<sup>31</sup> - 1).</dd>
+        <dd>{{= steps}}It converts _argument_ to one of 2<sup>32</sup> integral Number values in the inclusive interval from 𝔽(-2<sup>31</sup>) to 𝔽(2<sup>31</sup> - 1).</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -219,7 +219,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _argument_ to one of 2<sup>32</sup> integral Number values in the inclusive interval from *+0*<sub>𝔽</sub> to 𝔽(2<sup>32</sup> - 1).</dd>
+        <dd>{{= steps}}It converts _argument_ to one of 2<sup>32</sup> integral Number values in the inclusive interval from *+0*<sub>𝔽</sub> to 𝔽(2<sup>32</sup> - 1).</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -249,7 +249,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _argument_ to one of 2<sup>16</sup> integral Number values in the inclusive interval from 𝔽(-2<sup>15</sup>) to 𝔽(2<sup>15</sup> - 1).</dd>
+        <dd>{{= steps}}It converts _argument_ to one of 2<sup>16</sup> integral Number values in the inclusive interval from 𝔽(-2<sup>15</sup>) to 𝔽(2<sup>15</sup> - 1).</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -262,7 +262,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _argument_ to one of 2<sup>16</sup> integral Number values in the inclusive interval from *+0*<sub>𝔽</sub> to 𝔽(2<sup>16</sup> - 1).</dd>
+        <dd>{{= steps}}It converts _argument_ to one of 2<sup>16</sup> integral Number values in the inclusive interval from *+0*<sub>𝔽</sub> to 𝔽(2<sup>16</sup> - 1).</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -286,7 +286,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _argument_ to one of 2<sup>8</sup> integral Number values in the inclusive interval from *-128*<sub>𝔽</sub> to *127*<sub>𝔽</sub>.</dd>
+        <dd>{{= steps}}It converts _argument_ to one of 2<sup>8</sup> integral Number values in the inclusive interval from *-128*<sub>𝔽</sub> to *127*<sub>𝔽</sub>.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -299,7 +299,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _argument_ to one of 2<sup>8</sup> integral Number values in the inclusive interval from *+0*<sub>𝔽</sub> to *255*<sub>𝔽</sub>.</dd>
+        <dd>{{= steps}}It converts _argument_ to one of 2<sup>8</sup> integral Number values in the inclusive interval from *+0*<sub>𝔽</sub> to *255*<sub>𝔽</sub>.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -312,7 +312,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It clamps and rounds _argument_ to one of 2<sup>8</sup> integral Number values in the inclusive interval from *+0*<sub>𝔽</sub> to *255*<sub>𝔽</sub>.</dd>
+        <dd>{{= steps}}It clamps and rounds _argument_ to one of 2<sup>8</sup> integral Number values in the inclusive interval from *+0*<sub>𝔽</sub> to *255*<sub>𝔽</sub>.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -328,7 +328,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _argument_ to a BigInt value, or throws if an implicit conversion from Number would be required.</dd>
+        <dd>{{= steps}}It converts _argument_ to a BigInt value, or throws if an implicit conversion from Number would be required.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -445,7 +445,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _argument_ to one of 2<sup>64</sup> BigInt values in the inclusive interval from ℤ(-2<sup>63</sup>) to ℤ(2<sup>63</sup> - 1).</dd>
+        <dd>{{= steps}}It converts _argument_ to one of 2<sup>64</sup> BigInt values in the inclusive interval from ℤ(-2<sup>63</sup>) to ℤ(2<sup>63</sup> - 1).</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -458,7 +458,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _argument_ to one of 2<sup>64</sup> BigInt values in the inclusive interval from *0*<sub>ℤ</sub> to ℤ(2<sup>64</sup> - 1).</dd>
+        <dd>{{= steps}}It converts _argument_ to one of 2<sup>64</sup> BigInt values in the inclusive interval from *0*<sub>ℤ</sub> to ℤ(2<sup>64</sup> - 1).</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -471,7 +471,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _argument_ to a value of type String.</dd>
+        <dd>{{= steps}}It converts _argument_ to a value of type String.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -484,7 +484,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _argument_ to a value of type Object.</dd>
+        <dd>{{= steps}}It converts _argument_ to a value of type Object.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -497,7 +497,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _argument_ to a value that can be used as a property key.</dd>
+        <dd>{{= steps}}It converts _argument_ to a value that can be used as a property key.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -510,7 +510,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It clamps and truncates _argument_ to a non-negative integral Number suitable for use as the length of an array-like object.</dd>
+        <dd>{{= steps}}It clamps and truncates _argument_ to a non-negative integral Number suitable for use as the length of an array-like object.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -523,7 +523,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>If _argument_ is either *"-0"* or exactly matches ToString(_n_) for some Number value _n_, it returns the respective Number value. Otherwise, it returns *undefined*.</dd>
+        <dd>{{= steps}}If _argument_ is either *"-0"* or exactly matches ToString(_n_) for some Number value _n_, it returns the respective Number value. Otherwise, it returns *undefined*.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -537,7 +537,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _value_ to an integer and returns that integer if it is non-negative and corresponds with an integer index. Otherwise, it throws an exception.</dd>
+        <dd>{{= steps}}It converts _value_ to an integer and returns that integer if it is non-negative and corresponds with an integer index. Otherwise, it throws an exception.</dd>
       </dl>
       <emu-alg>
         {{steps}}

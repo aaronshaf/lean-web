@@ -28,7 +28,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-getiteratordirect, sec-getiteratorfrommethod, sec-iteratornext; issue descriptions-in-tables}}
               An object that conforms to the iterator interface or the async iterator interface.
             </td>
           </tr>
@@ -39,7 +39,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-getiteratordirect, sec-iteratornext; issue descriptions-in-tables}}
               The `next` method of the [[Iterator]] object.
             </td>
           </tr>
@@ -50,7 +50,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-iteratornext, sec-iteratorstep, sec-iteratorstepvalue; issue descriptions-in-tables}}
               Whether the iterator has completed or been closed.
             </td>
           </tr>
@@ -141,7 +141,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It requests the next value from _iteratorRecord_.[[Iterator]] by calling _iteratorRecord_.[[NextMethod]] and returns either ~done~ indicating that the iterator has reached its end or the IteratorResult object if a next value is available.</dd>
+        <dd>{{= steps}}It requests the next value from _iteratorRecord_.[[Iterator]] by calling _iteratorRecord_.[[NextMethod]] and returns either ~done~ indicating that the iterator has reached its end or the IteratorResult object if a next value is available.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -154,7 +154,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It requests the next value from _iteratorRecord_.[[Iterator]] by calling _iteratorRecord_.[[NextMethod]] and returns either ~done~ indicating that the iterator has reached its end or the value from the IteratorResult object if a next value is available.</dd>
+        <dd>{{= steps}}It requests the next value from _iteratorRecord_.[[Iterator]] by calling _iteratorRecord_.[[NextMethod]] and returns either ~done~ indicating that the iterator has reached its end or the value from the IteratorResult object if a next value is available.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -167,7 +167,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It is used to notify an iterator that it should perform any actions it would normally perform when it has reached its completed state.</dd>
+        <dd>{{= steps}}It is used to notify an iterator that it should perform any actions it would normally perform when it has reached its completed state.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -180,7 +180,7 @@
       </h1>
       <dl class="header">
         <dt>skip global checks</dt>
-        <dd>true</dd>
+        <dd>{{= reader}}true</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -205,7 +205,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It is used to notify an async iterator that it should perform any actions it would normally perform when it has reached its completed state.</dd>
+        <dd>{{= steps}}It is used to notify an async iterator that it should perform any actions it would normally perform when it has reached its completed state.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -230,7 +230,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It creates an object that conforms to the IteratorResult interface.</dd>
+        <dd>{{= steps}}It creates an object that conforms to the IteratorResult interface.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -243,7 +243,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It creates an Iterator Record whose [[NextMethod]] returns the successive elements of _list_.</dd>
+        <dd>{{= steps}}It creates an Iterator Record whose [[NextMethod]] returns the successive elements of _list_.</dd>
       </dl>
       <emu-alg>
         {{steps}}

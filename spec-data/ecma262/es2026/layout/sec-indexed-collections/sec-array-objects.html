@@ -289,7 +289,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>
+            <dd>{{= steps}}
               <p>_O_ should be an array-like object or a TypedArray. This operation calls _predicate_ once for each element of _O_, in either ascending index order or descending index order (as indicated by _direction_), until it finds one where _predicate_ returns a value that coerces to *true*. At that point, this operation returns a Record that gives the index and value of the element found. If no such element is found, this operation returns a Record that specifies *-1*<sub>𝔽</sub> for the index and *undefined* for the value.</p>
               <p>_predicate_ should be a function. When called for an element of the array, it is passed three arguments: the value of the element, the index of the element, and the object being traversed. Its return value will be coerced to a Boolean value.</p>
               <p>_thisArg_ will be used as the *this* value for each invocation of _predicate_.</p>
@@ -781,7 +781,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It is used to create iterator objects for Array methods that return such iterators.</dd>
+          <dd>{{= steps}}It is used to create iterator objects for Array methods that return such iterators.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -835,7 +835,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-createarrayiterator, sec-%arrayiteratorprototype%.next}}
                 The array-like object that is being iterated.
               </td>
             </tr>
@@ -846,7 +846,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-createarrayiterator, sec-%arrayiteratorprototype%.next}}
                 The integer index of the next element to be examined by this iterator.
               </td>
             </tr>
@@ -857,7 +857,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-createarrayiterator, sec-%arrayiteratorprototype%.next}}
                 A value that identifies what is returned for each element of the iteration.
               </td>
             </tr>

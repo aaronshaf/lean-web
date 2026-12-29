@@ -40,7 +40,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-dowait}}
               The agent that called `Atomics.wait` or `Atomics.waitAsync`.
             </td>
           </tr>
@@ -51,7 +51,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-dowait}}
               If denoting a call to `Atomics.waitAsync`, the resulting promise, otherwise ~blocking~.
             </td>
           </tr>
@@ -62,7 +62,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-dowait}}
               The earliest time by which timeout may be triggered; computed using time values.
             </td>
           </tr>
@@ -73,7 +73,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-dowait, sec-enqueueatomicswaitasynctimeoutjob, sec-notifywaiter; issue descriptions-in-tables}}
               The return value of the call.
             </td>
           </tr>
@@ -107,7 +107,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-addwaiter, sec-removewaiter, sec-removewaiters}}
               The calls to `Atomics.wait` or `Atomics.waitAsync` that are waiting on the location with which this WaiterList is associated.
             </td>
           </tr>
@@ -118,7 +118,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= Host.Waiting.waiterList; steps sec-leavecriticalsection, sec-entercriticalsection; issue descriptions-in-tables}}
               The event of the most recent leaving of its critical section, or ~empty~ if its critical section has never been entered.
             </td>
           </tr>
@@ -171,7 +171,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>This operation revalidates the index within the backing buffer for atomic operations after all argument coercions are performed in Atomics methods, as argument coercions can have arbitrary side effects, which could cause the buffer to become out of bounds. This operation does not throw when _typedArray_'s backing buffer is a SharedArrayBuffer.</dd>
+          <dd>{{= steps}}This operation revalidates the index within the backing buffer for atomic operations after all argument coercions are performed in Atomics methods, as argument coercions can have arbitrary side effects, which could cause the buffer to become out of bounds. This operation does not throw when _typedArray_'s backing buffer is a SharedArrayBuffer.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -323,7 +323,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>_op_ takes two List of byte values arguments and returns a List of byte values. This operation atomically loads a value, combines it with another value, and stores the combination. It returns the loaded value.</dd>
+          <dd>{{= steps; data sec-arraybuffer-notation; Host.Cluster.mayStep}}_op_ takes two List of byte values arguments and returns a List of byte values. This operation atomically loads a value, combines it with another value, and stores the combination. It returns the loaded value.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -336,7 +336,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>The operation atomically performs a bitwise operation on all byte values of the arguments and returns a List of byte values.</dd>
+          <dd>{{= steps; Host.Cluster.mayStep}}The operation atomically performs a bitwise operation on all byte values of the arguments and returns a List of byte values.</dd>
         </dl>
         <emu-alg>
           {{steps}}

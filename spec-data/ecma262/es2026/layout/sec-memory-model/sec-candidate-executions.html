@@ -13,12 +13,12 @@
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>Maps an agent to Lists of Memory events appended during the evaluation.</td>
+          <td>{{= Ecma.Machine.createAgent; steps sec-setvalueinbuffer, sec-getrawbytesfromsharedblock}}Maps an agent to Lists of Memory events appended during the evaluation.</td>
         </tr>
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>Maps ReadSharedMemory or ReadModifyWriteSharedMemory events to the List of byte values chosen during the evaluation.</td>
+          <td>{{= steps sec-getrawbytesfromsharedblock, sec-getmodifysetvalueinbuffer, sec-atomiccompareexchangeinsharedblock, sec-copydatablockbytes}}Maps ReadSharedMemory or ReadModifyWriteSharedMemory events to the List of byte values chosen during the evaluation.</td>
         </tr>
       </table>
     </emu-table>

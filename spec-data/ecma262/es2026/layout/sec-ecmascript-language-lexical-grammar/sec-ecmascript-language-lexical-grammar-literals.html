@@ -232,7 +232,7 @@
         <h1>Static Semantics: {{header}}</h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>
+          <dd>{{= steps}}
             <p>A string literal stands for a value of the String type. SV produces String values for string literals through recursive application on the various parts of the string literal. As part of this process, some Unicode code points within the string literal are interpreted as having a mathematical value, as described below or in <emu-xref href="#sec-literals-numeric-literals"></emu-xref>.</p>
           </dd>
         </dl>
@@ -305,10 +305,10 @@
               <td>
                 `{{cell}}`
               </td>
-              <td>
+              <td>{{= reader}}
                 BACKSPACE
               </td>
-              <td>
+              <td>{{= reader}}
                 &lt;BS>
               </td>
             </tr>
@@ -319,10 +319,10 @@
               <td>
                 `{{cell}}`
               </td>
-              <td>
+              <td>{{= reader}}
                 CHARACTER TABULATION
               </td>
-              <td>
+              <td>{{= reader}}
                 &lt;HT>
               </td>
             </tr>
@@ -333,10 +333,10 @@
               <td>
                 `{{cell}}`
               </td>
-              <td>
+              <td>{{= reader}}
                 LINE FEED (LF)
               </td>
-              <td>
+              <td>{{= reader}}
                 &lt;LF>
               </td>
             </tr>
@@ -347,10 +347,10 @@
               <td>
                 `{{cell}}`
               </td>
-              <td>
+              <td>{{= reader}}
                 LINE TABULATION
               </td>
-              <td>
+              <td>{{= reader}}
                 &lt;VT>
               </td>
             </tr>
@@ -361,10 +361,10 @@
               <td>
                 `{{cell}}`
               </td>
-              <td>
+              <td>{{= reader}}
                 FORM FEED (FF)
               </td>
-              <td>
+              <td>{{= reader}}
                 &lt;FF>
               </td>
             </tr>
@@ -375,10 +375,10 @@
               <td>
                 `{{cell}}`
               </td>
-              <td>
+              <td>{{= reader}}
                 CARRIAGE RETURN (CR)
               </td>
-              <td>
+              <td>{{= reader}}
                 &lt;CR>
               </td>
             </tr>
@@ -389,10 +389,10 @@
               <td>
                 `{{cell}}`
               </td>
-              <td>
+              <td>{{= reader}}
                 QUOTATION MARK
               </td>
-              <td>
+              <td>{{= reader}}
                 `"`
               </td>
             </tr>
@@ -403,10 +403,10 @@
               <td>
                 `{{cell}}`
               </td>
-              <td>
+              <td>{{= reader}}
                 APOSTROPHE
               </td>
-              <td>
+              <td>{{= reader}}
                 `'`
               </td>
             </tr>
@@ -417,10 +417,10 @@
               <td>
                 `{{cell}}`
               </td>
-              <td>
+              <td>{{= reader}}
                 REVERSE SOLIDUS
               </td>
-              <td>
+              <td>{{= reader}}
                 `\\`
               </td>
             </tr>
@@ -550,7 +550,7 @@
         <h1>Static Semantics: {{header}}</h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>A template literal component is interpreted by TV as a value of the String type. TV is used to construct the indexed components of a template object (colloquially, the template values). In TV, escape sequences are replaced by the UTF-16 code unit(s) of the Unicode code point represented by the escape sequence.</dd>
+          <dd>{{= steps}}A template literal component is interpreted by TV as a value of the String type. TV is used to construct the indexed components of a template object (colloquially, the template values). In TV, escape sequences are replaced by the UTF-16 code unit(s) of the Unicode code point represented by the escape sequence.</dd>
         </dl>
         <ul>
           <li>
@@ -593,7 +593,7 @@
         <h1>Static Semantics: {{header}}</h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>A template literal component is interpreted by TRV as a value of the String type. TRV is used to construct the raw components of a template object (colloquially, the template raw values). TRV is similar to TV with the difference being that in TRV, escape sequences are interpreted as they appear in the literal.</dd>
+          <dd>{{= steps}}A template literal component is interpreted by TRV as a value of the String type. TRV is used to construct the raw components of a template object (colloquially, the template raw values). TRV is similar to TV with the difference being that in TRV, escape sequences are interpreted as they appear in the literal.</dd>
         </dl>
         <ul>
           <li>

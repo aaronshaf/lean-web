@@ -45,7 +45,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-newpromisecapability}}
                 An object that is usable as a promise.
               </td>
             </tr>
@@ -56,7 +56,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-newpromisecapability}}
                 The function that is used to resolve the given promise.
               </td>
             </tr>
@@ -67,7 +67,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-newpromisecapability}}
                 The function that is used to reject the given promise.
               </td>
             </tr>
@@ -113,7 +113,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-performpromisethen}}
                 The capabilities of the promise for which this record provides a reaction handler.
               </td>
             </tr>
@@ -124,7 +124,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-performpromisethen, sec-newpromisereactionjob}}
                 The [[Type]] is used when [[Handler]] is ~empty~ to allow for behaviour specific to the settlement type.
               </td>
             </tr>
@@ -135,7 +135,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-performpromisethen, sec-newpromisereactionjob}}
                 The function that should be applied to the incoming value, and whose return value will govern what happens to the derived promise. If [[Handler]] is ~empty~, a function that depends on the value of [[Type]] will be used instead.
               </td>
             </tr>
@@ -171,7 +171,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It attempts to use _C_ as a constructor in the fashion of the built-in Promise constructor to create a promise and extract its `resolve` and `reject` functions. The promise plus the `resolve` and `reject` functions are used to initialize a new PromiseCapability Record.</dd>
+          <dd>{{= steps}}It attempts to use _C_ as a constructor in the fashion of the built-in Promise constructor to create a promise and extract its `resolve` and `reject` functions. The promise plus the `resolve` and `reject` functions are used to initialize a new PromiseCapability Record.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -187,7 +187,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It checks for the promise brand on an object.</dd>
+          <dd>{{= steps}}It checks for the promise brand on an object.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -211,7 +211,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It enqueues a new Job for each record in _reactions_. Each such Job processes the [[Type]] and [[Handler]] of the PromiseReaction Record, and if the [[Handler]] is not ~empty~, calls it passing the given argument. If the [[Handler]] is ~empty~, the behaviour is determined by the [[Type]].</dd>
+          <dd>{{= steps}}It enqueues a new Job for each record in _reactions_. Each such Job processes the [[Type]] and [[Handler]] of the PromiseReaction Record, and if the [[Handler]] is not ~empty~, calls it passing the given argument. If the [[Handler]] is ~empty~, the behaviour is determined by the [[Type]].</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -224,7 +224,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It allows host environments to track promise rejections.</dd>
+          <dd>{{= Host.Hooks.promiseRejectionTracker}}It allows host environments to track promise rejections.</dd>
         </dl>
         <p>The default implementation of HostPromiseRejectionTracker is to return ~unused~.</p>
 
@@ -254,7 +254,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It returns a new Job Abstract Closure that applies the appropriate handler to the incoming value, and uses the handler's return value to resolve or reject the derived promise associated with that handler.</dd>
+          <dd>{{= steps}}It returns a new Job Abstract Closure that applies the appropriate handler to the incoming value, and uses the handler's return value to resolve or reject the derived promise associated with that handler.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -445,7 +445,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It returns a new promise resolved with _x_.</dd>
+            <dd>{{= steps}}It returns a new promise resolved with _x_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -529,7 +529,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It performs the “then” operation on _promise_ using _onFulfilled_ and _onRejected_ as its settlement actions. If _resultCapability_ is passed, the result is stored by updating _resultCapability_'s promise. If it is not passed, then PerformPromiseThen is being called by a specification-internal operation where the result does not matter.</dd>
+            <dd>{{= steps}}It performs the “then” operation on _promise_ using _onFulfilled_ and _onRejected_ as its settlement actions. If _resultCapability_ is passed, the result is stored by updating _resultCapability_'s promise. If it is not passed, then PerformPromiseThen is being called by a specification-internal operation where the result does not matter.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -569,7 +569,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-promise-executor, sec-fulfillpromise, sec-rejectpromise, sec-performpromisethen}}
               Governs how a promise will react to incoming calls to its `then` method.
             </td>
           </tr>
@@ -580,7 +580,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-promise-executor, sec-fulfillpromise, sec-rejectpromise}}
               The value with which the promise has been fulfilled or rejected, if any. ~empty~ if and only if the [[PromiseState]] is ~pending~.
             </td>
           </tr>
@@ -591,7 +591,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-promise-executor, sec-fulfillpromise, sec-rejectpromise, sec-performpromisethen}}
               Records to be processed when/if the promise transitions from the ~pending~ state to the ~fulfilled~ state.
             </td>
           </tr>
@@ -602,7 +602,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-promise-executor, sec-fulfillpromise, sec-rejectpromise, sec-performpromisethen}}
               Records to be processed when/if the promise transitions from the ~pending~ state to the ~rejected~ state.
             </td>
           </tr>
@@ -613,7 +613,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-promise-executor, sec-performpromisethen, sec-rejectpromise, sec-EvaluateModuleSync; issue descriptions-in-tables}}
               Indicates whether the promise has ever had a fulfillment or rejection handler; used in unhandled rejection tracking.
             </td>
           </tr>

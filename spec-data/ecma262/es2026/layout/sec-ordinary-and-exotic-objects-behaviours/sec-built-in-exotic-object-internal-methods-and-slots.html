@@ -31,7 +31,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-boundfunctioncreate}}
               The wrapped function object.
             </td>
           </tr>
@@ -42,7 +42,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-boundfunctioncreate, sec-bound-function-exotic-objects-call-thisargument-argumentslist}}
               The value that is always passed as the *this* value when calling the wrapped function.
             </td>
           </tr>
@@ -53,7 +53,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-boundfunctioncreate, sec-bound-function-exotic-objects-call-thisargument-argumentslist, sec-bound-function-exotic-objects-construct-argumentslist-newtarget}}
               A list of values whose elements are used as the first arguments to any call to the wrapped function.
             </td>
           </tr>
@@ -92,7 +92,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It is used to specify the creation of new bound function exotic objects.</dd>
+          <dd>{{= steps}}It is used to specify the creation of new bound function exotic objects.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -125,7 +125,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It is used to specify the creation of new Arrays.</dd>
+          <dd>{{= steps}}It is used to specify the creation of new Arrays.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -138,7 +138,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It is used to specify the creation of a new Array or similar object using a constructor function that is derived from _originalArray_. It does not enforce that the constructor function returns an Array.</dd>
+          <dd>{{= steps}}It is used to specify the creation of a new Array or similar object using a constructor function that is derived from _originalArray_. It does not enforce that the constructor function returns an Array.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -214,7 +214,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It is used to specify the creation of new String exotic objects.</dd>
+          <dd>{{= steps}}It is used to specify the creation of new String exotic objects.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -351,7 +351,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It creates a built-in function object that when executed returns the value bound for _name_ in _env_.</dd>
+            <dd>{{= steps}}It creates a built-in function object that when executed returns the value bound for _name_ in _env_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -364,7 +364,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It creates a built-in function object that when executed sets the value bound for _name_ in _env_.</dd>
+            <dd>{{= steps}}It creates a built-in function object that when executed sets the value bound for _name_ in _env_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -508,7 +508,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-maketypedarraywithbufferwitnessrecord}}
                 The TypedArray whose buffer's byte length is loaded.
               </td>
             </tr>
@@ -519,7 +519,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-maketypedarraywithbufferwitnessrecord}}
                 The byte length of the object's [[ViewedArrayBuffer]] when the Record was created.
               </td>
             </tr>
@@ -544,7 +544,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It is used to specify the creation of new TypedArrays.</dd>
+          <dd>{{= steps}}It is used to specify the creation of new TypedArrays.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -579,7 +579,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It checks if any of the object's numeric properties reference a value at an index not contained within the underlying buffer's bounds.</dd>
+          <dd>{{= steps}}It checks if any of the object's numeric properties reference a value at an index not contained within the underlying buffer's bounds.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -639,7 +639,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It checks if either any of a TypedArray's numeric properties or a DataView object's methods can reference a value at an index not contained within the underlying data block's bounds. This abstract operation exists as a convenience for upstream specifications.</dd>
+          <dd>{{= steps}}It checks if either any of a TypedArray's numeric properties or a DataView object's methods can reference a value at an index not contained within the underlying data block's bounds. This abstract operation exists as a convenience for upstream specifications.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -674,7 +674,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-modulenamespacecreate, sec-module-namespace-exotic-objects-get-p-receiver}}
               The Module Record whose exports this namespace exposes.
             </td>
           </tr>
@@ -685,7 +685,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= Ecma.Terms.lexicographicCodeUnitOrder; steps sec-modulenamespacecreate, sec-module-namespace-exotic-objects-ownpropertykeys}}
               A List whose elements are the String values of the exported names exposed as own properties of this object. The list is sorted according to lexicographic code unit order.
             </td>
           </tr>
@@ -836,7 +836,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It is used to specify the creation of new module namespace exotic objects.</dd>
+          <dd>{{= steps}}It is used to specify the creation of new module namespace exotic objects.</dd>
         </dl>
         <emu-alg>
           {{steps}}

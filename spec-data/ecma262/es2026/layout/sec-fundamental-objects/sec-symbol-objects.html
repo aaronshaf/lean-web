@@ -65,7 +65,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-symbol.for}}
                 A string key used to globally identify a Symbol.
               </td>
             </tr>
@@ -76,7 +76,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= Ecma.Machine.createAgent; steps sec-symbol.for}}
                 A symbol that can be retrieved from any realm.
               </td>
             </tr>
@@ -267,7 +267,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>If _sym_ is in the GlobalSymbolRegistry List, the String used to register _sym_ will be returned.</dd>
+          <dd>{{= steps}}If _sym_ is in the GlobalSymbolRegistry List, the String used to register _sym_ will be returned.</dd>
         </dl>
         <emu-alg>
           {{steps}}

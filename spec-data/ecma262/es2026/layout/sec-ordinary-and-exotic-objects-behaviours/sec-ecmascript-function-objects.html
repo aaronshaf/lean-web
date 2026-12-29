@@ -24,7 +24,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-ordinaryfunctioncreate, sec-prepareforordinarycall, sec-newfunctionenvironment}}
             The Environment Record that the function was closed over. Used as the outer environment when evaluating the code of the function.
           </td>
         </tr>
@@ -35,7 +35,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-ordinaryfunctioncreate, sec-prepareforordinarycall}}
             The PrivateEnvironment Record for Private Names that the function was closed over. *null* if this function is not syntactically contained within a class. Used as the outer PrivateEnvironment for inner classes when evaluating the code of the function.
           </td>
         </tr>
@@ -46,7 +46,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-ordinaryfunctioncreate, sec-functiondeclarationinstantiation}}
             The root parse node of the source text that defines the function's formal parameter list.
           </td>
         </tr>
@@ -57,7 +57,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-ordinaryfunctioncreate, sec-ordinarycallevaluatebody}}
             The root parse node of the source text that defines the function's body.
           </td>
         </tr>
@@ -68,7 +68,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-makeconstructor, sec-runtime-semantics-classdefinitionevaluation}}
             Whether or not the function is a derived class constructor.
           </td>
         </tr>
@@ -79,7 +79,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-ordinaryfunctioncreate, sec-prepareforordinarycall}}
             The realm in which the function was created and which provides any intrinsic objects that are accessed when evaluating the function.
           </td>
         </tr>
@@ -90,7 +90,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-ordinaryfunctioncreate, sec-prepareforordinarycall}}
             The script or module in which the function was created.
           </td>
         </tr>
@@ -101,7 +101,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-ordinaryfunctioncreate, sec-ordinarycallbindthis, sec-newfunctionenvironment, sec-getthisenvironment}}
             Defines how `this` references are interpreted within the formal parameters and code body of the function. ~lexical~ means that `this` refers to the *this* value of a lexically enclosing function. ~strict~ means that the *this* value is used exactly as provided by an invocation of the function. ~global~ means that a *this* value of *undefined* or *null* is interpreted as a reference to the global object, and any other *this* value is first passed to ToObject.
           </td>
         </tr>
@@ -112,7 +112,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-ordinaryfunctioncreate}}
             *true* if this is a strict function, *false* if this is a non-strict function.
           </td>
         </tr>
@@ -123,7 +123,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-makemethod, sec-getsuperbase}}
             If the function uses `super`, this is the object whose [[GetPrototypeOf]] provides the object where `super` property lookups begin.
           </td>
         </tr>
@@ -134,7 +134,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-ordinaryfunctioncreate, sec-runtime-semantics-classdefinitionevaluation, sec-function.prototype.tostring}}
             The <emu-xref href="#sec-source-text">source text</emu-xref> that defines the function.
           </td>
         </tr>
@@ -145,7 +145,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-runtime-semantics-classdefinitionevaluation, sec-initializeinstanceelements}}
             If the function is a class, this is a list of Records representing the non-static fields and corresponding initializers of the class.
           </td>
         </tr>
@@ -156,7 +156,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-runtime-semantics-classdefinitionevaluation, sec-initializeinstanceelements}}
             If the function is a class, this is a list representing the non-static private methods and accessors of the class.
           </td>
         </tr>
@@ -167,7 +167,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-ordinaryfunctioncreate, sec-runtime-semantics-classfielddefinitionevaluation, sec-runtime-semantics-evaluatebody}}
             If the function is created as the initializer of a class field, the name to use for NamedEvaluation of the field; ~empty~ otherwise.
           </td>
         </tr>
@@ -178,7 +178,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-ordinaryfunctioncreate, sec-makeclassconstructor, sec-ecmascript-function-objects-call-thisargument-argumentslist}}
             Indicates whether the function is a class constructor. (If *true*, invoking the function's [[Call]] will immediately throw a *TypeError* exception.)
           </td>
         </tr>
@@ -307,7 +307,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It is used to specify the runtime creation of a new function with a default [[Call]] internal method and no [[Construct]] internal method (although one may be subsequently added by an operation such as MakeConstructor). _sourceText_ is the source text of the syntactic definition of the function to be created.</dd>
+        <dd>{{= steps}}It is used to specify the runtime creation of a new function with a default [[Call]] internal method and no [[Construct]] internal method (although one may be subsequently added by an operation such as MakeConstructor). _sourceText_ is the source text of the syntactic definition of the function to be created.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -344,7 +344,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It converts _F_ into a constructor.</dd>
+        <dd>{{= steps}}It converts _F_ into a constructor.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -368,7 +368,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It configures _F_ as a method.</dd>
+        <dd>{{= steps}}It configures _F_ as a method.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -392,7 +392,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It adds a *"name"* property to _F_.</dd>
+        <dd>{{= steps}}It adds a *"name"* property to _F_.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -405,7 +405,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It adds a *"length"* property to _F_.</dd>
+        <dd>{{= steps}}It adds a *"length"* property to _F_.</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -418,7 +418,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>_func_ is the function object for which the execution context is being established.</dd>
+        <dd>{{= steps}}_func_ is the function object for which the execution context is being established.</dd>
       </dl>
       <emu-note>
         <p>When an execution context is established for evaluating an ECMAScript function a new Function Environment Record is created and bindings for each formal parameter are instantiated in that Environment Record. Each declaration in the function body is also instantiated. If the function's formal parameters do not include any default value initializers then the body declarations are instantiated in the same Environment Record as the parameters. If default value parameter initializers exist, a second Environment Record is created for the body declarations. Formal parameters and functions are initialized as part of FunctionDeclarationInstantiation. All other bindings are initialized during evaluation of the function body.</p>

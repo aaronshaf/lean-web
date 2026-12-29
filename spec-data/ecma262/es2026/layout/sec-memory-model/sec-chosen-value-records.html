@@ -13,12 +13,12 @@
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>The ReadSharedMemory or ReadModifyWriteSharedMemory event that was introduced for this chosen value.</td>
+          <td>{{= steps sec-getrawbytesfromsharedblock, sec-getmodifysetvalueinbuffer, sec-atomiccompareexchangeinsharedblock, sec-copydatablockbytes}}The ReadSharedMemory or ReadModifyWriteSharedMemory event that was introduced for this chosen value.</td>
         </tr>
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>The bytes that were nondeterministically chosen during evaluation.</td>
+          <td>{{= steps sec-getrawbytesfromsharedblock, sec-getmodifysetvalueinbuffer, sec-atomiccompareexchangeinsharedblock, sec-copydatablockbytes; choice sec-getrawbytesfromsharedblock}}The bytes that were nondeterministically chosen during evaluation.</td>
         </tr>
       </table>
     </emu-table>

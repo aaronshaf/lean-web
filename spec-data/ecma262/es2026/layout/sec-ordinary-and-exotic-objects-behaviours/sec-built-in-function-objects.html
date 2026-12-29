@@ -31,7 +31,7 @@
       </h1>
       <dl class="header">
         <dt>for</dt>
-        <dd>{{for}} (when the method is present)</dd>
+        <dd>{{= Ecma.Machine.Realm.functionMethods, Ecma.Machine.Prim.newBuiltinFunction}}{{for}} (when the method is present)</dd>
       </dl>
       <emu-alg>
         {{steps}}
@@ -58,7 +58,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>_additionalInternalSlotsList_ contains the names of additional internal slots that must be defined as part of the object. This operation creates a built-in function object.</dd>
+        <dd>{{= steps}}_additionalInternalSlotsList_ contains the names of additional internal slots that must be defined as part of the object. This operation creates a built-in function object.</dd>
       </dl>
       <emu-alg>
         {{steps}}

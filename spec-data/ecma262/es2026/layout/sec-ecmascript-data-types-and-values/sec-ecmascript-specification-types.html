@@ -79,7 +79,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= Ecma.Terms.completion; steps sec-normalcompletion, sec-throwcompletion, sec-returncompletion, sec-break-statement-runtime-semantics-evaluation, sec-continue-statement-runtime-semantics-evaluation}}
               The type of completion that occurred.
             </td>
           </tr>
@@ -90,7 +90,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-normalcompletion, sec-throwcompletion, sec-returncompletion, sec-updateempty}}
               The value that was produced.
             </td>
           </tr>
@@ -101,7 +101,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-break-statement-runtime-semantics-evaluation, sec-continue-statement-runtime-semantics-evaluation, sec-loopcontinues, sec-runtime-semantics-labelledevaluation}}
               The target label for directed control transfers.
             </td>
           </tr>
@@ -184,22 +184,22 @@
           <tr>
             <td oldids="sec-getbase,ao-getbase">{{name}}</td>
             <td>{{type}}</td>
-            <td>The value or Environment Record which holds the binding. A [[Base]] of ~unresolvable~ indicates that the binding could not be resolved.</td>
+            <td>{{= steps sec-evaluate-property-access-with-expression-key, sec-evaluate-property-access-with-identifier-key, sec-makesuperpropertyreference, sec-makeprivatereference, sec-getidentifierreference, sec-isunresolvablereference}}The value or Environment Record which holds the binding. A [[Base]] of ~unresolvable~ indicates that the binding could not be resolved.</td>
           </tr>
           <tr>
             <td oldids="sec-getreferencedname,ao-getreferencedname">{{name}}</td>
             <td>{{type}}</td>
-            <td>The name of the binding. Always a String if [[Base]] value is an Environment Record. Otherwise, may be an ECMAScript language value other than a String or a Symbol until ToPropertyKey is performed.</td>
+            <td>{{= steps sec-evaluate-property-access-with-expression-key, sec-evaluate-property-access-with-identifier-key, sec-makesuperpropertyreference, sec-makeprivatereference, sec-getidentifierreference, sec-getvalue, sec-putvalue, sec-delete-operator-runtime-semantics-evaluation}}The name of the binding. Always a String if [[Base]] value is an Environment Record. Otherwise, may be an ECMAScript language value other than a String or a Symbol until ToPropertyKey is performed.</td>
           </tr>
           <tr>
             <td oldids="sec-isstrictreference,ao-isstrictreference">{{name}}</td>
             <td>{{type}}</td>
-            <td>*true* if the Reference Record originated in strict mode code, *false* otherwise.</td>
+            <td>{{= steps sec-evaluate-property-access-with-expression-key, sec-evaluate-property-access-with-identifier-key, sec-makesuperpropertyreference, sec-makeprivatereference, sec-getidentifierreference}}*true* if the Reference Record originated in strict mode code, *false* otherwise.</td>
           </tr>
           <tr>
             <td>{{name}}</td>
             <td>{{type}}</td>
-            <td>If not ~empty~, the Reference Record represents a property binding that was expressed using the `super` keyword; it is called a <dfn id="super-reference-record" oldids="super-reference" variants="Super Reference Records">Super Reference Record</dfn> and its [[Base]] value will never be an Environment Record. In that case, the [[ThisValue]] field holds the *this* value at the time the Reference Record was created.</td>
+            <td>{{= steps sec-issuperreference, sec-makesuperpropertyreference, sec-getthisvalue}}If not ~empty~, the Reference Record represents a property binding that was expressed using the `super` keyword; it is called a <dfn id="super-reference-record" oldids="super-reference" variants="Super Reference Records">Super Reference Record</dfn> and its [[Base]] value will never be an Environment Record. In that case, the [[ThisValue]] field holds the *this* value at the time the Reference Record was created.</td>
           </tr>
         </table>
       </emu-table>
@@ -480,7 +480,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-privatefieldadd, sec-definemethodproperty, sec-runtime-semantics-methoddefinitionevaluation, sec-runtime-semantics-classdefinitionevaluation}}
               The name of the field, method, or accessor.
             </td>
           </tr>
@@ -494,7 +494,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-privatefieldadd, sec-definemethodproperty, sec-runtime-semantics-methoddefinitionevaluation, sec-runtime-semantics-classdefinitionevaluation}}
               The kind of the element.
             </td>
           </tr>
@@ -508,7 +508,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-privatefieldadd, sec-definemethodproperty, sec-runtime-semantics-methoddefinitionevaluation, sec-privateget, sec-privateset; issue descriptions-in-tables}}
               The value of the field.
             </td>
           </tr>
@@ -522,7 +522,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-runtime-semantics-methoddefinitionevaluation, sec-runtime-semantics-classdefinitionevaluation, sec-privateget}}
               The getter for a private accessor.
             </td>
           </tr>
@@ -536,7 +536,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-runtime-semantics-methoddefinitionevaluation, sec-runtime-semantics-classdefinitionevaluation, sec-privateset}}
               The setter for a private accessor.
             </td>
           </tr>
@@ -570,7 +570,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-runtime-semantics-classfielddefinitionevaluation, sec-definefield}}
               The name of the field.
             </td>
           </tr>
@@ -581,7 +581,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-runtime-semantics-classfielddefinitionevaluation, sec-definefield}}
               The initializer of the field, if any.
             </td>
           </tr>
@@ -620,7 +620,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-runtime-semantics-classstaticblockdefinitionevaluation, sec-runtime-semantics-classdefinitionevaluation}}
               The function object to be called during static initialization of a class.
             </td>
           </tr>

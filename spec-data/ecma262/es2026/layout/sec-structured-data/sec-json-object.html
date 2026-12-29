@@ -62,27 +62,27 @@
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The context Parse Node.</td>
+              <td>{{= steps sec-createjsonparserecord, sec-json.parse}}The context Parse Node.</td>
             </tr>
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The property name with which [[Value]] is associated.</td>
+              <td>{{= steps sec-createjsonparserecord, sec-json.parse}}The property name with which [[Value]] is associated.</td>
             </tr>
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The value produced by evaluation of [[ParseNode]].</td>
+              <td>{{= steps sec-createjsonparserecord, sec-json.parse}}The value produced by evaluation of [[ParseNode]].</td>
             </tr>
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>If [[Value]] is an Array, this contains the JSON Parse Records corresponding with the elements of [[Value]]. Otherwise, this is an empty List.</td>
+              <td>{{= steps sec-createjsonparserecord, sec-json.parse}}If [[Value]] is an Array, this contains the JSON Parse Records corresponding with the elements of [[Value]]. Otherwise, this is an empty List.</td>
             </tr>
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>If [[Value]] is a non-Array Object, this contains the JSON Parse Records corresponding with the entries of [[Value]]. Otherwise, this is an empty List.</td>
+              <td>{{= steps sec-createjsonparserecord, sec-json.parse}}If [[Value]] is a non-Array Object, this contains the JSON Parse Records corresponding with the entries of [[Value]]. Otherwise, this is an empty List.</td>
             </tr>
           </table>
         </emu-table>
@@ -94,7 +94,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It recursively combines a _parseNode_ parsed from JSON text and the _val_ produced by its evaluation.</dd>
+          <dd>{{= steps}}It recursively combines a _parseNode_ parsed from JSON text and the _val_ produced by its evaluation.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -122,7 +122,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It performs a breadth-first search of the parse tree rooted at _root_, and returns the first node that is an instance of a nonterminal corresponding to a JSON value, or ~empty~ if there is no such node.</dd>
+          <dd>{{= steps}}It performs a breadth-first search of the parse tree rooted at _root_, and returns the first node that is an instance of a nonterminal corresponding to a JSON value, or ~empty~ if there is no such node.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -229,27 +229,27 @@
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>A function that can supply replacement values for object properties (from JSON.stringify's _replacer_ parameter).</td>
+              <td>{{= steps sec-json.stringify}}A function that can supply replacement values for object properties (from JSON.stringify's _replacer_ parameter).</td>
             </tr>
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The names of properties to include when serializing a non-array object (from JSON.stringify's _replacer_ parameter).</td>
+              <td>{{= steps sec-json.stringify}}The names of properties to include when serializing a non-array object (from JSON.stringify's _replacer_ parameter).</td>
             </tr>
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The unit of indentation (from JSON.stringify's _space_ parameter).</td>
+              <td>{{= steps sec-json.stringify}}The unit of indentation (from JSON.stringify's _space_ parameter).</td>
             </tr>
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The set of nested objects that are in the process of being serialized. Used to detect cyclic structures.</td>
+              <td>{{= steps sec-json.stringify, sec-serializejsonobject, sec-serializejsonarray}}The set of nested objects that are in the process of being serialized. Used to detect cyclic structures.</td>
             </tr>
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The current indentation.</td>
+              <td>{{= steps sec-json.stringify, sec-serializejsonobject, sec-serializejsonarray}}The current indentation.</td>
             </tr>
           </table>
         </emu-table>
@@ -272,7 +272,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It wraps _value_ in 0x0022 (QUOTATION MARK) code units and escapes certain other code units within it. This operation interprets _value_ as a sequence of UTF-16 encoded code points, as described in <emu-xref href="#sec-ecmascript-language-types-string-type"></emu-xref>.</dd>
+          <dd>{{= steps}}It wraps _value_ in 0x0022 (QUOTATION MARK) code units and escapes certain other code units within it. This operation interprets _value_ as a sequence of UTF-16 encoded code points, as described in <emu-xref href="#sec-ecmascript-language-types-string-type"></emu-xref>.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -379,7 +379,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It represents _C_ as a Unicode escape sequence.</dd>
+          <dd>{{= steps}}It represents _C_ as a Unicode escape sequence.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -392,7 +392,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It serializes an object.</dd>
+          <dd>{{= steps}}It serializes an object.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -405,7 +405,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It serializes an array.</dd>
+          <dd>{{= steps}}It serializes an array.</dd>
         </dl>
         <emu-alg>
           {{steps}}

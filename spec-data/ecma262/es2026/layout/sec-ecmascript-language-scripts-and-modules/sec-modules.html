@@ -58,7 +58,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It creates a List of all of the local name bindings defined by _importEntries_.</dd>
+          <dd>{{= steps}}It creates a List of all of the local name bindings defined by _importEntries_.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -89,7 +89,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-static-semantics-modulerequests, sec-evaluate-import-call}}
                 The module specifier
               </td>
             </tr>
@@ -100,7 +100,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-static-semantics-modulerequests, sec-evaluate-import-call}}
                 The import attributes
               </td>
             </tr>
@@ -128,7 +128,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-FinishLoadingImportedModule}}
                 The module specifier
               </td>
             </tr>
@@ -139,7 +139,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-FinishLoadingImportedModule}}
                 The import attributes
               </td>
             </tr>
@@ -150,7 +150,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-FinishLoadingImportedModule}}
                 The loaded module corresponding to this module request
               </td>
             </tr>
@@ -178,7 +178,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-withclausetoattributes, sec-evaluate-import-call}}
                 The attribute key
               </td>
             </tr>
@@ -189,7 +189,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-withclausetoattributes, sec-evaluate-import-call}}
                 The attribute value
               </td>
             </tr>
@@ -294,7 +294,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule, sec-create-default-export-synthetic-module}}
                 The Realm within which this module was created.
               </td>
             </tr>
@@ -305,7 +305,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-source-text-module-record-initialize-environment, sec-smr-Link}}
                 The Environment Record containing the top level bindings for this module. This field is set when the module is linked.
               </td>
             </tr>
@@ -316,7 +316,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-getmodulenamespace, sec-modulenamespacecreate}}
                 The Module Namespace Object (<emu-xref href="#sec-module-namespace-objects"></emu-xref>) if one has been created for this module.
               </td>
             </tr>
@@ -327,7 +327,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule, sec-create-default-export-synthetic-module}}
                 Field reserved for use by host environments that need to associate additional information with a module.
               </td>
             </tr>
@@ -352,7 +352,7 @@
               <td>
                 {{method}}
               </td>
-              <td>
+              <td>{{= steps sec-LoadRequestedModules, sec-smr-LoadRequestedModules, sec-InnerModuleLoading}}
                 <p>It prepares the module for linking by recursively loading all its dependencies.</p>
               </td>
               <td>
@@ -364,7 +364,7 @@
               <td>
                 {{method}}
               </td>
-              <td>
+              <td>{{= steps sec-getexportednames, sec-smr-getexportednames, sec-ContinueDynamicImport}}
                 <p>It returns a list of all names that are either directly or indirectly exported from this module.</p>
                 <p>LoadRequestedModules must have completed successfully prior to invoking this method.</p>
               </td>
@@ -377,7 +377,7 @@
               <td>
                 {{method}}
               </td>
-              <td>
+              <td>{{= EcmaEngine.FieldTest.fields_that_no_step_sets; steps sec-resolveexport, sec-smr-resolveexport, sec-getmodulenamespace, sec-moduledeclarationlinking}}
                 <p>It returns the binding of a name exported by this module. Bindings are represented by a <dfn id="resolvedbinding-record" variants="ResolvedBinding Records">ResolvedBinding Record</dfn>, of the form { [[Module]]: Module Record, [[BindingName]]: String | ~namespace~ }. If the export is a Module Namespace Object without a direct binding in any module, [[BindingName]] will be set to ~namespace~. It returns *null* if the name cannot be resolved, or ~ambiguous~ if multiple bindings were found.</p>
                 <p>Each time this operation is called with a specific _exportName_, _resolveSet_ pair as arguments it must return the same result.</p>
                 <p>LoadRequestedModules must have completed successfully prior to invoking this method.</p>
@@ -389,7 +389,7 @@
             </tr>
             <tr id="abstract-link">
               <td>{{method}}</td>
-              <td>
+              <td>{{= steps sec-moduledeclarationlinking, sec-smr-Link}}
                 <p>It prepares the module for evaluation by transitively resolving all module dependencies and creating a Module Environment Record.</p>
                 <p>LoadRequestedModules must have completed successfully prior to invoking this method.</p>
               </td>
@@ -400,7 +400,7 @@
             </tr>
             <tr id="abstract-evaluate">
               <td>{{method}}</td>
-              <td>
+              <td>{{= steps sec-moduleevaluation, sec-smr-Evaluate, sec-EvaluateModuleSync, sec-ContinueDynamicImport}}
                 <p>It returns a promise for the evaluation of this module and its dependencies, resolving on successful evaluation or if it has already been evaluated successfully, and rejecting for an evaluation error or if it has already been evaluated unsuccessfully. If the promise is rejected, hosts are expected to handle the promise rejection and rethrow the evaluation error. Unless this module is a Cyclic Module Record, the returned promise must be already settled.</p>
                 <p>Link must have completed successfully prior to invoking this method.</p>
               </td>
@@ -418,7 +418,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It synchronously evaluates _module_, provided that the caller guarantees that _module_'s evaluation will return an already settled promise.</dd>
+            <dd>{{= steps}}It synchronously evaluates _module_, provided that the caller guarantees that _module_'s evaluation will return an already settled promise.</dd>
           </dl>
 
           <emu-alg>
@@ -453,7 +453,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule, sec-InnerModuleLoading, sec-InnerModuleLinking, sec-moduledeclarationlinking, sec-innermoduleevaluation, sec-moduleevaluation, sec-async-module-execution-fulfilled, sec-async-module-execution-rejected; issue descriptions-in-tables}}
                 Initially ~new~. Transitions to ~unlinked~, ~linking~, ~linked~, ~evaluating~, possibly ~evaluating-async~, ~evaluated~ (in that order) as the module progresses throughout its lifecycle. ~evaluating-async~ indicates this module is queued to execute on completion of its asynchronous dependencies or it is a module whose [[HasTLA]] field is *true* that has been executed and is pending top-level completion.
               </td>
             </tr>
@@ -464,7 +464,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule, sec-moduleevaluation, sec-async-module-execution-rejected; issue descriptions-in-tables}}
                 A throw completion representing the exception that occurred during evaluation. *undefined* if no exception occurred or if [[Status]] is not ~evaluated~.
               </td>
             </tr>
@@ -475,7 +475,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule, sec-InnerModuleLinking, sec-innermoduleevaluation}}
                 Auxiliary field used during Link and Evaluate only. If [[Status]] is either ~linking~ or ~evaluating~, this is either the module's depth-first traversal index or that of an "earlier" module in the same strongly connected component.
               </td>
             </tr>
@@ -486,7 +486,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule, sec-static-semantics-modulerequests}}
                 A List of the ModuleRequest Records associated with the imports in this module. The List is in source text occurrence order of the imports.
               </td>
             </tr>
@@ -497,7 +497,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule, sec-FinishLoadingImportedModule}}
                 A map from the specifier strings used by the module represented by this record to request the importation of a module with the relative import attributes to the resolved Module Record. The list does not contain two different Records _r1_ and _r2_ such that ModuleRequestsEqual(_r1_, _r2_) is *true*.
               </td>
             </tr>
@@ -508,7 +508,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-innermoduleevaluation; issue descriptions-in-tables}}
                 The first visited module of the cycle, the root DFS ancestor of the strongly connected component. For a module not in a cycle, this would be the module itself. Once Evaluate has completed, a module's [[DFSAncestorIndex]] is the depth-first traversal index of its [[CycleRoot]].
               </td>
             </tr>
@@ -519,7 +519,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= EcmaEngine.FieldTest.fields_that_no_step_sets; steps sec-parsemodule}}
                 Whether this module is individually asynchronous (for example, if it's a Source Text Module Record containing a top-level await). Having an asynchronous dependency does not mean this field is *true*. This field must not change after the module is parsed.
               </td>
             </tr>
@@ -530,7 +530,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule, sec-innermoduleevaluation, sec-async-module-execution-fulfilled, sec-async-module-execution-rejected}}
                 This field is initially set to ~unset~, and remains ~unset~ for fully synchronous modules. For modules that are either themselves asynchronous or have an asynchronous dependency, it is set to an integer that determines the order in which execution of pending modules is queued by <emu-xref href="#sec-async-module-execution-fulfilled"></emu-xref>. Once the pending module is successfully executed, the field is set to ~done~.
               </td>
             </tr>
@@ -541,7 +541,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule, sec-moduleevaluation, sec-async-module-execution-fulfilled, sec-async-module-execution-rejected}}
                 If this module is the [[CycleRoot]] of some cycle, and Evaluate() was called on some module in that cycle, this field contains the PromiseCapability Record for that entire evaluation. It is used to settle the Promise object that is returned from the Evaluate() abstract method. This field will be ~empty~ for any dependencies of that module, unless a top-level Evaluate() has been initiated for some of those dependencies.
               </td>
             </tr>
@@ -552,7 +552,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-innermoduleevaluation, sec-gather-available-ancestors, sec-async-module-execution-fulfilled, sec-async-module-execution-rejected}}
                 If this module or a dependency has [[HasTLA]] *true*, and execution is in progress, this tracks the parent importers of this module for the top-level execution job. These parent modules will not start executing before this module has successfully completed execution.
               </td>
             </tr>
@@ -563,7 +563,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-innermoduleevaluation, sec-gather-available-ancestors, sec-async-module-execution-fulfilled}}
                 If this module has any asynchronous dependencies, this tracks the number of asynchronous dependency modules remaining to execute for this module. A module with asynchronous dependencies will be executed when this field reaches 0 and there are no execution errors.
               </td>
             </tr>
@@ -587,7 +587,7 @@
             </thead>
             <tr id="abstract-initializeenvironment">
               <td>{{method}}</td>
-              <td>
+              <td>{{= steps sec-source-text-module-record-initialize-environment}}
                 It initializes the Environment Record of the module, including resolving all imported bindings, and creates the module's execution context.
               </td>
               <td>
@@ -599,7 +599,7 @@
               <td>
                 {{method}}
               </td>
-              <td>
+              <td>{{= steps sec-source-text-module-record-execute-module, sec-innermoduleevaluation, sec-execute-async-module}}
                 It evaluates the module's code within its execution context. If this module has *true* in [[HasTLA]], then a PromiseCapability Record is passed as an argument, and the method is expected to resolve or reject the given capability. In this case, the method must not throw an exception, but instead reject the PromiseCapability Record if necessary.
               </td>
               <td>
@@ -633,7 +633,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-LoadRequestedModules, sec-InnerModuleLoading, sec-ContinueModuleLoading}}
                 The promise to resolve when the loading process finishes.
               </td>
             </tr>
@@ -644,7 +644,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-LoadRequestedModules, sec-InnerModuleLoading, sec-ContinueModuleLoading}}
                 It is true if the loading process has not finished yet, neither successfully nor with an error.
               </td>
             </tr>
@@ -655,7 +655,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-LoadRequestedModules, sec-InnerModuleLoading}}
                 It tracks the number of pending HostLoadImportedModule calls.
               </td>
             </tr>
@@ -666,7 +666,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-LoadRequestedModules, sec-InnerModuleLoading; issue descriptions-in-tables}}
                 It is a list of the Cyclic Module Records that have been already loaded by the current loading process, to avoid infinite loops with circular dependencies.
               </td>
             </tr>
@@ -677,7 +677,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-LoadRequestedModules, sec-InnerModuleLoading}}
                 It contains host-defined data to pass from the LoadRequestedModules caller to HostLoadImportedModule.
               </td>
             </tr>
@@ -698,7 +698,7 @@
               <dd>{{for}}</dd>
 
               <dt>description</dt>
-              <dd>It populates the [[LoadedModules]] of all the Module Records in the dependency graph of _module_ (most of the work is done by the auxiliary function InnerModuleLoading). It takes an optional _hostDefined_ parameter that is passed to the HostLoadImportedModule hook.</dd>
+              <dd>{{= steps}}It populates the [[LoadedModules]] of all the Module Records in the dependency graph of _module_ (most of the work is done by the auxiliary function InnerModuleLoading). It takes an optional _hostDefined_ parameter that is passed to the HostLoadImportedModule hook.</dd>
             </dl>
 
             <emu-alg>
@@ -716,7 +716,7 @@
               </h1>
               <dl class="header">
                 <dt>description</dt>
-                <dd>It is used by LoadRequestedModules to recursively perform the actual loading process for _module_'s dependency graph.</dd>
+                <dd>{{= steps}}It is used by LoadRequestedModules to recursively perform the actual loading process for _module_'s dependency graph.</dd>
               </dl>
 
               <emu-alg>
@@ -730,7 +730,7 @@
               </h1>
               <dl class="header">
                 <dt>description</dt>
-                <dd>It is used to re-enter the loading process after a call to HostLoadImportedModule.</dd>
+                <dd>{{= steps}}It is used to re-enter the loading process after a call to HostLoadImportedModule.</dd>
               </dl>
 
               <emu-alg>
@@ -746,7 +746,7 @@
               <dd>{{for}}</dd>
 
               <dt>description</dt>
-              <dd>On success, Link transitions this module's [[Status]] from ~unlinked~ to ~linked~. On failure, an exception is thrown and this module's [[Status]] remains ~unlinked~. (Most of the work is done by the auxiliary function InnerModuleLinking.)</dd>
+              <dd>{{= steps}}On success, Link transitions this module's [[Status]] from ~unlinked~ to ~linked~. On failure, an exception is thrown and this module's [[Status]] remains ~unlinked~. (Most of the work is done by the auxiliary function InnerModuleLinking.)</dd>
             </dl>
 
             <emu-alg>
@@ -759,7 +759,7 @@
               </h1>
               <dl class="header">
                 <dt>description</dt>
-                <dd>It is used by Link to perform the actual linking process for _module_, as well as recursively on all other modules in the dependency graph. The _stack_ and _index_ parameters, as well as a module's [[DFSAncestorIndex]] field, keep track of the depth-first search (DFS) traversal. In particular, [[DFSAncestorIndex]] is used to discover strongly connected components (SCCs), such that all modules in an SCC transition to ~linked~ together.</dd>
+                <dd>{{= steps}}It is used by Link to perform the actual linking process for _module_, as well as recursively on all other modules in the dependency graph. The _stack_ and _index_ parameters, as well as a module's [[DFSAncestorIndex]] field, keep track of the depth-first search (DFS) traversal. In particular, [[DFSAncestorIndex]] is used to discover strongly connected components (SCCs), such that all modules in an SCC transition to ~linked~ together.</dd>
               </dl>
 
               <emu-alg>
@@ -775,7 +775,7 @@
               <dd>{{for}}</dd>
 
               <dt>description</dt>
-              <dd>Evaluate transitions this module's [[Status]] from ~linked~ to either ~evaluating-async~ or ~evaluated~. The first time it is called on a module in a given strongly connected component, Evaluate creates and returns a Promise which resolves when the module has finished evaluating. This Promise is stored in the [[TopLevelCapability]] field of the [[CycleRoot]] for the component. Future invocations of Evaluate on any module in the component return the same Promise. (Most of the work is done by the auxiliary function InnerModuleEvaluation.)</dd>
+              <dd>{{= steps}}Evaluate transitions this module's [[Status]] from ~linked~ to either ~evaluating-async~ or ~evaluated~. The first time it is called on a module in a given strongly connected component, Evaluate creates and returns a Promise which resolves when the module has finished evaluating. This Promise is stored in the [[TopLevelCapability]] field of the [[CycleRoot]] for the component. Future invocations of Evaluate on any module in the component return the same Promise. (Most of the work is done by the auxiliary function InnerModuleEvaluation.)</dd>
             </dl>
 
             <emu-alg>
@@ -788,7 +788,7 @@
               </h1>
               <dl class="header">
                 <dt>description</dt>
-                <dd>It is used by Evaluate to perform the actual evaluation process for _module_, as well as recursively on all other modules in the dependency graph. The _stack_ and _index_ parameters, as well as _module_'s [[DFSAncestorIndex]] field, are used the same way as in InnerModuleLinking.</dd>
+                <dd>{{= steps}}It is used by Evaluate to perform the actual evaluation process for _module_, as well as recursively on all other modules in the dependency graph. The _stack_ and _index_ parameters, as well as _module_'s [[DFSAncestorIndex]] field, are used the same way as in InnerModuleLinking.</dd>
               </dl>
 
               <emu-alg>
@@ -1361,7 +1361,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule}}
                 The result of parsing the source text of this module using |Module| as the goal symbol.
               </td>
             </tr>
@@ -1372,7 +1372,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule, sec-source-text-module-record-initialize-environment}}
                 The execution context associated with this module. It is ~empty~ until the module's environment has been initialized.
               </td>
             </tr>
@@ -1383,7 +1383,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule, sec-meta-properties-runtime-semantics-evaluation}}
                 An object exposed through the `import.meta` meta property. It is ~empty~ until it is accessed by ECMAScript code.
               </td>
             </tr>
@@ -1394,7 +1394,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule}}
                 A List of ImportEntry records derived from the code of this module.
               </td>
             </tr>
@@ -1405,7 +1405,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule}}
                 A List of ExportEntry records derived from the code of this module that correspond to declarations that occur within the module.
               </td>
             </tr>
@@ -1416,7 +1416,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule}}
                 A List of ExportEntry records derived from the code of this module that correspond to reexported imports that occur within the module or exports from `export * as namespace` declarations.
               </td>
             </tr>
@@ -1427,7 +1427,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-parsemodule}}
                 A List of ExportEntry records derived from the code of this module that correspond to `export *` declarations that occur within the module, not including `export * as namespace` declarations.
               </td>
             </tr>
@@ -1456,7 +1456,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-static-semantics-importentriesformodule}}
                 ModuleRequest Record representing the |ModuleSpecifier| and import attributes of the |ImportDeclaration|.
               </td>
             </tr>
@@ -1467,7 +1467,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-static-semantics-importentriesformodule}}
                 The name under which the desired binding is exported by the module identified by [[ModuleRequest]]. The value ~namespace-object~ indicates that the import request is for the target module's namespace object.
               </td>
             </tr>
@@ -1478,7 +1478,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-static-semantics-importentriesformodule}}
                 The name that is used to locally access the imported value from within the importing module.
               </td>
             </tr>
@@ -1594,7 +1594,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-static-semantics-exportentries, sec-static-semantics-exportentriesformodule, sec-parsemodule}}
                 The name used to export this binding by this module.
               </td>
             </tr>
@@ -1605,7 +1605,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-static-semantics-exportentries, sec-static-semantics-exportentriesformodule, sec-parsemodule}}
                 The ModuleRequest Record representing the |ModuleSpecifier| and import attributes of the |ExportDeclaration|. *null* if the |ExportDeclaration| does not have a |ModuleSpecifier|.
               </td>
             </tr>
@@ -1616,7 +1616,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-static-semantics-exportentries, sec-static-semantics-exportentriesformodule, sec-parsemodule}}
                 The name under which the desired binding is exported by the module identified by [[ModuleRequest]]. *null* if the |ExportDeclaration| does not have a |ModuleSpecifier|. ~all~ is used for `export * as ns from "mod"` declarations. ~all-but-default~ is used for `export * from "mod"` declarations.
               </td>
             </tr>
@@ -1627,7 +1627,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-static-semantics-exportentries, sec-static-semantics-exportentriesformodule, sec-parsemodule; issue descriptions-in-tables}}
                 The name that is used to locally access the exported value from within the importing module. *null* if the exported value is not locally accessible from within the module.
               </td>
             </tr>
@@ -1837,7 +1837,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It creates a Source Text Module Record based upon the result of parsing _sourceText_ as a |Module|.</dd>
+            <dd>{{= steps}}It creates a Source Text Module Record based upon the result of parsing _sourceText_ as a |Module|.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -1877,7 +1877,7 @@
               <dd>{{for}}</dd>
 
               <dt>description</dt>
-              <dd>
+              <dd>{{= steps}}
                 <p>ResolveExport attempts to resolve an imported binding to the actual defining module and local binding name. The defining module may be the module represented by the Module Record this method was invoked on or some other module that is imported by that module. The parameter _resolveSet_ is used to detect unresolved circular import/export paths. If a pair consisting of specific Module Record and _exportName_ is reached that is already in _resolveSet_, an import circularity has been encountered. Before recursively calling ResolveExport, a pair consisting of _module_ and _exportName_ is added to _resolveSet_.</p>
                 <p>If a defining module is found, a ResolvedBinding Record { [[Module]], [[BindingName]] } is returned. This record identifies the resolved binding of the originally requested export, unless this is the export of a namespace with no local binding. In this case, [[BindingName]] will be set to ~namespace~. If no definition was found or the request is found to be circular, *null* is returned. If the request is found to be ambiguous, ~ambiguous~ is returned.</p>
               </dd>
@@ -1943,12 +1943,12 @@
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The names of the exports of the module. This list does not contain duplicates.</td>
+              <td>{{= steps sec-create-default-export-synthetic-module}}The names of the exports of the module. This list does not contain duplicates.</td>
             </tr>
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The initialization logic to perform upon evaluation of the module, taking the Synthetic Module Record as its sole argument. It must not modify [[ExportNames]]. It may return an abrupt completion.</td>
+              <td>{{= EcmaEngine.FieldTest.fields_that_no_step_sets; steps sec-create-default-export-synthetic-module, sec-smr-Evaluate}}The initialization logic to perform upon evaluation of the module, taking the Synthetic Module Record as its sole argument. It must not modify [[ExportNames]]. It may return an abrupt completion.</td>
             </tr>
           </table>
         </emu-table>
@@ -1959,7 +1959,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It creates a Synthetic Module Record whose default export is _defaultExport_.</dd>
+            <dd>{{= steps}}It creates a Synthetic Module Record whose default export is _defaultExport_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -1986,7 +1986,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It can be used to set or change the exported value for an existing export of a Synthetic Module Record.</dd>
+            <dd>{{= steps}}It can be used to set or change the exported value for an existing export of a Synthetic Module Record.</dd>
           </dl>
 
           <emu-alg>
@@ -2159,7 +2159,7 @@
           <h1>{{header}}</h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It allows host environments to specify which import attributes they support. Only attributes with supported keys will be provided to the host.</dd>
+            <dd>{{= Host.Hooks.getSupportedImportAttributes; steps sec-AllImportAttributesSupported, sec-InnerModuleLoading, sec-ContinueDynamicImport, sec-evaluate-import-call}}It allows host environments to specify which import attributes they support. Only attributes with supported keys will be provided to the host.</dd>
           </dl>
 
           <p>An implementation of HostGetSupportedImportAttributes must conform to the following requirements:</p>
@@ -2182,7 +2182,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It retrieves the Module Namespace Object representing _module_'s exports, lazily creating it the first time it was requested, and storing it in _module_.[[Namespace]] for future retrieval.</dd>
+          <dd>{{= steps}}It retrieves the Module Namespace Object representing _module_'s exports, lazily creating it the first time it was requested, and storing it in _module_.[[Namespace]] for future retrieval.</dd>
         </dl>
 
         <emu-alg>

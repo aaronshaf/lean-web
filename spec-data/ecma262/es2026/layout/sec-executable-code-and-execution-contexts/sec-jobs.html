@@ -20,16 +20,16 @@
       Host environments are not required to treat Jobs uniformly with respect to scheduling. For example, web browsers and Node.js treat Promise-handling Jobs as a higher priority than other work; future features may add Jobs that are not treated at such a high priority.
     </emu-note>
 
-    <p>At any particular time, _scriptOrModule_ (a Script Record, a Module Record, or *null*) is the <dfn id="job-activescriptormodule">active script or module</dfn> if all of the following conditions are true:</p>
+    <p>{{= Ecma.Terms.IsActiveScriptOrModule, Ecma.Terms.topScriptContext; steps sec-getactivescriptormodule}}At any particular time, _scriptOrModule_ (a Script Record, a Module Record, or *null*) is the <dfn id="job-activescriptormodule">active script or module</dfn> if all of the following conditions are true:</p>
     <ul>
-      <li>GetActiveScriptOrModule() is _scriptOrModule_.</li>
-      <li>If _scriptOrModule_ is a Script Record or Module Record, let _ec_ be the topmost execution context on the execution context stack whose ScriptOrModule component is _scriptOrModule_. The Realm component of _ec_ is _scriptOrModule_.[[Realm]].</li>
+      <li>{{= Ecma.Terms.IsActiveScriptOrModule, Ecma.Terms.topScriptContext; steps sec-getactivescriptormodule}}GetActiveScriptOrModule() is _scriptOrModule_.</li>
+      <li>{{= Ecma.Terms.IsActiveScriptOrModule}}If _scriptOrModule_ is a Script Record or Module Record, let _ec_ be the topmost execution context on the execution context stack whose ScriptOrModule component is _scriptOrModule_. The Realm component of _ec_ is _scriptOrModule_.[[Realm]].</li>
     </ul>
 
-    <p>At any particular time, an execution is <dfn id="job-preparedtoevaluatecode">prepared to evaluate ECMAScript code</dfn> if all of the following conditions are true:</p>
+    <p>{{= Ecma.Terms.IsPreparedToEvaluateCode}}At any particular time, an execution is <dfn id="job-preparedtoevaluatecode">prepared to evaluate ECMAScript code</dfn> if all of the following conditions are true:</p>
     <ul>
-      <li>The execution context stack is not empty.</li>
-      <li>The Realm component of the topmost execution context on the execution context stack is a Realm Record.</li>
+      <li>{{= Ecma.Terms.IsPreparedToEvaluateCode}}The execution context stack is not empty.</li>
+      <li>{{= Ecma.Terms.IsPreparedToEvaluateCode}}The Realm component of the topmost execution context on the execution context stack is a Realm Record.</li>
     </ul>
 
     <emu-note>
@@ -68,7 +68,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-hostmakejobcallback, sec-hostcalljobcallback}}
               The function to invoke when the Job is invoked.
             </td>
           </tr>
@@ -79,7 +79,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-hostmakejobcallback}}
               Field reserved for use by hosts.
             </td>
           </tr>
@@ -144,7 +144,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It schedules _job_ to be performed at some future time. The Abstract Closures used with this algorithm are intended to be related to the handling of Promises, or otherwise, to be scheduled with equal priority to Promise handling operations.</dd>
+        <dd>{{= Host.Hooks.enqueuePromiseJob, Host.Laws.enqueue_schedules, Host.Laws.jobs_are_fifo; choice sec-jobs}}It schedules _job_ to be performed at some future time. The Abstract Closures used with this algorithm are intended to be related to the handling of Promises, or otherwise, to be scheduled with equal priority to Promise handling operations.</dd>
       </dl>
 
       <p>An implementation of HostEnqueuePromiseJob must conform to the requirements in <emu-xref href="#sec-jobs"></emu-xref> as well as the following:</p>

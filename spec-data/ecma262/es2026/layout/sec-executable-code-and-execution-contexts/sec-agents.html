@@ -20,47 +20,47 @@
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>The default value computed for the <em>isLittleEndian</em> parameter when it is needed by the algorithms GetValueFromBuffer and SetValueInBuffer. The choice is implementation-defined and should be the alternative that is most efficient for the implementation.</td>
+          <td>{{= Ecma.Machine.createAgent, EcmaEngine.FieldTest.fields_that_no_step_sets; steps sec-getvaluefrombuffer, sec-setvalueinbuffer; choice}}The default value computed for the <em>isLittleEndian</em> parameter when it is needed by the algorithms GetValueFromBuffer and SetValueInBuffer. The choice is implementation-defined and should be the alternative that is most efficient for the implementation.</td>
         </tr>
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>Determines whether the agent can block or not.</td>
+          <td>{{= Ecma.Machine.createAgent; steps sec-agentcansuspend; choice}}Determines whether the agent can block or not.</td>
         </tr>
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>Uniquely identifies the agent within its agent cluster.</td>
+          <td>{{= Ecma.Machine.createAgent, Host.Cluster.begin, EcmaEngine.FieldTest.fields_that_no_step_sets}}Uniquely identifies the agent within its agent cluster.</td>
         </tr>
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>*true* if atomic operations on one-<emu-not-ref>byte values</emu-not-ref> are lock-free, *false* otherwise.</td>
+          <td>{{= Ecma.Machine.createAgent, EcmaEngine.FieldTest.fields_that_no_step_sets; choice}}*true* if atomic operations on one-<emu-not-ref>byte values</emu-not-ref> are lock-free, *false* otherwise.</td>
         </tr>
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>*true* if atomic operations on two-<emu-not-ref>byte values</emu-not-ref> are lock-free, *false* otherwise.</td>
+          <td>{{= Ecma.Machine.createAgent, EcmaEngine.FieldTest.fields_that_no_step_sets; choice}}*true* if atomic operations on two-<emu-not-ref>byte values</emu-not-ref> are lock-free, *false* otherwise.</td>
         </tr>
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>*true* if atomic operations on eight-<emu-not-ref>byte values</emu-not-ref> are lock-free, *false* otherwise.</td>
+          <td>{{= Ecma.Machine.createAgent, EcmaEngine.FieldTest.fields_that_no_step_sets; choice}}*true* if atomic operations on eight-<emu-not-ref>byte values</emu-not-ref> are lock-free, *false* otherwise.</td>
         </tr>
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>See the memory model.</td>
+          <td>{{= Ecma.Machine.createAgent}}See the memory model.</td>
         </tr>
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>Initially a new empty List, representing the list of objects and/or symbols to be kept alive until the end of the current Job</td>
+          <td>{{= Ecma.Machine.createAgent; steps sec-clear-kept-objects, sec-addtokeptobjects}}Initially a new empty List, representing the list of objects and/or symbols to be kept alive until the end of the current Job</td>
         </tr>
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>Initially 0, used to assign unique incrementing values to the [[AsyncEvaluationOrder]] field of modules that are asynchronous or have asynchronous dependencies.</td>
+          <td>{{= Ecma.Machine.createAgent; steps sec-IncrementModuleAsyncEvaluationCount, sec-innermoduleevaluation}}Initially 0, used to assign unique incrementing values to the [[AsyncEvaluationOrder]] field of modules that are asynchronous or have asynchronous dependencies.</td>
         </tr>
       </table>
     </emu-table>

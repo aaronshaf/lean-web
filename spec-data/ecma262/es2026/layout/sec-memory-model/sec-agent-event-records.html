@@ -13,17 +13,17 @@
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>The agent whose evaluation resulted in this ordering.</td>
+          <td>{{= Ecma.Machine.createAgent}}The agent whose evaluation resulted in this ordering.</td>
         </tr>
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>Events are appended to the list during evaluation.</td>
+          <td>{{= Ecma.Machine.Memory.add; steps sec-setvalueinbuffer, sec-getrawbytesfromsharedblock}}Events are appended to the list during evaluation.</td>
         </tr>
         <tr>
           <td>{{name}}</td>
           <td>{{type}}</td>
-          <td>Synchronize relationships introduced by the operational semantics.</td>
+          <td>{{= steps sec-entercriticalsection}}Synchronize relationships introduced by the operational semantics.</td>
         </tr>
       </table>
     </emu-table>

@@ -52,7 +52,7 @@
             <td>
               {{method}}
             </td>
-            <td>
+            <td>{{= steps sec-declarative-environment-records-hasbinding-n, sec-object-environment-records-hasbinding-n, sec-global-environment-records-hasbinding-n}}
               It determines if an Environment Record has a binding for _N_.
             </td>
             <td>
@@ -64,7 +64,7 @@
             <td>
               {{method}}
             </td>
-            <td>
+            <td>{{= steps sec-declarative-environment-records-createmutablebinding-n-d, sec-object-environment-records-createmutablebinding-n-d, sec-global-environment-records-createmutablebinding-n-d; issue descriptions-in-tables}}
               It creates a new but uninitialized mutable binding in an Environment Record. _N_ is the text of the bound name. If _D_ is *true* the binding may be subsequently deleted.
             </td>
             <td>
@@ -76,7 +76,7 @@
             <td>
               {{method}}
             </td>
-            <td>
+            <td>{{= steps sec-declarative-environment-records-createimmutablebinding-n-s, sec-global-environment-records-createimmutablebinding-n-s}}
               It creates a new but uninitialized immutable binding in an Environment Record. _N_ is the text of the bound name. If _S_ is *true* then attempts to set it after it has been initialized will always throw an exception, regardless of the strict mode setting of operations that reference that binding.
             </td>
             <td>
@@ -88,7 +88,7 @@
             <td>
               {{method}}
             </td>
-            <td>
+            <td>{{= steps sec-declarative-environment-records-initializebinding-n-v, sec-object-environment-records-initializebinding-n-v, sec-global-environment-records-initializebinding-n-v}}
               It sets the value of an already existing but uninitialized binding in an Environment Record. _N_ is the text of the bound name. _V_ is the value for the binding.
             </td>
             <td>
@@ -100,7 +100,7 @@
             <td>
               {{method}}
             </td>
-            <td>
+            <td>{{= steps sec-declarative-environment-records-setmutablebinding-n-v-s, sec-object-environment-records-setmutablebinding-n-v-s, sec-global-environment-records-setmutablebinding-n-v-s; issue descriptions-in-tables}}
               It sets the value of an already existing mutable binding in an Environment Record. _N_ is the text of the bound name. _V_ is the value for the binding. If _S_ is *true* and the binding cannot be set, this will throw a *TypeError* exception.
             </td>
             <td>
@@ -112,7 +112,7 @@
             <td>
               {{method}}
             </td>
-            <td>
+            <td>{{= steps sec-declarative-environment-records-getbindingvalue-n-s, sec-object-environment-records-getbindingvalue-n-s, sec-global-environment-records-getbindingvalue-n-s, sec-module-environment-records-getbindingvalue-n-s}}
               It returns the value of an already existing binding from an Environment Record. _N_ is the text of the bound name. _S_ is used to identify references originating in strict mode code or that otherwise require strict mode reference semantics. If _S_ is *true* and the binding does not exist, this will throw a *ReferenceError* exception. If the binding exists but is uninitialized a *ReferenceError* is thrown, regardless of the value of _S_.
             </td>
             <td>
@@ -124,7 +124,7 @@
             <td>
               {{method}}
             </td>
-            <td>
+            <td>{{= steps sec-declarative-environment-records-deletebinding-n, sec-object-environment-records-deletebinding-n, sec-global-environment-records-deletebinding-n}}
               It deletes a binding from an Environment Record. _N_ is the text of the bound name. If a binding for _N_ exists, this removes the binding and returns *true*. If the binding exists but cannot be removed, this returns *false*. If the binding does not exist, this returns *true*.
             </td>
             <td>
@@ -134,7 +134,7 @@
           </tr>
           <tr id="abstract-hasthisbinding">
             <td>{{method}}</td>
-            <td>
+            <td>{{= steps sec-declarative-environment-records-hasthisbinding, sec-object-environment-records-hasthisbinding, sec-function-environment-records-hasthisbinding, sec-global-environment-records-hasthisbinding, sec-module-environment-records-hasthisbinding}}
               It determines if an Environment Record establishes a `this` binding. This returns *true* if it does and *false* if it does not.
             </td>
             <td>
@@ -144,7 +144,7 @@
           </tr>
           <tr id="abstract-getthisbinding">
             <td>{{method}}</td>
-            <td>
+            <td>{{= steps sec-function-environment-records-getthisbinding, sec-global-environment-records-getthisbinding, sec-module-environment-records-getthisbinding}}
               It returns the value of this Environment Record's `this` binding. It throws a *ReferenceError* if the `this` binding has not been initialized.
             </td>
             <td>
@@ -154,7 +154,7 @@
           </tr>
           <tr id="abstract-hassuperbinding">
             <td>{{method}}</td>
-            <td>
+            <td>{{= steps sec-declarative-environment-records-hassuperbinding, sec-object-environment-records-hassuperbinding, sec-function-environment-records-hassuperbinding, sec-global-environment-records-hassuperbinding}}
               It determines if an Environment Record establishes a `super` method binding. This returns *true* if it does and *false* if it does not. If it returns *true* it implies that the Environment Record is a Function Environment Record, although the reverse implication does not hold.
             </td>
             <td>
@@ -164,7 +164,7 @@
           </tr>
           <tr id="abstract-withbaseobject">
             <td>{{method}}</td>
-            <td>
+            <td>{{= steps sec-declarative-environment-records-withbaseobject, sec-object-environment-records-withbaseobject, sec-global-environment-records-withbaseobject}}
               If this Environment Record is associated with a `with` statement, it returns the with object. Otherwise, it returns *undefined*.
             </td>
             <td>
@@ -188,7 +188,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It determines if the argument identifier is one of the identifiers bound by the record.</dd>
+            <dd>{{= steps}}It determines if the argument identifier is one of the identifiers bound by the record.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -204,7 +204,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It creates a new mutable binding for the name _N_ that is uninitialized. A binding must not already exist in this Environment Record for _N_. If _D_ is *true*, the new binding is marked as being subject to deletion.</dd>
+            <dd>{{= steps}}It creates a new mutable binding for the name _N_ that is uninitialized. A binding must not already exist in this Environment Record for _N_. If _D_ is *true*, the new binding is marked as being subject to deletion.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -220,7 +220,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It creates a new immutable binding for the name _N_ that is uninitialized. A binding must not already exist in this Environment Record for _N_. If _S_ is *true*, the new binding is marked as a strict binding.</dd>
+            <dd>{{= steps}}It creates a new immutable binding for the name _N_ that is uninitialized. A binding must not already exist in this Environment Record for _N_. If _S_ is *true*, the new binding is marked as a strict binding.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -236,7 +236,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It is used to set the bound value of the current binding of the identifier whose name is _N_ to the value _V_. An uninitialized binding for _N_ must already exist.</dd>
+            <dd>{{= steps}}It is used to set the bound value of the current binding of the identifier whose name is _N_ to the value _V_. An uninitialized binding for _N_ must already exist.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -252,7 +252,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It attempts to change the bound value of the current binding of the identifier whose name is _N_ to the value _V_. A binding for _N_ normally already exists, but in rare cases it may not. If the binding is an immutable binding, a *TypeError* is thrown if _S_ is *true*.</dd>
+            <dd>{{= steps}}It attempts to change the bound value of the current binding of the identifier whose name is _N_ to the value _V_. A binding for _N_ normally already exists, but in rare cases it may not. If the binding is an immutable binding, a *TypeError* is thrown if _S_ is *true*.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -272,7 +272,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It returns the value of its bound identifier whose name is _N_. If the binding exists but is uninitialized a *ReferenceError* is thrown, regardless of the value of _S_.</dd>
+            <dd>{{= steps}}It returns the value of its bound identifier whose name is _N_. If the binding exists but is uninitialized a *ReferenceError* is thrown, regardless of the value of _S_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -288,7 +288,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It can only delete bindings that have been explicitly designated as being subject to deletion.</dd>
+            <dd>{{= steps}}It can only delete bindings that have been explicitly designated as being subject to deletion.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -367,7 +367,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-newobjectenvironment}}
                 The binding object of this Environment Record.
               </td>
             </tr>
@@ -378,7 +378,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-newobjectenvironment, sec-with-statement-runtime-semantics-evaluation, sec-newglobalenvironment}}
                 Indicates whether this Environment Record is created for a `with` statement.
               </td>
             </tr>
@@ -394,7 +394,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It determines if its associated binding object has a property whose name is _N_.</dd>
+            <dd>{{= steps}}It determines if its associated binding object has a property whose name is _N_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -410,7 +410,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It creates in an Environment Record's associated binding object a property whose name is _N_ and initializes it to the value *undefined*. If _D_ is *true*, the new property's [[Configurable]] attribute is set to *true*; otherwise it is set to *false*.</dd>
+            <dd>{{= steps}}It creates in an Environment Record's associated binding object a property whose name is _N_ and initializes it to the value *undefined*. If _D_ is *true*, the new property's [[Configurable]] attribute is set to *true*; otherwise it is set to *false*.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -434,7 +434,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It is used to set the bound value of the current binding of the identifier whose name is _N_ to the value _V_.</dd>
+            <dd>{{= steps}}It is used to set the bound value of the current binding of the identifier whose name is _N_ to the value _V_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -453,7 +453,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It attempts to set the value of the Environment Record's associated binding object's property whose name is _N_ to the value _V_. A property named _N_ normally already exists but if it does not or is not currently writable, error handling is determined by _S_.</dd>
+            <dd>{{= steps}}It attempts to set the value of the Environment Record's associated binding object's property whose name is _N_ to the value _V_. A property named _N_ normally already exists but if it does not or is not currently writable, error handling is determined by _S_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -469,7 +469,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It returns the value of its associated binding object's property whose name is _N_. The property should already exist but if it does not the result depends upon _S_.</dd>
+            <dd>{{= steps}}It returns the value of its associated binding object's property whose name is _N_. The property should already exist but if it does not the result depends upon _S_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -485,7 +485,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It can only delete bindings that correspond to properties of the environment object whose [[Configurable]] attribute have the value *true*.</dd>
+            <dd>{{= steps}}It can only delete bindings that correspond to properties of the environment object whose [[Configurable]] attribute have the value *true*.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -563,7 +563,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-bindthisvalue, sec-ordinarycallbindthis, sec-super-keyword-runtime-semantics-evaluation}}
                 This is the *this* value used for this invocation of the function.
               </td>
             </tr>
@@ -574,7 +574,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-newfunctionenvironment, sec-function-environment-records-hasthisbinding; issue descriptions-in-tables}}
                 If the value is ~lexical~, this is an |ArrowFunction| and does not have a local *this* value.
               </td>
             </tr>
@@ -585,7 +585,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-newfunctionenvironment, sec-prepareforordinarycall}}
                 The function object whose invocation caused this Environment Record to be created.
               </td>
             </tr>
@@ -596,7 +596,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-newfunctionenvironment, sec-prepareforordinarycall, sec-ecmascript-function-objects-call-thisargument-argumentslist, sec-ecmascript-function-objects-construct-argumentslist-newtarget}}
                 If this Environment Record was created by the [[Construct]] internal method, [[NewTarget]] is the value of the [[Construct]] _newTarget_ parameter. Otherwise, its value is *undefined*.
               </td>
             </tr>
@@ -610,7 +610,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It sets the _envRec_.[[ThisValue]] and records that it has been initialized.</dd>
+            <dd>{{= steps}}It sets the _envRec_.[[ThisValue]] and records that it has been initialized.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -656,7 +656,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It returns the object that is the base for `super` property accesses bound in _envRec_. The value *undefined* indicates that such accesses will produce runtime errors.</dd>
+            <dd>{{= steps}}It returns the object that is the base for `super` property accesses bound in _envRec_. The value *undefined* indicates that such accesses will produce runtime errors.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -692,7 +692,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-newglobalenvironment, sec-setdefaultglobalbindings, sec-globaldeclarationinstantiation, sec-createglobalvarbinding, sec-createglobalfunctionbinding}}
                 Binding object is the global object. It contains global built-in bindings as well as |FunctionDeclaration|, |GeneratorDeclaration|, |AsyncFunctionDeclaration|, |AsyncGeneratorDeclaration|, and |VariableDeclaration| bindings in global code for the associated realm.
               </td>
             </tr>
@@ -703,7 +703,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-newglobalenvironment, sec-global-environment-records-getthisbinding, sec-initializehostdefinedrealm; choice sec-initializehostdefinedrealm}}
                 The value returned by `this` in global scope. Hosts may provide any ECMAScript Object value.
               </td>
             </tr>
@@ -714,7 +714,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-newglobalenvironment, sec-globaldeclarationinstantiation}}
                 <emu-not-ref>Contains</emu-not-ref> bindings for all declarations in global code for the associated realm code except for |FunctionDeclaration|, |GeneratorDeclaration|, |AsyncFunctionDeclaration|, |AsyncGeneratorDeclaration|, and |VariableDeclaration| bindings.
               </td>
             </tr>
@@ -730,7 +730,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It determines if the argument identifier is one of the identifiers bound by the record.</dd>
+            <dd>{{= steps}}It determines if the argument identifier is one of the identifiers bound by the record.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -746,7 +746,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It creates a new mutable binding for the name _N_ that is uninitialized. The binding is created in the associated DeclarativeRecord. A binding for _N_ must not already exist in the DeclarativeRecord. If _D_ is *true*, the new binding is marked as being subject to deletion.</dd>
+            <dd>{{= steps}}It creates a new mutable binding for the name _N_ that is uninitialized. The binding is created in the associated DeclarativeRecord. A binding for _N_ must not already exist in the DeclarativeRecord. If _D_ is *true*, the new binding is marked as being subject to deletion.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -762,7 +762,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It creates a new immutable binding for the name _N_ that is uninitialized. A binding must not already exist in this Environment Record for _N_. If _S_ is *true*, the new binding is marked as a strict binding.</dd>
+            <dd>{{= steps}}It creates a new immutable binding for the name _N_ that is uninitialized. A binding must not already exist in this Environment Record for _N_. If _S_ is *true*, the new binding is marked as a strict binding.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -778,7 +778,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It is used to set the bound value of the current binding of the identifier whose name is _N_ to the value _V_. An uninitialized binding for _N_ must already exist.</dd>
+            <dd>{{= steps}}It is used to set the bound value of the current binding of the identifier whose name is _N_ to the value _V_. An uninitialized binding for _N_ must already exist.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -794,7 +794,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It attempts to change the bound value of the current binding of the identifier whose name is _N_ to the value _V_. If the binding is an immutable binding and _S_ is *true*, a *TypeError* is thrown. A property named _N_ normally already exists but if it does not or is not currently writable, error handling is determined by _S_.</dd>
+            <dd>{{= steps}}It attempts to change the bound value of the current binding of the identifier whose name is _N_ to the value _V_. If the binding is an immutable binding and _S_ is *true*, a *TypeError* is thrown. A property named _N_ normally already exists but if it does not or is not currently writable, error handling is determined by _S_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -810,7 +810,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It returns the value of its bound identifier whose name is _N_. If the binding is an uninitialized binding throw a *ReferenceError* exception. A property named _N_ normally already exists but if it does not or is not currently writable, error handling is determined by _S_.</dd>
+            <dd>{{= steps}}It returns the value of its bound identifier whose name is _N_. If the binding is an uninitialized binding throw a *ReferenceError* exception. A property named _N_ normally already exists but if it does not or is not currently writable, error handling is determined by _S_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -826,7 +826,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It can only delete bindings that have been explicitly designated as being subject to deletion.</dd>
+            <dd>{{= steps}}It can only delete bindings that have been explicitly designated as being subject to deletion.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -889,7 +889,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It determines if the argument identifier has a binding in _envRec_ that was created using a lexical declaration such as a |LexicalDeclaration| or a |ClassDeclaration|.</dd>
+            <dd>{{= steps}}It determines if the argument identifier has a binding in _envRec_ that was created using a lexical declaration such as a |LexicalDeclaration| or a |ClassDeclaration|.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -902,7 +902,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It determines if the argument identifier is the name of a property of the global object that must not be shadowed by a global lexical binding.</dd>
+            <dd>{{= steps}}It determines if the argument identifier is the name of a property of the global object that must not be shadowed by a global lexical binding.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -918,7 +918,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It determines if a corresponding CreateGlobalVarBinding call would succeed if called for the same argument _N_. Redundant var declarations and var declarations for pre-existing global object properties are allowed.</dd>
+            <dd>{{= steps}}It determines if a corresponding CreateGlobalVarBinding call would succeed if called for the same argument _N_. Redundant var declarations and var declarations for pre-existing global object properties are allowed.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -931,7 +931,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It determines if a corresponding CreateGlobalFunctionBinding call would succeed if called for the same argument _N_.</dd>
+            <dd>{{= steps}}It determines if a corresponding CreateGlobalFunctionBinding call would succeed if called for the same argument _N_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -944,7 +944,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It creates and initializes a mutable binding in the associated Object Environment Record. If a binding already exists, it is reused and assumed to be initialized.</dd>
+            <dd>{{= steps}}It creates and initializes a mutable binding in the associated Object Environment Record. If a binding already exists, it is reused and assumed to be initialized.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -957,7 +957,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It creates and initializes a mutable binding in the associated Object Environment Record. If a binding already exists, it is replaced.</dd>
+            <dd>{{= steps}}It creates and initializes a mutable binding in the associated Object Environment Record. If a binding already exists, it is replaced.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -982,7 +982,7 @@
             <dd>{{for}}</dd>
 
             <dt>description</dt>
-            <dd>It returns the value of its bound identifier whose name is _N_. However, if the binding is an indirect binding the value of the target binding is returned. If the binding exists but is uninitialized a *ReferenceError* is thrown.</dd>
+            <dd>{{= steps}}It returns the value of its bound identifier whose name is _N_. However, if the binding is an indirect binding the value of the target binding is returned. If the binding exists but is uninitialized a *ReferenceError* is thrown.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -1031,7 +1031,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It creates a new initialized immutable indirect binding for the name _N_. A binding must not already exist in _envRec_ for _N_. _N2_ is the name of a binding that exists in _M_'s Module Environment Record. Accesses to the value of the new binding will indirectly access the bound value of the target binding.</dd>
+            <dd>{{= steps}}It creates a new initialized immutable indirect binding for the name _N_. A binding must not already exist in _envRec_ for _N_. _N2_ is the name of a binding that exists in _M_'s Module Environment Record. Accesses to the value of the new binding will indirectly access the bound value of the target binding.</dd>
           </dl>
           <emu-alg>
             {{steps}}

@@ -64,22 +64,22 @@
           <tr>
             <td>{{name}}</td>
             <td>{{type}}</td>
-            <td>The current execution state of the async generator.</td>
+            <td>{{= steps sec-runtime-semantics-evaluateasyncgeneratorbody, sec-asyncgeneratorstart, sec-asyncgeneratoryield, sec-asyncgeneratorresume, sec-asyncgeneratordrainqueue, sec-asyncgenerator-prototype-return, sec-asyncgenerator-prototype-throw}}The current execution state of the async generator.</td>
           </tr>
           <tr>
             <td>{{name}}</td>
             <td>{{type}}</td>
-            <td>The execution context that is used when executing the code of this async generator.</td>
+            <td>{{= steps sec-asyncgeneratorstart, sec-asyncgeneratorresume}}The execution context that is used when executing the code of this async generator.</td>
           </tr>
           <tr>
             <td>{{name}}</td>
             <td>{{type}}</td>
-            <td>Records which represent requests to resume the async generator. Except during state transitions, it is non-empty if and only if [[AsyncGeneratorState]] is either ~executing~ or ~draining-queue~.</td>
+            <td>{{= steps sec-asyncgeneratorstart, sec-asyncgeneratorenqueue, sec-asyncgeneratorcompletestep, sec-asyncgeneratordrainqueue, sec-asyncgeneratoryield}}Records which represent requests to resume the async generator. Except during state transitions, it is non-empty if and only if [[AsyncGeneratorState]] is either ~executing~ or ~draining-queue~.</td>
           </tr>
           <tr>
             <td>{{name}}</td>
             <td>{{type}}</td>
-            <td>A brand used to distinguish different kinds of async generators. The [[GeneratorBrand]] of async generators declared by ECMAScript source text is always ~empty~.</td>
+            <td>{{= steps sec-runtime-semantics-evaluateasyncgeneratorbody, sec-asyncgeneratorvalidate}}A brand used to distinguish different kinds of async generators. The [[GeneratorBrand]] of async generators declared by ECMAScript source text is always ~empty~.</td>
           </tr>
         </table>
       </emu-table>
@@ -104,12 +104,12 @@
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The Completion Record which should be used to resume the async generator.</td>
+              <td>{{= steps sec-asyncgeneratorenqueue, sec-asyncgeneratoryield, sec-asyncgeneratordrainqueue}}The Completion Record which should be used to resume the async generator.</td>
             </tr>
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The promise capabilities associated with this request.</td>
+              <td>{{= steps sec-asyncgeneratorenqueue, sec-asyncgeneratorcompletestep}}The promise capabilities associated with this request.</td>
             </tr>
           </table>
         </emu-table>
@@ -209,7 +209,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It drains the generator's AsyncGeneratorQueue until it encounters an AsyncGeneratorRequest which holds a return completion.</dd>
+          <dd>{{= steps}}It drains the generator's AsyncGeneratorQueue until it encounters an AsyncGeneratorRequest which holds a return completion.</dd>
         </dl>
         <emu-alg>
           {{steps}}

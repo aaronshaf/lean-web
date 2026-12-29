@@ -17,7 +17,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It is used to create a SharedArrayBuffer.</dd>
+          <dd>{{= steps}}It is used to create a SharedArrayBuffer.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -30,7 +30,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It tests whether an object is a SharedArrayBuffer.</dd>
+          <dd>{{= steps}}It tests whether an object is a SharedArrayBuffer.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -43,7 +43,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It tests whether an object is a growable SharedArrayBuffer.</dd>
+          <dd>{{= steps}}It tests whether an object is a growable SharedArrayBuffer.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -56,7 +56,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It gives the host an opportunity to perform implementation-defined growing of _buffer_. If the host chooses not to handle growing of _buffer_, it may return ~unhandled~ for the default behaviour.</dd>
+          <dd>{{= Host.Hooks.growSharedArrayBuffer; choice}}It gives the host an opportunity to perform implementation-defined growing of _buffer_. If the host chooses not to handle growing of _buffer_, it may return ~unhandled~ for the default behaviour.</dd>
         </dl>
         <p>The implementation of HostGrowSharedArrayBuffer must conform to the following requirements:</p>
         <ul>

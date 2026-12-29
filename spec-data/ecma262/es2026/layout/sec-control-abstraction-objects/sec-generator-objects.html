@@ -75,7 +75,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-runtime-semantics-evaluategeneratorbody, sec-createiteratorfromclosure, sec-generatorstart, sec-generatoryield, sec-generatorresume, sec-generatorresumeabrupt}}
               The current execution state of the generator.
             </td>
           </tr>
@@ -86,7 +86,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-generatorstart, sec-generatorresume, sec-generatorresumeabrupt}}
               The execution context that is used when executing the code of this generator.
             </td>
           </tr>
@@ -97,7 +97,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-runtime-semantics-evaluategeneratorbody, sec-createiteratorfromclosure, sec-generatorvalidate}}
               A brand used to distinguish different kinds of generators. The [[GeneratorBrand]] of generators declared by ECMAScript source text is always ~empty~.
             </td>
           </tr>

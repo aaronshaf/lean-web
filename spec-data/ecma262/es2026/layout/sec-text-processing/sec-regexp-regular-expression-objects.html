@@ -193,7 +193,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It returns the number of left-capturing parentheses within the enclosing pattern that occur to the left of _node_.</dd>
+          <dd>{{= steps}}It returns the number of left-capturing parentheses within the enclosing pattern that occur to the left of _node_.</dd>
         </dl>
         <emu-note>
           <p>This section is amended in <emu-xref href="#sec-countleftcapturingparens-annexb"></emu-xref>.</p>
@@ -320,7 +320,7 @@
               <td>
                 CHARACTER TABULATION
               </td>
-              <td>
+              <td>{{= reader}}
                 &lt;HT>
               </td>
             </tr>
@@ -337,7 +337,7 @@
               <td>
                 LINE FEED (LF)
               </td>
-              <td>
+              <td>{{= reader}}
                 &lt;LF>
               </td>
             </tr>
@@ -354,7 +354,7 @@
               <td>
                 LINE TABULATION
               </td>
-              <td>
+              <td>{{= reader}}
                 &lt;VT>
               </td>
             </tr>
@@ -371,7 +371,7 @@
               <td>
                 FORM FEED (FF)
               </td>
-              <td>
+              <td>{{= reader}}
                 &lt;FF>
               </td>
             </tr>
@@ -388,7 +388,7 @@
               <td>
                 CARRIAGE RETURN (CR)
               </td>
-              <td>
+              <td>{{= reader}}
                 &lt;CR>
               </td>
             </tr>
@@ -624,32 +624,32 @@
               <tr>
                 <td>{{name}}</td>
                 <td>{{type}}</td>
-                <td>indicates whether *"i"* appears in the RegExp's flags</td>
+                <td>{{= steps sec-regexpinitialize, sec-updatemodifiers; issue descriptions-in-tables}}indicates whether *"i"* appears in the RegExp's flags</td>
               </tr>
               <tr>
                 <td>{{name}}</td>
                 <td>{{type}}</td>
-                <td>indicates whether *"m"* appears in the RegExp's flags</td>
+                <td>{{= steps sec-regexpinitialize, sec-updatemodifiers; issue descriptions-in-tables}}indicates whether *"m"* appears in the RegExp's flags</td>
               </tr>
               <tr>
                 <td>{{name}}</td>
                 <td>{{type}}</td>
-                <td>indicates whether *"s"* appears in the RegExp's flags</td>
+                <td>{{= steps sec-regexpinitialize, sec-updatemodifiers; issue descriptions-in-tables}}indicates whether *"s"* appears in the RegExp's flags</td>
               </tr>
               <tr>
                 <td>{{name}}</td>
                 <td>{{type}}</td>
-                <td>indicates whether *"u"* appears in the RegExp's flags</td>
+                <td>{{= steps sec-regexpinitialize, sec-updatemodifiers}}indicates whether *"u"* appears in the RegExp's flags</td>
               </tr>
               <tr>
                 <td>{{name}}</td>
                 <td>{{type}}</td>
-                <td>indicates whether *"v"* appears in the RegExp's flags</td>
+                <td>{{= steps sec-regexpinitialize, sec-updatemodifiers}}indicates whether *"v"* appears in the RegExp's flags</td>
               </tr>
               <tr>
                 <td>{{name}}</td>
                 <td>{{type}}</td>
-                <td>the number of left-capturing parentheses in the RegExp's pattern</td>
+                <td>{{= steps sec-regexpinitialize, sec-countleftcapturingparenswithin}}the number of left-capturing parentheses in the RegExp's pattern</td>
               </tr>
             </table>
           </emu-table>
@@ -1289,7 +1289,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>Returns a CharSet containing the characters considered "word characters" for the purposes of `\\b`, `\\B`, `\\w`, and `\\W`</dd>
+            <dd>{{= steps}}Returns a CharSet containing the characters considered "word characters" for the purposes of `\\b`, `\\B`, `\\w`, and `\\W`</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -1302,7 +1302,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>Returns the set of “all characters” according to the regular expression flags.</dd>
+            <dd>{{= steps}}Returns the set of “all characters” according to the regular expression flags.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -1315,7 +1315,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>If _rer_.[[UnicodeSets]] is *false* or _rer_.[[IgnoreCase]] is *false*, it returns _A_. Otherwise, it uses the <a href="https://www.unicode.org/reports/tr44/#Simple_Case_Folding">Simple Case Folding</a> (<emu-eqn id="eqn-scf" aoid="scf">scf(_cp_)</emu-eqn>) definitions in the file <a href="https://unicode.org/Public/UCD/latest/ucd/CaseFolding.txt"><code>CaseFolding.txt</code></a> of the Unicode Character Database (each of which maps a single code point to another single code point) to map each CharSetElement of _A_ character-by-character into a canonical form and returns the resulting CharSet.</dd>
+            <dd>{{= steps}}If _rer_.[[UnicodeSets]] is *false* or _rer_.[[IgnoreCase]] is *false*, it returns _A_. Otherwise, it uses the <a href="https://www.unicode.org/reports/tr44/#Simple_Case_Folding">Simple Case Folding</a> (<emu-eqn id="eqn-scf" aoid="scf">scf(_cp_)</emu-eqn>) definitions in the file <a href="https://unicode.org/Public/UCD/latest/ucd/CaseFolding.txt"><code>CaseFolding.txt</code></a> of the Unicode Character Database (each of which maps a single code point to another single code point) to map each CharSetElement of _A_ character-by-character into a canonical form and returns the resulting CharSet.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -1917,7 +1917,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It returns a String representing a |Pattern| for matching _cp_. If _cp_ is white space or an ASCII punctuator, the returned value is an escape sequence. Otherwise, the returned value is a String representation of _cp_ itself.</dd>
+            <dd>{{= steps}}It returns a String representing a |Pattern| for matching _cp_. If _cp_ is white space or an ASCII punctuator, the returned value is an escape sequence. Otherwise, the returned value is a String representation of _cp_ itself.</dd>
           </dl>
 
           <emu-alg>
@@ -2206,7 +2206,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It interprets _S_ as a sequence of UTF-16 encoded code points, as described in <emu-xref href="#sec-ecmascript-language-types-string-type"></emu-xref>, and returns the code unit index corresponding to code point index _codePointIndex_ when such an index exists. Otherwise, it returns the length of _S_.</dd>
+          <dd>{{= steps}}It interprets _S_ as a sequence of UTF-16 encoded code points, as described in <emu-xref href="#sec-ecmascript-language-types-string-type"></emu-xref>, and returns the code unit index corresponding to code point index _codePointIndex_ when such an index exists. Otherwise, it returns the length of _S_.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -2229,12 +2229,12 @@
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The number of code units from the start of a string at which the match begins (inclusive).</td>
+              <td>{{= steps sec-regexpbuiltinexec}}The number of code units from the start of a string at which the match begins (inclusive).</td>
             </tr>
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The number of code units from the start of a string at which the match ends (exclusive).</td>
+              <td>{{= steps sec-regexpbuiltinexec}}The number of code units from the start of a string at which the match ends (exclusive).</td>
             </tr>
           </table>
         </emu-table>
@@ -2340,27 +2340,27 @@
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The regular expression used for iteration. IsRegExp([[IteratingRegExp]]) is initially *true*.</td>
+              <td>{{= steps sec-regexp-prototype-%symbol.matchall%, sec-createregexpstringiterator; issue descriptions-in-tables}}The regular expression used for iteration. IsRegExp([[IteratingRegExp]]) is initially *true*.</td>
             </tr>
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The String value being iterated upon.</td>
+              <td>{{= steps sec-createregexpstringiterator}}The String value being iterated upon.</td>
             </tr>
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>Indicates whether the [[IteratingRegExp]] is global or not.</td>
+              <td>{{= steps sec-regexp-prototype-%symbol.matchall%, sec-createregexpstringiterator; issue descriptions-in-tables}}Indicates whether the [[IteratingRegExp]] is global or not.</td>
             </tr>
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>Indicates whether the [[IteratingRegExp]] is in Unicode mode or not.</td>
+              <td>{{= steps sec-regexp-prototype-%symbol.matchall%, sec-createregexpstringiterator; issue descriptions-in-tables}}Indicates whether the [[IteratingRegExp]] is in Unicode mode or not.</td>
             </tr>
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>Indicates whether the iteration is complete or not.</td>
+              <td>{{= steps sec-createregexpstringiterator, sec-%regexpstringiteratorprototype%.next}}Indicates whether the iteration is complete or not.</td>
             </tr>
           </table>
         </emu-table>

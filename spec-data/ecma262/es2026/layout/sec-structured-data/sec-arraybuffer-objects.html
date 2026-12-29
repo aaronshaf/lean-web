@@ -35,7 +35,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It is used to create an ArrayBuffer.</dd>
+          <dd>{{= steps}}It is used to create an ArrayBuffer.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -81,7 +81,7 @@
         </h1>
         <dl class="header">
           <dt>skip global checks</dt>
-          <dd>true</dd>
+          <dd>{{= reader}}true</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -97,7 +97,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It creates a new ArrayBuffer whose data is a copy of _srcBuffer_'s data over the range starting at _srcByteOffset_ and continuing for _srcLength_ bytes.</dd>
+          <dd>{{= steps}}It creates a new ArrayBuffer whose data is a copy of _srcBuffer_'s data over the range starting at _srcByteOffset_ and continuing for _srcLength_ bytes.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -121,7 +121,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It gives the host an opportunity to perform implementation-defined resizing of _buffer_. If the host chooses not to handle resizing of _buffer_, it may return ~unhandled~ for the default behaviour.</dd>
+          <dd>{{= Host.Hooks.resizeArrayBuffer; choice}}It gives the host an opportunity to perform implementation-defined resizing of _buffer_. If the host chooses not to handle resizing of _buffer_, it may return ~unhandled~ for the default behaviour.</dd>
         </dl>
 
         <p>The implementation of HostResizeArrayBuffer must conform to the following requirements:</p>
@@ -150,7 +150,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It verifies if the argument _type_ is an unsigned TypedArray element type.</dd>
+          <dd>{{= steps}}It verifies if the argument _type_ is an unsigned TypedArray element type.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -163,7 +163,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It verifies if the argument _type_ is an Integer TypedArray element type not including ~uint8clamped~.</dd>
+          <dd>{{= steps}}It verifies if the argument _type_ is an Integer TypedArray element type not including ~uint8clamped~.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -176,7 +176,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It verifies if the argument _type_ is a BigInt TypedArray element type.</dd>
+          <dd>{{= steps}}It verifies if the argument _type_ is a BigInt TypedArray element type.</dd>
         </dl>
         <emu-alg>
           {{steps}}

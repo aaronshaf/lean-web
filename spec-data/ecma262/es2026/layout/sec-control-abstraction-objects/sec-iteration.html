@@ -30,7 +30,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-getiteratorfrommethod}}
                 The returned object must conform to the iterator interface.
               </td>
             </tr>
@@ -63,7 +63,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-iteratornext}}
                 The returned object must conform to the IteratorResult interface. If a previous call to the `next` method of an iterator has returned an IteratorResult object whose *"done"* property is *true*, then all subsequent calls to the `next` method of that object should also return an IteratorResult object whose *"done"* property is *true*. However, this requirement is not enforced.
               </td>
             </tr>
@@ -94,7 +94,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-iteratorclose, sec-generator-function-definitions-runtime-semantics-evaluation}}
                 The returned object must conform to the IteratorResult interface. Invoking this method notifies the iterator object that the caller does not intend to make any more `next` method calls to the iterator. The returned IteratorResult object will typically have a *"done"* property whose value is *true*, and a *"value"* property with the value passed as the argument of the `return` method. However, this requirement is not enforced.
               </td>
             </tr>
@@ -105,7 +105,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-generator-function-definitions-runtime-semantics-evaluation}}
                 The returned object must conform to the IteratorResult interface. Invoking this method notifies the iterator object that the caller has detected an error condition. The argument may be used to identify the error condition and typically will be an exception object. A typical response is to `throw` the value passed as the argument. If the method does not `throw`, the returned IteratorResult object will typically have a *"done"* property whose value is *true*.
               </td>
             </tr>
@@ -131,7 +131,7 @@
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>The returned object must conform to the async iterator interface.</td>
+              <td>{{= steps sec-getiterator, sec-getiteratorfrommethod}}The returned object must conform to the async iterator interface.</td>
             </tr>
           </table>
         </emu-table>
@@ -152,7 +152,7 @@
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>
+              <td>{{= steps sec-generator-function-definitions-runtime-semantics-evaluation, sec-runtime-semantics-forin-div-ofbodyevaluation-lhs-stmt-iterator-lhskind-labelset}}
                 <p>The returned promise, when fulfilled, must fulfill with an object that conforms to the IteratorResult interface. If a previous call to the `next` method of an async iterator has returned a promise for an IteratorResult object whose *"done"* property is *true*, then all subsequent calls to the `next` method of that object should also return a promise for an IteratorResult object whose *"done"* property is *true*. However, this requirement is not enforced.</p>
 
                 <p>Additionally, the IteratorResult object that serves as a fulfillment value should have a *"value"* property whose value is not a promise (or "thenable"). However, this requirement is also not enforced.</p>
@@ -175,7 +175,7 @@
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>
+              <td>{{= steps sec-asynciteratorclose, sec-generator-function-definitions-runtime-semantics-evaluation}}
                 <p>The returned promise, when fulfilled, must fulfill with an object that conforms to the IteratorResult interface. Invoking this method notifies the async iterator object that the caller does not intend to make any more `next` method calls to the async iterator. The returned promise will fulfill with an IteratorResult object which will typically have a *"done"* property whose value is *true*, and a *"value"* property with the value passed as the argument of the `return` method. However, this requirement is not enforced.</p>
 
                 <p>Additionally, the IteratorResult object that serves as a fulfillment value should have a *"value"* property whose value is not a promise (or "thenable"). If the argument value is used in the typical manner, then if it is a rejected promise, a promise rejected with the same reason should be returned; if it is a fulfilled promise, then its fulfillment value should be used as the *"value"* property of the returned promise's IteratorResult object fulfillment value. However, these requirements are also not enforced.</p>
@@ -184,7 +184,7 @@
             <tr>
               <td>{{name}}</td>
               <td>{{type}}</td>
-              <td>
+              <td>{{= steps sec-generator-function-definitions-runtime-semantics-evaluation}}
                 <p>The returned promise, when fulfilled, must fulfill with an object that conforms to the IteratorResult interface. Invoking this method notifies the async iterator object that the caller has detected an error condition. The argument may be used to identify the error condition and typically will be an exception object. A typical response is to return a rejected promise which rejects with the value passed as the argument.</p>
 
                 <p>If the returned promise is fulfilled, the IteratorResult object fulfillment value will typically have a *"done"* property whose value is *true*. Additionally, it should have a *"value"* property whose value is not a promise (or "thenable"), but this requirement is not enforced.</p>
@@ -222,7 +222,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-iteratorcomplete}}
                 This is the result status of an iterator `next` method call. If the end of the iterator was reached *"done"* is *true*. If the end was not reached *"done"* is *false* and a value is available. If a *"done"* property (either own or inherited) does not exist, it is considered to have the value *false*.
               </td>
             </tr>
@@ -233,7 +233,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-iteratorvalue}}
                 If done is *false*, this is the current iteration element value. If done is *true*, this is the return value of the iterator, if it supplied one. If the iterator does not have a return value, *"value"* is *undefined*. In that case, the *"value"* property may be absent from the conforming object if it does not inherit an explicit *"value"* property.
               </td>
             </tr>
@@ -545,7 +545,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It is used to create an async Iterator Record from a synchronous Iterator Record.</dd>
+          <dd>{{= steps}}It is used to create an async Iterator Record from a synchronous Iterator Record.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -613,7 +613,7 @@
               <td>
                 {{type}}
               </td>
-              <td>
+              <td>{{= steps sec-createasyncfromsynciterator}}
                 Represents the original synchronous iterator which is being adapted.
               </td>
             </tr>

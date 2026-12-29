@@ -433,7 +433,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It is used to create a For-In Iterator object which iterates over the own and inherited enumerable string properties of _object_ in a specific order.</dd>
+            <dd>{{= steps}}It is used to create a For-In Iterator object which iterates over the own and inherited enumerable string properties of _object_ in a specific order.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -484,7 +484,7 @@
                 <td>
                   {{type}}
                 </td>
-                <td>
+                <td>{{= steps sec-createforiniterator, sec-%foriniteratorprototype%.next}}
                   The Object value whose properties are being iterated.
                 </td>
               </tr>
@@ -495,7 +495,7 @@
                 <td>
                   {{type}}
                 </td>
-                <td>
+                <td>{{= steps sec-createforiniterator, sec-%foriniteratorprototype%.next}}
                   *true* if the iterator has invoked [[OwnPropertyKeys]] on [[Object]], *false* otherwise.
                 </td>
               </tr>
@@ -506,7 +506,7 @@
                 <td>
                   {{type}}
                 </td>
-                <td>
+                <td>{{= steps sec-createforiniterator, sec-%foriniteratorprototype%.next; issue descriptions-in-tables}}
                   The values that have been emitted by this iterator thus far.
                 </td>
               </tr>
@@ -517,7 +517,7 @@
                 <td>
                   {{type}}
                 </td>
-                <td>
+                <td>{{= steps sec-createforiniterator, sec-%foriniteratorprototype%.next}}
                   The values remaining to be emitted for the current object, before iterating the properties of its prototype (if its prototype is not *null*).
                 </td>
               </tr>

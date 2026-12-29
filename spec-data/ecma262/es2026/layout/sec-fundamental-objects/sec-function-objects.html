@@ -33,7 +33,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>_constructor_ is the constructor function that is performing this action. _newTarget_ is the constructor that `new` was initially applied to. _parameterArgs_ and _bodyArg_ reflect the argument values that were passed to _constructor_.</dd>
+            <dd>{{= steps}}_constructor_ is the constructor function that is performing this action. _newTarget_ is the constructor that `new` was initially applied to. _parameterArgs_ and _bodyArg_ reflect the argument values that were passed to _constructor_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -193,7 +193,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It allows host environments to prevent the source text from being provided for _func_.</dd>
+        <dd>{{= Host.Hooks.hasSourceTextAvailable; steps sec-function.prototype.tostring}}It allows host environments to prevent the source text from being provided for _func_.</dd>
       </dl>
       <p>An implementation of HostHasSourceTextAvailable must conform to the following requirements:</p>
       <ul>

@@ -23,7 +23,7 @@
           </tr>
         </thead>
         <tr>
-          <td>
+          <td>{{= data table-the-typedarray-constructors, table-well-known-intrinsic-objects}}
             {{key}}<br>
             <dfn>%Int8Array%</dfn>
           </td>
@@ -36,12 +36,12 @@
           <td>
             {{cell}}
           </td>
-          <td>
+          <td>{{= steps sec-rawbytestonumeric, sec-numerictorawbytes}}
             8-bit two's complement signed integer
           </td>
         </tr>
         <tr>
-          <td>
+          <td>{{= data table-the-typedarray-constructors, table-well-known-intrinsic-objects}}
             {{key}}<br>
             <dfn>%Uint8Array%</dfn>
           </td>
@@ -54,12 +54,12 @@
           <td>
             {{cell}}
           </td>
-          <td>
+          <td>{{= steps sec-rawbytestonumeric, sec-numerictorawbytes}}
             8-bit unsigned integer
           </td>
         </tr>
         <tr>
-          <td>
+          <td>{{= data table-the-typedarray-constructors, table-well-known-intrinsic-objects}}
             {{key}}<br>
             <dfn>%Uint8ClampedArray%</dfn>
           </td>
@@ -72,12 +72,12 @@
           <td>
             {{cell}}
           </td>
-          <td>
+          <td>{{= steps sec-rawbytestonumeric, sec-numerictorawbytes, sec-touint8clamp}}
             8-bit unsigned integer (clamped conversion)
           </td>
         </tr>
         <tr>
-          <td>
+          <td>{{= data table-the-typedarray-constructors, table-well-known-intrinsic-objects}}
             {{key}}<br>
             <dfn>%Int16Array%</dfn>
           </td>
@@ -90,12 +90,12 @@
           <td>
             {{cell}}
           </td>
-          <td>
+          <td>{{= steps sec-rawbytestonumeric, sec-numerictorawbytes}}
             16-bit two's complement signed integer
           </td>
         </tr>
         <tr>
-          <td>
+          <td>{{= data table-the-typedarray-constructors, table-well-known-intrinsic-objects}}
             {{key}}<br>
             <dfn>%Uint16Array%</dfn>
           </td>
@@ -108,12 +108,12 @@
           <td>
             {{cell}}
           </td>
-          <td>
+          <td>{{= steps sec-rawbytestonumeric, sec-numerictorawbytes}}
             16-bit unsigned integer
           </td>
         </tr>
         <tr>
-          <td>
+          <td>{{= data table-the-typedarray-constructors, table-well-known-intrinsic-objects}}
             {{key}}<br>
             <dfn>%Int32Array%</dfn>
           </td>
@@ -126,12 +126,12 @@
           <td>
             {{cell}}
           </td>
-          <td>
+          <td>{{= steps sec-rawbytestonumeric, sec-numerictorawbytes}}
             32-bit two's complement signed integer
           </td>
         </tr>
         <tr>
-          <td>
+          <td>{{= data table-the-typedarray-constructors, table-well-known-intrinsic-objects}}
             {{key}}<br>
             <dfn>%Uint32Array%</dfn>
           </td>
@@ -144,12 +144,12 @@
           <td>
             {{cell}}
           </td>
-          <td>
+          <td>{{= steps sec-rawbytestonumeric, sec-numerictorawbytes}}
             32-bit unsigned integer
           </td>
         </tr>
         <tr>
-          <td>
+          <td>{{= data table-the-typedarray-constructors, table-well-known-intrinsic-objects}}
             {{key}}<br>
             <dfn>%BigInt64Array%</dfn>
           </td>
@@ -162,12 +162,12 @@
           <td>
             {{cell}}
           </td>
-          <td>
+          <td>{{= steps sec-rawbytestonumeric, sec-numerictorawbytes}}
             64-bit two's complement signed integer
           </td>
         </tr>
         <tr>
-          <td>
+          <td>{{= data table-the-typedarray-constructors, table-well-known-intrinsic-objects}}
             {{key}}<br>
             <dfn>%BigUint64Array%</dfn>
           </td>
@@ -180,12 +180,12 @@
           <td>
             {{cell}}
           </td>
-          <td>
+          <td>{{= steps sec-rawbytestonumeric, sec-numerictorawbytes}}
             64-bit unsigned integer
           </td>
         </tr>
         <tr>
-          <td>
+          <td>{{= data table-the-typedarray-constructors, table-well-known-intrinsic-objects}}
             {{key}}<br>
             <dfn>%Float16Array%</dfn>
           </td>
@@ -197,12 +197,12 @@
           </td>
           <td>
           </td>
-          <td>
+          <td>{{= steps sec-rawbytestonumeric, sec-numerictorawbytes}}
             16-bit IEEE floating point
           </td>
         </tr>
         <tr>
-          <td>
+          <td>{{= data table-the-typedarray-constructors, table-well-known-intrinsic-objects}}
             {{key}}<br>
             <dfn>%Float32Array%</dfn>
           </td>
@@ -214,12 +214,12 @@
           </td>
           <td>
           </td>
-          <td>
+          <td>{{= steps sec-rawbytestonumeric, sec-numerictorawbytes}}
             32-bit IEEE floating point
           </td>
         </tr>
         <tr>
-          <td>
+          <td>{{= data table-the-typedarray-constructors, table-well-known-intrinsic-objects}}
             {{key}}<br>
             <dfn>%Float64Array%</dfn>
           </td>
@@ -231,7 +231,7 @@
           </td>
           <td>
           </td>
-          <td>
+          <td>{{= steps sec-rawbytestonumeric, sec-numerictorawbytes}}
             64-bit IEEE floating point
           </td>
         </tr>
@@ -558,7 +558,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It sets multiple values in _target_, starting at index _targetOffset_, reading the values from _source_.</dd>
+            <dd>{{= steps}}It sets multiple values in _target_, starting at index _targetOffset_, reading the values from _source_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -571,7 +571,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It sets multiple values in _target_, starting at index _targetOffset_, reading the values from _source_.</dd>
+            <dd>{{= steps}}It sets multiple values in _target_, starting at index _targetOffset_, reading the values from _source_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -693,7 +693,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It is used to specify the creation of a new TypedArray using a constructor function.</dd>
+          <dd>{{= steps}}It is used to specify the creation of a new TypedArray using a constructor function.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -706,7 +706,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It is used to specify the creation of a new TypedArray using a constructor function that is derived from _exemplar_. Unlike TypedArraySpeciesCreate, which can construct custom TypedArray subclasses through the use of %Symbol.species%, this operation always uses one of the built-in TypedArray constructors.</dd>
+          <dd>{{= steps}}It is used to specify the creation of a new TypedArray using a constructor function that is derived from _exemplar_. Unlike TypedArraySpeciesCreate, which can construct custom TypedArray subclasses through the use of %Symbol.species%, this operation always uses one of the built-in TypedArray constructors.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -719,7 +719,7 @@
         </h1>
         <dl class="header">
           <dt>description</dt>
-          <dd>It is used to specify the creation of a new TypedArray using a constructor function that is derived from _exemplar_. Unlike ArraySpeciesCreate, which can create non-Array objects through the use of %Symbol.species%, this operation enforces that the constructor function creates an actual TypedArray.</dd>
+          <dd>{{= steps}}It is used to specify the creation of a new TypedArray using a constructor function that is derived from _exemplar_. Unlike ArraySpeciesCreate, which can create non-Array objects through the use of %Symbol.species%, this operation enforces that the constructor function creates an actual TypedArray.</dd>
         </dl>
         <emu-alg>
           {{steps}}
@@ -797,7 +797,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It is used to validate and create an instance of a TypedArray constructor. If the _length_ argument is passed, an ArrayBuffer of that length is also allocated and associated with the new TypedArray instance. AllocateTypedArray provides common semantics that is used by _TypedArray_.</dd>
+            <dd>{{= steps}}It is used to validate and create an instance of a TypedArray constructor. If the _length_ argument is passed, an ArrayBuffer of that length is also allocated and associated with the new TypedArray instance. AllocateTypedArray provides common semantics that is used by _TypedArray_.</dd>
           </dl>
           <emu-alg>
             {{steps}}
@@ -854,7 +854,7 @@
           </h1>
           <dl class="header">
             <dt>description</dt>
-            <dd>It allocates and associates an ArrayBuffer with _O_.</dd>
+            <dd>{{= steps}}It allocates and associates an ArrayBuffer with _O_.</dd>
           </dl>
           <emu-alg>
             {{steps}}

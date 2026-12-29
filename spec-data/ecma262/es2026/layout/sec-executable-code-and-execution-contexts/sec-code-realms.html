@@ -24,7 +24,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-initializehostdefinedrealm}}
             The agent that owns this realm
           </td>
         </tr>
@@ -35,7 +35,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-createintrinsics}}
             The intrinsic values used by code associated with this realm
           </td>
         </tr>
@@ -46,7 +46,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-initializehostdefinedrealm}}
             The global object for this realm
           </td>
         </tr>
@@ -57,7 +57,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-initializehostdefinedrealm}}
             The global environment for this realm
           </td>
         </tr>
@@ -68,7 +68,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-gettemplateobject}}
             <p>Template objects are canonicalized separately for each realm using its Realm Record's [[TemplateMap]]. Each [[Site]] value is a Parse Node that is a |TemplateLiteral|. The associated [[Array]] value is the corresponding template object that is passed to a tag function.</p>
             <emu-note>Once a Parse Node becomes unreachable, the corresponding [[Array]] is also unreachable, and it would be unobservable if an implementation removed the pair from the [[TemplateMap]] list.</emu-note>
           </td>
@@ -80,7 +80,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= steps sec-FinishLoadingImportedModule; issue loaded-modules-of-a-realm}}
             <p>A map from the specifier strings imported by this realm to the resolved Module Record. The list does not contain two different Records _r1_ and _r2_ such that ModuleRequestsEqual(_r1_, _r2_) is *true*.</p>
             <emu-note>
               As mentioned in HostLoadImportedModule (<emu-xref href="#note-HostLoadImportedModule-referrer-Realm-Record"></emu-xref>), [[LoadedModules]] in Realm Records is only used when running an `import()` expression in a context where there is no active script or module.
@@ -94,7 +94,7 @@
           <td>
             {{type}}
           </td>
-          <td>
+          <td>{{= data table-realm-record-fields}}
             Field reserved for use by hosts that need to associate additional information with a Realm Record.
           </td>
         </tr>

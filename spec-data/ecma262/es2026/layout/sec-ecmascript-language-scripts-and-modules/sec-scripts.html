@@ -84,7 +84,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-parse-script}}
               The realm within which this script was created.
             </td>
           </tr>
@@ -95,7 +95,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-parse-script}}
               The result of parsing the source text of this script.
             </td>
           </tr>
@@ -106,7 +106,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-parse-script, sec-FinishLoadingImportedModule}}
               A map from the specifier strings imported by this script to the resolved Module Record. The list does not contain two different Records _r1_ and _r2_ such that ModuleRequestsEqual(_r1_, _r2_) is *true*.
             </td>
           </tr>
@@ -117,7 +117,7 @@
             <td>
               {{type}}
             </td>
-            <td>
+            <td>{{= steps sec-parse-script}}
               Field reserved for use by host environments that need to associate additional information with a script.
             </td>
           </tr>
@@ -131,7 +131,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It creates a Script Record based upon the result of parsing _sourceText_ as a |Script|.</dd>
+        <dd>{{= steps}}It creates a Script Record based upon the result of parsing _sourceText_ as a |Script|.</dd>
       </dl>
 
       <emu-alg>
@@ -160,7 +160,7 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>_script_ is the |Script| for which the execution context is being established. _env_ is the global environment in which bindings are to be created.</dd>
+        <dd>{{= steps}}_script_ is the |Script| for which the execution context is being established. _env_ is the global environment in which bindings are to be created.</dd>
       </dl>
       <emu-note>
         <p>When an execution context is established for evaluating scripts, declarations are instantiated in the current global environment. Each global binding declared in the code is instantiated.</p>

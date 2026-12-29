@@ -2936,6 +2936,18 @@ steps
   This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.
   This method interprets a String value as a sequence of UTF-16 encoded code points, as described in {x}.
   The interpretation and use of the arguments of this method are the same as for … as defined in {x}.
+  The value of the [[Set]] attribute is a built-in function that takes an argument _…_. It performs the following steps when called:
 # The table has the signature of each essential internal method, with its return type.
 data table-essential-internal-methods
   The normal return type is Boolean.
+# What an intrinsic object is, with the clause that has its data (§6.1.7.4).
+data {x}
+  The … constructor ({x})
+  The … function ({x})
+  The … object ({x})
+  The constructor of … function objects ({x})
+# The page lists the headers of a method's definitions here. The schemas have the same ones, and a host's schemas come beside them.
+Ecma.Notation.Schema.methods
+  It has concrete definitions in the following types: {x}
+Ecma.Notation.Schema.methods, Ecma.Notation.Program.link
+  Within this specification it has definitions in the following types; hosts may provide additional types with their own definitions: {x}
