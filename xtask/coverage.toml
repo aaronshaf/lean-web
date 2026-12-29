@@ -70,7 +70,9 @@
 ]
 "Canvas, SVG and frames" = ["css-masking", "filter-effects", "filter-effects-2", "svg2"]
 "Workers, storage and devices" = [
+    "ambient-light",
     "image-resource",
+    "orientation-sensor",
     "payment-method-id",
     "payment-method-manifest",
     "webrtc",

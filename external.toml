@@ -7944,3 +7944,23 @@ latest = { page = "https://learn.microsoft.com/en-us/openspecs/windows_protocols
 files = { "MS-NLMP.pdf" = "https://winprotocoldocs-bhdugrdyduf5h2e4.b02.azurefd.net/MS-NLMP/%5bMS-NLMP%5d-261110.pdf" }
 hash = "sha256:7544f3bb0d1a2fd55953bb7a195f06769cd3688360d37b90a8238ea0ce7d6592"
 license = "Microsoft's Intellectual Property Rights Notice for Open Specifications Documentation, as the text says"
+
+[orientation-sensor]
+title = "Orientation Sensor"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/orientation-sensor/", pattern = "-orientation-sensor-{version}/" }
+
+[orientation-sensor.versions.20260514]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-orientation-sensor-20260514/" }
+hash = "sha256:7a33f5f6e285743f7b145ae7800bedff18ed025281972d0b6af802a9b4a687ac"
+license = "W3C Software and Document License"
+
+[ambient-light]
+title = "Ambient Light Sensor"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/ambient-light/", pattern = "-ambient-light-{version}/" }
+
+[ambient-light.versions.20261026]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-ambient-light-20261026/" }
+hash = "sha256:c1ddbf4a7de4fba910533ec96b58b99a5e15a20590f651713b9b07796cc504e4"
+license = "W3C Software and Document License"
