@@ -1939,7 +1939,7 @@ git = "https://github.com/KhronosGroup/WebGL"
 commit = "2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b"
 paths = ["LICENSE.txt", "specs/latest/2.0/index.html"]
 hash = "sha256:86fdb03c23a99c94e3a88266431585b6fcefbe2827fbb977bf3e917a30aea5b4"
-license = "the Khronos Group's: free to implement from, not to redistribute"
+license = "MIT (LICENSE.txt; the README says \"This repository is licensed under the MIT license\"); the page itself says only \"Copyright © 2015 Khronos Group\""
 
 [compat]
 title = "Compatibility Standard"
@@ -4060,7 +4060,7 @@ git = "https://github.com/KhronosGroup/WebGL"
 commit = "2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b"
 paths = ["LICENSE.txt", "specs/latest/1.0/index.html"]
 hash = "sha256:561ae4c86e1830a1796cb95af212fca68d465f70224d1bcaa244b50abbdcfa37"
-license = "the Khronos Group's: free to implement from, not to redistribute"
+license = "MIT (LICENSE.txt; the README says \"This repository is licensed under the MIT license\"); the page itself says only \"Copyright © 2015 Khronos Group\""
 
 [webgpu]
 title = "WebGPU"
