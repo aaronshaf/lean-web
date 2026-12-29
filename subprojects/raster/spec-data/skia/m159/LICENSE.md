@@ -24,6 +24,7 @@ These parts of the repository are ported from [Skia](https://skia.googlesource.c
   `src/core/SkScan_Path.cpp`;
 - `lean/Raster/Skia/Scan.lean`, from `src/core/SkScan_AntiPath.cpp`, `src/core/SkScan_AAAPath.cpp`, `src/core/SkDraw.cpp` and
   `src/core/SkPathPriv.h`;
+- `lean/Raster/Skia/Curves.lean`, from `src/core/SkGeometry.cpp`;
 - `lean/Raster/Skia/Draw.lean`, from `src/core/SkBitmapDevice.cpp`, `src/core/SkCanvas.cpp` and `src/core/SkM44.cpp`;
 - `lean/Raster/Skia/Device.lean`, from `src/core/SkBlitter_ARGB32.cpp`, `src/core/SkBlitter_A8.cpp` and
   `src/core/SkScalerContext.cpp`.

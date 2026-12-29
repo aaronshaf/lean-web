@@ -1,3 +1,4 @@
+import Raster.Skia.Curves
 import Raster.Skia.Device
 import Raster.Skia.RoundRect
 
@@ -263,7 +264,8 @@ theorem inverses :
     [0, 1, 3, 512, 1008, 1023, 1024, -3].map quickInverse = [0, 4194304, 1398101, 8192, 4161, 4100, 4096, -1398101] := by
   decide +kernel
 
-/-- spec 065 FR13: a path with a number that is not finite draws nothing, and neither does one that reaches further than Skia computes. -/
+/-- spec 065 FR13: a path with a number that is not finite draws nothing, and neither does one that reaches further than Skia
+computes. -/
 def answers_for_every_path : Bool :=
   let area : IRect := ⟨0, 0, 10000, 4⟩
   let blits (p : Path) : Option Nat := (p.fill area).toOption.map (·.size)
@@ -273,5 +275,29 @@ def answers_for_every_path : Bool :=
   blits (.ofSteps (polygon [(1, 1), (8e37, 1), (1, 15)])) != some 0 && blits (.ofSteps (polygon [(1, 1), (1e38, 1), (1, 15)])) == some 0
 
 #guard answers_for_every_path
+
+/-- spec 065 FR1, FR12: the direction of curves at their ends and in their middle, also where the control point is on an end, and the
+parts of a cubic curve between one to four places, of which the last one can be its end. The numbers are those of `SkGeometry.cpp`. -/
+def directions_and_cuts : Bool :=
+  let ends (p₁ : FPoint) : List FPoint :=
+    let q : Quad := ⟨⟨1, 2⟩, p₁, ⟨5, 8⟩⟩
+    let c : Conic := ⟨⟨1, 2⟩, p₁, ⟨5, 8⟩, 0.5⟩
+    [0, 0.5, 1].flatMap fun t => [q.tangentAt t, c.tangentAt t]
+  let points (places : List Float32) : List FPoint :=
+    ((⟨⟨0, 0⟩, ⟨9, 6⟩, ⟨-3, 6⟩, ⟨6, 0⟩⟩ : Cubic).between places).flatMap fun c => [c.p₁, c.p₂, c.p₃]
+  let (one, two) : List FPoint × List FPoint :=
+    ([⟨1.125, 0.75⟩, ⟨1.921875, 1.40625⟩, ⟨2.47265625, 1.96875⟩], [⟨3.0234375, 2.53125⟩, ⟨3.328125, 3⟩, ⟨3.46875, 3.375⟩])
+  let (three, half) : List FPoint × List FPoint := ([⟨3.75, 4.125⟩, ⟨3.375, 4.5⟩, ⟨3, 4.5⟩], [⟨2.25, 4.5⟩, ⟨1.5, 3⟩, ⟨6, 0⟩])
+  ends ⟨1, 2⟩ == [⟨4, 6⟩, ⟨4, 6⟩, ⟨4, 6⟩, ⟨1.5, 2.25⟩, ⟨8, 12⟩, ⟨2, 3⟩] &&
+  ends ⟨5, 8⟩ == [⟨8, 12⟩, ⟨2, 3⟩, ⟨4, 6⟩, ⟨1.5, 2.25⟩, ⟨4, 6⟩, ⟨4, 6⟩] &&
+  ends ⟨4, 9⟩ == [⟨6, 14⟩, ⟨1.5, 3.5⟩, ⟨4, 6⟩, ⟨1.5, 2.25⟩, ⟨2, -2⟩, ⟨0.5, -0.5⟩] &&
+  (points [0.125]).take 3 == one && (points [0.125, 0.25]).take 6 == one ++ two &&
+  points [0.125, 0.25, 0.5] == one ++ two ++ three ++ half &&
+  points [0.125, 0.25, 0.5, 0.75] ==
+    one ++ two ++ three ++ [⟨2.625, 4.5⟩, ⟨2.25, 4.125⟩, ⟨2.53125, 3.375⟩, ⟨2.8125, 2.625⟩, ⟨3.75, 1.5⟩, ⟨6, 0⟩] &&
+  points [0.25, 0.5, 1] == [⟨2.25, 1.5⟩, ⟨3.1875, 2.625⟩, ⟨3.46875, 3.375⟩] ++ three ++ half ++ .replicate 3 ⟨6, 0⟩ &&
+  points [0.5, 1] == [⟨4.5, 3⟩, ⟨3.75, 4.5⟩, ⟨3, 4.5⟩] ++ half ++ .replicate 3 ⟨6, 0⟩
+
+#guard directions_and_cuts
 
 end Raster.Skia.Test
