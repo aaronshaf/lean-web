@@ -55,15 +55,15 @@ structure Distribution where
   points : Array Int
 deriving Repr, DecidableEq
 
-/-- "If low4bits designates the lowest 4 bits of the first byte, then Accuracy_Log = low4bits + 5." "The bitstream consumes a
+/-- What describes a table, for at most `symbols` symbols, of which `fewest` have a probability at least. "If low4bits designates the lowest 4 bits of the first byte, then Accuracy_Log = low4bits + 5." "The bitstream consumes a
 round number of bytes." -/
-def readDistribution (mostLog symbols : Nat) : Reader Error Distribution := do
+def readDistribution (mostLog symbols fewest : Nat) : Reader Error Distribution := do
   let log := (← .number 4) + 5
   if mostLog < log then .fail .accuracy
   else
     let points ← readPoints symbols (1 <<< log) 0 false #[]
     .align
-    pure { log, points }
+    if (points.filter (· ≠ 0)).size < fewest then .fail .distribution else pure { log, points }
 
 /-! ## The decoding table (§4.1.1) -/
 

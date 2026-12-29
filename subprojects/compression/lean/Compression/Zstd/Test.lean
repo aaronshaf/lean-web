@@ -134,15 +134,17 @@ theorem files_have_frames :
 
 /-! ## Dictionaries (RFC 8878 §5) -/
 
-/-- The dictionary of 44 bytes that facebook/zstd's `doc/decompressor_permissive.md` has: its identifier is 1, its Huffman code
-has two symbols of one bit, its offsets are 4, 4 and 4, and its content is 16 letters. -/
-def formatted : ByteArray := ⟨#[0x37, 0xA4, 0x30, 0xEC, 0x01, 0x00, 0x00, 0x00, 0x80, 0x10, 0xF0, 0x03, 0xF0, 0x03, 0xF0, 0x03,
+/-- A dictionary of 44 bytes: its identifier is 1, its Huffman code has two symbols of one bit, its offsets are 4, 4 and 4, and
+its content is 16 letters. It is the one of facebook/zstd's `doc/decompressor_permissive.md`, but for its three tables, which
+have two symbols here, with 31 points of 32 and with 1. There they have one, by the bytes `F0 03`. -/
+def formatted : ByteArray := ⟨#[0x37, 0xA4, 0x30, 0xEC, 0x01, 0x00, 0x00, 0x00, 0x80, 0x10, 0xE0, 0x0F, 0xE0, 0x0F, 0xE0, 0x0F,
   0x04, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00] ++ Array.replicate 16 0x41⟩
 
 /-- spec 062 FR9: a dictionary's content is before the frame's, its offsets are the first ones to repeat, and its tables can be
 used again. The frame that copies from its header is an error, which the reference decoder gives since its version 1.6. -/
 theorem dictionaries_of_zstandard :
     let known := (Dictionary.of formatted).toOption.getD .none
+    let raw := (Dictionary.raw formatted).toOption.getD .none
     let asks (id : UInt8) (blocks : List UInt8) : ByteArray := ⟨([0x28, 0xB5, 0x2F, 0xFD, 0x01, 0x00, id] ++ blocks).toArray⟩
     (known.id, known.content.size, known.entropy.recent) = (1, 16, ⟨4, 4, 4⟩) ∧
     -- "a", and three bytes from the first offset, which is 4.
@@ -152,7 +154,7 @@ theorem dictionaries_of_zstandard :
     ending ⟨#[0x28, 0xB5, 0x2F, 0xFD, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x3D, 0x00, 0x00, 0x00, 0x01, 0x54, 0x00, 0x05,
       0x01, 0x2F]⟩ .standard known = (.error .offset, "") ∧
     -- The same bytes as raw content have the header too, and no identifier.
-    ending (frame (compressed [0x08, 0x61, 0x01, 0x54, 1, 5, 0, 0x30])) .standard (.raw formatted) = (.done, "a7¤0") ∧
+    ending (frame (compressed [0x08, 0x61, 0x01, 0x54, 1, 5, 0, 0x30])) .standard raw = (.done, "a7¤0") ∧
     (Dictionary.of (formatted.extract 0 27)).toOption.isNone ∧ (Dictionary.of (formatted.extract 1 40)).toOption.isSome := by
   decide +kernel
 
@@ -251,11 +253,34 @@ def dictionaries_are_in_reach_for_a_window : Bool :=
     -- The distance and 3, without its highest bit, are the 10 bits after the one that ends the stream.
     let offset := bytes + literals + 2 + 3
     let copy := [(8 * literals).toUInt8] ++ List.replicate literals 0x65 ++ [0x01, 0x54, literals.toUInt8, 0x0A, 0x00, offset.toUInt8, 0x04]
-    endings (frame (block 1 bytes [0x78] false ++ compressed copy)) (.raw "ABCDEFGHIJKLMNOP".toUTF8)
+    endings (frame (block 1 bytes [0x78] false ++ compressed copy))
+      ((Dictionary.raw "ABCDEFGHIJKLMNOP".toUTF8).toOption.getD .none)
   ends 1020 3 = (.done, .done) && ends 1020 4 = (.done, .done) && ends 1020 5 = (.error .windowOffset, .done) &&
   ends 1023 1 = (.done, .done) && ends 1023 2 = (.error .windowOffset, .done) &&
   ends 1024 1 = (.error .windowOffset, .error .offset)
 
 #guard dictionaries_are_in_reach_for_a_window
+
+/-- spec 062 FR13: "there must be two or more symbols with nonzero probability" (§4.1.1). A literal and three bytes from one
+before, where the table of literals lengths, that of offsets or that of match lengths has two symbols, or one. Weights by a table
+of one symbol have no end, because no state of it reads a bit, so the reference decoder refuses them too, for another reason. -/
+def distributions_of_one_symbol_by_rules : Bool :=
+  let ends (tables : List UInt8) := endings (frame (compressed ([0x08, 0x61, 0x01] ++ tables ++ [0x80])))
+  let two := [[0x94, 0x10, 0xF0, 0x07, 0x02, 0x00], [0x64, 0x01, 0x10, 0xF2, 0x07, 0x00], [0x58, 0x01, 0x02, 0xE0, 0x0F]]
+  let one := [[0x94, 0x10, 0xF8, 0x01, 0x02, 0x00], [0x64, 0x01, 0x10, 0xFA, 0x01, 0x00], [0x58, 0x01, 0x02, 0xF0, 0x03]]
+  two.all (ends · = (.done, .done)) && one.all (ends · = (.error .distribution, .done)) &&
+  endings (literal [0x05, 0x10, 0xF8, 0x01, 0x00, 0x04]) = (.error .distribution, .error .weights)
+
+#guard distributions_of_one_symbol_by_rules
+
+/-- spec 062 FR9, FR13: which bytes are a dictionary. Raw ones "must be at least 8 bytes", "Dictionary_ID can be any value, except
+0", and a table of a dictionary has two symbols too (§5): the last one here is as in facebook/zstd's document. -/
+def dictionaries_by_rules : Bool :=
+  let isOne (bytes : ByteArray) := ((Dictionary.of bytes .standard).toOption.isSome, (Dictionary.of bytes .reference).toOption.isSome)
+  isOne formatted = (true, true) && isOne (formatted.set! 4 0) = (false, true) &&
+  isOne (formatted.extract 28 36) = (true, true) && isOne (formatted.extract 28 35) = (false, true) && isOne .empty = (false, true) &&
+  isOne (((formatted.set! 10 0xF0).set! 11 0x03)) = (false, true) && isOne (formatted.set! 24 0x11) = (false, false)
+
+#guard dictionaries_by_rules
 
 end Compression.Zstd.Test

@@ -31,7 +31,7 @@ def readTurns (t : Table) (stream : ByteArray) : (fuel pos current other : Nat) 
 interleaved states, sharing a single distribution table. […] It's also necessary to know its maximum possible decompressed size,
 which is 255, since literal values span from 0 to 255, and the last symbol's Weight is not represented." -/
 def compressedWeights (rules : Rules) (bytes : ByteArray) : Except Error (Array Nat) :=
-  match readDistribution 6 256 bytes 0 with
+  match readDistribution 6 256 rules.symbols bytes 0 with
   | .needsInput => .error .tableEnd
   | .error e => .error e
   | .ok distribution pos =>

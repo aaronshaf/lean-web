@@ -30,7 +30,7 @@ def mostOffsetCode : Nat := 31
 
 /-- The table of a symbol type by its Compression_Mode, and the position after its description. `symbols` is how many codes
 there are, and `mostLog` "the maximum allowed accuracy log". -/
-def readTable (mode : Nat) (default : Table) (before : Option Table) (symbols mostLog : Nat) (block : ByteArray) (start : Nat) :
+def readTable (rules : Rules) (mode : Nat) (default : Table) (before : Option Table) (symbols mostLog : Nat) (block : ByteArray) (start : Nat) :
     Except Error (Table × Nat) :=
   match mode with
   | 0 => .ok (default, start)
@@ -39,7 +39,7 @@ def readTable (mode : Nat) (default : Table) (before : Option Table) (symbols mo
     else
       let symbol := block[start]!.toNat
       if symbols ≤ symbol then .error .symbol else .ok (.always symbol, start + 1)
-  | 2 => match readDistribution mostLog symbols block (8 * start) with
+  | 2 => match readDistribution mostLog symbols rules.symbols block (8 * start) with
     | .ok distribution pos => .ok (.of distribution, pos / 8)
     | .needsInput => .error .tableEnd
     | .error e => .error e
@@ -67,17 +67,19 @@ structure SequencesHeader where
 /-- Sequences_Section_Header and the tables after it, or nothing when there are no sequences: the test for zero is about the
 number and not its first byte (erratum 9267), so 0 in two bytes has no sequences either. "Symbol_Compression_Modes is a single
 byte, defining the compression mode of each symbol type." -/
-def readSequencesHeader (block : ByteArray) (start : Nat) (before : Option Tables) : Except Error (Option SequencesHeader) := do
+def readSequencesHeader (rules : Rules) (block : ByteArray) (start : Nat) (before : Option Tables) :
+    Except Error (Option SequencesHeader) := do
   let (count, start) ← readCount block start
   if count = 0 then
     if start < block.size then throw .extraData else return none
   if block.size ≤ start then throw .sequencesEnd
   let modes := block[start]!.toNat
   if modes % 4 ≠ 0 then throw .reservedModes
-  let (literalsLengths, start) ← readTable (modes / 64) predefined.literalsLengths (before.map (·.literalsLengths))
+  let (literalsLengths, start) ← readTable rules (modes / 64) predefined.literalsLengths (before.map (·.literalsLengths))
     Gen.Zstd.literalsLengthCodes.size 9 block (start + 1)
-  let (offsets, start) ← readTable (modes / 16 % 4) predefined.offsets (before.map (·.offsets)) (mostOffsetCode + 1) 8 block start
-  let (matchLengths, start) ← readTable (modes / 4 % 4) predefined.matchLengths (before.map (·.matchLengths))
+  let (offsets, start) ← readTable rules (modes / 16 % 4) predefined.offsets (before.map (·.offsets))
+    (mostOffsetCode + 1) 8 block start
+  let (matchLengths, start) ← readTable rules (modes / 4 % 4) predefined.matchLengths (before.map (·.matchLengths))
     Gen.Zstd.matchLengthCodes.size 9 block start
   return some { count, tables := { literalsLengths, offsets, matchLengths }, start }
 
@@ -227,7 +229,7 @@ structure Entropy where
 left in the Literals_Section, these bytes are added at the end of the block" (§3.1.1.3.2). -/
 def decodeBlock (c : Context) (before : Entropy) (block : ByteArray) : Except Error (ByteArray × Entropy) := do
   let literals ← literalsSection c.rules c.most c.room before.tree block
-  let (executed, tables) ← match ← readSequencesHeader block literals.used before.tables with
+  let (executed, tables) ← match ← readSequencesHeader c.rules block literals.used before.tables with
     | none => pure ({ content := .empty, used := 0, recent := before.recent }, before.tables)
     | some header =>
       let stream := block.extract header.start block.size

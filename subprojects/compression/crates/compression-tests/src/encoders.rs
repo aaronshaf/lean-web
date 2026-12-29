@@ -102,8 +102,10 @@ impl Suite for Encoders {
                         Known::Part => Some(Hex(part.clone())),
                         Known::Own => dictionary.clone().map(Hex),
                     };
-                    // `http-dict-missing-symbols` has a tree with codes of 12 bits, which RFC 8878 §4.2.1 does not allow.
-                    let is_by_reference = known == Known::Own;
+                    // RFC 8878 does not allow the tree of `http-dict-missing-symbols`, which has codes of 12 bits (§4.2.1), and raw
+                    // content of fewer than eight bytes (§5), which the part of a short text is.
+                    let is_short = format.is_zstd() && known == Known::Part && part.len() < 8;
+                    let is_by_reference = known == Known::Own || is_short;
                     let id = format!("{folder}/{name}/{setting}");
                     cases.push(Case { id, request: json!(jobs.len()), expected: expected.clone() });
                     let text = Arc::clone(&text);

@@ -17,10 +17,10 @@ struct Edge {
     says: Result<usize, &'static str>,
 }
 
-/// The content of the dictionary for the frames that are about one.
+/// The content of the dictionary for the frames that are about one. The beginnings of it are dictionaries of raw content too.
 const DICTIONARY: &[u8] = b"ABCDEFGHIJKLMNOP";
 
-const EDGES: [Edge; 58] = [
+const EDGES: [Edge; 64] = [
     // Frame_Content_Size (§3.1.1.1.4), with a window of 1 KiB: the reference decoder sees at once that there is more when the
     // size is at most that of the window, two blocks and 64 bytes, which is 3,136, and otherwise after the last block.
     Edge {
@@ -301,23 +301,61 @@ const EDGES: [Edge; 58] = [
         frame: "28b52ffd00003d000012400180100300",
         says: Err("error.literalsEnd"),
     },
+    // Distributions of one symbol, which the text does not allow (§4.1.1) and the reference decoder takes, and of two.
+    Edge {
+        name: "literals-lengths-of-1-symbol",
+        frame: "28b52ffd00005500000861019410f801020080",
+        says: Ok(4),
+    },
+    Edge {
+        name: "literals-lengths-of-2-symbols",
+        frame: "28b52ffd00005500000861019410f007020080",
+        says: Ok(4),
+    },
+    Edge { name: "offsets-of-1-symbol", frame: "28b52ffd0000550000086101640110fa010080", says: Ok(4) },
+    Edge { name: "offsets-of-2-symbols", frame: "28b52ffd0000550000086101640110f2070080", says: Ok(4) },
+    Edge { name: "match-lengths-of-1-symbol", frame: "28b52ffd00004d0000086101580102f00380", says: Ok(4) },
+    Edge { name: "match-lengths-of-2-symbols", frame: "28b52ffd00004d0000086101580102e00f80", says: Ok(4) },
 ];
+
+/// A literal, and three bytes from two before the frame.
+const COPY: &str = "28b52ffd00004500000865015401020006";
+
+/// What it is with so many bytes of raw content. The text wants eight at least (§5), and the reference decoder takes fewer, as
+/// long as the copy finds its bytes there.
+const SHORT: [(usize, Result<usize, &str>); 4] =
+    [(8, Ok(4)), (7, Ok(4)), (2, Ok(4)), (1, Err("error.offset"))];
 
 pub fn cases(node: &mut Node) -> Result<Vec<Case>> {
     let mut cases = Vec::new();
     for Edge { name, frame, says } in &EDGES {
-        let mut case = case(format!("zstd/edges/{name}"), Format::Zstd, read_hex(frame)?, Value::Null);
-        if name.starts_with("a-dictionary") {
-            case.request["dictionary"] = json!(Hex(DICTIONARY.to_vec()));
-        }
-        cases.push(match says {
-            Ok(size) => {
-                let case = taken(node, case)?;
-                ensure!(case.expected["size"] == *size, "{} decodes to {}", case.id, case.expected);
-                case
-            }
-            Err(error) => refused(node, case, error)?,
-        });
+        let dictionary = if name.starts_with("a-dictionary") { DICTIONARY } else { &[] };
+        cases.push(asked(node, (*name).to_string(), frame, dictionary, *says)?);
+    }
+    for (size, says) in SHORT {
+        cases.push(asked(node, format!("raw-content-of-{size}"), COPY, &DICTIONARY[..size], says)?);
     }
     Ok(cases)
+}
+
+/// A case of its own, when the reference decoder says of the frame what is written here.
+fn asked(
+    node: &mut Node,
+    name: String,
+    frame: &str,
+    dictionary: &[u8],
+    says: Result<usize, &str>,
+) -> Result<Case> {
+    let mut case = case(format!("zstd/edges/{name}"), Format::Zstd, read_hex(frame)?, Value::Null);
+    if !dictionary.is_empty() {
+        case.request["dictionary"] = json!(Hex(dictionary.to_vec()));
+    }
+    match says {
+        Ok(size) => {
+            let case = taken(node, case)?;
+            ensure!(case.expected["size"] == size, "{} decodes to {}", case.id, case.expected);
+            Ok(case)
+        }
+        Err(error) => refused(node, case, error),
+    }
 }

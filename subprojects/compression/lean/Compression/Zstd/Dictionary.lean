@@ -20,9 +20,9 @@ structure Dictionary where
 def Dictionary.none : Dictionary := {}
 
 /-- "Zstandard is compatible with "raw content" dictionaries, free of any format restriction, except that they must be at least
-8 bytes. These dictionaries function as if they were just the content part of a formatted dictionary." The reference decoder
-takes shorter ones too. -/
-def Dictionary.raw (content : ByteArray) : Dictionary := { content }
+8 bytes. These dictionaries function as if they were just the content part of a formatted dictionary." -/
+def Dictionary.raw (content : ByteArray) (rules : Rules := .standard) : Except Error Dictionary :=
+  if ¬ rules.anyDictionary ∧ content.size < 8 then .error .dictionaryFormat else .ok { content }
 
 /-- "Each repeat offset must have a value less than the dictionary size", which erratum 9266, held for a next version of the
 text, corrects: from 1 to the size of the content, because only that can be copied. -/
@@ -33,8 +33,8 @@ def readRecent (bytes : ByteArray) (start : Nat) : Except Error Recent :=
   else .ok ⟨offset 0, offset 1, offset 2⟩
 
 /-- The table of a symbol type in a dictionary, and the position after its description. -/
-def dictionaryTable (symbols mostLog : Nat) (bytes : ByteArray) (start : Nat) : Except Error (Table × Nat) :=
-  match readTable 2 default none symbols mostLog bytes start with
+def dictionaryTable (rules : Rules) (symbols mostLog : Nat) (bytes : ByteArray) (start : Nat) : Except Error (Table × Nat) :=
+  match readTable rules 2 default none symbols mostLog bytes start with
   | .ok found => .ok found
   | .error _ => .error .dictionaryFormat
 
@@ -42,13 +42,15 @@ def dictionaryTable (symbols mostLog : Nat) (bytes : ByteArray) (start : Nat) : 
 0xEC30A437, little-endian format", or raw content. "Entropy_Tables: […] They are stored in the following order: Huffman table
 for literals, FSE table for offsets, FSE table for match lengths, and FSE table for literals lengths." -/
 def Dictionary.of (bytes : ByteArray) (rules : Rules := .standard) : Except Error Dictionary := do
-  if bytes.size < 8 || little bytes 0 4 ≠ 0xEC30A437 then return .raw bytes
+  if bytes.size < 8 || little bytes 0 4 ≠ 0xEC30A437 then return ← Dictionary.raw bytes rules
+  -- "Dictionary_ID can be any value, except 0 (which means no Dictionary_ID)."
+  if ¬ rules.anyDictionary ∧ little bytes 4 4 = 0 then throw .dictionaryFormat
   let (tree, used) ← match treeDescription rules (bytes.extract 8 bytes.size) with
     | .ok found => pure found
     | .error _ => throw .dictionaryFormat
-  let (offsets, start) ← dictionaryTable (mostOffsetCode + 1) 8 bytes (8 + used)
-  let (matchLengths, start) ← dictionaryTable Gen.Zstd.matchLengthCodes.size 9 bytes start
-  let (literalsLengths, start) ← dictionaryTable Gen.Zstd.literalsLengthCodes.size 9 bytes start
+  let (offsets, start) ← dictionaryTable rules (mostOffsetCode + 1) 8 bytes (8 + used)
+  let (matchLengths, start) ← dictionaryTable rules Gen.Zstd.matchLengthCodes.size 9 bytes start
+  let (literalsLengths, start) ← dictionaryTable rules Gen.Zstd.literalsLengthCodes.size 9 bytes start
   let recent ← readRecent bytes start
   return {
     id := little bytes 4 4

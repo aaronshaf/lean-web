@@ -15,7 +15,8 @@ inductive Error where
   unregistered reserved dictionary ID results in an error" (§3.1.1.1.3). -/
   | dictionary
   /-- What begins as a dictionary does not go on as one: its tables "[f]ollow the same format as the tables in compressed
-  blocks", and "Each repeat offset must have a value less than the dictionary size" (§5). -/
+  blocks", "Each repeat offset must have a value less than the dictionary size", and "Dictionary_ID can be any value, except 0".
+  Or it is one of raw content that is too short: "they must be at least 8 bytes" (§5). -/
   | dictionaryFormat
   /-- "Reserved: This is not a block. […] If such a value is present, it is considered to be corrupt data, and a compliant
   decoder must reject it" (§3.1.1.2.2). -/
@@ -65,7 +66,8 @@ inductive Error where
   accuracy log for the offset code table is 8" (§3.1.1.3.2.1); for weights "the maximum accuracy log is 6 bits" (§4.2.1.2). -/
   | accuracy
   /-- More symbols than there are codes, before all of the probability is given out: "If the number of symbols decoded is not
-  equal to the expected, the header should be considered corrupt" (§4.1.1). -/
+  equal to the expected, the header should be considered corrupt"; or one symbol that has all of it: "Note that there must be two
+  or more symbols with nonzero probability" (§4.1.1). -/
   | distribution
   /-- The bitstream of the sequences: "The last byte of the compressed bitstream cannot be zero", and "At the end, the bitstream
   shall be entirely consumed; otherwise, the bitstream is considered corrupted" (§3.1.1.3.2.1.2). -/

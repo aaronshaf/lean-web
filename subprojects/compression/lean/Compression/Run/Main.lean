@@ -102,7 +102,10 @@ def respond (request : Json) : Except String (IO Json) := do
     answer (Lzw.decode size · limits lzw)
   | "zstd" | "zstd-file" =>
     let rules : Zstd.Rules := if isReference then .reference else .standard
-    match Zstd.Dictionary.of (dictionary.getD .empty) rules with
+    let known : Except Zstd.Error Zstd.Dictionary := match dictionary with
+      | none => .ok .none
+      | some bytes => Zstd.Dictionary.of bytes rules
+    match known with
     | .error e => answer fun _ => ⟨.empty, 0, .error e⟩
     | .ok dictionary =>
       if format = "zstd" then answer (Zstd.decode · limits rules dictionary)
