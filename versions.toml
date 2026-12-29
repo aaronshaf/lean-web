@@ -683,6 +683,8 @@ svg2 = "20261006"
 opentype = "1.9.1"
 cff = "2003-12"
 postscript = "edition-3"
+webdriver2 = "20261223"
+permissions = "20261026"
 
 # What the engines of this set bring themselves, and their profiles have (spec 012 FR8).
 [latest.profiles]

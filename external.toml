@@ -115,9 +115,48 @@ used-by = ["gen"]
 latest = { page = "https://encoding.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
 
 [encoding.versions.2026-12]
-files = { "spec.html" = "https://encoding.spec.whatwg.org/review-drafts/2026-12/" }
-hash = "sha256:cec55cd1a8fb2ce8c67cf7a608de6215bbd382a27dfbfead548c291c8a4ab3a1"
+hash = "sha256:c7d45dfa328f3fc1d1e50c8f62c4ac02691762db05eb885c0518100750a63042"
 license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
+
+# The indexes and the lists of encodings that the decoders read, from the commit of whatwg/encoding that made the review draft.
+[encoding.versions.2026-12.files]
+"spec.html" = "https://encoding.spec.whatwg.org/review-drafts/2026-12/"
+"encodings.json" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/encodings.json"
+"index-big5.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-big5.txt"
+"index-euc-kr.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-euc-kr.txt"
+"index-gb18030-ranges.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-gb18030-ranges.txt"
+"index-gb18030.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-gb18030.txt"
+"index-ibm866.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-ibm866.txt"
+"index-iso-2022-jp-katakana.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-iso-2022-jp-katakana.txt"
+"index-iso-8859-10.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-iso-8859-10.txt"
+"index-iso-8859-13.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-iso-8859-13.txt"
+"index-iso-8859-14.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-iso-8859-14.txt"
+"index-iso-8859-15.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-iso-8859-15.txt"
+"index-iso-8859-16.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-iso-8859-16.txt"
+"index-iso-8859-2.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-iso-8859-2.txt"
+"index-iso-8859-3.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-iso-8859-3.txt"
+"index-iso-8859-4.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-iso-8859-4.txt"
+"index-iso-8859-5.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-iso-8859-5.txt"
+"index-iso-8859-6.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-iso-8859-6.txt"
+"index-iso-8859-7.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-iso-8859-7.txt"
+"index-iso-8859-8.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-iso-8859-8.txt"
+"index-jis0208.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-jis0208.txt"
+"index-jis0212.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-jis0212.txt"
+"index-koi8-r.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-koi8-r.txt"
+"index-koi8-u.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-koi8-u.txt"
+"index-macintosh.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-macintosh.txt"
+"index-windows-1250.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-windows-1250.txt"
+"index-windows-1251.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-windows-1251.txt"
+"index-windows-1252.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-windows-1252.txt"
+"index-windows-1253.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-windows-1253.txt"
+"index-windows-1254.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-windows-1254.txt"
+"index-windows-1255.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-windows-1255.txt"
+"index-windows-1256.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-windows-1256.txt"
+"index-windows-1257.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-windows-1257.txt"
+"index-windows-1258.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-windows-1258.txt"
+"index-windows-874.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-windows-874.txt"
+"index-x-mac-cyrillic.txt" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/index-x-mac-cyrillic.txt"
+"indexes.json" = "https://raw.githubusercontent.com/whatwg/encoding/f250f23fc0573ab606caee5eb34aee4ab019e033/indexes.json"
 
 [webidl]
 title = "Web IDL Standard"
@@ -157,9 +196,13 @@ used-by = ["gen"]
 latest = { page = "https://www.w3.org/standards/history/uievents/", pattern = "-uievents-{version}/" }
 
 [uievents.versions.20260221]
-files = { "spec.html" = "https://www.w3.org/TR/2026/WD-uievents-20260221/" }
-hash = "sha256:1da2d16991655e6978862d9af83838ca5e9e02a97bad62886aecaa60388e19e7"
+hash = "sha256:76b7032f0472f872257f99f0f60e7fcbf000df7258af30d324cced775f05e2a4"
 license = "W3C Software and Document License"
+
+# event-algo.html: the algorithms that the text links, published beside it.
+[uievents.versions.20260221.files]
+"spec.html" = "https://www.w3.org/TR/2026/WD-uievents-20260221/"
+"event-algo.html" = "https://www.w3.org/TR/2026/WD-uievents-20260221/event-algo.html"
 
 [pointerevents]
 title = "Pointer Events"
@@ -3658,9 +3701,15 @@ read-by = "people"
 latest = { fixed = "the specification as Xiph.Org publishes it" }
 
 [vorbis-1.versions.2026-12-29]
-files = { "Vorbis_I_spec.html" = "https://xiph.org/vorbis/doc/Vorbis_I_spec.html" }
-hash = "sha256:5cf0227dc50107c35fa3e2dc467c57b029d29f35aa0479a1443497b0e75c3f6a"
-license = "the Xiph.Org Foundation's, as the text says"
+hash = "sha256:7946551ef69efc6f0ed526f2249db81acd8252068b968fff68e0df345bd9803d"
+license = "the Xiph.Org Foundation's, as the specification says; the three pages beside it: (c) 1994-2005 Xiph.Org, all rights reserved, to be read by people"
+
+# Beside the specification: the pages of Ogg that it links (framing, the stream) and of its stereo coupling.
+[vorbis-1.versions.2026-12-29.files]
+"Vorbis_I_spec.html" = "https://xiph.org/vorbis/doc/Vorbis_I_spec.html"
+"framing.html" = "https://xiph.org/vorbis/doc/framing.html"
+"oggstream.html" = "https://xiph.org/vorbis/doc/oggstream.html"
+"stereo.html" = "https://xiph.org/vorbis/doc/stereo.html"
 
 [vp9-bitstream]
 title = "VP9 Bitstream & Decoding Process Specification"
@@ -5545,8 +5594,8 @@ latest = { head = "https://github.com/WICG/netinfo", branch = "gh-pages" }
 [netinfo.versions.2020-05-10]
 git = "https://github.com/WICG/netinfo"
 commit = "792296751b404b62fafee984f9f0245d6f7fb315"
-paths = ["LICENSE.md", "index.html"]
-hash = "sha256:ccdcbf3917a21c7ed6e9dcbc4c4c326cfe5ddd0e6b93d93f64dba1e9862fde1a"
+paths = ["LICENSE.md", "downlink.json", "index.html"]
+hash = "sha256:0d5d8ebb63693a35eca4082e2b6f4ef132327bdfd1f87fb37c6e023b93c7932a"
 license = "W3C Software and Document License (LICENSE.md)"
 
 [periodic-background-sync]
@@ -7737,3 +7786,23 @@ latest = { fixed = "the last edition" }
 files = { "PLRM.pdf" = "https://web.archive.org/web/20210303045546if_/https://www.adobe.com/content/dam/acom/en/devnet/actionscript/articles/PLRM.pdf" }
 hash = "sha256:adcc9a2985be33710fccb791a1ff58f46ae16408a1ae6d38c3e4fb73a3644b8d"
 license = "Adobe's, only to read"
+
+[webdriver2]
+title = "WebDriver"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webdriver2/", pattern = "-webdriver2-{version}/" }
+
+[webdriver2.versions.20261223]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-webdriver2-20261223/" }
+hash = "sha256:4b213c9ab95b2197f64a9a7b426d42e37e4b2d31f7b896be02e53867885b101f"
+license = "W3C Software and Document License"
+
+[permissions]
+title = "Permissions"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/permissions/", pattern = "-permissions-{version}/" }
+
+[permissions.versions.20261026]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-permissions-20261026/" }
+hash = "sha256:e65d1677a45565f909639e5864b58f210c789e0b54f8fbba18dc8045f09a365c"
+license = "W3C Software and Document License"
