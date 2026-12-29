@@ -99,6 +99,13 @@ impl Names {
         })
     }
 
+    /// A few names, for tests, and what somebody has read of a font.
+    #[cfg(test)]
+    pub fn with(font: &str, read: &[(u32, &str)]) -> Names {
+        let read = read.iter().map(|(code, text)| (*code, text.to_string())).collect();
+        Names { read: [(font.to_string(), read)].into(), ..Names::small() }
+    }
+
     /// A few names, for tests.
     #[cfg(test)]
     pub fn small() -> Names {
