@@ -36,7 +36,7 @@ checks = ["rust"]
 # Data that the tools and their tests read.
 [[rule]]
 paths = [
-  "external.toml", "versions.toml", "spec-data/**", "DIFFERENCES.md", "docs/engine-disagreements.md", "docs/spec-issues/**",
+  "external.toml", "versions.toml", "spec-data/**", "DIFFERENCES.md", "docs/disagreements.md", "docs/spec-issues/**",
   "tests/profiles/**", "tests/expectations/**", "subprojects/*/spec-data/**", "subprojects/*/tests/**",
 ]
 checks = ["rust"]
@@ -68,7 +68,7 @@ checks = ["test-knowledge"]
 
 # The comparison with real engines, and what each profile prints.
 [[rule]]
-paths = ["tests/profiles/**", "docs/engine-disagreements.md", "xtask/landing.toml"]
+paths = ["tests/profiles/**", "docs/disagreements.md", "xtask/landing.toml"]
 crates = ["differential"]
 tools = ["differential"]
 inputs = ["differential node", "differential spidermonkey", "differential javascriptcore"]

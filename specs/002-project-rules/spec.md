@@ -35,7 +35,7 @@ The rules every contributor follows, human or agent, recorded as a spec so they 
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `review: DIFFERENCES.md entry with vjeux's approval for every intended difference`; `xtask profiles` (each engine profile does what its engine does); `the_page_has_every_known_difference`; conformance gates of spec 004 | review, conformance |
+| FR1 | `review: DIFFERENCES.md entry with vjeux's approval for every intended difference`; `xtask profiles` (each engine profile does what its engine does); `disagreements_names_every_departure`; conformance gates of spec 004 | review, conformance |
 | FR2 | `xtask pre-push` (refuses `*.sh`, `*.py` and shebang scripts); `scripts_are_refused` | integration, unit |
 | FR3 | `review: the commit names the theorem`; `xtask axioms` | review, proof |
 | FR4 | `review: no feature flag keeps two paths` | review |

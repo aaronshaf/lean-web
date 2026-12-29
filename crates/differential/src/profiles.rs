@@ -484,19 +484,50 @@ impl Kept {
     }
 }
 
-/// The programs of a directory that a profile does not get right yet and that somebody has explained.
+/// The programs in which not all do the same, by their names, a text's own with its folder: each with the profiles that do not do so yet. One that
+/// nobody has explained is not among them.
 #[cfg(test)]
-fn not_yet(directory: &Path) -> Result<Vec<String>> {
-    let mut names = Vec::new();
+fn departures(directory: &Path, folder: &str) -> Result<Vec<(String, Vec<String>)>> {
+    let mut found = Vec::new();
     for path in crate::programs(directory)? {
         let case = Case::read(&std::fs::read_to_string(&path)?)?;
-        if !case.not_yet.is_empty() && case.open_since.is_none() {
-            names.push(
-                path.file_stem().and_then(|name| name.to_str()).context("a file has a name")?.to_string(),
-            );
+        let is_one = case.prints.values().any(|lines| Some(lines) != case.prints.values().next());
+        if (is_one || !case.not_yet.is_empty()) && case.open_since.is_none() {
+            let name = path.file_stem().and_then(|name| name.to_str()).context("a file has a name")?;
+            found.push((format!("{folder}{name}"), case.not_yet));
         }
     }
-    Ok(names)
+    for entry in std::fs::read_dir(directory)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            let name = path.file_name().and_then(|name| name.to_str()).context("a folder has a name")?;
+            found.extend(departures(&path, &format!("{folder}{name}/"))?);
+        }
+    }
+    found.sort();
+    Ok(found)
+}
+
+/// The lines of `docs/disagreements.md` that name a case, each with the profiles that its last column says do not do so yet. A line whose first
+/// cell begins like a name and is none is an error.
+#[cfg(test)]
+fn recorded(page: &str) -> Result<Vec<(String, Vec<String>)>> {
+    let is_name = |text: &str| {
+        !text.is_empty() && text.bytes().all(|b| b.is_ascii_alphanumeric() || b"-/".contains(&b))
+    };
+    let quoted = |cell: &str| -> Vec<String> {
+        cell.split('`').skip(1).step_by(2).filter(|text| is_name(text)).map(str::to_string).collect()
+    };
+    let mut found = Vec::new();
+    for line in page.lines() {
+        let Some(cells) = line.strip_prefix("| `").and_then(|line| line.strip_suffix('|')) else { continue };
+        let case =
+            cells.split(" | ").next().and_then(|case| case.strip_suffix('`')).filter(|case| is_name(case));
+        let last = cells.trim_end_matches(' ').rsplit('|').next().unwrap_or_default();
+        found.push((case.with_context(|| format!("no name of a case: `{line}`"))?.to_string(), quoted(last)));
+    }
+    found.sort();
+    Ok(found)
 }
 
 #[cfg(test)]
@@ -653,15 +684,23 @@ mod tests {
         assert_eq!(complaints(&case, "v8", &Said { ours: Vec::new(), theirs: None }).len(), 1);
     }
 
-    /// spec 002 FR1, spec 003 FR15, spec 004 FR20: the page of what the profiles do not do yet has a line for every such
-    /// program, and for no other.
+    /// spec 004 FR26, FR20, spec 002 FR1, spec 003 FR15: the one page of where implementations depart from their texts has a line for every
+    /// program in which not all do the same, of every text, with the profiles that do not do so yet; and none for any other.
     #[test]
-    fn the_page_has_every_known_difference() {
+    fn disagreements_names_every_departure() {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let page = std::fs::read_to_string(repo.join("docs/engine-disagreements.md")).unwrap();
-        let mut lines: Vec<&str> =
-            page.lines().filter_map(|line| line.strip_prefix("| `")?.split('`').next()).collect();
-        lines.sort_unstable();
-        assert_eq!(lines, not_yet(&repo.join("tests/profiles")).unwrap());
+        let page = std::fs::read_to_string(repo.join("docs/disagreements.md")).unwrap();
+        let cases = departures(&repo.join("tests/profiles"), "").unwrap();
+        assert!(cases.len() > 70 && cases.iter().any(|(_, not_yet)| not_yet.is_empty()), "{}", cases.len());
+        assert_eq!(recorded(&page).unwrap(), cases);
+        let table = "| Case | What |\n|---|---|\n| `a-b` | x | y | `v8`, `spidermonkey` |\n| `url/c` | `x` | y | |\n| – | x | y | |\n";
+        let lines = recorded(table).unwrap();
+        assert_eq!(
+            lines,
+            [("a-b".into(), vec!["v8".into(), "spidermonkey".into()]), ("url/c".into(), vec![])]
+        );
+        for wrong in ["| `a b` | x | y | |\n", "| `a-b | x | y | |\n", "| `a-b` and more | x | y | |\n"] {
+            assert!(recorded(&format!("{table}{wrong}")).is_err(), "{wrong}");
+        }
     }
 }

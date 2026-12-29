@@ -152,7 +152,7 @@ lean-web/
 | FR12 | `versions_toml_has_latest`, `sets_pick_every_input`, `profiles_have_versions_of_their_own`, `cli_takes_versions_flag`, `a_line_is_added_to_the_set` | unit |
 | FR13 | `xtask versions --check`; `no_version_checks_outside_records` | integration, unit |
 | FR14 | `xtask spec-data --check` (every version directory has its LICENSE.md); `spec_data_has_licenses`; `review: README license line` | integration, review |
-| FR15 | `links_lead_somewhere`, `the_page_has_every_known_difference`, `corrections_have_a_page_and_fit`; `TODO spec_issues_have_programs`, `TODO xtask open-points --check`, `TODO xtask overrides --check` | unit, integration |
+| FR15 | `links_lead_somewhere`, `disagreements_names_every_departure`, `corrections_have_a_page_and_fit`; `TODO spec_issues_have_programs`, `TODO xtask open-points --check`, `TODO xtask overrides --check` | unit, integration |
 | FR16 | `versions_toml_has_latest`, `sets_pick_every_input`, `profiles_have_versions_of_their_own`, `incomplete_pins_are_refused`, `texts_are_for_people_and_can_be_fixed`, `public_strings_switch_no_entry_off`, `a_sub_project_has_its_own_crates`, `budgets_have_reasons`, `expectations_round_trip`, `the_last_run_can_be_read_again`, `a_run_that_was_cut_off_goes_on`, `runs_go_on_where_they_were_cut_off`, `only_a_commit_goes_on`, `each_comparison_has_a_place_for_its_finds` | unit |
 | FR17 | `modules_outside_the_layout_are_refused`; `xtask build`, `xtask replay` (each names what took the most memory) | unit, integration |
 | FR18 | `renamed_requirements_are_cited_anew`, `titles_are_compared_with_the_base`, `citations_are_shown_with_titles` | unit |
