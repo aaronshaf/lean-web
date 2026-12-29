@@ -8,36 +8,95 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Fonts`.
 
-**Open a font and look at a glyph.** Put a font file such as `DejaVuSans.ttf` beside your Lean file:
+The examples read Noto Sans: save [this file](https://github.com/google/fonts/raw/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf) as `NotoSans.ttf` where you run Lean, or take a font of your own.
+
+**Open a font and look at a glyph.** Whatever reads a font gives a `Read`: the value, or a `Fault` that says why there is none ([its four kinds](#what-is-read-and-what-is-refused)).
 
 ```lean
 import Fonts.Glyph
-import Fonts.Table.Head
 
 open Fonts
 
-/-- What a font says of a glyph, at a weight if it has several. -/
-def describe (font : Font) (glyph : Nat) (weight : Int) : Read String := do
-  let coordinates ← font.instance [(.of "wght", weight * 0x10000)]
-  let outline ← font.outline coordinates glyph
-  return s!"{← font.numGlyphs} glyphs, {(← font.head).unitsPerEm} units per em; {outline.points.size} points in {outline.ends.size} contours"
+/-- What a font says of itself. -/
+def describe (data : ByteArray) : Read String := do
+  let font ← Font.ofFile data
+  return s!"{← font.numGlyphs} glyphs, {(← font.head).unitsPerEm} units for an em"
 
-/-- The same for a file, or why it can't be read. -/
-def describeFile (data : ByteArray) : String :=
-  match Font.ofFile data >>= (describe · 36 400) with
-  | .ok text => text
-  | .error (.broken why) => s!"a broken font: {why}"
-  | .error _ => "not supported"
+#eval return describe (← IO.FS.readBinFile "NotoSans.ttf")
+-- Except.ok "4515 glyphs, 1000 units for an em"
+#eval describe (.mk #[0, 1, 0, 0])
+-- Except.error (Fonts.Fault.broken "a read beyond the end")
 
-#eval return describeFile (← IO.FS.readBinFile "DejaVuSans.ttf")
--- "6253 glyphs, 2048 units per em; 11 points in 2 contours"
-#eval describeFile (.mk #[1, 2, 3])
--- "a broken font: a read beyond the end"
+/-- The points of a glyph, x and y. A value of an axis is in 1/65536, as fonts store it. -/
+def points (data : ByteArray) (values : List (Tag × Int)) (glyph : Nat) : Read (Array (Rat × Rat)) := do
+  let font ← Font.ofFile data
+  let outline ← font.outline (← font.instance values) glyph
+  return outline.points.map fun p => (p.x, p.y)
+
+-- glyph 79 is the letter l, and the font is variable: here it is as it is stored, and at a weight of 650
+#eval return points (← IO.FS.readBinFile "NotoSans.ttf") [] 79
+-- Except.ok #[(173, 0), (85, 0), (85, 760), (173, 760)]
+#eval return points (← IO.FS.readBinFile "NotoSans.ttf") [(.of "wght", 650 * 0x10000)] 79
+-- Except.ok #[((439459 : Rat)/2048, 0), ((619275 : Rat)/8192, 0), ((619275 : Rat)/8192, 760), ((439459 : Rat)/2048, 760)]
 ```
 
-An outline has exact coordinates: rational numbers in the font's own units, as the standard says, before any engine rounds them. `font.instance` picks an instance of a variable font by its axes. Every structure of OpenType can be read too: `font.table (.of "GSUB")` gives a table's bytes, and `Fonts.Gen.Gsub` has the functions that read it.
+An outline has exact coordinates: rational numbers in the font's own units, y upwards, as the standard says, before any engine rounds them. `outline.ends` has the last point of each contour, and `p.kind` says whether a point is on the curve or controls it.
 
-**Not there yet:** which glyph a character has, shaping, hinting, and drawing a glyph's pixels.
+**Read a table.** The structures of OpenType have readers in the modules of `Fonts.Gen`, and their fields have the standard's names. `Fonts.Gen.Gpos` is for the table `GPOS`:
+
+```lean
+import Fonts.Gen.Gpos
+import Fonts.Sfnt
+
+open Fonts
+
+/-- The features in the table `GPOS`, each once. -/
+def features (data : ByteArray) : Read (List String) := do
+  let font ← Font.ofFile data
+  let gpos ← Gpos.Header.read (← font.table (.of "GPOS"))
+  let list ← gpos.featureListOffset.get
+  let records ← list.featureRecords.toArray
+  return (records.map fun r => toString r.featureTag).toList.eraseDups
+
+#eval return features (← IO.FS.readBinFile "NotoSans.ttf")
+-- Except.ok ["abvm", "blwm", "dist", "kern", "mark", "mkmk"]
+```
+
+`.get` reads what an offset leads to, and `.toArray` the elements of an array. Neither is read before you ask for it.
+
+**Say how much a font can ask for.** One of a hundred bytes can ask for years of work, so an outline has limits, which the fonts that people use are far from. They are fields of `OutlineOptions`:
+
+```lean
+import Fonts.Glyph
+
+open Fonts
+
+#eval do
+  let data ← IO.FS.readBinFile "NotoSans.ttf"
+  return (do (← Font.ofFile data).outline #[] 79 { mostWork := 3 } : Read (Outline Rat))
+-- Except.error (Fonts.Fault.limit "work for a glyph")
+```
+
+**Prove something about it.** A table for layout says with sets which glyphs it is about, and a glyph has an index in its set. What is proved here holds for every set that is in order, and you can use it in your own proofs:
+
+```lean
+import Fonts.Layout.Glyphs
+
+open Fonts.Common
+
+-- the set of the glyphs 5 to 7, whose indexes begin at 0, and of glyph 9
+#eval [4, 5, 7, 9].map (coverageIndex [(5, 7, 0), (9, 9, 3)])
+-- [none, some 0, some 2, some 3]
+
+/-- The index of a glyph is its place among all glyphs of the set. -/
+example (ranges : Ranges) (ordered : InOrder ranges) (glyph : Nat) :
+    coverageIndex ranges glyph = (glyphsOf ranges).idxOf? glyph :=
+  coverageIndex_isIndex ranges ordered glyph
+```
+
+**Not there yet:** which glyph a character has, shaping, hinting, colors, WOFF and WOFF2, and drawing a glyph's pixels.
+
+## What is in this folder
 
 - [Spec 064](specs/064-fonts/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Fonts/` is its library, `Fonts`. It may import `Unicode`, `Compression` and `Raster`, and Lean's own library.
@@ -57,16 +116,7 @@ An outline has exact coordinates: rational numbers in the font's own units, as t
 
 What the tables of layout, color, bitmaps, mathematics and characters mean is still to come, step by step in [the plan](specs/064-fonts/plan.md): so far they are read, and nothing is done with them.
 
-```lean
-import Fonts.Glyph
-
--- the outline of glyph 36 at a weight of 650, on rational numbers, in units of the font
-def outline (data : ByteArray) : Fonts.Read (Fonts.Outline Rat) := do
-  let font ← Fonts.Font.ofFile data
-  font.outline (← font.instance [(.of "wght", 650 * 0x10000)]) 36
-```
-
-The outline is what the standard says, on rational numbers, and no engine's roundings are in it. What an engine makes of the same font will be a second answer in a namespace of its own, compared bit for bit with the engine; neither falls back on the other.
+An outline is what the standard says, on rational numbers, and no engine's roundings are in it. What an engine makes of the same font will be a second answer in a namespace of its own, compared bit for bit with the engine; neither falls back on the other.
 
 A structure is generated from the standard's own table, with its names and types, and its offsets with what they lead to:
 
