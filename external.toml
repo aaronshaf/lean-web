@@ -1313,24 +1313,37 @@ latest = { fixed = "the version of the Chromium above" }
 "angle_conversions.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/base/numerics/angle_conversions.h"
 "safe_conversions.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/base/numerics/safe_conversions.h"
 "paint_op.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/cc/paint/paint_op.cc"
+"paint_op_buffer.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/cc/paint/paint_op_buffer.cc"
 "paint_op_buffer.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/cc/paint/paint_op_buffer.h"
+"path_effect.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/cc/paint/path_effect.cc"
+"record_paint_canvas.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/cc/paint/record_paint_canvas.cc"
+"record_paint_canvas.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/cc/paint/record_paint_canvas.h"
+"scoped_raster_flags.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/cc/paint/scoped_raster_flags.cc"
+"scoped_raster_flags.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/cc/paint/scoped_raster_flags.h"
+"canvas_rendering_context.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/core/html/canvas/canvas_rendering_context.h"
 "canvas_2d_recorder_context.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc"
 "canvas_2d_recorder_context.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.h"
 "canvas_path.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/canvas/canvas2d/canvas_path.cc"
 "canvas_path.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/canvas/canvas2d/canvas_path.h"
+"canvas_rendering_context_2d_state.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.cc"
+"canvas_rendering_context_2d_state.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.h"
 "float_rounded_rect.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/platform/geometry/float_rounded_rect.h"
 "path_builder.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/platform/geometry/path_builder.cc"
 "skia_geometry_utils.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/platform/geometry/skia_geometry_utils.h"
+"chunk_to_layer_mapper.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/platform/graphics/compositing/chunk_to_layer_mapper.cc"
+"paint_chunks_to_cc_layer.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/platform/graphics/compositing/paint_chunks_to_cc_layer.cc"
 "affine_transform.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/platform/transforms/affine_transform.cc"
 "math_extras.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/platform/wtf/math_extras.h"
+"quad_f.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/ui/gfx/geometry/quad_f.cc"
 "quad_f.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/ui/gfx/geometry/quad_f.h"
 "rect_f.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/ui/gfx/geometry/rect_f.cc"
 "size_f.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/ui/gfx/geometry/size_f.h"
 "skia_conversions.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/ui/gfx/geometry/skia_conversions.cc"
+"triangle_f.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/ui/gfx/geometry/triangle_f.cc"
 "LICENSE" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/LICENSE"
 
 [chromium-source.versions."159.0.8154.112"]
-hash = "sha256:d58f4f1f24ac9ef3be1569c458d7d54d0f87773a6efca5ccbe3a1bb62e4bb47c"
+hash = "sha256:edb261a834f37fda252bd6fe5d5a78d62dc00cffbf38e9f859d2bbb88ccb3a37"
 license = "BSD-3-Clause (LICENSE), and BSD-2-Clause as the files say"
 
 # What Chromium draws with. The Lean port of its scan converter names the functions it follows (spec 065 FR2, FR12).
@@ -1353,14 +1366,32 @@ latest = { page = "https://github.com/ARM-software/optimized-routines/releases.a
 
 [optimized-routines.versions."v26.07".files]
 "cosf.c" = "https://raw.githubusercontent.com/ARM-software/optimized-routines/v26.07/math/cosf.c"
+"exp2f_data.c" = "https://raw.githubusercontent.com/ARM-software/optimized-routines/v26.07/math/exp2f_data.c"
+"powf.c" = "https://raw.githubusercontent.com/ARM-software/optimized-routines/v26.07/math/powf.c"
+"powf_common.h" = "https://raw.githubusercontent.com/ARM-software/optimized-routines/v26.07/math/powf_common.h"
+"powf_log2_data.c" = "https://raw.githubusercontent.com/ARM-software/optimized-routines/v26.07/math/powf_log2_data.c"
 "sincosf.h" = "https://raw.githubusercontent.com/ARM-software/optimized-routines/v26.07/math/sincosf.h"
 "sincosf_data.c" = "https://raw.githubusercontent.com/ARM-software/optimized-routines/v26.07/math/sincosf_data.c"
 "sinf.c" = "https://raw.githubusercontent.com/ARM-software/optimized-routines/v26.07/math/sinf.c"
 "LICENSE" = "https://raw.githubusercontent.com/ARM-software/optimized-routines/v26.07/LICENSE"
 
 [optimized-routines.versions."v26.07"]
-hash = "sha256:42c1c24ee2d53391435aba3e9247b8d1051f578cdbed053b9856720fb6d61701"
+hash = "sha256:f576faf4bd6f12951c48cd921bfd39aa349c9bc4e759b733aa5ccac4c6838bf5"
 license = "MIT, or Apache-2.0 with LLVM exceptions (LICENSE)"
+
+# glibc up to 2.40 computes an arccosine in binary32 as Sun's fdlibm does, and Chromium's strokes call it (spec 065 FR12). NetBSD has
+# that file under Sun's own notice. Its revision there is from 2002, and the version is the commit that it is taken from.
+[fdlibm]
+title = "The arccosine in binary32 of Sun's fdlibm, as NetBSD has it"
+read-by = "people"
+latest = { fixed = "fdlibm has no newer one, and glibc computes it in another way from 2.41 on" }
+
+[fdlibm.versions.netbsd-b5abee9b.files]
+"e_acosf.c" = "https://raw.githubusercontent.com/NetBSD/src/b5abee9b3caaa8861ed118253a22fa4d1f8ef171/lib/libm/src/e_acosf.c"
+
+[fdlibm.versions.netbsd-b5abee9b]
+hash = "sha256:dfa5a37ea17b65d1d5941372776a680ddfb4daa92d4e697e5663375ede98c948"
+license = "Sun's notice for fdlibm, which permits using, copying, changing and distributing it (in the file)"
 
 [firefox]
 title = "Firefox"
