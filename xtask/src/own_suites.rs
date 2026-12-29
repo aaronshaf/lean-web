@@ -171,6 +171,23 @@ impl OwnSuite {
         Ok(Verdict::pass_if(summary.unexpected == 0 && summary.stale == 0))
     }
 
+    /// What its crate is told about its inputs: where each is, and where the version of the profiles is when the engines of the
+    /// set bring another one (spec 003 FR12).
+    fn given(&self, set: VersionSet) -> Result<Vec<String>> {
+        let mut given = Vec::new();
+        for input in &self.entry.inputs {
+            let mut all = vec![(input.clone(), set.directory(input)?)];
+            if set.version_of_profiles(input)? != set.version(input)? {
+                all.push((format!("{input}@profiles"), set.directory_of_profiles(input)?));
+            }
+            for (name, directory) in all {
+                let directory = directory.to_str().context("not UTF-8")?;
+                given.extend(["--input".to_string(), format!("{name}={directory}")]);
+            }
+        }
+        Ok(given)
+    }
+
     /// Run slices of it, or all of it. What it reads is there, and its executable is built.
     pub fn run(&self, repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
         let layout::Suite { runner, seconds, megabytes, .. } = &self.entry;
@@ -210,10 +227,7 @@ impl OwnSuite {
         command.args(["--name", &self.name, "--set", set.name]);
         command.arg("--expectations").arg(repo.path(format!("{}tests/expectations/{suite}", self.folder)));
         command.arg("--own").arg(repo.path(format!("{}tests", self.folder)));
-        for input in &self.entry.inputs {
-            let directory = set.directory(input)?;
-            command.arg("--input").arg(format!("{input}={}", directory.to_str().context("not UTF-8")?));
-        }
+        command.args(self.given(set)?);
         Ok(command)
     }
 
@@ -331,6 +345,41 @@ pub mod tests {
         ] {
             assert_eq!(without(kept, inputs), None, "{kept:?} {inputs}");
         }
+    }
+
+    /// spec 060 FR3, spec 003 FR12: a suite gets each input in the version of the set, and once more in that of its profiles where
+    /// the engines bring another one; and an error when that one is not there.
+    #[test]
+    fn a_suite_gets_the_version_of_the_profiles_too() {
+        let root = std::env::temp_dir().join(format!("own-suites-{}", std::process::id()));
+        let there = |input: &str, version: &str| root.join("external").join(input).join(version);
+        for (input, version) in [("cavp", "2"), ("cavp", "1"), ("acvp", "1")] {
+            std::fs::create_dir_all(there(input, version)).unwrap();
+        }
+        let external: String = ["cavp", "acvp"]
+            .map(|name| {
+                let second = EXTERNAL[EXTERNAL.find("[cavp.versions.1]").unwrap()..].replace(".1]", ".2]");
+                format!("{EXTERNAL}{second}").replace("cavp", name)
+            })
+            .concat();
+        let manifest = MANIFEST.replace("[\"cavp\"]", "[\"cavp\", \"acvp\"]");
+        let tree = Tree::of(&[("subprojects/crypto/crates/crypto-vectors/Cargo.toml", &manifest)]);
+        let given = |profiles: &str| {
+            let sets = format!("[latest]\ncavp = \"2\"\nacvp = \"1\"\n[latest.profiles]\n{profiles}");
+            let versions = Versions::parse(&root, &external, &sets).unwrap();
+            all(&tree).unwrap()[0].given(versions.set("latest").unwrap())
+        };
+        let input = |name: &str, input: &str, version: &str| {
+            ["--input".to_string(), format!("{name}={}", there(input, version).display())]
+        };
+        let own = [input("cavp", "cavp", "2"), input("acvp", "acvp", "1")].concat();
+        assert_eq!(given("cavp = \"2\"\n").unwrap(), own);
+        let both =
+            [input("cavp", "cavp", "2"), input("cavp@profiles", "cavp", "1"), input("acvp", "acvp", "1")];
+        assert_eq!(given("cavp = \"1\"\n").unwrap(), both.concat());
+        let missing = given("acvp = \"2\"\n").unwrap_err().to_string();
+        std::fs::remove_dir_all(&root).unwrap();
+        assert!(missing.starts_with("acvp 2 is not fetched"), "{missing}");
     }
 
     /// spec 060 FR3, spec 002 FR13: a suite can be for the cycle alone, and the landing knows which ones are.

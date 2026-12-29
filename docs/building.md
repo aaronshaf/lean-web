@@ -63,13 +63,14 @@ What a browser has besides JavaScript is in `subprojects/`, a folder for each pa
    ```toml
    [package.metadata.suites.cavp]
    runner = "lean-web-crypto"  # the Lean executable that answers
-   inputs = ["cavp"]           # what it reads of external.toml
+   inputs = ["cavp"]           # what it reads of external.toml; also in the version of the profiles, where that is another one
    landing = ["sha2"]          # the slices that a landing runs; everything without it, and nothing with []
    seconds = 60                # the most time for a case, and the most memory of the executable
    megabytes = 2048
    ```
 
 3. **The Lean program** reads a line of JSON for each case, and answers it with a line. `Protocol.serve` in `lean/Protocol/` is the loop. Its modules are in `lean/Crypto/Run/`: they alone may import `Protocol`, and the library does not import them. It is a `[[lean_exe]]` of the lakefile, with `srcDir = "subprojects/crypto/lean"` and `root = "Crypto.Run.Main"`. An answer `{"unsupported": "<what>"}` counts as skipped, and `{"limit": "<which>"}` as a timeout.
+   The crate's `cases` gets the directories of its inputs from `Inputs`: `directory("cavp")` is that of the version set, and `versions("unicode")` gives every version that the set has with its name, its own one and that of its profiles, so that a suite can have cases for both. On the command line the second one is `--input unicode@profiles=<directory>`.
 4. **Its expectations** are in `subprojects/crypto/tests/expectations/cavp/latest.txt`. `--update` writes them from a first run, and works as for test262.
 
 An input in `external.toml` says `used-by = ["conformance crypto/cavp"]`. A text that only people read, such as an RFC, says `read-by = "people"` instead, and `fetch` brings it when it is named; what never changes says `latest = { fixed = "<why>" }`. `cargo xtask fetch --sub-project crypto` brings only what one folder needs.

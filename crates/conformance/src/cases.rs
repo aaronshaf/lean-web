@@ -70,15 +70,31 @@ pub struct Case {
 /// Where the cases come from.
 #[derive(Clone, Debug, Default)]
 pub struct Inputs {
+    /// Of each input, and of those with another version for the profiles once more: `unicode@profiles`.
     directories: BTreeMap<String, PathBuf>,
     own: PathBuf,
 }
+
+/// What follows an input's name where the version of the profiles is meant.
+const OF_PROFILES: &str = "@profiles";
 
 impl Inputs {
     /// The directory of an input of `external.toml`, in the version that the version set has.
     pub fn directory(&self, input: &str) -> Result<&Path> {
         let found = self.directories.get(input);
         Ok(found.with_context(|| format!("the crate's Cargo.toml does not list the input `{input}`"))?)
+    }
+
+    /// Every version of an input that the set has, with its name and its directory: its own, and the one that its profiles have
+    /// where the engines bring another one (spec 003 FR12).
+    pub fn versions(&self, input: &str) -> Result<Vec<(&str, &Path)>> {
+        let of_profiles = self.directories.get(&format!("{input}{OF_PROFILES}"));
+        let all = [self.directory(input)?].into_iter().chain(of_profiles.map(PathBuf::as_path));
+        all.map(|directory| {
+            let name = directory.file_name().and_then(|name| name.to_str());
+            Ok((name.with_context(|| format!("{} is no version", directory.display()))?, directory))
+        })
+        .collect()
     }
 
     /// The sub-project's own `tests/`.
@@ -286,6 +302,7 @@ mod tests {
         fn cases(&self, inputs: &Inputs) -> Result<Vec<Case>> {
             assert_eq!(inputs.directory("vectors")?, Path::new("/in/vectors"));
             assert!(inputs.directory("other").is_err());
+            assert_eq!(inputs.versions("vectors")?, [("vectors", Path::new("/in/vectors"))]);
             let case =
                 |id: &&str| Case { id: id.to_string(), request: json!({ "ask": id }), expected: json!(1) };
             Ok(self.0.iter().map(case).collect())
@@ -411,6 +428,21 @@ done
         assert_eq!(crate::show_counts(&summary.counts), "2 runs: 1 pass, 1 fail");
         let why = format!("{:#}", place.run(&Late, &["a/2"]).unwrap_err());
         assert!(why.contains("making the request of a/2: no text"), "{why}");
+    }
+
+    /// spec 060 FR3, spec 003 FR12: a suite can have cases for each version that the set has: its own, and that of its profiles.
+    #[test]
+    fn a_suite_has_the_versions_of_the_profiles_too() {
+        let inputs = Inputs {
+            directories: [("ucd", "/in/ucd/2.1"), ("ucd@profiles", "/in/ucd/2.0"), ("idna", "/in/idna/7")]
+                .map(|(input, directory)| (input.to_string(), directory.into()))
+                .into(),
+            own: PathBuf::new(),
+        };
+        let both = [("2.1", Path::new("/in/ucd/2.1")), ("2.0", Path::new("/in/ucd/2.0"))];
+        assert_eq!(inputs.versions("ucd").unwrap(), both);
+        assert_eq!(inputs.versions("idna").unwrap(), [("7", Path::new("/in/idna/7"))]);
+        assert!(inputs.versions("other").is_err());
     }
 
     /// spec 060 FR3, spec 002 FR13: a case that nobody runs is an error, and so are two of one name and a name that
