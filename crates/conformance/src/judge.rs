@@ -52,12 +52,15 @@ pub fn judge(metadata: &Metadata, outcome: &Outcome) -> Verdict {
     }
 }
 
+/// What is said of a run that was stopped because it took more memory than its budget has.
+pub const OUT_OF_MEMORY: &str = "out of memory";
+
 /// What it means that there is no answer. One that is there is for the suite to judge.
 pub fn without_answer<A>(outcome: &Outcome<A>) -> Verdict {
     match outcome {
         Outcome::Answer(_) => verdict(Status::Crash, "nobody judged the answer"),
         Outcome::OutOfTime => verdict(Status::Timeout, "out of time"),
-        Outcome::OutOfMemory(_) => verdict(Status::Crash, "out of memory"),
+        Outcome::OutOfMemory(_) => verdict(Status::Crash, OUT_OF_MEMORY),
         Outcome::Broken(why) => verdict(Status::Crash, why.as_str()),
     }
 }

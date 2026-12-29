@@ -244,7 +244,7 @@ pub fn drive<S: Runs>(suite: &S, options: &Options) -> Result<Summary> {
             log.ran.left,
             match (is_landing, options.update) {
                 (true, _) => "too long for a landing (`--budget cycle`)",
-                (_, true) => "long or as timeouts, and keep their lines",
+                (_, true) => "long, as timeouts or as out of memory, and keep their lines",
                 _ => "timeouts",
             }
         );
@@ -709,6 +709,20 @@ mod tests {
         // One that is not listed is a timeout there.
         demo.expect(&EXPECTED.replace("long: known\n  a/long.js [strict]\n", ""));
         assert_eq!(demo.run().reasons[0].cause.word(), "timeout");
+    }
+
+    /// spec 004 FR10: one that is out of memory in the cycle says nothing in a landing, where it may be out of steps
+    /// before. The cycle has it.
+    #[test]
+    fn a_landing_leaves_runs_that_are_out_of_memory() {
+        let mut demo = Demo::new("landing-memory");
+        demo.expect(&EXPECTED.replace("crash: known", "crash: out of memory"));
+        assert_eq!(show_counts(&demo.run().counts), "6 runs: 2 pass, 1 fail, 1 crash, 1 timeout, 1 skip");
+        demo.options.occasion = Occasion::Landing;
+        demo.options.long = None;
+        assert_eq!(show_counts(&demo.run().counts), "3 runs: 1 pass, 1 fail, 1 skip");
+        let log = Log::read(&std::fs::read_to_string(&demo.options.log).unwrap()).unwrap();
+        assert_eq!((log.ran.left, log.runs.len()), (3, 3));
     }
 
     /// spec 004 FR4: the runs that say the same are counted together, each status by itself, most first.

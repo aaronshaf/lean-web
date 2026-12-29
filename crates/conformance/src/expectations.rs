@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context as _, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
-use crate::judge::{Status, Verdict};
+use crate::judge::{OUT_OF_MEMORY, Status, Verdict};
 use crate::runs::Mode;
 
 /// A run: a test and how it executes.
@@ -80,9 +80,10 @@ impl Cause {
         if self.status == Status::Pass { LONG } else { self.status.name() }
     }
 
-    /// Whether the run takes longer than a landing waits, as far as is known.
+    /// Whether the run goes on for longer than a landing lets it, as far as is known. One that is out of memory with the
+    /// cycle's budget is that in a landing too, or stops before at another of its limits.
     pub fn is_slow(&self) -> bool {
-        matches!(self.status, Status::Pass | Status::Timeout)
+        matches!(self.status, Status::Pass | Status::Timeout) || self.why == OUT_OF_MEMORY
     }
 
     /// Whether a run that ends like `now` is one that this line is about.
