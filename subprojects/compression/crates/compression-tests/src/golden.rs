@@ -38,27 +38,25 @@ pub fn cases(zstd: &Path, node: &mut Node) -> Result<Vec<Case>> {
             let id = format!("zstd/{directory}/{name}");
             cases.push(match directory {
                 "golden-decompression" => taken(node, case(id, Format::ZstdFile, frame, Value::Null))?,
-                _ => refused(node, case(id, Format::ZstdFile, frame, Value::Null), &name)?,
+                _ => refused(node, case(id, Format::ZstdFile, frame, Value::Null), wrong(&name))?,
             });
         }
     }
     for example in examples(&read(&zstd.join("doc/decompressor_errata.md"))?)? {
         cases.push(match example.title.as_str() {
             MAGICLESS => continue,
-            NO_WINDOW => refused(node, example.case("errata"), NO_WINDOW)?,
+            NO_WINDOW => refused(node, example.case("errata"), wrong(NO_WINDOW))?,
             _ => taken(node, example.case("errata"))?,
         });
     }
     for example in examples(&read(&zstd.join("doc/decompressor_permissive.md"))?)? {
-        cases.push(refused(node, example.case("permissive"), &example.title)?);
+        cases.push(refused(node, example.case("permissive"), wrong(&example.title))?);
     }
     for (name, dictionary) in dictionaries(&read(&zstd.join("tests/invalidDictionaries.c"))?)? {
-        let expected = json!({ "ended": "error.dictionaryFormat", "seen": 0 });
-        let mut case = case(format!("zstd/invalid-dictionaries/{name}"), Format::Zstd, Vec::new(), expected);
+        let id = format!("zstd/invalid-dictionaries/{name}");
+        let mut case = case(id, Format::Zstd, Vec::new(), Value::Null);
         case.request["dictionary"] = json!(Hex(dictionary));
-        let theirs = of_reference(node, &case.request)?;
-        ensure!(theirs["ended"] == "error.dictionary_corrupted", "the pinned decoder takes {}", case.id);
-        cases.push(case);
+        cases.push(refused(node, case, "error.dictionaryFormat")?);
     }
     ensure!(cases.len() > 10, "only {} frames in {}", cases.len(), zstd.display());
     Ok(cases)
@@ -93,12 +91,11 @@ fn taken(node: &mut Node, case: Case) -> Result<Case> {
     Ok(Case { expected, ..case })
 }
 
-/// A case whose frame has to be refused: for the reason that is known, if it is, and after as many bytes as the pinned decoder
-/// takes to see it.
-fn refused(node: &mut Node, case: Case, name: &str) -> Result<Case> {
+/// A case whose frame has to be refused with an error, which is only `error` when nothing says more, and after as many bytes
+/// as the pinned decoder takes to see it.
+pub fn refused(node: &mut Node, case: Case, ours: &str) -> Result<Case> {
     let theirs = of_reference(node, &case.request)?;
     let ended = theirs["ended"].as_str().unwrap_or_default();
-    let ours = wrong(name);
     let is_same = if ours == "error" { ended.starts_with("error.") } else { is_called(ours, ended) };
     ensure!(is_same, "the pinned decoder says {ended} of {}, not {ours}", case.id);
     Ok(Case { expected: json!({ "ended": ours, "seen": theirs["seen"] }), ..case })
