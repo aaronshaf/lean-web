@@ -81,6 +81,35 @@ theorem order_cases :
 example : parser.Ok (inOrder G [n%"Item"] n%"Pattern") := by
   rw [ordered_eq]
   exact .of_check (P := parser) (first := parser.first) (reach := parser.reach)
-    (.of_tables inTurn.compiled lexer_eq (by decide +kernel)) (by decide +kernel)
+    (.of_tables inTurn.compiled lexer_eq (by decide +kernel) (by decide +kernel)) (by decide +kernel)
+
+/-! ## Restrictions about the value of digits -/
+
+/-- `Value :: Digits` but only if the MV of |Digits| ≤ 0x11, and a |Pattern| that has `behind` after a |Value|. -/
+def valued (behind : Symbol) : Prods := .ofEntries [
+  rule n%"Pattern" [(n%"Pattern.1", [.nonterminal n%"Value" [], behind])],
+  rule n%"Value" [(n%"Value.1", [.nonterminal n%"Digits" [], .onlyIf (.valueAtMost n%"Digits" 0x11)])],
+  rule n%"Digits" [(n%"Digits.1", [t u%"1"]), (n%"Digits.2", [.nonterminal n%"Digits" [], t u%"1"])]]
+
+precompute closed := valued (t u%"}")
+precompute more := valued (t u%"1")
+compile_grammar closedGrammar := closed, .codePoints, [(n%"Pattern", 0)]
+compile_grammar moreGrammar := more, .codePoints, [(n%"Pattern", 0)]
+compile_lexer closedLexer := closedGrammar, ascii
+compile_lexer moreLexer := moreGrammar, ascii
+
+/-- Whether a lexer finds a |Pattern| in a text. -/
+def isPattern (L : Lexer) (s : Utf16) : Bool := L.whole n%"Pattern" 0 (decode 0 s.units) matches some (.ok (some _))
+
+/-- spec 015 FR2, FR17: the lexer asks for the value of digits where they end. That is right for a grammar in which something ends them after
+every |Value|, as the `}` does, and `Tables.checkDigits` says so. It is wrong where a digit follows a |Value|: `11` is a |Value| and a `1`, and
+not found. That grammar is refused. -/
+theorem digits_have_to_end :
+    closedGrammar.tables.checkDigits closedGrammar.grammar = true ∧
+    isPattern closedLexer u%"1}" ∧ isPattern closedLexer u%"11}" ∧ !isPattern closedLexer u%"111}" ∧
+    moreGrammar.tables.checkDigits moreGrammar.grammar = false ∧ !isPattern moreLexer u%"11" := by
+  decide +kernel
+
+example : closedLexer.Ok closed := .of_tables closedGrammar.compiled closedLexer_eq (by decide +kernel) (by decide +kernel)
 
 end EcmaParse.Lex.Test

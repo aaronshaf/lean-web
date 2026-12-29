@@ -1,5 +1,5 @@
 import EcmaParse.Engine.Ends
-import EcmaParse.Lex.Chars
+import EcmaParse.Lex.Digits
 
 /-!
 # The lexer
@@ -83,14 +83,17 @@ structure Ok (G : Prods) (L : Lexer) : Prop where
   compiled : Compiled G .codePoints L.X L.C
   tables : L = ofTables L.X L.C L.U
   fits : ∀ e ∈ number 0 L.X.elems, ∀ c, Elem.char? e = some c → Tab.fits c = true
+  /-- Something ends the digits after each restriction about their value. -/
+  digits : ∀ A, ∀ q ∈ L.C.prodsOf A, L.X.digitsEnd L.C q.rhs = true
 
-/-- `ofTables` makes a lexer that is right when its grammar is what `compile` makes of the transcription, and no
-element of it is beyond what the tables can index. -/
+/-- `ofTables` makes a lexer that is right when its grammar is what `compile` makes of the transcription, no
+element of it is beyond what the tables can index, and digits end where they have to. -/
 theorem Ok.of_tables {G : Prods} {L : Lexer} {X : Tables} {C : CG} {U : Unicode}
     (compiled : Compiled G .codePoints X C) (h : L = ofTables X C U)
-    (fits : ((number 0 X.elems).all fun e => ((Elem.char? e).map Tab.fits).getD true) = true) : L.Ok G := by
+    (fits : ((number 0 X.elems).all fun e => ((Elem.char? e).map Tab.fits).getD true) = true)
+    (digits : X.checkDigits C = true) : L.Ok G := by
   subst h
-  refine ⟨compiled, rfl, fun e he c hc => ?_⟩
+  refine ⟨compiled, rfl, fun e he c hc => ?_, X.digitsEnd_of_check compiled.tame digits⟩
   have := List.all_eq_true.mp fits e he
   rw [hc] at this; exact this
 
@@ -109,14 +112,23 @@ def lastKid : List Kid → List Raw
   | [] => []
   | k :: _ => [k.full]
 
-/-- The answer of the check number `c` where the source goes on with `rest`. -/
+/-- Whether a restriction is about the last child. The tree of that one is only made then, for it can be as long as the text. -/
+def looksBack : Check → Bool
+  | .butNot _ | .onlyIf _ => true
+  | _ => false
+
+/-- The answer of the check number `c` where the source goes on with `rest`: `holdsAtEnd`. -/
 def check (rest : List Ch) (c : Nat) (ks : List Kid) : Bool :=
   match L.X.checks[c]? with
-  | some k => lexHolds L.U rest k (lastKid ks)
+  | some k => match looksBack k with
+    | true => match k.isAboutDigits && digitAhead rest with
+      | true => false
+      | false => lexHolds L.U rest k (lastKid ks)
+    | false => lexHolds L.U rest k []
   | none => false
 
 /-- The input of the engine for source text that starts with `cs`. -/
-def input (cs : List Ch) : Input := L.X.input (lexReading L.U cs)
+def input (cs : List Ch) : Input := L.X.input (atEndReading L.U cs)
 
 /-- A match: the engine's state after it, and the source that is left. -/
 structure Match where
@@ -264,16 +276,25 @@ theorem gives (ok : L.Ok G) {cs : List Ch} {j : Nat} {c : Ch} (hc : cs[j]? = som
     rw [hc] at hc'; cases hc'
     exact (tok_terms ok c a _).mpr ⟨rfl, e, he, hh⟩
 
-/-- `check` answers as the restrictions of the grammar do. -/
+/-- What `check` does for a restriction is `holdsAtEnd`. -/
+theorem holdsAtEnd_eq (rest : List Ch) (k : Check) (ks : List Kid) : holdsAtEnd L.U rest k (ks.map Kid.full) =
+    match looksBack k with
+    | true => match k.isAboutDigits && digitAhead rest with
+      | true => false
+      | false => lexHolds L.U rest k (lastKid ks)
+    | false => lexHolds L.U rest k [] := by
+  cases k with
+  | butNot texts => cases ks <;> rfl
+  | onlyIf c => cases ks <;> rfl
+  | _ => cases ks <;> rfl
+
+/-- `check` answers as the restrictions of the grammar do, those about digits where the digits end. -/
 theorem check_iff (cs : List Ch) (j c : Nat) (ks : List Kid) :
     L.check (cs.drop j) c ks = true ↔ (L.input cs).zw j c (ks.map Kid.full) := by
-  have last : ∀ rest k, lexHolds L.U rest k (lastKid ks) =
-      lexHolds L.U rest k (ks.map Kid.full) := by
-    intro rest k
-    cases ks <;> cases k <;> rfl
-  simp only [input, Tables.input, lexReading, check, last]
+  simp only [input, Tables.input, atEndReading, check]
   split
   · rename_i k hk
+    rw [← holdsAtEnd_eq]
     constructor
     · intro h; exact ⟨k, hk, h⟩
     · rintro ⟨k', hk', h⟩; rw [hk] at hk'; cases hk'; exact h
@@ -281,6 +302,14 @@ theorem check_iff (cs : List Ch) (j c : Nat) (ks : List Kid) :
     constructor
     · intro h; cases h
     · rintro ⟨k', hk', _⟩; rw [hk] at hk'; cases hk'
+
+/-- What the grammar derives from an instance is what the engine derives, where no digit follows one that ends with a restriction about the
+value of digits. -/
+theorem derives_iff (ok : L.Ok G) {nt : Name} {mask A : Nat} (hA : L.X.instId nt mask = some A) {cs : List Ch} {j i : Nat} {t : Raw}
+    (h : L.X.isOpen L.C A = false ∨ digitAhead (cs.drop i) = false) :
+    Derives G .codePoints (lexReading L.U cs) nt mask j i t ↔
+      Der L.C (L.input cs) A j i t ∨ (j = i ∧ L.X.empties.get? A = some t) := by
+  rw [compile_correct ok.compiled hA, Tables.der_atEnd ok.digits h]; rfl
 
 /-- The first code point of what is left from a place, and what is left after it. -/
 theorem cons_drop {cs₀ cs : List Ch} {c : Ch} {i : Nat} (h : c :: cs = cs₀.drop i) : cs₀[i]? = some c ∧ cs = cs₀.drop (i + 1) := by

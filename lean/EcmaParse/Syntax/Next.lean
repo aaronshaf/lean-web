@@ -43,16 +43,17 @@ theorem Skip.unique {g c : Name} {cs s₁ s₂ : List Ch} {nl₁ nl₂ : Bool} {
 namespace Lexer
 variable {L : Lexer}
 
-/-- `A` is the number of the nonterminal `nt`, which matches no empty text. -/
+/-- `A` is the number of the nonterminal `nt`, which matches no empty text and does not end with a restriction about the value of digits. -/
 structure Named (L : Lexer) (nt : Name) (A : Nat) : Prop where
   id : L.X.instId nt 0 = some A
   eats : L.X.empties.get? A = none
+  shut : L.X.isOpen L.C A = false
 
 /-- What a nonterminal of the lexical grammar derives is what the engine derives. -/
 theorem lexDerives_iff (ok : L.Ok G) {nt : Name} {A : Nat} (h : L.Named nt A) {cs : List Ch}
     {n : Nat} {t : Raw} : LexDerives G L.U nt cs n t ↔ Der L.C (L.input cs) A 0 n t := by
   unfold LexDerives
-  rw [compile_correct ok.compiled h.id]
+  rw [derives_iff ok h.id (.inl h.shut)]
   constructor
   · rintro (h' | ⟨_, h'⟩)
     · exact h'
@@ -106,9 +107,10 @@ structure Ok (G : Prods) (P : Parser) : Prop where
   compiled : Compiled G .tokens P.X P.C
   tables : Parser.ofTables P.L P.X P.C = some P
   texts : P.X.texts = []
-  /-- No input element of the lexical grammar matches nothing. -/
+  /-- No input element of the lexical grammar matches nothing, or ends with a restriction about the value of digits. -/
   eats : ∀ A ∈ P.ids.div :: P.ids.regExp :: P.ids.regExpOrTail :: P.ids.tail :: P.ids.hashbang ::
-    P.ids.numeric :: (P.ids.trivia ++ (P.ids.afterNumber ++ P.toks.map (·.nt))), P.L.X.empties.get? A = none
+    P.ids.numeric :: (P.ids.trivia ++ (P.ids.afterNumber ++ P.toks.map (·.nt))),
+      P.L.X.empties.get? A = none ∧ P.L.X.isOpen P.L.C A = false
   /-- Every kind of input element that is not a token is looked for, or the grammar has none of it. -/
   trivia : ∀ nt ∈ triviaNames, P.L.X.instId nt 0 = none → G.find? nt = none
   /-- The goal symbols read alike what does not start with a code point that is apart … -/
@@ -119,12 +121,13 @@ structure Ok (G : Prods) (P : Parser) : Prop where
 variable {P : Parser}
 
 /-- `ofTables` makes a parser that is right when its lexer is, its grammar is what `compile` makes of the
-transcription, no input element matches nothing, and the goal symbols differ only where `isApart` says. -/
+transcription, no input element matches nothing or ends with a restriction about the value of digits, and the goal symbols differ
+only where `isApart` says. -/
 theorem Ok.of_tables {L : Lexer} {X : Tables} {C : CG} (h : ofTables L X C = some P)
     (lexer : L.Ok G) (compiled : Compiled G .tokens X C) (texts : X.texts = [])
     (eats : ((P.ids.div :: P.ids.regExp :: P.ids.regExpOrTail :: P.ids.tail :: P.ids.hashbang ::
       P.ids.numeric :: (P.ids.trivia ++ (P.ids.afterNumber ++ P.toks.map (·.nt)))).all fun A =>
-        (P.L.X.empties.get? A).isNone) = true)
+        (P.L.X.empties.get? A).isNone && !P.L.X.isOpen P.L.C A) = true)
     (trivia : (triviaNames.all fun nt => (P.L.X.instId nt 0).isSome || (G.find? nt).isNone) = true)
     (alike : (P.ids.goals.all fun A => P.ids.goals.all fun B => P.L.coversBut B A) = true)
     (apart : (P.toks.all fun e => !(P.regExp ++ P.tail).contains e.id ||
@@ -139,7 +142,9 @@ theorem Ok.of_tables {L : Lexer} {X : Tables} {C : CG} (h : ofTables L X C = som
   exact {
     lexer, compiled, texts
     tables := h
-    eats := fun A hA => by simpa using List.all_eq_true.mp eats A hA
+    eats := fun A hA => by
+      have := List.all_eq_true.mp eats A hA
+      simpa only [Bool.and_eq_true, Option.isNone_iff_eq_none, Bool.not_eq_true'] using this
     trivia := fun nt hn hi => by
       have := List.all_eq_true.mp trivia nt hn
       rw [hi] at this; simpa using this
@@ -177,7 +182,7 @@ theorem Ok.ids (ok : P.Ok G) : P.L.X.instId n%"InputElementDiv" 0 = some P.ids.d
 theorem Ok.named (ok : P.Ok G) {nt : Name} {A : Nat} (h : P.L.X.instId nt 0 = some A)
     (hm : A ∈ P.ids.div :: P.ids.regExp :: P.ids.regExpOrTail :: P.ids.tail :: P.ids.hashbang ::
       P.ids.numeric :: (P.ids.trivia ++ (P.ids.afterNumber ++ P.toks.map (·.nt)))) : P.L.Named nt A :=
-  ⟨h, ok.eats A hm⟩
+  ⟨h, (ok.eats A hm).1, (ok.eats A hm).2⟩
 
 /-- The goal symbols are what `goalsOf` makes. -/
 theorem Ok.goals (ok : P.Ok G) : P.goals = goalsOf P.L P.ids P.toks P.regExp P.tail := by

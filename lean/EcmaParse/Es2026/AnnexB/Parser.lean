@@ -46,7 +46,7 @@ def edition : Edition where
 
 /-- spec 015 FR1, FR2, FR3, FR8: the theorems about the parser hold for this one too. -/
 theorem ok : source.Ok Ecma.Gen.Es2026.AnnexB.productions :=
-  .of_tables source_eq (.of_tables lexical.compiled lexer_eq (by decide +kernel)) syntactic.compiled
+  .of_tables source_eq (.of_tables lexical.compiled lexer_eq (by decide +kernel) (by decide +kernel)) syntactic.compiled
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 /-- spec 015 FR2, FR4, FR8: so do those about covers, and about the blocks of §B.3.3: `Parse.nodes_sound ok roles_ok`
@@ -61,10 +61,10 @@ theorem edition_ok : edition.Ok Ecma.Gen.Es2026.AnnexB.program.productions where
   source := ok
   roles := roles_ok
   module := ⟨_, Es2026.ok, Es2026.roles_ok, by decide +kernel⟩
-  texts := .of_tables text.compiled texts_eq (by decide +kernel)
+  texts := .of_tables text.compiled texts_eq (by decide +kernel) (by decide +kernel)
   patterns := ⟨_, by
     rw [show inOrder Ecma.Gen.Es2026.AnnexB.program.productions _ _ = patterns from patterns_eq]
     exact .of_check (P := patternParser) (first := patternParser.first) (reach := patternParser.reach)
-      (.of_tables pattern.compiled patternLexer_eq (by decide +kernel)) (by decide +kernel)⟩
+      (.of_tables pattern.compiled patternLexer_eq (by decide +kernel) (by decide +kernel)) (by decide +kernel)⟩
 
 end EcmaParse.Es2026.AnnexB

@@ -143,6 +143,20 @@ theorem chains_without_tail_calls :
       once.isSome && thrice.isSome && decide (once ≠ thrice) := by
   decide +kernel
 
+/-- The answers of the lexer to a restriction, after the digits `41` where the source goes on with `}`, `0` or nothing. -/
+def after41 (L : Lexer) (k : Check) : Option (List Bool) :=
+  let digits : Kid := .raw (.node 0 0 [.leaf 0 1 0x34, .leaf 1 2 0x31])
+  (L.X.checks.findIdx? fun k' => decide (k' = k)).map fun c =>
+    [u%"}", u%"0", u%""].map fun rest => L.check (decode 2 rest.units) c [digits]
+
+/-- spec 015 FR17: “but only if the MV of |HexDigits| ≤ 0x10FFFF” (§12.9.6) is asked where the digits end. Asked after each of them, it costs the
+square of their number, and any number of zeros can be there. -/
+theorem value_is_asked_where_the_digits_end :
+    after41 lexer (.onlyIf (.valueAtMost n%"HexDigits" 0x10FFFF)) = some [true, false, true] ∧
+    after41 lexer (.onlyIf (.valueAbove n%"HexDigits" 0x10FFFF)) = some [false, false, false] ∧
+    after41 patternLexer (.onlyIf (.valueAtMost n%"HexDigits" 0x10FFFF)) = some [true, false, true] := by
+  decide +kernel
+
 /-- spec 015 FR1, FR10: which goal symbol reads a `/` or a `}` depends on what the grammar permits there, also
 after a comment. -/
 theorem goal_symbol_cases :

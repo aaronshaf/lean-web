@@ -43,7 +43,7 @@ def unicode : Unicode where
 compile_lexer lexer := grammar, unicode
 
 /-- spec 015 FR9: the theorems about parsers of texts hold for this one. -/
-theorem ok : lexer.Ok productions := .of_tables grammar.compiled lexer_eq (by decide +kernel)
+theorem ok : lexer.Ok productions := .of_tables grammar.compiled lexer_eq (by decide +kernel) (by decide +kernel)
 
 /-- spec 015 FR9 (§25.5.2.1): when the parser answers, it takes a text exactly if the productions derive it from |JSONText|, and its
 parse tree is the only one. -/

@@ -49,7 +49,7 @@ def edition : Edition where
 tree it returns is the parse of the source by the transcribed grammar, and the only one, and
 `Parse.refuses ok` that a program it refuses has none. -/
 theorem ok : source.Ok Ecma.Gen.Es2026.productions :=
-  .of_tables source_eq (.of_tables lexical.compiled lexer_eq (by decide +kernel)) syntactic.compiled
+  .of_tables source_eq (.of_tables lexical.compiled lexer_eq (by decide +kernel) (by decide +kernel)) syntactic.compiled
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 /-- spec 015 FR2, FR4, FR8: so do the theorems about covers: `Parse.nodes_sound ok roles_ok` says that the Parse Nodes
@@ -65,10 +65,10 @@ theorem edition_ok : edition.Ok Ecma.Gen.Es2026.program.productions where
   source := ok
   roles := roles_ok
   module := ⟨_, ok, roles_ok, by decide +kernel⟩
-  texts := .of_tables text.compiled texts_eq (by decide +kernel)
+  texts := .of_tables text.compiled texts_eq (by decide +kernel) (by decide +kernel)
   patterns := ⟨_, by
     rw [show inOrder Ecma.Gen.Es2026.program.productions _ _ = patterns from patterns_eq]
     exact .of_check (P := patternParser) (first := patternParser.first) (reach := patternParser.reach)
-      (.of_tables pattern.compiled patternLexer_eq (by decide +kernel)) (by decide +kernel)⟩
+      (.of_tables pattern.compiled patternLexer_eq (by decide +kernel) (by decide +kernel)) (by decide +kernel)⟩
 
 end EcmaParse.Es2026

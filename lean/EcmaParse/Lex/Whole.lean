@@ -90,7 +90,7 @@ theorem whole_spec (ok : L.Ok G) {nt : Name} {mask : Nat} {cs : List Ch} {r : Op
   split at h
   · cases h
   · rename_i A hA
-    rw [compile_correct ok.compiled hA]
+    rw [derives_iff ok hA (.inr (by rw [List.drop_length]; rfl))]
     simp only [Option.some.injEq] at h
     split at h
     · -- the empty text
@@ -109,7 +109,7 @@ theorem whole_spec (ok : L.Ok G) {nt : Name} {mask : Nat} {cs : List Ch} {r : Op
           · exact h
           · exact absurd h pos
         · exact .inl
-      rw [show L.X.input (lexReading L.U cs) = L.input cs from rfl, only]
+      rw [only]
       split at h
       · rename_i s hs
         simp only [Res.ok.injEq] at h; subst h

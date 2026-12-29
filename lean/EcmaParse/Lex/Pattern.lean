@@ -222,7 +222,7 @@ theorem Ok.lexerWith (ok : P.Ok G) (n : Nat) : (P.lexerWith n).Ok G :=
     have hc : P.lexer.chars = .file Elem.char? (number 0 P.lexer.X.elems) := by rw [this]; rfl
     have hs : P.lexer.classes = (number 0 P.lexer.X.elems).filter fun e => (Elem.char? e).isNone := by
       rw [this]; rfl
-    simp only [PatternParser.lexerWith, Lexer.ofTables, asciiOf_with, ← hc, ← hs, ← ha], ok.lexer.fits⟩
+    simp only [PatternParser.lexerWith, Lexer.ofTables, asciiOf_with, ← hc, ← hs, ← ha], ok.lexer.fits, ok.lexer.digits⟩
 
 theorem attempt_spec (ok : P.Ok G) {gs : List Lexer.Asked} (hg : ∀ g ∈ gs, g.Ok P.lexer) {mask n : Nat}
     {cs : List Ch} {r : Option Raw} (h : P.attempt gs mask cs n = .ok r) :
@@ -231,7 +231,7 @@ theorem attempt_spec (ok : P.Ok G) {gs : List Lexer.Asked} (hg : ∀ g ∈ gs, g
   unfold attempt at h
   split at h
   · rename_i cs' hm
-    refine ⟨cs', Lexer.mark_spec (ok.lexerWith n) (fun g h => ⟨(hg g h).id, (hg g h).eats, (hg g h).first⟩) hm, ?_⟩
+    refine ⟨cs', Lexer.mark_spec (ok.lexerWith n) (fun g h => ⟨(hg g h).id, (hg g h).eats, (hg g h).first, (hg g h).shut⟩) hm, ?_⟩
     intro t
     cases hw : (P.lexerWith n).whole n%"Pattern" mask cs' with
     | none => rw [hw] at h; cases h
@@ -530,7 +530,7 @@ theorem _root_.EcmaParse.Lexer.mark_ends {L : Lexer} (ok : L.Ok G) {gs : List Le
 
 theorem attempt_ends (ok : P.Ok G) {gs : List Lexer.Asked} (hg : ∀ g ∈ gs, g.Ok P.lexer) {mask n : Nat}
     (hi : P.lexer.X.instId n%"Pattern" mask ≠ none) {cs : List Ch} (hl : cs.length < 2 ^ 63) : P.attempt gs mask cs n ≠ .limit := by
-  have hg : ∀ g ∈ gs, g.Ok (P.lexerWith n) := fun g h => ⟨(hg g h).id, (hg g h).eats, (hg g h).first⟩
+  have hg : ∀ g ∈ gs, g.Ok (P.lexerWith n) := fun g h => ⟨(hg g h).id, (hg g h).eats, (hg g h).first, (hg g h).shut⟩
   unfold attempt
   split
   · rename_i cs' hm

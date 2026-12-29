@@ -159,6 +159,8 @@ structure Asked.Ok (L : Lexer) (g : Asked) : Prop where
   id : L.X.instId g.nt g.mask = some g.id
   eats : L.X.empties.get? g.id = none
   first : ∀ I j i t, Der L.C I g.id j i t → ∃ a r, I.term j a r ∧ hasBit g.first a = true
+  /-- It does not end with a restriction about the value of digits. -/
+  shut : L.X.isOpen L.C g.id = false
 
 variable {L : Lexer} {G : Prods}
 
@@ -193,7 +195,7 @@ theorem markOne_spec (ok : L.Ok G) {cs : List Ch} {here : Nat} : ∀ {gs : List 
     have same : ∀ n t, Derives G .codePoints (lexReading L.U (c :: cs)) g.nt g.mask 0 n t ↔
         Der L.C (L.input (c :: cs)) g.id 0 n t := by
       intro n t
-      rw [compile_correct ok.compiled hg₀.id]
+      rw [derives_iff ok hg₀.id (.inl hg₀.shut)]
       exact ⟨fun h => h.elim id fun h => (by rw [hg₀.eats] at h; cases h.2), .inl⟩
     unfold markOne at h
     split at h
@@ -244,13 +246,13 @@ theorem mark_spec (ok : L.Ok G) {gs : List Asked} (hg : ∀ g ∈ gs, g.Ok L) : 
 def Asked.check (L : Lexer) (first : Tab Nat) (n : Nat) (g : Asked) : Bool :=
   (match L.X.instId g.nt g.mask with
   | some A => Nat.beq A g.id
-  | none => false) && (L.X.empties.get? g.id).isNone && Nat.blt g.id n && Nat.beq g.first (CG.firstOf first g.id)
+  | none => false) && (L.X.empties.get? g.id).isNone && Nat.blt g.id n && Nat.beq g.first (CG.firstOf first g.id) && !L.X.isOpen L.C g.id
 
 theorem Asked.Ok.of_check {first : Tab Nat} {n : Nat} (hf : L.C.checkFirsts first n = true) {g : Asked}
     (h : Asked.check L first n g = true) : g.Ok L := by
-  simp only [Asked.check, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
-  obtain ⟨⟨⟨h₁, h₂⟩, h₃⟩, h₄⟩ := h
-  refine ⟨?_, h₂, fun I j i t hd => ?_⟩
+  simp only [Asked.check, Bool.and_eq_true, Option.isNone_iff_eq_none, Bool.not_eq_true'] at h
+  obtain ⟨⟨⟨⟨h₁, h₂⟩, h₃⟩, h₄⟩, h₅⟩ := h
+  refine ⟨?_, h₂, fun I j i t hd => ?_, h₅⟩
   · split at h₁
     · rename_i A hA; rw [hA, Nat.eq_of_beq_eq_true h₁]
     · cases h₁
