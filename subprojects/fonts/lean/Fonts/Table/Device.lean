@@ -17,7 +17,7 @@ def Device.deltas (d : Device) : Read (Array Int) :=
     let word ← d.deltaValue.get (k / perWord)
     return Bytes.signed bits (word >>> (16 - bits * (k % perWord + 1)) % 2 ^ bits)
 
-/-- By how many pixels a value is corrected at a size; sizes "needing adjustment" are those from `startSize` to `endSize`. -/
+/-- By how many pixels a value is corrected at a size; the sizes with a correction are those from `startSize` to `endSize`. -/
 def Device.delta (d : Device) (size : Nat) : Read Int := do
   if size < d.startSize ∨ d.endSize < size then return 0
   return (← d.deltas)[size - d.startSize]!

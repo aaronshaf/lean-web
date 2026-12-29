@@ -199,7 +199,7 @@ def read (cff2 : Bool) (b : Bytes) (blend : Option (Array Rat → Read (Array Ra
     else if h : b0 = PrivateDict2.blend ∧ blend.isSome then
       operands ← blend.get h.2 operands
       offset := offset + 1
-    -- 22 to 27 and 31 "are reserved"; in CFF2 what nobody knows is ignored
+    -- 22 to 27 and 31 are reserved; in CFF2 what nobody knows is ignored
     else if b0 ≤ 27 ∨ b0 = 31 then
       dict := (b0, operands) :: dict
       operands := #[]
@@ -606,7 +606,7 @@ def isCid (t : Table) : Bool := (t.top.get? TopDict.ROS).isSome
 /-- What takes the charstring of a glyph to units of the font; `none` when they are the same.
 
 A FontMatrix goes from the units of charstrings to ems, and `unitsPerEm` of `head` says how many units an em has. Both
-say the same of a font, and in CFF2 the two "must correspond": so `unitsPerEm` is what counts of the scale of a matrix in
+say the same of a font, and in CFF2 the two have to: so `unitsPerEm` is what counts of the scale of a matrix in
 the Top DICT alone.
 
 A Font DICT can have a matrix too, for its glyphs alone (§18 gives it a DICT of its own). With both, a point goes through the matrix of the

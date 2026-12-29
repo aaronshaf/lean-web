@@ -72,7 +72,7 @@ def VariationAxisRecord.normalize (a : VariationAxisRecord) (userValue : Int) : 
     clampNormalized (roundedQuotient ((userValue - a.defaultValue) * 0x10000) (a.maxValue - a.defaultValue))
   else 0
 
-/-- The correspondences that count: one that does not begin after those before it, or that goes back, "may be ignored", and is. -/
+/-- The correspondences that count: one that does not begin after those before it, or that goes back, can be ignored, and is. -/
 def inOrder : List AxisValueMap → List AxisValueMap
   | [] => []
   | m :: maps => m :: go m maps

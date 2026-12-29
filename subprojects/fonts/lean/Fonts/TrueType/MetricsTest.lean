@@ -17,7 +17,7 @@ theorem metrics_of_a_component :
       some [(0, 0), (10, 0), (0, 20), (90, 0), (100, 0), (90, 20)] := by
   decide +kernel
 
-/-- spec 064 FR2: of two components with USE_MY_METRICS "the last component" counts (`glyf`). The glyph 0 has an advance of 100, and the
+/-- spec 064 FR2: of two components with USE_MY_METRICS the last one counts (`glyf`). The glyph 0 has an advance of 100, and the
 glyph 1 one of 101. -/
 theorem metrics_of_the_last_component :
     let get (first second : Nat) := points (get (font [triangle, triangle, composite [
@@ -34,7 +34,7 @@ theorem left_bearings :
     get [(offsets, 0, [0, 0]), (0, 0, [4, 1])] 1 = some [(4, 0), (14, 0), (4, 20), (91, 0), (101, 0), (91, 20)] := by
   decide +kernel
 
-/-- spec 064 FR2: USE_MY_METRICS is "undefined" for a component that is turned, so it is refused. One that is only mirrored has not
+/-- spec 064 FR2: what USE_MY_METRICS does is not defined for a component that is turned, so it is refused. One that is only mirrored has not
 been turned. -/
 theorem metrics_of_a_turned_component :
     points (made [(offsets + useMyMetrics + twoScales, 0, [0, 0, -0x4000, 0x4000])]) = some [(0, 0), (-10, 0), (0, 20)] ∧

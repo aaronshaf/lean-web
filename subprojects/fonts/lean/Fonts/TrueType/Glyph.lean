@@ -36,7 +36,7 @@ def SimpleGlyph.layouts : List Layout := [{ page := "glyf", caption := "Simple G
    ("uint8", "instructions[instructionLength]"), ("uint8", "flags[variable]"),
    ("uint8 or int16", "xCoordinates[variable]"), ("uint8 or int16", "yCoordinates[variable]")] }]
 
-/-- Where a component goes ("argument1 and argument2"). -/
+/-- Where a component goes, by `argument1` and `argument2`. -/
 inductive Placement where
   /-- ARGS_ARE_XY_VALUES: an offset vector. -/
   | offset (x y : Int)

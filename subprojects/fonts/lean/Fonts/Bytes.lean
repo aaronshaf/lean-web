@@ -2,7 +2,7 @@
 # Bytes
 
 What a font file, one of its tables and a part of a table are read from: a window on the bytes of the file. Every
-number in a font is big-endian (OpenType, "OpenType font file", Data Types; "network" byte order).
+number in a font is big-endian (OpenType, "OpenType font file", Data Types: the byte order of networks).
 
 A read outside of the window has no value: it is a fault, and never a zero. A window never reaches outside of the
 file, so no read does.

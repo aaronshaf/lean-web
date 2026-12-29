@@ -65,7 +65,7 @@ theorem stems_before_a_mask :
     fault (steps [19, 0x80, n 0, 22, 14]) = some (.broken "a mask without stems") := by
   decide +kernel
 
-/-- spec 064 FR2: bits of a mask for stems that are not there "must be zero" (Adobe #5177 §4.3), and mean nothing when they are not:
+/-- spec 064 FR2: bits of a mask for stems that are not there have to be 0 (Adobe #5177 §4.3), and mean nothing when they are not:
 the glyph is the one with the bits at 0. -/
 theorem bits_for_no_stem :
     let steps (mask : UInt8) : Read (List (List Step)) := do
