@@ -506,6 +506,16 @@ files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-ietf-httpbis-laye
 hash = "sha256:82700a019ce04f455397297d0ef7a48159a8ce0480c0dc3837af5073e1523c4e"
 license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
 
+[no-vary-search]
+title = "No-Vary-Search, the draft of the HTTP working group that Prefetch and HTML's speculative loading use"
+used-by = ["coverage"]
+latest = { page = "https://datatracker.ietf.org/doc/draft-ietf-httpbis-no-vary-search/", pattern = "draft-ietf-httpbis-no-vary-search-{version}" }
+
+[no-vary-search.versions."11"]
+files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-ietf-httpbis-no-vary-search-11.txt" }
+hash = "sha256:764043bf2dcd80c1b5e11940af36b88d7ab6875c975b66ef111b4f8cb7f6b2fb"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
 [public-suffix-list]
 title = "The Public Suffix List"
 used-by = ["gen"]
