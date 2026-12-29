@@ -1,0 +1,398 @@
+//! The units of an RFC (spec 004 FR25): each section that says something of what it is about, and each erratum. A section in which
+//! nothing says that it asks for something, and that no text has to have, counts apart: somebody has to look at it.
+
+use std::collections::BTreeSet;
+
+use units::citations::references as called;
+use units::sentences::Passage;
+use units::{Kind, Role, Told, Tree, Unit};
+
+use crate::errata::Erratum;
+use crate::notation::{Construct, Named, constructs, form};
+use crate::references::{self, References};
+use crate::sections::{Rfc, Section, words};
+
+/// The law about the document, who wrote it, and how to find something in it: no units, whatever they say.
+const NOT_WHAT_IT_SAYS: [&str; 19] = [
+    "acknowledgement",
+    "acknowledgements",
+    "acknowledgment",
+    "acknowledgments",
+    "acknowledgments and related proposals",
+    "acknowlegements",
+    "author s address",
+    "authors addresses",
+    "authors note",
+    "contributors",
+    "copyright and license notice",
+    "copyright notice",
+    "editors addresses",
+    "full copyright statement",
+    "index",
+    "intellectual property",
+    "intellectual property statement",
+    "status of this memo",
+    "working group information",
+];
+
+/// Sections about the document itself and about other documents. One that has a sentence that binds, or a notation, is a unit
+/// like others.
+const ABOUT_THE_TEXT: [&str; 20] = [
+    "abstract",
+    "background",
+    "change log",
+    "conventions",
+    "conventions and definitions",
+    "conventions used in this document",
+    "document organization",
+    "document structure",
+    "history",
+    "key words",
+    "notational conventions",
+    "organization of this document",
+    "overview",
+    "requirements language",
+    "requirements notation",
+    "requirements terminology",
+    "revision history",
+    "specification of requirements",
+    "summary of changes",
+    "use cases",
+];
+
+/// Sections that discuss, and in which only a sentence that binds or a notation says what has to be.
+const DISCUSSIONS: [&str; 12] = [
+    "analysis",
+    "applicability",
+    "applicability statement",
+    "design rationale",
+    "iana considerations",
+    "introduction",
+    "motivation",
+    "operational considerations",
+    "privacy considerations",
+    "rationale",
+    "security analysis",
+    "security considerations",
+];
+
+/// Titles of examples and test vectors.
+const DATA: [&str; 7] =
+    ["example", "examples", "test vector", "test vectors", "test case", "test cases", "test suite"];
+
+/// What RFC 8174 lets an RFC say of words like MUST.
+const CAPITALS: &str = "only when, they appear in all capitals";
+
+/// An RFC or a draft.
+pub struct Text<'a> {
+    /// That of its input.
+    pub name: &'a str,
+    /// The one that comments cite it by: `rfc8032`, `draft-ietf-tls-mldsa`.
+    pub cited: &'a str,
+    pub text: &'a str,
+}
+
+/// Every unit of a text.
+pub fn units(of: &Text, errata: &[Erratum], tree: &Tree) -> Vec<Unit> {
+    let Text { name, text, .. } = *of;
+    let rfc = Rfc::read(text);
+    let named = Named::of(text);
+    let references = References::of(&rfc);
+    let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let empty = if line.contains(CAPITALS) { Passage::of_capitals() } else { Passage::default() };
+    let mut found: Vec<Unit> = rfc
+        .sections
+        .iter()
+        .filter_map(|section| unit(of, section, &rfc, &references, named, empty.clone(), tree))
+        .collect();
+    for erratum in errata.iter().filter(|erratum| erratum.text == name) {
+        let is_named = tree.told_of_erratum(erratum.id).is_some();
+        found.push(Unit {
+            text: name.to_string(),
+            unit: format!("erratum {}", erratum.id),
+            kind: Kind::Requirement,
+            waits: if is_named { vec![] } else { vec!["an erratum".to_string()] },
+            uses: erratum.section.iter().cloned().collect(),
+            excluded: None,
+        });
+    }
+    found
+}
+
+/// What a section waits for in which no word says that it asks for something.
+const PROSE: &str = "somebody to look at it";
+
+/// The unit of a section; none for one that only thanks or refers, or that has nothing but sections.
+fn unit(
+    of: &Text,
+    section: &Section,
+    rfc: &Rfc,
+    references: &References,
+    named: Named,
+    mut passage: Passage,
+    tree: &Tree,
+) -> Option<Unit> {
+    let mut prose = String::new();
+    for paragraph in &section.paragraphs {
+        let text = paragraph.text();
+        passage.push(&text, form(paragraph, named));
+        prose += &text;
+        prose.push('\n');
+    }
+    let constructs = constructs(&section.paragraphs, named);
+    let is_data = is_data(section, rfc);
+    let says_nothing =
+        passage.sentences().is_empty() && constructs.iter().all(|one| *one == Construct::Figure);
+    let is_none = NOT_WHAT_IT_SAYS.contains(&title(section).as_str()) || references::is_list(section);
+    if section.paragraphs.is_empty() || is_none {
+        return None;
+    }
+    let is_prose = says_nothing && is_about_the_text(section, rfc);
+    let mut waits: BTreeSet<&str> = passage
+        .not_quoted(tree.quotations(of.cited))
+        .into_iter()
+        .map(|(binding, _)| binding.waits())
+        .collect();
+    let role = if is_data { Role::Test } else { Role::Library };
+    let is_cited = |told: &Told| told.is_by(role) || told.is_by(Role::Library);
+    if !tree.told(of.cited, &section.name).is_some_and(is_cited) {
+        waits.extend(constructs.iter().map(|construct| construct.waits()));
+        if is_prose {
+            waits = [PROSE].into();
+        } else if is_data {
+            waits.insert("examples and test vectors");
+        } else if waits.is_empty() {
+            waits.insert("a definition in words");
+        }
+    }
+    let uses: BTreeSet<String> = called(&prose, of.cited, &references.labels)
+        .into_iter()
+        .filter_map(|place| match place.section {
+            // A section that this text has not is one of another, which it names in other words.
+            Some(other) if place.text == of.cited && rfc.section(&other).is_none() => {
+                Some(format!("[?]:{other}"))
+            }
+            Some(other) if place.text == of.cited => (other != section.name).then_some(other),
+            // A text that only gives more information is no part of what the section says; a place in one is.
+            None if place.text == of.cited || references.informative.contains(&place.text) => None,
+            None => Some(place.text),
+            Some(other) => Some(format!("{}:{other}", place.text)),
+        })
+        .collect();
+    Some(Unit {
+        text: of.name.to_string(),
+        unit: section.name.clone(),
+        kind: if is_prose { Kind::Prose } else { kind(&constructs, &passage, is_data) },
+        waits: waits.into_iter().map(str::to_string).collect(),
+        uses: uses.into_iter().collect(),
+        excluded: tree.left_out(of.cited, &section.name).map(str::to_string),
+    })
+}
+
+fn kind(constructs: &BTreeSet<Construct>, passage: &Passage, is_data: bool) -> Kind {
+    let has = |of: &[Construct]| of.iter().any(|construct| constructs.contains(construct));
+    if is_data {
+        Kind::Data
+    } else if has(&[Construct::Steps, Construct::C, Construct::Python]) {
+        Kind::Algorithm
+    } else if has(&[
+        Construct::Asn1,
+        Construct::TlsStructure,
+        Construct::QuicStructure,
+        Construct::Cddl,
+        Construct::Bits,
+    ]) {
+        Kind::Structure
+    } else if has(&[Construct::Grammar]) {
+        Kind::Production
+    } else if has(&[Construct::Table]) {
+        Kind::Table
+    } else if passage.sentences().is_empty() {
+        Kind::Definition
+    } else {
+        Kind::Requirement
+    }
+}
+
+fn title(section: &Section) -> String {
+    words(&section.title).join(" ")
+}
+
+/// The section and those it is in.
+fn with_parents<'a>(section: &'a Section, rfc: &'a Rfc) -> impl Iterator<Item = &'a Section> {
+    let parents = rfc.sections.iter().filter(move |other| {
+        section.number.as_ref().zip(other.number.as_ref()).is_some_and(|(own, other)| own.is_below(other))
+    });
+    std::iter::once(section).chain(parents)
+}
+
+/// Whether a section has examples or test vectors: by its title, or by that of one it is in.
+fn is_data(section: &Section, rfc: &Rfc) -> bool {
+    with_parents(section, rfc).any(|section| {
+        let title = format!(" {} ", title(section));
+        DATA.iter().any(|data| title.contains(&format!(" {data} ")))
+    })
+}
+
+fn is_about_the_text(section: &Section, rfc: &Rfc) -> bool {
+    let own = title(section);
+    // Of these, the sections that say what words mean are units.
+    let defines = own.contains("terminology") || own.contains("definitions") || own.contains("notation");
+    let discusses = !defines
+        && with_parents(section, rfc).any(|section| {
+            let title = title(section);
+            DISCUSSIONS.iter().any(|name| *name == title)
+        });
+    let is_named = ABOUT_THE_TEXT.contains(&own.as_str())
+        || own.starts_with("changes from")
+        || own.starts_with("changes since");
+    let has_no_number = section.number.is_none() && !is_data(section, rfc) && !own.starts_with("appendix");
+    is_named || discusses || has_no_number
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TEXT: &str = "\
+Table of Contents
+
+   1.  Introduction
+   2.  Conventions
+   3.  Keys
+     3.1.  Verify
+     3.2.  Names
+   4.  Test Vectors
+     4.1.  The First
+   5.  IANA Considerations
+     5.1.  A New Registry
+   6.  References
+     6.1.  Normative References
+     6.2.  Informative References
+   Acknowledgements
+
+1.  Introduction
+
+   This document has an algorithm.
+
+2.  Conventions
+
+   The key words \"MUST\" and \"MAY\" in this document are to be interpreted as
+   described in BCP 14.
+
+3.  Keys
+
+   A key MUST have 32 bytes (see Section 3.1 and RFC 5280, Section 4.1.2.7).
+   Receivers MAY refuse others.
+
+3.1.  Verify
+
+   1.  Decode the key as in Section 3.
+
+   2.  Check the equation S = k, and Section 9.9 of [X].  Section 7.7
+       of it has more.
+
+3.2.  Names
+
+   A name is a string of letters [UTF8], and can be long [LONG].
+
+4.  Test Vectors
+
+4.1.  The First
+
+   The key is 9d61b19deffd5a60ba844af492ec2cc4.
+
+5.  IANA Considerations
+
+   IANA has a registry.
+
+5.1.  A New Registry
+
+   New values are assigned by experts.
+
+6.  References
+
+6.1.  Normative References
+
+   [UTF8]  Yergeau, F., \"UTF-8\", RFC 3629.
+
+6.2.  Informative References
+
+   [LONG]  Doe, J., \"Long Names\", RFC 9998.
+
+Acknowledgements
+
+   The authors thank everybody.
+";
+
+    fn read(tree: &Tree) -> Vec<Unit> {
+        let erratum = |id, text: &str| Erratum { id, text: text.into(), section: Some("3.1".into()) };
+        let text = Text { name: "rfc9999", cited: "rfc9999", text: TEXT };
+        units(&text, &[erratum(17, "rfc9999"), erratum(18, "rfc9998")], tree)
+    }
+
+    fn shown(units: &[Unit]) -> Vec<String> {
+        let show = |unit: &Unit| {
+            format!(
+                "{} {:?} waits {} uses {}",
+                unit.unit,
+                unit.kind,
+                unit.waits.join(" & "),
+                unit.uses.join(" ")
+            )
+        };
+        units.iter().map(show).collect()
+    }
+
+    /// spec 004 FR25: the units of a small text, all counted from the text itself, and what each one waits for.
+    #[test]
+    fn units_are_from_the_text() {
+        let expected = [
+            "1 Prose waits somebody to look at it uses ",
+            "2 Prose waits somebody to look at it uses ",
+            "3 Requirement waits a sentence that says what may be & a sentence that says what must be uses 3.1 rfc5280:4.1.2.7",
+            "3.1 Algorithm waits steps uses 3 [?]:7.7 [X]:9.9",
+            "3.2 Definition waits a definition in words uses rfc3629",
+            "4.1 Data waits examples and test vectors uses ",
+            "5 Prose waits somebody to look at it uses ",
+            "5.1 Prose waits somebody to look at it uses ",
+            "erratum 17 Requirement waits an erratum uses 3.1",
+        ];
+        assert_eq!(shown(&read(&Tree::default())), expected);
+    }
+
+    /// spec 004 FR25: a unit is done when something cites it and every sentence in it that binds is quoted; a test does that
+    /// for examples only.
+    #[test]
+    fn units_are_done_by_the_tree() {
+        let waits = |path: &str, source: &str| {
+            let mut tree = Tree::default();
+            tree.add(path, source);
+            let open = read(&tree).into_iter().filter(|unit| unit.waits.iter().any(|what| what != PROSE));
+            open.map(|unit| format!("{}: {}", unit.unit, unit.waits.join(" & ")))
+                .collect::<Vec<_>>()
+                .join("; ")
+        };
+        let library = "subprojects/crypto/lean/Crypto/Keys.lean";
+        let may = "3: a sentence that says what may be";
+        let must = "3: a sentence that says what must be";
+        let rest = "4.1: examples and test vectors; erratum 17: an erratum";
+        assert_eq!(
+            waits(library, "/-- RFC 9999, 3 and 3.1 -/ /-- \"A key MUST have 32 bytes\" (RFC 9999, 3.2) -/"),
+            format!("{may}; {rest}")
+        );
+        assert_eq!(
+            waits(library, "/-- RFC 9999, 3 to 3.2; \"Receivers MAY refuse others\" -/ /-- RFC 9999, 3.1 -/"),
+            format!("{must}; {rest}")
+        );
+        let mut tree = Tree::default();
+        tree.read_decisions("063-cryptography", "### DEC-3 — What is left out\n- Names (RFC 9999, 3.2)\n");
+        let excluded = read(&tree).into_iter().filter_map(|unit| Some((unit.unit, unit.excluded?)));
+        assert_eq!(excluded.collect::<Vec<_>>(), [("3.2".to_string(), "spec 063 DEC-3".to_string())]);
+        let test = waits(
+            "subprojects/crypto/lean/Crypto/Test/Keys.lean",
+            "/-- RFC 9999, 3.1, 3.2 and 4.1, erratum 17 -/",
+        );
+        assert!(test.contains("3.1: steps; 3.2: a definition in words") && !test.contains("4.1"), "{test}");
+    }
+}

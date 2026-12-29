@@ -1,0 +1,135 @@
+#![forbid(unsafe_code)]
+//! Reads RFCs (spec 004 FR25): their sections without the pages, and which of them the libraries have.
+
+mod errata;
+pub mod notation;
+pub mod pages;
+pub mod references;
+pub mod sections;
+mod units;
+
+use std::path::{Path, PathBuf};
+
+use ::units::citations::without_version;
+use ::units::{Tree, Unit};
+use anyhow::{Context as _, Result, ensure};
+
+pub use errata::Erratum;
+pub use sections::{Number, Rfc, Section};
+
+use crate::units::Text;
+
+/// The units of the RFCs among these inputs, by what the tree at `root` has of them. One of the inputs has to be the list of
+/// errata.
+pub fn coverage(root: &Path, inputs: &[(String, PathBuf)]) -> Result<Vec<Unit>> {
+    let list = inputs.iter().find(|(name, _)| name == errata::INPUT);
+    let (_, directory) =
+        list.with_context(|| format!("no `--input {}=…`: errata are units too", errata::INPUT))?;
+    let errata = errata::read(directory)?;
+    let tree = Tree::read(root)?;
+    let mut found = Vec::new();
+    for (name, directory) in inputs.iter().filter(|(name, _)| name != errata::INPUT) {
+        let (text, cited) = text(name, directory)?;
+        let rfc = Rfc::read(&text);
+        let missing: Vec<&str> = rfc.missing.iter().map(|entry| entry.title.as_str()).collect();
+        ensure!(missing.is_empty(), "{name}: the table of contents has what the text has not: {missing:?}");
+        ensure!(rfc.sections.iter().any(|section| section.number.is_some()), "{name} has no sections");
+        found.extend(units::units(&Text { name, cited: &cited, text: &text }, &errata, &tree));
+    }
+    Ok(found)
+}
+
+/// An RFC, or a draft, and the name that comments cite it by. Some old ones have letters that are not UTF-8.
+fn text(name: &str, directory: &Path) -> Result<(String, String)> {
+    let is_rfc = name.strip_prefix("rfc").is_some_and(|number| number.bytes().all(|b| b.is_ascii_digit()));
+    let path = directory.join(if is_rfc { format!("{name}.txt") } else { DRAFT.to_string() });
+    let bytes = std::fs::read(&path)
+        .with_context(|| format!("reading {}: is {name} an RFC or a draft?", path.display()))?;
+    let text = String::from_utf8_lossy(&bytes).into_owned();
+    if is_rfc {
+        return Ok((text, name.to_string()));
+    }
+    // Its first page has its name in a line of its own.
+    let own =
+        text.lines().take(40).map(str::trim).find(|line| line.starts_with("draft-") && !line.contains(' '));
+    let own = without_version(own.with_context(|| format!("{name}: no name of a draft on its first page"))?)
+        .to_string();
+    Ok((text, own))
+}
+
+/// The file of an input that is a draft.
+const DRAFT: &str = "draft.txt";
+
+#[cfg(test)]
+mod tests {
+    use versions::{DEFAULT_SET, Versions};
+
+    use super::*;
+
+    /// The words in capitals that bind, in a text.
+    fn binding(text: &str) -> usize {
+        const WORDS: [&str; 7] = ["MUST", "SHALL", "REQUIRED", "SHOULD", "RECOMMENDED", "MAY", "OPTIONAL"];
+        text.split(|c: char| !c.is_alphanumeric()).filter(|word| WORDS.contains(word)).count()
+    }
+
+    /// The sections that a text itself refers to, and that are not there; and how many it refers to.
+    fn own_references(rfc: &Rfc) -> (Vec<String>, usize) {
+        let labels = references::References::of(rfc).labels;
+        let own = rfc.sections.iter().flat_map(|section| &section.paragraphs).flat_map(|paragraph| {
+            let places = ::units::citations::references(&paragraph.text(), "own", &labels).into_iter();
+            places.filter(|place| place.text == "own").filter_map(|place| place.section)
+        });
+        let own: Vec<String> = own.collect();
+        (own.iter().filter(|section| rfc.section(section).is_none()).cloned().collect(), own.len())
+    }
+
+    /// spec 004 FR25: of every RFC and draft that is pinned and here, each section of its table of contents is found, and each word
+    /// that binds is in some section, or before the first one. What stands at the margin with a number like `5.1` is a section, and
+    /// so is what the text refers to, but for a few places where it means another text.
+    #[test]
+    fn nothing_of_a_pinned_text_is_lost() {
+        let versions = Versions::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")).unwrap();
+        let mut wrong = Vec::new();
+        let set = versions.set(DEFAULT_SET).unwrap();
+        let is_one = |name: &str, pin: &versions::Version| {
+            pin.files.contains_key(DRAFT)
+                || name.starts_with("rfc") && pin.files.contains_key(&format!("{name}.txt"))
+        };
+        for (name, ..) in set.picks().filter(|(name, _, pin)| is_one(name, pin)) {
+            // What is not fetched can't be looked at.
+            let Ok(directory) = set.directory(name) else { continue };
+            let (text, _) = text(name, &directory).unwrap();
+            let rfc = Rfc::read(&text);
+            wrong.extend(rfc.missing.iter().map(|entry| format!("{name}: no section `{}`", entry.title)));
+            let paragraphs = rfc.sections.iter().flat_map(|section| &section.paragraphs).chain(&rfc.front);
+            let there: usize = paragraphs.map(|paragraph| binding(&paragraph.text())).sum();
+            // A title with such a word: `2.  MUST`. The table of contents has it too.
+            let titles: usize = rfc.sections.iter().map(|section| binding(&section.title)).sum();
+            let all: usize = pages::lines(&text).iter().map(|line| binding(line)).sum();
+            let lines = pages::lines(&text);
+            let apart = lines.windows(2).filter(|two| two[0].is_empty()).map(|two| two[1].as_str());
+            for (number, title) in apart.filter_map(|line| line.split_once(' ')) {
+                let is_number = number.starts_with(|c: char| c.is_ascii_digit())
+                    && number.trim_end_matches('.').contains('.')
+                    && Number::parse(number.trim_end_matches('.')).is_some();
+                let has_words = title.trim_start().starts_with(char::is_alphabetic);
+                if is_number && has_words && rfc.section(number.trim_end_matches('.')).is_none() {
+                    wrong.push(format!("{name}: no section `{number} {}`", title.trim_start()));
+                }
+            }
+            // What such a text says of the annexes of others, and the modules that it takes out of them.
+            const OF_OTHERS: [&str; 2] = ["rfc3551", "rfc5911"];
+            let (lost, own) = own_references(&rfc);
+            if lost.len() > 6 && lost.len() * 4 > own && !OF_OTHERS.contains(&name) {
+                wrong.push(format!(
+                    "{name} refers to {} of its own sections that are not there: {lost:?}",
+                    lost.len()
+                ));
+            }
+            if all > there + 2 * titles {
+                wrong.push(format!("{name}: {} of {all} words that bind are in no section", all - there));
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+}

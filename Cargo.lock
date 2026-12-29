@@ -309,6 +309,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rfc-text"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "flate2",
+ "serde",
+ "serde_json",
+ "units",
+ "versions",
+]
+
+[[package]]
 name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"

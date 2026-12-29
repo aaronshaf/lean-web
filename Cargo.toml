@@ -15,6 +15,7 @@ publish = false
 [workspace.dependencies]
 anyhow = "1"
 conformance = { path = "crates/conformance" }
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 notation = { path = "crates/notation" }
 numbers = { path = "crates/numbers" }
 serde = { version = "1", features = ["derive"] }
