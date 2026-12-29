@@ -11,6 +11,10 @@ publish.workspace = true
 runner = "lean-web-unicode"
 inputs = ["unicode", "unicode-xml"]
 
+[package.metadata.suites.normalization]
+runner = "lean-web-unicode"
+inputs = ["unicode"]
+
 [dependencies]
 anyhow.workspace = true
 conformance.workspace = true

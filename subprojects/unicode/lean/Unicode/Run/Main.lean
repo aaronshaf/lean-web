@@ -1,5 +1,6 @@
 import Protocol.Batch
 import Unicode.Database
+import Unicode.Normalization.Forms
 
 /-!
 # The program for the suites (spec 061 FR17)
@@ -13,7 +14,9 @@ is asked. Values are written as the files of the Character Database write them:
 * `collation`, `emoji` and `variations`, each with `"strings"`: `{"of": […], "strings": […], "count": …}`: what every code point has by
   itself, then each of the strings, and how many strings are in the tree;
 * `names`: every property with its names, and those of its values;
-* `lists`: what the other files say that is about a few characters.
+* `lists`: what the other files say that is about a few characters;
+* `normalize`, with `"texts"`: `{"texts": [[…], …]}`: of each text its NFC, NFD, NFKC and NFKD;
+* `changed`: `{"changed": […]}`: every code point that one of these forms changes.
 -/
 
 namespace Unicode.Run
@@ -118,12 +121,24 @@ def ofNames : Json :=
   let line (names : List String) : Json := .str ("; ".intercalate names)
   .obj [("of", .arr (properties.map fun p => .arr [line p.names, .arr ((p.values.filter (!·.isEmpty)).map line)]))]
 
+/-- The forms in the order of the columns of `NormalizationTest.txt`. -/
+def forms : List Form := [.nfc, .nfd, .nfkc, .nfkd]
+
+def ofTexts (db : Database) (texts : List (List Nat)) : Json :=
+  let all (text : List Nat) : Json := .arr (forms.map fun form => .arr ((db.normalize form text).map fun (c : Nat) => .num c))
+  .obj [("texts", .arr (texts.map all))]
+
+/-- The code points below `n` that some form changes, before those in `found`. -/
+def changedBelow (db : Database) : (n : Nat) → (found : List Json) → List Json
+  | 0, found => found
+  | n + 1, found => changedBelow db n (if forms.all fun form => db.normalize form [n] = [n] then found else .num n :: found)
+
 /-- The answer to a request. -/
 def respond (request : Json) : Except String (IO Json) := do
   let version ← request.get "version" Json.str?
   let some db := edition? version | .error s!"no version {version}"
-  let strings : Except String (List (List Nat)) := do
-    (← request.get "strings" Json.arr?).mapM fun string => match string.arr?.bind (·.mapM Json.nat?) with
+  let strings (name : String := "strings") : Except String (List (List Nat)) := do
+    (← request.get name Json.arr?).mapM fun string => match string.arr?.bind (·.mapM Json.nat?) with
       | some string => .ok string
       | none => .error "a string is a list of numbers"
   match ← request.get "ask" Json.str? with
@@ -143,6 +158,8 @@ def respond (request : Json) : Except String (IO Json) := do
       | _ => none
     return pure (ofStrings own db.variations.toList.length (← strings))
   | "lists" => pure (pure (ofLists db))
+  | "normalize" => return pure (ofTexts db (← strings "texts"))
+  | "changed" => pure (pure (.obj [("changed", .arr (changedBelow db codePoints []))]))
   | other => return pure (Protocol.unsupported other)
 
 end Unicode.Run

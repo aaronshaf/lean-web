@@ -723,7 +723,7 @@ license = "W3C Software and Document License for document/; Apache-2.0 for test/
 
 [unicode]
 title = "The Unicode Character Database, and the data of UTS #10 (collation), UTS #46 (domains) and UTS #51 (emoji)"
-used-by = ["gen", "conformance unicode/database"]
+used-by = ["gen", "conformance unicode/database", "conformance unicode/normalization"]
 latest = { page = "https://www.unicode.org/Public/UCD/latest/ReadMe.txt", pattern = "for version {version} of the" }
 
 # What the engines have today, and test262 with them: the version of the profiles (versions.toml).

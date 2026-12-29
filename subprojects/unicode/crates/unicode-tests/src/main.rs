@@ -5,10 +5,11 @@
 
 mod database;
 mod files;
+mod normalization;
 mod xml;
 
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    conformance::main(&[&database::Database])
+    conformance::main(&[&database::Database, &normalization::Normalization])
 }
