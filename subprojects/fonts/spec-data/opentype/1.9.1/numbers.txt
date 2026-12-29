@@ -691,32 +691,32 @@ stat | Flags
 tt_instructions | period
   0 | period = gridPeriod/2
   1 | period = gridPeriod
-  2 | period = gridPeriod &ast; 2
+  2 | period = gridPeriod * 2
   3 | Reserved
 
 tt_instructions | phase
   0 | phase = 0
   1 | phase = period/4
   2 | phase = period/2
-  3 | phase = gridPeriod &ast; 3/4
+  3 | phase = gridPeriod * 3/4
 
 tt_instructions | threshold
   0 | threshold = period -1
-  1 | threshold = -3/8 &ast; period
-  2 | threshold = -2/8 &ast; period
-  3 | threshold = -1/8 &ast; period
-  4 | threshold = 0/8 &ast; period
-  5 | threshold = 1/8 &ast; period
-  6 | threshold = 2/8 &ast; period
-  7 | threshold =3/8 &ast; period
-  8 | threshold = 4/8 &ast; period
-  9 | threshold = 5/8 &ast; period
-  10 | threshold = 6/8 &ast; period
-  11 | threshold = 7/8 &ast; period
-  12 | threshold = 8/8 &ast; period
-  13 | threshold = 9/8 &ast; period
-  14 | threshold = 10/8 &ast; period
-  15 | threshold = 11/8 &ast; period
+  1 | threshold = -3/8 * period
+  2 | threshold = -2/8 * period
+  3 | threshold = -1/8 * period
+  4 | threshold = 0/8 * period
+  5 | threshold = 1/8 * period
+  6 | threshold = 2/8 * period
+  7 | threshold =3/8 * period
+  8 | threshold = 4/8 * period
+  9 | threshold = 5/8 * period
+  10 | threshold = 6/8 * period
+  11 | threshold = 7/8 * period
+  12 | threshold = 8/8 * period
+  13 | threshold = 9/8 * period
+  14 | threshold = 10/8 * period
+  15 | threshold = 11/8 * period
 
 tt_instructions | For example
   0x0000 | No dropout control is invoked

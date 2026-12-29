@@ -345,13 +345,13 @@ fn section(
     }
     for block in &section.blocks {
         match block {
-            Block::Text(text) => passage.push(text, Form::Prose),
-            Block::Step(text) => {
-                passage.push(text, Form::Prose);
+            Block::Text(words) => passage.push(&words.text(), Form::Prose),
+            Block::Step(words) => {
+                passage.push(&words.text(), Form::Prose);
                 constructs.insert(Construct::Steps);
             }
-            Block::Code(text) => {
-                passage.push(text, Form::Code);
+            Block::Code { lines, .. } => {
+                passage.push(&lines.join("\n"), Form::Code);
                 constructs.insert(Construct::Code);
             }
             Block::Table(at) if !is_own.contains(at) => {
@@ -367,7 +367,7 @@ fn section(
                     () => Construct::Table,
                 });
             }
-            Block::Table(_) | Block::Figure => {}
+            Block::Table(_) | Block::Heading(_) | Block::Caption(_) | Block::Figure(_) | Block::Empty(_) => {}
         }
     }
     if passage.is_empty() {
@@ -447,7 +447,7 @@ impl Names {
                 }
                 let is_unit = section.blocks.iter().any(|block| match block {
                     Block::Table(at) => !units.contains_key(at),
-                    block => *block != Block::Figure,
+                    block => matches!(block, Block::Text(_) | Block::Step(_) | Block::Code { .. }),
                 });
                 let inside = section.blocks.iter().filter_map(|block| match block {
                     Block::Table(at) => units.get(at).cloned(),

@@ -145,18 +145,18 @@ mod tests {
     use super::*;
 
     const PAGE: &str = "# aaaa\n\n*Header, version 1.0*\n\n| Type | Name | Description |\n|---|---|---|\n\
-        | uint16 | majorVersion | |\n| uint16 | minorVersion | |\n| uint16 | setCount | |\n\
+        | uint16 | majorVersion |  |\n| uint16 | minorVersion |  |\n| uint16 | setCount |  |\n\
         | Offset16 | setOffsets[setCount] | Offsets to Set tables, from beginning of aaaa table. |\n\n\
         *Header, version 1.1*\n\n| Type | Name | Description |\n|---|---|---|\n\
-        | uint16 | majorVersion | |\n| uint16 | minorVersion | |\n| uint16 | setCount | |\n\
+        | uint16 | majorVersion |  |\n| uint16 | minorVersion |  |\n| uint16 | setCount |  |\n\
         | Offset16 | setOffsets[setCount] | Offsets to Set tables, from beginning of aaaa table. |\n\
         | Offset32 | dataOffset | Offset to the data, from beginning of aaaa table (may be NULL). |\n\n\
-        *SetFormat1 table*\n\n| Type | Name | Description |\n|---|---|---|\n| uint16 | format | |\n\
-        | EntryRecord | entries[count] | |\n\n\
-        *SetFormat2 table*\n\n| Type | Name | Description |\n|---|---|---|\n| uint16 | format | |\n| Tag | (reserved) | |\n\n\
-        *EntryRecord*\n\n| Type | Name | Description |\n|---|---|---|\n| uint16 | flags | |\n\
+        *SetFormat1 table*\n\n| Type | Name | Description |\n|---|---|---|\n| uint16 | format |  |\n\
+        | EntryRecord | entries[count] |  |\n\n\
+        *SetFormat2 table*\n\n| Type | Name | Description |\n|---|---|---|\n| uint16 | format |  |\n| Tag | (reserved) |  |\n\n\
+        *EntryRecord*\n\n| Type | Name | Description |\n|---|---|---|\n| uint16 | flags |  |\n\
         | Offset16 | entryOffset | Offset to Entry table, from beginning of the Set table. |\n\n\
-        *Entry table*\n\n| Type | Name | Description |\n|---|---|---|\n| uint8 | end | |\n\n\
+        *Entry table*\n\n| Type | Name | Description |\n|---|---|---|\n| uint8 | end |  |\n\n\
         ## Flags\n\n| Mask | Name |\n|---|---|\n| 0x01 | Is wide |\n| 0xFE | Reserved |\n";
 
     const SAID: &str = "module Aaaa in Fonts.Aaaa\n> # A table\nwords \"data\" = \"data\"\n\n\

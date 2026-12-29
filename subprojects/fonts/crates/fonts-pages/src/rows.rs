@@ -43,8 +43,10 @@ const MEANINGS: [&str; 14] = [
 /// same, and what they stand for, in the words of the first sentence.
 pub fn values(page: &Page) -> Named<(i64, i64, String)> {
     let mut found = Named::default();
-    // An example says where each of its numbers is, and `fonts/examples` compares it.
-    let is_example = |table: &Table| table.columns.first().is_some_and(|column| column == PLACES);
+    // An example says where each of its numbers is, by the bytes, which `fonts/examples` compares, or by the number of an entry.
+    let is_example = |table: &Table| {
+        table.columns.first().is_some_and(|column| [PLACES, "Entry #"].contains(&column.as_str()))
+    };
     for (at, table) in page.tables.iter().enumerate().filter(|(_, table)| !is_example(table)) {
         let rows = unnamed(table).or_else(|| named(table)).filter(|rows| !rows.is_empty());
         if let Some(rows) = rows {
@@ -150,10 +152,10 @@ mod tests {
             | Type | Name | Description |\n| --- | --- | --- |\n| uint16 | majorVersion | Set to 1. |\n\
             | Offset16*or*Offset32 | offsets\u{200b}[*count*\\+1] ^a^ | see [loca](loca) |\n\n\
             ## Records\n\n*TableRecord:*\n\n| Type | Name | Description |\n|---|---|---|\n| Tag | tag | a \\| b |\n\n\
-            Another one:\n\n| Type | Field | Description |\n| :--- | --- | --- |\n| uint8 | flags | |\n\n\
+            Another one:\n\n| Type | Field | Description |\n| :--- | --- | --- |\n| uint8 | flags |  |\n\n\
             *TableRecord:*\n\n| Type | Name | Description |\n|---|---|---|\n| Tag | tag | again |\n\n\
             *TableRecord*\n\n| Type | Name |\n|---|---|\n| Tag | other |\n\n\
-            | Mask | Name | Description |\n|---|---|---|\n| 0x01 | BOLD | |\n",
+            | Mask | Name | Description |\n|---|---|---|\n| 0x01 | BOLD |  |\n",
         );
         let row = |a: &str, b: &str| (a.to_string(), b.to_string());
         let found: Vec<_> = structures(&page).0.into_iter().map(|table| (table.name, table.rows)).collect();
@@ -176,18 +178,19 @@ mod tests {
     #[test]
     fn a_page_gives_its_values() {
         let page = page(
-            "# x\n\n## A\n\n| Mask | Name | Description |\n|---|---|---|\n| 0x00E0 | reserved | |\n\n\
+            "# x\n\n## A\n\n| Mask | Name | Description |\n|---|---|---|\n| 0x00E0 | reserved |  |\n\n\
             ## B\n\n| Value | Name |\n|---|---|\n|  | Modes |\n| 11 | ELEVEN |\n\n\
             ## C\n\n| Platform ID | Encoding ID | Description |\n|---|---|---|\n| 3 | 10 | full |\n\n\
             ## D\n\n| Class | Description |\n|---|---|\n| C | Consonant |\n\n\
             ## E\n\n| Bits | Mask | Description |\n|---|---|---|\n| 0 – 3 | 0x000F | Usage 1.0. Of all. |\n\n\
             ## F\n\n| Bit | Description |\n|---|---|\n| 7 | Seven. |\n| 8-15 | More |\n\n\
-            ## G\n\n| ID | Meaning | ID | Meaning |\n|---|---|---|---|\n| 0 | a | 2 | c |\n| 1 | b | | |\n\n\
+            ## G\n\n| ID | Meaning | ID | Meaning |\n|---|---|---|---|\n| 0 | a | 2 | c |\n| 1 | b |  |  |\n\n\
             ## H\n\n| -2 | Thin |\n|---|---|\n| 0 | Book, etc. |\n| 3 – 9 | Bold |\n\n\
             ## I\n\n| R | Text |\n|---|---|\n| 1 | One |\n\n\
             ## J\n\n| Offset/length | Value | Name |\n|---|---|---|\n| 0/4 | 7 | version |\n\n\
             ## K\n\n| Hex | Dec | Name |\n|---|---|---|\n| 0x11 | 17 | a |\n| 0x0c24 | 12,36 | b |\n| 0x0c 0x23 | 12 35 | c |\n\n\
-            ## L\n\n| Hex | Dec | Name |\n|---|---|---|\n| 0x11 | 18 | a |\n",
+            ## L\n\n| Hex | Dec | Name |\n|---|---|---|\n| 0x11 | 18 | a |\n\n\
+            ## M\n\n| Entry # | Value | Description |\n|---|---|---|\n| 0 | 1082 | a height |\n",
         );
         let rows = |rows: &[(i64, i64, &str)]| -> Vec<(i64, i64, String)> {
             rows.iter().map(|(first, last, name)| (*first, *last, name.to_string())).collect()

@@ -1,15 +1,24 @@
 #![forbid(unsafe_code)]
 //! The pages of the OpenType specification, `external/opentype/<version>/`, read for their sections and their tables. The pages are not in
 //! the repository: `fonts-tables take` writes the rows of their tables into `spec-data/`, and the suites read the pages each time.
+//!
+//! A page is read whole. What is made of it here is printed back and compared with the file each time, so nothing of a page is lost on
+//! the way, no line and no cell. What a reader does not see of the words, `Line::text` leaves out.
 
+mod line;
 mod rows;
+mod table;
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
 use anyhow::{Context as _, Result, ensure};
 
+pub use line::Line;
 pub use rows::{descriptions, digits, structures, values};
+pub use table::{PLACES, Table};
+
+use table::Row;
 
 /// A page, by the name of its file.
 pub struct Page {
@@ -18,9 +27,14 @@ pub struct Page {
     pub title: String,
     pub sections: Vec<Section>,
     pub tables: Vec<Table>,
+    /// The lines between `---` that say where the page is from.
+    header: String,
+    /// What each line after these ends with: `\r\n` or `\n`, and the last one with nothing.
+    ends: Vec<&'static str>,
 }
 
 /// What stands between two headings of a page.
+#[derive(Default)]
 pub struct Section {
     /// Its address in the page, as links have it: nothing for what stands before the first heading.
     pub address: String,
@@ -32,32 +46,44 @@ pub struct Section {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Block {
+    /// The heading of the section, or of the page.
+    Heading(Paragraph),
     /// A paragraph, or an item of a list.
-    Text(String),
+    Text(Paragraph),
     /// An item of a list with numbers.
-    Step(String),
-    Code(String),
-    Figure,
-    /// A table, by its number on the page.
+    Step(Paragraph),
+    /// Lines of code, between the two that say so. At the end of a page the second one can be missing.
+    Code {
+        start: String,
+        lines: Vec<String>,
+        end: Option<String>,
+    },
+    Figure(Paragraph),
+    /// The line in italics that says what the table after it is.
+    Caption(Paragraph),
+    /// A table, by its number on the page. One that stands in a cell comes after the one with the cell.
     Table(usize),
+    /// A line without words, with the spaces that it has.
+    Empty(String),
 }
 
-/// A table of a page.
-pub struct Table {
-    /// The line in italics before the table, or without one the heading it stands under: nothing for the title of the
-    /// page.
-    pub caption: String,
-    pub columns: Vec<String>,
-    pub rows: Vec<Vec<String>>,
+/// The words of a line, and what stands before and after them: `- ` for an item of a list, `3. ` for one with a number, `## ` for a
+/// heading, `> ` for a note, and spaces.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Paragraph {
+    before: String,
+    words: Line,
+    after: String,
 }
 
-/// The first column of an example that says where its numbers are, `4/2`, and not what bytes they have.
-pub const PLACES: &str = "Offset/length";
+impl Paragraph {
+    /// What is seen of the words.
+    pub fn text(&self) -> String {
+        self.words.text()
+    }
 
-impl Table {
-    /// Where a column is, by one of its names.
-    pub fn column(&self, names: &[&str]) -> Option<usize> {
-        names.iter().find_map(|name| self.columns.iter().position(|column| column == name))
+    fn line(&self) -> String {
+        format!("{}{}{}", self.before, self.words, self.after)
     }
 }
 
@@ -71,7 +97,9 @@ pub fn pages(directory: &Path) -> Result<Vec<Page>> {
             continue;
         };
         let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-        pages.push(page(&name.to_string_lossy(), &text));
+        let page = page(&name.to_string_lossy(), &text);
+        page.is(&text).with_context(|| format!("{} is not read as it is", path.display()))?;
+        pages.push(page);
     }
     pages.sort_by(|a, b| a.name.cmp(&b.name));
     ensure!(!pages.is_empty(), "no pages in {}", directory.display());
@@ -83,98 +111,195 @@ pub fn version(directory: &Path) -> Result<String> {
     Ok(directory.file_name().context("a version has a name")?.to_string_lossy().into_owned())
 }
 
+impl Page {
+    /// The page printed from what is known of it here.
+    pub fn text(&self) -> String {
+        let lines = self.sections.iter().flat_map(|section| &section.blocks).flat_map(|block| match block {
+            Block::Heading(line)
+            | Block::Text(line)
+            | Block::Step(line)
+            | Block::Figure(line)
+            | Block::Caption(line) => vec![line.line()],
+            Block::Code { start, lines, end } => {
+                [start].into_iter().chain(lines).chain(end).cloned().collect()
+            }
+            Block::Table(at) if self.tables[*at].is_inside => Vec::new(),
+            Block::Table(at) => self.tables[*at].lines().collect(),
+            Block::Empty(spaces) => vec![spaces.clone()],
+        });
+        // A line more than there are would be seen, too.
+        let ends = self.ends.iter().copied().chain(std::iter::repeat("\n"));
+        lines.zip(ends).fold(self.header.clone(), |text, (line, end)| text + &line + end)
+    }
+
+    /// Whether this is all of a page, and exactly as it is there.
+    fn is(&self, text: &str) -> Result<()> {
+        let printed = self.text();
+        let (mut own, mut theirs) = (printed.split_inclusive('\n'), text.split_inclusive('\n'));
+        for number in 1.. {
+            let lines = (own.next(), theirs.next());
+            ensure!(lines.0 == lines.1, "line {number} is {:?}, and printed {:?}", lines.1, lines.0);
+            if lines.0.is_none() {
+                break;
+            }
+        }
+        Ok(())
+    }
+}
+
 /// A page from its Markdown.
 pub fn page(name: &str, text: &str) -> Page {
-    let mut lines: Vec<String> = Vec::new();
-    let mut is_code = false;
-    for line in without_header(text).lines() {
-        is_code ^= line.trim_start().starts_with("```");
-        match is_code {
-            true => lines.push(line.to_string()),
-            false => lines.extend(unfold(line)),
-        }
-    }
-    let section = |address: String, title: String| Section { address, title, blocks: vec![], links: vec![] };
+    let (header, text) = without_header(text);
+    let (lines, ends): (Vec<&str>, Vec<_>) = text.split_inclusive('\n').map(without_end).unzip();
     let mut page = Page {
         name: name.to_string(),
         title: String::new(),
-        sections: vec![section(String::new(), String::new())],
+        sections: vec![Section::default()],
         tables: Vec::new(),
+        header: header.to_string(),
+        ends,
     };
     let mut addresses: BTreeMap<String, usize> = BTreeMap::new();
-    let mut caption = String::new();
+    // Where a line in italics stands that a table can follow.
+    let mut caption: Option<usize> = None;
     let mut i = 0;
     while i < lines.len() {
-        let line = &lines[i];
+        let line = lines[i];
         i += 1;
         let own = page.sections.last_mut().expect("there is one from the start");
-        let marks = line.bytes().take_while(|byte| *byte == b'#').count();
-        // A caption that no table follows is a paragraph.
-        let is_table = line.starts_with('|') && lines.get(i).is_some_and(|next| is_rule(next));
-        if !is_table && !line.is_empty() && !caption.is_empty() {
-            own.blocks.push(Block::Text(std::mem::take(&mut caption)));
+        if line.trim().is_empty() {
+            own.blocks.push(Block::Empty(line.to_string()));
+            continue;
         }
-        if marks > 0 && line[marks..].starts_with(' ') {
-            let title = plain(line[marks..].trim());
-            let address = address(line[marks..].trim());
-            let times = addresses.entry(address.clone()).or_default();
-            let address = if *times == 0 { address } else { format!("{address}-{times}") };
-            *times += 1;
-            match page.title.is_empty() && marks == 1 {
-                true => page.title = title,
-                false => page.sections.push(section(address, title)),
+        let after_words = after_words(line).filter(|_| lines.get(i).is_some_and(|next| Row::is_rule(next)));
+        let start = after_words.map_or(0, |(words, _)| words.len());
+        let rows: Vec<Row> =
+            std::iter::once(&line[start..]).chain(lines[i..].iter().copied()).map_while(Row::read).collect();
+        // A caption that no table follows is a paragraph.
+        let said = caption.take();
+        if let Some(at) = said.filter(|_| rows.is_empty())
+            && let Block::Caption(words) = own.blocks[at].clone()
+        {
+            own.blocks[at] = Block::Text(words);
+        }
+        if !rows.is_empty() {
+            i += rows.len() - 1;
+            let caption = said.and_then(|at| match &own.blocks[at] {
+                Block::Caption(words) => words.words.italic(),
+                _ => None,
+            });
+            let table = Table::new(caption.unwrap_or_else(|| own.title.clone()), rows);
+            let table = match after_words {
+                Some((words, _)) => table.after(Line::read(words)),
+                None => table,
+            };
+            let inside = table.inside();
+            for table in std::iter::once(table).chain(inside) {
+                own.blocks.push(Block::Table(page.tables.len()));
+                own.links.extend(table.links());
+                page.tables.push(table);
             }
         } else if line.trim_start().starts_with("```") {
             let start = i;
             i += lines[start..].iter().take_while(|line| !line.trim_start().starts_with("```")).count();
-            own.blocks.push(Block::Code(lines[start..i].join("\n")));
+            let code = lines[start..i].iter().map(|line| line.to_string()).collect();
+            let end = lines.get(i).map(|line| line.to_string());
+            own.blocks.push(Block::Code { start: line.to_string(), lines: code, end });
             i += 1;
-        } else if is_table {
-            let start = i + 1;
-            i = start + lines[start..].iter().take_while(|line| line.starts_with('|')).count();
-            own.blocks.push(Block::Table(page.tables.len()));
-            own.links.extend(lines[start..i].iter().flat_map(|line| links(line)));
-            page.tables.push(Table {
-                caption: if caption.is_empty() { own.title.clone() } else { std::mem::take(&mut caption) },
-                columns: cells(line),
-                rows: lines[start..i].iter().map(|line| cells(line)).collect(),
-            });
-        } else if line.starts_with("![") {
-            own.blocks.push(Block::Figure);
         } else {
-            own.links.extend(links(line));
-            let line = line.trim_start_matches('>').trim_start();
-            // `*Header*` or `*Header:*`
-            let italic =
-                line.strip_prefix('*').and_then(|l| l.strip_suffix('*')).filter(|l| !l.contains('*'));
-            match (italic, step(line)) {
-                (Some(words), _) => caption = plain(words.trim_end_matches(':')),
-                (None, Some(words)) => own.blocks.push(Block::Step(plain(words))),
-                (None, None) if line.is_empty() => {}
-                (None, None) => own.blocks.push(Block::Text(plain(line.trim_start_matches("- ")))),
+            let (kind, paragraph) = paragraph(line);
+            own.links.extend(paragraph.words.links());
+            match kind {
+                Kind::Heading(marks) => {
+                    let title = paragraph.text();
+                    if page.title.is_empty() && marks == 1 {
+                        page.title = title;
+                        own.blocks.push(Block::Heading(paragraph));
+                        continue;
+                    }
+                    let address = address(&title);
+                    let times = addresses.entry(address.clone()).or_default();
+                    let address = if *times == 0 { address } else { format!("{address}-{times}") };
+                    *times += 1;
+                    let blocks = vec![Block::Heading(paragraph)];
+                    page.sections.push(Section { address, title, blocks, links: Vec::new() });
+                }
+                Kind::Step => own.blocks.push(Block::Step(paragraph)),
+                Kind::Text if paragraph.words.is_figure() => own.blocks.push(Block::Figure(paragraph)),
+                Kind::Text if paragraph.words.italic().is_some() => {
+                    caption = Some(own.blocks.len());
+                    own.blocks.push(Block::Caption(paragraph));
+                }
+                Kind::Text => own.blocks.push(Block::Text(paragraph)),
             }
         }
     }
-    if !caption.is_empty() {
-        page.sections.last_mut().expect("there is one from the start").blocks.push(Block::Text(caption));
+    let own = page.sections.last_mut().expect("there is one from the start");
+    if let Some(at) = caption
+        && let Block::Caption(words) = own.blocks[at].clone()
+    {
+        own.blocks[at] = Block::Text(words);
     }
     page
 }
 
-/// The text without the lines about the page that stand between `---`.
-fn without_header(text: &str) -> &str {
-    text.strip_prefix("---\n").and_then(|rest| rest.split_once("\n---\n")).map_or(text, |(_, page)| page)
+/// The words that stand before a table in its first line, and that line of the table: `Figure 1| Address | Value |`.
+fn after_words(line: &str) -> Option<(&str, &str)> {
+    let start = line.find("| ").filter(|start| *start > 0 && line.ends_with(" |"))?;
+    Some(line.split_at(start))
 }
 
-/// What an item of a list with numbers says: `3. Apply …`
-fn step(line: &str) -> Option<&str> {
-    let digits = line.bytes().take_while(u8::is_ascii_digit).count();
-    line[digits..].strip_prefix(". ").filter(|_| digits > 0)
+/// A line without its end, and that.
+fn without_end(line: &str) -> (&str, &'static str) {
+    let ends = ["\r\n", "\n"];
+    ends.into_iter().find_map(|end| Some((line.strip_suffix(end)?, end))).unwrap_or((line, ""))
 }
 
-/// The address that a heading has.
+/// The lines about the page that stand between `---`, and the page.
+fn without_header(text: &str) -> (&str, &str) {
+    let mut length = 0;
+    for (i, line) in text.split_inclusive('\n').enumerate() {
+        length += line.len();
+        match (i, line.trim_end() == "---") {
+            (0, false) => break,
+            (1.., true) => return text.split_at(length),
+            _ => {}
+        }
+    }
+    ("", text)
+}
+
+enum Kind {
+    /// With how many `#`.
+    Heading(usize),
+    /// `3. Apply …`
+    Step,
+    Text,
+}
+
+/// What a line of words is, and its words without the marks before them.
+fn paragraph(line: &str) -> (Kind, Paragraph) {
+    let end = line.trim_end();
+    let marks = end.bytes().take_while(|byte| *byte == b'#').count();
+    let (kind, start) = if marks > 0 && end[marks..].starts_with(' ') {
+        (Kind::Heading(marks), marks)
+    } else {
+        // `> ` stands before each line of a note.
+        let start = end.len() - end.trim_start_matches([' ', '>']).len();
+        let digits = end[start..].bytes().take_while(u8::is_ascii_digit).count();
+        match end[start + digits..].starts_with(". ") && digits > 0 {
+            true => (Kind::Step, start + digits + 1),
+            false => (Kind::Text, end.len() - end[start..].trim_start_matches("- ").len()),
+        }
+    };
+    let start = end.len() - end[start..].trim_start().len();
+    let words = Line::read(&end[start..]);
+    (kind, Paragraph { before: end[..start].to_string(), words, after: line[end.len()..].to_string() })
+}
+
+/// The address that a heading with these words has.
 pub fn address(heading: &str) -> String {
-    let kept = plain(heading).to_lowercase();
+    let kept = heading.to_lowercase();
     kept.chars()
         .filter_map(|c| match c {
             ' ' => Some('-'),
@@ -182,87 +307,6 @@ pub fn address(heading: &str) -> String {
             c => c.is_alphanumeric().then_some(c),
         })
         .collect()
-}
-
-/// Where the links of a line lead that stay in the specification, each with its words.
-fn links(line: &str) -> Vec<(String, String)> {
-    let mut found = Vec::new();
-    for (at, _) in line.match_indices("](") {
-        let Some((target, _)) = line[at + 2..].split_once(')') else { continue };
-        let is_picture = line[..at].rfind('[').is_some_and(|open| line[..open].ends_with('!'));
-        if is_picture || target.contains(['/', ':']) || target.is_empty() {
-            continue;
-        }
-        let words = line[..at].rsplit('[').next().unwrap_or_default();
-        found.push((target.to_string(), plain(words)));
-    }
-    found
-}
-
-/// A line as it is, or the lines of a row that has a table inside of a cell: that table comes first, and then the row.
-fn unfold(line: &str) -> Vec<String> {
-    let line = line.trim();
-    if !line.contains("<br>|") {
-        return vec![line.to_string()];
-    }
-    let mut lines = vec![String::new()];
-    let mut outside = String::new();
-    for part in line.split("<br>").map(str::trim) {
-        match part.starts_with('|') && !outside.is_empty() {
-            // The last row of the table inside has the end of the row outside.
-            true => lines.push(part.strip_suffix(" | |").map_or(part.to_string(), |row| format!("{row} |"))),
-            false => outside.push_str(part),
-        }
-    }
-    lines.extend([String::new(), format!("{outside} |")]);
-    lines
-}
-
-/// `|---|---|`
-fn is_rule(line: &str) -> bool {
-    line.starts_with('|')
-        && line.contains('-')
-        && line.bytes().all(|b| matches!(b, b'|' | b'-' | b':' | b' '))
-}
-
-/// The cells of a row of a table.
-fn cells(line: &str) -> Vec<String> {
-    let line = line.trim_matches('|').replace("\\|", "\u{1}");
-    line.split('|').map(|cell| plain(&cell.replace('\u{1}', "|"))).collect()
-}
-
-/// The text without emphasis, links, escapes and the letters of notes.
-fn plain(text: &str) -> String {
-    // The words between types are in italics, with or without space around them.
-    let text = text.replace("*or*", " or ").replace("*and*", " and ").replace("<br>", " ");
-    let mut out = String::new();
-    let mut rest = text.as_str();
-    while let Some(c) = rest.chars().next() {
-        rest = &rest[c.len_utf8()..];
-        match c {
-            // `\u{200b}` allows a break and is not seen.
-            '*' | '\u{200b}' => {}
-            // `^a^`
-            '^' => rest = rest.split_once('^').map_or("", |(_, after)| after),
-            '\\' => {
-                if let Some(next) = rest.chars().next() {
-                    out.push(next);
-                    rest = &rest[next.len_utf8()..];
-                }
-            }
-            // `[text](address)`; brackets without an address are the number of elements of an array
-            '[' => match rest.find("](").zip(rest.find(')')) {
-                Some((end, close)) if end < close && !rest[..end].contains(']') => {
-                    out.push_str(&plain(&rest[..end]));
-                    rest = &rest[close + 1..];
-                }
-                _ => out.push('['),
-            },
-            _ => out.push(c),
-        }
-    }
-    let out = out.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&").replace('\u{a0}', " ");
-    out.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// A caption as a part of a case's name.
@@ -340,13 +384,51 @@ mod tests {
                 table("", ["Type", "Name"], 1),
                 table("TableRecord", ["Type", "Name"], 1),
                 table("Records", ["Mask", "Name"], 1),
-                table("fsType", ["Format:", "uint16"], 0),
+                table("fsType", ["Format:", "uint16"], 2),
                 table("fsType", ["Bits", "Mask"], 2),
             ]
         );
         assert_eq!(page("head", text).tables[1].rows, [["Tag", "a | b"]]);
         assert_eq!(page("head", text).tables[2].rows, [["0x01", "BOLD_1"]]);
+        assert_eq!(page("head", text).tables[3].rows, [["Description:", "Flags:"], ["Comments:", "none"]]);
         assert_eq!(page("head", text).tables[4].rows, [["8", "0x0100"], ["9", "0x0200"]]);
+    }
+
+    /// spec 064 FR23: a page prints back byte by byte: its header, its line ends, its spaces, and each cell with all that it has.
+    #[test]
+    fn a_page_prints_back() {
+        let text = "---\ntitle: x\n---\n\n# head - A *table*  \r\n\r\n*Caption*\r\n\r\nNo table.\r\n\n> 1. A step\r\n> - An item \r\n\
+            ```c\r\n| a |\r\n\r\n```\r\n\r\n![A picture](images/x.png)\r\n\r\n| | |\r\n| X || Y | |a| | &lt;b |\r\n| -2 | b |\r\n\
+            | --- | --- |\r\n| :--- | ---: |\r\nFigure 1| Bits | Mask |\r\n| --- | --- |\r\n| 1 |  |\r\n\
+            | Text: | One<br>two<br><br>| Bits | Mask |<br>| --- | --- |<br>| 8 |  |<br>and more |\r\n| a |\r\n\r\n\
+            ```\r\nwithout an end";
+        for text in [text, &text[..text.len() - 20], "", "\n", "a", "---\n", "# a\n---\nb\n---\n"] {
+            assert_eq!(page("head", text).text(), text);
+            page("head", text).is(text).expect("a page is itself");
+        }
+        let tables = page("head", text).tables;
+        let captions: Vec<&str> = tables.iter().map(|table| table.caption.as_str()).collect();
+        assert_eq!(captions, ["", "Figure 1", "Figure 1"]);
+        assert_eq!(tables[0].columns, ["|"]);
+        assert_eq!(tables[0].rows, [vec!["X || Y", "|a|", "<b"], vec!["-2", "b"]]);
+        assert_eq!(tables[1].rows, [vec!["1", ""], vec!["Text:", "One two and more"], vec!["a"]]);
+        assert_eq!(tables[2].rows, [["8", ""]]);
+    }
+
+    /// spec 064 FR23: what is not as it is on the page is found, with its line.
+    #[test]
+    fn a_page_that_is_not_itself_is_found() {
+        let text = "# a\n\n| Type | Name |\n| --- | --- |\n| uint16 | *count* |\n";
+        for (other, says) in [
+            (text.replace("*count*", "count"), "line 5 is"),
+            (text.replace(" |\n", " |\r\n"), "line 3 is"),
+            (text.replace("| --- | --- |\n", ""), "line 4 is"),
+            (text.to_string() + "\n", "line 6 is"),
+            (text.trim_end().to_string(), "line 5 is"),
+        ] {
+            let said = page("a", &other).is(text).expect_err("another page").to_string();
+            assert!(said.starts_with(says), "{said}");
+        }
     }
 
     /// spec 064 FR23: two tables under one caption are two, unless they are the same.

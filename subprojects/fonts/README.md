@@ -6,7 +6,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 - [Spec 064](specs/064-fonts/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Fonts/` is its library, `Fonts`. It may import `Unicode`, `Compression` and `Raster`, and Lean's own library.
-- `spec-data/opentype/` has the rows of the tables on the pages of the OpenType specification, and `spec-data/cff/` those of Adobe's notes on CFF, each with their own terms ([Microsoft's](spec-data/opentype/1.9.1/LICENSE.md), [Adobe's](spec-data/cff/2003-12/LICENSE.md)). `crates/fonts-tables/` makes the structures of the library and the tables of the notes from them. `crates/fonts-pages/` reads the pages, `crates/fonts-check/` has the suites, and `tests/` what they are expected to do.
+- `spec-data/opentype/` has the rows of the tables on the pages of the OpenType specification, and `spec-data/cff/` those of Adobe's notes on CFF, each with their own terms ([Microsoft's](spec-data/opentype/1.9.1/LICENSE.md), [Adobe's](spec-data/cff/2003-12/LICENSE.md)). `crates/fonts-tables/` makes the structures of the library and the tables of the notes from them. `crates/fonts-pages/` reads the pages whole, and compares each with what it prints again from what it has read. `crates/fonts-check/` has the suites, and `tests/` what they are expected to do.
 
 ## What there is
 

@@ -615,7 +615,7 @@ mod tests {
     use fonts_pages::page;
 
     const PAGE: &str = "# gsub\n\n*LigatureSet table: all of a glyph*\n\n| Type | Name |\n|---|---|\n| uint16 | ligatureCount |\n| Offset16 | ligatureOffsets[ligatureCount] |\n\n\
-        ## Example 1\n\n| Hex Data | Source | Comments |\n|---|---|---|\n| | **LigatureSet** ALigatures | definition |\n| 0002 | 2 | ligatureCount |\n\
+        ## Example 1\n\n| Hex Data | Source | Comments |\n|---|---|---|\n|  | **LigatureSet** ALigatures | definition |\n| 0002 | 2 | ligatureCount |\n\
         | 0006 | AEligature | ligatureOffsets[0] |\n| 0100 | Other | offset to ligature[1] table |\n\n\
         ## Example 2\n\n| Offset/length | Value | Name |\n|---|---|---|\n| 0/4 | 0x00011000 | version |\n| 4/2 | -2 | lineGap |\n";
 
