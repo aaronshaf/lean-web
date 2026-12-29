@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result, bail, ensure};
 
-use crate::data::{Place, Tables, is_version};
+use crate::data::{Place, Tables, is_offset, is_version};
 use crate::prose::{Block, Module, Said, add};
 
 /// A field of a structure, as `record` in `Fonts/Record.lean` writes it.
@@ -26,6 +26,8 @@ pub struct Field {
     pub condition: Option<String>,
     /// The major versions that are known, for a field that says one.
     pub known: Vec<u32>,
+    /// Whether somebody says that this offset is a number here, and that what it leads to is read by hand.
+    is_apart: bool,
     /// From where the page says that the offset counts.
     base: String,
     /// What is said by hand of the arguments: a parameter, and its value.
@@ -57,7 +59,7 @@ pub struct Structure {
     pub part_of: Option<(String, Vec<Place>)>,
     pub fields: Vec<Field>,
     pub parameters: Vec<String>,
-    /// Its parts are at places that its parent says: "the offset of a record is normally from the start of the parent table".
+    /// It is a part of a table, from whose start its offsets most often count, and not from its own (`otff#data-types`).
     is_record: bool,
 }
 
@@ -554,7 +556,7 @@ fn say(own: &mut Structure, key: &str, value: &str) -> Result<()> {
             "from" => field.from = Some(rest.to_string()),
             "is" => field.known = majors(rest)?,
             // What it leads to is read by hand, from the number.
-            "apart" => field.to = None,
+            "apart" => field.is_apart = true,
             "with" => {
                 let (parameter, term) = rest.split_once(" := ").context("`with <parameter> := <term>`")?;
                 field.given.push((parameter.to_string(), term.to_string()));
@@ -765,6 +767,15 @@ fn settle(own: &mut Structure, words: &Words<'_>, known: &Known<'_>) -> Result<(
                 need(&mut parameters, term, &fields);
             }
         }
+        // The page says where an offset leads, or `prose.txt` does. Whoever reads it as a number here has to say that.
+        ensure!(
+            !is_offset(&field.type_) || field.to.is_some() || field.is_apart,
+            "{}",
+            at("is an offset, and nobody says where it leads")
+        );
+        if field.is_apart {
+            field.to = None;
+        }
         if let Some(To::Said(there)) = &field.to {
             field.to = target(there, words, known).with_context(|| at("where it leads"))?;
         }
@@ -783,10 +794,16 @@ fn settle(own: &mut Structure, words: &Words<'_>, known: &Known<'_>) -> Result<(
             let base = field.base.replace('\'', "");
             let is_the_page =
                 is_head && pages.iter().any(|page| base.to_lowercase().starts_with(page.as_str()));
+            // "Table" alone, or nothing at all, does not say whether the record's own start is meant or that of the table around it.
+            let says_nothing = base.is_empty() || base == "table";
+            ensure!(
+                !(is_record && says_nothing),
+                "{}",
+                at("is in a record, and nobody says from where it counts")
+            );
             let is_itself = plain_base(&base) == own_name
                 || own_name.starts_with(&format!("{}Format", plain_base(&base)))
-                || base.is_empty()
-                || base == "table"
+                || says_nothing
                 || base.starts_with("this ")
                 || is_the_page
                 || words.itself.contains(base.as_str());

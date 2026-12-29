@@ -261,6 +261,23 @@ end Fonts.Aaaa
             "Offsets to Set tables, from beginning of bbbb table",
         );
         assert!(refused(&other, SAID).contains("counts from `bbbb table`, which is not said to be this"));
+        // A record is a part of a table, and only the page or `prose.txt` can say from which of the two its offsets count.
+        for says in ["Offset to Entry table.", "Offset to Entry table, from beginning of table."] {
+            let other = PAGE.replace("Offset to Entry table, from beginning of the Set table.", says);
+            let why = "is in a record, and nobody says from where it counts";
+            assert!(refused(&other, SAID).contains(why), "{}", refused(&other, SAID));
+            let said = SAID.replace(
+                "  entryOffset if flags = 1\n",
+                "  entryOffset if flags = 1\n  entryOffset from table\n",
+            );
+            assert_eq!(written(&other, &said).unwrap(), written(PAGE, SAID).unwrap());
+        }
+        // An offset is a number for its reader only where that is said.
+        let other = PAGE.replace("Offset to Entry table, from beginning of the Set table.", "Where it is.");
+        assert!(refused(&other, SAID).contains("is an offset, and nobody says where it leads"));
+        let said =
+            SAID.replace("  entryOffset if flags = 1\n", "  entryOffset if flags = 1\n  entryOffset apart\n");
+        assert!(written(&other, &said).unwrap()[0].1.contains("  entryOffset : Offset16 if (flags = 1)\n"));
         for (says, why) in [
             ("Major version of the table.", "nobody says which `majorVersion` of Header is known"),
             ("0x0001000g for version 1.0", "nobody says which `majorVersion` of Header is known"),

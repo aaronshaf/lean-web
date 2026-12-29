@@ -8,7 +8,8 @@ module Sfnt in Fonts
 > `Fonts.Sfnt` finds tables by them.
 
 otff | TableRecord
-  > Where a table is. The offset is from the beginning of the file, in a collection too.
+  > Where a table is. The offset is from the beginning of the file, in a collection too, and `Font.table?` follows it.
+  offset apart
 
 otff | TableDirectory
   > The table directory (`otff#table-directory`). The three fields that help a binary search are not used, as is recommended
@@ -356,11 +357,13 @@ module Glyph in Fonts
 
 loca | Short format
   name LocaShort
-  > The locations of the glyphs, short form: an offset is stored divided by 2.
+  > The locations of the glyphs, short form: an offset is stored divided by 2. It is one of `glyf`, another table.
+  offsets apart
 
 loca | Long format
   name LocaLong
-  > The locations of the glyphs, long form.
+  > The locations of the glyphs, long form, in `glyf` too.
+  offsets apart
 
 glyf | Glyph Header
   > The start of every description. Zero contours or more: a simple glyph; less than zero: a composite one, with -1 (`glyf/Glyph
@@ -462,7 +465,8 @@ chapter2 | VariationIndex table
   > The row of an item variation store that says how a value changes with the instance, for fonts with variations.
 
 chapter2 | LangSys table
-  > The features of a language in a script. Index 0xFFFF is no required feature.
+  > The features of a language in a script. Index 0xFFFF is no required feature. `lookupOrderOffset` is reserved and leads nowhere.
+  lookupOrderOffset apart
 
 chapter2 | LangSysRecord
   > A language with features of its own.
@@ -1644,6 +1648,7 @@ eblc | IndexSubtableFormat3 table
 
 eblc | GlyphIdOffsetPair record
   > A glyph, and where its bitmap is.
+  sbitOffset apart
 
 eblc | IndexSubtableFormat4 table
   > Glyphs of different sizes that are not in a row. The last pair is where the last bitmap ends.
