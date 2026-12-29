@@ -6,18 +6,21 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 - [Spec 064](specs/064-fonts/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Fonts/` is its library, `Fonts`. It may import `Unicode`, `Compression` and `Raster`, and Lean's own library.
-- `crates/fonts-check/` has the suites, and `tests/` what they are expected to do. `spec-data/` is for the notices of what is ported from other libraries, once there is something.
+- `crates/fonts-tables/` makes the structures of the library from the pages of the OpenType specification, which `crates/fonts-pages/` reads. `crates/fonts-check/` has the suites, and `tests/` what they are expected to do. `spec-data/` is for the notices of what is ported from other libraries, once there is something.
 
 ## What there is
 
 | Part | Modules |
 |---|---|
-| Font files: windows on bytes, the data types, structures written as the standard's tables, the table directory | `Fonts.Bytes`, `Fonts.Shape`, `Fonts.Record`, `Fonts.Sfnt` |
-| Headers and metrics: `head`, `maxp`, `hhea`, `hmtx`, `vhea`, `vmtx`, `VORG`, `OS/2` | `Fonts.Table.*` |
+| Font files: windows on bytes, the data types, structures written as the standard's tables, offsets with where they count from, the table directory and its rules | `Fonts.Bytes`, `Fonts.Shape`, `Fonts.Record`, `Fonts.Link`, `Fonts.Tree`, `Fonts.Sfnt`, `Fonts.Directory` |
+| **Every structure of OpenType 1.9.1**, 350 of them, and its tables of masks and numbers | `Fonts.Gen.*`, generated, one module for each table or two; `Fonts.Gen.Common` for what layout tables share, and `Fonts.Gen.Numbers`. `Fonts.Table.*` for what is done with some of them |
 | Variable fonts: axes and `avar`, regions and their scalars, the two kinds of stores, `gvar`, `cvar`, `HVAR`, `VVAR`, `MVAR` | `Fonts.Variations.*` |
 | TrueType outlines: `glyf` and `loca`, and the glyph that they mean at an instance | `Fonts.TrueType.*` |
-| CFF outlines: `CFF ` and `CFF2`, the interpreter of charstrings, and the glyph that they mean | `Fonts.Cff.*` |
+| CFF outlines: `CFF ` and `CFF2` with their operators, charsets and encodings, the interpreter of charstrings, and the glyph that they mean | `Fonts.Cff.*` |
 | The outline of a glyph, for both kinds | `Fonts.Glyph` |
+| Layout, its beginning: which glyphs a table is about, and their classes | `Fonts.Layout.Glyphs` |
+
+What the tables of layout, color, bitmaps, mathematics and characters mean is still to come, step by step in [the plan](specs/064-fonts/plan.md): so far they are read, and nothing is done with them.
 
 ```lean
 import Fonts.Glyph
@@ -30,12 +33,38 @@ def outline (data : ByteArray) : Fonts.Read (Fonts.Outline Rat) := do
 
 The outline is what the standard says, on rational numbers, and no engine's roundings are in it. What an engine makes of the same font will be a second answer in a namespace of its own, compared bit for bit with the engine; neither falls back on the other.
 
+A structure is generated from the standard's own table, with its names and types, and its offsets with what they lead to:
+
+```lean
+/-- The glyphs that take the place of one. … -/
+record Sequence in "gsub" "Sequence table" where
+  glyphCount : uint16
+  substituteGlyphIDs : uint16[glyphCount]
+
+record MultipleSubstFormat1 in "gsub" "MultipleSubstFormat1 subtable" where
+  format : uint16
+  coverageOffset : Offset16 → Common.Coverage
+  sequenceCount : uint16
+  sequenceOffsets : Offset16[sequenceCount] → Sequence
+```
+
+That gives the Lean structures, `MultipleSubstFormat1.read`, which reads one from a window of bytes, and `MultipleSubstFormat1.layouts`, the rows as they are written, with which a suite compares them with the page. Nothing behind an offset is read before somebody asks for it.
+
+What a page says only in prose is in [prose.txt](crates/fonts-tables/src/prose.txt), in words of our own, below the page and the caption of the table that it is about:
+
+```text
+gpos | ValueRecord
+  xPlacement if has valueFormat ValueFormat.X_PLACEMENT
+```
+
+A structure that is not in that file, or an offset to something that nothing here is called, stops the generator, so nothing of a new version of the pages goes in unseen.
+
 ## What is read, and what is refused
 
 What breaks a rule of the format and still has one meaning is read, and what has none is a fault. A fault says which of three things it is:
 
 - `broken`, with why: the font breaks its format. A read beyond the end of a table is one, and never a zero.
-- `unsupported`, with where it is described: the font uses something that is not written yet. So far these are CFF glyphs that are stroked, and three things that are newer than OpenType 1.9.1 and known from the proposals of HarfBuzz's authors: glyphs in `GLYF` and in `VARC`, and version 2 of `avar`.
+- `unsupported`, with where it is described: the font uses something that is not written yet. So far these are CFF glyphs that are stroked, and what is newer than OpenType 1.9.1 and known from the proposals of HarfBuzz's authors: glyphs in `GLYF` and in `VARC`, and version 2 of `avar`.
 - `limit`, with its name: the font asks for more than a limit allows. Those that are no rule of the standard are fields of `OutlineOptions`: how many operators a charstring runs, how much work a TrueType glyph is, how many glyphs are inside of each other, and how many bits a number has. A font of a hundred bytes can ask for years of work, or for numbers that fit into no memory. The fonts that people use are far from every limit.
 
 ## What the texts leave open
@@ -55,6 +84,17 @@ What it is checked against:
 
 ```
 cargo xtask conformance fonts/structures
+cargo xtask conformance fonts/values
+cargo xtask conformance fonts/examples
+cargo xtask conformance fonts/tables
+cargo xtask coverage Fonts
 ```
 
-`structures` compares every structure with the tables of the OpenType specification, row by row, and names those that are not written yet. It reads Microsoft's pages, which `cargo xtask fetch` brings and which are not in the repository. Microsoft may publish a page again and does not keep the one before, so the pages can be missing on a new machine until newer ones are pinned; the checks say then that they go without this suite. The rest is held to small fonts in bytes, about which the kernel computes every answer: `Fonts.FileTest` for files and metrics, `Fonts.Variations.Test`, `Fonts.TrueType.Test`, `Fonts.Cff.Test`, `Fonts.Cff.OperatorTest`, which has every operator of a charstring, `Fonts.Cff.LimitTest` and `Fonts.Cff.FaultTest`. Each choice of that page that the code makes has a test, and so has each fault: the code was changed to the other choice, and a test noticed. The examples that the standard itself works out are among them.
+- `structures` compares every structure with the tables of the OpenType specification, row by row, and `values` does the same with its tables of masks and of other numbers with a meaning. Four of these are not written yet; they are of two instructions of TrueType.
+- `examples` reads the bytes of the standard's 59 examples of whole tables, and compares what each number is, what it says, and where each offset leads. Fifteen of their rows are wrong: [a page](../../docs/spec-issues/opentype-examples.md) says which. The example of `CFF2` is a test in the kernel, `rectangle_of_the_standard`.
+- `tables` reads every table of 1,055 fonts: DejaVu, Liberation, Lohit, Noto, STIX and others, and the test fonts of HarfBuzz. Every byte of a table has to be read as one number, or be one of up to three zeros that fill something up, and none as two. 92 of 14,040 tables do not pass, and [a page](tests/tables-that-are-not-whole.md) says what each of these fonts has. **What no font there has**, so that only the pages, their examples and the tests in the kernel speak for it: the tables `EBDT`, `EBLC`, `EBSC`, `MERG` and `PCLT`; bitmap images of the format 18 and an index of bitmaps of the format 4; coordinates by a contour point in `BASE` and `GDEF` (format 2); maps of delta sets with 32-bit counts; `FontDICTSelect` of the format 4; what `JSTF` says of a language; `kern` of the format 2, `name` of version 1, `post` of version 2.5, and collections of version 2.
+- `coverage` counts the units of the specification's pages, and how many are done. A structure is when its suite passes and every sentence in its table that says what must be is cited here; a section when a comment cites its address, `` `gvar#processing` ``, and the same holds of its sentences. They are cited by their numbers, `` `gvar#processing:2` ``. `fonts-check coverage --input opentype=external/opentype/<version> --sentences`, run with `cargo run -p`, prints those that are open, each with its number.
+
+They read Microsoft's pages, which `cargo xtask fetch` brings. **The library is made from them, too, and nothing of them may be in the repository:** their terms allow reading only. Microsoft may publish a page again and does not keep the one before. Then a new machine has to get the pinned pages from one that has them, until newer ones are pinned.
+
+The rest is held to small fonts in bytes, about which the kernel computes every answer, in the modules whose names end in `Test`: `Fonts.FileTest` for files and metrics, `Fonts.Table.Test`, `Fonts.DirectoryTest`, `Fonts.Layout.GlyphsTest`, and those of `Fonts.Variations`, `Fonts.TrueType` and `Fonts.Cff`, where `Fonts.Cff.OperatorTest` has every operator of a charstring. Each choice of the page of open points that the code makes has a test, and so has each fault: the code was changed to the other choice, and a test noticed. The examples that the standard itself works out are among them.

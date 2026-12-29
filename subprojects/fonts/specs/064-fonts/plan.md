@@ -1,21 +1,24 @@
 # Plan: fonts, shaping and glyph rasterization
 
-Lane: fonts. The order of work is that of the units each step unlocks, across the whole of the texts (spec 002 FR18); each step names the requirements it serves and the test that shows it. The counts are of Dec 29 2026 and made from the texts themselves.
+Lane: fonts. The order of work is that of the units each step unlocks, across the whole of the texts (spec 002 FR18); each step names the requirements it serves and the test that shows it. The counts are of Dec 29 2026 and made from the texts themselves. `cargo xtask coverage Fonts` has those of OpenType's pages at any time: 1,589 units, of which 484 are transcribed and 483 closed, and 724 paragraphs that nobody has looked at. What holds the others back, the most first: 590 units have a sentence that says what should be and 509 one that says what must be, 176 are tables, 125 features, 119 instructions, 106 have steps and 41 a formula.
 
 | Text | Units | Done of all |
 |---|---|---|
-| OpenType 1.9.1, 108 pages | structures: tables of types and names | 61 of 349; 281 are to be written, 7 are left out by name (`DSIG`, `MERG`, `PCLT`) |
+| OpenType 1.9.1, 108 pages | structures: tables of types and names | 350 of 350 |
+| the same | tables of masks and of other numbers with a meaning | 54 of 58; the four of `SROUND` and `SCANCTRL` come with step 3 |
+| the same | examples with their bytes | 60 of 60 |
 | the same | opcodes, of 122 instructions | 0 of 219 |
 | the same | registered features; tags of scripts, languages, baselines and values | 0 of 126; of 189, 665, 7 and 38 |
 | the same, and the 27 shaping documents | pages on how a script is shaped | 0 of 24, and of 27 |
 | Adobe's #5177 | operators of charstrings | 47 of 47 |
+| Adobe's #5176 | formats of tables; operators of DICTs | 15 of 15; 52 of 52 by name, and 14 of them used |
 | Apple's TrueType manual | structures of tables that OpenType does not have | 0 of 107, and four tables that are described in another form |
 | WOFF 1 and 2 | structures | 0 of 8 |
 | HarfBuzz's tests of shaping (its own, Adobe's, Unicode's) | lines | 0 of 5,835, of 276 and of 753 |
 | OTS's fonts, good, bad and fuzzed | fonts | 0 of 426 |
 | WPT's `css/WOFF2` | files | 0 of 909 |
 
-1. **Every structure at once** (FR1, FR13, FR14, FR15, FR18, FR21, FR23): OpenType's 281, then Apple's 107 and WOFF's 8. `record` learns what these pages have and the first 61 did not: a subtable behind an offset, a table that begins with its format, an array of offsets, a record whose length the text computes, and fields of bits. A tool writes the declarations from the rows of the pages; what a page says in prose is written by hand. Shown by the suite `fonts/structures`, row by row, and by `font_tables_parse` on the font corpus.
+1. **Every structure at once** (FR1, FR13, FR14, FR15, FR18, FR21, FR23): OpenType's are there, all 350. Shown by the suites `fonts/structures` and `fonts/values`, row by row, `fonts/examples`, byte by byte, and `fonts/tables`, which reads every table of 1,055 real fonts and asks that no byte is read twice and none by nothing. Apple's 107 and WOFF's 8 are next. Then the rest of these pages by area: the sentences that say what must be, cited where the library does it or among the open points, so that the sections count as done too.
 2. **Every tag and feature** (FR15, FR23), generated: 1,025.
 3. **Every instruction at once** (FR4): the 219 opcodes, by the standard and by FreeType's interpreter in its versions 35 and 40, with `fpgm`, `prep` and the control values. Shown by `instruction_cases`, one for each, and by `hinted_outlines_match_freetype`, for each version and rendering mode, on fonts whose instructions were written by hand (Liberation, DejaVu) and by ttfautohint (Noto).
 4. **Layout** (FR6, FR15, FR16, FR17): every lookup type of `GSUB` and `GPOS`, contexts, flags, `GDEF`, `BASE`, `kern` and `FeatureVariations`; then the models of all scripts, each from its document; then Apple's `morx`, `kerx`, `trak` and `ankr`. Shown by `suite harfbuzz/shaping`, all 6,864 lines of it, and by `corpus_shaping_matches_harfbuzz`.
@@ -29,7 +32,9 @@ Beside these goes what is there of the outlines: their exact coverage as a path 
 
 ## Decisions
 
-- **A structure is written once, as the standard writes it.** `record TableRecord in "otff" "TableRecord" where tableTag : Tag …` makes the Lean structure, its reader and the list of its rows. A suite compares the rows with the 349 tables on the standard's pages. So they are transcribed in the open, and one that is missing is said to be.
+- **A structure is written once, by the standard.** `fonts-tables` reads the pages and writes `record TableRecord in "otff" "TableRecord" where tableTag : Tag …`, which makes the Lean structure, its reader and the list of its rows. An offset comes with what it leads to, `Offset16 → Coverage`, and with where it counts from when that is not the start of its own table; so one function walks over any table of a font. What the pages say in prose is in `prose.txt` of the generator, one line for each such thing. A suite asks the library for its rows and compares them with the pages again, so a structure that is missing, or written by hand and wrong, is found.
+- **Nothing of Microsoft's pages is in the repository.** Their terms allow reading only. So the build needs the pinned copy in `external/`, and comments name a sentence by its number in its section, `` `otff#table-directory:4` ``, instead of quoting it. `fonts-check coverage … --sentences` prints them with their numbers. Microsoft replaces its pages, so a machine without a copy gets it from one that has it, as long as no address has them for good.
+- **Records shorter than their fields are a fault.** Where the font itself says how many bytes a record has (`fvar`, `STAT`, `MVAR`, `hdmx`), longer ones have something new at their end, and shorter ones would lie in each other.
 - **A read beyond the end is a fault, never a zero.** Bytes are read through windows that cannot reach outside of the file, and a table's arrays are inside of it before anybody asks for an element. What an engine does with a broken font is its sanitizer's business (step 5).
 - **The standard's answer and each engine's are two functions.** An outline from the file is exact, on rational numbers. FreeType scales to 1/64 of a pixel, rounds at each step, and cuts CFF coordinates to whole units first; its profile does the same steps on integers (`Fonts.FreeType`). Nothing falls back from one to the other.
 - **What FreeType and HarfBuzz do comes from their sources**, under their licenses with the notices in `spec-data/` (spec 003 FR14), at the versions of `external.toml`. A place where they differ from a document is written down with both, and the browser profiles follow the engines (DEC-3).
@@ -50,10 +55,10 @@ Annex I of the spec has it, from the sources of each version. What it means for 
 - **raster**: `Raster.Path` and `Raster.coverage` with their theorems (agreed); Skia's coverage of paths (step 9); paints, gradients, clips and composite modes for `COLR` version 1 (step 6).
 - **compression**: zlib and Brotli decoders (step 5, on `main`).
 - **unicode**: for shaping, general category, script and script extensions, combining class, decomposition and composition, joining type and group, Indic syllabic and positional category, default ignorable, mirroring, vertical orientation and the emoji properties (step 4).
-- **tooling**: `coverage` over the readers of these texts (spec 004 FR25). Inputs come into `external.toml` with the step that needs them: the OpenType specification, Apple's manual, FreeType, HarfBuzz, OTS, and the font corpus.
+- **crypto**: the reader of PDFs, for `coverage` over Adobe's notes (spec 004 FR25). Inputs come into `external.toml` with the step that needs them: the OpenType specification, Apple's manual, FreeType, HarfBuzz, OTS, and the font corpus.
 
 ## Not yet
 
 - **What the fifth edition of ISO/IEC 14496-22 added** (July 2026): fonts of more than 65,535 glyphs (`GLYF`, `LOCA`, `MAXP`, `HMTX`, `DMAP` and the like), cubic curves in `glyf`, `VARC`, and version 2 of `avar`. OpenType 1.9.1 has none of them. FreeType and HarfBuzz read them, and so may browsers. ISO sells the text; its authors' proposals are public.
 - **PNG inside of `sbix` and `CBDT`, and SVG documents.** `Fonts` gives the bytes and where they go; `Images` and spec 023 draw them. `Fonts` does not import `Images`.
-- **Tables that no browser reads**: `JSTF`, `MERG`, `PCLT`, `DSIG`, `EBSC`, `VDMX` and `hdmx` beyond what FreeType takes from them. The comparison of structures lists them.
+- **What to do with tables that no browser reads**: `JSTF`, `MERG`, `PCLT`, `DSIG`, `EBSC`, `VDMX` and `hdmx` beyond what FreeType takes from them. Their structures are read like all others.
