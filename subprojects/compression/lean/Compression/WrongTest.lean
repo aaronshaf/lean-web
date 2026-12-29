@@ -1,5 +1,6 @@
 import Compression.Deflate.Laws
 import Compression.Gzip
+import Compression.Steps
 import Compression.Zlib
 
 /-!
@@ -274,5 +275,28 @@ theorem wrong_files_are_refused :
     exact other (member ++ letter) (free · (by decide +kernel)) (free · (by decide +kernel)) (by decide +kernel)
   · exact other (member ++ member) (free · (by decide +kernel)) (free · (by decide +kernel)) (by decide +kernel)
   · exact other (member ++ reaches) (free · (by decide +kernel)) (free · (by decide +kernel)) (by decide +kernel)
+
+/-! ## Codes that are not those of the texts -/
+
+/-- What spec 062 FR1 and FR10 ask of the codes for the lengths of all symbols: that they are the ones that the C code of RFC 1951 §3.2.2
+computes. -/
+def AreThoseOfTheText (codes : (most : Nat) → (lengths : List Nat) → List (Nat × List Bool)) : Prop :=
+  ∀ most lengths, codes most lengths = withBits 0 lengths (codesByText most lengths).toList
+
+/-- Codes that a decoder reads from the least-significant bit on. -/
+def backwards (most : Nat) (lengths : List Nat) : List (Nat × List Bool) :=
+  (codesOf most lengths).map fun (s, code) => (s, code.reverse)
+
+/-- Codes that go to the symbols of a length from the last one to the first. -/
+def lastFirst (most : Nat) (lengths : List Nat) : List (Nat × List Bool) :=
+  let codes := codesOf most lengths
+  codes.map fun (s, code) =>
+    let same := (codes.filter (·.2.length = code.length)).map (·.1)
+    ((same.zip same.reverse).lookup s |>.getD s, code)
+
+/-- spec 005 FR13, spec 062 FR1, FR10: codes in another order. -/
+theorem wrong_codes_are_refused :
+    AreThoseOfTheText codesOf ∧ ¬ AreThoseOfTheText backwards ∧ ¬ AreThoseOfTheText lastFirst :=
+  ⟨codesOf_eq, fun h => absurd (h 3 [2, 1, 3, 3]) (by decide +kernel), fun h => absurd (h 3 [2, 1, 3, 3]) (by decide +kernel)⟩
 
 end Compression.WrongTest
