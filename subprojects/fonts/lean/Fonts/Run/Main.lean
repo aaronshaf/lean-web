@@ -1,5 +1,5 @@
 import Fonts.Run.Structures
-import Fonts.Run.Walk
+import Fonts.Run.Tables
 
 /-!
 # The program of the suites
@@ -29,6 +29,15 @@ def answer (request : Json) : Except String (IO Json) := do
   if let some (.arr starts) := request.field? "walk" then
     let some bytes := (request.field? "bytes").bind Json.hex? | throw "bytes to walk over, in hexadecimal digits"
     return pure (← walkFrom structures (.ofFile bytes) starts)
+  let ofFont (tag : String) (answer : Font → String → Except String Json) : Except String (IO Json) := do
+    let some (.str path) := request.field? "of" | throw "a table is one of a file"
+    return do
+      let font := Font.ofFile (← IO.FS.readBinFile path) (((request.field? "index").bind Json.nat?).getD 0)
+      match font.mapError words >>= (answer · tag) with
+      | .ok answer => return answer
+      | .error why => throw (.userError why)
+  if let some (.str tag) := request.field? "whole" then return ← ofFont tag wholeTable
+  if let some (.str tag) := request.field? "table" then return ← ofFont tag tableLines
   throw "nothing that is asked"
 
 end Fonts.Run

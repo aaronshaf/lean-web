@@ -47,6 +47,8 @@ const PART_OF_A_STRING: usize = 32;
 /// What the inputs have that are not all of one kind: the tests, and the texts that say what is right or what a host has to
 /// do, by the beginnings of their paths. The rest of these inputs is neither.
 const PARTS: &[(&str, &[&str], &[&str])] = &[
+    // A suite reads its test fonts; its sources are nobody's test.
+    ("harfbuzz", &["src/graph/test-", "src/test-", "test/"], &[]),
     ("node", &["test/"], &["doc/", "lib/"]),
     // A suite compares with the text itself, which may be gone (`kept-for`): what is found must not depend on that.
     ("opentype", &[], &[]),

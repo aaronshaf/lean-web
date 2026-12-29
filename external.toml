@@ -8177,6 +8177,47 @@ license = "W3C Software and Document License"
 
 # Fonts (spec 064). None of the words of these texts are in the repository.
 
+# Fonts that people use, of several makers: hinted by hand (DejaVu, Liberation), with CFF outlines (Source Sans), and
+# one for each script that shaping has a model for. Another choice is another version.
+[font-corpus]
+title = "Fonts to compare engines on"
+used-by = ["conformance fonts/tables"]
+latest = { fixed = "a choice of fonts, each as it was published on the day of the version's name" }
+
+[font-corpus.versions.2026-12-28]
+git = "https://github.com/google/fonts"
+commit = "d50d12f162efc7bde4ce60f64b03949c56c9f317"
+paths = [
+  "ofl/amiri", "ofl/ebgaramond", "ofl/inter", "ofl/lato", "ofl/nanumgothic", "ofl/notonastaliqurdu",
+  "ofl/notosans", "ofl/notosansarabic", "ofl/notosansbalinese", "ofl/notosansbengali",
+  "ofl/notosansdevanagari", "ofl/notosansgujarati", "ofl/notosansgurmukhi", "ofl/notosanshebrew",
+  "ofl/notosansjavanese", "ofl/notosanskannada", "ofl/notosanskhmer", "ofl/notosanslao",
+  "ofl/notosansmalayalam", "ofl/notosansmongolian", "ofl/notosansmyanmar", "ofl/notosansnko",
+  "ofl/notosansoriya", "ofl/notosanssinhala", "ofl/notosanssyriac", "ofl/notosanstamil",
+  "ofl/notosanstelugu", "ofl/notosansthai", "ofl/notoseriftibetan", "ofl/opensans", "ofl/roboto",
+  "ofl/robotoflex",
+]
+hash = "sha256:32a3eb555b0eefba9594ebe55864d10331a7728fd85cb17f2def3ecb1615ceda"
+license = "OFL-1.1 (OFL.txt of each); DejaVu: Bitstream Vera's, and public domain; Liberation and Source Sans: OFL-1.1"
+
+[font-corpus.versions.2026-12-28.archives]
+dejavu = "https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.zip"
+liberation = "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz"
+source-sans = "https://github.com/adobe-fonts/source-sans/releases/download/3.052R/OTF-source-sans-3.052R.zip"
+source-sans-variable = "https://github.com/adobe-fonts/source-sans/releases/download/3.052R/VF-source-sans-3.052R.zip"
+
+[harfbuzz]
+title = "HarfBuzz, the shaping engine of browsers: its sources, and its tests with their fonts"
+used-by = ["conformance fonts/tables"]
+latest = { tags = "https://github.com/harfbuzz/harfbuzz", pattern = "refs/tags/{version}\n" }
+
+[harfbuzz.versions."15.2.0"]
+git = "https://github.com/harfbuzz/harfbuzz"
+commit = "ed51d202cfd0c29372d3ee056eb0dc715688a410"
+paths = ["COPYING", "src", "test/api/fonts", "test/shape/data", "test/subset/data/fonts"]
+hash = "sha256:b582abb6443ba90746f320f9420e018fba3a738397f73c1ffc2cdc2ff93dc1ad"
+license = "MIT-Modern-Variant (COPYING), and the licenses of the fonts"
+
 # Microsoft's pages, as text. Each says when it was last published, and one that is published again has another hash.
 # `fonts-tables` makes the structures of the library from their tables of types and names, and the suites read them again. Nothing of them
 # may be in the repository, so nothing is built without them.

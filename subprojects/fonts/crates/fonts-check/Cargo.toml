@@ -13,6 +13,7 @@ conformance.workspace = true
 fonts-pages = { path = "../fonts-pages" }
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 
 [lints]
 workspace = true
@@ -31,3 +32,9 @@ inputs = ["opentype"]
 [package.metadata.suites.examples]
 runner = "lean-web-fonts"
 inputs = ["opentype"]
+
+# Every table of real fonts, each byte of it.
+[package.metadata.suites.tables]
+runner = "lean-web-fonts"
+inputs = ["font-corpus", "harfbuzz"]
+seconds = 30

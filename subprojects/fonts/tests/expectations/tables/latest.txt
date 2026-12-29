@@ -1,0 +1,468 @@
+# fonts/tables with the version set `latest`: the slices that run, and every run in them that does not
+# pass, or not while a landing waits (spec 004 FR4, FR5, FR10), under what it says.
+# `cargo xtask conformance fonts/tables --update` writes this file from a run with the cycle's budget;
+# a commit that adds runs says why in its message.
+#
+# <status>: <why>
+# <status> (<what explains it>): <why>
+#   <test> [<modes>], or only the name of a case that has none
+#   <directory>/ (<all its runs> runs)
+#
+# What explains a run is a page of this repository, a requirement, or `after <version>` for a test
+# of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the
+# run says the same.
+
+run font-corpus
+run harfbuzz
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): Anchor: an unknown format of Anchor, and 1 faults more
+  harfbuzz/test/shape/data/in-house/fonts/36f8e7f3b4f54efaa6bfd8225893022dc0041915.ttf/GPOS
+  harfbuzz/test/shape/data/in-house/fonts/ecc344a5fa31c4d69350231bb3b96cc693646089.ttf/GPOS
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): AxisValueTable: an unknown format of AxisValueTable
+  harfbuzz/test/api/fonts/stat-current-unknown.ttf/STAT
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): CBDT: a part reaches beyond the end
+  harfbuzz/test/shape/data/in-house/fonts/738df86ab5ea7e369dd0788f46bec03e5dd0162b.ttf/CBDT
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): CBDT: a read beyond the end
+  harfbuzz/test/shape/data/in-house/fonts/f1c904114e47ed4b8cea4eea75cf62d7e86f11e0.ttf/CBDT
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): CBDT: an array reaches beyond the end
+  harfbuzz/test/shape/data/in-house/fonts/7b6ce3c3344258d040b3d7031de89b093c3951b7.ttf/CBDT
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): CBDT: an unknown version of the table
+  harfbuzz/test/api/fonts/chromacheck-cbdt.ttf/CBDT
+  harfbuzz/test/shape/data/in-house/fonts/3cf6f8ac6d647473a43a3100e7494b202b2cfafe.ttf/CBDT
+  harfbuzz/test/shape/data/in-house/fonts/ee39587d13b2afa5499cc79e45780aa79293bbd4.ttf/CBDT
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): CBLC: an unknown version of the table
+  harfbuzz/test/api/fonts/chromacheck-cbdt.ttf/CBLC
+  harfbuzz/test/shape/data/in-house/fonts/3cf6f8ac6d647473a43a3100e7494b202b2cfafe.ttf/CBLC
+  harfbuzz/test/shape/data/in-house/fonts/ee39587d13b2afa5499cc79e45780aa79293bbd4.ttf/CBLC
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): CFF2: a sentinel that is not the number of glyphs
+  harfbuzz/test/api/fonts/varc-short-cff2.otf/CFF2
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): ColorLine: an array reaches beyond the end
+  harfbuzz/test/api/fonts/colr-short-colorline.ttf/COLR
+
+fail (after 1.9.1): Condition: an unknown format of Condition
+  harfbuzz/test/api/fonts/feature-variation-conditions.ttf/GPOS
+  harfbuzz/test/api/fonts/feature-variation-conditions.ttf/GSUB
+  harfbuzz/test/api/fonts/feature-variation-precision-GPOS-legacy-avar2.ttf/GPOS
+  harfbuzz/test/api/fonts/feature-variation-precision-GPOS-legacy-large-third.ttf/GPOS
+  harfbuzz/test/api/fonts/feature-variation-precision-GPOS-legacy-large.ttf/GPOS
+  harfbuzz/test/api/fonts/feature-variation-precision-GPOS-legacy-third.ttf/GPOS
+  harfbuzz/test/api/fonts/feature-variation-precision-GPOS-legacy.ttf/GPOS
+  harfbuzz/test/api/fonts/feature-variation-precision-GSUB-legacy-avar2.ttf/GSUB
+  harfbuzz/test/api/fonts/feature-variation-precision-GSUB-legacy-large-third.ttf/GSUB
+  harfbuzz/test/api/fonts/feature-variation-precision-GSUB-legacy-large.ttf/GSUB
+  harfbuzz/test/api/fonts/feature-variation-precision-GSUB-legacy-third.ttf/GSUB
+  harfbuzz/test/api/fonts/feature-variation-precision-GSUB-legacy.ttf/GSUB
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): Coverage: an unknown format of Coverage, and 46 faults more
+  harfbuzz/test/shape/data/in-house/fonts/ecc344a5fa31c4d69350231bb3b96cc693646089.ttf/GSUB
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): GDEF: an unknown version of the table
+  harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/GDEF
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): GPOS: the table GPOS reaches beyond the end of the file
+  harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/GPOS
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): GSUB: the table GSUB reaches beyond the end of the file
+  harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/GSUB
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): IndexSubtable: a read beyond the end
+  harfbuzz/test/shape/data/in-house/fonts/f1c904114e47ed4b8cea4eea75cf62d7e86f11e0.ttf/CBLC
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): IndexSubtable: an array reaches beyond the end
+  harfbuzz/test/shape/data/in-house/fonts/7b6ce3c3344258d040b3d7031de89b093c3951b7.ttf/CBLC
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): ItemVariationStore: an offset points beyond the end, and 2 faults more
+  harfbuzz/test/subset/data/fonts/NotoColrEmojiGlyf-Regular.subset.ttf/COLR
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): Ligature: an offset points beyond the end
+  harfbuzz/test/shape/data/in-house/fonts/HarfBust.ttf/GSUB
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): OS/2: the table OS/2 reaches beyond the end of the file
+  harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/OS_2
+
+fail (after 1.9.1): avar: an unknown version of the table
+  harfbuzz/test/api/fonts/TestAvar2Instance.ttf/avar
+  harfbuzz/test/api/fonts/feature-variation-precision-GPOS-legacy-avar2.ttf/avar
+  harfbuzz/test/api/fonts/feature-variation-precision-GPOS-lookup-avar2.ttf/avar
+  harfbuzz/test/api/fonts/feature-variation-precision-GSUB-legacy-avar2.ttf/avar
+  harfbuzz/test/api/fonts/feature-variation-precision-GSUB-lookup-avar2.ttf/avar
+  harfbuzz/test/api/fonts/varc-unrelated-axis-avar2.ttf/avar
+  harfbuzz/test/subset/data/fonts/RobotoDelta-NullVarStore-VF.ttf/avar
+  harfbuzz/test/subset/data/fonts/RobotoDelta-Roman-VF-subset.ttf/avar
+  harfbuzz/test/subset/data/fonts/avar2-region-endpoints-negative.ttf/avar
+  harfbuzz/test/subset/data/fonts/avar2-region-endpoints.ttf/avar
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): glyph: flags for more points than there are
+  harfbuzz/test/shape/data/in-house/fonts/36f8e7f3b4f54efaa6bfd8225893022dc0041915.ttf/glyf
+  harfbuzz/test/shape/data/in-house/fonts/ecc344a5fa31c4d69350231bb3b96cc693646089.ttf/glyf
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): loca: an array reaches beyond the end
+  harfbuzz/test/shape/data/in-house/fonts/932ad5132c2761297c74e9976fe25b08e5ffa10b.ttf/loca
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): lookup subtable of type 18944: an unknown lookupType of LookupSubtable, and 51 faults more
+  harfbuzz/test/shape/data/in-house/fonts/36f8e7f3b4f54efaa6bfd8225893022dc0041915.ttf/GSUB
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): lookup subtable of type 5: an unknown format of SequenceContext
+  harfbuzz/test/api/fonts/context-format6.ttf/GSUB
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): nothing reads 121 of its bytes
+  harfbuzz/test/api/fonts/cff1_encoding_many_codes.otf/CFF
+
+fail (after 1.9.1): nothing reads 157 of its bytes
+  harfbuzz/test/shape/data/in-house/fonts/4e9f0bc6a8f25b5fd3547bbc17423ce8cedb915f.ttf/GSUB
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): nothing reads 2 of its bytes
+  harfbuzz/test/api/fonts/MathTestFontEmpty.otf/CFF
+  harfbuzz/test/api/fonts/MathTestFontNone.otf/CFF
+  harfbuzz/test/api/fonts/MathTestFontPartial1.otf/CFF
+  harfbuzz/test/api/fonts/MathTestFontPartial2.otf/CFF
+  harfbuzz/test/api/fonts/MathTestFontPartial3.otf/CFF
+  harfbuzz/test/api/fonts/MathTestFontPartial4.otf/CFF
+  harfbuzz/test/shape/data/in-house/fonts/55c88ebbe938680b08f92c3de20713183e0c7481.ttf/CFF
+  harfbuzz/test/shape/data/in-house/fonts/663aef6b019dbf45ffd74089e2b5f2496ceceb18.ttf/CFF
+  harfbuzz/test/shape/data/in-house/fonts/a014549f766436cf55b2ceb40e462038938ee899.ttf/CFF
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestCMAP14.otf/CFF
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestGPOSTwo.otf/CFF
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestGSUBOne.otf/CFF
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestKERNOne.otf/CFF
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): nothing reads 25498 zeros, and they are no padding
+  harfbuzz/test/api/fonts/MathTestFontPretendToBeCambria.ttf/MATH
+
+fail (after 1.9.1): nothing reads 32 of its bytes
+  harfbuzz/test/api/fonts/feature-variation-universal-prefix.ttf/GPOS
+  harfbuzz/test/api/fonts/feature-variation-universal-prefix.ttf/GSUB
+  harfbuzz/test/api/fonts/feature-variation-universal.ttf/GPOS
+  harfbuzz/test/api/fonts/feature-variation-universal.ttf/GSUB
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): nothing reads 4 of its bytes
+  harfbuzz/test/shape/data/in-house/fonts/341421e629668b1a1242245d39238ca48432d35d.ttf/CFF
+  harfbuzz/test/shape/data/in-house/fonts/757ebd573617a24aa9dfbf0b885c54875c6fe06b.ttf/CFF
+  harfbuzz/test/shape/data/in-house/fonts/7e14e7883ed152baa158b80e207b66114c823a8b.ttf/CFF
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): nothing reads 4 zeros, and they are no padding
+  harfbuzz/test/api/fonts/AdobeVFPrototype.WA.gpos.otf/GSUB
+  harfbuzz/test/api/fonts/Cantarell.A.otf/GDEF
+  harfbuzz/test/subset/data/fonts/Cantarell-VF-ABC.otf/GDEF
+
+fail (after 1.9.1): nothing reads 40 of its bytes
+  harfbuzz/test/shape/data/in-house/fonts/4e9f0bc6a8f25b5fd3547bbc17423ce8cedb915f.ttf/GPOS
+
+fail (after 1.9.1): nothing reads 57 of its bytes
+  harfbuzz/test/api/fonts/feature-variation-precision-GPOS-lookup-large-third.ttf/GPOS
+  harfbuzz/test/api/fonts/feature-variation-precision-GSUB-lookup-large-third.ttf/GSUB
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): nothing reads 6 zeros, and they are no padding
+  harfbuzz/test/api/fonts/RocherColorGX.abc.ttf/GDEF
+  harfbuzz/test/shape/data/in-house/fonts/a232bb734d4c6c898a44506547d19768f0eba6a6.ttf/GDEF
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): nothing reads 8 zeros, and they are no padding
+  harfbuzz/test/subset/data/fonts/NotoSans-VF.abc.mvar_record_size_12.ttf/MVAR
+
+fail (after 1.9.1): nothing reads 84 of its bytes
+  harfbuzz/test/api/fonts/feature-variation-precision-GPOS-lookup-avar2.ttf/GPOS
+  harfbuzz/test/api/fonts/feature-variation-precision-GPOS-lookup-large.ttf/GPOS
+  harfbuzz/test/api/fonts/feature-variation-precision-GPOS-lookup-third.ttf/GPOS
+  harfbuzz/test/api/fonts/feature-variation-precision-GPOS-lookup.ttf/GPOS
+  harfbuzz/test/api/fonts/feature-variation-precision-GSUB-lookup-avar2.ttf/GSUB
+  harfbuzz/test/api/fonts/feature-variation-precision-GSUB-lookup-large.ttf/GSUB
+  harfbuzz/test/api/fonts/feature-variation-precision-GSUB-lookup-third.ttf/GSUB
+  harfbuzz/test/api/fonts/feature-variation-precision-GSUB-lookup.ttf/GSUB
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): subtable: an array reaches beyond the end
+  harfbuzz/test/api/fonts/OpenSans-Regular.ttf/kern
+
+fail (subprojects/fonts/tests/tables-that-are-not-whole.md): two numbers have some of their bytes in common
+  harfbuzz/test/subset/data/fonts/bad-gsub.otf/GSUB
+
+skip: unsupported: OpenType has no structure for Dpst
+  harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/Dpst
+
+skip: unsupported: OpenType has no structure for FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuMathTeXGyre.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSans-Bold.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSans-BoldOblique.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSans-ExtraLight.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSans-Oblique.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSans.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSansCondensed-Bold.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSansCondensed-BoldOblique.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSansCondensed-Oblique.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSansCondensed.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSansMono-Bold.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSansMono-BoldOblique.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSansMono-Oblique.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSansMono.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSerif-Bold.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSerif-BoldItalic.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSerif-Italic.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSerif.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSerifCondensed-Bold.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSerifCondensed-BoldItalic.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSerifCondensed-Italic.ttf/FFTM
+  font-corpus/dejavu/dejavu-fonts-ttf-2.37/ttf/DejaVuSerifCondensed.ttf/FFTM
+  font-corpus/liberation/liberation-fonts-ttf-2.1.5/LiberationMono-Bold.ttf/FFTM
+  font-corpus/liberation/liberation-fonts-ttf-2.1.5/LiberationMono-BoldItalic.ttf/FFTM
+  font-corpus/liberation/liberation-fonts-ttf-2.1.5/LiberationMono-Italic.ttf/FFTM
+  font-corpus/liberation/liberation-fonts-ttf-2.1.5/LiberationMono-Regular.ttf/FFTM
+  font-corpus/liberation/liberation-fonts-ttf-2.1.5/LiberationSans-Bold.ttf/FFTM
+  font-corpus/liberation/liberation-fonts-ttf-2.1.5/LiberationSans-BoldItalic.ttf/FFTM
+  font-corpus/liberation/liberation-fonts-ttf-2.1.5/LiberationSans-Italic.ttf/FFTM
+  font-corpus/liberation/liberation-fonts-ttf-2.1.5/LiberationSans-Regular.ttf/FFTM
+  font-corpus/liberation/liberation-fonts-ttf-2.1.5/LiberationSerif-Bold.ttf/FFTM
+  font-corpus/liberation/liberation-fonts-ttf-2.1.5/LiberationSerif-BoldItalic.ttf/FFTM
+  font-corpus/liberation/liberation-fonts-ttf-2.1.5/LiberationSerif-Italic.ttf/FFTM
+  font-corpus/liberation/liberation-fonts-ttf-2.1.5/LiberationSerif-Regular.ttf/FFTM
+  harfbuzz/test/api/fonts/MathTestFontFull.otf/FFTM
+  harfbuzz/test/api/fonts/cmunrm.otf/FFTM
+  harfbuzz/test/api/fonts/cv01.otf/FFTM
+  harfbuzz/test/shape/data/in-house/fonts/e39391c77a6321c2ac7a2d644de0396470cd4bfe.ttf/FFTM
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestShapeKndaV3.ttf/FFTM
+  harfbuzz/test/subset/data/fonts/Caudex-Regular.ttf/FFTM
+  harfbuzz/test/subset/data/fonts/Molengo-Regular.ttf/FFTM
+  harfbuzz/test/subset/data/fonts/SreeKrushnadevaraya-Regular.ttf/FFTM
+  harfbuzz/test/subset/data/fonts/glyf_bug_3131.ttf/FFTM
+
+skip: unsupported: OpenType has no structure for Feat
+  harfbuzz/test/shape/data/in-house/fonts/2f652d30fd15eea6be23fd9bdc1099836975aa83.ttf/Feat
+  harfbuzz/test/subset/data/fonts/Harmattan-Regular.ttf/Feat
+
+skip: unsupported: OpenType has no structure for Glat
+  harfbuzz/test/api/fonts/graphite2-expansion.ttf/Glat
+  harfbuzz/test/shape/data/in-house/fonts/2f652d30fd15eea6be23fd9bdc1099836975aa83.ttf/Glat
+  harfbuzz/test/subset/data/fonts/Harmattan-Regular.ttf/Glat
+
+skip: unsupported: OpenType has no structure for Gloc
+  harfbuzz/test/api/fonts/graphite2-expansion.ttf/Gloc
+  harfbuzz/test/shape/data/in-house/fonts/2f652d30fd15eea6be23fd9bdc1099836975aa83.ttf/Gloc
+  harfbuzz/test/subset/data/fonts/Harmattan-Regular.ttf/Gloc
+
+skip: unsupported: OpenType has no structure for RUST
+  harfbuzz/test/shape/data/in-house/fonts/HarfBust.ttf/RUST
+
+skip: unsupported: OpenType has no structure for Silf
+  harfbuzz/test/api/fonts/graphite2-expansion.ttf/Silf
+  harfbuzz/test/shape/data/in-house/fonts/2f652d30fd15eea6be23fd9bdc1099836975aa83.ttf/Silf
+  harfbuzz/test/subset/data/fonts/Harmattan-Regular.ttf/Silf
+
+skip: unsupported: OpenType has no structure for Sill
+  harfbuzz/test/shape/data/in-house/fonts/2f652d30fd15eea6be23fd9bdc1099836975aa83.ttf/Sill
+  harfbuzz/test/subset/data/fonts/Harmattan-Regular.ttf/Sill
+
+skip: unsupported: OpenType has no structure for Silt
+  harfbuzz/test/subset/data/fonts/Harmattan-Regular.ttf/Silt
+
+skip: unsupported: OpenType has no structure for TSI0
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/Selawik-variable.ttf/TSI0
+
+skip: unsupported: OpenType has no structure for TSI1
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/Selawik-variable.ttf/TSI1
+
+skip: unsupported: OpenType has no structure for TSI2
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/Selawik-variable.ttf/TSI2
+
+skip: unsupported: OpenType has no structure for TSI3
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/Selawik-variable.ttf/TSI3
+
+skip: unsupported: OpenType has no structure for TSI5
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/Selawik-variable.ttf/TSI5
+
+skip: unsupported: OpenType has no structure for TTFA
+  harfbuzz/test/subset/data/fonts/NotoSansDevanagari-Regular.ttf/TTFA
+
+skip: unsupported: OpenType has no structure for TeX
+  harfbuzz/test/api/fonts/cmunrm.otf/TeX
+
+skip: unsupported: OpenType has no structure for VARC
+  harfbuzz/test/api/fonts/varc-6868.ttf/VARC
+  harfbuzz/test/api/fonts/varc-ac00-ac01.ttf/VARC
+  harfbuzz/test/api/fonts/varc-ac01-conditional.ttf/VARC
+  harfbuzz/test/api/fonts/varc-condition-no-variation-index.ttf/VARC
+  harfbuzz/test/api/fonts/varc-coverage-longer.ttf/VARC
+  harfbuzz/test/api/fonts/varc-delta-precision.ttf/VARC
+  harfbuzz/test/api/fonts/varc-no-variation-index.ttf/VARC
+  harfbuzz/test/api/fonts/varc-records-longer.ttf/VARC
+  harfbuzz/test/api/fonts/varc-short-cff2.otf/VARC
+  harfbuzz/test/api/fonts/varc-static-deltas.ttf/VARC
+  harfbuzz/test/api/fonts/varc-static-gvar.ttf/VARC
+  harfbuzz/test/api/fonts/varc-unrelated-axis-avar2.ttf/VARC
+  harfbuzz/test/api/fonts/varc-unrelated-axis.ttf/VARC
+
+skip: unsupported: OpenType has no structure for amly
+  harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/amly
+
+skip: unsupported: OpenType has no structure for ankr
+  harfbuzz/test/shape/data/in-house/fonts/1bfb8aab9b49ef30e8deae3db271ca3dbc6208a1.ttf/ankr
+  harfbuzz/test/shape/data/in-house/fonts/33f889c2024c188e23bec1c16a74ebb0c717bd7f.ttf/ankr
+  harfbuzz/test/shape/data/in-house/fonts/561bf77de7a26a5519dc384eddebfdff04c46c39.ttf/ankr
+  harfbuzz/test/shape/data/in-house/fonts/76945ad2b2303cbdf235f5be45285993eb65694b.ttf/ankr
+  harfbuzz/test/shape/data/in-house/fonts/a8b4a746c2d1a1fd5d5d6108e366e79c0ae74ef5.ttf/ankr
+
+skip: unsupported: OpenType has no structure for elsi
+  harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/elsi
+
+skip: unsupported: OpenType has no structure for feat
+  harfbuzz/test/api/fonts/aat-feat.ttf/feat
+  harfbuzz/test/shape/data/in-house/fonts/6dbce44ea8013a8465034cd874b2f186d7b71792.ttf/feat
+  harfbuzz/test/shape/data/in-house/fonts/ea89099cc8caaf464a5dc23119b01f2a8ebfdcc5.ttf/feat
+
+skip: unsupported: OpenType has no structure for kern
+  harfbuzz/test/shape/data/in-house/fonts/3e5f05f2524819d989682a3ee8d8c108d06cc190.ttf/kern
+  harfbuzz/test/shape/data/in-house/fonts/88065020d8006ae5481d47e53606efe967940b79.ttf/kern
+  harfbuzz/test/shape/data/in-house/fonts/993ffd0fb8064d5fcce6ffd90f1821e9012ad47e.ttf/kern
+  harfbuzz/test/shape/data/in-house/fonts/a5baedaf2c0f467d6a08701309a177dbd7e6156d.ttf/kern
+  harfbuzz/test/shape/data/in-house/fonts/e39391c77a6321c2ac7a2d644de0396470cd4bfe.ttf/kern
+
+skip: unsupported: OpenType has no structure for kerx
+  harfbuzz/test/shape/data/in-house/fonts/053b0fbe96e1a6ac02e1febd48dc9f28464f5d33.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/06d32d0954d07437b029bc7dca7c1deebb9191a7.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/11e07cf5fba370815e56d631b49376e132589174.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/1bfb8aab9b49ef30e8deae3db271ca3dbc6208a1.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/33f889c2024c188e23bec1c16a74ebb0c717bd7f.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/36f8d640bc42f35a59e607bcf7c4aa70b63d4ef4.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/4856acb0edc382fd8044d3d822760fed7b0b500e.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/561bf77de7a26a5519dc384eddebfdff04c46c39.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/59e9061302a5ad5b85f9d7c2f702e194fa1d5fce.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/5f418a3270c1dea219eb6a455deda7b47c0a7642.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/661373fa372e6925c89d82332b60e5a791c8c9f7.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/6bf9a24264162575b51da4af1eafaac975f0af2d.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/7125f48c02c32e8f8890bd3db88afa13c7ab8b18.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/76945ad2b2303cbdf235f5be45285993eb65694b.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/7834fd0341351d1e51332870432b51b3e66876ed.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/7ac4822ace9d0c1ebdb3dd52f15408c1be9582e0.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/7b8fa611ac24d73c8359e23d25c33aa9269351b6.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/8910c4d8b22c397731b130b6ab9016bdae3b8ff8.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/9882e955795520416cc62be2e4b29648121fd57f.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/9f0def61bfa49ffb44ba45c8703eee567c5bb816.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/a14f746eb8b392338dcc4aa24f7b7450e48c0d7a.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/a283202703174fdceb061162cb887ec84da5ec8b.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/a8b4a746c2d1a1fd5d5d6108e366e79c0ae74ef5.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/aa12cb2b7cc2ebe0a83bf41174e733e268ce63d3.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/b2993b8b29634aa46fc9e7bcb61eb6e87cf62972.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/b586a239d6b75ee4e7931ecbe86a8117145cb041.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/b5cb7b50f2975a3375bf6688eb5211d37b16a90b.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/b767b987abb0c618ba75fb65459feff4a73e20be.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/be58c7e67838c61088189342d65e6e6f9dd62345.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/bedbc7aacfe874c3968aa3d9662159fdd574b2f7.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/cc3a5bc0b7af5ea992fa8aa7810973e294d3b381.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/d79a66345d13c6c6a15c085da4a4c1640b13c810.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/e02ccd47995402cbb5ae6427caae9f022d62fdb6.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/e3fbfe1110e277b89dc44ad184c4362b6764b237.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/e4bec42ad0191b05c8bb95c58045a9156714cd66.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/ed2cc6cbd6f0b7c387a672a66d8e3e0be439fa64.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/f25a8432cd33bdd82904d99f6040c799ce935473.ttf/kerx
+  harfbuzz/test/shape/data/in-house/fonts/kerx-attachment-overflow.ttf/kerx
+
+skip: unsupported: OpenType has no structure for ltag
+  harfbuzz/test/shape/data/in-house/fonts/882a555639995ed746c7575416acb689ecb9549d.ttf/ltag
+  harfbuzz/test/shape/data/in-house/fonts/morx-language-canonicalization.ttf/ltag
+  harfbuzz/test/shape/data/in-house/fonts/morx-long-language-tag.ttf/ltag
+
+skip: unsupported: OpenType has no structure for mort
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestAATMort.ttf/mort
+
+skip: unsupported: OpenType has no structure for morx
+  harfbuzz/test/api/fonts/aat-morx.ttf/morx
+  harfbuzz/test/api/fonts/aat-trak.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/007e2c13e6baf28a7f1e8f981c2db0cb850b1f1f.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/053b0fbe96e1a6ac02e1febd48dc9f28464f5d33.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/1bfb8aab9b49ef30e8deae3db271ca3dbc6208a1.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/33f889c2024c188e23bec1c16a74ebb0c717bd7f.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/3503b8963831c2381809884633f483b7361baa97.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/36f8d640bc42f35a59e607bcf7c4aa70b63d4ef4.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/4856acb0edc382fd8044d3d822760fed7b0b500e.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/561bf77de7a26a5519dc384eddebfdff04c46c39.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/59e9061302a5ad5b85f9d7c2f702e194fa1d5fce.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/5f1d25b1f66fc4ef6d55b7c98f34b045b4adaa9d.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/661373fa372e6925c89d82332b60e5a791c8c9f7.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/6bf9a24264162575b51da4af1eafaac975f0af2d.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/6dbce44ea8013a8465034cd874b2f186d7b71792.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/7125f48c02c32e8f8890bd3db88afa13c7ab8b18.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/76945ad2b2303cbdf235f5be45285993eb65694b.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/7ac4822ace9d0c1ebdb3dd52f15408c1be9582e0.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/7fb6608532fe39dd993eb3fc74e84256bd2d547e.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/882a555639995ed746c7575416acb689ecb9549d.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/9882e955795520416cc62be2e4b29648121fd57f.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/MORXTwentyeight.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/TRAK.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/a14f746eb8b392338dcc4aa24f7b7450e48c0d7a.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/a283202703174fdceb061162cb887ec84da5ec8b.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/a8b4a746c2d1a1fd5d5d6108e366e79c0ae74ef5.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/b2993b8b29634aa46fc9e7bcb61eb6e87cf62972.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/b5cb7b50f2975a3375bf6688eb5211d37b16a90b.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/b767b987abb0c618ba75fb65459feff4a73e20be.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/be58c7e67838c61088189342d65e6e6f9dd62345.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/cc3a5bc0b7af5ea992fa8aa7810973e294d3b381.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/d79a66345d13c6c6a15c085da4a4c1640b13c810.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/e4bec42ad0191b05c8bb95c58045a9156714cd66.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/e6185e88b04432fbf373594d5971686bb7dd698d.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/ea89099cc8caaf464a5dc23119b01f2a8ebfdcc5.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/ed2cc6cbd6f0b7c387a672a66d8e3e0be439fa64.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/f25a8432cd33bdd82904d99f6040c799ce935473.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/kerx-attachment-overflow.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/morx-language-canonicalization.ttf/morx
+  harfbuzz/test/shape/data/in-house/fonts/morx-long-language-tag.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestAATMorx.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXEight.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXEighteen.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXEleven.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXForty.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXFour.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXFourteen.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXFourtyone.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXNine.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXOne.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXSeventeen.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXSixteen.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXTen.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXThirteen.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXThirtyeight.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXThirtyfive.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXThirtyfour.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXThirtynine.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXThirtyone.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXThirtyseven.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXThirtysix.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXThirtythree.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXThirtytwo.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXThree.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXTwelve.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXTwenty.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXTwentyeight.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXTwentyfive.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXTwentyfour.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXTwentynine.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXTwentyone.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXTwentyseven.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXTwentysix.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXTwentythree.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXTwentytwo.ttf/morx
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestMORXTwo.ttf/morx
+  harfbuzz/test/subset/data/fonts/Khmer.ttf/morx
+
+skip: unsupported: OpenType has no structure for prop
+  harfbuzz/test/shape/data/in-house/fonts/e39391c77a6321c2ac7a2d644de0396470cd4bfe.ttf/prop
+
+skip: unsupported: OpenType has no structure for trak
+  harfbuzz/test/api/fonts/aat-trak.ttf/trak
+  harfbuzz/test/shape/data/in-house/fonts/TRAK.ttf/trak
+  harfbuzz/test/shape/data/in-house/fonts/e4c033dd26392a35b91c82f6cde82f3ea4323a1f.ttf/trak
+  harfbuzz/test/shape/data/in-house/fonts/f434a6baeea267625d137dc6980555694690d0f5.ttf/trak
+  harfbuzz/test/shape/data/text-rendering-tests/fonts/TestTRAKOne.ttf/trak
+
+skip: unsupported: a tag that is none
+  harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/%00%03%00%00
+  harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/%03%00%02%00
+  harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/%09%00%00%01
+  harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/khn%00
+  harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/lym%0D
+  harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/m%0Aya
+  harfbuzz/test/api/fonts/clusterfuzz-testcase-minimized-hb-shape-fuzzer-5753845452636160/ost%00
