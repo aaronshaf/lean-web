@@ -23,6 +23,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{Answer, Completion, Limits, Outcome, Program, Request, Worker};
@@ -247,42 +248,80 @@ fn answered(outcome: Outcome, path: &Path) -> Result<Outcome> {
     }
 }
 
-/// Run the programs with one profile, one after the other.
+/// What a program says with one profile. `ours` is a process of the semantics with that profile, and `also` and `scripts` are files
+/// that nobody else writes.
 fn say(
-    profile: &str,
-    ours: &Program,
+    (path, case): &(PathBuf, Case),
+    ours: &mut Worker,
     engine: Option<&Program>,
     limits: Limits,
     prelude: &str,
+    [also, scripts]: &[PathBuf; 2],
+) -> Result<Said> {
+    let (before, test) = match case.is_several() {
+        true => write_scripts(&case.program, scripts)?,
+        false => (Vec::new(), path.to_str().context("a path is not UTF-8")?.to_string()),
+    };
+    let request = Request {
+        test,
+        mode: case.way.mode,
+        preludes: [prelude.to_string()].into_iter().chain(before).collect(),
+        steps: limits.steps,
+        can_block: None,
+        parse: case.way.parse,
+    };
+    let theirs = match engine {
+        Some(engine) => {
+            // A process for each program: what one does to `RegExp[Symbol.species]`, V8 remembers for all realms.
+            let mut engine = Worker::new(engine.clone(), limits);
+            Some(say_all(&request, case, also, |request| answered(engine.ask(request)?, path))?)
+        }
+        None => None,
+    };
+    Ok(Said { ours: say_all(&request, case, also, |request| ours.ask(request))?, theirs })
+}
+
+/// Run every program with every profile, `jobs` at once: what is said, by the profile and then by the program.
+fn say_each(
     cases: &[(PathBuf, Case)],
-) -> Result<Vec<Said>> {
-    let mut ours = Worker::new(crate::compare::with_profile(ours, profile), limits);
-    let [also, scripts] =
-        ["also", "script"].map(|name| Path::new(prelude).with_file_name(format!("{name}-{profile}.js")));
-    let said = cases.iter().map(|(path, case)| {
-        let (before, test) = match case.is_several() {
-            true => write_scripts(&case.program, &scripts)?,
-            false => (Vec::new(), path.to_str().context("a path is not UTF-8")?.to_string()),
-        };
-        let request = Request {
-            test,
-            mode: case.way.mode,
-            preludes: [prelude.to_string()].into_iter().chain(before).collect(),
-            steps: limits.steps,
-            can_block: None,
-            parse: case.way.parse,
-        };
-        let theirs = match engine {
-            Some(engine) => {
-                // A process for each program: what one does to `RegExp[Symbol.species]`, V8 remembers for all realms.
-                let mut engine = Worker::new(engine.clone(), limits);
-                Some(say_all(&request, case, &also, |request| answered(engine.ask(request)?, path))?)
-            }
-            None => None,
-        };
-        Ok(Said { ours: say_all(&request, case, &also, |request| ours.ask(request))?, theirs })
-    });
-    said.collect()
+    ours: &Program,
+    engines: &[(Engine, Program)],
+    limits: Limits,
+    prelude: &str,
+    jobs: usize,
+) -> Result<Vec<Vec<Said>>> {
+    let next = AtomicUsize::new(0);
+    let work = |thread: usize| -> Result<Vec<(usize, Said)>> {
+        let files =
+            ["also", "script"].map(|name| Path::new(prelude).with_file_name(format!("{name}-{thread}.js")));
+        // The process of the semantics that this thread has: for one profile at a time, which come one after the other.
+        let mut own: Option<(&str, Worker)> = None;
+        let mut said = Vec::new();
+        loop {
+            let i = next.fetch_add(1, Ordering::Relaxed);
+            let Some(profile) = PROFILES.get(i / cases.len()) else { return Ok(said) };
+            let (_, ours) = match own.take() {
+                Some(worker) if worker.0 == *profile => own.insert(worker),
+                _ => own.insert((profile, Worker::new(crate::compare::with_profile(ours, profile), limits))),
+            };
+            let engine = engines.iter().find(|(engine, _)| engine.profile == *profile).map(|(_, p)| p);
+            said.push((i, say(&cases[i % cases.len()], ours, engine, limits, prelude, &files)?));
+        }
+    };
+    let mut all = std::thread::scope(|scope| {
+        let work = &work;
+        let threads: Vec<_> = (0..jobs.clamp(1, PROFILES.len() * cases.len()))
+            .map(|thread| scope.spawn(move || work(thread)))
+            .collect();
+        let said = threads.into_iter().map(|thread| thread.join().expect("no thread panicked"));
+        said.collect::<Result<Vec<_>>>()
+    })?
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>();
+    all.sort_unstable_by_key(|(i, _)| *i);
+    let mut all = all.into_iter().map(|(_, said)| said);
+    Ok(PROFILES.iter().map(|_| all.by_ref().take(cases.len()).collect()).collect())
 }
 
 /// Hold the programs to what they say, or with `update` make them say it: what the engines print, and for the
@@ -293,6 +332,7 @@ pub fn check(
     engines: &[(Engine, Program)],
     limits: Limits,
     prelude: &str,
+    jobs: usize,
     update: bool,
 ) -> Result<bool> {
     ensure!(!paths.is_empty(), "there are no programs");
@@ -301,17 +341,7 @@ pub fn check(
         Ok((path.clone(), Case::read(&text).with_context(|| format!("reading {}", path.display()))?))
     };
     let mut cases: Vec<(PathBuf, Case)> = paths.iter().map(read).collect::<Result<_>>()?;
-    let said: Vec<Vec<Said>> = std::thread::scope(|scope| {
-        let threads: Vec<_> = PROFILES
-            .iter()
-            .map(|profile| {
-                let engine = engines.iter().find(|(engine, _)| engine.profile == *profile).map(|(_, p)| p);
-                let cases = &cases;
-                scope.spawn(move || say(profile, ours, engine, limits, prelude, cases))
-            })
-            .collect();
-        threads.into_iter().map(|thread| thread.join().expect("no thread panicked")).collect::<Result<_>>()
-    })?;
+    let said = say_each(&cases, ours, engines, limits, prelude, jobs)?;
     let mut wrong = 0;
     for (i, (path, case)) in cases.iter_mut().enumerate() {
         let said = PROFILES.iter().zip(&said).map(|(profile, said)| (*profile, &said[i]));
@@ -563,11 +593,34 @@ mod tests {
         let limits = Limits { steps: 1, time: std::time::Duration::from_secs(20), memory: 4096 };
         let case = |name: &str| (PathBuf::from(name), Case::read("log(1);\n").unwrap());
         let cases = [case("a.js"), case("b.js"), case("c.js")];
-        let said = say("v8", &stand_in, Some(&stand_in), limits, "prelude.js", &cases).unwrap();
+        let engine = Engine { name: "V8", profile: "v8" };
+        let engines = [(engine, stand_in.clone())];
+        let said = say_each(&cases, &stand_in, &engines, limits, "prelude.js", 1).unwrap();
         let of =
-            |lines: fn(&Said) -> &Lines| said.iter().map(|said| lines(said).join(" ")).collect::<Vec<_>>();
+            |lines: fn(&Said) -> &Lines| said[0].iter().map(|said| lines(said).join(" ")).collect::<Vec<_>>();
         assert_eq!(of(|said| said.theirs.as_ref().unwrap()), ["1", "1", "1"]);
         assert_eq!(of(|said| &said.ours), ["1", "2", "3"]);
+    }
+
+    /// spec 004 FR20, spec 002 FR10: programs run at once, and what is said of one with a profile is never taken for another's.
+    #[test]
+    fn answers_keep_their_places() {
+        // It prints its profile and the program that it is asked for, and takes its time for the first one.
+        let script = r#"while read -r line; do name=$(printf '%s' "$line" | sed 's/.*"test":"\([^"]*\)".*/\1/');
+            case $name in a.js) sleep 0.2;; esac;
+            printf '{"completion":"normal","in":null,"error":null,"printed":["%s %s"],"async":null,"steps":1,"recomputed":0}\n' "$1" "$name"; done"#;
+        let stand_in = Program { path: "sh".into(), args: vec!["-c".into(), script.into()] };
+        let limits = Limits { steps: 1, time: std::time::Duration::from_secs(20), memory: 4096 };
+        let names = ["a.js", "b.js", "c.js"];
+        let cases = names.map(|name| (PathBuf::from(name), Case::read("log(1);\n").unwrap()));
+        for jobs in [1, 5, 100] {
+            let said = say_each(&cases, &stand_in, &[], limits, "prelude.js", jobs).unwrap();
+            assert_eq!(said.len(), PROFILES.len());
+            for (profile, said) in PROFILES.into_iter().zip(&said) {
+                let said: Vec<String> = said.iter().map(|said| said.ours.join(" ")).collect();
+                assert_eq!(said, names.map(|name| format!("{profile} {name}")), "{jobs}");
+            }
+        }
     }
 
     /// spec 002 FR1, spec 012 FR8, spec 004 FR20: a profile and its engine are held to what a program says of them, and

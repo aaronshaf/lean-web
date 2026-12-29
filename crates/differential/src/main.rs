@@ -139,7 +139,8 @@ fn run(args: &[String]) -> Result<bool> {
         Sides::new(&ours, &engines, limits, prelude.clone(), file)
     };
     if settings.engine == PROFILES {
-        return profiles::check(&settings.cases, &ours, &engines, CHOSEN, &prelude, settings.update);
+        let (cases, jobs) = (&settings.cases, settings.jobs);
+        return profiles::check(cases, &ours, &engines, CHOSEN, &prelude, jobs, settings.update);
     }
     if !settings.cases.is_empty() {
         return cases(&settings.cases, sides(0, CHOSEN));
