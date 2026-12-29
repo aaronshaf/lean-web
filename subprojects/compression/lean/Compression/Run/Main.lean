@@ -2,6 +2,7 @@ import Compression.Brotli.Stream
 import Compression.Gzip
 import Compression.Lzw.Expand
 import Compression.Zlib
+import Compression.Zstd.Frame
 import Protocol.Batch
 
 /-!
@@ -34,8 +35,8 @@ def ending {ε : Type} [Repr ε] : End ε → String
   | .limit l => s!"limit.{nameOf l}"
   | .error e => s!"error.{nameOf e}"
 
-/-- The fewest bytes from `low` on with which a decoder does not ask for more, if `high` are enough. That they decide what
-follows is `Format.decode_same`, and for errors `Format.runFrom_error`. -/
+/-- The fewest bytes from `low` on with which a decoder says what is wrong, if `high` are enough: an error stays one whatever
+follows (`Format.decode_refused`). A part of a file may be a whole file. -/
 def fewest {ε : Type} (decode : ByteArray → Decoded ε) (data : ByteArray) : (fuel low high : Nat) → Nat
   | 0, _, high => high
   | fuel + 1, low, high =>
@@ -43,7 +44,7 @@ def fewest {ε : Type} (decode : ByteArray → Decoded ε) (data : ByteArray) : 
     else
       let middle := (low + high) / 2
       match (decode (data.extract 0 middle)).ended with
-      | .needsInput => fewest decode data fuel (middle + 1) high
+      | .needsInput | .done => fewest decode data fuel (middle + 1) high
       | _ => fewest decode data fuel low middle
 
 /-- The CRC-64 that the .xz format uses, bit after bit, in hexadecimal digits. -/
@@ -99,6 +100,13 @@ def respond (request : Json) : Except String (IO Json) := do
   | "lzw" =>
     let size ← request.get "size" Json.nat?
     answer (Lzw.decode size · limits lzw)
+  | "zstd" | "zstd-file" =>
+    let rules : Zstd.Rules := if isReference then .reference else .standard
+    match Zstd.Dictionary.of (dictionary.getD .empty) rules with
+    | .error e => answer fun _ => ⟨.empty, 0, .error e⟩
+    | .ok dictionary =>
+      if format = "zstd" then answer (Zstd.decode · limits rules dictionary)
+      else answer (Zstd.decodeFrames · limits rules dictionary)
   | _ => return pure (Protocol.unsupported format)
 
 end Compression.Run

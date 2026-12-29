@@ -213,6 +213,14 @@ theorem steady_number (n : Nat) : Steady (number n : Reader ε Nat) where
     unfold number at h
     split at h <;> cases h
 
+/-- A number is less than there are numbers of its bits. -/
+theorem number_lt {n : Nat} {data : ByteArray} {pos value pos' : Nat}
+    (h : (number n : Reader ε Nat) data pos = .ok value pos') : value < 2 ^ n := by
+  unfold number at h
+  split at h <;> cases h
+  rw [Nat.shiftLeft_eq, Nat.one_mul]
+  exact Nat.lt_of_le_of_lt Nat.and_le_right (Nat.sub_lt (Nat.two_pow_pos n) Nat.one_pos)
+
 /-- A number takes as many bits as it has. -/
 theorem number_ok {n : Nat} {data : ByteArray} {pos a pos' : Nat} (h : (number n : Reader ε Nat) data pos = .ok a pos') :
     pos' = pos + n := by
@@ -479,6 +487,53 @@ theorem eager_within {ε' : Type} {f : ε → ε'} {r : Reader ε α} (hr : Eage
   fun h => hr (within_ok.1 h)
 
 end Reader
+
+/-! ## Whole bytes -/
+
+namespace Reader
+
+variable {ε α β : Type}
+
+/-- A reader that takes whole bytes, where one begins. -/
+def Whole (r : Reader ε α) : Prop := ∀ data pos a pos', r data pos = .ok a pos' → pos % 8 = 0 → pos' % 8 = 0
+
+theorem whole_pure (a : α) : Whole (pure a : Reader ε α) := fun _ _ _ _ h h8 => by cases h; exact h8
+
+theorem whole_fail (e : ε) : Whole (Reader.fail e : Reader ε α) := fun _ _ _ _ h => by cases h
+
+theorem whole_bind {r : Reader ε α} {f : α → Reader ε β} (hr : Whole r) (hf : ∀ a, Whole (f a)) : Whole (r >>= f) := by
+  intro data pos b pos' h h8
+  obtain ⟨a, mid, h1, h2⟩ := bind_ok h
+  exact hf a _ _ _ _ h2 (hr _ _ _ _ h1 h8)
+
+theorem whole_number {n : Nat} (hn : n % 8 = 0) : Whole (number n : Reader ε Nat) := fun _ _ _ _ h h8 => by
+  unfold number at h
+  split at h <;> cases h
+  omega
+
+theorem whole_skip {n : Nat} (hn : n % 8 = 0) : Whole (skip n : Reader ε Unit) := fun _ _ _ _ h h8 => by
+  unfold skip at h
+  split at h <;> cases h
+  omega
+
+theorem whole_bytes (count : Nat) : Whole (bytes count : Reader ε ByteArray) := fun _ _ _ _ h h8 => by
+  unfold bytes at h
+  split at h <;> cases h
+  omega
+
+end Reader
+
+/-- Shows that a reader takes whole bytes when it is made of readers that do. -/
+macro "whole" : tactic => `(tactic| repeat' first
+  | with_reducible assumption
+  | with_reducible exact Reader.whole_pure _
+  | with_reducible exact Reader.whole_fail _
+  | with_reducible exact Reader.whole_number (by omega)
+  | with_reducible exact Reader.whole_skip (by omega)
+  | with_reducible exact Reader.whole_bytes _
+  | with_reducible refine Reader.whole_bind ?_ fun _ => ?_
+  | split
+  | dsimp only)
 
 /-- Shows that a reader is steady when it is made of steady ones. -/
 macro "steady" : tactic => `(tactic| repeat' first

@@ -1,0 +1,58 @@
+import Compression.Zstd.Sequences
+
+/-!
+# Dictionaries (RFC 8878 §5)
+-/
+
+namespace Compression.Zstd
+
+/-- What is known before a frame. -/
+structure Dictionary where
+  /-- Dictionary_ID, which "can be any value, except 0 (which means no Dictionary_ID)". -/
+  id : Nat := 0
+  /-- "These tables populate the Repeat Stats literals mode and Repeat distribution mode for sequence decoding. It is finally
+  followed by 3 offset values, populating repeat offsets (instead of using {1,4,8})". -/
+  entropy : Entropy := {}
+  /-- "The content acts as a "past" in front of data to be compressed or decompressed". -/
+  content : ByteArray := .empty
+
+/-- No dictionary. -/
+def Dictionary.none : Dictionary := {}
+
+/-- "Zstandard is compatible with "raw content" dictionaries, free of any format restriction, except that they must be at least
+8 bytes. These dictionaries function as if they were just the content part of a formatted dictionary." The reference decoder
+takes shorter ones too. -/
+def Dictionary.raw (content : ByteArray) : Dictionary := { content }
+
+/-- "Each repeat offset must have a value less than the dictionary size", which erratum 9266, held for a next version of the
+text, corrects: from 1 to the size of the content, because only that can be copied. -/
+def readRecent (bytes : ByteArray) (start : Nat) : Except Error Recent :=
+  let offset (i : Nat) := little bytes (start + 4 * i) 4
+  let size := bytes.size - (start + 12)
+  if bytes.size < start + 12 || [offset 0, offset 1, offset 2].any (fun o => o = 0 || size < o) then .error .dictionaryFormat
+  else .ok ⟨offset 0, offset 1, offset 2⟩
+
+/-- The table of a symbol type in a dictionary, and the position after its description. -/
+def dictionaryTable (symbols mostLog : Nat) (bytes : ByteArray) (start : Nat) : Except Error (Table × Nat) :=
+  match readTable 2 default none symbols mostLog bytes start with
+  | .ok found => .ok found
+  | .error _ => .error .dictionaryFormat
+
+/-- What some bytes are as a dictionary, when nothing says of which kind they are: one with the "Magic_Number: 4 bytes ID, value
+0xEC30A437, little-endian format", or raw content. "Entropy_Tables: […] They are stored in the following order: Huffman table
+for literals, FSE table for offsets, FSE table for match lengths, and FSE table for literals lengths." -/
+def Dictionary.of (bytes : ByteArray) (rules : Rules := .standard) : Except Error Dictionary := do
+  if bytes.size < 8 || little bytes 0 4 ≠ 0xEC30A437 then return .raw bytes
+  let (tree, used) ← match treeDescription rules (bytes.extract 8 bytes.size) with
+    | .ok found => pure found
+    | .error _ => throw .dictionaryFormat
+  let (offsets, start) ← dictionaryTable (mostOffsetCode + 1) 8 bytes (8 + used)
+  let (matchLengths, start) ← dictionaryTable Gen.Zstd.matchLengthCodes.size 9 bytes start
+  let (literalsLengths, start) ← dictionaryTable Gen.Zstd.literalsLengthCodes.size 9 bytes start
+  let recent ← readRecent bytes start
+  return {
+    id := little bytes 4 4
+    entropy := { tree := some tree, tables := some { literalsLengths, offsets, matchLengths }, recent }
+    content := bytes.extract (start + 12) bytes.size }
+
+end Compression.Zstd
