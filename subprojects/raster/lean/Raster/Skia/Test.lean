@@ -1,6 +1,6 @@
-import Raster.Skia.Curves
 import Raster.Skia.Device
 import Raster.Skia.RoundRect
+import Raster.Skia.Stroker
 
 /-!
 # Skia's scan converter, by hand
@@ -299,5 +299,63 @@ def directions_and_cuts : Bool :=
   points [0.5, 1] == [⟨4.5, 3⟩, ⟨3.75, 4.5⟩, ⟨3, 4.5⟩] ++ half ++ .replicate 3 ⟨6, 0⟩
 
 #guard directions_and_cuts
+
+/-- spec 065 FR9: the last point of a closed path is that of the step before it closes. -/
+def last_points_change : Bool :=
+  let b := ((({} : PathBuilder).moveTo ⟨1, 2⟩).lineTo ⟨3, 4⟩).lineTo ⟨5, 6⟩
+  (b.setLast ⟨7, 8⟩).verbs == #[.move ⟨1, 2⟩, .line ⟨3, 4⟩, .line ⟨7, 8⟩] &&
+    (b.close.setLast ⟨7, 8⟩).verbs == #[.move ⟨1, 2⟩, .line ⟨3, 4⟩, .line ⟨7, 8⟩, .close]
+
+#guard last_points_change
+
+/-- spec 065 FR12: which way a path goes around its area, by `SkPathPriv::ComputeFirstDirection`: `true` for clockwise. Some are so
+flat that binary32 has no area for them, and binary64 does, and some have none. -/
+def first_directions : Bool :=
+  let cases : List (List FPoint × Option Bool) := [
+    ([⟨0, 0⟩, ⟨4, 0⟩, ⟨2, 3⟩, ⟨0, 0⟩], some true), ([⟨0, 0⟩, ⟨2, 3⟩, ⟨4, 0⟩, ⟨0, 0⟩], some false),
+    ([⟨0, 0⟩, ⟨2, -3⟩, ⟨4, 0⟩, ⟨0, 0⟩], some true), ([⟨1, 1⟩, ⟨8388609, 8388609⟩, ⟨4, 4⟩, ⟨1, 1⟩], none),
+    ([⟨0, 0⟩, ⟨16777216, 16777214⟩, ⟨8388609, 8388608⟩, ⟨0, 0⟩], some true),
+    ([⟨0, 0⟩, ⟨16777214, 16777216⟩, ⟨8388608, 8388609⟩, ⟨0, 0⟩], some false),
+    ([⟨0, 0⟩, ⟨16777213, 16777215⟩, ⟨8388607, 8388608⟩, ⟨0, 0⟩], some false), ([⟨0, 5⟩, ⟨4, 5⟩, ⟨9, 5⟩, ⟨0, 5⟩], some false),
+    ([⟨4, 5⟩, ⟨0, 5⟩, ⟨9, 5⟩, ⟨2, 1⟩], some false), ([⟨0, 5⟩, ⟨9, 5⟩, ⟨4, 5⟩, ⟨2, 1⟩], some false)]
+  cases.all fun (points, direction) => match points with
+    | p :: ps => (Path.ofSteps (.move p :: ps.map .line ++ [.close])).firstDirection == direction
+    | [] => false
+
+#guard first_directions
+
+/-- spec 065 FR9, FR12: how many steps Skia makes of the stroke of a curve that is very large: one whose pieces are halved fifteen
+times before their directions meet, and one with pieces that are too short to be halved. A small one that is nearly straight has a
+line for each side. An outline with as many steps as the limit is made, and one with more is not. -/
+def steps_of_large_strokes : Bool :=
+  let steps (p a b c : FPoint) (width : Float32) : Option Nat :=
+    ((Path.ofSteps [.move p, .cubic a b c]).stroke { width, miterLimit := 10 } 1 { acos := (Libm.acos · .fused) }).toOption.map
+      (·.verbs.length)
+  steps ⟨209522.296875, -56244.98828125⟩ ⟨-49064.01171875, -72428.6015625⟩ ⟨-64915.28515625, 7568.66455078125⟩
+      ⟨-52119.84375, -19070.91796875⟩ 10 == some 107 &&
+    steps ⟨2208942, 1774439.125⟩ ⟨7616165, -374057.6875⟩ ⟨4281426.5, 1563579.75⟩ ⟨-1453397, 1387708.375⟩ 1 == some 365 &&
+    steps ⟨0, 0⟩ ⟨10, 0.001⟩ ⟨20, 0⟩ ⟨30, 0⟩ 2 == some 6 &&
+    [6, 5].map (fun mostSteps => ((Path.ofSteps [.move ⟨0, 0⟩, .cubic ⟨10, 0.001⟩ ⟨20, 0⟩ ⟨30, 0⟩]).stroke
+      { width := 2, miterLimit := 10 } 1 { mostSteps }).toOption.isSome) == [true, false]
+
+#guard steps_of_large_strokes
+
+/-- spec 065 FR9, FR13: the outline of a stroke stops at its limit and says so. This curve is ten million pixels large, so that each
+of its sides has more than a million parts; one a tenth as large has a few. -/
+def outlines_have_a_limit : Bool :=
+  let steps (size : Float32) (setup : Setup) : Except Gap Nat :=
+    let p : Path := .ofSteps [.move ⟨-0.71 * size, -0.62 * size⟩,
+      .cubic ⟨0.33 * size, 0.91 * size⟩ ⟨0.84 * size, -0.12 * size⟩ ⟨-0.44 * size, 0.77 * size⟩]
+    (p.stroke { width := 2 } 1 setup).map (·.verbs.length)
+  let isRefused (made : Except Gap Nat) : Bool := match made with | .error .tooLongAnOutline => true | _ => false
+  -- the steps of both sides count while they are made, also where only one side is kept
+  let kept (mostSteps : Nat) : Except Gap Nat :=
+    ((Path.ofSteps (polygon [(0, 4), (2, 1), (6, 0), (10, 2), (11, 6), (7, 9), (2, 8)])).stroke
+      { width := 2, join := .bevel, isFilled := true } 1 { mostSteps }).map (·.verbs.length)
+  isRefused (steps 1e7 { mostSteps := 1000 }) && (steps 1e6 { mostSteps := 1000 }).toOption == some 128 &&
+    isRefused (steps 1e6 { mostSteps := 100 }) &&
+    [34, 33].map (fun most => (kept most).toOption.isSome) == [true, false]
+
+#guard outlines_have_a_limit
 
 end Raster.Skia.Test

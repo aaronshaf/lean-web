@@ -217,12 +217,24 @@ def arcBetween (b : PathBuilder) (p₁ p₂ : FPoint) (radius : Float32) : PathB
 
 end PathBuilder
 
-/-- `SkCanvas::drawArc` and `SkPathPriv::CreateDrawArcPath`: the path of a part of an ellipse that is filled, which is all of it
-from 360 degrees on, and nothing for one without a width, a height or an angle. -/
-def Path.ofArc (oval : FRect) (start sweep : Float32) : Option Path :=
+/-- `SkCanvas::drawArc` and `SkPathPriv::CreateDrawArcPath`: the path of a part of an ellipse, and nothing for one without a
+width, a height or an angle. From 360 degrees on it is all of the ellipse if it is filled, and else goes around as often as the
+angle says, ten times at most. -/
+def Path.ofArc (oval : FRect) (start sweep : Float32) (isFilled : Bool := true) : Option Path :=
   if !(oval.left < oval.right && oval.top < oval.bottom) || sweep == 0 then none
-  else if 360 ≤ sweep.abs then some (({} : PathBuilder).addOval oval).path
-  else some { (({} : PathBuilder).arcTo oval start sweep true).path with convexity := some true }
+  else
+    let sweep := if 3600 < sweep.abs then (if sweep < 0 then -3600 else 3600) + fmod sweep 360 else sweep
+    if isFilled && 360 ≤ sweep.abs then some (({} : PathBuilder).addOval oval).path
+    else
+      let half : Float32 := if sweep < 0 then -180 else 180
+      let rec around : (left : Nat) → PathBuilder → (start sweep : Float32) → (begins : Bool) → PathBuilder
+        | left + 1, b, start, sweep, begins =>
+          if 360 ≤ sweep.abs then
+            around left ((b.arcTo oval start half begins).arcTo oval (start + half) half false) (start + half + half)
+              (sweep - half * 2) false
+          else b.arcTo oval start sweep begins
+        | 0, b, _, _, _ => b
+      some { (around 12 {} start sweep true).path with convexity := some (sweep.abs ≤ 360) }
 
 /-- The path that some steps make. -/
 def Path.ofSteps (steps : List Verb) (rule : FillRule := .nonzero) : Path :=

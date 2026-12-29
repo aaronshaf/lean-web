@@ -114,6 +114,7 @@ def answer (request : Json) : Except String (IO Json) := do
       let coverage := Skia.Device.argb32.coverage ⟨0, 0, width, height⟩ blits
       pure (.obj [("coverage", .ofHex coverage), ("thrown", .arr (errors.map .str))])
     | .error .tooManySteps => pure (Protocol.limit "steps")
+    | .error .tooLongAnOutline => pure (Protocol.limit "outline of a stroke")
 
 end Raster.Run
 

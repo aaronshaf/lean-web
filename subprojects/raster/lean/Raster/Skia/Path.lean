@@ -11,6 +11,14 @@ last bits.
 
 namespace Raster.Skia
 
+/-- Why there is no answer to what Skia draws. -/
+inductive Gap where
+  /-- A walk took more steps than there are quarters of a pixel, or dashes along a path, which none ever did. -/
+  | tooManySteps
+  /-- The outline of a stroke has more steps than `Setup.mostSteps` allows. -/
+  | tooLongAnOutline
+deriving DecidableEq, Repr
+
 /-- A step of a path, with its points but the one that it starts at. -/
 inductive Verb where
   | move (p : FPoint)
@@ -66,6 +74,9 @@ deriving Inhabited, Repr, BEq
 def FRect.inter (r s : FRect) : Option FRect :=
   let t : FRect := ⟨greatest r.left s.left, greatest r.top s.top, least r.right s.right, least r.bottom s.bottom⟩
   if t.left < t.right && t.top < t.bottom then some t else none
+
+/-- A rectangle that is larger on each side, or smaller. -/
+def FRect.outset (r : FRect) (x y : Float32) : FRect := ⟨r.left - x, r.top - y, r.right + x, r.bottom + y⟩
 
 /-- The corners of a rectangle, clockwise from the left upper one. -/
 def FRect.corners (r : FRect) : List FPoint :=
@@ -206,6 +217,9 @@ where
 /-- Whether Skia takes the path as convex. -/
 def isConvex (p : Path) : Bool := p.convexity.getD p.turnsOneWay
 
+/-- `getResolvedConvexity`: the path after Skia has asked it whether it is convex. It remembers the answer. -/
+def asked (p : Path) : Path := { p with convexity := some p.isConvex }
+
 /-- `SkPathPriv::IsAxisAligned`: whether every point is beside the one before it, or above or below it. -/
 def isAxisAligned (p : Path) : Bool :=
   let points := p.points
@@ -266,15 +280,23 @@ def Corners.step (c : Corners) : Verb → Option Corners
   | .close => { c with closed := true }.line c.first true
   | _ => none
 
-/-- `SkPathRaw::isRect`: the rectangle that the path is, if it is one. -/
-def rect? (p : Path) : Option FRect :=
+/-- `SkPath::isRect`: the rectangle that the path is, if it is one, whether it is closed, and whether it goes clockwise. -/
+def rectangle? (p : Path) : Option (FRect × Bool × Bool) :=
   if p.isPolygon && 4 ≤ p.points.length && 4 ≤ p.verbs.length then
     match p.verbs.foldlM Corners.step {} with
     | some c =>
-      if (c.sides.length == 3 || c.sides.length == 4) && inLine c.first c.last then some (.of c.firstCorner c.thirdCorner)
+      if (c.sides.length == 3 || c.sides.length == 4) && inLine c.first c.last then
+        let clockwise := match c.sides.reverse with
+          -- right and then down, down and then left, left and then up, or up and then right
+          | (isHorizontal, isForward) :: (_, next) :: _ => if isHorizontal then isForward == next else isForward != next
+          | _ => false
+        some (.of c.firstCorner c.thirdCorner, c.closed, clockwise)
       else none
     | none => none
   else none
+
+/-- `SkPathRaw::isRect`: the rectangle that the path is, if it is one. -/
+def rect? (p : Path) : Option FRect := p.rectangle?.map (·.1)
 
 end Path
 

@@ -72,6 +72,21 @@ def of (r : FRect) (upperLeft upperRight lowerRight lowerLeft : FPoint) : RoundR
       let (ay, dy) := fitRadii scale ay dy rect.top rect.bottom
       ⟨rect, square ⟨ax, ay⟩, square ⟨bx, b_y⟩, square ⟨cx, cy⟩, square ⟨dx, dy⟩⟩
 
+/-- `setRectXY`: a rectangle whose corners all have the same radii, or as much of them as fits. -/
+def ofRadii (r : FRect) (x y : Float32) : RoundRect :=
+  if !(r.left.isFinite && r.top.isFinite && r.right.isFinite && r.bottom.isFinite) then ⟨⟨0, 0, 0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩⟩
+  else
+    let rect := FRect.of ⟨r.left, r.top⟩ ⟨r.right, r.bottom⟩
+    let (width, height) := (rect.right - rect.left, rect.bottom - rect.top)
+    let (x, y) := if x.isFinite && y.isFinite then (x, y) else (0, 0)
+    let (x, y) :=
+      if width < x + x || height < y + y then
+        let scale := least (width / (x + x)) (height / (y + y))
+        (least (x * scale) (middle (-rect.left) rect.right), least (y * scale) (middle (-rect.top) rect.bottom))
+      else (x, y)
+    if !(rect.left < rect.right && rect.top < rect.bottom) || x ≤ 0 || y ≤ 0 then { rect }
+    else ⟨rect, ⟨x, y⟩, ⟨x, y⟩, ⟨x, y⟩, ⟨x, y⟩⟩
+
 /-- `kRect_Type`, `kEmpty_Type`: whether no corner is round. -/
 def isRect (r : RoundRect) : Bool :=
   [r.upperLeft, r.upperRight, r.lowerRight, r.lowerLeft].all fun p => p.x == 0 || p.y == 0
@@ -84,21 +99,21 @@ def isOval (r : RoundRect) : Bool :=
 
 end RoundRect
 
-/-- `addRRect`, from where the left upper corner ends on. -/
-def PathBuilder.addRoundRect (b : PathBuilder) (r : RoundRect) (clockwise : Bool := true) : PathBuilder :=
+/-- `addRRect`, from one of the eight ends of the corners on: from where the left upper one ends, with 0. -/
+def PathBuilder.addRoundRect (b : PathBuilder) (r : RoundRect) (clockwise : Bool := true) (first : Nat := 0) : PathBuilder :=
   let s := r.rect
-  if r.isRect then b.addRect s clockwise 0
-  else if r.isOval then b.addOval s clockwise 0
+  if r.isRect then b.addRect s clockwise ((first + 1) / 2)
+  else if r.isOval then b.addOval s clockwise (first / 2)
   else
     let ends := around [⟨s.left + r.upperLeft.x, s.top⟩, ⟨s.right - r.upperRight.x, s.top⟩, ⟨s.right, s.top + r.upperRight.y⟩,
       ⟨s.right, s.bottom - r.lowerRight.y⟩, ⟨s.right - r.lowerRight.x, s.bottom⟩, ⟨s.left + r.lowerLeft.x, s.bottom⟩,
-      ⟨s.left, s.bottom - r.lowerLeft.y⟩, ⟨s.left, s.top + r.upperLeft.y⟩] clockwise 0 9
-    let corners := (around s.corners clockwise (if clockwise then 0 else 1) 5).tail
+      ⟨s.left, s.bottom - r.lowerLeft.y⟩, ⟨s.left, s.top + r.upperLeft.y⟩] clockwise first 9
+    let corners := (around s.corners clockwise (first / 2 + if clockwise then 0 else 1) 5).tail
     match ends with
     | [p₀, p₁, p₂, p₃, p₄, p₅, p₆, p₇, p₈] =>
       let turn (c p : Option FPoint) : Verb := .conic (c.getD ⟨0, 0⟩) (p.getD ⟨0, 0⟩) 0.707106781
       let corner (i : Nat) (p : FPoint) : Verb := turn corners[i]? (some p)
-      if clockwise then
+      if (first % 2 == 1) != clockwise then
         b.addShape [.move p₀, .line p₁, corner 0 p₂, .line p₃, corner 1 p₄, .line p₅, corner 2 p₆, .line p₇, corner 3 p₈, .close]
       else
         -- closing it is the last line

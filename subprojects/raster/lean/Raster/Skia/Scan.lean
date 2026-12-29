@@ -72,12 +72,6 @@ def Path.fillAt (p : Path) (clip bounds : IRect) (inRows : Bool) : Option (Array
     | none => walk .mask
   else walk (if p.isConvex then .rows else .rowsSafely)
 
-/-- Why there is no answer to what Skia draws. -/
-inductive Gap where
-  /-- A walk took more steps than there are quarters of a pixel, which none ever did. -/
-  | tooManySteps
-deriving DecidableEq, Repr
-
 /-- `SkScan::AntiFillPath` in a rectangle of pixels. -/
 def Path.fillAntialiased (p : Path) (clip : IRect) (inRows : Bool := false) : Except Gap (Array Blit) :=
   let bounds := (p.bounds.getD ⟨0, 0, 0, 0⟩).roundOut
