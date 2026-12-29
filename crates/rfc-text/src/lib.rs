@@ -4,8 +4,11 @@
 mod errata;
 pub mod notation;
 pub mod pages;
+pub mod phrases;
+pub mod reading;
 pub mod references;
 pub mod sections;
+pub mod tables;
 pub mod units;
 
 use std::path::{Path, PathBuf};

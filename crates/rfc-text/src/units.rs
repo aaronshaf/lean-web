@@ -122,6 +122,11 @@ pub fn units(of: &Text, errata: &[Erratum], tree: &Tree) -> Vec<Unit> {
 /// What a section waits for in which no word says that it asks for something.
 pub const PROSE: &str = "somebody to look at it";
 
+/// Whether a section only thanks or refers, and so is no part of what the text says.
+pub fn is_apart(section: &Section) -> bool {
+    says_nothing_of_its_subject(&section.title) || references::is_list(section)
+}
+
 /// The unit of a section; none for one that only thanks or refers, or that has nothing but sections.
 fn unit(
     of: &Text,
@@ -143,8 +148,7 @@ fn unit(
     let is_data = is_data(section, rfc);
     let says_nothing =
         passage.sentences().is_empty() && constructs.iter().all(|one| *one == Construct::Figure);
-    let is_none = says_nothing_of_its_subject(&section.title) || references::is_list(section);
-    if section.paragraphs.is_empty() || is_none {
+    if section.paragraphs.is_empty() || is_apart(section) {
         return None;
     }
     let is_prose = says_nothing && is_about_the_text(section, rfc);
