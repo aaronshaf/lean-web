@@ -1,7 +1,11 @@
 import Raster.Binary
+import Raster.Elementary
 
 /-!
-# Sines and cosines of Linux
+# Elementary functions of Linux
+
+What the C library of Linux answers in binary32, which programs draw with. Its functions are not the nearest numbers to the
+values, and which numbers they are depends on its version and on how it was compiled.
 
 `sinf` and `cosf` as glibc has them from 2.29 on, which programs on Linux call: they come from Arm's Optimized Routines
 (`math/sinf.c`, `math/cosf.c`, `math/sincosf.h` and `math/sincosf_data.c`). An angle is brought to within π/4 of 0, and a
@@ -12,6 +16,8 @@ glibc has these files as `sysdeps/ieee754/flt-32/s_sinf.c` and `s_cosf.c`, compi
 FMA, as nearly all have now, the loader takes the variant in which every product that is added to something is not rounded by
 itself (`sysdeps/x86_64/fpu/multiarch/s_sinf-fma.c`). That changes what comes out for 6 sines and 11 cosines of the
 2,139,095,040 angles from 0 up. `isFused` says which variant it is.
+
+`powf` comes from the same place, `math/powf.c`, since glibc 2.28, and has the same two variants.
 -/
 
 namespace Raster.Libm
@@ -92,5 +98,143 @@ def cos (y : Float32) (isFused : Bool := true) : Float32 :=
   if top < 0x398 then 1
   else if top < 0x3F4 then let x := widen y; poly isFused x (x * x) false true
   else far isFused y true
+
+/-! ## Powers -/
+
+/-- `__powf_log2_data`: for each of 16 parts of a range from about 0.7 to 1.4, a number near 1 / c for its middle c, and log₂ c. -/
+def logarithms : Array (UInt64 × UInt64) := #[
+  (0x3FF661EC79F8F3BE, 0xBFDEFEC65B963019), (0x3FF571ED4AAF883D, 0xBFDB0B6832D4FCA4), (0x3FF49539F0F010B0, 0xBFD7418B0A1FB77B),
+  (0x3FF3C995B0B80385, 0xBFD39DE91A6DCF7B), (0x3FF30D190C8864A5, 0xBFD01D9BF3F2B631), (0x3FF25E227B0B8EA0, 0xBFC97C1D1B3B7AF0),
+  (0x3FF1BB4A4A1A343F, 0xBFC2F9E393AF3C9F), (0x3FF12358F08AE5BA, 0xBFB960CBBF788D5C), (0x3FF0953F419900A7, 0xBFAA6F9DB6475FCE),
+  (0x3FF0000000000000, 0x0000000000000000), (0x3FEE608CFD9A47AC, 0x3FB338CA9F24F53D), (0x3FECA4B31F026AA0, 0x3FC476A9543891BA),
+  (0x3FEB2036576AFCE6, 0x3FCE840B4AC4E4D2), (0x3FE9C2D163A1AA2D, 0x3FD40645F0C6651C), (0x3FE886E6037841ED, 0x3FD88E9C2C1B9FF8),
+  (0x3FE767DCF5534862, 0x3FDCE0A44EB17BCC)]
+
+/-- `log2_inline`: the logarithm of a binary32 number to the base 2, by its bits. The exponent of a number that is too small for
+it can be below 0 here. -/
+def log2 (isFused : Bool) (bits : UInt32) : Float :=
+  let add := add isFused
+  let above := bits - 0x3F330000
+  let (inverse, logarithm) := logarithms[((above >>> 19) % 16).toNat]?.getD (0, 0)
+  let exponent := above.toInt32 >>> 23
+  let z := widen (.ofBits (bits - (above &&& 0xFF800000)))
+  let r := add z (.ofBits inverse) (-1)
+  let whole := .ofBits logarithm + Float.ofInt exponent.toInt
+  let r2 := r * r
+  let y := add (.ofBits 0x3FD27616C9496E0B) r (.ofBits 0xBFD71969A075C67A)
+  let p := add (.ofBits 0x3FDEC70A6CA7BADD) r (.ofBits 0xBFE7154748BEF6C8)
+  let q := add (.ofBits 0x3FF71547652AB82B) r whole
+  add y (r2 * r2) (add p r2 q)
+
+/-- `__exp2f_data`: the bits of 2 to the power i / 32, without i in the exponent. -/
+def powers : Array UInt64 := #[
+  0x3FF0000000000000, 0x3FEFD9B0D3158574, 0x3FEFB5586CF9890F, 0x3FEF9301D0125B51, 0x3FEF72B83C7D517B, 0x3FEF54873168B9AA,
+  0x3FEF387A6E756238, 0x3FEF1E9DF51FDEE1, 0x3FEF06FE0A31B715, 0x3FEEF1A7373AA9CB, 0x3FEEDEA64C123422, 0x3FEECE086061892D,
+  0x3FEEBFDAD5362A27, 0x3FEEB42B569D4F82, 0x3FEEAB07DD485429, 0x3FEEA47EB03A5585, 0x3FEEA09E667F3BCD, 0x3FEE9F75E8EC5F74,
+  0x3FEEA11473EB0187, 0x3FEEA589994CCE13, 0x3FEEACE5422AA0DB, 0x3FEEB737B0CDC5E5, 0x3FEEC49182A3F090, 0x3FEED503B23E255D,
+  0x3FEEE89F995AD3AD, 0x3FEEFF76F2FB5E47, 0x3FEF199BDD85529C, 0x3FEF3720DCEF9069, 0x3FEF5818DCFBA487, 0x3FEF7C97337B9B5F,
+  0x3FEFA4AFA2A490DA, 0x3FEFD0765B6E4540]
+
+/-- `exp2_inline`: 2 to the power x, with the sign of a power of a negative number. -/
+def exp2 (isFused : Bool) (x : Float) (isNegative : Bool) : Float32 :=
+  let add := add isFused
+  -- adding this leaves 5 bits after the point
+  let shift : Float := .ofBits 0x42E8000000000000
+  let shifted := x + shift
+  let k := shifted.toBits
+  let r := x - (shifted - shift)
+  let scale := .ofBits (powers[(k % 32).toNat]?.getD 0 + ((k + if isNegative then 0x10000 else 0) <<< 47))
+  let z := add (.ofBits 0x3FAC6AF84B912394) r (.ofBits 0x3FCEBFCE50FAC4F3)
+  narrow (add z (r * r) (add (.ofBits 0x3FE62E42FF0C52D6) r 1) * scale)
+
+/-- `checkint`: whether a number that is finite and not 0 is an integer, and if so whether it is odd. -/
+def isOdd (bits : UInt32) : Option Bool :=
+  let e := (bits >>> 23) &&& 0xFF
+  if e < 0x7F then none
+  else if 0x96 < e then some false
+  else
+    let one := (1 : UInt32) <<< (0x96 - e)
+    if bits &&& (one - 1) != 0 then none else some (bits &&& one != 0)
+
+/-- `powf` -/
+def pow (x y : Float32) (isFused : Bool := true) : Float32 :=
+  let nan : Float32 := .ofBits 0x7FC00000
+  let isNegative (z : Float32) : Bool := 0x80000000 ≤ z.toBits
+  if y == 0 || x == 1 then 1
+  else if x.isNaN || y.isNaN then nan
+  else if y.isInf then
+    if x.abs == 1 then 1 else if decide (x.abs < 1) != isNegative y then 0 else 1 / 0
+  else
+    let odd := isOdd y.toBits
+    if x == 0 || x.isInf then
+      let square := if isNegative x && odd == some true then -(x * x) else x * x
+      if isNegative y then 1 / square else square
+    else if isNegative x && odd.isNone then nan
+    else
+      let isNegative := isNegative x && odd == some true
+      let signed (z : Float32) : Float32 := if isNegative then -z else z
+      let bits := x.abs.toBits
+      -- a number that is too small for its exponent gets one below 0
+      let bits := if bits < 0x00800000 then (x.abs * 8388608).toBits - (23 : UInt32) <<< 23 else bits
+      let z := widen y * log2 isFused bits
+      if z ≤ -150 then signed 0
+      else if z < -149 then signed (.ofBits 1)
+      else if .ofBits 0x405FFFFFFFD1D571 < z then signed (1 / 0)
+      else if .ofBits 0x405FFFFFFFA3AAE2 < z then signed largest
+      else exp2 isFused z isNegative
+
+/-! ## Arccosines -/
+
+/-- How a C library computes an arccosine in binary32. -/
+inductive Arccosine where
+  /-- `acosf` of glibc up to 2.40, which comes from Sun's fdlibm. -/
+  | fdlibm
+  /-- The same, where all of glibc is compiled for processors with FMA, as some systems do. -/
+  | fused
+  /-- `acosf` of glibc from 2.41 on, which comes from CORE-MATH: the nearest number. -/
+  | nearest
+deriving DecidableEq, Repr, Inhabited
+
+/-- `acosf` of fdlibm (`e_acosf.c`). -/
+def acosWith (isFused : Bool) (x : Float32) : Float32 :=
+  let add (a b c : Float32) : Float32 := if isFused then a.fma b c else a * b + c
+  let (high, low) : Float32 × Float32 := (.ofBits 0x3FC90FDA, .ofBits 0x33A22168)
+  let pi : Float32 := .ofBits 0x40490FDA
+  -- how much an arcsine is more than its sine, for the square of the sine
+  let ratio (z : Float32) : Float32 :=
+    let p := [0x3811EF08, 0x3A4F7F04, 0xBD241146, 0x3E4E0AA8, 0xBEA6B090, 0x3E2AAAAB].foldl
+      (fun p c => add z p (.ofBits c)) (0 : Float32)
+    let q := [0x3D9DC62E, 0xBF303361, 0x4001572D, 0xC019D139].foldl (fun q c => add z q (.ofBits c)) (0 : Float32)
+    z * p / add z q 1
+  if x.isNaN || 1 < x.abs then .ofBits 0x7FC00000
+  else if x == 1 then 0
+  else if x == -1 then pi + 2 * low
+  else if x.abs < 0.5 then
+    if x.abs.toBits ≤ 0x32800000 then high + low else high - (x - add (-x) (ratio (x * x)) low)
+  else if x < 0 then
+    let z := (1 + x) * 0.5
+    let s := z.sqrt
+    pi - 2 * (s + add (ratio z) s (-low))
+  else
+    let z := (1 - x) * 0.5
+    let s := z.sqrt
+    let first := Float32.ofBits (s.toBits &&& 0xFFFFF000)
+    let rest := add (-first) first z / (s + first)
+    2 * (first + add (ratio z) s rest)
+
+/-- `acosf` -/
+def acos (x : Float32) (how : Arccosine := .nearest) : Float32 :=
+  match how with
+  | .fdlibm => acosWith false x
+  | .fused => acosWith true x
+  | .nearest =>
+    if x.isNaN || 1 < x.abs then .ofBits 0x7FC00000
+    else match x.toModel.unpack with
+      | .finite sign m e _ =>
+        let n : Int := if 0 ≤ e + Elementary.precision then m <<< (e + Elementary.precision).toNat
+          else m >>> (-(e + Elementary.precision)).toNat
+        let angle := Elementary.Wide.arccos (match sign with | .positive => n | .negative => -n)
+        .ofModel (.pack (if angle = 0 then .zero .positive else .round .binary32 .positive angle.toNat (-Elementary.precision)))
+      | _ => .ofModel (.pack (.round .binary32 .positive (Elementary.Wide.pi / 2).toNat (-Elementary.precision)))
 
 end Raster.Libm

@@ -67,6 +67,7 @@
 "0x3fd5555555555555" = "fdlibm's e_log.c: 0.33333333333333333, a third"
 "0x3ff0a2b2" = "fdlibm's e_exp.c and s_expm1.c: the high word of 1.5 ln 2"
 "0x4043687a" = "fdlibm's s_expm1.c: the high word of 56 ln 2"
+"0x40490fda" = "twice the higher part of π / 2 in `e_acosf.c` of Sun's fdlibm, as a number of binary32 (spec 065 FR12)"
 "0x40862e42" = "fdlibm's e_exp.c, s_expm1.c and e_cosh.c: the high word of 709.78"
 "0x40862e4200000000" = "V8's src/base/ieee754.cc: LOG_MAXD of its sinh, 709.7822265625"
 "0x40862e42fefa39ef" = "fdlibm's e_exp.c and s_expm1.c: o_threshold, 709.782712893383973096"
