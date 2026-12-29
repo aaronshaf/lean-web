@@ -4,4 +4,6 @@
 
 pub mod file;
 pub mod filter;
+pub mod font;
+pub mod names;
 pub mod object;

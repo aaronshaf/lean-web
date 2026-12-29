@@ -1,0 +1,89 @@
+# What glyphs of the pinned PDFs stand for whose file does not say it, or says it wrong: this counts more than the file. Each was
+# looked at on its page.
+#
+# A font by its name, or one that has none by `#` with its first and last code, and then codes with what they show: a character, `SPACE`,
+# `HYPHEN`, or `-` for a piece of a line or of an arrow, which is a part of a figure. A part of a font that numbers its glyphs as it
+# likes has its six letters in front, which are other ones in every file. A code that begins with `x` is hexadecimal.
+
+# Acrobat made the maps of FIPS 186-5, SP 800-185, SP 800-186, SP 800-208 and SP 800-56B itself. They have no character for tall
+# brackets, roots and sums, and for letters of mathematics each one twice, and often a wrong one: in FIPS 186-5 `m` is `ee`. The numbers
+# of the glyphs are those of the font, which other files have too, with maps that Word made.
+CambriaMath
+  1777 C  1778 D  1781 G  1827 A  1828 B  1829 C  1834 H  1838 L  1839 M  1840 N  1845 S  1850 X  1851 Y  1853 a  1854 b  1855 c
+  1856 d  1857 e  1861 i  1863 k  1864 l  1865 m  1866 n  1867 o  1868 p  1869 q  1870 r  1871 s  1872 t  1873 u  1874 v  1875 w
+  1876 x  1877 y  1878 z  2019 λ  2025 ρ  2035 ϵ  3003 B  3004 C  3005 D  3008 G  3013 L  3014 M  3015 N  3019 R  3020 S  3022 U
+  3023 V  3028 a  3029 b  3030 c  3031 d  3032 e  3036 i  3037 j  3038 k  3039 l  3040 m  3041 n  3043 p  3045 r  3046 s  3047 t
+  3051 x  3052 y  3095 π  3280 e  3284 i  3285 j  3286 k  3288 m  3291 p  3295 t
+  3435 (  3436 (  3439 )  3440 )  4672 (  4673 )  4678 (  4679 )
+  3467 ⌊  3471 ⌋  4674 [  4675 ]  4676 {  4677 }  3493 √  3533 ∑
+
+# SM4's standard: its map leaves out most of the small digits. They have the same outlines as those of the font in other files.
+NPCSAM+CambriaMath
+  48 0  50 1  51 2  52 3  54 i  67 4  77 8  85 +  86 5  87 ′  94 j
+
+# In the margin of SP 800-38C, Appendix C.4: "07-20-2007: The value of parameter B has been corrected by adding the final two lines of
+# hexadecimal values: … This is the only change to the original May 2004 release of this publication." The file has numbers of glyphs
+# there, and not the fonts, which every Windows has.
+Calibri
+  3 SPACE  17 B  68 M  100 T  258 a  271 b  272 c  282 d  286 e  296 f  336 g  346 h  349 i  367 l  373 m  374 n  381 o  393 p
+  396 r  400 s  410 t  437 u  448 v  449 w  454 x  455 y  855 :  856 .  882 HYPHEN  1004 0  1006 2  1008 4  1011 7
+CourierNewPSMT
+  17 .  19 0  20 1  21 2  22 3  72 e  73 f
+
+# MathType's own font: a brace that lies under or over the text in pieces, an ellipsis, a script l, and three dots below each other.
+MT Extra
+  9 -  10 -  11 -  12 -  13 -  14 -  15 -  21 …  34 ℓ
+MT-Extra
+  23 ⋮
+
+# Ticks in the tables of X.501, Annex O. FIPS 186-4 has a box in Appendix D.2.2 and D.2.3 where its font has no space, and SP 800-56A a
+# space in its glossary.
+Wingdings-Regular
+  57 ✓
+PMingLiU
+  0 SPACE
+Webdings
+  3 SPACE
+
+# X.501 writes `p_{A→B}` where it says that shadowing goes from A to B, and its map has the sign that the code has in the Latin alphabet.
+SymbolMT
+  111 →
+
+# The braces that TeX puts together from a typewriter's font, in SEC 1 and SEC 2.
+#123-125
+  123 {  125 }
+
+# The bitmaps of SEC 2, version 1.0: a copyright sign, letters of mathematics, and hexadecimal digits.
+#13-13
+  13 ©
+#0-103
+  0 −  15 •  17 ≡  50 ∈  100 ⌈  101 ⌉  102 {  103 }
+#40-61
+  40 (  41 )  43 +  61 =
+#58-61
+  58 .  59 ,  61 /
+#70-70
+  70 𝔽
+#48-70
+  48 0  49 1  50 2  51 3  52 4  53 5  54 6  55 7  56 8  57 9  65 A  66 B  67 C  68 D  69 E  70 F
+
+# The bitmaps of the tables in the paper on SipHash.
+#46-102
+  46 .  49 1  50 2  51 3  52 4  53 5  54 6  55 7  56 8  57 9  97 a  98 b  99 c  100 d  101 e  102 f
+
+# Pieces of lines, circles and arrows.
+LINE10
+  0 -  2 -  8 -  10 -  16 -  18 -  45 -  63 -  64 -  66 -  72 -  74 -  82 -  190 -
+LCIRCLE10
+  103 -  105 -  113 -
+XYATIP10
+  38 -  56 -  102 -  111 -  120 -
+XYBTIP10
+  38 -  56 -  102 -  111 -  120 -
+XYDASH10
+  76 -  114 -
+
+# The signs that SM3's standard has as pictures, by a number for each shape: brackets of three pieces, braces that lie, and dots.
+SHAPES
+  x0f0f9dd7 ⎨  x49b3dc3c ⎩  x15c40206 ⎧  xe90fe8d7 ⎪  xff4de706 -  xfe6e16c9 -  x258c0126 -  x65ab38a0 ¬  x0789da39 ∨  x3f4df329 ∧
+  x48afab30 <  x724ae0c3 <  xe6b512f3 ≤  xb6d7bea9 =  x5b87f1c6 =  x23871666 ⊕  xb2ec8446 ⊕  x7573dc5f ≡  x1c3cb8c4 +  x3359d53a ·
