@@ -1,4 +1,4 @@
-//! The tables that say what Records, objects and interfaces have, against the steps and headers that use them (spec 010 FR1).
+//! The tables that say what Records, objects and interfaces have, against the steps and headers that use them (spec 010 FR13).
 //!
 //! A table that nothing reads could say anything. So the generator fails when a step makes a Record with a field that its schema does not have
 //! or without one that it has, when a step uses a field or slot that nothing says something has, when a numeric operation returns something

@@ -33,7 +33,8 @@ def directive? (n : ParseNode) : Option (Nat × Nat) :=
   | none => none
 
 /-- Where the tokens of the Directive Prologue are: "the longest sequence of |ExpressionStatement|s occurring
-as the initial |StatementListItem|s or |ModuleItem|s" that are directives (§11.2.1). -/
+as the initial |StatementListItem|s or |ModuleItem|s" that are directives (§11.2.1). The parser finds it as well, in its own trees
+(`EcmaParse.Finish.prologue`), to know which code is strict. Nothing proves that the two find the same. -/
 def prologue : List ParseNode → List (Nat × Nat)
   | [] => []
   | n :: ns => match directive? n with

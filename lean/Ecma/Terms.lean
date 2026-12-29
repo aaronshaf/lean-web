@@ -609,9 +609,10 @@ theorem lexicographicCodeUnitOrder (r : Ref) (ss : List M.Str) (h : M.elems σ r
 
 /-! ## Completion Records (§6.2.4) -/
 
-/-- §6.2.4: "The following terms are used …: *normal completion* refers to any Completion Record with a [[Type]] value of ~normal~", and so
-on for ~break~, ~continue~, ~return~ and ~throw~, and "*abrupt completion* refers to any Completion Record with a [[Type]] value other than
-~normal~". One "*containing* some type of value" has "a value of that type in its [[Value]] field". -/
+/-- §6.2.4: "The following shorthand terms are sometimes used to refer to Completion Records": a "normal completion refers to any Completion
+Record with a [[Type]] value of ~normal~", and so on for ~break~, ~continue~, ~return~ and ~throw~, and an "abrupt completion refers to any
+Completion Record with a [[Type]] value other than ~normal~". A "normal completion containing some type of value refers to a normal completion
+that has a value of that type in its [[Value]] field". -/
 theorem completion (k : CompletionKind) (t : Ty) : isA E σ (.completion k t) v = true ↔
     ∃ type value target, v = .completion type value target ∧ isA E σ t value = true ∧ match k with
       | .normal => type = n%"normal"
@@ -717,6 +718,47 @@ theorem currentRealmRecord (r : Ref) (rs : List Ref) (h : E.context = r :: rs) :
       | _, _ => _) = _
     rw [h]; rfl
 
+/-- The contexts of a stack from the topmost one on whose ScriptOrModule component is not *null*. -/
+def fromScript (σ : M.Store) : List Ref → List Ref
+  | [] => []
+  | c :: cs => match M.field σ c n%"ScriptOrModule" with
+    | .null | .absent => fromScript σ cs
+    | _ => c :: cs
+
+/-- What GetActiveScriptOrModule returns (§9.4.1): the ScriptOrModule component of the topmost context that has one, or *null*. -/
+def activeScriptOrModule (σ : M.Store) (stack : List Ref) : Value M :=
+  match fromScript σ stack with
+  | [] => .null
+  | c :: _ => M.field σ c n%"ScriptOrModule"
+
+/-- §9.5: "At any particular time, _scriptOrModule_ (a Script Record, a Module Record, or *null*) is the active script or module if all of the
+following conditions are true: GetActiveScriptOrModule() is _scriptOrModule_. If _scriptOrModule_ is a Script Record or Module Record, let _ec_ be
+the topmost execution context on the execution context stack whose ScriptOrModule component is _scriptOrModule_. The Realm component of _ec_ is
+_scriptOrModule_.[[Realm]]." -/
+structure IsActiveScriptOrModule (σ : M.Store) (stack : List Ref) (scriptOrModule : Value M) : Prop where
+  isActive : activeScriptOrModule σ stack = scriptOrModule
+  realm : ∀ r, scriptOrModule = .record r → ∀ ec, stack.find? (fun c => isSame (M.field σ c n%"ScriptOrModule") scriptOrModule) = some ec →
+    M.field σ ec n%"Realm" = M.field σ r n%"Realm"
+
+/-- §9.5: "At any particular time, an execution is prepared to evaluate ECMAScript code if all of the following conditions are true: The execution
+context stack is not empty. The Realm component of the topmost execution context on the execution context stack is a Realm Record." -/
+structure IsPreparedToEvaluateCode (stack : List Ref) : Prop where
+  notEmpty : stack ≠ []
+  realm : ∀ c cs, stack = c :: cs → isA E σ (.record n%"Realm Record") (M.field σ c n%"Realm") = true
+
+/-- §9.4.1: "the topmost execution context on the execution context stack whose ScriptOrModule component is not *null*", which
+GetActiveScriptOrModule asks for, is the first of `fromScript`; ~empty~ says that there is none. -/
+theorem topScriptContext : Prim.topScriptContext E [] σ = .ok (match fromScript σ E.context with
+    | [] => .enum n%"empty"
+    | c :: _ => .record c) σ := by
+  show Prim.pure (Prim.scriptContext σ E.context) σ = _
+  congr 1
+  induction E.context with
+  | nil => rfl
+  | cons c cs ih =>
+    unfold Prim.scriptContext fromScript
+    cases M.field σ c n%"ScriptOrModule" <;> first | exact ih | rfl
+
 /-- §9.6: "The steps use the surrounding agent to access the specification-level execution objects held within the agent": "the Agent Record
 of the surrounding agent" is the one that the machine runs. -/
 theorem surroundingAgent : Prim.agentRecord E [] σ = .ok (.record E.agent) σ := rfl
@@ -753,7 +795,7 @@ theorem fullyPopulated (d : Ref) : isFullyPopulated σ d = true ↔
 
 /-! ## Times (§21.4.1.1) -/
 
-/-- §21.4.1.1: "A time value is a Number, either a finite integral Number representing an instant in time to millisecond precision or *NaN*
+/-- §21.4.1.1: "An ECMAScript time value is a Number, either a finite integral Number representing an instant in time to millisecond precision or *NaN*
 representing no specific instant." -/
 theorem timeValue : isA E σ (.either [.kind .integralNumber, .lit (.number .nan)]) v = true ↔
     ∃ x, v = .num x ∧ ((∃ n : Int, M.numMath x = some (.int n)) ∨ M.numView x = .nan) := by
