@@ -342,6 +342,28 @@ def pixels_that_are_read : Bool :=
 
 #guard pixels_that_are_read
 
+/-- spec 065 FR9, FR12: strokes at the edges of what can be told apart: a thin line that comes in over the left edge, whose part
+beside the edge is drawn by itself; two curves so far out that numbers are a whole pixel apart, where a point on an edge of the box
+around a piece is not beside it; and rectangles with dashes, one whose left side begins exactly where the pen can't be seen any more,
+and one whose right side ends there. -/
+def strokes_at_the_limits : Bool :=
+  let moved (x y : Float) : Step := set (·.setTransform 1 0 0 1 x y)
+  let bent (width height : Nat) (p q r : FPoint) : List String :=
+    rows width height [moved (-11329274) (-11329274), set (·.setLineWidth 2), set (·.setLineJoin "bevel"), quad p q r, stroke]
+  rows 2 7 [set (·.setLineWidth 0.5), set (·.setLineCap "square"), lines [(-2, 2), (4, 0)], path (·.closePath), stroke] ==
+    ["4e8d", "8b4b", "0000", "0000", "0000", "0000", "0000"] &&
+  bent 9 4 ⟨11329277, 11329280⟩ ⟨11329277, 11329270⟩ ⟨11329273, 11329275⟩ ==
+    ["ffffff930000000000", "00b5ffbd0000000000", "0056ffd80000000000", "002affec0000000000"] &&
+  bent 6 6 ⟨11329277, 11329274⟩ ⟨11329279, 11329280⟩ ⟨11329272, 11329278⟩ ==
+    ["0000d0ff1b00", "00008cff5000", "0000b7ff6f00", "80a8ffff7600", "ffffffff3d00", "808080380000"] &&
+  rows 45 6 [moved (-268435456) 0, set (·.setMiterLimit 4), set (·.setLineDash [48, 80]), (·.strokeRect 268435488 3 416 416)] ==
+    (let row (left right : String) : String := String.join (List.replicate 32 left ++ List.replicate 13 right)
+    [row "00" "00", row "00" "00", row "00" "7f", row "00" "80", row "00" "00", row "00" "00"]) &&
+  rows 3 3 [moved (-8390718) 0, set (·.setLineWidth 7), set (·.setLineJoin "bevel"), set (·.setLineCap "square"),
+      set (·.setLineDash [1, 2]), (·.strokeRect 8390693 2.5 21 13)] == ["ffffff", "ffffff", "ffffff"]
+
+#guard strokes_at_the_limits
+
 /-- What is drawn for a path of an SVG image, in 1024ths of a pixel, with `shape-rendering: crispEdges`. -/
 def crisp (width height : Nat) (pen : Skia.Pen) (steps : List Skia.Verb) (dashes : Option Skia.Dashes := none) : List String :=
   let flags : Flags := { style := .stroke { pen with miterLimit := 4 } dashes, isAntialiased := false }

@@ -156,7 +156,8 @@ def isOdd (bits : UInt32) : Option Bool :=
     let one := (1 : UInt32) <<< (0x96 - e)
     if bits &&& (one - 1) != 0 then none else some (bits &&& one != 0)
 
-/-- `powf` -/
+/-- `powf`. Lean has one NaN, and C has signaling ones, too: 1 to the power of such a one, and its power 0, are NaN in C and 1 here.
+Skia never passes one on. -/
 def pow (x y : Float32) (isFused : Bool := true) : Float32 :=
   let nan : Float32 := .ofBits 0x7FC00000
   let isNegative (z : Float32) : Bool := 0x80000000 ≤ z.toBits

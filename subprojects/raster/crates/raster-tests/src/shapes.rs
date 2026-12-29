@@ -69,7 +69,7 @@ impl Place {
 
 /// How many kinds of scenes there are.
 #[cfg(test)]
-pub const KINDS: usize = 18;
+pub const KINDS: usize = 19;
 
 /// A scene, and what kind it is.
 pub fn shape(random: &mut Random) -> (&'static str, Scene) {
@@ -113,6 +113,9 @@ fn outline(random: &mut Random, place: &Place) -> (&'static str, Vec<Call>) {
 
 /// What a script draws on a canvas of this size.
 fn canvas(random: &mut Random, (width, height): (f64, f64)) -> (&'static str, Vec<Call>) {
+    if random.one_in(30) {
+        return ("strokes far out", far_out(random, width, height));
+    }
     let matrix = random.one_in(4).then(|| matrix(random, width, height));
     let place = Place::new(random, before(matrix, width, height));
     let (mut kind, mut path) = outline(random, &place);
@@ -248,6 +251,54 @@ fn dashes(random: &mut Random, extent: f64) -> Vec<f64> {
         dashes[1] = dashes[0];
     }
     dashes
+}
+
+/// A stroke so far from the origin that the numbers there are a quarter of a pixel to 32 pixels apart, under a matrix that brings it into
+/// the area. The points, the pen and the edges of the area are all among these few numbers, so that what Skia computes with them is
+/// often exactly on an edge.
+fn far_out(random: &mut Random, width: f64, height: f64) -> Vec<Call> {
+    let apart = [0.25, 0.5, 1.0, 1.0, 1.0, 2.0, 32.0][random.below(7)];
+    let whole = |random: &mut Random, low: f64, high: f64| apart * random.between(low, high).round();
+    let (left, top) = (whole(random, 8_388_608.0, 9_437_184.0), whole(random, 8_388_608.0, 9_437_184.0));
+    let (pen, join, limit) =
+        (whole(random, 1.0, 9.0), JOINS[random.below(3)], [1.0, 2.0, 4.0][random.below(3)]);
+    let mut calls = vec![
+        Call::new("setTransform", &[1.0, 0.0, 0.0, 1.0, -left, -top]),
+        Call::new("lineWidth", &[pen]),
+        Call::word("lineJoin", join),
+        Call::new("miterLimit", &[limit]),
+        Call::word("lineCap", CAPS[random.below(3)]),
+    ];
+    let near = |random: &mut Random| {
+        [
+            left + whole(random, -2.0, 14.0_f64.min(width / apart) + 2.0),
+            top + whole(random, -2.0, 14.0_f64.min(height / apart) + 2.0),
+        ]
+    };
+    let [x, y] = near(random);
+    if random.one_in(2) {
+        // some with a side that ends as far from the area as the pen draws, or one step from there
+        let reach = pen / 2.0 * if join == "miter" { limit } else { 1.0 };
+        let (long, wide, high) =
+            (whole(random, 1.0, 40.0), whole(random, 1.0, 40.0), whole(random, 1.0, 40.0));
+        let step = whole(random, -1.4, 1.4);
+        calls.push(Call::new("setLineDash", &[whole(random, 1.0, 60.0), whole(random, 1.0, 60.0)]));
+        let end = if random.one_in(2) { left - reach + step - long } else { left + width + reach + step };
+        if random.one_in(2) {
+            calls.push(Call::new("strokeRect", &[end, y, long, high]));
+        } else {
+            let end = if random.one_in(2) { end } else { x };
+            calls.push(Call::new("strokeRect", &[end, top - reach + step - high, wide, high]));
+        }
+        return calls;
+    }
+    calls.push(Call::new("M", &[x, y]));
+    for _ in 0..1 + random.below(2) {
+        let points: Vec<f64> = (0..1 + random.below(3)).flat_map(|_| near(random)).collect();
+        calls.push(Call::new(["L", "Q", "C"][points.len() / 2 - 1], &points));
+    }
+    calls.push(Call::new("stroke", &[]));
+    calls
 }
 
 /// The calls that choose a pen, which can have dashes or not, and what is special about it.
