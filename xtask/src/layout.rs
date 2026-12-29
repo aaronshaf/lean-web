@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use anyhow::{Context as _, Result};
 use serde::Deserialize;
 
+use crate::gates;
 use crate::tree::{Finding, Tree};
 
 /// The folders of `subprojects/`, and the Lean libraries of each.
@@ -149,6 +150,10 @@ pub struct Generates {
     /// Whether it lists the clauses of a standard, and which are transcribed.
     #[serde(default)]
     pub transcribes: bool,
+    /// What `gen --check` reads besides its data and its inputs, such as the comments of the library: patterns of paths from the folder of the
+    /// sub-project, where `*` is any part of a name and `**` any part of a path.
+    #[serde(default)]
+    pub checks: Vec<String>,
 }
 
 /// `[package.metadata.coverage]`: its program counts the units of texts, as `coverage.rs` says.
@@ -242,6 +247,18 @@ pub fn check(tree: &Tree) -> Vec<Finding> {
             format!("is no member of the workspace: Cargo.toml needs {CRATES}"),
         ));
     }
+    // A pattern that no file has would have the check run for nothing that changes, and nobody would know.
+    for own in self::crates(tree).unwrap_or_default() {
+        let folder = folder(own.sub_project);
+        for pattern in own.metadata.generates.iter().flat_map(|own| &own.checks) {
+            let is_one = |path: &String| gates::matches(&format!("{folder}{pattern}"), path);
+            if !tree.files.keys().any(is_one) {
+                let message =
+                    format!("its check reads `{pattern}`, and no file is called like that (spec 003 FR8)");
+                findings.push(Finding::new(&format!("{}Cargo.toml", own.directory), 0, message));
+            }
+        }
+    }
     findings
 }
 
@@ -322,7 +339,7 @@ mod tests {
     #[test]
     fn a_sub_project_has_its_own_crates() {
         let hinting = "[package]\nname = \"font-hinting\"\nversion.workspace = true\n\
-            [package.metadata.gen]\nwrites = \"lean/Fonts/Gen/\"\n";
+            [package.metadata.gen]\nwrites = \"lean/Fonts/Gen/\"\nchecks = [\"lean/**.lean\"]\n";
         let tree = |hinting: &str| {
             Tree::of(&[
                 ("subprojects/fonts/crates/hinting/Cargo.toml", hinting),
@@ -339,10 +356,38 @@ mod tests {
             ("net", "dns", "subprojects/net/crates/dns/"),
         ];
         assert_eq!(shown, expected);
-        assert_eq!(found[0].metadata.generates.as_ref().unwrap().writes, "lean/Fonts/Gen/");
+        let generates = found[0].metadata.generates.as_ref().unwrap();
+        assert_eq!(
+            (&generates.writes[..], &generates.checks[..]),
+            ("lean/Fonts/Gen/", &["lean/**.lean".to_string()][..])
+        );
         assert_eq!(found[1].metadata, Metadata::default());
         assert!(crates(&tree(&hinting.replace("writes", "write"))).is_err());
         assert!(crates(&tree(&hinting.replace("metadata.gen", "metadata.generator"))).is_err());
+    }
+
+    /// spec 003 FR8: what a generator says that its check reads is there: a pattern that no file has would leave it out of every landing.
+    #[test]
+    fn patterns_of_nothing_are_refused() {
+        let of = |pattern: &str| {
+            let manifest = format!(
+                "[package]\nname = \"dns\"\n[package.metadata.gen]\nwrites = \"lean/Net/Gen/\"\nchecks = [\"{pattern}\"]\n"
+            );
+            let tree = Tree::of(&[
+                ("subprojects/net/crates/dns/Cargo.toml", &manifest),
+                ("subprojects/net/lean/Net/Tls/A.lean", ""),
+                ("subprojects/fonts/lean/Fonts/A.lean", ""),
+                ("Cargo.toml", "members = [\"subprojects/*/crates/*\"]"),
+            ]);
+            check(&tree).iter().map(Finding::to_string).collect::<Vec<_>>()
+        };
+        assert_eq!(of("lean/Net/**.lean"), [""; 0]);
+        for wrong in ["lean/Nett/**.lean", "lean/Net/*.lean", "lean/Fonts/**.lean"] {
+            let expected = format!(
+                "subprojects/net/crates/dns/Cargo.toml: its check reads `{wrong}`, and no file is called like that (spec 003 FR8)"
+            );
+            assert_eq!(of(wrong), [expected]);
+        }
     }
 
     /// spec 060 FR1: nothing is in `subprojects/` that is no part of a sub-project, or that nothing would build.

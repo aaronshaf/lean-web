@@ -11,7 +11,7 @@ use anyhow::{Context as _, Result, bail, ensure};
 use crate::cli::{Args, Verdict};
 use crate::repo::{self, Repo};
 use crate::tree::Tree;
-use crate::{layout, modules};
+use crate::{gates, layout, modules};
 
 /// A crate whose program writes generated Lean. `<package> gen` writes it, and `<package> gen --check`
 /// checks it; both exit with 0 when all is well, 1 when something is wrong, and 2 when they could not
@@ -23,6 +23,8 @@ struct Generator {
     /// Whether it transcribes a standard: `<package> gen --coverage` lists the standard's clauses, and
     /// which are transcribed.
     transcribes: bool,
+    /// What `<package> gen --check` reads besides its data and its inputs: patterns of paths.
+    checks: Vec<String>,
 }
 
 /// The main project's.
@@ -35,11 +37,14 @@ fn generators(tree: &Tree) -> Result<Vec<Generator>> {
         package: package.to_string(),
         writes: writes.iter().map(|directory| directory.to_string()).collect(),
         transcribes,
+        checks: Vec::new(),
     });
     let of_crate = |own: layout::Crate| {
-        let layout::Generates { writes, transcribes } = own.metadata.generates?;
-        let writes = vec![format!("{}{writes}", layout::folder(own.sub_project))];
-        Some(Generator { package: own.name, writes, transcribes })
+        let layout::Generates { writes, transcribes, checks } = own.metadata.generates?;
+        let folder = layout::folder(own.sub_project);
+        let writes = vec![format!("{folder}{writes}")];
+        let checks = checks.iter().map(|pattern| format!("{folder}{pattern}")).collect();
+        Some(Generator { package: own.name, writes, transcribes, checks })
     };
     let all: Vec<Generator> = of_main.chain(layout::crates(tree)?.into_iter().filter_map(of_crate)).collect();
     write_apart(&all)?;
@@ -112,6 +117,14 @@ pub fn directories(tree: &Tree) -> Result<BTreeSet<String>> {
         }
     }
     Ok(found)
+}
+
+/// The crates that generate Lean whose check reads one of these files, though it writes nothing from it.
+pub fn holding(tree: &Tree, files: &[String]) -> Result<BTreeSet<String>> {
+    let reads = |generator: &Generator| {
+        files.iter().any(|path| generator.checks.iter().any(|pattern| gates::matches(pattern, path)))
+    };
+    Ok(generators(tree)?.into_iter().filter(reads).map(|generator| generator.package).collect())
 }
 
 /// The crates that generate Lean, each with the directories that it writes.
@@ -344,6 +357,7 @@ mod tests {
             package: package.to_string(),
             writes: writes.iter().map(|directory| directory.to_string()).collect(),
             transcribes: false,
+            checks: Vec::new(),
         };
         let both = of("notation", &["lean/Ecma/Gen/", "lean/Web/Gen/"]);
         assert!(write_apart(&[both, of("unicode", &["lean/EcmaEngine/Gen/Unicode/"])]).is_ok());

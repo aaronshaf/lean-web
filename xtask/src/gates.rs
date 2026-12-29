@@ -315,7 +315,7 @@ struct Plan {
     /// The modules that `Check::Lean` is for.
     lean: Modules,
     test262: BTreeSet<String>,
-    /// The generators that are other ones, or have other data; nothing when nobody knows.
+    /// The generators that are checked, those that are other ones, have other data or read something else; nothing when nobody knows.
     generators: Option<BTreeSet<String>>,
     /// The modules that the change reaches, and the programs that it changes as the ones that they start in; nothing when everything
     /// runs.
@@ -429,7 +429,9 @@ impl Map {
         if !unknown.is_empty() {
             bail!("{MAP} has no rule for {}", unknown.join(", "));
         }
-        let mut plan = Plan { generators: Some(changed.generators.clone()), ..Plan::default() };
+        // One that is the same and has the same data writes what it wrote, and its check can still read something else.
+        let checked = changed.generators.union(&changed.holding).cloned().collect();
+        let mut plan = Plan { generators: Some(checked), ..Plan::default() };
         self.rule.iter().filter(|rule| rule.is_for(changed)).for_each(|rule| plan.add(rule));
         if changed.lake.everything {
             plan.lean = Modules::All;
@@ -462,7 +464,7 @@ impl Map {
 }
 
 /// Whether a path matches a pattern: `*` stands for any text without `/`, `**` for any text.
-fn matches(pattern: &str, path: &str) -> bool {
+pub fn matches(pattern: &str, path: &str) -> bool {
     match pattern.split_once('*') {
         None => pattern == path,
         Some((before, after)) => {
@@ -598,6 +600,12 @@ mod tests {
             Some(Some(&set(&["unicode"])))
         );
         assert_eq!(plan(&generators(&[]), &[]).unwrap().generators(), None);
+        // One whose check reads something that has changed is checked, and nothing of what it writes is another one.
+        let holding = Differences { holding: set(&["unicode-tables"]), ..generators(&["unicode"]) };
+        assert_eq!(
+            plan(&holding, &[]).unwrap().generators(),
+            Some(Some(&set(&["unicode", "unicode-tables"])))
+        );
         let everything = map.everything();
         assert_eq!((everything.generators(), everything.checks.len()), (Some(None), 3));
         assert!(modules.iter().all(|module| everything.reaches(&module.name)));

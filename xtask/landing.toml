@@ -20,7 +20,8 @@
 # Three things need no rule. The modules of Lean that the change reaches, by what imports what, are built by both Leans, their
 # theorems' axioms are looked at, and `replay` checks them again: from the committed modules that have changed, from the generated ones
 # that are not what the base's generators write, and from the entries of lakefile.toml that are other ones. A generator is checked when
-# its crate, its `spec-data/` or an input of `gen` is another one. And a suite of a sub-project runs when its executable, its crate, its
+# its crate, its `spec-data/`, an input of `gen` or what its crate says that its check reads besides (`checks` in its
+# `[package.metadata.gen]`) is another one. And a suite of a sub-project runs when its executable, its crate, its
 # inputs, the `tests/` of its folder or what runs it (`own_suites`) are other ones.
 
 # Text, which the checks that always run read.

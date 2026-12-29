@@ -28,6 +28,8 @@ pub struct Differences {
     pub tools: BTreeSet<String>,
     /// The crates that generate Lean, and are other ones or have other data or inputs.
     pub generators: BTreeSet<String>,
+    /// Those whose check holds something that has changed to what they generate from, such as the comments of a library.
+    pub holding: BTreeSet<String>,
     /// What of Lake's file is another one.
     pub lake: Lake,
 }
@@ -93,6 +95,7 @@ impl Differences {
                 found.generators.insert(package);
             }
         }
+        found.holding = generate::holding(tree, &files)?;
         found.files = files;
         Ok(found)
     }
@@ -637,7 +640,8 @@ mod tests {
     /// spec 004 FR10: a generator is another one by its crate, by the data of its part and by the inputs that generators read.
     #[test]
     fn generators_are_others_by_what_they_read() {
-        let tables = "[package]\nname = \"tables\"\n[package.metadata.gen]\nwrites = \"lean/Net/Gen/\"\n";
+        let tables = "[package]\nname = \"tables\"\n[package.metadata.gen]\nwrites = \"lean/Net/Gen/\"\n\
+                      checks = [\"lean/Net/Tls*/**.lean\"]\n";
         let (used_by_gen, used_by_a_suite) =
             (input("ucd", "\"gen\"", "1"), input("zlib", "\"conformance net/a\"", "2"));
         let external = format!("{used_by_gen}{used_by_a_suite}");
@@ -650,9 +654,17 @@ mod tests {
                 ("subprojects/net/crates/tables/Cargo.toml", tables),
             ]);
             let found = Differences::of(&tree, vec![path.to_string()], &|_| old.to_string()).unwrap();
-            found.generators.into_iter().collect::<Vec<_>>().join(" ")
+            let holding = found.holding.into_iter().map(|package| format!("only the check of {package}"));
+            found.generators.into_iter().chain(holding).collect::<Vec<_>>().join(" ")
         };
         assert_eq!(since("README.md", ""), "");
+        // It writes the same, and its check reads the comments of the library, in the folder of its own sub-project.
+        assert_eq!(
+            since("subprojects/net/lean/Net/Tls13/Keys/Schedule.lean", ""),
+            "only the check of tables"
+        );
+        assert_eq!(since("subprojects/net/lean/Net/Http/Fields.lean", ""), "");
+        assert_eq!(since("subprojects/fonts/lean/Net/Tls13/Keys.lean", ""), "");
         assert_eq!(since("spec-data/ecma262/a.txt", ""), "notation unicode");
         assert_eq!(since("subprojects/net/spec-data/rfc1/a.txt", ""), "tables");
         assert_eq!(since("subprojects/net/crates/tables/src/main.rs", ""), "tables");

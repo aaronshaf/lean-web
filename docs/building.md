@@ -55,6 +55,8 @@ What a browser has besides JavaScript is in `subprojects/`, a folder for each pa
   writes = "lean/Unicode/Gen/"
   ```
 
+  A landing runs its check when the crate, the sub-project's `spec-data/` or a pinned input has changed. When the check reads something else too, such as the comments of the library, the crate says so: `checks = ["lean/Unicode/**.lean"]`.
+
 ### A suite of a sub-project
 
 `cargo xtask conformance crypto/cavp [<slice>]` runs a suite: cases that a crate reads from what others publish, each answered by a Lean program of the sub-project. The landing runs it when a change reaches that program, the crate or the sub-project's `tests/`, and both cycles have it. It takes four things:
