@@ -32,8 +32,8 @@ theorem strict_domains :
       ["", ".", "a.b.c.d.", "a.b..-q--a-.e", "a..c", "a.-b.", "a.b-.c", "a.-.c", "a.bc--de.f", "a..b", "$", "(4).four",
         "-.", ".j", "..", "-..", ".f"].all (fun s => strict s = .failure) = true := by decide +kernel
 
-/-- spec 020 FR10: “The length of the domain name, excluding the root label and its dot, is from 1 to 253. The length of each label is
-from 1 to 63.” (UTS #46 §4.2, step 4) -/
+/-- spec 020 FR10: the longest label and the longest domain that VerifyDnsLength allows, and each with one code point more (UTS #46 §4.2,
+step 4). -/
 theorem length_of_domains :
     let strict (s : String) := toASCII true true true (codes s)
     isDomain (strict (String.ofList (.replicate 63 'a'))) = true ∧ strict (String.ofList (.replicate 64 'a')) = .failure ∧
@@ -41,7 +41,7 @@ theorem length_of_domains :
 
 /-- spec 020 FR10: what needs Unicode's tables or Punycode is not answered, whatever the flags are. -/
 theorem other_domains_stop :
-    ["bücher.de", "xn--bcher-kva.de", "a.XN--b"].all (fun s => [true, false].all fun f =>
+    ["köln.de", "xn--kln-sna.de", "a.XN--b"].all (fun s => [true, false].all fun f =>
       toASCII f f f (codes s) = .unsupported) = true := by decide +kernel
 
 end Web.DomainsTest

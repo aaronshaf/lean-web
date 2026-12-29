@@ -17,7 +17,7 @@ namespace Web.Domains
 /-- What comes of a domain. -/
 inductive Result where
   | domain (codePoints : List Nat)
-  /-- “If an error was recorded in steps 1-4, then the operation has failed and a failure value is returned.” -/
+  /-- it has an error (UTS #46 §4.2, step 5) -/
   | failure
   /-- it needs Unicode's tables or Punycode -/
   | unsupported
@@ -31,7 +31,7 @@ def map (c : Nat) : Nat := match Nat.ble 0x41 c && Nat.ble c 0x5A with
   | true => c + 0x20
   | false => c
 
-/-- “Break the string into labels at U+002E ( . ) FULL STOP.” (UTS #46 §4, step 3) -/
+/-- The labels of a domain: what stands between its full stops (UTS #46 §4, step 3). -/
 def labels : List Nat → List (List Nat)
   | [] => [[]]
   | c :: cs => match Nat.beq c 0x2E, labels cs with
@@ -39,40 +39,38 @@ def labels : List Nat → List (List Nat)
     | false, l :: ls => (c :: l) :: ls
     | false, [] => [[c]]
 
-/-- “Otherwise join the labels using U+002E FULL STOP as a separator, and return the result.” (UTS #46 §4.2, step 5) -/
+/-- The domain that has these labels, with a full stop between each two (UTS #46 §4.2, step 6). -/
 def join : List (List Nat) → List Nat
   | [] => []
   | [l] => l
   | l :: ls => l ++ 0x2E :: join ls
 
-/-- “If the label starts with ‘xn--’”, which Punycode has to decode (UTS #46 §4, step 4). -/
+/-- Whether Punycode has to decode a label: those with “xn--” in front (UTS #46 §4, step 4). -/
 def isPunycode : List Nat → Bool
   | x :: n :: h :: i :: _ => Nat.beq x 0x78 && Nat.beq n 0x6E && Nat.beq h 0x2D && Nat.beq i 0x2D
   | _ => false
 
-/-- “If CheckHyphens, the label must not contain a U+002D HYPHEN-MINUS character in both the third and fourth positions.” -/
+/-- Whether two hyphens stand where criterion 2 of UTS #46 §4.1 allows none: behind the first two code points. CheckHyphens asks this. -/
 def hasHyphensInTheMiddle : List Nat → Bool
   | _ :: _ :: c :: d :: _ => Nat.beq c 0x2D && Nat.beq d 0x2D
   | _ => false
 
-/-- “If CheckHyphens, the label must neither begin nor end with a U+002D HYPHEN-MINUS character.” -/
+/-- Whether a label has a hyphen as its first or its last code point. CheckHyphens asks this too (UTS #46 §4.1, criterion 3). -/
 def hasHyphenAtAnEnd (l : List Nat) : Bool :=
   (l.head?.any (Nat.beq 0x2D)) || (l.getLast?.any (Nat.beq 0x2D))
 
-/-- “… if UseSTD3ASCIIRules=true and the code point is an ASCII code point (U+0000..U+007F), then it must be a lowercase letter
-(a-z), a digit (0-9), or a hyphen-minus (U+002D).” -/
+/-- What UseSTD3ASCIIRules leaves of ASCII: the small letters, the digits and the hyphen (UTS #46 §4.1, criterion 7.3). -/
 def isStd3 (c : Nat) : Bool :=
   (Nat.ble 0x61 c && Nat.ble c 0x7A) || (Nat.ble 0x30 c && Nat.ble c 0x39) || Nat.beq c 0x2D
 
-/-- The validity criteria (UTS #46 §4.1), as far as an ASCII label can fail them: “Each of the following criteria must be satisfied
-for a non-empty label”. After the mapping every ASCII code point is *valid*, is in Normalization Form C, and is no combining mark. -/
+/-- The validity criteria (UTS #46 §4.1), as far as an ASCII label can fail them. They are for labels that are not empty. After the mapping
+every ASCII code point is *valid*, is in Normalization Form C, and is no combining mark. -/
 def isValid (checkHyphens useStd3 : Bool) : List Nat → Bool
   | [] => true
   | l => !(checkHyphens && (hasHyphensInTheMiddle l || hasHyphenAtAnEnd l)) && (!useStd3 || l.all isStd3)
 
-/-- “If the VerifyDnsLength flag is true, then verify DNS length restrictions.” (UTS #46 §4.2, step 4) “The length of the domain
-name, excluding the root label and its dot, is from 1 to 253. The length of each label is from 1 to 63. … When VerifyDnsLength is
-true, the empty root label is disallowed.” -/
+/-- What VerifyDnsLength asks for (UTS #46 §4.2, step 4): at most 253 code points in all, and 1 to 63 in each label. No label is empty
+then, and neither is that of the root, which stands behind a full stop at the end. -/
 def hasDnsLength (ls : List (List Nat)) : Bool :=
   Nat.ble (join ls).length 253 && ls.all fun l => Nat.ble 1 l.length && Nat.ble l.length 63
 
