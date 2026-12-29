@@ -5,8 +5,8 @@ import Raster.Skia.RoundRect
 # The path of a canvas, in Chromium
 
 What Blink makes of the calls that build a canvas's path (`CanvasPath` in
-`third_party/blink/renderer/modules/canvas/canvas2d/canvas_path.cc`), and what it asks Skia to draw when the path is filled. All
-numbers are binary32 here: `number` makes them of those that a script gives.
+`third_party/blink/renderer/modules/canvas/canvas2d/canvas_path.cc`). All numbers are binary32 here: `number` makes them of those
+that a script gives.
 
 A path of one line or of one arc is kept as that, for Skia draws those by themselves. Any other call makes it a path like the
 others. The steps of HTML that the calls follow are in the standard's section on building paths; where Chromium leaves them, the
@@ -146,7 +146,9 @@ def quadraticCurveTo (c : CanvasPath) (p q : FPoint) : CanvasPath :=
 
 def bezierCurveTo (c : CanvasPath) (p q r : FPoint) : CanvasPath :=
   if !(p.isFinite && q.isFinite && r.isFinite) then c
-  else c.change fun b => (begun b p).cubicTo (c.place p) (c.place q) (c.place r)
+  else
+    let (p', q', r') := (c.place p, c.place q, c.place r)
+    c.change fun b => (begun b p).cubicTo p' q' r'
 
 /-- `closePath`. A line from a point to itself goes away, and the point stays only if something has asked for the steps of the
 path before. -/
@@ -285,61 +287,5 @@ it is. -/
 def transform (c : CanvasPath) (t : Transform) : CanvasPath := c.change (·.transform t.toSkia)
 
 end CanvasPath
-
-/-! ## Filling -/
-
-/-- What Skia is asked to fill. -/
-structure Shape where
-  path : Skia.Path
-  /-- Skia looks first whether these reach the canvas. -/
-  bounds : Option FRect
-deriving Inhabited, Repr
-
-/-- `DrawArcImpl`: an arc that is filled is a segment of a circle, or a whole one. -/
-def Arc.shape (a : Arc) : Option Shape :=
-  let oval := around a.center a.radius a.radius
-  let finite (x : Float32) : Float32 := if x.isFinite then x else 0
-  let (first, sweep) := (finite (degrees a.start), finite (degrees a.sweep))
-  if !a.closed then (Path.ofArc oval first sweep).map (⟨·, some oval⟩)
-  else if isNearZero (sweep.abs - 360) then some ⟨(({} : PathBuilder).addOval oval).path, some oval⟩
-  else
-    let path := (({} : PathBuilder).arcTo oval first sweep false).close.path
-    some ⟨path, path.bounds⟩
-
-/-- What filling a path does. -/
-structure Filled where
-  blits : Array Blit := #[]
-  /-- The path, of which Skia may know more now. -/
-  path : CanvasPath
-  /-- How many slow paths the canvas has recorded since its recording was last drawn, up to six
-  (`num_slow_paths_up_to_min_for_MSAA` of `cc::PaintOpBuffer`). -/
-  slow : Nat
-deriving Inhabited
-
-/-- `DrawPathInternal`: what is drawn on a canvas of so many pixels with this matrix. A line is never filled, and the rule means
-nothing for an arc.
-
-Chromium counts slow paths up to six (`AnalyzeAddedOp`, `DrawPathOp::CountSlowPaths`): those that are not convex, but for small
-ones that may be drawn again. For that it asks the path whether it is convex, as it is before the matrix, and Skia remembers the
-answer. Once there are six, a path is only asked when it is drawn, and rounding can have changed the answer. -/
-def CanvasPath.fill (c : CanvasPath) (rule : FillRule) (t : Transform) (width height : Nat) (slow : Nat := 0) :
-    Except Gap Filled :=
-  let drawn (made : Except Gap (Array Coat × Skia.Path)) : Except Gap (Array Blit) := made.map fun (coats, _) => coats.flatMap (·.blits)
-  if c.isEmpty || !t.isInvertible || !t.reaches c.bounds width height then .ok { path := c, slow }
-  else match c.simple with
-    | .line .. => .ok { path := c, slow }
-    | .arc a => match a.shape with
-      | some shape => return { blits := ← drawn (shape.path.drawOnCanvas width height true t.toSkia shape.bounds), path := c, slow }
-      | none => .ok { path := c, slow }
-    | _ => do
-      let c := c.withSteps
-      let path : Skia.Path := { c.builder.path rule with convexity := c.convexity.or c.builder.convexity }
-      let known := if slow < 6 || t.toSkia.isIdentity then some path.isConvex else path.convexity
-      let isSmall := match path.bounds with
-        | some r => r.right - r.left < 64 && r.bottom - r.top < 64
-        | none => true
-      let slow := if slow < 6 && !path.isConvex && (c.isVolatile || !isSmall) then slow + 1 else slow
-      let blits ← drawn ({ path with convexity := known }.drawOnCanvas width height true t.toSkia)
-      return { blits, path := { c with convexity := known }, slow }
 
 end Raster.Blink

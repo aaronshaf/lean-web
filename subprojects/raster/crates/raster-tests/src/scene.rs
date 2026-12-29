@@ -1,4 +1,4 @@
-//! A shape to fill, and the area to do it in.
+//! What is drawn, and the area to do it in.
 
 use std::fmt;
 
@@ -9,13 +9,16 @@ use serde_json::{Value, json};
 #[derive(Clone, PartialEq)]
 pub struct Call {
     pub name: &'static str,
+    /// The one word that it is given, if it is given one.
+    pub word: Option<&'static str>,
     pub numbers: Vec<f64>,
 }
 
-/// The calls: `moveTo`, `lineTo`, `quadraticCurveTo`, `bezierCurveTo`, `closePath`, `arc`, `ellipse`, `arcTo`, `rect` and
-/// `roundRect` with two numbers for each radius, `beginPath` and `fill`; and how many numbers each has. The last one of
-/// `arc` and `ellipse` says whether it goes counterclockwise.
-const CALLS: [(&str, &[usize]); 12] = [
+/// The calls that take numbers, and how many. `M`, `L`, `Q`, `C` and `Z` are `moveTo`, `lineTo`, `quadraticCurveTo`,
+/// `bezierCurveTo` and `closePath`. The last number of `arc` and `ellipse` says whether it goes counterclockwise, and
+/// `roundRect` has two for each radius. `lineWidth`, `miterLimit` and `lineDashOffset` are set, and `getImageData`
+/// asks for one pixel, so that the canvas draws what it has recorded.
+const CALLS: [(&str, &[usize]); 28] = [
     ("M", &[2]),
     ("L", &[2]),
     ("Q", &[4]),
@@ -28,26 +31,96 @@ const CALLS: [(&str, &[usize]); 12] = [
     ("roundRect", &[4, 6, 8, 10, 12, 14]),
     ("beginPath", &[0]),
     ("fill", &[0]),
+    ("stroke", &[0]),
+    ("fillRect", &[4]),
+    ("strokeRect", &[4]),
+    ("clearRect", &[4]),
+    ("scale", &[2]),
+    ("rotate", &[1]),
+    ("translate", &[2]),
+    ("transform", &[6]),
+    ("setTransform", &[6]),
+    ("resetTransform", &[0]),
+    ("save", &[0]),
+    ("restore", &[0]),
+    ("lineWidth", &[1]),
+    ("miterLimit", &[1]),
+    ("lineDashOffset", &[1]),
+    ("getImageData", &[0]),
 ];
 
-/// Paths that are filled with black, on nothing.
+/// The ones that take a word, and which.
+const WORDS: [(&str, &[&str]); 3] =
+    [("fill", &["nonzero", "evenodd"]), ("lineCap", &CAPS), ("lineJoin", &JOINS)];
+
+pub const CAPS: [&str; 3] = ["butt", "round", "square"];
+pub const JOINS: [&str; 3] = ["miter", "round", "bevel"];
+
+/// How an SVG image draws its path or its rectangle, which is the only call that it has then. All of its lengths are
+/// integers, in 1024ths of a pixel.
+#[derive(Clone, PartialEq)]
+pub struct Image {
+    /// Whether every pixel is in or out.
+    pub aliased: bool,
+    pub even_odd: bool,
+    /// The numbers of `matrix()`, integers as well.
+    pub matrix: Option<[f64; 6]>,
+    /// The path is filled without it.
+    pub stroke: Option<Stroke>,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct Stroke {
+    pub width: f64,
+    pub miter_limit: f64,
+    pub cap: &'static str,
+    pub join: &'static str,
+    pub offset: f64,
+    pub dashes: Vec<f64>,
+}
+
+/// Calls that draw in black, on nothing.
 #[derive(Clone, PartialEq)]
 pub struct Scene {
     pub width: usize,
     pub height: usize,
-    /// Every pixel is in or out. The calls are the first five then, and the numbers multiples of 1/1024 below 16384.
-    pub aliased: bool,
-    pub even_odd: bool,
-    /// The numbers of `setTransform`, if the canvas has a matrix.
-    pub matrix: Option<[f64; 6]>,
-    /// The calls, after which the path that is there is filled once more. What a canvas does with a path can depend on what
-    /// it has drawn before.
+    pub image: Option<Image>,
     pub path: Vec<Call>,
 }
 
 impl Call {
     pub fn new(name: &'static str, numbers: &[f64]) -> Self {
-        Self { name, numbers: numbers.to_vec() }
+        Self { name, word: None, numbers: numbers.to_vec() }
+    }
+
+    pub fn word(name: &'static str, word: &'static str) -> Self {
+        Self { name, word: Some(word), numbers: Vec::new() }
+    }
+
+    fn read(value: &Value) -> Result<Self> {
+        let call = value.as_array().context("a call is a list")?;
+        let name = call.first().and_then(Value::as_str).context("a call has no name")?;
+        let known = |word: &str| -> Option<(&'static str, &'static str)> {
+            let (name, words) = WORDS.into_iter().find(|(known, _)| *known == name)?;
+            Some((name, words.iter().find(|known| **known == word)?))
+        };
+        if let Some((name, word)) = call.get(1).and_then(Value::as_str).and_then(known) {
+            return Ok(Self::word(name, word));
+        }
+        let numbers = read_numbers(&call[1..])?;
+        if name == "setLineDash" {
+            return Ok(Self::new("setLineDash", &numbers));
+        }
+        let known =
+            CALLS.into_iter().find(|(known, counts)| *known == name && counts.contains(&numbers.len()));
+        let Some((name, _)) = known else { bail!("no call {name} with {} numbers", numbers.len()) };
+        Ok(Self::new(name, &numbers))
+    }
+
+    fn json(&self, number: impl Fn(f64) -> Value) -> Value {
+        let arguments = self.word.map(|word| json!(word)).into_iter();
+        let name = std::iter::once(json!(self.name));
+        Value::Array(name.chain(arguments).chain(self.numbers.iter().map(|x| number(*x))).collect())
     }
 }
 
@@ -61,6 +134,11 @@ fn read_number(value: &Value) -> Option<f64> {
     })
 }
 
+fn read_numbers(values: &[Value]) -> Result<Vec<f64>> {
+    let numbers: Option<Vec<f64>> = values.iter().map(read_number).collect();
+    numbers.context("something else than a number")
+}
+
 fn written(number: f64) -> Value {
     if number.is_finite() {
         json!(number)
@@ -71,63 +149,88 @@ fn written(number: f64) -> Value {
     }
 }
 
+/// One of some words.
+fn one_of(value: &Value, words: &[&'static str]) -> Result<&'static str> {
+    let word = value.as_str().context("no word")?;
+    words.iter().find(|known| **known == word).copied().with_context(|| format!("no `{word}`"))
+}
+
+impl Image {
+    fn read(value: &Value) -> Result<Self> {
+        let list = |name: &str| match value.get(name) {
+            None => Ok(None),
+            Some(list) => read_numbers(list.as_array().context("no list")?).map(Some),
+        };
+        let matrix = match list("matrix")? {
+            None => None,
+            Some(numbers) => Some(numbers.try_into().ok().context("a matrix has six numbers")?),
+        };
+        let stroke = match list("stroke")?.as_deref() {
+            None => None,
+            Some([width, miter_limit, offset, dashes @ ..]) => Some(Stroke {
+                width: *width,
+                miter_limit: *miter_limit,
+                cap: one_of(&value["cap"], &CAPS)?,
+                join: one_of(&value["join"], &JOINS)?,
+                offset: *offset,
+                dashes: dashes.to_vec(),
+            }),
+            Some(_) => bail!("a stroke has a width, a miter limit and an offset"),
+        };
+        Ok(Self {
+            aliased: value["aliased"].as_bool().unwrap_or(false),
+            even_odd: one_of(&value["rule"], &["nonzero", "evenodd"])? == "evenodd",
+            matrix,
+            stroke,
+        })
+    }
+
+    fn json(&self, number: impl Fn(f64) -> Value) -> Value {
+        let numbers =
+            |numbers: &[f64]| -> Value { Value::Array(numbers.iter().map(|x| number(*x)).collect()) };
+        let rule = if self.even_odd { "evenodd" } else { "nonzero" };
+        let mut image = json!({ "aliased": self.aliased, "rule": rule });
+        if let Some(matrix) = &self.matrix {
+            image["matrix"] = numbers(matrix);
+        }
+        if let Some(stroke) = &self.stroke {
+            let pen = [stroke.width, stroke.miter_limit, stroke.offset];
+            image["stroke"] = numbers(&[&pen, stroke.dashes.as_slice()].concat());
+            image["cap"] = json!(stroke.cap);
+            image["join"] = json!(stroke.join);
+        }
+        image
+    }
+}
+
 impl Scene {
     pub fn read(text: &str) -> Result<Self> {
         let value: Value = serde_json::from_str(text)?;
         let side = |name: &str| -> Result<usize> {
             Ok(usize::try_from(value[name].as_u64().with_context(|| format!("no {name}"))?)?)
         };
-        let numbers = |values: &[Value]| -> Result<Vec<f64>> {
-            let numbers: Option<Vec<f64>> = values.iter().map(read_number).collect();
-            numbers.context("something else than a number")
-        };
-        let mut path = Vec::new();
-        for call in value["path"].as_array().context("no path")? {
-            let call = call.as_array().context("a call is a list")?;
-            let name = call.first().and_then(Value::as_str).context("a call has no name")?;
-            let numbers = numbers(&call[1..])?;
-            let known =
-                CALLS.into_iter().find(|(known, counts)| *known == name && counts.contains(&numbers.len()));
-            let Some((name, _)) = known else { bail!("no call {name} with {} numbers", numbers.len()) };
-            path.push(Call { name, numbers });
-        }
-        let matrix = match value.get("matrix") {
-            None => None,
-            Some(matrix) => {
-                let numbers = numbers(matrix.as_array().context("a matrix is a list")?)?;
-                Some(numbers.try_into().ok().context("a matrix has six numbers")?)
-            }
-        };
-        ensure!(["nonzero", "evenodd"].map(Some).contains(&value["rule"].as_str()), "no rule");
-        let even_odd = value["rule"].as_str() == Some("evenodd");
-        let aliased = value["aliased"].as_bool().unwrap_or(false);
-        let (width, height) = (side("width")?, side("height")?);
-        Ok(Self { width, height, aliased, even_odd, matrix, path })
+        let path: Vec<Call> =
+            value["path"].as_array().context("no path")?.iter().map(Call::read).collect::<Result<_>>()?;
+        let image = value.get("image").map(Image::read).transpose()?;
+        ensure!(image.is_none() || !path.is_empty(), "an image without a path");
+        Ok(Self { width: side("width")?, height: side("height")?, image, path })
     }
 
     fn json(&self, number: impl Fn(f64) -> Value) -> Value {
-        let numbers = |numbers: &[f64]| -> Vec<Value> { numbers.iter().map(|x| number(*x)).collect() };
-        let calls: Vec<Value> = self
-            .path
-            .iter()
-            .map(|call| {
-                Value::Array(std::iter::once(json!(call.name)).chain(numbers(&call.numbers)).collect())
-            })
-            .collect();
-        let rule = if self.even_odd { "evenodd" } else { "nonzero" };
-        let mut scene = json!({ "width": self.width, "height": self.height, "rule": rule, "path": calls });
-        if self.aliased {
-            scene["aliased"] = json!(true);
-        }
-        if let Some(matrix) = &self.matrix {
-            scene["matrix"] = Value::Array(numbers(matrix));
+        let calls: Vec<Value> = self.path.iter().map(|call| call.json(&number)).collect();
+        let mut scene = json!({ "width": self.width, "height": self.height, "path": calls });
+        if let Some(image) = &self.image {
+            scene["image"] = image.json(number);
         }
         scene
     }
 
-    /// What the Lean program is asked: numbers are the bits of binary64 numbers.
-    pub fn request(&self) -> String {
-        self.json(|x| json!(x.to_bits())).to_string()
+    /// What the Lean program is asked: numbers are the bits of binary64 numbers. It has to know which arccosine the C
+    /// library of this machine has.
+    pub fn request(&self, acos: &str) -> String {
+        let mut request = self.json(|x| json!(x.to_bits()));
+        request["acos"] = json!(acos);
+        request.to_string()
     }
 }
 
@@ -148,13 +251,14 @@ mod tests {
     #[test]
     fn scenes_are_read_as_they_are_written() {
         let mut random = Random::new(7);
-        for _ in 0..2_000 {
+        for _ in 0..4_000 {
             let (_, scene) = shape(&mut random);
             let read = Scene::read(&scene.to_string()).expect("a scene");
-            assert_eq!(read.request(), scene.request());
+            assert_eq!(read.request("fused"), scene.request("fused"));
         }
-        assert!(Scene::read(r#"{"width":1,"height":1,"rule":"nonzero","path":[["L",1]]}"#).is_err());
-        assert!(Scene::read(r#"{"width":1,"height":1,"rule":"nonzero","path":[["L",1,"x"]]}"#).is_err());
+        assert!(Scene::read(r#"{"width":1,"height":1,"path":[["L",1]]}"#).is_err());
+        assert!(Scene::read(r#"{"width":1,"height":1,"path":[["L",1,"x"]]}"#).is_err());
+        assert!(Scene::read(r#"{"width":1,"height":1,"path":[["lineCap","miter"]]}"#).is_err());
     }
 
     /// spec 065 FR7: a seed gives the same shapes everywhere, another one others, of every kind.
@@ -162,11 +266,14 @@ mod tests {
     fn seeds_give_the_same_shapes() {
         let shapes = |seed: u64| -> Vec<(&str, String)> {
             let mut random = Random::new(seed);
-            (0..2_000).map(|_| shape(&mut random)).map(|(kind, scene)| (kind, scene.request())).collect()
+            (0..4_000)
+                .map(|_| shape(&mut random))
+                .map(|(kind, scene)| (kind, scene.request("fused")))
+                .collect()
         };
         assert_eq!(shapes(1), shapes(1));
         assert_ne!(shapes(1), shapes(2));
         let kinds: std::collections::BTreeSet<&str> = shapes(3).into_iter().map(|(kind, _)| kind).collect();
-        assert_eq!(kinds.len(), 9, "{kinds:?}");
+        assert_eq!(kinds.len(), crate::shapes::KINDS, "{kinds:?}");
     }
 }

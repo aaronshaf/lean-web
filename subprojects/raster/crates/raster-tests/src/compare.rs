@@ -88,12 +88,14 @@ fn run(options: &Options) -> Result<bool> {
         let shown = path.display();
         let text = std::fs::read_to_string(path).with_context(|| format!("reading {shown}"))?;
         let scene = Scene::read(&text).with_context(|| format!("reading {shown}"))?;
-        match options.sides.compare("case", vec![scene])?.first() {
-            None => println!("{shown}: alike"),
-            Some(different) => {
-                println!("{shown}: {different}");
-                good = false;
-            }
+        let compared = options.sides.compare("case", vec![scene])?;
+        if let Some(different) = compared.different.first() {
+            println!("{shown}: {different}");
+            good = false;
+        } else if let Some(why) = compared.left_out.keys().next() {
+            println!("{shown}: not compared, {why}");
+        } else {
+            println!("{shown}: alike");
         }
     }
     Ok(good)
@@ -105,6 +107,7 @@ fn search(options: &Options) -> Result<bool> {
     let end = Instant::now() + Duration::from_secs(options.seconds);
     // What the shapes were: a comparison is worth what it reaches.
     let counts: Mutex<BTreeMap<&str, usize>> = Mutex::default();
+    let left_out: Mutex<BTreeMap<String, usize>> = Mutex::default();
     let found: Mutex<Vec<Different>> = Mutex::default();
     let next = AtomicU64::new(0);
     let threads = std::thread::available_parallelism().map_or(1, usize::from);
@@ -117,10 +120,12 @@ fn search(options: &Options) -> Result<bool> {
             }
             let mut random = Random::new(options.seed.wrapping_add(page));
             let (kinds, scenes): (Vec<_>, Vec<_>) = (0..PAGE).map(|_| shapes::shape(&mut random)).unzip();
-            let different = options.sides.compare(&format!("page-{page}"), scenes)?;
+            let compared = options.sides.compare(&format!("page-{page}"), scenes)?;
             let mut counts = counts.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             kinds.into_iter().for_each(|kind| *counts.entry(kind).or_default() += 1);
-            found.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).extend(different);
+            let mut left_out = left_out.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            compared.left_out.into_iter().for_each(|(why, count)| *left_out.entry(why).or_default() += count);
+            found.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).extend(compared.different);
         }
     };
     std::thread::scope(|scope| -> Result<()> {
@@ -133,16 +138,25 @@ fn search(options: &Options) -> Result<bool> {
     let counts = counts.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner());
     println!("{} shapes:", counts.values().sum::<usize>());
     counts.iter().for_each(|(kind, count)| println!("{count:>9}  {kind}"));
+    let left_out = left_out.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner());
+    left_out.iter().for_each(|(why, count)| println!("not compared: {count}, for {why}"));
     let mut found = found.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner());
     let count = found.len();
     // The smallest are the quickest to understand.
     found.sort_by_key(|different| different.scene.path.len());
-    for (number, different) in found.into_iter().take(FINDS).enumerate() {
-        let different = shrink(&options.sides, different)?;
-        let path = options.found.join(format!("{number:02}.json"));
+    found.truncate(FINDS);
+    let path = |number: usize| options.found.join(format!("{number:02}.json"));
+    let write = |number: usize, different: &Different| {
+        let path = path(number);
         std::fs::write(&path, format!("{}\n", different.scene))
-            .with_context(|| format!("writing {}", path.display()))?;
-        println!("{}: {different}", path.display());
+            .with_context(|| format!("writing {}", path.display()))
+    };
+    // They are there as they were found before each becomes smaller, which can take long.
+    found.iter().enumerate().try_for_each(|(number, different)| write(number, different))?;
+    for (number, different) in found.into_iter().enumerate() {
+        let different = shrink(&options.sides, different)?;
+        write(number, &different)?;
+        println!("{}: {different}", path(number).display());
     }
     if count > 0 {
         println!("{count} shapes are drawn differently; the first are in {}", options.found.display());

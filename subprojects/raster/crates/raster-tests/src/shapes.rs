@@ -1,8 +1,8 @@
-//! Shapes by chance: few and many corners, straight and curved sides, inside of the area and beyond it, on the grid of
-//! pixels and off it.
+//! What is drawn by chance: few and many corners, straight and curved sides, inside of the area and beyond it, on the grid
+//! of pixels and off it; filled, and stroked with pens of all kinds.
 
 use crate::random::Random;
-use crate::scene::{Call, Scene};
+use crate::scene::{CAPS, Call, Image, JOINS, Scene, Stroke};
 
 /// Where the numbers of a shape are: the area with something around it, and the grid that they are on.
 struct Place {
@@ -48,6 +48,16 @@ impl Place {
         Self { left, right, top, bottom, grid }
     }
 
+    /// All of an area.
+    fn inside(width: f64, height: f64) -> Self {
+        Self { left: 0.0, right: width, top: 0.0, bottom: height, grid: None }
+    }
+
+    /// How large it is.
+    fn extent(&self) -> f64 {
+        (self.right - self.left).abs().max((self.bottom - self.top).abs())
+    }
+
     fn snap(&self, x: f64) -> f64 {
         self.grid.map_or(x, |grid| (x * grid).round() / grid)
     }
@@ -57,7 +67,11 @@ impl Place {
     }
 }
 
-/// A shape, and what kind it is.
+/// How many kinds of scenes there are.
+#[cfg(test)]
+pub const KINDS: usize = 18;
+
+/// A scene, and what kind it is.
 pub fn shape(random: &mut Random) -> (&'static str, Scene) {
     let side = |random: &mut Random| match random.below(4) {
         0 => 1 + random.below(12),
@@ -74,62 +88,282 @@ pub fn shape(random: &mut Random) -> (&'static str, Scene) {
         }
     }
     #[expect(clippy::cast_precision_loss, reason = "sides are small")]
-    let (w, h) = (width as f64, height as f64);
-    let matrix = random.one_in(4).then(|| matrix(random, w, h));
-    let place = Place::new(random, before(matrix, w, h));
-    let (kind, mut path) = match random.below(14) {
-        0 => ("rectangles, or almost", rectangle(random, &place)),
-        1 | 2 => ("round, or with corners on an ellipse", round(random, &place)),
-        3 => ("many short sides", many(random, &place)),
-        4..=7 => ("arcs and whole shapes", arcs(random, &place)),
-        _ => ("any steps", any(random, &place)),
+    let area = (width as f64, height as f64);
+    let (kind, image, path) = if random.one_in(5) {
+        let (kind, image, path) = image(random, area);
+        (kind, Some(image), path)
+    } else {
+        let (kind, path) = canvas(random, area);
+        (kind, None, path)
     };
-    // An SVG image has the first five calls only, and its numbers are read as integers.
-    let has_image = |call: &Call| {
-        matches!(call.name, "M" | "L" | "Q" | "C" | "Z")
-            && call.numbers.iter().all(|number| number.abs() < 16384.0)
-    };
-    let aliased = random.one_in(4) && matrix.is_none() && path[0].name == "M" && path.iter().all(has_image);
-    let more = !aliased && random.one_in(if matrix.is_some() { 3 } else { 20 });
+    (if wide { "beyond 8191 pixels" } else { kind }, Scene { width, height, image, path })
+}
+
+/// A path, and what kind it is.
+fn outline(random: &mut Random, place: &Place) -> (&'static str, Vec<Call>) {
+    match random.below(15) {
+        0 => ("rectangles, or almost", rectangle(random, place)),
+        1 | 2 => ("round, or with corners on an ellipse", round(random, place)),
+        3 => ("many short sides", many(random, place)),
+        4..=7 => ("arcs and whole shapes", arcs(random, place)),
+        8 => ("lines", lines(random, place)),
+        _ => ("any steps", any(random, place)),
+    }
+}
+
+/// What a script draws on a canvas of this size.
+fn canvas(random: &mut Random, (width, height): (f64, f64)) -> (&'static str, Vec<Call>) {
+    let matrix = random.one_in(4).then(|| matrix(random, width, height));
+    let place = Place::new(random, before(matrix, width, height));
+    let (mut kind, mut path) = outline(random, &place);
+    if matrix.is_some() {
+        kind = "under a matrix";
+    }
+    let more = random.one_in(if matrix.is_some() { 3 } else { 12 });
+    // Each side of a curve that is so much larger than the area has millions of pieces, which take half a minute, and each dash
+    // on it has them again.
+    let curved = !path.iter().all(|call| matches!(call.name, "M" | "L" | "Z" | "rect"));
+    let is_heavy = curved && place.extent() > 1e5;
+    let stroked = random.one_in(if is_heavy { 20 } else { 2 });
     if more {
+        kind = "several on one canvas";
         path = if matrix.is_some() && random.one_in(2) {
-            counted(random, before(matrix, w, h))
+            counted(random, before(matrix, width, height))
         } else {
             several(random, &place, path)
         };
     }
-    if !aliased && random.one_in(40) {
+    if random.one_in(40) {
         // the path ends with a `moveTo` that a matrix can take beyond all numbers
         let far = |random: &mut Random| random.between(-1.0, 1.0) * 10_f64.powf(random.between(20.0, 38.5));
         path.push(Call::new("M", &[far(random), far(random)]));
     }
-    let mut scene = Scene { width, height, aliased, even_odd: random.one_in(3), matrix, path };
-    if !scene.aliased && random.one_in(100) {
+    if stroked {
+        path.push(Call::new("stroke", &[]));
+        if random.one_in(12) {
+            path.push(finish(random));
+        }
+        let (what, mut pen) = pen(random, &place, !is_heavy);
+        kind = what;
+        pen.extend(path);
+        path = pen;
+    } else {
+        path.push(finish(random));
+    }
+    if random.one_in(10) {
+        kind = "rectangles by one call";
+        let count = 1 + random.below(3);
+        for _ in 0..count {
+            let i = random.below(path.len() + 1);
+            path.insert(i, at_once(random, &place));
+        }
+    }
+    if let Some(matrix) = matrix {
+        path.insert(0, Call::new("setTransform", &matrix));
+    }
+    if random.one_in(12) {
+        kind = "matrices that change";
+        for _ in 0..1 + random.below(4) {
+            let i = random.below(path.len() + 1);
+            path.insert(i, change(random, width, height));
+        }
+    }
+    if random.one_in(100) {
         // a number that is none, which makes a canvas pass over the call
-        let i = random.below(scene.path.len());
-        let count = scene.path[i].numbers.len();
+        let i = random.below(path.len());
+        let count = path[i].numbers.len();
         if count > 0 {
             let j = random.below(count);
-            scene.path[i].numbers[j] = [f64::INFINITY, f64::NEG_INFINITY, f64::NAN][random.below(3)];
+            path[i].numbers[j] = [f64::INFINITY, f64::NEG_INFINITY, f64::NAN][random.below(3)];
         }
     }
-    if scene.aliased {
-        for number in scene.path.iter_mut().flat_map(|call| &mut call.numbers) {
-            *number = (*number * 1024.0).round() / 1024.0;
-        }
+    (kind, path)
+}
+
+/// Fills or strokes the path that is there.
+fn finish(random: &mut Random) -> Call {
+    match random.below(5) {
+        0 => Call::new("fill", &[]),
+        1 | 2 => Call::word("fill", "nonzero"),
+        3 => Call::word("fill", "evenodd"),
+        _ => Call::new("stroke", &[]),
     }
-    let kind = if wide {
-        "beyond 8191 pixels"
-    } else if scene.aliased {
-        "without antialiasing"
-    } else if more {
-        "several on one canvas"
-    } else if scene.matrix.is_some() {
-        "under a matrix"
-    } else {
-        kind
+}
+
+/// A rectangle that is drawn or cleared without a path.
+fn at_once(random: &mut Random, place: &Place) -> Call {
+    let ([x, y], [a, b]) = (place.point(random), place.point(random));
+    let side = |random: &mut Random, size: f64| if random.one_in(12) { 0.0 } else { size };
+    let (width, height) = (side(random, a - x), side(random, b - y));
+    Call::new(["fillRect", "strokeRect", "strokeRect", "clearRect"][random.below(4)], &[x, y, width, height])
+}
+
+/// A call that changes the matrix, or keeps the state, or brings an old one back, or has the canvas drawn.
+fn change(random: &mut Random, width: f64, height: f64) -> Call {
+    let six = matrix(random, width, height);
+    match random.below(12) {
+        0 | 1 => Call::new("scale", &[six[0], six[3]]),
+        2 | 3 => Call::new("rotate", &[random.between(-7.0, 7.0)]),
+        4 | 5 => Call::new("translate", &six[4..]),
+        6 => Call::new("transform", &six),
+        7 => Call::new("setTransform", &six),
+        8 => Call::new("resetTransform", &[]),
+        9 => Call::new("save", &[]),
+        10 => Call::new("restore", &[]),
+        _ => Call::new("getImageData", &[]),
+    }
+}
+
+/// How wide a line is: most are as wide as something in the area, many are a pixel or less.
+fn breadth(random: &mut Random, extent: f64) -> f64 {
+    let wide = match random.below(10) {
+        0 | 1 => 1.0,
+        2..=4 => random.between(0.0, 1.2),
+        5 => [0.5, 2.0, 3.0, 4.0][random.below(4)],
+        6 => 10_f64.powf(random.between(-6.0, 2.5)),
+        7 => random.between(1.0, 60.0),
+        _ => random.between(1.0, 12.0),
     };
-    (kind, scene)
+    // what a matrix makes smaller or larger, too
+    if random.one_in(4) { wide * extent / 40.0 } else { wide }
+}
+
+/// Dashes for a path of this extent, few enough to be drawn in a moment.
+fn dashes(random: &mut Random, extent: f64) -> Vec<f64> {
+    let least = extent / 300.0;
+    let whole = random.one_in(3);
+    let count = if random.one_in(2) { 2 } else { 1 + random.below(5) };
+    let mut dashes: Vec<f64> = (0..count)
+        .map(|_| {
+            let length = random.between(least, least + 12.0);
+            if whole { length.ceil() } else { length }
+        })
+        .collect();
+    if random.one_in(6) {
+        // some without length, which only the ends of the pen show
+        let i = random.below(count);
+        dashes[i] = 0.0;
+    }
+    if count == 2 && random.one_in(3) {
+        dashes[1] = dashes[0];
+    }
+    dashes
+}
+
+/// The calls that choose a pen, which can have dashes or not, and what is special about it.
+fn pen(random: &mut Random, place: &Place, dashed: bool) -> (&'static str, Vec<Call>) {
+    let extent = place.extent();
+    let width = breadth(random, extent.min(1e4));
+    let mut kind = if width <= 1.0 { "thin strokes" } else { "strokes" };
+    let mut calls = vec![Call::new("lineWidth", &[width])];
+    if random.one_in(2) {
+        calls.push(Call::word("lineCap", CAPS[random.below(3)]));
+    }
+    if random.one_in(2) {
+        calls.push(Call::word("lineJoin", JOINS[random.below(3)]));
+    }
+    if random.one_in(4) {
+        let limit = if random.one_in(3) { random.between(0.0, 2.0) } else { random.between(1.0, 30.0) };
+        calls.push(Call::new("miterLimit", &[limit]));
+    }
+    if dashed && random.one_in(3) {
+        kind = "dashes";
+        calls.push(Call::new("setLineDash", &dashes(random, extent)));
+        if random.one_in(2) {
+            calls.push(Call::new("lineDashOffset", &[random.between(-60.0, 60.0)]));
+        }
+    }
+    (kind, calls)
+}
+
+/// An SVG image, whose lengths are all in 1024ths of a pixel, so that nobody has to round them.
+fn image(random: &mut Random, (width, height): (f64, f64)) -> (&'static str, Image, Vec<Call>) {
+    let small = |random: &mut Random| [-2.0, -1.0, 1.0, 1.0, 2.0, 3.0][random.below(6)];
+    let matrix = random.one_in(3).then(|| {
+        let (a, b, x, y) =
+            (small(random), small(random), random.between(0.0, width), random.between(0.0, height));
+        match random.below(4) {
+            0 => [1.0, 0.0, 0.0, 1.0, x, y],
+            1 => [a, 0.0, 0.0, b, x, y],
+            2 => [0.0, a, b, 0.0, x, y],
+            _ => [a, small(random) - 1.0, small(random) - 1.0, b, x, y],
+        }
+    });
+    let place = Place::new(random, before(matrix, width, height));
+    let has_place = |call: &Call| {
+        matches!(call.name, "M" | "L" | "Q" | "C" | "Z") && call.numbers.iter().all(|x| x.abs() < 16384.0)
+    };
+    // An image has only the plain steps, and begins with a `moveTo`.
+    let mut path = loop {
+        let place = if place.right.abs().max(place.bottom.abs()) < 16000.0 {
+            &place
+        } else {
+            &Place::inside(width, height)
+        };
+        let (_, path) = outline(random, place);
+        if path[0].name == "M" && path.iter().all(has_place) {
+            break path;
+        }
+    };
+    if random.one_in(6) {
+        let ([x, y], [a, b]) =
+            (path[0].numbers[..2].try_into().unwrap_or([0.0; 2]), Place::inside(width, height).point(random));
+        path = vec![Call::new("rect", &[x.min(a), y.min(b), (x - a).abs(), (y - b).abs()])];
+    }
+    let fine = |x: f64| (x * 1024.0).round();
+    for number in path.iter_mut().flat_map(|call| &mut call.numbers) {
+        *number = fine(*number);
+    }
+    let matrix = matrix.map(|[a, b, c, d, x, y]| [a, b, c, d, fine(x), fine(y)]);
+    let aliased = !random.one_in(3);
+    let stroke = random.one_in(2).then(|| {
+        let extent = place.extent().min(4000.0);
+        Stroke {
+            width: fine(breadth(random, 40.0)).max(1.0),
+            miter_limit: 1.0 + (random.between(0.0, 40.0)).round() / 4.0,
+            cap: CAPS[random.below(3)],
+            join: JOINS[random.below(3)],
+            offset: fine(random.between(-60.0, 60.0)),
+            dashes: if random.one_in(3) {
+                dashes(random, extent).into_iter().map(fine).collect()
+            } else {
+                Vec::new()
+            },
+        }
+    });
+    let kind = match (aliased, &stroke) {
+        (true, None) => "without antialiasing",
+        (true, Some(stroke)) if stroke.dashes.is_empty() => "strokes without antialiasing",
+        (true, Some(_)) => "dashes without antialiasing",
+        (false, _) => "images with antialiasing",
+    };
+    (kind, Image { aliased, even_odd: random.one_in(3), matrix, stroke }, path)
+}
+
+/// Lines that go one way only, or a few, which have their own way through a canvas and through Skia.
+fn lines(random: &mut Random, place: &Place) -> Vec<Call> {
+    let mut path = Vec::new();
+    for i in 0..if random.one_in(3) { 1 + random.below(3) } else { 1 } {
+        let ([x, y], [mut a, mut b]) = (place.point(random), place.point(random));
+        match random.below(5) {
+            0 | 1 => a = x,
+            2 => b = y,
+            _ => (),
+        }
+        if random.one_in(20) {
+            [a, b] = [x, y];
+        }
+        if random.one_in(20) {
+            // so far away that a pen with dashes has too many of them
+            a = random.between(-1.0, 1.0) * 10_f64.powf(random.between(5.0, 38.5));
+        }
+        path.push(Call::new(if i == 0 || random.one_in(2) { "M" } else { "L" }, &[x, y]));
+        path.push(Call::new("L", &[a, b]));
+    }
+    if random.one_in(8) {
+        path.push(Call::new("Z", &[]));
+    }
+    path
 }
 
 /// More than one path on a canvas: this one again, as it is after it was filled or made anew, or others before it. A canvas
@@ -139,7 +373,7 @@ fn several(random: &mut Random, place: &Place, path: Vec<Call>) -> Vec<Call> {
     let mut calls = Vec::new();
     for _ in 0..1 + random.below(8) {
         if again {
-            calls.push(Call::new("fill", &[]));
+            calls.push(finish(random));
             continue;
         }
         let mut other = match random.below(4) {
@@ -156,7 +390,7 @@ fn several(random: &mut Random, place: &Place, path: Vec<Call>) -> Vec<Call> {
             }
         }
         calls.extend(other);
-        calls.push(Call::new("fill", &[]));
+        calls.push(finish(random));
         // Without it the path goes on.
         if !random.one_in(6) {
             calls.push(Call::new("beginPath", &[]));
@@ -190,7 +424,7 @@ fn counted(random: &mut Random, [x0, y0, x1, y1]: [f64; 4]) -> Vec<Call> {
             _ => (),
         }
         calls.extend(path);
-        calls.extend([Call::new("fill", &[]), Call::new("beginPath", &[])]);
+        calls.extend([finish(random), Call::new("beginPath", &[])]);
     }
     // A point on a side of a convex shape is beside it by the last bit, on either side.
     let on = |random: &mut Random| [random.between(x0, x1), random.between(y0, y1)];
@@ -357,24 +591,49 @@ fn any(random: &mut Random, place: &Place) -> Vec<Call> {
     let mut path = Vec::new();
     let straight = random.one_in(3);
     for _ in 0..1 + random.below(3) {
-        let start = place.point(random);
-        path.push(Call::new("M", &start));
+        let mut here = place.point(random);
+        path.push(Call::new("M", &here));
         for _ in 0..2 + random.below(6) {
-            let [a, b] = place.point(random);
-            let [c, d] = place.point(random);
-            let [e, f] = place.point(random);
-            path.push(match random.below(4) {
+            let [[a, b], [c, d], [e, f]] = bend(random, place, here);
+            let call = match random.below(4) {
                 _ if straight => Call::new("L", &[a, b]),
                 0 => Call::new("Q", &[a, b, c, d]),
                 1 => Call::new("C", &[a, b, c, d, e, f]),
                 _ => Call::new("L", &[a, b]),
-            });
+            };
+            here = call.numbers[call.numbers.len() - 2..].try_into().unwrap_or(here);
+            path.push(call);
         }
         if random.one_in(2) {
             path.push(Call::new("Z", &[]));
         }
     }
     path
+}
+
+/// The points of a curve after its start. Some curves have a point on another one or next to it, where they have no direction
+/// at an end or turn around in one place, and some have all points on one line, or next to it, where they come back.
+fn bend(random: &mut Random, place: &Place, start: [f64; 2]) -> [[f64; 2]; 3] {
+    let mut points = [start, place.point(random), place.point(random), place.point(random)];
+    let near = |random: &mut Random| {
+        if random.one_in(2) {
+            0.0
+        } else {
+            random.between(-1.0, 1.0) * 10_f64.powf(random.between(-6.0, 0.0))
+        }
+    };
+    if random.one_in(6) {
+        let along = [points[1][0] - start[0], points[1][1] - start[1]];
+        for point in &mut points[2..] {
+            let part = random.between(-2.0, 2.0);
+            *point = [start[0] + part * along[0] + near(random), start[1] + part * along[1] + near(random)];
+        }
+    }
+    if random.one_in(4) {
+        let [x, y] = points[random.below(4)];
+        points[1 + random.below(3)] = [x + near(random), y + near(random)];
+    }
+    [points[1], points[2], points[3]]
 }
 
 /// An angle, on an axis or beside one as often as anywhere.
