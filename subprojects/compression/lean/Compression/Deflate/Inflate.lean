@@ -5,13 +5,28 @@ import Compression.PrefixCode
 /-!
 # DEFLATE (RFC 1951)
 
-"The specification specifies a method for representing a sequence of bytes as a (usually shorter) sequence of bits, and a method for
-packing the latter bit sequence into bytes" (§1.3). "A compressed data set consists of a series of blocks, corresponding to successive
-blocks of input data. The block sizes are arbitrary, except that non-compressible blocks are limited to 65,535 bytes. […] The Huffman
-trees for each block are independent of those for previous or subsequent blocks; the LZ77 algorithm may use a reference to a duplicated
-string occurring in a previous block, up to 32K input bytes before" (§2).
+"The purpose of this specification is to define a lossless compressed data format that: Is independent of CPU type, operating
+system, file system, and character set, and hence can be used for interchange; Can be produced or consumed, even for an
+arbitrarily long sequentially presented input data stream, using only an a priori bounded amount of intermediate storage, and
+hence can be used in data communications or similar structures such as Unix filters;" "Is compatible with the file format produced
+by the current widely used gzip utility, in that conforming decompressors will be able to read data produced by the existing gzip
+compressor" (§1.1). "The specification specifies a method for representing a sequence of bytes as a (usually shorter) sequence of
+bits, and a method for packing the latter bit sequence into bytes" (§1.3).
 
-§1.2 says who the text is for, §1.6 what is new in it, and §7 where the sources of zlib are.
+"A compressed data set consists of a series of blocks, corresponding to successive blocks of input data. The block sizes are
+arbitrary, except that non-compressible blocks are limited to 65,535 bytes. Each block is compressed using a combination of the
+LZ77 algorithm and Huffman coding. The Huffman trees for each block are independent of those for previous or subsequent blocks;
+the LZ77 algorithm may use a reference to a duplicated string occurring in a previous block, up to 32K input bytes before. Each
+block consists of two parts: a pair of Huffman code trees that describe the representation of the compressed data part, and a
+compressed data part. (The Huffman trees themselves are compressed using Huffman encoding.) The compressed data consists of a
+series of elements of two types: literal bytes (of strings that have not been detected as duplicated within the previous 32K input
+bytes), and pointers to duplicated strings, where a pointer is represented as a pair <length, backward distance>. The
+representation used in the "deflate" format limits distances to 32K bytes and lengths to 258 bytes, but does not limit the size of
+a block, except for uncompressible blocks, which are limited as noted above. Each type of value (literals, distances, and lengths)
+in the compressed data is represented using a Huffman code, using one code tree for literals and lengths and a separate code tree
+for distances. The code trees for each block appear in a compact form just before the compressed data for that block" (§2)
+
+What the text says to compressors is not here yet (§3.3), nor is the algorithm of §4.
 -/
 
 namespace Compression.Deflate
@@ -102,12 +117,16 @@ def fixedLiterals : List Nat := lengthsOfRows Gen.Deflate.fixedLiterals
 /-- "Distance codes 0-31 are represented by (fixed-length) 5-bit codes" (§3.2.6). -/
 def fixedDistances : List Nat := lengthsOfRows Gen.Deflate.fixedDistances
 
-/-- The fixed codes (§3.2.6). -/
+/-- The fixed codes. "The Huffman codes for the two alphabets are fixed, and are not represented explicitly in the data." "The
+code lengths are sufficient to generate the actual codes, as described above; we show the codes in the table for added clarity"
+(§3.2.6) -/
 def fixedCodes : Codes :=
   ⟨(Code.ofLengths 15 fixedLiterals).getD ⟨.unused, .unused⟩, (Code.ofLengths 15 fixedDistances).getD ⟨.unused, .unused⟩⟩
 
-/-- The lengths of the code length code: `count` of them, "code lengths for the code length alphabet given just above, in the order:
-16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15" (§3.2.7), and 0 for the others. -/
+/-- The lengths of the code length code: `count` of them, "code lengths for the code length alphabet given just above, in the
+order: 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15" (§3.2.7), and 0 for the others. "These code lengths are
+interpreted as 3-bit integers (0-7); as above, a code length of 0 means the corresponding symbol (literal/length or distance code
+length) is not used" (§3.2.7) -/
 def readCodeLengthLengths : (count : Nat) → (order : List Nat) → (lengths : Array Nat) → Reader Error (Array Nat)
   | 0, _, lengths => pure lengths
   | _, [], lengths => pure lengths
@@ -123,9 +142,12 @@ def codeLengthCode (lengths : List Nat) : Reader Error Code :=
     | some t => if t.isComplete then pure t else .fail .codeLengthCode
     | none => .fail .codeLengthCode
 
-/-- The lengths of the two codes, which "form a single sequence of HLIT + HDIST + 258 values" (§3.2.7): `left` of them after the
-ones in `read`, the last one first. The next `again` of them are the one before once more. The first symbol after those that "[r]epresent
-code lengths" says to "[c]opy the previous code length", and the others to "[r]epeat a code length of 0". -/
+/-- The lengths of the two codes: "HLIT + 257 code lengths for the literal/length alphabet, encoded using the code length Huffman
+code" and "HDIST + 1 code lengths for the distance alphabet, encoded using the code length Huffman code" (§3.2.7). "The code
+length repeat codes can cross from HLIT + 257 to the HDIST + 1 code lengths. In other words, all code lengths form a single
+sequence of HLIT + HDIST + 258 values" (§3.2.7). It gives `left` of them after the ones in `read`, the last one first. The next
+`again` of them are the one before once more. The first symbol after those that "[r]epresent code lengths" says to "[c]opy the
+previous code length", and the others to "[r]epeat a code length of 0". -/
 def readLengths (code : Code) : (left again : Nat) → (read : List Nat) → Reader Error (List Nat)
   | 0, _, read => pure read.reverse
   | left + 1, again + 1, read => readLengths code left again (read.headD 0 :: read)
@@ -147,14 +169,19 @@ distance alphabet will not occur in the block, and should not participate in the
 (§3.2.7). In a prefix code every node of the tree that is no symbol has "two edges
 descending" from it (§3.2.1), so a code that leaves a sequence of bits unused is none, with two exceptions: "If only one distance
 code is used, it is encoded using one bit, not zero bits; in this case there is a single code length of one, with one unused
-code. One distance code of zero bits means that there are no distance codes used at all" (§3.2.7). The text does not say whether
+code. One distance code of zero bits means that there are no distance codes used at all (the data is all literals)" (§3.2.7). The text does not say whether
 a literal/length code may have a single code of one bit too. zlib takes it, and so does this. -/
 def codeOf (lengths : List Nat) : Option Code :=
   match Code.ofLengths 15 lengths with
   | some t => if t.isComplete || lengths.all (· == 0) || (lengths.all (· ≤ 1) && lengths.count 1 == 1) then some t else none
   | none => none
 
-/-- The codes of a block with dynamic codes, from what follows its type. -/
+/-- The codes of a block with dynamic codes, from what follows its type. "The Huffman codes for the two alphabets appear in the
+block immediately after the header bits and before the actual compressed data, first the literal/length code and then the distance
+code. Each code is defined by a sequence of code lengths, as discussed in Paragraph 3.2.2, above. For even greater compactness,
+the code length sequences themselves are compressed using a Huffman code" (§3.2.7) After them comes "The actual compressed data of
+the block, encoded using the literal/length and distance Huffman codes", and at its end "The literal/length symbol 256 (end of
+data), encoded using the literal/length Huffman code" (§3.2.7). -/
 def dynamicCodes (rules : Rules) : Reader Error Codes := do
   let header ← .number Gen.Deflate.countBits
   let literals := Gen.Deflate.HLIT.of header
@@ -173,9 +200,10 @@ def dynamicCodes (rules : Rules) : Reader Error Codes := do
 
 /-! ## Blocks (§3.2.3) -/
 
-/-- "Each block of compressed data begins with 3 header bits": BFINAL and BTYPE. "Note that the header bits do not necessarily begin on a
-byte boundary, since a block does not necessarily occupy an integral number of bytes" (§3.2.3). In a stored one "[a]ny bits of input up
-to the next byte boundary are ignored" (§3.2.4). -/
+/-- "Each block of compressed data begins with 3 header bits": BFINAL and BTYPE. "Note that the header bits do not necessarily
+begin on a byte boundary, since a block does not necessarily occupy an integral number of bytes" (§3.2.3). In a stored one, "Any
+bits of input up to the next byte boundary are ignored" (§3.2.4). "The only difference between the two compressed cases is how the
+Huffman codes for the literal/length and distance alphabets are defined" (§3.2.3) -/
 def header (rules : Rules) : Reader Error (Next State) := do
   let bits ← .number Gen.Deflate.headerBits
   let last := Gen.Deflate.BFINAL.of bits == 1
@@ -192,11 +220,16 @@ def header (rules : Rules) : Reader Error (Next State) := do
   | .dynamic => return .more .nothing (.coded (← dynamicCodes rules) last)
   | .reserved => .fail .reservedBlockType
 
-/-- An element of a compressed block. The extra bits are numbers like all others here, the least-significant bit first
-(§3.1.1). §3.2.5 says otherwise: "The extra bits should be interpreted as a machine integer stored with the most-significant bit first,
-e.g., bits 1110 represent the value 14." No decoder does so, and erratum 7764, reported and not verified, corrects it. "A distance cannot refer past the beginning of the output stream. (An application using a
-preset dictionary might discard part of the output stream; a distance can refer to that part of the output stream anyway)"
-(§3.2.3): that part is `history`. The stream's own output is what `out` has from `start` on. -/
+/-- An element of a compressed block. The extra bits are numbers like all others here, the least-significant bit first (§3.1.1).
+§3.2.5 says otherwise: "The extra bits should be interpreted as a machine integer stored with the most-significant bit first,
+e.g., bits 1110 represent the value 14." No decoder does so, and erratum 7764, reported and not verified, corrects it.
+
+"Note that a duplicated string reference may refer to a string in a previous block; i.e., the backward distance may cross one or
+more block boundaries. However a distance cannot refer past the beginning of the output stream. (An application using a preset
+dictionary might discard part of the output stream; a distance can refer to that part of the output stream anyway) Note also that
+the referenced string may overlap the current position; for example, if the last 2 bytes decoded have values X and Y, a string
+reference with <length = 5, distance = 2> adds X,Y,X,Y,X to the output stream" (§3.2.3): that part is `history`. The stream's own
+output is what `out` has from `start` on. -/
 def element (codes : Codes) (last : Bool) (history : ByteArray) (start : Nat) (out : ByteArray) : Reader Error (Next State) := do
   let some value ← codes.literals.read | .fail .literalCode
   if value < Gen.Deflate.endOfBlock then pure (.more (.byte value.toUInt8) (.coded codes last))
@@ -213,7 +246,36 @@ def element (codes : Codes) (last : Bool) (history : ByteArray) (start : Nat) (o
       pure (.more (.bytes (copyFrom history out start (first + distance) (base + length) .empty)) (.coded codes last))
     else .fail .distanceTooFar
 
-/-- The next element of a stream, whose output is what `out` has from `start` on. -/
+/-- The next element of a stream, whose output is what `out` has from `start` on: the header of a block with the representation of its codes
+(`header`), a byte of a stored block, or an element of a compressed one (`element`). `Format.run` takes one after the other until the last
+block ends. "In all cases, the decoding algorithm for the actual data is as follows:
+
+    do
+       read block header from input stream.
+       if stored with no compression
+          skip any remaining bits in current partially
+             processed byte
+          read LEN and NLEN (see next section)
+          copy LEN bytes of data to output
+       otherwise
+          if compressed with dynamic Huffman codes
+             read representation of code trees (see
+                subsection below)
+          loop (until end of block code recognized)
+             decode literal/length value from input stream
+             if value < 256
+                copy value (literal byte) to output stream
+             otherwise
+                if value = end of block (256)
+                   break from loop
+                otherwise (value = 257..285)
+                   decode distance from input stream
+
+                   move backwards distance bytes in the output
+                   stream, and copy length bytes from this
+                   position to the output stream.
+          end loop
+    while not last block" (§3.2.3) -/
 def next (rules : Rules) (history : ByteArray) (start : Nat) : State → (out : ByteArray) → Reader Error (Next State)
   | .header, _ => header rules
   | .stored more last, _ => do

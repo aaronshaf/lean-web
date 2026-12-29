@@ -6,12 +6,19 @@ import Compression.Gen.Gzip.Format
 /-!
 # gzip (RFC 1952)
 
-"The specification specifies a compression method and a file format (the latter assuming only that a file can store a sequence of
-arbitrary bytes)" (§1.3). "A gzip file consists of a series of "members" (compressed data sets)" (§2.2). A member is a DEFLATE stream
-between a header and the CRC-32 and the size of what it decodes to.
+"The purpose of this specification is to define a lossless compressed data format that: Is independent of CPU type, operating
+system, file system, and character set, and hence can be used for interchange; Can compress or decompress a data stream (as
+opposed to a randomly accessible file) to produce another data stream, using only an a priori bounded amount of intermediate
+storage, and hence can be used in data communications or similar structures such as Unix filters;" "Is compatible with the file
+format produced by the current widely used gzip utility, in that conforming decompressors will be able to read data produced by
+the existing gzip compressor" (§1.1). "The specification specifies a compression method and a file format (the latter assuming
+only that a file can store a sequence of arbitrary bytes). It does not specify any particular interface to a file system or
+anything about character sets or encodings (except for file names and comments, which are optional)" (§1.3). "A gzip file consists
+of a series of "members" (compressed data sets)" (§2.2). A member is a DEFLATE stream between a header and the CRC-32 and the size
+of what it decodes to.
 
-§1.2 says who the text is for, §1.6 what is new in it, and §7 what the program gzip does with the attributes of files, and with the
-modification time in the header; "implementations need not follow it to be compliant".
+What the text says to compressors is not here yet (§2.3.1.2). "The material in the appendices is not part of the specification per
+se and is not relevant to compliance" (§1.4), and nor is §7, about the program gzip.
 -/
 
 namespace Compression.Gzip
@@ -21,18 +28,23 @@ inductive Error where
   /-- "These have the fixed values ID1 = 31 (0x1f, \037), ID2 = 139 (0x8b, \213), to identify the file as being in gzip format"
   (§2.3.1). -/
   | identification
-  /-- "CM = 8 denotes the "deflate" compression method" (§2.3.1), and no other one is defined. -/
+  /-- "CM (Compression Method) This identifies the compression method used in the file." "CM = 8 denotes the "deflate" compression
+  method, which is the one customarily used by gzip and which is documented elsewhere" (§2.3.1), and no other one is defined. -/
   | method
-  /-- "A compliant decompressor must give an error indication if any reserved bit is non-zero" (§2.3.1.2). -/
+  /-- "A compliant decompressor must give an error indication if any reserved bit is non-zero, since such a bit could indicate the
+  presence of a new field that would cause subsequent data to be interpreted incorrectly" (§2.3.1.2). -/
   | reservedFlags
-  /-- CRC16 is not "the two least significant bytes of the CRC32 for all bytes of the gzip header up to and not including the
-  CRC16" (§2.3.1). -/
+  /-- CRC16 is another number: "The CRC16 consists of the two least significant bytes of the CRC32 for all bytes of the gzip
+  header up to and not including the CRC16. [The FHCRC bit was never set by versions of gzip up to 1.2.4, even though it was
+  documented with a different meaning in gzip 1.2.4.]" (§2.3.1) -/
   | headerCheck
   /-- An error of the compressed data, "the "deflate" compression method" (§2.3.1). -/
   | deflate (e : Deflate.Error)
-  /-- CRC32 is not the "Cyclic Redundancy Check value of the uncompressed data" (§2.3.1). -/
+  /-- CRC32 is another number: "CRC32 (CRC-32) This contains a Cyclic Redundancy Check value of the uncompressed data computed
+  according to CRC-32 algorithm used in the ISO 3309 standard and in section 8.1.1.6.2 of ITU-T recommendation V.42" (§2.3.1). -/
   | dataCheck
-  /-- ISIZE is not "the size of the original (uncompressed) input data modulo 2^32". -/
+  /-- ISIZE is another number: "ISIZE (Input SIZE) This contains the size of the original (uncompressed) input data modulo 2^32"
+  (§2.3.1). -/
   | lengthCheck
 deriving Repr, DecidableEq
 
@@ -41,13 +53,16 @@ and always produce binary output, and still be compliant" (§2.3.1.2). -/
 structure Header where
   /-- FLG. -/
   flags : Nat
-  /-- MTIME, "the most recent modification time of the original file being compressed", in "seconds since 00:00:00 GMT, Jan. 1, 1970",
-  or "the time at which compression started" if the data did not come from a file. "MTIME = 0 means no time stamp is available." -/
+  /-- "MTIME (Modification TIME) This gives the most recent modification time of the original file being compressed. The time is
+  in Unix format, i.e., seconds since 00:00:00 GMT, Jan. 1, 1970. (Note that this may cause problems for MS-DOS and other systems
+  that use local rather than Universal time.) If the compressed data did not come from a file, MTIME is set to the time at which
+  compression started. MTIME = 0 means no time stamp is available." -/
   time : Nat
-  /-- XFL: "These flags are available for use by specific compression methods"; for DEFLATE they are `Gen.Gzip.maximumXFL` and
-  `Gen.Gzip.fastestXFL`. -/
+  /-- "XFL (eXtra FLags) These flags are available for use by specific compression methods. The "deflate" method (CM = 8) sets
+  these flags as follows:" They are `Gen.Gzip.maximumXFL` and `Gen.Gzip.fastestXFL`. -/
   extraFlags : Nat
-  /-- OS, "the type of file system on which compression took place", by the numbers of `Gen.Gzip.systems`. -/
+  /-- "OS (Operating System) This identifies the type of file system on which compression took place. This may be useful in
+  determining end-of-line convention for text files" `Gen.Gzip.systems` has the names of the numbers. -/
   system : Nat
   /-- The bytes of the extra field, the original file name and the file comment, without the zero bytes that end the last two. -/
   extra : ByteArray := .empty
@@ -93,8 +108,10 @@ def afterExtra (h : Header) : State := if Gen.Gzip.FNAME.of h.flags = 1 then .na
 
 /-- The part of the header that every member has: "ID1 = 31 (0x1f, \037), ID2 = 139 (0x8b, \213)", CM, FLG, MTIME, XFL and OS. "A
 compliant decompressor must check ID1, ID2, and CM, and provide an error indication if any of these have incorrect values. It must
-examine FEXTRA/XLEN, FNAME, FCOMMENT and FHCRC at least so it can skip over the optional fields if they are present" (§2.3.1.2). As in
-zlib, both of the first bytes are looked at together, and CM and FLG too. -/
+examine FEXTRA/XLEN, FNAME, FCOMMENT and FHCRC at least so it can skip over the optional fields if they are present. It need not
+examine any other part of the header or trailer; in particular, a decompressor may ignore FTEXT and OS and always produce binary
+output, and still be compliant" (§2.3.1.2). As in zlib, both of the first bytes are looked at together, and CM and FLG too. "If
+FEXTRA is set, optional extra fields are present, as described in a following section" (§2.3.1). -/
 def header : Reader Error (Next State) := do
   let first ← .number 16
   if (Gen.Gzip.ID1.of first, Gen.Gzip.ID2.of first) ≠ Gen.Gzip.identification then .fail .identification
@@ -132,7 +149,8 @@ def trailer (out : ByteArray) : Reader Error (Next State) := do
     let size ← .number (8 * Gen.Gzip.isizeBytes)
     if size ≠ out.size % 2 ^ 32 then .fail .lengthCheck else pure (.last .nothing)
 
-/-- The next element of a member, whose output is what `out` has from `start` on. -/
+/-- The next element of a member, whose output is what `out` has from `start` on. "XLEN (eXtra LENgth) If FLG.FEXTRA is set, this
+gives the length of the optional extra field" (§2.3.1). -/
 def next (rules : Deflate.Rules) (start : Nat) : State → (out : ByteArray) → Reader Error (Next State)
   | .header, _ => header
   | .extraLength h, _ => do
@@ -174,30 +192,38 @@ def State.header? : State → Option Header
 /-- What the header of a member says: some bytes that begin with one, or have only its beginning, as long as the header is whole. -/
 def headerOf (data : ByteArray) : Option Header := ((format .standard).runFrom {} data 0 .empty .header).state.header?
 
-/-- "If FTEXT is set, the file is probably ASCII text. This is an optional indication, which the compressor may set by checking a small
-amount of the input data to see whether any non-ASCII characters are present. In case of doubt, FTEXT is cleared". -/
+/-- "If FTEXT is set, the file is probably ASCII text. This is an optional indication, which the compressor may set by checking a
+small amount of the input data to see whether any non-ASCII characters are present. In case of doubt, FTEXT is cleared, indicating
+binary data. For systems which have different file formats for ascii text and binary data, the decompressor can use FTEXT to
+choose the appropriate format. We deliberately do not specify the algorithm used to set this bit, since a compressor always has
+the option of leaving it cleared and a decompressor always has the option of ignoring it and letting some other program handle
+issues of data conversion" (§2.3.1) -/
 def Header.isText (h : Header) : Bool := Gen.Gzip.FTEXT.of h.flags = 1
 
 /-- Bytes as "ISO 8859-1 (LATIN-1) characters", which have the numbers of Unicode's first 256. -/
 def latin1 (bytes : ByteArray) : String := String.ofList (bytes.data.toList.map fun b => Char.ofNat b.toNat)
 
-/-- "This is the original name of the file being compressed, with any directory components removed, and, if the file being compressed is
-on a file system with case insensitive names, forced to lower case" (§2.3.1). Its characters are those of ISO 8859-1. What the text asks of
-those who write a name or a comment is for the encoder. -/
+/-- The original file name. "The name must consist of ISO 8859-1 (LATIN-1) characters; on operating systems using EBCDIC or any
+other character set for file names, the name must be translated to the ISO LATIN-1 character set. This is the original name of the
+file being compressed, with any directory components removed, and, if the file being compressed is on a file system with case
+insensitive names, forced to lower case. There is no original file name if the data was compressed from a source other than a
+named file; for example, if the source was stdin on a Unix system, there is no file name" (§2.3.1) -/
 def Header.name? (h : Header) : Option String := if Gen.Gzip.FNAME.of h.flags = 1 then some (latin1 h.name) else none
 
-/-- Bytes as lines, which "a single line feed character (10 decimal)" separates. -/
+/-- Bytes as lines. "Line breaks should be denoted by a single line feed character (10 decimal)" (§2.3.1) -/
 def linesOf : List UInt8 → List (List UInt8)
   | [] => [[]]
   | b :: bytes => match linesOf bytes with
     | line :: lines => if b = 10 then [] :: line :: lines else (b :: line) :: lines
     | [] => []
 
-/-- The lines of the file comment, which "is not interpreted; it is only intended for human consumption" (§2.3.1). -/
+/-- The lines of the file comment. "This comment is not interpreted; it is only intended for human consumption. The comment must
+consist of ISO 8859-1 (LATIN-1) characters" (§2.3.1) -/
 def Header.comment? (h : Header) : Option (List String) :=
   if Gen.Gzip.FCOMMENT.of h.flags = 1 then some ((linesOf h.comment.data.toList).map (latin1 ⟨·.toArray⟩)) else none
 
-/-- A subfield of the extra field (§2.3.1.1). -/
+/-- A subfield of the extra field. "If the FLG.FEXTRA bit is set, an "extra field" is present in the header, with total length
+XLEN bytes. It consists of a series of subfields, each of the form" (§2.3.1.1) -/
 structure Subfield where
   /-- "SI1 and SI2 provide a subfield ID, typically two ASCII letters with some mnemonic value." -/
   id : Nat × Nat
@@ -218,7 +244,8 @@ def subfieldsFrom (extra : ByteArray) : (fuel i : Nat) → Option (List Subfield
       let rest ← subfieldsFrom extra fuel stop
       return ⟨(Gen.Gzip.SI1.of head, Gen.Gzip.SI2.of head), extra.extract start stop⟩ :: rest
 
-/-- The subfields of the extra field, when there is one and it has them. -/
+/-- The subfields of the extra field, when there is one and it has them. "Subfield IDs with SI2 = 0 are reserved for future use"
+(§2.3.1.1) `Gen.Gzip.subfields` has those that the text defines. -/
 def Header.subfields? (h : Header) : Option (List Subfield) :=
   if Gen.Gzip.FEXTRA.of h.flags = 1 then subfieldsFrom h.extra (h.extra.size + 1) 0 else none
 

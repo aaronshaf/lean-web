@@ -279,7 +279,8 @@ theorem readKind_length {data : ByteArray} {pos pos' : Nat} {kind : Kind} (h : r
         trivial
     · next hthree =>
       obtain ⟨length, _, hl, h⟩ := bind_ok h
-      have hl : length ≤ 2 ^ 24 := Nat.le_trans (readLength_le hl) (Nat.pow_le_pow_right (by decide) (by omega))
+      have hl : length ≤ 2 ^ 24 :=
+        Nat.le_trans (readLength_le hl) (Nat.pow_le_pow_right (by decide) (by rw [show Gen.Brotli.MLEN.1 = 4 from rfl]; omega))
       obtain ⟨_, _, _, h⟩ := bind_ok h
       split at h
       · obtain ⟨_, _, _, h⟩ := bind_ok h

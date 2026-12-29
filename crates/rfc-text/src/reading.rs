@@ -2,13 +2,14 @@
 //! What is read is marked. At the end every paragraph that is no prose has been read, or was left out by name with a reason. So a
 //! table is never passed over without a word, and a new one in the next version of a text is refused until somebody reads it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 
 use anyhow::{Context as _, Result, bail, ensure};
-use units::sentences::Form;
+use units::sentences::{Form, Passage, Quotation};
 
 use crate::notation::{Named, form};
-use crate::pages::Paragraph;
+use crate::pages::{Paragraph, mark};
 use crate::phrases;
 use crate::sections::{Rfc, Section};
 use crate::tables::{Bits, Boxed, Bytes, Columns};
@@ -19,11 +20,21 @@ pub struct Reading {
     named: Named,
     /// The paragraphs that were read or left out, by the numbers of their section and their own.
     done: BTreeSet<(usize, usize)>,
+    /// The parts of the other paragraphs that were read, by the number of their section, in its words in one line.
+    said: BTreeMap<usize, Vec<Range<usize>>>,
+    /// The sentences that were left out, in the same way. What the library quotes is none of them.
+    skipped: BTreeMap<usize, Vec<Range<usize>>>,
 }
 
 impl Reading {
     pub fn new(text: &str) -> Reading {
-        Reading { rfc: Rfc::read(text), named: Named::of(text), done: BTreeSet::new() }
+        Reading {
+            rfc: Rfc::read(text),
+            named: Named::of(text),
+            done: BTreeSet::new(),
+            said: BTreeMap::new(),
+            skipped: BTreeMap::new(),
+        }
     }
 
     fn section(&self, name: &str) -> Result<(usize, &Section)> {
@@ -141,7 +152,125 @@ impl Reading {
         let whole = starts.zip(ends.iter().copied()).enumerate().filter(|(_, place)| has(*place));
         let whole: Vec<usize> = whole.map(|(i, _)| i).collect();
         self.done.extend(whole.into_iter().map(|i| (own, i)));
+        self.said.entry(own).or_default().push(place);
         Ok(values)
+    }
+
+    /// Where the sentence is that begins with these words, which a section has once.
+    fn sentence(&self, name: &str, beginning: &str) -> Result<(usize, Range<usize>, String)> {
+        let (own, section) = self.section(name)?;
+        let (text, _) = phrases::in_one_line(&section.paragraphs);
+        let passage = passage(section, self.named);
+        let (_, place) = phrases::says(&text, beginning).with_context(|| format!("section {name}"))?;
+        let sentence = passage.sentence_at(place.start);
+        ensure!(sentence.start == place.start, "no sentence of section {name} begins with `{beginning}`");
+        let said = text[sentence.clone()].to_string();
+        Ok((own, sentence, said))
+    }
+
+    /// The sentences that begin with these words, for the comment of what is written from them: in quotation marks, those that follow one
+    /// another in one pair.
+    pub fn quote(&mut self, name: &str, beginnings: &[&str]) -> Result<String> {
+        let mut out = String::new();
+        let mut last = None;
+        for beginning in beginnings {
+            let (own, place, sentence) = self.sentence(name, beginning)?;
+            match last {
+                Some(end) if place.start > end && place.start <= end + 1 => {
+                    out.truncate(out.len() - 1);
+                    out.push(' ');
+                }
+                None => out.push('"'),
+                Some(_) => out += " \"",
+            }
+            // Without the mark of an item.
+            out += ["* ", "o "].iter().find_map(|mark| sentence.strip_prefix(mark)).unwrap_or(&sentence);
+            out.push('"');
+            last = Some(place.end);
+            self.said.entry(own).or_default().push(place);
+        }
+        ensure!(!out.is_empty(), "nothing of section {name} is quoted");
+        Ok(format!("{out} (§{name})"))
+    }
+
+    /// The sentences that begin with these words are those of a section of another text, but for some words: each pair has those of this
+    /// text and those of the other one. So who accounts for the other text accounts for them. A full stop may be missing there.
+    pub fn same(
+        &mut self,
+        name: &str,
+        beginnings: &[&str],
+        other: (&Reading, &str),
+        words: &[(&str, &str)],
+    ) -> Result<()> {
+        let (reading, section) = other;
+        let (text, _) = phrases::in_one_line(&reading.section(section)?.1.paragraphs);
+        for beginning in beginnings {
+            let (own, place, mut sentence) = self.sentence(name, beginning)?;
+            for (here, there) in words {
+                sentence = sentence.replace(here, there);
+            }
+            ensure!(
+                text.contains(sentence.trim_end_matches('.')),
+                "section {section} of the other text does not say `{sentence}`, as section {name} does"
+            );
+            self.said.entry(own).or_default().push(place);
+        }
+        Ok(())
+    }
+
+    /// The sentences that begin with these words, each of which a section has once, say nothing that has to be here, for a reason.
+    pub fn skip(&mut self, name: &str, why: &str, beginnings: &[&str]) -> Result<()> {
+        ensure!(!why.is_empty(), "sentences of section {name} are left out without a reason");
+        for beginning in beginnings {
+            let (own, place, _) = self.sentence(name, beginning)?;
+            self.skipped.entry(own).or_default().push(place);
+        }
+        Ok(())
+    }
+
+    /// A whole section that says nothing that has to be here, for a reason.
+    pub fn skip_section(&mut self, name: &str, why: &str) -> Result<()> {
+        ensure!(!why.is_empty(), "section {name} is left out without a reason");
+        let (own, section) = self.section(name)?;
+        let (count, whole) = (section.paragraphs.len(), phrases::in_one_line(&section.paragraphs).0.len());
+        ensure!(count > 0, "section {name} has nothing");
+        self.done.extend((0..count).map(|i| (own, i)));
+        self.skipped.entry(own).or_default().push(0..whole);
+        Ok(())
+    }
+
+    /// The sentences that nobody accounts for, each with its section: those that are neither read nor left out here, nor quoted in one of
+    /// these comments of the library, word for word and whole. And those that are left out here though the library quotes them.
+    pub fn open(&self, quotations: &[Quotation]) -> Vec<(String, String)> {
+        let mut open = Vec::new();
+        for (own, section) in self.rfc.sections.iter().enumerate().filter(|(_, section)| !is_apart(section)) {
+            let (text, ends) = phrases::in_one_line(&section.paragraphs);
+            let starts = [0].into_iter().chain(ends.iter().copied());
+            let mut said = self.said.get(&own).cloned().unwrap_or_default();
+            for (i, (start, end)) in starts.zip(ends.iter().copied()).enumerate() {
+                let paragraph = &section.paragraphs[i];
+                let is_left_out = self
+                    .skipped
+                    .get(&own)
+                    .is_some_and(|all| all.iter().any(|place| place.end >= end && place.start <= start));
+                if self.done.contains(&(own, i)) && !is_left_out {
+                    said.push(start..end);
+                } else if mark(&paragraph.lines[0]).is_some() {
+                    // The mark of an item: `o`, `1.`.
+                    let word = paragraph.lines[0].trim_start().split(' ').next().unwrap_or_default();
+                    said.push(start..start + word.len());
+                }
+            }
+            let passage = passage(section, self.named);
+            let mut tell = |sentence: &str| open.push((section.name.clone(), sentence.to_string()));
+            let skipped = self.skipped.get(&own).map_or(&[][..], Vec::as_slice);
+            for place in skipped.iter().filter(|place| passage.is_said(quotations, &said, place)) {
+                tell(&format!("left out here, and quoted by the library: {}", &text[place.clone()]));
+            }
+            said.extend(skipped.iter().cloned());
+            passage.not_said(quotations, &said).into_iter().for_each(tell);
+        }
+        open
     }
 
     /// The numbers in the holes of a sentence.
@@ -153,7 +282,7 @@ impl Reading {
 
     /// That everything is read. What is no prose is told by the reader of units (`crate::notation`); lists of references and what is
     /// about the authors is no part of it.
-    pub fn end(self) -> Result<()> {
+    pub fn end(&self) -> Result<()> {
         let mut open = Vec::new();
         for (own, section) in self.rfc.sections.iter().enumerate().filter(|(_, section)| !is_apart(section)) {
             for (i, paragraph) in section.paragraphs.iter().enumerate() {
@@ -170,6 +299,18 @@ impl Reading {
         );
         Ok(())
     }
+}
+
+/// The words of a section, in the same places as `phrases::in_one_line` has them.
+fn passage(section: &Section, named: Named) -> Passage {
+    let (text, ends) = phrases::in_one_line(&section.paragraphs);
+    let mut passage = Passage::default();
+    let mut start = 0;
+    for (paragraph, end) in section.paragraphs.iter().zip(ends) {
+        passage.push(&text[start..end], form(paragraph, named));
+        start = end;
+    }
+    passage
 }
 
 #[cfg(test)]

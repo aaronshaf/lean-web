@@ -81,7 +81,7 @@ impl Module {
 }
 
 /// A comment in lines of at most 120 characters.
-fn wrapped(text: &str) -> String {
+pub fn wrapped(text: &str) -> String {
     let mut lines = vec![String::new()];
     for word in text.split_whitespace() {
         let last = lines.last_mut().expect("there is one");

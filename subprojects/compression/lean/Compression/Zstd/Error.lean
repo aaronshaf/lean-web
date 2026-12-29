@@ -12,18 +12,17 @@ inductive Error where
   is not set. This bit may be used in a future revision to signal a feature that must be interpreted to decode the frame correctly"
   (§3.1.1.1.1.4). -/
   | reserved
-  /-- The frame asks for a dictionary with another Dictionary_ID: "Any payload presented for decompression that references an
+  /-- The frame asks for a dictionary with another Dictionary_ID. "Any payload presented for decompression that references an
   unregistered reserved dictionary ID results in an error" (§3.1.1.1.3). -/
   | dictionary
-  /-- What begins as a dictionary does not go on as one: its tables "[f]ollow the same format as the tables in compressed
-  blocks", "Each repeat offset must have a value less than the dictionary size", and "Dictionary_ID can be any value, except 0".
+  /-- What begins as a dictionary does not go on as one: "Entropy_Tables: Follow the same format as the tables in compressed blocks", "Each repeat offset must have a value less than the dictionary size", and "Dictionary_ID can be any value, except 0".
   Or it is one of raw content that is too short: "they must be at least 8 bytes" (§5). -/
   | dictionaryFormat
-  /-- "Reserved: This is not a block. […] If such a value is present, it is considered to be corrupt data, and a compliant
-  decoder must reject it" (§3.1.1.2.2). -/
+  /-- "Reserved: This is not a block. This value cannot be used with the current specification. If such a value is present, it is
+  considered to be corrupt data, and a compliant decoder must reject it" (§3.1.1.2.2). -/
   | blockType
-  /-- "Block_Size is limited by Block_Maximum_Size" (§3.1.1.2.3), and so is what the block decodes to: "This maximum is
-  applicable to both the decompressed size and the compressed size of any block in the frame" (§3.1.1.2.4). -/
+  /-- "Block_Size is limited by Block_Maximum_Size (see below)" (§3.1.1.2.3), and so is what the block decodes to: "This maximum
+  is applicable to both the decompressed size and the compressed size of any block in the frame" (§3.1.1.2.4). -/
   | blockSize
   /-- The block ends before its Literals_Section does: "A compressed block consists of two sections: a Literals_Section (Section
   3.1.1.3.1) and a Sequences_Section (Section 3.1.1.3.2)" (§3.1.1.3). -/
@@ -84,10 +83,14 @@ inductive Error where
   than Window_Size" (§3.1.1.4), and "After the total output has surpassed Window_Size, however, this is no longer allowed, and
   the dictionary is no longer accessible" (§5). -/
   | windowOffset
-  /-- Frame_Content_Size "is the original (uncompressed) size" (§3.1.1.1.4), and the content has another one. -/
+  /-- Frame_Content_Size "is the original (uncompressed) size" (§3.1.1.1.4), and the content has another one. "Of particular note
+  is the encoding of Number_of_Sequences values that cause the decoder to read into the block header (and beyond), as well as the
+  indication of a Frame_Content_Size that is smaller than the actual decompressed data, in an attempt to trigger a buffer
+  overflow" (§8) -/
   | contentSize
-  /-- Content_Checksum is not the lower half of "the result of the XXH64() hash function [XXHASH] digesting the original
-  (decoded) data as input, and a seed of zero" (§3.1.1). -/
+  /-- Content_Checksum is another number. "Content_Checksum: An optional 32-bit checksum, only present if Content_Checksum_Flag is
+  set. The content checksum is the result of the XXH64() hash function [XXHASH] digesting the original (decoded) data as input,
+  and a seed of zero. The low 4 bytes of the checksum are stored in little-endian format" (§3.1.1). -/
   | checksum
 deriving Repr, DecidableEq
 

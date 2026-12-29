@@ -4,6 +4,12 @@ import Compression.Zstd.Literals
 
 /-!
 # The sequences of a block (RFC 8878 §3.1.1.3.2 to §3.1.1.5)
+
+"A compressed block is a succession of sequences. A sequence is a literal copy command, followed by a match copy command. A
+literal copy command specifies a length. It is the number of bytes to be copied (or extracted) from the Literals_Section. A match
+copy command specifies an offset and a length." "The Sequences_Section regroups all symbols required to decode commands. There are
+three symbol types: literals length codes, offset codes, and match length codes. They are encoded together, interleaved, in a
+single "bitstream"" (§3.1.1.3.2)
 -/
 
 namespace Compression.Zstd
@@ -17,17 +23,30 @@ structure Tables where
   matchLengths : Table
 deriving Repr, DecidableEq
 
-/-- Predefined_Mode: "The decoding table uses an accuracy log of 6 bits (64 states)", and for offset codes "of 5 bits (32
-states)" (§3.1.1.3.2.2). -/
+/-- Predefined_Mode. "If Predefined_Mode is selected for a symbol type, its FSE decoding table is generated from a predefined
+distribution table defined here" (§3.1.1.3.2.2) "If any sequence in the compressed block requires a larger offset than this, it's
+not possible to use the default distribution to represent it" (§3.1.1.3.2.2.3): an offset code beyond the last one has no state.
+-/
 def predefined : Tables where
   literalsLengths := .of { log := Gen.Zstd.literalsLengthDefaultLog, points := Gen.Zstd.literalsLengthDefault.toArray }
   offsets := .of { log := Gen.Zstd.offsetDefaultLog, points := Gen.Zstd.offsetDefault.toArray }
   matchLengths := .of { log := Gen.Zstd.matchLengthDefaultLog, points := Gen.Zstd.matchLengthDefault.toArray }
 
-/-- The table of a symbol type by its Compression_Mode, and the position after its description. Of FSE_Compressed_Mode the text says: "This
-mode must not be used when only one symbol is present; RLE_Mode should be used instead (although any other mode will work)"
-(§3.1.1.3.2.1), and `Rules.symbols` has what a decoder makes of it. `symbols` is how many codes
-there are, and `mostLog` "the maximum allowed accuracy log". -/
+/-- The table of a symbol type by its Compression_Mode, and the position after its description:
+
+* "Predefined_Mode: A predefined FSE (see Section 4.1) distribution table is used, as defined in Section 3.1.1.3.2.2. No
+  distribution table will be present."
+* "RLE_Mode: The table description consists of a single byte, which contains the symbol's value. This symbol will be used for all
+  sequences."
+* "FSE_Compressed_Mode: Standard FSE compression. A distribution table will be present. The format of this distribution table is
+  described in Section 4.1.1." "This mode must not be used when only one symbol is present; RLE_Mode should be used instead
+  (although any other mode will work)": `Rules.symbols` has what a decoder makes of that.
+* "Repeat_Mode: The table used in the previous Compressed_Block with Number_Of_Sequences > 0 will be used again, or if this is the
+  first block, the table in the dictionary will be used. Note that this includes RLE_Mode, so if Repeat_Mode follows RLE_Mode, the
+  same symbol will be repeated. It also includes Predefined_Mode, in which case Repeat_Mode will have the same outcome as
+  Predefined_Mode. No distribution table will be present" (§3.1.1.3.2.1)
+
+`symbols` is how many codes there are, and `mostLog` "the maximum allowed accuracy log". -/
 def readTable (rules : Rules) (mode : Gen.Zstd.CompressionMode) (default : Table) (before : Option Table) (symbols mostLog : Nat)
     (block : ByteArray) (start : Nat) : Except Error (Table × Nat) :=
   match mode with
@@ -45,7 +64,8 @@ def readTable (rules : Rules) (mode : Gen.Zstd.CompressionMode) (default : Table
     | some table => .ok (table, start)
     | none => .error .noTable
 
-/-- Number_of_Sequences, "a variable size field using between 1 and 3 bytes", and the position after it. -/
+/-- Number_of_Sequences, and the position after it. "Number_of_Sequences is a variable size field using between 1 and 3 bytes. If
+the first byte is "byte0"" (§3.1.1.3.2.1): then come the cases of `Gen.Zstd.shortCount` and `Gen.Zstd.longCount`. -/
 def readCount (block : ByteArray) (start : Nat) : Except Error (Nat × Nat) :=
   let byte (i : Nat) := block[start + i]!.toNat
   if block.size < start + 1 then .error .sequencesEnd
@@ -64,9 +84,14 @@ structure SequencesHeader where
   /-- Where the bitstream begins. -/
   start : Nat
 
-/-- Sequences_Section_Header and the tables after it, or nothing when there are no sequences: the test for zero is about the
-number and not its first byte (erratum 9267), so 0 in two bytes has no sequences either. "Symbol_Compression_Modes is a single
-byte, defining the compression mode of each symbol type." -/
+/-- Sequences_Section_Header and the tables after it, or nothing when there are no sequences. "The Sequences_Section starts by a
+header, followed by optional probability tables for each symbol type, followed by the bitstream. Sequences_Section_Header
+[Literals_Length_Table] [Offset_Table] [Match_Length_Table] bitStream" (§3.1.1.3.2) "if (byte0 == 0): there are no sequences. The
+sequence section stops here. Decompressed content is defined entirely as Literals_Section content. The FSE tables used in
+Repeat_Mode are not updated" (§3.1.1.3.2.1): the test is about the number and not its first byte (erratum 9267), so 0 in two bytes
+has no sequences either. "Symbol_Compression_Modes is a single byte, defining the compression mode of each symbol type."
+"Literals_Lengths_Mode, Offsets_Mode, and Match_Lengths_Mode define the Compression_Mode of literals length codes, offset codes,
+and match length codes, respectively. They follow the same enumeration" (§3.1.1.3.2.1). -/
 def readSequencesHeader (rules : Rules) (block : ByteArray) (start : Nat) (before : Option Tables) :
     Except Error (Option SequencesHeader) := do
   let (count, start) ← readCount block start
@@ -86,9 +111,12 @@ def readSequencesHeader (rules : Rules) (block : ByteArray) (start : Nat) (befor
 
 /-! ## Offsets (§3.1.1.5) -/
 
-/-- Repeated_Offset1, Repeated_Offset2 and Repeated_Offset3: "They are sorted in recency order". "For the first block, the
+/-- "As seen above, the first three values define a repeated offset; we will call them Repeated_Offset1, Repeated_Offset2, and
+Repeated_Offset3. They are sorted in recency order, with Repeated_Offset1 meaning "most recent one"." "For the first block, the
 starting offset history is populated with the following values: Repeated_Offset1 (1), Repeated_Offset2 (4), and Repeated_Offset3
-(8), unless a dictionary is used, in which case they come from the dictionary." -/
+(8), unless a dictionary is used, in which case they come from the dictionary. Then each block gets its starting offset history
+from the ending values of the most recent Compressed_Block. Note that blocks that are not Compressed_Block are skipped; they do
+not contribute to offset history" (§3.1.1.5). -/
 structure Recent where
   first : Nat
   second : Nat
@@ -100,10 +128,23 @@ def Recent.start : Recent := match Gen.Zstd.firstOffsets with
   | [first, second, third] => { first, second, third }
   | _ => ⟨0, 0, 0⟩
 
-/-- The offset that an Offset_Value stands for, and the Repeated_Offsets after it. "If offset_value is 1, then the offset used
-is Repeated_Offset1, etc. There is one exception: when the current sequence's literals_length is 0, repeated offsets are shifted
-by 1, so an offset_value of 1 means Repeated_Offset2, an offset_value of 2 means Repeated_Offset3, and an offset_value of 3
-means Repeated_Offset1 - 1_byte." -/
+/-- The offset that an Offset_Value stands for, and the Repeated_Offsets after it. "The offset to copy from is determined by
+offset_value: if Offset_Value > 3, then the offset is Offset_Value - 3; if Offset_Value is from 1-3, the offset is a special
+repeat offset value" (§3.1.1.4) "Offset_Value from 1 to 3 are special: they define "repeat codes"" (§3.1.1.3.2.1.1) "If
+offset_value is 1, then the offset used is Repeated_Offset1, etc. There is one exception: when the current sequence's
+literals_length is 0, repeated offsets are shifted by 1, so an offset_value of 1 means Repeated_Offset2, an offset_value of 2
+means Repeated_Offset3, and an offset_value of 3 means Repeated_Offset1 - 1_byte" (§3.1.1.5).
+
+"During the execution of the sequences of a Compressed_Block, the Repeated_Offsets' values are kept up to date, so that they
+always represent the three most recently used offsets. In order to achieve that, they are updated after executing each sequence in
+the following way: When the sequence's offset_value does not refer to one of the Repeated_Offsets -- when it has value greater
+than 3, or when it has value 3 and the sequence's literals_length is zero -- the Repeated_Offsets' values are shifted back one,
+and Repeated_Offset1 takes on the value of the offset that was just used. Otherwise, when the sequence's offset_value refers to
+one of the Repeated_Offsets -- when it has value 1 or 2, or when it has value 3 and the sequence's literals_length is non-zero --
+the Repeated_Offsets are reordered, so that Repeated_Offset1 takes on the value of the used Repeated_Offset, and the existing
+values are pushed back from the first Repeated_Offset through to the Repeated_Offset selected by the offset_value. This
+effectively performs a single-stepped wrapping rotation of the values of these offsets, so that their order again reflects the
+recency of their use" (§3.1.1.5) -/
 def Recent.resolve (r : Recent) (value literalsLength : Nat) : Nat × Recent :=
   if value > Gen.Zstd.repeatCodes then
     let offset := value - Gen.Zstd.repeatCodes
@@ -139,12 +180,18 @@ def appendSlice (source : ByteArray) : (count i : Nat) → (to : ByteArray) → 
   | 0, _, to => to
   | count + 1, i, to => appendSlice source count (i + 1) (to.push source[i]!)
 
-/-- "The offset is defined as from the current position (after copying the literals), so an offset of 6 and a match length of 3 means that 3
-bytes should be copied from 6 bytes back" (§3.1.1.4). "To execute a sequence, first copy literals_length bytes from the decoded literals to the output. Then, match_length bytes
-are copied from previous decoded data." `content` is what the block has so far, and `used` how many of its literals are in
-there. "Previous decoded data" go "up to a distance of Window_Size, or the beginning of the Frame, whichever is smaller"
-(§3.1.1.3), and before the beginning is the dictionary, "[a]s long as the amount of data decoded from this frame is less than or
-equal to Window_Size […] even parts of the dictionary with offsets larger than Window_Size" (§5). -/
+/-- A sequence. "Once literals and sequences have been decoded, they are combined to produce the decoded content of a block. Each
+sequence consists of a tuple of (literals_length, offset_value, match_length), decoded as described in the Sequences_Section
+(Section 3.1.1.3.2). To execute a sequence, first copy literals_length bytes from the decoded literals to the output. Then,
+match_length bytes are copied from previous decoded data." "The offset is defined as from the current position (after copying the
+literals), so an offset of 6 and a match length of 3 means that 3 bytes should be copied from 6 bytes back. Note that all offsets
+leading to previously decoded data must be smaller than Window_Size defined in Frame_Header_Descriptor (Section 3.1.1.1.1)"
+(§3.1.1.4). `content` is what the block has so far, and `used` how many of its literals are in there.
+
+"As long as the amount of data decoded from this frame is less than or equal to Window_Size, sequence commands may specify offsets
+longer than the total length of decoded output so far to reference back to the dictionary, even parts of the dictionary with
+offsets larger than Window_Size. After the total output has surpassed Window_Size, however, this is no longer allowed, and the
+dictionary is no longer accessible" (§5): the dictionary is before the beginning of the frame. -/
 def execute (c : Context) (literals : ByteArray) (literalsLength matchLength offset used : Nat) (content : ByteArray) :
     Except Error (Nat × ByteArray) :=
   let size := content.size + literalsLength + matchLength
@@ -162,23 +209,26 @@ def execute (c : Context) (literals : ByteArray) (literalsLength matchLength off
 
 /-! ## The bitstream (§3.1.1.3.2.1.2) -/
 
-/-- The states of the three tables. -/
+/-- The states of the three tables. "FSE decoding requires a 'state' to be carried from symbol to symbol." "For sequence decoding,
+a separate state keeps track of each literals length, offset, and match length code" (§3.1.1.3.2.1.2) -/
 structure States where
   literalsLength : Nat
   offset : Nat
   matchLength : Nat
 
 /-- "The bitstream starts with initial FSE state values, each using the required number of bits in their respective accuracy,
-decoded previously from their normalized distribution. It starts with Literals_Length_State, followed by Offset_State, and
-finally Match_Length_State." -/
+decoded previously from their normalized distribution. It starts with Literals_Length_State, followed by Offset_State, and finally
+Match_Length_State. Note that all values are read backward, so the 'start' of the bitstream is at the highest position in memory,
+immediately before the last 1 bit for padding" (§3.1.1.3.2.1.2) "To obtain the initial state value, consume Accuracy_Log bits from
+the stream as a little-endian value" (§4.1). -/
 def readStates (t : Tables) (stream : ByteArray) (pos : Nat) : Option (States × Nat) := do
   let (literalsLength, pos) ← takeBefore stream pos t.literalsLengths.log
   let (offset, pos) ← takeBefore stream pos t.offsets.log
   let (matchLength, pos) ← takeBefore stream pos t.matchLengths.log
   return ({ literalsLength, offset, matchLength }, pos)
 
-/-- "[T]he next operation is to update states. Using the rules precalculated in the decoding tables, Literals_Length_State is
-updated, followed by Match_Length_State, and then Offset_State." -/
+/-- "If it is not the last sequence in the block, the next operation is to update states. Using the rules precalculated in the
+decoding tables, Literals_Length_State is updated, followed by Match_Length_State, and then Offset_State" (§3.1.1.3.2.1.2). -/
 def updateStates (l o m : Cell) (stream : ByteArray) (pos : Nat) : Option (States × Nat) := do
   let (literalsLength, pos) ← takeBefore stream pos l.bits
   let (matchLength, pos) ← takeBefore stream pos m.bits
@@ -192,11 +242,22 @@ structure Executed where
   used : Nat
   recent : Recent
 
-/-- `count` sequences. "Decoding starts by reading the Number_of_Bits required to decode offset. It does the same for
-Match_Length and then for Literals_Length. This sequence is then used for Sequence Execution (see Section 3.1.1.4). If it is not
-the last sequence in the block, the next operation is to update states. […] At the end, the bitstream shall be entirely
-consumed". An offset code "is also the number of additional bits to read", for "Offset_Value = (1 << offsetCode) +
-readNBits(offsetCode)". -/
+/-- `count` sequences. "After decoding the starting states, a single sequence is decoded Number_Of_Sequences times. These
+sequences are decoded in order from first to last. Since the compressor writes the bitstream in the forward direction, this means
+the compressor must encode the sequences starting with the last one and ending with the first. For each of the symbol types, the
+FSE state can be used to determine the appropriate code. The code then defines the Baseline and Number_of_Bits to read for each
+type." "Decoding starts by reading the Number_of_Bits required to decode offset. It does the same for Match_Length and then for
+Literals_Length. This sequence is then used for Sequence Execution (see Section 3.1.1.4)." "This operation will be repeated
+Number_of_Sequences times. At the end, the bitstream shall be entirely consumed; otherwise, the bitstream is considered corrupted"
+(§3.1.1.3.2.1.2).
+
+"Each symbol is a code in its own context, which specifies Baseline and Number_of_Bits to add. Codes are FSE compressed and
+interleaved with raw additional bits in the same bitstream." "The literals length is equal to the decoded Baseline plus the result
+of reading Number_of_Bits bits from the bitstream, as a little-endian value." "The match length is equal to the decoded Baseline
+plus the result of reading Number_of_Bits bits from the bitstream, as a little-endian value." "An offset code is also the number
+of additional bits to read in little-endian fashion and can be translated into an Offset_Value using the following formulas:"
+"This means that maximum Offset_Value is (2^(N+1)) - 1, supporting back-reference distance up to (2^(N+1)) - 4, but it is limited
+by the maximum back-reference distance (see Section 3.1.1.1.2)" (§3.1.1.3.2.1.1) -/
 def runSequences (c : Context) (t : Tables) (literals stream : ByteArray) :
     (count pos : Nat) → States → Executed → Except Error Executed
   | 0, pos, _, e => if pos = 0 then .ok e else .error .sequencesStream
@@ -225,18 +286,26 @@ def runSequences (c : Context) (t : Tables) (literals stream : ByteArray) :
 
 /-! ## Blocks (§3.1.1.3) -/
 
-/-- What a compressed block leaves for the blocks after it. -/
+/-- What a compressed block leaves for the blocks after it. "Note that decoding tables are not always from the previous
+Compressed_Block: Every decoding table can come from a dictionary. The Huffman tree comes from the previous
+Compressed_Literals_Block" (§3.1.1.3) -/
 structure Entropy where
-  /-- "The previous Huffman tree, required by Treeless_Literals_Block type." -/
+  /-- "The previous Huffman tree, required by Treeless_Literals_Block type" (§3.1.1.3) -/
   tree : Option Huffman := none
-  /-- "Previous Finite State Entropy (FSE) decoding tables, required by Repeat_Mode". -/
+  /-- "Previous Finite State Entropy (FSE) decoding tables, required by Repeat_Mode, for each symbol type (literals length codes,
+  match length codes, offset codes)" (§3.1.1.3) -/
   tables : Option Tables := none
-  /-- "List of "recent offsets" from the previous Compressed_Block." -/
+  /-- "List of "recent offsets" from the previous Compressed_Block" (§3.1.1.3) -/
   recent : Recent := .start
 
-/-- What a Compressed_Block decodes to. "To decompress a compressed block, the compressed size must be provided from the Block_Size field
-within Block_Header" (§3.1.1.3): it is that of `block`. "When all sequences are decoded, if there are literals
-left in the Literals_Section, these bytes are added at the end of the block" (§3.1.1.3.2). -/
+/-- What a Compressed_Block decodes to. "To decompress a compressed block, the compressed size must be provided from the
+Block_Size field within Block_Header. A compressed block consists of two sections: a Literals_Section (Section 3.1.1.3.1) and a
+Sequences_Section (Section 3.1.1.3.2). The results of the two sections are then combined to produce the decompressed data in
+Sequence Execution (Section 3.1.1.4)." "Previous decoded data, up to a distance of Window_Size, or the beginning of the Frame,
+whichever is smaller. Single_Segment_Flag will be set in the latter case" (§3.1.1.3): `block` has that size, and `c` those data.
+"When all sequences are decoded, if there are literals left in the Literals_Section, these bytes are added at the end of the
+block." "To decode the Sequences_Section, it's necessary to know its size. This size is deduced from the size of the
+Literals_Section: Sequences_Section_Size = Block_Size - Literals_Section_Header - Literals_Section_Content" (§3.1.1.3.2) -/
 def decodeBlock (c : Context) (before : Entropy) (block : ByteArray) : Except Error (ByteArray × Entropy) := do
   let literals ← literalsSection c.rules c.most c.room before.tree block
   let (executed, tables) ← match ← readSequencesHeader c.rules block literals.used before.tables with

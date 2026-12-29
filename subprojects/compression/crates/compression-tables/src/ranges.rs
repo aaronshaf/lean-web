@@ -40,10 +40,13 @@ pub fn conventions(rfc: &mut Reading, section: &str, has_boxes: bool) -> Result<
     if has_boxes {
         rfc.leave(section, "+---+", "the box of a byte, which `rfc_text::tables::Bytes` reads")?;
         rfc.leave(section, "+====", "the box of a number of bytes, which it reads too")?;
+        // In RFC 1951 the first of these is a part of the title.
+        rfc.says(section, "represents one byte; a box like this:")?;
+        rfc.says(section, "represents a variable number of bytes.")?;
     }
     let numbers = rfc.boxed(section, &["76543210"])?;
     ensure!(numbers.rows.is_empty(), "the numbers of the bits have a row more");
-    let [example] = rfc.numbers::<1>(section, "the decimal number {n} is stored as")?;
+    let [example] = rfc.numbers::<1>(section, "For example, the decimal number {n} is stored as:")?;
     let bytes = rfc.bits(section)?.values()?;
     // Each byte is said to be so many times 256 or less, and both together are the number.
     let [first, second] = bytes[..] else { anyhow::bail!("{} bytes, and not two", bytes.len()) };

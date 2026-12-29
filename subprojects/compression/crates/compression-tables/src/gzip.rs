@@ -8,10 +8,10 @@ use rfc_text::reading::Reading;
 
 use crate::lean::{Module, field, list};
 use crate::ranges::conventions;
+use crate::reasons::*;
 
 /// The Lean files, by their names in the directory.
-pub fn files(text: &str) -> Result<Vec<(String, String)>> {
-    let mut rfc = Reading::new(text);
+pub fn files(rfc: &mut Reading) -> Result<Vec<(String, String)>> {
     let mut out = Module::new(
         "Gzip",
         "Format",
@@ -19,22 +19,84 @@ pub fn files(text: &str) -> Result<Vec<(String, String)>> {
         "The bytes of a member of a gzip file, and what they say (RFC 1952 §2.3).",
     );
     out = out.import("Compression.Fields");
-    member(&mut rfc, &mut out)?;
-    flags(&mut rfc, &mut out)?;
-    values(&mut rfc, &mut out)?;
+    member(rfc, &mut out)?;
+    flags(rfc, &mut out)?;
+    values(rfc, &mut out)?;
     let mut crc = Module::new("Gzip", "Crc32", "1952", "The code of CRC-32 (RFC 1952 §8).");
     crc.put(&Source::read(&rfc.passage("8", "/* Table of CRCs", None)?)?.lean(&[], |_| None)?);
     let mut examples =
         Module::new("Gzip", "Examples", "1952", "The example of RFC 1952 (§2.1).").within("Examples");
-    let stored = conventions(&mut rfc, "2.1", true)?;
+    let stored = conventions(rfc, "2.1", true)?;
     examples.define(
         "stored",
         "Two bytes, and the number that they are stored for (§2.1).",
         "List UInt8 × Nat",
         stored,
     );
-    rfc.end()?;
+    left_out(rfc)?;
     Ok(vec![out.file(), crc.file(), examples.file()])
+}
+
+/// What the text says and the library does not.
+fn left_out(rfc: &mut Reading) -> Result<()> {
+    rfc.skip(
+        "1.1",
+        PURPOSE,
+        &[
+            "* Compresses data with efficiency",
+            "* Can be implemented readily",
+            "The data format defined by this",
+            "* Provide random access",
+            "* Compress specialized data",
+        ],
+    )?;
+    rfc.skip_section("1.2", AUDIENCE)?;
+    rfc.skip("1.4", COMPRESSOR, &["Unless otherwise indicated below"])?;
+    rfc.skip("1.5", REFERS, &["See below"])?;
+    rfc.skip_section("1.6", HISTORY)?;
+    rfc.skip("2.1", INTRODUCES, &["In the diagrams below, a box like this:"])?;
+    rfc.skip("2.2", INTRODUCES, &["The format of each member is specified"])?;
+    rfc.skip("2.3", INTRODUCES, &["Each member has the following structure:"])?;
+    rfc.skip("2.3.1", INTRODUCES, &["FLG (FLaGs)", "The currently defined values are"])?;
+    rfc.skip("2.3.1", REFERS, &["See below for details.", "(See http://www.iso.ch", "See gopher://"])?;
+    rfc.skip("2.3.1.1", REFERS, &["Jean-Loup Gailly <gzip@prep.ai.mit.edu> is maintaining"])?;
+    rfc.skip("2.3.1.1", INTRODUCES, &["The following IDs are currently defined:"])?;
+    rfc.skip(
+        "2.3.1.2",
+        COMPRESSOR,
+        &["A compliant compressor", "The compressor must set all reserved bits"],
+    )?;
+    rfc.skip(
+        "4",
+        REASONS,
+        &["Any data compression method", "Consequently, any corruption", "Uncompressed text"],
+    )?;
+    rfc.skip(
+        "7",
+        "what the program gzip does with files besides: \"implementations need not follow it to be compliant\"",
+        &[
+            "The most widely used implementation",
+            "Since this implementation is a de facto standard",
+            "Again, the material in this section",
+            "When compressing or decompressing a file",
+            "Since the file format includes a modification time",
+        ],
+    )?;
+    let hints = [
+        "The following sample code represents",
+        "The sample code is in the ANSI C",
+        "Non C users",
+        "& Bitwise AND",
+        "^ Bitwise exclusive-OR",
+        ">> Bitwise right shift",
+        "When applied to an unsigned quantity",
+        "Logical NOT",
+        "++ \"n++\"",
+        "0xNNN 0x",
+        "Suffix L",
+    ];
+    rfc.skip("8", OF_C, &hints)?;
+    rfc.skip("8", REFERS, &["(See also ISO 3309"])
 }
 
 /// The drawings of §2.3 in their order. What is between them are the conditions.
@@ -127,7 +189,7 @@ fn flags(rfc: &mut Reading, out: &mut Module) -> Result<()> {
 }
 
 fn values(rfc: &mut Reading, out: &mut Module) -> Result<()> {
-    let fixed = "These have the fixed values ID1 = {n} ({n}, \\037), ID2 = {n} ({n}, \\213), to identify the file as being in gzip \
+    let fixed = "ID1 (IDentification 1) ID2 (IDentification 2) These have the fixed values ID1 = {n} ({n}, \\037), ID2 = {n} ({n}, \\213), to identify the file as being in gzip \
                  format.";
     let [id1, hex1, id2, hex2] = rfc.numbers::<4>("2.3.1", fixed)?;
     ensure!(
@@ -138,6 +200,11 @@ fn values(rfc: &mut Reading, out: &mut Module) -> Result<()> {
                  format\" (§2.3.1).";
     out.define("identification", about, "Nat × Nat", format!("({id1}, {id2})"));
     let [method] = rfc.numbers::<1>("2.3.1", "CM = {n} denotes the \"deflate\" compression method")?;
+    let [first, last] = rfc.numbers::<2>("2.3.1", "CM = {n}-{n} are reserved.")?;
+    ensure!(
+        (first, last + 1) == (0, method),
+        "the methods {first} to {last} are reserved, and not those before {method}"
+    );
     out.define("deflate", "\"CM = 8 denotes the \"deflate\" compression method\" (§2.3.1).", "Nat", method);
 
     let extra = rfc.numbers::<2>(

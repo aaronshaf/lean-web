@@ -14,6 +14,7 @@ reads = ["rfc1950", "rfc1951", "rfc1952", "rfc7932", "rfc8878", "rfc9659"]
 [dependencies]
 anyhow.workspace = true
 rfc-text = { path = "../../../../crates/rfc-text" }
+units = { path = "../../../../crates/units" }
 versions.workspace = true
 
 [lints]

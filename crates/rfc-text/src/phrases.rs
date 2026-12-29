@@ -10,7 +10,7 @@ use crate::pages::Paragraph;
 /// What a hole takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Hole {
-    /// `{n}`: a number, `257` or `0x1f`.
+    /// `{n}`: a number, `257`, `65,535` or `0x1f`.
     Number,
     /// `{ns}`: numbers with commas between them.
     Numbers,
@@ -44,9 +44,13 @@ pub fn in_one_line(paragraphs: &[Paragraph]) -> (String, Vec<usize>) {
     (out, ends)
 }
 
-/// A number as RFCs write them.
+/// A number as RFCs write them. A comma stands before each three digits, or nowhere: `5,6` is no number.
 pub fn number(text: &str) -> Result<u64> {
     let digits = text.trim();
+    let mut groups = digits.split(',').map(str::len);
+    let is_grouped =
+        groups.next().is_some_and(|first| (1..=3).contains(&first)) && groups.all(|own| own == 3);
+    ensure!(is_grouped || !digits.contains(','), "`{text}` is no number");
     let found = match digits.strip_prefix("0x").or(digits.strip_prefix("0X")) {
         Some(digits) => u64::from_str_radix(digits, 16),
         None => digits.replace(',', "").parse(),
@@ -108,7 +112,7 @@ fn fill(text: &str, pieces: &[&str], holes: &[Hole]) -> Option<(Vec<String>, usi
     let mut values = Vec::new();
     for (hole, piece) in holes.iter().zip(&pieces[1..]) {
         let is_part = |c: char| match hole {
-            Hole::Number => c.is_ascii_hexdigit() || c == 'x' || c == 'X',
+            Hole::Number => c.is_ascii_hexdigit() || c == 'x' || c == 'X' || c == ',',
             Hole::Numbers => c.is_ascii_digit() || c == ',' || c == ' ',
             Hole::Word => c != ' ',
         };
@@ -171,17 +175,26 @@ mod tests {
         assert!(says("ID2 = {n}").is_none() && says("ID1 = {n}, 3").is_none());
         assert!(says("is").is_none() && says("If {n} is").is_none());
         assert!(number("4-bit").is_err() && numbers("1, , 2").is_err());
+        assert!(number("5,6").is_err() && number("1234,567").is_err() && number(",123").is_err());
+        assert_eq!(says("are {n}."), Some(vec!["122,784".into()]));
         assert_eq!(says("{n}-bit field"), Some(vec!["4".into()]));
         assert!(says("{n}{w}").is_none());
-        // Not a part of a number.
-        for cut in ["are 122,784 bytes", "is 2.5 more", "is 2^16 more", "is 4-bit", "1..11 bits", "of -1 and"]
-        {
-            for sentence in ["are {n}", "is {n}", "{n}..", "{n} bytes", "{n} more", "{n} bits", "{n} and"] {
-                assert!(
-                    super::says(cut, sentence).is_err() || sentence == "{n}..",
-                    "`{sentence}` in `{cut}`"
-                );
-            }
+        // Not a part of a number: the whole one, or none.
+        for (whole, sentence, value) in [
+            ("are 122,784 bytes", "are {n}", Some("122,784")),
+            ("are 122,784 bytes", "{n} bytes", Some("122,784")),
+            ("is 5,6 more", "is {n}", None),
+            ("is 5,6 more", "{n} more", None),
+            ("is 2.5 more", "is {n}", None),
+            ("is 2.5 more", "{n} more", None),
+            ("is 2^16 more", "is {n}", None),
+            ("is 2^16 more", "{n} more", None),
+            ("is 4-bit", "is {n}", None),
+            ("1..11 bits", "{n} bits", None),
+            ("of -1 and", "{n} and", None),
+        ] {
+            let found = super::says(whole, sentence).ok().map(|(values, _)| values.concat());
+            assert_eq!(found.as_deref(), value, "`{sentence}` in `{whole}`");
         }
         assert_eq!(super::says("1..11 bits", "{n}..{n} bits").unwrap().0, ["1", "11"]);
         // Not inside of a word: `D1 = ` is there, but only in `ID1 = `.

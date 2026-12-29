@@ -2,6 +2,11 @@ import Compression.Zstd.Huffman
 
 /-!
 # The literals of a block (RFC 8878 §3.1.1.3.1)
+
+"All literals are regrouped in the first part of the block. They can be decoded first and then copied during Sequence Execution
+(see Section 3.1.1.4), or they can be decoded on the flow during Sequence Execution. Literals can be stored uncompressed or
+compressed using Huffman prefix codes. When compressed, an optional tree description can be present, followed by 1 or 4 streams"
+(§3.1.1.3.1): here they are decoded first.
 -/
 
 namespace Compression.Zstd
@@ -14,12 +19,18 @@ structure Literals where
   /-- The Huffman tree for the Treeless_Literals_Blocks that follow. -/
   tree : Option Huffman
 
-/-- The number in some bytes of a block, "little endian". -/
+/-- The number in some bytes of a block. "For values spanning several bytes, the convention is little endian" (§3.1.1.3.1.1) -/
 def little (block : ByteArray) (i count : Nat) : Nat := bytesFrom block i count
 
-/-- "The Jump_Table is 6 bytes long and consists of three 2-byte little-endian fields, describing the compressed sizes of the
-first 3 streams. Stream4_Size is computed from Total_Streams_Size minus the sizes of other streams." "The decompressed size of
-each stream is equal to (Regenerated_Size+3)/4, except for the last stream, which may be up to 3 bytes smaller" (§3.1.1.3.1.6). -/
+/-- "The Jump_Table is only present when there are 4 Huffman-coded streams. (Reminder: Huffman-compressed data consists of either
+1 or 4 Huffman-coded streams.) If only 1 stream is present, it is a single bitstream occupying the entire remaining portion of the
+literals block, encoded as described within Section 4.2.2. If there are 4 streams, Literals_Section_Header only provides enough
+information to know the decompressed and compressed sizes of all 4 streams combined. The decompressed size of each stream is equal
+to (Regenerated_Size+3)/4, except for the last stream, which may be up to 3 bytes smaller, to reach a total decompressed size as
+specified in Regenerated_Size. The compressed size of each stream is provided explicitly in the Jump_Table" (§3.1.1.3.1.6). "The
+Jump_Table is 6 bytes long and consists of three 2-byte little-endian fields, describing the compressed sizes of the first 3
+streams. Stream4_Size is computed from Total_Streams_Size minus the sizes of other streams." "Each of these 4 bitstreams is then
+decoded independently as a Huffman-coded stream, as described in Section 4.2.2" (§3.1.1.3.1.6) -/
 def readFourStreams (tree : Huffman) (streams : ByteArray) (count : Nat) : Except Error ByteArray := do
   let table := Gen.Zstd.jumpTableBytes
   -- One byte at least for each stream.
@@ -37,23 +48,43 @@ def readFourStreams (tree : Huffman) (streams : ByteArray) (count : Nat) : Excep
   let out ← readStream tree (streams.extract start3 start4) each out
   readStream tree (streams.extract start4 streams.size) (count - 3 * each) out
 
-/-- What the first byte says of the header: "Size_Format for Raw_Literals_Block and RLE_Literals_Block uses 1 or 2 bits. […] Size_Format
-for Compressed_Literals_Block and Treeless_Literals_Block always uses 2 bits" (§3.1.1.3.1.1). -/
+/-- What the first byte says of the header. "The Size_Format is divided into two families: For Raw_Literals_Block and
+RLE_Literals_Block, it's only necessary to decode Regenerated_Size. There is no Compressed_Size field. For Compressed_Block and
+Treeless_Literals_Block, it's required to decode both Compressed_Size and Regenerated_Size (the decompressed size). It's also
+necessary to decode the number of streams (1 or 4)" (§3.1.1.3.1.1), where "Compressed_Block" can only be a
+Compressed_Literals_Block. "Size_Format for Raw_Literals_Block and RLE_Literals_Block uses 1 or 2 bits." "Only Stream_1 is present
+for these cases. Note that it is permitted to represent a short value (for example, 13) using a long format, even if it's less
+efficient. Size_Format for Compressed_Literals_Block and Treeless_Literals_Block always uses 2 bits." "Both the Compressed_Size
+and Regenerated_Size fields follow little-endian convention" (§3.1.1.3.1.1). -/
 def sizeFormat (type : Gen.Zstd.LiteralsBlockType) (first : Nat) : SizeFormat :=
   let format := Gen.Zstd.Size_Format.of first
   match type with
   | .raw_Literals_Block | .rle_Literals_Block => Gen.Zstd.plainFormats[format]!
   | .compressed_Literals_Block | .treeless_Literals_Block => Gen.Zstd.compressedFormats[format]!
 
-/-- The Literals_Section at the beginning of a block. In a Raw_Literals_Block "[t]he data in Stream_1 is Regenerated_Size bytes long"
-(§3.1.1.3.1.2), and in an RLE_Literals_Block "Stream_1 consists of a single byte that should be repeated Regenerated_Size times to generate
-the decoded literals" (§3.1.1.3.1.3). "Both of these modes contain Huffman-coded data", of the other two; "For Treeless_Literals_Block, the
-Huffman table comes from the previously compressed literals block, or from a dictionary" (§3.1.1.3.1.4). The Huffman_Tree_Description "is
-only present when the Literals_Block_Type type is Compressed_Literals_Block (2). […] The size of Huffman_Tree_Description is determined
-during the decoding process. It must be used to determine where streams begin", and "Total_Streams_Size = Compressed_Size -
-Huffman_Tree_Description_Size" (§3.1.1.3.1.5).
- `most` is Block_Maximum_Size, `room` how much the content of the frame may
-still have, and `tree` the one of the block before. -/
+/-- The Literals_Section at the beginning of a block. "This field describes how literals are packed" (§3.1.1.3.1.1) It is one of
+
+* "Raw_Literals_Block: Literals are stored uncompressed. Literals_Section_Content is Regenerated_Size." "The data in Stream_1 is
+  Regenerated_Size bytes long. It contains the raw literals data to be used during Sequence Execution (Section 3.1.1.3.2)"
+  (§3.1.1.3.1.2)
+* "RLE_Literals_Block: Literals consist of a single-byte value repeated Regenerated_Size times. Literals_Section_Content is 1."
+  "Stream_1 consists of a single byte that should be repeated Regenerated_Size times to generate the decoded literals"
+  (§3.1.1.3.1.3)
+* "Compressed_Literals_Block: This is a standard Huffman-compressed block, starting with a Huffman tree description. See details
+  below. Literals_Section_Content is Compressed_Size."
+* "Treeless_Literals_Block: This is a Huffman-compressed block, using the Huffman tree from the previous Compressed_Literals_Block
+  or a dictionary if there is no previous Huffman-compressed literals block. Huffman_Tree_Description will be skipped. Note that
+  if this mode is triggered without any previous Huffman table in the frame (or dictionary, per Section 5), it should be treated
+  as data corruption. Literals_Section_Content is Compressed_Size" (§3.1.1.3.1.1)
+
+"Both of these modes contain Huffman-coded data. For Treeless_Literals_Block, the Huffman table comes from the previously
+compressed literals block, or from a dictionary; see Section 5" (§3.1.1.3.1.4). "This section is only present when the
+Literals_Block_Type type is Compressed_Literals_Block (2). The format of Huffman_Tree_Description can be found in Section 4.2.1.
+The size of Huffman_Tree_Description is determined during the decoding process. It must be used to determine where streams begin."
+"Total_Streams_Size = Compressed_Size - Huffman_Tree_Description_Size" (§3.1.1.3.1.5), as "Note that Compressed_Size includes the
+size of the Huffman_Tree_Description when it is present" (§3.1.1.3.1.1).
+
+`most` is Block_Maximum_Size, `room` how much the content of the frame may still have, and `tree` the one of the block before. -/
 def literalsSection (rules : Rules) (most : Nat) (room : Option Nat) (tree : Option Huffman) (block : ByteArray) :
     Except Error Literals := do
   -- One byte for the header of each of the two sections.

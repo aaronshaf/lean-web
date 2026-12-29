@@ -5,9 +5,12 @@ import Compression.Loops
 /-!
 # Adler-32 (RFC 1950 §2.2, §8.2, §9)
 
+"This algorithm is a 32-bit extension and improvement of the Fletcher algorithm, used in the ITU-T X.224 / ISO 8073 standard."
 "Adler-32 is composed of two sums accumulated per byte: s1 is the sum of all bytes, s2 is the sum of all s1 values. Both sums are
-done modulo 65521. s1 is initialized to 1, s2 to zero. The Adler-32 checksum is stored as s2*65536 + s1" (§2.2). The code of the text
-does that, and it is what runs here (`Compression.Gen.Zlib.update_adler32`).
+done modulo 65521. s1 is initialized to 1, s2 to zero. The Adler-32 checksum is stored as s2*65536 + s1 in most-significant-byte
+first (network) order" (§2.2). The code of the text does that, and it is what runs here (`Compression.Gen.Zlib.update_adler32`).
+"If the bytes are a, b, c, the second sum is 3a + 2b + c + 3, and so is position and order sensitive, unlike the first sum, which
+is just a checksum" (§8.2).
 -/
 
 namespace Compression.Adler32

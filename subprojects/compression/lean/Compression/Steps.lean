@@ -6,15 +6,16 @@ import Compression.PrefixCode
 /-!
 # The codes are those that the texts compute
 
-RFC 1951 §3.2.2 and RFC 7932 §3.2 give an algorithm in C, which "generates the codes as integers, intended to be read from most- to
-least-significant bit". `codesOf`, which the decoders use, is a recursion that the kernel can run fast, and gives what the code of the
-texts does (`codesOf_eq`), whatever the lengths are.
+RFC 1951 §3.2.2 and RFC 7932 §3.2 give an algorithm in C. "The following algorithm generates the codes as integers, intended to be
+read from most- to least-significant bit. The code lengths are initially in tree[I].Len; the codes are produced in tree[I].Code"
+`codesOf`, which the decoders use, is a recursion that the kernel can run fast, and gives what the code of the texts does
+(`codesOf_eq`), whatever the lengths are.
 -/
 
 namespace Compression
 
-/-- "Count the number of codes for each code length. Let bl_count[N] be the number of codes of length N, N >= 1": step 1, for the
-lengths up to MAX_BITS. -/
+/-- Step 1, for the lengths up to MAX_BITS: "1) Count the number of codes for each code length. Let bl_count[N] be the number of
+codes of length N, N >= 1" (RFC 1951 §3.2.2) -/
 def blCount (most : Nat) (lengths : List Nat) : Array Nat := ((List.range (most + 1)).map lengths.count).toArray
 
 /-- The codes "as integers" by the three steps of the text. The arrays that they fill have zeros before. -/

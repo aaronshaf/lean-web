@@ -13,25 +13,172 @@ use rfc_text::tables::Boxed;
 
 use crate::lean::{Module, bits, field, list, tuples};
 use crate::ranges::range;
+use crate::reasons::*;
 
 /// The Lean files, by their names in the directory.
-pub fn files(text: &str) -> Result<Vec<(String, String)>> {
-    let mut rfc = Reading::new(text);
+pub fn files(rfc: &mut Reading) -> Result<Vec<(String, String)>> {
     let about = "The fields, codes and distributions of RFC 8878.";
     let mut tables = Module::new("Zstd", "Tables", "8878", about).import("Compression.Fields");
     let about = "The examples of RFC 8878 (§3.1.1.5, §4.1.1, §4.2, appendix A), with their errata.";
     let mut examples = Module::new("Zstd", "Examples", "8878", about);
-    let magic = frames(&mut rfc, &mut tables)?;
-    blocks(&mut rfc, &mut tables)?;
-    literals(&mut rfc, &mut tables)?;
-    sequences(&mut rfc, &mut tables)?;
-    offsets(&mut rfc, &mut tables, &mut examples)?;
-    distributions(&mut rfc, &mut tables, &mut examples)?;
-    trees(&mut rfc, &mut tables, &mut examples)?;
-    dictionaries(&mut rfc, &mut tables)?;
-    registrations(&mut rfc, &mut tables, magic)?;
-    rfc.end()?;
+    let magic = frames(rfc, &mut tables)?;
+    blocks(rfc, &mut tables)?;
+    literals(rfc, &mut tables)?;
+    sequences(rfc, &mut tables)?;
+    offsets(rfc, &mut tables, &mut examples)?;
+    distributions(rfc, &mut tables, &mut examples)?;
+    trees(rfc, &mut tables, &mut examples)?;
+    dictionaries(rfc, &mut tables)?;
+    registrations(rfc, &mut tables, magic)?;
+    left_out(rfc)?;
     Ok(vec![tables.file(), examples.file()])
+}
+
+/// What the text says and the library does not.
+fn left_out(rfc: &mut Reading) -> Result<()> {
+    for (section, numbers) in [
+        ("3.1.1", &[1][..]),
+        ("3.1.1.1", &[2]),
+        ("3.1.1.1.1", &[3]),
+        ("3.1.1.1.1.1", &[4]),
+        ("3.1.1.1.1.6", &[5]),
+        ("3.1.1.1.2", &[6]),
+        ("3.1.1.1.4", &[7]),
+        ("3.1.1.2", &[8, 9]),
+        ("3.1.1.2.2", &[10]),
+        ("3.1.1.3.1", &[11]),
+        ("3.1.1.3.1.1", &[12, 13]),
+        ("3.1.1.3.2.1", &[14, 15]),
+        ("3.1.1.3.2.1.1", &[16, 17]),
+        ("3.1.1.5", &[18]),
+        ("3.1.2", &[19]),
+        ("4.1.1", &[20, 21]),
+        ("4.2.1", &[22, 23]),
+        ("4.2.1.3", &[24, 25]),
+        ("4.2.2", &[26]),
+        ("5", &[27]),
+        ("A.1", &[28]),
+        ("A.2", &[29]),
+        ("A.3", &[30]),
+    ] {
+        for number in numbers {
+            rfc.leave(section, &format!("Table {number}:"), "the name of a table")?;
+        }
+    }
+    let all: &[(&str, &str, &[&str])] = &[
+        ("1", PURPOSE, &["Zstandard, or \"zstd\""]),
+        ("1", INTRODUCES, &["Also, to enable the transport"]),
+        ("2", INTRODUCES, &["Some terms used elsewhere"]),
+        (
+            "2",
+            NAMES,
+            &[
+                "uncompressed: Describes",
+                "compressed: Describes",
+                "The original input has thus",
+                "decompressed: Describes",
+                "When this is successful",
+                "encode: The process",
+                "decode: The reverse",
+            ],
+        ),
+        ("2", DRAWN, &["The naming convention for identifiers", "Identifiers inside square brackets"]),
+        ("3", INTRODUCES, &["This section describes the Zstandard algorithm."]),
+        ("3", AUDIENCE, &["The text of the specification assumes", "This specification is intended for use"]),
+        ("3", PURPOSE, &["The data format defined by this"]),
+        ("3", COMPRESSOR, &["Unless otherwise indicated below", "However, it does not need to support"]),
+        ("3", REFERS, &["The Zstandard format is supported by"]),
+        ("3.1.1", INTRODUCES, &["The structure of a single Zstandard frame"]),
+        ("3.1.1", REASONS, &["The magic number was selected", "It avoids trivial patterns"]),
+        ("3.1.1.1", INTRODUCES, &["The structure of Frame_Header"]),
+        ("3.1.1.1.1.3", COMPRESSOR, &["An encoder compliant"]),
+        ("3.1.1.1.1.5", REFERS, &["See the description of Content_Checksum"]),
+        ("3.1.1.1.2", INTRODUCES, &["It is described by the following formulas:"]),
+        ("3.1.1.1.2", REASONS, &["In general, larger Window_Size"]),
+        ("3.1.1.2", INTRODUCES, &["The structure of a block is", "It contains three fields:"]),
+        ("3.1.1.2.2", INTRODUCES, &["There are four block types:"]),
+        ("3.1.1.2.4", COMPRESSOR, &["If the compressed block is larger"]),
+        ("3.1.1.3", INTRODUCES, &["To decode a compressed block, the following"]),
+        ("3.1.1.3.2", REFERS, &["This is described in more detail"]),
+        ("3.1.1.3.2.1", INTRODUCES, &["This header consists of two items:"]),
+        ("3.1.1.3.2.1.1", REFERS, &["This is described in more detail"]),
+        (
+            "3.1.1.3.2.1.2",
+            REFERS,
+            &[
+                "For more explanation on FSE",
+                "Some FSE primitives are also used.",
+                "For more details on the operation",
+                "The description of the codes for how",
+                "See Section 4.1 for details",
+            ],
+        ),
+        ("3.1.1.3.2.2", REFERS, &["For details on how to convert"]),
+        ("3.1.1.4", REFERS, &["See Section 3.1.1.5 for how"]),
+        ("3.1.1.5", EXAMPLE, &["The following table shows"]),
+        ("3.1.2", INTRODUCES, &["The fields are:"]),
+        ("3.1.2", PURPOSE, &["Skippable frames defined in this", "This specification does not detail"]),
+        ("4.1", REFERS, &["For additional details on FSE"]),
+        ("4.1.1", INTRODUCES, &["This is achieved through the scheme"]),
+        ("4.1.1", REFERS, &["See Appendix A for the results"]),
+        ("4.2.1", NAMES, &["Given an alphabet with known"]),
+        (
+            "4.2.1",
+            EXAMPLE,
+            &[
+                "For example, presume the following",
+                "(The longest elements are those",
+                "Value 5 will not be listed",
+                "Values from 0 to 4 will be",
+                "It gives the following series",
+            ],
+        ),
+        ("4.2.1", INTRODUCES, &["The pseudocode to determine Weight is:"]),
+        ("4.2.1.1", COMPRESSOR, &["If any literal has a value over"]),
+        ("4.2.1.2", REFERS, &["For more details, see Section 4.1.1.", "For more details on these FSE"]),
+        ("4.2.1.3", INTRODUCES, &["It is possible to transform weights"]),
+        ("4.2.1.3", EXAMPLE, &["For example, assume the following", "Sorting by weight and then"]),
+        ("4.2.2", EXAMPLE, &["Here is an alternative representation"]),
+        ("5", INTRODUCES, &["The general format is:"]),
+        ("5", REFERS, &["See the relevant FSE and Huffman"]),
+        (
+            "6",
+            FUTURE,
+            &["Provisioning for use of", "See, for example, [DICT-SEC].", "The likely outcome will be"],
+        ),
+        ("6", COMPRESSOR, &["To ensure compatibility with", "The exception to this requirement"]),
+        ("7", INTRODUCES, &["IANA has updated two"]),
+        ("7.1", INTRODUCES, &["IANA has added the following"]),
+        ("7.2", INTRODUCES, &["IANA has added the following"]),
+        ("7.3", INTRODUCES, &["IANA has registered the following"]),
+        ("7.3", REFERS, &["Security Considerations: See Section 8"]),
+        (
+            "8",
+            COMPRESSOR,
+            &[
+                "Any data-compression method involves",
+                "Zstandard is no exception",
+                "One should never compress a message",
+                "Such a compression can be used",
+                "This was demonstrated in the",
+                "Compression can be optimized by",
+            ],
+        ),
+        ("8", FUTURE, &["We expect such topics to be"]),
+        (
+            "A",
+            EXAMPLE,
+            &[
+                "This appendix contains FSE",
+                "The tables have been constructed",
+                "The tables here can be used",
+            ],
+        ),
+    ];
+    for (section, why, beginnings) in all {
+        rfc.skip(section, why, beginnings)?;
+    }
+    rfc.skip_section("B", HISTORY)
 }
 
 /// `7-3`, `2`, `bit 0` or `bits 3-23` as a field.
@@ -84,8 +231,13 @@ fn frames(rfc: &mut Reading, out: &mut Module) -> Result<u64> {
     let sizes: Vec<_> = rows(&header, &names)?.into_iter().map(bytes_of).collect::<Result<_>>()?;
     // The largest ones together are the largest header, and the smallest is a descriptor with one other byte.
     let most: u64 = sizes.iter().map(|(_, most)| most).sum();
-    let [least, own] = rfc.numbers::<2>("3.1.1", "Frame_Header: {n} to {n} bytes, detailed in")?;
-    ensure!(most == own && least == 2, "a header has {least} to {own} bytes, and its parts {most} at most");
+    let own = rfc.numbers::<2>("3.1.1", "Frame_Header: {n} to {n} bytes, detailed in Section 3.1.1.1.")?;
+    let again = "The frame header has a variable size, with a minimum of {n} bytes up to a maximum of {n} bytes depending on optional \
+                 parameters.";
+    ensure!(
+        own == [2, most] && rfc.numbers::<2>("3.1.1.1", again)? == own,
+        "a header has {own:?} bytes, and its parts {most} at most"
+    );
 
     let descriptor = rfc.boxed("3.1.1.1.1", &["Bit Number", "Field Name"])?;
     for (row, (name, own)) in descriptor.rows.iter().zip([
@@ -104,7 +256,23 @@ fn frames(rfc: &mut Reading, out: &mut Module) -> Result<u64> {
             bits_of(&row[0])?,
         );
     }
-    rfc.leave("3.1.1.1.1", "Table 3:", "the name of a table")?;
+
+    // What each of two flags is by a formula is the field that the table has.
+    let [count, shift] = rfc.numbers::<2>(
+        "3.1.1.1.1.1",
+        "This is a {n}-bit flag (equivalent to Frame_Header_Descriptor right-shifted {n} bits) specifying whether Frame_Content_Size (the \
+         decompressed data size) is provided within the header.",
+    )?;
+    let [count2, mask] = rfc.numbers::<2>(
+        "3.1.1.1.1.6",
+        "This is a {n}-bit flag (= Frame_Header_Descriptor & {n}) indicating whether a dictionary ID is provided within the header.",
+    )?;
+    ensure!(
+        descriptor.rows[0][0] == format!("{}-{shift}", shift + count - 1)
+            && descriptor.rows[5][0] == format!("{}-0", count2 - 1)
+            && mask == (1 << count2) - 1,
+        "the flags are other fields than those of table 3"
+    );
 
     // Tables of a flag: the values in the first row, and the sizes in the second.
     let content = rfc.boxed("3.1.1.1.1.1", &["Frame_Content_Size_Flag", "0", "1", "2", "3"])?;
@@ -124,9 +292,18 @@ fn frames(rfc: &mut Reading, out: &mut Module) -> Result<u64> {
     let [row] = &ids.rows[..] else { bail!("several rows for a flag") };
     ensure!(row[0] == "DID_Field_Size", "{row:?}");
     let sizes: Vec<u64> = row[1..].iter().map(|cell| number(cell)).collect::<Result<_>>()?;
-    let about = "DID_Field_Size by Dictionary_ID_Flag (§3.1.1.1.1.6).";
-    out.define("DID_Field_Size", about, "Array Nat", format!("#{}", list(&sizes, 4)));
-    rfc.leave("3.1.1.1.1.6", "Table 5:", "the name of a table")?;
+    let about = rfc.quote("3.1.1.1.1.6", &["It also specifies the size of this field"])?;
+    let about = format!("DID_Field_Size by Dictionary_ID_Flag. {about}.");
+    out.define("DID_Field_Size", &about, "Array Nat", format!("#{}", list(&sizes, 4)));
+    let ids = "One byte can represent an ID 0-{n}; {n} bytes can represent an ID 0-{n}; {n} bytes can represent an ID 0-{n}.";
+    let [one, two, of_two, four, of_four] = rfc.numbers::<5>("3.1.1.1.3", ids)?;
+    ensure!(
+        sizes == [0, 1, two, four]
+            && [(1, one), (two, of_two), (four, of_four)]
+                .iter()
+                .all(|(bytes, last)| *last == (1 << (8 * bytes)) - 1),
+        "the fields of a Dictionary_ID have other sizes"
+    );
 
     let window = rfc.boxed("3.1.1.1.2", &["Bit Number", "7-3", "2-0"])?;
     ensure!(window.rows == [["Field Name", "Exponent", "Mantissa"]], "{:?}", window.rows);
@@ -142,7 +319,6 @@ fn frames(rfc: &mut Reading, out: &mut Module) -> Result<u64> {
         "Field",
         bits_of(&window.head[2])?,
     );
-    rfc.leave("3.1.1.1.2", "Table 6:", "the name of a table")?;
     let formulas = equations(&rfc.paragraph("3.1.1.1.2", "windowLog =")?.text(), &[])?;
     out.put("\n/-- Window_Size, by \"the following formulas\" (§3.1.1.1.2). -/\n");
     out.put(&function_of("Window_Size", &["Exponent", "Mantissa"], &formulas)?);
@@ -183,8 +359,18 @@ fn frames(rfc: &mut Reading, out: &mut Module) -> Result<u64> {
         content.rows
     );
     ensure!(content.rows.len() == expected.len(), "{} ranges", content.rows.len());
+    // The sizes are those of the table, and all but the one with an offset are read as they are.
+    let sizes = "FCS_Field_Size can be equal to {n} (not present), {n}, {n}, {n}, or {n} bytes.";
+    let sizes = rfc.numbers::<5>("3.1.1.1.4", sizes)?;
+    let read = "When FCS_Field_Size is {n}, {n}, or {n} bytes, the value is read directly.";
+    let read = rfc.numbers::<3>("3.1.1.1.4", read)?;
     let [size, offset] =
         rfc.numbers::<2>("3.1.1.1.4", "When FCS_Field_Size is {n}, the offset of {n} is added.")?;
+    ensure!(
+        content.rows.iter().map(|row| row[0].clone()).eq(sizes.iter().map(u64::to_string))
+            && sizes == [0, read[0], size, read[1], read[2]],
+        "FCS_Field_Size is one of {sizes:?}, and {read:?} are read directly"
+    );
     ensure!(size == 2 && offset + 0xFFFF == 65791, "the offset {offset} is not that of the table");
     out.define(
         "contentSizeOffset",
@@ -192,21 +378,27 @@ fn frames(rfc: &mut Reading, out: &mut Module) -> Result<u64> {
         "Nat",
         offset,
     );
-    rfc.leave("3.1.1.1.4", "Table 7:", "the name of a table")?;
 
     let skippable = rfc.boxed("3.1.2", &["Magic_Number", "Frame_Size", "User_Data"])?;
     ensure!(skippable.rows.len() == 1 && skippable.rows[0][2] == "n bytes", "{:?}", skippable.rows);
     let (magic, size) = (bytes_of(&skippable.rows[0][0])?.0, bytes_of(&skippable.rows[0][1])?.0);
     ensure!(magic == own_magic_bytes(rfc)?, "the magic number of a skippable frame has {magic} bytes");
     out.define("frameSizeBytes", "How many bytes Frame_Size has (§3.1.2).", "Nat", size);
-    let values = rfc.numbers::<2>("3.1.2", "which means any value from {n} to {n}.")?;
+    let own = "This field is represented using {n} bytes, little-endian format, unsigned {n} bits.";
+    let [bytes, bits] = rfc.numbers::<2>("3.1.2", own)?;
+    let [most] =
+        rfc.numbers::<1>("3.1.2", "This means User_Data can't be bigger than (2^({n}) -1) bytes.")?;
+    ensure!(
+        bytes == size && bits == 8 * bytes && most == bits,
+        "Frame_Size has {bytes} bytes, {bits} bits and {most} bits"
+    );
+    let values = rfc.numbers::<2>("3.1.2", "Value: 0x184D2A5?, which means any value from {n} to {n}.")?;
     ensure!(
         values[1] == values[0] + 15 && values[0] % 16 == 0,
         "not 16 values that differ in their last digit"
     );
     let about = "The first magic number of skippable frames, of 16 that follow one another (§3.1.2).";
     out.define("skippableMagic", about, "Nat", format!("0x{:X}", values[0]));
-    rfc.leave("3.1.2", "Table 19:", "the name of a table")?;
     Ok(number_of_frames)
 }
 
@@ -241,6 +433,9 @@ fn blocks(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     let block = rfc.boxed("3.1.1.2", &["Block_Header", "Block_Content"])?;
     ensure!(block.rows.len() == 1 && block.rows[0][1] == "n bytes", "{:?}", block.rows);
     let (header, _) = bytes_of(&block.rows[0][0])?;
+    let [again] =
+        rfc.numbers::<1>("3.1.1.2", "Block_Header uses {n} bytes, written using little-endian convention.")?;
+    ensure!(again == header, "Block_Header has {header} and {again} bytes");
     out.define("blockHeaderBytes", "How many bytes Block_Header has (§3.1.1.2).", "Nat", header);
     let fields = rfc.boxed("3.1.1.2", &["Last_Block", "Block_Type", "Block_Size"])?;
     let [row] = &fields.rows[..] else { bail!("several rows of bits") };
@@ -251,7 +446,6 @@ fn blocks(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         range(row[2].trim_start_matches("bits "))?.1 == 8 * header - 1,
         "Block_Size does not end with the header"
     );
-    rfc.leave("3.1.1.2", "Table 9:", "the name of a table")?;
     let types = enumeration(&rfc.boxed("3.1.1.2.2", &["Value", "Block_Type"])?, false)?;
     out.enumerate("BlockType", "What Block_Type says (§3.1.1.2.2).", &types);
     rfc.paragraph("3.1.1.2.4", "*  Window_Size")?;
@@ -280,7 +474,6 @@ fn literals(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     let own =
         ["[Huffman_Tree_Description]", "[Jump_Table]", "Stream_1", "[Stream_2]", "[Stream_3]", "[Stream_4]"];
     ensure!(parts.rows.iter().map(|row| row[0].as_str()).eq(own), "the parts are {:?}", parts.rows);
-    rfc.leave("3.1.1.3.1", "Table 11:", "the name of a table")?;
     let section = "3.1.1.3.1.1";
     let sizes = rfc.boxed(section, &["Literals_Block_Type", "2 bits"])?;
     let names = ["Literals_Block_Type", "Size_Format", "Regenerated_Size", "[Compressed_Size]"];
@@ -288,10 +481,14 @@ fn literals(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         .into_iter()
         .map(|size| range(size.trim_end_matches("bits")))
         .collect::<Result<_>>()?;
-    rfc.leave(section, "Table 12:", "the name of a table")?;
     let types = enumeration(&rfc.boxed(section, &["Literals_Block_Type", "Value"])?, true)?;
-    rfc.leave(section, "Table 13:", "the name of a table")?;
     ensure!(sizes[0] == (2, 2) && sizes[1] == (1, 2), "the first two fields have other sizes");
+    // Where they are: the table has the lowest bits first.
+    rfc.says(section, "In this representation, bits at the top are the lowest bits.")?;
+    let first = "The Literals_Block_Type field uses the two lowest bits of the first byte, describing four different block types:";
+    rfc.says(section, first)?;
+    let second = rfc.numbers::<2>(section, "Its value is (Literals_Section_Header[0]>>{n}) & {n}.")?;
+    ensure!(second == [2, 3], "Size_Format is somewhere else: {second:?}");
     out.define(
         "Literals_Block_Type",
         "Literals_Block_Type, in Literals_Section_Header (§3.1.1.3.1.1).",
@@ -363,6 +560,13 @@ fn literals(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     }
     ensure!(formats.iter().map(|one| one.streams).eq([1, 4, 4, 4]), "the numbers of streams are others");
     let all = plain.iter().chain(&formats);
+    let headers = "It's a byte-aligned variable-size bit field, ranging from {n} to {n} bytes, using little-endian convention.";
+    let headers = rfc.numbers::<2>(section, headers)?;
+    let own = all.clone().map(|one| one.header);
+    ensure!(
+        (own.clone().min(), own.max()) == (Some(headers[0]), Some(headers[1])),
+        "the headers have not {headers:?} bytes"
+    );
     let largest = all.clone().map(|one| one.regenerated.1 + 1 - one.regenerated.0).max();
     let compressed = all.filter_map(|one| one.compressed).map(|(low, high)| high + 1 - low).max();
     ensure!(
@@ -374,10 +578,12 @@ fn literals(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     put_formats(out, "compressedFormats", about, &formats);
 
     rfc.says("3.1.1.3.1.5", "Total_Streams_Size = Compressed_Size - Huffman_Tree_Description_Size")?;
-    let [table] = rfc.numbers::<1>(
+    let [table, each, streams] = rfc.numbers::<3>(
         "3.1.1.3.1.6",
-        "The Jump_Table is {n} bytes long and consists of three 2-byte little-endian fields",
+        "The Jump_Table is {n} bytes long and consists of three {n}-byte little-endian fields, describing the compressed sizes of the \
+         first {n} streams.",
     )?;
+    ensure!(table == each * streams, "{table} bytes are not {streams} times {each}");
     let sentence = "Stream4_Size = Total_Streams_Size - {n} - Stream1_Size - Stream2_Size - Stream3_Size";
     let [less] = rfc.numbers::<1>("3.1.1.3.1.6", sentence)?;
     ensure!(table == 6 && less == table, "the jump table has {table} bytes, and {less} are taken away");
@@ -440,7 +646,6 @@ fn sequences(rfc: &mut Reading, out: &mut Module) -> Result<()> {
             bits_of(&row[0])?,
         );
     }
-    rfc.leave(section, "Table 14:", "the name of a table")?;
     let modes = enumeration(&rfc.boxed(section, &["Value", "Compression_Mode"])?, false)?;
     out.enumerate("CompressionMode", "What each of these says (§3.1.1.3.2.1).", &modes);
     let logs = "the maximum allowed accuracy log for literals length code and match length code tables is {n}, and the maximum accuracy \
@@ -556,7 +761,6 @@ fn offsets(rfc: &mut Reading, out: &mut Module, examples: &mut Module) -> Result
         "Comment",
     ];
     let table = rfc.boxed("3.1.1.5", &head)?;
-    rfc.leave("3.1.1.5", "Table 18:", "the name of a table")?;
     let (start, rows) = table.rows.split_first().context("no rows")?;
     let cells = |row: &[String]| row.iter().map(|cell| number(cell)).collect::<Result<Vec<_>>>();
     ensure!(cells(&start[2..5])? == first, "the first row has not the starting values");
@@ -584,11 +788,22 @@ fn distributions(rfc: &mut Reading, out: &mut Module, examples: &mut Module) -> 
         ("3.1.1.3.2.2.2", "matchLengths_defaultDistribution", "matchLengthDefault"),
         ("3.1.1.3.2.2.3", "offsetCodes_defaultDistribution", "offsetDefault"),
     ] {
-        let [log, states] =
-            rfc.numbers::<2>(section, "The decoding table uses an accuracy log of {n} bits ({n} states)")?;
+        let sentence = "The decoding table uses an accuracy log of {n} bits ({n} states)";
+        let [log, states] = rfc.numbers::<2>(section, sentence)?;
         ensure!(states == 1 << log, "{states} states");
         let text = rfc.paragraph(section, &format!("short {title}["))?.text();
         let points = distribution(&text, title, log).with_context(|| title)?;
+        if name == "offsetDefault" {
+            // With all of the additional bits of the last code, less the three special values.
+            let more = format!(
+                "{sentence} and supports a maximum N value of {{n}}, allowing offset values up to {{n}}."
+            );
+            let [_, _, last, most] = rfc.numbers::<4>(section, &more)?;
+            ensure!(
+                points.len() as u64 == last + 1 && most == (2 << last) - 1 - 3,
+                "the largest offset is not {most}"
+            );
+        }
         out.define(&format!("{name}Log"), &format!("The accuracy log of {title} (§{section})."), "Nat", log);
         out.define(name, &format!("{title} (§{section})."), "List Int", list(&points, 24));
     }
@@ -596,6 +811,8 @@ fn distributions(rfc: &mut Reading, out: &mut Module, examples: &mut Module) -> 
         rfc.numbers::<1>("4.1.1", "lowest 4 bits of the first byte, then Accuracy_Log = low4bits + {n}.")?;
     out.define("leastLog", "\"Accuracy_Log = low4bits + 5\" (§4.1.1).", "Nat", more);
     out.define("low4bits", "\"the lowest 4 bits of the first byte\" (§4.1.1).", "Field", field(0, 3));
+    let [symbols] = rfc.numbers::<1>("4.1.1", "That expected number of symbols never exceeds {n}.")?;
+    out.define("mostSymbols", "How many symbols a table is for at most (§4.1.1).", "Nat", symbols);
     let step = rfc.paragraph("4.1.1", "position +=")?.text();
     let (first, second) = step.split_once(';').context("one formula")?;
     let more = first.trim().strip_prefix("position +=").context("no step")?;
@@ -607,7 +824,6 @@ fn distributions(rfc: &mut Reading, out: &mut Module, examples: &mut Module) -> 
     out.put(&function_of("nextPosition", &["tableSize", "position"], &step)?);
 
     let values = rfc.boxed("4.1.1", &["Value Read", "Value Decoded", "Bits Used"])?;
-    rfc.leave("4.1.1", "Table 20:", "the name of a table")?;
     let mut found = Vec::new();
     for row in &values.rows {
         let ((a, b), (c, d)) = (range(&row[0])?, range(&row[1])?);
@@ -618,7 +834,6 @@ fn distributions(rfc: &mut Reading, out: &mut Module, examples: &mut Module) -> 
                  values from 0 to 157.";
     examples.define("smallValues", about, "List (Nat × Nat × Nat × Nat)", list(&tuples(&found), 4));
     let states = rfc.boxed("4.1.1", &["state order", "0", "1", "2", "3", "4"])?;
-    rfc.leave("4.1.1", "Table 21:", "the name of a table")?;
     let row = |name: &str| -> Result<Vec<u64>> {
         let row =
             states.rows.iter().find(|row| row[0] == name).with_context(|| format!("no row `{name}`"))?;
@@ -646,7 +861,6 @@ fn distributions(rfc: &mut Reading, out: &mut Module, examples: &mut Module) -> 
         );
         examples.define(name, &about, "List (Nat × Nat × Nat)", list(&tuples(&cells), 12));
     }
-    rfc.leave("A.3", "Table 30:", "the name of a table")?;
     Ok(())
 }
 
@@ -717,6 +931,13 @@ fn trees(rfc: &mut Reading, out: &mut Module, examples: &mut Module) -> Result<(
     let direct = "headerByte < {n}: The series of weights is compressed using FSE (see below).";
     let [first] = rfc.numbers::<1>("4.2.1.1", direct)?;
     let [less] = rfc.numbers::<1>("4.2.1.1", "Number_of_Symbols = headerByte - {n}.")?;
+    let [last] = rfc
+        .numbers::<1>("4.2.1.1", "The length of the FSE-compressed series is equal to headerByte (0-{n}).")?;
+    let most = rfc.numbers::<3>("4.2.1.1", "Note that maximum Number_of_Symbols is {n} - {n} = {n}.")?;
+    ensure!(
+        last + 1 == first && most == [255, less, 255 - less],
+        "the numbers of weights are others: {last}, {most:?}"
+    );
     out.define(
         "directWeights",
         "\"headerByte >= 128: This is a direct representation\" (§4.2.1.1).",
@@ -749,7 +970,8 @@ fn trees(rfc: &mut Reading, out: &mut Module, examples: &mut Module) -> Result<(
     );
     let [weights] = rfc.numbers::<1>(
         "4.2.1.2",
-        "its maximum possible decompressed size, which is {n}, since literal values",
+        "It's also necessary to know its maximum possible decompressed size, which is {n}, since literal values span from 0 to 255, and the \
+         last symbol's Weight is not represented.",
     )?;
     out.define(
         "mostWeights",
@@ -786,9 +1008,6 @@ fn trees(rfc: &mut Reading, out: &mut Module, examples: &mut Module) -> Result<(
             codes.insert(literal, row[3].clone());
         }
     }
-    for (section, beginning) in [("4.2.1", "Table 22:"), ("4.2.1", "Table 23:"), ("4.2.1.3", "Table 24:")] {
-        rfc.leave(section, beginning, "the name of a table")?;
-    }
     examples.define(
         "treeWeights",
         "The weights that are listed for the example (§4.2.1, table 23).",
@@ -815,7 +1034,6 @@ fn trees(rfc: &mut Reading, out: &mut Module, examples: &mut Module) -> Result<(
 /// 8195, reported), and so has the stream that the text gives.
 fn stream(rfc: &mut Reading, examples: &mut Module, codes: &BTreeMap<u64, String>) -> Result<()> {
     let table = rfc.boxed("4.2.2", &["Symbol", "Encoding"])?;
-    rfc.leave("4.2.2", "Table 26:", "the name of a table")?;
     let (padding, symbols) = table.rows.split_last().context("no rows")?;
     ensure!(padding[0] == "Padding", "the last row is that of {}", padding[0]);
     let mut own: BTreeMap<u64, String> = BTreeMap::new();
@@ -823,7 +1041,10 @@ fn stream(rfc: &mut Reading, examples: &mut Module, codes: &BTreeMap<u64, String
         own.insert(number(&row[0])?, row[1].clone());
     }
     let literals = rfc
-        .says("4.2.2", "if the literal sequence \"{w}\" was encoded using the above prefix code")?
+        .says(
+            "4.2.2",
+            "For example, if the literal sequence \"{w}\" was encoded using the above prefix code, it would be encoded (in reverse order) as:",
+        )?
         .remove(0);
     let literals: Vec<u64> =
         literals.chars().map(|digit| number(&digit.to_string())).collect::<Result<_>>()?;
@@ -837,6 +1058,8 @@ fn stream(rfc: &mut Reading, examples: &mut Module, codes: &BTreeMap<u64, String
         Ok(bits.as_bytes().chunks(8).rev().map(|byte| String::from_utf8_lossy(byte).into_owned()).collect())
     };
     let printed = rfc.paragraph("4.2.2", "00010000")?.text();
+    let [bytes] = rfc.numbers::<1>("4.2.2", "This results in the following {n}-byte bitstream:")?;
+    ensure!(printed.split_whitespace().count() as u64 == bytes, "`{}` has not {bytes} bytes", printed.trim());
     ensure!(printed.trim() == written(&own)?.join(" "), "`{}` is not what table 26 gives", printed.trim());
     let apart = rfc.paragraph("4.2.2", "0001_0000")?.text().replace('_', "");
     ensure!(apart.trim() == printed.trim(), "the stream with underscores is another one");
@@ -862,6 +1085,14 @@ fn dictionaries(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         rfc.numbers::<2>("5", "Magic_Number: {n} bytes ID, value {n}, little-endian format.")?;
     ensure!(bytes == 4, "the magic number has {bytes} bytes");
     out.define("dictionaryMagic", "The Magic_Number of a dictionary (§5).", "Nat", format!("0x{value:X}"));
+    out.define("dictionaryMagicBytes", "How many bytes it has (§5).", "Nat", bytes);
+    let [id] = rfc.numbers::<1>("5", "Dictionary_ID: {n} bytes, stored in little-endian format.")?;
+    out.define("dictionaryIdBytes", "How many bytes its Dictionary_ID has (§5).", "Nat", id);
+    let offsets = "It is finally followed by {n} offset values, populating repeat offsets (instead of using {1,4,8}), stored in order, {n} \
+                   bytes little-endian each, for a total of {n} bytes.";
+    let [count, each, all] = rfc.numbers::<3>("5", offsets)?;
+    ensure!(count == 3 && all == count * each, "{count} offsets of {each} bytes are not {all}");
+    out.define("dictionaryOffsetBytes", "How many bytes each of its three offsets has (§5).", "Nat", each);
     let [least] = rfc
         .numbers::<1>("5", "free of any format restriction, except that they must be at least {n} bytes.")?;
     out.define(
@@ -873,16 +1104,17 @@ fn dictionaries(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     Ok(())
 }
 
-/// §7: what IANA registered; and what appendix B says of the text before this one.
+/// §7: what IANA registered.
 fn registrations(rfc: &mut Reading, out: &mut Module, magic: u64) -> Result<()> {
-    rfc.leave("B", "*  Applied errata", "what changed since RFC 8478")?;
     let text = |out: &mut Module, name: &str, about: &str, value: &str| {
         out.define(name, about, "String", format!("\"{value}\""));
     };
     let of = rfc.says("7.1", "Type name: {w} Subtype name: {w} Required parameters: N/A Optional parameters: N/A Encoding considerations: binary")?;
-    text(out, "mediaType", "\"The 'application/zstd' Media Type\" (§7.1).", &format!("{}/{}", of[0], of[1]));
-    let values =
-        rfc.says("7.1", "Magic number(s): 4 bytes, little-endian format. Value: {n} File extension(s): {w}")?;
+    let about = rfc.quote("7.1", &["The 'application/zstd' media type", "The data is a stream of bytes"])?;
+    text(out, "mediaType", &format!("{about}."), &format!("{}/{}", of[0], of[1]));
+    let values = "Deprecated alias names for this type: N/A Magic number(s): 4 bytes, little-endian format. Value: {n} File extension(s): {w} \
+                  Macintosh file type code(s): N/A";
+    let values = rfc.says("7.1", values)?;
     ensure!(number(&values[0])? == magic, "§7.1 has the magic number {}", values[0]);
     text(out, "extension", "The \"File extension(s)\" of the media type (§7.1).", &values[1]);
     let coding = rfc.says("7.2", "Name: {w} Description: A stream of bytes compressed using the Zstandard protocol Reference: RFC 8878")?;
@@ -891,21 +1123,30 @@ fn registrations(rfc: &mut Reading, out: &mut Module, magic: u64) -> Result<()> 
         "7.3",
         "Name: Zstandard +suffix: {w} Encoding Considerations: binary Interoperability Considerations: N/A",
     )?;
-    let about = "\"Structured Syntax Suffix\" (§7.3), of media types whose content is compressed. \"The syntax and semantics of fragment \
-                 identifiers specified for +zstd should be as specified for 'application/zstd'\", and that has none: \"No fragment \
-                 identifiers are defined for this type\" (§7.1).";
-    text(out, "suffix", about, &suffix[0]);
+    let syntax = rfc.quote("7.3", &["Fragment Identifier Considerations: The syntax"])?;
+    let none = rfc.quote("7.1", &["Fragment identifier considerations: No fragment"])?;
+    let about = format!(
+        "\"Structured Syntax Suffix\" (§7.3), of media types whose content is compressed. {syntax}, and that has none: {none}."
+    );
+    text(out, "suffix", &about, &suffix[0]);
     let why = "a line of a registration that says who made it, or for what";
     for name in [
+        "Security considerations:",
         "Interoperability considerations:",
         "Published specification:",
+        "Applications which use",
         "Additional information:",
+        "Person & email address",
         "Intended usage:",
+        "Restrictions on usage:",
+        "Author:",
         "Change Controller:",
         "Provisional registration:",
+        "For further information:",
     ] {
         rfc.leave("7.1", name, why)?;
     }
+    rfc.leave("7.3", "Contact:", why)?;
     rfc.leave("7.3", "Author/Change Controller:", why)?;
     Ok(())
 }

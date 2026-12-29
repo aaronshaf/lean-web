@@ -9,8 +9,9 @@ use rfc_text::reading::Reading;
 
 use crate::deflate::{examples_of_codes, repeated_lengths, steps};
 use crate::layout;
-use crate::lean::{self, Module, bits, field, list, tuples};
+use crate::lean::{self, Module, bits, field, list, tuples, wrapped};
 use crate::ranges::{conventions, range, ranges};
+use crate::reasons::*;
 
 /// The elementary transformations, in the order of their values in appendix B.
 const ELEMENTARY: [&str; 21] = [
@@ -57,40 +58,232 @@ fn hold(what: &str, bytes: &[u8], length: u64, check: u64) -> Result<()> {
 }
 
 /// The Lean files, by their names in the directory.
-pub fn files(text: &str) -> Result<Vec<(String, String)>> {
-    let mut rfc = Reading::new(text);
+pub fn files(rfc: &mut Reading) -> Result<Vec<(String, String)>> {
     let mut out = Vec::new();
     let about = "The codes and tables of RFC 7932 §3 to §7 and §9.";
     let mut tables = Module::new("Brotli", "Tables", "7932", about).import("Compression.Fields");
-    prefix_codes(&mut rfc, &mut tables)?;
-    distances(&mut rfc, &mut tables)?;
-    lengths(&mut rfc, &mut tables)?;
-    block_counts(&mut rfc, &mut tables)?;
-    context_maps(&mut rfc, &mut tables)?;
-    headers(&mut rfc, &mut tables)?;
-    registration(&mut rfc, &mut tables)?;
+    prefix_codes(rfc, &mut tables)?;
+    distances(rfc, &mut tables)?;
+    lengths(rfc, &mut tables)?;
+    block_counts(rfc, &mut tables)?;
+    context_maps(rfc, &mut tables)?;
+    headers(rfc, &mut tables)?;
+    registration(rfc, &mut tables)?;
     let mut contexts =
         Module::new("Brotli", "Contexts", "7932", "The context IDs of literals (RFC 7932 §7.1).");
-    self::contexts(&mut rfc, &mut contexts)?;
+    self::contexts(rfc, &mut contexts)?;
     let about = "The static dictionary (RFC 7932 §8, appendix A).";
     let mut dictionary = Module::new("Brotli", "Dictionary", "7932", about).import("Compression.Packed");
-    self::dictionary(&mut rfc, &mut dictionary)?;
+    self::dictionary(rfc, &mut dictionary)?;
     let about = "The transformations of the words of the static dictionary (RFC 7932 §8, appendix B).";
     let mut transforms = Module::new("Brotli", "Transforms", "7932", about);
-    self::transforms(&mut rfc, &mut transforms)?;
+    self::transforms(rfc, &mut transforms)?;
     let mut code = Module::new(
         "Brotli",
         "Code",
         "7932",
         "The code in C of RFC 7932 (§3.2, §7.3, §8, §11.1, appendix C).",
     );
-    self::code(&mut rfc, &mut code)?;
+    self::code(rfc, &mut code)?;
     let about = "The examples of RFC 7932 (§1.5, §2, §3, §7.3, §9.2).";
     let mut examples = Module::new("Brotli", "Examples", "7932", about).within("Examples");
-    self::examples(&mut rfc, &mut examples)?;
-    rfc.end()?;
+    self::examples(rfc, &mut examples)?;
+    left_out(rfc)?;
     out.extend([tables, contexts, dictionary, transforms, code, examples].map(Module::file));
     Ok(out)
+}
+
+/// "For the sake of completeness, we always include the whole text of the relevant parts of RFC 1951" (§1.2): these sentences are RFC
+/// 1951's in other words, and the library quotes them from there.
+pub fn shared(rfc: &mut Reading, deflate: &Reading) -> Result<()> {
+    let words = [
+        ("machines that store", "machines which store"),
+        ("most and least significant bit (lsb)", "most- and least-significant bit"),
+        ("most significant bit (msb)", "most-significant bit"),
+        ("most to least significant", "most- to least-significant"),
+        ("most significant", "most-significant"),
+        ("least significant", "least-significant"),
+        ("byte rather than bit oriented", "byte- rather than bit-oriented"),
+        ("block format below as", "block format in below, as"),
+        ("Therefore, we must specify", "We must therefore specify"),
+        ("other than prefix codes", "other than Huffman codes"),
+        ("Prefix codes are packed", "Huffman codes are packed"),
+        ("msb-to-lsb order and prefix codes", "MSB-to-LSB order and Huffman codes"),
+        ("relative lsb position", "relative LSB position"),
+        ("labeled 0 and 1, and in which", "labeled 0 and 1 and in which"),
+        ("The code for a symbol", "the code for a symbol"),
+        ("the compressed stream by walking", "an encoded input stream by walking"),
+        ("the next compressed data bit", "the next input bit"),
+        ("the canonical prefix code for", "the Huffman code for"),
+    ];
+    for (section, other, beginnings) in [
+        ("1.5", "1.5", &["Byte: 8 bits", "For this specification, a byte"][..]),
+        (
+            "1.5",
+            "3.1",
+            &[
+                "Bytes stored within",
+                "However, a byte considered",
+                "In the diagrams below",
+                "Within a computer",
+                "All multi-byte",
+            ],
+        ),
+        (
+            "1.5.1",
+            "3.1.1",
+            &[
+                "This document does not address",
+                "However, we describe",
+                "Therefore, we must specify",
+                "* Data elements are packed",
+                "* Data elements other than",
+                "* Prefix codes are packed",
+                "In other words, if one were",
+            ],
+        ),
+        (
+            "3.1",
+            "3.2.1",
+            &[
+                "Prefix coding represents",
+                "We define a prefix code",
+                "The code for a symbol",
+                "A parser can decode",
+            ],
+        ),
+        (
+            "3.2",
+            "3.2.2",
+            &[
+                "* All codes of a given",
+                "* Shorter codes",
+                "Given this rule",
+                "The following algorithm",
+                "The code lengths are initially",
+                "1) Count the number",
+                "Let bl_count[N]",
+            ],
+        ),
+    ] {
+        rfc.same(section, beginnings, (deflate, other), &words)?;
+    }
+    Ok(())
+}
+
+/// What the text says and the library does not.
+fn left_out(rfc: &mut Reading) -> Result<()> {
+    let all: &[(&str, &str, &[&str])] = &[
+        (
+            "1.1",
+            PURPOSE,
+            &[
+                "* compresses data with",
+                "* decompresses much faster",
+                "The data format defined by",
+                "* allow random access",
+                "* compress specialized data",
+            ],
+        ),
+        ("1.4", COMPRESSOR, &["A compliant compressor must"]),
+        ("1.5", REFERS, &["See below"]),
+        (
+            "2",
+            EXAMPLE,
+            &[
+                "Consider the following example:",
+                "The meta-block here has four",
+                "Here we separate out each",
+                "Each square-bracketed group",
+                "For the above example, the physical",
+                "where xBlockSwitch(t, n)",
+                "In this example, note that",
+                "It does not follow the last distance",
+                "For example, the prefix code to use",
+                "Similarly, the prefix code to use",
+                "The prefix code to use to decode IaC3",
+            ],
+        ),
+        ("3.1", INTRODUCES, &["For example:"]),
+        ("3.1", NAMES, &["Given an alphabet with known", "Such a prefix code is called"]),
+        ("3.1", REFERS, &["(See [HUFFMAN]", "Again, see [HUFFMAN]"]),
+        ("3.1", COMPRESSOR, &["This constraint complicates"]),
+        (
+            "3.2",
+            INTRODUCES,
+            &["After step 1, we have:", "Step 2 computes the following", "Step 3 produces the following"],
+        ),
+        ("3.3", INTRODUCES, &["The following table summarizes"]),
+        ("3.4", INTRODUCES, &["The format of the simple prefix code", "The (non-zero) code lengths"]),
+        ("3.5", INTRODUCES, &["The alphabet for code lengths", "We can now define the format"]),
+        (
+            "4",
+            INTRODUCES,
+            &["As described in Section 2", "In this section, we provide", "We will also use the following"],
+        ),
+        (
+            "5",
+            INTRODUCES,
+            &[
+                "As described in Section 2",
+                "This section provides the details",
+                "The symbols of the insert length",
+                "The symbols of the copy length",
+                "To convert an insert-and-copy length",
+            ],
+        ),
+        ("6", INTRODUCES, &["The symbols of the block count code"]),
+        ("7", INTRODUCES, &["As described in Section 2", "This section specifies how"]),
+        (
+            "7.1",
+            INTRODUCES,
+            &["There are four methods", "The lengths and the CRC-32", "Given p1 is the last"],
+        ),
+        ("7.3", INTRODUCES, &["We can now define the format"]),
+        (
+            "8",
+            INTRODUCES,
+            &[
+                "The number of static dictionary words for",
+                "DOFFSET and DICTSIZE are defined",
+                "The offset of a word within",
+                "Each word transformation has",
+                "The form of these elementary",
+            ],
+        ),
+        ("9.1", INTRODUCES, &["The stream header has only"]),
+        ("9.2", INTRODUCES, &["The format of the meta-block header is"]),
+        ("11.1", COMPRESSOR, &["In this section, we present", "Note that this simple algorithm"]),
+        (
+            "12",
+            COMPRESSOR,
+            &[
+                "Correspondingly, possible attacks",
+                "As described in Section 11.1",
+                "bytes is sufficient to hold",
+                "Therefore, compressor implementations",
+                "If their output buffer is full",
+                "The resource consumption of a compressor",
+                "If the system containing a compressor",
+                "A possible attack against a system that sends",
+                "An attacker who can repeatedly",
+                "To protect against this kind",
+            ],
+        ),
+        ("13", INTRODUCES, &["The \"HTTP Content Coding Registry\""]),
+        ("A", INTRODUCES, &["The number of words for each length"]),
+        ("B", CHECKED, &["In order to generate a length", "The byte sequences that represent"]),
+        ("C", OF_C, &["For the purpose of this specification"]),
+    ];
+    for (section, why, beginnings) in all {
+        rfc.skip(section, why, beginnings)?;
+    }
+    rfc.skip_section("1.2", AUDIENCE)?;
+    rfc.skip_section("9", INTRODUCES)?;
+    for section in ["11", "11.2", "11.3"] {
+        rfc.skip_section(section, COMPRESSOR)?;
+    }
+    rfc.skip_section("D", REFERS)
 }
 
 /// §3.3 to §3.5.
@@ -110,16 +303,22 @@ fn prefix_codes(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         if own.is_empty() {
             ensure!(row[1] == size, "the alphabet `{name}` has the size `{}`", row[1]);
         } else {
-            out.define(own, &format!("The size of the alphabet of {what} (§3.3)."), "Nat", number(&row[1])?);
+            let [again] =
+                rfc.numbers::<1>("3.3", &format!("For {name} codes, the alphabet size is {{n}}."))?;
+            ensure!(number(&row[1])? == again, "the alphabet of {what} has {} and {again} symbols", row[1]);
+            out.define(own, &format!("The size of the alphabet of {what} (§3.3)."), "Nat", again);
         }
     }
     let size = equations("size = 16 + NDIRECT + (48 << NPOSTFIX)", &[])?;
     out.put("\n/-- The size of the alphabet of distances: \"16 + NDIRECT + (48 << NPOSTFIX)\" (§3.3). -/\n");
     out.put(&function_of("distanceAlphabet", &["NPOSTFIX", "NDIRECT"], &size)?);
-    let [more] = rfc.numbers::<1>(
-        "6",
-        "distance block type codes is NBLTYPESL + {n}, NBLTYPESI + 2, and NBLTYPESD + 2",
-    )?;
+    let sizes = "From this it follows that the alphabet size of literal, insert-and-copy length, and distance block type codes is NBLTYPESL \
+                 + {n}, NBLTYPESI + {n}, and NBLTYPESD + {n}, respectively.";
+    let [more, commands, distances] = rfc.numbers::<3>("6", sizes)?;
+    ensure!(
+        more == commands && more == distances,
+        "the alphabets of block types have {more}, {commands} and {distances} more"
+    );
     out.define(
         "blockTypeSymbols",
         "How many symbols the alphabet of block types has besides one for each type (§3.3, §6).",
@@ -138,10 +337,13 @@ fn prefix_codes(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     ensure!(select == 1 && all == 4, "tree-select has {select} bits, for {all} symbols");
     let two = numbers(&rfc.says("3.4", "if NSYM = 2, both symbols have code length {ns}.")?[0])?;
     let three = numbers(
-        &rfc.says("3.4", "if NSYM = 3, the code lengths for the symbols are {ns} in the order they appear")?
-            [0],
+        &rfc.says(
+            "3.4",
+            "if NSYM = 3, the code lengths for the symbols are {ns} in the order they appear in the representation of the simple prefix \
+             code.",
+        )?[0],
     )?;
-    let four = "depend on the tree-select bit: {ns} (tree-select bit 0), or {ns} (tree-select bit 1).";
+    let four = "if NSYM = 4, the code lengths (in order of symbols decoded) depend on the tree-select bit: {ns} (tree-select bit 0), or {ns} (tree-select bit 1).";
     let four = rfc.says("3.4", four)?;
     rfc.says("3.4", "if NSYM = 1, the code length for the one symbol is zero")?;
     let four: Vec<Vec<u64>> = four.iter().map(|one| numbers(one)).collect::<Result<_>>()?;
@@ -159,7 +361,36 @@ fn prefix_codes(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     let about = "The \"variable-length code\" of the lengths in the code of code lengths, \"as it appears in the compressed data, where \
                  the bits are parsed from right to left\": each length with its bits, the first one first (§3.5).";
     out.define("codeLengthLengths", about, "List (Nat × List Nat)", patterns(&codes.rows)?);
-    let order = numbers(&rfc.says("3.5", "in the order: {ns}. If HSKIP is 2")?[0])?;
+    let bits_and_lengths = "The code lengths of code length symbols are between {n} and {n}, and they are represented with {n}..{n} bits \
+                            according to the variable-length code above.";
+    let own = rfc.numbers::<4>("3.5", bits_and_lengths)?;
+    let widths = codes.rows.iter().map(|row| row[1].len() as u64);
+    let (least, most) = (widths.clone().min().unwrap_or(0), widths.max().unwrap_or(0));
+    ensure!(
+        own == [0, codes.rows.len() as u64 - 1, least, most],
+        "the lengths {own:?} are not those of the table"
+    );
+    out.define("longestLengthCode", "The longest code of a code length (§3.5).", "Nat", own[1]);
+    let order = "Code lengths for symbols in the code length alphabet given just above, in the order: {ns}.";
+    let order = numbers(&rfc.says("3.5", order)?[0])?;
+    // What HSKIP leaves out is the beginning of the order.
+    let [two, one, second, next] = rfc.numbers::<4>(
+        "3.5",
+        "If HSKIP is {n}, then the code lengths for symbols {n} and {n} are zero, and the first code length is for symbol {n}.",
+    )?;
+    let [three, more, last] = rfc.numbers::<3>(
+        "3.5",
+        "If HSKIP is {n}, then the code length for symbol {n} is also zero, and the first code length is for symbol {n}.",
+    )?;
+    ensure!(
+        (two, three) == (2, 3) && order[..4] == [one, second, next, last] && more == next,
+        "HSKIP leaves out others"
+    );
+    let [skip, ..] = rfc.numbers::<4>(
+        "3.5",
+        "{n} bits: HSKIP, the number of skipped code lengths, can have values of {n}, {n}, or {n}.",
+    )?;
+    ensure!(skip == kind, "HSKIP has {skip} bits, and what tells the kinds apart {kind}");
     let mut sorted = order.clone();
     sorted.sort_unstable();
     ensure!(sorted == (0..=17).collect::<Vec<u64>>(), "the order has not each of the 18 code lengths once");
@@ -171,7 +402,7 @@ fn prefix_codes(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     );
     let [space] = rfc.numbers::<1>(
         "3.5",
-        "the sum of (32 >> code length) over all the non-zero code lengths must equal to {n}",
+        "In this case, the sum of (32 >> code length) over all the non-zero code lengths must equal to {n}.",
     )?;
     out.define(
         "codeLengthSpace",
@@ -180,7 +411,11 @@ fn prefix_codes(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         space,
     );
     let [space] =
-        rfc.numbers::<1>("3.5", "those encoded using repeat code(s) of 16, must be equal to {n}.")?;
+        rfc.numbers::<1>(
+            "3.5",
+            "The sum of (32768 >> code length) over all the non-zero code lengths in the alphabet, including those encoded using repeat \
+             code(s) of 16, must be equal to {n}.",
+        )?;
     out.define(
         "codeSpace",
         "What a code has to use up: \"The sum of (32768 >> code length)\" (§3.5).",
@@ -193,14 +428,15 @@ fn prefix_codes(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         "the code lengths are others"
     );
     out.define("mostCodeLength", "The longest code (§3.5).", "Nat", last);
-    let first = "{n}: Copy the previous non-zero code length {n}..{n} times. The next {n} bits indicate repeat length";
-    let second =
-        "{n}: Repeat a code length of 0 for {n}..{n} times. The next {n} bits indicate repeat length";
+    let first = "{n}: Copy the previous non-zero code length {n}..{n} times. The next {n} bits indicate repeat length ({n} = {n}, ... , {n} = {n})";
+    let second = "{n}: Repeat a code length of 0 for {n}..{n} times. The next {n} bits indicate repeat length ({n} = {n}, ... , {n} = {n})";
     let mut repeats = Vec::new();
     for (i, sentence) in [first, second].into_iter().enumerate() {
-        let [code, least, most, bits] = rfc.numbers::<4>("3.5", sentence)?;
+        let [code, least, most, bits, zero, of_zero, all, of_all] = rfc.numbers::<8>("3.5", sentence)?;
         ensure!(
-            code == last + 1 + i as u64 && most == least + (1 << bits) - 1,
+            code == last + 1 + i as u64
+                && most == least + (1 << bits) - 1
+                && (zero, of_zero, all, of_all) == (0, least, (1 << bits) - 1, most),
             "the code {code} is another one"
         );
         repeats.push([least, bits]);
@@ -208,15 +444,15 @@ fn prefix_codes(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     let about = "The symbols of the code of code lengths after those of the lengths, which repeat one: how often at least, and how many \
                  bits say how much more often (§3.5).";
     out.define("repeats", about, "Array (Nat × Nat)", format!("#{}", list(&tuples(&repeats), 4)));
-    let sixteen = "repeat count = ({n} * (repeat count - {n})) + (3..6 on the next 2 bits)";
-    let seventeen = "repeat count = ({n} * (repeat count - {n})) + (3..10 on the next 3 bits)";
+    let sixteen = "A repeated code length code of 16 modifies the repeat count of the previous one as follows: repeat count = ({n} * (repeat count - {n})) + (3..6 on the next 2 bits)";
+    let seventeen = "A repeated code length code of 17 modifies the repeat count of the previous one as follows: repeat count = ({n} * (repeat count - {n})) + (3..10 on the next 3 bits)";
     let again = [rfc.numbers::<2>("3.5", sixteen)?, rfc.numbers::<2>("3.5", seventeen)?];
     let about = "What \"modifies the repeat count of the previous one\" when such a symbol comes again: \"repeat count = (4 * (repeat \
                  count - 2))\" and so on, and what it adds (§3.5).";
     out.define("repeatsAgain", about, "Array (Nat × Nat)", format!("#{}", list(&tuples(&again), 4)));
     let [first] = rfc.numbers::<1>(
         "3.5",
-        "all previous code lengths are zero, a code length of {n} is repeated 3..6 times.",
+        "If this is the first code length, or all previous code lengths are zero, a code length of {n} is repeated 3..6 times.",
     )?;
     out.define(
         "firstCodeLength",
@@ -238,6 +474,14 @@ fn patterns(rows: &[Vec<String>]) -> Result<String> {
 
 /// §4.
 fn distances(rfc: &mut Reading, out: &mut Module) -> Result<()> {
+    rfc.says(
+        "4",
+        "The first {n} distance symbols are special symbols that reference past distances as follows:",
+    )
+    .and_then(|own| {
+        ensure!(own == ["16"], "{own:?} special symbols");
+        Ok(())
+    })?;
     // What each special symbol stands for: one of the last four distances, and how much more or less.
     let names =
         ["last distance", "second-to-last distance", "third-to-last distance", "fourth-to-last distance"];
@@ -263,8 +507,9 @@ fn distances(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     let about = "The \"special symbols that reference past distances\": which one, 0 for the last and 1 for the second-to-last, and how \
                  much more it is (§4).";
     out.define("specialDistances", about, "Array (Nat × Int)", format!("#{}", list(&special, 8)));
-    let first = "is initialized by the values {ns}, and {n} (i.e., the fourth-to-last is set to {n}, the third-to-last to {n}, the \
-                 second-to-last to {n}, and the last distance to {n})";
+    let first = "The ring buffer of the four last distances is initialized by the values {ns}, and {n} (i.e., the fourth-to-last is set to {n}, the third-to-last to {n}, the \
+                 second-to-last to {n}, and the last distance to {n}) at the beginning of the *stream* (as opposed to the beginning of the \
+                 meta-block), and it is not reset at meta-block boundaries.";
     let values = rfc.says("4", first)?;
     let mut ring = numbers(&values[0])?;
     ring.push(number(&values[1])?);
@@ -276,9 +521,11 @@ fn distances(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     let mask = equations(&rfc.paragraph("4", "POSTFIX_MASK =")?.text(), &[])?;
     let count = equations(&rfc.paragraph("4", "ndistbits =")?.text(), &[])?;
     let distance = equations(&rfc.paragraph("4", "hcode =")?.text(), &[])?;
-    out.put("\n/-- \"ndistbits = 1 + ((dcode - NDIRECT - 16) >> (NPOSTFIX + 1))\" (§4). -/\n");
+    let about = rfc.quote("4", &["Distance symbols 16 + NDIRECT and greater"])?;
+    out.put(&format!("\n/-- {} -/\n", wrapped(&format!("{about}."))));
     out.put(&function_of("ndistbits", &["NPOSTFIX", "NDIRECT", "dcode"], &count)?);
-    out.put("\n/-- The backward distance of the \"distance symbol \"dcode\" (>= 16 + NDIRECT), and extra bits \"dextra\"\" (§4). -/\n");
+    let about = rfc.quote("4", &["Given a distance symbol \"dcode\""])?;
+    out.put(&format!("\n/-- {} -/\n", wrapped(&format!("{about}."))));
     let all: Vec<_> = mask.into_iter().chain(count).chain(distance).collect();
     out.put(&function_of("distance", &["NPOSTFIX", "NDIRECT", "dcode", "dextra"], &all)?);
     Ok(())
@@ -327,7 +574,11 @@ fn lengths(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     let about = "The table of §5 by its cells of 64 values: the first insert length code and the first copy length code of each.";
     out.define("cells", about, "Array (Nat × Nat)", format!("#{}", list(&tuples(&cells), 11)));
     let [first, last] = rfc
-        .numbers::<2>("5", "If the insert-and-copy length code is between {n} and {n}, the distance code")?;
+        .numbers::<2>(
+            "5",
+            "If the insert-and-copy length code is between {n} and {n}, the distance code of the command is set to zero (the last distance \
+             reused).",
+        )?;
     ensure!(
         first == 0 && implicit == Some(last + 1),
         "{last} is not the last code with an implicit distance"
@@ -336,13 +587,13 @@ fn lengths(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     out.define("implicitDistances", about, "Nat", last + 1);
     let [low, high] = rfc.numbers::<2>(
         "5",
-        "The copy length code within its range is determined by bits {n}..{n} (counted from the lsb)",
+        "The copy length code within its range is determined by bits {n}..{n} (counted from the lsb) of the insert-and-copy length code.",
     )?;
     let of = "The copy length code within its range (§5).";
     out.define("copyCode", of, "Field", field(low, high));
     let [low, high] = rfc.numbers::<2>(
         "5",
-        "The insert length code within its range is determined by bits {n}..{n} (counted from the lsb)",
+        "The insert length code within its range is determined by bits {n}..{n} (counted from the lsb) of the insert-and-copy length code.",
     )?;
     out.define("insertCode", "The insert length code within its range (§5).", "Field", field(low, high));
     Ok(())
@@ -365,6 +616,18 @@ fn context_maps(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         (literals, distances) == (64, 4),
         "the maps have {literals} and {distances} values for a block type"
     );
+    let [again, distances_again] = rfc.numbers::<2>(
+        "7.3",
+        "The size of the context map is {n} * NBLTYPESL for literals, and {n} * NBLTYPESD for distances.",
+    )?;
+    let index = "The index of the prefix code for encoding a literal or distance code with block type, BTYPE_x, and context ID, CIDx, is: \
+                 index of literal prefix code = CMAPL[{n} * BTYPE_L + CIDL] index of distance prefix code = CMAPD[{n} * BTYPE_D + CIDD]";
+    ensure!(
+        [again, distances_again] == [literals, distances]
+            && rfc.numbers::<2>("7.3", index)? == [literals, distances],
+        "the maps have other sizes elsewhere"
+    );
+    run_lengths(rfc, out)?;
     out.define(
         "literalContexts",
         "How many context IDs literals have: CMAPL has 64 * NBLTYPESL values (§7.3).",
@@ -376,6 +639,33 @@ fn context_maps(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         "How many context IDs distances have: CMAPD has 4 * NBLTYPESD values (§7.3).",
         "Nat",
         distances,
+    );
+    Ok(())
+}
+
+/// The code of RLEMAX, and the symbols of the code of a context map (§7.3).
+fn run_lengths(rfc: &mut Reading, out: &mut Module) -> Result<()> {
+    let sentence = "{n}..{n} bits: RLEMAX, 0 is encoded with one 0 bit, and values {n}..{n} are encoded with bit pattern {w} (so";
+    let values = rfc.says("7.3", sentence)?;
+    let own: Vec<u64> = values[..4].iter().map(|value| number(value)).collect::<Result<_>>()?;
+    let bits = values[4]
+        .strip_suffix('1')
+        .filter(|more| more.chars().all(|c| c == 'x'))
+        .context("another bit pattern")?
+        .len() as u64;
+    ensure!(own == [1, bits + 1, 1, 1 << bits], "the code of RLEMAX has {own:?} and {bits} bits");
+    out.define(
+        "runBits",
+        "How many bits RLEMAX has after the first one, when it is not 0 (§7.3).",
+        "Nat",
+        bits,
+    );
+    let symbols = "0: value zero 1: repeat a zero {n} to {n} times, read {n} bit for repeat length 2: repeat a zero {n} to {n} times, read {n} \
+                   bits for repeat length ... RLEMAX: repeat a zero (1 << RLEMAX) to (1 << (RLEMAX+1))-1 times, read RLEMAX bits for \
+                   repeat length RLEMAX + 1: value 1 ... RLEMAX + NTREES - 1: value NTREES - 1";
+    ensure!(
+        rfc.numbers::<6>("7.3", symbols)? == [2, 3, 1, 4, 7, 2],
+        "the symbols 1 and 2 are not like the others"
     );
     Ok(())
 }
@@ -435,7 +725,10 @@ fn numbers_after(text: &str, name: &str) -> Result<Vec<u64>> {
 fn dictionary(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     let bits = numbers_after(&rfc.paragraph("A", "NDBITS :=")?.text(), "NDBITS")?;
     let bytes = hexadecimal(rfc)?;
-    let values = rfc.says("A", "the length is {w} bytes and the CRC-32 of the byte sequence is {n}.")?;
+    let values = rfc.says(
+        "A",
+        "The hexadecimal form of the DICT array is the following, where the length is {n} bytes and the CRC-32 of the byte sequence is {n}.",
+    )?;
     let (length, check) = (number(&values[0])?, number(&values[1])?);
     hold("the dictionary", &bytes, length, check)?;
     // NWORDS, DOFFSET and DICTSIZE: where the words of each length are.
@@ -452,6 +745,9 @@ fn dictionary(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         offsets.push(offsets[length] + if (length as u64) < least { 0 } else { length << bits });
     }
     ensure!(bits.len() == 25 && offsets[25] == bytes.len(), "NDBITS is not that of the dictionary");
+    let parts = "The static dictionary has three parts: * DICT[0..DICTSIZE], an array of bytes * DOFFSET[0..{n}], an array of byte-offset \
+                 values for each length * NDBITS[0..{n}], an array of bit-depth values for each length";
+    ensure!(rfc.numbers::<2>("8", parts)? == [24, 24], "the longest word is another one");
     let word = "word_id = distance - (max allowed distance + 1) index = word_id % NWORDS[length] base_word = \
                 DICT[offset(length, index)..offset(length, index+1)-1] transform_id = word_id >> NDBITS[length]";
     rfc.says("8", word)?;
@@ -517,6 +813,32 @@ fn transforms(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         rfc.numbers::<2>("B", "The length of that sequence is {n} bytes, and the CRC-32 is {n}.")?;
     hold("the list of transformations", &sequence, length, check)?;
     let [count] = rfc.numbers::<1>("8", "Each static dictionary word has {n} different forms")?;
+    // How much longer a word can be, and the room that this says.
+    let [more] = rfc.numbers::<1>(
+        "8",
+        "The maximum number of additional bytes that a transform may add to a base word is {n}.",
+    )?;
+    let [longest, room] = rfc.numbers::<2>(
+        "8",
+        "Since the largest base word is {n} bytes long, a buffer of {n} bytes is sufficient to store any transformed words (counting a \
+         terminating zero byte).",
+    )?;
+    let own = found.iter().map(|t| t.prefix.len() + t.suffix.len()).max().unwrap_or(0) as u64;
+    ensure!(
+        own == more && longest == 24 && room == longest + more + 1,
+        "a transformation adds {own} bytes at most, and not {more}"
+    );
+    ensure!(!found.iter().any(|t| ELEMENTARY[t.elementary] == "OmitFirst8"), "OmitFirst8 is used");
+    rfc.says(
+        "8",
+        "Note that the OmitFirst8 elementary transform is not used in the list of transformations.",
+    )?;
+    let all = "Each T_i is one of the following {n} elementary transforms: Identity, FermentFirst, FermentAll, OmitFirst1, ..., OmitFirst9, \
+               OmitLast1, ..., OmitLast9";
+    ensure!(
+        rfc.numbers::<1>("8", all)? == [ELEMENTARY.len() as u64],
+        "another number of elementary transformations"
+    );
     let [last] = rfc.numbers::<1>(
         "8",
         "If transform_id is greater than {n}, or the length is smaller than 4 or greater than 24",
@@ -547,11 +869,18 @@ fn transforms(rfc: &mut Reading, out: &mut Module) -> Result<()> {
 
     let shown =
         |t: &Transform| format!("({}, {}, {})", list(&t.prefix, 24), t.elementary, list(&t.suffix, 24));
+    let written = rfc.quote("8", &["Appendix B contains the list", "The strings in Appendix B"])?;
+    let again = rfc.quote("B", &["The string literals are in C format"])?;
     let about = "Each transformation: its prefix, the elementary one, and its suffix. \"The value for the transforms are 0 for Identity, 1 \
                  for FermentFirst, 2 for FermentAll, 3 to 11 for OmitFirst1 to OmitFirst9, and 12 to 20 for OmitLast1 to OmitLast9\" \
                  (appendix B).";
     let all: Vec<String> = found.iter().map(shown).collect();
-    out.define("transforms", about, "Array (List UInt8 × Nat × List UInt8)", format!("#{}", list(&all, 1)));
+    out.define(
+        "transforms",
+        &format!("{about} {written}. {again}."),
+        "Array (List UInt8 × Nat × List UInt8)",
+        format!("#{}", list(&all, 1)),
+    );
     Ok(())
 }
 
@@ -579,6 +908,14 @@ fn headers(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     out.put("\n/-- \"window size = (1 << WBITS) - 16\" (§9.1). -/\n");
     out.put(&function_of("windowSize", &["WBITS"], &size)?);
 
+    let widths: Vec<u64> = windows.rows.iter().map(|row| row[1].len() as u64).collect();
+    let own = rfc.numbers::<2>("9.1", "{n}..{n} bits: WBITS,")?;
+    ensure!(
+        widths.iter().min() == Some(&own[0]) && widths.iter().max() == Some(&own[1]),
+        "WBITS has {own:?} bits"
+    );
+    widths_of_fields(rfc, out)?;
+
     let nibbles = rfc.columns("9.2", &head)?;
     let about = "The \"fixed-length code\" of MNIBBLES by the number in its two bits (§9.2).";
     let mut found: Vec<(u64, u64)> = Vec::new();
@@ -604,9 +941,71 @@ fn headers(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         rows.push(format!("({first}, {more}, {})", bits_from_right(own)?));
     }
     ensure!(next == 257, "the last number is {}", next - 1);
+    let widths: Vec<u64> = counts.rows.iter().map(|row| row[1].len() as u64).collect();
+    for name in ["NBLTYPESL", "NBLTYPESI", "NBLTYPESD", "NTREESL", "NTREESD"] {
+        let own = rfc.numbers::<2>("9.2", &format!("{{n}}..{{n}} bits: {name}, number of"))?;
+        ensure!(
+            widths.iter().min() == Some(&own[0]) && widths.iter().max() == Some(&own[1]),
+            "{name} has {own:?} bits"
+        );
+    }
     let about = "The \"variable-length code\" of the numbers of block types and prefix trees: the first number of each row, how many bits \
                  say how much more, and the bits before them, the first one first (§9.2).";
     out.define("counts", about, "List (Nat × Nat × List Nat)", list(&rows, 3));
+    Ok(())
+}
+
+/// How many bits the fields of a meta-block's header have (§9.2).
+fn widths_of_fields(rfc: &mut Reading, out: &mut Module) -> Result<()> {
+    for name in ["ISLAST,", "ISLASTEMPTY,", "reserved,", "ISUNCOMPRESSED,"] {
+        ensure!(rfc.numbers::<1>("9.2", &format!("{{n}} bit: {name}"))? == [1], "{name} has not one bit");
+    }
+    for (own, name, sentence) in [
+        ("MNIBBLES", "MNIBBLES", "{n} bits: MNIBBLES, number of nibbles"),
+        ("MSKIPBYTES", "MSKIPBYTES", "{n} bits: MSKIPBYTES, number of bytes"),
+        ("NPOSTFIX", "NPOSTFIX", "{n} bits: NPOSTFIX, parameter"),
+        (
+            "NDIRECT",
+            "NDIRECT without what NPOSTFIX adds to it",
+            "{n} bits: four most significant bits of NDIRECT,",
+        ),
+        (
+            "CMODE",
+            "the context mode of a literal block type",
+            "NBLTYPESL * {n} bits: context mode for each literal block type",
+        ),
+    ] {
+        let [bits] = rfc.numbers::<1>("9.2", sentence)?;
+        out.define(own, &format!("How many bits this field has: {name} (§9.2)."), "Nat", bits);
+    }
+    // A length less one, in so many bits for each nibble or byte. The last of them is not 0 if there are more than so many.
+    for (own, what, sentence, more) in [
+        (
+            "MLEN",
+            "MLEN, by nibbles",
+            "MNIBBLES * {n} bits: MLEN - {n},",
+            "(if MNIBBLES is greater than {n}, and the last nibble is all zeros,",
+        ),
+        (
+            "MSKIPLEN",
+            "MSKIPLEN, by bytes",
+            "MSKIPBYTES * {n} bits: MSKIPLEN - {n},",
+            "(if MSKIPBYTES is greater than {n}, and the last byte is all zeros,",
+        ),
+    ] {
+        let [bits, less] = rfc.numbers::<2>("9.2", sentence)?;
+        let [least] = rfc.numbers::<1>("9.2", more)?;
+        ensure!(less == 1, "{own} is {less} less");
+        let about = format!(
+            "{what}: how many bits each has, and how many there can be without a look at the last one (§9.2)."
+        );
+        out.define(own, &about, "Nat × Nat", format!("({bits}, {least})"));
+    }
+    // What the parameters of distances can be (§4) follows from their bits.
+    let ranges = "To convert a distance code and associated extra bits to a backward distance, we need the sequence of past distances and two \
+                  additional parameters: the number of \"postfix bits\", denoted by NPOSTFIX ({n}..{n}), and the number of direct distance codes, denoted by NDIRECT \
+                  ({n}..{n}).";
+    ensure!(rfc.numbers::<4>("4", ranges)? == [0, 3, 0, 15 << 3], "NPOSTFIX and NDIRECT have other ranges");
     Ok(())
 }
 
@@ -658,7 +1057,7 @@ fn examples(rfc: &mut Reading, out: &mut Module) -> Result<()> {
         stored,
     );
     // §1.5.1: "3-bit integer value 6, 4-bit integer value 2, prefix code 110, prefix code 10, 12-bit integer value 3628".
-    let sentence = "sequence of {n} bytes: {n}-bit integer value {n}, {n}-bit integer value {n}, prefix code {w}, prefix code {w}, \
+    let sentence = "As an example, consider packing the following data elements into a sequence of {n} bytes: {n}-bit integer value {n}, {n}-bit integer value {n}, prefix code {w}, prefix code {w}, \
                     {n}-bit integer value {n}.";
     let values = rfc.says("1.5.1", sentence)?;
     let drawn = rfc.bits("1.5.1")?;
@@ -693,7 +1092,8 @@ fn examples(rfc: &mut Reading, out: &mut Module) -> Result<()> {
 
     layout::example(rfc, out)?;
     // §3.4: "for the alphabet of literal bytes, ALPHABET_BITS is 8".
-    let [bits] = rfc.numbers::<1>("3.4", "for the alphabet of literal bytes, ALPHABET_BITS is {n}.")?;
+    let [bits] =
+        rfc.numbers::<1>("3.4", "For example, for the alphabet of literal bytes, ALPHABET_BITS is {n}.")?;
     out.define("literalBits", "ALPHABET_BITS \"for the alphabet of literal bytes\" (§3.4).", "Nat", bits);
     repeated_lengths(rfc, "3.5", " * ({n} - {n}) + {n})")?.put(out, "3.5");
     // §7.3 and §9.2: codes "as it appears in the compressed data, where the bits are parsed from right to left".

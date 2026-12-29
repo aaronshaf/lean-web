@@ -6,29 +6,40 @@ import Compression.Zstd.Sequences
 
 namespace Compression.Zstd
 
-/-- What is known before a frame. "Dictionaries are not included in the compressed content but rather are provided out of band. That is,
-the Dictionary_ID identifies which should be used, but this specification does not describe the mechanism by which the dictionary is
-obtained prior to use during compression or decompression" (§5). -/
+/-- What is known before a frame. "Dictionaries are not included in the compressed content but rather are provided out of band.
+That is, the Dictionary_ID identifies which should be used, but this specification does not describe the mechanism by which the
+dictionary is obtained prior to use during compression or decompression. A dictionary has a size, defined either by a buffer limit
+or a file size" (§5) -/
 structure Dictionary where
-  /-- Dictionary_ID, which "can be any value, except 0 (which means no Dictionary_ID)". -/
+  /-- "Dictionary_ID can be any value, except 0 (which means no Dictionary_ID). It is used by decoders to check if they use the
+  correct dictionary" (§5) -/
   id : Nat := 0
-  /-- "These tables populate the Repeat Stats literals mode and Repeat distribution mode for sequence decoding. It is finally
-  followed by 3 offset values, populating repeat offsets (instead of using {1,4,8})". -/
+  /-- "These tables populate the Repeat Stats literals mode and Repeat distribution mode for sequence decoding." "It is finally
+  followed by 3 offset values, populating repeat offsets (instead of using {1,4,8})" (§5). -/
   entropy : Entropy := {}
-  /-- "The content acts as a "past" in front of data to be compressed or decompressed". -/
+  /-- "Content: The rest of the dictionary is its content. The content acts as a "past" in front of data to be compressed or
+  decompressed, so it can be referenced in sequence commands" (§5) -/
   content : ByteArray := .empty
 
 /-- No dictionary. -/
 def Dictionary.none : Dictionary := {}
 
-/-- "Zstandard is compatible with "raw content" dictionaries, free of any format restriction, except that they must be at least
-8 bytes. These dictionaries function as if they were just the content part of a formatted dictionary." -/
+/-- "Zstandard is compatible with "raw content" dictionaries, free of any format restriction, except that they must be at least 8
+bytes. These dictionaries function as if they were just the content part of a formatted dictionary" (§5) -/
 def Dictionary.raw (content : ByteArray) (rules : Rules := .standard) : Except Error Dictionary :=
   if ¬ rules.anyDictionary ∧ content.size < Gen.Zstd.leastRawDictionary then .error .dictionaryFormat else .ok { content }
 
-/-- Whether an identifier is one of those "reserved for use only with dictionaries that have been registered with IANA" (§3.1.1.1.3, §5).
-There is no such registry: "At present, there are no such dictionaries published for public use" (§7.4). A decoder does the same with all
-identifiers that it does not know (`Error.dictionary`), and so this is only for those who write frames. -/
+/-- Whether an identifier is a reserved one. "Within private environments, any dictionary ID can be used. However, for frames and
+dictionaries distributed in public space, Dictionary_ID must be attributed carefully. The following ranges are reserved for use
+only with dictionaries that have been registered with IANA (see Section 7.4):" "Any other value for Dictionary_ID can be used by
+private arrangement between participants" (§3.1.1.1.3) "If the frame is going to be distributed in a private environment, any
+Dictionary_ID can be used. However, for public distribution of compressed frames, the following ranges are reserved and shall not
+be used" (§5) "Work in progress includes development of dictionaries that will optimize compression and decompression of
+particular types of data. Specification of such dictionaries for public use will necessitate registration of a code point from the
+reserved range described in Section 3.1.1.1.3 and its association with a specific dictionary. At present, there are no such
+dictionaries published for public use, so this document has made no immediate request of IANA to create such a registry" (§7.4):
+there is no registry. A decoder does the same with all identifiers that it does not know (`Error.dictionary`), and so this is only
+for those who write frames. -/
 def isReservedId (id : Nat) : Bool := id < Gen.Zstd.reservedBelow || Gen.Zstd.reservedFrom ≤ id
 
 /-- "Each repeat offset must have a value less than the dictionary size", which erratum 9266, held for a next version of the
@@ -45,9 +56,11 @@ def dictionaryTable (rules : Rules) (symbols mostLog : Nat) (bytes : ByteArray) 
   | .ok found => .ok found
   | .error _ => .error .dictionaryFormat
 
-/-- What some bytes are as a dictionary, when nothing says of which kind they are: one with the "Magic_Number: 4 bytes ID, value
-0xEC30A437, little-endian format", or raw content. "Entropy_Tables: […] They are stored in the following order: Huffman table
-for literals, FSE table for offsets, FSE table for match lengths, and FSE table for literals lengths." -/
+/-- What some bytes are as a dictionary, when nothing says of which kind they are: one of raw content, or "However, dictionaries
+created by "zstd --train" in the reference implementation follow a specific format, described here" with "Magic_Number: 4 bytes
+ID, value 0xEC30A437, little-endian format" and "Entropy_Tables: Follow the same format as the tables in compressed blocks." "They
+are stored in the following order: Huffman table for literals, FSE table for offsets, FSE table for match lengths, and FSE table
+for literals lengths" (§5). -/
 def Dictionary.of (bytes : ByteArray) (rules : Rules := .standard) : Except Error Dictionary := do
   if bytes.size < 8 || little bytes 0 4 ≠ Gen.Zstd.dictionaryMagic then return ← Dictionary.raw bytes rules
   -- "Dictionary_ID can be any value, except 0 (which means no Dictionary_ID)."

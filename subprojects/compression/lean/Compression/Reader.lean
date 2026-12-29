@@ -1,18 +1,30 @@
 /-!
 # Reading bits
 
-"Byte: 8 bits stored or transmitted as a unit (same as an octet). For this specification, a byte is exactly 8 bits, even on machines
-which store a character on a number of bits different from eight" (RFC 1951 §1.5; RFC 1950 §1.5, RFC 1952 §1.5 and RFC 7932 §1.5 say
-the same in other words), and a "String: a sequence of arbitrary bytes" is a `ByteArray`.
+"byte: 8 bits stored or transmitted as a unit (same as an octet). (For this specification, a byte is exactly 8 bits, even on
+machines which store a character on a number of bits different from 8.)" (RFC 1950 §1.5, RFC 1952 §1.5). "Byte: 8 bits stored or
+transmitted as a unit (same as an octet). For this specification, a byte is exactly 8 bits, even on machines which store a
+character on a number of bits different from eight." "String: a sequence of arbitrary bytes" (RFC 1951 §1.5): they are `UInt8` and
+`ByteArray`. "Bytes stored within a computer do not have a "bit order", since they are always treated as a unit. However, a byte
+considered as an integer between 0 and 255 does have a most- and least-significant bit, and since we write numbers with the
+most-significant digit on the left, we also write bytes with the most-significant bit on the left" (RFC 1950 §2.1, RFC 1951 §3.1,
+RFC 1952 §2.1).
 
-A compressed stream is "a sequence of data elements of various bit lengths, not a sequence of bytes. We must therefore specify how to
-pack these data elements into bytes to form the final compressed byte sequence": "Data elements are packed into bytes in order of
-increasing bit number within the byte, i.e., starting with the least-significant bit of the byte" (RFC 1951 §3.1.1). "Therefore, we must
-specify how to pack these data elements into bytes to form the final compressed byte sequence" (RFC 7932 §1.5.1), which is the same way,
-and so is that of GIF89a, appendix F. A position in a stream is a number of bits.
+"This document does not address the issue of the order in which bits of a byte are transmitted on a bit-sequential medium", "since
+the final data format described here is byte- rather than bit-oriented" (RFC 1951 §3.1.1), or "since the data format described
+here is byte- rather than bit-oriented" (RFC 1952 §2.1). "However, we describe the compressed block format in below, as a sequence
+of data elements of various bit lengths, not a sequence of bytes. We must therefore specify how to pack these data elements into
+bytes to form the final compressed byte sequence:" "Data elements are packed into bytes in order of increasing bit number within
+the byte, i.e., starting with the least-significant bit of the byte. Data elements other than Huffman codes are packed starting
+with the least-significant bit of the data element. Huffman codes are packed starting with the most-significant bit of the code.
+In other words, if one were to print out the compressed data as a sequence of bytes, starting with the first byte at the *right*
+margin and proceeding to the *left*, with the most-significant bit of each byte on the left as usual, one would be able to parse
+the result from right to left, with fixed-width elements in the correct MSB-to-LSB order and Huffman codes in bit-reversed order
+(i.e., with the first bit of the code in the relative LSB position)" (RFC 1951 §3.1.1). RFC 7932 §1.5.1 has the same way, and so
+has appendix F of GIF89a. A position in a stream is a number of bits.
 
-A reader takes an element from a position on. It says where it got to, or that the input ends before the element does, or what is wrong
-with the element.
+A reader takes an element from a position on. It says where it got to, or that the input ends before the element does, or what is
+wrong with the element.
 -/
 
 namespace Compression
@@ -21,7 +33,9 @@ namespace Compression
 def bit (data : ByteArray) (pos : Nat) : Bool :=
   if h : pos / 8 < data.size then (data[pos / 8] >>> (pos % 8).toUInt8) &&& 1 == 1 else false
 
-/-- The number in `count` bytes from the byte `i` on, "with the least-significant byte first" (RFC 1951 §3.1). -/
+/-- The number in `count` bytes from the byte `i` on. "Within a computer, a number may occupy multiple bytes. All multi-byte
+numbers in the format described here are stored with the least-significant byte first (at the lower memory address)" (RFC 1951
+§3.1, RFC 1952 §2.1). -/
 def bytesFrom (data : ByteArray) (i : Nat) : (count : Nat) → Nat
   | 0 => 0
   | count + 1 => data[i]!.toNat + 256 * bytesFrom data (i + 1) count
@@ -58,8 +72,8 @@ instance : Monad (Reader ε) where
 /-- There is something wrong here. -/
 @[inline] def fail (e : ε) : Reader ε α := fun _ _ => .error e
 
-/-- The number in `n` bits: "Data elements other than Huffman codes are packed starting with the least-significant bit of the
-data element" (RFC 1951 §3.1.1). -/
+/-- The number in `n` bits: "Data elements other than Huffman codes are packed starting with the least-significant bit of the data
+element" (RFC 1951 §3.1.1). "These are referred to here as "integer values" and are considered unsigned" (RFC 7932 §1.5.1). -/
 def number (n : Nat) : Reader ε Nat := fun data pos =>
   if pos + n ≤ 8 * data.size then
     .ok ((bytesFrom data (pos / 8) ((pos % 8 + n + 7) / 8) >>> (pos % 8)) &&& (1 <<< n - 1)) (pos + n)
@@ -91,7 +105,9 @@ def skip (n : Nat) : Reader ε Unit := fun data pos => if pos + n ≤ 8 * data.s
 def bytes (count : Nat) : Reader ε ByteArray := fun data pos =>
   if pos + 8 * count ≤ 8 * data.size then .ok (data.extract (pos / 8) (pos / 8 + count)) (pos + 8 * count) else .needsInput
 
-/-- The number in `count` bytes "with the MOST-significant byte first" (RFC 1950 §2.1), after the ones that `value` has. -/
+/-- The number in `count` bytes after the ones that `value` has. "Within a computer, a number may occupy multiple bytes. All
+multi-byte numbers in the format described here are stored with the MOST-significant byte first (at the lower memory address)"
+(RFC 1950 §2.1). -/
 def bigEndian : (count : Nat) → (value : Nat) → Reader ε Nat
   | 0, value => pure value
   | count + 1, value => do bigEndian count (256 * value + (← number 8))

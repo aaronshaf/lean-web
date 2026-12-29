@@ -8,6 +8,7 @@ use rfc_text::reading::Reading;
 
 use crate::lean::{Module, field};
 use crate::ranges::conventions;
+use crate::reasons::*;
 
 /// The names of the values of FLEVEL here, and what the text says of each.
 const LEVELS: [(&str, &str); 4] = [
@@ -18,8 +19,7 @@ const LEVELS: [(&str, &str); 4] = [
 ];
 
 /// The Lean files, by their names in the directory.
-pub fn files(text: &str) -> Result<Vec<(String, String)>> {
-    let mut rfc = Reading::new(text);
+pub fn files(rfc: &mut Reading) -> Result<Vec<(String, String)>> {
     let mut out =
         Module::new("Zlib", "Format", "1950", "The bytes and bits of a zlib stream (RFC 1950 §2.2).");
     out = out.import("Compression.Fields");
@@ -33,25 +33,47 @@ pub fn files(text: &str) -> Result<Vec<(String, String)>> {
     let last = rfc.bytes("2.2", &["...compressed data...", "ADLER32"])?;
     let check = last.parts[1].1.unwrap_or_default();
 
-    for (name, bits, about) in [
-        ("CM", "bits {n} to {n} CM", "CM: the compression method, in CMF"),
-        ("CINFO", "bits {n} to {n} CINFO", "CINFO: the compression info, in CMF"),
-        ("FCHECK", "bits {n} to {n} FCHECK", "FCHECK: \"check bits for CMF and FLG\", in FLG"),
-        ("FLEVEL", "bits {n} to {n} FLEVEL", "FLEVEL: the compression level, in FLG"),
+    let cmf = rfc.numbers::<4>(
+        "2.2",
+        "bits {n} to {n} CM Compression method bits {n} to {n} CINFO Compression info",
+    )?;
+    let divided = "CMF (Compression Method and flags) This byte is divided into a {n}-bit compression method and a {n}-bit \
+                   information field depending on the compression method.";
+    let bits = rfc.numbers::<2>("2.2", divided)?;
+    ensure!(bits == [cmf[1] + 1 - cmf[0], cmf[3] + 1 - cmf[2]], "CMF is divided in another way: {bits:?}");
+    let flg = "bits {n} to {n} FCHECK (check bits for CMF and FLG) bit {n} FDICT (preset dictionary) bits {n} to {n} FLEVEL \
+               (compression level)";
+    let [check_from, check_to, bit, level_from, level_to] = rfc.numbers::<5>("2.2", flg)?;
+    for (name, low, high, about) in [
+        ("CM", cmf[0], cmf[1], "CM: the compression method, in CMF"),
+        ("CINFO", cmf[2], cmf[3], "CINFO: the compression info, in CMF"),
+        ("FCHECK", check_from, check_to, "FCHECK: \"check bits for CMF and FLG\", in FLG"),
+        ("FLEVEL", level_from, level_to, "FLEVEL: the compression level, in FLG"),
     ] {
-        let [low, high] = rfc.numbers::<2>("2.2", bits)?;
         out.define(name, &format!("{about} (§2.2)."), "Field", field(low, high));
     }
-    let [bit] = rfc.numbers::<1>("2.2", "bit {n} FDICT (preset dictionary)")?;
     out.define(
         "FDICT",
         "FDICT: whether there is a preset dictionary, in FLG (§2.2).",
         "Field",
         field(bit, bit),
     );
-    let [method] = rfc.numbers::<1>("2.2", "CM = {n} denotes the \"deflate\" compression method")?;
+    let [method, kilobytes] = rfc.numbers::<2>(
+        "2.2",
+        "CM = {n} denotes the \"deflate\" compression method with a window size up to {n}K.",
+    )?;
     out.define("deflate", "\"CM = 8 denotes the \"deflate\" compression method\" (§2.2).", "Nat", method);
-    let [most] = rfc.numbers::<1>("2.2", "Values of CINFO above {n} are not allowed")?;
+    let [most] = rfc.numbers::<1>(
+        "2.2",
+        "Values of CINFO above {n} are not allowed in this version of the specification.",
+    )?;
+    let window = "CINFO (Compression info) For CM = {n}, CINFO is the base-2 logarithm of the LZ77 window size, minus eight \
+                  (CINFO={n} indicates a {n}K window size).";
+    let window = rfc.numbers::<3>("2.2", window)?;
+    ensure!(
+        window == [method, most, kilobytes] && 1 << (most + 8) == kilobytes << 10,
+        "the largest window: {window:?}"
+    );
     out.define(
         "mostCINFO",
         "\"Values of CINFO above 7 are not allowed in this version of the specification\" (§2.2).",
@@ -72,7 +94,11 @@ pub fn files(text: &str) -> Result<Vec<(String, String)>> {
         ensure!(number(value)? == i as u64, "`{says}` is {value}");
         levels.push(((*name).to_string(), format!("\"{value} - {says}\"")));
     }
-    out.enumerate("Level", "What FLEVEL says for the \"deflate\" method (§2.2).", &levels);
+    let about = rfc.quote(
+        "2.2",
+        &["FLEVEL (Compression level)", "The \"deflate\" method", "The information in FLEVEL"],
+    )?;
+    out.enumerate("Level", &format!("What FLEVEL says. {about}."), &levels);
 
     let mut adler = Module::new("Zlib", "Adler32", "1950", "The code of Adler-32 (RFC 1950 §9).");
     let code = Source::read(&rfc.passage("9", "#define BASE", None)?)?;
@@ -82,13 +108,71 @@ pub fn files(text: &str) -> Result<Vec<(String, String)>> {
         })?);
     let mut examples =
         Module::new("Zlib", "Examples", "1950", "The example of RFC 1950 (§2.1).").within("Examples");
-    let stored = conventions(&mut rfc, "2.1", true)?;
+    let stored = conventions(rfc, "2.1", true)?;
     examples.define(
         "stored",
         "Two bytes, and the number that they are stored for (§2.1).",
         "List UInt8 × Nat",
         stored,
     );
-    rfc.end()?;
+    left_out(rfc)?;
     Ok(vec![out.file(), adler.file(), examples.file()])
+}
+
+/// What the text says and the library does not.
+fn left_out(rfc: &mut Reading) -> Result<()> {
+    rfc.skip("1.1", PURPOSE, &["* Can be implemented readily", "The data format defined by this"])?;
+    rfc.skip_section("1.2", AUDIENCE)?;
+    rfc.skip("1.4", COMPRESSOR, &["Unless otherwise indicated below"])?;
+    rfc.skip("1.5", REFERS, &["See below"])?;
+    rfc.skip_section("1.6", HISTORY)?;
+    rfc.skip("2.1", INTRODUCES, &["In the diagrams below, a box like this:"])?;
+    rfc.skip("2.2", INTRODUCES, &["A zlib stream has the following structure:", "FLG (FLaGs)"])?;
+    rfc.skip("2.2", REFERS, &["(See reference [3]", "See references [4]"])?;
+    rfc.skip(
+        "2.3",
+        COMPRESSOR,
+        &[
+            "A compliant compressor",
+            "When the zlib data format is used as part",
+            "If this other format does not",
+        ],
+    )?;
+    rfc.skip_section("4", REFERS)?;
+    rfc.skip(
+        "8.1",
+        REASONS,
+        &["A preset dictionary is specially useful", "The compressor can take advantage"],
+    )?;
+    rfc.skip(
+        "8.1",
+        COMPRESSOR,
+        &["The compressor and the decompressor must use exactly the same dictionary."],
+    )?;
+    rfc.skip(
+        "8.2",
+        REASONS,
+        &[
+            "The Adler-32 algorithm is much faster",
+            "The modulo on unsigned long accumulators",
+            "That 65521 is prime is important",
+            "(The Fletcher checksum uses 255",
+            "The sum s1 is initialized to 1",
+            "(Any sequence of zeroes",
+        ],
+    )?;
+    let hints = [
+        "The following C code computes",
+        "It is written for clarity",
+        "The sample code is in the ANSI C",
+        "Non C users",
+        "& Bitwise AND",
+        ">> Bitwise right shift",
+        "When applied to an unsigned quantity",
+        "<< Bitwise left shift",
+        "Left shift inserts",
+        "++ \"n++\"",
+        "% modulo operator",
+    ];
+    rfc.skip("9", OF_C, &hints)
 }

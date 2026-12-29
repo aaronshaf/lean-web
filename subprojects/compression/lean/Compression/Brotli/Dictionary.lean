@@ -8,8 +8,9 @@ import Compression.Gen.Brotli.Transforms
 
 namespace Compression.Brotli
 
-/-- "The static dictionary word for a <length, distance> pair", before its transformation: `length` is one that has words, and
-`index` less than their number. -/
+/-- "The list of word transformations is given in Appendix B. The static dictionary word for a <length, distance> pair can be
+reconstructed as follows:" This is the word before its transformation: `length` is one that has words, and `index` less than their
+number. -/
 def word (length index : Nat) : List UInt8 := (Gen.Brotli.words[length]?.getD (.leaf 0)).get length index
 
 /-- A function of the text in C, on a word. -/
@@ -25,7 +26,10 @@ def elementary (t : Nat) (word : List UInt8) : List UInt8 :=
   else if t < 12 then word.drop (t - 2)
   else word.take (word.length - (t - 11))
 
-/-- "transform_i(word) = prefix_i + T_i(word) + suffix_i", if there is a transformation `i`. -/
+/-- "Each static dictionary word has 121 different forms, given by applying a word transformation to a base word in the DICT
+array." "The string copied to the uncompressed stream is computed by applying the transformation to the base dictionary word."
+"transform_i(word) = prefix_i + T_i(word) + suffix_i", "where the _i subscript denotes the transform_id above" (§8). None if there
+is no transformation `i`. -/
 def transform? (i : Nat) (word : List UInt8) : Option (List UInt8) :=
   match Gen.Brotli.transforms[i]? with
   | some (pre, t, post) => some (pre ++ elementary t word ++ post)

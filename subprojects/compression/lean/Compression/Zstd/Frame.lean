@@ -5,21 +5,35 @@ import Compression.Zstd.Dictionary
 /-!
 # Zstandard frames (RFC 8878 §3.1)
 
-"This document describes the Zstandard format", and "readers are advised that this document is not an Internet Standards Track
-specification; it is being published for informational purposes only" (§1). What its words mean (§2): "Content compressed by Zstandard is
-transformed into a Zstandard frame. Multiple frames can be appended into a single file or stream. A frame is completely independent, has
-a defined beginning and end, and has a set of parameters that tells the decoder how to decompress it"; and "A frame encapsulates one or
-multiple blocks. Each block contains arbitrary content, which is described by its header, and has a guaranteed maximum content size that
-depends upon frame parameters. Unlike frames, each block depends on previous blocks for proper decoding. However, each block can be
-decompressed without waiting for its successor, allowing streaming operations."
+"This document describes the Zstandard format" (§1). "Despite use of the word "standard" as part of its name, readers are advised
+that this document is not an Internet Standards Track specification; it is being published for informational purposes only" (§1)
+"The purpose of this document is to define a lossless compressed data format that is a) independent of the CPU type, operating
+system, file system, and character set and b) suitable for file compression and pipe and streaming compression, using the
+Zstandard algorithm." "The data can be produced or consumed, even for an arbitrarily long sequentially presented input data
+stream, using only an a priori bounded amount of intermediate storage; hence, it can be used in data communications. The format
+uses the Zstandard compression method, and an optional xxHash-64 checksum method [XXHASH], for detection of data corruption" (§3)
 
-"A compliant decompressor must be able to decompress at least one working set of parameters that conforms to the specifications presented
-here. […] Whenever it does not support a parameter defined in the compressed stream, it must produce an unambiguous error code and
-associated error message explaining which parameter is unsupported" (§3). `Rules.standard` supports all parameters, and what
-a limit refuses ends with the name of the limit. "It is highly recommended to fuzz-test (i.e.,
-provide invalid, unexpected, or random input and verify safe operation of) decoder implementations to test and harden their capability to
-detect bad frames and deal with them without any adverse system side effect" (§8): `cargo xtask differential compression/node` does that
-against the reference decoder.
+What its words mean: "frame: Content compressed by Zstandard is transformed into a Zstandard frame. Multiple frames can be
+appended into a single file or stream. A frame is completely independent, has a defined beginning and end, and has a set of
+parameters that tells the decoder how to decompress it." "block: A frame encapsulates one or multiple blocks. Each block contains
+arbitrary content, which is described by its header, and has a guaranteed maximum content size that depends upon frame parameters.
+Unlike frames, each block depends on previous blocks for proper decoding. However, each block can be decompressed without waiting
+for its successor, allowing streaming operations" (§2) "Each frame is independent and can be decompressed independently of other
+frames." "There are two frame formats defined for Zstandard: Zstandard frames and skippable frames. Zstandard frames contain
+compressed data, while skippable frames contain custom user metadata" (§3.1)
+
+"A compliant decompressor must be able to decompress at least one working set of parameters that conforms to the specifications
+presented here. It may also ignore informative fields, such as the checksum. Whenever it does not support a parameter defined in
+the compressed stream, it must produce an unambiguous error code and associated error message explaining which parameter is
+unsupported" (§3): `Rules.standard` supports all parameters, a limit has its own name (`Limit`), and an informative field that is
+there is checked. "It is highly recommended to fuzz-test (i.e., provide invalid, unexpected, or random input and verify safe
+operation of) decoder implementations to test and harden their capability to detect bad frames and deal with them without any
+adverse system side effect" (§8): `cargo xtask differential compression/node` does that against the reference decoder. "A decoder
+has to demonstrate capabilities to detect and prevent any kind of data tampering in the compressed frame from triggering system
+faults, such as reading or writing beyond allowed memory ranges. This can be guaranteed by either the implementation language or
+careful bound checkings. Of particular note is the encoding of Number_of_Sequences values that cause the decoder to read into the
+block header (and beyond), as well as the indication of a Frame_Content_Size that is smaller than the actual decompressed data, in
+an attempt to trigger a buffer overflow" (§8): it is a function of bytes in Lean, which reads nothing beyond an array.
 
 An element is the header of a frame, that of a block, a block, or a byte of one that is not compressed. A compressed block is read
 whole, because its streams begin at their ends.
@@ -30,16 +44,23 @@ namespace Compression.Zstd
 /-! ## The header of a frame (§3.1.1.1) -/
 
 structure Header where
-  /-- Window_Size. -/
+  /-- Window_Size. "This provides guarantees about the minimum memory buffer required to decompress a frame. This information is
+  important for decoders to allocate enough memory." "The minimum memory buffer size is called Window_Size" (§3.1.1.1.2) -/
   window : Nat
-  /-- Frame_Content_Size, when it is there. -/
+  /-- Frame_Content_Size, when it is there. "This is the original (uncompressed) size. This information is optional" (§3.1.1.1.4)
+  -/
   size : Option Nat
-  /-- Dictionary_ID, 0 when it is not there. -/
+  /-- Dictionary_ID, 0 when it is not there. "This is a field of variable size, which contains the ID of the dictionary required
+  to properly decode the frame. This field is optional. When it's not present, it's up to the decoder to know which dictionary to
+  use" (§3.1.1.1.3): it is the one that `decode` is given. -/
   dictionary : Nat
   hasChecksum : Bool
 deriving Repr, DecidableEq
 
-/-- Block_Maximum_Size, "the smallest of" Window_Size and 128 KB (§3.1.1.2.4). -/
+/-- Block_Maximum_Size, "the smallest of" Window_Size and 128 KB. "Block_Maximum_Size is constant for a given frame." "The
+reasoning for this limit is that a decoder can read this information at the beginning of a frame and use it to allocate buffers.
+The guarantees on the size of blocks ensure that the buffers will be large enough for any following block of the valid frame"
+(§3.1.1.2.4) -/
 def Header.most (h : Header) : Nat := min h.window Gen.Zstd.mostBlock
 
 /-- Whether the content is held to its size as soon as it is more. The text does not say when a decoder has to see that. The
@@ -54,26 +75,37 @@ windowAdd;" (§3.1.1.1.2) -/
 def windowSize (descriptor : Nat) : Nat :=
   Gen.Zstd.Window_Size (Gen.Zstd.Exponent.of descriptor) (Gen.Zstd.Mantissa.of descriptor)
 
-/-- Frame_Content_Size: "Frame_Content_Size_Flag provides FCS_Field_Size, which is the number of bytes used by
-Frame_Content_Size", 0 or 1, 2, 4 and 8. "When Frame_Content_Size_Flag is 0, FCS_Field_Size depends on Single_Segment_Flag: if
-Single_Segment_Flag is set, FCS_Field_Size is 1. Otherwise, FCS_Field_Size is 0; Frame_Content_Size is not provided"
-(§3.1.1.1.1.1). "When FCS_Field_Size is 2, the offset of 256 is added" (§3.1.1.1.4). -/
+/-- Frame_Content_Size. "Frame_Content_Size uses a variable number of bytes, provided by FCS_Field_Size. FCS_Field_Size is
+provided by the value of Frame_Content_Size_Flag. FCS_Field_Size can be equal to 0 (not present), 1, 2, 4, or 8 bytes."
+"Frame_Content_Size format is little-endian. When FCS_Field_Size is 1, 4, or 8 bytes, the value is read directly. When
+FCS_Field_Size is 2, the offset of 256 is added. It's allowed to represent a small size (for example, 18) using any compatible
+variant" (§3.1.1.1.4) "Frame_Content_Size_Flag provides FCS_Field_Size, which is the number of bytes used by Frame_Content_Size
+according to Table 4:" "When Frame_Content_Size_Flag is 0, FCS_Field_Size depends on Single_Segment_Flag: if Single_Segment_Flag
+is set, FCS_Field_Size is 1. Otherwise, FCS_Field_Size is 0; Frame_Content_Size is not provided" (§3.1.1.1.1.1) -/
 def readContentSize (flag : Nat) (isSingle : Bool) : Reader Error (Option Nat) := do
   let bytes := (if isSingle then Gen.Zstd.FCS_Field_Size_of_segment else Gen.Zstd.FCS_Field_Size)[flag]!
   if bytes = 0 then pure none
   else return some ((← .number (8 * bytes)) + if bytes = 2 then Gen.Zstd.contentSizeOffset else 0)
 
-/-- Frame_Header, after the magic number: "Decoding this byte is enough to tell the size of Frame_Header" (§3.1.1.1.1). "The
-Window_Descriptor byte is optional. When Single_Segment_Flag is set, Window_Descriptor is not present. In this case, Window_Size
-is Frame_Content_Size" (§3.1.1.1.2).
+/-- Frame_Header, after the magic number. "The first header's byte is called the Frame_Header_Descriptor. It describes which other
+fields are present. Decoding this byte is enough to tell the size of Frame_Header" (§3.1.1.1.1) "The Window_Descriptor byte is
+optional. When Single_Segment_Flag is set, Window_Descriptor is not present. In this case, Window_Size is Frame_Content_Size,
+which can be any value from 0 to 2^(64) - 1 bytes (16 ExaBytes)" (§3.1.1.1.2) "Dictionary_ID field size is provided by
+DID_Field_Size. DID_Field_Size is directly derived from the value of Dictionary_ID_Flag." "Format is little-endian. It is
+permitted to represent a small ID (for example, 13) with a large 4-byte dictionary ID, even if it is less efficient" (§3.1.1.1.3)
 
-"If this flag is set, data must be regenerated within a single continuous memory segment. […] As a consequence, the decoder must allocate
-a memory segment of a size equal to or larger than Frame_Content_Size" (§3.1.1.1.1.2): the output is one segment here, whatever the flag
-says. "For broader compatibility, decoders are recommended to support memory sizes of at least 8 MB": without a limit every size is.
+"If this flag is set, data must be regenerated within a single continuous memory segment. In this case, Window_Descriptor byte is
+skipped, but Frame_Content_Size is necessarily present. As a consequence, the decoder must allocate a memory segment of a size
+equal to or larger than Frame_Content_Size" (§3.1.1.1.1.2): the output is one segment here, whatever the flag says. "In order to
+protect the decoder from unreasonable memory requirements, a decoder is allowed to reject a compressed frame that requests a
+memory size beyond the decoder's authorized range. For broader compatibility, decoders are recommended to support memory sizes of
+at least 8 MB. This is only a recommendation; each decoder is free to support higher or lower limits, depending on local
+limitations" (§3.1.1.1.1.2): without a limit every size is supported, and a limit is told by its name.
 
-"If this flag is set, a 32-bit Content_Checksum will be present at the frame's end" (§3.1.1.1.1.5). Of the unused bit "[a] decoder compliant
-with this specification version shall not interpret this bit" (§3.1.1.1.1.3), so it isn't looked at. The reserved bit is, after the other
-fields, as in the reference decoder. -/
+"A decoder compliant with this specification version shall not interpret this bit. It might be used in a future version to signal
+a property that is not mandatory to properly decode the frame" (§3.1.1.1.1.3): that bit isn't looked at. "This bit is reserved for
+some future feature" (§3.1.1.1.1.4): that one is, after the other fields, as in the reference decoder. "If this flag is set, a
+32-bit Content_Checksum will be present at the frame's end" (§3.1.1.1.1.5) -/
 def readFrameHeader : Reader Error Header := do
   let descriptor ← .number 8
   let isSingle := Gen.Zstd.Single_Segment_Flag.of descriptor = 1
@@ -93,8 +125,9 @@ structure Frame where
   /-- Where in the output its content begins. -/
   start : Nat
 
-/-- Where in a frame a decoder is. "After Magic_Number and Frame_Header, there are some number of blocks. Each frame must have at least 1
-block, but there is no upper limit on the number of blocks per frame" (§3.1.1.2). -/
+/-- Where in a frame a decoder is. "After Magic_Number and Frame_Header, there are some number of blocks. Each frame must have at
+least 1 block, but there is no upper limit on the number of blocks per frame" (§3.1.1.2). "Data_Block: Detailed in Section
+3.1.1.2. This is where data appears" (§3.1.1) -/
 inductive State where
   /-- At the magic number. -/
   | start
@@ -104,17 +137,21 @@ inductive State where
   | userData (more : Nat)
   /-- At the header of a block. -/
   | block (f : Frame) (e : Entropy)
-  /-- In a Raw_Block, with `more` bytes after the next one. -/
+  /-- In a Raw_Block, with `more` bytes after the next one. "Raw_Block: This is an uncompressed block. Block_Content contains
+  Block_Size bytes" (§3.1.1.2.2) -/
   | raw (f : Frame) (e : Entropy) (isLast : Bool) (more : Nat)
-  /-- At the byte of an RLE_Block: "On the decompression side, this byte must be repeated Block_Size times" (§3.1.1.2.2). -/
+  /-- At the byte of an RLE_Block. "RLE_Block: This is a single byte, repeated Block_Size times. Block_Content consists of a
+  single byte. On the decompression side, this byte must be repeated Block_Size times" (§3.1.1.2.2) -/
   | repeated (f : Frame) (e : Entropy) (isLast : Bool) (size : Nat)
-  /-- At a Compressed_Block, with `more` bytes after the first one. -/
+  /-- At a Compressed_Block, with `more` bytes after the first one. "Compressed_Block: This is a compressed block as described in
+  Section 3.1.1.3. Block_Size is the length of Block_Content, namely the compressed data. The decompressed size is not known, but
+  its maximum possible value is guaranteed (see below)" (§3.1.1.2.2) -/
   | compressed (f : Frame) (e : Entropy) (isLast : Bool) (more : Nat)
   /-- At Content_Checksum. -/
   | checksum (f : Frame)
 
-/-- The byte `i` of a magic number, "4 bytes, little-endian format": "0xFD2FB528" for a Zstandard frame (§3.1.1), and "0x184D2A5?,
-which means any value from 0x184D2A50 to 0x184D2A5F" for a skippable one (§3.1.2). A decoder sees at once when the number begins
+/-- The byte `i` of a magic number, "4 bytes, little-endian format": 0xFD2FB528 for a Zstandard frame (§3.1.1), and for a skippable one
+"0x184D2A5?, which means any value from 0x184D2A50 to 0x184D2A5F" (§3.1.2). A decoder sees at once when the number begins
 like neither. Gives which of the two are still possible. -/
 def magicByte (i : Nat) (possible : Bool × Bool) : Reader Error (Bool × Bool) := do
   let b ← .number 8
@@ -134,17 +171,19 @@ def readMagic : Reader Error Bool := do
   pure possible.1
 
 /-- The end of a block, with the last piece of its content. "The frame will end after this last block. It may be followed by an
-optional Content_Checksum" (§3.1.1.2.1), and the content has the size that the header gives. `decoded` is how much of it there
-is. -/
+optional Content_Checksum (see Section 3.1.1)" (§3.1.1.2.1), and the content has the size that the header gives. `decoded` is how
+much of it there is. -/
 def endBlock (f : Frame) (e : Entropy) (isLast : Bool) (piece : Piece) (decoded : Nat) : Reader Error (Next State) :=
   if !isLast then pure (.more piece (.block f e))
   else if f.header.size.any (· ≠ decoded) then .fail .contentSize
   else if f.header.hasChecksum then pure (.more piece (.checksum f))
   else pure (.last piece)
 
-/-- Block_Header: "The lowest bit (Last_Block) signals whether this block is the last one. […] The next 2 bits represent the
-Block_Type. […] The upper 21 bits of Block_Header represent the Block_Size" (§3.1.1.2). In an RLE_Block "Block_Size represents
-the number of times this byte must be repeated". A Compressed_Block has two sections, each with a byte at least. -/
+/-- Block_Header: "The lowest bit (Last_Block) signals whether this block is the last one" (§3.1.1.2.1), "The next 2 bits
+represent the Block_Type" (§3.1.1.2.2) and "The upper 21 bits of Block_Header represent the Block_Size. When Block_Type is
+Compressed_Block or Raw_Block, Block_Size is the size of Block_Content (hence excluding Block_Header). When Block_Type is
+RLE_Block, since Block_Content's size is always 1, Block_Size represents the number of times this byte must be repeated"
+(§3.1.1.2.3). A Compressed_Block has two sections, each with a byte at least. -/
 def readBlockHeader (f : Frame) (e : Entropy) (decoded : Nat) : Reader Error (Next State) := do
   let header ← .number (8 * Gen.Zstd.blockHeaderBytes)
   let isLast := Gen.Zstd.Last_Block.of header = 1
@@ -159,8 +198,12 @@ def readBlockHeader (f : Frame) (e : Entropy) (decoded : Nat) : Reader Error (Ne
     if f.header.most < size then .fail .blockSize else pure (.more .nothing (.compressed f e isLast more))
   | .reserved, _ => .fail .blockType
 
-/-- The window that a frame asks for: "to properly decode compressed data, a decoder will need to allocate a buffer of at least
-Window_Size bytes" (§3.1.1.1.2). -/
+/-- The window that a frame asks for, for a limit. "To properly decode compressed data, a decoder will need to allocate a buffer
+of at least Window_Size bytes. In order to protect decoders from unreasonable memory requirements, a decoder is allowed to reject
+a compressed frame that requests a memory size beyond the decoder's authorized range. For improved interoperability, it's
+recommended for decoders to support values of Window_Size up to 8 MB and for encoders not to generate frames requiring a
+Window_Size larger than 8 MB. It's merely a recommendation though, and decoders are free to support higher or lower limits,
+depending on local limitations" (§3.1.1.1.2). -/
 def State.window : State → Nat
   | .start | .skippable | .userData _ => 0
   | .block f _ | .raw f _ _ _ | .repeated f _ _ _ | .compressed f _ _ _ | .checksum f => f.header.window
@@ -216,15 +259,20 @@ def next (rules : Rules) (dictionary : Dictionary) : State → (out : ByteArray)
 
 /-! ## Decoding -/
 
-/-- Zstandard frames, and skippable ones, which "simply need to be skipped, and their content ignored" (§3.1.2). -/
+/-- Zstandard frames, and skippable ones. "From a compliant decoder perspective, skippable frames simply need to be skipped, and
+their content ignored, resuming decoding after the skippable frame" (§3.1.2). -/
 @[inline] def format (rules : Rules) (dictionary : Dictionary) : Format State Error where
   start := .start
   next := next rules dictionary
   budget left _ := left
   window := State.window
 
-/-- What the first frame of some data decodes to. `dictionary` is one that both sides know: "This dictionary must then be available at the
-decoder for decompression of the payload to be possible" (§8). -/
+/-- What the first frame of some data decodes to. `dictionary` is one that both sides know. "This dictionary must then be
+available at the decoder for decompression of the payload to be possible. While this document does not specify how to acquire a
+dictionary for a given compressed payload, it is worth noting that third-party dictionaries may interact unexpectedly with a
+decoder, leading to possible memory or other resource-exhaustion attacks" (§8): a dictionary is data like a frame here, so what it
+can do is what this function does with it. "An attacker may provide correctly formed compressed frames with unreasonable memory
+requirements" (§8): `limits` is for them. -/
 def decode (data : ByteArray) (limits : Limits := {}) (rules : Rules := .standard) (dictionary : Dictionary := .none) :
     Decoded Error :=
   (format rules dictionary).decode data limits
@@ -243,29 +291,36 @@ def decode (data : ByteArray) (limits : Limits := {}) (rules : Rules := .standar
 
 /-- What a file of frames decodes to, or a body with the content coding `Gen.Zstd.coding`, "A stream of bytes compressed using the
 Zstandard protocol" (§7.2), and what IANA registered of it (§7). The text before this one had no limit of the block's size for a
-Raw_Block (appendix B: "Clarified application of Block_Maximum_Size"); here every block has it. "The decompressed content of multiple concatenated frames is the concatenation of each
+Raw_Block; here every block has it. "The decompressed content of multiple concatenated frames is the concatenation of each
 frame's decompressed content" (§3.1). -/
 def decodeFrames (data : ByteArray) (limits : Limits := {}) (rules : Rules := .standard) (dictionary : Dictionary := .none) :
     Decoded Error :=
   (frames rules dictionary).decodeAll (· matches .start) data limits
 
-/-- The limits of a body with the content coding `Gen.Zstd.coding`: "To ensure interoperability, when using the "zstd" content coding,
-decoders MUST support a Window_Size of up to and including 8 MB" (RFC 9659 §3). "Note that decoders still need to take into account that
-they can receive oversized frames that do not follow the window size limit specified in this document and fail decoding when such invalid
-frames are received" (RFC 9659 §4): they end with the limit `window`. The key words are those of BCP 14 (RFC 9659 §2). -/
+/-- The limits of a body with the content coding `Gen.Zstd.coding`. "When used with HTTP, the "zstd" content coding token signals
+to the decoder that the content is Zstandard-compressed. An important property of Zstandard-compressed content is its Window_Size
+([RFC8878], Section 3.1.1.1.2), which describes the maximum distance for back-references and therefore how much of the content
+must be kept in memory during decompression" (RFC 9659 §1). "To ensure interoperability, when using the "zstd" content coding,
+decoders MUST support a Window_Size of up to and including 8 MB" (RFC 9659 §3). "Note that decoders still need to take into
+account that they can receive oversized frames that do not follow the window size limit specified in this document and fail
+decoding when such invalid frames are received" (RFC 9659 §4): they end with the limit `window`. The key words are those of BCP 14
+(RFC 9659 §2). -/
 def codingLimits : Limits := { window := some Gen.Zstd.mostCodingWindow }
 
 /-! ## What is stored beside the data (§3.1.2, §8) -/
 
-/-- A skippable frame. -/
+/-- A skippable frame. "Skippable frames allow the insertion of user-defined metadata into a flow of concatenated frames" (§3.1.2)
+-/
 structure Skippable where
   /-- Which of the 16 magic numbers it has: "All 16 values are valid to identify a skippable frame." -/
   variant : Nat
-  /-- "User_Data: This field can be anything." -/
+  /-- "User_Data: This field can be anything. Data will just be skipped by the decoder." (§3.1.2) -/
   userData : ByteArray
 deriving DecidableEq
 
-/-- The skippable frame that some bytes begin with, and how many bytes it has. -/
+/-- The skippable frame that some bytes begin with, and how many bytes it has. "Frame_Size: This is the size, in bytes, of the
+following User_Data (without including the magic number nor the size field itself). This field is represented using 4 bytes,
+little-endian format, unsigned 32 bits. This means User_Data can't be bigger than (2^(32) -1) bytes" (§3.1.2) -/
 def skippableAt? (data : ByteArray) (start : Nat) : Option (Skippable × Nat) :=
   let magic := little data start Gen.Zstd.magicBytes
   let content := start + Gen.Zstd.magicBytes + Gen.Zstd.frameSizeBytes
@@ -284,9 +339,11 @@ def skippablesFrom (dictionary : Dictionary) (data : ByteArray) : (fuel start : 
       | .done => skippablesFrom dictionary data fuel (start + frame.used)
       | _ => []
 
-/-- The skippable frames of a file. "It should be noted that a skippable frame can be used to watermark a stream of concatenated frames
-embedding any kind of tracking information (even just a Universally Unique Identifier (UUID)). Users wary of such possibility should scan
-the stream of concatenated frames in an attempt to detect such frames for analysis or removal" (§3.1.2). -/
+/-- The skippable frames of a file. "It should be noted that a skippable frame can be used to watermark a stream of concatenated
+frames embedding any kind of tracking information (even just a Universally Unique Identifier (UUID)). Users wary of such
+possibility should scan the stream of concatenated frames in an attempt to detect such frames for analysis or removal" (§3.1.2).
+"As discussed in Section 3.1.2, it is possible to store arbitrary user metadata in skippable frames. While such frames are ignored
+during decompression of the data, they can be used as a watermark to track the path of the compressed payload" (§8) -/
 def skippables (data : ByteArray) (dictionary : Dictionary := .none) : List Skippable :=
   skippablesFrom dictionary data data.size 0
 

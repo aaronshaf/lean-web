@@ -11,6 +11,7 @@ use rfc_text::tables::Columns;
 
 use crate::lean::{Module, bits, field, list, tuples};
 use crate::ranges::{conventions, ranges, rows_with_codes};
+use crate::reasons::*;
 
 /// The names of the block types here, and what the text says of each.
 const BLOCK_TYPES: [(&str, &str); 4] = [
@@ -21,17 +22,16 @@ const BLOCK_TYPES: [(&str, &str); 4] = [
 ];
 
 /// The Lean files, by their names in the directory.
-pub fn files(text: &str) -> Result<Vec<(String, String)>> {
-    let mut rfc = Reading::new(text);
+pub fn files(rfc: &mut Reading) -> Result<Vec<(String, String)>> {
     let about =
         "The header of a block, the tables, and the fixed codes of DEFLATE (RFC 1951 §3.2.3 to §3.2.7).";
     let mut tables = Module::new("Deflate", "Tables", "1951", about).import("Compression.Fields");
-    block_header(&mut rfc, &mut tables)?;
-    lengths_and_distances(&mut rfc, &mut tables)?;
-    dynamic_codes(&mut rfc, &mut tables)?;
+    block_header(rfc, &mut tables)?;
+    lengths_and_distances(rfc, &mut tables)?;
+    dynamic_codes(rfc, &mut tables)?;
     let mut codes =
         Module::new("Deflate", "Codes", "1951", "The codes from their lengths (RFC 1951 §3.2.2).");
-    codes.put(&steps(&mut rfc, "3.2.2")?.lean(&[], |name| {
+    codes.put(&steps(rfc, "3.2.2")?.lean(&[], |name| {
         Some(match name {
             "step2" => "Step 2: \"Find the numerical value of the smallest code for each code length\".".to_string(),
             _ => "Step 3: \"Assign numerical values to all codes, using consecutive values for all codes of the same length with \
@@ -42,17 +42,21 @@ pub fn files(text: &str) -> Result<Vec<(String, String)>> {
     let mut examples =
         Module::new("Deflate", "Examples", "1951", "The examples of RFC 1951 (§3.1, §3.2.1, §3.2.2).");
     examples = examples.within("Examples");
-    let stored = conventions(&mut rfc, "3.1", true)?;
+    let stored = conventions(rfc, "3.1", true)?;
     examples.define(
         "stored",
         "Two bytes, and the number that they are stored for (§3.1).",
         "List UInt8 × Nat",
         stored,
     );
-    examples_of_codes(&mut rfc, "3.2.1", "3.2.2")?.put(&mut examples, "3.2.1", "3.2.2");
-    repeated_lengths(&mut rfc, "3.2.7", " + {n})")?.put(&mut examples, "3.2.7");
+    examples_of_codes(rfc, "3.2.1", "3.2.2")?.put(&mut examples, "3.2.1", "3.2.2");
+    repeated_lengths(rfc, "3.2.7", " + {n})")?.put(&mut examples, "3.2.7");
     // Erratum 7764, reported, has "bits 0111".
-    let values = rfc.says("3.2.5", "most-significant bit first, e.g., bits {w} represent the value {n}.")?;
+    let values = rfc.says(
+        "3.2.5",
+        "The extra bits should be interpreted as a machine integer stored with the most-significant bit first, e.g., bits {w} represent the \
+         value {n}.",
+    )?;
     examples.define(
         "extraBits",
         "\"bits 1110 represent the value 14\" (§3.2.5): the first bit is the most-significant one here, and by erratum 7764 it is the \
@@ -60,17 +64,56 @@ pub fn files(text: &str) -> Result<Vec<(String, String)>> {
         "List Nat × Nat",
         format!("({}, {})", bits(&values[0])?, number(&values[1])?),
     );
-    rfc.leave(
-        "4",
-        "While it is the intent",
-        "how a compressor may work: \"not part of the definition of the specification per se\"",
-    )?;
-    rfc.end()?;
+    left_out(rfc)?;
     Ok(vec![tables.file(), codes.file(), examples.file()])
 }
 
+/// What the text says and the library does not.
+fn left_out(rfc: &mut Reading) -> Result<()> {
+    rfc.skip(
+        "1.1",
+        PURPOSE,
+        &[
+            "* Compresses data with efficiency",
+            "* Can be implemented readily",
+            "The data format defined by this",
+            "* Allow random access",
+            "* Compress specialized data",
+            "English text usually compresses",
+        ],
+    )?;
+    rfc.skip("1.1", COMPRESSOR, &["A simple counting argument", "For the format defined here"])?;
+    rfc.skip_section("1.2", AUDIENCE)?;
+    rfc.skip("1.4", COMPRESSOR, &["Unless otherwise indicated below"])?;
+    rfc.skip("1.5", REFERS, &["See below"])?;
+    rfc.skip_section("1.6", HISTORY)?;
+    rfc.skip("3.2.1", INTRODUCES, &["For example:"])?;
+    rfc.skip("3.2.1", NAMES, &["Given an alphabet with known symbol frequencies", "Such a code is called"])?;
+    rfc.skip("3.2.1", REFERS, &["(See reference [1]", "Again, see Chapter 5"])?;
+    rfc.skip("3.2.1", COMPRESSOR, &["This constraint complicates"])?;
+    let tables = ["After step 1, we have:", "Step 2 computes the following", "Step 3 produces the following"];
+    rfc.skip("3.2.2", INTRODUCES, &tables)?;
+    rfc.skip("3.2.3", INTRODUCES, &["We now specify each compression method in turn."])?;
+    rfc.skip("3.2.4", INTRODUCES, &["The rest of the block consists"])?;
+    rfc.skip("3.2.6", INTRODUCES, &["The Huffman code lengths for the literal/length alphabet are:"])?;
+    rfc.skip("3.2.7", INTRODUCES, &["The alphabet for code lengths", "We can now define the format"])?;
+    rfc.skip("3.3", COMPRESSOR, &["A compressor may limit further", "Similarly, a compressor may limit"])?;
+    rfc.skip_section(
+        "4",
+        "how a compressor may work: \"not part of the definition of the specification per se\"",
+    )?;
+    rfc.skip(
+        "6",
+        REASONS,
+        &["Any data compression method", "Consequently, any corruption", "Uncompressed text"],
+    )?;
+    rfc.skip("6", REFERS, &["See reference [3]"])?;
+    rfc.skip_section("7", REFERS)
+}
+
 fn block_header(rfc: &mut Reading, out: &mut Module) -> Result<()> {
-    let [count] = rfc.numbers::<1>("3.2.3", "begins with {n} header bits containing the following data:")?;
+    let sentence = "Each block of compressed data begins with {n} header bits containing the following data:";
+    let [count] = rfc.numbers::<1>("3.2.3", sentence)?;
     // The bits as they come: "first bit BFINAL", "next 2 bits BTYPE".
     rfc.says("3.2.3", "first bit BFINAL")?;
     let [types] = rfc.numbers::<1>("3.2.3", "next {n} bits BTYPE")?;
@@ -85,7 +128,7 @@ fn block_header(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     );
     out.define(
         "BTYPE",
-        "\"BTYPE specifies how the data are compressed\" (§3.2.3).",
+        &format!("{}.", rfc.quote("3.2.3", &["BTYPE specifies how the data are compressed"])?),
         "Field",
         field(1, types),
     );
@@ -117,12 +160,31 @@ fn lengths_and_distances(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     };
     // The row of code 284 ends at 257, though five extra bits reach to 258, which code 285 stands for too.
     let lengths = rfc.columns_with_gaps("3.2.5", &of(["Length(s)", "Lengths", "Length(s)"]))?;
-    let [first, last] = rfc.numbers::<2>("3.2.5", "values {n}..{n} represent length codes")?;
-    let lengths = ranges(&lengths, first, 3, Some(284)).context("the lengths")?;
+    let drawn = "As noted above, encoded data blocks in the \"deflate\" format consist of sequences of symbols drawn from three \
+                 conceptually distinct alphabets: either literal bytes, from the alphabet of byte values ({n}..{n}), or <length, backward \
+                 distance> pairs, where the length is drawn from ({n}..{n}) and the distance is drawn from ({n}..{n}).";
+    let drawn = rfc.numbers::<6>("3.2.5", drawn)?;
+    let merged = "In fact, the literal and length alphabets are merged into a single alphabet ({n}..{n}), where values {n}..{n} represent \
+                  literal bytes, the value {n} indicates end-of-block, and values {n}..{n} represent length codes (possibly in conjunction \
+                  with extra bits following the symbol code) as follows:";
+    let merged = rfc.numbers::<7>("3.2.5", merged)?;
+    let [end, first, last] = [merged[4], merged[5], merged[6]];
+    ensure!(
+        merged == [0, last, 0, 255, 256, 257, last] && drawn[..2] == merged[2..4],
+        "the alphabets are {drawn:?} and {merged:?}"
+    );
+    let lengths = ranges(&lengths, first, drawn[2], Some(284)).context("the lengths")?;
     ensure!(first + lengths.len() as u64 == last + 1, "the last length code is not {last}");
-    let [end] = rfc.numbers::<1>("3.2.5", "the value {n} indicates end-of-block")?;
-    let distances = ranges(&rfc.columns_with_gaps("3.2.5", &of(["Dist", "Dist", "Distance"]))?, 0, 1, None)
-        .context("the distances")?;
+    let distances =
+        ranges(&rfc.columns_with_gaps("3.2.5", &of(["Dist", "Dist", "Distance"]))?, 0, drawn[4], None)
+            .context("the distances")?;
+    let most = |rows: &[[u64; 2]]| rows.last().map(|[first, bits]| first + (1 << bits) - 1);
+    ensure!(
+        (most(&lengths), most(&distances)) == (Some(drawn[3]), Some(drawn[5])),
+        "the largest length and distance are not {} and {}",
+        drawn[3],
+        drawn[5]
+    );
     out.define("endOfBlock", "The literal/length value that ends a block (§3.2.5).", "Nat", end);
     out.define("firstLength", "The first literal/length value that is a length code (§3.2.5).", "Nat", first);
     let about = "The first length and the number of extra bits of each length code (§3.2.5).";
@@ -132,9 +194,20 @@ fn lengths_and_distances(rfc: &mut Reading, out: &mut Module) -> Result<()> {
 
     let fixed = rows_with_codes(&rfc.columns_with_gaps("3.2.6", &["Lit Value", "Bits", "Codes"])?)
         .context("the fixed code")?;
-    let sentence = "Distance codes {n}-{n} are represented by (fixed-length) {n}-bit codes";
+    let unused = "Literal/length values {n}-{n} will never actually occur in the compressed data, but participate in the code \
+                  construction.";
+    let [from, to] = rfc.numbers::<2>("3.2.6", unused)?;
+    let count: u64 = fixed.iter().map(|[count, _]| count).sum();
+    ensure!((from, to + 1) == (last + 1, count), "{from} to {to} are not the values without a meaning");
+    let sentence = "Distance codes {n}-{n} are represented by (fixed-length) {n}-bit codes, with possible additional bits as shown in \
+                    the table shown in Paragraph 3.2.5, above.";
     let [first, last, bits] = rfc.numbers::<3>("3.2.6", sentence)?;
-    ensure!(first == 0, "the first distance code is {first}");
+    let unused = "Note that distance codes {n}-{n} will never actually occur in the compressed data.";
+    let [from, to] = rfc.numbers::<2>("3.2.6", unused)?;
+    ensure!(
+        first == 0 && (from, to) == (distances.len() as u64, last),
+        "the distance codes are {first} to {last}, and {from} to {to} have no meaning"
+    );
     let about = "The fixed code of literals and lengths, by its rows: how many values have a code of how many bits (§3.2.6).";
     out.define("fixedLiterals", about, "List (Nat × Nat)", list(&tuples(&fixed), 12));
     out.define(
@@ -183,9 +256,12 @@ fn dynamic_codes(rfc: &mut Reading, out: &mut Module) -> Result<()> {
 
     let [first, last, a, b] = rfc.numbers::<4>("3.2.7", "{n} - {n}: Represent code lengths of {n} - {n}")?;
     ensure!((first, last) == (0, 15) && (a, b) == (first, last), "the code lengths are not 0 to 15");
-    let copies =
-        "{n}: Copy the previous code length {n} - {n} times. The next {n} bits indicate repeat length";
-    let [copy, least, most, bits] = rfc.numbers::<4>("3.2.7", copies)?;
+    let copies = "{n}: Copy the previous code length {n} - {n} times. The next {n} bits indicate repeat length ({n} = {n}, ... , {n} = {n})";
+    let [copy, least, most, bits, zero, of_zero, all, of_all] = rfc.numbers::<8>("3.2.7", copies)?;
+    ensure!(
+        (zero, of_zero, all, of_all) == (0, least, (1 << bits) - 1, most),
+        "{bits} bits say {of_zero} to {of_all}, and not {least} to {most}"
+    );
     let mut repeats = vec![[copy, least, bits, most]];
     for sentence in [
         "{n}: Repeat a code length of 0 for {n} - {n} times. ({n} bits of length)",
@@ -241,7 +317,7 @@ pub struct Repeated {
 /// Reads it from a section. `sum` is how the text writes the number of lengths after the first one, `1`.
 pub fn repeated_lengths(rfc: &mut Reading, section: &str, sum: &str) -> Result<Repeated> {
     let sentence = format!(
-        "Codes {{n}}, {{n}} (+2 bits {{w}} {{n}} (+2 bits {{w}} will expand to {{n}} code lengths of {{n}} ({{n}} + {{n}}{sum}"
+        "Example: Codes {{n}}, {{n}} (+2 bits {{w}} {{n}} (+2 bits {{w}} will expand to {{n}} code lengths of {{n}} ({{n}} + {{n}}{sum}"
     );
     let values = rfc.says(section, &sentence)?;
     // `11),` and `10)` are numbers in two bits, the most-significant one first.
@@ -301,8 +377,27 @@ pub fn examples_of_codes(rfc: &mut Reading, drawing: &str, rules: &str) -> Resul
     letters(&tree.rows)?;
     let by_rules = rfc.columns(rules, &["Symbol", "Code"])?;
     letters(&by_rules.rows)?;
-    let lengths_by_rules = numbers(&rfc.says(rules, "defined by the sequence of bit lengths ({ns})")?[0])?;
-    let lengths = numbers(&rfc.says(rules, "Consider the alphabet ABCDEFGH, with bit lengths ({ns})")?[0])?;
+    rfc.says(rules, "We could recode the example above to follow this rule as follows, assuming that the order of the alphabet is ABCD:")?;
+    // RFC 1951 says the same as RFC 7932 in other words.
+    let order =
+        ["I.e., {w} precedes {w} which precedes 11x", "That is, {w} precedes {w}, which precedes 11x"];
+    let order = order.map(|start| {
+        rfc.says(rules, &format!("{start}, and {{w}} and {{w}} are lexicographically consecutive."))
+    });
+    let mut order =
+        order.into_iter().find_map(Result::ok).context("the codes of the example are not in their order")?;
+    order.sort_by_key(String::len);
+    let mut own = last(&by_rules);
+    own.sort_by_key(String::len);
+    ensure!(
+        order == own,
+        "the codes in the order of the example are {order:?}, and those of the table {own:?}"
+    );
+    let lengths_by_rules =
+        "In our example, the code is completely defined by the sequence of bit lengths ({ns}).";
+    let lengths_by_rules = numbers(&rfc.says(rules, lengths_by_rules)?[0])?;
+    let lengths = "Consider the alphabet ABCDEFGH, with bit lengths ({ns}).";
+    let lengths = numbers(&rfc.says(rules, lengths)?[0])?;
     let counts = pairs(&rfc.columns(rules, &["N", "bl_count[N]"])?)?;
     let next = pairs(&rfc.columns(rules, &["N", "next_code[N]"])?)?;
     let codes = rfc.columns(rules, &["Symbol", "Length", "Code"])?;

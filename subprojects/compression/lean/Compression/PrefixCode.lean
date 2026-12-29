@@ -3,13 +3,17 @@ import Compression.Steady
 /-!
 # Prefix codes
 
-"Prefix coding represents symbols from an a priori known alphabet by bit sequences (codes), one code for each symbol, in a manner such
-that different symbols may be represented by bit sequences of different lengths, but a parser can always parse an encoded string
-unambiguously symbol-by-symbol. We define a prefix code in terms of a binary tree in which the two edges descending from each non-leaf
-node are labeled 0 and 1 and in which the leaf nodes correspond one-for-one with (are labeled with) the symbols of the alphabet; then the
-code for a symbol is the sequence of 0's and 1's on the edges leading from the root to the leaf labeled with that symbol" (RFC 1951
-§3.2.1; RFC 7932 §3.1 has the same text). A code is given by the lengths of its symbols' codes, from which the codes themselves follow
-(RFC 1951 §3.2.2, RFC 7932 §3.2).
+"Prefix coding represents symbols from an a priori known alphabet by bit sequences (codes), one code for each symbol, in a manner
+such that different symbols may be represented by bit sequences of different lengths, but a parser can always parse an encoded
+string unambiguously symbol-by-symbol. We define a prefix code in terms of a binary tree in which the two edges descending from
+each non-leaf node are labeled 0 and 1 and in which the leaf nodes correspond one-for-one with (are labeled with) the symbols of
+the alphabet; then the code for a symbol is the sequence of 0's and 1's on the edges leading from the root to the leaf labeled
+with that symbol" (RFC 1951 §3.2.1; RFC 7932 §3.1 has the same text).
+
+"The Huffman codes used for each alphabet in the "deflate" format have two additional rules: All codes of a given bit length have
+lexicographically consecutive values, in the same order as the symbols they represent; Shorter codes lexicographically precede
+longer codes." "Given this rule, we can define the Huffman code for an alphabet just by giving the bit lengths of the codes for
+each symbol of the alphabet in order; this is sufficient to determine the actual codes" (RFC 1951 §3.2.2)
 -/
 
 namespace Compression
@@ -86,9 +90,10 @@ def assignCodes (next : Array Nat) : (s : Nat) → (lengths : List Nat) → List
   | s, length :: lengths =>
     (s, codeBits length next[length]!) :: assignCodes (next.set! length (next[length]! + 1)) (s + 1) lengths
 
-/-- The code of each symbol that has one, from the lengths of the codes of all symbols, which are at most `most`: "in the "deflate"
-format, the Huffman codes for the various alphabets must not exceed certain maximum code lengths" (RFC 1951 §3.2.1), and "In the brotli
-format, note that the prefix codes for the various alphabets must not exceed certain maximum code lengths" (RFC 7932 §3.1). -/
+/-- The code of each symbol that has one, from the lengths of the codes of all symbols, which are at most `most`: "Note that in
+the "deflate" format, the Huffman codes for the various alphabets must not exceed certain maximum code lengths" (RFC 1951 §3.2.1),
+and "In the brotli format, note that the prefix codes for the various alphabets must not exceed certain maximum code lengths" (RFC
+7932 §3.1). -/
 def codesOf (most : Nat) (lengths : List Nat) : List (Nat × List Bool) :=
   assignCodes (0 :: smallestCodes lengths most 1 0).toArray 0 lengths
 

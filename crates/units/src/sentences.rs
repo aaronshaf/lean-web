@@ -151,14 +151,20 @@ impl Passage {
 
     /// The sentence with the word number `i`.
     fn sentence(&self, i: usize) -> &str {
-        let at = self.words[i].place.start;
+        &self.text[self.sentence_at(self.words[i].place.start)]
+    }
+
+    /// Where the sentence is that has this place.
+    pub fn sentence_at(&self, at: usize) -> Range<usize> {
         let from = self.text[..at].rfind('\n').map_or(0, |n| n + 1);
         let to = self.text[at..].find('\n').map_or(self.text.len(), |n| at + n);
         let line = &self.text[from..to];
         let ends = sentence_ends(line);
         let start = ends.iter().copied().filter(|end| from + end <= at).max().unwrap_or(0);
         let end = ends.iter().copied().find(|end| from + end > at).unwrap_or(line.len());
-        line[start..end].trim()
+        let own = &line[start..end];
+        let start = from + start + (own.len() - own.trim_start().len());
+        start..start + own.trim().len()
     }
 
     /// Every sentence that binds, with all that it says.
@@ -171,6 +177,58 @@ impl Passage {
         if self.bindings.is_empty() {
             return Vec::new();
         }
+        self.open(&self.quoted(quotations))
+    }
+
+    /// The sentences of which something is in none of the quotations and in none of these parts of the text: everything that nobody accounts
+    /// for, whether it binds or not. A quotation has every sign as the text has it: `>=` is not `>`.
+    pub fn not_said(&self, quotations: &[Quotation], said: &[Range<usize>]) -> Vec<&str> {
+        let mut found: Vec<&str> = Vec::new();
+        for (token, is_quoted) in self.tokens_quoted(quotations) {
+            if !is_quoted && token.says_something(&self.text) && !said.iter().any(|part| token.is_in(part)) {
+                let sentence = &self.text[self.sentence_at(token.place.start)];
+                if found.last() != Some(&sentence) {
+                    found.push(sentence);
+                }
+            }
+        }
+        found
+    }
+
+    /// Whether a part of the text is in the quotations and in these other parts of it, all of it.
+    pub fn is_said(&self, quotations: &[Quotation], said: &[Range<usize>], part: &Range<usize>) -> bool {
+        let own = self.tokens_quoted(quotations).into_iter().filter(|(token, _)| token.is_in(part));
+        let mut own = own.filter(|(token, _)| token.says_something(&self.text));
+        own.all(|(token, is_quoted)| is_quoted || said.iter().any(|of| token.is_in(of)))
+    }
+
+    /// The words and signs, and whether they are in one of the quotations.
+    fn tokens_quoted(&self, quotations: &[Quotation]) -> Vec<(Token, bool)> {
+        let tokens = tokens(&self.text);
+        let mut line = String::from(" ");
+        let mut starts = Vec::new();
+        for token in &tokens {
+            starts.push(line.len() - 1);
+            line += &self.text[token.place.clone()];
+            line.push(' ');
+        }
+        let mut is_quoted = vec![false; tokens.len()];
+        for piece in quotations.iter().flat_map(|quotation| &quotation.exact) {
+            let places: Vec<usize> = line.match_indices(piece.as_str()).map(|(at, _)| at).collect();
+            if count_words(piece) < LONG && places.len() > 1 {
+                continue;
+            }
+            for at in places {
+                let first = starts.partition_point(|start| *start < at);
+                let end = starts.partition_point(|start| *start < at + piece.len() - 1);
+                is_quoted[first..end].fill(true);
+            }
+        }
+        tokens.into_iter().zip(is_quoted).collect()
+    }
+
+    /// Which words are in one of the quotations.
+    fn quoted(&self, quotations: &[Quotation]) -> Vec<bool> {
         let mut is_quoted = vec![false; self.words.len()];
         let line: String = self.words.iter().map(|word| format!(" {}", word.text)).collect::<String>() + " ";
         // Where each word starts in that line.
@@ -197,7 +255,7 @@ impl Passage {
                 }
             }
         }
-        self.open(&is_quoted)
+        is_quoted
     }
 
     fn open(&self, is_quoted: &[bool]) -> Vec<(Binding, &str)> {
@@ -223,6 +281,57 @@ const SHORT: usize = 4;
 pub struct Quotation {
     /// The words of each, as `Passage::not_quoted` looks for them.
     pieces: Vec<String>,
+    /// The words and signs of each, as `Passage::not_said` looks for them.
+    exact: Vec<String>,
+}
+
+/// A word, or a sign.
+struct Token {
+    place: Range<usize>,
+}
+
+impl Token {
+    fn is_in(&self, part: &Range<usize>) -> bool {
+        part.start <= self.place.start && self.place.end <= part.end
+    }
+
+    /// Whether it is a word or a sign of a formula, and not one that only ends or divides a sentence.
+    fn says_something(&self, text: &str) -> bool {
+        let is_apart = || text[..self.place.start].ends_with(' ') && text[self.place.end..].starts_with(' ');
+        match &text[self.place.clone()] {
+            "=" | "<" | ">" | "+" | "*" | "/" | "&" | "|" | "^" | "%" | "~" => true,
+            "-" => is_apart(),
+            own => own.starts_with(char::is_alphanumeric),
+        }
+    }
+}
+
+/// The words and signs of a text, whatever is between them. The mark of an item, a star behind `:`, `;` or `.`, is none.
+fn tokens(text: &str) -> Vec<Token> {
+    let mut found: Vec<Token> = Vec::new();
+    let mut is_word = false;
+    for (at, c) in text.char_indices() {
+        if c.is_alphanumeric()
+            && is_word
+            && let Some(last) = found.last_mut()
+        {
+            last.place.end = at + c.len_utf8();
+        } else if !c.is_whitespace() {
+            let is_behind = found.last().is_none_or(|last| {
+                text[last.place.end..at].contains('\n')
+                    || matches!(&text[last.place.clone()], ":" | ";" | ".")
+            });
+            if c != '*' || !is_behind {
+                found.push(Token { place: at..at + c.len_utf8() });
+            }
+        }
+        is_word = c.is_alphanumeric();
+    }
+    found
+}
+
+fn count_words(piece: &str) -> usize {
+    piece.split_whitespace().filter(|token| token.starts_with(char::is_alphanumeric)).count()
 }
 
 /// What a comment quotes. A quotation can have marks inside of it, so that each two marks may be its ends; one that is no
@@ -242,12 +351,37 @@ pub fn quotations(comment: &str) -> Vec<Quotation> {
                 .filter(|piece| piece.split_whitespace().count() >= SHORT)
                 .map(|piece| piece + " ")
                 .collect();
-            if !pieces.is_empty() {
-                found.push(Quotation { pieces });
+            // With its signs a quotation can have the points of the text itself: `CMODE[0], ..., CMODE[NBLTYPESL - 1]`. And of several
+            // sentences, another text can have one.
+            let whole = inside.trim_start_matches(['"', '“', '”']);
+            let parts = [whole].into_iter().chain(whole.split('…').flat_map(|piece| piece.split("...")));
+            let mut exact: Vec<String> = parts
+                .flat_map(|part| [part].into_iter().chain(sentences_of(part)))
+                .map(|piece| {
+                    tokens(piece)
+                        .iter()
+                        .map(|token| format!(" {}", &piece[token.place.clone()]))
+                        .collect::<String>()
+                        + " "
+                })
+                .filter(|piece| count_words(piece) >= SHORT)
+                .collect();
+            exact.sort_unstable();
+            exact.dedup();
+            if !pieces.is_empty() || !exact.is_empty() {
+                found.push(Quotation { pieces, exact });
             }
         }
     }
     found
+}
+
+/// The sentences of a quotation.
+fn sentences_of(part: &str) -> Vec<&str> {
+    let mut ends = sentence_ends(part);
+    ends.push(part.len());
+    let starts = [0].into_iter().chain(ends.clone());
+    starts.zip(ends).map(|(start, end)| part[start..end].trim()).collect()
 }
 
 /// Words with a full stop that ends no sentence.
