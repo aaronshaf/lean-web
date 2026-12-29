@@ -197,7 +197,7 @@ inductive Prim where
   (§15.7.1) -/
   | occurrences
   /-- The value beside `b` in the table `a` of the standard, by its id: “the code unit whose numeric
-  value is determined by the |SingleEscapeCharacter| according to Table 34” (§12.9.4.2) -/
+  value is determined by the |SingleEscapeCharacter| according to Table 32” (§12.9.4.2) -/
   | tableValue
 
   /-- “`b`'s index”: how many elements of the List `a` come before `b`, which is one of them (DOM §1.1:

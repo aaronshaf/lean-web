@@ -30,12 +30,14 @@ theorem corrections_are_profile_parameters :
   decide +kernel
 
 /-- spec 002 FR1, spec 012 FR8: a profile lists only corrections whose steps ask for it, so a wrong name can not switch one off
-without a word. Each of those holds in one profile and not in another: what all of them do needs no question. -/
+without a word, and each that asks is in some profile. What all four have needs no question, but for one: `strict-spec` keeps the text of the
+edition there. -/
 theorem profiles_list_corrections_that_ask :
     let profiles := [Profile.v8, .spidermonkey, .javascriptcore, .test262]
     profiles.all (fun p => p.corrections.all Ecma.Gen.Es2026.corrections.contains) = true ∧
-    Ecma.Gen.Es2026.corrections.all (fun c =>
-      profiles.any (·.corrections.contains c) && profiles.any (!·.corrections.contains c)) = true := by
+    Ecma.Gen.Es2026.corrections.all (fun c => profiles.any (·.corrections.contains c)) = true ∧
+    Ecma.Gen.Es2026.corrections.filter (fun c => profiles.all (·.corrections.contains c)) = [n%"loaded-modules-of-a-realm"] ∧
+    Profile.strictSpec.corrections = [] := by
   decide +kernel
 
 /-- Three properties: every profile has the first, those with a correction the second, and those without it the third. -/

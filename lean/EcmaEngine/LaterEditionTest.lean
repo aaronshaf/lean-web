@@ -1,3 +1,4 @@
+import Ecma.Gen.Es2026.Clauses.CodeRealms
 import Ecma.Gen.Es2026.Clauses.DataviewObjects
 import Ecma.Gen.Es2026.Clauses.Iteration
 import Ecma.Gen.Es2026.Clauses.OrdinaryObjectInternalMethodsAndInternalSlots
@@ -28,6 +29,19 @@ theorem data_view_out_of_bounds :
       [.throws .typeError, .throws .typeError, .throws .typeError, .returns (.number (.zero false)), .throws .typeError]
     byProfile algs (calls n%"%get DataView.prototype.byteLength%" slots []) = expected ∧
     byProfile algs (calls n%"%get DataView.prototype.byteOffset%" slots []) = expected := by
+  kernel_decides
+
+/-- spec 010 FR7, spec 012 FR8 (§9.3.1, step 4, `loaded-modules-of-a-realm`): how many modules a new realm has. In the text of ES2026 nothing
+says that it has a List of them, so a run stops that asks for it. -/
+theorem realms_start_without_modules :
+    byProfile [Ecma.Gen.Es2026.«InitializeHostDefinedRealm», gives n%"CreateIntrinsics" [n%"realmRec"] none_,
+        gives n%"AgentSignifier" [] none_, gives n%"HostRequiresGlobalObject" [n%"realm"] (.lit (.bool true)),
+        gives n%"HostCreateGlobalObject" [n%"realm"] none_, gives n%"HostRequiresGlobalThis" [n%"realm"] (.lit (.bool false)),
+        gives n%"NewGlobalEnvironment" [n%"G", n%"thisValue"] none_, completes n%"SetDefaultGlobalBindings" [n%"realmRec"] none_,
+        gives n%"HostDefineGlobalProperties" [n%"global"] none_]
+      (main [.perform 1 (.returnIfAbrupt (.call n%"InitializeHostDefinedRealm" []))]
+        (.prim .listLength [.field (.prim .component [.prim .runningContext [], .lit (.enum n%"Realm")]) n%"LoadedModules"])) =
+      .replicate 4 (.returns (.integer 0)) ++ [.stops] := by
   kernel_decides
 
 /-- `take` or `drop` of an iterator with this limit. With a good one they get to GetIteratorDirect. -/

@@ -54,6 +54,14 @@ correction built-in-async-functions
   becomes
     if result is a normal then return ReturnCompletion(result.[[Value]]) else return Completion(result)
 
+correction loaded-modules-of-a-realm
+  in sec-initializehostdefinedrealm InitializeHostDefinedRealm
+  step 4
+    set realm.[[TemplateMap]] = « »
+  becomes
+    set realm.[[TemplateMap]] = « »
+    if #has(~loaded-modules-of-a-realm~) then set realm.[[LoadedModules]] = « »
+
 correction loosely-equal-with-a-boolean
   in sec-islooselyequal IsLooselyEqual
   step 9

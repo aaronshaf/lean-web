@@ -57,6 +57,15 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; test262's `built-ins/Array/fromAsync`: 70 of its 194 runs fail without the correction and pass with it.
 
+### A realm starts with an empty List of modules, by profile (ES2026 §9.3.1, step 4)
+
+- **The reference**: no step gives a Realm Record its [[LoadedModules]]. An `import()` in code of no script and no module, such as `<button onclick="import('./foo.mjs')">`, looks into it.
+- **Here** ([loaded-modules-of-a-realm](docs/spec-issues/loaded-modules-of-a-realm.md)): the profiles `v8`, `spidermonkey`, `javascriptcore` and `test262` set it to an empty List, as the standard's draft does. `strict-spec` keeps the text, and a run stops there.
+- **Why**: read as written, no such `import()` can end.
+- **All three engines** load the module, and give the same one the second time: Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413 ran a page with it on Dec 29 2026.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.LaterEditionTest.realms_start_without_modules`. test262 has no test of it, and `tests/profiles/` can't have one, because its programs load no files.
+
 ### `==` with a Boolean lets an exception through (ES2026 §7.2.13, steps 9 and 10)
 
 - **The reference**: for `true == o`, IsLooselyEqual calls itself with the Boolean as a Number, and marks that call with `!`, so it can not throw. It can: the call converts _o_, with code of the program.

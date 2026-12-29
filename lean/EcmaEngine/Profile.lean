@@ -81,7 +81,7 @@ def v8 : Profile where
   operatorRoom := .v8
   annexB := true
   corrections := [n%"atomics-error-after-a-resize", n%"back-reference-inside-a-pair", n%"empty-match-inside-a-pair",
-    n%"pair-around-last-index", n%"split-in-v8", n%"split-of-a-v-pattern"]
+    n%"loaded-modules-of-a-realm", n%"pair-around-last-index", n%"split-in-v8", n%"split-of-a-v-pattern"]
   nativeCode := u%" { [native code] }"
   mathFunctions := .v8
   otherDates := .v8
@@ -98,7 +98,7 @@ def spidermonkey : Profile where
       ⟨n%"BigInt size", [], n%"RangeError"⟩, ⟨n%"arguments", [], n%"RangeError"⟩] }
   operatorRoom := .spidermonkey
   annexB := true
-  corrections := [n%"limit-of-an-iterator", n%"promise-try-without-a-wrap"]
+  corrections := [n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm", n%"promise-try-without-a-wrap"]
   nativeCode := nativeCodeOnItsLine
   mathFunctions := .unknown
   otherDates := .unknown
@@ -113,7 +113,7 @@ def javascriptcore : Profile where
   operatorRoom := .ofResult
   annexB := true
   corrections := [n%"atomics-error-after-a-resize", n%"empty-match-inside-a-pair", n%"filter-keeps-zero", n%"limit-of-an-iterator",
-    n%"promise-try-without-a-wrap", n%"split-in-javascriptcore", n%"sticky-replace-from-the-start"]
+    n%"loaded-modules-of-a-realm", n%"promise-try-without-a-wrap", n%"split-in-javascriptcore", n%"sticky-replace-from-the-start"]
   nativeCode := nativeCodeOnItsLine
   mathFunctions := .unknown
   otherDates := .unknown
@@ -125,7 +125,7 @@ def test262 : Profile where
   limits := { v8.limits with tailCalls := true }
   operatorRoom := .v8
   annexB := true
-  corrections := [n%"data-view-out-of-bounds", n%"limit-of-an-iterator", n%"promise-try-without-a-wrap"]
+  corrections := [n%"data-view-out-of-bounds", n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm", n%"promise-try-without-a-wrap"]
   nativeCode := v8.nativeCode
   mathFunctions := .v8
   otherDates := .v8

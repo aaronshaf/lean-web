@@ -191,7 +191,7 @@ structure Program where
   `n%"built-in function object"` (§10.3). [[Prototype]] and [[Extensible]] come first. -/
   slots : NameMap (List Name) := .leaf
   /-- The tables that algorithms look something up in, by the ids of the standard: what stands in the
-  column that is looked up, and the value beside it (§12.9.4.2, Table 34). -/
+  column that is looked up, and the value beside it (§12.9.4.2, Table 32). -/
   tables : NameMap (List (Lit × Lit)) := .leaf
   /-- The well-known symbols (§6.1.5.1); the [[Description]] of each is its name. -/
   symbols : List Name := []
