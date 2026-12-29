@@ -252,7 +252,7 @@ otvarcommonformats | DeltaSetIndexMap format 1
 formats DeltaSetIndexMap by uint8
   > Which row of a store each value of a table uses.
 
-by hand DeltaSet
+by hand Fonts.DeltaSet in Fonts.Table.Parts
 otvarcommonformats | DeltaSet record
 
 module Tuple in Fonts
@@ -366,10 +366,10 @@ glyf | Glyph Header
   > The start of every description. Zero contours or more: a simple glyph; less than zero: a composite one, with -1 (`glyf/Glyph
   > Header:1`), and any other such number is read as well.
 
-by hand Simple
+by hand Fonts.TrueType.SimpleGlyph in Fonts.TrueType.Glyph
 glyf | Simple Glyph table
 
-by hand Component
+by hand Fonts.TrueType.Component in Fonts.TrueType.Glyph
 glyf | Component Glyph record
 
 module GlyphFlags in Fonts.TrueType
@@ -415,7 +415,7 @@ cff2 | VariationStore table
   name Cff2VariationStore
   > The regions that charstrings blend by: an item variation store after its length.
 
-by hand INDEX
+by hand Fonts.Cff.Index in Fonts.Cff.Table
 cff2 | INDEX table
 
 module Operators in Fonts.Cff

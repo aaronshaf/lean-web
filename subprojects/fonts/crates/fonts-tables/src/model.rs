@@ -92,8 +92,8 @@ pub struct Row {
 pub enum Item {
     Structure(Structure),
     Formats(Formats),
-    /// A structure that is read by hand: its name, its place, and the rows that it has there.
-    ByHand(String, Place, Vec<Vec<String>>),
+    /// A structure that is read by hand: its name, and the module that has it and says its rows.
+    ByHand(String, String),
 }
 
 #[derive(Clone, Debug, Default)]
@@ -310,9 +310,9 @@ fn rows_there(there: &[Vec<String>], all: &[Vec<String>]) -> Result<Vec<usize>> 
 fn item(block: &Block, structures: &Tables) -> Result<Vec<Item>> {
     if let Some(rest) = block.head.strip_prefix("by hand ") {
         let [place] = &block.places[..] else { bail!("one place is by hand at a time") };
-        let rows =
-            structures.get(place).with_context(|| format!("no structure `{} | {}`", place.0, place.1))?;
-        return Ok(vec![Item::ByHand(rest.to_string(), place.clone(), rows.clone())]);
+        ensure!(structures.contains_key(place), "no structure `{} | {}`", place.0, place.1);
+        let (name, module) = rest.split_once(" in ").context("`by hand <name> in <module>`")?;
+        return Ok(vec![Item::ByHand(name.to_string(), module.to_string())]);
     }
     if let Some(head) = block.head.strip_prefix("formats ") {
         return formats(block, head).map(|formats| vec![Item::Formats(formats)]);

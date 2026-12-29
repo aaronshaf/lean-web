@@ -61,9 +61,18 @@ pub fn index(all: &[Own]) -> String {
     for own in all.iter().filter(|own| !own.items.is_empty()) {
         let _ = writeln!(out, "import Fonts.Gen.{}", own.name);
     }
+    let by_hand = all.iter().flat_map(|own| &own.items).filter_map(|item| match item {
+        Item::ByHand(_, module) => Some(module.as_str()),
+        _ => None,
+    });
+    for module in by_hand.collect::<BTreeSet<_>>() {
+        let _ = writeln!(out, "import {module}");
+    }
     out.push_str("\n/-!\n# Every structure and every table of numbers\n\nFor the suites that compare them with the pages (spec 064 FR23).\n-/\n");
     out.push_str(
-        "\nnamespace Fonts.Gen\n\n/-- The structures. -/\ndef structures : List (List Layout) := [\n",
+        "\nnamespace Fonts.Gen\n\n/-- The rows of a structure by the names that they have at another place. -/\n\
+         def called (names : List String) (layouts : List Layout) : List (String × String) :=\n  \
+         ((layouts.flatMap (·.rows)).map (·.1)).zip names\n\n/-- The structures. -/\ndef structures : List (List Layout) := [\n",
     );
     for own in all {
         let inside = |name: &str| format!("{}.{name}", own.namespace);
@@ -75,7 +84,10 @@ pub fn index(all: &[Own]) -> String {
                         let _ = writeln!(out, "  {}.layouts,", inside(&structure.name));
                     }
                     for (place, rows) in &structure.others {
-                        let _ = writeln!(out, "  [{}],", layout(place, &structure.name, &literal(rows)));
+                        let names: Vec<_> = rows.iter().map(|row| format!("\"{}\"", row[1])).collect();
+                        let rows =
+                            format!("called [{}] {}.layouts", names.join(", "), inside(&structure.name));
+                        let _ = writeln!(out, "  [{}],", layout(place, &structure.name, &rows));
                     }
                     if let Some((whole, places)) = &structure.part_of {
                         for place in places {
@@ -83,8 +95,8 @@ pub fn index(all: &[Own]) -> String {
                         }
                     }
                 }
-                Item::ByHand(name, place, rows) => {
-                    let _ = writeln!(out, "  [{}],", layout(place, name, &literal(rows)));
+                Item::ByHand(name, _) => {
+                    let _ = writeln!(out, "  {name}.layouts,");
                 }
                 Item::Formats(_) => {}
             }
@@ -109,11 +121,6 @@ pub fn index(all: &[Own]) -> String {
 
 fn layout((page, caption): &Place, name: &str, rows: &str) -> String {
     format!("{{ page := \"{page}\", caption := \"{caption}\", name := \"{name}\", rows := {rows} }}")
-}
-
-fn literal(rows: &[Vec<String>]) -> String {
-    let rows: Vec<_> = rows.iter().map(|row| format!("(\"{}\", \"{}\")", row[0], row[1])).collect();
-    format!("[{}]", rows.join(", "))
 }
 
 fn trim_comma(out: &mut String) {
