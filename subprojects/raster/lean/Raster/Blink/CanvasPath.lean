@@ -280,6 +280,10 @@ def bounds (c : CanvasPath) : Rect :=
   | .arc a => let r := around a.center a.radius a.radius; .between ⟨r.left, r.top⟩ ⟨r.right, r.bottom⟩
   | .none => .ofSkia (c.builder.path.bounds.getD ⟨0, 0, 0, 0⟩)
 
+/-- `Path::Transform` on the path that is being made: a canvas whose matrix changes moves it the other way, so that it stays where
+it is. -/
+def transform (c : CanvasPath) (t : Transform) : CanvasPath := c.change (·.transform t.toSkia)
+
 end CanvasPath
 
 /-! ## Filling -/

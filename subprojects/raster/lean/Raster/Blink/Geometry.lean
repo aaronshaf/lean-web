@@ -53,6 +53,9 @@ def between (p q : FPoint) : Rect :=
 /-- `SkRectToRectF` -/
 def ofSkia (r : FRect) : Rect := between ⟨r.left, r.top⟩ ⟨r.right, r.bottom⟩
 
+/-- `Outset`: a rectangle that is larger on each side. -/
+def outset (r : Rect) (d : Float32) : Rect := ⟨r.x - d, r.y - d, size (r.width + (d + d)), size (r.height + (d + d))⟩
+
 /-- `RectFToSkRect` -/
 def toSkia (r : Rect) : FRect := ⟨r.x, r.y, r.right, r.bottom⟩
 
@@ -113,6 +116,18 @@ def inverse (t : Transform) : Transform :=
     let det := t.det
     ⟨t.d / det, -t.b / det, -t.c / det, t.a / det, (t.c * t.f - t.d * t.e) / det, (t.b * t.e - t.a * t.f) / det⟩
 
+/-- `operator==` -/
+def isSame (t u : Transform) : Bool := t.a == u.a && t.b == u.b && t.c == u.c && t.d == u.d && t.e == u.e && t.f == u.f
+
+/-- `IsIdentity` -/
+def isIdentity (t : Transform) : Bool := t.isSame {}
+
+/-- `Scale`: what a scale and then `t` do. -/
+def afterScale (t : Transform) (x y : Float) : Transform := { t with a := t.a * x, b := t.b * x, c := t.c * y, d := t.d * y }
+
+/-- `Translate`: what a move and then `t` do. -/
+def afterShift (t : Transform) (x y : Float) : Transform := { t with e := t.e + (x * t.a + y * t.c), f := t.f + (x * t.b + y * t.d) }
+
 /-- `ToSkMatrix` -/
 def toSkia (t : Transform) : Matrix :=
   { sx := clamped t.a, kx := clamped t.c, tx := clamped t.e, ky := clamped t.b, sy := clamped t.d, ty := clamped t.f }
@@ -136,6 +151,22 @@ def mapRect (t : Transform) (r : Rect) : Rect :=
       Rect.of left top (side greatest (·.x) - left) (side greatest (·.y) - top)
   -- the sides are finite too, however far the corners are from each other
   { r with width := least r.width largest, height := least r.height largest }
+
+/-- `PointIsInTriangle`, by how much of each corner there is in the point. -/
+def isInTriangle (p a b c : FPoint) : Bool :=
+  let (ca, cb, cp) := (a - c, b - c, p - c)
+  let (ax, ay, bx, by_, px, py) := (widen ca.x, widen ca.y, widen cb.x, widen cb.y, widen cp.x, widen cp.y)
+  let whole := by_ * ax - bx * ay
+  let u := (by_ * px - bx * py) / whole
+  let v := (ax * py - ay * px) / whole
+  0 ≤ u && 0 ≤ v && 0 ≤ 1.0 - u - v
+
+/-- `RectContainsTransformedRect`: whether a rectangle that is moved covers a canvas of so many pixels. -/
+def covers (t : Transform) (r : Rect) (width height : Nat) : Bool :=
+  match r.toSkia.corners.map t.map with
+  | [a, b, c, d] =>
+    (Rect.of 0 0 (.ofNat width) (.ofNat height)).toSkia.corners.all fun p => isInTriangle p a b c || isInTriangle p a c d
+  | _ => false
 
 /-- `Canvas2DRecorderContext::ComputeDirtyRect`: whether a canvas of so many pixels draws what has these bounds at all. -/
 def reaches (t : Transform) (bounds : Rect) (width height : Nat) : Bool :=

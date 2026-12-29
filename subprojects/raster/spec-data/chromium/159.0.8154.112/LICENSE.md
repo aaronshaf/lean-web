@@ -5,11 +5,15 @@ These parts of the repository are ported from [Chromium](https://chromium.google
 - `lean/Raster/Blink/Geometry.lean`, from `base/numerics/safe_conversions.h`,
   `third_party/blink/renderer/platform/wtf/math_extras.h`, `third_party/blink/renderer/platform/transforms/affine_transform.cc`,
   `third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc` and `.h`, `ui/gfx/geometry/rect_f.cc`,
-  `ui/gfx/geometry/size_f.h`, `ui/gfx/geometry/quad_f.h` and `ui/gfx/geometry/skia_conversions.cc`;
+  `ui/gfx/geometry/size_f.h`, `ui/gfx/geometry/quad_f.h` and `.cc`, `ui/gfx/geometry/triangle_f.cc` and
+  `ui/gfx/geometry/skia_conversions.cc`;
 - `lean/Raster/Blink/CanvasPath.lean`, from `third_party/blink/renderer/modules/canvas/canvas2d/canvas_path.cc` and `.h`,
   `third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc` and `.h`,
   `third_party/blink/renderer/platform/geometry/path_builder.cc`, `float_rounded_rect.h` and `skia_geometry_utils.h` beside it,
-  `base/numerics/angle_conversions.h`, `cc/paint/paint_op.cc` and `cc/paint/paint_op_buffer.h`.
+  `base/numerics/angle_conversions.h`, `cc/paint/paint_op.cc` and `cc/paint/paint_op_buffer.h`;
+- `lean/Raster/Blink/Canvas.lean`, from `third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.cc` and `.h`,
+  `canvas_rendering_context_2d_state.cc` and `.h` beside it, `third_party/blink/renderer/core/html/canvas/canvas_rendering_context.h`,
+  `cc/paint/record_paint_canvas.cc` and `.h`, `cc/paint/paint_op_buffer.h`, `cc/paint/paint_op.cc` and `cc/paint/path_effect.cc`.
 
 The changes: they are written in Lean, on values that do not change, and without what only makes them faster.
 
@@ -83,6 +87,33 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
 TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
 THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 SUCH DAMAGE.
+
+## The context of a canvas
+
+For `canvas_rendering_context.h`.
+
+Copyright (C) 2009 Apple Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY APPLE COMPUTER, INC. ``AS IS'' AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL APPLE COMPUTER, INC. OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Matrices
 

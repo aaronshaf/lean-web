@@ -1,4 +1,4 @@
-import Raster.Blink.CanvasPath
+import Raster.Blink.Canvas
 import Raster.Skia.Test
 
 /-!
@@ -10,9 +10,19 @@ go. `cargo xtask differential raster/chromium` compares any others.
 
 namespace Raster.Blink.Test
 
+/-- A canvas with a path, whose matrix has moved it already. -/
+def canvas (width height : Nat) (path : CanvasPath) (t : Transform := {}) (slow : Nat := 0) : Canvas :=
+  { width, height, path, state := { matrix := t }, recording := { matrix := t.toSkia, slow } }
+
 /-- What is drawn in each row of a canvas, in two hexadecimal digits for each pixel. -/
+def drawn (canvas : Except Skia.Gap Canvas) : List String :=
+  match canvas with
+  | .ok c => Skia.Test.written c.width c.alphas Skia.Test.digits
+  | .error _ => []
+
+/-- What is drawn when a canvas fills its path. -/
 def rows (width height : Nat) (path : CanvasPath) (rule : FillRule := .nonzero) (t : Transform := {}) : List String :=
-  Skia.Test.drawn width height ((path.fill rule t width height).map (·.blits))
+  drawn ((canvas width height path t).fill rule)
 
 /-- What only some calls answer with: nothing was thrown. -/
 def _root_.Raster.Blink.Outcome.path (o : Outcome) : CanvasPath := o.1
@@ -171,14 +181,12 @@ def convexity_is_remembered : Bool :=
     ⟨number (-28.02082410985691), number 8.9967132042004⟩).quadraticCurveTo
     ⟨number (-26.449147579246493), number 4.2160447597459125⟩ ⟨-24, 1⟩ |>.lineTo ⟨-5, -2⟩
   let t : Transform := ⟨1, 0, 0, 1, 34, 9⟩
-  let last (slow : Nat) (path : CanvasPath) : Option (List String × CanvasPath × Nat) :=
-    match path.fill .nonzero t 19 9 slow with
-    | .ok f => some ((Skia.Test.drawn 19 9 (.ok f.blits)).drop 8, f.path, f.slow)
-    | .error _ => none
+  let last (slow : Nat) (path : CanvasPath) : Option (List String × Canvas) :=
+    (canvas 19 9 path t slow).fill.toOption.map fun c => ((drawn (.ok c)).drop 8, c)
   match last 0 path, last 6 path with
-  | some (rows, drawn, slow), some (others, _, _) =>
-    rows == ["00000000000000000000000000000000083969"] && others == ["00000000000000000000000000000000093969"] && slow == 1 &&
-      (last 6 drawn).map (·.1) == some rows
+  | some (rows, c), some (others, _) =>
+    rows == ["00000000000000000000000000000000083969"] && others == ["00000000000000000000000000000000093969"] &&
+      c.recording.slow == 1 && (last 6 c.path).map (·.1) == some rows
   | _, _ => false
 
 #guard convexity_is_remembered
@@ -196,11 +204,9 @@ def slow_paths_are_counted : Bool :=
       ⟨number (-28.02082410985691), number 8.9967132042004⟩).quadraticCurveTo
       ⟨number (-26.449147579246493), number 4.2160447597459125⟩ ⟨-24, 1⟩ |>.lineTo ⟨-5, -2⟩
   let row (first : CanvasPath) : List String :=
-    let fill (drawn : Filled) (path : CanvasPath → CanvasPath) : Except Skia.Gap Filled := do
-      let more ← (path drawn.path).fill .nonzero t 19 9 drawn.slow
-      return { more with blits := drawn.blits ++ more.blits, path := more.path.clear }
-    let paths := [fun _ => small first, large, large, large, large, large, last]
-    (Skia.Test.drawn 19 9 ((paths.foldlM fill { path := {}, slow := 0 }).map (·.blits))).drop 8
+    let fill (c : Canvas) (path : CanvasPath → CanvasPath) : Except Skia.Gap Canvas :=
+      { c with path := path c.path.clear }.fill
+    (drawn ([fun _ => small first, large, large, large, large, large, last].foldlM fill (canvas 19 9 {} t))).drop 8
   row (({} : CanvasPath).lineTo ⟨-30, -8⟩) == ["00000000000000000000000000000000083969"] &&
   row (({} : CanvasPath).moveTo ⟨-30, -8⟩) == ["00000000000000000000000000000000083969"] &&
   row (({} : CanvasPath).moveTo ⟨-30, -8⟩).closePath == ["00000000000000000000000000000000093969"]
