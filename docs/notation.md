@@ -85,9 +85,10 @@ A table that lists what a Record, an object, a property, an execution context or
 | `properties iterator interface`, `optional properties iterator interface` | `"next": function object` |
 | `results numeric type` | `algorithm "Number::add": Number`, an operation and what it returns. |
 | `abstract Environment Record` | `HasBinding(N: String): normal(Boolean) \| throw`: the header of a method that the schema's subclasses have steps for. |
+| `closure Matcher(MatchState, MatcherContinuation): MatchState \| ~failure~` | Nothing: a kind of Abstract Closure, by what a sentence says that it takes and returns. |
 | `abstract object` | `[[Set]](propertyKey, value, Receiver): Boolean`: an essential internal method. A parameter without a name is `_`. |
 
-`cargo xtask gen` checks them against the steps, the headers of methods and the realm (spec 010 FR13): a step can not make a Record with a field that its schema does not have, nor read, ask for or set a field or slot that no table, list of slots, fact, Record or sentence of the phrasebook gives to anything. In a layout the captions of these tables are `{{members * Fields}}`, `{{abstract}}` or `{{internal}}`, and their cells `{{name}}`, `{{type}}`, `{{only}}`, `{{default}}`, `{{method}}` and `{{signature}}`; `{{name same}}` says that the type of the row above holds for this one, too. A sentence that says what a Record has is `{{record}}`.
+`cargo xtask gen` checks them against the steps, the headers of methods and the realm (spec 010 FR13): a step can not make a Record with a field that its schema does not have, nor read, ask for or set a field or slot that no table, list of slots, fact, Record or sentence of the phrasebook gives to anything. In a layout the captions of these tables are `{{members * Fields}}`, `{{abstract}}` or `{{internal}}`, and their cells `{{name}}`, `{{type}}`, `{{only}}`, `{{default}}`, `{{method}}` and `{{signature}}`; `{{name same}}` says that the type of the row above holds for this one, too. A sentence that says what a Record has is `{{record}}`, and one that says what a kind of closure takes and returns `{{closure}}`.
 
 ## Objects of a realm
 

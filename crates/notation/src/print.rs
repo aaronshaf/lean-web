@@ -231,6 +231,12 @@ fn related(term: &Term, negative: bool) -> String {
     }
 }
 
+/// A kind of Abstract Closure: `Matcher(MatchState, MatcherContinuation): MatchState | ~failure~`.
+pub fn closure_kind(term: &Term) -> String {
+    let [of, params, returns] = term.parts() else { unreachable!("a kind has a name, parameters, a result") };
+    format!("{}({}): {}", name(of), joined(params, ", ", ty), ty(returns))
+}
+
 /// A type.
 pub fn ty(term: &Term) -> String {
     let Term::Node(head, parts) = term else {

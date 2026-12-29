@@ -89,6 +89,7 @@ pub fn check(
         }
     }
     known.concrete(items(), &never_used(parts))?;
+    known.wrong.extend(crate::closures::check(items()).0);
     ensure!(known.wrong.is_empty(), "against a table:\n  {}", known.wrong.join("\n  "));
     Ok(())
 }

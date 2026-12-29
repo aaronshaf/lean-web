@@ -45,6 +45,14 @@ theorem an_object_is_of_its_kind :
     kindsOf (methodsOf n%"immutable prototype exotic object") = [.immutablePrototype] ∧
     kindsOf (methodsOf n%"Proxy exotic object") = [.functionObject, .constructor, .proxy] := by decide +kernel
 
+/-- The names of the kinds that the text gives internal methods to. -/
+def kinds : List Name := E.prog.objects.toList.map (·.1)
+
+/-- spec 011 FR4, spec 010 FR12: "Every object that supports [[Construct]] must support [[Call]]; that is, every constructor must be a function
+object" (§6.1.7.2): the text gives no kind of object a [[Construct]] without a [[Call]]. -/
+theorem every_constructor_is_a_function : kinds.length = 11 ∧ (kinds.all fun kind =>
+    !(kindsOf (methodsOf kind)).contains .constructor || (kindsOf (methodsOf kind)).contains .functionObject) = true := by decide +kernel
+
 /-- The internal methods of a kind with another algorithm for one of them. -/
 def withOther (kind m : Name) : List (Name × AlgId) := (m, n%"Another") :: (methodsOf kind).filter fun p => !Nat.beq p.1 m
 

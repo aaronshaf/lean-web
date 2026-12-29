@@ -1,3 +1,7 @@
+clause sec-arraybuffer-notation
+
+  closure modification function(List of byte value, List of byte value): List of byte value
+
 clause sec-allocatearraybuffer
 
   operation AllocateArrayBuffer(constructor: constructor, byteLength: nonnegative integer, optional maxByteLength: nonnegative integer | ~empty~): normal(ArrayBuffer) | throw

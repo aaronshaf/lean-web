@@ -1152,6 +1152,10 @@ Counter Record
 [record]
 Record { [[Low]]: integer }
   A <dfn>Range</dfn> is a Record { [[Low]] } with an integer.
+
+[closure]
+Watcher(Counter Record, integer): String
+  A <dfn>Watcher</dfn> is an Abstract Closure that says what a Counter does.
 ";
 
     /// A table of the standard with these headings and rows.
@@ -1241,6 +1245,7 @@ Record { [[Low]]: integer }
                 ],
             ),
             "  <p>\n    A <dfn>Range</dfn> is a Record { [[Low]] } with an integer.\n  </p>\n".to_string(),
+            "  <p>A <dfn>Watcher</dfn> is an Abstract Closure that says what a Counter does.</p>\n".to_string(),
         ];
         let spec = format!("<emu-clause id=\"sec-c\">\n  <h1>C</h1>\n{}</emu-clause>\n", spec.concat());
         let standard = standard_of(&format!("{BOOK}{TABLE_BOOK}"), &spec);
@@ -1283,6 +1288,8 @@ clause sec-c
 
   fields Range
     [[Low]]: integer
+
+  closure Watcher(Counter Record, integer): String
 ";
         assert_eq!(file::show(&standard.parts[0].clauses), notation);
         assert_eq!(missing(&standard.spec, &standard.parts), vec![]);

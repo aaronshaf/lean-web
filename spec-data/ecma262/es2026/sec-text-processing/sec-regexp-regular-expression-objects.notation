@@ -573,6 +573,10 @@ clause sec-pattern-notation
     [[EndIndex]]: integer
     [[Captures]]: List of (CaptureRange | undefined)
 
+  closure MatcherContinuation(MatchState): MatchState | ~failure~
+
+  closure Matcher(MatchState, MatcherContinuation): MatchState | ~failure~
+
 clause sec-regexp-records
 
   fields RegExp Record

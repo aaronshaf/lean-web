@@ -4,7 +4,7 @@
     <emu-clause id="sec-arraybuffer-notation">
       <h1>Notation</h1>
       <p>The descriptions below in this section, <emu-xref href="#sec-atomics-object"></emu-xref>, and <emu-xref href="#sec-memory-model"></emu-xref> use the read-modify-write modification function internal data structure.</p>
-      <p>{{= Ecma.Lower.Prose.modify; steps sec-atomics.add, sec-atomics.and, sec-atomics.compareexchange, sec-atomics.exchange, sec-atomics.or, sec-atomics.sub, sec-atomics.xor}}A <dfn variants="read-modify-write modification functions">read-modify-write modification function</dfn> is a mathematical function that is represented as an Abstract Closure that takes two Lists of byte values as arguments and returns a List of byte values. These Abstract Closures satisfy all of the following properties:</p>
+      <p>{{closure}}</p>
       <ul>
         <li>They perform all their algorithm steps atomically.</li>
         <li>Their individual algorithm steps are not observable.</li>

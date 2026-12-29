@@ -600,11 +600,11 @@
           <li>
             {{record}}
           </li>
-          <li>{{= Ecma.Terms.abstractClosure; steps sec-compilepattern, sec-compilesubpattern, sec-runtime-semantics-repeatmatcher-abstract-operation}}
-            A <dfn id="pattern-matchercontinuation" variants="MatcherContinuations">MatcherContinuation</dfn> is an Abstract Closure that takes one MatchState argument and returns either a MatchState or ~failure~. The MatcherContinuation attempts to match the remaining portion (specified by the closure's captured values) of the pattern against _Input_, starting at the intermediate state given by its MatchState argument. If the match succeeds, the MatcherContinuation returns the final MatchState that it reached; if the match fails, the MatcherContinuation returns ~failure~.
+          <li>
+            {{closure}}
           </li>
-          <li>{{= Ecma.Terms.abstractClosure; steps sec-compilesubpattern, sec-runtime-semantics-repeatmatcher-abstract-operation, sec-matchtwoalternatives, sec-matchsequence}}
-            A <dfn id="pattern-matcher" variants="Matchers">Matcher</dfn> is an Abstract Closure that takes two arguments—a MatchState and a MatcherContinuation—and returns either a MatchState or ~failure~. A Matcher attempts to match a middle subpattern (specified by the closure's captured values) of the pattern against the MatchState's [[Input]], starting at the intermediate state given by its MatchState argument. The MatcherContinuation argument should be a closure that matches the rest of the pattern. After matching the subpattern of a pattern to obtain a new MatchState, the Matcher then calls MatcherContinuation on that new MatchState to test if the rest of the pattern can match as well. If it can, the Matcher returns the MatchState returned by MatcherContinuation; if not, the Matcher may try different choices at its choice points, repeatedly calling MatcherContinuation until it either succeeds or all possibilities have been exhausted.
+          <li>
+            {{closure}}
           </li>
         </ul>
 

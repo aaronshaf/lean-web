@@ -438,6 +438,18 @@ impl Drafter<'_> {
             }
             return end;
         }
+        // `A <dfn>Matcher</dfn> is an Abstract Closure that takes two arguments …`, alone on its line or with its tags.
+        let (before, inside, after) = match tag.strip_prefix("<p>").and_then(|rest| rest.strip_suffix("</p>"))
+        {
+            Some(inside) => ("<p>", inside, "</p>"),
+            None => ("", tag, ""),
+        };
+        if let Some(phrase) = self.book.exact("closure", inside) {
+            let mut item = Drafted::new(Item::Closure(phrase.pattern.clone()));
+            item.holes.push((i, i + 1, vec![format!("{}{before}{{{{closure}}}}{after}", indent(&line))]));
+            items.push(item);
+            return i + 1;
+        }
         // `A <dfn>CaptureRange</dfn> is a Record { [[StartIndex]], [[EndIndex]] } …`: a sentence that says what a table says of others.
         if let Some(phrase) = self.book.exact("record", tag)
             && let Term::Node("trecord", fields) = &phrase.pattern

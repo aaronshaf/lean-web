@@ -1,6 +1,7 @@
 import Ecma.Calendar
 import Ecma.Machine.Eval
 import Ecma.Machine.Memory
+import Ecma.Machine.Step
 
 /-!
 # What the terms of ECMA-262 mean here
@@ -153,6 +154,16 @@ theorem extendedMathematicalValueOf (x : M.Number) :
 theorem bigIntValueFor (n : Int) (x : M.BigInt) :
     M.bigInt (M.bigOf n) = n ∧ Prim.toMath E [.big x] σ = .ok (.math (.int (M.bigInt x))) σ := ⟨M.laws.bigInt_of n, rfl⟩
 
+/-- §5.2.6: "A conversion from an integer _x_ to a BigInt is denoted as "the BigInt value for _x_" or ℤ(_x_)": what the steps get is the
+BigInt with that value, or a stop when it has more bits than the implementation holds. -/
+theorem toBigInt (n : Int) : Prim.toBigInt E [.math (.int n)] σ = .ok (.big (M.bigOf n)) σ ∧ M.bigInt (M.bigOf n) = n ∨
+    Prim.toBigInt E [.math (.int n)] σ = .fail (.limit n%"BigInt size") σ := by
+  show Prim.bigOf n σ = _ ∧ _ ∨ Prim.bigOf n σ = _
+  unfold Prim.bigOf
+  split
+  · exact .inl ⟨rfl, M.laws.bigInt_of n⟩
+  · exact .inr rfl
+
 /-- §5.2.6: "the Number value for _x_" or 𝔽(_x_), "defined in" §6.1.6.1, for a mathematical value that is exact. -/
 theorem numberValueFor (x : Math) (q : Rat) (h : x.rat? = some q) :
     Prim.toNumber E [.math x] σ = .ok (.num (M.numOf x)) σ ∧ NumberValueFor q (M.numView (M.numOf x)) := ⟨rfl, M.laws.numView_of x q h⟩
@@ -167,9 +178,13 @@ theorem mathematicalValue : isA E σ (.kind .mathematicalValue) v = true ↔
     | _ => simp [isA, isKind]
   | _ => simp [isA, isKind]
 
-/-- §5.2.6: "Extended mathematical values: Mathematical values together with +∞ and -∞." -/
-theorem extendedMathematicalValue (x : Math) : (∃ q, x.rat? = some q) ∨ x = .posInf ∨ x = .negInf := by
-  cases x <;> simp [Math.rat?]
+/-- §5.2.6: "Extended mathematical values: Mathematical values together with +∞ and -∞": besides the real numbers that are only described, a
+mathematical value here is a rational number or one of the two infinities. -/
+theorem extendedMathematicalValue : ((∃ x, v = .math x) ∨ ∃ x, v = .real x) ↔
+    isA E σ (.kind .mathematicalValue) v = true ∨ v = .math .posInf ∨ v = .math .negInf := by
+  cases v with
+  | math x => cases x <;> simp [isA, isKind]
+  | _ => simp [isA, isKind]
 
 /-- §5.2.6: "the term integer … refers to a mathematical value which is in the set of integers". -/
 theorem integer : isA E σ (.kind .integer) v = true ↔ ∃ n : Int, v = .math (.int n) := by
@@ -232,6 +247,25 @@ theorem inclusiveInterval (t : Ty) (a b : Int) : isA E σ (.interval t (.math a 
   simp only [isA, whole, Bool.and_eq_true]
   refine and_congr_right fun _ => ?_
   cases v <;> simp [intervalLe]
+
+/-- §5.2.6: "An interval from _a_ (inclusive) to _b_ (exclusive) includes all values _x_ of the same numeric type such that _a_ ≤ _x_ < _b_, and
+no others": what a List of the integers in one has (`Val.interval`). -/
+theorem halfOpenInterval (a : Int) (n : Nat) (x : Int) :
+    (.math (.int x) : Value M) ∈ Val.integers false a n ↔ a ≤ x ∧ x < a + n := by
+  rw [List.mem_iff_getElem?]
+  constructor
+  · rintro ⟨i, hi⟩
+    rw [Val.getElem?_integers] at hi
+    split at hi
+    · next h =>
+      simp only [Option.some.injEq, Val.math.injEq, Math.int.injEq] at hi
+      omega
+    · cases hi
+  · intro ⟨h₁, h₂⟩
+    refine ⟨(x - a).toNat, ?_⟩
+    rw [Val.getElem?_integers, ite_eq_left (by omega)]
+    congr 3
+    omega
 
 /-- §5.2.6: "For the purpose of defining intervals, *-0*𝔽 < *+0*𝔽 …. *NaN* is never included in an interval." -/
 theorem numberInterval (a x b : M.Number) (h : intervalLe (M := M) (.num a) (.num x) = true ∧ intervalLe (M := M) (.num x) (.num b) = true) :
@@ -620,6 +654,21 @@ theorem newDataBlock (n : Nat) (h : n ≤ Prim.blockCapacity) : ∃ r σ', Prim.
     simp only [↓reduceIte] at this
     exact this
 
+/-- §6.2.9: "The Data Block specification type is used to describe a distinct … sequence of byte-sized (8 bit) numeric values": a new one is at
+an address where nothing was. -/
+theorem newBlockIsDistinct (n : Nat) (r : Ref) (σ' : M.Store) (h : Prim.newDataBlock E [.math (.int n)] σ = .ok (.record r) σ') :
+    M.contents σ r = .none M.toOps := by
+  have : Prim.newDataBlock E [.math (.int n)] σ = Prim.newBlock n%"Data Block" [.math (.int n)] σ := rfl
+  rw [this] at h
+  have hb : Prim.newBlock n%"Data Block" [.math (.int n)] σ = (match Nat.ble n Prim.blockCapacity with
+    | true => .ok (.record (M.alloc σ n%"Data Block" []).1)
+        (M.setElems (M.alloc σ n%"Data Block" []).2 (M.alloc σ n%"Data Block" []).1 (List.replicate n (Prim.nat 0)))
+    | false => .fail (.limit n%"Data Block size") σ) := rfl
+  rw [hb] at h
+  split at h
+  · cases h; exact M.laws.alloc_new σ n%"Data Block" []
+  · cases h
+
 /-! ## Abstract Closures (§6.2.8) -/
 
 /-- §6.2.8: "The Abstract Closure specification type is used to refer to algorithm steps together with a collection of values": a step that makes
@@ -631,6 +680,13 @@ theorem abstractClosure (L : Locals M) (a : AlgId) (captures : List Nat) :
   induction captures with
   | nil => rfl
   | cons i is ih => simp [capture, ih]
+
+/-- §6.2.8: "Abstract Closures … are invoked using function application style …. Like abstract operations, invocations perform the algorithm
+steps described by the Abstract Closure": a call of one runs its algorithm, with the values that it captured in front of the arguments. The
+behaviour of a built-in function that refers to its *this* value is called by [[Call]] only (§10.3). -/
+theorem invokeClosure (a : AlgId) (caps args : List (Value M)) (h : isBehaviour E.prog a = false) :
+    resolve E σ .value (.closure a caps :: args) = .ok ⟨a, caps ++ args, false⟩ := by
+  simp only [resolve, h]
 
 /-! ## Execution contexts and agents (§9.4, §9.6) -/
 
@@ -747,6 +803,22 @@ theorem equalRanges (e d : Memory.Access) : (e.sameRange d = true ↔ e.start = 
 /-- §29.1: "overlapping when the events have the same [[Block]], the ranges are not equal, and their intersection is non-empty". -/
 def Overlap (e d : Memory.Access) : Prop := e.sameRange d = false ∧ ∃ i, InRange e i ∧ InRange d i
 
+/-- §29.1: "Two events' memory ranges are disjoint when the events do not have the same [[Block]] or their ranges are neither equal nor
+overlapping": two ranges of one block, then, have no integer in common. -/
+theorem disjointRanges (e d : Memory.Access) (h : 0 < e.size) :
+    (e.sameRange d = false ∧ ¬Overlap e d) ↔ ∀ i, ¬(InRange e i ∧ InRange d i) := by
+  have eq := (equalRanges e d).1
+  constructor
+  · intro ⟨hs, ho⟩ i hi
+    exact ho ⟨hs, i, hi⟩
+  · intro hd
+    refine ⟨?_, fun ⟨_, i, hi⟩ => hd i hi⟩
+    cases hs : e.sameRange d with
+    | false => rfl
+    | true =>
+      obtain ⟨h₁, h₂⟩ := eq.mp hs
+      exact absurd ⟨⟨Nat.le_refl _, by omega⟩, ⟨by omega, by omega⟩⟩ (hd e.start)
+
 /-- §29.1, §29.9: two events that touch the same byte, neither of which happens before the other and one of which writes it, are in a data
 race when they are not both ~seq-cst~ or their ranges overlap: this is what the machine asks. -/
 theorem races (e d : Memory.Access) (i : Nat) (he : InRange e i) (hd : InRange d i) :
@@ -757,13 +829,23 @@ theorem races (e d : Memory.Access) (i : Nat) (he : InRange e i) (hd : InRange d
 
 /-! ## Sorting (§23.1.3.30.1) -/
 
+/-- The objects of "_obj_ or any object on _obj_'s prototype chain" (§23.1.3.30.1). -/
+inductive OnChain (σ : M.Store) (obj : Ref) : Ref → Prop where
+  | self : OnChain σ obj obj
+  | next {r r' : Ref} (h : OnChain σ obj r) (h' : M.field σ r n%"Prototype" = .obj r') : OnChain σ obj r'
+
 /-- §23.1.3.30.1: "An Abstract Closure or function _comparator_ is a consistent comparator for a set of values _S_ if all of the
-requirements below are met for all values _a_, _b_, and _c_ (possibly the same value) in the set _S_". `compare a b` is the Number that
-_comparator_(_a_, _b_) returns: "always … the same value _v_ when given a specific pair of values". "_a_ <C _b_ means ℝ(_comparator_(_a_,
-_b_)) < 0; _a_ =C _b_ means ℝ(_comparator_(_a_, _b_)) = 0; and _a_ >C _b_ means ℝ(_comparator_(_a_, _b_)) > 0." -/
-structure ConsistentComparator {α : Type} (S : α → Prop) (compare : α → α → NumberView) : Prop where
-  /-- "_v_ is a Number, and _v_ is not *NaN*." -/
+requirements below are met for all values _a_, _b_, and _c_ (possibly the same value) in the set _S_". `Calls a b σ v σ'` is that calling
+_comparator_(_a_, _b_) in the store `σ` can return `v` and leave the store `σ'`, and `compare a b` is the Number that it always returns. "_a_ <C _b_
+means ℝ(_comparator_(_a_, _b_)) < 0; _a_ =C _b_ means ℝ(_comparator_(_a_, _b_)) = 0; and _a_ >C _b_ means ℝ(_comparator_(_a_, _b_)) > 0." -/
+structure ConsistentComparator {α : Type} (S : α → Prop) (obj : Ref) (Calls : α → α → M.Store → Value M → M.Store → Prop)
+    (compare : α → α → NumberView) : Prop where
+  /-- "Calling _comparator_(_a_, _b_) always returns the same value _v_ when given a specific pair of values _a_ and _b_ as its two arguments." -/
+  same : ∀ a b σ v σ', S a → S b → Calls a b σ v σ' → ∃ x, v = .num x ∧ M.numView x = compare a b
+  /-- "Furthermore, _v_ is a Number, and _v_ is not *NaN*." -/
   isNumber : ∀ a b, S a → S b → compare a b ≠ .nan
+  /-- "Calling _comparator_(_a_, _b_) does not modify _obj_ or any object on _obj_'s prototype chain." -/
+  keeps : ∀ a b σ v σ', S a → S b → Calls a b σ v σ' → ∀ r, OnChain σ obj r → M.contents σ' r = M.contents σ r
   /-- "_a_ =C _a_ (reflexivity)" -/
   reflexive : ∀ a, S a → (compare a a).isZero = true
   /-- "If _a_ =C _b_, then _b_ =C _a_ (symmetry)" -/

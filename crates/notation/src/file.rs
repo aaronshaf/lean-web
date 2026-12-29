@@ -125,6 +125,8 @@ pub enum Item {
     /// The abstract methods of the Records of a schema, which its subclasses have steps for, or the essential internal methods of
     /// objects: headers. A parameter that the text gives no name is called `_`.
     Abstract(String, Vec<Header>),
+    /// A kind of Abstract Closure, by what it takes and returns: a `closurekind` term.
+    Closure(Term),
     /// What holds for built-in objects unless a clause says otherwise (§18): `fact` terms.
     Defaults(Vec<Term>),
     /// Constants with their values, for the algorithms of other clauses (§21.4.1.2): `fact` terms.
@@ -222,6 +224,7 @@ fn items(lines: &[&str], first: usize) -> Result<Vec<Item>> {
                 let all = all.iter().map(|line| header(&format!("{} {}", kind(line.head), line.head)));
                 out.push(Item::Abstract(rest.to_string(), all.collect::<Result<_>>().with_context(at)?));
             }
+            "closure" => out.push(Item::Closure(parse::closure_kind(rest).with_context(at)?)),
             "grammar" => {
                 let lines: Vec<&str> = block.body.iter().map(|l| l.get(4..).unwrap_or("")).collect();
                 out.push(Item::Grammar(grammar::productions(&lines).with_context(at)?));
@@ -437,6 +440,7 @@ pub fn show(clauses: &[Clause]) -> String {
                     out += &format!("  rules {name}\n");
                     show_facts(facts, &mut out);
                 }
+                Item::Closure(kind) => out += &format!("  closure {}\n", print::closure_kind(kind)),
                 Item::Defaults(facts) => {
                     out += "  defaults\n";
                     show_facts(facts, &mut out);

@@ -1925,7 +1925,7 @@
       <emu-clause id="sec-synthetic-module-records">
         <h1>Synthetic Module Records</h1>
 
-        <p>{{= Ecma.Machine.isSubschema; data table-synthetic-module-record-fields}}A <dfn variants="Synthetic Module Records">Synthetic Module Record</dfn> is used to represent information about a module that is defined by specifications. Its exported names are statically defined at creation, while their corresponding values can change over time using SetSyntheticModuleExport. It has no imports or dependencies.</p>
+        <p>{{= Ecma.Machine.isSubschema; data table-synthetic-module-record-fields; steps sec-create-default-export-synthetic-module, sec-setsyntheticmoduleexport, sec-smr-LoadRequestedModules, sec-smr-getexportednames, sec-smr-resolveexport, sec-smr-Link, sec-smr-Evaluate}}A <dfn variants="Synthetic Module Records">Synthetic Module Record</dfn> is used to represent information about a module that is defined by specifications. Its exported names are statically defined at creation, while their corresponding values can change over time using SetSyntheticModuleExport. It has no imports or dependencies.</p>
 
         <emu-note>A Synthetic Module Record could be used for defining a variety of module types: for example, JSON modules or CSS modules.</emu-note>
 

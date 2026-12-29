@@ -978,6 +978,17 @@ pub fn ty(text: &str) -> Result<Term> {
     Ok(term)
 }
 
+/// A kind of Abstract Closure, from text: `Matcher(MatchState, MatcherContinuation): MatchState | ~failure~`.
+pub fn closure_kind(text: &str) -> Result<Term> {
+    let (name, rest) = text.split_once('(').with_context(|| format!("no parameters in `{text}`"))?;
+    let mut parser = Parser::new(rest)?;
+    let params = parser.items(")", Parser::ty)?;
+    parser.symbol(":")?;
+    let term = Term::node("closurekind", vec![Term::word(name), params, parser.ty()?]);
+    parser.finish()?;
+    Ok(term)
+}
+
 /// A step, from the text of its line, and whether steps follow under it.
 pub fn line(text: &str) -> Result<(Term, bool)> {
     Parser::new(text)?.line()

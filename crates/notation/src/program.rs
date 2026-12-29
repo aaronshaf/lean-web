@@ -545,7 +545,7 @@ fn clause_code(
             // The realm's tables are made from all of them (`realm.rs`).
             Item::Defaults(..) | Item::Object(..) | Item::Property(..) => {}
             // Their values are in the steps already.
-            Item::Constants(..) => {}
+            Item::Constants(..) | Item::Closure(_) => {}
             Item::Members(members) => {
                 let known = tables.members.entry(members.of.clone()).or_default();
                 for member in &members.all {

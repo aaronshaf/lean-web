@@ -176,6 +176,7 @@ fn to_show(item: &Item) -> Vec<Shown> {
             let cells = (0..members.all.len()).flat_map(|i| columns.iter().map(move |j| Shown::Cell(i, *j)));
             [Shown::Table].into_iter().chain(cells).collect()
         }
+        Item::Closure(_) => vec![Shown::Table],
         Item::Abstract(_, methods) => {
             // The table of internal methods has a column for their names and one for the rest.
             let columns = |method: &Header| if method.kind == Kind::Internal { 2 } else { 1 };
@@ -610,6 +611,11 @@ impl Filler<'_> {
                 let Item::Members(members) = at.next(Shown::Table)? else { bail!("no members here") };
                 ensure!(options.contains('*'), "a caption without a place for the name");
                 Ok(vec![options.replacen('*', &in_caption(members.kind, &members.of), 1)])
+            }
+            // What a sentence says that the closures of a kind take and return.
+            "closure" => {
+                let Item::Closure(kind) = at.next(Shown::Table)? else { bail!("no closure here") };
+                Ok(vec![self.print(at, "closure", kind, "closure")?])
             }
             // The same in a sentence.
             "record" => {

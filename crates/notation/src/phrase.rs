@@ -99,6 +99,7 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "tdefault" => &[Type, Expr],
         "tfrom" => &[Type, Name],
         "tinterval" | "tbelow" => &[Type, Expr, Expr],
+        "closurekind" => &[Name, Types, Type],
         "let" | "foreach" => &[Name, Expr],
         "foreachif" => &[Name, Expr, Cond],
         "foreachdo" => &[Name, Expr, Step],
@@ -146,6 +147,7 @@ pub const ROWS: &[&[&str]] = &[
     &["argument"],
     &["prose"],
     &["record"],
+    &["closure"],
 ];
 
 /// The category a place of this sort asks for when the template does not say.
@@ -944,6 +946,7 @@ fn read_pattern(category: &str, text: &str) -> Result<Term> {
         "expr" | "sum" | "product" | "power" | "prefix" | "single" | "atom" => parse::expr(text),
         "cond" | "either" | "both" | "test" => parse::cond(text),
         "type" | "types" | "onetype" | "kind" | "signature" | "record" => parse::ty(text),
+        "closure" => parse::closure_kind(text),
         "step" | "line" | "value" | "prose" => Ok(parse::line(text)?.0),
         "entry" => parse::entry(text),
         "fact" => parse::fact(text),
@@ -1029,7 +1032,7 @@ fn places(pattern: &Term, sort: Sort, out: &mut BTreeMap<String, Sort>) -> Resul
 fn whole(category: &str) -> Sort {
     match category {
         "cond" | "either" | "both" | "test" => Sort::Cond,
-        "type" | "types" | "onetype" | "kind" | "signature" | "record" => Sort::Type,
+        "type" | "types" | "onetype" | "kind" | "signature" | "record" | "closure" => Sort::Type,
         "step" | "line" | "prose" => Sort::Step,
         "error" => Sort::Rule,
         _ => Sort::Expr,
