@@ -5821,3 +5821,15 @@ latest = { fixed = "Adobe ended the series of these notes" }
 files = { "5176.pdf" = "https://adobe-type-tools.github.io/font-tech-notes/pdfs/5176.CFF.pdf", "5177.pdf" = "https://adobe-type-tools.github.io/font-tech-notes/pdfs/5177.Type2.pdf" }
 hash = "sha256:349a8db0cdd755e06f7578a96c737f1eae4b9b775f9b3df55054113ffdc8357f"
 license = "Adobe's, only to read"
+
+# #5176 builds on it: it says what a matrix in a Font DICT does (section 5.11). Adobe took it down, so this is the Internet Archive's
+# copy of the file that adobe.com had.
+[postscript]
+title = "PostScript Language Reference, third edition"
+read-by = "people"
+latest = { fixed = "the last edition" }
+
+[postscript.versions.edition-3]
+files = { "PLRM.pdf" = "https://web.archive.org/web/20210303045546if_/https://www.adobe.com/content/dam/acom/en/devnet/actionscript/articles/PLRM.pdf" }
+hash = "sha256:adcc9a2985be33710fccb791a1ff58f46ae16408a1ae6d38c3e4fb73a3644b8d"
+license = "Adobe's, only to read"

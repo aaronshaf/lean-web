@@ -605,10 +605,12 @@ def isCid (t : Table) : Bool := (t.top.get? 0x0C1E).isSome
 /-- What takes the charstring of a glyph to units of the font; `none` when they are the same.
 
 A FontMatrix goes from the units of charstrings to ems, and `unitsPerEm` of `head` says how many units an em has. Both
-say the same of a font, and in CFF2 the two "must correspond": so `unitsPerEm` is what counts of the scale of the Top
-DICT. A Font DICT can have a matrix too, for its glyphs alone (§18 gives it a DICT of its own): that comes first, and
-its numbers count as they are. A Top DICT whose matrix leaves an em an em says nothing about units: then the ones of
-the Font DICT do. -/
+say the same of a font, and in CFF2 the two "must correspond": so `unitsPerEm` is what counts of the scale of a matrix in
+the Top DICT alone.
+
+A Font DICT can have a matrix too, for its glyphs alone (§18 gives it a DICT of its own). With both "the glyph coordinate
+system is defined by the concatenation" of the two (PostScript Language Reference, third edition, §5.11, after Table 5.14), so
+only what they do together counts, and not which part of the scale is in which. -/
 def matrix? (t : Table) (unitsPerEm : Nat) (glyph : Nat) : Read (Option FontMatrix) := do
   let read (d : Dict) : Read (Option FontMatrix) := match d.get? 0x0C07 with
     | none => return none
@@ -618,8 +620,7 @@ def matrix? (t : Table) (unitsPerEm : Nat) (glyph : Nat) : Read (Option FontMatr
   | none, none => return none
   | none, some sub => return some (sub.times units)
   | some top, none => return some (top.times (match top.scale? with | some s => 1 / s | none => units))
-  | some top, some sub =>
-    return some ((top.after sub).times (match top.scale? with | some s => if s = 1 then units else 1 / s | none => units))
+  | some top, some sub => return some ((top.after sub).times units)
 
 /-- The string of an SID (§10): one of the standard strings, or one of the String INDEX. -/
 def string (t : Table) (sid : Nat) : Read String := do

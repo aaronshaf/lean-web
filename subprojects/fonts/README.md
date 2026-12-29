@@ -40,7 +40,7 @@ What breaks a rule of the format and still has one meaning is read, and what has
 
 ## What the text leaves open
 
-"OpenType" is version 1.9.1 of the specification, #5176 and #5177 are Adobe's Technical Notes on CFF and on Type 2 charstrings.
+"OpenType" is version 1.9.1 of the specification, #5176 and #5177 are Adobe's Technical Notes on CFF and on Type 2 charstrings, and PLRM is Adobe's "PostScript Language Reference", third edition, which #5176 builds on. FreeType is 2.15.0 here, HarfBuzz 15.2.0 and skrifa 0.50.0.
 
 | Where | What the text says | What is done here |
 |---|---|---|
@@ -58,7 +58,7 @@ What breaks a rule of the format and still has one meaning is read, and what has
 | #5176 §4, an operator twice in a DICT | Nothing; CFF2 forbids it | In `CFF ` the last one counts, in `CFF2` it is a fault |
 | #5176 §4, how a decimal number is written | Nothing; CFF2 has a regular expression and examples, which do not agree about `E5` | In `CFF ` zeros may come first, and a part may be missing. In `CFF2` the examples count |
 | #5176 Table 9, a Top DICT with a FontMatrix, beside `unitsPerEm` of `head` | OpenType does not say which one counts; in CFF2 they "must correspond" | `unitsPerEm`: the matrix is divided by its own scale |
-| #5176 §18, a Font DICT with a FontMatrix, beside one in the Top DICT | Nothing | The one of the Font DICT comes first. If the other one leaves an em an em, the Font DICT's says how many units there are |
+| #5176 §18, a Font DICT with a FontMatrix, beside one in the Top DICT | Nothing; PLRM §5.11, after Table 5.14, says that "the concatenation" of the two counts | That is done: first the one of the Font DICT and then the other one, and `unitsPerEm` says how many units an em has. How the scale is divided between the two does not matter |
 | #5177 §4.3, numbers before the first mask | They are vertical stems, if there are horizontal ones before them | They are without those, too: they can be nothing else |
 | #5177 §4.1, a flex | It is a line when it is less deep than fd/100 pixels | Without a size it is two curves |
 | #5177 §4.4, `random` | A pseudo-random number greater than 0 and not above 1 | Whoever asks for the glyph can say which. Otherwise they are SplitMix64's, from the seed in the Private DICT, and the same each time |

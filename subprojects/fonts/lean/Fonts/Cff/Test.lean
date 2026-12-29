@@ -81,15 +81,32 @@ theorem matrices_of_font_dicts :
     ends (matrices 2000 [] [[], slanted, small]) = [some (10, 20), some (41, 40), some (10, 20)] := by
   decide +kernel
 
-/-- spec 064 FR2: the scale of the Top DICT's matrix is that of `unitsPerEm`, also when it says another one. -/
+/-- spec 064 FR2: the scale of a matrix in the Top DICT alone is that of `unitsPerEm`, also when it says another one. With one in the
+Font DICT the two count together, as they are: 1000 units are not 1500. -/
 theorem matrices_of_top_dicts :
     ends (matrices 1000 usual [[], one, one]) = [some (10, 20), some (10, 20), some (10, 20)] ∧
-    ends (matrices 1500 usual [[], one, one]) = [some (10, 20), some (10, 20), some (10, 20)] := by
+    ends (matrices 1500 usual [[], one, one]) = [some (10, 20), some (15, 30), some (15, 30)] := by
   decide +kernel
 
 /-- spec 064 FR2: a matrix in the Top DICT that leaves an em an em says nothing about units, and those of the Font DICTs do. -/
 theorem matrices_of_both :
     ends (matrices 1000 one [usual, slanted, small]) = [some (10, 20), some (20.5, 20), some (5, 10)] := by
+  decide +kernel
+
+/-- A matrix that does nothing but scale both axes, by decimal numbers after their first bytes. -/
+def scales (across up : List UInt8) : List UInt8 := 30 :: across ++ [n 0, n 0] ++ 30 :: up ++ [n 0, n 0]
+
+/-- spec 064 FR2: only what the two matrices do together counts, and not which part of the scale is in which: 0.01 and 0.1, 2 and
+0.0005, 0.1 and 0.01 are a thousandth each. The one of the Font DICT comes first: its offset is scaled by the other one, and what
+the other one moves is not. -/
+theorem products_of_matrices :
+    let hundredth : List UInt8 := [0xA0, 0x1F]
+    let tenth : List UInt8 := [0xA1, 0xFF]
+    ends (matrices 1000 (scales hundredth hundredth) [scales tenth tenth, scales tenth tenth, scales tenth hundredth]) =
+      [some (10, 20), some (10, 20), some (10, 2)] ∧
+    ends (matrices 1000 ([n 2, n 0, n 0, n 2, n 0, n 0]) [small, small, small]) = List.replicate 3 (some (10, 20)) ∧
+    ends (matrices 1000 (usual.take 10 ++ [n 1, n 0]) [[n 1, n 0, n 0, n 1, n 0, n 5], one, one]) =
+      [some (1010, 25), some (1010, 20), some (1010, 20)] := by
   decide +kernel
 
 /-! ## Fonts with a Private DICT, and `CFF2` -/
