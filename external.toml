@@ -1009,6 +1009,26 @@ files = { "rfc9841.txt" = "https://www.rfc-editor.org/rfc/rfc9841.txt" }
 hash = "sha256:273cb440ba3d30974ea358e4900b6f618573c4b75953b4f847a94580211bc04a"
 license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
 
+[rfc9842]
+title = "RFC 9842, Compression Dictionary Transport"
+read-by = "people"
+latest = { fixed = "an RFC does not change" }
+
+[rfc9842.versions."2025-09"]
+files = { "rfc9842.txt" = "https://www.rfc-editor.org/rfc/rfc9842.txt" }
+hash = "sha256:b4bcb9cf68e6a189093444a5945544af3208a289f5beb09a0bf7489f79a38fa8"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9659]
+title = "RFC 9659, Window Sizing for Zstandard Content Encoding"
+read-by = "people"
+latest = { fixed = "an RFC does not change" }
+
+[rfc9659.versions."2024-09"]
+files = { "rfc9659.txt" = "https://www.rfc-editor.org/rfc/rfc9659.txt" }
+hash = "sha256:3ce2766d95f795e7f5c3de3a6aea8695cb99960701217fd7d7c807602f17d14a"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
 [gif89a]
 title = "Graphics Interchange Format, version 89a"
 read-by = "people"
