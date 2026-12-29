@@ -97,6 +97,7 @@ fn checks(set: &str, own_suites: &[OwnSuite]) -> Vec<Check> {
         check("spec-check", "spec-check", Line::xtask(&["spec-check"])),
         check("gen", "gen --check", Line::xtask(&["gen", "--check"])),
         check("deps", "deps --external", Line::xtask(&["deps", "--external"])),
+        check("words", "words", Line::xtask(&["words"])),
         check("format", "rust: format", Line::cargo(FORMAT)),
         check("clippy", "rust: clippy", Line::cargo(CLIPPY)),
         check("rust-tests", "rust: tests", Line::cargo(TESTS)),
@@ -535,10 +536,16 @@ mod tests {
             let missing =
                 whole.iter().filter(|check| !check.name.contains('/')).map(|check| check.id.as_str());
             let missing: Vec<&str> = missing.filter(|id| !ids.contains(*id)).collect();
-            // The whole cycle holds its modules to every suite, and counts every text once: a sub-project has no texts of
-            // its own to count apart.
-            let others =
-                ["numbers-latest", "test-knowledge-latest", "profiles-latest", "coverage", "test262-latest"];
+            // The whole cycle holds its modules to every suite, counts every text once, and looks for the words of all of them: a
+            // sub-project has no texts of its own to count apart.
+            let others = [
+                "words",
+                "numbers-latest",
+                "test-knowledge-latest",
+                "profiles-latest",
+                "coverage",
+                "test262-latest",
+            ];
             assert_eq!(missing, others);
             for check in &checks {
                 let words = match &check.line {

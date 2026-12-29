@@ -173,7 +173,7 @@ A decoder has to do something with every input, and the standards do not always 
 |---|---|---|
 | RFC 1951 §3.2.5, extra bits | “stored with the most-significant bit first, e.g., bits 1110 represent the value 14”, against §3.1.1 | The least-significant bit first, as every number. Erratum 7764, reported and not verified, says the same; zlib and all browsers do it |
 | RFC 1951 §3.2.7, HDIST | Up to 32 distance codes, and a decompressor must accept them (§3.3) | `Rules.standard` accepts 32, `Rules.zlib` 30 ([DIFFERENCES.md](../../DIFFERENCES.md)) |
-| RFC 1951 §3.2.7, a single distance code whose length is zero | “One distance code of zero bits means that there are no distance codes used at all”, though the code that §3.2.2 makes from lengths has none of zero bits | A block without distances. Erratum 8429, reported and not verified, says the same, “One distance code length of zero”; zlib does it |
+| RFC 1951 §3.2.7, a single distance code whose length is zero | “One distance code of zero bits means that there are no distance codes used at all”, though the code that §3.2.2 makes from lengths has none of zero bits | A block without distances. Erratum 8429, reported and not verified, says the same; zlib does it |
 | RFC 1951 §3.2.7, one code of one bit | Allowed for distances | Allowed for literals and lengths too, as in zlib |
 | RFC 1951 §3.2.1, codes that leave bits without a symbol | Every node of the tree has two edges | An error, but for one code of one bit, and for no distance codes at all |
 | RFC 1951 §3.2.7, a code length code without lengths | Nothing | Every bit is a length of 0, as in zlib, so the block has no code for its end |

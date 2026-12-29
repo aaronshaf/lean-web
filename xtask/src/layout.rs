@@ -6,8 +6,8 @@ use std::collections::BTreeMap;
 use anyhow::{Context as _, Result};
 use serde::Deserialize;
 
-use crate::gates;
 use crate::tree::{Finding, Tree};
+use crate::{gates, generate};
 
 /// The folders of `subprojects/`, and the Lean libraries of each.
 pub const SUB_PROJECTS: &[(&str, &[&str])] = &[
@@ -254,7 +254,7 @@ pub fn check(tree: &Tree) -> Vec<Finding> {
     for own in self::crates(tree).unwrap_or_default() {
         let folder = folder(own.sub_project);
         for pattern in own.metadata.generates.iter().flat_map(|own| &own.checks) {
-            let is_one = |path: &String| gates::matches(&format!("{folder}{pattern}"), path);
+            let is_one = |path: &String| gates::matches(&generate::from_the_root(&folder, pattern), path);
             if !tree.files.keys().any(is_one) {
                 let message =
                     format!("its check reads `{pattern}`, and no file is called like that (spec 003 FR8)");
@@ -380,12 +380,20 @@ mod tests {
                 ("subprojects/net/crates/dns/Cargo.toml", &manifest),
                 ("subprojects/net/lean/Net/Tls/A.lean", ""),
                 ("subprojects/fonts/lean/Fonts/A.lean", ""),
+                ("docs/open-points.md", ""),
                 ("Cargo.toml", "members = [\"subprojects/*/crates/*\"]"),
             ]);
             check(&tree).iter().map(Finding::to_string).collect::<Vec<_>>()
         };
         assert_eq!(of("lean/Net/**.lean"), [""; 0]);
-        for wrong in ["lean/Nett/**.lean", "lean/Net/*.lean", "lean/Fonts/**.lean"] {
+        assert_eq!(of("/docs/open-*.md"), [""; 0]);
+        for wrong in [
+            "lean/Nett/**.lean",
+            "lean/Net/*.lean",
+            "lean/Fonts/**.lean",
+            "docs/open-*.md",
+            "/lean/Net/**.lean",
+        ] {
             let expected = format!(
                 "subprojects/net/crates/dns/Cargo.toml: its check reads `{wrong}`, and no file is called like that (spec 003 FR8)"
             );

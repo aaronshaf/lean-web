@@ -50,12 +50,17 @@ fn generators(tree: &Tree) -> Result<Vec<Generator>> {
         let layout::Generates { writes, transcribes, reads, checks } = own.metadata.generates?;
         let folder = layout::folder(own.sub_project);
         let writes = vec![format!("{folder}{writes}")];
-        let checks = checks.iter().map(|pattern| format!("{folder}{pattern}")).collect();
+        let checks = checks.iter().map(|pattern| from_the_root(&folder, pattern)).collect();
         Some(Generator { package: own.name, writes, transcribes, reads, checks })
     };
     let all: Vec<Generator> = of_main.chain(layout::crates(tree)?.into_iter().filter_map(of_crate)).collect();
     write_apart(&all)?;
     Ok(all)
+}
+
+/// A pattern of `checks` in the crate of a sub-project: from its folder, or from the root of the repository with a `/` before it.
+pub fn from_the_root(folder: &str, pattern: &str) -> String {
+    pattern.strip_prefix('/').map_or_else(|| format!("{folder}{pattern}"), str::to_string)
 }
 
 /// An error when a directory is no `Gen/`, or when one is written twice or inside of another one.

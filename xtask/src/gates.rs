@@ -19,7 +19,7 @@ use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
     axioms, commits, coverage, cycle, deps, differential, fetch, files, generate, lake, layout, public_check,
-    readmes, replay, spec_check, specs, stock, test_knowledge,
+    readmes, replay, spec_check, specs, stock, test_knowledge, words,
 };
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
@@ -140,6 +140,15 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
         steps.step("gen --check", || generate::check(repo, generators));
     }
     steps.step("deps --external", || deps::check_present(repo));
+    let mut without = None;
+    steps.step("words", || {
+        let (verdict, others) = words::check(repo, &base)?;
+        without = others;
+        Ok(verdict)
+    });
+    if let Some(others) = without {
+        steps.go_without(others);
+    }
     if has(Check::Rust) {
         steps.step("rust: format", || format(repo));
         steps.step("rust: clippy", || clippy(repo));

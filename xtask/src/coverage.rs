@@ -808,9 +808,40 @@ fn not_pinned(rows: &[Row], about: &BTreeMap<u16, texts::About>, whose: &Whose, 
     out
 }
 
+/// What of the inputs is no text, for whoever looks at texts too.
+pub struct NoText(Whose);
+
+/// What the lines of `[no-text]` say.
+pub fn no_text_of_inputs(repo: &Repo) -> Result<NoText> {
+    let whose = std::fs::read_to_string(repo.path(WHOSE)).with_context(|| format!("reading {WHOSE}"))?;
+    Ok(NoText(toml::from_str(&whose).with_context(|| format!("reading {WHOSE}"))?))
+}
+
+impl NoText {
+    /// Whether nothing of an input is a text.
+    pub fn is_whole(&self, input: &str) -> bool {
+        self.0.no_text.contains_key(input)
+            && !self.0.texts.values().flatten().any(|text| text.starts_with(&format!("{input}/")))
+    }
+
+    /// Whether a line is about this file of an input, and none of its texts is closer to it.
+    pub fn has(&self, input: &str, path: &str) -> bool {
+        let of_lines = self.0.none_of(input).filter_map(|(_, part)| part.closeness(path)).max();
+        let start = format!("{input}/");
+        let texts = self.0.texts.values().flatten().filter_map(|text| text.strip_prefix(&start));
+        let parts = texts.flat_map(|text| match self.0.parts.get(&format!("{input}/{text}")) {
+            Some(paths) => paths.clone(),
+            None => vec![text.to_string()],
+        });
+        let of_texts =
+            parts.filter_map(|path_of| Part { path: path_of, is_of_several: false }.closeness(path)).max();
+        of_lines > of_texts
+    }
+}
+
 /// Whether an input may be missing where everything is asked for: `fetch` does not bring what only people read, and a server may not
 /// have kept the other.
-fn may_be_gone(versions: &Versions, name: &str) -> bool {
+pub fn may_be_gone(versions: &Versions, name: &str) -> bool {
     versions.inputs().any(|(input, of)| input == name && (of.read_by.is_some() || of.kept_for.is_some()))
 }
 
@@ -1207,7 +1238,7 @@ fn ask(mut command: Command, set: VersionSet<'_>, reader: &Reader, texts: &[&Tex
 }
 
 /// The paths of the files of a directory, in their order.
-fn files(directory: &Path) -> Result<Vec<String>> {
+pub fn files(directory: &Path) -> Result<Vec<String>> {
     let (mut found, mut open) = (Vec::new(), vec![String::new()]);
     while let Some(inside) = open.pop() {
         let place = directory.join(&inside);

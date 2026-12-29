@@ -279,7 +279,7 @@ A sub-project's comparisons are in its spec: `unicode/<engine>` and `unicode/<br
 **A landing** runs these, in this order; the ones in brackets only when the map or what the change reaches asks for them:
 
 1. the files, and the rules on the commits: each names what it serves, a fix has its sweep and its test, added expectations are explained, somebody else has read each, each hand-off says how far its requirements are, and what cites a requirement with a new title was looked at (spec 002 FR7, FR11, FR15, FR17; spec 003 FR18); the branch starts at the newest `main`;
-2. `spec-check`; `gen`, which writes; [the generators of the base, to see which modules are different]; [`gen --check`]; `deps --external`;
+2. `spec-check`; `gen`, which writes; [the generators of the base, to see which modules are different]; [`gen --check`]; `deps --external`; `words`;
 3. [Rust: format, `clippy`, the tests], or only the tests of `cargo xtask`; [Lean: the libraries that the change reaches, built by slean, with the programs that the later steps run, and at the same time by stock Lean, whose build is judged: the axioms of their theorems, and `replay` of the modules that it reaches]; [`readmes`, for the examples that import what the change reaches or read an input that is another one, and for the READMEs that it changes];
 4. [`test-knowledge`]; [`coverage --check`]; [`profiles`]; [the slices of test262]; [the suites of the sub-projects, their landing slices].
 
@@ -287,7 +287,7 @@ A sub-project's comparisons are in its spec: `unicode/<engine>` and `unicode/<br
 
 **A cycle** is about a commit, so it refuses a checkout with changes. It runs, and for each check that passes it moves the reference `refs/cycle/<check>` to the commit:
 
-1. `fetch --verify`; `files`; `spec-check`; `gen --check`; `deps --external`; Rust's format, `clippy` and tests;
+1. `fetch --verify`; `files`; `spec-check`; `gen --check`; `deps --external`; `words`; Rust's format, `clippy` and tests;
 2. the build of every library by slean, and by stock Lean from nothing; `axioms`; `replay`; `replay --text`; `compare-builds`; `readmes`;
 3. `test-knowledge`; `coverage`; new calculations with Node for half a minute (`--numbers`); `profiles`; every suite in full, with the cycle's budget;
 4. searches for finds, which do not make it red: programs with Node for a minute, texts that are only parsed for a minute, and each comparison of a sub-project for the seconds that its crate says.

@@ -1,6 +1,7 @@
 //! `cargo xtask fetch`: the pinned upstream inputs (spec 003 FR7). Each version is brought into
 //! `external/<input>/<version>/` and kept only if what arrived has the hash `external.toml` gives.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -14,8 +15,8 @@ use crate::cli::{self, Args, Verdict};
 use crate::pin::{self, Outside};
 use crate::repo::{self, Repo};
 use crate::stock::Toolchain;
-use crate::whole;
 use crate::{generate, layout};
+use crate::{whole, words};
 
 pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
     if args.flag("pin") {
@@ -96,7 +97,11 @@ pub fn bring_set(
     let mut chosen = Vec::new();
     let mut unused = Vec::new();
     let mut for_people = Vec::new();
-    let is_for_people = |name: &str| versions.inputs().any(|(n, input)| n == name && input.read_by.is_some());
+    // `words` reads every text, those too that otherwise only people read.
+    let texts = if names.is_empty() { words::inputs(repo, versions)? } else { BTreeSet::new() };
+    let is_for_people = |name: &str| {
+        !texts.contains(name) && versions.inputs().any(|(n, input)| n == name && input.read_by.is_some())
+    };
     for (name, version, pin) in set.picks() {
         if names.is_empty() && is_for_people(name) {
             for_people.push(name);
@@ -779,6 +784,12 @@ mod tests {
             .collect();
         let sets = "[latest]\na = \"1\"\nb = \"1\"\nc = \"1\"\n";
         let versions = Versions::parse(&repo.root, &external, sets).unwrap();
+        // Which of them are texts.
+        fs::create_dir_all(repo.path("xtask")).unwrap();
+        fs::write(repo.path("xtask/words.toml"), "[licenses]\nMIT = \"yes: it says so\"\n[texts]\n[turns]\n")
+            .unwrap();
+        fs::write(repo.path("xtask/coverage.toml"), "[texts]\n[no-text]\n[left-out]\n[not-pinned]\n")
+            .unwrap();
         // The last one is there already, so it is good whatever the others are.
         let there = versions.directory("c", "1");
         fs::create_dir_all(&there).unwrap();

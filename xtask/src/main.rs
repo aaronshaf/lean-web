@@ -45,6 +45,7 @@ mod text;
 mod texts;
 mod tree;
 mod whole;
+mod words;
 
 use std::process::ExitCode;
 
@@ -140,6 +141,13 @@ pub const COMMANDS: &[Command] = &[
         serves: &[Req(2, 17)],
         args: &[VERSIONS],
         run: test_knowledge::test_knowledge,
+    },
+    Command {
+        name: "words",
+        summary: "Refuse words of a text that is cited by its numbers only, in the files of the repository and in the branch's messages.",
+        serves: &[Req(3, 14)],
+        args: &[BASE],
+        run: words::words,
     },
     Command {
         name: "public-check",

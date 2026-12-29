@@ -541,7 +541,7 @@ impl<'a> Reader<'a> {
     }
 
     fn finish(mut self, listed: &[(String, Option<String>)]) -> Result<Realm> {
-        // “is the initial value of the *"Temporal"* property of the global object”: ECMA-262 has a clause for each of these as well, but
+        // “is the initial value of the *"Math"* property of the global object”: ECMA-262 has a clause for each of these as well, but
         // a text that comes later can say it here only.
         for (id, object) in &self.objects {
             for args in all(&object.facts, "global") {

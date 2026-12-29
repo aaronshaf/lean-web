@@ -27,6 +27,7 @@ cargo xtask full-check --landing
 - `cargo xtask spec-check` checks the specs, the names in their verification plans and every citation of them; `--coverage` says how each requirement's verification stands, `--citations` prints every citation with the title of what it cites, and `--whole-names` writes the names of a verification plan whole.
 - `cargo xtask coverage` says how much of every subsystem is done, counted from the texts themselves, and which constructs hold the most back; `cargo xtask coverage Compression` shows the texts of one, and all that they wait for (spec 004 FR25). It needs the texts: `cargo xtask fetch` brings them.
 - `cargo xtask test-knowledge` refuses a library module in which something of a test suite is: its name, a test's name, an input or an answer (spec 002 FR17). It compares with every suite that is fetched. What comes from somewhere else, an engine or a standard that is not fetched, gets a line in `xtask/literals.toml` that says from where. The programs that suites ask are read too, but for the names that our crates have as well.
+- `cargo xtask words` refuses the words of a text that is cited by its numbers only (spec 003 FR14): eight in a row, or six in quotation marks. Say it in other words, with the section, or quote a text that may be quoted. What anybody would write gets a line with its reason in `xtask/words.toml`, which also says for each license whether its texts may be quoted.
 - `cargo xtask readmes` compiles the examples of the READMEs, each block marked `lean` as a file of its own, and compares what their commands print with the comments right below them (spec 003 FR19). `cargo xtask readmes --update Compression` writes those comments in one of them; read what it wrote. An example that reads a file names it plainly, `"DejaVuSans.ttf"`, and `xtask/readmes.toml` says which file that is.
 - `cargo xtask build --stock` has stock Lean build the libraries, in `target/stock/build/`. Whether a theorem is right is judged by that alone: `cargo xtask axioms` says what every theorem rests on, and `cargo xtask replay` has stock Lean's kernel check every module again. `cargo xtask replay --text` has every declaration checked from a text of it by `con-leche`, another checker, which takes two minutes with 174 processors and 1.2 GB on the disk. `cargo xtask compare-builds` says what is not the same in slean's build.
 - `lake build` by hand works too. slean then keeps modules in files of its own, which `compare-builds` cannot read, so `cargo xtask` builds those again, with `SLEAN_PACK=0`. With that in your environment they are built once.
@@ -58,7 +59,7 @@ What a browser has besides JavaScript is in `subprojects/`, a folder for each pa
 
   It also says which inputs it reads to write, `reads = ["unicode"]`, and `test-knowledge` has it write where it finds only those. So whoever wants the library fetches no more than that.
 
-  A landing runs its check when the crate, the sub-project's `spec-data/` or a pinned input has changed. When the check reads something else too, such as the comments of the library, the crate says so: `checks = ["lean/Unicode/**.lean"]`.
+  A landing runs its check when the crate, the sub-project's `spec-data/` or a pinned input has changed. When the check reads something else too, such as the comments of the library, the crate says so: `checks = ["lean/Unicode/**.lean"]`, or from the root of the repository, `"/docs/open-points.md"`.
 
 ### A suite of a sub-project
 
@@ -80,7 +81,7 @@ What a browser has besides JavaScript is in `subprojects/`, a folder for each pa
    The crate's `cases` gets the directories of its inputs from `Inputs`: `directory("cavp")` is that of the version set, and `versions("unicode")` gives every version that the set has with its name, its own one and that of its profiles, so that a suite can have cases for both. On the command line the second one is `--input unicode@profiles=<directory>`.
 4. **Its expectations** are in `subprojects/crypto/tests/expectations/cavp/latest.txt`. `--update` writes them from a first run, and works as for test262.
 
-An input in `external.toml` says `used-by = ["conformance crypto/cavp"]`. A text that only people read, such as an RFC, says `read-by = "people"` instead, and `fetch` brings it when it is named; what never changes says `latest = { fixed = "<why>" }`. `cargo xtask fetch --sub-project crypto` brings only what one folder needs.
+An input in `external.toml` says `used-by = ["conformance crypto/cavp"]`. A text that no program needs yet but `cargo xtask words`, which reads all of them, says `read-by = "people"` instead; what never changes says `latest = { fixed = "<why>" }`. `cargo xtask fetch --sub-project crypto` brings only what one folder needs.
 
 ### A comparison of a sub-project
 

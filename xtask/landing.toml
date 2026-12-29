@@ -1,4 +1,4 @@
-# What a landing checks, by what the change makes different (spec 004 FR10). Files, commits, specs and imports are always checked.
+# What a landing checks, by what the change makes different (spec 004 FR10). Files, commits, specs, imports, and whose words are here are always checked.
 # A changed file that no rule names fails the landing.
 #
 # A rule asks for its checks when one of these is different:
