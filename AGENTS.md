@@ -2,7 +2,7 @@
 
 These rules apply to every contributor, human or agent. The specs in [specs/](specs/README.md) are the source of truth: this file summarizes them (mostly spec 002), and where the two differ, the specs win.
 
-**Status: M1, the foundations, holds; ECMA-262 (M2), the web platform (M3) and the sub-projects are being built** (spec 006). The checker, proofs about programs, causes and the effect kinds that only properties read come at the very end (spec 001 DEC-12). Start with [spec 001](specs/001-architecture/spec.md) (the shape of the project) and [spec 006](specs/006-milestones-and-lanes/spec.md) (milestones, lanes and who builds what), then the specs your lane owns.
+**Status: M1, the foundations, holds; every subsystem is being built at once, in bulk** (spec 006 DEC-8). The checker, proofs about programs, causes and the effect kinds that only properties read come at the very end (spec 001 DEC-12). Start with [spec 001](specs/001-architecture/spec.md) (the shape of the project) and [spec 006](specs/006-milestones-and-lanes/spec.md) (milestones, lanes and who builds what), then the specs your lane owns.
 
 ## Rule #1 — Correctness above all
 
@@ -15,6 +15,7 @@ These rules apply to every contributor, human or agent. The specs in [specs/](sp
 
 ## How to work
 
+- **Horizontal, in bulk** (vjeux, Dec 29 2026: "We want EVERYTHiNG so we need to schedule the work that way"): take the whole of your texts at once (every algorithm, table, production and section), transcribe or generate them in bulk, and work by construct across all of them. Examples, pages and tests measure; they never choose what comes next. Every subsystem is worked on now; milestones are checkpoints in any order, with only the front end, checker, proofs, speed layers and React after all of them. `cargo xtask coverage` counts what is done, and no landing may lower it (spec 002 FR18, spec 004 FR25, spec 006 DEC-8).
 - **Specs first.** Read the spec and its `plan.md` before coding. No spec, or a wrong one: ask vjeux in one line before widening scope. Decisions go into specs with their date and vjeux's words.
 - **Your lane owns its directories** (spec 006). Touch another lane's only for a small interface fix, named as such.
 - **Lean for the semantics and proofs, Rust for tools,** through `cargo xtask`. No shell or Python scripts (spec 002 FR2).

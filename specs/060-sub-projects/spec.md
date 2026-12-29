@@ -39,6 +39,7 @@ The whole stack a browser runs, formalized in Lean so that browsers can be check
 - **FR8 — Runners apart from libraries.** A sub-project's runner executables (the programs that its suites and comparisons drive) MUST be modules `<Lib>.Run.*` beside its library, importing `Protocol` (spec 003 FR2), which nothing else imports; its library MUST NOT import `Protocol` or any runner.
 - **FR9 — The import graph.** Which sub-projects a sub-project imports MUST be exactly spec 003 FR2's list, changed only with the spec that needs it: `Fonts` imports `Unicode`, `Compression` and `Raster` (WOFF 2's Brotli, outlines); `Images` imports `Compression`, `Raster` and `Codecs` (PNG's DEFLATE, lossy WebP's VP8, AVIF's AV1); `Codecs` imports `Raster` and `Compression` (Matroska's `ContentCompression`, spec 068 FR2); `Shaders` imports `Raster`; `Net` imports `Compression` and `Crypto`; the others import none.
 - **FR10 — A new sub-project needs vjeux's word.** *(review)* The list of FR1 MUST change only by vjeux's decision, recorded here with his words: a part of the stack that has no sub-project yet (for example a model of SQLite's SQL for Node's `node:sqlite`, spec 021 FR17) stays outside, through choices and effects, until he decides.
+- **FR11 — Every sub-project whole, in bulk.** *(review)* Each sub-project MUST take the whole of its pinned texts at once (spec 002 FR18, spec 006 DEC-8): what a text gives as data (OpenType's tables and structures, a codec's syntax tables, Unicode's data files, a protocol's frame layouts, the ASN.1 modules of certificates, a format's chunk types) MUST be read and generated from the text in bulk wherever its structure allows, and what it gives as algorithms MUST be covered algorithm by algorithm across the whole text, never only what one file, image, font or test needs. Its counts are spec 004 FR25's, and a sub-project's milestone ends when they are complete.
 
 ## Verification plan
 
@@ -54,6 +55,7 @@ The whole stack a browser runs, formalized in Lean so that browsers can be check
 | FR8 | `xtask deps` (no library imports `Protocol` or a runner) | integration |
 | FR9 | `xtask deps` (the import graph of spec 003 FR2); `sub_projects_import_what_the_spec_lists` | integration, unit |
 | FR10 | `review: the list of FR1 changes only with vjeux's words in this spec` | review |
+| FR11 | `TODO xtask coverage` (spec 004 FR25) for each sub-project; `review: each sub-project's plan generates what its texts give as data and orders the rest by units unlocked` | integration, review |
 
 ## Decision log
 
