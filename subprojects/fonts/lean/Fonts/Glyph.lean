@@ -33,8 +33,8 @@ HarfBuzz's authors for the next Open Font Format (github.com/harfbuzz/boring-exp
 def notYet : List (String × String) := [("GLYF", "beyond-64k.md"), ("VARC", "VARC.md")]
 
 /-- The outlines of a font at an instance. A font can have several kinds; its version says which one counts: 'OTTO' is
-for `CFF ` and `CFF2` ("Organization of an OpenType Font"). -/
-def Font.outlines (f : Font) (instance_ : Coordinates := #[]) : Read Outlines := do
+for `CFF ` and `CFF2` ("Organization of an OpenType Font"). `mostBits` is how long its numbers can be. -/
+def Font.outlines (f : Font) (instance_ : Coordinates := #[]) (mostBits : Nat := Fonts.mostBits) : Read Outlines := do
   if let some (tag, page) := notYet.find? fun (tag, _) => f.tables.any (·.tableTag = .of tag) then
     unsupported s!"the table {tag} (boring-expansion-spec, {page})"
   let isCff := f.sfntVersion = (Tag.of "OTTO").code
@@ -42,8 +42,8 @@ def Font.outlines (f : Font) (instance_ : Coordinates := #[]) : Read Outlines :=
     if let some glyphs ← f.glyphs? then
       return .trueType {
         glyphs, horizontal := ← f.horizontalMetrics, vertical? := ← f.verticalMetrics?
-        variations? := ← f.glyphVariations?, instance_ }
-  match ← f.cff? instance_ with
+        variations? := ← f.glyphVariations?, instance_, mostBits }
+  match ← f.cff? instance_ mostBits with
   | some table => return .cff table (← f.head).unitsPerEm
   | none =>
     if ["CBDT", "EBDT", "sbix", "SVG "].any fun tag => f.tables.any (·.tableTag = .of tag) then return .none (← f.numGlyphs)
@@ -58,25 +58,27 @@ structure OutlineOptions where
   it. Without them they are pseudo-random, and the same each time. -/
   random? : Option (Nat → Cff.Fraction) := none
   /-- Limits, for fonts that ask for more than anybody waits for (spec 064, Annex G). First, how many operators and numbers a
-  charstring can have, with those of its subroutines: the standard has no such limit. -/
+  charstring can have, with those of its subroutines, and how many bytes its masks: the standard has no such limit. -/
   mostOperators : Nat := 1000000
-  /-- How many points and components a glyph can have, those of its components among them. -/
-  mostPoints : Nat := 1000000
+  /-- How much work a TrueType glyph can be (`Source.glyph` says what counts). -/
+  mostWork : Nat := 10000000
   /-- How many glyphs can be inside of each other. "There is no minimum nesting depth that must be supported." -/
   mostNesting : Nat := 100
+  /-- How many bits a number can have, its numerator and its denominator together. -/
+  mostBits : Nat := Fonts.mostBits
 
 /-- The outline of a glyph. Nothing here fits it to a grid: neither its instructions nor ROUND_XY_TO_GRID do anything. -/
 def Outlines.get (o : Outlines) (glyph : Nat) (options : OutlineOptions := {}) : Read (Outline Rat) := do
   match o with
   | .trueType s =>
-    let (g, _) ← s.glyph options.mostNesting [] glyph options.mostPoints
+    let (g, _) ← s.glyph options.mostNesting [] glyph options.mostWork
     let origin := g.phantoms[0]!.1
     return g.outline.map fun x y => (x - origin, y)
-  | .cff t unitsPerEm => Cff.exactOutline t unitsPerEm glyph options.mostOperators options.size? options.random?
+  | .cff t unitsPerEm => Cff.exactOutline t unitsPerEm glyph options.mostOperators options.size? options.random? options.mostBits
   | .none numGlyphs => if glyph < numGlyphs then return {} else throw "no glyph with this number"
 
 /-- The outline of a glyph at an instance. -/
 def Font.outline (f : Font) (instance_ : Coordinates) (glyph : Nat) (options : OutlineOptions := {}) : Read (Outline Rat) := do
-  (← f.outlines instance_).get glyph options
+  (← f.outlines instance_ options.mostBits).get glyph options
 
 end Fonts

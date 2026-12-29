@@ -105,9 +105,9 @@ def Font.mvar? (f : Font) : Read (Option ValueVariations) := do
   return some { records := ← records.toArray, store := ← ItemVariations.read (← b.drop t.itemVariationStoreOffset) axisCount }
 
 /-- What the value of a tag changes by at an instance. -/
-def ValueVariations.delta (v : ValueVariations) (tag : Tag) (instance_ : Array Int) : Read Rat :=
+def ValueVariations.delta (v : ValueVariations) (tag : Tag) (instance_ : Array Int) (mostBits : Nat := mostBits) : Read Rat :=
   match v.records.find? (·.valueTag = tag) with
-  | some r => v.store.delta r.deltaSetOuterIndex r.deltaSetInnerIndex instance_
+  | some r => v.store.delta r.deltaSetOuterIndex r.deltaSetInnerIndex instance_ mostBits
   | none => return 0
 
 end Fonts

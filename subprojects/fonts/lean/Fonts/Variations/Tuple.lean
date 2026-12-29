@@ -91,27 +91,24 @@ theorem packed_deltas_of_the_standard :
 
 /-- One region with what moves in it. -/
 structure TupleVariation where
-  region : Array RegionAxisCoordinates
-  /-- Whether the region has its own start and end, or is described by its peak. -/
-  isIntermediate : Bool
+  /-- Where the region has its peak, and where it starts and ends if the peak alone does not say it. -/
+  peak : Tuple
+  ends? : Option (Tuple × Tuple) := none
   /-- The bytes of the points and the deltas. -/
   data : Bytes
   /-- The numbers of the points, if they are not in `data`; `none` for all points. -/
   shared : Option (Option (Array Nat))
 deriving Inhabited
 
-/-- The region that a header describes. -/
-def TupleVariationHeader.region (h : TupleVariationHeader) (sharedTuples : Elems Tuple) :
-    Read (Array RegionAxisCoordinates) := do
-  let peak ← match h.peakTuple with
-    | some t => t.coordinates.toArray
-    | none => (← sharedTuples.get (h.tupleIndex % 0x1000)).coordinates.toArray
-  match h.intermediateStartTuple, h.intermediateEndTuple with
-  | some start, some end_ =>
+/-- The region, axis by axis. -/
+def TupleVariation.region (v : TupleVariation) : Read (Array RegionAxisCoordinates) := do
+  let peak ← v.peak.coordinates.toArray
+  match v.ends? with
+  | some (start, end_) =>
     let start ← start.coordinates.toArray
     let end_ ← end_.coordinates.toArray
     return (Array.range peak.size).map fun i => ⟨start[i]!, peak[i]!, end_[i]!⟩
-  | _, _ => return peak.map .ofPeak
+  | none => return peak.map .ofPeak
 
 /-- The variations of a store: its headers, and where its serialized data is. The numbers of points that several share
 come first in the data, if there are any. -/
@@ -123,8 +120,10 @@ def readTupleVariations (b : Bytes) (count dataOffset : Nat) (headers : Array Tu
   let mut all := Array.emptyWithCapacity headers.size
   for h in headers do
     all := all.push {
-      region := ← h.region sharedTuples
-      isIntermediate := h.intermediateStartTuple.isSome
+      peak := ← match h.peakTuple with
+        | some peak => pure peak
+        | none => sharedTuples.get (h.tupleIndex % 0x1000)
+      ends? := h.intermediateStartTuple.bind fun start => h.intermediateEndTuple.map (start, ·)
       data := ← b.sub offset h.variationDataSize
       shared := if h.tupleIndex / 0x2000 % 2 = 1 then none else some shared }
     offset := offset + h.variationDataSize
@@ -188,13 +187,17 @@ def Font.glyphVariations? (f : Font) : Read (Option GlyphVariations) := do
   let shared ← SharedTuples.read header.axisCount header.sharedTupleCount bytes header.sharedTuplesOffset
   return some { bytes, header, sharedTuples := shared.sharedTuples }
 
-/-- The variations of a glyph. A glyph without data has none. -/
-def GlyphVariations.get (v : GlyphVariations) (glyph : Nat) : Read (Array TupleVariation) := do
+/-- The bytes that a glyph has. -/
+def GlyphVariations.data (v : GlyphVariations) (glyph : Nat) : Read Bytes := do
   let first ← v.header.glyphVariationDataOffsets.get glyph
   let last ← v.header.glyphVariationDataOffsets.get (glyph + 1)
   if last < first then throw "the offsets of gvar are not in order"
-  if last = first then return #[]
-  let b ← v.bytes.sub (v.header.glyphVariationDataArrayOffset + first) (last - first)
+  if last = first then return .empty
+  v.bytes.sub (v.header.glyphVariationDataArrayOffset + first) (last - first)
+
+/-- The variations that such bytes describe. A glyph without bytes has none. -/
+def GlyphVariations.read (v : GlyphVariations) (b : Bytes) : Read (Array TupleVariation) := do
+  if b.size = 0 then return #[]
   let data ← GlyphVariationData.read v.header.axisCount b
   readTupleVariations b data.tupleVariationCount data.dataOffset data.tupleVariationHeaders v.sharedTuples
 

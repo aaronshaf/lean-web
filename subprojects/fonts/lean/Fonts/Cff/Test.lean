@@ -139,6 +139,12 @@ def cff2 (charStrings : List (List UInt8)) (peak : Int := 0x4000) (regions : Lis
 def glyphAt (data : ByteArray) (instance_ : Coordinates) (glyph : Nat) (options : OutlineOptions := {}) : Read (Outline Rat) := do
   (← Font.ofFile data).outline instance_ glyph options
 
+/-- spec 064 FR2: a glyph in a Font DICT that is not there has no outline, and the others do. -/
+theorem font_dicts_that_are_not_there :
+    fault (glyphAt (matrices 1000 [] [one, one]) #[] 2) = some (.broken "a glyph in a Font DICT that is not there") ∧
+    fault (glyphAt (matrices 1000 [] [one, one]) #[] 1) = none := by
+  decide +kernel
+
 /-- The points of a glyph, if there is one. -/
 def points (data : ByteArray) (instance_ : Coordinates := #[]) (options : OutlineOptions := {}) : Option (List (Rat × Rat)) :=
   (glyphAt data instance_ 1 options).toOption.map fun o => o.points.toList.map fun p => (p.x, p.y)
@@ -279,34 +285,6 @@ theorem ranges_of_glyphs :
     fault (read [0, 3] 6) = some (.broken "a sentinel that is not the number of glyphs") ∧
     ∀ firsts ∈ [[1, 3], [0, 3, 3], [0, 3, 2], [0, 5], []],
       fault (read firsts 5) = some (.broken "ranges of glyphs that are not in order") := by
-  decide +kernel
-
-/-! ## What is refused, and why -/
-
-/-- Why there is no glyph with this charstring. -/
-def refused (charString : List UInt8) (top : List UInt8 := []) (options : OutlineOptions := {}) : Option Fault :=
-  fault (glyphAt (cff [[14], charString] top) #[] 1 options)
-
-/-- spec 064 FR10: a part of the standard that is not written says its section, and a limit its name. -/
-theorem parts_and_limits :
-    refused triangle [n 1, 12, 5] =
-      some (.unsupported "glyphs that are stroked and not filled (Adobe #5176, Table 9, PaintType)") ∧
-    refused triangle [n 0, 12, 5] = none ∧
-    refused triangle [n 0, 12, 20] =
-      some (.broken "a synthetic font, whose base would have to be another font of the table") ∧
-    refused triangle [] { mostOperators := 7 } = none ∧
-    refused triangle [] { mostOperators := 6 } = some (.limit "operators of a charstring") := by
-  decide +kernel
-
-/-- spec 064 FR10: what breaks the format of charstrings says why. -/
-theorem faults_of_charstrings :
-    refused [n 9, 6, 14] = some (.broken "a path that does not begin with a move") ∧
-    refused [n 0, 22] = some (.broken "a charstring without an end") ∧
-    refused [n 1, n 0, 12, 12, 22, 14] = some (.broken "a division by zero") ∧
-    refused [n (-1), 12, 26, 22, 14] = some (.broken "the root of a negative number") ∧
-    refused [n 3, 12, 21, 22, 14] = some (.broken "get without put") ∧
-    refused [n (-107), 10, 14] = some (.broken "an INDEX has no such object") ∧
-    refused (List.replicate 49 (n 1) ++ [14]) = some (.broken "too many numbers on the stack") := by
   decide +kernel
 
 end Fonts.Cff.Test

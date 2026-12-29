@@ -63,19 +63,19 @@ theorem triangles_instance :
 0.7, the deltas of the one region count 0.2 and those of the other 0.7. Coordinates count in tenths here. -/
 theorem deltas_of_the_standard :
     let variation (peak xs ys : List Int) : TupleVariation := {
-      region := (peak.map .ofPeak).toArray, isIntermediate := false, data := window (0x45 :: words xs ++ 0x45 :: words ys)
+      peak := tuple peak, data := window (0x45 :: words xs ++ 0x45 :: words ys)
       shared := some none }
     let weight := variation [10, 0] [234, -26, -26, 234, 0, 209] [-135, -135, 175, 175, 0, 0]
     let width := variation [0, 10] [165, 20, 20, 165, 0, 187] [-2, -2, 2, 2, 0, 0]
-    (glyphDeltas #[weight, width] #[2, 7] #[3] (.replicate 6 0) (.replicate 6 0)).toOption =
+    (glyphDeltas #[weight, width] #[2, 7] #[3] (.replicate 6 0) (.replicate 6 0) 100).toOption.map (·.1) =
       some #[(1623 / 10, -284 / 10), (88 / 10, -284 / 10), (88 / 10, 364 / 10), (1623 / 10, 364 / 10), (0, 0), (1727 / 10, 0)] := by
   decide +kernel
 
 /-- spec 064 FR3: the deltas for y follow those for x in one sequence, so a run can have some of both. -/
 theorem runs_of_x_and_y :
     let deltas (bytes : List UInt8) :=
-      let v : TupleVariation := { region := #[.ofPeak 10], isIntermediate := false, data := window bytes, shared := some none }
-      (glyphDeltas #[v] #[10] #[0] (.replicate 2 0) (.replicate 2 0)).toOption
+      let v : TupleVariation := { peak := tuple [10], data := window bytes, shared := some none }
+      (glyphDeltas #[v] #[10] #[0] (.replicate 2 0) (.replicate 2 0) 100).toOption.map (·.1)
     deltas [1, 40, 30, 1, 0xF8, 5] = some #[(40, -8), (30, 5)] ∧ deltas [3, 40, 30, 0xF8, 5] = some #[(40, -8), (30, 5)] ∧
     deltas [0, 40, 1, 30, 0xF8, 0, 5] = some #[(40, -8), (30, 5)] := by
   decide +kernel
@@ -241,6 +241,39 @@ theorem phantom_points_of_composites :
     points (get data 1 #[0x4000]) = some [(0, 0), (10, 0), (0, 20), (131, 0), (141, 0), (131, 20)] := by
   decide +kernel
 
+/-- spec 064 FR10: the numbers of regions, of axes, of points and of deltas are all work for a glyph, and numbers have a length. -/
+theorem work_of_deltas :
+    let v : TupleVariation := { peak := tuple [10, 10], data := window [2, 1, 1, 0, 3, 3, 4, 5, 6], shared := none }
+    let read (work : Nat) (mostBits : Nat := mostBits) :=
+      glyphDeltas #[v, v] #[7, 9] #[] (.replicate 3 0) (.replicate 3 0) work mostBits
+    -- for each of the two regions 2 axes, 3 points, and 2 deltas in each direction
+    (read 18).toOption.map (·.2) = some 0 ∧ fault (read 17) = some (.limit "work for a glyph") ∧
+    (read 18).toOption.map (·.1[1]!) = some (441 / 50, 693 / 50) ∧ fault (read 18 9) = some (.limit "digits of a number") := by
+  decide +kernel
+
+/-- spec 064 FR10: a glyph takes 1 for itself and 1 for each point, for its variations their bytes, and what `work_of_deltas` says;
+and 8 for each point of a component. -/
+theorem work_of_glyphs :
+    let left (glyph work : Nat) := do
+      let .trueType s ← (← Font.ofFile triangles).outlines #[0x2000] | throw "no TrueType outlines"
+      return (← s.glyph 9 [] glyph work).2
+    -- 3 points, 18 bytes, a region with an axis for 3 points and 4 phantom points, and 4 deltas
+    (left 1 (1 + 3 + 18 + 8 + 4)).toOption = some 0 ∧ fault (left 1 33) = some (.limit "work for a glyph") ∧
+    (left 2 (1 + 2 * (34 + 24))).toOption = some 0 ∧ fault (left 2 116) = some (.limit "work for a glyph") := by
+  decide +kernel
+
+/-- spec 064 FR10: a coordinate can get too long by its deltas, and by the scales of components. -/
+theorem lengths_of_coordinates :
+    let ends (read : Nat → Option Fault) (most : Nat) : Bool := read most = none ∧ read (most - 1) = some (.limit "digits of a number")
+    -- 99 × 0.63 = 6237 / 100, which has 13 bits and 7, less the first one of each
+    let delta (dx dy : UInt8) (most : Nat) :=
+      let v : TupleVariation := { peak := tuple [10, 10], data := window [1, 0, 1, 1, dx, dy], shared := none }
+      fault (glyphDeltas #[v] #[7, 9] #[] (.replicate 3 0) (.replicate 3 0) 100 most)
+    let scaled (x y : Int) (most : Nat) := fault (made [(offsets + twoScales, 0, [3, 4, x, y])] 1 { mostBits := most })
+    ends (delta 99 0) 18 ∧ ends (delta 0 99) 18 ∧ ends (scaled 0x2001 0x4000) 29 ∧ ends (scaled 0x4000 0x2001) 27 ∧
+    ends (fun most => fault (get triangles 1 #[0x1FFF] { mostBits := most })) 27 := by
+  decide +kernel
+
 /-! ## Tables that need each other -/
 
 /-- Tables without any variations, for so many axes and glyphs. -/
@@ -275,16 +308,15 @@ theorem variations_without_axes :
 
 /-! ## What is refused, and why -/
 
-/-- spec 064 FR10: a glyph inside of itself is refused, and the limits on points and on nesting are named and can be set. -/
+/-- spec 064 FR10: a glyph inside of itself is refused, and the limits on work and on nesting are named and can be set. -/
 theorem faults_of_composites :
     let inside := font [triangle, composite [(offsets, 2, [0, 0])], composite [(offsets, 1, [0, 0])]]
     fault (get inside 1) = some (.broken "a composite glyph inside of itself") ∧
     fault (get inside 2) = some (.broken "a composite glyph inside of itself") ∧
-    -- the glyph, its two components and the six points of them
-    points (made [(offsets, 0, [0, 0]), (offsets, 0, [0, 0])] 1 { mostPoints := 9 }) =
+    -- the glyph, its two components with three points each, and 8 for each of these when it is placed
+    points (made [(offsets, 0, [0, 0]), (offsets, 0, [0, 0])] 1 { mostWork := 57 }) =
       some [(0, 0), (10, 0), (0, 20), (0, 0), (10, 0), (0, 20)] ∧
-    fault (made [(offsets, 0, [0, 0]), (offsets, 0, [0, 0])] 1 { mostPoints := 8 }) =
-      some (.limit "points and components of a glyph") ∧
+    fault (made [(offsets, 0, [0, 0]), (offsets, 0, [0, 0])] 1 { mostWork := 56 }) = some (.limit "work for a glyph") ∧
     points (made [(offsets, 0, [0, 0])] 1 { mostNesting := 2 }) = some [(0, 0), (10, 0), (0, 20)] ∧
     fault (made [(offsets, 0, [0, 0])] 1 { mostNesting := 1 }) = some (.limit "composite glyphs inside of each other") ∧
     ∀ table ∈ [("GLYF", "beyond-64k.md"), ("VARC", "VARC.md")], fault (get (font [triangle] [(table.1, [])]) 0) =

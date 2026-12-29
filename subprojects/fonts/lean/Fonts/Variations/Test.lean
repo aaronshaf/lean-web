@@ -10,6 +10,9 @@ namespace Fonts.VariationsTest
 
 open Fonts.FileTest
 
+/-- A place in the variation space. -/
+def tuple (coordinates : List Int) : Tuple := ⟨⟨window (words coordinates), 0, coordinates.length, F2DOT14⟩⟩
+
 /-- A store with two regions of one axis, whose peaks are 1 and -1, and two parts, the second of which is not there. The first has
 two rows of a number of 16 bits and one of 8, or of 32 and 16. -/
 def store (isLong : Bool) : List UInt8 :=
@@ -27,6 +30,25 @@ theorem rows_of_a_store :
     (delta true 0 0 0x4000).toOption = some 65536 ∧ (delta true 0 1 0x4000).toOption = some (-2) ∧
     (delta true 0 0 (-0x4000)).toOption = some (-3) ∧ (delta false 0 0 0).toOption = some 0 ∧
     ∀ row ∈ [(0, 2), (1, 0), (2, 0), (0xFFFF, 0xFFFF)], (delta false row.1 row.2 0x4000).toOption = some 0 := by
+  decide +kernel
+
+/-- spec 064 FR1, FR3: a row can name a region twice, and gets both deltas. A region that the store does not have is a fault. -/
+theorem regions_of_a_row :
+    let delta (first second : Int) := do
+      (← ItemVariations.read (window (words [1, 0, 12, 1, 0, 22, 1, 1, 0, 0x4000, 0x4000, 1, 2, 2, first, second, 9, 30])) 1).delta
+        0 0 #[0x2000]
+    (delta 0 0).toOption = some (39 / 2) ∧ fault (delta 0 1) = some (.broken "no such region in an item variation store") := by
+  decide +kernel
+
+/-- spec 064 FR10: a scalar has a factor from each axis, so the numbers of a font with very many axes get too long. An axis outside of
+the region makes it 0 however many there are. -/
+theorem scalars_of_many_axes :
+    let region (count : Nat) : List RegionAxisCoordinates := List.replicate count ⟨0, 0x3FFF, 0x4000⟩
+    let read (count : Nat) (first : Int) (most : Nat := mostBits) :=
+      readScalar (region count) (first :: List.replicate (count - 1) 0x1FFF) most
+    (read 3 0x1FFF).toOption = some ((0x1FFF / 0x3FFF) * (0x1FFF / 0x3FFF) * (0x1FFF / 0x3FFF)) ∧
+    (read 40 0x1FFF).toOption.isSome ∧ fault (read 41 0x1FFF) = some (.limit "digits of a number") ∧
+    (read 41 0x1FFF 1100).toOption.isSome ∧ (read 41 (-1)).toOption = some 0 := by
   decide +kernel
 
 /-- What a store adds by the algorithm for scalars alone, without the exception for the default. -/
@@ -180,7 +202,7 @@ theorem variations_of_control_values :
       let all ← readTupleVariations b t.tupleVariationCount t.dataOffset t.tupleVariationHeaders shared.sharedTuples
       all.toList.mapM fun (v : TupleVariation) => do
         let (points, deltas) ← v.deltas 3 1
-        return (v.region.toList.flatMap fun (r : RegionAxisCoordinates) => [r.startCoord, r.peakCoord, r.endCoord], points, deltas)
+        return ((← v.region).toList.flatMap fun (r : RegionAxisCoordinates) => [r.startCoord, r.peakCoord, r.endCoord], points, deltas)
     -- two regions: one by its peak that shares the values 0 and 2, one with a start and an end for all three values
     (read (words [1, 0, 0x8000 - 0x10000 + 2, 24, 3, 0x8000 - 0x10000, 0x4000, 5, 0xE000 - 0x10000, 0x1000, 0, 0x2000] ++
       [2, 1, 0, 2, 0x01, 7, 0xF9] ++ [0, 0x02, 1, 2, 3])).toOption =

@@ -36,7 +36,7 @@ What breaks a rule of the format and still has one meaning is read, and what has
 
 - `broken`, with why: the font breaks its format. A read beyond the end of a table is one, and never a zero.
 - `unsupported`, with where it is described: the font uses something that is not written yet. So far these are CFF glyphs that are stroked, and three things that are newer than OpenType 1.9.1 and known from the proposals of HarfBuzz's authors: glyphs in `GLYF` and in `VARC`, and version 2 of `avar`.
-- `limit`, with its name: the font asks for more than a limit allows. Those that are no rule of the standard are fields of `OutlineOptions`.
+- `limit`, with its name: the font asks for more than a limit allows. Those that are no rule of the standard are fields of `OutlineOptions`: how many operators a charstring runs, how much work a TrueType glyph is, how many glyphs are inside of each other, and how many bits a number has. A font of a hundred bytes can ask for years of work, or for numbers that fit into no memory. The fonts that people use are far from every limit.
 
 ## What the text leaves open
 
@@ -48,6 +48,7 @@ What breaks a rule of the format and still has one meaning is read, and what has
 | The table directory, two tables with one tag | "behaviour is unpredictable" | The first one counts |
 | `maxp`, `fvar`, `gvar`, `CFF ` and the stores: how many glyphs and axes there are | They "must be the same" | Another number is a fault. A font whose `fvar` has no axes has no variations, and what is about them is ignored, as `fvar` says |
 | Regions of a store whose peaks are all 0 | The algorithm gives them a scalar of 1 everywhere; the default instance has no adjustments | They count everywhere but at the default instance |
+| A row of a store that names a region that is not there | Nothing | A fault |
 | `CFF2`, a store that says a length of 65,535 | Nothing | It goes as far as its own parts do, as in HarfBuzz |
 | Item variation stores, a row that is not there | It does not vary, if its part of the store is not there; nothing for a number that is too large | It does not vary in both cases |
 | `gvar`, deltas that have neither points of their own nor shared ones | Nothing | They are for all points |
@@ -61,7 +62,7 @@ What breaks a rule of the format and still has one meaning is read, and what has
 | #5177 §4.3, numbers before the first mask | They are vertical stems, if there are horizontal ones before them | They are without those, too: they can be nothing else |
 | #5177 §4.1, a flex | It is a line when it is less deep than fd/100 pixels | Without a size it is two curves |
 | #5177 §4.4, `random` | A pseudo-random number greater than 0 and not above 1 | Whoever asks for the glyph can say which. Otherwise they are SplitMix64's, from the seed in the Private DICT, and the same each time |
-| #5177 §4.4, `div`, `mul`, `sqrt` | Undefined when they overflow, and 0 when they underflow | Exact, so neither happens; a root that is not rational is cut to 1/65536 |
+| #5177 §4.4, `div`, `mul`, `sqrt` | Undefined when they overflow, and 0 when they underflow | Exact, so neither happens until a number is longer than the limit, which is reported; a root that is not rational is cut to 1/65536 |
 | #5177, a division by zero, the root of a negative number, `get` before `put`, an unknown operator | Undefined | A fault. In `CFF2` an unknown operator is ignored, as its text says |
 
 ## Checking
@@ -79,4 +80,4 @@ What it is checked against:
 cargo xtask conformance fonts/structures
 ```
 
-`structures` compares every structure with the tables of the OpenType specification, row by row, and names those that are not written yet. It reads Microsoft's pages, which `cargo xtask fetch` brings and which are not in the repository. Microsoft may publish a page again and does not keep the one before, so the pages can be missing on a new machine until newer ones are pinned; the checks say then that they go without this suite. The rest is held to small fonts in bytes, about which the kernel computes every answer: `Fonts.FileTest` for files and metrics, `Fonts.Variations.Test`, `Fonts.TrueType.Test`, `Fonts.Cff.Test`, and `Fonts.Cff.OperatorTest`, which has every operator of a charstring. The examples that the standard itself works out are among them.
+`structures` compares every structure with the tables of the OpenType specification, row by row, and names those that are not written yet. It reads Microsoft's pages, which `cargo xtask fetch` brings and which are not in the repository. Microsoft may publish a page again and does not keep the one before, so the pages can be missing on a new machine until newer ones are pinned; the checks say then that they go without this suite. The rest is held to small fonts in bytes, about which the kernel computes every answer: `Fonts.FileTest` for files and metrics, `Fonts.Variations.Test`, `Fonts.TrueType.Test`, `Fonts.Cff.Test`, `Fonts.Cff.OperatorTest`, which has the operators of a charstring, and `Fonts.Cff.LimitTest`. The examples that the standard itself works out are among them.

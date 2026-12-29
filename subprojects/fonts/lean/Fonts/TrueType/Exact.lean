@@ -45,14 +45,19 @@ def inferDeltas (ends : Array Nat) (coords : Array Int) (explicit : Array (Optio
 
 /-- What the variations of a glyph move its points by at an instance: `xs` and `ys` are the coordinates of the points,
 the phantom points last. Points without deltas follow the others of their contour in a simple glyph, whose contours
-end at `ends`; the components of a composite glyph do not, which has no such ends. -/
-def glyphDeltas (variations : Array TupleVariation) (instance_ : Array Int) (ends : Array Nat) (xs ys : Array Int) :
-    Read (Array (Rat × Rat)) := do
+end at `ends`; the components of a composite glyph do not, which has no such ends. It takes some `work`, and gives what is left of
+it: each region is looked at for each axis, and has something for each point. -/
+def glyphDeltas (variations : Array TupleVariation) (instance_ : Array Int) (ends : Array Nat) (xs ys : Array Int) (work : Nat)
+    (mostBits : Nat := mostBits) : Read (Array (Rat × Rat) × Nat) := do
+  let mut work := work
   let mut sum : Array (Rat × Rat) := xs.map fun _ => (0, 0)
   for v in variations do
-    let scalar := deltaScalar v.region.toList instance_.toList
+    let region ← v.region
+    work ← spend work (region.size + xs.size)
+    let scalar ← readScalar region.toList instance_.toList mostBits
     if scalar = 0 then continue
     let (points, deltas) ← v.deltas xs.size 2
+    work ← spend work (2 * deltas[0]!.size)
     let all (coords deltas : Array Int) : Array Rat := match points with
       | none => deltas.map fun (d : Int) => (d : Rat)
       | some points => Id.run do
@@ -62,8 +67,9 @@ def glyphDeltas (variations : Array TupleVariation) (instance_ : Array Int) (end
         return inferDeltas ends coords explicit
     let dx := all xs deltas[0]!
     let dy := all ys deltas[1]!
-    sum := sum.mapIdx fun k (x, y) => (x + scalar * dx[k]!, y + scalar * dy[k]!)
-  return sum
+    sum ← sum.mapIdxM fun k (x, y) => do
+      return (← bounded mostBits (x + scalar * dx[k]!), ← bounded mostBits (y + scalar * dy[k]!))
+  return (sum, work)
 
 /-! ## Glyphs -/
 
@@ -75,6 +81,8 @@ structure Source where
   vertical? : Option Metrics
   variations? : Option GlyphVariations
   instance_ : Array Int
+  /-- How long a number can get. -/
+  mostBits : Nat := mostBits
 deriving Inhabited
 
 /-- A glyph in units of the font. -/
@@ -83,6 +91,12 @@ structure ExactGlyph where
   /-- The phantom points: where the glyph starts and where the next one does, horizontally and then vertically. -/
   phantoms : Array (Rat × Rat)
 deriving Inhabited
+
+/-- A point of a glyph by its number: the phantom points come after the others. -/
+def ExactGlyph.point? (g : ExactGlyph) (k : Nat) : Option (Rat × Rat) :=
+  match g.outline.points[k]? with
+  | some p => some (p.x, p.y)
+  | none => g.phantoms[k - g.outline.points.size]?
 
 namespace Source
 
@@ -99,64 +113,72 @@ def phantoms (s : Source) (glyph : Nat) (xMin yMax : Int) : Read (Array (Int × 
     | none => pure #[(0, 0), (0, 0)]
   return #[(x, 0), (x + h.advance, 0)] ++ vertical
 
-/-- Points of a glyph and its phantom points, at the instance. -/
-def vary (s : Source) (glyph : Nat) (ends : Array Nat) (points : Array (Int × Int)) : Read (Array (Rat × Rat)) := do
-  let variations ← match s.variations? with
-    | some v => if s.instance_.all (· = 0) then pure #[] else v.get glyph
-    | none => pure #[]
-  let deltas ← glyphDeltas variations s.instance_ ends (points.map (·.1)) (points.map (·.2))
-  return points.mapIdx fun k (x, y) => (x + deltas[k]!.1, y + deltas[k]!.2)
+/-- Points of a glyph and its phantom points, at the instance, and what is left of `work`. -/
+def vary (s : Source) (glyph : Nat) (ends : Array Nat) (points : Array (Int × Int)) (work : Nat) :
+    Read (Array (Rat × Rat) × Nat) := do
+  let plain : Array (Rat × Rat) := points.map fun (x, y) => (x, y)
+  let some v := s.variations? | return (plain, work)
+  if s.instance_.all (· = 0) then return (plain, work)
+  let b ← v.data glyph
+  let work ← spend work b.size
+  let (deltas, work) ← glyphDeltas (← v.read b) s.instance_ ends (points.map (·.1)) (points.map (·.2)) work s.mostBits
+  return (plain.mapIdx fun k (x, y) => (x + deltas[k]!.1, y + deltas[k]!.2), work)
 
 /-- A component where the composite glyph wants it: `whole` is that glyph so far, and `offset` is where the instance has the
 component, if the font gives an offset. -/
-def place (c : Component) (offset : Rat × Rat) (whole part : ExactGlyph) : Read (Outline Rat) := do
+def place (c : Component) (offset : Rat × Rat) (whole part : ExactGlyph) (mostBits : Nat := Fonts.mostBits) : Read (Outline Rat) := do
   let unit (x : Int) : Rat := mkRat x 0x4000
   let turn (x y : Rat) : Rat × Rat :=
     (unit c.xscale * x + unit c.scale10 * y, unit c.scale01 * x + unit c.yscale * y)
-  let outline := part.outline.map turn
   let (dx, dy) ← match c.placement with
     | .offset .. =>
       -- "If a font has both flags set, this is invalid; the rasterizer should use its default behavior", which is not to scale
       pure (if c.scaledComponentOffset ∧ !c.unscaledComponentOffset then turn offset.1 offset.2 else offset)
     | .points inParent inChild =>
-      let parent := whole.outline.points.map (fun p => (p.x, p.y)) ++ whole.phantoms
-      let child := outline.points.map (fun p => (p.x, p.y)) ++ part.phantoms.map fun (x, y) => turn x y
-      match parent[inParent]?, child[inChild]? with
-      | some p, some q => pure (p.1 - q.1, p.2 - q.2)
+      match whole.point? inParent, part.point? inChild with
+      | some p, some q =>
+        let q := turn q.1 q.2
+        pure (p.1 - q.1, p.2 - q.2)
       | _, _ => throw "a component is placed by a point that is not there"
-  return outline.map fun x y => (x + dx, y + dy)
+  let points ← part.outline.points.mapM fun p => do
+    let (x, y) := turn p.x p.y
+    return { p with x := ← bounded mostBits (x + dx), y := ← bounded mostBits (y + dy) }
+  return { part.outline with points }
 
 /-- Whether a component is turned: the x axis does not stay where it is, or both axes point the other way. -/
 def isTurned (c : Component) : Bool := c.scale01 ≠ 0 ∨ c.xscale < 0 ∧ c.yscale < 0
 
-/-- The glyph, and what is left of `work`: how many points and glyphs can still be read for it. `nesting` is how many glyphs can
-still be inside of each other, and `parents` are those around this one: "this graph must be acyclic". -/
+/-- The glyph, and what is left of `work`, which counts numbers that are read and computed: 1 for a glyph and for each point that is
+read, what its variations take, and 8 for each point of a component when it is placed. `nesting` is how many glyphs can still be
+inside of each other, and `parents` are those around this one: "this graph must be acyclic". -/
 def glyph (s : Source) : (nesting : Nat) → (parents : List Nat) → (glyph work : Nat) → Read (ExactGlyph × Nat)
   | 0, _, _, _ => .error (.limit "composite glyphs inside of each other")
-  | _, _, _, 0 => .error (.limit "points and components of a glyph")
-  | nesting + 1, parents, glyph, work + 1 => do
+  | nesting + 1, parents, glyph, work => do
+    let work ← spend work 1
     if parents.contains glyph then throw "a composite glyph inside of itself"
     match ← s.glyphs.get glyph with
-    | none => return ({ phantoms := ← s.vary glyph #[] (← s.phantoms glyph 0 0) }, work)
+    | none =>
+      let (phantoms, work) ← s.vary glyph #[] (← s.phantoms glyph 0 0) work
+      return ({ phantoms }, work)
     | some ⟨header, shape⟩ =>
       let own ← s.phantoms glyph header.xMin header.yMax
       match shape with
       | .simple g =>
         let n := g.points.size
-        if n > work then .error (.limit "points and components of a glyph")
-        let points ← s.vary glyph g.endPtsOfContours (g.points.map (fun p => (p.x, p.y)) ++ own)
+        let work ← spend work n
+        let (points, work) ← s.vary glyph g.endPtsOfContours (g.points.map (fun p => (p.x, p.y)) ++ own) work
         return ({
           outline := {
             points := g.points.mapIdx fun k p =>
               { x := points[k]!.1, y := points[k]!.2, kind := if p.onCurve then .on else .quadratic }
             ends := g.endPtsOfContours }
-          phantoms := points.extract n (n + 4) }, work - n)
+          phantoms := points.extract n (n + 4) }, work)
       | .composite g =>
         -- "The glyph components of a composite glyph are assigned these pseudo-point numbers"
         let offsets := g.components.map fun c => match c.placement with
           | .offset x y => (x, y)
           | .points .. => (0, 0)
-        let moved ← s.vary glyph #[] (offsets ++ own)
+        let (moved, work) ← s.vary glyph #[] (offsets ++ own) work
         let n := offsets.size
         -- gvar: "For AW and LSB points, apply the net X delta adjustments, and ignore Y deltas. For AH and TSB points,
         -- apply the net Y delta adjustments, and ignore X deltas."
@@ -168,8 +190,8 @@ def glyph (s : Source) : (nesting : Nat) → (parents : List Nat) → (glyph wor
           -- "the behavior of the USE_MY_METRICS operation is undefined for rotated component glyphs"
           if c.useMyMetrics ∧ isTurned c then throw "the metrics of a component that is turned"
           let (part, left) ← s.glyph nesting (glyph :: parents) c.glyph work
-          work := left
-          let placed ← place c moved[k]! whole part
+          work ← spend left (8 * part.outline.points.size)
+          let placed ← place c moved[k]! whole part s.mostBits
           -- apart, so that nothing else holds the arrays while they grow
           let { outline, phantoms } := whole
           whole := { outline := outline.append placed, phantoms := if c.useMyMetrics then part.phantoms else phantoms }
@@ -187,19 +209,16 @@ def IsPlainAtDefault (glyph : Source → Nat → List Nat → Nat → Nat → Re
 theorem glyph_default : IsPlainAtDefault glyph := by
   intro s h nesting
   have vary : s.vary = s.withoutVariations.vary := by
-    funext glyph ends points
+    funext glyph ends points work
     unfold Source.vary withoutVariations
     cases s.variations? <;> simp only [h, ite_true]
   induction nesting with
   | zero => funext parents glyph work; unfold Source.glyph; rfl
   | succ nesting ih =>
     funext parents glyph work
-    cases work with
-    | zero => unfold Source.glyph; rfl
-    | succ work =>
-      unfold Source.glyph
-      rw [ih, vary]
-      rfl
+    unfold Source.glyph
+    rw [ih, vary]
+    rfl
 
 end Source
 

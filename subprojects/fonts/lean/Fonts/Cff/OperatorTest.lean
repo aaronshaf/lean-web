@@ -166,6 +166,17 @@ theorem operators_of_cff2 :
     (blended [n 1, n 2, n 3, 12, 10, n 5, 22, n 9, 14, n 6, 6]).toOption = some [.moveTo 5 0, .lineTo 11 0] := by
   decide +kernel
 
+/-- spec 064 FR10: what `blend` leaves has a length, too, in a charstring and in a Private DICT, also when nothing uses it. Here 7 and 7
+make 14, a number of 3 bits after its first one. -/
+theorem lengths_of_blended_numbers :
+    let limit := some (Fault.limit "digits of a number")
+    let one (_ : Nat) : Read (Array Rat) := return #[1]
+    let glyph (most : Nat) := run { cff2 := true, globalSubrs := .empty, localSubrs := .empty, scalars := one, mostBits := most } 100 []
+      (window [n 7, n 7, n 1, 16, 12, 99]) 0 { x := 0, y := 0, widthDone := true }
+    let dict (most : Nat) := Table.readFont (window [n 7, n 7, n 1, 23, 10]) true [(18, #[5, 0])] one most
+    (glyph 3).toOption.isSome ∧ fault (glyph 2) = limit ∧ (dict 3).toOption.isSome ∧ fault (dict 2) = limit := by
+  decide +kernel
+
 /-- spec 064 FR2: the three formats of FDSelect, the last of which is for CFF2 alone. -/
 theorem formats_of_fdselect :
     let read (isCff2 : Bool) (bytes : List UInt8) := (List.range 4).map fun g =>

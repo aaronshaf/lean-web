@@ -56,6 +56,52 @@ theorem deltaScalar_default (region : List RegionAxisCoordinates) {c : List Int}
   rw [h]
   rfl
 
+/-- What each axis gives to the scalar of a region. -/
+def regionFactors : List RegionAxisCoordinates → List Int → List Rat
+  | [], _ => []
+  | r :: region, instance_ => r.scalar (instance_.headD 0) :: regionFactors region instance_.tail
+
+/-- What the deltas of a region count at an instance, unless that is a number that is too long: a font can have thousands of axes, and
+each of them gives a factor. -/
+def readScalar (region : List RegionAxisCoordinates) (instance_ : List Int) (mostBits : Nat := mostBits) : Read Rat :=
+  let factors := regionFactors region instance_
+  if instance_.all (· = 0) ∨ (0 : Rat) ∈ factors then .ok 0
+  else if (factors.map fun x => x.num.natAbs.log2 + x.den.log2).sum ≤ mostBits then .ok (regionScalar region instance_)
+  else tooLong
+
+theorem regionScalar_of_factor {region : List RegionAxisCoordinates} {c : List Int} (h : (0 : Rat) ∈ regionFactors region c) :
+    regionScalar region c = 0 := by
+  induction region generalizing c with
+  | nil => cases h
+  | cons r region ih =>
+    unfold regionScalar
+    rcases List.mem_cons.mp h with h | h
+    · rw [← h, Rat.zero_mul]
+    · rw [ih h, Rat.mul_zero]
+
+/-- spec 064 FR3, FR10: the scalar that is computed is the one that the theorems are about, or there is none. -/
+theorem readScalar_eq {region : List RegionAxisCoordinates} {c : List Int} {most : Nat} {s : Rat}
+    (h : readScalar region c most = .ok s) : s = deltaScalar region c := by
+  unfold readScalar at h
+  dsimp only at h
+  unfold deltaScalar
+  split at h
+  next hz =>
+    cases h
+    split
+    next => rfl
+    next hc => rw [regionScalar_of_factor (hz.resolve_left hc)]
+  next hz =>
+    split at h
+    next =>
+      cases h
+      rw [ite_eq_right fun hc => hz (.inl hc)]
+    next => cases h
+
+theorem readScalar_default {region : List RegionAxisCoordinates} {c : List Int} {most : Nat} {s : Rat}
+    (h : c.all (· = 0) = true) (hs : readScalar region c most = .ok s) : s = 0 := by
+  rw [readScalar_eq hs, deltaScalar_default region h]
+
 /-! ## The scalar is a part of the whole -/
 
 /-- What the text asks of a region on an axis: "the start axis coordinate must be less than or equal to the peak coordinate, and

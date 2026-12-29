@@ -97,42 +97,91 @@ def row (v : ItemVariations) (outer inner : Nat) : Read (Array (Nat × Int)) := 
 def region (v : ItemVariations) (k : Nat) : Read (Array RegionAxisCoordinates) := do
   (← v.regions.variationRegions.get k).regionAxes.toArray
 
-/-- What an item changes by at an instance: the sum of its deltas, each by the scalar of its region. -/
-def delta (v : ItemVariations) (outer inner : Nat) (instance_ : Array Int) : Read Rat := do
-  (← v.row outer inner).foldlM (init := 0) fun sum (k, d) => do
-    return sum + deltaScalar (← v.region k).toList instance_.toList * d
+/-- What an item changes by at an instance: the sum of its deltas, each by the scalar of its region. A row can name a region many
+times, so its deltas are added up first, and each region is looked at once. -/
+def delta (v : ItemVariations) (outer inner : Nat) (instance_ : Array Int) (mostBits : Nat := mostBits) : Read Rat := do
+  let sums ← (← v.row outer inner).foldlM (init := Array.replicate v.regions.regionCount (0 : Int)) fun sums (k, d) =>
+    if k < sums.size then .ok (sums.modify k (· + d)) else throw "no such region in an item variation store"
+  (List.range sums.size).foldlM (init := 0) fun sum k => do
+    if sums[k]! = 0 then return sum
+    bounded mostBits (sum + (← readScalar (← v.region k).toList instance_.toList mostBits) * sums[k]!)
 
 /-- What a store adds to a value at the default: nothing, if it can be read. -/
 def AddsNothingAtDefault (delta : ItemVariations → Nat → Nat → Array Int → Read Rat) : Prop :=
   ∀ v outer inner instance_, instance_.toList.all (· = 0) = true → ∀ d, delta v outer inner instance_ = .ok d → d = 0
 
 /-- spec 064 FR3: at the default instance no item of a store changes. -/
-theorem delta_default : AddsNothingAtDefault delta := by
+theorem delta_default (most : Nat) : AddsNothingAtDefault (delta (mostBits := most)) := by
   intro v outer inner instance_ h d hd
+  have hd : v.delta outer inner instance_ most = .ok d := hd
   unfold delta at hd
+  -- one region more adds nothing
+  have step : ∀ (total : Int) (k : Nat) (r : Rat), (do
+      if total = 0 then return (0 : Rat)
+      bounded most (0 + (← readScalar (← v.region k).toList instance_.toList most) * total) : Read Rat) = .ok r → r = 0 := by
+    intro total k r hr
+    split at hr
+    next => cases hr; rfl
+    next =>
+      cases hk : v.region k with
+      | error e => rw [hk] at hr; cases hr
+      | ok region =>
+        rw [hk] at hr
+        cases hs : readScalar region.toList instance_.toList most with
+        | error e =>
+          have hr : (do bounded most (0 + (← readScalar region.toList instance_.toList most) * total) : Read Rat) = .ok r := hr
+          rw [hs] at hr
+          cases hr
+        | ok s =>
+          have hr : (do bounded most (0 + (← readScalar region.toList instance_.toList most) * total) : Read Rat) = .ok r := hr
+          rw [hs, readScalar_default h hs] at hr
+          have hr : bounded most (0 + 0 * (total : Rat)) = .ok r := hr
+          rw [Rat.zero_mul, Rat.add_zero] at hr
+          unfold bounded at hr
+          split at hr
+          next => cases hr; rfl
+          next => cases hr
+  have go : ∀ (sums : Array Int) (l : List Nat) (d : Rat), (l.foldlM (init := (0 : Rat)) fun sum k => do
+      if sums[k]! = 0 then return sum
+      bounded most (sum + (← readScalar (← v.region k).toList instance_.toList most) * sums[k]!) : Read Rat) = .ok d → d = 0 := by
+    intro sums l
+    induction l with
+    | nil => intro d hl; cases hl; rfl
+    | cons k l ih =>
+      intro d hl
+      rw [List.foldlM_cons] at hl
+      cases hr : (do
+          if sums[k]! = 0 then return (0 : Rat)
+          bounded most (0 + (← readScalar (← v.region k).toList instance_.toList most) * sums[k]!) : Read Rat) with
+      | error e => rw [hr] at hl; cases hl
+      | ok r =>
+        rw [hr] at hl
+        cases step _ k r hr
+        exact ih d hl
   cases hr : v.row outer inner with
   | error e => rw [hr] at hd; cases hd
   | ok row =>
     rw [hr] at hd
-    have go : ∀ (l : List (Nat × Int)) (sum d : Rat), sum = 0 →
-        (l.foldlM (init := sum) fun sum (k, d) => do
-          return sum + deltaScalar (← v.region k).toList instance_.toList * d : Read Rat) = .ok d → d = 0 := by
-      intro l
-      induction l with
-      | nil => intro sum d hs h; cases h; exact hs
-      | cons x l ih =>
-        intro sum d hs hl
-        rw [List.foldlM_cons] at hl
-        cases hk : v.region x.1 with
-        | error e => simp only [hk] at hl; cases hl
-        | ok region =>
-          simp only [hk] at hl
-          refine ih _ d ?_ hl
-          rw [hs, deltaScalar_default _ h, Rat.zero_mul, Rat.add_zero]
-    have hd : (row.foldlM (init := (0 : Rat)) fun sum (k, d) => do
-        return sum + deltaScalar (← v.region k).toList instance_.toList * d : Read Rat) = .ok d := hd
-    rw [← Array.foldlM_toList] at hd
-    exact go _ _ _ rfl hd
+    cases hs : (row.foldlM (init := Array.replicate v.regions.regionCount (0 : Int)) fun sums (k, d) =>
+        if k < sums.size then .ok (sums.modify k (· + d)) else throw "no such region in an item variation store" : Read (Array Int)) with
+    | error e =>
+      have hd : (do
+        let sums ← (row.foldlM (init := Array.replicate v.regions.regionCount (0 : Int)) fun sums (k, d) =>
+          if k < sums.size then .ok (sums.modify k (· + d)) else throw "no such region in an item variation store" : Read (Array Int))
+        (List.range sums.size).foldlM (init := (0 : Rat)) fun sum k => do
+          if sums[k]! = 0 then return sum
+          bounded most (sum + (← readScalar (← v.region k).toList instance_.toList most) * sums[k]!) : Read Rat) = .ok d := hd
+      rw [hs] at hd
+      cases hd
+    | ok sums =>
+      have hd : (do
+        let sums ← (row.foldlM (init := Array.replicate v.regions.regionCount (0 : Int)) fun sums (k, d) =>
+          if k < sums.size then .ok (sums.modify k (· + d)) else throw "no such region in an item variation store" : Read (Array Int))
+        (List.range sums.size).foldlM (init := (0 : Rat)) fun sum k => do
+          if sums[k]! = 0 then return sum
+          bounded most (sum + (← readScalar (← v.region k).toList instance_.toList most) * sums[k]!) : Read Rat) = .ok d := hd
+      rw [hs] at hd
+      exact go sums _ d hd
 
 end ItemVariations
 

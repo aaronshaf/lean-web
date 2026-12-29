@@ -33,6 +33,35 @@ instance : MonadExceptOf String Read where
 /-- What stops at a part of the standard that is not written yet. -/
 def unsupported {α : Type} (what : String) : Read α := .error (.unsupported what)
 
+/-! ## Limits of exact numbers
+
+Fonts multiply numbers, and one of a hundred bytes can ask for a number that no machine can hold. -/
+
+/-- How many bits the numerator and the denominator of a number can have together, unless somebody says another limit (spec 064,
+Annex G). -/
+def mostBits : Nat := 1024
+
+def tooLong {α : Type} : Read α := .error (.limit "digits of a number")
+
+/-- A number that is not too long. -/
+def bounded (most : Nat) (x : Rat) : Read Rat :=
+  if x.num.natAbs.log2 + x.den.log2 ≤ most then .ok x else tooLong
+
+/-- Numbers that can be added up, in any order: they have a common denominator that is not too long, and every sum of some of them has
+one that divides it. -/
+def addable (most : Nat) (numbers : Array Rat) : Read (Array Rat) :=
+  let common := numbers.foldl (init := some 1) fun d? x => d?.bind fun d =>
+    if x.den = 1 then some d
+    else
+      let d := d.lcm x.den
+      if d.log2 ≤ most then some d else none
+  if common.isSome then .ok numbers else tooLong
+
+/-- What is left of some work after a part of it. A glyph of a font of a few hundred bytes can ask for years of work, by glyphs
+that are inside of each other many times. -/
+def spend (work cost : Nat) : Read Nat :=
+  if cost ≤ work then .ok (work - cost) else .error (.limit "work for a glyph")
+
 /-- A window on the bytes of a file. Offsets count from its start. -/
 structure Bytes where
   /-- The bytes of the whole file. -/

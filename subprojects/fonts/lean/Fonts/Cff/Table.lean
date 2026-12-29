@@ -121,7 +121,9 @@ def decimal (n e : Int) : Rat :=
 `12` an E with a minus after it, and `14` a minus. CFF2 has a regular expression for what is one,
 `-?([1-9][0-9]*|0)?(\.[0-9]*)?(E-?[1-9][0-9]*)?`, and examples: nothing and `.` are 0, `05` and `E05` are invalid, and so
 is `E5`, although the expression takes it. #5176 has none of this. -/
-def decimalOf (cff2 : Bool) (nibbles : List Nat) : Read Rat := do
+def decimalOf (cff2 : Bool) (nibbles : List Nat) (mostBits : Nat := mostBits) : Read Rat := do
+  -- CFF2: "the maximum degree of effective precision obtainable is implementation dependent"
+  if nibbles.length > mostBits then tooLong
   let digits (l : List Nat) : List Nat × List Nat := (l.takeWhile (· < 10), l.dropWhile (· < 10))
   let number (l : List Nat) : Int := (l.foldl (fun n d => 10 * n + d) 0 : Nat)
   let (isNegative, unsigned) := match nibbles with
@@ -139,12 +141,13 @@ def decimalOf (cff2 : Bool) (nibbles : List Nat) : Read Rat := do
     | sign :: e =>
       unless (sign = 11 ∨ sign = 12) ∧ !e.isEmpty ∧ e.all (· < 10) ∧ sized e do throw "a real number that is none"
       pure (if sign = 12 then -number e else number e)
-  let value := decimal (number (whole ++ fraction)) (exponent - fraction.length)
+  if exponent.natAbs > mostBits then tooLong
+  let value ← bounded mostBits (decimal (number (whole ++ fraction)) (exponent - fraction.length))
   return if isNegative then -value else value
 
 /-- A real number, from the byte after its first one, and the offset after it. It "is terminated by one (or two) 0xf
 nibbles so that it is always padded to a full byte". -/
-def readReal (cff2 : Bool) (b : Bytes) (offset : Nat) : Read (Rat × Nat) := do
+def readReal (cff2 : Bool) (b : Bytes) (offset : Nat) (mostBits : Nat := mostBits) : Read (Rat × Nat) := do
   let mut nibbles : List Nat := []
   let mut offset := offset
   let mut ended := false
@@ -158,11 +161,12 @@ def readReal (cff2 : Bool) (b : Bytes) (offset : Nat) : Read (Rat × Nat) := do
       nibbles := byte / 16 :: nibbles
       if byte % 16 = 15 then ended := true else nibbles := byte % 16 :: nibbles
   unless ended do throw "a real number without an end"
-  return (← decimalOf cff2 nibbles.reverse, offset)
+  return (← decimalOf cff2 nibbles.reverse mostBits, offset)
 
 /-- The operators of a DICT and their numbers (§4). `blend` is what the CFF2 operator of that name does to the numbers
 before it; `none` where there is none. -/
-def read (cff2 : Bool) (b : Bytes) (blend : Option (Array Rat → Read (Array Rat)) := none) : Read Dict := do
+def read (cff2 : Bool) (b : Bytes) (blend : Option (Array Rat → Read (Array Rat)) := none)
+    (mostBits : Nat := mostBits) : Read Dict := do
   let mut dict : Dict := []
   let mut operands : Array Rat := #[]
   let mut offset := 0
@@ -172,7 +176,7 @@ def read (cff2 : Bool) (b : Bytes) (blend : Option (Array Rat → Read (Array Ra
     if offset ≥ b.size then break
     let b0 ← b.u8 offset
     if b0 = 30 then
-      let (x, next) ← readReal cff2 b (offset + 1)
+      let (x, next) ← readReal cff2 b (offset + 1) mostBits
       operands := operands.push x
       offset := next
     else if b0 = 28 then
@@ -309,25 +313,54 @@ structure Table where
   strings : Index
   globalSubrs : Index
   charStrings : Index
-  fonts : Array FontDict
+  /-- The Font DICTs of a font with CIDs, and of `CFF2`. In other fonts the Top DICT stands for the only one. -/
+  dicts? : Option Index := none
+  /-- Which of them a glyph is in. -/
   select : FontSelect
   /-- The regions that `blend` uses, in CFF2. -/
   variations? : Option ItemVariations := none
   /-- The coordinates that `blend` uses, in 1/16384. -/
   instance_ : Array Int := #[]
+  /-- How long the numbers of its DICTs can be. -/
+  mostBits : Nat := mostBits
 deriving Inhabited
 
 /-! ## Variations -/
 
-/-- The scalars of the regions that a part of the store has, at an instance. -/
-def scalars (variations? : Option ItemVariations) (instance_ : Array Int) (vsindex : Nat) : Read (Array Rat) := do
+/-- The scalars of the regions that a part of the store has, at an instance. Of more than 512 regions one `blend` cannot have a delta
+for each, whatever they count: the stack has 513 numbers. So the first 513 are enough to see that. -/
+def scalars (variations? : Option ItemVariations) (instance_ : Array Int) (vsindex : Nat) (mostBits : Nat := mostBits) :
+    Read (Array Rat) := do
   let some v := variations? | throw "a blend without variations"
-  let scalars ← (← v.regionsOf vsindex).toList.mapM fun k => return deltaScalar (← v.region k).toList instance_.toList
-  return scalars.toArray
+  let scalars ← ((← v.regionsOf vsindex).toList.take 513).mapM fun k => do
+    readScalar (← v.region k).toList instance_.toList mostBits
+  addable mostBits scalars.toArray
+
+/-- What holds of everything that a reader gives holds of all that it gives for a list. -/
+theorem forall_of_mapM {α β : Type} {f : α → Read β} {P : β → Prop} (hf : ∀ a b, f a = .ok b → P b) :
+    ∀ (l : List α) (r : List β), l.mapM f = .ok r → ∀ b ∈ r, P b := by
+  intro l
+  induction l with
+  | nil => intro r h b hb; cases h; cases hb
+  | cons a l ih =>
+    intro r h b hb
+    rw [List.mapM_cons] at h
+    cases ha : f a with
+    | error e => rw [ha] at h; cases h
+    | ok x =>
+      rw [ha] at h
+      cases hl : l.mapM f with
+      | error e => rw [hl] at h; cases h
+      | ok rest =>
+        rw [hl] at h
+        cases h
+        rcases List.mem_cons.mp hb with rfl | hb
+        · exact hf a _ ha
+        · exact ih rest hl b hb
 
 /-- spec 064 FR3: at the default no region of a part of the store counts, so `blend_default` is about every charstring there. -/
-theorem scalars_default (v? : Option ItemVariations) {c : Array Int} (h : c.toList.all (· = 0) = true) (k : Nat) {a : Array Rat}
-    (ha : scalars v? c k = .ok a) : ∀ s ∈ a, s = 0 := by
+theorem scalars_default (v? : Option ItemVariations) {c : Array Int} (h : c.toList.all (· = 0) = true) (k most : Nat) {a : Array Rat}
+    (ha : scalars v? c k most = .ok a) : ∀ s ∈ a, s = 0 := by
   unfold scalars at ha
   cases v? with
   | none => cases ha
@@ -337,38 +370,26 @@ theorem scalars_default (v? : Option ItemVariations) {c : Array Int} (h : c.toLi
     | error e => rw [hr] at ha; cases ha
     | ok regions =>
       rw [hr] at ha
-      have go : ∀ (l : List Nat) (r : List Rat),
-          (l.mapM fun k => do return deltaScalar (← v.region k).toList c.toList : Read (List Rat)) = .ok r → ∀ s ∈ r, s = 0 := by
-        intro l
-        induction l with
-        | nil => intro r hl s hs; cases hl; cases hs
-        | cons x l ih =>
-          intro r hl s hs
-          rw [List.mapM_cons] at hl
-          cases hx : v.region x with
-          | error e => rw [hx] at hl; cases hl
-          | ok region =>
-            rw [hx] at hl
-            cases hm : (l.mapM fun k => do return deltaScalar (← v.region k).toList c.toList : Read (List Rat)) with
-            | error e => rw [hm] at hl; cases hl
-            | ok rest =>
-              rw [hm] at hl
-              cases hl
-              rcases List.mem_cons.mp hs with rfl | hs
-              · exact deltaScalar_default _ h
-              · exact ih _ hm s hs
-      cases hm : (regions.toList.mapM fun k => do return deltaScalar (← v.region k).toList c.toList : Read (List Rat)) with
-      | error e =>
-        have ha : (do return (← (regions.toList.mapM fun k => do
-          return deltaScalar (← v.region k).toList c.toList : Read (List Rat))).toArray : Read (Array Rat)) = .ok a := ha
-        rw [hm] at ha; cases ha
+      have ha : (do
+        let scalars ← (regions.toList.take 513).mapM fun k => do readScalar (← v.region k).toList c.toList most
+        addable most scalars.toArray : Read (Array Rat)) = .ok a := ha
+      cases hm : ((regions.toList.take 513).mapM fun k => do readScalar (← v.region k).toList c.toList most : Read (List Rat)) with
+      | error e => rw [hm] at ha; cases ha
       | ok r =>
-        have ha : (do return (← (regions.toList.mapM fun k => do
-          return deltaScalar (← v.region k).toList c.toList : Read (List Rat))).toArray : Read (Array Rat)) = .ok a := ha
         rw [hm] at ha
-        cases ha
+        have ha : addable most r.toArray = .ok a := ha
+        have same : a = r.toArray := by
+          unfold addable at ha
+          dsimp only at ha
+          split at ha
+          all_goals first | (cases ha; rfl) | cases ha
+        subst same
         intro s hs
-        exact go _ _ hm s (by simpa using hs)
+        refine forall_of_mapM (P := (· = 0)) ?_ _ _ hm s (by simpa using hs)
+        intro k s hk
+        cases hx : v.region k with
+        | error e => rw [hx] at hk; cases hk
+        | ok region => rw [hx] at hk; exact readScalar_default h hk
 
 /-- What `blend` does with the numbers before it (CFF2, "Variation operators"): "The blend operator pops n + n * k + 1
 arguments from the stack", which are `n` values, for each value its delta in each of the `k` regions, and `n`. "The k
@@ -496,18 +517,21 @@ namespace Table
 /-- The Private DICT that a Top DICT or a Font DICT points to, with its subroutines, whose offset is from the start of
 the Private DICT. `scalars` are those of `blend`, by `vsindex`. -/
 def readFont (b : Bytes) (cff2 : Bool) (dict : Dict)
-    (scalars : Nat → Read (Array Rat) := fun _ => throw "a blend without variations") : Read FontDict := do
+    (scalars : Nat → Read (Array Rat) := fun _ => throw "a blend without variations") (mostBits : Nat := Fonts.mostBits) :
+    Read FontDict := do
   -- "The Private operator" has a size and an offset. Without glyphs a font needs none; CFF2 requires it.
   let some place ← dict.naturals? 18
     | if cff2 then throw "a Font DICT without a Private DICT" else return { dict, privateDict := [], subrs := .empty }
   let [size, offset] := place | throw "a Private DICT without a size and an offset"
   let bytes ← b.sub offset size
   -- "the key-value pairs for a DICT may be specified in any order", so `vsindex` is read before what is blended
-  let unblended ← Dict.read cff2 bytes (if cff2 then some fun _ => .ok #[] else none)
+  let unblended ← Dict.read cff2 bytes (if cff2 then some fun _ => .ok #[] else none) mostBits
   let vsindex ← if cff2 then unblended.natural? 22 else pure none
   let vsindex := vsindex.getD 0
-  let privateDict ← Dict.read cff2 bytes
-    (if cff2 then some fun operands => do blend (← scalars vsindex) operands else none)
+  -- a value, so that it is computed once for all of the DICT; it only has to be there when there is a `blend`
+  let scalars := scalars vsindex
+  let blended (operands : Array Rat) : Read (Array Rat) := do (← blend (← scalars) operands).mapM (bounded mostBits)
+  let privateDict ← Dict.read cff2 bytes (if cff2 then some blended else none) mostBits
   let subrs ← match ← privateDict.natural? 19 with
     | some o => (·.1) <$> Index.read cff2 b (offset + o)
     | none => pure .empty
@@ -516,14 +540,14 @@ def readFont (b : Bytes) (cff2 : Bool) (dict : Dict)
 /-- The table `CFF `: a header, a Name INDEX, a Top DICT INDEX, a String INDEX and a Global Subr INDEX, one after the
 other (§2, Table 1). The Top DICT has the offsets of the rest. "The Name INDEX in the 'CFF ' table must contain only one
 entry" (OpenType, "CFF"). -/
-def read (b : Bytes) : Read Table := do
+def read (b : Bytes) (mostBits : Nat := Fonts.mostBits) : Read Table := do
   if (← b.u8 0) ≠ 1 then throw "an unknown version of CFF"
   let (names, offset) ← Index.read false b (← b.u8 2)
   let (tops, offset) ← Index.read false b offset
   if names.count ≠ 1 ∨ tops.count ≠ 1 then throw "a CFF table without one font"
   let (strings, offset) ← Index.read false b offset
   let (globalSubrs, _) ← Index.read false b offset
-  let top ← Dict.read false (← tops.get 0)
+  let top ← Dict.read false (← tops.get 0) none mostBits
   -- "SyntheticBase … specifies the zero-based index of the font that is to be used as the base font" (§17), which "shall not
   -- be … a synthetic font"
   if (top.get? 0x0C14).isSome then throw "a synthetic font, whose base would have to be another font of the table"
@@ -535,11 +559,8 @@ def read (b : Bytes) : Read Table := do
     let (dicts, _) ← Index.read false b offset
     let some offset ← top.natural? 0x0C25 | throw "a CIDFont without an FDSelect"
     let select ← FontSelect.read false b offset charStrings.count
-    let fonts ← (Array.range dicts.count).mapM fun k => do readFont b false (← Dict.read false (← dicts.get k))
-    return { bytes := b, cff2 := false, top, strings, globalSubrs, charStrings, fonts, select }
-  else
-    return { bytes := b, cff2 := false, top, strings, globalSubrs, charStrings
-             fonts := #[← readFont b false top], select := .one }
+    return { bytes := b, cff2 := false, top, strings, globalSubrs, charStrings, dicts? := dicts, select, mostBits }
+  else return { bytes := b, cff2 := false, top, strings, globalSubrs, charStrings, select := .one, mostBits }
 
 /-- The store of regions at an offset. Its length does not fit into 16 bits when it is 65,535 or more: that number says
 so then, and the store goes as far as its own parts do. OpenType 1.9.1 does not say it; HarfBuzz writes such stores
@@ -549,10 +570,10 @@ def readVariations (b : Bytes) (offset axisCount : Nat) : Read ItemVariations :=
   ItemVariations.read (← if length = 0xFFFF then b.drop (offset + 2) else b.sub (offset + 2) length) axisCount
 
 /-- The table `CFF2` at an instance, whose coordinates are in 1/16384, of a font with so many axes. -/
-def read2 (b : Bytes) (instance_ : Array Int) (axisCount : Nat) : Read Table := do
+def read2 (b : Bytes) (instance_ : Array Int) (axisCount : Nat) (mostBits : Nat := Fonts.mostBits) : Read Table := do
   let header ← Cff2Header.read b
   if header.majorVersion ≠ 2 then throw "an unknown version of CFF2"
-  let top ← Dict.read true (← b.sub header.headerSize header.topDICTSize)
+  let top ← Dict.read true (← b.sub header.headerSize header.topDICTSize) none mostBits
   let (globalSubrs, _) ← Index.read true b (header.headerSize + header.topDICTSize)
   let some offset ← top.natural? 17 | throw "no CharStringINDEX"
   let (charStrings, _) ← Index.read true b offset
@@ -564,14 +585,19 @@ def read2 (b : Bytes) (instance_ : Array Int) (axisCount : Nat) : Read Table := 
   let variations? ← match ← top.natural? 24 with
     | some offset => some <$> readVariations b offset axisCount
     | none => pure none
-  let fonts ← (Array.range dicts.count).mapM fun k => do
-    readFont b true (← Dict.read true (← dicts.get k)) (scalars variations? instance_)
-  return { bytes := b, cff2 := true, top, strings := .empty, globalSubrs, charStrings, fonts, select, variations?, instance_ }
+  return {
+    bytes := b, cff2 := true, top, strings := .empty, globalSubrs, charStrings, dicts? := dicts, select, variations?, instance_, mostBits }
 
-/-- The Font DICT of a glyph, with its Private DICT and subroutines. -/
+/-- The Font DICT of a glyph, with its Private DICT and subroutines. It is read for the glyph: what is wrong with another one does
+not matter to it. -/
 def font (t : Table) (glyph : Nat) : Read FontDict := do
-  let some f := t.fonts[← t.select.get glyph]? | throw "a glyph in a Font DICT that is not there"
-  return f
+  let k ← t.select.get glyph
+  let dict ← match t.dicts? with
+    | none => pure t.top
+    | some dicts =>
+      if k ≥ dicts.count then throw "a glyph in a Font DICT that is not there"
+      Dict.read t.cff2 (← dicts.get k) none t.mostBits
+  readFont t.bytes t.cff2 dict (scalars t.variations? t.instance_ · t.mostBits) t.mostBits
 
 /-- Whether the glyphs have CIDs in place of names (§18). -/
 def isCid (t : Table) : Bool := (t.top.get? 0x0C1E).isSome
@@ -634,12 +660,12 @@ end Cff
 
 /-- The table `CFF ` of a font, or its table `CFF2` at an instance, if it has one. In both the number of charstrings "must be the
 same" as that of `maxp`. -/
-def Font.cff? (f : Font) (instance_ : Array Int := #[]) : Read (Option Cff.Table) := do
+def Font.cff? (f : Font) (instance_ : Array Int := #[]) (mostBits : Nat := Fonts.mostBits) : Read (Option Cff.Table) := do
   let table ← match ← f.table? (.of "CFF ") with
-    | some b => Cff.Table.read b
+    | some b => Cff.Table.read b mostBits
     | none =>
       let some b ← f.table? (.of "CFF2") | return none
-      Cff.Table.read2 b instance_ (← f.axisCount)
+      Cff.Table.read2 b instance_ (← f.axisCount) mostBits
   unless table.charStrings.count = (← f.numGlyphs) do throw "CFF has another number of glyphs than maxp"
   return some table
 
