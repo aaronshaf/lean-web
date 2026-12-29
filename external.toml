@@ -7966,6 +7966,30 @@ paths = ["LICENSE", "spec.emu"]
 hash = "sha256:52fd94e1014313d411036aaba27bb467ccf8948b40d8045456be9a0a8cbc1cdd"
 license = "MIT (LICENSE)"
 
+[tc39-error-capturestacktrace]
+title = "Error.captureStackTrace"
+used-by = ["coverage"]
+latest = { head = "https://github.com/tc39/proposal-error-capturestacktrace" }
+
+[tc39-error-capturestacktrace.versions.2026-03-26]
+git = "https://github.com/tc39/proposal-error-capturestacktrace"
+commit = "3ff9540b68a30d4e37555e3134540e4713dabdfc"
+paths = ["LICENSE", "spec.emu"]
+hash = "sha256:124b67f40a9f9c12da5e2a272bc8dee0120a9b8c4f2aa31f76323f86a8c3de9a"
+license = "MIT (LICENSE)"
+
+[tc39-legacy-function-reflection]
+title = "Legacy reflection features for functions in JavaScript"
+used-by = ["coverage"]
+latest = { head = "https://github.com/claudepache/es-legacy-function-reflection" }
+
+[tc39-legacy-function-reflection.versions.2020-02-28]
+git = "https://github.com/claudepache/es-legacy-function-reflection"
+commit = "4ab4d86e0606383a8ce368557f6ff251ba360ce5"
+paths = ["LICENSE", "spec.md"]
+hash = "sha256:8f9b523ccdc7f99ff1ff72fed5445ba2b4d0158a121d31075ab8fa18c3ecef91"
+license = "CC0-1.0 (LICENSE)"
+
 [tc39-temporal]
 title = "Temporal"
 used-by = ["coverage"]

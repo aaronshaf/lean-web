@@ -3,7 +3,7 @@
 # Whose text it is, by the rows of the map of spec 006. A text needs no line when the Scope of one subsystem's specs names it, or,
 # where none does, when one subsystem names it at all. `<input>/<path>` is only what is there of the input.
 [texts]
-"ECMA-262" = ["ecma262"]
+"ECMA-262" = ["ecma262", "tc39-error-capturestacktrace", "tc39-legacy-function-reflection"]
 "WebAssembly" = [
     "wasm",
     "wasm/document/js-api",
