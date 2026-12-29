@@ -71,11 +71,15 @@ impl Subst {
     /// This substitution, or `o` where both have an answer.
     pub fn union(&self, o: &Subst) -> Subst {
         let mut s = self.clone();
-        s.var.extend(o.var.clone());
-        s.typ.extend(o.typ.clone());
-        s.def.extend(o.def.clone());
-        s.gram.extend(o.gram.clone());
+        s.extend(o.clone());
         s
+    }
+
+    pub fn extend(&mut self, o: Subst) {
+        self.var.extend(o.var);
+        self.typ.extend(o.typ);
+        self.def.extend(o.def);
+        self.gram.extend(o.gram);
     }
 
     fn without(&self, bound: &Sets) -> Subst {

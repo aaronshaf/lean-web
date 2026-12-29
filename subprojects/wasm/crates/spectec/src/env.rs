@@ -2,6 +2,8 @@
 
 use crate::el::{Dots, strip_var_sub};
 use crate::il::*;
+use std::cell::{Cell, RefCell};
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 /// What is known about a syntax type.
@@ -71,6 +73,33 @@ pub struct Env {
     pub atoms: Rc<Map<Atom>>,
     /// Whether `+-` or `-+` was seen.
     pub pm: bool,
+    /// Whether the evaluator goes no further where an earlier clause may apply. Otherwise a later one that applies gives
+    /// the result, as if the clauses always agreed (the official tool's `assume_coherent_matches`).
+    pub strict: bool,
+    /// What the evaluator does, where somebody asks.
+    pub trace: Option<Rc<Trace>>,
+}
+
+/// What became of a clause whose patterns match.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default)]
+pub enum Outcome {
+    #[default]
+    Taken,
+    /// Its conditions do not hold.
+    False,
+    /// Something in its conditions is undefined.
+    Undefined,
+}
+
+/// What the evaluator did.
+#[derive(Debug, Default)]
+pub struct Trace {
+    /// How many expressions it reduced.
+    pub steps: Cell<u64>,
+    /// The clauses that it came to, by the function and their places, and what became of them.
+    pub outcomes: RefCell<BTreeSet<(Name, usize, Outcome)>>,
+    /// Why the last premise failed.
+    pub(crate) why: Cell<Outcome>,
 }
 
 pub fn undeclared<T>(x: &Id, what: &str) -> Result<T, Error> {

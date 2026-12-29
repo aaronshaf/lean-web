@@ -1,7 +1,7 @@
 //! Reduction, matching, equivalence and subtyping in the internal language, as far as the
 //! official tool goes with them: it computes what it can and leaves the rest.
 
-use crate::env::{Env, TypEntry};
+use crate::env::{Env, Outcome, TypEntry};
 use crate::il::*;
 use crate::int::Z;
 use crate::num::Partial;
@@ -62,6 +62,9 @@ pub fn is_value(e: &Exp) -> bool {
     }
 }
 
+/// A sequence that is longer than this is not computed.
+const LONGEST: usize = 1 << 12;
+
 fn elements(e: &Exp) -> &Vec<Exp> {
     match &e.it {
         ListE(es) => es,
@@ -93,11 +96,38 @@ fn match_list<T>(s: &Subst, xs: &[T], ys: &[T], f: Matcher<T>) -> R<Option<Subst
     for i in 0..xs.len().max(ys.len()) {
         let (Some(x), Some(y)) = (xs.get(i), ys.get(i)) else { return Ok((None, false)) };
         match get!(ok, f(&s, x, y)) {
-            Some(found) => s = s.union(&found),
+            Some(found) => s.extend(found),
             None => return Ok((None, ok)),
         }
     }
     Ok((Some(s), ok))
+}
+
+/// Whether a value has the form of a pattern, whatever its numbers and the lengths of its sequences are.
+fn alike(x: &Exp, y: &Exp) -> bool {
+    let all = |xs: &[Exp], ys: &[Exp]| xs.len() == ys.len() && xs.iter().zip(ys).all(|(x, y)| alike(x, y));
+    match (&x.it, &y.it) {
+        (_, VarE(_)) | (NumE(_), NumE(_)) | (OptE(None), OptE(None)) => true,
+        (NumE(_), CvtE(..) | UnE(..)) => true,
+        (CaseE(o1, x, _), CaseE(o2, y, _)) => o1.same(o2) && alike(x, y),
+        (TupE(xs), TupE(ys)) | (ListE(xs), ListE(ys)) => all(xs, ys),
+        (OptE(Some(x)), OptE(Some(y))) => alike(x, y),
+        (ListE(xs), CatE(y1, y2)) => match (&y1.it, &y2.it) {
+            (ListE(ys), _) if ys.len() <= xs.len() => {
+                all(&xs[..ys.len()], ys) && alike(&at(ListE(xs[ys.len()..].to_vec()), x), y2)
+            }
+            (_, ListE(ys)) if ys.len() <= xs.len() => {
+                let n = xs.len() - ys.len();
+                alike(&at(ListE(xs[..n].to_vec()), x), y1) && all(&xs[n..], ys)
+            }
+            _ => false,
+        },
+        (ListE(xs), IterE(y, _)) => xs.iter().all(|x| alike(x, y)),
+        (OptE(x), IterE(y, _)) => x.iter().all(|x| alike(x, y)),
+        (SubE(x, ..), _) => alike(x, y),
+        (_, SubE(y, ..)) => alike(x, y),
+        _ => false,
+    }
 }
 
 fn typfield<'a>(t: &Typ, tfs: &'a [TypField], a: &Atom) -> Result<&'a Content, Error> {
@@ -127,6 +157,15 @@ impl Env {
     pub fn reduce_typ(&self, t: &Typ) -> R<Typ> {
         let VarT(x, args) = &t.it else { return Ok((t.clone(), true)) };
         let mut ok = true;
+        // A type of its own, without parameters, is what it is. This is only here to be fast.
+        if args.is_empty()
+            && let Some(entry) = self.typs.get(&x.it)
+            && let [inst] = entry.insts.as_slice()
+            && inst.args.is_empty()
+            && !matches!(inst.typ.it, AliasT(_))
+        {
+            return Ok((t.clone(), true));
+        }
         let args = self.static_args(args)?;
         let dt = get!(ok, self.reduce_app(&args, self.typs.get(&x.it)));
         if let Some(dt) = dt
@@ -209,6 +248,9 @@ impl Env {
     }
 
     pub fn reduce_exp(&self, st: bool, e: &Exp) -> R<Exp> {
+        if let Some(trace) = &self.trace {
+            trace.steps.update(|n| n + 1);
+        }
         let mut ok = true;
         let r = |e1: &Exp| self.reduce_exp(st, e1);
         let it = match &e.it {
@@ -389,11 +431,16 @@ impl Env {
                 for a in args {
                     out.push(get!(ok, self.reduce_arg(st, a)));
                 }
+                // Nothing makes a call of what is undefined defined again. The official tool goes on all the same, and computes
+                // the same again at every level.
+                if self.strict && !ok {
+                    return Ok((at(CallE(x.clone(), out), e), false));
+                }
                 // A parameter, or a function without a definition.
                 if def.clauses.is_empty() {
                     return Ok((at(CallE(x.clone(), out), e), ok));
                 }
-                match get!(ok, self.reduce_call(st, &out, &def.clauses)) {
+                match get!(ok, self.reduce_clauses(st, x, &out, &def.clauses)) {
                     None => CallE(x.clone(), out),
                     Some(e) => {
                         let e = get!(ok, r(&e));
@@ -402,7 +449,6 @@ impl Env {
                 }
             }
             IterE(e1, ite) => {
-                let e1 = get!(ok, r(e1));
                 let ite = get!(ok, self.reduce_iterexp(st, ite));
                 let e = get!(ok, self.reduce_iteration(st, e, e1, ite));
                 return Ok((e, ok));
@@ -491,8 +537,13 @@ impl Env {
         Ok((at(it, e), ok))
     }
 
-    fn reduce_iteration(&self, st: bool, e: &Exp, e1: Exp, ite: IterExp) -> R<Exp> {
-        let stuck = |ok| Ok((at(IterE(e1.clone(), ite.clone()), e), ok));
+    fn reduce_iteration(&self, st: bool, e: &Exp, e1: &Exp, ite: IterExp) -> R<Exp> {
+        // Only here the body is reduced as it is, with variables. The official tool begins with that, and finds errors in
+        // bodies that have none once the variables have values.
+        let stuck = |defined| {
+            let (e1, ok) = self.reduce_exp(st, e1)?;
+            Ok((at(IterE(e1, ite.clone()), e), defined && ok))
+        };
         let es: Vec<&Exp> = ite.vars.iter().map(|(_, e)| e).collect();
         let bounded = matches!(ite.iter, Iter::ListN(..));
         if !bounded && es.is_empty() || !es.iter().all(|e| head_normal(e)) {
@@ -510,7 +561,9 @@ impl Env {
                 for (x, e) in &ite.vars {
                     s.add_var(x, option(e).clone().unwrap());
                 }
-                self.reduce_exp(st, &s.exp(&e1))
+                // The official tool gives the element itself here, which is of another type; its source never
+                // comes here.
+                self.reduce_exp(st, &at(OptE(Some(s.exp(e1))), e))
             }
             Iter::List | Iter::List1 => {
                 let n = elements(es[0]).len();
@@ -519,10 +572,13 @@ impl Env {
                 }
                 let iter = Iter::ListN(nat_e(n, e.at), None);
                 let ite = IterExp { iter, vars: ite.vars.clone() };
-                self.reduce_exp(st, &at(IterE(e1, ite), e))
+                self.reduce_exp(st, &at(IterE(e1.clone(), ite), e))
             }
             Iter::ListN(n, x) => {
                 let Some(n) = index(n) else { return stuck(true) };
+                if n > LONGEST {
+                    return stuck(true);
+                }
                 if !es.iter().all(|e| elements(e).len() == n) {
                     return stuck(false);
                 }
@@ -535,7 +591,7 @@ impl Env {
                     if let Some(x) = x {
                         s.add_var(x, nat_e(i, x.at));
                     }
-                    out.push(s.exp(&e1));
+                    out.push(s.exp(e1));
                 }
                 self.reduce_exp(st, &at(ListE(out), e))
             }
@@ -627,8 +683,8 @@ impl Env {
         }
         let con = typfield(t, tfs, a)?;
         let e = get!(ok, self.reduce_exp(st, e));
-        // The official tool matches with the type of the record here, not of the field.
-        let checked = match get!(ok, self.match_exp_typ(st, &Subst::default(), &e, t)) {
+        // The official tool matches with the type of the record here.
+        let checked = match get!(ok, self.match_exp_typ(st, &Subst::default(), &e, &con.typ)) {
             Some(s) => get!(ok, self.reduce_prems(&s, &con.prems)).is_some(),
             None => false,
         };
@@ -713,30 +769,61 @@ impl Env {
         }
     }
 
-    fn reduce_call(&self, st: bool, args: &[Arg], clauses: &[Clause]) -> R<Option<Exp>> {
+    /// Notes what became of a clause.
+    fn note(&self, x: &Id, i: usize, outcome: Outcome) {
+        if let Some(trace) = &self.trace {
+            trace.outcomes.borrow_mut().insert((x.it.clone(), i, outcome));
+        }
+    }
+
+    /// Notes why a premise fails.
+    fn fails(&self, why: Outcome) {
+        if let Some(trace) = &self.trace {
+            trace.why.set(why);
+        }
+    }
+
+    fn reduce_clauses(&self, st: bool, x: &Id, args: &[Arg], clauses: &[Clause]) -> R<Option<Exp>> {
         // Whether a clause so far might apply.
         let mut open = false;
-        for c in clauses {
+        for (i, c) in clauses.iter().enumerate() {
             let mut f = |s: &Subst, a: &Arg, b: &Arg| self.match_arg(st, s, a, b);
             match match_list(&Subst::default(), args, &c.args, &mut f)? {
-                (_, false) => {}
+                (_, false) => {
+                    // Where only a number is another one, the clause has a condition that does not hold.
+                    let alike = |a: &Arg, b: &Arg| match (&a.it, &b.it) {
+                        (ExpA(a), ExpA(b)) => alike(a, b),
+                        _ => true,
+                    };
+                    if self.trace.is_some() && args.iter().zip(&c.args).all(|(a, b)| alike(a, b)) {
+                        self.note(x, i, Outcome::False);
+                    }
+                }
+                (None, true) if self.strict => return Ok((None, true)),
                 (None, true) => open = true,
                 (Some(s), true) => match self.reduce_prems(&s, &c.prems)? {
-                    (_, false) => {}
+                    (_, false) => {
+                        self.note(x, i, self.trace.as_ref().map_or(Outcome::False, |t| t.why.get()));
+                    }
+                    (None, true) if self.strict => return Ok((None, true)),
                     (None, true) => open = true,
-                    (Some(s), true) => return Ok((Some(s.exp(&c.exp)), true)),
+                    (Some(s), true) => {
+                        self.note(x, i, Outcome::Taken);
+                        return Ok((Some(s.exp(&c.exp)), true));
+                    }
                 },
             }
         }
         Ok((None, open))
     }
 
-    fn reduce_prems(&self, s: &Subst, prems: &[Prem]) -> R<Option<Subst>> {
+    /// What premises define beside `s`, if they hold.
+    pub fn reduce_prems(&self, s: &Subst, prems: &[Prem]) -> R<Option<Subst>> {
         let mut ok = true;
         let mut s = s.clone();
         for p in prems {
             match get!(ok, self.reduce_prem(&s.prem(p))) {
-                Some(found) => s = s.union(&found),
+                Some(found) => s.extend(found),
                 None => return Ok((None, ok)),
             }
         }
@@ -749,6 +836,7 @@ impl Env {
             RulePr(..) => Ok((None, true)),
             IfPr(e) => {
                 let e = get!(ok, self.reduce_exp(false, e));
+                self.fails(if ok { Outcome::False } else { Outcome::Undefined });
                 match &e.it {
                     BoolE(true) => Ok((Some(Subst::default()), ok)),
                     BoolE(false) => Ok((None, false)),
@@ -759,6 +847,10 @@ impl Env {
             LetPr(_, e1, e2) => {
                 let e1 = get!(ok, self.reduce_exp(false, e1));
                 let e2 = get!(ok, self.reduce_exp(false, e2));
+                self.fails(if ok { Outcome::False } else { Outcome::Undefined });
+                if self.strict && !ok {
+                    return Ok((None, false));
+                }
                 let s = get!(ok, self.match_exp(false, &Subst::default(), &e2, &e1));
                 Ok((s, ok))
             }
@@ -766,6 +858,7 @@ impl Env {
             // none.
             IterPr(p1, ite) => {
                 let ite = get!(ok, self.reduce_iterexp(false, ite));
+                self.fails(if ok { Outcome::False } else { Outcome::Undefined });
                 let es: Vec<&Exp> = ite.vars.iter().map(|(_, e)| e).collect();
                 let bounded = matches!(ite.iter, Iter::ListN(..));
                 if !es.iter().all(|e| head_normal(e)) || !bounded && es.is_empty() {
@@ -806,7 +899,10 @@ impl Env {
                     if let Iter::ListN(_, Some(x)) = &ite.iter {
                         s.add_var(x, nat_e(i, x.at));
                     }
-                    all &= get!(ok, self.reduce_prem(&s.prem(p1))).is_some();
+                    match self.reduce_prem(&s.prem(p1))? {
+                        (_, false) => return Ok((None, false)),
+                        (found, true) => all &= found.is_some(),
+                    }
                 }
                 Ok((all.then(Subst::default), ok))
             }
@@ -897,7 +993,8 @@ impl Env {
             }
             return Ok((Some(s), ok));
         }
-        Ok((None, false))
+        // Only the parts of a tuple have names. The official tool finds no match where there is no tuple.
+        Ok(if matches!(t.it, TupT(_)) { (None, false) } else { (Some(s.clone()), ok) })
     }
 
     pub fn match_exp(&self, st: bool, s: &Subst, x: &Exp, y: &Exp) -> R<Option<Subst>> {
@@ -941,8 +1038,14 @@ impl Env {
             }
             (NumE(n), CvtE(y2, t1, _)) => match n.cvt(*t1) {
                 Some(n) => Ok((get!(ok, self.match_exp(st, s, &at(NumE(n), x), y2)), ok)),
-                None => Ok((None, false)),
+                None => {
+                    // A number that is none of the other type is one that is not defined.
+                    self.fails(Outcome::Undefined);
+                    Ok((None, false))
+                }
             },
+            // The official tool has no such case.
+            (OptE(Some(x)), OptE(Some(y))) => Ok((get!(ok, go(s, x, y)), ok)),
             (ListE(xs), ListE(ys)) | (TupE(xs), TupE(ys)) => {
                 let r = match_list(s, xs, ys, &mut |s, x, y| go(s, x, y));
                 Ok((get!(ok, r), ok))
@@ -1007,18 +1110,13 @@ impl Env {
                     (BoolE(_), BoolT) | (NumE(_), NumT(_)) | (TextE(_), TextT) => true,
                     (CaseE(o, ..), VarT(..)) => match &get!(ok, self.reduce_typdef(u1)).it {
                         VariantT(tcs) => tcs.iter().any(|c| c.op.same(o)),
-                        _ => {
-                            ok = false;
-                            false
-                        }
+                        _ => false,
                     },
-                    _ => {
-                        ok = false;
-                        false
-                    }
+                    _ => false,
                 };
                 if !fits {
-                    return Ok((None, ok));
+                    // The official tool leaves this open, although a case that the smaller type has not does not match.
+                    return Ok((None, false));
                 }
                 let e = exp(x.it.clone(), x.at, u1.clone());
                 Ok((get!(ok, go(s, &e, y2)), ok))
@@ -1176,8 +1274,9 @@ impl Env {
             (ExpA(e1), ExpA(e2)) => self.match_exp(st, s, e1, e2),
             (TypA(t1), TypA(t2)) => self.match_typ(s, t1, t2),
             (DefA(v), DefA(w)) => {
+                // The official tool replaces `v` by `w` here; its source never comes here.
                 let mut s = s.clone();
-                s.add_def(v, w.clone());
+                s.add_def(w, v.clone());
                 Ok((Some(s), true))
             }
             (GramA(g1), GramA(g2)) => self.match_sym(s, g1, g2),

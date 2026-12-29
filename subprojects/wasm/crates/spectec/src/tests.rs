@@ -1,6 +1,9 @@
 //! Small texts and what they mean. That the whole source of the core specification means what the
 //! official tool says is checked by `cargo xtask gen --check`.
 
+use std::rc::Rc;
+
+use crate::env::{Env, Outcome};
 use crate::il::*;
 use crate::subst::Subst;
 use crate::{elab, parse, print};
@@ -212,4 +215,235 @@ fn wrong_spectec_is_refused() {
         let found = read(text).expect_err(text);
         assert!(found.starts_with(message), "{found}\nfor {text}");
     }
+}
+
+fn environment(text: &str) -> Env {
+    let defs = parse::script(1, text, &mut parse::Vars::default()).and_then(|defs| elab::script(&defs));
+    defs.unwrap_or_else(|e| panic!("{}: {}\n{text}", e.at.left.line, e.msg)).1
+}
+
+/// The call of `$x`, a function without parameters.
+fn call(x: &str) -> Exp {
+    exp(CallE(id(x, NO_REGION), vec![]), NO_REGION, nat_t(NO_REGION))
+}
+
+/// What the evaluator makes of `$x`, and whether it is defined.
+fn value(text: &str, x: &str, strict: bool) -> (String, bool) {
+    let mut env = environment(text);
+    env.strict = strict;
+    let call = call(x);
+    let (value, defined) = env.reduce_exp(false, &call).unwrap_or_else(|e| panic!("{}", e.msg));
+    (print::exp(&value), defined)
+}
+
+/// Checks what the evaluator makes of `$x`, `$y` and so on.
+fn values(text: &str, expected: &[(&str, &str)]) {
+    for (x, y) in expected {
+        assert_eq!(value(text, x, true), (y.to_string(), true), "${x} of\n{text}");
+    }
+}
+
+/// spec 016 FR1: sequences of sequences are taken apart, and the elements of a sequence are computed one by one.
+#[test]
+fn sequences_are_computed() {
+    values(
+        "
+var n : nat
+syntax b = nat
+def $f(nat, (b*)*) : nat*
+def $f(n, eps) = n
+def $f(n, (b*) (b'*)*) = b* $f(n, (b'*)*)
+def $x : nat*
+def $x = $f(5, (1 2) (3) (eps))
+def $places(nat*, nat*) : nat*
+def $places(n*, n'*) = (n*[n'])*
+def $y : nat*
+def $y = $places(7 8 9, 2 0)
+",
+        &[("x", "[1 2 3 5]"), ("y", "[9 7]")],
+    );
+}
+
+/// spec 016 FR1: what is computed for each element is computed with its values. The official tool computes it with variables
+/// first, and then finds that `n` and `n'` are not the same.
+#[test]
+fn elements_are_computed_with_their_values() {
+    values(
+        "
+var n : nat
+def $same(nat, nat) : nat
+def $same(n, n) = 1
+def $same(n, n') = 0
+def $all(nat*, nat*) : nat*
+def $all(n*, n'*) = $same(n, n')*
+def $x : nat*
+def $x = $all(1 2 3, 1 3 3)
+",
+        &[("x", "[1 0 1]")],
+    );
+}
+
+/// spec 016 FR1: an optional value is taken apart, and what is computed for one is optional too.
+#[test]
+fn optional_values_are_computed() {
+    values(
+        "
+var n : nat
+def $next(nat?) : nat?
+def $next(n?) = $(n + 1)?
+def $or(nat?, nat) : nat
+def $or(eps, n) = n
+def $or(n, n') = n
+def $x : nat?
+def $x = $next(3)
+def $y : nat?
+def $y = $next(eps)
+def $z : nat
+def $z = $or(4, 5)
+def $u : nat
+def $u = $or(eps, 5)
+",
+        &[("x", "?(4)"), ("y", "?()"), ("z", "4"), ("u", "5")],
+    );
+}
+
+/// spec 016 FR1: a value of a type is one of a larger type, and a case that the smaller type has not is none of its values.
+#[test]
+fn values_are_of_larger_types() {
+    values(
+        "
+syntax n = nat
+syntax a = | REC n | IDX n
+syntax b = | REC n | IDX n | DEF n n
+var tv : a
+var ty : b
+def $f(a, a*) : b
+def $f(tv, eps) = tv
+def $f(tv, tv_1 tv'*) = DEF 0 0 -- if tv = tv_1
+def $f(tv, tv_1 tv'*) = $f(tv, tv'*) -- otherwise
+def $small(b) : n
+def $small(tv) = 1
+def $small(ty) = 0
+def $x : b
+def $x = $f(REC 1, (IDX 0))
+def $y : b
+def $y = $f(REC 1, (IDX 0) (REC 1))
+def $z : n
+def $z = $small(DEF 1 2)
+def $u : n
+def $u = $small(IDX 2)
+",
+        &[("x", "REC_b(1)"), ("y", "DEF_b(0, 0)"), ("z", "0"), ("u", "1")],
+    );
+}
+
+/// spec 016 FR1: a function that is given as an argument has its own name in a clause.
+#[test]
+fn functions_are_arguments() {
+    values(
+        "
+var n : nat
+def $map(def $f(nat) : nat, nat*) : nat*
+def $map(def $g, eps) = eps
+def $map(def $g, n n'*) = $g(n) $map($g, n'*)
+def $double(nat) : nat
+def $double(n) = $(2 * n)
+def $x : nat*
+def $x = $map($double, 1 2 3)
+",
+        &[("x", "[2 4 6]")],
+    );
+}
+
+/// spec 016 FR1: a field is checked by its own type, and one of a record is taken, replaced and extended.
+#[test]
+fn records_are_computed() {
+    values(
+        "
+syntax n = nat
+syntax r = {A n, B n*}
+def $x : r
+def $x = {A 9, B 20 30}
+def $y : n
+def $y = $x.B[1]
+def $z : r
+def $z = $x[.B[0] = 5][.A = 1]
+def $u : r
+def $u = $x[.B =++ 40]
+",
+        &[("x", "{A 9, B [20 30]}"), ("y", "30"), ("z", "{A 1, B [5 30]}"), ("u", "{A 9, B [20 30 40]}")],
+    );
+}
+
+/// spec 016 FR1: the condition of a field is about its parts, and a record that does not satisfy it is no value.
+#[test]
+fn fields_have_conditions() {
+    let text = "syntax n = nat\nsyntax r = {A n -- if n < 5, B n}";
+    let defs = parse::script(1, text, &mut parse::Vars::default()).and_then(|defs| elab::script(&defs));
+    let (defs, env) = defs.unwrap_or_else(|e| panic!("{}", e.msg));
+    let (TypD(r, _, insts), n) = (&defs[1].it, nat_t(NO_REGION)) else { panic!("a type") };
+    let StructT(fields) = &insts[0].typ.it else { panic!("a record") };
+    let number = |k: i64| exp(NumE(Num::Nat(k.into())), NO_REGION, n.clone());
+    let checked = |k: i64| {
+        // Neither the official tool nor the reader finds a type for the value of such a field in a text.
+        let a = exp(TupE(vec![number(k)]), NO_REGION, fields[0].con.typ.clone());
+        let parts = vec![(fields[0].atom.clone(), a), (fields[1].atom.clone(), number(3))];
+        let record = exp(StrE(parts, false), NO_REGION, ph(VarT(r.clone(), vec![]), NO_REGION));
+        let (value, _) = env.reduce_exp(false, &record).unwrap_or_else(|e| panic!("{}", e.msg));
+        matches!(value.it, StrE(_, true))
+    };
+    assert_eq!([4, 5].map(checked), [true, false]);
+}
+
+/// spec 016 FR1: where it is open whether a clause applies, the strict evaluator goes no further; the official tool's takes a
+/// later one. A sequence that is too long is left as it is.
+#[test]
+fn open_clauses_stop_the_strict_evaluator() {
+    let text = "
+syntax n = nat
+def $unknown(n) : n
+def $f(n) : n
+def $f(n) = 1 -- if $unknown(n) = 0
+def $f(n) = 2
+def $x : n
+def $x = $f(3)
+def $y : n*
+def $y = 0^5000
+";
+    assert_eq!(value(text, "x", false), ("2".into(), true));
+    assert_eq!(value(text, "x", true), ("$f(3)".into(), true));
+    assert_eq!(value(text, "y", true), ("0^5000{}".into(), true));
+}
+
+/// spec 016 FR1: a premise that is undefined leads to the next clause, as one that does not hold. The trace tells the two apart, and
+/// what fails inside of a call that the premise makes is not taken for it.
+#[test]
+fn the_evaluator_passes_undefined_premises() {
+    let text = "
+syntax n = nat
+def $minus(n, n) : n
+def $minus(n_1, n_2) = 100 -- if n_1 = 10
+def $minus(n_1, n_2) = $(n_1 - n_2) -- otherwise
+def $f(n) : n
+def $f(n) = 1 -- if $minus(n, 5) > 2
+def $f(n) = 2 -- otherwise
+def $a : n
+def $a = $f(9)
+def $b : n
+def $b = $f(6)
+def $c : n
+def $c = $f(3)
+";
+    values(text, &[("a", "1"), ("b", "2"), ("c", "2")]);
+    let clauses = |x: &str| {
+        let mut env = environment(text);
+        env.strict = true;
+        env.trace = Some(Rc::default());
+        env.reduce_exp(false, &call(x)).unwrap_or_else(|e| panic!("{}", e.msg));
+        let all = env.trace.map(|t| t.outcomes.take()).unwrap_or_default();
+        all.into_iter().filter(|(f, ..)| &**f == "f").map(|(_, i, what)| (i, what)).collect::<Vec<_>>()
+    };
+    assert_eq!(clauses("a"), [(0, Outcome::Taken)]);
+    assert_eq!(clauses("b"), [(0, Outcome::False), (1, Outcome::Taken)]);
+    assert_eq!(clauses("c"), [(0, Outcome::Undefined), (1, Outcome::Taken)]);
 }
