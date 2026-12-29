@@ -172,11 +172,11 @@ pub fn check_repo(repo: &Repo, coverage: bool) -> Result<Verdict> {
     let checked = check(&tree, crate::COMMANDS);
     let (mut findings, told) = refused_at(commits::newest(repo)?, checked.findings, checked.soon);
     told.iter().for_each(|line| println!("{line}"));
-    match Versions::load(&repo.root)?.set(versions::DEFAULT_SET)?.directory("test262") {
-        Ok(suite) => findings.extend(missing_slices(&specs::read(&tree).0, &suite.join("test"))),
-        Err(why) => {
-            println!("the slices of test262 that the verification plans name were not looked up: {why:#}")
-        }
+    match Versions::load(&repo.root)?.set(versions::DEFAULT_SET)?.if_there("test262")? {
+        Some(suite) => findings.extend(missing_slices(&specs::read(&tree).0, &suite.join("test"))),
+        None => println!(
+            "the slices of test262 that the verification plans name were not looked up: it is not fetched"
+        ),
     }
     let verdict = tree::report("spec-check", &mut findings);
     if coverage {

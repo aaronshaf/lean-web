@@ -456,10 +456,13 @@ mod tests {
             let pins = Versions::load(&own.root).unwrap();
             let set = pins.set(versions::DEFAULT_SET).unwrap();
             let pinned = set.picks().find(|(input, ..)| *input == INPUT).unwrap().2.hash.clone();
+            let hash = hash.unwrap_or(&pinned);
+            // What is beside it says that it is the pinned one.
+            let version_is = repo.path("external").join(INPUT).join(&version);
+            std::fs::write(versions::stamp_path(&version_is), hash).unwrap();
             let external = format!(
                 "[lean]\ntitle = \"x\"\nused-by = [\"replay\"]\nlatest = {{ fixed = \"it is one\" }}\n[lean.versions.\"{version}\"]\n\
-                 files = {{ x = \"https://example.com/x\" }}\nhash = \"{}\"\nlicense = \"MIT\"\n",
-                hash.unwrap_or(&pinned)
+                 files = {{ x = \"https://example.com/x\" }}\nhash = \"{hash}\"\nlicense = \"MIT\"\n"
             );
             std::fs::write(repo.path("external.toml"), external).unwrap();
             std::fs::write(repo.path("versions.toml"), format!("[latest]\nlean = \"{version}\"\n")).unwrap();

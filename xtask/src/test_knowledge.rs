@@ -408,6 +408,10 @@ fn allowed(repo: &Repo) -> Result<(Allowed, Vec<Finding>)> {
             let from = versions.directory(name, version);
             // One that is not fetched can't be read here either.
             let Ok(entries) = std::fs::read_dir(&from) else { continue };
+            // By the hash beside it a program knows that it is what is pinned.
+            if versions::stamp(&from).is_some() {
+                files.push((versions::stamp_path(&from), format!("external/{name}/{version}.sha256")));
+            }
             for entry in entries {
                 let called = entry?.file_name().to_string_lossy().into_owned();
                 let is_deeper = |test: &&&str| test.trim_end_matches('/').starts_with(&format!("{called}/"));
@@ -723,12 +727,34 @@ fn steps(numbers: impl Iterator<Item = u64> + Clone) -> usize {
     numbers.zip(next).map(|(one, next)| next.wrapping_sub(one)).collect::<BTreeSet<u64>>().len()
 }
 
-/// Whether what is at this place of a list that is written as words, all of them that many bytes, goes on in even steps: that says no more
-/// than it does as numbers. Only what is there as a whole counts, and two of them are too few to go on in any way.
-fn counts_in_words(numbers: &[u64], bytes: usize, place: &Range<usize>) -> bool {
-    let width = (bytes / numbers.len()).max(1);
-    let words = numbers.get(place.start.div_ceil(width)..place.end / width).unwrap_or_default();
-    words.len() > 2 && steps(words.iter().copied()) < 2
+/// Whether bytes are words of two, four or eight bytes that go on in even steps, in either order and from any of the first bytes on. That says
+/// no more than the steps do: `0e 01 0e 02 0e 03` is how the sections `14.1`, `14.2`, `14.3` are numbered, and how a test has the first letters
+/// of an alphabet. All the bytes have to be of such words, also those of a word that begins before them or ends after them: `ff ff ff ff ff
+/// ff ff ff ff ff ff ff ff ff fe 00` is a key of a test, though it has three words that are the same. Two whole words are too few to go on in any way.
+fn counts_in_words(bytes: &[u8]) -> bool {
+    let is_so = |width: usize, start: usize, is_little: bool| {
+        let number = |word: &[u8]| {
+            let join = |number: i128, byte: &u8| number << 8 | i128::from(*byte);
+            if is_little { word.iter().rev().fold(0, join) } else { word.iter().fold(0, join) }
+        };
+        let words: Vec<i128> =
+            bytes.get(start..).unwrap_or_default().chunks_exact(width).map(number).collect();
+        let [first, second, _, ..] = words[..] else { return false };
+        let step = second - first;
+        // From the word before the first one on; none where it is no number of that many bytes.
+        let word = std::iter::successors(Some(first - step), |word| Some(word + step));
+        let of = |word: i128| {
+            let is_one = (0..1 << (8 * width)).contains(&word);
+            (0..width).map(move |i| {
+                let place = if is_little { i } else { width - 1 - i };
+                is_one.then(|| (word >> (8 * place) & 0xFF) as u8)
+            })
+        };
+        word.flat_map(of).skip(width - start).zip(bytes).all(|(is, byte)| is == Some(*byte))
+    };
+    [2, 4, 8]
+        .into_iter()
+        .any(|width| (0..width).any(|start| is_so(width, start, false) || is_so(width, start, true)))
 }
 
 /// How many of these numbers are one more than the one before them. To count is to say nothing: a module numbers its rules, and
@@ -737,12 +763,12 @@ fn counted(bytes: &[u8]) -> usize {
     bytes.windows(2).filter(|two| two[0].checked_add(1) == Some(two[1])).count()
 }
 
-/// Whether bytes are more than even steps, and more than a list that counts for more than half of it, which a string that has an
-/// alphabet does not do; whether more than half of them are not 0; and whether in a string they are no round number.
+/// Whether bytes are more than even steps, also as words, and more than a list that counts for more than half of it, which a string that has
+/// an alphabet does not do; whether more than half of them are not 0; and whether in a string they are no round number.
 fn says_something(bytes: &[u8], is_text: bool) -> bool {
     let number = is_text.then(|| number(bytes, Base::Decimal)).flatten();
     steps(bytes.iter().map(|byte| u64::from(*byte))) > 2
-        && (is_text || 2 * counted(bytes) <= bytes.len())
+        && (is_text || 2 * counted(bytes) <= bytes.len() && !counts_in_words(bytes))
         && 2 * bytes.iter().filter(|byte| **byte != 0).count() > bytes.len()
         && number.is_none_or(|number| number.says_something())
 }
@@ -785,8 +811,6 @@ struct Sought<'a> {
     bytes: Vec<u8>,
     /// The bytes are the characters of a string.
     is_text: bool,
-    /// The bytes are a list of numbers in decimal.
-    is_joined: bool,
     parts: Vec<(Range<usize>, Key)>,
 }
 
@@ -803,15 +827,8 @@ impl Sought<'_> {
                 && is_a_phrase(whole)
                 && self.is_in_a_sentence(at..at + whole.len())
         };
-        let place = at..at + whole.len();
-        let counts = || match self.literal {
-            Literal::Numbers(numbers) if !self.is_joined => {
-                counts_in_words(numbers, self.bytes.len(), &place)
-            }
-            _ => false,
-        };
-        let is_there = self.bytes[at..].starts_with(whole) && !is_within(at) && !is_within(place.end);
-        is_there && !is_english() && !counts()
+        let is_there = self.bytes[at..].starts_with(whole) && !is_within(at) && !is_within(at + whole.len());
+        is_there && !is_english()
     }
 }
 
@@ -841,11 +858,6 @@ impl<'a> Wanted<'a> {
                 }
                 (Literal::Text(_), 0) => windows(PART_OF_A_STRING),
                 (Literal::Numbers(numbers), 0) => of_numbers(numbers),
-                (Literal::Numbers(numbers), _) => {
-                    let mut parts: Vec<(Range<usize>, Key)> = windows(PART);
-                    parts.retain(|(place, _)| !counts_in_words(numbers, bytes.len(), place));
-                    parts
-                }
                 (Literal::Row(_), _) => {
                     let mut parts: Vec<(Range<usize>, Key)> = windows(PART);
                     // Of a whole module, fewer in a row or the same few again and again can be anything.
@@ -857,8 +869,7 @@ impl<'a> Wanted<'a> {
                 }
                 _ => windows(PART),
             };
-            let is_joined = i == 0 && matches!(literal, Literal::Numbers(_));
-            self.all.push(Sought { literal, bytes, is_text, is_joined, parts });
+            self.all.push(Sought { literal, bytes, is_text, parts });
         }
     }
 
@@ -1187,7 +1198,7 @@ mod tests {
         ),
         (
             VECTORS,
-            "Msg = 00d1a5b2c3e4f60718293a4b5c6d7e8f\nMD = 9f86d081884c7d659a2feaa0c55ad015\nCount = 1717986918400123\nDigits = 34323631373430353530\nYears = 07d107d207d307d407d507d607d707d8",
+            "Msg = 00d1a5b2c3e4f60718293a4b5c6d7e8f\nMD = 9f86d081884c7d659a2feaa0c55ad015\nCount = 1717986918400123\nDigits = 34323631373430353530\nYears = 07d107d207d307d407d507d607d707d8\nThai = 0e010e020e030e040e050e060e070e080e090e0a, 010e020e030e040e050e060e070e080e\nKey = fffffffffffffffffffffffffffffe00\nCounter = fffffffeffffffff0000000000000001",
         ),
         (
             SPACED,
@@ -1397,12 +1408,24 @@ mod tests {
             "def a := #[9, 2, 3, 4, 5, 6, 7, 8, 9, 0]",
             // As words of 16 bits these are bytes that a test has.
             "def years := [1998, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009]",
+            // The numbers of sections, one after the other.
+            "def a := [(14, 1), (14, 2), (14, 3), (14, 4), (14, 5), (14, 6), (14, 7), (14, 8), (14, 9)]",
+            "def a := [(9, 1), (2, 14), (3, 14), (4, 14), (5, 14), (6, 14), (7, 14), (8, 14), (9, 14)]",
         ] {
             assert_eq!(demo.refused(module, ""), Vec::<String>::new(), "{module}");
         }
         demo.refuses(C, &["def a := #[9, 0, 1, 2, 4, 5, 6, 8, 10, 11, 12, 15]"]);
         demo.refuses(VECTORS, &["def a := #[0xc3, 0xe4, 0xf6, 0x07, 0x18, 0x29, 0x3a, 0x4b]"]);
         demo.refuses(FLOATS, &["def digits := \"x0123456789abcdefghijklmnopqrstuv\""]);
+        // Words in even steps with something else at one end, and a counter that begins again.
+        demo.refuses(
+            VECTORS,
+            &[
+                "def a := \"fffffffffffffffffffffffffffffe00\"",
+                "def a := #[0xffffffff, 0xffffffff, 0xffffffff, 0xfffffe00]",
+                "def a := #[0xfffffffe, 0xffffffff, 0, 1]",
+            ],
+        );
         // Words that only begin in even steps, and two that are all of it.
         demo.refuses(
             VECTORS,

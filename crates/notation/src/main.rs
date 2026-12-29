@@ -106,7 +106,7 @@ fn run(args: &[String]) -> Result<bool> {
             known(&["--write", "--problems", "--lose"])?;
             let latest = versions.set(versions::DEFAULT_SET)?.version("ecma262")?;
             let name = chosen.map_or(latest, String::as_str);
-            draft_parts(&Edition::new(name, &versions.directory("ecma262", name)), &names, &flags)
+            draft_parts(&Edition::new(name, &versions.fetched("ecma262", name)?), &names, &flags)
         }
         "coverage" => {
             known(&["--input"])?;

@@ -159,7 +159,13 @@ impl OwnSuite {
     pub fn without(&self, versions: &Versions, set: &str) -> Result<Option<String>> {
         let set = versions.set(set)?;
         let inputs = self.entry.inputs.iter();
-        let missing: Vec<_> = inputs.filter_map(|input| Some((input, set.directory(input).err()?))).collect();
+        let mut missing = Vec::new();
+        for input in inputs {
+            // One that is here and is not what is pinned is an error, whoever keeps it.
+            if set.if_there(input)?.is_none() {
+                missing.extend(set.directory(input).err().map(|why| (input, why)));
+            }
+        }
         let may_be_gone =
             |name: &String| versions.inputs().any(|(known, input)| known == name && input.kept_for.is_some());
         if missing.iter().any(|(name, _)| !may_be_gone(name)) {
@@ -368,6 +374,24 @@ pub mod tests {
         }
     }
 
+    /// spec 003 FR7: a suite goes without an input that is gone, and not without one that is here and is something else than what is pinned.
+    #[test]
+    fn a_suite_does_not_go_without_what_is_here() {
+        let root = std::env::temp_dir().join(format!("own-suites-stale-{}", std::process::id()));
+        let tree = Tree::of(&[("subprojects/crypto/crates/crypto-vectors/Cargo.toml", MANIFEST)]);
+        let external = EXTERNAL.replace("latest = {", "kept-for = \"a week\"\nlatest = {");
+        let versions = Versions::parse(&root, &external, "[latest]\ncavp = \"1\"\n").unwrap();
+        let without = || all(&tree).unwrap()[0].without(&versions, "latest");
+        assert!(without().unwrap().is_some());
+        let directory = root.join("external/cavp/1");
+        std::fs::create_dir_all(&directory).unwrap();
+        let why = without().unwrap_err().to_string();
+        assert!(why.starts_with("cavp 1 is here, but not as external.toml pins it"), "{why}");
+        std::fs::write(versions::stamp_path(&directory), format!("sha256:{}", "0".repeat(64))).unwrap();
+        assert_eq!(without().unwrap(), None);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
     /// spec 060 FR3, spec 003 FR12: a suite gets each input in the version of the set, and once more in that of its profiles where
     /// the engines bring another one; and an error when that one is not there.
     #[test]
@@ -376,6 +400,8 @@ pub mod tests {
         let there = |input: &str, version: &str| root.join("external").join(input).join(version);
         for (input, version) in [("cavp", "2"), ("cavp", "1"), ("acvp", "1")] {
             std::fs::create_dir_all(there(input, version)).unwrap();
+            let hash = format!("sha256:{}", "0".repeat(64));
+            std::fs::write(versions::stamp_path(&there(input, version)), hash).unwrap();
         }
         let external: String = ["cavp", "acvp"]
             .map(|name| {

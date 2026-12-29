@@ -172,17 +172,54 @@ impl Versions {
     }
 
     /// Every version of an input that `external.toml` keeps, whatever the sets pick, with where it is
-    /// after `cargo xtask fetch`: for what works on all of them, such as the transcribed editions.
+    /// after `cargo xtask fetch`: for what works on all of them, such as the transcribed editions. One that is not there is given too, for not
+    /// all of them are needed; one that is there and is not what is pinned is an error.
     pub fn every(&self, input: &str) -> Result<Vec<(&str, PathBuf)>> {
         let found =
             self.inputs.get(input).with_context(|| format!("external.toml has no input `{input}`"))?;
-        Ok(found.versions.keys().map(|version| (version.as_str(), self.directory(input, version))).collect())
+        let of = |version: &String| -> Result<PathBuf> {
+            Ok(self.if_there(input, version)?.unwrap_or(self.directory(input, version)))
+        };
+        found.versions.keys().map(|version| Ok((version.as_str(), of(version)?))).collect()
+    }
+
+    /// Where a version is, for whoever can do without one that has not been fetched: none then, and an error when what is there is something
+    /// else than what is pinned.
+    pub fn if_there(&self, input: &str, version: &str) -> Result<Option<PathBuf>> {
+        self.directory(input, version).is_dir().then(|| self.fetched(input, version)).transpose()
     }
 
     /// Where a version of an input is after `cargo xtask fetch`: `external/<input>/<version>`.
     pub fn directory(&self, input: &str, version: &str) -> PathBuf {
         self.root.join("external").join(input).join(version)
     }
+
+    /// The same for whoever reads it: an error when it has not been fetched, and when what is there is something else than what is pinned.
+    /// A pin can change under the same version, when files are added to it, and then the old copy is still there.
+    pub fn fetched(&self, input: &str, version: &str) -> Result<PathBuf> {
+        let pin = self.inputs.get(input).and_then(|found| found.versions.get(version));
+        let pin = pin.with_context(|| format!("external.toml has no version {version} of `{input}`"))?;
+        let directory = self.directory(input, version);
+        ensure!(directory.is_dir(), "{input} {version} is not fetched; run `cargo xtask fetch {input}`");
+        ensure!(
+            stamp(&directory).is_some_and(|hash| hash == pin.hash),
+            "{input} {version} is here, but not as external.toml pins it; run `cargo xtask fetch {input}`"
+        );
+        Ok(directory)
+    }
+}
+
+/// The file beside a version's directory that has the hash of what was brought there.
+pub fn stamp_path(directory: &Path) -> PathBuf {
+    let mut name = directory.file_name().unwrap_or_default().to_os_string();
+    name.push(".sha256");
+    directory.with_file_name(name)
+}
+
+/// The hash of what was brought to a version's directory; none if nobody has looked.
+pub fn stamp(directory: &Path) -> Option<String> {
+    let hash = std::fs::read_to_string(stamp_path(directory)).ok()?;
+    directory.is_dir().then(|| hash.trim().to_string())
 }
 
 impl<'a> VersionSet<'a> {
@@ -198,20 +235,19 @@ impl<'a> VersionSet<'a> {
         self.picks.profiles.get(input).map_or_else(|| self.version(input), |version| Ok(version))
     }
 
-    /// Where the set's version is after `cargo xtask fetch`. An error if it has not been fetched.
+    /// Where the set's version is after `cargo xtask fetch`. An error if it is not there as it is pinned.
     pub fn directory(&self, input: &str) -> Result<PathBuf> {
-        self.fetched(input, self.version(input)?)
+        self.versions.fetched(input, self.version(input)?)
+    }
+
+    /// The same for whoever can do without it: none when it has not been fetched.
+    pub fn if_there(&self, input: &str) -> Result<Option<PathBuf>> {
+        self.versions.if_there(input, self.version(input)?)
     }
 
     /// Where the profiles' version is.
     pub fn directory_of_profiles(&self, input: &str) -> Result<PathBuf> {
-        self.fetched(input, self.version_of_profiles(input)?)
-    }
-
-    fn fetched(&self, input: &str, version: &str) -> Result<PathBuf> {
-        let directory = self.versions.directory(input, version);
-        ensure!(directory.is_dir(), "{input} {version} is not fetched; run `cargo xtask fetch {input}`");
-        Ok(directory)
+        self.versions.fetched(input, self.version_of_profiles(input)?)
     }
 
     /// Every input with the version this set picks, and with the one that its profiles have where that is another.
@@ -400,5 +436,36 @@ mod tests {
         assert!(versions.every("other").is_err());
         let missing = versions.set("latest").unwrap().directory("spec").unwrap_err().to_string();
         assert!(missing.contains("cargo xtask fetch spec"), "{missing}");
+    }
+
+    /// spec 003 FR7: nobody reads what is something else than what is pinned, or what nobody has looked at. The same version can be pinned
+    /// again with more files, and the old copy stays until it is fetched.
+    #[test]
+    fn what_is_read_is_what_is_pinned() {
+        let root = std::env::temp_dir().join(format!("lean-web-versions-{}", std::process::id()));
+        let versions = Versions::parse(&root, EXTERNAL, SETS).unwrap();
+        let read = || versions.set("latest").unwrap().directory("spec").map_err(|why| why.to_string());
+        assert!(read().unwrap_err().contains("is not fetched"));
+        assert_eq!(versions.set("latest").unwrap().if_there("spec").unwrap(), None);
+        let directory = versions.directory("spec", "es2026");
+        std::fs::create_dir_all(&directory).unwrap();
+        let pinned = &versions.inputs().next().unwrap().1.versions["es2026"].hash;
+        let old = format!("sha256:{}", "f".repeat(64));
+        for (stamped, is_read) in [(None, false), (Some(&old), false), (Some(pinned), true)] {
+            if let Some(hash) = stamped {
+                std::fs::write(stamp_path(&directory), format!("{hash}\n")).unwrap();
+            }
+            assert_eq!(versions.every("spec").is_ok(), is_read);
+            // Who can do without it is told as well.
+            assert_eq!(
+                versions.set("latest").unwrap().if_there("spec").is_ok_and(|there| there.is_some()),
+                is_read
+            );
+            match read() {
+                Ok(there) => assert!(is_read && there == directory),
+                Err(why) => assert!(!is_read && why.contains("cargo xtask fetch spec"), "{why}"),
+            }
+        }
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }

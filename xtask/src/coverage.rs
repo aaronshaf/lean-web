@@ -338,7 +338,9 @@ fn whose_is_each(
                 }
             }
         };
-        let directory = versions.directory(name, set.version(name)?);
+        let version = set.version(name)?;
+        // One that is not here is named.
+        let directory = versions.if_there(name, version)?.unwrap_or(versions.directory(name, version));
         let parts: Vec<String> = named.iter().filter_map(|(_, part)| part.map(str::to_string)).collect();
         found.extend(named.iter().map(|(subsystem, part)| Text {
             name: part.map_or(name.to_string(), |part| format!("{name}/{part}")),

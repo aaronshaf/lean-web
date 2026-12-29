@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use anyhow::{Context as _, Result, bail, ensure};
 use sha2::{Digest as _, Sha256};
-use versions::{Latest, Version, VersionSet, Versions};
+use versions::{Latest, Version, VersionSet, Versions, stamp, stamp_path};
 
 use crate::cli::{self, Args, Verdict};
 use crate::layout;
@@ -152,18 +152,6 @@ pub fn is_used(versions: &Versions, name: &str) -> bool {
     })
 }
 
-/// Beside a version's directory, the hash it had when it was brought.
-fn stamp_path(directory: &Path) -> PathBuf {
-    let mut name = directory.file_name().unwrap_or_default().to_os_string();
-    name.push(".sha256");
-    directory.with_file_name(name)
-}
-
-fn stamp(directory: &Path) -> Option<String> {
-    let hash = fs::read_to_string(stamp_path(directory)).ok()?;
-    directory.is_dir().then(|| hash.trim().to_string())
-}
-
 /// Whether the version is here, also when somebody has put it there by hand, on a machine that cannot fetch it. Then all of it is
 /// read, once.
 fn is_here(directory: &Path, pin: &Version) -> Result<bool> {
@@ -208,6 +196,11 @@ fn verify(directory: &Path, pin: &Version, kept_for: Option<&str>) -> Result<Sta
         return Ok(absent("not fetched", kept_for));
     }
     let (hash, files) = tree_hash(directory)?;
+    // Whoever reads it goes by the hash beside it, which can be older than the files.
+    let is_known = stamp(directory).is_some_and(|known| known == pin.hash);
+    if hash == pin.hash && !is_known {
+        fs::write(stamp_path(directory), format!("{}\n", pin.hash)).context("writing the hash")?;
+    }
     Ok(match hash == pin.hash {
         true => State::Good(format!("as pinned ({files} file{})", if files == 1 { "" } else { "s" })),
         false => State::Wrong(format!("its hash is {hash}, and external.toml says {}", pin.hash)),
@@ -700,6 +693,27 @@ mod tests {
         fs::create_dir_all(&directory).unwrap();
         fs::write(directory.join("x"), "something else").unwrap();
         assert!(matches!(verify(Some("a day")), State::Wrong(_)));
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    /// spec 003 FR7: files that are what is pinned can have an older hash beside them, by which their readers go. Whoever verifies them has read
+    /// them, and writes the right one there; the hash beside other files stays as it is.
+    #[test]
+    fn an_old_hash_beside_the_right_files_is_corrected() {
+        let base = std::env::temp_dir().join(format!("lean-web-old-hash-{}", std::process::id()));
+        let directory = base.join("v1");
+        fs::create_dir_all(&directory).unwrap();
+        fs::write(directory.join("x"), "it").unwrap();
+        let old = format!("sha256:{}", "0".repeat(64));
+        let own = tree_hash(&directory).unwrap().0;
+        for (pinned, beside) in [(&own, &own), (&old, &old)] {
+            fs::write(stamp_path(&directory), "sha256:another").unwrap();
+            let state =
+                verify(&directory, &Version { hash: pinned.clone(), ..Version::default() }, None).unwrap();
+            let is_it = pinned == &own;
+            assert_eq!(matches!(state, State::Good(_)), is_it);
+            assert_eq!(stamp(&directory).as_ref() == Some(beside), is_it);
+        }
         fs::remove_dir_all(&base).unwrap();
     }
 

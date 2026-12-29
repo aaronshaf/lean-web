@@ -745,7 +745,7 @@ mod tests {
             let input = versions.inputs().find(|(own, _)| *own == name).unwrap().1;
             let main = ["spec.html".to_string(), "draft.txt".to_string(), format!("{name}.txt")];
             let Some(main) = main.iter().find(|main| pin.files.contains_key(*main)) else { continue };
-            let Ok(directory) = set.directory(name) else { continue };
+            let Some(directory) = set.if_there(name).unwrap() else { continue };
             let address = pin.files[main].clone();
             let mut outside = Pages {
                 text: String::from_utf8_lossy(&fs::read(directory.join(main)).unwrap()).into_owned(),
@@ -781,7 +781,7 @@ mod tests {
         }
         assert!(tried == 0 || tried > 50, "{tried}");
         // A page of a repository that has no terms, as it is: WebGL's.
-        if let Ok(directory) = set.directory("webgl2") {
+        if let Some(directory) = set.if_there("webgl2").unwrap() {
             let page = fs::read(directory.join("specs/latest/2.0/index.html")).unwrap();
             let page = String::from_utf8_lossy(&page);
             assert_eq!(

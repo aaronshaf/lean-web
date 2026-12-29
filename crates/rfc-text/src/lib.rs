@@ -97,7 +97,7 @@ mod tests {
         };
         for (name, ..) in set.own().filter(|(name, _, pin)| is_one(name, pin)) {
             // What is not fetched can't be looked at.
-            let Ok(directory) = set.directory(name) else { continue };
+            let Some(directory) = set.if_there(name).unwrap() else { continue };
             let (text, _) = text(name, &directory).unwrap();
             let rfc = Rfc::read(&text);
             wrong.extend(rfc.missing.iter().map(|entry| format!("{name}: no section `{}`", entry.title)));

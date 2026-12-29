@@ -136,9 +136,9 @@ fn programs(repo: &Repo, set: &str, what: What, options: Vec<&str>) -> Result<bo
     command.arg("--lean").arg(runner.path).arg("--node").arg(node(repo, set)?);
     // They say what they do where Node differs. One that is not there is not asked.
     for engine in ["spidermonkey", "javascriptcore"] {
-        match picked.directory(engine) {
-            Ok(directory) => drop(command.arg(format!("--{engine}")).arg(directory.join("shell"))),
-            Err(why) => println!("without {engine}: {why:#}"),
+        match picked.if_there(engine)? {
+            Some(directory) => drop(command.arg(format!("--{engine}")).arg(directory.join("shell"))),
+            None => println!("without {engine}, which is not fetched"),
         }
     }
     command.arg("--directory").arg(repo.path(what.found()));

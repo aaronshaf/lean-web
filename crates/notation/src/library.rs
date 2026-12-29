@@ -559,8 +559,8 @@ mod tests {
     /// set's own version.
     #[test]
     fn a_text_with_two_versions_is_one_text() {
+        let hash = "sha256:0123456789012345678901234567890123456789012345678901234567890123";
         let version = |name: &str| {
-            let hash = "sha256:0123456789012345678901234567890123456789012345678901234567890123";
             format!(
                 "[breaks.versions.\"{name}\"]\nfiles = {{ \"spec.html\" = \"https://example.com/{name}/\" }}\nhash = \"{hash}\"\n\
                  license = \"MIT\"\n"
@@ -574,7 +574,9 @@ mod tests {
         );
         let root = std::env::temp_dir().join(format!("lean-web-two-versions-{}", std::process::id()));
         for name in ["1.0", "2.0"] {
-            std::fs::create_dir_all(root.join("external/breaks").join(name)).unwrap();
+            let directory = root.join("external/breaks").join(name);
+            std::fs::create_dir_all(&directory).unwrap();
+            std::fs::write(versions::stamp_path(&directory), hash).unwrap();
         }
         let sets = "[latest]\nbreaks = \"2.0\"\n[latest.profiles]\nbreaks = \"1.0\"\n";
         let versions = Versions::parse(&root, &external, sets).unwrap();
