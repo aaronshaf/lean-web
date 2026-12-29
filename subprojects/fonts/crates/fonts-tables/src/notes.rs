@@ -2,10 +2,10 @@
 //! charstrings, and the strings, the encodings and the charsets that the format has built in.
 //!
 //! The notes are PDFs, from which no program takes these rows yet. But they say most of it twice, and what they say has to agree: an
-//! operator in the table of its DICT and in the list of all codes, a code in decimal and in hexadecimal digits, and a string by its number
-//! and by its name.
+//! operator in the table of its DICT and in the list of all codes, or in its definition and in that list, a code in decimal and in
+//! hexadecimal digits, and a string by its number and by its name.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use anyhow::{Context as _, Result, bail, ensure};
@@ -20,6 +20,8 @@ pub const TYPE_2: &str = "5177";
 const OTHERS: [&str; 4] = ["-Reserved-", "–Reserved–", "<numbers>", "<number>"];
 /// First bytes of a DICT that no DICT's table has: of an operator with two bytes, and of numbers.
 const FIRST_BYTES: [&str; 4] = ["escape", "shortint", "longint", "BCD"];
+/// What the codes of masks have behind them in the definitions of these operators: the bytes that follow.
+const MASK: &str = " + mask";
 
 const WIDTH: usize = 140;
 
@@ -61,6 +63,22 @@ pub fn module(cff: &Tables, type_2: &Tables) -> Result<String> {
     let old = of_charstrings("Appendix C Compatibility and Deprecated Operators")?;
     charstrings.extend(old.iter().map(|row| named(row, 1)).collect::<Result<Vec<_>>>()?);
     charstrings.extend(listed(of_charstrings("Appendix A Two-byte Type 2 Operators")?, 0x0C00)?);
+    let mut defined = definitions(of_charstrings("4 Charstring Operators")?)?;
+    for (name, own) in definitions(of_charstrings("Appendix C Definitions of Operators")?)? {
+        defined.entry(name).or_default().extend(own);
+    }
+    let in_list = set(&mut charstrings.iter().filter(|code| !FIRST_BYTES.contains(&code.name)));
+    let in_definitions = defined.keys().map(|(code, name)| (*code, name.to_string())).collect();
+    let other: Vec<_> = in_list.symmetric_difference(&in_definitions).collect();
+    ensure!(
+        other.is_empty(),
+        "#{TYPE_2}: only the definitions of operators, or only Appendix A, has {other:?}"
+    );
+    for code in &mut charstrings {
+        if let Some(forms) = defined.get(&(code.first, code.name)) {
+            code.note = [&code.note, &forms.join(" or ")].map(String::as_str).concat() + ".";
+        }
+    }
 
     let strings = strings(of("Appendix A Standard Strings")?)?;
     let mut out = HEAD.to_string();
@@ -178,6 +196,25 @@ fn listed(rows: &[Vec<String>], start: u32) -> Result<Vec<Code<'_>>> {
         }
     }
     ensure!(next == start + 0x100, "a list of codes ends before 0x{next:X}");
+    Ok(found)
+}
+
+/// What the definitions of the operators of charstrings say, `<name> | <code> | <arguments> | <results>`: for each name with its code the
+/// forms that it can have, `⊢ dx1 dy1 → ⊢`.
+fn definitions(rows: &[Vec<String>]) -> Result<BTreeMap<(u32, &str), Vec<String>>> {
+    let mut found: BTreeMap<_, Vec<String>> = BTreeMap::new();
+    for row in rows {
+        let [name, own, stack @ ..] = &row[..] else { bail!("`{}` is no definition", row.join(" | ")) };
+        let is_mask = own.ends_with(MASK);
+        let own = code(own.strip_suffix(MASK).unwrap_or(own))?;
+        ensure!(
+            is_mask == name.ends_with("mask") && (1..=2).contains(&stack.len()),
+            "the definition of `{name}`"
+        );
+        let [before, after] = [0, 1].map(|at| stack.get(at).map_or("", String::as_str));
+        let form = format!("{before} → {}", if after.is_empty() { "–" } else { after });
+        found.entry((own, name.as_str())).or_default().push(format!("`{}`", form.trim_start()));
+    }
     Ok(found)
 }
 
@@ -302,7 +339,10 @@ mod tests {
             "  /-- Operands: number. No default (Offset (self) to local subrs). -/\n  Subrs := 19\n",
             "  /-- First byte of a 2-byte operator. -/\n  escape := 12\n",
             "  «return» := 11\n",
-            "  dotsection := 0x0C00\n",
+            "  /-- `⊢ → ⊢`. -/\n  dotsection := 0x0C00\n",
+            "  /-- `⊢ dx1 dy1 → ⊢`. -/\n  rmoveto := 21\n",
+            "  /-- `⊢ dx1 {dya dxb}* → ⊢` or `⊢ {dxa dyb}+ → ⊢`. -/\n  hlineto := 6\n",
+            "  /-- `val i → –`. -/\n  put := 0x0C14\n",
             "  stack \"Argument stack\" := 48\n",
         ] {
             assert_eq!(module.matches(line).count(), 1, "{line}");
@@ -335,6 +375,11 @@ mod tests {
             (CFF, "  255 | 378 | Ydieresissmall", "  254 | 378 | Ydieresissmall"),
             (TYPE_2, "  21 | 15 | rmoveto", "  21 | 16 | rmoveto"),
             (TYPE_2, "  48 | Argument stack", "  48 | Argument stacks"),
+            (TYPE_2, "  21 | 15 | rmoveto", "  21 | 15 | rmove"),
+            (TYPE_2, "  rmoveto | 21 |", "  rmoveto | 22 |"),
+            (TYPE_2, "  return | 11 | – | –\n", ""),
+            (TYPE_2, "  hintmask | 19 + mask |", "  hintmask | 19 |"),
+            (TYPE_2, "  dotsection | 12 0 | ⊢ | ⊢\n", ""),
         ] {
             let slip = |name: &str, text: &str| match name == note {
                 true => text.replacen(from, to, 1),

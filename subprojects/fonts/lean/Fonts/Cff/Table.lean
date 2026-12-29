@@ -56,6 +56,44 @@ def read (cff2 : Bool) (b : Bytes) (offset : Nat) : Read (Index × Nat) := do
   let last ← readOffset b offsetSize (offsets + offsetSize * count)
   return ({ bytes := b, count, offsetSize, offsets, base }, base + last)
 
+/-- What is asked of a reader of an INDEX in `CFF `: a font has no more subroutines than Appendix B of #5177 allows. -/
+def KeepsTheLimit (read : Bytes → Nat → Read (Index × Nat)) : Prop :=
+  ∀ b offset i next, read b offset = .ok (i, next) → i.count ≤ Limit.subroutines
+
+/-- spec 064 FR2: nothing has to refuse an INDEX with too many subroutines, for it says its count in 16 bits. -/
+theorem read_keepsTheLimit : KeepsTheLimit (read false) := by
+  intro b offset i next h
+  have small : ∀ n, b.u16 offset = .ok n → n < 0x10000 := by
+    intro n h
+    unfold Bytes.u16 at h
+    split at h
+    · cases h
+      have := (b.get offset (by omega)).toNat_lt
+      have := (b.get (offset + 1) (by omega)).toNat_lt
+      omega
+    · cases h
+  unfold read at h
+  cases hc : b.u16 offset with
+  | error e => simp [hc, bind, Except.bind] at h
+  | ok count =>
+    have := small count hc
+    simp only [Bool.false_eq_true, ↓reduceIte, hc, bind, Except.bind, pure, Except.pure] at h
+    split at h
+    · cases h; exact Nat.zero_le _
+    · split at h
+      · cases h
+      · split at h
+        · cases h
+        · cases h; exact Nat.le_trans (Nat.le_of_lt this) (by decide)
+
+/-- spec 064 FR2: `read_keepsTheLimit` refuses a count that is read from other bytes too, as that of `CFF2` is, which has four (spec 005
+FR13). -/
+theorem count_of_more_bytes_is_wrong : ¬ KeepsTheLimit fun b offset => do
+    let (i, next) ← read false b offset
+    return ({ i with count := i.count * 0x10000 + 1 }, next) := by
+  intro h
+  exact absurd (h (.ofFile ⟨#[0, 1, 1, 1, 1]⟩) 0 _ _ rfl) (by decide +kernel)
+
 /-- One object. -/
 def get (i : Index) (k : Nat) : Read Bytes := do
   if k ≥ i.count then throw "an INDEX has no such object"

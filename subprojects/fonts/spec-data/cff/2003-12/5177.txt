@@ -1,5 +1,6 @@
 # Rows of the tables of Adobe Technical Note #5177, "The Type 2 Charstring Format", of March 16 2000, as its text has them.
 # `fonts-tables gen` reads them, and compares what the note says twice (spec 064 FR23). Not under the license of the rest of the repository: see LICENSE.md.
+# In the definitions of operators `⊢` is the bottom of the stack, which the note writes with a bar and a line.
 
 5177 | Appendix A One-byte Type 2 Operators
   0 | 00 | –Reserved–
@@ -89,3 +90,60 @@
   65535 | Charstring length
   65536 | maximum (g)subrs count
   32 | TransientArray elements
+
+5177 | 4 Charstring Operators
+  rmoveto | 21 | ⊢ dx1 dy1 | ⊢
+  hmoveto | 22 | ⊢ dx1 | ⊢
+  vmoveto | 4 | ⊢ dy1 | ⊢
+  rlineto | 5 | ⊢ {dxa dya}+ | ⊢
+  hlineto | 6 | ⊢ dx1 {dya dxb}* | ⊢
+  hlineto | 6 | ⊢ {dxa dyb}+ | ⊢
+  vlineto | 7 | ⊢ dy1 {dxa dyb}* | ⊢
+  vlineto | 7 | ⊢ {dya dxb}+ | ⊢
+  rrcurveto | 8 | ⊢ {dxa dya dxb dyb dxc dyc}+ | ⊢
+  hhcurveto | 27 | ⊢ dy1? {dxa dxb dyb dxc}+ | ⊢
+  hvcurveto | 31 | ⊢ dx1 dx2 dy2 dy3 {dya dxb dyb dxc dxd dxe dye dyf}* dxf? | ⊢
+  hvcurveto | 31 | ⊢ {dxa dxb dyb dyc dyd dxe dye dxf}+ dyf? | ⊢
+  rcurveline | 24 | ⊢ {dxa dya dxb dyb dxc dyc}+ dxd dyd | ⊢
+  rlinecurve | 25 | ⊢ {dxa dya}+ dxb dyb dxc dyc dxd dyd | ⊢
+  vhcurveto | 30 | ⊢ dy1 dx2 dy2 dx3 {dxa dxb dyb dyc dyd dxe dye dxf}* dyf? | ⊢
+  vhcurveto | 30 | ⊢ {dya dxb dyb dxc dxd dxe dye dyf}+ dxf? | ⊢
+  vvcurveto | 26 | ⊢ dx1? {dya dxb dyb dyc}+ | ⊢
+  flex | 12 35 | ⊢ dx1 dy1 dx2 dy2 dx3 dy3 dx4 dy4 dx5 dy5 dx6 dy6 fd | ⊢
+  hflex | 12 34 | ⊢ dx1 dx2 dy2 dx3 dx4 dx5 dx6 | ⊢
+  hflex1 | 12 36 | ⊢ dx1 dy1 dx2 dy2 dx3 dx4 dx5 dy5 dx6 | ⊢
+  flex1 | 12 37 | ⊢ dx1 dy1 dx2 dy2 dx3 dy3 dx4 dy4 dx5 dy5 d6 | ⊢
+  endchar | 14 | – | ⊢
+  hstem | 1 | ⊢ y dy {dya dyb}* | ⊢
+  vstem | 3 | ⊢ x dx {dxa dxb}* | ⊢
+  hstemhm | 18 | ⊢ y dy {dya dyb}* | ⊢
+  vstemhm | 23 | ⊢ x dx {dxa dxb}* | ⊢
+  hintmask | 19 + mask | ⊢ | ⊢
+  cntrmask | 20 + mask | ⊢ | ⊢
+  abs | 12 9 | num | num2
+  add | 12 10 | num1 num2 | sum
+  sub | 12 11 | num1 num2 | difference
+  div | 12 12 | num1 num2 | quotient
+  neg | 12 14 | num | num2
+  random | 12 23 | | num2
+  mul | 12 24 | num1 num2 | product
+  sqrt | 12 26 | num | num2
+  drop | 12 18 | num |
+  exch | 12 28 | num1 num2 | num2 num1
+  index | 12 29 | numX ... num0 i | numX ... num0 numi
+  roll | 12 30 | num(N–1) ... num0 N J | num((J–1) mod N) ... num0 num(N–1) ... num(J mod N)
+  dup | 12 27 | any | any any
+  put | 12 20 | val i |
+  get | 12 21 | i | val
+  and | 12 3 | num1 num2 | 1_or_0
+  or | 12 4 | num1 num2 | 1_or_0
+  not | 12 5 | num1 | 1_or_0
+  eq | 12 15 | num1 num2 | 1_or_0
+  ifelse | 12 22 | s1 s2 v1 v2 | s1_or_s2
+  callsubr | 10 | subr# | –
+  callgsubr | 29 | globalsubr# | –
+  return | 11 | – | –
+
+5177 | Appendix C Definitions of Operators
+  dotsection | 12 0 | ⊢ | ⊢
+  endchar | 14 | – adx ady bchar achar | ⊢

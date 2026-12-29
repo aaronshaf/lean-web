@@ -245,8 +245,8 @@ inductive Next where
 def bias (count : Nat) : Int :=
   if count < 1240 then 107 else if count < 33900 then 1131 else 32768
 
-/-- The subroutine that a number means. What a number means that names none is not defined (§4.7). Appendix B allows 65,536 of them, and
-no INDEX of `CFF ` can have more. -/
+/-- The subroutine that a number means. What a number means that names none is not defined (§4.7). Appendix B allows `Limit.subroutines`
+of them, and no INDEX of `CFF ` can have more (`Index.read_keepsTheLimit`). -/
 def subroutine (subrs : Index) (n : Int) : Read Bytes := do
   let k := n + bias subrs.count
   if k < 0 then throw "no subroutine with this number"
