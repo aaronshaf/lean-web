@@ -9,21 +9,26 @@ pub fn recursify(ds: Vec<Def>) -> Result<Vec<Def>, Error> {
 
 /// The same definitions in an order where a grammar is also after what its equations use. The official tool leaves equations out,
 /// so `recursify` does not look at them.
-pub fn with_equations(ds: &[Def]) -> Result<Vec<Def>, Error> {
+pub fn with_equations(ds: &[Def], leads_to: LeadsTo) -> Result<Vec<Def>, Error> {
     let all = ds.iter().flat_map(|d| if let RecD(ds) = &d.it { ds.clone() } else { vec![d.clone()] });
-    ordered(all.collect(), used)
+    ordered(all.collect(), |d| used(d, leads_to))
 }
 
+/// The grammar that derives what the equations of the one with this name stand for, if it is another one.
+pub type LeadsTo = fn(&str) -> Option<&'static str>;
+
 /// What a definition uses, in the equations of grammars too.
-pub fn used(d: &Def) -> Sets {
+pub fn used(d: &Def, leads_to: LeadsTo) -> Sets {
     match &d.it {
-        RecD(ds) => all(ds, used),
-        GramD(_, params, _, _, abbrevs) => {
+        RecD(ds) => all(ds, |d| used(d, leads_to)),
+        GramD(x, params, _, _, abbrevs) => {
             let equations = all(abbrevs, |a| {
                 let body = free_sym(&a.left).plus(free_sym(&a.right)).plus(free_prems(&a.prems));
                 free_params(&a.quants).plus(body.minus(&bound_params(&a.quants)))
             });
-            free_def(d).plus(equations.minus(&bound_params(params)))
+            let mut out = free_def(d).plus(equations.minus(&bound_params(params)));
+            out.gram.extend(leads_to(&x.it).filter(|_| !abbrevs.is_empty()).map(Name::from));
+            out
         }
         _ => free_def(d),
     }

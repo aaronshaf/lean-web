@@ -621,6 +621,25 @@ grammar Tstars : () = | \"*\"+ \"a\" \"*\"*";
     assert_ne!(super::complete::missing(&source, &lang, &other), Vec::<String>::new());
 }
 
+/// spec 016 FR2: a declaration that stands for several is derived where the sequence of them is, which has such declarations in turn: the
+/// two are one definition in Lean.
+#[test]
+fn declarations_stand_for_sequences() {
+    let text = "grammar Tfunc_ : n = | \"func\" => 0
+grammar Texportfunc_/abbrev : n* = | \"export\" \"func\" == \"func\" \"func\"
+grammar Tdecldots_ : n* = | eps => eps | n:Tfunc_ n'*:Tdecldots_ => n n'* | n*:Texportfunc_ n'*:Tdecldots_ => n* n'*";
+    let (source, lang, out) = text_format(text);
+    assert_eq!(out.errors, Vec::<String>::new());
+    let lean: String = out.modules.into_iter().map(|(_, text)| text).collect();
+    let equation = "      Spec.Tdecldots_ [\"func\", \"func\"] ns →
+      Spec.Texportfunc_ [\"export\", \"func\"] ns
+";
+    let together = lean.split("\nmutual\n").skip(1).filter_map(|s| s.split("\nend\n").next());
+    let has = |block: &str| block.contains("inductive Spec.Tdecldots_ ") && block.contains(equation);
+    assert!(together.into_iter().any(has), "{lean}");
+    assert_eq!(super::complete::missing(&source, &lang, &lean), Vec::<String>::new());
+}
+
 /// spec 016 FR1: what the source says of a length is written or stops the generator, also where nothing in Lean would ask for it.
 #[test]
 fn lengths_are_written_or_refused() {

@@ -652,4 +652,419 @@ theorem fields_of_unknown_types : Spec.Tplaininstr_ nothing ["struct.get", "0", 
   .STRUCT_GET (bs := ["0"]) (bs_1 := ["0"]) (.mk (zero_is_read _))
     (.u32 (.token (by decide) (.mk (.num (.digit .mk) (by decide) rfl))) (Nat.zero_le _))
 
+/-! ## Declarations -/
+
+/-- Whether no import follows a tag, a global, a memory, a table or a function, as the document says of `$ordered`. -/
+def importsFirst : List Decl → Bool
+  | [] => true
+  | .TAG _ :: rest | .GLOBAL .. :: rest | .MEMORY _ :: rest | .TABLE .. :: rest | .FUNC .. :: rest => (Spec.importsd rest).isEmpty
+  | _ :: rest => importsFirst rest
+
+theorem first_without_imports : (decls : List Decl) → Spec.importsd decls = [] → importsFirst decls = true
+  | [], _ => rfl
+  | d :: rest, h => by
+    cases d <;> simp_all [importsFirst, Spec.importsd] <;> exact first_without_imports rest h
+
+theorem ordered_is_first {decls : List Decl} {b : Bool} (h : Spec.ordered decls b) : b = importsFirst decls := by
+  induction h with
+  | clause_1 h => exact (first_without_imports _ h).symm
+  | @clause_2 d _ _ _ e | @clause_3 d _ _ _ e | @clause_4 d _ _ _ e | @clause_5 d _ _ _ e | @clause_6 d _ _ _ e | @clause_7 d _ _ _ e =>
+    cases d; exact e
+  | @clause_8 decls no =>
+    cases decls with
+    | nil => exact absurd (.clause_1 rfl) no
+    | cons d rest =>
+      cases d with
+      | TYPE t => exact absurd (.clause_3 (type := .TYPE t)) no
+      | IMPORT a b t => exact absurd (.clause_2 (import_ := .IMPORT a b t)) no
+      | DATA bs m => exact absurd (.clause_4 (data := .DATA bs m)) no
+      | ELEM t es m => exact absurd (.clause_5 (elem := .ELEM t es m)) no
+      | START x => exact absurd (.clause_6 (start := .START x)) no
+      | EXPORT nm x => exact absurd (.clause_7 (export_ := .EXPORT nm x)) no
+      | TAG _ | GLOBAL _ _ | MEMORY _ | TABLE _ _ | FUNC _ _ _ =>
+        have some : Spec.importsd rest ≠ [] := fun h => no (.clause_1 (by simpa [Spec.importsd] using h))
+        simpa [importsFirst] using some
+
+theorem first_is_ordered : (decls : List Decl) → Spec.ordered decls (importsFirst decls)
+  | [] => .clause_1 rfl
+  | .TYPE t :: rest => .clause_3 (type := .TYPE t) (first_is_ordered rest)
+  | .IMPORT a b t :: rest => .clause_2 (import_ := .IMPORT a b t) (first_is_ordered rest)
+  | .DATA bs m :: rest => .clause_4 (data := .DATA bs m) (first_is_ordered rest)
+  | .ELEM t es m :: rest => .clause_5 (elem := .ELEM t es m) (first_is_ordered rest)
+  | .START x :: rest => .clause_6 (start := .START x) (first_is_ordered rest)
+  | .EXPORT nm x :: rest => .clause_7 (export_ := .EXPORT nm x) (first_is_ordered rest)
+  | .TAG _ :: rest | .GLOBAL _ _ :: rest | .MEMORY _ :: rest | .TABLE _ _ :: rest | .FUNC _ _ _ :: rest => by
+    show Spec.ordered _ (Spec.importsd rest).isEmpty
+    cases h : Spec.importsd rest with
+    | nil => exact .clause_1 (by simpa [Spec.importsd] using h)
+    | cons i is =>
+      refine .clause_8 fun before => ?_
+      generalize e : (_ :: rest : List Decl) = all at before
+      cases before with
+      | clause_1 none => subst e; simp [Spec.importsd, h] at none
+      | @clause_2 d | @clause_3 d | @clause_4 d | @clause_5 d | @clause_6 d | @clause_7 d => cases d; cases e
+
+/-- spec 016 FR2 (`wasm-imports-first`): whether the imports come first has exactly one answer, for all declarations. -/
+theorem imports_come_first (decls : List Decl) (b : Bool) : Spec.ordered decls b ↔ b = importsFirst decls :=
+  ⟨ordered_is_first, fun h => h ▸ first_is_ordered decls⟩
+
+theorem string_is_read : Spec.Tstring "\"a\"".toList [0x61] :=
+  .mk (bss := [[0x61]]) (bs_1s := ["a".toList]) rfl (by
+    intro bs bs_1 h
+    simp only [List.zip_cons_cons, List.zip_nil_right, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact .stringchar (.char (char_is_read 'a') (by decide) (by decide) (by decide) (by decide))) (by decide)
+
+theorem name_is_read : Lexeme Spec.Tname ["\"a\""] ['a'] := .token (by decide) (.mk string_is_read (by decide))
+
+theorem one_is_read : Lexeme Spec.Tu64 ["1"] (1 : U64) := .token (by decide) (.mk (.num (.digit .mk_2) (by decide) rfl))
+
+theorem index_is_read : Lexeme Spec.Tu32 ["0"] (0 : U32) := .token (by decide) (.mk (.num (.digit .mk) (by decide) rfl))
+
+/-- The declarations and what each adds to the context, as the generated rules write them. -/
+theorem in_pairs : (ds : List (Decl × IdCtxt)) → (List.zip (ds.map (·.2)) (ds.map (·.1))).map (fun (c, d) => (d, c)) = ds
+  | [] => rfl
+  | d :: ds => by simpa using in_pairs ds
+
+theorem one_declaration {J : IdCtxt} {s rest : List String} {d : Decl × IdCtxt} {ds : List (Decl × IdCtxt)}
+    (h : Spec.Tdecl_ I s d) (hs : Spec.Tdecldots_ I (J ++ d.2) rest ds) : Spec.Tdecldots_ I J (s ++ rest) (d :: ds) := by
+  have all := Spec.Tdecldots_.decldots (J := J) (I_2s := ds.map (·.2)) (decl_2s := ds.map (·.1)) h (by simp)
+    ((in_pairs ds).symm ▸ hs)
+  rw [in_pairs] at all
+  exact all
+
+/-- A memory of one page at most, and what a declaration with it adds. -/
+def memory (id? : Option Name) : Decl × IdCtxt := (.MEMORY (.PAGE .I32 (.mk 1 (some 1))), { nothing with MEMS := [id?] })
+
+theorem limits_are_read : Spec.Tmemtype_ I ["1", "1"] (.PAGE .I32 (.mk 1 (some 1))) :=
+  .mk (bs := []) (.abbrev .I32) (.u64_2 (bs := ["1"]) (bs_1 := ["1"]) one_is_read one_is_read)
+
+theorem memory_is_read : Spec.Tdecl_ I ["(", "memory", "1", "1", ")"] (memory none) :=
+  .mem (v := (.MEMORY _, _)) (.mk (id? := none) (bs? := none) (bs_1 := ["1", "1"]) rfl (by simp [zip?]) limits_are_read)
+
+/-- The export of the memory with the index `x`. -/
+def export_ (x : Idx) : Decl × IdCtxt := (.EXPORT ['a'] (.MEM x), nothing)
+
+theorem export_is_read : Spec.Tdecl_ I ["(", "export", "\"a\"", "(", "memory", "0", ")", ")"] (export_ 0) :=
+  .export_ (v := (.EXPORT _ _, _)) (.mk (bs := ["\"a\""]) (bs_1 := ["(", "memory", "0", ")"]) name_is_read
+    (.MEM (bs := ["0"]) (.mk (zero_is_read _))))
+
+/-- An optional identifier, and the name that it has. -/
+def Named (id : Option (List String)) (name? : Option Name) : Prop :=
+  id.isSome = name?.isSome ∧ ∀ s name, (s, name) ∈ zip? id name? → Lexeme Spec.Tid s name
+
+theorem unnamed : Named none none := ⟨rfl, by simp [zip?]⟩
+
+/-- A declaration that stands for several is a sequence of declarations. -/
+theorem several {J : IdCtxt} {s : List String} {ds : List (Decl × IdCtxt)} {G : List String → List (Decl × IdCtxt) → Prop}
+    (rule : ∀ {I_1s : List IdCtxt} {decl_1s : List Decl} {I_2s : List IdCtxt} {decl_2s : List Decl} {bs bs_1 : List String},
+      I_1s.length = decl_1s.length → G bs ((List.zip I_1s decl_1s).map fun (c, d) => (d, c)) → I_2s.length = decl_2s.length →
+      Spec.Tdecldots_ I (J ++ Spec.concat_idctxt I_1s) bs_1 ((List.zip I_2s decl_2s).map fun (c, d) => (d, c)) →
+      Spec.Tdecldots_ I J (bs ++ bs_1)
+        (((List.zip I_1s decl_1s).map fun (c, d) => (d, c)) ++ ((List.zip I_2s decl_2s).map fun (c, d) => (d, c))))
+    (h : G s ds) : Spec.Tdecldots_ I J s ds := by
+  have all := rule (I_1s := ds.map (·.2)) (decl_1s := ds.map (·.1)) (I_2s := []) (decl_2s := []) (bs_1 := []) (by simp)
+    ((in_pairs ds).symm ▸ h) rfl .mk
+  simpa [in_pairs] using all
+
+/-- An export, and what it exports after it. -/
+theorem after_its_export {J : IdCtxt} {word : String} {x n id dots : List String} {xx : ExternIdx} {name : Name}
+    {ds : List (Decl × IdCtxt)} (hx : Spec.Texternidx_ I (["(", word] ++ x ++ [")"]) xx) (hn : Lexeme Spec.Tname n name)
+    (h : Spec.Tdecldots_ I J (["(", word] ++ id ++ dots ++ [")"]) ds) :
+    Spec.Tdecldots_ I J (["(", "export"] ++ n ++ ["(", word] ++ x ++ [")", ")", "(", word] ++ id ++ dots ++ [")"])
+      ((.EXPORT name xx, nothing) :: ds) := by
+  have same : J ++ (Decl.EXPORT name xx, nothing).2 = J := by
+    show ({ .. } : IdCtxt) = J
+    simp [nothing, Spec.concat_idctxt]
+  have all := one_declaration (J := J) (d := (.EXPORT name xx, nothing)) (.export_ (v := (.EXPORT _ _, _)) (.mk hn hx))
+    (same.symm ▸ h)
+  simpa using all
+
+section
+variable {J : IdCtxt} {id : Option (List String)} {name? : Option Name} {n x dots : List String} {name : Name} {i : Idx}
+  {ds : List (Decl × IdCtxt)}
+
+/-- spec 016 FR2 (`wasm-inline-declarations`): an export in a function stands for an export of the function by its index, which is how
+many functions there are before it, and then the function without that export. It can have more of them. -/
+theorem functions_can_be_exported (hid : Named id name?) (hn : Lexeme Spec.Tname n name) (hd : Spec.Texportfuncdots_ I dots)
+    (hx : Lexeme Spec.Tu32 x i) (hi : i.toNat = J.FUNCS.length)
+    (h : Spec.Tdecldots_ I J (["(", "func"] ++ id.getD [] ++ dots ++ [")"]) ds) :
+    Spec.Tdecldots_ I J (["(", "func"] ++ id.getD [] ++ ["(", "export"] ++ n ++ [")"] ++ dots ++ [")"])
+      ((.EXPORT name (.FUNC i), nothing) :: ds) :=
+  several .decldots_6 (.abbrev_func hid.1 hid.2 hn hd hi hx (after_its_export (.FUNC (.mk (.u32 hx))) hn h))
+
+/-- spec 016 FR2 (`wasm-inline-declarations`): the same for tables. -/
+theorem tables_can_be_exported (hid : Named id name?) (hn : Lexeme Spec.Tname n name) (hd : Spec.Texporttabledots_ I dots)
+    (hx : Lexeme Spec.Tu32 x i) (hi : i.toNat = J.TABLES.length)
+    (h : Spec.Tdecldots_ I J (["(", "table"] ++ id.getD [] ++ dots ++ [")"]) ds) :
+    Spec.Tdecldots_ I J (["(", "table"] ++ id.getD [] ++ ["(", "export"] ++ n ++ [")"] ++ dots ++ [")"])
+      ((.EXPORT name (.TABLE i), nothing) :: ds) :=
+  several .decldots_5 (.abbrev_table hid.1 hid.2 hn hd hi hx (after_its_export (.TABLE (.mk (.u32 hx))) hn h))
+
+/-- spec 016 FR2 (`wasm-inline-declarations`): the same for memories. -/
+theorem memories_can_be_exported (hid : Named id name?) (hn : Lexeme Spec.Tname n name) (hd : Spec.Texportmemdots_ I dots)
+    (hx : Lexeme Spec.Tu32 x i) (hi : i.toNat = J.MEMS.length)
+    (h : Spec.Tdecldots_ I J (["(", "memory"] ++ id.getD [] ++ dots ++ [")"]) ds) :
+    Spec.Tdecldots_ I J (["(", "memory"] ++ id.getD [] ++ ["(", "export"] ++ n ++ [")"] ++ dots ++ [")"])
+      ((.EXPORT name (.MEM i), nothing) :: ds) :=
+  several .decldots_4 (.abbrev_memory hid.1 hid.2 hn hd hi hx (after_its_export (.MEM (.mk (.u32 hx))) hn h))
+
+/-- spec 016 FR2 (`wasm-inline-declarations`): the same for globals. -/
+theorem globals_can_be_exported (hid : Named id name?) (hn : Lexeme Spec.Tname n name) (hd : Spec.Texportglobaldots_ I dots)
+    (hx : Lexeme Spec.Tu32 x i) (hi : i.toNat = J.GLOBALS.length)
+    (h : Spec.Tdecldots_ I J (["(", "global"] ++ id.getD [] ++ dots ++ [")"]) ds) :
+    Spec.Tdecldots_ I J (["(", "global"] ++ id.getD [] ++ ["(", "export"] ++ n ++ [")"] ++ dots ++ [")"])
+      ((.EXPORT name (.GLOBAL i), nothing) :: ds) :=
+  several .decldots_3 (.abbrev_global hid.1 hid.2 hn hd hi hx (after_its_export (.GLOBAL (.mk (.u32 hx))) hn h))
+
+/-- spec 016 FR2 (`wasm-inline-declarations`): the same for tags. -/
+theorem tags_can_be_exported (hid : Named id name?) (hn : Lexeme Spec.Tname n name) (hd : Spec.Texporttagdots_ I dots)
+    (hx : Lexeme Spec.Tu32 x i) (hi : i.toNat = J.TAGS.length)
+    (h : Spec.Tdecldots_ I J (["(", "tag"] ++ id.getD [] ++ dots ++ [")"]) ds) :
+    Spec.Tdecldots_ I J (["(", "tag"] ++ id.getD [] ++ ["(", "export"] ++ n ++ [")"] ++ dots ++ [")"])
+      ((.EXPORT name (.TAG i), nothing) :: ds) :=
+  several .decldots_2 (.abbrev_tag hid.1 hid.2 hn hd hi hx (after_its_export (.TAG (.mk (.u32 hx))) hn h))
+
+/-- The instruction for an offset in a memory or a table with addresses of this type. -/
+def constant : AddrType → String
+  | .I32 => "i32.const"
+  | .I64 => "i64.const"
+
+/-- spec 016 FR2 (`wasm-inline-declarations`): data in a memory stand for a memory of as many pages as they need, and then a segment for
+it at the offset 0, by its index. -/
+theorem memories_can_have_data {type size s : List String} {at_ : AddrType} {pages : U64} {bytes : List Byte} (hid : Named id name?)
+    (ht : Spec.Taddrtype type at_) (hs : Spec.Tdatastring s bytes) (hx : Lexeme Spec.Tu32 x i) (hi : i.toNat = J.MEMS.length)
+    (hsize : Lexeme Spec.Tu64 size pages) (hp : (pages.toNat : Int) = Spec.ceilz ((bytes.length : Rat) / 65536))
+    (h : Spec.Tdecldots_ I J (["(", "memory"] ++ id.getD [] ++ type ++ size ++ size ++ [")", "(", "data", "(", "memory"] ++ x ++
+      [")", "(", constant at_, "0", ")"] ++ s ++ [")"]) ds) :
+    Spec.Tdecldots_ I J (["(", "memory"] ++ id.getD [] ++ type ++ ["(", "data"] ++ s ++ [")", ")"]) ds := by
+  have hp : (pages.toNat : Int) = Spec.ceilz ((bytes.length : Rat) / ((64 * Spec.Ki : Nat) : Rat)) := by
+    rw [hp]; rfl
+  cases at_ with
+  | I32 => exact several .decldots_7 (.abbrev_memory hid.1 hid.2 ht hs hi rfl (by decide) hp hsize hx h)
+  | I64 => exact several .decldots_7 (.abbrev_memory_2 hid.1 hid.2 ht hs hi rfl (by decide) hp hsize hx h)
+
+/-- spec 016 FR2 (`wasm-inline-declarations`): elements in a table stand for a table of as many, and then a segment for it at the offset 0,
+by its index. These are expressions, of the type that the table has. -/
+theorem tables_can_have_elements {type size r s : List String} {at_ : AddrType} {number : U64} {rt : RefType} {es : List Expr}
+    (hid : Named id name?) (ht : Spec.Taddrtype type at_) (hr : Spec.Treftype_ I r rt) (hs : Spec.Tlist (Spec.Telemexpr_ I) s es)
+    (hx : Lexeme Spec.Tu32 x i) (hi : i.toNat = J.TABLES.length) (hsize : Lexeme Spec.Tu64 size number)
+    (hnumber : number.toNat = es.length)
+    (h : Spec.Tdecldots_ I J (["(", "table"] ++ id.getD [] ++ type ++ size ++ size ++ r ++ [")", "(", "elem", "(", "table"] ++ x ++
+      [")", "(", constant at_, "0", ")"] ++ r ++ s ++ [")"]) ds) :
+    Spec.Tdecldots_ I J (["(", "table"] ++ id.getD [] ++ type ++ r ++ ["(", "elem"] ++ s ++ [")", ")"]) ds := by
+  cases at_ with
+  | I32 => exact several .decldots_8 (.abbrev_table hid.1 hid.2 ht hr hs hi rfl hnumber hsize hx h)
+  | I64 => exact several .decldots_8 (.abbrev_table_2 hid.1 hid.2 ht hr hs hi rfl hnumber hsize hx h)
+
+/-- spec 016 FR2 (`wasm-inline-declarations`): the elements can be functions too, at least one, which `func` is before in the segment. -/
+theorem tables_can_have_functions {type size r : List String} {at_ : AddrType} {number : U64} {rt : RefType} {ys : List Idx}
+    {ss : List (List String)} (hid : Named id name?) (ht : Spec.Taddrtype type at_) (hr : Spec.Treftype_ I r rt) (some : ys ≠ [])
+    (long : ys.length = ss.length) (hs : ∀ y s, (y, s) ∈ List.zip ys ss → Spec.Tfuncidx_ I s y) (hx : Lexeme Spec.Tu32 x i)
+    (hi : i.toNat = J.TABLES.length) (hsize : Lexeme Spec.Tu64 size number) (hnumber : number.toNat = ys.length)
+    (h : Spec.Tdecldots_ I J (["(", "table"] ++ id.getD [] ++ type ++ size ++ size ++ r ++ [")", "(", "elem", "(", "table"] ++ x ++
+      [")", "(", constant at_, "0", ")", "func"] ++ ss.flatten ++ [")"]) ds) :
+    Spec.Tdecldots_ I J (["(", "table"] ++ id.getD [] ++ type ++ r ++ ["(", "elem"] ++ ss.flatten ++ [")", ")"]) ds := by
+  cases at_ with
+  | I32 => exact several .decldots_8 (.abbrev_table_3 hid.1 hid.2 ht hr some long hs hi rfl hnumber hsize hx h)
+  | I64 => exact several .decldots_8 (.abbrev_table_4 hid.1 hid.2 ht hr some long hs hi rfl hnumber hsize hx h)
+
+end
+
+/-- spec 016 FR2 (`wasm-inline-declarations`): `(memory (export "a") 1 1)` is an export and a memory. -/
+theorem exports_can_be_inline :
+    Spec.Tdecldots_ I nothing ["(", "memory", "(", "export", "\"a\"", ")", "1", "1", ")"] [export_ 0, memory none] :=
+  memories_can_be_exported (id := none) (n := ["\"a\""]) (dots := ["1", "1"]) (x := ["0"]) unnamed name_is_read
+    (.memtype (bss := []) (by simp) limits_are_read) index_is_read rfl (one_declaration (rest := []) memory_is_read .mk)
+
+/-- The instruction for the offset 0. -/
+def zero : Instr := .CONST .I32 (0 : BitVec 32)
+
+/-- An instruction in brackets, and a sequence of it alone. -/
+theorem folded {s : List String} {instr : Instr} (h : Spec.Tplaininstr_ I s instr) :
+    Spec.Tfoldedinstr_ I (["("] ++ s ++ [")"]) [instr] := by
+  have alone : Spec.Tinstrs_ I s [instr] := by simpa using Spec.Tinstrs_.instrs_2 (.plaininstr h) no_instructions
+  simpa using Spec.Tfoldedinstr_.abbrev_plaininstr (bs_1 := []) h no_instructions (by simpa using alone)
+
+theorem folded_alone {s : List String} {instrs : List Instr} (h : Spec.Tfoldedinstr_ I s instrs) : Spec.Tinstrs_ I s instrs := by
+  simpa using Spec.Tinstrs_.instrs h no_instructions
+
+theorem offset_is_read : Spec.Toffsetexpr_ I ["(", "i32.const", "0", ")"] [zero] := by
+  have h : Spec.Tfoldedinstr_ I ["(", "i32.const", "0", ")"] [zero] :=
+    folded (s := ["i32.const", "0"]) (.CONST_I32 (bs := ["0"]) (.token (by decide) (.mk (.uN (.num (.digit .mk) (by decide) rfl)))))
+  exact .abbrev_foldedinstr h (.mk (bs := ["(", "i32.const", "0", ")"]) (.mk (folded_alone h)))
+
+/-- The segment with the byte of `a` for the memory with the index 0, at the offset 0. -/
+def segment : Decl × IdCtxt := (.DATA [0x61] (.ACTIVE 0 [zero]), { nothing with DATAS := [none] })
+
+theorem bytes_are_read : Spec.Tdatastring ["\"a\""] [0x61] :=
+  .mk (bss := [[0x61]]) (bss_1 := [["\"a\""]]) rfl (by
+    intro bytes bs h
+    simp only [List.zip_cons_cons, List.zip_nil_right, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact .token (by decide) string_is_read)
+
+theorem segment_is_read :
+    Spec.Tdecl_ I ["(", "data", "(", "memory", "0", ")", "(", "i32.const", "0", ")", "\"a\"", ")"] segment :=
+  .data (v := (.DATA _ _, _)) (.DATA_ACTIVE (id? := none) (bs_1? := none) (bs_2 := ["(", "memory", "0", ")"])
+    (bs_3 := ["(", "i32.const", "0", ")"]) (bs_4 := ["\"a\""]) rfl (by simp [zip?]) (.mk (bs := ["0"]) (.mk (zero_is_read _)))
+    offset_is_read bytes_are_read)
+
+/-- spec 016 FR2 (`wasm-inline-declarations`): `(memory (data "a"))` is a memory of one page and a segment for it. That one byte needs
+one page is what the document says of rounding up, which is not defined here yet. -/
+theorem data_can_be_inline (h : Spec.ceilz (1 / 65536) = 1) :
+    Spec.Tdecldots_ I nothing ["(", "memory", "(", "data", "\"a\"", ")", ")"] [memory none, segment] := by
+  have both : Spec.Tdecldots_ I nothing (["(", "memory", "1", "1", ")"] ++
+      (["(", "data", "(", "memory", "0", ")", "(", "i32.const", "0", ")", "\"a\"", ")"] ++ [])) [memory none, segment] :=
+    one_declaration memory_is_read (one_declaration segment_is_read .mk)
+  have pages : ((1 : U64).toNat : Int) = Spec.ceilz ((([0x61] : List Byte).length : Rat) / ((64 * Spec.Ki : Nat) : Rat)) := by
+    have e : (([0x61] : List Byte).length : Rat) / ((64 * Spec.Ki : Nat) : Rat) = 1 / 65536 := by decide +kernel
+    rw [e, h]
+    rfl
+  have inline : Spec.Tdatamem_ I nothing ["(", "memory", "(", "data", "\"a\"", ")", ")"] [memory none, segment] :=
+    .abbrev_memory (x := 0) (bs_1? := none) (name? := none) (bs_2 := []) (bs_3 := ["\"a\""]) (bs_5 := ["1"]) (bs_6 := ["0"]) rfl
+      (by simp [zip?]) (.abbrev .I32) bytes_are_read rfl rfl (by decide) pages one_is_read index_is_read both
+  exact Spec.Tdecldots_.decldots_7 (I_1s := [(memory none).2, segment.2]) (decl_1s := [(memory none).1, segment.1]) (I_2s := [])
+    (decl_2s := []) (bs_1 := []) rfl inline rfl .mk
+
+/-- The type of a table for any function. -/
+def anyFunction : RefType := .REF (some .NULL) .FUNC
+
+theorem funcref_is_read : Spec.Treftype_ I ["funcref"] anyFunction :=
+  .abbrev_funcref (.mk (null? := some .NULL) (bs? := some ["null"]) (bs_1 := ["func"]) rfl (by
+    intro _ _ h
+    simp only [zip?, Option.mem_some_iff, Prod.mk.injEq] at h
+    obtain ⟨-, rfl⟩ := h
+    exact .mk) (.absheaptype .FUNC))
+
+/-- A table of one element, and the segment for it with the function 0. -/
+def table : Decl × IdCtxt :=
+  (.TABLE (.mk .I32 (.mk 1 (some 1)) anyFunction) [.REF_NULL .FUNC], { nothing with TABLES := [none] })
+
+def elements (id? : Option Name) : Decl × IdCtxt :=
+  (.ELEM (.REF none .FUNC) [[.REF_FUNC 0]] (.ACTIVE 0 [zero]), { nothing with ELEMS := [id?] })
+
+theorem table_is_read : Spec.Tdecl_ I ["(", "table", "1", "1", "funcref", ")"] table := by
+  have type : Spec.Ttabletype_ I ["1", "1", "funcref"] (.mk .I32 (.mk 1 (some 1)) anyFunction) :=
+    .mk (bs := []) (bs_1 := ["1", "1"]) (.abbrev .I32) (.u64_2 (bs := ["1"]) (bs_1 := ["1"]) one_is_read one_is_read) funcref_is_read
+  have null : Spec.Texpr_ I ["(", "ref.null", "func", ")"] [.REF_NULL .FUNC] :=
+    .mk (folded_alone (folded (s := ["ref.null", "func"]) (.REF_NULL (bs := ["func"]) (.absheaptype .FUNC))))
+  exact .table (v := (.TABLE _ _, _)) (.abbrev_table (bs? := none) (name? := none) (bs_1 := ["1", "1", "funcref"]) (bs_3 := ["func"])
+    rfl (by simp [zip?]) type rfl (.absheaptype .FUNC)
+    (.mk (id? := none) (bs? := none) (bs_1 := ["1", "1", "funcref"]) rfl (by simp [zip?]) type null))
+
+theorem function_is_read : Spec.Telemlist_ I ["func", "0"] (.REF none .FUNC, [[.REF_FUNC 0]]) := by
+  have item : Spec.Telemexpr_ I ["(", "ref.func", "0", ")"] [.REF_FUNC 0] := by
+    have h : Spec.Tfoldedinstr_ I ["(", "ref.func", "0", ")"] [.REF_FUNC 0] :=
+      folded (s := ["ref.func", "0"]) (.REF_FUNC (bs := ["0"]) (.mk (zero_is_read _)))
+    exact .abbrev_foldedinstr h (.mk (bs := ["(", "ref.func", "0", ")"]) (.mk (folded_alone h)))
+  have type : Spec.Treftype_ I ["(", "ref", "func", ")"] (.REF none .FUNC) :=
+    .mk (null? := none) (bs? := none) (bs_1 := ["func"]) rfl (by simp [zip?]) (.absheaptype .FUNC)
+  refine .abbrev_func (xs := [0]) (bss := [["0"]]) rfl (by
+    simp only [List.zip_cons_cons, List.zip_nil_right, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false]
+    rintro _ _ ⟨rfl, rfl⟩
+    exact .mk (zero_is_read _)) (.mk (bs := ["(", "ref", "func", ")"]) type ?_)
+  exact Spec.Tlist.mk (el := Expr) (els := [[.REF_FUNC 0]]) (bss := [["(", "ref.func", "0", ")"]]) rfl (by
+    simp only [List.zip_cons_cons, List.zip_nil_right, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false]
+    rintro _ _ ⟨rfl, rfl⟩
+    exact item) (by decide)
+
+/-- spec 016 FR2 (`wasm-inline-declarations`): `(table funcref (elem 0))` is a table of one element and a segment for it. -/
+theorem elements_can_be_inline :
+    Spec.Tdecldots_ I nothing ["(", "table", "funcref", "(", "elem", "0", ")", ")"] [table, elements none] := by
+  have segment : Spec.Tdecl_ I ["(", "elem", "(", "table", "0", ")", "(", "i32.const", "0", ")", "func", "0", ")"] (elements none) :=
+    .elem (v := (.ELEM _ _ _, _)) (.ELEM_ACTIVE (id? := none) (bs? := none) (bs_1 := ["(", "table", "0", ")"])
+      (bs_2 := ["(", "i32.const", "0", ")"]) (bs_3 := ["func", "0"]) rfl (by simp [zip?]) (.mk (bs := ["0"]) (.mk (zero_is_read _)))
+      offset_is_read function_is_read)
+  have both : Spec.Tdecldots_ I nothing (["(", "table", "1", "1", "funcref", ")"] ++
+      (["(", "elem", "(", "table", "0", ")", "(", "i32.const", "0", ")", "func", "0", ")"] ++ [])) [table, elements none] :=
+    one_declaration table_is_read (one_declaration segment .mk)
+  have inline : Spec.Telemtable_ I nothing ["(", "table", "funcref", "(", "elem", "0", ")", ")"] [table, elements none] :=
+    .abbrev_table_3 (x := 0) (n := 1) (ys := [0]) (bs? := none) (name? := none) (bs_1 := []) (bs_2 := ["funcref"]) (bs_3s := [["0"]])
+      (bs_5 := ["1"]) (bs_6 := ["0"]) rfl (by simp [zip?]) (.abbrev .I32) funcref_is_read (by simp) rfl (by
+        simp only [List.zip_cons_cons, List.zip_nil_right, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false]
+        rintro _ _ ⟨rfl, rfl⟩
+        exact .mk (zero_is_read _)) rfl rfl rfl one_is_read index_is_read both
+  exact Spec.Tdecldots_.decldots_8 (I_1s := [table.2, (elements none).2]) (decl_1s := [table.1, (elements none).1]) (I_2s := [])
+    (decl_2s := []) (bs_1 := []) rfl inline rfl .mk
+
+/-- The export of the table with the index `x`. -/
+def exportOfTable (x : Idx) : Decl × IdCtxt := (.EXPORT ['a'] (.TABLE x), nothing)
+
+/-- spec 016 FR2 (`wasm-inline-declarations`): a table can have an export and elements: `(table (export "a") funcref (elem 0))`. -/
+theorem exports_and_elements :
+    Spec.Tdecldots_ I nothing ["(", "table", "(", "export", "\"a\"", ")", "funcref", "(", "elem", "0", ")", ")"]
+      [exportOfTable 0, table, elements none] :=
+  tables_can_be_exported (id := none) (n := ["\"a\""]) (dots := ["funcref", "(", "elem", "0", ")"]) (x := ["0"]) unnamed name_is_read
+    (.funcidx (bss := []) (bs_1? := none) (addrtype? := none) (bs_2 := ["funcref"]) (bs_3s := [["0"]]) (funcidxs := [0]) (by simp) rfl
+      (by simp [zip?]) funcref_is_read (by simp) rfl (by
+        simp only [List.zip_cons_cons, List.zip_nil_right, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false]
+        rintro _ _ ⟨rfl, rfl⟩
+        exact .mk (zero_is_read _))) index_is_read rfl elements_can_be_inline
+
+/-- The name `x`, as `$x`. -/
+theorem x_is_read : Lexeme Spec.Tid ["$x"] ['x'] :=
+  .token (by decide) (.idchar (cs := ['x']) (bss := [['x']]) (by simp) rfl (by
+    intro c bs h
+    simp only [List.zip_cons_cons, List.zip_nil_right, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact .mk_3 (by decide) (by decide)))
+
+/-- spec 016 FR2 (`wasm-inline-declarations`): what follows the export in a function is read with the names of its parameters:
+`(param $x i32) local.get $x`. -/
+theorem bodies_know_their_parameters (type : I.TYPEDEFS[0]? = some (some (.DEF (.REC [.SUB (some .FINAL) [] (.FUNC [.I32] [])]) 0))) :
+    Spec.Texportfuncdots_ I ["(", "param", "$x", "i32", ")", "local.get", "$x"] := by
+  have one {α β : Type} {a : α} {b : β} {P : α → β → Prop} (h : P a b) : ∀ x y, (x, y) ∈ zip? (some a) (some b) → P x y := by
+    intro x y h'
+    simp only [zip?, Option.mem_some_iff, Prod.mk.injEq] at h'
+    obtain ⟨rfl, rfl⟩ := h'
+    exact h
+  have param : Spec.Tparam_.many I ["(", "param", "$x", "i32", ")"] [(.I32, some ['x'])] :=
+    .cons (rest := []) (.mk (id? := some ['x']) (bs? := some ["$x"]) (bs_1 := ["i32"]) rfl
+      (one (P := fun name bs => Lexeme Spec.Tid bs name) x_is_read) (.numtype (nt := .I32) .I32)) .nil
+  have use : Spec.Ttypeuse_ I ["(", "param", "$x", "i32", ")"] (0, { nothing with LOCALS := [some ['x']] }) :=
+    .abbrev_param (id?s := [some ['x']]) (t_1s := [.I32]) (t_2s := []) (x := 0) (bs := ["(", "param", "$x", "i32", ")"]) (bs_1 := [])
+      (bs_2 := ["0"]) rfl param .nil type (by intro i hi; exact absurd hi (by simp)) (.mk (zero_is_read _))
+      (.result (id?s := [some ['x']]) (t_1s := [.I32]) (t_2s := []) (bs := ["0"]) (bs_1 := ["(", "param", "$x", "i32", ")"]) (bs_2 := [])
+        (.mk (zero_is_read _)) rfl param .nil type rfl rfl
+        (.mk (fieldss := []) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl (by simp) rfl))
+  have body : Spec.Texpr_ { I with LOCALS := [some ['x']] } ["local.get", "$x"] [.LOCAL_GET 0] :=
+    .mk (.instrs_2 (bs := ["local.get", "$x"]) (.plaininstr (.LOCAL_GET (bs := ["$x"]) (.mk (.id x_is_read rfl)))) no_instructions)
+  exact .expr (bss := []) (bs_1 := ["(", "param", "$x", "i32", ")"]) (bs_2 := []) (by simp) use .nil body
+
+/-- The module that `(memory (export "a") 1 1)` is alone. -/
+def oneMemory : Module :=
+  .MODULE [] [] [] [] [.MEMORY (.PAGE .I32 (.mk 1 (some 1)))] [] [] [] [] none [.EXPORT ['a'] (.MEM 0)]
+
+/-- spec 016 FR2 (`wasm-inline-declarations`): a module can have declarations that stand for several, with brackets around it or without. -/
+theorem modules_can_have_inline_declarations :
+    Spec.Tmodule ["(", "module", "(", "memory", "(", "export", "\"a\"", ")", "1", "1", ")", ")"] oneMemory ∧
+      Spec.Tmodule ["(", "memory", "(", "export", "\"a\"", ")", "1", "1", ")"] oneMemory := by
+  have ordered : Spec.ordered [(export_ 0).1, (memory none).1] true := (imports_come_first _ _).mpr rfl
+  have whole : Spec.Tmodule (["(", "module"] ++ [] ++ ["(", "memory", "(", "export", "\"a\"", ")", "1", "1", ")"] ++ [")"]) oneMemory :=
+    .mk (bs? := none) (name? := none) (start? := none) (Is := [nothing, (memory none).2]) (decls := [(export_ 0).1, (memory none).1]) rfl
+      (by simp [zip?]) rfl exports_can_be_inline rfl
+      (.mk (fieldss := []) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl (by simp) rfl)
+      rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl ordered rfl
+  exact ⟨whole, .abbrev_decldots (I := nothing) exports_can_be_inline whole⟩
+
+/-- spec 016 FR2 (`wasm-named-elements`): a segment without the word `func` can have a name too: `(elem $e (i32.const 0) 0)`. -/
+theorem short_segments_can_have_names {s : List String} {name : Name} (hs : Lexeme Spec.Tid s name) :
+    Spec.Telem_ I (["(", "elem"] ++ s ++ ["(", "i32.const", "0", ")"] ++ ["0"] ++ [")"])
+      (.ELEM (.REF none .FUNC) [[.REF_FUNC 0]] (.ACTIVE 0 [zero]), { nothing with ELEMS := [some name] }) := by
+  have named {α β : Type} {a : α} {b : β} {P : α → β → Prop} (h : P a b) : ∀ x y, (x, y) ∈ zip? (some a) (some b) → P x y := by
+    intro x y h'
+    simp only [zip?, Option.mem_some_iff, Prod.mk.injEq] at h'
+    obtain ⟨rfl, rfl⟩ := h'
+    exact h
+  have long := Spec.Telem_.ELEM_ACTIVE (I := I) (id? := some name) (bs? := some s) (bs_1 := []) (bs_3 := ["func", "0"]) rfl
+    (named (P := fun name bs => Lexeme Spec.Tid bs name) hs) (.abbrev (.mk (bs := ["0"]) (.mk (zero_is_read _)))) offset_is_read
+    function_is_read
+  refine .abbrev_elem (bs? := some s) (name? := some name) (bs_2 := ["0"]) (funcidxs := [0]) rfl
+    (named (P := fun bs name => Lexeme Spec.Tid bs name) hs) offset_is_read (.mk (els := [0]) (bss := [["0"]]) rfl (by
+      simp only [List.zip_cons_cons, List.zip_nil_right, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false]
+      rintro _ _ ⟨rfl, rfl⟩
+      exact .mk (zero_is_read _)) (by decide)) ?_
+  simpa [nothing, Spec.concat_idctxt] using long
+
 end Wasm.Test.Corrections

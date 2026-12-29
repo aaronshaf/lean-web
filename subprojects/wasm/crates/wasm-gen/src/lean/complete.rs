@@ -446,7 +446,7 @@ impl Grammar<'_> {
         } else {
             (
                 self.name.clone(),
-                gram::expansion(&self.id.it).unwrap_or_else(|| self.name.clone()),
+                gram::expansion(&self.id.it).map_or(self.name.clone(), |x| format!("Spec.{x}")),
                 left,
                 right,
             )

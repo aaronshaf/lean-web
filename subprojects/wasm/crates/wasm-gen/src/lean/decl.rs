@@ -201,7 +201,8 @@ fn write(source: &Source, lang: &mut Lang) -> Result<Generated> {
         [of(0, s.typ), of(1, s.rel), of(2, s.def), of(3, s.gram)].concat()
     };
     let mut all = Vec::new();
-    let defs = order::with_equations(&source.defs).map_err(|e| anyhow!(source.files.describe(&e)))?;
+    let defs = order::with_equations(&source.defs, gram::expansion)
+        .map_err(|e| anyhow!(source.files.describe(&e)))?;
     for d in &defs {
         let file = d.at.left.file;
         let path = &source.files.0[usize::from(file)];
@@ -221,7 +222,11 @@ fn write(source: &Source, lang: &mut Lang) -> Result<Generated> {
             DecD(x, ..) => hand::defined(&x.it).is_some(),
             _ => false,
         };
-        let used = sorts(order::used(d)).iter().filter_map(|x| ranks.get(x).copied()).max().unwrap_or(0);
+        let used = sorts(order::used(d, gram::expansion))
+            .iter()
+            .filter_map(|x| ranks.get(x).copied())
+            .max()
+            .unwrap_or(0);
         let rank = file.max(used);
         for x in sorts(bound_def(d)) {
             ranks.insert(x, if there { 0 } else { rank });

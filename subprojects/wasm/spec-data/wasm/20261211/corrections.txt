@@ -194,3 +194,192 @@ correction wasm-label-of-an-if
   becomes
       | "if" Tlabel_(I) Tblocktype_(I) Tinstrs_(I') "end" Tid? ==
         "if" Tlabel_(I) Tblocktype_(I) Tinstrs_(I') "else" "end" Tid?
+
+correction wasm-imports-first
+  in 6.4-text.modules.spectec
+    def $ordered(decl_1* import decl_2*) =
+      $importsd(decl_1*) = eps /\ $tagsd(decl_1*) = eps /\
+      $globalsd(decl_1*) = eps /\ $memsd(decl_1*) = eps /\
+      $tablesd(decl_1*) = eps /\ $funcsd(decl_1*) = eps
+  becomes
+    def $ordered(import decl*) = $ordered(decl*)
+    def $ordered(type decl*) = $ordered(decl*)
+    def $ordered(data decl*) = $ordered(decl*)
+    def $ordered(elem decl*) = $ordered(decl*)
+    def $ordered(start decl*) = $ordered(decl*)
+    def $ordered(export decl*) = $ordered(decl*)
+    def $ordered(decl*) = false  -- otherwise
+
+correction wasm-named-elements
+  in 6.4-text.modules.spectec
+      | "(" "elem" Toffsetexpr_(I) Tlist(Tfuncidx_(I)) ")" ==
+        "(" "elem" Toffsetexpr_(I) "func" Tlist(Tfuncidx_(I)) ")"
+  becomes
+      | "(" "elem" Tid? Toffsetexpr_(I) Tlist(Tfuncidx_(I)) ")" ==
+        "(" "elem" Tid? Toffsetexpr_(I) "func" Tlist(Tfuncidx_(I)) ")"
+
+correction wasm-inline-declarations
+  in 6.4-text.modules.spectec
+      | Texportdots* Ttypeuse_(I) Tlocal_(I)* Texpr_(I)
+  becomes
+      | Texportdots* Ttypeuse_(I) Tlocal_(I)* Texpr_(I')
+  in 6.4-text.modules.spectec
+      | Texportdots* Taddrtype? Treftype_(I) "(" "elem" Telemlist_(I) ")"
+  becomes
+      | Texportdots* Taddrtype? Treftype_(I) "(" "elem" Tlist(Telemexpr_(I)) ")"
+      | Texportdots* Taddrtype? Treftype_(I) "(" "elem" Tfuncidx_(I)+ ")"
+  in 6.4-text.modules.spectec
+    grammar Texporttag_(I)/abbrev : () hint(show Texport_(%)) =
+      | "(" "tag" id?:Tid? "(" "export" Tname ")" Texporttagdots_(I) ")" ==
+        "(" "tag" id':Tid Texporttagdots_(I) ")"
+        "(" "export" Tname "(" "tag" Tid ")" ")"
+        ----
+        -- if id? = id' \/ id? = eps /\ id' </- I.TAGS
+  becomes
+    grammar Texporttag_(I, J : idctxt)/abbrev : (decl, idctxt)* hint(show Texport_(%)) =
+      | "(" "tag" Tid? "(" "export" Tname ")" Texporttagdots_(I) ")" ==
+        "(" "export" Tname "(" "tag" x:Tu32 ")" ")"
+        "(" "tag" Tid? Texporttagdots_(I) ")"
+        ----
+        -- if x = |J.TAGS|
+  in 6.4-text.modules.spectec
+    grammar Texportglobal_(I)/abbrev : () hint(show Texport_(%)) =
+      | "(" "global" id?:Tid? "(" "export" Tname ")" Texportglobaldots_(I) ")" ==
+        "(" "global" id':Tid Texportglobaldots_(I) ")"
+        "(" "export" Tname "(" "global" Tid ")" ")"
+        ----
+        -- if id? = id' \/ id? = eps /\ id' </- I.GLOBALS
+  becomes
+    grammar Texportglobal_(I, J : idctxt)/abbrev : (decl, idctxt)* hint(show Texport_(%)) =
+      | "(" "global" Tid? "(" "export" Tname ")" Texportglobaldots_(I) ")" ==
+        "(" "export" Tname "(" "global" x:Tu32 ")" ")"
+        "(" "global" Tid? Texportglobaldots_(I) ")"
+        ----
+        -- if x = |J.GLOBALS|
+  in 6.4-text.modules.spectec
+    grammar Texportmem_(I)/abbrev : () hint(show Texport_(%)) =
+      | "(" "memory" id?:Tid? "(" "export" Tname ")" Texportmemdots_(I) ")" ==
+        "(" "memory" id':Tid Texportmemdots_(I) ")"
+        "(" "export" Tname "(" "memory" Tid ")" ")"
+        ----
+        -- if id? = id' \/ id? = eps /\ id' </- I.MEMS
+  becomes
+    grammar Texportmem_(I, J : idctxt)/abbrev : (decl, idctxt)* hint(show Texport_(%)) =
+      | "(" "memory" Tid? "(" "export" Tname ")" Texportmemdots_(I) ")" ==
+        "(" "export" Tname "(" "memory" x:Tu32 ")" ")"
+        "(" "memory" Tid? Texportmemdots_(I) ")"
+        ----
+        -- if x = |J.MEMS|
+  in 6.4-text.modules.spectec
+    grammar Texporttable_(I)/abbrev : () hint(show Texport_(%)) =
+      | "(" "table" id?:Tid? "(" "export" Tname ")" Texporttabledots_(I) ")" ==
+        "(" "table" id':Tid Texporttabledots_(I) ")"
+        "(" "export" Tname "(" "table" Tid ")" ")"
+        ----
+        -- if id? = id' \/ id? = eps /\ id' </- I.TABLES
+  becomes
+    grammar Texporttable_(I, J : idctxt)/abbrev : (decl, idctxt)* hint(show Texport_(%)) =
+      | "(" "table" Tid? "(" "export" Tname ")" Texporttabledots_(I) ")" ==
+        "(" "export" Tname "(" "table" x:Tu32 ")" ")"
+        "(" "table" Tid? Texporttabledots_(I) ")"
+        ----
+        -- if x = |J.TABLES|
+  in 6.4-text.modules.spectec
+    grammar Texportfunc_(I)/abbrev : () hint(show Texport_(%)) =
+      | "(" "func" id?:Tid? "(" "export" Tname ")" Texportfuncdots_(I) ")" ==
+        "(" "func" id':Tid Texportfuncdots_(I) ")"
+        "(" "export" Tname "(" "func" Tid ")" ")"
+        ----
+        -- if id? = id' \/ id? = eps /\ id' </- I.FUNCS
+  becomes
+    grammar Texportfunc_(I, J : idctxt)/abbrev : (decl, idctxt)* hint(show Texport_(%)) =
+      | "(" "func" Tid? "(" "export" Tname ")" Texportfuncdots_(I) ")" ==
+        "(" "export" Tname "(" "func" x:Tu32 ")" ")"
+        "(" "func" Tid? Texportfuncdots_(I) ")"
+        ----
+        -- if x = |J.FUNCS|
+  in 6.4-text.modules.spectec
+    grammar Tdatamem_(I)/abbrev : () hint(show Tmem_(%)) =
+      | "(" "memory" id?:Tid? at?:Taddrtype? "(" "data" b*:Tdatastring ")" ")" ==
+        "(" "memory" id':Tid at?:Taddrtype? n:Tu64 n:Tu64 ")"
+        "(" "data" "(" "memory" id':Tid ")" "(" at':Taddrtype ".const" "0" ")" Tdatastring ")"
+        ----
+        -- if id? = id' \/ id? = eps /\ id' </- I.MEMS
+        -- if at? = at' \/ at? = eps /\ at' = I32
+        -- if n = $ceilz($(|b*| / 64*$Ki))
+  becomes
+    grammar Tdatamem_(I, J : idctxt)/abbrev : (decl, idctxt)* hint(show Tmem_(%)) =
+      | "(" "memory" Tid? at:Taddrtype "(" "data" b*:Tdatastring ")" ")" ==
+        "(" "memory" Tid? at:Taddrtype n:Tu64 n:Tu64 ")"
+        "(" "data" "(" "memory" x:Tu32 ")" "(" "i32.const" "0" ")" Tdatastring ")"
+        ----
+        -- if x = |J.MEMS|
+        -- if at = I32
+        -- if n = $ceilz($(|b*| / (64*$Ki)))
+      | "(" "memory" Tid? at:Taddrtype "(" "data" b*:Tdatastring ")" ")" ==
+        "(" "memory" Tid? at:Taddrtype n:Tu64 n:Tu64 ")"
+        "(" "data" "(" "memory" x:Tu32 ")" "(" "i64.const" "0" ")" Tdatastring ")"
+        ----
+        -- if x = |J.MEMS|
+        -- if at = I64
+        -- if n = $ceilz($(|b*| / (64*$Ki)))
+  in 6.4-text.modules.spectec
+    grammar Telemtable_(I)/abbrev : () hint(show Ttable_(%)) =
+      | "(" "table" id?:Tid? at?:Taddrtype? Treftype_(I) "(" "elem" (rt,e*):Telemlist_(I) ")" ")" ==
+        "(" "table" id':Tid at?:Taddrtype? n:Tu64 n:Tu64 Treftype_(I) ")"
+        "(" "elem" "(" "table" id':Tid ")" "(" at':Taddrtype ".const" "0" ")" Telemlist_(I) ")"
+        ----
+        -- if id? = id' \/ id? = eps /\ id' </- I.TABLES
+        -- if at? = at' \/ at? = eps /\ at' = I32
+        -- if n = |e*|
+  becomes
+    grammar Telemtable_(I, J : idctxt)/abbrev : (decl, idctxt)* hint(show Ttable_(%)) =
+      | "(" "table" Tid? at:Taddrtype Treftype_(I) "(" "elem" e*:Tlist(Telemexpr_(I)) ")" ")" ==
+        "(" "table" Tid? at:Taddrtype n:Tu64 n:Tu64 Treftype_(I) ")"
+        "(" "elem" "(" "table" x:Tu32 ")" "(" "i32.const" "0" ")" Treftype_(I) Tlist(Telemexpr_(I)) ")"
+        ----
+        -- if x = |J.TABLES|
+        -- if at = I32
+        -- if n = |e*|
+      | "(" "table" Tid? at:Taddrtype Treftype_(I) "(" "elem" e*:Tlist(Telemexpr_(I)) ")" ")" ==
+        "(" "table" Tid? at:Taddrtype n:Tu64 n:Tu64 Treftype_(I) ")"
+        "(" "elem" "(" "table" x:Tu32 ")" "(" "i64.const" "0" ")" Treftype_(I) Tlist(Telemexpr_(I)) ")"
+        ----
+        -- if x = |J.TABLES|
+        -- if at = I64
+        -- if n = |e*|
+      | "(" "table" Tid? at:Taddrtype Treftype_(I) "(" "elem" y*:Tfuncidx_(I)+ ")" ")" ==
+        "(" "table" Tid? at:Taddrtype n:Tu64 n:Tu64 Treftype_(I) ")"
+        "(" "elem" "(" "table" x:Tu32 ")" "(" "i32.const" "0" ")" "func" Tfuncidx_(I)+ ")"
+        ----
+        -- if x = |J.TABLES|
+        -- if at = I32
+        -- if n = |y*|
+      | "(" "table" Tid? at:Taddrtype Treftype_(I) "(" "elem" y*:Tfuncidx_(I)+ ")" ")" ==
+        "(" "table" Tid? at:Taddrtype n:Tu64 n:Tu64 Treftype_(I) ")"
+        "(" "elem" "(" "table" x:Tu32 ")" "(" "i64.const" "0" ")" "func" Tfuncidx_(I)+ ")"
+        ----
+        -- if x = |J.TABLES|
+        -- if at = I64
+        -- if n = |y*|
+  in 6.4-text.modules.spectec
+      | "(" "module" Tid? (decl,I)*:Tdecl_(I')* ")" =>
+  becomes
+      | "(" "module" Tid? (decl,I)*:Tdecldots_(I', {}) ")" =>
+  in 6.4-text.modules.spectec
+      ... | Tdecl_(I)* == "(" "module" Tdecl_(I)* ")"
+  becomes
+      ... | Tdecldots_(I, {}) == "(" "module" Tdecldots_(I, {}) ")"
+  in 6.4-text.modules.spectec
+    grammar Tdecldots_(I) : (decl, idctxt)* hint(show $dots) = Tdecl_(I)*
+  becomes
+    grammar Tdecldots_(I, J : idctxt) : (decl, idctxt)* hint(show $dots) =
+      | eps => eps
+      | (decl_1,I_1):Tdecl_(I) (decl_2,I_2)*:Tdecldots_(I, J ++ I_1) => (decl_1,I_1) (decl_2,I_2)*
+      | (decl_1,I_1)*:Texporttag_(I, J) (decl_2,I_2)*:Tdecldots_(I, J ++ $concat_idctxt(I_1*)) => (decl_1,I_1)* (decl_2,I_2)*
+      | (decl_1,I_1)*:Texportglobal_(I, J) (decl_2,I_2)*:Tdecldots_(I, J ++ $concat_idctxt(I_1*)) => (decl_1,I_1)* (decl_2,I_2)*
+      | (decl_1,I_1)*:Texportmem_(I, J) (decl_2,I_2)*:Tdecldots_(I, J ++ $concat_idctxt(I_1*)) => (decl_1,I_1)* (decl_2,I_2)*
+      | (decl_1,I_1)*:Texporttable_(I, J) (decl_2,I_2)*:Tdecldots_(I, J ++ $concat_idctxt(I_1*)) => (decl_1,I_1)* (decl_2,I_2)*
+      | (decl_1,I_1)*:Texportfunc_(I, J) (decl_2,I_2)*:Tdecldots_(I, J ++ $concat_idctxt(I_1*)) => (decl_1,I_1)* (decl_2,I_2)*
+      | (decl_1,I_1)*:Tdatamem_(I, J) (decl_2,I_2)*:Tdecldots_(I, J ++ $concat_idctxt(I_1*)) => (decl_1,I_1)* (decl_2,I_2)*
+      | (decl_1,I_1)*:Telemtable_(I, J) (decl_2,I_2)*:Tdecldots_(I, J ++ $concat_idctxt(I_1*)) => (decl_1,I_1)* (decl_2,I_2)*

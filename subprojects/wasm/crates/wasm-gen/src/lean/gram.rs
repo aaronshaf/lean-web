@@ -840,7 +840,7 @@ fn inductive(lang: &Lang, g: &Gram) -> Result<(String, Vec<String>)> {
             many += &b.finish(&con, of(&left)).text();
         } else {
             let of = |f: &str, s: &str| app(f, &[args.clone(), vec![s.to_string()], value.clone()].concat());
-            b.premise(of(&expansion(&g.id.it).unwrap_or(name.clone()), &right));
+            b.premise(of(&expansion(&g.id.it).map_or(name.clone(), |x| format!("Spec.{x}")), &right));
             out += &b.finish(&con, of(&name, &left)).text();
         }
     }
@@ -866,11 +866,18 @@ fn inductive(lang: &Lang, g: &Gram) -> Result<(String, Vec<String>)> {
     Ok((out, alternatives))
 }
 
-/// The grammar that derives what the abbreviations of this one stand for, if it is another one. "The set of all phrases defined by the
-/// following abbreviations recursively forms the auxiliary syntactic class `foldedinstr`. Such a folded instruction can appear anywhere
-/// a regular instruction can" (`text/instructions.rst`): each stands for a sequence of instructions.
-pub fn expansion(x: &Name) -> Option<String> {
-    (**x == *"Tfoldedinstr_").then(|| "Spec.Tinstrs_".to_string())
+/// The grammar that derives what the abbreviations of this one stand for, if it is another one.
+pub fn expansion(x: &str) -> Option<&'static str> {
+    match x {
+        // "The set of all phrases defined by the following abbreviations recursively forms the auxiliary syntactic class `foldedinstr`.
+        // Such a folded instruction can appear anywhere a regular instruction can" (`text/instructions.rst`): each stands for a
+        // sequence of instructions.
+        "Tfoldedinstr_" => Some("Tinstrs_"),
+        // A declaration with an export, data or elements in it stands for several, by the correction `wasm-inline-declarations`.
+        "Texporttag_" | "Texportglobal_" | "Texportmem_" | "Texporttable_" | "Texportfunc_" | "Tdatamem_"
+        | "Telemtable_" => Some("Tdecldots_"),
+        _ => None,
+    }
 }
 
 /// A name for an equation, from the first word on its left side.

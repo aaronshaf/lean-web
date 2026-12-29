@@ -466,3 +466,30 @@ The reference is the source of the core specification in SpecTec, at the commit 
 - **Who does so**: `labels.wast` of the core suite, the reference interpreter and SpiderMonkey 162.0.2.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
 - **Tests**: `Wasm.Test.Corrections.if_has_its_label`; `corrections_have_a_page_and_an_entry`.
+
+### Whether the imports come first has one answer (`6.4-text.modules.spectec`, lines 314 to 319)
+
+- **The reference**: `$ordered` is true and false of two imports, and true of an import, a function and an import.
+- **Here** ([wasm-imports-first](docs/spec-issues/wasm-imports-first.md)): it is true exactly where no import follows a tag, a global, a memory, a table or a function.
+- **Why**: that is what the document says it checks.
+- **Who does so**: `imports.wast` of the core suite, the reference interpreter and SpiderMonkey 162.0.2.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.imports_come_first`, for all declarations; `corrections_have_a_page_and_an_entry`.
+
+### An element segment without `func` can have a name (`6.4-text.modules.spectec`, lines 99 to 101)
+
+- **The reference**: this short form is the only one without an optional identifier, so `(elem $e (i32.const 0) $f)` has no derivation.
+- **Here** ([wasm-named-elements](docs/spec-issues/wasm-named-elements.md)): it has one.
+- **Why**: the text before SpecTec has it.
+- **Who does so**: `elem.wast` of the core suite, the reference interpreter and SpiderMonkey 162.0.2.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.short_segments_can_have_names`; `corrections_have_a_page_and_an_entry`.
+
+### Exports, data and elements inside a declaration (`6.4-text.modules.spectec`, lines 167 to 250)
+
+- **The reference**: no grammar of a module leads to `(func (export "a"))`, `(memory (data "a"))` or `(table funcref (elem 0))`, as the source says itself of the exports; and one byte of data would need 16 pages.
+- **Here** ([wasm-inline-declarations](docs/spec-issues/wasm-inline-declarations.md)): such a declaration stands for several, which name what they declare by its index. An export comes before what it exports.
+- **Why**: the document has them, and most modules that people write.
+- **Who does so**: The core suite, the reference interpreter and SpiderMonkey 162.0.2, whose order of exports this is.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.functions_can_be_exported` and the same for the other four kinds, `memories_can_have_data`, `tables_can_have_elements`, `tables_can_have_functions`, `modules_can_have_inline_declarations`; `corrections_have_a_page_and_an_entry`.
