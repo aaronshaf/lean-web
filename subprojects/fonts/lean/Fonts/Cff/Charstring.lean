@@ -75,7 +75,7 @@ structure Env where
   /-- The numbers that `random` gives, one after the other. -/
   random : Nat → Fraction := pseudoRandom 0
   /-- CFF2: the scalar of each region that `vsindex` picks, for the instance that is drawn. -/
-  scalars : Nat → Read (Array Rat) := fun _ => throw "a blend without variations"
+  scalars : Nat → Read (Array Rat)
   /-- How long a number can get, and how many bytes all masks can have. -/
   mostBits : Nat := mostBits
   mostMasks : Nat := 1000000
@@ -246,10 +246,9 @@ inductive Next where
 def bias (count : Nat) : Int :=
   if count < 1240 then 107 else if count < 33900 then 1131 else 32768
 
-/-- The subroutine that a number means. "Calling an undefined subr (gsubr) has undefined results." -/
-def subroutine (env : Env) (subrs : Index) (n : Int) : Read Bytes := do
-  -- Appendix B
-  if subrs.count > 65536 ∧ !env.cff2 then throw "too many subroutines"
+/-- The subroutine that a number means. "Calling an undefined subr (gsubr) has undefined results." Appendix B allows 65,536 of them,
+and no INDEX of `CFF ` can have more. -/
+def subroutine (subrs : Index) (n : Int) : Read Bytes := do
   let k := n + bias subrs.count
   if k < 0 then throw "no subroutine with this number"
   subrs.get k.toNat
@@ -406,8 +405,8 @@ def step (env : Env) (b : Bytes) (offset : Nat) (s : State) : Read Next := do
     let isHorizontal := b0 = 27 ∨ b0 = 31
     return .go 0 (if b0 ≤ 27 then alongCurves s isHorizontal a else turningCurves s isHorizontal a)
   -- subroutines (§4.7)
-  | 10 => do let (n, s) ← s.popInt; return .call (← subroutine env env.localSubrs n) 0 s
-  | 29 => do let (n, s) ← s.popInt; return .call (← subroutine env env.globalSubrs n) 0 s
+  | 10 => do let (n, s) ← s.popInt; return .call (← subroutine env.localSubrs n) 0 s
+  | 29 => do let (n, s) ← s.popInt; return .call (← subroutine env.globalSubrs n) 0 s
   | 12 =>
     let operator ← b.u8 (offset + 1)
     if 34 ≤ operator ∧ operator ≤ 37 then return .go 1 (← flex env s operator)
@@ -567,8 +566,8 @@ def outlineOf (device? : Option FontMatrix) (steps : Array Step) : Outline Rat :
     | _ => pure ()
   return pen.close.outline
 
-/-- The exact outline of a glyph in units of the font, `unitsPerEm` to an em. `size?` are the pixels of an em, across and
-up, for what depends on them. -/
+/-- The exact outline of a glyph in units of the font, `unitsPerEm` to an em, which `head` never says is 0. `size?` are the pixels of
+an em, across and up, for what depends on them. -/
 def exactOutline (t : Table) (unitsPerEm glyph mostOperators : Nat) (size? : Option (Rat × Rat) := none)
     (random? : Option (Nat → Fraction) := none) (mostBits : Nat := mostBits) : Read (Outline Rat) := do
   -- a path is filled when PaintType is 0, the default
@@ -580,7 +579,6 @@ def exactOutline (t : Table) (unitsPerEm glyph mostOperators : Nat) (size? : Opt
   let device? ← match size? with
     | none => pure none
     | some (width, height) =>
-      if unitsPerEm = 0 then throw "a font without units"
       let toPixels : FontMatrix := ⟨width / unitsPerEm, 0, 0, height / unitsPerEm, 0, 0⟩
       pure (some (toPixels.after (matrix?.getD ⟨1, 0, 0, 1, 0, 0⟩)))
   let o := g.parts.foldl (fun o steps => o.append (outlineOf device? steps)) {}

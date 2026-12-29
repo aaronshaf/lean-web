@@ -14,7 +14,7 @@ open Fonts.FileTest Fonts.Cff.Test
 def runs (charString : List UInt8) (globals locals : List (List UInt8) := []) : Read State := do
   let (globalSubrs, _) ← Index.read false (window (index globals)) 0
   let (localSubrs, _) ← Index.read false (window (index locals)) 0
-  run { cff2 := false, globalSubrs, localSubrs } 1000 [] (window charString) 0 { x := 0, y := 0, widthDone := false }
+  run { cff2 := false, globalSubrs, localSubrs, scalars := scalars none #[] } 1000 [] (window charString) 0 { x := 0, y := 0, widthDone := false }
 
 /-- What an operator draws from (0, 0) on, with these numbers before it. -/
 def path (numbers : List Int) (operator : List UInt8) : Option (List Step) :=
@@ -217,8 +217,12 @@ theorem formats_of_fdselect :
     (∀ isCff2, read isCff2 [0, 1, 1, 1, 0] = two ∧
       read isCff2 ([3] ++ words [2, 0] ++ [1] ++ words [3] ++ [0] ++ words [4]) = two) ∧
     read true ([4] ++ long 2 ++ long 0 ++ words [1] ++ long 3 ++ words [0] ++ long 4) = two ∧
-    read false ([4] ++ long 2 ++ long 0 ++ words [1] ++ long 3 ++ words [0] ++ long 4) = List.replicate 4 none ∧
-    read true [5] = List.replicate 4 none := by
+    let unknown := some (Fault.broken "an unknown format of FDSelect")
+    fault (FontSelect.read false (window ([4] ++ long 2 ++ long 0 ++ words [1] ++ long 3 ++ words [0] ++ long 4)) 0 4) = unknown ∧
+    fault (FontSelect.read true (window [5]) 0 4) = unknown ∧
+    -- no ranges for no glyphs
+    fault (FontSelect.read true (window ([3] ++ words [0, 0])) 0 0) = none ∧
+    fault (FontSelect.read true (window ([3] ++ words [0, 0])) 0 0 >>= (·.get 0)) = some (.broken "an index beyond the end of an array") := by
   decide +kernel
 
 end Fonts.Cff.OperatorTest

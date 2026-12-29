@@ -397,6 +397,33 @@ theorem variations_without_axes :
 
 /-! ## What is refused, and why -/
 
+/-- spec 064 FR1, FR10: what is wrong with `loca`, and which glyphs a font has. One of bitmaps alone has empty ones. -/
+theorem faults_of_locations :
+    let get (others : List (String × List UInt8)) (glyph : Nat) := get (font [triangle, triangle] others) glyph
+    -- the format of `loca`, which is the last number of `head` but one
+    let head (format : Int) := ("head", (headTable 1000 100).take 50 ++ words [format, 0])
+    let all := some [(0, 0), (10, 0), (0, 20)]
+    points (get [head 0] 1) = all ∧ points (get [head 1, ("loca", long 0 ++ long 20 ++ long 40)] 1) = all ∧
+    fault (get [head 2] 1) = some (.broken "an unknown format of loca") ∧
+    fault (get [("loca", words [0, 20, 10])] 1) = some (.broken "the locations of glyphs are not in order") ∧
+    fault (get [] 2) = some (.broken "an index beyond the end of an array") ∧
+    let drawn (tables : List (String × List UInt8)) (glyph : Nat) := do
+      (← Font.ofFile (fontFile 0x00010000 (("maxp", words [0, 0x5000, 2]) :: tables))).outline #[] glyph
+    fault (drawn [("glyf", triangle)] 0) = some (.broken "no table loca") ∧
+    points (drawn [("CBDT", [])] 1) = some [] ∧ fault (drawn [("CBDT", [])] 2) = some (.broken "no glyph with this number") ∧
+    fault (drawn [] 1) = some (.broken "a font without outlines and bitmaps") := by
+  decide +kernel
+
+/-- spec 064 FR1, FR3, FR10: an unknown version of `gvar` is a fault of all glyphs, and what is wrong with the variations of one glyph is
+a fault of that glyph alone, and not at the default. -/
+theorem faults_of_gvar :
+    let get (major : Int) (offsets : List Int) (glyph : Nat) (coordinate : Int) := fault <| get (font [triangle, triangle, triangle]
+      [("fvar", axes 1), ("gvar", words ([major, 0, 1, 0, 0, 28, 3, 0, 0, 28] ++ offsets))]) glyph #[coordinate]
+    get 1 [0, 0, 0, 0] 1 5 = none ∧ get 2 [0, 0, 0, 0] 1 5 = some (.broken "an unknown version of gvar") ∧
+    get 1 [0, 1, 0, 0] 1 5 = some (.broken "the offsets of gvar are not in order") ∧ get 1 [0, 1, 0, 0] 1 0 = none ∧
+    get 1 [0, 1, 0, 0] 2 5 = none := by
+  decide +kernel
+
 /-- spec 064 FR10: a glyph inside of itself is refused, and the limits on work and on nesting are named and can be set. -/
 theorem faults_of_composites :
     let inside := font [triangle, composite [(offsets, 2, [0, 0])], composite [(offsets, 1, [0, 0])]]

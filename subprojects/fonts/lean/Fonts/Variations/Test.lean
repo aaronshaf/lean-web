@@ -217,6 +217,28 @@ theorem values_of_an_instance :
     fault (delta ([1, 0, 0, 6, 1, 20] ++ xhgt ++ [0, 0]) "xhgt" 0) = some (.broken "the values of MVAR are too short") := by
   decide +kernel
 
+/-- spec 064 FR1, FR10: a table about variations with a major version or a format that is not known is a fault, and version 2 of `avar`
+is not written yet. The axes of `fvar` can have more fields than the ones that are known, and no fewer. -/
+theorem versions_of_variations :
+    let read (tables : List (String × List UInt8)) : Option Fault := fault do
+      let f ← Font.ofFile (fontFile 0x00010000 tables)
+      let _ ← f.variationSpace?; let _ ← f.avar?; let _ ← f.hvar?; let _ ← f.vvar?; let _ ← f.mvar?
+    let one (tag : String) (table : List Int) := read [("fvar", axes 1), (tag, words table)]
+    -- a store with a list of regions for one axis, and no parts
+    let store (format : Int) : List Int := [format, 0, 8, 0, 1, 0]
+    (∀ major ∈ [1, 2],
+      let is (tag : String) := if major = 1 then none else some (Fault.broken s!"an unknown version of {tag}")
+      one "HVAR" ([major, 0, 0, 20, 0, 0, 0, 0, 0, 0] ++ store 1) = is "HVAR" ∧
+      one "VVAR" ([major, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0] ++ store 1) = is "VVAR" ∧
+      one "MVAR" ([major, 0, 0, 8, 1, 20, 0x6861, 0x7363, 0, 0] ++ store 1) = is "MVAR") ∧
+    one "HVAR" ([1, 0, 0, 20, 0, 0, 0, 0, 0, 0] ++ store 2) = some (.broken "an unknown format of an item variation store") ∧
+    one "avar" [1, 0, 0, 1, 0] = none ∧ one "avar" [3, 0, 0, 1, 0] = some (.broken "an unknown version of avar") ∧
+    one "avar" [2, 0, 0, 1, 0] = some (.unsupported "version 2 of avar (boring-expansion-spec, avar2.md)") ∧
+    -- axes of 22, 20 and 18 bytes
+    let sized (size : Int) := read [("fvar", words [1, 0, 16, 2, 1, size, 0, 8] ++ List.replicate 22 0)]
+    sized 22 = none ∧ sized 20 = none ∧ sized 18 = some (.broken "the axes of fvar are too short") := by
+  decide +kernel
+
 /-- What is said of a table for another number of axes. -/
 def otherAxes : Fault := .broken "a table for another number of axes than fvar has"
 

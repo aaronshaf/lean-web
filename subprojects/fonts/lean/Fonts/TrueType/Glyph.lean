@@ -116,14 +116,15 @@ structure GlyphDescription where
 /-! ## Simple glyphs -/
 
 /-- The flags of `n` points from an offset, and the offset after them. A flag can stand for up to 256 points. -/
-def readFlags (b : Bytes) (n : Nat) (offset : Nat) : Read (Array Nat × Nat) := go n #[] offset
+def readFlags (b : Bytes) (n : Nat) (offset : Nat) : Read (Array Nat × Nat) := do
+  let (flags, offset) ← go n #[] offset
+  if flags.size = n then return (flags, offset) else throw "flags for more points than there are"
 where
+  -- each step has a flag for one point at least, so there are `n` after `n` steps
   go : Nat → Array Nat → Nat → Read (Array Nat × Nat)
-    | 0, flags, offset =>
-      if flags.size = n then .ok (flags, offset) else throw "flags for more points than there are"
+    | 0, flags, offset => .ok (flags, offset)
     | fuel + 1, flags, offset =>
-      if flags.size = n then .ok (flags, offset)
-      else if flags.size > n then throw "flags for more points than there are"
+      if flags.size ≥ n then .ok (flags, offset)
       else do
         let flag ← b.u8 offset
         if flag &&& 0x08 ≠ 0 then  -- REPEAT_FLAG
@@ -194,11 +195,11 @@ def readComponent (b : Bytes) (offset : Nat) : Read (Component × Nat) := do
   else return (c, offset)
 
 /-- The components from an offset, as long as MORE_COMPONENTS is set, and the offset after them. A component takes 6
-bytes or more, so `b.size` of them do not fit. -/
+bytes or more, so what comes after `b.size` of them is beyond the end. -/
 def readComponents (b : Bytes) (offset : Nat) : Read (Array Component × Nat) := go b.size #[] offset
 where
   go : Nat → Array Component → Nat → Read (Array Component × Nat)
-    | 0, _, _ => throw "components without an end"
+    | 0, _, _ => Bytes.beyond
     | fuel + 1, components, offset => do
       let (c, offset) ← readComponent b offset
       if c.has 0x0020 then go fuel (components.push c) offset else return (components.push c, offset)

@@ -293,9 +293,8 @@ def get (s : FontSelect) (glyph : Nat) : Read Nat :=
   match s with
   | one => .ok 0
   | each fonts => fonts.get glyph
-  | ranges count range => do
-    if count = 0 ∨ glyph < (← range 0).1 then throw "a glyph without a Font DICT"
-    search range glyph count 0
+  -- the first range starts with glyph 0; without any there are no glyphs, and reading the first one is a fault
+  | ranges count range => search range glyph count 0
 
 end FontSelect
 
@@ -526,8 +525,7 @@ namespace Table
 
 /-- The Private DICT that a Top DICT or a Font DICT points to, with its subroutines, whose offset is from the start of
 the Private DICT. `scalars` are those of `blend`, by `vsindex`. -/
-def readFont (b : Bytes) (cff2 : Bool) (dict : Dict)
-    (scalars : Nat → Read (Array Rat) := fun _ => throw "a blend without variations") (mostBits : Nat := Fonts.mostBits) :
+def readFont (b : Bytes) (cff2 : Bool) (dict : Dict) (scalars : Nat → Read (Array Rat)) (mostBits : Nat := Fonts.mostBits) :
     Read FontDict := do
   -- "The Private operator" has a size and an offset. Without glyphs a font needs none; CFF2 requires it.
   let some place ← dict.naturals? 18

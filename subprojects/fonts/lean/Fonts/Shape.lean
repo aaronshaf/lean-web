@@ -37,7 +37,7 @@ structure Shape (α : Type) where
   size : Nat
   read : Bytes → Nat → Read α
 
-instance {α : Type} : Inhabited (Shape α) := ⟨0, fun _ _ => throw "no shape"⟩
+instance {α : Type} : Inhabited (Shape α) := ⟨0, fun _ _ => Bytes.beyond⟩
 
 @[inline] def uint8 : Shape Nat := ⟨1, Bytes.u8⟩
 @[inline] def int8 : Shape Int := ⟨1, Bytes.i8⟩

@@ -113,6 +113,17 @@ theorem versions_that_are_refused :
     fault (numbers (versioned 0x00010000 [1, 0] [1, 0] [1, 0] [1, 0] 0)) = some (.broken "a font without units for its em") := by
   decide +kernel
 
+/-- spec 064 FR10: what lies beyond the end of some bytes or of an array is a fault, and never a zero. -/
+theorem reads_beyond_the_end :
+    let b := window [1, 2, 3]
+    (b.u16 1).toOption = some 0x0203 ∧ fault (b.u16 2) = some (.broken "a read beyond the end") ∧
+    ((b.sub 1 2).toOption.map (·.size)) = some 2 ∧ fault (b.sub 1 3) = some (.broken "a part reaches beyond the end") ∧
+    ((b.drop 3).toOption.map (·.size)) = some 0 ∧ fault (b.drop 4) = some (.broken "an offset points beyond the end") ∧
+    fault (Elems.of uint8 b 1 3) = some (.broken "an array reaches beyond the end") ∧
+    (Elems.of uint8 b 1 2 >>= (·.get 1)).toOption = some 3 ∧
+    fault (Elems.of uint8 b 1 2 >>= (·.get 2)) = some (.broken "an index beyond the end of an array") := by
+  decide +kernel
+
 /-! ## Metrics -/
 
 /-- spec 064 FR1, FR14: each version of `OS/2` has the fields of the one before it and some more, and one of version 0 can end

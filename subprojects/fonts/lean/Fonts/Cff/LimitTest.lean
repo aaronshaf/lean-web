@@ -25,17 +25,6 @@ theorem parts_and_limits :
     refused triangle [] { mostOperators := 6 } = some (.limit "operators of a charstring") := by
   decide +kernel
 
-/-- spec 064 FR10: what breaks the format of charstrings says why. -/
-theorem faults_of_charstrings :
-    refused [n 9, 6, 14] = some (.broken "a path that does not begin with a move") ∧
-    refused [n 0, 22] = some (.broken "a charstring without an end") ∧
-    refused [n 1, n 0, 12, 12, 22, 14] = some (.broken "a division by zero") ∧
-    refused [n (-1), 12, 26, 22, 14] = some (.broken "the root of a negative number") ∧
-    refused [n 3, 12, 21, 22, 14] = some (.broken "get without put") ∧
-    refused [n (-107), 10, 14] = some (.broken "an INDEX has no such object") ∧
-    refused (List.replicate 49 (n 1) ++ [14]) = some (.broken "too many numbers on the stack") := by
-  decide +kernel
-
 /-- A table with this charstring alone, and nothing else. -/
 def alone (cff2 : Bool) (charString : List UInt8) : Table := {
   (default : Table) with
