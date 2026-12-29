@@ -35,12 +35,12 @@ const DEFLATE_AND_BROTLI: [Erratum; 3] = [
         says: Ok(b"aaaa"),
     },
     // RFC 7932 §9.3: the first block of distances has one, and the second copy has an implicit distance. That reads no block
-    // switch, though the count is zero.
+    // switch, though the count is zero; the third copy does.
     Erratum {
         name: "6977",
         format: Format::Brotli,
-        stream: "8201808802004087898d91495110802022d8fb07",
-        says: Ok(b"abcdabcddbcdd"),
+        stream: "6201808802004087898d91495100002400d80d",
+        says: Ok(b"abcdabcdabcd"),
     },
 ];
 

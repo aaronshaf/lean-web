@@ -30,6 +30,7 @@ theorem steady_readSimple (a : Alphabet) : (readSimple a).Steady := by
 
 theorem steady_readCodeLengthLength : readCodeLengthLength.Steady := by
   unfold readCodeLengthLength
+  have := codeLengthLengths.steady_read (ε := Error)
   steady
 
 theorem steady_readCodeLengthLengths (order : List Nat) (used : Nat) (lengths : List Nat) :
@@ -75,7 +76,8 @@ theorem steady_readCodes (a : Alphabet) (count : Nat) (read : Array Code) : (rea
   | succ count ih => exact steady_bind (steady_readCode a) fun _ => ih _
 
 theorem steady_readWindow (rules : Rules) : (readWindow rules).Steady := by
-  unfold readWindow
+  unfold readWindow ofWindowBits
+  have := windowBits.steady_read (ε := Error)
   steady
 
 theorem steady_readLength (count bits least : Nat) (e : Error) : (readLength count bits least e).Steady := by
@@ -89,6 +91,7 @@ theorem steady_readKind : readKind.Steady := by
 
 theorem steady_readCount : readCount.Steady := by
   unfold readCount
+  have := countRows.steady_read (ε := Error)
   steady
 
 theorem steady_readBlockCount (code : Code) : (readBlockCount code).Steady := by
@@ -104,7 +107,7 @@ theorem steady_readTypes : readTypes.Steady := by
     | exact steady_readCode _
     | exact steady_readBlockCount _
 
-theorem Types.steady_next (t : Types) (b : Block) : (t.next b).Steady := by
+theorem Types.steady_next (rules : Rules) (t : Types) (b : Block) : (t.next rules b).Steady := by
   unfold next switch
   steady
   all_goals first
@@ -124,11 +127,16 @@ theorem steady_readMapValues (code : Code) (runs left zeros : Nat) (read : List 
       steady
       all_goals exact ih _ _
 
-theorem steady_readContextMap (size : Nat) : (readContextMap size).Steady := by
+theorem steady_readRuns : readRuns.Steady := by
+  unfold readRuns
+  steady
+
+theorem steady_readContextMap (rules : Rules) (size : Nat) : (readContextMap rules size).Steady := by
   unfold readContextMap
   steady
   all_goals first
     | exact steady_readCount
+    | exact steady_readRuns
     | exact steady_readCode _
     | exact steady_readMapValues _ _ _ _ _
 
@@ -137,13 +145,13 @@ theorem steady_readModes (count : Nat) (read : Array Nat) : (readModes count rea
   | zero => exact steady_pure _
   | succ count ih => exact steady_bind (steady_number _) fun _ => ih _
 
-theorem steady_readCodesOf (w : Window) (literalTypes commandTypes distanceTypes : Types) :
-    (readCodesOf w literalTypes commandTypes distanceTypes).Steady := by
+theorem steady_readCodesOf (rules : Rules) (w : Window) (literalTypes commandTypes distanceTypes : Types) :
+    (readCodesOf rules w literalTypes commandTypes distanceTypes).Steady := by
   unfold readCodesOf
   steady
   all_goals first
     | exact steady_readModes _ _
-    | exact steady_readContextMap _
+    | exact steady_readContextMap _ _
     | exact steady_readCodes _ _ _
 
 theorem MetaBlock.steady_insert (m : MetaBlock) (literals length : Nat) (d : Option Nat) :
@@ -151,27 +159,27 @@ theorem MetaBlock.steady_insert (m : MetaBlock) (literals length : Nat) (d : Opt
   unfold insert
   steady
 
-theorem steady_command (m : MetaBlock) : (command m).Steady := by
+theorem steady_command (rules : Rules) (m : MetaBlock) : (command rules m).Steady := by
   unfold command
   steady
   all_goals first
     | exact MetaBlock.steady_insert _ _ _ _
-    | exact Types.steady_next _ _
+    | exact Types.steady_next _ _ _
     | exact Full.steady_read _
 
-theorem steady_literal (m : MetaBlock) (more length : Nat) (d : Option Nat) (out : ByteArray) :
-    (literal m more length d out).Steady := by
+theorem steady_literal (rules : Rules) (m : MetaBlock) (more length : Nat) (d : Option Nat) (out : ByteArray) :
+    (literal rules m more length d out).Steady := by
   unfold literal
   steady
   all_goals first
-    | exact Types.steady_next _ _
+    | exact Types.steady_next _ _ _
     | exact Full.steady_read _
 
-theorem steady_distance (m : MetaBlock) (length : Nat) : (distance m length).Steady := by
+theorem steady_distance (rules : Rules) (m : MetaBlock) (length : Nat) : (distance rules m length).Steady := by
   unfold distance
   steady
   all_goals first
-    | exact Types.steady_next _ _
+    | exact Types.steady_next _ _ _
     | exact Full.steady_read _
 
 theorem MetaBlock.steady_give (m : MetaBlock) (p : Piece) (isFree : Bool) : (m.give p isFree).Steady := by
@@ -184,23 +192,39 @@ theorem steady_copy (rules : Rules) (known : ByteArray) (m : MetaBlock) (length 
   steady
   all_goals exact MetaBlock.steady_give _ _ _
 
+theorem MetaBlock.steady_finish (rules : Rules) (m : MetaBlock) : (m.finish rules).Steady := by
+  unfold finish
+  steady
+
 theorem steady_next (rules : Rules) (known : ByteArray) (s : State) (out : ByteArray) : (next rules known s out).Steady := by
   cases s <;> unfold next
-  case command => exact steady_command _
-  case literal => exact steady_literal _ _ _ _ _
-  case distance => exact steady_distance _ _
+  case command => exact steady_command _ _
+  case literal => exact steady_literal _ _ _ _ _ _
+  case distance => exact steady_distance _ _ _
+  case whole => exact MetaBlock.steady_finish _ _
   case copy => exact steady_copy _ _ _ _ _ _ _ _
   all_goals steady
   all_goals first
     | exact steady_readWindow _
     | exact steady_readKind
     | exact steady_readTypes
-    | exact steady_readCodesOf _ _ _ _
+    | exact steady_readCodesOf _ _ _ _ _
 
 /-! ## A stream comes to its end -/
 
-theorem eager_readWindow (rules : Rules) : (readWindow rules).Eager :=
-  eager_bind eager_flag fun _ => by steady
+/-- What follows the code of WBITS. -/
+theorem steady_ofWindowBits (rules : Rules) (bits : Option Nat) : (ofWindowBits rules bits).Steady := by
+  unfold ofWindowBits
+  steady
+
+theorem eager_readWindow (rules : Rules) : (readWindow rules).Eager := by
+  have takes : ∃ zero one, windowBits = .node zero one := ⟨_, _, rfl⟩
+  obtain ⟨zero, one, h⟩ := takes
+  unfold readWindow
+  rw [h]
+  intro data pos window pos' h
+  obtain ⟨bits, mid, h1, h2⟩ := bind_ok h
+  exact Nat.lt_of_lt_of_le (Tree.eager_read zero one h1) ((steady_ofWindowBits rules bits).forward h2)
 
 theorem eager_readKind : readKind.Eager :=
   eager_bind eager_flag fun _ => by
@@ -221,6 +245,13 @@ theorem readLength_le {count bits least : Nat} {e : Error} {data : ByteArray} {p
   split at h2 <;> cases h2
   exact number_lt h1
 
+theorem nibbles_le (pattern : Nat) : Gen.Brotli.nibbles[pattern]! ≤ 6 := by
+  by_cases h : pattern < 4
+  · have : ∀ i < 4, Gen.Brotli.nibbles[i]! ≤ 6 := by decide +kernel
+    exact this pattern h
+  · rw [getElem!_neg Gen.Brotli.nibbles pattern h]
+    decide
+
 /-- "Each meta-block decompresses to a sequence of 0 to 16,777,216 (16 MiB) uncompressed bytes" (§2). -/
 theorem readKind_length {data : ByteArray} {pos pos' : Nat} {kind : Kind} (h : readKind data pos = .ok kind pos') :
     match kind with
@@ -233,8 +264,10 @@ theorem readKind_length {data : ByteArray} {pos pos' : Nat} {kind : Kind} (h : r
   · obtain ⟨_, _, _, h⟩ := bind_ok h
     cases h
     trivial
-  · obtain ⟨nibbles, _, hn, h⟩ := bind_ok h
-    have hn := number_lt hn
+  · obtain ⟨pattern, _, _, h⟩ := bind_ok h
+    have hn : Gen.Brotli.nibbles[pattern]! ≤ 6 := nibbles_le pattern
+    dsimp only at h
+    generalize Gen.Brotli.nibbles[pattern]! = nibbles at h hn
     split at h
     · obtain ⟨_, _, _, h⟩ := bind_ok h
       split at h
@@ -270,8 +303,8 @@ theorem MetaBlock.insert_budget {m : MetaBlock} {literals length : Nat} {d : Opt
   split at h <;> cases h
   exact m.inCommand_budget _ _ _
 
-theorem command_budget {m : MetaBlock} {data : ByteArray} {pos pos' : Nat} {p : Piece} {s : State}
-    (h : command m data pos = .ok (.more p s) pos') : s.left = m.left ∧ s.rank ≤ 2 := by
+theorem command_budget {rules : Rules} {m : MetaBlock} {data : ByteArray} {pos pos' : Nat} {p : Piece} {s : State}
+    (h : command rules m data pos = .ok (.more p s) pos') : s.left = m.left ∧ s.rank ≤ 2 := by
   unfold command at h
   obtain ⟨_, _, _, h⟩ := bind_ok h
   obtain ⟨_, _, _, h⟩ := bind_ok h
@@ -281,22 +314,22 @@ theorem command_budget {m : MetaBlock} {data : ByteArray} {pos pos' : Nat} {p : 
   have := MetaBlock.insert_budget h
   exact this
 
-/-- A meta-block ends with its last byte, and what is after it counts for nothing. -/
-theorem MetaBlock.goOn_budget {m : MetaBlock} {s : State} {left rank : Nat} (hr : 0 < rank) (hs : s.left = m.left)
+/-- A meta-block ends with its last byte. -/
+theorem MetaBlock.goOn_budget {m : MetaBlock} {s : State} {left rank : Nat} (hr : 1 < 4 * left + rank) (hs : s.left = m.left)
     (h : m.left ≠ 0 → 4 * m.left + s.rank < 4 * left + rank) :
     4 * (m.goOn s).left + (m.goOn s).rank < 4 * left + rank := by
-  unfold goOn State.after
+  unfold goOn
   split
-  · split <;> (simp only [State.left, State.rank]; omega)
+  · exact hr
   · next hl => rw [hs]; exact h hl
 
 theorem MetaBlock.goOn_inCommand {m : MetaBlock} {before more length : Nat} {d : Option Nat} (h : m.left = before - 1) :
     4 * (m.goOn (m.inCommand more length d)).left + (m.goOn (m.inCommand more length d)).rank < 4 * before + 2 := by
   have hc := m.inCommand_budget more length d
-  exact goOn_budget (by decide) hc.1 fun hl => by omega
+  exact goOn_budget (by omega) hc.1 fun hl => by omega
 
-theorem literal_budget {m : MetaBlock} {more length : Nat} {d : Option Nat} {out data : ByteArray} {pos pos' : Nat} {p : Piece}
-    {s : State} (h : literal m more length d out data pos = .ok (.more p s) pos') :
+theorem literal_budget {rules : Rules} {m : MetaBlock} {more length : Nat} {d : Option Nat} {out data : ByteArray}
+    {pos pos' : Nat} {p : Piece} {s : State} (h : literal rules m more length d out data pos = .ok (.more p s) pos') :
     4 * s.left + s.rank < 4 * m.left + 2 := by
   unfold literal at h
   obtain ⟨_, _, _, h⟩ := bind_ok h
@@ -304,13 +337,13 @@ theorem literal_budget {m : MetaBlock} {more length : Nat} {d : Option Nat} {out
   cases h
   exact MetaBlock.goOn_inCommand rfl
 
-theorem distance_budget {m : MetaBlock} {length : Nat} {data : ByteArray} {pos pos' : Nat} {p : Piece} {s : State}
-    (h : distance m length data pos = .ok (.more p s) pos') :
+theorem distance_budget {rules : Rules} {m : MetaBlock} {length : Nat} {data : ByteArray} {pos pos' : Nat} {p : Piece}
+    {s : State} (h : distance rules m length data pos = .ok (.more p s) pos') :
     s.left = m.left ∧ (s.rank ≤ 1 ∨ s.rank ≤ 4 ∧ pos < pos') := by
   unfold distance at h
   obtain ⟨_, _, h1, h⟩ := bind_ok h
   obtain ⟨_, _, h2, h⟩ := bind_ok h
-  have h1 := (Types.steady_next _ _).forward h1
+  have h1 := (Types.steady_next _ _ _).forward h1
   have h2 := (Full.steady_read _).forward h2
   dsimp only at h
   split at h
@@ -333,12 +366,14 @@ theorem MetaBlock.give_budget {m : MetaBlock} {p : Piece} {isFree : Bool} {data 
   · next hl =>
     split at h <;> cases h
     next hf =>
-    refine goOn_budget (by split <;> decide) rfl fun _ => ?_
-    show 4 * (m.left - p.size) + 3 < _
     cases isFree
-    · simp only [Bool.false_eq_true, ite_false]
+    · refine goOn_budget (by simp only [Bool.false_eq_true, ite_false]; omega) rfl fun _ => ?_
+      show 4 * (m.left - p.size) + 3 < _
+      simp only [Bool.false_eq_true, ite_false]
       omega
     · simp only [Bool.true_and, decide_eq_true_eq] at hf
+      refine goOn_budget (by simp only [ite_true]; omega) rfl fun _ => ?_
+      show 4 * (m.left - p.size) + 3 < _
       simp only [ite_true]
       omega
 
@@ -407,7 +442,7 @@ theorem lawful (rules : Rules) (known : ByteArray) : (format rules known).Lawful
         have h2 := steady_readTypes.forward h2
         have h3 := steady_readTypes.forward h3
         have h4 := steady_readTypes.forward h4
-        have h5 := (steady_readCodesOf _ _ _ _).forward h5
+        have h5 := (steady_readCodesOf _ _ _ _ _).forward h5
         cases h
         exact bit (by omega) (by simp only [State.left, State.rank]; omega)
     | metadata window past isLast length =>
@@ -440,6 +475,12 @@ theorem lawful (rules : Rules) (known : ByteArray) : (format rules known).Lawful
       have := copy_budget h
       simp only [State.rank, State.left] at this ⊢
       omega
+    | whole m =>
+      unfold next MetaBlock.finish at h
+      dsimp only at h
+      split at h <;> cases h
+      unfold State.after
+      split <;> (simp only [State.left, State.rank]; omega)
     | finish =>
       unfold next at h
       obtain ⟨_, _, _, h⟩ := bind_ok h
@@ -459,7 +500,7 @@ theorem State.inside_after (isLast : Bool) (w : Window) (past : Past) : (State.a
 theorem MetaBlock.inside_goOn {m : MetaBlock} {s : State} (h : s.Inside m.header.window) : (m.goOn s).Inside m.header.window := by
   unfold goOn
   split
-  · exact State.inside_after _ _ _
+  · exact ⟨Nat.le_refl _, nofun⟩
   · exact h
 
 theorem MetaBlock.inside_inCommand (m : MetaBlock) (literals length : Nat) (d : Option Nat) :
@@ -468,8 +509,8 @@ theorem MetaBlock.inside_inCommand (m : MetaBlock) (literals length : Nat) (d : 
   · cases d <;> exact ⟨Nat.le_refl _, nofun⟩
   · exact ⟨Nat.le_refl _, nofun⟩
 
-theorem inside_command {m : MetaBlock} {data : ByteArray} {pos pos' : Nat} {p : Piece} {s : State}
-    (h : command m data pos = .ok (.more p s) pos') : s.Inside m.header.window := by
+theorem inside_command {rules : Rules} {m : MetaBlock} {data : ByteArray} {pos pos' : Nat} {p : Piece} {s : State}
+    (h : command rules m data pos = .ok (.more p s) pos') : s.Inside m.header.window := by
   unfold command at h
   obtain ⟨_, _, _, h⟩ := bind_ok h
   obtain ⟨_, _, _, h⟩ := bind_ok h
@@ -480,16 +521,16 @@ theorem inside_command {m : MetaBlock} {data : ByteArray} {pos pos' : Nat} {p : 
   split at h <;> cases h
   exact MetaBlock.inside_inCommand _ _ _ _
 
-theorem inside_literal {m : MetaBlock} {more length : Nat} {d : Option Nat} {out data : ByteArray} {pos pos' : Nat} {p : Piece}
-    {s : State} (h : literal m more length d out data pos = .ok (.more p s) pos') : s.Inside m.header.window := by
+theorem inside_literal {rules : Rules} {m : MetaBlock} {more length : Nat} {d : Option Nat} {out data : ByteArray}
+    {pos pos' : Nat} {p : Piece} {s : State} (h : literal rules m more length d out data pos = .ok (.more p s) pos') : s.Inside m.header.window := by
   unfold literal at h
   obtain ⟨_, _, _, h⟩ := bind_ok h
   obtain ⟨_, _, _, h⟩ := bind_ok h
   cases h
   exact MetaBlock.inside_goOn (MetaBlock.inside_inCommand _ _ _ _)
 
-theorem inside_distance {m : MetaBlock} {length : Nat} {data : ByteArray} {pos pos' : Nat} {p : Piece} {s : State}
-    (h : distance m length data pos = .ok (.more p s) pos') : s.Inside m.header.window := by
+theorem inside_distance {rules : Rules} {m : MetaBlock} {length : Nat} {data : ByteArray} {pos pos' : Nat} {p : Piece}
+    {s : State} (h : distance rules m length data pos = .ok (.more p s) pos') : s.Inside m.header.window := by
   unfold distance at h
   obtain ⟨_, _, _, h⟩ := bind_ok h
   obtain ⟨_, _, _, h⟩ := bind_ok h
@@ -573,6 +614,12 @@ theorem next_window {rules : Rules} {known : ByteArray} {s : State} {out data : 
   | literal m more length d => have := inside_literal h; exact ⟨this.2, fun _ => this.1⟩
   | distance m length => have := inside_distance h; exact ⟨this.2, fun _ => this.1⟩
   | copy m length distance isLast isFree => have := inside_copy h; exact ⟨this.2, fun _ => this.1⟩
+  | whole m =>
+    unfold next MetaBlock.finish at h
+    dsimp only at h
+    split at h <;> cases h
+    have := State.inside_after m.header.isLast m.header.window m.past
+    exact ⟨this.2, fun _ => this.1⟩
   | finish =>
     unfold next at h
     obtain ⟨_, _, _, h⟩ := bind_ok h

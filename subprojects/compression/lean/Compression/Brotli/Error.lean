@@ -16,9 +16,12 @@ inductive Error where
   | metadataLength
   /-- MLEN: "if MNIBBLES is greater than 4, and the last nibble is all zeros, then the stream should be rejected" (§9.2). -/
   | metaBlockLength
-  /-- "0..7 bits: fill bits until the next byte boundary, must be all zeros", before metadata and uncompressed data (§9.2). -/
+  /-- "0..7 bits: fill bits until the next byte boundary, must be all zeros", before metadata, and before uncompressed data "if the
+  ignored bits are not all zeros, the stream should be rejected as invalid" (§9.2). -/
   | padding
-  /-- "with any remaining bits in the last byte of the compressed stream filled with zeros" (§9.2). -/
+  /-- "with any remaining bits in the last byte of the compressed stream filled with zeros (if the fill bits are not zero, then the
+  stream should be rejected as invalid)" (§9.2), and "If the last command of the last non-empty meta-block does not end on a byte
+  boundary, the unused bits in the last byte must be zeros" (§9.3). -/
   | lastPadding
   /-- A symbol of a simple prefix code "is greater than or equal to the alphabet size" (§3.4). -/
   | symbolRange
@@ -27,10 +30,22 @@ inductive Error where
   /-- The code of code lengths: "the sum of (32 >> code length) over all the non-zero code lengths must equal to 32" (§3.5). -/
   | codeLengthSpace
   /-- A complex prefix code: "The sum of (32768 >> code length) over all the non-zero code lengths in the alphabet […] must be
-  equal to 32768", and no repetition may go beyond the alphabet (§3.5). -/
+  equal to 32768", and no repetition may go beyond the alphabet (§3.5). "A complex prefix code must have at least two non-zero code
+  lengths": one alone is half of that sum at most. -/
   | codeSpace
   /-- "If a run length would result in more lengths in total than the size of the context map" (§7.3). -/
   | contextMapRepeat
+  /-- "NTREES must equal the number of different values in the context map; in other words, the different values in the context map
+  must be the [0..NTREES-1] interval" (§7.3). -/
+  | unusedTree
+  /-- "The number of different block types in each block category, denoted by NBLTYPESL, NBLTYPESI, and NBLTYPESD for literals,
+  insert-and-copy lengths, and distances, respectively, is encoded in the meta-block header, and it must equal to the largest block
+  type plus one in that block category. In other words, the set of literal, insert-and-copy length, and distance block types must be
+  [0..NBLTYPESL-1], [0..NBLTYPESI-1], and [0..NBLTYPESD-1], respectively" (§6). -/
+  | unusedBlockType
+  /-- "The subsequent blocks within each block category must have different block types, but we see that block types can be reused
+  later in the meta-block" (§2): a block has the type of the one before it. -/
+  | sameBlockType
   /-- A block ends, and the category has one block type and so no code for another (§6): "set block count, BLEN_i to 16777216"
   (§10) is as many symbols as a meta-block can have bytes. -/
   | blockSwitch
@@ -45,7 +60,8 @@ inductive Error where
   | dictionaryEnd
   /-- "The copy length for a static dictionary reference must be between 4 and 24" (§8). -/
   | wordLength
-  /-- "If transform_id is greater than 120" (§8). -/
+  /-- "If transform_id is greater than 120, or the length is smaller than 4 or greater than 24, then the compressed stream should be
+  rejected as invalid" (§8). The latter is `wordLength`. -/
   | transform
 deriving Repr, DecidableEq
 

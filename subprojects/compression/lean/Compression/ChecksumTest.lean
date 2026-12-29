@@ -16,6 +16,12 @@ theorem checksums :
     Adler32.update (Adler32.of (digits.extract 0 4)) (digits.extract 4 9) = Adler32.of digits := by
   decide +kernel
 
+/-- spec 062 FR18: the code of RFC 7932, appendix C, gives the same, as `Crc32.of_eq_brotli` says of every byte string. -/
+theorem check_values_of_brotli :
+    let digits := "123456789".toUTF8
+    Gen.Brotli.CRC32 digits digits.size = 0xCBF43926 ∧ Gen.Brotli.CRC32 .empty 0 = 0 := by
+  decide +kernel
+
 /-- spec 062 FR18: digests of nothing, of fewer than four bytes, of more than a stripe, and of these in two pieces, as the C code
 that the description refers to gives them. -/
 theorem digests_of_xxh64 :
@@ -43,14 +49,17 @@ def highestFirst (data : ByteArray) : UInt32 :=
 def forgetsTheSecondSum (adler : UInt32) (data : ByteArray) : UInt32 :=
   Adler32.pack (count (Adler32.round data) data.size 0 (adler &&& 0xFFFF, 0))
 
-/-- spec 005 FR13, spec 062 FR18: checksums that do not go on from one piece to the next, and one that is another function,
-which the check values refuse. -/
+/-- What spec 062 FR18 asks of a CRC-32: that it is the function of RFC 7932, appendix C, for every byte string. -/
+def IsThatOfBrotli (of : ByteArray → UInt32) : Prop := ∀ data, Gen.Brotli.CRC32 data data.size = of data
+
+/-- spec 005 FR13, spec 062 FR18: checksums that do not go on from one piece to the next, and one that is another function. -/
 theorem wrong_checksums_are_refused :
     GoesOn Crc32.update ∧ GoesOn Adler32.update ∧ ¬ GoesOn withoutComplements ∧ ¬ GoesOn forgetsTheSecondSum ∧
-    highestFirst "123456789".toUTF8 ^^^ 0xFFFFFFFF ≠ 0xCBF43926 := by
-  refine ⟨Crc32.update_append, Adler32.update_append, fun h => ?_, fun h => ?_, by decide +kernel⟩
+    IsThatOfBrotli Crc32.of ∧ ¬ IsThatOfBrotli fun data => highestFirst data ^^^ 0xFFFFFFFF := by
+  refine ⟨Crc32.update_append, Adler32.update_append, fun h => ?_, fun h => ?_, Crc32.of_eq_brotli, fun h => ?_⟩
   · exact absurd (h 0 ⟨#[1]⟩ ⟨#[2]⟩) (by decide +kernel)
   · exact absurd (h 1 ⟨#[1]⟩ ⟨#[2]⟩) (by decide +kernel)
+  · exact absurd (h "123456789".toUTF8) (by decide +kernel)
 
 /-- What spec 062 FR18 asks of XXH64, whose state is more than its digest. -/
 def StateGoesOn (update : Xxh64.State → ByteArray → Xxh64.State) : Prop :=

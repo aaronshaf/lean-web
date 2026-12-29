@@ -30,13 +30,28 @@ theorem a_copy_of_brotli_may_overlap_itself :
       (.done, "abababab") := by
   decide +kernel
 
+/-- A header for `length` bytes with two block types of one category of symbols, whose first block has one symbol: `distances` says
+that these are the distances, and otherwise they are the commands. The next block has the type that the symbol `next` says and one
+symbol, for which only the extra bits of its count are read, two zeros. Then come the codes of `literals`, `commands` and distances, of
+which there is only "last distance", and of commands one for each block type. -/
+def twoTypes (length : Nat) (distances : Bool) (next : Nat) (literals : List Nat) (commands : List (List Nat)) : List (Nat × Nat) :=
+  let two : List (Nat × Nat) := (1, 4) :: simple 2 [next] ++ simple 5 [0] ++ [(0, 2)]
+  [(0, 1), (1, 1), (0, 1), (0, 2), (length - 1, 16), (0, 1)] ++ (if distances then (0, 1) :: two else two ++ [(0, 1)]) ++
+    [(0, 6), (0, 2), (0, 2)] ++ simple 8 literals ++ (if literals.length = 4 then [(0, 1)] else []) ++
+    commands.flatMap (simple 10) ++ simple 6 [0]
+
 /-- spec 062 FR1: a stream in which erratum 6977 of RFC 7932 matters, which is not verified. There are two types of blocks of
-distances, and the first block has one distance: that of the first copy, 4. The second command, of two bytes, has an implicit
-distance. By the erratum, and by §10, that reads no block switch; by §9.3 as it stands it would, because the count is zero, and
-the stream would be another one. The reference decoder decodes it like this. -/
+distances, and the first block has one distance, the last one: 4. The second command has an implicit distance. By the erratum, and by
+§10, that reads no block switch; by §9.3 as it stands it would, because the count is zero, and the stream would be another one. The
+third command has a distance of the second type. The reference decoder decodes it like this. -/
 theorem erratum_of_brotli :
-    decode ⟨#[0x82, 0x01, 0x80, 0x88, 0x02, 0x00, 0x40, 0x87, 0x89, 0x8D, 0x91, 0x49, 0x51, 0x10, 0x80, 0x20, 0x22, 0xD8, 0xFB,
-      0x07]⟩ = ⟨"abcdabcddbcdd".toUTF8, 20, .done⟩ := by
+    let fields := twoTypes 12 true 1 [97, 98, 99, 100] [[162, 0, 128]] ++
+      -- "abcd" and four bytes from 4 before; two more without a distance; and two after the block switch.
+      [(0, 1), (0, 2), (2, 2), (1, 2), (3, 2)] ++ [(1, 1), (0, 1)] ++ [(3, 2), (0, 2)]
+    ending fields = (.done, "abcdabcdabcd") ∧ ending fields .reference = (.done, "abcdabcdabcd") ∧
+    -- The suite `compression/vectors` has the same stream.
+    stream fields = ⟨#[0x62, 0x01, 0x80, 0x88, 0x02, 0x00, 0x40, 0x87, 0x89, 0x8D, 0x91, 0x49, 0x51, 0x00, 0x00, 0x24, 0x00, 0xD8,
+      0x0D]⟩ := by
   decide +kernel
 
 /-- spec 062 FR10: the first word of the static dictionary, as it is, and with the transformation 5, whose suffix is " the ". -/
@@ -75,8 +90,47 @@ theorem every_error_of_brotli_has_a_stream :
     error (begin 4 ++ simple 8 [0] ++ simple 10 [128] ++ simple 6 [16] ++ [(0, 1)]) = (.error .wordLength, "") ∧
     -- The transformation 121 of the first word of four letters.
     error (begin 4 ++ simple 8 [0] ++ simple 10 [130] ++ simple 6 [45] ++ [(25604, 15)]) = (.error .transform, "") ∧
-    Types.next ⟨1, none⟩ { left := 0 } ⟨#[0]⟩ 0 = .error .blockSwitch := by
+    Types.next .standard ⟨1, none⟩ { left := 0 } ⟨#[0]⟩ 0 = .error .blockSwitch := by
   decide +kernel
+
+/-- A block of one byte with two trees for literals, of which the first one has only "a" and the second one only "b". `map` is the code
+of the context map's values, and the values. -/
+def twoTrees (map : List (Nat × Nat)) : List (Nat × Nat) :=
+  (begin 1).take 8 ++ [(1, 4), (0, 1)] ++ map ++ [(0, 1), (0, 1)] ++ simple 8 [97] ++ simple 8 [98] ++ simple 10 [136] ++ simple 6 [0]
+
+/-- spec 062 FR7, FR13: what a header says and the stream does not use: a block type that no command has (§6), a block of the type
+of the one before it (§2), and a prefix code that is nowhere in the context map (§7.3). By `standard` these streams are none, and the
+reference decoder does not look. -/
+theorem block_types_and_trees_are_all_used :
+    -- The commands of the first type have four literals and copy four bytes; those of the second type have one and copy two.
+    let commands := [[162], [136]]
+    let one := twoTypes 8 false 1 [97] commands
+    let both := twoTypes 11 false 1 [97] commands ++ [(0, 2)]
+    let same := twoTypes 16 false 2 [97] commands ++ [(0, 2)]
+    ending both = (.done, "aaaaaaaaaaa") ∧ ending both .reference = (.done, "aaaaaaaaaaa") ∧
+    ending one = (.error .unusedBlockType, "aaaaaaaa") ∧ ending one .reference = (.done, "aaaaaaaa") ∧
+    ending same = (.error .sameBlockType, "aaaaaaaa") ∧ ending same .reference = (.done, "aaaaaaaaaaaaaaaa") ∧
+    -- The first value of the map is the second tree, and then all of them are the first one.
+    ending (twoTrees (simple 1 [0, 1] ++ [(1, 64)])) = (.done, "b") ∧
+    ending (twoTrees (simple 1 [0])) = (.error .unusedTree, "") ∧ ending (twoTrees (simple 1 [0])) .reference = (.done, "a") := by
+  decide +kernel
+
+/-- Whether the "Trivial Compressor" of the text gives a stream for some bytes that decodes to them, "with a valid brotli stream that is
+not longer than N + (3 * (N >> 16) + 5) bytes" (§11.1). -/
+def isStored (u : ByteArray) : Bool :=
+  let stream := Gen.Brotli.BrotliCompressTrivial u
+  decode stream = ⟨u, stream.size, .done⟩ && stream.size ≤ Gen.Brotli.S u.size
+
+/-- spec 062 FR10: what the code of §11.1 writes for nothing, for some bytes, and for 33, whose number has bits in two of its bytes. -/
+theorem the_trivial_compressor_writes_streams :
+    [ByteArray.empty, "a".toUTF8, "brotli".toUTF8, ⟨Array.replicate 33 7⟩].all isStored = true := by
+  decide +kernel
+
+/-- spec 062 FR10: the same for one meta-block that is full, for a byte more, and for two that are full. The kernel would take long. -/
+def the_trivial_compressor_writes_full_blocks : Bool :=
+  [65535, 65536, 65537, 131072].all fun size => isStored ⟨Array.ofFn (n := size) fun i => (i.val * 7).toUInt8⟩
+
+#guard the_trivial_compressor_writes_full_blocks
 
 /-- spec 062 FR9: an LZ77 dictionary (RFC 9841 §3.2). The copy of four bytes from two before the beginning goes on in the output,
 which the reference decoder refuses. The other stream is a test of google/brotli's, whose dictionary is all of its text. -/

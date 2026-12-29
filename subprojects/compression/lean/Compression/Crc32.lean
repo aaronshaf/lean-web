@@ -1,4 +1,5 @@
 import Compression.Bytes
+import Compression.Gen.Brotli.Code
 import Compression.Gen.Gzip.Crc32
 import Compression.Loops
 
@@ -89,5 +90,44 @@ theorem update_append (crc : UInt32) (a b : ByteArray) : update crc (a ++ b) = u
     count_add, Nat.zero_add,
     count_congr (g := round a) a.size 0 0 _ fun k hk s => by unfold round; rw [Nat.zero_add, getElem!_append_left b hk],
     count_congr (g := round b) b.size a.size 0 _ fun k hk s => by unfold round; rw [Nat.zero_add, getElem!_append_right a hk]]
+
+/-! ## The code of RFC 7932 -/
+
+/-- What one byte does in the code of RFC 7932, appendix C, whose inner loop is that of `make_crc_table`: to the remainder, and to the variable of the inner loop. -/
+def roundOfBrotli (data : ByteArray) (i : Nat) (s : UInt32 × UInt32) : UInt32 × UInt32 :=
+  let c := divide ((s.1 ^^^ data[i]!.toUInt32) &&& 0xFF)
+  (c ^^^ (s.1 >>> 8), c)
+
+theorem table_eq (n : UInt32) : table[(n &&& 0xFF).toNat]! = divide (n &&& 0xFF) := by
+  have all : ∀ k < 256, table[k]! = divide (UInt32.ofNat k) := by decide +kernel
+  have small : (n &&& 0xFF).toNat < 256 := by
+    rw [UInt32.toNat_and]
+    exact Nat.lt_of_le_of_lt Nat.and_le_right (by decide)
+  rw [all _ small, UInt32.ofNat_toNat]
+
+theorem brotli_eq (data : ByteArray) :
+    Gen.Brotli.CRC32 data data.size = (count (roundOfBrotli data) data.size 0 (0xFFFFFFFF, 0)).1 ^^^ 0xFFFFFFFF := by
+  have rounds : (fun (i : Nat) (s : UInt32 × UInt32) => (do
+      let c ← forIn (m := Id) [0:8] ((s.1 ^^^ data[i]!.toUInt32) &&& 0xFF) fun _ (c : UInt32) =>
+        pure (ForInStep.yield (if (c &&& 1) ≠ 0 then (0xEDB88320 : UInt32) ^^^ (c >>> 1) else c >>> 1))
+      pure (ForInStep.yield (c ^^^ (s.1 >>> 8), c)) : Id (ForInStep (UInt32 × UInt32)))) =
+      fun i s => pure (ForInStep.yield (roundOfBrotli data i s)) := by
+    funext i s
+    rw [inner_eq]
+    rfl
+  have loop := congrArg (fun f => forIn (m := Id) [0:data.size] ((0xFFFFFFFF : UInt32), (0 : UInt32)) f) rounds
+  rw [forIn_range 0 data.size ((0xFFFFFFFF : UInt32), (0 : UInt32)) (roundOfBrotli data)] at loop
+  unfold Gen.Brotli.CRC32
+  exact congrArg (fun s : UInt32 × UInt32 => s.1 ^^^ (0xFFFFFFFF : UInt32)) loop
+
+/-- spec 062 FR18: "we define the CRC-32 check value of a byte sequence with the following C language function" (RFC 7932, appendix C): it
+is that of gzip, for every byte string. -/
+theorem of_eq_brotli (data : ByteArray) : Gen.Brotli.CRC32 data data.size = of data := by
+  have same (left i : Nat) (c d : UInt32) : (count (roundOfBrotli data) left i (c, d)).1 = count (round data) left i c := by
+    induction left generalizing i c d with
+    | zero => rfl
+    | succ left ih =>
+      rw [count, count, ih, show round data i c = (roundOfBrotli data i (c, d)).1 by rw [round, table_eq]; rfl]
+  rw [brotli_eq, same, of_eq, update_eq, UInt32.zero_xor]
 
 end Compression.Crc32

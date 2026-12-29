@@ -5,9 +5,19 @@ import Compression.Gen.Brotli.Contexts
 /-!
 # Brotli (RFC 7932)
 
+"This document specifies a method for representing a sequence of bytes as a (usually shorter) sequence of bits and a method for packing
+the latter bit sequence into bytes" (§1.3). "It defines the set of valid brotli compressed data streams and a decoder algorithm that
+produces the uncompressed data stream from a valid brotli compressed data stream" (§1.1), and "a compliant decompressor must be able to
+accept and decompress any data set that conforms to all the specifications presented here" (§1.4). "As with any compressed file formats,
+decompressor implementations should handle all compressed data byte sequences, not only those that conform to this specification, where
+non-conformant compressed data sequences should be rejected as invalid" (§12): each such way is an `Error`.
+
 A stream is a series of meta-blocks, and a compressed one a series of commands: how many literals come, the literals, and a copy
 of what was before or of a word of the static dictionary. Here the elements are the header of a meta-block, what says how many
 literals and bytes to copy there are, a literal, a distance, and what the distance stands for.
+
+§1.2 says who the text is for, and appendix D where the sources of the reference implementation are. What §11 says to compressors is "not
+part of the definition of the format, and a compressor need not follow it in order to be compliant".
 -/
 
 namespace Compression.Brotli
@@ -18,11 +28,16 @@ namespace Compression.Brotli
 16, the third-to-last to 15, the second-to-last to 11, and the last distance to 4) at the beginning of the *stream* (as opposed to
 the beginning of the meta-block)" (§4). -/
 structure Past where
-  last : Nat := 4
-  second : Nat := 11
-  third : Nat := 15
-  fourth : Nat := 16
+  last : Nat
+  second : Nat
+  third : Nat
+  fourth : Nat
 deriving Repr, DecidableEq
+
+/-- Those at the beginning of a stream. -/
+def Past.start : Past := match Gen.Brotli.firstDistances with
+  | [last, second, third, fourth] => { last, second, third, fourth }
+  | _ => ⟨0, 0, 0, 0⟩
 
 /-- What stays the same in a compressed meta-block. -/
 structure Header where
@@ -62,6 +77,8 @@ inductive State where
   | distance (m : MetaBlock) (length : Nat)
   /-- At a copy of `length` bytes. `isLast` says that the distance is the last one again, and `isFree` that it took no extra bits. -/
   | copy (m : MetaBlock) (length distance : Nat) (isLast isFree : Bool)
+  /-- After the last byte of a compressed meta-block. -/
+  | whole (m : MetaBlock)
   /-- After the last meta-block. -/
   | finish
 deriving Repr, DecidableEq
@@ -71,7 +88,16 @@ def State.after (isLast : Bool) (window : Window) (past : Past) : State := if is
 
 /-- What follows something that has given some of a meta-block's bytes: the meta-block ends with the last of them, and otherwise
 goes on with `s`. -/
-def MetaBlock.goOn (m : MetaBlock) (s : State) : State := if m.left = 0 then .after m.header.isLast m.header.window m.past else s
+def MetaBlock.goOn (m : MetaBlock) (s : State) : State := if m.left = 0 then .whole m else s
+
+/-- The end of a compressed meta-block, "detected by the number of uncompressed bytes produced" (§6). Only here is it known which block
+types it had. -/
+def MetaBlock.finish (rules : Rules) (m : MetaBlock) : Reader Error (Next State) :=
+  let { codes, .. } := m.header
+  let areUsed := codes.literalTypes.areUsed m.literals && codes.commandTypes.areUsed m.commands &&
+    codes.distanceTypes.areUsed m.distances
+  if rules.isHeldToUse && !areUsed then .fail .unusedBlockType
+  else pure (.more .nothing (.after m.header.isLast m.header.window m.past))
 
 /-- Where a decoder is when `literals` are to come, and then a copy of `length` bytes from `distance`, if that is known. -/
 def MetaBlock.inCommand (m : MetaBlock) (literals length : Nat) (distance : Option Nat) : State :=
@@ -82,26 +108,12 @@ def MetaBlock.inCommand (m : MetaBlock) (literals length : Nat) (distance : Opti
 
 /-! ## Commands (§5) -/
 
-/-- The first length of each insert length code, and its number of extra bits. -/
-def insertLengths : Array (Nat × Nat) := #[
-  (0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 1), (8, 1), (10, 2), (14, 2), (18, 3), (26, 3), (34, 4), (50, 4), (66, 5),
-  (98, 5), (130, 6), (194, 7), (322, 8), (578, 9), (1090, 10), (2114, 12), (6210, 14), (22594, 24)]
-
-/-- The first length of each copy length code, and its number of extra bits. -/
-def copyLengths : Array (Nat × Nat) := #[
-  (2, 0), (3, 0), (4, 0), (5, 0), (6, 0), (7, 0), (8, 0), (9, 0), (10, 1), (12, 1), (14, 2), (18, 2), (22, 3), (30, 3), (38, 4),
-  (54, 4), (70, 5), (102, 5), (134, 6), (198, 7), (326, 8), (582, 9), (1094, 10), (2118, 24)]
-
-/-- "the cell with the 64 value range containing the insert-and-copy length code; this gives the insert length code and the copy
-length code ranges, both 8 values long": the beginnings of both ranges. -/
-def cells : Array (Nat × Nat) := #[
-  (0, 0), (0, 8), (0, 0), (0, 8), (8, 0), (8, 8), (0, 16), (16, 0), (8, 16), (16, 8), (16, 16)]
-
-/-- "The insert length code within its range is determined by bits 3..5 (counted from the lsb) of the insert-and-copy length
+/-- "First, look up the cell with the 64 value range containing the insert-and-copy length code; this gives the insert length code and
+the copy length code ranges, both 8 values long." "The insert length code within its range is determined by bits 3..5 (counted from the lsb) of the insert-and-copy length
 code", and the copy length code "by bits 0..2". -/
 def lengthCodes (s : Nat) : Nat × Nat :=
-  let (insert, copy) := cells[s / 64]!
-  (insert + s / 8 % 8, copy + s % 8)
+  let (insert, copy) := Gen.Brotli.cells[s / 64]!
+  (insert + Gen.Brotli.insertCode.of s, copy + Gen.Brotli.copyCode.of s)
 
 /-- What follows the lengths of a command. The number of literals is held to MLEN here (§9.3), before they are read, as the
 reference decoder does when it gives out what it has. -/
@@ -110,17 +122,17 @@ def MetaBlock.insert (m : MetaBlock) (literals length : Nat) (distance : Option 
 
 /-- What begins a command: how many literals it has, and how many bytes it copies. "If the insert-and-copy length code is between
 0 and 127, the distance code of the command is set to zero (the last distance reused)." -/
-def command (m : MetaBlock) : Reader Error (Next State) := do
+def command (rules : Rules) (m : MetaBlock) : Reader Error (Next State) := do
   let { codes, .. } := m.header
-  let commands ← codes.commandTypes.next m.commands
+  let commands ← codes.commandTypes.next rules m.commands
   let s ← codes.commands[commands.type]!.read
   let (insertCode, copyCode) := lengthCodes s
-  let (insert, extra) := insertLengths[insertCode]!
+  let (insert, extra) := Gen.Brotli.insertLengths[insertCode]!
   let insert := insert + (← .number extra)
-  let (copy, extra) := copyLengths[copyCode]!
+  let (copy, extra) := Gen.Brotli.copyLengths[copyCode]!
   let copy := copy + (← .number extra)
   { m with commands := { commands with left := commands.left - 1 } }.insert insert copy
-    (if s < 128 then some m.past.last else none)
+    (if s < Gen.Brotli.implicitDistances then some m.past.last else none)
 
 /-! ## Literals (§7.1) -/
 
@@ -131,17 +143,18 @@ def contextOf (mode : Nat) (out : ByteArray) : Nat :=
   let p1 := if 1 ≤ out.size then out[out.size - 1]! else 0
   let p2 := if 2 ≤ out.size then out[out.size - 2]! else 0
   match mode with
-  | 0 => (p1 &&& 0x3f).toNat
-  | 1 => (p1 >>> 2).toNat
-  | 2 => (Gen.Brotli.lut0[p1.toNat]! ||| Gen.Brotli.lut1[p2.toNat]!).toNat
-  | _ => ((Gen.Brotli.lut2[p1.toNat]! <<< 3) ||| Gen.Brotli.lut2[p2.toNat]!).toNat
+  | 0 => Gen.Brotli.LSB6 p1 p2
+  | 1 => Gen.Brotli.MSB6 p1 p2
+  | 2 => Gen.Brotli.UTF8 p1 p2
+  | _ => Gen.Brotli.Signed p1 p2
 
 /-- A literal. "index of literal prefix code = CMAPL[64 * BTYPE_L + CIDL]" (§7.3). -/
-def literal (m : MetaBlock) (more length : Nat) (distance : Option Nat) (out : ByteArray) : Reader Error (Next State) := do
+def literal (rules : Rules) (m : MetaBlock) (more length : Nat) (distance : Option Nat) (out : ByteArray) :
+    Reader Error (Next State) := do
   let { codes, .. } := m.header
-  let literals ← codes.literalTypes.next m.literals
+  let literals ← codes.literalTypes.next rules m.literals
   let context := contextOf codes.modes[literals.type]! out
-  let b ← codes.literals[codes.literalMap[64 * literals.type + context]!]!.read
+  let b ← codes.literals[codes.literalMap[Gen.Brotli.literalContexts * literals.type + context]!]!.read
   let m := { m with literals := { literals with left := literals.left - 1 }, left := m.left - 1 }
   pure (.more (.byte b.toUInt8) (m.goOn (m.inCommand more length distance)))
 
@@ -150,21 +163,20 @@ def literal (m : MetaBlock) (more length : Nat) (distance : Option Nat) (out : B
 /-- The distance of a symbol below 16, which is 0 when it "resolves to a zero or negative value": the last ones, and "last distance
 - 1", "last distance + 1" and so on up to 3, and the same for the "second-to-last distance". -/
 def Past.special (p : Past) (s : Nat) : Nat :=
-  match s with
-  | 0 => p.last
-  | 1 => p.second
-  | 2 => p.third
-  | 3 => p.fourth
-  | s =>
-    let (distance, s) := if s < 10 then (p.last, s - 4) else (p.second, s - 10)
-    if s % 2 = 0 then distance - (s / 2 + 1) else distance + (s / 2 + 1)
+  let (which, more) := Gen.Brotli.specialDistances[s]!
+  let distance := match which with
+    | 0 => p.last
+    | 1 => p.second
+    | 2 => p.third
+    | _ => p.fourth
+  (distance + more).toNat
 
 /-- "index of distance prefix code = CMAPD[4 * BTYPE_D + CIDD]" (§7.3), where "The context IDs are 0, 1, 2, and 3 for copy lengths
 2, 3, 4, and more than 4" (§7.2). -/
-def distance (m : MetaBlock) (length : Nat) : Reader Error (Next State) := do
+def distance (rules : Rules) (m : MetaBlock) (length : Nat) : Reader Error (Next State) := do
   let { codes, .. } := m.header
-  let distances ← codes.distanceTypes.next m.distances
-  let s ← codes.distances[codes.distanceMap[4 * distances.type + min (length - 2) 3]!]!.read
+  let distances ← codes.distanceTypes.next rules m.distances
+  let s ← codes.distances[codes.distanceMap[Gen.Brotli.distanceContexts * distances.type + min (length - 2) 3]!]!.read
   let m := { m with distances := { distances with left := distances.left - 1 } }
   let { npostfix, ndirect, .. } := codes
   if s < 16 then
@@ -172,9 +184,8 @@ def distance (m : MetaBlock) (length : Nat) : Reader Error (Next State) := do
     if distance = 0 then .fail .distance else pure (.more .nothing (.copy m length distance (s = 0) true))
   else if s < 16 + ndirect then pure (.more .nothing (.copy m length (s - 15) false true))
   else
-    let s := s - ndirect - 16
-    let dextra ← .number (distanceBits npostfix s)
-    pure (.more .nothing (.copy m length (distanceOf npostfix ndirect s dextra) false false))
+    let dextra ← .number (Gen.Brotli.ndistbits npostfix ndirect s)
+    pure (.more .nothing (.copy m length (Gen.Brotli.distance npostfix ndirect s dextra) false false))
 
 /-! ## Copies and words (§8) -/
 
@@ -222,7 +233,7 @@ def copy (rules : Rules) (known : ByteArray) (m : MetaBlock) (length distance : 
 
 /-- The next element of a stream. -/
 def next (rules : Rules) (known : ByteArray) : State → (out : ByteArray) → Reader Error (Next State)
-  | .start, _ => do pure (.more .nothing (.header (← readWindow rules) {}))
+  | .start, _ => do pure (.more .nothing (.header (← readWindow rules) .start))
   | .header window past, _ => do
     match ← readKind with
     | .none => pure (.last .nothing)
@@ -232,7 +243,7 @@ def next (rules : Rules) (known : ByteArray) : State → (out : ByteArray) → R
       let (literalTypes, literals) ← readTypes
       let (commandTypes, commands) ← readTypes
       let (distanceTypes, distances) ← readTypes
-      let codes ← readCodesOf window literalTypes commandTypes distanceTypes
+      let codes ← readCodesOf rules window literalTypes commandTypes distanceTypes
       let header := { window, isLast, codes }
       pure (.more .nothing (.command { header, past, left := length, literals, commands, distances }))
   | .metadata window past isLast length, _ => do
@@ -243,10 +254,11 @@ def next (rules : Rules) (known : ByteArray) : State → (out : ByteArray) → R
     pure (.more (.byte b.toUInt8) (match more with
       | 0 => .header window past
       | more + 1 => .uncompressed window past more))
-  | .command m, _ => command m
-  | .literal m more length distance, out => literal m more length distance out
-  | .distance m length, _ => distance m length
+  | .command m, _ => command rules m
+  | .literal m more length distance, out => literal rules m more length distance out
+  | .distance m length, _ => distance rules m length
   | .copy m length distance isLast isFree, out => copy rules known m length distance isLast isFree out
+  | .whole m, _ => m.finish rules
   | .finish, _ => do
     .zeros .lastPadding
     pure (.last .nothing)
@@ -262,13 +274,19 @@ def State.rank : State → Nat
   | .copy _ _ _ _ isFree => if isFree then 1 else 4
   | .command _ => 3
   | .literal .. | .distance .. => 2
-  | .metadata .. => 1
+  | .metadata .. | .whole _ => 1
   | _ => 0
 
-/-- The window that a stream has, once its header is read. -/
+/-- The window that a stream has, once its header is read. "The decompressor must retain at least that amount of uncompressed data prior
+to the current position in the stream, in order to be able to decompress what follows" (§2). All of the output is retained here, so no
+window is allocated, as in "the decompressor implementation should, at first, allocate a smaller sliding window that fits the first
+uncompressed meta-block, and afterwards, before decompressing each additional meta-block, it should increase the size of the sliding
+window until the sliding window size specified in the compressed data is reached" (§12). And "decompressor implementations should perform
+bounds-checking for each memory access that result from values decoded from the compressed stream and derivatives thereof" (§12): a
+distance is held to what there is before anything is read. -/
 def State.window : State → Nat
   | .header window _ | .metadata window .. | .uncompressed window .. => window.size
-  | .command m | .literal m .. | .distance m .. | .copy m .. => m.header.window.size
+  | .command m | .literal m .. | .distance m .. | .copy m .. | .whole m => m.header.window.size
   | .start | .finish => 0
 
 /-- Brotli streams. A bit counts for more than a meta-block has bytes, so that the header of one makes less of the input than it

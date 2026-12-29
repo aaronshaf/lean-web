@@ -26,6 +26,10 @@ where
 written, for no proof of `isHex` is found then. -/
 def hex (text : String) (isHex : (hex? text).isSome := by decide +kernel) : ByteArray := (hex? text).get isHex
 
+/-- Bytes with another one at a place, which has to be one of theirs: `ByteArray.set!` says nothing when it is not (spec 005 FR15). -/
+@[inline] def setByte (bytes : ByteArray) (i : Nat) (b : UInt8) : ByteArray :=
+  if h : i < bytes.size then bytes.set i b h else panic! "a byte outside of the byte string"
+
 theorem getElem!_append_left {a : ByteArray} (b : ByteArray) {i : Nat} (h : i < a.size) : (a ++ b)[i]! = a[i]! := by
   have : i < (a ++ b).size := by rw [ByteArray.size_append]; omega
   rw [getElem!_pos (a ++ b) i this, getElem!_pos a i h, ByteArray.getElem_append_left h]

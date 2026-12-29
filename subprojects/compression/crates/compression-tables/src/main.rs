@@ -5,6 +5,7 @@
 mod brotli;
 mod deflate;
 mod gzip;
+mod layout;
 mod lean;
 mod ranges;
 mod zlib;

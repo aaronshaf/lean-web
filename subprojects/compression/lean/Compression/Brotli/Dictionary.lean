@@ -1,3 +1,4 @@
+import Compression.Gen.Brotli.Code
 import Compression.Gen.Brotli.Dictionary
 import Compression.Gen.Brotli.Transforms
 
@@ -11,36 +12,16 @@ namespace Compression.Brotli
 `index` less than their number. -/
 def word (length index : Nat) : List UInt8 := (Gen.Brotli.words[length]?.getD (.leaf 0)).get length index
 
-/-- FermentFirst: what the C function `Ferment` of the text does at the beginning of a word. -/
-def fermentFirst : List UInt8 → List UInt8
-  | [] => []
-  | a :: rest =>
-    if a < 192 then (if 97 ≤ a && a ≤ 122 then a ^^^ 32 else a) :: rest
-    else if a < 224 then match rest with
-      | b :: rest => a :: (b ^^^ 32) :: rest
-      | [] => [a]
-    else match rest with
-      | b :: c :: rest => a :: b :: (c ^^^ 5) :: rest
-      | rest => a :: rest
-
-/-- FermentAll: the same, and again after the one, two or three bytes that it has done. -/
-def fermentAll : List UInt8 → List UInt8
-  | [] => []
-  | a :: rest =>
-    if a < 192 then (if 97 ≤ a && a ≤ 122 then a ^^^ 32 else a) :: fermentAll rest
-    else if a < 224 then match rest with
-      | b :: rest => a :: (b ^^^ 32) :: fermentAll rest
-      | [] => [a]
-    else match rest with
-      | b :: c :: rest => a :: b :: (c ^^^ 5) :: fermentAll rest
-      | rest => a :: rest
+/-- A function of the text in C, on a word. -/
+def inPlace (f : ByteArray → (word_len : Nat) → ByteArray) (word : List UInt8) : List UInt8 :=
+  (f word.toByteArray word.length).data.toList
 
 /-- An elementary transformation by its value in appendix B: "0 for Identity, 1 for FermentFirst, 2 for FermentAll, 3 to 11 for
 OmitFirst1 to OmitFirst9, and 12 to 20 for OmitLast1 to OmitLast9". The last ones leave the "empty string if length(word) < k". -/
 def elementary (t : Nat) (word : List UInt8) : List UInt8 :=
   if t = 0 then word
-  else if t = 1 then fermentFirst word
-  else if t = 2 then fermentAll word
+  else if t = 1 then inPlace Gen.Brotli.FermentFirst word
+  else if t = 2 then inPlace Gen.Brotli.FermentAll word
   else if t < 12 then word.drop (t - 2)
   else word.take (word.length - (t - 11))
 
