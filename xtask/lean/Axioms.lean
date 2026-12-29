@@ -24,8 +24,12 @@ open Lean Std
 
 namespace Axioms
 
-/-- The axioms a theorem may rest on (spec 005 FR2). -/
+/-- The axioms a theorem may rest on (spec 005 FR2). They are Lean's own: one of ours with such a name says what it likes. -/
 def allowed : Array Name := #[``propext, ``Quot.sound, ``Classical.choice]
+
+/-- A module that ships with Lean, by its name, and is not one of those that are looked at. -/
+def isLeans (modules : Array Name) (module : Name) : Bool :=
+  [`Init, `Std, `Lean].contains module.getRoot && !modules.contains module
 
 /-- The constants a declaration mentions. -/
 def uses (info : ConstantInfo) : Array Name :=
@@ -44,6 +48,8 @@ def overridden? (env : Environment) (name : Name) : Option String :=
     if name.getString! == "ctorIdx" && other == name ++ `_impl then none
     else some s!"is `implemented_by {other}`"
   else if isExtern env name then some "is `extern`"
+  -- It has the value that another one gives when the program starts, and is this definition only for the kernel.
+  else if let some other := getInitFnNameFor? env name then some s!"is `init {other}`"
   else none
 
 /-- `unsafe` or `partial`: a definition the kernel cannot unfold. -/
@@ -59,8 +65,8 @@ def isTactic (module : Name) : Bool :=
 
 /-- An axiom that Lean's own library has for its compiler, `lcProof` below every `unsafeCast` among them. The kernel refuses it in
 every declaration that is not `unsafe` itself, so no theorem can rest on one. -/
-def isOfCompiler (module : Name) (info : ConstantInfo) : Bool :=
-  (info matches .axiomInfo _) && info.isUnsafe && [`Init, `Std, `Lean].contains module.getRoot
+def isOfCompiler (isLeans : Bool) (info : ConstantInfo) : Bool :=
+  (info matches .axiomInfo _) && info.isUnsafe && isLeans
 
 /-- For each constant that `roots` reach, the constants that mention it. -/
 def explore (env : Environment) (roots : Array Name) : HashMap Name (Array Name) := Id.run do
@@ -135,13 +141,14 @@ def judge (modules : Array Name) (listed : NameSet) : IO Unit := do
   for name in constants do
     let some info := env.find? name | continue
     let module := (env.getModuleIdxFor? name).elim .anonymous (env.header.moduleNames[·]!)
-    let isAxiom := (info matches .axiomInfo _) && !allowed.contains name
+    let isLeans := isLeans modules module
+    let isAxiom := (info matches .axiomInfo _) && !(allowed.contains name && isLeans)
     let override := if ours.contains name && !listed.contains name then overridden? env name else none
     let some fault := (if isAxiom then some "is an axiom" else notTotal? env name info <|> override)
       | continue
     let next := reaching usedBy name
     -- What a listed override runs may be `unsafe`, and rest on what the compiler has for that.
-    let isExcused := fun user (own : ConstantInfo) => isOfCompiler module info && own.isUnsafe && isRun user
+    let isExcused := fun user (own : ConstantInfo) => isOfCompiler isLeans info && own.isUnsafe && isRun user
     let users := mine.filterMap fun (_, user, own) =>
       if next.contains user && ((isAxiom && !isExcused user own) || isTheorem.contains user) then some user else none
     let wrong := fun what => fact ["wrong", module.toString, name.toString, s!"{fault}{what}"]

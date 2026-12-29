@@ -189,34 +189,30 @@ unsafe def running (n : Nat) : Nat := let _ := own; n
 @[implemented_by fast] def alone (n : Nat) : Nat := n + 0
 @[extern \"case\"] def foreign (n : Nat) : Nat := n
 theorem usesExtern : foreign 1 = 1 := rfl
+def two : IO Nat := pure 2
+@[init two] def one : Nat := 1
+theorem usesInit : one = 1 := rfl
 partial def unreached (n : Nat) : Nat := unreached (n + 1)
 inductive Shape | round | square deriving DecidableEq
 theorem good : Shape.round ≠ Shape.square := by decide
 theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
 ";
 
-    /// spec 005 FR2, FR5, FR6: a theorem that rests on anything but the three axioms, or reaches a
-    /// `partial` definition or an override, is refused with the way it got there; so is an override
-    /// that is not listed. The others are accepted. What a listed override runs, and nothing else, may rest on the axioms that
-    /// Lean has for its compiler; `counting` and its `helper` do, and `stray`, which no override runs, may not.
-    #[test]
-    fn axioms_refuses_each_fault() {
+    /// What is wrong in a module of a test, which stock Lean builds from its source, and what each of its theorems rests on.
+    fn look(module: &str, source: &str, overrides: &str) -> (Vec<String>, BTreeMap<String, String>) {
         let repo = Repo::find().unwrap();
-        let directory = std::env::temp_dir().join(format!("lean-web-axioms-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("lean-web-axioms-{module}-{}", std::process::id()));
         std::fs::create_dir_all(&directory).unwrap();
-        std::fs::write(directory.join("Cases.lean"), CASES).unwrap();
+        let file = directory.join(format!("{module}.lean"));
+        std::fs::write(&file, source).unwrap();
         let stock = Stock::find(&repo).unwrap();
         let mut compile = stock.command(&repo, &stock.program("lean"), &directory);
-        compile.arg("--root").arg(&directory).arg("-o").arg(directory.join("Cases.olean"));
-        compile.arg(directory.join("Cases.lean"));
+        compile.arg("--root").arg(&directory).arg("-o").arg(file.with_extension("olean")).arg(&file);
         repo::output(&mut compile).unwrap();
         let mut program = stock.command(&repo, &stock.compiled(&repo, PROGRAM).unwrap(), &directory);
-        let list = "| `tested` | a test |\n| `counted` | another one |\n| `ran` | a third |\n";
-        let facts = facts_of(program.args(listed(list)), &["Cases"]).unwrap();
+        let facts = facts_of(program.args(listed(overrides)), &[module]).unwrap();
         std::fs::remove_dir_all(&directory).unwrap();
-
-        let mut wrong: Vec<String> = Vec::new();
-        let mut rests: BTreeMap<String, String> = BTreeMap::new();
+        let (mut wrong, mut rests) = (Vec::new(), BTreeMap::new());
         for fact in facts {
             match fact {
                 Fact::Theorem { name, axioms } => drop(rests.insert(name, axioms)),
@@ -224,12 +220,24 @@ theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
             }
         }
         wrong.sort();
+        (wrong, rests)
+    }
+
+    /// spec 005 FR2, FR5, FR6: a theorem that rests on anything but the three axioms, or reaches a
+    /// `partial` definition or an override, is refused with the way it got there; so is an override
+    /// that is not listed. The others are accepted. What a listed override runs, and nothing else, may rest on the axioms that
+    /// Lean has for its compiler; `counting` and its `helper` do, and `stray`, which no override runs, may not.
+    #[test]
+    fn axioms_refuses_each_fault() {
+        let list = "| `tested` | a test |\n| `counted` | another one |\n| `ran` | a third |\n";
+        let (wrong, rests) = look("Cases", CASES, list);
         let expected = [
             "alone is `implemented_by fast`, and docs/compiled-overrides.md does not list it (spec 005 FR5)",
             "bad is an axiom, reached by `usesAxiom` → `bad`",
             "foreign is `extern`, reached by `usesExtern` → `foreign`",
             "lcProof is an axiom, reached by `stray` → `unsafeCast` → `unsafeCast._proof_1` → `lcProof`",
             "loop is `partial`, reached by `usesPartial` → `loop`",
+            "one is `init two`, reached by `usesInit` → `one`",
             "own is an axiom, reached by `running` → `own`",
             "slow is `implemented_by fast`, reached by `usesImplementedBy` → `slow`",
             "sorryAx is an axiom, reached by `usesSorry` → `sorryAx`",
@@ -240,7 +248,20 @@ theorem classical (p : Prop) : p ∨ ¬p := Classical.em p
         assert_eq!(rests["good"], "");
         assert_eq!(rests["classical"], "Classical.choice,Quot.sound,propext");
         assert_eq!(rests["usesCounted"], "");
-        assert_eq!(rests.len(), 10);
+        assert_eq!(rests.len(), 11);
+    }
+
+    /// spec 005 FR2: the three axioms are those of Lean's own library. A module that does not import it can declare another one with
+    /// such a name, that says what it likes, and so can one that is called like a part of the library.
+    #[test]
+    fn an_axiom_of_ours_with_an_allowed_name_is_refused() {
+        let source =
+            "prelude\ninductive False : Prop\naxiom propext : False\ntheorem wrong : False := propext\n";
+        for module in ["Own", "Std"] {
+            let (wrong, rests) = look(module, source, "");
+            assert_eq!(wrong, ["propext is an axiom, reached by `wrong` → `propext`"], "{module}");
+            assert_eq!(rests["wrong"], "propext");
+        }
     }
 
     /// spec 005 FR6: in the libraries of the machine and its model, nothing is written `partial` or

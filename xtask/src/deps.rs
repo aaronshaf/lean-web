@@ -243,7 +243,12 @@ fn check_external(tree: &Tree, modules: &[Module]) -> Result<Vec<Finding>> {
     for module in modules {
         let (path, library) = (&module.path, module.library());
         let is_meta = module.name.split('.').rev().skip(1).any(|part| META.contains(&part));
-        for import in lean::header(&module.text).imports {
+        let header = lean::header(&module.text);
+        if header.prelude {
+            let message = "is a `prelude`: without Lean's own library a module can give its names another meaning (spec 003 FR4)";
+            findings.push(Finding::new(path, 0, message));
+        }
+        for import in header.imports {
             let root = import.module.split('.').next().unwrap_or_default();
             if root == "Lean" && !is_meta {
                 let message = format!(
@@ -439,5 +444,7 @@ mod tests {
         assert_eq!(check("", "{\"packages\": [{\"name\": \"mathlib\"}]}", "a", ""), 1);
         assert_eq!(check("", none, "lean/Ecma/Meta.lean", "import Lean.Elab\n"), 1);
         assert_eq!(check("", none, "lean/Ecma/Model.lean", "import Batteries.Data.List\n"), 1);
+        assert_eq!(check("", none, "lean/Ecma/Model.lean", "prelude\nimport Init.Core\n"), 1);
+        assert_eq!(check("", none, "lean/Ecma/Model.lean", "/-! no\nprelude -/\nimport Init.Core\n"), 0);
     }
 }
