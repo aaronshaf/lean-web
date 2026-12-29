@@ -5,6 +5,7 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::{Context, Result, anyhow, ensure};
+use spectec::env::Env;
 use spectec::source::Files;
 use spectec::{elab, il, parse};
 
@@ -16,6 +17,8 @@ pub struct Source {
     pub files: Files,
     /// Every definition in the internal language.
     pub defs: Vec<il::Def>,
+    /// What is known about each name.
+    pub env: Env,
 }
 
 impl Source {
@@ -30,18 +33,26 @@ impl Source {
         }
         ensure!(!names.is_empty(), "no source in {}", folder.display());
         names.sort_unstable();
+        let text = |name: &String| {
+            let text = fs::read_to_string(folder.join(name)).with_context(|| format!("reading {name}"))?;
+            Ok((format!("{FILES}/{name}"), text))
+        };
+        let texts: Vec<(String, String)> = names.iter().map(text).collect::<Result<_>>()?;
+        Source::of(&texts)
+    }
 
+    /// Files, by their names and what is in them, in this order.
+    pub fn of(texts: &[(String, String)]) -> Result<Source> {
         let mut files = Files::new();
         let mut vars = parse::Vars::default();
         let mut defs = Vec::new();
-        for name in names {
-            let text = fs::read_to_string(folder.join(&name)).with_context(|| format!("reading {name}"))?;
-            files.0.push(format!("{FILES}/{name}"));
+        for (name, text) in texts {
+            files.0.push(name.clone());
             let number = u16::try_from(files.0.len() - 1).context("too many files")?;
-            let more = parse::script(number, &text, &mut vars);
+            let more = parse::script(number, text, &mut vars);
             defs.extend(more.map_err(|e| anyhow!(files.describe(&e)))?);
         }
-        let (defs, _) = elab::script(&defs).map_err(|e| anyhow!(files.describe(&e)))?;
-        Ok(Source { files, defs })
+        let (defs, env) = elab::script(&defs).map_err(|e| anyhow!(files.describe(&e)))?;
+        Ok(Source { files, defs, env })
     }
 }

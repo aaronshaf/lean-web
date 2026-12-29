@@ -18,6 +18,32 @@ Lane: wasm. Order of work, except that task 3 comes after task 4: the internal f
 
 Tasks 6 to 9 land in parts: a chapter of the language at a time, each with its scripts.
 
+## The language in Lean (task 4)
+
+`crates/wasm-gen` writes one module for each file of the source, in `lean/Wasm/Gen/`; a definition is in the module of its file, or of the last file that it uses. It stops when it can't write a definition, and when one is in none of the modules. How each kind of definition is translated:
+
+- **Names.** Types get Lean's casing (`moduleinst` is `ModuleInst`), in the namespace `Wasm`; functions, relations and grammars keep the source's names, in `Wasm.Spec`. A case or a field is its atom, with `_` for `.` (`.REF_NULL`, `s.FUNCS`); a case without an atom is `mk`. `t_1*` is `t_1s`, a keyword of Lean gets a `_` at its end, and a function that has a relation's name starts with a small letter (`Spec.notImmutReachable`).
+- **Types.** Aliases are `abbrev`s, records `structure`s, variants inductive types, recursive ones mutual. A family (`num_`, `unop_`) is a function to types, with one type for the instances that have the same cases, and an equation where an instance is written in two ways (`Num__of_AddrType : Num_ (at.toNumType) = …`). A side condition of a case is a proof that the case carries: `i64x2.avgr_u` cannot be written down. Seven types are Lean's own, and the generator checks that the source defines each as that: `uN(N)` and `sN(N)` are `BitVec N`, `byte` is `UInt8`, `bit` is `BitVec 1`, `char` is `Char`, `list(X)` is `List X` and `name` is `List Char`. The letters that the source uses as types (`N`, `n`, `M`) are written as what they stand for.
+- **Subtyping.** `ref <: val` is a function `Ref.toVal` and its partial inverse `Val.toRef?`.
+- **Functions.** The clauses are tried in order. A premise that is false leads to the next clause, and so does one that is undefined: an index, `!`, a number out of its type's range, a partial function. Where the result of a clause is undefined, the call is. A function where that can happen, or that has no clause for some arguments, gives an `Option`; the generator finds which are total. Numbers are computed exactly, and only have to fit where a type says so. Lean needs three helpers: `f_each` maps a recursive `f` over a list, `f_rev` is a function that the source defines from the end of its list, and a function whose types depend on a partial function takes that function's value as one more parameter.
+- **Functions that are relations.** Nine functions have premises that use a relation (`$instantiate`), or clauses that do not say how to find the result. Each is an inductive proposition over its arguments and its result.
+- **Relations** are inductive propositions, a constructor for each rule, with everything partial as a premise `e = some v`. Both sides of an `or` have to be defined, as both official texts have it. A premise under an iteration is one for each element (`∀ x ∈ xs`; `∀ x y, (x, y) ∈ List.zip xs ys`, with equal lengths apart). `otherwise` is that no earlier rule applies: `¬ Spec.Step_pure.before_<rule> …`, a proposition of its own over the earlier rules that can meet the same input.
+- **What the source leaves open** is a parameter of whatever uses it: `P : Choices` has `$ND` and the choices of relaxed operations (`$R_fmadd`), and `H : Host` what host functions do (`$hostcall`).
+- **By hand** is `$utf8single`, whose clauses only say of which bytes a character is the number: it is Lean's own encoder, with the theorem that the clauses, which are generated too, hold of nothing else.
+
+What holds it to the source, besides reading:
+
+- Lean checks the types of everything, and every module goes through the kernel twice.
+- `Wasm.Test.Language` has small derivations of typing and steps, and what cannot be derived.
+- `Wasm.Test.Strength` has a wrong version that each named theorem refuses (spec 005 FR13).
+
+What is not there yet, and stops with its name:
+
+- **78 functions that the document defines in its prose** (`hint(builtin)`): integers and floating-point numbers, conversions, vectors' lanes, bytes of values, and two on sequences. Until tasks 5 and 9 write them, each is a constant without a value (`opaque`) of the type that the source says, so that a theorem can say nothing about what it computes.
+- **225 grammars**: the 87 of the binary format are next, and the 138 of the text format come with task 6, where the lexer decides what a token is.
+- **The length of `list` and `name`, below 2^32,** which the source has as a side condition. It would be about values of the types being defined, so it is in none of them. It becomes a predicate, `WellFormed`, which the decoder and the parser are proved to give; until then the generated types have values that the source excludes.
+- **The document's notation** (files `X.*`, 30 definitions) shows how the document writes grammars and rules, and defines nothing.
+
 ## Decisions
 
 - **SpecTec has a reader of its own.** It is a typed language with overloaded notation: what `x y*` means depends on the types declared around it, and the published text is rendered from it with rules of its own. The notation of ECMA-262 (`crates/notation`) shares nothing with that. The reader is a port of the official tool, whose result it has to equal.

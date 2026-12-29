@@ -1,0 +1,33 @@
+//! The language of the source in Lean: types, functions and relations.
+
+mod code;
+mod con;
+mod decl;
+mod exp;
+mod fun;
+mod hand;
+mod names;
+mod pat;
+mod rel;
+#[cfg(test)]
+mod tests;
+mod types;
+
+pub use decl::{Generated, generate};
+pub use hand::Status;
+
+use spectec::il::{DecD, DefK, Id};
+
+/// Whether a function without clauses is a choice that the semantics leaves to its parameters, which are generated:
+/// constants, and what host functions do.
+fn is_open(x: &Id, d: &DefK) -> bool {
+    matches!(d, DecD(_, params, _, _) if params.is_empty()) || &*x.it == "hostcall"
+}
+
+/// The parameters of the semantics, which it leaves open: their names in the generated text, and their types.
+fn parameter_type(p: &str) -> &'static str {
+    match p {
+        "H" => "Host",
+        _ => "Choices",
+    }
+}
