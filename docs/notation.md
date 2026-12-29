@@ -31,6 +31,7 @@ Everything about an edition is in `spec-data/ecma262/<edition>/`:
 | `contents.txt` | The parts of the standard in its order, each with its number: properties are defined in this order. |
 | `phrasebook.txt` | The words of every construct. |
 | `missing.txt` | The clauses with something that is not transcribed yet, and how much. `gen --check` compares it with the transcription. |
+| `readings.txt` | Who has read which mark of a sentence (see "Sentences outside the lists"). `notation read` writes it. |
 | `corrections.txt` | What the generated Lean has differently, because the standard contradicts itself there, or because engines or test262 do something else. |
 | `LICENSE.md` | The standard's copyright notice and license. |
 
@@ -217,6 +218,32 @@ A name for a type is a line `name | one | several` under `[typenames]`. `[claims
 A layout is the standard's text with a hole for each transcribed piece, in order: `{{header}}`, `{{for}}`, `{{skip}}`, `{{param}}`, `{{use}}`, `{{steps}}`, `{{prose}}` for the steps that a paragraph says, `{{grammar}}`, `{{rules}}`, `{{rule}}`, `{{error}}` and `{{more}}` for its further lines, `{{value}}` for a rule written “The MV of … is …”, `{{property}}` for the path in a heading, `{{fact}}`, `{{table}}`, `{{key}}` for the first cell of a row and `{{cell}}` for another; `{{cell same}}` says that the next cells of the row are those above, which are as high as both rows, and `{{cell empty}}` that nothing is in the next one. The table with the cases of an algorithm is after `{{steps}}`: `{{key}}` is the type of a case, `{{cell}}` its step as a sentence, and `{{cell steps}}` its steps as an algorithm. `{{clause <id>}}` stands for a subclause with files of its own. Some holes have options for how the source is written: `{{rule block}}`, `{{grammar keep=A}}`. Every part of every item has to be in exactly one hole.
 
 In a words file, ` @declared="x"` after the labels gives the attributes of a step, ` ~ (see …)` what follows it for the reader only, and ` %tbody` how the table under it is written.
+
+## Sentences outside the lists
+
+Definitions, requirements and other paragraphs that are no data have a mark in the layout that says what makes them true here (spec 010 FR12):
+
+```text
+<p>{{= Ecma.Terms.object, Ecma.Property}}Each instance of the <dfn>Object type</dfn> …</p>
+```
+
+| Mark | What it says |
+|---|---|
+| `Ecma.Terms.object, Ecma.Property` | These definitions, theorems, constructors or fields of our Lean, by their whole names. |
+| `steps`, `steps sec-toobject` | The steps of the clause do it, or those of the clauses that are named. |
+| `data`, `data table-x` | The data of the clause says it, or that of the clauses and tables that are named. |
+| `words the ASCII word characters` | The phrasebook says what these words mean, and every step that has them is read so. |
+| `text ecma402#sec-number.prototype.tolocalestring` | Another input has it. |
+| `choice`, `choice sec-math.random` | It leaves something open, and `docs/open-points.md` has the section. |
+| `reader` | It only tells the reader something. |
+| `head` | It only introduces what stands under it, which has its own units. |
+| `out <reason>` | It is not to be done; the reasons are a list in `crates/notation/src/marks.rs`. |
+
+Several can stand behind each other with `; `. The last three stand alone. A sentence that means the same wherever it stands has its mark in the phrasebook's `[sentences]`: a line with the mark, and the words under it, where `…` is any text without a tag and `{x}` a reference.
+
+- `notation units [<unit or clause> …]` prints units with what they wait for, their mark and their words; `--lean` adds what the mark names.
+- `notation mark <file>` writes marks into the layouts, from lines `<unit> <mark>`.
+- `notation read --by <lane> <unit or clause> …` says that the lane has read them. Until then the units wait for "a second reader". `readings.txt` has a number for the words, the mark and the Lean it names; when one of them changes, the unit waits again.
 
 ## What is done, and what is not
 

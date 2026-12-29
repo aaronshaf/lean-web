@@ -4,6 +4,9 @@
 //! ```text
 //! notation gen [--check] [--coverage]
 //! notation draft [--edition <name>] [--write | --problems] <clause number or id> …
+//! notation units [--lean] <clause id or unit> …
+//! notation mark <file>
+//! notation read --by <lane> <unit or clause id> …
 //! ```
 //!
 //! `gen` writes the Lean of every edition of ECMA-262 that `spec-data/` has, and that of ECMA-404's grammar, which it takes
@@ -13,6 +16,9 @@
 //!
 //! `draft` reads clauses of the standard with the edition's phrasebook, and prints their notation,
 //! writes their files, or lists what it could not read.
+//!
+//! `units` prints the units of ECMA-262 with their text and their marks, `mark` writes marks into the layouts, and `read` says that a
+//! lane has read them (`marks.rs`).
 //!
 //! Exit status: 0 all is well, 1 something was found, 2 could not run.
 
@@ -31,6 +37,8 @@ mod json;
 mod layout;
 mod lean;
 mod lex;
+mod marking;
+mod marks;
 mod names;
 mod parse;
 mod phrase;
@@ -40,6 +48,7 @@ mod read;
 mod realm;
 mod spec;
 mod term;
+mod terms;
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -70,10 +79,12 @@ fn run(args: &[String]) -> Result<bool> {
     let mut flags = Vec::new();
     let mut names = Vec::new();
     let mut chosen = None;
+    let mut reader = None;
     let mut rest = rest.iter();
     while let Some(arg) = rest.next() {
         match arg.as_str() {
             "--edition" => chosen = Some(rest.next().context("--edition needs a name")?),
+            "--by" => reader = Some(rest.next().context("--by needs a lane")?),
             flag if flag.starts_with("--") => flags.push(flag),
             name => names.push(name),
         }
@@ -94,7 +105,10 @@ fn run(args: &[String]) -> Result<bool> {
                 let edition = Edition::new(name, &source);
                 match edition.data.is_dir() {
                     true => {
-                        ok &= generate(&edition, flags.contains(&"--check"), flags.contains(&"--coverage"))?
+                        let check = flags.contains(&"--check");
+                        ok &= generate(&edition, check, flags.contains(&"--coverage"))?;
+                        ok &=
+                            !check || marking::check(&edition, &clauses::Library::of(&versions, &edition)?)?;
                     }
                     false => println!("{name}: not transcribed"),
                 }
@@ -111,6 +125,23 @@ fn run(args: &[String]) -> Result<bool> {
         "coverage" => {
             known(&["--input"])?;
             coverage::print(&versions, &names)?;
+            Ok(true)
+        }
+        "units" | "mark" | "read" => {
+            known(&["--lean"])?;
+            let latest = versions.set(versions::DEFAULT_SET)?.version("ecma262")?;
+            let name = chosen.map_or(latest, String::as_str);
+            let edition = Edition::new(name, &versions.directory("ecma262", name));
+            let mut library = clauses::Library::of(&versions, &edition)?;
+            match (command.as_str(), names.as_slice()) {
+                ("units", _) => marking::print(&edition, &library, &names, flags.contains(&"--lean"))?,
+                ("mark", [file]) => marking::mark(&edition, &library, &edition::read(Path::new(file))?)?,
+                ("mark", _) => bail!("`mark` needs a file with a unit and its mark on each line"),
+                _ => {
+                    let lane = reader.context("`read` needs the lane of the reader: --by <lane>")?;
+                    marking::read(&edition, &mut library, lane, &names)?;
+                }
+            }
             Ok(true)
         }
         _ => bail!("no command `{command}`"),
@@ -214,6 +245,7 @@ fn draft_parts(edition: &Edition, names: &[&str], flags: &[&str]) -> Result<bool
         ensure!(parts.iter().any(|p| asked(p, name)), "no part of the standard is `{name}`");
     }
     let write = flags.contains(&"--write");
+    let before = if edition.data.join("contents.txt").exists() { edition.read()? } else { vec![] };
     let mut new = Vec::new();
     for part in parts.iter().filter(|p| names.iter().any(|n| asked(p, n))) {
         let text = part.text(&spec);
@@ -227,8 +259,8 @@ fn draft_parts(edition: &Edition, names: &[&str], flags: &[&str]) -> Result<bool
         if draft.clauses.is_empty() {
             continue;
         }
-        let mut layout = draft.layout.join("\n");
-        layout.push('\n');
+        let old = before.iter().find(|known| known.id == part.id).map_or("", |known| known.layout.as_str());
+        let layout = clauses::keep_marks(old, &draft.layout.join("\n"));
         let transcribed = Transcribed {
             id: part.id.clone(),
             top: part.top.clone(),

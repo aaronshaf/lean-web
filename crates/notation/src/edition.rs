@@ -215,13 +215,27 @@ impl Edition {
                 out.push(Transcribed { id: id.to_string(), top: top_name.clone(), clauses, layout, words });
             }
         }
+        // What a part without anything in the notation says is in its layout only.
+        let known: Vec<String> = out.iter().map(|part| part.id.clone()).collect();
+        for top in sorted(&self.data.join("layout"))? {
+            for path in sorted(&top)? {
+                let name = name_of(&path)?;
+                let id = name.strip_suffix(".html").filter(|id| !known.iter().any(|known| known == id));
+                let Some(id) = id else { continue };
+                let (layout, top) = (read(&path)?, name_of(&top)?);
+                let words = Words::default();
+                out.push(Transcribed { id: id.to_string(), top, clauses: vec![], layout, words });
+            }
+        }
         Ok(out)
     }
 
     /// Write the three files of a part.
     pub fn write(&self, part: &Part, transcribed: &Transcribed) -> Result<()> {
         let files = self.files(&part.top, &part.id);
-        write(&files.notation, &file::show(&transcribed.clauses))?;
+        if !transcribed.clauses.is_empty() {
+            write(&files.notation, &file::show(&transcribed.clauses))?;
+        }
         write(&files.layout, &transcribed.layout)?;
         match transcribed.words.0.is_empty() {
             true if files.words.exists() => {

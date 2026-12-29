@@ -272,6 +272,8 @@ pub struct Phrase {
     pub read: bool,
     /// The line of the phrasebook, for messages.
     pub line: usize,
+    /// The words as they stand there.
+    pub text: String,
 }
 
 /// All the phrases of a standard.
@@ -295,6 +297,9 @@ pub struct Phrasebook {
     pub asides: Vec<String>,
     /// The internal slots that objects of a kind are created with.
     pub slots: Vec<(String, Vec<String>)>,
+    /// Sentences that mean the same wherever they stand, each with its mark in front (`marks.rs`): `…` stands for any text without a
+    /// tag, and `{x}` for a reference.
+    pub sentences: Vec<(String, String)>,
 }
 
 /// What a pattern's places are filled with: the part of the term and its number, counting every
@@ -306,8 +311,18 @@ type Filled<'t> = BTreeMap<String, (usize, &'t Term)>;
 pub type Choices = Vec<(usize, String)>;
 
 /// The sections that are not a category of phrases.
-const SECTIONS: &[&str] =
-    &["typenames", "claims", "host", "operations", "unnamed", "parents", "remarks", "asides", "created"];
+const SECTIONS: &[&str] = &[
+    "typenames",
+    "claims",
+    "host",
+    "operations",
+    "unnamed",
+    "parents",
+    "remarks",
+    "asides",
+    "created",
+    "sentences",
+];
 
 impl Phrasebook {
     /// Read a phrasebook.
@@ -319,6 +334,8 @@ impl Phrasebook {
         let mut remarks = Vec::new();
         let mut asides = Vec::new();
         let mut slots = Vec::new();
+        let mut sentences = Vec::new();
+        let mut mark = String::new();
         let mut unnamed = Vec::new();
         let mut own = String::new();
         // The operations that a phrase calls although its words do not name them, with its line.
@@ -327,6 +344,7 @@ impl Phrasebook {
         let mut pattern: Option<Term> = None;
         let mut problems: Vec<String> = Vec::new();
         let phrase = |category: &str, pattern: &Term, template: &str, label: Option<String>, line: usize| {
+            let text = template.to_string();
             let template = read_template(template, pattern, category)?;
             // `{unread}`, or `{bare, unread}` when it has a label too.
             let labels: Vec<&str> = label.iter().flat_map(|l| l.split(", ")).collect();
@@ -338,6 +356,7 @@ impl Phrasebook {
                 ensure!(shown, "the words do not say what `${name}` is");
             }
             Ok::<_, anyhow::Error>(Phrase {
+                text,
                 category: category.to_string(),
                 pattern: pattern.clone(),
                 template,
@@ -389,6 +408,13 @@ impl Phrasebook {
                 // Between quotes, because an aside can start with a space.
                 let aside = line.strip_prefix('"').and_then(|l| l.strip_suffix('"')).with_context(at)?;
                 asides.push(aside.to_string());
+                continue;
+            }
+            if category == "sentences" {
+                match line.strip_prefix("  ") {
+                    Some(words) => sentences.push((mark.clone(), words.to_string())),
+                    None => mark = line.to_string(),
+                }
                 continue;
             }
             if category == "remarks" {
@@ -456,7 +482,7 @@ impl Phrasebook {
             }
         }
         ensure!(problems.is_empty(), "{}", problems.join("\n"));
-        Ok(Phrasebook { phrases, claims, host, operations, parents, remarks, asides, slots })
+        Ok(Phrasebook { phrases, claims, host, operations, parents, remarks, asides, slots, sentences })
     }
 
     /// The phrases that can stand where `category` is asked for, in order: those of narrower

@@ -6,6 +6,7 @@ use notation::library::in_parallel;
 use crate::draft::draft;
 use crate::edition::{Part, Transcribed, parts};
 use crate::file::{self, Item, Kind};
+use crate::layout::MARK;
 use crate::names::Names;
 use crate::phrase::Phrasebook;
 use crate::spec::{Clause, Spec};
@@ -123,8 +124,13 @@ pub fn untranscribed(lines: &[String]) -> usize {
         if tag.contains("{{header}}") || tag.contains("{{rules}}") {
             count = count.saturating_sub(1);
         }
-        count +=
-            usize::from(tag.contains("Syntax Error") && !tag.starts_with("<p>") && !tag.starts_with("<h1>"));
+        // An early error that a mark says something about is no gap.
+        count += usize::from(
+            tag.contains("Syntax Error")
+                && !tag.starts_with("<p>")
+                && !tag.starts_with("<h1>")
+                && !tag.contains(MARK),
+        );
         // The table with the cases of an algorithm has no hole for itself, only for what is in it.
         if tag.starts_with("<emu-table") {
             table = !tag.contains("{{table}}");

@@ -6,18 +6,22 @@
 //! definitions: a part uses those of the terms that it has, too.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
+use versions::Versions;
 
 use crate::edition::{Edition, Transcribed};
 use crate::file::{Clause, Item, Kind};
-use crate::layout::{Filler, Held, all_steps};
+use crate::layout::{Filler, Held, MARK, all_steps, without_mark};
+use crate::marks::{Known, Mark, Readings, marks};
 use crate::phrase::Phrasebook;
 use crate::spec::{self, Spec};
 use crate::term::Term;
 use notation::library::in_parallel;
 
-use crate::coverage::{PROSE, SENTENCE, Unit, asks};
+use crate::coverage::{PROSE, SECOND, SENTENCE, Unit, asks};
+use crate::terms::{Terms, without_tags};
 
 /// What a unit can define and another one call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -40,21 +44,44 @@ type Name = (Sort, String);
 
 /// Why a part of the text is not to be done.
 const INFORMATIVE: &str = "the text says that the section is not normative";
+const READER: &str = "it only tells the reader something";
+const HEAD: &str = "it only introduces what stands under it";
 
-/// A part of a clause: what it is, its lines, and the numbers of the holes that the layout has in it.
+/// The lines of a clause that are in no clause inside it, each with its place in the file.
+type Own = Vec<(usize, String)>;
+
+/// A part of a clause.
 struct Part {
     kind: &'static str,
+    /// The place of its first line in the file.
+    first: usize,
     text: String,
+    /// Whether it is data in the layout, and the numbers of the holes that are there for it (`numbered`).
+    is_data: bool,
     holes: Vec<usize>,
+    mark: Option<String>,
 }
 
+/// The tags that start a part, what the part is, and what ends it.
+const STARTS: &[(&str, &str, &str)] = &[
+    ("<emu-alg", "algorithm", "</emu-alg>"),
+    ("<emu-grammar type=\"definition\"", "production", "</emu-grammar>"),
+    ("<emu-table", "table", "</emu-table>"),
+    ("<p>", "requirement", "</p>"),
+    ("<li>", "requirement", "</li>"),
+    ("<dt", "requirement", "</dt>"),
+    ("<dd>", "requirement", "</dd>"),
+    ("<emu-eqn", "definition", "</emu-eqn>"),
+];
+
 /// The parts of a clause's own lines, in order, without notes and examples.
-fn parts(lines: &[String]) -> Vec<Part> {
+fn parts(lines: &Own) -> Vec<Part> {
     let mut out: Vec<Part> = Vec::new();
     let mut note = false;
     // The part that is open, and the tag that ends it.
     let mut open: Option<(Part, &'static str)> = None;
-    for line in lines {
+    for (place, line) in lines {
+        let (line, mark) = without_mark(line);
         let tag = line.trim();
         if note {
             note = !tag.contains("</emu-note>");
@@ -67,25 +94,19 @@ fn parts(lines: &[String]) -> Vec<Part> {
         if open.is_none() {
             // `<emu-alg example>`; a paragraph can have the word.
             let is_example = tag.split('>').next().is_some_and(|tag| spec::has_flag(tag, "example"));
-            let started = [
-                ("<emu-alg", "algorithm", "</emu-alg>"),
-                ("<emu-grammar type=\"definition\"", "production", "</emu-grammar>"),
-                ("<emu-table", "table", "</emu-table>"),
-                ("<p>", "requirement", "</p>"),
-                ("<li>", "requirement", "</li>"),
-                ("<dt", "requirement", "</dt>"),
-                ("<dd>", "requirement", "</dd>"),
-                ("<emu-eqn", "definition", "</emu-eqn>"),
-            ];
             let Some((_, kind, end)) =
-                started.iter().find(|(start, ..)| tag.starts_with(start)).filter(|_| !is_example)
+                STARTS.iter().find(|(start, ..)| tag.starts_with(start)).filter(|_| !is_example)
             else {
                 continue;
             };
-            open = Some((Part { kind, text: String::new(), holes: vec![] }, end));
+            let part =
+                Part { kind, first: *place, text: String::new(), is_data: false, holes: vec![], mark: None };
+            open = Some((part, end));
         }
         let Some((part, end)) = &mut open else { continue };
+        part.is_data |= tag.contains("{{");
         part.holes.extend(number_of_hole(tag));
+        part.mark = part.mark.take().or(mark.map(str::to_string));
         part.text.push_str(tag);
         part.text.push('\n');
         if tag.contains(*end) || *end == "</li>" && tag.starts_with("<ul") {
@@ -100,7 +121,9 @@ fn numbered(transcribed: &[Transcribed]) -> Vec<String> {
     let mut n = 0;
     let mut out = Vec::new();
     for line in transcribed.iter().flat_map(|part| part.layout.lines()) {
-        match line.split_once("{{").and_then(|(before, rest)| Some((before, rest.split_once("}}")?))) {
+        // One that has a mark is no data.
+        let hole = line.split_once("{{").filter(|(_, rest)| !rest.starts_with("= "));
+        match hole.and_then(|(before, rest)| Some((before, rest.split_once("}}")?))) {
             Some((before, (inside, after))) if !inside.starts_with("clause ") => {
                 out.push(format!("{before}{{{{{n}}}}}{after}"));
                 n += 1;
@@ -132,8 +155,94 @@ fn productions(text: &str) -> usize {
     starts.count().max(1)
 }
 
+/// The sentence of the phrasebook that a part is, with its mark.
+pub fn general_of<'a>(book: &'a Phrasebook, says: &str) -> Option<&'a (String, String)> {
+    let said = words(says).replace('\n', " ");
+    book.sentences.iter().find(|(_, words)| is_sentence(&said, words))
+}
+
+/// What `readings.txt` calls a sentence of the phrasebook: its words, in one.
+pub fn name_of_sentence(words: &str) -> String {
+    words.replace(' ', "_")
+}
+
+/// Whether a text is what a sentence of the phrasebook says: `{x}` is a reference, and `…` any text without a tag.
+fn is_sentence(text: &str, pattern: &str) -> bool {
+    if let Some(rest) = pattern.strip_prefix("{x}") {
+        let reference = text.strip_prefix("<emu-xref href=\"#").and_then(|t| t.split_once("></emu-xref>"));
+        return reference.is_some_and(|(_, after)| is_sentence(after, rest));
+    }
+    if let Some(rest) = pattern.strip_prefix('…') {
+        let end = text.find('<').unwrap_or(text.len());
+        let places = text.char_indices().map(|(i, _)| i).chain([text.len()]);
+        return places.take_while(|i| *i <= end).any(|i| is_sentence(&text[i..], rest));
+    }
+    match (pattern.chars().next(), text.chars().next()) {
+        (None, None) => true,
+        (Some(p), Some(t)) if p == t => is_sentence(&text[t.len_utf8()..], &pattern[p.len_utf8()..]),
+        _ => false,
+    }
+}
+
+/// The words of a part without the tags around them.
+fn words(text: &str) -> &str {
+    let mut text = text.trim();
+    for tag in ["li", "p", "dt", "dd", "p"] {
+        if let Some(inner) = text.strip_prefix(&format!("<{tag}>")) {
+            let inner = inner.trim_start();
+            text = inner.strip_suffix(&format!("</{tag}>")).unwrap_or(inner).trim_end();
+        }
+    }
+    text.strip_suffix("<ul>").unwrap_or(text).trim_end()
+}
+
+/// Fail when a mark names steps or data, and the clause that it means has none.
+fn is_there(mark: &Mark, own: &spec::Clause, clauses: &BTreeMap<&str, &Clause>, spec: &Spec) -> Result<()> {
+    let has_steps = |item: &Item| match item {
+        Item::Algorithm(_, steps) | Item::Rule(_, steps) | Item::Property(_, _, steps) => !steps.is_empty(),
+        Item::Errors(..) => true,
+        _ => false,
+    };
+    let (what, ids, is_it): (_, _, &dyn Fn(&Item) -> bool) = match mark {
+        Mark::Steps(ids) => ("steps", ids, &has_steps),
+        Mark::Data(ids) => ("data", ids, &|_| true),
+        _ => return Ok(()),
+    };
+    let own = [own.id.clone()];
+    for id in if ids.is_empty() { &own[..] } else { ids } {
+        // The id of a table is that of its clause's data.
+        let of_table = |clause: &&spec::Clause| {
+            let lines = &spec.lines[clause.start..clause.end];
+            lines.iter().any(|line| line.contains("<emu-table") && spec::attribute(line, "id") == Some(id))
+        };
+        let all = spec.all();
+        let clause = clauses.get(id.as_str()).copied().or_else(|| {
+            let holder = all.iter().rev().copied().find(of_table)?;
+            clauses.get(holder.id.as_str()).copied()
+        });
+        let found = clause.is_some_and(|clause| clause.items.iter().any(is_it));
+        ensure!(found, "`{id}` has no {what} here");
+    }
+    Ok(())
+}
+
+/// What `docs`, the Lean and the inputs have that a mark can name, and who has read which.
+pub struct Library {
+    pub known: Known,
+    pub readings: Readings,
+}
+
+impl Library {
+    pub fn of(versions: &Versions, edition: &Edition) -> Result<Library> {
+        let spec = Spec::read(&edition.source.join("spec.html"))?;
+        let inputs = versions.inputs().map(|(name, _)| name.to_string()).collect();
+        let known = Known::new(Path::new("."), &spec, &edition.phrasebook()?, inputs)?;
+        Ok(Library { known, readings: Readings::of(edition)? })
+    }
+}
+
 /// The units of an edition.
-pub fn units(edition: &Edition) -> Result<Vec<Unit>> {
+pub fn units(edition: &Edition, library: &Library) -> Result<Vec<Unit>> {
     let transcribed: Vec<Transcribed> = edition.read()?;
     let spec = Spec::read(&edition.source.join("spec.html"))?;
     let book = edition.phrasebook()?;
@@ -152,37 +261,44 @@ pub fn units(edition: &Edition) -> Result<Vec<Unit>> {
     let layout = own_lines(numbered(&transcribed).into_iter());
     let missing: BTreeMap<String, usize> = crate::check::missing(&spec, &transcribed).into_iter().collect();
     let informative = informative(&spec);
-    let mut out = Vec::new();
+    let mut out: Vec<Unit> = Vec::new();
     // What every unit calls, and which units define what.
     let mut calls: Vec<BTreeSet<Name>> = Vec::new();
     let mut defined: BTreeMap<Name, BTreeSet<String>> = BTreeMap::new();
     // The text of each unit, for the terms in it, and which units define those.
     let mut texts: Vec<String> = Vec::new();
     let mut terms = Terms::default();
+    // The units of a clause that are data.
+    let mut data_of: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for clause in spec.all() {
-        let text = own.get(&clause.id).map(|lines| parts(lines)).unwrap_or_default();
+        let text = own.get(&clause.id).map(parts).unwrap_or_default();
         // A clause without a layout has nothing that is data.
-        let data = layout.get(&clause.id).map(|lines| parts(lines)).unwrap_or_default();
-        let kinds = |parts: &[Part]| parts.iter().map(|part| part.kind).collect::<Vec<_>>();
-        ensure!(
-            data.is_empty() || kinds(&text) == kinds(&data),
-            "the layout of {} has other parts than its text",
-            clause.id
-        );
-        let mut count: BTreeMap<&str, usize> = BTreeMap::new();
+        let data = layout.get(&clause.id).map(parts).unwrap_or_default();
+        let names_of_parts = names_of(&clause.id, &text, &data)?;
         let first = out.len();
         for (i, part) in text.iter().enumerate() {
+            let own: Vec<_> = names_of_parts.iter().filter(|(.., of)| *of == i).collect();
+            let kind = own[0].1;
             let holes: Vec<&Held> =
                 data.get(i).into_iter().flat_map(|part| &part.holes).map(|&n| &held[n]).collect();
-            let kind = match part.kind {
-                "requirement" if part.text.contains("<dfn") => "definition",
-                // What it says is data in the transcription.
-                "requirement" if !holes.is_empty() => "requirement",
-                "requirement" if asks(&without_tags(&part.text)) || part.text.contains("Syntax Error") => {
-                    "requirement"
+            // The mark of its own, or the one that the sentence has wherever it stands.
+            let own_mark = data.get(i).and_then(|part| part.mark.clone());
+            let marked = match own_mark {
+                Some(text) => Some((marks(&text)?, text, None)),
+                None => match general_of(&book, &part.text).filter(|_| holes.is_empty()) {
+                    Some((text, words)) => Some((marks(text)?, text.clone(), Some(words))),
+                    None => None,
+                },
+            };
+            // Somebody else has to read what a mark says: that of the sentence here, or once that of the phrasebook.
+            let is_read = |unit: &str| match &marked {
+                None => false,
+                Some((marks, text, None)) => {
+                    library.readings.has(unit, library.known.number(part.text.trim(), text, marks))
                 }
-                "requirement" => "prose",
-                kind => kind,
+                Some((marks, text, Some(words))) => {
+                    library.readings.has(&name_of_sentence(words), library.known.number(words, text, marks))
+                }
             };
             let waits = match kind {
                 _ if !holes.is_empty() => None,
@@ -202,19 +318,19 @@ pub fn units(edition: &Edition) -> Result<Vec<Unit>> {
                 })
                 .flatten()
                 .collect();
-            let several = if kind == "production" { productions(&part.text) } else { 1 };
             ensure!(
-                grammar.is_empty() || grammar.len() == several,
-                "{} productions of {} are counted as {several}",
+                grammar.is_empty() || grammar.len() == own.len(),
+                "{} productions of {} are counted as {}",
                 grammar.len(),
-                clause.id
+                clause.id,
+                own.len()
             );
-            for j in 0..several {
-                let n = count.entry(kind).or_default();
-                *n += 1;
-                let unit = match (kind, *n) {
-                    ("algorithm", 1) => clause.id.clone(),
-                    (kind, n) => format!("{}/{kind}-{n}", clause.id),
+            for (j, (unit, ..)) in own.iter().enumerate() {
+                let unit = unit.clone();
+                let waits = match &marked {
+                    Some(_) if is_read(&unit) => None,
+                    Some(_) => Some(SECOND),
+                    None => waits,
                 };
                 let mut called = BTreeSet::new();
                 match grammar.get(j) {
@@ -238,7 +354,44 @@ pub fn units(edition: &Edition) -> Result<Vec<Unit>> {
                 }
                 calls.push(called);
                 texts.push(if kind == "production" { String::new() } else { part.text.clone() });
-                out.push(one(unit, kind, waits));
+                if !holes.is_empty() {
+                    data_of.entry(clause.id.clone()).or_default().insert(unit.clone());
+                }
+                let mut new = Unit { says: part.text.trim().to_string(), ..one(unit, kind, waits) };
+                if let Some((marks, text, _)) = &marked {
+                    let known = library.known.check(marks, &clause.id);
+                    let there = known.and_then(|()| {
+                        marks.iter().try_for_each(|mark| is_there(mark, clause, &clauses, &spec))
+                    });
+                    there.with_context(|| format!("the mark of {}", new.unit))?;
+                    // It is only left out when somebody else says so, too.
+                    new.excluded = match marks[0] {
+                        _ if !new.waits.is_empty() => None,
+                        Mark::Reader => Some(READER),
+                        Mark::Head => Some(HEAD),
+                        Mark::Out(why) => Some(why),
+                        _ => None,
+                    };
+                    // Somebody has looked at it.
+                    if kind == "prose" && new.excluded.is_none() {
+                        new.kind = "requirement";
+                    }
+                    for mark in marks {
+                        // What is open uses nothing. Steps and data without a name are those of the clause.
+                        let own = [clause.id.clone()];
+                        let ids = match mark {
+                            Mark::Steps(ids) | Mark::Data(ids) if ids.is_empty() => &own[..],
+                            Mark::Steps(ids) | Mark::Data(ids) => ids,
+                            _ => &[],
+                        };
+                        new.uses.extend(ids.iter().map(|id| format!("#{id}")));
+                        if let Mark::Text(section) = mark {
+                            new.uses.insert(section.replacen('#', ":", 1));
+                        }
+                    }
+                    new.mark = Some(text.clone());
+                }
+                out.push(new);
             }
         }
         // A function that the text has only sentences about, such as `Set.prototype.keys`, which is another function.
@@ -266,8 +419,20 @@ pub fn units(edition: &Edition) -> Result<Vec<Unit>> {
             out[first..].iter_mut().for_each(|unit| unit.excluded = Some(why));
         }
     }
-    terms.define_operations(&defined);
+    let is_called = |sort: &Sort| matches!(sort, Sort::Operation | Sort::Directed | Sort::Method);
+    for ((_, name), units) in defined.iter().filter(|((sort, _), _)| is_called(sort)) {
+        terms.define_operation(name, units);
+    }
     for (unit, text) in out.iter_mut().zip(&texts) {
+        // What a mark names is an id of the text.
+        for id in unit.uses.iter().filter(|used| used.starts_with('#')).cloned().collect::<Vec<_>>() {
+            unit.uses.remove(&id);
+            let of_clause = data_of.get(&id[1..]).cloned();
+            let named = of_clause.or_else(|| Some(BTreeSet::from([terms.with_id(&id[1..])?.clone()])));
+            let named = named.with_context(|| format!("no unit has `{id}`, which {} names", unit.unit))?;
+            let others = named.into_iter().filter(|named| *named != unit.unit);
+            unit.uses.extend(others.map(|named| format!("ecma262:{named}")));
+        }
         let used = terms.used(text);
         unit.uses
             .extend(used.into_iter().filter(|used| *used != unit.unit).map(|used| format!("ecma262:{used}")));
@@ -297,7 +462,96 @@ fn one(unit: String, kind: &'static str, waits: Option<&str>) -> Unit {
         uses: BTreeSet::new(),
         excluded: None,
         subsystem: None,
+        says: String::new(),
+        mark: None,
     }
+}
+
+/// What a part is. What it says is data in the transcription when the layout has a hole in it.
+fn kind_of(part: &Part, is_data: bool) -> &'static str {
+    match part.kind {
+        "requirement" if part.text.contains("<dfn") => "definition",
+        "requirement" if is_data => "requirement",
+        "requirement" if asks(&without_tags(&part.text)) || part.text.contains("Syntax Error") => {
+            "requirement"
+        }
+        "requirement" => "prose",
+        kind => kind,
+    }
+}
+
+/// A new layout with the marks that the old one has at the same lines. What a line is, is told by the lines after it, too: many are
+/// nothing but `<li>`.
+pub fn keep_marks(old: &str, new: &str) -> String {
+    let named = |lines: &[String], i: usize| {
+        let own = &lines[i];
+        let is_whole = own.trim_end().ends_with('>') && own.matches('<').count() < 2;
+        let next = lines.get(i + 1).filter(|_| is_whole).map_or("", String::as_str);
+        format!("{own}\n{next}")
+    };
+    let mut marks: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    let (plain, found): (Vec<String>, Vec<Option<&str>>) = old.lines().map(without_mark).unzip();
+    for (i, mark) in found.iter().enumerate().rev() {
+        marks.entry(named(&plain, i)).or_default().extend(mark);
+    }
+    let lines: Vec<String> = new.lines().map(str::to_string).collect();
+    let mut out = String::new();
+    for (i, line) in lines.iter().enumerate() {
+        let mark = marks.get_mut(&named(&lines, i)).and_then(Vec::pop);
+        match (mark, line.find('>')) {
+            (Some(mark), Some(at)) => {
+                out += &format!("{}{MARK}{mark}}}}}{}\n", &line[..=at], &line[at + 1..]);
+            }
+            _ => out += &format!("{line}\n"),
+        }
+    }
+    out
+}
+
+/// A layout with the marks of the units that are named, instead of those that it has for them; what it takes is no longer in `wanted`.
+pub fn with_marks(spec: &Spec, layout: &str, wanted: &mut BTreeMap<String, String>) -> Result<String> {
+    let mut lines: Vec<String> = layout.lines().map(str::to_string).collect();
+    let texts = own_lines(spec.lines.iter().cloned());
+    for (clause, own) in own_lines(layout.lines().map(str::to_string)) {
+        let (text, data) =
+            (parts(texts.get(&clause).with_context(|| format!("no clause {clause}"))?), parts(&own));
+        for (unit, _, i) in names_of(&clause, &text, &data)? {
+            let Some(mark) = wanted.remove(&unit) else { continue };
+            ensure!(!data[i].is_data, "{unit} is data and needs no mark");
+            let line = &mut lines[data[i].first];
+            *line = without_mark(line).0;
+            let at = line.find('>').with_context(|| format!("{unit} starts without a tag"))? + 1;
+            line.insert_str(at, &format!("{MARK}{mark}}}}}"));
+        }
+    }
+    Ok(lines.iter().map(|line| format!("{line}\n")).collect())
+}
+
+/// The units that the parts of a clause are, by its text and its layout, in order: the name of each, its kind, and which part it is of. A
+/// block of grammar has one for each of its productions. A clause without a layout has nothing that is data.
+fn names_of(clause: &str, text: &[Part], data: &[Part]) -> Result<Vec<(String, &'static str, usize)>> {
+    let kinds = |parts: &[Part]| parts.iter().map(|part| part.kind).collect::<Vec<_>>();
+    ensure!(
+        data.is_empty() || kinds(text) == kinds(data),
+        "the layout of {clause} has other parts than its text"
+    );
+    let mut count: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut out = Vec::new();
+    for (i, part) in text.iter().enumerate() {
+        let kind = kind_of(part, data.get(i).is_some_and(|part| part.is_data));
+        let several = if kind == "production" { productions(&part.text) } else { 1 };
+        for _ in 0..several {
+            let n = count.entry(kind).or_default();
+            *n += 1;
+            let name = if (kind, *n) == ("algorithm", 1) {
+                clause.to_string()
+            } else {
+                format!("{clause}/{kind}-{n}")
+            };
+            out.push((name, kind, i));
+        }
+    }
+    Ok(out)
 }
 
 /// Say of each unit which others it calls. A name that no unit defines is an error, but for the operations that the text asks of the
@@ -371,168 +625,6 @@ fn general(name: &Name, one: &str, all: &BTreeSet<String>) -> Option<Name> {
     let (first, rest) = name.1.split_once('.').map_or((name.1.as_str(), ""), |(first, rest)| (first, rest));
     (name.0 == Sort::Intrinsic && all.contains(first))
         .then(|| (Sort::Intrinsic, if rest.is_empty() { one.to_string() } else { format!("{one}.{rest}") }))
-}
-
-/// The words that mean a definition of the text: the terms that it defines with `<dfn>`, in all their forms, the names of its operations
-/// in front of their arguments, and what has an id.
-#[derive(Default)]
-struct Terms {
-    /// The units that define a term, by the term. A small letter at its start can also be a capital one.
-    words: BTreeMap<String, BTreeSet<String>>,
-    /// The terms that start with a word, the longest first.
-    by_start: BTreeMap<String, Vec<String>>,
-    /// The operations, which stand in front of `(`.
-    operations: BTreeMap<String, BTreeSet<String>>,
-    /// The unit that has an id: `table-tobigint`, `step-arraysetlength-newlen`.
-    ids: BTreeMap<String, String>,
-}
-
-/// What stands in the place of something in a text that is no prose. No term has it.
-const GAP: char = '\u{1}';
-
-impl Terms {
-    /// The terms and ids that a unit defines.
-    fn define(&mut self, text: &str, unit: &str) {
-        for (at, _) in text.match_indices("<dfn") {
-            let Some((tag, rest)) = text[at..].split_once('>') else { continue };
-            let Some((term, _)) = rest.split_once("</dfn>") else { continue };
-            let forms = spec::attribute(tag, "variants").into_iter().flat_map(|forms| forms.split(','));
-            for form in forms.map(str::to_string).chain([without_tags(term)]) {
-                let form = form.trim().to_string();
-                let start = first_word(&form).to_lowercase();
-                self.words.entry(form.clone()).or_default().insert(unit.to_string());
-                let of_start = self.by_start.entry(start).or_default();
-                if !of_start.contains(&form) {
-                    of_start.push(form);
-                    of_start.sort_by_key(|form| std::cmp::Reverse(form.len()));
-                }
-            }
-        }
-        for (at, _) in text.match_indices(" id=\"").chain(text.match_indices("[id=\"")) {
-            if let Some((id, _)) = text[at + 5..].split_once('"') {
-                self.ids.entry(id.to_string()).or_insert_with(|| unit.to_string());
-            }
-        }
-        // A clause is its algorithm.
-        self.ids.entry(unit.to_string()).or_insert_with(|| unit.to_string());
-    }
-
-    fn define_operations(&mut self, defined: &BTreeMap<Name, BTreeSet<String>>) {
-        let is_called = |sort: Sort| matches!(sort, Sort::Operation | Sort::Directed | Sort::Method);
-        for ((sort, name), units) in defined.iter().filter(|((sort, _), _)| is_called(*sort)) {
-            debug_assert!(is_called(*sort));
-            self.operations.entry(name.clone()).or_default().extend(units.iter().cloned());
-        }
-    }
-
-    /// The units whose definitions the words of a text mean, and those that it refers to.
-    fn used(&self, text: &str) -> BTreeSet<String> {
-        let mut out = BTreeSet::new();
-        for (at, _) in text.match_indices("href=\"#") {
-            let id = text[at + 7..].split_once('"').map_or("", |(id, _)| id);
-            out.extend(self.ids.get(id).cloned());
-        }
-        let prose = prose(text);
-        let mut before = ' ';
-        let mut rest = prose.as_str();
-        while let Some(first) = rest.chars().next() {
-            let mut len = first.len_utf8();
-            if !before.is_alphanumeric() && (first.is_alphanumeric() || first == '[') {
-                let word = first_word(rest);
-                let forms = self.by_start.get(&word.to_lowercase()).into_iter().flatten();
-                let found = forms.into_iter().find(|form| is_at_start(rest, form));
-                if let Some(form) = found {
-                    out.extend(self.words[form].iter().cloned());
-                    len = form.len();
-                } else {
-                    let is_call = rest[word.len()..].starts_with('(');
-                    out.extend(self.operations.get(word).filter(|_| is_call).into_iter().flatten().cloned());
-                    // A field is no term, whatever it is called.
-                    len = word.len().max(1);
-                }
-            }
-            before = rest[..len].chars().last().unwrap_or(' ');
-            rest = &rest[len..];
-        }
-        out
-    }
-}
-
-/// The first word of a text, `Number::add` as one, or its first field.
-fn first_word(text: &str) -> &str {
-    if let Some(end) = text.strip_prefix("[[").and_then(|rest| rest.find("]]")) {
-        return &text[..end + 4];
-    }
-    let word = |text: &str| text.find(|c: char| !c.is_alphanumeric()).unwrap_or(text.len());
-    let first = word(text);
-    match text[first..].strip_prefix("::") {
-        Some(rest) if word(rest) > 0 => &text[..first + 2 + word(rest)],
-        _ => &text[..first],
-    }
-}
-
-/// Whether a text starts with a term, as a whole word.
-fn is_at_start(text: &str, term: &str) -> bool {
-    let (Some(first), Some(other)) = (term.chars().next(), text.chars().next()) else { return false };
-    let is_same = first == other || first.is_lowercase() && other.to_lowercase().eq([first]);
-    is_same
-        && text[other.len_utf8()..]
-            .strip_prefix(&term[first.len_utf8()..])
-            .is_some_and(|rest| !rest.starts_with(char::is_alphanumeric))
-}
-
-/// The prose of a part: without notes, tags and what the text says is no reference, and with a gap for each value and each name in marks.
-fn prose(text: &str) -> String {
-    let is_note = |line: &str| {
-        let step = line.strip_prefix("1. ").unwrap_or(line);
-        let step =
-            step.strip_prefix("[id=\"").and_then(|rest| rest.split_once("] ")).map_or(step, |(_, step)| step);
-        step.starts_with("NOTE: ")
-    };
-    let lines: Vec<&str> = text.lines().filter(|line| !is_note(line)).collect();
-    let text = lines.join(" ");
-    let mut out = String::new();
-    let mut rest = text.as_str();
-    while let Some(first) = rest.chars().next() {
-        // How long the name or the value in marks is, when one starts here.
-        let marked = |open: &str, close: &str| {
-            let inner = rest.strip_prefix(open)?;
-            let end = inner.find(close)?;
-            let is_name = close == "`" || close == "\"*" || !inner[..end].contains(' ');
-            (end > 0 && is_name).then_some(open.len() + end + close.len())
-        };
-        let element = |name: &str| {
-            let inner = rest.strip_prefix('<')?.strip_prefix(name)?;
-            let close = format!("</{name}>");
-            Some(rest.len() - inner.len() + inner.find(&close)? + close.len())
-        };
-        let len = match first {
-            '<' => element("emu-not-ref").or_else(|| element("emu-grammar")),
-            '`' => marked("`", "`"),
-            '*' => marked("*\"", "\"*").or_else(|| marked("*", "*")),
-            '_' => marked("_", "_"),
-            '|' => marked("|", "|"),
-            '~' => marked("~", "~"),
-            '%' => marked("%", "%"),
-            _ => None,
-        };
-        let len = match (len, first) {
-            (Some(len), _) => {
-                out.push(GAP);
-                len
-            }
-            (None, '<') if rest[1..].starts_with(|c: char| c.is_ascii_alphabetic() || c == '/') => {
-                rest.find('>').map_or(1, |end| end + 1)
-            }
-            _ => {
-                out.push(first);
-                first.len_utf8()
-            }
-        };
-        rest = &rest[len..];
-    }
-    // `a  b` over the end of a line.
-    out.split(' ').filter(|word| !word.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
 /// What an algorithm is called by.
@@ -678,26 +770,11 @@ fn informative(spec: &Spec) -> BTreeSet<String> {
     out
 }
 
-/// A text without its tags.
-fn without_tags(text: &str) -> String {
-    let mut out = String::new();
-    let mut inside = false;
-    for c in text.chars() {
-        match c {
-            '<' => inside = true,
-            '>' => inside = false,
-            _ if !inside => out.push(c),
-            _ => {}
-        }
-    }
-    out
-}
-
 /// The lines of each clause that are in no clause inside it.
-fn own_lines(lines: impl Iterator<Item = String>) -> BTreeMap<String, Vec<String>> {
-    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+fn own_lines(lines: impl Iterator<Item = String>) -> BTreeMap<String, Own> {
+    let mut out: BTreeMap<String, Own> = BTreeMap::new();
     let mut open: Vec<String> = Vec::new();
-    for line in lines {
+    for (place, line) in lines.enumerate() {
         let tag = line.trim_start();
         if tag.starts_with("<emu-clause") || tag.starts_with("<emu-annex") {
             open.push(crate::spec::attribute(tag, "id").unwrap_or_default().to_string());
@@ -708,7 +785,7 @@ fn own_lines(lines: impl Iterator<Item = String>) -> BTreeMap<String, Vec<String
             continue;
         }
         if let Some(id) = open.last() {
-            out.entry(id.clone()).or_default().push(line);
+            out.entry(id.clone()).or_default().push((place, line));
         }
     }
     out
@@ -722,7 +799,7 @@ mod tests {
     /// notes; one that is data in the layout is another one than one that is there as it was.
     #[test]
     fn coverage_counts_units_of_a_clause() {
-        let lines = |text: &str| text.lines().map(str::to_string).collect::<Vec<_>>();
+        let lines = |text: &str| text.lines().map(str::to_string).enumerate().collect::<Vec<_>>();
         let found = parts(&lines(
             "<p>It must be so.</p>\n<p>It is so, for example here.</p>\n<emu-note>\n<p>It must not.</p>\n</emu-note>\n<emu-alg>\n1. Return.\n</emu-alg>\n\
              <emu-grammar type=\"definition\">\nA[Yield, Await] :\n`a`\nB ::\n`b`\n</emu-grammar>\n<emu-alg example>\n1. No.\n</emu-alg>\n<emu-alg>\n{{7}}\n</emu-alg>",
@@ -740,6 +817,53 @@ mod tests {
         );
         assert_eq!(productions(&found[3].text), 2);
         assert!(asks(&found[0].text) && !asks(&found[1].text));
+    }
+
+    /// spec 010 FR12: a new draft of a clause has the marks of the old one, each on its own line, and none on a line that is new.
+    #[test]
+    fn marks_stay_when_a_clause_is_drafted_again() {
+        let old = "<p>{{= reader}}One.</p>\n<p>Two.</p>\n<li>{{= steps}}Same.</li>\n<li>{{= head}}Same.</li>\n<p>{{= data}}Gone.</p>\n";
+        let new = "<p>One.</p>\n<p>New.</p>\n<p>Two.</p>\n<li>Same.</li>\n<li>Same.</li>\n<li>Same.</li>\n";
+        let kept = "<p>{{= reader}}One.</p>\n<p>New.</p>\n<p>Two.</p>\n<li>{{= steps}}Same.</li>\n<li>{{= head}}Same.</li>\n<li>Same.</li>\n";
+        assert_eq!(keep_marks(old, new), kept);
+        // A tag that has its line for itself is told by what comes after it.
+        let old = "<li>\n  One.\n</li>\n<li>{{= steps}}\n  Two.\n</li>\n";
+        assert_eq!(keep_marks(old, &old.replace("{{= steps}}", "")), old);
+        assert_eq!(keep_marks(old, "<li>\n  {{data}}\n</li>\n"), "<li>\n  {{data}}\n</li>\n");
+    }
+
+    /// spec 010 FR12: steps and data that a mark names have to be there, those of its own clause as well.
+    #[test]
+    fn steps_and_data_of_a_mark_are_there() {
+        let spec = Spec::parse(
+            "<emu-clause id=\"sec-a\">\n<h1>A</h1>\n<emu-table id=\"table-a\">\n</emu-table>\n</emu-clause>\n\
+             <emu-clause id=\"sec-b\">\n<h1>B</h1>\n</emu-clause>\n",
+        );
+        let spec = spec.expect("it has clauses");
+        let read = crate::file::parse("clause sec-a\n\n  table table-a\n    1 => 2\n");
+        let read = read.expect("it is notation");
+        let clauses: BTreeMap<&str, &Clause> =
+            read.iter().map(|clause| (clause.id.as_str(), clause)).collect();
+        let is_there = |text: &str, own: usize| {
+            let marks = marks(text).expect("it is a mark");
+            marks.iter().all(|mark| super::is_there(mark, &spec.clauses[own], &clauses, &spec).is_ok())
+        };
+        assert!(is_there("data", 0) && is_there("data table-a", 1) && is_there("data sec-a", 1));
+        assert!(!is_there("steps", 0) && !is_there("data", 1) && !is_there("data sec-b", 0));
+        assert!(!is_there("steps sec-a", 1));
+    }
+
+    /// spec 010 FR12: a sentence of the phrasebook is a whole sentence of the text, with a reference for `{x}` and any words for `…`.
+    #[test]
+    fn sentences_of_the_phrasebook_are_whole() {
+        let says = |text: &str, pattern: &str| is_sentence(text, pattern);
+        assert!(says("It has them.", "It has them."));
+        assert!(!says("It has them. It must.", "It has them."));
+        assert!(says("See <emu-xref href=\"#a\"></emu-xref>.", "See {x}."));
+        assert!(says("The `a b` prototype object:", "The … prototype object:"));
+        assert!(!says("The <dfn>a</dfn> prototype object:", "The … prototype object:"));
+        assert_eq!(words("<li>\n<p>It has them.</p>\n</li>"), "It has them.");
+        assert_eq!(words("<li>It has: <ul>"), "It has:");
     }
 
     /// spec 004 FR25: a unit uses every operation, method, table, constant, intrinsic and production that its steps name, wherever they
@@ -771,49 +895,6 @@ mod tests {
             (Sort::Production, "Statement"),
         ];
         assert_eq!(found, expected.map(|(sort, name)| (sort, name.to_string())).into());
-    }
-
-    /// spec 004 FR25: a unit uses the definition of every term that it has, in any of its forms, the longest one that stands there, and
-    /// every operation that is called in its words; not what stands in a value, a field or a note.
-    #[test]
-    fn coverage_says_which_terms_are_used() {
-        let mut terms = Terms::default();
-        let define = [
-            ("<p>A <dfn variants=\"Lists\">List</dfn> is one.</p>", "list"),
-            ("<p>A <dfn>List of Strings</dfn> is one.</p>", "strings"),
-            ("<p>The <dfn variants=\"is an Object,is not an Object\">Object type</dfn>.</p>", "object"),
-            ("<p><dfn>execution context</dfn></p>", "context"),
-            ("<p><dfn>running execution context</dfn></p>", "running"),
-            ("<p><dfn>Assert</dfn></p>", "assert"),
-            ("<emu-table id=\"table-x\">", "table"),
-        ];
-        define.iter().for_each(|(text, unit)| terms.define(text, unit));
-        terms.define_operations(
-            &[((Sort::Operation, "Call".to_string()), ["call".to_string()].into())].into(),
-        );
-        let used = |text: &str| terms.used(text).into_iter().collect::<Vec<_>>().join(" ");
-        assert_eq!(used("1. Let _x_ be a List of Strings.\n1. Return two Lists."), "list strings");
-        assert_eq!(
-            used("1. If _x_ is not an Object, use _y_.[[List]], ~List~, *\"a List\"* or |List|."),
-            "object"
-        );
-        assert_eq!(used("1. Set the running\n  execution context to the ListOfThem."), "running");
-        assert_eq!(
-            used("1. Assert: Execution contexts are the execution context of *true* and *false*."),
-            "assert context"
-        );
-        assert_eq!(
-            used(
-                "1. [id=\"step-x\"] NOTE: A List.\n1. Do as Call(_f_) does, see <emu-xref href=\"#table-x\"></emu-xref>."
-            ),
-            "call table"
-        );
-        assert_eq!(
-            used(
-                "1. Add the MV of <emu-grammar>List :: a</emu-grammar> × 10 to the <emu-not-ref>List</emu-not-ref>."
-            ),
-            ""
-        );
     }
 
     /// spec 004 FR25: a production uses the nonterminals of its alternatives, also those that it only looks ahead for or excludes.

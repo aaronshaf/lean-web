@@ -357,6 +357,18 @@ impl<'a> Position<'a> {
     }
 }
 
+/// A line of a layout without its mark, and the mark: `{{= steps}}` says what makes a sentence true here (`marks.rs`).
+pub fn without_mark(line: &str) -> (String, Option<&str>) {
+    let found = line.split_once(MARK).and_then(|(before, rest)| Some((before, rest.split_once("}}")?)));
+    match found {
+        Some((before, (mark, after))) => (format!("{before}{after}"), Some(mark)),
+        None => (line.to_string(), None),
+    }
+}
+
+/// How a mark starts.
+pub const MARK: &str = "{{= ";
+
 /// The hole of a line: what stands before it, its kind and options, what stands after it.
 fn hole(line: &str) -> Option<(&str, &str, &str, &str)> {
     let (before, rest) = line.split_once("{{")?;
@@ -382,6 +394,8 @@ impl Filler<'_> {
         let mut open: Vec<Option<Position>> = Vec::new();
         let mut seen = 0;
         for (i, line) in layout.lines().enumerate() {
+            let (line, _) = without_mark(line);
+            let line = line.as_str();
             let tag = line.trim_start();
             if tag.starts_with("<emu-clause") || tag.starts_with("<emu-annex") {
                 let id = attribute(tag, "id").context("a clause without id")?;

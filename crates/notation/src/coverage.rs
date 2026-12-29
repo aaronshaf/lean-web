@@ -23,6 +23,9 @@ use notation::library::{self, called, excluded, in_parallel, targets};
 use notation::prose::{Text, sentences};
 use notation::whatwg::{Listed, OtherKind, Standard, Step};
 
+/// What a unit waits for that somebody has read once.
+pub const SECOND: &str = "a second reader";
+
 /// What a paragraph outside a list waits for.
 pub const SENTENCE: &str = "a sentence outside a list";
 
@@ -41,6 +44,9 @@ pub struct Unit {
     pub uses: BTreeSet<String>,
     pub excluded: Option<&'static str>,
     pub subsystem: Option<&'static str>,
+    /// Its text, and what is said about it in the layout, for who looks at it.
+    pub says: String,
+    pub mark: Option<String>,
 }
 
 impl Unit {
@@ -85,10 +91,8 @@ pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {
     }
     let mut out = Vec::new();
     if wanted.contains_key("ecma262") {
-        out.extend(crate::clauses::units(&crate::edition::Edition::new(
-            set.version("ecma262")?,
-            &set.directory("ecma262")?,
-        ))?);
+        let edition = crate::edition::Edition::new(set.version("ecma262")?, &set.directory("ecma262")?);
+        out.extend(crate::clauses::units(&edition, &crate::clauses::Library::of(versions, &edition)?)?);
     }
     let names: BTreeSet<&str> = wanted.keys().copied().collect();
     out.extend(of_the_web(versions, &set, &names)?);
@@ -122,6 +126,8 @@ fn of_a_text(called: &BTreeSet<String>, name: &str, page: &Standard) -> Vec<Unit
         waits,
         uses: BTreeSet::new(),
         excluded: None,
+        says: String::new(),
+        mark: None,
         subsystem: (name == "html" && under.iter().any(|id| CANVAS.contains(&id.as_str())))
             .then_some("Canvas, SVG and frames"),
     };
