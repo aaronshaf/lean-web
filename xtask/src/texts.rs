@@ -776,6 +776,9 @@ mod tests {
         assert_eq!((own.texts.len(), own.unknown.len()), (1, 0));
     }
 
+    /// Texts of the W3C that nothing current is called like: an obsolete one, and the last HTML with `keygen`.
+    const OLD: [&str; 2] = ["css-device-adapt-1", "html51"];
+
     /// spec 003 FR7: what is pinned is known as such by where it comes from: every text of W3C, WHATWG and the IETF that is pinned.
     #[test]
     fn pinned_texts_are_known() {
@@ -787,15 +790,15 @@ mod tests {
         for (name, input) in versions.inputs() {
             let version = &input.versions[set.version(name).unwrap()];
             let is_it = |text: &Listed| is_pinned(&text_of(text), name, input, version);
-            let of = |host: &str| version.files.values().any(|address| address.starts_with(host));
             let is_rfc = name.strip_prefix("rfc").is_some_and(|number| number.parse::<u32>().is_ok());
+            let of = |host: &str| version.files.values().any(|address| address.starts_with(host));
             if is_rfc {
                 let (_, text) =
                     numbered(&["RFC".to_string(), name.trim_start_matches("rfc").to_string()]).unwrap();
                 assert!(is_pinned(&text, name, input, version), "{name}");
-            } else if of("https://www.w3.org/TR/20") && name != "css-device-adapt-1" {
-                // The list does not have that one.
-                assert!(list.iter().any(is_it), "{name}");
+            } else if of("https://www.w3.org/TR/20") {
+                // The list has what is current, and not every edition that was.
+                assert!(list.iter().any(is_it) || OLD.contains(&name), "{name}");
             } else {
                 continue;
             }

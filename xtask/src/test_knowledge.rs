@@ -476,10 +476,18 @@ fn steps(numbers: impl Iterator<Item = u64> + Clone) -> usize {
     numbers.zip(next).map(|(one, next)| next.wrapping_sub(one)).collect::<BTreeSet<u64>>().len()
 }
 
-/// Whether bytes are more than even steps, more than half of them are not 0, and in a string they are no round number.
+/// How many of these numbers are one more than the one before them. To count is to say nothing: a module numbers its rules, and
+/// in a test it is a key, `2, 3, 4, …, 15`.
+fn counted(bytes: &[u8]) -> usize {
+    bytes.windows(2).filter(|two| two[0].checked_add(1) == Some(two[1])).count()
+}
+
+/// Whether bytes are more than even steps, and more than a list that counts for more than half of it, which a string that has an
+/// alphabet does not do; whether more than half of them are not 0; and whether in a string they are no round number.
 fn says_something(bytes: &[u8], is_text: bool) -> bool {
     let number = is_text.then(|| number(bytes, Base::Decimal)).flatten();
     steps(bytes.iter().map(|byte| u64::from(*byte))) > 2
+        && (is_text || 2 * counted(bytes) <= bytes.len())
         && 2 * bytes.iter().filter(|byte| **byte != 0).count() > bytes.len()
         && number.is_none_or(|number| number.says_something())
 }
@@ -915,12 +923,13 @@ mod tests {
         ),
         (
             C,
-            "int code[] = { 16, 17, 18, 0, 8, 7,\n  9, 6, 10 }; short wide[] = {1000, 2001, 3002, 4004}, small[] = {31, 41, 59, 26, 53, 258};",
+            "int code[] = { 16, 17, 18, 0, 8, 7,\n  9, 6, 10 }; short wide[] = {1000, 2001, 3002, 4004}, small[] = {31, 41, 59, 26, 53, 258};\n\
+             char key[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 9, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 4, 5, 6, 8, 10, 11, 12, 15 };",
         ),
         (DATA, "#data\n<p>one<p>two\n#document\n"),
         (
             FLOATS,
-            "sum(0.30000000000000004, -1.7976931348623157E+308); view.setBigUint64(0, 0x400921fb54442d18n);",
+            "sum(0.30000000000000004, -1.7976931348623157E+308); view.setBigUint64(0, 0x400921fb54442d18n); f('x0123456789abcdefghijklmnopqrstuv');",
         ),
     ];
     const PROGRAMS: &[(&str, &str)] = &[
@@ -1101,6 +1110,25 @@ mod tests {
         .map(|text| is_a_phrase(text.as_bytes()))
         .into();
         assert_eq!(is, [true, true, true, false, false, false, false, false, false, false, false]);
+    }
+
+    /// spec 002 FR17: a list that counts for more than half of it is no test's, whatever is before and behind that; other even steps,
+    /// a table that counts here and there, and an alphabet in a string say something.
+    #[test]
+    fn to_count_is_no_test_knowledge() {
+        let demo = Demo::new("counting");
+        let rules: String =
+            [9, 2, 3, 4, 5, 6, 7, 8, 9, 10].iter().map(|n| format!("def a{n} := f {n}\n")).collect();
+        for module in [
+            &*rules,
+            "def a := #[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 9]",
+            "def a := #[9, 2, 3, 4, 5, 6, 7, 8, 9, 0]",
+        ] {
+            assert_eq!(demo.refused(module, ""), Vec::<String>::new(), "{module}");
+        }
+        demo.refuses(C, &["def a := #[9, 0, 1, 2, 4, 5, 6, 8, 10, 11, 12, 15]"]);
+        demo.refuses(VECTORS, &["def a := #[0xc3, 0xe4, 0xf6, 0x07, 0x18, 0x29, 0x3a, 0x4b]"]);
+        demo.refuses(FLOATS, &["def digits := \"x0123456789abcdefghijklmnopqrstuv\""]);
     }
 
     /// spec 002 FR17: what a text says is no test's, and neither is what only shows something.
