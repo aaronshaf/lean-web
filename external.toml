@@ -3064,7 +3064,7 @@ hash = "sha256:e061e31ea24f215c07da9bed51c50e6661463557339f7a242ea9410da3e66881"
 license = "the RFC Editor's, which names none for it"
 
 [rfc-errata-later]
-title = "The technical errata of spec 063's RFCs that the RFC Editor verified, held for an update or took back after that copy"
+title = "The technical errata of the RFCs of spec 062 and spec 063 that were reported, verified, held for an update or taken back after that copy"
 read-by = "people"
 kept-for = "as long as the page of none of them changes"
 latest = { fixed = "the RFC Editor has no address that lists only these" }
@@ -3077,6 +3077,11 @@ latest = { fixed = "the RFC Editor has no address that lists only these" }
 "rfc5912-9255.html" = "https://www.rfc-editor.org/errata/eid9255"
 "rfc5958-5962.html" = "https://www.rfc-editor.org/errata/eid5962"
 "rfc7518-8526.html" = "https://www.rfc-editor.org/errata/eid8526"
+"rfc8878-9223.html" = "https://www.rfc-editor.org/errata/eid9223"
+"rfc8878-9227.html" = "https://www.rfc-editor.org/errata/eid9227"
+"rfc8878-9228.html" = "https://www.rfc-editor.org/errata/eid9228"
+"rfc8878-9266.html" = "https://www.rfc-editor.org/errata/eid9266"
+"rfc8878-9267.html" = "https://www.rfc-editor.org/errata/eid9267"
 "rfc9001-9231.html" = "https://www.rfc-editor.org/errata/eid9231"
 "rfc9001-9272.html" = "https://www.rfc-editor.org/errata/eid9272"
 "rfc9549-9230.html" = "https://www.rfc-editor.org/errata/eid9230"
@@ -3086,7 +3091,7 @@ latest = { fixed = "the RFC Editor has no address that lists only these" }
 "rfc9909-8892.html" = "https://www.rfc-editor.org/errata/eid8892"
 
 [rfc-errata-later.versions.2026-12-29]
-hash = "sha256:222d6f5a0a8d5e1ac4f920b4640b56d92a54919153eecf54df430b8d835c56e7"
+hash = "sha256:f3c7150eafc406c3d7f7de96240beb1b43b16bb623873e1d5d9e5fc7d2735d57"
 license = "the RFC Editor's, which names none for it"
 
 # NIST's standards. A version is the month in which NIST published it or last updated it.
