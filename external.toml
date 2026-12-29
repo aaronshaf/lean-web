@@ -1707,3 +1707,102 @@ latest = { page = "https://www.itu.int/rec/T-REC-X.690/en", pattern = "T-REC-X.6
 files = { "x690.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-X.690-202102-I!!PDF-E&type=items" }
 hash = "sha256:ed1b18a585a540b2e3ab7b3d79795f3e80535e7af7b2ddc8ce514376b6bce2aa"
 license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+# Texts that the Scopes name and that W3C's list and the RFCs do not have (spec-check --inputs: "in no list"), pinned by
+# hand from their makers' addresses, or from the Internet Archive where the maker's server answers with errors.
+[xpath-1]
+title = "XML Path Language (XPath) 1.0"
+read-by = "people"
+latest = { fixed = "the Recommendation of 16 November 1999, which XPath 1.0 has not changed since" }
+
+[xpath-1.versions.19991116]
+files = { "spec.html" = "https://www.w3.org/TR/1999/REC-xpath-19991116/" }
+hash = "sha256:fea69487b2feb59e75cec8a85ea77a62e920720238f0c2aed68fd3b5ab337b8c"
+license = "W3C Document License"
+
+[xslt-1]
+title = "XSL Transformations (XSLT) 1.0"
+read-by = "people"
+latest = { fixed = "the Recommendation of 16 November 1999, which XSLT 1.0 has not changed since" }
+
+[xslt-1.versions.19991116]
+files = { "spec.html" = "https://www.w3.org/TR/1999/REC-xslt-19991116" }
+hash = "sha256:83fb831a46072d571e1da861ac1fed6a23e47e31a41da4c25f2bc4cad1174019"
+license = "W3C Document License"
+
+[css-device-adapt-1]
+title = "CSS Device Adaptation Module Level 1 (obsolete; CSS Viewport followed it)"
+read-by = "people"
+latest = { page = "https://www.w3.org/standards/history/css-device-adapt-1/", pattern = "-css-device-adapt-1-{version}/" }
+
+[css-device-adapt-1.versions.20160329]
+files = { "spec.html" = "https://www.w3.org/TR/2016/WD-css-device-adapt-1-20160329/" }
+hash = "sha256:9f8a64aa84a35b0dc66007c7c5893a43769b77250626e88dfc0dfa3a7543d62f"
+license = "W3C Software and Document License"
+
+[khronos-gles]
+title = "Khronos: OpenGL ES 2.0 and 3.0, and the OpenGL ES Shading Language 1.00 and 3.00"
+read-by = "people"
+latest = { head = "https://github.com/KhronosGroup/OpenGL-Registry" }
+
+[khronos-gles.versions.2026-10-06]
+git = "https://github.com/KhronosGroup/OpenGL-Registry"
+commit = "6af574a14089ccfee87efe230ebcdd8742859813"
+paths = [
+  "specs/es/2.0/GLSL_ES_Specification_1.00.pdf", "specs/es/2.0/es_full_spec_2.0.pdf",
+  "specs/es/3.0/GLSL_ES_Specification_3.00.pdf", "specs/es/3.0/es_spec_3.0.pdf",
+]
+hash = "sha256:4a2776d5bc4f7c312776dba028b13b8e1f27f4115c8b806acd34d66081b07330"
+license = "the Khronos Group's: free to implement from, not to redistribute"
+
+[vorbis-1]
+title = "Vorbis I specification"
+read-by = "people"
+latest = { fixed = "the specification as Xiph.Org publishes it" }
+
+[vorbis-1.versions.2026-12-29]
+files = { "Vorbis_I_spec.html" = "https://xiph.org/vorbis/doc/Vorbis_I_spec.html" }
+hash = "sha256:5cf0227dc50107c35fa3e2dc467c57b029d29f35aa0479a1443497b0e75c3f6a"
+license = "the Xiph.Org Foundation's, as the text says"
+
+[vp9-bitstream]
+title = "VP9 Bitstream & Decoding Process Specification"
+read-by = "people"
+latest = { fixed = "version 0.7 of 22 February 2017, the newest that the WebM project links" }
+
+[vp9-bitstream.versions."0.7"]
+files = { "vp9-bitstream-specification.pdf" = "https://storage.googleapis.com/downloads.webmproject.org/docs/vp9/vp9-bitstream-specification-v0.7-20170222-draft.pdf" }
+hash = "sha256:660081283d151f91dfa88877696cedf5b0c7f49a87c28e5fd5c4643688830109"
+license = "Google's, as the text says"
+
+[ebu-tech-3306]
+title = "EBU Tech 3306, MBWF / RF64: an extended file format for audio"
+read-by = "people"
+latest = { fixed = "version 1.1" }
+
+[ebu-tech-3306.versions."1.1"]
+files = { "tech3306v1_1.pdf" = "https://tech.ebu.ch/docs/tech/tech3306v1_1.pdf" }
+hash = "sha256:a1bf58708168293ec0500ab7e6e96a2d25ca8ad9b9af41345db7a04d6c6446fc"
+license = "the EBU's"
+
+[id3v2]
+title = "ID3 tag version 2.3.0 and 2.4.0 (only their headers' lengths count: the tags are skipped)"
+read-by = "people"
+latest = { fixed = "the last versions of the format; id3.org answers with server errors, so the copies are the Internet Archive's of December 2024" }
+
+[id3v2.versions.2024-12]
+files = { "id3v2.4.0-structure.html.gz" = "https://web.archive.org/web/20241227201357id_/https://id3.org/id3v2.4.0-structure", "id3v2.3.0.html" = "https://web.archive.org/web/20241231135922id_/https://id3.org/id3v2.3.0" }
+hash = "sha256:f45db28f2aadaefdcf629c883bc437eef855b481b84760d58122f7707d41f7cc"
+license = "the authors', as the texts say"
+
+[minimp3]
+title = "minimp3, a decoder of MP3, whose text is sold (spec 068)"
+read-by = "people"
+latest = { head = "https://github.com/lieff/minimp3" }
+
+[minimp3.versions.2026-12-27]
+git = "https://github.com/lieff/minimp3"
+commit = "928adbca79502dbeb4cd6dc8194c31c36228e221"
+paths = ["LICENSE", "minimp3.h", "minimp3_ex.h"]
+hash = "sha256:040c8e3481a5623389b606c2aa514bb2cc926d3d829fb0144da07a7419259022"
+license = "CC0-1.0 (LICENSE)"
