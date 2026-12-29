@@ -16,6 +16,7 @@ These rules apply to every contributor, human or agent. The specs in [specs/](sp
 ## How to work
 
 - **Horizontal, in bulk** (vjeux, Dec 29 2026: "We want EVERYTHiNG so we need to schedule the work that way"): take the whole of your texts at once (every algorithm, table, production and section), transcribe or generate them in bulk, and work by construct across all of them. Examples, pages and tests measure; they never choose what comes next. Every subsystem is worked on now; milestones are checkpoints in any order, with only the front end, checker, proofs, speed layers and React after all of them. `cargo xtask coverage` counts what is done, and no landing may lower it (spec 002 FR18, spec 004 FR25, spec 006 DEC-8).
+- **One place for departures** (vjeux, Dec 29 2026: "Yes make one place for the whole project"): what an engine, a browser, Node or a sub-project's reference does otherwise than its text goes in `docs/disagreements.md` with its case in `tests/profiles/`; what we mean to do otherwise goes in `DIFFERENCES.md` with vjeux's approval; what a text leaves open goes in `docs/open-points.md`. Nowhere else (spec 004 FR26).
 - **Specs first.** Read the spec and its `plan.md` before coding. No spec, or a wrong one: ask vjeux in one line before widening scope. Decisions go into specs with their date and vjeux's words.
 - **Your lane owns its directories** (spec 006). Touch another lane's only for a small interface fix, named as such.
 - **Lean for the semantics and proofs, Rust for tools,** through `cargo xtask`. No shell or Python scripts (spec 002 FR2).
