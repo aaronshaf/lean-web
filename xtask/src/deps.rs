@@ -27,6 +27,7 @@ const GRAPH: &[(&str, &[&str])] = &[
     ("Images", &["Compression", "Raster", "Codecs"]),
     ("Shaders", &["Raster"]),
     ("Net", &["Compression", "Crypto"]),
+    ("Pdf", &["Unicode", "Compression", "Crypto", "Fonts", "Raster", "Images"]),
     // JSON and the loop of the runners. Of a sub-project only its runners know it.
     (PROTOCOL, &[]),
     // JavaScript, its environments, and what is said about programs in them.
@@ -316,6 +317,7 @@ mod tests {
             ("Images", "Compression Raster Codecs"),
             ("Shaders", "Raster"),
             ("Net", "Compression Crypto"),
+            ("Pdf", "Unicode Compression Crypto Fonts Raster Images Codecs"),
             ("Protocol", ""),
             ("Ecma", ""),
             ("EcmaEngine", "Ecma Unicode"),
@@ -336,7 +338,7 @@ mod tests {
         ] {
             assert_eq!(allowed(library), may.split_whitespace().collect(), "for {library}");
         }
-        assert_eq!(GRAPH.len(), 27);
+        assert_eq!(GRAPH.len(), 28);
     }
 
     /// spec 003 FR2, spec 060 FR9: what a sub-project may import is what the spec's list says, read from the spec: "`Fonts`:

@@ -70,6 +70,7 @@ specs/
 - [067 shading languages and GPU pipelines](../subprojects/shaders/specs/067-shaders-and-gpu/spec.md): GLSL ES, WGSL and what a GPU may compute.
 - [068 media codecs and containers](../subprojects/codecs/specs/068-media-codecs/spec.md): AV1, VP9, VP8, Opus, FLAC and the others.
 - [069 network protocols](../subprojects/net/specs/069-network-protocols/spec.md): HTTP/1.1, 2 and 3, QUIC, TLS, DNS, WebSocket, WebRTC's transports, cookies.
+- [070 PDF](../subprojects/pdf/specs/070-pdf/spec.md): PDF as browsers' viewers read and draw it, with the decoders PDF adds.
 
 ## A spec
 

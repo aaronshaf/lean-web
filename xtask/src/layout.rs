@@ -17,6 +17,7 @@ pub const SUB_PROJECTS: &[(&str, &[&str])] = &[
     ("fonts", &["Fonts"]),
     ("images", &["Images"]),
     ("net", &["Net"]),
+    ("pdf", &["Pdf"]),
     ("raster", &["Raster"]),
     ("shaders", &["Shaders"]),
     ("unicode", &["Unicode"]),
@@ -415,7 +416,7 @@ mod tests {
             ("subprojects/fonts/lean/A.lean", "", false),
             ("subprojects/fonts/notes.md", "", false),
             ("subprojects/fonts/docs/a.md", "", false),
-            ("subprojects/pdf/README.md", "", false),
+            ("subprojects/sql/README.md", "", false),
             ("subprojects/README.md", "", false),
         ] {
             let found = check(&Tree::of(&[(path, ""), ("Cargo.toml", workspace)]));

@@ -9,7 +9,7 @@ defaultTargets = [
   "Protocol", "Ecma", "EcmaEngine", "EcmaParse", "Host", "Web", "Node", "Compiled", "Fast", "Closure",
   "Models", "Check", "Logic", "Effects", "React", "Run",
   "Unicode", "Compression", "Crypto", "Fonts", "Raster", "Images", "Shaders", "Codecs", "Net",
-  "Wasm",
+  "Wasm", "Pdf",
 ]
 
 [leanOptions]
@@ -175,6 +175,12 @@ globs = ["Net.+"]
 name = "Wasm"
 srcDir = "subprojects/wasm/lean"
 globs = ["Wasm.+"]
+
+# PDF as browsers' viewers read and draw it (spec 070). Nothing imports it, for it will be made from texts that whoever builds it has to get.
+[[lean_lib]]
+name = "Pdf"
+srcDir = "subprojects/pdf/lean"
+globs = ["Pdf.+"]
 
 # The runner of conformance suites: a test in, an answer in JSON out (spec 004 FR18).
 [[lean_exe]]

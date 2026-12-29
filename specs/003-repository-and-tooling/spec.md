@@ -63,7 +63,7 @@ lean-web/
                                  FR10); public.toml (FR9); literals.toml (spec 002 FR17); coverage.toml (spec 004 FR25); readmes.toml
                                  (FR19); words.toml (FR14); lean/, the programs behind `axioms` and `compare-builds`
   subprojects/                   the sub-projects, a folder each (spec 060): unicode/, compression/, crypto/,
-                                 fonts/, raster/, images/, shaders/, codecs/, net/, wasm/; each with its
+                                 fonts/, raster/, images/, shaders/, codecs/, net/, wasm/, pdf/; each with its
                                  README.md, specs/, lean/, spec-data/ and tests/
   spec-data/                     the transcriptions, one directory per version: ecma262/<edition>/,
                                  html/<version>/, dom/, fetch/, streams/, url/, encoding/, webidl/, …
@@ -79,12 +79,12 @@ lean-web/
 
 - **FR1 — The layout above.** *(review)* Directories MUST follow the layout above; a new top-level directory is a spec change. Each Lean directory is one Lake library with a one-line purpose in `lakefile.toml`, and each directory of `crates/` is one crate with a purpose above. What only a sub-project needs is in its folder (spec 060 FR1).
 - **FR2 — Library dependencies form a fixed graph.** Each Lean library MUST import only the libraries listed for it here; `cargo xtask deps` fails on any other import, and on one of a module that is not there:
-  - The standalone sub-projects (spec 060): `Unicode`, `Compression`, `Crypto`, `Raster` and `Wasm`: none (Lean core and `Std` only). `Fonts`: `Unicode`, `Compression`, `Raster`. `Codecs`: `Raster`, `Compression`. `Images`: `Compression`, `Raster`, `Codecs`. `Shaders`: `Raster`. `Net`: `Compression`, `Crypto`. Each may also import the notation's Lean types once they are a library of their own, `Notation` (spec 060 FR2). Their modules are in their folders, `subprojects/<name>/lean/<Lib>/` (spec 060 FR1).
+  - The standalone sub-projects (spec 060): `Unicode`, `Compression`, `Crypto`, `Raster` and `Wasm`: none (Lean core and `Std` only). `Fonts`: `Unicode`, `Compression`, `Raster`. `Codecs`: `Raster`, `Compression`. `Images`: `Compression`, `Raster`, `Codecs`. `Pdf`: `Unicode`, `Compression`, `Crypto`, `Fonts`, `Raster`, `Images`. `Shaders`: `Raster`. `Net`: `Compression`, `Crypto`. Each may also import the notation's Lean types once they are a library of their own, `Notation` (spec 060 FR2). Their modules are in their folders, `subprojects/<name>/lean/<Lib>/` (spec 060 FR1).
   - `Protocol`: none. It holds the JSON value with its reader and printer and the loop of a batch runner (spec 004 FR18), written once (spec 002 FR6). `Host`, `Run` and the runner executables of the sub-projects (each in its folder, beside its library) may import it; a sub-project's own library MUST NOT. The modules of such an executable are `<Lib>.Run.*`, which nothing else imports.
   - `Ecma`: none (Lean core and `Std` only).
   - `EcmaEngine`, `EcmaParse`, `Host`: `Ecma`, `Unicode` and the ones before them in this list.
   - `Intl`: `Host` and below.
-  - `Web`, `Node`: `Host`, `Intl` and below, and every standalone sub-project.
+  - `Web`, `Node`: `Host`, `Intl` and below, and every standalone sub-project but `Pdf`, which is made from a text that whoever builds it has to get (spec 070 DEC-6).
   - `Compiled`: `Web`, `Node` and below (it is generic over the model, so it does not import `Fast`).
   - `Fast`: `EcmaEngine` and below (a second concrete model, refined to the first).
   - `Closure`: `Compiled`, `EcmaParse` and below.
