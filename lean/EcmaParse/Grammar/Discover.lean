@@ -139,12 +139,10 @@ def discover (G : Prods) (lv : Level) (goals : List (Name × Nat)) : Except (Arr
     let empties := (List.range 32).foldl (fun e _ => emptyRound G lv s e) {}
     let n := s.insts.size
     let next := (Array.range n).map (lasts G lv s)
-    -- right recursion matters for code points: comments and strings are long
-    let tail := match lv with
-      | .tokens => 0
-      | .codePoints => (List.range n).foldl (fun m i =>
-          if (reach (fun i => next.getD i []) (2 ^ 16) (next.getD i []) []).contains i
-          then m ||| (1 <<< i) else m) 0
+    -- Right recursion is as deep as the text is long: comments and strings of code points, and chains of `a => a => …` or
+    -- `1 ? 1 : …` of tokens.
+    let tail := (List.range n).foldl (fun m i =>
+      if (reach (fun i => next.getD i []) (2 ^ 16) (next.getD i []) []).contains i then m ||| (1 <<< i) else m) 0
     let byName := (List.range n).foldl (fun (m : Std.HashMap Name (List (Nat × Nat))) i =>
       match s.insts[i]? with
       | some (nt, mask) => m.insert nt ((m.getD nt []) ++ [(mask, i)])

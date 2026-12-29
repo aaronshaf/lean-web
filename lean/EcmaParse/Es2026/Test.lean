@@ -77,6 +77,24 @@ theorem asi_more_cases :
     inserted u%"do x; while(y) z" = some [14, 16] := by
   decide +kernel
 
+/-- The nonterminals of the syntactic grammar whose instances in last position are tail calls (`CG.isTail`), among those that these
+texts are parsed with. -/
+def tailCalls (nts : List Name) : Option (List Name) :=
+  allSome (fun nt => (source.X.instId nt 0).map fun A => (nt, source.C.tail.testBit A)) nts |>.map fun ts =>
+    (ts.filter (·.2)).map (·.1)
+
+/-- spec 015 FR17, FR4: the chains of the syntactic grammar are tail calls, as those of the lexical grammar are. Without them Earley's
+algorithm keeps an item for each level of a chain and goes through all of them at every token, which costs the square of the length
+(`EcmaParse.Engine.Test`, `kept`). A nonterminal that is in last position of itself and can be there, directly or through others, is
+one. `MemberExpression` and `VariableDeclarationList` recurse to the left, and a |Block| has a `}` after it: those are not. -/
+theorem chains_are_tail_calls :
+    let chains := [n%"AssignmentExpression", n%"ConditionalExpression", n%"ArrowFunction", n%"ConciseBody",
+      n%"ExpressionBody", n%"ExponentiationExpression", n%"YieldExpression", n%"Statement", n%"IfStatement"]
+    tailCalls chains = some chains ∧
+    tailCalls [n%"MemberExpression", n%"VariableDeclarationList", n%"Block", n%"ObjectLiteral", n%"ClassBody",
+      n%"LogicalORExpression", n%"VariableStatement"] = some [] := by
+  decide +kernel
+
 /-- spec 015 FR1, FR10: which goal symbol reads a `/` or a `}` depends on what the grammar permits there, also
 after a comment. -/
 theorem goal_symbol_cases :
