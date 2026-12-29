@@ -4,6 +4,41 @@ Text from a font file to pixels: font files, glyph outlines and their hinting, v
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
+## Use it from Lean
+
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Fonts`.
+
+**Open a font and look at a glyph.** Put a font file such as `DejaVuSans.ttf` beside your Lean file:
+
+```lean
+import Fonts.Glyph
+import Fonts.Table.Head
+
+open Fonts
+
+/-- What a font says of a glyph, at a weight if it has several. -/
+def describe (font : Font) (glyph : Nat) (weight : Int) : Read String := do
+  let coordinates ← font.instance [(.of "wght", weight * 0x10000)]
+  let outline ← font.outline coordinates glyph
+  return s!"{← font.numGlyphs} glyphs, {(← font.head).unitsPerEm} units per em; {outline.points.size} points in {outline.ends.size} contours"
+
+/-- The same for a file, or why it can't be read. -/
+def describeFile (data : ByteArray) : String :=
+  match Font.ofFile data >>= (describe · 36 400) with
+  | .ok text => text
+  | .error (.broken why) => s!"a broken font: {why}"
+  | .error _ => "not supported"
+
+#eval return describeFile (← IO.FS.readBinFile "DejaVuSans.ttf")
+-- "6253 glyphs, 2048 units per em; 11 points in 2 contours"
+#eval describeFile (.mk #[1, 2, 3])
+-- "a broken font: a read beyond the end"
+```
+
+An outline has exact coordinates: rational numbers in the font's own units, as the standard says, before any engine rounds them. `font.instance` picks an instance of a variable font by its axes. Every structure of OpenType can be read too: `font.table (.of "GSUB")` gives a table's bytes, and `Fonts.Gen.Gsub` has the functions that read it.
+
+**Not there yet:** which glyph a character has, shaping, hinting, and drawing a glyph's pixels.
+
 - [Spec 064](specs/064-fonts/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Fonts/` is its library, `Fonts`. It may import `Unicode`, `Compression` and `Raster`, and Lean's own library.
 - `spec-data/opentype/` has the rows of the tables on the pages of the OpenType specification, and `spec-data/cff/` those of Adobe's notes on CFF, each with their own terms ([Microsoft's](spec-data/opentype/1.9.1/LICENSE.md), [Adobe's](spec-data/cff/2003-12/LICENSE.md)). `crates/fonts-tables/` makes the structures of the library and the tables of the notes from them. `crates/fonts-pages/` reads the pages whole, and compares each with what it prints again from what it has read. `crates/fonts-check/` has the suites, and `tests/` what they are expected to do.
@@ -35,7 +70,7 @@ The outline is what the standard says, on rational numbers, and no engine's roun
 
 A structure is generated from the standard's own table, with its names and types, and its offsets with what they lead to:
 
-```lean
+```text
 /-- The glyphs that take the place of one. … -/
 record Sequence in "gsub" "Sequence table" where
   glyphCount : uint16

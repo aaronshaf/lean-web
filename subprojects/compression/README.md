@@ -4,6 +4,70 @@ The compressed formats that a browser reads: DEFLATE with its zlib and gzip wrap
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
+## Use it from Lean
+
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Compression`.
+
+**Decode something.** A decoder takes bytes, and gives the output, how many bytes it used, and how it ended:
+
+```lean
+import Compression.Zlib
+import Compression.Crc32
+
+open Compression
+
+/-- The letter `a`, as zlib compresses it. -/
+def stream : ByteArray := .mk #[0x78, 0x9c, 0x4b, 0x04, 0x00, 0x00, 0x62, 0x00, 0x62]
+
+#eval String.fromUTF8! (Zlib.decode stream).output
+-- "a"
+#eval (Zlib.decode stream).ended
+-- Compression.End.done
+
+-- cut short, with a wrong checksum, and with a limit on the output
+#eval (Zlib.decode (stream.extract 0 5)).ended
+-- Compression.End.needsInput
+#eval (Zlib.decode (stream.set! 8 0)).ended
+-- Compression.End.error (Compression.Zlib.Error.dataCheck)
+#eval (Zlib.decode stream { output := some 0 }).ended
+-- Compression.End.limit (Compression.Limit.output)
+
+#eval Crc32.of "123456789".toUTF8
+-- 3421780262
+```
+
+**Every format works the same way:**
+
+```lean
+import Compression.Brotli.Stream
+import Compression.Deflate.Inflate
+import Compression.Gzip
+
+open Compression
+
+#eval String.fromUTF8! (Deflate.decode (.mk #[0x4b, 0x04, 0x00])).output
+-- "a"
+#eval String.fromUTF8! (Brotli.decode (.mk #[0x0b, 0x00, 0x80, 0x61, 0x03])).output
+-- "a"
+#eval String.fromUTF8! (Gzip.decode (.mk #[0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3, 0x4b, 4, 0, 0x43, 0xbe, 0xb7, 0xe8, 1, 0, 0, 0])).output
+-- "a"
+```
+
+**Prove something about it.** What is proved here holds for every input, and you can use it in your own proofs:
+
+```lean
+import Compression.Zlib
+
+open Compression
+
+/-- Whatever follows a complete stream changes nothing. -/
+example (data more : ByteArray) (h : (Zlib.decode data).ended = .done) : Zlib.decode (data ++ more) = Zlib.decode data := by
+  have settled : (Zlib.decode data).ended.isSettled := by rw [h]; rfl
+  exact Format.decode_append (Zlib.lawful .standard []) settled more
+```
+
+**Not there yet:** there are only decoders, nothing that compresses. The table under "The library" has every format with its module.
+
 - [Spec 062](specs/062-compression/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Compression/` is its library, `Compression`. It imports nothing but Lean's own library.
 - `spec-data/` is for what it transcribes from a standard and other data, `tests/` for its own cases and what its suites are expected to do, and `crates/` for its Rust tools, each once there is one.
@@ -12,7 +76,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 Every decoder takes a byte string and limits, and gives what it decoded, how much of the input that was, and how it ended, also when a stream is malformed, cut short, or too large:
 
-```lean
+```text
 import Compression.Zlib
 
 Compression.Zlib.decode data { output := some 1_000_000 }

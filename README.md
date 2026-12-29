@@ -12,6 +12,60 @@ An example of what that allows: *after a click on this button, nothing makes a n
 
 **Status: being built. JavaScript runs (test262 runs on every landing that touches it), pages don't yet.** Work started on Dec 28 2026; milestone M1, the foundations, holds, and a few subsystems are being built at a time, one agent each, each to complete before its agent takes another, in bulk within each: ECMA-262, WebAssembly, the web platform and the sub-projects under the browser ([spec 006](specs/006-milestones-and-lanes/spec.md) DEC-8, DEC-9). The [specs](specs/README.md) lay out every piece, its requirements and how it is tested. Start with [spec 001](specs/001-architecture/spec.md) and spec 006. To build and check the project from a clone, see [docs/building.md](docs/building.md).
 
+## Use it from Lean
+
+lean-web is a Lean package with no dependencies but Lean itself. You need [rustup](https://rustup.rs) and [elan](https://github.com/leanprover/elan); [docs/building.md](docs/building.md) has the rest.
+
+**1. Get it and build what you want to use.** A part of the Lean is generated from the standards, so it is made on your machine. `fetch` brings the standards: about 4 GB for now.
+
+```
+git clone https://github.com/vjeux/lean-web
+cd lean-web
+cargo xtask fetch --sub-project compression
+cargo xtask build Crypto Compression Unicode
+```
+
+**2. Add it to your project**, beside it, in your `lakefile.toml`:
+
+```toml
+name = "mine"
+defaultTargets = ["Mine"]
+
+[[require]]
+name = "lean-web"
+path = "../lean-web"
+
+[[lean_lib]]
+name = "Mine"
+```
+
+**3. Use the same Lean:** `cp ../lean-web/lean-toolchain .` in your project. Lean's own release of the same version works too.
+
+**4. Import it,** in `Mine.lean`, and run `lake build`:
+
+```lean
+import Crypto.Hash.Function
+
+#eval (Crypto.Hash.sha256.digest "abc".toUTF8).toList.take 4
+-- [186, 120, 22, 191]
+```
+
+To try a file inside of lean-web itself, without a project: `lake env lean MyFile.lean`.
+
+| System | Library | What it does today |
+|---|---|---|
+| [JavaScript](lean/Ecma/README.md) | `Run`, `Ecma`, `EcmaEngine` | runs scripts and modules, as the standard says or as V8, SpiderMonkey or JavaScriptCore do |
+| [Parsing JavaScript](lean/EcmaParse/README.md) | `EcmaParse` | parses scripts, modules and patterns, with proofs about the parser |
+| [The web platform](lean/Web/README.md) | `Web` | domains in ASCII; the rest is being built |
+| [Compression](subprojects/compression/README.md) | `Compression` | decodes DEFLATE, zlib, gzip, Brotli, Zstandard and GIF's LZW |
+| [Unicode](subprojects/unicode/README.md) | `Unicode` | the Character Database and the normalization forms |
+| [Cryptography](subprojects/crypto/README.md) | `Crypto` | hashes, MACs, ciphers, signatures, key agreement |
+| [Fonts](subprojects/fonts/README.md) | `Fonts` | reads font files and gives the outlines of glyphs |
+| [Drawing](subprojects/raster/README.md) | `Raster` | exact coverage of a path, and a canvas as Chromium draws it |
+| [WebAssembly](subprojects/wasm/README.md) | `Wasm` | the standard's definitions and arithmetic; no module runs yet |
+
+Images, media, networking, shaders, Node and Intl have no code yet.
+
 ## How it fits together
 
 ```

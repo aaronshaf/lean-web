@@ -31,6 +31,7 @@ These rules apply to every contributor, human or agent. The specs in [specs/](sp
 - **Nothing internal** in the repository: no secrets, hostnames, internal links or personal paths (spec 002 FR9).
 - **Written from the standards.** No code from ecma-formal or tla-ts; cite designs and results instead (spec 001 DEC-6).
 - **Whose words may be here** (vjeux, Dec 29 2026: "You can reference them with their numbers but not write down the original text"): quote a sentence only of the texts that spec 003 FR14 lists, with text and section, and with that text's `LICENSE.md` under `spec-data/`. Every other text (Unicode's annexes, the ITU's, Khronos's, ECMA-402, Temporal's proposal, …) is cited by its section numbers, and what is generated from it is made when the project is built.
+- **Say how it is used** (vjeux, Dec 29 2026: "Can we have a readme for every system to explain how to use them from lean?"): a system's README has `Use it from Lean`, with short examples that a check compiles and whose output it compares. The first code of a system brings the section, and a change of a name brings the change of its example (spec 003 FR19).
 - **Only Lean's own library:** `Init`, `Std`, and `Lean` for tactics. No Mathlib and no other package (spec 003 FR4).
 - **Versions are data.** Every upstream is a swappable version, the latest published by default; never compare version numbers in code outside release records (spec 003 FR12–FR13).
 - **The coordinator lands.** Never push to the public repository: hand your branch to the coordinator (spec 006 FR10).
