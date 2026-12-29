@@ -110,6 +110,16 @@ impl<A> Outcome<A> {
     }
 }
 
+/// How much stack a runner may use, in KiB: a text of millions of nested nodes fills what a thread has by default, and a stack
+/// that is never used costs nothing but addresses (spec 015 FR17).
+const STACK: u64 = 64 * 1024 * 1024;
+
+/// Give a runner that is about to start the stack that a deep text needs. Its runtime reads this while it starts, so every way
+/// of starting one says it (spec 004 FR18).
+pub fn with_room_to_recurse(command: &mut Command) -> &mut Command {
+    command.env("LEAN_STACK_SIZE_KB", STACK.to_string())
+}
+
 /// One runner at a time, started when it is needed.
 pub struct Worker {
     program: Program,
@@ -174,6 +184,7 @@ impl Process {
     fn start(program: &Program) -> Result<Process> {
         let mut command = Command::new(&program.path);
         command.args(&program.args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        with_room_to_recurse(&mut command);
         let mut child = command.spawn().with_context(|| format!("starting {}", program.path.display()))?;
         let input = child.stdin.take().context("no standard input")?;
         let output = child.stdout.take().context("no standard output")?;
@@ -265,6 +276,8 @@ pub fn excerpt(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::ffi::OsStr;
+
     use super::*;
 
     /// A stand-in for the runner: `sh` running one line for each line it reads.
@@ -286,6 +299,22 @@ mod tests {
     }
 
     const ANSWER: &str = r#"{"completion":"throw","in":null,"error":{"name":"TypeError","message":"m"},"printed":["a"],"async":"done","steps":3,"recomputed":0}"#;
+
+    /// spec 015 FR17, spec 004 FR18: a runner is started with the stack that a deep text needs, however it is started. Without
+    /// it a text of millions of nested nodes ends the runner with a stack overflow.
+    #[test]
+    fn a_runner_is_given_room_to_recurse() {
+        let script = r#"printf '{"completion":"normal","in":null,"error":null,"printed":["%s"],"async":null,"steps":1,"recomputed":0}\n' "$LEAN_STACK_SIZE_KB""#;
+        let mut worker = stand_in(script);
+        let said = worker.ask::<Answer>(&request()).unwrap();
+        let Outcome::Answer(answer) = said else { panic!("{said:?}") };
+        assert_eq!(answer.printed, [STACK.to_string()]);
+        // Whatever else starts one says it too: the protocol check starts a runner on the command line.
+        let mut command = Command::new("sh");
+        with_room_to_recurse(&mut command);
+        let given: Vec<_> = command.get_envs().collect();
+        assert_eq!(given, [(OsStr::new("LEAN_STACK_SIZE_KB"), Some(OsStr::new(&STACK.to_string()[..])))]);
+    }
 
     /// spec 004 FR18: a request and an answer have exactly the fields of the protocol.
     #[test]

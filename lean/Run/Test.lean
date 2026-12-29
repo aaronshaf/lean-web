@@ -53,6 +53,10 @@ def looks_at_everything_once : Bool :=
     sorted (found [nested 100]) == 7 :: (List.range 100).map (· + 100)
 #guard looks_at_everything_once
 
+/-- spec 015 FR17, spec 004 FR18: the stack that a runner asks for, in KiB, is as large as a text of millions of nested nodes
+needs — about a kilobyte for each level — and small enough for the addresses of a machine. -/
+theorem room_for_deep_texts : 4 * 1024 * 1024 < stackRoom ∧ stackRoom < 2 ^ 37 := by decide
+
 /-- What a request says about how its test runs. -/
 def ways (r : Except String Request) : Option (String × Bool × Nat) :=
   r.toOption.map fun r => (r.mode, r.canBlock, r.steps)

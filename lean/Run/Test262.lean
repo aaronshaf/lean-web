@@ -300,6 +300,13 @@ def answerFrom (P : Machine.Program) (dropping : Dropping) (cache : List (Prepar
 
 /-! ## The command line -/
 
+/-- How much stack a run needs, in KiB: what the runner does to a parse tree is as deep as the tree, about a kilobyte for each
+level, and a text of a few million statements fills the stack that a thread has by default. Lean's runtime reads
+`LEAN_STACK_SIZE_KB` while it starts and gives the thread that runs `main` a stack of that size; what is really taken is what the
+run touches, so a stack that is never used costs nothing but addresses. Whoever starts a runner sets it (spec 004 FR18); on the
+command line it is for the person to set, and `usage` says so. -/
+def stackRoom : Nat := 64 * 1024 * 1024
+
 /-- The ways to run a test. -/
 def modes : List String := ["strict", "non-strict", "module"]
 
@@ -327,6 +334,7 @@ def usage : String :=
     "[--steps <n>] [--cannot-block] [--parse] <test>\n" ++
   "       --drop-every <n>, in both forms: let go of what a run can't reach after every n steps\n" ++
   "       --drop-all, in both forms: let go of everything then, and compute it again\n" ++
+  s!"       a text of millions of nested nodes needs a stack: LEAN_STACK_SIZE_KB={stackRoom} in the environment\n" ++
   s!"profiles: {", ".intercalate (Profile.all.map (·.1))}"
 
 /-- Take `--profile <name>` out of the arguments. A run that names none answers as test262 asserts (spec 002 FR1). -/
@@ -369,10 +377,8 @@ def readArgs : List String → Request → Except String Request
     if a.startsWith "--" || !r.test.isEmpty then .error s!"unexpected `{a}`"
     else readArgs as { r with test := a }
 
-end Run.Test262
-
-open Run.Test262 in
-def main (args : List String) : IO UInt32 := do
+/-- What the runner is asked for, whatever thread it runs on. -/
+def answerAll (args : List String) : IO UInt32 := do
   let fail (why : String) : IO UInt32 := do
     IO.eprintln s!"lean-web-run: {why}\n{usage}"
     return 2
@@ -400,3 +406,8 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln s!"lean-web-run: {(toString why).replace "\n" ""}"
       return 2
   | _ => fail "no host"
+
+end Run.Test262
+
+open Run.Test262 in
+def main (args : List String) : IO UInt32 := answerAll args
