@@ -137,6 +137,11 @@ def areReplaceable : Alg :=
 no profile fixes it (spec 012 FR8, spec 014 FR3). -/
 def currentTime : Alg := { id := n%"#currentTime", clause := n%"sec-date.now", params := [], body := .hostDefined }
 
+/-- The current time as nanoseconds since the epoch, for HostSystemUTCEpochNanoseconds (Temporal,
+`sec-hostsystemutcepochnanoseconds`): likewise. -/
+def currentTimeInNanoseconds : Alg :=
+  { id := n%"#currentTimeInNanoseconds", clause := n%"sec-hostsystemutcepochnanoseconds", params := [], body := .hostDefined }
+
 /-- “a Number value with positive sign, greater than or equal to *+0*𝔽 but strictly less than *1*𝔽, chosen randomly or
 pseudo randomly” (§21.3.2.28): likewise. -/
 def random : Alg := { id := n%"#random", clause := n%"sec-math.random", params := [], body := .hostDefined }
@@ -201,8 +206,8 @@ def collectGarbage : Alg :=
 
 /-- All of them. They become part of every program. -/
 def algorithms : List Alg :=
-  [hasDuplicateProto, duplicatesAreFunctions, accessorKind, hasPrivateNameConflict, areReplaceable, currentTime, random,
-    modify, waiterList, enterCriticalSection, leaveCriticalSection, isInCriticalSection, suspendAgent, wakeAgent, additionalTimeout,
-    hostReferences, garbageToTake, registersForCleanup, collectGarbage]
+  [hasDuplicateProto, duplicatesAreFunctions, accessorKind, hasPrivateNameConflict, areReplaceable, currentTime,
+    currentTimeInNanoseconds, random, modify, waiterList, enterCriticalSection, leaveCriticalSection, isInCriticalSection, suspendAgent,
+    wakeAgent, additionalTimeout, hostReferences, garbageToTake, registersForCleanup, collectGarbage]
 
 end Ecma.Lower.Prose

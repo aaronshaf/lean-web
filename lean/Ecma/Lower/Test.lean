@@ -21,6 +21,16 @@ def code (body : List Step) (wrap : Bool := false) : List (StepPath × Instr) :=
 def x : Expr := .var n%"x"
 def y : Expr := .var n%"y"
 
+/-- spec 010 FR1, spec 011 FR4: a host-defined operation has the steps of the default implementation that the text gives, as
+HostSystemUTCEpochNanoseconds of Temporal does, unless it has none or the environment answers it itself (§9.5.2, §9.5.3, §9.9.4.1). What
+is counted here are its instructions. -/
+theorem host_defined_operations_have_their_default :
+    let size (id : Name) (body : Body) : List (Option Nat) := (define .leaf [] [] { id, clause := id, params := [], body }).map
+      fun (_, d) => match d with | .proc p => some p.code.size | .host => none
+    let default : Body := .hostDefault [.return_ 1 (.lit .undefined)]
+    size n%"HostSystemUTCEpochNanoseconds" default = [some 1] ∧ size n%"HostSystemUTCEpochNanoseconds" .hostDefined = [none] ∧
+      answered.all (fun id => size id default == [none]) = true := by decide +kernel
+
 /-- The words of a language with `if`, `yield` and `do`. -/
 def words : NameMap Production :=
   let word (id : Name) (text : List Nat) : Alternative := { id, guards := [], symbols := [.terminal text] }

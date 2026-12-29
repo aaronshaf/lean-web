@@ -531,7 +531,7 @@ def noArgs : List (Name × Op M (State M)) :=
    (n%"HasAMicrotask", hasAMicrotask), (n%"DequeueAMicrotask", dequeueAMicrotask), (n%"LeaveTheCause", leaveTheCause),
    (n%"UnsafeSharedCurrentTime", unsafeSharedCurrentTime), (n%"NewUniqueInternalValue", newUniqueInternalValue),
    (n%"ThePageToOpen", thePageToOpen), (n%"#registersForCleanup", registersForCleanup), (n%"#currentTime", currentTime),
-   (n%"#random", random), (n%"CollectGarbageBetweenTasks", collectGarbageBetweenTasks)]
+   (n%"#currentTimeInNanoseconds", currentTimeInNanoseconds), (n%"#random", random), (n%"CollectGarbageBetweenTasks", collectGarbageBetweenTasks)]
 
 /-- The operations with one argument. -/
 def oneArg (a : Value M) : List (Name × Op M (State M)) :=
@@ -583,7 +583,7 @@ def Need.allows (s : State M) : Need → Choice → Bool
 /-- What a run needs that calls this operation, if the operation asks for a choice (`need_exact`). -/
 def need (alg : AlgId) (args : List (Value M)) (σ : M.Store) : Need :=
   match args with
-  | [] => match Nat.beq alg n%"#currentTime", Nat.beq alg n%"#random" with
+  | [] => match Nat.beq alg n%"#currentTime" || Nat.beq alg n%"#currentTimeInNanoseconds", Nat.beq alg n%"#random" with
     | true, _ => .time
     | false, true => .random
     | false, false => .work

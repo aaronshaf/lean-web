@@ -575,6 +575,7 @@ def named (alg : AlgId) : List (Name × Atom M) → Option (Atom M)
 def ofEveryProgram : (args : List (Value M)) → List (Name × Atom M)
   | [] => [
     (n%"#currentTime", ⟨Waiting.currentTime waitingIn, fun _ _ => .time 0⟩),
+    (n%"#currentTimeInNanoseconds", ⟨Waiting.currentTimeInNanoseconds waitingIn, fun _ _ => .time 0⟩),
     (n%"#random", ⟨random, fun _ _ => .random⟩),
     (n%"#isInCriticalSection", { op := Waiting.isInCriticalSection waitingIn none }),
     (n%"#registersForCleanup", { op := registersForCleanup }),

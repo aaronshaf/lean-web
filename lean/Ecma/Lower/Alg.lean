@@ -441,6 +441,7 @@ def lowerPrim (c : Ctx) (p : Prim) (ps : List (Piece Exp)) : L (Piece Exp) := fu
       (es ++ [n%"reserved1", n%"reserved2"].map fun x => .var (c.slot (.alias x)))) ps s
   -- What the environment answers.
   | .currentTime => callInto c (.alg Prose.currentTime.id) [] s
+  | .currentTimeInNanoseconds => callInto c (.alg Prose.currentTimeInNanoseconds.id) [] s
   | .random => callInto c (.alg Prose.random.id) [] s
   | .waiterList => callInto c (.alg Prose.waiterList.id) ps s
   | .additionalTimeout => callInto c (.alg Prose.additionalTimeout.id) [] s

@@ -31,7 +31,7 @@ What the algorithms call and no standard gives steps for. A name with `#` is cal
 | `ThePageToOpen ( )` | the page: a Record with its [[URL]] and its [[children]], the tree that its HTML has. An element has [[name]], [[attributes]] and [[children]], text has [[text]], and a doctype has [[doctype]] (its name), [[public ID]], [[system ID]] and [[force-quirks flag]] |
 | `KeepTheDocument ( document )` | the document of the page, once it is there |
 | `CollectGarbageBetweenTasks ( )` | goes through `#collectGarbage`, for whose call the notation has no words |
-| `#currentTime ( )`, `#random ( )`, `#hostReferences ( isRequested )`, `#garbageToTake ( garbage )`, `#registersForCleanup ( )` | ECMA-262's |
+| `#currentTime ( )`, `#currentTimeInNanoseconds ( )`, `#random ( )`, `#hostReferences ( isRequested )`, `#garbageToTake ( garbage )`, `#registersForCleanup ( )` | ECMA-262's |
 
 ## Tasks, in order
 

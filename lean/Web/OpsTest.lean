@@ -51,7 +51,8 @@ def operations : List (Name × List (Value M)) :=
    (n%"UnsafeSharedCurrentTime", []), (n%"NewUniqueInternalValue", []), (n%"LogARequest", [s, s, .list 0, s]),
    (n%"KeepTheCause", [.record 0]), (n%"EnterTheCause", [.record 0]), (n%"LeaveTheCause", []), (n%"EnterTheCauses", [.list 0]),
    (n%"LogAnError", [.enum n%"exception", .undefined, s]), (n%"ThePageToOpen", []), (n%"KeepTheDocument", [.obj 0]),
-   (n%"UnicodeToASCII", [s, b, b, b, b, b, b, b]), (n%"#currentTime", []), (n%"#random", []), (n%"#registersForCleanup", []),
+   (n%"UnicodeToASCII", [s, b, b, b, b, b, b, b]), (n%"#currentTime", []), (n%"#currentTimeInNanoseconds", []),
+   (n%"#random", []), (n%"#registersForCleanup", []),
    (n%"#hostReferences", [b]), (n%"#garbageToTake", [.list 0])]
 
 /-- Each is there by its name, and with another number of arguments it is not. -/

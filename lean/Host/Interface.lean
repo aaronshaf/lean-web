@@ -40,8 +40,8 @@ end Op
 
 /-! ## The clock and random numbers
 
-`#currentTime` and `#random` are operations of every program (`Ecma.Lower.Prose`): `Date` and `Math.random` ask them. No profile
-fixes what they answer (spec 012 FR8), so each is a choice of the run. An environment lists them among its own. -/
+`#currentTime`, `#currentTimeInNanoseconds` and `#random` are operations of every program (`Ecma.Lower.Prose`): `Date`, `Temporal.Now` and
+`Math.random` ask them. No profile fixes what they answer (spec 012 FR8), so each is a choice of the run. An environment lists them among its own. -/
 
 /-- The last time value, in milliseconds (§21.4.1.1). -/
 def lastTime : Nat := 8640000000000000
@@ -69,6 +69,13 @@ theorem drawn_leads {M : Model} {State : Type} {allowed : Choice → Bool} {valu
 def currentTime {M : Model} {State : Type} : Op M State :=
   drawn isTime fun ch => .num (M.numOf (.int (match ch with
     | .now ns => Nat.div ns 1000000
+    | _ => 0)))
+
+/-- `#currentTimeInNanoseconds ( )`: the current time as nanoseconds since the epoch, for HostSystemUTCEpochNanoseconds of Temporal
+(`sec-hostsystemutcepochnanoseconds`). The same clock, and more of what it shows. -/
+def currentTimeInNanoseconds {M : Model} {State : Type} : Op M State :=
+  drawn isTime fun ch => .math (.int (.ofNat (match ch with
+    | .now ns => ns
     | _ => 0)))
 
 /-- Is this choice a random number? -/

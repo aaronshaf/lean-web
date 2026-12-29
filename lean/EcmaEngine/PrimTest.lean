@@ -194,6 +194,12 @@ def programs : List (Name × List Notation.Step) := [
     .return_ 2 (.prim .listLength [.field (var n%"F") n%"PrivateElements"])]),
   (n%"NewCodeContext", asks (.is (.prim .component [.prim .newCodeContext [], .lit (.enum n%"PrivateEnvironment")])
     (.lit .null))),
+  -- the field of a Record that a value names
+  (n%"FieldNamed", [
+    .let_ 1 n%"r" (.record n%"Hat" [n%"Width", n%"Height"] [num 3, num 7]),
+    .act 2 .setFieldNamed [var n%"r", .lit (.enum n%"Width"), num 5],
+    .return_ 3 (.prim .add [.prim .mul [.prim .fieldNamed [var n%"r", .lit (.enum n%"Width")], num 100],
+      .prim .fieldNamed [var n%"r", .lit (.enum n%"Height")]])]),
   (n%"Contains", asks (.and [
     .contains (.lit (.text [0x67, 0x1F600])) (.lit (.text [0x1F600])),
     .not (.contains (.lit (.text [0x67])) (.lit (.text [0x75]))),
@@ -314,6 +320,9 @@ example : result n%"PrivateElements" = some 0 := by decide +kernel
 /-- spec 010 FR7, spec 011 FR2 (§9.4, §16.2.1.7.3.2): a context for the code of a module, whose PrivateEnvironment no step
 sets, has none. -/
 example : result n%"NewCodeContext" = some 1 := by decide +kernel
+
+/-- spec 011 FR2 (Temporal, `sec-temporal-calendarmergefields`): a field of a Record by a name that is a value, after one was set so. -/
+example : result n%"FieldNamed" = some 507 := by decide +kernel
 
 /-- spec 012 FR8 (§20.2.3.5): the source text of a built-in function, as V8 writes it. -/
 example : result n%"Native" = some 1 := by decide +kernel

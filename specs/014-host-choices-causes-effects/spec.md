@@ -221,9 +221,9 @@ Clauses are ES2026's. *Page*: what HTML §8.1.6 gives as steps, or the default. 
 | Hook | Text | Where it is |
 |---|---|---|
 | `HostGetCodeForEval` (_argument_), and `HostEnsureCanCompileStrings` with _codeString_, _compilationType_, _parameterArgs_, _bodyArg_ | Dynamic Code Brand Checks; HTML §8.1.6.2 and §8.1.6.3 | with Trusted Types (spec 029), under the version set that has the proposal; until then a `TrustedScript` given to `eval` is unsupported |
-| `HostSystemUTCEpochNanoseconds` (_global_) | Temporal; HTML §8.1.6.5 | FR14's wall clock, with the edition that has Temporal |
+| `HostSystemUTCEpochNanoseconds` (_global_) | Temporal; HTML §8.1.6.5 | FR14's wall clock: the steps that Temporal gives for it by default, or HTML's, ask `#currentTimeInNanoseconds` (spec 010 FR10) |
 | `HostEnsureCanCompileWasmBytes` | Content Security Policy §4.5 | spec 016, spec 029 |
-| `#currentTime`, `#random`, `#hostReferences`, `#garbageToTake`, `#registersForCleanup` | ours: what ES2026 calls "implementation-defined" without an operation's name (§21.4.2.1, §21.3.2.28, §9.9.3) | operations of every environment; FR14, spec 012 FR8, spec 013 FR5 |
+| `#currentTime`, `#currentTimeInNanoseconds`, `#random`, `#hostReferences`, `#garbageToTake`, `#registersForCleanup` | ours: what ES2026 calls "implementation-defined" without an operation's name (§21.4.2.1, §21.3.2.28, §9.9.3) | operations of every environment; FR14, spec 012 FR8, spec 013 FR5 |
 
 ## Annex B — What the web standards leave to the implementation
 
@@ -389,7 +389,7 @@ For both: numbers are integers, never with a point or an exponent; a fraction (t
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `theorem Host.TypesTest.hooks_cover_spec` (every operation that ES2026 leaves open is a hook with the standard's number of parameters, or is listed with the reason why not), `theorem Host.TypesTest.hooks_run_every_name`; `TODO hooks_have_htmls_definitions` (Annex A against HTML §8.1.6) | unit |
+| FR1 | `theorem Host.TypesTest.hooks_cover_spec` (every operation that ES2026 leaves open is a hook with the standard's number of parameters, or is listed with the reason why not), `theorem Host.TypesTest.hooks_run_every_name`, `theorem Host.TypesTest.defaults_leave_the_hooks_to_the_host`; `TODO hooks_have_htmls_definitions` (Annex A against HTML §8.1.6) | unit |
 | FR2 | `theorem Web.hostLaws`, `TODO theorem Node.hostLaws`, `theorem Host.Test.TestHost.hostLaws`; `TODO theorem Web.promise_jobs_of_html` (in a page HostEnqueuePromiseJob, HostMakeJobCallback and HostCallJobCallback are HTML's algorithms, about which `Web.hostLaws` says nothing), `TODO theorem Web.jobs_run_on_an_empty_stack`, `TODO theorem Web.same_module_each_time` | proof |
 | FR3 | `theorem Host.choose_valid`, `theorem Ecma.Machine.invalid_choice_ends_run`, `theorem Host.Test.AgentTest.every_step_names_its_agent`, `theorem Web.need_exact`; `Web.OrdersTest.orders_are_the_texts`, `Web.OrdersTest.orders_of_several_are_the_texts`, `Web.OrdersTest.orders_with_timers_are_the_texts`, `Web.OrdersTest.orders_with_a_user_are_the_texts` | proof, unit |
 | FR4 | `Web.OpsTest.cause_of_promise_job`, `Web.OpsTest.cause_of_timer`, `Web.OpsTest.cause_of_response`, `Web.OpsTest.cause_of_listener`, `Web.OpsTest.cause_of_event`, `Web.OpsTest.cause_of_the_rest_of_an_event`, `Web.OpsTest.cause_of_task`, `Web.OpsTest.cause_of_rejections`; `TODO every_origin_has_its_parents` (Annex F) | unit |

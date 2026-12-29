@@ -242,6 +242,9 @@ theorem good_readClock (value : Nat → Value M) : Good (fun _ _ => .time 0) (Wa
 
 theorem good_currentTime : Good (M := M) (fun _ _ => .time 0) (Waiting.currentTime waitingIn) := good_readClock _
 
+theorem good_currentTimeInNanoseconds :
+    Good (M := M) (fun _ _ => .time 0) (Waiting.currentTimeInNanoseconds waitingIn) := good_readClock _
+
 theorem good_waitUntil (time : Math) : Good (M := M) (fun _ _ => needOfTime time) (Waiting.waitUntil waitingIn time) :=
   fun step σ s => by
     unfold Waiting.waitUntil needOfTime
@@ -481,7 +484,8 @@ theorem EachGood.all {as : List (Name × Atom M)} (h : EachGood as) : ∀ p ∈ 
 theorem good_ofEveryProgram (args : List (Value M)) : EachGood (ofEveryProgram args) := by
   unfold ofEveryProgram
   split
-  · exact ⟨good_currentTime, good_random, good_isInCriticalSection none, fun _ _ _ => .same, fun _ _ _ => .same, trivial⟩
+  · exact ⟨good_currentTime, good_currentTimeInNanoseconds, good_random, good_isInCriticalSection none, fun _ _ _ => .same,
+      fun _ _ _ => .same, trivial⟩
   · exact ⟨good_enterCriticalSection _, good_leaveCriticalSection _, good_isInCriticalSection (some _), good_suspendAgent _,
       good_wakeAgent _, good_hostReferences _, good_garbageToTake _, trivial⟩
   · exact ⟨good_waiterList _ _, trivial⟩

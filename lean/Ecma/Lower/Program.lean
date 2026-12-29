@@ -110,17 +110,26 @@ def isConstructor (a : Alg) : Bool :=
 /-- Whether the values an algorithm returns are passed to NormalCompletion (§5.2.4.4). -/
 def wraps (a : Alg) : Bool := a.completion && !a.skipReturnChecks
 
+/-- The host-defined operations with a default implementation that an environment answers itself: the default of the first two is
+what `Host.Hooks` has, and the third depends on when the environment runs jobs (§9.5.2, §9.5.3, §9.9.4.1). Any other has the steps of
+its default, unless another standard fills it (`Program.link`). -/
+def answered : List Name :=
+  [n%"HostMakeJobCallback", n%"HostCallJobCallback", n%"HostEnqueueFinalizationRegistryCleanupJob"]
+
 /-- The definitions an algorithm gives: its own and those of its closures. `first` is what it takes before
 its parameters. -/
 def define (grammar : NameMap Production) (first : List Local) (firstModes : List ParamMode) (a : Alg) :
     List (Name × Def) :=
   let first := first ++ aliases a.params
   let modes := firstModes ++ a.params.map (·.mode)
+  let withSteps (body : List Step) := (lowerBody grammar a.id (isConstructor a) first modes a.params (wraps a) body (isBuiltin a)
+    a.completion a.quantities).map fun p => (p.id, Def.proc p)
   match a.body with
-  | .steps body => (lowerBody grammar a.id (isConstructor a) first modes a.params (wraps a) body (isBuiltin a) a.completion
-      a.quantities).map
-      fun p => (p.id, .proc p)
-  | .hostDefined | .hostDefault _ => [(a.id, .host)]
+  | .steps body => withSteps body
+  | .hostDefined => [(a.id, .host)]
+  | .hostDefault body => match answered.any (Nat.beq a.id) with
+    | true => [(a.id, .host)]
+    | false => withSteps body
   | .untranscribed => (missing a.id first modes a.id).map fun p => (p.id, .proc p)
 
 /-- The definitions of an algorithm that is called by name. -/

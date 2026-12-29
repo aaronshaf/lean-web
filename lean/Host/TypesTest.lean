@@ -1,4 +1,6 @@
+import Ecma.Gen.Es2026.AnnexB.Program
 import Ecma.Gen.Es2026.Program
+import Ecma.Lower.Program
 import Host.Interface
 import Host.Serialize
 
@@ -166,6 +168,20 @@ theorem hooks_cover_spec :
       | some (_, k) => k.beq n && !notHooks.any (·.beq id)
       | none => notHooks.any (·.beq id)) = true ∧
     (hookArity.map (·.1) ++ notHooks).all (fun id => open_.any (·.1.beq id)) = true := by
+  decide +kernel
+
+/-- Whether an operation of a program with steps for its default is one of `answered` exactly when it has a hook. -/
+def hooksWin (answered : List Ecma.Name) (p : Ecma.Notation.Program) : Bool :=
+  p.algs.toList.all fun (id, alg) => match alg.body with
+    | .hostDefault _ => answered.any (id.beq ·) == Hooks.names.any (id.beq ·)
+    | _ => true
+
+/-- spec 014 FR1, spec 011 FR4: the default steps of an operation run where the environment has no hook for it, and the hook does where
+it has one: `answered`, by which lowering decides, has no hook too few and none too many. Without any one of its names that does not hold. -/
+theorem defaults_leave_the_hooks_to_the_host :
+    hooksWin Ecma.Lower.answered Ecma.Gen.Es2026.program = true ∧
+    hooksWin Ecma.Lower.answered Ecma.Gen.Es2026.AnnexB.program = true ∧
+    (Ecma.Lower.answered.all fun id => !hooksWin (Ecma.Lower.answered.erase id) Ecma.Gen.Es2026.program) = true := by
   decide +kernel
 
 end Host.TypesTest

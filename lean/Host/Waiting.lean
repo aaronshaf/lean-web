@@ -139,6 +139,10 @@ def readClock (value : Nat → Value M) : Op M State := goOnFrom L 0 value
 /-- `#currentTime ( )`: “the time value (UTC) identifying the current time” (§21.4.2.1), a whole number of milliseconds. -/
 def currentTime : Op M State := readClock L fun ns => .num (M.numOf (.int (Nat.div ns 1000000)))
 
+/-- `#currentTimeInNanoseconds ( )`: the current time as nanoseconds since the epoch, for HostSystemUTCEpochNanoseconds (Temporal,
+`sec-hostsystemutcepochnanoseconds`). -/
+def currentTimeInNanoseconds : Op M State := readClock L fun ns => .math (.int (.ofNat ns))
+
 /-- The first nanosecond that is not before a time in milliseconds; `none` when that time never comes. -/
 def nanoseconds : Math → Option Nat
   | .int (.ofNat ms) => some (Nat.mul ms 1000000)

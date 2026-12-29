@@ -128,6 +128,7 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .runningContext => runningContext
   | .newContext => newContext
   | .newCodeContext => newCodeContext
+  | .fieldNamed => component
   | .component => component
   | .topScriptContext => topScriptContext
   | .currentRealm => currentRealm
@@ -181,6 +182,7 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .convert => convert
   | .numberOf => numberOf
   | .currentTime => lowered
+  | .currentTimeInNanoseconds => lowered
   | .yearOfTime => yearOfTime
   | .monthStart => monthStart
   | .timeZoneIdentifiers => notYet n%"timeZoneIdentifiers"
