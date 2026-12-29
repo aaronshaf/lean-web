@@ -494,6 +494,166 @@ paths = [
 hash = "sha256:247832a262c4f214f01ac5c732f7a06fd8714aa0757b136f90f2d47478631af8"
 license = "W3C Software and Document License for document/ and specification/; Apache-2.0 for the rest (LICENSE)"
 
+# The proposals of WebAssembly that the engines ship (spec 016, spec 010 FR10) and those still in work, for people to
+# read and for the version sets `wasm-shipped` and `wasm-proposals`. A proposal's repository is a copy of the
+# specification with its changes; each is pinned at its newest commit.
+
+[wasm-threads]
+title = "WebAssembly's threads proposal"
+read-by = "people"
+latest = { head = "https://github.com/WebAssembly/threads" }
+
+[wasm-threads.versions.2026-07-30]
+git = "https://github.com/WebAssembly/threads"
+commit = "cc535ada1aa21cfaa3cabf3ac73b89acef78a0a0"
+paths = ["LICENSE", "document", "proposals", "test"]
+hash = "sha256:012e98ff44cdfd83af95caadf5b58c41f87f2c50887df12e260d54825833f239"
+license = "W3C Software and Document License for document/; Apache-2.0 for test/; LICENSE does not name proposals/"
+
+[wasm-js-promise-integration]
+title = "WebAssembly's JS Promise Integration proposal"
+read-by = "people"
+latest = { head = "https://github.com/WebAssembly/js-promise-integration" }
+
+[wasm-js-promise-integration.versions.2026-06-23]
+git = "https://github.com/WebAssembly/js-promise-integration"
+commit = "5b247b1026d2f438eefe51914a79f4218cbda9f9"
+paths = ["LICENSE", "document", "proposals", "test"]
+hash = "sha256:360cff6427bf14b6e474f994f85325153bf36f0e3023b28dd2616b3753c15cf6"
+license = "W3C Software and Document License for document/; Apache-2.0 for test/; LICENSE does not name proposals/"
+
+[wasm-content-security-policy]
+title = "WebAssembly's Content Security Policy proposal"
+read-by = "people"
+latest = { head = "https://github.com/WebAssembly/content-security-policy" }
+
+[wasm-content-security-policy.versions.2026-06-23]
+git = "https://github.com/WebAssembly/content-security-policy"
+commit = "284adaf2fecaf76ac05d35132c09e60bb4145041"
+paths = ["LICENSE", "document", "proposals", "specification", "test"]
+hash = "sha256:42278d0ce6c8e188b74ebf5cb380b70b45cb665d36d8dce5c3da6b568881be81"
+license = "W3C Software and Document License for document/; Apache-2.0 for test/; CC0-1.0 for proposals/; LICENSE does not name specification/"
+
+[wasm-esm-integration]
+title = "WebAssembly's ES module integration proposal"
+read-by = "people"
+latest = { head = "https://github.com/WebAssembly/esm-integration" }
+
+[wasm-esm-integration.versions.2026-12-16]
+git = "https://github.com/WebAssembly/esm-integration"
+commit = "4a59bf0e62037d5643215f63fc14a919175b4f11"
+paths = ["LICENSE", "document", "proposals", "specification", "test"]
+hash = "sha256:1bc9f25996174aad8318d9d0a852c82ee5b8277d6ac5998b29df881c5a92dbe5"
+license = "W3C Software and Document License for document/; Apache-2.0 for test/; CC0-1.0 for proposals/; LICENSE does not name specification/"
+
+[wasm-wide-arithmetic]
+title = "WebAssembly's wide arithmetic proposal"
+read-by = "people"
+latest = { head = "https://github.com/WebAssembly/wide-arithmetic" }
+
+[wasm-wide-arithmetic.versions.2026-12-07]
+git = "https://github.com/WebAssembly/wide-arithmetic"
+commit = "93d0a5a7f5a2e09671fd1a6f1320d6af97a10b0a"
+paths = ["LICENSE", "document", "proposals", "specification", "test"]
+hash = "sha256:dc8fe7ac0e1c9eab61e58d590a8d4689a9e990baab3c090e8250a8fb60dab8c7"
+license = "W3C Software and Document License for document/; Apache-2.0 for test/; CC0-1.0 for proposals/; LICENSE does not name specification/"
+
+[wasm-compact-import-section]
+title = "WebAssembly's compact import section proposal"
+read-by = "people"
+latest = { head = "https://github.com/WebAssembly/compact-import-section" }
+
+[wasm-compact-import-section.versions.2026-12-10]
+git = "https://github.com/WebAssembly/compact-import-section"
+commit = "c968af8596355ad5ba4f78a1d2b291bd136ca249"
+paths = ["LICENSE", "document", "proposals", "specification", "test"]
+hash = "sha256:c1b0b6f3061c38203d26429ca58b4f43f3065952a3e95a408b883f1a8e4dbb94"
+license = "W3C Software and Document License for document/; Apache-2.0 for test/; CC0-1.0 for proposals/; LICENSE does not name specification/"
+
+[wasm-stack-switching]
+title = "WebAssembly's stack switching proposal"
+read-by = "people"
+latest = { head = "https://github.com/WebAssembly/stack-switching" }
+
+[wasm-stack-switching.versions.2026-11-16]
+git = "https://github.com/WebAssembly/stack-switching"
+commit = "f0b43efd4952e6520592e4d601f2c271ea6cd659"
+paths = ["LICENSE", "document", "proposals", "specification", "test"]
+hash = "sha256:28c20fcfc475311ceda125e8f2231bcab5d21cdcb3358a44d7b72d6ea62a4485"
+license = "W3C Software and Document License for document/ and specification/; Apache-2.0 for test/; CC0-1.0 for proposals/ (LICENSE)"
+
+[wasm-custom-descriptors]
+title = "WebAssembly's custom descriptors proposal"
+read-by = "people"
+latest = { head = "https://github.com/WebAssembly/custom-descriptors" }
+
+[wasm-custom-descriptors.versions.2026-12-10]
+git = "https://github.com/WebAssembly/custom-descriptors"
+commit = "99291ab1628bac3eace36e086744b5ec0c9ebedf"
+paths = ["LICENSE", "document", "proposals", "specification", "test"]
+hash = "sha256:7a465988b0dc806c8e59a7fe35f2eb85d1277441cb4c16f169ab53b2e5ff9410"
+license = "W3C Software and Document License for document/ and specification/; Apache-2.0 for test/; CC0-1.0 for proposals/ (LICENSE)"
+
+[wasm-custom-page-sizes]
+title = "WebAssembly's custom page sizes proposal"
+read-by = "people"
+latest = { head = "https://github.com/WebAssembly/custom-page-sizes" }
+
+[wasm-custom-page-sizes.versions.2026-09-29]
+git = "https://github.com/WebAssembly/custom-page-sizes"
+commit = "61c873a1860acad2772539164f284cc5110f1b1b"
+paths = ["LICENSE", "document", "proposals", "specification", "test"]
+hash = "sha256:0f6c0b6c4b4fcd4429e3081c980bcf28569a9a32b5541fdba47ed08b674770f6"
+license = "W3C Software and Document License for document/; Apache-2.0 for test/; CC0-1.0 for proposals/; LICENSE does not name specification/"
+
+[wasm-extended-name-section]
+title = "WebAssembly's extended name section proposal"
+read-by = "people"
+latest = { head = "https://github.com/WebAssembly/extended-name-section" }
+
+[wasm-extended-name-section.versions.2026-09-10]
+git = "https://github.com/WebAssembly/extended-name-section"
+commit = "9ddd7af122873bf403fda06379d2c3a7d74b570e"
+paths = ["LICENSE", "document", "proposals", "specification", "test"]
+hash = "sha256:b1d27e671449fbc7c3cb2f64b6dfea91057fcd031d6af0346d729a75ab45ca55"
+license = "W3C Software and Document License for document/; Apache-2.0 for test/; CC0-1.0 for proposals/; LICENSE does not name specification/"
+
+[wasm-js-types]
+title = "WebAssembly's type reflection proposal"
+read-by = "people"
+latest = { head = "https://github.com/WebAssembly/js-types" }
+
+[wasm-js-types.versions.2024-09-04]
+git = "https://github.com/WebAssembly/js-types"
+commit = "6c14e269876a47b24bd99d470ea78f7a0b244b1e"
+paths = ["LICENSE", "document", "proposals", "test"]
+hash = "sha256:b7c0034a692a73d1532d0f83f8b74234fd762f7c18ebe579f7ca15088983965e"
+license = "W3C Software and Document License for document/; Apache-2.0 for test/; LICENSE does not name proposals/"
+
+[wasm-compilation-hints]
+title = "WebAssembly's compilation hints proposal"
+read-by = "people"
+latest = { head = "https://github.com/WebAssembly/compilation-hints" }
+
+[wasm-compilation-hints.versions.2025-10-29]
+git = "https://github.com/WebAssembly/compilation-hints"
+commit = "89e67030f433ac3faa38b7347721c2e333395ed0"
+paths = ["LICENSE", "document", "proposals", "test"]
+hash = "sha256:ab28881acd0d2bad6786a3348c04277c78e707080b8bcceb4f1f9301c2ccccf1"
+license = "W3C Software and Document License for document/; Apache-2.0 for test/; LICENSE does not name proposals/"
+
+[wasm-acquire-release-atomics]
+title = "WebAssembly's acquire-release atomics proposal"
+read-by = "people"
+latest = { head = "https://github.com/WebAssembly/acquire-release-atomics" }
+
+[wasm-acquire-release-atomics.versions.2026-10-08]
+git = "https://github.com/WebAssembly/acquire-release-atomics"
+commit = "c232051c97a5fd463698fcfe82fb63ba6eed0eb0"
+paths = ["LICENSE", "document", "proposals", "test"]
+hash = "sha256:6dc6865c85cfadb757f9cafbce7f4a71f4ce55d90e824504b7edc606adc89f83"
+license = "W3C Software and Document License for document/; Apache-2.0 for test/; LICENSE does not name proposals/"
+
 # Data that ECMA-262 takes from elsewhere (spec 012 FR6, FR8).
 
 [unicode]
@@ -578,9 +738,10 @@ paths = [
   "fetch/api/headers", "fetch/api/request", "fetch/api/response", "html/dom", "html/syntax/parsing",
   "html/webappapis/microtask-queuing", "html/webappapis/scripting/event-loops",
   "html/webappapis/structured-clone", "html/webappapis/timers", "streams", "uievents/order-of-events",
-  "url", "webidl/ecmascript-binding", "webmessaging", "webstorage",
+  "url", "webidl/ecmascript-binding", "webmessaging", "webstorage", "wasm", "content-security-policy/wasm-unsafe-eval", "IndexedDB/resources",
+  "service-workers/service-worker/resources",
 ]
-hash = "sha256:aeeadd0729d30854e868a437e381b66aef2ea251e455b839d5e68e2793c8543b"
+hash = "sha256:3fbc9d37d4f916987ba4026ba5004c5c3951d02814d5ab45788b9ea17b1f2fcc"
 license = "BSD-3-Clause (LICENSE.md)"
 
 [node]
