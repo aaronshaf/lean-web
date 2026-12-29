@@ -1414,6 +1414,38 @@ files = { "rfc7932.txt" = "https://www.rfc-editor.org/rfc/rfc7932.txt" }
 hash = "sha256:d79c1c5acf420ddd4fc9f4c671b2bbfd406752b30f630cba9af68f1a012de1b9"
 license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
 
+[zstd]
+title = "Zstandard's reference implementation, whose tests have frames, dictionaries and texts"
+used-by = ["conformance compression/vectors", "conformance compression/corpora"]
+latest = { tags = "https://github.com/facebook/zstd", pattern = "refs/tags/v{version}\n" }
+
+[zstd.versions."1.6.0"]
+git = "https://github.com/facebook/zstd"
+commit = "916e8e70b33317d469a41ee837e47317807815c8"
+paths = [
+  "LICENSE",
+  "doc/decompressor_errata.md",
+  "doc/decompressor_permissive.md",
+  "tests/dict-files",
+  "tests/golden-compression",
+  "tests/golden-decompression",
+  "tests/golden-decompression-errors",
+  "tests/golden-dictionaries",
+  "tests/invalidDictionaries.c",
+]
+hash = "sha256:0dd899deeec5a4f640abcacfed9c865969aa949b4932eae812d2ed135d085332"
+license = "BSD-3-Clause (LICENSE); GPL-2.0 is another choice"
+
+[rfc8878]
+title = "RFC 8878, Zstandard Compression: its codes, default distributions and decoding tables are generated from it"
+used-by = ["gen"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8878.versions."2021-02"]
+files = { "rfc8878.txt" = "https://www.rfc-editor.org/rfc/rfc8878.txt" }
+hash = "sha256:bf214d3f00f4dc4589f74cdfa5de88ba15377c90dfb8d2c321b6e0fde6b03b43"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
 [rfc7692]
 title = "RFC 7692, Compression Extensions for WebSocket, whose examples are streams of DEFLATE"
 used-by = ["conformance compression/vectors"]
@@ -1423,6 +1455,17 @@ latest = { fixed = "an RFC does not change" }
 files = { "rfc7692.txt" = "https://www.rfc-editor.org/rfc/rfc7692.txt" }
 hash = "sha256:03e39142218a907cb3377eb7756feeb040b9200b1dd4b07a0e58e43b663b5a1e"
 license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+# The text that XXH64 is written from. RFC 8878 only names the function, with the address of its home page.
+[xxhash]
+title = "The description of the xxHash digest algorithms, in the repository of their reference implementation"
+read-by = "people"
+latest = { tags = "https://github.com/Cyan4973/xxHash", pattern = "refs/tags/v{version}\n" }
+
+[xxhash.versions."0.8.4"]
+files = { "xxhash_spec.md" = "https://raw.githubusercontent.com/Cyan4973/xxHash/v0.8.4/doc/xxhash_spec.md" }
+hash = "sha256:17302273f9358708600ceed938fb7fb6f50e27c7c2bdcf1fd9938d25a5073de6"
+license = "free to copy and distribute with its notice (its section \"Notices\")"
 
 # The texts that the decoders of `Compression` quote (spec 062 FR1).
 [rfc1950]
