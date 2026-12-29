@@ -64,6 +64,11 @@ pub const OPEN: &str = "(";
 pub const CLOSE: &str = ")";
 /// Any of two values, as in `NULL?`.
 pub const ANY: &str = "«any»";
+/// How often a text is there, where the source says only that it can be there again.
+pub const COUNT: &str = "«count»";
+/// What follows phrases that are written as one, and the value of what an equation is about.
+pub const REST: &str = "«rest»";
+pub const VALUE: &str = "«value»";
 
 pub fn word(w: &str) -> Term {
     vec![w.to_string()]
@@ -72,6 +77,24 @@ pub fn word(w: &str) -> Term {
 /// The letter number `n` of those that have no name in the source.
 pub fn letter_of(n: usize) -> Term {
     word(&format!("«letter {n}»"))
+}
+
+/// The character with this number, if the term is a number and there is one.
+pub fn character(n: &Term) -> Option<Term> {
+    let n: u32 = n.concat().parse().ok()?;
+    char::from_u32(n).map(|_| word(&format!("U+{n:04X}")))
+}
+
+/// A text of the source as a string of Lean.
+pub fn quoted(text: &[u8]) -> Term {
+    let mut out = String::from("\"");
+    for c in String::from_utf8_lossy(text).chars() {
+        if c == '"' || c == '\\' {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    word(&(out + "\""))
 }
 
 /// What nothing in the source is.

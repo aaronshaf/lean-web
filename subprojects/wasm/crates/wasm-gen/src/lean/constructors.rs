@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::parse::{NUMBERS, Names, Parser, argument, closed, in_name, open, split, value, without_strings};
 use super::terms::{
-    ANY, Kind, Premise, Term, all_of, apply, letter_of, parts_of, place_in, sign_of, string_of, unknown,
-    value_of, word,
+    ANY, COUNT, Kind, Premise, REST, Term, VALUE, all_of, apply, letter_of, parts_of, place_in, sign_of,
+    string_of, unknown, value_of, word,
 };
 
 /// What a constructor says.
@@ -94,6 +94,28 @@ pub fn arguments(head: &str, parameters: &[String]) -> Vec<Term> {
     given.for_each(|(_, typ)| read(typ));
     read(typ);
     out
+}
+
+/// Whether the type is that of a string of a grammar, or of a sequence of these.
+fn is_string(typ: &str) -> bool {
+    let of = |typ: &'_ str| -> Option<String> {
+        let inner = typ.strip_prefix("List ").or_else(|| typ.strip_prefix("Option "))?;
+        Some(open(inner).to_string())
+    };
+    if ["List Byte", "List Char", "List String"].contains(&typ) {
+        return true;
+    }
+    of(typ).is_some_and(|inner| is_string(&inner))
+}
+
+/// What a variable is that no premise says anything of. A number is a count only where a text is there so many times.
+fn unsaid(constructor: &str, x: &str, typ: &str) -> &'static str {
+    match typ {
+        "Nat" if constructor.contains(&format!("List.replicate {x} ")) => COUNT,
+        _ if is_string(typ) => REST,
+        _ if typ.starts_with("Option ") => ANY,
+        _ => VALUE,
+    }
 }
 
 /// Whether the type is that of a proof, which is what it says.
@@ -214,10 +236,13 @@ impl<'t> Reader<'t> {
                 let term = self.term(call, &names);
                 self.names.insert(v.to_string(), term);
             }
-        } else if let Some(i) = args.iter().position(|x| self.strings.contains(x)) {
+        } else if let Some(i) = args.iter().position(|x| self.strings.contains(x))
+            && is_unknown(self, args[i])
+        {
             // A string is known by the grammar that derives it, and the value by the string.
             self.uses += 1;
-            self.names.insert(args[i].to_string(), string_of(f, self.uses));
+            let grammar = if f == "Lexeme" { argument(open(args[0])).0 } else { f };
+            self.names.insert(args[i].to_string(), string_of(grammar, self.uses));
             if let Some(v) = args.get(i + 1).filter(|v| is_unknown(self, v)) {
                 self.names.insert(v.to_string(), value_of(self.uses));
             }
@@ -319,28 +344,35 @@ pub fn read(
         needs: BTreeSet::new(),
     };
     let defined: BTreeSet<&str> = premises(constructor).filter_map(|p| Some(definition(p)?.1)).collect();
-    let (mut any, mut letters) = (Vec::new(), 0);
     for (x, typ) in binders.iter().filter(|(x, _)| r.new.contains(x) && !defined.contains(x)) {
         let term = match *typ {
-            "List Byte" | "List (List Byte)" | "Option (List Byte)" => {
+            _ if is_string(typ) => {
                 r.strings.insert(x);
                 continue;
             }
-            "Byte" => {
-                letters += 1;
-                letter_of(letters)
-            }
             _ if is_proof(typ) => vec![],
-            _ if typ.starts_with("Option ") => {
-                any.push(*x);
-                word(ANY)
-            }
             _ => continue,
         };
         r.names.insert(x.to_string(), term);
     }
     premises(constructor).for_each(|p| r.learn(p));
     r.needs.clear();
+    // What no premise says anything of. Of each kind but one there can be only one, or the two could stand for each other.
+    let left = |(x, typ): &&(&str, &str)| r.new.contains(x) && !r.names.contains_key(*x) && !is_proof(typ);
+    let left: Vec<(&str, &str)> = binders.iter().filter(left).copied().collect();
+    let is_letter = |typ: &str| matches!(typ, "Byte" | "Char");
+    for (i, (x, _)) in left.iter().filter(|(_, typ)| is_letter(typ)).enumerate() {
+        r.names.insert(x.to_string(), letter_of(i + 1));
+    }
+    let left: Vec<(&str, &str)> = left.into_iter().filter(|(_, typ)| !is_letter(typ)).collect();
+    for (x, typ) in &left {
+        let kind = unsaid(constructor, x, typ);
+        if kind == ANY || left.iter().filter(|(y, t)| unsaid(constructor, y, t) == kind).count() == 1 {
+            r.names.insert(x.to_string(), word(kind));
+        }
+    }
+    let any: Vec<&str> =
+        left.iter().filter(|(x, typ)| unsaid(constructor, x, typ) == ANY).map(|(x, _)| *x).collect();
     // What is said twice, under two names, is one condition.
     let mut before = BTreeSet::new();
     let mut out = Vec::new();

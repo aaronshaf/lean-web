@@ -4,8 +4,8 @@
 use std::collections::BTreeMap;
 
 use super::terms::{
-    Term, apply, arguments_of, call, fitted, joined, mapped, operation, parts_of, record, sequence,
-    sign_before, sign_of, unknown, word, wrapped,
+    Term, apply, arguments_of, call, character, fitted, joined, mapped, operation, parts_of, record,
+    sequence, sign_before, sign_of, unknown, word, wrapped,
 };
 
 /// What the names stand for.
@@ -213,7 +213,7 @@ impl<'t> Parser<'t> {
                 ("/", 0 | 1) => self.needs.push(operation(right.term.clone(), "∣", out.term.clone())),
                 _ => {}
             }
-            let is_operand = |of: &Read| of.number != Some(NO_OPERAND) || sign == "=";
+            let is_operand = |of: &Read| of.number != Some(NO_OPERAND) || matches!(sign, "=" | "≠" | "∈");
             let term = match sign {
                 _ if !is_operand(&out) || !is_operand(&right) => unknown("an operand"),
                 "++" => joined(out.term, right.term),
@@ -485,19 +485,28 @@ fn named(name: &str, args: Vec<Read>) -> Read {
         ("uN.mk?" | "sN.mk?", [width, of]) => fitted(of, &apply(head, &[width])).into(),
         ("BitVec.ofNat", [width, of]) => wrapped(of, &apply("uN", &[width])).into(),
         ("UInt8.ofNat", [of]) => wrapped(of, &word("Byte")).into(),
+        // A letter that is written as its number, which Lean would make another one if it is none.
+        ("Char.ofNat", [n]) if character(n).is_some() => character(n).unwrap_or_default().into(),
         ("Byte.mk?" | "Bit.mk?" | "Char.mk?", [of]) => fitted(of, &word(head)).into(),
         ("Int.toNat?" | "Rat.toNat?", [of]) => fitted(of, &word("Nat")).into(),
         ("Rat.toInt?", [of]) => fitted(of, &word("Int")).into(),
         ("List.append", [a, b]) => joined(a.clone(), b.clone()).into(),
         ("List.zip" | "zip?", [a, b]) => apply("zip", &[a, b]).into(),
         ("List.replicate", [n, of]) => apply("replicate", &[n, of]).into(),
+        // A token that a grammar of characters derives.
+        ("Lexeme", [grammar, rest @ ..]) => {
+            call(word("Lexeme"), [vec![grammar.clone()], rest.to_vec()].concat()).into()
+        }
         ("List.range", [n]) => apply("range", &[n]).into(),
         _ if ["Spec", "P", "H"].contains(&head) && head != name || last.ends_with("_ok") => {
             call(word(name), args).into()
         }
         // Types.
         ("uN" | "sN" | "iN" | "fN" | "vN", _) => call(word(name), args).into(),
-        _ if !is_upper(head) || name.contains('?') || NUMBERS.contains(&head) && head != name => {
+        _ if !is_upper(head) && head != "fN"
+            || name.contains('?')
+            || NUMBERS.contains(&head) && head != name =>
+        {
             unknown(name).into()
         }
         _ if head == name => call(word(name), args).into(),

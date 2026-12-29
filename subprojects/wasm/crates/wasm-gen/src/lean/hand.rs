@@ -137,6 +137,16 @@ pub fn defined(x: &str) -> Option<Fun> {
     DEFINED.iter().find(|(y, _, _)| *y == x).map(|(_, kind, _)| *kind)
 }
 
+/// Whether a grammar of the text format is about characters. The document: "The productions defining lexical syntax and the syntax of
+/// values are considered lexical, all others are syntactic", which are about tokens (`text/conventions.rst`). The source has some of
+/// the others in its file of values: the document shows lists with its conventions, and indices with modules. And "an `offset` or
+/// `align` phrase is considered a single keyword token" (`text/instructions.rst`).
+pub fn is_lexical(x: &str, file: &str) -> bool {
+    let file = file.rsplit('/').next().unwrap_or(file);
+    let is_index = x == "Tlist" || x.trim_end_matches('_').ends_with("idx");
+    file.starts_with("6.0-") || file.starts_with("6.1-") && !is_index || ["Toffset", "Talign_"].contains(&x)
+}
+
 /// What becomes of a definition.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Status {
@@ -157,7 +167,6 @@ pub fn status(d: &DefK, file: &str) -> Option<Status> {
         _ if file.starts_with("X.") => {
             Status::LeftOut("the document shows its notation with it, in the chapter on conventions")
         }
-        GramD(..) if file.starts_with("6.") => Status::NotYet("the grammars of the text format"),
         GramD(..) => Status::Generated("grammars"),
         RelD(..) => Status::Generated("relations"),
         TypD(x, ..) if super::types::own(&x.it).is_some() => Status::Replaced("a type that Lean has"),

@@ -103,6 +103,11 @@ theorem Char.mk?_eq_some {n : Nat} {c : Char} : Char.mk? n = some c ↔ c.toNat 
 /-- `name`: a sequence of characters. -/
 abbrev Name := List Char
 
+/-- What a grammar of characters derives, in a sequence of tokens: a token, or nothing where it derives the empty string. -/
+inductive Lexeme {α : Type} (G : List Char → α → Prop) : List String → α → Prop where
+  | nothing {v : α} : G [] v → Lexeme G [] v
+  | token {t : String} {v : α} : t ≠ "" → G t.toList v → Lexeme G [t] v
+
 /-- `$utf8single(ch)`: the bytes of a character in UTF-8. The source says of which bytes a character is the number, and not how to
 find them; that these are the ones it means is `Wasm.Spec.utf8single_iff`. -/
 def Spec.utf8single (ch : Char) : List Byte := String.utf8EncodeChar ch

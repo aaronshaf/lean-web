@@ -498,6 +498,110 @@ fn threads_notice_the_same_changes() {
     );
 }
 
+/// A small text format: grammars of characters, and then of tokens. The names of the files say which are which, as in the source.
+const CHARACTERS: &str = r#"
+syntax n = nat
+syntax el = nat
+syntax char = U+0000 | ... | U+D7FF | U+E000 | ... | U+10FFFF
+syntax op = | ADD | CONST n
+grammar Tdigit : n = "0" => 0 | ... | "9" => 9
+grammar Tnum : n = d:Tdigit => d | n:Tnum "_"? d:Tdigit => $(10*n + d)
+grammar Tletter : char = "a" | ... | "z" | "$"
+grammar Tdashes = ("-" | Tdigit)* "="+ (Tletter | "\"")
+grammar Toptional : n = | eps => 0 | n:Tnum => n
+"#;
+const TOKENS: &str = r#"
+grammar Tlist(grammar TX : el) : el* = (el:TX)* => el*  -- if |el*| < 9
+grammar Top : op = | "add" => ADD | "const" n:Toptional => CONST n
+grammar Tops : op* = (op:Top)* => op*
+grammar Tfield : n = | "(" "field" n:Tnum ")" => n | "(" "field" Tnum* ")" == ("(" "field" Tnum ")")*
+grammar Trecord : n* = | "(" "record" n*:Tlist(Tfield) ")" => n* | "record" n*:Tfield* n_1*:Tfield* == "(" "record" n_1*:Tfield* n*:Tfield* ")" -- if |n*| < |n_1*|
+grammar Tif : op* = | "(" "if" op*:Tops ("else" op_1*:Tops)? ")" == op*:Tops "if" ("else" op_1*:Tops)? "end"
+grammar Tnothing : n = | "none" => 0 | eps == "none"
+"#;
+
+fn text_format(tokens: &str) -> (Source, super::exp::Lang, super::Generated) {
+    let files = [("6.0-a.spectec", CHARACTERS), ("6.2-b.spectec", tokens)];
+    let source = Source::of(&files.map(|(name, text)| (name.to_string(), text.to_string()))).unwrap();
+    let mut lang = super::exp::Lang::new(&source).unwrap();
+    let out = super::decl::written(&source, &mut lang).unwrap();
+    (source, lang, out)
+}
+
+/// spec 016 FR2: a grammar of the text format is a relation of characters, or of tokens, each of which a grammar of characters
+/// derives; alternatives have a relation of their own; an equation says that one string stands for another, and one for several
+/// phrases is about the sequence of them.
+#[test]
+fn text_grammars_are_relations_of_characters_and_tokens() {
+    let (source, lang, out) = text_format(TOKENS);
+    assert_eq!(out.errors, Vec::<String>::new());
+    let lean: String = out.modules.into_iter().map(|(_, text)| text).collect();
+    for part in [
+        "
+  | digit_2 {n d : Nat} {bs : List Char} {k : Nat} {bs_1 : List Char} :
+      Spec.Tnum bs n →
+      k ≤ 1 →
+      Spec.Tdigit bs_1 d →
+      Spec.Tnum (bs ++ (List.replicate k \"_\".toList).flatten ++ bs_1) (10 * n + d)
+",
+        "
+      (∀ bs ∈ bss, Spec.Tdashes.or1 bs) →
+      k ≠ 0 →
+      Spec.Tdashes.or2 bs_1 →
+      Spec.Tdashes (bss.flatten ++ (List.replicate k \"=\".toList).flatten ++ bs_1)
+",
+        "
+  | case_2 :
+      Spec.Tdashes.or2 \"\\\"\".toList
+",
+        "
+  | CONST {n : Nat} {bs : List String} :
+      Lexeme Spec.Toptional bs n →
+      Spec.Top ([\"const\"] ++ bs) (Op.CONST n)
+",
+        "
+  | cons {first rest : List String} {value : Nat} {values : List Nat} :
+      Spec.Tfield first value →
+      Spec.Tfield.many rest values →
+      Spec.Tfield.many (first ++ rest) ([value] ++ values)
+",
+        "
+      (∀ bs n, (bs, n) ∈ List.zip bss ns → Lexeme Spec.Tnum bs n) →
+      Spec.Tfield.many ((bss.map fun bs_1 => [\"(\", \"field\"] ++ bs_1 ++ [\")\"]).flatten ++ rest) ns_1 →
+      Spec.Tfield.many ([\"(\", \"field\"] ++ bss.flatten ++ [\")\"] ++ rest) ns_1
+",
+        "
+      Spec.Trecord ([\"(\", \"record\"] ++ bs_1 ++ bs ++ [\")\"]) ns_1 →
+      Spec.Trecord ([\"record\"] ++ bs ++ bs_1) ns_1
+",
+        "
+  | abbrev {n : Nat} :
+      Spec.Tnothing [\"none\"] n →
+      Spec.Tnothing [] n
+",
+    ] {
+        assert!(lean.contains(part.trim_matches('\n')), "{part}\nis not in\n{lean}");
+    }
+    assert_eq!(super::complete::missing(&source, &lang, &lean), Vec::<String>::new());
+    // The comparison sees every change of one place in them.
+    let found = super::complete::noticed(&source, &lang, &lean);
+    let missed: Vec<&String> =
+        found.not.iter().filter(|(of, _)| *of != super::Of::Type).map(|(_, what)| what).collect();
+    assert_eq!((found.untouched, missed), (0, Vec::<&String>::new()));
+}
+
+/// spec 016 FR2: what is on the right side of an equation is what the left side has: the generator stops at a symbol that is new
+/// there, and at one that the left side has more than once with nothing that says which is meant.
+#[test]
+fn equations_only_use_what_the_left_side_has() {
+    let stops = |tokens: &str| text_format(tokens).2.errors.join("\n");
+    let ambiguous = "grammar Tpair : n = | \"pair\" n:Tnum n_1:Tnum => n | \"two\" n:Tnum n_1:Tnum == \"pair\" Tnum n_1:Tnum";
+    assert!(stops(ambiguous).contains("which Tnum is meant"), "{}", stops(ambiguous));
+    let new = "grammar Tpair : n = | \"pair\" n:Tnum => n | \"two\" == (\"pair\" Tnum)*";
+    assert!(stops(new).contains("a new symbol for each on the right side"), "{}", stops(new));
+    assert_eq!(stops(&ambiguous.replace("\"pair\" Tnum", "\"pair\" n:Tnum")), "");
+}
+
 /// spec 016 FR1: what the source says of a length is written or stops the generator, also where nothing in Lean would ask for it.
 #[test]
 fn lengths_are_written_or_refused() {

@@ -12,14 +12,85 @@ use spectec::il::*;
 use spectec::subst::Subst;
 
 use super::con::{Builder, Contents, Item, contents};
-use super::exp::{Cx, Lang, app, hint, identifiers, infix, operand, paren, strip};
+use super::exp::{Cx, Lang, Var, app, hint, identifiers, infix, operand, paren, strip};
 use super::names;
 use super::types::*;
 
-/// What the strings are made of.
-const LETTER: &str = "byte";
+/// What the strings of a grammar are made of.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Letter {
+    Byte,
+    Char,
+    /// A token of the text format, with the characters that it is written with.
+    Token,
+}
+
+impl Letter {
+    /// The type of the source.
+    fn name(self) -> &'static str {
+        match self {
+            Letter::Byte => "byte",
+            Letter::Char | Letter::Token => "char",
+        }
+    }
+
+    fn typ(self, at: Region) -> Typ {
+        ph(VarT(id(self.name(), at), vec![]), at)
+    }
+
+    /// The type of the strings in Lean.
+    pub fn strings(self) -> &'static str {
+        match self {
+            Letter::Byte => "List Byte",
+            Letter::Char => "List Char",
+            Letter::Token => "List String",
+        }
+    }
+
+    /// The last letter.
+    fn last(self) -> u32 {
+        match self {
+            Letter::Byte => 0xFF,
+            Letter::Char | Letter::Token => 0x10FFFF,
+        }
+    }
+
+    fn literal(self, n: u32) -> String {
+        match self {
+            Letter::Byte => format!("0x{n:02X}"),
+            Letter::Char | Letter::Token => format!("Char.ofNat 0x{n:02X}"),
+        }
+    }
+}
+
+/// The name that the reader gives to the value of a production without one.
+const IMPLICIT: &str = "<implicit-prod-result>";
+
+/// The production, with what the source means by one that says no value: its value is that of its symbol, and in a grammar without
+/// values what the symbol gives is no condition. The reader makes `[v]:G*` of `G*`, as the official tool does, which would be one
+/// phrase and not any number of them.
+pub fn implicit(p: &Prod, typ: &Typ) -> Prod {
+    let mut out = p.clone();
+    let AttrG(e, g) = &p.sym.it else { return out };
+    if !super::types::vars(e).iter().any(|(x, _)| **x == *IMPLICIT) {
+        return out;
+    }
+    if is_unit(typ) {
+        out.sym = g.clone();
+        out.quants.retain(|q| !matches!(&q.it, ExpP(x, _) if *x.it == *IMPLICIT));
+    } else if !matches!(e.it, VarE(_)) {
+        let all = exp(VarE(id(IMPLICIT, e.at)), e.at, typ.clone());
+        out.sym = ph(AttrG(all.clone(), g.clone()), p.sym.at);
+        out.exp = all;
+        out.quants = vec![ph(ExpP(id(IMPLICIT, e.at), typ.clone()), e.at)];
+    }
+    out
+}
 
 pub struct Gram<'a> {
+    pub letter: Letter,
+    /// The equations, each of which says that one string stands for another.
+    pub abbrevs: &'a [Abbrev],
     pub id: &'a Id,
     pub params: &'a [Param],
     pub typ: &'a Typ,
@@ -32,7 +103,7 @@ struct Source {
     list: String,
 }
 
-fn is_unit(t: &Typ) -> bool {
+pub fn is_unit(t: &Typ) -> bool {
     matches!(&t.it, TupT(xts) if xts.is_empty())
 }
 
@@ -62,11 +133,41 @@ fn zipped(sources: &[Source], opt: bool, term: &str) -> Option<(String, String)>
     Some((if let [x] = names[..] { x.to_string() } else { format!("({})", names.join(", ")) }, all))
 }
 
+/// The string of a symbol on the left side of an equation, or of one that was there before on the right side: the same symbol has the
+/// same string. "If the same meta variable or non-terminal symbol appears multiple times in a production, then all those occurrences
+/// must have the same instantiation" (`text/conventions.rst`).
+#[derive(Clone, Debug)]
+struct Known {
+    symbol: String,
+    value: Option<String>,
+    /// The kinds of the iterations around it, from the outside in, and the string, or the sequence of these.
+    iterations: Vec<String>,
+    term: String,
+}
+
+/// The kind of an iteration.
+fn kind(ite: &IterExp) -> String {
+    spectec::print::iter(&ite.iter)
+}
+
+/// The kind of an iteration, with what its variables range over.
+fn whole(ite: &IterExp) -> String {
+    let over = |(x, e): &(Id, Exp)| format!(" {} <- {}", x.it, spectec::print::exp(e));
+    kind(ite) + &ite.vars.iter().map(over).collect::<String>()
+}
+
 /// Translates the symbols of a production.
 struct Symbols<'b, 'l> {
     b: &'b mut Builder<'l>,
     /// The parameters that are grammars, with the types of their values.
     local: &'b Map<(String, Typ)>,
+    letter: Letter,
+    /// The grammar that this is of, and the relations for its alternatives inside of a symbol.
+    name: &'b str,
+    alternatives: &'b mut Vec<String>,
+    known: Vec<Known>,
+    /// Whether this is the right side of an equation.
+    is_right: bool,
 }
 
 impl<'l> Symbols<'_, 'l> {
@@ -106,26 +207,88 @@ impl<'l> Symbols<'_, 'l> {
         Ok((app(&format!("Spec.{}", names::def(&x.it)), &front), s.typ(&g.typ)))
     }
 
+    /// The type of the values of a grammar.
+    fn values_of(&self, x: &Id, args: &[Arg]) -> Result<Typ> {
+        if let Some((_, t)) = self.local.get(&x.it) {
+            return Ok(t.clone());
+        }
+        let g = self.lang().types.env.find_gram(x).map_err(|e| anyhow!("{e}"))?;
+        let mut s = Subst::default();
+        for (p, a) in g.params.iter().zip(args) {
+            match (&p.it, &a.it) {
+                (ExpP(x, _), ExpA(e)) => s.add_var(x, e.clone()),
+                (TypP(x), TypA(t)) => s.add_typ(x, t.clone()),
+                (GramP(x, ..), GramA(g)) => s.add_gram(x, g.clone()),
+                _ => bail!("an argument of the grammar {}", x.it),
+            }
+        }
+        Ok(s.typ(&g.typ))
+    }
+
     /// The type of the values of a symbol.
     fn typ(&mut self, g: &Sym) -> Result<Typ> {
         Ok(match &g.it {
-            VarG(x, args) => {
-                let mark = self.b.cx.steps.len();
-                let t = self.grammar(x, args)?.1;
-                self.b.cx.steps.truncate(mark);
-                t
-            }
+            VarG(x, args) => self.values_of(x, args)?,
             NumG(_) | RangeG(..) => nat_t(g.at),
             IterG(g1, ite) => {
                 let mut b = Builder { cx: self.b.cx.inner(), items: vec![] };
                 self.elements(ite, &mut b.cx)?;
-                let t = Symbols { b: &mut b, local: self.local }.typ(g1)?;
+                let t = self.with(&mut b).typ(g1)?;
                 sequence(&t, if matches!(ite.iter, Iter::Opt) { Iter::Opt } else { Iter::List })
             }
             AttrG(_, g1) => self.typ(g1)?,
-            EpsG | SeqG(_) => unit_t(g.at),
-            TextG(_) | AltG(_) => bail!("the type of {}", spectec::print::sym(g)),
+            EpsG | SeqG(_) | TextG(_) | AltG(_) => unit_t(g.at),
         })
+    }
+
+    /// The same for what is said of each element.
+    fn with<'c>(&'c mut self, b: &'c mut Builder<'l>) -> Symbols<'c, 'l> {
+        Symbols {
+            b,
+            local: self.local,
+            letter: self.letter,
+            name: self.name,
+            alternatives: self.alternatives,
+            known: vec![],
+            is_right: self.is_right,
+        }
+    }
+
+    /// The string of a symbol that is known, on the right side of an equation.
+    fn again(&self, symbol: &str, value: Option<&str>) -> Result<Option<String>> {
+        if !self.is_right {
+            return Ok(None);
+        }
+        let all = || self.known.iter().filter(|k| k.symbol == symbol && k.iterations.is_empty());
+        // With a value it is the one that has it.
+        let found: Vec<&Known> = all().filter(|k| value.is_none() || k.value.as_deref() == value).collect();
+        ensure!(found.len() == 1 || all().count() == 0, "which {symbol} is meant");
+        Ok(found.first().map(|k| k.term.clone()))
+    }
+
+    fn know(&mut self, symbol: String, value: Option<String>, term: &str) {
+        self.known.push(Known { symbol, value, iterations: vec![], term: term.to_string() });
+    }
+
+    /// Alternatives inside of a symbol: a relation of their own, with a constructor for each.
+    fn alternatives(&mut self, gs: &[Sym]) -> Result<String> {
+        ensure!(
+            self.local.is_empty() && self.letter == Letter::Char,
+            "alternatives in a grammar with parameters"
+        );
+        let name = format!("{}.or{}", self.name, self.alternatives.len() + 1);
+        let at = self.alternatives.len();
+        self.alternatives.push(String::new());
+        let mut out =
+            format!("/-- Alternatives in `{}` -/\ninductive {name} : List Char → Prop where\n", self.name);
+        for (i, g) in gs.iter().enumerate() {
+            let mut b = Builder::new(self.lang());
+            let s = self.with(&mut b).symbol(g, None)?;
+            b.drain()?;
+            out += &b.finish(&format!("case_{}", i + 1), app(&name, &[s])).text();
+        }
+        self.alternatives[at] = out;
+        Ok(name)
     }
 
     /// The variables that an iteration names, bound in `inner` to the elements of their sequences.
@@ -141,13 +304,31 @@ impl<'l> Symbols<'_, 'l> {
 
     /// The string that a symbol derives, with everything that has to hold of it. `value` is the value it has to have.
     fn symbol(&mut self, g: &Sym, value: Option<String>) -> Result<String> {
+        self.symbol_of(g, value, None)
+    }
+
+    /// The same. `written` is the value as the source writes it.
+    fn symbol_of(&mut self, g: &Sym, value: Option<String>, written: Option<String>) -> Result<String> {
         Ok(match &g.it {
             EpsG => "[]".into(),
             NumG(n) => {
                 if let Some(v) = value {
                     self.b.premise(infix(&v, "=", &n.to_string(), 50, true));
                 }
-                format!("[0x{n:02X}]")
+                format!("[{}]", self.letter.literal(*n))
+            }
+            TextG(s) if self.letter == Letter::Token => format!("[{}]", literal(s)),
+            TextG(s) if s.is_empty() => "[]".into(),
+            TextG(s) => format!("{}.toList", literal(s)),
+            AltG(gs) => {
+                let f = self.alternatives(gs)?;
+                let s = self.b.cx.fresh("bs");
+                self.b.items.push(Item::Binder(
+                    s.clone(),
+                    format!("List {}", self.b.cx.typ(&self.letter.typ(g.at))?),
+                ));
+                self.b.premise(app(&f, std::slice::from_ref(&s)));
+                s
             }
             SeqG(gs) => {
                 let mut all: Vec<String> = Vec::new();
@@ -167,7 +348,7 @@ impl<'l> Symbols<'_, 'l> {
             }
             RangeG(a, b) => {
                 let (NumG(a), NumG(b)) = (&a.it, &b.it) else { bail!("a range of what is no letter") };
-                let letter = ph(VarT(id(LETTER, g.at), vec![]), g.at);
+                let letter = self.letter.typ(g.at);
                 // A value that is read from a letter says which one it is.
                 let known =
                     self.b.cx.reads.iter().find(|(t, _, u)| Some(t) == value.as_ref() && eq_typ(u, &letter));
@@ -182,19 +363,30 @@ impl<'l> Symbols<'_, 'l> {
                         x
                     }
                 };
+                let read = if self.letter == Letter::Char { format!("{x}.toNat") } else { x.clone() };
                 if *a > 0 {
-                    self.b.premise(format!("0x{a:02X} ≤ {x}"));
+                    self.b.premise(format!("0x{a:02X} ≤ {read}"));
                 }
-                if *b < 0xFF {
-                    self.b.premise(format!("{x} ≤ 0x{b:02X}"));
+                if *b < self.letter.last() {
+                    self.b.premise(format!("{read} ≤ 0x{b:02X}"));
                 }
                 format!("[{x}]")
             }
             VarG(x, args) => {
+                let symbol = spectec::print::sym(g);
+                if let Some(s) = self.again(&symbol, written.as_deref())? {
+                    return Ok(s);
+                }
+                if args.iter().any(|a| matches!(&a.it, GramA(g) if self.phrases(g).is_some())) {
+                    let s = self.written_out(x, args, value)?;
+                    self.know(symbol, written, &s);
+                    return Ok(s);
+                }
                 let (f, t) = self.grammar(x, args)?;
                 self.b.drain()?;
                 let s = self.b.cx.fresh("bs");
-                self.b.items.push(Item::Binder(s.clone(), format!("List {}", self.b.cx.typ(&letter(g))?)));
+                self.know(symbol, written, &s);
+                self.b.items.push(Item::Binder(s.clone(), self.letter.strings().into()));
                 let mut all = vec![s.clone()];
                 if !is_unit(&t) {
                     all.push(match value {
@@ -206,22 +398,137 @@ impl<'l> Symbols<'_, 'l> {
                         }
                     });
                 }
-                self.b.premise(app(&f, &all));
+                // Among tokens, what a grammar of characters derives is one token, or nothing.
+                let is_lexeme = self.letter == Letter::Token && self.lang().letter(&x.it) == Letter::Char;
+                if is_lexeme {
+                    all.insert(0, f);
+                    self.b.premise(app("Lexeme", &all));
+                } else {
+                    self.b.premise(app(&f, &all));
+                }
                 self.b.cx.sizes.push((spectec::print::sym(g), s.clone()));
                 s
             }
             AttrG(e, g1) => {
+                let written = spectec::print::exp(e);
+                let symbol = match &g1.it {
+                    IterG(g2, ite) if self.phrases(g2).is_some() => {
+                        spectec::print::sym(bare(g2)) + &kind(ite)
+                    }
+                    _ => spectec::print::sym(g1),
+                };
+                if let Some(s) = self.again(&symbol, Some(&written))? {
+                    return Ok(s);
+                }
                 let t = self.typ(g1)?;
                 let v = self.b.cx.exp_as(e, &t)?;
                 self.b.drain()?;
-                self.symbol(g1, Some(v))?
+                let s = self.symbol_of(g1, Some(v), Some(written.clone()))?;
+                if matches!(&g1.it, IterG(g2, _) if self.phrases(g2).is_none()) {
+                    self.know(symbol, Some(written), &s);
+                }
+                s
             }
+            IterG(g1, ite) if self.phrases(g1).is_some() => self.several(g1, ite, value, written)?,
             IterG(g1, ite) => self.iteration(g1, ite, value)?,
-            TextG(_) | AltG(_) => bail!("the symbol {}", spectec::print::sym(g)),
         })
     }
 
+    /// The grammar of a symbol, if it has an abbreviation that stands for several phrases.
+    fn phrases<'g>(&self, g: &'g Sym) -> Option<(&'g Id, &'g [Arg])> {
+        let VarG(x, args) = &bare(g).it else { return None };
+        self.lang().phrases.contains(&x.it).then_some((x, args.as_slice()))
+    }
+
+    /// Any number of phrases of a grammar that has an abbreviation for several of them: their string is one, and the relation for
+    /// sequences says what it stands for.
+    fn several(
+        &mut self,
+        g: &Sym,
+        ite: &IterExp,
+        value: Option<String>,
+        written: Option<String>,
+    ) -> Result<String> {
+        let (x, args) = self.phrases(g).context("phrases")?;
+        let symbol = spectec::print::sym(bare(g)) + &kind(ite);
+        let written = written.or_else(|| match &g.it {
+            AttrG(e, _) => Some(spectec::print::exp(e) + &kind(ite)),
+            _ => None,
+        });
+        if let Some(s) = self.again(&symbol, written.as_deref())? {
+            return Ok(s);
+        }
+        let (f, t) = self.grammar(x, args)?;
+        let out = if matches!(ite.iter, Iter::Opt) { Iter::Opt } else { Iter::List };
+        ensure!(matches!(ite.iter, Iter::Opt | Iter::List), "{symbol}");
+        let all = sequence(&t, out);
+        let values = match (&g.it, value) {
+            // The values are what the attribute is for each.
+            (AttrG(e, _), None) => {
+                let whole = exp(IterE(e.clone(), ite.clone()), g.at, all.clone());
+                self.b.cx.exp_as(&whole, &all)?
+            }
+            (_, Some(v)) => v,
+            _ => {
+                let v = self.b.cx.fresh(&hint(&all));
+                let typ = self.b.cx.typ(&all)?;
+                self.b.items.push(Item::Binder(v.clone(), typ));
+                v
+            }
+        };
+        self.b.drain()?;
+        let s = self.b.cx.fresh("bs");
+        self.b.items.push(Item::Binder(s.clone(), self.letter.strings().into()));
+        // One phrase at most: the sequence has one value or none.
+        let values =
+            if matches!(ite.iter, Iter::Opt) { format!("{}.toList", paren(&values)) } else { values };
+        let (name, given) = f.split_once(' ').map_or((f.as_str(), ""), |(name, given)| (name, given));
+        let head = if given.is_empty() { format!("{name}.many") } else { format!("{name}.many {given}") };
+        self.b.premise(app(&head, &[s.clone(), values]));
+        self.know(symbol, written, &s);
+        Ok(s)
+    }
+
+    /// A grammar with a parameter, given one that has an abbreviation for several phrases: its production, with that in the place of the
+    /// parameter.
+    fn written_out(&mut self, x: &Id, args: &[Arg], value: Option<String>) -> Result<String> {
+        let g = self.lang().types.env.find_gram(x).map_err(|e| anyhow!("{e}"))?;
+        let [p] = g.prods.as_slice() else { bail!("the production of {}", x.it) };
+        let mut s = Subst::default();
+        for (p, a) in g.params.iter().zip(args) {
+            match (&p.it, &a.it) {
+                (TypP(x), TypA(t)) => s.add_typ(x, t.clone()),
+                (GramP(x, ..), GramA(g)) => s.add_gram(x, g.clone()),
+                _ => bail!("an argument of the grammar {}", x.it),
+            }
+        }
+        // The value is the one variable of the production.
+        let [q] = p.quants.as_slice() else { bail!("the variables of {}", x.it) };
+        let q = s.param(q);
+        let ExpP(y, t) = &q.it else { bail!("the variable of {}", x.it) };
+        let is_value = matches!(&p.exp.it, IterE(e, ite) if ranged_in(e, ite).is_some_and(|e| matches!(&e.it, VarE(z) if z.it == y.it)));
+        ensure!(is_value && !self.b.cx.vars.contains_key(&y.it), "the value of {}", x.it);
+        let term = match value {
+            Some(v) => v,
+            None => {
+                let v = self.b.cx.fresh(&hint(t));
+                let typ = self.b.cx.typ(t)?;
+                self.b.items.push(Item::Binder(v.clone(), typ));
+                v
+            }
+        };
+        self.b.cx.vars.insert(y.it.clone(), Var { term, typ: t.clone() });
+        let string = self.symbol(&s.sym(&p.sym), None)?;
+        self.b.premises(&s.prems(&p.prems))?;
+        self.b.cx.vars.remove(&y.it);
+        Ok(string)
+    }
+
     fn iteration(&mut self, g: &Sym, ite: &IterExp, value: Option<String>) -> Result<String> {
+        ensure!(
+            !self.is_right || value.is_none(),
+            "a value for each on the right side, which the left side has not"
+        );
         let opt = matches!(ite.iter, Iter::Opt);
         let mut inner = Builder { cx: self.b.cx.inner(), items: vec![] };
         let mut sources = self.elements(ite, &mut inner.cx)?;
@@ -229,14 +536,28 @@ impl<'l> Symbols<'_, 'l> {
         // The value is a sequence, with a value for each string.
         let one = match value {
             Some(list) => {
-                let t = Symbols { b: &mut inner, local: self.local }.typ(g)?;
+                let t = self.with(&mut inner).typ(g)?;
                 let element = inner.cx.fresh(&hint(&t));
                 sources.push(Source { element: element.clone(), list });
                 Some(element)
             }
             None => None,
         };
-        let s = Symbols { b: &mut inner, local: self.local }.symbol(g, one)?;
+        // On the right side of an equation, the elements of what is known.
+        let mut known = Vec::new();
+        for k in self.known.iter().filter(|k| self.is_right && k.iterations.first() == Some(&whole(ite))) {
+            let element = inner.cx.fresh("bs");
+            sources.push(Source { element: element.clone(), list: k.term.clone() });
+            known.push(Known { iterations: k.iterations[1..].to_vec(), term: element, ..k.clone() });
+        }
+        let (inside, first_known) = (known.len(), sources.len() - known.len());
+        // The same symbol can be there outside of the iteration too: then only its value says which one is meant.
+        known.extend(self.known.iter().filter(|k| self.is_right && k.iterations.is_empty()).cloned());
+        let before = known.len();
+        let mut symbols = self.with(&mut inner);
+        symbols.known = known;
+        let s = symbols.symbol(g, one)?;
+        let new_known = symbols.known.split_off(before);
         self.b.cx.leave(&inner.cx);
         // What is new for each element is a list outside.
         let mut premises = Vec::new();
@@ -246,11 +567,38 @@ impl<'l> Symbols<'_, 'l> {
                     let list = self.b.cx.fresh(&format!("{x}{}", if opt { "?" } else { "*" }));
                     let t = app(if opt { "Option" } else { "List" }, &[t]);
                     self.b.items.push(Item::Binder(list.clone(), t));
+                    for k in new_known.iter().filter(|k| k.term == x) {
+                        let iterations = [vec![whole(ite)], k.iterations.clone()].concat();
+                        self.known.push(Known { iterations, term: list.clone(), ..k.clone() });
+                    }
                     sources.push(Source { element: x, list });
                 }
                 Item::Premise(p) => premises.push(p),
                 Item::Proof(..) => bail!("a proof for each element"),
             }
+        }
+        // What is known has the lengths that the left side says.
+        if self.is_right {
+            ensure!(
+                premises.is_empty() && sources.len() == first_known + inside,
+                "a new symbol for each on the right side"
+            );
+            let (pattern, all) = zipped(&sources, opt, &s).context("an iteration of one string")?;
+            let strings =
+                if pattern == s { all } else { format!("{}.map fun {pattern} => {s}", paren(&all)) };
+            return Ok(format!("{}.{}", paren(&strings), if opt { "getD []" } else { "flatten" }));
+        }
+        // A text that is there any number of times is told by how often it is.
+        if sources.is_empty() {
+            let n = self.b.cx.fresh("k");
+            self.b.items.push(Item::Binder(n.clone(), "Nat".into()));
+            match &ite.iter {
+                Iter::Opt => self.b.premise(format!("{n} ≤ 1")),
+                Iter::List1 => self.b.premise(format!("{n} ≠ 0")),
+                Iter::List => {}
+                Iter::ListN(..) => bail!("a text that is there so many times"),
+            }
+            return Ok(format!("(List.replicate {n} {}).flatten", paren(&s)));
         }
         let first = sources.first().context("an iteration of what has no variable")?.list.clone();
         match &ite.iter {
@@ -276,22 +624,35 @@ impl<'l> Symbols<'_, 'l> {
     }
 }
 
-fn letter(g: &Sym) -> Typ {
-    ph(VarT(id(LETTER, g.at), vec![]), g.at)
+/// A symbol without the value that the source gives it.
+fn bare(g: &Sym) -> &Sym {
+    if let AttrG(_, g1) = &g.it { g1 } else { g }
+}
+
+/// A text of the source as a string of Lean.
+fn literal(s: &spectec::source::Bytes) -> String {
+    let mut out = String::from("\"");
+    for c in String::from_utf8_lossy(s).chars() {
+        match c {
+            '"' | '\\' => out.extend(['\\', c]),
+            _ => out.push(c),
+        }
+    }
+    out + "\""
 }
 
 /// The variables that a symbol reads as numbers from values of Lean's own types.
-pub fn read(types: &Types, g: &Sym, out: &mut Contents) {
+pub fn read(types: &Types, g: &Sym, letter: Letter, out: &mut Contents) {
     match &g.it {
         AttrG(e, g1) => {
             if let (VarE(x), RangeG(..)) = (&strip(e).it, &g1.it) {
-                out.insert(x.it.clone(), letter(g));
+                out.insert(x.it.clone(), letter.typ(g.at));
             }
             contents(types, e, out);
-            read(types, g1, out);
+            read(types, g1, letter, out);
         }
-        SeqG(gs) | AltG(gs) => gs.iter().for_each(|g| read(types, g, out)),
-        IterG(g1, _) => read(types, g1, out),
+        SeqG(gs) | AltG(gs) => gs.iter().for_each(|g| read(types, g, letter, out)),
+        IterG(g1, _) => read(types, g1, letter, out),
         _ => {}
     }
 }
@@ -345,16 +706,19 @@ fn production(p: &Prod, single: bool) -> String {
 pub fn grammars(lang: &Lang, grams: &[Gram]) -> Result<Vec<String>> {
     let mut out = Vec::new();
     for g in grams {
-        out.push(inductive(lang, g).with_context(|| g.id.it.to_string())?);
+        let (text, mut alternatives) = inductive(lang, g).with_context(|| g.id.it.to_string())?;
+        out.push(text);
+        out.append(&mut alternatives);
     }
     Ok(vec![if out.len() == 1 { out.remove(0) } else { format!("mutual\n{}end\n", out.join("\n")) }])
 }
 
-fn inductive(lang: &Lang, g: &Gram) -> Result<String> {
+fn inductive(lang: &Lang, g: &Gram) -> Result<(String, Vec<String>)> {
+    let mut alternatives = Vec::new();
     let name = format!("Spec.{}", names::def(&g.id.it));
     let mut local: Map<(String, Typ)> = Map::new();
     let mut cx = Cx::new(lang);
-    let bytes = "List Byte";
+    let bytes = g.letter.strings();
     // Types and grammars stay the same in a recursion, and values need not.
     let (mut head, mut from) = (String::new(), String::new());
     let mut fixed: Vec<String> = Vec::new();
@@ -381,7 +745,8 @@ fn inductive(lang: &Lang, g: &Gram) -> Result<String> {
         format!("/-- `{}` -/\ninductive {name}{head} : {from}{bytes} → {result}Prop where\n", g.id.it);
     let mut taken: BTreeMap<String, usize> = BTreeMap::new();
     let all: BTreeSet<String> = g.prods.iter().map(|p| production(p, false)).collect();
-    for p in g.prods {
+    let prods: Vec<Prod> = g.prods.iter().map(|p| implicit(p, g.typ)).collect();
+    for p in &prods {
         let base = production(p, g.prods.len() == 1);
         let n = taken.entry(base.clone()).and_modify(|n| *n += 1).or_insert(1);
         while *n > 1 && all.contains(&format!("{}_{n}", base)) {
@@ -399,9 +764,18 @@ fn inductive(lang: &Lang, g: &Gram) -> Result<String> {
             }
         }
         let mut numbers = Contents::new();
-        read(&lang.types, &p.sym, &mut numbers);
+        read(&lang.types, &p.sym, g.letter, &mut numbers);
         b.quantify(&p.quants, &numbers).with_context(here)?;
-        let s = Symbols { b: &mut b, local: &local }.symbol(&p.sym, None).with_context(here)?;
+        let mut symbols = Symbols {
+            b: &mut b,
+            local: &local,
+            letter: g.letter,
+            name: &name,
+            alternatives: &mut alternatives,
+            known: vec![],
+            is_right: false,
+        };
+        let s = symbols.symbol(&p.sym, None).with_context(here)?;
         b.premises(&p.prems).with_context(here)?;
         args.push(s);
         if !is_unit(g.typ) {
@@ -411,5 +785,106 @@ fn inductive(lang: &Lang, g: &Gram) -> Result<String> {
         }
         out += &b.finish(&con, app(&name, &args)).text();
     }
-    Ok(out)
+    // The equations, those for one phrase and those for several.
+    let mut many = String::new();
+    for a in g.abbrevs {
+        let several = matches!(a.right.it, IterG(..));
+        let base = abbreviation(a);
+        let n = taken.entry(base.clone()).and_modify(|n| *n += 1).or_insert(1);
+        let con = if *n == 1 { base } else { format!("{base}_{n}") };
+        let here = || format!("line {}, {con}", a.at.left.line);
+        let mut b = Builder::new(lang);
+        let exps: Vec<Param> = g.params.iter().filter(|p| matches!(p.it, ExpP(..))).cloned().collect();
+        b.quantify(&exps, &Contents::new())?;
+        let mut args = fixed.clone();
+        args.extend(
+            exps.iter().filter_map(|p| {
+                if let ExpP(x, _) = &p.it { Some(b.cx.vars[&x.it].term.clone()) } else { None }
+            }),
+        );
+        let mut numbers = Contents::new();
+        read(&lang.types, &a.left, g.letter, &mut numbers);
+        read(&lang.types, &a.right, g.letter, &mut numbers);
+        b.quantify(&a.quants, &numbers).with_context(here)?;
+        let mut symbols = Symbols {
+            b: &mut b,
+            local: &local,
+            letter: g.letter,
+            name: &name,
+            alternatives: &mut alternatives,
+            known: vec![],
+            is_right: false,
+        };
+        let left = symbols.symbol(&a.left, None).with_context(here)?;
+        symbols.b.premises(&a.prems).with_context(here)?;
+        symbols.is_right = true;
+        let right = symbols.symbol(&a.right, None).with_context(here)?;
+        b.drain()?;
+        // What the right side stands for, the left side does.
+        let mut value = Vec::new();
+        if !is_unit(g.typ) || several {
+            let t = if several { sequence(g.typ, Iter::List) } else { g.typ.clone() };
+            let v = b.cx.fresh(&hint(&t));
+            let typ = b.cx.typ(&t)?;
+            b.items.push(Item::Binder(v.clone(), typ));
+            value.push(v);
+        }
+        if several {
+            let rest = b.cx.fresh("rest");
+            b.items.push(Item::Binder(rest.clone(), bytes.into()));
+            let whole = |s: &str| infix(s, "++", &rest, 65, true);
+            let of = |s: &str| {
+                app(&format!("{name}.many"), &[args.clone(), vec![whole(s)], value.clone()].concat())
+            };
+            b.premise(of(&right));
+            many += &b.finish(&con, of(&left)).text();
+        } else {
+            let of = |f: &str, s: &str| app(f, &[args.clone(), vec![s.to_string()], value.clone()].concat());
+            b.premise(of(&expansion(&g.id.it).unwrap_or(name.clone()), &right));
+            out += &b.finish(&con, of(&name, &left)).text();
+        }
+    }
+    if lang.phrases.contains(&g.id.it) {
+        let t = operand(&cx.typ(&sequence(g.typ, Iter::List))?, 25);
+        let names: Vec<String> = g
+            .params
+            .iter()
+            .filter_map(|p| if let ExpP(x, _) = &p.it { Some(names::var(&x.it)) } else { None })
+            .collect();
+        let binders: String = from
+            .split(" → ")
+            .filter(|b| !b.is_empty())
+            .map(|b| format!(" {{{}}}", b.trim_matches(['(', ')'])))
+            .collect();
+        let one = operand(&cx.typ(g.typ)?, 25);
+        let given: String = names.iter().map(|x| format!(" {x}")).collect();
+        alternatives.push(format!(
+            "/-- Any number of `{}`, some of which can be written as one. -/\ninductive {name}.many{head} : {from}{bytes} → {t} → Prop where\n  | nil{binders} :\n      {name}.many{given} [] []\n  | cons{binders} {{first rest : {bytes}}} {{value : {one}}} {{values : {t}}} :\n      {name}{given} first value →\n      {name}.many{given} rest values →\n      {name}.many{given} (first ++ rest) ([value] ++ values)\n{many}",
+            g.id.it
+        ));
+    }
+    Ok((out, alternatives))
+}
+
+/// The grammar that derives what the abbreviations of this one stand for, if it is another one. "The set of all phrases defined by the
+/// following abbreviations recursively forms the auxiliary syntactic class `foldedinstr`. Such a folded instruction can appear anywhere
+/// a regular instruction can" (`text/instructions.rst`): each stands for a sequence of instructions.
+pub fn expansion(x: &Name) -> Option<String> {
+    (**x == *"Tfoldedinstr_").then(|| "Spec.Tinstrs_".to_string())
+}
+
+/// A name for an equation, from the first word on its left side.
+fn abbreviation(a: &Abbrev) -> String {
+    fn first(g: &Sym) -> Option<String> {
+        match &g.it {
+            TextG(s) => Some(String::from_utf8_lossy(s).to_string())
+                .filter(|s| s.starts_with(|c: char| c.is_ascii_alphabetic())),
+            VarG(x, _) => Some(x.it.trim_end_matches('_')[1..].to_string()),
+            SeqG(gs) => gs.iter().find_map(first),
+            AttrG(_, g1) | IterG(g1, _) => first(g1),
+            _ => None,
+        }
+    }
+    let name = first(&a.left).map_or(String::new(), |w| format!("_{}", w.replace(['.', '='], "_")));
+    format!("abbrev{name}")
 }

@@ -31,9 +31,10 @@ use super::conditions::Conditions;
 use super::constructors::{self, Said, name_of};
 use super::decl::members;
 use super::exp::{Fun, Lang};
+use super::gram::{self, Letter};
 use super::hand::{self, Status};
 use super::names;
-use super::terms::{Premise, Term, call, word};
+use super::terms::{Premise, REST, Term, VALUE, call, joined, string_of, value_of, word};
 use super::types::{Types, Variant};
 use crate::source::Source;
 
@@ -383,25 +384,124 @@ fn can_be_both(types: &Types, a: &Exp, b: &Exp) -> bool {
 
 /// What a production asks for. It has the grammars and the values that the grammar is given, the string, and the value, unless every
 /// value is `()`.
-fn production<'l>(lang: &'l Lang, name: &str, params: &[Param], typ: &Typ, p: &Prod) -> Needs<'l> {
+fn production<'l>(lang: &'l Lang, g: &Grammar, p: &Prod, alternatives: &mut Alternatives) -> Needs<'l> {
+    let p = &gram::implicit(p, g.typ);
     let mut numbers = Contents::new();
-    super::gram::read(&lang.types, &p.sym, &mut numbers);
-    let mut conditions = Conditions::new(lang, params, &p.quants, numbers);
+    gram::read(&lang.types, &p.sym, g.format, &mut numbers);
+    let conditions = Conditions::new(lang, g.params, &p.quants, numbers);
+    let mut conditions = conditions.of_grammar(g.format, &g.name, alternatives);
     let string = conditions.symbol(&p.sym, None);
     p.prems.iter().for_each(|p| conditions.premise(p));
-    let is_unit = matches!(&typ.it, TupT(xts) if xts.is_empty());
-    let value = if is_unit { &[] } else { std::slice::from_ref(&p.exp) };
+    let value = if gram::is_unit(g.typ) { &[] } else { std::slice::from_ref(&p.exp) };
     conditions.values(value);
-    let given =
-        params.iter().filter_map(|p| if let ExpP(x, _) = &p.it { Some(names::var(&x.it)) } else { None });
-    let given = conditions.grammars().into_iter().chain(given).map(|x| word(&x));
-    let all = given.chain([string]).chain(value.iter().map(|e| conditions.term(e))).collect();
-    Needs { conclusion: call(word(name), all), conditions }
+    alternatives.clone_from(&conditions.alternatives);
+    let value = value.iter().map(|e| conditions.term(e)).collect();
+    Needs { conclusion: g.holds(&g.name, string, value), conditions }
+}
+
+/// The propositions for alternatives inside of a grammar's symbols.
+type Alternatives = Vec<(String, Vec<Sym>)>;
+
+/// A grammar, with its name in Lean.
+struct Grammar<'a> {
+    name: String,
+    id: &'a Id,
+    format: Letter,
+    params: &'a [Param],
+    typ: &'a Typ,
+}
+
+impl Grammar<'_> {
+    /// That a proposition with the parameters of this one holds of a string and a value, if there is one.
+    fn holds(&self, name: &str, string: Term, value: Vec<Term>) -> Term {
+        let grammar = |p: &Param| if let GramP(x, ..) = &p.it { Some(names::def(&x.it)) } else { None };
+        let of = |p: &Param| if let ExpP(x, _) = &p.it { Some(names::var(&x.it)) } else { None };
+        let given = self.params.iter().filter_map(grammar).chain(self.params.iter().filter_map(of));
+        call(word(name), given.map(|x| word(&x)).chain([string]).chain(value).collect())
+    }
+
+    /// The equations that say what one phrase stands for, or those for several.
+    fn equations<'d>(&self, d: &'d DefK, several: bool) -> Vec<&'d Abbrev> {
+        let GramD(.., abbrevs) = d else { return vec![] };
+        abbrevs.iter().filter(|a| matches!(a.right.it, IterG(..)) == several).collect()
+    }
+
+    /// What an equation asks for: that what is on its right side is derived, for what is on its left side to be.
+    fn equation<'l>(&self, lang: &'l Lang, a: &Abbrev, alternatives: &mut Alternatives) -> Needs<'l> {
+        let mut numbers = Contents::new();
+        gram::read(&lang.types, &a.left, self.format, &mut numbers);
+        gram::read(&lang.types, &a.right, self.format, &mut numbers);
+        let conditions = Conditions::new(lang, self.params, &a.quants, numbers);
+        let mut conditions = conditions.of_grammar(self.format, &self.name, alternatives);
+        let left = conditions.symbol(&a.left, None);
+        a.prems.iter().for_each(|p| conditions.premise(p));
+        conditions.is_right = true;
+        let right = conditions.symbol(&a.right, None);
+        alternatives.clone_from(&conditions.alternatives);
+        let is_several = matches!(a.right.it, IterG(..));
+        let value = if gram::is_unit(self.typ) && !is_several { vec![] } else { vec![word(VALUE)] };
+        let (name, of, left, right) = if is_several {
+            let many = format!("{}.many", self.name);
+            (many.clone(), many, joined(left, word(REST)), joined(right, word(REST)))
+        } else {
+            (
+                self.name.clone(),
+                gram::expansion(&self.id.it).unwrap_or_else(|| self.name.clone()),
+                left,
+                right,
+            )
+        };
+        conditions.holds(self.holds(&of, right, value.clone()));
+        Needs { conclusion: self.holds(&name, left, value), conditions }
+    }
+
+    /// What the two constructors for any number of phrases ask for.
+    fn sequences<'l>(&self, lang: &'l Lang) -> [Needs<'l>; 2] {
+        let empty = || Conditions::new(lang, self.params, &[], Contents::new());
+        let many = format!("{}.many", self.name);
+        let nothing = super::terms::sequence(vec![]);
+        let nil =
+            Needs { conclusion: self.holds(&many, nothing.clone(), vec![nothing]), conditions: empty() };
+        let (first, rest) = (string_of(&self.name, 1), string_of(&many, 2));
+        let mut conditions = empty();
+        conditions.holds(self.holds(&self.name, first.clone(), vec![value_of(1)]));
+        conditions.holds(self.holds(&many, rest.clone(), vec![value_of(2)]));
+        let values = joined(super::terms::sequence(vec![value_of(1)]), value_of(2));
+        [nil, Needs { conclusion: self.holds(&many, joined(first, rest), vec![values]), conditions }]
+    }
+
+    /// The grammar as `d` has it, or what the proposition with this name is of: any number of its phrases, or alternatives, which
+    /// have no parameters and no value.
+    fn of(&self, d: &DefK, name: &str) -> DefK {
+        let GramD(x, params, typ, ..) = d else { return HintD(HintSort::Gram, self.id.clone(), vec![]) };
+        let unit = || ph(TupT(vec![]), NO_REGION);
+        let (params, typ) = match name.strip_prefix(&self.name) {
+            Some("") => (params.clone(), typ.clone()),
+            Some(".many") => (params.clone(), ph(IterT(typ.clone(), Iter::List), NO_REGION)),
+            _ => (vec![], unit()),
+        };
+        GramD(x.clone(), params, typ, vec![], vec![])
+    }
+
+    /// What an alternative inside of a symbol asks for.
+    fn alternative<'l>(&self, lang: &'l Lang, name: &str, g: &Sym) -> Needs<'l> {
+        let conditions = Conditions::new(lang, &[], &[], Contents::new());
+        let mut conditions = conditions.of_grammar(self.format, &self.name, &[]);
+        let string = conditions.symbol(g, None);
+        Needs { conclusion: call(word(name), vec![string]), conditions }
+    }
 }
 
 /// Where a proposition is over something else than the source says. `head` is the text after its name.
 fn over(lang: &Lang, d: &DefK, head: &str) -> Vec<String> {
-    let letters = ph(IterT(ph(VarT(id("byte", NO_REGION), vec![]), NO_REGION), Iter::List), NO_REGION);
+    let letter = match d {
+        GramD(x, ..) if lang.letter(&x.it) == Letter::Token => ph(TextT, NO_REGION),
+        GramD(x, ..) if lang.letter(&x.it) == Letter::Char => {
+            ph(VarT(id("char", NO_REGION), vec![]), NO_REGION)
+        }
+        _ => ph(VarT(id("byte", NO_REGION), vec![]), NO_REGION),
+    };
+    let letters = ph(IterT(letter, Iter::List), NO_REGION);
     let value = |t: &Typ| (!matches!(&t.it, TupT(xts) if xts.is_empty())).then(|| t.clone());
     let (given, types): (&[Param], Vec<Typ>) = match d {
         RelD(_, _, _, typ, _) => (
@@ -605,17 +705,49 @@ fn look(source: &Source, lang: &Lang, text: &str, each: Visit) -> Vec<String> {
             }
             constructors.len() == wanted
         };
-        if let GramD(_, params, typ, prods, _) = &d.it {
-            if count(&mut say, prods.len()) {
-                for (constructor, p) in constructors.iter().zip(prods) {
-                    let needs = production(lang, &name, params, typ, p);
-                    each(&name, &needs, constructor);
+        if let GramD(id, params, typ, prods, _) = &d.it {
+            let g = Grammar { name: name.clone(), id, format: lang.letter(&id.it), params, typ };
+            let mut alternatives = Alternatives::new();
+            let (one, several) = (g.equations(&d.it, false), g.equations(&d.it, true));
+            let mut all: Vec<(String, u32, Needs)> = Vec::new();
+            for p in prods {
+                all.push((name.clone(), p.at.left.line, production(lang, &g, p, &mut alternatives)));
+            }
+            for a in one {
+                all.push((name.clone(), a.at.left.line, g.equation(lang, a, &mut alternatives)));
+            }
+            if !several.is_empty() {
+                let many = format!("{name}.many");
+                all.extend(g.sequences(lang).map(|needs| (many.clone(), line, needs)));
+                for a in several {
+                    all.push((many.clone(), a.at.left.line, g.equation(lang, a, &mut alternatives)));
+                }
+            }
+            for (name, gs) in alternatives {
+                all.extend(gs.iter().map(|h| (name.clone(), h.at.left.line, g.alternative(lang, &name, h))));
+            }
+            let mut names: Vec<&String> = all.iter().map(|(name, ..)| name).collect();
+            names.dedup();
+            for name in names {
+                let mine: Vec<&(String, u32, Needs)> = all.iter().filter(|(of, ..)| of == name).collect();
+                let empty = Defined::default();
+                let Defined { proposition, constructors } = there.get(name.as_str()).unwrap_or(&empty);
+                let head = proposition.as_deref().unwrap_or_default();
+                over(lang, &g.of(&d.it, name), head)
+                    .into_iter()
+                    .for_each(|w| say(line, format!("{name} is {w}")));
+                if constructors.len() != mine.len() {
+                    say(
+                        line,
+                        format!("{name} has {} constructors, and not {}", constructors.len(), mine.len()),
+                    );
+                    continue;
+                }
+                for (constructor, (_, line, needs)) in constructors.iter().zip(mine) {
+                    each(name, needs, constructor);
                     let wrong = needs.differences(constructor);
                     if !wrong.is_empty() {
-                        say(
-                            p.at.left.line,
-                            format!("{name}: {} has {}", name_of(constructor), wrong.join("; ")),
-                        );
+                        say(*line, format!("{name}: {} has {}", name_of(constructor), wrong.join("; ")));
                     }
                 }
             }

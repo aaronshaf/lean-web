@@ -6,12 +6,11 @@ Lane: wasm. Each task names the requirements it serves and the test that shows i
 
 | Step | Tasks | What it unlocks |
 |---|---|---|
-| there | 1, 2, 4 | 781 of the 997 definitions of the source |
-| first | 6: every grammar of the text format | 138 definitions |
-| second | 5: every function that the document defines in its prose | 78 definitions; then all 997 are in Lean |
-| third | the rest of 6, and 7, 8, 9: the parser, the decoder, the validator and the machine, for every instruction at once | the 260 files of the core suite, about 65,500 commands |
-| fourth | 13: the 36 operations of the embedding appendix, and what else the steps of the JS API and the Web API call | the 113 algorithms of these two texts, which notation transcribes |
-| fifth | 3: the round trip | a check of the 1,873 places where the document quotes the source |
+| there | 1, 2, 4, and of 6 every grammar | 919 of the 997 definitions of the source |
+| first | 5: every function that the document defines in its prose | 78 definitions; then all 997 are in Lean |
+| second | the rest of 6, and 7, 8, 9: the parser, the decoder, the validator and the machine, for every instruction at once | the 260 files of the core suite, about 65,500 commands |
+| third | 13: the 36 operations of the embedding appendix, and what else the steps of the JS API and the Web API call | the 113 algorithms of these two texts, which notation transcribes |
+| fourth | 3: the round trip | a check of the 1,873 places where the document quotes the source |
 | beside them | 12, 11, 10: threads, the other proposals, and the engines' profiles | 13 texts, not counted yet |
 
 
@@ -41,6 +40,13 @@ Tasks 5 to 9 are each done for the whole language at once, never a chapter or an
 - **Functions.** The clauses are tried in order. A premise that is false leads to the next clause, and so does one that is undefined: an index, `!`, a number out of its type's range, a partial function (DEC-7 of the spec). Where the result of a clause is undefined, the call is. A function where that can happen, or that has no clause for some arguments, gives an `Option`; the generator finds which are total. Numbers are computed exactly, and only have to fit where a type says so. Lean needs three helpers: `f_each` maps a recursive `f` over a list, `f_rev` is a function that the source defines from the end of its list, and a function whose types depend on a partial function takes that function's value as one more parameter.
 - **Functions that are relations.** Nine functions have premises that use a relation (`$instantiate`), or clauses that do not say how to find the result. Each is an inductive proposition over its arguments and its result.
 - **Relations and grammars** are inductive propositions, a constructor for each rule and production, with everything partial as a premise `e = some v`. A quotient or a difference that is used as a natural number has to be one: `8 ∣ Spec.size nt` and `1 ≤ n` are premises, which the source does not write, and where one does not hold the rule does not apply, as with everything undefined (DEC-7). Both sides of an `or` have to be defined, as both official texts have it. A premise under an iteration is one for each element (`∀ x ∈ xs`; `∀ x y, (x, y) ∈ List.zip xs ys`, with equal lengths apart). `otherwise` is that no earlier rule applies: `¬ Spec.Step_pure.before_<rule> …`, a proposition of its own over the earlier rules that can meet the same input. A grammar relates a string of bytes to its value.
+- **Grammars of the text format** relate characters to a value, or tokens, each a `String` with the characters that it is written with. The document says which: "The productions defining lexical syntax and the syntax of values are considered lexical, all others are syntactic", and "an `offset` or `align` phrase is considered a single keyword token". Of the source's file of values, lists and indices are about tokens, since the document shows them in its other chapters (`is_lexical` in `hand.rs`).
+  - A grammar of characters in one of tokens derives one token, or nothing where it derives the empty string: `Lexeme Spec.Tid ts id`.
+  - Alternatives inside of a symbol are a proposition of their own, `Spec.Tspace.or1`, and a text that is there several times is `List.replicate k`.
+  - An equation `l == r` is a constructor from the string of `r` to that of `l`, with the same value. "If the same meta variable or non-terminal symbol appears multiple times in a production, then all those occurrences must have the same instantiation", so the right side has the strings of the left side; what is new there, and has a value from the premises, has a string of its own. The generator stops where it would have to guess which of two is meant.
+  - Four equations stand for several phrases, as `(local i32 i64)` does for `(local i32) (local i64)`: those of `Tfield_`, `Tparam_`, `Tresult_` and `Tlocal_`. The source says in a comment that their types gloss over that. For these grammars `Spec.Tlocal_.many` is about sequences of phrases, and every `Tlocal_*` in another grammar is that.
+  - The equations of `Tfoldedinstr_` lead to sequences of instructions, which `Tinstrs_` derives.
+  - A production without a value, such as `Tdecl_(I)*`, has that of its symbols. The internal form of the official tool says that there is exactly one of them (`[v]:Tdecl_(I)*`), which is nothing that the source says.
 - **What the source leaves open** is a parameter of whatever uses it: `P : Choices` has `$ND` and the choices of relaxed operations (`$R_fmadd`), and `H : Host` what host functions do (`$hostcall`).
 - **By hand** is `$utf8single`, whose clauses only say of which bytes a character is the number: it is Lean's own encoder, with the theorem that the clauses, which are generated too, hold of nothing else.
 
@@ -56,7 +62,7 @@ What holds it to the source, besides reading:
   - `gen --coverage` lists the functions without an example, what no example shows, the changes that none finds, and the choices that none has.
 - **Rule by rule** (`complete.rs`): relations and grammars do not compute, so no example reaches them. `gen` reads every constructor back from the text that it wrote, works out from the source what the rule, the clause or the production says, and stops unless the two are the same: each premise, the conclusion, the types of the variables, and what the proposition is over. What `otherwise` negates has to have every earlier rule whose left side can be the same, and a clause that is taken apart a constructor for each case.
   - `gen --check` measures this comparison. It changes every constructor in one place at a time: each premise left out, each word made another one (a variable, a sign, a number, a case, a field, a function), each part of a sequence left out, each two arguments exchanged, each variable given another type or made one with another. It fails if a change gives no difference, and if it has none for some word. Changes that only Lean's types see are counted apart, such as the equation of a `cast`.
-  - Both sides share the reader, the names of things, how types reduce, how a rule is taken into its parts, and which functions are partial or propositions; a mistake there would be in both.
+  - Both sides share the reader, the names of things, how types reduce, how a rule is taken into its parts, and which functions are partial or propositions; a mistake there would be in both. For the text format they share too which grammars are about characters, which can write several phrases as one, what the equations of folded instructions lead to (`gram::expansion`), and what a production without a value means (`gram::implicit`).
   - Of types, and of functions that compute, it only sees that they are there. Examples hold the functions, and types are read.
   - The other side was measured in the reading of Dec 29 2026: of 47,536 single changes in the source, held against the unchanged text, the check saw all but 4,451, and these say the same as before, but for lengths such as `(x+)*`. The source has none; the generator stops at one now.
 - **Clause by clause** (`Gen/Clauses.lean`): for each function where one clause can lead to the next, what becomes of every clause is a list, `Spec.<f>_tried`, and Lean proves that the function is what the first clause gives that applies (`Wasm/Tried.lean`). So the order of the clauses and what an undefined premise does are stated once, and not once for each function.
@@ -68,7 +74,8 @@ The official evaluator is made for what the types of the source need, and stops 
 What is not there yet, and stops with its name:
 
 - **78 functions that the document defines in its prose** (`hint(builtin)`): integers and floating-point numbers, conversions, vectors' lanes, bytes of values, and two on sequences. Until tasks 5 and 9 write them, each is a constant without a value (`opaque`) of the type that the source says, so that a theorem can say nothing about what it computes.
-- **138 grammars of the text format**, with task 6, where the lexer decides what a token is.
+- **What the document says of the text format and no grammar does**, with the parser of task 6: that a token is the longest match, that the keywords are the words in the grammars, that every other token is reserved, which space is between tokens, what a fresh identifier is, that abbreviations are expanded in the order in which they appear, that a type use without an index stands for the smallest index of its type, and that such a type comes to the end of the module if it is not there.
+- **What the source does not say as it means it** in the text format. Read as they are written, its grammars refuse most modules; the corrections are the next step of task 6, each with a page.
 - **The length of `list` and `name`, below 2^32,** which the source has as a side condition. It would be about values of the types being defined, so it is in none of them. It becomes a predicate, `WellFormed`, which the decoder and the parser are proved to give; until then the generated types have values that the source excludes.
 - **The document's notation** (files `X.*`, 30 definitions) shows how the document writes grammars and rules, and defines nothing.
 
@@ -79,7 +86,7 @@ What is not there yet, and stops with its name:
 - **What runs is an algorithm with a theorem.** The decoder, the parser, the validator and the machine are written to be run; each lands with the proof that it answers what the generated relation says, or is listed as unproved in the coverage report until it is there.
 - **The version is the latest published draft, not the tag `wg-3.0`.** The tag is of September 2025; more than 400 changes came after it, many of them corrections of the source. The published draft and its source are of the same commit.
 - **One version of the core language at a time.** Versions of the core specification only add to each other and correct each other; a second version side by side would double the library for nothing. A proposal adds its own definitions, turned on by the version set that names it (FR4).
-- **Two places where the internal form of the official tool says less than the source** are kept in ours: the length of a grammar's symbols (`||X||`, which sizes the sections of a module) and the equations of grammars (`==`, the abbreviations of the text format). The printed form agrees with the official one without them.
+- **Two places where the internal form of the official tool says less than the source** are kept in ours: the length of a grammar's symbols (`||X||`, which sizes the sections of a module) and the equations of grammars (`==`, the abbreviations of the text format). The printed form agrees with the official one without them. A grammar comes after what its equations use, which the official order does not see.
 
 ## Needed from other lanes
 

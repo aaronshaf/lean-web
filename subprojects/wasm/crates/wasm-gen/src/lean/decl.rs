@@ -117,9 +117,24 @@ impl Lang {
                 }
             });
         }
+        let (mut lexical, mut phrases) = (BTreeSet::new(), BTreeSet::new());
+        for d in source.defs.iter().flat_map(members) {
+            if let GramD(x, _, _, _, abbrevs) = &d.it
+                && abbrevs.iter().any(|a| matches!(a.right.it, IterG(..)))
+            {
+                phrases.insert(x.it.clone());
+            }
+            if let GramD(x, ..) = &d.it
+                && hand::is_lexical(&x.it, &source.files.0[usize::from(d.at.left.file)])
+            {
+                lexical.insert(x.it.clone());
+            }
+        }
         Ok(Lang {
             types,
             choices,
+            lexical,
+            phrases,
             inverse,
             funs: RefCell::default(),
             open: RefCell::default(),
@@ -278,8 +293,8 @@ impl Writer<'_> {
     fn grammars(&mut self, ds: &[&Def]) -> Result<()> {
         let mut all = Vec::new();
         for d in ds {
-            let GramD(id, params, typ, prods, _) = &d.it else { bail!("a grammar") };
-            all.push(Gram { id, params, typ, prods });
+            let GramD(id, params, typ, prods, abbrevs) = &d.it else { bail!("a grammar") };
+            all.push(Gram { letter: self.lang.letter(&id.it), abbrevs, id, params, typ, prods });
         }
         let texts = gram::grammars(self.lang, &all)?;
         self.casts();

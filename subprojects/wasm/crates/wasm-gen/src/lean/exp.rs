@@ -36,6 +36,10 @@ pub struct Lang {
     pub funs: RefCell<Map<Fun>>,
     /// Constants that the source leaves open.
     pub choices: BTreeSet<Name>,
+    /// The grammars of the text format that are about characters, and not about tokens.
+    pub lexical: BTreeSet<Name>,
+    /// The grammars with an abbreviation that stands for several phrases.
+    pub phrases: BTreeSet<Name>,
     /// The functions that the source names as inverses of others.
     pub inverse: Map<Name>,
     /// The parameters of the semantics that a definition takes first.
@@ -284,6 +288,16 @@ impl Lang {
     pub fn function_name(&self, x: &str) -> String {
         let name = names::def(x);
         if self.types.env.rels.contains_key(x) { name[..1].to_lowercase() + &name[1..] } else { name }
+    }
+
+    /// What the strings of a grammar are made of: the names of the text format begin with `T`, and those of the binary format with `B`.
+    pub fn letter(&self, x: &Name) -> super::gram::Letter {
+        use super::gram::Letter;
+        match x {
+            _ if !x.starts_with('T') => Letter::Byte,
+            _ if self.lexical.contains(x) => Letter::Char,
+            _ => Letter::Token,
+        }
     }
 
     /// The arguments of a function, with the value that its types depend on.
@@ -1004,6 +1018,16 @@ impl<'l> Cx<'l> {
                 }
                 Ok((format!("{}.map {}", paren(term), self.coercion(&x.it, &y.it)?), b.clone()))
             }
+            // A pair, part by part.
+            (TupT(xs), TupT(ys)) if xs.len() == 2 && ys.len() == 2 => {
+                let mut parts = Vec::new();
+                for (i, ((_, x), (_, y))) in xs.iter().zip(ys).enumerate() {
+                    let part = format!("{}.{}", paren(term), i + 1);
+                    let is_same = eq_typ(&self.types().reduce(x)?, &self.types().reduce(y)?);
+                    parts.push(if is_same { part } else { self.coerce(&part, x, y)?.0 });
+                }
+                Ok((format!("({})", parts.join(", ")), b.clone()))
+            }
             _ => bail!("a coercion from {} to {}", spectec::print::typ(&a), spectec::print::typ(&b)),
         }
     }
@@ -1477,6 +1501,12 @@ impl<'l> Cx<'l> {
         let Some((source, pattern)) = self.sources(ite, &mut inner)? else {
             // Every element is the same.
             let (term, t) = self.exp(e)?;
+            if matches!(ite.iter, Iter::List) {
+                // Any number of them, as in `(eps)*`.
+                let n = self.fresh("k");
+                self.steps.push(Step::Any { var: n.clone(), typ: "Nat".into() });
+                return Ok((format!("List.replicate {n} {}", paren(&term)), sequence(&t, out)));
+            }
             if matches!(ite.iter, Iter::Opt) {
                 // `NULL?` is there or not: any of the two.
                 let one = matches!(self.types().names_of(&t)?, Some(v) if v.cases.len() == 1);
@@ -1786,6 +1816,10 @@ fn as_type(n: &Number, typ: NumTyp) -> String {
 /// The value itself, for a number that is in the range of its type whatever its variables are: a rest modulo the
 /// power of two, 0 or 1 for a truth value, and a literal.
 fn always_fits(own: &str, args: &[String], n: &Number) -> Option<String> {
+    if own == "Char" {
+        let z = n.value.as_ref().filter(|z| !z.is_neg())?.to_u32()?;
+        return char::from_u32(z).map(|_| format!("Char.ofNat 0x{z:02X}"));
+    }
     let (width, make) = match own {
         "uN" => (args[0].clone(), format!("BitVec.ofNat {} ", paren(&args[0]))),
         "Byte" => ("8".to_string(), "UInt8.ofNat ".to_string()),

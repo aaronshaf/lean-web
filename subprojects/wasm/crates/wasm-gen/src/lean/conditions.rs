@@ -12,14 +12,19 @@ use spectec::num::NumTyp::{Int, Nat, Rat, Real};
 
 use super::con::{Contents, components};
 use super::exp::{Fun, Lang, strip};
+use super::gram::Letter;
 use super::names;
 use super::parse::value;
 use super::terms::{
-    ANY, Kind, Premise, Term, all_of, apply, arguments_of, call, element_of, fitted, joined, letter_of,
-    mapped, operation, place_in, record, sequence, sign_before, string_of, unknown, value_of, word, wrapped,
-    zipped,
+    ANY, COUNT, Kind, Premise, Term, all_of, apply, arguments_of, call, character, element_of, fitted,
+    joined, letter_of, mapped, operation, place_in, record, sequence, sign_before, string_of, unknown,
+    value_of, word, wrapped, zipped,
 };
 use super::types::{Kind as Defined, Types, lost, ranged_in, var};
+
+mod symbols;
+
+use symbols::Known;
 
 #[derive(Clone, Debug)]
 struct Condition {
@@ -65,8 +70,16 @@ pub struct Conditions<'l> {
     sizes: Vec<(String, Term)>,
     /// What got a name that the source does not have, in their order.
     new: Vec<Term>,
-    /// Whether this is about each element.
-    is_inner: bool,
+    /// How many iterations this is in.
+    depth: usize,
+    /// What the strings of the grammar are made of, and its name.
+    format: Letter,
+    of: String,
+    /// The propositions for alternatives inside of its symbols, with these.
+    pub alternatives: Vec<(String, Vec<Sym>)>,
+    /// The strings that the left side of an equation has, and whether this is the right one.
+    known_strings: Vec<Known>,
+    pub is_right: bool,
     /// The variables of the rule, with their types.
     typed: Vec<(Name, Typ)>,
     elements: Elements,
@@ -107,7 +120,12 @@ impl<'l> Conditions<'l> {
             letters: 0,
             sizes: vec![],
             new: vec![],
-            is_inner: false,
+            depth: 0,
+            format: Letter::Byte,
+            of: String::new(),
+            alternatives: vec![],
+            known_strings: vec![],
+            is_right: false,
             typed: typed.collect(),
             elements: BTreeMap::new(),
         };
@@ -120,10 +138,22 @@ impl<'l> Conditions<'l> {
         out
     }
 
+    /// The same for a grammar with this name, some of whose alternatives are known.
+    pub fn of_grammar(
+        mut self,
+        format: Letter,
+        of: &str,
+        alternatives: &[(String, Vec<Sym>)],
+    ) -> Conditions<'l> {
+        (self.format, self.of, self.alternatives) = (format, of.to_string(), alternatives.to_vec());
+        self
+    }
+
     /// The same, for what is said of each element.
     fn inner(&self, ite: &IterExp) -> Conditions<'l> {
         let elements = self.bound(ite, &self.elements);
-        let mut out = Conditions { all: vec![], new: vec![], is_inner: true, elements, ..self.clone() };
+        let mut out =
+            Conditions { all: vec![], new: vec![], depth: self.depth + 1, elements, ..self.clone() };
         for (x, _) in &ite.vars {
             out.contents.remove(&x.it);
         }
@@ -144,10 +174,6 @@ impl<'l> Conditions<'l> {
         self.types.iter().map(|x| names::ident(x)).collect()
     }
 
-    pub fn grammars(&self) -> Vec<String> {
-        self.local.iter().map(|x| names::def(x)).collect()
-    }
-
     /// Whether the name is one of a function that is a proposition.
     pub fn is_graph(&self, name: &str) -> bool {
         let funs = self.lang.funs.borrow();
@@ -164,6 +190,12 @@ impl<'l> Conditions<'l> {
 
     fn add(&mut self, kind: Kind, term: Term, says: String) {
         self.put(Premise { kind, term, each: vec![] }, says);
+    }
+
+    /// That a proposition holds.
+    pub fn holds(&mut self, term: Term) {
+        let says = term.join(" ");
+        self.add(Kind::Holds, term, says);
     }
 
     /// `a sign b`, which is there once, however often it is asked for.
@@ -231,6 +263,16 @@ impl<'l> Conditions<'l> {
             // The value is of another type.
             SubE(e1, _, large) if let CaseE(op, content, _) = &e1.it => {
                 self.case_term(op, content, large, elements)
+            }
+            // Of a pair each part is of another type.
+            SubE(e1, small, _)
+                if let Ok(TupT(xts)) = self.lang.types.reduce(small).as_ref().map(|t| &t.it) =>
+            {
+                let part = |i: usize| {
+                    let rest = (0..i).fold(term(e1), |rest, _| apply(".2", &[&rest]));
+                    if i > 0 && i + 1 == xts.len() { rest } else { apply(".1", &[&rest]) }
+                };
+                call(vec![], (0..xts.len()).map(part).collect())
             }
             UnE(_, _, e) | CvtE(e, ..) | SubE(e, ..) | TheE(e) => term(e),
             OptE(Some(e)) => apply("some", &[&term(e)]),
@@ -362,6 +404,13 @@ impl<'l> Conditions<'l> {
             _ => {}
         }
         let typ = self.type_term(r);
+        // A character that is written as its number.
+        if own.lean == "Char"
+            && let Some(z) = self.known_number(content).value
+            && let Some(c) = character(&word(&z.to_string()))
+        {
+            return (c, true);
+        }
         if matches!(own.lean, "uN" | "Byte" | "Bit") {
             let width = match (own.lean, args.first().map(|a| &a.it)) {
                 ("Byte", _) => word("8"),
@@ -433,6 +482,8 @@ impl<'l> Conditions<'l> {
             Iter::ListN(n, None) if ite.vars.is_empty() => {
                 apply("replicate", &[&self.term_in(n, elements), &each])
             }
+            // `(eps)*` is any number of the same.
+            Iter::List if ite.vars.is_empty() => apply("replicate", &[&word(COUNT), &each]),
             _ => mapped(self.over(ite, elements), each),
         }
     }
@@ -1016,131 +1067,6 @@ impl<'l> Conditions<'l> {
     pub fn otherwise(&mut self, before: &str, inputs: &[Exp]) {
         let term = sign_before("¬", self.applied(before, inputs));
         self.add(Kind::Sign("¬"), term, "otherwise".into());
-    }
-
-    // Grammars.
-
-    /// The conditions of a symbol, with the value that it has to have. Gives the string that it derives.
-    pub fn symbol(&mut self, g: &Sym, value: Option<Value>) -> Term {
-        self.symbols += 1;
-        let number = self.symbols;
-        let says = |what: &str| format!("{what} {number} of {}", spectec::print::sym(g));
-        match &g.it {
-            EpsG | TextG(_) | AltG(_) => sequence(vec![]),
-            NumG(n) => {
-                if let Some(v) = value {
-                    let term = operation(v.term, "=", word(&n.to_string()));
-                    self.add(Kind::Sign("="), term, says("letter"));
-                }
-                sequence(vec![word(&n.to_string())])
-            }
-            SeqG(gs) => {
-                let strings: Vec<Term> = gs.iter().map(|g| self.symbol(g, None)).collect();
-                let strings = strings.into_iter().filter(|s| *s != sequence(vec![]));
-                strings.reduce(joined).unwrap_or_else(|| sequence(vec![]))
-            }
-            RangeG(a, b) => {
-                // A value that is read from a letter says which one it is.
-                let letter = self.letter(value.as_ref().and_then(|v| v.exp)).unwrap_or_else(|| {
-                    self.letters += 1;
-                    let letter = letter_of(self.letters);
-                    self.new.push(letter.clone());
-                    if let Some(v) = value {
-                        self.add(Kind::Sign("="), operation(letter.clone(), "=", v.term), says("letter"));
-                    }
-                    letter
-                });
-                if let NumG(n) = a.it
-                    && n > 0x00
-                {
-                    let term = operation(word(&n.to_string()), "≤", letter.clone());
-                    self.add(Kind::Sign("≤"), term, says("from"));
-                }
-                if let NumG(n) = b.it
-                    && n < 0xFF
-                {
-                    let term = operation(letter.clone(), "≤", word(&n.to_string()));
-                    self.add(Kind::Sign("≤"), term, says("to"));
-                }
-                sequence(vec![letter])
-            }
-            VarG(x, args) => {
-                for a in args {
-                    if let ExpA(e) = &a.it {
-                        self.value(e);
-                    }
-                }
-                self.uses += 1;
-                let string = string_of(&self.grammar(&x.it), self.uses);
-                let unnamed = (value.is_none() && !self.is_unit(g)).then(|| value_of(self.uses));
-                self.new.push(string.clone());
-                self.new.extend(unnamed.clone());
-                self.sizes.push((spectec::print::sym(g), string.clone()));
-                // Of the strings and the values that are there for each element, this is one.
-                let one = |all: &Term| if self.is_inner { element_of(all) } else { all.clone() };
-                let mut given = self.given(args);
-                given.push(one(&string));
-                given.extend(unnamed.as_ref().map(one));
-                given.extend(value.map(|v| v.term));
-                let term = call(word(&self.grammar(&x.it)), given);
-                self.add(Kind::Holds, term, says("holds"));
-                string
-            }
-            AttrG(e, g1) => {
-                self.value(e);
-                let term = self.term(e);
-                self.symbol(g1, Some(Value { exp: Some(e), term }))
-            }
-            IterG(g1, ite) => {
-                for (_, source) in &ite.vars {
-                    self.value(source);
-                }
-                let mut inner = self.inner(ite);
-                let one = value.as_ref().map(|v| Value { exp: None, term: element_of(&v.term) });
-                let string = inner.symbol(g1, one);
-                // The sequences that the elements are of. What is new for each element is a sequence too.
-                let mut all: Vec<Term> = ite.vars.iter().map(|(_, source)| self.term(source)).collect();
-                all.extend(value.map(|v| v.term));
-                all.extend(inner.new.iter().cloned());
-                let first = all.first().cloned().unwrap_or_default();
-                match &ite.iter {
-                    Iter::ListN(n, _) => {
-                        self.nat(n);
-                        let length = apply(".length", &[&first]);
-                        self.relate(length, "=", self.term(n));
-                    }
-                    Iter::List1 => self.relate(first.clone(), "≠", sequence(vec![])),
-                    _ => {}
-                }
-                all.iter().skip(1).for_each(|other| self.as_long(&first, other, ite));
-                (self.symbols, self.uses, self.sizes) = (inner.symbols, inner.uses, inner.sizes);
-                self.letters = inner.letters;
-                self.new.extend(inner.new);
-                for (i, c) in inner.all.into_iter().enumerate() {
-                    let over = zipped(used(&all, &c.premise));
-                    self.put_each(over, vec![c.premise], says(&format!("each {i}")));
-                }
-                apply(if matches!(ite.iter, Iter::Opt) { "getD" } else { "flatten" }, &[&string])
-            }
-        }
-    }
-
-    /// What a grammar is given: first the grammars, then the values.
-    fn given(&self, args: &[Arg]) -> Vec<Term> {
-        let grammars = args.iter().filter_map(|a| match &a.it {
-            GramA(g) => match &g.it {
-                VarG(x, args) => Some(call(word(&self.grammar(&x.it)), self.given(args))),
-                _ => Some(word("«no grammar»")),
-            },
-            _ => None,
-        });
-        grammars.chain(self.arguments(args, &self.elements)).collect()
-    }
-
-    fn is_unit(&self, g: &Sym) -> bool {
-        let VarG(x, _) = &g.it else { return false };
-        let unit = |t: &Typ| matches!(&t.it, TupT(ts) if ts.is_empty());
-        self.lang.types.env.grams.get(&x.it).is_some_and(|g| unit(&g.typ))
     }
 
     fn typ(&mut self, t: &Typ) {
