@@ -3,41 +3,58 @@ import Raster.Skia.Draw
 /-!
 # From pieces to pixels
 
-What a device keeps of the pieces that the scan converter gives it, when an opaque black shape is drawn on nothing: its
-coverage. A pixel that two pieces touch has one drawn over the other, and each kind of device rounds that in its own way.
+What a device keeps of the pieces that the scan converter gives it, when black shapes are drawn on nothing: their coverage. A
+pixel that two pieces touch has one drawn over the other, and each kind of device rounds that in its own way.
 -/
 
 namespace Raster.Skia
 
-/-- What a device keeps for a pixel. -/
+/-- What a device keeps for a pixel, and what is drawn on it. -/
 inductive Device where
-  /-- 32 bits, of which 8 are alpha: a canvas, a page (`SkARGB32_Black_Blitter`). -/
-  | argb32
+  /-- 32 bits, of which 8 are alpha: a canvas, a page. What is drawn is black with some alpha (`SkARGB32_Blitter`,
+  `SkARGB32_Black_Blitter`), so that the colors of the pixels stay 0. -/
+  | argb32 (alpha : UInt8 := 255)
   /-- 8 bits of coverage: the mask of a glyph (`SkA8_Blitter`). -/
   | a8
 deriving DecidableEq, Repr, Inhabited
 
-/-- `div255`: the nearest integer to a number divided by 255, where the number is a product of two bytes. -/
-def div255 (n : Nat) : Nat := (n + 128) * 257 / 65536
+namespace Device
 
-/-- The coverage of a pixel that has `old` when `new` comes over it. -/
-def Device.over : Device → (old new : UInt8) → UInt8
-  | argb32, old, new => (new.toNat + old.toNat * (256 - new.toNat) / 256).toUInt8
-  | a8, old, new => (new.toNat + div255 ((255 - new.toNat) * old.toNat)).toUInt8
+/-- What a pixel has that had `old` when something comes over it with some coverage. -/
+def over : Device → (old coverage : UInt8) → UInt8
+  | argb32 alpha, old, coverage =>
+    let new := alpha.toNat * (coverage.toNat + 1) / 256
+    (new + old.toNat * (256 - new) / 256).toUInt8
+  | a8, old, coverage => (coverage.toNat + div255 ((255 - coverage.toNat) * old.toNat)).toUInt8
 
-/-- The coverage of the pixels of an area, row by row, after some pieces are drawn on nothing. -/
-def Device.coverage (device : Device) (area : IRect) (blits : Array Blit) : ByteArray :=
-  let draw (pixels : ByteArray) (x y : Int) (alpha : UInt8) : ByteArray :=
+/-- `blitAntiH2`, `blitAntiV2`: the same for a pixel that comes with another one. A color with less than all alpha has a formula
+of its own then (`SkBlendARGB32`), which rounds the sum and not its parts. -/
+def overPair (device : Device) (old coverage : UInt8) : UInt8 :=
+  match device with
+  | argb32 alpha =>
+    if alpha == 255 then device.over old coverage
+    else
+      let part := alpha.toNat * (coverage.toNat + 1)
+      let rest := 65535 - part
+      ((part + old.toNat * ((rest + rest / 256) / 256)) / 256).toUInt8
+  | a8 => device.over old coverage
+
+/-- The pixels of an area, row by row, after some pieces are drawn over them. -/
+def draw (device : Device) (area : IRect) (pixels : ByteArray) (blits : Array Blit) : ByteArray :=
+  let change (pixels : ByteArray) (x y : Int) (f : UInt8 → UInt8) : ByteArray :=
     let i := ((y - area.top) * area.width + (x - area.left)).toNat
-    if h : i < pixels.size then pixels.set i (device.over pixels[i] alpha) else pixels
-  let rect (pixels : ByteArray) (x y : Int) (width height : Nat) (alpha : UInt8) : ByteArray :=
+    if h : i < pixels.size then pixels.set i (f pixels[i]) else pixels
+  let one (pixels : ByteArray) (x y : Int) (coverage : UInt8) : ByteArray := change pixels x y (device.over · coverage)
+  let pair (pixels : ByteArray) (x y : Int) (coverage : UInt8) : ByteArray := change pixels x y (device.overPair · coverage)
+  let rect (pixels : ByteArray) (x y : Int) (width height : Nat) (coverage : UInt8) : ByteArray :=
     (List.range height).foldl (init := pixels) fun pixels (j : Nat) =>
-      (List.range width).foldl (init := pixels) fun pixels (i : Nat) => draw pixels (x + i) (y + j) alpha
-  blits.foldl (init := ⟨.replicate (area.width * area.height).toNat 0⟩) fun pixels b => match b with
+      (List.range width).foldl (init := pixels) fun pixels (i : Nat) => one pixels (x + i) (y + j) coverage
+  blits.foldl (init := pixels) fun pixels b => match b with
     | .row x y width => rect pixels x y width 1 255
     | .runs x y alphas =>
-      (List.range alphas.size).foldl (fun pixels (i : Nat) => draw pixels (x + i) y (alphas.get! i)) pixels
-    | .two x y a b => draw (draw pixels x y a) (x + 1) y b
+      (List.range alphas.size).foldl (fun pixels (i : Nat) => one pixels (x + i) y (alphas.get! i)) pixels
+    | .two x y a b => pair (pair pixels x y a) (x + 1) y b
+    | .below x y a b => pair (pair pixels x y a) x (y + 1) b
     | .column x y height alpha => rect pixels x y 1 height alpha
     | .rect x y width height => rect pixels x y width height 255
     | .antiRect x y width height a b =>
@@ -46,7 +63,15 @@ def Device.coverage (device : Device) (area : IRect) (blits : Array Blit) : Byte
       (List.range shared.height.toNat).foldl (init := pixels) fun pixels (j : Nat) =>
         (List.range shared.width.toNat).foldl (init := pixels) fun pixels (i : Nat) =>
           let (x, y) := (shared.left + i, shared.top + j)
-          draw pixels x y (alphas.get! ((y - bounds.top) * bounds.width + (x - bounds.left)).toNat)
+          one pixels x y (alphas.get! ((y - bounds.top) * bounds.width + (x - bounds.left)).toNat)
+
+/-- An area with nothing in it. -/
+def empty (area : IRect) : ByteArray := ⟨.replicate (area.width * area.height).toNat 0⟩
+
+/-- The coverage of the pixels of an area, row by row, after some pieces are drawn on nothing. -/
+def coverage (device : Device) (area : IRect) (blits : Array Blit) : ByteArray := device.draw area (empty area) blits
+
+end Device
 
 /-- `SkScalerContext::GenerateImageFromPath`, up to the filters that follow: the coverage of a glyph's outline in the pixels of
 `bounds`, row by row, with `samples` of them in a row for each pixel. Skia takes 1, or 4 for glyphs with colors of subpixels.

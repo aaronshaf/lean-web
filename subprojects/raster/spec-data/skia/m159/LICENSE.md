@@ -27,6 +27,9 @@ These parts of the repository are ported from [Skia](https://skia.googlesource.c
 - `lean/Raster/Skia/Curves.lean`, from `src/core/SkGeometry.cpp`;
 - `lean/Raster/Skia/Side.lean` and `lean/Raster/Skia/Stroker.lean`, from `src/core/SkStroke.cpp`, `src/core/SkStroke.h`,
   `src/core/SkStrokerPriv.cpp`, `src/core/SkPathPriv.cpp` and `src/core/SkPathBuilder.cpp`;
+- `lean/Raster/Skia/Hairline.lean`, from `src/core/SkScan_Antihair.cpp`, `src/core/SkScan_Hairline.cpp` and
+  `src/core/SkLineClipper.cpp`;
+- `lean/Raster/Skia/Rectangle.lean`, from `src/core/SkScan_Antihair.cpp`, `src/core/SkScan.cpp` and `src/core/SkScan_Hairline.cpp`;
 - `lean/Raster/Skia/Dash.lean`, from `src/core/SkContourMeasure.cpp`, `src/utils/SkDashPath.cpp` and
   `src/effects/SkDashPathEffect.cpp`;
 - `lean/Raster/Skia/Pen.lean`, from `include/core/SkPaint.h` and `include/core/SkStrokeRec.h`;

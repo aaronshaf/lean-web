@@ -1,5 +1,6 @@
 import Raster.Skia.Dash
 import Raster.Skia.Device
+import Raster.Skia.Hairline
 import Raster.Skia.RoundRect
 
 /-!
@@ -307,6 +308,27 @@ def last_points_change : Bool :=
     (b.close.setLast ⟨7, 8⟩).verbs == #[.move ⟨1, 2⟩, .line ⟨3, 4⟩, .line ⟨7, 8⟩, .close]
 
 #guard last_points_change
+
+/-- spec 065 FR9, FR12: what of a line is in a rectangle from (2, 1) to (8, 5), whose edges belong to it for a line along them, by
+`SkLineClipper::IntersectLine`: lines inside, across, along each edge, beside it, and past its corners. -/
+def lines_that_are_cut : Bool :=
+  [
+    ((⟨3, 2⟩, ⟨7, 4⟩), some (⟨3, 2⟩, ⟨7, 4⟩)), ((⟨0, 0⟩, ⟨10, 10⟩), some (⟨2, 2⟩, ⟨5, 5⟩)),
+    ((⟨10, 10⟩, ⟨0, 0⟩), some (⟨5, 5⟩, ⟨2, 2⟩)), ((⟨0, 3⟩, ⟨10, 3⟩), some (⟨2, 3⟩, ⟨8, 3⟩)),
+    ((⟨10, 3⟩, ⟨0, 3⟩), some (⟨8, 3⟩, ⟨2, 3⟩)), ((⟨4, -9⟩, ⟨4, 9⟩), some (⟨4, 1⟩, ⟨4, 5⟩)),
+    ((⟨2, 0⟩, ⟨2, 9⟩), some (⟨2, 1⟩, ⟨2, 5⟩)), ((⟨8, 9⟩, ⟨8, 0⟩), some (⟨8, 5⟩, ⟨8, 1⟩)), ((⟨1, 0⟩, ⟨1, 9⟩), none),
+    ((⟨9, 0⟩, ⟨9, 9⟩), none), ((⟨0, 5⟩, ⟨9, 5⟩), some (⟨2, 5⟩, ⟨8, 5⟩)), ((⟨0, 1⟩, ⟨9, 1⟩), some (⟨2, 1⟩, ⟨8, 1⟩)),
+    ((⟨0, 6⟩, ⟨9, 6⟩), none), ((⟨0, 5⟩, ⟨3, 9⟩), none), ((⟨3, -1⟩, ⟨4, 1⟩), none), ((⟨3, 5⟩, ⟨4, 7⟩), none),
+    ((⟨0, 0⟩, ⟨2, 3⟩), none), ((⟨8, 2⟩, ⟨9, 9⟩), none), ((⟨0, 0⟩, ⟨1.5, 9⟩), none), ((⟨9, 0⟩, ⟨8.5, 9⟩), none),
+    ((⟨0, 3⟩, ⟨4, 9⟩), none), ((⟨6, 0⟩, ⟨10, 4⟩), some (⟨7, 1⟩, ⟨8, 2⟩)), ((⟨4, 1⟩, ⟨4, 1⟩), some (⟨4, 1⟩, ⟨4, 1⟩)),
+    ((⟨1, 1⟩, ⟨1, 1⟩), none), ((⟨2, 5⟩, ⟨2, 9⟩), none), ((⟨0, 4⟩, ⟨4, 0⟩), some (⟨2, 2⟩, ⟨3, 1⟩)),
+    ((⟨4, -1⟩, ⟨0, 3⟩), none), ((⟨6, -1⟩, ⟨10, 3⟩), none), ((⟨0, 3⟩, ⟨4, 7⟩), none), ((⟨10, 3⟩, ⟨6, 7⟩), none),
+    ((⟨3, 0⟩, ⟨1, 2⟩), none), ((⟨7, 0⟩, ⟨9, 2⟩), none), ((⟨1, 4⟩, ⟨3, 6⟩), none), ((⟨9, 4⟩, ⟨7, 6⟩), none),
+    -- so steep that it has one place across for all of the clip
+    ((⟨1.75, -1e+08⟩, ⟨2.125, 1e+08⟩), none), ((⟨8.25, -1e+08⟩, ⟨7.875, 1e+08⟩), none)
+  ].all fun (((p, q), part) : (FPoint × FPoint) × Option (FPoint × FPoint)) => lineInside ⟨2, 1, 8, 5⟩ p q == part
+
+#guard lines_that_are_cut
 
 /-- spec 065 FR9, FR12: the part of a path between two lengths, by `SkPathMeasure::getSegment`, of one that has a line, a quadratic, a
 conic and a cubic curve: parts inside of one of them, over several, with the start and the end of the path, and none. -/

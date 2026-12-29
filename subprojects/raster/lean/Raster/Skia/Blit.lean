@@ -55,6 +55,8 @@ inductive Blit where
   | runs (x y : Int) (alphas : ByteArray)
   /-- `blitAntiH2`: two pixels, one after the other. -/
   | two (x y : Int) (left right : UInt8)
+  /-- `blitAntiV2`: two pixels, one below the other. -/
+  | below (x y : Int) (upper lower : UInt8)
   /-- `blitV`: pixels below each other, with one coverage. -/
   | column (x y : Int) (height : Nat) (alpha : UInt8)
   /-- `blitRect`: a rectangle of pixels that are covered. -/
@@ -64,6 +66,9 @@ inductive Blit where
   /-- `blitMask`: a rectangle with a coverage for each pixel, row by row, of which the device gets what is in `clip`. -/
   | mask (bounds clip : IRect) (alphas : ByteArray)
 deriving DecidableEq
+
+/-- `div255`, `SkMulDiv255Round`: the nearest integer to a number divided by 255, where the number is a product of two bytes. -/
+def div255 (n : Nat) : Nat := (n + 128) * 257 / 65536
 
 /-! ## Adding coverage up -/
 
@@ -338,6 +343,7 @@ def Blit.clip (c : IRect) : Blit → List Blit
     if y < c.top || c.bottom ≤ y || r ≤ l then [] else [.row l y (r - l).toNat]
   | .runs x y alphas => clipRuns c x y alphas
   | .two x y a b => clipRuns c x y ⟨#[a, b]⟩
+  | .below x y a b => clipRuns c x y ⟨#[a]⟩ ++ clipRuns c x (y + 1) ⟨#[b]⟩
   | .column x y height alpha =>
     let (t, b) := (max y c.top, min (y + height) c.bottom)
     if x < c.left || c.right ≤ x || b ≤ t then [] else [.column x t (b - t).toNat alpha]

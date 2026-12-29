@@ -15,6 +15,7 @@ def Blit.translate (dx dy : Int) : Blit → Blit
   | .row x y width => .row (x + dx) (y + dy) width
   | .runs x y alphas => .runs (x + dx) (y + dy) alphas
   | .two x y a b => .two (x + dx) (y + dy) a b
+  | .below x y a b => .below (x + dx) (y + dy) a b
   | .column x y height alpha => .column (x + dx) (y + dy) height alpha
   | .rect x y width height => .rect (x + dx) (y + dy) width height
   | .antiRect x y width height a b => .antiRect (x + dx) (y + dy) width height a b
