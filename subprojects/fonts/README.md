@@ -70,7 +70,7 @@ What breaks a rule of the format and still has one meaning is read, and what has
 
 ## What the texts leave open
 
-Where OpenType, or Adobe's notes on CFF, leave a choice, say nothing or contradict themselves, and what is done then, is in the section "Fonts" of [docs/open-points.md](../../docs/open-points.md).
+Where OpenType, or Adobe's notes on CFF, leave a choice, say nothing or contradict themselves, and what is done then, is in the section "Fonts" of [docs/open-points.md](../../docs/open-points.md). What FreeType, HarfBuzz and skrifa do otherwise than these texts say is in [docs/disagreements.md](../../docs/disagreements.md#opentype).
 
 ## Checking
 

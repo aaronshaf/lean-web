@@ -117,6 +117,31 @@ Seen in the same three engines, through `Intl.Segmenter`.
 | `tag-characters-in-clusters` | a tag character after a letter is in its grapheme cluster, by the file with the values of Grapheme_Cluster_Break (UAX #29 §3.1; [the table of the annex](spec-issues/tag-characters-in-clusters.md) says otherwise) | all three do so. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
 | `digits-in-sentences` | no sentence ends between a full stop and a digit, and which characters are digits says the file with the values of Sentence_Break (UAX #29, SB6; [the table of the annex](spec-issues/digits-in-sentences.md) has fewer) | all three do so. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
 
+## OpenType
+
+What the libraries that browsers draw and shape text with do otherwise than OpenType 1.9.1 says: FreeType 2.15.0, HarfBuzz 15.2.0 and skrifa 0.50.0. All seen on Dec 29 2026 by running them on a font for each line, but for version 2.0 of `CBDT`, which is in the sources of FreeType and HarfBuzz and in three fonts of HarfBuzz's tests. The fonts become cases with the comparison with these libraries (spec 064 FR2). `Fonts` does as the text says, and has no profile of a library yet. What the text leaves open is in [open-points.md](open-points.md#fonts).
+
+| Case | What the text says | FreeType | HarfBuzz | skrifa |
+|---|---|---|---|---|
+| – | A table whose major version is not known is not read, and should count as missing. One with a higher minor version is read (`otff#table-version-numbers`) | reads `head`, `hhea` and `maxp` of every version. With a `fvar` or `gvar` that it does not know a font has no instance, though one without `gvar` has them. Of `fvar`, `gvar` and `avar` it does not know another minor version either | as the text says, but it does not read `maxp` 0.6 | reads every version |
+| – | `CBDT` and `CBLC` have version 3.0, so 2.0 is not known (`cbdt#`, `cblc#`) | reads 2.0 | reads 2.0 | reads every version |
+| – | The place on an axis is normalized in 16.16, and has to be exactly what that gives (`otvaroverview#coordinate-scales-and-normalization:8`) | as the text says | computes in single precision, so some places come out 1/16384 beside it: -2.2928572 on an axis from -10 to 0 is -3756 and not -3757. Of 200,000 places on that axis 2,538 did, and none on one from 75 to 125 | as the text says |
+| – | An axis of `avar` without a record for -1, 0 or 1 is not changed (`avar#table-formats`) | uses the records that are there. From the last one on a place stays as it is | uses them too. Beyond the last one a place moves as far as that record does | the same as HarfBuzz |
+| – | What `avar` gives is cut to -1 and 1 (`otvaroverview#coordinate-scales-and-normalization`) | a font has no instance where a record leads outside | has 1.5 at 0.5 when a record says so. A region that ends at 1 does not count there | the same as HarfBuzz |
+| – | The deltas of `gvar` for y follow those for x in one sequence, so a run can begin with the last ones for x and end with the first ones for y (`otvarcommonformats#packed-deltas`) | cuts the run at the end of the x's, and takes its next byte for the start of another one | draws no glyph | draws the glyph without its deltas. Where they are for named points it leaves out the rest of the run, and looks for the y's behind it |
+| – | A component of a glyph can be placed by a phantom point, of the glyph around it or of its own (`glyf#composite-glyph-description`) | draws no glyph, for either | takes its own. The number of one of the glyph around it counts on into the component's points, before that is moved | the same as HarfBuzz |
+| – | In `CFF2` a decimal number can be a point alone, or nothing at all, and is 0 then (`cff2#binary-coded-decimal`) | as the text says | draws no glyph of a font with such a number | as the text says |
+
+## CFF and Type 2 charstrings
+
+What the same three do otherwise than Adobe's Technical Notes #5176 and #5177 say, seen in the same way.
+
+| Case | What the text says | FreeType | HarfBuzz | skrifa |
+|---|---|---|---|---|
+| – | A flex that is less deep than fd/100 pixels is a line (#5177 §4.1) | always two curves | always two curves | always two curves |
+| – | A charstring can compute, with 20 operators from `and` to `roll`, and one of them, `random`, gives it a number (#5177 §4.4 to §4.6) | as the text says | knows none of them, and leaves them out with the numbers before them | does not know `random` |
+| – | A FontMatrix leads from the units of charstrings to the em, so it can slant a glyph (#5176 Table 9) | as the text says | reads no FontMatrix, and draws no slant | as the text says |
+
 ## WebAssembly, its text format
 
 What its two parsers do otherwise than the core specification, or than each other: the reference interpreter at the commit of the W3C draft of Dec 11 2026, and the shell of SpiderMonkey 162.0.2. V8 and JavaScriptCore have no such parser. The specification is meant with its corrections ([DIFFERENCES.md](../DIFFERENCES.md#webassembly)), and the generated Lean does as it says. All seen on Dec 29 2026; the programs come with the runner of the core suite (spec 016 FR8).

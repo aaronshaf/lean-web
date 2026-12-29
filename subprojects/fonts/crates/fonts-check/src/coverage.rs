@@ -63,12 +63,21 @@ struct Known {
     cited: BTreeSet<String>,
     /// Those that comments of tests cite: examples.
     tested: BTreeSet<String>,
+    /// What the page of departures cites. It has to be there, and nothing is done by it.
+    departed: Cited,
     /// The sentences that say what has to be and that the library or an open point cites, by their numbers in their unit:
     /// `gvar#processing:2`, and `gvar/'gvar' header:1` for one in a table.
     sentences: BTreeSet<String>,
     /// What each suite is expected to say of the version of the pages.
     suites: BTreeMap<&'static str, Expectations>,
     version: String,
+}
+
+/// Addresses, and sentences by their numbers.
+#[derive(Default)]
+struct Cited {
+    cited: BTreeSet<String>,
+    sentences: BTreeSet<String>,
 }
 
 /// The sentences of a unit that say what has to be, each as it is cited, and those that nobody cites, with their words.
@@ -91,6 +100,7 @@ impl Known {
         );
         known.modules(&own.join("lean"))?;
         known.open_points(&text(&root.join("docs/open-points.md"))?);
+        known.departures(&text(&root.join("docs/disagreements.md"))?);
         for suite in ["structures", "values", "examples"] {
             let path = own.join("tests/expectations").join(suite).join("latest.txt");
             let expected =
@@ -145,6 +155,13 @@ impl Known {
     fn open_points(&mut self, page: &str) {
         let own = page.split("\n## ").find(|section| section.starts_with("Fonts\n")).unwrap_or_default();
         self.cites(own);
+    }
+
+    /// The page has a section for each text, and only OpenType's names of pages are found in it.
+    fn departures(&mut self, page: &str) {
+        let mut own = Known::default();
+        own.cites(page);
+        self.departed = Cited { cited: own.cited, sentences: own.sentences };
     }
 
     /// Whether the suite of a table finds in the library what the page has; for an example it is enough that a test cites its section.
@@ -214,20 +231,21 @@ fn units(pages: &[Page], known: &Known) -> Result<Vec<(Unit, Sentences)>> {
         found.extend(sections.filter_map(|one| section(page, one, &is_own, known, &names)));
     }
     // An address that no page has is a slip, or the page has changed.
+    let there: BTreeSet<&String> = found.iter().flat_map(|(_, sentences)| &sentences.there).collect();
     let is_there = |place: &&String| names.sections.contains_key(*place);
     let is_one =
         |place: &&String| place.split_once('#').is_some_and(|(page, _)| names.pages.contains_key(page));
-    let missing = known.cited.iter().filter(is_one).filter(|place| !is_there(place));
+    let departed = &known.departed;
+    let missing = known.cited.iter().chain(&departed.cited).filter(is_one).filter(|place| !is_there(place));
     // Nor has a unit a sentence with a number that none of its sentences has.
-    let there: BTreeSet<&String> = found.iter().flat_map(|(_, sentences)| &sentences.there).collect();
     let is_a_unit = |place: &&String| {
         place.rsplit_once(':').is_some_and(|(unit, _)| {
             found.iter().any(|(own, _)| own.unit == unit) || is_one(&&unit.to_string())
         })
     };
-    let missing: Vec<&String> = missing
-        .chain(known.sentences.iter().filter(is_a_unit).filter(|place| !there.contains(place)))
-        .collect();
+    let sentences = known.sentences.iter().chain(&departed.sentences);
+    let missing: Vec<&String> =
+        missing.chain(sentences.filter(is_a_unit).filter(|place| !there.contains(place))).collect();
     ensure!(missing.is_empty(), "comments cite places that no page has: {missing:?}");
     Ok(found)
 }
@@ -664,6 +682,21 @@ mod tests {
         let why = Known::read(&root, "1").err().unwrap().to_string();
         std::fs::remove_dir_all(&root).unwrap();
         assert!(why.contains("Index.lean is not there: `cargo xtask gen` writes"), "{why}");
+    }
+
+    /// spec 004 FR26, spec 064 FR23: a departure names a place that is there, a section or a sentence, and nothing is done by it.
+    #[test]
+    fn departures_name_places_that_are_there() {
+        let of = |page: &str| {
+            let mut known = known(&[], "");
+            known.departures(page);
+            known
+        };
+        let page_of = "| – | what it says (`aaaa#processing:1`, `aaaa#tags`, `cbdt#`, §4.1) | `v8` |";
+        assert_eq!(shown(&of(page_of)), shown(&known(&[], "")));
+        for slip in ["`aaaa#nothing`", "`aaaa#processing:2`", "`aaaa/Header:2`"] {
+            assert!(units(&[page("aaaa", PAGE)], &of(slip)).is_err(), "{slip}");
+        }
     }
 
     /// spec 004 FR25: what an offset leads to is not where it counts from, and the longest name counts.
