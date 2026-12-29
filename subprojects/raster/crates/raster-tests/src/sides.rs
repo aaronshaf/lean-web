@@ -115,15 +115,20 @@ impl Sides {
         Ok(drawn)
     }
 
+    /// The Lean program, before it runs. A compiled one goes on with a default value where it reads outside of an array, and
+    /// says so only on its standard error; this one ends there, which is the answer for the scene.
+    fn runs(&self) -> Command {
+        let mut command = Command::new(&self.runner);
+        command.env("LEAN_ABORT_ON_PANIC", "1");
+        command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        command
+    }
+
     /// Asks a new Lean program for these scenes, and adds its answers. If it does not come to the end, this is the answer
     /// for the scene that it was at.
     fn ask(&self, scenes: &[Scene], drawn: &mut Vec<String>) -> Result<Option<String>> {
-        let mut child = Command::new(&self.runner)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .with_context(|| format!("cannot run {}", self.runner.display()))?;
+        let mut child =
+            self.runs().spawn().with_context(|| format!("cannot run {}", self.runner.display()))?;
         let mut stdin = child.stdin.take().context("no input to write to")?;
         let stdout = child.stdout.take().context("no output to read")?;
         let acos = arccosine()?;
@@ -235,5 +240,20 @@ impl fmt::Display for Different {
             write!(f, "; and {} more", different.len() - SHOWN)?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 065 FR7, spec 002 FR13: the Lean program ends where it reads outside of an array, and does not go on with a default
+    /// value and a line on its standard error, which nobody reads.
+    #[test]
+    fn a_read_outside_of_an_array_ends_the_program() {
+        let sides = Sides { runner: "env".into(), browser: PathBuf::new(), pages: PathBuf::new() };
+        let told = sides.runs().output().expect("`env` says what it is given");
+        let told = String::from_utf8_lossy(&told.stdout);
+        assert!(told.lines().any(|line| line == "LEAN_ABORT_ON_PANIC=1"), "{told}");
     }
 }

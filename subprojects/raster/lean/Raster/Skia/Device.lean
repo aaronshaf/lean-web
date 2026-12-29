@@ -51,8 +51,7 @@ def draw (device : Device) (area : IRect) (pixels : ByteArray) (blits : Array Bl
       (List.range width).foldl (init := pixels) fun pixels (i : Nat) => one pixels (x + i) (y + j) coverage
   blits.foldl (init := pixels) fun pixels b => match b with
     | .row x y width => rect pixels x y width 1 255
-    | .runs x y alphas =>
-      (List.range alphas.size).foldl (fun pixels (i : Nat) => one pixels (x + i) y (alphas.get! i)) pixels
+    | .runs x y alphas => alphas.size.fold (fun i isIn pixels => one pixels (x + i) y alphas[i]) pixels
     | .two x y a b => pair (pair pixels x y a) (x + 1) y b
     | .below x y a b => pair (pair pixels x y a) x (y + 1) b
     | .column x y height alpha => rect pixels x y 1 height alpha
@@ -63,7 +62,9 @@ def draw (device : Device) (area : IRect) (pixels : ByteArray) (blits : Array Bl
       (List.range shared.height.toNat).foldl (init := pixels) fun pixels (j : Nat) =>
         (List.range shared.width.toNat).foldl (init := pixels) fun pixels (i : Nat) =>
           let (x, y) := (shared.left + i, shared.top + j)
-          one pixels x y (alphas.get! ((y - bounds.top) * bounds.width + (x - bounds.left)).toNat)
+          match alphas[((y - bounds.top) * bounds.width + (x - bounds.left)).toNat]? with
+          | some alpha => one pixels x y alpha
+          | none => pixels
 
 /-- An area with nothing in it. -/
 def empty (area : IRect) : ByteArray := ⟨.replicate (area.width * area.height).toNat 0⟩
@@ -80,7 +81,7 @@ def alphas (width height : Nat) (coats : Array Coat) : ByteArray :=
   coats.foldl (init := Device.empty area) fun pixels coat =>
     if coat.clears then
       let gone := Device.a8.coverage area coat.blits
-      ⟨pixels.data.mapIdx fun i a => if gone.get! i == 0 then a else 0⟩
+      ⟨pixels.data.zipWith (fun a gone => if gone == 0 then a else 0) gone.data⟩
     else (Device.argb32 (coat.alpha.toNat * coat.part / 256).toUInt8).draw area pixels coat.blits
 
 /-- `SkScalerContext::GenerateImageFromPath`, up to the filters that follow: the coverage of a glyph's outline in the pixels of
