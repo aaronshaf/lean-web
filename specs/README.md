@@ -24,6 +24,7 @@ specs/
   - 030–039 speed layers (L1–L4)
   - 040–049 front end and user surface
   - 050–059 checking and proving
+  - 060–079 the sub-projects under the browser and Node
 
 ## The specs today
 

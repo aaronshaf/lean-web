@@ -1,6 +1,6 @@
 # lean-web
 
-The whole web browser, written to its specifications in Lean, and Node, written to what its release does.
+The whole web browser, written to its specifications in Lean, and Node, written to its own source.
 
 JavaScript, the web platform, style, layout and rendering, graphics, media, networking and security, and the whole stack under them, each complete to its specification and checked against Chromium, Firefox and WebKit, and Node against its own release: that is the project ([spec 001](specs/001-architecture/spec.md) DEC-11). On that one semantics you can:
 
@@ -10,7 +10,7 @@ JavaScript, the web platform, style, layout and rendering, graphics, media, netw
 
 An example of what that allows: *after a click on this button, nothing makes a network request because of that click*, for every state an app can reach. It is a demonstration, and it comes last: first the entire browser and the stack under it are complete in Lean, then the example is proved for a TypeScript app, and then for a React app ([spec 001](specs/001-architecture/spec.md) FR10).
 
-**Status: being built. JavaScript runs (test262 runs on every landing that touches it), pages don't yet.** Work started on Dec 28 2026; milestone M1, the foundations, holds, and a few subsystems are being built at a time, one agent each, each to complete before its agent takes another, in bulk within each: ECMA-262, WebAssembly, the web platform and the sub-projects under the browser ([spec 006](specs/006-milestones-and-lanes/spec.md) DEC-8, DEC-9). The [specs](specs/README.md) lay out every piece, its requirements and how it is tested. Start with [spec 001](specs/001-architecture/spec.md) and spec 006. To build and check the project from a clone, see [docs/building.md](docs/building.md).
+**Status: being built. JavaScript runs (test262 runs on every landing that touches it), pages don't yet.** Work started on Dec 28 2026; milestone M1, the foundations, holds, and the subsystems are being built side by side, one agent each, each to complete before its agent takes another, in bulk within each: JavaScript, WebAssembly, Intl, the web platform, Node, and the sub-projects under the browser ([spec 006](specs/006-milestones-and-lanes/spec.md) DEC-8 to DEC-10). The [specs](specs/README.md) lay out every piece, its requirements and how it is tested. Start with [spec 001](specs/001-architecture/spec.md) and spec 006. To build and check the project from a clone, see [docs/building.md](docs/building.md).
 
 ## Use it from Lean
 

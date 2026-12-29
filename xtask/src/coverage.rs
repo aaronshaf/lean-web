@@ -2896,9 +2896,12 @@ mod tests {
         assert!(found.len() > 600, "{} texts", found.len());
         // Of those that are here, no file is lost.
         no_text(&Known::of(&repo).unwrap()).unwrap();
-        for row in rows.iter().filter(|row| row.subsystem != "PDF") {
+        // Or its spec names some that nobody has pinned yet; one whose spec is not written names none.
+        for row in &rows {
+            let written: Vec<_> = row.specs.iter().filter_map(|spec| about.get(spec)).collect();
+            let waits = written.is_empty() || written.iter().any(|about| !about.missing.is_empty());
             assert!(
-                found.iter().any(|text| text.subsystem == row.subsystem),
+                waits || found.iter().any(|text| text.subsystem == row.subsystem),
                 "{} has no text",
                 row.subsystem
             );

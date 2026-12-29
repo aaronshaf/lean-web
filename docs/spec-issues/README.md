@@ -11,7 +11,7 @@ Places where a standard contradicts itself, stops a run, or does not say what it
 - *the text is right*: an engine does something else, and the draft says what ES2026 says.
 - *reported, open*: an issue or a pull request is about it, and the draft still has the text.
 - *reported, closed without a change*: there was one, and the draft still has the text.
-- *not reported*: we searched the issues and pull requests by keyword and found none, so one with other words can have escaped us. We report nothing ourselves without a decision about it (spec 002 FR8).
+- *not reported*: we searched the issues and pull requests by keyword and found none, so one with other words can have escaped us. We report nothing now: every page is kept until the port is complete, and then they go out as one batch (spec 002 FR8, DEC-5).
 
 | Page | Clause (of ES2026, unless it says otherwise) | What it is | What runs | Upstream |
 |---|---|---|---|---|

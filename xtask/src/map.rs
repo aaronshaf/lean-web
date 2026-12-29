@@ -111,10 +111,13 @@ mod tests {
         let tree = Tree::load(&Repo::find().unwrap()).unwrap();
         let specs = crate::specs::read(&tree).0;
         let rows = super::rows(&tree).unwrap();
-        let named: BTreeSet<u16> = rows.iter().flat_map(|row| row.specs.iter().copied()).collect();
-        assert!(
-            rows.len() > 20 && named.iter().filter(|number| !specs.contains_key(number)).count() <= 1,
-            "{named:?}"
-        );
+        assert!(rows.len() > 20);
+        // Or its row says that it is to be written.
+        for number in rows.iter().flat_map(|row| &row.specs).filter(|number| !specs.contains_key(number)) {
+            assert!(
+                tree.files[SPEC].contains(&format!("| {number:03}, to be written |")),
+                "spec {number:03}"
+            );
+        }
     }
 }
