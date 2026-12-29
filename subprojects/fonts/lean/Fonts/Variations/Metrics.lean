@@ -26,8 +26,7 @@ deriving Inhabited
 
 /-- The table `HVAR`, if the font has one. -/
 def Font.hvar? (f : Font) : Read (Option MetricsVariations) := do
-  let some (b, axisCount) ← f.variationTable? (.of "HVAR") | return none
-  let t ← Hvar.read b
+  let some (_, t, axisCount) ← f.variationTable? (.of "HVAR") Hvar.read | return none
   return some {
     store := ← t.itemVariationStoreOffset.read (ItemVariations.read · axisCount)
     advances? := ← t.advanceWidthMappingOffset.get?
@@ -36,8 +35,7 @@ def Font.hvar? (f : Font) : Read (Option MetricsVariations) := do
 
 /-- The table `VVAR`, if the font has one. -/
 def Font.vvar? (f : Font) : Read (Option MetricsVariations) := do
-  let some (b, axisCount) ← f.variationTable? (.of "VVAR") | return none
-  let t ← Vvar.read b
+  let some (_, t, axisCount) ← f.variationTable? (.of "VVAR") Vvar.read | return none
   return some {
     store := ← t.itemVariationStoreOffset.read (ItemVariations.read · axisCount)
     advances? := ← t.advanceHeightMappingOffset.get?
@@ -59,8 +57,7 @@ deriving Inhabited
 
 /-- The table `MVAR`, if the font has one with values. -/
 def Font.mvar? (f : Font) : Read (Option ValueVariations) := do
-  let some (b, axisCount) ← f.variationTable? (.of "MVAR") | return none
-  let t ← Mvar.read b
+  let some (_, t, axisCount) ← f.variationTable? (.of "MVAR") Mvar.read | return none
   if t.valueRecordCount = 0 then return none
   return some { records := ← t.valueRecords.toArray, store := ← t.itemVariationStoreOffset.read (ItemVariations.read · axisCount) }
 

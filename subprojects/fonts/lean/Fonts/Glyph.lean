@@ -1,4 +1,5 @@
 import Fonts.Cff.Charstring
+import Fonts.Gen.Bitmap
 import Fonts.TrueType.Exact
 import Fonts.Variations.Space
 
@@ -32,15 +33,25 @@ inductive Outlines where
 HarfBuzz's authors for the next Open Font Format (github.com/harfbuzz/boring-expansion-spec), each in a page of its own. -/
 def notYet : List (String × String) := [("GLYF", "beyond-64k.md"), ("VARC", "VARC.md")]
 
+/-- Whether a font has `CFF ` or `CFF2`. -/
+def Font.hasCff (f : Font) : Read Bool := do
+  if (← f.known? (.of "CFF2") Cff2Header.read).isSome then return true
+  return (← f.known? (.of "CFF ") Cff.Table.headerSize).isSome
+
+/-- Whether a font has bitmaps or drawings of its glyphs. -/
+def Font.hasImages (f : Font) : Read Bool := do
+  if (← f.known? (.of "CBDT") Bitmap.CbdtHeader.read).isSome then return true
+  if (← f.known? (.of "EBDT") Bitmap.EbdtHeader.read).isSome then return true
+  return ["sbix", "SVG "].any fun tag => f.tables.any (·.tableTag = .of tag)
+
 /-- The outlines of a font at an instance. A font can have several kinds; its version says which one counts: 'OTTO' is that of fonts with
 `CFF ` or `CFF2` (`otff#table-directory:2`), and one that has only the other kind is read, too. `mostBits` is how long its numbers can be.
 -/
 def Font.outlines (f : Font) (instance_ : Coordinates := #[]) (mostBits : Nat := Fonts.mostBits) : Read Outlines := do
   if let some (tag, page) := notYet.find? fun (tag, _) => f.tables.any (·.tableTag = .of tag) then
     unsupported s!"the table {tag} (boring-expansion-spec, {page})"
-  let isCff := f.sfntVersion = (Tag.of "OTTO").code
-  let hasCff := ["CFF ", "CFF2"].any fun tag => f.tables.any (·.tableTag = .of tag)
-  unless isCff ∧ hasCff do
+  let isCff ← if f.sfntVersion = (Tag.of "OTTO").code then f.hasCff else pure false
+  unless isCff do
     if let some glyphs ← f.glyphs? then
       return .trueType {
         glyphs, horizontal := ← f.horizontalMetrics, vertical? := ← f.verticalMetrics?
@@ -48,7 +59,7 @@ def Font.outlines (f : Font) (instance_ : Coordinates := #[]) (mostBits : Nat :=
   match ← f.cff? instance_ mostBits with
   | some table => return .cff table (← f.head).unitsPerEm
   | none =>
-    if ["CBDT", "EBDT", "sbix", "SVG "].any fun tag => f.tables.any (·.tableTag = .of tag) then return .none (← f.numGlyphs)
+    if ← f.hasImages then return .none (← f.numGlyphs)
     else throw "a font without outlines and bitmaps"
 
 /-- What an outline depends on beside the font, the instance and the glyph. -/

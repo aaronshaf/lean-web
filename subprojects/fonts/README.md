@@ -61,9 +61,10 @@ A structure that is not in that file, or an offset to something that nothing her
 
 ## What is read, and what is refused
 
-What breaks a rule of the format and still has one meaning is read, and what has none is a fault. A fault says which of three things it is:
+What breaks a rule of the format and still has one meaning is read, and what has none is a fault. A fault says which of four things it is:
 
 - `broken`, with why: the font breaks its format. A read beyond the end of a table is one, and never a zero.
+- `version`, with the structure's name: a table has a major version that is not known, so nothing of it is read. One that a font can do without counts as missing then, as OpenType says, and the font is read without it.
 - `unsupported`, with where it is described: the font uses something that is not written yet. So far these are CFF glyphs that are stroked, and what is newer than OpenType 1.9.1 and known from the proposals of HarfBuzz's authors: glyphs in `GLYF` and in `VARC`, and version 2 of `avar`.
 - `limit`, with its name: the font asks for more than a limit allows. Those that are no rule of the standard are fields of `OutlineOptions`: how many operators a charstring runs, how much work a TrueType glyph is, how many glyphs are inside of each other, and how many bits a number has. A font of a hundred bytes can ask for years of work, or for numbers that fit into no memory. The fonts that people use are far from every limit.
 

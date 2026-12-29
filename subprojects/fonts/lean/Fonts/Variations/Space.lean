@@ -11,20 +11,17 @@ place on an axis is normalized before anything else uses it: the lowest value is
 namespace Fonts
 
 /-- The header of `fvar`, if the font has one. -/
-def Font.fvar? (f : Font) : Read (Option Fvar) := do
-  let some b ← f.table? (.of "fvar") | return none
-  let header ← Fvar.read b
-  return some header
+def Font.fvar? (f : Font) : Read (Option Fvar) := return (← f.known? (.of "fvar") Fvar.read).map (·.2)
 
 /-- How many axes the font has. -/
 def Font.axisCount (f : Font) : Read Nat := return ((← f.fvar?).map (·.axisCount)).getD 0
 
-/-- A table that is about variations, and how many axes there are. A font whose `fvar` has no axes is none that varies, and no such table
-of it counts (`fvar#fvar-header:3`). -/
-def Font.variationTable? (f : Font) (tag : Tag) : Read (Option (Bytes × Nat)) := do
+/-- The bytes of a table that is about variations, its header, and how many axes there are. A font whose `fvar` has no axes is none that
+varies, and no such table of it counts (`fvar#fvar-header:3`). -/
+def Font.variationTable? {α : Type} (f : Font) (tag : Tag) (header : Bytes → Read α) : Read (Option (Bytes × α × Nat)) := do
   let axisCount ← f.axisCount
   if axisCount = 0 then return none
-  return (← f.table? tag).map (·, axisCount)
+  return (← f.known? tag header).map fun (b, t) => (b, t, axisCount)
 
 /-- The number of axes is that of `fvar` in every table that says one (`avar/Axis variation table:1`, `gvar/'gvar' header:1`,
 `otvarcommonformats/VariationRegionList:1`). -/
@@ -46,9 +43,10 @@ def Font.variationSpace? (f : Font) : Read (Option VariationSpace) := do
 
 /-- The table `avar`, if the font has one. -/
 def Font.avar? (f : Font) : Read (Option Avar) := do
-  let some (b, axisCount) ← f.variationTable? (.of "avar") | return none
-  if (← b.u16 0) = 2 then unsupported "version 2 of avar (boring-expansion-spec, avar2.md)"
-  let table ← Avar.read b
+  let read (b : Bytes) : Read Avar := do
+    if (← b.u16 0) = 2 then unsupported "version 2 of avar (boring-expansion-spec, avar2.md)"
+    Avar.read b
+  let some (_, table, axisCount) ← f.variationTable? (.of "avar") read | return none
   sameAxes axisCount table.axisCount
   return some table
 

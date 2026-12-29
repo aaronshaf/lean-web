@@ -106,6 +106,7 @@ def found (knows : Knows) (name : String) (start : Nat) (get : Unit → Read Tre
 /-- The words for a fault. -/
 def words : Fault → String
   | .broken why => why
+  | .version of => s!"an unknown version of {of}"
   | .unsupported what => s!"unsupported: {what}"
   | .limit which => s!"limit: {which}"
 

@@ -14,6 +14,9 @@ namespace Fonts
 inductive Fault where
   /-- The font breaks a rule of its format, and what breaks it has no meaning. -/
   | broken (why : String)
+  /-- A table whose major version is not known, by the name of the structure that it begins with. Nothing of such a table is read
+  (`otff#table-version-numbers:5`). -/
+  | version (of : String)
   /-- A part of the standard that is not written yet, with the section that has it. -/
   | unsupported (what : String)
   /-- A named limit of this library that the font goes beyond. -/
@@ -32,6 +35,12 @@ instance : MonadExceptOf String Read where
 
 /-- What stops at a part of the standard that is not written yet. -/
 def unsupported {α : Type} (what : String) : Read α := .error (.unsupported what)
+
+/-- What is read, if its major version is known. -/
+def ifKnown {α : Type} : Read α → Read (Option α)
+  | .ok a => .ok (some a)
+  | .error (.version _) => .ok none
+  | .error fault => .error fault
 
 /-! ## Limits of exact numbers
 

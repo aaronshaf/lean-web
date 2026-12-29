@@ -48,7 +48,7 @@ def Reader.says (r : Reader) (start : List UInt8) : Option Fault := fault (r.rea
 does not know them. -/
 def Reader.isRight (r : Reader) (start : Int → List Int → List UInt8) : Bool :=
   [0, 1, 2, 3, 4, 0x0100].all fun major => [0, 9].all fun minor =>
-    r.says (start major [minor]) = if r.known.contains major.toNat then none else some (.broken s!"an unknown version of {r.name}")
+    r.says (start major [minor]) = if r.known.contains major.toNat then none else some (.version r.name)
 
 /-- spec 064 FR1, FR10: the readers of all tables that say a major and a minor version. -/
 theorem major_versions :

@@ -95,14 +95,14 @@ theorem faults_of_tables :
     let select (at_ : Nat) := number at_ ++ [12, 37]
     let cid (rest : Nat → List UInt8) (at_ : Nat) := [n 0, n 0, n 0, 12, 30] ++ glyphs at_ ++ rest at_
     refusedTable 1 [glyphs] = none ∧
-    fault (Table.read (window [2, 0, 4, 1])) = some (.broken "an unknown version of CFF") ∧
+    fault (Table.read (window [2, 0, 4, 1])) = some (.version "CFF") ∧
     refusedTable 2 [glyphs] = some (.broken "a CFF table without one font") ∧
     refusedTable 1 [glyphs, glyphs] = some (.broken "a CFF table without one font") ∧
     refusedTable 1 [fun _ => []] = some (.broken "no CharStrings INDEX") ∧
     refusedTable 1 [cid fun _ => []] = some (.broken "a CIDFont without an FDArray") ∧
     refusedTable 1 [cid fonts] = some (.broken "a CIDFont without an FDSelect") ∧
     refusedTable 1 [cid fun at_ => fonts at_ ++ select at_] = none ∧
-    fault (Table.read2 (window [1, 0, 5, 0, 0]) #[] 0) = some (.broken "an unknown version of Cff2Header") ∧
+    fault (Table.read2 (window [1, 0, 5, 0, 0]) #[] 0) = some (.version "Cff2Header") ∧
     refusedTable2 (fun _ => []) = some (.broken "no CharStringINDEX") ∧
     refusedTable2 glyphs = some (.broken "no FontDICTINDEX") ∧
     refusedTable2 (fun at_ => glyphs at_ ++ fonts at_) = some (.broken "Font DICTs without a FontDICTSelect") ∧

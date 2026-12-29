@@ -142,12 +142,15 @@ theorem subroutines_of_a_private_dict :
       some [(0, 0), (9, 0)] := by
   decide +kernel
 
-/-- spec 064 FR1: of `CFF ` and `CFF2` in one font `CFF2` counts, as in engines. One of them counts without `glyf` in a font that says
-it is one of version 1.0, too. -/
+/-- spec 064 FR1: of `CFF ` and `CFF2` in one font `CFF2` counts, as in engines, but not one whose major version is not known: it is as if it
+were missing (`otff#table-version-numbers:6`). One of them counts without `glyf` in a font that says it is one of version 1.0, too. -/
 theorem both_versions :
     points ((((cff [[14], triangle]).set! 0 0).set! 1 1).set! 2 0 |>.set! 3 0) = some [(0, 0), (9, 0), (9, 9), (0, 9)] ∧
     points (cff2 [[], longer] (others := [("CFF ", [])])) = some [(10, 20), (110, 20), (110, 70)] ∧
-    fault (glyphAt (cff [[14], triangle] (others := [("CFF2", [])])) #[] 1) = some (.broken "a read beyond the end") := by
+    fault (glyphAt (cff [[14], triangle] (others := [("CFF2", [])])) #[] 1) = some (.broken "a read beyond the end") ∧
+    points (cff [[14], triangle] (others := [("CFF2", [3, 0, 5, 0, 0])])) = some [(0, 0), (9, 0), (9, 9), (0, 9)] ∧
+    fault (glyphAt (fontFile (Tag.of "OTTO").code [("head", headTable 1000 100), ("CFF ", [2, 0, 4, 1])]) #[] 1) =
+      some (.broken "a font without outlines and bitmaps") := by
   decide +kernel
 
 end Fonts.Cff.Test

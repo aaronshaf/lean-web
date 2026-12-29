@@ -499,11 +499,14 @@ def readFont (b : Bytes) (cff2 : Bool) (dict : Dict) (scalars : Nat → Read (Ar
     | none => pure .empty
   return { dict, privateDict, subrs, vsindex }
 
+/-- How many bytes the header of the table `CFF ` has (§6). Its first one is the major version. -/
+def headerSize (b : Bytes) : Read Nat := do
+  if (← b.u8 0) = 1 then b.u8 2 else .error (.version "CFF")
+
 /-- The table `CFF `: a header, a Name INDEX, a Top DICT INDEX, a String INDEX and a Global Subr INDEX, one after the other (§2, Table 1).
 The Top DICT has the offsets of the rest. OpenType has one font in the table (`cff#:1`). -/
 def read (b : Bytes) (mostBits : Nat := Fonts.mostBits) : Read Table := do
-  if (← b.u8 0) ≠ 1 then throw "an unknown version of CFF"
-  let (names, offset) ← Index.read false b (← b.u8 2)
+  let (names, offset) ← Index.read false b (← headerSize b)
   let (tops, offset) ← Index.read false b offset
   if names.count ≠ 1 ∨ tops.count ≠ 1 then throw "a CFF table without one font"
   let (strings, offset) ← Index.read false b offset
@@ -672,10 +675,10 @@ end Cff
 /-- The table `CFF ` of a font, or its table `CFF2` at an instance, if it has one. In both the number of charstrings is that of `maxp`
 (`cff#:4`). Of both in one font it is `CFF2`, as engines take it; the standard does not say. -/
 def Font.cff? (f : Font) (instance_ : Array Int := #[]) (mostBits : Nat := Fonts.mostBits) : Read (Option Cff.Table) := do
-  let table ← match ← f.table? (.of "CFF2") with
-    | some b => Cff.Table.read2 b instance_ (← f.axisCount) mostBits
+  let table ← match ← f.known? (.of "CFF2") Cff2Header.read with
+    | some (b, _) => Cff.Table.read2 b instance_ (← f.axisCount) mostBits
     | none =>
-      let some b ← f.table? (.of "CFF ") | return none
+      let some (b, _) ← f.known? (.of "CFF ") Cff.Table.headerSize | return none
       Cff.Table.read b mostBits
   unless table.charStrings.count = (← f.numGlyphs) do throw "CFF has another number of glyphs than maxp"
   return some table

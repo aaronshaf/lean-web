@@ -71,7 +71,7 @@ theorem files_and_collections :
       (table (Font.ofFile (two version) 1) "aaaa").toOption = some (some [2]) ∧
       ((Font.ofFile (two version) 1).toOption.map (·.sfntVersion)) = some (Tag.of "OTTO").code ∧
       fault (Font.ofFile (two version) 2) = some (.broken "no font with this index")) ∧
-    fault (Font.ofFile (two 3)) = some (.broken "an unknown version of TTCHeader") ∧
+    fault (Font.ofFile (two 3)) = some (.version "TTCHeader") ∧
     fault (table (Font.ofFile (one.extract 0 (one.size - 1))) "bbbb") = none ∧
     fault (table (Font.ofFile (one.extract 0 (one.size - 2))) "bbbb") =
       some (.broken "the table bbbb reaches beyond the end of the file") ∧
@@ -104,13 +104,14 @@ theorem versions_that_are_read :
     (numbers (versioned 0x00010000 [1, 9] [1, 9] [1, 9] [1, 9])).toOption = some [1000, 7, 1, 1] := by
   decide +kernel
 
-/-- spec 064 FR1: a table with a major version that is not known is refused, and so is a font without units for its em. -/
+/-- spec 064 FR1: a table with a major version that is not known is not read. For one that a font has to have that is a fault, and one that
+it can do without counts as missing (`otff#table-version-numbers:5,6`). A font without units for its em is refused. -/
 theorem versions_that_are_refused :
     fault (numbers (versioned 0x00020000 [1, 0] [1, 0] [1, 0] [1, 0])) = some (.broken "an unknown version of a font") ∧
-    fault (numbers (versioned 0x00010000 [2, 0] [1, 0] [1, 0] [1, 0])) = some (.broken "an unknown version of Head") ∧
-    fault (numbers (versioned 0x00010000 [1, 0] [2, 0] [1, 0] [1, 0])) = some (.broken "an unknown version of MaxpBase") ∧
-    fault (numbers (versioned 0x00010000 [1, 0] [1, 0] [0, 0] [1, 0])) = some (.broken "an unknown version of Hhea") ∧
-    fault (numbers (versioned 0x00010000 [1, 0] [1, 0] [1, 0] [2, 0])) = some (.broken "an unknown version of Vhea") ∧
+    fault (numbers (versioned 0x00010000 [2, 0] [1, 0] [1, 0] [1, 0])) = some (.version "Head") ∧
+    fault (numbers (versioned 0x00010000 [1, 0] [2, 0] [1, 0] [1, 0])) = some (.version "MaxpBase") ∧
+    fault (numbers (versioned 0x00010000 [1, 0] [1, 0] [0, 0] [1, 0])) = some (.version "Hhea") ∧
+    (numbers (versioned 0x00010000 [1, 0] [1, 0] [1, 0] [2, 0])).toOption = some [1000, 7, 1, 0] ∧
     fault (numbers (versioned 0x00010000 [1, 0] [1, 0] [1, 0] [1, 0] 0)) = some (.broken "a font without units for its em") := by
   decide +kernel
 

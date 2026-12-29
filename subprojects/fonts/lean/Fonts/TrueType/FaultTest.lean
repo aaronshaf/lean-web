@@ -21,16 +21,19 @@ theorem faults_of_locations :
     let drawn (tables : List (String × List UInt8)) (glyph : Nat) := do
       (← Font.ofFile (fontFile 0x00010000 (("maxp", words [0, 0x5000, 2]) :: tables))).outline #[] glyph
     fault (drawn [("glyf", triangle)] 0) = some (.broken "no table loca") ∧
-    points (drawn [("CBDT", [])] 1) = some [] ∧ fault (drawn [("CBDT", [])] 2) = some (.broken "no glyph with this number") ∧
+    -- bitmaps whose major version is known, and one that counts as missing
+    (∀ table ∈ [("CBDT", words [3, 0]), ("EBDT", words [2, 0])],
+      points (drawn [table] 1) = some [] ∧ fault (drawn [table] 2) = some (.broken "no glyph with this number")) ∧
+    fault (drawn [("CBDT", words [2, 0])] 1) = some (.broken "a font without outlines and bitmaps") ∧
     fault (drawn [] 1) = some (.broken "a font without outlines and bitmaps") := by
   decide +kernel
 
-/-- spec 064 FR1, FR3, FR10: an unknown version of `gvar` is a fault of all glyphs, and what is wrong with the variations of one glyph is
-a fault of that glyph alone, and not at the default. -/
+/-- spec 064 FR1, FR3, FR10: with an unknown version of `gvar` no glyph varies, for the table counts as missing. What is wrong with the
+variations of one glyph is a fault of that glyph alone, and not at the default. -/
 theorem faults_of_gvar :
     let get (major : Int) (offsets : List Int) (glyph : Nat) (coordinate : Int) := fault <| get (font [triangle, triangle, triangle]
       [("fvar", axes 1), ("gvar", words ([major, 0, 1, 0, 0, 28, 3, 0, 0, 28] ++ offsets))]) glyph #[coordinate]
-    get 1 [0, 0, 0, 0] 1 5 = none ∧ get 2 [0, 0, 0, 0] 1 5 = some (.broken "an unknown version of Gvar") ∧
+    get 1 [0, 0, 0, 0] 1 5 = none ∧ get 2 [0, 1, 0, 0] 1 5 = none ∧
     get 1 [0, 1, 0, 0] 1 5 = some (.broken "the offsets of gvar are not in order") ∧ get 1 [0, 1, 0, 0] 1 0 = none ∧
     get 1 [0, 1, 0, 0] 2 5 = none := by
   decide +kernel

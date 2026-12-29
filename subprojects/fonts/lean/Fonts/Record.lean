@@ -129,7 +129,7 @@ def readKnown (name : String) (isPacked : Bool) (known : List Nat) (read : Bytes
     (offset : Nat) : Read (Nat × Nat) := do
   let (version, offset) ← read bytes offset
   if known.contains (if isPacked then version / 0x10000 else version) then return (version, offset)
-  else throw s!"an unknown version of {name}"
+  else .error (.version name)
 
 /-- An array whose elements begin `size` bytes after each other. -/
 def Shape.every {α : Type} (shape : Shape α) (size : Nat) : Shape α := { shape with size }

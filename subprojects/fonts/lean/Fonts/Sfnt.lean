@@ -60,6 +60,12 @@ def table? (f : Font) (tag : Tag) : Read (Option Bytes) :=
     | .ok b => .ok (some b)
     | .error _ => throw s!"the table {tag} reaches beyond the end of the file"
 
+/-- The bytes of a table that a font can do without, and the header that it begins with, which has its version. A table whose major version
+is not known counts as missing (`otff#table-version-numbers:6`). -/
+def known? {α : Type} (f : Font) (tag : Tag) (header : Bytes → Read α) : Read (Option (Bytes × α)) := do
+  let some b ← f.table? tag | return none
+  return (← ifKnown (header b)).map (b, ·)
+
 /-- The bytes of a table the font has to have. -/
 def table (f : Font) (tag : Tag) : Read Bytes := do
   let some b ← f.table? tag | throw s!"no table {tag}"

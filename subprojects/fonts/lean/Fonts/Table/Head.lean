@@ -49,8 +49,8 @@ end Metrics
 
 Every reader of a table looks at its version first (`otff#table-version-numbers:1`), as `known` says in the modules of `Fonts/Gen/`. One
 with a major version that is known is read, whatever its minor version is; and a version of one number says as much as a minor one, so a
-higher one is read, too. One with another major version is not read, and counts as missing (`otff#table-version-numbers:5,6`): here that is
-a fault with a name, so that nobody takes such a font for one without the table, and who wants to go on can (`docs/open-points.md`).
+higher one is read, too. One with another major version is not read, and counts as missing (`otff#table-version-numbers:5,6`): who can do
+without the table goes on (`Font.known?`), and the others say its fault, which has the name of the structure.
 
 Numbers and bits that are reserved are read, and nothing asks for them (`otff#table-version-numbers:2`). Who writes a font has 0 there,
 and who checks one says so (`otff#table-version-numbers:3,4`). -/
@@ -78,9 +78,7 @@ def hhea (f : Font) : Read Hhea := do Hhea.read (← f.table (.of "hhea"))
 def horizontalMetrics (f : Font) : Read Metrics := do
   Metrics.ofHmtx (← f.table (.of "hmtx")) (← f.numGlyphs) (← f.hhea).numberOfHMetrics
 
-def vhea? (f : Font) : Read (Option Vhea) := do
-  let some b ← f.table? (.of "vhea") | return none
-  some <$> Vhea.read b
+def vhea? (f : Font) : Read (Option Vhea) := return (← f.known? (.of "vhea") Vhea.read).map (·.2)
 
 /-- The vertical metrics, if the font has `vhea` and `vmtx`. -/
 def verticalMetrics? (f : Font) : Read (Option Metrics) := do

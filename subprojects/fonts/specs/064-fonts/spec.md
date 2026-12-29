@@ -241,11 +241,11 @@ Script and language tags: OpenType's registry with HarfBuzz's mapping from ISO 1
 Faults, by what happens:
 
 - **The font is refused**: no `sfnt` version it knows, a directory that reaches beyond the file, no `head`, `maxp`, `cmap` (web fonts), or outlines or bitmaps; `unitsPerEm` out of range; a WOFF or WOFF2 file that breaks a condition of its standard; what the sanitizer refuses.
-- **The table is ignored**: an unknown major version, an offset beyond the end, arrays that are too long, an axis count that is not `fvar`'s, an order that the standard asks for and that is not there.
+- **The table is ignored**: a major version that is not known, an offset beyond the end, arrays that are too long, an axis count that is not `fvar`'s, an order that the standard asks for and that is not there.
 - **The glyph is empty or missing**: `loca` offsets out of order or beyond `glyf`, a charstring or a glyph description that ends early, components nested too deep or in a cycle, an instruction that is a fault (the profile says whether the unhinted outline is drawn then).
 - **The operation has no effect**: a lookup of an unknown type or format, a coverage index beyond its array, a class beyond the last, a nested lookup beyond the limit, a paint in a cycle.
 
-The exact answer has one rule for them: what breaks a rule of the format and still has one meaning is read, and what has none is a fault `broken`, whose words say why. A part of the standard that is not written yet is `unsupported`, with its section, and a limit is `limit`, with its name. Neither is ever taken for a broken font.
+The exact answer has one rule for them: what breaks a rule of the format and still has one meaning is read, and what has none is a fault `broken`, whose words say why. A table whose major version is not known is the fault `version`; as OpenType says, it counts as missing where a font can do without it (`otff#table-version-numbers`). A part of the standard that is not written yet is `unsupported`, with its section, and a limit is `limit`, with its name. Neither is ever taken for a broken font.
 
 Limits, with the values of the profiles that have them. Those of the exact answer that are no rule of the standard are parameters:
 

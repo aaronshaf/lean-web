@@ -124,8 +124,7 @@ deriving Inhabited
 
 /-- The table `gvar`, if the font has one. -/
 def Font.glyphVariations? (f : Font) : Read (Option GlyphVariations) := do
-  let some (bytes, axisCount) ← f.variationTable? (.of "gvar") | return none
-  let header ← Gvar.read bytes
+  let some (bytes, header, axisCount) ← f.variationTable? (.of "gvar") Gvar.read | return none
   sameAxes axisCount header.axisCount
   -- the number of glyphs is that of the font (`gvar/'gvar' header:2`)
   unless header.glyphCount = (← f.numGlyphs) do throw "gvar has another number of glyphs than maxp"
