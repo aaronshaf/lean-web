@@ -83,6 +83,12 @@ impl Known {
     fn read(root: &Path, version: &str) -> Result<Known> {
         let own = root.join("subprojects/fonts");
         let mut known = Known { version: version.to_string(), ..Known::default() };
+        let generated = own.join("lean/Fonts/Gen/Index.lean");
+        ensure!(
+            generated.is_file(),
+            "{} is not there: `cargo xtask gen` writes the modules that cite most of the text",
+            generated.display()
+        );
         known.modules(&own.join("lean"))?;
         known.open_points(&text(&root.join("docs/open-points.md"))?);
         for suite in ["structures", "values", "examples"] {
@@ -648,6 +654,16 @@ mod tests {
             let why = units(&[page("aaaa", PAGE)], &known(&[slip], "")).unwrap_err().to_string();
             assert!(why.contains("aaaa"), "{slip}: {why}");
         }
+    }
+
+    /// spec 004 FR25: most of the text is cited in modules that are generated and in no repository, so nothing is counted without them.
+    #[test]
+    fn nothing_is_counted_without_the_generated_modules() {
+        let root = std::env::temp_dir().join(format!("lean-web-fonts-coverage-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("subprojects/fonts/lean/Fonts")).unwrap();
+        let why = Known::read(&root, "1").err().unwrap().to_string();
+        std::fs::remove_dir_all(&root).unwrap();
+        assert!(why.contains("Index.lean is not there: `cargo xtask gen` writes"), "{why}");
     }
 
     /// spec 004 FR25: what an offset leads to is not where it counts from, and the longest name counts.

@@ -37,7 +37,7 @@ const PROSE: &str = include_str!("prose.txt");
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    match run(&arguments) {
+    match run(Path::new("."), &arguments.iter().map(String::as_str).collect::<Vec<_>>()) {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(why) => {
@@ -47,37 +47,39 @@ fn main() -> ExitCode {
     }
 }
 
-/// Run a command at the root of the repository; `false` when it found something wrong.
-fn run(arguments: &[String]) -> Result<bool> {
-    let versions = Versions::load(Path::new("."))?;
+/// Run a command for the repository with this root; `false` when it found something wrong.
+fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
+    let versions = Versions::load(root)?;
     let set = versions.set(DEFAULT_SET)?;
-    let pages = set.directory("opentype")?;
-    let rows = Path::new(ROWS).join(set.version("opentype")?);
-    let notes = Path::new(NOTES).join(set.version("cff")?);
+    // The pages are in no repository, and a build does without them. The rows are.
+    let pages = set.if_there("opentype")?;
+    let out = root.join(OUT);
+    let rows = root.join(ROWS).join(set.version("opentype")?);
+    let notes = root.join(NOTES).join(set.version("cff")?);
     let made = || -> Result<Files> {
         let mut modules = modules(&read(&rows, STRUCTURES)?, &read(&rows, NUMBERS)?, PROSE)?;
         let of = |name: &str| read(&notes, &format!("{name}.txt"));
         modules.push(("CffNotes.lean".to_string(), notes::module(&of(notes::CFF)?, &of(notes::TYPE_2)?)?));
         Ok(modules)
     };
-    match arguments.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+    match arguments {
         ["take"] => {
-            write(&rows, &taken(&fonts_pages::pages(&pages)?)?)?;
+            write(&rows, &taken(&fonts_pages::pages(&set.directory("opentype")?)?)?)?;
             Ok(true)
         }
         ["gen"] => {
             let modules = made()?;
-            write(Path::new(OUT), &modules)?;
+            write(&out, &modules)?;
             println!("fonts-tables: {} modules written", modules.len());
             Ok(true)
         }
         ["gen", "--check"] => {
-            let mut is_good = is_written(Path::new(OUT), &made()?, "gen");
-            if pages.is_dir() {
+            let mut is_good = is_written(&out, &made()?, "gen");
+            if let Some(pages) = pages {
                 is_good &= is_written(&rows, &taken(&fonts_pages::pages(&pages)?)?, "take");
             } else {
                 // Their server has only the newest ones.
-                println!("fonts-tables: NOT COMPARED: {} is not there", pages.display());
+                println!("fonts-tables: NOT COMPARED: the pages of OpenType are not there");
             }
             Ok(is_good)
         }
@@ -143,6 +145,35 @@ fn modules(structures: &Tables, numbers: &Tables, prose: &str) -> Result<Files> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 064 FR23: a build needs the rows, and no pages: these are in no repository, and their server may have others by then. Who asks
+    /// for the rows again is told that they are not there.
+    #[test]
+    fn a_build_needs_no_pages() {
+        let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
+        let root = std::env::temp_dir().join(format!("lean-web-fonts-tables-{}", std::process::id()));
+        let copy = |path: &Path| {
+            std::fs::create_dir_all(root.join(path).parent().unwrap()).unwrap();
+            std::fs::copy(own.join(path), root.join(path)).unwrap();
+        };
+        let versions = Versions::load(&own).unwrap();
+        let set = versions.set(DEFAULT_SET).unwrap();
+        for file in ["external.toml", "versions.toml"] {
+            copy(Path::new(file));
+        }
+        for (rows, files) in [
+            (Path::new(ROWS).join(set.version("opentype").unwrap()), [STRUCTURES, NUMBERS]),
+            (Path::new(NOTES).join(set.version("cff").unwrap()), ["5176.txt", "5177.txt"]),
+        ] {
+            files.iter().for_each(|file| copy(&rows.join(file)));
+        }
+        let ran = [&["gen"][..], &["gen", "--check"], &["take"]].map(|command| run(&root, command));
+        let modules = std::fs::read_dir(root.join(OUT)).unwrap().count();
+        std::fs::remove_dir_all(&root).unwrap();
+        assert!(ran[0].as_ref().is_ok_and(|done| *done) && ran[1].as_ref().is_ok_and(|done| *done));
+        assert!(modules > 30, "{modules}");
+        assert!(ran[2].as_ref().unwrap_err().to_string().contains("is not fetched"));
+    }
 
     const PAGE: &str = "# aaaa\n\n*Header, version 1.0*\n\n| Type | Name | Description |\n|---|---|---|\n\
         | uint16 | majorVersion | Major version, = 1. |\n| uint16 | minorVersion |  |\n| uint16 | setCount |  |\n\
