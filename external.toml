@@ -1527,6 +1527,1617 @@ paths = ["LICENSE", "sdk-api-src/content/wingdi/ns-wingdi-bitmapcoreheader.md", 
 hash = "sha256:febdcbfb3d674a77d3ae852dbdee297203234c067c44238bb2c276c93f33c4fd"
 license = "CC-BY-4.0 for the text (LICENSE)"
 
+# Cryptography (spec 063): the texts of its algorithms, of the formats of keys and certificates, and of what uses
+# them. `coverage` counts their units (spec 004 FR25). First the RFCs that no other spec names, with those whose ASN.1
+# modules they import and those that update them.
+
+[rfc1320]
+title = "RFC 1320, The MD4 Message-Digest Algorithm"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change; RFC 6150 came after it" }
+
+[rfc1320.versions.1992-04]
+files = { "rfc1320.txt" = "https://www.rfc-editor.org/rfc/rfc1320.txt" }
+hash = "sha256:7ca7af5b161658e6a9e147f5658adf0f4a3b4744957438eb5b30fd3f7967d790"
+license = "distribution is unlimited (\"Status of This Memo\"); RSA Data Security's notice for its code"
+
+[rfc1321]
+title = "RFC 1321, The MD5 Message-Digest Algorithm"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc1321.versions.1992-04]
+files = { "rfc1321.txt" = "https://www.rfc-editor.org/rfc/rfc1321.txt" }
+hash = "sha256:bbc7f190ea828755c6a70da485bcc729674ad194698bb0dcf296de6a5aaa8c81"
+license = "distribution is unlimited (\"Status of This Memo\"); RSA Data Security's notice for its code"
+
+[rfc2104]
+title = "RFC 2104, HMAC: Keyed-Hashing for Message Authentication"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc2104.versions.1997-02]
+files = { "rfc2104.txt" = "https://www.rfc-editor.org/rfc/rfc2104.txt" }
+hash = "sha256:a67bcd9a63da8fcc0808aebb9424a0f0ff403e58a6475f3cdec5d2ea1b0e469d"
+license = "distribution is unlimited (\"Status of This Memo\")"
+
+[rfc2119]
+title = "RFC 2119, Key words for use in RFCs to Indicate Requirement Levels"
+read-by = "people"
+latest = { fixed = "an RFC does not change" }
+
+[rfc2119.versions.1997-03]
+files = { "rfc2119.txt" = "https://www.rfc-editor.org/rfc/rfc2119.txt" }
+hash = "sha256:2e1cb5c13ca05dd74fd66afae5a5146e8e1b2f62aa2f1958eb9e6f5e115d2aca"
+license = "distribution is unlimited (\"Status of This Memo\")"
+
+[rfc2202]
+title = "RFC 2202, Test Cases for HMAC-MD5 and HMAC-SHA-1"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc2202.versions.1997-09]
+files = { "rfc2202.txt" = "https://www.rfc-editor.org/rfc/rfc2202.txt" }
+hash = "sha256:1bdaee7c6e7db2c700d5d90e6d58063e12ef22e1aa2235daeafd41b36f46b5c0"
+license = "distribution is unlimited (\"Status of This Memo\")"
+
+[rfc2315]
+title = "RFC 2315, PKCS #7: Cryptographic Message Syntax Version 1.5"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc2315.versions.1998-03]
+files = { "rfc2315.txt" = "https://www.rfc-editor.org/rfc/rfc2315.txt" }
+hash = "sha256:7177cca545f2eb1241f57106f10bda847a3b0378bb6e1f3e4c8bcc5b0b696e9a"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc2409]
+title = "RFC 2409, The Internet Key Exchange (IKE)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change; RFC 4306 came after it" }
+
+[rfc2409.versions.1998-11]
+files = { "rfc2409.txt" = "https://www.rfc-editor.org/rfc/rfc2409.txt" }
+hash = "sha256:37f38e688ec4bd950f20542a5d4f567680b924a42ac107749ce529615fd45b77"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc2630]
+title = "RFC 2630, Cryptographic Message Syntax"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change; RFC 3370 came after it" }
+
+[rfc2630.versions.1999-06]
+files = { "rfc2630.txt" = "https://www.rfc-editor.org/rfc/rfc2630.txt" }
+hash = "sha256:0cc39bba649c2f53b96bb6866942a1251f98eff016e85b546234c393696047fc"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc2631]
+title = "RFC 2631, Diffie-Hellman Key Agreement Method"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc2631.versions.1999-06]
+files = { "rfc2631.txt" = "https://www.rfc-editor.org/rfc/rfc2631.txt" }
+hash = "sha256:018bf3037759909722abac55d4c2ce97cdd2b8d9553d2dc9881f5c4ea3ee7689"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc2985]
+title = "RFC 2985, PKCS #9: Selected Object Classes and Attribute Types Version 2.0"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc2985.versions.2000-11]
+files = { "rfc2985.txt" = "https://www.rfc-editor.org/rfc/rfc2985.txt" }
+hash = "sha256:d3bd0bb68e751bb92d09d29ab7c870007fcce62ab2f73519b060822a2f90efb7"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc3174]
+title = "RFC 3174, US Secure Hash Algorithm 1 (SHA1)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc3174.versions.2001-09]
+files = { "rfc3174.txt" = "https://www.rfc-editor.org/rfc/rfc3174.txt" }
+hash = "sha256:b528dd0de8b960e3a76a166b74eb0ee32f811f435d1dee6e4679afb4c37f6c27"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc3217]
+title = "RFC 3217, Triple-DES and RC2 Key Wrapping"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc3217.versions.2001-12]
+files = { "rfc3217.txt" = "https://www.rfc-editor.org/rfc/rfc3217.txt" }
+hash = "sha256:04a8f3c6d10aae7cf768cbe5603b66fe003a868cd40e7583452a89ccb5012297"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc3279]
+title = "RFC 3279, Algorithms and Identifiers for the Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc3279.versions.2002-04]
+files = { "rfc3279.txt" = "https://www.rfc-editor.org/rfc/rfc3279.txt" }
+hash = "sha256:9cd94cc946c41a7c777e9740ffc1e692dc0d422959d54284a9c38b21215fc74e"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc3281]
+title = "RFC 3281, An Internet Attribute Certificate Profile for Authorization"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change; RFC 5755 came after it" }
+
+[rfc3281.versions.2002-04]
+files = { "rfc3281.txt" = "https://www.rfc-editor.org/rfc/rfc3281.txt" }
+hash = "sha256:0de9a43cf75d572c32208dfda7efb61ff555827f44157ecd837770243c3b5e2a"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc3394]
+title = "RFC 3394, Advanced Encryption Standard (AES) Key Wrap Algorithm"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc3394.versions.2002-09]
+files = { "rfc3394.txt" = "https://www.rfc-editor.org/rfc/rfc3394.txt" }
+hash = "sha256:622006306c25e23fdde264ef35b9f5a85f5b1ff265d5768ab2a3c3651ab2edb8"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc3526]
+title = "RFC 3526, More Modular Exponential (MODP) Diffie-Hellman groups for Internet Key Exchange (IKE)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc3526.versions.2003-05]
+files = { "rfc3526.txt" = "https://www.rfc-editor.org/rfc/rfc3526.txt" }
+hash = "sha256:7acf9038939d37cf78f768f87e7d5ffc659949c1d6e2d751031709815cfc0c5f"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc3686]
+title = "RFC 3686, Using Advanced Encryption Standard (AES) Counter Mode With IPsec Encapsulating Security Payload (ESP)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc3686.versions.2004-01]
+files = { "rfc3686.txt" = "https://www.rfc-editor.org/rfc/rfc3686.txt" }
+hash = "sha256:fa00f409faa9452c15008658f98fc64ccb4f786b11917b054cf1240073878e00"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc3713]
+title = "RFC 3713, A Description of the Camellia Encryption Algorithm"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc3713.versions.2004-04]
+files = { "rfc3713.txt" = "https://www.rfc-editor.org/rfc/rfc3713.txt" }
+hash = "sha256:67bc973f451e458f112a36451321cd5a080789c9fe6f6bbf202c03fcde214db2"
+license = "BCP 78's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc3739]
+title = "RFC 3739, Internet X.509 Public Key Infrastructure: Qualified Certificates Profile"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc3739.versions.2004-03]
+files = { "rfc3739.txt" = "https://www.rfc-editor.org/rfc/rfc3739.txt" }
+hash = "sha256:4bd5eac73cd120e01adee8581a392ab7e017f84500a17a19a3bb11ff025b20b1"
+license = "BCP 78's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc4055]
+title = "RFC 4055, Additional Algorithms and Identifiers for RSA Cryptography for use in the Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc4055.versions.2005-06]
+files = { "rfc4055.txt" = "https://www.rfc-editor.org/rfc/rfc4055.txt" }
+hash = "sha256:72cf91e793dee2e6b5121bc0a50cf900aba442097132a4a6f2b097557949d4ff"
+license = "BCP 78's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc4231]
+title = "RFC 4231, Identifiers and Test Vectors for HMAC-SHA-224, HMAC-SHA-256, HMAC-SHA-384, and HMAC-SHA-512"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc4231.versions.2005-12]
+files = { "rfc4231.txt" = "https://www.rfc-editor.org/rfc/rfc4231.txt" }
+hash = "sha256:3357be4105e11cd46df1cea7b95550b5d62c321002e106b6f58ac275ed9d06bc"
+license = "BCP 78's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc4279]
+title = "RFC 4279, Pre-Shared Key Ciphersuites for Transport Layer Security (TLS)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc4279.versions.2005-12]
+files = { "rfc4279.txt" = "https://www.rfc-editor.org/rfc/rfc4279.txt" }
+hash = "sha256:373eef893d10a6a08b2a6fb1f19d98a6209d69f600ff028b76f86c059ecef30c"
+license = "BCP 78's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc4346]
+title = "RFC 4346, The Transport Layer Security (TLS) Protocol Version 1.1"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change; RFC 5246 came after it" }
+
+[rfc4346.versions.2006-04]
+files = { "rfc4346.txt" = "https://www.rfc-editor.org/rfc/rfc4346.txt" }
+hash = "sha256:d9d155a6ebc840262a9145f8729f6d2f6ee4de693cf7108f9b2eb8bd8918708a"
+license = "BCP 78's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc4518]
+title = "RFC 4518, Lightweight Directory Access Protocol (LDAP): Internationalized String Preparation"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc4518.versions.2006-06]
+files = { "rfc4518.txt" = "https://www.rfc-editor.org/rfc/rfc4518.txt" }
+hash = "sha256:d668732c15f6f8a926c68a779d60f4d1fc6a5438eb22987c6284a01a369ca16e"
+license = "BCP 78's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc4648]
+title = "RFC 4648, The Base16, Base32, and Base64 Data Encodings"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc4648.versions.2006-10]
+files = { "rfc4648.txt" = "https://www.rfc-editor.org/rfc/rfc4648.txt" }
+hash = "sha256:74c58af725ce1ef8d13228ff3ddb827d73b6aedb9d8caa3dde3a24c71439b8a3"
+license = "BCP 78's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc5054]
+title = "RFC 5054, Using the Secure Remote Password (SRP) Protocol for TLS Authentication"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5054.versions.2007-11]
+files = { "rfc5054.txt" = "https://www.rfc-editor.org/rfc/rfc5054.txt" }
+hash = "sha256:8ebc82c4eea0a1775400f3d5cf8bb4090009a2de48083a7b6c4e56b62ac656b4"
+license = "BCP 78's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc5116]
+title = "RFC 5116, An Interface and Algorithms for Authenticated Encryption"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5116.versions.2008-01]
+files = { "rfc5116.txt" = "https://www.rfc-editor.org/rfc/rfc5116.txt" }
+hash = "sha256:d7f0ad00e6bf3309a965261854924a999dfe75421b6e2d4fd4a1a11707d4ca76"
+license = "BCP 78's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc5208]
+title = "RFC 5208, Public-Key Cryptography Standards (PKCS) #8: Private-Key Information Syntax Specification Version 1.2"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change; RFC 5958 came after it" }
+
+[rfc5208.versions.2008-05]
+files = { "rfc5208.txt" = "https://www.rfc-editor.org/rfc/rfc5208.txt" }
+hash = "sha256:eb51608ff5fcd318f3cebebf884a3d71c813234d83fcfb7e964e99691f4f470a"
+license = "BCP 78's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc5280]
+title = "RFC 5280, Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5280.versions.2008-05]
+files = { "rfc5280.txt" = "https://www.rfc-editor.org/rfc/rfc5280.txt" }
+hash = "sha256:9d1f5b78753d6b214f1e908f4b6afd9a578bf2456eb8e5c7aa70fdcbe795fbc4"
+license = "BCP 78's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc5297]
+title = "RFC 5297, Synthetic Initialization Vector (SIV) Authenticated Encryption Using the Advanced Encryption Standard (AES)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5297.versions.2008-10]
+files = { "rfc5297.txt" = "https://www.rfc-editor.org/rfc/rfc5297.txt" }
+hash = "sha256:3aa3a0a6ee478fb062102d3ae1b276c4342a71ae89461af16f12e6721cb8fda0"
+license = "BCP 78's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc5480]
+title = "RFC 5480, Elliptic Curve Cryptography Subject Public Key Information"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5480.versions.2009-03]
+files = { "rfc5480.txt" = "https://www.rfc-editor.org/rfc/rfc5480.txt" }
+hash = "sha256:da726ba5caf7dc58831bf791531d1025a85a982e9a7afede44c991ea5e7a963f"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc5489]
+title = "RFC 5489, ECDHE_PSK Cipher Suites for Transport Layer Security (TLS)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5489.versions.2009-03]
+files = { "rfc5489.txt" = "https://www.rfc-editor.org/rfc/rfc5489.txt" }
+hash = "sha256:ba2fa16ee6a94d0a3d2232d674efac36e577e26c5aa04a15015c6a85a9024676"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc5639]
+title = "RFC 5639, Elliptic Curve Cryptography (ECC) Brainpool Standard Curves and Curve Generation"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5639.versions.2010-03]
+files = { "rfc5639.txt" = "https://www.rfc-editor.org/rfc/rfc5639.txt" }
+hash = "sha256:9573abdbd6820c9e579fd616e0b0f14f69c464592fa3450f1bb656821de27ba8"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc5649]
+title = "RFC 5649, Advanced Encryption Standard (AES) Key Wrap with Padding Algorithm"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5649.versions.2009-08]
+files = { "rfc5649.txt" = "https://www.rfc-editor.org/rfc/rfc5649.txt" }
+hash = "sha256:5db9138e0a8f1cd2672096f8a56edf9fe61df50f295250b6a2a359919b43e4a1"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright and License Notice\")"
+
+[rfc5652]
+title = "RFC 5652, Cryptographic Message Syntax (CMS)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5652.versions.2009-09]
+files = { "rfc5652.txt" = "https://www.rfc-editor.org/rfc/rfc5652.txt" }
+hash = "sha256:eea580ce7001aa01e1d05b2a1d4aef7246d48884778b173b55ed9ea35a484b11"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright and License Notice\")"
+
+[rfc5705]
+title = "RFC 5705, Keying Material Exporters for Transport Layer Security (TLS)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5705.versions.2010-03]
+files = { "rfc5705.txt" = "https://www.rfc-editor.org/rfc/rfc5705.txt" }
+hash = "sha256:259872a99e7ba677fccfe95c015944bb6c2b18b0f6a904d1a9199f8e743d946e"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc5756]
+title = "RFC 5756, Updates for RSAES-OAEP and RSASSA-PSS Algorithm Parameters"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5756.versions.2010-01]
+files = { "rfc5756.txt" = "https://www.rfc-editor.org/rfc/rfc5756.txt" }
+hash = "sha256:b6ef7dab6e3f60cef5cbb4c9295dd639907588ff1be0d68789d7e298eae5d52c"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc5758]
+title = "RFC 5758, Internet X.509 Public Key Infrastructure: Additional Algorithms and Identifiers for DSA and ECDSA"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5758.versions.2010-01]
+files = { "rfc5758.txt" = "https://www.rfc-editor.org/rfc/rfc5758.txt" }
+hash = "sha256:79a315ebcfcfe0cee48c37ec027c1b55192636a519b395e862b83c89e38aa84e"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc5794]
+title = "RFC 5794, A Description of the ARIA Encryption Algorithm"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5794.versions.2010-03]
+files = { "rfc5794.txt" = "https://www.rfc-editor.org/rfc/rfc5794.txt" }
+hash = "sha256:9c21bc360a54bb776850e86a351bd53ba10b24c29c58987d550bf4b377bcfd53"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc5869]
+title = "RFC 5869, HMAC-based Extract-and-Expand Key Derivation Function (HKDF)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5869.versions.2010-05]
+files = { "rfc5869.txt" = "https://www.rfc-editor.org/rfc/rfc5869.txt" }
+hash = "sha256:c4714bf26b51b05374786b5ccf1fdd5c88425091eda91d9b856f1fdfd1a87a75"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc5911]
+title = "RFC 5911, New ASN.1 Modules for Cryptographic Message Syntax (CMS) and S/MIME"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5911.versions.2010-06]
+files = { "rfc5911.txt" = "https://www.rfc-editor.org/rfc/rfc5911.txt" }
+hash = "sha256:cd3d27d594e17a9845b3c56744464a16ed976bc9f46386e4326edd78c41ea426"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc5912]
+title = "RFC 5912, New ASN.1 Modules for the Public Key Infrastructure Using X.509 (PKIX)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5912.versions.2010-06]
+files = { "rfc5912.txt" = "https://www.rfc-editor.org/rfc/rfc5912.txt" }
+hash = "sha256:d02eb2ebd406c7b700f6c2f5e2d15ac088e6f9116f3db95919e4c68ffd2c59d6"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc5915]
+title = "RFC 5915, Elliptic Curve Private Key Structure"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5915.versions.2010-06]
+files = { "rfc5915.txt" = "https://www.rfc-editor.org/rfc/rfc5915.txt" }
+hash = "sha256:85e81aa2b13cf61bcf6d6a55c4999e7a3d02e09743981c8a794f7c5e371c4b31"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc5958]
+title = "RFC 5958, Asymmetric Key Packages"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5958.versions.2010-08]
+files = { "rfc5958.txt" = "https://www.rfc-editor.org/rfc/rfc5958.txt" }
+hash = "sha256:798b085c61fb4dd3ccf8344e1b55a94fb19ae0418d6ef5317ef82d3b549c21af"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc6070]
+title = "RFC 6070, PKCS #5: Password-Based Key Derivation Function 2 (PBKDF2) Test Vectors"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6070.versions.2011-01]
+files = { "rfc6070.txt" = "https://www.rfc-editor.org/rfc/rfc6070.txt" }
+hash = "sha256:9a22d5bd23fcef6fd7b2c7453cdcea1912b5a352bfe736d3cc111c97be800dfd"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc6234]
+title = "RFC 6234, US Secure Hash Algorithms (SHA and SHA-based HMAC and HKDF)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6234.versions.2011-05]
+files = { "rfc6234.txt" = "https://www.rfc-editor.org/rfc/rfc6234.txt" }
+hash = "sha256:2f1c9ad9d688249b24bc1e3982700cf32d5f74077725b462902adf467a20e3d0"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc6818]
+title = "RFC 6818, Updates to the Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6818.versions.2013-01]
+files = { "rfc6818.txt" = "https://www.rfc-editor.org/rfc/rfc6818.txt" }
+hash = "sha256:d134e8f53d0f8d5510aa23b7f73ca8041891b80740b81997d7d4acc774cc73b6"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc6960]
+title = "RFC 6960, X.509 Internet Public Key Infrastructure Online Certificate Status Protocol - OCSP"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6960.versions.2013-06]
+files = { "rfc6960.txt" = "https://www.rfc-editor.org/rfc/rfc6960.txt" }
+hash = "sha256:07eb1ab0fd5c0d8535c2e516ae641e3c9fc364b9ae094af7c538e5c9d5ef7529"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc6979]
+title = "RFC 6979, Deterministic Usage of the Digital Signature Algorithm (DSA) and Elliptic Curve Digital Signature Algorithm (ECDSA)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6979.versions.2013-08]
+files = { "rfc6979.txt" = "https://www.rfc-editor.org/rfc/rfc6979.txt" }
+hash = "sha256:66b7d2d0b8d1f46987551e129340b1d6f7592703a827f4159b62ce25ff9a8f8b"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc7253]
+title = "RFC 7253, The OCB Authenticated-Encryption Algorithm"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7253.versions.2014-05]
+files = { "rfc7253.txt" = "https://www.rfc-editor.org/rfc/rfc7253.txt" }
+hash = "sha256:98b8752ac5ba55d0dbdcca50f0474b729b68360269a059c7925d094198a3c962"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc7292]
+title = "RFC 7292, PKCS #12: Personal Information Exchange Syntax v1.1"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7292.versions.2014-07]
+files = { "rfc7292.txt" = "https://www.rfc-editor.org/rfc/rfc7292.txt" }
+hash = "sha256:bc9a1232e85469f20cefb034ab719c369cf1574c1310a26037bbc10c8f3edd86"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc7468]
+title = "RFC 7468, Textual Encodings of PKIX, PKCS, and CMS Structures"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7468.versions.2015-04]
+files = { "rfc7468.txt" = "https://www.rfc-editor.org/rfc/rfc7468.txt" }
+hash = "sha256:72e4e23d7520cc85d695a523c0551bd4cf5d17c81f9774b7ff72b88cf000e400"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc7515]
+title = "RFC 7515, JSON Web Signature (JWS)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7515.versions.2015-05]
+files = { "rfc7515.txt" = "https://www.rfc-editor.org/rfc/rfc7515.txt" }
+hash = "sha256:59cc77195dad5d77a82f302e6156ea9a5b1e1a7cc418c22e256da4a35cc3f43b"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc7517]
+title = "RFC 7517, JSON Web Key (JWK)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7517.versions.2015-05]
+files = { "rfc7517.txt" = "https://www.rfc-editor.org/rfc/rfc7517.txt" }
+hash = "sha256:fc4f6766348f0cbc8cc068fbdf8318e4c172b7378990768bf7247e3413f6e614"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc7518]
+title = "RFC 7518, JSON Web Algorithms (JWA)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7518.versions.2015-05]
+files = { "rfc7518.txt" = "https://www.rfc-editor.org/rfc/rfc7518.txt" }
+hash = "sha256:819558c75bef7087c9793201e3e4ab44831ef68b8bf460e22eed451ac72ae4f2"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc7519]
+title = "RFC 7519, JSON Web Token (JWT)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7519.versions.2015-05]
+files = { "rfc7519.txt" = "https://www.rfc-editor.org/rfc/rfc7519.txt" }
+hash = "sha256:71f35530cb00dd5befe349fcc553cdd2403d5369c14988380c49ef2887a47ecf"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc7633]
+title = "RFC 7633, X.509v3 Transport Layer Security (TLS) Feature Extension"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7633.versions.2015-10]
+files = { "rfc7633.txt" = "https://www.rfc-editor.org/rfc/rfc7633.txt" }
+hash = "sha256:1136982d23fee8d0343dbc77fe7b1806fed8ec5ef359d1cf2fa22c6a3cc0049c"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc7693]
+title = "RFC 7693, The BLAKE2 Cryptographic Hash and Message Authentication Code (MAC)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7693.versions.2015-11]
+files = { "rfc7693.txt" = "https://www.rfc-editor.org/rfc/rfc7693.txt" }
+hash = "sha256:b83c32c338eea49b1125fa481f7277eea6c35edce62d592add1e22b5e88b440e"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc7748]
+title = "RFC 7748, Elliptic Curves for Security"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7748.versions.2016-01]
+files = { "rfc7748.txt" = "https://www.rfc-editor.org/rfc/rfc7748.txt" }
+hash = "sha256:758ac3f398fc410f164c21c98f16f5f771a560cf658c3517614a91a339a0dd58"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc7914]
+title = "RFC 7914, The scrypt Password-Based Key Derivation Function"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7914.versions.2016-08]
+files = { "rfc7914.txt" = "https://www.rfc-editor.org/rfc/rfc7914.txt" }
+hash = "sha256:f8961db3a0b10333ab1cecc7aac87ad7567c93d9db08e51691e90a971e9e4543"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc7919]
+title = "RFC 7919, Negotiated Finite Field Diffie-Hellman Ephemeral Parameters for Transport Layer Security (TLS)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7919.versions.2016-08]
+files = { "rfc7919.txt" = "https://www.rfc-editor.org/rfc/rfc7919.txt" }
+hash = "sha256:44e0c4ee18cde3b960cf35061af8a95283e7601d124a7669c70770c1cb42d1b1"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc8017]
+title = "RFC 8017, PKCS #1: RSA Cryptography Specifications Version 2.2"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8017.versions.2016-11]
+files = { "rfc8017.txt" = "https://www.rfc-editor.org/rfc/rfc8017.txt" }
+hash = "sha256:54f788004fd5356ebb6a833d9fe1e7704e1e255ddf53d22dba767b321d0e186b"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc8018]
+title = "RFC 8018, PKCS #5: Password-Based Cryptography Specification Version 2.1"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8018.versions.2017-01]
+files = { "rfc8018.txt" = "https://www.rfc-editor.org/rfc/rfc8018.txt" }
+hash = "sha256:5fdb0da05995ac5856e042f7852d201a3938d9ef4014f610249875278b9cea30"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc8032]
+title = "RFC 8032, Edwards-Curve Digital Signature Algorithm (EdDSA)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8032.versions.2017-01]
+files = { "rfc8032.txt" = "https://www.rfc-editor.org/rfc/rfc8032.txt" }
+hash = "sha256:e9553afcebb08b043b241b2dda7f0775efb0c8193726017c21d37ca13c3fda86"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc8037]
+title = "RFC 8037, CFRG Elliptic Curve Diffie-Hellman (ECDH) and Signatures in JSON Object Signing and Encryption (JOSE)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8037.versions.2017-01]
+files = { "rfc8037.txt" = "https://www.rfc-editor.org/rfc/rfc8037.txt" }
+hash = "sha256:6cb30a678733c22db988e477ea2f7429f4ef76b4f3cec8b701afc089b9c97248"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc8174]
+title = "RFC 8174, Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"
+read-by = "people"
+latest = { fixed = "an RFC does not change" }
+
+[rfc8174.versions.2017-05]
+files = { "rfc8174.txt" = "https://www.rfc-editor.org/rfc/rfc8174.txt" }
+hash = "sha256:2619cc7c7f3c2b1b5fa6d1771af8a858b0db51c10c55b1f915ad3e6fac03187f"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc8188]
+title = "RFC 8188, Encrypted Content-Encoding for HTTP"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8188.versions.2017-06]
+files = { "rfc8188.txt" = "https://www.rfc-editor.org/rfc/rfc8188.txt" }
+hash = "sha256:619e82771db7be52792940c87e209df7c3897da33308d9e306c4bdd2870c62e7"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc8291]
+title = "RFC 8291, Message Encryption for Web Push"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8291.versions.2017-11]
+files = { "rfc8291.txt" = "https://www.rfc-editor.org/rfc/rfc8291.txt" }
+hash = "sha256:184dd7cbfb460a1fb4adef9c29442920592ab4aa7f2b144569e6fe02df5201cd"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc8410]
+title = "RFC 8410, Algorithm Identifiers for Ed25519, Ed448, X25519, and X448 for Use in the Internet X.509 Public Key Infrastructure"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8410.versions.2018-08]
+files = { "rfc8410.txt" = "https://www.rfc-editor.org/rfc/rfc8410.txt" }
+hash = "sha256:8c3727c03debbaf5c979083c14f170f5ee206cd6a76a571efd63aa0ab6033f73"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc8439]
+title = "RFC 8439, ChaCha20 and Poly1305 for IETF Protocols"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8439.versions.2018-06]
+files = { "rfc8439.txt" = "https://www.rfc-editor.org/rfc/rfc8439.txt" }
+hash = "sha256:8976976bbc1dbfe8cf2e1b75692decc62b3d792921851774eba2bcadfc08ec4e"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc8452]
+title = "RFC 8452, AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8452.versions.2019-04]
+files = { "rfc8452.txt" = "https://www.rfc-editor.org/rfc/rfc8452.txt" }
+hash = "sha256:5bf03c4a7526d856cbe4e0ef6d3cfcdcd35e9d1aefde2ef1cf693ee3eb0d50b7"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc8692]
+title = "RFC 8692, Internet X.509 Public Key Infrastructure: Additional Algorithm Identifiers for RSASSA-PSS and ECDSA Using SHAKEs"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8692.versions.2019-12]
+files = { "rfc8692.txt" = "https://www.rfc-editor.org/rfc/rfc8692.txt" }
+hash = "sha256:3e3356d81fafb15556e76ec535644cd6023d8af98593cf8852c19b1cf074344f"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc8734]
+title = "RFC 8734, Elliptic Curve Cryptography (ECC) Brainpool Curves for Transport Layer Security (TLS) Version 1.3"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8734.versions.2020-02]
+files = { "rfc8734.txt" = "https://www.rfc-editor.org/rfc/rfc8734.txt" }
+hash = "sha256:b2d2c08a18fed308f9a5b68a9837a66445de6c48af97c6e35eadf9de92c001da"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc8813]
+title = "RFC 8813, Clarifications for Elliptic Curve Cryptography Subject Public Key Information"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8813.versions.2020-08]
+files = { "rfc8813.txt" = "https://www.rfc-editor.org/rfc/rfc8813.txt" }
+hash = "sha256:3711c08d047c60cb6a4e55253c43a7ccebd794aa47aa87f16841b15ebf3d47bd"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc8949]
+title = "RFC 8949, Concise Binary Object Representation (CBOR)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8949.versions.2020-12]
+files = { "rfc8949.txt" = "https://www.rfc-editor.org/rfc/rfc8949.txt" }
+hash = "sha256:201efa22830f482d6d67fd8897bd6bbfa3ce4803352f6a0ad4c9032ae67ced59"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[rfc8998]
+title = "RFC 8998, ShangMi (SM) Cipher Suites for TLS 1.3"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8998.versions.2021-03]
+files = { "rfc8998.txt" = "https://www.rfc-editor.org/rfc/rfc8998.txt" }
+hash = "sha256:305a74bf38d306423f12777921c74bc97c6db9427a8056ec46318da1e8a809d7"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc9052]
+title = "RFC 9052, CBOR Object Signing and Encryption (COSE): Structures and Process"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9052.versions.2022-08]
+files = { "rfc9052.txt" = "https://www.rfc-editor.org/rfc/rfc9052.txt" }
+hash = "sha256:19c60f486d4dbade02abd87bd0fe76a77603228db808a119810e734e39d44230"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9053]
+title = "RFC 9053, CBOR Object Signing and Encryption (COSE): Initial Algorithms"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9053.versions.2022-08]
+files = { "rfc9053.txt" = "https://www.rfc-editor.org/rfc/rfc9053.txt" }
+hash = "sha256:19f7acfa07774a942235c4766599bafa4b96dbe900bc567e18f39ab02d682cdb"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9106]
+title = "RFC 9106, Argon2 Memory-Hard Function for Password Hashing and Proof-of-Work Applications"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9106.versions.2021-09]
+files = { "rfc9106.txt" = "https://www.rfc-editor.org/rfc/rfc9106.txt" }
+hash = "sha256:c705083f66239c54bb65120b22be93a3268d0d25f60767494ef0fbb20bc0b1d2"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc9180]
+title = "RFC 9180, Hybrid Public Key Encryption"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9180.versions.2022-02]
+files = { "rfc9180.txt" = "https://www.rfc-editor.org/rfc/rfc9180.txt" }
+hash = "sha256:31bb3fc6b0d0cda6ef5b8a2618c047e4d5cdd3f4929dc0176d0164fe2877bbac"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc9295]
+title = "RFC 9295, Clarifications for Ed25519, Ed448, X25519, and X448 Algorithm Identifiers"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9295.versions.2022-09]
+files = { "rfc9295.txt" = "https://www.rfc-editor.org/rfc/rfc9295.txt" }
+hash = "sha256:8054a26c645b110189493c8238bff80e6633fc4bd3c254d07aa58f7c6eaa36d8"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9421]
+title = "RFC 9421, HTTP Message Signatures"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9421.versions.2024-02]
+files = { "rfc9421.txt" = "https://www.rfc-editor.org/rfc/rfc9421.txt" }
+hash = "sha256:85e242a3dcafbef0fab5ebafe31d93fdf8df079d00025262df3c9c7d52f5269b"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9474]
+title = "RFC 9474, RSA Blind Signatures"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9474.versions.2023-10]
+files = { "rfc9474.txt" = "https://www.rfc-editor.org/rfc/rfc9474.txt" }
+hash = "sha256:81a54ada7797079e21e0bab4db8bb86262fdee654431cf9545b77a0ef0ed4b6d"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc9497]
+title = "RFC 9497, Oblivious Pseudorandom Functions (OPRFs) Using Prime-Order Groups"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9497.versions.2023-12]
+files = { "rfc9497.txt" = "https://www.rfc-editor.org/rfc/rfc9497.txt" }
+hash = "sha256:33999e0c7517efc59b895e0a317c33625e7889406506db510524f08cde393cf1"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc9549]
+title = "RFC 9549, Internationalization Updates to RFC 5280"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9549.versions.2024-03]
+files = { "rfc9549.txt" = "https://www.rfc-editor.org/rfc/rfc9549.txt" }
+hash = "sha256:f21e24c5264fe945e66b2e47fe6f4bc0d04c0b8d5ca11524df96ee9beb85b607"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9562]
+title = "RFC 9562, Universally Unique IDentifiers (UUIDs)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9562.versions.2024-05]
+files = { "rfc9562.txt" = "https://www.rfc-editor.org/rfc/rfc9562.txt" }
+hash = "sha256:99143b5aad961a73dec44cfb021ef2ed6dc59517e06b8b4dd4ee70ea5ae2b07e"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9598]
+title = "RFC 9598, Internationalized Email Addresses in X.509 Certificates"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9598.versions.2024-05]
+files = { "rfc9598.txt" = "https://www.rfc-editor.org/rfc/rfc9598.txt" }
+hash = "sha256:9ecf1eee2c7b04f6c2f24353990528f077f71c3722c59d5d3c52cd9fdf9f5866"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9608]
+title = "RFC 9608, No Revocation Available for X.509 Public Key Certificates"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9608.versions.2024-06]
+files = { "rfc9608.txt" = "https://www.rfc-editor.org/rfc/rfc9608.txt" }
+hash = "sha256:582a4810645c703a8e1d567d5f6b43bbc3c5fc5734aacc2e96624d358a90c1a2"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9618]
+title = "RFC 9618, Updates to X.509 Policy Validation"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9618.versions.2024-08]
+files = { "rfc9618.txt" = "https://www.rfc-editor.org/rfc/rfc9618.txt" }
+hash = "sha256:fb6fb6b9f79de7cd21a955d4586976579d87646dd8645c8b3364ba7bcd1af83e"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9629]
+title = "RFC 9629, Using Key Encapsulation Mechanism (KEM) Algorithms in the Cryptographic Message Syntax (CMS)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9629.versions.2024-08]
+files = { "rfc9629.txt" = "https://www.rfc-editor.org/rfc/rfc9629.txt" }
+hash = "sha256:8447a52d11193195127ca9b014287a6a929ed5bbacf48639625291502354a977"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9654]
+title = "RFC 9654, Online Certificate Status Protocol (OCSP) Nonce Extension"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9654.versions.2024-08]
+files = { "rfc9654.txt" = "https://www.rfc-editor.org/rfc/rfc9654.txt" }
+hash = "sha256:51050c02dda4daa4d2327c650f9382a62f7e4e26bd57df1cd88c8df56d37cb55"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9814]
+title = "RFC 9814, Use of the SLH-DSA Signature Algorithm in the Cryptographic Message Syntax (CMS)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9814.versions.2025-07]
+files = { "rfc9814.txt" = "https://www.rfc-editor.org/rfc/rfc9814.txt" }
+hash = "sha256:ba3097a37ee2f643c779749e60f645b674349693c18f23e76260499421fb0b59"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9861]
+title = "RFC 9861, KangarooTwelve and TurboSHAKE"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9861.versions.2025-10]
+files = { "rfc9861.txt" = "https://www.rfc-editor.org/rfc/rfc9861.txt" }
+hash = "sha256:6933277bbe37e45a8611d057d83021f07271c57901eb30ffd511cc6ee92a763c"
+license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc9864]
+title = "RFC 9864, Fully-Specified Algorithms for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9864.versions.2025-10]
+files = { "rfc9864.txt" = "https://www.rfc-editor.org/rfc/rfc9864.txt" }
+hash = "sha256:f2941207efc51b658bd3e4a3d8c1c053fc7e2d49a8c443ed3a2b417013f697df"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9879]
+title = "RFC 9879, Use of Password-Based Message Authentication Code 1 (PBMAC1) in PKCS #12 Syntax"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9879.versions.2025-09]
+files = { "rfc9879.txt" = "https://www.rfc-editor.org/rfc/rfc9879.txt" }
+hash = "sha256:7b17cad48affe91cd82e8573b386ec37db68cd1e63f814ec51fbf77bf80e0d7d"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9881]
+title = "RFC 9881, Internet X.509 Public Key Infrastructure -- Algorithm Identifiers for the Module-Lattice-Based Digital Signature Algorithm (ML-DSA)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9881.versions.2025-10]
+files = { "rfc9881.txt" = "https://www.rfc-editor.org/rfc/rfc9881.txt" }
+hash = "sha256:6c397eb53f78cb98086d0e90eb09d955afc11b87573df41e64cf5ae9f1845cc9"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9909]
+title = "RFC 9909, Internet X.509 Public Key Infrastructure -- Algorithm Identifiers for the Stateless Hash-Based Digital Signature Algorithm (SLH-DSA)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9909.versions.2025-12]
+files = { "rfc9909.txt" = "https://www.rfc-editor.org/rfc/rfc9909.txt" }
+hash = "sha256:1f53acdf9d07bed74cb745c8f804b9de5cd4ff9be312b068a55a88e1d49da926"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9919]
+title = "RFC 9919, The Lightweight Online Certificate Status Protocol (OCSP) Profile for High-Volume Environments"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9919.versions.2026-07]
+files = { "rfc9919.txt" = "https://www.rfc-editor.org/rfc/rfc9919.txt" }
+hash = "sha256:8bcbb0582a80d75d631e2315cea4abd3d08b9f16d601a498e7e833d69b1417b6"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9925]
+title = "RFC 9925, Unsigned X.509 Certificates"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9925.versions.2026-02]
+files = { "rfc9925.txt" = "https://www.rfc-editor.org/rfc/rfc9925.txt" }
+hash = "sha256:5dabc2443e8d27cafd1d40b7b4d1b2ba71314e63a6b052f4fc550c3ba4e92881"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9935]
+title = "RFC 9935, Internet X.509 Public Key Infrastructure - Algorithm Identifiers for the Module-Lattice-Based Key-Encapsulation Mechanism (ML-KEM)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9935.versions.2026-03]
+files = { "rfc9935.txt" = "https://www.rfc-editor.org/rfc/rfc9935.txt" }
+hash = "sha256:77f697af1fe4e1f1b1874ccf54c21d00dcc44a6425c050d9a5f22d4552771e66"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc9964]
+title = "RFC 9964, ML-DSA for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9964.versions.2026-05]
+files = { "rfc9964.txt" = "https://www.rfc-editor.org/rfc/rfc9964.txt" }
+hash = "sha256:3defdffb049c6d547bed49eb10efa258d0dfe6af24568493a61a3a18004113d8"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc10007]
+title = "RFC 10007, Clarification to Processing Key Usage Values During Certificate Revocation List (CRL) Validation"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc10007.versions.2026-06]
+files = { "rfc10007.txt" = "https://www.rfc-editor.org/rfc/rfc10007.txt" }
+hash = "sha256:9ac473b15c53384101f5f01669c950bf7334252bbc241aa3e51ba16e553ce86d"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rfc10079]
+title = "RFC 10079, Updates to the SFrame Cipher Suites Registry"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc10079.versions.2026-11]
+files = { "rfc10079.txt" = "https://www.rfc-editor.org/rfc/rfc10079.txt" }
+hash = "sha256:0cad1fb2ef147cd014ce16b4a7b7bd687ab17cf535cb59c184258148e83fe1fb"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+# The RFC Editor's errata (spec 063 DEC-6). Its list changes every day at one address, so what `coverage` reads is the
+# Internet Archive's newest copy, and the errata of spec 063's RFCs that came later, or that have another status
+# since, are the pages of the next entry.
+
+[rfc-errata]
+title = "The RFC Editor's errata, all of them, as of February 12 2026"
+used-by = ["coverage"]
+latest = { fixed = "its address gives the list of today, so a newer copy of the Internet Archive's is looked for by hand" }
+
+[rfc-errata.versions.2026-02-12]
+files = { "errata.json.gz" = "https://web.archive.org/web/20260212101046id_/https://www.rfc-editor.org/errata.json" }
+hash = "sha256:e061e31ea24f215c07da9bed51c50e6661463557339f7a242ea9410da3e66881"
+license = "the RFC Editor's, which names none for it"
+
+[rfc-errata-later]
+title = "The technical errata of spec 063's RFCs that the RFC Editor verified, held for an update or took back after that copy"
+read-by = "people"
+kept-for = "as long as the page of none of them changes"
+latest = { fixed = "the RFC Editor has no address that lists only these" }
+
+[rfc-errata-later.versions.2026-12-29.files]
+"rfc5280-9259.html" = "https://www.rfc-editor.org/errata/eid9259"
+"rfc5705-4395.html" = "https://www.rfc-editor.org/errata/eid4395"
+"rfc5911-9285.html" = "https://www.rfc-editor.org/errata/eid9285"
+"rfc5912-2649.html" = "https://www.rfc-editor.org/errata/eid2649"
+"rfc5912-9255.html" = "https://www.rfc-editor.org/errata/eid9255"
+"rfc5958-5962.html" = "https://www.rfc-editor.org/errata/eid5962"
+"rfc7518-8526.html" = "https://www.rfc-editor.org/errata/eid8526"
+"rfc9001-9231.html" = "https://www.rfc-editor.org/errata/eid9231"
+"rfc9001-9272.html" = "https://www.rfc-editor.org/errata/eid9272"
+"rfc9549-9230.html" = "https://www.rfc-editor.org/errata/eid9230"
+"rfc9618-9260.html" = "https://www.rfc-editor.org/errata/eid9260"
+"rfc9846-9040.html" = "https://www.rfc-editor.org/errata/eid9040"
+"rfc9909-8891.html" = "https://www.rfc-editor.org/errata/eid8891"
+"rfc9909-8892.html" = "https://www.rfc-editor.org/errata/eid8892"
+
+[rfc-errata-later.versions.2026-12-29]
+hash = "sha256:222d6f5a0a8d5e1ac4f920b4640b56d92a54919153eecf54df430b8d835c56e7"
+license = "the RFC Editor's, which names none for it"
+
+# NIST's standards. A version is the month in which NIST published it or last updated it.
+
+[fips180-4]
+title = "FIPS 180-4, Secure Hash Standard (SHS)"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[fips180-4.versions.2015-08]
+files = { "fips180-4.pdf" = "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf" }
+hash = "sha256:98fc15c1a1c5bbceee7be90deae1853baed9307c39a7f68bb65d9257ab2c4648"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[fips186-4]
+title = "FIPS 186-4, Digital Signature Standard (DSS), the last edition with DSA"
+used-by = ["coverage"]
+latest = { fixed = "FIPS 186-5 came after it, without DSA" }
+
+[fips186-4.versions.2013-07]
+files = { "fips186-4.pdf" = "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-4.pdf" }
+hash = "sha256:fe691ca5ac19eb8167a7b80a0a7947aa54d1e04b4352b4a736490e233f0f9205"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[fips186-5]
+title = "FIPS 186-5, Digital Signature Standard (DSS)"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[fips186-5.versions.2023-02]
+files = { "fips186-5.pdf" = "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-5.pdf" }
+hash = "sha256:17ccb4cb1bd231bdeddee5a7edc843218a2961f134bcb27d322320e78554b6ff"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[fips197]
+title = "FIPS 197, Advanced Encryption Standard (AES), with its update of May 9 2023"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[fips197.versions.2023-05]
+files = { "fips197.pdf" = "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf" }
+hash = "sha256:78bb84575eb3688eeb354ee61bf7e61253ab1bc654515e45d4c279f155935966"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[fips202]
+title = "FIPS 202, SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[fips202.versions.2015-08]
+files = { "fips202.pdf" = "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf" }
+hash = "sha256:13e92dcbf0962cd4b0073b34c30c8260215762c844472c671e096341d193ca32"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[fips203]
+title = "FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[fips203.versions.2024-08]
+files = { "fips203.pdf" = "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf" }
+hash = "sha256:f6497d7adcad9b4f22b2fc7f831df092a776b427055d5e98ef18a316bad3ab42"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[fips204]
+title = "FIPS 204, Module-Lattice-Based Digital Signature Standard"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[fips204.versions.2024-08]
+files = { "fips204.pdf" = "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf" }
+hash = "sha256:b4eb45de42496914dab79630eb80bb00a510c23a444f5e80306f899215a1d358"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[fips205]
+title = "FIPS 205, Stateless Hash-Based Digital Signature Standard"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[fips205.versions.2024-08]
+files = { "fips205.pdf" = "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf" }
+hash = "sha256:8e6ce7caae6ca9e70594251fdd42e455941016b1ef77df4a527fbc4dd2ff300f"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[sp800-38a]
+title = "NIST SP 800-38A, Recommendation for Block Cipher Modes of Operation: Methods and Techniques, with its addendum on ciphertext stealing"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[sp800-38a.versions.2010-10.files]
+"sp800-38a.pdf" = "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38a.pdf"
+"addendum.pdf" = "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38a-add.pdf"
+
+[sp800-38a.versions.2010-10]
+hash = "sha256:12ad678033dc824f0ca4cbcf111abb57594f8425cb26005d47722df462591a71"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[sp800-38b]
+title = "NIST SP 800-38B, Recommendation for Block Cipher Modes of Operation: The CMAC Mode for Authentication"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[sp800-38b.versions.2016-10]
+files = { "sp800-38b.pdf" = "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-38B.pdf" }
+hash = "sha256:a1dd2597233d03b760c036b7d9e94136585d98400c36fffbed73d4e94628358b"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[sp800-38c]
+title = "NIST SP 800-38C, Recommendation for Block Cipher Modes of Operation: The CCM Mode for Authentication and Confidentiality"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[sp800-38c.versions.2007-07]
+files = { "sp800-38c.pdf" = "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38c.pdf" }
+hash = "sha256:8a2b53aad3d28b5ac7d65141ffa59b216b45fc6db1ed3833dfa6a4a240c479f2"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[sp800-38d]
+title = "NIST SP 800-38D, Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[sp800-38d.versions.2007-11]
+files = { "sp800-38d.pdf" = "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf" }
+hash = "sha256:a8aabfb395a3da8e21ef6e0ce39c557f593785f651e7569019c022727926bd8d"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[sp800-38e]
+title = "NIST SP 800-38E, Recommendation for Block Cipher Modes of Operation: The XTS-AES Mode for Confidentiality on Storage Devices"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[sp800-38e.versions.2010-01]
+files = { "sp800-38e.pdf" = "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38e.pdf" }
+hash = "sha256:ba5fef0329d6d6e08c18004f77763549526241839b4ec62a947259c284c167df"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[sp800-38f]
+title = "NIST SP 800-38F, Recommendation for Block Cipher Modes of Operation: Methods for Key Wrapping"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[sp800-38f.versions.2012-12]
+files = { "sp800-38f.pdf" = "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-38F.pdf" }
+hash = "sha256:4bab78ab8e3cd3784fd80046e6f4b9f9db690c70dd84412509550a409262de77"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[sp800-56a]
+title = "NIST SP 800-56A, revision 3, Recommendation for Pair-Wise Key-Establishment Schemes Using Discrete Logarithm Cryptography"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[sp800-56a.versions.2018-04]
+files = { "sp800-56a.pdf" = "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-56Ar3.pdf" }
+hash = "sha256:4d7a450878840585d5550e4e7bbfc559d109ef841663adea86183d083d1257a5"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[sp800-56b]
+title = "NIST SP 800-56B, revision 2, Recommendation for Pair-Wise Key-Establishment Using Integer Factorization Cryptography"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[sp800-56b.versions.2019-03]
+files = { "sp800-56b.pdf" = "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-56Br2.pdf" }
+hash = "sha256:815189fd082254d02c03f5488abc4a1746ff69d6608278c7da916ff083fda7be"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[sp800-56c]
+title = "NIST SP 800-56C, revision 2, Recommendation for Key-Derivation Methods in Key-Establishment Schemes"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[sp800-56c.versions.2020-08]
+files = { "sp800-56c.pdf" = "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-56Cr2.pdf" }
+hash = "sha256:9a8912c40e6d4a2d5cf81a75871bde581c3c76a9d7f773a978fc4e397300dbdc"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[sp800-67]
+title = "NIST SP 800-67, revision 2, Recommendation for the Triple Data Encryption Algorithm (TDEA) Block Cipher"
+used-by = ["coverage"]
+latest = { fixed = "the last revision: NIST has withdrawn it" }
+
+[sp800-67.versions.2017-11]
+files = { "sp800-67.pdf" = "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-67r2.pdf" }
+hash = "sha256:1017328d8e9a394239559949e6057e999efa8f86cc5391826d4f9bc625130421"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[sp800-185]
+title = "NIST SP 800-185, SHA-3 Derived Functions: cSHAKE, KMAC, TupleHash and ParallelHash"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[sp800-185.versions.2016-12]
+files = { "sp800-185.pdf" = "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-185.pdf" }
+hash = "sha256:40dceb90301d2fc54ea8a2db69296d4d3607336ad569c2ce87bf51a4d281ad81"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[sp800-186]
+title = "NIST SP 800-186, Recommendations for Discrete Logarithm-based Cryptography: Elliptic Curve Domain Parameters"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[sp800-186.versions.2023-02]
+files = { "sp800-186.pdf" = "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-186.pdf" }
+hash = "sha256:ac8ce75f063373ba215a5ab98fc6282f4506f1b4ae484f3f1d077bcd2e6b788a"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[sp800-208]
+title = "NIST SP 800-208, Recommendation for Stateful Hash-Based Signature Schemes, which defines SHA-256/192"
+used-by = ["coverage"]
+latest = { fixed = "NIST gives a new edition another number or another file" }
+
+[sp800-208.versions.2020-10]
+files = { "sp800-208.pdf" = "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-208.pdf" }
+hash = "sha256:046ca562575c95be0a4a70cd3f3b4f74a49c458e5ba8050ef52cf684c67c1a0d"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+# The corrections that NIST will make in four of them, in sheets that it changes in place (spec 063 DEC-6), and its
+# register of the names of algorithms, from which RFC 8017's module imports.
+
+[nist-corrections]
+title = "NIST's lists of corrections to FIPS 186-5, FIPS 203, FIPS 204 and SP 800-186 that are not in the texts yet"
+read-by = "people"
+kept-for = "as long as it adds no correction"
+latest = { fixed = "NIST changes the sheets in place; the day is that of its newest note on the pages of the four" }
+
+[nist-corrections.versions.2026-12-18.files]
+"fips186-5.xlsx" = "https://csrc.nist.gov/files/pubs/fips/186-5/final/docs/fips186-5-potential-updates.xlsx"
+"fips203.xlsx" = "https://csrc.nist.gov/files/pubs/fips/203/final/docs/fips-203-potential-updates.xlsx"
+"fips204.xlsx" = "https://csrc.nist.gov/files/pubs/fips/204/final/docs/fips-204-potential-updates.xlsx"
+"sp800-186.xlsx" = "https://csrc.nist.gov/files/pubs/sp/800/186/final/docs/sp800-186-potential-updates.xlsx"
+
+[nist-corrections.versions.2026-12-18]
+hash = "sha256:7a2005c2a1bb2c16cc1dc1c5a5dcd88c9338f2c9054c5c6fa2f329d630ae2d5b"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[nist-objects]
+title = "NIST's Computer Security Objects Register: the object identifiers of its algorithms"
+used-by = ["coverage"]
+latest = { fixed = "it is one page without versions, so this is the Internet Archive's copy" }
+
+[nist-objects.versions.2026-12-12]
+files = { "register.html.gz" = "https://web.archive.org/web/20261212151612id_/https://csrc.nist.gov/projects/computer-security-objects-register/algorithm-registration" }
+hash = "sha256:874be5023213da38a5bb8307cf56c743c31b2e1149ae613d35d7203c6c9bc680"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+# The curves, the notation of the formats, and what those build on; X.509 and X.690 are with the ITU's other
+# recommendations. Version 2 of SEC 2 has 13 curves less than version 1, and Node still has all of them, so both are
+# there.
+
+[sec1]
+title = "SEC 1, Elliptic Curve Cryptography"
+used-by = ["coverage"]
+latest = { fixed = "the last version, of May 2009" }
+
+[sec1.versions."v2.0"]
+files = { "sec1.pdf" = "https://www.secg.org/sec1-v2.pdf" }
+hash = "sha256:fe577eedb0699fc3cbc3c224d1a1a2653fcf8696665eb93c90b74e7de1492559"
+license = "SECG's, free to copy when it is named (on its first page)"
+
+[sec2]
+title = "SEC 2, Recommended Elliptic Curve Domain Parameters, versions 2 and 1"
+used-by = ["coverage"]
+latest = { fixed = "the last version, of January 2010" }
+
+[sec2.versions."v2.0".files]
+"sec2.pdf" = "https://www.secg.org/sec2-v2.pdf"
+"sec2-1.0.pdf" = "https://www.secg.org/SEC2-Ver-1.0.pdf"
+
+[sec2.versions."v2.0"]
+hash = "sha256:9b35363e404afd2beed0fc2cae9b818879b8f0162af6efc507e6823958b70545"
+license = "SECG's, free to copy when it is named (on its first page)"
+
+[x680]
+title = "ITU-T X.680, Abstract Syntax Notation One (ASN.1): Specification of basic notation"
+used-by = ["coverage"]
+latest = { page = "https://www.itu.int/rec/T-REC-X.680/en", pattern = "T-REC-X.680-{version}-I\"" }
+
+[x680.versions.202102]
+files = { "x680.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-X.680-202102-I!!PDF-E&type=items" }
+hash = "sha256:6278aaafb6b1003bb8e50a2ae561d06e0970f6a764d5e0e6ac6154c9b28dca25"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[x681]
+title = "ITU-T X.681, ASN.1: Information object specification"
+used-by = ["coverage"]
+latest = { page = "https://www.itu.int/rec/T-REC-X.681/en", pattern = "T-REC-X.681-{version}-I\"" }
+
+[x681.versions.202102]
+files = { "x681.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-X.681-202102-I!!PDF-E&type=items" }
+hash = "sha256:c6b47a36fe53b36600e34bfb27f434d3233c5861ec9ed23ced1bf9da705d2c47"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[x682]
+title = "ITU-T X.682, ASN.1: Constraint specification"
+used-by = ["coverage"]
+latest = { page = "https://www.itu.int/rec/T-REC-X.682/en", pattern = "T-REC-X.682-{version}-I\"" }
+
+[x682.versions.202102]
+files = { "x682.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-X.682-202102-I!!PDF-E&type=items" }
+hash = "sha256:6bfe2860bed33875903e9d11aa30149da05b2019089c38cd8463c7f6d16cab98"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[x683]
+title = "ITU-T X.683, ASN.1: Parameterization of ASN.1 specifications"
+used-by = ["coverage"]
+latest = { page = "https://www.itu.int/rec/T-REC-X.683/en", pattern = "T-REC-X.683-{version}-I\"" }
+
+[x683.versions.202102]
+files = { "x683.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-X.683-202102-I!!PDF-E&type=items" }
+hash = "sha256:2f45fc150b644711dc9c95d216105805a118d12e900b0d8d1ca870c61eebd0e6"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[x690-erratum]
+title = "Erratum 1 to ITU-T X.690, which corrects its Figure 4"
+used-by = ["coverage"]
+latest = { fixed = "an erratum does not change" }
+
+[x690-erratum.versions.202109]
+files = { "x690-erratum.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-X.690-202109-I!Err1!PDF-E&type=items" }
+hash = "sha256:6d21567a3fe7087f461630211724ba06d9a947cf38e3ae52aa77aa9d76437982"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[x501]
+title = "ITU-T X.501, The Directory: Models, whose modules the older ASN.1 modules import from"
+used-by = ["coverage"]
+latest = { page = "https://www.itu.int/rec/T-REC-X.501/en", pattern = "T-REC-X.501-{version}-I\"" }
+
+[x501.versions.201910]
+files = { "x501.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-X.501-201910-I!!PDF-E&type=items" }
+hash = "sha256:c4e019752b8bbff73b9f8a3bd3873602589b5e240db08165d37fd13b771afac3"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[x520]
+title = "ITU-T X.520, The Directory: Selected attribute types, whose modules the older ASN.1 modules import from"
+used-by = ["coverage"]
+latest = { page = "https://www.itu.int/rec/T-REC-X.520/en", pattern = "T-REC-X.520-{version}-I\"" }
+
+[x520.versions.201910]
+files = { "x520.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-X.520-201910-I!!PDF-E&type=items" }
+hash = "sha256:0c0181056d1024a5487111cca82b6f5f18e54e8da2019d295718a29389d69d80"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[pkcs3]
+title = "PKCS #3, Diffie-Hellman Key-Agreement Standard, version 1.4"
+used-by = ["coverage"]
+latest = { fixed = "the last version" }
+
+[pkcs3.versions.1993-11]
+files = { "pkcs3.pdf" = "https://www.teletrust.de/fileadmin/files/oid/oid_pkcs-3v1-4.pdf" }
+hash = "sha256:9b1ce531976f01730405d64afc060969076f6149dfe4c7b4862c24e7d2cba64e"
+license = "RSA Laboratories', free to copy when it is named (on its first page)"
+
+[wtls]
+title = "WAP-261-WTLS, Wireless Transport Layer Security, for the curves that it numbers"
+used-by = ["coverage"]
+latest = { fixed = "the WAP Forum has ended" }
+
+[wtls.versions.20010406]
+files = { "wtls.pdf" = "https://www.openmobilealliance.org/tech/affiliates/wap/wap-261-wtls-20010406-a.pdf" }
+hash = "sha256:2bbf4f1efdd5a3a089cd5b8e27555cac26d159a4140a445b895e39de7eabc261"
+license = "the WAP Forum's, for internal and educational use (its page 2)"
+
+# Algorithms of others. China's standards SM2, SM3 and SM4, which spec 063 names by their numbers GB/T 32918, 32905
+# and 32907, are here in English, as gmbz.org.cn gave them out. That server no longer answers, so these are the
+# Internet Archive's copies, each with a draft that has the algorithm as plain text.
+
+[sm2]
+title = "SM2, public key cryptographic algorithm based on elliptic curves, parts 1 to 5"
+used-by = ["coverage"]
+latest = { fixed = "the server that had it no longer answers" }
+
+[sm2.versions.2018-07-24.files]
+"part1.pdf" = "https://web.archive.org/web/20220710071849id_/http://www.gmbz.org.cn/upload/2018-07-24/1532401673134070738.pdf"
+"part2.pdf" = "https://web.archive.org/web/20201230160744id_/http://www.gmbz.org.cn/upload/2018-07-24/1532401673138056311.pdf"
+"part3.pdf" = "https://web.archive.org/web/20220123142753id_/http://www.gmbz.org.cn/upload/2018-07-24/1532401673149005052.pdf"
+"part4.pdf" = "https://web.archive.org/web/20220123155846id_/http://www.gmbz.org.cn/upload/2018-07-24/1532401673367034870.pdf"
+"part5.pdf" = "https://web.archive.org/web/20201230160758id_/http://www.gmbz.org.cn/upload/2018-07-24/1532401863206085511.pdf"
+"draft.txt" = "https://www.ietf.org/archive/id/draft-shen-sm2-ecdsa-02.txt"
+
+[sm2.versions.2018-07-24]
+hash = "sha256:de9108b1462dd61e9dc954bfaf4dbd8b2764a7c39bfb341b6c2d32dc9e10d4d1"
+license = "not named in the text; IETF Trust's Legal Provisions for the draft"
+
+[sm3]
+title = "SM3 Cryptographic Hash Algorithm"
+used-by = ["coverage"]
+latest = { fixed = "the server that had it no longer answers" }
+
+[sm3.versions.2018-07-24.files]
+"sm3.pdf" = "https://web.archive.org/web/20201230160728id_/http://www.gmbz.org.cn/upload/2018-07-24/1532401392982079739.pdf"
+"draft.txt" = "https://www.ietf.org/archive/id/draft-sca-cfrg-sm3-02.txt"
+
+[sm3.versions.2018-07-24]
+hash = "sha256:e479185ec293486fbae7b60aba638aa427c6959c3ea0da4636c6eb1819dab57a"
+license = "not named in the text; IETF Trust's Legal Provisions for the draft"
+
+[sm4]
+title = "SM4 Block Cipher Algorithm"
+used-by = ["coverage"]
+latest = { fixed = "the server that had it no longer answers" }
+
+[sm4.versions.2018-04-04.files]
+"sm4.pdf" = "https://web.archive.org/web/20201230160716id_/http://www.gmbz.org.cn/upload/2018-04-04/1522788048733065051.pdf"
+"draft.txt" = "https://www.ietf.org/archive/id/draft-ribose-cfrg-sm4-10.txt"
+
+[sm4.versions.2018-04-04]
+hash = "sha256:5940faee235c120cb6c6e12e0b7daff52c64bdeb79de74914726b23484336be2"
+license = "not named in the text; IETF Trust's Legal Provisions for the draft"
+
+[ripemd160]
+title = "RIPEMD-160: A Strengthened Version of RIPEMD, the paper of its authors"
+used-by = ["coverage"]
+latest = { fixed = "the paper with its corrections of April 18 1996" }
+
+[ripemd160.versions.1996-04]
+files = { "ripemd160.pdf" = "https://homes.esat.kuleuven.be/~bosselae/ripemd160/pdf/AB-9601/AB-9601.pdf" }
+hash = "sha256:5fe303d6f06023941a86d07f455cceb12786db03e5ee1408e6acdb8f13facce5"
+license = "its authors', only to read"
+
+[blake2]
+title = "BLAKE2: simpler, smaller, fast as MD5, the paper, for the salt and the personalization that RFC 7693 leaves out"
+used-by = ["coverage"]
+latest = { fixed = "the paper as it was published" }
+
+[blake2.versions.2013-01]
+files = { "blake2.pdf" = "https://www.blake2.net/blake2.pdf" }
+hash = "sha256:ed5c84b0f399447b1840b646741b63a97d657e20c3588e1e39dbb3b8648c5c00"
+license = "its authors', only to read"
+
+[siphash]
+title = "SipHash: a fast short-input PRF, the paper"
+used-by = ["coverage"]
+latest = { fixed = "the paper as it was published" }
+
+[siphash.versions.2012-09]
+files = { "siphash.pdf" = "https://cr.yp.to/siphash/siphash-20120918.pdf" }
+hash = "sha256:16d3c20cc63bcfe03655d16627e3e2ae1a946fc4c2bc9937b384d3948339ea74"
+license = "its authors', only to read"
+
+# What browsers have of their own, beside the W3C's standards: two drafts that name algorithms, and two old texts.
+
+[webcrypto-modern-algos]
+title = "Modern Algorithms in the Web Cryptography API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/webcrypto-modern-algos", branch = "gh-pages" }
+
+[webcrypto-modern-algos.versions.2026-12-21]
+git = "https://github.com/WICG/webcrypto-modern-algos"
+commit = "92c646a289dd64ba829d7287b3537890070d629e"
+paths = ["index.html"]
+hash = "sha256:d1005cfb5579b87b78e32442f4ad81aa5b28e8702b638a42aa1d0e257a462bd6"
+license = "W3C Community Contributor License Agreement (its section \"Status of This Document\")"
+
+[webcrypto-secure-curves]
+title = "Secure Curves in the Web Cryptography API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/webcrypto-secure-curves", branch = "gh-pages" }
+
+[webcrypto-secure-curves.versions.2026-01-28]
+git = "https://github.com/WICG/webcrypto-secure-curves"
+commit = "73030546654c276db6c8a1418018a1c1752aee63"
+paths = ["index.html"]
+hash = "sha256:e1c74522e79db495f1fdbb9a6eece066fc27cfdf04b2604e0f81fee39ed05374"
+license = "W3C Community Contributor License Agreement (its section \"Status of This Document\")"
+
+[webm-encryption]
+title = "WebM Encryption"
+used-by = ["coverage"]
+latest = { fixed = "the day is that of its last change; it has no address for a version, so this is the Internet Archive's copy" }
+
+[webm-encryption.versions.2016-09-19]
+files = { "spec.html.gz" = "https://web.archive.org/web/20261204001738id_/https://www.webmproject.org/docs/webm-encryption/" }
+hash = "sha256:462298ab1d2f0e472124bbffe955e70f262f3932162370881b7fda31d5de8405"
+license = "the WebM Project's, only to read"
+
+[html51]
+title = "HTML 5.1, second edition: the last with `keygen` and its SignedPublicKeyAndChallenge"
+used-by = ["coverage"]
+latest = { fixed = "later editions do not have the element" }
+
+[html51.versions.20171003]
+files = { "sec-forms.html" = "https://www.w3.org/TR/2017/REC-html51-20171003/sec-forms.html" }
+hash = "sha256:4a95e1f3da29f589a7b84305744652cc8a15b85cd2ddded06447e337848607df"
+license = "W3C Document License"
+
+# Drafts of the IETF and the IRTF: those that Web Crypto's newer algorithms name, at the versions that they name, and
+# those that Node and BoringSSL follow.
+
+[concrete-hybrid-kems]
+title = "draft-irtf-cfrg-concrete-hybrid-kems, Concrete Hybrid PQ/T Key Encapsulation Mechanisms"
+used-by = ["coverage"]
+latest = { page = "https://datatracker.ietf.org/doc/draft-irtf-cfrg-concrete-hybrid-kems/", pattern = "draft-irtf-cfrg-concrete-hybrid-kems-{version}" }
+
+[concrete-hybrid-kems.versions."04"]
+files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-irtf-cfrg-concrete-hybrid-kems-04.txt" }
+hash = "sha256:4c23bc5b66ae14b086539dcce69bcaf54fb4ff32981a2669bb76302cb2b72346"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[hybrid-kems]
+title = "draft-irtf-cfrg-hybrid-kems, Hybrid PQ/T Key Encapsulation Mechanisms"
+used-by = ["coverage"]
+latest = { page = "https://datatracker.ietf.org/doc/draft-irtf-cfrg-hybrid-kems/", pattern = "draft-irtf-cfrg-hybrid-kems-{version}" }
+
+[hybrid-kems.versions."12"]
+files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-irtf-cfrg-hybrid-kems-12.txt" }
+hash = "sha256:6693d0d08dcfbbe11e0913993f79bd72de70ed4869d5d3bc520ee518693ef4c6"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[hpke-pq]
+title = "draft-ietf-hpke-pq, Post-Quantum and Post-Quantum/Traditional Hybrid Algorithms for HPKE"
+used-by = ["coverage"]
+latest = { page = "https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/", pattern = "draft-ietf-hpke-pq-{version}" }
+
+[hpke-pq.versions."05"]
+files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-ietf-hpke-pq-05.txt" }
+hash = "sha256:f46cfd436e4a321fc7021811f44dd9e110066ea747f54306b54e21437b85c3b6"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[tls-mlkem]
+title = "draft-ietf-tls-mlkem, ML-KEM Post-Quantum Key Agreement for TLS 1.3"
+used-by = ["coverage"]
+latest = { page = "https://datatracker.ietf.org/doc/draft-ietf-tls-mlkem/", pattern = "draft-ietf-tls-mlkem-{version}" }
+
+[tls-mlkem.versions."11"]
+files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-ietf-tls-mlkem-11.txt" }
+hash = "sha256:5b9b88c6a0ac05dd89cc10abbcc7f61f6ab8e1464063426afabe87ee79591aa9"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
+[rsa-guidance]
+title = "draft-irtf-cfrg-rsa-guidance, Implementation Guidance for the PKCS #1 RSA Cryptography Specification, for the implicit rejection of a wrong padding"
+used-by = ["coverage"]
+latest = { page = "https://datatracker.ietf.org/doc/draft-irtf-cfrg-rsa-guidance/", pattern = "draft-irtf-cfrg-rsa-guidance-{version}" }
+
+[rsa-guidance.versions."10"]
+files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-irtf-cfrg-rsa-guidance-10.txt" }
+hash = "sha256:420ed1199b8b5911d40d3673d1458ba95c71ce7b67b988988fe51998413bc20d"
+license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")"
+
 # The test vectors of cryptography (spec 063 FR6). Each archive keeps NIST's name for what it has.
 [cavp]
 title = "NIST's Cryptographic Algorithm Validation Program: the response files"
@@ -1623,6 +3234,299 @@ paths = ["LICENSE", "testvectors_v1"]
 hash = "sha256:2adb74d5a4f7deaacf98ba7a63ea8cd8f2dc9872df9a8c35b8ca657d0784b671"
 license = "Apache-2.0 (LICENSE)"
 
+# What stands in for texts that are only sold (spec 063 FR13, FR19): OpenSSL's curves and names for ANSI X9.62, its
+# padding for ANSI X9.31, and its own rules for certificates, primes, PEM and TLS, which are what Node gives; how Node
+# calls them; and Chromium's decryption of media for ISO/IEC 23001-7.
+
+[openssl]
+title = "OpenSSL: the curves, names and rules that the pinned Node has from it and no free text gives"
+read-by = "people"
+latest = { fixed = "the version that `process.versions.openssl` of the Node above gives" }
+
+[openssl.versions."3.5.10"]
+git = "https://github.com/openssl/openssl"
+commit = "938b2b47eb2a7c2d12fd0f23aa14b560249883ca"
+paths = [
+  "LICENSE.txt", "crypto/asn1/x_spki.c", "crypto/bn/bn_prime.c", "crypto/bn/bn_rsa_fips186_4.c",
+  "crypto/bn/bn_x931p.c", "crypto/ec/curve25519.c", "crypto/ec/curve448/eddsa.c", "crypto/ec/ec_curve.c",
+  "crypto/evp/evp_key.c", "crypto/objects/objects.txt", "crypto/pem/pem_lib.c", "crypto/pkcs12/p12_key.c",
+  "crypto/rsa/rsa_ossl.c", "crypto/rsa/rsa_pk1.c", "crypto/rsa/rsa_x931.c", "crypto/x509/v3_ncons.c",
+  "crypto/x509/v3_purp.c", "crypto/x509/v3_utl.c", "crypto/x509/x509_vfy.c",
+  "providers/implementations/ciphers/cipher_chacha20.c", "providers/implementations/ciphers/cipher_cts.c",
+  "providers/implementations/digests/sha3_prov.c", "providers/implementations/kem/ec_kem.c",
+  "providers/implementations/kem/ecx_kem.c", "providers/implementations/kem/mlx_kem.c",
+  "providers/implementations/kem/rsa_kem.c", "providers/implementations/macs/blake2_mac_impl.c",
+  "providers/implementations/macs/siphash_prov.c", "ssl/s3_lib.c", "ssl/t1_lib.c",
+]
+hash = "sha256:7fb47e9faf6c621abef902bfa97cd786cd3b9fcdc1b8abe5b19206ea3c8bf9f4"
+license = "Apache-2.0 (LICENSE.txt)"
+
+[node-crypto-source]
+title = "Node's source of `crypto`, between its library and OpenSSL"
+read-by = "people"
+latest = { fixed = "the version of the Node above" }
+
+[node-crypto-source.versions."26.15.1"]
+git = "https://github.com/nodejs/node"
+commit = "941629326e97614302fbb7094fc4881da338ca26"
+paths = ["LICENSE", "deps/ncrypto", "src/crypto"]
+hash = "sha256:28d66d87d0832bf31546d010400c3a9230ef3a4ef6f3f1917465b08873d11471"
+license = "MIT, and the licenses of its parts (LICENSE)"
+
+[chromium-media-encryption]
+title = "Chromium's decryption of media: the schemes `cenc` and `cbcs`, WebM's frames, and HLS's segments"
+read-by = "people"
+latest = { fixed = "the version of the Chromium above" }
+
+[chromium-media-encryption.versions."159.0.8154.112".files]
+"LICENSE" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/LICENSE"
+"decrypt_config.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/media/base/decrypt_config.h"
+"encryption_pattern.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/media/base/encryption_pattern.h"
+"subsample_entry.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/media/base/subsample_entry.h"
+"aes_decryptor.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/media/cdm/aes_decryptor.cc"
+"cbcs_decryptor.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/media/cdm/cbcs_decryptor.cc"
+"cenc_decryptor.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/media/cdm/cenc_decryptor.cc"
+"media_segment.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/media/formats/hls/media_segment.cc"
+"webm_crypto_helpers.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/media/formats/webm/webm_crypto_helpers.cc"
+
+[chromium-media-encryption.versions."159.0.8154.112"]
+hash = "sha256:ad0438c1db3189e8fdb7580da80ac133b8311d6b971a8eb164cc8092de72fa92"
+license = "BSD-3-Clause (LICENSE)"
+
+# The certificates that Chromium and Firefox trust, and their conditions on them (spec 063 FR16).
+
+[chromium-root-store]
+title = "Chromium's anchors, with its conditions on them"
+used-by = ["coverage"]
+latest = { fixed = "the version of the Chromium above" }
+
+[chromium-root-store.versions."159.0.8154.112".files]
+"LICENSE" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/LICENSE"
+"root_store.certs" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/net/data/ssl/chrome_root_store/root_store.certs"
+"root_store.textproto" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/net/data/ssl/chrome_root_store/root_store.textproto"
+
+[chromium-root-store.versions."159.0.8154.112"]
+hash = "sha256:123cacb9e7a1d59410240340b5686212ec3e0b54a3da810acceeec52cd0e0183"
+license = "BSD-3-Clause (LICENSE)"
+
+[nss-root-store]
+title = "Firefox's anchors, as its library NSS has them"
+used-by = ["coverage"]
+latest = { fixed = "the version of the Firefox above" }
+
+[nss-root-store.versions."162.0.2".files]
+"certdata.txt" = "https://raw.githubusercontent.com/mozilla-firefox/firefox/FIREFOX_162_0_2_RELEASE/security/nss/lib/ckfw/builtins/certdata.txt"
+"nssckbi.h" = "https://raw.githubusercontent.com/mozilla-firefox/firefox/FIREFOX_162_0_2_RELEASE/security/nss/lib/ckfw/builtins/nssckbi.h"
+
+[nss-root-store.versions."162.0.2"]
+hash = "sha256:e149cfaad527f0c4d68dde52661fda742097cbac75348a10f99631fb106351ed"
+license = "MPL-2.0 (in the files)"
+
+# What the two suites of NIST above have besides, about algorithms of spec 063 (FR6, FR19), and no reader takes yet. A
+# file moves to `acvp` or `cavp` with its reader. Until then `fetch` brings it only by name, for ACVP's here are 244
+# MB.
+
+[acvp-unread]
+title = "NIST's Automated Cryptographic Validation Protocol: the vectors that no command reads yet"
+read-by = "people"
+latest = { head = "https://github.com/usnistgov/ACVP-Server" }
+
+[acvp-unread.versions.2026-12-28]
+git = "https://github.com/usnistgov/ACVP-Server"
+commit = "3adf0837732eab0f801b387692b2db2166687208"
+paths = [
+  "README.md", "gen-val/json-files/ACVP-AES-CBC-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-AES-CBC-CS1-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-AES-CBC-CS2-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-AES-CBC-CS3-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-AES-CCM-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-AES-CFB1-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-AES-CFB128-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-AES-CFB8-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-AES-ECB-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-AES-GCM-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-AES-GCM-SIV-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-AES-KWP-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-AES-OFB-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-AES-XTS-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-AES-XTS-2.0/internalProjection.json",
+  "gen-val/json-files/ACVP-TDES-CBC-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-TDES-CFB1-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-TDES-CFB64-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-TDES-CFB8-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-TDES-ECB-1.0/internalProjection.json",
+  "gen-val/json-files/ACVP-TDES-OFB-1.0/internalProjection.json",
+  "gen-val/json-files/CMAC-AES-1.0/internalProjection.json",
+  "gen-val/json-files/CMAC-TDES-1.0/internalProjection.json",
+  "gen-val/json-files/DSA-KeyGen-1.0/internalProjection.json",
+  "gen-val/json-files/DSA-PQGGen-1.0/internalProjection.json",
+  "gen-val/json-files/DSA-PQGVer-1.0/internalProjection.json",
+  "gen-val/json-files/DSA-SigGen-1.0/internalProjection.json",
+  "gen-val/json-files/DSA-SigVer-1.0/internalProjection.json",
+  "gen-val/json-files/ECDSA-KeyGen-1.0/internalProjection.json",
+  "gen-val/json-files/ECDSA-KeyVer-1.0/internalProjection.json",
+  "gen-val/json-files/ECDSA-SigGen-1.0/internalProjection.json",
+  "gen-val/json-files/ECDSA-SigVer-1.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA-1-1.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA-1-2.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA2-224-1.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA2-224-2.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA2-256-1.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA2-256-2.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA2-384-1.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA2-384-2.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA2-512-1.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA2-512-2.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA2-512-224-1.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA2-512-224-2.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA2-512-256-1.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA2-512-256-2.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA3-224-1.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA3-224-2.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA3-256-1.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA3-256-2.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA3-384-1.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA3-384-2.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA3-512-1.0/internalProjection.json",
+  "gen-val/json-files/HMAC-SHA3-512-2.0/internalProjection.json",
+  "gen-val/json-files/KAS-ECC-SSC-Sp800-56Ar3/internalProjection.json",
+  "gen-val/json-files/KAS-FFC-SSC-Sp800-56Ar3/internalProjection.json",
+  "gen-val/json-files/KAS-IFC-SSC-Sp800-56Br2/internalProjection.json",
+  "gen-val/json-files/KTS-IFC-Sp800-56Br2/internalProjection.json",
+  "gen-val/json-files/RSA-DecryptionPrimitive-Sp800-56Br2/internalProjection.json",
+  "gen-val/json-files/RSA-KeyGen-FIPS186-4/internalProjection.json",
+  "gen-val/json-files/RSA-SigGen-FIPS186-4/internalProjection.json",
+  "gen-val/json-files/RSA-SigVer-FIPS186-2/internalProjection.json",
+  "gen-val/json-files/RSA-SigVer-FIPS186-4/internalProjection.json",
+  "gen-val/json-files/RSA-SignaturePrimitive-2.0/internalProjection.json",
+  "gen-val/json-files/RSA-decryptionPrimitive-1.0/internalProjection.json",
+  "gen-val/json-files/RSA-signaturePrimitive-1.0/internalProjection.json",
+  "gen-val/json-files/SHA2-224-1.0/internalProjection.json",
+  "gen-val/json-files/SHA2-256-1.0/internalProjection.json",
+  "gen-val/json-files/SHA2-384-1.0/internalProjection.json",
+  "gen-val/json-files/SHA2-512-1.0/internalProjection.json",
+  "gen-val/json-files/SHA2-512-224-1.0/internalProjection.json",
+  "gen-val/json-files/SHA2-512-256-1.0/internalProjection.json",
+  "gen-val/json-files/SHA3-224-2.0/internalProjection.json",
+  "gen-val/json-files/SHA3-256-2.0/internalProjection.json",
+  "gen-val/json-files/SHA3-384-2.0/internalProjection.json",
+  "gen-val/json-files/SHA3-512-2.0/internalProjection.json",
+  "gen-val/json-files/SHAKE-128-1.0/internalProjection.json",
+  "gen-val/json-files/SHAKE-128-FIPS202/internalProjection.json",
+  "gen-val/json-files/SHAKE-256-1.0/internalProjection.json",
+  "gen-val/json-files/SHAKE-256-FIPS202/internalProjection.json",
+  "gen-val/json-files/SLH-DSA-keyGen-FIPS205/internalProjection.json",
+  "gen-val/json-files/SLH-DSA-sigGen-FIPS205/internalProjection.json",
+  "gen-val/json-files/SLH-DSA-sigGen-FIPS205-tr1/internalProjection.json",
+  "gen-val/json-files/SLH-DSA-sigVer-FIPS205/internalProjection.json",
+  "gen-val/json-files/SLH-DSA-sigVer-FIPS205-tr1/internalProjection.json",
+  "gen-val/json-files/kdf-components-tls-1.0/internalProjection.json",
+  "gen-val/json-files/safePrimes-keyGen-1.0/internalProjection.json",
+  "gen-val/json-files/safePrimes-keyVer-1.0/internalProjection.json",
+]
+hash = "sha256:cd91e014ce69712ae99557b3d542beda691c3c925a189765421afbaaa75e71aa"
+license = "NIST Software License, and public domain in the United States (README.md)"
+
+[cavp-unread]
+title = "NIST's Cryptographic Algorithm Validation Program: the response files that no command reads yet"
+read-by = "people"
+latest = { fixed = "the files of the system that NIST validated with before ACVP, written from 2009 to 2020" }
+
+[cavp-unread.versions.2026-12-29.archives]
+ccm = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/mac/ccmtestvectors.zip"
+cmac = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/mac/cmactestvectors.zip"
+xts = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/aes/XTSTestVectors.zip"
+tdes-kat = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/des/KAT_TDES.zip"
+tdes-mct = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/des/tdesmct.zip"
+tdes-mmt = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/des/tdesmmt.zip"
+dsa = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/dss/186-3dsatestvectors.zip"
+dsa-186-2 = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/dss/186-2dsatestvectors.zip"
+ecdsa-186-2 = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/dss/186-2ecdsatestvectors.zip"
+ecdsa-of-a-digest = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/components/186-3ecdsasiggencomponenttestvectors.zip"
+rsa-signing-primitive = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/components/RSA2SP1testvectors.zip"
+rsa-decryption-primitive = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/components/RSADPtestvectors.zip"
+tls = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/components/800-135testvectors/tls.zip"
+srtp = "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/components/800-135testvectors/srtp.zip"
+
+[cavp-unread.versions.2026-12-29]
+hash = "sha256:206eb93a778b1be19778dff90a7316280e2eb99061cf74a8f67cf04b5f781de4"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+# The suites that come next (spec 063 FR6, FR19): the cases of certificates and paths; the vectors of HPKE, the same
+# file that RFC 9180 cites; what OpenSSL tests its algorithms with; and the outputs of the authors of BLAKE2 and
+# SipHash.
+
+[x509-limbo]
+title = "x509-limbo, cases of certificate paths"
+used-by = ["conformance crypto/x509"]
+latest = { head = "https://github.com/C2SP/x509-limbo" }
+
+[x509-limbo.versions.2026-12-22]
+git = "https://github.com/C2SP/x509-limbo"
+commit = "815c1fbd1e84768bfb7d4b830f358a3e234a0901"
+paths = ["LICENSE", "limbo-schema.json", "limbo.json"]
+hash = "sha256:8e2bc25144c5540fbdbc71341fbd03a18ead7807e0b8889138fe1febbbe482bb"
+license = "Apache-2.0 (LICENSE)"
+
+[pkits]
+title = "NIST's Public Key Interoperability Test Suite (PKITS), version 1.0.1"
+used-by = ["conformance crypto/x509"]
+latest = { fixed = "the last version, of April 14 2011" }
+
+[pkits.versions.2011-04]
+files = { "PKITS.pdf" = "https://csrc.nist.gov/CSRC/media/Projects/PKI-Testing/documents/PKITS.pdf" }
+archives = { data = "https://csrc.nist.gov/CSRC/media/Projects/PKI-Testing/documents/PKITS_data.zip" }
+hash = "sha256:8b0b803864dcd84f6adfcc14e46c4c53c0d0bf322f1d7258a24a79f71b1ba358"
+license = "Public domain in the United States, as works of the National Institute of Standards and Technology"
+
+[boringssl]
+title = "BoringSSL, as the pinned Chromium has it: its cases of certificates, and the vectors of HPKE"
+used-by = ["conformance crypto/x509", "conformance crypto/examples"]
+latest = { fixed = "the commit that the version of the Chromium above names" }
+
+[boringssl.versions."159.0.8154.112"]
+git = "https://boringssl.googlesource.com/boringssl"
+commit = "7968531b8f882e3ab4c38fac8d8674231f40442e"
+paths = ["LICENSE", "crypto/hpke/test-vectors-pq.json", "crypto/hpke/test-vectors.json", "pki/testdata"]
+hash = "sha256:ad38e02f095c387ce0067b05f5138a2e186d9ccd8f6f716f1ac221f265173c3b"
+license = "Apache-2.0 (LICENSE)"
+
+[openssl-vectors]
+title = "What OpenSSL tests its algorithms with, of the version that the pinned Node has"
+used-by = ["conformance crypto/examples"]
+latest = { fixed = "the version that `process.versions.openssl` of the Node above gives" }
+
+[openssl-vectors.versions."3.5.10"]
+git = "https://github.com/openssl/openssl"
+commit = "938b2b47eb2a7c2d12fd0f23aa14b560249883ca"
+paths = ["LICENSE.txt", "test/recipes/30-test_evp_data"]
+hash = "sha256:ccf08974489b79d72f6efe36dcad1e03fd1ee7c1020a876dd339bac6c06de093"
+license = "Apache-2.0 (LICENSE.txt)"
+
+[blake2-vectors]
+title = "The outputs of BLAKE2 for a text of each length up to 255 bytes, with and without a key, by its authors"
+used-by = ["conformance crypto/examples"]
+latest = { head = "https://github.com/BLAKE2/BLAKE2" }
+
+[blake2-vectors.versions.2023-02-12]
+git = "https://github.com/BLAKE2/BLAKE2"
+commit = "ed1974ea83433eba7b2d95c5dcd9ac33cb847913"
+paths = ["COPYING", "testvectors/blake2-kat.json"]
+hash = "sha256:39a3cb5d84bd752ef1fee94d597d9c306534b9177e6f9fc9b916be438f8f3f22"
+license = "CC0-1.0 (COPYING)"
+
+[siphash-vectors]
+title = "The outputs of SipHash for a text of each length up to 63 bytes, by its authors"
+used-by = ["conformance crypto/examples"]
+latest = { head = "https://github.com/veorq/SipHash" }
+
+[siphash-vectors.versions.2026-03-07]
+git = "https://github.com/veorq/SipHash"
+commit = "32d067603b93b47828700880649198e0bfbbcffa"
+paths = ["LICENSE_CC0", "LICENSE_MIT", "vectors.h"]
+hash = "sha256:c4daa83da491bec9e5f515b2ddc287caf4a9371a744a4166210273d17fb89199"
+license = "CC0-1.0 or MIT (LICENSE_CC0, LICENSE_MIT)"
+
 # W3C's list of web specifications, which `spec-check --inputs` matches the titles of our Scopes against (spec 003
 # FR7): each text's title, short name, address and newest version, as the branch `web-specs@latest` publishes it.
 [browser-specs]
@@ -1683,7 +3587,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x509]
 title = "ITU-T X.509, The Directory: Public-key and attribute certificate frameworks"
-read-by = "people"
+used-by = ["coverage"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.509/en", pattern = "T-REC-X.509-{version}-I\"" }
 
 [x509.versions.201910]
@@ -1693,7 +3597,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x690]
 title = "ITU-T X.690, ASN.1 encoding rules: BER, CER and DER"
-read-by = "people"
+used-by = ["coverage"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.690/en", pattern = "T-REC-X.690-{version}-I\"" }
 
 [x690.versions.202102]
