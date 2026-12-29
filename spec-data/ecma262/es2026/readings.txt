@@ -52,6 +52,7 @@ sec-completion-record-specification-type/definition-5 84bf36849bfba0be machine
 sec-completion-record-specification-type/definition-6 15d1165ce4406568 machine
 sec-completion-record-specification-type/definition-7 ed4e3081a6a3caef machine
 sec-completion-record-specification-type/definition-8 176284ccb47cbca8 machine
+sec-conformance/definition-1 2d0dcca5d99ae8d1 machine
 sec-context-free-grammars/definition-2 7f870faf369c7789 machine
 sec-countleftcapturingparenswithin/definition-1 d2775c05d6871591 machine
 sec-cyclic-module-records/definition-1 9d87e8af2493b5ec machine
@@ -116,6 +117,7 @@ sec-mathematical-operations/definition-5 be0bfde555604e58 machine
 sec-mathematical-operations/definition-6 947a5074267ee598 machine
 sec-mathematical-operations/definition-7 8dd9ee59c2f87325 machine
 sec-memory-model-fundamentals/definition-1 a3332456c7b61661 machine
+sec-memory-model-fundamentals/definition-2 da7dd1666b716026 machine
 sec-memory-model-fundamentals/definition-3 8641d944312f9760 machine
 sec-module-environment-records/definition-1 7d3eeefa84597655 machine
 sec-module-namespace-exotic-objects/definition-1 3ff5e1f77375bd6c machine
@@ -171,6 +173,7 @@ sec-runtime-semantics/definition-1 32b3411289eb07e0 machine
 sec-script-records/definition-1 95facdc66c6b3eee machine
 sec-set-iterator-objects/definition-1 63554bfde1cfc477 machine
 sec-set-records/definition-1 3c979ea83f15270e machine
+sec-sortindexedproperties/definition-2 3654414309d40890 machine
 sec-source-text-module-records/definition-1 394340bafa2b6a84 machine
 sec-source-text-module-records/definition-2 d9bc7dc398117e79 machine
 sec-source-text-module-records/definition-3 fdd024b36b1cbd82 machine
