@@ -1,8 +1,25 @@
 # The sentences outside of lists whose mark a second agent has read: the unit, the number of the words, the mark and the Lean that it
 # named then, and the lane of the reader. `notation read --by <lane> <unit> …` writes it. When the number of a sentence changes, it has
 # to be read again. A sentence of the phrasebook has its words as its name.
+Each__TypedArray__constructor_performs_the_following_steps_when_called: 6d5cf559bb8e7629 machine
+Example_clause_contents. f9fa2cd227659ecb machine
+It_performs_the_following_steps_when_called: 8d2f5b541319b1b6 machine
+The_interpretation_and_use_of_the_arguments_of_this_method_are_the_same_as_for_…_as_defined_in_{x}. 6385fe9a34ca373f machine
+The_normal_return_type_is_Boolean. 4ad1b9b70c96081f machine
+The_semantics_of_{x}_is_extended_as_follows: 351f18726a2bd283 machine
+The_value_of_the_[[Get]]_attribute_is_a_built-in_function_that_requires_no_arguments._It_performs_the_following_steps_when_called: 161535c9bf9c396e machine
+This_function_performs_the_following_steps_when_called: 896520b130fdc1eb machine
+This_method_interprets_a_String_value_as_a_sequence_of_UTF-16_encoded_code_points,_as_described_in_{x}. 863923f155435010 machine
+This_method_is_not_generic._The_*this*_value_must_be_an_object_with_a_[[TypedArrayName]]_internal_slot. d19b2800b7a1ebef machine
+This_method_performs_the_following_steps_when_called: 8b859772be8cc714 machine
+description 988dd3c0e57329b7 machine
+effects adc4b208c6ff4f4e machine
+for 38aad932c1ee5ce8 machine
+has_the_following_additional_properties: 4b79d0cb11b5ad8b machine
+has_the_following_properties: b46b59458ec33e06 machine
 sec-%iterator.prototype%-object/definition-1 ff24023d94c9832f machine
 sec-IsHTMLDDA-internal-slot/definition-1 5e0509e53be5192e machine
+sec-abstract-closure/definition-1 db05e30c0f3cb3cc machine
 sec-abstract-module-records/definition-1 afa0f13f8a0e9b99 machine
 sec-additional-ecmascript-features-for-web-browsers/definition-1 a3f982247d28afd0 machine
 sec-agent-clusters/definition-1 4da68471553fc77d machine
@@ -37,11 +54,14 @@ sec-completion-record-specification-type/definition-7 ed4e3081a6a3caef machine
 sec-completion-record-specification-type/definition-8 176284ccb47cbca8 machine
 sec-context-free-grammars/definition-2 7f870faf369c7789 machine
 sec-countleftcapturingparenswithin/definition-1 d2775c05d6871591 machine
+sec-cyclic-module-records/definition-1 9d87e8af2493b5ec machine
 sec-cyclic-module-records/definition-2 81b115dea09a326d machine
+sec-data-blocks/definition-1 d1f08b375d05e53a machine
 sec-data-blocks/definition-2 ef6df9f8230d6f57 machine
 sec-dataview-with-buffer-witness-records/definition-1 0353a68d89bb26a8 machine
 sec-declarative-environment-records/definition-1 5147eaf2f2afce67 machine
 sec-decodefulllengthbase64chunk/definition-1 e7440dd5a8124798 machine
+sec-directive-prologues-and-the-use-strict-directive/definition-1 38719120b2dc35d3 machine
 sec-directive-prologues-and-the-use-strict-directive/definition-2 8311e77146767ca5 machine
 sec-ecmascript-function-objects/definition-1 c7169312b10b70db machine
 sec-ecmascript-language-types-bigint-type/definition-1 9db05e54a37fc1bf machine
@@ -50,7 +70,7 @@ sec-ecmascript-language-types-number-type/definition-1 0a8745bf861f7466 machine
 sec-ecmascript-language-types-number-type/definition-2 f58f49de34ddbac3 machine
 sec-ecmascript-language-types-string-type/definition-1 d78e4b60c74abe3e machine
 sec-ecmascript-language-types-string-type/definition-2 c873d64ed3b5030e machine
-sec-ecmascript-language-types-string-type/definition-4 f5cd36fbc24f7b84 machine
+sec-ecmascript-language-types-string-type/definition-4 710b57be49046345 machine
 sec-ecmascript-language-types-string-type/definition-5 0d8bc658df466cb0 machine
 sec-ecmascript-language-types-string-type/definition-6 50a846020387211c machine
 sec-ecmascript-language-types-symbol-type/definition-1 3bc35c2ec68596fd machine
@@ -58,10 +78,12 @@ sec-ecmascript-language-types/definition-1 049feefca0db35b0 machine
 sec-environment-records/definition-1 68ac1463c35a4232 machine
 sec-error-handling-and-language-extensions/definition-1 2fc370faaada3ffe machine
 sec-execution-contexts/definition-1 eb03aed95aa2c0a8 machine
+sec-execution-contexts/definition-2 9e9d4190217eea35 machine
 sec-execution-contexts/definition-3 a206f5bc47847c6e machine
 sec-execution-contexts/definition-4 fda2f1ebcdc7de51 machine
 sec-fixed-length-and-growable-sharedarraybuffer-objects/definition-2 0dd2a53281b6d686 machine
 sec-for-in-iterator-objects/definition-1 7441f5412533b336 machine
+sec-function-calls-runtime-semantics-evaluation/definition-1 6982b32d551ae37e machine
 sec-function-environment-records/definition-1 0e7e81b3ce888957 machine
 sec-global-environment-records/definition-1 5cf85c1c9fa3bdbf machine
 sec-global-object/definition-1 445f1eb577bfeff5 machine
@@ -71,6 +93,7 @@ sec-hosts-and-implementations/definition-3 f59a093d5086357c machine
 sec-hosts-and-implementations/definition-5 346c3dbac41c0830 machine
 sec-hosts-and-implementations/definition-6 76a0a8296b9dd5d1 machine
 sec-immutable-prototype-exotic-objects/definition-1 4391a6bdc2bd94da machine
+sec-iterator-helper-objects/definition-1 6820b8e3bb02b417 machine
 sec-iterator-interface/definition-1 23de8059f824b1ea machine
 sec-iterator-records/definition-1 8ec709b80df87bf1 machine
 sec-iteratorresult-interface/definition-1 3e6f693ab2784761 machine
@@ -80,16 +103,20 @@ sec-json-serialization-record/definition-1 9d1addb3b89eb355 machine
 sec-keywords-and-reserved-words/definition-1 faae7d72eff3fce1 machine
 sec-lengthofarraylike/definition-1 f2cc25cd8bb0819c machine
 sec-list-and-record-specification-type/definition-1 c89cec72a1ddc39f machine
-sec-list-and-record-specification-type/definition-2 cb7d53036e61dfe3 machine
+sec-list-and-record-specification-type/definition-2 f178312c4badf94f machine
 sec-list-and-record-specification-type/definition-3 baeb7f34b0d0819a machine
 sec-list-and-record-specification-type/definition-4 0b5b4eb3219545d9 machine
 sec-map-iterator-objects/definition-1 903a9571c2bd4d17 machine
 sec-match-records/definition-1 9cda13507fdcb6ea machine
 sec-mathematical-operations/definition-1 ef6f22447f417501 machine
+sec-mathematical-operations/definition-2 b4c719b8fe51a407 machine
 sec-mathematical-operations/definition-3 3b8593fd7433c7f4 machine
+sec-mathematical-operations/definition-4 13bbe4506ef6927e machine
 sec-mathematical-operations/definition-5 be0bfde555604e58 machine
-sec-mathematical-operations/definition-7 6aa5ac64833d3045 machine
+sec-mathematical-operations/definition-6 947a5074267ee598 machine
+sec-mathematical-operations/definition-7 8dd9ee59c2f87325 machine
 sec-memory-model-fundamentals/definition-1 a3332456c7b61661 machine
+sec-memory-model-fundamentals/definition-3 8641d944312f9760 machine
 sec-module-environment-records/definition-1 7d3eeefa84597655 machine
 sec-module-namespace-exotic-objects/definition-1 3ff5e1f77375bd6c machine
 sec-modulerequest-record/definition-1 112f40b7bd45ccab machine
@@ -98,6 +125,7 @@ sec-modulerequest-record/definition-3 1318a398dee6ba0f machine
 sec-object-environment-records/definition-1 b2c4d19b2314cb58 machine
 sec-object-internal-methods-and-internal-slots/definition-1 257e50bdbbbbeeb2 machine
 sec-object-internal-methods-and-internal-slots/definition-2 0dd15901edb2c1c1 machine
+sec-object-internal-methods-and-internal-slots/definition-3 90b320c4d425ad25 machine
 sec-object-type/definition-1 8c156d83d9274f85 machine
 sec-object-type/definition-2 d94c68b5ab5c5a80 machine
 sec-object-type/definition-3 5356808be5137d6e machine
@@ -156,6 +184,7 @@ sec-symbol.for/definition-1 8e64a8f5dab68af1 machine
 sec-syntactic-grammar/definition-1 6658cc8d783a870e machine
 sec-syntactic-grammar/definition-3 93fd03ff72b6fa20 machine
 sec-syntactic-grammar/definition-4 0c4d1a0c45f17eea machine
+sec-synthetic-module-records/definition-1 40472542ea1a093f machine
 sec-time-values-and-time-range/definition-1 990d6a76cb12e72a machine
 sec-time-values-and-time-range/definition-2 4ac7a21266872749 machine
 sec-time-zone-identifier-record/definition-1 81e440c2954d9897 machine
@@ -165,3 +194,7 @@ sec-typedarray-exotic-objects/definition-1 cd72c854f0f3595e machine
 sec-typedarray-with-buffer-witness-records/definition-1 f5f7b41edeec0dfa machine
 sec-waiter-record/definition-1 3473a0144a72cafc machine
 sec-waiterlist-records/definition-1 16fbfbd4eae96f6b machine
+sec-waiterlist-records/definition-2 26e600185ad30316 machine
+skip_global_checks cbbd739b55f7a40b machine
+skip_return_checks 2228ab3df629755f machine
+user-code f8e0c5d318e07dad machine
