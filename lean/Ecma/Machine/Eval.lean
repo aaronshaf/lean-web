@@ -906,7 +906,7 @@ def earlyByLoop (P : Program) (tree : Ref) (ns : List ParseNode) : List (Value M
 
 /-- The early error rules of a parsed text. -/
 def earlyErrorsOf (P : Program) : Res M (Value M) → Res M (Value M)
-  | .ok (.node tree n) σ => .ok (.rest (earlyErrorClosures P tree (n.earlyErrorNodes []))) σ
+  | .ok (.node tree n) σ => .ok (.rest (earlyErrorClosures P tree (n.earlyErrorNodes false []))) σ
   | .ok _ σ => .fail (.stuck n%"not a Parse Node") σ
   | .fail why σ => .fail why σ
 

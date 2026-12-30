@@ -303,7 +303,7 @@ sec-empty/prose-1 f94e5309a37b75c7 parser
 sec-encode/prose-2 d24e290f9fb41995 machine
 sec-encodeforregexpescape/prose-2 d1c543f9ad63256b machine
 sec-environment-records/definition-1 68ac1463c35a4232 machine
-sec-error-handling-and-language-extensions/definition-1 2fc370faaada3ffe machine
+sec-error-handling-and-language-extensions/definition-1 bc7cf159adc25803 machine
 sec-evaluation-order/prose-1 07fce444e61db6d6 machine
 sec-evaluation-order/prose-2 fece0bd6916cf0e2 machine
 sec-evaluation-order/prose-3 6e451e9d56dfc8a2 machine
@@ -405,7 +405,7 @@ sec-hourfromtime/prose-2 a86f1c39460be422 machine
 sec-identity/definition-1 af6d04fef6119501 machine
 sec-identity/prose-1 2d40533707bfaf10 machine
 sec-identity/prose-2 521b1207fa957b0f machine
-sec-identity/prose-3 e919578727b005b0 machine
+sec-identity/prose-3 33735e6ffa61cad1 machine
 sec-identity/prose-4 3563e639784383aa machine
 sec-immutable-prototype-exotic-objects/definition-1 4391a6bdc2bd94da machine
 sec-implicit-normal-completion/prose-1 579ed48fb3445b9d machine
@@ -874,7 +874,7 @@ sec-source-text/definition-1 5c8079b8976d383d machine
 sec-speciesconstructor/requirement-1 af0ef0a7df4543eb machine
 sec-standard-object/prose-1 4b2e50ae3bd2e3fb machine
 sec-static-semantic-rules/definition-1 f16906a260859da4 machine
-sec-static-semantic-rules/definition-2 dccc30de544ab1b0 machine
+sec-static-semantic-rules/definition-2 d1f5ad67b9e101e7 machine
 sec-static-semantic-rules/prose-1 f6f0cfa7a23a5a4e machine
 sec-static-semantics-sv/prose-2 782ee0a47bccd5f9 machine
 sec-static-semantics-sv/table-1/cell-1-3 b7e52ead4486e30d machine

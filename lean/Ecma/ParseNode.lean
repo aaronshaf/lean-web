@@ -263,21 +263,40 @@ def isDeleteErrorAt : Nat → List ParseNode → Bool
   | i + 1, _ :: ks => isDeleteErrorAt i ks
 end
 
+/-- Whether the children of two nodes are the same nodes. A node has the children of the one that it covers when their productions have the same
+right-hand side: `( Expression )` is that of a |CoverParenthesizedExpressionAndArrowParameterList| and of a |ParenthesizedExpression|. -/
+def sameNodes : List ParseNode → List ParseNode → Bool
+  | [], [] => true
+  | a :: as, b :: bs => match Nat.beq a.id b.id with
+    | true => sameNodes as bs
+    | false => false
+  | _, _ => false
+
+/-- The alternatives whose early error rules "are *not* applied" to what a text was first parsed as (§13.2.5.1): an |ObjectLiteral| with `a = 1` in
+it, or with two entries for *"__proto__"*, can still be a pattern. -/
+def exceptAtFirst (alt : Name) : Bool :=
+  Nat.beq alt n%"PropertyDefinition.2" || Nat.beq alt n%"ObjectLiteral.2" || Nat.beq alt n%"ObjectLiteral.3"
+
 mutual
-/-- The nodes whose early error rules apply when a tree is the result of a parse, in document order: a
-node, then its covers if it has any and otherwise its children. "All Early Error rules for |N| and its
-derived productions also apply to the |N| that is covered by" a cover grammar's node (§5.1.4), and
-the rules of what it was first parsed as do not. -/
-def earlyErrorNodes : ParseNode → (rest : List ParseNode) → List ParseNode
+/-- The nodes whose early error rules have to be asked when a tree is the result of a parse: "all of the early error rules of the productions
+used to parse" the text (§5.2.4). A node of a cover grammar was parsed twice, and "All Early Error rules for _N_ and its derived productions also
+apply to the _N_ that is covered by _P_" (§5.1.4), beside those of what _P_ was first parsed as. `first` says that the tree is inside of such a
+first parse; what is an |ObjectLiteral| in the last parse too has all of its rules there. A node that both parses have is there once. -/
+def earlyErrorNodes (first : Bool) : ParseNode → (rest : List ParseNode) → List ParseNode
   | node i a p s x y ks cs, rest =>
-    node i a p s x y ks cs :: match cs with
-      | [] => earlyErrorNodesList ks rest
-      | c :: cs => earlyErrorNodes c (earlyErrorNodesList cs rest)
+    let below := match cs with
+      | [] => earlyErrorNodesList first ks rest
+      | c :: cs => match sameNodes ks c.kids with
+        | true => earlyErrorNodes first c (earlyErrorNodesList first cs rest)
+        | false => earlyErrorNodesList true ks (earlyErrorNodes first c (earlyErrorNodesList first cs rest))
+    match first && exceptAtFirst a with
+    | true => below
+    | false => node i a p s x y ks cs :: below
   | _, rest => rest
 /-- `earlyErrorNodes` for a list of trees. -/
-def earlyErrorNodesList : List ParseNode → (rest : List ParseNode) → List ParseNode
+def earlyErrorNodesList (first : Bool) : List ParseNode → (rest : List ParseNode) → List ParseNode
   | [], rest => rest
-  | k :: ks, rest => earlyErrorNodes k (earlyErrorNodesList ks rest)
+  | k :: ks, rest => earlyErrorNodes first k (earlyErrorNodesList first ks rest)
 end
 
 end ParseNode
