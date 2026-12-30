@@ -24,6 +24,8 @@ corrections = ["rfc-errata", "rfc-errata-later"]
 "CC-BY-4.0; BSD-3-Clause for portions in source code" = "yes: the WHATWG's"
 "Ecma International text and software policies (LICENSE.md)" = "yes: ECMA-262"
 "Ecma International's, which permits implementing it (the notice in the published standard)" = "yes: ECMA-404"
+# Every RFC, by decision (Dec 29 2026, and again on Dec 30 for this): also the newer ones whose notice has the paragraph on material from before
+# November 10, 2008, which an Internet-Draft must not have.
 "BCP 78's, which permits copying it and implementing it (\"Full Copyright Statement\")" = "yes: the RFCs of the IETF; an Internet-Draft has a line of its own below"
 "IETF Trust's Legal Provisions (its section \"Copyright Notice\")" = "yes: the RFCs of the IETF; an Internet-Draft has a line of its own below"
 "IETF Trust's Legal Provisions, with Revised BSD for code (its section \"Copyright Notice\")" = "yes: the RFCs of the IETF; an Internet-Draft has a line of its own below"
@@ -62,7 +64,7 @@ corrections = ["rfc-errata", "rfc-errata-later"]
 "the ITU's, which gives it out free of charge and keeps its rights" = "no: the ITU's Recommendations"
 "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")" = "no: ISO's texts"
 "the Khronos Group's: free to implement from, not to redistribute" = "no: Khronos's specifications"
-"MIT (LICENSE.txt; the README says \"This repository is licensed under the MIT license\"); the page itself says only \"Copyright © 2015 Khronos Group\"" = "no: WebGL, one of Khronos's specifications, until somebody decides whether the license of its repository is enough"
+"MIT (LICENSE.txt; the README says \"This repository is licensed under the MIT license\"); the page itself says only \"Copyright © 2015 Khronos Group\"" = "no: Khronos's specifications, WebGL's among them (decided on Dec 30 2026, for its page has only Khronos's notice)"
 "Ecma International's text and software licenses (\"Copyright & Software License\")" = "no: the proposal of Temporal"
 "the ICC's, which gives it out free of charge and keeps all rights" = "no: the ICC's profile format of 2022"
 "Google's, as the text says" = "no: VP9"
