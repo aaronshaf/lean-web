@@ -484,7 +484,7 @@ mod tests {
         let repo = Repo::find().unwrap();
         let inputs =
             |names: &[&str]| inputs_of(&repo, &names.iter().map(|name| name.to_string()).collect::<Vec<_>>());
-        assert_eq!(inputs(&["Compression"]).unwrap(), set(&["rfc7932", "rfc8878"]));
+        assert_eq!(inputs(&["Unicode"]).unwrap(), set(&["unicode"]));
         assert_eq!(inputs(&["Crypto"]).unwrap(), set(&[]));
         assert_eq!(inputs(&["Run"]).unwrap(), set(&["ecma404", "unicode"]));
         assert!(inputs(&["Nothing"]).is_err());
