@@ -1770,17 +1770,31 @@ fn title_of(heading: &Element) -> String {
     prose_of(heading.children.iter().filter(|node| !is_number(node))).to_string()
 }
 
-/// What a heading is called: its id, which can be on the element around it, or the name that `name_headings` gave it.
+/// What a heading is called: its id, which can be on the element around it, or the name that `name_headings` gave it. An id that is a whole phrase gives way to that name.
 fn id_of_heading(heading: &Element, around: &Element) -> String {
-    let id = own_ids(heading).into_iter().chain(own_ids(around)).next();
+    let id = own_ids(heading)
+        .into_iter()
+        .chain(own_ids(around))
+        .next()
+        .filter(|_| heading.attribute(FOR_A_PHRASE).is_empty());
     id.unwrap_or_else(|| heading.attribute(NAME).to_string())
 }
 
 /// The attribute with the name of a heading without an id.
 const NAME: &str = "#name";
 
+/// The attribute of a heading whose id is a whole phrase, in a text whose headings are called by their anchors.
+const FOR_A_PHRASE: &str = "#phrase";
+
+/// Whether an id is so many words of a text that `cargo xtask words` would take it for a sentence of it: six.
+fn is_a_phrase(id: &str) -> bool {
+    id.split(['-', '_']).filter(|word| !word.is_empty()).count() >= 6
+}
+
 /// Name the headings that have no id: by the number that they begin with. In a text that numbers them so, one without a number is called by its place among all
-/// headings, because the words of some such texts may not be in the repository; in any other, by its words.
+/// headings, because the words of some such texts may not be in the repository; in any other, by its words. Where only a few have a number, as in UTS #35, a
+/// heading is called by its anchor, `<a name=Hats>`, which is how others name it, and by its number or its place when it has none; one with an id is, too, when
+/// that is a whole phrase.
 fn name_headings(root: &mut Element) {
     fn go(element: &mut Element, name: &mut impl FnMut(&mut Element)) {
         for node in &mut element.children {
@@ -1788,21 +1802,43 @@ fn name_headings(root: &mut Element) {
             if is_heading(child) { name(child) } else { go(child, name) }
         }
     }
-    let mut has_numbers = false;
+    let (mut all, mut with_number) = (0, 0);
     go(root, &mut |heading| {
-        has_numbers |= heading.attribute("id").is_empty() && number_in_words(&title_of(heading)).is_some();
+        if heading.attribute("id").is_empty() {
+            all += 1;
+            with_number += usize::from(number_in_words(&title_of(heading)).is_some());
+        }
     });
+    let has_numbers = with_number > 0;
+    let are_few = has_numbers && with_number * 10 < all;
     let mut seen = 0;
     go(root, &mut |heading| {
         seen += 1;
         let title = title_of(heading);
-        let name = match number_in_words(&title) {
-            Some(number) => number,
-            None if has_numbers => format!("heading-{seen}"),
-            None => title.to_lowercase().replace(' ', "-"),
+        let name = match (anchor_in(heading).filter(|_| are_few), number_in_words(&title)) {
+            (Some(anchor), _) => anchor,
+            (None, Some(number)) => number,
+            (None, None) if has_numbers => format!("heading-{seen}"),
+            (None, None) => title.to_lowercase().replace(' ', "-"),
         };
         heading.attributes.push((NAME.to_string(), name));
+        if are_few && is_a_phrase(heading.attribute("id")) {
+            heading.attributes.push((FOR_A_PHRASE.to_string(), "true".to_string()));
+        }
     });
+}
+
+/// The last anchor of the old kind in an element: one that was there before stands in front of the one with the words.
+fn anchor_in(element: &Element) -> Option<String> {
+    let children = element.children.iter().rev().filter_map(|node| match node {
+        Node::Element(child) => Some(child),
+        Node::Text(_) => None,
+    });
+    let own = |child: &Element| {
+        let name = child.attribute("name");
+        (child.name == "a" && !name.is_empty()).then(|| name.to_string())
+    };
+    children.into_iter().find_map(|child| own(child).or_else(|| anchor_in(child)))
 }
 
 /// The number that the words of a heading begin with: `1.1.1` of “1.1.1 Hats”, `a.1` of “A.1 Hats” and `appendix-a` of “Appendix A: Hats”.
@@ -2214,8 +2250,17 @@ impl Standard {
             // Words that are in no paragraph are one together: “The result of a _readable_ ⟦piped to⟧ a _writable_, given …” is about what it
             // defines first.
             let mut loose: Vec<Vec<String>> = Vec::new();
+            let mut captions = Vec::new();
             for node in before {
                 let Node::Element(e) = node else { continue };
+                if e.name == "table" {
+                    captions.extend(e.children.iter().filter_map(|node| match node {
+                        Node::Element(caption) if caption.name == "caption" => {
+                            own_ids(caption).into_iter().next()
+                        }
+                        _ => None,
+                    }));
+                }
                 if !is_block(e) && !is_heading(e) {
                     loose.push(ids_in(e));
                     continue;
@@ -2235,8 +2280,9 @@ impl Standard {
             // `<dt><dfn id="dom-x-y">y()</dfn></dt> <dd>… <ol>`: the first list is about what the term before it defines, the next ones have
             // an introduction of their own.
             let defined = std::mem::take(&mut found.defined).filter(|(id, _)| !found.ids.contains(id));
-            // Bikeshed gives each link an id: `ref-for-realm①`, `d4417e3331`. It says where the link is, not what the list is about.
-            names.retain(|id| !id.starts_with("ref-for-") && !is_of_a_link(id));
+            // Bikeshed gives each link an id: `ref-for-realm①`, `d4417e3331`. It says where the link is, not what the list is about. The id of a caption is that of
+            // its table.
+            names.retain(|id| !id.starts_with("ref-for-") && !is_of_a_link(id) && !captions.contains(id));
             // An id that is on another paragraph can reach it with a number of paragraphs.
             let more =
                 names.iter().flat_map(|id| (1..=3).map(move |n| format!("{id}+{n}"))).collect::<Vec<_>>();
@@ -3021,7 +3067,9 @@ fn is_about_the_text(title: &str) -> Option<&'static str> {
         "bibliography",
         "terms index",
         "table of contents",
+        "contents",
     ]) || starts(&[
+        "contents of part ",
         "normative references",
         "informative references",
         "non-normative references",
@@ -3388,6 +3436,20 @@ mod tests {
         assert_eq!(page.numbers()["1.1.1"], "1.1.1");
         let without = Standard::parse("<h2>A hat</h2><p>It has one.</p>").expect("a page");
         assert_eq!(without.others()[0].heading, "a-hat");
+        // Where a number is the exception, the anchors are the names, the last one of a heading. An id is a name but for one that is a whole phrase.
+        let many: String = (0..12)
+            .map(|n| format!("<h2><a name=Hat_{n}></a><a name=Cap_{n} href=x>Cap</a></h2><p>It has one.</p>"))
+            .collect();
+        let text = format!(
+            "{many}<h2>1. Lids</h2><p>It has one.</p><h2>Boxes</h2><p>It has one.</p><h2 id=a-hat><a name=Hat>Hats</a></h2><p>It has one.</p>\
+             <h2 id=a-hat-that-is-worn-in-the-rain><a name=Rain_Hat>Hats</a></h2><p>It has one.</p>"
+        );
+        let page = Standard::parse(&text).expect("a page");
+        let called: Vec<String> = page.others().iter().map(|other| other.heading.clone()).collect();
+        assert_eq!(
+            (called[0].as_str(), &called[11..]),
+            ("Cap_0", &["Cap_11", "1", "heading-14", "a-hat", "Rain_Hat"].map(str::to_string)[..])
+        );
     }
 
     /// spec 004 FR25: the symbols of a grammar are words of the sentence that they stand in, as Web IDL has them, and do not end it.

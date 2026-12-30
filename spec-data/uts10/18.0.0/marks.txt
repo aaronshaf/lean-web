@@ -1,5 +1,7 @@
 # What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
 # (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+6.4/1/intro head
+  #3387d05053c5ce8f
 6.4/1/item-1 Unicode.CollationTest.exceptional_groups
   #ea4dcb43826df94b
 6.4/1/item-2 Unicode.CollationTest.exceptional_groups
@@ -12,6 +14,8 @@
   #f3718d59a6b70c47
 6.4/1/item-6 Unicode.CollationTest.exceptional_groups
   #d0cc4e62c88e1a69
+7/1/intro head
+  #5c5da309c855f477
 7/1/item-1 Unicode.Collation.ElementTable.elements
   #aea80909291d53c4
 7/1/item-2 Unicode.Collation.ElementTable.elements
@@ -20,6 +24,8 @@
   #4d658f18ea542ed4
 7/1/item-4 Unicode.Collation.Collator.compare
   #fa2c4d864088cdd3
+8/1/intro Unicode.Collation.ElementTable.tailored, Unicode.Collation.Settings
+  #a071717365953c59
 8/1/item-1 Unicode.Collation.ElementTable.tailored
   #4c158d62bea1fb80
 8/1/item-2 Unicode.Collation.ElementTable.tailored, Unicode.CollationTest.removed_contractions
@@ -32,6 +38,8 @@
   #fd31ea620c881c68
 8/1/item-6 out it says what others may consider
   #ec99d4f2205b01e8
+9.5/1/intro out it says what others may consider
+  #b3565ee50bdf7105
 9.5/1/item-1 out it says what others may consider
   #3b5e2bb25a6a8104
 9.5/1/item-2 out it says what others may consider
@@ -40,6 +48,8 @@
   #ef3c9e1117a78748
 9.5/1/item-4 out it says what others may consider
   #987d4c4c4118b939
+9.9/1/intro head
+  #f1588e6c2fbfe074
 9.9/1/item-1 Unicode.Collation.ElementTable.clustersFrom
   #b759807973aa054f
 9.9/1/item-2 Unicode.Collation.ElementTable.clustersFrom
@@ -56,18 +66,24 @@
   #eb2e4c34851ee700
 9.9/1/item-8 Unicode.Collation.ElementTable.clustersFrom
   #36e1c3eca21a6c66
+10.1.6/1/intro out it says what others may consider
+  #915427ce8e482c1d
 10.1.6/1/item-1 out it says what others may consider
   #53cc3f9c92717bf2
 10.1.6/1/item-2 out it says what others may consider
   #dd66a23ce8cd8569
 10.1.6/1/item-3 out it says what others may consider
   #0ffdac3d962a4d4d
+10.1.6/2/intro out it says what others may consider
+  #798534fe830bc5c3
 10.1.6/2/item-1 out it says what others may consider
   #128446ff03ec0ce1
 10.1.6/2/item-2 out it says what others may consider
   #485de6ac8f6d6aea
 10.1.6/2/item-3 out it says what others may consider
   #41ca2d1d574cb224
+10.1.6/3/intro out it says what others may consider
+  #0616ace8d7f31cc9
 10.1.6/3/item-1 out it says what others may consider
   #46ee2cab7ae59ad1
 10.1.6/3/item-2 out it says what others may consider
@@ -78,6 +94,8 @@
   #090f3ab3b04a97c5
 10.1.6/3/item-5 out it says what others may consider
   #774df966cf70b1b1
+11/1/intro head
+  #1f653412c63222eb
 11/1/item-1 Unicode.Collation.isMatch
   #dc15fa04478a3809
 11/1/item-2 Unicode.Collation.allMatches, Unicode.CollationTest.ends_of_a_match
@@ -90,6 +108,8 @@
   #7a051cb785e511ca
 11/1/item-6 Unicode.Collation.IsCanonicalMatch, Unicode.Collation.Boundary
   #639107b0ba8c6c5c
+11/2/intro head
+  #6bbe138e6c47d0ec
 11/2/item-1 Unicode.Collation.isMinimalMatch, Unicode.Collation.matchesOf
   #43f0c7a000abaae8
 11/2/item-2 Unicode.Collation.minimalPattern
@@ -104,6 +124,8 @@
   #8778902591422179
 11/2/item-7 Unicode.Collation.medialMatch
   #69ed72dd206b656c
+11/3/intro head
+  #50e009de1b4afefa
 11/3/item-1 Unicode.CollationTest.exceptions_from_folding
   #6c14b76af1b5d092
 11/3/item-2 Unicode.CollationTest.exceptions_from_folding
@@ -112,12 +134,16 @@
   #a514a8bc2dea6bc1
 11/3/item-4 issue uts10-slips; Unicode.CollationTest.exceptions_from_folding
   #4bb8431551f1f548
+11.2.1/1/intro out it says what others may consider
+  #b086cc3f11c04ad3
 11.2.1/1/item-1 out it says what others may consider
   #74a9f3beada19a21
 11.2.1/1/item-2 out it says what others may consider
   #85f79bccd0fbc1bd
 11.2.1/1/item-3 out it says what others may consider
   #0befd8f2c3948258
+heading-104/1/intro reader
+  #bca6933a90d559c4
 heading-104/1/item-1 reader
   #07cfd94c9c70a4f7
 heading-104/1/item-2 reader

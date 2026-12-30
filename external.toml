@@ -878,6 +878,44 @@ files = { "spec.html" = "https://www.unicode.org/reports/tr10/tr10-55.html" }
 hash = "sha256:7f5351f3eafe3d539cba6d6e50b36b7369d2f631172f1af259cbfeeb8800bece"
 license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
 
+[uts35]
+title = "UTS #35, Unicode Locale Data Markup Language"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr35/", pattern = "<td>CLDR Version</td><td>{version}</td>" }
+
+[uts35.without]
+"tr35.html" = "its first page, which is `spec.html` here"
+"tr35-acknowledgments.html" = "whom its authors thank"
+"tr35-keyboards.html" = "Part 7, how keyboards are described: ECMA-402 has none (spec 017)"
+"tr35-messageFormat.html" = "Part 9, MessageFormat, which ECMA-402 does not have (spec 017)"
+"tr35-modifications.html" = "what has changed since the version before"
+"tr35-personNames.html" = "Part 8, how names of persons are written: ECMA-402 formats none (spec 017)"
+
+# Of Node 26.15.1, by ICU 78.3 and CLDR 48.2.
+[uts35.versions."48"]
+hash = "sha256:749cbd92e45dcc6aa588f279e2c4942540a2c5578e87ff3610ec07c3ceae41ae"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uts35.versions."48".files]
+"spec.html" = "https://www.unicode.org/reports/tr35/tr35-76/tr35.html"
+"tr35-general.html" = "https://www.unicode.org/reports/tr35/tr35-76/tr35-general.html"
+"tr35-numbers.html" = "https://www.unicode.org/reports/tr35/tr35-76/tr35-numbers.html"
+"tr35-dates.html" = "https://www.unicode.org/reports/tr35/tr35-76/tr35-dates.html"
+"tr35-collation.html" = "https://www.unicode.org/reports/tr35/tr35-76/tr35-collation.html"
+"tr35-info.html" = "https://www.unicode.org/reports/tr35/tr35-76/tr35-info.html"
+
+[uts35.versions."49"]
+hash = "sha256:c7dd75e0ec89b4aef0372828b983eba74c0b686db2ff77b3a0d4a9673ab188d3"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uts35.versions."49".files]
+"spec.html" = "https://www.unicode.org/reports/tr35/tr35-79/tr35.html"
+"tr35-general.html" = "https://www.unicode.org/reports/tr35/tr35-79/tr35-general.html"
+"tr35-numbers.html" = "https://www.unicode.org/reports/tr35/tr35-79/tr35-numbers.html"
+"tr35-dates.html" = "https://www.unicode.org/reports/tr35/tr35-79/tr35-dates.html"
+"tr35-collation.html" = "https://www.unicode.org/reports/tr35/tr35-79/tr35-collation.html"
+"tr35-info.html" = "https://www.unicode.org/reports/tr35/tr35-79/tr35-info.html"
+
 [uax11]
 title = "UAX #11, East Asian Width"
 used-by = ["coverage"]

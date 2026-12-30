@@ -3556,16 +3556,19 @@ mod tests {
         }
     }
 
-    /// spec 004 FR25, spec 020 FR1: a list that a phrasebook says has no steps is no algorithm, and its items count as sentences do.
+    /// spec 004 FR25, spec 020 FR1: a list that a phrasebook says has no steps is no algorithm, and its items count as sentences do, with the paragraph
+    /// that introduces it.
     #[test]
     fn a_list_without_steps_is_said_to_be_one() {
-        let page = "<h2 id=s>Modes</h2><ol><li>Return an element. An encoder must do so.<li>Append it, or be detached.</ol>";
+        let page = "<h2 id=s>Modes</h2><ol><li>Return an element. An encoder must do so.<li>Append it, or be detached.</ol>\
+            <p>Two more must be there:<ol><li>Return one.</ol><h2 id=t>Hats</h2><p>Two more must be there:<ol><li>Return two.</ol>";
         let mut web = Web {
             name: "a".to_string(),
             version: "1".to_string(),
             title: String::new(),
             data: PathBuf::new(),
-            book: Phrasebook::parse("[definitions]\ns: no steps\n").expect("it reads"),
+            book: Phrasebook::parse("[definitions]\ns: no steps\ns/2: no steps\nt: no steps\n")
+                .expect("it reads"),
             standard: Some(Standard::parse(page).expect("the page reads")),
         };
         let listed = web.standard().expect("there").lists()[0].clone();
@@ -3574,7 +3577,16 @@ mod tests {
         let units = outside::items_without_steps(&web, page);
         let items: Vec<(&str, &str)> =
             units.iter().map(|(unit, _)| (unit.unit.as_str(), unit.kind)).collect();
-        assert_eq!(items, [("s/item-1", "requirement"), ("s/item-2", "prose")]);
+        assert_eq!(
+            items,
+            [
+                ("s/item-1", "requirement"),
+                ("s/item-2", "prose"),
+                ("s/2/intro", "requirement"),
+                ("s/2/item-1", "prose"),
+                ("t/item-1", "prose")
+            ]
+        );
         web.book = Phrasebook::default();
         assert!(!web.has_no_steps(&listed));
         assert!(outside::items_without_steps(&web, web.standard().expect("there")).is_empty());

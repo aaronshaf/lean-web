@@ -194,18 +194,25 @@ fn says(meaning: &Meaning) -> String {
     }
 }
 
-/// The items of the lists that have no steps, which ask for something as other sentences do: “PNG editors shall terminate on …”.
+/// The items of the lists that have no steps, which ask for something as other sentences do: “PNG editors shall terminate on …”. In front of them is what
+/// introduces the list, `hats/1/intro`: it can ask for something too, and is in no other unit.
 pub fn items_without_steps(web: &Web, page: &Standard) -> Vec<(Unit, Text)> {
     let mut out = Vec::new();
+    let mut introduced = BTreeSet::new();
     for listed in page.lists().iter().filter(|listed| web.has_no_steps(listed) && listed.aside.is_none()) {
         let mut items = Vec::new();
         texts_of(&listed.algorithm.steps, &mut items);
-        for (i, item) in items.into_iter().enumerate() {
+        // A list right under a heading has that one's words for its own, and several lists can come after one paragraph.
+        let intro = &listed.algorithm.intro;
+        let has_its_own = **intro != *listed.title && introduced.insert(intro.to_string());
+        let intro = has_its_own.then(|| ("intro".to_string(), intro.clone()));
+        let items = items.into_iter().enumerate().map(|(i, item)| (format!("item-{}", i + 1), item));
+        for (name, item) in intro.into_iter().chain(items) {
             let asks = sentences(&item).iter().any(|sentence| coverage::asks(sentence));
             let (kind, waits) = if asks { ("requirement", SENTENCE) } else { ("prose", PROSE) };
             let unit = Unit {
                 text: web.name.clone(),
-                unit: format!("{}/item-{}", listed.id, i + 1),
+                unit: format!("{}/{name}", listed.id),
                 kind,
                 waits: BTreeSet::from([waits.to_string()]),
                 uses: BTreeSet::new(),
@@ -906,19 +913,41 @@ fn is_asked(unit: &str, names: &[&str]) -> bool {
 /// `web mark <text> <file>`: marks as `marks.txt` has them, a unit with its mark and some of its first words in the next line, or `#` and the
 /// number of all of them. One of the two has to be there, because the number of a unit is only its place. `-` in the place of the mark takes
 /// one away. A text of which `marks.txt` has numbers is one whose words may not be here, so it gets no words, whatever the file has.
+///
+/// Many units have one mark, and most of these stand behind each other: `= <mark>` in a line, and under it, with two spaces in front, their names as
+/// `web units` prints them today, `hats/prose-1..4` for the four of that kind from 1 on. Whoever writes such a list has just read the words there.
 pub fn mark(outside: &Outside, web: &Web, lines: &str) -> Result<()> {
     let units = outside.units(web)?;
     let mut all = marks_of(web)?;
     let has_numbers = all.values().any(|(_, words)| words.starts_with('#'));
     let mut count = 0;
-    let mut lines = lines.lines().filter(|line| !line.trim().is_empty() && !line.starts_with('#'));
+    let read_of = |unit: &str| {
+        let read = units.iter().find(|read| read.unit.unit == unit);
+        let read = read.with_context(|| format!("{} has no unit `{unit}`", web.name))?;
+        ensure!(read.unit.kind != "algorithm", "{unit} is a list of steps, which has an entry");
+        Ok(read)
+    };
+    let mut lines = lines.lines().filter(|line| !line.trim().is_empty() && !line.starts_with('#')).peekable();
     while let Some(line) = lines.next() {
+        if let Some(mark) = line.strip_prefix("= ") {
+            marks(mark)?;
+            while let Some(line) = lines.next_if(|line| line.starts_with("  ")) {
+                for name in line.split_whitespace() {
+                    for unit in one_after_the_other(name)? {
+                        let shown = number_in_their_place(&read_of(&unit)?.unit.says);
+                        ensure!(
+                            all.insert(unit.clone(), (mark.to_string(), shown)).is_none(),
+                            "{unit} has a mark already"
+                        );
+                        count += 1;
+                    }
+                }
+            }
+            continue;
+        }
         let (unit, mark) =
             line.split_once(' ').with_context(|| format!("not a unit with its mark: {line}"))?;
-        let read = units
-            .iter()
-            .find(|read| read.unit.unit == unit)
-            .with_context(|| format!("{} has no unit `{unit}`", web.name))?;
+        let read = read_of(unit)?;
         let words = lines
             .next()
             .and_then(|line| line.strip_prefix("  "))
@@ -929,7 +958,6 @@ pub fn mark(outside: &Outside, web: &Web, lines: &str) -> Result<()> {
             beginning(&read.unit.says),
             number_in_their_place(&read.unit.says)
         );
-        ensure!(read.unit.kind != "algorithm", "{unit} is a list of steps, which has an entry");
         if mark == "-" {
             all.remove(unit);
         } else {
@@ -951,6 +979,19 @@ pub fn mark(outside: &Outside, web: &Web, lines: &str) -> Result<()> {
     }
     println!("{}: {count} marks", web.name);
     Ok(())
+}
+
+/// The names that a list of units has at one place: `hats/prose-1..4` is four, and any other is one.
+fn one_after_the_other(name: &str) -> Result<Vec<String>> {
+    let Some((first, last)) = name.split_once("..") else { return Ok(vec![name.to_string()]) };
+    let range = || {
+        let (start, first) = first.rsplit_once('-')?;
+        Some((start, first.parse::<usize>().ok()?..=last.parse::<usize>().ok()?))
+    };
+    let (start, numbers) = range()
+        .filter(|(_, numbers)| !numbers.is_empty())
+        .with_context(|| format!("`{name}` is no range of units"))?;
+    Ok(numbers.map(|number| format!("{start}-{number}")).collect())
 }
 
 /// `web agree <lane> <text> [<unit> …]`: the lane has read these units, or all that wait for it, and what they are read as. An algorithm that waits for its
@@ -1279,6 +1320,22 @@ mod tests {
             project.with(&moved, |outside, web| outside.units(web)).is_err(),
             "the mark is about other words"
         );
+        // Units with one mark are in one list, those that stand behind each other as a range; a unit without words in the file gets its number.
+        let many = Project::new("many-marks");
+        let mark = |lines: &str| many.with(PAGE, |outside, web| super::mark(outside, web, lines));
+        mark("= reader\n  nodes/requirement-1 nodes/prose-2..2\n").expect("they are there");
+        assert!(many.read("a/marks.txt").ends_with(&format!(
+            "nodes/requirement-1 reader\n  {number}\nnodes/prose-2 reader\n  {other}\n"
+        )));
+        for (wrong, why) in [
+            ("= reader\n  nodes/prose-2\n", "it has one"),
+            ("= reader\n  nodes/prose-2..9\n", "there is no such unit"),
+            ("= reader\n  nodes/prose-2..1\n", "it is no range"),
+            ("= Web.lose\n  root\n", "no Lean is called so"),
+            ("= reader\n  top\n", "it has an entry"),
+        ] {
+            assert!(mark(wrong).is_err(), "{why}");
+        }
         // A mark for the wrong section of the open points.
         project.write(
             "docs/open-points.md",

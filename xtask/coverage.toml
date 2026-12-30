@@ -50,7 +50,7 @@
     "wasm-wide-arithmetic/proposals/wide-arithmetic",
     "wasm-wide-arithmetic/specification/wasm-latest",
 ]
-"Intl" = ["ecma402", "iso-4217", "rfc4647"]
+"Intl" = ["ecma402", "iso-4217", "rfc4647", "uts35"]
 "Temporal" = ["tc39-temporal", "tc39-intl-era-monthcode", "tzdb"]
 "Web platform" = [
     "dom",
