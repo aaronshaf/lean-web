@@ -300,11 +300,11 @@ MapOf(« $a, $b », « $c, $d », « $e, $f »)
   a(n) `$e` exception {a-exception}
 #newError(~$e~)
   a(n) `$e` {article-error}
-APromiseResolvedWith($x)
+? APromiseResolvedWith($x, #currentRealm())
   a promise resolved with $x
-APromiseRejectedWith($x)
+? APromiseRejectedWith($x, #currentRealm())
   a promise rejected with $x
-ANewPromise()
+? ANewPromise(#currentRealm())
   a new promise
 $o.[[$f]]
   the value of the [[$f]] internal slot of $o:single {slot-value}
@@ -1255,3 +1255,122 @@ javascript-string-convert: nothing
 [host]
 byte-sequence: host operation BytesOf(sequence)
 byte-sequence: host operation ByteSequenceOf(parts)
+
+# What a struct or an object has, by the sentences that say it: “a string”, “(null or a URL), initially null”, “A boolean, initially false.”
+
+[kind]
+integer
+  a number {number}
+  an integer {integer}
+nonnegative integer
+  a non-negative integer {non-negative}
+positive integer
+  a positive integer {positive}
+byte value
+  a byte {byte}
+code point
+  a code point {code-point}
+code unit
+  a code unit {code-unit}
+leading surrogate
+  a leading surrogate {leading}
+trailing surrogate
+  a trailing surrogate {trailing}
+Object
+  a promise {promise}
+Abstract Closure
+  an algorithm {algorithm}
+closure(): anything
+  an algorithm accepting no arguments {no-arguments}
+  an algorithm accepting nothing {nothing}
+  an algorithm taking no arguments {taking-no}
+closure($k): anything
+  an algorithm accepting $k:kind {accepting}
+List of $k
+  a list of $k:kinds {list-of}
+  a set of $k:kinds {set-of}
+  an ordered set of $k:kinds {ordered-set-of}
+  a list of zero or more $k:kinds {list-of-zero}
+  a set of zero or more $k:kinds {set-of-zero}
+  an array of $k:kinds {array-of}
+nonempty List of $k
+  a list of one or more $k:kinds {list-of-one}
+
+[kinds]
+String
+  strings
+Boolean
+  booleans
+integer
+  numbers
+byte value
+  bytes
+code point
+  code points
+code unit
+  code units
+Object
+  promises
+List of $k
+  lists of $k:kinds
+
+[onetype]
+$t
+  $t:kind {kind}
+@tvalue($v)
+  $v:atom {value}
+
+[type]
+@teither($ts)
+  $ts:onetype{,or}
+  either $ts:onetype{,or} {either}
+  one of $ts:onetype{,or} {one-of}
+  one of $ts:onetype{,and} {one-of-and}
+@teither([$t, @tvalue(null)])
+  a nullable $t:bare {nullable}
+
+[holds]
+$t
+  $t:type
+  $t:type.
+  ($t:type)
+  ($t:type).
+  a $t:bare. {bare}
+$t default $v
+  $t:Type, initially $v:single.
+  $t:Type, initially $v:single {no-stop}
+  $t:Type, which is initially $v:single. {which}
+  $t:Type. It is initially $v:single. {it}
+  $t:Type. Initially $v:single. {then}
+  $t:Type; initially $v:single. {semicolon}
+  ($t:type), initially $v:single.
+  ($t:type), initially $v:single {parentheses-no-stop}
+  ($t:type), which is initially $v:single. {parentheses-which}
+  ($t:type). It is initially $v:single. {parentheses-it}
+  ($t:type). Initially $v:single. {parentheses-then}
+  ($t:type). Unless stated otherwise it is $v:single. {unless-stated}
+  ($t:type). Unless stated otherwise, it is $v:single. {unless-stated-comma}
+  ($t:type). Unless otherwise stated it is $v:single. {unless-otherwise}
+  ($t:type). Unless otherwise stated, it is $v:single. {unless-otherwise-comma}
+  ($t:type). It is $v:single unless otherwise stated. {is-unless}
+anything default $v
+  , initially $v:single. {alone}
+  , which is initially $v:single. {alone-which}
+  . It is initially $v:single. {alone-it}
+  . Unless stated otherwise it is $v:single. {alone-unless}
+  . Unless stated otherwise, it is $v:single. {alone-unless-comma}
+Boolean default false
+  . Unless stated otherwise it is unset. {unset}
+  . Unless stated otherwise, it is unset. {unset-comma}
+  , initially unset. {initially-unset}
+Boolean default true
+  . Unless stated otherwise it is set. {set}
+
+# ECMA-262's operations in the notation of the web's texts. Some put “!” in front of one that returns no Completion Record, and some leave out the “?” or
+# “!” of one that does: “If IsArray(_jsValue_) is true” (Infra §6), where the value is no Proxy.
+
+[line]
+let $x = OrdinaryObjectCreate($p)
+  Let _$x_ be ! OrdinaryObjectCreate($p).
+if ! IsArray($x) is true then
+  If IsArray($x) is true:

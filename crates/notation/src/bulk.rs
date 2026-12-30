@@ -32,6 +32,7 @@ impl<'a> Members<'a> {
 }
 
 /// What a header says: the kind of algorithm, its name and its parameters.
+#[derive(Clone)]
 pub struct Heading {
     pub name: String,
     pub params: Vec<(String, bool)>,
@@ -47,6 +48,15 @@ pub const ALSO: &str = "also";
 
 impl Heading {
     /// Whose steps they are.
+    /// What an introduction names first, when that is what the algorithm takes first: “it” in the only step after it.
+    pub fn first_named(&self, introduced: &str) -> Option<String> {
+        let (first, _) = self.params.first()?;
+        match introduced.split('_').nth(1) {
+            Some(alias) if alias != first => None,
+            _ => Some(first.clone()),
+        }
+    }
+
     pub fn own(&self) -> Option<Own> {
         own(&self.name, self.params.iter().map(|(name, optional)| (name.as_str(), *optional)))
     }
@@ -89,7 +99,7 @@ pub fn own<'p>(name: &str, params: impl Iterator<Item = (&'p str, bool)>) -> Opt
     let params: Vec<(String, bool)> = params.map(|(name, optional)| (name.to_string(), optional)).collect();
     let has_this = params.first().is_some_and(|(name, _)| name == "thisObject");
     let arguments = params.into_iter().filter(|(name, _)| name != "thisObject").collect();
-    Some(Own { interface, has_this, arguments })
+    Some(Own { interface, has_this, arguments, it: None })
 }
 
 fn is_member(name: &str) -> bool {
@@ -170,6 +180,12 @@ pub fn heading(
     of_member(members, standard, listed, definition).unwrap_or_else(|| of_words(words, standard, listed))
 }
 
+/// Whether the end of an id is only the place that something without an id has in its section: `section/3`, `section/prose-3`.
+fn is_a_number(end: &str) -> bool {
+    let n = ["prose-", "requirement-"].iter().find_map(|kind| end.strip_prefix(kind)).unwrap_or(end);
+    !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())
+}
+
 /// The header of the steps of an interface's member, when they are those of one.
 fn of_member(
     members: &Members,
@@ -188,15 +204,14 @@ fn of_member(
     });
     // “The ⟦`href`⟧ setter steps are:” has no id, and its link says which member it is about.
     let named_by = |id: &str| id.starts_with("dom-") && member_of_id(members.idl, id).is_some();
-    let by_link =
-        listed.id.rsplit_once('/').filter(|(_, n)| n.chars().all(|c| c.is_ascii_digit())).and_then(|_| {
-            let targets = vocabulary::targets(standard, intro);
-            targets
-                .iter()
-                .filter_map(|target| target.strip_prefix(standard)?.strip_prefix('#'))
-                .find(|id| named_by(id))
-                .map(str::to_string)
-        });
+    let by_link = listed.id.rsplit_once('/').filter(|(_, n)| is_a_number(n)).and_then(|_| {
+        let targets = vocabulary::targets(standard, intro);
+        targets
+            .iter()
+            .filter_map(|target| target.strip_prefix(standard)?.strip_prefix('#'))
+            .find(|id| named_by(id))
+            .map(str::to_string)
+    });
     let linked = by_link.as_deref().or(linked);
     let is_steps = [
         "getter steps",

@@ -1074,7 +1074,7 @@ fn signature(writer: &Writer, header: &Header) -> Result<Vec<(&'static str, Code
 }
 
 /// Whether an algorithm is declared to return a Completion Record (§5.2.4.4).
-fn returns_completion(header: &Header) -> bool {
+pub fn returns_completion(header: &Header) -> bool {
     fn is_completion(t: &Term) -> bool {
         match t {
             Term::Node("tcompletion", _) => true,

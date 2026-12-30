@@ -506,7 +506,9 @@ impl<'a> Outside<'a> {
                     ));
                 }
                 OtherKind::Production => {
-                    found.push(numbered("production", "a production of another grammar"))
+                    // `gen` takes those of a grammar that it knows from the page itself, and compares each block with the whole.
+                    let waits = if web.has_grammar() { SECOND } else { "a production of another grammar" };
+                    found.push(numbered("production", waits))
                 }
                 OtherKind::Property => {
                     found.push(numbered("structure", "the table of a property or an element"))
@@ -623,8 +625,10 @@ impl<'a> Outside<'a> {
             }
             // The entries that quote it: that of the definition, or those with the same words.
             let quotes = |entry: &&Entry| {
+                // “The ⟦`x`⟧ setter steps are to …” has no definition of its own, and its entry has the id of the sentence.
                 let is_of_it =
-                    id.as_ref().is_some_and(|id| entry.clause.id.split(['#', '+']).next() == Some(id));
+                    id.as_ref().is_some_and(|id| entry.clause.id.split(['#', '+']).next() == Some(id))
+                        || entry.clause.id == unit.unit;
                 match entry.source {
                     // The steps of an entry with the words of a sentence are the rest of the sentence.
                     Source::Clause => is_of_it && !lists.contains(&entry.clause.id),
@@ -1082,7 +1086,7 @@ mod tests {
                 called: BTreeSet::new(),
                 vocabulary: OnceLock::from(Arc::new(words)),
                 idl: OnceLock::new(),
-                language: OnceLock::from(BTreeSet::new()),
+                language: OnceLock::from(Vec::new()),
                 defined: OnceLock::from(Defined {
                     text: "ecma262".to_string(),
                     units: BTreeMap::from([(

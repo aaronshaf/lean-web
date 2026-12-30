@@ -137,12 +137,12 @@ $a[3]
   ⟦`HAVE_NOTHING`⟧(#dom-media-have_nothing)
 1
   ⟦`HAVE_METADATA`⟧(#dom-media-have_metadata)
+? ANewPromise(#currentRealm())
+  a new promise object
+? APromiseRejectedWith($a, #currentRealm())
+  ⟦a promise rejected with⟧(webidl#a-promise-rejected-with) $a
 ? CreateADOMMatrixFromA2DDictionary($a)
   the result of ⟦creating a `DOMMatrix` from the 2D dictionary⟧(geometry#create-a-dommatrix-from-the-2d-dictionary) $a
-ANewPromise()
-  a new promise object
-APromiseRejectedWith($a)
-  ⟦a promise rejected with⟧(webidl#a-promise-rejected-with) $a
 CanvasBlobSerializationTaskSource()
   the ⟦canvas blob serialization task source⟧(#canvas-blob-serialisation-task-source)
 Directionality($a)
@@ -496,7 +496,7 @@ if HasNoPixels(thisObject.[[bitmap]]) is false then set $a = CopyOfABitmap(thisO
   If this ⟦`canvas`⟧(#canvas) element's bitmap has pixels (i.e., neither its horizontal dimension nor its vertical dimension is zero), then set $a to a copy of this ⟦`canvas`⟧(#canvas) element's bitmap.
 if HasNoPixels(thisObject.[[bitmap]]) is true then return $a
   If this ⟦`canvas`⟧(#canvas) element's bitmap has no pixels (i.e. either its horizontal dimension or its vertical dimension is zero), then return the string $a. (This is the shortest ⟦`data:` URL⟧(https://www.rfc-editor.org/rfc/rfc2397#section-2); it represents the empty string in a `text/plain` resource.)
-if HasNoPixels(thisObject.[[bitmap]]) is true then return APromiseRejectedWith(NewDOMException("IndexSizeError"))
+if HasNoPixels(thisObject.[[bitmap]]) is true then return ? APromiseRejectedWith(NewDOMException("IndexSizeError"), #currentRealm())
   If ⟦this⟧(webidl#this)'s ⟦bitmap⟧(#offscreencanvas-bitmap) has no pixels (i.e., either its horizontal dimension or its vertical dimension is zero), then return ⟦a promise rejected with⟧(webidl#a-promise-rejected-with) an ⟦*"IndexSizeError"*⟧(webidl#indexsizeerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
 if HasNoSubpaths($a) is false then perform AddAStraightLineToTheStartOfTheArc($a, x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise)
   If $a's path has any subpaths, then add a straight line from the last point in the subpath to the start point of the arc.
@@ -567,7 +567,7 @@ if thisObject.[[bitmap]].[[origin-clean]] is false then return ThrowCompletion(N
   If this ⟦`canvas`⟧(#canvas) element's bitmap's ⟦origin-clean⟧(#concept-canvas-origin-clean) flag is set to false, then throw a ⟦*"SecurityError"*⟧(webidl#securityerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
 if thisObject.[[canvas]] is an Object with slot [[Element]] then let $a = thisObject.[[canvas]] else let $a = null
   Let _$a_ be ⟦this⟧(webidl#this)'s ⟦`canvas`⟧(#dom-context-2d-canvas) attribute's value, if that is an element; otherwise null.
-if thisObject.[[context mode]] is ~2d~ and thisObject.[[bitmap]].[[origin-clean]] is false then return APromiseRejectedWith(NewDOMException("SecurityError"))
+if thisObject.[[context mode]] is ~2d~ and thisObject.[[bitmap]].[[origin-clean]] is false then return ? APromiseRejectedWith(NewDOMException("SecurityError"), #currentRealm())
   If ⟦this⟧(webidl#this)'s ⟦context mode⟧(#offscreencanvas-context-mode) is ⟦2d⟧(#offscreencanvas-context-2d) and the rendering context's ⟦output bitmap⟧(#output-bitmap)'s ⟦origin-clean⟧(#concept-canvas-origin-clean) flag is set to false, then return ⟦a promise rejected with⟧(webidl#a-promise-rejected-with) a ⟦*"SecurityError"*⟧(webidl#securityerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
 if thisObject.[[output bitmap]].[[origin-clean]] is false then return ThrowCompletion(NewDOMException("SecurityError"))
   If the ⟦`CanvasRenderingContext2D`⟧(#canvasrenderingcontext2d)'s ⟦origin-clean⟧(#concept-canvas-origin-clean) flag is set to false, then throw a ⟦*"SecurityError"*⟧(webidl#securityerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
@@ -699,6 +699,8 @@ let y = LinearFunction($b, $a)
   Let y(_ω_) = ($a-$b)_ω_ + $b.
 note "nothing"
   Do nothing, just continue to the next step.
+perform ! InvokeACallbackFunction($a, $b, $c)
+  ⟦Invoke⟧(webidl#invoke-a-callback-function) $a with $b and $c.
 perform ? InitializeAnImageDataObject($a, $b, $c, $d)
   ⟦Initialize⟧(#initialize-an-imagedata-object) $a given $b, $c, and $d.
 perform ? InitializeAnImageDataObject($a, $b, $c, $d, ~not given~, $e)
@@ -775,8 +777,6 @@ perform InformTheUserOfTheFocus(path)
   ⟦Inform the user⟧(#inform) that the focus is at the location given by the intended path. User agents may wait until the next time the ⟦event loop⟧(#event-loop) reaches its ⟦update the rendering⟧(#update-the-rendering) step to optionally inform the user.
 perform InitializeACanvasSettingsOutputBitmap($a, $b)
   Run the ⟦canvas settings output bitmap initialization algorithm⟧(#canvas-setting-init-bitmap), given $a and $b.
-perform InvokeACallbackFunction($a, $b, $c)
-  ⟦Invoke⟧(webidl#invoke-a-callback-function) $a with $b and $c.
 perform MarkTheSubpathAsClosed(thisObject)
   Mark the subpath as closed.
 perform MultiplyTheAlphaComponent($a, TheAlphaComponentOf(shadowColor))

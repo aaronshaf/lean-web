@@ -97,7 +97,7 @@ clause dom-canvas-toblob: The `toBlob`(_callback_, _type_, _quality_) method, wh
       if result is not null then set result = SerializeTheBitmapAsAFile(result, type, quality)
       perform QueueAnElementTask(CanvasBlobSerializationTaskSource(), thisObject, closure())
         if result is not null then set result = NewBlobRepresenting(result, thisObject.[[Realm]])
-        perform InvokeACallbackFunction(callback, « result », "report")
+        perform ! InvokeACallbackFunction(callback, « result », "report")
 
 clause dom-canvas-transfercontroltooffscreen: The `transferControlToOffscreen()` method, when invoked, must run these steps:
 
@@ -868,11 +868,11 @@ clause dom-offscreencanvas-getcontext: The `getContext`(_contextId_, _options_) 
 clause dom-offscreencanvas-converttoblob: The `convertToBlob`(_options_) method steps are:
 
   operation OffscreenCanvas.convertToBlob(thisObject, options)
-    if thisObject.[[Detached]] is true then return APromiseRejectedWith(NewDOMException("InvalidStateError"))
-    if thisObject.[[context mode]] is ~2d~ and thisObject.[[bitmap]].[[origin-clean]] is false then return APromiseRejectedWith(NewDOMException("SecurityError"))
-    if HasNoPixels(thisObject.[[bitmap]]) is true then return APromiseRejectedWith(NewDOMException("IndexSizeError"))
+    if thisObject.[[Detached]] is true then return ? APromiseRejectedWith(NewDOMException("InvalidStateError"), #currentRealm())
+    if thisObject.[[context mode]] is ~2d~ and thisObject.[[bitmap]].[[origin-clean]] is false then return ? APromiseRejectedWith(NewDOMException("SecurityError"), #currentRealm())
+    if HasNoPixels(thisObject.[[bitmap]]) is true then return ? APromiseRejectedWith(NewDOMException("IndexSizeError"), #currentRealm())
     let bitmap = #copy(thisObject.[[bitmap]])
-    let result = ANewPromise()
+    let result = ? ANewPromise(#currentRealm())
     let global = thisObject.[[Realm]].[[GlobalObject]]
     perform InParallel(closure())
       let file = SerializeTheBitmapAsAFile(bitmap, options["type"], MapGet(options, "quality"))

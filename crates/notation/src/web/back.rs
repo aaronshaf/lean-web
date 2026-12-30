@@ -234,6 +234,23 @@ impl Words {
     }
 }
 
+/// How the words about something that a struct or an object has say what it holds.
+fn told_of_a_field(language: Language, words: &Words, kind: &Term) -> Result<Said> {
+    let tokens = words.text.tokens();
+    trace::with_parts(|| {
+        let found = read::every(language, "holds", &words.text)?;
+        let least = found.first().map(|(_, cost)| *cost);
+        let [(term, cost)] = found.iter().filter(|(_, cost)| Some(*cost) == least).collect::<Vec<_>>()[..]
+        else {
+            bail!("it has no one reading")
+        };
+        ensure!(term == kind, "the transcription has something else: {}", print::ty(kind));
+        let origin = words.origin(&words.text);
+        let sayer = Sayer { tokens: &tokens, origin: &origin, vocabulary: language.vocabulary };
+        sayer.sentence("holds", term, *cost)
+    })
+}
+
 /// What a line says, and how the words that it has say it.
 fn told(language: Language, item: &Sentence, words: &Words, line: &Term) -> Result<Said> {
     let tokens = words.text.tokens();
@@ -247,7 +264,7 @@ fn told(language: Language, item: &Sentence, words: &Words, line: &Term) -> Resu
             ensure!(said == *line, "the transcription has something else: {}", print::step(line));
             let origin = words.origin(text);
             let sayer = Sayer { tokens: &tokens, origin: &origin, vocabulary: language.vocabulary };
-            Ok(Some(sayer.sentence(&said, *cost)?))
+            Ok(Some(sayer.sentence("line", &said, *cost)?))
         })
     };
     let same = |term: Term| term;
@@ -402,16 +419,24 @@ pub fn back(web: &Web, words: &Vocabulary) -> Result<Back> {
 impl Back {
     /// The steps of an entry, if they are those of a list.
     pub fn entry(&mut self, web: &Web, words: &Vocabulary, entry: &Entry) -> Result<()> {
+        if let Some((.., kind)) = fields::member_of(entry) {
+            return self.field(web, words, entry, kind);
+        }
         let [Item::Algorithm(header, lines)] = entry.clause.items.as_slice() else { return Ok(()) };
         if entry.source != Source::Clause {
             return Ok(());
         }
         let page = web.standard()?;
-        let own = own_of(header);
+        let mut own = own_of(header);
         let algorithm = algorithm_of(page, &entry.clause.id, &entry.words)?;
         let steps = match rest_of(&algorithm.intro, &entry.words) {
             // The only step, in the same paragraph.
-            Some(rest) if !rest.is_empty() => vec![only_step(&rest, &algorithm.steps)],
+            Some(rest) if !rest.is_empty() => {
+                if let Some(own) = &mut own {
+                    own.it = said::it(header, &entry.words);
+                }
+                vec![only_step(&said::as_a_step(&rest, &entry.words), &algorithm.steps)]
+            }
             _ => algorithm.steps,
         };
         let language = web.language(words).of(own.as_ref());
@@ -428,6 +453,54 @@ impl Back {
                 self.steps(language, &does, &steps, &entry.clause.id);
             }
             lines => self.steps(language, lines, &steps, &entry.clause.id),
+        }
+        Ok(())
+    }
+
+    /// What an entry says that something has.
+    fn field(&mut self, web: &Web, words: &Vocabulary, entry: &Entry, kind: &Term) -> Result<()> {
+        let id = &entry.clause.id;
+        let held = fields::of_definition(web.standard()?, words, &web.name, id);
+        let held =
+            held.with_context(|| format!("no sentence says that something has what `{id}` defines"))?;
+        let language = web.language(words);
+        let own: Vec<Own> = held
+            .rest
+            .runs()
+            .iter()
+            .map(|run| Own { of: run.of.clone(), from: run.at, to: run.at + run.end - run.start })
+            .collect();
+        let said = Words::of(&own);
+        let made = told_of_a_field(language, &said, kind).and_then(|told| {
+            let mut dictionary = Dictionary::default();
+            let mut open = vec![&told];
+            while let Some(one) = open.pop() {
+                if let Said::Words(wording, inner) = one {
+                    dictionary.add(wording)?;
+                    open.extend(inner.values());
+                }
+            }
+            let printed = printed(&dictionary, &told, kind)?;
+            ensure!(
+                are_the_same(&printed, &said.text.tokens()),
+                "it is printed as “{}”",
+                crate::dictionary::show_words(&printed)
+            );
+            Ok(dictionary)
+        });
+        match made {
+            Ok(dictionary) => {
+                self.same += 1;
+                self.dictionary.extend(dictionary.clone());
+                self.sentences.push(Same {
+                    of: id.clone(),
+                    place: "holds".to_string(),
+                    words: said.text.to_string(),
+                    line: print::ty(kind),
+                    dictionary,
+                });
+            }
+            Err(why) => self.wrong.push((id.clone(), said.text.to_string(), format!("{why:#}"))),
         }
         Ok(())
     }

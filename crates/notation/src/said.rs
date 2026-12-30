@@ -163,8 +163,8 @@ impl Reader<'_> {
                     all.extend(this.clone());
                     let reports = behavior.as_ref().is_some_and(|way| *way == string("report"));
                     let invoke = call("InvokeACallbackFunction", all);
-                    // What is reported does not go on.
-                    let term = if reports { invoke } else { Term::node("try", vec![invoke]) };
+                    // What is reported does not go on: the steps return undefined then.
+                    let term = Term::node(if reports { "bang" } else { "try" }, vec![invoke]);
                     out.push((at, term, is_open, cost));
                 }
                 let mut place = at;

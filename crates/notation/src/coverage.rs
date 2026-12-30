@@ -48,9 +48,6 @@ pub const LOST: &str = "a reader of these words";
 /// Why a block of code is not to be done.
 pub const CODE: &str = "it is code for the reader";
 
-/// The words with which a text says what must be (RFC 2119).
-const ASKS: &[&str] = &["must", "shall", "should", "may", "required", "recommended", "optional"];
-
 /// A unit.
 pub struct Unit {
     pub text: String,
@@ -80,12 +77,7 @@ impl Unit {
     }
 }
 
-/// Whether a sentence says what must be.
-pub fn asks(sentence: &str) -> bool {
-    sentence
-        .split(|c: char| !c.is_ascii_alphabetic())
-        .any(|word| ASKS.contains(&word.to_ascii_lowercase().as_str()))
-}
+pub use notation::prose::asks;
 
 /// Print the units of the inputs that this crate reads: ECMA-262, and the texts of the web.
 pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {

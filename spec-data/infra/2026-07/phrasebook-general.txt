@@ -158,21 +158,21 @@ ByteSequenceLength($b)
   the number of elements in $xs:single {elements-in}
   the number of entries in $xs:single {entries-in}
   the length of the list $xs:single {length-of-the-list}
-ANewPromise()
+? ANewPromise(#currentRealm())
   a new Promise {capital}
   a new `Promise` {code}
   a new promise object {object}
   a newly-created promise {newly}
   a newly created promise {newly-plain}
-ANewPromise($r)
+? ANewPromise($r)
   a new promise in $r:single {in}
   a new promise created in $r:single {created-in}
   a new Promise in $r:single {capital-in}
-APromiseResolvedWith(undefined)
+? APromiseResolvedWith(undefined, #currentRealm())
   a resolved promise {resolved}
-APromiseRejectedWith($x)
+? APromiseRejectedWith($x, #currentRealm())
   a Promise rejected with $x {capital}
-APromiseResolvedWith($x)
+? APromiseResolvedWith($x, #currentRealm())
   a Promise resolved with $x {capital}
 NewDictionary("$d", MapOf())
   a new `$d` dictionary {dictionary}
@@ -197,6 +197,12 @@ CreateAnArrayBuffer($b, $r)
   the result of ⟦creating⟧(webidl#arraybuffer-create) an `ArrayBuffer` from $b in $r {buffer}
   the result of ⟦creating⟧(webidl#arraybuffer-create) an `ArrayBuffer` in $r, containing $b {buffer-containing}
 
+$r.[[GlobalObject]]
+  $r:single's ⟦global object⟧(html#concept-realm-global) {realm-global}
+  the ⟦global object⟧(html#concept-realm-global) of $r:single {realm-global-of}
+$r.[[HostDefined]]
+  $r:single's ⟦settings object⟧(html#concept-realm-settings-object) {realm-settings}
+  the ⟦settings object⟧(html#concept-realm-settings-object) of $r:single {realm-settings-of}
 #currentRealm().[[GlobalObject]]
   the current global object {global}
 #currentRealm()
@@ -561,7 +567,7 @@ let $x = $e
   Let _$x_ be a boolean, initially $e. {boolean-initially}
   Let _$x_ be a boolean initially set to $e. {boolean-initially-set}
   Let _$x_ be a boolean value, initially $e. {boolean-value-initially}
-let $x = ANewPromise()
+let $x = ? ANewPromise(#currentRealm())
   Let _$x_ a new promise. {promise-without-be}
 else perform InParallel(closure())
   Otherwise, run these steps in parallel: {in-parallel-these}
@@ -664,10 +670,10 @@ let $x = closure($y)
   Let _$x_, given a response _$y_, be these steps: {given-a-response}
 
 # Promises that settle (Web IDL §3.2.24.1). `React(promise, whenFulfilled, whenRejected)` has the two sets of steps, and `ReactInEitherCase` one
-# set of steps that asks how the promise ended.
+# set of steps that asks how the promise ended. Steps that name no value are given one all the same: “some steps _steps_ taking a value of type _T_”.
 
 [line]
-perform ? UponFulfillment($p, closure())
+perform ? UponFulfillment($p, closure(rest whatItIsGiven))
   Upon fulfillment of $p, {fulfillment-comma}
   Upon fulfillment of $p: {fulfillment-colon}
   Upon fulfillment of $p, run the following steps: {fulfillment-run}
@@ -693,12 +699,12 @@ perform ? UponFulfillment($p, closure($y))
   Upon fulfillment of $p with _$y_, execute the following steps: {fulfillment-with-execute}
   Upon fulfillment of $p with value _$y_, run these steps: {fulfillment-value-run-these}
   Upon fulfillment of $p with _$y_, run these steps: {fulfillment-with-run-these}
-perform ? UponFulfillment($p, steps($s))
+perform ? UponFulfillment($p, steps(given rest whatItIsGiven: $s))
   Upon fulfillment of $p, $s. {fulfillment-line}
 perform ? UponFulfillment($p, steps(given $y: $s))
   Upon fulfillment of $p with value _$y_, $s. {fulfillment-value-line}
   Upon fulfillment of $p with _$y_, $s. {fulfillment-with-line}
-perform ? UponRejection($p, closure())
+perform ? UponRejection($p, closure(rest whatItIsGiven))
   Upon rejection of $p, {rejection-comma}
   Upon rejection of $p: {rejection-colon}
   Upon rejection of $p, run the following steps: {rejection-run}
@@ -732,7 +738,7 @@ perform ? UponRejection($p, closure($y))
   Upon rejection of $p with value _$y_, perform the following steps: {rejection-value-perform}
   Upon rejection of $p with value _$y_, execute the following steps: {rejection-value-execute}
   Upon rejection of $p with value _$y_, run these steps: {rejection-value-run-these}
-perform ? UponRejection($p, steps($s))
+perform ? UponRejection($p, steps(given rest whatItIsGiven: $s))
   Upon rejection of $p, $s. {rejection-line}
 perform ? UponRejection($p, steps(given $y: $s))
   Upon rejection of $p with reason _$y_, $s. {rejection-reason-line}
@@ -753,7 +759,7 @@ perform ? ReactInEitherCase($p, closure())
   React to $p:
 return ? ReactInEitherCase($p, closure())
   Return the result of reacting to $p:
-return ? React($p, closure())
+return ? React($p, closure(rest whatItIsGiven))
   Return the result of reacting to $p with the following fulfillment steps:
 return ? React($p, closure($y))
   Return the result of reacting to $p with the following fulfillment steps, given _$y_:
@@ -764,14 +770,14 @@ set $x = ? React($x, closure($y))
   Set $x to the result of reacting to itself with a fulfillment handler that, when called with argument _$y_, performs the following substeps:
 if WasFulfilled($p) is true then
   If $p was fulfilled, then:
-if WasFulfilled($p) is true then let $v = ValueOfTheSettledPromise($p) and then
+if WasFulfilled($p) is true then let $v = ? ValueOfTheFulfilledPromise($p) and then
   If $p was fulfilled with value _$v_, then:
   If $p was fulfilled with value _$v_: {plain}
 if WasRejected($p) is true then
   If $p was rejected, then:
-if WasRejected($p) is true then let $v = ValueOfTheSettledPromise($p) and then
+if WasRejected($p) is true then let $v = ReasonOfTheRejectedPromise($p) and then
   If $p was rejected with reason _$v_, then:
-if WasRejected($p) is true then let $v = ValueOfTheSettledPromise($p); $s
+if WasRejected($p) is true then let $v = ReasonOfTheRejectedPromise($p); $s
   If $p was rejected with reason _$v_, $s.
   If $p was rejected with reason _$v_, then $s. {then}
 if WasFulfilled($p) is true or WasRejected($p) is true then

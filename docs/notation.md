@@ -366,6 +366,17 @@ while $a
   While $a:
 ```
 
+### What a text says in sentences
+
+Nearly half of what a text like DOM says stands in no list. `web whole` makes entries of the sentences that have a form, and `gen --check` compares and prints them back like steps; whoever has read the wordings has read them:
+
+- **An algorithm in one sentence** (`web/said.rs`) goes into `bulk-<section>-in-sentences.notation`: “The `size` getter steps are to return this's size.”, “To ⟦unset⟧ a _flag_, set _flag_ to false.” What introduces the step is the entry's first line, and the rest of the sentence its step. “A node is ⟦alone⟧ if its parent is null.” is an operation that returns whether it is; “it” is what the introduction names first. A sentence without a definition of its own has its place as its id: `url-class/prose-3`.
+- **What a struct or an object has** (`web/fields.rs`) goes into `bulk-<section>-fields.notation`: “A request has an associated ⟦method⟧ (a method). Unless stated otherwise it is `GET`.”, and the terms under “Elements have an associated:”. The entry has one member with its type and its first value: `fields request`, and under it `[[method]]: method default …`. The phrases for it are in `[holds]`, `[type]`, `[onetype]`, `[kind]` and `[kinds]` of Infra's phrasebook, for all texts.
+
+### Calls fit what they call
+
+`gen --check` holds each call in the steps of the web's texts against the header of what it calls, with the corrections of the text (`arguments.rs`). It refuses another number of arguments, `?` or `!` in front of something that returns no Completion Record, a call that returns one where nothing looks at it, and a List that is indexed by what ToUint32 gives, which is a Number. A wording that leaves out an argument reads well, and a run would stop there.
+
 `gen --check` prints each entry back with these wordings and compares it with the published text, word for word and link for link (spec 010 FR3). What has no words on a page is compared too: `↪` in front of a case, `•` in front of a point, `|` between the cells of a table. So a word that the reader of a sentence passes over can not get lost: it stands in the dictionary, over it a meaning that does not have it, and **whoever reads the dictionary of a text has read all that its steps say.**
 
 - The tool writes it: `web lists <text>`. Nobody edits it, and the check compares it with what the transcription needs.

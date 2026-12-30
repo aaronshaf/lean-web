@@ -39,7 +39,7 @@ clause convert-a-json-derived-javascript-value-to-an-infra-value: To convert a J
 
   operation ConvertAJSONDerivedJavaScriptValueToAnInfraValue(jsValue)
     if jsValue is null or jsValue is a Boolean or jsValue is a String or jsValue is a Number then return jsValue
-    if IsArray(jsValue) is true then
+    if ! IsArray(jsValue) is true then
       let result = « »
       let length = ! ToLength(! Get(jsValue, "length"))
       for each index in TheRange(0, length - 1)
@@ -80,7 +80,7 @@ clause convert-an-infra-value-to-a-json-compatible-javascript-value: To convert 
         set i = i + 1
       return jsValue
     assert value is an ordered map
-    let jsValue = ! OrdinaryObjectCreate(null)
+    let jsValue = OrdinaryObjectCreate(null)
     for each (mapKey, mapValue) in value
       assert mapKey is a String
       let mapValueJSValue = ConvertAnInfraValueToAJSONCompatibleJavaScriptValue(mapValue)

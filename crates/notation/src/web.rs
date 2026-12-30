@@ -58,12 +58,15 @@ use notation::whatwg::{self, Listed, Lost, OtherKind, Standard, Step};
 use versions::{VersionSet, Versions};
 
 mod back;
+mod fields;
 mod names;
 mod outside;
+mod said;
 
 pub use outside::units;
 
 use crate::aliases;
+use crate::arguments;
 use crate::before;
 use crate::bulk;
 use crate::calls::{Defined, Name};
@@ -72,6 +75,7 @@ use crate::corrections::{self, Correction};
 use crate::coverage::{self, Unit};
 use crate::edition::{self, Edition, Transcribed};
 use crate::file::{self, Clause, Header, Item, Kind};
+use crate::idl_grammar;
 use crate::layout::Words;
 use crate::phrase::Phrasebook;
 use crate::print;
@@ -254,7 +258,7 @@ struct Library<'a> {
     /// What the definitions mean, what the texts declare in IDL and the names of ECMA-262's operations, once somebody has asked.
     vocabulary: OnceLock<Arc<Vocabulary>>,
     idl: OnceLock<Arc<Idl>>,
-    language: OnceLock<BTreeSet<String>>,
+    language: OnceLock<Vec<Header>>,
     /// Which units of ECMA-262 define what the texts call of it.
     defined: OnceLock<Defined>,
     /// What the meanings of the definitions come from beside the texts, as it was read last.
@@ -394,10 +398,15 @@ impl<'a> Library<'a> {
     }
 
     /// The names of ECMA-262's operations.
-    fn language_names(&self) -> Result<&BTreeSet<String>> {
+    fn language_names(&self) -> Result<BTreeSet<String>> {
+        Ok(self.language_headers()?.iter().map(|header| header.name.clone()).collect())
+    }
+
+    /// The headers of ECMA-262's algorithms.
+    fn language_headers(&self) -> Result<&[Header]> {
         if self.language.get().is_none() {
-            let names = language_names(&self.versions)?;
-            self.language.get_or_init(|| names);
+            let headers = language_headers(&self.versions)?;
+            self.language.get_or_init(|| headers);
         }
         Ok(self.language.get().expect("just set"))
     }
@@ -891,7 +900,7 @@ fn execute(library: &Library, command: &str, names: &[&str]) -> Result<bool> {
 
 /// The names of all operations that a step can call: those of the transcriptions, of what definitions say, and of ECMA-262.
 fn names_known(library: &Library) -> Result<BTreeSet<String>> {
-    let mut out = library.language_names()?.clone();
+    let mut out = library.language_names()?;
     let words = vocabulary(library)?;
     out.extend(words.iter().filter_map(|(_, meaning)| match meaning {
         Meaning::Operation(op) | Meaning::Condition(op) => Some(op.name.clone()),
@@ -1135,7 +1144,7 @@ fn meanings(library: &Library) -> Result<Vocabulary> {
     let idl = all_idl(library)?;
     out.declared(&idl);
     let order: Vec<&str> = library.webs.iter().map(|web| web.name.as_str()).collect();
-    out.name_apart(library.language_names()?, &order);
+    out.name_apart(&library.language_names()?, &order);
     let (throws, made) = throwing(library, &out.settled())?;
     out.made(&made);
     out.throwing(&throws);
@@ -1230,6 +1239,9 @@ fn throwing(
         out.extend(more);
     }
 }
+
+/// The texts that define a grammar in the form that Web IDL has (`idl_grammar.rs`).
+const GRAMMARS: &[&str] = &["webidl"];
 
 /// The IDL of every text that is pinned, and then that of the others by the extracts.
 fn all_idl(library: &Library) -> Result<Arc<Idl>> {
@@ -1385,7 +1397,7 @@ fn whole(library: &Library, wanted: &[&str]) -> Result<()> {
     let words = vocabulary(library)?;
     let idl = all_idl(library)?;
     let members = bulk::Members::new(&idl);
-    let mut taken: BTreeSet<String> = library.language_names()?.clone();
+    let mut taken: BTreeSet<String> = library.language_names()?;
     for web in &library.webs {
         for entry in web.sections()?.iter().flat_map(|s| &s.entries) {
             taken.extend(entry.clause.items.iter().filter_map(|item| match item {
@@ -1404,25 +1416,54 @@ fn whole(library: &Library, wanted: &[&str]) -> Result<()> {
             .map(|entry| entry.clause.id.clone())
             .collect();
         let definitions = definitions_of(page);
-        let lists: Vec<&Listed> = page
-            .lists()
+        let is_open =
+            |listed: &&Listed| !known.contains(&listed.id) && library.excluded(web, listed).is_none();
+        let heading_of = |listed: &Listed| {
+            let id = listed.id.split('+').next().unwrap_or(&listed.id);
+            bulk::heading(&members, &words, name, listed, definitions.get(id))
+        };
+        // The lists, and then the sentences that say an algorithm too.
+        let every: BTreeSet<String> = web
+            .sections()?
             .iter()
-            .filter(|listed| !known.contains(&listed.id) && library.excluded(web, listed).is_none())
+            .flat_map(|section| &section.entries)
+            .map(|entry| entry.clause.id.split('#').next().unwrap_or_default().to_string())
+            .collect();
+        let sentences = said::of_text(web, page, &words, &members, &every);
+        let lists: Vec<(&Listed, bulk::Heading, bool)> = (page.lists().iter().filter(is_open))
+            .map(|listed| (listed, heading_of(listed), true))
+            .chain(sentences.iter().map(|said| (&said.listed, said.heading.clone(), false)))
             .collect();
         let language = web.language(&words);
-        let read = in_parallel(&lists, |listed| {
+        let read = in_parallel(&lists, |(listed, heading, is_list)| {
             let mut left = 0;
-            let id = listed.id.split('+').next().unwrap_or(&listed.id);
-            let own = bulk::heading(&members, &words, name, listed, definitions.get(id)).own();
+            let mut own = heading.own();
+            if let (false, Some(own)) = (is_list, own.as_mut()) {
+                own.it = heading.first_named(&listed.algorithm.intro);
+            }
             let lines = read_steps(language.of(own.as_ref()), &listed.algorithm.steps, &mut left);
             Some((lines, left))
         });
         let mut files: BTreeMap<String, Vec<Entry>> = BTreeMap::new();
-        let (mut entries, mut clean, mut steps, mut left_out) = (0, 0, 0, 0);
-        for (listed, read) in lists.iter().zip(read) {
+        let (mut entries, mut clean, mut steps, mut left_out, mut in_sentences) = (0, 0, 0, 0, 0);
+        for ((listed, heading, is_list), read) in lists.into_iter().zip(read) {
             let (mut lines, mut left) = read.unwrap_or_default();
+            // A sentence that is not read stays one: nothing stands for it.
+            if !is_list && left > 0 {
+                let step = &listed.algorithm.steps[0];
+                let mut language = web.language(&words);
+                let mut own = heading.own();
+                if let Some(own) = own.as_mut() {
+                    own.it = heading.first_named(&listed.algorithm.intro);
+                }
+                language = language.of(own.as_ref());
+                let n = readings(language, &step.text).map_or(0, |read| read.len());
+                let at = if n > 1 { format!("{n} readings") } else { read::stuck(language, &step.text) };
+                println!("{name}#{}: {} | {} | {at}", listed.id, heading.name, step.text);
+                continue;
+            }
             let id = listed.id.split('+').next().unwrap_or(&listed.id);
-            let mut heading = bulk::heading(&members, &words, name, listed, definitions.get(id));
+            let mut heading = heading;
             let total = count(&listed.algorithm.steps);
             // A name that the text itself has wrong is right after its correction (spec 010 FR7).
             let own: Vec<Correction> =
@@ -1467,6 +1508,9 @@ fn whole(library: &Library, wanted: &[&str]) -> Result<()> {
                     (lines, left) = (vec![bulk::left_out()], total);
                     break;
                 }
+            }
+            if !is_list && left > 0 {
+                continue;
             }
             let mut n = 2;
             let plain = heading.name.clone();
@@ -1525,11 +1569,49 @@ fn whole(library: &Library, wanted: &[&str]) -> Result<()> {
                     bulk::entry(listed, &heading, vec![bulk::left_out()])?
                 }
             };
+            if !is_list {
+                if left == 0 {
+                    in_sentences += 1;
+                    files
+                        .entry(format!("{}{SENTENCES}", listed.section))
+                        .or_default()
+                        .push(entry_of(clause, listed));
+                }
+                continue;
+            }
             entries += 1;
             clean += usize::from(left == 0);
             steps += total;
             left_out += left;
             files.entry(listed.section.clone()).or_default().push(entry_of(clause, listed));
+        }
+        // What things have, each by the sentence that says it.
+        let held = fields::of_text(web, page, &words, &every);
+        let kinds = in_parallel(&held, |held| fields::readings_of(web.language(&words), &held.rest));
+        let mut fields = 0;
+        for (held, kinds) in held.iter().zip(kinds) {
+            let entry = match kinds.as_slice() {
+                [kind] => held.entry(kind),
+                several => {
+                    println!(
+                        "{name}#{}: {}.[[{}]] | {} | {} readings",
+                        held.id,
+                        held.of,
+                        held.field,
+                        held.rest,
+                        several.len()
+                    );
+                    continue;
+                }
+            };
+            let alone =
+                vec![transcribed(Section { name: held.section.clone(), entries: vec![entry.clone()] })];
+            if let Err(e) = web.generated(alone) {
+                println!("{name}#{}: no Lean: {e:#}", held.id);
+                continue;
+            }
+            fields += 1;
+            files.entry(format!("{}{FIELDS}", held.section)).or_default().push(entry);
         }
         for (section, entries) in &files {
             let section: String = section
@@ -1539,8 +1621,9 @@ fn whole(library: &Library, wanted: &[&str]) -> Result<()> {
             edition::write(&web.data.join(format!("{BULK}{section}.notation")), &show(entries))?;
         }
         println!(
-            "{name}: {entries} entries with {steps} steps in {} files, {clean} of them whole, {left_out} steps left out",
-            files.len()
+            "{name}: {entries} entries with {steps} steps in {} files, {clean} of them whole, {left_out} steps left out, and {in_sentences} from sentences; {fields} of {} fields",
+            files.len(),
+            held.len()
         );
     }
     Ok(())
@@ -1576,6 +1659,12 @@ fn corrected(
 
 /// What the names of the files start with that a pass over a whole standard writes.
 const BULK: &str = "bulk-";
+
+/// What the names of those end with that have the algorithms which sentences say.
+const SENTENCES: &str = "-in-sentences";
+
+/// And with those of what things have.
+const FIELDS: &str = "-fields";
 
 /// What the reader makes of every list of steps of some standards, or of all of them: a line for each step, with a tab between the
 /// standard, the id, the place, whether it is read (`1`), was read in several ways (`2`) or not at all (`0`), and its words.
@@ -1828,11 +1917,47 @@ fn readings(language: Language, text: &Text) -> Result<Vec<Term>> {
     }
 }
 
+/// The only step of an algorithm that a sentence says, with the name of what the algorithm takes in place of “it” and “its”: “A node is ⟦alone⟧ if its
+/// parent is null.” Only where nothing else is named before it in the step.
+fn named_by_the_introduction(language: Language, text: &Text) -> Option<Text> {
+    let own = language.own?.it.as_ref()?;
+    let name = if own == "thisObject" { "this".to_string() } else { format!("_{own}_") };
+    let mut parts: Vec<Text> = Vec::new();
+    let (mut done, mut quoted) = (0, false);
+    for (i, c) in text.char_indices() {
+        quoted ^= c == '`' || c == '"';
+        let starts = matches!(c, 'i' | 'I') && !quoted && (i == 0 || text[..i].ends_with([' ', '(']));
+        let Some(word) = ["its", "it", "itself"].into_iter().rev().find(|word| {
+            starts
+                && text[i..].to_ascii_lowercase().starts_with(word)
+                && !text[i + word.len()..].starts_with(|c: char| c.is_ascii_alphabetic())
+        }) else {
+            continue;
+        };
+        let before = &text[..i];
+        let other = before.split('_').skip(1).step_by(2).any(|alias| alias != own);
+        let things = [" a ", " an ", " the ", " any ", " each ", " some ", " every ", " another "];
+        if other || things.iter().any(|thing| before.contains(thing)) {
+            return None;
+        }
+        parts.push(text.slice(done, i));
+        parts.push(if word == "its" { format!("{name}'s").as_str().into() } else { name.as_str().into() });
+        done = i + word.len();
+    }
+    (done > 0).then(|| {
+        parts.push(text.slice(done, text.len()));
+        Text::join(&parts, "")
+    })
+}
+
 /// A sentence with the name of what it is about in place of “it” and “its”: “If _element_'s namespace is _x_, then return its local name.” “It” is
 /// the whole of what the sentence begins with. “Its” is that too when it is one name, and else the part of it that has the thing by the definition
 /// of that thing: “_request_'s body is non-null and its stream is readable” (Fetch §5.6) is about the body's stream. Where something else could be
 /// meant, the sentence is not read.
 fn named_again(language: Language, text: &Text) -> Option<Text> {
+    if let Some(named) = named_by_the_introduction(language, text) {
+        return Some(named);
+    }
     let shared = with_its_subject(text);
     if let Some(shared) = &shared
         && readings_of(language, shared).is_ok_and(|read| !read.is_empty())
@@ -2629,6 +2754,29 @@ fn algorithm_of(page: &Standard, id: &str, words: &str) -> Result<whatwg::Algori
 
 fn check_entry(language: Language, page: Option<&Standard>, entry: &Entry) -> Result<Found> {
     let id = &entry.clause.id;
+    if let Some((of, field, kind)) = fields::member_of(entry) {
+        let held = fields::of_definition(
+            page.context("no standard to quote here")?,
+            language.vocabulary,
+            language.standard,
+            id,
+        );
+        let held =
+            held.with_context(|| format!("no sentence says that something has what `{id}` defines"))?;
+        let mut found = Found::default();
+        let is_same = held.of == of && held.field == field && *held.intro == *entry.words;
+        match fields::readings_of(language, &held.rest).as_slice() {
+            [read] if is_same && read == kind => found.compared += 1,
+            read => found.wrong.push(format!(
+                "the standard says something else: {}.[[{}]], “{}” is {}",
+                held.of,
+                held.field,
+                held.rest,
+                read.iter().map(print::ty).collect::<Vec<_>>().join(" ∥ ")
+            )),
+        }
+        return Ok(found);
+    }
     let [Item::Algorithm(header, lines)] = entry.clause.items.as_slice() else {
         bail!("an entry has one algorithm");
     };
@@ -2701,8 +2849,10 @@ fn check_entry(language: Language, page: Option<&Standard>, entry: &Entry) -> Re
         // The definition that it is for, and the words are ours.
         Source::Helper => drop(quoted?.paragraph(id)?),
         Source::Prose | Source::Open => {
-            let text = quoted?.paragraph(id)?;
-            if !text.contains(&entry.words) {
+            let page = quoted?;
+            let text = page.paragraph(id)?;
+            // A paragraph that defines nothing has no id of its own, and its section's is the nearest.
+            if !text.contains(&entry.words) && !page.says_under(id, &entry.words) {
                 let words = &entry.words;
                 found.wrong.push(format!(
                     "the standard says something else\n  standard: {text}\n  notation: {words}"
@@ -2719,7 +2869,12 @@ fn check_entry(language: Language, page: Option<&Standard>, entry: &Entry) -> Re
                 Some(rest) if rest.is_empty() => compare(language, lines, &algorithm.steps, "", &mut found),
                 // The only step, in the same paragraph.
                 Some(rest) => {
-                    let only = [only_step(&rest, &algorithm.steps)];
+                    let mut own = own_of(header);
+                    if let Some(own) = &mut own {
+                        own.it = said::it(header, &entry.words);
+                    }
+                    let language = language.of(own.as_ref());
+                    let only = [only_step(&said::as_a_step(&rest, &entry.words), &algorithm.steps)];
                     if let [Line { step: Term::Node("return", value), body, .. }] = lines.as_slice()
                         && body.is_empty()
                         && is_done(language, &only, value)?
@@ -2819,11 +2974,50 @@ enum Show {
     Lists,
 }
 
+/// What the steps of all texts can call, to hold their calls against it.
+struct Calls<'a> {
+    language: &'a [Header],
+    /// The algorithms of each text as the generator takes them: with its corrections.
+    webs: BTreeMap<&'a str, Vec<Transcribed>>,
+}
+
+impl<'a> Calls<'a> {
+    fn of(library: &'a Library) -> Result<Calls<'a>> {
+        let parts =
+            in_parallel(&library.webs, |web| web.corrected().with_context(|| format!("in {}", web.name)));
+        let parts = parts.into_iter().collect::<Result<Vec<_>>>()?;
+        let webs = library.webs.iter().map(|web| web.name.as_str()).zip(parts).collect();
+        Ok(Calls { language: library.language_headers()?, webs })
+    }
+
+    /// The calls of a text that do not fit what they call.
+    fn wrong_in(&self, web: &Web) -> Result<Vec<String>> {
+        let of_webs = self.webs.values().flat_map(|parts| headers_in(parts));
+        // `Set` is an operation, and a function besides: a call by the plain name is one of the operation.
+        let is_called = |header: &&Header| {
+            !matches!(header.kind, Kind::Function | Kind::Internal | Kind::Method | Kind::Sdo)
+        };
+        let all = self.language.iter().chain(of_webs).filter(is_called);
+        let headers = all.map(|header| (header.name.as_str(), header)).collect();
+        let parts = self.webs.get(web.name.as_str()).context("a text of the library")?;
+        let items = parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items);
+        let mut out = Vec::new();
+        for item in items {
+            let Item::Algorithm(header, steps) = item else { continue };
+            out.extend(
+                arguments::wrong(steps, &headers).into_iter().map(|why| format!("{}: {why}", header.name)),
+            );
+        }
+        Ok(out)
+    }
+}
+
 /// Every committed file against its standard.
 fn check(library: &Library, names: &[&str], what: Show) -> Result<bool> {
     let mut ok = true;
     let words = vocabulary(library)?;
     let defined = names::Names::of(library, Path::new("."))?;
+    let calls = Calls::of(library)?;
     let idl = all_idl(library)?;
     // Whoever pins a text that defines elements says which namespace they are in, for “is an ⟦`a`⟧ element” asks for that too.
     for (target, _) in words.iter().filter(|(_, meaning)| matches!(meaning, Meaning::Element(_))) {
@@ -2874,7 +3068,9 @@ fn check(library: &Library, names: &[&str], what: Show) -> Result<bool> {
             all.left_out.len(),
             all.wrong.len()
         );
-        ok &= all.wrong.is_empty();
+        let calls = calls.wrong_in(web)?;
+        calls.iter().for_each(|message| println!("{name}: {message}"));
+        ok &= all.wrong.is_empty() && calls.is_empty();
         lists.add_missing(&defined, web);
         let mut files = vec![lists.file(&web.data)];
         if page.is_some() {
@@ -2972,6 +3168,29 @@ impl Web {
     /// The Lean files of the transcription.
     fn lean(&self) -> Result<Files> {
         self.generated(self.corrected()?)
+    }
+
+    /// Whether the text defines a grammar that `gen` takes from its page.
+    fn has_grammar(&self) -> bool {
+        GRAMMARS.contains(&self.name.as_str())
+    }
+
+    /// The Lean of the grammar that the text defines, if it does: the file and what is in it. It is made from the page itself, with no
+    /// transcription between them.
+    fn grammar(&self, versions: &VersionSet) -> Result<Option<(String, String)>> {
+        if !self.has_grammar() {
+            return Ok(None);
+        }
+        let page = versions.directory(&self.name)?.join("spec.html");
+        let grammar = idl_grammar::of_page(&whatwg::page(&edition::read(&page)?)?)?;
+        let grammar = grammar.with_context(|| format!("{} has no grammar", page.display()))?;
+        let namespace = format!("{}.Grammar", self.edition().namespace);
+        let (productions, terminals) = grammar.sizes();
+        println!(
+            "{}: a grammar with {productions} productions, and {terminals} terminals with a regular expression",
+            self.name
+        );
+        Ok(Some(("Grammar.lean".to_string(), idl_grammar::module(&grammar, &self.title, &namespace)?)))
     }
 
     /// The transcription with its corrections.
@@ -3148,10 +3367,13 @@ pub fn generate(versions: &Versions, compare: bool, ok: &mut bool) -> Result<gen
     let mut programs = Vec::new();
     for web in &library.webs {
         let name = &web.name;
-        let files = web.lean().with_context(|| format!("in {name}"))?;
+        let mut files = web.lean().with_context(|| format!("in {name}"))?;
         if compare && web.lean()? != files {
             println!("{name}: generating twice gives two results");
             *ok = false;
+        }
+        if let Some((file, grammar)) = web.grammar(&library.versions).with_context(|| format!("in {name}"))? {
+            files.insert(file, grammar);
         }
         let edition = web.edition();
         programs.push(edition.namespace);
@@ -3178,16 +3400,20 @@ fn latest(programs: &[String]) -> String {
     code::module(&Module { imports, doc, definitions, ..Module::default() }, "Web.Gen.Latest")
 }
 
-/// The names of ECMA-262's algorithms, which the web standards call by them.
-fn language_names(versions: &VersionSet) -> Result<BTreeSet<String>> {
+/// The headers of ECMA-262's algorithms, which the web standards call by their names.
+fn language_headers(versions: &VersionSet) -> Result<Vec<Header>> {
     let language = Edition::new(versions.version("ecma262")?, &versions.directory("ecma262")?);
     let parts = language.read()?;
+    Ok(headers_in(&parts).cloned().collect())
+}
+
+/// The headers of the algorithms in some parts.
+fn headers_in(parts: &[Transcribed]) -> impl Iterator<Item = &Header> {
     let items = parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items);
-    let name = |item: &Item| match item {
-        Item::Algorithm(header, _) => Some(header.name.clone()),
+    items.filter_map(|item| match item {
+        Item::Algorithm(header, _) => Some(header),
         _ => None,
-    };
-    Ok(items.filter_map(name).collect())
+    })
 }
 
 /// The fields that the web standards' algorithms use and that no definition of a text, no list of slots, no Record and no algorithm of ECMA-262

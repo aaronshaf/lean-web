@@ -1550,6 +1550,8 @@ pub struct Standard {
     /// The path of each element with an id: the places of its ancestors among their siblings.
     ids: BTreeMap<String, Vec<usize>>,
     listed: OnceLock<Vec<Listed>>,
+    /// What it says outside its lists of steps.
+    said: OnceLock<Vec<Other>>,
 }
 
 /// Whether an id is one of those that Bikeshed counts for the links of a page: `d4417e3331`, `afe3eb662`.
@@ -1608,6 +1610,27 @@ pub struct Other {
     pub page: String,
     /// Why nothing in it is to be done, when the text says so.
     pub aside: Option<&'static str>,
+    /// What it is called when it is a paragraph that defines nothing: `section/prose-3` is the third under that heading in which no word asks for
+    /// something, and `section/requirement-3` the third in which one does. None for what introduces a list of steps.
+    pub name: Option<String>,
+    /// The points behind it, each after a `•`, when it ends in a colon and a list without an order follows.
+    pub points: Text,
+    /// Which of the page's paragraphs has it among its points.
+    pub point_of: Option<usize>,
+    /// The definitions in the terms that it describes, when it is the first paragraph of a description: “⟦mode⟧ | A string, initially *"a"*.”
+    pub terms: Vec<String>,
+    /// The paragraph in front of the list of terms that it is in: “A `URL` object has an associated:”.
+    pub before: Option<usize>,
+}
+
+impl Other {
+    /// The paragraph with the points behind it.
+    pub fn with_points(&self) -> Text {
+        match self.points.is_empty() {
+            true => self.text.clone(),
+            false => Text::of(&[&self.text, &" ", &self.points]),
+        }
+    }
 }
 
 /// Whether an element is around the text and none of it: its table of contents, its index, its title page.
@@ -1737,7 +1760,9 @@ fn add_other(kind: OtherKind, text: Text, ids: Vec<String>, found: &Found, out: 
     let heading = found.headings.last().map_or_else(|| "start".to_string(), |(_, id, ..)| id.clone());
     let aside = found.headings.iter().find_map(|(.., why)| *why);
     let under = found.headings.iter().map(|(_, id, ..)| id.clone()).collect();
-    out.push(Other { kind, heading, under, text, ids, page: found.page.clone(), aside });
+    let page = found.page.clone();
+    let (name, points, point_of, terms, before) = (None, Text::default(), None, vec![], None);
+    out.push(Other { kind, heading, under, text, ids, page, aside, name, points, point_of, terms, before });
 }
 
 /// The words of a heading without its number.
@@ -2039,7 +2064,7 @@ impl Standard {
                 }
             }
         }
-        Standard { root, ids, listed: OnceLock::new() }
+        Standard { root, ids, listed: OnceLock::new(), said: OnceLock::new() }
     }
 
     /// Its IDL, by block.
@@ -2387,7 +2412,34 @@ impl Standard {
         };
         let mut out = Vec::new();
         self.others_in(&self.root, &mut found, &mut out);
+        // What introduces a list of steps belongs to it, and has no name of its own.
+        let intros: BTreeSet<&str> = self.lists().iter().map(|listed| &*listed.algorithm.intro).collect();
+        let introduced: BTreeSet<&str> = self
+            .lists()
+            .iter()
+            .flat_map(|listed| [listed.id.split('+').next().unwrap_or_default(), &listed.id])
+            .collect();
+        let mut counts: BTreeMap<(String, &'static str), usize> = BTreeMap::new();
+        for other in &mut out {
+            if other.kind != OtherKind::Paragraph
+                || intros.contains(&*other.text)
+                || other.ids.iter().any(|id| !introduced.contains(id.as_str()))
+            {
+                continue;
+            }
+            let asks =
+                crate::prose::sentences(&other.text).iter().any(|sentence| crate::prose::asks(sentence));
+            let kind = if asks { "requirement" } else { "prose" };
+            let n = counts.entry((other.heading.clone(), kind)).or_default();
+            *n += 1;
+            other.name = Some(format!("{}/{kind}-{n}", other.heading));
+        }
         out
+    }
+
+    /// The same, made once.
+    pub fn said(&self) -> &[Other] {
+        self.said.get_or_init(|| self.others())
     }
 
     /// The warnings, the open questions and the figures in a list of steps or in a table.
@@ -2410,6 +2462,10 @@ impl Standard {
     }
 
     fn others_in(&self, element: &Element, found: &mut Found, out: &mut Vec<Other>) {
+        // The terms of a list, up to their description, and what introduces the list.
+        let mut terms: Vec<String> = Vec::new();
+        let mut described = false;
+        let before = out.len().checked_sub(1);
         // The words that are in no block of their own, up to the next one.
         let mut loose: Vec<&Node> = Vec::new();
         for node in &element.children {
@@ -2467,8 +2523,37 @@ impl Standard {
                     self.remark(child, found, out);
                     continue;
                 }
-                _ => {
+                "dt" => {
+                    if std::mem::take(&mut described) {
+                        terms.clear();
+                    }
+                    terms.extend(dfn_ids(child));
                     self.others_in(child, found, out);
+                    continue;
+                }
+                "dd" => {
+                    described = true;
+                    let first = out.len();
+                    self.others_in(child, found, out);
+                    if let Some(one) = out.get_mut(first) {
+                        (one.terms, one.before) = (terms.clone(), before);
+                    }
+                    continue;
+                }
+                _ => {
+                    let first = out.len();
+                    self.others_in(child, found, out);
+                    let before = first.checked_sub(1).filter(|at| {
+                        let one = &out[*at];
+                        child.name == "ul" && one.kind == OtherKind::Paragraph && one.text.ends_with(':')
+                    });
+                    if let Some(before) = before {
+                        out[before].points = Text::join(&points(child), " ");
+                        out[first..]
+                            .iter_mut()
+                            .filter(|one| one.point_of.is_none())
+                            .for_each(|one| one.point_of = Some(before));
+                    }
                     continue;
                 }
             };
@@ -2601,6 +2686,17 @@ impl Standard {
         }
     }
 
+    /// What a term is, by the first paragraph of its description, with the paragraph in front of the list of terms.
+    pub fn described_as(&self, id: &str) -> Option<(&Other, Option<&Other>)> {
+        let one = self.said().iter().find(|one| one.terms.iter().any(|term| term == id))?;
+        Some((one, one.before.map(|at| &self.said()[at])))
+    }
+
+    /// Whether a paragraph right under a heading says something. What belongs to a list of steps is no such paragraph.
+    pub fn says_under(&self, heading: &str, words: &str) -> bool {
+        self.said().iter().any(|other| other.heading == heading && other.text.contains(words))
+    }
+
     /// The text of the paragraph around a definition, or of a step of an algorithm: `id#2.1`. What a term is, its description says, with whatever
     /// paragraphs that has: “⟦SVG elements⟧ | Any element in the SVG namespace.” (SVG 2 §5.1.3)
     pub fn paragraph(&self, id: &str) -> Result<Text> {
@@ -2709,6 +2805,14 @@ impl Standard {
         {
             return Ok(listed.algorithm.clone());
         }
+        // `section/prose-3`: a paragraph that no id names. The lists have no such id, and ask here for others while they are made.
+        let kind = id.rsplit_once('/').and_then(|(_, own)| own.split_once('-')).map(|(kind, _)| kind);
+        if matches!(kind, Some("prose" | "requirement"))
+            && !self.ids.contains_key(id)
+            && let Some(one) = self.said().iter().find(|one| one.name.as_deref() == Some(id))
+        {
+            return Ok(Algorithm { intro: one.with_points(), steps: vec![], after: vec![] });
+        }
         let (paragraph, place, parent) = self.around(id)?;
         if paragraph.name == "dt"
             && let Some(algorithm) = self.described(id, parent, place)
@@ -2743,7 +2847,7 @@ impl Standard {
             };
             return Ok(Algorithm { intro: step(&nodes[..place]).text, steps, after: texts(&nodes[next..]) });
         }
-        let intro = prose(&paragraph.children);
+        let mut intro = prose(&paragraph.children);
         let mut found = Vec::new();
         for (i, node) in parent.children.iter().enumerate().skip(place + 1) {
             match node {
@@ -2754,6 +2858,11 @@ impl Standard {
                 }
                 Node::Element(element) if element.name == "dl" => {
                     found = cases::switch(&intro, cases_of(element));
+                    break;
+                }
+                // “… if all of the following are true:” goes on with the points after it.
+                Node::Element(element) if element.name == "ul" && intro.ends_with(':') => {
+                    intro = Text::of(&[&intro, &" ", &Text::join(&points(element), " ")]);
                     break;
                 }
                 Node::Element(element) if aside(element) => {}

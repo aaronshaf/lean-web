@@ -75,6 +75,8 @@ pub struct Reader<'a> {
     pub too_many: Cell<bool>,
     /// The furthest token that a part of a phrase was looked for at.
     furthest: Cell<usize>,
+    /// Whether the sentence says what something holds.
+    asks_what_is_held: Cell<bool>,
 }
 
 type Readings = Rc<Vec<Read>>;
@@ -156,6 +158,9 @@ pub struct Own {
     pub has_this: bool,
     /// The arguments in order, and whether each can be left out.
     pub arguments: Vec<(String, bool)>,
+    /// What “it” and “its” are in the only step of an algorithm that a sentence says, where nothing in the step is meant: “A node is ⟦alone⟧ if its
+    /// parent is null.”
+    pub it: Option<String>,
 }
 
 impl<'a> Language<'a> {
@@ -185,7 +190,7 @@ pub fn every(language: Language, category: &str, text: &Text) -> Result<Vec<(Ter
 /// the ones that nothing is known for.
 pub fn stuck(language: Language, text: &Text) -> String {
     let Language { book, vocabulary, standard, own } = language;
-    let (known, too_many) = Default::default();
+    let (known, too_many, asks_what_is_held) = Default::default();
     let furthest = Cell::new(0);
     let tokens = prepared(Some((vocabulary, standard)), own, text.tokens());
     let reader = Reader {
@@ -200,6 +205,7 @@ pub fn stuck(language: Language, text: &Text) -> String {
         origin: vec![],
         too_many,
         furthest,
+        asks_what_is_held,
     };
     reader.readings("line", 0, true);
     let at = reader.furthest.get();
@@ -245,6 +251,7 @@ fn counted(
     text: &Text,
 ) -> Result<Vec<(Term, Cost)>> {
     let (known, too_many, furthest) = Default::default();
+    let asks_what_is_held = Cell::new(category == "holds");
     let tokens = prepared(links, own, text.tokens());
     let origin = (0..tokens.len()).map(Some).collect();
     let reader = Reader {
@@ -259,6 +266,7 @@ fn counted(
         origin,
         too_many,
         furthest,
+        asks_what_is_held,
     };
     let end = reader.tokens.len();
     let mut out: Vec<(Term, Cost)> = Vec::new();
@@ -1407,6 +1415,50 @@ impl Reader<'_> {
                 }
             }
         }
+        // What something holds, by the definition of its kind: “a list of ⟦requests⟧”, “a nullable ⟦origin⟧”, “a ⟦policy container⟧”. A kind whose
+        // definition is no struct's has its name too: whoever makes one says what it is.
+        let of_holds = self.asks_what_is_held.get();
+        if (is_row("kinds") || is_row("bare") || of_holds && is_row("kind")) && self.links.is_some() {
+            let has_article = matches!(self.plain_at(at), "a" | "an");
+            let place = if has_article { at + 1 } else { at };
+            if has_article == is_row("kind")
+                && let Some((meaning, end)) = self.link(place)
+            {
+                let kind = match meaning {
+                    Meaning::Interface(name) if of_strings(name) => {
+                        Some(Term::node("tname", vec![Term::word("String")]))
+                    }
+                    Meaning::Interface(name) => {
+                        Some(Term::node("tslot", vec![Term::word("Object"), Term::word(name.clone())]))
+                    }
+                    Meaning::Thing(name) | Meaning::Kind(name) => {
+                        Some(Term::node("tname", vec![Term::word(name.clone())]))
+                    }
+                    // “a ⟦method⟧”, whose definition says when a byte sequence is one.
+                    Meaning::Condition(op) => op.name.strip_prefix("Is").map(|name| {
+                        let own = name
+                            .strip_prefix("An")
+                            .or(name.strip_prefix("A"))
+                            .filter(|rest| rest.starts_with(|c: char| c.is_ascii_uppercase()));
+                        Term::node("tname", vec![Term::word(own.unwrap_or(name))])
+                    }),
+                    _ => None,
+                };
+                let category = if is_row("kinds") {
+                    "kinds"
+                } else if is_row("bare") {
+                    "bare"
+                } else {
+                    "kind"
+                };
+                let words = match category {
+                    "kinds" => &["objects", "nodes", "elements"][..],
+                    _ => &["object", "node", "element"][..],
+                };
+                let end = end + usize::from(words.contains(&self.plain_at(end)));
+                out.extend(kind.map(|kind| (read(end, kind, CLOSED, link), category)));
+            }
+        }
         if is_row("cond") {
             out.extend(self.conditions(at));
             out.extend(self.of_several(at));
@@ -1785,6 +1837,7 @@ impl Reader<'_> {
             origin,
             too_many,
             furthest,
+            asks_what_is_held: self.asks_what_is_held.clone(),
         };
         let read = reader.readings("step", 0, true);
         reader.keep();
@@ -2783,6 +2836,7 @@ impl Reader<'_> {
             origin,
             too_many,
             furthest,
+            asks_what_is_held: self.asks_what_is_held.clone(),
         };
         let read = reader.readings("test", 1, true);
         reader.keep();
@@ -4059,6 +4113,7 @@ $a + $b
             interface: interface.to_string(),
             has_this: true,
             arguments: vec![("x".to_string(), false), ("y".to_string(), false)],
+            it: None,
         };
         let vocabulary = Vocabulary::default();
         let kinds = |own: &Own, words: &str| {
@@ -4136,6 +4191,7 @@ $a + $b
             interface: "Path2D".to_string(),
             has_this: true,
             arguments: vec![("x".to_string(), false), ("y".to_string(), true)],
+            it: None,
         };
         let read_as = |own: Option<&Own>, words: &str| {
             let language = Language { book: &book, vocabulary: &vocabulary, standard: "html", own };

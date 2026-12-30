@@ -198,8 +198,6 @@ CreateDataPropertyOrThrow($a, $b, $c)
   ⟦CreateDataPropertyOrThrow⟧(ecma262#sec-createdatapropertyorthrow)($a, $b, $c)
 Get($a, $b)
   ⟦Get⟧(ecma262#sec-get-o-p)($a, $b)
-IsArray($a)
-  ⟦IsArray⟧(ecma262#sec-isarray)($a)
 IsomorphicDecode($a)
   the ⟦isomorphic decoding⟧(#isomorphic-decode) of $a
 IsomorphicEncode($a)
@@ -213,8 +211,6 @@ NoneOf(« $a »)
   that are not equal to $a
 OneOf(« $a »)
   that are $a
-OrdinaryObjectCreate($a)
-  ⟦OrdinaryObjectCreate⟧(ecma262#sec-ordinaryobjectcreate)($a)
 SerializeAnInfraValueToAJSONString($a)
   the result of ⟦serializing an Infra value to a JSON string⟧(#serialize-an-infra-value-to-a-json-string), given $a
 StringLength($a)
@@ -333,6 +329,8 @@ for each $c in $a do $b
   ⟦For each⟧(#list-iterate) _$c_ of $a, $b.
 for each ($b, $c) in $a
   ⟦For each⟧(#list-iterate) _$b_ → _$c_ of $a:
+if ! IsArray($a) is true then
+  If ⟦IsArray⟧(ecma262#sec-isarray)($a) is true:
 if #listLength($a) is 24 then set $b = Appended($b, ByteSequenceOf(AsBigEndianNumbers($a, 3))); set $a = « »
   If $a has accumulated 24 bits, interpret them as three 8-bit big-endian numbers. Append three bytes with values equal to those numbers to $b, in the same order, and then empty $a.
 if $a is a mathematical value then return #toNumber($a) else if $a is a (String | Boolean | Number | null) then return $a
@@ -387,6 +385,8 @@ let $b = $a
   Let _$b_ be $a.
 let $b = NumberInTheBase64Alphabet(CodePointAtPosition($a))
   Find the ⟦code point⟧(#code-point) pointed to by $a in the second column of Table 1: The Base 64 Alphabet of RFC 4648. Let _$b_ be the number given in the first cell of the same row.
+let $b = OrdinaryObjectCreate($a)
+  Let _$b_ be ! ⟦OrdinaryObjectCreate⟧(ecma262#sec-ordinaryobjectcreate)($a).
 let $c = SmallestIndexOfAnotherByte($a, $b)
   Let _$c_ be the smallest index such that the _$c_th ⟦byte⟧(#byte) of $a is different from the _$c_th byte of $b. (There has to be such an index, since neither byte sequence is a prefix of the other.)
 let $c = SmallestIndexOfAnotherCodeUnit($a, $b)

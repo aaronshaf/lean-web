@@ -148,6 +148,8 @@ pub const ROWS: &[&[&str]] = &[
     &["expr", "sum", "product", "power", "prefix", "single", "atom"],
     &["cond", "either", "both", "test"],
     &["type", "onetype", "kind"],
+    &["kinds"],
+    &["bare"],
     &["types"],
     &["signature"],
     &["step"],
@@ -169,6 +171,8 @@ pub const ROWS: &[&[&str]] = &[
     &["equation"],
     // What a cell of a table has beside values and calculations.
     &["cell"],
+    // What something holds, by the sentence of a web standard about it: “A string, initially *"a"*.”
+    &["holds"],
 ];
 
 /// The category a place of this sort asks for when the template does not say.
@@ -1316,7 +1320,9 @@ pub fn read_pattern(category: &str, text: &str) -> Result<Term> {
         "expr" | "sum" | "product" | "power" | "prefix" | "single" | "atom" | "cell" => parse::expr(text),
         "plural" => parse::expr(text),
         "cond" | "either" | "both" | "test" | "classes" | "class" => parse::cond(text),
-        "type" | "types" | "onetype" | "kind" | "signature" | "record" => parse::ty(text),
+        "type" | "types" | "onetype" | "kind" | "kinds" | "bare" | "signature" | "record" | "holds" => {
+            parse::ty(text)
+        }
         "closure" => parse::closure_kind(text),
         "step" | "line" | "value" | "prose" | "equation" => Ok(parse::line(text)?.0),
         "entry" => parse::entry(text),

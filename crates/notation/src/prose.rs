@@ -660,6 +660,16 @@ pub fn untokenize(tokens: &[Token]) -> String {
     out
 }
 
+/// The words with which a text says what must be (RFC 2119).
+const ASKS: &[&str] = &["must", "shall", "should", "may", "required", "recommended", "optional"];
+
+/// Whether a sentence says what must be.
+pub fn asks(sentence: &str) -> bool {
+    sentence
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .any(|word| ASKS.contains(&word.to_ascii_lowercase().as_str()))
+}
+
 /// The sentences of a step, each with a capital letter after a full stop, or after one in parentheses: “(See below.) Return.”
 pub fn sentences(text: &Text) -> Vec<Text> {
     let mut out = Vec::new();

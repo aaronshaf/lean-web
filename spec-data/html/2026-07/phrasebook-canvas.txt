@@ -449,9 +449,9 @@ set value.[[inherited language]] = dataHolder.[[Language]]; set value.[[inherite
   Set _value_'s inherited language to _dataHolder_.[[Language]] and its inherited direction to _dataHolder_.[[Direction]].
 if dataHolder.[[PlaceholderCanvas]] is not null then set value.[[placeholder canvas element]] = dataHolder.[[PlaceholderCanvas]]
   If _dataHolder_.[[PlaceholderCanvas]] is not null, set _value_'s placeholder `canvas` element to _dataHolder_.[[PlaceholderCanvas]] (while maintaining the weak reference semantics).
-if thisObject.[[context mode]] is ~2d~ and thisObject.[[bitmap]].[[origin-clean]] is false then return APromiseRejectedWith(NewDOMException("SecurityError"))
+if thisObject.[[context mode]] is ~2d~ and thisObject.[[bitmap]].[[origin-clean]] is false then return ? APromiseRejectedWith(NewDOMException("SecurityError"), #currentRealm())
   If this's context mode is 2d and the rendering context's output bitmap's origin-clean flag is set to false, then return a promise rejected with a *"SecurityError"* `DOMException`.
-if HasNoPixels(thisObject.[[bitmap]]) is true then return APromiseRejectedWith(NewDOMException("IndexSizeError"))
+if HasNoPixels(thisObject.[[bitmap]]) is true then return ? APromiseRejectedWith(NewDOMException("IndexSizeError"), #currentRealm())
   If this's bitmap has no pixels (i.e., either its horizontal dimension or its vertical dimension is zero), then return a promise rejected with an *"IndexSizeError"* `DOMException`.
 let file = SerializeTheBitmapAsAFile(bitmap, options["type"], MapGet(options, "quality"))
   Let _file_ be a serialization of _bitmap_ as a file, with _options_'s `type` and `quality` if present.

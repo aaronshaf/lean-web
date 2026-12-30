@@ -107,9 +107,9 @@ fn with_a_place(term: &Term, name: &str, letters: &str, is_alias: bool) -> Term 
 }
 
 impl Sayer<'_> {
-    /// How a sentence says a term, which is what a reading with this cost gave.
-    pub fn sentence(&self, term: &Term, cost: Cost) -> Result<Said> {
-        let row = ROWS.iter().position(|row| row[0] == "line").expect("lines are a category");
+    /// How a sentence says a term, which is what a reading of it in this category with this cost gave.
+    pub fn sentence(&self, category: &str, term: &Term, cost: Cost) -> Result<Said> {
+        let row = ROWS.iter().position(|row| row[0] == category).expect("one of the categories");
         self.said(&Read { row, term: term.clone(), cost, place: Place::Here(0, self.tokens.len()) })
     }
 

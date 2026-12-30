@@ -30,6 +30,7 @@
 mod aliases;
 mod alternatives;
 mod annex;
+mod arguments;
 mod before;
 mod bulk;
 mod calls;
@@ -44,6 +45,7 @@ mod draft;
 mod edition;
 mod file;
 mod given;
+mod idl_grammar;
 mod instances;
 mod json;
 mod known;

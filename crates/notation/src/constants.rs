@@ -215,6 +215,12 @@ impl Constants {
         }
     }
 
+    /// Whether the text has this table.
+    fn has_table(&self, table: &Term) -> bool {
+        let table = named(table);
+        self.headings.range((table.clone(), 0)..).next().is_some_and(|((of, _), _)| *of == table)
+    }
+
     /// The value of the constant that `term` names.
     fn value(&self, term: &Term) -> Result<&Term> {
         let name = term.parts()[0].text();
@@ -262,9 +268,12 @@ impl Constants {
                 let created = self.functions.get(&clause);
                 created.with_context(|| format!("no function is defined in {clause}"))?.clone()
             }
-            // “the _to_ in the row whose _from_ is _key_”
+            // “the _to_ in the row whose _from_ is _key_”. A table of another text is there when the program runs, and `calls` finds a name that
+            // no text has.
             Term::Node(head @ ("prim" | "pred"), parts)
-                if matches!(parts[0].text(), "tableValue" | "isInTable") && parts[1].parts().len() > 2 =>
+                if matches!(parts[0].text(), "tableValue" | "isInTable")
+                    && parts[1].parts().len() > 2
+                    && self.has_table(&parts[1].parts()[0]) =>
             {
                 let [table, from, key, rest @ ..] = parts[1].parts() else {
                     unreachable!("they were counted")
