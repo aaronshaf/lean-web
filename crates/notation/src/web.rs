@@ -1364,7 +1364,7 @@ fn opens(step: &Term) -> bool {
         step,
         Term::Node(
             "if" | "elseif" | "ifgoeson" | "elseifgoeson" | "else" | "while" | "until" | "abortwhen" | "repeat" | "repeatwith" | "foreach" | "foreachif"
-                | "foreachat" | "foreachpair" | "ifthrows" | "catch" | "parts" | "goeson" | "landing",
+                | "foreachat" | "foreachpair" | "foreachtuple" | "ifthrows" | "catch" | "parts" | "goeson" | "landing",
             _
         )
     )

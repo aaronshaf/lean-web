@@ -190,6 +190,8 @@ An alternative of a production has an id, `IfStatement.2`: the nonterminal and t
 | `while c do step` | the same on one line, with a single step |
 | `for each x in xs` | For each element _x_ of xs, do … |
 | `for each x in xs do step` | the same on one line, with a single step |
+| `for each (k, v) in x` | For each _k_ → _v_ of _x_: the entries of a map, or the items of a struct |
+| `for each (a, b, c) in xs`, `for each tuple (a, b) in xs` | For each (_a_, _b_, _c_) of _xs_: each item is a List, and its parts get these names. One of two says that it is a tuple |
 | `by type of x in ~table-t~`, with a `case Boolean` for each type under it | Return the value that _x_ corresponds to in Table t, whose rows have the steps for each type |
 | `in any order` | Perform the following substeps in an implementation-defined order … |
 | `break`, `continue` | not in ECMA-262; other standards use them |

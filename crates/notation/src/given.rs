@@ -57,7 +57,7 @@ pub fn given_by(step: &Term) -> BTreeSet<String> {
         Term::Node("ifthrows", parts) => names(&[&parts[1]]),
         // “… or jump to the step labeled _end_ with _completion_”
         Term::Node("letorjump", parts) => names(&[&parts[0], &parts[2]]),
-        Term::Node("lets", parts) => names(&parts[0].parts().iter().collect::<Vec<_>>()),
+        Term::Node("lets" | "foreachtuple", parts) => names(&parts[0].parts().iter().collect::<Vec<_>>()),
         Term::Node("set", parts) if parts[0].is("var") => names(&[&parts[0].parts()[0]]),
         Term::Node("pred" | "prim", parts) if parts[0].text() == "threw" => {
             names(&parts[1].parts().iter().map(|name| &name.parts()[0]).collect::<Vec<_>>());
@@ -235,8 +235,8 @@ impl Ways {
             }
             // They run several times or not at all.
             (
-                "while" | "until" | "whiledo" | "foreach" | "foreachif" | "foreachpair" | "foreachat"
-                | "foreachdo",
+                "while" | "until" | "whiledo" | "foreach" | "foreachif" | "foreachpair" | "foreachtuple"
+                | "foreachat" | "foreachdo",
                 _,
             ) => {
                 self.breaks.push(here.clone());

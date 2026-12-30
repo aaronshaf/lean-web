@@ -226,8 +226,17 @@ fn early(
         }
         term.parts().iter().for_each(|part| inside(part, out));
     }
-    const LOOPS: &[&str] =
-        &["while", "until", "repeat", "repeatwith", "foreach", "foreachif", "foreachpair", "foreachat"];
+    const LOOPS: &[&str] = &[
+        "while",
+        "until",
+        "repeat",
+        "repeatwith",
+        "foreach",
+        "foreachif",
+        "foreachpair",
+        "foreachtuple",
+        "foreachat",
+    ];
     for line in lines {
         let (mut taken, mut own) = (BTreeSet::new(), Aliases::default());
         inside(&line.step, &mut taken);
@@ -404,6 +413,7 @@ fn share(lines: &mut [Line], names: &BTreeSet<String>) -> Result<()> {
                 "foreach" | "foreachif" | "foreachpair" | "foreachat" | "ifthrows" | "catch",
                 parts,
             ) => parts.as_slice(),
+            Term::Node("foreachtuple", parts) => parts[0].parts(),
             _ => &[],
         };
         let looped =
@@ -475,6 +485,7 @@ fn term(term: &Term, found: &mut Aliases) {
                 found.defined.extend(name(0));
             }
             "foreachpair" => found.defined.extend(name(0).into_iter().chain(name(1))),
+            "foreachtuple" => found.defined.extend(parts[0].parts().iter().filter_map(name_of)),
             "abortwhen" => found.defined.extend(name(1)),
             "foreachat" => found.defined.extend(name(0).into_iter().chain(name(2))),
             "ifthrows" => found.defined.extend(name(1)),

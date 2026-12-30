@@ -958,11 +958,23 @@ impl Parser {
         }
         if self.is_word("for") && matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "each") {
             self.at += 2;
+            // `for each tuple (a, b) in xs`: tuples of two, which are Lists and no entries of a map.
+            let is_tuple = self.take_word("tuple");
             if self.take_symbol("(") {
                 // `for each (key, value) in map`
                 let key = self.alias()?;
                 self.symbol(",")?;
                 let value = self.alias()?;
+                if is_tuple || self.is_symbol(",") {
+                    // `for each (a, b, c) in xs`: tuples of three or more, which no map has.
+                    let mut names = vec![key, value];
+                    while self.take_symbol(",") {
+                        names.push(self.alias()?);
+                    }
+                    self.symbol(")")?;
+                    self.keyword("in")?;
+                    return Ok((Term::node("foreachtuple", vec![Term::List(names), self.expr()?]), true));
+                }
                 self.symbol(")")?;
                 self.keyword("in")?;
                 return Ok((Term::node("foreachpair", vec![key, value, self.expr()?]), true));

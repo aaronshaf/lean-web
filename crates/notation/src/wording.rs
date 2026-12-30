@@ -92,9 +92,12 @@ fn with_a_place(term: &Term, name: &str, letters: &str, is_alias: bool) -> Term 
         Term::Node(head, inner) => {
             let one = |part: &Term| match part {
                 part if is_name(part) && (!is_alias || gives_a_name(head)) => place(),
-                Term::List(names) if is_alias && *head == "lets" && names.iter().any(is_name) => Term::List(
-                    names.iter().map(|one| if is_name(one) { place() } else { one.clone() }).collect(),
-                ),
+                Term::List(names)
+                    if is_alias && matches!(*head, "lets" | "foreachtuple") && names.iter().any(is_name) =>
+                {
+                    let all = names.iter().map(|one| if is_name(one) { place() } else { one.clone() });
+                    Term::List(all.collect())
+                }
                 part => with_a_place(part, name, letters, is_alias),
             };
             Term::Node(head, inner.iter().map(one).collect())

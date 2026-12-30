@@ -1388,6 +1388,12 @@ impl Writer<'_> {
                 let both = one(".lets", vec![Code::List(vec![key.clone(), value]), pair])?;
                 one(".forEach", vec![key, pairs, self.lines_after(both, body, path)?])
             }
+            // “For each (_a_, _b_, _c_) of _xs_,” (WebAssembly's JS API) goes over tuples, which are Lists.
+            "foreachtuple" => {
+                let first = name(parts[0].parts()[0].text());
+                let all = one(".lets", vec![names(&parts[0]), apply(".var", vec![first.clone()])])?;
+                one(".forEach", vec![first, self.expr(&parts[1])?, self.lines_after(all, body, path)?])
+            }
             // “Let _x_ be …. If this throws an exception, set _completion_ to the completion value representing
             // the thrown exception and jump to the step labeled return.”
             "letorjump" => {
@@ -1522,6 +1528,7 @@ fn takes_steps(term: &Term) -> bool {
         "foreachat",
         "foreachif",
         "foreachpair",
+        "foreachtuple",
         "ifthrows",
         "catch",
         "bytype",
@@ -1549,6 +1556,7 @@ fn is_a_loop(term: &Term) -> bool {
         "foreachdo",
         "foreachif",
         "foreachpair",
+        "foreachtuple",
     ];
     matches!(term, Term::Node(head, _) if LOOPS.contains(head))
 }

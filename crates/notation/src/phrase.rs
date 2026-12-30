@@ -117,6 +117,7 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "bytype" => &[Expr, Expr],
         "case" => &[Name],
         "foreachpair" => &[Name, Name, Expr],
+        "foreachtuple" => &[Names, Expr],
         "ifthrows" => &[Expr, Name],
         "catch" => &[Name, Name],
         "letorjump" => &[Name, Expr, Name, Name],

@@ -407,6 +407,10 @@ pub fn step(term: &Term) -> String {
         ("foreachpair", [key, value, map]) => {
             format!("for each ({}, {}) in {}", name(key), name(value), expr(map))
         }
+        ("foreachtuple", [aliases, list]) => {
+            let word = if aliases.parts().len() == 2 { "tuple " } else { "" };
+            format!("for each {word}({}) in {}", joined(aliases, ", ", name), expr(list))
+        }
         _ => unreachable!("not a step: {term:?}"),
     }
 }
@@ -558,6 +562,7 @@ const STEPS: &[&str] = &[
     "foreachdo",
     "foreachif",
     "foreachpair",
+    "foreachtuple",
     "break",
     "continue",
 ];
@@ -624,6 +629,8 @@ mod tests {
             "case Number",
             "for each x in y",
             "for each (x, y) in z",
+            "for each (x, y, w) in z",
+            "for each tuple (x, y) in z",
             "for each x in y do perform Op(x)",
             "for each x in y satisfying (x is null)",
             "for each x in y with the next at z",

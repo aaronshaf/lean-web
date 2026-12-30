@@ -106,6 +106,9 @@ impl Names {
         let (over, list) = match step {
             Term::Node("foreach" | "foreachif", parts) => (names(&[0]), Some(&parts[1])),
             Term::Node("foreachpair", parts) => (names(&[0, 1]), Some(&parts[2])),
+            Term::Node("foreachtuple", parts) => {
+                (parts[0].parts().iter().map(|name| name.text().to_string()).collect(), Some(&parts[1]))
+            }
             Term::Node("foreachat", parts) => (names(&[0, 2]), Some(&parts[1])),
             _ => (vec![], None),
         };
@@ -236,6 +239,7 @@ mod tests {
             "for each node in x do perform Op(node, x)\nreturn node",
             "let n = 0\nfor each n in x\n  perform Op(n, x)\nset x = n",
             "for each (node, y) in x\n  perform Op(node, y)\nreturn node",
+            "for each (y, z, node) in x\n  perform Op(node, y)\nreturn node",
             "if some node in x satisfies (node is null) then return x\nreturn node",
             "if x is null then\n  for each node in x\n    perform Op(node, x)\nelse return x\nreturn node",
             "for each y in x\n  perform Op(node, y)\n  for each node in y\n    perform Op(node, y)",
