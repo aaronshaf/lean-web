@@ -49,9 +49,19 @@ inductive CollectionView where
   | layout (name : String)
 deriving Repr, DecidableEq, Inhabited
 
-/-- A folder with those in it (12.3.5.2; table 159: 0x87547331, 0x59b32a7a). -/
+/-- A folder with those in it (12.3.5.2; table 159). -/
 inductive Folder where
   | mk (id : Int) (name : String) (entries : Dictionary) (kids : List Folder)
+
+/-- The colors of a list of files, each as red, green and blue (table 157: 0x664e660e, 0xdfc0c12f, 0x3cd7ff0e, 0x6ff4dd42, 0x91699ee5): behind
+all of it, behind the card of a file and around that, and those of its first text and of all others. -/
+structure CollectionColors where
+  background : Option (List Rat)
+  card : Option (List Rat)
+  border : Option (List Rat)
+  primary : Option (List Rat)
+  secondary : Option (List Rat)
+deriving Repr, DecidableEq, Inhabited
 
 /-- A collection (12.3.5.1: 0xaa093dd3, 0xe55cf3dd, 0xf28f65a5, 0xb6c9836a, 0xcd1f99ac; tables 29 and 153: 0xcbe9d034, 0xf230cc43). -/
 structure Collection where
@@ -66,6 +76,11 @@ structure Collection where
   /-- How the window is divided: `H`, `V` or `N`, and where in hundredths (tables 153 and 158: 0x0c446c31, 0x55aaf2f3, 0xf719cb1e,
   0x5a99a467, 0xebbadf19). -/
   split : String × Option Rat
+  /-- Table 153: 0x81c17e30, 0xa3eb115c. -/
+  colors : CollectionColors
+  /-- The numbers that a new folder can have, as pairs of the first and the last one, which the root says (table 159: 0xae051680, 0x87547331,
+  0xef3eedbe, 0x59b32a7a). -/
+  free : List (Int × Int)
 
 namespace Collection
 
@@ -117,6 +132,17 @@ def read? (file : File) (known : String → Bool := fun _ => false) : Option Col
   let direction := match view with
     | .hidden => "N"
     | _ => nameIn (Gen.CollectionSplit.get place split Gen.CollectionSplit.Direction) (if view = .tiles then "V" else "H")
+  let color (entry : Pdf.Entry) : Option (List Rat) :=
+    let own := ((get Gen.Collection.Colors).map Object.entries).getD []
+    match (Gen.CollectionColors.get place own entry).bind (Function.numbers? place) with
+    | some [r, g, b] => some ([r, g, b].map ColorSpace.unit.clip)
+    | _ => none
+  let rec ranges : List Object → List (Int × Int)
+    | low :: high :: rest => match place.follow low, place.follow high with
+      | .integer low, .integer high => (if low ≤ high then [(low, high)] else []) ++ ranges rest
+      | _, _ => ranges rest
+    | _ => []
+  let root := ((place.find? entries "Folders").map fun object => (place.follow object).entries).getD []
   return {
     columns := columns.mergeSort fun a b => a.order ≤ b.order, first := match get Gen.Collection.D with
       | some (.string name) => some name
@@ -126,7 +152,13 @@ def read? (file : File) (known : String → Bool := fun _ => false) : Option Col
     root := (foldersFrom place (file.objects.size + 1) (place.find? entries "Folders")).head?
     split :=
       (direction, if direction == "N" then none else (Gen.CollectionSplit.get place split Gen.CollectionSplit.Position).bind Object.number?)
-          }
+    colors := {
+      background := color Gen.CollectionColors.Background, card := color Gen.CollectionColors.CardBackground
+      border := color Gen.CollectionColors.CardBorder, primary := color Gen.CollectionColors.PrimaryText
+      secondary := color Gen.CollectionColors.SecondaryText }
+    free := match Gen.Folder.get place root Gen.Folder.Free with
+      | some (.array items) => ranges items
+      | _ => [] }
 
 /-! ## What a file has in a column -/
 

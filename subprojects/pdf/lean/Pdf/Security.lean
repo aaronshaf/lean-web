@@ -136,11 +136,17 @@ def security (place : Place) (entries : Dictionary) (format : String) (openEnvel
       | .aes256, _ => 32
       | .rc4, some (.integer n) => if n ≤ 32 then n.toNat else n.toNat / 8
       | _, _ => 16
+    -- Whether the metadata are encrypted is said by the filter of all streams alone (table 27, 0x74ec0000), and it is part of the keys that
+    -- the whole document has (0x193c670e), not of one that a stream names for itself.
+    let nameOf (entry : Entry) : Option String := match common entry with | some (.name name) => some name | _ => none
+    let ofDocument := [Gen.Encryption.StmF, Gen.Encryption.StrF, Gen.Encryption.EFF].filterMap nameOf
+    let forStreams : Place := { place with isSo := fun | .isStreamFilter => some true | fact => place.isSo fact }
+    let isWhole := ((nameOf Gen.Encryption.StmF).bind fun name => filters.lookup name).all fun own =>
+      isMetadataIn (Gen.PublicKeyCryptFilter.get forStreams own Gen.PublicKeyCryptFilter.EncryptMetadata)
     let keys := methods.filterMap fun (name, method) => do
       let own ← filters.lookup name
-      let get := Gen.PublicKeyCryptFilter.get place own
-      let found ← keyOf (envelopesOf place (get Gen.PublicKeyCryptFilter.Recipients)) openEnvelope method (lengthOf method own)
-        (isMetadataIn (get Gen.PublicKeyCryptFilter.EncryptMetadata))
+      let recipients := Gen.PublicKeyCryptFilter.get place own Gen.PublicKeyCryptFilter.Recipients
+      let found ← keyOf (envelopesOf place recipients) openEnvelope method (lengthOf method own) (isWhole || !ofDocument.contains name)
       return (name, found)
     let one (entry : Entry) : Except Stop (String × Method) := match common entry with
       | some (.name "Identity") => .ok ("Identity", .identity)
@@ -155,8 +161,6 @@ def security (place : Place) (entries : Dictionary) (format : String) (openEnvel
     if needed.any fun (name, _) => (keys.lookup name).isNone then throw .password
     let first := ((needed ++ [embedded]).filterMap fun (name, _) => keys.lookup name).head?
     let permissions := (first.bind (·.2)).getD 0
-    let isWhole := (filters.lookup streams.1).all fun own =>
-      isMetadataIn (Gen.PublicKeyCryptFilter.get place own Gen.PublicKeyCryptFilter.EncryptMetadata)
     let handler := { handler (if streams.2 = .aes256 then 6 else 4) 16 permissions with encryptsMetadata := isWhole }
     return {
       handler, opened := first.map fun (key, _) => (who permissions, key), strings := strings.2, streams := streams.2

@@ -64,6 +64,10 @@ def Tree.ownHeaders (tree : Tree) (cell : Cell) : List ByteArray := match tree.a
   | some (.array items) => items.filterMap fun item => match tree.place.follow item with | .string name => some name | _ => none
   | _ => []
 
+/-- What a header is called in short, for whoever says it again before each of its cells (table 384: 0xa1120786, 0x618ce2c4). -/
+def Tree.short? (tree : Tree) (cell : Cell) : Option String :=
+  if cell.isHeader then textOf? (tree.attribute? [] "Table" "Short" [] cell.element) else none
+
 /-- All headers of a cell, the nearest first, those of its row and those of its column. Where cells name them, they are these and those that
 these name in their turn (0x8c10d20d), and one with the scope `Both` is a header for both (0xb87714ce). Elsewhere they are looked for from
 the cell to the edge of the table (14.8.4.8.3): up to a data cell behind a header, or to a header that names others itself, which then
@@ -171,8 +175,7 @@ structure Artifact where
   (0x5ef62412). -/
   subtype : String
   box : Option Rectangle
-  /-- The edges of the page, as its crop box has them, that it belongs to (0xc2eb022b); a background at two opposite ones is as wide or as
-  high as the page (0xcbe4c1e8). -/
+  /-- The edges of the page, as its crop box has them, that it belongs to (0xf1cf8572, 0xc2eb022b). -/
   attached : List String
 deriving Repr, DecidableEq
 
@@ -190,13 +193,17 @@ def Tree.artifact (tree : Tree) (forFormat : List String) (element : Element) : 
     | .name key => (tree.attribute? forFormat "Artifact" key [] element).map (key, ·)
     | _ => none)
 
-/-- Where a background lies on a page: all of it, or its own box. -/
-def Artifact.covers (artifact : Artifact) (crop : Rectangle) : Option Rectangle :=
-  let has := artifact.attached.contains
-  let own := artifact.box.getD crop
+/-- Where a background lies: on all of a page or on what its box says, or, for one that stands below something else than a page, on all of
+that, whose rectangle is `around` (table 363: 0xed2a4794, 0xdfa7cd3e). Edges are only for what is of a page as such and for the background of
+a whole one (0xcbe4c1e8), and two opposite ones make it as wide or as high as the page (0x5078ebdf). -/
+def Artifact.covers (artifact : Artifact) (crop : Rectangle) (around : Option Rectangle := none) : Option Rectangle :=
+  let isBackground := artifact.type == "Background"
+  let has (edge : String) : Bool := artifact.attached.contains edge
+    && (artifact.type == "Pagination" || isBackground && around.isNone)
+  let own := artifact.box.getD (around.getD crop)
   let across := if has "Left" && has "Right" then (crop.left, crop.right) else (own.left, own.right)
   let along := if has "Top" && has "Bottom" then (crop.bottom, crop.top) else (own.bottom, own.top)
-  if artifact.type == "Background" || artifact.box.isSome then some ⟨across.1, along.1, across.2, along.2⟩ else none
+  if isBackground || artifact.box.isSome then some ⟨across.1, along.1, across.2, along.2⟩ else none
 
 end Structure
 

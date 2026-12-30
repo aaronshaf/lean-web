@@ -437,8 +437,7 @@ structure TilingPattern where
   /-- Its content has colors of its own (8.7.3.2; table 74: 0xfc6c1460, 0xa4d6ee20), or it is a stencil for the color that comes with the
   pattern (8.7.3.3: 0xe698ceec, 0xd6adc21a; table 74: 0x277579b4, 0x04be05b0). -/
   isColored : Bool
-  /-- How exact the distances of the cells are, for a device that can't have all of them (table 74: 0xd6697dde, 0xe832b286, 0x4a657816,
-  0x917128ad). -/
+  /-- Whether the cells are a whole number of pixels from each other (table 74; `Layer.cellMatrix`). -/
   tilingType : Int
   /-- What of a cell is painted (table 74, 0x7e2889ca). -/
   box : Rectangle

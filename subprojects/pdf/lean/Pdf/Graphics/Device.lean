@@ -111,6 +111,13 @@ structure ConversionState where
 
 namespace Device
 
+/-- The names by which a halftone has the components of a device (10.6.5.6: 0x6d8d71f9, 0x64d027e2). -/
+def components (device : Device) : List String :=
+  (match device.space.size with
+    | 1 => ["Gray"]
+    | 3 => ["Red", "Green", "Blue"]
+    | _ => ["Cyan", "Magenta", "Yellow", "Black"]) ++ device.inks
+
 /-- A color of one space of a device in another one of them. -/
 def between (device : Device) (state : ConversionState) (target : ColorSpace) (space : ColorSpace) (color : List Rat)
     : Except FunctionFailure (List Rat) :=

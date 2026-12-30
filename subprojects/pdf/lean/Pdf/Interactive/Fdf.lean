@@ -1,4 +1,5 @@
-import Pdf.Interactive.Form
+import Pdf.Copy
+import Pdf.Interactive.Change
 import Pdf.Write
 
 /-!
@@ -21,10 +22,14 @@ structure FdfField where
 
 /-- What an FDF file has (12.7.8.3.1, 0xbeb56be7; tables 245 and 246). XFDF is ISO 19444-1 (4.2, 0xc29bb1d9). -/
 structure Fdf where
+  /-- The later one of the header's version and that of `Version` (table 245: 0x350934ce, 0xbf92469e). -/
   version : Version
   place : Place
   entries : Dictionary
   fields : List FdfField
+  /-- The text of a string in the encoding that the file says (table 246: 0x75774de5, 0xe0ce92d4): values, options and names of fields. One
+  with a mark in front is as in any PDF file. -/
+  textOf : ByteArray → String
 
 namespace Fdf
 
@@ -60,32 +65,60 @@ def objectsFrom (bytes : ByteArray) (limits : Limits) : (fuel pos : Nat) → Obj
       else objectsFrom bytes limits fuel (behindLineEnd bytes (lineEnd bytes bytes.size pos)) objects
 
 /-- The fields at and below some of the tree (table 249, 0xec4cb572): one can be a dictionary by itself. -/
-def fieldsFrom (place : Place) : (fuel : Nat) → (name : String) → List Object → List FdfField
+def fieldsFrom (place : Place) (textOf : ByteArray → String) : (fuel : Nat) → (name : String) → List Object → List FdfField
   | 0, _, _ | _, _, [] => []
   | fuel + 1, name, object :: rest =>
     let entries := (place.follow object).entries
-    let own := (textOf? ((place.find? entries "T").map place.follow)).getD ""
+    let own := match (place.find? entries "T").map place.follow with | some (.string bytes) => textOf bytes | _ => ""
     let full := if name == "" then own else if own == "" then name else name ++ "." ++ own
     let kids := match (place.find? entries "Kids").map place.follow with | some (.array kids) => kids | _ => []
-    (if entries.any fun (key, _) => key != "T" && key != "Kids" then [{ name := full, entries }] else []) ++ fieldsFrom place fuel full kids
-        ++ fieldsFrom place fuel name rest
+    (if entries.any fun (key, _) => key != "T" && key != "Kids" then [{ name := full, entries }] else [])
+      ++ fieldsFrom place textOf fuel full kids ++ fieldsFrom place textOf fuel name rest
 
-/-- Read an FDF file (12.7.8.2.2, 0xef9a0b3f). -/
-def read (bytes : ByteArray) (limits : Limits := {}) : Except Stop Fdf := do
+/-- Read an FDF file (12.7.8.2.2, 0xef9a0b3f). `decode` has the encodings that `Encoding` can name, by their names. -/
+def read (bytes : ByteArray) (limits : Limits := {}) (decode : (encoding : String) → ByteArray → Option String := fun _ _ => none)
+    : Except Stop Fdf := do
   let some start := Pdf.find? bytes "%FDF-" bytes.size 0 | throw (wrong 0 .header)
   let version : Version := match bytes[start + 5]?, bytes[start + 7]? with
     | some major, some minor => ⟨natural [major], natural [minor]⟩
     | _, _ => ⟨1, 2⟩
   let (objects, trailer) ← objectsFrom bytes limits (bytes.size + 1) (behindLineEnd bytes (lineEnd bytes bytes.size start)) {}
-  let place : Place := { version, objects }
+  let place : Place := { version, objects, isSo := fun | .isInFdf => some true | _ => none }
   let catalog := ((Gen.FdfTrailer.get place trailer Gen.FdfTrailer.Root).map Object.entries).getD []
+  let version := match (Gen.FdfCatalog.get place catalog Gen.FdfCatalog.Version).bind File.place.later? with
+    | some own => if (compare own version).isGT then own else version
+    | none => version
+  let place := { place with version }
   let some entries := (Gen.FdfCatalog.get place catalog Gen.FdfCatalog.FDF).map Object.entries | throw (wrong 0 .trailer)
   let roots := match Gen.Fdf.get place entries Gen.Fdf.Fields with | some (.array items) => items | _ => []
-  return { version, place, entries, fields := fieldsFrom place (min limits.data (bytes.size + 1)) "" roots }
+  let encoding := nameIn (Gen.Fdf.get place entries Gen.Fdf.Encoding) "PDFDocEncoding"
+  let isPlain := encoding == "PDFDocEncoding"
+  if !isPlain && (decode encoding .empty).isNone then throw (.unsupported s!"FDF in the encoding `{encoding}` (table 246)")
+  let text (bytes : ByteArray) : String :=
+    let isMarked := bytes[0]? = some 0xfe && bytes[1]? = some 0xff
+    if isMarked || isPlain then Pdf.textOf bytes else (decode encoding bytes).getD "\uFFFD"
+  return { version, place, entries, fields := fieldsFrom place text (min limits.data (bytes.size + 1)) "" roots, textOf := text }
 
 /-- The key of an FDF file that is encrypted inside of another one (12.7.8.3.1: 0x40c540ab, 0xdceeac1b, 0xbd1c63c5; table 247): the first
 five bytes of a digest of the password, which is made as long as those of a PDF file. The rest is as for these, with RC4. -/
 def fileKey (password : ByteArray) : ByteArray := (Handler.md5 (Handler.padded password)).extract 0 5
+
+/-- The FDF files inside of one (table 246, 0x74a33846), and what one of them has: decrypted with a password where it says that it is
+encrypted (12.7.8.3.1, 0x87c9ef86). There is one way of that, with the number 1 (0x0a5f804f; table 247, 0x0972164e), and it is around all
+other filters. -/
+def embedded (fdf : Fdf) : List FileSpecification := match Gen.Fdf.get fdf.place fdf.entries Gen.Fdf.EmbeddedFDFs with
+  | some (.array items) => items.filterMap fdf.place.fileSpecification?
+  | _ => []
+
+def embeddedData (fdf : Fdf) (file : EmbeddedFile) (password : Option ByteArray) (limits : Limits := {}) : Except Stop ByteArray := do
+  let data ← match Gen.EncryptedFdfFile.get fdf.place file.entries Gen.EncryptedFdfFile.EncryptionRevision with
+    | none => pure file.data
+    | some (.integer 1) =>
+      let some password := password | throw .password
+      let some data := Crypto.Rc4.apply (fileKey password) file.data | throw .password
+      pure data
+    | some _ => throw (.unsupported "another encryption of an FDF file than revision 1 (table 247)")
+  decoded fdf.place file.entries data limits
 
 /-! ## Into a document -/
 
@@ -99,8 +132,27 @@ def flagsAfter (own set clear : Option Nat) (before : Nat) : Nat := match own wi
 theorem set_comes_before_clear : flagsAfter none (some 0b0110) (some 0b0010) 0b1000 = 0b1100 ∧ flagsAfter (some 1) (some 2) none 4 = 1 :=
   by decide +kernel
 
-/-- The entries of a field after the data of the same name (12.7.8.3.2; table 249): most of them take the place of those that are there.
-Table 249: 0x99a46f72, 0x3b1d9d09. -/
+/-- A page of a file, by its name (table 253: 0xf727358c, 0x47538d31, 0x434fbd66): without a file it is one of the document that the data
+belong to. -/
+structure NamedPage where
+  name : ByteArray
+  file : Option FileSpecification
+
+/-- Pages that a push button is to look like, for `N`, `R` and `D` (table 249: 0xd1b4c8b9, 0x99a46f72), which count only where the data have
+no appearance themselves (0x3ec7750e). -/
+def appearancePages (fdf : Fdf) (own : FdfField) : List (String × NamedPage) :=
+  let place := fdf.place
+  if (place.find? own.entries "AP").isSome then []
+  else
+    let all := (((place.find? own.entries "APRef").map place.follow).map Object.entries).getD []
+    ["N", "R", "D"].filterMap fun key => do
+      let entries := (place.follow (← place.find? all key)).entries
+      let .string name ← Gen.FdfNamedPageReference.get place entries Gen.FdfNamedPageReference.Name | none
+      return (key, ⟨name, (Gen.FdfNamedPageReference.get place entries Gen.FdfNamedPageReference.F).bind place.fileSpecification?⟩)
+
+/-- The entries of a field after the data of the same name (12.7.8.3.2: 0x90d89476, 0x08f9210d; table 249): most of them take the place of
+those that are there. Options are for a choice alone (`Opt`), and how an icon fits (0x15223657, 0x5c7485e2) for a button, whose widgets have
+that in `MK`. What the data refer to is an object of theirs, and stands here as it is. -/
 def importedInto (fdf : Fdf) (place : Place) (own : FdfField) (field : Field) : Field :=
   let number (entries : Dictionary) (key : String) : Option Nat := match (place.find? entries key).map place.follow with
     | some (.integer n) => some n.toNat
@@ -109,34 +161,62 @@ def importedInto (fdf : Fdf) (place : Place) (own : FdfField) (field : Field) : 
     | some (.integer n) => some n.toNat
     | _ => none
   let set (entries : Dictionary) (key : String) (value : Object) : Dictionary := (key, value) :: entries.filter (·.1 != key)
-  let copied := ["V", "Opt", "RV"].foldl (init := field.entries) fun entries key => match fdf.place.find? own.entries key with
-    | some value => set entries key (fdf.place.follow value)
+  let isChoice := field.type place == "Ch"
+  -- Texts are written as in any PDF file.
+  let text (item : Object) : Object := match fdf.place.follow item with
+    | .string bytes => Write.text (fdf.textOf bytes)
+    | .array items => .array (items.map fun item => match fdf.place.follow item with
+      | .string bytes => Write.text (fdf.textOf bytes)
+      | item => item)
+    | item => item
+  let options := match (fdf.place.find? own.entries "Opt").map fdf.place.follow with
+    | some (.array items) => some (Object.array (items.map fun item => text (option fdf.place item)))
+    | other => other
+  let keys := if isChoice then ["V", "Opt", "RV"] else ["V", "RV"]
+  let copied := keys.foldl (init := field.entries) fun entries key => match fdf.place.find? own.entries key with
+    | some value => set entries key (if key == "Opt" then options.getD .null else if key == "V" then text value else fdf.place.follow value)
     | none => entries
   let hasFlags (names : List String) := names.any fun name => (data name).isSome
   let flags := match field.get place Gen.Field Gen.Field.Ff with | some (.integer n) => n.toNat | _ => 0
   let entries := if hasFlags ["Ff", "SetFf", "ClrFf"] then
     set copied "Ff" (.integer (flagsAfter (data "Ff") (data "SetFf") (data "ClrFf") flags)) else copied
-  -- Table 249: 0xba68b185, 0x3ec7750e, 0xbdbb7c7a.
+  let fit := if field.type place == "Btn" then (fdf.place.find? own.entries "IF").map fdf.place.follow else none
+  -- Table 249: 0xba68b185, 0xbdbb7c7a.
   let widgets := field.widgets.map fun (identifier, widget) =>
     let widget := if hasFlags ["F", "SetF", "ClrF"] then
       set widget "F" (.integer (flagsAfter (data "F") (data "SetF") (data "ClrF") ((number widget "F").getD 0))) else widget
+    let widget := match fit with
+      | some fit =>
+        set widget "MK" (.dictionary (set ((((place.find? widget "MK").map place.follow).map Object.entries).getD []) "IF" fit))
+      | none => widget
     (identifier, ["AP", "A", "AA"].foldl (init := widget) fun widget key => match fdf.place.find? own.entries key with
       | some value => set widget key (fdf.place.follow value)
       | none => widget)
   { field with entries, widgets }
+where
+  /-- An option as a field has it: with a string for its appearance behind it in the FDF file, it is only its text (0x3b1d9d09, 0x16010d68,
+  0xfeceb7bb). -/
+  option (own : Place) (item : Object) : Object := match own.follow item with
+    | .array (text :: _) => own.follow text
+    | item => item
 
 /-- A form after an import (12.7.6.4, 0xc11ef008; table 246, 0x2e866c17): every field with a name that the file has (table 252,
-0x1bc12544). -/
+0x1bc12544), with its buttons in the state that its value says. -/
 def importedIntoForm (fdf : Fdf) (place : Place) (form : Form) : Form :=
-  { form with fields := form.fields.map fun field => (fdf.fields.filter (·.name == field.name)).foldl (fun field own =>
-    fdf.importedInto place own field) field }
+  { form with fields := form.fields.map fun field => match fdf.fields.filter (·.name == field.name) with
+    | [] => field
+    | all => (all.foldl (fun field own => fdf.importedInto place own field) field).settled place }
 
-/-- The text of a string in the encoding that the file says (table 246, 0x75774de5): with a mark in front it is as in any PDF file. `decode`
-has the encodings by their names. -/
-def textIn (fdf : Fdf) (decode : (encoding : String) → ByteArray → Option String) (bytes : ByteArray) : String :=
-  let encoding := nameIn (Gen.Fdf.get fdf.place fdf.entries Gen.Fdf.Encoding) "PDFDocEncoding"
-  let isMarked := bytes[0]? = some 0xfe && bytes[1]? = some 0xff
-  if isMarked || encoding == "PDFDocEncoding" then textOf bytes else (decode encoding bytes).getD (textOf bytes)
+/-- The data with numbers that are free in a document, and the document with all of their objects: whatever they refer to goes with them. -/
+def within (fdf : Fdf) (file : File) (limits : Limits := {}) : Fdf × File :=
+  let (own, others) := fdf.place.copied file.firstFree (.dictionary fdf.entries)
+  let file := file.withObjects others
+  let place := { file.place with version := fdf.version, isSo := fdf.place.isSo }
+  let roots := match Gen.Fdf.get place own.entries Gen.Fdf.Fields with | some (.array items) => items | _ => []
+  ({ fdf with place, entries := own.entries, fields := fieldsFrom place fdf.textOf limits.data "" roots }, file)
+
+/-- The types of annotations that such data can't have (table 246, 0xb0bd7012). -/
+def notInData : List String := ["Link", "Movie", "Widget", "PrinterMark", "Screen", "TrapNet"]
 
 /-- The scripts that come with it, in the order in which they run (12.7.8.3.1: 0xf15770fc, 0x1a78298f; table 248): those of `Doc`, which
 stay in the document, and `Before`; then the import, and `After`; and one more when it is known what the user may do (0x8b1d6984,
@@ -179,7 +259,7 @@ def pages (fdf : Fdf) (limits : Limits := {}) : List (List Template) :=
     let .string name ← Gen.FdfNamedPageReference.get place reference Gen.FdfNamedPageReference.Name | none
     let roots := match get Gen.FdfTemplate.Fields with | some (.array items) => items | _ => []
     return { file := (Gen.FdfNamedPageReference.get place reference Gen.FdfNamedPageReference.F).bind place.fileSpecification?, name
-             fields := fieldsFrom place limits.data "" roots
+             fields := fieldsFrom place fdf.textOf limits.data "" roots
              renames := get Gen.FdfTemplate.Rename != some (.boolean false) }
   match Gen.Fdf.get place fdf.entries Gen.Fdf.Pages with
   | some (.array items) => items.map fun item => match Gen.FdfPage.get place (place.follow item).entries Gen.FdfPage.Templates with
@@ -194,70 +274,100 @@ def renamed (page : Nat) (template name : String) (taken : List String) : String
   | some i => made i
   | none => made taken.length
 
-/-- The annotations that it brings, each with the page that it is for, 0 for the first (12.7.8.3.4, 0xb0c625a9; table 254, 0x0efbbe7d). What
-one is in reply to is named by its `NM` there (table 172, 0x4ca54050). -/
-def annotations (fdf : Fdf) : List (Nat × Dictionary) := match Gen.Fdf.get fdf.place fdf.entries Gen.Fdf.Annots with
+/-- The annotations that it brings, each with the page that it is for, 0 for the first (12.7.8.3.4, 0xb0c625a9; table 254, 0x0efbbe7d), its
+object if it is one, and its entries. What one is in reply to is named by its `NM` there (table 172, 0x4ca54050). -/
+def annotations (fdf : Fdf) : List (Nat × Option (Nat × Nat) × Dictionary) :=
+  match Gen.Fdf.get fdf.place fdf.entries Gen.Fdf.Annots with
   | some (.array items) => items.filterMap fun item =>
     let entries := (fdf.place.follow item).entries
-    match Gen.FdfAnnotation.get fdf.place entries Gen.FdfAnnotation.Page with | some (.integer n) => some (n.toNat, entries) | _ => none
+    match Gen.FdfAnnotation.get fdf.place entries Gen.FdfAnnotation.Page with
+    | some (.integer n) => if 0 ≤ n then some (n.toNat, fdf.place.identifier? item, entries) else none
+    | _ => none
   | _ => []
 
-/-- What to show to the user, and the frame of a browser to open the document in (table 246: 0x3a5ed2ab, 0xa5acff9b). -/
+/-- What to show to the user, the frame of a browser to open the document in (table 246: 0x3a5ed2ab, 0xa5acff9b), and which document that is
+(0x7b7b3c7e, 0xd1817fed). -/
 def status? (fdf : Fdf) : Option String := textOf? (Gen.Fdf.get fdf.place fdf.entries Gen.Fdf.Status)
 def frame? (fdf : Fdf) : Option String := textOf? (Gen.Fdf.get fdf.place fdf.entries Gen.Fdf.Target)
+def target? (fdf : Fdf) : Option FileSpecification := (Gen.Fdf.get fdf.place fdf.entries Gen.Fdf.F).bind fdf.place.fileSpecification?
 
 /-! ## Out of a document -/
 
-/-- What a submission can have beside the fields (table 240: 0x44374626, 0x1300239d, 0xe2f4d1f2, 0xee3a3eab, 0x75087c60, 0xf6f80bfe,
-0xf5a6b416, 0x630e1c4d, 0x34578b9b, 0x23b9d916): the bytes that were appended to the document since it was opened, once it has all changes
-(table 246: 0x5461f26d, 0x63d3ba7d, 0xdb8b1596, 0x1127be47), its annotations or only those of the user, and the document itself or its
-name. -/
+/-- What a submission can have beside the fields (table 240: 0x44374626, 0x1300239d, 0xe2f4d1f2, 0xee3a3eab, 0xf6f80bfe, 0xf5a6b416,
+0x630e1c4d, 0x34578b9b, 0x23b9d916): the bytes that were appended to the document since it was opened, once it has all changes (table 246:
+0x5461f26d, 0x63d3ba7d, 0xdb8b1596, 0x1127be47), its annotations each with its page from 0 on, and the document itself or its name with its
+identifier. `Submission.accompaniment` says which of them go with it, and the user those that are theirs. -/
 structure Extras where
   updates : Option ByteArray := none
-  annotations : List (Nat × Dictionary) := []
+  annotations : List (Nat × Annotation) := []
+  user : String := ""
   file : Option Object := none
   identifier : Option Object := none
 
 /-- An FDF file with the values of some fields, which `Submission.values` has (12.7.6.2; table 240: 0xb6227387, 0xade644df, 0xb2359ecb,
-0xd1d11dcb). The names go into the file whole, which reads as the same fields. -/
-def file? (submission : Submission) (extras : Extras := {}) : Option ByteArray := do
-  let text (s : String) : Object :=
-    let isPlain := s.toList.all fun c => c.toNat < 128
-    if isPlain then .string s.toUTF8 else .string (⟨#[0xfe, 0xff]⟩ ++ ⟨(s.toList.flatMap fun c =>
-      let units := if c.toNat < 0x10000 then [c.toNat] else [0xd800 + (c.toNat - 0x10000) / 1024, 0xdc00 + (c.toNat - 0x10000) % 1024]
-      units.flatMap fun unit => [(unit / 256).toUInt8, (unit % 256).toUInt8]).toArray⟩)
-  let fields := submission.values.map fun (name, value) => Object.dictionary (("T", text name) :: match value with
-    | some value => [("V", text value)]
-    | none => [])
-  let annotations := extras.annotations.map fun (page, entries) =>
-    Object.dictionary (("Page", .integer page) :: entries.filter (·.1 != "P"))
+0xd1d11dcb). The names go into the file whole, which reads as the same fields. What a value or an annotation of the document at `place`
+refers to goes with it (`Place.copied`). Of the annotations all that are remarks do, but for links and what such a file can't have
+(12.7.8.3.4, 0xb0c625a9; table 246, 0xb0bd7012), and an answer names what it answers by the name of that (table 172, 0x4ca54050). -/
+def file? (place : Place) (submission : Submission) (extras : Extras := {}) : Option ByteArray := do
+  let accompaniment := submission.accompaniment
+  let fields := submission.values.map fun (name, value) => Object.dictionary (("T", Write.text name) :: match value with
+    | .none => []
+    | .text text => [("V", Write.text text)]
+    | .state name => [("V", .name name)]
+    | .file path => [("V", .dictionary [("Type", .name "Filespec"), ("F", .string path.toUTF8), ("UF", Write.text path)])]
+    | .appearance states => [("AP", .dictionary states)])
+  let chosen := if !accompaniment.hasAnnotations then [] else extras.annotations.filter fun (_, one) =>
+    one.isMarkup && !notInData.contains one.type
+      && (!accompaniment.ofUserOnly || textOf? ((place.find? one.entries "T").map place.follow) == some extras.user)
+  let nameOf (identifier : Option (Nat × Nat)) : Option Object := do
+    let entries := (← place.objects[← identifier]?).entries
+    return .string (← match (place.find? entries "NM").map place.follow with | some (.string name) => some name | _ => none)
+  let annotations := chosen.map fun (page, one) =>
+    let entries := one.entries.filter fun (key, _) => !["P", "Page", "IRT", "StructParent"].contains key
+    let answered := (((place.find? one.entries "IRT").map place.identifier?).bind nameOf).map fun name => ("IRT", name)
+    Object.dictionary (("Page", .integer page) :: answered.toList ++ entries)
   let optional (key : String) (value : Option Object) : Dictionary := (value.map (key, ·)).toList
-  let own : Dictionary := [("Fields", .array fields)] ++ optional "F" extras.file ++ optional "ID" extras.identifier
-    ++ (if annotations.isEmpty then [] else [("Annots", .array annotations)])
-        ++ (if extras.updates.isSome then [("Differences", .reference 2 0)] else [])
-  let one (number : Nat) (value : Object) : Option ByteArray := do
-    let body ← Write.object? value
-    return s!"{number} 0 obj\n".toUTF8 ++ ⟨body.toArray⟩ ++ "\nendobj\n".toUTF8
-  let first ← one 1 (.dictionary [("FDF", .dictionary own)])
-  let second ← match extras.updates with
-    | some data => one 2 (.stream [("Length", .integer data.size)] data)
-    | none => some .empty
-  return "%FDF-1.2\n".toUTF8 ++ first ++ second ++ "trailer\n<</Root 1 0 R>>\n%%EOF\n".toUTF8
+  let hasUpdates := accompaniment.hasUpdates && extras.updates.isSome
+  let own : Dictionary := [("Fields", .array fields)] ++ (if accompaniment.hasFile then optional "F" extras.file else [])
+    ++ optional "ID" extras.identifier ++ (if annotations.isEmpty then [] else [("Annots", .array annotations)])
+  -- The catalog is 1, and what was appended is 2.
+  let (value, others) := place.copied 3 (.dictionary own)
+  let entries := value.entries ++ if hasUpdates then [("Differences", Object.reference 2 0)] else []
+  let catalog : Object := .dictionary [("Version", .name s!"{place.version.major}.{place.version.minor}"), ("FDF", .dictionary entries)]
+  let updates := if hasUpdates then extras.updates.toList.map fun data => (2, Object.stream [] data) else []
+  let written ← ((1, catalog) :: updates ++ others).mapM fun (number, value) => Write.definition? number 0 value
+  return "%FDF-1.2\n".toUTF8 ++ ⟨written.flatten.toArray⟩ ++ "trailer\n<</Root 1 0 R>>\n%%EOF\n".toUTF8
 
 /-- The names and values in the way of HTML's `application/x-www-form-urlencoded` (table 240: 0x4ea9019a, 0x785793ed, 0x3b025995,
 0x9bb13ade, 0x7bdd3d25): with the coordinates of a click behind them, for which `button` is the name of the button, or a single space for
-none. -/
-def urlencoded (submission : Submission) (button : String) : String :=
-  let escape (s : String) : String := String.join (s.toUTF8.toList.map fun c =>
-    if c = 0x20 then "+"
-    else if isDigit c || 'a'.toUInt8 ≤ c && c ≤ 'z'.toUInt8 || 'A'.toUInt8 ≤ c && c ≤ 'Z'.toUInt8 || "*-._".toUTF8.toList.contains c then
-      String.singleton (Char.ofNat c.toNat)
-    else "%" ++ String.ofList [(Nat.digitChar (c.toNat / 16)).toUpper, (Nat.digitChar (c.toNat % 16)).toUpper])
-  let values := submission.values.map fun (name, value) => s!"{escape name}={escape (value.getD "")}"
-  let click := match submission.coordinates with
-    | some (x, y) => if button == " " then [s!"x={x}", s!"y={y}"] else [s!"{escape button}.x={x}", s!"{escape button}.y={y}"]
-    | none => []
-  "&".intercalate (values ++ click)
+none. The bytes are those of the encoding that the action names (table 239, 0x10350c3d), which `encode` has by its name; without a name it
+is UTF-8. With a file among the values the form is `multipart/form-data` instead (12.7.5.3, 0xa2e51a85), which whoever has the file
+makes. -/
+def urlencoded (submission : Submission) (button : String) (encode : (charset text : String) → Option ByteArray := fun _ _ => none)
+    : Except Stop String := do
+  let escape (s : String) : Except Stop String := do
+    let bytes ← match submission.charset with
+      | none => pure s.toUTF8
+      | some charset => if charset.toLower == "utf-8" then pure s.toUTF8 else match encode charset s with
+        | some bytes => pure bytes
+        | none => throw (.unsupported s!"a submission in {charset} (table 239)")
+    return String.join (bytes.toList.map fun c =>
+      if c = 0x20 then "+"
+      else if isDigit c || 'a'.toUInt8 ≤ c && c ≤ 'z'.toUInt8 || 'A'.toUInt8 ≤ c && c ≤ 'Z'.toUInt8 || "*-._".toUTF8.toList.contains c then
+        String.singleton (Char.ofNat c.toNat)
+      else "%" ++ String.ofList [(Nat.digitChar (c.toNat / 16)).toUpper, (Nat.digitChar (c.toNat % 16)).toUpper])
+  let values ← submission.values.mapM fun (name, value) => do
+    let text ← match value with
+      | .text text | .state text => pure text
+      | .none | .appearance _ => pure ""
+      | .file _ => throw (.unsupported "a file in a submission as `multipart/form-data` (12.7.5.3)")
+    return s!"{← escape name}={← escape text}"
+  let click ← match submission.coordinates with
+    | some (x, y) => if button == " " then pure [s!"x={x}", s!"y={y}"] else do
+      let button ← escape button
+      pure [s!"{button}.x={x}", s!"{button}.y={y}"]
+    | none => pure []
+  return "&".intercalate (values ++ click)
 
 end Fdf
 

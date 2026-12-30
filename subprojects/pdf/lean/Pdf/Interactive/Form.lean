@@ -1,5 +1,5 @@
 import Pdf.Interactive.Action
-
+import Pdf.Write
 /-!
 # Forms (ISO 32000-2, 12.7.1 to 12.7.7)
 
@@ -44,6 +44,17 @@ def has (field : Field) (place : Place) (bit : Nat) : Bool := match field.get pl
   | some (.integer n) => n.toNat.testBit (bit - 1)
   | _ => false
 
+/-- What is around a widget of a field, for the tables about it: whether that is a button, a push button, or a choice. -/
+def around (field : Field) (place : Place) : Place :=
+  let isButton := field.type place == "Btn"
+  let isPush := isButton && field.has place 17
+  let isChoice := field.type place == "Ch"
+  { field.place place with isSo := fun
+    | .isButtonField => some isButton
+    | .isPushButton => some isPush
+    | .isChoiceField => some isChoice
+    | fact => place.isSo fact }
+
 def value? (field : Field) (place : Place) : Option Object := field.get place Gen.Field Gen.Field.V
 
 /-- What is said to people in place of its name (table 226, 0x74eee228), and what it is called when its value leaves the document
@@ -81,6 +92,16 @@ structure Form where
 def Form.resources (form : Form) (place : Place) : Dictionary :=
   ((Gen.InteractiveForm.get place form.entries Gen.InteractiveForm.DR).map Object.entries).getD []
 
+/-- Whether the appearances of all fields are to be made anew, whatever the file has of them (table 224, 0x57886bfe). -/
+def Form.needsAppearances (form : Form) (place : Place) : Bool :=
+  Gen.InteractiveForm.get place form.entries Gen.InteractiveForm.NeedAppearances == some (.boolean true)
+
+/-- What `SigFlags` says of the document (12.7.3: 0xecafb8cf, 0x06f4b40e; table 225): that it has a field for a signature (0x704d0c37), and
+that whoever saves it only appends to it, since a signature could be lost otherwise (0x88d158cc). -/
+def Form.signatures (form : Form) (place : Place) : Bool × Bool :=
+  let bits := match Gen.InteractiveForm.get place form.entries Gen.InteractiveForm.SigFlags with | some (.integer n) => n.toNat | _ => 0
+  (bits.testBit 0, bits.testBit 1)
+
 def File.form? (file : File) (limits : Limits := {}) : Option Form := do
   let place := file.place
   let entries := (← Gen.Catalog.get place file.catalog Gen.Catalog.AcroForm).entries
@@ -115,6 +136,16 @@ namespace Field
 /-- The text of a text field or of a choice (12.7.5.3, 0x416f6a4c). -/
 def text? (field : Field) (place : Place) (limits : Limits := {}) : Except Stop (Option String) :=
   Action.longText? place (field.value? place) limits
+
+/-- How many characters its text has at most (table 232, 0x9bc49ec5). -/
+def mostCharacters? (field : Field) (place : Place) : Option Nat := match field.get place Gen.TextField Gen.TextField.MaxLen with
+  | some (.integer n) => if 0 ≤ n then some n.toNat else none
+  | _ => none
+
+/-- How many cells of the same width the text of a field is laid out in, one for each character (table 231: 0x8183e0de, 0xcee70f51): only
+where it says how many characters it has at most, and is neither of several lines, nor a password, nor the name of a file. -/
+def cells? (field : Field) (place : Place) : Option Nat :=
+  if field.type place == "Tx" && field.has place 25 && ![13, 14, 21].any (field.has place) then field.mostCharacters? place else none
 
 /-- The options of a choice: what is shown of each, and what it is outside of the document (12.7.5.4: 0x4a4f1610, 0x092830e1; table 234:
 0xb53a8b3b, 0x4226cac3, 0xa6566405). -/
@@ -225,14 +256,21 @@ def read (bytes : ByteArray) (quadding : Nat) (limits : Limits := {}) : Except S
 
 end TextAppearance
 
-/-- One line of text with how wide it is at size 1. -/
+/-- A number for a content stream, with four digits behind the point. -/
+def decimal (x : Rat) : String :=
+  let n := (x * 10000 + 1 / 2).floor
+  let digits := toString (n.natAbs % 10000)
+  (if n < 0 then "-" else "") ++ toString (n.natAbs / 10000) ++ "." ++ String.ofList (List.replicate (4 - digits.length) '0') ++ digits
+
+/-- One line of text: the code of each of its characters, and how wide it is at size 1. -/
 structure TextLine where
-  codes : ByteArray
+  codes : List ByteArray
   width : Rat
+  /-- It is one of the options that are chosen. -/
+  isChosen : Bool := false
 deriving Inhabited
 
-/-- What of a field is written into its widget: the lines, and whether each character has a cell of its own (table 231, 25: 0xcee70f51 needs
-`MaxLen`). -/
+/-- What of a field is written into its widget: the lines, and in how many cells its characters stand, one in each (`Field.cells?`). -/
 structure FieldText where
   lines : List TextLine
   isMultiline : Bool := false
@@ -247,14 +285,11 @@ def FieldText.autoSize (text : FieldText) (width height leading : Rat) : Rat :=
 
 /-- The content of a form for the text of a field (0x4be06282, 0xa71c69a9, 0x39646f8e; 12.7.5.3, 0x2b35b642): `/Tx BMC q BT`, the string
 `DA`, and for each line its place and its characters. The box of the form is that of the widget with its corner at the origin, and its
-resources those of the form (0x07eeab95). `leading` is the height of a line and `descent` how far letters go below it, both at size 1. -/
+resources those of the form (0x07eeab95). `leading` is the height of a line and `descent` how far letters go below it, both at size 1. How
+an option looks that is chosen is a choice of ours. -/
 def FieldText.content (text : FieldText) (appearance : TextAppearance) (width height leading descent padding : Rat) : ByteArray :=
   let size := if appearance.size = 0 then text.autoSize (width - 2 * padding) (height - 2 * padding) leading else appearance.size
-  let decimal (x : Rat) : String :=
-    let n := (x * 10000 + 1 / 2).floor
-    let digits := toString (n.natAbs % 10000)
-    (if n < 0 then "-" else "") ++ toString (n.natAbs / 10000) ++ "." ++ String.ofList (List.replicate (4 - digits.length) '0') ++ digits
-  let hex (bytes : ByteArray) : String := "<" ++ String.join (bytes.toList.map fun c =>
+  let hex (codes : List ByteArray) : String := "<" ++ String.join ((codes.flatMap ByteArray.toList).map fun c =>
     String.ofList [Nat.digitChar (c.toNat / 16), Nat.digitChar (c.toNat % 16)]) ++ ">"
   let at' (line : TextLine) : Rat := match appearance.quadding with
     | 1 => (width - line.width * size) / 2
@@ -265,12 +300,16 @@ def FieldText.content (text : FieldText) (appearance : TextAppearance) (width he
   let matrix (x y : Rat) : String := match appearance.matrix with
     | some m => s!"{decimal m.a} {decimal m.b} {decimal m.c} {decimal m.d} {decimal x} {decimal y} Tm"
     | none => s!"1 0 0 1 {decimal x} {decimal y} Tm"
+  let chosen := String.join (text.lines.mapIdx fun i line => if !line.isChosen then ""
+    else s!"0.6 0.75 0.85 rg 0 {decimal (first - i * leading * size - descent * size)} {decimal width} {decimal (leading * size)} re f\n")
   let shown := match text.cells, text.lines with
-    | some cells, line :: _ => String.join (line.codes.toList.mapIdx fun i c =>
+    | some cells, line :: _ => String.join (line.codes.mapIdx fun i code =>
         let cell := width / max 1 (cells : Rat)
-        s!"{matrix (cell * i + cell / 4) first} {hex ⟨#[c]⟩} Tj\n")
+        s!"{matrix (cell * i + cell / 4) first} {hex [code]} Tj\n")
     | _, lines => String.join (lines.mapIdx fun i line => s!"{matrix (at' line) (first - i * leading * size)} {hex line.codes} Tj\n")
-  "/Tx BMC\nq\nBT\n".toUTF8 ++ appearance.operators ++ s!"\n/{appearance.font} {decimal size} Tf\n{shown}ET\nQ\nEMC\n".toUTF8
+  let font : ByteArray := ⟨((Write.object? (.name appearance.font)).getD []).toArray⟩
+  s!"/Tx BMC\nq\n{chosen}BT\n".toUTF8 ++ appearance.operators ++ "\n".toUTF8 ++ font
+    ++ s!" {decimal size} Tf\n{shown}ET\nQ\nEMC\n".toUTF8
 
 /-- A new text in a content stream that is there (0xe8c24332): what stands from `/Tx BMC` to its `EMC` is replaced, or it is put at the end
 where there is none. The places come from whoever has read the stream. -/
@@ -291,9 +330,11 @@ def withResources (place : Place) (own fromForm : Dictionary) : Dictionary :=
 
 /-- Where the icon of a button goes in its rectangle, for the size of its form (table 192, 0x0db03af5, 0xac145af2): whether it is made
 larger or smaller, whether both ways alike, and where the space that is left is. Table 250: 0x40ef91c0, 0x7f3ac248, 0xd3728b90, 0x2886ff26,
-0xe7217eb5, 0xe1097f55, 0x3b1c54e4. -/
-def iconMatrix (place : Place) (fit : Dictionary) (box area : Rectangle) : Transform :=
+0xe7217eb5, 0xe1097f55. The rectangle is what the border leaves, unless `FB` says that the border does not count (0x3b1c54e4). -/
+def iconMatrix (place : Place) (fit : Dictionary) (box whole : Rectangle) (border : Rat) : Transform :=
   let get := Gen.IconFit.get place fit
+  let area : Rectangle := if get Gen.IconFit.FB == some (.boolean true) then whole
+    else ⟨whole.left + border, whole.bottom + border, whole.right - border, whole.top - border⟩
   let (sx, sy) := (if box.width = 0 then 1 else area.width / box.width, if box.height = 0 then 1 else area.height / box.height)
   let isLarger := area.width < box.width || area.height < box.height
   let scales := match nameIn (get Gen.IconFit.SW) "A" with
@@ -306,16 +347,48 @@ def iconMatrix (place : Place) (fit : Dictionary) (box area : Rectangle) : Trans
   ⟨sx, 0, 0, sy, area.left + (area.width - sx * box.width) * ax - sx * box.left,
       area.bottom + (area.height - sy * box.height) * ay - sy * box.bottom⟩
 
+/-- Where the caption of a push button is, seen from its icon (table 192: 0x91b166d2, 0xb9cc1efb, 0xed86891f, 0xe8faad66, 0xa405d858,
+0xeabdf12b, 0xdc785c28, 0x6cf2e104): there is no icon, or no caption, or it is on one side of the icon or on the icon itself. -/
+inductive CaptionPlace where
+  | alone
+  | iconOnly
+  | below
+  | above
+  | right
+  | left
+  | over
+deriving Repr, DecidableEq, Inhabited
+
+/-- What a button shows. -/
+structure ButtonLook where
+  caption : Option String
+  icon : Option Object
+  captionPlace : CaptionPlace
+  /-- How its icon fits, for all three of them. -/
+  fit : Dictionary
+
 /-- What a button shows for what a user does with it (tables 191 and 192: 0xc4028bca, 0x22e80585, 0x9a716a51, 0x8e067d0f, 0x7ff5801d,
-0xda62cc1e, 0x30721944): the caption and the icon of `MK`. -/
-def buttonParts (place : Place) (widget : Dictionary) (touch : Annotation.Touch) : Option String × Option Object :=
+0xda62cc1e, 0x30721944), from its `MK`. The caption `CA` is for every button, and all else of it for push buttons alone (0x51fed146). Of
+caption and icon there is what `TP` has a place for, and without it that is the caption. -/
+def Field.buttonLook (field : Field) (place : Place) (widget : Dictionary) (touch : Annotation.Touch) : ButtonLook :=
+  let place := field.around place
   let own := (((place.find? widget "MK").map place.follow).map Object.entries).getD []
   let get := Gen.AppearanceCharacteristics.get place own
   let (caption, icon) := (textOf? (get Gen.AppearanceCharacteristics.CA), get Gen.AppearanceCharacteristics.I)
-  match touch with
-  | .normal => (caption, icon)
-  | .rollover => (textOf? (get Gen.AppearanceCharacteristics.RC) <|> caption, get Gen.AppearanceCharacteristics.RI <|> icon)
-  | .down => (textOf? (get Gen.AppearanceCharacteristics.AC) <|> caption, get Gen.AppearanceCharacteristics.IX <|> icon)
+  let (caption, icon) := match touch with
+    | .normal => (caption, icon)
+    | .rollover => (textOf? (get Gen.AppearanceCharacteristics.RC) <|> caption, get Gen.AppearanceCharacteristics.RI <|> icon)
+    | .down => (textOf? (get Gen.AppearanceCharacteristics.AC) <|> caption, get Gen.AppearanceCharacteristics.IX <|> icon)
+  let captionPlace : CaptionPlace := match get Gen.AppearanceCharacteristics.TP with
+    | some (.integer 1) => .iconOnly
+    | some (.integer 2) => .below
+    | some (.integer 3) => .above
+    | some (.integer 4) => .right
+    | some (.integer 5) => .left
+    | some (.integer 6) => .over
+    | _ => .alone
+  { caption := if captionPlace = .iconOnly then none else caption, icon := if captionPlace = .alone then none else icon, captionPlace
+    fit := ((get Gen.AppearanceCharacteristics.IF).map Object.entries).getD [] }
 
 /-- The background and the border of a widget, and how it is turned (table 192: 0xbe59e1ce, 0x9b12a0c3, 0x30d32e1a): against the clock. -/
 def widgetFrame (place : Place) (widget : Dictionary) : Option Color × Option Color × Nat :=
@@ -347,6 +420,12 @@ two flags. What it looks like says nothing about whether it holds (0xa3f32917). 
 def isSignatureShown (place : Place) (annotation : Annotation) : Bool :=
   !(annotation.area.width = 0 && annotation.area.height = 0) && !annotation.has place .hidden && !annotation.has place .noView
 
+/-- What a signature field asks for: the fields that it locks, and what its author wishes of a signer (12.7.5.5; table 235, `Lock` and
+`SV`). -/
+def Field.signing (field : Field) (place : Place) : Option Dictionary × Option Dictionary :=
+  let get (entry : Entry) := (field.get place Gen.SignatureField entry).map Object.entries
+  (get Gen.SignatureField.Lock, get Gen.SignatureField.SV)
+
 /-- The fields that are locked when a signature is made (0x0be4716b; tables 235 and 236: 0xfcbc58bd, 0x6ad9a71d), and what may be changed in
 the document from then on (0xa7033334, 0xa212ab98, 0xa253ed51, 0xf858dab0, 0x131c3db8): 1 nothing, 2 filling in and signing, 3 annotations
 as well. A later one never allows more than one before it (0x0b4d7401). -/
@@ -372,51 +451,113 @@ inductive SubmitFormat where
   | html (isGet : Bool)
   | fdf
   | xfdf
-  /-- The whole document (0xafdb0f68). -/
-  | pdf
+  /-- The whole document (0xafdb0f68), by `GET` or by `POST`. -/
+  | pdf (isGet : Bool)
+deriving Repr, DecidableEq
+
+/-- What a field sends. -/
+inductive SubmittedValue where
+  /-- Only its name (0xcbb315da). -/
+  | none
+  | text (text : String)
+  /-- The state of a check box or a radio button, which is a name (12.7.5.2.3, 0x7e18d417). -/
+  | state (name : String)
+  /-- The contents of the file that its text names (12.7.5.3: 0xe4ddcf10, 0x6d2ce5ee, 0xa2e51a85, 0xd78ca6f2). -/
+  | file (path : String)
+  /-- What a push button looks like (0x87b127df). -/
+  | appearance (states : Dictionary)
+
+/-- What of the document goes with a submission in FDF, by the flags 7, 8, 11, 12 and 14 (table 240: 0x44374626, 0xe2f4d1f2, 0xf5a6b416,
+0x630e1c4d, 0x34578b9b). -/
+structure Accompaniment where
+  hasUpdates : Bool := false
+  hasAnnotations : Bool := false
+  /-- Only those of the user. -/
+  ofUserOnly : Bool := false
+  hasFile : Bool := true
+  /-- The file itself, and not only its name. -/
+  embedsFile : Bool := false
 deriving Repr, DecidableEq
 
 structure Submission where
   file : Option FileSpecification
   format : SubmitFormat
-  /-- Names and values (0x97492e09); a field that has none only by its name (0xcbb315da). -/
-  values : List (String × Option String)
+  /-- Names and values (0x97492e09). -/
+  values : List (String × SubmittedValue)
   /-- Where on the button the mouse was, down and to the right of its upper left corner (table 240, 5). -/
   coordinates : Option (Int × Int)
   charset : Option String
+  accompaniment : Accompaniment
+  /-- Values that are dates are written as 7.9.4 says (0x75087c60). Only a script knows which are. -/
+  hasPlainDates : Bool
+
+/-- The type of what is sent, which whoever sends it says of it: that of a PDF for the whole document (0x3af845f5; RFC 8118, §5 and §8), that
+of FDF (12.7.8.1, 0xe6b4cb9e), and those of a form of HTML (0xb6227387), with a file among the values the other one (12.7.5.3, 0xa2e51a85).
+With `GET` such a form is a part of the URL, and nothing has a type. -/
+def Submission.contentType? (submission : Submission) : Except Stop (Option String) := match submission.format with
+  | .html true => .ok none
+  | .html false =>
+    .ok (some (if submission.values.any (·.2 matches .file _) then "multipart/form-data" else "application/x-www-form-urlencoded"))
+  | .fdf => .ok (some "application/fdf")
+  | .xfdf => .error (.unsupported "data of a form in XFDF (ISO 19444-1)")
+  | .pdf _ => .ok (some mediaType)
 
 /-- A bit of a flag word, by its number from 1 on (12.7.6.2: 0x429bd472, 0x60a1ae62; 12.7.6.3, 0x07830c17). -/
 def flagBit (object : Option Object) (bit : Nat) : Bool := match object with | some (.integer n) => n.toNat.testBit (bit - 1) | _ => false
 
-/-- What a submit-form action sends (12.7.6.2; tables 239 and 240). A field that is not to leave the document does not (0x7d7d3ebb), and a
-push button has no value (0x87b127df, 0x906246b3: in FDF it has its appearance if it is asked for). A field that names a file sends what is
-in that (12.7.5.3: 0xe4ddcf10, 0x6d2ce5ee, 0xa2e51a85, 0xd78ca6f2, 0xe8da4486), which `isFile` says of its value. -/
+/-- What a submit-form action sends (12.7.6.2; tables 239 and 240). A field that is not to leave the document does not (0x7d7d3ebb). A push
+button has no value, but in FDF the look of its widget, and only if the action says itself which fields it sends (0x906246b3). A field that
+names a file sends nothing in XFDF (0xe8da4486). With the flag for the whole document no other one counts but that for `GET`
+(0xc02a159b). -/
 def Form.submission (form : Form) (place : Place) (action : Dictionary) (click : Option (Rectangle × Raster.Point))
     (limits : Limits := {}) : Except Stop Submission := do
   let get := Gen.SubmitFormAction.get place action
   let has := flagBit (get Gen.SubmitFormAction.Flags)
-  let format : SubmitFormat := if has 9 then .pdf else if has 6 then .xfdf else if has 3 then .html (has 4) else .fdf
-  let fields := (form.chosen place (get Gen.SubmitFormAction.Fields) (has 1)).filter fun field => !field.has place 3
-  let value (field : Field) : Except Stop (Option String) := match field.type place with
-    | "Btn" => return if field.has place 17 then none else if (field.value? place).isSome then some (field.exportValue place) else none
+  let format : SubmitFormat := if has 9 then .pdf (has 4) else if has 6 then .xfdf else if has 3 then .html (has 4) else .fdf
+  let list := get Gen.SubmitFormAction.Fields
+  let fields := if format matches .pdf _ then []
+    else (form.chosen place list (has 1)).filter fun field => !field.has place 3
+  let isFdf := format = .fdf
+  let value (field : Field) : Except Stop (Option SubmittedValue) := match field.type place with
+    | "Btn" => return if field.has place 17 then (if !isFdf || list.isNone then none
+        else (field.widgets.findSome? fun (_, widget) => (place.find? widget "AP").map place.follow).map fun own => .appearance own.entries)
+      else match field.value? place with
+        | none => none
+        -- 12.7.5.2.3, 0xa5090bbf: with `Opt` it is one of its texts.
+        | some value => if (place.find? field.entries "Opt").isSome then some (.text (field.exportValue place))
+          else some (.state (nameIn (some value) "Off"))
     | "Ch" =>
       let options := field.options place
       return match field.selected place with
-        | [] => textOf? (field.value? place)
-        | places => some (",".intercalate (places.filterMap fun i => (options[i]?).map (·.2)))
-    | _ => field.text? place limits
+        | [] => (textOf? (field.value? place)).map .text
+        | places => some (.text (",".intercalate (places.filterMap fun i => (options[i]?).map (·.2))))
+    | "Tx" => return (← field.text? place limits).bind fun text =>
+        if !field.has place 21 then some (.text text) else if format = .xfdf then none else some (.file text)
+    | _ => return (← field.text? place limits).map .text
   let values ← fields.filterMapM fun field => do
-    let isEmptyAllowed := has 2
     let isPushButton := field.type place == "Btn" && field.has place 17
     return match ← value field with
-      | some value => if isPushButton then none else some (field.name, some value)
-      | none => if isEmptyAllowed && !isPushButton then some (field.name, none) else none
+      | some value => some (field.name, value)
+      | none => if has 2 && !isPushButton then some (field.name, .none) else none
   return {
     file := (get Gen.SubmitFormAction.F).bind place.fileSpecification?, format, values
-    charset := textOf? (get Gen.SubmitFormAction.CharSet)
+    charset := textOf? (get Gen.SubmitFormAction.CharSet), hasPlainDates := has 10 && !(format matches .pdf _)
+    accompaniment := if isFdf then { hasUpdates := has 7, hasAnnotations := has 8, ofUserOnly := has 8 && has 11, hasFile := !has 12
+                                     embedsFile := has 14 && !has 12 }
+      else { hasFile := false }
     coordinates := match has 5 && format matches .html _, click with
       | true, some (area, p) => some ((p.x - area.left).floor, (area.top - p.y).floor)
       | _, _ => none }
+
+/-- A field whose widgets are in the state that its value says (12.7.5.2.3, 0x2a82fa3a; 12.7.5.2.4, 0xc8e71b61): that of a check box or a
+radio button is `AS`, which would count before the value (0xac113172). -/
+def Field.settled (field : Field) (place : Place) : Field :=
+  if field.type place != "Btn" || field.has place 17 then field
+  else
+    let value := nameIn (field.value? place) "Off"
+    { field with widgets := field.widgets.map fun (identifier, widget) =>
+        let state := if Field.onState? place widget == some value then value else "Off"
+        (identifier, ("AS", .name state) :: widget.filter (·.1 != "AS")) }
 
 /-- A field after a reset-form action (12.7.6.3: 0x0d9ef5a2, 0x3de8a6a2): with its default value, or without any. A push button stays as it
 is. -/
@@ -424,7 +565,8 @@ def Field.reset (field : Field) (place : Place) : Field :=
   if field.type place == "Btn" && field.has place 17 then field
   else
     let entries := field.entries.filter (·.1 != "V")
-    { field with entries := match field.get place Gen.Field Gen.Field.DV with | some value => ("V", value) :: entries | none => entries }
+    let next := match field.get place Gen.Field Gen.Field.DV with | some value => ("V", value) :: entries | none => entries
+    { field with entries := next }.settled place
 
 /-- The form after it (tables 241 and 242). -/
 def Form.reset (form : Form) (place : Place) (action : Dictionary) : Form :=

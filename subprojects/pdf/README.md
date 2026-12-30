@@ -2,7 +2,7 @@
 
 PDF documents as browsers show them: the file and its objects, decryption, the stream filters and the decoders PDF adds (CCITT fax, JBIG2, JPEG 2000), fonts, content streams drawn as a display list, annotations and forms, and each browser's viewer as a profile.
 
-**What is here today:** files are read and written: their objects, streams, pages and trees, encrypted ones too, and each dictionary can be checked by the standard's own tables. What a page draws is worked out as the standard says it, and you can ask for its color at any point: paths, colors, patterns, shadings, images, forms and transparency. Annotations, forms, outlines, actions, the structure of a document and its text are read as well.
+**What is here today:** files are read and written: their objects, streams, pages and trees, encrypted ones too, and each dictionary can be checked by the standard's own tables. What a page draws is worked out as the standard says it, and you can ask for its color at any point or in any pixel: paths, colors, patterns, shadings, images, forms and transparency, and the fields and texts that a file has no picture of. A document can be opened, clicked and filled in: its actions, its forms with the data that come in and go out, its groups, and what a URL with a fragment asks for. Annotations, outlines, the structure of a document and its text are read as well.
 
 **What is still to come:** there is no picture of a page yet, only points of it. Text needs the programs of its fonts, and these you have to bring: our font library isn't connected yet. Pictures in CCITT fax, JBIG2 and JPEG 2000 stay encoded; those in JPEG are decoded. And no browser's viewer has been compared with any of this.
 
@@ -160,6 +160,49 @@ def color (x y : Rat) : String := Id.run do
 ```
 
 What is wrong in the content of a page stops it with a reason and never draws something else instead. What a function in a file can't answer is said at the point where it is asked for.
+
+**Open a document, and click in it.** `Session.opened` shows a document as it says it wants to be shown, and does what it asks for then. `Session.clicked` does what an annotation at a point does, and gives you the document as it is after that, with what is left for you to do, such as going to an address. This one has a check box and a link behind it.
+
+```lean
+import Pdf.Interactive.Session
+import Pdf.Write
+
+open Pdf
+
+def numbers (all : List Int) : Object := .array (all.map .integer)
+
+/-- A page with a check box at the left and a link at the right. -/
+def bytes : ByteArray := (Write.file? ⟨2, 0⟩ [
+  (1, .dictionary [("Type", .name "Catalog"), ("Pages", .reference 2 0), ("AcroForm", .dictionary [("Fields", .array [.reference 4 0])])]),
+  (2, .dictionary [("Type", .name "Pages"), ("Kids", .array [.reference 3 0]), ("Count", .integer 1)]),
+  (3, .dictionary [("Type", .name "Page"), ("Parent", .reference 2 0), ("Resources", .dictionary []), ("MediaBox", numbers [0, 0, 100, 100]),
+    ("Annots", .array [.reference 4 0, .reference 5 0])]),
+  (4, .dictionary [("Type", .name "Annot"), ("Subtype", .name "Widget"), ("Rect", numbers [0, 0, 20, 20]), ("FT", .name "Btn"),
+    ("T", .string "agreed".toUTF8), ("AP", .dictionary [("N", .dictionary [("Yes", .reference 6 0)])])]),
+  (5, .dictionary [("Type", .name "Annot"), ("Subtype", .name "Link"), ("Rect", numbers [50, 0, 70, 20]),
+    ("A", .dictionary [("S", .name "URI"), ("URI", .string "https://a.example/".toUTF8)])]),
+  (6, .stream [("Type", .name "XObject"), ("Subtype", .name "Form"), ("BBox", numbers [0, 0, 20, 20])] "0 0 20 20 re f".toUTF8)]
+    [("Root", .reference 1 0)]).get!
+
+def viewer : Viewer where
+  reading := { program := fun _ => .error (.unsupported "programs of fonts"), unicode := { named? := fun _ => none } }
+  width := 800
+  height := 600
+  unicode := Unicode.reference
+
+/-- Click on both, and say what came of it. -/
+def clicks : Except Stop (Option String × List String) := do
+  let (session, _) ← Session.opened (← File.read bytes) viewer
+  let (session, _) ← session.clicked viewer ⟨10, 10⟩
+  let (session, effects) ← session.clicked viewer ⟨60, 10⟩
+  let value := ((session.file.form?).bind (·.field? "agreed")).bind (·.value? session.file.place)
+  return (value.map nameIn, effects.map fun | .uri _ uri => uri | _ => "something else")
+
+#eval clicks.toOption
+-- some (some "Yes", ["https://a.example/"])
+```
+
+`Fragment.opened` does the same for an address with a fragment, such as `#page=3&zoom=200`.
 
 **What the standard lists.** `Pdf.Gen` has a list for each of 127 other tables: the operators with their operands, the flags with their bits, the characters with their codes in each encoding, the filters, actions and annotations, and what can be in what in the structure of a document.
 

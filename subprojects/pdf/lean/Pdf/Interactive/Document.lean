@@ -1,6 +1,7 @@
 import Pdf.Graphics.Transparency
 import Pdf.Interactive.Collection
 import Pdf.Interactive.Form
+import Pdf.Interactive.Look
 import Pdf.Interactive.Measure
 import Pdf.Interchange.Production
 import Pdf.Interchange.Text
@@ -18,10 +19,6 @@ Told to whoever writes files: 6.3.2.1, 0x9d205750; 7.6.7: 0xcaf357f1, 0x0c116cec
 namespace Pdf
 
 open Raster (Point Transform)
-
-/-- The type of every PDF, whichever version it has (RFC 8118, §4, §5 and §8), and the end of the names of such files (§8). -/
-def mediaType : String := "application/pdf"
-def fileExtension : String := ".pdf"
 
 /-- How a document is shown when it is opened (table 29: 0x673b1fc5, 0xd9fd9074, 0x82e88a40): which pages stand beside each other, what is
 beside them, and whether the appearances of its fields are made anew. -/
@@ -85,23 +82,58 @@ def Place.measureOf (place : Place) (xobject : Dictionary) : Dictionary × List 
 /-- By how much a page is to be larger so that it is as large as what it was made of (table 31, 0x9d60d89a; 14.10.6). -/
 def Page.preferredZoom (page : Page) (file : File) : Rat := ((page.get file Gen.Page.PZ).bind Object.number?).getD 1
 
+/-- The annotations of a page in the order in which a key goes from one to the next (12.5.1, 0xa6e86d69): by `Tabs` of the page, the
+direction in which its reader reads (0x5d7983ed, 0x35b311da), its structure, and how it is turned. -/
+def Page.annotationsInTabOrder (page : Page) (file : File) (limits : Limits := {}) : List Annotation :=
+  Annotation.visited (nameIn (page.get file Gen.Page.Tabs)) file.preferences.isRightToLeft
+    (((file.structure? limits).map Structure.Tree.objectsInOrder).getD []) (page.annotations file) (page.quarters file)
+
+/-- The groups of optional content that a page refers to (table 99, 0x202b2c55): in what its content can name, in forms, patterns and glyphs
+that have resources of their own too, and in its annotations. Each object is looked at once. -/
+def Page.optionalGroups (page : Page) (file : File) (limits : Limits := {}) : List Group :=
+  let place := page.place file
+  let known := ((OptionalContent.properties? place file.catalog).map (OptionalContent.all place)).getD []
+  let parts (resources : Dictionary) : List Object := resources.flatMap fun (_, value) => (place.follow value).entries.map (·.2)
+  let rec go : (fuel : Nat) → List Object → (seen : Std.HashSet (Nat × Nat)) → List Group
+    | 0, _, _ | _, [], _ => []
+    | fuel + 1, object :: waiting, seen =>
+      let identifier := place.identifier? object
+      if identifier.any seen.contains then go fuel waiting seen
+      else
+        let entries := (place.follow object).entries
+        let own := OptionalContent.namedIn place limits object
+          ++ ((place.find? entries "OC").map (OptionalContent.namedIn place limits)).getD []
+        let inner := parts ((((place.find? entries "Resources").map place.follow).map Object.entries).getD [])
+        own ++ go fuel (inner ++ waiting) (identifier.elim seen seen.insert)
+  let ofAnnotations := (page.annotations file).flatMap fun annotation =>
+    ((place.find? annotation.entries "OC").map (OptionalContent.namedIn place limits)).getD []
+  ((go limits.data (parts (page.resources file)) {} ++ ofAnnotations).filter known.contains).eraseDups
+
+/-- The list of groups that a user sees for the configuration that a document opens with, while some of its pages are to be seen. -/
+def File.optionalContentPanel (file : File) (visible : List Page) (limits : Limits := {}) : List OptionalContent.Entry :=
+  match OptionalContent.properties? file.place file.catalog with
+  | none => []
+  | some properties =>
+    let configuration := (((OptionalContent.configurations file.place properties).head?).map (·.2)).getD []
+    let onPages := visible.flatMap (·.optionalGroups file limits)
+    OptionalContent.presented file.place properties configuration onPages.contains limits
+
 /-- All that a page shows (6.3.2.2, 0x05b354d1): its content, and on it its annotations in their order, each with its appearance, or with
-what is drawn for one that has none. -/
-def Page.allMarks (page : Page) (file : File) (reading : Page.Reading) (matrix : Transform) (box : Rectangle)
+what is made for one that has none. `paper` is the medium that it is printed on. On a screen, and without one, that is the media box of the
+page (12.5.6.22, 0x797e3f39), and `matrix` leads to it from the page. -/
+def Page.allMarks (page : Page) (file : File) (reading : Page.Reading) (matrix : Transform) (box : Rectangle) (paper : Option Paper := none)
     : Except Stop (List Mark) := do
   let (machine, context, marks) ← page.marks file reading matrix box
-  let place := context.place
-  let quarters := page.quarters file
   -- How many pixels a unit of the page has, for what stays as large as it is.
   let along := if matrix.a = 0 then matrix.b else matrix.a
-  let zoom := if along < 0 then -along else along
-  let own ← (page.annotations file).mapM fun annotation => do
-    let appearance := annotation.appearance? place .normal
-    let isOn ← Machine.isVisible context (place.find? annotation.entries "OC")
-    if !annotation.isShown place (reading.occasion = .print) appearance.isSome isOn then return []
-    match appearance with
-    | some form => annotation.marks context machine.state (annotation.unscaled place quarters zoom) form annotation.area
-    | none => return annotation.drawnMarks place machine.state
+  let media := (page.mediaBox? file).getD box
+  let canvas : Canvas := {
+    form := file.form? reading.limits, quarters := page.quarters file, zoom := if along < 0 then -along else along
+    isPrinting := reading.occasion = .print
+    paper := match reading.occasion, paper with
+      | .print, some paper => paper
+      | _, _ => { width := media.width, height := media.height, toPaper := Matrix.translation (-media.left) (-media.bottom) } }
+  let own ← (page.annotations file).mapM (·.allMarks context machine.state canvas)
   return marks ++ own.flatten
 
 end Pdf

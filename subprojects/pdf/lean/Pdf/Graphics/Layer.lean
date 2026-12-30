@@ -60,12 +60,24 @@ namespace Layer
 
 def wrong : Stop := .wrong ⟨0, .softMask⟩
 
+/-- The space of a pattern's cells on the device (table 74): cells of the types 1 and 3 are a whole number of pixels from each other, for
+which the steps and with them the cells become larger or smaller by less than a pixel (0xd6697dde, 0xe832b286, 0x917128ad), and those of type
+2 stay as they are (0x4a657816). Steps that would come to nothing stay as well. -/
+def cellMatrix (cell : TilingPattern) (first : GraphicsState) : Transform :=
+  let matrix := Matrix.concatenated cell.matrix first.matrix
+  if cell.tilingType = 2 then matrix
+  else
+    let whole (x : Rat) : Rat := (x + 1 / 2).floor
+    let own : Transform := { matrix with a := whole (matrix.a * cell.xStep) / cell.xStep, b := whole (matrix.b * cell.xStep) / cell.xStep
+                                         c := whole (matrix.c * cell.yStep) / cell.yStep, d := whole (matrix.d * cell.yStep) / cell.yStep }
+    if (Matrix.inverse? own).isSome then own else matrix
+
 /-- The marks of the cell of a pattern (8.7.3.1, 0xabe2651c; 11.6.7: 0x32423eaa, 0xfe3ed464, 0xd74c49c2, 0x4cfa0318; 8.7.3.3, 0xd05441dc):
 its content with the state that its parent stream began with, clipped to its box. One without colors of its own gets the one that came with
 it. -/
 def cellMarks (context : Context) (depth : Nat) (cell : TilingPattern) (first : GraphicsState) (color : Option (ColorSpace × List Rat))
     : Except Stop (List Mark) :=
-  let matrix := Matrix.concatenated cell.matrix first.matrix
+  let matrix := cellMatrix cell first
   let state := { first.forGroup with matrix, clip := [(.nonzero, cell.box.path matrix)] }
   let state := match color with
     | some (space, values) => { state with stroking := { space, values }, nonstroking := { space, values } }
@@ -93,7 +105,7 @@ def ofMark (context : Context) : (depth : Nat) → Mark → Except Stop Layer
       | .shading shading matrix intent blackPoint => pure (.shading shading matrix intent blackPoint)
       | .tiling cell first color => do
         let layers ← ofMarks context depth (← cellMarks context context.limits.depth cell first color)
-        pure (.tiling cell (Matrix.concatenated cell.matrix first.matrix) layers)
+        pure (.tiling cell (cellMatrix cell first) layers)
     return .object shape source (look.read context.place context.limits) (← maskOf context depth look)
   | depth + 1, .group isIsolated isKnockout space marks look => do
     return .group isIsolated isKnockout space (← ofMarks context depth marks) (look.read context.place context.limits)

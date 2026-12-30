@@ -141,7 +141,7 @@ def read (place : Place) (entries : Dictionary) (axes : Axes) : Measure :=
     area := formats place (get Gen.RectilinearMeasure.A), angle := formats place (get Gen.RectilinearMeasure.T)
     slope := formats place (get Gen.RectilinearMeasure.S)
     origin := match (get Gen.RectilinearMeasure.O).bind (Function.numbers? place) with | some [x, y] => ⟨x, y⟩ | _ => axes.start
-    yToX := if y.isEmpty then some 1 else ((place.find? entries "CYX").map place.follow).bind Object.number? }
+    yToX := if y.isEmpty then some 1 else (get Gen.RectilinearMeasure.CYX).bind Object.number? }
 
 def factorOf (formats : List NumberFormat) : Rat := (formats.head?.map (·.factor)).getD 1
 

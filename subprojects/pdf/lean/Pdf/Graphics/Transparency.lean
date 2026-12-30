@@ -33,7 +33,9 @@ def isTransparent (context : Context) : (fuel : Nat) → List Mark → Except St
       | .part (.xobject _ entries) _ marks => do
         let group := (((context.place.find? entries "Group").map context.place.follow).map Object.entries).getD []
         let isGroup := (context.place.find? group "S").map context.place.follow == some (.name "Transparency")
-        let hasMask := match Gen.Image.get context.place entries Gen.Image.SMaskInData with
+        -- Only the data of JPEG 2000 can have a mask in them (table 87, `SMaskInData`).
+        let isJpx := (← Filter.named context.place entries).any (·.1 == "JPXDecode")
+        let hasMask := isJpx && match Gen.Image.get context.place entries Gen.Image.SMaskInData with
           | some (.integer n) => (context.place.find? entries "Subtype").map context.place.follow == some (.name "Image") && 0 < n
           | _ => false
         if isGroup || hasMask then pure true else isTransparent context fuel marks

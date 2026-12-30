@@ -123,6 +123,11 @@ def Projection.read (place : Place) (entries : Dictionary) : Projection :=
   { scaling, isAutomatic := nameIn (get Gen.Projection3D.CS) "ANF" != "XNF", near := (number Gen.Projection3D.N).getD 0
     far := number Gen.Projection3D.F }
 
+/-- Where the near and the far plane are (table 316, 0xafa3dce4): where the projection says it, and otherwise where what is before the camera
+begins and ends (0xc307f4dd), which whoever has the model knows. -/
+def Projection.planes (projection : Projection) (nearest farthest : Rat) : Rat × Option Rat :=
+  if projection.isAutomatic then (nearest, some farthest) else (projection.near, projection.far)
+
 /-- A length by the name of a side of the box. -/
 def side (name : String) (width height : Rat) : Rat := match name with
   | "H" => height
@@ -131,10 +136,12 @@ def side (name : String) (width height : Rat) : Rat := match name with
   | _ => width
 
 /-- Where a point of the camera's space is on the page, from the middle of the annotation (0xa955f116; 13.6.4.2: 0x430c5a98, 0xfe07e9be,
-0x6252ad44, 0x9653aa02; table 316: 0xeb3e8fe4, 0x754f59fe). `tangent` is that of half the angle, and `seen` how wide and high what is seen
-is on the near plane, for a view that is to fit. -/
-def Projection.project? (projection : Projection) (near tangent width height : Rat) (seen : Rat × Rat) (p : Vector) : Option Raster.Point :=
-  if p.z < near || projection.far.any (· < p.z) then none
+0x6252ad44, 0x9653aa02; table 316: 0xeb3e8fe4, 0x754f59fe). `planes` are those of `Projection.planes`, `tangent` is that of half the angle,
+and `seen` how wide and high what is seen is on the near plane, for a view that is to fit. -/
+def Projection.project? (projection : Projection) (planes : Rat × Option Rat) (tangent width height : Rat) (seen : Rat × Rat) (p : Vector)
+    : Option Raster.Point :=
+  let (near, far) := planes
+  if p.z < near || far.any (· < p.z) then none
   else match projection.scaling with
     | .orthographic factor fit =>
       let own := match fit with
@@ -359,7 +366,8 @@ def View.read (place : Place) (limits : Limits) (object : Object) : Except Stop 
         | none => .ofModel
       | _ => .ofModel
     orbit := (get Gen.View3D.CO).bind Object.number?, projection := ((part Gen.View3D.P).map (Projection.read place)).getD {}
-    overlay := place.find? entries "O"
+    -- It counts only beside a camera and a projection (table 315, `O`).
+    overlay := if (get Gen.View3D.O).isSome then place.find? entries "O" else none
     background := ((Gen.Background3D.get place background Gen.Background3D.C).bind (Function.numbers? place)).getD [1, 1, 1]
     isBackgroundWhole := flagOf (Gen.Background3D.get place background Gen.Background3D.EA)
     mode := (part Gen.View3D.RM).bind (RenderMode.read? place), lights := (part Gen.View3D.LS).bind (lights? place)
@@ -541,11 +549,14 @@ def Scene.read? (place : Place) (annotation : Annotation) : Option Scene := do
            box := (((get Gen.Annotation3D.«3DB»).bind place.rectangle?).getD whole).intersection whole
            units := ((get Gen.Annotation3D.«3DU»).map Object.entries).getD [] }
 
-/-- Whether a comment on a view is seen (13.6.6: 0x02a8678c, 0x40bef8bf, 0x629c9e5d; table 324: 0xb6923b64, 0x2c1e9e64, 0x1fc0d19f,
-0xa5942db4), and whether the model is still the one that it was made for; the viewer says it where that is not so. -/
-def commentState (place : Place) (data : Dictionary) (annotation : Option (Nat × Nat)) (current : Option (Nat × Nat)) (model : ByteArray)
+/-- Whether a comment on a view is seen (13.6.6: 0x02a8678c, 0x40bef8bf, 0x629c9e5d; table 324: 0xfe88666b, 0xb6923b64, 0x2c1e9e64,
+0x1fc0d19f, 0xa5942db4), and whether the model is still the one that it was made for; the viewer says it where that is not so. The annotation
+of the model is there itself, or by the name that it has on its page. -/
+def commentState (place : Place) (data : Dictionary) (annotation : Annotation) (current : Option (Nat × Nat)) (model : ByteArray)
     : Bool × Option Bool :=
-  let isFor := (place.find? data "3DA").bind place.identifier? = annotation || annotation.isNone
+  let isFor := (place.find? data "3DA").any fun own => match place.follow own with
+    | .string name => annotation.uniqueName? place = some name
+    | object => if annotation.identifier.isSome then place.identifier? own = annotation.identifier else object.entries == annotation.entries
   let isView := (place.find? data "3DV").all fun view => (place.identifier? view).isNone || place.identifier? view = current
   (isFor && isView, match (place.find? data "MD5").map place.follow with
     | some (.string sum) => some (sum = Crypto.Md5.digest { bytes := model })
@@ -587,6 +598,9 @@ structure Measurement where
   textUp : Vector
   /-- In points of the page, however large the model is there. -/
   textSize : Rat
+  /-- For a comment: how many characters its first line has, and how many lines there are (table 331: 0x9a636884, 0x13a52207). How the text
+  runs in them is the viewer's. -/
+  textBox : Option (Nat × Nat) := none
   /-- The nodes that have to be there and seen. -/
   nodes : List String
 
@@ -678,7 +692,10 @@ def Measurement.read? (place : Place) (entries : Dictionary) : Option Measuremen
                      arcs := (if shows then [(center, (vector "A3").getD q, (vector "A4").getD q)] else []) ++ beside }
   | "3DC" =>
     let p ← vector "A1"
-    some { base with points := [p], lines := [(p, at')], text := text "UT" }
+    some { base with points := [p], lines := [(p, at')], text := text "UT"
+                     textBox := match (get "TB").bind (Function.numbers? place) with
+                       | some [x, y] => some (x.floor.toNat, y.floor.toNat)
+                       | _ => none }
   | _ => none
 
 /-! ## Rich media (13.7) -/

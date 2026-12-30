@@ -90,6 +90,31 @@ def has (r : Rectangle) (p : Point) : Bool := r.left ≤ p.x && p.x ≤ r.right 
 def width (r : Rectangle) : Rat := r.right - r.left
 def height (r : Rectangle) : Rat := r.top - r.bottom
 
+/-- The least rectangle around two. -/
+def join (r s : Rectangle) : Rectangle := ⟨min r.left s.left, min r.bottom s.bottom, max r.right s.right, max r.top s.top⟩
+
 end Rectangle
+
+/-- A point of a page as it is seen when the page is turned by so many quarters clockwise, with y upwards. -/
+def quarterTurn (quarters : Nat) (p : Point) : Point := match quarters % 4 with
+  | 0 => p
+  | 1 => ⟨p.y, -p.x⟩
+  | 2 => ⟨-p.x, -p.y⟩
+  | _ => ⟨-p.y, p.x⟩
+
+/-- A rectangle of a page as it is seen then. -/
+def Rectangle.quarterTurn (quarters : Nat) (r : Rectangle) : Rectangle := match quarters % 4 with
+  | 0 => r
+  | 1 => ⟨r.bottom, -r.right, r.top, -r.left⟩
+  | 2 => ⟨-r.right, -r.top, -r.left, -r.bottom⟩
+  | _ => ⟨-r.top, r.left, -r.bottom, r.right⟩
+
+/-- spec 070 FR14: a rectangle turns as its corners do, and as many quarters as a whole turn lacks lead back. -/
+theorem quarters_lead_back (r : Rectangle) (p : Point) : ∀ n < 4,
+    Pdf.quarterTurn (4 - n) (Pdf.quarterTurn n p) = p ∧ (r.quarterTurn n).quarterTurn (4 - n) = r := by
+  intro n hn
+  match n with
+  | 0 | 1 | 2 | 3 => simp [Pdf.quarterTurn, Rectangle.quarterTurn]
+  | n + 4 => omega
 
 end Pdf

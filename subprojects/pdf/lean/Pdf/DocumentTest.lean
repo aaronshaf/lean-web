@@ -15,7 +15,8 @@ def text (value : String) : Object := .string value.toUTF8
 /-- A file with two pages, with entries for its catalog and its first page, and other objects from the number 10 on. -/
 def file? (catalog page : Dictionary) (others : List Object := []) (draws : String := "") : Option File :=
   let own (more : Dictionary) : Object := .dictionary ([("Type", name "Page"), ("Parent", .reference 2 0),
-    ("Resources", .dictionary [("Font", .dictionary [("F", .reference 9 0)])]), ("MediaBox", integers [0, 0, 100, 100])] ++ more)
+    ("Resources", .dictionary [("Font", .dictionary [("F", .reference 9 0)])]), ("MediaBox", integers [0, 0, 100, 100])].filter
+      (fun (key, _) => (more.lookup key).isNone) ++ more)
   let font : Object := .dictionary [("Type", name "Font"), ("Subtype", name "Type1"), ("BaseFont", name "Squares"),
       ("FirstChar", .integer 97),
     ("LastChar", .integer 98), ("Widths", integers [1000, 500]), ("Encoding", name "WinAnsiEncoding"),
@@ -268,5 +269,19 @@ def attributes_have_their_owners : Bool :=
     && numberings == some (["Decimal", "Decimal"], [true, false])
 
 #guard attributes_have_their_owners
+
+/-- spec 070 FR25: an element whose namespace the root of the tree doesn't list is named (table 354), as one is that is not where it can be.
+-/
+def trees_say_what_is_wrong : Bool :=
+  let problems (listed : List Object) : Option (List (String × List String)) := do
+    let file ← file? [("StructTreeRoot", .reference 10 0)] [] [
+      .dictionary [("Type", name "StructTreeRoot"), ("K", .reference 11 0), ("Namespaces", .array listed)],
+      .dictionary [("S", name "Document"), ("NS", .reference 13 0), ("K", .array [.reference 12 0])],
+      .dictionary [("S", name "P"), ("NS", .reference 13 0), ("K", .dictionary [("S", name "Sect"), ("NS", .reference 13 0)])],
+      .dictionary [("Type", name "Namespace"), ("NS", text "http://iso.org/pdf2/ssn")]]
+    return (← file.structure?).problems.map fun (element, wrong) => (element.type, wrong)
+  problems [.reference 13 0] == some [("P", ["Sect"])] && problems [] == some [("Document", ["NS"]), ("P", ["Sect", "NS"]), ("Sect", ["NS"])]
+
+#guard trees_say_what_is_wrong
 
 end Pdf.DocumentTest

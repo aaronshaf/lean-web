@@ -23,6 +23,7 @@ def find? (bytes : ByteArray) (word : String) : (fuel pos : Nat) → Option Nat
 (0x47081f2e, 0xba73a6a7). -/
 def headerAt (bytes : ByteArray) (pos : Nat) : Except Fault Version := do
   let digit (at' : Nat) := digitsAt bytes (pos + at') 1
+  if !isAt bytes pos "%PDF-" then throw ⟨pos, .header⟩
   match digit 5, digit 7 with
   | some major, some minor =>
     if (major = 1 || major = 2) && bytes[pos + 6]? = some '.'.toUInt8 && bytes[pos + 8]?.any isLineEnd then return ⟨major, minor⟩

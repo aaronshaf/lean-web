@@ -184,9 +184,10 @@ def found (table : Table) (place : Place) (dictionary : Dictionary) (entry : Ent
       if (table.entry? key).isNone && !(place.follow object matches .null) then some (.name key, object) else none
   | key => (entry.find? place dictionary).toList.map (key, ·)
 
-/-- The value of an entry, or the one that holds when it is not there (7.7.3.4, 0x81075b32). That can be the one of another entry, whose own
-holds when that is not there: no more of them than the table has. -/
-def get (table : Table) (place : Place) (dictionary : Dictionary) (entry : Entry) : Option Object :=
+/-- The value of an entry, or the one that holds when it is not there (7.7.3.4, 0x81075b32), also where the entry says nothing for this
+dictionary (`Table.counts`). That can be the one of another entry, whose own holds when that is not there: no more of them than the table
+has. -/
+def given (table : Table) (place : Place) (dictionary : Dictionary) (entry : Entry) : Option Object :=
   follow table.entries.length entry
 where
   follow : Nat → Entry → Option Object
@@ -210,10 +211,10 @@ def default? (table : Table) (key : String) : Option Object :=
   | some (.value object) => some object
   | _ => none
 
-/-- The value that holds for a key, of this table or of one that it adds to. -/
-def value? (table : Table) (place : Place) (dictionary : Dictionary) (key : String) : Option Object :=
+/-- The same for a key, of this table or of one that it adds to. -/
+def givenFor (table : Table) (place : Place) (dictionary : Dictionary) (key : String) : Option Object :=
   match table.entry? key with
-  | some entry => table.get place dictionary entry
+  | some entry => table.given place dictionary entry
   | none => (place.find? dictionary key).map place.follow
 
 end Table
@@ -226,9 +227,9 @@ def Condition.holds (table : Table) (place : Place) (dictionary : Dictionary) : 
   | .hasAny keys => some (keys.any fun key => (place.find? dictionary key).isSome)
   | .hasAll keys => some (keys.all fun key => (place.find? dictionary key).isSome)
   | .lacksAll keys => some (keys.all fun key => (place.find? dictionary key).isNone)
-  | .is key values => some ((table.value? place dictionary key).any fun object => values.any (object.isValue place))
+  | .is key values => some ((table.givenFor place dictionary key).any fun object => values.any (object.isValue place))
   | .above key number =>
-    some (((table.value? place dictionary key).bind Object.number?).any fun value => (number : Rat) < value)
+    some (((table.givenFor place dictionary key).bind Object.number?).any fun value => (number : Rat) < value)
   | .hasKind key kind => some ((place.find? dictionary key).any (kind.has place))
   | .hasItem key kind =>
     match (place.find? dictionary key).map place.follow with
@@ -249,6 +250,27 @@ def Condition.holds (table : Table) (place : Place) (dictionary : Dictionary) : 
     | some true, _ | _, some true => some true
     | some false, some false => some false
     | _, _ => none
+
+namespace Table
+
+/-- Whether an entry says something for a dictionary. One that the text has only for some says nothing in all others, whatever stands there;
+where nobody has said whether its dictionary is one of these (`Place.isSo`), it counts. -/
+def counts (table : Table) (place : Place) (dictionary : Dictionary) (entry : Entry) : Bool :=
+  entry.needs.all fun
+    | .onlyIf condition => condition.holds table place dictionary != some false
+    | _ => true
+
+/-- The value of an entry, or the one that holds when it is not there, and nothing where the entry says nothing. -/
+def get (table : Table) (place : Place) (dictionary : Dictionary) (entry : Entry) : Option Object :=
+  if table.counts place dictionary entry then table.given place dictionary entry else none
+
+/-- The same for a key, of this table or of one that it adds to. -/
+def value? (table : Table) (place : Place) (dictionary : Dictionary) (key : String) : Option Object :=
+  match table.entry? key with
+  | some entry => table.get place dictionary entry
+  | none => (place.find? dictionary key).map place.follow
+
+end Table
 
 /-- Whether the elements of an array are as the text says. -/
 def Items.has (items : Items) (place : Place) (elements : List Object) : Bool :=

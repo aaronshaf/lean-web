@@ -419,16 +419,19 @@ inductive Inking where
   | group
 deriving Repr, DecidableEq
 
-/-- The component of the result for amounts of ink, when painting leaves other inks as they are (8.6.7: 0x26536907, 0xdd9aef75, 0x8dd76f96,
-0x7f84f276, 0xcbb9a306, 0x8722e80a, 0x167b6957, 0x3050b1f3; 11.7.4.1, 0x5885d128; 11.7.4.3: 0x1bcfe42f, 0xbef21a53, 0xa15a609a, 0x1c232411,
-0x1e7d4a62; tables 52 and 146: 0x375ed481, 0x84b4e2d1). An ink that the color says nothing of has 0 (11.7.3: 0x9cf9a0f3, 0x621f7b82,
-0x0890fb50; 11.7.4.2: 0x24bcdbd8, 0x8ab8723f). -/
+/-- Whether painting leaves an ink as it is, for an amount `s` of it in the color (8.6.7: 0x26536907, 0xdd9aef75, 0x8dd76f96, 0x7f84f276,
+0xcbb9a306, 0x8722e80a, 0x167b6957, 0x3050b1f3; 11.7.4.1, 0x5885d128; 11.7.4.3: 0x1bcfe42f, 0xbef21a53, 0xa15a609a, 0x1c232411, 0x1e7d4a62;
+tables 52 and 146: 0x375ed481, 0x84b4e2d1). An ink that the color says nothing of has 0 (11.7.3: 0x9cf9a0f3, 0x621f7b82, 0x0890fb50;
+11.7.4.2: 0x24bcdbd8, 0x8ab8723f). -/
+def leavesInk (inking : Inking) (mode : Int) (isCmykGroup isProcess : Bool) (place : Nat) (s : Rat) : Bool :=
+  match inking with
+  | .directCmyk => !isProcess || isCmykGroup && mode = 1 && s = 0
+  | .process => !isProcess
+  | .spots named => !named.contains place
+  | .group => false
+
+/-- The component of the result for amounts of ink, when painting leaves other inks as they are. -/
 def overprinted (inking : Inking) (overprints : Bool) (mode : Int) (isCmykGroup isProcess : Bool) (place : Nat) (b s : Rat) : Rat :=
-  if !overprints then s
-  else match inking with
-    | .directCmyk => if !isProcess then b else if isCmykGroup && mode = 1 && s = 0 then b else s
-    | .process => if isProcess then s else b
-    | .spots named => if named.contains place then s else b
-    | .group => s
+  if overprints && leavesInk inking mode isCmykGroup isProcess place s then b else s
 
 end Pdf

@@ -204,12 +204,12 @@ def isWhite (screen : Screen) (resolution : Rat) (gray : Rat) (x y : Int) : Exce
     let isBefore (a b : Rat × Int × Int) : Bool := a.1 < b.1 || a.1 = b.1 && (a.2.1 < b.2.1 || a.2.1 = b.2.1 && a.2.2 < b.2.2)
     return ((around.filter (isBefore · mine)).length : Int) < (gray * around.length).floor
 
-/-- For a device with several grays the threshold says which of the two next to a gray it is (10.6.4, 0xb422cd16): `steps` is how many steps
-there are from black to white. -/
-def levelBy (threshold greatest steps : Nat) (gray : Rat) : Nat :=
+/-- How light a pixel is on a device with several grays, from 0 for black to `steps` for white (10.6.4: 0xa6e1997b, 0xb422cd16): the screen
+says which of the two next to a gray it is, by how far that is from the darker one. With one step it is `isWhite`. -/
+def level (screen : Screen) (resolution : Rat) (steps : Nat) (gray : Rat) (x y : Int) : Except FunctionFailure Nat := do
   let scaled := gray * steps
   let below := scaled.floor.toNat
-  if isWhiteBy threshold greatest (scaled - below) then below + 1 else below
+  return if ← isWhite screen resolution (scaled - below) x y then below + 1 else below
 
 end Halftone
 

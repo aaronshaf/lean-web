@@ -210,9 +210,10 @@ mutual
 /-- Do a form XObject (8.10.1: 0x4b85e4cb, 0x8d7bdf99, 0xd4962755, 0x161bd368, 0x61215ca6, 0x4376328b; 8.3.2.4, 0x368445ae; table 93:
 0x669794f9, 0x04309d83, 0x1a6e5e30, 0xee20c4eb): its stream in its own space, clipped to its box, with the state that is there now, which
 comes back behind it. One with a group is composited by itself (8.2, 0x8a10966a; 8.10.1, 0xcb46a9aa; 11.6.6: 0x8a477842, 0x6793baa8,
-0x51a87586, 0x53ae1b9d, 0xf66ca574, 0xccd1c5c9, 0x3832fa0c). What it refers to in another file is not fetched, and the form stands for it
-(8.10.4.1: 0x08a99b25, 0x00618dc5, 0x4d5fcde8, 0xadfe9309, 0x0cb62dab). The dictionary says all about the form, whose type is 1, and the
-stream what it paints (8.10.1, 0xbcebff83; 8.10.2, 0x1ef41b64). -/
+0x51a87586, 0x53ae1b9d, 0xf66ca574, 0xccd1c5c9, 0x3832fa0c). If somebody has the page of another file that it refers to, that is painted in
+place of its stream, moved, clipped and in a group as the form is, and otherwise the form stands for it (8.10.4.1: 0x08a99b25, 0x00618dc5,
+0x4d5fcde8, 0xadfe9309, 0x0cb62dab, 0x43e29f16, 0xf7fbf358). The dictionary says all about the form, whose type is 1, and the stream what it
+paints (8.10.1, 0xbcebff83; 8.10.2, 0x1ef41b64). -/
 def paintForm (context : Context) : (depth : Nat) → (machine : Machine) → (entries : Dictionary) → (data : ByteArray) → Except Stop Machine
   | 0, _, _, _ => .error (.limit "content streams in each other")
   | depth + 1, machine, entries, data => do
@@ -225,8 +226,10 @@ def paintForm (context : Context) : (depth : Nat) → (machine : Machine) → (e
     let state := state.clipped .nonzero (box.path state.matrix)
     let group ← groupOf context resources (get Gen.FormXObject.Group)
     let inner := if group.isSome then state.forGroup else state
-    let marks ← runStream { context with resources, first := inner } depth inner machine.isUncolored (← decoded context.place
-        entries data context.limits)
+    let marks ← match ← context.elsewhere entries inner.matrix inner.clip with
+      | some marks => pure marks
+      | none => runStream { context with resources, first := inner } depth inner machine.isUncolored (← decoded context.place entries data
+          context.limits)
     match group with
     | some (isIsolated, isKnockout, space) => return machine.paint (.group isIsolated isKnockout space marks machine.state.look)
     | none => return { machine with marks := marks.reverse ++ machine.marks }

@@ -154,6 +154,20 @@ theorem values_that_are_not_there :
       ∧ Gen.SampledFunction.get place [("Range", .array [.integer 0, .integer 1])] Gen.SampledFunction.Decode
         = some (.array [.integer 0, .integer 1]) := by decide +kernel
 
+/-- spec 070 FR3: an entry that the text has only for some dictionaries says nothing in others, whatever stands there: the scale of a
+transition is for one that flies (table 164), and the near plane for a projection that says that it has one (table 316). What a dictionary
+does not show counts until somebody says that it is not so. -/
+theorem entries_count_only_where_they_say :
+    let transition (style : String) : Dictionary := [("S", .name style), ("SS", .integer 2)]
+    let caption : Dictionary := [("RC", .string "a".toUTF8)]
+    let rollover (place : Place) := Gen.AppearanceCharacteristics.get place caption Gen.AppearanceCharacteristics.RC
+    Gen.Transition.get place (transition "Fly") Gen.Transition.SS = some (.integer 2)
+      ∧ Gen.Transition.get place (transition "Wipe") Gen.Transition.SS = none
+      ∧ Gen.Transition.get place [("S", .name "Fly")] Gen.Transition.SS = some (.real 1.0)
+      ∧ Gen.Projection3D.get place [("CS", .name "XNF"), ("N", .integer 3)] Gen.Projection3D.N = some (.integer 3)
+      ∧ Gen.Projection3D.get place [("N", .integer 3)] Gen.Projection3D.N = none
+      ∧ rollover place = some (.string "a".toUTF8) ∧ rollover { place with isSo := fun _ => some false } = none := by decide +kernel
+
 /-- The keys that a condition is about. -/
 def keys : Condition → List String
   | .has key | .lacks key | .is key _ | .above key _ | .hasKind key _ | .hasItem key _ => [key]

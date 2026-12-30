@@ -34,7 +34,7 @@ inductive Playing where
 deriving Repr, DecidableEq
 
 /-- What a user sees of another document: in a window of its own or not, or as the viewer likes (tables 203, 204 and 207: 0xedd378a3,
-0x3a8637ee, 0x2e52fcd9, 0x2914a879, 0xd3a26790). -/
+0x3a8637ee, 0x2e52fcd9, 0x2914a879). A file that is no PDF is always seen as the viewer likes (0xd3a26790). -/
 abbrev InNewWindow := Option Bool
 
 /-- An action by its type (table 201; 12.6.4). -/
@@ -153,7 +153,9 @@ def read (place : Place) (entries : Dictionary) (limits : Limits := {}) : Except
       | some (.string name) => some (name, string Gen.WindowsLaunchParameters.D "", string Gen.WindowsLaunchParameters.O "open",
           string Gen.WindowsLaunchParameters.P "")
       | _ => none
-    .launch (file Gen.LaunchAction.F Gen.LaunchAction) parameters (window Gen.LaunchAction.NewWindow Gen.LaunchAction)
+    let other := file Gen.LaunchAction.F Gen.LaunchAction
+    let isOther := other.any (·.isPdf? place == some false)
+    .launch other parameters (if isOther then none else window Gen.LaunchAction.NewWindow Gen.LaunchAction)
   | "Thread" => match place.find? entries "D" with
     | some goal => .article (file Gen.ThreadAction.F Gen.ThreadAction) goal ((place.find? entries "B").getD (.integer 0))
     | none => .unknown type
@@ -340,11 +342,13 @@ def Pointer.after (pointer : Pointer) (event : PointerEvent) : Pointer × List (
     (next, more ++ if pointer.pressed = pointer.over then pointer.pressed.toList.map (·, Trigger.up) else [])
 
 /-- The action that a dictionary has for a trigger, in its `AA` (table 31, 0x9e2183fb). `A` of an annotation comes before `U` (tables 176
-and 190: 0x277bcd70, 0xea2ecfb0). -/
+and 190: 0x277bcd70, 0xea2ecfb0), and those for the input focus are for widgets alone (table 197, `Fo` and `Bl`). -/
 def triggered? (place : Place) (entries : Dictionary) (trigger : Trigger) : Option Object :=
   let own := (((place.find? entries "AA").map place.follow).map Object.entries).getD []
   match trigger with
   | .up => place.find? entries "A" <|> place.find? own trigger.key
+  | .focus | .blur =>
+    if (place.find? entries "Subtype").map place.follow == some (.name "Widget") then place.find? own trigger.key else none
   | _ => place.find? own trigger.key
 
 /-- What is done when a page is opened, in its order (table 197, 0xa3dd7a4e; table 198, 0xef2b3d9a): the action of the document if it has

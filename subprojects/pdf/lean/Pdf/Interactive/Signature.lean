@@ -180,20 +180,41 @@ inductive ChangeRule where
   | rights (names : List String)
 deriving Repr, DecidableEq, Inhabited
 
-/-- The rules in `Reference` (12.8.1: 0x03107584, 0xe462dfb3; tables 255 and 263: 0x6cd8908c, 0x19b8ecd4, 0x8ed6a5be, 0x4852a16a). Table
-259, 0x55d72327. -/
+/-- One way to find what was changed (table 256: 0x1862ac90, 0x0c3345be): the method with its parameters, the object that it looks at where
+the method does not say that itself (0xaabd93c5, 0x2263ccd8), and the hash function for a signature that names none (0xb05e0248), which is
+MD5 in a file before 2.0 that does not say it (0x9268e2a5). -/
+structure Reference where
+  method : String
+  parameters : Dictionary
+  data : Option (Nat × Nat)
+  digest : Option String
+
+/-- Those of a signature (table 255, 0x58b9c5d5). A time stamp has none, whatever stands there (0x6cd8908c). -/
+def references (place : Place) (signature : Signature) : List Reference :=
+  match signature.format, Gen.Signature.get place signature.entries Gen.Signature.Reference with
+  | some .timestamp, _ => []
+  | _, some (.array items) => items.map fun item =>
+    let entries := (place.follow item).entries
+    let get := Gen.SignatureReference.get place entries
+    { method := nameIn (get Gen.SignatureReference.TransformMethod)
+      parameters := ((get Gen.SignatureReference.TransformParams).map Object.entries).getD []
+      data := (place.find? entries "Data").bind place.identifier?
+      digest := match get Gen.SignatureReference.DigestMethod with
+        | some (.name name) => some name
+        | _ => if (compare place.version ⟨2, 0⟩).isLT then some "MD5" else none }
+  | _, _ => []
+
+/-- The rules in `Reference` (12.8.1: 0x03107584, 0xe462dfb3; table 263: 0x8ed6a5be, 0x4852a16a). Table 259, 0x55d72327. -/
 def rules (place : Place) (signature : Signature) : List ChangeRule :=
-  let references := match Gen.Signature.get place signature.entries Gen.Signature.Reference with | some (.array items) => items | _ => []
-  references.filterMap fun object =>
-    let get := Gen.SignatureReference.get place (place.follow object).entries
-    let parameters := ((get Gen.SignatureReference.TransformParams).map Object.entries).getD []
+  (signature.references place).filterMap fun reference =>
+    let parameters := reference.parameters
     let names (object : Option Object) : List String := match object with
       | some (.array items) => items.filterMap fun item => match place.follow item with
         | .name name => some name
         | .string text => some (textOf text)
         | _ => none
       | _ => []
-    match nameIn (get Gen.SignatureReference.TransformMethod) with
+    match reference.method with
     | "DocMDP" => match Gen.DocMdpParameters.get place parameters Gen.DocMdpParameters.P with
       | some (.integer n) => some (.document n.toNat)
       | _ => some (.document 2)
@@ -292,6 +313,43 @@ def changes (before after : File) (limits : Limits := {}) : List Change :=
   let _ := old
   (changed.filterMap one).eraseDups ++ if isGone then [.other] else []
 
+/-- Whether a rule stands there that nobody knows, and that has to be known for a verdict: with 1 for `V` (table 255: 0x480abd2a,
+0x19b8ecd4). -/
+def hasUnknownRule (signature : Signature) (place : Place) : Bool :=
+  Gen.Signature.get place signature.entries Gen.Signature.V == some (.integer 1)
+    && (signature.references place).any fun one => !["DocMDP", "FieldMDP", "UR", "UR3"].contains one.method
+
+/-- What whoever signed says beside the signature (table 255: 0x1e4b10d9, 0x3c5aa086, 0xb7d5207c, 0x06da6b05, 0x768ea517, 0x0199b505,
+0xee9858d8, 0xe7132dbb, 0xe4819f39). Nobody has verified it, and a name or a time in the signature itself comes before these. A time stamp
+says nothing of it, whatever stands there (0xeba99577, 0x6cd8908c). -/
+structure Statement where
+  name : Option String := none
+  time : Option Date := none
+  location : Option String := none
+  reason : Option String := none
+  contact : Option String := none
+  /-- How many pages and how many fields were changed since the signature before, and how many fields were filled in. -/
+  changes : List Int := []
+  /-- How the signer was asked who they are, and how many seconds before that was. -/
+  asked : Option String := none
+  secondsSince : Option Int := none
+  /-- What the program that signed says of itself (0x8ea8d16d). -/
+  program : Dictionary := []
+
+def statement (signature : Signature) (place : Place) : Statement :=
+  let get := Gen.Signature.get place signature.entries
+  let text (entry : Entry) : Option String := textOf? (get entry)
+  let program := ((get Gen.Signature.Prop_Build).map Object.entries).getD []
+  if signature.format = some .timestamp then { program }
+  else {
+    program, name := text Gen.Signature.Name, time := (text Gen.Signature.M).bind date?, location := text Gen.Signature.Location
+    reason := text Gen.Signature.Reason, contact := text Gen.Signature.ContactInfo
+    changes := match get Gen.Signature.Changes with
+      | some (.array items) => items.filterMap fun item => match place.follow item with | .integer n => some n | _ => none
+      | _ => []
+    asked := (get Gen.Signature.Prop_AuthType).map fun object => nameIn (some object)
+    secondsSince := match get Gen.Signature.Prop_AuthTime with | some (.integer n) => some n | _ => none }
+
 /-! ## Whether it holds -/
 
 /-- The verdict on a signature with byte ranges (12.8.2.2.2, 0x707d6045; 12.8.2.3: 0x57976775, 0xad7bffe2; 12.8.1: 0x2d0de409, 0xfe504f1a,
@@ -308,7 +366,9 @@ def verify (signature : Signature) (place : Place) (file : ByteArray) (verifier 
       | .valid =>
         let time : ValidationTime := match verifier.stampedTime? signature.contents with | some time => .stamped time | none => .now now
         match verifier.certificates signature.contents (signature.certificates ++ chain) lists answers time with
-        | .valid => match changes.find? fun change => (signature.rules place).any fun rule => !rule.allows change with
+        | .valid =>
+          if signature.hasUnknownRule place then .unknown "a rule about changes that nobody knows"
+          else match changes.find? fun change => (signature.rules place).any fun rule => !rule.allows change with
           | some _ => .invalid "a change that the signature does not allow"
           | none => .valid
         | verdict => verdict
@@ -509,18 +569,35 @@ def isAcceptable (place : Place) (seed : Dictionary) (certificate : CertificateF
       certificate.subject.lookup name == textOf? (some (place.follow value)))
     && (!has 6 || usages.isEmpty || usages.any usage)
 
-/-- Where a user can get another certificate (table 238: 0x83b89e4c, 0x83cda900, 0x37393722, 0x18538964), and the policy for signatures,
-whose other entries mean nothing without its identifier (12.7.5.5, 0x9d77843f; table 238, 0x2a447648; 12.8.3.4.4: 0x9ed19fbc,
-0x4c181703). -/
-def enrollment? (place : Place) (seed : Dictionary) : Option String :=
-  textOf? (Gen.CertificateSeedValue.get place seed Gen.CertificateSeedValue.URL)
-def policy? (place : Place) (seed : Dictionary) : Option (ByteArray × Option ByteArray) :=
-  match Gen.CertificateSeedValue.get place seed Gen.CertificateSeedValue.SignaturePolicyOID with
-  | some (.string identifier) =>
-    some (identifier, match Gen.CertificateSeedValue.get place seed Gen.CertificateSeedValue.SignaturePolicyHashValue with
-    | some (.string hash) => some hash
-    | _ => none)
-  | _ => none
+/-- Where a user can get another certificate, if none is fit, and what the address is for (table 238: 0x83b89e4c, 0x100753e4, 0x83cda900,
+0x18538964): `Browser` is a page to be shown, whatever the bit for the address says (0x37393722), and other uses have names of their own. -/
+def enrollment? (place : Place) (seed : Dictionary) : Option (String × String) :=
+  let get := Gen.CertificateSeedValue.get place seed
+  (textOf? (get Gen.CertificateSeedValue.URL)).map fun url => (nameIn (get Gen.CertificateSeedValue.URLType), url)
+
+/-- The policy for signatures that the author asks for, whose other entries mean nothing without its identifier (12.7.5.5, 0x9d77843f; table
+238: 0x33757efc, 0x415b20cc, 0x709e09c0, 0x2a447648; 12.8.3.4.4: 0x9ed19fbc, 0x4c181703). -/
+structure SignaturePolicy where
+  identifier : ByteArray
+  /-- The digest of the policy, and the hash function that made it. -/
+  digest : Option ByteArray
+  function : Option String
+  /-- To what a signer can commit, or nothing where the policy itself says that: an empty string is for all that it has (0x92488b8d,
+  0xfae41193). -/
+  commitments : Option (List String)
+deriving Inhabited
+
+def policy? (place : Place) (seed : Dictionary) : Option SignaturePolicy :=
+  let get := Gen.CertificateSeedValue.get place seed
+  let bytes (object : Object) : Option ByteArray := match place.follow object with | .string bytes => some bytes | _ => none
+  ((get Gen.CertificateSeedValue.SignaturePolicyOID).bind bytes).map fun identifier => {
+    identifier, digest := (get Gen.CertificateSeedValue.SignaturePolicyHashValue).bind bytes
+    function := (get Gen.CertificateSeedValue.SignaturePolicyHashAlgorithm).map fun object => nameIn (some object)
+    commitments := match get Gen.CertificateSeedValue.SignaturePolicyCommitmentType with
+      | some (.array items) =>
+        let all := items.filterMap fun item => (bytes item).map textOf
+        if all.contains "" then none else some all
+      | _ => none }
 
 /-- What the author says that a reader could see otherwise (12.8.7: 0x38f1b584, 0xf602ee3c; table 29, 0x81be316e; table 264): numbers by
 their names, and a text. -/

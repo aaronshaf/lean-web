@@ -21,8 +21,9 @@ namespace Structure
 /-- What something in the tree is found by: a sequence of a page, a form or an annotation by its number, or a whole object. -/
 inductive ContentItem where
   /-- A marked-content sequence with its number (14.7.5.2: 0xfe1ef6f6, 0x2042a7e7): in a stream of its own (table 357: 0x32a9a331,
-  0x101b6a2c), or in that of the page. -/
-  | sequence (page stream : Option (Nat × Nat)) (number : Nat)
+  0x101b6a2c), or in that of the page. `owner` is the object that the stream belongs to, such as the annotation whose appearance it is
+  (0xc0a7724b). -/
+  | sequence (page stream : Option (Nat × Nat)) (number : Nat) (owner : Option (Nat × Nat) := none)
   /-- An annotation or an XObject (14.7.5.3, 0x70b6750c). -/
   | object (page : Option (Nat × Nat)) (identifier : Nat × Nat)
 deriving Repr, DecidableEq, Inhabited
@@ -53,7 +54,9 @@ def readKid (place : Place) : (fuel : Nat) → (page : Option (Nat × Nat)) → 
       let own := ((place.find? entries "Pg").bind place.identifier?) <|> page
       match nameIn ((place.find? entries "Type").map place.follow) with
       | "MCR" => match Gen.MarkedContentReference.get place entries Gen.MarkedContentReference.MCID with
-        | some (.integer n) => some (.inr (.sequence own ((place.find? entries "Stm").bind place.identifier?) n.toNat))
+        | some (.integer n) =>
+          let of (entry : Entry) : Option (Nat × Nat) := (entry.own? place entries).bind place.identifier?
+          some (.inr (.sequence own (of Gen.MarkedContentReference.Stm) n.toNat (of Gen.MarkedContentReference.StmOwn)))
         | _ => none
       | "OBJR" => ((place.find? entries "Obj").bind place.identifier?).map fun identifier => .inr (.object own identifier)
       | _ =>
@@ -115,6 +118,23 @@ def Element.allOf (above : List Element) : List (Element ⊕ ContentItem) → Li
 end
 
 def Tree.all (tree : Tree) : List (Element × List Element) := tree.elements.flatMap (·.all)
+
+mutual
+
+/-- What an element has of the content, and what those in it have, each item with the elements that it is in, the nearest first. This is the
+logical order too, so what is in an element comes before what stands behind that (14.8.2.5.1, 0x9168f5be). -/
+def Element.items (above : List Element := []) : Element → List (ContentItem × List Element)
+  | .mk identifier type space entries kids => Element.itemsOf (.mk identifier type space entries kids :: above) kids
+
+def Element.itemsOf (above : List Element) : List (Element ⊕ ContentItem) → List (ContentItem × List Element)
+  | [] => []
+  | .inl element :: rest => element.items above ++ Element.itemsOf above rest
+  | .inr item :: rest => (item, above) :: Element.itemsOf above rest
+
+end
+
+/-- All items of a tree in logical order. -/
+def Tree.items (tree : Tree) : List (ContentItem × List Element) := tree.elements.flatMap (·.items)
 
 /-- An element by its name (table 354). -/
 def Tree.named? (tree : Tree) (name : ByteArray) : Except Fault (Option (Nat × Nat)) := do
@@ -269,8 +289,12 @@ def kidProblems (type : String) (kids : List String) : List String :=
     ++ (if kids.count "Title" > 1 then ["Title"] else [])
     ++ (if type == "LI" && kids.contains "L" then ["L"] else [])
 
-/-- All elements of a tree that are not where they can be, each with what is wrong. -/
+/-- All elements of a tree that are not where they can be, or whose namespace is none of those that the root lists (table 354, 0x96a22134),
+each with what is wrong. -/
 def Tree.problems (tree : Tree) : List (Element × List String) :=
+  let listed : List (Nat × Nat) := match (tree.place.find? tree.root "Namespaces").map tree.place.follow with
+    | some (.array items) => items.filterMap tree.place.identifier?
+    | _ => []
   tree.all.filterMap fun (element, above) =>
     let name (element : Element) : String := (tree.role element).1
     let (own, outer) := (name element, above.map name)
@@ -279,7 +303,8 @@ def Tree.problems (tree : Tree) : List (Element × List String) :=
     let isGrouping := [Level.document, .grouping].contains (levelOf own outer) || plain.any fun kid => levelOf kid [] == .grouping
     let wrong := kids.eraseDups.filter fun kid => (tree.role element).2 == .newer && !canHave own outer kid (kids.count kid) isGrouping
     let unknown := if tree.isTagged && !isStandard (tree.role element).2 own then [own] else []
-    let all := unknown ++ wrong ++ kidProblems own plain
+    let space := if element.namespace'.all listed.contains then [] else ["NS"]
+    let all := unknown ++ wrong ++ kidProblems own plain ++ space
     if all.isEmpty then none else some (element, all)
 
 /-! ## Attributes (14.7.6) -/

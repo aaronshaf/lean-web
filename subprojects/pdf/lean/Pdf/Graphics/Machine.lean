@@ -51,6 +51,7 @@ structure Look where
   undercolorRemoval : Option Object := none
   transfer : Option Object := none
   halftone : Option Object := none
+  halftoneOrigin : Option Point := none
   adjustsStrokes : Bool := false
   flatness : Rat := 1
 
@@ -91,7 +92,8 @@ def GraphicsState.look (state : GraphicsState) (isStroke : Bool := false) : Look
     overprintMode := state.overprintMode
     intent := state.intent, blackPoint := state.blackPoint, blackGeneration := state.blackGeneration
     undercolorRemoval := state.undercolorRemoval
-    transfer := state.transfer, halftone := state.halftone, adjustsStrokes := state.adjustsStrokes, flatness := state.flatness }
+    transfer := state.transfer, halftone := state.halftone, halftoneOrigin := state.halftoneOrigin, adjustsStrokes := state.adjustsStrokes
+    flatness := state.flatness }
 
 /-- A pair of operators that is open (7.8.2, 0xc03b945f; 8.4.2, 0x5228ce86; 9.4.1, 0xb248b1d9; 14.6.1: 0xd7c24655, 0xf071bf84, 0x529cee08):
 each closes only when what is in it is closed. -/
@@ -124,6 +126,9 @@ structure Context where
   optional : Option (Dictionary × GroupStates)
   /-- For what it is shown: an image can have another one for the printer (8.9.5.4). -/
   occasion : OptionalContent.Occasion := .view
+  /-- What is painted in place of a form that stands for a page of another document (8.10.4), for the matrix of the form and what it is
+  clipped to; nothing where nobody has that page. -/
+  elsewhere : (form : Dictionary) → Transform → Clip → Except Stop (Option (List Mark)) := fun _ _ _ => .ok none
 
 /-- Where a content stream is. -/
 structure Machine where

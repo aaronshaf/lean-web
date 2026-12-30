@@ -247,7 +247,75 @@ def contourHas (pen : Pen) (contour : Contour) (x : Point) : Bool :=
         isInCap pen.cap half p dash.direction x || isInCap pen.cap half p back x
       | points => Line.has ⟨points, false⟩ pen half x
 
+/-! ## The pieces of a stroke, for whoever asks where it is as a whole -/
+
+/-- What a stroke is made of: pieces with straight sides that bend nowhere inwards, and disks with half of its width as their radius. -/
+inductive Piece where
+  | polygon (corners : List Point)
+  | disk (center : Point)
+deriving Repr, DecidableEq
+
+/-- A direction with the length 1, or none for two points that are one. -/
+def unit (v : Point) : Point := let l := distance ⟨0, 0⟩ v; if l = 0 then ⟨0, 0⟩ else ⟨v.x / l, v.y / l⟩
+
+def going (p v : Point) (n : Rat) : Point := ⟨p.x + n * v.x, p.y + n * v.y⟩
+
+/-- A rectangle from one point to another, so far to both sides of that direction. -/
+def band (half : Rat) (p q direction : Point) : Piece :=
+  let across : Point := ⟨-direction.y, direction.x⟩
+  .polygon [going p across half, going q across half, going q across (-half), going p across (-half)]
+
+/-- The cap at `p` of a line that comes there in a direction (`isInCap`). -/
+def capPieces (cap : LineCap) (half : Rat) (p outwards : Point) : List Piece := match cap with
+  | .butt => []
+  | .round => [.disk p]
+  | .square => let d := unit outwards; [band half p (going p d half) d]
+
+/-- The join at `p` (`isInJoin`). -/
+def joinPieces (join : LineJoin) (limit half : Rat) (p comes goes : Point) : List Piece :=
+  let turn := cross comes goes
+  let side : Rat := if 0 < turn then 1 else -1
+  let (a, b) := (unit ⟨side * comes.y, -(side * comes.x)⟩, unit ⟨side * goes.y, -(side * goes.x)⟩)
+  let tip := if join = .miter && hasMiter limit comes goes then [going p ⟨a.x + b.x, a.y + b.y⟩ (half / (1 + dot a b))] else []
+  if join = .round then [.disk p]
+  else if turn = 0 then []
+  else [.polygon (p :: going p a half :: tip ++ [going p b half])]
+
+/-- The pieces of a line (`Line.has`). -/
+def Line.pieces (line : Line) (pen : Pen) : List Piece :=
+  let half := pen.width / 2
+  let points := line.points
+  let pairs := points.zip (points.drop 1 ++ if line.isClosed then points.take 1 else [])
+  let corners := pairs.zip (pairs.drop 1 ++ if line.isClosed then pairs.take 1 else [])
+  let caps := if line.isClosed then [] else match pairs.head?, pairs.getLast? with
+    | some ((p, _), q, _), some ((r, _), s, _) => capPieces pen.cap half p (minus p q) ++ capPieces pen.cap half s (minus s r)
+    | _, _ => []
+  pairs.map (fun ((p, _), q, _) => band half p q (unit (minus q p)))
+    ++ corners.flatMap (fun (((p, _), q, isInCurve), _, r, _) =>
+      joinPieces (if isInCurve then .round else pen.join) pen.miterLimit half q (minus q p) (minus r q))
+    ++ caps
+
+/-- The pieces of a contour (`contourHas`). -/
+def contourPieces (pen : Pen) (contour : Contour) : List Piece :=
+  let half := pen.width / 2
+  match pointsOf contour with
+  | [] => []
+  | [(p, _)] => if (contour.closed || !contour.segments.isEmpty) && pen.cap == .round then [.disk p] else []
+  | points =>
+    let points := if contour.closed && points.length > 2 && (points.getLast?.map (·.1)) = some contour.start then points.dropLast
+      else points
+    if pen.dashes.isEmpty then Line.pieces ⟨points, contour.closed⟩ pen
+    else (dashed pen points contour.closed).flatMap fun dash => match dash.points with
+      | [(p, _)] => capPieces pen.cap half p dash.direction ++ capPieces pen.cap half p ⟨-dash.direction.x, -dash.direction.y⟩
+      | points => Line.pieces ⟨points, false⟩ pen
+
 end Stroke
+
+/-- The pieces of the stroke of a path in user space, with its pen and the transformation from there. A width of 0 is one pixel of the
+device, whatever that is (8.4.3.2, 0x8b71bf48). Their corners beside a slanted line are near what they are. -/
+def Pen.pieces? (pen : Pen) (matrix : Transform) (path : Raster.Path) : Option (Pen × Transform × List Stroke.Piece) :=
+  let (pen, matrix) : Pen × Transform := if pen.width = 0 then ({ pen with width := 1 }, {}) else (pen, matrix)
+  (Matrix.inverse? matrix).map fun back => (pen, matrix, (path.transform back).flatMap (Stroke.contourPieces pen))
 
 /-- Whether a point of device space is in the stroke of a path that is there, for a transformation from user space. The whole path is one
 object, so nothing is painted twice where it meets itself (8.5.3.2, 0xa9647d67; 8.4.3.6, 0x3fd343c0; 8.4.3.4, 0x75d35c47). A transformation

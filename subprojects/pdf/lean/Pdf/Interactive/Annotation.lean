@@ -1,4 +1,4 @@
-import Pdf.Graphics.Reference
+import Pdf.FileSpecification
 import Pdf.Interactive.View
 
 /-!
@@ -47,6 +47,11 @@ def has (annotation : Annotation) (place : Place) (flag : AnnotationFlag) : Bool
   | .locked => bits.testBit 7
   | .toggleNoView => bits.testBit 8
   | .lockedContents => bits.testBit 9
+
+/-- The name of an annotation, which no other one of its page has (table 166, 0x6edafad9). -/
+def uniqueName? (annotation : Annotation) (place : Place) : Option ByteArray := match annotation.get place Gen.Annotation.NM with
+  | some (.string name) => some name
+  | _ => none
 
 /-- The annotations of a page (table 31, 0x14494498), in the order in which they lie on it. -/
 def _root_.Pdf.Page.annotations (page : Page) (file : File) : List Annotation :=
@@ -371,10 +376,14 @@ def drawnMarks (annotation : Annotation) (place : Place) (state : GraphicsState)
   let number (key : String) : Option Rat := ((place.find? annotation.entries key).map place.follow).bind Object.number?
   let numbers (key : String) : List Rat := ((place.find? annotation.entries key).bind (Function.numbers? place)).getD []
   let ca := ColorSpace.unit.clip ((number "CA").getD 1)
+  let characteristics := (((place.find? annotation.entries "MK").map place.follow).map Object.entries).getD []
   let fillAlpha := ColorSpace.unit.clip ((number "ca").getD ca)
-  let lineColor : Option Color := match annotation.get place Gen.Annotation.C with
-    | none => some (if annotation.type == "Highlight" then { space := .rgb, values := [1, 1, 0] } else {})
-    | object => color? place object
+  let lineColor : Option Color :=
+    -- Table 192: the border of a widget has a color of its own (0x9b12a0c3).
+    if annotation.type == "Widget" then color? place (place.find? characteristics "BC")
+    else match annotation.get place Gen.Annotation.C with
+      | none => some (if annotation.type == "Highlight" then { space := .rgb, values := [1, 1, 0] } else {})
+      | object => color? place object
   let inner := color? place (place.find? annotation.entries "IC")
   let pen : Pen := { width := border.width, dashes := if Pen.areDashes border.dashes then border.dashes else [] }
   let t := state.matrix
@@ -480,21 +489,29 @@ def drawnMarks (annotation : Annotation) (place : Place) (state : GraphicsState)
         let (dx, dy) := direction a d
         stroke (polyline ([a, b].map fun p => ⟨p.x + half * dx, p.y + half * dy⟩) t false)
     else bordered annotation.area
+  -- Table 192, 0x30d32e1a: the background of a field and its border. What it says is `Field.madeLook?`.
+  | "Widget" => fill (polyline annotation.area.corners t true) (color? place (place.find? characteristics "BG")) ++ bordered annotation.area
   | _ => []
 
 /-! ## In which order they are visited (12.5.1) -/
 
-/-- The annotations of a page in the order of the key that goes from one to the next (table 31: 0x8cea4ccb, 0xdcb509e4): by rows
-(0x41aeee14, 0xb8d7ab81, 0xac12717a), by columns (0xe5a3c4bf, 0x35b311da, 0x8c7a98ed, 0x3ab8b31d), by the array (0x908f0382), or fields
-first (0x7c7973e1). `inStructure` has those of the structure tree in its order (0xc2082384), and all others are behind them. A row is what
-begins at one height. -/
-def visited (tabs : String) (isRightToLeft : Bool) (inStructure : List (Nat × Nat)) (all : List Annotation) : List Annotation :=
+/-- The annotations of a page in the order of the key that goes from one to the next (table 31: 0x8cea4ccb, 0xdcb509e4, 0xfc78dea0): by rows
+(0x41aeee14, 0xb8d7ab81, 0xac12717a), by columns (0xe5a3c4bf, 0x35b311da, 0x8c7a98ed, 0x3ab8b31d), by the array (0x908f0382, 0x5ad4b9d3), or
+fields first and then all others by rows (0x7c7973e1). `inStructure` has those of the structure tree in its order (0xc2082384), and all
+others are behind them. Rows and columns are those of the page as it is seen, with its `Rotate` (0xc4539698); a row is what begins at one
+height, and a column what begins at one side. -/
+def visited (tabs : String) (isRightToLeft : Bool) (inStructure : List (Nat × Nat)) (all : List Annotation) (quarters : Nat := 0)
+    : List Annotation :=
+  let areaOf (one : Annotation) : Rectangle := one.area.quarterTurn quarters
   let across (r : Rectangle) : Rat := if isRightToLeft then -r.right else r.left
-  let byRows (all : List Annotation) := all.mergeSort fun a b => a.area.top > b.area.top || a.area.top = b.area.top
-      && across a.area ≤ across b.area
+  let byRows (all : List Annotation) := all.mergeSort fun a b =>
+    let (a, b) := (areaOf a, areaOf b)
+    a.top > b.top || a.top = b.top && across a ≤ across b
   match tabs with
   | "R" => byRows all
-  | "C" => all.mergeSort fun a b => across a.area < across b.area || across a.area = across b.area && a.area.top ≥ b.area.top
+  | "C" => all.mergeSort fun a b =>
+    let (a, b) := (areaOf a, areaOf b)
+    across a < across b || across a = across b && a.top ≥ b.top
   | "S" =>
     let known := inStructure.filterMap fun identifier => all.find? (·.identifier = some identifier)
     known ++ all.filter fun one => one.identifier.all fun identifier => !inStructure.contains identifier

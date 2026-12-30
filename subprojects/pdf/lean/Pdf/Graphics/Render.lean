@@ -17,8 +17,9 @@ structure Target where
   device : Device
   place : Place
   limits : Limits := {}
-  /-- How many pixels wide and high an area of the device is that a point stands for: 1. -/
-  pixel : Rat := 1
+  /-- Whether not the color of a point is asked for but that of the pixel around it, as the text itself turns shapes into pixels
+  (`Render.touches`). -/
+  asPixels : Bool := false
 
 /-- What a conversion of colors depends on (11.7.5.3: 0x5ce24210, 0xdc015d43, 0x72bc0c4c, 0xcb6cbe7c; 11.4.5, 0xe96d364f; 11.6.6,
 0xdbcb011f). -/
@@ -54,14 +55,80 @@ def adjustedPen (look : LayerLook) (pen : Pen) (matrix : Transform) : Pen :=
     let scale := Function.root (if area < 0 then -area else area)
     if scale = 0 then pen else { pen with width := max 1 (pen.width * scale + 1 / 2).floor / scale }
 
+/-! ### Pixels (10.7) -/
+
+/-- The middle of a pixel, which is the one place of it that an image is asked for (10.7.4: 0x08b679dc, 0x6222d586, 0x7c4d9379). -/
+def middle (i j : Int) : Point := ⟨(i : Rat) + 1 / 2, (j : Rat) + 1 / 2⟩
+
+/-- The pixel around its middle (0x5111db73). In the cell of a pattern it can lie anywhere. -/
+def pixelAround (p : Point) : Rectangle := ⟨p.x - 1 / 2, p.y - 1 / 2, p.x + 1 / 2, p.y + 1 / 2⟩
+
+/-- Places in the pixel around `p`, one in each part that straight sides cut it into: a region that they bound has the whole of such a part
+or nothing of it. Between two heights where a side begins or ends, meets another one or leaves the pixel, they are always in the same order.
+-/
+def placesIn (sides : List Raster.Side) (p : Point) : List Point :=
+  let pixel := pixelAround p
+  let between (low high : Rat) (cuts : List Rat) : List (Rat × Rat) :=
+    let all := low :: Raster.cutsWithin cuts low high ++ [high]
+    (all.zip (all.drop 1)).filter fun (a, b) => a < b
+  (between pixel.bottom pixel.top (Raster.heights sides pixel.left pixel.right)).flatMap fun (above, below) =>
+    let y := (above + below) / 2
+    (between pixel.left pixel.right ((Raster.crossed sides y).map (·.xAt y))).map fun (a, b) => ⟨(a + b) / 2, y⟩
+
+/-- Whether the pixel around `p` has something of what some regions with straight sides have together, be it ever so little (10.7.4:
+0x51e76892, 0xe0afaeb4, 0x989c9f69; 10.7.1, 0xba9f4942). Pixels and shapes have the sides that `floor` leads to and not the others
+(0x32be3ac1, 0xaf1ab557), so what both have is an area or nothing. -/
+def touches (regions : List (FillRule × List Raster.Edge)) (p : Point) : Bool :=
+  let pixel := pixelAround p
+  let regions := regions.map fun (rule, edges) => (rule, Raster.sidesWithin (Raster.sidesOf edges) pixel.bottom pixel.top)
+  (placesIn (regions.flatMap (·.2)) p).any fun q => regions.all fun (rule, sides) => rule.fills (Raster.winding sides q.x q.y)
+
+/-- The square of how far a point is from a polygon that bends nowhere inwards, 0 for a point in it. -/
+def squaredDistance (corners : List Point) (p : Point) : Rat :=
+  let pairs := corners.zip (corners.drop 1 ++ corners.take 1)
+  let sides := pairs.map fun (a, b) => Stroke.cross (Stroke.minus b a) (Stroke.minus p a)
+  if sides.all (0 ≤ ·) || sides.all (· ≤ 0) then 0
+  else (pairs.map fun (a, b) =>
+    let (d, v) := (Stroke.minus b a, Stroke.minus p a)
+    let along := if Stroke.dot d d = 0 then 0 else max 0 (min 1 (Stroke.dot v d / Stroke.dot d d))
+    let w := Stroke.minus v ⟨along * d.x, along * d.y⟩
+    Stroke.dot w w).min?.getD 0
+
+/-- Whether a filled path has something of the pixel around `p`. A subpath of nothing but one place has its pixel (8.5.3.3.1, 0x7352efc7).
+-/
+def fillTouches (rule : FillRule) (path : Raster.Path) (p : Point) : Bool :=
+  let pixel := pixelAround p
+  touches [(rule, path.flatten 6)] p || path.any fun contour =>
+    let q := contour.start
+    contour.segments.all (·.stop == q) && pixel.left ≤ q.x && q.x < pixel.right && pixel.bottom ≤ q.y && q.y < pixel.top
+
+/-- The same for a stroke (10.7.4, 0xc9e7bd86), by the pieces that it is made of. -/
+def strokeTouches (pen : Pen) (matrix : Transform) (path : Raster.Path) (p : Point) : Bool :=
+  match pen.pieces? matrix path with
+  | none => false
+  | some (pen, matrix, pieces) =>
+    let own := ((Matrix.inverse? matrix).map fun back => (pixelAround p).corners.map back.apply).getD []
+    pieces.any fun
+      | .polygon corners =>
+        let corners := corners.map matrix.apply
+        touches [(.nonzero, (corners.zip (corners.drop 1 ++ corners.take 1)).map fun (a, b) => ⟨a, b⟩)] p
+      | .disk center => squaredDistance own center < (pen.width / 2) ^ 2
+
+/-- Whether a clip has a point, or something of the pixel around it (0x0dc56b9d): a clip of several paths is what they have together. -/
+def clipHas (asPixels : Bool) (clip : Clip) (p : Point) : Bool :=
+  if asPixels then touches (clip.map fun (rule, path) => (rule, path.flatten 6)) p else clip.has p
+
 /-- The sample of an object at a point of the device, or nothing where it does not reach (11.6.4.2: 0xd9f53942, 0x7ab5619d, 0x9aabe40e,
-0xbff75654; 8.5.4, 0xbd1e0828; 11.6.2). `source` has the color for shapes that have none. -/
-def shapeAt (shape : Shape) (look : LayerLook) (source : Unit → Except FunctionFailure (Option Sample)) (p : Point) : Except FunctionFailure
-    (Option Sample) :=
-  if !look.clip.has p then .ok none
+0xbff75654; 8.5.4, 0xbd1e0828; 11.6.2). `source` has the color for shapes that have none. With `asPixels` it is that of the pixel around the
+point, and both the clip and the shape have to touch it (10.7.4, 0x673e287c). -/
+def shapeAt (shape : Shape) (look : LayerLook) (source : Unit → Except FunctionFailure (Option Sample)) (p : Point) (asPixels : Bool := false)
+    : Except FunctionFailure (Option Sample) :=
+  if !clipHas asPixels look.clip p then .ok none
   else match shape with
-    | .fill rule path => if pathHas rule path p then source () else .ok none
-    | .stroke pen matrix path => if (adjustedPen look pen matrix).strokes matrix path p then source () else .ok none
+    | .fill rule path => if (if asPixels then fillTouches rule path p else pathHas rule path p) then source () else .ok none
+    | .stroke pen matrix path =>
+      let pen := adjustedPen look pen matrix
+      if (if asPixels then strokeTouches pen matrix path p else pen.strokes matrix path p) then source () else .ok none
     | .stencil stencil matrix => match (Matrix.inverse? matrix).bind fun back => Image.sampleAt? stencil.samples (back.apply p) with
       | some (x, y) => if stencil.paints x y then source () else .ok none
       | none => .ok none
@@ -78,6 +145,18 @@ def shapeAt (shape : Shape) (look : LayerLook) (source : Unit → Except Functio
       | some q => (shading.colorAt? q).map (·.map fun color => { space := shading.space, color })
       | none => .ok none
 
+/-- The color of a sample in its group, and which inks it says something of (table 146): these alone get it where the object overprints. -/
+def inkingOf (target : Target) (mixing : Mixing) (look : LayerLook) (source : Source) (sample : Sample)
+    : Except FunctionFailure (List Rat × Inking) := do
+  let inkContext : InkContext := { device := target.device, place := target.place, mixing, state := look.conversion }
+  let (color, named) ← match sample.mixed with
+    | true => pure (sample.color, none)
+    | false => inkContext.colorOf sample.space sample.color
+  return (color, match named, sample.space, source with
+    | some places, _, _ => .spots places
+    | none, .cmyk, .color .. => .directCmyk
+    | none, _, _ => .process)
+
 mutual
 
 /-- What a layer is in its group at a point (11.4), as an element with its colors in the space of that group (11.6.6, 0x7d2145b0; 11.7.2:
@@ -85,25 +164,17 @@ mutual
 def element (target : Target) (mixing : Mixing) (p : Point) : (fuel : Nat) → Layer → Except FunctionFailure (Option Element)
   | 0, _ => .error .undefinedResult
   | fuel + 1, .object shape source look mask => do
-    let some sample ← shapeAt shape look (fun _ => colorOf target mixing p fuel source) p | return none
-    let inkContext : InkContext := { device := target.device, place := target.place, mixing, state := look.conversion }
-    let (color, named) ← match sample.mixed with
-      | true => pure (sample.color, none)
-      | false => inkContext.colorOf sample.space sample.color
+    let some sample ← shapeAt shape look (fun _ => colorOf target mixing p fuel source) p target.asPixels | return none
+    let (color, inking) ← inkingOf target mixing look source sample
     let inputs ← inputs target mixing p fuel look mask
     if look.overprint && target.device.supportsOverprint then
-      -- Table 146
-      let inking : Inking := match named, sample.space, source with
-        | some places, _, _ => .spots places
-        | none, .cmyk, .color .. => .directCmyk
-        | none, _, _ => .process
       let blending := overprinting mixing inking look.overprintMode
       if look.blend = .normal then return some (.object color sample.shape sample.alpha { inputs with blending })
       -- 11.7.4.3: 0x0268b678, 0xb0626436
       else return some (.group false false Except.ok Except.ok [.object color sample.shape sample.alpha { blending }] inputs)
     else return some (.object color sample.shape sample.alpha inputs)
   | fuel + 1, .group isIsolated isKnockout space layers look mask => do
-    if !look.clip.has p then return none
+    if !clipHas target.asPixels look.clip p then return none
     let own := mixing.below isIsolated space
     let elements ← elements target own p fuel layers
     let state := look.conversion
@@ -191,21 +262,6 @@ def pageAt (target : Target) (medium : List Rat) (isKnockout : Bool) (space : Op
   let n := mixing.space.size
   let color := (← target.device.convert {} target.device.space mixing.space (page.color.take n)) ++ page.color.drop n
   return (medium.zip color).map fun (w, c) => (1 - page.alpha) * w + page.alpha * c
-
-/-! ## Pixels (10.7) -/
-
-/-- The middle of a pixel, which is the one place of it that an image is asked for (10.7.4: 0x08b679dc, 0x6222d586, 0x7c4d9379). -/
-def middle (i j : Int) : Point := ⟨(i : Rat) + 1 / 2, (j : Rat) + 1 / 2⟩
-
-/-- Places in a pixel, whose square has its lower and its left side and not the others (10.7.4): so many along both axes. -/
-def placesIn (count : Nat) (i j : Int) : List Point :=
-  (List.range count).flatMap fun (b : Nat) => (List.range count).map fun (a : Nat) =>
-    ⟨i + (2 * a + 1 : Nat) / (2 * count : Nat), j + (2 * b + 1 : Nat) / (2 * count : Nat)⟩
-
-/-- Whether a shape of the text's own scan conversion paints a pixel (10.7.4: 0x51e76892, 0xe0afaeb4, 0xba9f4942 in 10.7.1): one that it
-touches at all, be it ever so little, while a clip does the same and both have to hold (0x673e287c). That is asked at `count` places along
-both axes here, so a shape that lies between them is not seen. -/
-def touches (count : Nat) (has : Point → Bool) (i j : Int) : Bool := (placesIn count i j).any has
 
 end Render
 

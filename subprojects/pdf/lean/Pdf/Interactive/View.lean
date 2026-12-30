@@ -96,8 +96,8 @@ inductive Fit where
   | rectangle (area : Rectangle)
 deriving Repr, DecidableEq
 
-/-- What a window shows (12.3.2.1: 0x377a2221): the point of the page in its upper left corner, and how many pixels a unit of the page has
-there. -/
+/-- What a window shows (12.3.2.1: 0x377a2221): the point of the page in its upper left corner, and by how much the page is larger there than
+on paper. -/
 structure Window where
   left : Rat
   top : Rat
@@ -105,21 +105,39 @@ structure Window where
 deriving Repr, DecidableEq
 
 /-- The window for a destination (0x0b96f169), which has a size in pixels and has shown something before. `content` is the least box around
-all that the page paints, of which only the part in the crop box counts (0x0d3dbf3c). What has another shape than the window is in its
-middle (0x17521c47). -/
-def Fit.window (fit : Fit) (before : Window) (width height : Rat) (crop content : Rectangle) : Window :=
-  let box (ofContent : Bool) := if ofContent then content.intersection crop else crop
+all that the page paints (`Page.contentBox?`), of which only the part in the crop box counts (0x0d3dbf3c). What has another shape than the
+window is in its middle (0x17521c47). What is fitted is the page as it is seen, turned by its `quarters`, and `unit` is how many pixels a
+unit of it has where it is as large as on paper. -/
+def Fit.window (fit : Fit) (before : Window) (width height : Rat) (crop content : Rectangle) (quarters : Nat := 0) (unit : Rat := 1)
+    : Window :=
+  let box (ofContent : Bool) : Rectangle := (if ofContent then content.intersection crop else crop).quarterTurn quarters
+  -- From the page as it is seen to a point of its own space.
+  let back (corner : Raster.Point) : Raster.Point := quarterTurn (4 - quarters % 4) corner
+  let at' (corner : Raster.Point) (pixels : Rat) : Window := let p := back corner; { left := p.x, top := p.y, zoom := pixels / unit }
   let around (area : Rectangle) : Window :=
-    let zoom := min (width / area.width) (height / area.height)
-    { zoom, left := (area.left + area.right) / 2 - width / zoom / 2, top := (area.bottom + area.top) / 2 + height / zoom / 2 }
+    if area.width ≤ 0 || area.height ≤ 0 then before
+    else
+      let pixels := min (width / area.width) (height / area.height)
+      at' ⟨(area.left + area.right) / 2 - width / pixels / 2, (area.bottom + area.top) / 2 + height / pixels / 2⟩ pixels
   match fit with
   | .place left top zoom => { left := left.getD before.left, top := top.getD before.top, zoom := match zoom with
     | some z => if z = 0 then before.zoom else z
     | none => before.zoom }
   | .whole ofContent => around (box ofContent)
-  | .width ofContent top => { left := (box ofContent).left, top := top.getD before.top, zoom := width / (box ofContent).width }
-  | .height ofContent left => { left := left.getD before.left, top := (box ofContent).top, zoom := height / (box ofContent).height }
-  | .rectangle area => around area
+  | .width ofContent top =>
+    let area := box ofContent
+    let edge := quarterTurn quarters ⟨(back ⟨area.left, area.top⟩).x, top.getD before.top⟩
+    if area.width ≤ 0 then before else at' ⟨area.left, edge.y⟩ (width / area.width)
+  | .height ofContent left =>
+    let area := box ofContent
+    let edge := quarterTurn quarters ⟨left.getD before.left, (back ⟨area.left, area.top⟩).y⟩
+    if area.height ≤ 0 then before else at' ⟨edge.x, area.top⟩ (height / area.height)
+  | .rectangle area => around (area.quarterTurn quarters)
+
+/-- Whether a destination needs the box around the content of its page. -/
+def Fit.isOfContent : Fit → Bool
+  | .whole ofContent | .width ofContent _ | .height ofContent _ => ofContent
+  | _ => false
 
 /-- Which page a destination means. -/
 inductive PageName where
@@ -418,7 +436,8 @@ def Transition.read (place : Place) (entries : Dictionary) : Transition :=
   { style := nameIn (get Gen.Transition.S) "R", seconds := ((get Gen.Transition.D).bind Object.number?).getD 1
     isVertical := nameIn (get Gen.Transition.Dm) == "V"
     isOutward := nameIn (get Gen.Transition.M) == "O"
-    direction := match get Gen.Transition.Di with | some (.name _) => none | some object => object.number? | none => some 0
+    -- It is 0 where nothing is said, and says nothing for a style that has none.
+    direction := (get Gen.Transition.Di).bind Object.number?
     scale := ((get Gen.Transition.SS).bind Object.number?).getD 1, isOpaque := flagOf (get Gen.Transition.B) }
 
 /-- How long it takes: `R` has no effect, whatever `D` says (table 164, 0x3d60e95b). -/

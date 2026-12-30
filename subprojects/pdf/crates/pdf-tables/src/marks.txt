@@ -301,7 +301,7 @@ remark_14706 Pdf.Model.Scene.read?, Pdf.Model.View.read
 11.4.8 Pdf.composite, Pdf.Pile.add, Pdf.Pile.result, Pdf.add_is_basic
 12.5.6.9 Pdf.Gen.PolygonPolylineAnnotation, Pdf.Annotation.drawnMarks
 12.9.2 Pdf.NumberFormat.text, Pdf.NumberFormat.last
-14.8.2.5.2 Pdf.Structure.Tree.objectsInOrder, Pdf.Annotation.visited
+14.8.2.5.2 Pdf.Structure.Tree.objectsInOrder, Pdf.Structure.Element.items, Pdf.Structure.Element.itemsOf, Pdf.Annotation.visited
 14.8.4.8.3 Pdf.Structure.Tree.headers, Pdf.Structure.Tree.scope
 D.2 Pdf.Gen.latinCharacters, Pdf.Font.nameIn?
 M Pdf.Gen.onlyInOlderNamespace, Pdf.Gen.onlyInNewerNamespace, Pdf.Structure.isStandard
@@ -355,7 +355,7 @@ Figure_63 Pdf.Gen.fontFlags
 Figure_64 reader
 Figure_65 Pdf.Halftone.thresholdAt?
 Figure_69 choice
-Figure_70 Pdf.Render.touches, Pdf.Render.adjustedPen
+Figure_70 Pdf.Render.strokeTouches, Pdf.Render.adjustedPen
 Figure_71 Pdf.composite
 Figure_72 Pdf.BlendMode.blend
 Figure_73 Pdf.BlendMode.blend

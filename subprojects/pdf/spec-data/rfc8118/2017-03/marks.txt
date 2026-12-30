@@ -1,0 +1,168 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1 reader
+  This document is intended to provide updated information on the
+2 reader
+  PDF is used widely in the Internet community. The first version of PDF,
+3/1 reader
+  Fragment identifiers appear at the end of a URI and provide a way to
+3/2 reader
+  The syntax and semantics of fragment identifiers are referenced in the
+3/3 reader
+  The specification of fragment identifiers for PDF appeared originally in
+3/4 reader
+  This section is a summary of that material.
+3/5 issue pdf-fragments-in-two-texts
+  Any disagreements between [ISOPDF2] and this document should be resolved
+3/6 Pdf.Fragment.read; issue pdf-fragments-in-two-texts
+  A fragment identifier for PDF has one or more parameters, separated by
+3/7 Pdf.Fragment.read, Pdf.Fragment.parameter?, Pdf.Fragment.bytesOf
+  Each parameter consists of the parameter name, "=" (equal), and the
+3/8 Pdf.Fragment.after
+  Parameters are processed left to right.
+3/9 Pdf.Fragment.after; issue pdf-fragments-in-two-texts
+  Coordinate values (such as <left>, <right>, and <width>) are expressed in
+3/10 head
+  The following parameters identify subordinate content of a PDF file but
+3/11 Pdf.Fragment.Parameter.page, Pdf.Fragment.parameter?, Pdf.Fragment.after
+  page=<pageNum> Identifies a specified (physical) page; the first page in
+3/12 Pdf.Fragment.Parameter.destination, Pdf.Fragment.after, Pdf.GoTo.read?
+  nameddest=<name> Identifies a named destination ([ISOPDF2] 12.3.2.4
+3/13 Pdf.Fragment.Parameter.element, Pdf.Fragment.after
+  structelem=<structID> A byte string with URI encoding; identifies the
+3/14 Pdf.Fragment.Parameter.comment, Pdf.Fragment.after
+  comment=<commentID> The value of an annotation name, which is defined by
+3/15 Pdf.Fragment.Parameter.embedded, Pdf.Fragment.after, Pdf.File.attachments
+  ef=<name> Identifies the embedded file where the parameter string <name>
+3/16 Pdf.Fragment.Parameter.embedded, Pdf.Fragment.read, Pdf.Session.embedded
+  If the "ef" parameter is not at the end of the fragment identifier, then
+3/17 reader
+  This allows identification of content within the embedded file (which
+3/18 reader
+  NOTE: When attempting to open a PDF file that is not from a trusted
+3/19 head
+  These parameters operate on the view of the PDF document when it is
+3/20 Pdf.Fragment.Parameter.zoom, Pdf.Fragment.parameter?, Pdf.Fragment.after
+  zoom=<scale>,<left>,<top> <scale> is the percentage to which the document
+3/21 Pdf.Fragment.parameter?
+  <left> and <top> are optional, but both must be specified if either is
+3/22 Pdf.Fragment.Parameter.view, Pdf.Fragment.parameter?, Pdf.Fragment.after, Pdf.Session.fitted
+  view=<keyword>,<position> The arguments correspond to those found in
+3/23 Pdf.Fragment.parameter?, Pdf.GoTo.ofArray?
+  <keyword> is one of the keywords defined in [ISOPDF2] "Table 149:
+3/24 Pdf.Fragment.Parameter.window, Pdf.Fragment.after, Pdf.Session.fitted
+  viewrect=<left>,<top>,<width>,<height> Set the view rectangle.
+3/25 Pdf.Fragment.Parameter.highlight, Pdf.Fragment.after, Pdf.Session.highlights
+  highlight=<left>,<right>,<top>,<bottom> Highlight the specified
+3/26 Pdf.Fragment.Parameter.search, Pdf.Fragment.after, Pdf.Structure.firstMatch?, Pdf.Session.found
+  search=<wordList> Open the document and search for one or more words,
+3/27 Pdf.Fragment.words?
+  <wordList> is a string enclosed in quotation marks, where individual
+3/28 Pdf.Fragment.Parameter.data, Pdf.Fragment.after, Pdf.Session.withData
+  fdf=<URI> This parameter imports data into PDF form fields.
+3/29 Pdf.Fragment.Parameter.data, Pdf.Viewer.fetch
+  The URI is either a relative or absolute URI to a Forms Data Format (FDF)
+3/30 out it is for whoever writes a file, and a reader takes any
+  The fdf parameter should be specified as the last parameter to a given
+4/1 reader
+  Several subsets of PDF have been published as distinct ISO standards:
+4/2 reader
+  o PDF/X [ISOPDFX], initially released in 2001 as PDF/X-1a, specifies how
+4/3 reader
+  The standard has gone through multiple revisions over the years and has
+4/4 reader
+  o PDF/A [ISOPDFA], initially released in 2005, specifies how to use PDF
+4/5 reader
+  It prohibits PDF features that are not well suited to long-term archiving
+4/6 reader
+  Its requirements for PDF/A viewers include color management guidelines
+4/7 reader
+  There are three parts of this standard and a total of eight conformance
+4/8 reader
+  o PDF/E, initially released in 2008 as PDF/E-1 [ISOPDFE], specifies how
+4/9 reader
+  Future revisions of PDF/E are supposed to include support for 3D PDF
+4/10 reader
+  o PDF/VT, initially released in 2010, specifies how to use PDF in
+4/11 reader
+  It is based on PDF/X and places additional restrictions on PDF content
+4/12 reader
+  It specifies three conformance levels: PDF/VT-1, PDF/VT-2, and PDF/VT-2s
+4/13 reader
+  o PDF/UA [ISOPDFUA], initially released in 2012 as PDF/UA-1, specifies
+4/14 reader
+  It requires the use of ISO 32000's Tagged PDF feature and adds many
+4/15 Pdf.mediaType, Pdf.FileSpecification.isPdf?
+  All of these subset standards use the "application/pdf" media type.
+4/16 reader
+  The subset standards are generally not exclusive, so it is possible to
+4/17 choice
+  PDF documents claiming conformance to one or more of the subset standards
+4/18 choice
+  PDF processors should examine document metadata streams for such subset
+5/1 reader
+  The PDF format has gone through several revisions, primarily for the
+5/2 reader
+  PDF features have generally been added in a way that older viewers "fail
+5/3 reader
+  Even so, the older the PDF version produced, the more legacy viewers will
+5/4 Pdf.mediaType, Pdf.FileSpecification.isPdf?, Pdf.Submission.contentType?
+  The "application/pdf" media type is used for all versions.
+5/5 reader
+  See [ISOPDF2] Annex I, "PDF Versions and Compatibility".
+6 reader
+  PDF files are experienced through a reader or viewer of PDF files. For
+7 reader
+  PDF is certainly a complex media type as per Section 4.6 of [RFC6838],
+7/15 Pdf.Session.does, Pdf.Session.Effect
+  The PDF specification places no restrictions on types of files that may
+7/19 Pdf.Session.Effect.uri, Pdf.Session.embedded
+  PDF interpreters executing any scripts or programs related to these
+8/1 reader
+  This document updates the registration of "application/pdf", a media type
+8/2 Pdf.mediaType, Pdf.Submission.contentType?
+  Type name: application
+8/3 Pdf.mediaType, Pdf.Submission.contentType?
+  Subtype name: pdf
+8/4 Pdf.mediaType, Pdf.Submission.contentType?
+  Required parameters: none
+8/5 Pdf.mediaType, Pdf.Submission.contentType?
+  Optional parameter: none
+8/6 Pdf.File.read
+  Encoding considerations: binary
+8/7 reader
+  Security considerations: See Section 7 of this document.
+8/8 reader
+  Interoperability considerations: See Section 5 of this document.
+8/9 reader
+  Published specification: ISO 32000-2 (PDF 2.0) [ISOPDF2] is the most
+8/10 reader
+  Applications that use this media type: See Section 6 of this document.
+8/11 reader
+  Fragment identifier considerations: See Section 3 of this document.
+8/12 head
+  Additional information:
+8/13 Pdf.FileSpecification.isPdf?
+  Deprecated alias names for this type: none
+8/14 Pdf.headerAt
+  Magic number(s): All PDF files start with the characters "%PDF-" followed
+8/15 Pdf.headerAt
+  These characters are in US-ASCII encoding.
+8/16 Pdf.fileExtension, Pdf.FileSpecification.isPdf?
+  File extension(s): .pdf
+8/17 reader
+  Macintosh file type code(s): "PDF "
+8/18 reader
+  Person & email address to contact for further information: Duff Johnson
+8/19 reader
+  Intended usage: COMMON
+8/20 reader
+  Restrictions on usage: none
+8/21 reader
+  Author: Authors of this document
+8/22 reader
+  Change controller: ISO; in particular, ISO 32000 is by ISO TC 171/SC
+8/23 reader
+  Duff Johnson <duff@duff-johnson.com> and Peter Wyatt
+A reader
+  This specification replaces RFC 3778, which previously defined the

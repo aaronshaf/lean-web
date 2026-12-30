@@ -1,4 +1,5 @@
 import Pdf.File
+import Pdf.TextString
 
 /-!
 # Writing a file (ISO 32000-2, 7.3 and 7.5)
@@ -54,6 +55,21 @@ def name? (name : String) : Option (List UInt8) := do
 def space : List UInt8 := [' '.toUInt8]
 
 def reference (number generation : Nat) (word : String) : List UInt8 := digits number ++ space ++ digits generation ++ space ++ ascii word
+
+/-- A string that people read (7.9.2.2): in PDFDocEncoding where that has the characters below 128 at their own places, and otherwise in
+UTF-16 behind its mark. -/
+def text (text : String) : Object :=
+  let isPlain (c : Char) : Bool := c.toNat < 128 && docCharacter? c.toNat.toUInt8 = some c
+  let units (c : Char) : List Nat := if c.toNat < 0x10000 then [c.toNat]
+    else [0xD800 + (c.toNat - 0x10000) / 1024, 0xDC00 + (c.toNat - 0x10000) % 1024]
+  let bytes (unit : Nat) : List UInt8 := [(unit / 256).toUInt8, (unit % 256).toUInt8]
+  if text.toList.all isPlain then .string text.toUTF8 else .string ⟨((0xFEFF :: text.toList.flatMap units).flatMap bytes).toArray⟩
+
+/-- spec 070 FR3: what is written as a text reads as that text, with a character that only UTF-16 has, and with one below 32, which
+PDFDocEncoding has as an accent. -/
+theorem texts_are_read_as_written : ["Ada", "é", "𝄞 a", "a\x18"].all (fun one => match text one with
+    | .string bytes => (characters bytes) = one.toList
+    | _ => false) = true := by decide +kernel
 
 mutual
 

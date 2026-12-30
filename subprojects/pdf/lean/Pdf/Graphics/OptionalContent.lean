@@ -173,8 +173,8 @@ inductive Entry where
   /-- Groups that belong together: under a text that is only one (0xe76a4903), or in the group before it (0x6e639319). -/
   | list (label : Option String) (entries : List Entry)
 
-/-- The list that a configuration has, in its order (0xc64a101d, 0xd22ebcae): a group that is not in it is not shown (0x84ff6406). With
-`VisiblePages` for `ListMode` only the groups of the pages that are seen are there (0x06e3e8bd), which `isListed` says. -/
+/-- The list that a configuration has, in its order (0xc64a101d, 0xd22ebcae): a group that is not in it is not shown (0x84ff6406). `isLocked`
+and `isListed` are those of `presented`. -/
 def listed (place : Place) (isLocked isListed : Group → Bool) : (depth : Nat) → List Object → List Entry
   | 0, _ => []
   | depth + 1, items => items.filterMap fun item => match place.follow item with
@@ -189,6 +189,53 @@ def listed (place : Place) (isLocked isListed : Group → Bool) : (depth : Nat) 
         | _ => ""
       return .group group name (isLocked group)
     | _ => none
+
+/-- The groups that a configuration locks (table 99, 0xa6ee556f). -/
+def locked (place : Place) (properties configuration : Dictionary) : List Group :=
+  groups place (setting? place properties configuration Gen.OptionalContentConfiguration.Locked)
+
+/-- What a user sees of a configuration (table 99, `Order`, `ListMode` and `Locked`): the groups in their order, all of them (0x9f56cfc4) or
+only those that a page has which can be seen just now (0x06e3e8bd, 0x202b2c55), and which of them can't be switched. -/
+def presented (place : Place) (properties configuration : Dictionary) (isOnVisiblePage : Group → Bool) (limits : Limits := {})
+    : List Entry :=
+  let get := setting? place properties configuration
+  let all := match get Gen.OptionalContentConfiguration.Order with | some (.array items) => items | _ => []
+  let isListed := if names place (get Gen.OptionalContentConfiguration.ListMode) == ["VisiblePages"] then isOnVisiblePage else fun _ => true
+  listed place (locked place properties configuration).contains isListed limits.depth all
+
+/-- A user switches a group: one that is locked stays as it is (0x046c5040). Scripts and actions can switch that, too (0x26ee7f9e), which
+`switched` does. -/
+def switchedByUser (place : Place) (properties configuration : Dictionary) (group : Group) (isOn : Bool) (before : GroupStates)
+    : GroupStates :=
+  if (locked place properties configuration).contains group then before else switched place properties configuration group isOn before
+
+/-- All configurations of a document, each with its name (table 98: 0xab44d2cc, 0x544aebde; table 99, 0x089c9ddc): the one that it opens with,
+and others that a user can choose. -/
+def configurations (place : Place) (properties : Dictionary) : List (String × Dictionary) :=
+  let get := Gen.OptionalContentProperties.get place properties
+  let others := match get Gen.OptionalContentProperties.Configs with
+    | some (.array items) => items.map fun item => (place.follow item).entries
+    | _ => []
+  (((get Gen.OptionalContentProperties.D).map Object.entries).getD [] :: others).map fun own =>
+    (match Gen.OptionalContentConfiguration.get place own Gen.OptionalContentConfiguration.Name with
+      | some (.string bytes) => textOf bytes
+      | _ => "", own)
+
+/-- The groups that an object names which makes content optional (8.11.2, 8.11.3): one itself, or those of a membership dictionary, in its
+list and in its expression. -/
+def namedIn (place : Place) (limits : Limits) (object : Object) : List Group :=
+  let rec inExpression : (depth : Nat) → Object → List Group
+    | 0, _ => []
+    | depth + 1, object => match place.follow object with
+      | .array (_ :: operands) => operands.flatMap (inExpression depth)
+      | .dictionary _ => (place.identifier? object).toList
+      | _ => []
+  let entries := (place.follow object).entries
+  if (place.find? entries "Type").map place.follow == some (.name "OCMD") then
+    let own := place.find? entries "OCGs"
+    let single := match own.map place.follow with | some (.dictionary _) => (own.bind place.identifier?).toList | _ => groups place own
+    single ++ ((place.find? entries "VE").map (inExpression limits.depth)).getD []
+  else (place.identifier? object).toList
 
 /-! ## Whether something is seen (8.11.2, 8.11.3) -/
 

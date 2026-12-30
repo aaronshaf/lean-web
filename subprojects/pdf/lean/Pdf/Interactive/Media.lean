@@ -1,5 +1,6 @@
 import Pdf.Gen.Multimedia
 import Pdf.Interactive.Action
+import Pdf.Interchange.Text
 
 /-!
 # Sound and pictures that move (ISO 32000-2, 13.2 to 13.5)
@@ -45,6 +46,15 @@ def number? (all : List Choice) (key : String) : Option Rat := (value? all key).
 
 /-! ## What a system is like (13.2.3.1, table 279) -/
 
+/-- A program on the machine that plays something. -/
+structure Player where
+  name : String
+  version : List Nat
+  /-- Which types of media it knows (13.2.4.2, 0x5916e41e). -/
+  plays : String → Bool := fun _ => false
+  /-- Whether it can be told what relative names in the media are relative to (13.2.4.2, 0xb29d4eee). -/
+  takesBase : Bool := true
+
 /-- What a viewer knows of itself and its user. -/
 structure System where
   /-- Whether the user wants to hear descriptions, to see captions, to hear another language, and to see subtitles. -/
@@ -61,6 +71,7 @@ structure System where
   /-- The version of PDF whose constructs for media it has. -/
   version : Version := ⟨2, 0⟩
   language : String := "en"
+  players : List Player := []
 
 /-- A monitor: how many points of the window are on it, whether it is the first of the machine, how many bits a color has there, and how
 large it is. -/
@@ -122,19 +133,25 @@ where
   hex? (c : Char) : Option Nat :=
     if c.isDigit then some (c.toNat - 48) else if 'a' ≤ c.toLower && c.toLower ≤ 'f' then some (c.toLower.toNat - 87) else none
 
-/-- What a software identifier says of a program (13.2.7.4.1: 0xa172abec, 0x44f9a55e; 13.2.7.4.2: 0x543ffed9, 0xb7d01aec, 0xd7ac6159,
-0xe476613c, 0x3b2d8c91; 13.2.7.4.3, 0x92b8dd67; table 303: 0x1752221f, 0xf700d22c, 0xbf652006, 0xa9949641): the name, a range of versions
-and the systems. `none` where the dictionary has what nobody knows. -/
-def isSoftware? (place : Place) (identifier : Dictionary) (name : String) (version : List Nat) (system : String) : Option Bool := do
+/-- Whether a software identifier has only what is known (13.2.7.4.1, 0x44f9a55e), and no version number below 0 (13.2.7.4.4, 0xeb8ab1ec). -/
+def isRecognized (place : Place) (identifier : Dictionary) : Bool :=
+  let isVersion (key : String) : Bool := match (place.find? identifier key).map place.follow with
+    | none => true
+    | some (.array items) => items.all fun item => match place.follow item with | .integer n => 0 ≤ n | _ => false
+    | some _ => false
+  identifier.all (fun (key, _) => ["Type", "U", "L", "LI", "H", "HI", "OS"].contains key) && isVersion "L" && isVersion "H"
+
+/-- What a software identifier says of a program, as far as it is known (13.2.7.4.1, 0xa172abec; 13.2.7.4.2: 0x543ffed9, 0xb7d01aec,
+0xd7ac6159, 0xe476613c, 0x3b2d8c91; 13.2.7.4.3, 0x92b8dd67; table 303: 0x1752221f, 0xf700d22c, 0xbf652006, 0xa9949641): the name, a range of
+versions and the systems. Without `L` every version is high enough, and only an empty one is where `L` is empty itself. -/
+def isSoftware (place : Place) (identifier : Dictionary) (name : String) (version : List Nat) (system : String) : Bool :=
   let get := Gen.SoftwareIdentifier.get place identifier
-  guard (identifier.all fun (key, _) => ["Type", "U", "L", "LI", "H", "HI", "OS"].contains key)
-  let array (entry : Entry) : Option (List Nat) := match get entry with
-    | some (.array items) => items.mapM fun item => match place.follow item with
+  let array (entry : Entry) (default : List Nat) : List Nat := match get entry with
+    | some (.array items) => (items.mapM fun item => match place.follow item with
       | .integer n => if 0 ≤ n then some n.toNat else none
-      | _ => none
-    | _ => some []
-  let (low, high) := (← array Gen.SoftwareIdentifier.L, ← array Gen.SoftwareIdentifier.H)
-  let low := if low.isEmpty then [0] else low
+      | _ => none).getD default
+    | _ => default
+  let (low, high) := (array Gen.SoftwareIdentifier.L [0], array Gen.SoftwareIdentifier.H [])
   let isAbove := match compareVersions version low with
     | .gt => true
     | .eq => get Gen.SoftwareIdentifier.LI != some (.boolean false)
@@ -146,8 +163,12 @@ def isSoftware? (place : Place) (identifier : Dictionary) (name : String) (versi
   let systems := match get Gen.SoftwareIdentifier.OS with
     | some (.array items) => items.filterMap fun item => match place.follow item with | .string bytes => some (textOf bytes) | _ => none
     | _ => []
-  return softwareName? ((textOf? (get Gen.SoftwareIdentifier.U)).getD "") == some name && isAbove && isBelow
+  softwareName? ((textOf? (get Gen.SoftwareIdentifier.U)).getD "") == some name && isAbove && isBelow
       && (systems.isEmpty || systems.contains system)
+
+/-- The same, and `none` where the dictionary has what nobody knows. -/
+def isSoftware? (place : Place) (identifier : Dictionary) (name : String) (version : List Nat) (system : String) : Option Bool :=
+  if isRecognized place identifier then some (isSoftware place identifier name version system) else none
 
 /-- Whether the criteria of a rendition are met (0x89a246c4, 0x7cf05442, 0x4ce8ec99, 0x9f051ffc; tables 278 to 281: 0xdef32dfe, 0x4ce8ec99,
 0x6bc0473a, 0x005d0736, 0x59b7ac89, 0x3710214d, 0xf92df387, 0x7bec4c2d, 0xd837c0cd, 0x5f5e666e, 0x5f59929d, 0x90e7248c, 0xf9f31b19,
@@ -266,6 +287,22 @@ structure Clip where
   data : Dictionary
   sections : List (Option (Offset × Bool) × Option (Offset × Bool))
 
+/-- Whether the data of a clip can be played at all (13.2.4.2, 0xbe27e720, 0x4817d3f8): they are another file with a whole file specification,
+or a form, and each says itself what it is. An entry of the permissions or of `MH` that nobody knows is against it. A value of `TF` that
+nobody knows is not, since its table says what that means (table 286, 0xa0fd6661). -/
+def isData (place : Place) (entries : Dictionary) : Bool :=
+  let nameOf (own : Dictionary) (key : String) : String := nameIn ((place.find? own key).map place.follow)
+  let isTyped := match (place.find? entries "D").map place.follow with
+    | some (.dictionary own) => nameOf own "Type" == "Filespec"
+    | some (.stream own _) => nameOf own "Type" == "XObject" && nameOf own "Subtype" == "Form"
+    | _ => false
+  let permissions := (((place.find? entries "P").map place.follow).map Object.entries).getD []
+  let isPermission : String × Object → Bool := fun (key, value) => match key, place.follow value with
+    | "Type", .name name => name == "MediaPermissions"
+    | "TF", .string _ => true
+    | _, _ => false
+  isTyped && permissions.all isPermission && isViable ["BU"] (fun one => one.value matches .string _) (choices place entries)
+
 /-- The clip that an object leads to, by the sections before it, the innermost first (13.2.4.3, 0xc487eeed, 0x2266be32). What `MH` has in
 one of them is as strict for all that are nearer to the data. -/
 def clip? (place : Place) : (fuel : Nat) → (strictStart strictStop : Bool) → Object → Option Clip
@@ -273,7 +310,7 @@ def clip? (place : Place) : (fuel : Nat) → (strictStart strictStop : Bool) →
   | fuel + 1, strictStart, strictStop, object => do
     let entries := (place.follow object).entries
     match nameIn (Gen.MediaClip.get place entries Gen.MediaClip.S) with
-    | "MCD" => some { data := entries, sections := [] }
+    | "MCD" => if isData place entries then some { data := entries, sections := [] } else none
     | "MCS" =>
       let all := choices place entries
       guard (isViable ["B", "E"] (fun _ => true) all)
@@ -315,6 +352,16 @@ def Clip.source? (clip : Clip) (place : Place) : Option ClipData :=
     (place.fileSpecification? object).map fun file => .file file (textOf? (Gen.MediaClipData.get place clip.data Gen.MediaClipData.CT))
   | none => none
 
+/-- What is shown or said in place of a clip that can't be played, in the language of its reader (tables 285 and 288: 0x0958eb51,
+0x84dcc1e3; 14.9.2.4): its own text, or that of what it is a section of. -/
+def alternative? (place : Place) (language : String) : (fuel : Nat) → Object → Option String
+  | 0, _ => none
+  | fuel + 1, object =>
+    let entries := (place.follow object).entries
+    let own := (place.find? entries "Alt").bind fun texts => textFor (place.languageTexts texts) language
+    let isSection := nameIn (Gen.MediaClip.get place entries Gen.MediaClip.S) == "MCS"
+    own <|> if isSection then (place.find? entries "D").bind (alternative? place language fuel) else none
+
 /-- What relative names in the data are relative to (13.2.4.2: 0xef6d9c60, 0xb29d4eee, 0x2c564ead, 0x7e3d667f, 0x2119e4f1, 0xf56734d7; table
 287, 0x48ddfba2): what the data say themselves, then `BU`, and for a file that is inside of the document the place of that. -/
 def Clip.base? (clip : Clip) (place : Place) (ofData document : Option String) (isEmbedded : Bool) : Option String :=
@@ -355,7 +402,7 @@ structure Playback where
   repeats : Rat
 deriving Repr, DecidableEq
 
-/-- The parameters of a rendition, or nothing where it can't be played with them (table 290, 0xc75decaf). -/
+/-- The parameters of a rendition, or nothing where it can't be played with them. -/
 def Playback.read? (place : Place) (entries : Dictionary) : Option Playback := do
   let all := choices place entries
   let isKnown (choice : Choice) : Bool := match choice.key, choice.value with
@@ -412,19 +459,18 @@ def Players.read (place : Place) (entries : Dictionary) : Players :=
     | some (.array items) => items.map fun item =>
       let own := (place.follow item).entries
       let identifier := (((place.find? own "PID").map place.follow).map Object.entries).getD []
-      let isKnown := identifier.all fun (key, _) => ["Type", "U", "L", "LI", "H", "HI", "OS"].contains key
-      (identifier, isKnown && isViable [] (fun _ => false) (choices place own))
+      (identifier, isRecognized place identifier && isViable [] (fun _ => false) (choices place own))
     | _ => []
   let (must, may, not) := (list Gen.MediaPlayers.MU, list Gen.MediaPlayers.A, list Gen.MediaPlayers.NU)
   let good (all : List (Dictionary × Bool)) := (all.filter (·.2)).map (·.1)
   { must := good must, may := if (good must).isEmpty then good may else []
     mustNot := (not ++ must.filter (!·.2) ++ may.filter (!·.2)).map (·.1) }
 
-/-- Whether a player on the machine may be used (13.2.7.2.2: 0x976d881e, 0x39c4e5c2), by the players of the clip and of the parameters
-(13.2.3.2, 0x62a67971; table 285, 0x96ae2773). -/
+/-- Whether a player on the machine may be used (13.2.7.2.2: 0x976d881e, 0x39c4e5c2), by the players of the clip and of the parameters. Of an
+identifier that is known only in part, what is known counts against a player. -/
 def isPlayerAllowed (place : Place) (ofClip ofParameters : Players) (hasType supportsType : Bool) (name : String) (version : List Nat)
     (system : String) : Bool :=
-  let isIn (all : List Dictionary) : Bool := all.any fun identifier => isSoftware? place identifier name version system == some true
+  let isIn (all : List Dictionary) : Bool := all.any fun identifier => isSoftware place identifier name version system
   let both := [ofClip, ofParameters]
   !(hasType && !supportsType) && !both.any (fun players => isIn players.mustNot)
       && both.all (fun players => players.must.isEmpty || isIn players.must)
@@ -455,35 +501,41 @@ structure Screen where
 deriving Repr, DecidableEq
 
 /-- The parameters for a screen, where those for a window of its own count one by one as if they stood in the same dictionary (13.2.6.1:
-0x0539c58c, 0x28619004, 0xb2a4af7a, 0xda4ea30b, 0xdfb378a0; table 295). -/
-def Screen.read? (place : Place) (entries : Dictionary) : Option Screen := do
+0x0539c58c, 0x28619004, 0xb2a4af7a, 0xda4ea30b, 0xdfb378a0; table 295), and only for such a window. A value that nobody knows is as if it
+were not there where it is only wished (table 294, 0xba84f2ec). The title is that for the language of the reader (14.9.2.4), and it is there,
+as what closes the window is, only with a bar for it. Color, opacity and monitor count where the kind of window has a use for them
+(0x4471dfff). -/
+def Screen.read? (place : Place) (entries : Dictionary) (language : String := "") : Option Screen := do
+  let (screen, own) := (Gen.MediaScreenParametersMhBe, Gen.FloatingWindowParameters)
+  let isIn (most : Int) : Object → Bool | .integer n => 0 ≤ n && n ≤ most | _ => false
+  let natural (all : List Choice) (table : Table) (key : String) (most : Int) : Nat :=
+    match (value? all key).filter (isIn most) <|> table.default? key with
+    | some (.integer n) => n.toNat
+    | _ => 0
   let outer := (choices place entries).filter (·.key != "F")
+  let kind : Nat := natural outer screen "W" 3
+  let (isFloating, isFull, isHidden) : Bool × Bool × Bool := (kind == 0, kind == 1, kind == 2)
   let part (key : String) : Dictionary :=
     let own := (((place.find? entries key).map place.follow).map Object.entries).getD []
     (((place.find? own "F").map place.follow).map Object.entries).getD []
-  let window := choices place [("MH", .dictionary (part "MH")), ("BE", .dictionary (part "BE"))]
-  let isIn (most : Int) : Object → Bool | .integer n => 0 ≤ n && n ≤ most | _ => false
+  let window := if isFloating then choices place [("MH", .dictionary (part "MH")), ("BE", .dictionary (part "BE"))] else []
   guard (isViable ["W", "B", "O", "M"] (fun one => match one.key with
     | "W" => isIn 3 one.value | "M" => isIn 6 one.value | "B" => ((Function.numbers? place one.value).map (·.length)) == some 3
     | _ => (one.value.number?).any fun x => 0 ≤ x && x ≤ 1) outer)
   guard (isViable ["D", "RT", "P", "O", "T", "UC", "R", "TT"] (fun one => match one.key with
     | "D" => ((Function.numbers? place one.value).map (·.length)) == some 2 | "RT" => isIn 3 one.value | "P" => isIn 8 one.value
     | "O" => isIn 2 one.value | "R" => isIn 2 one.value | _ => true) window)
-  let (screen, own) := (Gen.MediaScreenParametersMhBe, Gen.FloatingWindowParameters)
-  let natural (all : List Choice) (table : Table) (key : String) : Nat := match value? all key <|> table.default? key with
-    | some (.integer n) => n.toNat
-    | _ => 0
   let isOn (key : String) : Bool := match value? window key with | some (.boolean b) => b | _ => flagOf (own.default? key)
+  let hasTitle := isOn "T"
   return {
-    window := natural outer screen "W", color := (value? outer "B").bind (Function.numbers? place)
-    opacity := ColorSpace.unit.clip ((number? outer "O" <|> (screen.default? "O").bind Object.number?).getD 0)
-    monitor := natural outer screen "M"
+    window := kind, color := if isHidden then none else (value? outer "B").bind (Function.numbers? place)
+    opacity := if isFull || isHidden then 1
+      else ColorSpace.unit.clip ((number? outer "O" <|> (screen.default? "O").bind Object.number?).getD 0)
+    monitor := if isFloating || isFull then natural outer screen "M" 6 else 0
     size := match (value? window "D").bind (Function.numbers? place) with | some [w, h] => (w, h) | _ => (0, 0)
-    relativeTo := natural window own "RT", position := natural window own "P", offscreen := natural window own "O"
-    hasTitle := isOn "T"
-    canClose := isOn "UC", resizing := natural window own "R"
-    -- `TT` is a list of languages with texts, two for each.
-    title := match value? window "TT" with | some (.array (_ :: text :: _)) => (textOf? (some (place.follow text))).getD "" | _ => "" }
+    relativeTo := natural window own "RT" 3, position := natural window own "P" 8, offscreen := natural window own "O" 2
+    hasTitle, canClose := hasTitle && isOn "UC", resizing := natural window own "R" 2
+    title := if hasTitle then ((value? window "TT").bind fun texts => textFor (place.languageTexts texts) language).getD "" else "" }
 
 /-- Where a window of its own begins (0x06adaed9, 0xd8f917f8; table 295: 0x27af94a2, 0x2bcc61a4, 0x9984b31e, 0x20ac890d, 0x55df4f1e,
 0xbc198ad7, 0x17aac04d), for the rectangle beside which it is placed and its size with all that is around it, both with y downwards: in one
@@ -491,6 +543,27 @@ of nine places, by rows. Later it moves by itself. -/
 def Screen.origin (screen : Screen) (left top width height ownWidth ownHeight : Rat) : Rat × Rat :=
   let along (i : Nat) (start length own : Rat) : Rat := start + (length - own) * (i : Rat) / 2
   (along (screen.position % 3) left width ownWidth, along (screen.position / 3) top height ownHeight)
+
+/-- Whether a rendition can be played on a machine (13.2.3.2, 0x164e0ed8): its clip, its parameters and its place on the screen each have to
+allow it, and so do both of the dictionaries that name players, which are fit only where some player is (table 285, 0x96ae2773; table 290,
+0xc75decaf). A form is for the viewer itself (13.2.4.2, 0x508760b3). Without a clip the parameters have to name a player (0x62a67971). -/
+def isPlayable (place : Place) (system : System) (rendition : Rendition) : Bool :=
+  let playersOf (table : Table) (entry : Entry) (entries : Dictionary) : Players :=
+    Players.read place (((table.get place entries entry).map Object.entries).getD [])
+  let ofParameters := playersOf Gen.MediaPlayParameters Gen.MediaPlayParameters.PL rendition.parameters
+  let hasPlayer (ofClip : Players) (type : Option String) (needsBase : Bool) : Bool := system.players.any fun player =>
+    (player.takesBase || !needsBase)
+      && isPlayerAllowed place ofClip ofParameters type.isSome (type.any player.plays) player.name player.version system.operatingSystem
+  let isClip := match rendition.clip with
+    | none => !(ofParameters.must.isEmpty && ofParameters.may.isEmpty) && hasPlayer ⟨[], [], []⟩ none false
+    | some object => match clip? place 1000 false false object with
+      | none => false
+      | some clip => match clip.source? place with
+        | some (.form ..) => true
+        | some (.file _ type) => hasPlayer (playersOf Gen.MediaClipData Gen.MediaClipData.PL clip.data) type
+          ((choices place clip.data).any fun one => one.key == "BU" && one.isRequired)
+        | none => false
+  isClip && (Playback.read? place rendition.parameters).isSome && (Screen.read? place rendition.screen).isSome
 
 end Media
 

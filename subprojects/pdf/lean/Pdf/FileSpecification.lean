@@ -167,6 +167,21 @@ def isWhole? (file : EmbeddedFile) (place : Place) (contents : ByteArray) : Opti
 
 end EmbeddedFile
 
+/-- The type of every PDF, whichever version it has (RFC 8118, §4, §5 and §8), and the end of the names of such files (§8). -/
+def mediaType : String := "application/pdf"
+def fileExtension : String := ".pdf"
+
+/-- Whether a file is a PDF: by the type that it has inside of the document (table 44, 0xdd15f81a), or otherwise by the end of its name, in
+large letters or small ones. Nobody knows it here (`none`) of a name that has no such end, nor of a file at a URL: whoever gets that gets
+its type too. -/
+def FileSpecification.isPdf? (file : FileSpecification) (place : Place) : Option Bool :=
+  match file.embedded.bind (·.mediaType? place), file.target with
+  | some type, _ => some (type.toLower == mediaType)
+  | none, .name name => name.components.getLast?.bind fun last =>
+    let last := (textOf last).toLower
+    if last.endsWith fileExtension then some true else if last.contains '.' then some false else none
+  | none, _ => none
+
 /-- The files that a document carries as a whole, by their names in the tree of the catalog (table 32, 0x8380c754). -/
 def File.attachments (file : File) : Except Fault (List (ByteArray × FileSpecification)) := do
   return (← file.namesOf "EmbeddedFiles").filterMap fun (name, object) => (file.place.fileSpecification? object).map (name, ·)

@@ -1,5 +1,5 @@
 import Pdf.Interchange.Tables
-
+import Unicode.Casing.Mappings
 /-!
 # The text of a document (ISO 32000-2, 14.8.2 and 14.9)
 
@@ -12,6 +12,8 @@ Told to whoever writes files: 14.8.2.2.1: 0x9511402d, 0x2ffe39f8; 14.8.2.2.2, 0x
 -/
 
 namespace Pdf
+
+open Raster (Point)
 
 /-! ## Texts in several languages (14.9.2.4) -/
 
@@ -56,7 +58,7 @@ deriving Repr, DecidableEq, Inhabited
 
 /-- Something in the stream of a page, a form or a glyph that a tree can ask for. -/
 inductive Content where
-  | text (glyphs : List ShownText)
+  | text (isVertical : Bool) (glyphs : List ShownText)
   | sequence (tag : String) (properties : Dictionary) (contents : List Content)
   | xobject (identifier : Option (Nat × Nat)) (entries : Dictionary) (contents : List Content)
 
@@ -67,7 +69,7 @@ def contentsOf : (fuel : Nat) → List Mark → List Content
     let own := match mark with
       | .object .. => []
       | .group _ _ _ marks _ => contentsOf fuel marks
-      | .part (.text _ _ glyphs) _ _ => [.text glyphs]
+      | .part (.text _ isVertical glyphs) _ _ => [.text isVertical glyphs]
       | .part (.content tag properties) _ marks => [.sequence tag ((properties.map (·.2)).getD []) (contentsOf fuel marks)]
       | .part (.xobject identifier entries) _ marks => [.xobject identifier entries (contentsOf fuel marks)]
       | .part (.point ..) _ _ => []
@@ -103,7 +105,7 @@ def runsOf (place : Place) (isOwned : Nat → Bool) (keepsArtifacts : Bool) : (f
   | 0, _, _, _ | _, _, _, [] => []
   | fuel + 1, language, isReversed, content :: rest =>
     let own := match content with
-      | .text glyphs => [{ text := said isReversed glyphs, language }]
+      | .text _ glyphs => [{ text := said isReversed glyphs, language }]
       | .xobject _ _ contents => runsOf place isOwned keepsArtifacts fuel language isReversed contents
       | .sequence tag properties contents =>
         let number := match (place.find? properties "MCID").map place.follow with | some (.integer n) => some n.toNat | _ => none
@@ -123,7 +125,7 @@ def sequence? (place : Place) (stream : Option (Nat × Nat)) (number : Nat) : (f
   | 0, _, _ | _, _, [] => none
   | fuel + 1, current, content :: rest =>
     let own := match content with
-      | .text _ => none
+      | .text .. => none
       | .xobject identifier _ contents => if stream.isSome then sequence? place stream number fuel identifier contents else none
       | .sequence tag properties contents =>
         if current = stream && (place.find? properties "MCID").map place.follow == some (.integer number) then
@@ -151,8 +153,10 @@ def Tree.runs (tree : Tree) (pages : Pages) (keepsArtifacts : Bool := false) : (
       | some runs => runs
       | none => element.kids.flatMap fun
         | .inl kid => tree.runs pages keepsArtifacts fuel language kid
-        | .inr (.sequence page stream number) =>
-          match page.bind fun page => sequence? place stream number 1000 none (pages.content page) with
+        | .inr (.sequence page stream number owner) =>
+          -- The stream of an appearance is none of the page's, and is found by the annotation that has it (table 357, 0xc0a7724b).
+          let onPage := page.bind fun page => sequence? place stream number 1000 none (pages.content page)
+          match onPage <|> owner.bind fun owner => sequence? place stream number 1000 stream (pages.annotation owner) with
           | some (tag, properties, contents) =>
             runsOf place (fun other => other != number) keepsArtifacts 1000 language (tag == "ReversedChars")
             [.sequence (if tag == "Artifact" || tag == "AF" then "Span" else tag) properties contents]
@@ -183,6 +187,93 @@ def joined (runs : List Run) : String :=
     text ++ (if isBreak then " " else "") ++ run.text
   String.ofList (all.toList.filter (· != '\u00AD'))
 
+/-- A letter of a page, or a text that stands in the place of some: with the glyphs that it has, for whoever is to mark it. -/
+structure Letter where
+  text : String
+  glyphs : List ShownText := []
+  isVertical : Bool := false
+  /-- The first one of a string that is shown, or of what stands in the place of something. -/
+  isFirst : Bool := false
+
+/-- What a page says, letter by letter: strings of the page itself, those of its forms, and what the properties of a sequence say in place
+of it (14.8.2.6.2: 0xf9e0470f, 0x39ee6c96). -/
+def lettersOf (place : Place) : (fuel : Nat) → (isReversed : Bool) → List Content → List Letter
+  | 0, _, _ | _, _, [] => []
+  | fuel + 1, isReversed, content :: rest =>
+    let own : List Letter := match content with
+      | .text isVertical glyphs => (if isReversed then glyphs.reverse else glyphs).mapIdx fun i one =>
+        { text := one.text.getD "\uFFFD", glyphs := [one], isVertical, isFirst := i = 0 }
+      | .xobject _ _ contents => lettersOf place fuel isReversed contents
+      | .sequence tag properties contents =>
+        let inner := lettersOf place fuel (isReversed || tag == "ReversedChars") contents
+        if tag == "Artifact" then []
+        else match if tag == "Span" then instead? place properties "" else none with
+          | some runs => [{ text := String.join (runs.map (·.text)), glyphs := inner.flatMap (·.glyphs)
+                            isVertical := inner.any (·.isVertical), isFirst := true }]
+          | none => inner
+    own ++ lettersOf place fuel isReversed rest
+
+/-- Whether a letter goes on where another one ends, so that both can be in one word (`docs/open-points.md`): on the same line, and no
+farther behind it than a fifth of the size of the font. Letters of one string are together, however far apart they are set. -/
+def goesOn (before one : Letter) : Bool :=
+  !one.isFirst || match before.glyphs.getLast?, one.glyphs.head? with
+    | some last, some first => match Matrix.inverse? last.matrix with
+      | some back =>
+        let p := back.apply (first.matrix.apply ⟨0, 0⟩)
+        let (along, across) := if before.isVertical then (last.advance - p.y, p.x) else (p.x - last.advance, p.y)
+        along ≤ 1 / 5 && 0 ≤ along + 1 / 2 && across ≤ 1 / 2 && 0 ≤ across + 1 / 2
+      | none => false
+    -- What is not painted has no place.
+    | _, _ => true
+
+/-- Where letters stand on their page: from where the first one begins to where the last one ends, as high as their font is, one rectangle
+for each line. A script that is written down has them below each other. -/
+def areasOf (letters : List Letter) : List Rectangle :=
+  let boxOf (isVertical : Bool) (one : ShownText) : Option Rectangle :=
+    let corners : List Point := if isVertical then [⟨-1 / 2, 0⟩, ⟨1 / 2, 0⟩, ⟨1 / 2, one.advance⟩, ⟨-1 / 2, one.advance⟩]
+      else [⟨0, 0⟩, ⟨one.advance, 0⟩, ⟨one.advance, 1⟩, ⟨0, 1⟩]
+    Rectangle.around (corners.map one.matrix.apply)
+  let rec go : (before : Option Letter) → List Letter → List Rectangle → List Rectangle
+    | _, [], done => done.reverse
+    | before, one :: rest, done =>
+      match one.glyphs.filterMap (boxOf one.isVertical), done with
+      | [], _ => go before rest done
+      | first :: more, [] => go (some one) rest [more.foldl Rectangle.join first]
+      | first :: more, area :: others =>
+        let own := more.foldl Rectangle.join first
+        go (some one) rest (if before.any (goesOn · one) then area.join own :: others else own :: area :: others)
+  go none letters []
+
+/-- Whether a character belongs to a word: a letter, a digit, a mark on one of them, or a line below that connects them. -/
+def isOfWord (db : Unicode.Database) (c : Char) : Bool := match db.generalCategory c.toNat with
+  | .Lu | .Ll | .Lt | .Lm | .Lo | .Mn | .Mc | .Me | .Nd | .Nl | .No | .Pc => true
+  | _ => false
+
+/-- The first place where one of some words stands in the letters of a page, as a whole word (`docs/open-points.md`): neither before it nor
+behind it another character of a word. Large and small letters are the same. The answer has the letters of the word. -/
+def firstMatch? (db : Unicode.Database) (words : List String) (letters : List Letter) : Option (List Letter) :=
+  let folded (text : String) : List Nat := db.toCasefold (text.toList.map Char.toNat)
+  -- Each character with the letter that it is of, and a space where a word ends without one.
+  let all := ((letters.zip (none :: letters.map some)).zipIdx.flatMap fun ((one, before), i) =>
+    (if before.any (!goesOn · one) then [(' ', i)] else []) ++ one.text.toList.map (·, i)).filter fun (c, _) => c != '\u00AD'
+  let wanted := (words.map folded).filter (!·.isEmpty)
+  let isWordAt : Option (Char × Nat) → Bool := fun one => one.any fun (c, _) => isOfWord db c
+  -- What is folded has one or more numbers for each character.
+  let rec take : List Nat → List (Char × Nat) → List Nat → Option (List Nat × List (Char × Nat))
+    | [], left, pieces => some (pieces, left)
+    | _, [], _ => none
+    | word, (c, i) :: left, pieces =>
+      let own := folded (.singleton c)
+      if own.isPrefixOf word then take (word.drop own.length) left (i :: pieces) else none
+  let rec go : (before : Option (Char × Nat)) → List (Char × Nat) → Option (List Nat)
+    | _, [] => none
+    | before, one :: rest =>
+      let found := if isWordAt before then none else wanted.findSome? fun word => match take word (one :: rest) [] with
+        | some (pieces, left) => if isWordAt left.head? then none else some pieces.reverse
+        | none => none
+      found <|> go (some one) rest
+  (go none all).map fun pieces => pieces.eraseDups.filterMap fun i => letters[i]?
+
 /-- All words of a document in the order of its tree (14.8.2.6.2), by white space. Where a word ends in a script without spaces is for the
 languages. -/
 def words (text : String) : List String := (text.split Char.isWhitespace).toStringList.filter (· != "")
@@ -211,28 +302,45 @@ def Tree.references (tree : Tree) (element : Element) : List (Nat × Nat) :=
   | some (.array items) => items.filterMap tree.place.identifier?
   | _ => []
 
-/-- The annotations and forms of a page in the order of the tree (12.5.1, 0xc2082384 of table 31), for whoever goes from one to the next. -/
-def Tree.objectsInOrder (tree : Tree) : List (Nat × Nat) := tree.all.flatMap fun (element, _) => element.kids.filterMap fun
-  | .inr (.object _ identifier) => some identifier
+/-- The annotations and forms of a page in the order of the tree (12.5.1, 0xc2082384 of table 31; 14.8.2.5.1, 0x9168f5be), for whoever goes
+from one to the next. -/
+def Tree.objectsInOrder (tree : Tree) : List (Nat × Nat) := tree.items.filterMap fun
+  | (.object _ identifier, _) => some identifier
   | _ => none
 
 end Structure
 
-/-- The content of each page of a document, for its text. Colors say nothing here, so a device is not asked for. -/
-def File.contents (file : File) (reading : Page.Reading) : Except Stop (List ((Nat × Nat) × List Structure.Content)) := do
+/-- The annotations whose own content a tree has somewhere: those that a sequence stands in, and those that it names as a whole. -/
+def Structure.Tree.annotationsIn (tree : Structure.Tree) : List (Nat × Nat) := tree.items.filterMap fun
+  | (.sequence _ _ _ owner, _) => owner
+  | (.object _ identifier, _) => some identifier
+
+/-- The content of each page of a document, for its text, and that of each annotation that its tree names, if it has an appearance: what no
+part of the text needs is not read. Colors say nothing here, so a device is not asked for. -/
+def File.contents (file : File) (reading : Page.Reading)
+    : Except Stop (List ((Nat × Nat) × List Structure.Content) × List ((Nat × Nat) × List Structure.Content)) := do
   let pages ← match file.pages with | .ok pages => pure pages | .error fault => throw (.wrong fault)
-  pages.filterMapM fun page => do
+  let contentsOf := Structure.contentsOf (reading.limits.depth * 1000)
+  let named := Std.HashSet.ofList (((file.structure? reading.limits).map Structure.Tree.annotationsIn).getD [])
+  let all ← pages.filterMapM fun page => do
     let some box := page.mediaBox? file | return none
-    let (_, _, marks) ← page.marks file reading {} box
-    return some (page.identifier, Structure.contentsOf (reading.limits.depth * 1000) marks)
+    let (machine, context, marks) ← page.marks file reading {} box
+    let own ← (page.annotations file).filterMapM fun annotation => do
+      match annotation.identifier.filter named.contains, annotation.appearance? context.place .normal with
+      | some identifier, some form =>
+        return some (identifier, contentsOf (← annotation.marks context machine.state {} form annotation.area))
+      | _, _ => return none
+    return some ((page.identifier, contentsOf marks), own)
+  return (all.map (·.1), all.flatMap (·.2))
 
 /-- The text of a document: by its tree where it has one, and otherwise by the streams of its pages. -/
 def File.text (file : File) (reading : Page.Reading) : Except Stop (List Structure.Run) := do
-  let all ← file.contents reading
+  let (all, annotations) ← file.contents reading
   let language := (textOf? (Gen.Catalog.get file.place file.catalog Gen.Catalog.Lang)).getD ""
   match file.structure? reading.limits with
   | some tree =>
-    return tree.elements.flatMap (tree.runs { content := fun page => (all.lookup page).getD [] } false (reading.limits.depth * 10) language)
+    let pages : Structure.Pages := { content := fun page => (all.lookup page).getD [], annotation := fun one => (annotations.lookup one).getD [] }
+    return tree.elements.flatMap (tree.runs pages false (reading.limits.depth * 10) language)
   | none =>
     return all.flatMap fun (_, contents) => Structure.runsOf file.place (fun _ => false) false (reading.limits.depth
         * 1000) language false contents

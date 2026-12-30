@@ -1,44 +1,49 @@
 import Pdf.Gen.Data.Interaction
-import Pdf.Interactive.View
+import Pdf.Interactive.Session
 
 /-!
-# What stands behind a URL (ISO 32000-2, annex O)
+# What stands behind a URL (ISO 32000-2, annex O; RFC 8118, §3)
 
-`#page=3&zoom=200` says which part of a document to show. Coordinates are in the space of the page, but those of a window and of a rectangle
-to mark are counted from its upper left corner.
+`#page=3&zoom=200` says which part of a document to show and what to do with it: `Fragment.opened` does it, one parameter after the other
+from left to right. Coordinates are in the space of the page, but those of a window and of a rectangle to mark are counted from the upper
+left corner of the page.
 
 Told to whoever writes a URL: O.2.2, 0xfcd2d985; tables O.1 and O.2: 0x5168791c, 0x834249ae.
 -/
 
 namespace Pdf
 
+open Raster (Point)
+
 namespace Fragment
 
 /-- One parameter (tables O.1 and O.2). -/
 inductive Parameter where
-  /-- From 0 on; the first page is 1 in a URL (0x2708f90f, 0x43c736b3). -/
+  /-- From 0 on; the first page is 1 in a URL (0xa364b820, 0x2708f90f, 0x691b7b01). -/
   | page (index : Nat)
-  /-- A name of the document (0x897fa6ed, 0x67af2de0). -/
+  /-- A name of the document (0x779369ee, 0x897fa6ed). -/
   | destination (name : ByteArray)
-  /-- An element of its structure (0x5fe4982c). -/
+  /-- An element of its structure (0x37e2168f). -/
   | element (name : ByteArray)
-  /-- An annotation, which is then selected (0x26a7bc94, 0xc2c3991a). -/
-  | comment (name : String)
-  /-- A file in the document (0x85f8a031, 0xfe489a2c): all parameters behind it are for that one. -/
-  | embedded (name : ByteArray)
-  /-- By how much the page is larger, and what of it is in the upper left corner (0x7b92d624, 0xaac01f00, 0x03a18548). -/
+  /-- An annotation (0x26a7bc94). -/
+  | comment (name : ByteArray)
+  /-- A file in the document (0x85f8a031), and all that stands behind it for that one, as it stands there (0x158bb331). -/
+  | embedded (name : ByteArray) (rest : String)
+  /-- By how much the page is larger, and what of it is in the upper left corner (0x7dee522c, 0x7b92d624, 0xaac01f00, 0x03a18548). -/
   | zoom (scale : Rat) (corner : Option (Rat × Rat))
-  /-- A keyword of table 149 with its numbers (0x02f6ad3b, 0x5b7c498f). -/
-  | view (keyword : String) (numbers : List Rat)
-  /-- What of the page fills the window (0xf43bc1f3). -/
+  /-- A destination of table 149, but for its page (0x894a40a8, 0x02f6ad3b, 0x5b7c498f). -/
+  | view (fit : Fit)
+  /-- What of the page fills the window (0x45a22e2a, 0xf43bc1f3). -/
   | window (left top width height : Rat)
-  /-- A rectangle to mark (0x34a27df5). -/
+  /-- A rectangle to mark (0xafc2308f, 0x34a27df5). -/
   | highlight (left right top bottom : Rat)
-  /-- Words to look for, of which the first is then selected (0x6368d476). -/
+  /-- Words to look for (0xf0c8bd27, 0x6368d476). -/
   | search (words : List String)
-  /-- An FDF or XFDF file for the form (0x77838f07). -/
+  /-- An FDF or XFDF file for the form (0xabc52500, 0x77838f07). -/
   | data (uri : String)
 deriving DecidableEq
+
+/-! ## Reading -/
 
 /-- A number: an integer, or one with a point. -/
 def number? (text : String) : Option Rat :=
@@ -61,95 +66,160 @@ where
   digit? (c : Char) : Option Nat :=
     if c.isDigit then some (c.toNat - 48) else if 'a' ≤ c.toLower && c.toLower ≤ 'f' then some (c.toLower.toNat - 87) else none
 
+/-- A text without its escapes, which are another way to write the same characters: those that need none too (RFC 3986, 2.3). -/
 def text (value : String) : String := (String.fromUTF8? ⟨(bytesOf value.toList).toArray⟩).getD value
 
-/-- One parameter, or nothing for one that nobody knows or that has other arguments (O.2, 0xd9f4d767). -/
-def parameter? (part : String) : Option Parameter := do
-  let name :: rest := part.splitOn "=" | none
-  let value := "=".intercalate rest
-  let arguments := value.splitOn ","
+/-- The words of a list, which stands in quotation marks (table O.2, 0x6368d476; RFC 8118, §3), with spaces between them. -/
+def words? (value : String) : Option (List String) := match (text value).toList with
+  | '"' :: rest => match rest.reverse with
+    | '"' :: inner => match (String.ofList inner.reverse).splitOn " " |>.filter (· != "") with
+      | [] => none
+      | words => some words
+    | _ => none
+  | _ => none
+
+/-- One parameter, whose name and value are there: nothing for one that nobody knows, or that has other arguments than its table says (O.2:
+0xd9f4d767). A comma between two of them is no part of either, so escapes are undone in each by itself. `rest` is all that stands behind
+it. -/
+def parameter? (name value rest : String) : Option Parameter := do
+  let arguments := (value.splitOn ",").map text
   let numbers := arguments.mapM number?
   let bytes : ByteArray := ⟨(bytesOf value.toList).toArray⟩
-  match name with
+  match text name with
   | "page" => match numbers with | some [n] => if 1 ≤ n && n.den = 1 then some (.page (n.num.toNat - 1)) else none | _ => none
   | "nameddest" => some (.destination bytes)
   | "structelem" => some (.element bytes)
-  | "comment" => some (.comment (text value))
-  | "ef" => some (.embedded bytes)
+  | "comment" => some (.comment bytes)
+  | "ef" => some (.embedded bytes rest)
   | "zoom" => match numbers with
-    | some [scale] => some (.zoom (scale / 100) none)
-    | some [scale, left, top] => some (.zoom (scale / 100) (some (left, top)))
+    | some [scale] => if 0 < scale then some (.zoom (scale / 100) none) else none
+    | some [scale, left, top] => if 0 < scale then some (.zoom (scale / 100) (some (left, top))) else none
     | _ => none
-  | "view" => match arguments with | keyword :: rest => (rest.mapM number?).map (.view keyword) | [] => none
-  | "viewrect" => match numbers with | some [left, top, width, height] => some (.window left top width height) | _ => none
+  | "view" => match arguments with
+    | keyword :: positions => do
+      -- Table 149 has `null` for what stays as it is, and says how many numbers a keyword has. RFC 8118, §3, writes them all.
+      let form ← Gen.destinations.find? (·.name == keyword)
+      let items ← positions.mapM fun one => if one == "null" then some Object.null else (number? one).map .real
+      if form.parameters.length < items.length then none
+      else (GoTo.ofArray? { version := ⟨2, 0⟩ } false (.integer 0 :: .name keyword :: items)).map fun goTo => .view goTo.fit
+    | [] => none
+  | "viewrect" => match numbers with
+    | some [left, top, width, height] => if 0 < width && 0 < height then some (.window left top width height) else none
+    | _ => none
   | "highlight" => match numbers with | some [left, right, top, bottom] => some (.highlight left right top bottom) | _ => none
-  | "search" => some (.search (((text value).toList.filter (· != '"') |> String.ofList).splitOn " " |>.filter (· != "")))
+  | "search" => (words? value).map .search
   | "fdf" => some (.data (text value))
   | _ => none
 
-/-- All that a fragment says, from left to right (O.2, 0x7f1d9965), without what nobody knows. -/
-def read (fragment : String) : List Parameter := (fragment.splitOn "&").filterMap parameter?
+/-- All that a fragment says, from left to right (O.2: 0x61bb05d0, 0xd75814b5, 0x7f1d9965), without what nobody knows. What stands behind a
+file is for that one alone, by its own type, and is no parameter here. -/
+def read (fragment : String) : List Parameter := go (fragment.splitOn "&")
+where
+  go : List String → List Parameter
+    | [] => []
+    | part :: rest => match part.splitOn "=" with
+      | name :: value :: more => match parameter? name ("=".intercalate (value :: more)) ("&".intercalate rest) with
+        | some (.embedded name rest) => [.embedded name rest]
+        | some own => own :: go rest
+        | none => go rest
+      | _ => go rest
 
-/-- spec 070 FR18: every name of the two tables is read. -/
+/-- spec 070 FR18: every name of the two tables is read, with escapes in names, numbers and keywords, `null` for a position, and words only
+in quotation marks; and what stands behind `ef` stays as it is. -/
 def all_parameters_are_read : Bool :=
-  read "page=3&other=1&nameddest=a%20b" == [.page 2, .destination "a b".toUTF8] &&
-  (Gen.fragmentIdentifiers ++ Gen.openParameters).all fun one => match one.name with
-    | "page" => (parameter? "page=1").isSome
+  read "page=3&other=1&nameddest=a%20b" == [.page 2, .destination "a b".toUTF8]
+    && read "%70age=%32&view=F%69t" == [.page 1, .view (.whole false)]
+    && read "view=XYZ,null,100,null&view=FitH" == [.view (.place none (some 100) none), .view (.width false none)]
+    && read "view=Nothing&view=Fit,1&zoom=0&page=0&viewrect=1,2,0,4&page" == []
+    && read "search=a b&search=\"a%20b\"&search=%22c%22&search=\"\"" == [.search ["a", "b"], .search ["c"]]
+    && read "page=2&ef=a.html&section2&page=3" == [.page 1, .embedded "a.html".toUTF8 "section2&page=3"]
+    && (Gen.fragmentIdentifiers ++ Gen.openParameters).all fun one => match one.name with
+    | "page" => read "page=1" == [.page 0]
     | "zoom" => read "zoom=50" == [.zoom (1 / 2) none] && read "zoom=200,10,20.5" == [.zoom 2 (some (10, 41 / 2))]
-    | "view" => read "view=FitH,100" == [.view "FitH" [100]]
+    | "view" => read "view=FitH,100" == [.view (.width false (some 100))]
     | "viewrect" => read "viewrect=1,2,3,4" == [.window 1 2 3 4]
     | "highlight" => read "highlight=1,2,3,4" == [.highlight 1 2 3 4]
     | "search" => read "search=\"a b\"" == [.search ["a", "b"]]
-    | name => (parameter? (name ++ "=x")).isSome
+    | name => (read (name ++ "=x")).length = 1
 
 #guard all_parameters_are_read
 
-/-- What a viewer does with a document that a URL leads to. -/
-structure Opening where
-  page : Nat := 0
-  goTo : Option GoTo := none
-  scale : Option Rat := none
-  corner : Option (Rat × Rat) := none
-  window : Option (Rat × Rat × Rat × Rat) := none
-  highlights : List (Nat × Rat × Rat × Rat × Rat) := []
-  comment : Option String := none
-  words : List String := []
-  data : Option String := none
-  /-- A file in this one, with what is said for it. -/
-  embedded : Option (ByteArray × List Parameter) := none
+/-! ## What it does -/
 
-/-- The parameters in their order, for a document: a page that nothing leads to is the first one (table O.1, 0x2da4099f). Before a file in
-the document is opened, a viewer asks its user, if the document is not one that can be trusted (0x40067433). -/
-def opening (file : File) (limits : Limits := {}) : List Parameter → (before : Opening) → Except Fault Opening
-  | [], before => .ok before
-  | parameter :: rest, before => do
+/-- The parameters one after the other, each with what those before it have left (O.2: 0x7f1d9965; O.2.2: 0x0341f85f). A page is turned to by
+its place (table O.1, 0x43c736b3), by a name of the document (0x67af2de0), or as that of the first content of an element of its structure
+(0x5fe4982c). A page that nothing leads to is the first one (0x2da4099f), and a page that a document does not have changes nothing. Data that
+lead to scripts give these as effects. -/
+def after (viewer : Viewer) : List Parameter → Session → Except Stop (Session × List Session.Effect)
+  | [], session => .ok (session, [])
+  | parameter :: rest, session => do
+    let file := session.file
     let place := file.place
+    let limits := viewer.reading.limits
     let pages ← file.pages
-    let next (own : Opening) := opening file limits rest own
-    match parameter with
-    | .page index => next { before with page := if index < pages.length then index else before.page, goTo := none }
-    | .destination name =>
-      let goTo ← GoTo.read? file (.string name)
-      let index ← match goTo with | some goTo => goTo.pageIndex? file limits | none => pure none
-      next { before with page := index.getD 0, goTo }
-    | .element name =>
-      let root := ((Gen.Catalog.get place file.catalog Gen.Catalog.StructTreeRoot).map Object.entries).getD []
-      let element := (← place.namesIn root "IDTree").lookup name
-      let page := element.bind fun object => GoTo.pageOfElement? place limits.depth (place.follow object).entries
-      next { before with page := (page.bind fun page => pages.findIdx? (·.identifier = page)).getD 0, goTo := none }
-    | .comment name => next { before with comment := some name }
-    | .embedded name => return { before with embedded := some (name, rest) }
-    | .zoom scale corner => next { before with scale := some scale, corner }
-    | .view keyword numbers =>
-      let page := (pages[before.page]?).map (·.identifier)
-      let goTo := page.bind fun (number, generation) =>
-        GoTo.ofArray? place false (.reference number generation :: .name keyword :: numbers.map .real)
-      next { before with goTo }
-    | .window left top width height => next { before with window := some (left, top, width, height) }
-    | .highlight left right top bottom =>
-      next { before with highlights := before.highlights ++ [(before.page, left, right, top, bottom)] }
-    | .search words => next { before with words }
-    | .data uri => next { before with data := some uri }
+    let some page := pages[session.page]? | return (session, [])
+    let some box := page.shownBox? file | throw (.wrong ⟨0, .node⟩)
+    let quarters := page.quarters file
+    -- A point that is counted from the upper left corner of the page as it is seen (tables O.2, 0x03a18548; 0x34a27df5).
+    let fromCorner (x y : Rat) : Point :=
+      let seen := box.quarterTurn quarters
+      quarterTurn (4 - quarters % 4) ⟨seen.left + x, seen.top - y⟩
+    let between (left top right bottom : Rat) : Rectangle :=
+      let (p, q) := (fromCorner left top, fromCorner right bottom)
+      ⟨min p.x q.x, min p.y q.y, max p.x q.x, max p.y q.y⟩
+    let (next, effects) : Session × List Session.Effect ← match parameter with
+      | .page index => pure (if index < pages.length then session.turnedTo index else session, [])
+      | .destination name =>
+        -- 12.3.2.4: a string in the tree, or a name in the dictionary of older versions.
+        let named ← GoTo.read? file (.string name)
+        let named ← match named with
+          | some goal => pure (some goal)
+          | none => GoTo.read? file (.name (String.ofList (name.toList.map fun c => Char.ofNat c.toNat)))
+        match named with
+        | none => pure (session, [])
+        | some goal => pure (← session.goTo viewer goal, [])
+      | .element name =>
+        let root := ((Gen.Catalog.get place file.catalog Gen.Catalog.StructTreeRoot).map Object.entries).getD []
+        let element := (← place.namesIn root "IDTree").lookup name
+        let page := element.bind fun object => GoTo.pageOfElement? place limits.depth (place.follow object).entries
+        pure (session.turnedTo ((page.bind fun page => pages.findIdx? (·.identifier = page)).getD 0), [])
+      | .comment name =>
+        -- It is one of the page that is selected here (RFC 8118, §3).
+        match (page.annotations file).findIdx? (·.uniqueName? place = some name) with
+        | some index => pure ({ session with comment := some (session.page, index) }, [])
+        | none => pure (session, [])
+      | .embedded name rest => pure ({ session with embedded := ((← file.attachments).lookup name).map (·, rest) }, [])
+      | .zoom scale corner =>
+        let window := session.window.getD (Session.firstWindow box quarters)
+        let corner := match corner with | some (x, y) => fromCorner x y | none => ⟨window.left, window.top⟩
+        pure ({ session with window := some { left := corner.x, top := corner.y, zoom := scale } }, [])
+      | .view fit => pure (← session.fitted viewer fit, [])
+      | .window left top width height => pure (← session.fitted viewer (.rectangle (between left top (left + width) (top + height))), [])
+      | .highlight left right top bottom =>
+        pure ({ session with highlights := session.highlights ++ [(session.page, between left top right bottom)] }, [])
+      | .search words =>
+        let found ← pages.zipIdx.findSomeM? fun (page, i) => do
+          let some box := page.mediaBox? file | return none
+          let (_, _, marks) ← page.marks file viewer.reading {} box
+          let contents := Structure.contentsOf (limits.depth * 1000) marks
+          let letters := Structure.lettersOf place (limits.depth * 1000) false contents
+          return (Structure.firstMatch? viewer.unicode words letters).map fun letters => (i, Structure.areasOf letters)
+        match found with
+        | some (index, areas) => pure ({ session.turnedTo index with found := some (index, areas) }, [])
+        | none => pure (session, [])
+      | .data uri => match viewer.fetch file.baseUri? uri with
+        | some (_, true) => throw (.unsupported "data of a form in XFDF (ISO 19444-1)")
+        | some (bytes, false) => session.withData viewer bytes
+        | none => pure (session, [])
+    let (last, more) ← after viewer rest next
+    return (last, effects ++ more)
+
+/-- What a document shows for a URL with a fragment, and what is to be done: what the document says itself first (O.2.2, 0xfcd2d985), and
+then what the fragment says. -/
+def opened (file : File) (viewer : Viewer) (fragment : String) : Except Stop (Session × List Session.Effect) := do
+  let (first, effects) ← Session.opened file viewer
+  let (last, more) ← after viewer (read fragment) first
+  return (last, effects ++ more)
 
 end Fragment
 

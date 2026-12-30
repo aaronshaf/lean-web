@@ -53,6 +53,11 @@ structure Descriptor where
   italicAngle : Rat := 0
   weight : Option Rat := none
   missingWidth : Rat := 0
+  /-- How high and how low its letters go, and how far lines are from each other, for whoever sets a text in it (table 120: 0xeb82a03b,
+  0x1eda3977, 0x68eb0629). -/
+  ascent : Rat := 0
+  descent : Rat := 0
+  leading : Rat := 0
 deriving Repr, Inhabited
 
 /-- Whether a flag is set, by its place in table 121. -/
@@ -335,7 +340,10 @@ def descriptorOf (place : Place) (object : Option Object) (limits : Limits) : Ex
     box := (get Gen.FontDescriptor.FontBBox).bind place.rectangle?
     italicAngle := number place Gen.FontDescriptor entries Gen.FontDescriptor.ItalicAngle
     weight := (get Gen.FontDescriptor.FontWeight).bind Object.number?
-    missingWidth := number place Gen.FontDescriptor entries Gen.FontDescriptor.MissingWidth }, program)
+    missingWidth := number place Gen.FontDescriptor entries Gen.FontDescriptor.MissingWidth
+    ascent := number place Gen.FontDescriptor entries Gen.FontDescriptor.Ascent
+    descent := number place Gen.FontDescriptor entries Gen.FontDescriptor.Descent
+    leading := number place Gen.FontDescriptor entries Gen.FontDescriptor.Leading }, program)
 
 /-- The font that a dictionary is (9.2.2: 0xb2f74cc8, 0x32afdd85; 9.5: 0xd975aa5d; 9.6.1, 0x6d2f28e7). A CIDFont by itself is none (9.7.4.1,
 0x8395c34a). -/
