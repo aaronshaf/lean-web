@@ -64,6 +64,51 @@ keys." -/
 theorem propertyKey : isA E σ (.kind .propertyKey) v = true ↔ (∃ s, v = .str s) ∨ ∃ r, v = .sym r := by
   cases v <;> simp [isAIn, isKind]
 
+/-- §6.1.7: "Each own property of an object must each have a key value that is distinct from the key values of the other own properties of that object." -/
+def KeysAreDistinct (σ : M.Store) (o : Ref) : Prop := (M.propKeys σ o).Pairwise fun p q => M.keyIs p q = false
+
+/-- §6.1.7: whatever a step does to the properties of an object, by the three operations of the store that steps have for it, each key stays distinct
+from the others: a new property comes behind them when no other one has its key, and takes the place of the one that has it. -/
+theorem propertyKeysStayDistinct (o o' : Ref) (hk : M.kind σ o ≠ none) (h : KeysAreDistinct σ o') :
+    (∀ p a, KeysAreDistinct (M.setProp σ o p a) o') ∧ (∀ p, KeysAreDistinct (M.removeProp σ o p) o') ∧
+      ∀ ps : List (Key M.toSorts × Property M.toSorts), KeysAreDistinct (M.setProps σ o ps) o' := by
+  have symm (p q : Key M.toSorts) : M.keyIs p q = M.keyIs q p := by
+    cases p <;> cases q <;> simp only [Ops.keyIs]
+    · rw [Bool.eq_iff_iff, M.laws.strIs_iff, M.laws.strIs_iff]; exact eq_comm
+    · rw [Bool.eq_iff_iff, Nat.beq_eq, Nat.beq_eq]; exact eq_comm
+  have one (σ : M.Store) (hk : M.kind σ o ≠ none) (h : KeysAreDistinct σ o') (p a) : KeysAreDistinct (M.setProp σ o p a) o' := by
+    have he := congrArg Contents.propKeys (M.laws.setProp_eq σ o p a hk o')
+    unfold KeysAreDistinct
+    simp only [Ops.contents] at he
+    rw [he]
+    split
+    · next hr =>
+      subst hr
+      simp only
+      split
+      · exact h
+      · next hn =>
+        refine List.pairwise_append.mpr ⟨h, List.pairwise_singleton _ _, fun q hq r hr => ?_⟩
+        rw [List.mem_singleton.mp hr, symm]
+        simpa using fun hx => hn (List.any_eq_true.mpr ⟨q, hq, hx⟩)
+    · exact h
+  refine ⟨one σ hk h, fun p => ?_, fun ps => ?_⟩
+  · have he := congrArg Contents.propKeys (M.laws.removeProp_eq σ o p hk o')
+    unfold KeysAreDistinct
+    simp only [Ops.contents] at he
+    rw [he]
+    split
+    · next hr => subst hr; exact h.filter _
+    · exact h
+  · rw [M.laws.setProps_eq]
+    induction ps generalizing σ with
+    | nil => exact h
+    | cons p ps ih =>
+      refine ih (σ := M.setProp σ o p.1 p.2) ?_ (one σ hk h p.1 p.2)
+      have he := congrArg Contents.kind (M.laws.setProp_eq σ o p.1 p.2 hk o)
+      simp only [Ops.contents, ↓reduceIte] at he
+      rw [he]; exact hk
+
 /-! ### Strings (§6.1.4) -/
 
 /-- §6.1.4: "The String type is the set of all ordered sequences of zero or more 16-bit unsigned integer values": each String is one, and

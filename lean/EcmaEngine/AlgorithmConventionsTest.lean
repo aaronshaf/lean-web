@@ -175,6 +175,45 @@ theorem aliases_refer :
     ending [.let_ 1 n%"x" (var n%"C"), .set 2 (var n%"x") (num 5), .return_ 3 (.field (var n%"C") n%"D")] = .returns 2003000000 0 0 := by
   decide +kernel
 
+/-! ## Lists, Records and Abstract Closures (§6.2.2, §6.2.8) -/
+
+/-- spec 011 FR3, FR4 (§6.2.2): "« 1, 2 » defines a List value that has two elements each of which is initialized to a specific value. A new empty List can be expressed
+as « »": both elements of the List and how many each of the two has. Each time that the step runs, the List is a new one. "When an algorithm iterates over
+the elements of a List without specifying an order, the order used is the order of the elements in the List". -/
+theorem list_literals :
+    let two := .list [num 1, num 2]
+    let n (e : Expr) : Expr := .prim .listLength [e]
+    let digits (a b c d : Expr) : Expr := .prim .add [.prim .mul [a, num 1000], .prim .add [.prim .mul [b, num 100], .prim .add [.prim .mul [c, num 10], d]]]
+    ending [.let_ 1 n%"l" two, .return_ 2 (digits (.index (var n%"l") (num 0)) (.index (var n%"l") (num 1)) (n (var n%"l")) (n (.list [])))] =
+      .returns 3220000000 0 0 ∧
+    ending [.let_ 1 n%"l" two, .act 2 .append [num 3, var n%"l"], .let_ 3 n%"m" two, .return_ 4 (digits (num 0) (num 0) (n (var n%"l")) (n (var n%"m")))] =
+      .returns 2032000000 0 0 ∧
+    ending [.let_ 1 n%"r" (num 0), .forEach 2 n%"e" (.list [num 3, num 1, num 2]) [.set 9 (var n%"r") (.prim .add [.prim .mul [var n%"r", num 10], var n%"e"])],
+      .return_ 3 (var n%"r")] = .returns 2312000000 0 0 := by decide +kernel
+
+/-- spec 011 FR3, FR4 (§6.2.2): "{ [[Field1]]: 42, [[Field2]]: *false*, [[Field3]]: ~empty~ } defines a Record value that has three fields, each of which is initialized
+to a specific value. Field name order is not significant. Any fields that are not explicitly listed are considered to be absent"; and "R.[[Field2]]
+is shorthand for “the field of R named [[Field2]]”". -/
+theorem record_literals :
+    let one := [(n%"Field1", num 42), (n%"Field2", .lit (.bool false)), (n%"Field3", .lit (.enum n%"empty"))]
+    let record (fs : List (Name × Expr)) : Expr := .record n%"Record" (fs.map (·.1)) (fs.map (·.2))
+    let asks := [.if_ 2 (.and [.is (.field (var n%"R") n%"Field2") (.lit (.bool false)), .is (.field (var n%"R") n%"Field3") (.lit (.enum n%"empty")),
+      .not (.hasField (var n%"R") n%"Field4"), .hasField (var n%"R") n%"Field1"]) [.return_ 0x0301 (.field (var n%"R") n%"Field1")] [.return_ 0x0302 (num 0)]]
+    ending (.let_ 1 n%"R" (record one) :: asks) = .returns 2042000000 0 0 ∧ ending (.let_ 1 n%"R" (record one.reverse) :: asks) = .returns 2042000000 0 0 := by
+  decide +kernel
+
+/-- spec 011 FR4 (§6.2.8): the text's own example: "Let _addend_ be 41. Let _closure_ be a new Abstract Closure with parameters (_x_) that captures _addend_ and performs the
+following steps when called: Return _x_ + _addend_. Let _val_ be _closure_(1). Assert: _val_ is 42." And "it captures the value that is associated with each
+alias at that time": _addend_ can be something else when the closure is called. -/
+theorem closures :
+    let closure := .let_ 2 n%"closure" (.closure false [{ name := n%"x" }] [n%"addend"] [.return_ 1 (.prim .add [var n%"x", var n%"addend"])])
+    let val := .let_ 4 n%"val" (.apply (var n%"closure") [num 1])
+    ending [.let_ 1 n%"addend" (num 41), closure, val, .assert 5 (.is (var n%"val") (num 42)), .return_ 6 (var n%"val")] = .returns 2042000000 0 0 ∧
+    ending [.let_ 1 n%"addend" (num 41), closure, .set 3 (var n%"addend") (num 7), val, .return_ 6 (var n%"val")] = .returns 2042000000 0 0 := by
+  decide +kernel
+
+/-! ## Arguments (§5.2) -/
+
 /-- spec 011 FR5 (§5.2): an argument is that of the parameter "passed in that position"; "The rest parameter captures all of the arguments provided
 following the required and optional parameters into a List. If there are no such additional arguments, that List is empty"; an optional one that
 is not passed is not present. -/
