@@ -13,7 +13,8 @@ Lane: raster. Everything is in `subprojects/raster/`; the library is `Raster` an
 | `Curve.lean` | flattening by exact halving, and the bounds of a pixel's coverage by a path with curves |
 | `Area.lean`, `Triangle.lean`, `Halving.lean`, `Region.lean` | the proofs that these numbers are the area |
 | `Arc.lean`, `Stroke.lean` | arcs, ellipses and rounded rectangles; strokes with joins, caps, miter limits and dashes |
-| `Bitmap.lean` | pixels in memory: size, format, color space |
+| `Bitmap.lean`, `Space.lean` | pictures in memory: planes, formats of pixels, alpha, and what a picture says of its colors |
+| `Real/` | bounds of real numbers: roots, angles, exponentials and logarithms |
 | `Composite.lean`, `Blend.lean`, `Group.lean` | the operators and blend modes on exact values, and isolated groups |
 | `Color/` | color spaces, conversions, interpolation, gamut mapping, ICC profiles |
 | `Paint/` | solid colors, gradients, patterns |
@@ -54,6 +55,7 @@ Counted from the texts themselves on Dec 29 2026. "Done" is what has its Lean an
 
 ## What is done
 
+- **Pictures in memory** (the formats of FR11): planes of pixels in every format of a canvas, `ImageData`, video frames and Skia, with what a file says of its colors.
 - **Exact coverage** (FR2, and the paths of FR1), with its theorems; the interface that the fonts lane codes against.
 - **Skia's coverage of fills** (FR2), with antialiasing and without, for a canvas and for the mask of a glyph; the tiles of a bitmap beyond 8191 pixels.
 - **Skia's strokes** (FR9): the outline of a pen with every cap, join and miter limit, of lines, quadratic, cubic and conic curves; dashes; lines of a pixel's width or less, which have no outline; frames of rectangles; pens that also fill, which make glyphs bolder. An outline of more than a million steps stops at a named limit (FR13).
@@ -86,7 +88,7 @@ On a bitmap of 64 by 64 pixels, 16,000 strokes of an arc with a pen 3 pixels wid
 ## What others get
 
 - **Fonts** (spec 064 FR8): `Path`, `FillRule`, `coverage`, `Path.coverage` and their theorems; Skia's coverage of an outline, `Raster.Skia.Path.glyph`; paints, transforms and composites for `COLR` after steps 2 and 3; a pen that also fills, `Raster.Skia.Pen.isFilled`, which is how Skia makes a glyph bolder.
-- **Images** (spec 066): the reader for tables of fields with step 4, `Bitmap` with step 2, color spaces and ICC transforms with steps 3 and 4.
+- **Images** (spec 066) and **codecs** (spec 068): `Picture` and what it says of its colors, which are there; the reader for tables of fields with step 4; color spaces and ICC transforms with steps 3 and 4.
 - **Canvas, SVG and frames** (spec 023), **codecs** (spec 068 FR4) and **shaders** (spec 067): the same definitions, through one profile.
 
 ## What this needs

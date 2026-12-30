@@ -122,6 +122,35 @@ example (a b c : Point) (h : cross a b c = 0) (x y : Int) : coverage .nonzero (t
   grind
 ```
 
+**Pictures in memory,** in every format that a canvas, `ImageData`, a video frame or an engine has:
+
+```lean
+import Raster.Bitmap
+
+open Raster
+
+/-- Two pixels, as `ImageData` has them: an orange one, and a blue one that something behind it shines through. -/
+def two : Option Plane := Plane.of? 2 1 .rgba8 ⟨#[255, 127, 0, 255, 0, 0, 255, 51]⟩
+
+#eval two.bind (·.numbers? 1 0)
+-- some [0, 0, 255, 51]
+#eval two.bind (·.value? 1 0 .alpha)
+-- some (1 : Rat)/5
+
+/-- A format of your own, from the lowest bit on: 5 bits of blue, 6 of green and 5 of red. -/
+def rgb565 : PixelFormat := .packed [(.blue, .unorm 5), (.green, .unorm 6), (.red, .unorm 5)]
+
+#eval (Plane.build 1 1 rgb565 fun _ _ => [0, 63, 31]).bytes.toList
+-- [224, 255]
+
+-- a plane has the numbers that it is built from, whatever its format is
+example (numbers : (x y : Nat) → List Nat) (x y : Nat) (h : rgb565.fits (numbers x y)) (hx : x < 8) (hy : y < 8) :
+    (Plane.build 8 8 rgb565 numbers).numbers? x y = some (numbers x y) := by
+  rw [Plane.numbers_of_build (by decide) 8 8 h, ite_eq_left ⟨hx, hy⟩]
+```
+
+A `Bitmap` is such a plane with its color space and what became of the colors under alpha. A `Picture` is what a decoder gives: several planes, of which some can have fewer samples than the picture has pixels, the part of it that is shown, and which way up. Whatever a file says of its colors is in `Raster.Space`.
+
 **Which bytes stand for a value,** for the files that pictures, fonts and profiles are in. `Images` has the chunks of PNG so, and a form of your own is put together from the same parts:
 
 ```lean

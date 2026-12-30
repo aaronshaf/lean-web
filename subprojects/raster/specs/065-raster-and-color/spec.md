@@ -87,6 +87,37 @@ theorem curved_coverage_is_area : 0 < ε → ∃ N₀, ∀ N, N₀ ≤ N → 0 <
     (path.coverage rule i j n).1 - ε ≤ path.share rule i j N ∧ path.share rule i j N ≤ (path.coverage rule i j n).2 + ε
 ```
 
+Pictures (FR11), `Raster.Space` and `Raster.Bitmap`:
+
+```lean
+/-- What a picture says of its colors: a name of CSS, the numbers of H.273, an ICC profile, or what was measured. -/
+inductive Space where
+  | srgb | srgbLinear | displayP3 | displayP3Linear | a98Rgb | prophotoRgb | rec2020 | rec2100Pq | rec2100Hlg | rec2100Linear
+  | codePoints (primaries transfer : Nat) | profile (icc : ByteArray) | measured (transfer : Option Transfer) (primaries : Option Primaries)
+
+inductive Storage where | unorm (bits : Nat) | extended (bits black white : Nat) | float16 | float32
+/-- A number in a pixel, from its lowest bit on. The first byte of a pixel is the lowest one. -/
+structure PixelFormat.Part where (channel : Channel) (offset : Nat) (storage : Storage)
+structure PixelFormat where (bytes : Nat) (parts : List PixelFormat.Part)
+/-- Row by row, from the top left on, with nothing between the rows. -/
+structure Plane where (width height : Nat) (format : PixelFormat) (bytes : ByteArray) (size_eq : bytes.size = width * height * format.bytes)
+/-- What a sample stands for, exactly. -/
+def Plane.value? (p : Plane) (x y : Nat) (channel : Channel) : Option Rat
+theorem Plane.numbers_of_build : format.isValid → format.fits (numbers x y) →
+    (Plane.build width height format numbers).numbers? x y = if x < width ∧ y < height then some (numbers x y) else none
+
+inductive AlphaStorage where | none | straight | premultiplied
+/-- What can be drawn, and drawn on. -/
+structure Bitmap where (plane : Plane) (alpha : AlphaStorage) (space : Space)
+/-- What a decoder gives. A sample of a plane is for so many pixels across and down, and the first one is at `first`. -/
+structure SampledPlane where (plane : Plane) (across down : Rat) (first : Option (Rat × Rat))
+/-- Quarters of a turn, clockwise, and then a flip from left to right. -/
+structure Orientation where (quarters : Fin 4) (isFlipped : Bool)
+structure Picture where
+  (width height : Nat) (planes : List SampledPlane) (alpha : AlphaStorage) (space : Space) (matrix : Nat) (isFull : Option Bool)
+  (shown? : Option Crop) (orientation : Orientation) (display? : Option (Nat × Nat)) (mastering? : Option Mastering) (light? : Option LightLevel)
+```
+
 These come with their requirements, and this section then follows the code in the same commit:
 
 ```lean
@@ -95,15 +126,13 @@ inductive Cap where | butt | round | square
 inductive Join where | miter | round | bevel
 structure Stroke where (width : Rat) (cap : Cap) (join : Join) (miterLimit : Rat) (dashes : List Rat) (dashOffset : Rat)
 
-/-- FR5. What CSS Color 4 and 5, CSS Color HDR, a code point of H.273 or an ICC profile names. -/
-inductive Space where
-  | srgb | srgbLinear | displayP3 | displayP3Linear | a98 | prophoto | rec2020 | xyzD50 | xyzD65
-  | lab | lch | oklab | oklch | hsl | hwb | rec2100Pq | rec2100Hlg | rec2100Linear | ictcp | jzazbz | jzczhz
-  | codePoints (primaries transfer matrix : Nat) (fullRange : Bool) | profile (p : Icc.Profile)
+/-- FR5. What CSS Color 4 and 5 and CSS Color HDR call a color space: that of a picture, or one that only colors have. -/
+inductive ColorSpace where
+  | rgb (space : Space) | xyzD50 | xyzD65 | lab | lch | oklab | oklch | hsl | hwb | ictcp | jzazbz | jzczhz
 /-- `none` is a missing component. -/
-structure Color where (space : Space) (components : List (Option Rat)) (alpha : Option Rat)
+structure Color where (space : ColorSpace) (components : List (Option Rat)) (alpha : Option Rat)
 /-- A color of one space in another: exact where the formulas are rational, and an interval that closes with `n` elsewhere. -/
-def Color.to (space : Space) (n : Nat) (c : Color) : Interval Color
+def Color.to (space : ColorSpace) (n : Nat) (c : Color) : Interval Color
 
 /-- FR3. -/
 inductive Operator where
@@ -121,7 +150,7 @@ inductive GradientShape where
   | linear (a b : Point) | radial (c₀ : Point) (r₀ : Rat) (c₁ : Point) (r₁ : Rat) | conic (c : Point) (from to : Angle)
 /-- `transform` comes after the shape: the color at a point is the shape's at the inverse point. -/
 structure Gradient where
-  (shape : GradientShape) (stops : List Stop) (extend : Extend) (space : Space) (hue : HueMethod) (premultiplied : Bool)
+  (shape : GradientShape) (stops : List Stop) (extend : Extend) (space : ColorSpace) (hue : HueMethod) (premultiplied : Bool)
   (transform : Transform)
 inductive Paint where | solid (c : Color) | gradient (g : Gradient) | pattern (p : Pattern)
 /-- What is drawn: `COLR`'s graphs of paints, groups of SVG and CSS, and layers of a canvas are of this type. -/
@@ -129,9 +158,6 @@ inductive Drawing where
   | paint (p : Paint) | clip (path : Path) (rule : FillRule) (child : Drawing) | transform (t : Transform) (child : Drawing)
   | layers (children : List Drawing) | composite (op : Operator) (blend : BlendMode) (backdrop source : Drawing)
   | opacity (alpha : Rat) (child : Drawing) | filter (f : Filter) (child : Drawing) | mask (m : Mask) (child : Drawing)
-
-/-- FR11. `bytes` is what the engine has in memory, row by row. -/
-structure Bitmap where (width height : Nat) (format : Format) (alpha : AlphaStorage) (space : Space) (bytes : ByteArray)
 
 /-- FR12. The exact answers are a profile too. -/
 structure Profile where …
@@ -225,7 +251,7 @@ def Profile.exact : Profile
 | FR8 | `TODO gradient_cases`; `TODO pattern_cases`; `TODO paints_match_profile` | unit, differential |
 | FR9 | `TODO stroke_outlines_cases`; `TODO dash_positions_cases`; `TODO theorem Raster.stroke_of_a_line`; for Chromium `Raster.Blink.CanvasTest.joins`, `Raster.Blink.CanvasTest.caps`, `Raster.Blink.CanvasTest.curves`, `Raster.Blink.CanvasTest.arcs`, `Raster.Blink.CanvasTest.points`, `Raster.Blink.CanvasTest.thin_lines`, `Raster.Blink.CanvasTest.dashes`, `Raster.Blink.CanvasTest.rectangles`, `Raster.Blink.CanvasTest.pens_that_stay`, `Raster.Blink.CanvasTest.crisp_strokes`, `Raster.Blink.CanvasTest.thin_crisp_strokes`, `Raster.Blink.CanvasTest.strokes_at_the_limits`, `Raster.Skia.Test.outlines_have_a_limit`, `Raster.Skia.Test.strokes_that_fill`, `Raster.Skia.Test.hairlines`, `Raster.Skia.Test.lines_that_are_cut`, `Raster.Skia.Test.parts_of_a_path`, `Raster.Skia.Test.long_hairlines`, `Raster.Skia.Test.turns_of_strokes`, `Raster.Skia.Test.pieces_on_the_second_tile`, `Raster.Skia.Test.edges_of_strokes`, `Raster.Skia.Test.steps_of_large_strokes`, `Raster.Skia.Test.last_points_change`, `Raster.Skia.Test.lines_on_large_bitmaps`, `Raster.Skia.Test.lines_with_too_many_dashes` and `xtask differential raster/chromium` | unit, proof, differential |
 | FR10 | `TODO clip_and_mask_cases`; `TODO suite wpt/css/css-masking` | unit, conformance |
-| FR11 | `TODO drawing_model_order`; `TODO pixels_read_back_match_profile` | unit, differential |
+| FR11 | `theorem Raster.PixelFormat.unpack_pack`, `theorem Raster.Plane.numbers_of_build`, `theorem Raster.Orientation.shownAt_place`, `theorem Raster.Orientation.place_shownAt`; `Raster.BitmapTest.image_data_is_read`, `Raster.BitmapTest.packed_formats_are_read`, `Raster.BitmapTest.formats_are_valid`, `Raster.BitmapTest.planes_of_video_frames`, `Raster.BitmapTest.channels_have_their_order`, `Raster.BitmapTest.samples_of_a_picture`, `Raster.BitmapTest.factors_across_and_down`, `Raster.BitmapTest.pictures_are_turned_and_flipped`, `Raster.BitmapTest.the_lowest_byte_is_first`; a wrong one: `theorem Raster.BitmapTest.by_columns_is_wrong`; `TODO drawing_model_order`; `TODO pixels_read_back_match_profile` | proof, unit, differential |
 | FR12 | `TODO every_profile_entry_names_its_source`; for Chromium `theorem Raster.widen_eq`, `theorem Raster.narrow_eq`; wrong ones: `theorem Raster.ConversionTest.widenAll_is_wrong`, `theorem Raster.ConversionTest.narrowCut_is_wrong`; `Raster.Skia.Test.conversions`, `Raster.Libm.Test.known_values`, `Raster.Libm.Test.not_always_the_nearest`, `Raster.Libm.Test.variants`, `Raster.Libm.Test.powers_known`, `Raster.Libm.Test.arccosines_known`, `Raster.Libm.Test.arccosines_that_differ`, `Raster.Libm.Test.numbers`, `Raster.Elementary.Test.known_values`, `Raster.Blink.Test.convexity_is_remembered`, `Raster.Blink.Test.slow_paths_are_counted`, `Raster.Blink.CanvasTest.joins`, `Raster.Blink.CanvasTest.caps`, `Raster.Blink.CanvasTest.curves`, `Raster.Blink.CanvasTest.arcs`, `Raster.Blink.CanvasTest.points`, `Raster.Blink.CanvasTest.thin_lines`, `Raster.Blink.CanvasTest.dashes`, `Raster.Blink.CanvasTest.rectangles`, `Raster.Blink.CanvasTest.clearing`, `Raster.Blink.CanvasTest.matrices_in_mid_path`, `Raster.Blink.CanvasTest.crisp_strokes`, `Raster.Blink.CanvasTest.thin_crisp_strokes`, `Raster.Blink.CanvasTest.strokes_at_the_limits`, `Raster.Blink.CanvasTest.convex_before_the_matrix`, `Raster.Blink.CanvasTest.flat_paths_are_left_out`, `Raster.Blink.CanvasTest.lines_after_paths`, `Raster.Blink.CanvasTest.dashed_lines_that_are_slow`, `Raster.Blink.CanvasTest.shapes_that_are_slow`, `Raster.Blink.CanvasTest.pixels_that_are_read`, `Raster.Skia.Test.directions_and_cuts`, `Raster.Skia.Test.strokes_that_fill`, `Raster.Skia.Test.masks_of_glyphs`, `Raster.Skia.Test.hairlines`, `Raster.Skia.Test.lines_that_are_cut`, `Raster.Skia.Test.parts_of_a_path`, `Raster.Skia.Test.long_hairlines`, `Raster.Skia.Test.turns_of_strokes`, `Raster.Skia.Test.first_directions`, `Raster.Skia.Test.pieces_on_the_second_tile`, `Raster.Skia.Test.edges_of_strokes`, `Raster.Skia.Test.steps_of_large_strokes`, `Raster.Skia.Test.lines_with_too_many_dashes` | proof, unit |
 | FR13 | `TODO not_finite_and_degenerate_cases`; `TODO enormous_paths_stop_at_a_limit`; for Chromium `Raster.Blink.Test.calls_that_do_nothing`, `Raster.Blink.Test.matrices_without_inverse`, `Raster.Blink.Test.far_last_moves`, `Raster.Skia.Test.roundings`, `Raster.Skia.Test.wide_clips`, `Raster.Skia.Test.answers_for_every_path`, `Raster.Skia.Test.outlines_have_a_limit`, `Raster.Skia.Test.lines_with_too_many_dashes`, `Raster.Skia.Test.numbers_that_are_not_finite`, `Raster.Blink.CanvasTest.points`, `Raster.Blink.CanvasTest.rectangles`, `Raster.Blink.CanvasTest.matrices_that_lose_their_inverse`, `Raster.Blink.CanvasTest.pens_that_stay`, `Raster.Blink.CanvasTest.convex_before_the_matrix`, `Raster.Blink.CanvasTest.flat_paths_are_left_out` | unit |
 | FR14 | `TODO icc_transform_cases`; `TODO suite raster/skcms-profiles`; `TODO malformed_profiles_match_profile` | unit, conformance, differential |
