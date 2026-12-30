@@ -34,6 +34,8 @@ intro/prose-1 reader
   WebGPU Shading Language (WGSL) is the shader language for. That is, an
 overview/prose-1 reader
   WebGPU issues a unit of work to the GPU in the form of a GPU command.
+draw-command Shaders.Render.draw, Shaders.Render.RenderPipeline, Shaders.Render.RenderState
+  a draw command executes a render pipeline in the context of inputs,
 dispatch-command Shaders.Wgsl.dispatch
   a dispatch command executes a compute pipeline in the context of inputs
 overview/prose-2 reader
@@ -3502,6 +3504,8 @@ id-attr/table-1/cell-2 Shaders.Wgsl.checkOverride, Shaders.Wgsl.checkAttribute
   Specifies a numeric identifier as an alternate name for a
 interpolate-attr/table-1/cell-2 Shaders.Wgsl.checkAttribute, Shaders.Wgsl.checkData
   Specifies how the user-defined IO must be interpolated. See § 13.3.1.4
+invariant-attr/table-1/cell-2 Shaders.Render.Vertex, Shaders.Render.Vertex.isSamePosition, Shaders.Wgsl.checkAttributes
+  When applied to the position built-in output value of a vertex shader,
 location-attr/table-1/cell-2 Shaders.Wgsl.checkLocations, Shaders.Wgsl.checkData, Shaders.Wgsl.checkAttribute
   Specifies a part of the user-defined IO of an entry point. See §
 must-use-attr/table-1/cell-2 Shaders.Wgsl.checkRoutine, Shaders.Wgsl.checkCallStatement, Shaders.Wgsl.checkAttribute
@@ -3532,6 +3536,18 @@ gpucomputepipeline reader
   A dispatch command uses a GPUComputePipeline to run a compute shader
 compute-shader-stage Shaders.Wgsl.dispatch
   A dispatch command uses a GPUComputePipeline to run a compute shader
+gpurenderpipeline Shaders.Render.RenderPipeline, Shaders.Render.draw; text webgpu#gpurenderpipeline
+  A draw command uses a GPURenderPipeline to run a multi-stage process with
+vertex-shader-stage Shaders.Render.vertexInput, Shaders.Render.vertexOf, Shaders.Render.draw
+  A vertex shader stage maps input attributes for a single vertex into
+rasterization-fragments Shaders.Render.primitivesOf, Shaders.Render.rasterize, Shaders.Render.Covered
+  Fixed-function stages map vertices into graphic primitives (such as
+fragment-shader-stage Shaders.Render.fragmentInput, Shaders.Render.fragmentOf, Shaders.Render.draw
+  A fragment shader stage processes each fragment, possibly producing a
+shader-stages-sec/requirement-1 Shaders.Render.quadsOf, Shaders.Render.isPerSample, Shaders.Render.draw; text webgpu#per-sample-shading
+  Typically, one fragment shader invocation is created for each
+shader-stages-sec/requirement-2 Shaders.Render.quadsOf, Shaders.Render.draw
+  If the rasterization fragment is near the boundary of the primitive, then
 shader-stages-sec/prose-2 reader
   Fixed-function stages consume a fragment output, possibly updating
 shader-stages-sec/prose-3 reader
@@ -3652,16 +3668,38 @@ built-in-values Shaders.Wgsl.BuiltinValue
   Collectively, built-in input and built-in output values are known as
 builtin-inputs-outputs/prose-7 data builtin-inputs-outputs
   The following table summarizes the available built-in values. Each is a
+clip-distances-builtin-value/table-1/cell-10 Shaders.Render.triangle, Shaders.Render.line, Shaders.Render.point, Shaders.Wgsl.isBuiltinValue; text webgpu#primitive-clipping
+  Each value in the array represents a distance to a user-defined clip
+frag-depth-builtin-value/table-1/cell-10 Shaders.Render.mergeSample, Shaders.Render.fragmentOf, Shaders.Wgsl.IoAttributes; issue wgsl-depth-mode
+  Updated depth of the fragment, in the viewport depth range. See WebGPU §
+front-facing-builtin-value/table-1/cell-10 Shaders.Render.fragmentInput, Shaders.Render.primitivesOf
+  True when the current fragment is on a front-facing primitive. False
 global-invocation-id-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
   The current invocation’s global invocation ID, i.e. its position in the
 global-invocation-index-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
   The current invocation’s global invocation index, i.e. its linear
+instance-index-builtin-value/table-1/cell-10 Shaders.Render.vertexInput, Shaders.Render.draw
+  Instance index of the current vertex within the current API-level draw
 local-invocation-id-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
   The current invocation’s local invocation ID, i.e. its position in the
 local-invocation-index-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
   The current invocation’s local invocation index, a linearized index of
 num-workgroups-index-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
   The dispatch size, vec3<u32>(group_count_x, group_count_y,
+position-builtin-value/table-1/cell-10 Shaders.Render.Vertex, Shaders.Render.Corner.place?, Shaders.Render.triangle, Shaders.Render.draw, Shaders.Wgsl.DynamicError; text webgpu#primitive-clipping
+  The clip position of the current vertex, in clip space coordinates. An
+position-builtin-value/table-2/cell-10 Shaders.Render.fragmentInput, Shaders.Render.Primitive.depth, Shaders.Render.Viewport.depthOf, Shaders.Render.triangle; text webgpu#rasterization
+  Input position of the current fragment rasterization point. Let rp be the
+primitive-index-builtin-value/table-1/cell-10 Shaders.Render.Primitive, Shaders.Render.primitivesOf, Shaders.Render.fragmentInput
+  Per-primitive index based on the number of primitives processed for the
+sample-index-builtin-value/table-1/cell-10 Shaders.Render.fragmentInput, Shaders.Render.quadsOf, Shaders.Render.isPerSample; text webgpu#gpurenderpipeline
+  Sample index for the current fragment rasterization point. The value is
+sample-mask-builtin-value/table-1/cell-10 Shaders.Render.fragmentInput, Shaders.Render.maskOf; text webgpu#sample-masking
+  Sample coverage bitmask for the current fragment. Bits are indexed by a
+sample-mask-builtin-value/table-2/cell-10 Shaders.Render.fragmentOf, Shaders.Render.mergeSample; text webgpu#sample-masking
+  Sample coverage mask control for the current fragment. The last value
+vertex-index-builtin-value/table-1/cell-10 Shaders.Render.vertexInput, Shaders.Render.resolveIndices, Shaders.Render.draw
+  Index of the current vertex within the current API-level draw command,
 workgroup-id-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
   The current invocation’s workgroup ID, i.e. the position of the
 workgroup-index-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
@@ -3714,22 +3752,38 @@ interpolation-type Shaders.Wgsl.checkAttribute
   The interpolation type must be one of the following interpolation type
 interpolation-type-perspective Shaders.Wgsl.InterpolationType
   perspective
+interpolation/prose-2 Shaders.Render.Primitive.at_, Shaders.Render.triangle, Shaders.Render.line
+  Values are interpolated in a perspective correct manner.
 interpolation-type-linear Shaders.Wgsl.InterpolationType
   linear
+interpolation/prose-3 Shaders.Render.Primitive.at_, Shaders.Render.triangle, Shaders.Render.line
+  Values are interpolated in a linear, non-perspective correct manner.
 interpolation-type-flat Shaders.Wgsl.InterpolationType
   flat
+interpolation/prose-4 Shaders.Render.Primitive.input
+  Values are not interpolated.
 interpolation-sampling Shaders.Wgsl.checkAttribute
   The interpolation sampling must be one of the following interpolation
 interpolation-sampling-center Shaders.Wgsl.InterpolationSampling
   center
+interpolation/prose-5 Shaders.Render.Primitive.input, Shaders.Render.isPerSample
+  Interpolation is performed at the center of the pixel.
 interpolation-sampling-centroid Shaders.Wgsl.InterpolationSampling
   centroid
+interpolation/prose-6 Shaders.Render.Primitive.input, Shaders.Render.isPerSample
+  Interpolation is performed at a point that lies within all the samples
 interpolation-sampling-sample Shaders.Wgsl.InterpolationSampling
   sample
+interpolation/prose-7 Shaders.Render.Primitive.input, Shaders.Render.isPerSample
+  Interpolation is performed per sample. The fragment shader is invoked
 interpolation-sampling-first Shaders.Wgsl.InterpolationSampling
   first
+interpolation/prose-8 Shaders.Render.Primitive.input, Shaders.Render.isPerSample
+  The value is provided by the first vertex of the primitive.
 interpolation-sampling-either Shaders.Wgsl.InterpolationSampling
   either
+interpolation/prose-9 Shaders.Render.Primitive.input, Shaders.Render.isPerSample
+  The value is provided by the first vertex or last vertex of the
 interpolation/prose-10 Shaders.Wgsl.IoAttributes.interpolates
   For user-defined IO of scalar or vector floating-point type:
 interpolation/prose-11 Shaders.Wgsl.IoAttributes.interpolates
@@ -4772,6 +4826,8 @@ fragment-shaders-helper-invocations/prose-3 Shaders.Wgsl.invoke, Shaders.Wgsl.de
   ID 2 is the lower-left invocation.
 fragment-shaders-helper-invocations/prose-4 Shaders.Wgsl.invoke, Shaders.Wgsl.derivative
   ID 3 is the lower-right invocation.
+helper-invocation Shaders.Render.quadsOf, Shaders.Render.draw
+  Ordinarily, fragment processing creates one invocation of a fragment
 fragment-shaders-helper-invocations/requirement-1 head
   Helper invocations have limited observable effects. They help compute
 fragment-shaders-helper-invocations/prose-5 Shaders.Wgsl.storeTo, Shaders.Wgsl.runBuiltin

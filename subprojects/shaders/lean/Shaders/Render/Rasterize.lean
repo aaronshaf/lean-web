@@ -1,0 +1,295 @@
+import Shaders.Render.Vertex
+
+/-!
+# Rasterization
+
+WebGPU §23.2.4 and §23.2.5: which pixels and samples a primitive covers, and what its values are there.
+
+A primitive is not cut into new ones here. A place is in the clipped primitive exactly if it is in the primitive and in the clip volume, and both are asked of the place by planes over the framebuffer, whose
+coefficients are exact for exact positions. So no vertex is made that has to be rounded, and a vertex behind the eye needs nothing special.
+-/
+
+namespace Shaders.Render
+
+open Raster.Real Shaders.Wgsl
+
+/-- What the texts leave to a rasterizer. -/
+structure Latitude where
+  /-- How far a vertex can be off, in pixels. “Note: this becomes a subject of precision for the rasterizer.” (§23.2.5.4) WebGPU has no number for it; four binary digits are the fewest that OpenGL ES 3.0 lets an
+  implementation have. -/
+  subpixel : Dyadic := twoTo (-4)
+  /-- Whether a depth is only written where the stencil test passes too. By the words of §23.2.7 it is written where the depth test passes. -/
+  depthNeedsStencil : Bool := false
+deriving Repr, Inhabited
+
+/-- `state.[[viewport]]` (§17): where the normalized device coordinates go in the framebuffer, and the range of depths. -/
+structure Viewport where
+  x : Dyadic := 0
+  y : Dyadic := 0
+  width : Dyadic
+  height : Dyadic
+  minDepth : Dyadic := 0
+  maxDepth : Dyadic := 1
+deriving Repr, Inhabited
+
+/-! ## Places -/
+
+/-- “The standard sample patterns are as follows, with positions in framebuffer coordinates relative to the top-left corner of the pixel, such that the pixel ranges from (0, 0) to (1, 1)”. Reading
+(`docs/spec-issues/webgpu-rasterization.md`): §23.2.5.4 calls them implementation-defined, and “Implementations must use the standard sample pattern for the given multisample.count when performing
+rasterization” is what holds. -/
+def samplePositions (count : Nat) : List (Dyadic × Dyadic) :=
+  let eighths (x y : Int) : Dyadic × Dyadic := (scaled x (-3), scaled y (-3))
+  -- “Sample 0: (0.5, 0.5)”. “Sample 0: (0.375, 0.125). Sample 1: (0.875, 0.375). Sample 2: (0.125, 0.625). Sample 3: (0.625, 0.875).”
+  if count = 4 then [eighths 3 1, eighths 7 3, eighths 1 5, eighths 5 7] else [eighths 4 4]
+
+/-- A number that changes evenly over the framebuffer: `a * x + b * y + c` at the place (x, y). -/
+structure Plane where
+  a : Number
+  b : Number
+  c : Number
+deriving Repr, Inhabited
+
+namespace Plane
+
+def at_ (p : Plane) (x y : Dyadic) : Number := (p.a.times x).add ((p.b.times y).add p.c)
+
+def scale (p : Plane) (k : Number) : Plane := ⟨p.a.mul k, p.b.mul k, p.c.mul k⟩
+
+/-- Some planes, each with a factor. -/
+def blend (planes : List Plane) (factors : List Number) : Plane :=
+  let all := (planes.zip factors).map fun (p, k) => p.scale k
+  ⟨.sum (all.map (·.a)), .sum (all.map (·.b)), .sum (all.map (·.c))⟩
+
+/-- How much the plane changes on the way that a vertex can be off. -/
+def error (p : Plane) (l : Latitude) : Dyadic := (p.a.range.abs.high + p.b.range.abs.high) * l.subpixel
+
+/-- Whether a place is on the inner side of an edge. “If a pixel center is on the edge of the polygon, whether or not it's included is not defined.” It is here if the edge is a left or an upper one, so that of
+two triangles with an edge in common one has it; but either is allowed. -/
+def isInside (p : Plane) (l : Latitude) (x y : Dyadic) : Decision :=
+  let v := p.at_ x y
+  let isTopOrLeft : Bool := 0 < p.a.value ∨ (p.a.value = 0 ∧ 0 < p.b.value)
+  { holds := 0 < v.value ∨ (v.value = 0 ∧ isTopOrLeft), isSure := p.error l < v.range.low ∨ v.range.high < -p.error l }
+
+/-- Whether a number that has to be 0 or more is so at a place. -/
+def isPositive (p : Plane) (l : Latitude) (x y : Dyadic) : Decision :=
+  let v := p.at_ x y
+  let error := p.error l
+  { holds := 0 ≤ v.value, isSure := if error = 0 then 0 ≤ v.range.low ∨ v.range.high < 0 else error < v.range.low ∨ v.range.high < -error }
+
+end Plane
+
+/-- A quotient near a place: with the bounds of those at the four corners that a vertex can be off to. It has no greater and no less one between them, for it goes evenly along each line. -/
+def near (l : Latitude) (x y : Dyadic) (f : Dyadic → Dyadic → Option Number) : Option Number :=
+  (f x y).map fun own =>
+    let s := l.subpixel
+    [(x - s, y - s), (x + s, y - s), (x - s, y + s), (x + s, y + s)].foldl (fun n (x, y) => match f x y with
+      | some other => n.hull other.range
+      | none => n) own
+
+/-! ## Primitives -/
+
+/-- A vertex of a primitive in clip space. “Clip space coordinates have four dimensions: (x, y, z, w)” (§3.3). -/
+structure Corner where
+  x : Number
+  y : Number
+  z : Number
+  w : Number
+  distances : List Number
+deriving Repr, Inhabited
+
+/-- A vertex whose position and clip distances are known. -/
+def Vertex.corner? (v : Vertex) : Option Corner := do
+  let [x, y, z, w] ← v.position.mapM Number.of? | none
+  return { x, y, z, w, distances := ← v.clipDistances.mapM Number.of? }
+
+/-- What a primitive is for the framebuffer. -/
+structure Shape where
+  /-- The pixels that it can touch: the least x and y, and those behind the greatest. -/
+  box : (Int × Int) × (Int × Int)
+  /-- “frontFacing: is true if it's a point on the front face of a primitive”. -/
+  isFront : Decision := { holds := true }
+  isPolygon : Bool := false
+  /-- Whether a sample of a pixel is covered; the place is that of the sample. -/
+  covers : (pixel : Int × Int) → Dyadic → Dyadic → Decision
+  /-- The depth at a place, before the viewport's range. -/
+  depth : Dyadic → Dyadic → Option Number
+  /-- “perspectiveDivisor: refers to interpolated 1.0 ÷ W across the primitive”. -/
+  divisor : Dyadic → Dyadic → Option Number
+  /-- The interpolation of a number that each vertex has, perspective-correct or linear. -/
+  interpolate : (isLinear : Bool) → List Number → Dyadic → Dyadic → Option Number
+  /-- “the maximum of the horizontal and vertical slopes of the fragment's depth value” (§10.3.6), of a polygon. -/
+  slope : Number := .exact 0
+
+/-- The whole numbers from the floor of the least of some numbers to behind the ceiling of the greatest, with one more on each side. -/
+private def around (all : List Dyadic) : Int × Int := match all with
+  | [] => (0, 0)
+  | first :: rest => (floor (rest.foldl least first) - 1, ceil (rest.foldl greatest first) + 1)
+
+/-- The place of a corner in the framebuffer, for §23.2.5: “ndc(p) = vector(p.x ÷ p.w, p.y ÷ p.w, p.z ÷ p.w)”, “framebufferCoords(n) = vector(vp.x + 0.5 × (n.x + 1) × vp.width, vp.y + 0.5 × (−n.y + 1) × vp.height)”. -/
+def Corner.place? (c : Corner) (vp : Viewport) : Option (Dyadic × Dyadic) := do
+  let half := twoTo (-1)
+  let x ← c.x.div? c.w
+  let y ← c.y.div? c.w
+  return (vp.x + half * (x.value + 1) * vp.width, vp.y + half * (1 - y.value) * vp.height)
+
+/-- The pixels of a primitive: all of the viewport if a corner is not in front of the eye. -/
+private def boxOf (all : List Corner) (vp : Viewport) : (Int × Int) × (Int × Int) :=
+  let whole := ((floor vp.x, floor vp.y), (ceil (vp.x + vp.width), ceil (vp.y + vp.height)))
+  if all.any fun c => c.w.range.low ≤ 0 then whole
+  else match all.mapM (·.place? vp) with
+    | none => whole
+    | some places =>
+      let (x, x') := around (places.map (·.1))
+      let (y, y') := around (places.map (·.2))
+      ((max x whole.1.1, max y whole.1.2), (min x' whole.2.1, min y' whole.2.2))
+
+/-- Whether a place is in the part of the framebuffer where −p.w ≤ p.x ≤ p.w and −p.w ≤ p.y ≤ p.w (§23.2.4), which is the viewport. -/
+private def isInViewport (vp : Viewport) (l : Latitude) (x y : Dyadic) : Decision :=
+  let isBeyond (n : Dyadic) : Decision := { holds := 0 ≤ n, isSure := l.subpixel < n ∨ n < -l.subpixel }
+  .all [isBeyond (x - vp.x), isBeyond (vp.x + vp.width - x), isBeyond (y - vp.y), isBeyond (vp.y + vp.height - y)]
+
+/-- §23.2.5.4: a triangle. With the corners p₁, p₂, p₃ in clip space and a place whose normalized device coordinates are (x, y), the numbers bᵢ = Xⱼ·Yₖ − Xₖ·Yⱼ with Xᵢ = pᵢ.x − x·pᵢ.w and Yᵢ = pᵢ.y − y·pᵢ.w are to each
+other as the parts of the corners in the point of the triangle that is seen there; they are planes over the framebuffer. Their sum is D, and w of the point is the determinant of the corners by D. -/
+def triangle (corners : List Corner) (vp : Viewport) (l : Latitude) (unclippedDepth : Bool) : Option Shape := do
+  let [p, q, r] := corners | none
+  let w := vp.width
+  let h := vp.height
+  -- An edge for two corners, times the width and the height of the viewport, so that nothing is divided.
+  let edge (j k : Corner) : Plane :=
+    let a := (j.y.mul k.w).sub (k.y.mul j.w)
+    let b := (k.x.mul j.w).sub (j.x.mul k.w)
+    let c := (j.x.mul k.y).sub (k.x.mul j.y)
+    { a := a.times (2 * h), b := b.times (-2 * w), c := .sum [a.times (-(h * (2 * vp.x + w))), b.times (w * (h + 2 * vp.y)), c.times (w * h)] }
+  let edges := [edge q r, edge r p, edge p q]
+  let determinant : Number := (Number.sum [p.w.mul ((q.x.mul r.y).sub (r.x.mul q.y)), q.w.mul ((r.x.mul p.y).sub (p.x.mul r.y)), r.w.mul ((p.x.mul q.y).sub (q.x.mul p.y))]).times (w * h)
+  -- Counter-clockwise as it is seen: “area > 0” by the formula of the text, whose y goes down.
+  let isCounter : Decision := { holds := 0 < determinant.value, isSure := 0 < determinant.range.low ∨ determinant.range.high < 0 }
+  let sign : Number := .exact (if determinant.value < 0 then -1 else 1)
+  let edges := edges.map (·.scale sign)
+  let determinant := determinant.mul sign
+  let sum := Plane.blend edges [.exact 1, .exact 1, .exact 1]
+  let depths := Plane.blend edges [p.z, q.z, r.z]
+  -- “0 ≤ p.z ≤ p.w (depth clipping)”. “If descriptor.primitive.unclippedDepth is true, depth clipping is not applied: the clip volume is not bounded in the z dimension.”
+  let bounds := if unclippedDepth then [] else [depths, Plane.blend edges [p.w.sub p.z, q.w.sub q.z, r.w.sub r.z]]
+  -- “Each value in the clip_distances array will be linearly interpolated across the primitive, and the portion of the primitive with interpolated distances less than 0 will be clipped.”
+  let distances := (List.range p.distances.length).map fun i => Plane.blend edges (corners.map fun c => c.distances.getD i (.exact 0))
+  let slope := (depths.a.div? determinant).bind fun a => (depths.b.div? determinant).map fun b =>
+    let x := a.range.abs
+    let y := b.range.abs
+    ({ value := greatest (abs a.value) (abs b.value), range := ⟨greatest x.low y.low, greatest x.high y.high⟩ } : Number)
+  return {
+    box := boxOf corners vp
+    isFront := isCounter
+    isPolygon := true
+    covers := fun _ x y => .all (isInViewport vp l x y :: edges.map (·.isInside l x y) ++ (bounds ++ distances).map (·.isPositive l x y))
+    -- “depth = ∑ (b_i × d_i)” with the coordinates bᵢ·wᵢ/w of the place in the framebuffer: the wᵢ go out.
+    depth := fun x y => near l x y fun x y => (depths.at_ x y).div? determinant
+    divisor := fun x y => near l x y fun x y => (sum.at_ x y).div? determinant
+    interpolate := fun isLinear values x y =>
+      -- A number that all vertices have in common is what it is.
+      match values with
+      | first :: rest => if first.range.isPoint ∧ rest.all fun v => v.range = first.range then some first
+        -- “The interpolation ratio gets adjusted against the perspective coordinates of the clip positions, so that the result of interpolation is linear in screen space.”
+        else if isLinear then
+          let plane := Plane.blend edges ((values.zip corners).map fun (v, c) => v.mul c.w)
+          near l x y fun x y => (plane.at_ x y).div? determinant
+        -- “The value is linearly interpolated in clip space, producing perspective-correct values.”
+        else
+          let plane := Plane.blend edges values
+          near l x y fun x y => (plane.at_ x y).div? (sum.at_ x y)
+      | [] => none
+    slope := slope.getD (.exact 0) }
+
+/-- §23.2.5.1, a point: “A single FragmentDestination is selected within the pixel containing the framebuffer coordinates of the point.” -/
+def point (c : Corner) (vp : Viewport) (l : Latitude) (unclippedDepth : Bool) : Option Shape := do
+  let (x, y) ← c.place? vp
+  let one ← c.z.div? c.w
+  let divisor ← (Number.exact 1).div? c.w
+  let isWithin := Decision.all ([c.w.isPositive, isInViewport vp { l with subpixel := 0 } x y] ++ (if unclippedDepth then [] else [c.z.isPositive, (c.w.sub c.z).isPositive]) ++ c.distances.map (·.isPositive))
+  let s := l.subpixel
+  return {
+    box := ((floor (x - s), floor (y - s)), (floor (x + s) + 1, floor (y + s) + 1))
+    -- “no multi-sampling: coverageMask = 1”, and with more samples a pixel that has the point is covered whole.
+    covers := fun (i, j) _ _ => isWithin.and { holds := floor x = i ∧ floor y = j, isSure := floor (x - s) = floor (x + s) ∧ floor (y - s) = floor (y + s) }
+    depth := fun _ _ => some one
+    divisor := fun _ _ => some divisor
+    interpolate := fun _ values _ _ => values.head? }
+
+/-- §23.2.5.2, a line: “The exact algorithm used for line rasterization is not defined, and may differ between implementations.” Taken are the pixels whose middle is not further than half a pixel from the line across the
+way that it mostly goes, as “using Bresenham's line algorithm”. Every pixel that has a part of a line that is up to two pixels wide can be another one. -/
+def line (a b : Corner) (vp : Viewport) (unclippedDepth : Bool) : Option Shape := do
+  -- The part of the line in the clip volume, from `first` to `last` of its way from `a` to `b`: “c.p = t × a.p + (1 − t) × b.p”.
+  let sides (c : Corner) : List Dyadic :=
+    [c.w.value + c.x.value, c.w.value - c.x.value, c.w.value + c.y.value, c.w.value - c.y.value] ++ (if unclippedDepth then [] else [c.z.value, c.w.value - c.z.value]) ++ c.distances.map (·.value)
+  let (first, last) ← ((sides a).zip (sides b)).foldlM (init := ((0 : Dyadic), (1 : Dyadic))) fun (first, last) (u, v) =>
+    if u < 0 ∧ v < 0 then none
+    else if 0 ≤ u ∧ 0 ≤ v then some (first, last)
+    else
+      let t := (quotient 64 u (u - v)).middle
+      some (if u < 0 then (greatest first t, last) else (first, least last t))
+  if last < first then none
+  let between (u v : Number) (t : Dyadic) : Number := ⟨u.value + t * (v.value - u.value), u.range.hull v.range⟩
+  let cut (t : Dyadic) : Corner := { x := between a.x b.x t, y := between a.y b.y t, z := between a.z b.z t, w := between a.w b.w t, distances := [] }
+  let point (c : Corner) : Corner := { c with x := .exact c.x.value, y := .exact c.y.value, z := .exact c.z.value, w := .exact c.w.value }
+  let (p, q) := (point (cut first), point (cut last))
+  let (x0, y0) ← p.place? vp
+  let (x1, y1) ← q.place? vp
+  let half := twoTo (-1)
+  let isWide : Bool := abs (y1 - y0) ≤ abs (x1 - x0)
+  -- How far a place is along the line, from 0 to 1, and how far beside it.
+  let along (x y : Dyadic) : Dyadic := if isWide then (if x1 = x0 then 0 else (quotient 64 (x - x0) (x1 - x0)).middle) else (quotient 64 (y - y0) (y1 - y0)).middle
+  let beside (x y : Dyadic) : Dyadic := let t := along x y; if isWide then y - (y0 + t * (y1 - y0)) else x - (x0 + t * (x1 - x0))
+  let ends (x y : Dyadic) (more : Dyadic) : Bool :=
+    let (n, u, v) := if isWide then (x, x0, x1) else (y, y0, y1)
+    least u v - more ≤ n ∧ n < greatest u v + more
+  let held (t : Dyadic) : Dyadic := greatest 0 (least 1 t)
+  -- The part of the way in clip space for a place in the framebuffer: “producing perspective-correct values”.
+  let way (x y : Dyadic) : Dyadic :=
+    let s := held (along x y)
+    let below := (1 - s) * q.w.value + s * p.w.value
+    if below = 0 then first else first + (quotient 64 (s * p.w.value) below).middle * (last - first)
+  let depths ← p.z.div? p.w >>= fun u => (q.z.div? q.w).map (u, ·)
+  let divisors ← (Number.exact 1).div? p.w >>= fun u => ((Number.exact 1).div? q.w).map (u, ·)
+  let (x, x') := around [x0, x1]
+  let (y, y') := around [y0, y1]
+  return {
+    box := ((x, y), (x', y'))
+    covers := fun _ x y => { holds := ends x y 0 ∧ -half < beside x y ∧ beside x y ≤ half, isSure := !(ends x y 1 ∧ abs (beside x y) ≤ 1 + half) }
+    depth := fun x y => some (between depths.1 depths.2 (held (along x y)))
+    divisor := fun x y => some (between divisors.1 divisors.2 (held (along x y)))
+    interpolate := fun isLinear values x y => match values with
+      | [u, v] => if u.range = v.range ∧ u.range.isPoint then some u else some (between u v (if isLinear then first + held (along x y) * (last - first) else way x y))
+      | _ => none }
+
+/-- The shape of an assembled primitive. -/
+def shapeOf (corners : List Corner) (vp : Viewport) (l : Latitude) (unclippedDepth : Bool) : Option Shape := match corners with
+  | [c] => point c vp l unclippedDepth
+  | [a, b] => line a b vp unclippedDepth
+  | _ => triangle corners vp l unclippedDepth
+
+/-! ## The pixels of a primitive -/
+
+/-- “Rasterization produces a list of RasterizationPoints”: the part of a primitive that is in a pixel, with what is known of each sample. -/
+structure Covered where
+  pixel : Int × Int
+  /-- “coverageMask: refers to multisample coverage mask”. -/
+  samples : List Decision
+deriving Repr, Inhabited
+
+/-- Whether a pixel has a part of the primitive. -/
+def Covered.isCovered (c : Covered) : Decision := { holds := c.samples.any (·.holds), isSure := c.samples.any (fun d => d.holds && d.isSure) || c.samples.all (·.isSure) }
+
+/-- The part of a primitive in a pixel. -/
+def coverOf (s : Shape) (samples : Nat) (pixel : Int × Int) : Covered :=
+  { pixel, samples := (samplePositions samples).map fun (x, y) => s.covers pixel ((pixel.1 : Dyadic) + x) ((pixel.2 : Dyadic) + y) }
+
+/-- `rasterize`: the pixels that a primitive can have a part of, of those from the first to behind the last one that can be drawn to: “Remove all the points rp from rasterizationPoints that have rp.destination.position outside
+of state.[[scissorRect]].” -/
+def rasterize (s : Shape) (samples : Nat) (first last : Int × Int) : List Covered :=
+  let ((x, y), (x', y')) := s.box
+  let numbers (a b : Int) : List Int := (List.range (b - a).toNat).map fun i => a + Int.ofNat i
+  (numbers (max y first.2) (min y' last.2)).flatMap fun j => (numbers (max x first.1) (min x' last.1)).filterMap fun i =>
+    let c := coverOf s samples (i, j)
+    if c.samples.any (·.isPossible) then some c else none
+
+end Shaders.Render

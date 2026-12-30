@@ -4,7 +4,7 @@ What a GPU computes for WebGL and WebGPU: GLSL ES and WGSL, and the pipelines of
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
-**What is there:** the parser of WGSL with the module that its tree says, its operators and numeric functions with bounds for every result that the standard allows, its types with their layouts, the checks of a whole module with every error that the standard names, running its entry points with buffers, textures and samplers, and its tables as data. **What is not there yet:** GLSL ES, and the pipelines that draw.
+**What is there:** the parser of WGSL with the module that its tree says, its operators and numeric functions with bounds for every result that the standard allows, its types with their layouts, the checks of a whole module with every error that the standard names, running its entry points with buffers, textures and samplers, WebGPU's render pipeline from vertices to blended pixels, and its tables as data. **What is not there yet:** GLSL ES with OpenGL ES's pipeline, and the APIs of WebGPU and WebGL.
 
 ## Use it from Lean
 
@@ -155,6 +155,38 @@ def after : Option (List Nat × List DynamicError) := do
 ```
 
 `invoke` runs single invocations of a vertex shader, or the quads of a fragment shader, and `Outcome.check` says whether what a GPU has left in a buffer can be right.
+
+**`draw` runs a render pipeline** as WebGPU §23.2 says: vertices are fetched and shaded, primitives assembled and clipped, pixels and samples covered, fragments shaded in quads, and depth, stencil, masks and blending decide what is written to the attachments:
+
+```lean
+import Shaders.Render.Draw
+import Shaders.Wgsl.Check.Program
+open Shaders.Wgsl Shaders.Render
+
+-- one triangle over the upper left half of a picture
+def half := "
+@vertex fn corners(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  return array(vec4f(-1, 1, 0, 1), vec4f(-1, -0.99, 0, 1), vec4f(0.99, 1, 0, 1))[i];
+}
+@fragment fn paint() -> @location(0) u32 { return 7; }"
+
+def picture : Option (List Nat) := do
+  let m ← (createModule half).toOption
+  let vertex ← (createStage m.program "corners").toOption
+  let fragment ← (createStage m.program "paint").toOption
+  -- four times four pixels of 32 bits
+  let target : Attachment := { image := .filled (.ofFormat .r32uint) .d2 (4, 4, 1) 1 1 1 0 }
+  let state : RenderState := { viewport := { width := 4, height := 4 }, scissor := ((0, 0), (4, 4)) }
+  let outcome := draw { vertex, fragment := some fragment, targets := [some {}] } state { count := 3 } { colors := [some target] }
+  let color ← outcome.attachments.colors.head?.join
+  let level ← color.image.levels[0]?
+  return level.texels.toList.map color.image.layout.bitsOf
+
+#eval picture
+-- some [7, 7, 7, 0, 7, 7, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0]
+```
+
+Every texel of an attachment has the bounds of what is allowed. Whether a pixel is covered whose middle is on an edge, or near one, is left open by the standard, so both are, and `RenderOutcome.check` says of the pixels of a GPU whether they can be right.
 
 **`Types` says how values lie in memory** (§14.4), which a program has to know that writes the buffers of a shader:
 
