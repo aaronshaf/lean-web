@@ -6,20 +6,62 @@ parsing/1 Shaders.Wgsl.parse, Shaders.Wgsl.treeOf, Shaders.Wgsl.scan, Shaders.Wg
   Parsing Remove comments: • Replace the first comment with a space code
 overload-resolution-section Shaders.Wgsl.resolve, Shaders.Wgsl.Candidate.isPreferred
   Overload resolution for _P_ proceeds as follows, with the goal of finding
+swizzle-view-types/1 Shaders.Wgsl.swizzleRead
+  Procedure: By convention _IndexList_ = « _Idx_<sub>0</sub>,...,
+swizzle-view-types/2 Shaders.Wgsl.swizzleWrite, Shaders.Wgsl.assignTo
+  Procedure: By convention _IndexList_ = « _Idx_<sub>0</sub>,...,
+var-and-value Shaders.Wgsl.checkBinding, Shaders.Wgsl.checkInitializer, Shaders.Wgsl.checkOverride, Shaders.Wgsl.checkVariable, Shaders.Wgsl.checkReach, Shaders.Wgsl.createStage, Shaders.Wgsl.privatesOf
+  Each kind of value or variable declaration may place additional
+swizzle-assignment-section/1 Shaders.Wgsl.assignTo, Shaders.Wgsl.run
+  Perform the following steps. Evaluate _e_, yielding vector _update_. Read
+compound-assignment-sec/1 Shaders.Wgsl.run, Shaders.Wgsl.readOf, Shaders.Wgsl.assignTo
+  Perform the following steps. Evaluate &_e1_, yielding pointer _p_. Read
+compound-assignment-sec/2 Shaders.Wgsl.run, Shaders.Wgsl.readOf, Shaders.Wgsl.assignTo
+  Perform the following steps. Perform SwizzleViewRead(_p_, _IndexList_),
+returns+1 Shaders.Wgsl.callFunction, Shaders.Wgsl.callOf, Shaders.Wgsl.evalAll
+  In detail, when a function call is executed the following steps occur:
 floating-point-conversion/1 Shaders.Wgsl.toFloat
   Otherwise the conversion proceeds as follows: Set _X'_ to the original
+atomic-rmw Shaders.Wgsl.Shared.atomicOperation, Shaders.Wgsl.Shared.atomic
+  Each function performs the following steps atomically: Load the original
+atomic-compare-exchange-weak Shaders.Wgsl.Shared.atomicOperation, Shaders.Wgsl.Shared.atomic
+  Performs the following steps atomically: Load the original value pointed
+atomic-store-min Shaders.Wgsl.Shared.atomicOperation, Shaders.Wgsl.Shared.atomic
+  Load the original vec2u value _old_ from the memory referenced by
+atomic-store-max Shaders.Wgsl.Shared.atomicOperation, Shaders.Wgsl.Shared.atomic
+  Load the original vec2u value _old_ from the memory referenced by
 intro/prose-1 reader
   WebGPU Shading Language (WGSL) is the shader language for. That is, an
 overview/prose-1 reader
   WebGPU issues a unit of work to the GPU in the form of a GPU command.
+dispatch-command Shaders.Wgsl.dispatch
+  a dispatch command executes a compute pipeline in the context of inputs
 overview/prose-2 reader
   Both kinds of pipelines use shaders written in WGSL.
+shader Shaders.Wgsl.ShaderStage, Shaders.Wgsl.createStage
+  A shader is the portion of a WGSL program that executes a shader stage in
+overview/prose-3 Shaders.Wgsl.ShaderStage.entry
+  An entry point function.
 overview/prose-4 Shaders.Wgsl.reach
   The transitive closure of all called functions, starting with the entry
 overview/prose-5 Shaders.Wgsl.staticVariables
   The set of variables and constants statically accessed by all those
+overview/prose-6 Shaders.Wgsl.ShaderStage.types
+  The set of types used to define or analyze all those functions,
 overview/prose-7 head
   When executing a shader stage, the implementation:
+overview/prose-8 Shaders.Wgsl.declareAll, Shaders.Wgsl.createStage
+  Computes the values of constants declared at module-scope.
+overview/prose-9 Shaders.Wgsl.sharedOf
+  Binds resources to variables in the shader's resource interface, making
+overview/prose-10 Shaders.Wgsl.privatesOf, Shaders.Wgsl.Shared.region
+  Allocates memory for other module-scope variables, and populates that
+overview/prose-11 Shaders.Wgsl.argumentsOf
+  Populates the formal parameters of the entry point, if they exist, with
+overview/prose-12 Shaders.Wgsl.outcomeOf
+  Connects the entry point return value, if one exists, to the shader
+overview/prose-13 Shaders.Wgsl.begin
+  Then it invokes the entry point.
 overview/prose-14 reader
   A WGSL program is organized into:
 overview/prose-15 reader
@@ -76,6 +118,16 @@ overview/prose-39 reader
   WGSL has types describing booleans and numbers (integers and floating
 overview/prose-40 reader
   WGSL has very limited implicit conversions and promotions. It only
+invocations Shaders.Wgsl.Invocation, Shaders.Wgsl.dispatch
+  The work of a shader stage is partitioned into one or more invocations,
+overview/prose-41 Shaders.Wgsl.Shared.region
+  All invocations in the stage share the resources in the shader interface.
+overview/prose-42 Shaders.Wgsl.Shared.region
+  In a compute shader, invocations in the same workgroup share variables in
+overview/prose-43 Shaders.Wgsl.dispatch, Shaders.Wgsl.Private
+  However, the invocations act on different sets of shader stage inputs,
+overview/requirement-2 Shaders.Wgsl.Machine.run
+  Invocations within a shader stage execute concurrently, and may often
 overview/prose-44 reader
   Meet the uniformity requirements of certain primitive operations,
 overview/prose-45 reader
@@ -182,6 +234,10 @@ roundup Shaders.Wgsl.roundUp
   The roundUp function is defined for positive integers _k_ and _n_ as:
 terms-and-notation/prose-30 Shaders.Wgsl.roundUp
   roundUp(_k_, _n_) = ⌈_n_ ÷ _k_⌉ × _k_
+rounddown Shaders.Wgsl.viewOf
+  The roundDown function is defined for positive integers _k_ and _n_ as:
+terms-and-notation/prose-31 Shaders.Wgsl.viewOf
+  roundDown(_k_, _n_) = ⌊_n_ ÷ _k_⌋ × _k_
 transpose Shaders.Wgsl.transposed
   The transpose of an _c_-column _r_-row matrix _A_ is the _r_-column
 terms-and-notation/prose-32 Shaders.Wgsl.transposed
@@ -230,8 +286,26 @@ shader-module-creation Shaders.Wgsl.createModule
   Shader module creation
 shader-lifecycle/prose-2 Shaders.Wgsl.createModule
   This occurs when the WebGPU `createShaderModule()` method is called. The
+pipeline-creation Shaders.Wgsl.createStage
+  Pipeline creation
+shader-lifecycle/prose-3 Shaders.Wgsl.createStage
+  This occurs when the WebGPU `createComputePipeline()` method or the
+shader-lifecycle/prose-4 Shaders.Wgsl.createStage, Shaders.Wgsl.reach
+  Only the code forming the shader of the specified entry point of the
+shader-execution-start Shaders.Wgsl.dispatch, Shaders.Wgsl.invoke
+  Shader execution start
+shader-lifecycle/prose-5 Shaders.Wgsl.dispatch, Shaders.Wgsl.invoke
+  This occurs when a draw or dispatch command is issued to the GPU, begins
+shader-execution-end Shaders.Wgsl.Machine.run, Shaders.Wgsl.outcomeOf
+  Shader execution end
 shader-lifecycle/prose-6 head
   This occurs when all work in the shader completes:
+shader-lifecycle/prose-7 Shaders.Wgsl.Machine.run, Shaders.Wgsl.outcomeOf
+  all its invocations terminate, and
+shader-lifecycle/prose-8 Shaders.Wgsl.Machine.run, Shaders.Wgsl.outcomeOf
+  all accesses to resources complete, and
+shader-lifecycle/prose-9 Shaders.Wgsl.Machine.run, Shaders.Wgsl.outcomeOf
+  outputs, if any, are passed to downstream pipeline stages.
 shader-lifecycle/prose-10 reader
   The events are ordered due to:
 shader-lifecycle/prose-11 reader
@@ -250,14 +324,36 @@ errors/requirement-3 head
   A processing error may occur during three phases in the shader lifecycle:
 shader-creation-error Shaders.Wgsl.ModuleError, Shaders.Wgsl.createModule
   A shader-creation error is an error feasibly detectable at shader module
+pipeline-creation-error Shaders.Wgsl.PipelineError, Shaders.Wgsl.createStage
+  A pipeline-creation error is an error detectable at pipeline creation
+errors/prose-2 Shaders.Wgsl.createModule, Shaders.Wgsl.createStage
+  Each requirement will be checked at the earliest opportunity. That is:
+errors/prose-3 Shaders.Wgsl.createModule, Shaders.Wgsl.createStage
+  A shader-creation error results when failing to meet a requirement
+errors/prose-4 Shaders.Wgsl.createModule, Shaders.Wgsl.createStage
+  A pipeline-creation error results when failing to meet a requirement
 errors/prose-5 reader
   When unclear from context, this specification indicates whether failure
 errors/prose-6 head
   The consequences of an error are as follows:
+errors/prose-7 Shaders.Wgsl.createModule, Shaders.Wgsl.createStage
+  A WGSL module with a shader-creation error or pipeline-creation error
 errors/prose-8 Shaders.Wgsl.ModuleError, Shaders.Wgsl.Rejected
   Detectable errors will trigger a diagnostic.
 errors/prose-9 head
   If a dynamic error occurs:
+errors/prose-10 Shaders.Wgsl.loadFrom, Shaders.Wgsl.storeTo
+  Memory accesses will be restricted to:
+errors/prose-11 Shaders.Wgsl.loadFrom, Shaders.Wgsl.storeTo
+  shader stage inputs,
+errors/prose-12 Shaders.Wgsl.loadFrom, Shaders.Wgsl.storeTo
+  shader stage outputs,
+errors/prose-13 Shaders.Wgsl.loadFrom, Shaders.Wgsl.storeTo
+  any part of a resource bound to a variable in the WGSL module, and
+errors/prose-14 Shaders.Wgsl.loadFrom, Shaders.Wgsl.storeTo
+  other variables declared in the WGSL module.
+errors/requirement-4 Shaders.Wgsl.Outcome.check, Shaders.Wgsl.Outcome.errors
+  Otherwise, the program may not behave as described in the rest of this
 diagnostic Shaders.Wgsl.Uniformity.Diagnostic, Shaders.Wgsl.Rejected
   An implementation can generate diagnostics during shader module creation
 triggered Shaders.Wgsl.Uniformity.Trigger, Shaders.Wgsl.Uniformity.Diagnostic
@@ -1032,6 +1128,8 @@ language-extensions-sec/table-1/cell-26 Shaders.Wgsl.checkAttribute
   Introduces a new depth_mode built-in parameter for the frag-depth builtin
 language-extensions-sec/table-1/cell-28 Shaders.Wgsl.Env.resolve, Shaders.Wgsl.languageOf
   Enables the use of buffer types and the buffer_view built-in functions.
+language-extensions-sec/table-1/cell-30 Shaders.Wgsl.checkAssign, Shaders.Wgsl.assignTo, Shaders.Wgsl.swizzleWrite, Shaders.Wgsl.checkDot
+  Supports swizzle view types. This enables swizzle assignments: a single
 language-extensions-sec/table-1/cell-32 Shaders.Wgsl.atomicFunctions, Shaders.Wgsl.Asked.ask; data atomic-types
   Supports the atomicStoreMin and atomicStoreMax built-in functions on
 global-diagnostic-filter Shaders.Wgsl.checkDirectives
@@ -1164,6 +1262,8 @@ type-checking-section/prose-1 head
   The particular value produced by an expression evaluation depends on:
 static-context Shaders.Wgsl.Env
   static context: the source text surrounding the expression, and
+dynamic-context Shaders.Wgsl.Private, Shaders.Wgsl.World
+  dynamic context: the state of the invocation evaluating the expression,
 static-type Shaders.Wgsl.Term.type?, Shaders.Wgsl.Typed
   The values that may result from evaluating a particular expression will
 type-assertion Shaders.Wgsl.Fact
@@ -1198,6 +1298,8 @@ type-rule-preconditions Shaders.Wgsl.Rule.premises
   Preconditions, consisting of:
 type-checking-section/prose-7 head
   For expressions:
+type-checking-section/requirement-4 Shaders.Wgsl.Asked.typed, Shaders.Wgsl.conversionRank, Shaders.Wgsl.Specialization.fold, Shaders.Wgsl.known
+  Type assertions for subexpressions, when it has subexpressions. Each may
 type-checking-section/prose-8 Shaders.Wgsl.Premise
   How the expression is used in a statement.
 type-checking-section/prose-9 head
@@ -1268,6 +1370,8 @@ statically-typed-language reader
   WGSL is a statically typed language because type checking a WGSL module
 type-rule-tables Shaders.Wgsl.expressionRules
   The WGSL type rules for expressions are organized into type rule tables,
+semantics-of-an-expression Shaders.Wgsl.eval
+  The semantics of an expression is the effect of evaluating that
 conversion-rank/prose-1 head
   When a type assertion _e_:_T_ is used as a type rule precondition, it is
 conversion-rank/prose-2 Shaders.Wgsl.Asked.typed, Shaders.Wgsl.conversionRank
@@ -1280,6 +1384,10 @@ feasible-automatic-conversion Shaders.Wgsl.conversionRank, Shaders.Wgsl.Value.co
   A feasible automatic conversion converts a value from type Src to type
 conversion-rank/table-1/cell-8 Shaders.Wgsl.Typed.to
   Identity. No conversion performed.
+conversion-rank/table-1/cell-12 Shaders.Wgsl.Typed.to, Shaders.Wgsl.loadFrom
+  Apply the Load Rule to load a value from a memory reference.
+conversion-rank/table-1/cell-16 Shaders.Wgsl.Typed.to, Shaders.Wgsl.swizzleRead
+  Apply the Swizzle View Load Rule to load a vector value from a swizzle
 conversion-rank/table-1/cell-20 Shaders.Wgsl.convertScalar, Shaders.Wgsl.toFloat
   See § 15.7.6 Floating Point Conversion
 conversion-rank/table-1/cell-24 Shaders.Wgsl.convertScalar, Shaders.Wgsl.toFloat
@@ -1496,12 +1604,24 @@ matrix-types/prose-7 data matrix-types
   WGSL also predeclares the following type aliases:
 atomic-type Shaders.Wgsl.Ty.atomic
   An atomic type encapsulates a concrete integer type such that:
+atomic-types/prose-1 Shaders.Wgsl.Shared.atomic
+  atomic objects provide certain guarantees to concurrent observers, and
+atomic-types/prose-2 Shaders.Wgsl.Shared.atomic, Shaders.Wgsl.conversionRank
+  the only valid operations on atomic objects are the atomic builtin
 atomic-types/requirement-1 Shaders.Wgsl.conversionRank, Shaders.Wgsl.isDeclarable
   An expression must not evaluate to an atomic type.
 atomic-types/requirement-2 Shaders.Wgsl.checkVariable
   Atomic types may only be instantiated by variables in the workgroup
+atomic-types/prose-3 Shaders.Wgsl.Shared.region
+  The memory scope of operations on the type is determined by the address
+atomic-modification Shaders.Wgsl.Shared.atomicOperation
+  An atomic modification is any operation on an atomic object which sets
+atomic-types/requirement-3 Shaders.Wgsl.Machine.step, Shaders.Wgsl.Shared.atomic
+  In WGSL, atomic modifications are mutually ordered, for each object. That
 array Shaders.Wgsl.Ty.array, Shaders.Wgsl.Value.array
   An array is an indexable sequence of element values.
+array-types/prose-1 Shaders.Wgsl.Reference.index, Shaders.Wgsl.Value.at
+  The first element in an array is at index 0, and each successive element
 array-types/requirement-1 Shaders.Wgsl.conversionRank, Shaders.Wgsl.isDeclarable
   An expression must not evaluate to a runtime-sized array type.
 array-types/prose-2 head
@@ -1514,6 +1634,10 @@ array-types/prose-3 head
   If _N_ is not greater than zero:
 array-types/prose-4 Shaders.Wgsl.checkCount
   It is a shader-creation error if _N_ is a const-expression.
+array-types/prose-5 Shaders.Wgsl.createStage
+  Otherwise, it is a pipeline-creation error.
+array-types/prose-6 Shaders.Wgsl.runtimeCount
+  The number of elements in a runtime-sized array is determined by the size
 array-types/requirement-4 Shaders.Wgsl.isElement
   An array element type must be one of:
 array-types/prose-7 Shaders.Wgsl.isElement
@@ -1630,6 +1754,8 @@ constructible-types/prose-5 Shaders.Wgsl.Types.traits
   a fixed-size array type, if it has creation-fixed footprint and its
 constructible-types/prose-6 Shaders.Wgsl.Types.traits
   a structure type, if all its members are constructible.
+memory-footprint Shaders.Wgsl.Types.measure, Shaders.Wgsl.sharedOf
+  The memory footprint of a variable is the number of memory locations used
 creation-fixed-footprint Shaders.Wgsl.Types.traits
   A type has a creation-fixed footprint if its concretization has a size
 fixed-footprint Shaders.Wgsl.Types.traits
@@ -1666,6 +1792,8 @@ buffer-types/prose-1 Shaders.Wgsl.Env.resolve
   These types require the buffer_view language feature.
 buffer Shaders.Wgsl.Ty.buffer
   A buffer value denotes memory whose contents can be interpreted as
+buffer-types/prose-2 Shaders.Wgsl.Types.traits, Shaders.Wgsl.viewOf
+  Buffer types are not constructible and can only be accessed after
 buffer-types/requirement-1 Shaders.Wgsl.conversionRank, Shaders.Wgsl.isDeclarable
   An expression must not evaluate to a buffer type.
 buffer-types/requirement-2 Shaders.Wgsl.checkVariable
@@ -1674,14 +1802,20 @@ buffer-types/prose-3 head
   If _N_ is not greater than 0:
 buffer-types/prose-4 Shaders.Wgsl.checkCount
   It is a shader-creation error if _N_ is a const-expression.
+buffer-types/prose-5 Shaders.Wgsl.createStage
+  Otherwise, It is a pipeline-creation error.
 buffer-types/prose-6 head
   If the f16 extension is enabled and _N_ is not evenly divisible by 2:
 buffer-types/prose-7 Shaders.Wgsl.checkCount
   It is a shader-creation error if _N_ is a const-expression.
+buffer-types/prose-8 Shaders.Wgsl.createStage
+  Otherwise, It is a pipeline-creation error.
 buffer-types/prose-9 head
   If the f16 extension is not enabled and _N_ is not evenly divisible by 4:
 buffer-types/prose-10 Shaders.Wgsl.checkCount
   It is a shader-creation error if _N_ is a const-expression.
+buffer-types/prose-11 Shaders.Wgsl.createStage
+  Otherwise, It is a pipeline-creation error.
 buffer-types/prose-12 head
   Two buffer types are the same if and only if any of the following
 buffer-types/prose-13 Shaders.Wgsl.checkCount, Shaders.Wgsl.Slot
@@ -1700,6 +1834,14 @@ predeclared-enumerants/requirement-1 Shaders.Wgsl.enumerants
   The following table lists the enumeration types in WGSL, their
 memory-views/prose-1 reader
   In addition to calculating with plain values, a WGSL program will also
+memory-view Shaders.Wgsl.Reference
+  A memory view comprises:
+memory-views/prose-2 Shaders.Wgsl.Reference
+  a set of memory locations in a particular address space,
+memory-views/prose-3 Shaders.Wgsl.Reference
+  a memory model reference,
+store-type Shaders.Wgsl.Ty.store?
+  an interpretation of the contents of those locations as a WGSL type,
 memory-views/prose-4 Shaders.Wgsl.Ty.ref
   an access mode.
 memory-views/requirement-1 Shaders.Wgsl.checkVariable
@@ -1748,6 +1890,10 @@ host-shareable-types/prose-8 Shaders.Wgsl.Types.traits
   a buffer type
 ref-ptr-types/prose-1 Shaders.Wgsl.Ty.ref, Shaders.Wgsl.Ty.ptr
   WGSL has two kinds of types for representing memory views: reference
+ref-ptr-types/table-1/cell-6 Shaders.Wgsl.Ty.ref, Shaders.Wgsl.Reference
+  The reference type identified with the set of memory views for memory
+ref-ptr-types/table-1/cell-9 Shaders.Wgsl.Ty.ptr, Shaders.Wgsl.Reference
+  The pointer type identified with the set of memory views for memory
 ref-ptr-types/prose-2 Shaders.Wgsl.Ty.ptr
   Two pointer types are the same if and only if they have the same address
 ref-ptr-types/prose-3 reader
@@ -1768,26 +1914,124 @@ ref-ptr-types/prose-8 Shaders.Wgsl.checkGenerated, Shaders.Wgsl.writtenTypes
   sometimes by access mode, as specified in § 14.3 Address Spaces.
 ref-ptr-types/requirement-3 Shaders.Wgsl.checkWritten
   If a pointer type appears in the program source, it must also be valid to
+ref-ptr-types/prose-9 Shaders.Wgsl.Reference
+  Reference types and pointer types are both sets of memory views: a
+ref-ptr-types/prose-10 Shaders.Wgsl.Reference
+  Each pointer value _p_ of type ptr<_AS_,_T_,_AM_> corresponds to a unique
 swizzle-view-types/prose-1 reader
   Swizzle views can be used to access a subset of the components of a
 swizzle-view-types/prose-2 Shaders.Wgsl.expressionRules
   Swizzle views are enabled by the swizzle_assignment language extension.
+swizzle-view Shaders.Wgsl.Ty.swizzle, Shaders.Wgsl.Reference.indices
+  A swizzle view is a pair (_p_,_IndexList_) where:
+swizzle-view-types/prose-3 Shaders.Wgsl.Ty.swizzle, Shaders.Wgsl.Reference.indices, Shaders.Wgsl.swizzleIndices
+  _p_ is a pointer to a vector of type vec_N_<_S_>, with read_write access
+swizzle-view-types/prose-4 Shaders.Wgsl.Ty.swizzle, Shaders.Wgsl.Reference.indices, Shaders.Wgsl.swizzleIndices
+  _IndexList_ = « _Idx_<sub>0</sub>,..., _Idx_<sub>_K_−1</sub> », a
+swizzle-view-types/prose-5 Shaders.Wgsl.Ty.swizzle, Shaders.Wgsl.Reference.indices, Shaders.Wgsl.swizzleIndices
+  Each _Idx_<sub>_i_</sub> is in [0,_N_−1].
+swizzle-view-types/prose-6 Shaders.Wgsl.Ty.swizzle, Shaders.Wgsl.Reference.indices, Shaders.Wgsl.swizzleIndices
+  vec_K_<_S_> is a valid vector type. That is, _K_ is in {2,3,4}.
+swizzle-view-read Shaders.Wgsl.swizzleRead
+  Algorithm: SwizzleViewRead
+swizzle-view-types/prose-7 Shaders.Wgsl.swizzleRead
+  Yield a vector formed by selecting and optionally permuting the
+swizzle-view-types/prose-8 Shaders.Wgsl.swizzleRead
+  Input: Swizzle view (_p_, _IndexList_) of type swizzle<_AS_,_S_,_N_,_K_>
+swizzle-view-types/prose-9 Shaders.Wgsl.swizzleRead
+  Output: Vector value _v_ of type vec_K_<_S_>, the result of reading (_p_,
+swizzle-view-write Shaders.Wgsl.swizzleWrite
+  Algorithm: SwizzleViewWrite
+swizzle-view-types/prose-10 Shaders.Wgsl.swizzleWrite, Shaders.Wgsl.assignTo
+  Write components of an _update_ vector into specified components of the
+swizzle-view-types/prose-11 Shaders.Wgsl.swizzleWrite, Shaders.Wgsl.assignTo
+  Input:
+swizzle-view-types/prose-12 Shaders.Wgsl.swizzleWrite, Shaders.Wgsl.assignTo
+  Swizzle view (_p_, _IndexList_) of type swizzle<_AS_,_S_,_N_,_K_>
+swizzle-view-types/prose-13 Shaders.Wgsl.swizzleWrite, Shaders.Wgsl.assignTo
+  Vector _oldContents_ of type vec_N_<_S_>
+swizzle-view-types/prose-14 Shaders.Wgsl.swizzleWrite, Shaders.Wgsl.assignTo
+  _oldContents_ is intended to be the vector stored in the memory
+swizzle-view-types/prose-15 Shaders.Wgsl.swizzleWrite, Shaders.Wgsl.assignTo
+  Vector _update_ of type vec_K_<_S_>
 swizzle-view-types/requirement-1 Shaders.Wgsl.checkAssign, Shaders.Wgsl.Term.hasDistinctParts
   All indices in _IndexList_ must be distinct from each other. This
+swizzle-view-types/prose-16 Shaders.Wgsl.swizzleWrite
+  Variables:
+swizzle-view-types/prose-17 Shaders.Wgsl.swizzleWrite
+  _newValue_ of type vec_N_<_S_>
 swizzle-view-types/prose-18 head
   Swizzle views have swizzle view types:
+swizzle-view-types/table-1/cell-6 Shaders.Wgsl.Ty.swizzle, Shaders.Wgsl.Reference.indices
+  The swizzle view type identified with the set of swizzle views (p,
 swizzle-view-types/prose-19 head
   A swizzle view is formed by:
+swizzle-view-types/prose-20 Shaders.Wgsl.checkDot, Shaders.Wgsl.eval
+  Applying a multi-letter swizzle name to a reference or pointer value with
+swizzle-view-types/prose-21 Shaders.Wgsl.checkDot, Shaders.Wgsl.eval
+  Applying a multi-letter swizzle name to a swizzle view.
 swizzle-view-types/prose-22 Shaders.Wgsl.Term.swizzle
   By these rules, the _IndexList_ part of a swizzle view is fully
 swizzle-view-types/prose-23 reader
   See § 8.6 Swizzle View Expression for details.
 swizzle-view-types/requirement-2 Shaders.Wgsl.Uniformity.isFull, Shaders.Wgsl.Uniformity.byTarget
   For the purposes of uniformity analysis, a swizzle view write may only
+swizzle-view-types/prose-24 Shaders.Wgsl.assignTo, Shaders.Wgsl.Shared.trace
+  However, writing all components of the underlying vector is significant
+valid-invalid-memory-references/prose-1 Shaders.Wgsl.Reference.isValid
+  A reference value is either valid or invalid.
+valid-reference Shaders.Wgsl.Reference.isValid, Shaders.Wgsl.eval
+  References are formed as described in detail in § 6.5.9 Forming
+valid-invalid-memory-references/prose-2 Shaders.Wgsl.eval, Shaders.Wgsl.Reference.index, Shaders.Wgsl.Reference.part
+  naming a variable, or
+valid-invalid-memory-references/prose-3 Shaders.Wgsl.eval, Shaders.Wgsl.Reference.index, Shaders.Wgsl.Reference.part
+  applying the indirection (unary `*`) operation to a valid pointer, or
+valid-invalid-memory-references/prose-4 Shaders.Wgsl.eval, Shaders.Wgsl.Reference.index, Shaders.Wgsl.Reference.part
+  a named component expression where the base is a valid memory view, or
+valid-invalid-memory-references/prose-5 Shaders.Wgsl.eval, Shaders.Wgsl.Reference.index, Shaders.Wgsl.Reference.part
+  an indexing expression where the base is a valid memory view, and using
+invalid-memory-reference Shaders.Wgsl.Reference.isValid, Shaders.Wgsl.eval
+  Generally, an invalid memory reference is formed by:
+valid-invalid-memory-references/prose-6 Shaders.Wgsl.eval, Shaders.Wgsl.Reference.index, Shaders.Wgsl.Reference.part
+  applying the indirection operator to an invalid pointer, or
+valid-invalid-memory-references/prose-7 Shaders.Wgsl.eval, Shaders.Wgsl.Reference.index, Shaders.Wgsl.Reference.part
+  a named component expression where the base is an invalid memory
+valid-invalid-memory-references/prose-8 Shaders.Wgsl.eval, Shaders.Wgsl.Reference.index, Shaders.Wgsl.Reference.part
+  an indexing expression where the base is a memory view, and either:
+valid-invalid-memory-references/prose-9 Shaders.Wgsl.eval, Shaders.Wgsl.Reference.index, Shaders.Wgsl.Reference.part
+  the base is an invalid memory reference, or
+valid-invalid-memory-references/prose-10 Shaders.Wgsl.eval, Shaders.Wgsl.Reference.index, Shaders.Wgsl.Reference.part
+  the index is out-of-bounds.
+invalid-pointer Shaders.Wgsl.Reference.isValid, Shaders.Wgsl.eval
+  An invalid pointer is formed by:
+valid-invalid-memory-references/prose-11 Shaders.Wgsl.eval
+  applying the address-of operator (unary `&`) to an invalid memory
+valid-invalid-memory-references/prose-12 Shaders.Wgsl.viewOf
+  calling a bufferView or bufferArrayView built-in function when the memory
+valid-pointer Shaders.Wgsl.Reference.isValid
+  A valid pointer is a pointer that corresponds to a valid reference.
+valid-swizzle-view Shaders.Wgsl.Reference.isValid
+  A valid swizzle view is a swizzle view whose pointer value is valid. An
+invalid-swizzle-view Shaders.Wgsl.Reference.isValid
+  A valid swizzle view is a swizzle view whose pointer value is valid. An
+originating-variable Shaders.Wgsl.Reference.base
+  The originating variable for a reference value _R_ is defined as follows:
+originating-variable-section/prose-1 Shaders.Wgsl.Reference.base, Shaders.Wgsl.eval
+  It is the variable, when _R_ is a variable.
+originating-variable-section/prose-2 Shaders.Wgsl.Reference.base, Shaders.Wgsl.eval
+  It is the originating variable of the pointer value _P_, when _R_ is the
+originating-variable-section/prose-3 Shaders.Wgsl.Reference.base, Shaders.Wgsl.eval
+  It is the originating variable of the base, when _R_ is a named component
+originating-variable-section/prose-4 Shaders.Wgsl.Reference.base, Shaders.Wgsl.eval
+  The originating variable of a pointer value is defined as the originating
+originating-variable-section/prose-5 Shaders.Wgsl.Reference.base, Shaders.Wgsl.eval
+  The originating variable of a swizzle view is defined as the originating
 originating-variable-section/prose-6 reader
   A valid reference always corresponds to a non-empty memory view for some
 originating-variable-section/prose-7 reader
   A valid swizzle view always corresponds to the memory locations of a
+out-of-bounds-access Shaders.Wgsl.loadFrom, Shaders.Wgsl.storeTo
+  An operation that accesses an invalid memory reference or an invalid
 out-of-bounds-access-sec/prose-1 reader
   An out-of-bounds access is a program defect, because if it were performed
 out-of-bounds-access-sec/prose-2 reader
@@ -1796,20 +2040,60 @@ out-of-bounds-access-sec/prose-3 reader
   interpret the contents of those locations as the wrong store type, or
 out-of-bounds-access-sec/prose-4 reader
   cause an unintended data race.
+out-of-bounds-access-sec/prose-5 Shaders.Wgsl.DynamicError.outOfBounds, Shaders.Wgsl.loadFrom, Shaders.Wgsl.storeTo; choice
+  For this reason, an implementation will not perform the access as
 ref-ptr-use-cases/prose-1 head
   References and pointers are distinguished by how they are used:
 ref-ptr-use-cases/prose-2 Shaders.Wgsl.checkName, Shaders.Wgsl.checkVariable
   The type of a variable is a reference type.
+ref-ptr-use-cases/prose-3 Shaders.Wgsl.checkUnary, Shaders.Wgsl.eval
+  The address-of operation (unary `&`) converts a reference value to its
+ref-ptr-use-cases/prose-4 Shaders.Wgsl.checkUnary, Shaders.Wgsl.eval
+  The indirection operation (unary `*`) converts a pointer value to its
 ref-ptr-use-cases/prose-5 Shaders.Wgsl.isDeclarable
   A let-declaration can be of pointer type, but not of reference type.
 ref-ptr-use-cases/prose-6 Shaders.Wgsl.isParameterType
   A formal parameter can be of pointer type, but not of reference type.
+ref-ptr-use-cases/prose-7 Shaders.Wgsl.assignTo
+  A simple assignment statement performs a write access to update the
 ref-ptr-use-cases/requirement-1 Shaders.Wgsl.chooseAssignment, Shaders.Wgsl.checkAssign
   The left-hand side of the simple assignment statement must be of
 ref-ptr-use-cases/requirement-2 Shaders.Wgsl.chooseAssignment, Shaders.Wgsl.checkAssign
   The right-hand side of the simple assignment statement must evaluate to
 ref-ptr-use-cases/prose-8 Shaders.Wgsl.checkDot
   A swizzle view can be formed by applying a multi-letter swizzle name to a
+ref-ptr-use-cases/prose-9 Shaders.Wgsl.assignTo
+  A swizzle assignment statement updates two or more components of a vector
+ref-ptr-use-cases/prose-10 Shaders.Wgsl.checkDot, Shaders.Wgsl.eval
+  A swizzle view is created from a pointer or reference, as above, or from
+load-rule Shaders.Wgsl.Typed.to, Shaders.Wgsl.loadFrom
+  The Load Rule: Inside a function, a reference is automatically
+ref-ptr-use-cases/prose-11 Shaders.Wgsl.Typed.to, Shaders.Wgsl.loadFrom
+  In a function, when a reference expression _r_ with store type _T_ is
+ref-ptr-use-cases/prose-12 Shaders.Wgsl.Typed.to, Shaders.Wgsl.loadFrom
+  _r_ has an access mode of read or read_write, and
+ref-ptr-use-cases/prose-13 Shaders.Wgsl.Typed.to, Shaders.Wgsl.loadFrom
+  The only potentially matching type rules require _r_ to have a value of
+ref-ptr-use-cases/prose-14 Shaders.Wgsl.Typed.to, Shaders.Wgsl.loadFrom
+  Then that type rule requirement is considered to have been met, and
+ref-ptr-use-cases/prose-15 Shaders.Wgsl.Typed.to, Shaders.Wgsl.loadFrom
+  The result of evaluating _r_ in that context is the value (of type _T_)
+swizzle-view-load-rule Shaders.Wgsl.Typed.to, Shaders.Wgsl.swizzleRead
+  Similarly there is a Swizzle View Load Rule: Inside a function, a swizzle
+ref-ptr-use-cases/prose-16 Shaders.Wgsl.Typed.to, Shaders.Wgsl.swizzleRead, Shaders.Wgsl.eval
+  In a function, when a swizzle view _sv_ is used in a statement or an
+ref-ptr-use-cases/prose-17 Shaders.Wgsl.Typed.to, Shaders.Wgsl.swizzleRead, Shaders.Wgsl.eval
+  _sv_ is (_p_, _IndexList_) and of type swizzle<_AS_,_S_,_N_,_K_>, and
+ref-ptr-use-cases/prose-18 Shaders.Wgsl.Typed.to, Shaders.Wgsl.swizzleRead, Shaders.Wgsl.eval
+  The only potentially matching type rules require _sv_ to have a value of
+ref-ptr-use-cases/prose-19 Shaders.Wgsl.Typed.to, Shaders.Wgsl.swizzleRead, Shaders.Wgsl.eval
+  Then that type rule requirement is considered to have been met, and
+ref-ptr-use-cases/prose-20 Shaders.Wgsl.Typed.to, Shaders.Wgsl.swizzleRead, Shaders.Wgsl.eval
+  The result of evaluating _sv_ in that context is the result of performing
+ref-ptr-use-cases/prose-21 Shaders.Wgsl.Typed.to, Shaders.Wgsl.swizzleRead, Shaders.Wgsl.eval
+  The result value has type vec_K_<_S_>.
+ref-ptr-use-cases/prose-22 Shaders.Wgsl.Typed.to, Shaders.Wgsl.swizzleRead, Shaders.Wgsl.eval
+  This operation performs one read access of the whole vector referenced by
 ref-ptr-use-cases/prose-23 reader
   Defining references in this way enables simple idiomatic use of
 ref-ptr-use-cases/prose-24 reader
@@ -1822,30 +2106,100 @@ ref-ptr-use-cases/requirement-3 Shaders.Wgsl.fitsParameters
   The call to such a function must supply a pointer value for that operand.
 forming-references-and-pointers/prose-1 head
   A reference value is formed in one of the following ways:
+forming-references-and-pointers/prose-2 Shaders.Wgsl.checkName, Shaders.Wgsl.eval
+  The identifier resolving to an in-scope variable v denotes the reference
+forming-references-and-pointers/prose-3 Shaders.Wgsl.checkUnary, Shaders.Wgsl.eval
+  Use the indirection (unary `*`) operation on a pointer.
 forming-references-and-pointers/prose-4 head
   Use a named component expression on a memory view to a composite, or on a
+forming-references-and-pointers/prose-5 Shaders.Wgsl.checkDot, Shaders.Wgsl.Reference.index
+  Given either a memory view with a vector store type, or given a swizzle
+forming-references-and-pointers/prose-6 Shaders.Wgsl.checkDot, Shaders.Wgsl.Reference.member
+  Given a memory view with a structure store type, appending a member
 forming-references-and-pointers/prose-7 head
   Use an indexing expression on a memory view to a composite, or on a
+forming-references-and-pointers/prose-8 Shaders.Wgsl.checkIndex, Shaders.Wgsl.Reference.index
+  Given a memory view with a vector store type, appending an array index
+forming-references-and-pointers/prose-9 Shaders.Wgsl.checkIndex, Shaders.Wgsl.Reference.index
+  Given a swizzle view, appending an array index access phrase results in a
+forming-references-and-pointers/prose-10 Shaders.Wgsl.checkIndex, Shaders.Wgsl.Reference.index
+  Given a memory view with a matrix store type, appending an array index
+forming-references-and-pointers/prose-11 Shaders.Wgsl.checkIndex, Shaders.Wgsl.Reference.index
+  Given a memory view with an array store type, appending an array index
 forming-references-and-pointers/prose-12 Shaders.Wgsl.expressionRules
   In all cases, the access mode of the result is the same as the access
 forming-references-and-pointers/prose-13 head
   A pointer value is formed in one of the following ways:
+forming-references-and-pointers/prose-14 Shaders.Wgsl.checkUnary, Shaders.Wgsl.eval
+  Use the address-of (unary `&`) operator on a reference.
+forming-references-and-pointers/prose-15 Shaders.Wgsl.checkUnary, Shaders.Wgsl.eval
+  The result is a valid pointer if and only if the original reference is
+forming-references-and-pointers/prose-16 Shaders.Wgsl.checkUnary, Shaders.Wgsl.eval
+  The originating variable of a valid result is defined as the originating
+forming-references-and-pointers/prose-17 Shaders.Wgsl.callFunction
+  If a function formal parameter has pointer type, then when the function
+forming-references-and-pointers/prose-18 Shaders.Wgsl.callFunction
+  The value denoted by the formal parameter (at runtime) is a valid pointer
+forming-references-and-pointers/prose-19 Shaders.Wgsl.callFunction
+  The originating variable of a valid pointer formal parameter (at runtime)
+forming-references-and-pointers/prose-20 Shaders.Wgsl.viewOf
+  The result of a bufferView or bufferArrayView built-in function call.
 forming-references-and-pointers/prose-21 data bufferview-builtin, bufferarrayview-builtin
   In all cases, the access mode of the result is the same as the access
+texel Shaders.Wgsl.Texel
+  A texel is a scalar or vector used as the smallest independently
+texture Shaders.Wgsl.Image, Shaders.Wgsl.TextureCall.read, Shaders.Wgsl.TextureCall.store
+  A texture is a collection of texels supporting special operations useful
 texture-sampler-types/prose-1 text webgpu#gputexture
   A WGSL texture corresponds to a WebGPU `GPUTexture`.
 texture-sampler-types/prose-2 head
   A texture has the following features:
 texture-sampler-types/prose-3 head
   texel format
+texture-sampler-types/prose-4 Shaders.Wgsl.Image, Shaders.Wgsl.TexelFormatLayout
+  The data representation of each texel. See § 6.6.1 Texel Formats.
+texture-dimensionality Shaders.Wgsl.Image
+  dimensionality
+texture-sampler-types/prose-5 Shaders.Wgsl.Image, Shaders.Wgsl.Sampling.throughFaces, Shaders.Wgsl.Sampling.selectOnCube, Shaders.Wgsl.TextureCall.dimensions
+  The number of dimensions in the grid coordinates, and how the coordinates
 texture-sampler-types/prose-6 text webgpu#enumdef-gputextureviewdimension
   See `GPUTextureViewDimension`.
+texture-size Shaders.Wgsl.Level
+  size
+texture-mip-level-count Shaders.Wgsl.Image
+  mip level count
+mip-level Shaders.Wgsl.Image, Shaders.Wgsl.Level, Shaders.Wgsl.Image.sizeAt, Shaders.Wgsl.Sampling.levels, Shaders.Wgsl.Sampling.run
+  The mip level count is at least 1 for sampled textures and depth
+texture-arrayed Shaders.Wgsl.Image
+  arrayed
+texture-sampler-types/prose-8 Shaders.Wgsl.Image
+  Whether the texture is arrayed.
+texture-sampler-types/prose-9 Shaders.Wgsl.Image, Shaders.Wgsl.Image.place?
+  A non-arrayed texture is a grid of texels.
+texture-array-size Shaders.Wgsl.Image.arraySize
+  array size
+texture-sampler-types/prose-11 Shaders.Wgsl.Image, Shaders.Wgsl.Image.arraySize
+  The number of homogeneous grids, if the texture is arrayed.
+texture-sample-count Shaders.Wgsl.Image
+  sample count
+logical-texel-address Shaders.Wgsl.Address
+  Each texel in a texture is associated with a unique logical texel
+texture-sampler-types/prose-13 Shaders.Wgsl.Address, Shaders.Wgsl.Image.place?, Shaders.Wgsl.Image.level?
+  A mip level in [0, mip level count).
+texture-sampler-types/prose-14 Shaders.Wgsl.Address, Shaders.Wgsl.Image.place?, Shaders.Wgsl.Image.level?
+  A number of components, controlled by the dimensionality, with each
+texture-sampler-types/prose-15 Shaders.Wgsl.Address, Shaders.Wgsl.Image.place?, Shaders.Wgsl.Image.level?
+  An array index in [0, array size), if the texture is arrayed. Note that
+texture-sampler-types/prose-16 Shaders.Wgsl.Address, Shaders.Wgsl.Image.place?, Shaders.Wgsl.Image.level?
+  A sample index in [0, sample count), if the texture is multisampled.
 texture-sampler-types/prose-17 reader
   A texture's physical organization is typically optimized for rendering
 texture-sampler-types/prose-18 reader
   As a consequence, a shader does not have direct access to the texel
 texture-sampler-types/prose-19 head
   Within the shader:
+texture-sampler-types/prose-20 Shaders.Wgsl.checkSpace, Shaders.Wgsl.eval
+  Declare a module-scope variable where the store type is one of the
 texture-sampler-types/prose-21 Shaders.Wgsl.checkBuiltin
   Inside a function, call one of the texture builtin functions, and provide
 texture-sampler-types/prose-22 Shaders.Wgsl.functionCandidates
@@ -1866,42 +2220,110 @@ texture-sampler-types/prose-29 text webgpu#gpusampler
   A WGSL sampler maps to a WebGPU `GPUSampler`.
 texture-sampler-types/prose-31 head
   addressing mode
+texture-sampler-types/prose-32 Shaders.Wgsl.AddressMode, Shaders.Wgsl.AddressMode.wrap, Shaders.Wgsl.SamplerState; text webgpu#enumdef-gpuaddressmode
+  Controls how texture boundaries and out-of-bounds coordinates are
 texture-sampler-types/prose-33 head
   filter mode
+texture-sampler-types/prose-34 Shaders.Wgsl.FilterMode, Shaders.Wgsl.SamplerState, Shaders.Wgsl.Sampling.rowOf; text webgpu#enumdef-gpufiltermode
+  Controls which texels are accessed to produce the final result. Filtering
 texture-sampler-types/prose-35 head
   LOD clamp
 texture-sampler-types/prose-37 head
   comparison
+texture-sampler-types/prose-38 Shaders.Wgsl.CompareFunction, Shaders.Wgsl.CompareFunction.test; text webgpu#enumdef-gpucomparefunction
+  Controls the type of comparison done for comparison sampler. See WebGPU
 texture-sampler-types/prose-39 head
   max anisotropy
+texture-sampler-types/prose-41 Shaders.Wgsl.Types.traits, Shaders.Wgsl.Handle, Shaders.Wgsl.SamplerState
+  Samplers cannot be created in WGSL modules and their state (e.g. the
 texel-formats/prose-1 Shaders.Wgsl.Texture.storage
   In WGSL, certain texture types are parameterized by texel format.
+texel-format Shaders.Wgsl.TexelFormatLayout
+  A texel format is characterized by:
+channels Shaders.Wgsl.TexelFormatLayout
+  channels
+texel-formats/prose-2 Shaders.Wgsl.TexelFormatLayout
+  Each channel contains a scalar. A texel format has up to four channels:
 channel-format Shaders.Wgsl.ChannelLayout
   channel format
 texel-formats/prose-3 Shaders.Wgsl.ChannelLayout
   The number of bits in the channel, and how those bits are interpreted.
+channel-formats data; Shaders.Wgsl.ChannelLayout.of?, Shaders.Wgsl.ChannelLayout.load, Shaders.Wgsl.ChannelLayout.store, Shaders.Wgsl.enumerants
+  Only certain texel formats are used in WGSL source code. The channel
+channel-transfer-function Shaders.Wgsl.ChannelLayout.load; data
+  Only certain texel formats are used in WGSL source code. The channel
+inverse-channel-transfer-function Shaders.Wgsl.ChannelLayout.store; data
+  Only certain texel formats are used in WGSL source code. The channel
+storage-texel-formats data; Shaders.Wgsl.TexelFormatLayout.ofFormat
+  The texel formats listed in the Texel Formats for Storage Textures table
 texel-formats/prose-5 head
   When the texel format does not have all four channels, then:
+texel-formats/prose-6 Shaders.Wgsl.TexelFormatLayout.read
+  When reading the texel, the channel transfer function is applied
+texel-formats/prose-7 Shaders.Wgsl.TexelFormatLayout.read
+  If the texel format has no green channel, then the second component of
+texel-formats/prose-8 Shaders.Wgsl.TexelFormatLayout.read
+  If the texel format has no blue channel, then the third component of the
+texel-formats/prose-9 Shaders.Wgsl.TexelFormatLayout.read
+  If the texel format has no alpha channel, then the fourth component of
+texel-formats/prose-11 Shaders.Wgsl.TexelFormatLayout.read; data
+  The last column in the table below uses the format-specific channel
 texel-formats/prose-12 Shaders.Wgsl.enumerants, Shaders.Wgsl.predeclared
   WGSL predeclares an enumerant for each of the texel formats in the table.
+type-sampled-texture Shaders.Wgsl.Texture, Shaders.Wgsl.checkBuiltin, Shaders.Wgsl.TextureCall.read
+  A sampled texture is capable of being accessed in conjunction with a
+sampled-texture-type/prose-1 Shaders.Wgsl.Image, Shaders.Wgsl.LayoutEntry.isFor, Shaders.Wgsl.checkLayout
+  The texel format is the `format` attribute of the `GPUTexture` bound to
 sampled-type Shaders.Wgsl.checkGenerated, Shaders.Wgsl.typeOf; data sampled-texture-type
   The texture is parameterized by a sampled type and must be `f32`, `i32`,
 sampled-texture-type/prose-2 data
   T is the sampled type.
+sampled-texture-type/prose-3 Shaders.Wgsl.TexelFormatLayout.read
+  The parameterized type for the images is the type after conversion from
+type-multisampled-texture Shaders.Wgsl.Texture, Shaders.Wgsl.Image, Shaders.Wgsl.Address, Shaders.Wgsl.Image.place?
+  A multisampled texture has a sample count of 1 or more. Despite the name,
+multisampled-texture-type/prose-1 Shaders.Wgsl.Image, Shaders.Wgsl.LayoutEntry.isFor, Shaders.Wgsl.checkLayout
+  The texel format is the `format` attribute of the `GPUTexture` bound to
 multisampled-texture-type/requirement-1 Shaders.Wgsl.checkGenerated, Shaders.Wgsl.typeOf; data multisampled-texture-type
   `texture_multisampled_2d` is parameterized by a sampled type and must be
 multisampled-texture-type/prose-2 data
   T is the sampled type.
+type-external-texture Shaders.Wgsl.Texture, Shaders.Wgsl.Handle, Shaders.Wgsl.TextureCall.read, Shaders.Wgsl.TextureCall.sampleBaseClampToEdge
+  An External texture is an opaque two-dimensional float-sampled texture
 external-texture-type/prose-1 text webgpu#gpu-external-texture
   See WebGPU § 6.4 GPUExternalTexture.
+type-storage-texture Shaders.Wgsl.Texture, Shaders.Wgsl.Shared.texture
+  A storage texture supports accessing individual texel values without the
+type-write-only-storage-texture Shaders.Wgsl.Shared.texture, Shaders.Wgsl.TextureCall.store, Shaders.Wgsl.TexelFormatLayout.write
+  A write-only storage texture supports writing individual texels, with
+type-read-only-storage-texture Shaders.Wgsl.Shared.texture, Shaders.Wgsl.TextureCall.load, Shaders.Wgsl.TexelFormatLayout.read
+  A read-only storage texture supports reading individual texels, with
+type-read-write-storage-texture Shaders.Wgsl.Shared.texture, Shaders.Wgsl.TextureCall.load, Shaders.Wgsl.TextureCall.store, Shaders.Wgsl.TexelFormatLayout.read, Shaders.Wgsl.TexelFormatLayout.write
+  A read-write storage texture supports reading and writing individual
 texture-storage/requirement-1 Shaders.Wgsl.checkGenerated, Shaders.Wgsl.typeOf; data texture-storage
   A storage texture type must be parameterized by one of the texel formats
+texture-storage/prose-1 Shaders.Wgsl.TexelFormatLayout.write, Shaders.Wgsl.ChannelLayout.store
+  When writing texels to a storage texture the inverse of the conversion
 texture-storage/requirement-2 Shaders.Wgsl.checkGenerated, Shaders.Wgsl.typeOf; data texture-storage
   Format must be an enumerant for one of the texel formats for storage
 texture-storage/requirement-3 Shaders.Wgsl.checkGenerated, Shaders.Wgsl.typeOf; data texture-storage
   Access must be an enumerant for one of the access modes.
+texture-storage/prose-2 Shaders.Wgsl.LayoutEntry.isFor, Shaders.Wgsl.checkLayout, Shaders.Wgsl.createStage; text webgpu#abstract-opdef-validating-shader-binding
+  No shader-creation error occurs due to an invalid combination of Format
+type-depth-texture Shaders.Wgsl.Texture, Shaders.Wgsl.TextureCall.isDepth, Shaders.Wgsl.TextureCall.read
+  A depth texture is capable of being accessed in conjunction with a
 texture-depth/prose-1 text webgpu#dictdef-gputexturebindinglayout
   The texel format of the texture is defined in the
+sampler Shaders.Wgsl.SamplerState, Shaders.Wgsl.Sampling.run
+  A sampler mediates access to a sampled texture or a depth texture, by
+sampler-type/prose-1 Shaders.Wgsl.Sampling.select, Shaders.Wgsl.Sampling.rowOf, Shaders.Wgsl.AddressMode.wrap
+  coordinate transformation.
+sampler-type/prose-2 Shaders.Wgsl.Sampling.Detail.held, Shaders.Wgsl.Sampling.levels, Shaders.Wgsl.TextureCall.biasOf
+  optionally modifying mip-level selection.
+sampler-type/prose-3 Shaders.Wgsl.Sampling.run, Shaders.Wgsl.Sampling.Selection.blend
+  for a sampled texture, optionally filtering retrieved texel values.
+sampler-type/prose-4 Shaders.Wgsl.CompareFunction.test, Shaders.Wgsl.TextureCall.sample
+  for a depth texture, determining the comparison function applied to the
 sampler-types Shaders.Wgsl.Ty.sampler
   A sampler types are:
 sampler-type/prose-5 Shaders.Wgsl.Ty.sampler
@@ -1998,10 +2420,24 @@ value-decls/prose-2 head
   WGSL provides multiple kinds of value declarations. The value for each
 value-decls/prose-3 Shaders.Wgsl.Object.constant
   const-declarations, at shader-creation time
+value-decls/prose-4 Shaders.Wgsl.createStage
+  override-declarations, at pipeline-creation time
+value-decls/prose-5 Shaders.Wgsl.run, Shaders.Wgsl.Command.bind
+  let-declarations, when they are executed
+value-decls/prose-6 Shaders.Wgsl.callFunction
+  formal parameter declarations, when the associated function call argument
 const-declaration Shaders.Wgsl.checkBinding, Shaders.Wgsl.isDeclarable, Shaders.Wgsl.Object.constant; data var-and-value
   A const-declaration specifies a name for a data value that is fixed at
+override-declaration Shaders.Wgsl.checkOverride, Shaders.Wgsl.createStage
+  An override-declaration specifies a name for a pipeline-overridable
+pipeline-overridable Shaders.Wgsl.checkOverride, Shaders.Wgsl.createStage
+  An override-declaration specifies a name for a pipeline-overridable
+pipeline-overridable-constant-default-value Shaders.Wgsl.checkOverride, Shaders.Wgsl.createStage, Shaders.Wgsl.PipelineError.noValue
+  An initializer expression is optional. If present, it must be an
 pipeline-constant-id Shaders.Wgsl.checkAttribute, Shaders.Wgsl.checkOverride, Shaders.Wgsl.declareAll
   If the declaration has an id attribute applied, the literal operand is
+pipeline-overridable-constant-identifier-string Shaders.Wgsl.createStage
+  The application can specify its own value for an override-declaration at
 let-declaration Shaders.Wgsl.checkBinding, Shaders.Wgsl.isDeclarable, Shaders.Wgsl.Command.bind; data var-and-value
   A let-declaration specifies a name for a value that is fixed each time
 variable Shaders.Wgsl.GlobalVariable, Shaders.Wgsl.Command.declare
@@ -2016,6 +2452,8 @@ var-decls/prose-3 Shaders.Wgsl.checkVariable, Shaders.Wgsl.checkBinding
   Determines the variable's address space, store type, and access mode.
 var-decls/prose-4 Shaders.Wgsl.checkVariable, Shaders.Wgsl.checkBinding
   The store type is the effective-value-type of the variable's declaration.
+var-decls/prose-5 Shaders.Wgsl.privatesOf, Shaders.Wgsl.sharedOf, Shaders.Wgsl.run
+  Ensures the execution environment allocates memory for a value of the
 var-decls/requirement-2 Shaders.Wgsl.checkVariable, Shaders.Wgsl.checkInitializer
   Optionally has an initializer expression if the variable is in the
 var-decls/prose-6 Shaders.Wgsl.checkName
@@ -2044,12 +2482,40 @@ sampler-resource Shaders.Wgsl.checkVariable; data var-and-value
   A sampler resource is a variable whose effective-value-type is a sampler
 var-decls/prose-10 Shaders.Wgsl.checkVariable
   As described in § 13.3.2 Resource Interface, uniform buffers, storage
+lifetime Shaders.Wgsl.Private.locals, Shaders.Wgsl.Private.privates, Shaders.Wgsl.Shared.region
+  The lifetime of a variable is the period during shader execution for
+var-decls/prose-11 Shaders.Wgsl.run, Shaders.Wgsl.callFunction
+  It starts when control enters the variable's declaration.
+var-decls/prose-12 Shaders.Wgsl.run, Shaders.Wgsl.callFunction
+  It ends when the name is no longer in scope of any part of the dynamic
+var-decls/requirement-6 Shaders.Wgsl.sharedOf, Shaders.Wgsl.DynamicError, Shaders.Wgsl.Private
+  Two resource variables may have overlapping memory locations, but it is a
+default-initial-value Shaders.Wgsl.privatesOf, Shaders.Wgsl.run, Shaders.Wgsl.Shared.region
+  When a variable in the private, function, or workgroup address spaces is
 var-decls/prose-13 head
   For variables in the function address space:
+var-decls/prose-14 Shaders.Wgsl.run
+  The zero value of the store type, if the variable declaration did not
+var-decls/prose-15 Shaders.Wgsl.run
+  Otherwise it is the result of evaluating the concretized initializer
 var-decls/prose-16 head
   For variables in the private address space:
+var-decls/prose-17 Shaders.Wgsl.privatesOf
+  The zero value of the store type, if the variable declaration did not
+var-decls/requirement-7 Shaders.Wgsl.privatesOf, Shaders.Wgsl.createStage
+  Otherwise it is the result of evaluating the concretized initializer
 var-decls/prose-18 head
   For variables in the workgroup address space:
+var-decls/prose-19 Shaders.Wgsl.Shared.region, Shaders.Wgsl.Buffer.zero
+  When the store type is constructible, the zero value for the store type.
+var-decls/prose-20 Shaders.Wgsl.Shared.region, Shaders.Wgsl.Buffer.zero
+  If the store type is an atomic type, the zero value is that of the
+var-decls/prose-21 Shaders.Wgsl.Shared.region, Shaders.Wgsl.Buffer.zero
+  If the store type is a buffer type, the zero value is all zero bytes.
+var-decls/prose-22 Shaders.Wgsl.Shared.region, Shaders.Wgsl.Buffer.zero
+  Otherwise, if the store type is not constructible, the zero value is
+var-decls/prose-23 Shaders.Wgsl.sharedOf
+  Variables in other address spaces are resources set by bindings in the
 var-decls/prose-24 reader
   Consider the following snippet of WGSL:
 var-decls/prose-25 reader
@@ -2164,8 +2630,18 @@ override-expr/prose-4 Shaders.Wgsl.checkName, Shaders.Wgsl.checkBuiltin, Shaders
   type aliases, or
 override-expr/prose-5 Shaders.Wgsl.checkName, Shaders.Wgsl.checkBuiltin, Shaders.Wgsl.checkConstructor
   structure names.
+override-expr/prose-6 Shaders.Wgsl.createStage, Shaders.Wgsl.Specialization.fold
+  Override-expressions other than const-expressions are only validated or
+override-expr/prose-7 Shaders.Wgsl.createStage, Shaders.Wgsl.reach
+  _E_ forms part of the shader for the entry point specified by the
 override-expr/prose-8 head
   Any of the following are true:
+override-expr/prose-9 Shaders.Wgsl.Specialization.fold
+  _E_ is top-level expression (after value substitution), or
+override-expr/prose-10 Shaders.Wgsl.Specialization.fold
+  _E_ is a subexpression of an expression _OuterE_, and _OuterE_ will be
+override-expr/prose-11 Shaders.Wgsl.Specialization.fold
+  _E_ is a subexpression of an expression _OuterE_ such that _OuterE_
 override-expr/prose-12 reader
   Example: `override x = 42;` is analyzed as follows:
 override-expr/prose-13 reader
@@ -2192,6 +2668,10 @@ override-expr/prose-23 reader
   The type of the expression is a vector of 3 components of i32
 indeterminate-values/prose-1 reader
   In limited cases, an evaluation of a runtime expression can occur using
+indeterminate-value Shaders.Wgsl.indeterminate, Shaders.Wgsl.Approx.any; choice
+  In such a case, the result of that evaluation is an indeterminate value
+indeterminate-values/requirement-1 Shaders.Wgsl.indeterminate
+  A distinct value may be produced for each unique dynamic context in which
 literal-expressions/table-1/cell-6 Shaders.Wgsl.literalValue
   true boolean value.
 literal-expressions/table-1/cell-9 Shaders.Wgsl.literalValue
@@ -2240,6 +2720,18 @@ composite-value-decomposition-expr/requirement-2 Shaders.Wgsl.checkIndex, Shader
   The index expression must be of integer scalar type.
 composite-value-decomposition-expr/prose-10 data syntax-component_or_swizzle_specifier
   Syntactically, these two forms are embodied by uses of the
+in-bounds-index Shaders.Wgsl.Ty.partCount?, Shaders.Wgsl.checkIndex, Shaders.Wgsl.Reference.index
+  The index value _i_ of an indexing expression is an in-bounds index if 0
+composite-value-decomposition-expr/prose-11 Shaders.Wgsl.Ty.partCount?, Shaders.Wgsl.Reference.index
+  _N_ is the number of components of the vector type, when the base is a
+composite-value-decomposition-expr/prose-12 Shaders.Wgsl.Ty.partCount?, Shaders.Wgsl.Reference.index
+  _N_ is the number of columns of the matrix type, when the base is a
+composite-value-decomposition-expr/prose-13 Shaders.Wgsl.Ty.partCount?, Shaders.Wgsl.Reference.index
+  _N_ is the element count of the fixed-size array type, when the base is a
+composite-value-decomposition-expr/prose-14 Shaders.Wgsl.runtimeCount, Shaders.Wgsl.Reference.index
+  _N_ is NRuntime for the base, when the base is a memory view to a
+out-of-bounds-index Shaders.Wgsl.checkIndex, Shaders.Wgsl.Reference.index
+  The index value is an out-of-bounds index when it is not an in-bounds
 composite-value-decomposition-expr/prose-15 Shaders.Wgsl.checkDot
   Additionally, vector types support a swizzling syntax for creating a new
 vector-access-expr/prose-1 Shaders.Wgsl.checkIndex
@@ -2270,6 +2762,8 @@ vector-single-component/table-1/cell-12 Shaders.Wgsl.Value.at
   Select the third component of e This is a single-letter swizzle.
 vector-single-component/table-1/cell-15 Shaders.Wgsl.Value.at
   Select the fourth component of e This is a single-letter swizzle.
+vector-single-component/table-1/cell-18 Shaders.Wgsl.checkIndex, Shaders.Wgsl.Specialization.fold, Shaders.Wgsl.eval
+  Select the i'^{th} component of vector The first component is at index
 vector-single-component/table-1/cell-21 Shaders.Wgsl.checkIndex
   Select the i'^{th} component of vector The first component is at index
 vector-multi-component/prose-1 Shaders.Wgsl.checkDot, Shaders.Wgsl.expressionRules
@@ -2314,16 +2808,54 @@ component-reference-from-vector-memory-view/prose-3 Shaders.Wgsl.chooseAssignmen
   on the left-hand side of an assignment, to write to that component in
 component-reference-from-vector-memory-view/requirement-1 Shaders.Wgsl.Typed.to, Shaders.Wgsl.expressionRules
   any place where a reference to a vector component can appear. Since the
+component-reference-from-vector-memory-view/requirement-2 Shaders.Wgsl.Shared.store, Shaders.Wgsl.Reference
+  A write access to a component of a vector may access all of the memory
+component-reference-from-vector-memory-view/table-1/cell-6 Shaders.Wgsl.Reference.index, Shaders.Wgsl.eval
+  Compute a reference to the first component of the vector referenced by
+component-reference-from-vector-memory-view/table-1/cell-9 Shaders.Wgsl.Reference.index, Shaders.Wgsl.eval
+  Compute a reference to the second component of the vector referenced by
+component-reference-from-vector-memory-view/table-1/cell-12 Shaders.Wgsl.Reference.index, Shaders.Wgsl.eval
+  Compute a reference to the third component of the vector referenced by
+component-reference-from-vector-memory-view/table-1/cell-15 Shaders.Wgsl.Reference.index, Shaders.Wgsl.eval
+  Compute a reference to the fourth component of the vector referenced by
+component-reference-from-vector-memory-view/table-1/cell-18 Shaders.Wgsl.checkIndex, Shaders.Wgsl.Specialization.fold, Shaders.Wgsl.Reference.index
+  Compute a reference to the i'^{th} component of the vector referenced by
+component-reference-from-vector-memory-view/table-2/cell-6 Shaders.Wgsl.Reference.index, Shaders.Wgsl.eval
+  Let sv be the swizzle view (p, « Idx_{0},...,Idx_{K−1} »). The result
+component-reference-from-vector-memory-view/table-2/cell-9 Shaders.Wgsl.Reference.index, Shaders.Wgsl.eval
+  Let sv be the swizzle view (p, « Idx_{0},...,Idx_{K−1} »). The result
+component-reference-from-vector-memory-view/table-2/cell-12 Shaders.Wgsl.Reference.index, Shaders.Wgsl.eval
+  Let sv be the swizzle view (p, « Idx_{0},...,Idx_{K−1} »). The result
+component-reference-from-vector-memory-view/table-2/cell-15 Shaders.Wgsl.Reference.index, Shaders.Wgsl.eval
+  Let sv be the swizzle view (p, « Idx_{0},...,Idx_{K−1} »). The result
+component-reference-from-vector-memory-view/table-2/cell-18 Shaders.Wgsl.checkIndex, Shaders.Wgsl.Specialization.fold, Shaders.Wgsl.Reference.index
+  Let sv be the swizzle view (p, « Idx_{0},...,Idx_{K−1} »). If i is in
+matrix-access-expr/table-1/cell-6 Shaders.Wgsl.checkIndex, Shaders.Wgsl.Specialization.fold, Shaders.Wgsl.eval
+  The result is the i'^{th} column vector of e. If i is outside the range
 matrix-access-expr/table-1/cell-9 Shaders.Wgsl.checkIndex, Shaders.Wgsl.Value.at
   The result is the i'^{th} column vector of e. It is a shader-creation
+matrix-access-expr/table-2/cell-6 Shaders.Wgsl.checkIndex, Shaders.Wgsl.Specialization.fold, Shaders.Wgsl.Reference.index
+  Compute a reference to the i'^{th} column vector of the matrix referenced
+array-access-expr/table-1/cell-6 Shaders.Wgsl.checkIndex, Shaders.Wgsl.Specialization.fold, Shaders.Wgsl.eval
+  The result is the value of the i'^{th} element of the array value e. If i
 array-access-expr/table-1/cell-9 Shaders.Wgsl.checkIndex, Shaders.Wgsl.Value.at
   The result is the value of the i'^{th} element of the array value e. It
+array-access-expr/table-2/cell-6 Shaders.Wgsl.checkIndex, Shaders.Wgsl.Specialization.fold, Shaders.Wgsl.Reference.index
+  Compute a reference to the i'^{th} element of the array referenced by the
+array-access-expr/table-2/cell-9 Shaders.Wgsl.checkIndex, Shaders.Wgsl.Specialization.fold, Shaders.Wgsl.Reference.index
+  Compute a reference to the i'^{th} element of the runtime-sized array
 struct-access-expr/table-1/cell-6 Shaders.Wgsl.Value.member, Shaders.Wgsl.checkDot
   The result is the value of the member with name M from the structure
+struct-access-expr/table-2/cell-6 Shaders.Wgsl.Reference.member, Shaders.Wgsl.checkDot
+  Given a memory view to a structure, the result is a reference to the
 swizzle-view-expr/prose-1 Shaders.Wgsl.expressionRules
   Swizzle view expressions are enabled by the swizzle_assignment language
 swizzle-view-expr/prose-2 head
   A swizzle view is formed by:
+swizzle-view-expr/prose-3 Shaders.Wgsl.checkDot, Shaders.Wgsl.eval
+  Applying a multi-letter swizzle name to a reference or pointer value with
+swizzle-view-expr/prose-4 Shaders.Wgsl.checkDot, Shaders.Wgsl.eval
+  Applying a multi-letter swizzle name to a swizzle view.
 swizzle-view-expr/prose-5 Shaders.Wgsl.Term.swizzle
   By these rules, the index list part of a swizzle view is fully determined
 swizzle-index-function Shaders.Wgsl.swizzleIndices
@@ -2354,8 +2886,18 @@ swizzle-view-expr/prose-16 Shaders.Wgsl.swizzleIndices
   Each letter in _Z_ is `r`, `g`, `b`, or `a`
 swizzle-view-expr/prose-17 Shaders.Wgsl.swizzleIndices
   Each _Idx_<sub>_i_</sub> equals SI(_L_), where _L_ is the _i_'th letter
+swizzle-view-expr/table-1/cell-6 Shaders.Wgsl.eval, Shaders.Wgsl.checkDot
+  Result is the swizzle view (&r, I). Each index in I must be less than N.
+swizzle-view-expr/table-2/cell-6 Shaders.Wgsl.eval, Shaders.Wgsl.checkDot
+  Result is the swizzle view (p, I) Each index in I must be less than N. If
+swizzle-view-expr/table-3/cell-6 Shaders.Wgsl.eval, Shaders.Wgsl.checkDot
+  Let sv be the swizzle view (p, I_{in}). By definition, the sequence
 logical-expr/table-1/cell-6 Shaders.Wgsl.scalars
   Logical negation. The result is true when e is false and false when e is
+logical-expr/table-2/cell-6 Shaders.Wgsl.checkBinary, Shaders.Wgsl.eval, Shaders.Wgsl.Specialization.fold
+  Short-circuiting "or". Yields true if either e1 or e2 are true; evaluates
+logical-expr/table-2/cell-9 Shaders.Wgsl.checkBinary, Shaders.Wgsl.eval, Shaders.Wgsl.Specialization.fold
+  Short-circuiting "and". Yields true if both e1 and e2 are true; evaluates
 logical-expr/table-2/cell-12 Shaders.Wgsl.boolOperator
   Logical "or". Component-wise when T is a vector. Evaluates both e1 and
 logical-expr/table-2/cell-15 Shaders.Wgsl.boolOperator
@@ -2416,8 +2958,24 @@ bit-expr/table-3/cell-15 Shaders.Wgsl.integerOperator
   Shift right (abstract). Shift e1 right, discarding the least significant
 function-call-expr/requirement-1 Shaders.Wgsl.Called.typed, Shaders.Wgsl.checkCallStatement
   A function call expression executes a function call where the called
+var-identifier-expr/table-1/cell-6 Shaders.Wgsl.checkName, Shaders.Wgsl.eval
+  Result is a reference to the memory for the named variable v.
+formal-parameter-expr/table-1/cell-6 Shaders.Wgsl.callFunction, Shaders.Wgsl.eval
+  Result is the value supplied for the corresponding function call operand
+address-of Shaders.Wgsl.checkUnary, Shaders.Wgsl.eval
+  The address-of operator converts a reference to its corresponding
+address-of-expr/table-1/cell-6 Shaders.Wgsl.checkUnary, Shaders.Wgsl.eval
+  Result is the pointer value corresponding to the same memory view as the
+indirection Shaders.Wgsl.checkUnary, Shaders.Wgsl.eval
+  The indirection operator converts a pointer to its corresponding
+indirection-expr/table-1/cell-6 Shaders.Wgsl.checkUnary, Shaders.Wgsl.eval
+  Result is the reference value corresponding to the same memory view as
 value-identifier-expr/table-1/cell-6 Shaders.Wgsl.checkName
   Result is the value computed for the initializer expression. The
+value-identifier-expr/table-1/cell-9 Shaders.Wgsl.createStage, Shaders.Wgsl.Specialization.fold
+  If pipeline creation specified a value for the constant ID, then the
+value-identifier-expr/table-1/cell-12 Shaders.Wgsl.run, Shaders.Wgsl.eval
+  Result is the value computed for the initializer expression. A
 enum-expr/table-1/cell-6 reader
   See § 6.4.1 Predeclared enumerants
 type-expr/table-1/cell-6 reader
@@ -2468,18 +3026,34 @@ operator-precedence-associativity/prose-14 reader
   Emergent precedence controls the implicit parentheses of an expression,
 operator-precedence-associativity/prose-15 reader
   The following table summarizes operator precedence, associativity, and
+statement Shaders.Wgsl.Command, Shaders.Wgsl.runAll
+  A statement is a program fragment that controls execution. Statements are
 compound-statement Shaders.Wgsl.Command.block, Shaders.Wgsl.checkBlock, Shaders.Wgsl.checkStmts
   A compound statement is a brace-enclosed sequence of zero or more
 compound-statement-section/requirement-1 data syntax-continuing_compound_statement
   The continuing_compound_statement is a special form of compound statement
+statement-assignment Shaders.Wgsl.run, Shaders.Wgsl.assignTo
+  An assignment evaluates an expression, and optionally stores the result
 left-hand-side Shaders.Wgsl.Command.assign
   The text to the left of the operator token is the left-hand side, and the
 right-hand-side Shaders.Wgsl.Command.assign
   The text to the left of the operator token is the left-hand side, and the
+simple-assignment Shaders.Wgsl.checkAssign, Shaders.Wgsl.assignTo
+  An assignment is a simple assignment when the left-hand side is a
+simple-assignment-section/table-1/cell-6 Shaders.Wgsl.run, Shaders.Wgsl.assignTo
+  Evaluates r, then evaluates e, then writes the value computed for e into
 simple-assignment-section/prose-1 reader
   In the simplest case, the left hand side is the name of a variable. See
 swizzle-assignment-section/prose-1 Shaders.Wgsl.expressionRules
   This section only applies when the swizzle_assignment language extension
+swizzle-assignment Shaders.Wgsl.checkAssign, Shaders.Wgsl.assignTo, Shaders.Wgsl.swizzleWrite
+  An assignment is a swizzle assignment when the left-hand side is a
+swizzle-assignment-section/table-1/cell-6 Shaders.Wgsl.checkAssign, Shaders.Wgsl.run, Shaders.Wgsl.assignTo
+  By convention sv = (p, IndexList) Constraints: The indices in IndexList
+phony-assignment Shaders.Wgsl.checkAssign, Shaders.Wgsl.run
+  An assignment is a phony assignment when the left-hand side is the
+phony-assignment-section/table-1/cell-6 Shaders.Wgsl.run
+  Evaluates e.
 phony-assignment-section/prose-1 reader
   A phony-assignment is useful for:
 phony-assignment-section/prose-2 reader
@@ -2488,6 +3062,8 @@ phony-assignment-section/prose-3 reader
   Statically accessing a variable, thus establishing it as a part of the
 compound-assignment Shaders.Wgsl.checkUpdate
   An assignment is a compound assignment when the left-hand side is a
+compound-assignment-sec/prose-11 Shaders.Wgsl.checkUpdate, Shaders.Wgsl.run
+  The type requirements, semantics, and behavior of each statement is
 compound-assignment-sec/prose-12 head
   If the expression _e1_ is a reference expression:
 compound-assignment-sec/requirement-1 Shaders.Wgsl.checkUpdate
@@ -2500,18 +3076,46 @@ compound-assignment-sec/prose-15 Shaders.Wgsl.checkUpdate
   The same constraints apply as for swizzle assignment:
 compound-assignment-sec/requirement-2 Shaders.Wgsl.checkUpdate, Shaders.Wgsl.Term.hasDistinctParts
   The indices in _IndexList_ must be all distinct from each other.
+increment-statement Shaders.Wgsl.checkStep, Shaders.Wgsl.run
+  An increment statement adds 1 to the contents of a variable. A decrement
+decrement-statement Shaders.Wgsl.checkStep, Shaders.Wgsl.run
+  An increment statement adds 1 to the contents of a variable. A decrement
 increment-decrement/requirement-1 Shaders.Wgsl.checkStep
   The expression must evaluate to a reference with a concrete integer
+increment-decrement/table-1/cell-6 Shaders.Wgsl.checkStep, Shaders.Wgsl.run
+  Adds 1 to the contents of memory referenced by r. Same as r += T(1)
+increment-decrement/table-1/cell-9 Shaders.Wgsl.checkStep, Shaders.Wgsl.run
+  Subtracts 1 from the contents of memory referenced by r. Same as r -=
+control-flow/requirement-1 Shaders.Wgsl.Flow, Shaders.Wgsl.runAll
+  Control flow statements may cause the program to execute in
+statement-if Shaders.Wgsl.run
+  An if statement conditionally executes at most one compound statement
 if-statement/requirement-1 data syntax-if_statement
   An `if` statement has an `if` clause, followed by zero or more `else if`
 if-statement/requirement-2 Shaders.Wgsl.checkCondition
   Type rule precondition: The expression in each `if` and `else if` clause
 if-statement/prose-5 head
   An `if` statement is executed as follows:
+if-statement/prose-6 Shaders.Wgsl.run, Shaders.Wgsl.ifOf
+  The condition associated with the `if` clause is evaluated. If the result
+if-statement/prose-7 Shaders.Wgsl.run, Shaders.Wgsl.ifOf
+  Otherwise, the condition of the next `else if` clause in textual order
+if-statement/prose-8 Shaders.Wgsl.run, Shaders.Wgsl.ifOf
+  This behavior is repeated for all `else if` clauses until one of the
+if-statement/prose-9 Shaders.Wgsl.run, Shaders.Wgsl.ifOf
+  If no condition evaluates to `true`, then control transfers to the
+statement-switch Shaders.Wgsl.run
+  A switch statement transfers control to one of a set of case clauses, or
 case-clause data syntax-case_clause
   A case clause is the `'case'` token followed by a comma-separated list of
 default-alone-clause data syntax-default_alone_clause
   A default-alone clause is the `'default'` token followed by a body in the
+default-clause Shaders.Wgsl.checkClauses, Shaders.Wgsl.run
+  A default clause is either:
+switch-statement/prose-10 Shaders.Wgsl.checkClauses, Shaders.Wgsl.run
+  a case clause where `'default'` appears as one of its selectors, or
+switch-statement/prose-11 Shaders.Wgsl.checkClauses, Shaders.Wgsl.run
+  a default-alone clause.
 switch-statement/requirement-1 Shaders.Wgsl.checkClauses, Shaders.Wgsl.checkSelectors, Shaders.Wgsl.selectorType
   Each switch statement must have exactly one default clause.
 switch-statement/requirement-2 Shaders.Wgsl.checkClauses, Shaders.Wgsl.checkSelectors, Shaders.Wgsl.selectorType
@@ -2522,8 +3126,26 @@ switch-statement/requirement-4 Shaders.Wgsl.checkClauses, Shaders.Wgsl.checkSele
   The expressions in the case_selectors must be const-expressions.
 switch-statement/requirement-5 Shaders.Wgsl.checkClauses, Shaders.Wgsl.checkSelectors, Shaders.Wgsl.selectorType
   Two different case selector expressions in the same switch statement must
+switch-statement/prose-12 Shaders.Wgsl.run
+  If the selector value equals the value of an expression in a
+switch-statement/prose-13 Shaders.Wgsl.run
+  When control reaches the end of the body of a clause, control transfers
+switch-statement/prose-14 Shaders.Wgsl.checkClauses, Shaders.Wgsl.runCases
+  When one of the statements in the body of a clause is a declaration, it
+statement-loop Shaders.Wgsl.iterate, Shaders.Wgsl.run
+  A loop statement repeatedly executes a loop body; the loop body is
+loop-body Shaders.Wgsl.iterate, Shaders.Wgsl.run
+  A loop statement repeatedly executes a loop body; the loop body is
+iteration Shaders.Wgsl.iterate
+  A loop statement repeatedly executes a loop body; the loop body is
+loop-statement/prose-2 Shaders.Wgsl.iterate
+  This repetition can be interrupted by a break, or return statement.
 loop-statement/requirement-1 data syntax-loop_statement
   Optionally, the last statement in the loop body may be a continuing
+loop-statement/requirement-2 Shaders.Wgsl.iterate, Shaders.Wgsl.DynamicError.tooManyIterations; choice
+  A dynamic error occurs if the loop would execute an unbounded number of
+loop-statement/prose-3 Shaders.Wgsl.run, Shaders.Wgsl.checkStmts
+  When one of the statements in the loop body is a declaration, it follows
 loop-statement/prose-4 reader
   This design directly expresses loop idioms commonly found in compiled
 loop-statement/prose-5 reader
@@ -2554,10 +3176,16 @@ for-statement/prose-16 Shaders.Wgsl.checkStmt
   If `update_part` is non-empty, it becomes a continuing statement at the
 for-statement/prose-17 Shaders.Wgsl.checkStmt
   Desugaring will rename identifiers declared in the `body` as needed to
+for-statement/prose-18 Shaders.Wgsl.checkStmt, Shaders.Wgsl.run
+  The `initializer` of a for loop is executed once prior to executing the
+for-statement/prose-19 Shaders.Wgsl.checkStmt, Shaders.Wgsl.run
+  The `condition`, `body` and `update_part` execute in that order to form a
 for-statement/prose-20 reader
   Converts to:
 for-statement/prose-21 reader
   Converts to:
+for-statement/requirement-2 Shaders.Wgsl.iterate, Shaders.Wgsl.DynamicError.tooManyIterations
+  A dynamic error occurs if the for loop would execute an unbounded number
 statement-while Shaders.Wgsl.checkStmt
   The while statement is a kind of loop parameterized by a condition. At
 while-statement/requirement-1 Shaders.Wgsl.checkCondition, Shaders.Wgsl.checkStmt
@@ -2570,22 +3198,50 @@ while-statement/prose-4 Shaders.Wgsl.checkStmt
   `loop { if !` condition `{break;}` body_statements `}`
 while-statement/prose-5 Shaders.Wgsl.checkStmt
   `for (;` condition `;) {` body_statements `}`
+while-statement/requirement-2 Shaders.Wgsl.iterate, Shaders.Wgsl.DynamicError.tooManyIterations
+  A dynamic error occurs if the while loop would execute an unbounded
+statement-break Shaders.Wgsl.run, Shaders.Wgsl.iterate
+  A break statement transfers control to immediately after the body of the
 break-statement/requirement-1 Shaders.Wgsl.checkStmt, Shaders.Wgsl.Around, Shaders.Wgsl.leaving
   A `break` statement must only be used within loop, for, while, and switch
 break-statement/requirement-2 Shaders.Wgsl.checkStmt, Shaders.Wgsl.Around, Shaders.Wgsl.leaving
   A `break` statement must not be placed such that it would exit from a
+statement-break-if Shaders.Wgsl.iterate, Shaders.Wgsl.run
+  A break-if statement evaluates a boolean condition; If the condition is
 break-if-statement/requirement-1 Shaders.Wgsl.checkCondition
   Type rule precondition: The condition must be of bool type.
+statement-continue Shaders.Wgsl.iterate
+  A continue statement transfers control in the nearest-enclosing loop:
+continue-statement/prose-2 Shaders.Wgsl.iterate
+  forward to the continuing statement at the end of the body of that loop,
+continue-statement/prose-3 Shaders.Wgsl.iterate
+  otherwise backward to the first statement in the loop body, starting the
 continue-statement/requirement-1 Shaders.Wgsl.checkStmt, Shaders.Wgsl.Around, Shaders.Wgsl.leaving
   A `continue` statement must only be used in a loop, for or while
 continue-statement/requirement-2 Shaders.Wgsl.checkContinues
   A `continue` statement must not be placed such that it would transfer
 continue-statement/prose-4 reader
   <3> The `continue` is invalid because it bypasses the declaration of
+statement-continuing Shaders.Wgsl.iterate
+  A continuing statement specifies a compound statement to be executed at
 continuing-statement/requirement-1 Shaders.Wgsl.checkStmt, Shaders.Wgsl.leaving
   The compound statement must not contain a return at any compound
+statement-return Shaders.Wgsl.run, Shaders.Wgsl.callFunction
+  A return statement ends execution of the current function. If the
+return-value Shaders.Wgsl.checkStmt, Shaders.Wgsl.callFunction
+  If the function does not have a return type, then the return statement is
+statement-discard Shaders.Wgsl.run, Shaders.Wgsl.checkReach, Shaders.Wgsl.Outcome.helpers
+  A discard statement converts the invocation into a helper invocation and
 discard-statement/prose-1 head
   More precisely, executing a `discard` statement will:
+discard-statement/prose-2 Shaders.Wgsl.run
+  convert the current invocation into a helper invocation, and
+discard-statement/prose-3 Shaders.Wgsl.Outcome.helpers
+  prevent the current fragment output from being processed downstream in
+discard-statement/prose-4 Shaders.Wgsl.storeTo, Shaders.Wgsl.runBuiltin
+  Only statements executed prior to the `discard` statement will have
+function-call-statement/prose-2 Shaders.Wgsl.run
+  A function call statement executes a function call.
 function-call-statement/requirement-1 Shaders.Wgsl.checkCallStatement
   A shader-creation error results if the called function has the must_use
 statements-summary/prose-1 data syntax-statement
@@ -2662,6 +3318,12 @@ function-function reader
   A function performs computational work when invoked.
 functions/prose-1 head
   A function is invoked in one of the following ways:
+functions/prose-2 Shaders.Wgsl.checkCall, Shaders.Wgsl.eval
+  By evaluating a function call expression. See § 8.11 Function Call
+functions/prose-3 Shaders.Wgsl.checkCallStatement, Shaders.Wgsl.run
+  By executing a function call statement. See § 9.5 Function Call
+functions/prose-4 Shaders.Wgsl.invoke, Shaders.Wgsl.dispatch
+  An entry point function is invoked by the WebGPU implementation to
 functions/requirement-1 Shaders.Wgsl.ordered, Shaders.Wgsl.declareAll
   Functions in WGSL may be defined in any order, including later in the
 functions/prose-5 head
@@ -2702,6 +3364,8 @@ function-declaration-sec/prose-5 Shaders.Wgsl.checkAttribute
   workgroup_size
 function-declaration-sec/prose-6 Shaders.Wgsl.checkAttribute
   subgroup_size
+function-call Shaders.Wgsl.checkCall, Shaders.Wgsl.callFunction
+  A function call is a statement or expression which invokes a function.
 calling-function reader
   The function containing the function call is the calling function, or
 caller reader
@@ -2720,8 +3384,20 @@ function-calls/requirement-1 Shaders.Wgsl.fitsParameters, Shaders.Wgsl.checkFunc
   The function call must supply the same number of argument values as there
 function-calls/prose-4 head
   In summary, when calling a function:
+function-calls/prose-5 Shaders.Wgsl.callFunction
+  Execution of the calling function is suspended.
+function-calls/prose-6 Shaders.Wgsl.callFunction
+  The called function executes until it returns.
+function-calls/prose-7 Shaders.Wgsl.callFunction
+  Execution of the calling function resumes.
 function-calls/prose-8 head
   A called function returns as follows:
+function-calls/prose-9 Shaders.Wgsl.runBuiltin
+  A built-in function returns when its work has completed.
+function-calls/prose-10 Shaders.Wgsl.callFunction, Shaders.Wgsl.run
+  A user-defined function with a return type returns when it executes a
+function-calls/prose-11 Shaders.Wgsl.callFunction, Shaders.Wgsl.run
+  A user-defined function with no return type returns when it executes a
 call-site Shaders.Wgsl.Site
   The location of a function call is referred to as a call site,
 const-functions Shaders.Wgsl.checkBuiltin, Shaders.Wgsl.evaluate
@@ -2836,6 +3512,8 @@ subgroup-size-attr/table-1/cell-2 Shaders.Wgsl.checkAttribute, Shaders.Wgsl.chec
   Specifies the subgroup size for a compute shader invocation. Must only be
 subgroup-size-attr/table-1/cell-4 Shaders.Wgsl.checkAttribute
   Must only be used when the subgroup_size_control extension is enabled.
+workgroup-size-attr/table-1/cell-2 Shaders.Wgsl.checkAttribute, Shaders.Wgsl.checkEntryPoint, Shaders.Wgsl.createStage
+  Specifies the x, y, and z dimensions of the workgroup grid for the
 shader-stage-attributes Shaders.Wgsl.checkRoutine, Shaders.Wgsl.checkAttribute
   The shader stage attributes below designate a function as an entry point
 attribute-vertex Shaders.Wgsl.checkAttribute
@@ -2851,6 +3529,8 @@ shader-stages-sec/prose-1 reader
 pipeline reader
   A pipeline describes the work to be performed on the GPU, as a sequence
 gpucomputepipeline reader
+  A dispatch command uses a GPUComputePipeline to run a compute shader
+compute-shader-stage Shaders.Wgsl.dispatch
   A dispatch command uses a GPUComputePipeline to run a compute shader
 shader-stages-sec/prose-2 reader
   Fixed-function stages consume a fragment output, possibly updating
@@ -2868,6 +3548,8 @@ shader-stages-sec/prose-4 reader
   Each shader stage has its own set of features and constraints, described
 entry-point-decl/prose-1 Shaders.Wgsl.checkRoutine, Shaders.Wgsl.checkAttribute
   To create an entry point, declare a user-defined function with a shader
+entry-point-decl/prose-2 Shaders.Wgsl.createStage
+  When configuring a pipeline in the WebGPU API, the entry point's function
 entry-point-decl/requirement-1 Shaders.Wgsl.dataOf, Shaders.Wgsl.checkData, Shaders.Wgsl.checkEntryPoint
   The entry point's formal parameters denote the stage's shader stage
 entry-point-decl/requirement-2 Shaders.Wgsl.dataOf, Shaders.Wgsl.checkData, Shaders.Wgsl.checkEntryPoint
@@ -2888,14 +3570,48 @@ entry-point-attributes/prose-3 Shaders.Wgsl.checkAttribute, Shaders.Wgsl.checkRo
   workgroup_size
 entry-point-attributes/prose-4 Shaders.Wgsl.checkAttribute, Shaders.Wgsl.checkRoutine
   subgroup_size
+shader-interface/prose-1 Shaders.Wgsl.Program, Shaders.Wgsl.ShaderStage
+  The shader interface is the set of objects through which the shader
+shader-interface/prose-2 Shaders.Wgsl.Program, Shaders.Wgsl.ShaderStage
+  Shader stage inputs
+shader-interface/prose-3 Shaders.Wgsl.Program, Shaders.Wgsl.ShaderStage
+  Shader stage outputs
+shader-interface/prose-4 Shaders.Wgsl.Program, Shaders.Wgsl.ShaderStage
+  Override-declarations
+shader-interface/prose-5 Shaders.Wgsl.Program, Shaders.Wgsl.ShaderStage
+  Immediate data
+shader-interface/prose-6 Shaders.Wgsl.Program, Shaders.Wgsl.ShaderStage
+  Attached resources, which include:
+shader-interface/prose-7 Shaders.Wgsl.Program, Shaders.Wgsl.ShaderStage
+  Uniform buffers
+shader-interface/prose-8 Shaders.Wgsl.Program, Shaders.Wgsl.ShaderStage
+  Storage buffers
+shader-interface/prose-9 Shaders.Wgsl.Program, Shaders.Wgsl.ShaderStage
+  Texture resources
+shader-interface/prose-10 Shaders.Wgsl.Program, Shaders.Wgsl.ShaderStage
+  Sampler resources
 statically-accessed Shaders.Wgsl.staticVariables, Shaders.Wgsl.reach
   A declaration D is statically accessed by a shader when:
 shader-interface/prose-11 Shaders.Wgsl.staticVariables
   An identifier resolving to D appears in the declaration of any of the
+shader-interface/prose-12 Shaders.Wgsl.createStage
+  An identifier resolving to D is used to define a type for a statically
+shader-interface/prose-13 Shaders.Wgsl.createStage
+  An identifier resolving to D is used in the initializer for a statically
+shader-interface/prose-14 Shaders.Wgsl.createStage
+  An identifier resolving to D is used by an attribute used by a statically
+interface-of-a-shader Shaders.Wgsl.ShaderStage
+  We can now precisely define the interface of a shader as consisting of:
 shader-interface/prose-15 Shaders.Wgsl.checkEntryPoint, Shaders.Wgsl.dataOf
   The formal parameters of the entry point. These denote the shader stage
 shader-interface/prose-16 Shaders.Wgsl.checkEntryPoint, Shaders.Wgsl.dataOf
   The return value of the entry point. This denotes the shader stage
+shader-interface/prose-17 Shaders.Wgsl.staticVariables, Shaders.Wgsl.createStage
+  The uniform buffer, storage buffer, texture resource, and sampler
+shader-interface/prose-18 Shaders.Wgsl.staticVariables, Shaders.Wgsl.createStage
+  The override-declarations statically accessed by the shader.
+shader-interface/prose-19 Shaders.Wgsl.staticVariables, Shaders.Wgsl.createStage
+  The immediate data variables statically accessed by the shader.
 shader-stage-input Shaders.Wgsl.Datum, Shaders.Wgsl.checkData
   A shader stage input is a datum provided to the shader stage from
 shader-stage-output Shaders.Wgsl.Datum, Shaders.Wgsl.checkData
@@ -2912,6 +3628,8 @@ stage-inputs-outputs/prose-4 Shaders.Wgsl.ioAttributes, Shaders.Wgsl.IoAttribute
   interpolate
 stage-inputs-outputs/prose-5 Shaders.Wgsl.ioAttributes, Shaders.Wgsl.IoAttributes
   invariant
+built-in-input-value Shaders.Wgsl.checkData, Shaders.Wgsl.argumentsOf
+  A built-in input value provides access to system-generated control
 builtin-inputs-outputs/prose-1 Shaders.Wgsl.dataOf, Shaders.Wgsl.isBuiltinValue
   A built-in input for stage S with name X and type T<sub>X</sub> is
 builtin-inputs-outputs/prose-2 Shaders.Wgsl.dataOf, Shaders.Wgsl.isBuiltinValue
@@ -2934,6 +3652,28 @@ built-in-values Shaders.Wgsl.BuiltinValue
   Collectively, built-in input and built-in output values are known as
 builtin-inputs-outputs/prose-7 data builtin-inputs-outputs
   The following table summarizes the available built-in values. Each is a
+global-invocation-id-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
+  The current invocation’s global invocation ID, i.e. its position in the
+global-invocation-index-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
+  The current invocation’s global invocation index, i.e. its linear
+local-invocation-id-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
+  The current invocation’s local invocation ID, i.e. its position in the
+local-invocation-index-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
+  The current invocation’s local invocation index, a linearized index of
+num-workgroups-index-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
+  The dispatch size, vec3<u32>(group_count_x, group_count_y,
+workgroup-id-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
+  The current invocation’s workgroup ID, i.e. the position of the
+workgroup-index-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
+  The current invocation’s workgroup index, i.e. the linear position of
+subgroup-invocation-id-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
+  The current invocation’s subgroup invocation ID. The ID is within the
+subgroup-size-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
+  The subgroup size of current invocation’s subgroup. For compute shaders
+subgroup-id-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
+  The subgroup ID of current invocation’s subgroup within the workgroup.
+num-subgroups-builtin-value/table-1/cell-10 Shaders.Wgsl.argumentsOf
+  The number of subgroups in the current invocation’s workgroup.
 user-defined-inputs-outputs/prose-1 reader
   User-defined data can be passed as input to the start of a pipeline,
 user-defined-input-datum Shaders.Wgsl.checkData, Shaders.Wgsl.checkLocations
@@ -2990,12 +3730,28 @@ interpolation-sampling-first Shaders.Wgsl.InterpolationSampling
   first
 interpolation-sampling-either Shaders.Wgsl.InterpolationSampling
   either
+interpolation/prose-10 Shaders.Wgsl.IoAttributes.interpolates
+  For user-defined IO of scalar or vector floating-point type:
+interpolation/prose-11 Shaders.Wgsl.IoAttributes.interpolates
+  If the interpolation attribute is not specified, then
+interpolation/prose-12 Shaders.Wgsl.IoAttributes.interpolates
+  If the interpolation attribute is specified with an interpolation type:
+interpolation/prose-13 Shaders.Wgsl.IoAttributes.interpolates
+  If the interpolation type is `flat`, then:
 interpolation/requirement-1 Shaders.Wgsl.checkAttribute
   If interpolation sampling is specified, it must be `first` or `either`.
+interpolation/prose-14 Shaders.Wgsl.IoAttributes.interpolates
+  Otherwise, `first` is assumed.
+interpolation/prose-15 Shaders.Wgsl.IoAttributes.interpolates
+  If the interpolation type is `perspective` or `linear`, then:
 interpolation/requirement-2 Shaders.Wgsl.checkAttribute
   If interpolation sampling is specified, it must be `center`, `centroid`,
+interpolation/prose-16 Shaders.Wgsl.IoAttributes.interpolates
+  Otherwise, `center` is assumed.
 interpolation/requirement-3 Shaders.Wgsl.checkData
   User-defined vertex outputs and fragment inputs of scalar or vector
+interpolation/prose-17 Shaders.Wgsl.IoAttributes.interpolates
+  Interstage interface validation checks that, within a render pipeline,
 resource Shaders.Wgsl.GlobalVariable
   A resource is an object which provides access to data external to a
 resource-interface/prose-1 head
@@ -3016,10 +3772,50 @@ resource-interface/prose-6 Shaders.Wgsl.checkVariable
   Immediate data variables do not use group or binding attributes.
 resource-interface/requirement-2 Shaders.Wgsl.checkReach
   Two different resource variables in a shader must not have the same group
+resource-layout-compatibility/prose-2 Shaders.Wgsl.checkLayout, Shaders.Wgsl.LayoutEntry.isFor, Shaders.Wgsl.createStage; data
+  It is a pipeline-creation error if a WGSL variable in a resource
 resource-layout-compatibility/prose-3 text webgpu#abstract-opdef-validating-shader-binding
   See the WebGPU API specification for interface validation requirements.
+buffer-binding-determines-runtime-sized-array-element-count/prose-1 Shaders.Wgsl.runtimeCount, Shaders.Wgsl.sharedOf
+  When a storage buffer variable contains a runtime-sized array, then the
+buffer-binding-determines-runtime-sized-array-element-count/prose-2 Shaders.Wgsl.runtimeCount, Shaders.Wgsl.sharedOf
+  Let _T_ be the store type for a storage buffer variable, where _T_ is a
+buffer-binding-determines-runtime-sized-array-element-count/prose-3 Shaders.Wgsl.runtimeCount, Shaders.Wgsl.sharedOf
+  Let _bufferBinding_ be get as buffer binding(`resource`).
+buffer-binding-determines-runtime-sized-array-element-count/prose-4 Shaders.Wgsl.runtimeCount, Shaders.Wgsl.sharedOf
+  Let _EBS_ be the effective buffer binding size for the _bufferBinding_
+nruntime Shaders.Wgsl.runtimeCount
+  Then NRuntime, i.e. the number of elements in the runtime-sized array, is
+buffer-binding-determines-runtime-sized-array-element-count/prose-5 Shaders.Wgsl.runtimeCount
+  In more detail, the NRuntime for a runtime-size array of type RAT is:
+buffer-binding-determines-runtime-sized-array-element-count/prose-6 Shaders.Wgsl.runtimeCount
+  truncate((EBBS − array_offset) ÷ array_stride), where:
+buffer-binding-determines-runtime-sized-array-element-count/prose-7 Shaders.Wgsl.runtimeCount
+  EBBS is the effective buffer binding size associated with the variable,
+buffer-binding-determines-runtime-sized-array-element-count/prose-8 Shaders.Wgsl.runtimeCount
+  array_offset is the byte offset of the runtime-sized array within the
+buffer-binding-determines-runtime-sized-array-element-count/prose-9 Shaders.Wgsl.runtimeCount
+  It is zero if the store type is _RAT_, the runtime-sized array type
+buffer-binding-determines-runtime-sized-array-element-count/prose-10 Shaders.Wgsl.runtimeCount
+  Otherwise the store type is a structure, and its last member is the
+buffer-binding-determines-runtime-sized-array-element-count/prose-11 Shaders.Wgsl.runtimeCount
+  array_stride is the stride of the array type, i.e. StrideOf(_RAT_).
+buffer-binding-determines-runtime-sized-array-element-count/prose-12 Shaders.Wgsl.runBuiltin
+  A shader can compute NRuntime via the arrayLength builtin function.
 memory/requirement-1 reader
   In WGSL, a value of storable type may be stored in memory, for later
+memory-locations Shaders.Wgsl.Buffer, Shaders.Wgsl.Cell, Shaders.Wgsl.Types.accessible
+  Memory consists of a set of distinct memory locations. Each memory
+overlap Shaders.Wgsl.Shared.trace
+  Two sets of memory locations overlap if the intersection of their sets of
+memory-access Shaders.Wgsl.Request
+  A memory access is an operation that acts on memory locations.
+read-access Shaders.Wgsl.Shared.load
+  A read access observes the contents of memory locations.
+write-access Shaders.Wgsl.Shared.store
+  A write access sets the contents of memory locations.
+memory-access-mode/prose-1 Shaders.Wgsl.Shared.atomicOperation
+  A single operation can read, write, or both read and write.
 access-mode Shaders.Wgsl.AccessMode
   Particular memory locations may support only certain kinds of accesses,
 memory-access-mode/prose-2 Shaders.Wgsl.enumerants
@@ -3054,6 +3850,8 @@ address-space/requirement-3 Shaders.Wgsl.checkSpace, Shaders.Wgsl.checkGenerated
   For other address spaces, the access mode must not be written.
 memory-layouts/prose-1 reader
   The layout of types in WGSL is independent of address space. Strictly
+memory-layout Shaders.Wgsl.Types.measure, Shaders.Wgsl.Types.read, Shaders.Wgsl.Types.write
+  Because buffer data are shared without reformatting or translation, it is
 memory-layouts/requirement-1 Shaders.Wgsl.checkVariable, Shaders.Wgsl.isStoreType
   The store type of a buffer variable must be host-shareable, with fully
 memory-layouts/requirement-2 Shaders.Wgsl.checkVariable
@@ -3076,12 +3874,36 @@ sizeof Shaders.Wgsl.Types.measure
   SizeOf(_T_) is the byte-size of _T_.
 sizeofmember Shaders.Wgsl.Member, Shaders.Wgsl.Types.measureMember
   SizeOfMember(_S_, _i_) is the size of the _i_'th member of _S_.
+offsetofmember Shaders.Wgsl.Types.offsets, Shaders.Wgsl.Types.memberOffset
+  OffsetOfMember(_S_, _i_) is the offset of the _i_'th member from the
 strideof Shaders.Wgsl.Types.strideOf
   StrideOf(_A_) is the element stride of _A_, defined as the number of
 element-stride Shaders.Wgsl.Types.strideOf
   StrideOf(_A_) is the element stride of _A_, defined as the number of
 memory-layouts/prose-7 Shaders.Wgsl.Types.strideOf
   StrideOf(array<_E_, _N_>) = roundUp(AlignOf(E), SizeOf(E))
+accessible-bytes Shaders.Wgsl.Types.accessible
+  AccessibleBytes(_T_) is the set of byte offsets within an instance of
+memory-layouts/prose-8 Shaders.Wgsl.Types.accessible
+  If _T_ is a scalar or vector, then AccessibleBytes(_T_) is the set of
+memory-layouts/prose-9 Shaders.Wgsl.Types.accessible
+  If _T_ is a matrix with _C_ columns and _R_ rows, then
+memory-layouts/prose-10 Shaders.Wgsl.Types.accessible
+  Let `Stride` be roundUp(AlignOf(vec_R_), SizeOf(vec_R_)).
+memory-layouts/prose-11 Shaders.Wgsl.Types.accessible
+  For each `i` in `0..C-1`:
+memory-layouts/prose-12 Shaders.Wgsl.Types.accessible
+  For each `k` in AccessibleBytes(vec_R_):
+memory-layouts/prose-13 Shaders.Wgsl.Types.accessible
+  The set contains `k + i * Stride`.
+memory-layouts/prose-14 Shaders.Wgsl.Types.accessible
+  If _T_ is a structure _S_, then AccessibleBytes(_T_) is the set
+memory-layouts/prose-15 Shaders.Wgsl.Types.accessible
+  For each member `M_i` at byte offset `Offset` = OffsetOfMember(_S_, `i`):
+memory-layouts/prose-16 Shaders.Wgsl.Types.accessible
+  For each `k` in AccessibleBytes(`M_i`):
+memory-layouts/prose-17 Shaders.Wgsl.Types.accessible
+  The set contains `k + Offset`.
 alignment-and-size/prose-1 Shaders.Wgsl.Types.measure
   Each host-shareable or fixed footprint data type _T_ has a size. Except
 alignment Shaders.Wgsl.Types.measure
@@ -3120,6 +3942,84 @@ internal-value-layout/prose-1 head
   This section describes how the internals of a host-shareable value are
 internal-value-layout/requirement-1 Shaders.Wgsl.Types.offsets, Shaders.Wgsl.Types.strideOf
   The buffer byte offset at which a value is placed must satisfy the type
+internal-value-layout/prose-2 Shaders.Wgsl.Types.write, Shaders.Wgsl.Types.read
+  The data will appear identically regardless of the address space.
+internal-value-layout/prose-3 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  When a value _V_ of type u32 or i32 is placed at byte offset _k_ of a
+internal-value-layout/prose-4 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  Byte _k_ contains bits 0 through 7 of _V_
+internal-value-layout/prose-5 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  Byte _k_+1 contains bits 8 through 15 of _V_
+internal-value-layout/prose-6 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  Byte _k_+2 contains bits 16 through 23 of _V_
+internal-value-layout/prose-7 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  Byte _k_+3 contains bits 24 through 31 of _V_
+64-bit-integer Shaders.Wgsl.Buffer.setWide
+  64-bit integer layout: Some features of the WebGPU API write 64-bit
+internal-value-layout/prose-8 Shaders.Wgsl.Buffer.setWide
+  Byte _k_ contains bits 0 through 7 of _V_
+internal-value-layout/prose-9 Shaders.Wgsl.Buffer.setWide
+  Byte _k_+1 contains bits 8 through 15 of _V_
+internal-value-layout/prose-10 Shaders.Wgsl.Buffer.setWide
+  Byte _k_+2 contains bits 16 through 23 of _V_
+internal-value-layout/prose-11 Shaders.Wgsl.Buffer.setWide
+  Byte _k_+3 contains bits 24 through 31 of _V_
+internal-value-layout/prose-12 Shaders.Wgsl.Buffer.setWide
+  Byte _k_+4 contains bits 32 through 39 of _V_
+internal-value-layout/prose-13 Shaders.Wgsl.Buffer.setWide
+  Byte _k_+5 contains bits 40 through 47 of _V_
+internal-value-layout/prose-14 Shaders.Wgsl.Buffer.setWide
+  Byte _k_+6 contains bits 48 through 55 of _V_
+internal-value-layout/prose-15 Shaders.Wgsl.Buffer.setWide
+  Byte _k_+7 contains bits 56 through 63 of _V_
+internal-value-layout/prose-16 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  A value _V_ of type f32 is represented in binary32 format. It has one
+internal-value-layout/prose-17 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  Byte _k_ contains bits 0 through 7 of the fraction.
+internal-value-layout/prose-18 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  Byte _k_+1 contains bits 8 through 15 of the fraction.
+internal-value-layout/prose-19 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  Bits 0 through 6 of byte _k_+2 contain bits 16 through 22 of the
+internal-value-layout/prose-20 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  Bit 7 of byte _k_+2 contains bit 0 of the exponent.
+internal-value-layout/prose-21 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  Bits 0 through 6 of byte _k_+3 contain bits 1 through 7 of the exponent.
+internal-value-layout/prose-22 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  Bit 7 of byte _k_+3 contains the sign bit.
+internal-value-layout/prose-23 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  A value _V_ of type f16 is represented in binary16 format. It has one
+internal-value-layout/prose-24 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  Byte _k_ contains bits 0 through 7 of the fraction.
+internal-value-layout/prose-25 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  Bits 0 through 1 of byte _k_+1 contain bits 8 through 9 of the fraction.
+internal-value-layout/prose-26 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  Bits 2 through 6 of byte _k_+1 contain bits 0 through 4 of the exponent.
+internal-value-layout/prose-27 Shaders.Wgsl.Buffer.setScalar, Shaders.Wgsl.Buffer.scalar, Shaders.Wgsl.toBits
+  Bit 7 of byte _k_+1 contains the sign bit.
+internal-value-layout/prose-28 Shaders.Wgsl.Types.read, Shaders.Wgsl.Types.write
+  When a value _V_ of atomic type `atomic`<_T_> is placed in a host-shared
+internal-value-layout/prose-29 Shaders.Wgsl.Types.read, Shaders.Wgsl.Types.write
+  When a value _V_ of vector type vec_N_<_T_> is placed at byte offset _k_
+internal-value-layout/prose-30 Shaders.Wgsl.Types.read, Shaders.Wgsl.Types.write
+  _V_.x is placed at byte offset _k_
+internal-value-layout/prose-31 Shaders.Wgsl.Types.read, Shaders.Wgsl.Types.write
+  _V_.y is placed at byte offset _k_ + SizeOf(_T_)
+internal-value-layout/prose-32 Shaders.Wgsl.Types.read, Shaders.Wgsl.Types.write
+  If _N_ ≥ 3, then _V_.z is placed at byte offset _k_ + 2 × SizeOf(_T_)
+internal-value-layout/prose-33 Shaders.Wgsl.Types.read, Shaders.Wgsl.Types.write
+  If _N_ ≥ 4, then _V_.w is placed at byte offset _k_ + 3 × SizeOf(_T_)
+internal-value-layout/prose-34 Shaders.Wgsl.Types.read, Shaders.Wgsl.Types.write, Shaders.Wgsl.Types.columnStride
+  When a value _V_ of matrix type mat_C_x_R_<_T_> is placed at byte offset
+internal-value-layout/prose-35 Shaders.Wgsl.Types.read, Shaders.Wgsl.Types.write, Shaders.Wgsl.Types.columnStride
+  Column vector _i_ of _V_ is placed at byte offset _k_ + _i_ ×
+internal-value-layout/prose-36 Shaders.Wgsl.Types.read, Shaders.Wgsl.Types.write, Shaders.Wgsl.Types.strideOf
+  When a value of array type _A_ is placed at byte offset _k_ of a
+internal-value-layout/prose-37 Shaders.Wgsl.Types.read, Shaders.Wgsl.Types.write, Shaders.Wgsl.Types.strideOf
+  Element _i_ of the array is placed at byte offset _k_ + _i_ ×
+internal-value-layout/prose-38 Shaders.Wgsl.Types.read, Shaders.Wgsl.Types.write, Shaders.Wgsl.Types.memberOffset
+  When a value of structure type _S_ is placed at byte offset _k_ of a
+internal-value-layout/prose-39 Shaders.Wgsl.Types.read, Shaders.Wgsl.Types.write, Shaders.Wgsl.Types.memberOffset
+  The _i_'<sup>th</sup> member of the structure value is placed at byte
 address-space-layout-constraints/prose-1 head
   The storage and uniform address spaces have different layout constraints
 address-space-layout-constraints/prose-2 Shaders.Wgsl.Types.obeysLayout, Shaders.Wgsl.Types.requiredAlign
@@ -3142,12 +4042,96 @@ address-space-layout-constraints/prose-6 Shaders.Wgsl.Types.obeysLayout
   Array elements are aligned to 16 byte boundaries. That is,
 address-space-layout-constraints/requirement-4 Shaders.Wgsl.Types.obeysLayout
   If a structure member itself has a structure type `S`, then the number of
+memory-model/prose-1 Shaders.Wgsl.Shared.trace, Shaders.Wgsl.Touch.isBefore
+  In general, WGSL follows the. The remainder of this section describes how
+memory-operation/prose-1 Shaders.Wgsl.Shared.load, Shaders.Wgsl.Shared.store
+  In WGSL, a read access is equivalent to a memory read operation in the
 memory-operation/prose-2 head
   A read access occurs when an invocation executes one of the following:
+memory-operation/prose-3 Shaders.Wgsl.loadFrom
+  An evaluation of the Load Rule
+memory-operation/prose-4 Shaders.Wgsl.loadFrom, Shaders.Wgsl.swizzleRead
+  An evaluation of the Swizzle View Load Rule
+memory-operation/prose-5 Shaders.Wgsl.Shared.texture
+  Any texture builtin function except:
+memory-operation/prose-6 Shaders.Wgsl.Shared.texture
+  textureDimensions
+memory-operation/prose-7 Shaders.Wgsl.Shared.texture
+  textureStore
+memory-operation/prose-8 Shaders.Wgsl.Shared.texture
+  textureNumLayers
+memory-operation/prose-9 Shaders.Wgsl.Shared.texture
+  textureNumLevels
+memory-operation/prose-10 Shaders.Wgsl.Shared.texture
+  textureNumSamples
+memory-operation/prose-11 Shaders.Wgsl.Shared.atomic
+  Any atomic built-in function except atomicStore
+memory-operation/prose-12 Shaders.Wgsl.runBuiltin
+  A workgroupUniformLoad built-in function
+memory-operation/prose-13 Shaders.Wgsl.assignTo
+  A swizzle assignment statement (for the left-hand side expression)
+memory-operation/prose-14 Shaders.Wgsl.run
+  A compound assignment statement (for the left-hand side expression)
 memory-operation/prose-15 head
   A write access occurs when an invocation executes one of the following:
+memory-operation/prose-16 Shaders.Wgsl.assignTo, Shaders.Wgsl.storeTo
+  A simple assignment, swizzle assignment, or a compound assignment (for
+memory-operation/prose-18 Shaders.Wgsl.Shared.atomic
+  Any atomic built-in function except atomicLoad
+memory-operation/prose-19 Shaders.Wgsl.Shared.atomicOperation, Shaders.Wgsl.Shared.atomic
+  atomicCompareExchangeWeak only performs a write if the `exchanged` member
+memory-operation/prose-20 Shaders.Wgsl.Shared.atomic
+  Atomic read-modify-write built-in functions perform a single memory
+memory-operation/prose-21 Shaders.Wgsl.Shared.load, Shaders.Wgsl.Shared.store, Shaders.Wgsl.Shared.atomic
+  Read and write accesses do not occur under any other circumstances. Read
+memory-operation/requirement-1 Shaders.Wgsl.storeTo, Shaders.Wgsl.Shared.store, Shaders.Wgsl.Shared.accessOf; choice
+  A memory operation via a memory view generally accesses exactly the set
+memory-operation/prose-22 Shaders.Wgsl.Shared.accessOf, Shaders.Wgsl.Types.accessible
+  For example, a memory read that accesses a u32 from a struct containing
+memory-operation/requirement-2 Shaders.Wgsl.storeTo, Shaders.Wgsl.Shared.store, Shaders.Wgsl.Shared.accessOf; choice
+  For example, a memory write to the second component of a three element
+memory-operation/prose-23 Shaders.Wgsl.assignTo, Shaders.Wgsl.swizzleRead
+  A memory operation via a swizzle view will access all memory locations
+memory-model-reference/prose-1 Shaders.Wgsl.Shared.region, Shaders.Wgsl.Region
+  Each module-scope resource variable forms a memory model reference for
+memory-scope Shaders.Wgsl.Touch.isBefore, Shaders.Wgsl.Kind
+  When an invocation performs a scoped operation, it will affect one or two
+execution-scope Shaders.Wgsl.Machine.meet
+  When an invocation performs a scoped operation, it will affect one or two
+scoped-operations/prose-1 Shaders.Wgsl.Shared.atomic, Shaders.Wgsl.Shared.region
+  Atomic built-in functions map to atomic operations whose memory scope is:
+scoped-operations/prose-2 Shaders.Wgsl.Shared.atomic, Shaders.Wgsl.Shared.region
+  `Workgroup` if the atomic pointer is in the workgroup address space
+scoped-operations/prose-3 Shaders.Wgsl.Shared.atomic, Shaders.Wgsl.Shared.region
+  `QueueFamily` if the atomic pointer is in the storage address space
+scoped-operations/prose-4 Shaders.Wgsl.Machine.meet, Shaders.Wgsl.Touch.isBefore
+  Synchronization built-in functions map to control barriers whose
+memory-semantics/prose-1 Shaders.Wgsl.Touch.isBefore, Shaders.Wgsl.Kind
+  All Atomic built-in functions use `Relaxed` memory semantics and, thus,
+memory-semantics/prose-2 Shaders.Wgsl.Touch.isBefore, Shaders.Wgsl.Kind
+  workgroupBarrier uses `AcquireRelease` memory semantics and
+private-vs-non-private/prose-1 Shaders.Wgsl.Shared.trace, Shaders.Wgsl.Touch.isBefore
+  All non-atomic read accesses in the storage or workgroup address spaces
+private-vs-non-private/prose-2 Shaders.Wgsl.Shared.trace, Shaders.Wgsl.Touch.isBefore
+  All non-atomic write accesses in the storage or workgroup address spaces
+private-vs-non-private/prose-3 Shaders.Wgsl.Shared.traceTexel, Shaders.Wgsl.Shared.texture
+  All non-atomic read accesses in the handle address space are considered
+private-vs-non-private/prose-4 Shaders.Wgsl.Shared.traceTexel, Shaders.Wgsl.Shared.texture
+  All non-atomic write accesses in the handle address space are considered
 execution/prose-1 reader
   § 1.1 Overview describes how a shader is invoked and partitioned into
+dynamic-statement-instance Shaders.Wgsl.run
+  Each statement in a WGSL module may be executed zero or more times during
+program-order/prose-1 Shaders.Wgsl.run
+  When a statement includes an expression, the statement's semantics
+program-order/prose-2 Shaders.Wgsl.run
+  Whether the expression is evaluated as part of statement execution.
+program-order/prose-3 Shaders.Wgsl.run
+  The relative ordering of evaluation between independent expressions in
+program-order/requirement-1 Shaders.Wgsl.eval, Shaders.Wgsl.evalAll
+  Expression nesting defines data dependencies which must be satisfied to
+program-order/prose-4 Shaders.Wgsl.runAll, Shaders.Wgsl.run
+  Statements in a WGSL module are executed in control flow order. See § 9
 uniformity/prose-1 reader
   A collective operation (e.g. barrier, derivative, or a texture operation
 uniformity/prose-2 reader
@@ -3708,10 +4692,114 @@ uniformity-example5/prose-2 reader
   Uniformity graph for scale
 uniformity-example5/prose-3 reader
   Uniformity graph for main
+compute-shader-stage-workgroup Shaders.Wgsl.dispatch
+  A workgroup is a set of invocations which concurrently execute a compute
+workgroup-grid Shaders.Wgsl.dispatch
+  The workgroup grid for a compute shader is the set of points with integer
+compute-shader-workgroups/prose-1 Shaders.Wgsl.dispatch, Shaders.Wgsl.createStage
+  0 ≤ i < workgroup_size_x
+compute-shader-workgroups/prose-2 Shaders.Wgsl.dispatch, Shaders.Wgsl.createStage
+  0 ≤ j < workgroup_size_y
+compute-shader-workgroups/prose-3 Shaders.Wgsl.dispatch, Shaders.Wgsl.createStage
+  0 ≤ k < workgroup_size_z
+compute-shader-workgroups/prose-4 Shaders.Wgsl.dispatch, Shaders.Wgsl.createStage
+  where (workgroup_size_x, workgroup_size_y, workgroup_size_z) is the value
+compute-shader-workgroups/prose-5 Shaders.Wgsl.dispatch, Shaders.Wgsl.createStage
+  There is exactly one invocation in a workgroup for each point in the
+local-invocation-id Shaders.Wgsl.dispatch
+  An invocation's local invocation ID is the coordinate triple (i,j,k) for
+local-invocation-index Shaders.Wgsl.dispatch
+  When an invocation has local invocation ID, then its local invocation
+compute-shader-workgroups/prose-6 Shaders.Wgsl.dispatch
+  i + (j × workgroup_size_x) + (k × workgroup_size_x × workgroup_size_y)
+compute-shader-workgroups/prose-7 Shaders.Wgsl.dispatch
+  Note that if a workgroup has _W_ invocations, then each invocation _I_
+dispatch-size Shaders.Wgsl.dispatch
+  A compute shader begins execution when a WebGPU implementation removes a
+group_count_x Shaders.Wgsl.dispatch
+  A compute shader begins execution when a WebGPU implementation removes a
+group_count_y Shaders.Wgsl.dispatch
+  A compute shader begins execution when a WebGPU implementation removes a
+group_count_z Shaders.Wgsl.dispatch
+  A compute shader begins execution when a WebGPU implementation removes a
+compute-shader-grid Shaders.Wgsl.dispatch
+  The compute shader grid for a particular dispatch is the set of points
+compute-shader-workgroups/prose-8 Shaders.Wgsl.dispatch
+  0 ≤ CSi < workgroup_size_x × group_count_x
+compute-shader-workgroups/prose-9 Shaders.Wgsl.dispatch
+  0 ≤ CSj < workgroup_size_y × group_count_y
+compute-shader-workgroups/prose-10 Shaders.Wgsl.dispatch
+  0 ≤ CSk < workgroup_size_z × group_count_z
+compute-shader-workgroups/prose-11 Shaders.Wgsl.dispatch
+  where workgroup_size_x, workgroup_size_y, and workgroup_size_z are as
+compute-shader-workgroups/prose-12 Shaders.Wgsl.dispatch
+  The work to be performed by a compute shader dispatch is to execute
+global-invocation-id Shaders.Wgsl.dispatch
+  An invocation's global invocation ID is the coordinate triple for the
+workgroup-id Shaders.Wgsl.dispatch
+  The invocations are organized into workgroups, so that each invocation's
+compute-shader-workgroups/prose-13 Shaders.Wgsl.dispatch
+  ( ⌊ CSi ÷ workgroup_size_x ⌋, ⌊ CSj ÷ workgroup_size_y ⌋, ⌊
+compute-shader-workgroups/prose-14 Shaders.Wgsl.dispatch
+  and a single invocation within that workgroup, identified by local
+compute-shader-workgroups/prose-15 Shaders.Wgsl.dispatch
+  ( CSi mod workgroup_size_x, CSj mod workgroup_size_y, CSk mod
+workgroup-index Shaders.Wgsl.dispatch
+  If the linear_indexing feature is supported, then when a workgroup has a
+compute-shader-workgroups/prose-16 Shaders.Wgsl.dispatch
+  WGi + ( WGj × group_count_x ) + ( WGk × group_count_x × group_count_y
+global-invocation-index Shaders.Wgsl.dispatch
+  If the linear_indexing feature is supported, then when an invocation has
+compute-shader-workgroups/prose-17 Shaders.Wgsl.dispatch
+  CSi + ( CSj × workgroup_size_x × group_count_x ) + ( CSk ×
+compute-shader-workgroups/prose-18 Shaders.Wgsl.Machine.run, Shaders.Wgsl.Choices; choice
+  WebGPU provides no guarantees about:
+compute-shader-workgroups/prose-19 Shaders.Wgsl.Machine.run, Shaders.Wgsl.Choices; choice
+  Whether invocations from different workgroups execute concurrently. That
+compute-shader-workgroups/requirement-1 Shaders.Wgsl.Machine.run, Shaders.Wgsl.Choices; choice
+  Whether, once invocations from a workgroup begin executing, that other
+compute-shader-workgroups/prose-20 Shaders.Wgsl.Machine.run, Shaders.Wgsl.Choices; choice
+  Whether invocations from one particular workgroup begin executing before
+quad Shaders.Wgsl.invoke, Shaders.Wgsl.Machine.meet
+  Invocations in the fragment shader stage are divided into 2x2 grids of
+quad-invocation-id Shaders.Wgsl.invoke, Shaders.Wgsl.derivative
+  Invocations in the fragment shader stage are divided into 2x2 grids of
+fragment-shaders-helper-invocations/prose-1 Shaders.Wgsl.invoke, Shaders.Wgsl.derivative
+  ID 0 is the upper-left invocation.
+fragment-shaders-helper-invocations/prose-2 Shaders.Wgsl.invoke, Shaders.Wgsl.derivative
+  ID 1 is the upper-right invocation.
+fragment-shaders-helper-invocations/prose-3 Shaders.Wgsl.invoke, Shaders.Wgsl.derivative
+  ID 2 is the lower-left invocation.
+fragment-shaders-helper-invocations/prose-4 Shaders.Wgsl.invoke, Shaders.Wgsl.derivative
+  ID 3 is the lower-right invocation.
 fragment-shaders-helper-invocations/requirement-1 head
   Helper invocations have limited observable effects. They help compute
+fragment-shaders-helper-invocations/prose-5 Shaders.Wgsl.storeTo, Shaders.Wgsl.runBuiltin
+  No write accesses (see also § 14.5.1 Memory Operation) will be performed
+fragment-shaders-helper-invocations/prose-6 Shaders.Wgsl.runBuiltin
+  Atomic built-in functions will return indeterminate results.
+fragment-shaders-helper-invocations/prose-7 Shaders.Wgsl.Outcome.helpers
+  The Entry point return value will not be further processed downstream in
+fragment-shaders-helper-invocations/requirement-2 Shaders.Wgsl.invoke; choice
+  If all of the invocations in a quad become helper invocations (e.g. due
+subgroup Shaders.Wgsl.dispatch, Shaders.Wgsl.invoke
+  A subgroup is a set of invocations which concurrently execute a compute
+subgroup-size Shaders.Wgsl.Choices, Shaders.Wgsl.dispatch; choice
+  The subgroup size is the maximum number of invocations in a subgroup.
+subgroup-invocation-id Shaders.Wgsl.dispatch
+  An invocation's subgroup invocation ID is a unique ID within the
+subgroup-id Shaders.Wgsl.dispatch
+  If the subgroup_id feature is supported, within a compute shader the
 subgroups/requirement-1 reader
   There is no defined relationship between subgroup values (i.e.
+subgroups-active Shaders.Wgsl.Machine.meet, Shaders.Wgsl.together
+  When invocations in the same subgroup execute different control flow
+subgroups-inactive Shaders.Wgsl.Machine.meet, Shaders.Wgsl.together
+  When invocations in the same subgroup execute different control flow
+control-barrier Shaders.Wgsl.Machine.meet
+  A barrier is a synchronization built-in function that orders memory
+partial-derivative Shaders.Wgsl.derivative
+  A partial derivative is the rate of change of a value along an axis.
 builtin-functions-that-compute-a-derivative Shaders.Wgsl.Uniformity.builtinTags, Shaders.Wgsl.isStageOf
   The builtin functions that compute a derivative are:
 derivatives/prose-1 Shaders.Wgsl.Uniformity.builtinTags, Shaders.Wgsl.isStageOf
@@ -3722,10 +4810,26 @@ derivatives/prose-3 Shaders.Wgsl.Uniformity.builtinTags, Shaders.Wgsl.isStageOf
   dpdy, dpdyCoarse, and dpdyFine
 derivatives/prose-4 Shaders.Wgsl.Uniformity.builtinTags, Shaders.Wgsl.isStageOf
   fwidth, fwidthCoarse, and fwidthFine
+derivatives/prose-5 Shaders.Wgsl.TextureCall.needsQuad, Shaders.Wgsl.Machine.step, Shaders.Wgsl.Machine.meet
+  Partial derivatives of the fragment coordinate are computed implicitly as
+derivatives/prose-6 Shaders.Wgsl.TextureCall.needsQuad, Shaders.Wgsl.Machine.step, Shaders.Wgsl.Machine.meet
+  textureSample,
+derivatives/prose-7 Shaders.Wgsl.TextureCall.needsQuad, Shaders.Wgsl.Machine.step, Shaders.Wgsl.Machine.meet
+  textureSampleBias, and
+derivatives/prose-8 Shaders.Wgsl.TextureCall.needsQuad, Shaders.Wgsl.Machine.step, Shaders.Wgsl.Machine.meet
+  textureSampleCompare.
 derivatives/prose-10 head
   Partial derivatives of invocation-specified values are computed by the
+derivatives/prose-11 Shaders.Wgsl.derivative
+  dpdx, dpdxCoarse, and dpdxFine compute partial derivatives along the x
+derivatives/prose-12 Shaders.Wgsl.derivative
+  dpdy, dpdyCoarse, and dpdyFine compute partial derivatives along the y
+derivatives/prose-13 Shaders.Wgsl.derivative
+  fwidth, fwidthCoarse, and fwidthFine compute the Manhattan metric over
 derivatives/requirement-1 Shaders.Wgsl.Uniformity.builtinTags
   Because neighbouring invocations collaborate to compute derivatives,
+derivatives/prose-14 Shaders.Wgsl.derivative; choice derivative-builtin-functions
+  If one of these functions is called in non-uniform control flow, then the
 subgroup-ops/prose-1 reader
   The subgroup built-in functions allow efficient communication and
 subgroup-ops/prose-2 reader
@@ -3910,6 +5014,8 @@ differences-from-ieee754/requirement-5 Shaders.Wgsl.flushed, Shaders.Wgsl.floats
   Any inputs or outputs of operations listed in § 15.7.4 Floating Point
 differences-from-ieee754/requirement-6 Shaders.Wgsl.flushed, Shaders.Wgsl.bitcast, Shaders.Wgsl.packing
   Additionally, intermediate result values of operations listed in § 17.2
+differences-from-ieee754/requirement-7 Shaders.Wgsl.loadFrom, Shaders.Wgsl.storeTo
+  Other operations are required to preserve subnormal numbers.
 differences-from-ieee754/prose-11 reader
   The accuracy of operations is given in § 15.7.4 Floating Point Accuracy.
 differences-from-ieee754/prose-12 reader
@@ -4142,6 +5248,8 @@ builtin-functions/prose-4 Shaders.Wgsl.Function
   The built-in function name, a parenthesized list of formal parameters,
 builtin-functions/prose-5 Shaders.Wgsl.Function
   The behavior of this overload of the function.
+builtin-functions/prose-6 Shaders.Wgsl.eval, Shaders.Wgsl.evalAll
+  When calling a built-in function, all arguments to the function are
 value-constructor Shaders.Wgsl.construct, Shaders.Wgsl.checkConstructor
   A value constructor built-in function explicitly creates a value of a
 constructor-builtin-function/requirement-1 Shaders.Wgsl.checkConstructor, Shaders.Wgsl.checkCall, Shaders.Wgsl.Env.resolve
@@ -4256,6 +5364,8 @@ mat4x4-builtin/table-2/cell-6 Shaders.Wgsl.construct
   Construct a 4x4 column-major matrix from column vectors.
 mat4x4-builtin/table-3/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.columnsOf
   Construct a 4x4 column-major matrix from elements. Same as
+structures-builtin/table-1/cell-6 Shaders.Wgsl.checkConstructor, Shaders.Wgsl.callOf
+  Construct a structure of type S from members.
 u32-builtin/table-1/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.convertScalar
   Construct a u32 value. If T is u32, this is an identity operation. If T
 vec2-builtin/table-1/cell-6 Shaders.Wgsl.construct
@@ -4330,6 +5440,8 @@ select-builtin/table-1/cell-6 Shaders.Wgsl.apply
   Returns t when cond is true, and f otherwise.
 select-builtin/table-2/cell-6 Shaders.Wgsl.apply
   Component-wise selection. Result component i is evaluated as select(f[i],
+arrayLength-builtin/table-1/cell-6 Shaders.Wgsl.runtimeCount, Shaders.Wgsl.runBuiltin
+  Returns NRuntime, the number of elements in the runtime-sized array. See
 abs-float-builtin/table-1/cell-6 Shaders.Wgsl.integerFunction, Shaders.Wgsl.operation
   The absolute value of e. Component-wise when T is a vector. If e is a
 acos-builtin/table-1/cell-6 Shaders.Wgsl.operation
@@ -4502,14 +5614,62 @@ derivative-builtin-functions/requirement-1 Shaders.Wgsl.isStageOf
   Must only be used in a fragment shader stage.
 derivative-builtin-functions/prose-3 Shaders.Wgsl.Uniformity.builtinTags
   Trigger a derivative_uniformity diagnostic if uniformity analysis cannot
+dpdx-builtin/table-1/cell-6 Shaders.Wgsl.derivative
+  Partial derivative of e with respect to window x coordinates. The result
+dpdxCoarse-builtin/table-1/cell-6 Shaders.Wgsl.derivative
+  Returns the partial derivative of e with respect to window x coordinates
+dpdxFine-builtin/table-1/cell-6 Shaders.Wgsl.derivative
+  Returns the partial derivative of e with respect to window x coordinates.
+dpdy-builtin/table-1/cell-6 Shaders.Wgsl.derivative
+  Partial derivative of e with respect to window y coordinates. The result
+dpdyCoarse-builtin/table-1/cell-6 Shaders.Wgsl.derivative
+  Returns the partial derivative of e with respect to window y coordinates
+dpdyFine-builtin/table-1/cell-6 Shaders.Wgsl.derivative
+  Returns the partial derivative of e with respect to window y coordinates.
+fwidth-builtin/table-1/cell-6 Shaders.Wgsl.derivative
+  Returns abs(dpdx(e)) + abs(dpdy(e)). Returns an indeterminate value if
+fwidthCoarse-builtin/table-1/cell-6 Shaders.Wgsl.derivative
+  Returns abs(dpdxCoarse(e)) + abs(dpdyCoarse(e)). Returns an indeterminate
+fwidthFine-builtin/table-1/cell-6 Shaders.Wgsl.derivative
+  Returns abs(dpdxFine(e)) + abs(dpdyFine(e)). Returns an indeterminate
 texturedimensions/prose-2 head
   Parameters:
 texturedimensions/table-2/cell-2 data
   The sampled, multisampled, depth, storage, or external texture.
+texturedimensions/table-2/cell-4 Shaders.Wgsl.TextureCall.dimensions
+  The mip level, with level 0 containing a full size version of the
 texturedimensions/prose-3 head
   Returns:
+texturedimensions/prose-4 Shaders.Wgsl.TextureCall.dimensions
+  The coordinate dimensions of the texture.
+texturedimensions/prose-5 Shaders.Wgsl.TextureCall.dimensions
+  That is, the result provides the integer bounds on the coordinates of the
+texturedimensions/prose-6 Shaders.Wgsl.TextureCall.dimensions
+  For textures based on cubes, the results are the dimensions of each face
+texture-gather Shaders.Wgsl.Sampling.gather, Shaders.Wgsl.TextureCall.sample
+  A texture gather operation reads from a 2D, 2D array, cube, or cube array
+texturegather/prose-2 Shaders.Wgsl.Sampling.gather, Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.TextureCall.sampledOf
+  Use the specified coordinate, array index (when present), and offset
+texturegather/prose-3 Shaders.Wgsl.Sampling.gather, Shaders.Wgsl.Sampling.across, Shaders.Wgsl.AddressMode.wrap
+  The texels are adjacent, forming a square, when considering their texture
+texturegather/prose-4 Shaders.Wgsl.Sampling.gather, Shaders.Wgsl.Sampling.across, Shaders.Wgsl.AddressMode.wrap
+  Selected texels at the texture edge, cube face edge, or cube corners are
+texturegather/prose-5 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.Image.read?
+  For each texel, read one channel and convert it into a scalar value.
+texturegather/prose-7 Shaders.Wgsl.TexelFormatLayout.read, Shaders.Wgsl.TextureCall.sample
+  If the texture format supports the specified channel, i.e. has more than
 texturegather/prose-9 head
   Otherwise:
+texturegather/prose-10 Shaders.Wgsl.TexelFormatLayout.read, Shaders.Wgsl.TextureCall.sample
+  Yield 0.0 when `component` is 1 or 2.
+texturegather/prose-11 Shaders.Wgsl.TexelFormatLayout.read, Shaders.Wgsl.TextureCall.sample
+  Yield 1.0 when `component` is 3 (the alpha channel).
+texturegather/prose-12 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.TextureCall.isDepth
+  For depth textures, yield the texel value. (Depth textures only have one
+texturegather/prose-13 Shaders.Wgsl.Sampling.gather; data
+  Yield the four-component vector, arranging scalars produced by the
+texturegather/prose-14 Shaders.Wgsl.Sampling.gather, Shaders.Wgsl.Sampling.rowOf; text webgpu#sampler-creation
+  The four texels form the sampled area as described in the WebGPU sampler
 texturegather/prose-15 head
   Parameters:
 texturegather/table-3/cell-2 Shaders.Wgsl.checkBuiltin, Shaders.Wgsl.refuseCall; data
@@ -4518,34 +5678,98 @@ texturegather/table-3/cell-4 data
   The sampled or depth texture to read from.
 texturegather/table-3/cell-6 data
   The sampler type.
+texturegather/table-3/cell-8 Shaders.Wgsl.TextureCall.sample; data
+  The texture coordinates.
 texturegather/prose-16 head
   Returns:
+texturegather/prose-17 Shaders.Wgsl.Sampling.gather, Shaders.Wgsl.TextureCall.sample
+  A four component vector with components extracted from the specified
+texture-gather-compare Shaders.Wgsl.Sampling.gather, Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.CompareFunction.test
+  A texture gather compare operation performs a depth comparison on four
+texturegathercompare/prose-1 Shaders.Wgsl.Sampling.gather, Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.TextureCall.sampledOf
+  Find the four texels that would be used in a depth sampling operation
+texturegathercompare/prose-2 Shaders.Wgsl.Sampling.gather, Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.TextureCall.sampledOf
+  Use the specified coordinate, array index (when present), and offset
+texturegathercompare/prose-3 Shaders.Wgsl.Sampling.gather, Shaders.Wgsl.Sampling.across, Shaders.Wgsl.AddressMode.wrap
+  The texels are adjacent, forming a square, when considering their texture
+texturegathercompare/prose-4 Shaders.Wgsl.Sampling.gather, Shaders.Wgsl.Sampling.across, Shaders.Wgsl.AddressMode.wrap
+  Selected texels at the texture edge, cube face edge, or cube corners are
+texturegathercompare/prose-5 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.CompareFunction.test
+  For each texel, perform a comparison against the depth reference value,
+texturegathercompare/prose-6 Shaders.Wgsl.Sampling.gather; data
+  Yield the four-component vector where the components are the comparison
 texturegathercompare/prose-7 head
   Parameters:
 texturegathercompare/table-3/cell-2 data
   The depth texture to read from.
 texturegathercompare/table-3/cell-4 data
   The sampler comparison.
+texturegathercompare/table-3/cell-6 Shaders.Wgsl.TextureCall.sample; data
+  The texture coordinates.
+texturegathercompare/table-3/cell-10 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.CompareFunction.test
+  The reference value to compare the sampled depth value against.
 texturegathercompare/prose-8 head
   Returns:
+texturegathercompare/prose-9 Shaders.Wgsl.Sampling.gather, Shaders.Wgsl.TextureCall.sample
+  A four component vector with comparison result for the selected texels,
 textureload/prose-2 head
   Parameters:
 textureload/table-2/cell-2 data
   The sampled, multisampled, depth, storage, or external texture
+textureload/table-2/cell-4 Shaders.Wgsl.TextureCall.loadArguments, Shaders.Wgsl.TextureCall.addressesOf
+  The 0-based texel coordinate.
+textureload/table-2/cell-6 Shaders.Wgsl.TextureCall.loadArguments, Shaders.Wgsl.TextureCall.addressesOf
+  The 0-based texture array index.
+textureload/table-2/cell-8 Shaders.Wgsl.TextureCall.loadArguments, Shaders.Wgsl.TextureCall.addressesOf, Shaders.Wgsl.Image
+  The mip level, with level 0 containing a full size version of the
+textureload/table-2/cell-10 Shaders.Wgsl.TextureCall.loadArguments, Shaders.Wgsl.TextureCall.addressesOf
+  The 0-based sample index of the multisampled texture.
 textureload/prose-3 head
   Returns:
+textureload/prose-5 Shaders.Wgsl.Image.place?, Shaders.Wgsl.Image.level?
+  The logical texel address is invalid if:
+textureload/prose-6 Shaders.Wgsl.Image.place?, Shaders.Wgsl.Image.level?
+  any element of `coords` is outside the range `[0, textureDimensions(t,
+textureload/prose-7 Shaders.Wgsl.Image.place?, Shaders.Wgsl.Image.level?
+  `array_index` is outside the range `[0, textureNumLayers(t))`, or
+textureload/prose-8 Shaders.Wgsl.Image.place?, Shaders.Wgsl.Image.level?
+  `level` is outside the range `[0, textureNumLevels(t))`, or
+textureload/prose-9 Shaders.Wgsl.Image.place?, Shaders.Wgsl.Image.level?
+  `sample_index` is outside the range `[0, textureNumSamples(s))`
+textureload/prose-10 Shaders.Wgsl.TextureCall.load, Shaders.Wgsl.TextureCall.invalidTexel
+  If the logical texel address is invalid, the built-in function returns
+textureload/prose-11 Shaders.Wgsl.TextureCall.invalidTexel
+  The data for some texel within bounds of the texture.
+textureload/prose-12 Shaders.Wgsl.TextureCall.invalidTexel
+  For non-depth textures, either:
+textureload/prose-13 Shaders.Wgsl.TextureCall.invalidTexel
+  The vector (0,0,0,0) or (0,0,0,1) of the appropriate type, with the
+textureload/prose-14 Shaders.Wgsl.TextureCall.invalidTexel
+  The vector (0,0,0,0) or (0,0,0,1) of the appropriate type, without the
+textureload/prose-15 Shaders.Wgsl.TextureCall.invalidTexel
+  0.0 for depth textures.
+texturenumlayers/prose-1 Shaders.Wgsl.TextureCall.query
+  Returns the number of layers (elements) of an arrayed texture.
 texturenumlayers/prose-2 head
   Parameters:
 texturenumlayers/table-2/cell-2 data
   The sampled, depth, or storage texture array texture.
 texturenumlayers/prose-3 head
   Returns:
+texturenumlayers/prose-4 Shaders.Wgsl.TextureCall.query, Shaders.Wgsl.Image.arraySize
+  If the texture is based on cubes, returns the number of cubes in the cube
+texturenumlayers/prose-5 Shaders.Wgsl.TextureCall.query, Shaders.Wgsl.Image.arraySize
+  Otherwise returns the number of layers (homogeneous grids of texels) in
+texturenumlevels/prose-1 Shaders.Wgsl.TextureCall.query
+  Returns the number of mip levels of a texture.
 texturenumlevels/prose-2 head
   Parameters:
 texturenumlevels/table-2/cell-2 data
   The sampled or depth texture.
 texturenumlevels/prose-3 head
   Returns:
+texturenumsamples/prose-1 Shaders.Wgsl.TextureCall.query
+  Returns the number samples per texel in a multisampled texture.
 texturenumsamples/prose-2 head
   Parameters:
 texturenumsamples/table-2/cell-2 data
@@ -4562,8 +5786,16 @@ texturesample/table-2/cell-2 data
   The sampled or depth texture to sample.
 texturesample/table-2/cell-4 data
   The sampler type.
+texturesample/table-2/cell-6 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.Sampling.coordinatesOf
+  The texture coordinates used for sampling.
 texturesample/prose-4 head
   Returns:
+texturesample/prose-5 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.Sampling.run
+  The sampled value.
+texturesample/prose-6 Shaders.Wgsl.Machine.meet
+  An indeterminate value results if called in non-uniform control flow.
+texturesamplebias/prose-1 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.TextureCall.biasOf
+  Samples a texture with a bias to the mip level.
 texturesamplebias/requirement-1 Shaders.Wgsl.isStageOf, Shaders.Wgsl.checkReach
   Must only be used in a fragment shader stage.
 texturesamplebias/prose-2 Shaders.Wgsl.Uniformity.builtinTags, Shaders.Wgsl.Uniformity.diagnose
@@ -4574,8 +5806,14 @@ texturesamplebias/table-2/cell-2 data
   The sampled texture to sample.
 texturesamplebias/table-2/cell-4 data
   The sampler type.
+texturesamplebias/table-2/cell-6 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.Sampling.coordinatesOf
+  The texture coordinates used for sampling.
 texturesamplebias/prose-4 head
   Returns:
+texturesamplebias/prose-5 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.Sampling.run
+  The sampled value.
+texturesamplecompare/prose-1 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.CompareFunction.test
+  Samples a depth texture and compares the sampled depth values against a
 texturesamplecompare/requirement-1 Shaders.Wgsl.isStageOf, Shaders.Wgsl.checkReach
   Must only be used in a fragment shader stage.
 texturesamplecompare/prose-2 Shaders.Wgsl.Uniformity.builtinTags, Shaders.Wgsl.Uniformity.diagnose
@@ -4586,60 +5824,144 @@ texturesamplecompare/table-2/cell-2 data
   The depth texture to sample.
 texturesamplecompare/table-2/cell-4 data
   The sampler_comparison type.
+texturesamplecompare/table-2/cell-6 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.Sampling.coordinatesOf
+  The texture coordinates used for sampling.
+texturesamplecompare/table-2/cell-10 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.CompareFunction.test
+  The reference value to compare the sampled depth value against.
 texturesamplecompare/prose-4 head
   Returns:
+texturesamplecompare/prose-5 Shaders.Wgsl.CompareFunction.test, Shaders.Wgsl.Sampling.Selection.blend
+  A value in the range `[0.0..1.0]`.
+texturesamplecompare/prose-7 Shaders.Wgsl.Sampling.Selection.blend, Shaders.Wgsl.Sampling.rowOf, Shaders.Wgsl.TextureCall.sample
+  If the sampler uses bilinear filtering then the returned value is the
+texturesamplecompare/prose-8 Shaders.Wgsl.Machine.meet
+  An indeterminate value results if called in non-uniform control flow.
+texturesamplecomparelevel/prose-1 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.CompareFunction.test
+  Samples a depth texture and compares the sampled depth values against a
 texturesamplecomparelevel/prose-2 head
   Parameters:
 texturesamplecomparelevel/table-2/cell-2 data
   The depth texture to sample.
 texturesamplecomparelevel/table-2/cell-4 data
   The sampler_comparison type.
+texturesamplecomparelevel/table-2/cell-6 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.Sampling.coordinatesOf
+  The texture coordinates used for sampling.
+texturesamplecomparelevel/table-2/cell-10 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.CompareFunction.test
+  The reference value to compare the sampled depth value against.
 texturesamplecomparelevel/prose-3 head
   Returns:
+texturesamplecomparelevel/prose-4 Shaders.Wgsl.CompareFunction.test, Shaders.Wgsl.Sampling.Selection.blend
+  A value in the range `[0.0..1.0]`.
+texturesamplecomparelevel/prose-5 Shaders.Wgsl.TextureCall.sample
+  The `textureSampleCompareLevel` function is the same as
+texturesamplecomparelevel/prose-7 Shaders.Wgsl.TextureCall.needsQuad
+  The function does not compute derivatives.
 texturesamplecomparelevel/prose-8 Shaders.Wgsl.Uniformity.builtinTags
   There is no requirement for `textureSampleCompareLevel` to be invoked in
 texturesamplecomparelevel/requirement-1 Shaders.Wgsl.isStageOf
   `textureSampleCompareLevel` may be invoked in any shader stage.
+texturesamplegrad/prose-1 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.Sampling.Detail.ofDerivatives
+  Samples a texture using explicit gradients.
 texturesamplegrad/prose-2 head
   Parameters:
 texturesamplegrad/table-2/cell-2 data
   The sampled texture to sample.
 texturesamplegrad/table-2/cell-4 data
   The sampler.
+texturesamplegrad/table-2/cell-6 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.Sampling.coordinatesOf
+  The texture coordinates used for sampling.
+texturesamplegrad/table-2/cell-10 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.Sampling.Detail.ofDerivatives
+  The x direction derivative vector used to compute the sampling locations.
+texturesamplegrad/table-2/cell-12 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.Sampling.Detail.ofDerivatives
+  The y direction derivative vector used to compute the sampling locations.
 texturesamplegrad/prose-3 head
   Returns:
+texturesamplegrad/prose-4 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.Sampling.run
+  The sampled value.
+texturesamplelevel/prose-1 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.TextureCall.explicitDetail
+  Samples a texture using an explicit mip level.
 texturesamplelevel/prose-2 head
   Parameters:
 texturesamplelevel/table-2/cell-2 data
   The sampled or depth texture to sample.
 texturesamplelevel/table-2/cell-4 data
   The sampler type.
+texturesamplelevel/table-2/cell-6 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.Sampling.coordinatesOf
+  The texture coordinates used for sampling.
 texturesamplelevel/prose-3 head
   Returns:
+texturesamplelevel/prose-4 Shaders.Wgsl.TextureCall.sample, Shaders.Wgsl.Sampling.run
+  The sampled value.
 textureSampleBaseClampToEdge/prose-2 head
   Parameters:
 textureSampleBaseClampToEdge/table-2/cell-2 data
   The sampled or external texture to sample.
 textureSampleBaseClampToEdge/table-2/cell-4 data
   The sampler type.
+textureSampleBaseClampToEdge/table-2/cell-6 Shaders.Wgsl.TextureCall.sampleBaseClampToEdge
+  The texture coordinates used for sampling. Before sampling, the given
 textureSampleBaseClampToEdge/prose-3 head
   Returns:
+textureSampleBaseClampToEdge/prose-4 Shaders.Wgsl.TextureCall.sampleBaseClampToEdge
+  The sampled value.
 texturestore/prose-2 head
   Parameters:
 texturestore/table-2/cell-2 data
   The write-only storage texture or read-write storage texture
+texturestore/table-2/cell-4 Shaders.Wgsl.TextureCall.loadArguments, Shaders.Wgsl.TextureCall.addressesOf
+  The 0-based texel coordinate.
+texturestore/table-2/cell-6 Shaders.Wgsl.TextureCall.loadArguments, Shaders.Wgsl.TextureCall.addressesOf
+  The 0-based texture array index.
 texturestore/prose-3 head
   Note:
+texturestore/prose-4 Shaders.Wgsl.Image.place?, Shaders.Wgsl.Image.level?
+  The logical texel address is invalid if:
+texturestore/prose-5 Shaders.Wgsl.Image.place?, Shaders.Wgsl.Image.level?
+  any element of `coords` is outside the range `[0, textureDimensions(t))`
+texturestore/prose-6 Shaders.Wgsl.Image.place?, Shaders.Wgsl.Image.level?
+  `array_index` is outside the range of `[0, textureNumLayers(t))`
+atomic-builtin-functions/prose-1 Shaders.Wgsl.functionCandidates, Shaders.Wgsl.Shared.atomicOperation
+  Atomic built-in functions can be used to read/write/read-modify-write
+atomic-builtin-functions/prose-2 Shaders.Wgsl.Shared.atomic
+  All atomic built-in functions use a `relaxed` memory ordering. This means
 atomic-builtin-functions/requirement-1 Shaders.Wgsl.isStageOf
   Atomic built-in functions must not be used in a vertex shader stage.
 atomic-builtin-functions/requirement-2 Shaders.Wgsl.atomicFunctions, Shaders.Wgsl.Asked.ask
   The address space `AS` of the `atomic_ptr` parameter in all atomic
 atomic-builtin-functions/requirement-3 Shaders.Wgsl.atomicFunctions, Shaders.Wgsl.Asked.ask
   Unless otherwise specified, _T_ must be either u32 or i32.
+atomic-load/prose-1 Shaders.Wgsl.Shared.atomicOperation
+  Returns the atomically loaded the value pointed to by `atomic_ptr`. It
+atomic-store/prose-1 Shaders.Wgsl.Shared.atomicOperation
+  Atomically stores the value `v` in the atomic object pointed to by
+atomic-rmw/prose-1 Shaders.Wgsl.Shared.atomicOperation
+  Each function returns the original value stored in the atomic object
+atomic-add/prose-1 Shaders.Wgsl.Shared.atomicOperation
+  Atomically performs an addition operation on the atomic object pointed to
+atomic-sub/prose-1 Shaders.Wgsl.Shared.atomicOperation
+  Atomically performs a subtraction operation on the atomic object pointed
+atomic-max/prose-1 Shaders.Wgsl.Shared.atomicOperation
+  Atomically performs a maximum operation on the atomic object pointed to
+atomic-min/prose-1 Shaders.Wgsl.Shared.atomicOperation
+  Atomically performs a minimum operation on the atomic object pointed to
+atomic-and/prose-1 Shaders.Wgsl.Shared.atomicOperation
+  Atomically performs a bitwise AND operation on the atomic object pointed
+atomic-or/prose-1 Shaders.Wgsl.Shared.atomicOperation
+  Atomically performs a bitwise OR operation on the atomic object pointed
+atomic-xor/prose-1 Shaders.Wgsl.Shared.atomicOperation
+  Atomically performs a bitwise XOR operation on the atomic object pointed
+atomic-exchange/prose-1 Shaders.Wgsl.Shared.atomicOperation
+  Atomically stores the value `v` in the atomic object pointed to by
+atomic-compare-exchange-weak/prose-1 Shaders.Wgsl.Shared.atomicOperation, Shaders.Wgsl.Ty.exchanged; choice
+  Returns a two member structure, where the first member, `old_value`, is
 atomic-store-min-max/prose-1 Shaders.Wgsl.atomicFunctions; data atomic-store-min, atomic-store-max
   These functions all require the atomic_vec2u_min_max language feature.
 atomic-store-min-max/prose-2 Shaders.Wgsl.atomicFunctions; data atomic-store-min, atomic-store-max
   The functions do not return a value.
+atomic-store-min/prose-1 Shaders.Wgsl.Shared.atomicOperation
+  Atomically performs a 64-bit unsigned integer minimum operation on the
+atomic-store-max/prose-1 Shaders.Wgsl.Shared.atomicOperation
+  Atomically performs a 64-bit unsigned integer maximum operation on the
 pack-builtin-functions/prose-1 reader
   Data packing builtin functions can be used to encode values using data
 pack-builtin-functions/prose-2 reader
@@ -4680,6 +6002,18 @@ unpack2x16unorm-builtin/table-1/cell-4 Shaders.Wgsl.packing
   Decomposes a 32-bit value into two 16-bit chunks, then reinterprets each
 unpack2x16float-builtin/table-1/cell-4 Shaders.Wgsl.packing
   Decomposes a 32-bit value into two 16-bit chunks, and reinterpets each
+sync-builtin-functions/requirement-1 Shaders.Wgsl.Machine.meet, Shaders.Wgsl.Touch.isBefore
+  All synchronization functions execute a control barrier with
+sync-builtin-functions/requirement-2 Shaders.Wgsl.Machine.meet, Shaders.Wgsl.isStageOf, Shaders.Wgsl.Uniformity.builtinTags
+  All synchronization functions use the `Workgroup` memory scope. All
+storageBarrier-builtin/table-1/cell-4 Shaders.Wgsl.Machine.meet, Shaders.Wgsl.Shared.accessOf
+  Executes a control barrier synchronization function that affects memory
+workgroupBarrier-builtin/table-1/cell-4 Shaders.Wgsl.Machine.meet, Shaders.Wgsl.Shared.accessOf
+  Executes a control barrier synchronization function that affects memory
+workgroupUniformLoad-builtin/table-1/cell-6 Shaders.Wgsl.Machine.meet, Shaders.Wgsl.Uniformity.builtinTags
+  Returns the value pointed to by p to all invocations in the workgroup.
+workgroupUniformLoad-builtin/table-2/cell-4 Shaders.Wgsl.Machine.meet, Shaders.Wgsl.Uniformity.builtinTags
+  Atomically loads the value pointed to by p and returns it to all
 subgroup-builtin-functions/prose-1 reader
   See § 15.6.3 Subgroup Operations.
 subgroup-builtin-functions/prose-2 head
@@ -4688,6 +6022,48 @@ subgroup-builtin-functions/requirement-1 Shaders.Wgsl.isStageOf
   Must only be used in a fragment or compute shader stage.
 subgroup-builtin-functions/prose-3 Shaders.Wgsl.Uniformity.builtinTags
   Trigger a subgroup_uniformity diagnostic if uniformity analysis cannot
+subgroupadd-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.reduce
+  Reduction operation. Returns the sum of e among all active invocations in
+subgroupexclusiveadd-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.reduce
+  Exclusive prefix scan operation. Returns the sum of e among all active
+subgroupinclusiveadd-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.reduce
+  Inclusive prefix scan operation. Returns the sum of e among all active
+subgroupall-builtin/table-1/cell-4 Shaders.Wgsl.together, Shaders.Wgsl.reduce
+  Returns true if e is true for all active invocations in the subgroup.
+subgroupand-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.reduce
+  Reduction operation. Returns the bitwise and (&) of e among all active
+subgroupany-builtin/table-1/cell-4 Shaders.Wgsl.together, Shaders.Wgsl.reduce
+  Returns true if e is true for any active invocations in the subgroup.
+subgroupballot-builtin/table-1/cell-4 Shaders.Wgsl.together
+  Returns a bitmask of the active invocations in the subgroup for whom pred
+subgroupbroadcast-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.refuse, Shaders.Wgsl.Machine.meet
+  Returns the value of e from the invocation whose subgroup invocation ID
+subgroupbroadcastfirst-builtin/table-1/cell-6 Shaders.Wgsl.together
+  Returns the value of e from the invocation that has the lowest subgroup
+subgroupelect-builtin/table-1/cell-4 Shaders.Wgsl.together
+  Returns true if the current invocation has the lowest subgroup invocation
+subgroupmax-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.reduce
+  Reduction operation. Returns the maximum value of e among all active
+subgroupmin-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.reduce
+  Reduction operation. Returns the minimum value of e among all active
+subgroupmul-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.reduce
+  Reduction operation. Returns the product of e among all active
+subgroupexclusivemul-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.reduce
+  Exclusive prefix scan operation. Returns the product of e among all
+subgroupinclusivemul-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.reduce
+  Inclusive prefix scan operation. Returns the product of e among all
+subgroupor-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.reduce
+  Reduction operation. Returns the bitwise or (|) of e among all active
+subgroupshuffle-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.refuse
+  Returns e from the invocation whose subgroup invocation ID matches id. If
+subgroupshuffledown-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.refuse, Shaders.Wgsl.Uniformity.builtinTags
+  Returns e from the invocation whose subgroup invocation ID matches
+subgroupshuffleup-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.refuse, Shaders.Wgsl.Uniformity.builtinTags
+  Returns e from the invocation whose subgroup invocation ID matches
+subgroupshufflexor-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.refuse, Shaders.Wgsl.Uniformity.builtinTags
+  Returns e from the invocation whose subgroup invocation ID matches
+subgroupxor-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.reduce
+  Reduction operation. Returns the bitwise xor (^) of e among all active
 quad-builtin-functions/prose-1 reader
   See § 15.6.4 Quad Operations.
 quad-builtin-functions/prose-2 head
@@ -4696,8 +6072,18 @@ quad-builtin-functions/requirement-1 Shaders.Wgsl.isStageOf
   Must only be used in a fragment or compute shader stage.
 quad-builtin-functions/prose-3 Shaders.Wgsl.Uniformity.builtinTags
   Trigger a subgroup_uniformity diagnostic if uniformity analysis cannot
+quadbroadcast-builtin/table-1/cell-6 Shaders.Wgsl.together, Shaders.Wgsl.refuse
+  Returns the value of e from the invocation whose quad invocation ID
+quadswapdiagonal-builtin/table-1/cell-6 Shaders.Wgsl.together
+  Returns the value of e from the invocation in the quad with the opposite
+quadswapx-builtin/table-1/cell-6 Shaders.Wgsl.together
+  Returns the value of e from invocation in the quad sharing the same X
+quadswapy-builtin/table-1/cell-6 Shaders.Wgsl.together
+  Returns the value of e from invocation in the quad sharing the same Y
 buffer-view-builtin-functions/prose-1 Shaders.Wgsl.languageOf
   These functions all require the buffer_view language feature.
+buffer-view-builtin-functions/prose-2 Shaders.Wgsl.viewOf
+  These functions operate on a pointer to a buffer. bufferView and
 arrayoffset Shaders.Wgsl.arrayAtEnd
   Define ArrayOffset(_T_) as:
 buffer-view-builtin-functions/prose-3 Shaders.Wgsl.arrayAtEnd
@@ -4712,6 +6098,22 @@ buffer-view-builtin-functions/prose-6 Shaders.Wgsl.leastSize
   StrideOf(_T_), if _T_ is a runtime-sized array
 buffer-view-builtin-functions/prose-7 Shaders.Wgsl.leastSize
   ArrayOffset(_T_) + StrideOf(array<_E_>) if _T_ is a structure whose last
+buffer-view-builtin-functions/prose-8 Shaders.Wgsl.Reference, Shaders.Wgsl.viewOf
+  Since buffer pointer arguments to function calls can undergo automatic
+buffer-view-builtin-functions/prose-9 Shaders.Wgsl.Reference, Shaders.Wgsl.viewOf
+  The size of the originating variable, or
+buffer-view-builtin-functions/prose-10 Shaders.Wgsl.Reference, Shaders.Wgsl.viewOf
+  The minimum fixed-size buffer encountered as a formal parameter in the
+bufferview-builtin/table-1/cell-6 Shaders.Wgsl.viewOf, Shaders.Wgsl.refuseView
+  Reinterpret the memory view offset bytes from the start of p as the type
+bufferview-builtin/table-2/cell-6 Shaders.Wgsl.viewOf, Shaders.Wgsl.refuseView
+  Reinterpret the memory view offset bytes from the start of p as the type
+bufferarrayview-builtin/table-1/cell-6 Shaders.Wgsl.viewOf, Shaders.Wgsl.refuseView
+  Reinterpret the memory view offset bytes from the start of p for size
+bufferarrayview-builtin/table-2/cell-6 Shaders.Wgsl.viewOf, Shaders.Wgsl.refuseView
+  Reinterpret the memory view offset bytes from the start of p for size
+bufferlength-builtin/table-1/cell-6 Shaders.Wgsl.runBuiltin
+  Returns the minimum size of the buffer pointed to by p encountered during
 w3c-conformant-algorithms/requirement-1 reader
   Requirements phrased in the imperative as part of algorithms (such as
 w3c-conformant-algorithms/prose-1 reader

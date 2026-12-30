@@ -4,7 +4,7 @@ What a GPU computes for WebGL and WebGPU: GLSL ES and WGSL, and the pipelines of
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
-**What is there:** the parser of WGSL with the module that its tree says, its operators and numeric functions with bounds for every result that the standard allows, its types with their layouts, the checks of a whole module with every error that the standard names, and its tables as data. **What is not there yet:** running a module, GLSL ES, and the pipelines.
+**What is there:** the parser of WGSL with the module that its tree says, its operators and numeric functions with bounds for every result that the standard allows, its types with their layouts, the checks of a whole module with every error that the standard names, running its entry points with buffers, textures and samplers, and its tables as data. **What is not there yet:** GLSL ES, and the pipelines that draw.
 
 ## Use it from Lean
 
@@ -126,6 +126,35 @@ def say (text : String) : String := match createModule text with
 #eval say "@fragment fn main(@location(0) x: f32) { if x > 0 { _ = dpdx(x); } }"
 -- "Shaders.Wgsl.Rejection.notUniform (some (Shaders.Wgsl.TriggeringRule.derivative_uniformity))"
 ```
+
+**`dispatch` runs a compute shader** for a number of workgroups, on buffers and textures that are named as its variables are. `createStage` makes the stage of a pipeline first, with the values of overrides if there are any. The outcome has what the buffers and textures are afterwards, each number with its bounds, and the dynamic errors that came up, as a race of two invocations:
+
+```lean
+import Shaders.Wgsl.Check.Program
+import Shaders.Wgsl.Run.Dispatch
+open Shaders.Wgsl
+
+-- eight invocations in two workgroups, which count together
+def counting := "
+@group(0) @binding(0) var<storage, read_write> sums: array<atomic<u32>, 2>;
+@compute @workgroup_size(4)
+fn main(@builtin(workgroup_id) group: vec3u, @builtin(global_invocation_id) id: vec3u) {
+  atomicAdd(&sums[group.x], id.x);
+}"
+
+def after : Option (List Nat × List DynamicError) := do
+  let m ← (createModule counting).toOption
+  let stage ← (createStage m.program "main").toOption
+  let outcome := dispatch stage (2, 1, 1) [("sums", Buffer.zero 8)]
+  let sums ← outcome.buffers.lookup "sums"
+  -- each number of 32 bits is in two cells of 16 bits
+  return ([0, 2].map fun i => (sums.bitsAt i).value, outcome.errors)
+
+#eval after
+-- some ([6, 22], [])
+```
+
+`invoke` runs single invocations of a vertex shader, or the quads of a fragment shader, and `Outcome.check` says whether what a GPU has left in a buffer can be right.
 
 **`Types` says how values lie in memory** (§14.4), which a program has to know that writes the buffers of a shader:
 

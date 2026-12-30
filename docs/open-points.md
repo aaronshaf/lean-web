@@ -273,7 +273,7 @@ Where the texts that `subprojects/net/` follows (spec 069) leave a client a choi
 
 ## WebGPU Shading Language
 
-Where WGSL lets an implementation choose. A number keeps the bounds of everything that is allowed in its place (spec 067 FR2, DEC-8), and the last column has the value that is gone on with. "?" means that nobody has looked at the browsers yet.
+Where WGSL lets an implementation choose, and what a run goes on with. The run keeps the bounds of everything that is allowed in the place of each number (spec 067 FR2, DEC-8), and where a choice is no number, or where a decision hangs on one, it says so, and no output is called wrong. "?" means that nobody has looked at the browsers yet.
 
 | Section | What it leaves open | The browsers | Here |
 |---|---|---|---|
@@ -281,10 +281,19 @@ Where WGSL lets an implementation choose. A number keeps the bounds of everythin
 | §2.4 Limits | Whether a module is taken that goes beyond the limits of the table | Of blocks in one another, both take 127, which is the limit, and no more (*seen*, in the same way). The other limits: ? | It is taken |
 | §3.3 Comments | Which comment is meant where two begin at one place: in `/*/*/ */ */` the first five characters are one, and so are all of them | Chromium 159.0.8154.112 and Firefox 162.0.2: all of them (*seen*, in the same way) | All of them |
 | §3.5.2 Numeric Literals | Which of two numbers a literal stands for that has more than 20 digits, or 16 in hexadecimal | ? | The one nearest to the middle of the two that it is cut to: `1.00000005960464477539063f` is 1 |
+| §2.2 Errors | What a program does after a dynamic error | ? | The run goes on and names the error; every output is allowed then |
+| §6.5.7 Out-of-Bounds Access | What is read, and whether and where something is written | ? | Zero is read, and nothing is written |
 | §8.2 Indeterminate values | Any value of the type | ? | The zero value |
+| §9.4.3 Loop Statement | How many iterations are "an unbounded number" | ? | 100,000, or as many as the caller says |
+| §14.5.1 Memory Operation | Whether a write to one component of a vector writes all of them | ? | It writes one, and races with accesses to the others |
+| §15.3 Compute Shaders and Workgroups | In which order invocations and workgroups run | ? | The first one that can go on does, or the one that the caller names |
+| §15.4 Fragment Shaders and Helper Invocations | Whether four helper invocations end before their function does | ? | They do not |
+| §15.5 Subgroups | How large a subgroup is, and who is in it | SwiftShader: 4 | 4, or as the caller says; the invocations of a workgroup by their local invocation index |
 | §15.7.2 Differences from IEEE-754, §15.7.3 Floating Point Rounding and Overflow, §15.7.4 Floating Point Accuracy | How a result is rounded, whether a subnormal number becomes 0, and how far a result is from the exact one within the table's bounds | ? | The nearest number, and no subnormal number becomes 0 |
 | §15.7.5 Reassociation and Fusion | The order of operations, and whether two become one | ? | The order in which they stand, one after the other |
 | §17.5.34 `frexp` | The exponent of 0 | ? | 0 |
+| §17.6 Derivative Built-in Functions | How far a derivative is from the exact one, and whether `dpdx` is the coarse or the fine one | ? | The difference in the quad, and the fine one |
+| §17.8.5 `atomicCompareExchangeWeak` | Whether it can fail where the numbers are the same | ? | It does not |
 
 ## AV1
 
