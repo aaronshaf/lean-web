@@ -57,6 +57,7 @@ structure Layout (e : Extent) (α : Type) where
   -- and two laws: what is written is read, and what is read is written the same
 
 theorem Layout.of_iff (l : Layout e α) : l.of data = some x ↔ l.fits x ∧ l.write x = data
+def Layout.readAt (l : Layout e α) (data : ByteArray) (i stop : Nat) : Option (α × Nat)   -- at a place that a file names; none behind its end
 
 ```
 
@@ -164,7 +165,7 @@ def Encoding (type : MimeType) (quality : Option Rat) (bitmap : Raster.Bitmap) (
 | FR15 | `TODO every_profile_entry_names_its_source` | unit |
 | FR16 | `TODO suite images/jxl` | conformance |
 | FR17 | `TODO theorem Images.png_filters_undo`; `TODO theorem Images.webp_transforms_undo`; `TODO theorem Images.png_round_trip`; `TODO theorem Images.decode_of_pieces` | proof |
-| FR18 | `theorem Raster.Layout.of_iff`; `Raster.LayoutTest.numbers_have_two_orders`, `Raster.LayoutTest.fields_stand_inside_of_bytes`, `Raster.LayoutTest.parts_have_their_length`, `Raster.LayoutTest.fields_follow_one_another`; `TODO xtask gen --check` | proof, unit |
+| FR18 | `theorem Raster.Layout.of_iff`, `theorem Raster.Layout.readAt_iff`; `Raster.LayoutTest.numbers_have_two_orders`, `Raster.LayoutTest.fields_stand_inside_of_bytes`, `Raster.LayoutTest.parts_have_their_length`, `Raster.LayoutTest.fields_follow_one_another`, `Raster.LayoutTest.heads_have_several_parts`, `Raster.LayoutTest.places_are_inside_of_the_file`; `TODO xtask gen --check` | proof, unit |
 
 ## Decision log
 

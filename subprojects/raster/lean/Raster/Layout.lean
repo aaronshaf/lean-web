@@ -536,8 +536,9 @@ def andThen (a : Layout .own α) (b : α → Layout e β) : Layout e (α × β) 
 /-- Two fields, one after the other. -/
 def pair (a : Layout .own α) (b : Layout e β) : Layout e (α × β) := a.andThen fun _ => b
 
-/-- A number that says how long something behind it is, and what follows it. No value has the number, for it is that of the value itself. -/
-def counted (count : Layout .own Nat) (l : Nat → Layout e α) (length : α → Nat) (h : ∀ n x, (l n).fits x → length x = n) :
+/-- What says how something behind it stands, and that: how many there are, or that and the size of each. No value has it, for it can be told
+from the value itself. -/
+def counted {γ : Type} (count : Layout .own γ) (l : γ → Layout e α) (length : α → γ) (h : ∀ n x, (l n).fits x → length x = n) :
     Layout e α where
   fits x := count.fits (length x) && (l (length x)).fits x
   write x := count.write (length x) ++ (l (length x)).write x
@@ -842,6 +843,33 @@ theorem of_iff (l : Layout e α) {data : ByteArray} {x : α} : l.of data = some 
     rw [ByteArray.append_empty, ByteArray.empty_append, ByteArray.size_empty, Nat.zero_add] at this
     unfold of
     simp only [this, ite_true]
+
+/-! ## A place that a file names -/
+
+/-- The value whose form begins at byte `i` and ends at `stop` at the latest, and where it ends. Both can be what a file says, and lead behind
+its end: then there is none. -/
+def readAt (l : Layout e α) (data : ByteArray) (i stop : Nat) : Option (α × Nat) := if stop ≤ data.size then l.read data i stop else none
+
+/-- spec 066 FR18: what is read at a place are the bytes that are there, all of them inside of the file and of the part. -/
+theorem readAt_iff (l : Layout e α) {data : ByteArray} {i stop j : Nat} {x : α} : l.readAt data i stop = some (x, j) ↔
+    l.fits x ∧ l.write x = data.extract i j ∧ i ≤ j ∧ j ≤ stop ∧ stop ≤ data.size ∧ (e = .rest → j = stop) := by
+  unfold readAt
+  constructor
+  · intro h
+    split at h
+    · obtain ⟨h1, h2, h3, h4, h5⟩ := l.write_read ‹_› h
+      exact ⟨h1, h4.symm, h2, h3, ‹_›, h5⟩
+    · cases h
+  · rintro ⟨h1, h2, h3, h4, hs, h5⟩
+    have hi : (data.extract 0 i).size = i := by rw [ByteArray.size_extract]; omega
+    have hw : (l.write x).size = j - i := by rw [h2, ByteArray.size_extract]; omega
+    have hd : data.extract 0 i ++ l.write x ++ data.extract j data.size = data := by
+      rw [h2, ← ByteArray.extract_eq_extract_append_extract i (by omega) h3,
+        ← ByteArray.extract_eq_extract_append_extract j (by omega) (by omega), ByteArray.extract_zero_size]
+    have := l.read_write h1 (data.extract 0 i) (data.extract j data.size) stop (by omega) (by rw [hd]; exact hs)
+      fun he => by have := h5 he; omega
+    rw [hd, hi, hw, show i + (j - i) = j by omega] at this
+    rw [ite_eq_left hs, this]
 
 end Layout
 

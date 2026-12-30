@@ -61,4 +61,25 @@ theorem fields_follow_one_another :
     (Layout.never : Layout .own Nat).of ⟨#[]⟩ = none ∧ (Layout.many (.bytes 0)).of ⟨#[1]⟩ = none ∧ (Layout.many (.number 1)).of .empty = some #[] := by
   decide +kernel
 
+/-- Records behind their number and the size of each, as profiles of colors and boxes have them. -/
+def records : Layout .own (Array Nat) :=
+  .counted (.pair (.number 1) (.exactly ⟨#[2]⟩)) (fun head => .array head.1 (.number 2)) (fun x => (x.size, ()))
+    fun _ _ h => Prod.ext (of_decide_eq_true (Bool.and_eq_true_iff.1 h).1) rfl
+
+/-- spec 066 FR18: what says how the rest stands can have several parts. -/
+theorem heads_have_several_parts :
+    records.of ⟨#[2, 2, 0, 7, 1, 0]⟩ = some #[7, 256] ∧ records.write #[7, 256] = ⟨#[2, 2, 0, 7, 1, 0]⟩ ∧
+    records.of ⟨#[2, 3, 0, 7, 1, 0]⟩ = none ∧ records.of ⟨#[3, 2, 0, 7, 1, 0]⟩ = none := by
+  decide +kernel
+
+/-- spec 066 FR18: what a file names is read where it stands, and a place that is not whole inside of the file has nothing, whatever the
+layout is. -/
+theorem places_are_inside_of_the_file :
+    let data : ByteArray := ⟨#[1, 2, 3]⟩
+    (Layout.number 2).readAt data 1 3 = some (0x0203, 3) ∧ (Layout.number 2).readAt data 2 3 = none ∧ (Layout.number 2).readAt data 2 4 = none ∧
+    (Layout.bytes 9).readAt data 0 9 = none ∧ Layout.rest.readAt data 1 9 = none ∧ Layout.rest.readAt data 1 2 = some (⟨#[2]⟩, 2) ∧
+    (Layout.text 0 none).readAt data 0 9 = none ∧ (Layout.array 9 (.number 1)).readAt data 0 9 = none ∧ Layout.rest.readAt data 4 3 = none ∧
+    Layout.nothing.readAt data 3 3 = some ((), 3) := by
+  decide +kernel
+
 end Raster.LayoutTest
