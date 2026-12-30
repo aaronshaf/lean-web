@@ -1,0 +1,21 @@
+[package]
+name = "net-gen"
+description = "The messages of the network protocols, from the notations of their RFCs, as Lean (spec 069 FR1, FR2)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Net/Gen/"
+checks = ["lean/Net/**.lean"]
+
+[dependencies]
+anyhow.workspace = true
+rfc-text.workspace = true
+units.workspace = true
+versions.workspace = true
+
+[lints]
+workspace = true

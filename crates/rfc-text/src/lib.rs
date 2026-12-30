@@ -9,6 +9,7 @@ pub mod errata;
 pub mod notation;
 pub mod pages;
 pub mod phrases;
+pub mod presentation;
 pub mod reading;
 pub mod references;
 pub mod sections;

@@ -90,6 +90,13 @@ namespace Net
 
 abbrev Bytes := ByteArray
 
+/-- How the values of a type are written, with the proofs that what is written is read back and that nothing else is read (DEC-4). -/
+structure Codec (α : Type) where
+  write : α → Except Fault Bytes
+  read : Bytes → (pos : Nat) → Except Fault (α × Nat)
+  read_write : …
+  write_read : …
+
 /-- A protocol's endpoint as a state machine: what it does on an event, with the bytes and effects it emits. -/
 structure Machine (σ ε : Type) where
   step : σ → Event → Except ε (σ × List Output)
@@ -116,7 +123,8 @@ end Http2
 
 namespace Hpack  def encode : Table → Choices → List Http.Field → Table × Bytes  def decode : Table → Bytes → Except Error (Table × List Http.Field)  end Hpack
 namespace Quic   inductive Frame | …  structure Connection | …  end Quic
-namespace Tls    structure ClientHello where …  def client : Profile → Machine ClientState Alert  end Tls
+namespace Tls13  structure ClientHello where …  def ClientHello.codec : Codec ClientHello  end Tls13
+namespace Tls    structure ExtensionType where …  def client : Profile → Machine ClientState Alert  end Tls
 namespace Dns    structure Message where …  end Dns
 namespace Cookies
   structure Cookie where (name value domain path : String) (expiry : Option Time) (secure httpOnly hostOnly persistent partitioned : Bool) (sameSite : SameSite) (partitionKey : Option Site)
@@ -129,8 +137,8 @@ end Cookies
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO every_error_has_a_name` (each protocol); `TODO limits_are_parameters` | unit |
-| FR2 | `TODO theorem Net.codecs_round_trip` | proof |
+| FR1 | the reader of TLS's language: `everything_of_the_language_is_read_and_printed`, `what_is_not_the_language_is_refused`, `definitions_are_found_where_they_stand`, `some_lines_have_no_order`, `definitions_that_are_dropped_are_told`, and what is made of it: `what_several_texts_define_is_put_together`, `texts_that_contradict_each_other_are_refused`, `versions_share_what_is_the_same`, `a_structure_is_a_type_and_its_codec`, `what_has_no_form_is_refused`, `lines_can_be_rows`, `xtask gen --check`; `Net.Test.faults_say_where_they_are`, `Net.Test.messages_that_nobody_knows`; `TODO every_error_has_a_name` (each protocol); `TODO limits_are_parameters` | unit, integration |
+| FR2 | `theorem Net.codecs_round_trip`, `theorem Net.Codec.write_injective`; the messages that the texts of TLS print: `Net.Test.client_hello_of_rfc9001`, `Net.Test.server_hello_of_rfc9001`, `Net.Test.messages_of_rfc9001_are_written_again`, `Net.Test.labels_of_rfc9001`, `Net.Test.extensions_that_texts_print`; byte by byte: `Net.Test.server_key_exchange_of_an_elliptic_curve`, `Net.Test.extensions_of_tls12_can_be_absent`, `Net.Test.parts_of_a_message_of_dtls`, `Net.Test.other_versions_of_an_ech_config` | proof, unit |
 | FR3 | `TODO no_hidden_randomness` (every random value is a choice) | unit |
 | FR4 | `TODO scripted_server_bytes_cases` | unit |
 | FR5 | `TODO suite wpt/fetch/range`, `TODO suite wpt/fetch/content-encoding`; `TODO conditional_request_order_cases` | conformance, unit |
@@ -138,7 +146,7 @@ end Cookies
 | FR7 | `TODO suite wpt/fetch/h1-parsing`, `TODO suite wpt/fetch/content-length`, `TODO suite wpt/fetch/connection-pool` | conformance |
 | FR8 | `TODO suite net/hpack-test-case`; `TODO h2_frames_cases` | conformance, unit |
 | FR9 | `TODO suite net/qifs`; `TODO quic_interop_client_cases`; `TODO rfc9001_appendix_a` | conformance, unit |
-| FR10 | `TODO theorem Net.tls13_traces`; `TODO bogo_client_cases` | proof, conformance |
+| FR10 | `pairs_of_bytes_are_numbers` (the codes of cipher suites); `TODO theorem Net.tls13_traces`; `TODO bogo_client_cases` | proof, conformance |
 | FR11 | `TODO suite crypto/x509` (its `limbo` and `pkits` slices); `TODO certificate_errors_are_blocked_effects` | conformance, unit |
 | FR12 | `TODO happy_eyeballs_cases`; `TODO svcb_rfc9460_appendix_d` | unit |
 | FR13 | `TODO suite wpt/cookies`; `TODO theorem Net.secure_cookies_never_cleartext`, `TODO theorem Net.strict_cookies_same_site` | conformance, proof |
@@ -151,7 +159,7 @@ end Cookies
 | FR20 | `review: phase 1 on main before phase 2; no invented bytes above a missing protocol` | review |
 | FR21 | `TODO xtask conformance wpt` (FR21's directories); `TODO xtask differential chromium --net` | conformance, differential |
 | FR22 | `TODO stack_rules_match_their_stacks` (each README line, against each stack) | differential |
-| FR23 | `TODO theorem Net.codecs_round_trip`, `TODO theorem Net.h2_states_respected`, `TODO theorem Net.quic_states_respected`, `TODO theorem Net.flow_control_respected`, `TODO theorem Net.secure_cookies_never_cleartext`, `TODO theorem Net.strict_cookies_same_site`, `TODO theorem Net.no_store_never_reused`, `TODO theorem Net.client_frames_masked`, `TODO theorem Net.tls13_traces` | proof |
+| FR23 | `theorem Net.codecs_round_trip`, `TODO theorem Net.h2_states_respected`, `TODO theorem Net.quic_states_respected`, `TODO theorem Net.flow_control_respected`, `TODO theorem Net.secure_cookies_never_cleartext`, `TODO theorem Net.strict_cookies_same_site`, `TODO theorem Net.no_store_never_reused`, `TODO theorem Net.client_frames_masked`, `TODO theorem Net.tls13_traces` | proof |
 
 ## Decision log
 
@@ -166,3 +174,17 @@ What a server sends is outside the browser, so it stays a choice, now possibly g
 ### DEC-3 — Exhaustive, every protocol a browser speaks
 
 vjeux, Dec 28 2026, 13:08 Paris: "Please make sure that all the specs you are writing are complete and comprehensive. I don't want any shortcuts. Be exhaustive and take all the time you need." This spec now names every RFC and draft that a browser's network stack speaks, from each text's own table of contents: HTTP's semantics, caching and three versions with their header compression, QUIC with its extensions, TLS 1.3 (RFC 9846, which the crypto lane found replaced RFC 8446 in July 2026) and TLS 1.2 with the extensions browsers send, certificates in use, DNS with service bindings and Happy Eyeballs, cookies, WebSocket, WebTransport, WebRTC's transports, proxies with PAC scripts, compression dictionaries, early hints and alternative services; the conformance suites a client can run (h2spec, which tests servers, is replaced by suites with client cases); and what each stack pins, with WebKit's system libraries on Linux. Coordinator's decision, Dec 28 2026.
+
+### DEC-4 — One way to write bytes, which brings its proofs
+
+TLS's presentation language, QUIC's notation and the fields below a ruler of bits all say which values stand one after the other, how long each is, and which one decides what follows. So each of them becomes the same small library, `lean/Net/Wire/`: a `Codec` writes the values of a type and reads them, a `Whole` does it where something else says where the bytes end, and each piece they are put together from has the proofs that what is written is read back and that only what would be written is read. A message has its proofs as soon as its text is read, and nobody proves anything for one message (FR2, FR23's `codecs_round_trip`).
+
+It follows that a value has one string of bytes. Where a text leaves a choice, as QUIC does with how many bytes a number has and HPACK with Huffman's code, the value says which one was made. Bytes that a stack reads though its text forbids them (FR22) are for a codec beside that of the text. The first of these is generated: where TLS gives a field one value for ever, `codec` has that value and no other, and `received` reads what others may have put there, since TLS lets a server be asked by clients that did. Proposed by the network lane, Dec 30 2026.
+
+### DEC-5 — What several RFCs define together stands once
+
+An RFC that adds to TLS states an enumeration or a variant of another one again, with its own elements in it: `HandshakeType`, `ExtensionType`, `Handshake`. The generator puts all of them together, names every RFC and section where one stands, and refuses two that contradict each other. The codes of all versions are in `Net.Tls`, because they are the same registries, and so is a structure that TLS 1.2 and TLS 1.3 define in the same words; what differs is in `Net.Tls12`, `Net.Tls13`, `Net.Dtls12` and `Net.Dtls13`. The names are those of the RFCs. Proposed by the network lane, Dec 30 2026.
+
+### DEC-6 — RFC 8446, which RFC 9846 replaced, is left out
+
+RFC 9846 is TLS 1.3 since July 2026, says of itself that it obsoletes RFC 8446, and has in its §1.2 what changed. So TLS 1.3 is read there, and nothing is taken from the older text. The RFCs that extend TLS 1.3 cite that one by its number and sections; what is meant is what RFC 9846 has in its place. Proposed by the network lane, Dec 30 2026.

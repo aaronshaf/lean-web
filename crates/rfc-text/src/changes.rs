@@ -11,6 +11,7 @@ use anyhow::Result;
 
 use crate::pages::Paragraph;
 use crate::phrases::{Place, with_places};
+use crate::presentation::{is_comment, is_others, is_unordered};
 use crate::reading::Reading;
 
 /// A change of one place, by the numbers of the section, the paragraph and the line.
@@ -70,9 +71,16 @@ fn changes(reading: &Reading) -> Vec<Change> {
         let has_values =
             |i: usize| values.iter().any(|value| starts[i] <= value.start && value.end <= starts[i + 1]);
         for (i, paragraph) in section.paragraphs.iter().enumerate() {
+            let definitions = Definitions::of(reading, own, i);
             for (n, line) in paragraph.lines.iter().enumerate() {
+                // Definitions are read without their comments.
+                let is_of_definition = |place: &Range<usize>| {
+                    let own = definitions.as_ref().and_then(|own| Some((&own.lines, own.line(n)?)));
+                    own.is_some_and(|(lines, n)| !is_comment(lines, n, place.start))
+                };
                 let is_read = |place: &Range<usize>| {
                     is_given(i)
+                        || is_of_definition(place)
                         || at(&places, i, n, place.start).is_some_and(|start| {
                             values.iter().any(|value| value.start <= start && start < value.end)
                         })
@@ -80,7 +88,7 @@ fn changes(reading: &Reading) -> Vec<Change> {
                 found.extend(
                     tokens(line).into_iter().filter(is_read).map(|place| Change::Word(own, i, n, place)),
                 );
-                if is_given(i) {
+                if is_given(i) || tokens(line).iter().any(is_of_definition) {
                     found.push(Change::Without(own, i, n));
                     found.push(Change::Twice(own, i, n));
                     if paragraph.lines.get(n + 1).is_some_and(|next| next.trim() != line.trim()) {
@@ -95,6 +103,34 @@ fn changes(reading: &Reading) -> Vec<Change> {
         }
     }
     found
+}
+
+/// The lines of definitions in TLS's presentation language from their beginning to the end of one of their paragraphs.
+struct Definitions {
+    lines: Vec<String>,
+    /// The number that the first line of the paragraph has among them, and how many lines of it are before them.
+    from: usize,
+    apart: usize,
+}
+
+impl Definitions {
+    fn of(reading: &Reading, section: usize, paragraph: usize) -> Option<Definitions> {
+        let &(first, apart) = reading.defined.get(&(section, paragraph))?;
+        let paragraphs = &reading.rfc.sections[section].paragraphs;
+        let mut lines = paragraphs[first].lines[apart..].to_vec();
+        let mut from = 0;
+        for paragraph in &paragraphs[first + 1..=paragraph] {
+            lines.push(String::new());
+            from = lines.len();
+            lines.extend(paragraph.lines.iter().cloned());
+        }
+        Some(Definitions { lines, from, apart: if first == paragraph { apart } else { 0 } })
+    }
+
+    /// The number of a line of the paragraph among them.
+    fn line(&self, n: usize) -> Option<usize> {
+        Some(self.from + n.checked_sub(self.apart)?)
+    }
 }
 
 /// Where a place of a line is in the one line of a section.
@@ -160,10 +196,30 @@ impl Change {
     }
 
     /// Whether the text says the same with it: a line of C that only declares variables can stand anywhere before they are used, and the
-    /// reader refuses it behind that.
+    /// reader refuses it behind that. Definitions have parts that can stand in any order too.
     fn means_the_same(&self, reading: &Reading) -> bool {
-        let Change::Behind(own, i, n) = self else { return false };
+        let (own, i, n) = match self {
+            Change::Word(own, i, n, _) | Change::Without(own, i, n) | Change::Behind(own, i, n) => {
+                (own, i, n)
+            }
+            Change::Twice(..) | Change::ParagraphBehind(..) => return false,
+        };
         let paragraph = &reading.rfc.sections[*own].paragraphs[*i];
+        if let Some(own) = Definitions::of(reading, *own, *i)
+            && let Some(n) = own.line(*n)
+        {
+            let has_others = |n: usize| own.lines.get(n).is_some_and(|line| is_others(line));
+            let is_the_same = match self {
+                Change::Behind(..) => has_others(n) || has_others(n + 1) || is_unordered(&own.lines, n),
+                _ => has_others(n),
+            };
+            if is_the_same {
+                return true;
+            }
+        }
+        if !matches!(self, Change::Behind(..)) {
+            return false;
+        }
         let declares = |line: &str| {
             let words: Vec<&str> = line.trim().trim_end_matches(';').split_whitespace().collect();
             let is_name =
@@ -280,6 +336,61 @@ mod tests {
             all.iter().filter(|own| own.means_the_same(&reading)).map(|own| own.shown(&reading)).collect();
         assert_eq!(same, ["1: `for (i = 0; i < n; i++) {` behind `int a;`", "1: `int a;` behind `f(i, a);`"]);
         assert!(written.starts_with("14"));
+    }
+
+    /// spec 069 FR1, spec 003 FR8: definitions in TLS's presentation language are changed too, but for what their comments say and where they stand when that
+    /// means nothing.
+    #[test]
+    fn definitions_that_are_dropped_are_told() {
+        let text =
+            "\n1.  A\n\n   Two of them:\n   enum { a(1), b(2) } E;   /* a comment */\n   uint8 F[4];\n";
+        let mut reading = Reading::new(text);
+        let of = |reading: &mut Reading, drops: bool| {
+            let found = reading.definitions()?;
+            let members =
+                found.iter().flat_map(|(_, blocks)| blocks.iter().flat_map(|one| one.block.members.clone()));
+            let skipped = usize::from(drops);
+            Ok(members.skip(skipped).map(|own| crate::presentation::Block::words(&[own])).collect::<Vec<_>>())
+        };
+        let written = of(&mut reading, false).unwrap();
+        // 14 and 6 signs, and each of the two lines away and twice. That the first is behind the second says the same.
+        let (found, count) = unnoticed(&reading, &written, |other| of(other, false));
+        assert_eq!((found, count), (vec![], 14 + 6 + 2 + 2 + 1));
+        let mut reading = Reading::new(text);
+        let written = of(&mut reading, true).unwrap();
+        let (found, _) = unnoticed(&reading, &written, |other| of(other, true));
+        assert!(
+            found.contains(&"1: `2` for `1` in `enum { a(1), b(2) } E;   /* a comment */`".to_string()),
+            "{found:#?}"
+        );
+        assert!(
+            found.iter().all(|own| !own.contains("comment` for") && !own.contains("F[4];`")),
+            "{found:#?}"
+        );
+    }
+
+    /// spec 069 FR1, spec 003 FR8: a change that leaves more unread is noticed by who asks for all of a text, and not by who reads a part of it.
+    #[test]
+    fn who_reads_a_part_is_asked_for_no_more() {
+        let text = "\n1.  A\n\n      x = 4\n\n      y = 5\n";
+        let first = |reading: &mut Reading, is_part: bool| {
+            let _ = reading.paragraph("§1", "x = 4");
+            if is_part {
+                reading.ask_for_no_more();
+            }
+            Ok("x")
+        };
+        let unnoticed = |is_part: bool| {
+            let mut reading = Reading::new(text);
+            let written = first(&mut reading, is_part).unwrap();
+            unnoticed(&reading, &written, |other| first(other, is_part)).0
+        };
+        assert!(
+            !unnoticed(false).iter().any(|own| own == "1: `w` for `x` in `x = 4`"),
+            "{:?}",
+            unnoticed(false)
+        );
+        assert!(unnoticed(true).len() > unnoticed(false).len());
     }
 
     /// spec 003 FR8: another word is as long, so that a table still has its columns.

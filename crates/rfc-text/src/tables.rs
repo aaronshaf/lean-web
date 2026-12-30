@@ -112,6 +112,40 @@ impl Boxed {
     }
 }
 
+/// A table in a box in which every line is a row, and a line without words is between two groups of them:
+///
+/// ```text
+/// +-------------+----------------+
+/// | CipherSuite | Identifier     |
+/// +-------------+----------------+
+/// | A           | { 0xC0, 0x06 } |
+/// | B           | { 0xC0, 0x08 } |
+/// +-------------+----------------+
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Lined {
+    /// The cells of the first line.
+    pub head: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+}
+
+impl Lined {
+    /// `Boxed::read` holds what it reads to the text.
+    pub fn read(paragraph: &Paragraph) -> Result<Lined> {
+        let table = Boxed::read(paragraph)?;
+        let [head, rows] = &table.lines[..] else {
+            bail!("a table with {} rows between lines", table.lines.len())
+        };
+        ensure!(head.len() == 1, "a head of {} lines", head.len());
+        Ok(Lined { head: head[0].clone(), rows: rows.clone() })
+    }
+
+    /// The rows between lines without words.
+    pub fn groups(&self) -> impl Iterator<Item = &[Vec<String>]> {
+        self.rows.split(|row| row.iter().all(String::is_empty))
+    }
+}
+
 /// Columns below a line of dashes:
 ///
 /// ```text
@@ -422,6 +456,19 @@ mod tests {
       +-------+-----------+
       | 1..3  | two words |
       +-------+-----------+";
+
+    /// spec 069 FR1, spec 003 FR8: a table in a box can have a row in each line, and lines without words between groups of them.
+    #[test]
+    fn lines_can_be_rows() {
+        let text = "  +-------+------+\n  | Suite | Code |\n  +-------+------+\n  | A     | 1    |\n  | B     | 2    |\n  |       |      |\n  | C     | 3    |\n  +-------+------+";
+        let table = Lined::read(&paragraph(text)).unwrap();
+        assert_eq!(table.head, ["Suite", "Code"]);
+        let groups: Vec<usize> = table.groups().map(<[_]>::len).collect();
+        assert_eq!((groups, table.rows[3][1].as_str()), (vec![2, 1], "3"));
+        // With a line between all rows it is the other kind.
+        let other = text.replace("  |       |      |", "  +-------+------+");
+        assert!(Lined::read(&paragraph(&other)).is_err());
+    }
 
     /// spec 003 FR8: a table in a box is read by its rows, and one that has something else in it is refused.
     #[test]

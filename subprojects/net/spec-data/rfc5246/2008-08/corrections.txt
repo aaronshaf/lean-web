@@ -1,0 +1,8 @@
+# What is read of RFC 5246 otherwise than it is written (spec 069 FR1): errata that the RFC Editor verified, which belong to the text. Their
+# words are the RFC Editor's, and read from there.
+
+erratum 2865 (§7.4.4)
+erratum 3122 (§A.4)
+erratum 3123 (§A.4.2)
+erratum 4109 (§A.4.2)
+erratum 4912 (§A.4.1)

@@ -460,6 +460,7 @@ zstd = "test vectors, and a library to compare with"
 
 # Texts that are left out, each with why: the decision that gives it up, or what it says of itself.
 [left-out]
+rfc8446 = "spec 069 DEC-6: RFC 9846 replaced it in July 2026"
 
 # Texts that are not pinned on purpose, by their titles, each with why.
 [not-pinned]

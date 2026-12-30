@@ -16,6 +16,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
+use std::sync::Arc;
 
 use anyhow::{Context as _, Result, bail, ensure};
 use units::citations::Citation;
@@ -25,8 +26,9 @@ use crate::corrections::{Changed, Correction, corrected, corrected_sections, in_
 use crate::notation::{Named, form};
 use crate::pages::{Paragraph, mark, paragraphs};
 use crate::phrases::{self, Said};
+use crate::presentation::{self, Placed};
 use crate::sections::{Rfc, Section};
-use crate::tables::{Bits, Boxed, Bytes, Columns};
+use crate::tables::{Bits, Boxed, Bytes, Columns, Lined};
 use crate::units::is_apart;
 
 /// What is known of a paragraph.
@@ -61,6 +63,10 @@ pub struct Reading {
     /// Those of them whose words were given to a reader of tables, drawings or code, and those whose words have a check value too.
     pub(crate) given: BTreeSet<(usize, usize)>,
     pub(crate) checked: BTreeSet<(usize, usize)>,
+    /// Those with definitions in TLS's presentation language, and the paragraph and its line with which these begin.
+    pub(crate) defined: BTreeMap<(usize, usize), (usize, usize)>,
+    /// These definitions, by the number of the section.
+    blocks: BTreeMap<usize, Arc<Vec<Placed>>>,
     /// What stands in the holes of the sentences that were read, by the number of their section, in its words in one line.
     pub(crate) values: BTreeMap<usize, Vec<Range<usize>>>,
     /// The parts of the other paragraphs that were read, by the number of their section, in its words in one line.
@@ -109,6 +115,8 @@ impl Reading {
             at: BTreeMap::new(),
             given: BTreeSet::new(),
             checked: BTreeSet::new(),
+            defined: BTreeMap::new(),
+            blocks: BTreeMap::new(),
             values: BTreeMap::new(),
             said: BTreeMap::new(),
             skipped: BTreeMap::new(),
@@ -130,7 +138,10 @@ impl Reading {
             formal.extend(apart.map(|(i, _)| (own, i)));
         }
         rfc.sections[own].paragraphs = paragraphs;
-        Reading { formal, ..Reading::unread(rfc, self.named) }
+        // The definitions of the other sections are the same.
+        let mut blocks = self.blocks.clone();
+        blocks.remove(&own);
+        Reading { formal, blocks, ..Reading::unread(rfc, self.named) }
     }
 
     /// Goes on to a place of a section, in its words in one line.
@@ -195,10 +206,43 @@ impl Reading {
         self.first(section, &format!("other paragraph that is {form:?}"), read)
     }
 
+    /// The definitions in TLS's presentation language, by the names of the sections, but for those that are left out. They say the same in
+    /// any order, so nothing has to be read before them. A paragraph with prose above its definitions is not done with them.
+    pub fn definitions(&mut self) -> Result<Vec<(String, Arc<Vec<Placed>>)>> {
+        let mut found = Vec::new();
+        for (own, section) in self.rfc.sections.iter().enumerate().filter(|(_, section)| !is_apart(section)) {
+            let blocks = match self.blocks.get(&own) {
+                Some(blocks) => blocks.clone(),
+                None => {
+                    let blocks = Arc::new(presentation::blocks(section, |i| self.done.contains(&(own, i)))?);
+                    self.blocks.insert(own, blocks.clone());
+                    blocks
+                }
+            };
+            for Placed { paragraphs, line, .. } in blocks.iter() {
+                let begins = (paragraphs.start, *line);
+                self.done.extend(
+                    paragraphs.clone().filter(|i| *i > paragraphs.start || *line == 0).map(|i| (own, i)),
+                );
+                self.defined.extend(paragraphs.clone().map(|i| ((own, i), begins)));
+            }
+            if !blocks.is_empty() {
+                found.push((section.name.clone(), blocks));
+            }
+        }
+        Ok(found)
+    }
+
     /// The table in a box whose first row is this one.
     pub fn boxed(&mut self, section: &str, head: &[&str]) -> Result<Boxed> {
         let read = |paragraph: &Paragraph| Boxed::read(paragraph).ok().filter(|table| table.head == head);
         self.first(section, &format!("table with the first row {head:?}"), read)
+    }
+
+    /// The table in a box whose first line is this one, and in which every other line is a row.
+    pub fn lined(&mut self, section: &str, head: &[&str]) -> Result<Lined> {
+        let read = |paragraph: &Paragraph| Lined::read(paragraph).ok().filter(|table| table.head == head);
+        self.first(section, &format!("table with the first line {head:?}"), read)
     }
 
     /// The columns with these headings, of which each row has something in each.
@@ -652,6 +696,12 @@ impl Reading {
             (section.name.clone(), section.paragraphs[*i].text())
         };
         self.formal.difference(&self.done).map(shown).collect()
+    }
+
+    /// Nobody asks for what is not read yet. Who reads one notation of a text, and not the rest of it, says so at the end: a change that only
+    /// leaves more unread is one that nobody notices then (`crate::changes`).
+    pub fn ask_for_no_more(&mut self) {
+        self.done.extend(self.formal.iter().copied());
     }
 
     /// That everything is read.

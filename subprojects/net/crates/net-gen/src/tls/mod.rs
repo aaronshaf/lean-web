@@ -1,0 +1,288 @@
+//! The structures of TLS's presentation language as Lean (spec 069 FR1, FR2, FR10): for each a type, and how its values are written
+//! (`Net.Codec`). An RFC can restate what another one defines, and add to it: new elements of an enumeration, or new cases of a
+//! variant. So what several texts say of one name is put together, and refused where they contradict each other.
+
+mod world;
+mod write;
+
+use std::borrow::Borrow;
+use std::fmt;
+use std::sync::Arc;
+
+use anyhow::{Context as _, Result};
+use rfc_text::presentation::{Member, Placed};
+use rfc_text::reading::Reading;
+
+use self::world::{World, code, places};
+use self::write::Writer;
+use crate::codes::{self, Codes};
+use crate::examples::{self, Example};
+use crate::lean::listed;
+
+/// Where the definitions of a text go: the namespace in `Net`, and for those of the section that shows how the language is written, another.
+pub struct Source {
+    pub text: &'static str,
+    pub space: &'static str,
+    examples: Option<(&'static str, &'static str)>,
+}
+
+const fn source(text: &'static str, space: &'static str) -> Source {
+    Source { text, space, examples: None }
+}
+
+/// The texts, those first whose names are used where several have one for the same number.
+pub const SOURCES: [Source; 30] = [
+    Source { text: "rfc9846", space: "Tls13", examples: Some(("3.", "Examples13")) },
+    source("rfc8879", "Tls13"),
+    source("rfc9345", "Tls13"),
+    source("rfc8734", "Tls13"),
+    source("rfc10024", "Tls13"),
+    source("tls-mlkem", "Tls13"),
+    source("tls-mldsa", "Tls13"),
+    source("tls-trust-anchor-ids", "Tls13"),
+    Source { text: "rfc5246", space: "Tls12", examples: Some(("4.", "Examples12")) },
+    source("rfc5077", "Tls12"),
+    source("rfc5288", "Tls12"),
+    source("rfc5289", "Tls12"),
+    source("rfc7905", "Tls12"),
+    source("rfc8422", "Tls12"),
+    source("rfc4279", "Tls12"),
+    source("rfc5489", "Tls12"),
+    source("rfc6066", "Tls"),
+    source("rfc7301", "Tls"),
+    source("rfc7685", "Tls"),
+    source("rfc5746", "Tls"),
+    source("rfc7627", "Tls"),
+    source("rfc5764", "Tls"),
+    source("rfc8449", "Tls"),
+    source("rfc9001", "Tls"),
+    source("rfc9147", "Dtls13"),
+    source("rfc6347", "Dtls12"),
+    source("rfc9849", "Ech"),
+    source("rfc6962", "Ct"),
+    source("rfc9162", "Ct2"),
+    source("rfc7919", "Tls"),
+];
+
+/// The namespaces in which each looks for a name that it has not.
+const SPACES: [(&str, &[&str], &str); 10] = [
+    (
+        "Tls",
+        &[],
+        "What the versions of TLS share: the codes of IANA's registries, and structures that are the same in all of them.",
+    ),
+    ("Tls12", &["Tls"], "The structures of TLS 1.2 (RFC 5246), with those that later RFCs add."),
+    ("Tls13", &["Tls"], "The structures of TLS 1.3 (RFC 9846), with those that other RFCs add."),
+    ("Dtls12", &["Tls12", "Tls"], "The structures of DTLS 1.2 (RFC 6347)."),
+    ("Dtls13", &["Tls13", "Tls"], "The structures of DTLS 1.3 (RFC 9147)."),
+    ("Ech", &["Tls13", "Tls"], "The structures of Encrypted Client Hello (RFC 9849)."),
+    ("Ct", &["Tls12", "Tls"], "The structures of Certificate Transparency (RFC 6962)."),
+    ("Ct2", &["Tls"], "The structures of Certificate Transparency, version 2 (RFC 9162)."),
+    (
+        "Examples12",
+        &["Tls12", "Tls"],
+        "The examples with which RFC 5246 shows how its structures are written (4).",
+    ),
+    ("Examples13", &["Tls"], "The examples with which RFC 9846 shows how its structures are written (3)."),
+];
+
+/// Texts whose enumerations are their own and no registry of TLS's.
+const OWN_CODES: [&str; 2] = ["rfc6962", "rfc9162"];
+
+/// What is no example among those that show how the language is written (RFC 5246, 4.7).
+const USED: &str = "DigitallySigned";
+
+/// Structures of a text that add to those of another namespace.
+const MOVED: [(&str, &str, &str); 1] = [("rfc6066", "Handshake", "Tls12")];
+
+/// Types that are two bytes and whose values are named one by one: codes like those of an enumeration.
+const CODES: [&str; 2] = ["CipherSuite", "SRTPProtectionProfile"];
+
+/// Sections with definitions that nothing here uses, each with the reason.
+const LEFT_OUT: [(&str, &str, &str); 1] = [(
+    "rfc5246",
+    "§E.2",
+    "the first message of a client that also speaks SSL 2.0, which none does any more (RFC 6176)",
+)];
+
+/// What only shows how something is written, with other words in the place of these.
+const SHOWN: [(&str, &str, &str); 3] = [
+    ("rfc9846", "§3.6", "struct { T1 f1; T2 f2; ... Tn fn; } T;"),
+    ("rfc9846", "§3.7", "struct { T1 f1 = 8; /* T.f1 must always be 8 */ T2 f2; } T;"),
+    ("rfc9846", "§B.4", "CipherSuite TLS_AEAD_HASH = VALUE;"),
+];
+
+/// A structure that another text calls by this name and that none defines (RFC 6347, 4.3.1).
+const NOWHERE: &str = "CipherSpec";
+
+/// The definition behind which its section has formulas, which say what is in it.
+const FORMULAS: [(&str, &str, &str); 1] = [("rfc8422", "5.4", "Signature")];
+
+/// A definition that another section has as well, in other words, and which is taken from there.
+struct Elsewhere {
+    text: &'static str,
+    section: &'static str,
+    name: &'static str,
+    /// The words that differ, and those there.
+    written: &'static str,
+    there: &'static str,
+    /// What the library says of it.
+    note: &'static str,
+}
+
+const ELSEWHERE: [Elsewhere; 2] = [
+    Elsewhere {
+        text: "rfc5246",
+        section: "A.4.2",
+        name: "CertificateRequest",
+        written: "DistinguishedName certificate_authorities",
+        there: "SignatureAndHashAlgorithm supported_signature_algorithms < 2 .. 2 ^ 16 - 2 > ; \
+                DistinguishedName certificate_authorities",
+        note: "A.4.2 has `supported_signature_algorithms` by erratum 1585 and erratum 2864.",
+    },
+    Elsewhere {
+        text: "rfc5246",
+        section: "A.4.3",
+        name: "ClientDiffieHellmanPublic",
+        written: "DH_Yc",
+        there: "dh_Yc",
+        note: "A.4.3 calls `dh_Yc` DH_Yc.",
+    },
+];
+
+/// Definitions that another section calls by another name, and which it has in the same words.
+const RENAMED: [(&str, &str, &str, &str); 1] = [("rfc9147", "A.2", "Handshake", "DTLSHandshake")];
+
+/// Structures without a name, each with what the text calls it: "the general structure for the premaster secrets".
+const UNNAMED: [(&str, &str, &str); 2] =
+    [("rfc4279", "2", "PskPremasterSecret"), ("rfc5489", "2", "PskPremasterSecret")];
+
+/// Fields that other structures name as if they were types: `case key_sha1_hash: SHA1Hash;` (RFC 6066, 6).
+const TYPES_OF_FIELDS: [(&str, &str, &str); 1] = [("Tls", "URLAndHash", "SHA1Hash")];
+
+/// A word of RFC 6066, 5, that is no type.
+const MISSPELLED: (&str, &str) = ("unint8", "uint8");
+
+/// Lean files, each with its path in `Gen/`.
+pub type Files = Vec<(String, String)>;
+
+/// What a text says: its definitions by section, and what stands elsewhere.
+pub struct Said {
+    blocks: Vec<(String, Arc<Vec<Placed>>)>,
+    codes: Codes,
+    examples: Vec<Example>,
+    /// The errata with which it is read.
+    errata: Vec<u32>,
+}
+
+/// What was read and written.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Count {
+    read: usize,
+    types: usize,
+    enumerations: usize,
+    codes: usize,
+}
+
+impl fmt::Display for Count {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Count { read, types, enumerations, codes } = self;
+        let texts = SOURCES.len();
+        write!(f, "TLS's language: {read} definitions in {texts} texts are ")?;
+        write!(f, "{types} types and {enumerations} enumerations with {codes} names")
+    }
+}
+
+/// What the library calls a text: `RFC 9846`, and a draft by its name without the version.
+fn cited(text: &str) -> String {
+    match text.strip_prefix("rfc") {
+        Some(number) => format!("RFC {number}"),
+        None => format!("draft-ietf-{text}"),
+    }
+}
+
+pub fn read(source: &Source, text: &mut Reading, errata: &[u32]) -> Result<Said> {
+    for (_, section, why) in LEFT_OUT.iter().filter(|(of, ..)| *of == source.text) {
+        text.skip_section(section, why)?;
+    }
+    for (_, section, words) in SHOWN.iter().filter(|(of, ..)| *of == source.text) {
+        text.leave(
+            section,
+            words,
+            "it shows how something is written, with other words in the place of these",
+        )?;
+    }
+    let blocks = text.definitions()?;
+    let codes = Codes::read(source.text, text)?;
+    let examples = examples::read(source.text, text)?;
+    // Its other parts are read later, and `gen --check` asks for none of them.
+    text.ask_for_no_more();
+    Ok(Said { blocks, codes, examples, errata: errata.to_vec() })
+}
+
+/// The modules, each with its path, from what the texts say in the order of `SOURCES`. When others are expected, the first that differs is
+/// the last one.
+pub fn files<T: Borrow<Said>>(all: &[T], expected: Option<&Files>) -> Result<(Files, Count)> {
+    let world = world(all)?;
+    let mut writer = Writer::new(&world);
+    let mut files = Vec::new();
+    for (space, bases, about) in SPACES {
+        let body = writer.space(space)?;
+        let mut imports = vec!["Net.Wire.Codec".to_string()];
+        imports.extend(bases.iter().map(|base| format!("Net.Gen.Tls.{base}")));
+        imports.sort_unstable();
+        let path = format!("Tls/{space}");
+        let mut about = about.to_string();
+        for (source, said) in SOURCES.iter().zip(all).filter(|(source, _)| source.space == space) {
+            let errata: Vec<String> =
+                said.borrow().errata.iter().map(|one| format!("erratum {one}")).collect();
+            if !errata.is_empty() {
+                about += &format!(" {} is read with {}.", cited(source.text), listed(&errata));
+            }
+        }
+        files.push(crate::lean::module(&path, &imports, &about, &format!("Net.{space}"), bases, &body));
+        if expected.is_some_and(|expected| expected[..files.len()] != files) {
+            break;
+        }
+    }
+    let examples = SOURCES.iter().zip(all.iter().map(|said| &said.borrow().examples));
+    let examples = examples.filter(|(_, examples)| !examples.is_empty());
+    files.extend(examples.map(|(source, examples)| examples::module(source.text, examples)));
+    Ok((files, writer.count))
+}
+
+/// What the texts define.
+fn world<T: Borrow<Said>>(all: &[T]) -> Result<World> {
+    let mut world = World::default();
+    let mut found = Vec::new();
+    for (i, (said, source)) in all.iter().zip(&SOURCES).enumerate() {
+        let of_section =
+            |(section, blocks): &'_ (String, Arc<Vec<Placed>>)| (section.clone(), blocks.clone());
+        for (section, blocks) in said.borrow().blocks.iter().map(of_section) {
+            let at = || format!("{}, {section}", source.text);
+            for Placed { block, .. } in blocks.iter() {
+                for member in &block.members {
+                    found.extend(world.define(i, &section, member).with_context(at)?);
+                }
+                if !block.rest.trim().is_empty() {
+                    let rest = block.rest.split_whitespace().collect::<Vec<_>>().join(" ");
+                    let last = block.members.last().and_then(Member::name).unwrap_or_default();
+                    let is_read = FORMULAS.contains(&(source.text, section.as_str(), last));
+                    let own = is_read.then(|| world.definitions.get_mut(&(source.space, last.to_string())));
+                    let own = own.flatten().with_context(|| format!("{}: nobody reads `{rest}`", at()))?;
+                    own.comments.push(rest);
+                }
+            }
+        }
+    }
+    for (i, said) in all.iter().enumerate() {
+        let alone = |own: &codes::Said| {
+            (own.of.to_string(), code(&own.name, own.value, own.comments.clone(), places(i, &own.section)))
+        };
+        found.extend(said.borrow().codes.all.iter().map(alone));
+    }
+    let notes = all.iter().flat_map(|said| &said.borrow().codes.notes);
+    world.add_codes(found, notes.map(|note| (note.of.to_string(), note.text.clone())))?;
+    world.finish()?;
+    Ok(world)
+}

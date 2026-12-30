@@ -2265,7 +2265,7 @@ license = "BCP 78's, which permits copying it and implementing it (\"Full Copyri
 
 [rfc4279]
 title = "RFC 4279, Pre-Shared Key Ciphersuites for Transport Layer Security (TLS)"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc4279.versions.2005-12]
@@ -2365,7 +2365,7 @@ license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
 
 [rfc5489]
 title = "RFC 5489, ECDHE_PSK Cipher Suites for Transport Layer Security (TLS)"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc5489.versions.2009-03]
@@ -2655,7 +2655,7 @@ license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its sect
 
 [rfc7919]
 title = "RFC 7919, Negotiated Finite Field Diffie-Hellman Ephemeral Parameters for Transport Layer Security (TLS)"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc7919.versions.2016-08]
@@ -2775,7 +2775,7 @@ license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its sect
 
 [rfc8734]
 title = "RFC 8734, Elliptic Curve Cryptography (ECC) Brainpool Curves for Transport Layer Security (TLS) Version 1.3"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8734.versions.2020-02]
@@ -3721,7 +3721,7 @@ license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section
 
 [tls-mlkem]
 title = "draft-ietf-tls-mlkem, ML-KEM Post-Quantum Key Agreement for TLS 1.3"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { page = "https://datatracker.ietf.org/doc/draft-ietf-tls-mlkem/", pattern = "draft-ietf-tls-mlkem-{version}" }
 
 [tls-mlkem.versions."11"]
@@ -7244,7 +7244,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [tls-mldsa]
 title = "draft-ietf-tls-mldsa, Use of ML-DSA in TLS 1.3"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { page = "https://datatracker.ietf.org/doc/draft-ietf-tls-mldsa/", pattern = "draft-ietf-tls-mldsa-{version}" }
 
 [tls-mldsa.versions.06]
@@ -7254,7 +7254,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [tls-trust-anchor-ids]
 title = "draft-ietf-tls-trust-anchor-ids, K. Nekritz Meta 2 December 2026"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { page = "https://datatracker.ietf.org/doc/draft-ietf-tls-trust-anchor-ids/", pattern = "draft-ietf-tls-trust-anchor-ids-{version}" }
 
 [tls-trust-anchor-ids.versions.08]
@@ -7274,7 +7274,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc10024]
 title = "RFC 10024, Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc10024.versions.2026-08]
@@ -7354,7 +7354,7 @@ license = """BCP 78's, which permits copying it and implementing it ("Full Copyr
 
 [rfc5077]
 title = "RFC 5077, Transport Layer Security (TLS) Session Resumption without Server-Side State"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc5077.versions.2008-01]
@@ -7364,7 +7364,7 @@ license = """BCP 78's, which permits copying it and implementing it ("Full Copyr
 
 [rfc5246]
 title = "RFC 5246, The Transport Layer Security (TLS) Protocol Version 1.2"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc5246.versions.2008-08]
@@ -7374,7 +7374,7 @@ license = """BCP 78's, which permits copying it and implementing it ("Full Copyr
 
 [rfc5288]
 title = "RFC 5288, AES Galois Counter Mode (GCM) Cipher Suites for TLS"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc5288.versions.2008-08]
@@ -7384,7 +7384,7 @@ license = """BCP 78's, which permits copying it and implementing it ("Full Copyr
 
 [rfc5289]
 title = "RFC 5289, TLS Elliptic Curve Cipher Suites with SHA-256/384 and AES Galois Counter Mode (GCM)"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc5289.versions.2008-08]
@@ -7394,7 +7394,7 @@ license = """BCP 78's, which permits copying it and implementing it ("Full Copyr
 
 [rfc5746]
 title = "RFC 5746, Transport Layer Security (TLS) Renegotiation Indication Extension"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc5746.versions.2010-02]
@@ -7414,7 +7414,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc5764]
 title = "RFC 5764, Datagram Transport Layer Security (DTLS) Extension to Establish Keys for the Secure Real-time Transport Protocol (SRTP)"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc5764.versions.2010-05]
@@ -7434,7 +7434,7 @@ license = """IETF Trust's Legal Provisions (its section "Copyright Notice")"""
 
 [rfc6066]
 title = "RFC 6066, Transport Layer Security (TLS) Extensions: Extension Definitions"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc6066.versions.2011-01]
@@ -7444,7 +7444,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc6347]
 title = "RFC 6347, Datagram Transport Layer Security Version 1.2"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc6347.versions.2012-01]
@@ -7514,7 +7514,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc6962]
 title = "RFC 6962, Certificate Transparency"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc6962.versions.2013-06]
@@ -7524,7 +7524,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc7301]
 title = "RFC 7301, Transport Layer Security (TLS) Application-Layer Protocol Negotiation Extension"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc7301.versions.2014-07]
@@ -7564,7 +7564,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc7627]
 title = "RFC 7627, Transport Layer Security (TLS) Session Hash and Extended Master Secret Extension"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc7627.versions.2015-09]
@@ -7584,7 +7584,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc7685]
 title = "RFC 7685, A Transport Layer Security (TLS) ClientHello Padding Extension"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc7685.versions.2015-10]
@@ -7614,7 +7614,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc7905]
 title = "RFC 7905, ChaCha20-Poly1305 Cipher Suites for Transport Layer Security (TLS)"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc7905.versions.2016-06]
@@ -7694,7 +7694,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8422]
 title = "RFC 8422, Elliptic Curve Cryptography (ECC) Cipher Suites for Transport Layer Security (TLS) Versions 1.2 and Earlier"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8422.versions.2018-08]
@@ -7724,7 +7724,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8449]
 title = "RFC 8449, Record Size Limit Extension for TLS"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8449.versions.2018-08]
@@ -7834,7 +7834,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8879]
 title = "RFC 8879, TLS Certificate Compression"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8879.versions.2020-12]
@@ -7864,7 +7864,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc9001]
 title = "RFC 9001, Using TLS to Secure QUIC"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9001.versions.2021-05]
@@ -7894,7 +7894,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc9147]
 title = "RFC 9147, The Datagram Transport Layer Security (DTLS) Protocol Version 1.3"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9147.versions.2022-04]
@@ -7904,7 +7904,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc9162]
 title = "RFC 9162, Certificate Transparency Version 2.0"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9162.versions.2021-12]
@@ -7994,7 +7994,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc9345]
 title = "RFC 9345, Delegated Credentials for TLS and DTLS"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9345.versions.2023-07]
@@ -8044,7 +8044,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc9846]
 title = "RFC 9846, The Transport Layer Security (TLS) Protocol Version 1.3"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9846.versions.2026-07]
@@ -8064,7 +8064,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc9849]
 title = "RFC 9849, TLS Encrypted Client Hello"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9849.versions.2026-03]
