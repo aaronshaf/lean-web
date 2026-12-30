@@ -22,6 +22,11 @@ structure Profile where
   /-- Whether the name of a rule for diagnostics can be a keyword or a reserved word (§3.8, `docs/spec-issues/wgsl-names-of-diagnostics.md`). By
   the words it cannot. -/
   takesWordsForRules : Bool := false
+  /-- Whether the scanner gives the longest token whatever the parser can go on with (§3.1, `docs/spec-issues/wgsl-two-minus-signs.md`), so that `--` is one
+  in `a--2` too. The conformance suite asks for two minus signs there. -/
+  takesEveryToken : Bool := false
+  /-- Whether a `;` can stand behind the `break if` at the end of a continuing block (§9.4.9), where the grammar has none. -/
+  passesSemicolons : Bool := false
 deriving DecidableEq, Repr
 
 namespace Profile
@@ -30,13 +35,13 @@ namespace Profile
 def standard : Profile := {}
 
 /-- Chromium 159.0.8154.112, which was run. -/
-def chromium : Profile := { opensEveryComment := true, looksBehindEquals := true, refusesEveryUnderscore := true }
+def chromium : Profile := { opensEveryComment := true, looksBehindEquals := true, refusesEveryUnderscore := true, passesSemicolons := true }
 
 /-- Firefox 162.0.2, which was run. -/
-def firefox : Profile := { chromium with takesWordsForRules := true }
+def firefox : Profile := { chromium with takesWordsForRules := true, takesEveryToken := true, passesSemicolons := false }
 
 /-- WebKit at 89ba57fa, by its source: its build for Linux has no WebGPU. -/
-def webkit : Profile := chromium
+def webkit : Profile := { chromium with passesSemicolons := false }
 
 end Profile
 

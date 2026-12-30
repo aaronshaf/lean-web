@@ -1,6 +1,6 @@
 # What makes true what WGSL says outside of its grammar and its tables: a unit with its mark, and under it how its words begin
 # (docs/notation.md, "Sentences outside the lists"). `wgsl-gen mark` writes the words, and `wgsl-gen coverage` compares them.
-parsing/1 Shaders.Wgsl.parse, Shaders.Wgsl.treeOf, Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.removeComments, Shaders.Wgsl.withoutComments, Shaders.Wgsl.templateLists
+parsing/1 Shaders.Wgsl.parse, Shaders.Wgsl.treeOf, Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.nextToken, Shaders.Wgsl.nextToken_is_longest, Shaders.Syntax.goesOn, Shaders.Wgsl.removeComments, Shaders.Wgsl.withoutComments, Shaders.Wgsl.templateLists
   Parsing Remove comments: • Replace the first comment with a space code
 intro/prose-1 reader
   WebGPU Shading Language (WGSL) is the shader language for. That is, an
@@ -284,19 +284,19 @@ comments/prose-6 Shaders.Wgsl.blockComment, Shaders.Wgsl.skipBlock; issue wgsl-n
   Text that does not contain either `*/` (`U+002A` followed by `U+002F`) or
 comments/prose-7 Shaders.Wgsl.skipBlock
   Then the two code points `*/` (`U+002A` followed by `U+002F`)
-token Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.longestToken
+token Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.nextToken, Shaders.Wgsl.nextToken_is_longest, Shaders.Syntax.goesOn, Shaders.Wgsl.longestToken
   A token is a contiguous sequence of code points forming one of:
-tokens/prose-1 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.longestToken
+tokens/prose-1 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.nextToken, Shaders.Wgsl.nextToken_is_longest, Shaders.Syntax.goesOn, Shaders.Wgsl.longestToken
   a literal.
-tokens/prose-2 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.longestToken
+tokens/prose-2 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.nextToken, Shaders.Wgsl.nextToken_is_longest, Shaders.Syntax.goesOn, Shaders.Wgsl.longestToken
   a keyword.
-tokens/prose-3 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.longestToken
+tokens/prose-3 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.nextToken, Shaders.Wgsl.nextToken_is_longest, Shaders.Syntax.goesOn, Shaders.Wgsl.longestToken
   a reserved word.
-tokens/prose-4 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.longestToken
+tokens/prose-4 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.nextToken, Shaders.Wgsl.nextToken_is_longest, Shaders.Syntax.goesOn, Shaders.Wgsl.longestToken
   a syntactic token.
-tokens/prose-5 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.longestToken
+tokens/prose-5 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.nextToken, Shaders.Wgsl.nextToken_is_longest, Shaders.Syntax.goesOn, Shaders.Wgsl.longestToken
   an identifier.
-tokens/prose-6 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.longestToken
+tokens/prose-6 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.nextToken, Shaders.Wgsl.nextToken_is_longest, Shaders.Syntax.goesOn, Shaders.Wgsl.longestToken
   a context-dependent name.
 literal data syntax-literal
   A literal is one of:

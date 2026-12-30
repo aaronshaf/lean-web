@@ -171,7 +171,9 @@ def errors_have_places : Bool :=
   errorOf "\ufeffconst a = 1;" = some (.noToken 0) ∧
   errorOf "/* é */ const a = $;" = some (.noToken 18) ∧
   errorOf "const a = 1 enable f16;" = some (.noToken 12) ∧
-  errorOf "fn f() { let y = a--b; }" = some (.unexpected 18 "--") ∧
+  errorOf "fn f() { let y = a--b; }" = none ∧
+  errorOf "fn f() { let y = a--b; }" .firefox = some (.unexpected 18 "--") ∧
+  errorOf "fn f() { let y = a++b; }" = some (.noToken 19) ∧
   errorOf "fn f() { let y = a - -b; }" = none ∧
   errorOf "fn f() { return" = some .unfinished ∧
   errorOf "fn if() {}" = some (.reserved 3 "if") ∧
@@ -203,7 +205,26 @@ def verdicts : List (String × Bool × Bool × Bool × Bool) := [
     ("diagnostic(off, foo.if);", false, false, true, false),
     ("@final fn f() {}", false, false, false, false),
     ("@__foo fn f() {}", true, false, false, false),
-    ("enable __foo;", true, false, false, false)]
+    ("enable __foo;", true, false, false, false),
+    -- §3.1: whether `--` is one token or two.
+    ("const a = 1--2;", true, true, false, true),
+    ("const a = --1;", true, true, false, true),
+    ("fn f() { let a = 1; let b = a--2; }", true, true, false, true),
+    ("fn f() { let a = 1; let b = a---2; }", true, true, false, true),
+    ("fn f() { let a = 1; let b = abs(a)--a; }", true, true, false, true),
+    ("fn f() { let a = 1; let b = a - -2; }", true, true, true, true),
+    ("fn f() { let a = 1; let b = a++2; }", false, false, false, false),
+    ("fn f() { var a = 1; a--; a --; (a)--; }", true, true, true, true),
+    ("fn f() { var a = 1; a--2; }", false, false, false, false),
+    ("fn f() { var a = 1; a = (a--); }", false, false, false, false),
+    ("fn f() { var a = array(1); a[0--0]--; }", true, true, false, true),
+    ("fn f() { for (var i = 1--1; i < 2--1; i--) {} }", true, true, false, true),
+    -- §9.4.9: what stands behind the last statement of a continuing block.
+    ("fn f() { loop { continuing { break if true;; } } }", false, true, false, false),
+    ("fn f() { loop { continuing { break if true; ; ; } } }", false, true, false, false),
+    ("fn f() { loop { continuing { break if true; {} } } }", false, false, false, false),
+    ("fn f() { loop { continuing { break if true; } ; } }", false, false, false, false),
+    ("fn f() { loop { continuing { break if true; } } ; }", true, true, true, true)]
 
 /-- spec 067 FR11: each profile takes the modules that its browser took, and refuses the others. Chromium and Firefox were run (`docs/disagreements.md` has
 their versions), and what WebKit does is read in its source. -/
@@ -230,8 +251,8 @@ def lines_are_counted : Bool :=
 
 /-! ## Trees -/
 
-/-- No text with something else than blankspace in it is read as no token. -/
-theorem nothing_is_not_read (place : Nat) (text : List Char) (h : text.all isBlank = false) : ¬Reads place text [] := by
+/-- No text with something else in it than what can stand between tokens is read as no token. -/
+theorem nothing_is_not_read (profile : Profile) (place : Nat) (text : List Char) (h : text.all (isGap profile) = false) : ¬Reads profile place text [] := by
   intro reads
   generalize tokens : ([] : List (Token × String × Nat)) = all at reads
   cases reads with
@@ -239,10 +260,12 @@ theorem nothing_is_not_read (place : Nat) (text : List Char) (h : text.all isBla
   | more => cases tokens
 
 /-- spec 067 FR1, spec 005 FR13: `parse_reads` refuses a parser that gives a tree without tokens for every text, one that leaves out a token,
-and one that takes another character for the start of a template list. -/
-theorem wrong_trees_are_refused :
-    ¬Reads 0 "a b".toList [] ∧ ¬Reads 0 "a b".toList [(.ident_pattern_token, "a", 0)] ∧ ¬Reads 0 "(".toList [(.template_args_start, "(", 0)] := by
-  refine ⟨nothing_is_not_read _ _ (by decide), fun reads => ?_, fun reads => ?_⟩
+and one that takes another character for the start of a template list, with every profile. -/
+theorem wrong_trees_are_refused (profile : Profile) :
+    ¬Reads profile 0 "a b".toList [] ∧ ¬Reads profile 0 "a b".toList [(.ident_pattern_token, "a", 0)] ∧
+      ¬Reads profile 0 "(".toList [(.template_args_start, "(", 0)] := by
+  have gap (c : Char) (h : isBlank c = false) (h' : c ≠ ';') : isGap profile c = false := by simp [isGap, h, h']
+  refine ⟨nothing_is_not_read _ _ _ (by simp [gap 'a' (by decide) (by decide)]), fun reads => ?_, fun reads => ?_⟩
   rotate_left
   · generalize "(".toList = chars at reads
     generalize tokens : [((Token.template_args_start, "(", 0) : Token × String × Nat)] = all at reads
@@ -263,6 +286,6 @@ theorem wrong_trees_are_refused :
     obtain ⟨-, rfl, place⟩ := same
     obtain rfl : blank = [] := List.eq_nil_of_length_eq_zero (by omega)
     have : 'a' :: [' ', 'b'] = 'a' :: rest := by simpa using chars
-    exact nothing_is_not_read _ _ (by rw [← (List.cons.inj this).2]; decide) rest_reads
+    exact nothing_is_not_read _ _ _ (by rw [← (List.cons.inj this).2]; simp [gap 'b' (by decide) (by decide)]) rest_reads
 
 end Shaders.Test.Wgsl.Parse

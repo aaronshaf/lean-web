@@ -100,6 +100,19 @@ def longestToken (tokens : List Token) (text : List Char) : Option (Token × Nat
     | none, some n => some (t, n)
     | best, none => best) none
 
+/-- Whether the parser goes on with a token behind what has been read. It takes fewer steps for each state of the stack than there are states, so that the number here is
+more than any text takes that fits into a computer. -/
+def goesOnWith (stack : Stack Token Nonterminal Production) (token : Token) : Bool := goesOn actionOf afterOf grammar token 1000000000000 [] stack
+
+/-- The longest of some tokens that a text begins with and the parser goes on with behind what has been read. In its state behind the name of `a--2` the
+token `--` is valid too, because of `a--;`, and `docs/spec-issues/wgsl-two-minus-signs.md` says why it is not the one there. A token that is only valid in the
+state comes when there is no other, and is refused then: it is what is wrong. -/
+def nextToken (profile : Profile) (stack : Stack Token Nonterminal Production) (all : List Token) (chars : List Char) : Option (Token × Nat) :=
+  let valid := all.filter (isValid (top stack))
+  -- Of two that are as long, as a keyword and a name are, the one that can stand there comes first.
+  if profile.takesEveryToken then longestToken (valid ++ all.filter (!isValid (top stack) ·)) chars
+  else (longestToken (valid.filter (goesOnWith stack)) chars).or (longestToken valid chars)
+
 /-- Whether a name that is read in a state is that of a rule for diagnostics (§3.8.3): the state behind it makes a `diagnostic_name_token` of it. -/
 def isRuleNext (state : Nat) : Bool :=
   ((afterOf state .ident_pattern_token).bind (Gen.states[·]?)).any (·.reduces.any (·.1 = .diagnostic_name_token))
@@ -108,34 +121,43 @@ def isRuleNext (state : Nat) : Bool :=
 remaining unconsumed code points. The token returned is the longest token candidate that is also a valid lookahead token for the current
 parser state.” §3.7: “An identifier must not have the same spelling as a keyword or as a reserved word.” §3.8 says the same of the names that
 mean something only where they stand; the profile `firefox` takes such words for the rules of diagnostics. -/
-def candidate (profile : Profile) (state place : Nat) (chars : List Char) (c : Char) (marks : List (Nat × Bool)) :
-    Except SyntaxError (Option (Token × String × Nat) × Rest) :=
+def candidate (profile : Profile) (stack : Stack Token Nonterminal Production) (place : Nat) (chars : List Char) (c : Char)
+    (marks : List (Nat × Bool)) : Except SyntaxError (Option (Token × String × Nat) × Rest) :=
   let all := match tokensFromAscii[c.toNat]? with
     | some all => all
     | none => tokensFrom c
-  match longestToken (all.filter (isValid state)) chars with
+  match nextToken profile stack all chars with
   | none => .error (.noToken place)
   | some (t, n) =>
     let word := String.ofList (chars.take n)
     let isWord := t = .ident_pattern_token && (Gen.keywords.contains word || Gen.reservedWords.contains word)
-    if isWord && !(profile.takesWordsForRules && isRuleNext state) then .error (.reserved place word)
+    if isWord && !(profile.takesWordsForRules && isRuleNext (top stack)) then .error (.reserved place word)
     else .ok (some (t, word, place), ⟨place + n, chars.drop n, marks⟩)
 
-/-- The next token in a state. §3.1: “When the parser requests the next token: Consume and ignore an initial sequence of blankspace code
+/-- How much blankspace a text begins with, and semicolons too if so. -/
+def countGap (semicolons : Bool) (count : Nat) : List Char → Nat
+  | [] => count
+  | c :: rest => if isBlank c || (semicolons && c = ';') then countGap semicolons (count + 1) rest else count
+
+/-- Whether a state is behind the `;` of a `break if`. -/
+def isBreakIfDone (state : Nat) : Bool := (Gen.states[state]?).any (·.reduces.any (·.1 = .break_if_statement))
+
+/-- The next token behind what has been read. §3.1: “When the parser requests the next token: Consume and ignore an initial sequence of blankspace code
 points. If the next code point is the start of a template list, consume it and return _template_args_start. If the next code point is the
 end of a template list, consume it and return _template_args_end. Otherwise: A token candidate is any WGSL token formed from the non-empty
 prefix of the remaining unconsumed code points. The token returned is the longest token candidate that is also a valid lookahead token for
-the current parser state.” -/
-def scan (profile : Profile) (state : Nat) (rest : Rest) : Except SyntaxError (Option (Token × String × Nat) × Rest) :=
-  let n := countBlank 0 rest.chars
+the current parser state.” Behind a `break if` the profile `chromium` passes over semicolons (`docs/disagreements.md`). -/
+def scan (profile : Profile) (stack : Stack Token Nonterminal Production) (rest : Rest) :
+    Except SyntaxError (Option (Token × String × Nat) × Rest) :=
+  let n := countGap (profile.passesSemicolons && isBreakIfDone (top stack)) 0 rest.chars
   let place := rest.place + n
   match rest.chars.drop n, rest.marks.dropWhile (·.1 < place) with
   | [], marks => .ok (none, ⟨place, [], marks⟩)
   | c :: chars, (at_, starts) :: marks =>
     if at_ = place ∧ starts = true ∧ c = '<' then .ok (some (.template_args_start, "<", place), ⟨place + 1, chars, marks⟩)
     else if at_ = place ∧ starts = false ∧ c = '>' then .ok (some (.template_args_end, ">", place), ⟨place + 1, chars, marks⟩)
-    else candidate profile state place (c :: chars) c ((at_, starts) :: marks)
-  | c :: chars, [] => candidate profile state place (c :: chars) c []
+    else candidate profile stack place (c :: chars) c ((at_, starts) :: marks)
+  | c :: chars, [] => candidate profile stack place (c :: chars) c []
 
 /-- The parser of modules. -/
 def parser (profile : Profile) : Driver Token Nonterminal Production Rest SyntaxError where
@@ -211,26 +233,32 @@ theorem parse_derives {source : String} {profile : Profile} {tree : SyntaxTree} 
 /-- Whether characters can be a token. That of the start of a template list is `<`, and that of its end `>`. -/
 def Token.Spells (t : Token) (text : List Char) : Prop := t.pattern.Matches text
 
-/-- Tokens that make up a text from a place on, but for blankspace. -/
-inductive Reads : (place : Nat) → List Char → List (Token × String × Nat) → Prop where
-  | done (place : Nat) {blank : List Char} : blank.all isBlank = true → Reads place blank []
-  | more (place : Nat) {blank rest : List Char} {t : Token} {text : String} {tokens : List (Token × String × Nat)} :
-    blank.all isBlank = true → t.Spells text.toList → Reads (place + blank.length + text.length) rest tokens →
-    Reads place (blank ++ text.toList ++ rest) ((t, text, place + blank.length) :: tokens)
+/-- Whether a character can stand between tokens: blankspace, and with the profile `chromium` a semicolon, which is behind a `break if`. -/
+def isGap (profile : Profile) (c : Char) : Bool := isBlank c || (profile.passesSemicolons && c = ';')
 
-theorem countBlank_spec (count : Nat) (text : List Char) :
-    ∃ n, countBlank count text = count + n ∧ n ≤ text.length ∧ (text.take n).all isBlank = true ∧
-      (text.drop n = [] ∨ ∃ c rest, text.drop n = c :: rest ∧ isBlank c = false) := by
+/-- Tokens that make up a text from a place on, but for what is between them. -/
+inductive Reads (profile : Profile) : (place : Nat) → List Char → List (Token × String × Nat) → Prop where
+  | done (place : Nat) {gap : List Char} : gap.all (isGap profile) = true → Reads profile place gap []
+  | more (place : Nat) {gap rest : List Char} {t : Token} {text : String} {tokens : List (Token × String × Nat)} :
+    gap.all (isGap profile) = true → t.Spells text.toList → Reads profile (place + gap.length + text.length) rest tokens →
+    Reads profile place (gap ++ text.toList ++ rest) ((t, text, place + gap.length) :: tokens)
+
+theorem countGap_spec (profile : Profile) (state count : Nat) (text : List Char) :
+    ∃ n, countGap (profile.passesSemicolons && isBreakIfDone state) count text = count + n ∧ n ≤ text.length ∧
+      (text.take n).all (isGap profile) = true := by
   induction text generalizing count with
-  | nil => exact ⟨0, rfl, Nat.le_refl _, rfl, .inl rfl⟩
+  | nil => exact ⟨0, rfl, Nat.le_refl _, rfl⟩
   | cons c text ih =>
-    simp only [countBlank]
+    simp only [countGap]
     split
-    · rename_i blank
-      obtain ⟨n, is, le, all, stops⟩ := ih (count + 1)
-      exact ⟨n + 1, by omega, Nat.succ_le_succ le, by simp [blank, all], stops⟩
-    · rename_i blank
-      exact ⟨0, rfl, Nat.zero_le _, rfl, .inr ⟨c, text, rfl, by simpa using blank⟩⟩
+    · rename_i gap
+      obtain ⟨n, is, le, all⟩ := ih (count + 1)
+      refine ⟨n + 1, by omega, Nat.succ_le_succ le, ?_⟩
+      have : isGap profile c = true := by
+        simp only [isGap, Bool.or_eq_true, Bool.and_eq_true] at gap ⊢
+        exact gap.imp id fun h => ⟨h.1.1, h.2⟩
+      simp [this, all]
+    · exact ⟨0, rfl, Nat.zero_le _, rfl⟩
 
 theorem longestToken_spec {tokens : List Token} {text : List Char} {t : Token} {n : Nat}
     (h : longestToken tokens text = some (t, n)) : t.pattern.longest text = some n := by
@@ -297,23 +325,87 @@ theorem longestToken_is_longest {tokens : List Token} {text : List Char} {t : To
             · exact Nat.le_trans (Nat.le_of_not_lt ‹_›) (kept _ _ rfl)
   exact (step tokens none t n h).2
 
-/-- What the scanner gives is a token of the text, behind some blankspace. -/
-theorem scan_some {profile : Profile} {state : Nat} {rest rest' : Rest} {t : Token} {text : String} {place : Nat}
-    (h : scan profile state rest = .ok (some (t, text, place), rest')) :
-    ∃ blank, blank.all isBlank = true ∧ rest.chars = blank ++ text.toList ++ rest'.chars ∧ place = rest.place + blank.length ∧
+theorem longestToken_none {tokens : List Token} {text : List Char} (h : longestToken tokens text = none) {t : Token} (mem : t ∈ tokens) :
+    t.pattern.longest text = none := by
+  cases is : t.pattern.longest text with
+  | none => rfl
+  | some n =>
+    exfalso
+    have step : ∀ (tokens : List Token) (best : Option (Token × Nat)), (best.isSome ∨ t ∈ tokens) →
+        (tokens.foldl (fun best t => match best, t.pattern.longest text with
+          | some (u, m), some n => if m < n then some (t, n) else some (u, m)
+          | none, some n => some (t, n)
+          | best, none => best) best).isSome := by
+      intro tokens
+      induction tokens with
+      | nil => intro best has; simpa using has
+      | cons u tokens ih =>
+        intro best has
+        refine ih _ ?_
+        rcases has with has | mem
+        · obtain ⟨b, rfl⟩ := Option.isSome_iff_exists.mp has
+          left
+          show Option.isSome (match some b, u.pattern.longest text with
+            | some (u', m), some n => if m < n then some (u, n) else some (u', m)
+            | none, some n => some (u, n)
+            | best, none => best) = true
+          obtain ⟨u', m⟩ := b
+          cases u.pattern.longest text with
+          | none => rfl
+          | some n => dsimp only; split <;> rfl
+        · rcases List.mem_cons.mp mem with rfl | mem
+          · left
+            show Option.isSome (match best, t.pattern.longest text with
+              | some (u', m), some n => if m < n then some (t, n) else some (u', m)
+              | none, some n => some (t, n)
+              | best, none => best) = true
+            rw [is]
+            cases best with
+            | none => rfl
+            | some b => obtain ⟨u', m⟩ := b; dsimp only; split <;> rfl
+          · exact .inr mem
+    have := step tokens none (.inr mem)
+    rw [longestToken] at h
+    rw [h] at this
+    cases this
+
+theorem nextToken_spec {profile : Profile} {stack : Stack Token Nonterminal Production} {all : List Token} {text : List Char} {t : Token} {n : Nat}
+    (h : nextToken profile stack all text = some (t, n)) : t.pattern.longest text = some n := by
+  simp only [nextToken] at h
+  split at h
+  · exact longestToken_spec h
+  · rcases Option.or_eq_some_iff.mp h with h | ⟨-, h⟩ <;> exact longestToken_spec h
+
+/-- spec 067 FR1: **of the tokens that the parser goes on with, none is longer than the one that is next** (§3.1): “The token returned is the longest token candidate that
+is also a valid lookahead token for the current parser state.” A profile can take any token. -/
+theorem nextToken_is_longest {profile : Profile} {stack : Stack Token Nonterminal Production} {all : List Token} {text : List Char}
+    {t u : Token} {n m : Nat}
+    (every : profile.takesEveryToken = false) (h : nextToken profile stack all text = some (t, n))
+    (other : u ∈ all) (valid : isValid (top stack) u = true) (goes : goesOnWith stack u = true) (longest : u.pattern.longest text = some m) : m ≤ n := by
+  have mem : u ∈ (all.filter (isValid (top stack))).filter (goesOnWith stack) := by simp [other, valid, goes]
+  simp only [nextToken, every, Bool.false_eq_true, ite_false] at h
+  rcases Option.or_eq_some_iff.mp h with h | ⟨none, -⟩
+  · exact longestToken_is_longest h u mem m longest
+  · -- One token at least is there, so the first search finds one.
+    exact absurd (longestToken_none none mem) (by simp [longest])
+
+/-- What the scanner gives is a token of the text, behind what can stand between two. -/
+theorem scan_some {profile : Profile} {stack : Stack Token Nonterminal Production} {rest rest' : Rest} {t : Token} {text : String} {place : Nat}
+    (h : scan profile stack rest = .ok (some (t, text, place), rest')) :
+    ∃ gap, gap.all (isGap profile) = true ∧ rest.chars = gap ++ text.toList ++ rest'.chars ∧ place = rest.place + gap.length ∧
       rest'.place = place + text.length ∧ t.Spells text.toList := by
-  obtain ⟨n, is, le, all, -⟩ := countBlank_spec 0 rest.chars
+  obtain ⟨n, is, le, all⟩ := countGap_spec profile (top stack) 0 rest.chars
   have whole : rest.chars = rest.chars.take n ++ rest.chars.drop n := (List.take_append_drop ..).symm
   have length : (rest.chars.take n).length = n := by simp [le]
   have found {c : Char} {chars : List Char} {marks : List (Nat × Bool)} (left : rest.chars.drop n = c :: chars)
-      (h : candidate profile state (rest.place + n) (c :: chars) c marks = .ok (some (t, text, place), rest')) :
-      ∃ blank, blank.all isBlank = true ∧ rest.chars = blank ++ text.toList ++ rest'.chars ∧ place = rest.place + blank.length ∧
+      (h : candidate profile stack (rest.place + n) (c :: chars) c marks = .ok (some (t, text, place), rest')) :
+      ∃ gap, gap.all (isGap profile) = true ∧ rest.chars = gap ++ text.toList ++ rest'.chars ∧ place = rest.place + gap.length ∧
         rest'.place = place + text.length ∧ t.Spells text.toList := by
     simp only [candidate] at h
     split at h
     · cases h
     · rename_i u m longest
-      have spec := Pattern.longest_matches (longestToken_spec longest)
+      have spec := Pattern.longest_matches (nextToken_spec longest)
       split at h
       · cases h
       · simp only [Except.ok.injEq, Prod.mk.injEq, Option.some.injEq] at h
@@ -341,12 +433,12 @@ theorem scan_some {profile : Profile} {state : Nat} {rest rest' : Rest} {t : Tok
   · rename_i left _
     exact found left h
 
-/-- Where the scanner finds the end, only blankspace is left. -/
-theorem scan_none {profile : Profile} {state : Nat} {rest rest' : Rest} (h : scan profile state rest = .ok (none, rest')) :
-    rest.chars.all isBlank = true := by
-  obtain ⟨n, is, le, all, -⟩ := countBlank_spec 0 rest.chars
+/-- Where the scanner finds the end, nothing is left but what can stand between two tokens. -/
+theorem scan_none {profile : Profile} {stack : Stack Token Nonterminal Production} {rest rest' : Rest}
+    (h : scan profile stack rest = .ok (none, rest')) : rest.chars.all (isGap profile) = true := by
+  obtain ⟨n, is, le, all⟩ := countGap_spec profile (top stack) 0 rest.chars
   have never {c : Char} {chars : List Char} {marks : List (Nat × Bool)} {place : Nat} :
-      candidate profile state place chars c marks ≠ .ok (none, rest') := by
+      candidate profile stack place chars c marks ≠ .ok (none, rest') := by
     intro h
     simp only [candidate] at h
     split at h
@@ -365,21 +457,21 @@ theorem scan_none {profile : Profile} {state : Nat} {rest rest' : Rest} (h : sca
   · exact absurd h never
 
 /-- spec 067 FR1: **the leaves of what `parse` gives are the whole text without its comments**: tokens in their order, each at its place with its
-characters, and nothing but blankspace between them. -/
+characters, and nothing but blankspace between them, or with the profile `chromium` a semicolon behind a `break if`. -/
 theorem parse_reads {source : String} {profile : Profile} {tree : SyntaxTree} (h : parse source profile = .ok tree) :
-    ∃ chars, removeComments profile source.toList = .ok chars ∧ Reads 0 chars tree.leaves := by
+    ∃ chars, removeComments profile source.toList = .ok chars ∧ Reads profile 0 chars tree.leaves := by
   obtain ⟨chars, is, h⟩ := parse_tree h
   obtain ⟨next, rest, first, scans⟩ := (parser profile).parse_scans h
   -- What comes first is found from the start of the text on, and what comes next behind each token.
   have reads {next : Option (Token × String × Nat)} {rest : Rest} {tokens : List (Token × String × Nat)}
-      (scans : Scans (parser profile) next rest tokens) : ∀ {state : Nat} {before : Rest}, scan profile state before = .ok (next, rest) →
-      Reads before.place before.chars tokens := by
+      (scans : Scans (parser profile) next rest tokens) : ∀ {stack : Stack Token Nonterminal Production} {before : Rest},
+      scan profile stack before = .ok (next, rest) → Reads profile before.place before.chars tokens := by
     induction scans with
-    | done rest => intro state before found; exact .done _ (scan_none found)
-    | @more t rest rest' next tokens state' found' _ ih =>
-      intro state before found
+    | done rest => intro stack before found; exact .done _ (scan_none found)
+    | @more t rest rest' next tokens stack' found' _ ih =>
+      intro stack before found
       obtain ⟨t, text, place⟩ := t
-      obtain ⟨blank, all, is, rfl, after, spells⟩ := scan_some found
+      obtain ⟨gap, all, is, rfl, after, spells⟩ := scan_some found
       rw [is]
       exact .more _ all spells (after ▸ ih found')
   exact ⟨chars, is, reads scans first⟩

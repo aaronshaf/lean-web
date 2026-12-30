@@ -58,7 +58,7 @@ open Shaders.Wgsl
 -- false
 ```
 
-Two theorems say what a tree is, for every profile and every module that `parse` takes: one of the grammar for a `translation_unit`, whose leaves are the whole text but for blankspace and comments.
+Two theorems say what a tree is, for every profile and every module that `parse` takes: one of the grammar for a `translation_unit`, whose leaves are the whole text but for blankspace and comments (and with the profile `chromium` a `;` behind `break if`).
 
 ```lean
 import Shaders.Wgsl.Parse
@@ -71,7 +71,8 @@ open Shaders.Wgsl
 #check @parse_reads
 -- @parse_reads : ∀ {source : String} {profile : Profile} {tree : SyntaxTree},
 --   parse source profile = Except.ok tree →
---     ∃ chars, removeComments profile source.toList = Except.ok chars ∧ Reads 0 chars (Shaders.Syntax.Tree.leaves tree)
+--     ∃ chars,
+--       removeComments profile source.toList = Except.ok chars ∧ Reads profile 0 chars (Shaders.Syntax.Tree.leaves tree)
 ```
 
 **The standard's tables are lists.** `Gen.functions` has every built-in function with the ways to call it and what its type parameters stand for, `Gen.rules` the type rules of expressions, `Gen.texelFormats` the formats of storage textures, and so on:

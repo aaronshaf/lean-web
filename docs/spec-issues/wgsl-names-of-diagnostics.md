@@ -24,4 +24,4 @@ By the words the first one is a module, with a warning for a rule that nobody kn
 
 **In the conformance suite.** Nothing at commit 0042084b of gpuweb/cts: `src/webgpu/shader/validation/parse/diagnostic.spec.ts` has rules that nobody knows, and none of these.
 
-**Known elsewhere.** Not searched yet.
+**Known elsewhere.** Not reported, as far as we found: we searched the issues and pull requests of gpuweb/gpuweb for "context-dependent name", "diagnostic rule name", "reserved word diagnostic" and "two underscores" on Dec 30 2026. [#5258](https://github.com/gpuweb/gpuweb/issues/5258) is about the same sentence of §3.8, which says that no such name is a keyword although the attribute `diagnostic` is one.

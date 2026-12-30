@@ -2,8 +2,8 @@
 # Parsers that go from left to right
 
 A parser with states and a stack, for any grammar without abbreviations: what each state does with a token is a table that a generator
-writes, LALR(1) for WGSL. The scanner is asked for the next token in the state that wants it, for in WGSL which tokens there are depends
-on that (§3.1).
+writes, LALR(1) for WGSL. The scanner is asked for the next token with what has been read, for in WGSL which tokens there are depends
+on the state that this led to (§3.1).
 
 Nothing has to be believed of the table: `run` takes what a production says from the stack only if it is there. So what it gives is a
 tree of the grammar (`parse_derives`), and its leaves are the tokens of the text, each of them once and in their order (`parse_scans`),
@@ -111,6 +111,14 @@ def State.action {T N P : Type} [DecidableEq T] (s : State T N P) : Option T →
       | some (p, _) => .reduce p
       | none => .refuse
 
+/-- What has been read: the states with the trees that led to them, the last one first. -/
+abbrev Stack (T N P : Type) := List (Nat × Symbol T N × Tree T P)
+
+/-- The state on top of a stack; the first one is where nothing has been read. -/
+def top {T N P : Type} : Stack T N P → Nat
+  | [] => 0
+  | (state, _) :: _ => state
+
 /-- What drives a parser: the tables of its states, and the scanner. `σ` is what is left of the text, and `ε` why something is no
 text of the language. -/
 structure Driver (T N P σ ε : Type) where
@@ -119,15 +127,12 @@ structure Driver (T N P σ ε : Type) where
   start : N
   action : (state : Nat) → Option T → Action P
   after : (state : Nat) → N → Option Nat
-  /-- The next token in a state, with its characters and its place, or none at the end. -/
-  scan : (state : Nat) → σ → Except ε (Option (T × String × Nat) × σ)
+  /-- The next token behind what has been read, with its characters and its place, or none at the end. -/
+  scan : Stack T N P → σ → Except ε (Option (T × String × Nat) × σ)
   /-- What is wrong when a state takes no such token: its place, and none at the end. -/
   refused : (state : Nat) → σ → Option (T × String × Nat) → ε
   /-- What is wrong when the table is no table of this grammar. -/
   broken : ε
-
-/-- What has been read: the states with the trees that led to them, the last one first. -/
-abbrev Stack (T N P : Type) := List (Nat × Symbol T N × Tree T P)
 
 /-- Take the trees for some symbols from the stack, the last symbol first, if they are there. -/
 def take {T N P : Type} [DecidableEq T] [DecidableEq N] :
@@ -136,12 +141,25 @@ def take {T N P : Type} [DecidableEq T] [DecidableEq N] :
   | s :: symbols, (_, own, tree) :: stack, trees => if s = own then take symbols stack (tree :: trees) else none
   | _ :: _, [], _ => none
 
-/-- The state on top of a stack; the first one is where nothing has been read. -/
-def top {T N P : Type} : Stack T N P → Nat
-  | [] => 0
-  | (state, _) :: _ => state
-
 variable {T N P σ ε : Type} [DecidableEq T] [DecidableEq N]
+
+omit [DecidableEq T] [DecidableEq N] in
+/-- Whether a parser with these tables goes on with a token: whether, of what has been read, it makes what it can with the token as the next one, and
+then takes it. A state alone can say yes where this says no, for in LALR(1) it has forgotten how it was reached. `made` has the states that this has made
+itself, the last one first, and `stack` is what is left of what has been read below them. -/
+def goesOn (action : Nat → Option T → Action P) (after : Nat → N → Option Nat) (g : Grammar T N P) (t : T) :
+    (fuel : Nat) → (made : List Nat) → (stack : Stack T N P) → Bool
+  | 0, _, _ => false
+  | fuel + 1, made, stack => match action (made.head?.getD (top stack)) (some t) with
+    | .shift _ => true
+    | .reduce p =>
+      let count := (g.right p).length
+      let stack := stack.drop (count - made.length)
+      let made := made.drop count
+      match after (made.head?.getD (top stack)) (g.left p) with
+      | some to => goesOn action after g t fuel (to :: made) stack
+      | none => false
+    | _ => false
 
 /-- Go on with a token that has been found. `fuel` is how many more steps it may take. -/
 def Driver.run (d : Driver T N P σ ε) :
@@ -151,7 +169,7 @@ def Driver.run (d : Driver T N P σ ε) :
     match d.action (top stack) (next.map (·.1)), next with
     | .shift to, some (t, text, place) => do
       let stack := (to, .token t, .token t text place) :: stack
-      let (next, rest) ← d.scan to rest
+      let (next, rest) ← d.scan stack rest
       d.run fuel stack next rest
     | .reduce p, next => match take (d.grammar.right p).reverse stack [] with
       | some (parts, stack) => match d.after (top stack) (d.grammar.left p) with
@@ -165,7 +183,7 @@ def Driver.run (d : Driver T N P σ ε) :
 
 /-- Parse a whole text. -/
 def Driver.parse (d : Driver T N P σ ε) (fuel : Nat) (text : σ) : Except ε (Tree T P) := do
-  let (next, rest) ← d.scan 0 text
+  let (next, rest) ← d.scan [] text
   d.run fuel [] next rest
 
 /-! ## What comes out is a tree of the grammar -/
@@ -241,11 +259,11 @@ theorem Driver.parse_derives (d : Driver T N P σ ε) {fuel : Nat} {text : σ} {
 
 /-! ## Its leaves are the tokens of the text -/
 
-/-- The tokens that a scanner gives from a place of a text on, asked in any states, up to the end: `next` is the first one. -/
+/-- The tokens that a scanner gives from a place of a text on, asked behind anything that has been read, up to the end: `next` is the first one. -/
 inductive Scans (d : Driver T N P σ ε) : (next : Option (T × String × Nat)) → σ → List (T × String × Nat) → Prop where
   | done (rest : σ) : Scans d none rest []
-  | more {t : T × String × Nat} {rest rest' : σ} {next : Option (T × String × Nat)} {tokens : List (T × String × Nat)} (state : Nat) :
-    d.scan state rest = .ok (next, rest') → Scans d next rest' tokens → Scans d (some t) rest (t :: tokens)
+  | more {t : T × String × Nat} {rest rest' : σ} {next : Option (T × String × Nat)} {tokens : List (T × String × Nat)} (stack : Stack T N P) :
+    d.scan stack rest = .ok (next, rest') → Scans d next rest' tokens → Scans d (some t) rest (t :: tokens)
 
 /-- The leaves of the trees of a stack, from the first one that was read to the last one. -/
 def leavesOf (stack : Stack T N P) : List (T × String × Nat) := Tree.leavesOfAll (stack.reverse.map (·.2.2))
@@ -286,7 +304,7 @@ theorem Driver.run_scans (d : Driver T N P σ ε) {fuel : Nat} {stack : Stack T 
       · cases h
       · rename_i result found
         obtain ⟨tokens, scans, is⟩ := ih h
-        refine ⟨(t, text, place) :: tokens, .more to found scans, ?_⟩
+        refine ⟨(t, text, place) :: tokens, .more _ found scans, ?_⟩
         rw [is, leavesOf_cons]
         simp [Tree.leaves]
     · split at h
@@ -309,7 +327,7 @@ theorem Driver.run_scans (d : Driver T N P σ ε) {fuel : Nat} {stack : Stack T 
 
 /-- **The leaves of what a parser gives are the tokens of the whole text**, in their order. -/
 theorem Driver.parse_scans (d : Driver T N P σ ε) {fuel : Nat} {text : σ} {tree : Tree T P} (h : d.parse fuel text = .ok tree) :
-    ∃ next rest, d.scan 0 text = .ok (next, rest) ∧ Scans d next rest tree.leaves := by
+    ∃ next rest, d.scan [] text = .ok (next, rest) ∧ Scans d next rest tree.leaves := by
   simp only [Driver.parse, bind, Except.bind] at h
   split at h
   · cases h

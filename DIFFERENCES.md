@@ -857,6 +857,15 @@ The reference is the W3C Candidate Recommendation Draft of Nov 28 2026. A correc
 - **Approval**: the rule for the web at the top of this page: "the standards profile does what WPT asserts, and follows the text where WPT is silent", and each browser profile does what its browser does. Coordinator's decision that the conformance suite of WebGPU is what counts here, Dec 30 2026.
 - **Tests**: `Shaders.Test.Wgsl.Corrections.built_in_values_have_depth_modes`; `wgsl_corrections_have_a_page_and_an_entry`.
 
+### `a--2` has two minus signs, by profile (§3.1)
+
+- **The reference**: a token is the longest one that is valid in the state of the parser, and the parser is LALR(1). In such a parser the state behind a name is the same for every place where a name can be, so `--` is valid there because of the statement `a--;`, and `a--2` has it and is no expression. Behind a literal it is not valid, and `1--2` has two minus signs.
+- **Here** ([wgsl-two-minus-signs](docs/spec-issues/wgsl-two-minus-signs.md)): a token counts as valid when the parser goes on with it for what it has read, so both have two minus signs. With the profile `firefox` `--` is always one token, and both are refused.
+- **Why**: the conformance suite of WebGPU has `kThree--kSeven` with the result 10 (`sub_neg` in `shader/execution/expression/precedence.spec.ts`, gpuweb/cts at commit 0042084b), and so do two browsers.
+- **Who does so**: Chromium, run; WebKit, by its source (`Parser.cpp`, lines 149 to 173 and 195). Firefox refuses both, run.
+- **Approval**: the rule for the web at the top of this page: "the standards profile does what WPT asserts, and follows the text where WPT is silent", and each browser profile does what its browser does. Coordinator's decision that the conformance suite of WebGPU is what counts here, Dec 30 2026.
+- **Tests**: `Shaders.Test.Wgsl.Parse.profiles_do_as_browsers`, `Shaders.Test.Wgsl.Parse.errors_have_places`.
+
 ### The character behind the `=` of an assignment can begin a template list, by profile (§3.9)
 
 - **The reference**: at an equals sign the algorithm that finds template lists advances twice, past the sign and past what stands behind it. So in `let x=1u<c>>1u;` it takes `u` for a name and `<c>` for its list, and the module is none.
@@ -865,6 +874,15 @@ The reference is the W3C Candidate Recommendation Draft of Nov 28 2026. A correc
 - **Who does so**: Chromium and Firefox, run; WebKit, by its source (`Parser.cpp`, lines 494 to 583).
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". The decisions inbox applied it to the browsers' profiles the same day (at the top of this page). Coordinator's decision that it covers this case for the profiles of the browsers, Dec 30 2026.
 - **Tests**: `Shaders.Test.Wgsl.Parse.assignments_have_template_lists`, `Shaders.Test.Wgsl.Parse.profiles_do_as_browsers`.
+
+### A `;` can stand behind a `break if`, by profile (§9.4.9)
+
+- **The reference**: a `break if` with its `;` can be the last thing in a continuing block, and no rule of the grammar has anything behind it.
+- **Here**: with the profile `chromium` any number of semicolons may follow. The other profiles refuse them.
+- **Why**: Chromium does so.
+- **Who does so**: only Chromium, run. Firefox refuses them, run; WebKit too, by its source (`Parser.cpp`, lines 1508 to 1528). The conformance suite has no such module.
+- **Approval**: the rule for the web at the top of this page: each browser profile does what its browser does.
+- **Tests**: `Shaders.Test.Wgsl.Parse.profiles_do_as_browsers`.
 
 ### A comment without an end is an error, by profile (§3.3)
 
