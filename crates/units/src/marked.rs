@@ -672,6 +672,19 @@ impl<'a> Shown<'a> {
                 };
                 let _ = writeln!(out, "{text}, {}", said.unit.unit);
                 let states = marked.parts(&self.says, &own.cited, said, &numbers);
+                let state = |i: usize| {
+                    let name = format!("{}/{}", said.unit.unit, i + 1);
+                    // The number of an item has none, though it has a place.
+                    let Some(Unit { waits, excluded, .. }) =
+                        states.iter().map(|own| &own.unit).find(|own| own.unit == name)
+                    else {
+                        return "the number of an item".to_string();
+                    };
+                    excluded.clone().unwrap_or_else(|| match &waits[..] {
+                        [] => "done".to_string(),
+                        waits => format!("waits for {}", waits.join(", ")),
+                    })
+                };
                 let mut mark = |name: &Name| -> Result<String> {
                     let Some(Marking { mark, .. }) = marked.markings.get(name) else {
                         return Ok(String::new());
@@ -689,12 +702,7 @@ impl<'a> Shown<'a> {
                 for (i, (_, words)) in
                     parts.iter().enumerate().filter(|(i, _)| is_whole || is_asked(&part(*i)))
                 {
-                    let Unit { waits, excluded, .. } = &states[i].unit;
-                    let state = excluded.clone().unwrap_or_else(|| match &waits[..] {
-                        [] => "done".to_string(),
-                        waits => format!("waits for {}", waits.join(", ")),
-                    });
-                    let _ = writeln!(out, "  /{} ({state}) {words}", i + 1);
+                    let _ = writeln!(out, "  /{} ({}) {words}", i + 1, state(i));
                     out += &mark(&part(i))?;
                 }
                 out.push('\n');
@@ -1005,7 +1013,8 @@ mod tests {
         );
     }
 
-    /// spec 004 FR25, spec 006 FR15: who reads sees each sentence with its mark and what that names of the Lean, once.
+    /// spec 004 FR25, spec 006 FR15: who reads sees each sentence with its mark and what that names of the Lean, once; also behind the number of an item, which has a place and is
+    /// none.
     #[test]
     fn marks_are_shown_with_their_lean() {
         let project = Project::new("shown");
@@ -1022,5 +1031,20 @@ mod tests {
         assert!(unread.contains("rfc9000, 4\n      = choice\n") && !unread.contains("It is so."), "{unread}");
         assert!(show(&["3"]).unwrap().contains("/3 (waits for somebody to look at it) It is so."));
         assert!(show(&["5"]).is_err());
+        // The number of an item has a place and no state, and those behind it have their own.
+        let mut all = text();
+        all[0].units[0].passage = Passage::default();
+        all[0].units[0].passage.push("1. A box is a thing. 2. Its lid MUST be blue.", Form::Prose);
+        project.write(
+            "spec-data/rfc9000/1/marks.txt",
+            "3/2 reader\n  A box is a\n3/4 Box.lid\n  Its lid MUST be blue.\n",
+        );
+        let tree = project.tree();
+        let shown = Shown::of(&project.0, &tree, ("rfc9000", "1"), &all).unwrap().show(&["3"]).unwrap();
+        assert!(
+            shown.contains("/3 (the number of an item) 2.")
+                && shown.contains("/4 (waits for a second reader) Its lid MUST be blue."),
+            "{shown}"
+        );
     }
 }
