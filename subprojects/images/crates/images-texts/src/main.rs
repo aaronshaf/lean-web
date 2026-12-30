@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context as _, Result, bail, ensure};
-use rfc_text::changes::unnoticed;
+use rfc_text::changes::unnoticed_by;
 use rfc_text::corrections;
 use rfc_text::documents::{self, Documents};
 use rfc_text::reading::Reading;
@@ -192,14 +192,16 @@ impl Text {
         let name = self.name;
         let stale = stale(&files);
         stale.iter().for_each(|(path, _)| println!("{} is not what its standard gives", path.display()));
-        let (missed, count) = unnoticed(&reading, &files, |other| (self.read)(other));
-        missed.iter().for_each(|change| println!("{name} {change}: nobody would notice"));
         // A word that stands only in a comment changes nothing that is computed.
-        let code = |files: Files| -> Vec<String> {
+        let code = |files: &Files| -> Vec<String> {
             files.iter().map(|(_, lean)| lean::without_comments(lean)).collect()
         };
-        let (in_comments, _) =
-            unnoticed(&reading, &code(files.clone()), |other| (self.read)(other).map(code));
+        let computed = code(&files);
+        let ([missed, in_comments], count) = unnoticed_by(&reading, self.read, |own| {
+            let is_same = *own == files;
+            [is_same, is_same || code(own) == computed]
+        });
+        missed.iter().for_each(|change| println!("{name} {change}: nobody would notice"));
         println!(
             "{name}: {} of {count} changes of what is read are noticed, {} of them only in comments",
             count - missed.len(),

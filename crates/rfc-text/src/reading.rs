@@ -14,11 +14,11 @@
 //! left out or quoted. The library can quote the words that a correction leaves from the text itself, and only what is there has a section
 //! behind it. The words of an erratum are the RFC Editor's, and nobody quotes them (spec 003 FR14): the library cites its number.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::Range;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock, RwLock};
 
-use anyhow::{Context as _, Result, bail, ensure};
+use anyhow::{Context as _, Result, anyhow, bail, ensure};
 use units::citations::Citation;
 use units::sentences::{Form, Passage, Quotation};
 
@@ -47,8 +47,22 @@ pub struct Account {
     pub left_out: Option<String>,
 }
 
+/// The words of a section in one line, with where each paragraph ends in it, and as a passage: whoever reads or leaves out a sentence looks into
+/// them. They are made once, and what was looked for is known.
+#[derive(Default)]
+struct Words {
+    line: OnceLock<(String, Vec<usize>)>,
+    passage: OnceLock<Passage>,
+    found: RwLock<HashMap<String, Found>>,
+}
+
+/// Where a section says some words, or why it does not.
+type Found = Result<Arc<Said>, String>;
+
 pub struct Reading {
     pub(crate) rfc: Rfc,
+    /// The words of its sections. A text with other words in one of them shares those of all others.
+    words: Vec<Arc<Words>>,
     /// The text itself, when `rfc` is with corrections, and what these do to the words of its sections, by their numbers.
     original: Option<Rfc>,
     changed: BTreeMap<usize, Vec<Changed>>,
@@ -108,6 +122,7 @@ impl Reading {
 
     fn unread(rfc: Rfc, named: Named) -> Reading {
         Reading {
+            words: rfc.sections.iter().map(|_| Arc::default()).collect(),
             rfc,
             original: None,
             changed: BTreeMap::new(),
@@ -132,6 +147,42 @@ impl Reading {
         &self.rfc.sections
     }
 
+    /// The words of a section in one line.
+    fn line(&self, own: usize) -> &str {
+        &self.in_one_line(own).0
+    }
+
+    /// The same, and where each paragraph ends in it.
+    fn in_one_line(&self, own: usize) -> &(String, Vec<usize>) {
+        self.words[own].line.get_or_init(|| phrases::in_one_line(&self.rfc.sections[own].paragraphs))
+    }
+
+    /// Where a paragraph is in the words of its section in one line.
+    fn place(&self, own: usize, paragraph: usize) -> Range<usize> {
+        let ends = &self.in_one_line(own).1;
+        let start = paragraph.checked_sub(1).map_or(0, |before| ends[before]);
+        start..ends[paragraph]
+    }
+
+    /// Where a section says a sentence with holes (`crate::phrases`), which it has to do once.
+    fn find(&self, own: usize, sentence: &str) -> Result<Arc<Said>> {
+        let found = &self.words[own].found;
+        let known = found.read().ok().and_then(|all| all.get(sentence).cloned());
+        let said = known.unwrap_or_else(|| {
+            let said =
+                phrases::says(self.line(own), sentence).map(Arc::new).map_err(|why| format!("{why:#}"));
+            if let Ok(mut all) = found.write() {
+                all.insert(sentence.to_string(), said.clone());
+            }
+            said
+        });
+        said.map_err(|why| anyhow!("§{}: {why}", self.rfc.sections[own].name))
+    }
+
+    fn passage_of(&self, own: usize) -> &Passage {
+        self.words[own].passage.get_or_init(|| passage(&self.rfc.sections[own], self.named))
+    }
+
     /// This text with other paragraphs in one of its sections, as if nobody had read it.
     pub(crate) fn with(&self, own: usize, paragraphs: Vec<Paragraph>) -> Reading {
         let mut rfc = self.rfc.clone();
@@ -142,30 +193,28 @@ impl Reading {
             formal.extend(apart.map(|(i, _)| (own, i)));
         }
         rfc.sections[own].paragraphs = paragraphs;
-        // The definitions of the other sections are the same.
+        // The words and the definitions of the other sections are the same.
+        let mut words = self.words.clone();
+        words[own] = Arc::default();
         let mut blocks = self.blocks.clone();
         blocks.remove(&own);
-        Reading { formal, blocks, ..Reading::unread(rfc, self.named) }
+        Reading { formal, words, blocks, ..Reading::unread(rfc, self.named) }
     }
 
     /// Goes on to a place of a section, in its words in one line.
     fn go_on(&mut self, own: usize, to: usize) -> Result<()> {
-        let at = self.at.entry(own).or_default();
-        if to < *at {
-            let section = &self.rfc.sections[own];
-            let text = phrases::in_one_line(&section.paragraphs).0;
-            let begins = |at: usize| text[at..].chars().take(60).collect::<String>();
-            bail!("§{} has `{}` before `{}`", section.name, begins(to), begins(*at));
+        let at = self.at.get(&own).copied().unwrap_or_default();
+        if to < at {
+            let begins = |from: usize| self.line(own)[from..].chars().take(60).collect::<String>();
+            bail!("§{} has `{}` before `{}`", self.rfc.sections[own].name, begins(to), begins(at));
         }
-        *at = to;
+        self.at.insert(own, to);
         Ok(())
     }
 
     /// Marks paragraphs that follow one another as read.
     fn mark(&mut self, own: usize, paragraphs: Range<usize>) -> Result<()> {
-        let before = &self.rfc.sections[own].paragraphs[..paragraphs.start];
-        let start = phrases::in_one_line(before).0.len();
-        self.go_on(own, start)?;
+        self.go_on(own, self.place(own, paragraphs.start).start)?;
         if paragraphs.clone().any(|i| self.formal.contains(&(own, i))) {
             let before = self.formal.range((own, 0)..(own, paragraphs.start));
             let is_known = |place: &(usize, usize)| self.done.contains(place) || self.later.contains(place);
@@ -247,8 +296,7 @@ impl Reading {
         let found = section.paragraphs.iter().enumerate().find(is_it);
         let (i, paragraph) = found.with_context(|| format!("{name} has no example `{beginning}`"))?;
         let paragraph = paragraph.clone();
-        let start = phrases::in_one_line(&section.paragraphs[..i]).0.len();
-        self.go_on(own, start)?;
+        self.go_on(own, self.place(own, i).start)?;
         self.done.insert((own, i));
         self.given.insert((own, i));
         Ok(paragraph)
@@ -427,15 +475,13 @@ impl Reading {
                 own.is_some_and(is_address)
             }
         };
-        let is_it = |(i, paragraph): &(usize, &Paragraph)| {
-            !self.done.contains(&(own, *i))
-                && has_all(phrases::in_one_line(std::slice::from_ref(*paragraph)).0.trim_end())
+        let is_it = |i: &usize| {
+            !self.done.contains(&(own, *i)) && has_all(self.line(own)[self.place(own, *i)].trim_end())
         };
-        let found = section.paragraphs.iter().enumerate().find(is_it);
-        let (i, _) = found.with_context(|| format!("{name} has no paragraph `{words}`"))?;
-        let start = phrases::in_one_line(&section.paragraphs[..i]).0.len();
-        let end = phrases::in_one_line(&section.paragraphs[..=i]).0.len();
-        self.skipped.entry(own).or_default().push((start..end, why.to_string()));
+        let found = (0..section.paragraphs.len()).find(is_it);
+        let i = found.with_context(|| format!("{name} has no paragraph `{words}`"))?;
+        let place = self.place(own, i);
+        self.skipped.entry(own).or_default().push((place, why.to_string()));
         self.mark(own, i..i + 1)
     }
 
@@ -448,16 +494,15 @@ impl Reading {
         });
         let i = found.next().with_context(|| format!("{name} has nothing formal with the line `{line}`"))?;
         ensure!(found.next().is_none(), "{name} has `{line}` in several places");
-        let words = phrases::in_one_line(std::slice::from_ref(&section.paragraphs[i])).0;
-        self.leave(name, words.trim_end(), why)
+        let words = self.line(own)[self.place(own, i)].trim_end().to_string();
+        self.leave(name, &words, why)
     }
 
     /// What stands in the holes of a sentence (`crate::phrases`) that a section has once. The paragraphs that it has whole are read.
     pub fn says(&mut self, name: &str, sentence: &str) -> Result<Vec<String>> {
-        let (own, section) = self.section(name)?;
-        let (text, ends) = phrases::in_one_line(&section.paragraphs);
-        let Said { values, holes, place } =
-            phrases::says(&text, sentence).with_context(|| name.to_string())?;
+        let own = self.section(name)?.0;
+        let ends = &self.in_one_line(own).1;
+        let Said { values, holes, place } = &*self.find(own, sentence)?;
         let starts = [0].into_iter().chain(ends.iter().copied());
         let has = |(start, end): (usize, usize)| place.start <= start && end <= place.end + 1;
         let whole = starts.zip(ends.iter().copied()).enumerate().filter(|(_, place)| has(*place));
@@ -467,20 +512,18 @@ impl Reading {
             self.mark(own, *first..last + 1)?;
             self.at.insert(own, place.start);
         }
-        self.said.entry(own).or_default().push(place);
-        self.values.entry(own).or_default().extend(holes);
-        Ok(values)
+        self.said.entry(own).or_default().push(place.clone());
+        self.values.entry(own).or_default().extend(holes.iter().cloned());
+        Ok(values.clone())
     }
 
     /// Where the sentence is that begins with these words, which a section has once.
     fn sentence(&self, name: &str, beginning: &str) -> Result<(usize, Range<usize>, String)> {
-        let (own, section) = self.section(name)?;
-        let (text, _) = phrases::in_one_line(&section.paragraphs);
-        let passage = passage(section, self.named);
-        let Said { place, .. } = phrases::says(&text, beginning).with_context(|| name.to_string())?;
-        let sentence = passage.sentence_at(place.start);
-        ensure!(sentence.start == place.start, "no sentence of {name} begins with `{beginning}`");
-        let said = text[sentence.clone()].to_string();
+        let own = self.section(name)?.0;
+        let start = self.find(own, beginning)?.place.start;
+        let sentence = self.passage_of(own).sentence_at(start);
+        ensure!(sentence.start == start, "no sentence of {name} begins with `{beginning}`");
+        let said = self.line(own)[sentence.clone()].to_string();
         Ok((own, sentence, said))
     }
 
@@ -523,7 +566,7 @@ impl Reading {
         words: &[(&str, &str)],
     ) -> Result<()> {
         let (reading, section) = other;
-        let other = passage(reading.section(section)?.1, reading.named);
+        let other = reading.passage_of(reading.section(section)?.0);
         // Whether it begins with a sentence there and ends with one.
         let is_there = |own: &str| {
             other.text().match_indices(own).any(|(at, _)| {
@@ -572,9 +615,8 @@ impl Reading {
     /// sentence does.
     pub fn skip_words(&mut self, name: &str, why: &str, words: &str) -> Result<()> {
         ensure!(!why.is_empty(), "`{words}` is left out without a reason");
-        let (own, section) = self.section(name)?;
-        let (text, _) = phrases::in_one_line(&section.paragraphs);
-        let Said { place, .. } = phrases::says(&text, words).with_context(|| name.to_string())?;
+        let own = self.section(name)?.0;
+        let place = self.find(own, words)?.place.clone();
         self.skipped.entry(own).or_default().push((place, why.to_string()));
         Ok(())
     }
@@ -583,7 +625,7 @@ impl Reading {
     pub fn skip_section(&mut self, name: &str, why: &str) -> Result<()> {
         ensure!(!why.is_empty(), "{name} is left out without a reason");
         let (own, section) = self.section(name)?;
-        let (count, whole) = (section.paragraphs.len(), phrases::in_one_line(&section.paragraphs).0.len());
+        let (count, whole) = (section.paragraphs.len(), self.line(own).len());
         ensure!(count > 0, "{name} has nothing");
         self.done.extend((0..count).map(|i| (own, i)));
         self.skipped.entry(own).or_default().push((0..whole, why.to_string()));
@@ -610,9 +652,9 @@ impl Reading {
             let quotations: Vec<&Quotation> =
                 quotations.iter().filter(|one| one.is_from(name, &section.name)).collect();
             let skipped = self.skipped.get(&own).map_or(&[][..], Vec::as_slice);
-            let text = phrases::in_one_line(&section.paragraphs).0;
+            let text = self.line(own);
             let mut said = self.accounted(own, &quotations, &is_cited);
-            let passage = passage(section, self.named);
+            let passage = self.passage_of(own);
             let mut tell = |sentence: &str| open.push((section.name.clone(), sentence.to_string()));
             for (place, _) in skipped.iter().filter(|(place, _)| passage.is_said(&quotations, &said, place)) {
                 tell(&format!("left out here, and quoted by the library: {}", &text[place.clone()]));
@@ -632,7 +674,7 @@ impl Reading {
     ) -> Vec<Range<usize>> {
         let section = &self.rfc.sections[own];
         let skipped = self.skipped.get(&own).map_or(&[][..], Vec::as_slice);
-        let ends = phrases::in_one_line(&section.paragraphs).1;
+        let ends = &self.in_one_line(own).1;
         let starts = [0].into_iter().chain(ends.iter().copied());
         let mut said = self.said.get(&own).cloned().unwrap_or_default();
         for (i, (start, end)) in starts.zip(ends.iter().copied()).enumerate() {
@@ -669,29 +711,29 @@ impl Reading {
             let quotations: Vec<&Quotation> =
                 quotations.iter().filter(|one| one.is_from(name, &section.name)).collect();
             let skipped = self.skipped.get(&own).map_or(&[][..], Vec::as_slice);
-            let (text, ends) = phrases::in_one_line(&section.paragraphs);
-            let mut said = self.accounted(own, &quotations, &is_cited);
-            said.extend(skipped.iter().map(|(place, _)| place.clone()));
-            let passage = passage(section, self.named);
+            let (text, ends) = self.in_one_line(own);
+            let left: Vec<Range<usize>> = skipped.iter().map(|(place, _)| place.clone()).collect();
+            let said = [self.accounted(own, &quotations, &is_cited), left.clone()].concat();
+            let passage = self.passage_of(own);
+            // No sentence goes on after a paragraph.
+            let open = passage.places_not_said(&quotations, &said);
+            let not_left_out = passage.places_not_said(&[], &left);
             let starts = [0].into_iter().chain(ends.iter().copied());
             for (i, (paragraph, (start, end))) in
                 section.paragraphs.iter().zip(starts.zip(ends.iter().copied())).enumerate()
             {
                 let form = form(paragraph, self.named);
-                // Of prose what is in this paragraph, and not in the others.
-                let others = [0..start, end..text.len()];
-                let open = match form {
-                    Form::Prose => passage.not_said(&quotations, &[&said[..], &others].concat()),
+                let is_here = |place: &&Range<usize>| start <= place.start && place.start < end;
+                let mut open: Vec<&str> = match form {
+                    Form::Prose => open.iter().filter(is_here).map(|place| &text[place.clone()]).collect(),
                     _ if self.done.contains(&(own, i)) => vec![],
                     _ => vec![text[start..end].trim()],
                 };
+                open.dedup();
                 let is_part = |place: &Range<usize>| place.start < end && start < place.end;
                 let mut reasons =
                     skipped.iter().filter(|(place, _)| is_part(place)).map(|(_, why)| why.as_str());
-                let is_left_out = open.is_empty() && {
-                    let left: Vec<Range<usize>> = skipped.iter().map(|(place, _)| place.clone()).collect();
-                    passage.not_said(&[], &[&left[..], &others].concat()).is_empty()
-                };
+                let is_left_out = open.is_empty() && !not_left_out.iter().any(|place| is_here(&place));
                 found.push(Account {
                     section: section.name.clone(),
                     number: i + 1,
@@ -730,7 +772,7 @@ impl Reading {
         let mut found = Vec::new();
         for (own, parts) in &self.skipped {
             let section = &self.rfc.sections[*own];
-            let text = phrases::in_one_line(&section.paragraphs).0;
+            let text = self.line(*own);
             let mut parts: Vec<_> = parts.iter().collect();
             parts.sort_by_key(|(place, _)| place.start);
             let shown = |(place, why): &(Range<usize>, String)| {
@@ -912,6 +954,45 @@ mod tests {
         let accounts = reading.accounts("rfc1", &[], |_| false);
         assert_eq!((accounts[0].open.len(), accounts[0].left_out.as_deref()), (0, Some("an introduction")));
         assert!(accounts[1].left_out.is_none() && accounts[2].left_out.is_none());
+    }
+
+    /// spec 003 FR8, spec 004 FR25: of paragraphs with the same words each is told, though they follow one another, and one that is left out says why.
+    #[test]
+    fn paragraphs_with_the_same_words_are_apart() {
+        let text = "\n1.  A\n\n   It is said twice.\n\n   It is said twice.\n\n   It is said once. It is said once.\n";
+        let mut reading = Reading::new(text);
+        let count = |reading: &Reading| {
+            let accounts = reading.accounts("rfc1", &[], |_| false);
+            accounts.iter().map(|one| (one.open.len(), one.left_out.clone())).collect::<Vec<_>>()
+        };
+        assert_eq!(count(&reading), [(1, None), (1, None), (1, None)]);
+        reading.leave("§1", "It is said twice.", "a reason").unwrap();
+        assert_eq!(count(&reading), [(0, Some("a reason".to_string())), (1, None), (1, None)]);
+        assert_eq!(reading.open("rfc1", &[], |_| false).len(), 2);
+    }
+
+    /// spec 003 FR8: what a section says is looked for once, and with another paragraph in it again; the other sections stay as they are.
+    #[test]
+    fn a_change_is_looked_for_in_its_section() {
+        let mut reading = Reading::new(FIELDS);
+        assert_eq!(reading.numbers::<1>("§1", "LEN has {n} bytes.").unwrap(), [2]);
+        assert!(reading.says("§1", "LEN has {n} words.").is_err());
+        let changed = |of: usize, from: &str, to: &str| {
+            let of_text = |own: &Paragraph| {
+                Paragraph::of(own.lines.iter().map(|line| line.replace(from, to)).collect::<Vec<_>>())
+            };
+            reading.with(of, reading.rfc.sections[of].paragraphs.iter().map(of_text).collect())
+        };
+        let mut other = changed(0, "2 bytes", "3 words");
+        assert!(other.numbers::<1>("§1", "LEN has {n} bytes.").is_err());
+        assert_eq!(other.numbers::<1>("§1", "LEN has {n} words.").unwrap(), [3]);
+        let mut other = changed(1, "Nothing", "Something");
+        assert_eq!(other.numbers::<1>("§1", "LEN has {n} bytes.").unwrap(), [2]);
+        assert!(
+            other.says("§2", "Nothing is said here.").is_err() && other.says("§2", "Something is").is_ok()
+        );
+        let error = other.says("§1", "LEN has {n} words.").unwrap_err().to_string();
+        assert_eq!(error, "§1: the text does not say `LEN has {n} words.`");
     }
 
     const FIELDS: &str = "\n1.  Fields\n\n   A header has these parts:\n\n      +---+---+\n      |  LEN  | (more-->)\n      +---+---+\n\n      \

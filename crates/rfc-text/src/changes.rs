@@ -34,19 +34,34 @@ pub fn unnoticed<T: PartialEq + Sync>(
     written: &T,
     read: impl Fn(&mut Reading) -> Result<T> + Sync,
 ) -> (Vec<String>, usize) {
+    let ([found], count) = unnoticed_by(reading, read, |own| [own == written]);
+    (found, count)
+}
+
+/// The same for several ways to look at what the reader gives: `is_same` says for each whether that is what it was. So a text is read once for each
+/// change, and not once for each way.
+pub fn unnoticed_by<T, const N: usize>(
+    reading: &Reading,
+    read: impl Fn(&mut Reading) -> Result<T> + Sync,
+    is_same: impl Fn(&T) -> [bool; N] + Sync,
+) -> ([Vec<String>; N], usize) {
     let changes = changes(reading);
     let open = reading.open_parts().len();
     let (next, found) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
     let work = || {
-        while let Some(change) = changes.get(next.fetch_add(1, Ordering::Relaxed)) {
+        loop {
+            let number = next.fetch_add(1, Ordering::Relaxed);
+            let Some(change) = changes.get(number) else { break };
             let (section, paragraphs) = change.made(reading);
             let mut other = reading.with(section, paragraphs);
-            if read(&mut other).is_ok_and(|own| own == *written)
+            let Ok(own) = read(&mut other) else { continue };
+            let same = is_same(&own);
+            if same.contains(&true)
                 && other.open_parts().len() == open
                 && !change.means_the_same(reading)
                 && let Ok(mut found) = found.lock()
             {
-                found.push(change);
+                found.push((number, same));
             }
         }
     };
@@ -56,8 +71,12 @@ pub fn unnoticed<T: PartialEq + Sync>(
         }
     });
     let mut found = found.into_inner().unwrap_or_default();
-    found.sort_by_key(|change| changes.iter().position(|own| own == *change));
-    (found.into_iter().map(|change| change.shown(reading)).collect(), changes.len())
+    found.sort_by_key(|(number, _)| *number);
+    let of = |way: usize| {
+        let own = found.iter().filter(|(_, same)| same[way]);
+        own.map(|(number, _)| changes[*number].shown(reading)).collect()
+    };
+    (std::array::from_fn(of), changes.len())
 }
 
 /// The changes of what was read. Digits with a check value need none.
@@ -327,6 +346,18 @@ mod tests {
                 found.len()
             );
         }
+    }
+
+    /// spec 003 FR8: of a change that only one part of what is written shows, both are told.
+    #[test]
+    fn what_is_written_can_be_looked_at_in_parts() {
+        let mut reading = Reading::new(TEXT);
+        let both =
+            |reading: &mut Reading| Ok((read(reading, "nothing")?, read(&mut Reading::new(TEXT), "")?));
+        let written = both(&mut reading).unwrap();
+        let ([all, last], count) = unnoticed_by(&reading, both, |own| [*own == written, own.1 == written.1]);
+        // What is refused is noticed, however one looks at it.
+        assert!(all.is_empty() && last.len() > 10 && last.len() < count, "{} of {count}", last.len());
     }
 
     /// spec 003 FR8: a line of C that only declares variables can stand before or behind another one.

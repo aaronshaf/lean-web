@@ -185,12 +185,20 @@ impl Passage {
     /// The sentences of which something is in none of the quotations and in none of these parts of the text: everything that nobody accounts
     /// for, whether it binds or not. A quotation has every sign as the text has it: `>=` is not `>`.
     pub fn not_said(&self, quotations: &[&Quotation], said: &[Range<usize>]) -> Vec<&str> {
-        let mut found: Vec<&str> = Vec::new();
+        let places = self.places_not_said(quotations, said);
+        let mut found: Vec<&str> = places.into_iter().map(|place| &self.text[place]).collect();
+        found.dedup();
+        found
+    }
+
+    /// Where these sentences are, also of those with the same words.
+    pub fn places_not_said(&self, quotations: &[&Quotation], said: &[Range<usize>]) -> Vec<Range<usize>> {
+        let mut found: Vec<Range<usize>> = Vec::new();
         for (token, is_quoted) in self.tokens_quoted(quotations) {
             if !is_quoted && token.says_something(&self.text) && !said.iter().any(|part| token.is_in(part)) {
-                let sentence = &self.text[self.sentence_at(token.place.start)];
-                if found.last() != Some(&sentence) {
-                    found.push(sentence);
+                let place = self.sentence_at(token.place.start);
+                if found.last() != Some(&place) {
+                    found.push(place);
                 }
             }
         }
