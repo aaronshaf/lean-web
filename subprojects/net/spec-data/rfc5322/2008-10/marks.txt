@@ -1,0 +1,220 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1.2.1/1 reader
+  This document occasionally uses terms that appear in capital letters.
+1.2.1/2 out it says how standards are to be written
+  When the terms "MUST", "SHOULD", "RECOMMENDED", "MUST NOT", "SHOULD NOT",
+1.2.1/3 out it says how standards are to be written
+  A discussion of the meanings of these terms appears in [RFC2119].
+1.2.2/1 reader
+  This specification uses the Augmented Backus-Naur Form (ABNF) [RFC5234]
+1.2.2/2 reader
+  Characters will be specified either by a decimal value (e.g., the value
+1.2.3/1 reader
+  This document is divided into several sections.
+1.2.3/2 reader
+  This section, section 1, is a short introduction to the document.
+1.2.3/3 reader
+  Section 2 lays out the general description of a message and its
+1.2.3/4 reader
+  This is an overview to help the reader understand some of the general
+1.2.3/5 reader
+  Any examples in this section MUST NOT be taken as specification of the
+1.2.3/6 reader
+  Section 3 specifies formal ABNF rules for the structure of each part of a
+1.2.3/7 reader
+  That is, it lays out the actual rules for the structure of each part of a
+1.2.3/8 reader
+  This includes analysis of the syntax and semantics of subparts of
+1.2.3/9 reader
+  The syntax included in section 3 represents messages as they MUST be
+1.2.3/10 reader
+  There are also notes in section 3 to indicate if any of the options
+1.2.3/11 reader
+  Both sections 2 and 3 describe messages that are legal to generate for
+1.2.3/12 reader
+  Section 4 of this document specifies an "obsolete" syntax.
+1.2.3/13 reader
+  There are references in section 3 to these obsolete syntactic elements.
+1.2.3/14 reader
+  The rules of the obsolete syntax are elements that have appeared in
+1.2.3/16 out it is for whoever writes a file, and a reader takes any
+  However, since items in this syntax have been determined to be
+1.2.3/17 reader
+  Section 5 details security considerations to take into account when
+1.2.3/18 reader
+  Appendix A lists examples of different sorts of messages.
+1.2.3/19 reader
+  These examples are not exhaustive of the types of messages that appear on
+1.2.3/20 reader
+  Appendix B lists the differences between this specification and earlier
+1.2.3/21 reader
+  Appendix C contains acknowledgements.
+3.1/1 reader
+  The syntax as given in this section defines the legal syntax of Internet
+3.1/3 reader
+  If there are options in this section where one option SHOULD be
+3.1/4 reader
+  For the defined expressions, a short description of the syntax and use is
+3.1/5 reader
+  The following primitive tokens that are used but otherwise unspecified
+3.1/6 reader
+  In some of the definitions, there will be non-terminals whose names start
+3.1/7 reader
+  These "obs-" elements refer to tokens defined in the obsolete syntax in
+3.1/8 out it is for whoever writes a file, and a reader takes any
+  In all cases, these productions are to be ignored for the purposes of
+3.1/10 reader
+  In this sense, section 3 defines a grammar for the generation of
+3.2/1 reader
+  The following rules are used to define an underlying lexical analyzer,
+3.2/2 reader
+  This section defines the tokens used in structured header field bodies.
+3.2/3 reader
+  Note: Readers of this specification need to pay special attention to how
+3.2/4 reader
+  Particularly, the white space tokens and the comment tokens defined in
+3.2/5 reader
+  Therefore, white space and comments may be allowed in the higher-level
+3.2.1/1 reader
+  Some characters are reserved for special interpretation, such as
+3.2.1/2 reader
+  To permit use of these characters as uninterpreted data, a quoting
+3.2.1/8 reader
+  The only places in this specification where quoted-pair currently appears
+3.2.2/1 reader
+  White space characters, including white space used in folding (described
+3.2.2/2 reader
+  Also, strings of characters that are treated as comments may be included
+3.2.2/3 reader
+  The following defines the folding white space (FWS) and comment
+3.2.2/6 reader
+  There are several places in this specification where comments and FWS may
+3.2.2/7 reader
+  To accommodate that syntax, an additional token for "CFWS" is defined for
+3.2.2/8 out it is for whoever writes a file, and a reader takes any
+  However, where CFWS occurs in this specification, it MUST NOT be inserted
+3.2.2/14 reader
+  A comment is normally used in a structured field body to provide some
+3.2.2/15 reader
+  Since a comment is allowed to contain FWS, folding is permitted within
+3.2.2/16 reader
+  Also note that since quoted-pair is allowed in a comment, the parentheses
+3.2.3/1 reader
+  Several productions in structured header field bodies are simply strings
+3.2.3/2 reader
+  Such productions are called atoms.
+3.2.3/3 reader
+  Some of the structured header field bodies also allow the period
+3.2.3/4 reader
+  An additional "dot-atom" token is defined for those purposes.
+3.2.3/5 reader
+  Note: The "specials" token does not appear anywhere else in this
+3.2.3/6 reader
+  It is simply the visible (i.e., non-control, non- white space) characters
+3.2.3/7 reader
+  It is provided only because it is useful for implementers who use tools
+3.2.3/8 reader
+  Each of the characters in specials can be used to indicate a tokenization
+3.2.4/1 reader
+  Strings of characters that include characters other than those allowed in
+3.2.4/7 reader
+  Since a quoted-string is allowed to contain FWS, folding is permitted.
+3.2.4/8 reader
+  Also note that since quoted-pair is allowed in a quoted-string, the quote
+3.2.5/1 reader
+  Three additional tokens are defined: word and phrase for combinations of
+3.4/1 reader
+  Addresses occur in several message header fields to indicate senders and
+3.4/2 reader
+  An address may either be an individual mailbox, or a group of mailboxes.
+3.4/12 reader
+  A mailbox receives mail.
+3.4/13 reader
+  It is a conceptual entity that does not necessarily pertain to file
+3.4/14 reader
+  For example, some sites may choose to print mail on a printer and deliver
+3.4/15 reader
+  Normally, a mailbox is composed of two parts: (1) an optional display
+3.4/16 reader
+  There is an alternate simple form of a mailbox where the addr-spec
+3.4/17 reader
+  The Internet addr-spec address is described in section 3.4.1.
+3.4/18 reader
+  Note: Some legacy implementations used the simple form where the
+3.4/19 out it is for whoever writes a file, and a reader takes any
+  Since the meaning of the information in a comment is unspecified,
+3.4/20 out it is for whoever writes a file, and a reader takes any
+  Also, because some legacy implementations interpret the comment, comments
+3.4/21 reader
+  When it is desirable to treat several mailboxes as a single unit (i.e.,
+3.4/22 reader
+  The group construct allows the sender to indicate a named group of
+3.4/23 reader
+  This is done by giving a display name for the group, followed by a colon,
+3.4/24 reader
+  Because the list of mailboxes can be empty, using the group construct is
+3.4.1/3 out it is for whoever writes a file, and a reader takes any
+  If the string can be represented as a dot-atom (that is, it contains no
+3.4.1/4 out it is for whoever writes a file, and a reader takes any
+  Comments and folding white space SHOULD NOT be used around the "@" in the
+3.4.1/5 reader
+  Note: A liberal syntax for the domain portion of addr-spec is given here.
+3.4.1/6 reader
+  However, the domain portion contains addressing information specified by
+3.4.1/7 reader
+  It is therefore incumbent upon implementations to conform to the syntax
+3.4.1/13 reader
+  The domain portion identifies the point to which the mail is delivered.
+3.4.1/14 reader
+  In the dot-atom form, this is interpreted as an Internet domain name
+3.4.1/15 reader
+  In the domain- literal form, the domain is interpreted as the literal
+3.4.1/16 reader
+  In both cases, how addressing is used and how messages are transported to
+3.4.1/17 reader
+  These mechanisms are outside of the scope of this document.
+3.4.1/18 reader
+  The local-part portion is a domain-dependent string.
+3.4.1/19 reader
+  In addresses, it is simply interpreted on the particular host as a name
+4.1/1 reader
+  These syntactic elements are used elsewhere in the obsolete syntax or in
+4.1/2 reader
+  Bare CR, bare LF, and NUL are added to obs-qp, obs-body, and
+4.1/3 reader
+  US-ASCII control characters are added to obs-qp, obs-unstruct, obs-ctext,
+4.1/4 reader
+  The period character is added to obs-phrase.
+4.1/5 reader
+  The obs-phrase-list provides for a (potentially empty) comma-separated
+4.1/6 reader
+  That is, there could be two or more commas in such a list with nothing in
+4.1/7 reader
+  Note: The "period" (or "full stop") character (".") in obs-phrase is not
+4.1/8 reader
+  Period (nor any other character from specials) was not allowed in phrase
+4.1/18 reader
+  Bare CR and bare LF appear in messages with two different meanings.
+4.1/19 reader
+  In many cases, bare CR or bare LF are used improperly instead of CRLF to
+4.1/20 reader
+  In other cases, bare CR and bare LF are used simply as US-ASCII control
+4.2/2 reader
+  This creates the possibility of having two consecutive "folds" in a line,
+4.4/1 reader
+  There are four primary differences in addressing.
+4.4/2 reader
+  First, mailbox addresses were allowed to have a route portion before the
+4.4/3 reader
+  The route is simply a comma-separated list of domain names, each preceded
+4.4/4 reader
+  Second, CFWS were allowed between the period-separated elements of
+4.4/5 reader
+  In addition, local-part is allowed to contain quoted-string in addition
+4.4/6 reader
+  Third, mailbox-list and address-list were allowed to have "null" members.
+4.4/7 reader
+  That is, there could be two or more commas in such a list with nothing in
+4.4/8 reader
+  Finally, US-ASCII control characters and quoted- pairs were allowed in

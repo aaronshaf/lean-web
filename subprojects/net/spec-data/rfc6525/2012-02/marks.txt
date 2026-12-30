@@ -1,0 +1,132 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  This section defines the new chunk type that will be used to reconfigure
+3/4 reader
+  Table 1
+3/6 reader
+  This is accomplished by the use of the upper bits of the chunk type as
+3/8 reader
+  Big Endian.
+3.1/1 reader
+  This document adds one new chunk type to SCTP.
+3.1/2 head
+  The chunk has the following format:
+3.1/10 head
+  Only the following combinations are allowed:
+4/1 reader
+  This section defines the new parameter types that will be used in the
+4/4 reader
+  Table 2
+4/6 reader
+  This is accomplished by the use of the upper bits of the parameter type
+4/8 reader
+  Big Endian.
+4.1/1 reader
+  This parameter is used by the sender to request the reset of some or all
+4.2/1 reader
+  This parameter is used by the sender to request that the peer reset some
+4.3/1 reader
+  This parameter is used by the sender to request a reset of the TSN and
+4.4/1 reader
+  This parameter is used by the receiver of a Re-configuration Request
+4.4/8 head
+  It is encoded as indicated in Table 3:
+4.5/1 reader
+  This parameter is used by the sender to request that an additional number
+4.6/1 reader
+  This parameter is used by the sender to request that the peer add an
+5/1 reader
+  This section defines the procedures used by both the sender and receiver
+5/2 reader
+  Various examples of re-configuration scenarios are given in Appendix A.
+5/3 reader
+  One important thing to remember about SCTP streams is that they are
+5/5 reader
+  These two issues have important ramifications upon how an SCTP endpoint
+5/6 reader
+  In effect, it must ask the peer to start an outgoing reset procedure and
+5.1/1 reader
+  This section describes the procedures related to the sending of RE-CONFIG
+5.1.1/1 reader
+  The SCTP protocol extension described in this document uses the Supported
+5.1.2/1 head
+  Parameter
+5.1.2/3 head
+  The following steps must be followed:
+5.1.2/5 reader
+  This is because it is not known whether the receiver of the request will
+5.1.3/1 head
+  Parameter
+5.1.3/3 head
+  The following steps must be followed:
+5.1.3/11 reader
+  When sending an Incoming SSN Reset Request, there is a potential that the
+5.1.3/12 reader
+  This collision scenario is discussed in Section 5.2.3.
+5.1.4/2 head
+  The following steps must be followed:
+5.1.5/1 head
+  Parameter
+5.1.5/5 reader
+  This means that if a request is made to add 2 streams to an association
+5.1.6/1 head
+  Parameter
+5.1.6/4 reader
+  This means that if a request is made to add 2 streams to an association
+5.1.7/1 head
+  Parameter
+5.2.1/5 reader
+  The decision to deny a re-configuration request is an administrative
+5.2.1/8 reader
+  A SACK chunk is not required for this feature to work, but it will in
+5.2.2/1 head
+  Parameter
+5.2.2/2 head
+  In the case that the endpoint is willing to perform a stream reset, the
+5.2.3/1 head
+  Parameter
+5.2.3/2 head
+  In the case that the endpoint is willing to perform a stream reset, the
+5.2.3/5 reader
+  When a peer endpoint requests an Incoming SSN Reset Request, it is
+5.2.3/9 reader
+  Note that this case includes the situation where some of the streams
+5.2.3/11 reader
+  It is also possible that the Incoming request will arrive after the
+5.2.3/12 reader
+  In such a case, all of the streams being requested will be already set to
+5.2.3/14 reader
+  Note that in either race condition, the local endpoint could optionally
+5.2.3/15 reader
+  This would result in streams that are already at sequence 0 being reset
+5.2.4/1 head
+  In the case that the endpoint is willing to perform an SSN/TSN reset, the
+5.2.5/1 head
+  Parameter
+5.2.6/1 head
+  Parameter
+5.2.7/1 head
+  Parameter
+5.2.7/2 head
+  On receipt of a Re-configuration Response Parameter, the following must
+7/1 reader
+  The SCTP sockets API as described in [RFC6458] exposes the sequence
+7/2 reader
+  An application might expect them to be monotonically increasing.
+7/3 reader
+  When using the re-configuration extension, this might no longer be true.
+7/4 out it asks something of authors, and nothing of who reads what they make
+  Therefore, the applications must enable this extension explicitly before
+7/5 out it asks something of authors, and nothing of who reads what they make
+  In addition, applications must subscribe explicitly to notifications
+7/6 reader
+  SCTP associations are protected against blind attackers by using
+7/7 reader
+  This is still valid when using the re-configuration extension.
+7/8 reader
+  Therefore, this extension does not add any additional security risk to
+7/9 reader
+  When both the SSN and TSN are reset, the maximum segment lifetime is used

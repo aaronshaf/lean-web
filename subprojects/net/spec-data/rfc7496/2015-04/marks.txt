@@ -1,0 +1,40 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  This section defines two new PR-SCTP policies, one in each subsection.
+3/2 reader
+  Please note that it is REQUIRED to implement [RFC3758], if you want to
+3.1/4 reader
+  Please note that the number of retransmissions includes both fast and
+3.1/6 reader
+  This will result in abandoning the message when it would get
+3.1/7 reader
+  The use of this setting provides a service similar to UDP, which also
+3.1/8 reader
+  Please note that using this policy does not affect the handling of the
+3.1/9 reader
+  The WebRTC protocol stack (see [DATA-CHAN]) is an example of where the
+3.2/1 reader
+  Using the Priority Policy allows the sender of a user message to specify
+3.2/4 reader
+  The algorithm for selecting the message(s) being abandoned is
+3.2/5 reader
+  After lower-priority messages have been abandoned, high-priority messages
+3.2/6 reader
+  The IP Flow Information Export (IPFIX) protocol stack (see [RFC7011]) is
+3.2/7 reader
+  Template records would be sent with full reliability, while flow records
+3.2/8 reader
+  The priority of security-related flow records would be set higher than
+5/1 reader
+  This document does not add any security considerations to those given in
+5/2 reader
+  As indicated in the Security Considerations of [RFC3758], transport-layer
+5/3 reader
+  However, DTLS over SCTP (see [RFC6083]) could be used instead.
+5/4 reader
+  If DTLS over SCTP as specified in [RFC6083] is used, the Security
+5/5 reader
+  It should also be noted that using PR-SCTP for an SCTP association

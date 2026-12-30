@@ -1,0 +1,382 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  "m=" section: SDP bodies contain one or more media descriptions, referred
+2/2 reader
+  Each "m=" section is represented by an SDP "m=" line and zero or more SDP
+2/3 reader
+  A local address:port combination is assigned to each "m=" section.
+2/4 reader
+  5-tuple: A collection of the following values: source address, source
+2/5 reader
+  Unique address:port: An address:port combination that is assigned to only
+2/13 reader
+  BUNDLE address:port: An address:port combination that an endpoint uses
+2/20 reader
+  BUNDLE transport: The transport (5-tuple) used by all media described by
+2/22 reader
+  The same BUNDLE transport is used for sending and receiving bundled
+2/25 reader
+  Bundled media: All media associated with a given BUNDLE group.
+2/28 reader
+  The BUNDLE group is created once the answerer sends the initial BUNDLE
+2/31 reader
+  Identification-tag: A unique token value that is used to identify an "m="
+2/32 reader
+  The SDP 'mid' attribute [RFC5888] in an "m=" section carries the unique
+2/33 reader
+  The session-level SDP 'group' attribute [RFC5888] carries a list of
+3/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+4/1 reader
+  The mechanism in this specification only applies to SDP [RFC4566], when
+4/2 reader
+  Declarative usage of SDP is out of scope of this document and is thus
+5/1 reader
+  This section defines a new SDP Grouping Framework [RFC5888] extension,
+5/2 reader
+  The BUNDLE extension can be used with the SDP offer/answer mechanism to
+5/8 reader
+  SDP bodies can contain multiple BUNDLE groups.
+5/12 reader
+  Section 7 defines the detailed SDP offer/answer procedures for the BUNDLE
+6/1 reader
+  This section defines a new SDP media-level attribute [RFC4566],
+6/3 reader
+  In order to ensure that an answerer that does not support the BUNDLE
+6/4 reader
+  According to [RFC3264], an answerer will reject such an "m=" section.
+6/5 reader
+  By including an SDP 'bundle-only' attribute in a bundled "m=" section,
+6/12 reader
+  Other usage is unspecified.
+6/14 reader
+  Section 7 defines the detailed SDP offer/answer procedures for the
+7/1 reader
+  This section describes the SDP offer/answer [RFC3264] procedures for:
+7/2 reader
+  * Negotiating a BUNDLE group;
+7/3 reader
+  * Suggesting and selecting the tagged "m=" sections (offerer-tagged "m="
+7/4 reader
+  * Adding an "m=" section to a BUNDLE group;
+7/5 reader
+  * Moving an "m=" section out of a BUNDLE group; and
+7/6 reader
+  * Disabling an "m=" section within a BUNDLE group.
+7/7 reader
+  The generic rules and procedures defined in [RFC3264] and [RFC5888] also
+7/8 reader
+  For example, if an offer is rejected by the answerer, the previously
+7/11 reader
+  Section 6 defines additional considerations for the usage of the SDP
+7/12 reader
+  Section 9 defines additional considerations for RTP-based media.
+7/13 reader
+  Section 10 defines additional considerations for the usage of the ICE
+7.1/1 reader
+  This section describes generic restrictions associated with the usage of
+7.1/2 reader
+  It also describes how to calculate a value for the whole BUNDLE group,
+7.1.1/4 reader
+  NOTE: Extensions to this specification can specify usage of the BUNDLE
+7.1.3/4 reader
+  In the initial BUNDLE offer, each bundled "m=" line can contain a
+7.1.3/11 reader
+  NOTE: A consequence of the rules above is that media-specific IDENTICAL
+7.1.3/12 reader
+  For instance, the tagged "m=" section might contain an SDP 'rtcp-mux'
+7.2/1 reader
+  The procedures in this section apply to the first offer within an SDP
+7.2/2 reader
+  This could occur in the initial offer, or in a subsequent offer, of the
+7.2/9 reader
+  The offerer BUNDLE-tag indicates the suggested offerer-tagged "m="
+7.2/14 reader
+  NOTE: If the offerer assigns a zero port value to a bundled "m=" section
+7.2/15 reader
+  Sections 7.2.2 and 18.1 show an example of an initial BUNDLE offer.
+7.2.1/6 reader
+  How such an assumption is made is outside the scope of this document.
+7.3/1 head
+  When an answerer generates an answer (initial BUNDLE answer or
+7.3/14 reader
+  The answerer BUNDLE-tag indicates the answerer-tagged "m=" section
+7.3/18 reader
+  The answerer can modify the answerer BUNDLE address:port, add and remove
+7.3/20 reader
+  NOTE: If a bundled "m=" section in an offer contains a zero port value,
+7.3.1/6 reader
+  In the answer, the answerer BUNDLE-tag indicates the answerer-tagged "m="
+7.3.1/10 reader
+  Section 18.1 shows an example of an offerer BUNDLE address:port
+7.3.1/11 reader
+  Sections 7.3.4 and 18.1 show an example of an answerer-tagged "m="
+7.3.2/6 reader
+  NOTE: One consequence of the rules above is that, once a BUNDLE group has
+7.3.2/7 reader
+  Instead, an offer is needed.
+7.3.2/8 head
+  When the answerer generates an answer in which it moves a bundled "m="
+7.3.3/5 head
+  When an answerer generates an answer in which it rejects a bundled "m="
+7.3.5/1 reader
+  In [RFC8843], instead of assigning the offerer BUNDLE address:port to
+7.3.5/2 reader
+  For every other "m=" section within the BUNDLE group, the offerer
+7.3.5/4 head
+  The example below shows such an SDP Offer:
+7.4/3 reader
+  NOTE: As the answerer might reject one or more bundled "m=" sections in
+7.4.1/1 reader
+  In [RFC8843], instead of assigning the answerer BUNDLE address:port to
+7.4.1/2 reader
+  For every other "m=" section within the BUNDLE group, the answerer
+7.4.1/4 head
+  The example below shows such an SDP Answer:
+7.5/8 reader
+  The offerer BUNDLE-tag indicates the offerer-tagged "m=" section.
+7.5/12 reader
+  The offerer can modify the offerer BUNDLE address:port, add and remove
+7.5.1/3 reader
+  NOTE: As described in Section 7.3.2, the answerer cannot move the added
+7.5.1/4 reader
+  If the answerer wants to move the "m=" section out of the BUNDLE group,
+7.5.2/1 head
+  When an offerer generates a subsequent offer in which it wants to remove
+7.5.2/9 reader
+  Section 18.4 shows an example of an offer for moving an "m=" section out
+7.5.3/1 head
+  When an offerer generates a subsequent offer in which it wants to disable
+7.5.3/6 reader
+  Section 18.5 shows an example of an offer and answer for disabling an
+8/2 out it says how standards are to be written
+  If bundled "m=" sections use different upper-layer protocols on top of
+8/3 out it says how standards are to be written
+  In addition, if received data can be associated with more than one
+8/4 reader
+  This document describes a mechanism to identify the protocol of received
+8/5 reader
+  While the mechanism is generally applicable to other protocols and
+8.1/1 reader
+  Section 5.1.2 of [RFC5764] describes a mechanism to identify the protocol
+8.1/3 reader
+  [RFC5764] does not describe how to identify different protocols
+8.1/4 out it says how standards are to be written
+  If multiple protocols are transported on DTLS, there MUST exist a
+8.1/5 out it says how standards are to be written
+  In addition, if a received DTLS packet can be associated with more than
+8.1/6 reader
+  Section 9.2 describes how to associate the packets in a received SRTP
+9.1/1 reader
+  All RTP-based media within a single BUNDLE group belong to a single RTP
+9.1/3 reader
+  Since a single RTP session is used for each BUNDLE group, all "m="
+9.1/4 head
+  The following rules and restrictions apply for a single RTP session:
+9.1/9 reader
+  NOTE: The last bullet above is to avoid sending multiple media types from
+9.1/10 reader
+  If transmission of multiple media types is done with time overlap, RTP
+9.1/11 reader
+  Even if done in the proper sequence, this causes RTP timestamp rate
+9.1/12 reader
+  However, once an SSRC has left the RTP session (by sending an RTCP BYE
+9.1/13 reader
+  [RFC7657] defines Differentiated Services (Diffserv) considerations for
+9.1.1/1 reader
+  Multiple bundled "m=" sections might describe RTP-based media.
+9.1.1/4 reader
+  [RFC8859] lists SDP attributes whose attribute values are required to be
+9.2/1 head
+  Description
+9.2/2 reader
+  As described in [RFC3550], RTP packets are associated with RTP streams
+9.2/3 reader
+  Each RTP stream is identified by an SSRC value, and each RTP packet
+9.2/4 reader
+  RTCP packets also use SSRCs to identify which RTP streams the packet
+9.2/5 reader
+  However, an RTCP packet can contain multiple SSRC fields in the course of
+9.2/7 reader
+  As all RTP streams associated with a BUNDLE group use the same transport
+9.2/8 reader
+  In addition, multiple RTP streams might be associated with the same "m="
+9.2/9 reader
+  An offerer and answerer can inform each other which SSRC values they will
+9.2/10 reader
+  However, an offerer will not know which SSRC values the answerer will use
+9.2/11 reader
+  Due to this, before the offerer has received the answer, the offerer will
+9.2/12 reader
+  In addition, the offerer and answerer may start using new SSRC values
+9.2/14 reader
+  When using this mechanism, the mapping from an SSRC to an
+9.2/15 reader
+  Since a compound RTCP packet can contain multiple RTCP SDES packets and
+9.2/17 reader
+  However, some legacy implementations may not include this
+9.2/18 reader
+  In this situation, each "m=" section needs to use unique payload type
+9.2/19 reader
+  If an implementation fails to ensure unique payload type values, it will
+9.2/22 reader
+  Applications can implement RTP stacks in different ways.
+9.2/23 reader
+  The algorithm below details one way that RTP streams can be associated
+9.2/24 reader
+  Applications MAY use any algorithm that achieves equivalent results to
+9.2/33 reader
+  In other words, the tables are not multimaps.
+9.2/47 reader
+  This routing is type dependent, as each kind of RTCP packet has its own
+9.2/49 reader
+  This situation can occur with certain multiparty RTP topologies or when
+9.2/50 reader
+  Additional rules for processing various types of RTCP packets are
+9.2/53 reader
+  * Note that if an SDES packet is received as part of a compound RTCP
+9.2/55 reader
+  If the implementation is unable to follow this recommendation, the
+9.2/56 reader
+  The impact from this is likely minor when this information relates to a
+9.2/57 reader
+  * If the RTCP packet is of type BYE, it indicates that the RTP streams
+9.2/64 reader
+  However, several subtypes of PSFB and RTPFB messages include a target
+9.2/67 head
+  RTPFB and PSFB types that are handled in this way include:
+9.2/73 reader
+  Requests reference an RTP stream that is being sent by the message
+9.2/75 head
+  PSFB and RTPFB types that are handled in this way include:
+9.2/82 head
+  PSFB and RTPFB types that are handled in this way include:
+9.2/84 reader
+  This message is a notification in response to a prior TSTR.
+9.2/86 reader
+  This message is a notification in response to a prior TMMBR, but it can
+9.3.1/1 reader
+  This section describes how an offerer and answerer use the SDP 'rtcp-
+9.3.1/3 reader
+  However, as described in Section 7.1.3, within an offer or answer, the
+9.3.1.1/3 reader
+  NOTE: Whether the offerer includes the SDP 'rtcp-mux-only' attribute
+9.3.1.1/4 reader
+  NOTE: If the offerer includes an SDP 'rtcp-mux' attribute in the bundled
+9.3.1.1/5 reader
+  However, the fallback port will only be applied to "m=" sections for
+9.3.1.2/4 reader
+  In an initial BUNDLE offer, if the suggested offerer-tagged "m=" section
+9.3.1.2/10 reader
+  It is not possible to disable RTP/RTCP multiplexing within a BUNDLE
+10/1 reader
+  This section describes how to use the BUNDLE grouping extension together
+10/2 head
+  The generic procedures for negotiating the usage of ICE using SDP,
+10/4 reader
+  * The generic SDP attribute offer/answer considerations (Section 7.1.3)
+10/7 reader
+  NOTE: Most ICE-related media-level SDP attributes belong to the TRANSPORT
+10/8 reader
+  However, in the case of ICE-related attributes, the same considerations
+10/9 reader
+  NOTE: The following ICE-related media-level SDP attributes are defined in
+10/10 reader
+  Initially, before ICE has produced selected candidate pairs that will be
+10/11 reader
+  Once ICE has selected candidate pairs, they form the BUNDLE transport.
+10/12 reader
+  Support and usage of the ICE mechanism together with the BUNDLE extension
+10/13 reader
+  Note that applications might mandate usage of the ICE mechanism even if
+11/1 reader
+  One or more media streams within a BUNDLE group might use the DTLS
+11/2 head
+  When DTLS is used within a BUNDLE group, the following rules apply:
+11/8 reader
+  NOTE: The inclusion of the 'use_srtp' extension during the initial DTLS
+13/1 reader
+  This section updates [RFC3264] in order to allow extensions to define the
+13/2 head
+  The following sections are being updated:
+13/3 reader
+  * "Unicast Streams"; see Section 5.1 of [RFC3264].
+13/4 reader
+  * "Putting a Unicast Media Stream on Hold"; see Section 8.4 of [RFC3264].
+13.2/7 reader
+  In general, a port number of zero by | default indicates that the media
+13.4/1 reader
+  | RFC 2543 [RFC2543] specifies that placing a user on hold was |
+13.4/2 reader
+  Its | usage for putting a call on hold is no longer recommended, since |
+13.4/3 reader
+  | However, it can be useful in an initial offer when the offerer | knows
+13.4/5 reader
+  | However, an extension mechanism might specify different semantics | of
+14/1 reader
+  This section updates RFC 5888 [RFC5888] in order for extensions to allow
+14/2 reader
+  "Group Value in Answers" (Section 9.2 of [RFC5888]) is updated.
+15/1 reader
+  Offerers and answerers [RFC3264] can associate identification-tags with
+15/2 reader
+  Each identification-tag uniquely represents an "m=" section.
+15/3 reader
+  This section defines a new RTCP SDES item [RFC3550], 'MID', which is used
+15/4 reader
+  This section also defines a new RTP SDES header extension [RFC7941],
+15/5 reader
+  The SDES item and RTP SDES header extension make it possible for a
+15/6 reader
+  The RTP SDES header extension also ensures that the media recipient gets
+15/9 reader
+  NOTE: The text above defines how identification-tags are carried in
+15/10 reader
+  The usage of other signaling protocols for carrying identification-tags
+15/11 reader
+  [RFC3550] defines general procedures regarding the RTCP transmission
+15/13 reader
+  The exact number of RTCP packets in which this SDES item is sent is
+15/16 reader
+  The exact number of RTP packets in which this header extension is sent is
+15.2/5 reader
+  As the identification-tag is included in an RTCP SDES item, an RTP SDES
+15.2/6 reader
+  To avoid Maximum Transmission Unit (MTU) issues for the RTP packets, the
+15.2/8 reader
+  Due to the properties of the RTP header extension mechanism, when using
+15.2/9 reader
+  Note: do take into account that some single characters when UTF-8 encoded
+17/1 reader
+  The security considerations defined in [RFC3264] and [RFC5888] apply to
+17/2 reader
+  BUNDLE does not change which information, e.g., RTP streams, flows over
+17/3 reader
+  Primarily, it changes which addresses and ports, and thus in which (RTP)
+17/4 reader
+  This affects the security contexts being used and can cause previously
+17/5 reader
+  This has very little impact on the performance of the security mechanism
+17/6 reader
+  In cases where one would have applied different security policies on the
+17/7 reader
+  The identification-tag, independent of transport, RTCP SDES packet, or
+17/9 reader
+  Note that if implementations use different methods for generating
+17/10 reader
+  The identification-tag is exposed on the RTP stream level when included
+17/11 reader
+  As the identification-tag is also used to route the media stream to the
+17/12 reader
+  Existing SRTP configurations and other security mechanisms protecting the
+17/13 reader
+  When the BUNDLE extension is used, the set of configurations of the
+17/14 reader
+  When using SRTP, this will be the case, at least for the IETF-defined
+17/15 reader
+  The security considerations of "RTP Header Extension for the RTP Control
+17/16 reader
+  However, assuming the above requirements and recommendations are
+17/18 reader
+  Security mechanisms for RTP/RTCP are discussed in "Options for Securing

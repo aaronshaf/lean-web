@@ -1,0 +1,112 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  This document defines a method of connection establishment, named the
+2/2 head
+  This approach has several distinct phases:
+2/4 reader
+  Initiation of asynchronous DNS queries [Section 3]
+2/6 reader
+  Sorting of resolved destination addresses [Section 4]
+2/8 reader
+  Initiation of asynchronous connection attempts [Section 5]
+2/10 reader
+  Establishment of one connection, which cancels all other attempts
+2/11 reader
+  Note that this document assumes that the preference policy for the host
+2/12 reader
+  IPv6 has many desirable properties designed to be improvements over IPv4
+2/13 reader
+  If the host is configured to have a different preference, the
+3/4 reader
+  If one query fails to return or takes significantly longer to return,
+3/6 reader
+  Note that if the platform does not offer an asynchronous DNS API, this
+3/9 reader
+  This delay will be referred to as the "Resolution Delay".
+3.1/1 reader
+  If multiple DNS server addresses are configured for the current network,
+3.1/4 reader
+  As native IPv6 deployments become more prevalent and IPv4 addresses are
+4/2 reader
+  Once the order has been defined, the client can use a simple algorithm
+4/7 reader
+  This helps servers that use the client's IP address during
+4/13 reader
+  This is performed to avoid waiting through a long list of addresses from
+5/4 reader
+  Starting a new connection attempt does not affect previous attempts, as
+5/9 reader
+  A simple implementation can have a fixed delay for how long to wait
+5/10 reader
+  This delay is referred to as the "Connection Attempt Delay".
+5/14 reader
+  Note that this algorithm should only try to approximate the time of the
+5/18 reader
+  This minimum value is required to avoid congestion collapse in the
+7/1 reader
+  While many IPv6 transition protocols have been standardized and deployed,
+7/2 reader
+  The combined use of NAT64 [RFC6146] and DNS64 [RFC6147] is a popular
+7/3 reader
+  One possible way to handle these networks is for the client device
+7/4 reader
+  464XLAT has the advantage of not requiring changes to user space
+7/7 reader
+  A simple heuristic to achieve that is to check if the network offers
+7.1/2 reader
+  The solution is similar to "Bump-in-the- Host" [RFC6535] but is
+7.2/1 reader
+  At the time of writing, there exist a small but non-negligible number of
+7.2/2 head
+  These can be, for example, caused by:
+7.2/3 reader
+  o Mistyping of the IPv6 address in the DNS zone configuration
+7.2/4 reader
+  o Routing black holes
+7.2/5 reader
+  o Service outages
+7.2/6 reader
+  While an algorithm complying with the other sections of this document
+7.2/7 reader
+  Since DNS64 recursive resolvers rely on the authoritative name servers
+7.3/1 reader
+  Some Virtual Private Networks (VPNs) may be configured to handle DNS
+7.3/2 reader
+  The configuration could encompass all queries or a subset such as
+7.3/3 reader
+  These VPNs can also be configured to only route part of the IPv4 address
+7.3/4 reader
+  However, if an internal hostname resolves to an external IPv4 address,
+7.3/5 reader
+  As an example, let's assume that "www.internal.example.com" has exactly
+7.3/6 reader
+  The client will send the DNS query to the company's recursive resolver
+7.3/7 reader
+  The device now only has an IPv4 address to connect to and no route to
+7.3/8 reader
+  Since the company's resolver does not know the NAT64 prefix of the
+7.3/9 reader
+  Similarly, the underlying network's DNS64 recursive resolver does not
+8/1 head
+  The values that may be configured as defaults on a client for use in
+8/4 reader
+  o First Address Family Count (Section 4): The number of addresses
+8/6 reader
+  o Connection Attempt Delay (Section 5): The time to wait between
+8/15 reader
+  The delay values described in this section were determined empirically by
+8/16 reader
+  They were picked to reduce wait times noticed by users while minimizing
+8/17 reader
+  As time passes, it is expected that the properties of networks will
+8/18 reader
+  For that reason, it is expected that these values will change over time.
+8/19 reader
+  Implementors should feel welcome to use different values without changing
+8/20 out it says what others may consider
+  Since IPv6 issues are expected to be less common, the delays SHOULD be
+10/1 reader
+  Note that applications should not rely upon a stable hostname-to- address
+10/2 reader
+  Happy Eyeballs may make it more likely that subsequent connections to a

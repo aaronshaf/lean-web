@@ -1,0 +1,416 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2.1/1 reader
+  QUIC version 1 [RFC9000] is a secure transport protocol with flow control
+2.1/2 reader
+  QUIC supports application data exchange via streams: reliable and ordered
+2.1/3 reader
+  These streams are independent, so head-of-line blocking does not
+2.1/4 reader
+  QUIC provides streams as a transport service without prescribing their
+2.1/5 reader
+  The applicability of streams is described by Section 4 of [RFC9308].
+2.1/6 reader
+  HTTP is an application-layer protocol, defined by "HTTP Semantics"
+2.1/7 reader
+  HTTP/3 is the application mapping for QUIC, defined in [RFC9114].
+2.1/8 reader
+  It describes how QUIC streams are used to carry control data or HTTP
+2.1/9 reader
+  WebTransport session establishment involves interacting at the HTTP layer
+2.1/10 reader
+  For Web user agents and other WebTransport clients, this interaction is
+2.1/11 reader
+  Although WebTransport requires HTTP for its handshake, when HTTP/3 is in
+2.1/12 reader
+  QUIC streams begin with a sequence of header bytes that links them to the
+2.1/13 reader
+  The remainder of the stream is the body, which carries the payload
+2.1/14 reader
+  This process is similar to WebSockets over HTTP/1.1 [ORIGIN], where
+2.1/15 reader
+  The layering of QUIC, HTTP/3, and WebTransport is shown in Figure 1.
+2.1/16 reader
+  Once a WebTransport session is established, applications have nearly
+2.1/17 reader
+  ,--------------------------------, | WebTransport |
+2.1/18 reader
+  Figure 1: WebTransport Layering
+2.1.1/1 reader
+  WebTransport has minimal interaction with HTTP and HTTP/3.
+2.1.1/2 head
+  Clients and servers can constrain their use of features to only those
+2.1.1/3 reader
+  * Generating/parsing the request method, host, path, protocol, optional
+2.1.1/4 reader
+  * Generating/parsing the response status code and any necessary header
+2.1.1/5 reader
+  While HTTP/3 encodes HTTP messages using QPACK, this complexity can be
+2.1.1/7 reader
+  When sending, endpoints can opt to never use dynamic compression, static
+2.1.2/1 reader
+  WebTransport over HTTP/3 as defined in this document provides the best
+2.1.2/3 reader
+  However, it is also possible to use WebTransport over a single HTTP/3
+2.1.2/4 reader
+  The two protocols are distinguished by their upgrade tokens: this
+2.1.2/5 reader
+  The capsule-based protocol can be useful for intermediaries that proxy
+2.1.2/6 reader
+  It can also be useful in deployment environments such as data centers
+2.1.2/7 reader
+  Endpoints that use the capsule-based protocol over HTTP/3 lose the
+2.1.2/8 reader
+  Datagrams sent using the capsule-based protocol are also retransmitted by
+3.1/1 reader
+  A WebTransport-Capable HTTP/3 connection requires the server to signal
+3.1/3 reader
+  This document defines a SETTINGS_WT_ENABLED setting that WebTransport
+3.1/8 out what a server does is a choice
+  SETTINGS_WT_ENABLED has no meaning when sent by a client; a server MUST
+3.1/9 reader
+  [[RFC editor: please remove the following paragraph before publication.]]
+3.1/10 reader
+  Servers that advertise draft versions of WebTransport do not ignore
+3.1/11 reader
+  WebTransport over HTTP/3 uses extended CONNECT in HTTP/3 as described in
+3.1/15 reader
+  WebTransport over HTTP/3 relies on the RESET_STREAM_AT frame defined in
+3.1/17 head
+  In summary, servers supporting WebTransport over HTTP/3 send:
+3.1/27 reader
+  [[RFC editor: please remove the following paragraph before publication.]]
+3.1/29 reader
+  Servers should note that CONNECT requests to establish new WebTransport
+3.1/30 out what a server does is a choice
+  If the server receives SETTINGS that do not have correct values for every
+3.1/33 reader
+  [[RFC editor: please remove the following paragraph before publication.]]
+3.1/34 out what a server does is a choice
+  For draft versions of WebTransport only, the server MUST NOT process any
+3.2/2 reader
+  In order to create a new WebTransport session, a WebTransport client
+3.2/3 head
+  In this request:
+3.2/9 out what a server does is a choice
+  Upon receiving an extended CONNECT request with a :protocol field set to
+3.2/10 out what a server does is a choice
+  If the target resource does not support WebTransport, the server SHOULD
+3.2/11 out what a server does is a choice
+  When the request contains the Origin header, the WebTransport server MUST
+3.2/12 out what a server does is a choice
+  If the verification fails, the WebTransport server SHOULD reply with
+3.2/13 out what a server does is a choice
+  A server then performs any checks specific to the server and target
+3.2/14 out what a server does is a choice
+  If all checks pass, the session can be accepted by replying with a 2xx
+3.2/16 out what a server does is a choice
+  From the server's perspective, a session is established once it sends a
+3.2/17 out what a server does is a choice
+  The server can reply with a 3xx response, indicating a redirection
+3.2/19 reader
+  Clients cannot initiate WebTransport sessions in 0-RTT packets, as the
+3.2/21 reader
+  A server can therefore accept 0-RTT regardless of the values it
+3.2/22 reader
+  The "webtransport-h3" HTTP Upgrade Token uses the Capsule Protocol as
+3.2/24 reader
+  The capsule-protocol header field Section 3.4 of [HTTP-DATAGRAM] is not
+3.2/26 out what a server does is a choice
+  A server MUST NOT process these bytes as capsules until it sends a 2xx
+3.2/27 out what a server does is a choice
+  Bytes received before the server sends the response are processed once
+3.3/1 reader
+  WebTransport over HTTP/3 offers a protocol negotiation mechanism, similar
+3.3/4 out what a server does is a choice
+  If the server receives such a header, it MAY include a WT-Protocol field
+3.3/5 out what a server does is a choice
+  If it does, the server MUST include a single choice from the client's
+3.3/6 out what a server does is a choice
+  Servers MAY reject the request if the client did not include a suitable
+3.3/13 out what a server does is a choice
+  A server that requires application protocol negotiation MAY reject the
+3.3/17 reader
+  The semantics of individual values used in WT-Available-Protocols and
+3.4/1 reader
+  WebTransport sessions are initiated using extended CONNECT.
+3.4/2 reader
+  While Section 11 of [RFC9218] describes how extensible priorities can be
+3.4/5 reader
+  WebTransport does not provide any priority signaling mechanism for
+3.4/6 out it says how standards are to be written
+  It is RECOMMENDED that such mechanisms only affect scheduling within a
+3.4/7 reader
+  The client/server priority merging guidance in Section 8 of [RFC9218]
+3.4/8 reader
+  For example, a client that receives a response Priority header field
+3.4/9 reader
+  Endpoints that prioritize WebTransport sessions need to consider how they
+4/1 reader
+  WebTransport over HTTP/3 provides the following features described in
+4/2 reader
+  Protocols designed for use with WebTransport over HTTP/3 are constrained
+4/3 reader
+  The Capsule Protocol is an implementation detail of WebTransport over
+4/4 reader
+  Session IDs are used to demultiplex streams and datagrams belonging to
+4/7 reader
+  On the server side, opening streams and sending datagrams is possible as
+4.1/1 reader
+  The WebTransport framework [OVERVIEW] defines a set of optional transport
+4.1/2 reader
+  Below are details about support in WebTransport over HTTP/3 for the
+4.1/3 reader
+  Unreliable Delivery: WebTransport over HTTP/3 supports unreliable
+4.1/4 reader
+  Resetting a stream results in lost stream data no longer being
+4.1/5 reader
+  WebTransport over HTTP/3 also supports datagrams, which are not
+4.1/6 reader
+  Pooling: WebTransport over HTTP/3 provides optional support for pooling.
+4.1/7 reader
+  Endpoints that do not support pooling can reply to CONNECT requests with
+4.2/1 reader
+  WebTransport endpoints can initiate unidirectional streams.
+4.2/5 head
+  Figure 2: Unidirectional WebTransport stream format
+4.3/1 reader
+  All client-initiated bidirectional streams are reserved by HTTP/3 as
+4.3/2 reader
+  WebTransport extends HTTP/3 to allow clients to declare and to use
+4.3/4 reader
+  WebTransport extends HTTP/3 by defining rules for all server- initiated
+4.3/9 head
+  Figure 3: Bidirectional WebTransport stream format
+4.3/10 reader
+  This document reserves the special signal value 0x41 as a WT_STREAM frame
+4.3/12 reader
+  Endpoints that implement this extension are also subject to additional
+4.4/1 reader
+  A WebTransport endpoint can send a RESET_STREAM or a STOP_SENDING frame
+4.4/7 reader
+  An example pseudocode can be seen in Figure 4.
+4.4/11 head
+  Figure 4: Pseudocode for converting between WebTransport application
+4.4/14 reader
+  This ensures reliable delivery of the ID field associating the data
+4.4/16 out what an intermediary does is outside of the browser
+  Upon receiving a RESET_STREAM, RESET_STREAM_AT, or STOP_SENDING frame on
+4.4/17 out what an intermediary does is outside of the browser
+  When forwarding a RESET_STREAM_AT frame, the intermediary MUST set the
+4.5/1 reader
+  Datagrams can be sent using HTTP Datagrams.
+4.6/2 reader
+  This ensures that the client will always know what versions of
+4.6/3 reader
+  Clients can, however, send a SETTINGS frame, multiple WebTransport
+4.6/4 reader
+  As those can arrive out of order, a WebTransport server can receive a
+4.6/5 reader
+  Similarly, a client can receive a server-initiated stream or a datagram
+4.6/10 reader
+  It is up to an implementation to choose what stream or datagram to
+4.6/12 reader
+  Because buffering is not required and buffering limits can be reached, a
+4.6/13 reader
+  The same applies to a server, since its streams and datagrams can reach
+4.6/14 reader
+  An endpoint can open new streams for the session to resend any data that
+4.7/1 reader
+  HTTP/3 defines a graceful shutdown mechanism (Section 5.2 of [HTTP3])
+4.7/6 head
+  Figure 5: WT_DRAIN_SESSION Capsule Format
+4.7/8 reader
+  The signal is intended for the application using WebTransport, which is
+4.7/9 reader
+  The WT_DRAIN_SESSION capsule is useful when an end-to-end WebTransport
+4.7/10 reader
+  For example, when the origin server shuts down, it sends a GOAWAY to the
+4.7/11 out what an intermediary does is outside of the browser
+  The intermediary can convert this signal to a WT_DRAIN_SESSION capsule on
+4.8/1 reader
+  WebTransport over HTTP/3 supports the use of TLS keying material
+4.8/2 reader
+  Since the underlying QUIC connection can be shared by multiple
+4.8/5 head
+  Figure 6: WebTransport Exporter Context struct
+4.8/6 reader
+  A TLS exporter API might permit the context field to be omitted.
+5/1 reader
+  Flow control governs the amount of resources that can be consumed or data
+5/2 reader
+  When using WebTransport over HTTP/3, endpoints can limit the number of
+5/3 reader
+  Endpoints can also apply flow control to the amount of data that can be
+5/4 reader
+  WebTransport over HTTP/3 provides a connection-level limit that governs
+5/5 reader
+  It also provides session-level limits that govern the number of streams
+5/6 reader
+  The underlying QUIC connection provides connection and stream level flow
+5/7 reader
+  The QUIC connection data limit defines the total amount of data that can
+5/8 reader
+  A QUIC stream's data limit controls the amount of data that can be sent
+5.1/2 reader
+  This prevents an application from consuming excessive resources on a
+5.1/3 head
+  Flow control is enabled when both endpoints declare their intent to use
+5.1/8 reader
+  Flow control can be enabled regardless of the number of WebTransport
+5.1/10 out what a server does is a choice
+  A server that receives more than one session on an underlying transport
+5.2/1 out what a server does is a choice
+  Servers SHOULD limit the rate of incoming WebTransport sessions on HTTP/3
+5.2/2 head
+  To do so, they have multiple mechanisms available:
+5.2/5 reader
+  Unlike the previous method, this signal is directly propagated to the
+5.2/6 reader
+  WebTransport servers can use rate limit header fields in responses to
+5.2/7 reader
+  This provides hints to clients about how many sessions they can
+5.2/8 out what a server does is a choice
+  An endpoint that does not support pooling and flow control MUST NOT
+5.3/7 reader
+  This especially applies if there are other users of streams on the
+5.3/9 reader
+  Note that enforcing this limit requires reliable resets for stream
+5.4/5 reader
+  This guarantees that both endpoints agree on how much WebTransport
+5.4/7 reader
+  Because WebTransport over HTTP/3 uses a native QUIC stream for each
+5.6/1 reader
+  WebTransport over HTTP/3 uses several capsules for flow control, and all
+5.6.1/1 out what an intermediary does is outside of the browser
+  Because flow control in WebTransport is hop-by-hop and does not provide
+5.6.1/2 out what an intermediary does is outside of the browser
+  The intermediary can send these signals via HTTP/3 flow control messages,
+5.6.1/3 out what an intermediary does is outside of the browser
+  Intermediaries are responsible for storing any data for which they
+5.6.1/4 out what an intermediary does is outside of the browser
+  In practice, an intermediary that translates flow control signals between
+5.6.1/5 out what an intermediary does is outside of the browser
+  An intermediary that does not want to be responsible for storing data
+5.6.2/3 reader
+  Note that, because Maximum Streams is a cumulative value representing the
+5.6.2/5 head
+  Figure 7: WT_MAX_STREAMS Capsule Format
+5.6.2/6 head
+  WT_MAX_STREAMS capsules contain the following field:
+5.6.2/15 reader
+  Unlike in QUIC, where MAX_STREAMS frames can be delivered in any order,
+5.6.2/17 out what an intermediary does is outside of the browser
+  The WT_MAX_STREAMS capsule defines special intermediary handling, as
+5.6.2/18 out what an intermediary does is outside of the browser
+  Intermediaries MUST consume WT_MAX_STREAMS capsules for flow control
+5.6.3/4 reader
+  A sender is not required to send WT_STREAMS_BLOCKED capsules, however
+5.6.3/6 head
+  Figure 8: WT_STREAMS_BLOCKED Capsule Format
+5.6.3/7 head
+  WT_STREAMS_BLOCKED capsules contain the following field:
+5.6.3/11 out what an intermediary does is outside of the browser
+  The WT_STREAMS_BLOCKED capsule defines special intermediary handling, as
+5.6.3/12 out what an intermediary does is outside of the browser
+  Intermediaries MUST consume WT_STREAMS_BLOCKED capsules for flow control
+5.6.4/3 reader
+  For streams that were reset, implementing WT_MAX_DATA requires that the
+5.6.4/5 head
+  Figure 9: WT_MAX_DATA Capsule Format
+5.6.4/6 head
+  WT_MAX_DATA capsules contain the following field:
+5.6.4/11 reader
+  Unlike in QUIC, where MAX_DATA frames can be delivered in any order,
+5.6.4/13 out what an intermediary does is outside of the browser
+  The WT_MAX_DATA capsule defines special intermediary handling, as
+5.6.4/14 out what an intermediary does is outside of the browser
+  Intermediaries MUST consume WT_MAX_DATA capsules for flow control
+5.6.5/2 reader
+  A sender is not required to send WT_DATA_BLOCKED capsules, however
+5.6.5/4 head
+  Figure 10: WT_DATA_BLOCKED Capsule Format
+5.6.5/5 head
+  WT_DATA_BLOCKED capsules contain the following field:
+5.6.5/7 out what an intermediary does is outside of the browser
+  The WT_DATA_BLOCKED capsule defines special intermediary handling, as
+5.6.5/8 out what an intermediary does is outside of the browser
+  Intermediaries MUST consume WT_DATA_BLOCKED capsules for flow control
+6/1 head
+  A WebTransport session over HTTP/3 is terminated when either of the
+6/9 head
+  Figure 11: WT_CLOSE_SESSION Capsule Format
+6/10 head
+  WT_CLOSE_SESSION has the following fields:
+6/16 reader
+  Note that the Application Error Code field does not mirror the Error Code
+6/23 reader
+  In some scenarios, an endpoint might want to send a WT_CLOSE_SESSION with
+6/24 reader
+  If the endpoint were to do both of those simultaneously, the peer could
+7/1 reader
+  Future versions of WebTransport that change the syntax of the CONNECT
+7/2 reader
+  Servers that support future incompatible versions of WebTransport signal
+7/3 reader
+  Clients can select the associated upgrade token, if applicable, to use
+7/4 reader
+  Changes to future stream formats require changes to the Unidirectional
+7.1/1 reader
+  [[RFC editor: please remove this section before publication.]]
+7.1/2 reader
+  The draft version in use is negotiated using the codepoint for the
+7.1/3 reader
+  Draft versions that introduce incompatible changes define distinct
+7.1/7 out what a server does is a choice
+  A server that supports draft versions uses the SETTINGS_WT_ENABLED
+7.1/8 out what a server does is a choice
+  This is an exception to Section 3.1, which otherwise requires servers to
+7.1/10 out what a server does is a choice
+  A server that supports both selects a version as follows:
+7.1/11 out what a server does is a choice
+  * If the client sends the codepoint in Section 9.2, the server selects
+7.1/12 out what a server does is a choice
+  * Otherwise, if the client sends codepoints for draft versions that the
+7.1/13 out what a server does is a choice
+  * Otherwise, the server selects the version described in this document.
+7.1/14 reader
+  For example, a client that supports only the version described in this
+7.1/15 reader
+  A client that supports only draft versions that the server does not
+7.1/16 reader
+  Because data streams can arrive at the server before the CONNECT request
+8/1 reader
+  WebTransport over HTTP/3 satisfies all of the security requirements
+8/2 reader
+  WebTransport over HTTP/3 requires explicit opt-in through the use of an
+8/3 reader
+  It also requires the use of the Origin header for browser traffic,
+8/4 reader
+  Just like HTTP traffic going over HTTP/3, WebTransport pools traffic to
+8/5 reader
+  Different origins imply different trust domains, meaning that the
+8/6 reader
+  One potential attack is a resource exhaustion attack: since all of the
+8/9 reader
+  When flow control is not enabled, a WebTransport session is limited only
+8/10 reader
+  The session can use all of that capacity, which prevents other HTTP
+8/11 reader
+  Because HTTP responses and the QPACK streams use the same
+8/12 reader
+  An endpoint that sends other HTTP requests on the same connection can
+8/13 reader
+  An application could attempt to exhaust resources by opening too many
+8/15 reader
+  Note that the security considerations of HTTP/3 [HTTP3] apply to
+8/16 reader
+  In particular, the denial-of-service considerations in Section 10.5 of
+8/17 reader
+  WebTransport extends HTTP/3 with additional features that have legitimate
+8/18 reader
+  WebTransport introduces new interaction modes that permit either endpoint
+8/19 reader
+  This is particularly novel for clients, which previously had limited
+8/20 reader
+  An endpoint that does not monitor use of these features exposes itself to

@@ -1,0 +1,146 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/9 reader
+  This document specifies a modified RTP profile for audio and video
+1.1/2 head
+  In addition, the following definitions are used in this document:
+1.2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2.1/1 head
+  The rules defined in [2] also apply to this profile except for those
+2.2/2 reader
+  This section briefly describes the specifics beyond plain RTP operation
+2.2/7 reader
+  This memo addresses both unicast and multicast operation.
+3.1/1 head
+  Two components constitute RTCP-based feedback as described in this
+3.1/14 head
+  Two types of compound RTCP packets carrying feedback packets are used in
+3.2/5 reader
+  This document modifies those rules in order to allow applications to
+3.3/19 head
+  Figure 1: Modes of operation
+3.4/1 reader
+  The following pieces of state information need to be maintained per
+3.4/48 head
+  Figure 2: Event report and parameters for Early RTCP scheduling
+3.5.2/3 head
+  The Early Feedback algorithm then comprises the following steps:
+3.5.3/3 head
+  Transmission of Regular RTCP packets is scheduled as follows:
+3.5.3/11 head
+  After timer reconsideration, the following actions are taken:
+3.5.3/21 head
+  This dithered value is used to determine one of the following
+3.6/1 reader
+  This section provides some guidelines to the group sizes at which the
+3.6.2/8 head
+  As stated in Section 3.3:
+3.6.2/11 head
+  As stated in Section 3.3:
+3.7.1/1 head
+  Before even considering whether or not to send RTCP feedback information,
+4/1 reader
+  This section defines a number of additional SDP parameters that are used
+4.2/1 reader
+  A new payload format-specific SDP attribute is defined to indicate the
+4.2/10 head
+  If one or more "rtcp-fb" attributes are present in a media session
+4.2/20 head
+  The syntax of the "rtcp-fb" attribute is as follows (the feedback types
+4.2/21 reader
+  (In the following ABNF, fmt, SP, and CRLF are used as defined in [3].)
+4.2/29 head
+  The literals of the above grammar have the following semantics:
+4.2/30 head
+  Feedback type "ack":
+4.2/31 reader
+  This feedback type indicates that positive acknowledgements for feedback
+4.2/37 reader
+  This document does not define any parameters specific to "app".
+4.2/38 out it says how standards are to be written
+  Further parameters for "ack" MAY be defined in other documents.
+4.2/39 head
+  Feedback type "nack":
+4.2/40 reader
+  This feedback type indicates that negative acknowledgements for feedback
+4.2/42 head
+  The following three parameters are defined in this document for use with
+4.2/47 out it says how standards are to be written
+  Additional parameters after "app" MAY be provided to differentiate
+4.2/48 reader
+  No parameters specific to "app" are defined in this document.
+4.2/49 out it says how standards are to be written
+  Further parameters for "nack" MAY be defined in other documents.
+4.2/50 head
+  Other feedback types <rtcp-fb-id>:
+4.2/51 out it says how standards are to be written
+  Other documents MAY define additional types of feedback; to keep the
+4.2/52 out it says how standards are to be written
+  A new feedback scheme name MUST to be unique (and thus MUST be registered
+4.2/53 out it says how standards are to be written
+  Along with a new name, its semantics, packet formats (if necessary), and
+4.2/54 head
+  Regular RTCP minimum interval "trr-int":
+4.2/57 reader
+  Note that it is assumed that more specific information about application
+4.2/58 reader
+  Hence, no further provision for any types and parameters is made in this
+4.2/59 reader
+  Further types of feedback as well as further parameters may be defined in
+4.2/60 reader
+  It is up to the recipients whether or not they send feedback information
+5/6 reader
+  The following considerations apply to senders and receivers when used in
+6/1 reader
+  This section defines the format of the low-delay RTCP feedback messages.
+6/2 head
+  These messages are classified into three categories as follows:
+6/10 reader
+  This document defines a common header to be used in conjunction with all
+6/22 reader
+  This document defines two transport layer and three (video) payload-
+6.1/3 head
+  Figure 3: Common Packet Format for Feedback Messages
+6.1/4 head
+  The fields V, P, SSRC, and length are defined in the RTP specification
+6.1/11 head
+  Two values are defined by the IANA:
+6.2/3 head
+  It is identified by means of the FMT parameter as follows:
+6.2/5 reader
+  The following subsection defines the formats of the FCI field for this
+6.2.1/6 head
+  The Feedback Control Information (FCI) field has the following Syntax
+6.2.1/8 head
+  Figure 4: Syntax for the Generic NACK message
+6.2.1/15 reader
+  For example, the least significant bit of the BLP would be set to 1 if
+6.3/3 head
+  They are identified by means of the FMT parameter as follows:
+6.3/5 reader
+  The following subsections define the FCI formats for the payload-
+6.3.2.2/4 head
+  Figure 6: Syntax of the Slice Loss Indication (SLI)
+6.3.3.2/1 head
+  The FCI for the RPSI message follows the format depicted in Figure 7:
+6.3.3.2/3 head
+  Figure 7: Syntax of the Reference Picture Selection Indication (RPSI)
+6.3.3.3/3 reader
+  See [15] for some information about the overhead of RPSI for certain bit
+9/4 head
+  SDP Protocol ("proto"):
+9/6 head
+  SDP Attribute ("att-field"):
+9/18 head
+  For use with both "ack" and "nack", a joint sub-registry has been set up
+9/19 head
+  Initial value registration for the attribute values "ack" and "nack":
+9/30 head
+  RTP RTCP Control Packet types (PT):
+9/34 head
+  A new sub-registry has been set up for the FMT values for both the RTPFB
+9/35 head
+  Within the RTPFB range, the following two format (FMT) values are
+9/38 head
+  Within the PSFB range, the following five format (FMT) values are

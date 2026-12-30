@@ -1,0 +1,94 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+3/3 reader
+  If the connection request succeeds, the client enters a negotiation for
+3/4 reader
+  The SOCKS server evaluates the request, and either establishes the
+3/5 reader
+  Unless otherwise noted, the decimal numbers appearing in packet- format
+3/7 reader
+  When the word 'Variable' is used, it indicates that the corresponding
+3/8 head
+  The client connects to the server, and sends a version identifier/method
+3/12 head
+  The server selects from one of the methods given in METHODS, and sends a
+3/15 head
+  The values currently defined for METHOD are:
+3/23 reader
+  Descriptions of the method-dependent sub-negotiations appear in separate
+3/24 reader
+  Developers of new METHOD support for this protocol should contact IANA
+3/25 reader
+  The ASSIGNED NUMBERS document should be referred to for a current list of
+4/3 head
+  The SOCKS request is formed as follows:
+4/5 head
+  Where:
+4/18 reader
+  The SOCKS server will typically evaluate the request based on source and
+5/1 head
+  In an address field (DST.ADDR, BND.ADDR), the ATYP field specifies the
+6/1 reader
+  The SOCKS request information is sent by the client as soon as it has
+6/2 head
+  The server evaluates the request, and returns a reply formed as follows:
+6/4 head
+  Where:
+6/6 head
+  o REP Reply field:
+6/26 head
+  CONNECT
+6/28 reader
+  The supplied BND.ADDR is often different from the IP address that the
+6/29 reader
+  It is expected that the SOCKS server will use DST.ADDR and DST.PORT, and
+6/30 head
+  BIND
+6/31 reader
+  The BIND request is used in protocols which require the client to accept
+6/32 reader
+  FTP is a well-known example, which uses the primary client-to-server
+6/33 reader
+  It is expected that the client side of an application protocol will use
+6/34 reader
+  In is expected that a SOCKS server will use DST.ADDR and DST.PORT in
+6/36 reader
+  The first is sent after the server creates and binds a new socket.
+6/39 reader
+  The client will typically use these pieces of information to notify (via
+6/42 head
+  UDP ASSOCIATE
+6/45 out what a server does is a choice
+  The server MAY use this information to limit access to the association.
+6/49 head
+  Reply Processing
+6/50 out what a server does is a choice
+  When a reply (REP value other than X'00') indicates a failure, the SOCKS
+6/51 out what a server does is a choice
+  This must be no more than 10 seconds after detecting the condition that
+6/54 out what a server does is a choice
+  Similarly, when data arrives at the SOCKS server for the client, the
+7/3 head
+  Each UDP datagram carries a UDP request header with it:
+7/5 head
+  The fields in the UDP request header are:
+7/8 head
+  o ATYP address type of following addresses:
+7/15 reader
+  When a UDP relay server decides to relay a UDP datagram, it does so
+7/16 reader
+  Similarly, it will drop datagrams it cannot or will not relay.
+7/17 out what a server does is a choice
+  When a UDP relay server receives a reply datagram from a remote host, it
+7/18 out what a server does is a choice
+  The UDP relay server MUST acquire from the SOCKS server the expected IP
+7/19 out what a server does is a choice
+  It MUST drop any datagrams arriving from any source IP address other than
+7/20 reader
+  The FRAG field indicates whether or not this datagram is one of a number
+8/1 reader
+  This document describes a protocol for the application-layer traversal of
+8/2 reader
+  The security of such traversal is highly dependent on the particular
+8/3 reader
+  Careful consideration should be given by the administrator to the

@@ -1,0 +1,28 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  In this document, the key words "MUST", "MUST NOT", "REQUIRED", "SHALL",
+4/3 head
+  The following is the ABNF of the 'setup' attribute:
+4.1/1 reader
+  The offer/answer model, defined in RFC 3264 [5], provides endpoints with
+4.1/2 reader
+  Some session parameters are negotiated (e.g., codecs to use), while
+4.1/3 reader
+  The value of the 'setup' attribute falls into the first category.
+4.1/4 reader
+  That is, both endpoints negotiate its value using the offer/answer model.
+4.1/5 reader
+  The negotiation of the value of the 'setup' attribute takes places as
+4.1/7 head
+  The following are the values that the 'setup' attribute can take in an
+9/1 reader
+  See RFC 2327 [4] for security and other considerations specific to the
+9/2 reader
+  An attacker may attempt to modify the values of the connection and setup
+9/3 out it says what others may consider
+  So, it is strongly RECOMMENDED that integrity protection be applied to
+9/4 reader
+  For session descriptions carried in SIP [10], S/MIME is the natural
+9/5 out it says what others may consider
+  Other applications MAY use a different form of integrity protection.

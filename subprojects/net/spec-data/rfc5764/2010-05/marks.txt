@@ -1,0 +1,261 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  DTLS-SRTP is defined for point-to-point media sessions, in which there
+3/4 reader
+  A single DTLS-SRTP session only protects data carried over a single UDP
+3/5 reader
+  The general pattern of DTLS-SRTP is as follows.
+3/10 reader
+  RTP and RTCP traffic is usually sent on two separate UDP ports.
+3/11 reader
+  When symmetric RTP [RFC4961] is used, two bidirectional DTLS-SRTP
+3/12 reader
+  When RTP flows are not symmetric, four unidirectional DTLS-SRTP sessions
+3/13 reader
+  Symmetric RTP [RFC4961] is the case in which there are two RTP sessions
+3/14 reader
+  Each participant has an inbound RTP session and an outbound RTP session.
+3/19 reader
+  This improves the cryptographic performance of DTLS, but may cause
+3/20 reader
+  Between a single pair of participants, there may be multiple media
+3/22 reader
+  A DTLS-SRTP session may be indicated by an external signaling protocol
+3/23 reader
+  When the signaling exchange is integrity- protected (e.g., when SIP
+3/24 reader
+  A description of how to indicate DTLS-SRTP sessions in SIP and SDP
+3/25 reader
+  In a naive implementation, when there are multiple media sessions, there
+3/26 reader
+  For example, a videophone may be sending both an audio stream and a video
+3/28 reader
+  This strategy allows the later sessions to use DTLS session resumption,
+3/29 reader
+  The SRTP keys used to protect packets originated by the client are
+3/30 reader
+  All of the RTP sources originating on the client for the same channel use
+3/32 reader
+  Note that this is not an issue for separate media streams (on different
+4.1/4 reader
+  Servers that receive an extended hello containing a "use_srtp" extension
+4.1/5 reader
+  This process is shown below.
+4.1/6 reader
+  Client Server
+4.1/7 head
+  ClientHello + use_srtp --------> ServerHello + use_srtp Certificate*
+4.1/8 reader
+  Note that '*' indicates messages that are not always sent in DTLS.
+4.1/9 reader
+  The CertificateRequest, client and server Certificates, and
+4.1/13 reader
+  Note that if RTP/RTCP multiplexing [RFC5761] is in use, this means that
+4.1/14 reader
+  Because the DTLS layer does not process the packets, it does not need to
+4.1/15 reader
+  The SRTP stack can use the procedures of [RFC5761] to distinguish RTP
+4.1/17 reader
+  (This is only meaningful from the perspective of DTLS because SRTP is
+4.1/20 reader
+  MKIs are used solely to distinguish the keying material and protection
+4.1.1/8 reader
+  Note: for those unfamiliar with TLS syntax, "srtp_mki<0..255>" indicates
+4.1.1/9 reader
+  Thus, the MKI may be up to 255 bytes long.
+4.1.2/1 reader
+  A DTLS-SRTP SRTP Protection Profile defines the parameters and options
+4.1.2/2 reader
+  This document defines the following SRTP protection profiles.
+4.1.2/3 reader
+  SRTPProtectionProfile SRTP_AES128_CM_HMAC_SHA1_80 = {0x00, 0x01};
+4.1.2/4 reader
+  The following list indicates the SRTP transform parameters for each
+4.1.2/11 head
+  With all of these SRTP Parameter profiles, the following SRTP options are
+4.1.2/14 reader
+  Note that this specification is compatible with DTLS 1.0 or DTLS 1.2
+4.1.2/19 out it says how standards are to be written
+  If values other than the defaults for these parameters are required, they
+4.1.2/20 out it says how standards are to be written
+  Applications using DTLS-SRTP SHOULD coordinate the SRTP Protection
+4.1.2/22 out it says how standards are to be written
+  New SRTPProtectionProfile values must be defined according to the
+4.1.2/23 reader
+  See Section 9 for IANA Considerations.
+4.1.3/2 reader
+  The MKI field indicates to an SRTP receiver which key was used to protect
+4.1.3/11 reader
+  Note that any given DTLS-SRTP session only has a single active MKI (if
+4.1.3/12 reader
+  Thus, at any given time, a set of endpoints will generally only be using
+4.2/8 reader
+  (The "EXTRACTOR" prefix is for historical compatibility.)
+4.2/16 head
+  Figure 1: The derivation of the SRTP keys.
+4.2/18 reader
+  Otherwise, there are two DTLS-SRTP sessions, one of which protects the
+4.2/24 head
+  Figure 2: A DTLS-SRTP session protecting RTP (1) and another one
+4.4/3 reader
+  Each profile defines its own limit.
+5.1/1 reader
+  Once the DTLS handshake has completed, the peers can send RTP or RTCP
+5.1/2 reader
+  We describe the transmission process first followed by the reception
+5.1.1/1 reader
+  DTLS and TLS define a number of record content types.
+5.1.1/2 reader
+  In ordinary TLS/DTLS, all data is protected using the same record
+5.1.1/7 reader
+  This provides an encapsulation of the data that conforms to and
+5.1.1/8 reader
+  Note that the RTP sequence number rather than the DTLS sequence number is
+5.1.2/1 reader
+  When DTLS-SRTP is used to protect an RTP session, the RTP receiver needs
+5.1.2/2 reader
+  Arriving packets may be of types RTP, DTLS, or STUN [RFC5389].
+5.1.2/3 reader
+  If these are the only types of packets present, the type of a packet can
+5.1.2/4 reader
+  The process for demultiplexing a packet is as follows.
+5.1.2/9 reader
+  This process is summarized in Figure 3.
+5.1.2/11 head
+  Figure 3: The DTLS-SRTP receiver's packet demultiplexing algorithm.
+5.1.2/12 reader
+  Here the field B denotes the leading byte of the packet.
+5.1.2/13 out it says how standards are to be written
+  If other packet types are to be multiplexed as well, implementors and/or
+5.1.2/14 reader
+  In some cases, there will be multiple DTLS-SRTP associations for a given
+5.1.2/15 reader
+  For instance, if Alice makes a call that is SIP forked to both Bob and
+5.1.2/16 reader
+  (The SSRCs shown are the ones for data flowing to Alice.)
+5.1.2/17 reader
+  Bob (192.0.2.1:6666) / / / SSRC=1 / DTLS-SRTP=XXX / v Alice
+5.1.2/18 reader
+  Figure 4: RTP sessions with SIP forking.
+5.1.2/19 reader
+  Because DTLS operates on the host/port quartet, the DTLS association will
+5.1.2/20 reader
+  However, in RTP the source host/port is not used and sessions are
+5.1.2/21 reader
+  Thus, some mechanism is needed to determine which SSRCs correspond to
+5.1.2/25 head
+  When an SRTP packet is received for a given RTP endpoint (destination
+5.1.2/36 reader
+  The average cost of this algorithm for a single SSRC is the decryption
+5.1.2/37 reader
+  In practice, this means the number of forks; so in the case shown in
+5.1.2/38 reader
+  This cost is only incurred once for any given SSRC, since afterwards that
+5.1.2/39 reader
+  As with normal RTP, this algorithm allows new SSRCs to be introduced by
+5.1.2/40 reader
+  They will automatically be mapped to the correct DTLS association.
+5.1.2/41 reader
+  Note that this algorithm explicitly allows multiple SSRCs to be sent from
+5.1.2/42 reader
+  One way in which this can happen is an RTP translator.
+5.1.2/43 reader
+  This algorithm will automatically assign the SSRCs to the correct
+5.1.2/44 reader
+  Note that because the SRTP packets are cryptographically protected, such
+5.1.2/45 reader
+  This is a general property of SRTP and is not specific to DTLS-SRTP.
+5.1.2/46 reader
+  There are two error cases that should be considered.
+5.1.2/49 reader
+  This is consistent with [RFC3550], which permits the receiver to keep the
+5.2/2 reader
+  That is, the handshake messages are protected by the existing DTLS cipher
+5.2/3 reader
+  This handshake can be performed in parallel with data transport, so no
+5.2/5 reader
+  Because of packet reordering, packets protected by the previous set of
+5.2/11 reader
+  (If the packet was protected with the older set of keys, this fact will
+5.2/15 reader
+  After a packet has been received and authenticated with the new key set,
+6/1 reader
+  Since DTLS is a point-to-point protocol, DTLS-SRTP is intended only to
+6/2 reader
+  This does not preclude its use with RTP mixers.
+6/3 reader
+  For example, a conference bridge may use DTLS-SRTP to secure the
+6/4 reader
+  However, because each flow between an endpoint and a mixer has its own
+6/5 reader
+  A future specification may describe methods for sharing a single key
+6/6 reader
+  However, any system in which the media is modified (e.g., for level
+7/1 reader
+  The use of multiple data protection framings negotiated in the same
+7.1/1 reader
+  One concern here is that attackers might be able to implement a bid- down
+7.1/2 reader
+  However, because the negotiation of this extension is performed in the
+7.1/3 reader
+  Therefore, any bid-down attack is automatically detected, which reduces
+7.2/1 reader
+  Because two different framing formats are used, there is concern that an
+7.2/2 reader
+  This attack is prevented by using different keys for Message
+7.2/3 reader
+  Therefore, this type of attack reduces to being able to forge a packet
+7.2/4 reader
+  As an additional defense against injection into the DTLS handshake
+7.2/6 reader
+  (See Section 6 of [RFC5246].)
+7.3/1 reader
+  As described in Section 5.1.1, the SRTP and DTLS sequence number spaces
+7.3/2 reader
+  This means that it is not possible to unambiguously order a given DTLS
+7.3/3 reader
+  In general, this is relevant in two situations: alerts and rehandshake.
+7.3.1/1 reader
+  Because DTLS handshake and change_cipher_spec messages share the same
+7.3.1/2 reader
+  Because DTLS alerts are inherently unreliable and SHOULD NOT be generated
+7.3.2/1 reader
+  Because the rehandshake transition algorithm specified in Section 5.2
+7.3.2/2 reader
+  For instance, if an n-bit MAC is used and k different sets of keys are
+7.3.2/3 reader
+  In practice, since the number of keys used will be very small and the
+7.3.2/4 reader
+  Another concern here is that this algorithm slightly increases the work
+7.3.2/5 reader
+  However, again, the number of potential keys will be very small (and the
+7.4/1 reader
+  An attacker can impose computational costs on the receiver by sending
+7.4/2 reader
+  In general, encryption algorithms are so fast that this cost is extremely
+7.4/3 reader
+  The SSRC-DTLS mapping algorithm described in Section 5.1.2 gives the
+7.4/4 reader
+  However, this advantage is modest because the number of decryptions that
+7.4/5 reader
+  For comparison, a single 1024-bit RSA private key operation (the typical
+7.4/6 reader
+  Implementations can detect this form of attack by keeping track of the
+8/1 reader
+  This specification defines new tokens to describe the protocol used in
+8/2 head
+  The new values defined for the proto field are:
+8/6 reader
+  See [RFC5763] for how to use offer/answer with DTLS-SRTP.
+8/7 reader
+  This document does not specify how to protect RTP data transported over
+8/8 reader
+  Potential approaches include carrying the RTP over TLS over TCP (see
+8/9 reader
+  In the latter case, it would be necessary to profile DTLS so that
+8/10 out it says how standards are to be written
+  In either case, a new document would be required.
+erratum_3913 reader

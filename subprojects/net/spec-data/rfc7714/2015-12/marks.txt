@@ -1,0 +1,174 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The Secure Real-time Transport Protocol (SRTP) [RFC3711] is a profile of
+1/2 reader
+  It is important to note that the outgoing SRTP packets from a single
+1/3 reader
+  Authenticated Encryption [BN00] is a form of encryption that, in addition
+1/4 reader
+  Authenticated Encryption with Associated Data, or AEAD [R02], adds the
+1/5 reader
+  This specification makes use of the interface to a generic AEAD algorithm
+1/6 reader
+  The Advanced Encryption Standard (AES) is a block cipher that provides a
+1/7 reader
+  AES Galois/Counter Mode (AES-GCM) [GCM] is a family of AEAD algorithms
+1/8 reader
+  This specification makes use of the AES versions that use 128-bit and
+1/9 reader
+  Any AEAD algorithm provides an intrinsic authentication tag.
+1/10 reader
+  In many applications, the authentication tag is truncated to less than
+1/13 head
+  When used in SRTP/SRTCP, AES-GCM will have two configurations:
+1/16 reader
+  The Galois/Counter Mode of operation (GCM) is an AEAD mode of operation
+1/17 reader
+  GCM uses Counter Mode to encrypt the data, an operation that can be
+1/18 reader
+  Further, GCM authentication uses operations that are particularly well
+1/19 reader
+  In summary, this document defines how to use an AEAD algorithm,
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 head
+  SRTP/SRTCP AEAD security is based upon the following principles:
+3/2 reader
+  a) Both privacy and authentication are based upon the use of symmetric
+3/3 reader
+  An AEAD algorithm such as AES-GCM combines privacy and authentication
+3/4 reader
+  b) A secret master key is shared by all participating endpoints -- both
+3/5 out it says what others may consider
+  Any given master key MAY be used simultaneously by several endpoints to
+3/6 reader
+  c) A Key Derivation Function (KDF) is applied to the shared master key
+3/7 reader
+  This process is described in Section 4.3 of [RFC3711].
+3/9 reader
+  Since AEAD algorithms such as AES-GCM combine encryption and
+3/10 reader
+  d) Aside from making modifications to IANA registries to allow AES-GCM to
+3/11 reader
+  Similarly, any mechanism for rekeying an existing session is outside the
+3/12 reader
+  e) Each time an instantiation of AES-GCM is invoked to encrypt and
+3/13 reader
+  SRTP combines the 4-octet Synchronization Source (SSRC) identifier, the
+3/14 reader
+  SRTCP combines the SSRC and 31-bit SRTCP index with the encryption salt
+4/1 head
+  The following terms have very specific meanings in the context of this
+4/2 reader
+  Instantiation: In AEAD, an instantiation is an (Encryption_key, salt)
+4/4 reader
+  Invocation: SRTP/SRTCP data streams are broken into packets.
+4/5 reader
+  Each packet is processed by a single invocation of the appropriate
+4/6 reader
+  In many applications, each endpoint will have one master key for
+5.1/1 reader
+  Associated Data: Data that is to be authenticated but not encrypted.
+5.1/2 reader
+  Plaintext: Data that is to be both encrypted and authenticated.
+5.1/3 reader
+  Raw Data: Data that is to be neither encrypted nor authenticated.
+5.1/4 reader
+  Which portions of SRTP/SRTCP packets that are to be treated as Associated
+5.3/5 reader
+  Local policy determines how this flag is to be handled and is outside the
+6/5 head
+  The pseudocode below illustrates this process:
+6/7 reader
+  In theory, this keystream generation process allows for the encryption of
+6/8 reader
+  With any counter mode, if the same (IV, Encryption_key) pair is used
+6/9 reader
+  As explained in Section 9.1 of [RFC3711], this is a cryptographic
+6/10 reader
+  For GCM, the consequences are even worse, since such a reuse compromises
+7/1 reader
+  AEAD Counter Mode encryption removes the need for certain existing
+7.1/3 reader
+  Note that this contradicts Section 3.4 of [RFC3711], which makes the use
+7.1/4 reader
+  Rationale: Some applications use the SRTP/SRTCP authentication tag as a
+7.1/5 reader
+  This document retains the authentication tag field primarily to preserve
+7.2/1 reader
+  AES-GCM does not require that the data be padded out to a specific block
+8.1/2 head
+  Figure 1: AES-GCM SRTP Initialization Vector Formation
+8.2/2 head
+  The data fields within the RTP packets are broken into Associated Data,
+8.2/9 head
+  Figure 2: Structure of an RTP Packet before Authenticated Encryption
+8.2/14 head
+  Figure 3: Structure of an SRTP Packet after Authenticated Encryption
+8.3/1 reader
+  RTP header extensions were first defined in [RFC3550].
+8.3/2 reader
+  [RFC6904] describes how these header extensions are to be encrypted in
+8.3/8 reader
+  Thus, the AEAD algorithm does not provide any additional privacy for the
+8.4/2 head
+  The following two scenarios illustrate this issue:
+8.4/4 reader
+  Note that this scenario implicitly assumes that either (1) the outgoing
+8.4/5 reader
+  This is particularly important for GCM, since using the same (ROC,SEQ)
+9.1/4 head
+  Figure 4: SRTCP Initialization Vector Formation
+9.2/3 head
+  Figure 5: AEAD SRTCP Inputs When Encryption Flag = 1 (The fields are
+9.2/4 head
+  When the Encryption flag is set to 1, the SRTCP packet is broken into
+9.2/8 reader
+  Note that the Plaintext comes in one contiguous field.
+9.2/9 reader
+  Since the AEAD cipher is larger than the Plaintext by exactly the length
+9.3/3 head
+  Figure 6: AEAD SRTCP Inputs When Encryption Flag = 0
+9.3/4 head
+  When the Encryption flag is set to 0, the SRTCP compound packet is broken
+9.4/3 reader
+  The comments on SSRC management in Section 8.4 also apply.
+10/1 reader
+  In general, any AEAD algorithm can accept inputs with varying lengths,
+10/2 reader
+  In this section, we describe the constraints on the parameter lengths
+10/3 reader
+  Additionally, we specify a complete parameter set for one specific family
+10/10 head
+  For the sake of clarity, we specify three additional parameters:
+10/14 reader
+  The reader is reminded that the ciphertext is longer than the Plaintext
+12/1 reader
+  For convenience, much of the information about the use of the AES-GCM
+12/2 reader
+  The AES-GCM family of AEAD algorithms is built around the AES block
+12/3 reader
+  AES-GCM uses AES-CM for encryption and Galois Message Authentication Code
+12/4 reader
+  A detailed description of the AES-GCM family can be found in [RFC5116].
+12/5 head
+  The following members of the AES-GCM family may be used with SRTP/SRTCP:
+12/7 head
+  Table 1: AES-GCM Algorithms for SRTP/SRTCP
+12/9 head
+  Below, we summarize parameters associated with these two GCM algorithms:
+12/11 head
+  Table 2: The AEAD_AES_128_GCM Crypto Suite
+12/13 head
+  Table 3: The AEAD_AES_256_GCM Crypto Suite
+13.1/1 out it says what others may consider
+  As with any security process, the implementer must take care to ensure
+13.1/2 reader
+  Many of these recommendations hold for all SRTP cryptographic algorithms,
+13.1/8 reader
+  Note that even though the Block Counter is reset at the start of each
+13.1/9 reader
+  (The reader is reminded that the first block of key produced is reserved
+13.2/2 reader
+  Though other protocols may allow the use of truncated authentication

@@ -1,0 +1,450 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2.3/1 reader
+  The domain system has several conventions dealing with low-level, but
+2.3.1/1 reader
+  The DNS specifications attempt to be as general as possible in the rules
+2.3.1/2 reader
+  The idea is that the name of any existing object can be expressed as a
+2.3.1/3 reader
+  However, when assigning a domain name for an object, the prudent user
+2.3.1/4 reader
+  For example, when naming a mail domain, the user should satisfy both the
+2.3.1/5 reader
+  When creating a new host name, the old rules for HOSTS.TXT should be
+2.3.1/6 reader
+  This avoids problems when old software is converted to use domain names.
+2.3.1/7 reader
+  The following syntax will result in fewer problems with many
+2.3.1/8 reader
+  applications that use domain names (e.g., mail, TELNET).
+2.3.1/17 reader
+  Note that while upper and lower case letters are allowed in domain names,
+2.3.1/21 reader
+  There are also some restrictions on the length.
+2.3.1/23 reader
+  For example, the following strings identify hosts in the Internet:
+2.3.1/24 reader
+  A.ISI.EDU XX.LCS.MIT.EDU SRI-NIC.ARPA
+2.3.2/3 reader
+  For example, in the following diagram, the octets are transmitted in the
+2.3.2/6 reader
+  That is, the bit labeled 0 is the most significant bit.
+2.3.2/7 reader
+  For example, the following diagram represents the value 170 (decimal).
+2.3.3/2 reader
+  At present, this rule is in force throughout the domain system without
+2.3.3/3 reader
+  However, future additions beyond current usage may need to use the full
+2.3.3/5 reader
+  In certain circumstances this cannot be done.
+2.3.3/6 reader
+  For example, if two RRs are stored in a database, one at x.y and one at
+2.3.3/8 reader
+  Loss of case sensitive data must be minimized.
+2.3.3/9 reader
+  Thus while data for x.y and X.Y may both be stored under a single
+2.3.3/10 reader
+  In general, this preserves the case of the first label of a domain name,
+2.3.3/11 reader
+  Systems administrators who enter data into the domain database should
+2.3.3/12 reader
+  The data distribution system in the domain system will ensure that
+2.3.4/1 reader
+  Various objects and parameters in the DNS have size limits.
+2.3.4/2 reader
+  They are listed below.
+2.3.4/3 reader
+  Some could be easily changed, others are more fundamental.
+3.1/6 out it asks something of authors, and nothing of who reads what they make
+  Although labels can contain any 8 bit values in octets that make up a
+3.2.1/1 head
+  All RRs have the same top level format shown below:
+3.2.1/3 head
+  where:
+3.2.1/9 reader
+  For example, SOA records are always distributed with a zero TTL to
+3.2.1/10 reader
+  Zero values can also be used for extremely volatile data.
+3.2.1/13 reader
+  The format of this information varies according to the TYPE and CLASS of
+3.2.2/1 reader
+  TYPE fields are used in resource records.
+3.2.2/2 reader
+  Note that these types are a subset of QTYPEs.
+3.2.2/3 reader
+  TYPE value and meaning
+3.2.3/1 reader
+  QTYPE fields appear in the question part of a query.
+3.2.3/2 reader
+  QTYPES are a superset of TYPEs, hence all TYPEs are valid QTYPEs.
+3.2.3/3 reader
+  In addition, the following QTYPEs are defined:
+3.2.4/1 reader
+  CLASS fields appear in resource records.
+3.2.4/2 reader
+  The following CLASS mnemonics and values are defined:
+3.2.5/1 reader
+  QCLASS fields appear in the question section of a query.
+3.2.5/2 reader
+  QCLASS values are a superset of CLASS values; every CLASS is a valid
+3.2.5/3 reader
+  In addition to CLASS values, the following QCLASSes are defined:
+3.3/1 reader
+  The following RR definitions are expected to occur, at least potentially,
+3.3/2 reader
+  In particular, NS, SOA, CNAME, and PTR will be used in all classes, and
+3.3.1/2 head
+  where:
+3.3.1/4 reader
+  The owner name is an alias.
+3.3.1/5 reader
+  CNAME RRs cause no additional section processing, but name servers may
+3.3.1/6 reader
+  See the description of name server logic in [RFC-1034] for details.
+3.3.2/2 head
+  where:
+3.3.2/5 reader
+  Standard values for CPU and OS can be found in [RFC-1010].
+3.3.2/6 reader
+  HINFO records are used to acquire general information about a host.
+3.3.2/7 reader
+  The main use is for protocols such as FTP that can use special procedures
+3.3.3/2 head
+  where:
+3.3.3/4 reader
+  MB records cause additional section processing which looks up an A type
+3.3.4/2 head
+  where:
+3.3.4/4 reader
+  MD records cause additional section processing which looks up an A type
+3.3.4/5 reader
+  MD is obsolete.
+3.3.4/6 reader
+  See the definition of MX and [RFC-974] for details of the new scheme.
+3.3.4/7 reader
+  The recommended policy for dealing with MD RRs found in a master file is
+3.3.5/2 head
+  where:
+3.3.5/4 reader
+  MF records cause additional section processing which looks up an A type
+3.3.5/5 reader
+  MF is obsolete.
+3.3.5/6 reader
+  See the definition of MX and [RFC-974] for details ofw the new scheme.
+3.3.5/7 reader
+  The recommended policy for dealing with MD RRs found in a master file is
+3.3.6/2 head
+  where:
+3.3.6/4 reader
+  MG records cause no additional section processing.
+3.3.7/2 head
+  where:
+3.3.7/4 reader
+  If this domain name names the root, the owner of the MINFO RR is
+3.3.7/5 reader
+  Note that many existing mailing lists use a mailbox X-request for the
+3.3.7/6 reader
+  This field provides a more general mechanism.
+3.3.7/8 out what a server does is a choice
+  If this domain name names the root, errors should be returned to the
+3.3.7/9 reader
+  MINFO records cause no additional section processing.
+3.3.7/10 reader
+  Although these records can be associated with a simple mailbox, they are
+3.3.8/2 head
+  where:
+3.3.8/4 reader
+  MR records cause no additional section processing.
+3.3.8/5 reader
+  The main use for MR is as a forwarding entry for a user who has moved to
+3.3.9/2 head
+  where:
+3.3.9/6 reader
+  MX records cause type A additional section processing for the host
+3.3.9/7 reader
+  The use of MX RRs is explained in detail in [RFC-974].
+3.3.10/3 reader
+  NULL records cause no additional section processing.
+3.3.10/4 out it asks something of authors, and nothing of who reads what they make
+  NULL RRs are not allowed in master files.
+3.3.10/5 reader
+  NULLs are used as placeholders in some experimental extensions of the
+3.3.11/2 head
+  where:
+3.3.11/4 reader
+  NS records cause both the usual additional section processing to locate a
+3.3.11/5 reader
+  The NS RR states that the named host should be expected to have a zone
+3.3.11/6 reader
+  Note that the class may not indicate the protocol family which should be
+3.3.11/7 reader
+  For example, hosts which are name servers for either Internet (IN) or
+3.3.12/2 head
+  where:
+3.3.12/4 reader
+  PTR records cause no additional section processing.
+3.3.12/5 reader
+  These RRs are used in special domains to point to some other location in
+3.3.12/6 reader
+  These records are simple data, and don't imply any special processing
+3.3.12/7 reader
+  See the description of the IN-ADDR.ARPA domain for an example.
+3.3.13/2 head
+  where:
+3.3.13/6 reader
+  Zone transfers preserve this value.
+3.3.13/7 reader
+  This value wraps and should be compared using sequence space arithmetic.
+3.3.13/12 reader
+  SOA records cause no additional section processing.
+3.3.13/14 reader
+  Most of these fields are pertinent only for name server maintenance
+3.3.13/16 out what a server does is a choice
+  Whenever a RR is sent in a response to a query, the TTL field is set to
+3.3.13/18 reader
+  Note that this use of MINIMUM should occur when the RRs are copied into
+3.3.13/19 reader
+  The reason for this provison is to allow future dynamic update facilities
+3.3.14/2 head
+  where:
+3.3.14/4 reader
+  TXT RRs are used to hold descriptive text.
+3.3.14/5 reader
+  The semantics of the text depends on the domain where it is found.
+3.4.1/2 head
+  where:
+3.4.1/4 reader
+  Hosts that have multiple Internet addresses will have multiple A records.
+3.4.1/5 reader
+  A records cause no additional section processing.
+3.4.1/6 reader
+  The RDATA section of an A line in a master file is an Internet address
+3.4.2/2 head
+  where:
+3.4.2/7 reader
+  The WKS record is used to describe the well known services supported by a
+3.4.2/10 reader
+  The appropriate values and mnemonics for ports and protocols are
+3.4.2/11 reader
+  For example, if PROTOCOL=TCP (6), the 26th bit corresponds to TCP port 25
+3.4.2/12 reader
+  If this bit is set, a SMTP server should be listening on TCP port 25; if
+3.4.2/13 reader
+  The purpose of WKS RRs is to provide availability information for servers
+3.4.2/14 reader
+  If a server supports both TCP and UDP, or has multiple Internet
+3.4.2/15 reader
+  WKS RRs cause no additional section processing.
+3.4.2/16 reader
+  In master files, both ports and protocols are expressed using mnemonics
+3.5/1 reader
+  The Internet uses a special domain to support gateway location and
+3.5/2 reader
+  Other classes may employ a similar strategy in other domains.
+3.5/3 reader
+  The intent of this domain is to provide a guaranteed method to perform
+3.5/4 reader
+  Note that both of these services are similar to functions that could be
+3.5/10 reader
+  The reversal, though awkward to read, allows zones to be delegated which
+3.5/11 reader
+  For example, 10.IN-ADDR.ARPA can be a zone containing data for the
+3.5/12 reader
+  Address nodes are used to hold pointers to primary host names in the
+3.5/13 reader
+  Network numbers correspond to some non-terminal nodes at various depths
+3.5/14 reader
+  Network nodes are used to hold pointers to the primary host names of
+3.5/15 reader
+  Since a gateway is, by definition, on more than one network, it will
+3.5/16 reader
+  Gateways will also have host level pointers at their fully qualified
+3.5/18 reader
+  For example, the IN-ADDR.ARPA domain will contain information about the
+3.5/19 head
+  Assuming that ISI gateway has addresses 10.2.0.22 and 26.0.0.103, and a
+3.5/21 reader
+  Thus a program which wanted to locate gateways on net 10 would originate
+3.5/22 head
+  It would receive two RRs in response:
+3.5/24 reader
+  The program could then originate QTYPE=A, QCLASS=IN queries for MILNET-
+3.5/25 head
+  A resolver which wanted to find the host name corresponding to Internet
+3.5/27 head
+  Several cautions apply to the use of these services:
+3.5/28 reader
+  - Since the IN-ADDR.ARPA special domain and the normal domain for a
+3.5/29 reader
+  - Gateways will often have two names in separate domains, only one of
+3.5/30 out it asks something of authors, and nothing of who reads what they make
+  - Systems that use the domain database to initialize their routing tables
+3.5/31 reader
+  - The gateway data only reflects the existence of a gateway in a manner
+3.5/32 reader
+  It doesn't replace the dynamic availability information from GGP or EGP.
+4.1/2 head
+  The top level format of message is divided into 5 sections (some of which
+4.1/5 reader
+  The header includes fields that specify which of the remaining sections
+4.1/6 reader
+  The names of the sections after the header are derived from their use in
+4.1/8 reader
+  These fields are a query type (QTYPE), a query class (QCLASS), and a
+4.1.1/1 head
+  The header contains the following fields:
+4.1.1/9 head
+  The values are:
+4.1.1/14 reader
+  AA Authoritative Answer - this bit is valid in responses, and specifies
+4.1.1/15 reader
+  Note that the contents of the answer section may have multiple owner
+4.1.1/16 reader
+  The AA bit corresponds to the name which matches the query name, or the
+4.1.1/20 reader
+  Recursive query support is optional.
+4.1.1/25 head
+  The values have the following interpretation:
+4.1.1/32 reader
+  For example, a name server may not wish to provide the information to the
+4.1.1/33 reader
+  6-15 Reserved for future use.
+4.1.2/1 reader
+  The question section is used to carry the "question" in most queries,
+4.1.2/2 head
+  The section contains QDCOUNT (usually 1) entries, each of the following
+4.1.2/4 reader
+  where:
+4.1.2/11 reader
+  For example, the QCLASS field is IN for the Internet.
+4.1.3/2 head
+  where:
+4.1.3/11 reader
+  The format of this information varies according to the TYPE and CLASS of
+4.1.3/12 reader
+  For example, the if the TYPE is A and the CLASS is IN, the RDATA field is
+4.1.4/1 reader
+  In order to reduce the size of messages, the domain system utilizes a
+4.1.4/3 head
+  The pointer takes the form of a two octet sequence:
+4.1.4/7 reader
+  (The 10 and 01 combinations are reserved for future use.)
+4.1.4/9 reader
+  A zero offset specifies the first byte of the ID field, etc.
+4.1.4/10 head
+  The compression scheme allows a domain name in a message to be
+4.1.4/15 reader
+  If this were not the case, a name server or resolver would be required to
+4.1.4/16 reader
+  As yet, there are no such cases, but they may occur in future RDATA
+4.1.4/18 reader
+  Programs are free to avoid using pointers in messages they generate,
+4.1.4/20 reader
+  For example, a datagram might need to use the domain names F.ISI.ARPA,
+4.1.4/21 head
+  Ignoring the other fields of the message, these domain names might be
+4.2/1 reader
+  The DNS assumes that messages will be transmitted as datagrams or in a
+4.2/2 reader
+  While virtual circuits can be used for any DNS activity, datagrams are
+4.2/3 out what a server does is a choice
+  Zone refresh activities must use virtual circuits because of the need for
+4.2.1/4 reader
+  UDP is not acceptable for zone transfers, but is the recommended method
+4.2.1/7 reader
+  The optimal UDP retransmission policy will vary with performance of the
+4.2.1/10 reader
+  Too aggressive retransmission can easily slow responses for the community
+4.2.1/12 reader
+  More suggestions on server selection and retransmission policy can be
+4.2.2/4 head
+  Several connection management policies are recommended:
+4.2.2/5 out what a server does is a choice
+  - The server should not block other activities waiting for TCP data.
+4.2.2/6 out what a server does is a choice
+  - The server should support multiple connections.
+4.2.2/7 out what a server does is a choice
+  - The server should assume that the client will initiate connection
+4.2.2/8 out what a server does is a choice
+  - If the server needs to close a dormant connection to reclaim resources,
+4.2.2/9 out what a server does is a choice
+  In particular, the server should allow the SOA and AXFR request sequence
+4.2.2/10 out what a server does is a choice
+  Since the server would be unable to answer queries anyway, a unilateral
+7/1 reader
+  The top levels of the recommended resolver algorithm are discussed in
+7/2 reader
+  This section discusses implementation details assuming the database
+7.1/1 reader
+  The first step a resolver takes is to transform the client's request,
+7.1/3 reader
+  The reason for this is that the presence of data of one type in a cache
+7.1/4 reader
+  If QCLASS=* is used, then authoritative answers won't be available.
+7.1/5 reader
+  Since a resolver must be able to multiplex multiple requests if it is to
+7.1/6 head
+  This state block will typically contain:
+7.1/8 reader
+  The timestamp is used to decide whether RRs in the database can be used
+7.1/9 reader
+  This timestamp uses the absolute time format previously discussed for RR
+7.1/10 reader
+  Note that when an RRs TTL indicates a relative time, the RR must be
+7.1/13 reader
+  - Some sort of parameters to limit the amount of work which will be
+7.1/18 reader
+  This prevents circular references in the database from starting a chain
+7.1/19 reader
+  - The SLIST data structure discussed in [RFC-1034].
+7.1/20 reader
+  This structure keeps track of the state of a request if it must wait for
+7.2/1 reader
+  As described in [RFC-1034], the basic task of the resolver is to
+7.2/2 reader
+  The resolver will usually only have very strong hints about which servers
+7.2/3 reader
+  In addition to the information requested by the client, the resolver may
+7.2/4 reader
+  In any case, the model used in this memo assumes that the resolver is
+7.2/5 reader
+  Each request is represented by some state information, and the desired
+7.2/7 reader
+  The next action will usually be a transmission to some other server, but
+7.2/11 reader
+  The resolver then adds to SLIST all of the known addresses for the name
+7.2/13 reader
+  This will usually consist of some sort of weighted averages for the
+7.2/15 reader
+  Note also that this information is actually specific to a resolver
+7.2/18 reader
+  The information establishes a partial ranking of the available name
+7.2/21 head
+  Some fine points:
+7.2/22 reader
+  - The resolver may encounter a situation where no addresses are available
+7.2/23 reader
+  This situation typically occurs when the glue address RRs have a smaller
+7.3/1 reader
+  The first step in processing arriving response datagrams is to parse the
+7.3/11 head
+  This step has several fine points:
+7.3/12 reader
+  - Some name servers send their responses from different addresses than
+7.3/13 reader
+  That is, a resolver cannot rely that a response will come from the same
+7.3/14 reader
+  This name server bug is typically encountered in UNIX systems.
+7.4/1 reader
+  In general, we expect a resolver to cache all data which it receives in
+7.4/2 head
+  However, there are several types of data which should not be cached:
+7.4/8 reader
+  The reason is that the cache does not necessarily contain existing RRs or
+erratum_562 reader
+erratum_1813 reader
+erratum_3421 out what a server does is a choice
+erratum_5626 out what a server does is a choice
+erratum_6601 reader
+erratum_8101 reader

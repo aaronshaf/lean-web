@@ -1,0 +1,85 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+3/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+4/1 reader
+  When RTP and RTCP packets are multiplexed onto a single port, the RTCP
+4/3 reader
+  The first constraint precludes a direct conflict between RTP payload type
+4/4 head
+  The following conflicts between RTP and RTCP packet types are known:
+4/10 reader
+  New RTCP packet types may be registered in the future and will further
+4/11 out it says how standards are to be written
+  To allow this multiplexing, future RTCP packet type assignments SHOULD be
+4/12 out it says how standards are to be written
+  RTCP packet types in the ranges 1-191 and 224-254 SHOULD only be used
+4/16 reader
+  Note: Since Section 6.1 of [1] specifies that all RTCP packets MUST be
+4/17 reader
+  This is done to support [18], which allows the use of non-compound RTCP
+5/1 reader
+  The procedures for multiplexing RTP and RTCP on a single port depend on
+5/2 reader
+  For multicast sessions, the procedures also depend on whether Any Source
+5.1/1 reader
+  It is acceptable to multiplex RTP and RTCP packets on a single UDP port
+5.1/2 reader
+  The following sections describe how such multiplexed sessions can be
+5.1.1/1 reader
+  When the Session Description Protocol (SDP) [8] is used to negotiate RTP
+5.1.1/3 head
+  For example:
+5.1.1/5 reader
+  This offer denotes a unicast voice-over-IP session using the RTP/AVP
+5.1.1/6 reader
+  The answerer is requested to send both RTP and RTCP to port 49170 on IPv6
+5.1.1/11 reader
+  This will occur when talking to a peer that does not understand the
+5.1.1/12 reader
+  When SDP is used in a declarative manner, the presence of an "a=rtcp-
+5.1.2/1 reader
+  When using SIP with a forking proxy, it is possible that an INVITE
+5.1.2/2 reader
+  If RTP and RTCP multiplexing is offered in that INVITE, it is important
+5.1.2/3 reader
+  This will require the offerer to listen for RTCP on both the RTP port and
+5.1.3/1 reader
+  It is common to use the Interactive Connectivity Establishment (ICE) [19]
+5.1.3/2 reader
+  If RTP and RTCP are sent on separate ports, the RTP media stream
+5.1.3/3 reader
+  If RTP and RTCP are to be multiplexed on the same port some of these
+5.1.4/1 reader
+  Multiplexing RTP and RTCP packets onto a single port may negatively
+5.1.4/2 reader
+  Header compression exploits patterns of change in the RTP headers of
+5.1.4/3 reader
+  This can lead to significant bandwidth savings if flows have uniform
+5.1.4/4 reader
+  The presence of RTCP packets multiplexed with RTP data packets can
+5.1.4/5 reader
+  The extent of this disruption depends on the header compression algorithm
+5.1.4/6 out it says what others may consider
+  A well-designed classifier should be able to separate RTP and RTCP
+5.1.4/7 reader
+  A classifier that assigns compression contexts based only on the IP
+5.1.4/8 reader
+  It is expected that implementations of header compression will need to be
+5.1.4/9 reader
+  This effect of multiplexing RTP and RTCP on header compression may be
+5.1.4/10 out it says what others may consider
+  The implications of multiplexing RTP and RTCP should be carefully
+7/1 reader
+  The usage of multiplexing RTP and RTCP is not believed to introduce any
+7/2 reader
+  Known major issues are the integrity and authentication of the signalling
+7/3 reader
+  The security considerations in the RTP specification [1] and any
+7/5 reader
+  The sender generates SRTP and SRTCP packets in the usual manner, based on
+7/6 reader
+  At the receiver, the cryptographic context is derived from the
+7/7 reader
+  After the SRTP and SRTCP packets have been demultiplexed, cryptographic
+erratum_3380 reader

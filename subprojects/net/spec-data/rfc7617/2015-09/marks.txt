@@ -1,0 +1,134 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  The Basic authentication scheme is based on the model that the client
+2/3 reader
+  The server will service the request only if it can validate the user-id
+2/4 reader
+  The Basic authentication scheme utilizes the Authentication Framework as
+2/5 head
+  In challenges:
+2/10 reader
+  See also Section 4.1 of [RFC7235], which discusses the complexity of
+2/13 reader
+  The value is computed based on user-id and password as defined below.
+2/14 reader
+  Upon receipt of a request for a URI within the protection space that
+2/15 head
+  For instance:
+2/17 reader
+  where "WallyWorld" is the string assigned by the server to identify the
+2/18 reader
+  A proxy can respond with a similar challenge using the 407 (Proxy
+2/19 reader
+  To receive authorization, the client
+2/24 reader
+  The original definition of this authentication scheme failed to specify
+2/25 reader
+  In practice, most implementations chose either a locale-specific encoding
+2/26 reader
+  For backwards compatibility reasons, this specification continues to
+2/27 out it asks something of authors, and nothing of who reads what they make
+  The user-id and password MUST NOT contain any control characters (see
+2/29 reader
+  User-ids containing colons cannot be encoded in user-pass strings.
+2/30 reader
+  Note that many user agents produce user-pass strings without checking
+2/31 head
+  If the user agent wishes to send the user-id "Aladdin" and password "open
+2.1/2 reader
+  This information is purely advisory.
+2.1/5 out what a server does is a choice
+  For the user-id, recipients MUST support all characters defined in the
+2.1/6 out what a server does is a choice
+  For the password, recipients MUST support all characters defined in the
+2.1/7 reader
+  Other values are reserved for future use.
+2.1/8 reader
+  Note: The 'charset' is only defined on challenges, as Basic
+2.1/9 reader
+  Note: The name 'charset' has been chosen for consistency with Section
+2.1/10 reader
+  A better name would have been 'accept-charset', as it is not about the
+2.1/11 head
+  In the example below, the server prompts for authentication in the "foo"
+2.1/13 reader
+  Note that the parameter value can be either a token or a quoted string;
+2.1/14 reader
+  The user's name is "test", and the password is the string "123" followed
+2.1/15 head
+  Using the character encoding scheme UTF-8, the user-pass becomes:
+2.1/17 head
+  Encoding this octet sequence in Base64 ([RFC4648], Section 4) yields:
+2.1/19 head
+  Thus, the Authorization header field would be:
+2.1/21 head
+  Or, for proxy authentication:
+2.2/5 head
+  For example, given an authenticated request to:
+2.2/7 head
+  requests to the URIs below could use the known credentials:
+2.2/9 head
+  while the URIs
+2.2/11 reader
+  would be considered to be outside the authentication scope.
+2.2/12 reader
+  Note that a URI can be part of multiple authentication scopes (such as
+2.2/13 reader
+  This specification does not define which of these should be treated with
+3/1 reader
+  User-ids or passwords containing characters outside the US-ASCII
+3/2 reader
+  Servers can use the new 'charset' parameter (Section 2.1) to indicate a
+3/3 reader
+  The 'realm' parameter carries data that can be considered textual;
+3/4 reader
+  This is a known issue that would need to be addressed in a revision to
+4/1 reader
+  The Basic authentication scheme is not a secure method of user
+4/2 reader
+  HTTP does not prevent the addition of enhancements (such as schemes to
+4/3 reader
+  The most serious flaw of Basic authentication is that it results in the
+4/4 reader
+  Many other authentication schemes address this problem.
+4/5 out it asks something of authors, and nothing of who reads what they make
+  Because Basic authentication involves the cleartext transmission of
+4/6 reader
+  A common use of Basic authentication is for identification purposes --
+4/7 reader
+  If a server permits users to select their own passwords, then the threat
+4/8 reader
+  Furthermore, in the server's password database, many of the passwords may
+4/9 reader
+  The owner or administrator of such a system could therefore expose all
+4/10 reader
+  This raises both security and privacy concerns ([RFC6973]).
+4/11 reader
+  If the same user-id and password combination is in use to access other
+4/12 reader
+  Basic authentication is also vulnerable to spoofing by counterfeit
+4/13 reader
+  If a user can be led to believe that she is connecting to a host
+4/14 out what a server does is a choice
+  Server implementers ought to guard against this sort of counterfeiting;
+4/15 reader
+  Servers and proxies implementing Basic authentication need to store user
+4/16 out what a server does is a choice
+  These passwords ought to be stored in such a way that a leak of the
+4/17 reader
+  This is especially important when users are allowed to set their own
+4/18 out what a server does is a choice
+  While a full discussion of good password hashing techniques is beyond the
+4/19 out what a server does is a choice
+  For example, servers ought to avoid storing user passwords in plaintext
+4/20 reader
+  For more discussion about modern password hashing techniques, see the
+4/21 reader
+  The use of the UTF-8 character encoding scheme and of normalization
+B.1/1 reader
+  User agents not implementing 'charset' will continue to work as before,
+B.1/2 reader
+  User agents that already default to the UTF-8 encoding implement
+B.1/3 reader
+  Other user agents can keep their default behavior and switch to UTF-8

@@ -1,0 +1,573 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  All diagrams, examples, and notes in this specification are non-
+2/2 reader
+  Everything else in this specification is normative.
+2/3 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/4 reader
+  Requirements phrased in the imperative as part of algorithms (such as
+2/5 reader
+  Conformance requirements phrased as algorithms or specific steps MAY be
+2/6 reader
+  (In particular, the algorithms defined in this specification are intended
+2.1/1 reader
+  _ASCII_ shall mean the character-encoding scheme defined in
+2.1/2 reader
+  This document makes reference to UTF-8 values and uses UTF-8 notational
+2.1/3 reader
+  Key terms such as named algorithms or definitions are indicated like
+2.1/4 reader
+  Names of header fields or variables are indicated like |this|.
+2.1/5 reader
+  Variable values are indicated like /this/.
+2.1/6 reader
+  This document references the procedure to _Fail the WebSocket
+2.1/7 reader
+  This procedure is defined in Section 7.1.7.
+2.1/10 reader
+  The term "URI" is used in this document as defined in [RFC3986].
+2.1/12 reader
+  Note that this document uses both [RFC5234] and [RFC2616] variants of
+3/1 reader
+  This specification defines two URI schemes, using the ABNF syntax defined
+3/6 head
+  The "resource-name" (also known as /resource name/ in Section 4.1) can be
+4.1/1 reader
+  To _Establish a WebSocket Connection_, a client opens a connection and
+4.1/5 out it says what others may consider
+  Clients running in controlled environments, e.g., browsers on mobile
+4.1/6 reader
+  In such a situation, the client for the purposes of this specification is
+4.1/8 reader
+  The exact requirements of how the connection should be opened, what
+4.1/9 reader
+  In the following text, we will use terms from Section 3, such as "/host/"
+4.1/18 reader
+  For example, in a web browser context, the client needs to consider the
+4.1/19 reader
+  NOTE: This makes it harder for a script to perform a denial-of- service
+4.1/20 reader
+  A server can further reduce the load on itself when attacked by pausing
+4.1/21 reader
+  NOTE: There is no limit to the number of established WebSocket
+4.1/22 reader
+  Servers can refuse to accept connections from hosts/IP addresses with an
+4.1/25 reader
+  EXAMPLE: For example, if the client uses an HTTP proxy for all traffic,
+4.1/26 reader
+  CONNECT example.com:80 HTTP/1.1 Host: example.com
+4.1/27 head
+  If there was a password, the connection might look like:
+4.1/32 reader
+  NOTE: The WebSocket Protocol can be identified in proxy autoconfiguration
+4.1/41 reader
+  The handshake consists of an HTTP Upgrade request, along with a list of
+4.1/42 reader
+  The requirements for this handshake are as follows.
+4.1/65 reader
+  See [RFC6454] for the details of how this header field value is
+4.1/66 reader
+  As an example, if code downloaded from www.example.com attempts to
+4.1/70 reader
+  NOTE: Although draft versions of this document (-09, -10, -11, and -12)
+4.1/71 reader
+  These values were reserved in the IANA registry but were not and will not
+4.1/96 reader
+  (The parsing of this header field to determine which extensions are
+4.3/2 reader
+  Note that the following ABNF conventions are used in this section.
+4.3/3 reader
+  Some names of the rules correspond to names of the corresponding header
+4.3/4 reader
+  Such rules express values of the corresponding header fields, for
+4.3/5 reader
+  ABNF rules with the "-Client" suffix in the name are only used in
+4.3/6 reader
+  For example, the ABNF rule Sec-WebSocket-Protocol-Client describes syntax
+4.3/7 head
+  The following new header fields can be sent during the handshake from the
+4.3/10 head
+  The following new header fields can be sent during the handshake from the
+4.4/1 reader
+  This section provides some guidance on supporting multiple versions of
+4.4/2 reader
+  Using the WebSocket version advertisement capability (the
+4.4/3 reader
+  If the server supports the requested version and the handshake message is
+4.4/4 out what a server does is a choice
+  If the server doesn't support the requested version, it MUST respond with
+4.4/6 head
+  The following example demonstrates version negotiation described above:
+4.4/7 reader
+  GET /chat HTTP/1.1 Host: server.example.com Upgrade: websocket
+4.4/8 reader
+  Sec-WebSocket-Version: 25
+4.4/9 head
+  The response from the server might look as follows:
+4.4/10 reader
+  HTTP/1.1 400 Bad Request ... Sec-WebSocket-Version: 13, 8, 7
+4.4/11 head
+  Note that the last response from the server might also look like:
+4.4/12 reader
+  HTTP/1.1 400 Bad Request ...
+4.4/13 reader
+  Sec-WebSocket-Version: 13 Sec-WebSocket-Version: 8, 7
+4.4/14 head
+  The client now repeats the handshake that conforms to version 13:
+4.4/15 reader
+  GET /chat HTTP/1.1 Host: server.example.com Upgrade: websocket
+4.4/16 reader
+  Sec-WebSocket-Version: 13
+5.1/1 reader
+  In the WebSocket Protocol, data is transmitted using a sequence of
+5.1/3 reader
+  (Note that masking is done whether or not the WebSocket Protocol is
+5.1/4 out what a server does is a choice
+  The server MUST close the connection upon receiving a frame that is not
+5.1/5 out what a server does is a choice
+  In this case, a server MAY send a Close frame with a status code of 1002
+5.1/6 out what a server does is a choice
+  A server MUST NOT mask any frames that it sends to the client.
+5.1/9 reader
+  (These rules might be relaxed in a future specification.)
+5.1/10 reader
+  The base framing protocol defines a frame type with an opcode, a payload
+5.1/11 reader
+  Certain bits and opcodes are reserved for future expansion of the
+5.2/1 reader
+  This wire format for the data transfer part is described by the ABNF
+5.2/2 reader
+  (Note that, unlike in other sections of this document, the ABNF in this
+5.2/3 reader
+  The length of each group of bits is indicated in a comment.
+5.2/4 reader
+  When encoded on the wire, the most significant bit is the leftmost in the
+5.2/5 reader
+  A high-level overview of the framing is given in the following figure.
+5.2/6 reader
+  In a case of conflict between the figure below and the ABNF specified
+5.2/18 reader
+  The following values are defined.
+5.2/38 reader
+  The length of the "Extension data" may be zero, in which case the payload
+5.2/42 reader
+  See Section 5.3 for further information on client- to-server masking.
+5.2/47 out it says how standards are to be written
+  Any extension MUST specify the length of the "Extension data", or how
+5.2/52 reader
+  The base framing protocol is formally defined by the following ABNF
+5.2/53 reader
+  It is important to note that the representation of this data is binary,
+5.2/54 reader
+  As such, a field with a length of 1 bit that takes values %x0 / %x1 is
+5.2/55 reader
+  A field with a length of 4 bits with values between %x0-F again is
+5.2/56 reader
+  [RFC5234] does not specify a character encoding: "Rules resolve into a
+5.2/57 reader
+  In ABNF, a character is merely a non-negative integer.
+5.2/58 reader
+  In certain contexts, a specific mapping (encoding) of values into a
+5.2/59 reader
+  Here, the specified encoding is a binary encoding where each terminal
+5.3/2 reader
+  The masking key is contained completely within the frame, as defined in
+5.3/3 reader
+  It is used to mask the "Payload data" defined in the same section as
+5.3/7 reader
+  The unpredictability of the masking key is essential to prevent authors
+5.3/8 reader
+  RFC 4086 [RFC4086] discusses what entails a suitable source of entropy
+5.3/11 reader
+  The same algorithm applies regardless of the direction of the
+5.3/12 head
+  Octet i of the transformed data ("transformed-octet-i") is the XOR of
+5.4/1 reader
+  The primary purpose of fragmentation is to allow sending a message that
+5.4/2 reader
+  If messages couldn't be fragmented, then an endpoint would have to buffer
+5.4/3 reader
+  With fragmentation, a server or intermediary may choose a reasonable size
+5.4/4 reader
+  A secondary use-case for fragmentation is for multiplexing, where it is
+5.4/5 reader
+  (Note that the multiplexing extension is not described in this document.)
+5.4/6 reader
+  Unless specified otherwise by an extension, frames have no semantic
+5.4/7 reader
+  An intermediary might coalesce and/or split frames, if no extensions were
+5.4/9 head
+  The following rules apply to fragmentation:
+5.4/14 reader
+  In the absence of "Extension data", the following example demonstrates
+5.4/15 reader
+  EXAMPLE: For a text message sent as three fragments, the first fragment
+5.4/23 out what an intermediary does is outside of the browser
+  o As control frames cannot be fragmented, an intermediary MUST NOT
+5.4/24 out what an intermediary does is outside of the browser
+  o An intermediary MUST NOT change the fragmentation of a message if any
+5.4/25 out what an intermediary does is outside of the browser
+  o An intermediary MUST NOT change the fragmentation of any message in the
+5.4/26 out what an intermediary does is outside of the browser
+  Similarly, an intermediary that didn't see the WebSocket handshake (and
+5.4/29 reader
+  NOTE: If control frames could not be interjected, the latency of a ping,
+5.4/30 reader
+  Hence, the requirement of handling control frames in the middle of a
+5.4/31 reader
+  IMPLEMENTATION NOTE: In the absence of any extension, a receiver doesn't
+5.4/32 reader
+  For example, if a streaming API is used, a part of a frame can be
+5.4/33 reader
+  However, note that this assumption might not hold true for all future
+5.5/4 reader
+  Control frames are used to communicate state about the WebSocket.
+5.5/5 reader
+  Control frames can be interjected in the middle of a fragmented message.
+5.5.1/5 reader
+  This data is not necessarily human readable but may be useful for
+5.5.1/6 out it is about a user interface, which no program can see
+  As the data is not guaranteed to be human readable, clients MUST NOT show
+5.5.1/10 reader
+  (When sending a Close frame in response, the endpoint typically echos the
+5.5.1/13 reader
+  However, there is no guarantee that the endpoint that has already sent a
+5.5.2/5 reader
+  Pong frames are discussed in Section 5.5.3.
+5.5.2/7 reader
+  NOTE: A Ping frame may serve either as a keepalive or as a means to
+5.5.3/2 reader
+  Section 5.5.2 details requirements that apply to both Ping and Pong
+5.5.3/6 reader
+  This serves as a unidirectional heartbeat.
+5.6/4 reader
+  Data frames carry application-layer and/or extension-layer data.
+5.6/5 head
+  The opcode determines the interpretation of the data:
+5.8/1 reader
+  The protocol is designed to allow for extensions, which will add
+5.8/3 reader
+  This specification provides opcodes 0x3 through 0x7 and 0xB through 0xF,
+5.8/4 reader
+  The negotiation of extensions is discussed in further detail in Section
+5.8/5 reader
+  Below are some anticipated uses of extensions.
+5.8/6 reader
+  This list is neither complete nor prescriptive.
+5.8/7 reader
+  o "Extension data" may be placed in the "Payload data" before the
+5.8/8 reader
+  o Reserved bits can be allocated for per-frame needs.
+5.8/9 reader
+  o Reserved opcode values can be defined.
+5.8/10 reader
+  o Reserved bits can be allocated to the opcode field if more opcode
+5.8/11 reader
+  o A reserved bit or an "extension" opcode can be defined that allocates
+6.1/15 reader
+  If any extensions (Section 9) have been negotiated for the WebSocket
+6.2/1 reader
+  To receive WebSocket data, an endpoint listens on the underlying network
+6.2/10 out it says how standards are to be written
+  Extensions (Section 9) MAY change the semantics of how data is read,
+6.2/11 out it says how standards are to be written
+  Extensions, in addition to adding "Extension data" before the
+6.2/12 out what a server does is a choice
+  A server MUST remove masking for data frames received from a client as
+7.1.1/7 reader
+  As an example of how to obtain a clean closure in C using Berkeley
+7.1.5/1 reader
+  As defined in Sections 5.5.1 and 7.4, a Close control frame may contain a
+7.1.5/2 reader
+  A closing of the WebSocket connection may be initiated by either
+7.1.5/6 reader
+  NOTE: Two endpoints may not agree on the value of _The WebSocket
+7.1.5/7 reader
+  As an example, if the remote endpoint sent a Close frame but the local
+7.1.5/8 reader
+  Each endpoint will see the status code sent by the other end as _The
+7.1.5/9 reader
+  As such, it is possible that the two endpoints may not agree on the value
+7.1.6/2 reader
+  A closing of the WebSocket connection may be initiated by either
+7.1.6/5 reader
+  NOTE: Following the same logic as noted in Section 7.1.5, two endpoints
+7.1.7/1 reader
+  Certain algorithms and specifications require an endpoint to _Fail the
+7.1.7/3 out what a server does is a choice
+  Similarly, to do so, the server MUST _Close the WebSocket Connection_,
+7.2.1/1 reader
+  Certain algorithms, in particular during the opening handshake, require
+7.2.2/1 out what a server does is a choice
+  Certain algorithms require or recommend that the server _Abort the
+7.2.2/2 out what a server does is a choice
+  To do so, the server MUST simply _Close the WebSocket Connection_
+7.2.3/1 reader
+  Abnormal closures may be caused by any number of reasons.
+7.2.3/2 reader
+  Such closures could be the result of a transient error, in which case
+7.2.3/3 reader
+  Such closures may also be the result of a nontransient problem, in which
+7.2.3/4 reader
+  The end result of such a scenario could be that the service is unable to
+7.3/1 out what a server does is a choice
+  Servers MAY close the WebSocket connection whenever desired.
+7.4/2 reader
+  The interpretation of this reason by an endpoint, and the action an
+7.4/3 reader
+  This specification defines a set of pre-defined status codes and
+7.4/4 reader
+  The status code and any associated textual message are optional
+7.4.1/11 reader
+  Reserved.
+7.4.1/12 reader
+  The specific meaning might be defined in the future.
+7.4.1/15 reader
+  It is designated for use in applications expecting a status code to
+7.4.1/18 reader
+  It is designated for use in applications expecting a status code to
+7.4.1/23 reader
+  This is a generic status code that can be returned when there is no other
+7.4.1/28 out what a server does is a choice
+  The list of extensions that are needed SHOULD appear in the /reason/ part
+7.4.1/29 reader
+  Note that this status code is not used by the server, because it can fail
+7.4.1/34 reader
+  It is designated for use in applications expecting a status code to
+7.4.2/7 reader
+  These status codes are registered directly with IANA.
+7.4.2/8 reader
+  The interpretation of these codes is undefined by this protocol.
+7.4.2/11 reader
+  Such codes can be used by prior agreements between WebSocket
+7.4.2/12 reader
+  The interpretation of these codes is undefined by this protocol.
+9/2 out what a server does is a choice
+  A server MUST NOT respond with any extension not requested by the client.
+9.1/6 reader
+  Ergo, the following are equivalent:
+9.1/7 reader
+  Sec-WebSocket-Extensions: foo Sec-WebSocket-Extensions: bar; baz=2
+9.1/8 reader
+  is exactly equivalent to
+9.1/9 reader
+  Sec-WebSocket-Extensions: foo, bar; baz=2
+9.1/10 out it says how standards are to be written
+  Any extension-token used MUST be a registered token (see Section 11.4).
+9.1/11 out it says how standards are to be written
+  The parameters supplied with any given extension MUST be defined for that
+9.1/14 out it says how standards are to be written
+  Any interactions between multiple extensions MAY be defined in the
+9.1/18 reader
+  For example, if there are two extensions "foo" and "bar" and if the
+9.1/19 reader
+  Non-normative examples of acceptable extension header fields (note that
+9.1/20 reader
+  Sec-WebSocket-Extensions: deflate-stream Sec-WebSocket-Extensions: mux;
+9.1/21 out what a server does is a choice
+  A server accepts one or more extensions by including a
+9.1/22 reader
+  The interpretation of any extension parameters, and what constitutes a
+9.2/1 reader
+  Extensions provide a mechanism for implementations to opt-in to
+10/1 reader
+  This section describes some security considerations applicable to the
+10/2 reader
+  Specific security considerations are described in subsections of this
+10.2/1 out what a server does is a choice
+  Servers that are not intended to process input from any web page but only
+10.2/2 out what a server does is a choice
+  If the origin indicated is unacceptable to the server, then it SHOULD
+10.2/3 reader
+  The |Origin| header field protects from the attack cases when the
+10.2/4 reader
+  The client itself can contact the server and, via the mechanism of the
+10.2/5 reader
+  The intent is not to prevent non-browsers from establishing connections
+10.3/1 reader
+  In addition to endpoints being the target of attacks via WebSockets,
+10.3/2 reader
+  As this protocol was being developed, an experiment was conducted to
+10.3/3 reader
+  The general form of the attack was to establish a connection to a server
+10.3/4 reader
+  The remote server would respond with something that looked like a
+10.3/5 reader
+  The net effect of this attack would be that if a user could be convinced
+10.3/6 reader
+  To avoid such attacks on deployed intermediaries, it is not sufficient to
+10.3/7 reader
+  Thus, the defense adopted is to mask all data from the client to the
+10.3/9 reader
+  For example, each masking could be drawn from a cryptographically strong
+10.3/10 reader
+  If the same key is used or a decipherable pattern exists for how the next
+10.3/12 reader
+  Otherwise, an attacker could send a long frame where the initial data was
+10.3/13 reader
+  (This is essentially the same problem described in the previous paragraph
+10.3/16 reader
+  The threat model being protected against is one in which the client sends
+10.3/17 reader
+  As such, the channel that needs to be masked is the data from the client
+10.3/18 reader
+  The data from the server to the client can be made to look like a
+10.3/19 reader
+  As such, it was not deemed necessary to mask data in both directions (the
+10.3/20 reader
+  Despite the protection provided by masking, non-compliant HTTP proxies
+10.4/2 reader
+  (For example, a malicious endpoint can try to exhaust its peer's memory
+10.5/1 reader
+  This protocol doesn't prescribe any particular way that servers can
+10.5/2 reader
+  The WebSocket server can use any client authentication mechanism
+10.6/1 reader
+  Connection confidentiality and integrity is provided by running the
+10.6/3 reader
+  For connections using TLS, the amount of benefit provided by TLS depends
+10.6/4 reader
+  For example, some TLS cipher mechanisms don't provide connection
+10.6/6 reader
+  "Web Security Context: User Interface Guidelines"
+10.6/7 reader
+  [RFC5246] provides additional guidance in Appendix A.5 and Appendix D.3.
+10.7/4 reader
+  Use of a Close frame with an appropriate status code can help in
+10.7/5 out what a server does is a choice
+  If the invalid data is sent during the WebSocket handshake, the server
+10.7/6 reader
+  A common class of security problems arises when sending text data using
+10.7/7 reader
+  This protocol specifies that messages with a Text data type (as opposed
+10.7/8 reader
+  Although the length is still indicated and applications implementing this
+11.3.1/1 reader
+  This section describes a header field registered in the Permanent Message
+11.3.1/2 reader
+  Header field name Sec-WebSocket-Key
+11.3.1/3 reader
+  Applicable protocol http
+11.3.1/4 reader
+  Status standard
+11.3.1/5 reader
+  Author/Change controller IETF
+11.3.1/6 reader
+  Specification document(s) RFC 6455
+11.3.1/7 reader
+  Related information This header field is only used for WebSocket opening
+11.3.1/8 reader
+  The |Sec-WebSocket-Key| header field is used in the WebSocket opening
+11.3.1/9 reader
+  It is sent from the client to the server to provide part of the
+11.3.1/10 reader
+  This helps ensure that the server does not accept connections from
+11.3.2/1 reader
+  This section describes a header field for registration in the Permanent
+11.3.2/2 reader
+  Header field name Sec-WebSocket-Extensions
+11.3.2/3 reader
+  Applicable protocol http
+11.3.2/4 reader
+  Status standard
+11.3.2/5 reader
+  Author/Change controller IETF
+11.3.2/6 reader
+  Specification document(s) RFC 6455
+11.3.2/7 reader
+  Related information This header field is only used for WebSocket opening
+11.3.2/8 reader
+  The |Sec-WebSocket-Extensions| header field is used in the WebSocket
+11.3.2/9 reader
+  It is initially sent from the client to the server, and then subsequently
+11.3.3/1 reader
+  This section describes a header field registered in the Permanent Message
+11.3.3/2 reader
+  Header field name Sec-WebSocket-Accept
+11.3.3/3 reader
+  Applicable protocol http
+11.3.3/4 reader
+  Status standard
+11.3.3/5 reader
+  Author/Change controller IETF
+11.3.3/6 reader
+  Specification document(s) RFC 6455
+11.3.3/7 reader
+  Related information This header field is only used for the WebSocket
+11.3.3/8 reader
+  The |Sec-WebSocket-Accept| header field is used in the WebSocket opening
+11.3.3/9 reader
+  It is sent from the server to the client to confirm that the server is
+11.3.4/1 reader
+  This section describes a header field registered in the Permanent Message
+11.3.4/2 reader
+  Header field name Sec-WebSocket-Protocol
+11.3.4/3 reader
+  Applicable protocol http
+11.3.4/4 reader
+  Status standard
+11.3.4/5 reader
+  Author/Change controller IETF
+11.3.4/6 reader
+  Specification document(s) RFC 6455
+11.3.4/7 reader
+  Related information This header field is only used for the WebSocket
+11.3.4/8 reader
+  The |Sec-WebSocket-Protocol| header field is used in the WebSocket
+11.3.4/9 reader
+  It is sent from the client to the server and back from the server to the
+11.3.4/10 reader
+  This enables scripts to both select a subprotocol and be sure that the
+11.3.5/1 reader
+  This section describes a header field registered in the Permanent Message
+11.3.5/2 reader
+  Header field name Sec-WebSocket-Version
+11.3.5/3 reader
+  Applicable protocol http
+11.3.5/4 reader
+  Status standard
+11.3.5/5 reader
+  Author/Change controller IETF
+11.3.5/6 reader
+  Specification document(s) RFC 6455
+11.3.5/7 reader
+  Related information This header field is only used for the WebSocket
+11.3.5/8 reader
+  The |Sec-WebSocket-Version| header field is used in the WebSocket opening
+11.3.5/9 reader
+  It is sent from the client to the server to indicate the protocol version
+11.3.5/10 reader
+  This enables servers to correctly interpret the opening handshake and
+11.3.5/11 reader
+  The |Sec-WebSocket- Version| header field is also sent from the server to
+11.3.5/12 reader
+  In such a case, the header field includes the protocol version(s)
+11.3.5/13 reader
+  Note that there is no expectation that higher version numbers are
+12/1 reader
+  The WebSocket Protocol is intended to be used by another specification to
+12/2 head
+  Such a specification first needs to _Establish a WebSocket Connection_,
+12/3 reader
+  o The destination, consisting of a /host/ and a /port/.
+12/4 reader
+  o A /resource name/, which allows for multiple services to be identified
+12/5 reader
+  o A /secure/ flag, which is true if the connection is to be encrypted and
+12/6 reader
+  o An ASCII serialization of an origin [RFC6454] that is being made
+12/7 reader
+  o Optionally, a string identifying a protocol that is to be layered over
+12/8 reader
+  The /host/, /port/, /resource name/, and /secure/ flag are usually
+12/10 reader
+  If at any time the connection is to be closed, then the specification
+12/11 reader
+  Section 7.1.4 defines when _The WebSocket Connection is Closed_.
+12/12 reader
+  While a connection is open, the specification will need to handle the
+12/13 reader
+  To send some data /data/ to an open connection, the specification needs
+erratum_3432 reader

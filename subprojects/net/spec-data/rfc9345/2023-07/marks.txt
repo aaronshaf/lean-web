@@ -1,0 +1,128 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  A delegated credential (DC) is a digitally signed data structure with two
+3/2 reader
+  The signature on the delegated credential indicates a delegation from the
+3/3 reader
+  The private key used to sign a credential corresponds to the public key
+3/4 head
+  Figure 1 shows the intended deployment architecture.
+3/5 reader
+  Client Front-End Back-End | |<--DC distribution->| |----ClientHello--->|
+3/6 reader
+  Legend: Client: (D)TLS client Front-End: (D)TLS server (could be a
+3/7 head
+  Figure 1: Delegated Credentials Deployment Architecture
+3/8 head
+  A (D)TLS handshake that uses delegated credentials differs from a
+3/9 reader
+  * The initiating peer provides an extension in its ClientHello or
+3/10 reader
+  * The peer sending the Certificate message provides both the certificate
+3/13 reader
+  As detailed in Section 4, the delegated credential is cryptographically
+3/15 reader
+  Delegated credentials allow a peer to terminate (D)TLS connections on
+3/16 reader
+  If a credential is stolen, there is no mechanism for revoking it without
+3/17 reader
+  To limit exposure in case of the compromise of a delegated credential's
+3/19 out what a server does is a choice
+  Peers MUST NOT issue credentials with a validity period longer than the
+3/20 reader
+  This mechanism is described in detail in Section 4.1.
+3/21 reader
+  It was noted in [XPROT] that certificates in use by servers that support
+3/22 reader
+  In order to reduce the risk of cross- protocol attacks on certificates
+3/23 reader
+  (See Section 4.2.)
+4/1 reader
+  While X.509 forbids end-entity certificates from being used as issuers
+4/2 reader
+  (All certificates compatible with TLS 1.3 are required to contain the
+4/3 reader
+  This document defines a new signed object format that encodes only the
+4/4 head
+  The Credential has the following structure:
+4/13 head
+  The DelegatedCredential has the following structure:
+4/15 reader
+  cred: The Credential structure as previously defined.
+4/19 head
+  The signature of the DelegatedCredential is computed over the
+4/31 reader
+  The signature effectively binds the credential to the parameters of the
+4/32 reader
+  In particular, it ensures that credentials are only used with the
+4/33 reader
+  The code changes required in order to create and verify delegated
+4/34 reader
+  This has the advantage of avoiding changes to the often-delicate
+4.1/1 reader
+  This document defines the following (D)TLS extension code point.
+4.1.1/2 head
+  The body of the extension consists of a SignatureSchemeList (defined in
+4.1.1/5 out what a server does is a choice
+  If the extension is present, the server MAY send a delegated credential;
+4.1.1/6 out what a server does is a choice
+  When a (D)TLS version negotiated is less than 1.3, the server MUST ignore
+4.1.1/7 reader
+  An example of when a server could choose not to send a delegated
+4.1.2/1 out what a server does is a choice
+  A server that supports this specification SHALL send a
+4.1.2/2 out what a server does is a choice
+  The body of the extension consists of a SignatureSchemeList.
+4.1.2/5 Net.Tls12.CertificateRequest.codec
+  When a (D)TLS version negotiated is less than 1.3, the client MUST ignore
+4.1.2/7 out what a server does is a choice
+  If the client sends multiple delegated credentials extensions in a single
+4.1.3/2 head
+  It then performs the following checks with expiry time set to the
+4.1.3/6 reader
+  (The start time of the credential is implicitly validated as part of
+4.2/1 reader
+  This document defines a new X.509 extension, DelegationUsage, to be used
+4.2/2 head
+  What follows is the ASN.1 [X.680] for the DelegationUsage certificate
+4.2/6 out it asks something of authors, and nothing of who reads what they make
+  The extension MUST be marked non-critical.
+4.2/7 reader
+  (See Section 4.2 of [RFC5280].)
+4.2/11 reader
+  A new extension was chosen instead of adding a new Extended Key Usage
+5/1 reader
+  The operational considerations documented in this section should be taken
+5.1/1 reader
+  One of the risks of deploying a short-lived credential system based on
+5.1/2 reader
+  If a client's clock is sufficiently ahead of or behind the server's
+5.1/3 reader
+  Clock skew also affects the validity of the original certificates.
+5.1/4 out what a server does is a choice
+  The lifetime of the delegated credential should be set taking clock skew
+5.1/5 reader
+  Clock skew may affect a delegated credential at the beginning and end of
+7/1 reader
+  The security considerations documented in this section should be taken
+7.1/1 reader
+  Delegated credentials limit the exposure of the private key used in a
+7.1/2 reader
+  An attacker who compromises the private key of a delegated credential
+7.1/3 reader
+  Thus, delegated credentials should not be used to send a delegation to an
+7.1/4 reader
+  Rather, they are meant to be used between parties that have some trust
+7.1/5 out what a server does is a choice
+  The secrecy of the delegated credential's private key is thus important,
+7.4/2 reader
+  Failing to do so may result in resuming connections for which the
+A/1 reader
+  The following ASN.1 module provides the complete definition of the
+A/2 head
+  The ASN.1 module makes imports from [RFC5912].
+B/1 head
+  The following is an example of a delegation certificate that satisfies

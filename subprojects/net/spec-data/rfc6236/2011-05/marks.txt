@@ -1,0 +1,248 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  This section defines the SDP image attribute 'imageattr', which can be
+3/2 reader
+  In this document, we define the following image attribute parameters:
+3/3 reader
+  The attribute is extensible and guidelines for defining additional
+3.1/1 reader
+  In this section, the syntax of the 'imageattr' attribute is described.
+3.1/3 reader
+  The section is split up in two parts: the first gives an overall view of
+3.1.1/1 head
+  The syntax for the image attribute is in ABNF [RFC5234]:
+3.1.1/8 reader
+  o The attribute typically contains a "send" and a "recv" keyword.
+3.1.1.1/1 reader
+  The following rules apply for the parameters.
+3.1.1.1/4 reader
+  Several image attributes can be defined, for instance for different video
+3.1.1.1/5 reader
+  This however requires that the payload type numbers differ.
+3.1.1.1/6 reader
+  Note that the attribute is associated to the codec(s), for instance an
+3.1.1.1/7 reader
+  See Section 3.2.2 for a discussion and recommendation how this is solved.
+3.1.1.1/10 reader
+  sar: The sar (storage aspect ratio) parameter specifies the sample aspect
+3.1.1.1/15 reader
+  The interpretation of sar differs between the send and the receive
+3.1.1.1/18 reader
+  See Section 3.2.5 for a more detailed discussion.
+3.1.1.1/19 reader
+  The sar parameter will likely not solve all the issues that are related
+3.1.1.1/21 reader
+  The reason for this is that if the response includes a sar parameter it
+3.1.1.1/22 reader
+  For this reason, it is safer to remove an unacceptable sar parameter
+3.1.1.1/27 reader
+  If sar and the sample aspect ratio that the receiver actually uses in the
+3.1.1.1/29 reader
+  See Section 4.2.4 for an example of this.
+3.1.1.2/1 reader
+  In accordance with [RFC3264], offer/answer exchange of the image
+3.1.1.2/2 head
+  o Offerer sending the offer:
+3.1.1.2/5 reader
+  An example of this looks like:
+3.1.1.2/6 reader
+  a=imageattr:97 send * recv *
+3.1.1.2/7 reader
+  This gives the answerer the possibility of expressing its preferences.
+3.1.1.2/8 reader
+  The use of wild cards introduces a risk that the message size can
+3.1.1.2/10 head
+  o Answerer receiving the offer and sending the answer:
+3.1.1.2/14 reader
+  The implementor of this feature should however be aware that this may
+3.1.1.2/17 head
+  o Offerer receiving the answer:
+3.1.1.2/21 reader
+  This will avoid the risk of infinite negotiations.
+3.2.1/2 head
+  The reasons for this are:
+3.2.1/3 reader
+  o The offerer of the initial SDP is not likely to understand the image
+3.2.1/4 reader
+  o Inclusion of the image attribute in the answer may come in conflict
+3.2.2/1 reader
+  In some cases, the answer may specify a different media payload type
+3.2.2/2 reader
+  As an example, the offer SDP may have the m-line
+3.2.2/3 reader
+  m=video 49154 RTP/AVP 99
+3.2.2/4 reader
+  while the answer SDP may have the m-line
+3.2.2/5 reader
+  m=video 49154 RTP/AVP 100
+3.2.2/6 reader
+  If the image attribute in the offer specifies payload type number 99,
+3.2.2/7 reader
+  There are a few ways to solve this.
+3.2.2/9 reader
+  Use a wild card "*" as the payload type number in the image attribute in
+3.2.2/10 reader
+  The answer SDP also uses the wild card.
+3.2.2/11 reader
+  The drawback with this approach is that this attribute then applies to
+3.2.2/13 reader
+  Specify a wild card "*" as the payload type number in the image attribute
+3.2.2/14 reader
+  The offer SDP may contain a defined payload type number in the image
+3.2.2/15 reader
+  The drawback here is similar to what is listed above.
+3.2.2/17 reader
+  The image attribute is split in two parts in the SDP answer.
+3.2.2/18 reader
+  For example the offer SDP (only the parts of interest in this discussion)
+3.2.2/19 reader
+  m=video 49154 RTP/AVP 99 a=imageattr:99 send ... recv ...
+3.2.2/20 head
+  The answer SDP looks like:
+3.2.2/22 reader
+  This alternative does not pose any drawbacks.
+3.2.2/23 reader
+  Moreover, it allows specification of different image attributes if more
+3.2.3/1 reader
+  While the image attribute supports asymmetry, there are some limitations.
+3.2.3/2 reader
+  One important limitation is that the codec being used can only support up
+3.2.3/3 reader
+  As an example, H.264 [H.264] with profile level 1.2 does not support
+3.2.3/4 reader
+  The offer/answer rules imply that the same profile level must be used in
+3.2.3/5 reader
+  This means that in an asymmetric scenario where Alice wants an image size
+3.2.3/6 reader
+  Currently, the only solution to this problem is to specify two
+3.2.3/7 reader
+  Note however that the asymmetry issue for the H.264 codec is solved by
+3.2.4/1 reader
+  If the directional attributes a=sendonly or a=recvonly are given for a
+3.2.4/2 reader
+  Therefore, one of the directions in the attribute may be omitted.
+3.2.4/3 reader
+  However, it may be good to do the image attribute negotiation in both
+3.2.5/1 reader
+  The relationship between the sar parameter and the x and y pixel
+3.2.5/2 head
+  Consider the offer from Alice to Bob (we set the recv direction aside for
+3.2.5/3 reader
+  a=imageattr:97 send [x=720,y=576,sar=1.1]
+3.2.5/4 reader
+  If the receiver display has square pixels, the 720x576 image would need
+3.2.5/5 reader
+  This in practice means that rescaling would need to be performed on the
+3.2.5/6 head
+  To avoid this problem Alice may specify a range of values for the sar
+3.2.5/7 reader
+  a=imageattr:97 send [x=720,y=576,sar=[0.91,1.0,1.09,1.45]]
+3.2.5/8 reader
+  Meaning that Alice can encode with any of the mentioned sample aspect
+3.2.6/1 reader
+  The image attribute can be used within the SDP Capability Negotiation
+3.2.6/2 reader
+  An example is
+3.2.6/3 reader
+  a=acap:1 imageattr:97 send [x=720,y=576,sar=[0.91,1.0,1.09,1.45]]
+3.2.6/4 reader
+  For use with SDP Media Capability Negotiation extension [SDPMedCapNeg],
+3.2.6/5 reader
+  ... a=mcap:1 video H264/90000 a=acap:1 imageattr:%1% send
+3.2.6/6 reader
+  where %1% maps to media capability number 1.
+3.2.6/7 reader
+  It is also possible to use the a=mscap attribute like in the example
+3.2.6/8 reader
+  ... a=mcap:1 video H264/90000 a=mscap:1 imageattr send
+3.2.7/2 reader
+  The following subsections describe the most well known codecs and how
+3.2.7/3 reader
+  Section 3.2.7.4 outlines a few possible solutions, but this document does
+3.2.7.1/1 reader
+  The payload format for H.263 [H.263] is described in [RFC4629].
+3.2.7.1/2 reader
+  H.263 defines (on the fmtp line) a list of image sizes and their maximum
+3.2.7.1/3 reader
+  The answerer is not allowed to modify this list and must reject a payload
+3.2.7.1/4 reader
+  The CUSTOM profile may be used for image size negotiation but support for
+3.2.7.2/1 reader
+  The payload format for H.264 [H.264] is described in [RFC6184].
+3.2.7.2/2 reader
+  H.264 defines information related to image size in the fmtp line by means
+3.2.7.2/3 reader
+  According to the specification, several sprop-parameter-sets may be
+3.2.7.2/4 reader
+  The sprop-parameter-sets describe the image size (+ more) that the
+3.2.7.2/5 reader
+  This means that sprop-parameter-sets does not represent any negotiation
+3.2.7.2/6 reader
+  This configuration may be changed later inband if for instance image
+3.2.7.3/1 reader
+  The payload format for MPEG-4 [MPEG-4] is described in [RFC3016].
+3.2.7.3/2 reader
+  MPEG-4 defines a config parameter on the fmtp line, which is a
+3.2.7.3/3 reader
+  This configuration does not represent any negotiation and the answer is
+3.2.7.3/4 reader
+  It is not possible to change the configuration using inband signaling.
+3.2.7.4/2 head
+  There are a number of possible solutions, listed below without any
+3.2.7.4/3 reader
+  o Ignore payload format parameters: This may not work well in the
+3.2.7.4/4 reader
+  Moreover, this is not a good option for MPEG-4.
+3.2.7.4/5 reader
+  o Second session-wide offer/answer round: In the second offer/ answer,
+3.2.7.4/6 reader
+  The drawback with this is that setup of the entire session (including
+3.2.7.4/7 reader
+  Also, the conflict between the 'imageattr' negotiation and the parameters
+3.2.7.4/8 reader
+  o Second session-wide offer/answer round only for video: This is similar
+3.2.7.4/9 reader
+  This has the effect that video will blend in some time after the audio is
+3.2.7.4/10 reader
+  This alternative is likely the most clean-cut and failsafe.
+3.2.7.4/11 reader
+  The drawback is, as the port number in the first offer is always zero,
+3.2.7.4/12 reader
+  Note that according to [RFC3264], a port number of zero means that the
+3.2.7.4/13 reader
+  The safest way to solve this problem is to use preconditions; this is
+3.2.8/1 reader
+  A very likely scenario is that a user switches to another phone during a
+3.2.8/2 reader
+  In both cases, it is very likely that a renegotiation is initiated using
+3.2.9/1 reader
+  As the image attribute is a media-level attribute, its use with layered
+3.2.9/2 reader
+  If the layers are transported in different RTP streams, the layers are
+3.2.9/3 reader
+  As it is not possible to specify only one image attribute for several
+3.2.10/1 reader
+  The image attribute allows for the addition of parameters in the future.
+3.2.10/3 out it says how standards are to be written
+  Addition of future parameters that are not understood by the receiving
+4/1 head
+  This section gives some more information on how to use the attribute by
+4.2/1 head
+  This section gives a few detailed examples.
+4.2/2 head
+  It is assumed where needed that Alice initiates a session with Bob.
+6/1 reader
+  The image attribute and especially the parameters that denote the image
+6/2 reader
+  This may happen either as a consequence of a mistake by the sender of the
+6/3 reader
+  This issue is similar to the case where the a=fmtp line(s) may take on
+6/5 reader
+  Failure to do a sanity check on the parameters may result in memory or
+6/6 reader
+  In principle, for some SDPs containing the image attribute and for some
+6/7 out it says what others may consider
+  Implementers ought to consider whether there are any potential DoS

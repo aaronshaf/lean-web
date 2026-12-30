@@ -1,0 +1,80 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  This document defines what it takes to obtain, maintain, and lose consent
+2/2 reader
+  Sections 4.4 and 5.3 of [WebRTC-SA] further explain the value of
+2/3 reader
+  Other applications that have similar security requirements to verify peer
+2/4 reader
+  The mechanism of how applications are made aware of consent expiration is
+3/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/2 reader
+  Consent: The mechanism of obtaining permission from the remote endpoint
+3/3 reader
+  Consent is obtained using ICE.
+3/4 reader
+  Note that this is an application- level consent; no human intervention is
+3/5 reader
+  Consent Freshness: Maintaining and renewing consent over time.
+3/6 reader
+  Transport Address: The remote peer's IP address and UDP or TCP port
+5/1 reader
+  Initial consent to send traffic is obtained using ICE [RFC5245].
+5/3 reader
+  This document establishes a 30-second expiry time on consent.
+5/4 reader
+  30 seconds was chosen to balance the need to minimize the time taken to
+5/5 reader
+  ICE does not identify when consent to send traffic ends.
+5/6 reader
+  This document describes two ways in which consent to send ends:
+5.1/4 reader
+  Connectivity checks that are paced as described in Section 16 of
+5.1/5 reader
+  That is, no application data (e.g., RTP or Datagram Transport Layer
+5.1/8 reader
+  Note: Although TCP has its own consent mechanism (TCP acknowledgements),
+5.1/11 reader
+  STUN consent responses received after consent expiry do not re-establish
+5.1/12 reader
+  To prevent expiry of consent, a STUN binding request can be sent
+5.1/19 reader
+  A sender therefore cannot assume that it will receive a response for
+5.1/21 reader
+  The RTT value can be updated as described in [RFC5389].
+5.1/25 reader
+  While TCP affords some protection from off-path attackers ([RFC5961],
+5.1/27 reader
+  In this way, an off-path attacker spoofing TCP segments cannot cause a
+5.1/28 reader
+  An endpoint does not need to maintain consent if it does not send
+5.1/30 reader
+  In the absence of any packets, any bindings in middleboxes for the flow
+5.1/31 reader
+  Furthermore, having one peer unable to send is detrimental to many
+5.1/32 reader
+  Absent better information about the network, if an endpoint needs to
+5.1/34 reader
+  That means that a new session, or an ICE restart, is needed to obtain
+5.2/1 reader
+  In some cases, it is useful to signal that consent is terminated rather
+5.2/3 reader
+  Note however that consent revocation messages can be lost on the network,
+6/2 reader
+  Note: It is possible that different Diffserv Codepoints are used by
+6/3 reader
+  Such a case is outside the scope of this document.
+7/1 reader
+  The DTLS applicability is identical to what is described in Section 4.2
+8/1 reader
+  This document describes a security mechanism, details of which are
+8/3 reader
+  2**96-1, and be cryptographically strong.
+8/4 reader
+  This is good enough security against an off-path attacker replaying old
+8/5 reader
+  Consent Verification to avoid attacks using a browser as an attack
+8/6 reader
+  The security considerations discussed in [RFC5245] should also be taken

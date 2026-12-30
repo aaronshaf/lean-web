@@ -1,0 +1,192 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  This specification defines a new concept in HTTP, the "Alternative
+2/2 reader
+  When an origin [RFC6454] has resources that are accessible through a
+2/3 reader
+  An alternative service can be used to interact with the resources on an
+2/4 reader
+  Alternative services are considered authoritative for an origin's
+2/5 reader
+  For example, an origin:
+2/6 reader
+  ("http", "www.example.com", "80")
+2/7 head
+  might declare that its resources are also accessible at the alternative
+2/8 reader
+  ("h2", "new.example.com", "81")
+2/9 reader
+  By their nature, alternative services are explicitly at the granularity
+2/11 reader
+  The alternative service is essentially alternative routing information
+2/13 reader
+  Furthermore, it is important to note that the first member of an
+2/17 out it is about a user interface, which no program can see
+  The changes MAY, however, be made visible in debugging tools, consoles,
+2/18 head
+  Formally, an alternative service is identified by the combination of:
+2/26 reader
+  There are many ways that a client could discover the alternative
+2/27 reader
+  This document describes two such mechanisms: the "Alt-Svc" HTTP header
+2/28 reader
+  The remainder of this section describes requirements that are common to
+2.1/2 reader
+  This mitigates the attack described in Section 9.2.
+2.1/5 reader
+  For example, if the origin's host is "www.example.com" and an alternative
+2.2/1 reader
+  Mechanisms for discovering alternative services also associate a
+2.2/2 reader
+  Clients can choose to use an alternative service instead of the origin at
+2.2/3 reader
+  Clients with existing connections to an alternative service do not need
+2.2/5 reader
+  When alternative services are used to send a client to the most optimal
+2.3/2 reader
+  This supports the conservation of IP addresses on the alternative service
+2.4/2 reader
+  However, it is advantageous for clients to behave in a predictable way
+2.4/6 reader
+  For example, an origin might advertise multiple alternative services to
+2.4/9 reader
+  The client does not need to block requests on any existing connection; it
+2.4/10 reader
+  However, if the security properties of the existing connection are weak
+2.4/12 reader
+  Note, however, that this could be the basis of a downgrade attack, thus
+3/1 reader
+  An HTTP(S) origin server can advertise the availability of alternative
+3/5 reader
+  ALPN protocol names are octet sequences with no additional constraints on
+3/6 out it asks something of authors, and nothing of who reads what they make
+  Octets not allowed in tokens ([RFC7230], Section 3.2.6) MUST be
+3/7 out it asks something of authors, and nothing of who reads what they make
+  Consequently, the octet representing the percent character "%" (hex 25)
+3/8 head
+  In order to have precisely one way to represent any ALPN protocol name,
+3/10 out it asks something of authors, and nothing of who reads what they make
+  Octets in the ALPN protocol name MUST NOT be percent-encoded if they are
+3/12 out it asks something of authors, and nothing of who reads what they make
+  When using percent-encoding, uppercase hex digits MUST be used.
+3/13 reader
+  With these constraints, recipients can apply simple string comparison to
+3/17 reader
+  An example involving a change of host:
+3/20 reader
+  Note that the "quoted-string" syntax needs to be used because ":" is not
+3/21 head
+  Examples for protocol name escaping:
+3/23 out what a server does is a choice
+  Alt-Svc MAY occur in any HTTP response message, regardless of the status
+3/24 reader
+  Note that recipients of Alt-Svc can ignore the header field (and are
+3/25 reader
+  The Alt-Svc field value can have multiple values:
+3/28 reader
+  The value(s) advertised by Alt-Svc can be used by clients to open a new
+3/30 out what a server does is a choice
+  When using HTTP/2 ([RFC7540]), servers SHOULD instead send an ALTSVC
+3/31 reader
+  A single ALTSVC frame can be sent for a connection; a new frame is not
+3/32 reader
+  Note that, despite this recommendation, Alt-Svc header fields remain
+3/34 reader
+  This specification defines two parameters: "ma" and "persist", defined in
+3/37 reader
+  New parameters can be defined in extension specifications (see Section
+3.1/7 reader
+  See Section 4.2.3 of [RFC7234] for details on determining the response
+3.1/8 reader
+  For example, a response:
+3.1/12 reader
+  Note that the freshness lifetime for HTTP caching (here, 600 seconds)
+3.1/15 reader
+  Alternative services that are intended to be longer lived (such as those
+3.1/20 reader
+  This specification only defines a single value for "persist".
+3.1/22 reader
+  See Section 2.2 for general requirements on caching alternative services.
+4/1 reader
+  The ALTSVC HTTP/2 frame ([RFC7540], Section 4) advertises the
+4/2 reader
+  The ALTSVC frame is a non-critical extension to HTTP/2.
+4/3 reader
+  Endpoints that do not support this frame will ignore it (as per the
+4/10 head
+  The ALTSVC frame contains the following fields:
+4/14 reader
+  The ALTSVC frame does not define any flags.
+4/15 reader
+  The ALTSVC frame is intended for receipt by clients.
+4/16 out what a server does is a choice
+  A device acting as a server MUST ignore it.
+4/19 reader
+  The ALTSVC frame is processed hop-by-hop.
+4/20 out what an intermediary does is outside of the browser
+  An intermediary MUST NOT forward ALTSVC frames, though it can use the
+4/23 reader
+  Note that it would be unwise to mix the use of Alt-Svc header fields with
+5/3 reader
+  Alt-Used is intended to allow alternative services to detect loops,
+6/1 reader
+  The 421 (Misdirected Request) status code is defined in Section 9.1.2 of
+6/2 reader
+  This can be used to indicate that an alternative service is not
+8/1 out it asks something of authors, and nothing of who reads what they make
+  An internationalized domain name that appears in either the header field
+9.1/1 reader
+  Using an alternative service implies accessing an origin's resources on
+9.1/2 reader
+  Therefore, an attacker that can inject alternative services and listen at
+9.1/3 reader
+  On certain servers, it is normal for users to be able to control some
+9.1/4 reader
+  For example, an attacker that can add HTTP response header fields to some
+9.1/5 reader
+  This risk is mitigated by the requirements in Section 2.1.
+9.1/6 reader
+  On servers, this risk can also be reduced by restricting the ability to
+9.2/1 reader
+  When the host is changed due to the use of an alternative service, this
+9.2/2 reader
+  For example, if an attacker can convince a user agent to send all traffic
+9.2/3 reader
+  This can be done locally (see mitigations in Section 9.1) or remotely
+9.2/4 reader
+  This is the reason for the requirement in Section 2.1 that clients have
+9.2/5 reader
+  Note that this assurance is only as strong as the method used to
+9.2/6 reader
+  In particular, when TLS authentication is used to do so, there are
+9.2/7 reader
+  Alternative services could be used to persist such an attack.
+9.2/8 reader
+  For example, an intermediary could man-in-the-middle TLS-protected
+9.2/10 reader
+  Implementations might also choose to add other requirements around which
+9.3/1 reader
+  When the ALPN protocol is changed due to the use of an alternative
+9.3/2 reader
+  For example, if an "https://" URI has a protocol advertised that does not
+9.3/3 reader
+  Therefore, clients cannot use alternative services blindly, but instead
+9.4/1 reader
+  Choosing an alternative service implies connecting to a new, server-
+9.4/2 reader
+  By using unique names, servers could conceivably track client requests.
+9.4/3 reader
+  Such tracking could follow users across multiple networks, when the
+9.4/4 reader
+  Clients that wish to prevent requests from being correlated can decide
+9.5/1 reader
+  Some server-side HTTP applications make assumptions about security based
+9.5/2 reader
+  This affects not only the security properties of the connection itself,
+9.5/3 reader
+  Since one of the uses of Alternative Services is to allow a connection to
+9.5/4 reader
+  This risk can be mitigated in servers by using the URI scheme explicitly
+9.5/5 reader
+  When the protocol does not explicitly carry the scheme (as is usually the

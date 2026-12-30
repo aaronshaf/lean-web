@@ -1,0 +1,102 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+4/2 reader
+  By their nature, clients have control over whether a given request is
+4/5 reader
+  This could entail using a different negotiated protocol [ALPN] than the
+4/7 reader
+  Automatic retry creates the potential for a replay attack.
+4/8 reader
+  An attacker intercepts a connection that uses early data and copies the
+4/9 reader
+  The second server instance accepts and processes the early data, even
+4/10 reader
+  The attacker then allows the original connection to complete.
+4/11 reader
+  Even if the early data is detected as a duplicate and rejected, the first
+4/12 reader
+  If the client then retries requests that were sent in early data, the
+4/13 reader
+  Replays are also possible if there are multiple server instances that
+4/15 out what an intermediary does is outside of the browser
+  An intermediary MUST NOT use early data when forwarding a request unless
+4/16 reader
+  Absent better information, that means that an intermediary can only use
+5/1 reader
+  Because HTTP requests can span multiple "hops", it is necessary to
+5/2 reader
+  Likewise, it is necessary to have some means of explicitly triggering a
+5/3 reader
+  Finally, it is necessary to know whether the client will actually perform
+5/4 head
+  To meet these needs, two signaling mechanisms are defined:
+5/5 reader
+  o The Early-Data header field is included in requests that might have
+5/6 reader
+  o The 425 (Too Early) status code is defined for a server to indicate
+5/7 reader
+  They are designed to enable better coordination of the use of early data
+5/8 reader
+  Gateways typically don't have specific information about whether a given
+5/9 reader
+  In many cases, only the origin server has the necessary information to
+5/10 reader
+  These extensions allow coordination between a gateway and its origin
+5.1/1 reader
+  The Early-Data request header field indicates that the request has been
+5.1/2 reader
+  It has just one valid value: "1".
+5.1/3 head
+  Its syntax is defined by the following ABNF [ABNF]:
+5.1/5 reader
+  For example:
+5.1/6 reader
+  GET /resource HTTP/1.0 Host: example.com Early-Data: 1
+5.1/7 out what an intermediary does is outside of the browser
+  An intermediary that forwards a request prior to the completion of the
+5.1/8 out what an intermediary does is outside of the browser
+  An intermediary MUST use the Early-Data header field if the request might
+5.1/9 out what an intermediary does is outside of the browser
+  An intermediary MUST NOT remove this header field if it is present in a
+5.1/10 out what a server does is a choice
+  Early-Data MUST NOT appear in a Connection header field.
+5.1/11 reader
+  The Early-Data header field is not intended for use by user agents (that
+5.1/12 reader
+  Sending a request in early data implies that the client understands this
+5.1/14 reader
+  A server cannot make a request that contains the Early-Data header field
+5.1/15 reader
+  A request that is marked with Early-Data was sent in early data on a
+5.1/16 out what a server does is a choice
+  Requests that contain the Early-Data header field and cannot be safely
+5.1/18 out what a server does is a choice
+  Multiple or invalid instances of the header field MUST be treated as
+5.1/19 out what a server does is a choice
+  An Early-Data header field MUST NOT be included in responses or request
+5.2/1 reader
+  A 425 (Too Early) status code indicates that the server is unwilling to
+5.2/4 out what an intermediary does is outside of the browser
+  In all cases, an intermediary can forward a 425 (Too Early) status code.
+5.2/5 out what an intermediary does is outside of the browser
+  Intermediaries MUST forward a 425 (Too Early) status code if the request
+5.2/6 out what an intermediary does is outside of the browser
+  Otherwise, an intermediary that receives a request in early data MAY
+5.2/7 out what a server does is a choice
+  The server cannot assume that a client is able to retry a request unless
+5.2/8 out what a server does is a choice
+  A server SHOULD NOT emit the 425 status code unless one of these
+5.2/10 reader
+  Its payload is not the representation of any identified resource.
+6/1 reader
+  Using early data exposes a client to the risk that their request is
+6/2 reader
+  A retried or replayed request can produce different side effects on the
+6/3 reader
+  In addition to those side effects, replays and retries might be used for
+6/4 reader
+  In particular, a request that is replayed might result in a different
+6.4/1 reader
+  In protocols that deliver data out of order (such as QUIC [HQ]), early
+6.4/2 out what a server does is a choice
+  A server MAY process requests received in early data after handshake

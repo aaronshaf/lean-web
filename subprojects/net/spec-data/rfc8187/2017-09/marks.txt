@@ -1,0 +1,80 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/2 reader
+  This specification uses the ABNF notation defined in [RFC5234].
+2/3 reader
+  The following core rules are included by reference, as defined in
+2/4 reader
+  This specification uses terminology defined in [RFC6365], namely:
+2/5 reader
+  Note that this differs from RFC 2231, which uses the term "character set"
+3/1 reader
+  RFC 2231 defines several extensions to MIME.
+3/2 reader
+  The sections below discuss if and how they apply to HTTP header fields.
+3/3 reader
+  In short:
+3/4 reader
+  o Parameter Continuations aren't needed (Section 3.1),
+3/5 reader
+  o Character Encoding and Language Information are useful, therefore a
+3/6 reader
+  o Language Specifications in Encoded Words aren't needed (Section 3.3).
+3.1/1 reader
+  Section 3 of [RFC2231] defines a mechanism that deals with the length
+3.1/2 reader
+  These limitations do not apply to HTTP ([RFC7231], Appendix A.6).
+3.1/3 reader
+  Thus, parameter continuations are not part of the encoding defined by
+3.2/1 reader
+  Section 4 of [RFC2231] specifies how to embed language information into
+3.2/2 reader
+  However, RFC 2231 does not specify a mandatory-to-implement character
+3.2/4 reader
+  Furthermore, RFC 2231 allows the character encoding information to be
+3.2/5 reader
+  The encoding defined by this specification does not allow that.
+3.2.1/1 reader
+  The presence of extended parameter values is usually indicated by a
+3.2.1/2 reader
+  However, note that this is just a convention, and that the extended
+3.2.1/3 head
+  The ABNF for extended parameter values is specified below:
+3.2.1/11 head
+  The value part of an extended parameter (ext-value) is a token that
+3.2.1/18 out it asks something of authors, and nothing of who reads what they make
+  Producers MUST use the "UTF-8" ([RFC3629]) character encoding.
+3.2.1/19 reader
+  Extension character encodings (mime-charset) are reserved for future use.
+3.2.1/21 reader
+  This specification does not mandate any specific behavior; for instance,
+3.2.2/1 reader
+  The RFC 7230 token production ([RFC7230], Section 3.2.6) differs from the
+3.2.2/2 reader
+  Thus, these two characters are excluded from the attr-char production as
+3.2.2/4 reader
+  In practice, no character encoding names using that character have been
+3.2.2/6 reader
+  Implementations using generic parser components might not be able to
+3.3/1 reader
+  Section 5 of [RFC2231] extends the encoding defined in [RFC2047] to also
+3.3/2 reader
+  RFC 2616, the now-obsolete HTTP/1.1 specification, did refer to RFC 2047
+3.3/3 reader
+  However, it wasn't clear to which header field it applied.
+3.3/4 reader
+  Consequently, the current revision of the HTTP/1.1 specification has
+3.3/5 reader
+  Thus, this specification does not include this feature.
+5/1 reader
+  The format described in this document makes it possible to transport
+5/2 reader
+  Furthermore, there are known attack scenarios related to decoding UTF-8.
+5/3 reader
+  See Section 10 of [RFC3629] for more information on both topics.
+5/4 reader
+  In addition, the extension specified in this document makes it possible
+5/5 reader
+  Whether this attack is effective as an attack depends on the parameter

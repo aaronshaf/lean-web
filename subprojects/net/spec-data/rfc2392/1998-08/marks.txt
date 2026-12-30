@@ -1,0 +1,68 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  RFC 1738 [URL] reserves the "mid" and "cid" schemes for Message-ID and
+2/2 reader
+  This memorandum defines the syntax for those URLs.
+2/3 reader
+  Because they use the same syntactic elements they are presented together.
+2/4 reader
+  The URLs take the form
+2/10 reader
+  Notes: In Internet mail messages, the addr-spec in a Content-ID [MIME] or
+2/11 out it asks something of authors, and nothing of who reads what they make
+  Since addr-spec in a Message-ID or Content-ID might contain characters
+2/12 reader
+  A "mid" URL with only a "message-id" refers to an entire message.
+2/14 out it asks something of authors, and nothing of who reads what they make
+  The Content-ID of a MIME body part is required to be globally unique.
+2/15 reader
+  However, in many systems that store messages, body parts are not indexed
+2/16 reader
+  The "mid" URL long form was designed to supply the context needed to
+2/19 reader
+  In limited circumstances (e.g., within multipart/alternate), a single
+2/20 reader
+  That occurs, for example, when identical data can be accessed through
+2/23 reader
+  For example, "cid:foo4%25foo1@bar.net" corresponds to
+2/25 reader
+  Reversing the process and converting URL special characters to their %
+2/27 out it asks something of authors, and nothing of who reads what they make
+  Both message-id and content-id are required to be globally unique.
+2/28 reader
+  That is, no two different messages will ever have the same Message-ID
+2/29 reader
+  A common technique used by many message systems is to use a time and date
+2/30 reader
+  Some Examples
+2/31 reader
+  The following message contains an HTML body part that refers to an image
+2/32 reader
+  Both body parts are contained in a Multipart/Related MIME entity.
+2/33 reader
+  The HTML IMG tag contains a cidurl which points to the image.
+2/34 reader
+  From: foo1@bar.net To: foo2@bar.net Subject: A simple example
+2/36 reader
+  to the other body part, for example through a statement such as: <IMG
+2/38 reader
+  Content-ID: <foo4*foo1@bar.net> Content-Type: IMAGE/GIF
+2/39 reader
+  R0lGODlhGAGgAPEAAP/////ZRaCgoAAAACH+PUNvcHlyaWdodCAoQykgMTk5
+2/41 reader
+  The following message points to another message (hopefully still in the
+2/42 reader
+  From: bar@none.com To: phooey@all.com Subject: Here's how to do it
+2/43 reader
+  <A HREF= "mid:960830.1639@XIson.com/partA.960830.1639@XIson.com">
+3/1 reader
+  The URLs defined here provide an addressing or referencing mechanism.
+3/2 reader
+  The values of these URLs disclose no more about the originators
+3/3 out it asks something of authors, and nothing of who reads what they make
+  Where concern exists about such disclosures the originator of a message
+3/4 reader
+  Those precautions should already be in place to handle existing mail use
+erratum_3382 reader
+erratum_6176 reader

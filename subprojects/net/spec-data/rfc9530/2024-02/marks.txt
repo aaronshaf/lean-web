@@ -1,0 +1,178 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  The Content-Digest HTTP field can be used in requests and responses to
+2/2 head
+  It is a Dictionary (see Section 3.2 of [STRUCTURED-FIELDS]), where each:
+2/5 reader
+  For example:
+2/6 reader
+  NOTE: '\' line wrapping per RFC 8792
+2/7 head
+  Content-Digest: \
+2/8 reader
+  The Dictionary type can be used, for example, to attach multiple digests
+2/9 reader
+  Such an approach could support transitions away from weaker algorithms
+2/10 reader
+  NOTE: '\' line wrapping per RFC 8792
+2/11 head
+  Content-Digest: \
+2/13 out it says what others may consider
+  Application-specific behavior or local policy MAY set additional
+2/14 reader
+  The security considerations cover some of the issues related to ignoring
+2/15 out it says what others may consider
+  A sender MAY send a digest without knowing whether the recipient supports
+2/16 out it says what others may consider
+  A sender MAY send a digest if it knows the recipient will ignore it.
+2/17 reader
+  Content-Digest can be sent in a trailer section.
+3/1 reader
+  The Repr-Digest HTTP field can be used in requests and responses to
+3/2 reader
+  Representations take into account the effect of the HTTP semantics on
+3/3 reader
+  For example, the content can be affected by range requests or methods,
+3/4 reader
+  To help illustrate HTTP representation concepts, several examples are
+3/5 reader
+  When a message has no representation data, it is still possible to assert
+3/6 head
+  Repr-Digest is a Dictionary (see Section 3.2 of [STRUCTURED-FIELDS]),
+3/9 reader
+  For example:
+3/10 reader
+  NOTE: '\' line wrapping per RFC 8792
+3/11 head
+  Repr-Digest: \
+3/12 reader
+  The Dictionary type can be used to attach multiple digests calculated
+3/13 reader
+  Such an approach could support transitions away from weaker algorithms
+3/14 reader
+  NOTE: '\' line wrapping per RFC 8792
+3/15 head
+  Repr-Digest: \ sha-256=:d435Qo+nKZ+gLcUHn7GQtQ72hiBVAgqoLsZnZPiTGPk=:,\
+3/17 out it says what others may consider
+  Application-specific behavior or local policy MAY set additional
+3/18 reader
+  The security considerations cover some of the issues related to ignoring
+3/19 out it says what others may consider
+  A sender MAY send a digest without knowing whether the recipient supports
+3/20 out it says what others may consider
+  A sender MAY send a digest if it knows the recipient will ignore it.
+3/21 reader
+  Repr-Digest can be sent in a trailer section.
+3.1/1 out it asks something of authors, and nothing of who reads what they make
+  When the representation enclosed in a state-changing request does not
+3.1/2 reader
+  This is the only possible choice because representation digest requires
+3.1/3 reader
+  In responses,
+3.1/4 out what a server does is a choice
+  * if the representation describes the status of the request, Repr- Digest
+3.1/5 out what a server does is a choice
+  * if there is a referenced resource, Repr-Digest MUST be computed on the
+3.1/6 reader
+  This might or might not result in computing Repr-Digest on the enclosed
+3.1/7 reader
+  The latter case is done according to the HTTP semantics of the given
+3.1/8 reader
+  In contrast, the Location header field does not affect Repr-Digest
+3.1/9 reader
+  For example, in PATCH requests, the representation digest will be
+3.1/10 reader
+  In responses, instead, the representation digest will be computed on the
+3.2/1 reader
+  When a state-changing method returns the Content-Location header field,
+3.2/2 reader
+  An example is given in Appendix B.7.
+4/1 reader
+  Senders can indicate their interest in Integrity fields and hashing
+4/2 reader
+  These can be used in both requests and responses.
+4/3 reader
+  Want-Content-Digest indicates that the sender would like to receive (via
+4/4 reader
+  Want- Repr-Digest indicates that the sender would like to receive (via
+4/5 reader
+  If Want-Content-Digest or Want-Repr-Digest are used in a response, it
+4/6 reader
+  Integrity preference fields are only a hint.
+4/7 reader
+  The receiver of the field can ignore it and send an Integrity field using
+4/8 reader
+  It is not a protocol error if preferences are ignored.
+4/9 reader
+  Applications that use Integrity fields and Integrity preferences can
+4/10 reader
+  Ignored preferences are an application-specific concern.
+4/11 head
+  Want-Content-Digest and Want-Repr-Digest are of type Dictionary where
+4/16 reader
+  Examples:
+5/1 reader
+  There are a wide variety of hashing algorithms that can be used for the
+5/2 reader
+  The choice of algorithm depends on several factors such as the integrity
+5/3 reader
+  An initial set of algorithms will be registered with IANA in the "Hash
+5/4 reader
+  Additional algorithms can be registered in accordance with the policies
+5/5 reader
+  Each algorithm has a status field that is intended to provide an aid to
+5/6 out it says what others may consider
+  Algorithms with a status value of "Active" are suitable for many purposes
+5/7 reader
+  These can be used in adversarial situations where hash functions might
+5/8 reader
+  For adversarial situations, selection of the acceptable "Active"
+5/9 reader
+  More considerations are presented in Section 6.6.
+5/10 reader
+  Algorithms with a status value of "Deprecated" either provide none of
+5/11 out it asks something of authors, and nothing of who reads what they make
+  These algorithms MAY be used to preserve integrity against corruption,
+5/12 reader
+  Permitting the use of these algorithms can help some applications (such
+5/13 reader
+  Such applications are not exempt from the requirements in this section.
+5/14 reader
+  Furthermore, applications without such legacy or history ought to follow
+5/15 reader
+  Discussion of algorithm agility is presented in Section 6.6.
+5/16 reader
+  Registration requests for the "Hash Algorithms for HTTP Digest Fields"
+5/17 head
+  Requests should use the following template:
+5/18 reader
+  Algorithm Key: The Structured Fields key value used in Content- Digest,
+5/19 reader
+  Status: The status of the algorithm.
+5/20 head
+  The options are:
+5/21 reader
+  "Active": Algorithms without known problems
+5/22 reader
+  "Provisional": Unproven algorithms
+5/23 reader
+  "Deprecated": Deprecated or insecure algorithms
+5/24 reader
+  Description: A short description of the algorithm.
+5/25 reader
+  Reference(s): Pointer(s) to the primary document(s) defining the
+5/26 reader
+  When reviewing registration requests, the designated expert(s) should pay
+5/27 reader
+  The status value should reflect standardization status and the broad
+5/28 reader
+  The "Active" status is not suitable for an algorithm that is known to be
+5/29 reader
+  If a registration request attempts to register such an algorithm as
+5/30 reader
+  When reviewing registration requests, the designated expert(s) cannot use
+5/31 reader
+  Requests to update or change the fields in an existing registration are
+5/32 reader
+  For example, this could allow for the transition of an algorithm status

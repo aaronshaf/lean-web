@@ -1,0 +1,166 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  In the Real-time Transport Protocol (RTP) [RFC3550], an association among
+3/2 reader
+  An RTP session is typically associated with a single transport address
+3/3 reader
+  RTP topologies are discussed in more detail in [RFC5117].
+3/4 reader
+  Within an RTP session, the source of a single stream of RTP packets is
+3/5 reader
+  Every synchronization source is identified by a 32-bit numeric
+3/6 reader
+  In addition, receivers (who may never send RTP packets) also have source
+3/7 reader
+  Messages of the Session Description Protocol (SDP) [RFC4566], known as
+3/8 reader
+  A multimedia session is a set of multimedia senders and receivers as well
+3/9 reader
+  A multimedia session contains a number of media streams, which are the
+3/10 reader
+  Information that applies to an entire multimedia session is called
+3/11 reader
+  The collection of all the information describing a media stream is known
+3/12 reader
+  (Media descriptions are also sometimes known informally as SDP "m"-lines,
+3/13 reader
+  Several standard information elements are defined at both the session
+3/14 reader
+  Extended information can be included at both levels through the use of
+3/15 reader
+  (The term "media stream" does not appear in the SDP specification itself,
+3/16 reader
+  This term is unfortunately rather confusing, as the RTP specification
+3/17 reader
+  In this document, the term "media stream" means an SDP media stream,
+3/18 reader
+  The core SDP specification does not have any way of describing individual
+3/19 reader
+  To address this problem, in this document we introduce a third level of
+3/20 reader
+  Syntactically, source-level information is described by a new SDP
+3/21 reader
+  This document also defines an SDP media-level attribute, "ssrc- group",
+4/1 reader
+  This section defines two media-level attributes, "ssrc" and "ssrc-
+4.1/2 reader
+  The SDP media attribute "ssrc" indicates a property (known as a
+4.1/6 reader
+  It thus consists of either a single attribute name (a flag) or an
+4.1/7 reader
+  No attributes of the former type are defined by this document.
+4.1/12 reader
+  Any number of other source-level attributes for the source MAY also be
+4.1/13 reader
+  The "ssrc" media attribute MAY be used for any RTP-based media transport.
+4.1/14 reader
+  It is not defined for other transports.
+4.1/16 reader
+  (These attributes MAY provide additional information about a source
+4.1/17 reader
+  Though the source-level attributes specified by the ssrc property follow
+4.1/18 out it says how standards are to be written
+  All source-level attributes MUST be registered with IANA, using the
+4.1/19 head
+  Figure 4 in Section 10 gives a formal Augmented Backus-Naur Form (ABNF)
+4.1/20 reader
+  The "ssrc" media attribute is not dependent on charset.
+4.2/3 reader
+  It is analogous to the "group" session-level attribute [RFC3388], which
+4.2/4 reader
+  As sources are already identified by their SSRC IDs, no analogous
+4.2/7 reader
+  In each case, the relationship among the grouped sources is the same as
+4.2/8 reader
+  Though the "ssrc-group" semantic values follow the same syntax as "group"
+4.2/9 out it says how standards are to be written
+  All "ssrc- group" semantic values MUST be registered with IANA, using the
+4.2/10 reader
+  (The other "group" semantics registered with IANA as of this writing are
+4.2/11 reader
+  LS (Lip Synchronization) [RFC3388] is redundant for sources within a
+4.2/12 reader
+  SRF (Single Reservation Flow) [RFC3524] and ANAT (Alternative Network
+4.2/13 reader
+  CS (Composite Session) [FLUTE] is used to group FLUTE sessions, and so is
+4.2/17 reader
+  The "ssrc-group" media attribute is not dependent on charset.
+4.2/18 head
+  Figure 5 in Section 10 gives a formal Augmented Backus-Naur Form (ABNF)
+5/1 reader
+  The synchronization source identifiers used in an RTP session are chosen
+5/2 reader
+  As such, it is possible for two RTP endpoints to choose the same SSRC
+5/5 reader
+  The actual binding between SSRCs and source CNAMEs can only be identified
+5/12 reader
+  (This gives precedence to explicitly signaled sources and places the
+5/16 reader
+  (If only a single source with a given CNAME has collided, the other RTP
+5/17 reader
+  However, if more than one source collides at once, or if sources are
+5/22 reader
+  See Section 9 for more discussion of this.
+6/1 reader
+  This section describes specific source attributes that can be applied to
+6.1/7 reader
+  The "cname" source attribute is not dependent on charset.
+6.1/8 head
+  Figure 6 in Section 10 gives a formal Augmented Backus-Naur Form (ABNF)
+6.2/7 reader
+  The "previous-ssrc" source attribute is not dependent on charset.
+6.2/8 head
+  Figure 7 in Section 10 gives a formal Augmented Backus-Naur Form (ABNF)
+6.3/4 reader
+  The meaning of the <format specific parameters> is unique for each media
+6.3/6 reader
+  The "fmtp" source attribute is not dependent on charset.
+6.4/1 reader
+  This document only defines source attributes that are necessary or useful
+6.4/2 reader
+  It does not include any attributes that would contribute to an endpoint's
+6.4/3 reader
+  Such attributes are for future consideration.
+8/2 reader
+  No mechanism is provided by which an answer can accept or reject
+9/3 reader
+  In some cases (such as RTP Retransmission [RFC4588]), this may constrain
+9/4 reader
+  Source descriptions are specified in this document such that RTP
+9/5 reader
+  However, some deployed RTP implementations may not actually support
+10/1 reader
+  This section gives a formal Augmented Backus-Naur Form (ABNF) [RFC5234]
+10/2 reader
+  Grammars for existing session or media attributes that have been extended
+10/3 out it is a condition of the license, and the documentation has what that asks for
+  Copyright (c) 2009 IETF Trust and the persons identified as authors of
+10/4 out it is a condition of the license, and the documentation has what that asks for
+  All rights reserved.
+10/5 out it is a condition of the license, and the documentation has what that asks for
+  Redistribution and use in source and binary forms, with or without
+10/6 out it is a condition of the license, and the documentation has what that asks for
+  o Redistributions of source code must retain the above copyright notice,
+10/7 out it is a condition of the license, and the documentation has what that asks for
+  o Redistributions in binary form must reproduce the above copyright
+10/8 out it is a condition of the license, and the documentation has what that asks for
+  o Neither the name of Internet Society, IETF or IETF Trust, nor the names
+10/9 out it is a condition of the license, and the documentation has what that asks for
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS 'AS
+10/10 out it is a condition of the license, and the documentation has what that asks for
+  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY
+10/14 head
+  Figure 4: Syntax of the "ssrc" media attribute
+10/19 head
+  Figure 5: Syntax of the "ssrc-group" media attribute
+10/23 head
+  Figure 6: Syntax of the "cname" source attribute
+10/26 head
+  Figure 7: Syntax of the "previous-ssrc" source attribute
+11/1 reader
+  All the security implications of RTP [RFC3550] and of SDP [RFC4566]
+11/2 reader
+  Explicitly describing the multiplexed sources of an RTP media stream does

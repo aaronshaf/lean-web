@@ -1,0 +1,161 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  "Requestor" refers to the side that sends a request.
+2/2 reader
+  "Responder" refers to an authoritative, recursive resolver or other DNS
+2/3 reader
+  Other terminology is used here as defined in the RFCs cited by this
+2/4 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  EDNS provides a mechanism to improve the scalability of DNS as its uses
+3/2 reader
+  It does this by enabling the use of UDP transport for DNS messages with
+3/3 reader
+  However, implementation experience indicates that adding new RCODEs
+3/4 out it says how standards are to be written
+  Flags SHOULD be used only when necessary for DNS resolution to function.
+3/5 reader
+  For many uses, an EDNS Option Code may be preferred.
+3/6 reader
+  Over time, some applications of DNS have made EDNS a requirement for
+3/7 reader
+  For instance, DNSSEC uses the additional flag space introduced in EDNS to
+3/8 reader
+  Given the increase in DNS response sizes when including larger data items
+4.1/1 reader
+  The DNS message header's second full 16-bit word is divided into a 4-bit
+4.1/2 reader
+  Some of these flag values were marked for future use, and most of these
+4.1/3 reader
+  Also, most of the RCODE values are now in use.
+4.1/4 reader
+  The OPT pseudo-RR specified below contains extensions to the RCODE bit
+4.2/2 reader
+  [RFC1035] allocates 2 of the 4 possible types and reserves the other 2.
+4.2/3 reader
+  More label types were defined in [RFC2671].
+4.2/4 reader
+  The use of the 2-bit combination defined by [RFC2671] to identify
+4.2/5 reader
+  However, it has been found that deployment of new label types is
+4.3/1 reader
+  Traditional DNS messages are limited to 512 octets in size when sent over
+4.3/2 reader
+  Fitting the increasing amounts of data that can be transported in DNS in
+4.3/3 reader
+  For instance, inclusion of DNSSEC records frequently requires a much
+4.3/4 reader
+  EDNS(0) specifies a way to advertise additional features such as larger
+4.3/5 reader
+  It therefore provides support for transporting these larger packet sizes
+5/1 reader
+  The first octet in the on-the-wire representation of a DNS label
+5/2 reader
+  [RFC2671] defined DNS label type 0b01 for use as an indication for
+5/3 reader
+  A specific extended label type was selected by the 6 least significant
+5/4 reader
+  Thus, extended label types were indicated by the values 64-127
+5/5 reader
+  Extended label types are extremely difficult to deploy due to lack of
+5/6 out it says how standards are to be written
+  As such, proposals that contemplate extended labels SHOULD weigh this
+6.1.1/3 out what a server does is a choice
+  If an OPT record is present in a received request, compliant responders
+6.1.1/4 reader
+  An OPT record does not carry any DNS data.
+6.1.1/5 reader
+  It is used only to contain control information pertaining to the
+6.1.1/9 out what a server does is a choice
+  If a query message with more than one OPT RR is received, a FORMERR
+6.1.1/10 reader
+  The placement flexibility for the OPT RR does not override the need for
+6.1.2/2 reader
+  The fixed part holds some DNS metadata, and also a small collection of
+6.1.2/3 head
+  The fixed part of an OPT RR is structured as follows:
+6.1.2/8 reader
+  Each option is encoded as:
+6.1.2/10 reader
+  OPTION-CODE Assigned by the Expert Review process as defined by the
+6.1.2/14 reader
+  The order of appearance of option tuples is not defined.
+6.1.2/17 reader
+  Specifications of such options might wish to include some kind of
+6.1.2/18 reader
+  For example, an option specification might say that if a responder sees
+6.1.3/1 reader
+  The extended RCODE and flags, which OPT stores in the RR Time to Live
+6.1.3/9 out what a server does is a choice
+  If a responder does not implement the VERSION level of the request, then
+6.1.3/10 out what a server does is a choice
+  All responses MUST be limited in format to the VERSION level of the
+6.1.3/11 reader
+  In this way, a requestor will learn the implementation level of a
+6.2.2/5 out it says what others may consider
+  Implementers SHOULD analyse this choice and the impact on both endpoints.
+6.2.3/2 reader
+  Note that path MTU, with or without fragmentation, could be smaller than
+6.2.3/6 reader
+  Doing so will prevent large responses from being received and can cause
+6.2.3/7 reader
+  This knowledge may be auto-detected by the implementation or provided by
+6.2.3/8 reader
+  Note that a 512-octet UDP payload requires a 576-octet IP reassembly
+6.2.3/9 reader
+  Choosing between 1280 and 1410 bytes for IP (v4 or v6) over Ethernet
+6.2.3/12 reader
+  Choosing a very large value will guarantee fragmentation at the IP layer,
+6.2.3/13 reader
+  The requestor's maximum payload size can change over time.
+6.2.4/1 reader
+  The responder's maximum payload size can change over time but can
+6.2.4/2 reader
+  This is considered preferable to the outright use of TCP for oversized
+6.2.5/2 reader
+  Even on system stacks capable of reassembling 64 KB datagrams, memory
+6.2.5/3 reader
+  A good compromise may be the use of an EDNS maximum payload size of 4096
+6.2.6/1 out what an intermediary does is outside of the browser
+  In a network that carries DNS traffic, there could be active equipment
+6.2.6/2 out what an intermediary does is outside of the browser
+  Conformant middleboxes MUST NOT limit DNS messages over UDP to 512 bytes.
+6.2.6/3 out what an intermediary does is outside of the browser
+  Middleboxes that simply forward requests to a recursive resolver MUST NOT
+6.2.6/4 out what an intermediary does is outside of the browser
+  Middleboxes that have additional functionality, such as answering queries
+6.2.6/5 out what an intermediary does is outside of the browser
+  These middleboxes MUST consider the incoming request and any outgoing
+6.2.6/6 out what an intermediary does is outside of the browser
+  A more in-depth discussion of this type of equipment and other
+7/1 out what a server does is a choice
+  The presence of an OPT pseudo-RR in a request should be taken as an
+7/3 out what a server does is a choice
+  Extended agents MUST be prepared for handling interactions with
+7/4 out what a server does is a choice
+  Responders that choose not to implement the protocol extensions defined
+7/5 out what a server does is a choice
+  If there is a problem with processing the OPT record itself, such as an
+7/6 out what a server does is a choice
+  If this occurs, the response MUST include an OPT record.
+7/7 reader
+  This is intended to allow the requestor to distinguish between servers
+7/8 out what a server does is a choice
+  The minimal response MUST be the DNS header, question section, and an OPT
+7/9 out what a server does is a choice
+  This MUST also occur when a truncated response (using the DNS header's TC
+8/1 reader
+  Requestor-side specification of the maximum buffer size may open a DNS
+8/2 reader
+  Announcing very large UDP buffer sizes may result in dropping of DNS
+8/3 reader
+  This could cause retransmissions with no hope of success.
+8/4 reader
+  Some devices have been found to reject fragmented UDP packets.
+8/5 reader
+  Announcing UDP buffer sizes that are too small may result in fallback to
+8/6 reader
+  This is especially important with DNSSEC, where answers are much larger.
+erratum_8348 reader

@@ -1,0 +1,548 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  The following terms are used in this document and have specific meaning
+2/2 reader
+  Session Description: A well-defined format for conveying sufficient
+2/3 reader
+  Media Description: A Media Description contains the information needed
+2/4 reader
+  It starts with an "m=" line and is terminated by either the next "m="
+2/5 reader
+  Session-Level Section: This refers to the parts that are not media
+2/6 reader
+  The terms "multimedia conference" and "multimedia session" are used in
+2/7 reader
+  The terms "session" and "multimedia session" are used interchangeably in
+2/8 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+4/1 reader
+  The purpose of SDP is to convey information about media streams in
+4/2 reader
+  SDP is primarily intended for use with Internet protocols, although it is
+4/3 reader
+  Media streams can be many-to-many.
+4/4 reader
+  Sessions need not be continually active.
+4/5 reader
+  Thus far, multicast-based sessions on the Internet have differed from
+4/6 reader
+  In such an environment, SDP serves two primary purposes.
+4/7 reader
+  It is a means to communicate the existence of a session, and it is a
+4/8 reader
+  In a unicast environment, only the latter purpose is likely to be
+4/9 head
+  An SDP description includes the following:
+4/10 reader
+  * Session name and purpose
+4/11 reader
+  * Time(s) the session is active
+4/12 reader
+  * The media comprising the session
+4/13 reader
+  * Information needed to receive those media (addresses, ports, formats,
+4/14 head
+  As resources necessary to participate in a session may be limited, some
+4/15 reader
+  * Information about the bandwidth to be used by the session
+4/16 reader
+  * Contact information for the person responsible for the session
+4/17 reader
+  In general, SDP must convey sufficient information to enable applications
+4/18 reader
+  (This latter feature is primarily useful when SDP is used with a
+4.1/1 head
+  An SDP description includes the following media information:
+4.1/2 reader
+  * The type of media (video, audio, etc.)
+4.1/3 reader
+  * The media transport protocol (RTP/UDP/IP, H.320, etc.)
+4.1/4 reader
+  * The format of the media (H.261 video, MPEG video, etc.)
+4.1/5 reader
+  In addition to media format and transport protocol, SDP conveys address
+4.1/6 head
+  For an IP multicast session, these comprise:
+4.1/7 reader
+  * The multicast group address for media
+4.1/8 reader
+  * The transport port for media
+4.1/9 reader
+  This address and port are the destination address and destination port of
+4.1/10 head
+  For unicast IP sessions, the following are conveyed:
+4.1/11 reader
+  * The remote address for media
+4.1/12 reader
+  * The remote transport port for media
+4.1/13 reader
+  The semantics of the address and port depend on context.
+4.1/15 reader
+  Details may differ based on the network type, address type, protocol, and
+4.1/16 reader
+  (E.g., Some address types or protocols may not have a notion of port.)
+4.1/17 out it says what others may consider
+  Deviating from typical behavior should be done cautiously since this
+4.4/1 reader
+  The SDP specification recommends the use of the ISO 10646 character set
+4.4/2 reader
+  However, to assist in compact representations, SDP also allows other
+4.4/3 reader
+  Internationalization only applies to free-text subfields (session name
+5/1 reader
+  An SDP description is denoted by the media type "application/sdp" (See
+5/4 reader
+  Field and attribute values that use the full UTF-8 character set are
+5/5 reader
+  The textual form, as opposed to a binary encoding such as ASN.1 or XDR,
+5/6 reader
+  However, since SDP may be used in environments where the maximum
+5/7 reader
+  Also, since descriptions may be transported via very unreliable means or
+5/8 reader
+  An SDP description consists of a number of lines of text of the form:
+5/14 reader
+  The following is an overview of the syntax.
+5/20 reader
+  (The fixed order greatly enhances error detection and allows for a simple
+5/21 reader
+  In the following overview, optional items are marked with a "*".
+5/26 reader
+  The attribute mechanism ("a=", described in Section 5.13) is the primary
+5/27 reader
+  Some attributes (the ones listed in Section 6) have a defined meaning,
+5/28 reader
+  (Attribute scopes in addition to media-specific and session-specific
+5/30 reader
+  An SDP description may contain URIs that reference external content in
+5/31 reader
+  These URIs may be dereferenced in some cases, making the session
+5/33 reader
+  For instance, in the example below, each audio media description behaves
+5/34 reader
+  An example SDP description is:
+5/40 reader
+  A session description can contain domain names in the "o=", "u=", "e=",
+5.1/4 reader
+  There is no minor version number.
+5.2/2 head
+  The "o=" line (origin-field) gives the originator of the session (her
+5.2/18 reader
+  In general, the "o=" line serves as a globally unique identifier for this
+5.2/19 reader
+  For privacy reasons, it is sometimes desirable to obfuscate the username
+5.3/2 reader
+  The "s=" line (session-name-field) is the textual session name.
+5.4/2 reader
+  The "i=" line (information-field) provides textual information about the
+5.4/8 reader
+  In media definitions, "i=" lines are primarily intended for labeling
+5.4/9 reader
+  As such, they are most likely to be useful when a single session has more
+5.4/10 reader
+  An example would be two different whiteboards, one for slides and one for
+5.4/11 reader
+  The "i=" line is intended to provide a free-form human-readable
+5.4/12 reader
+  It is not suitable for parsing by automata.
+5.5/2 reader
+  The "u=" line (uri-field) provides a URI (Uniform Resource Identifier)
+5.5/3 reader
+  The URI should be a pointer to additional human readable information
+5.6/2 reader
+  The "e=" line (email-field) and "p=" line (phone-field) specify contact
+5.6/3 reader
+  This is not necessarily the same person that created the session
+5.6/7 out it is for whoever writes a file, and a reader takes any
+  Phone numbers SHOULD be given in the form of an international public
+5.6/8 reader
+  Spaces and hyphens may be used to split up a phone-field to aid
+5.6/9 head
+  For example:
+5.6/13 head
+  For example:
+5.6/16 head
+  For example:
+5.6/18 out it is for whoever writes a file, and a reader takes any
+  The free text string SHOULD be in the ISO-10646 character set with UTF-8
+5.7/2 reader
+  The "c=" line (connection-field) contains information necessary to
+5.7/8 reader
+  This allows SDP to be used for sessions that are not IP based.
+5.7/9 reader
+  This memo only defines "IP4" and "IP6", but other values MAY be
+5.7/12 head
+  When the <addrtype> is "IP4" or "IP6", the connection address is defined
+5.7/13 reader
+  * If the session is multicast, the connection address will be an IP
+5.7/14 reader
+  If the session is not multicast, then the connection address contains the
+5.7/15 reader
+  It is not expected that unicast addresses will be given in a session
+5.7/17 reader
+  The TTL and the address together define the scope with which multicast
+5.7/19 out it is for whoever writes a file, and a reader takes any
+  Although the TTL MUST be specified, its use to scope multicast traffic is
+5.7/21 reader
+  An example is:
+5.7/24 reader
+  It is expected that IPv6 scoped addresses will be used to limit the scope
+5.7/25 reader
+  Hierarchical or layered encoding schemes are data streams where the
+5.7/26 reader
+  The receiver can choose the desired quality (and hence bandwidth) by only
+5.7/27 reader
+  Such layered encodings are normally transmitted in multiple multicast
+5.7/28 reader
+  This technique keeps unwanted traffic from sites only requiring certain
+5.7/29 head
+  For applications requiring multiple multicast groups, we allow the
+5.7/32 head
+  Multicast addresses so assigned are contiguously allocated above the base
+5.7/35 head
+  This is semantically identical to including multiple "c=" lines in a
+5.7/37 head
+  Similarly, an IPv6 example would be:
+5.7/39 head
+  which is semantically equivalent to:
+5.7/41 reader
+  (remember that the TTL subfield is not present in "IP6" multicast).
+5.8/4 reader
+  Two values are defined in this specification, but other values MAY be
+5.8/5 out it is for whoever writes a file, and a reader takes any
+  CT If the bandwidth of a session is different from the bandwidth implicit
+5.8/6 out it is for whoever writes a file, and a reader takes any
+  Similarly, if the bandwidth of bundled media streams [RFC8843] in an "m="
+5.8/7 reader
+  The primary purpose of this is to give an approximate idea as to whether
+5.8/8 reader
+  Note that a "b=CT:" line gives a total bandwidth figure for all the media
+5.8/10 reader
+  This is discussed in [RFC8859].
+5.8/11 reader
+  AS The bandwidth is interpreted to be application specific (it will be
+5.8/12 reader
+  Normally, this will coincide with what is set on the application's
+5.8/13 reader
+  For RTP-based applications, the "b=AS:" line gives the RTP "session
+5.8/14 reader
+  Note that a "b=AS:" line gives a bandwidth figure for a single media at a
+5.8/16 reader
+  This is discussed in [RFC8859].
+5.8/17 reader
+  [RFC4566] defined an "X-" prefix for <bwtype> names.
+5.8/18 reader
+  This was intended for experimental purposes only.
+5.8/19 head
+  For example:
+5.8/20 reader
+  b=X-YZ:128
+5.8/21 out it is for whoever writes a file, and a reader takes any
+  Use of the "X-" prefix is NOT RECOMMENDED.
+5.8/22 out it says how standards are to be written
+  Instead new (non "X-" prefix) <bwtype> names SHOULD be defined, and then
+5.8/26 out it says how standards are to be written
+  The definition of a new <bwtype> modifier MAY specify that the bandwidth
+5.9/2 reader
+  A "t=" line (time-field) begins a time description that specifies the
+5.9/3 reader
+  Multiple time descriptions MAY be used if a session is active at multiple
+5.9/4 reader
+  If the session is active at regular repeat times, a repeat description,
+5.9/5 head
+  The following example specifies two active intervals:
+5.9/9 reader
+  To convert these values to Unix time (UTC), subtract decimal 2208988800.
+5.9/10 reader
+  Some time representations will wrap in the year 2036.
+5.9/11 reader
+  Because SDP uses an arbitrary length decimal representation, it does not
+5.9/15 out it is about a user interface, which no program can see
+  User interfaces SHOULD strongly discourage the creation of unbounded and
+5.9/16 reader
+  The general assumption may be made, when displaying unbounded sessions
+5.9/17 out it is for whoever writes a file, and a reader takes any
+  If behavior other than this is required, a <stop-time> SHOULD be given
+5.9/18 out it is about a user interface, which no program can see
+  Permanent sessions may be shown to the user as never being active unless
+5.10/2 reader
+  An"r=" line (repeat-field) specifies repeat times for a session.
+5.10/3 reader
+  If needed to express complex schedules, multiple repeat-fields may be
+5.10/4 reader
+  For example, if a session is active at 10am on Monday and 11am on Tuesday
+5.10/5 reader
+  The corresponding "t=" line stop time would be the representation of the
+5.10/6 head
+  By default, all subfields are in seconds, so the "r=" and "t=" lines
+5.10/8 reader
+  To make the description more compact, times may also be given in units of
+5.10/11 head
+  The following unit specification characters are allowed:
+5.10/13 head
+  Table 1: Time Unit Specification Characters
+5.10/14 head
+  Thus, the above repeat-field could also have been written:
+5.10/16 reader
+  Monthly and yearly repeats cannot be directly specified with a single SDP
+5.11/4 reader
+  To schedule a repeated session that spans a change from daylight saving
+5.11/5 reader
+  This is required because different time zones change time at different
+5.11/6 reader
+  Thus, in order to schedule a session that is at the same time winter and
+5.11/7 reader
+  To simplify this task for receivers, we allow the sender to specify the
+5.11/8 reader
+  The "z=" line allows the sender to specify a list of these adjustment
+5.11/9 reader
+  An example might be the following:
+5.11/11 reader
+  This specifies that at time 3730928400 (Sun 25-Mar-2018 1:00 UTC, the
+5.11/13 reader
+  If a session is likely to last several years, it is expected that the
+5.12/3 reader
+  It is included in this document for legacy reasons.
+5.13/2 reader
+  Attributes are the primary means for extending SDP.
+5.13/3 reader
+  Attributes may be defined to be used as session-level attributes,
+5.13/4 reader
+  (Attribute scopes in addition to media-level and session-level scopes may
+5.13/5 reader
+  A media description may contain any number of "a=" lines (attribute-
+5.13/6 reader
+  These are referred to as media-level attributes and add information about
+5.13/8 head
+  Attribute-fields may be of two forms:
+5.13/11 reader
+  An example might be "a=recvonly".
+5.13/13 reader
+  For example, a whiteboard could have the value attribute
+5.13/14 reader
+  Attribute interpretation depends on the media tool being invoked.
+5.13/15 reader
+  Thus receivers of session descriptions should be configurable in their
+5.13/21 out it says how standards are to be written
+  Attributes MUST be registered with IANA (see Section 8).
+5.14/2 reader
+  A session description may contain a number of media descriptions.
+5.14/3 reader
+  Each media description starts with an "m=" line (media-field) and is
+5.14/4 head
+  A media-field has several subfields:
+5.14/6 reader
+  This document defines the values "audio", "video", "text", "application",
+5.14/7 reader
+  This list is extended by other memos and may be further extended by
+5.14/8 reader
+  For example, [RFC6466] defined the "image" media type.
+5.14/10 reader
+  The meaning of the transport port depends on the network being used as
+5.14/11 reader
+  Other ports used by the media application (such as the RTP Control
+5.14/14 reader
+  For applications where hierarchically encoded streams are being sent to a
+5.14/15 head
+  This is done using a similar notation to that used for IP multicast
+5.14/17 reader
+  In such a case, the ports used depend on the transport protocol.
+5.14/19 head
+  For example:
+5.14/22 reader
+  RTP/AVP is the transport protocol, and 31 is the format (see the
+5.14/23 reader
+  This document does not include a mechanism for declaring hierarchically
+5.14/24 reader
+  (There is currently no attribute defined that can accomplish this.
+5.14/25 reader
+  The "a=rtcp:" attribute defined in [RFC3605] does not handle hierarchical
+5.14/26 out it says how standards are to be written
+  If a need arises to declare noncontiguous ports then it will be necessary
+5.14/28 head
+  For example:
+5.14/31 reader
+  The mapping is similar if multiple addresses are specified using multiple
+5.14/32 head
+  For example:
+5.14/35 reader
+  This document gives no meaning to assigning the same media address to
+5.14/37 reader
+  An explicit grouping framework (for example, [RFC5888]) should instead be
+5.14/38 reader
+  For instance, see [RFC8843].
+5.14/40 reader
+  The meaning of the transport protocol is dependent on the address type
+5.14/41 reader
+  Thus a "c=" line with an address type of "IP4" indicates that the
+5.14/42 head
+  The following transport protocols are defined, but may be extended
+5.14/47 reader
+  The main reason to specify the transport protocol in addition to the
+5.14/48 reader
+  In addition, relays and monitoring tools that are transport-protocol-
+5.14/58 out it says how standards are to be written
+  The media type registration SHOULD define the packet format for use with
+5.14/60 out it says how standards are to be written
+  Rules for interpretation of the <fmt> subfield MUST be defined when
+5.14/61 reader
+  Section 3 of [RFC4855] states that the payload format (encoding) names
+6/1 reader
+  The following attributes are defined.
+6/2 reader
+  Since application writers may add new attributes as they are required,
+6/3 reader
+  Registration procedures for new attributes are defined in Section 8.2.4.
+6/4 reader
+  Syntax is provided using ABNF [RFC7405] with some of the rules defined
+6.3/9 reader
+  This gives the name and version number of the tool used to create the
+6.4/9 reader
+  This gives the length of time in milliseconds represented by the media in
+6.4/10 reader
+  This is probably only meaningful for audio data, but may be used with
+6.4/11 reader
+  It should not be necessary to know "a=ptime:" to decode RTP or vat audio,
+6.5/9 reader
+  This gives the maximum amount of media that can be encapsulated in each
+6.5/12 reader
+  This attribute is probably only meaningful for audio data, but may be
+6.5/13 reader
+  Note that this attribute was introduced after [RFC2327], and
+6.6/10 reader
+  Although an RTP profile can make static assignments of payload type
+6.6/11 reader
+  As an example of a static payload type, consider u-law PCM encoded
+6.6/12 head
+  This is completely defined in the RTP audio/video profile as payload type
+6.6/14 reader
+  An example of a dynamic payload type is 16-bit linear encoded stereo
+6.6/15 head
+  If we wish to use the dynamic RTP/AVP payload type 98 for this stream,
+6.6/18 head
+  Thus, we might have the following:
+6.6/20 out it says how standards are to be written
+  RTP profiles that specify the use of dynamic payload types MUST define
+6.6/21 reader
+  The "RTP/AVP" and "RTP/SAVP" profiles use media subtypes for encoding
+6.6/22 reader
+  In the example above, the media types are "audio/L8" and "audio/L16".
+6.6/26 out it says how standards are to be written
+  Additional encoding parameters MAY be defined in the future, but
+6.6/27 out it says how standards are to be written
+  Parameters added to an "a=rtpmap:" attribute SHOULD only be those
+6.6/28 out it says how standards are to be written
+  Codec-specific parameters should be added in other attributes (for
+6.6/29 reader
+  Note: RTP audio formats typically do not include information about the
+6.6/30 reader
+  If a non-default (as defined in the RTP Audio/Video Profile [RFC3551])
+6.7/5 reader
+  Within the following SDP example, the "a=sendrecv" attribute applies to
+6.7.2/8 reader
+  This is necessary for interactive multimedia conferences with tools that
+6.7.3/8 reader
+  An example may be where a different unicast address is to be used for a
+6.7.3/9 reader
+  In such a case, two media descriptions may be used, one in send-only mode
+6.7.4/8 reader
+  This is necessary for interactive multimedia conferences where users can
+6.8/9 reader
+  Normally this is only used for a whiteboard or presentation tool.
+6.8/10 reader
+  It specifies the orientation of the workspace on the screen.
+6.10/9 reader
+  If a more compact representation is required, other character sets may be
+6.10/10 reader
+  For example, the ISO 8859-1 is specified with the following SDP
+6.11/9 reader
+  Multiple "a=sdplang:" attributes can be provided either at session or
+6.11/10 reader
+  As a session-level attribute, it specifies the language for the session
+6.11/11 reader
+  As a media- level attribute, it specifies the language for any
+6.11/12 out it is for whoever writes a file, and a reader takes any
+  In general, sending session descriptions consisting of multiple languages
+6.11/13 out it is for whoever writes a file, and a reader takes any
+  Instead, multiple session descriptions SHOULD be sent describing the
+6.11/14 out it is for whoever writes a file, and a reader takes any
+  However, this is not possible with all transport mechanisms, and so
+6.11/16 out it is for whoever writes a file, and a reader takes any
+  An "a=sdplang:" attribute SHOULD be specified when a session is
+6.12/9 reader
+  Multiple "a=lang:" attributes can be provided either at session or media
+6.12/10 reader
+  As a session-level attribute, "a=lang:" specifies a language capability
+6.12/11 reader
+  As a media-level attribute, it specifies a language capability for that
+6.12/13 out it is for whoever writes a file, and a reader takes any
+  An "a=lang:" attribute SHOULD be specified when a session is of
+6.12/14 reader
+  The "a=lang:" attribute is supposed to be used for setting the initial
+6.12/15 reader
+  Events during the session may influence which language(s) are used, and
+6.12/16 reader
+  Most real-time use cases start with just one language used, while other
+6.12/17 reader
+  When more than one "a=lang:" attribute is specified, the "a=lang:"
+6.12/18 reader
+  If needed, a new attribute can be defined and used to indicate such
+6.12/19 reader
+  Without such semantics, it is assumed that for a negotiated session one
+6.13/9 reader
+  This gives the maximum video frame rate in frames/sec.
+6.13/10 reader
+  It is intended as a recommendation for the encoding of video data.
+6.13/12 reader
+  It is defined only for video media.
+6.15/13 reader
+  The "a=fmtp:" attribute may be used to specify parameters for any
+7/1 reader
+  SDP is frequently used with the Session Initiation Protocol [RFC3261]
+7/2 reader
+  When used in this manner, the security considerations of those protocols
+7/3 reader
+  SDP is a session description format that describes multimedia sessions.
+7/4 out it says what others may consider
+  Entities receiving and acting upon an SDP message SHOULD be aware that a
+7/5 reader
+  Many different transport protocols may be used to distribute session
+7/6 reader
+  For some transports, security features are often not deployed.
+7/7 out it says what others may consider
+  In case a session description has not been obtained in a trusted manner,
+7/8 out it says what others may consider
+  It is up to the endpoint to make a sensible decision, taking into account
+7/9 head
+  On receiving a session description over an unauthenticated transport
+7/10 reader
+  Similar concerns apply if integrity protection is not in place.
+7/11 reader
+  Session descriptions contain information required to start software on
+7/13 reader
+  It is normally considered inappropriate for software parsing a session
+7/15 out it says what others may consider
+  As it is not always simple to tell whether or not a session is
+7/16 out it says what others may consider
+  Software processing URLs contained in session descriptions should also
+7/17 reader
+  In this specification, there are no attributes that would allow the
+7/18 reader
+  Under some circumstances it might be appropriate to define such
+7/21 reader
+  In certain environments, it has become common for intermediary systems to
+7/22 reader
+  This is done for a range of purposes, including but not limited to
+7/23 reader
+  In some cases, such intermediary systems may modify the session
+7/24 out what an intermediary does is outside of the browser
+  These behaviors are NOT RECOMMENDED unless the session description is
+7/25 reader
+  SDP by itself does not include sufficient information to enable these
+7/26 reader
+  The use of some procedures and SDP extensions (e.g., Interactive
+9/1 reader
+  This section provides an Augmented BNF grammar for SDP.
+9/2 reader
+  ABNF is defined in [RFC5234] and [RFC7405].

@@ -1,0 +1,459 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The QUIC transport protocol ([QUIC-TRANSPORT]) is designed to support
+1/2 reader
+  HTTP/2 uses HPACK ([RFC7541]) for compression of the header and trailer
+1/3 reader
+  If HPACK were used for HTTP/3 ([HTTP/3]), it would induce head-of-line
+1/4 reader
+  QPACK reuses core concepts from HPACK, but is redesigned to allow
+1/5 reader
+  The design goals are to closely approach the compression ratio of HPACK
+1.1/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.1/2 head
+  The following terms are used in this document:
+1.1/3 reader
+  HTTP fields: Metadata sent as part of an HTTP message.
+1.1/4 reader
+  The term encompasses both header and trailer fields.
+1.1/5 reader
+  Colloquially, the term "headers" has often been used to refer to HTTP
+1.1/6 reader
+  HTTP field line: A name-value pair sent as part of an HTTP field section.
+1.1/7 reader
+  See Sections 6.3 and 6.5 of [HTTP].
+1.1/8 reader
+  HTTP field value: Data associated with a field name, composed from all
+1.1/9 reader
+  Field section: An ordered collection of HTTP field lines associated with
+1.1/10 reader
+  A field section can contain multiple field lines with the same name.
+1.1/11 reader
+  It can also contain duplicate field lines.
+1.1/12 reader
+  An HTTP message can include both header and trailer sections.
+1.1/13 reader
+  Representation: An instruction that represents a field line, possibly by
+1.1/14 reader
+  Encoder: An implementation that encodes field sections.
+1.1/15 reader
+  Decoder: An implementation that decodes encoded field sections.
+1.1/16 reader
+  Absolute Index: A unique index for each entry in the dynamic table.
+1.1/17 reader
+  Base: A reference point for relative and post-Base indices.
+1.1/18 reader
+  Representations that reference dynamic table entries are relative to a
+1.1/19 reader
+  Insert Count: The total number of entries inserted in the dynamic table.
+1.1/20 reader
+  Note that QPACK is a name, not an abbreviation.
+1.2/1 head
+  Diagrams in this document use the format described in Section 3.1 of
+1.2/2 reader
+  x (A) Indicates that x is A bits long.
+1.2/3 reader
+  x (A+) Indicates that x uses the prefixed integer encoding defined in
+1.2/4 reader
+  x ...
+1.2/5 reader
+  Indicates that x is variable length and extends to the end of the region.
+2/1 reader
+  Like HPACK, QPACK uses two tables for associating field lines ("headers")
+2/2 reader
+  The static table (Section 3.1) is predefined and contains common header
+2/3 reader
+  The dynamic table (Section 3.2) is built up over the course of the
+2/4 reader
+  QPACK defines unidirectional streams for sending instructions from
+2.1/1 reader
+  An encoder converts a header or trailer section into a series of
+2.1/2 reader
+  Indexed representations achieve high compression by replacing the literal
+2.1/3 reader
+  References to the static table and literal representations do not require
+2.1/4 reader
+  References to the dynamic table risk head-of-line blocking if the encoder
+2.1/8 reader
+  QPACK is designed to place the burden of optional state tracking on the
+2.1.1/1 reader
+  Inserting entries into the dynamic table might not be possible if the
+2.1.1/4 reader
+  Note that references on the encoder stream never preclude the eviction of
+2.1.1.1/8 reader
+  <-- Newer Entries Older Entries --> (Larger Indices) (Smaller Indices)
+2.1.1.1/9 head
+  Figure 1: Draining Dynamic Table Entries
+2.1.2/1 reader
+  Because QUIC does not guarantee order between data on different streams,
+2.1.2/9 reader
+  Note that the decoder might not become blocked on every stream that risks
+2.1.2/10 reader
+  An encoder can decide whether to risk having a stream become blocked.
+2.1.2/11 reader
+  If permitted by the value of SETTINGS_QPACK_BLOCKED_STREAMS, compression
+2.1.2/12 reader
+  An encoder can avoid the risk of blocking by only referencing dynamic
+2.1.2/13 reader
+  Since literals make the encoded field section larger, this can result in
+2.1.3/1 reader
+  Writing instructions on streams that are limited by flow control can
+2.1.3/2 reader
+  A decoder might stop issuing flow-control credit on the stream that
+2.1.3/3 reader
+  If the granting of flow-control credit on the encoder stream (or the
+2.1.3/4 reader
+  More generally, a stream containing a large instruction can become
+2.1.4/2 reader
+  The encoder tracks the Known Received Count in order to identify which
+2.1.4/3 reader
+  The decoder tracks the Known Received Count in order to be able to send
+2.1.4/7 reader
+  See Section 2.2.2.3 for guidance.
+2.2/1 reader
+  As in HPACK, the decoder processes a series of representations and emits
+2.2/2 reader
+  It also processes instructions received on the encoder stream that modify
+2.2/3 reader
+  Note that encoded field sections and encoder stream instructions arrive
+2.2/4 reader
+  This is unlike HPACK, where encoded field sections (header blocks) can
+2.2.1/5 reader
+  This data is unusable until the stream becomes unblocked, and releasing
+2.2.2/1 reader
+  The decoder signals the following events by emitting decoder instructions
+2.2.2.1/2 reader
+  A stream may carry multiple field sections in the case of intermediate
+2.2.2.2/2 reader
+  This signals to the encoder that all references to the dynamic table on
+2.2.2.2/4 reader
+  An encoder cannot infer from this instruction that any updates to the
+2.2.2.2/5 reader
+  The Section Acknowledgment and Stream Cancellation instructions permit
+2.2.2.3/2 reader
+  Emitting this instruction after adding each new dynamic table entry will
+2.2.2.3/3 reader
+  By delaying an Insert Count Increment instruction, the decoder might be
+2.2.2.3/4 reader
+  However, delaying too long may lead to compression inefficiencies if the
+3/2 reader
+  The following sections describe how entries in each table are addressed.
+3.1/1 reader
+  The static table consists of a predefined list of field lines, each of
+3.1/3 reader
+  All entries in the static table have a name and a value.
+3.1/4 reader
+  However, values can be empty (that is, have a length of 0).
+3.1/5 reader
+  Each entry is identified by a unique index.
+3.2/3 reader
+  The encoder adds entries to the dynamic table and sends them to the
+3.2/4 reader
+  The dynamic table can contain duplicate entries (i.e., entries with the
+3.2/6 reader
+  Dynamic table entries can have empty values.
+3.2.2/8 reader
+  A new entry can reference an entry in the dynamic table that will be
+3.2.2/11 reader
+  This mechanism can be used to completely clear entries from the dynamic
+3.2.3/1 reader
+  To bound the memory requirements of the decoder, the decoder limits the
+3.2.3/5 out what a server does is a choice
+  When the client's 0-RTT value of the SETTING is zero, the server MAY set
+3.2.3/6 out what a server does is a choice
+  If the remembered value is non-zero, the server MUST send the same
+3.2.5/2 reader
+  Determining which entry has a relative index of 0 depends on the context
+3.2.5/4 reader
+  Note that this means the entry referenced by a given relative index will
+3.2.5/5 reader
+  +-----+---------------+-------+ | n-1 | ... | d | Absolute Index + - -
+3.2.5/7 head
+  Figure 2: Example Dynamic Table Indexing - Encoder Stream
+3.2.5/9 reader
+  This ensures that references are stable even if encoded field sections
+3.2.5/11 reader
+  Base | V +-----+-----+-----+-----+-------+ | n-1 | n-2 | n-3 | ... | d |
+3.2.5/13 head
+  Figure 3: Example Dynamic Table Indexing - Relative Index in
+3.2.6/2 reader
+  Post-Base indices allow an encoder to process a field section in a single
+3.2.6/3 reader
+  Base | V +-----+-----+-----+-----+-----+ | n-1 | n-2 | n-3 | ... | d |
+3.2.6/5 head
+  Figure 4: Example Dynamic Table Indexing - Post-Base Index in
+4.1.1/1 reader
+  The prefixed integer from Section 5.1 of [RFC7541] is used heavily
+4.1.1/3 reader
+  Note, however, that QPACK uses some prefix sizes not actually used in
+4.1.2/2 reader
+  This string format includes optional Huffman encoding.
+4.1.2/3 reader
+  HPACK defines string literals to begin on a byte boundary.
+4.1.2/6 reader
+  This document expands the definition of string literals by permitting
+4.2/1 head
+  QPACK defines two unidirectional stream types:
+4.3/1 reader
+  An encoder sends encoder instructions on the encoder stream to set the
+4.3/2 reader
+  Instructions adding table entries can use existing entries to avoid
+4.3/3 reader
+  The name can be transmitted as a reference to an existing entry in the
+4.3/4 reader
+  For entries that already exist in the dynamic table, the full entry can
+4.3.1/4 head
+  Figure 5: Set Dynamic Table Capacity
+4.3.1/8 reader
+  Reducing the dynamic table capacity can cause entries to be evicted; see
+4.3.2/7 head
+  Figure 6: Insert Field Line -- Indexed Name
+4.3.3/4 head
+  Figure 7: Insert Field Line -- New Name
+4.3.4/6 reader
+  This is useful to avoid adding a reference to an older entry, which might
+4.4/1 reader
+  A decoder sends decoder instructions on the decoder stream to inform the
+4.4.1/3 reader
+  This instruction is used as described in Sections 2.1.4 and 2.2.2.
+4.4.1/7 reader
+  The Section Acknowledgment instruction might increase the Known Received
+4.4.2/3 reader
+  This instruction is used as described in Section 2.2.2.
+4.4.3/5 head
+  Figure 11: Insert Count Increment
+4.5/1 reader
+  An encoded field section consists of a prefix and a possibly empty
+4.5/4 reader
+  Encoded field sections are carried in frames on streams defined by the
+4.5.1/5 head
+  Figure 12: Encoded Field Section
+4.5.1.1/3 head
+  The encoder transforms the Required Insert Count as follows before
+4.5.1.1/7 head
+  Hence, MaxEntries is calculated as:
+4.5.1.1/10 reader
+  This encoding limits the length of the prefix on long-lived connections.
+4.5.1.1/18 reader
+  For example, if the dynamic table is 100 bytes, then the Required Insert
+4.5.1.1/19 reader
+  If a decoder has received 10 inserts, then an encoded value of 4
+4.5.1.2/1 reader
+  The Base is used to resolve references in the dynamic table as described
+4.5.1.2/5 head
+  That is:
+4.5.1.2/7 reader
+  A single-pass encoder determines the Base before encoding a field
+4.5.1.2/8 reader
+  If the encoder inserted entries in the dynamic table while encoding the
+4.5.1.2/9 reader
+  If the field section was not encoded using representations that reference
+4.5.1.2/11 reader
+  Though the protocol might operate correctly with a negative Base using
+4.5.1.2/13 reader
+  An encoder that produces table updates before encoding a field section
+4.5.1.2/15 reader
+  A field section that was encoded without references to the dynamic table
+4.5.1.2/16 reader
+  For example, with a Required Insert Count of 9, a decoder receives a Sign
+4.5.2/3 head
+  Figure 13: Indexed Field Line
+4.5.3/3 head
+  Figure 14: Indexed Field Line with Post-Base Index
+4.5.4/3 head
+  Figure 15: Literal Field Line with Name Reference
+4.5.4/5 reader
+  The following bit, 'N', indicates whether an intermediary is permitted to
+4.5.4/7 out what an intermediary does is outside of the browser
+  In particular, when a peer sends a field line that it received
+4.5.4/8 reader
+  This bit is intended for protecting field values that are not to be put
+4.5.5/3 head
+  Figure 16: Literal Field Line with Post-Base Name Reference
+4.5.6/3 head
+  Figure 17: Literal Field Line with Literal Name
+5/1 head
+  QPACK defines two settings for the HTTP/3 SETTINGS frame:
+5/3 reader
+  See Section 3.2 for usage.
+5/4 reader
+  This is the equivalent of the SETTINGS_HEADER_TABLE_SIZE from HTTP/2.
+5/6 reader
+  See Section 2.1.2.
+6/1 head
+  The following error codes are defined for HTTP/3 to indicate failures of
+7/1 reader
+  This section describes potential areas of security concern with QPACK:
+7/2 reader
+  * Use of compression as a length-based oracle for verifying guesses about
+7/3 reader
+  * Denial of service resulting from exhausting processing or memory
+7.1/1 reader
+  QPACK reduces the encoded size of field sections by exploiting the
+7.1/2 reader
+  The ultimate goal of this is to reduce the amount of data that is
+7.1/3 reader
+  The compression context used to encode header and trailer fields can be
+7.1/4 reader
+  When an attacker can do both, they can adaptively modify requests in
+7.1/5 reader
+  If a guess is compressed into a shorter length, the attacker can observe
+7.1/6 reader
+  This is possible even over the Transport Layer Security Protocol ([TLS])
+7.1/7 reader
+  | Note: Padding schemes only provide limited protection against | an
+7.1/8 reader
+  Padding schemes also work directly against | compression by increasing
+7.1/9 reader
+  Attacks like CRIME ([CRIME]) demonstrated the existence of these general
+7.1/10 reader
+  The specific attack exploited the fact that DEFLATE ([RFC1951]) removes
+7.1/11 reader
+  This permitted the attacker to confirm guesses a character at a time,
+7.1.1/1 reader
+  QPACK mitigates, but does not completely prevent, attacks modeled on
+7.1.1/2 reader
+  An attacker can only learn whether a guess is correct or not, so the
+7.1.1/3 reader
+  Therefore, the viability of recovering specific field values depends on
+7.1.1/4 reader
+  As a result, values with high entropy are unlikely to be recovered
+7.1.1/5 reader
+  However, values with low entropy remain vulnerable.
+7.1.1/6 reader
+  Attacks of this nature are possible any time that two mutually
+7.1.1/7 reader
+  If the shared QPACK compressor permits one entity to add entries to the
+7.1.1/8 reader
+  For example, requests or responses from mutually distrustful entities can
+7.1.1/9 reader
+  * sends requests from multiple clients on a single connection toward an
+7.1.1/10 reader
+  * takes responses from multiple origin servers and places them on a
+7.1.1/11 reader
+  Web browsers also need to assume that requests made on the same
+7.1.1/12 reader
+  Other scenarios involving mutually distrustful entities are also
+7.1.2/1 reader
+  Users of HTTP that require confidentiality for header or trailer fields
+7.1.2/2 reader
+  However, this is impractical as a general solution because it forces all
+7.1.2/3 reader
+  It would impose new constraints on how HTTP is used.
+7.1.2/4 reader
+  Rather than impose constraints on users of HTTP, an implementation of
+7.1.2/5 reader
+  An ideal solution segregates access to the dynamic table based on the
+7.1.2/6 reader
+  Field values that are added to the table are attributed to an entity, and
+7.1.2/7 reader
+  To improve compression performance of this option, certain entries might
+7.1.2/8 reader
+  For example, a web browser might make the values of the Accept-Encoding
+7.1.2/9 reader
+  An encoder without good knowledge of the provenance of field values might
+7.1.2/10 reader
+  This penalty could cause a large number of attempts to guess a field
+7.1.2/11 reader
+  This response might be made inversely proportional to the length of the
+7.1.2/12 reader
+  Disabling access to the dynamic table for a given field name might occur
+7.1.2/13 reader
+  This mitigation is most effective between two endpoints.
+7.1.2/14 reader
+  If messages are re-encoded by an intermediary without knowledge of which
+7.1.2/15 reader
+  | Note: Simply removing entries corresponding to the field from | the
+7.1.2/16 reader
+  For example, | a request to load an image in a web browser typically
+7.1.3/1 reader
+  Implementations can also choose to protect sensitive fields by not
+7.1.3/2 reader
+  Refusing to insert a field line into the dynamic table is only effective
+7.1.3/3 out what an intermediary does is outside of the browser
+  The never-indexed literal bit (see Section 4.5.4) can be used to signal
+7.1.3/4 out what an intermediary does is outside of the browser
+  An intermediary MUST NOT re-encode a value that uses a literal
+7.1.3/5 out what an intermediary does is outside of the browser
+  If QPACK is used for re-encoding, a literal representation with the 'N'
+7.1.3/6 out what an intermediary does is outside of the browser
+  If HPACK is used for re-encoding, the never-indexed literal
+7.1.3/7 reader
+  The choice to mark that a field value should never be indexed depends on
+7.1.3/8 reader
+  Since QPACK does not protect against guessing an entire field value,
+7.1.3/9 reader
+  Therefore, an encoder might choose not to index values with low entropy.
+7.1.3/10 reader
+  An encoder might also choose not to index values for fields that are
+7.1.3/11 reader
+  On the contrary, an encoder might prefer indexing values for fields that
+7.1.3/12 reader
+  For instance, a User-Agent header field does not commonly vary between
+7.1.3/13 reader
+  In that case, confirmation that a particular User-Agent value has been
+7.1.3/14 reader
+  Note that these criteria for deciding to use a never-indexed literal
+7.2/1 reader
+  There is no currently known attack against a static Huffman encoding.
+7.2/2 reader
+  A study has shown that using a static Huffman encoding table created an
+7.3/1 reader
+  An attacker can try to cause an endpoint to exhaust its memory.
+7.3/2 reader
+  QPACK is designed to limit both the peak and stable amounts of memory
+7.3/3 reader
+  QPACK uses the definition of the maximum size of the dynamic table and
+7.3/4 reader
+  In HTTP/3, these values are controlled by the decoder through the
+7.3/5 reader
+  The limit on the size of the dynamic table takes into account the size of
+7.3/6 reader
+  The limit on the number of blocked streams is only a proxy for the
+7.3/7 reader
+  The actual maximum amount of memory will depend on how much memory the
+7.3/8 reader
+  A decoder can limit the amount of state memory used for the dynamic table
+7.3/9 reader
+  In HTTP/3, this is realized by setting an appropriate value for the
+7.3/10 reader
+  An encoder can limit the amount of state memory it uses by choosing a
+7.3/11 reader
+  A decoder can limit the amount of state memory used for blocked streams
+7.3/12 reader
+  In HTTP/3, this is realized by setting an appropriate value for the
+7.3/13 reader
+  Streams that risk becoming blocked consume no additional state memory on
+7.3/14 reader
+  An encoder allocates memory to track all dynamic table references in
+7.3/15 reader
+  An implementation can directly limit the amount of state memory by only
+7.3/16 reader
+  However, limiting references to the dynamic table will reduce compression
+7.3/17 reader
+  The amount of temporary memory consumed by an encoder or decoder can be
+7.3/18 reader
+  A decoder implementation does not need to retain a complete list of field
+7.3/19 reader
+  An encoder implementation does not need to retain a complete list of
+7.3/20 reader
+  Note that it might be necessary for an application to retain a complete
+7.3/21 reader
+  While the negotiated limit on the dynamic table size accounts for much of
+7.3/23 reader
+  Possible responses to an excess of unsent data might include limiting the
+A/1 reader
+  This table was generated by analyzing actual Internet traffic in 2018 and
+A/2 reader
+  Due to this methodology, some of the entries may be inconsistent or
+A/3 reader
+  The order of the entries is optimized to encode the most common header
+A/5 head
+  Table 4: Static Table
+A/6 reader
+  Any line breaks that appear within field names or values are due to
+C/1 reader
+  Pseudocode for single-pass encoding, excluding handling of duplicates,
+erratum_7277 reader

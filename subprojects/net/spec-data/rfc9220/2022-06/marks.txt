@@ -1,0 +1,18 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  [RFC8441] defines a mechanism for running the WebSocket Protocol
+3/2 reader
+  It defines an Extended CONNECT method that specifies a new ":protocol"
+3/4 reader
+  The semantics of the pseudo-header fields and setting are identical to
+3/5 reader
+  Appendix A.3 of [HTTP/3] requires that HTTP/3 settings be registered
+3/7 out what a server does is a choice
+  If a server advertises support for Extended CONNECT but receives an
+3/8 out what a server does is a choice
+  A server MAY provide more information via a "problem details" response
+4/1 reader
+  This document introduces no new security considerations beyond those

@@ -1,0 +1,176 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+5/1 head
+  The important features of SCTP in the WebRTC context are the following:
+5/2 reader
+  * Usage of TCP-friendly congestion control.
+5/3 reader
+  * modifiable congestion control for integration with the SRTP media
+5/4 reader
+  * Support of multiple unidirectional streams, each providing its own
+5/5 reader
+  * Support of ordered and out-of-order message delivery.
+5/6 reader
+  * Support of arbitrarily large user messages by providing fragmentation
+5/7 reader
+  * Support of PMTU discovery.
+5/8 reader
+  * Support of reliable or partially reliable message transport.
+5/9 reader
+  The WebRTC data channel mechanism does not support SCTP multihoming.
+5/10 reader
+  The SCTP layer will simply act as if it were running on a single- homed
+5/11 reader
+  The encapsulation of SCTP over DTLS defined in [RFC8261] provides
+5/12 reader
+  Using DTLS over UDP in combination with Interactive Connectivity
+5/14 reader
+  * Support of multiple unidirectional streams.
+5/15 reader
+  * Ordered and unordered delivery of user messages.
+5/16 reader
+  * Reliable and partially reliable transport of user messages.
+5/17 reader
+  Each SCTP user message contains a Payload Protocol Identifier (PPID) that
+5/18 reader
+  The PPID can be used to multiplex/demultiplex multiple upper layers over
+5/19 reader
+  In the WebRTC context, the PPID is used to distinguish between UTF-8
+5/20 reader
+  Please note that the PPID is not accessible via the JavaScript API.
+5/21 reader
+  The encapsulation of SCTP over DTLS, together with the SCTP features
+5/22 reader
+  The layering of protocols for WebRTC is shown in Figure 2.
+5/23 reader
+  +------+------+------+ | DCEP | UTF-8|Binary| | | Data | Data |
+5/24 head
+  Figure 2: WebRTC Protocol Layers
+5/25 head
+  This stack (especially in contrast to DTLS over SCTP [RFC6083] and in
+5/26 reader
+  * supports the transmission of arbitrarily large user messages;
+5/27 reader
+  * shares the DTLS connection with the SRTP media channels of the
+5/28 reader
+  * provides privacy for the SCTP control information.
+5/29 head
+  Referring to the protocol stack shown in Figure 2:
+5/30 reader
+  * the usage of DTLS 1.0 over UDP is specified in [RFC4347];
+5/31 reader
+  * the usage of DTLS 1.2 over UDP in specified in [RFC6347];
+5/32 reader
+  * the usage of DTLS 1.3 over UDP is specified in an upcoming document
+5/33 reader
+  * the usage of SCTP on top of DTLS is specified in [RFC8261].
+5/35 reader
+  Since DTLS is typically implemented in user application space, the SCTP
+5/36 reader
+  The ICE/UDP layer can handle IP address changes during a session without
+5/39 reader
+  In the case of window-based congestion control like the one specified in
+5/40 reader
+  Incoming ICMP or ICMPv6 messages can't be processed by the SCTP layer,
+5/43 reader
+  In general, the lower-layer interface of an SCTP implementation should be
+5/44 reader
+  When the protocol stack shown in Figure 2 is used, DTLS protects the
+5/45 reader
+  SCTP provides congestion control on a per-association basis.
+5/46 reader
+  This means that all SCTP streams within a single SCTP association share
+5/47 reader
+  Traffic not being sent over SCTP is not covered by SCTP congestion
+5/48 reader
+  Using a congestion control different from the standard one might improve
+5/49 reader
+  SCTP uses the same port number concept as TCP and UDP.
+5/50 reader
+  Therefore, an SCTP association uses two port numbers, one at each SCTP
+6.1/3 reader
+  A user message can be sent ordered or unordered and with partial or full
+6.1/4 head
+  The following SCTP protocol extensions are required:
+6.1/6 reader
+  It is used for closing channels.
+6.1/11 reader
+  Limiting the number of retransmissions to zero, combined with unordered
+6.2/1 reader
+  In the WebRTC context, the SCTP association will be set up when the two
+6.2/2 reader
+  It will use the DTLS connection selected via ICE, and typically this will
+6.2/4 reader
+  SCTP supports two ways of terminating an SCTP association.
+6.2/5 reader
+  The first method is a graceful one, where a procedure that ensures no
+6.2/6 reader
+  The second method is a non-graceful one, where one side can just abort
+6.2/7 reader
+  Each SCTP endpoint continuously supervises the reachability of its peer
+6.3/1 reader
+  SCTP defines a stream as a unidirectional logical channel existing within
+6.3/2 reader
+  The streams are used to provide the notion of in-sequence delivery and
+6.3/3 reader
+  Each user message is sent on a particular stream, either ordered or
+6.4/1 reader
+  Data channels are defined such that their accompanying application- level
+6.4/3 reader
+  How these SCTP stream identifiers are selected is protocol and
+6.4/4 reader
+  This allows a bidirectional communication.
+6.4/5 head
+  Additionally, each data channel has the following properties in each
+6.4/6 reader
+  * reliable or unreliable message transmission: In case of unreliable
+6.4/7 reader
+  Note that, in SCTP, this is a property of an SCTP user message and not of
+6.4/8 reader
+  * in-order or out-of-order message delivery for message sent: Note that,
+6.4/11 reader
+  * an optional label.
+6.4/12 reader
+  * an optional protocol.
+6.4/13 reader
+  Note that for a data channel being negotiated with the protocol specified
+6.5/1 reader
+  Data channels can be opened by using negotiation within the SCTP
+6.5/2 reader
+  Out-of-band negotiation is defined as any method that results in an
+6.5/3 reader
+  The details are out of scope of this document.
+6.5/4 reader
+  Applications using data channels need to use the negotiation methods
+6.5/5 reader
+  A simple protocol for in-band negotiation is specified in [RFC8832].
+6.5/6 reader
+  When one side wants to open a channel using out-of-band negotiation, it
+6.5/8 reader
+  However, the application is responsible for avoiding collisions with
+6.5/10 out it asks something of authors, and nothing of who reads what they make
+  In addition to choosing a stream, the application SHOULD also determine
+6.5/11 out it asks something of authors, and nothing of who reads what they make
+  The application MUST ensure in an application-specific manner that the
+6.6/2 reader
+  The message orientation of SCTP is used to preserve the message
+6.6/5 reader
+  The SCTP Payload Protocol Identifiers (PPIDs) are used to signal the
+6.6/11 reader
+  SCTP does not support the sending of empty user messages.
+6.6/15 reader
+  They were used for a PPID-based fragmentation and reassembly of user
+6.6/17 reader
+  This implies in particular that extensions using additional PPIDs can't
+6.6/18 reader
+  The SCTP base protocol specified in [RFC4960] does not support the
+6.6/19 reader
+  Therefore, sending a large user message can monopolize the SCTP
+6.6/22 reader
+  It is recommended that the message size be kept within certain size
+6.7/7 reader
+  [RFC6525] also guarantees that all the messages are delivered (or
+7/1 reader
+  This document does not add any additional considerations to the ones

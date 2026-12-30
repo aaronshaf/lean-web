@@ -1,0 +1,118 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+4/1 reader
+  The media type multipart/form-data follows the model of multipart MIME
+4/2 reader
+  A multipart/form-data body contains a series of parts separated by a
+4.2/3 reader
+  For example, a part might contain a header field such as the following,
+4.2/6 reader
+  The file name isn't mandatory for cases where the file name isn't
+4.2/7 reader
+  If a "filename" parameter is supplied, the requirements of Section 2.3 of
+4.2/10 reader
+  Some commonly deployed systems use multipart/form-data with file names
+4.2/11 reader
+  The encoding used for the file names is typically UTF-8, although HTML
+4.3/1 reader
+  The form data for a form field might include multiple files.
+4.3/2 reader
+  [RFC2388] suggested that multiple files for a single form field be
+4.3/3 reader
+  This usage is deprecated.
+4.3/5 out what a server does is a choice
+  Receiving applications intended for wide applicability (e.g.,
+4.5/2 reader
+  For example, a form with a text field in which a user typed "Joe owes
+4.5/5 reader
+  In practice, many widely deployed implementations do not supply a charset
+4.5/6 reader
+  Subsequent sections will explain how the default charset is established.
+4.6/1 reader
+  Some form-processing applications (including HTML) have the convention
+4.6/3 head
+  For example:
+4.7/1 reader
+  Previously, it was recommended that senders use a Content-Transfer-
+4.7/2 reader
+  This use is deprecated for use in contexts that support binary data such
+4.7/4 reader
+  Currently, no deployed implementations that send such bodies have been
+5.1/1 reader
+  Normally, MIME header fields in multipart bodies are required to consist
+5.1/2 reader
+  While [RFC2388] suggested that non-ASCII field names be encoded according
+5.1/3 reader
+  This specification makes three sets of recommendations for three
+5.1.1/1 out it asks something of authors, and nothing of who reads what they make
+  For broadest interoperability with existing deployed software, those
+5.1.1/2 reader
+  This should not be a burden because, in general, the field names are not
+5.1.1/3 reader
+  The field names in the underlying need not match what the user sees on
+5.1.1/4 out it asks something of authors, and nothing of who reads what they make
+  If non-ASCII field names are unavoidable, form or application creators
+5.1.1/5 reader
+  This will minimize interoperability problems.
+5.1.2/1 reader
+  Some applications of this specification will supply a character encoding
+5.1.2/2 reader
+  In particular, HTML 5 [W3C.REC-html5-20141028] uses
+5.1.3/1 reader
+  While this specification provides guidance for the creation of
+5.1.3/2 reader
+  File systems differ as to whether and how they normalize Unicode names,
+5.1.3/3 reader
+  The matching of form elements to form-data parts may rely on a fuzzier
+5.1.3/4 head
+  In particular, some multipart/form-data generators might have followed
+5.1.3/5 reader
+  encoded-word = "=?" charset "?" encoding "?" encoded-text "?="
+5.1.3/6 reader
+  Others have been known to follow [RFC2231], to send unencoded UTF-8, or
+5.1.3/7 reader
+  For this reason, interpreting multipart/form-data (even from conforming
+5.2/2 reader
+  (Note that there are some forms that do not define a natural order.)
+5.2/3 out what an intermediary does is outside of the browser
+  Intermediaries MUST NOT reorder the results.
+5.3/1 reader
+  Many web applications use the "application/x-www-form-urlencoded" method
+5.3/2 head
+  This format is quite compact, for example:
+5.3/3 reader
+  name=Xavier+Xantico&verdict=Yes&colour=Blue&happy=sad&Utf%F6r=Send
+5.3/4 reader
+  However, there is no opportunity to label the enclosed data with a
+5.3/5 reader
+  Many form-interpreting programs (primarily web browsers) now implement
+5.4/1 reader
+  This specification provides no specific mechanism by which multipart/
+5.4/2 reader
+  This separation is intentional; many different forms might be used for
+5.4/3 reader
+  In practice, applications may supply a specific form processing resource
+5.4/4 reader
+  Alternatively, data about the form might be encoded in a "hidden field"
+7/1 out what a server does is a choice
+  All form-processing software should treat user supplied form-data with
+7/2 reader
+  There is widespread use of form "auto-fill" features in web browsers;
+7/3 out what a server does is a choice
+  Applications that receive forms and process them must be careful not to
+7/4 reader
+  It is important when interpreting the filename of the Content-
+7/5 out it is about a user interface, which no program can see
+  User applications that request form information from users must be
+7/6 reader
+  For example, a form might request that spam information be sent to an
+7/7 out it says what others may consider
+  While this is primarily an issue for the representation and
+7/8 reader
+  With the introduction of form-data that can reasonably send back the
+7/9 out it says what others may consider
+  Thus, additional caution is required when executing automated scripting
+7/10 reader
+  Files sent via multipart/form-data may contain arbitrary executable
+7/11 reader
+  The considerations of Sections 2.3 and 5 of [RFC2183], with respect to

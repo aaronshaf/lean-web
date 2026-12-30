@@ -1,0 +1,102 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2.1/2 head
+  NOTE:
+2.1/5 reader
+  Unlike original BNF, angle brackets ("<", ">") are not required.
+2.2/1 head
+  A rule is defined by the following sequence:
+2.2/6 reader
+  For visual ease, rule definitions are left aligned.
+2.2/7 reader
+  When a rule requires multiple lines, the continuation lines are indented.
+2.2/8 reader
+  The left alignment and indentation are relative to the first lines of the
+2.3/3 reader
+  In certain contexts, a specific mapping (encoding) of values into a
+2.3/5 head
+  The following bases are currently defined:
+2.3/14 head
+  Hence:
+2.3/17 head
+  Hence:
+2.4/1 reader
+  External representations of terminal value characters will vary according
+2.4/2 reader
+  Hence, the same ABNF-based grammar may have multiple external encodings,
+2.4/3 reader
+  Encoding details are beyond the scope of ABNF, although Appendix B
+2.4/4 reader
+  By separating external encoding from the syntax, it is intended that
+3.1/2 head
+  For example:
+3.1/7 reader
+  Linear white space: Concatenation is at the core of the ABNF parsing
+3.1/8 reader
+  A string of contiguous characters (values) is parsed according to the
+3.1/9 reader
+  For Internet specifications, there is some history of permitting linear
+3.1/11 reader
+  This specification for ABNF does not provide for implicit specification
+3.1/12 out it says how standards are to be written
+  Any grammar that wishes to permit linear white space around delimiters or
+3.1/13 reader
+  It is often useful to provide for such white space in "core" rules that
+3.1/14 reader
+  The "core" rules might be formed into a lexical analyzer or simply be
+3.3/1 reader
+  It is sometimes convenient to specify a list of alternatives in
+3.3/2 reader
+  That is, an initial rule may match one or more alternatives, with later
+3.3/3 reader
+  This is particularly useful for otherwise independent specifications that
+3.3/4 head
+  ABNF permits this incremental definition through the construct:
+3.4/2 head
+  Hence:
+3.4/4 head
+  is equivalent to:
+3.4/9 head
+  Hence, to specify one printable character between end-of-line sequences,
+3.5/7 head
+  NOTE:
+3.5/8 out it says how standards are to be written
+  It is strongly advised that grouping notation be used, rather than
+3.5/9 out it says how standards are to be written
+  Hence, it is recommended that the following form be used:
+3.5/10 reader
+  (elem foo) / (bar blat)
+3.5/11 reader
+  It will avoid misinterpretation by casual readers.
+3.5/12 reader
+  The sequence group notation is also used within free text to set off an
+3.6/2 head
+  The full form is:
+3.7/1 head
+  A rule of the form:
+3.8/1 head
+  Square brackets enclose an optional element sequence:
+3.9/2 reader
+  This is a simple way of including useful notes in parallel with the
+3.10/1 head
+  The various mechanisms described above have the following precedence,
+3.10/9 reader
+  Use of the alternative operator, freely mixed with concatenations, can be
+3.10/10 out it says how standards are to be written
+  Again, it is recommended that the grouping operator be used to make
+4/3 reader
+  This syntax requires a formatting of rules that is relatively strict.
+4/4 reader
+  Hence, the version of a ruleset included in a specification might need
+4/6 reader
+  This syntax uses the rules provided in Appendix B.
+5/1 reader
+  Security is truly believed to be irrelevant to this document.
+B/1 reader
+  This appendix contains some basic rules that are in common use.
+B/2 reader
+  Basic rules are in uppercase.
+B/3 reader
+  Note that these rules are only valid for ABNF encoded in 7-bit ASCII or
+B.1/1 reader
+  Certain basic rules are in uppercase, such as SP, HTAB, CRLF, DIGIT,

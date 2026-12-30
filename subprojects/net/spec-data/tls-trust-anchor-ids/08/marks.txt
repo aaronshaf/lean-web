@@ -1,0 +1,348 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/2 reader
+  This document additionally uses the TLS presentation language, defined in
+2.1/1 reader
+  This document discusses three roles:
+2.1/2 reader
+  Authenticating party: The party authenticating itself in the protocol.
+2.1/3 reader
+  In TLS, this is the side sending the Certificate and CertificateVerify
+2.1/4 reader
+  Relying party: The party whom the authenticating party presents its
+2.1/5 reader
+  In TLS, this is the side that validates a Certificate and
+2.1/6 reader
+  Certification authority (CA): The service issuing certificates to the
+2.1/7 head
+  Additionally, there are several terms used throughout this document to
+2.1/8 reader
+  Trust anchor: A pre-distributed X.509 name and public key that relying
+2.1/9 reader
+  See Section 6.1.1 of [RFC5280].
+2.1/10 reader
+  Trust anchors are sometimes configured as self-signed certificates.
+2.1/11 reader
+  Certification path: An ordered list of X.509 certificates starting with
+2.1/12 reader
+  Each certificate is issued by the next certificate, except the last,
+4/1 reader
+  A trust anchor ID is a short, unique identifier that represents a trust
+4/2 reader
+  When a trust anchor ID represents a group of trust anchors, it is known
+4/3 reader
+  A trust anchor ID is an object identifier (OID) [X680] under the OID arc
+4/4 reader
+  For compactness, they are represented as relative object identifiers (see
+4/5 reader
+  For example, an organization with PEN 32473 might define a trust anchor
+4/6 reader
+  As a relative object identifier, it would be the OID 32473.1.
+4/7 head
+  Depending on the protocol, trust anchor IDs may be represented in one of
+4/9 reader
+  This may be encoded in DER [X690], or some other ASN.1 encoding.
+4/17 reader
+  This ensures that the ID's binary and dotted- decimal representations, as
+4/19 out it asks something of authors, and nothing of who reads what they make
+  A trust anchor ID representing a single trust anchor SHOULD be allocated
+4/20 out it asks something of authors, and nothing of who reads what they make
+  They MAY be allocated by another party, e.g. when bootstrapping an
+4/21 out it asks something of authors, and nothing of who reads what they make
+  In particular, the protocol requires authenticating and relying parties
+4/22 out it asks something of authors, and nothing of who reads what they make
+  A trust anchor ID representing a trust anchor group MAY be allocated by
+4/23 reader
+  However, to be useful, the group requires agreement between relying
+4/24 reader
+  Section 6 discusses defining trust anchor groups in more detail.
+4.1/1 reader
+  Trust anchor IDs can be encoded as a PKIX distinguished name (Section
+4.1/2 reader
+  CAs deployed for ecosystems that name entities with trust anchor IDs can
+4.1/9 reader
+  For example, the distinguished name for trust anchor ID 32473.1 would be
+5.1/1 head
+  The trust_anchors extension is defined using the structures below:
+5.1/8 reader
+  It indicates that the sender supports the specified trust anchors or
+5.1/10 reader
+  Section 5.2 describes how the relying party determines this value.
+5.1/11 reader
+  Section 5.3 describes how the authenticating party evaluates this value.
+5.1/14 reader
+  It indicates that the sender sent the certificate because the certificate
+5.1/15 reader
+  Section 5.5 describes this in detail.
+5.1/19 out what a server does is a choice
+  If the server has no available trust anchors to present, it MUST omit the
+5.1/20 reader
+  Section 5.6 describes this in detail.
+5.2/1 head
+  Relying parties are configured with:
+5.2/12 reader
+  This communicates a set of supported trust anchors to the authenticating
+5.2/15 reader
+  Using groups can further reduce the size of messages sent by the relying
+5.2/16 reader
+  See also Section 5.3.
+5.2/17 reader
+  If the relying party is a client, it is not necessary for the requested
+5.2/19 head
+  This can be useful in several scenarios:
+5.2/21 reader
+  Sending the group would signal the full contents of the group.
+5.2/24 reader
+  This can reduce fingerprinting if, e.g., default instances of the client
+5.2/25 reader
+  If the client list is inaccurate, it is possible the server will select
+5.2/26 reader
+  The connection will then fail.
+5.2/28 reader
+  The associated IDs of individual trust anchors are used in recovery.
+5.5/1 out what a server does is a choice
+  If, and only if, the authenticating party sends a certification path that
+5.5/2 reader
+  In this case, the certificate_list flexibility described in Section 4.5.1
+5.5/3 out what a server does is a choice
+  The certificate_list MUST contain a complete certification path,
+5.5/4 out what a server does is a choice
+  That is, each certificate MUST certify the one immediately preceding it,
+5.5/6 reader
+  Doing so avoids the unpredictable behavior of path-building, and helps
+5.6/2 reader
+  To accommodate this, this section defines a protocol for recovering from
+5.6/3 head
+  When receiving a ClientHello with trust_anchors, the server collects all
+5.6/4 out what a server does is a choice
+  * Have a trust anchor ID, and
+5.6/5 out what a server does is a choice
+  * Satisfy the conditions in Section 4.5.1.2 of [RFC9846], with the
+5.6/6 out what a server does is a choice
+  If this collection is non-empty, the server MUST send a trust_anchors
+5.6/14 reader
+  This mechanism allows the connection to recover from a certificate
+5.6/15 reader
+  This mechanism also allows servers to safely send fallback certificates
+5.6/16 reader
+  Without some form of trust anchor negotiation, servers are limited to
+5.6/17 reader
+  This often means sending extra cross-certificates to target the lowest
+5.6/18 out what a server does is a choice
+  If the ClientHello contains trust_anchors, the server MAY
+6/1 reader
+  A trust anchor ID is typically much smaller than the corresponding X.509
+6/2 reader
+  Depending on the number of trust anchors, this can be sufficient to
+6/3 reader
+  PKIs where further size savings are needed can use trust anchor groups
+6/4 reader
+  Trust anchor groups require additional coordination within a PKI, but
+6/5 head
+  To be usable, a trust anchor group must:
+6/6 reader
+  * be known to and sent by relying parties (see Section 5.2); and
+6/7 reader
+  * configured with candidate paths in authenticating parties (see Section
+6/8 reader
+  This document does not prescribe how to define trust anchor groups, but
+6/9 reader
+  A trust anchor group specifies a collection of trust anchors, which a
+6/10 head
+  For example:
+6/11 reader
+  * A set of root CAs (or intermediate CAs, as in Section 9.5) operated by
+6/12 reader
+  * A set of trust anchors common to a large set of relying parties.
+6/13 reader
+  * A set of related application-specific trust anchors, such as a range of
+6/14 reader
+  Different group definitions trade off size savings, applicability, and
+6/15 reader
+  A group that reflects a single CA operator will cover fewer trust
+6/16 reader
+  However, it is generally usable by relying parties that trust this CA
+6/17 reader
+  Such a group also requires minimal coordination for the CA operator to
+6/18 reader
+  Conversely, a group that reflects a single relying party vendor can
+6/19 reader
+  However, it may be less generally usable when relying parties differ.
+6/20 reader
+  Groups reflecting multiple relying party vendors are more broadly usable,
+6/21 reader
+  For example, a relying party might send a group containing established
+6/23 reader
+  The matching process described in Section 5.3 can be implemented
+6/24 reader
+  This allows deployments to tailor their group allocation based on their
+6/25 out it asks something of authors, and nothing of who reads what they make
+  Where feasible, deployments SHOULD use groups that are more broadly
+6.1/1 reader
+  Over time, a group may become out-of-date, making it describe current
+6.1/2 reader
+  For example, a CA operator may deploy or turn down a CA instance, or a
+6.1/3 out it asks something of authors, and nothing of who reads what they make
+  Existing trust anchor groups SHOULD NOT be redefined, but the following
+6.1/4 reader
+  A versioned sequence of trust anchor groups is identified by an OID arc.
+6.1/5 reader
+  Each group has an ID of this OID arc, with a non-negative integer version
+6.1/6 reader
+  For example, versioned groups using the OID arc 32473.2 would have IDs
+6.1/7 reader
+  When defining a new group version, the version component is incremented.
+6.1/8 reader
+  Each candidate path is then configured with the versioned groups that
+6.1/9 head
+  These groups are described by a trust anchor ID pattern (Section 5.3.1)
+6.1/11 out it asks something of authors, and nothing of who reads what they make
+  Let base be the OID arc that identifies the sequence.
+6.1/12 out it asks something of authors, and nothing of who reads what they make
+  Let min be the first version that includes the trust anchor.
+6.1/14 out it asks something of authors, and nothing of who reads what they make
+  At issuance, if the trust anchor is no longer in the latest group
+6.1/15 out it asks something of authors, and nothing of who reads what they make
+  The pattern is base.{min-max}.
+6.1/17 out it asks something of authors, and nothing of who reads what they make
+  At issuance, if the trust anchor is in the latest group version, the
+6.1/18 out it asks something of authors, and nothing of who reads what they make
+  That is, the last component has a max of infinity.
+6.1/19 reader
+  In the second case, the range contains not-yet-defined group versions, so
+6.1/20 reader
+  Suppose, after issuance, a new group version is defined without the trust
+6.1/21 reader
+  The unlimited upper bound is now incorrect.
+6.1/22 reader
+  A relying party might not trust this trust anchor, while sending this new
+6.1/23 reader
+  However, the authenticating party will misinterpret the certificate as
+6.1/24 reader
+  Such signaling errors may result in the wrong certificate being selected.
+6.1/25 head
+  This can be mitigated in one of several ways:
+6.1/26 reader
+  * Only pre-existing certificates are impacted.
+6.1/27 reader
+  Newly-issued certificates postdate this version and will have the correct
+6.1/28 reader
+  When the certificate is renewed, group inclusions will be corrected.
+6.1/29 reader
+  * [SCTNotAfter] describes a trust anchor removal strategy that only
+6.1/30 reader
+  In this case, no renewal is needed.
+6.1/31 reader
+  Pre-existing group inclusions remain accurate under this strategy.
+6.1/32 reader
+  * If the authenticating party's preferences place the correct candidate
+6.1/33 reader
+  * When the relying party is a client, any remaining signaling errors can
+7/1 reader
+  As described in Section 5.3, certification paths participating in this
+7/2 head
+  This section introduces a RECOMMENDED extensible CertificatePropertyList
+7/3 reader
+  CertificatePropertyLists may be used as part of authenticating party
+7/4 reader
+  The extensibility aims to simplify application deployment as PKI
+7/5 reader
+  When certificate issuance and application software is updated to pass
+7/6 head
+  A CertificatePropertyList is defined using the TLS presentation language
+7/9 out what a server does is a choice
+  CertificateProperty CertificatePropertyList<0..2^16-1>;
+7/10 out what a server does is a choice
+  The entries in a CertificatePropertyList MUST be sorted numerically by
+7/11 out what a server does is a choice
+  Inputs that do not satisfy these invariants are syntax errors and MUST be
+7/12 reader
+  This document defines three properties:
+7/13 reader
+  * trust_anchor_id, defined in Section 7.1
+7/14 reader
+  * trust_anchor_groups, defined in Section 7.2
+7/15 out it says how standards are to be written
+  Future documents MAY define other properties for use with other
+7/16 out it says how standards are to be written
+  Such a document MUST define the format of the data field and how
+7/17 out what a server does is a choice
+  Authenticating parties MUST ignore properties with unrecognized
+7.2/1 reader
+  The trust_anchor_groups property's data field contains a
+7.2/2 reader
+  Its value is the certification path's trust anchor group patterns, as
+8/1 reader
+  As in [X680], an OID component in a trust anchor ID or trust anchor ID
+8/3 reader
+  The operations defined in this document act on the byte representation of
+8/5 reader
+  In particular, trust anchor ID equality and the procedures in Section
+8/6 reader
+  However, in some contexts, the ASCII, dotted-decimal representations are
+8/7 reader
+  For example, an application might print IDs for diagnostics, use a
+8/9 reader
+  This can help avoid big integers or a quadratic base-10 conversion.
+8/11 head
+  In particular:
+8/17 out what a server does is a choice
+  * Authenticating parties MAY limit their local configuration (Section
+8/18 out what a server does is a choice
+  * Authenticating parties MAY discard unsupported IDs or patterns in
+8/20 out it asks something of authors, and nothing of who reads what they make
+  Trust anchor IDs SHOULD be allocated to fit in this limit.
+10.1/1 reader
+  The trust_anchors extension is analogous to the certificate_authorities
+10.1/2 reader
+  Like certificate_authorities, trust_anchors reveals some information
+10.1/3 reader
+  However, unlike certificate_authorities, trust_anchors allows a relying
+10.1/4 reader
+  This section provides guidance for a relying party to configure this
+10.1/5 head
+  When using this extension, a relying party's trust anchors may be divided
+10.1/7 reader
+  Trust anchors whose IDs the relying party never sends, but still trusts.
+10.1/8 reader
+  These are trust anchors that do not participate in this mechanism.
+10.1/10 reader
+  Trust anchors whose IDs the relying party sends _conditionally_, i.e.
+10.1/11 reader
+  For example, the relying party might only indicate support for a trust
+10.1/13 reader
+  Trust anchors whose IDs the relying party sends _unconditionally_, i.e.
+10.1/14 head
+  Each of these categories carries a different fingerprinting exposure:
+10.1/15 reader
+  Trust anchors that do not participate are not revealed by this extension.
+10.1/16 reader
+  However, they have some fingerprinting exposure due to being trusted.
+10.1/17 reader
+  Given a certification path, an authenticating party can probe whether the
+10.1/18 reader
+  Trust anchor IDs sent in response to the authenticating party can only be
+10.1/19 reader
+  That is, the authenticating party could vary its list and observe how the
+10.1/20 reader
+  This is similar to the exposure of trust anchors not participating in
+10.1/21 reader
+  Trust anchor IDs sent unconditionally can be observed passively.
+10.1/22 reader
+  This mode is analogous to the certificate_authorities extension.
+10.1/26 reader
+  Additionally, a relying party that computes the trust_anchors extension
+10.1/28 reader
+  The serialization order of the requested trust anchor list can introduce
+11.1/1 reader
+  If the authenticating party has provisioned certification paths with
+11.1/2 reader
+  This will not result in the untrusted path becoming trusted, but the
+12.1/1 head
+  IANA is requested to create the following entry in the TLS ExtensionType
+12.1/4 reader
+  The value for the "Comment" column of this entry is "For TLS 1.3 or
+A/1 reader
+  This ASN.1 module uses the conventions established by [RFC5912].

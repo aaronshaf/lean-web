@@ -1,0 +1,130 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/4 out it asks something of authors, and nothing of who reads what they make
+  In presentation format, the value is the ECHConfigList in Base 64
+3/5 reader
+  Base 64 is used here to simplify integration with TLS server software.
+3/6 out it asks something of authors, and nothing of who reads what they make
+  To enable simpler parsing, this SvcParam MUST NOT contain escape
+3/7 reader
+  This example uses line wrapping per [RFC8792].
+3/8 out it asks something of authors, and nothing of who reads what they make
+  ech="AEj+DQBEAQAgACAdd+scUi0IYFsXnUIU7ko2Nd9+F8M26pAGZVpz/KrWPgAEAAE\
+3/9 head
+  Figure 1: ECH SvcParam with a public_name of "ech-sites.example.net"
+5/1 reader
+  This section describes client behavior in using ECH configurations
+5.1/1 reader
+  The SVCB-optional client behavior specified in Section 3 of [SVCB]
+5.1/2 reader
+  This behavior is not suitable for ECH, because fallback would negate the
+5.2/1 reader
+  When ECH is in use, the TLS ClientHello is divided into an unencrypted
+5.2/2 reader
+  The outer ClientHello is an implementation detail of ECH, and its
+5.2/3 reader
+  The inner ClientHello is used for establishing a connection to the
+5.2/4 reader
+  For example, the requirements related to Application-Layer Protocol
+5.2/5 reader
+  Similarly, it is the inner ClientHello whose Server Name Indication (SNI)
+5.3/1 reader
+  Prior to retrieving the SVCB records, the client does not know whether
+5.3/5 reader
+  (See Section 5.1 of [SVCB].)
+6/2 reader
+  At the time of writing, there is no defined parameter related to ECH for
+6/3 reader
+  Accordingly, a connection attempt that uses ECH is considered
+6/4 out it asks something of authors, and nothing of who reads what they make
+  Origins that publish an "ech" SvcParam in their HTTPS record SHOULD also
+6/5 reader
+  Otherwise, clients might reveal the name of the server in an unencrypted
+6/7 reader
+  This precludes the use of certain connections that Alt-Svc would
+7/1 reader
+  $ORIGIN simple.example. ; Simple example zone @ 300 IN A 192.0.2.1 AAAA
+7/2 reader
+  Figure 2: Simple Example Zone with the Same Configuration on the Apex and
+7/3 reader
+  The example above is compatible with clients that do or do not support
+7/4 reader
+  $ORIGIN heterogeneous.example. ; Example zone with 2 pools of servers
+7/5 reader
+  Figure 3: Service That Allows Clients to Choose Between Two Server Pools
+7/6 reader
+  $ORIGIN cdn.example. ; CDN operator zone pool 300 IN A 192.0.2.1 AAAA
+7/7 reader
+  $ORIGIN customer.example.
+7/8 reader
+  ; CDN customer's zone @ 3600 IN HTTPS 0 pool.cdn.example.
+7/9 reader
+  ; Apex IP records for compatibility with clients that do not support ;
+7/10 reader
+  @ 300 IN A 192.0.2.1 AAAA 2001:db8::1
+7/11 reader
+  www 300 IN CNAME pool.cdn.example.
+7/12 reader
+  Figure 4: ECH Usage Pattern for an Aliasing-Based CDN
+7/13 reader
+  $ORIGIN secret.example.
+7/14 reader
+  ; High confidentiality zone www 3600 IN HTTPS 1 backend ech=ABC...
+7/15 reader
+  Figure 5: A Domain That is Only Reachable Using ECH
+7/16 reader
+  $ORIGIN cdn1.example. ; First CDN operator zone pool 300 IN A 192.0.2.1
+7/17 reader
+  $ORIGIN cdn2.example. ; Second CDN operator zone pool 300 IN A 192.0.2.2
+7/18 reader
+  ;; Multi-CDN customer zone (version 1) $ORIGIN customer.example.
+7/19 reader
+  @ 3600 IN HTTPS 0 pool.cdn1.example.
+7/20 reader
+  ; Apex IP records for compatibility with clients that do not support ;
+7/21 reader
+  @ 300 IN A 192.0.2.1 AAAA 2001:db8::1 www 3600 IN CNAME
+7/22 reader
+  ;; Multi-CDN customer zone (version 2) @ 3600 IN HTTPS 0
+7/23 reader
+  Figure 6: Multi-CDN Configuration Using Server-Side Selection
+7/24 reader
+  $ORIGIN dns.example. ; DNS server example. @ 3600 IN A 192.0.2.1 AAAA
+7/25 reader
+  _dns 3600 IN SVCB 1 @ ech=ABC... alpn=dot,doq,h3 dohpath=/q{?dns}
+7/26 reader
+  Figure 7: Example of a DNS Server That Supports ECH
+8/1 reader
+  A SVCB RRSet containing some RRs with "ech" and some without is
+8/2 out it asks something of authors, and nothing of who reads what they make
+  This configuration is NOT RECOMMENDED, but it may be unavoidable when
+8/3 out it asks something of authors, and nothing of who reads what they make
+  Zone owners who do use such a mixed configuration SHOULD mark the RRs
+8/4 reader
+  When Encrypted ClientHello is deployed, the inner TLS SNI is protected
+8/5 reader
+  However, there are still many ways that an attacker might infer the SNI.
+8/6 reader
+  Even in an idealized deployment, ECH's protection is limited to an
+8/7 reader
+  An attacker who can enumerate this set can always guess the encrypted SNI
+8/8 reader
+  Some attackers may achieve much greater accuracy using traffic analysis,
+8/9 reader
+  ECH ensures that TLS does not disclose the SNI, but the same information
+8/10 reader
+  This specification does not conceal the server name from the DNS
+8/11 reader
+  If DNS messages are sent between the client and resolver without
+8/12 reader
+  A similar attack applies if the client can be linked to a request from
+8/13 reader
+  An attacker who can prevent SVCB resolution can deny clients any
+8/14 reader
+  A hostile recursive resolver can always deny service to SVCB queries, but
+8/15 reader
+  These downgrade attacks can prevent a client from being aware that "ech"
+8/16 reader
+  To prevent downgrades, Section 3.1 of [SVCB] recommends that clients

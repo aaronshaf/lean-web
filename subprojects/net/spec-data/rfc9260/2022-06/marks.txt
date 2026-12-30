@@ -1,0 +1,1045 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This section explains the reasoning behind the development of the Stream
+1/2 reader
+  This document obsoletes [RFC4960].
+1/3 reader
+  In addition to that, it incorporates the specification of the chunk flags
+1/4 reader
+  Therefore, [RFC6096] and [RFC7053] are also obsoleted by this document.
+1.3/1 reader
+  Some of the language used to describe SCTP has been introduced in the
+1.3/2 reader
+  This section provides a consolidated list of the key terms and their
+1.3/3 reader
+  Active Destination Transport Address: A transport address on a peer
+1.3/5 reader
+  Bundling of Chunks: An optional multiplexing operation, whereby more than
+1.3/6 reader
+  Bundling of User Messages: An optional multiplexing operation, whereby
+1.3/7 reader
+  Each user message occupies its own DATA chunk.
+1.3/8 reader
+  Chunk: A unit of information within an SCTP packet, consisting of a chunk
+1.3/9 reader
+  Congestion Window (cwnd): An SCTP variable that limits outstanding data,
+1.3/10 reader
+  Control Chunk: A chunk not being used for transmitting user data, i.e.,
+1.3/11 reader
+  Cumulative TSN Ack Point: The Transmission Sequence Number (TSN) of the
+1.3/13 reader
+  Idle Destination Address: An address that has not had user messages sent
+1.3/14 reader
+  Inactive Destination Transport Address: An address that is considered
+1.3/15 reader
+  Message (or User Message): Data submitted to SCTP by the Upper-Layer
+1.3/16 reader
+  Network Byte Order: Most significant byte first, a.k.a., big endian.
+1.3/17 reader
+  Ordered Message: A user message that is delivered in order with respect
+1.3/22 reader
+  "Out of the Blue" (OOTB) Packet: A correctly formed packet, for which the
+1.3/23 reader
+  See Section 8.4.
+1.3/24 reader
+  Path: The route taken by the SCTP packets sent by one SCTP endpoint to a
+1.3/25 reader
+  Sending to different destination transport addresses does not necessarily
+1.3/26 reader
+  Within this specification, a path is identified by the destination
+1.3/27 reader
+  This includes, in particular, the source address being selected when
+1.3/30 reader
+  Primary Path: The destination and source address that will be put into a
+1.3/31 reader
+  The definition includes the source address since an implementation MAY
+1.3/32 reader
+  Receiver Window (rwnd): An SCTP variable a data sender uses to store the
+1.3/33 reader
+  This gives the sender an indication of the space available in the
+1.3/34 reader
+  SCTP Association: A protocol relationship between SCTP endpoints,
+1.3/36 reader
+  SCTP Endpoint: The logical sender/receiver of SCTP packets.
+1.3/37 reader
+  On a multi-homed host, an SCTP endpoint is represented to its peers as a
+1.3/40 reader
+  In other words, a transport address is unique to an SCTP endpoint.
+1.3/41 reader
+  SCTP Packet (or Packet): The unit of data delivery across the interface
+1.3/42 reader
+  An SCTP packet includes the common SCTP header, possible SCTP control
+1.3/43 reader
+  SCTP User Application (or SCTP User): The logical higher-layer
+1.3/44 reader
+  Slow-Start Threshold (ssthresh): An SCTP variable.
+1.3/46 reader
+  Ssthresh is in number of bytes.
+1.3/47 reader
+  State Cookie: A container of all information needed to establish an
+1.3/48 reader
+  Stream: A unidirectional logical channel established from one to another
+1.3/49 reader
+  Note: The relationship between stream numbers in opposite directions is
+1.3/50 reader
+  It is the responsibility of the SCTP user to create and manage these
+1.3/51 reader
+  Stream Sequence Number: A 16-bit sequence number used internally by SCTP
+1.3/52 reader
+  One Stream Sequence Number is attached to each ordered user message.
+1.3/53 reader
+  Tie-Tags: Two 32-bit random numbers that together make a 64-bit nonce.
+1.3/54 reader
+  These tags are used within a State Cookie and TCB so that a newly
+1.3/55 reader
+  Transmission Control Block (TCB): An internal data structure created by
+1.3/56 reader
+  TCB contains all the status and operational information for the endpoint
+1.3/57 reader
+  Transmission Sequence Number (TSN): A 32-bit sequence number used
+1.3/58 reader
+  One TSN is attached to each chunk containing user data to permit the
+1.3/59 reader
+  Transport Address: A transport address is typically defined by a
+1.3/60 reader
+  In the case of SCTP running over IP, a transport address is defined by
+1.3/61 reader
+  Unordered Message: Unordered messages are "unordered" with respect to any
+1.3/62 reader
+  An unordered message might be delivered prior to or later than ordered
+1.3/63 reader
+  User Message: The unit of data delivery across the interface between SCTP
+1.3/64 reader
+  Verification Tag: A 32-bit unsigned integer that is randomly generated.
+1.3/65 reader
+  The Verification Tag provides a key that allows a receiver to verify that
+1.4/1 reader
+  MAC Message Authentication Code [RFC2104]
+1.4/2 reader
+  RTO Retransmission Timeout
+1.4/3 reader
+  RTT Round-Trip Time
+1.4/4 reader
+  RTTVAR Round-Trip Time Variation
+1.4/5 reader
+  SCTP Stream Control Transmission Protocol
+1.4/6 reader
+  SRTT Smoothed RTT
+1.4/7 reader
+  TCB Transmission Control Block
+1.4/8 reader
+  TLV Type-Length-Value coding format
+1.4/9 reader
+  TSN Transmission Sequence Number
+1.4/10 reader
+  ULP Upper-Layer Protocol
+1.6/1 reader
+  It is essential to remember that the actual Transmission Sequence Number
+1.6/4 reader
+  This unsigned arithmetic preserves the relationship of sequence numbers
+1.6/5 reader
+  There are some subtleties to computer modulo arithmetic, so great care
+1.6/9 reader
+  Doing so will cause problems in comparing TSNs.
+1.6/13 reader
+  All other arithmetic and comparisons in this document use normal
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/2 reader
+  A chunk contains either control information or user data.
+3/3 head
+  The SCTP packet format is shown below:
+3/7 reader
+  See Section 6.10 for more details on chunk bundling.
+3/8 reader
+  If a user data message does not fit into one SCTP packet, it can be
+3.1/6 reader
+  The receiving host will use this port number to de-multiplex the SCTP
+3.1/13 reader
+  For details, see Sections 8.4 and 8.5.
+3.1/15 reader
+  Its calculation is discussed in Section 6.8.
+3.2/1 reader
+  The figure below illustrates the field format for the chunks to be
+3.2/6 reader
+  The value of 255 is reserved for future use as an extension field.
+3.2/7 head
+  The values of Chunk Types defined in this document are as follows:
+3.2/10 reader
+  Note: The ECNE and CWR chunk types are reserved for future use of
+3.2/13 head
+  Table 2: Processing of Unknown Chunks
+3.2/14 reader
+  Chunk Flags: 8 bits The usage of these bits depends on the Chunk Type, as
+3.2/20 reader
+  Note: A robust implementation is expected to accept the chunk whether or
+3.2/22 reader
+  The usage and format of this field is dependent on the Chunk Type.
+3.2/27 reader
+  SCTP-defined chunks are described in detail in Section 3.3.
+3.2/28 reader
+  The guidelines for IETF-defined chunk extensions can be found in Section
+3.2.1/1 reader
+  Chunk values of SCTP control chunks consist of a chunk-type-specific
+3.2.1/2 reader
+  The optional and variable-length parameters contained in a chunk are
+3.2.1/6 reader
+  The value of 65535 is reserved for IETF-defined extensions.
+3.2.1/7 reader
+  Values other than those defined in specific SCTP chunk descriptions are
+3.2.1/9 reader
+  Thus, a parameter with a zero-length Parameter Value field would have a
+3.2.1/19 head
+  Table 3: Processing of Unknown Parameters
+3.2.1/20 reader
+  Please note that, when an INIT or INIT ACK chunk is received, in all four
+3.2.1/22 reader
+  The actual SCTP parameters are defined in the specific SCTP chunk
+3.2.1/23 reader
+  The rules for IETF-defined parameter extensions are defined in Section
+3.2.1/24 out it says how standards are to be written
+  Parameter types MUST be unique across all chunks.
+3.2.1/25 reader
+  For example, the parameter type '5' is used to represent an IPv4 address
+3.2.1/26 out it says how standards are to be written
+  The value '5' then is reserved across all chunks to represent an IPv4
+3.2.2/2 reader
+  Note that, if the receiver of the INIT chunk is not going to establish an
+3.3/1 reader
+  This section defines the format of the different SCTP chunk types.
+3.3.1/5 reader
+  See Section 4 of [RFC7053] for a discussion of the benefits.
+3.3.1/16 reader
+  The valid range of TSN is from 0 to 4294967295 (2^32 - 1).
+3.3.1/17 reader
+  TSN wraps back to 0 after reaching 4294967295.
+3.3.1/23 reader
+  This identifier is not used by SCTP but can be used by certain network
+3.3.1/25 reader
+  Note that this field is not touched by an SCTP implementation; the upper
+3.3.1/32 head
+  Setting both B and E bits to 0 indicates a middle fragment of a
+3.3.1/34 head
+  Table 4: Fragment Description Flags
+3.3.1/38 reader
+  Note: The extension described in [RFC8260] can be used to mitigate the
+3.3.2/1 reader
+  This chunk is used to initiate an SCTP association between two endpoints.
+3.3.2/2 head
+  The format of the INIT chunk is shown below:
+3.3.2/4 reader
+  The following parameters are specified for the INIT chunk.
+3.3.2/7 head
+  Table 5: Fixed-Length Parameters of INIT Chunks
+3.3.2/9 head
+  Table 6: Variable-Length Parameters of INIT Chunks
+3.3.2/10 reader
+  Note 1: The INIT chunks can contain multiple addresses that can be IPv4
+3.3.2/11 reader
+  Note 2: The ECN Capable field is reserved for future use of Explicit
+3.3.2/14 reader
+  Note 4: This parameter, when present, specifies all the address types the
+3.3.2/23 reader
+  See Section 5.3.1 for more on the selection of the tag value.
+3.3.2/35 reader
+  See Section 5.1.1 for details.
+3.3.2/39 reader
+  The methods described in [RFC4086] can be used for the Initial TSN
+3.3.2.1/1 reader
+  The following parameters follow the Type-Length-Value format as defined
+3.3.2.1/3 reader
+  (The fixed-length fields are defined in the previous section.)
+3.3.2.1.1/3 reader
+  It is binary encoded.
+3.3.2.1.2/3 reader
+  It is binary encoded.
+3.3.2.1.2/6 reader
+  That is, during the life time of this association, this IP address can
+3.3.2.1.2/7 reader
+  More than one IP Address parameter can be included in an INIT chunk when
+3.3.2.1.2/8 reader
+  Moreover, a multi- homed endpoint might have access to different types of
+3.3.2.1.2/11 reader
+  Note that not using any IP Address parameters in the INIT and INIT ACK
+3.3.2.1.3/1 reader
+  The sender of the INIT chunk uses this parameter to suggest to the
+3.3.2.1.4/2 reader
+  The usage of the Host Name Address parameter is deprecated.
+3.3.2.1.4/6 reader
+  The method for resolving the host name is out of scope of SCTP.
+3.3.2.1.5/1 reader
+  The sender of the INIT chunk uses this parameter to list all the address
+3.3.3/1 reader
+  The INIT ACK chunk is used to acknowledge the initiation of an SCTP
+3.3.3/2 head
+  The format of the INIT ACK chunk is shown below:
+3.3.3/5 head
+  The following parameters are specified for the INIT ACK chunk:
+3.3.3/7 head
+  Table 7: Fixed-Length Parameters of INIT ACK Chunks
+3.3.3/10 head
+  Table 8: Variable-Length Parameters of INIT ACK Chunks
+3.3.3/11 reader
+  Note 1: The INIT ACK chunks can contain any number of IP Address
+3.3.3/12 reader
+  Note 2: The ECN Capable field is reserved for future use of Explicit
+3.3.3/19 reader
+  See Section 5.3.1 for more on the selection of the Initiate Tag value.
+3.3.3/33 reader
+  See Section 5.1.1 for details.
+3.3.3/38 reader
+  The methods described in [RFC4086] can be used for the Initial TSN
+3.3.3/40 reader
+  For example, if a responder to the INIT chunk has 1000 IPv4 addresses it
+3.3.3/44 reader
+  In combination with the Source Port Number carried in the SCTP common
+3.3.3/47 reader
+  The State Cookie and Unrecognized Parameters use the Type-Length- Value
+3.3.3/48 reader
+  The other fields are defined in the same way as their counterparts in the
+3.3.3.1/1 reader
+  The State Cookie and Unrecognized Parameters use the Type-Length- Value
+3.3.3.1/2 reader
+  The IPv4 Address parameter is described in Section 3.3.2.1.1, and the
+3.3.3.1/5 reader
+  (The fixed-length fields are defined in the previous section.)
+3.3.3.1.1/3 reader
+  See Section 5.1.3 for details on State Cookie definition.
+3.3.4/5 reader
+  The handling of a_rwnd by the receiver of the SACK chunk is discussed in
+3.3.4/7 reader
+  Each Gap Ack Block acknowledges a subsequence of TSNs received following
+3.3.4/9 reader
+  This means that the TSN just before each Gap Ack Block and the TSN just
+3.3.4/18 reader
+  Each duplicate TSN is listed following the Gap Ack Block list.
+3.3.4/19 reader
+  Gap Ack Blocks: These fields contain the Gap Ack Blocks.
+3.3.4/20 reader
+  They are repeated for each Gap Ack Block up to the number of Gap Ack
+3.3.4/24 reader
+  This calculated TSN identifies the lowest TSN in this Gap Ack Block that
+3.3.4/27 reader
+  This calculated TSN identifies the highest TSN in this Gap Ack Block that
+3.3.4/28 reader
+  For example, assume that the receiver has the following DATA chunks newly
+3.3.4/35 reader
+  For example, if a receiver were to get the TSN 19 three times, it would
+3.3.5/2 reader
+  The parameter field contains the Heartbeat Information, which is a
+3.3.5/6 head
+  Heartbeat Information: variable length Defined as a variable-length
+3.3.5/8 head
+  Table 9: Variable-Length Parameters of HEARTBEAT Chunks
+3.3.5/11 reader
+  This information is simply reflected back by the receiver in the
+3.3.5/12 reader
+  Note also that the HEARTBEAT chunk is both for reachability checking and
+3.3.6/3 reader
+  The parameter field contains a variable-length opaque data structure.
+3.3.6/9 head
+  Table 10: Variable-Length Parameters of HEARTBEAT ACK Chunks
+3.3.7/1 reader
+  The ABORT chunk is sent to the peer of an association to close the
+3.3.7/11 reader
+  Reflecting means that the sent Verification Tag is the same as the
+3.3.7/13 reader
+  See Section 3.3.10 for Error Cause definitions.
+3.3.7/14 reader
+  Note: Special rules apply to this chunk for verification; please see
+3.3.8/2 head
+  This chunk has the following format.
+3.3.8/8 reader
+  Note: Since the SHUTDOWN chunk does not contain Gap Ack Blocks, it cannot
+3.3.8/9 reader
+  In a SACK chunk, lack of Gap Ack Blocks that were previously included
+3.3.8/11 reader
+  (See Section 6.2 for information on reneging.)
+3.3.9/2 reader
+  The SHUTDOWN ACK chunk has no parameters.
+3.3.10/1 reader
+  An endpoint sends this chunk to its peer endpoint to notify it of certain
+3.3.10/2 reader
+  It contains one or more error causes.
+3.3.10/4 head
+  An ERROR chunk has the following format:
+3.3.10/8 head
+  Error causes are defined as variable-length parameters using the format
+3.3.10/12 head
+  Table 11: Cause Code
+3.3.10/15 reader
+  Sections 3.3.10.1 - 3.3.10.13 define error causes for SCTP.
+3.3.10/16 reader
+  Guidelines for the IETF to define new error cause values are discussed in
+3.3.10.4/2 reader
+  This is usually sent in combination with or within an ABORT chunk.
+3.3.10.5/2 reader
+  This is usually sent in combination with or within an ABORT chunk.
+3.3.10.10/2 reader
+  This error is usually returned in an ERROR chunk bundled with the
+3.3.10.11/2 reader
+  But the INIT chunk added addresses to the association that were
+3.3.11/1 reader
+  This chunk is used only during the initialization of an association.
+3.3.11/2 reader
+  It is sent by the initiator of an association to its peer to complete the
+3.3.11/9 reader
+  Note: A Cookie Echo does not contain a State Cookie parameter; instead,
+3.3.11/10 reader
+  This allows an implementation to change only the first 2 bytes of the
+3.3.12/1 reader
+  This chunk is used only during the initialization of an association.
+3.3.12/2 reader
+  It is used to acknowledge the receipt of a COOKIE ECHO chunk.
+3.3.13/2 reader
+  The SHUTDOWN COMPLETE chunk has no parameters.
+3.3.13/7 reader
+  Reflecting means that the sent Verification Tag is the same as the
+3.3.13/8 reader
+  Note: Special rules apply to this chunk for verification; please see
+4/1 reader
+  During the life time of an SCTP association, the SCTP endpoint's
+4/2 head
+  The events that might potentially advance an association's state include:
+4/3 reader
+  * SCTP user primitive calls, e.g., [ASSOCIATE], [SHUTDOWN], or [ABORT],
+4/4 reader
+  * reception of INIT, COOKIE ECHO, ABORT, SHUTDOWN, etc., and control
+4/5 reader
+  * some timeout events.
+4/6 reader
+  The state diagram in the figures below illustrates state changes,
+4/7 reader
+  Note that some of the error conditions are not shown in the state
+4/8 reader
+  Full descriptions of all special cases are found in the text.
+4/9 reader
+  Note: Chunk names are given in all capital letters, while parameter names
+4/10 reader
+  If more than one event/message can occur that causes a state transition,
+4/12 head
+  Figure 3: State Transition Diagram of SCTP
+4/13 head
+  The following applies:
+4/29 reader
+  The CLOSED state is used to indicate that an association is not created
+5/2 reader
+  The SCTP user at an endpoint can use the ASSOCIATE primitive to
+5/3 reader
+  Implementation Note: From an SCTP user's point of view, an association
+5.1/1 head
+  The initialization process consists of the following steps (assuming that
+5.1/10 reader
+  See Section 5.1.3 for State Cookie generation.
+5.1/12 reader
+  Otherwise, "Z" will be vulnerable to resource attacks.
+5.1/18 reader
+  Implementation Note: An implementation can choose to send the
+5.1/20 reader
+  It can also notify its ULP about the successful establishment of the
+5.1/34 reader
+  Implementation Note: The IP addresses and SCTP port are generally used as
+5.1.1/3 reader
+  The upper layer can then choose to abort the association if the resource
+5.1.2/1 reader
+  During the association initialization, an endpoint uses the following
+5.1.2/9 reader
+  Implementation Note: In some cases (e.g., when the implementation does
+5.1.2/13 reader
+  Implementation Note: In the case that the receiver of an INIT ACK chunk
+5.1.3/1 reader
+  When sending an INIT ACK chunk as a response to an INIT chunk, the sender
+5.1.3/4 reader
+  The method used to generate the MAC is strictly a private matter for the
+5.1.3/6 reader
+  MAC algorithms can have different performances depending on the platform.
+5.1.3/7 reader
+  Choosing a high-performance MAC algorithm increases the resistance
+5.1.3/8 out it asks something of authors, and nothing of who reads what they make
+  A MAC with acceptable security properties SHOULD be used.
+5.1.3/9 out it asks something of authors, and nothing of who reads what they make
+  The secret key SHOULD be random ([RFC4086] provides some information on
+5.1.3/10 reader
+  The secret keys need to have an appropriate size.
+5.1.3/11 out it asks something of authors, and nothing of who reads what they make
+  The secret key SHOULD be changed reasonably frequently (e.g., hourly),
+5.1.5/1 head
+  When an endpoint receives a COOKIE ECHO chunk from another endpoint with
+5.1.5/5 reader
+  [RFC2104] can be used as a guideline for generating the MAC.
+5.2/1 reader
+  COOKIE ACK Chunks
+5.2/2 reader
+  During the life time of an association (in one of the possible states),
+5.2/3 reader
+  The receiver treats such a setup chunk as a duplicate and process it as
+5.2/4 reader
+  Note: An endpoint will not receive the chunk unless the chunk was sent to
+5.2/6 head
+  The following scenarios can cause duplicated or unexpected chunks:
+5.2/7 reader
+  A) the peer has crashed without being detected, restarted itself, and
+5.2/8 reader
+  B) both sides are trying to initialize the association at about the same
+5.2/9 reader
+  C) the chunk is from a stale packet that was used to establish the
+5.2/10 reader
+  D) the chunk is a false packet generated by an attacker, or
+5.2/11 reader
+  E) the peer never received the COOKIE ACK chunk and is retransmitting its
+5.2/12 reader
+  The rules in the following sections are applied in order to identify and
+5.2.1/2 reader
+  This usually indicates an initialization collision, i.e., each endpoint
+5.2.1/16 reader
+  The normal procedures for handling State Cookies when a TCB exists will
+5.2.2/1 head
+  ECHOED, COOKIE-WAIT, and SHUTDOWN-ACK-SENT
+5.2.2/8 reader
+  We refer to these locations inside the cookie as the Peer's-Tie-Tag and
+5.2.2/9 reader
+  We will refer to the copy within an association's TCB as the Local Tag
+5.2.3/2 reader
+  An unexpected INIT ACK chunk usually indicates the processing of an old
+5.2.4/1 head
+  When a COOKIE ECHO chunk is received by an endpoint in any state for an
+5.2.4/11 head
+  Table 12: Handling of a COOKIE ECHO Chunk When a TCB Exists
+5.2.4/12 reader
+  Legend:
+5.2.4/14 reader
+  M - Tag matches the existing TCB.
+5.2.4/18 reader
+  Action:
+5.2.4/20 head
+  When the endpoint recognizes this potential 'restart', the existing
+5.2.4/35 reader
+  Note: The "peer's Verification Tag" is the tag received in the Initiate
+5.2.6/1 head
+  Receipt of an ERROR chunk with a "Stale Cookie" error cause indicates one
+5.2.6/2 reader
+  A) The association failed to completely set up before the State Cookie
+5.2.6/3 reader
+  B) An old State Cookie was processed after setup completed.
+5.2.6/4 reader
+  C) An old State Cookie is received from someone that the receiver is not
+5.3.1/3 reader
+  The methods described in [RFC4086] can be used for the Initiate Tag
+5.3.1/4 reader
+  Careful selection of Initiate Tags is also necessary to prevent old
+5.4/1 reader
+  During association establishment, the two peers exchange a list of
+5.4/2 reader
+  In the predominant case, these lists accurately represent the addresses
+5.4/3 reader
+  However, a misbehaving peer might supply addresses that it does not own.
+5.4/4 head
+  To prevent this, the following rules are applied to all addresses of the
+5.4/17 reader
+  It is an implementation decision as to how to distribute packets
+6/10 reader
+  For transmission efficiency, SCTP defines mechanisms for bundling of
+6/11 reader
+  The following diagram depicts the flow of user messages through SCTP.
+6/12 reader
+  In this section, the term "data sender" refers to the endpoint that
+6/14 reader
+  +-------------------------+ | User Messages | +-------------------------+
+6/15 head
+  Figure 6: Illustration of User Data Transfer
+6/16 head
+  The following applies:
+6.1/1 reader
+  This section specifies the rules for sending DATA chunks.
+6.1/2 reader
+  In particular, it defines zero window probing, which is required to avoid
+6.1/6 reader
+  A zero window probe is a DATA chunk sent when the receiver has no buffer
+6.1/7 reader
+  This rule allows the sender to probe for a change in rwnd that the sender
+6.1/12 reader
+  This is because the receiver could keep its window closed for an
+6.1/13 reader
+  Section 6.2 describes the receiver behavior when it advertises a zero
+6.1/18 reader
+  The algorithm can be similar to the one described in Section 4.2.3.4 of
+6.1/31 reader
+  A ULP can request that no bundling is performed, but this only turns off
+6.1/32 reader
+  It does not in itself stop all bundling from occurring (i.e., in case of
+6.1/34 reader
+  See Section 6.2.
+6.1/43 reader
+  Please note that why the sender has set the I bit is irrelevant to the
+6.1/44 head
+  Reasons for setting the I bit include, but are not limited to, the
+6.2/7 reader
+  The algorithm can be similar to the one described in Section 4.2.3.3 of
+6.2/10 reader
+  In some situations, it might be beneficial for an SCTP transmitter to be
+6.2/15 reader
+  One way to achieve this is to send a window update only if the window can
+6.2/20 reader
+  A SACK chunk can acknowledge the reception of multiple DATA chunks.
+6.2/21 reader
+  See Section 3.3.4 for SACK chunk format.
+6.2/30 reader
+  Normally, receipt of duplicate DATA chunks will occur when the original
+6.2/33 reader
+  Further use of this data is for future study.
+6.2/34 reader
+  The data receiver is responsible for maintaining its receive buffers.
+6.2/36 reader
+  How an implementation manages its receive buffers is dependent on many
+6.2/37 head
+  However, the data sender strategy defined in Section 6.2.1 is based on
+6.2/41 reader
+  This is, in effect, closing rwnd at the data sender and restricting the
+6.2/43 reader
+  This is, in effect, opening up rwnd on the data sender and allowing it to
+6.2/49 reader
+  These DATA chunks might have been acked in Gap Ack Blocks.
+6.2/50 reader
+  For example, the data receiver might be holding data in its receive
+6.2/55 reader
+  Only in extreme circumstances might an endpoint use this procedure (such
+6.2/57 head
+  The following example illustrates the use of delayed acknowledgements:
+6.2/63 head
+  Figure 7: Delayed Acknowledgement Example
+6.2/66 reader
+  This avoids the need to be able to return a zero-length user message in
+6.2.1/1 reader
+  Each SACK chunk an endpoint receives contains an a_rwnd value.
+6.2.1/3 reader
+  Using a_rwnd, Cumulative TSN Ack, and Gap Ack Blocks, the data sender can
+6.2.1/4 reader
+  One of the problems the data sender takes into account when processing a
+6.2.1/5 reader
+  That is, a SACK chunk sent by the data receiver can pass an earlier SACK
+6.2.1/6 reader
+  If a SACK chunk is received out of order, the data sender can develop an
+6.2.1/7 reader
+  Since there is no explicit identifier that can be used to detect out-
+6.3/1 reader
+  An SCTP endpoint uses a retransmission timer T3-rtx to ensure data
+6.3/4 reader
+  The computation and management of RTO in SCTP follow closely how TCP
+6.3.1/1 head
+  The rules governing the computation of SRTT, RTTVAR, and RTO are as
+6.3.1/3 head
+  C2) When the first RTT measurement R is made, perform:
+6.3.1/5 head
+  C3) When a new RTT measurement R' is made, perform:
+6.3.1/7 reader
+  Note: The value of SRTT used in the update to RTTVAR is its value before
+6.3.1/8 head
+  After the computation, update:
+6.3.1/12 reader
+  There are two reasons for this recommendation: First, it appears that
+6.3.1/13 reader
+  However, the exact nature of these adjustments remains a research issue.
+6.3.1/17 reader
+  The reason for this rule is that RTOs that do not have a high minimum
+6.3.1/19 head
+  There is no requirement for the clock granularity G used for computing
+6.3.1/21 reader
+  Experience [ALLMAN99] has shown that finer clock granularities (less than
+6.3.1/22 reader
+  See Section 16 for suggested parameter values.
+6.3.2/1 head
+  The rules for managing the retransmission timer are as follows:
+6.3.2/7 reader
+  The following example shows the use of various timer rules (assuming that
+6.3.2/9 head
+  Figure 8: Timer Rule Examples
+6.3.3/1 head
+  Whenever the retransmission timer T3-rtx expires for a destination
+6.3.3/11 head
+  The final rule for managing the retransmission timer concerns failover
+6.4/1 reader
+  An SCTP endpoint is considered multi-homed if there is more than one
+6.4/2 reader
+  Moreover, the ULP of an endpoint selects one of the multiple destination
+6.4/5 reader
+  The selection of the destination transport address for packets containing
+6.4/9 reader
+  The reason is that receiving a duplicate from a multi-homed endpoint
+6.4.1/1 reader
+  Some of the transport addresses of a multi-homed SCTP endpoint might
+6.4.1/3 reader
+  When retransmitting data that timed out, if the endpoint is multi- homed,
+6.4.1/5 reader
+  Note: Rules for picking the most divergent source-destination pair are an
+6.6/5 reader
+  This provides an effective way of transmitting "out-of-band" data in a
+6.6/6 reader
+  Also, a stream can be used as an "unordered" stream by simply setting the
+6.7/4 reader
+  Based on the Gap Ack Block from the received SACK chunk, the endpoint can
+6.7/5 reader
+  Multiple gaps can be reported in one single SACK chunk (see Section
+6.7/10 reader
+  See Section 7.2.4 for details.
+6.7/11 reader
+  The following example shows the use of SACK chunk to report a gap.
+6.7/15 head
+  Figure 9: Reporting a Gap Using SACK Chunk
+6.8/12 out it asks something of authors, and nothing of who reads what they make
+  Any hardware implementation SHOULD permit alternative verification of the
+6.9/6 reader
+  Implementation Note: In this error case, the SEND primitive discussed in
+6.9/10 reader
+  Therefore, an SCTP association can fail if IP fragmentation is not
+6.9/11 reader
+  Please see Section 7.3 for details of PMTU discovery.
+6.9/14 head
+  Fragmentation takes the following steps:
+6.10/6 reader
+  Note: Since control chunks are placed first in a packet and since DATA
+6.10/8 reader
+  A partial chunk is a chunk that is not completely contained in the SCTP
+7/1 reader
+  Congestion control is one of the basic functions in SCTP.
+7/3 reader
+  Implementation Note: As far as its specific performance requirements are
+7/4 reader
+  The congestion control algorithms used by SCTP are based on [RFC5681].
+7/5 reader
+  This section describes how the algorithms defined in [RFC5681] are
+7/6 reader
+  We first list differences in protocol designs between TCP and SCTP and
+7/7 reader
+  The description will use the same terminology as in TCP congestion
+7.1/1 reader
+  Gap Ack Blocks in the SCTP SACK chunk carry the same semantic meaning as
+7.1/2 reader
+  TCP considers the information carried in the SACK as advisory information
+7.1/5 reader
+  Consequently, the value of cwnd controls the amount of outstanding data,
+7.1/6 reader
+  SCTP SACK leads to different implementations of Fast Retransmit and Fast
+7.1/7 reader
+  As an example, see [FALL96].
+7.1/8 reader
+  The biggest difference between SCTP and TCP, however, is multi- homing.
+7.1/9 reader
+  SCTP is designed to establish robust communication associations between
+7.1/10 reader
+  Potentially different addresses might lead to different data paths
+7.1/11 reader
+  The treatment here of congestion control for multi-homed receivers is new
+7.1/12 head
+  The current algorithms make the following assumptions:
+7.1/17 reader
+  [RFC5681] specifies this period of time as a retransmission timeout.
+7.1/19 reader
+  Note: TCP guarantees in-sequence delivery of data to its upper-layer
+7.1/20 reader
+  This means that when TCP notices a gap in the received sequence number,
+7.1/21 reader
+  On the other hand, SCTP can deliver data to its upper-layer protocol,
+7.1/22 reader
+  Although this does not affect cwnd, it might affect rwnd calculation.
+7.2/4 reader
+  Like TCP, an SCTP endpoint uses the following three control variables to
+7.2/6 reader
+  Note: This variable is kept on the entire association.
+7.2/8 reader
+  Note: This variable is maintained on a per-destination-address basis.
+7.2/10 reader
+  Note: This variable is maintained on a per-destination-address basis.
+7.2.1/1 reader
+  Beginning data transmission into a network with unknown conditions or
+7.2.1/2 reader
+  The slow-start algorithm is used for this purpose at the beginning of a
+7.2.1/14 reader
+  The first upper bound protects against the ACK-Splitting attack outlined
+7.2.1/16 reader
+  See [RFC3465] for details of choosing L.
+7.2.2/2 head
+  The basic recommendations for incrementing cwnd during congestion
+7.2.2/6 head
+  In practice, an implementation can achieve this goal in the following
+7.2.3/3 reader
+  Basically, a packet loss causes cwnd to be cut in half.
+7.2.4/1 reader
+  In the absence of data loss, an endpoint performs delayed
+7.2.4/8 head
+  When the third consecutive miss indication is received for one or more
+7.2.5/1 reader
+  During the lifetime of an SCTP association, events can happen that result
+7.2.5.2/2 reader
+  In particular, this includes the selection of a different source address
+7.3/1 reader
+  [RFC8899], [RFC8201], and [RFC1191] specify "Packetization Layer Path MTU
+7.3/2 reader
+  [RFC8899] is thorough in its discussion of the PMTU discovery mechanism
+7.3/4 reader
+  There are two important SCTP-specific points regarding PMTU discovery:
+8.1/9 reader
+  This allows for handling the possible difference in reachability based on
+8.2/5 reader
+  When the peer endpoint is multi-homed and the last chunk sent to it was a
+8.2/6 reader
+  However, this ambiguity does not seem to have significant consequences
+8.2/8 reader
+  Note: When configuring the SCTP endpoint, the user ought to avoid having
+8.2/9 reader
+  Otherwise, all the destination addresses might become inactive while the
+8.2/10 reader
+  When this condition occurs, how SCTP chooses to function is
+8.3/6 head
+  The upper layer can optionally initiate the following functions:
+8.3/15 reader
+  Implementation Note: An alternative implementation of the heartbeat
+8.3/17 reader
+  This, in effect, would clear the previously stroked error (and any other
+8.3/24 reader
+  A primitive is provided for the SCTP user to change the 'HB.interval' and
+8.3/27 reader
+  It is an implementation decision on how to choose which of the candidate
+8.3/28 out it says what others may consider
+  When tuning the 'HB.interval', there is a side effect that SHOULD be
+8.3/29 reader
+  When this value is increased, i.e., the time between the sending of
+8.3/30 reader
+  If a peer endpoint sends an ABORT chunk for any reason and the ABORT
+8.3/31 reader
+  This is to be considered when tuning the heartbeat timer.
+8.3/32 reader
+  If the sending of HEARTBEAT chunks is disabled, only sending DATA chunks
+8.4/2 head
+  The receiver of an OOTB packet does the following:
+8.4/4 reader
+  Otherwise,
+8.4/6 reader
+  Otherwise,
+8.4/9 reader
+  Otherwise,
+8.4/11 reader
+  Otherwise,
+8.4/14 reader
+  Otherwise,
+8.4/16 reader
+  Otherwise,
+8.4/18 reader
+  Otherwise,
+8.5/1 reader
+  The Verification Tag rules defined in this section apply when sending or
+8.5/2 reader
+  The rules for sending and receiving SCTP packets containing one of these
+8.5.1/1 head
+  A) Rules for packets carrying an INIT chunk:
+8.5.1/5 head
+  B) Rules for packets carrying an ABORT chunk:
+8.5.1/10 head
+  C) Rules for packets carrying a SHUTDOWN COMPLETE chunk:
+8.5.1/16 head
+  D) Rules for packets carrying a COOKIE ECHO chunk:
+8.5.1/19 head
+  E) Rules for packets carrying a SHUTDOWN ACK chunk:
+9/2 reader
+  An association can be terminated by either abort or shutdown.
+9/4 reader
+  A shutdown of an association is considered a graceful close where all
+9/5 reader
+  However, in the case of a shutdown, SCTP does not support a half-open
+9.2/1 reader
+  Using the SHUTDOWN primitive (see Section 11.1), the upper layer of an
+9.2/2 reader
+  This will allow all outstanding DATA chunks from the peer of the shutdown
+9.2/13 head
+  Upon reception of the SHUTDOWN chunk, the peer endpoint does the
+9.2/34 reader
+  Note: Receipt of a packet containing an INIT chunk with the same source
+9.2/36 reader
+  This is considered an OOTB packet as defined in Section 8.4.
+9.2/38 reader
+  Normal T1-init timer expiration will cause the INIT or COOKIE chunk to be
+10/17 reader
+  These procedures differ from [RFC1122] and from its requirements for
+10/18 reader
+  Port-unreachable messages are not processed, since an implementation will
+10/19 reader
+  The stricter handling of the protocol unreachable message is due to
+12.1/1 head
+  As a common transport protocol designed to reliably carry time- sensitive
+12.1/2 head
+  * availability of reliable and timely data transport services
+12.1/3 head
+  * integrity of the user-to-user information carried by SCTP
+12.2/1 reader
+  SCTP could potentially be used in a wide variety of risk situations.
+12.2/2 reader
+  It is important for operators of systems running SCTP to analyze their
+12.2/3 reader
+  Operators of systems running SCTP might consult [RFC2196] for guidance in
+12.2.1/1 reader
+  The principles of [RFC2196] might be applied to minimize the risk of
+12.2.1/2 reader
+  Such procedures include publication of security policies, control of
+12.2.2/1 reader
+  Where the risk of undetected errors in datagrams delivered by the
+12.2.2/2 reader
+  If this additional protection were provided in the application layer, the
+12.2.2/3 reader
+  While the existing SCTP mechanisms for detection of packet replays are
+12.2.2/4 out it says what others may consider
+  The SCTP Authentication extension SCTP-AUTH [RFC4895] MAY be used when
+12.2.3/1 reader
+  In most cases, the risk of breach of confidentiality applies to the
+12.2.3/2 reader
+  If that is true, encryption of the SCTP user data only might be
+12.2.3/3 out it says what others may consider
+  As with the supplementary checksum service, user data encryption MAY be
+12.2.3/4 out it says what others may consider
+  [RFC6083] MAY be used for this.
+12.2.3/5 out it says what others may consider
+  Alternately, the user application MAY use an implementation-specific API
+12.2.3/6 reader
+  Particularly for mobile users, the requirement for confidentiality might
+12.2.3/7 out it says what others may consider
+  In this case, ESP SHOULD be used instead of application-level
+12.2.3/8 out it says what others may consider
+  If ESP is used to protect confidentiality of SCTP traffic, an ESP
+12.2.3/9 out it says what others may consider
+  Regardless of where confidentiality is provided, the Internet Key
+12.2.3/10 reader
+  Operators might consult [RFC4301] for more information on the security
+12.2.4/1 reader
+  A blind attack is one where the attacker is unable to intercept or
+12.2.4/2 reader
+  Blind denial-of-service attacks can take the form of flooding,
+12.2.4.1/1 reader
+  The objective of flooding is to cause loss of service and incorrect
+12.2.4.1/2 reader
+  Flooding can be directed either at the SCTP node or at resources in the
+12.2.4.1/3 reader
+  Where the latter entities are the target, flooding will manifest itself
+12.2.4.1/4 head
+  In general, protection against flooding begins at the equipment design
+12.2.4.1/5 reader
+  * avoiding commitment of limited resources before determining that the
+12.2.4.1/6 reader
+  * giving priority to completion of processing in progress over the
+12.2.4.1/7 reader
+  * identification and removal of duplicate or stale queued requests for
+12.2.4.1/8 reader
+  * not responding to unexpected packets sent to non-unicast addresses.
+12.2.4.1/9 reader
+  Network equipment is expected to be capable of generating an alarm and
+12.2.4.1/10 reader
+  The log provides information, such as the identity of the incoming link
+12.2.4.1/11 reader
+  Procedures are expected to be in place for the operator to act on such
+12.2.4.1/12 reader
+  The design of SCTP is resistant to flooding attacks, particularly in its
+12.2.4.1/13 reader
+  ESP might be useful in reducing the risk of certain kinds of denial-
+12.2.4.1/14 reader
+  Support for the Host Name Address parameter has been removed from the
+12.2.4.2/1 head
+  Masquerade can be used to deny service in several ways:
+12.2.4.2/2 reader
+  * by tying up resources at the target SCTP node to which the impersonated
+12.2.4.2/3 reader
+  For example, the target node can by policy permit a maximum of one SCTP
+12.2.4.2/4 reader
+  The masquerading attacker can attempt to establish an association
+12.2.4.2/5 reader
+  * by deliberately allowing the impersonation to be detected, thereby
+12.2.4.2/6 reader
+  * by interfering with an established association by inserting extraneous
+12.2.4.2/7 reader
+  SCTP reduces the risk of blind masquerade attacks through IP spoofing by
+12.2.4.2/8 reader
+  Because the initial exchange is memoryless, no lockout mechanism is
+12.2.4.2/9 reader
+  In addition, the packet containing the INIT ACK chunk with the State
+12.2.4.2/10 reader
+  Thus, the attacker would not receive the INIT ACK chunk containing the
+12.2.4.2/11 reader
+  SCTP protects against insertion of extraneous packets into the flow of an
+12.2.4.2/12 reader
+  Logging of received INIT chunks and abnormalities, such as unexpected
+12.2.4.2/13 reader
+  However, the potential usefulness of such logging has to be weighed
+12.2.4.2/14 reader
+  Logging is pointless without the establishment of operating procedures to
+12.2.4.3/1 reader
+  Attacks under this heading are performed openly and legitimately by the
+12.2.4.3/2 reader
+  They are directed against fellow users of the target SCTP node or of the
+12.2.4.3/3 reader
+  Possible attacks include the opening of a large number of associations
+12.2.4.3/4 reader
+  Policy limits are expected to be placed on the number of associations per
+12.2.4.3/5 reader
+  SCTP user applications are expected to be capable of detecting large
+12.4/3 reader
+  This requirement protects the network for triggering a packet burst in
+12.4/6 reader
+  Note that this rule does not apply to a SACK chunk, since a SACK chunk
+12.4/9 reader
+  Due to a combination of the size of the State Cookie parameter and the
+14/1 reader
+  This section details a set of parameters that are expected to be
+14/2 reader
+  This section is for illustrative purposes and is not considered to be
+14/3 reader
+  Each implementation might need its own additional parameters for
+14.3/1 head
+  For each destination transport address in the peer's address list derived
+16/3 reader
+  Implementation Note: The SCTP implementation can allow ULP to customize
+A/1 reader
+  We define a 'reflected value' as one that is the opposite of the normal
+A/3 reader
+  The CRC is computed using a procedure similar to ETHERNET CRC
+A/4 reader
+  CRC computation uses polynomial division.
+A/5 reader
+  A message bit-string M is transformed to a polynomial, M(X), and the CRC
+A/6 reader
+  When CRCs are used at the link layer, the polynomial is derived from
+A/7 reader
+  Since SCTP is a transport-level protocol, it cannot know the actual
+A/8 reader
+  Moreover, different links in the path between SCTP endpoints can use
+A/9 reader
+  A convention therefore is established for mapping SCTP transport messages
+A/13 reader
+  (This bit ordering is sometimes called 'mirrored' or 'reflected'
+A/14 reader
+  CRC polynomials are to be transformed back into SCTP transport-level byte
+A/15 head
+  The SCTP transport-level CRC value can be calculated as follows:
+A/28 reader
+  Implementation Note: Standards documents, textbooks, and vendor
+A/29 reader
+  The long-division algorithm used in our formulation is specified such
+A/30 reader
+  For such algorithms, and for messages longer than 64 bits, the two
+A/31 reader
+  That equivalence is the intent of this document.
+A/32 reader
+  Implementors of SCTP are warned that both specifications are to be found
+A/33 reader
+  The choice of formulation in this document is to permit non-SCTP usage,
+A/34 reader
+  There can be a computational advantage in validating the association
+A/35 reader
+  The exceptions for this technique would be packets containing INIT chunks
+A/36 reader
+  These special-case exchanges represent small packets and will minimize
+A/37 reader
+  The following non-normative sample code is taken from an open-source CRC
+A/38 reader
+  While neither especially slow nor especially fast, as software
+A/39 reader
+  The code is somewhat modified from [WILLIAMS93] to ensure portability
+A/40 reader
+  (Note that, if the byte endian-ness of the target architecture is known
+erratum_7387 reader

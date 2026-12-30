@@ -1,0 +1,30 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  A record type is defined to store a host's IPv6 address.
+2/2 out it asks something of authors, and nothing of who reads what they make
+  A host that has more than one IPv6 address must have more than one such
+2.3/1 reader
+  An AAAA query for a specified domain name in the Internet class returns
+2.3/2 reader
+  A type AAAA query does not trigger additional section processing.
+2.4/1 reader
+  The textual representation of the data portion of the AAAA resource
+2.5/1 reader
+  A special domain is defined to look up a record given an IPv6 address.
+2.5/2 reader
+  The intent of this domain is to provide a way of mapping an IPv6 address
+2.5/7 reader
+  For example, the reverse lookup domain name corresponding to the address
+2.5/9 head
+  would be
+3/1 out what a server does is a choice
+  All existing query types that perform type A additional section
+3/2 out what a server does is a choice
+  These definitions mean that a name server must add any relevant IPv4
+4/1 out it asks something of authors, and nothing of who reads what they make
+  Any information obtained from the DNS must be regarded as unsafe unless
+4/2 reader
+  The definitions of the AAAA record type and of the IP6.ARPA domain do not
+4/3 reader
+  So, this specification is not believed to cause any new security

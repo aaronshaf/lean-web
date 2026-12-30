@@ -1,0 +1,274 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The version-invariant properties of QUIC [QUIC-INVARIANTS] define a
+1/2 reader
+  QUIC version 1 [QUIC] allows the server to use a Version Negotiation
+1/3 reader
+  This document updates [QUIC-INVARIANTS] by defining version negotiation
+1/4 reader
+  With proper safety mechanisms in place, the Version Negotiation packet
+1/5 reader
+  This document specifies version negotiation using Version Negotiation
+1/6 reader
+  It is beneficial to avoid additional round trips whenever possible,
+1/7 reader
+  This specification also defines a simple version negotiation mechanism
+1.2/1 head
+  The document uses the following terms:
+1.2/2 reader
+  * In the context of a given QUIC connection, the "first flight" of
+1.2/3 reader
+  * In the context of a given QUIC connection, the "client's Chosen
+1.2/4 reader
+  * The "Original Version" is the QUIC version of the very first packet the
+1.2/5 reader
+  If version negotiation spans multiple connections (see Section 2.4), the
+1.2/6 reader
+  * The "Negotiated Version" is the QUIC version in use on the connection
+1.2/7 reader
+  * The "Maximum Segment Lifetime" (MSL) represents the time a QUIC packet
+1.2/9 reader
+  Note that the term "segment" here originated in Section 3.4.1 of [TCP].
+2/1 reader
+  This document specifies two means of performing version negotiation:
+2/2 reader
+  1) "incompatible", which requires a round trip and is applicable to all
+2/4 reader
+  The client's first flight includes Version Information (see Section 3),
+2/5 out what a server does is a choice
+  Upon receiving this first flight, the server verifies whether it knows
+2/6 out what a server does is a choice
+  If it does not, then it starts incompatible version negotiation (see
+2/7 reader
+  For instance, if the client initiates a connection with version A that
+2/8 out what a server does is a choice
+  If the server can parse the first flight, it can establish the connection
+2/9 reader
+  Note that it is possible for a server to have the ability to parse the
+2.1/1 reader
+  The server starts incompatible version negotiation by sending a Version
+2.1/2 out what a server does is a choice
+  This packet SHALL include each entry from the server's set of Offered
+2.1/3 out what a server does is a choice
+  The server MAY add reserved versions (as defined in Section 6.3 of
+2.1/9 reader
+  The new first flight will allow the endpoints to establish a connection
+2.1/10 reader
+  The handshake of the Negotiated Version will exchange Version Information
+2.1/11 reader
+  Only servers can start incompatible version negotiation.
+2.2/1 reader
+  If A and B are two distinct versions of QUIC, A is said to be
+2.2/2 reader
+  Version compatibility is not symmetric.
+2.2/3 reader
+  It is possible for version A to be compatible with version B and for
+2.2/4 reader
+  Note that version compatibility does not mean that every single possible
+2.2/5 reader
+  A first flight using version A is said to be "compatible" with version B
+2.2/6 reader
+  For example, if version B is equal to version A in all aspects except it
+2.2/7 reader
+  In this example, first flights using version B that carry this new frame
+2.2/9 reader
+  Similarly, no other version is compatible with the new version unless
+2.2/11 reader
+  Note that both endpoints might disagree on whether two versions are
+2.2/12 reader
+  For example, two versions could have been defined concurrently and then
+2.3/1 reader
+  When the server can parse the client's first flight using the client's
+2.3/2 reader
+  This contains the list of versions that the client knows its first flight
+2.3/3 out what a server does is a choice
+  In order to perform compatible version negotiation, the server MUST
+2.3/4 reader
+  This selected version is now the Negotiated Version.
+2.3/5 reader
+  After selecting it, the server attempts to convert the client's first
+2.3/6 reader
+  If those formats are identical, as in cases where the Negotiated Version
+2.3/7 out what a server does is a choice
+  If the first flight is correctly formatted, then this conversion process
+2.3/8 out it says how standards are to be written
+  If a document specifies that a QUIC version is compatible with another,
+2.3/9 reader
+  An example of such a mechanism is to have the client determine the
+2.3/10 reader
+  Note that, in this example mechanism, it is possible for the server to
+2.3/11 out it says how standards are to be written
+  Mutually compatible versions SHOULD use the same mechanism.
+2.3/12 reader
+  Note that, after the first flight is converted to the Negotiated Version,
+2.3/15 reader
+  For instance, if the Negotiated Version requires that the 5-tuple remain
+2.3/17 out what a server does is a choice
+  If the server does not find a compatible version (including the client's
+2.3/18 reader
+  Note that it is possible to have incompatible version negotiation
+2.3/19 head
+  For instance, if version A is compatible with version B and version C is
+2.3/20 reader
+  Client Server
+2.3/21 reader
+  Chosen = A, Available Versions = (A, B) ------------->
+2.3/22 reader
+  Chosen = C, Available Versions = (C, D) -------------> <-------------
+2.3/23 head
+  Figure 1: Combined Negotiation Example
+2.3/24 reader
+  In this example, the client selected C from the server's Version
+2.4/1 reader
+  QUIC connections are shared state between a client and a server
+2.4/2 reader
+  The compatible version negotiation mechanism defined in this document
+2.4/3 reader
+  In comparison, the incompatible version negotiation mechanism, which
+2.4/4 reader
+  Note that this separation across two connections is conceptual, i.e., it
+2.5/3 reader
+  * the server knows how to parse first flights from the Original Version
+2.5/4 reader
+  * the Original Version is compatible with the client's preferred version.
+2.5/5 reader
+  Without additional information, this could mean selecting the oldest
+3/1 reader
+  During the handshake, endpoints will exchange Version Information, which
+3/2 out it says how standards are to be written
+  Any version of QUIC that supports this mechanism MUST provide a mechanism
+3/4 head
+  The contents of Version Information are shown below (using the notation
+3/6 head
+  Figure 2: Version Information Format
+3/7 head
+  The content of each field is described below:
+3/9 reader
+  In most cases, this field will be equal to the value of the Version field
+3/10 reader
+  The contents of the Available Versions field depend on whether it is sent
+3/13 out what a server does is a choice
+  Note that this preference is only advisory; servers MAY choose to use
+3/14 reader
+  Server-Sent Available Versions: When sent by a server, the Available
+3/15 reader
+  The ordering of the versions in this field does not carry any semantics.
+3/16 reader
+  Note that the version in the Chosen Version field is not necessarily
+3/17 out what a server does is a choice
+  For the same reason, the Available Versions field MAY be empty.
+4/1 reader
+  A version downgrade is an attack where a malicious entity manages to make
+4/2 reader
+  The mechanism described in this document is designed to prevent downgrade
+4/8 out what a server does is a choice
+  If a server receives Version Information where the Chosen Version is not
+4/9 out it says how standards are to be written
+  Every QUIC version that supports version negotiation MUST define a method
+4/11 out what a server does is a choice
+  When a server receives a client's first flight, the server will first
+4/12 reader
+  This may involve examining data that is not part of the handshake
+4/13 out what a server does is a choice
+  When the server then processes the client's Version Information, the
+4/14 out what a server does is a choice
+  If the two differ, the server MUST close the connection with a version
+4/15 out what a server does is a choice
+  In the specific case of QUIC version 1, the server determines that
+4/16 out what a server does is a choice
+  Subsequently, if the server receives the client's Version Information
+4/17 out what a server does is a choice
+  Servers MAY complete the handshake even if the Version Information is
+4/26 reader
+  These connection closures prevent an attacker from being able to use
+4/27 reader
+  As an example, let's assume a client supports hypothetical QUIC versions
+4/28 reader
+  The client initiates a connection attempt with version 12.
+4/29 reader
+  Let's explore two independent example scenarios:
+4/30 reader
+  * In the first scenario, the server supports versions 10, 13, and 14, but
+4/31 reader
+  The server sends a Version Negotiation packet with versions 10, 13, and
+4/32 reader
+  This triggers an incompatible version negotiation, and the client
+4/33 reader
+  Then, the server's Available Versions field contains 13 and 14.
+4/34 reader
+  In that scenario, the client would have also picked 14 if it had received
+4/35 reader
+  * In the second scenario, the server supports versions 10, 13, and 14,
+4/36 reader
+  However, the attacker forges a Version Negotiation packet with versions
+4/37 reader
+  This triggers an incompatible version negotiation, and the client
+4/38 reader
+  Then, the server's Available Versions field contains 10, 13, and 14.
+4/39 reader
+  In that scenario, the client would have picked 14 instead of 10 if it had
+4/40 reader
+  This validation of Available Versions is not sufficient to prevent
+4/41 reader
+  Downgrade prevention also depends on the client ignoring Version
+4/45 reader
+  This prevents an attacker's ability to influence version negotiation by
+6/1 reader
+  When a client creates a QUIC connection, its goal is to use an
+6/3 reader
+  If the client's first flight advertises multiple Application-Layer
+6/4 reader
+  It is the server's responsibility to only select an ALPN token that can
+6/5 out it says how standards are to be written
+  A given ALPN token MUST NOT be used with a new QUIC version that is
+6/6 out it says how standards are to be written
+  * The new QUIC version supports the transport features required by the
+6/7 out it says how standards are to be written
+  * The new QUIC version supports ALPN.
+6/8 out it says how standards are to be written
+  * The version of QUIC for which the ALPN token was originally defined is
+7/1 out it says how standards are to be written
+  In order to facilitate the deployment of future versions of QUIC,
+7/2 reader
+  QUIC version 1 defines multiple features which are not documented in the
+7/3 reader
+  Since, at the time of writing, QUIC version 1 is widely deployed, this
+7.1/1 reader
+  QUIC version 1 features Retry packets, which the server can send to
+7.1/2 reader
+  A server that sends a Retry packet can do so before parsing the client's
+7.1/3 reader
+  Therefore, a server that sends a Retry packet might not have processed
+7.1/4 out it says how standards are to be written
+  If a future document wishes to define compatibility between two versions
+7.1/5 reader
+  For example, that could be accomplished by having the server first send a
+7.1/6 out it says how standards are to be written
+  If both versions support authenticating Retry packets, the compatibility
+7.2/1 reader
+  QUIC version 1 uses TLS 1.3, which supports session resumption by sending
+7.2/2 out it says how standards are to be written
+  New versions that also use TLS 1.3 SHOULD mandate that their session
+7.2/3 reader
+  This helps mitigate cross-protocol attacks.
+7.3/1 reader
+  QUIC version 1 allows sending data from the client to the server during
+7.3/2 out it says how standards are to be written
+  If a future document wishes to define compatibility between two versions
+7.3/3 reader
+  For example, this could be accomplished by defining which transformations
+7.3/4 out it says how standards are to be written
+  That document could specify that compatible version negotiation causes
+8/2 reader
+  This allows version negotiation to work with servers that only support
+9/1 reader
+  The security of this version negotiation mechanism relies on the
+9/2 reader
+  In QUIC version 1, transport parameters are authenticated, ensuring the
+9/3 reader
+  Negotiation between compatible versions will have the security of the
+9/4 reader
+  The requirement that versions not be assumed compatible mitigates the
+9/5 reader
+  That analysis is out of scope for this document.

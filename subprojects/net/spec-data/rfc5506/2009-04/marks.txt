@@ -1,0 +1,36 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/7 reader
+  This memo proposes such a mechanism for this and other use cases, as
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/4 reader
+  See also Section 6.1 in [RFC3550] and Section 3.1 in [RFC4585] for
+2/16 reader
+  See Section 4.1 for a full definition.
+3.3/10 head
+  For low bitrate links, the benefits of this reduction in size are as
+3.3/19 reader
+  For example, transmitting 120 bytes over a link interface capable of 30
+3.4/1 reader
+  This section describes the known issues with Reduced-Size RTCP and also
+3.4.2/2 head
+  This has several impacts:
+3.4.2/10 reader
+  For example, this may cause complete function loss in the case of
+3.4.5/2 head
+  Possible changes are left for future work:
+4/1 head
+  Based on the above analysis, it seems feasible to allow transmission of
+4.1/1 head
+  A Reduced-Size RTCP packet is an RTCP packet with the following
+4.2.1/5 reader
+  See Section 5.
+4.2.1/8 head
+  The RTCP packet types for which successful delivery can be detected are:
+4.2.1/12 reader
+  An example of this is the RTP retransmission [RFC4588] that results from
+5/1 reader
+  This document defines the "a=rtcp-rsize" Session Description Protocol
+7/1 head
+  Following the guidelines in [RFC4566], the IANA has registered a new SDP

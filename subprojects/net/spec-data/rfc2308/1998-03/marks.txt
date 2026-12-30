@@ -1,0 +1,320 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1/2 reader
+  "Negative caching" - the storage of knowledge that something does not
+1/3 reader
+  We can store the knowledge that a record has a particular value.
+1/4 reader
+  We can also do the reverse, that is, to store the knowledge that a record
+1/5 reader
+  It is the storage of knowledge that something does not exist, cannot or
+1/7 reader
+  The last CNAME in this sense is that which contains a value which does
+1/8 out what a server does is a choice
+  Implementations should note that including CNAME records in responses in
+1/9 reader
+  Other relevant records (such as SIG RRs [RFC2065]) can be interspersed
+1/10 reader
+  "NXDOMAIN" - an alternate expression for the "Name Error" RCODE as
+1/11 reader
+  "NODATA" - a pseudo RCODE which indicates that the name is valid, for the
+1/12 reader
+  A NODATA response has to be inferred from the answer.
+1/13 reader
+  "FORWARDER" - a nameserver used to resolve queries instead of directly
+1/14 reader
+  The forwarder typically either has better access to the internet, or
+1/15 reader
+  How a server is identified as a FORWARDER, or knows it is a FORWARDER is
+1/16 reader
+  However if you are being used as a forwarder the query will have the
+1/17 reader
+  An understanding of [RFC1034], [RFC1035] and [RFC2065] is expected when
+2/1 reader
+  The most common negative responses indicate that a particular RRset does
+2/2 reader
+  The first sections of this document deal with this case.
+2/3 reader
+  Other negative responses can indicate failures of a nameserver, those are
+2/4 head
+  A negative response is indicated by one of the following conditions:
+2.1/2 reader
+  In this case the domain referred to by the QNAME does not exist.
+2.1/3 reader
+  Note: the answer section may have SIG and CNAME RRs and the authority
+2.1/5 reader
+  NXDOMAIN responses can be categorised into four types by the contents of
+2.1/6 reader
+  These are shown below along with a referral for comparison.
+2.1/7 reader
+  Fields not mentioned are not important in terms of the examples.
+2.1/8 reader
+  NXDOMAIN RESPONSE: TYPE 1.
+2.1/9 reader
+  Header: RDCODE=NXDOMAIN Query: AN.EXAMPLE.
+2.1/10 reader
+  A Answer: AN.EXAMPLE.
+2.1/11 reader
+  CNAME TRIPPLE.XX.
+2.1/12 reader
+  Authority: XX.
+2.1/13 reader
+  SOA NS1.XX.
+2.1/14 reader
+  HOSTMASTER.NS1.XX.
+2.1/17 reader
+  NS NS1.XX.
+2.1/19 reader
+  NS NS2.XX.
+2.1/20 reader
+  Additional: NS1.XX.
+2.1/21 reader
+  A 127.0.0.2 NS2.XX.
+2.1/22 reader
+  A 127.0.0.3
+2.1/23 reader
+  NXDOMAIN RESPONSE: TYPE 2.
+2.1/24 reader
+  Header: RDCODE=NXDOMAIN Query: AN.EXAMPLE.
+2.1/26 reader
+  Answer: AN.EXAMPLE.
+2.1/27 reader
+  CNAME TRIPPLE.XX.
+2.1/28 reader
+  Authority: XX.
+2.1/29 reader
+  SOA NS1.XX.
+2.1/30 reader
+  HOSTMASTER.NS1.XX.
+2.1/32 reader
+  Additional: <empty>
+2.1/33 reader
+  NXDOMAIN RESPONSE: TYPE 3.
+2.1/34 reader
+  Header: RDCODE=NXDOMAIN Query: AN.EXAMPLE.
+2.1/35 reader
+  A Answer: AN.EXAMPLE.
+2.1/36 reader
+  CNAME TRIPPLE.XX.
+2.1/37 reader
+  Authority: <empty> Additional: <empty>
+2.1/39 reader
+  Header: RDCODE=NXDOMAIN Query: AN.EXAMPLE.
+2.1/40 reader
+  A Answer: AN.EXAMPLE.
+2.1/41 reader
+  CNAME TRIPPLE.XX.
+2.1/42 reader
+  Authority: XX.
+2.1/43 reader
+  NS NS1.XX.
+2.1/45 reader
+  NS NS2.XX.
+2.1/46 reader
+  Additional: NS1.XX.
+2.1/47 reader
+  A 127.0.0.2 NS2.XX.
+2.1/48 reader
+  A 127.0.0.3
+2.1/49 reader
+  REFERRAL RESPONSE.
+2.1/50 reader
+  Header: RDCODE=NOERROR Query: AN.EXAMPLE.
+2.1/51 reader
+  A Answer: AN.EXAMPLE.
+2.1/52 reader
+  CNAME TRIPPLE.XX.
+2.1/53 reader
+  Authority: XX.
+2.1/54 reader
+  NS NS1.XX.
+2.1/56 reader
+  NS NS2.XX.
+2.1/57 reader
+  Additional: NS1.XX.
+2.1/58 reader
+  A 127.0.0.2 NS2.XX.
+2.1/59 reader
+  A 127.0.0.3
+2.1/60 reader
+  Note, in the four examples of NXDOMAIN responses, it is known that the
+2.1/61 reader
+  The NXDOMAIN refers to "TRIPPLE.XX", which is then known not to exist.
+2.1/62 reader
+  On the other hand, in the referral example, it is shown that "AN.EXAMPLE"
+2.1.1/1 reader
+  This section deals with errors encountered when implementing negative
+2.1.1/2 reader
+  There are a large number of resolvers currently in existence that fail to
+2.1.1/3 reader
+  Some resolvers treat a TYPE 1 NXDOMAIN response as a referral.
+2.1.1/4 out what a server does is a choice
+  To alleviate this problem it is recommended that servers that are
+2.1.1/5 reader
+  If a non- authoritative server sends a type 1 NXDOMAIN response to one of
+2.1.1/6 reader
+  This is undesirable, but not fatal except when the server is being used a
+2.1.1/7 reader
+  If however the resolver is using the server as a FORWARDER to such a
+2.1.1/8 reader
+  Some resolvers incorrectly continue processing if the authoritative
+2.1.1/9 reader
+  This is a problem when your nameserver is listed as a FORWARDER for such
+2.1.1/10 reader
+  If the nameserver is used as a FORWARDER by such resolver, the authority
+2.1.1/11 reader
+  In practice this causes no problems even if turned on always, and has
+2.2/4 reader
+  In some cases to determine with certainty that NODATA is the correct
+2.2/5 reader
+  The authority section may contain NXT and SIG RRsets in addition to NS
+2.2/6 reader
+  CNAME and SIG records may exist in the answer section.
+2.2/8 reader
+  NODATA responses can be categorised into three types by the contents of
+2.2/9 reader
+  These are shown below along with a referral for comparison.
+2.2/10 reader
+  Fields not mentioned are not important in terms of the examples.
+2.2/12 reader
+  Header: RDCODE=NOERROR Query: ANOTHER.EXAMPLE.
+2.2/13 reader
+  A Answer: <empty> Authority: EXAMPLE.
+2.2/14 reader
+  SOA NS1.XX.
+2.2/15 reader
+  HOSTMASTER.NS1.XX.
+2.2/17 reader
+  EXAMPLE.
+2.2/18 reader
+  NS NS1.XX.
+2.2/19 reader
+  EXAMPLE.
+2.2/20 reader
+  NS NS2.XX.
+2.2/21 reader
+  Additional: NS1.XX.
+2.2/22 reader
+  A 127.0.0.2 NS2.XX.
+2.2/23 reader
+  A 127.0.0.3
+2.2/25 reader
+  Header: RDCODE=NOERROR Query: ANOTHER.EXAMPLE.
+2.2/26 reader
+  A Answer: <empty> Authority: EXAMPLE.
+2.2/27 reader
+  SOA NS1.XX.
+2.2/28 reader
+  HOSTMASTER.NS1.XX.
+2.2/30 reader
+  Additional: <empty>
+2.2/32 reader
+  Header: RDCODE=NOERROR Query: ANOTHER.EXAMPLE.
+2.2/33 reader
+  A Answer: <empty> Authority: <empty> Additional: <empty>
+2.2/34 reader
+  REFERRAL RESPONSE.
+2.2/35 reader
+  Header: RDCODE=NOERROR Query: ANOTHER.EXAMPLE.
+2.2/36 reader
+  A Answer: <empty> Authority: EXAMPLE.
+2.2/37 reader
+  NS NS1.XX.
+2.2/38 reader
+  EXAMPLE.
+2.2/39 reader
+  NS NS2.XX.
+2.2/40 reader
+  Additional: NS1.XX.
+2.2/41 reader
+  A 127.0.0.2 NS2.XX.
+2.2/42 reader
+  A 127.0.0.3
+2.2/43 reader
+  These examples, unlike the NXDOMAIN examples above, have no CNAME
+2.2.1/1 reader
+  There are a large number of resolvers currently in existence that fail to
+2.2.1/2 reader
+  Some resolvers treat a TYPE 1 NODATA response as a referral.
+2.2.1/3 out what a server does is a choice
+  To alleviate this problem it is recommended that servers that are
+2.2.1/4 reader
+  Sending a TYPE 1 NODATA response from a non- authoritative server to one
+2.2.1/5 reader
+  If a server is listed as a FORWARDER for another resolver it may also be
+2.2.1/6 reader
+  Some name servers fail to set the RCODE to NXDOMAIN in the presence of
+4/1 reader
+  The SOA minimum field has been overloaded in the past to have three
+4/2 reader
+  Despite being the original defined meaning, the first of these, the
+4/3 reader
+  The second, the default TTL of RRs which contain no explicit TTL in the
+4/4 reader
+  After a zone transfer all RRs have explicit TTLs and it is impossible to
+4/5 out what a server does is a choice
+  Where a server does not require RRs to include the TTL value explicitly,
+4/6 reader
+  How this is done is implementation dependent.
+4/7 head
+  The Master File format [RFC 1035 Section 5] is extended to include the
+4/8 out it asks something of authors, and nothing of who reads what they make
+  $TTL <TTL> [comment]
+4/9 reader
+  All resource records appearing after the directive, and which do not
+4/10 reader
+  SIG records without a explicit TTL get their TTL from the "original TTL"
+5/2 reader
+  As there is no record in the answer section to which this TTL can be
+5/3 reader
+  This is done by including the SOA record from the zone in the authority
+5/4 out what a server does is a choice
+  When the authoritative server creates this record its TTL is taken from
+5/9 reader
+  For NXDOMAIN answers there is no "necessary" obvious relationship between
+5/12 reader
+  Despite the DNS forming a tree of servers, with various mis-
+5/13 reader
+  Without a TTL count down a cache negative response when received by the
+5/14 reader
+  This negative indication could then live forever circulating between the
+5/18 reader
+  Values exceeding one day have been found to be problematic.
+6/1 out what a server does is a choice
+  When a server, in answering a query, encounters a cached negative
+6/2 reader
+  This allows the NXDOMAIN / NODATA response to time out correctly.
+6/3 out what a server does is a choice
+  If a NXT record was cached along with SOA record it MUST be added to the
+6/4 out what a server does is a choice
+  If a SIG record was cached along with a NXT record it SHOULD be added to
+6/5 out what a server does is a choice
+  As with all answers coming from the cache, negative answers SHOULD have
+6/6 reader
+  This enables the resolver to locate an authoritative source.
+7/1 reader
+  Caching of other negative responses is not covered by any existing RFC.
+7/2 reader
+  There is no way to indicate a desired TTL in these responses.
+7/3 reader
+  Care needs to be taken to ensure that there are not forwarding loops.
+7.1/1 reader
+  Server failures fall into two major classes.
+7.1/2 reader
+  The first is where a server can determine that it has been misconfigured
+7.1/3 reader
+  This may be where it has been listed as a server, but not configured to
+7.1/4 reader
+  This can occur either because the zone file does not exist or contains
+7.1/5 reader
+  The second class is where the server needs to obtain an answer from
+7.2/3 head
+  Examples of transport layer indications are:
+8/6 out what a server does is a choice
+  A cached SOA record must be added to the response.
+8/7 reader
+  This was explicitly not allowed because previously the distinction
+8/8 reader
+  The $TTL TTL directive was added to the master file format.

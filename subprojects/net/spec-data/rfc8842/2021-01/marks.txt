@@ -1,0 +1,88 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3.1/1 head
+  A new DTLS association must be established between two endpoints after a
+3.1/5 reader
+  | NOTE: The first two items above are based on the procedures in |
+3.1/6 reader
+  This specification adds the support for explicit | signaling using the
+3.1/9 reader
+  The sections below describe typical cases where a new DTLS association
+3.1/10 reader
+  In this document, a "new DTLS association" between two endpoints refers
+3.2/3 reader
+  An example of such a case is when DTLS is carried over the Stream Control
+4/8 reader
+  <ALPHA and DIGIT defined in RFC 4566>
+4/20 reader
+  In order to indicate that a new DTLS association | is to be established,
+4/25 reader
+  The SDP offer/answer procedures [RFC3264] associated with the attribute
+5.1/1 reader
+  This section defines the generic SDP offer/answer procedures for
+5.1/2 reader
+  Additional procedures (e.g., regarding usage of specific SDP attributes)
+5.1/3 reader
+  | NOTE: The procedures in this section are generalizations of |
+5.1/4 reader
+  That | document is herein updated to make use of these new procedures.
+5.1/5 reader
+  The procedures in this section apply to an SDP media description ("m="
+5.1/7 reader
+  In the case of an ordered transport (e.g., SCTP), this can be done simply
+5.1/8 reader
+  In the case of an unordered transport, such as UDP, packets associated
+5.1/9 reader
+  The only way to demultiplex packets associated with a previously
+5.1/12 reader
+  This typically means using a local address and/or port, or a set of ICE
+5.1/14 reader
+  This typically means using a local address and/or port, or a set of ICE
+5.1/15 head
+  In order to negotiate a DTLS association, the following SDP attributes
+5.1/16 reader
+  * The SDP "setup" attribute, defined in [RFC4145], is used to negotiate
+5.1/17 reader
+  * The SDP "fingerprint" attribute, defined in [RFC8122], is used to
+5.1/18 reader
+  * The SDP "tls-id" attribute, defined in this specification, is used to
+5.1/19 reader
+  This specification does not define the usage of the SDP "connection"
+5.1/25 reader
+  SDP offerers and answerers might reuse certificates across multiple DTLS
+5.1/27 reader
+  | NOTE: There are cases where the SDP "tls-id" attribute value |
+5.1/29 reader
+  An example of such a case is | where the offerer sends an updated offer
+5.1/31 reader
+  | Another example is when the Session Initiation Protocol (SIP) |
+5.2/5 reader
+  The processing of such data and sending of data by the offerer to the
+5.3/3 reader
+  Note that the offerer and answerer generate their own local "tls-id"
+5.4/4 reader
+  A new DTLS association can be established based on changes in either an
+5.4/5 reader
+  When communicating with legacy endpoints, an offerer can receive an
+6/2 reader
+  Note that if aggressive nomination mode is used, multiple candidate pairs
+6/3 reader
+  | NOTE: Aggressive nomination has been deprecated from ICE but | must
+6/5 reader
+  This means the answerer cannot initiate a new DTLS association unless the
+6/8 reader
+  | NOTE: Simple Traversal of the UDP Protocol through NAT (STUN) | packets
+6/9 reader
+  [RFC7983] | describes how to demultiplex STUN packets from DTLS packets
+10/1 reader
+  This specification does not modify the security considerations associated
+10/2 reader
+  In addition to the introduction of the SDP "tls-id" attribute, this
+10/3 reader
+  This specification does not modify the actual TLS connection setup
+10/4 reader
+  The SDP "tls-is" attribute as such cannot be used to correlate an SDP
+10/5 reader
+  Thus, this document does not introduce new security considerations

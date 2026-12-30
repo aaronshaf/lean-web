@@ -1,0 +1,164 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2.1/1 reader
+  Logs use a binary Merkle Hash Tree for efficient auditing.
+2.1/2 reader
+  The hashing algorithm is SHA-256 [FIPS.180-4] (note that this is fixed
+2.1/3 reader
+  The input to the Merkle Tree Hash is a list of data entries; these
+2.1/5 head
+  Given an ordered list of n inputs, D[n] = {d(0), d(1), ..., d(n-1)}, the
+2.1/6 head
+  The hash of an empty list is the hash of an empty string:
+2.1/8 head
+  The hash of a list with one entry (also known as a leaf hash) is:
+2.1/14 reader
+  (Note that the hash calculations for leaves and nodes differ.
+2.1/15 reader
+  This domain separation is required to give second preimage resistance.)
+2.1/16 reader
+  Note that we do not require the length of the input list to be a power of
+2.1/17 reader
+  The resulting Merkle Tree may thus not be balanced; however, its shape is
+2.1/18 reader
+  (Note: This Merkle Tree is essentially the same as the history tree
+2.1.4/1 reader
+  Various data structures are signed.
+2.1.4/2 out what a server does is a choice
+  A log MUST use either elliptic curve signatures using the NIST P-256
+3/1 reader
+  Anyone can submit certificates to certificate logs for public auditing;
+3/2 reader
+  A log is a single, ever-growing, append-only Merkle Tree of such
+3/3 out what a server does is a choice
+  When a valid certificate is submitted to a log, the log MUST immediately
+3/4 reader
+  The SCT is the log's promise to incorporate the certificate in the Merkle
+3/5 out what a server does is a choice
+  If the log has previously seen the certificate, it MAY return the same
+3/6 out what a server does is a choice
+  TLS servers MUST present an SCT from one or more logs to the TLS client
+3/8 reader
+  Periodically, each log appends all its new entries to the Merkle Tree and
+3/9 reader
+  Auditors can thus verify that each certificate for which an SCT has been
+3/10 out what a server does is a choice
+  The log MUST incorporate a certificate in its Merkle Tree within the
+3/11 out what a server does is a choice
+  Log operators MUST NOT impose any conditions on retrieving or sharing
+3.1/1 reader
+  Anyone can submit a certificate to any log.
+3.1/2 out what a server does is a choice
+  In order to enable attribution of each logged certificate to its issuer,
+3.1/3 out what a server does is a choice
+  Each submitted certificate MUST be accompanied by all additional
+3.1/4 out what a server does is a choice
+  The root certificate itself MAY be omitted from the chain submitted to
+3.1/5 reader
+  Alternatively, (root as well as intermediate) certificate authorities may
+3.1/6 reader
+  To do so, the CA submits a Precertificate that the log can use to create
+3.1/8 reader
+  o a special-purpose (CA:true, Extended Key Usage: Certificate
+3.1/9 out what a server does is a choice
+  The Precertificate Signing Certificate MUST be directly certified by the
+3.1/10 reader
+  o or, the CA certificate that will sign the final certificate.
+3.1/11 out what a server does is a choice
+  As above, the Precertificate submission MUST be accompanied by the
+3.1/12 reader
+  The signature on the TBSCertificate indicates the certificate authority's
+3.1/13 reader
+  This intent is considered binding (i.e., misissuance of the
+3.1/14 reader
+  Each log verifies the Precertificate signature chain and issues a Signed
+3.1/15 out what a server does is a choice
+  Logs MUST verify that the submitted end-entity certificate or
+3.1/16 out what a server does is a choice
+  Logs MAY accept certificates that have expired, are not yet valid, have
+3.1/17 out what a server does is a choice
+  However, logs MUST refuse to publish certificates without a valid chain
+3.1/18 out what a server does is a choice
+  If a certificate is accepted and an SCT issued, the accepting log MUST
+3.1/19 out what a server does is a choice
+  This chain is required to prevent a CA from avoiding blame by logging a
+3.1/20 reader
+  (Note: This effectively excludes self-signed and DANE-based certificates
+3.1/21 reader
+  The authors welcome suggestions.)
+3.1/22 out what a server does is a choice
+  Each certificate entry in a log MUST include the following components:
+3.1/28 out what a server does is a choice
+  Logs MAY limit the length of chain they will accept.
+3.1/29 reader
+  "entry_type" is the type of this entry.
+3.1/30 reader
+  Future revisions of this protocol version may add new LogEntryType
+3.1/31 reader
+  Section 4 explains how clients should handle unknown entry types.
+3.1/32 reader
+  "leaf_certificate" is the end-entity certificate submitted for auditing.
+3.1/33 reader
+  "certificate_chain" is a chain of additional certificates required to
+3.1/34 out what a server does is a choice
+  The first certificate MUST certify the end-entity certificate.
+3.1/35 out what a server does is a choice
+  Each following certificate MUST directly certify the one preceding it.
+3.1/36 out what a server does is a choice
+  The final certificate MUST be a root certificate accepted by the log.
+3.1/37 reader
+  "pre_certificate" is the Precertificate submitted for auditing.
+3.1/38 reader
+  "precertificate_chain" is a chain of additional certificates required to
+3.1/39 out what a server does is a choice
+  The first certificate MAY be a valid Precertificate Signing Certificate
+3.1/40 out what a server does is a choice
+  Each following certificate MUST directly certify the one preceding it.
+3.1/41 out what a server does is a choice
+  The final certificate MUST be a root certificate accepted by the log.
+3.2/9 reader
+  This is needed to bind the issuer to the final certificate.
+3.2/12 reader
+  Note that it is also possible to reconstruct this TBSCertificate from the
+3.2/13 reader
+  Also note that since the TBSCertificate contains an AlgorithmIdentifier
+3.2/16 reader
+  The encoding of the digitally-signed element is defined in [RFC5246].
+3.2/20 reader
+  "entry_type" may be implicit from the context in which the SCT is
+3.2/23 reader
+  Currently, no extensions are specified.
+3.3/3 out what a server does is a choice
+  At least one SCT MUST be included.
+3.3/4 out what a server does is a choice
+  Server operators MAY include more than one SCT.
+3.3/5 out what a server does is a choice
+  Similarly, a certificate authority MAY submit a Precertificate to more
+3.3/7 head
+  The contents of the ASN.1 OCTET STRING embedded in an OCSP extension or
+3.3/11 reader
+  This encoding ensures that TLS clients can decode each SCT individually
+3.3/12 reader
+  Likewise, SCTs can be embedded in a TLS extension.
+3.3/13 reader
+  See below for details.
+3.3/15 out what a server does is a choice
+  Servers MUST implement at least one of the three mechanisms.
+3.3/16 reader
+  Note that existing TLS servers can generally use the certificate
+3.3/17 out what a server does is a choice
+  TLS servers should send SCTs from multiple logs in case one or more logs
+3.3.1/3 out what a server does is a choice
+  Servers MUST only send SCTs to clients who have indicated support for the
+5/1 reader
+  There are various different functions clients of logs might perform.
+5/2 reader
+  We describe here some typical clients and how they could function.
+5/3 reader
+  Any inconsistency may be used as evidence that a log has not behaved
+5/5 reader
+  The exact mechanism for gossip will be described in a separate document,
+5.2/1 reader
+  TLS clients are not directly clients of the log, but they receive SCTs
+5.2/3 reader
+  Note that this document does not describe how clients obtain the logs'

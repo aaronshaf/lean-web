@@ -40,6 +40,7 @@ tls-trust-anchor-ids without 1, 3, 9, 11.2, 12.2, 12.3, 12.4: it only introduces
 tls-trust-anchor-ids without 5.3, 5.4, 10.2: only a server or an intermediary does it
 tls-trust-anchor-ids without 7.1, 7.3, 7.4, 7.5: people do it: files of certificate authorities
 rfc9525 without 1.1, 1.2, 1.3, 1.4, 7.7, 8, A: it only introduces, compares or registers
+rfc9525 without 6.2/19-19, 6.5: nothing that a browser or Node does reaches it: identifiers by SRV records and by URIs
 rfc9525 without 3, 4, 5: people do it
 rfc6962 without 1, 6, 8, 9: it only introduces, compares or registers
 rfc6962 without 2.1.1, 2.1.2, 2.1.3, 3.4, 3.5, 4, 5.1, 5.3, 5.4, 7: people do it: logs, monitors and auditors
@@ -75,6 +76,7 @@ webtrans-http2 without 1, 11: it only introduces, compares or registers
 
 # Names
 rfc1034 without 2, 3.2, 3.3, 3.4, 3.8, 3.9, 6, 7: it only introduces, compares or registers
+rfc1034 without 3.7.2: nothing that a browser or Node does reaches it: inverse queries
 rfc1034 without 4: only a server or an intermediary does it
 rfc1035 without 2.1, 2.2, 9: it only introduces, compares or registers
 rfc1035 without 5, 6: only a server or an intermediary does it
@@ -132,10 +134,11 @@ rfc1929 without 1: it only introduces, compares or registers
 
 # WebRTC
 rfc8445 without 1, 2, 15, 17, 18, 19.2, 19.3, 19.4, 20, 21, B: it only introduces, compares or registers
-rfc8445 without 5.2, 6.2, 8.2, A: nothing that a browser or Node does reaches it: ICE lite
+rfc8445 without 5.2, 6.1.1/14-16, 6.2, 8.2, A: nothing that a browser or Node does reaches it: ICE lite
 rfc8838 without 1, 19, A: it only introduces, compares or registers
 rfc6544 without 1, 3, 13, A, B, C: it only introduces, compares or registers
-rfc6544 without 4.4, 5.3, 5.4, 6.1: nothing that a browser or Node does reaches it: ICE lite, and candidates by UPnP or tunnels
+rfc6544 without 4.3/6-6, 4.4, 5.3, 5.4, 6.1: nothing that a browser or Node does reaches it: ICE lite, and candidates by UPnP or tunnels
+rfc6544 without 12/6-6: nothing that a browser or Node does reaches it: calls by SIP
 rfc8489 without 1, 2, 16.2, 16.3, 17, 18, 19: it only introduces, compares or registers
 rfc8489 without 11: nothing that a browser or Node does reaches it: the STUN of 2003
 rfc8489 without 12: only a server or an intermediary does it
@@ -161,7 +164,9 @@ rfc4820 without 1, 5: it only introduces, compares or registers
 rfc8831 without 1, 3, 4, 8: it only introduces, compares or registers
 rfc8832 without 1, 8: it only introduces, compares or registers
 rfc3711 without 1, 2, 7.1, 7.2, 7.3, 7.4, 11, 12: it only introduces, compares or registers
+rfc3711 without 4.1.2, 9.5.2, B.1: nothing that a browser or Node does reaches it: AES in f8 mode
 rfc5764 without 1, 9, A, B: it only introduces, compares or registers
+rfc5764 without 8/3-3: nothing that a browser or Node does reaches it: DCCP
 rfc7714 without 14: it only introduces, compares or registers
 rfc7714 without 15: nothing that a browser or Node does reaches it: MIKEY
 rfc6904 without 1, 6: it only introduces, compares or registers
@@ -175,14 +180,16 @@ rfc9143 without 13.1, 13.3, 14.1: it only introduces, compares or registers: the
 rfc9143 without 7.6: nothing that a browser or Node does reaches it: calls by SIP
 rfc8839 without 1, 9.2, 9.3, 10, 11, B, C, D: it only introduces, compares or registers
 rfc8839 without 7, 8: nothing that a browser or Node does reaches it: calls by SIP
+rfc8839 without 4.4.1.3: nothing that a browser or Node does reaches it: ICE lite
 rfc8830 without 1.2, 1.3, 4, A: it only introduces, compares or registers
 rfc8841 without 1, 15: it only introduces, compares or registers
 rfc8841 without 8, 9.5: nothing that a browser or Node does reaches it: SCTP over TCP
 rfc8842 without 1, 9, 11: it only introduces, compares or registers
 rfc8842 without 7, 8: nothing that a browser or Node does reaches it: TLS over TCP, and calls by SIP
 rfc8122 without 1, 3, 8: it only introduces, compares or registers
+rfc8122 without 4: nothing that a browser or Node does reaches it: TLS over TCP
 rfc4145 without 1, 10: it only introduces, compares or registers
-rfc4145 without 5, 7, 8: nothing that a browser or Node does reaches it: the attribute `connection`, for TCP
+rfc4145 without 3, 5, 6, 7, 8: nothing that a browser or Node does reaches it: the attribute `connection`, for TCP
 rfc3605 without Abstract, 1, 3, 4, 6: it only introduces, compares or registers
 rfc5888 without 1, 10, 12: it only introduces, compares or registers
 rfc5888 without 8: nothing that a browser or Node does reaches it: a kind of group that no browser writes

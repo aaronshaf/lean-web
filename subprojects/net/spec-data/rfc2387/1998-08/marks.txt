@@ -1,0 +1,124 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  The following form is copied from RFC 1590, Appendix A.
+2/2 reader
+  To: IANA@isi.edu Subject: Registration of new Media Type
+2/3 reader
+  Media Type name: Multipart
+2/4 reader
+  Media subtype name: Related
+2/5 reader
+  Required parameters: Type, a media type/subtype.
+2/6 reader
+  Optional parameters: Start Start-info
+2/7 reader
+  Encoding considerations: Multipart content-types cannot have encodings.
+2/8 reader
+  Security considerations: Depends solely on the referenced type.
+2/9 reader
+  Published specification: RFC-REL (this document).
+2/10 reader
+  Person & email address to contact for further information: Edward
+3/1 reader
+  The Multipart/Related media type is intended for compound objects
+3/2 reader
+  For a Multipart/Related object, proper display cannot be achieved by
+3/6 reader
+  The relationships among the body parts of a compound object distinguishes
+3/7 reader
+  These relationships are often represented by links internal to the
+3/8 reader
+  Within a single operating environment the links are often file names,
+3.1/1 out it asks something of authors, and nothing of who reads what they make
+  The type parameter must be specified and its value is the MIME media type
+3.1/2 reader
+  It permits a MIME user agent to determine the content-type without
+3.1/3 reader
+  If the value of the type parameter and the root body part's content-type
+3.3/1 reader
+  Additional information can be provided to an application by the
+3.3/2 reader
+  It contains either a string or points, via a content-ID, to another MIME
+3.3/3 reader
+  A typical use might be to provide additional command line parameters or a
+3.3/4 out it says how standards are to be written
+  Applications that use Multipart/Related must specify the interpretation
+3.3/5 out it asks something of tools that check or write documents, or of user agents that are no browser
+  User Agents shall provide the parameter's value to the processing
+3.3/6 reader
+  Processes can distinguish a start-info reference from a token or
+3.4/4 reader
+  Note that the parameter values will usually require quoting.
+3.4/5 reader
+  Msg-id contains the special characters "<", ">", "@", and perhaps other
+3.4/6 out it asks something of authors, and nothing of who reads what they make
+  If msg-id contains quoted-strings, those quote marks must be escaped.
+3.4/7 reader
+  Similarly, the type parameter contains the special character "/".
+4/1 reader
+  Content-Disposition Headers [DISP] suggest presentation styles for MIME
+4/2 reader
+  [DISP] describes two presentation styles, called the disposition type,
+4/3 reader
+  These, used within a multipart entity, allow the sender to suggest
+4/4 reader
+  [DISP] also provides for an optional storage (file) name.
+4/5 reader
+  Content-Disposition headers could appear in one or more body parts
+4/6 reader
+  Using Content-Disposition headers in addition to Multipart/Related
+4/7 reader
+  They will treat the multipart as Multipart/Mixed and they may find the
+4/8 reader
+  With Multipart/Related however, the application processing the compound
+4/9 reader
+  In that context the Content-Disposition header information is redundant
+4/11 reader
+  It may be possible for a User Agent capable of handling both
+4/12 out it says how standards are to be written
+  The use of that information will depend on the specific application and
+4/13 reader
+  Such descriptions would be appropriate in an RFC registering that
+6/1 out it asks something of tools that check or write documents, or of user agents that are no browser
+  User agents that do not recognize Multipart/Related shall, in accordance
+6/2 out it asks something of tools that check or write documents, or of user agents that are no browser
+  MIME User Agents that do recognize Multipart/Related entities but are
+6/3 reader
+  Existing MIME-capable mail user agents (MUAs) handle the existing media
+6/4 reader
+  For discrete media types (e.g. text, image, etc.) the body of the entity
+6/5 reader
+  Similarly the existing composite subtypes can be reduced to handing one
+6/6 reader
+  Handling Multipart/Related differs in that processing cannot be reduced
+6/7 reader
+  The following sections discuss what information the processing
+6/8 reader
+  It is possible that an application specific "receiving agent" will
+6/9 reader
+  Okie, above, is an example of this; it may need a receiving agent to
+6/10 reader
+  Other applications may just require a table showing the correspondence
+6/11 reader
+  The receiving agent takes responsibility for such processing.
+6.1/1 out it asks something of tools that check or write documents, or of user agents that are no browser
+  MIME-capable mail user agents (MUAs) are required to provide the
+6.1/2 out it asks something of tools that check or write documents, or of user agents that are no browser
+  (a) the bodies of the MIME entities and the entity Content-* headers,
+6.1/3 out it asks something of tools that check or write documents, or of user agents that are no browser
+  (b) the parameters of the Multipart/Related Content-type header, and
+6.1/4 out it asks something of tools that check or write documents, or of user agents that are no browser
+  (c) the correspondence between each body's local file name, that body's
+6.2/1 reader
+  The Multipart/Related media type will be used for objects that have
+6.2/2 reader
+  When the objects are stored the linkages may require processing by the
+6.3/1 reader
+  MIME is a recursive structure.
+6.4/1 reader
+  It is suggested that MUAs that use configuration mechanisms, see [CFG]
+7/1 reader
+  Security considerations relevant to Multipart/Related are identical to
+erratum_3386 reader
+erratum_3387 reader

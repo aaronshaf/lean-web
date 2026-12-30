@@ -1,0 +1,506 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  Language tags are used to help identify languages, whether spoken,
+2/2 reader
+  This includes constructed and artificial languages but excludes languages
+2.1/1 reader
+  A language tag is composed from a sequence of one or more "subtags", each
+2.1/3 reader
+  There are different types of subtag, each of which is distinguished by
+2.1/4 reader
+  This makes it possible to extract and assign some semantic information to
+2.1/5 reader
+  Thus, a language tag processor need not have a list of valid tags or
+2.1/6 reader
+  The only exceptions to this ability to infer meaning from subtag
+2.1/7 reader
+  These tags were registered under [RFC3066] and are a fixed list that can
+2.1/8 head
+  The syntax of the language tag in ABNF [RFC5234] is:
+2.1/23 head
+  Figure 1: Language Tag ABNF
+2.1/24 reader
+  For examples of language tags, see Appendix A.
+2.1/27 reader
+  There is a subtlety in the ABNF production 'variant': a variant starting
+2.1/28 reader
+  Although [RFC5234] refers to octets, the language tags described in this
+2.1/29 reader
+  Language tags MAY be used in documents and applications that use other
+2.1/30 reader
+  An example of this would be an XML document that uses the UTF-16LE
+2.1.1/4 reader
+  So the tag "I-AMI" is considered equivalent to that value "i-ami" in the
+2.1.1/5 reader
+  Although case distinctions do not carry meaning in language tags,
+2.1.1/6 reader
+  The format of subtags in the registry is RECOMMENDED as the form to use
+2.1.1/7 reader
+  This format generally corresponds to the common conventions for the
+2.1.1/8 head
+  These conventions include:
+2.1.1/9 reader
+  o [ISO639-1] recommends that language codes be written in lowercase ('mn'
+2.1.1/10 reader
+  o [ISO15924] recommends that script codes use lowercase with the initial
+2.1.1/11 reader
+  o [ISO3166-1] recommends that country codes be capitalized ('MN'
+2.1.1/15 reader
+  Note: Case folding of ASCII letters in certain locales, unless carefully
+2.1.1/16 reader
+  The Unicode Character Database file "SpecialCasing.txt" [SpecialCasing]
+2.1.1/17 reader
+  In particular, the letter 'i' (U+0069) in Turkish and Azerbaijani is
+2.1.1/19 reader
+  For example, if one were to uppercase the region subtag 'in' using
+2.2/1 reader
+  The namespace of language tags and their subtags is administered by the
+2.2/2 reader
+  The Language Subtag Registry maintained by IANA is the source for valid
+2.2/3 head
+  Terminology used in this document:
+2.2/4 reader
+  o "Tag" refers to a complete language tag, such as "sr-Latn-RS" or
+2.2/5 reader
+  Examples of tags in this document are enclosed in double-quotes
+2.2/6 reader
+  o "Subtag" refers to a specific section of a tag, delimited by a hyphen,
+2.2/7 reader
+  Examples of subtags in this document are enclosed in single quotes
+2.2/8 reader
+  o "Code" refers to values defined in external standards (and that are
+2.2/9 reader
+  For example, 'Hant' is an [ISO15924] script code that was used to define
+2.2/10 reader
+  Examples of codes in this document are enclosed in single quotes ('en',
+2.2/11 reader
+  Language tags are designed so that each subtag type has unique length and
+2.2/12 reader
+  These make identification of the subtag's type possible, even if the
+2.2/13 reader
+  This allows tags to be parsed and processed without reference to the
+2.2/14 reader
+  Some of the subtags in the IANA registry do not come from an underlying
+2.2/15 reader
+  These can only appear in specific positions in a tag: they can only occur
+2.2/17 head
+  These sequences are introduced by single-character subtags, which are
+2.2/18 reader
+  o The single-letter subtag 'x' introduces a sequence of private use
+2.2/19 reader
+  The interpretation of any private use subtag is defined solely by private
+2.2/20 reader
+  o The single-letter subtag 'i' is used by some grandfathered tags, such
+2.2/21 reader
+  o All other single-letter and single-digit subtags are reserved to
+2.2.1/1 head
+  The primary language subtag is the first subtag in a language tag and
+2.2.1/3 reader
+  For example, in the tag "x-fr-CH", the subtags 'fr' and 'CH' do not
+2.2.1/4 reader
+  See Section 4.6.
+2.2.1/5 reader
+  o The single-character subtag 'i' is used by some grandfathered tags (see
+2.2.1/6 reader
+  (Other grandfathered tags have a primary language subtag in their first
+2.2.1/7 head
+  The following rules apply to the primary language subtag:
+2.2.1/9 reader
+  Two-character primary language subtags were defined in the IANA registry
+2.2.1/11 reader
+  Three-character primary language subtags in the IANA registry were
+2.2.1/13 reader
+  "ISO 639-2:1998 - Codes for the representation of names of languages --
+2.2.1/15 reader
+  "ISO 639-3:2007 - Codes for the representation of names of languages --
+2.2.1/17 reader
+  "ISO 639-5:2008 - Codes for the representation of names of languages --
+2.2.1/19 reader
+  The subtags in the range 'qaa' through 'qtz' are reserved for private use
+2.2.1/20 reader
+  These subtags correspond to codes reserved by ISO 639-2 for private use.
+2.2.1/21 reader
+  These codes MAY be used for non-registered primary language subtags
+2.2.1/22 reader
+  Please refer to Section 4.6 for more information on private use subtags.
+2.2.1/24 reader
+  Four-character language subtags are reserved for possible future
+2.2.1/26 reader
+  Any language subtags of five to eight characters in length in the IANA
+2.2.1/27 reader
+  An example of what such a registration might include is the grandfathered
+2.2.1/28 reader
+  The subtag 'enochian' could be registered in the IANA registry as a
+2.2.1/29 reader
+  At the time this document was created, there were no examples of this
+2.2.1/30 out it says how standards are to be written
+  Future registrations of this type are discouraged: an attempt to register
+2.2.1/31 reader
+  Proposals rejected by the ISO 639 registration authority are unlikely to
+2.2.1/33 out it says how standards are to be written
+  Other values MUST NOT be assigned to the primary subtag except by
+2.2.1/35 reader
+  When a language has no ISO 639-1 two-character code and the ISO 639-2/T
+2.2.1/36 reader
+  At the time this document was created, all languages that had both kinds
+2.2.1/37 reader
+  In order to avoid instability in the canonical form of tags, if a
+2.2.1/38 reader
+  See Section 3.4.
+2.2.1/39 reader
+  For example, if some content were tagged with 'haw' (Hawaiian), which
+2.2.1/40 head
+  To avoid these problems with versioning and subtag choice (as experienced
+2.2.1/41 reader
+  "A language code already in ISO 639-2 at the point of freezing ISO 639-1
+2.2.1/42 reader
+  This is to ensure consistency in usage over time, since users are
+2.2.2/1 reader
+  Extended language subtags are used to identify certain specially selected
+2.2.2/2 reader
+  Extended language subtags are always used with their enclosing primary
+2.2.2/3 reader
+  All languages that have an extended language subtag in the registry also
+2.2.2/4 out it asks something of authors, and nothing of who reads what they make
+  This primary language subtag is RECOMMENDED for forming the language tag.
+2.2.2/5 head
+  The following rules apply to the extended language subtags:
+2.2.2/8 reader
+  All extended language subtag records defined in the registry were defined
+2.2.2/9 reader
+  Language collections and groupings, such as defined in [ISO639-5], are
+2.2.2/11 out it says how standards are to be written
+  Extended language subtag records MUST include exactly one 'Prefix' field
+2.2.2/13 out it says how standards are to be written
+  Extended language subtag records MUST include a 'Preferred- Value'.
+2.2.2/14 out it says how standards are to be written
+  The 'Preferred-Value' and 'Subtag' fields MUST be identical.
+2.2.2/18 reader
+  For example, the macrolanguage Chinese ('zh') encompasses a number of
+2.2.2/19 reader
+  For compatibility reasons, each of these languages has both a primary and
+2.2.2/20 reader
+  A few selected examples of these include Gan Chinese ('gan'), Cantonese
+2.2.2/21 reader
+  Each is encompassed by the macrolanguage 'zh' (Chinese).
+2.2.2/22 reader
+  Therefore, they each have the prefix "zh" in their registry records.
+2.2.2/23 reader
+  Thus, Gan Chinese is represented with tags beginning "zh-gan" or "gan",
+2.2.2/24 reader
+  The language subtag 'zh' can still be used without an extended language
+2.2.3/1 reader
+  Script subtags are used to indicate the script or writing system
+2.2.3/2 head
+  The following rules apply to the script subtags:
+2.2.3/7 reader
+  Only codes assigned by ISO 15924 will be considered for registration.
+2.2.3/9 reader
+  The script subtags 'Qaaa' through 'Qabx' are reserved for private use in
+2.2.3/10 reader
+  These subtags correspond to codes reserved by ISO 15924 for private use.
+2.2.3/11 reader
+  These codes MAY be used for non- registered script values.
+2.2.3/12 reader
+  Please refer to Section 4.6 for more information on private use subtags.
+2.2.3/15 reader
+  For example: "sr-Latn" represents Serbian written using the Latin script.
+2.2.4/1 reader
+  Region subtags are used to indicate linguistic variations associated with
+2.2.4/2 reader
+  Typically, a region subtag is used to indicate variations such as
+2.2.4/3 reader
+  It can also be used to indicate that content is expressed in a way that
+2.2.4/4 head
+  The following rules apply to the region subtags:
+2.2.4/8 reader
+  Two-letter region subtags were defined according to the assignments found
+2.2.4/9 reader
+  In addition, the codes that are "exceptionally reserved" (as opposed to
+2.2.4/11 reader
+  The region subtags 'AA', 'QM'-'QZ', 'XA'-'XZ', and 'ZZ' are reserved for
+2.2.4/12 reader
+  These subtags correspond to codes reserved by ISO 3166 for private use.
+2.2.4/13 reader
+  These codes MAY be used for private use region subtags (instead of using
+2.2.4/14 reader
+  Please refer to Section 4.6 for more information on private use subtags.
+2.2.4/17 reader
+  Not all of the UN M.49 codes are defined in the IANA registry.
+2.2.4/18 out it says how standards are to be written
+  The following rules define which codes are entered into the registry as
+2.2.4/19 out it says how standards are to be written
+  A. UN numeric codes assigned to 'macro-geographical (continental)' or
+2.2.4/20 out it says how standards are to be written
+  These codes are not associated with an assigned ISO 3166-1 alpha-2 code
+2.2.4/21 out it says how standards are to be written
+  B. UN numeric codes for 'economic groupings' or 'other groupings' MUST
+2.2.4/22 out it says how standards are to be written
+  C. When ISO 3166-1 reassigns a code formerly used for one country or area
+2.2.4/23 out it says how standards are to be written
+  D. UN numeric codes for countries or areas for which there is an
+2.2.4/24 out it says how standards are to be written
+  Note that the ISO 3166-based subtag in the registry MUST actually be
+2.2.4/25 out it says how standards are to be written
+  E. For historical reasons, the UN numeric code 830 (Channel Islands),
+2.2.4/26 out it says how standards are to be written
+  F. All other UN numeric codes for countries or areas that do not have an
+2.2.4/27 out it says how standards are to be written
+  For more information about these codes, see Section 3.4.
+2.2.4/29 out it says how standards are to be written
+  The alphanumeric codes in Appendix X of the UN document MUST NOT be
+2.2.4/30 reader
+  (At the time this document was created, these values matched the ISO
+2.2.4/33 reader
+  For example:
+2.2.4/34 reader
+  "de-AT" represents German ('de') as used in Austria ('AT').
+2.2.4/35 reader
+  "sr-Latn-RS" represents Serbian ('sr') written using Latin script
+2.2.4/36 reader
+  "es-419" represents Spanish ('es') appropriate to the UN-defined Latin
+2.2.5/1 reader
+  Variant subtags are used to indicate additional, well-recognized
+2.2.5/2 head
+  The following rules apply to the variant subtags:
+2.2.5/6 reader
+  Variant subtags, as a collection, are not associated with any particular
+2.2.5/7 reader
+  The meaning of variant subtags in the registry is defined in the course
+2.2.5/8 reader
+  Note that any particular variant subtag might be associated with some
+2.2.5/9 reader
+  However, association with a standard is not required for registration.
+2.2.5/13 out it says how standards are to be written
+  Variant subtags MUST be registered with IANA according to the rules in
+2.2.5/14 out it says how standards are to be written
+  In order to distinguish variants from other types of subtags,
+2.2.5/21 reader
+  * For example, the tag "de-DE-1901-1901" is not valid.
+2.2.5/22 out it says how standards are to be written
+  Variant subtag records in the Language Subtag Registry MAY include one or
+2.2.5/23 reader
+  Each 'Prefix' indicates a suitable sequence of subtags for forming (with
+2.2.5/24 reader
+  Most variants that share a prefix are mutually exclusive.
+2.2.5/25 out it says how standards are to be written
+  For example, the German orthographic variations '1996' and '1901' SHOULD
+2.2.5/26 out it says how standards are to be written
+  A variant that can meaningfully be used in combination with another
+2.2.5/27 out it says how standards are to be written
+  For example, if another German variant 'example' were created that made
+2.2.5/28 reader
+  For example:
+2.2.5/29 reader
+  "sl-nedis" represents the Natisone or Nadiza dialect of Slovenian.
+2.2.5/30 reader
+  "de-CH-1996" represents German as used in Switzerland and as written
+2.2.6/1 reader
+  Extensions provide a mechanism for extending language tags for use in
+2.2.6/2 reader
+  They are intended to identify information that is commonly used in
+2.2.6/3 reader
+  See Section 3.7.
+2.2.6/4 head
+  The following rules apply to extensions:
+2.2.6/9 reader
+  For example, "a-value" is not a well-formed language tag, while
+2.2.6/10 reader
+  Note that extensions cannot be used in tags that are entirely private use
+2.2.6/20 reader
+  Extension subtags MUST meet whatever requirements are set by the document
+2.2.6/21 reader
+  Note that there might not be a registry of these subtags and validating
+2.2.6/31 reader
+  All subtags following the singleton and before another singleton are part
+2.2.6/32 reader
+  Example: In the tag "fr-a-Latn", the subtag 'Latn' does not represent the
+2.2.6/33 reader
+  Its meaning is defined by the extension 'a'.
+2.2.6/36 reader
+  For example, if an extension were defined for the singleton 'r' and it
+2.2.7/1 reader
+  Private use subtags are used to indicate distinctions in language that
+2.2.7/2 head
+  The following rules apply to private use subtags:
+2.2.7/10 reader
+  Example: The subtag 'US' in the tag "en-x-US" is a private use subtag.
+2.2.7/14 reader
+  No source is defined for private use subtags.
+2.2.7/15 reader
+  Use of private use subtags is by private agreement only.
+2.2.7/17 out it asks something of authors, and nothing of who reads what they make
+  Private use subtags are NOT RECOMMENDED where alternatives exist or for
+2.2.7/18 reader
+  See Section 4.6 for more information on private use subtag choice.
+2.2.7/19 reader
+  For example, suppose a group of scholars is studying some texts in
+2.2.7/20 reader
+  They might agree to use some collection of private use subtags to
+2.2.7/21 reader
+  For example, they might use 'el-x-koine' for documents in the "common"
+2.2.7/22 reader
+  These subtags would not be recognized by outside processes or systems,
+2.2.7/23 reader
+  In the registry, there are also subtags derived from codes reserved by
+2.2.7/24 reader
+  Do not confuse these with private use subtag sequences following the
+2.2.7/25 reader
+  See Section 4.6.
+2.2.8/1 reader
+  Prior to RFC 4646, whole language tags were registered according to the
+2.2.8/2 reader
+  All of these registered tags remain valid as language tags.
+2.2.8/3 reader
+  Many of these registered tags were made redundant by the advent of either
+2.2.8/4 reader
+  A redundant tag is a grandfathered registration whose individual subtags
+2.2.8/5 reader
+  For example, the tag "zh-Hant" (Traditional Chinese) can now be composed
+2.2.8/6 reader
+  These redundant tags are maintained in the registry as records of type
+2.2.8/7 reader
+  The remainder of the previously registered tags are "grandfathered".
+2.2.8/8 reader
+  These tags are classified into two groups: 'regular' and 'irregular'.
+2.2.8/10 reader
+  These tags contain one or more subtags that either do not individually
+2.2.8/12 reader
+  With the exception of "en-GB-oed", which is a variant of "en-GB", each of
+2.2.8/13 reader
+  Many of the grandfathered tags have been superseded by the subsequent
+2.2.8/14 reader
+  For example, the tag "art-lojban" is superseded by the primary language
+2.2.9/1 reader
+  Implementations sometimes need to describe their capabilities with regard
+2.2.9/2 reader
+  Tags can be checked or verified in a number of ways, but two particular
+2.2.9/4 reader
+  Language tags may be well-formed in terms of syntax but not valid in
+2.2.9/5 reader
+  However, many operations involving language tags work well without
+2.2.9/6 head
+  A tag is considered "valid" if it satisfies these conditions:
+2.2.9/11 reader
+  Note that a tag's validity depends on the date of the registry used to
+2.2.9/12 reader
+  A more recent copy of the registry might contain a subtag that an older
+2.2.9/13 head
+  A tag is considered valid for a given extension (Section 3.7) (as of a
+2.2.9/15 reader
+  Older specifications or language tag implementations sometimes reference
+2.2.9/16 reader
+  A wider array of tags was considered well- formed under that document.
+2.2.9/17 reader
+  Any tags that were valid for use under RFC 3066 are both well-formed and
+2.2.9/18 head
+  The language tag syntax under RFC 3066 was:
+2.2.9/20 head
+  Figure 2: RFC 3066 Language Tag Syntax
+2.2.9/21 reader
+  Subtags designated for private use as well as private use sequences
+2.2.9/22 reader
+  For example, one might use a tag such as "no-QQ", where 'QQ' is one of a
+2.2.9/23 out it asks something of authors, and nothing of who reads what they make
+  Users MUST NOT assign language tags that use subtags that do not appear
+2.2.9/24 reader
+  Besides not being valid, the user also risks collision with a future
+2.2.9/25 reader
+  Note well: although the 'Language-Tag' production appearing in this
+4.4/1 reader
+  There is no defined upper limit on the size of language tags.
+4.4/2 reader
+  While historically most language tags have consisted of language and
+4.4/3 reader
+  Neither the language tag syntax nor other requirements in this document
+4.4/4 reader
+  The language tag syntax suggests that, depending on the specific
+4.4.1/1 reader
+  Some applications and protocols are forced to allocate fixed buffer sizes
+4.4.1/4 reader
+  A protocol that allows tags to be truncated at an arbitrary limit,
+4.4.1/5 reader
+  In practice, most language tags do not require more than a few subtags
+4.4.1/6 reader
+  Some specifications or protocols have limits on tag length but do not
+4.4.1/7 reader
+  For example, [RFC2231] has no explicit length limitation: the length
+4.4.1/8 reader
+  Thus, the "limit" might be 50 or more characters, but it could
+4.4.1/9 head
+  The considerations for assigning a buffer limit are:
+4.4.1/13 out it says how standards are to be written
+  Protocols or specifications that specify limited buffer sizes for
+4.4.1/14 reader
+  Note that [RFC4646] recommended a minimum field size of 42 characters
+4.4.1/15 reader
+  Two of these are now permanently reserved, so a registered primary
+4.4.1/16 out it says how standards are to be written
+  Protocols or specifications that commonly use extensions or private use
+4.4.1/17 head
+  The following illustration shows how the 35-character recommendation was
+4.4.1/18 reader
+  language = 8 ; longest allowed registered value ; longer than
+4.4.1/19 reader
+  total = 35 characters
+4.4.1/20 head
+  Figure 7: Derivation of the Limit on Tag Length
+4.4.2/2 reader
+  However, truncation of language tags is sometimes necessary due to
+4.4.2/6 head
+  For example:
+4.4.2/8 head
+  Figure 8: Example of Tag Truncation
+4.5/1 out it asks something of authors, and nothing of who reads what they make
+  Since a particular language tag can be used by many processes, language
+4.5/2 head
+  A language tag is in 'canonical form' when the tag is well-formed
+4.5/5 reader
+  * For example, the subtag sequence '-a-babble' comes before '-b-warble'.
+4.5/8 reader
+  * The field-body of the 'Preferred-Value' for grandfathered and redundant
+4.5/9 reader
+  * 'Preferred-Value' fields in the registry provide mappings from
+4.5/10 reader
+  Many of these were created before the adoption of this document (such as
+4.5/11 reader
+  Others are the result of later registrations or additions to the registry
+4.5/15 reader
+  * The field-body of the 'Preferred-Value' for extlangs is an "extended
+4.5/16 reader
+  For example, the subtag sequence "zh-hak" (Chinese, Hakka) is replaced
+4.5/17 reader
+  * Most of the non-extlang subtags are either Region subtags where the
+4.5/19 reader
+  There is an alternate 'extlang form' that maintains or reinstates extlang
+4.5/20 reader
+  This form can be useful in environments where the presence of the
+4.5/21 head
+  A language tag is in 'extlang form' when the tag is well-formed according
+4.5/23 reader
+  The language tag is first transformed into canonical form, as described
+4.5/26 reader
+  * For example, "hak-CN" (Hakka, China) has the primary language subtag
+4.5/27 reader
+  The extlang form is "zh-hak-CN" (Chinese, Hakka, China).
+4.5/28 reader
+  * Note that Step 2 (prepending a prefix) can restore a subtag that was
+4.5/29 reader
+  Example: The language tag "en-a-aaa-b-ccc-bbb-x-xyz" is in canonical
+4.5/30 reader
+  Example: Although the tag "en-BU" (English as used in Burma) maintains
+4.5/31 reader
+  Canonicalization of language tags does not imply anything about the use
+4.5/38 out it asks something of authors, and nothing of who reads what they make
+  However, tags that include these values SHOULD NOT be selected by users
+4.5/39 out it says how standards are to be written
+  An extension MUST define any relationships that exist between the various
+4.5/40 out it says how standards are to be written
+  Extensions MAY define how the order of the extension's subtags is
+4.5/41 reader
+  For example, an extension could define that its subtags are in canonical
+4.5/42 reader
+  Another extension might define that the order of the subtags influences
+4.5/43 out it says how standards are to be written
+  However, extension specifications SHOULD be designed so that they are

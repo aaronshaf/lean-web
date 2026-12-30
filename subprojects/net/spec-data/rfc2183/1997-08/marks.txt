@@ -1,0 +1,96 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  Content-Disposition is an optional header field.
+2/2 reader
+  In its absence, the MUA may use whatever presentation method it deems
+2/3 reader
+  It is desirable to keep the set of possible disposition types small and
+2/4 reader
+  Even so, evolving usage will likely require the definition of additional
+2/5 head
+  In the extended BNF notation of [RFC 822], the Content-Disposition header
+2/14 out it asks something of authors, and nothing of who reads what they make
+  quoted-date-time := quoted-string ; contents MUST be an RFC 822
+2/15 out it asks something of authors, and nothing of who reads what they make
+  NOTE ON PARAMETER VALUE LENGHTS: A short (length <= 78 characters)
+2/16 out it asks something of authors, and nothing of who reads what they make
+  A short parameter value containing only ASCII characters, but including
+2/17 out it asks something of authors, and nothing of who reads what they make
+  Parameter values longer than 78 characters, or which contain non-ASCII
+2/18 reader
+  `Extension-token', `parameter', `tspecials' and `value' are defined
+2/19 reader
+  `quoted-string' and `DIGIT' are defined in [RFC 822].
+2.1/1 out it asks something of tools that check or write documents, or of user agents that are no browser
+  A bodypart should be marked `inline' if it is intended to be displayed
+2.1/2 out it asks something of tools that check or write documents, or of user agents that are no browser
+  Inline bodyparts should be presented in the order in which they occur,
+2.2/1 out it asks something of tools that check or write documents, or of user agents that are no browser
+  Bodyparts can be designated `attachment' to indicate that they are
+2.2/2 reader
+  The MUA might instead present the user of a bitmap terminal with an
+2.3/1 reader
+  The sender may want to suggest a filename to be used if the entity is
+2.3/2 out it asks something of tools that check or write documents, or of user agents that are no browser
+  If the receiving MUA writes the entity to a file, the suggested filename
+2.3/3 reader
+  It is important that the receiving MUA not blindly use the suggested
+2.3/7 reader
+  Portable specification of directory paths might possibly be done in the
+2.3/8 reader
+  Current [RFC 2045] grammar restricts parameter values (and hence
+2.3/9 reader
+  We recognize the great desirability of allowing arbitrary character sets
+2.3/10 reader
+  We expect that the basic [RFC 1521] `value' specification will someday be
+2.3/11 reader
+  Beyond the limitation to US-ASCII, the sending MUA may wish to bear in
+2.3/12 reader
+  Many have severe length and character set restrictions.
+2.3/13 reader
+  Short alphanumeric filenames are least likely to require modification by
+2.3/14 reader
+  The presence of the filename parameter does not force an implementation
+2.3/15 reader
+  It is perfectly acceptable for implementations to leave the entity as
+2.3/16 reader
+  As a consequence, the parameter may be used on any MIME entity, even
+2.4/1 out it asks something of authors, and nothing of who reads what they make
+  The creation-date parameter MAY be used to indicate the date at which the
+2.4/2 out it asks something of authors, and nothing of who reads what they make
+  If this parameter is included, the paramter value MUST be a quoted-string
+2.4/3 reader
+  UNIX and POSIX implementors are cautioned that the `st_ctime' file
+2.5/1 out it asks something of authors, and nothing of who reads what they make
+  The modification-date parameter MAY be used to indicate the date at which
+2.5/2 out it asks something of authors, and nothing of who reads what they make
+  If the modification-date parameter is included, the paramter value MUST
+2.6/1 out it asks something of authors, and nothing of who reads what they make
+  The read-date parameter MAY be used to indicate the date at which the
+2.6/2 out it asks something of authors, and nothing of who reads what they make
+  If the read-date parameter is included, the parameter value MUST be a
+2.7/1 reader
+  The size parameter indicates an approximate size of the file in octets.
+2.7/2 reader
+  It can be used, for example, to pre-allocate space before attempting to
+2.8/1 out it says how standards are to be written
+  In the likely event that new parameters or disposition types are needed,
+2.8/2 reader
+  Once new disposition types and parameters are defined, there is of course
+2.8/3 reader
+  Furthermore, since x-tokens are allowed, implementations may also see
+2.8/6 reader
+  The choice of `attachment' for unrecognized types is made because a
+2.8/8 reader
+  (In contrast to MIME content-type parameters, which are defined on a
+2.9/3 out it asks something of tools that check or write documents, or of user agents that are no browser
+  When the multipart is displayed, then the dispositions of the subparts
+2.9/4 out it asks something of tools that check or write documents, or of user agents that are no browser
+  If the `inline' disposition is used, the multipart should be displayed as
+2.9/5 out it asks something of tools that check or write documents, or of user agents that are no browser
+  If the `attachment' disposition is used, presentation of the multipart
+2.9/6 out it asks something of tools that check or write documents, or of user agents that are no browser
+  Once the user has chosen to display the multipart, the individual subpart
+2.10/1 reader
+  It is permissible to use Content-Disposition on the main body of an [RFC

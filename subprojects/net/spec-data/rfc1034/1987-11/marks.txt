@@ -1,0 +1,412 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+3.1/1 reader
+  The domain name space is a tree structure.
+3.1/2 reader
+  Each node and leaf on the tree corresponds to a resource set (which may
+3.1/3 reader
+  The domain system makes no distinctions between the uses of the interior
+3.1/5 reader
+  Brother nodes may not have the same label, although the same label can be
+3.1/6 reader
+  One label is reserved, and that is the null (i.e., zero length) label
+3.1/7 reader
+  The domain name of a node is the list of the labels on the path from the
+3.1/8 reader
+  By convention, the labels that compose a domain name are printed or read
+3.1/14 reader
+  The rationale for this choice is that we may someday need to add full
+3.1/15 reader
+  When a user needs to type a domain name, the length of each label is
+3.1/17 head
+  We use this property to distinguish between:
+3.1/18 reader
+  - a character string which represents a complete domain name (often
+3.1/19 reader
+  For example, "poneria.ISI.EDU."
+3.1/20 reader
+  - a character string that represents the starting labels of a domain name
+3.1/21 reader
+  For example, "poneria" used in the ISI.EDU domain.
+3.1/22 reader
+  Relative names are either taken relative to a well known origin, or to a
+3.1/23 reader
+  Relative names appear mostly at the user interface, where their
+3.1/24 reader
+  The most common interpretation uses the root "." as either the single
+3.1/26 reader
+  A domain is identified by a domain name, and consists of that part of the
+3.1/27 reader
+  A domain is a subdomain of another domain if it is contained within that
+3.1/28 reader
+  This relationship can be tested by seeing if the subdomain's name ends
+3.1/29 reader
+  For example, A.B.C.D is a subdomain of B.C.D, C.D, D, and " ".
+3.5/1 reader
+  The DNS specifications attempt to be as general as possible in the rules
+3.5/2 reader
+  The idea is that the name of any existing object can be expressed as a
+3.5/3 reader
+  However, when assigning a domain name for an object, the prudent user
+3.5/4 out it asks something of authors, and nothing of who reads what they make
+  For example, when naming a mail domain, the user should satisfy both the
+3.5/5 out it asks something of authors, and nothing of who reads what they make
+  When creating a new host name, the old rules for HOSTS.TXT should be
+3.5/6 reader
+  This avoids problems when old software is converted to use domain names.
+3.5/7 reader
+  The following syntax will result in fewer problems with many applications
+3.5/16 reader
+  Note that while upper and lower case letters are allowed in domain names,
+3.5/20 reader
+  There are also some restrictions on the length.
+3.5/22 reader
+  For example, the following strings identify hosts in the Internet:
+3.5/23 reader
+  A.ISI.EDU XX.LCS.MIT.EDU SRI-NIC.ARPA
+3.6/1 reader
+  A domain name identifies a node.
+3.6/2 reader
+  Each node has a set of resource information, which may be empty.
+3.6/3 reader
+  The set of resource information associated with a particular name is
+3.6/5 head
+  When we talk about a specific RR, we assume it has the following:
+3.6/9 reader
+  This memo uses the following types:
+3.6/10 reader
+  A a host address
+3.6/11 reader
+  CNAME identifies the canonical name of an alias
+3.6/12 reader
+  HINFO identifies the CPU and OS used by a host
+3.6/13 reader
+  MX identifies a mail exchange for the domain.
+3.6/14 reader
+  See [RFC-974 for details.
+3.6/15 reader
+  NS the authoritative name server for the domain
+3.6/16 reader
+  PTR a pointer to another part of the domain name space
+3.6/17 reader
+  SOA identifies the start of a zone of authority]
+3.6/19 reader
+  This memo uses the following classes:
+3.6/20 reader
+  IN the Internet system
+3.6/21 reader
+  CH the Chaos system
+3.6/22 reader
+  TTL which is the time to live of the RR.
+3.6/25 head
+  RDATA which is the type and sometimes class dependent data which
+3.6/26 reader
+  A For the IN class, a 32 bit IP address
+3.6/27 reader
+  For the CH class, a domain name followed by a 16 bit octal Chaos address.
+3.6/28 reader
+  CNAME a domain name.
+3.6/29 reader
+  MX a 16 bit preference value (lower is better) followed by a host name
+3.6/30 reader
+  NS a host name.
+3.6/31 reader
+  PTR a domain name.
+3.6/32 reader
+  SOA several fields.
+3.6/33 reader
+  The owner name is often implicit, rather than forming an integral part of
+3.6/34 reader
+  For example, many name servers internally form tree or hash structures
+3.6/35 reader
+  The remaining RR parts are the fixed header (type, class, TTL) which is
+3.6/37 reader
+  This limit does not apply to authoritative data in zones; it is also
+3.6/38 reader
+  The TTL is assigned by the administrator for the zone where the data
+3.6/39 out what a server does is a choice
+  While short TTLs can be used to minimize caching, and a zero TTL
+3.6/40 reader
+  If a change can be anticipated, the TTL can be reduced prior to the
+3.6/41 reader
+  The data in the RDATA section of RRs is carried as a combination of
+3.6/42 reader
+  The domain names are frequently used as "pointers" to other data in the
+3.6.1/1 reader
+  RRs are represented in binary form in the packets of the DNS protocol,
+3.6.1/2 reader
+  In this memo, we adopt a style similar to that used in master files in
+3.6.1/3 reader
+  In this format, most RRs are shown on a single line, although
+3.6.1/4 reader
+  The start of the line gives the owner of the RR.
+3.6.1/5 reader
+  If a line begins with a blank, then the owner is assumed to be the same
+3.6.1/6 reader
+  Blank lines are often included for readability.
+3.6.1/7 reader
+  Following the owner, we list the TTL, type, and class of the RR.
+3.6.1/8 reader
+  Class and type use the mnemonics defined above, and TTL is an integer
+3.6.1/9 reader
+  In order to avoid ambiguity in parsing, type and class mnemonics are
+3.6.1/10 reader
+  The IN class and TTL values are often omitted from examples in the
+3.6.1/11 reader
+  The resource data or RDATA section of the RR are given using knowledge of
+3.6.1/12 reader
+  For example, we might show the RRs carried in a message as:
+3.6.1/13 reader
+  ISI.EDU. MX 10 VENERA.ISI.EDU. MX 10 VAXA.ISI.EDU. VENERA.ISI.EDU. A
+3.6.1/16 reader
+  This example shows six RRs, with two RRs at each of three domain names.
+3.6.1/17 head
+  Similarly we might see:
+3.6.1/18 reader
+  XX.LCS.MIT.EDU. IN A 10.0.0.44 CH A MIT.EDU. 2420
+3.6.1/19 reader
+  This example shows two addresses for XX.LCS.MIT.EDU, each of a different
+3.6.2/1 reader
+  In existing systems, hosts and other resources often have several names
+3.6.2/2 reader
+  For example, the names C.ISI.EDU and USC-ISIC.ARPA both identify the same
+3.6.2/3 reader
+  Similarly, in the case of mailboxes, many organizations provide many
+3.6.2/4 reader
+  Most of these systems have a notion that one of the equivalent set of
+3.6.2/5 reader
+  The domain system provides such a feature using the canonical name
+3.6.2/7 out what a server does is a choice
+  If a CNAME RR is present at a node, no other data should be present; this
+3.6.2/8 reader
+  This rule also insures that a cached CNAME can be used without checking
+3.6.2/9 reader
+  CNAME RRs cause special action in DNS software.
+3.6.2/10 reader
+  When a name server fails to find a desired RR in the resource set
+3.6.2/11 reader
+  If so, the name server includes the CNAME record in the response and
+3.6.2/13 reader
+  For example, suppose a name server was processing a query with for USC-
+3.6.2/14 reader
+  USC-ISIC.ARPA IN CNAME C.ISI.EDU
+3.6.2/15 reader
+  C.ISI.EDU IN A 10.0.0.52
+3.6.2/16 out what a server does is a choice
+  Both of these RRs would be returned in the response to the type A query,
+3.6.2/17 out what a server does is a choice
+  Domain names in RRs which point at another name should always point at
+3.6.2/18 reader
+  This avoids extra indirections in accessing information.
+3.6.2/19 reader
+  For example, the address to name RR for the above host should be:
+3.6.2/20 reader
+  52.0.0.10.IN-ADDR.ARPA IN PTR C.ISI.EDU
+3.6.2/21 reader
+  rather than pointing at USC-ISIC.ARPA.
+3.7/1 reader
+  Queries are messages which may be sent to a name server to provoke a
+3.7/2 reader
+  In the Internet, queries are carried in UDP datagrams or over TCP
+3.7/3 reader
+  The response by the name server either answers the question posed in the
+3.7/4 reader
+  In general, the user does not generate queries directly, but instead
+3.7/5 reader
+  Of course, the possible questions which can be asked in a query does
+3.7/6 reader
+  DNS queries and responses are carried in a standard message format.
+3.7/10 head
+  The four sections are:
+3.7/16 reader
+  Note that the content, but not the format, of these sections varies with
+3.7.1/2 reader
+  This type of query makes up such a vast majority of DNS queries that we
+3.7.1/4 head
+  The QTYPE field may contain:
+3.7.1/6 reader
+  (e.g., A, PTR).
+3.7.1/7 reader
+  AXFR special zone transfer QTYPE.
+3.7.1/10 head
+  The QCLASS field may contain:
+3.7.1/13 reader
+  Using the query domain name, QTYPE, and QCLASS, the name server looks for
+3.7.1/14 reader
+  In addition to relevant records, the name server may return RRs that
+3.7.1/15 reader
+  For example, a name server that doesn't have the requested information
+3.7.1/16 reader
+  For example, a mailer tying to send mail to Mockapetris@ISI.EDU might ask
+3.7.1/17 head
+  The response's answer section would be:
+3.7.1/18 reader
+  ISI.EDU. MX 10 VENERA.ISI.EDU. MX 10 VAXA.ISI.EDU.
+3.7.1/19 head
+  while the additional section might be:
+3.7.1/20 reader
+  VAXA.ISI.EDU. A 10.2.0.27 A 128.9.0.33 VENERA.ISI.EDU. A 10.1.0.52 A
+3.7.1/21 reader
+  Because the server assumes that if the requester wants mail exchange
+3.7.1/22 reader
+  Note that the QCLASS=* construct requires special interpretation
+3.7.1/23 reader
+  Since a particular name server may not know all of the classes available
+3.7.1/24 reader
+  Hence responses to QCLASS=* queries can never be authoritative.
+5.1/1 reader
+  Resolvers are programs that interface user programs to domain name
+5.1/2 reader
+  In the simplest case, a resolver receives a request from a user program
+5.1/3 reader
+  The resolver is located on the same machine as the program that requests
+5.1/4 reader
+  Because a resolver may need to consult several name servers, or may have
+5.1/5 reader
+  A very important goal of the resolver is to eliminate network delay and
+5.1/6 reader
+  It follows that caches which are shared by multiple processes, users,
+5.2.1/1 head
+  The client interface to the resolver is influenced by the local host's
+5.2.1/15 reader
+  For example, a request for the host name corresponding to IP address
+5.2.1/16 reader
+  3. General lookup function
+5.2.1/17 reader
+  This function retrieves arbitrary information from the DNS, and has no
+5.2.1/19 reader
+  This function will often use the DNS format for all RR data instead of
+5.2.1/20 head
+  When the resolver performs the indicated function, it usually has one of
+5.2.1/28 reader
+  For example, a host address function applied to a mailbox name would
+5.2.1/30 reader
+  One reason for this is that applications may ask first for one type of
+5.2.2/2 reader
+  For example, the resolver might find that the name given for host name to
+5.2.2/6 reader
+  This allows queries which ask whether an alias is present.
+5.2.2/7 reader
+  For example, if the query type is CNAME, the user is interested in the
+5.2.3/1 reader
+  In a less than perfect world, all resolvers will occasionally be unable
+5.2.3/2 reader
+  This condition can be caused by a resolver which becomes separated from
+5.2.3/4 reader
+  This sort of behavior is annoying to humans, and can wreak havoc when
+5.2.3/5 reader
+  While in some cases it is possible to deal with such a temporary problem
+5.3/1 reader
+  Every resolver implementation uses slightly different algorithms, and
+5.3/2 reader
+  This section outlines a recommended basic strategy for resolver
+5.3.1/1 reader
+  One option for implementing a resolver is to move the resolution function
+5.3.1/2 reader
+  This can provide an easy method of providing domain service in a PC which
+5.3.1/4 reader
+  This type of resolver presumably needs the information in a configuration
+5.3.1/5 reader
+  The user also needs to verify that the listed servers will perform the
+5.3.1/6 reader
+  The user should consult the local system administrator to find name
+5.3.1/7 reader
+  This type of service suffers from some drawbacks.
+5.3.1/8 reader
+  Since the recursive requests may take an arbitrary amount of time to
+5.3.1/9 reader
+  Use of TCP may be an answer, but TCP may well place burdens on the host's
+5.3.2/1 reader
+  In addition to its own resources, the resolver may also have shared
+5.3.2/2 reader
+  This gives the resolver the advantage of more rapid access, but the
+5.3.2/4 head
+  The following resolver algorithm assumes that all functions have been
+5.3.2/9 reader
+  This structure keeps track of the resolver's current best guess about
+5.3.2/10 reader
+  This structure includes the equivalent of a zone name, the known name
+5.3.2/11 reader
+  The zone name equivalent is a match count of the number of labels from
+5.3.2/12 reader
+  SBELT a "safety belt" structure of the same form as SLIST, which is
+5.3.3/1 head
+  The top level algorithm has four steps:
+5.3.3/9 reader
+  Analyze the response, either:
+5.3.3/11 out what an intermediary does is outside of the browser
+  b. if the response contains a better delegation to other servers, cache
+5.3.3/15 reader
+  If the data is in the cache, it is assumed to be good enough for normal
+5.3.3/16 out what an intermediary does is outside of the browser
+  Some resolvers have an option at the user interface which will force the
+5.3.3/17 out what an intermediary does is outside of the browser
+  This is not recommended as the default.
+5.3.3/18 out what an intermediary does is outside of the browser
+  If the resolver has direct access to a name server's zones, it should
+5.3.3/19 out what an intermediary does is outside of the browser
+  Step 2 looks for a name server to ask for the required data.
+5.3.3/20 out what an intermediary does is outside of the browser
+  The general strategy is to look for locally-available name server RRs,
+5.3.3/21 out what an intermediary does is outside of the browser
+  Thus if SNAME were Mockapetris.ISI.EDU, this step would look for NS RRs
+5.3.3/22 out what an intermediary does is outside of the browser
+  (the root).
+5.3.3/23 out what an intermediary does is outside of the browser
+  These NS RRs list the names of hosts for a zone at or above SNAME.
+5.3.3/24 out what an intermediary does is outside of the browser
+  Copy the names into SLIST.
+5.3.3/25 out what an intermediary does is outside of the browser
+  Set up their addresses using local data.
+5.3.3/26 out what an intermediary does is outside of the browser
+  It may be the case that the addresses are not available.
+5.3.3/27 out what an intermediary does is outside of the browser
+  The resolver has many choices here; the best is to start parallel
+5.3.3/28 out what an intermediary does is outside of the browser
+  Obviously, the design choices and options are complicated and a function
+5.3.3/29 out what an intermediary does is outside of the browser
+  The recommended priorities for the resolver designer are:
+5.3.3/33 reader
+  Get back an answer if at all possible.
+5.3.3/35 reader
+  Avoid unnecessary transmissions.
+5.3.3/37 reader
+  Get the answer as quickly as possible.
+5.3.3/39 out what an intermediary does is outside of the browser
+  The basic idea is that when the resolver has no idea what servers to ask,
+5.3.3/40 reader
+  Although there are special situations, the usual choice is two of the
+5.3.3/41 reader
+  The reason for two of each is for redundancy.
+5.3.3/42 reader
+  The root servers will provide eventual access to all of the domain space.
+5.3.3/43 reader
+  The two local servers will allow the resolver to continue to resolve
+5.3.3/44 reader
+  In addition to the names and addresses of the servers, the SLIST data
+5.3.3/45 reader
+  The sorting can be a simple function of preferring addresses on the local
+5.3.3/46 out what an intermediary does is outside of the browser
+  Step 3 sends out queries until a response is received.
+5.3.3/47 out what an intermediary does is outside of the browser
+  The strategy is to cycle around all of the addresses for all of the
+5.3.3/48 out what an intermediary does is outside of the browser
+  In practice it is important to use all addresses of a multihomed host,
+5.3.3/49 out what an intermediary does is outside of the browser
+  SLIST typically contains data values to control the timeouts and keep
+5.3.3/50 out what an intermediary does is outside of the browser
+  Step 4 involves analyzing responses.
+5.3.3/53 reader
+  The ideal answer is one from a server authoritative for the query which
+5.3.3/55 out what an intermediary does is outside of the browser
+  If the response shows a delegation, the resolver should check to see that
+5.3.3/57 out what an intermediary does is outside of the browser
+  If not, the reply is bogus and should be ignored.
+5.3.3/58 out what an intermediary does is outside of the browser
+  If the delegation is valid the NS delegation RRs and any address RRs for
+5.3.3/61 reader
+  Details and implementation hints can be found in [RFC-1035].
+erratum_564 reader
+erratum_755 reader
+erratum_4740 out what a server does is a choice
+erratum_5316 out what a server does is a choice

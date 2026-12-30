@@ -1,0 +1,72 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  This document defines a new HTTP/2 frame type ([RFC7540], Section 4)
+2.1/3 head
+  An Origin-Entry is a length-delimited string:
+2.1/8 reader
+  The ORIGIN frame does not define any flags.
+2.1/9 out it says how standards are to be written
+  However, future updates to this specification MAY define flags.
+2.1/10 reader
+  See Section 2.2.
+2.2/1 reader
+  The ORIGIN frame is a non-critical extension to HTTP/2.
+2.2/2 reader
+  Endpoints that do not support this frame can safely ignore it upon
+2.2/3 reader
+  When received by an implementing client, it is used to initialize and
+2.2/6 reader
+  This specification does not define any flags for the ORIGIN frame, but
+2.2/9 reader
+  The ORIGIN frame describes a property of the connection and therefore is
+2.2/10 out what an intermediary does is outside of the browser
+  An intermediary MUST NOT forward ORIGIN frames.
+2.2/14 reader
+  Note that the ORIGIN frame does not support wildcard names (e.g.,
+2.2/15 reader
+  As a result, sending ORIGIN when a wildcard certificate is in use
+2.2/16 reader
+  See Appendix A for an illustrative algorithm for processing ORIGIN
+2.3/10 reader
+  The Origin Set is also affected by the 421 (Misdirected Request) response
+2.3/12 reader
+  Note: When sending an ORIGIN frame to a connection that is initialized as
+2.3/13 reader
+  However, it is possible that the port will be different than that of the
+2.3/14 reader
+  In this case, the intended origin needs to be sent in the ORIGIN frame
+2.3/15 reader
+  For example, a client making requests for "https://example.com" is
+2.3/16 reader
+  If this alternative service sends an ORIGIN frame, the initial origin
+2.3/17 reader
+  The client will not be able to use the alternative service to make
+2.4/1 reader
+  Section 10.1 of [RFC7540] uses both DNS and the presented Transport Layer
+2.4/2 reader
+  Furthermore, Section 9.1.1 of [RFC7540] explicitly allows a connection to
+2.4/3 reader
+  This affects what responses can be considered authoritative, both for
+2.4/4 reader
+  Indirectly, it also affects what requests will be sent on a connection,
+2.4/10 reader
+  Because ORIGIN can change the set of origins a connection is used for
+2.4/13 reader
+  Advertising an alternative service does not affect whether a server is
+4/1 reader
+  Clients that blindly trust the ORIGIN frame's contents will be vulnerable
+4/2 reader
+  See Section 2.4 for mitigations.
+4/3 reader
+  Relaxing the requirement to consult DNS when determining authority for an
+4/4 reader
+  As a result, clients opting not to consult DNS ought to employ some
+4/5 reader
+  For example, clients might skip consulting DNS only if they receive proof
+4/6 reader
+  The Origin Set's size is unbounded by this specification and thus could
+4/7 reader
+  To mitigate this risk, clients can monitor their state commitment and
+A/1 head
+  The following algorithm illustrates how a client could handle received

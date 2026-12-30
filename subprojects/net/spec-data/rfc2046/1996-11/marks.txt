@@ -1,0 +1,224 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+5.1/1 out it asks something of authors, and nothing of who reads what they make
+  In the case of multipart entities, in which one or more different sets of
+5.1/4 reader
+  Thus a body part is similar to an RFC 822 message in syntax, but
+5.1/6 reader
+  To begin with, NO header fields are actually required in body parts.
+5.1/11 out what an intermediary does is outside of the browser
+  Although they should generally be retained if at all possible, they may
+5.1/12 out it asks something of authors, and nothing of who reads what they make
+  Such other fields are permitted to appear in body parts but must not be
+5.1/13 reader
+  "X-" fields may be created for experimental or private purposes, with the
+5.1/14 reader
+  NOTE: The distinction between an RFC 822 message and a body part is
+5.1/15 out what an intermediary does is outside of the browser
+  A gateway between Internet and X.400 mail, for example, must be able to
+5.1/16 out it asks something of authors, and nothing of who reads what they make
+  In order to represent the latter, the body part must have "Content-Type:
+5.1/17 reader
+  The use of similar syntax facilitates the conversion of messages to body
+5.1/18 reader
+  (For the special case in which parts actually are messages, a "digest"
+5.1/19 reader
+  As stated previously, each body part is preceded by a boundary delimiter
+5.1/20 out it asks something of authors, and nothing of who reads what they make
+  The boundary delimiter MUST NOT appear inside any of the encapsulated
+5.1/21 reader
+  This implies that it is crucial that the composing agent be able to
+5.1/22 out it says how standards are to be written
+  All present and future subtypes of the "multipart" type must use an
+5.1/23 out it says how standards are to be written
+  Subtypes may differ in their semantics, and may impose additional
+5.1/24 reader
+  This requirement ensures that all conformant user agents will at least be
+5.1/25 reader
+  As stated in the definition of the Content-Transfer-Encoding field [RFC
+5.1.1/1 reader
+  This section defines a common syntax for subtypes of "multipart".
+5.1.1/2 out it says how standards are to be written
+  All subtypes of "multipart" must use this syntax.
+5.1.1/3 reader
+  A simple example of a multipart message also appears in this section.
+5.1.1/4 reader
+  An example of a more complex multipart message is given in RFC 2049.
+5.1.1/7 reader
+  NOTE: The hyphens are for rough compatibility with the earlier RFC 934
+5.1.1/8 reader
+  However, it should be noted that multipart messages are NOT completely
+5.1.1/9 reader
+  This mechanism was chosen over the RFC 934 mechanism because the latter
+5.1.1/10 reader
+  The combination of this growth with the fact that SMTP implementations
+5.1.1/11 reader
+  WARNING TO IMPLEMENTORS: The grammar for parameters on the Content- type
+5.1.1/12 reader
+  This is not always necessary, but never hurts.
+5.1.1/13 out it says what others may consider
+  Implementors should be sure to study the grammar carefully in order to
+5.1.1/14 head
+  Thus, a typical "multipart" Content-Type header field might look like
+5.1.1/16 head
+  But the following is not valid:
+5.1.1/18 reader
+  (because of the colon) and must instead be represented as
+5.1.1/20 reader
+  This Content-Type value indicates that the content consists of one or
+5.1.1/26 reader
+  NOTE: The CRLF preceding the boundary delimiter line is conceptually
+5.1.1/29 reader
+  The boundary delimiter line following the last body part is a
+5.1.1/34 reader
+  There appears to be room for additional information prior to the first
+5.1.1/36 reader
+  NOTE: These "preamble" and "epilogue" areas are generally not used
+5.1.1/37 reader
+  However, rather than leaving the preamble area blank, many MIME
+5.1.1/39 reader
+  The boundary parameter value in the example above could have been the
+5.1.1/40 reader
+  Alternate algorithms might result in more "readable" boundary delimiters
+5.1.1/41 reader
+  The simplest boundary delimiter line possible is something like "---",
+5.1.1/42 head
+  As a very simple example, the following multipart message has two parts,
+5.1.1/43 reader
+  From: Nathaniel Borenstein <nsb@bellcore.com> To: Ned Freed
+5.1.1/44 reader
+  This is the preamble.
+5.1.1/48 reader
+  This is explicitly typed plain US-ASCII text.
+5.1.1/49 reader
+  It DOES end with a linebreak.
+5.1.1/51 reader
+  This is the epilogue.
+5.1.1/54 out it asks something of authors, and nothing of who reads what they make
+  In such cases, for obvious reasons, care must be taken to ensure that
+5.1.1/55 reader
+  See RFC 2049 for an example of nested "multipart" entities.
+5.1.1/57 reader
+  NOTE: Experience has shown that a "multipart" media type with a single
+5.1.1/58 reader
+  It has the advantage of providing the preamble as a place to include
+5.1.1/59 reader
+  In addition, a number of SMTP gateways move or remove the MIME headers,
+5.1.1/62 head
+  It is formally specified by the following BNF:
+5.1.1/66 head
+  Overall, the body of a "multipart" entity may be specified as follows:
+5.1.1/77 reader
+  Note that the ; semantics of a body-part differ from ; the semantics of a
+5.1.1/80 reader
+  NOTE: In certain transport enclaves, RFC 822 restrictions such as the one
+5.1.1/81 reader
+  (That is, the transport domains may exist that resemble standard Internet
+5.1.1/82 reader
+  The relaxation of these restrictions should be construed as locally
+5.1.1/83 reader
+  However, in no event are headers (either message headers or body part
+5.1.1/84 reader
+  NOTE: Conspicuously missing from the "multipart" type is a notion of
+5.1.1/85 out it says how standards are to be written
+  It is recommended that those wishing to provide more structured or
+5.1.1/86 reader
+  For example, subtypes of multipart could be defined that include a
+5.1.1/87 reader
+  Old implementations will not recognize the new subtype if this approach
+5.1.2/1 reader
+  The "message/rfc822" subtype defined in a subsequent section of this
+5.1.2/2 reader
+  Similarly, an improperly truncated "multipart" entity may not have any
+5.1.3/1 reader
+  The "mixed" subtype of "multipart" is intended for use when the body
+5.1.4/1 reader
+  The "multipart/alternative" type is syntactically identical to
+5.1.4/2 reader
+  In particular, each of the body parts is an "alternative" version of the
+5.1.4/3 out it asks something of tools that check or write documents, or of user agents that are no browser
+  Systems should recognize that the content of the various parts are
+5.1.4/4 out it asks something of tools that check or write documents, or of user agents that are no browser
+  Systems should choose the "best" type based on the local environment and
+5.1.4/5 reader
+  As with "multipart/mixed", the order of body parts is significant.
+5.1.4/6 reader
+  In this case, the alternatives appear in an order of increasing
+5.1.4/8 head
+  "Multipart/alternative" may be used, for example, to send a message in a
+5.1.4/9 reader
+  From: Nathaniel Borenstein <nsb@bellcore.com> To: Ned Freed
+5.1.4/11 reader
+  ... plain text version of message goes here ...
+5.1.4/14 reader
+  RFC 1896 text/enriched version of same message goes here ...
+5.1.4/16 reader
+  ... fanciest version of same message goes here ...
+5.1.4/18 reader
+  In this example, users whose mail systems understood the
+5.1.4/19 out it asks something of tools that check or write documents, or of user agents that are no browser
+  In general, user agents that compose "multipart/alternative" entities
+5.1.4/20 out it asks something of tools that check or write documents, or of user agents that are no browser
+  For fancy text, the sending user agent should put the plainest format
+5.1.4/21 out it asks something of tools that check or write documents, or of user agents that are no browser
+  Receiving user agents should pick and display the last format they are
+5.1.4/22 reader
+  In the case where one of the alternatives is itself of type "multipart"
+5.1.4/23 reader
+  NOTE: From an implementor's perspective, it might seem more sensible to
+5.1.4/24 reader
+  However, placing the plainest alternative first is the friendliest
+5.1.4/25 reader
+  While this approach does impose some burden on conformant MIME viewers,
+5.1.4/26 reader
+  It may be the case that some user agents, if they can recognize more than
+5.1.4/27 reader
+  This makes sense, for example, if a message includes both a nicely-
+5.1.4/28 reader
+  What is most critical, however, is that the user not automatically be
+5.1.4/29 out it asks something of tools that check or write documents, or of user agents that are no browser
+  Either the user should be shown the last recognized version or should be
+5.1.4/30 reader
+  THE SEMANTICS OF CONTENT-ID IN MULTIPART/ALTERNATIVE: Each part of a
+5.1.4/31 reader
+  For example, information is lost when translating ODA to PostScript or
+5.1.4/32 out it asks something of authors, and nothing of who reads what they make
+  It is recommended that each part should have a different Content-ID value
+5.1.4/33 out it asks something of tools that check or write documents, or of user agents that are no browser
+  And when the information content is identical -- for example, where
+5.1.4/34 out it asks something of tools that check or write documents, or of user agents that are no browser
+  However, the Content-ID values used by the parts should NOT be the same
+5.1.4/35 reader
+  That is, one Content-ID value will refer to the "multipart/alternative"
+5.1.5/1 reader
+  This document defines a "digest" subtype of the "multipart" Content-
+5.1.5/2 reader
+  This type is syntactically identical to "multipart/mixed", but the
+5.1.5/4 reader
+  This is done to allow a more readable digest format that is largely
+5.1.5/5 reader
+  Note: Though it is possible to specify a Content-Type value for a body
+5.1.5/6 reader
+  The "multipart/digest" Content-Type is intended to be used to send
+5.1.5/7 out it asks something of authors, and nothing of who reads what they make
+  If a "text/plain" part is needed, it should be included as a seperate
+5.1.5/8 head
+  A digest in this format might, then, look something like this:
+5.1.5/9 reader
+  From: Moderator-Address To: Recipient-List Date: Mon, 22 Mar 1994
+5.1.5/11 reader
+  ...Introductory text or table of contents...
+5.1.5/18 reader
+  ... another body goes here ...
+5.1.6/1 reader
+  This document defines a "parallel" subtype of the "multipart"
+5.1.6/2 reader
+  This type is syntactically identical to "multipart/mixed", but the
+5.1.6/3 reader
+  In particular, in a parallel entity, the order of body parts is not
+5.1.6/4 reader
+  A common presentation of this type is to display all of the parts
+5.1.6/5 out it asks something of authors, and nothing of who reads what they make
+  However, composing agents should be aware that many mail readers will
+5.1.7/1 reader
+  Other "multipart" subtypes are expected in the future.

@@ -1,0 +1,65 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3.1/1 reader
+  This specification is a companion to the HTTP/1.1 specification
+3.1/2 reader
+  It uses the augmented BNF section of that document (2.1), and it relies
+4/5 reader
+  The current implementation of this protocol is limited to the use of
+4.1/2 out what a server does is a choice
+  The initial WWW-Authenticate header will not carry any gssapi-data.
+4.1/3 head
+  The negotiate scheme will operate as follows:
+4.1/5 head
+  The meanings of the values of the directives used above are as follows:
+4.1/6 reader
+  gssapi-data
+4.1/8 out what a server does is a choice
+  This is not present in the initial response from the server.
+4.1/9 reader
+  A status code 200 status response can also carry a "WWW-Authenticate"
+4.1/10 reader
+  In this case, the gssapi-data will be present.
+4.1/12 reader
+  If this function indicates success, the response can be used by the
+4.1/14 reader
+  For example, the authentication could have failed on the final leg if
+4.1/15 reader
+  In this case, the returned results are suspect.
+4.1/16 reader
+  It is not always possible to mutually authenticate the server before the
+4.1/17 reader
+  POST methods are in this category.
+4.2/2 head
+  This is defined according to the framework described in [RFC2616] and is
+4.2/7 reader
+  A client may initiate a connection to the server with an "Authorization"
+4.2/8 reader
+  This form will bypass the initial 401 error from the server when the
+6/1 reader
+  The SPNEGO HTTP authentication facility is only used to provide
+6/2 reader
+  It provides no facilities for protecting the HTTP headers or data
+6/3 reader
+  Alternate mechanisms such as TLS can be used to provide confidentiality.
+6/4 reader
+  Hashes of the TLS certificates can be used as channel bindings to secure
+6/5 reader
+  In this case clients would need to enforce that the channel binding
+6/6 reader
+  Note that Kerb-TLS [RFC2712] could be used to provide both authentication
+6/7 reader
+  This mechanism is not used for HTTP authentication to HTTP proxies.
+6/8 out what an intermediary does is outside of the browser
+  If an HTTP proxy is used between the client and server, it must take care
+6/9 reader
+  If this is not honored, then the server can easily lose track of security
+6/10 reader
+  A proxy that correctly honors client to server authentication integrity
+6/13 reader
+  The return status from the gss_init_security_context will indicate that
+6/14 reader
+  At this point, the data can be sent to the server.
+erratum_2912 reader

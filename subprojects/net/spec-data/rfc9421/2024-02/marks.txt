@@ -1,0 +1,673 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  In order to allow signers and verifiers to establish which components are
+2/2 out it asks something of authors, and nothing of who reads what they make
+  The signature context for deriving these values MUST be accessible to
+2/3 out it asks something of authors, and nothing of who reads what they make
+  The context MUST be the same across all components in a given signature.
+2/4 reader
+  For example, it would be an error to use the raw query string for the
+2/5 reader
+  For more considerations regarding the message component context, see
+2/7 reader
+  Each component name is either an HTTP field name (Section 2.1) or a
+2/8 reader
+  The possible parameters for a component identifier are dependent on the
+2/9 reader
+  The "HTTP Signature Component Parameters" registry, which catalogs all
+2/14 reader
+  That is to say, "foo";bar;baz cannot be in the same message as
+2/15 reader
+  The component value associated with a component identifier is defined by
+2/17 reader
+  Some HTTP message components can undergo transformations that change the
+2/18 reader
+  Message component values therefore need to be canonicalized before they
+2/19 reader
+  This document defines rules for each component identifier that transform
+2/20 reader
+  The following sections define component identifier names, their
+2/21 reader
+  The method for combining message components into the signature base is
+2.1/5 reader
+  For most fields, the field value is an ASCII string as recommended by
+2.1/7 reader
+  The bs parameter, as described in Section 2.1.3, provides a method for
+2.1/10 reader
+  Note that intermediaries are allowed to combine values of HTTP fields
+2.1/11 out what a server does is a choice
+  For robustness, it is RECOMMENDED that signed messages include only a
+2.1/12 reader
+  This approach increases the chances of the field value remaining
+2.1/14 reader
+  When the field in question is a Structured Field of type List or
+2.1/15 reader
+  Note that some HTTP fields, such as Set-Cookie [COOKIE], do not follow a
+2.1/16 reader
+  Even though the component value is never parsed by the message signature
+2.1/17 reader
+  The bs parameter, as described in Section 2.1.3, provides a method for
+2.1/18 reader
+  See Section 7.5.6 for more discussion regarding this issue.
+2.1/19 head
+  If the correctly combined value is not directly available for a given
+2.1/24 reader
+  Note that since HTTP field values are not allowed to contain leading and
+2.1/27 reader
+  Note that this behavior is specific to HTTP/1.1 and does not apply to
+2.1/31 reader
+  Note that some HTTP fields have values with multiple valid serializations
+2.1/32 out it asks something of authors, and nothing of who reads what they make
+  Applications signing and processing such fields MUST consider how to
+2.1/33 head
+  The following are non-normative examples of component values for header
+2.1/37 head
+  The following example shows the component values for these example header
+2.1/43 head
+  This means that the following empty header field, with (SP) indicating a
+2.1/52 reader
+  Note that this parameter can also be applied to any derived component
+2.1/56 reader
+  For example, the sf parameter's functionality is already covered when the
+2.1/58 reader
+  Additional parameters can be defined in the "HTTP Signature Component
+2.1.1/1 out what a server does is a choice
+  If the value of an HTTP field is known by the application to be a
+2.1.1/3 reader
+  Note that this process will replace any optional internal whitespace with
+2.1.1/6 reader
+  As a consequence, the signer can only reliably sign fields using this
+2.1.1/7 reader
+  For example, the following Dictionary field is a valid serialization:
+2.1.1/9 head
+  If included in the signature base without parameters, its value would be:
+2.1.1/11 head
+  However, if the sf parameter is added, the value is reserialized as
+2.1.2/8 head
+  The following are non-normative examples of canonicalized values for
+2.1.2/10 head
+  The following example shows canonicalized values for different component
+2.1.3/1 out what a server does is a choice
+  If the value of the HTTP field in question is known by the application to
+2.1.3/11 reader
+  Note that since HTTP field values are not allowed to contain leading and
+2.1.3/14 reader
+  Note that this behavior is specific to [HTTP/1.1] and does not apply to
+2.1.3/17 reader
+  Note that most fields are restricted to ASCII characters, but other
+2.1.3/24 reader
+  For example, the following field with internal commas prevents the
+2.1.3/26 head
+  In our example, the same field can be sent with a semantically different
+2.1.3/28 reader
+  Both of these versions are treated differently by the application.
+2.1.3/29 head
+  However, if included in the signature base without parameters, the
+2.1.3/31 head
+  However, if the bs parameter is added, the two separate instances are
+2.1.3/32 head
+  "example-header";bs: :dmFsdWUsIHdpdGgsIGxvdHM=:, :b2YsIGNvbW1hcw==:
+2.1.3/33 head
+  For the single-instance field above, the encoding with the bs parameter
+2.1.3/35 reader
+  This component value is distinct from the multiple-instance field above,
+2.1.4/1 out what a server does is a choice
+  If the signer wants to include a trailer field in the signature, the
+2.1.4/2 reader
+  For example, given the following message:
+2.1.4/5 head
+  The signer decides to add both the Trailer header field and the Expires
+2.1.4/9 out what a server does is a choice
+  Since trailer fields could be merged into the header fields or dropped
+2.2/1 reader
+  In addition to HTTP fields, there are a number of different components
+2.2/2 reader
+  Such derived components can be included in the signature base by defining
+2.2/4 reader
+  This differentiates derived component names from HTTP field names, which
+2.2/6 reader
+  This specification defines the following derived components:
+2.2/16 reader
+  Additional derived component names are defined in the "HTTP Signature
+2.2/17 reader
+  Derived component values are taken from the context of the target message
+2.2/18 reader
+  This context includes information about the message itself, such as its
+2.2/19 reader
+  In particular, when signing a response, the signer can include any
+2.2/20 reader
+  request: Values derived from, and results applied to, an HTTP request
+2.2/21 reader
+  If the target message of the signature is a response, derived components
+2.2/22 reader
+  response: Values derived from, and results applied to, an HTTP response
+2.2/23 reader
+  request, response: Values derived from, and results applied to, either a
+2.2/24 out it says how standards are to be written
+  A derived component definition MUST define all target message types to
+2.2/25 out it says how standards are to be written
+  Derived component values MUST be limited to printable characters and
+2.2/26 out it says how standards are to be written
+  Derived component values MUST NOT start or end with whitespace
+2.2.1/3 reader
+  Note that the method name is case sensitive as per [HTTP], Section 9.1.
+2.2.1/5 reader
+  For example, the following request message:
+2.2.1/7 head
+  would result in the following @method component value:
+2.2.1/9 head
+  and the following signature base line:
+2.2.2/3 reader
+  For example, the following message sent over HTTPS:
+2.2.2/5 head
+  would result in the following @target-uri component value:
+2.2.2/7 head
+  and the following signature base line:
+2.2.3/2 reader
+  In HTTP/1.1, this is usually conveyed using the Host header field, while
+2.2.3/6 reader
+  For example, the following request message:
+2.2.3/8 head
+  would result in the following @authority component value:
+2.2.3/10 head
+  and the following signature base line:
+2.2.3/12 out what a server does is a choice
+  The @authority derived component SHOULD be used instead of signing the
+2.2.3/13 reader
+  See Section 7.2.4.
+2.2.4/4 reader
+  For example, the following request message sent over plain HTTP:
+2.2.4/6 head
+  would result in the following @scheme component value:
+2.2.4/8 head
+  and the following signature base line:
+2.2.5/4 reader
+  However, this value is more difficult to reliably construct in other
+2.2.5/5 out it says what others may consider
+  Therefore, it is NOT RECOMMENDED that this component be used when
+2.2.5/7 reader
+  For example, the following request message:
+2.2.5/9 head
+  would result in the following @request-target component value:
+2.2.5/11 head
+  and the following signature base line:
+2.2.5/13 head
+  The following request to an HTTP proxy with the absolute-form value,
+2.2.5/15 head
+  would result in the following @request-target component value:
+2.2.5/17 head
+  and the following signature base line:
+2.2.5/19 head
+  The following CONNECT request with an authority-form value, containing
+2.2.5/21 head
+  would result in the following @request-target component value:
+2.2.5/23 head
+  and the following signature base line:
+2.2.5/25 head
+  The following OPTIONS request message with the asterisk-form value,
+2.2.5/27 head
+  would result in the following @request-target component value:
+2.2.5/29 head
+  and the following signature base line:
+2.2.6/6 reader
+  For example, the following request message:
+2.2.6/8 head
+  would result in the following @path component value:
+2.2.6/10 head
+  and the following signature base line:
+2.2.7/5 reader
+  For example, the following request message:
+2.2.7/7 head
+  would result in the following @query component value:
+2.2.7/9 head
+  and the following signature base line:
+2.2.7/11 head
+  The following request message:
+2.2.7/13 head
+  would result in the following @query component value:
+2.2.7/15 head
+  and the following signature base line:
+2.2.7/17 reader
+  Just like including an empty path component, the signer can include an
+2.2.7/20 head
+  resulting in the following signature base line:
+2.2.8/7 head
+  The value of the name parameter and the component value of a single named
+2.2.8/14 reader
+  Note that the component value does not include any leading question mark
+2.2.8/16 reader
+  Note that due to inconsistencies in implementations, some query parameter
+2.2.8/18 reader
+  For example, for the following request:
+2.2.8/20 head
+  Indicating the baz, qux, and param named query parameters would result in
+2.2.8/24 head
+  and the following signature base lines, with (SP) indicating a single
+2.2.8/26 reader
+  This derived component has some limitations.
+2.2.8/27 reader
+  Specifically, the algorithms provided in Section 5 ("application/
+2.2.8/28 reader
+  Other encodings are not supported.
+2.2.8/29 reader
+  Additionally, multiple instances of a named parameter are not reliably
+2.2.8/30 out what a server does is a choice
+  If a parameter name occurs multiple times in a request, the named query
+2.2.8/31 out what a server does is a choice
+  If multiple parameters are common within an application, it is
+2.2.8/32 reader
+  The encoding process allows query parameters that include newlines or
+2.2.8/33 head
+  For the query parameters in this message:
+2.2.8/36 head
+  The resulting values are encoded as follows:
+2.2.8/38 head
+  If the encoding were not applied, the resultant values would be:
+2.2.8/39 reader
+  "@query-param";name="var": this is a big multiline value
+2.2.8/40 reader
+  This base string contains characters that violate the constraints on
+2.2.9/3 reader
+  For example, the following response message:
+2.2.9/5 head
+  would result in the following @status component value:
+2.2.9/7 head
+  and the following signature base line:
+2.3/6 head
+  These parameters include any of the following:
+2.3/9 out what a server does is a choice
+  The inclusion of this parameter is RECOMMENDED.
+2.3/16 reader
+  This value is used by applications to help identify signatures relevant
+2.3/17 reader
+  Additional parameters can be defined in the "HTTP Signature Metadata
+2.3/18 reader
+  Note that the parameters are not in any general order, but once an
+2.3/19 head
+  The signature parameters component value is serialized as a parameterized
+2.3/24 reader
+  Once this order is chosen, it cannot be changed.
+2.3/28 reader
+  Note that the component identifiers can include their own parameters, and
+2.3/29 reader
+  Once an order is chosen for a component's parameters, the order cannot be
+2.3/32 reader
+  Once this order is chosen, it cannot be changed.
+2.3/37 reader
+  Note that the Inner List serialization from Section 4.1.1.1 of
+2.3/38 head
+  This example shows the serialized component value for the parameters of
+2.3/41 reader
+  Note that an HTTP message could contain multiple signatures (Section
+2.4/1 reader
+  When a request message results in a signed response message, the signer
+2.4/7 reader
+  For example, when serving a response for this request:
+2.4/8 reader
+  NOTE: '\' line wrapping per RFC 8792
+2.4/9 reader
+  POST /foo?param=Value&Pet=dog HTTP/1.1 Host: example.com Date: Tue, 20
+2.4/10 reader
+  {"hello": "world"}
+2.4/11 head
+  This would result in the following unsigned response message:
+2.4/12 reader
+  NOTE: '\' line wrapping per RFC 8792
+2.4/13 head
+  HTTP/1.1 503 Service Unavailable Date: Tue, 20 Apr 2021 02:07:56 GMT
+2.4/14 reader
+  {"busy": true, "message": "Your call is very important to us"}
+2.4/15 reader
+  The server signs the response with its own key, including the @status
+2.4/16 reader
+  While this covers a reasonable amount of the response for this
+2.4/17 reader
+  In this example, the server includes the method, authority, path, and
+2.4/18 reader
+  The Content-Digest for both the request and the response is included
+2.4/19 reader
+  For the application in this example, the query is deemed not to be
+2.4/20 reader
+  Other applications would make different decisions based on application
+2.4/21 head
+  The signature base for this example is:
+2.4/22 reader
+  NOTE: '\' line wrapping per RFC 8792
+2.4/23 reader
+  "@status": 503 "content-digest":
+2.4/24 head
+  The signed response message is:
+2.4/25 reader
+  NOTE: '\' line wrapping per RFC 8792
+2.4/26 head
+  HTTP/1.1 503 Service Unavailable Date: Tue, 20 Apr 2021 02:07:56 GMT
+2.4/27 reader
+  {"busy": true, "message": "Your call is very important to us"}
+2.4/28 reader
+  Note that the ECDSA signature algorithm in use here is non-
+2.4/29 reader
+  The signature value provided here can be validated against the given
+2.4/30 reader
+  See Section 7.3.5.
+2.4/31 out it asks something of authors, and nothing of who reads what they make
+  Since the component values from the request are not repeated in the
+2.4/32 reader
+  In most cases, this means the requester needs to keep the original
+2.4/33 reader
+  Since it is possible for an intermediary to alter a request message
+2.4/34 reader
+  It is also possible for a server to create a signed response in response
+2.4/35 head
+  For this example of a signed request:
+2.4/36 reader
+  NOTE: '\' line wrapping per RFC 8792
+2.4/37 head
+  POST /foo?param=Value&Pet=dog HTTP/1.1 Host: example.com Date: Tue, 20
+2.4/38 reader
+  {"hello": "world"}
+2.4/39 head
+  The server could choose to sign portions of this response, including
+2.4/40 reader
+  NOTE: '\' line wrapping per RFC 8792
+2.4/41 reader
+  "@status": 503 "content-digest":
+2.4/42 head
+  and the following signed response:
+2.4/43 reader
+  NOTE: '\' line wrapping per RFC 8792
+2.4/44 head
+  HTTP/1.1 503 Service Unavailable Date: Tue, 20 Apr 2021 02:07:56 GMT
+2.4/45 reader
+  {"busy": true, "message": "Your call is very important to us"}
+2.4/46 reader
+  Note that the ECDSA signature algorithm in use here is non-
+2.4/47 reader
+  The signature value provided here can be validated against the given
+2.4/48 reader
+  See Section 7.3.5.
+2.4/49 out what a server does is a choice
+  Applications signing a response to a signed request SHOULD sign all of
+2.4/50 reader
+  The server in this example has included all components listed in the
+2.4/51 out it says what others may consider
+  While it is syntactically possible to include the Signature and
+2.4/52 reader
+  This is because signatures of signatures do not provide transitive
+2.4/53 reader
+  An application that needs to signal successful processing or receipt of a
+2.4/54 reader
+  The response signature can only ever cover what is included in the
+2.4/55 reader
+  Consequently, if an application needs to include the message content of
+2.4/56 reader
+  See the discussion in Section 7.2.8 for more information.
+2.5/2 reader
+  The input to the signature base creation algorithm is the ordered set of
+2.5/7 reader
+  Note that this means the serialization of the component name itself is
+2.5/8 head
+  The output is the ordered set of bytes that form the signature base,
+2.5/20 reader
+  Note that this serialization places the component name in double quotes
+2.5/39 head
+  Append the signature parameters component (Section 2.3) according to the
+2.5/51 head
+  Such situations include, but are not limited to, the following:
+2.5/58 reader
+  For example, the identifier is "example-dict";key="c", and the value of
+2.5/59 head
+  In the following non-normative example, the HTTP message being signed is
+2.5/63 reader
+  The covered components consist of the @method, @authority, and @path
+2.5/64 reader
+  The signature parameters consist of a creation timestamp of 1618884473
+2.5/65 reader
+  Note that no explicit alg parameter is given here, since the verifier is
+2.5/66 head
+  The signature base for this message with these parameters is:
+2.5/69 head
+  Figure 1: Non-normative Example Signature Base
+2.5/70 reader
+  Note that the example signature base above does not include the final
+3/1 reader
+  An HTTP message signature is a signature over a string generated from a
+3/2 reader
+  When successfully verified against an HTTP message, an HTTP message
+3.1/2 reader
+  The output is a signature value and set of signature parameters that can
+3.1/3 out what a server does is a choice
+  In order to create a signature, a signer MUST apply the following
+3.1/5 out what a server does is a choice
+  The signer chooses an HTTP signature algorithm and key material for
+3.1/6 out what a server does is a choice
+  The set of potential algorithms is determined by the application and is
+3.1/7 out what a server does is a choice
+  The signer MUST choose key material that is appropriate for the
+3.1/8 out what a server does is a choice
+  The mechanism by which the signer chooses the algorithm and key material
+3.1/10 out what a server does is a choice
+  The signer sets the signature's creation time to the current time.
+3.1/12 out what a server does is a choice
+  If applicable, the signer sets the signature's expiration time property
+3.1/13 out what a server does is a choice
+  The expiration is a hint to the verifier, expressing the time at which
+3.1/14 out what a server does is a choice
+  An appropriate expiration length, and the processing requirements of this
+3.1/16 out what a server does is a choice
+  The signer creates an ordered set of component identifiers representing
+3.1/17 out what a server does is a choice
+  The serialized value of this set is later used as the value of the
+3.1/18 out what a server does is a choice
+  * Once an order of covered components is chosen, the order MUST NOT
+3.1/19 out what a server does is a choice
+  * Each covered component identifier MUST be either (1) an HTTP field
+3.1/20 out what a server does is a choice
+  * Signers of a request SHOULD include some or all of the message control
+3.1/21 out what a server does is a choice
+  * Signers SHOULD include the created signature metadata parameter to
+3.1/22 out what a server does is a choice
+  * The @signature-params derived component identifier MUST NOT be present
+3.1/23 reader
+  The derived component is required to always be the last line in the
+3.1/24 reader
+  * Further guidance on what to include in this set and in what order is
+3.1/26 out what a server does is a choice
+  The signer creates the signature base using these parameters and the
+3.1/28 out what a server does is a choice
+  The signer uses the HTTP_SIGN primitive function to sign the signature
+3.1/29 out what a server does is a choice
+  The HTTP_SIGN primitive and several concrete applications of signing
+3.1/31 out what a server does is a choice
+  The byte array output of the signature function is the HTTP message
+3.1/32 reader
+  For example, given the HTTP message and signature parameters in the
+3.1/33 reader
+  NOTE: '\' line wrapping per RFC 8792
+3.1/34 reader
+  HIbjHC5rS0BYaa9v4QfD4193TORw7u9edguPh0AW3dMq9WImrlFrCGUDih47vAxi4L2\
+3.1/35 reader
+  Figure 2: Non-normative Example Signature Value
+3.1/36 reader
+  Note that the RSA-PSS algorithm in use here is non-deterministic, meaning
+3.1/37 reader
+  The signature value provided here can be validated against the given
+3.1/38 reader
+  See Section 7.3.5.
+3.2/47 reader
+  For example, verifying the signature with the label sig1 of the following
+3.2/49 head
+  POST /foo?param=Value&Pet=dog HTTP/1.1 Host: example.com Date: Tue, 20
+3.2.1/1 reader
+  The verification requirements specified in this document are intended as
+3.2.1/2 out it says what others may consider
+  Applications using HTTP message signatures MAY impose requirements above
+3.2.1/3 head
+  Some non-normative examples of additional requirements an application
+3.2.1/4 reader
+  * Requiring a specific set of header fields to be signed (e.g.,
+3.2.1/5 reader
+  * Enforcing a maximum signature age from the time of the created
+3.2.1/6 reader
+  * Rejecting signatures past the expiration time in the expires timestamp.
+3.2.1/7 reader
+  Note that the expiration time is a hint from the signer and that a
+3.2.1/8 reader
+  * Prohibiting certain signature metadata parameters, such as runtime
+3.2.1/9 reader
+  * Ensuring successful dereferencing of the keyid parameter to valid and
+3.2.1/10 reader
+  * Prohibiting the use of certain algorithms or mandating the use of a
+3.2.1/11 reader
+  * Requiring keys to be of a certain size (e.g., 2048 bits vs. 1024 bits).
+3.2.1/12 reader
+  * Enforcing uniqueness of the nonce parameter.
+3.2.1/13 reader
+  * Requiring an application-specific value for the tag parameter.
+3.2.1/14 reader
+  Application-specific requirements are expected and encouraged.
+3.2.1/15 out it asks something of authors, and nothing of who reads what they make
+  When an application defines additional requirements, it MUST enforce them
+3.3/1 out it asks something of authors, and nothing of who reads what they make
+  An HTTP message signature MUST use a cryptographic digital signature or
+3.3/2 out it says what others may consider
+  This specification does not strictly limit the available signature
+3.3/3 head
+  For each signing method, HTTP_SIGN takes as its input the signature base
+3.3/5 head
+  For each verification method, HTTP_VERIFY takes as its input the
+3.3/7 reader
+  The following sections contain several common signature algorithms and
+3.3/8 reader
+  Which method to use can be communicated through the explicit algorithm
+3.3/9 out it asks something of authors, and nothing of who reads what they make
+  Signature algorithms selected using the alg parameter MUST use values
+3.3.6/1 out what a server does is a choice
+  To sign using this algorithm, the signer applies the Ed25519 algorithm
+3.3.6/2 out what a server does is a choice
+  The signature base is taken as the input message (M) with no prehash
+3.3.6/3 out what a server does is a choice
+  The signature is a 64-octet concatenation of R and S as specified in
+3.3.6/7 reader
+  The results of the verification function indicate whether the signature
+4/1 reader
+  HTTP message signatures can be included within an HTTP message via the
+4/2 reader
+  The Signature-Input field identifies the covered components and
+4/4 reader
+  An HTTP message signature is identified by a label within an HTTP
+4/6 reader
+  The label is chosen by the signer, except where a specific label is
+4.1/4 head
+  The member's value is the covered components ordered set serialized as an
+4.1/5 reader
+  NOTE: '\' line wrapping per RFC 8792
+4.1/7 out what a server does is a choice
+  To facilitate signature validation, the Signature-Input field value MUST
+4.1/8 reader
+  Note that in a Structured Field value, list order and parameter order
+4.1/9 out what a server does is a choice
+  The signer MAY include the Signature-Input field as a trailer to
+4.1/10 out what a server does is a choice
+  However, since intermediaries are allowed to drop trailers as per [HTTP],
+4.2/3 head
+  The member's value is a Byte Sequence containing the signature value for
+4.2/4 reader
+  NOTE: '\' line wrapping per RFC 8792
+4.2/5 head
+  Signature: sig1=:P0wLUszWQjoi54udOtydf9IWTfNhy+r53jGFj9XZuP4uKwxyJo\
+4.2/6 out what a server does is a choice
+  The signer MAY include the Signature field as a trailer to facilitate
+4.2/7 out what a server does is a choice
+  However, since intermediaries are allowed to drop trailers as per [HTTP],
+4.3/2 out what a server does is a choice
+  Each distinct signature MUST have a unique label.
+4.3/3 reader
+  These multiple signatures could all be added by the same signer, or they
+4.3/4 reader
+  For example, a signer may include multiple signatures signing the same
+4.3/5 reader
+  The following non-normative example starts with a signed request from the
+4.3/6 head
+  A reverse proxy takes this request and validates the client's signature:
+4.3/7 reader
+  NOTE: '\' line wrapping per RFC 8792
+4.3/8 head
+  POST /foo?param=Value&Pet=dog HTTP/1.1 Host: example.com Date: Tue, 20
+4.3/9 reader
+  {"hello": "world"}
+4.3/10 head
+  The proxy then alters the message before forwarding it on to the origin
+4.3/11 reader
+  NOTE: '\' line wrapping per RFC 8792
+4.3/12 head
+  POST /foo?param=Value&Pet=dog HTTP/1.1 Host: origin.host.internal.example
+4.3/13 reader
+  {"hello": "world"}
+4.3/14 reader
+  The proxy is in a position to validate the incoming client's signature
+4.3/15 reader
+  The proxy also includes all the elements from the original message that
+4.3/16 reader
+  In many cases, the proxy will want to cover all the same components that
+4.3/17 reader
+  Note that in this example, the proxy is signing over the new authority
+4.3/18 reader
+  The proxy also adds the Forwarded header field to its own signature
+4.3/19 reader
+  The proxy identifies its own key and algorithm and, in this example,
+4.3/20 head
+  This results in a signature base of:
+4.3/21 reader
+  NOTE: '\' line wrapping per RFC 8792
+4.3/22 reader
+  "@method": POST "@authority": origin.host.internal.example "@path": /foo
+4.3/23 head
+  and a signature output value of:
+4.3/24 reader
+  NOTE: '\' line wrapping per RFC 8792
+4.3/25 reader
+  S6ZzPXSdAMOPjN/6KXfXWNO/f7V6cHm7BXYUh3YD/fRad4BCaRZxP+JH+8XY1I6+8Cy\
+4.3/26 reader
+  These values are added to the HTTP request message by the proxy.
+4.3/27 reader
+  The original signature is included under the label sig1, and the reverse
+4.3/28 head
+  The proxy uses the key test-key-rsa to create its signature using the
+4.3/29 reader
+  NOTE: '\' line wrapping per RFC 8792
+4.3/30 head
+  POST /foo?param=Value&Pet=dog HTTP/1.1 Host: origin.host.internal.example
+4.3/31 reader
+  {"hello": "world"}
+4.3/32 out it says what others may consider
+  While the proxy could additionally include the client's Signature field
+4.3/33 reader
+  The proxy is in a position to validate the client's signature; the
+4.3/34 reader
+  In this example, it is possible for the origin server to have additional
+4.3/35 reader
+  In other applications, the origin server will not be able to verify the
+4.3/36 reader
+  An application that needs to signal successful processing or receipt of a
+5/1 reader
+  While a signer is free to attach a signature to a request or response
+5/2 reader
+  When the Accept-Signature field is sent in an HTTP request message, the
+5/3 out what a server does is a choice
+  All responses from resources that support such signature negotiation
+5/4 reader
+  When the Accept-Signature field is used in an HTTP response message, the
+5/5 reader
+  The client can choose to also continue signing future requests to the
+5/6 out what a server does is a choice
+  The target message of an Accept-Signature field MUST include all labeled
+5/8 reader
+  For example, if the target message is a request, the covered components
+5.1/4 head
+  The member's value is the serialization of the desired covered components
+5.1/5 reader
+  NOTE: '\' line wrapping per RFC 8792
+5.1/9 head
+  The following behavior is defined by this specification:
+erratum_8103 reader

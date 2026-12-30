@@ -1,0 +1,168 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 head
+  Readers should be familiar with the terminology defined in [RFC3264], in
+4.1/1 reader
+  [RFC8445] defines ICE candidate exchange as the process for ICE agents
+4.1/2 reader
+  For the purposes of this specification, the candidate exchange process
+4.1/3 reader
+  Once the initiating agent has gathered, pruned, and prioritized its set
+4.2.1/1 reader
+  Section 5 provides detailed rules for constructing various SDP attributes
+4.2.2/4 reader
+  NOTE: [RFC5245] required that an agent always includes the SDP "rtcp"
+4.2.2/5 reader
+  This specification aligns the "rtcp" attribute procedures with [RFC3605].
+4.2.5/4 reader
+  For example, in the case of RTP, the connection address, port, and
+4.2.5/5 reader
+  This specification provides no guidance on how an agent should proceed in
+4.2.5/8 reader
+  The behavior of the responding agent in such a situation is
+4.3.1/7 reader
+  Note: Within the scope of this document, "initial offer" refers to the
+4.3.1/8 reader
+  It might, or might not, be the initial SDP offer of the SDP session.
+4.3.1/9 reader
+  Note: The procedures in this document only consider "m=" sections
+4.3.2/8 reader
+  This implies that the answering agent is only going to use peer-reflexive
+4.3.2/13 reader
+  If the answerer detects a possibility of an ICE mismatch, procedures
+4.3.3/6 reader
+  The subsequent actions taken by the offerer are implementation dependent
+4.3.4/7 reader
+  If needed, such offer is used to align the connection address, port, and
+4.3.4/9 reader
+  [RFC8863] provides a mechanism for allowing the ICE process to run long
+4.4/2 reader
+  This section defines rules for construction of subsequent offers and
+4.4.1.1.1/2 reader
+  The rules governing the ICE restart imply that setting the connection
+4.4.1.2/1 reader
+  This section describes additional procedures for full implementations,
+4.4.1.2.2/6 reader
+  It is needed to avoid a race condition whereby the controlling agent
+4.4.1.2.2/7 reader
+  See Appendix B for elaboration on this race condition.
+4.4.2/2 reader
+  A controlled agent will receive an offer with the "remote-candidates"
+4.4.2/3 reader
+  This attribute is present in the offer to deal with a race condition
+4.4.2/4 reader
+  See Appendix B for an explanation of this race condition.
+4.4.2/5 reader
+  Consequently, processing of an offer with this attribute depends on the
+4.4.2/6 head
+  The agent forms a candidate pair for each component of the data stream
+4.4.2.2/1 head
+  If the received offer contains the "remote-candidates" attribute for a
+4.4.2.2/5 reader
+  Furthermore, if the agent believed it was controlling, but the offer
+4.4.2.2/6 reader
+  In this case, both would have sent updated offers around the same time.
+4.4.2.2/7 reader
+  However, the signaling protocol carrying the offer/answer exchanges will
+4.4.2.2/9 reader
+  Consequently, if the agent was controlling based on the rules in Section
+4.4.2.2/10 reader
+  Besides the potential role change, change in the valid list, and state
+4.4.3.1/1 reader
+  There may be certain situations where the offerer receives an SDP answer
+4.4.3.1/2 reader
+  One example of such an "unexpected" answer might happen when an
+4.4.3.1/3 reader
+  Omitting further details on how this is done, this could result in an
+4.4.3.1/4 reader
+  With the B2BUA being ICE-unaware, that answer would not include ICE
+4.4.3.1/5 reader
+  Receiving an answer without ICE attributes in this situation might be
+4.4.3.1/6 head
+  When the offerer receives an answer indicating support for ICE, the offer
+5/1 reader
+  This specification defines eight new SDP attributes -- the "candidate",
+5/2 reader
+  This section also provides non-normative examples of the attributes
+5/3 reader
+  The syntax for the attributes follow Augmented BNF as defined in
+5.1/2 reader
+  It contains a transport address for a candidate that can be used for
+5.1/5 head
+  This grammar encodes the primary information about a candidate: its IP
+5.1/11 reader
+  The procedures for generation and handling of FQDN candidates, as well
+5.1/15 reader
+  This specification only defines UDP.
+5.1/16 reader
+  However, extensibility is provided to allow for future transport
+5.1/18 reader
+  It is an identifier that is equivalent for two candidates that are of the
+5.1/19 reader
+  The foundation is used to optimize ICE performance in the Frozen
+5.1/23 reader
+  See Section 13 of [RFC8445] for additional discussion on extending ICE to
+5.1/25 reader
+  The procedures for computing a candidate's priority are described in
+5.1/27 reader
+  This specification defines the values "host", "srflx", "prflx", and
+5.1/28 out it says how standards are to be written
+  Specifications for new candidate types MUST define how, if at all,
+5.1/34 reader
+  In some cases, e.g., for privacy reasons, an agent may not want to reveal
+5.1/36 reader
+  The "candidate" attribute can itself be extended.
+5.1/38 out it says how standards are to be written
+  Such extensions MUST be made through IETF Review or IESG Approval
+5.1/40 head
+  The following is an example SDP line for a UDP server-reflexive
+5.2/1 reader
+  The syntax of the "remote-candidates" attribute is defined using
+5.2/8 head
+  The following is an example of "remote-candidates" SDP lines for the RTP
+5.3/1 head
+  The syntax of the "ice-lite" and "ice-mismatch" attributes, both of which
+5.3/5 reader
+  It indicates that the offer arrived with a default destination for a
+5.4/2 head
+  Their syntax is:
+5.4/6 reader
+  Thus, the value at the session-level is effectively a default that
+5.4/13 reader
+  The upper limit allows for buffer sizing in implementations.
+5.4/14 reader
+  Its large upper limit allows for increased amounts of randomness to be
+5.4/16 head
+  The following example shows sample "ice-ufrag" and "ice-pwd" SDP lines:
+5.5/1 reader
+  The "ice-pacing" is a session-level attribute that indicates the desired
+5.5/2 reader
+  See Section 14.2 of [RFC8445] for more information regarding selecting a
+5.5/3 head
+  The syntax is:
+5.5/6 reader
+  As defined in [RFC8445], regardless of the Ta value chosen for each
+5.5/8 head
+  The following example shows an "ice-pacing" SDP line with value '50':
+5.6/2 reader
+  It contains a series of tokens that identify the options supported by the
+5.6/3 head
+  Its grammar is:
+5.6/5 reader
+  The existence of an "ice-options" in an offer indicates that a certain
+5.6/6 reader
+  There might be further extension-specific negotiation needed between the
+5.6/7 out it says how standards are to be written
+  The details of the negotiation procedures, if present, MUST be defined by
+5.6/8 reader
+  The following example shows an "ice-options" SDP line with 'ice2' and
+6/3 reader
+  An agent can determine that its peer supports ICE by the presence of
+9/1 reader
+  The generic ICE security considerations are defined in [RFC8445], and the
+9/2 reader
+  These security considerations also apply to implementations of this
+9.1/1 reader
+  In some cases, e.g., for privacy reasons, an agent may not want to reveal

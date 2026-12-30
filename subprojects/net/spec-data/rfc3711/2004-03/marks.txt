@@ -1,0 +1,554 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+3/1 reader
+  RTP is the Real-time Transport Protocol [RFC3550].
+3/2 reader
+  We define SRTP as a profile of RTP.
+3/3 reader
+  This profile is an extension to the RTP Audio/Video Profile [RFC3551].
+3/4 reader
+  Except where explicitly noted, all aspects of that profile apply, with
+3/5 reader
+  Conceptually, we consider SRTP to be a "bump in the stack" implementation
+3/7 reader
+  Secure RTCP (SRTCP) provides the same security services to RTCP as SRTP
+3/9 reader
+  SRTCP is described in Section 3.4.
+3.1/1 reader
+  The format of an SRTP packet is illustrated in Figure 1.
+3.1/3 head
+  Figure 1.
+3.1/4 reader
+  The format of an SRTP packet.
+3.1/7 reader
+  The Encrypted Portion MAY be the exact size of the plaintext or MAY be
+3.1/8 head
+  Figure 1 shows the RTP payload including any possible padding for RTP
+3.1/10 reader
+  New transforms added to SRTP (following Section 6) may require padding,
+3.1/11 reader
+  RTP provides its own padding format (as seen in Fig. 1), which due to the
+3.1/12 out it says how standards are to be written
+  This RTP padding SHALL be the default method for transforms requiring
+3.1/13 out it says how standards are to be written
+  Transforms MAY specify other padding methods, and MUST then specify the
+3.1/14 reader
+  It is important to note that encryption transforms that use padding are
+3.1/15 reader
+  Each specification for a new encryption transform needs to carefully
+3.1/16 reader
+  Message authentication codes define their own padding, so this default
+3.1/17 reader
+  The OPTIONAL MKI and the RECOMMENDED authentication tag are the only
+3.1/20 reader
+  The MKI is defined, signaled, and used by key management.
+3.1/25 reader
+  The authentication tag is used to carry message authentication data.
+3.1/28 reader
+  The authentication tag provides authentication of the RTP header and
+3.1/29 reader
+  Note that the MKI is not integrity protected as this does not provide any
+3.2/2 reader
+  This information is called the "cryptographic context".
+3.2/3 reader
+  SRTP uses two types of keys: session keys and master keys.
+3.2/4 reader
+  By a "session key", we mean a key which is used directly in a
+3.2/5 reader
+  The master key(s) and other parameters in the cryptographic context are
+3.2.1/1 reader
+  Transform-independent parameters are present in the cryptographic context
+3.2.1/2 head
+  The transform-independent parameters of the cryptographic context for
+3.2.1/4 reader
+  Unlike the sequence number (SEQ), which SRTP extracts from the RTP packet
+3.2.1/16 head
+  In addition, for each master key, an SRTP stream MAY use the following
+3.2.1/22 reader
+  The constraint to be a power of 2 simplifies the session-key derivation
+3.2.1/25 reader
+  For the use of <From, To>, see Section 8.1.1.
+3.2.1/26 reader
+  <From, To> is an alternative to the MKI and assumes that a master key is
+3.2.1/32 reader
+  In addition, there can be cases (see Sections 8 and 9.1) where several
+3.2.1/35 reader
+  A summary of parameters, pre-defined transforms, and default values for
+3.2.2/1 reader
+  All encryption, authentication/integrity, and key derivation parameters
+3.2.2/2 out it says how standards are to be written
+  Typical examples of such parameters are block size of ciphers, session
+3.2.3/1 reader
+  Recall that an RTP session for each participant is defined [RFC3550] by a
+3.2.3/2 reader
+  For example, a particular multimedia session could include an audio RTP
+3.2.3/6 reader
+  It is assumed that, when presented with this information, the key
+3.2.3/7 reader
+  As noted above, SRTP and SRTCP by default share the bulk of the
+3.2.3/8 reader
+  Thus, retrieving the crypto context parameters for an SRTCP stream in
+3.2.3/9 reader
+  It is up to the implementation to assure such binding, since the RTCP
+3.2.3/10 reader
+  Alternatively, the key management may choose to provide separate SRTP-
+3.2.3/11 reader
+  The latter approach then also enables SRTP and SRTCP to use, e.g.,
+3.2.3/12 reader
+  Similar considerations arise when multiple SRTP streams, forming part of
+3.3/1 reader
+  The following applies to SRTP.
+3.3/2 reader
+  SRTCP is described in Section 3.4.
+3.3.1/2 reader
+  For the pre-defined transforms, the index i is used in replay protection
+3.3.1/7 reader
+  Receiver-side implementations use the RTP sequence number to determine
+3.3.1/8 reader
+  A robust approach for the proper use of a rollover counter requires its
+3.3.1/21 reader
+  As the rollover counter is 32 bits long and the sequence number is 16
+3.3.1/23 reader
+  (There exists a similar limit for SRTCP, which in practice may be more
+3.3.1/24 reader
+  This limitation enforces a security benefit by providing an upper bound
+3.3.1/26 reader
+  Recurring key derivation by means of a non-zero key_derivation_rate (see
+3.3.1/27 reader
+  On the receiver side, there is a caveat to updating s_l and ROC: if
+3.3.1/28 reader
+  The receiver's "implicit index" approach works for the pre-defined
+3.3.1/29 reader
+  In particular, 2^15 packets would need to be lost, or a packet would need
+3.3.1/30 reader
+  Such drastic loss or reorder is likely to disrupt the RTP application
+3.3.1/32 reader
+  A more elaborate and more robust scheme than the one given above is the
+3.3.2/1 reader
+  Secure replay protection is only possible when integrity protection is
+3.3.2/3 reader
+  A packet is "replayed" when it is stored by an adversary, and then
+3.3.2/6 reader
+  In practice, the list can use a "sliding window" approach, so that a
+3.3.2/11 reader
+  The Replay List can be efficiently implemented by using a bitmap to
+3.4/5 reader
+  According to Section 6.1 of [RFC3550], there is a REQUIRED packet format
+3.4/9 head
+  Figure 2.
+3.4/10 reader
+  An example of the format of a Secure RTCP packet, consisting of an
+3.4/13 head
+  The added fields are:
+3.4/15 reader
+  Section 9.1 of [RFC3550] allows the split of a compound RTCP packet into
+3.4/23 head
+  SRTCP uses the cryptographic context parameters and packet processing of
+3.4/26 reader
+  SRTCP may have a different encryption transform than the one used by the
+3.4/27 reader
+  The expected use for this feature is when the former has NULL-encryption
+3.4/42 reader
+  With these measures in place the SRTCP messages will not use more than
+3.4/43 reader
+  The effect of the size of the added fields on the SRTCP traffic will be
+3.4/44 reader
+  The increase in the intervals will be directly proportional to size of
+3.4/45 reader
+  For the pre- defined transforms, the size of the added fields will be at
+4/1 reader
+  While there are numerous encryption and message authentication algorithms
+4/2 reader
+  The defined algorithms have been chosen as they fulfill the goals listed
+4/3 reader
+  Recommendations on how to extend SRTP with new transforms are given in
+4.1/1 reader
+  The following parameters are common to both pre-defined, non-NULL,
+4.1/2 reader
+  * BLOCK_CIPHER-MODE indicates the block cipher used and its mode of
+4.1/15 head
+  +----+ +------------------+---------------------------------+ | KG |-->|
+4.1/16 head
+  Figure 3: Default SRTP Encryption Processing.
+4.1/18 reader
+  The definition of how the keystream is generated, given the index,
+4.1/19 reader
+  Below, two such keystream generators are defined.
+4.1/21 reader
+  The SRTP definition of the keystream is illustrated in Figure 3.
+4.1/22 out it says what others may consider
+  The initial octets of each keystream segment MAY be reserved for use in a
+4.1/23 reader
+  The initial reserved octets are called the "keystream prefix" (not to be
+4.1/25 reader
+  The process is illustrated in Figure 3.
+4.1/26 reader
+  The number of octets in the keystream prefix is denoted as
+4.1/27 reader
+  The keystream prefix is indicated by a positive, non-zero value of
+4.1/29 reader
+  The default cipher is the Advanced Encryption Standard (AES) [AES], and
+4.1/30 reader
+  In the remainder of this section, let E(k,x) be AES applied to key k and
+4.1.1/1 reader
+  Conceptually, counter mode [AES-CTR] consists of encrypting successive
+4.1.1/2 reader
+  The actual definition is somewhat more complicated, in order to randomize
+4.1.1/5 reader
+  Symbolically, each keystream segment looks like
+4.1.1/10 reader
+  The inclusion of the SSRC allows the use of the same key to protect
+4.1.1/14 reader
+  The AES has a block size of 128 bits, so 2^16 output blocks are
+4.1.1/15 reader
+  This restriction on the maximum bit-size of the packet that can be
+4.1.1/18 reader
+  The failure to ensure this uniqueness could be catastrophic for Secure
+4.1.1/19 reader
+  This is in contrast to the situation for RTP itself, which may be able to
+4.1.1/20 out it says what others may consider
+  It is RECOMMENDED that, if a dedicated security module is present, the
+4.1.3/1 reader
+  The NULL cipher is used when no confidentiality for RTP/RTCP is
+4.2/11 reader
+  We describe the process of computing authentication tags as follows.
+4.3.1/2 reader
+  Once the key derivation rate is properly signaled at the start of the
+4.3.1/3 head
+  packet index ---+ | v +-----------+ master +--------+ session encr_key |
+4.3.1/4 head
+  Figure 5: SRTP key derivation.
+4.3.1/8 reader
+  This can be thought of as "refreshing" the session keys.
+4.3.1/11 reader
+  Let m and n be positive integers.
+4.3.1/20 out it says how standards are to be written
+  We currently define <label> 0x00 to 0x05 (see below), and future
+4.3.1/23 reader
+  (The PRF may internally specify additional formatting and padding of x,
+4.3.1/31 reader
+  The definition of DIV above is purely for notational convenience.
+4.3.1/32 reader
+  For a non-zero t among the set of allowed key derivation rates, "a DIV t"
+4.3.1/33 reader
+  t. The derivation operation is further facilitated if the rates are
+4.3.1/34 reader
+  The upper limit on the number of packets that can be secured using the
+4.3.3/1 reader
+  The currently defined PRF, keyed by 128, 192, or 256 bit master key, has
+4.3.3/3 reader
+  (Requiring n/128, rounded up, applications of AES.)
+5/2 reader
+  Of course, "mandatory-to-implement" does not imply "mandatory-to-use".
+5/3 head
+  Table 1 summarizes the pre-defined transforms.
+5/4 reader
+  The default values below are valid for the pre-defined transforms.
+5/7 head
+  Table 1: Mandatory-to-implement, optional and default transforms in SRTP
+6/1 reader
+  Section 4 provides examples of the level of detail needed for defining
+6/2 out it says how standards are to be written
+  Whenever a new transform is to be added to SRTP, a companion standard
+6/3 out it says how standards are to be written
+  Such a companion RFC SHOULD avoid overlap with the SRTP protocol
+6/4 out it says how standards are to be written
+  Note however, that it MAY be necessary to extend the SRTP or SRTCP
+6/5 out it says how standards are to be written
+  The companion RFC SHALL explain any known issues regarding interactions
+6/6 out it says how standards are to be written
+  Each new transform document SHOULD specify its key attributes, e.g., size
+6/7 out it says how standards are to be written
+  An added message integrity transform SHOULD define a minimum acceptable
+7/1 reader
+  This section explains the rationale behind several important features of
+7.5/4 reader
+  Strong authentication can be impractical in environments where bandwidth
+7.5/5 reader
+  An important special case is wireless communication systems, in which
+7.5/6 reader
+  Studies have shown that for certain applications and link technologies,
+7.5/7 reader
+  Considerable effort has been made to design IP header compression
+7.5/8 reader
+  A typical voice application produces 20 byte samples, and the RTP, UDP
+7.5/9 reader
+  In this case, strong authentication would impose nearly fifty percent
+7.5/11 reader
+  Authentication is impractical for applications that use data links with
+7.5/12 reader
+  This is the case for some important existing wireless channels.
+7.5/13 reader
+  For example, zero- byte header compression is used to adapt EVRC/SMV
+7.5/14 reader
+  It was found that not a single additional octet could be added to the
+7.5/15 reader
+  A short tag is secure for a restricted set of applications.
+7.5/16 reader
+  Consider a voice telephony application, for example, such as a G.729
+7.5/17 reader
+  The likelihood of any given packet being successfully forged is only one
+7.5/18 reader
+  Thus an adversary can control no more than 20 milliseconds of audio
+7.5/19 reader
+  In contrast, the effect of a single forged packet can be much larger if
+7.5/20 reader
+  A codec that uses relative or predictive compression across packets will
+7.5/21 reader
+  Certainly not all SRTP or telephony applications meet the criteria for
+7.5/22 reader
+  Section 9.5.1 discusses the risks of weak or no message authentication,
+8/1 reader
+  There are emerging key management standards [MIKEY] [KEYMGT] [SDMS] for
+8/2 reader
+  Both proprietary and open-standard key management methods are likely to
+8/3 reader
+  This section provides guidance for key management systems that service
+8/5 reader
+  Sending the RTP sequence number in the key management may be useful e.g.,
+8/6 reader
+  If the pre-defined transforms are used, SRTP allows sharing of the same
+8/7 reader
+  First, sharing between SRTP streams belonging to the same RTP session is
+8/8 reader
+  This is taken care of by the fact that RTP provides for unique SSRCs for
+8/9 reader
+  See Section 9.1 for further discussion.
+8/10 reader
+  Second, sharing between SRTP and the corresponding SRTCP is secure.
+8/11 reader
+  The fact that an SRTP stream and its associated SRTCP stream both carry
+8/14 reader
+  This requirement is needed because the SSRC is the cryptographically
+8/15 reader
+  Were two streams to use identical SSRC values, then an adversary could
+8.1/1 reader
+  The recommended way for a particular key management system to provide
+8.1/2 reader
+  This provides for easy master key retrieval (see Scenarios in Section
+8.1/3 reader
+  As noted in Section 7.5, some wireless links do not cater for added bits,
+8.1/5 reader
+  These interactions are defined by the key management interface to SRTP
+8.1.1/1 reader
+  In addition to the use of the MKI, SRTP defines another optional
+8.1.1/2 reader
+  The <From, To> specifies the range of SRTP indices (a pair of sequence
+8.1.1/3 reader
+  By looking at the 48-bit SRTP index of the current SRTP packet, the
+8.1.1/4 reader
+  For SRTCP, the most recently observed/used SRTP index (which can be
+8.1.1/5 reader
+  This method, compared to the MKI, has the advantage of identifying the
+8.1.1/6 reader
+  This could be useful, as already noted, for some wireless links that do
+8.1.1/7 out it says what others may consider
+  However, its use SHOULD be limited to specific, very simple scenarios.
+8.1.1/8 out it says what others may consider
+  We recommend to limit its use when the RTP session is a simple
+8.1.1/9 reader
+  This is because in case of multiple streams, it is difficult to trigger
+8.1.1/10 reader
+  For example, if several streams share a master key, there is no simple
+8.1.1/11 out it says what others may consider
+  Consequently, when a master key is shared between streams, one of these
+8.1.1/12 reader
+  Also, the re-key triggering on SRTCP is based on the correspondent SRTP
+8.1.1/13 reader
+  This becomes obviously more and more complex with multiple streams.
+8.1.1/14 reader
+  The default values for the <From, To> are "from the first observed
+8.1.1/16 reader
+  In case the <From, To> is used as key retrieval, then the MKI is not
+8.1.1/17 reader
+  However, using the MKI does not exclude using <From, To> key lifetime
+8.1.1/18 reader
+  This can for instance be useful to signal at the sender side at which
+8.2/1 reader
+  The table below lists all SRTP parameters that key management can supply.
+8.2/2 reader
+  For reference, it also provides a summary of the default and
+8.2/10 reader
+  Crypto context index params: SSRC value ROC SEQ SRTCP Index Transport
+8.2/11 reader
+  Relation to other RTP profiles: sender's order between FEC and SRTP
+9.1/2 reader
+  Re-using such keystream (jokingly called a "two-time pad" system by
+9.1/3 reader
+  The NSA's VENONA project [C99] provides a historical example of such a
+9.1/4 out it asks something of authors, and nothing of who reads what they make
+  It is REQUIRED that automatic key management be used for establishing and
+9.1/5 reader
+  Furthermore, in SRTP, a "two-time pad" is avoided by requiring the key,
+9.1/6 reader
+  The pre- defined SRTP transforms accomplish packet-uniqueness by
+9.1/7 reader
+  The pre-defined transforms (AES-CM and AES-f8) allow master keys to be
+9.1/10 reader
+  RTP itself provides an algorithm for detecting SSRC collisions within the
+9.1/11 reader
+  Thus, temporary collisions could lead to temporary two-time pad, in the
+9.1/12 out it says what others may consider
+  Therefore, the key management SHOULD take care of avoiding such SSRC
+9.1/13 reader
+  This is a strong requirements in scenarios where for example, there are
+9.1/14 reader
+  Note also that even with distinct SSRCs, extensive use of the same key
+9.1/15 out it says what others may consider
+  As described, master keys MAY be shared between streams belonging to the
+9.1/16 out it says what others may consider
+  When master keys are shared among SSRC participants and SSRCs are managed
+9.2/1 reader
+  The effective key size is determined (upper bounded) by the size of the
+9.2/2 reader
+  Any additive stream cipher is vulnerable to attacks that use statistical
+9.2/3 reader
+  These attacks take advantage of commonalities among plaintexts, and
+9.2/4 reader
+  A detailed analysis of these attacks and their applicability to the
+9.2/5 reader
+  In summary, the effective key size of SRTP when used in a security system
+9.2/7 reader
+  A salt size of (the suggested) size 112 bits protects against attacks in
+9.2/8 reader
+  This is sufficient for all practical purposes.
+9.2/10 reader
+  Please note that in many cases increasing the key size of a cipher does
+9.2/11 reader
+  The use of the SRTP and SRTCP indices in the pre-defined transforms fixes
+9.2/12 reader
+  This limit is fixed to 2^48 SRTP packets for an SRTP stream, and 2^31
+9.2/14 reader
+  However, when the session keys for related SRTP and SRTCP streams are
+9.2/17 reader
+  Note: in most typical applications (assuming at least one RTCP packet for
+9.2/19 reader
+  Key derivation limits the amount of plaintext that is encrypted with a
+9.2/20 reader
+  To see this, simply consider our requirements to avoid two-time pad: two
+9.2/21 reader
+  Note that with the key derivation, the effective key size is at most that
+9.2/22 reader
+  With the pre-defined authentication transform, the session authentication
+9.2/23 reader
+  This design choice was made to comply with certain recommendations in
+9.2/24 reader
+  Since the default tag size is 80 bits, it is, for the applications in
+9.2/25 out it says what others may consider
+  Users having concerns about this are RECOMMENDED to instead use a 192 bit
+9.2/26 reader
+  It was, however, chosen not to mandate 192-bit keys since existing AES
+9.2/27 out it says what others may consider
+  Since AES is not defined (or properly analyzed) for use with 160 bit keys
+9.3/1 reader
+  SRTP's pre-defined ciphers are "seekable" stream ciphers, i.e., ciphers
+9.3/2 reader
+  By using seekable stream ciphers, SRTP avoids the denial of service
+9.3/3 reader
+  It is important to be aware that, as with any stream cipher, the exact
+9.3/4 reader
+  This means that it may be possible to deduce certain "formatting bits" of
+9.3/5 reader
+  However, if the stream cipher is secure (counter mode and f8 are provably
+9.3/6 reader
+  Thus, the payload length (and information deducible from this) will leak,
+9.3/7 reader
+  As some RTP packet could contain highly predictable data, e.g., SID, it
+9.4/1 reader
+  In SRTP, RTP headers are sent in the clear to allow for header
+9.4/2 reader
+  This means that data such as payload type, synchronization source
+9.4/3 reader
+  Moreover, since RTP allows for future extensions of headers, we cannot
+9.4/4 reader
+  SRTP is a low-cost method, which allows header compression to reduce
+9.4/5 reader
+  It is up to the endpoints' policies to decide about the security protocol
+9.4/6 out it says what others may consider
+  If one really needs to protect headers, and is allowed to do so by the
+9.5/1 reader
+  SRTP messages are subject to attacks on their integrity and source
+9.5/4 reader
+  It is important to note that encryption algorithms, including AES Counter
+9.5/7 reader
+  These options allow SRTP to be used to provide confidentiality in
+9.5/8 reader
+  * weak or null authentication is an acceptable security risk, and
+9.5/9 reader
+  * it is impractical to provide strong message authentication.
+9.5/10 reader
+  These conditions are described below and in Section 7.5.
+9.5/11 out it asks something of authors, and nothing of who reads what they make
+  Note that both conditions MUST hold in order for weak or null
+9.5/12 reader
+  The risks associated with exercising the weak or null authentication
+9.5/13 reader
+  Weak authentication is acceptable when the RTP application is such that
+9.5/14 reader
+  If the application is stateless, then the effect of a single forged RTP
+9.5/15 out it asks something of authors, and nothing of who reads what they make
+  Under this condition, the size of the authentication tag MUST ensure that
+9.5/16 reader
+  This fraction is negligible when an adversary, if given control of the
+9.5/17 out it says what others may consider
+  Weak or null authentication MAY be acceptable when it is unlikely that an
+9.5/18 reader
+  One important case is when it is difficult for an adversary to acquire
+9.5/19 reader
+  In many cases it may be difficult for the adversary to determine the
+9.5/20 reader
+  For example, a hidden snooping device might be required in order to know
+9.5/21 reader
+  The adversary's signal must have a quality equivalent to or greater than
+9.5/22 reader
+  Plaintext prediction may also be especially difficult for an interactive
+9.5/23 out it asks something of authors, and nothing of who reads what they make
+  Weak or null authentication MUST NOT be used when the RTP application
+9.5/24 reader
+  In such a case, an attacker may be able to subvert confidentiality by
+9.5/25 reader
+  See Section 3 of [B96] for a real-life example of such attacks.
+9.5/26 out it asks something of authors, and nothing of who reads what they make
+  Null authentication MUST NOT be used when a replay attack, in which an
+9.5/27 reader
+  An example of a successful replay attack is the storing of the output of
+9.5/28 out it asks something of authors, and nothing of who reads what they make
+  Encryption does not protect against this attack, and non-null
+9.5/29 out it asks something of authors, and nothing of who reads what they make
+  If existential message forgery is an issue, i.e., when the accuracy of
+9.5.1/1 reader
+  During a security audit considering the use of weak or null
+9.5.1/2 reader
+  An attacker who cannot predict the plaintext is still always able to
+9.5.1/3 reader
+  This attack is essentially a denial of service attack, though in the
+9.5.1/4 reader
+  Some multimedia codecs and common operating systems will crash when such
+9.5.1/5 reader
+  This denial of service attack may be a much larger threat than that due
+9.5.1/6 reader
+  An attacker who cannot predict the plaintext can still replay a previous
+9.5.1/7 reader
+  Applications with stateless codecs might be robust against this type of
+9.5.1/8 reader
+  An attacker who can predict the plaintext can modify the ciphertext so
+9.5.1/9 reader
+  With an additive stream cipher, an attacker will always be able to change
+9.5.1/10 reader
+  An attacker may be able to subvert confidentiality due to the lack of
+9.5.1/11 reader
+  This is because the receiver may be fooled into forwarding data to an
+9.5.1/12 reader
+  This is because data-forwarding decisions are made on the decrypted
+9.5.1/13 out it says what others may consider
+  When Secure RTP is used without message authentication, it should be
+9.5.1/14 reader
+  Some cipher modes of operation that require padding, e.g., standard
+9.5.1/15 reader
+  The attack [V02] shows that this is indeed the case for the standard RTP
+9.5.1/16 out it says how standards are to be written
+  Later transform additions to SRTP MUST therefore carefully consider the
+A/1 reader
+  The following is an example of pseudo-code for the algorithm to determine
+B/1 reader
+  All values are in hexadecimal.

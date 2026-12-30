@@ -1,0 +1,110 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  In addition to providing secure, multiplexed transport, QUIC
+2/2 reader
+  This allows the protocol to change over time in response to new
+2/3 reader
+  Many characteristics of the protocol could change between versions.
+2/4 reader
+  This document describes the subset of QUIC that is intended to remain
+2/5 reader
+  All of these invariants are independent of the IP version.
+2/6 reader
+  The primary goal of this document is to ensure that it is possible to
+2/7 reader
+  By documenting the properties that cannot change, this document aims to
+2/8 reader
+  As a consequence, this also guarantees a minimal amount of information
+2/9 reader
+  Unless specifically prohibited in this document, any aspect of the
+2/10 reader
+  Appendix A contains a non-exhaustive list of some incorrect assumptions
+3/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/2 reader
+  This document defines requirements on future QUIC versions, even where
+3/3 reader
+  This document uses terms and notational conventions from
+4/1 reader
+  The format of packets is described using the notation defined in this
+4/2 reader
+  This notation is the same as that used in [QUIC-TRANSPORT].
+4/3 reader
+  Complex fields are named and then followed by a list of fields surrounded
+4/4 reader
+  Each field in this list is separated by commas.
+4/5 reader
+  Individual fields include length information, plus indications about
+4/6 head
+  Individual fields use the following notational conventions, with all
+4/7 reader
+  x (A): Indicates that x is A bits long
+4/8 reader
+  x (A..B): Indicates that x can be any length from A to B; A can be
+4/10 reader
+  x (L) ...: Indicates that x is repeated zero or more times and that each
+4/11 reader
+  This document uses network byte order (that is, big endian) values.
+4/13 head
+  Figure 1 shows an example structure:
+5/2 reader
+  This section describes the invariant characteristics of a QUIC packet.
+5/3 reader
+  A version of QUIC could permit multiple QUIC packets in a single UDP
+5/6 reader
+  QUIC packets might be integrity protected, including the header.
+5/7 reader
+  However, QUIC Version Negotiation packets are not integrity protected;
+5/8 reader
+  Aside from the values described here, the payload of QUIC packets is
+5.1/3 reader
+  Figure 2: QUIC Long Header
+5.1/7 reader
+  Versions are described in Section 5.4.
+5.1/11 reader
+  Connection IDs are described in Section 5.3.
+5.1/15 reader
+  The remainder of the packet contains version-specific content.
+5.2/3 reader
+  Figure 3: QUIC Short Header
+5.2/8 reader
+  The remainder of the packet has version-specific semantics.
+5.3/2 reader
+  The primary function of a connection ID is to ensure that changes in
+5.3/3 reader
+  The connection ID is used by endpoints and the intermediaries that
+5.3/5 reader
+  The connection ID is chosen by each endpoint using version-specific
+5.3/6 reader
+  Packets for the same QUIC connection might use different connection ID
+5.4/2 reader
+  This value can be used by endpoints to identify a QUIC version.
+5.4/5 reader
+  The properties described in this document apply to all versions of QUIC.
+5.4/6 reader
+  A protocol that does not conform to the properties described in this
+5.4/7 reader
+  Future documents might describe additional properties that apply to a
+6/6 reader
+  Figure 4: Version Negotiation Packet
+6/13 reader
+  Specific QUIC versions might include protocol elements that allow
+6/16 reader
+  Echoing both connection IDs gives clients some assurance that the server
+6/17 reader
+  An endpoint that receives a Version Negotiation packet might change the
+6/18 reader
+  The conditions under which an endpoint changes its QUIC version will
+6/19 reader
+  See [QUIC-TRANSPORT] for a more thorough description of how an endpoint
+7/1 reader
+  It is possible that middleboxes could observe traits of a specific
+7/2 reader
+  There are potentially many such traits; see Appendix A. Some effort has
+7/3 reader
+  Other QUIC versions might make different design decisions and so exhibit
+7/4 reader
+  The QUIC version number does not appear in all QUIC packets, which means
+7/5 reader
+  The Version Negotiation packet described in this document is not

@@ -1,0 +1,214 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/2 reader
+  This document uses the same terminology as ICE (see Section 3 of
+4/1 reader
+  For offerers making use of ICE for TCP streams, the procedures below are
+4/2 reader
+  The main differences compared to UDP candidates are the new methods for
+4.1/1 reader
+  Providers of real-time communications services may decide that it is
+4.1/3 reader
+  Having it be configurable, and then configuring it to be off, is far
+4.1/4 reader
+  An important goal of this specification is to provide a single mechanism
+4.1/5 reader
+  As such, it is preferable to account for provider and network variation
+4.1/6 reader
+  Besides, network characteristics and connectivity assumptions can, and
+4.1/7 reader
+  Just because an agent is communicating with a server on the public
+4.1/8 reader
+  Just because an agent is behind a NAT with endpoint-independent mapping
+4.1/9 reader
+  The way to handle these cases and build a reliable system is for agents
+4.1/10 out it says what others may consider
+  Implementors should consider very carefully any assumptions made about
+4.1/11 out it says what others may consider
+  In particular, implementors should consider whether the elements in the
+4.1/12 out it says what others may consider
+  They should also consider whether endpoints that are under their control,
+4.1/13 reader
+  In environments where mobility and user control are possible, a
+4.1/16 reader
+  The agent does not yet have to actually allocate a port for these
+4.1/18 reader
+  The mechanisms for establishing these candidates and the number of
+4.1/19 reader
+  These considerations are discussed in the relevant sections.
+4.1/23 reader
+  Obtaining additional candidates will increase the chance of successfully
+4.1/25 reader
+  See Appendix B for important implementation guidelines.
+4.1/27 reader
+  Usage of such UDP candidates follows the procedures defined in ICE for
+4.1/29 reader
+  This pacing refers strictly to STUN transactions (both Binding and
+4.2/1 reader
+  The transport protocol itself is a criteria for choosing one candidate
+4.2/2 reader
+  If a particular media stream can run over UDP or TCP, the UDP candidates
+4.2/3 reader
+  This allows ICE to use the lower latency UDP connectivity if it exists
+4.2/4 reader
+  In Section 4.1.2.1 of [RFC5245], a recommended formula for UDP ICE
+4.2/8 reader
+  If the candidate type is more important (e.g., even if UDP is preferred,
+4.2/19 reader
+  The preference priorities listed here are simply recommendations that try
+4.2/20 reader
+  Depending on the scenario where ICE TCP is used, different values may be
+4.2/23 reader
+  If an implementation is uncertain whether S-O candidates are supported,
+4.2/26 reader
+  With this specification, this usually only happens with multi-homed
+4.3/1 reader
+  The default candidate is chosen primarily based on the likelihood of it
+4.3/5 reader
+  This increases the chances for a successful NAT traversal even without
+4.5/3 head
+  With TCP candidates, the candidate-attribute syntax with Augmented BNF
+4.5/16 reader
+  The directionality attributes (a=setup) are utilized strictly to
+4.5/17 reader
+  Directionality of the TCP connection establishment is determined by the
+4.5/18 reader
+  Examples of SDP offers and answers with ICE TCP extensions are shown in
+5/1 reader
+  The following sections discuss a number of techniques that can be used to
+5/2 reader
+  It is important to note that this list is not intended to be exhaustive,
+5/8 reader
+  Since different candidates are paired with each other, offering a large
+5/9 reader
+  For example, using multiple NAT-assisted techniques with the same NAT
+5/10 reader
+  Similarly, using just one of the multiple UDP tunneling or relaying
+5.1/1 reader
+  Host candidates are the most simple candidates since they only require
+5.1/2 reader
+  However, if the hosts are behind different NATs, host candidates usually
+5.1/3 reader
+  On the other hand, if there are no NATs between the hosts, host
+5.1/5 reader
+  If an agent is not capable of acting in one of these modes, it would omit
+5.2/1 reader
+  Server reflexive techniques aim to discover the address a NAT has given
+5.2/2 reader
+  Success of these techniques depends on the NATs' mapping and filtering
+5.2/3 reader
+  Obtaining server reflexive passive candidates may require initiating
+5.2/5 reader
+  It is useful to obtain both server reflexive passive and S-O candidates
+5.2/6 reader
+  Furthermore, some techniques (e.g., TURN relaying) require knowing the IP
+5.2/7 reader
+  A widely used protocol for obtaining server reflexive candidates is STUN.
+5.2/8 reader
+  Its TCP-specific behavior is described in [RFC5389], Section 7.2.2.
+5.5/1 reader
+  Relaying packets through a relay server is often the NAT traversal
+5.5/2 reader
+  However, using a relay has several drawbacks, e.g., it usually results in
+5.5/4 reader
+  However, if the relay is behind a NAT or a firewall, also using active
+5.5/5 reader
+  Relaying protocols capable of relaying TCP connections include TURN TCP
+5.5/6 reader
+  It is also possible to use a Secure SHell (SSH) [RFC4251] tunnel as a
+6/1 reader
+  Handling an ICE offer with TCP candidates works in a similar way as with
+6/2 reader
+  First, ICE support is verified (including the check for ice-mismatch
+6/4 reader
+  Default candidates are selected taking into account the considerations in
+6/5 reader
+  The SDP answer is encoded as in Section 4.3 of [RFC5245], with the
+6/6 reader
+  When the offerer receives the initial answer, it also verifies ICE
+6/7 reader
+  If both of the agents use lite implementations, the offerer takes the
+6.2/1 reader
+  As with UDP, check lists are formed only by full ICE implementations.
+6.2/2 head
+  When forming candidate pairs, the following types of TCP candidates can
+7/1 reader
+  The TCP connectivity checks, like with UDP, are generated only by full
+7.1/6 reader
+  For relayed, NAT- assisted, and UDP-tunneled candidates, the agent may
+7.1/11 reader
+  In essence, the TLS or DTLS-SRTP handshakes are considered a part of the
+7.1/14 reader
+  See Section 7.2.2 of [RFC5389] for more details on STUN over TCP.
+7.1/16 reader
+  However, retransmissions of the STUN connectivity check messages are not
+7.1/17 reader
+  Note also that STUN responses received on an active TCP candidate will
+7.2/4 reader
+  Due to this framing, the agent will receive data in discrete frames.
+7.2/5 reader
+  Each frame could be media (such as RTP or SRTP), TLS, DTLS, or STUN
+7.2/8 reader
+  Note that STUN requests received on a passive TCP candidate will
+8/3 reader
+  These two rules are related; the closure of connection on completion of
+8/4 reader
+  This is because aggressive selection might cause transient pairs to be
+8/5 reader
+  Once such a pair is selected, the agents would close the other
+8/6 reader
+  This race condition may result in TCP connections being accidentally
+9.2/3 reader
+  If both agents do this, the result will be a simultaneous-open candidate
+10.1/8 reader
+  Though it is normally highly unlikely that an arbitrary number of bytes
+10.1/9 reader
+  If TLS or DTLS-SRTP procedures are being utilized to protect the media
+10.1/10 reader
+  The TLS or DTLS-SRTP handshakes occur on top of the RFC 4571 shim and are
+10.2/3 reader
+  If media is being protected with DTLS- SRTP, the DTLS, RTP, and STUN
+10.2/6 reader
+  This allows for ICE TCP to work without regard to the framing mechanism
+11.1/1 reader
+  Once a TCP or TCP/TLS connection is opened by ICE for the purpose of
+11.1/7 reader
+  This applies to both agents in a session, in which case one of the agents
+11.1/9 reader
+  As described in the next paragraph, this will cause it to be reopened
+11.1/11 reader
+  However, there may be cases where an agent needs to close a connection
+11.1/12 head
+  If an agent needs to send media on the selected candidate pair, and its
+11.2/2 reader
+  This happens regardless of whether the candidate learned from the server
+12/1 reader
+  The main threat in ICE is hijacking of connections for the purposes of
+12/2 reader
+  When full implementations are used, ICE TCP prevents that by only using
+12/3 reader
+  Validation requires a STUN transaction to take place over the connection.
+12/4 reader
+  This transaction cannot complete without both participants knowing a
+12/5 reader
+  This shared secret, in turn, is protected by that protocol exchange.
+12/7 reader
+  When this is done, an attacker, even if it knows or can guess the port on
+12/8 reader
+  If the rendezvous protocol exchange is compromised, the shared secret can
+12/10 reader
+  A STUN amplification attack is described in Section 18.5.2 of [RFC5245].
+12/11 reader
+  The same considerations apply to TCP, but the amplification effect with
+12/13 reader
+  If both agents use the lite mode, no connectivity checks are sent, and
+12/14 reader
+  The lack of connectivity checks is especially problematic if one of the
+12/15 reader
+  This is one of the reasons why the lite mode is not appropriate for an
+12/16 reader
+  A more detailed analysis of different attacks and the various ways ICE
+12/17 reader
+  Those considerations apply to this specification.

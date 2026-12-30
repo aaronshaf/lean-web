@@ -1,0 +1,48 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1.3/1 reader
+  The term "charset" (referred to as a "character set" in previous versions
+1.3/2 reader
+  This conversion may also optionally produce additional control
+1.3/3 reader
+  Note that unconditional and unambiguous conversion in the other direction
+1.3/4 reader
+  This definition is intended to allow charsets to be defined in a variety
+1.3/5 out it says how standards are to be written
+  However, the definition associated with a charset name must fully specify
+1.3/6 out it says how standards are to be written
+  In particular, use of external profiling information to determine the
+1.3/7 reader
+  HISTORICAL NOTE: The term "character set" was originally used in MIME to
+1.3/8 reader
+  Multi-octet character encoding schemes and switching techniques make the
+1.3/9 reader
+  As such, the definition of this term was revised to emphasize both the
+1.3/10 reader
+  A discussion of these issues as well as specification of standard
+2.3/1 out it says how standards are to be written
+  One or more names MUST be assigned to all registered charsets.
+2.3/2 out it says how standards are to be written
+  Multiple names for the same charset are permitted, but if multiple names
+2.3/3 reader
+  All other names are considered to be aliases for the primary name and use
+2.3/4 out it says how standards are to be written
+  Each assigned name MUST uniquely identify a single charset.
+2.3/5 out it says how standards are to be written
+  All charset names MUST be suitable for use as the value of a MIME content
+2.3/6 reader
+  This applies even if the specific charset being registered is not
+2.3/7 out it says how standards are to be written
+  All charsets MUST be assigned a name that provides a display string for
+2.3/8 reader
+  These "MIBenum" values are defined by and used in the Printer MIB
+2.3/9 out it says how standards are to be written
+  Such names MUST begin with the letters "cs" and MUST contain no more than
+2.3/10 out it says how standards are to be written
+  Only one name beginning with "cs" may be assigned to a single charset.
+2.3/11 reader
+  If no name of this form is explicitly defined IANA will assign an alias
+2.3/12 out it says how standards are to be written
+  Finally, charsets being registered for use with the "text" media type
+2.3/13 head
+  A combined ABNF definition for such names is as follows:

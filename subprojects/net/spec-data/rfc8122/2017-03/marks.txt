@@ -1,0 +1,116 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+5/1 reader
+  Parties to a TLS session indicate their identities by presenting
+5/2 reader
+  Authentication certificates are X.509 [2] certificates, as profiled by
+5/4 reader
+  If the X.509 certificate presented for the TLS connection matches the
+5/6 reader
+  (Certificate fingerprints are widely supported by tools that manipulate
+5/11 reader
+  (This is the syntax used by openssl and by the browsers' certificate
+5/12 reader
+  It is different from the syntax used to represent hash values in, for
+5/13 reader
+  Consistency with other applications of fingerprints was considered more
+5/14 reader
+  The formal syntax of the fingerprint attribute is given in Augmented
+5/15 reader
+  This syntax extends the BNF syntax of SDP [8].
+5/21 head
+  Figure 2: Augmented Backus-Naur Syntax for the Fingerprint Attribute
+5/23 out it says how standards are to be written
+  A new IANA registry, named "Hash Function Textual Names", specified in
+5/25 reader
+  Note: The MD2 and MD5 hash functions are listed in this specification so
+5/26 reader
+  Implementations that log unused hash functions might log occurrences of
+5.1/1 reader
+  Multiple SDP fingerprint attributes can be associated with an 'm' line.
+5.1/2 reader
+  This can occur if multiple fingerprints have been calculated for a
+5.1/3 reader
+  It can also occur if one or more fingerprints associated with multiple
+5.1/4 reader
+  This might be needed if multiple certificates will be used for media
+5.1/7 reader
+  Including the hash from the signature algorithm ensures interoperability
+5.1/12 reader
+  Note: The SDP fingerprint attribute does not contain a reference to a
+6.1/1 reader
+  An X.509 certificate binds an identity and a public key.
+6.1/4 reader
+  Security protocols that provide only hop-by-hop integrity protection
+6.1/5 reader
+  However, see Section 7 for a discussion of some security implications of
+6.1/12 reader
+  The details of what URIs are valid are dependent on the transmitting
+6.1/13 reader
+  (For more details on the validity of URIs, see Section 7.
+6.1/14 reader
+  Identity matching is performed using the matching rules specified by RFC
+6.2/5 reader
+  Note that when the offer/answer model is being used, it is possible for a
+6.2/9 reader
+  If offer/answer is not being used (e.g., if the SDP was sent over the
+7/1 reader
+  This entire document concerns itself with security.
+7/2 reader
+  The problem to be solved is addressed in Section 1, and a high-level
+7/3 reader
+  See the SDP specification [8] for security considerations applicable to
+7/4 reader
+  Offering a TCP/TLS connection in SDP (or agreeing to one in the SDP
+7/7 reader
+  Like all SDP messages, SDP messages describing TLS streams are conveyed
+7/8 reader
+  It is the responsibility of the encapsulating protocol to ensure the
+7/9 out it says what others may consider
+  Therefore, the application protocol SHOULD either invoke its own security
+7/10 out it says what others may consider
+  This security service SHOULD provide strong message authentication as
+7/11 reader
+  However, such integrity protection is not always possible.
+7/13 out it is about a user interface, which no program can see
+  If possible, users SHOULD be notified when an unsecured certificate
+7/14 reader
+  In this way, even in the absence of integrity protection for SDP, the
+7/15 reader
+  (Note that a precise definition of the "other party" depends on the
+7/16 out it is about a user interface, which no program can see
+  Users SHOULD NOT, however, in any circumstances be notified about
+7/17 reader
+  To aid interoperability and deployment, security protocols that provide
+7/18 reader
+  This decision was made because SIPS is currently the integrity mechanism
+7/19 reader
+  However, in this mode, SDP integrity is vulnerable to attacks by
+7/20 out it is about a user interface, which no program can see
+  End systems MAY warn users about SDP sessions that are secured in only a
+7/21 reader
+  Depending on how SDP messages are transmitted, it is not always possible
+7/22 reader
+  In particular, given call forwarding, third-party call control, or
+7/23 out it says what others may consider
+  In general, when not using authenticity and integrity protection of the
+7/24 out it says what others may consider
+  When an endpoint receives a certificate over SIP asserting an identity
+7/25 reader
+  This applies whether certificates are self-signed or signed by
+7/26 reader
+  (This issue is not one specific to this specification; the same
+7/27 reader
+  This document does not define a mechanism for securely transporting RTP
+7/28 reader
+  Please see RFC 7850 [19] for more details.
+7/29 reader
+  TLS is not always the most appropriate choice for secure connection-
+7/30 reader
+  This document improves security from RFC 4572 [20].
+7/31 reader
+  It updates the preferred hash function from SHA-1 to SHA-256 and
+7/32 reader
+  By clarifying the usage and handling of multiple fingerprints, the

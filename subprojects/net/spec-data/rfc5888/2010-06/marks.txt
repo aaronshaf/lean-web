@@ -1,0 +1,98 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  This section provides a non-normative description of how the SDP Grouping
+3/2 reader
+  In a given session description, each "m" line is identified by a token,
+3/3 reader
+  The session description carries session-level "group" attributes that
+3/4 reader
+  The semantics of a group describe the purpose for which the "m" lines are
+3/5 reader
+  For example, the "group" line in the session description below indicates
+4/1 reader
+  This document defines the "media stream identification" media attribute,
+4/2 head
+  Its formatting in SDP [RFC4566] is described by the following Augmented
+5/1 reader
+  This document defines the "group" session-level attribute, which is used
+5/2 head
+  Its formatting in SDP is described by the following ABNF [RFC5234]:
+5/4 reader
+  This document defines two standard semantics: Lip Synchronization (LS)
+5/5 reader
+  Semantics extensions follow the Standards Action policy [RFC5226].
+6/3 reader
+  "a=group" lines are used to group together several "m" lines that are
+6/6 reader
+  The behavior of an application receiving an SDP description with grouped
+6/8 reader
+  The "a=group" lines of a session description can use the same or
+7/3 reader
+  For RTP streams, synchronization is typically performed using the RTP
+7/4 reader
+  However, the concept of media stream synchronization MAY also apply to
+9/1 reader
+  SDP descriptions are used by several different protocols, SIP among them.
+9/2 reader
+  We include a section about SIP, because the "group" attribute will most
+9/3 reader
+  SIP [RFC3261] is an application layer protocol for establishing,
+9/4 reader
+  SIP carries session descriptions in the bodies of the SIP messages but is
+9/5 reader
+  SDP [RFC4566] is one of the protocols that can be used for this purpose.
+9/6 reader
+  At session establishment, SIP provides a three-way handshake (INVITE-200
+9/7 reader
+  However, just two of these three messages carry SDP, as described in
+9.1/1 reader
+  The "mid" attribute is an identifier for a particular media stream.
+9.1/4 reader
+  [RFC3264] describes the usage of SDP in text of SIP.
+9.1/7 reader
+  Since the "mid" attribute provides a means to label "m" lines, it would
+9.1/8 reader
+  However, this would not bring any gain and would add complexity to
+9.1/11 reader
+  The following example illustrates this scenario.
+9.2/9 reader
+  Since SIP provides a two-way SDP exchange, an answerer that requested
+9.2/10 reader
+  An answerer that wants to group media lines issues another offer after
+9.3/1 reader
+  A client that understands "group" and "mid", but does not want to use
+9.3/2 reader
+  To indicate this support, a client can add an "a=3Dgroup" line with no
+9.4/1 reader
+  This document does not define any SIP "Require" header field.
+9.4.1/1 reader
+  This situation does not represent a problem, because grouping requests
+9.4.1/2 reader
+  If the offerer does not support "group", this attribute will simply not
+9.4.2/1 reader
+  The answerer will ignore the "group" attribute since it does not
+9.4.2/2 reader
+  For LS semantics, the answerer might decide to perform, or not to
+9.4.2/3 reader
+  For FID semantics, the answerer will consider the session to consist of
+9.4.2/4 reader
+  Different implementations will behave in different ways.
+9.4.2/5 reader
+  In the case of audio and different "m" lines for different codecs, an
+9.4.2/6 reader
+  An implementation might also decide to refuse the request (e.g., 488 Not
+9.4.2/7 reader
+  In this case, the server does not support the type of session that the
+9.4.2/8 reader
+  In case the client is willing to establish a simpler session anyway, the
+11/1 reader
+  Using the "group" parameter with FID semantics, an entity that managed to
+11/2 reader
+  Integrity mechanisms provided by protocols used to exchange session
+11/3 reader
+  In SIP, Secure/Multipurpose Internet Mail Extensions (S/MIME) [RFC5750]
+erratum_2313 reader
+erratum_2314 reader

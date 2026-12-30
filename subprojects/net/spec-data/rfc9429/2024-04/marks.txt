@@ -1,0 +1,566 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3.1/1 reader
+  JSEP does not specify a particular signaling model or state machine,
+3.1/2 reader
+  JSEP provides mechanisms to create offers and answers, as well as to
+3.1/3 reader
+  However, the JSEP implementation is totally decoupled from the actual
+3.1/4 reader
+  These issues are left entirely up to the application; the application has
+3.1/5 reader
+  +-----------+ +-----------+ | Web App |<--- App-Specific Signaling -->|
+3.1/6 head
+  Figure 1: JSEP Signaling Model
+3.2/1 reader
+  In order to establish the media plane, the JSEP implementation needs
+3.2/2 reader
+  These parameters are determined by the exchange of session descriptions
+3.2/3 reader
+  Whether a session description applies to the local side or the remote
+3.2/4 reader
+  For example, the list of codecs sent to a remote party indicates what the
+3.2/5 reader
+  However, not all parameters follow this rule; some parameters are
+3.2/6 reader
+  An example of such a parameter is the TLS fingerprints [RFC8122] as used
+3.2/7 reader
+  In addition, various RFCs put different conditions on the format of
+3.2/8 reader
+  For example, an offer may propose an arbitrary number of "m=" sections
+3.2/9 reader
+  Lastly, while the exact media parameters are known only after an offer
+3.2/10 reader
+  To properly process incoming media in this case, the offerer's media
+3.2/11 head
+  Therefore, in order to handle session descriptions properly, the JSEP
+3.2/13 reader
+  To know if a session description pertains to the local or remote side.
+3.2/15 reader
+  To know if a session description is an offer or an answer.
+3.2/17 reader
+  To allow the offer to be specified independently of the answer.
+3.2/19 reader
+  This satisfies the requirements listed above for both the offerer, who
+3.2/20 reader
+  During the offer/answer exchange, the outstanding offer is considered to
+3.2/22 reader
+  Sections 4.1.14, 4.1.16, 4.1.13, and 4.1.15 provide more detail on
+3.2/23 reader
+  JSEP also allows for an answer to be treated as provisional by the
+3.2/24 reader
+  Provisional answers provide a way for an answerer to communicate initial
+3.2/25 reader
+  This concept of a final answer is important to the offer/answer model;
+3.2/26 reader
+  These "resources" can include things like extra ICE components, Traversal
+3.2/27 reader
+  Provisional answers, on the other hand, do no such deallocation; as a
+3.2/28 reader
+  Note that the final answer itself may be different than any received
+3.2/30 reader
+  For example, when using SIP for signaling, if one offer is sent and is
+3.2/31 reader
+  To support this, the JSEP media layer can provide an offer via the
+3.2/32 reader
+  The answerer can send back zero or more provisional answers and then
+3.2/33 head
+  The state machine for this is as follows:
+3.2/35 head
+  Figure 2: JSEP State Machine
+3.3/2 reader
+  While this format is not optimal for manipulation from JavaScript, it is
+3.3/3 reader
+  However, to provide for future flexibility, the SDP syntax is
+3.3/4 reader
+  If future specifications agree on a JSON format for session descriptions,
+3.3/5 reader
+  As detailed below, most applications should be able to treat the
+3.4/1 reader
+  In order to give the application control over various common session
+3.4/2 reader
+  In most cases, this removes the need for applications to modify session
+3.4.1/1 reader
+  RtpTransceivers allow the application to control the RTP media associated
+3.4.1/2 reader
+  Each RtpTransceiver has an RtpSender and an RtpReceiver, which an
+3.4.1/3 reader
+  The application may also modify the RtpTransceiver directly, for
+3.4.2/1 reader
+  RtpSenders allow the application to control how RTP media is sent.
+3.4.2/2 reader
+  An RtpSender is conceptually responsible for the outgoing RTP stream(s)
+3.4.2/3 reader
+  This includes encoding the attached MediaStreamTrack, sending RTP media
+3.4.3/1 reader
+  RtpReceivers allow the application to inspect how RTP media is received.
+3.4.3/2 reader
+  An RtpReceiver is conceptually responsible for the incoming RTP stream(s)
+3.4.3/3 reader
+  This includes processing received RTP media packets, decoding the
+3.5.1/1 reader
+  JSEP gathers ICE candidates as needed by the application.
+3.5.2/1 reader
+  Candidate trickling is a technique through which a caller may
+3.5.2/2 reader
+  This process allows the callee to begin acting upon the call and setting
+3.5.2/3 reader
+  This results in faster media setup in cases where gathering is not
+3.5.2/4 reader
+  JSEP supports optional candidate trickling by providing APIs, as
+3.5.2/5 reader
+  Applications that support candidate trickling can send the initial offer
+3.5.2/6 reader
+  Upon receipt of trickled candidates, the receiving application will
+3.5.2.1/1 reader
+  In JSEP, ICE candidates are abstracted by an IceCandidate object, and as
+3.5.2.1/3 reader
+  Note that this field does not contain an "a=" prefix, as indicated in the
+3.5.3/1 reader
+  Typically, when gathering ICE candidates, the JSEP implementation will
+3.5.3/2 reader
+  However, in certain cases, applications may want to have more specific
+3.5.3/3 reader
+  For example, one may want to only use relay candidates, to leak as little
+3.5.3/4 reader
+  To accomplish this, JSEP allows the application to restrict which ICE
+3.5.3/5 reader
+  Note that this filtering is applied on top of any restrictions the
+3.5.3/6 reader
+  There may also be cases where the application wants to change which types
+3.5.3/7 reader
+  A prime example is where a callee may initially want to use only relay
+3.5.4/1 reader
+  JSEP applications typically inform the JSEP implementation to begin ICE
+3.5.4/2 reader
+  However, to accelerate cases where the application knows the number of
+3.5.4/7 reader
+  One example of where this concept is useful is an application that
+3.5.4/8 reader
+  By pre-gathering candidates into the pool, it can exchange and start
+3.5.4/9 reader
+  Note, though, that by holding on to these pre-gathered candidates, which
+3.5.4/10 reader
+  ("STUN" stands for "Session Traversal Utilities for NAT".)
+3.5.5/1 reader
+  While this specification formally relies on [RFC8445], at the time of its
+3.5.5/2 reader
+  The "ice2" attribute defined in [RFC8445] can be used to detect the
+3.6/1 reader
+  Video size negotiation is the process through which a receiver can use
+3.6/2 reader
+  A receiver may have hard limits on what its video decoder can process, or
+3.6/3 reader
+  By specifying these limits in an "a=imageattr" attribute, JSEP endpoints
+3.6/5 reader
+  Note that certain codecs support transmission of samples with aspect
+3.6/7 reader
+  However, sample aspect ratio has no impact on the size negotiation
+3.6.1/5 reader
+  The rules here express a single set of preferences, and therefore, the
+3.6.1/10 reader
+  As an example, consider a system with a multiformat video decoder, which
+3.6.1/11 head
+  In this case, the implementation would generate this attribute:
+3.6.1/13 reader
+  This declaration indicates that the receiver is capable of decoding any
+3.6.2/1 reader
+  [RFC6236] defines "a=imageattr" to be an advisory field.
+3.6.2/2 reader
+  This means that it does not absolutely constrain the video formats that
+3.6.2/3 reader
+  This specification prescribes behavior that is more specific.
+3.6.2/6 reader
+  Depending on how the RtpSender is configured, it may be producing a
+3.6.2/7 reader
+  In addition, depending on the configuration, each encoding may have the
+3.6.2/23 reader
+  For example, if the encoder resolution is 1280x720 and the attribute
+3.7/1 reader
+  JSEP supports simulcast transmission of a MediaStreamTrack, where
+3.7/2 reader
+  The current JSEP API is designed to allow applications to send
+3.7/3 reader
+  This allows for multi-user scenarios where each sending client sends
+3.7/8 reader
+  Note that the exact simulcast parameters are up to the sending
+3.7/9 reader
+  While the aforementioned SDP markings are provided to ensure that the
+3.7/10 reader
+  JSEP currently does not provide a mechanism to configure receipt of
+3.7/12 reader
+  In addition, JSEP does not provide a mechanism to handle an incoming
+3.7/13 reader
+  This means that setting up simulcast in the case where the JSEP endpoint
+3.7/14 reader
+  However, in the case where the JSEP endpoint sets up simulcast in its
+3.7/15 reader
+  Future versions of this specification may add additional APIs to handle
+3.8/1 reader
+  Some call signaling systems allow various types of forking where an SDP
+3.8/2 reader
+  For example, SIP [RFC3261] defines both a "parallel search" and
+3.8/3 reader
+  Although these are primarily signaling-level issues that are outside the
+3.8/4 reader
+  When forking happens at the signaling layer, the JavaScript application
+3.8/5 head
+  The basic operations that the applications can have the media engine do
+3.8/6 reader
+  * Start exchanging media with a given remote peer, but keep all the
+3.8/7 reader
+  * Start exchanging media with a given remote peer, and free any resources
+3.8.1/1 reader
+  Sequential forking involves a call being dispatched to multiple remote
+3.8.1/2 reader
+  JSEP handles sequential forking well, allowing the application to easily
+3.8.1/3 reader
+  When an answer arrives from one of the callees, the application can
+3.8.1/4 reader
+  In a "first-one-wins" situation, the first answer will be applied as a
+3.8.1/5 reader
+  In SIP parlance, this would be ACK + BYE.
+3.8.1/6 reader
+  In a "last-one-wins" situation, all answers would be applied as
+3.8.1/7 reader
+  At some point, the application will end the setup process, perhaps with a
+3.8.2/1 reader
+  Parallel forking involves a call being dispatched to multiple remote
+3.8.2/2 reader
+  If multiple callees send media at the same time, the possibilities for
+3.8.2/3 reader
+  Most SIP devices today only support exchanging media with a single device
+3.8.2/4 reader
+  For example, consider having a European ringback tone mixed together with
+3.8.2/5 reader
+  If the signaling application wishes to only exchange media with one of
+3.8.2/6 reader
+  In the parallel forking case where the JavaScript application wishes to
+3.8.2/7 reader
+  The UPDATE approach allows the signaling to set up a separate media flow
+3.8.2/8 reader
+  In JSEP, this offer used in the UPDATE would be formed by simply creating
+3.8.2/9 reader
+  Then the new PeerConnection object would produce an SDP offer that could
+3.8.2/10 reader
+  As a result of sharing the media streams, the application will end up
+3.8.2/11 reader
+  The media flow from these sessions can be managed using setDirection (see
+3.8.2/12 reader
+  Of course, if the application wants to only keep a single session, it can
+4/1 reader
+  This section details the basic operations that must be present to
+4/2 reader
+  The actual API exposed in the W3C API may have somewhat different syntax
+4.1.1/1 reader
+  The PeerConnection constructor allows the application to specify global
+4.1.1/3 head
+  The set of available policies is as follows:
+4.1.1/6 reader
+  This obfuscates the location information that might be ascertained by the
+4.1.1/7 reader
+  Depending on how the application deploys and chooses relay servers, this
+4.1.1/13 reader
+  However, by specifying a policy from the list below, the application can
+4.1.1/14 reader
+  When negotiating with a non-bundle-aware endpoint, only the streams not
+4.1.1/15 head
+  The set of available policies is as follows:
+4.1.1/19 reader
+  This policy balances the desire to multiplex with the need to ensure that
+4.1.1/22 reader
+  This policy makes no assumptions about the remote endpoint and as such
+4.1.1/24 reader
+  This policy presumes that the remote endpoint supports multiplexing and
+4.1.1/27 reader
+  [RFC8829] defined a policy known as "max-bundle", which, while defined
+4.1.1/29 head
+  The application can specify its preferred policy regarding the use of
+4.1.1/32 reader
+  This halves the number of candidates that the offerer needs to gather.
+4.1.6/3 reader
+  All data channels on a given PeerConnection share the same SCTP/DTLS
+4.1.8/1 reader
+  The createOffer method generates a blob of SDP that contains an offer per
+4.1.8/5 reader
+  The exact handling of initial offer generation is detailed in Section
+4.1.8/9 reader
+  The exact handling of subsequent offer generation is detailed in Section
+4.1.9/5 reader
+  The exact handling of answer generation is detailed in Section 5.3 below.
+4.1.10/2 reader
+  These types provide information as to how the description parameter
+4.1.10/11 reader
+  As such, the application can use some discretion on whether an answer
+4.1.10/12 reader
+  For example, in a serial forking scenario, an application may receive
+4.1.10/13 reader
+  The application could choose to accept the initial answers as provisional
+4.1.10.1/1 reader
+  Most applications will not need to create answers using the "pranswer"
+4.1.10.1/2 reader
+  While it is good practice to send an immediate response to an offer, in
+4.1.10.1/3 reader
+  Later, when the callee actually accepts the call, the application can
+4.1.10.1/4 reader
+  While this could also be done with a "sendonly" pranswer followed by a
+4.1.10.1/5 reader
+  As an example, consider a typical JSEP application that wants to set up
+4.1.10.1/6 reader
+  When the callee receives an offer with audio and video MediaStreamTracks,
+4.1.10.1/7 reader
+  It will then ask the user to accept the call and acquire the needed local
+4.1.10.1/8 reader
+  Upon acceptance by the user, the application will plug in the tracks it
+4.1.10.1/9 reader
+  The application will also send a new offer to the remote side indicating
+4.1.10.1/10 reader
+  A detailed example flow along these lines is shown in Section 7.3.
+4.1.10.1/11 reader
+  Of course, some applications may not be able to perform this double
+4.1.10.1/12 reader
+  In these cases, pranswer can still provide the application with a
+4.1.10.2/1 reader
+  In certain situations, it may be desirable to "undo" a change made to
+4.1.10.2/2 reader
+  Consider a case where a call is ongoing and one side wants to change some
+4.1.10.2/3 reader
+  However, the remote side, either before or after setRemoteDescription,
+4.1.10.2/4 reader
+  Now, the offerer, and possibly the answerer as well, needs to return to a
+4.1.17/2 head
+  There are three potential values:
+4.1.17/8 reader
+  However, applications can use the canTrickleIceCandidates property to
+4.1.17/9 reader
+  As "true" is the only value that definitively indicates remote Trickle
+4.1.18/2 head
+  The effects of calling this method depend on when it is invoked, and they
+4.1.18/13 reader
+  Calling this method may result in a change to the state of the ICE agent.
+4.1.20/8 reader
+  This event can be used by the application to generate an
+4.2.1/3 reader
+  See below for more details.
+4.2.6/2 reader
+  Note that setCodecPreferences does not directly affect which codec the
+4.2.6/4 reader
+  Even when a codec is excluded by setCodecPreferences, it still may be
+5/1 reader
+  This section describes the specific procedures to be followed when
+5.1.1/7 reader
+  Note: RFC 8827 requires implementations to support DTLS 1.2 [RFC6347] and
+5.1.2/3 reader
+  The exact profile to use is determined by the protocol associated with
+5.1.2/4 reader
+  Unfortunately, in an attempt at compatibility, some endpoints generate
+5.1.2/5 reader
+  For instance, an endpoint might generate "RTP/AVP" but supply
+5.1.2/18 reader
+  Note that lack of an "a=fingerprint" attribute will lead to negotiation
+5.1.2/24 reader
+  This simplifies JSEP behavior, with minimal downside, as any remote
+5.2/2 reader
+  The exact details of this process are explained below.
+5.2.1/1 reader
+  When createOffer is called for the first time, the result is known as the
+5.2.1/2 reader
+  The first step in generating an initial offer is to generate session-
+5.2.1/3 head
+  Specifically:
+5.2.1/8 reader
+  This is to ensure that the <sess-id> value, when expressed as a string,
+5.2.1/11 reader
+  As mentioned in [RFC4566], the entire "o=" line needs to be unique, but
+5.2.1/13 reader
+  Note that this differs from the advice in [RFC4566], which proposes a
+5.2.1/35 reader
+  [RFC8859] groups SDP attributes into different categories.
+5.2.1/56 head
+  * If the RtpTransceiver has a "sendrecv" or "sendonly" direction:
+5.2.1/93 reader
+  This assists development and debugging by making it easier to understand
+5.2.1/100 reader
+  Note that these requirements are in some cases stricter than those of
+5.2.2/1 reader
+  When createOffer is called a second (or later) time or is called after a
+5.2.2/5 reader
+  Note that if the application creates an offer by reading
+5.2.2/6 reader
+  There are no known scenarios in which this causes problems, but if this
+5.2.2/7 head
+  If the previous offer was applied using setLocalDescription, but a
+5.2.2/11 reader
+  This prevents adding back RtpTransceivers whose "m=" sections were
+5.2.2/28 head
+  In addition, for each existing, non-recycled, non-rejected "m=" section
+5.2.2/41 reader
+  * Note that if media "m=" sections are bundled into a data "m=" section,
+5.2.2/42 reader
+  This cannot happen in initial offers because in the initial offer JSEP
+5.2.2/43 reader
+  Therefore, in initial offers, any "a=bundle-only" "m=" sections will be
+5.2.2/46 reader
+  Note that if bundling has been negotiated, unbundling is no longer
+5.2.2/47 reader
+  Although this is by design, it could cause issues in the rare case of
+5.2.2/49 reader
+  This ensures that any synchronized "recvonly" "m=" sections continue to
+5.2.3/1 reader
+  The createOffer method takes as a parameter an RTCOfferOptions object.
+5.2.3/2 reader
+  Special processing is performed when generating an SDP description if the
+5.2.3.1/3 reader
+  Similarly, if the ICE configuration has changed, this option has no
+5.2.3.1/4 reader
+  This option is primarily useful for reestablishing connectivity in cases
+5.2.3.2/1 reader
+  Silence suppression, also known as discontinuous transmission ("DTX"),
+5.2.3.2/4 reader
+  For example, when using the Opus codec [RFC6716], the "usedtx=1"
+5.2.3.2/7 reader
+  For example, when using the Opus codec, the "usedtx=0" parameter would be
+5.2.3.2/9 reader
+  The impact of these rules is that silence suppression in JSEP depends on
+5.2.3.2/10 reader
+  The VoiceActivityDetection option does not have any impact on the setting
+5.3/2 reader
+  The exact details of this process are explained below.
+5.3.1/1 reader
+  When createAnswer is called for the first time after a remote description
+5.3.1/3 reader
+  Note that the remote description SDP may not have been created by a JSEP
+5.3.1/4 reader
+  For many cases, this is not a problem.
+5.3.1/12 reader
+  As a simple example, consider the following offer of a single audio and
+5.3.1/13 reader
+  SDP lines not relevant to this example have been removed for clarity.
+5.3.1/14 reader
+  As explained in Section 5.2, a group of type "LS" has been added that
+5.3.1/16 reader
+  If the answerer uses a single MediaStream when it adds its tracks, both
+5.3.1/18 reader
+  However, if the answerer groups its tracks into separate MediaStreams,
+5.3.1/20 reader
+  Finally, if the answerer does not add any tracks, its transceivers will
+5.3.1/21 reader
+  a=group:LS a1 v1 m=audio 20000 UDP/TLS/RTP/SAVPF 0 a=mid:a1 a=recvonly
+5.3.1/22 reader
+  The example in Section 7.2 shows a more involved case of "LS" group
+5.3.1/24 reader
+  For the purposes of this discussion, any session-level attributes in the
+5.3.1/26 reader
+  If there are more RtpTransceivers than there are "m=" sections, the
+5.3.1/62 head
+  * If the RtpTransceiver has a "sendrecv" or "sendonly" direction:
+5.3.1/84 reader
+  Note that if media "m=" sections are bundled into a data "m=" section,
+5.3.2/1 reader
+  When createAnswer is called a second (or later) time or is called after a
+5.3.2/4 head
+  If any session description was previously supplied to
+5.3.3/1 reader
+  The createAnswer method takes as a parameter an RTCAnswerOptions object.
+5.3.3/2 reader
+  The set of parameters for RTCAnswerOptions is different than those
+5.3.3/3 reader
+  The following option is supported in RTCAnswerOptions.
+5.3.3.1/2 reader
+  This is done on a per-codec basis (e.g., if the offerer somehow offered
+5.3.3.1/3 reader
+  The impact of this rule is that an answerer will not try to use silence
+5.4/1 out it asks something of authors, and nothing of who reads what they make
+  The SDP returned from createOffer or createAnswer MUST NOT be changed
+5.4/2 out it asks something of authors, and nothing of who reads what they make
+  If precise control over the SDP is needed, the aforementioned
+5.4/3 out it asks something of authors, and nothing of who reads what they make
+  After calling setLocalDescription with an offer or answer, the
+5.4/4 out it asks something of authors, and nothing of who reads what they make
+  Likewise, an application that has received an offer or answer from a peer
+5.4/5 reader
+  As always, the application is solely responsible for what it sends to the
+5.4/6 reader
+  It is an error to assume that all SDP is well formed; however, one should
+5.5/3 head
+  * Otherwise, the type of the SessionDescription is checked against the
+5.6/3 head
+  * Otherwise, the type of the SessionDescription is checked against the
+5.7/2 reader
+  This means that both offers and provisional answers can be rolled back.
+5.7/5 reader
+  Note that this implies that once the answerer has performed
+5.7/13 reader
+  This is so that an application may call addTrack, then call
+5.8/1 reader
+  The SDP contained in the session description object consists of a
+5.8/2 reader
+  The SDP is read, line by line, and converted to a data structure that
+5.8/3 reader
+  However, SDP allows many types of lines, not all of which are relevant to
+5.8/6 reader
+  This ensures that implementations do not accidentally misinterpret
+5.8.1/6 reader
+  Note that JSEP implementations should never encounter this condition
+5.8.1/8 head
+  The remaining non-attribute lines are processed as follows:
+5.8.3/2 head
+  Specifically, the following checks are performed:
+5.8.3/15 head
+  If this session description is of type "pranswer" or "answer", the
+5.9/1 reader
+  The following steps are performed at the media engine level to apply a
+5.9/8 head
+  * If the "m=" section <proto> value indicates use of RTP:
+5.9/10 reader
+  Note that this situation will only occur when applying an offer.
+5.10/1 reader
+  The following steps are performed to apply a remote description.
+5.10/7 reader
+  Within this overall limit, the implementation can dynamically decide how
+5.10/11 head
+  * If the ICE ufrag or password changed from the previous remote
+5.10/20 head
+  * If the "m=" section <proto> value indicates use of RTP:
+5.10/40 head
+  If a "TIAS" value is not present but an "AS" value is specified, generate
+5.10/44 reader
+  Note that "TIAS" is preferred over "AS" because it provides more accurate
+5.10/47 head
+  - If the "m=" section is of type "audio":
+5.11/8 reader
+  Note that although JSEP requires that answerers change the tls-id value
+5.11/11 head
+  * If the "m=" section <proto> value indicates use of RTP:
+5.11/29 reader
+  Note that unlike RTX or FEC media formats, the "red" format is
+5.11/34 head
+  * If the "m=" section <proto> value indicates use of SCTP:
+8/1 reader
+  The IETF has published separate documents [RFC8827] [RFC8826] describing
+8/2 reader
+  The remainder of this section describes security considerations for this
+8/3 reader
+  While formally the JSEP interface is an API, it is better to think of it
+8/4 reader
+  Thus, the threat model of [RFC3552] applies.
+8/5 reader
+  In particular, JavaScript can call the API in any order and with any
+8/6 reader
+  This is particularly relevant when one considers the SDP that is passed
+8/7 reader
+  While correct API usage requires that the application pass in SDP that
+8/9 reader
+  Conversely, the application programmer needs to be aware that the
+8/10 reader
+  One case that bears particular mention is that editing ICE candidates out
+8/11 reader
+  Thus, for instance, it is not possible to prevent the remote peer from
+A/1 head
+  For the syntax validation performed in Section 5.8, the following list of
+A/2 reader
+  +=========================+===============================+ | Attribute |
+A/3 head
+  Table 1: SDP ABNF References

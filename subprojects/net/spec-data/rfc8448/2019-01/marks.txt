@@ -1,0 +1,428 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  TLS 1.3 [TLS13] defines a new key schedule and a number of new
+1/2 reader
+  This document includes sample handshakes that show all intermediate
+1/3 reader
+  This allows an implementation to be verified incrementally, examining
+1/4 reader
+  A private key is included with the traces so that implementations can be
+1/5 reader
+  Note: Invocations of HMAC-based Extract-and-Expand Key Derivation
+2/1 reader
+  Ephemeral private keys are shown as they are generated in the traces.
+2/2 head
+  The server in most examples uses an RSA certificate with a private key
+3/1 reader
+  In this example, the simplest possible handshake is completed.
+3/2 reader
+  The server is authenticated, but the client remains anonymous.
+3/3 reader
+  After connecting, a few application data octets are exchanged.
+3/4 reader
+  The server sends a session ticket that permits the use of 0-RTT data in
+3/5 head
+  {client} create an ephemeral x25519 key pair:
+3/8 head
+  {client} construct a ClientHello handshake message:
+3/10 head
+  {client} send handshake record:
+3/13 head
+  {server} extract secret "early":
+3/17 head
+  {server} create an ephemeral x25519 key pair:
+3/20 head
+  {server} construct a ServerHello handshake message:
+3/22 head
+  {server} derive secret for handshake "tls13 derived":
+3/27 head
+  {server} extract secret "handshake":
+3/31 head
+  {server} derive secret "tls13 c hs traffic":
+3/36 head
+  {server} derive secret "tls13 s hs traffic":
+3/41 head
+  {server} derive secret for master "tls13 derived":
+3/46 head
+  {server} extract secret "master":
+3/50 head
+  {server} send handshake record:
+3/53 head
+  {server} derive write traffic keys for handshake data:
+3/59 head
+  {server} construct an EncryptedExtensions handshake message:
+3/61 head
+  {server} construct a Certificate handshake message:
+3/63 head
+  {server} construct a CertificateVerify handshake message:
+3/65 head
+  {server} calculate finished "tls13 finished":
+3/71 head
+  {server} construct a Finished handshake message:
+3/73 head
+  {server} send handshake record:
+3/76 head
+  {server} derive secret "tls13 c ap traffic":
+3/81 head
+  {server} derive secret "tls13 s ap traffic":
+3/86 head
+  {server} derive secret "tls13 exp master":
+3/91 head
+  {server} derive write traffic keys for application data:
+3/97 head
+  {server} derive read traffic keys for handshake data:
+3/103 head
+  {client} extract secret "early" (same as server early secret) {client}
+3/120 head
+  {client} calculate finished "tls13 finished":
+3/126 head
+  {client} construct a Finished handshake message:
+3/128 head
+  {client} send handshake record:
+3/131 head
+  {client} derive write traffic keys for application data:
+3/137 head
+  {client} derive secret "tls13 res master":
+3/145 head
+  {server} generate resumption secret "tls13 resumption":
+3/150 head
+  {server} construct a NewSessionTicket handshake message:
+3/152 head
+  {server} send handshake record:
+3/156 head
+  {client} send application_data record:
+3/159 head
+  {server} send application_data record:
+3/162 head
+  {client} send alert record:
+3/164 head
+  {server} send alert record:
+4/1 reader
+  This handshake resumes from the handshake in Section 3.
+4/2 reader
+  Since the server provided a session ticket that permitted 0-RTT, and the
+4/3 reader
+  Note: The PSK binder uses the same construction as Finished and so is
+4/4 head
+  {client} create an ephemeral x25519 key pair:
+4/7 head
+  {client} extract secret "early":
+4/11 head
+  {client} construct a ClientHello handshake message:
+4/13 head
+  {client} calculate PSK binder:
+4/21 head
+  {client} send handshake record:
+4/24 head
+  {client} derive secret "tls13 c e traffic":
+4/29 head
+  {client} derive secret "tls13 e exp master":
+4/34 head
+  {client} derive write traffic keys for early application data:
+4/40 head
+  {client} send application_data record:
+4/44 head
+  {server} calculate PSK binder (same as client):
+4/45 head
+  {server} create an ephemeral x25519 key pair:
+4/50 head
+  {server} construct a ServerHello handshake message:
+4/52 head
+  {server} derive secret for handshake "tls13 derived":
+4/57 head
+  {server} extract secret "handshake":
+4/61 head
+  {server} derive secret "tls13 c hs traffic":
+4/66 head
+  {server} derive secret "tls13 s hs traffic":
+4/71 head
+  {server} derive secret for master "tls13 derived":
+4/76 head
+  {server} extract secret "master":
+4/80 head
+  {server} send handshake record:
+4/83 head
+  {server} derive write traffic keys for handshake data:
+4/89 head
+  {server} construct an EncryptedExtensions handshake message:
+4/91 head
+  {server} calculate finished "tls13 finished":
+4/97 head
+  {server} construct a Finished handshake message:
+4/99 head
+  {server} send handshake record:
+4/102 head
+  {server} derive secret "tls13 c ap traffic":
+4/107 head
+  {server} derive secret "tls13 s ap traffic":
+4/112 head
+  {server} derive secret "tls13 exp master":
+4/117 head
+  {server} derive write traffic keys for application data:
+4/124 head
+  {client} derive secret for handshake "tls13 derived":
+4/139 head
+  {client} construct an EndOfEarlyData handshake message:
+4/141 head
+  {client} send handshake record:
+4/144 head
+  {client} derive write traffic keys for handshake data:
+4/151 head
+  {client} calculate finished "tls13 finished":
+4/157 head
+  {client} construct a Finished handshake message:
+4/159 head
+  {client} send handshake record:
+4/162 head
+  {client} derive write traffic keys for application data:
+4/168 head
+  {client} derive secret "tls13 res master":
+4/177 head
+  {client} send application_data record:
+4/180 head
+  {server} send application_data record:
+4/183 head
+  {client} send alert record:
+4/186 head
+  {server} send alert record:
+5/1 reader
+  In this example, the client initiates a handshake with an X25519
+5/2 reader
+  The server, however, prefers P-256 [FIPS.186-4.2013] and sends a
+5/3 reader
+  Note: The HelloRetryRequest uses the same handshake message type as a
+5/4 head
+  {client} create an ephemeral x25519 key pair:
+5/7 head
+  {client} construct a ClientHello handshake message:
+5/9 head
+  {client} send handshake record:
+5/12 head
+  {server} construct a ServerHello handshake message:
+5/14 head
+  {server} send handshake record:
+5/17 head
+  {client} create an ephemeral P-256 key pair:
+5/20 head
+  {client} construct a ClientHello handshake message:
+5/22 head
+  {client} send handshake record:
+5/25 head
+  {server} extract secret "early":
+5/29 head
+  {server} create an ephemeral P-256 key pair:
+5/32 head
+  {server} construct a ServerHello handshake message:
+5/34 head
+  {server} derive secret for handshake "tls13 derived":
+5/39 head
+  {server} extract secret "handshake":
+5/43 head
+  {server} derive secret "tls13 c hs traffic":
+5/48 head
+  {server} derive secret "tls13 s hs traffic":
+5/53 head
+  {server} derive secret for master "tls13 derived":
+5/58 head
+  {server} extract secret "master":
+5/62 head
+  {server} send handshake record:
+5/65 head
+  {server} derive write traffic keys for handshake data:
+5/71 head
+  {server} construct an EncryptedExtensions handshake message:
+5/73 head
+  {server} construct a Certificate handshake message:
+5/75 head
+  {server} construct a CertificateVerify handshake message:
+5/77 head
+  {server} calculate finished "tls13 finished":
+5/83 head
+  {server} construct a Finished handshake message:
+5/85 head
+  {server} send handshake record:
+5/88 head
+  {server} derive secret "tls13 c ap traffic":
+5/93 head
+  {server} derive secret "tls13 s ap traffic":
+5/98 head
+  {server} derive secret "tls13 exp master":
+5/103 head
+  {server} derive write traffic keys for application data:
+5/108 head
+  {server} derive read traffic keys for handshake data:
+5/115 head
+  {client} derive secret for handshake "tls13 derived":
+5/131 head
+  {client} calculate finished "tls13 finished":
+5/137 head
+  {client} construct a Finished handshake message:
+5/139 head
+  {client} send handshake record:
+5/142 head
+  {client} derive write traffic keys for application data:
+5/148 head
+  {client} derive secret "tls13 res master":
+5/156 head
+  {client} send alert record:
+5/159 head
+  {server} send alert record:
+6/1 reader
+  In this example, the server requests client authentication.
+6/2 reader
+  The client uses a certificate with an RSA key, the server uses an
+6/3 reader
+  Note that private keys for the certificates used in this example are not
+6/4 head
+  {client} create an ephemeral x25519 key pair:
+6/7 head
+  {client} construct a ClientHello handshake message:
+6/9 head
+  {client} send handshake record:
+6/12 head
+  {server} extract secret "early":
+6/16 head
+  {server} create an ephemeral x25519 key pair:
+6/19 head
+  {server} construct a ServerHello handshake message:
+6/21 head
+  {server} derive secret for handshake "tls13 derived":
+6/26 head
+  {server} extract secret "handshake":
+6/30 head
+  {server} derive secret "tls13 c hs traffic":
+6/35 head
+  {server} derive secret "tls13 s hs traffic":
+6/40 head
+  {server} derive secret for master "tls13 derived":
+6/45 head
+  {server} extract secret "master":
+6/49 head
+  {server} send handshake record:
+6/52 head
+  {server} derive write traffic keys for handshake data:
+6/58 head
+  {server} construct an EncryptedExtensions handshake message:
+6/60 head
+  {server} construct a CertificateRequest handshake message:
+6/62 head
+  {server} construct a Certificate handshake message:
+6/64 head
+  {server} construct a CertificateVerify handshake message:
+6/66 head
+  {server} calculate finished "tls13 finished":
+6/72 head
+  {server} construct a Finished handshake message:
+6/74 head
+  {server} send handshake record:
+6/77 head
+  {server} derive secret "tls13 c ap traffic":
+6/82 head
+  {server} derive secret "tls13 s ap traffic":
+6/87 head
+  {server} derive secret "tls13 exp master":
+6/92 head
+  {server} derive write traffic keys for application data:
+6/98 head
+  {server} derive read traffic keys for handshake data:
+6/104 head
+  {client} extract secret "early" (same as server early secret) {client}
+6/121 head
+  {client} construct a Certificate handshake message:
+6/123 head
+  {client} construct a CertificateVerify handshake message:
+6/125 head
+  {client} calculate finished "tls13 finished":
+6/131 head
+  {client} construct a Finished handshake message:
+6/133 head
+  {client} send handshake record:
+6/136 head
+  {client} derive write traffic keys for application data:
+6/142 head
+  {client} derive secret "tls13 res master":
+6/150 head
+  {client} send alert record:
+6/153 head
+  {server} send alert record:
+7/1 reader
+  This example shows use of the handshake with the client requesting that
+7/2 head
+  {client} create an ephemeral x25519 key pair:
+7/5 head
+  {client} construct a ClientHello handshake message:
+7/7 head
+  {client} send handshake record:
+7/10 head
+  {server} extract secret "early":
+7/14 head
+  {server} create an ephemeral x25519 key pair:
+7/17 head
+  {server} construct a ServerHello handshake message:
+7/19 head
+  {server} send handshake record:
+7/22 head
+  {server} send change_cipher_spec record:
+7/25 head
+  {server} derive secret for handshake "tls13 derived":
+7/30 head
+  {server} extract secret "handshake":
+7/34 head
+  {server} derive secret "tls13 c hs traffic":
+7/39 head
+  {server} derive secret "tls13 s hs traffic":
+7/44 head
+  {server} derive secret for master "tls13 derived":
+7/49 head
+  {server} extract secret "master":
+7/53 head
+  {server} derive write traffic keys for handshake data:
+7/59 head
+  {server} construct an EncryptedExtensions handshake message:
+7/61 head
+  {server} construct a Certificate handshake message:
+7/63 head
+  {server} construct a CertificateVerify handshake message:
+7/65 head
+  {server} calculate finished "tls13 finished":
+7/71 head
+  {server} construct a Finished handshake message:
+7/73 head
+  {server} send handshake record:
+7/76 head
+  {server} derive secret "tls13 c ap traffic":
+7/81 head
+  {server} derive secret "tls13 s ap traffic":
+7/86 head
+  {server} derive secret "tls13 exp master":
+7/91 head
+  {server} derive write traffic keys for application data:
+7/97 head
+  {server} derive read traffic keys for handshake data:
+7/104 head
+  {client} derive secret for handshake "tls13 derived":
+7/118 head
+  {client} derive secret "tls13 exp master" (same as server) {client} send
+7/123 head
+  {client} calculate finished "tls13 finished":
+7/129 head
+  {client} construct a Finished handshake message:
+7/131 head
+  {client} send handshake record:
+7/134 head
+  {client} derive write traffic keys for application data:
+7/140 head
+  {client} derive secret "tls13 res master":
+7/148 head
+  {client} send alert record:
+7/151 head
+  {server} send alert record:
+8/1 reader
+  It probably isn't a good idea to use the private key included in this
+8/2 reader
+  In addition to the fact that it is too small to provide any meaningful
+9/1 reader
+  This document has no IANA actions.
+erratum_5645 reader
+erratum_5720 reader

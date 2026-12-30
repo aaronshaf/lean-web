@@ -1,0 +1,238 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 head
+  In this specification, a link is a typed connection between two resources
+2/2 reader
+  o a link context,
+2/3 reader
+  o a link relation type (Section 2.1),
+2/4 reader
+  o a link target, and
+2/5 reader
+  o optionally, target attributes (Section 2.2).
+2/6 reader
+  A link can be viewed as a statement of the form "link context has a link
+2/7 reader
+  For example, "https://www.example.com/" has a "canonical" resource at
+2/9 reader
+  However, in the common case, the link context will also be a URI
+2/10 reader
+  Likewise, the link target will sometimes be converted to a URI (see
+2/11 reader
+  This specification does not place restrictions on the cardinality of
+2/12 reader
+  Likewise, the relative ordering of links in any particular serialisation,
+2/13 reader
+  Links are conveyed in link serialisations; they are the "bytes on the
+2/14 reader
+  For example, Atom [RFC4287] and HTML [W3C.REC-html5-20141028] both
+2/15 reader
+  This specification does not define a general syntax for links across
+2/16 reader
+  Finally, links are used by link applications.
+2/17 reader
+  Generally, an application will define the link relation type(s) it uses,
+2/18 reader
+  For example, the application "Web browsing" looks for the "stylesheet"
+2.1/1 reader
+  In the simplest case, a link relation type identifies the semantics of a
+2.1/2 reader
+  For example, a link with the relation type "copyright" indicates that the
+2.1/3 reader
+  Link relation types can also be used to indicate that the target resource
+2.1/4 reader
+  Relation types are not to be confused with media types [RFC2046]; they do
+2.1/5 reader
+  Rather, they only describe how the current context is related to another
+2.1/6 out it asks something of authors, and nothing of who reads what they make
+  Relation types SHOULD NOT infer any additional semantics based upon the
+2.1/7 reader
+  An exception to this is the combination of the "alternate" and
+2.1/8 reader
+  There are two kinds of relation types: registered and extension.
+2.1.1/1 reader
+  Well-defined relation types can be registered as tokens for convenience
+2.1.1/3 out it asks something of authors, and nothing of who reads what they make
+  They SHOULD be appropriate to the specificity of the relation type; that
+2.1.1/4 out it asks something of authors, and nothing of who reads what they make
+  Registered relation types MUST NOT constrain the media type of the link
+2.1.1/5 reader
+  However, they can specify the behaviours and properties of the target
+2.1.1/6 reader
+  Historically, registered relation types have been identified with a URI
+2.1.1/7 out it asks something of authors, and nothing of who reads what they make
+  This practice is NOT RECOMMENDED, because the resulting strings will not
+2.1.1/8 out it asks something of authors, and nothing of who reads what they make
+  Applications that do use such URIs internally MUST NOT use them in link
+2.1.1.1/1 reader
+  The "Link Relations" registry is located at
+2.1.1.1/2 reader
+  Registration requests can be made by following the instructions located
+2.1.1.1/3 head
+  Registration requests consist of at least the following information:
+2.1.1.1/4 reader
+  o *Relation Name*: The name of the relation type
+2.1.1.1/5 reader
+  o *Description*: A short English description of the type's semantics.
+2.1.1.1/6 out it says how standards are to be written
+  It SHOULD be stated in terms of the relationship between the link context
+2.1.1.1/7 reader
+  o *Reference*: Reference to the document that specifies the link relation
+2.1.1.1/8 reader
+  An indication of the relevant section(s) can also be included but is not
+2.1.1.1/9 reader
+  The expert(s) can define additional fields to be collected in the
+2.1.1.1/10 reader
+  General requirements for registered relation types are described in
+2.1.1.1/11 out it says how standards are to be written
+  Registrations MUST reference a freely available, stable specification.
+2.1.1.1/12 reader
+  Note that relation types can be registered by third parties (including
+2.1.1.1/13 reader
+  Such registrations still are subject to the requirements defined,
+2.1.1.2/1 reader
+  Relation types are registered using the Specification Required policy
+2.1.1.2/2 reader
+  The goal of the registry is to reflect common use of links on the
+2.1.1.2/3 reader
+  Therefore, the expert(s) should be strongly biased towards approving
+2.1.1.2/4 reader
+  As stated in Section 2.1.1, the expert(s) can withhold registration of
+2.1.1.2/5 reader
+  The expert(s) will clearly identify any issues that cause a registration
+2.1.1.2/6 reader
+  Advice about the semantics of a proposed link relation type can be given,
+2.1.1.2/7 reader
+  When a request is approved, the expert(s) will inform IANA, and the
+2.1.1.2/8 reader
+  The IESG is the final arbiter of any objection.
+2.1.2/1 reader
+  Applications that don't wish to register a relation type can use an
+2.1.2/3 out it asks something of authors, and nothing of who reads what they make
+  The URI used for an extension relation type SHOULD be under the control
+2.1.2/5 out it asks something of authors, and nothing of who reads what they make
+  Because of this, all-lowercase URIs SHOULD be used for extension
+2.1.2/6 reader
+  Note that while extension relation types are required to be URIs, a
+2.2/1 reader
+  Target attributes are a list of key/value pairs that describe the link or
+2.2/2 reader
+  They can be defined both by individual link relation types and by link
+2.2/3 reader
+  This specification does not attempt to coordinate the name of target
+2.2/4 out it says how standards are to be written
+  Those creating and maintaining serialisations SHOULD coordinate their
+2.2/5 out it says how standards are to be written
+  The names of target attributes SHOULD conform to the token rule, but
+2.2/6 out it says how standards are to be written
+  Target attribute definitions SHOULD specify:
+2.2/7 reader
+  o The serialisation of their values into Unicode or a subset thereof, to
+2.2/8 reader
+  o The semantics and error handling of multiple occurrences of the target
+2.2/9 reader
+  This specification does define target attributes for use in the Link HTTP
+3/1 reader
+  The Link header field provides a means for serialising one or more links
+3/2 head
+  The ABNF for the field value is:
+3/5 head
+  In other words, the following parameters are equivalent:
+3/7 reader
+  Previous definitions of the Link header did not equate the token and
+3/8 reader
+  Senders wishing to maximize interoperability will send them in those
+3/10 reader
+  This specification establishes the link-params "rel", "anchor", and "rev"
+3.2/5 head
+  The ABNF for the "anchor" parameter's value is:
+3.2/7 reader
+  Link application can choose to ignore links with an anchor parameter.
+3.2/8 reader
+  For example, the application in use might not allow the link context to
+3.2/10 reader
+  Note that depending on HTTP status code and response headers, the link
+3.2/11 reader
+  For example, this is the case on a 404 response to a GET request.
+3.3/5 reader
+  The "rev" parameter has been used in the past to indicate that the
+3.3/6 reader
+  That is, a link from A to B with REL="X" expresses the same relationship
+3.3/7 head
+  The ABNF for the rel and rev parameters' values is:
+3.3/9 reader
+  where:
+3.3/11 out it asks something of authors, and nothing of who reads what they make
+  Note that extension relation types are REQUIRED to be absolute URIs in
+3.4/1 reader
+  The Link header field defines several target attributes specific to this
+3.4.1/1 reader
+  The "hreflang", "media", "title", "title*", and "type" link-params can be
+3.4.1/3 reader
+  Note that this is only a hint; for example, it does not override the
+3.4.1/5 head
+  The ABNF for the hreflang parameter's value is:
+3.4.1/7 reader
+  The "media" attribute, when present, is used to indicate intended
+3.4.1/8 out it asks something of authors, and nothing of who reads what they make
+  Its value MUST be quoted if it contains a semicolon (";") or comma (",").
+3.4.1/10 head
+  The ABNF for the media parameter's value is:
+3.4.1/19 reader
+  Note that this is only a hint; for example, it does not override the
+3.4.1/21 head
+  The ABNF for the type parameter's value is:
+3.4.2/2 out it says how standards are to be written
+  Such target attributes MAY be defined to use the encoding in [RFC8187]
+5/1 reader
+  The content of the Link header field is not secure, private, or
+5/2 reader
+  Use of Transport Layer Security (TLS) with HTTP [RFC2818] is currently
+5/3 reader
+  Link applications ought to consider the attack vectors opened by
+5/4 reader
+  For example, Link header fields that use the "anchor" parameter to
+5/5 reader
+  Applications can mitigate this risk by specifying that such links should
+5/6 reader
+  Dereferencing links has a number of risks, depending on the application
+5/7 reader
+  For example, the Referer header [RFC7231] can expose information about
+5/8 reader
+  Likewise, cookies [RFC6265] are another mechanism that, if used, can
+5/9 reader
+  Applications can mitigate these risks by carefully specifying how such
+5/10 reader
+  The Link header field makes extensive use of IRIs and URIs.
+5/11 reader
+  See [RFC3987], Section 8 for security considerations relating to IRIs.
+5/12 reader
+  See [RFC3986], Section 7 for security considerations relating to URIs.
+5/13 reader
+  See [RFC7230], Section 9 for security considerations relating to HTTP
+6/1 reader
+  Link targets may need to be converted to URIs in order to express them in
+6/2 reader
+  This includes the Link HTTP header field.
+6/3 reader
+  Similarly, the anchor parameter of the Link header field does not support
+6/4 reader
+  Relation types are defined as URIs, not IRIs, to aid in their comparison.
+6/5 reader
+  It is not expected that they will be displayed to end users.
+6/6 reader
+  Note that registered Relation Names are required to be lowercase ASCII
+B/1 reader
+  This appendix outlines a set of non-normative algorithms: for parsing the
+B/2 reader
+  These algorithms are more permissive than the ABNF defining the syntax
+B/3 reader
+  As such they are advisory only, and in cases where there is disagreement,
+B.1/1 reader
+  This algorithm can be used to parse the Link header fields that a HTTP
+B.2/1 reader
+  This algorithm parses zero or more comma-separated link-values from a
+B.3/1 reader
+  This algorithm parses the parameters from a header field value.
+B.4/1 reader
+  This algorithm parses a quoted string, as per [RFC7230], Section 3.2.6.

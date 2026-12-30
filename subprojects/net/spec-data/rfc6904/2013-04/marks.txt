@@ -1,0 +1,94 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/3 reader
+  If multiple different header extension elements are being encrypted, they
+3/7 head
+  These keys are derived as follows:
+3/12 reader
+  (Note that since RTP headers, including header extensions, are
+3/14 reader
+  The details of how this header extension keystream is generated depend on
+3/15 reader
+  For encryption transforms that have been standardized as of the date of
+3/17 reader
+  (For an example of this procedure, see Section 3.1.)
+3/23 reader
+  Based on the non-encrypted portions of the headers and the signaled list
+3/29 reader
+  This header extension encryption process could, equivalently, be computed
+3/31 reader
+  where Encrypt is the encryption function, MASK is the encryption mask,
+3/32 reader
+  This formulation of the encryption process might be preferred by
+3.2/1 head
+  Transforms
+3.2/4 reader
+  (Because the Authenticated Encryption with Associated Data (AEAD)
+3.3/1 head
+  Transforms
+3.3/2 out it says how standards are to be written
+  When new SRTP encryption transforms are defined, this document updates
+3.3/3 out it says how standards are to be written
+  It is RECOMMENDED that new transformations follow the same mechanisms as
+4/2 head
+  Figure 3 gives a formal Augmented Backus-Naur Form (ABNF) [RFC5234]
+4/6 head
+  Figure 3: Syntax of the "encrypt" extmap
+4/7 reader
+  Thus, for example, to signal an SRTP session using encrypted SMPTE
+4/8 reader
+  m=audio 49170 RTP/SAVP 0 a=crypto:1 AES_CM_128_HMAC_SHA1_32 \
+4/9 reader
+  Figure 4: Sample SDP Document Offering Encrypted Headers
+4/10 reader
+  This example uses SDP security descriptions [RFC4568] for SRTP keying,
+4/11 reader
+  Any SRTP keying mechanism to establish session keys will work.
+4/12 reader
+  The extmap SDP attribute is defined in [RFC5285] as being either a
+4.1/1 reader
+  Following the procedures in [RFC5285], an SDP endpoint that does not
+4.1/6 out it says what others may consider
+  Note that, as always, users of best-effort encryption MUST be cautious of
+4.1/7 reader
+  Appropriate countermeasures depend on the signaling protocol in use, but
+5/1 reader
+  The security properties of header extension elements protected by the
+5/2 reader
+  The mechanism defined in this document does not provide confidentiality
+5/3 reader
+  This appears to be in the spirit of SRTP itself, which does not encrypt
+5/4 reader
+  If this is a concern, an alternate mechanism would be needed to provide
+5/5 reader
+  For the two-byte-header form of header extension elements (0x100N, where
+5/6 reader
+  It also does not provide any protection for the appbits (field 256, the
+5/7 reader
+  Neither of these features is present in the one-byte-header form of
+5/8 reader
+  This mechanism cannot protect RTP header extensions that do not use the
+5/9 out it says how standards are to be written
+  This document does not specify the circumstances in which extension
+5/10 out it says how standards are to be written
+  Documents defining specific header extension elements should provide
+5/11 reader
+  If a middlebox does not have access to the SRTP authentication keys, it
+5/12 out what an intermediary does is outside of the browser
+  Therefore, such middleboxes MUST treat such headers as untrusted and
+5/13 reader
+  (This does not mean that middleboxes cannot view and interpret such
+5/14 reader
+  There is no mechanism defined to protect header extensions with different
+5/15 reader
+  In particular, it is not possible to provide confidentiality for a header
+5/16 reader
+  The dangers of using weak or NULL authentication with SRTP, described in
+5/17 reader
+  In particular, since some header extension elements will have some easily
+5/18 reader
+  The technique defined in this document can be applied only to encryption
+5/19 reader
+  It will not work with ECB, CBC, or any other encryption method that does

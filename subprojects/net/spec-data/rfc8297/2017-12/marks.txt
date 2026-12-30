@@ -1,0 +1,60 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  The 103 (Early Hints) informational status code indicates to the client
+2/2 reader
+  Typically, a server will include the header fields sent in a 103 (Early
+2/3 reader
+  However, there might be cases when this is not desirable, such as when
+2/4 reader
+  A client can speculatively evaluate the header fields included in a 103
+2/5 reader
+  For example, a client might recognize a Link header field value
+2/9 out what a server does is a choice
+  A server MAY use a 103 (Early Hints) response to indicate only some of
+2/11 reader
+  The following example illustrates a typical message exchange that
+2/12 reader
+  Client request:
+2/13 reader
+  GET / HTTP/1.1 Host: example.com
+2/14 reader
+  Server response:
+2/15 reader
+  HTTP/1.1 103 Early Hints Link: </style.css>; rel=preload; as=style Link:
+2/17 reader
+  <!doctype html> [... rest of the response body is omitted from the
+2/18 reader
+  As is the case with any informational response, a server might emit more
+2/19 reader
+  This can happen, for example, when a caching intermediary generates a 103
+2/20 out what a server does is a choice
+  A server MAY emit multiple 103 (Early Hints) responses with additional
+2/21 reader
+  It does not need to repeat the fields that were already emitted, though
+2/23 reader
+  The following example illustrates a series of responses that a server
+2/24 reader
+  In the example, the server uses two 103 (Early Hints) responses to notify
+2/25 reader
+  Two of the three expected header fields are found in the final response.
+2/26 reader
+  The other header field is replaced by another Link header field that
+2/27 reader
+  HTTP/1.1 103 Early Hints Link: </main.css>; rel=preload; as=style
+2/28 reader
+  HTTP/1.1 103 Early Hints Link: </style.css>; rel=preload; as=style Link:
+2/29 reader
+  HTTP/1.1 200 OK Date: Fri, 26 May 2017 10:02:11 GMT Content-Length: 1234
+2/30 reader
+  <!doctype html> [... rest of the response body is omitted from the
+3/1 reader
+  Some clients might have issues handling a 103 (Early Hints) response,
+3/2 reader
+  In particular, an HTTP/1.1 client that mishandles an informational
+3/3 reader
+  Such behavior might constitute a cross-origin information disclosure
+3/4 out what a server does is a choice
+  Therefore, a server might refrain from sending 103 (Early Hints)
+3/5 reader
+  HTTP/2 clients are less likely to suffer from incorrect framing since

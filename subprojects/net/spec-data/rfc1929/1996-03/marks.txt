@@ -1,0 +1,14 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/2 head
+  This begins with the client producing a Username/Password request:
+2/6 reader
+  The UNAME field contains the username as known to the source operating
+2/8 reader
+  The PASSWD field contains the password association with the given UNAME.
+2/9 head
+  The server verifies the supplied UNAME and PASSWD, and sends the
+3/1 reader
+  This document describes a subnegotiation that provides authentication
+3/2 reader
+  Since the request carries the password in cleartext, this subnegotiation

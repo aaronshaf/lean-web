@@ -1,0 +1,110 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+3/1 reader
+  [RFC9954] defines "traditional" algorithms as those that are already
+3/2 reader
+  In this document, ECDHE using Curve25519, P-256, or P-384 is considered
+3/3 reader
+  [RFC9954] also defines a "hybrid" key exchange as the simultaneous use of
+3/4 reader
+  This document uses the term "hybrid" with the same meaning.
+3/5 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+4.1/1 Net.Tls13.offer
+  When the X25519MLKEM768 group is negotiated, the client's key_exchange
+4.1/2 Net.Tls13.Part.size
+  The size of the client share is 1216 bytes (1184 bytes for the ML-KEM
+4.1/3 reader
+  | Note: The group name X25519MLKEM768 does not adhere to the | naming
+4.1/4 reader
+  | Specifically, the order of shares in the concatenation has been |
+4.1/6 Net.Tls13.offer
+  When the SecP256r1MLKEM768 group is negotiated, the client's key_exchange
+4.1/7 Net.Tls13.Part.offer
+  The ECDHE share is the serialized value of the uncompressed ECDHE point
+4.1/8 Net.Tls13.Part.size
+  The size of the client share is 1249 bytes (65 bytes for the secp256r1
+4.1/9 Net.Tls13.offer
+  When the SecP384r1MLKEM1024 group is negotiated, the client's
+4.1/10 Net.Tls13.Part.offer
+  The ECDHE share is the serialized value of the uncompressed ECDHE point
+4.1/11 Net.Tls13.Part.size
+  The size of the client share is 1665 bytes (97 bytes for the secp384r1
+4.2/1 Net.Tls13.agree
+  When the X25519MLKEM768 group is negotiated, the server's key_exchange
+4.2/2 Net.Tls13.Part.size
+  The size of the server share is 1120 bytes (1088 bytes for the ML-KEM
+4.2/3 Net.Tls13.agree
+  When the SecP256r1MLKEM768 group is negotiated, the server's key_exchange
+4.2/4 Net.Tls13.Part.size
+  The size of the server share is 1153 bytes (1088 bytes for the ML-KEM
+4.2/5 Net.Tls13.agree
+  When the SecP384r1MLKEM1024 group is negotiated, the server's
+4.2/6 Net.Tls13.Part.size
+  The size of the server share is 1665 bytes (1568 bytes for the ML-KEM
+4.2/8 Net.Tls13.agree, Net.Tls13.Client.accept
+  For all groups, the client MUST check if the ciphertext length matches
+4.2/9 Net.Tls13.Part.agree
+  If ML-KEM decapsulation fails for any other reason, the connection MUST
+4.2/10 Net.Tls13.pointOf, Net.Tls13.Part.agree
+  For all groups, both client and server MUST process the ECDHE part as
+4.3/1 Net.Tls13.agree
+  For X25519MLKEM768, the shared secret is the concatenation of the ML- KEM
+4.3/2 Net.Test.TlsRules.secrets_of_groups
+  The shared secret is 64 bytes (32 bytes for each part).
+4.3/3 Net.Tls13.agree
+  For SecP256r1MLKEM768, the shared secret is the concatenation of the
+4.3/4 Net.Tls13.Part.agree
+  The ECDHE shared secret is the x-coordinate of the ECDHE shared secret
+4.3/5 Net.Test.TlsRules.secrets_of_groups
+  The size of the shared secret is 64 bytes (32 bytes for each part).
+4.3/6 Net.Tls13.agree
+  For SecP384r1MLKEM1024, the shared secret is the concatenation of the
+4.3/7 Net.Tls13.Part.agree
+  The ECDHE shared secret is the x-coordinate of the ECDHE shared secret
+4.3/8 Net.Test.TlsRules.secrets_of_groups
+  The size of the shared secret is 80 bytes (48 bytes for the ECDHE part
+4.3/9 Net.Tls13.Part.agree
+  For all groups, both client and server MUST calculate the ECDHE part of
+6/1 reader
+  The same security considerations as those described in [RFC9954] apply to
+6/2 reader
+  The security analysis relies crucially on the TLS 1.3 message transcript,
+6/3 reader
+  [NIST-SP-800-227] includes guidelines and requirements for
+6/4 reader
+  Implementers are encouraged to use implementations resistant to
+6/5 reader
+  All groups defined in this document use and generate fixed-length public
+6/6 reader
+  During ML-KEM encapsulation, encapsulation randomness m is drawn from a
+6/7 reader
+  Consequently, any information m carries about the generator's other
+6/8 reader
+  The disclosure of the output(s) of an insecure random number generator
+6/9 reader
+  The encapsulation randomness m in ML-KEM is an additional place where RNG
+6/10 reader
+  Implementers should follow the RBG guidance in [NIST-FIPS-203] and the
+6/11 reader
+  Implementers can choose to implement mechanisms from [RFC8937] for
+6/12 reader
+  In contrast, the ECDH ephemeral scalars taken from the RNG are never
+6/13 reader
+  However, any passive observer with access to a cryptographically relevant
+6/14 Net.Tls13.Chance
+  Regardless, ephemeral scalars should always be generated using a
+6/15 reader
+  If the same insecure RNG is used by both algorithms, then a disclosure of
+7/1 reader
+  Per this document, IANA has registered three new entries in the "TLS
+7/2 reader
+  These identifiers are to be used with the final version of ML-KEM
+7.4/1 reader
+  Experimental code points for pre-standard versions of Kyber768 were added
+7.4/2 reader
+  This document obsoletes these entries.
+7.4/3 reader
+  For both entries, IANA has modified the Recommended field to 'D', added
+7.4/4 reader
+  Obsoleted by RFC 10024."

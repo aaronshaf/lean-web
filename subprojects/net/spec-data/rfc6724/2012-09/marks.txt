@@ -1,0 +1,228 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The IPv6 addressing architecture [RFC4291] allows multiple unicast
+1/2 reader
+  These addresses might have different reachability scopes (link-local,
+1/3 reader
+  These addresses might also be "preferred" or "deprecated" [RFC4862].
+1/4 reader
+  Privacy considerations have introduced the concepts of "public addresses"
+1/5 reader
+  The mobility architecture introduces "home addresses" and "care-of
+1/6 reader
+  In addition, multi-homing situations will result in more addresses per
+1/7 reader
+  For example, a node might have multiple interfaces, some of them tunnels
+1/8 reader
+  The end result is that IPv6 implementations will very often be faced with
+1/9 reader
+  It is desirable to have default algorithms, common across all
+1/10 reader
+  Furthermore, dual- or hybrid-stack implementations, which support both
+1/11 reader
+  In such cases, a simple policy to always prefer IPv6 or always prefer
+1/12 reader
+  As one example, suppose a DNS name resolves to a global IPv6 address and
+1/13 reader
+  If the node has assigned a global IPv6 address and a 169.254/16 auto-
+1/14 reader
+  But if the node has assigned only a link-local IPv6 address and a global
+1/15 reader
+  The destination address selection algorithm solves this with a unified
+1/16 reader
+  The algorithms in this document are specified as a set of rules that
+1/17 reader
+  In the case of source address selection, a node typically has multiple
+1/18 reader
+  In the case of destination address selection, the DNS might return a set
+1/19 reader
+  The destination address ordering rules in Section 6, when applied to the
+1/20 reader
+  This document specifies source address selection and destination address
+1/21 reader
+  The algorithms attempt to choose source and destination addresses of
+1/22 reader
+  Furthermore, this document suggests a preferred method, longest matching
+1/23 reader
+  This document also specifies policy hooks to allow administrative
+1/24 reader
+  For example, using these hooks, an administrator can specify a preferred
+1/25 reader
+  These hooks give an administrator flexibility in dealing with some
+2/1 reader
+  Our context for address selection derives from the most common
+2/2 reader
+  Consequently, we have two separate algorithms for these tasks.
+2/3 reader
+  The algorithms are designed to work well together, and they share a
+2/4 reader
+  In this implementation architecture, applications use APIs such as
+2/5 reader
+  This list might contain both IPv6 and IPv4 addresses (sometimes
+2/6 reader
+  The application then passes a destination address to the network stack
+2/7 reader
+  The application would then typically try the first address in the list,
+2/8 reader
+  In any case, the network layer is never in a situation where it needs to
+2/9 reader
+  The application might also specify a source address with bind(), but
+2/10 reader
+  Therefore, the network layer does often choose a source address from
+2/11 reader
+  As a consequence, we intend that implementations of APIs such as
+2/12 reader
+  Separately, the IPv6 network layer will use the source address selection
+2/13 reader
+  Application of this specification to source address selection in an IPv4
+2/15 reader
+  For many applications, it is appropriate to iterate through the list of
+2/16 reader
+  For other applications, it might be appropriate to try multiple addresses
+2/17 reader
+  Although source and destination address selection is most typically done
+2/18 reader
+  In many cases, this is trivially dealt with by an application using the
+2/19 reader
+  Other cases, however, are handled like an initiator, such as when the
+2/20 reader
+  Finally, a third application scenario is that of a listening application
+2/21 reader
+  This third scenario is out of the scope of this document.
+2/22 reader
+  The algorithms use several criteria in making their decisions.
+2/23 reader
+  The combined effect is to prefer destination/source address pairs for
+2/24 reader
+  For source address selection, temporary addresses [RFC4941] are preferred
+2/25 reader
+  In mobile situations [RFC6275], home addresses are preferred over care-of
+2/26 reader
+  If an address is simultaneously a home address and a care-of address
+2/27 reader
+  This specification optionally allows for the possibility of
+2/29 reader
+  o Policy Table (Section 2.1): a table that specifies precedence values
+2/30 reader
+  o Automatic Row Additions flag (Section 2.1): a flag that specifies
+2/31 reader
+  o Privacy Preference flag (Section 5): a flag that specifies whether
+2.1/6 reader
+  The algorithms prefer to use a source address S with a destination
+2.1/8 reader
+  It is important that implementations provide a way to change the default
+2.1/9 reader
+  Sections 10.3 through 10.7 provide examples of the kind of changes that
+2.1/14 reader
+  That is, rows can be added but never updated automatically.
+2.1/16 reader
+  As will become apparent later, one effect of the default policy table is
+2.2/2 reader
+  For example, CommonPrefixLen(fe80::1, fe80::2) is 64.
+3/1 reader
+  In the rules given in later sections, addresses of different types (e.g.,
+3/2 reader
+  Some of these address types have properties that aren't directly
+3/3 reader
+  For example, IPv6 unicast addresses can be "preferred" or "deprecated"
+3/4 reader
+  To compare such addresses using the ordering rules (e.g., to use
+3.1/3 reader
+  Use of the source address selection algorithm in the presence of
+3.1/6 reader
+  (Note that IPv6 site-local unicast addresses are deprecated [RFC4291].
+3.1/7 reader
+  However, some existing implementations and deployments may still use
+3.1/10 reader
+  This mapping implicitly conflates unicast site boundaries and multicast
+3.2/3 reader
+  For example, to look up the precedence or other attributes of an IPv4
+3.3/1 reader
+  IPv4-compatible addresses [RFC4291], IPv4-mapped [RFC4291], IPv4-
+3.4/3 reader
+  Later standards might supersede this treatment.
+3.5/1 reader
+  Some nodes might support mobility using the concepts of home address and
+3.5/2 reader
+  Conceptually, a home address is an IP address assigned to a mobile node
+3.5/3 reader
+  A care-of address is an IP address associated with a mobile node while
+3.5/4 reader
+  When a mobile node is on its home link, it might have an address that is
+3.5/5 reader
+  For the purposes of this document, it is sufficient to know whether one's
+3.5/6 reader
+  Whether an address ought to be designated a home address or care-of
+6/5 reader
+  We write Source(D) to indicate the selected source address for a
+6/6 reader
+  Source address selection for IPv4 addresses is not specified in this
+6/11 reader
+  See the previous section for a lengthier description of how pair-wise
+6/12 head
+  Rule 1: Avoid unusable destinations.
+6/15 reader
+  Discussion: An implementation might know that a particular destination is
+6/16 reader
+  For example, the destination might be reached through a network interface
+6/17 reader
+  For example, the implementation might retain information from Neighbor
+6/18 reader
+  In any case, the determination of unreachability for the purposes of this
+6/19 head
+  Rule 2: Prefer matching scope.
+6/22 head
+  Rule 3: Avoid deprecated addresses.
+6/25 head
+  Rule 4: Prefer home addresses.
+6/30 head
+  Rule 5: Prefer matching label.
+6/33 head
+  Rule 6: Prefer higher precedence.
+6/36 head
+  Rule 7: Prefer native transport.
+6/39 reader
+  Discussion: The IPv6 Rapid Deployment on IPv4 Infrastructures (6rd)
+6/41 head
+  Rule 8: Prefer smaller scope.
+6/44 head
+  Rule 9: Use longest matching prefix.
+6/51 reader
+  For example, if the implementation somehow knows which destination
+8/1 reader
+  The destination address selection algorithm needs information about
+8/2 reader
+  One possible implementation strategy is for getaddrinfo() to call down to
+8/3 reader
+  This is simple and gives the best results, but it introduces the overhead
+8/4 reader
+  One way to reduce this overhead is to cache the sorted address list in
+8/5 reader
+  Another implementation strategy is to call down to the network layer to
+8/6 reader
+  To reduce overhead in this approach, the source address information can
+8/9 reader
+  For example, an implementation might make a system call to check if any
+8/10 reader
+  Another strategy is to use an invalidation counter that is incremented
+8/11 reader
+  By caching the current invalidation counter value with derived state and
+9/1 reader
+  This document has no direct impact on Internet infrastructure security.
+9/2 reader
+  Note that most source address selection algorithms, including the one
+9/3 reader
+  An unfriendly node can infer correlations among a target node's addresses
+9/4 reader
+  By using different addresses for itself, the unfriendly node can cause
+9/5 reader
+  The source address selection default preference for temporary addresses
+9/6 reader
+  Similarly, most source and destination address selection algorithms,
+9/7 out it asks something of authors, and nothing of who reads what they make
+  Administrators should consider the security impact of the rows they
+9/8 reader
+  In addition, some address selection rules might be administratively
+9/9 out it asks something of authors, and nothing of who reads what they make
+  Care must be taken to make sure that all administrative options are

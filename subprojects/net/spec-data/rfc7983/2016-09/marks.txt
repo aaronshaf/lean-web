@@ -1,0 +1,120 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  The demultiplexing scheme in [RFC5764] states that the receiver can
+3/3 reader
+  The problem with this implicit allocation is that it restricts the
+3/4 reader
+  To preserve the Designated Expert range, this document allocates the
+3/5 reader
+  The IANA Registry for STUN methods has been modified to mark the
+3/6 reader
+  These codepoints can still be allocated, but require IETF Review with a
+3/7 reader
+  In addition, this document also updates the IANA registry such that the
+3/8 head
+  The "STUN Methods" registry has been changed as follows:
+3/9 reader
+  OLD:
+3/10 reader
+  0x000-0x7FF IETF Review 0x800-0xFFF Designated Expert
+3/11 reader
+  NEW:
+3/12 reader
+  0x000-0x07F IETF Review 0x080-0x0FF Designated Expert 0x100-0xFFF
+4/1 reader
+  ZRTP [RFC6189] is a protocol for media path Diffie-Hellman exchange to
+4/2 reader
+  The ZRTP protocol is media path keying because it is multiplexed on the
+4/3 reader
+  In order to prevent future documents from assigning values from the
+5/1 reader
+  The demultiplexing scheme in [RFC5764] dictates that if the value of the
+5/2 reader
+  For DTLS 1.0 [RFC4347] and DTLS 1.2 [RFC6347], that first byte
+5/3 out it says how standards are to be written
+  Considerations must be taken into account when assigning additional
+5/4 reader
+  Note that [RFC5764] describes a narrow use of DTLS that works as long as
+5/5 out it says how standards are to be written
+  Any extension or revision to DTLS that causes it to no longer meet these
+5/6 reader
+  With respect to TLS packet identification, this document explicitly adds
+5/7 head
+  The "TLS ContentType Registry" has been changed as follows:
+5/8 reader
+  OLD:
+5/9 reader
+  0-19 Unassigned 20 change_cipher_spec 21 alert 22 handshake 23
+5/10 reader
+  NEW:
+5/11 reader
+  0-19 Unassigned (Requires coordination; see RFC 7983) 20
+6/1 head
+  When used with Interactive Connectivity Establishment (ICE) [RFC5245], an
+6/3 reader
+  Directly from the source
+6/4 reader
+  2. Through a NAT
+6/6 reader
+  Relayed by a TURN server
+6/7 reader
+  +------+ | TURN |<------------------------+ +------+ | | | |
+6/8 head
+  Figure 1: Packet Reception by an Implementation of RFC 5764
+6/9 reader
+  Even if the ICE algorithm succeeded in selecting a non-relayed path, it
+6/10 reader
+  For instance, when ICE is used with aggressive nomination, the media path
+6/11 reader
+  Also, freeing ICE candidates is optional, so the TURN server can restart
+6/12 reader
+  TURN channels are an optimization where data packets are exchanged with a
+6/13 reader
+  The problem is that the RFC 5764 demultiplexing scheme does not define
+6/14 reader
+  If the TURN server was instructed to send data over a TURN channel, then
+6/15 reader
+  Current implementations violate RFC 5764 for values 64 to 127 (inclusive)
+6/16 reader
+  In order to prevent future documents from assigning values from the
+6/17 reader
+  This modification restricts the TURN channel space to a more limited set
+7/1 reader
+  This document updates the text in Section 5.1.2 of [RFC5764] as follows:
+7/2 head
+  OLD TEXT
+7/3 reader
+  The process for demultiplexing a packet is as follows.
+7/4 reader
+  The receiver looks at the first byte of the packet.
+7/5 reader
+  If the value of this byte is 0 or 1, then the packet is STUN.
+7/6 reader
+  If the value is in between 128 and 191 (inclusive), then the packet is
+7/7 reader
+  If the value is between 20 and 63 (inclusive), the packet is DTLS.
+7/8 reader
+  This process is summarized in Figure 3.
+7/9 reader
+  +----------------+ | 127 < B < 192 -+--> forward to RTP | | packet --> |
+7/10 head
+  Figure 3: The DTLS-SRTP receiver's packet demultiplexing algorithm.
+7/11 reader
+  Here the field B denotes the leading byte of the packet.
+7/12 reader
+  END OLD TEXT NEW TEXT
+7/13 reader
+  The process for demultiplexing a packet is as follows.
+7/21 reader
+  This process is summarized in Figure 3.
+7/23 head
+  Figure 3: The DTLS-SRTP receiver's packet demultiplexing algorithm.
+7/24 reader
+  END NEW TEXT
+8/1 reader
+  This document updates existing IANA registries and adds a new range for
+8/2 reader
+  These modifications do not introduce any specific security considerations

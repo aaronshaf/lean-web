@@ -1,0 +1,272 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2.1/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2.1/2 reader
+  An implementation is not compliant if it fails to satisfy one or more of
+2.1/3 reader
+  An implementation that satisfies all the MUST and all the SHOULD
+3/1 reader
+  An aggregate document is a MIME-encoded message that contains a root
+3/2 reader
+  These other resources may be required to display a multimedia document
+3/3 reader
+  It is important to keep in mind that aggregate documents need to satisfy
+3/4 reader
+  Mail sending agents might send aggregate documents as an encoding of
+3/5 reader
+  Mail sending agents might also send aggregate documents when a user
+3/6 reader
+  Finally mail sending agents might send aggregate documents as automatic
+3/7 reader
+  Also with other protocols such as HTTP or FTP, there may sometimes be a
+3/8 reader
+  Receiving agents also have several differing needs.
+3/9 reader
+  Some receiving agents might be able to receive an aggregate document and
+3/10 reader
+  Others might have to pass this aggregate document to a browsing program,
+3/11 reader
+  Finally several other constraints on the problem arise.
+3/12 reader
+  It is important that it be possible for a document to be signed and for
+4.1/1 reader
+  In order to resolve URI references to resources in other body parts, one
+4.1/3 head
+  The syntax for this header is, using the syntax definition tools from
+4.1/12 reader
+  where URI is restricted to the syntax for URLs as defined in Uniform
+4.2/3 reader
+  Any URI or URL scheme may be used, but use of non-standardized URI or URL
+4.2/4 reader
+  An URI in a Content-Location header need not refer to an resource which
+4.2/5 out it asks something of authors, and nothing of who reads what they make
+  However, URI-s in Content-Location headers (if absolute, or resolvable to
+4.2/6 reader
+  A Content-Location header can thus be used to label a resource which is
+4.2/7 reader
+  For example a Content-Location header may label an object which is only
+4.2/8 reader
+  A Content-Location header can even contain a fictitious URI.
+4.2/9 reader
+  Such an URI need not be globally unique.
+4.2/11 reader
+  All of these constitute different, equally valid body part labels, and
+4.2/12 out it asks something of authors, and nothing of who reads what they make
+  Multiple Content-Location header fields in the same message heading are
+4.2/13 head
+  Example of a multipart/related structure containing body parts with both
+4.2/14 reader
+  Content-Type: multipart/related; boundary="boundary-example";
+4.3/1 reader
+  The URI of an MHTML aggregate is not the same as the URI of its root.
+4.3/2 reader
+  The URI of its root will directly retrieve only the root resource itself,
+4.3/4 reader
+  When an URI referring to an MHTML aggregate is used to retrieve this
+4.3/5 reader
+  For example, retrieving an MHTML aggregate may return an old version,
+4.4.1/1 reader
+  Some documents may contain URIs with characters that are inappropriate
+4.4.1/2 reader
+  These URIs cannot be sent directly in a message header.
+4.4.1/3 out it asks something of authors, and nothing of who reads what they make
+  If such a URI occurs, all spaces and other illegal characters in it must
+4.4.1/4 out it asks something of authors, and nothing of who reads what they make
+  This encoding MUST only be done in the header, not in the HTML text.
+4.4.1/6 out it asks something of authors, and nothing of who reads what they make
+  The charset parameter value "US-ASCII" SHOULD be used if the URI contains
+4.4.1/7 out it asks something of authors, and nothing of who reads what they make
+  If such octets are present, the correct charset parameter value (derived
+4.4.1/8 out it asks something of authors, and nothing of who reads what they make
+  If this cannot be safely established, the value "UNKNOWN-8BIT" [RFC 1428]
+4.4.1/9 reader
+  Note, that for the matching of URIs in text/html body parts to URIs in
+4.4.1/10 reader
+  Warning: Irrelevance of the charset parameter may not be true in the
+4.4.2/1 reader
+  Since MIME header fields have a limited length and long URIs can result
+4.4.2/2 out it asks something of authors, and nothing of who reads what they make
+  Encoding as discussed in clause 4.4.1 MUST be done before such folding.
+4.4.2/3 reader
+  After that, the folding can be done, using the algorithm defined in
+5/4 reader
+  For example, HTML provides the BASE element for this purpose.
+5/11 reader
+  This is also described in other words in section 8.2 below.
+6/1 out it is for whoever writes a file, and a reader takes any
+  If a text/html resource (object) is sent without subsidiary resources, to
+6/2 reader
+  In this case, embedding it in a multipart/related structure is not
+6/3 reader
+  Such a text/html resource may either contain no URIs, or URIs which the
+6/4 reader
+  A text/html resource may also be sent with unresolvable links in special
+6/5 reader
+  Inclusion of URIs referencing resources which the recipient has to
+6/6 reader
+  This is because not all e-mail recipients have full Internet
+6/7 reader
+  This occurs, for example, when an URI refers to a resource within a
+7/1 out it asks something of authors, and nothing of who reads what they make
+  If a message contains one or more MIME body parts containing URIs and
+7/2 reader
+  Even though headers can occur in a message that lacks an associated
+7/3 reader
+  This standard does cover the case where a resource in a nested
+7/4 reader
+  This standard does not cover the case where a resource in a
+7/5 reader
+  Implementers who employ such URIs are warned that receiving agents
+7/8 reader
+  Implementers are warned, however, that some receiving agents treat
+7/9 reader
+  [REL] specifies that a type parameter is mandatory in a "Content- Type:
+7/10 out it asks something of authors, and nothing of who reads what they make
+  Thus, the type parameter value shall be "multipart/alternative", when the
+7/11 out it asks something of authors, and nothing of who reads what they make
+  In addition, if the multipart/related start object is not the first body
+7/13 head
+  This is useful:
+7/14 reader
+  (a) For those recipients who only have email but not full Internet
+7/15 reader
+  (b) For those recipients who for other reasons, such as firewalls or the
+7/16 reader
+  Note, that this means that you can, via e-mail, send text/html objects
+7/17 reader
+  (c) To send a document whose content is preserved even if the resources
+7/18 reader
+  (d) For resources which are not available for protocol based retrieval.
+7/19 reader
+  (e) To speed up access.
+7/20 out it asks something of authors, and nothing of who reads what they make
+  When a sending MUA sends objects which were retrieved from the WWW, it
+7/21 out it asks something of authors, and nothing of who reads what they make
+  It SHOULD not transform these URIs into some other URI form prior to
+7/22 reader
+  This will allow
+7/23 reader
+  the receiving MUA to both verify MICs included with the message, as well
+7/24 reader
+  In certain cases this will not work - for example, if a resource contains
+7/25 reader
+  In such a case, it might be better to rewrite the document before sending
+7/26 reader
+  This problem is discussed in more detail in the informational RFC which
+7/27 out it asks something of authors, and nothing of who reads what they make
+  Within a multipart/related structure, each body part MUST have, if
+8.1/1 reader
+  A body part, such as a text/html body part, may contain URIs that
+8.1/2 reader
+  Often such URI linked resources are meant to be displayed inline to the
+8.1/3 reader
+  New elements and attributes with this property are proposed in the
+8.1/4 reader
+  A sender might also want to send a set of HTML documents which the reader
+8.1/5 reader
+  If a user retrieves and displays a web page formed from a text/html
+8.1/6 reader
+  The format described in this standard can be used to archive and retrieve
+8.1/7 reader
+  In order to send or store complete such messages, there is a need to
+8.2/1 head
+  The resolution of inline, retrieval and other kinds of URIs in text/html
+8.3/3 reader
+  Content-ID: <foo@bar.net> Content-Location: CID: foo@bar.net
+8.3/4 out it asks something of authors, and nothing of who reads what they make
+  Note: Content-IDs MUST be globally unique [MIME1].
+8.3/5 out it asks something of authors, and nothing of who reads what they make
+  It is thus not permitted to make them unique only within a message or
+10/1 head
+  For the encoding of characters in HTML documents and other text documents
+10/2 reader
+  - HTML [HTML2], [HTML-I18N] as an application of SGML [SGML] allows
+10/3 reader
+  - HTML documents, in common with other documents of the MIME Content-Type
+10/4 reader
+  The MIME Content-Type "charset" parameter value indicates the particular
+10/5 reader
+  For the exact meaning and use of the "charset" parameter, please see
+10/6 reader
+  Note that the "charset" parameter refers only to the MIME character
+10/7 reader
+  For example, the string "&aacute;" can be sent in MIME with
+10/8 reader
+  The above mechanisms are well defined and documented, and therefore not
+10/9 out it asks something of authors, and nothing of who reads what they make
+  In sending a message, all the above mentioned mechanisms MAY be used, and
+10/11 head
+  Also note that:
+10/12 reader
+  - Any documents including HTML documents that contain octet values
+10/13 out it asks something of authors, and nothing of who reads what they make
+  - The MIME standard [MIME2] requires that e-mailed documents of
+10/14 reader
+  This is in contrast to [HTTP] where section 3.6.1 allows other
+10/15 reader
+  Note that this might cause problems with integrity checks based on
+10/16 out it asks something of authors, and nothing of who reads what they make
+  If a document has to be converted in such a way that a checksum based
+10/17 reader
+  Other sources of problems are Content-Encoding used in HTTP but not
+10/18 reader
+  A good overview of the differences between HTTP and MIME with regards to
+10/19 reader
+  Some transport mechanisms may specify a default "charset" parameter if
+10/20 out it asks something of authors, and nothing of who reads what they make
+  Because the default differs for different mechanisms, when HTML is
+11.1/1 reader
+  It is possible for a message sender to misrepresent the source of a
+11.1/3 reader
+  URIs, especially File URIs, if used without change in a message, may
+11.1/4 out it asks something of authors, and nothing of who reads what they make
+  Message senders should take care when constructing messages containing
+11.1/5 reader
+  Some resource servers hide passwords and tickets (access tokens to
+11.1/6 reader
+  If such a text/html resource is forwarded in an email message, this
+11.1/7 reader
+  Since HTML documents can either directly contain executable content
+11.1/8 reader
+  It is exceedingly dangerous for a receiving User Agent to execute content
+11.1/9 reader
+  HTML-formatted messages can be used to investigate user behaviour, for
+11.1/10 reader
+  If you send a message with a inline link to an object which is not itself
+11.1/11 reader
+  The HTTP transaction will then reveal who is reading the message.
+11.1/12 reader
+  Example: A person who wants to find out who is behind an anonymous user
+11.2/1 reader
+  There is a well-known problem with the caching of directly retrieved web
+11.2/2 reader
+  A resource retrieved from a cache may differ from that re-retrieved from
+11.2/3 reader
+  This problem, also manifests itself when a copy of a resource is
+11.2/5 out it asks something of authors, and nothing of who reads what they make
+  Therefore, if a sender wishes a recipient to always retrieve an URI
+11.2/7 reader
+  Failure to honor this directive will allow a multipart/related structure
+11.2/8 reader
+  For example, to inject bogus resources (i.e. a misrepresentation of a
+12/1 reader
+  standard in RFC 2110
+12/2 reader
+  The specification has been changed to show that the formats described do
+12/5 reader
+  The Content-Base header, which was present in RFC 2110, has been removed.
+12/7 reader
+  A section 4.4.1 has been added, specifying how to handle the case of
+12/8 reader
+  The handling of relative and absolute URIs for matching between body
+erratum_418 reader
+erratum_419 reader
+erratum_645 reader
+erratum_646 reader
+erratum_647 reader
+erratum_648 reader
+erratum_649 reader
+erratum_650 reader
+erratum_651 reader
+erratum_8603 reader

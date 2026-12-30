@@ -1,0 +1,344 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/2 head
+  Definitions of terms that are used in this document:
+3/1 reader
+  All transmissions in QUIC are sent with a packet-level header, which
+3/2 reader
+  The encryption level indicates the packet number space, as described in
+3/6 reader
+  This design obviates the need for disambiguating between transmissions
+3/7 reader
+  QUIC packets can contain multiple frames of different types.
+3/9 head
+  The types of frames contained in a packet affect recovery and congestion
+5/1 reader
+  At a high level, an endpoint measures the time from when a packet was
+5/2 reader
+  The endpoint uses RTT samples and peer-reported host delays (see Section
+5.1/1 head
+  An endpoint generates an RTT sample on receiving an ACK frame that meets
+5.1/4 head
+  The RTT sample, latest_rtt, is generated as the time elapsed since the
+5.1/7 reader
+  This is because a peer reports acknowledgment delays for only the largest
+5.1/11 reader
+  A peer usually does not send an ACK frame when only non-ack-eliciting
+5.1/12 reader
+  Therefore, an ACK frame that contains acknowledgments for only
+5.1/13 reader
+  Ignoring such ACK frames avoids complications in subsequent smoothed_rtt
+5.1/14 reader
+  A sender might generate multiple RTT samples per RTT when multiple ACK
+5.1/15 reader
+  As suggested in [RFC6298], doing so might result in inadequate history in
+5.1/16 reader
+  Ensuring that RTT estimates retain sufficient history is an open research
+5.2/2 reader
+  In this document, min_rtt is used by loss detection to reject implausibly
+5.2/5 reader
+  Doing so allows the endpoint to set a lower bound for the smoothed_rtt
+5.2/6 reader
+  The RTT for a network path may change over time.
+5.2/7 reader
+  If a path's actual RTT decreases, the min_rtt will adapt immediately on
+5.2/8 reader
+  If the path's actual RTT increases, however, the min_rtt will not adapt
+5.2/10 reader
+  This avoids repeatedly declaring persistent congestion when the RTT
+5.2/11 reader
+  This also allows a connection to reset its estimate of min_rtt and
+5.3/4 reader
+  The peer might report acknowledgment delays that are larger than the
+5.3/6 reader
+  When they occur, these large acknowledgment delays are likely to be
+5.3/8 reader
+  Note that a large acknowledgment delay can result in a substantially
+5.3/10 reader
+  After the handshake is confirmed, any acknowledgment delays reported by
+5.3/11 reader
+  Excess delays could also be due to a noncompliant receiver.
+5.3/12 reader
+  Therefore, these extra delays are considered effectively part of path
+5.3/13 head
+  Therefore, when adjusting an RTT sample using peer-reported
+5.3/18 reader
+  This limits the underestimation of the smoothed_rtt due to a misreporting
+5.3/19 reader
+  Additionally, an endpoint might postpone the processing of
+5.3/20 reader
+  For example, a client might receive an acknowledgment for a 0-RTT packet
+5.3/22 head
+  Similar to [RFC6298], smoothed_rtt and rttvar are computed as follows.
+5.3/25 head
+  smoothed_rtt and rttvar are initialized as follows, where kInitialRtt
+5.3/29 reader
+  This ensures that the estimator retains no history of past samples.
+5.3/31 head
+  On the first RTT sample after initialization, smoothed_rtt and rttvar are
+5.3/33 head
+  On subsequent RTT samples, smoothed_rtt and rttvar evolve as follows:
+6/2 reader
+  This section provides a description of these algorithms.
+6/4 reader
+  For more information, see Section 13.3 of [QUIC-TRANSPORT].
+6.1/1 reader
+  Acknowledgment-based loss detection implements the spirit of TCP's Fast
+6.1/2 reader
+  This section provides an overview of how these algorithms are implemented
+6.1/3 head
+  A packet is declared lost if it meets all of the following conditions:
+6.1/6 reader
+  The acknowledgment indicates that a packet sent later was delivered, and
+6.1/7 reader
+  Spuriously declaring packets as lost leads to unnecessary retransmissions
+6.1.1/3 reader
+  Some networks may exhibit higher degrees of packet reordering, causing a
+6.1.1/4 reader
+  Additionally, packet reordering could be more common with QUIC than TCP
+6.1.1/5 reader
+  Algorithms that increase the reordering threshold after spuriously
+6.1.2/3 head
+  The time threshold is:
+6.1.2/6 head
+  Using max(smoothed_rtt, latest_rtt) protects from the two following
+6.1.2/7 reader
+  * the latest RTT sample is lower than the smoothed RTT, perhaps due to
+6.1.2/8 reader
+  * the latest RTT sample is higher than the smoothed RTT, perhaps due to a
+6.1.2/11 reader
+  | Note: TCP's RACK [RFC8985] specifies a slightly larger | threshold,
+6.1.2/12 reader
+  | Experience with QUIC shows that 9/8 works well.
+6.1.2/14 reader
+  Smaller thresholds reduce reordering resilience and increase spurious
+6.2/2 reader
+  A PTO enables a connection to recover from loss of tail packets or
+6.2/7 reader
+  The PTO algorithm used in QUIC implements the reliability functions of
+6.2/8 reader
+  The timeout computation is based on TCP's RTO period [RFC6298].
+6.2.1/1 head
+  When an ack-eliciting packet is transmitted, the sender schedules a timer
+6.2.1/3 reader
+  The PTO period is the amount of time that a sender ought to wait for an
+6.2.1/4 reader
+  This time period includes the estimated network RTT (smoothed_rtt), the
+6.2.1/9 reader
+  Doing so prevents the endpoint from retransmitting information in packets
+6.2.1/10 reader
+  For example, this can happen when a client sends 0-RTT packets to the
+6.2.1/11 reader
+  Similarly, this can happen when a server sends 1-RTT packets before
+6.2.1/13 reader
+  This ensures the PTO is always set based on the latest estimate of the
+6.2.1/16 reader
+  A server might take longer to respond to packets during the handshake
+6.2.1/19 reader
+  This exponential reduction in the sender's rate is important because
+6.2.1/21 reader
+  For example, a timeout in the Initial packet number space doubles the
+6.2.1/22 reader
+  The total length of time over which consecutive PTOs expire is limited by
+6.2.1/24 reader
+  A timer that is set for time threshold loss detection will expire earlier
+6.2.2/3 reader
+  This results in handshakes starting with a PTO of 1 second, as
+6.2.2.1/1 out what a server does is a choice
+  Until the server has validated the client's address on the path, the
+6.2.2.1/2 out what a server does is a choice
+  If no additional data can be sent, the server's PTO timer MUST NOT be
+6.2.2.1/3 out what a server does is a choice
+  When the server receives a datagram from the client, the amplification
+6.2.2.1/4 out what a server does is a choice
+  If the PTO timer is then set to a time in the past, it is executed
+6.2.2.1/5 reader
+  Doing so avoids sending new 1-RTT packets prior to packets critical to
+6.2.2.1/6 reader
+  In particular, this can happen when 0-RTT is accepted but the server
+6.2.3/1 out what a server does is a choice
+  When a server receives an Initial packet containing duplicate CRYPTO
+6.2.3/5 reader
+  An endpoint that always retransmits packets in response to receiving
+6.2.3/7 reader
+  For example, a client can coalesce an Initial packet containing PING and
+6.2.4/5 reader
+  This is particularly valuable when the server has both Initial and
+6.2.4/10 reader
+  It is possible the sender has no new or previously sent data to send.
+6.2.4/11 reader
+  As an example, consider the following sequence of events: new application
+6.2.4/14 reader
+  Doing so avoids sending an additional packet but increases the risk that
+6.2.4/15 reader
+  Consecutive PTO periods increase exponentially, and as a result,
+6.2.4/16 reader
+  Sending two packets on PTO expiration increases resilience to packet
+6.2.4/18 reader
+  Sending the same payload may be simpler and ensures the highest priority
+6.2.4/19 reader
+  Sending different payloads each time reduces the chances of spurious
+6.3/2 reader
+  A Retry packet indicates that the Initial packet was received but not
+6.4/1 reader
+  When Initial and Handshake packet protection keys are discarded (see
+6.4/6 reader
+  If a server accepts 0-RTT, but does not buffer 0-RTT packets that arrive
+6.4/7 reader
+  It is expected that keys are discarded at some time after the packets
+6.4/8 reader
+  However, Initial and Handshake secrets are discarded as soon as Handshake
+7/1 reader
+  This document specifies a sender-side congestion controller for QUIC
+7/2 reader
+  The signals QUIC provides for congestion control are generic and are
+7.1/2 reader
+  This document specifies an endpoint's response when the peer-reported
+7.2/3 reader
+  This follows the analysis and recommendations in [RFC6928], increasing
+7.2/6 out what a server does is a choice
+  Prior to validating the client's address, the server can be further
+7.2/7 reader
+  Though the anti-amplification limit can prevent the congestion window
+7.3/1 reader
+  The NewReno congestion controller described in this document has three
+7.3/3 head
+  Figure 1: Congestion Control States and Transitions
+7.3/4 reader
+  These states and the transitions between them are described in subsequent
+7.3.1/4 reader
+  This results in exponential growth of the congestion window.
+7.3.2/7 reader
+  This speeds up loss recovery if the data in the lost packet is
+7.3.2/8 reader
+  The recovery period aims to limit congestion window reduction to once per
+7.3.2/11 reader
+  This is slightly different from TCP's definition of recovery, which ends
+7.4/1 reader
+  During the handshake, some packet protection keys might not be available
+7.4/2 reader
+  In particular, Handshake and 0-RTT packets cannot be processed until the
+7.5/3 reader
+  Note that sending probe packets might cause the sender's bytes in flight
+7.6.1/1 head
+  The persistent congestion duration is computed as follows:
+7.6.1/4 reader
+  This duration allows a sender to send as many packets before establishing
+7.6.1/5 reader
+  Larger values of kPersistentCongestionThreshold cause the sender to
+7.6.1/6 reader
+  Too small a value can result in a sender declaring persistent congestion
+7.6.1/8 reader
+  This design does not use consecutive PTO events to establish persistent
+7.6.1/9 reader
+  For example, a sender that sends small amounts of data with silence
+7.6.1/10 reader
+  The use of a duration enables a sender to establish persistent congestion
+7.6.2/1 head
+  A sender establishes persistent congestion after the receipt of an
+7.6.2/7 reader
+  Before the first RTT sample, a sender arms its PTO timer based on the
+7.6.2/8 reader
+  Requiring a prior RTT sample prevents a sender from establishing
+7.6.2/11 reader
+  This might result in erroneously declaring persistent congestion, but it
+7.6.3/1 head
+  The following example illustrates how a sender might establish persistent
+7.6.3/2 head
+  Assume:
+7.6.3/4 head
+  Consider the following sequence of events:
+7.6.3/6 head
+  Table 1
+7.6.3/11 reader
+  While this example shows PTO expiration, they are not required for
+7.7/2 reader
+  Sending multiple packets into the network without any delay between them
+7.7/6 reader
+  An implementation should take care to architect its congestion controller
+7.7/7 reader
+  For instance, a pacer might wrap the congestion controller and control
+7.7/8 reader
+  Timely delivery of ACK frames is important for efficient loss recovery.
+7.7/10 reader
+  Endpoints can implement pacing as they choose.
+7.7/11 reader
+  A perfectly paced sender spreads packets exactly evenly over time.
+7.7/12 reader
+  For a window-based congestion controller, such as the one in this
+7.7/13 head
+  Expressed as a rate in units of bytes per time, where congestion_window
+7.7/15 head
+  Or expressed as an inter-packet interval in units of time:
+7.7/18 reader
+  Practical considerations, such as packetization, scheduling delays, and
+7.8/2 reader
+  This can happen due to insufficient application data or flow control
+7.8/4 reader
+  A sender that paces packets (see Section 7.7) might delay sending packets
+A/1 reader
+  We now describe an example implementation of the loss detection
+A/2 reader
+  The pseudocode segments in this section are licensed as Code Components;
+A.1/4 reader
+  This enables a sender to detect spurious retransmissions.
+A.1.1/3 reader
+  If true, it is expected that an acknowledgment will be received, though
+A.2/1 head
+  Constants used in loss recovery are based on a combination of RFCs,
+A.2/11 head
+  kPacketNumberSpace: An enum to enumerate the three packet number spaces:
+A.3/1 head
+  Variables required to implement the congestion control mechanisms are
+A.3/8 reader
+  Note that the actual ack_delay in a received ACK frame may be larger due
+A.4/1 head
+  At the beginning of the connection, initialize the loss detection
+A.5/2 head
+  The parameters to OnPacketSent are described in detail above in Appendix
+A.5/3 head
+  Pseudocode for OnPacketSent follows:
+A.6/1 out what a server does is a choice
+  When a server is blocked by anti-amplification limits, receiving a
+A.6/2 out what a server does is a choice
+  In such a case, the PTO timer will need to be rearmed.
+A.6/3 head
+  Pseudocode for OnDatagramReceived follows:
+A.6/4 out what a server does is a choice
+  OnDatagramReceived(datagram): // If this datagram unblocks the server,
+A.7/1 reader
+  When an ACK frame is received, it may newly acknowledge any number of
+A.7/2 head
+  Pseudocode for OnAckReceived and UpdateRtt follow:
+A.8/3 head
+  The function SetLossDetectionTimer defined below shows how the single
+A.8/6 head
+  Pseudocode for SetLossDetectionTimer follows (where the "^" operator
+A.8/13 out what a server does is a choice
+  if (server is at anti-amplification limit): // The server's timer is not
+A.9/2 head
+  Pseudocode for OnLossDetectionTimeout follows:
+A.10/3 head
+  Pseudocode for DetectAndRemoveLostPackets follows:
+A.11/2 head
+  Pseudocode for OnPacketNumberSpaceDiscarded follows:
+B/1 reader
+  We now describe an example implementation of the congestion controller
+B/2 reader
+  The pseudocode segments in this section are licensed as Code Components;
+B.1/1 head
+  Constants used in congestion control are based on a combination of RFCs,
+B.2/1 head
+  Variables required to implement the congestion control mechanisms are
+B.2/16 reader
+  The congestion control pseudocode also accesses some of the variables
+B.3/1 head
+  At the beginning of the connection, initialize the congestion control
+B.5/1 reader
+  This is invoked from loss detection's OnAckReceived and is supplied with
+B.5/2 reader
+  In congestion avoidance, implementers that use an integer representation
+B.9/2 head
+  Pseudocode for RemoveFromBytesInFlight follows:

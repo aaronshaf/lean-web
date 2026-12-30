@@ -1,0 +1,252 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/2 reader
+  This specification makes use of all terminology defined for Interactive
+2/3 head
+  In addition, it defines the following terms:
+2/4 reader
+  Empty Checklist: A checklist that initially does not contain any
+2/5 reader
+  (This scenario does not arise with a regular ICE agent, because all
+2/6 reader
+  Full Trickle: The typical mode of operation for Trickle ICE agents, in
+2/7 reader
+  Generation: All of the candidates conveyed within an ICE session
+2/8 reader
+  Half Trickle: A Trickle ICE mode of operation in which the initiator
+2/9 reader
+  Once conveyed, this candidate information can be processed by regular ICE
+2/10 reader
+  It also allows Trickle-ICE-capable responders to still gather candidates
+2/11 reader
+  The half-trickle mechanism is mostly meant for use when the responder's
+2/12 reader
+  ICE Description: Any attributes related to the ICE session (other than
+2/13 reader
+  These include but are not limited to the Username Fragment, the Password,
+2/14 reader
+  Trickled Candidates: Candidates that a Trickle ICE agent conveys after
+2/15 reader
+  Trickled candidates can be conveyed in parallel with candidate gathering
+2/16 reader
+  Trickling: The act of incrementally conveying trickled candidates.
+3/1 out it says how standards are to be written
+  To fully support Trickle ICE, using protocols SHOULD incorporate one of
+3/3 reader
+  Provide a capabilities discovery method so that agents can verify support
+3/5 reader
+  Make support for Trickle ICE mandatory so that user agents can assume
+3/6 reader
+  If a using protocol does not provide a method of determining ahead of
+3/7 reader
+  Prior to conveying the initial ICE description, agents that implement
+3/9 reader
+  Even if a using protocol does not include a capabilities discovery
+3/11 reader
+  Note: The encoding of the 'trickle' ICE option, and the message(s) used
+3/12 reader
+  Dedicated discovery semantics and half trickle are needed only prior to
+3/13 reader
+  After an ICE session is established and Trickle ICE support is confirmed
+4/1 reader
+  An ICE agent can start gathering candidates as soon as it has an
+4/2 reader
+  Unlike in regular ICE, in Trickle ICE implementations do not need to
+4/3 reader
+  Therefore, unless half trickle is being used, the user experience is
+4/5 reader
+  This includes the possibility of conveying all the candidates the
+5/1 reader
+  Response
+5/2 reader
+  When a responder receives the initial ICE description, it will first
+5/4 reader
+  However, if support for Trickle ICE is confirmed, a responder will
+5/6 reader
+  A responder can respond to the initial ICE description at any point while
+5/8 reader
+  (The benefit of including no candidates is to convey the initial ICE
+5/9 reader
+  As noted in Section 3, in using protocols that use SDP, the initial ICE
+7/1 reader
+  According to regular ICE procedures [RFC8445], in order for candidate
+7/3 reader
+  Therefore, a Trickle ICE agent handles checklist formation and candidate
+8/6 reader
+  Section 7.2.5.4 of [RFC8445] requires that agents update checklists and
+8/7 head
+  During such an update, regular ICE agents would set the state of a
+8/10 reader
+  With Trickle ICE, the above situation would often occur when candidate
+8/11 head
+  For this reason, Trickle ICE agents add the following conditions to the
+9/5 reader
+  This would often happen for server-reflexive candidates that match the
+9/8 reader
+  The actual delivery of the new candidates is handled by a using protocol
+9/9 reader
+  Trickle ICE imposes no restrictions on the way this is done (e.g., some
+9/10 out it says how standards are to be written
+  When candidates are trickled, the using protocol MUST deliver each
+9/11 reader
+  If the using protocol provides any candidate retransmissions, they need
+9/13 reader
+  For example, using protocols that signal candidates via SDP might include
+9/16 reader
+  Note: The using protocol needs to provide a mechanism for both parties to
+9/17 reader
+  This is especially important in the case of ICE restarts (see Section
+9/18 reader
+  Note: A using protocol might prefer not to trickle server-reflexive
+10/16 reader
+  This processing is consistent with Section 6.1.2.5 of [RFC8445].
+11/1 head
+  At any time during an ICE session, a Trickle ICE agent might receive new
+11/12 reader
+  (This policy helps to eliminate problems with remote peer-reflexive
+11/17 reader
+  This processing is consistent with Section 6.1.2.5 of [RFC8445].
+12/1 reader
+  After a local agent has trickled a candidate and formed a candidate pair
+12/2 head
+  As an aid to understanding the procedures defined in this section,
+12/4 head
+  Table 1: Example of Checklist State
+12/5 reader
+  Each row in the table represents a component for a given data stream
+12/6 reader
+  Each column represents one foundation.
+12/7 reader
+  Each cell represents one candidate pair.
+12/8 reader
+  In the tables shown in this section, "F" stands for "frozen", "W" stands
+12/12 head
+  Table 2: Initial Checklist State
+12/15 head
+  Table 3: Checklist State with Succeeded Candidate Pair
+12/17 reader
+  This implies that if a Trickle ICE agent were to begin connectivity
+12/18 reader
+  Of course, the major difference with Trickle ICE is that checklist sets
+12/21 reader
+  For example, this would be the case if the newly formed pair were placed
+12/24 head
+  Table 4: Checklist State with Newly Formed Pair, Rule 1
+12/26 reader
+  For example, this would be the case if the pair in column 5, row 1
+12/29 head
+  Table 5: Checklist State with Newly Formed Pair, Rule 2
+12/31 reader
+  For example, this would be the case if the newly formed pair were placed
+12/33 head
+  Table 6: Checklist State with Newly Formed Pair, Rule 3
+13/2 out it says how standards are to be written
+  Although the exact form of the indication depends on the using protocol,
+13/3 head
+  The indication can be conveyed in the following ways:
+13/7 reader
+  Conveying an end-of-candidates indication in a timely manner is important
+13/8 head
+  In particular:
+13/12 reader
+  When conveying an end-of-candidates indication during trickling (rather
+13/18 reader
+  Therefore, adding new candidates to the negotiation is possible only
+13/19 reader
+  This specification does not override regular ICE semantics for concluding
+13/20 reader
+  Therefore, even if end-of-candidates indications are conveyed, an agent
+14/1 reader
+  Receiving an end-of-candidates indication enables an agent to update
+14/2 reader
+  It also enables an agent to speed up the conclusion of ICE processing
+15/3 reader
+  If an ICE restart occurs, the agents can assume that Trickle ICE is still
+16/1 reader
+  In half trickle, the initiator conveys the initial ICE description with a
+16/2 reader
+  This ensures that the ICE description can be processed by a regular ICE
+16/3 reader
+  The initial ICE description indicates support for Trickle ICE, so that
+16/4 reader
+  The initial ICE description for half trickle can contain an end-of-
+16/5 reader
+  The half-trickle mechanism can be used in cases where there is no way for
+16/6 reader
+  Because the initial ICE description contains a full generation of
+16/7 reader
+  This prevents negotiation from failing in the former case while still
+16/8 reader
+  Use of half trickle is only necessary during an initial exchange of ICE
+16/9 reader
+  After both parties have received an ICE description from their peer, they
+16/10 reader
+  In some instances, using half trickle might bring more than just half the
+16/11 reader
+  This can happen when an agent starts gathering candidates upon
+16/12 reader
+  This would mean that some or all of the candidate gathering could be
+16/13 reader
+  Because the responder will be able to trickle candidates, both agents
+16/14 reader
+  However, such anticipation is not always possible.
+16/15 reader
+  For example, a multipurpose user agent or a WebRTC web page where
+16/16 reader
+  In such cases, using full trickle is most likely to result in an ideal
+16/17 reader
+  Even so, using half trickle would be an improvement over regular ICE
+17/1 reader
+  One important aspect of regular ICE is that connectivity checks for a
+17/2 reader
+  This is also important to unfreezing candidates at the right time.
+17/3 reader
+  While not crucial, preserving this behavior in Trickle ICE is likely to
+17/6 reader
+  For example, the following SDP description contains two components (RTP
+17/8 reader
+  For this candidate information, the RTCP host candidate would not be
+17/9 reader
+  Similarly, the RTP server- reflexive candidate would be conveyed together
+18/1 reader
+  In order to fully enable the use of Trickle ICE, this specification
+18/2 out it says how standards are to be written
+  * A using protocol SHOULD provide a way for parties to advertise and
+18/3 out it says how standards are to be written
+  * A using protocol MUST provide methods for incrementally conveying
+18/4 out it says how standards are to be written
+  * A using protocol MUST deliver each trickled candidate or end-of-
+18/5 out it says how standards are to be written
+  * A using protocol MUST provide a mechanism for both parties to indicate
+18/6 out it says how standards are to be written
+  * A using protocol MUST provide a way for parties to communicate the
+20/1 reader
+  This specification inherits most of its semantics from [RFC8445], and as
+20/2 reader
+  If the privacy implications of revealing host addresses on an endpoint
+B/1 reader
+  The behavior of ICE-lite agents that are capable of Trickle ICE does not
+B/2 reader
+  This section is hence provided only for informational purposes.
+B/3 reader
+  An ICE-lite agent would generate candidate information as per [RFC8445]
+B/4 reader
+  Given that the candidate information will contain a full generation of
+B/5 reader
+  When performing full trickle, a full ICE implementation could convey the
+B/6 reader
+  After receiving a response that identifies the remote agent as an
+B/7 reader
+  The same is also true in the case when the ICE-lite agent initiates the
+B/8 reader
+  In these cases, the connectivity checks would be enough for the ICE-lite
+B/9 head
+  The following example illustrates one such ICE session using SDP syntax:
+B/10 head
+  ICE-Lite Bob Agent | Offer (a=ice-lite a=ice-options:trickle) |
+B/11 head
+  Figure 2: Example
+B/12 reader
+  In addition to reducing signaling traffic, this approach also removes the

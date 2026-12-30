@@ -1,0 +1,607 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  A Uniform Resource Identifier (URI) provides a simple and extensible
+1/2 reader
+  This specification of URI syntax and semantics is derived from concepts
+1/3 reader
+  The syntax is designed to meet the recommendations laid out in
+1/4 reader
+  This document obsoletes [RFC2396], which merged "Uniform Resource
+1/5 reader
+  It obsoletes [RFC2732], which introduced syntax for an IPv6 address.
+1/6 reader
+  It excludes portions of RFC 1738 that defined the specific syntax of
+1/7 reader
+  The process for registration of new URI schemes is defined separately by
+1/8 reader
+  Advice for designers of new URI schemes can be found in [RFC2718].
+1/9 reader
+  All significant changes from RFC 2396 are noted in Appendix D.
+1/10 reader
+  This specification uses the terms "character" and "coded character set"
+1.1/1 head
+  URIs are characterized as follows:
+1.1/2 reader
+  Uniform
+1.1/3 reader
+  Uniformity provides several benefits.
+1.1/4 reader
+  It allows different types of resource identifiers to be used in the same
+1.1/5 reader
+  It allows uniform semantic interpretation of common syntactic conventions
+1.1/6 reader
+  It allows introduction of new types of resource identifiers without
+1.1/7 reader
+  It allows the identifiers to be reused in many different contexts, thus
+1.1/8 reader
+  Resource
+1.1/9 reader
+  This specification does not limit the scope of what might be a resource;
+1.1/10 reader
+  Familiar examples include an electronic document, an image, a source of
+1.1/11 reader
+  A resource is not necessarily accessible via the Internet; e.g., human
+1.1/12 reader
+  Likewise, abstract concepts can be resources, such as the operators and
+1.1/13 reader
+  Identifier
+1.1/14 reader
+  An identifier embodies the information required to distinguish what is
+1.1/15 reader
+  Our use of the terms "identify" and "identifying" refer to this purpose
+1.1/16 reader
+  These terms should not be mistaken as an assumption that an identifier
+1.1/17 reader
+  Nor should it be assumed that a system using URIs will access the
+1.1/18 reader
+  Likewise, the "one" resource identified might not be singular in nature
+1.1/19 reader
+  A URI is an identifier consisting of a sequence of characters matching
+1.1/20 reader
+  It enables uniform identification of resources via a separately defined
+1.1/21 reader
+  How that identification is accomplished, assigned, or enabled is
+1.1/22 reader
+  This specification does not place any limits on the nature of a resource,
+1.1/23 reader
+  This specification does not require that a URI persists in identifying
+1.1/24 reader
+  Nevertheless, nothing in this specification prevents an application from
+1.1/25 reader
+  URIs have a global scope and are interpreted consistently regardless of
+1.1/26 reader
+  For example, "http://localhost/" has the same interpretation for every
+1.1/27 reader
+  However, an action made on the basis of that reference will take place in
+1.1/28 reader
+  URIs that identify in relation to the end-user's local context should
+1.1.2/1 head
+  The following example URIs illustrate several URI schemes and variations
+1.3/1 reader
+  This specification uses the Augmented Backus-Naur Form (ABNF) notation of
+1.3/2 reader
+  The complete URI syntax is collected in Appendix A.
+2/1 reader
+  The URI syntax provides a method of encoding data, presumably for the
+2/2 reader
+  The URI characters are, in turn, frequently encoded as octets for
+2/3 reader
+  This specification does not mandate any particular character encoding for
+2/4 reader
+  When a URI appears in a protocol element, the character encoding is
+2/5 reader
+  The ABNF notation defines its terminal values to be non-negative integers
+2/6 reader
+  Because a URI is a sequence of characters, we must invert that relation
+2/7 reader
+  Therefore, the integer values used by the ABNF must be mapped back to
+2/8 reader
+  A URI is composed from a limited set of characters consisting of digits,
+2/9 reader
+  A reserved subset of those characters may be used to delimit syntax
+2.1/3 reader
+  For example, "%20" is the percent-encoding for the binary octet
+2.1/4 reader
+  Section 2.4 describes when percent-encoding and decoding is applied.
+2.2/1 reader
+  URIs include components and subcomponents that are delimited by
+2.2/2 reader
+  These characters are called "reserved" because they may (or may not) be
+2.2/7 reader
+  The purpose of reserved characters is to provide a set of delimiting
+2.2/9 reader
+  Percent- encoding a reserved character, or decoding a percent-encoded
+2.2/10 reader
+  Thus, characters in the reserved set are protected from normalization and
+2.2/11 reader
+  A subset of the reserved characters (gen-delims) is used as delimiters of
+2.2/12 reader
+  A component's ABNF syntax rule will not use the reserved or gen-delims
+2.2/13 reader
+  Only the most common subcomponents are defined by this specification;
+2.3/1 reader
+  Characters that are allowed in a URI but do not have a reserved purpose
+2.3/2 reader
+  These include uppercase and lowercase letters, decimal digits, hyphen,
+2.3/5 reader
+  However, URI comparison implementations do not always perform
+2.4/1 reader
+  Under normal circumstances, the only time when octets within a URI are
+2.4/2 reader
+  This is when an implementation determines which of the reserved
+2.4/3 reader
+  Once produced, a URI is always in its percent-encoded form.
+2.4/5 reader
+  The only exception is for percent-encoded octets corresponding to
+2.4/6 reader
+  For example, the octet corresponding to the tilde ("~") character is
+2.5/1 reader
+  URI characters provide identifying data for each of the URI components,
+2.5/2 reader
+  Although the presence and nature of the URI production interface is
+2.5/3 reader
+  Implementers have to be aware that there are multiple character encodings
+2.5/4 reader
+  Local names, such as file system names, are stored with a local character
+2.5/5 reader
+  URI producing applications (e.g., origin servers) will typically use the
+2.5/6 reader
+  The URI producer will transform the local encoding to one that is
+2.5/7 reader
+  Those characters are, in turn, encoded as octets to be used as a
+2.5/8 reader
+  For most systems, an unreserved character appearing within a URI
+2.5/9 reader
+  Consumers of URIs assume that the letter "X" corresponds to the octet
+2.5/10 reader
+  A system that internally provides identifiers in the form of a different
+2.5/11 reader
+  For example, consider an information service that provides data, stored
+2.5/12 reader
+  When an author creates a file with the name "Laguna Beach" on that file
+2.5/13 reader
+  If, however, that server produces URIs by using an overly simplistic raw
+2.5/14 reader
+  An internal transcoding interface fixes this problem by transcoding the
+2.5/15 reader
+  Naturally, proper interpretation of an incoming URI on such an interface
+2.5/16 reader
+  In some cases, the internal interface between a URI component and the
+2.5/17 reader
+  For example, portions of a URI might reflect a query on non-ASCII data,
+2.5/18 reader
+  Likewise, a URI scheme may define components with additional encoding
+2.5/19 out it says how standards are to be written
+  When a new URI scheme defines a component that represents textual data
+2.5/20 reader
+  For example, the character A would be represented as "A", the character
+3/1 reader
+  The generic URI syntax consists of a hierarchical sequence of components
+3/7 reader
+  These restrictions result in five different ABNF rules for a path
+3/8 head
+  The following are two example URIs and their component parts:
+3.1/1 reader
+  Each URI begins with a scheme name that refers to a specification for
+3.1/2 reader
+  As such, the URI syntax is a federated and extensible naming system
+3.1/4 out it says how standards are to be written
+  Although schemes are case- insensitive, the canonical form is lowercase
+3.1/7 reader
+  Individual schemes are not specified by this document.
+3.1/8 reader
+  The process for registration of new URI schemes is defined separately by
+3.1/9 reader
+  The scheme registry maintains the mapping between scheme names and their
+3.1/10 reader
+  Advice for designers of new URI schemes can be found in [RFC2718].
+3.1/11 out it says how standards are to be written
+  URI scheme specifications must define their own syntax so that all
+3.2/1 reader
+  Many URI schemes include a hierarchical element for a naming authority so
+3.2/2 reader
+  The generic syntax provides a common means for distinguishing an
+3.2/6 reader
+  Some schemes do not allow the userinfo and/or port subcomponents.
+3.2/8 reader
+  Non- validating parsers (those that merely separate a URI reference into
+3.2.1/1 reader
+  The userinfo subcomponent may consist of a user name and, optionally,
+3.2.1/4 reader
+  Use of the format "user:password" in the userinfo field is deprecated.
+3.2.1/5 out it is about a user interface, which no program can see
+  Applications should not render as clear text any data after the first
+3.2.1/7 reader
+  The passing of authentication information in clear text has proven to be
+3.2.1/8 out it is about a user interface, which no program can see
+  Applications that render a URI for the sake of user feedback, such as in
+3.2.1/9 reader
+  Such rendering will assist the user in cases where the userinfo has been
+3.2.2/1 reader
+  The host subcomponent of authority is identified by an IP literal
+3.2.2/3 reader
+  The presence of a host subcomponent within a URI does not imply that the
+3.2.2/4 reader
+  In many cases, the host syntax is used only for the sake of reusing the
+3.2.2/5 reader
+  However, such use comes with its own costs: domain name ownership may
+3.2.2/6 reader
+  In other cases, the data within the host component identifies a
+3.2.2/7 reader
+  We use the name "host" for the ABNF rule because that is its most common
+3.2.2/9 reader
+  The syntax rule for host is ambiguous because it does not completely
+3.2.2/13 reader
+  This is the only place where square bracket characters are allowed in the
+3.2.2/14 reader
+  In anticipation of future, as-yet-undefined IP literal address formats,
+3.2.2/17 reader
+  The version flag does not indicate the IP version; rather, it indicates
+3.2.2/21 reader
+  The ABNF provided here is a translation of the text definition of an IPv6
+3.2.2/22 reader
+  This syntax does not support IPv6 scoped addressing zone identifiers.
+3.2.2/32 reader
+  Note that other forms of dotted notation may be interpreted on some
+3.2.2/35 reader
+  A host identified by a registered name is a sequence of characters
+3.2.2/36 reader
+  The most common name registry mechanism is the Domain Name System (DNS).
+3.2.2/37 reader
+  A registered name intended for lookup in the DNS uses the syntax defined
+3.2.2/38 reader
+  Such a name consists of a sequence of domain labels separated by ".",
+3.2.2/39 out it asks something of authors, and nothing of who reads what they make
+  The rightmost domain label of a fully qualified domain name in DNS may be
+3.2.2/42 reader
+  For example, the "file" URI scheme is defined so that no authority, an
+3.2.2/43 reader
+  This specification does not mandate a particular registered name lookup
+3.2.2/44 reader
+  Instead, it delegates the issue of registered name syntax conformance to
+3.2.2/45 reader
+  A URI resolution implementation might use DNS, host tables, yellow pages,
+3.2.2/46 reader
+  However, a globally scoped naming system, such as DNS fully qualified
+3.2.2/47 out it asks something of authors, and nothing of who reads what they make
+  URI producers should use names that conform to the DNS syntax, even when
+3.2.2/48 reader
+  The reg-name syntax allows percent-encoded octets in order to represent
+3.2.2/52 out it asks something of authors, and nothing of who reads what they make
+  URI producers should provide these registered names in the IDNA encoding,
+3.2.3/3 reader
+  A scheme may define a default port.
+3.2.3/4 reader
+  For example, the "http" scheme defines a default port of "80",
+3.2.3/5 reader
+  The type of port designated by the port number (e.g., TCP, UDP, SCTP) is
+3.3/1 reader
+  The path component contains data, usually organized in hierarchical form,
+3.3/6 reader
+  The ABNF requires five separate rules to disambiguate these cases, only
+3.3/7 reader
+  We use the generic term "path component" to describe the URI substring
+3.3/11 reader
+  A path consists of a sequence of path segments separated by a slash ("/")
+3.3/13 out it asks something of authors, and nothing of who reads what they make
+  Use of the slash character to indicate hierarchy is only required when a
+3.3/14 reader
+  For example, the URI <mailto:fred@example.com> has a path of
+3.3/15 reader
+  The path segments "." and "..", also known as dot-segments, are defined
+3.3/16 reader
+  They are intended for use at the beginning of a relative-path reference
+3.3/17 reader
+  This is similar to their role within some operating systems' file
+3.3/19 reader
+  Aside from dot-segments in hierarchical paths, a path segment is
+3.3/20 reader
+  URI producing applications often use the reserved characters allowed in a
+3.3/21 reader
+  For example, the semicolon (";") and equals ("=") reserved characters are
+3.3/22 reader
+  The comma (",") reserved character is often used for similar purposes.
+3.3/23 reader
+  For example, one URI producer might use a segment such as "name;v=1.1" to
+3.3/24 reader
+  Parameter types may be defined by scheme-specific semantics, but in most
+3.4/1 reader
+  The query component contains non-hierarchical data that, along with data
+3.4/4 reader
+  The characters slash ("/") and question mark ("?") may represent data
+3.4/5 reader
+  Beware that some older, erroneous implementations may not handle such
+3.4/6 reader
+  However, as query components are often used to carry identifying
+3.5/1 reader
+  The fragment identifier component of a URI allows indirect identification
+3.5/2 reader
+  The identified secondary resource may be some portion or subset of the
+3.5/5 reader
+  The semantics of a fragment identifier are defined by the set of
+3.5/6 reader
+  The fragment's format and resolution is therefore dependent on the media
+3.5/7 reader
+  If no such representation exists, then the semantics of the fragment are
+3.5/8 reader
+  Fragment identifier semantics are independent of the URI scheme and thus
+3.5/9 reader
+  Individual media types may define their own restrictions on or structures
+3.5/10 out it asks something of authors, and nothing of who reads what they make
+  If the primary resource has multiple representations, as is often the
+3.5/11 out it asks something of authors, and nothing of who reads what they make
+  Each representation should either define the fragment so that it
+3.5/12 reader
+  As with any URI, use of a fragment identifier component does not imply
+3.5/13 reader
+  A URI with a fragment identifier may be used to refer to the secondary
+3.5/14 reader
+  Fragment identifiers have a special role in information retrieval systems
+3.5/16 reader
+  Although this separate handling is often perceived to be a loss of
+3.5/17 reader
+  Indirect referencing also provides additional flexibility and
+3.5/18 reader
+  The characters slash ("/") and question mark ("?") are allowed to
+3.5/19 reader
+  Beware that some older, erroneous implementations may not handle this
+4/1 reader
+  When applications make reference to a URI, they do not always use the
+4/2 reader
+  To save space and take advantage of hierarchical locality, many Internet
+4/3 reader
+  We define the most common forms of reference syntax in this specification
+4.1/1 reader
+  URI-reference is used to denote the most common usage of a resource
+4.1/7 reader
+  The ABNF of URI-reference, along with the "first-match-wins"
+4.1/8 reader
+  Readers familiar with regular expressions should see Appendix B for an
+4.2/1 reader
+  A relative reference takes advantage of the hierarchical syntax (Section
+4.2/9 out it asks something of authors, and nothing of who reads what they make
+  Such a segment must be preceded by a dot-segment (e.g., "./this:that") to
+4.3/1 reader
+  Some protocol elements allow only the absolute form of a URI without a
+4.3/2 reader
+  For example, defining a base URI for later use by relative references
+4.3/4 out it says how standards are to be written
+  URI scheme specifications must define their own syntax so that all
+4.3/5 reader
+  Scheme specifications will not define fragment identifier syntax or
+4.3/6 out it says how standards are to be written
+  However, scheme specifications are encouraged to include a wide range of
+4.4/2 reader
+  The most frequent examples of same-document references are relative
+4.4/4 reader
+  Normalization of the base and target URIs prior to their comparison, as
+4.4/5 reader
+  Normalization may increase the set of same- document references, which
+4.4/6 out it asks something of authors, and nothing of who reads what they make
+  As such, reference authors should not assume that a slightly different,
+4.5/1 reader
+  The URI syntax is designed for unambiguous reference to resources and
+4.5/2 reader
+  However, as URI identification and usage have become commonplace,
+4.5/3 reader
+  www.w3.org/Addressing/
+4.5/4 reader
+  or simply a DNS registered name on its own.
+4.5/5 reader
+  Such references are primarily intended for human interpretation rather
+4.5/6 reader
+  Although there is no standard set of heuristics for disambiguating a URI
+4.5/7 out it asks something of authors, and nothing of who reads what they make
+  Although this practice of using suffix references is common, it should be
+4.5/8 reader
+  The heuristics noted above will change over time, particularly when a new
+4.5/9 reader
+  Furthermore, they can lead to security issues along the lines of those
+4.5/10 reader
+  As a URI suffix has the same syntax as a relative-path reference, a
+4.5/11 reader
+  As a result, suffix references are limited to places where there is no
+5/1 reader
+  This section defines the process of resolving a URI reference within a
+5.1/1 reader
+  The term "relative" implies that a "base URI" exists against which the
+5.1/6 head
+  The base URI of a reference can be established in one of four ways,
+5.1/7 reader
+  The order of precedence can be thought of in terms of layers, where the
+5.1/8 head
+  This can be visualized graphically as follows:
+5.1.1/1 reader
+  Within certain media types, a base URI for relative references can be
+5.1.1/2 reader
+  This can be useful for descriptive documents, such as tables of contents,
+5.1.1/3 reader
+  It is beyond the scope of this specification to specify how, for each
+5.1.1/4 reader
+  The appropriate syntax, when available, is described by the data format
+5.1.2/4 reader
+  A mechanism for embedding a base URI within MIME container types (e.g.,
+5.1.2/5 reader
+  Protocols that do not use the MIME message header syntax, but that do
+5.1.4/2 reader
+  As this definition is necessarily application-dependent, failing to
+5.1.4/3 reader
+  A sender of a representation containing relative references is
+5.1.4/4 reader
+  Aside from fragment-only references, relative references can only be used
+5.2/1 reader
+  This section describes an algorithm for converting a URI reference that
+5.2/2 reader
+  The components can then be recomposed, as described in Section 5.3, to
+5.2/3 reader
+  This algorithm provides definitive results that can be used to test the
+5.2/4 reader
+  Applications may implement relative reference resolution by using some
+5.2.1/4 reader
+  Normalization of the base URI, as described in Sections 6.2.2 and 6.2.3,
+5.2.2/1 head
+  For each URI reference (R), the following pseudocode describes an
+5.2.3/1 reader
+  The pseudocode above refers to a "merge" routine for merging a
+5.2.3/2 head
+  This is accomplished as follows:
+5.2.4/1 reader
+  The pseudocode also refers to a "remove_dot_segments" routine for
+5.2.4/3 reader
+  Although there are many ways to accomplish this removal process, we
+5.2.4/15 reader
+  Note that dot-segments are intended for use in URI references to express
+5.2.4/16 reader
+  The remove_dot_segments algorithm respects that hierarchy by removing
+5.2.4/17 reader
+  The following illustrates how the above steps are applied for two
+5.2.4/22 reader
+  Some applications may find it more efficient to implement the
+5.2.4/23 reader
+  Note: Beware that some older, erroneous implementations will fail to
+5.3/1 reader
+  Parsed URI components can be recomposed to obtain the corresponding URI
+5.3/2 head
+  Using pseudocode, this would be:
+5.3/10 reader
+  Note that we are careful to preserve the distinction between a component
+6/1 reader
+  One of the most common operations on URIs is simple comparison:
+6/2 reader
+  A comparison is performed every time a response cache is accessed, a
+6/3 reader
+  Extensive normalization prior to comparison of URIs is often used by
+6/4 reader
+  URI comparison is performed for some particular purpose.
+6/5 out it says what others may consider
+  Protocols or implementations that compare URIs for different purposes
+6/6 reader
+  This section describes various methods that may be used to compare URIs,
+6.1/1 reader
+  Because URIs exist to identify resources, presumably they should be
+6.1/2 reader
+  However, this definition of equivalence is not of much practical use, as
+6.1/3 reader
+  For this reason, determination of equivalence or difference of URIs is
+6.1/4 reader
+  We use the terms "different" and "equivalent" to describe the possible
+6.1/5 reader
+  Even though it is possible to determine that two URIs are equivalent, URI
+6.1/6 reader
+  For example, an owner of two different domain names could decide to serve
+6.1/7 reader
+  Therefore, comparison methods are designed to minimize false negatives
+6.2/1 reader
+  A variety of methods are used in practice to test URI equivalence.
+6.2/2 reader
+  These methods fall into a range, distinguished by the amount of
+6.2/3 reader
+  As noted above, false negatives cannot be eliminated.
+6.2/4 reader
+  In practice, their probability can be reduced, but this reduction
+6.2/5 reader
+  If this range of comparison practices is considered as a ladder, the
+6.2.1/1 reader
+  If two URIs, when considered as character strings, are identical, then it
+6.2.1/2 reader
+  This type of equivalence test has very low computational cost and is in
+6.2.1/3 reader
+  Testing strings for equivalence requires some basic precautions.
+6.2.1/4 reader
+  This procedure is often referred to as "bit-for-bit" or "byte-for-byte"
+6.2.1/5 reader
+  Testing strings for equality is normally based on pair comparison of the
+6.2.1/6 reader
+  This character comparison requires that each pair of characters be put in
+6.2.1/7 reader
+  For example, should one URI be stored in a byte array in EBCDIC encoding
+6.2.1/8 reader
+  It is better to speak of equality on a character-for- character basis
+6.2.1/10 reader
+  False negatives are caused by the production and use of URI aliases.
+6.2.1/11 reader
+  Unnecessary aliases can be reduced, regardless of the comparison method,
+6.2.1/12 reader
+  Protocols and data formats often limit some URI comparisons to simple
+6.2.2/1 reader
+  Implementations may use logic based on the definitions provided by this
+6.2.2/2 reader
+  This processing is moderately higher in cost than character-for-
+6.2.2/3 reader
+  For example, an application using this approach could reasonably consider
+6.2.2/5 reader
+  Web user agents, such as browsers, typically apply this type of URI
+6.2.2.1/3 reader
+  For example, the URI <HTTP://www.EXAMPLE.com/> is equivalent to
+6.2.2.1/4 reader
+  The other generic syntax components are assumed to be case-sensitive
+6.2.2.2/1 reader
+  The percent-encoding mechanism (Section 2.1) is a frequent source of
+6.2.2.2/2 reader
+  In addition to the case normalization issue noted above, some URI
+6.2.2.3/1 reader
+  The complete path segments "." and ".." are intended only for use within
+6.2.2.3/2 reader
+  However, some deployed implementations incorrectly assume that reference
+6.2.3/1 reader
+  The syntax and semantics of URIs vary from scheme to scheme, as described
+6.2.3/2 reader
+  Implementations may use scheme-specific rules, at further processing
+6.2.3/3 reader
+  For example, because the "http" scheme makes use of an authority
+6.2.3/7 reader
+  For example, the second URI above is the normal form for the "http"
+6.2.3/8 reader
+  Another case where normalization varies by scheme is in the handling of
+6.2.3/9 reader
+  For many scheme specifications, an empty authority or host is considered
+6.2.3/13 reader
+  For example, the URI "http://example.com/?" cannot be assumed to be
+6.2.3/14 reader
+  Likewise, the presence or absence of delimiters within a userinfo
+6.2.3/16 reader
+  Some schemes define additional subcomponents that consist of case-
+6.2.3/17 reader
+  For example, URI schemes that define a subcomponent of path to contain an
+6.2.3/18 reader
+  Other scheme-specific normalizations are possible.
+6.2.4/1 reader
+  Substantial effort to reduce the incidence of false negatives is often
+6.2.4/2 reader
+  Therefore, they implement even more aggressive techniques in URI
+6.2.4/3 reader
+  For example, if they observe that a URI such as
+6.2.4/4 reader
+  http://example.com/data
+6.2.4/5 reader
+  redirects to a URI differing only in the trailing slash
+6.2.4/6 reader
+  http://example.com/data/
+6.2.4/7 reader
+  they will likely regard the two as equivalent in the future.
+6.2.4/8 reader
+  This kind of technique is only appropriate when equivalence is clearly
+B/1 reader
+  As the "first-match-wins" algorithm is identical to the "greedy"
+B/2 reader
+  The following line is the regular expression for breaking-down a
+B/4 reader
+  The numbers in the second line above are only to assist readability; they
+B/5 reader
+  We refer to the value matched for subexpression <n> as $<n>.
+B/6 reader
+  For example, matching the above expression to
+B/8 head
+  results in the following subexpression matches:
+B/10 reader
+  where <undefined> indicates that the component is not present, as is the
+B/11 reader
+  Therefore, we can determine the value of the five components as
+B/13 reader
+  Going in the opposite direction, we can recreate a URI reference from its
+erratum_2525 reader
+erratum_2624 reader
+erratum_4547 reader
+erratum_4942 reader
+erratum_5428 reader

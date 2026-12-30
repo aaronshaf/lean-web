@@ -1,0 +1,160 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  SCTP association: A protocol relationship between SCTP endpoints,
+3/2 reader
+  SCTP stream: A unidirectional logical channel established from one
+3/3 reader
+  SCTP-over-DTLS: SCTP used on top of DTLS, as specified in [RFC8261].
+4.1/1 reader
+  This section defines the following new SDP media description ("m=" line)
+4.1/2 reader
+  The section also describes how an "m=" line associated with the proto
+4.1/3 head
+  The following is the format for an "m=" line, as specified in [RFC4566]:
+4.1/5 reader
+  The "UDP/DTLS/SCTP" and "TCP/DTLS/SCTP" proto values are similar to both
+4.1/6 reader
+  | NOTE: When the "UDP/DTLS/SCTP" and "TCP/DTLS/SCTP" proto values | are
+4.2/1 head
+  The new proto values are defined as below:
+4.3/1 out it says how standards are to be written
+  [RFC4566] states that specifications defining new proto values must
+4.3/5 reader
+  The "fmt" namespace associated with those proto values describes the
+4.3/6 out it says how standards are to be written
+  When the "UDP/DTLS/SCTP" and "TCP/DTLS/SCTP" proto values are used, the
+4.3/7 reader
+  Section 15.3 defines the IANA registry for the media-format namespace.
+4.3/8 reader
+  | NOTE: A mechanism for how to describe and manage individual | SCTP
+4.3/9 reader
+  [RFC8864] defines a mechanism for | negotiating individual SCTP streams
+4.4.1/1 reader
+  This section defines the values that can be used within an SDP media
+4.4.1/2 reader
+  This specification creates an IANA registry for "association-usage"
+4.4.2/3 head
+  Table 1: SDP Media Description Values
+5.1/1 reader
+  This section defines a new SDP media-level attribute, "sctp-port".
+5.1/2 reader
+  The attribute can be associated with an SDP media description ("m=" line)
+5.1/6 reader
+  | NOTE: This specification only defines the usage of the SDP |
+5.1/7 reader
+  Usage of the attribute with other proto | values needs to be defined in a
+5.2/1 head
+  The definition of the SDP "sctp-port" attribute is:
+5.2/6 reader
+  Purpose: Indicate the SCTP port value associated with the SDP media
+5.2/8 reader
+  Contact name: Christer Holmberg
+5.2/9 reader
+  Contact e-mail: christer.holmberg@ericsson.com
+5.2/10 reader
+  Reference: RFC 8841
+5.3/2 reader
+  As the usage of multiple SCTP associations on top of a single DTLS
+5.3/3 reader
+  Future extensions that define how to negotiate multiplexing of multiple
+6.1/1 reader
+  This section defines a new SDP media-level attribute, "max-message-
+6.1/3 reader
+  Different attribute values can be used in each direction.
+6.1/7 reader
+  | NOTE: This specification only defines the usage of the SDP |
+6.1/8 reader
+  Usage of the attribute with other proto | values needs to be defined in a
+6.2/1 head
+  The definition of the SDP "max-message-size" attribute is:
+6.2/6 reader
+  Purpose: Indicate the maximum message size (indicated in bytes) that an
+6.2/8 reader
+  Contact name: Christer Holmberg
+6.2/9 reader
+  Contact e-mail: christer.holmberg@ericsson.com
+6.2/10 reader
+  Reference: RFC 8841
+6.3/2 reader
+  As the usage of multiple SCTP associations on top of a single DTLS
+7/1 head
+  The UDP/DTLS/SCTP transport is realized as described below:
+7/4 reader
+  | NOTE: While [RFC8261] allows multiple SCTP associations on top | of a
+9.1/1 reader
+  This section describes how to manage an SCTP association, DTLS
+9.1/3 reader
+  Each can be established and closed without impacting others.
+9.1/4 reader
+  The detailed SDP offer/answer [RFC3264] procedures for the SDP attributes
+9.2/1 reader
+  This specification does not define semantics for the SDP direction
+9.3/5 reader
+  | NOTE: The procedure above is different from TCP, where one | endpoint
+9.3/6 reader
+  | NOTE: When the SCTP association is established, it is assumed | that
+9.3/12 reader
+  Later, a new SCTP association can be established using the procedures in
+9.3/13 reader
+  SCTP associations might be closed without SDP signaling -- for example,
+9.3/15 reader
+  This requires a new SDP offer/answer exchange.
+9.3/17 reader
+  | NOTE: Closing and establishing a new SCTP association using the | SDP
+9.4/1 reader
+  A DTLS association is managed according to the procedures in [RFC8842].
+9.4/3 reader
+  | NOTE: The SDP "setup" attribute is used to negotiate both the | DTLS
+9.4/4 reader
+  | NOTE: As described in [RFC8445], if the Interactive | Connectivity
+9.4/5 reader
+  Thus, a switch | from one candidate pair to another candidate pair will
+10.1/1 reader
+  This section defines the SDP Offer/Answer [RFC3264] procedures for
+10.1/2 reader
+  Unless explicitly stated, the procedures apply to both the
+10.1/5 reader
+  Self-signed certificates can be used securely, provided that the
+10.2/1 head
+  When the offerer creates an initial offer, the offerer:
+10.3/1 head
+  When the answerer receives an offer that contains an "m=" line describing
+10.3/9 head
+  Once the answerer has sent the answer:
+10.4/1 head
+  Once the offerer has received the answer:
+10.5/1 head
+  When an offerer sends an updated offer, in order to modify a previously
+10.5/10 reader
+  * NOTE: This specification does not define a mechanism for explicitly
+10.5/13 reader
+  In the case of TCP/DTLS/SCTP, the offerer follows the procedures in
+11/1 reader
+  Multihoming is not supported when sending SCTP on top of DTLS, as DTLS
+12.1/1 reader
+  When SCTP-over-DTLS is used in a NAT environment, it relies on the NAT
+12.2/1 reader
+  When SCTP-over-DTLS is used with UDP-based ICE candidates [RFC8445], then
+12.2/2 reader
+  When SCTP-over-DTLS is used with TCP-based ICE candidates [RFC6544], then
+12.2/3 reader
+  In ICE environments, during the nomination process, endpoints go through
+12.2/4 reader
+  During the nomination process, data can be sent as soon as the first
+12.2/5 reader
+  Furthermore, if endpoints roam between networks -- for instance, when a
+12.2/6 reader
+  This will trigger a new nomination process between the new set of
+12.2/21 reader
+  Please note that if an endpoint switches between TCP- based and UDP-based
+12.2/22 reader
+  | NOTE: The text in the paragraph above only applies when the | usage of
+14/1 reader
+  [RFC4566] defines general SDP security considerations, while [RFC3264],
+14/2 reader
+  [RFC4960] defines general SCTP security considerations, and [RFC8261]
+14/3 reader
+  This specification does not introduce new security considerations in

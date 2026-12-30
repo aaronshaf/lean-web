@@ -1,0 +1,102 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/2 reader
+  This document uses the following terminology from Section 3 of
+2/3 reader
+  The definitions "representation", "selected representation",
+2/4 reader
+  This document uses the line folding strategies described in [FOLDING].
+2/5 reader
+  The term "digest" is to be interpreted as described in [DIGEST-FIELDS].
+2/6 reader
+  "Integrity fields" is the collective term for Content-Digest, Repr-
+2/7 reader
+  "Integrity preference fields" is the collective term for Want-Repr-
+3/1 reader
+  The Unencoded-Digest HTTP field can be used in requests and responses to
+3/2 reader
+  Apart from the content coding concerns, Unencoded-Digest behaves
+3/3 reader
+  Unencoded-Digest can be sent in messages with and without content
+3/4 reader
+  When there is no content coding, Unencoded-Digest acts identically to
+3/5 head
+  Unencoded-Digest is a Dictionary (see Section 3.2 of [STRUCTURED-FIELDS])
+3/9 reader
+  This specification does not define any Parameters; future extensions may
+3/11 reader
+  In the following examples of Unencoded-Digest fields, the representation
+3/12 reader
+  NOTE: '\' line wrapping per RFC 8792
+3/14 reader
+  The Dictionary type can be used, for example, to attach multiple digests
+3/15 reader
+  Such an approach could support transitions away from weaker algorithms
+3/16 reader
+  NOTE: '\' line wrapping per RFC 8792
+3/19 out it says what others may consider
+  Application-specific behavior or local policy MAY set additional
+3/20 reader
+  Security considerations related to ignoring digests or validating
+3/21 out it says what others may consider
+  A sender MAY send a digest without knowing whether the recipient supports
+3/22 out it says what others may consider
+  A sender MAY send a digest if it knows the recipient will ignore it.
+3/23 reader
+  Unencoded-Digest can be sent in a trailer section.
+4/1 reader
+  Want-Unencoded-Digest is an integrity preference field; see Section 4 of
+4/2 reader
+  It indicates that the sender would like to receive (via the
+4/3 reader
+  If Want-Unencoded-Digest is used in a response, it indicates that the
+4/4 reader
+  Want-Unencoded-Digest is only a hint.
+4/5 reader
+  The receiver of the field can ignore it and send an Unencoded-Digest
+4/6 reader
+  It is not a protocol error if preferences are ignored.
+4/7 reader
+  Applications that use Unencoded-Digest and Want- Unencoded-Digest can
+4/8 reader
+  Ignored preferences are an application-specific concern.
+4/9 head
+  Want-Unencoded-Digest is of type Dictionary where each:
+4/14 reader
+  Each Dictionary value can have zero or more Parameters (Section 3.1.2 of
+4/15 reader
+  This specification does not define any Parameters; future extensions may
+4/17 reader
+  Examples:
+5/4 reader
+  Since the digest is calculated on unencoded representation bytes,
+5/5 reader
+  While Section 8.4.1 of [HTTP] describes content codings to operate
+5/6 reader
+  A content coding could perform semantically-meaningless transformations
+5/7 reader
+  In order to avoid unintended validation failures, care is advised when
+7/1 reader
+  All the same considerations documented in [DIGEST-FIELDS] apply.
+7/2 reader
+  This document introduces a further consideration related to the process
+7/3 reader
+  In order to validate the Unencoded-Digest, encoded content needs to be
+7/4 reader
+  This provides an opportunity for an attacker to direct malicious data
+7/5 reader
+  One possible mitigation would be to also provide a Content- Digest or
+7/6 reader
+  An attacker that can substitute various parts of an HTTP message presents
+7/7 reader
+  A content coding might provide encryption capabilities, for example
+7/8 reader
+  Using Unencoded-Digest with such content codings can leak information
+7/9 reader
+  For instance, an attacker that can access Unencoded-Digest values could
+7/10 reader
+  When the "aes128gcm" content coding is used, the security considerations
+7/11 out what a server does is a choice
+  Namely, the Unencoded-Digest field is considered sensitive information

@@ -1,0 +1,44 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  As defined in [RFC9846], the SignatureScheme namespace is used for the
+3/2 reader
+  This document maps three new SignatureScheme values for the three ML-DSA
+3/4 head
+  Table 1: SignatureSchemes for ML-DSA
+3/5 reader
+  Note that these are different from the HashML-DSA pre-hashed variants
+3.1/1 Net.Tls.algorithm?
+  For the purpose of signalling support for signatures on certificates as
+3.2/1 Net.Tls.verify
+  When one of those SignatureScheme values is used in a CertificateVerify
+3.2/2 Net.Tls.verify
+  The context (ctx) parameter MUST be the empty string.
+3.2/3 reader
+  Note that the context parameter of FIPS 204 is different from the context
+3.2/4 Net.Tls.isCompatible
+  The corresponding end-entity certificate MUST use the corresponding
+4/1 reader
+  The security considerations described in Appendices C.2 and F.1 of
+4/2 reader
+  In particular, signature-based modes of TLS depend on the signature
+4/3 reader
+  Per Section 3.1 of [FIPS204], ML-DSA is designed to meet this property.
+4/4 reader
+  Implementation failures, such as side channels, in cryptographic
+4/5 reader
+  Sections 3.4 and 3.6 of [FIPS204] discuss additional considerations for
+4/6 reader
+  These considerations apply when ML-DSA is used for TLS.
+5/1 reader
+  This document requests new entries to the TLS SignatureScheme registry,
+5/4 reader
+  As defined in Section 3 of [RFC9847], the value N indicates
+5/5 reader
+  That the item has not been evaluated by the IETF and that the IETF has
+5/6 reader
+  This does not necessarily mean that the mechanism is flawed, only that no
+5/7 reader
+  The IETF might have consensus to leave an item marked as "N" on the basis

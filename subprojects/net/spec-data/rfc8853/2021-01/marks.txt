@@ -1,0 +1,72 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/9 reader
+  This document describes a few scenarios that motivate the use of
+2.1/1 reader
+  This document makes use of the terminology defined in "A Taxonomy of
+2.1/2 head
+  The following terms are especially noted or here defined:
+2.1/8 reader
+  For example, HD and thumbnail video simulcast versions of a single media
+2.2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/3 head
+  There are two principal approaches for an RTP mixer to provide this
+3.1/2 head
+  The receiver resources that typically differ include, but are not limited
+3.1/12 reader
+  For example, a set of receiving participants differ only in screen
+4/1 reader
+  This memo defines SDP [RFC4566] signaling that covers the above described
+4/19 head
+  Figure 1: Example Simulcast Media Description in Offer
+4/24 reader
+  An example of such an answering "a=simulcast" attribute, corresponding to
+4/31 head
+  Figure 2: Example Simulcast Media Description in Answer
+5/1 reader
+  This section provides further details to the overview in Section 4.
+5.1/1 reader
+  This document defines a new SDP media-level "a=simulcast" attribute, with
+5.1/3 head
+  Figure 3: ABNF for Simulcast Value
+5.1/5 reader
+  Each simulcast stream consists of one or more alternative simulcast
+5.1/6 reader
+  Each simulcast format is identified by a simulcast stream identifier
+5.1/11 reader
+  The reason to allow separate initial pause states for each rid-id is that
+5.1/12 reader
+  Since pause capability specified via the "a=rtcp-fb" attribute applies
+5.2/38 reader
+  Note that this does not eliminate use of simulcast as an RTP duplication
+5.3.4/1 head
+  Offers inside an existing session follow the same rules as for initial
+5.4/1 reader
+  This document does not define the use of "a=simulcast" in declarative
+6/1 reader
+  This section discusses what the different entities in a simulcast media
+6.2.1/1 reader
+  This section discusses the behavior in cases where the RTP middlebox
+6.2.1/3 reader
+  For example, one media source may be the main speaker in high-resolution
+6.2.2/1 reader
+  This section discusses the behavior in cases where the RTP middlebox
+6.2.2/4 reader
+  This section will assume that the SFM projection mechanism works on the
+7/5 head
+  The network aspects that are relevant for simulcast are:
+7/7 reader
+  For example, lower- bitrate streams may be prioritized over
+9/1 reader
+  This document registers a new media-level SDP attribute, "simulcast", in
+A/1 head
+  The following requirements are met by the defined solution to support the
+A/6 head
+  The solution must work when using:
+A/10 head
+  The following must be possible:
+A/20 head
+  It must be possible to use simulcast in combination with other RTP
+A/26 head
+  The solution must be possible to use in:

@@ -1,0 +1,74 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  This document uses the following terms:
+3/2 reader
+  Association: An SCTP association.
+3/3 reader
+  Stream: A unidirectional stream of an SCTP association.
+3/6 reader
+  Stream Identifier: The SCTP stream identifier uniquely identifying a
+3/7 reader
+  Data Channel: Two streams with the same stream identifier, one in each
+4/1 reader
+  The Data Channel Establishment Protocol is a simple, low-overhead way to
+4/2 head
+  The set of consistent properties includes:
+4/3 reader
+  * reliable or unreliable message transmission.
+4/4 reader
+  In case of unreliable transmissions, the same level of unreliability is
+4/5 reader
+  * in-order or out-of-order message delivery.
+4/6 reader
+  * the priority of the data channel.
+4/7 reader
+  * an optional label for the data channel.
+4/8 reader
+  * an optional protocol for the data channel.
+4/9 reader
+  * the streams.
+4/10 reader
+  This protocol uses a two-way handshake to open a data channel.
+4/11 reader
+  The handshake pairs one incoming and one outgoing stream, both having the
+4/15 reader
+  DCEP messages are sent on the same stream as the user messages belonging
+4/16 reader
+  The demultiplexing is based on the SCTP Payload Protocol Identifier
+4/20 reader
+  | Note: There is no attempt to ensure uniqueness for the label; | if both
+4/21 reader
+  The purpose of the protocol field is to ease cross-application
+4/22 reader
+  The field may be useful for homogeneous applications that may create more
+4/23 reader
+  Note that there is no attempt to ensure uniqueness for the protocol
+5/2 reader
+  The corresponding values are managed by IANA (see Section 8.2.1).
+5.1/1 reader
+  This message is initially sent using the data channel on the stream used
+5.1/6 head
+  The values are managed by IANA (see Section 8.2.2):
+5.1/23 head
+  The following table summarizes this:
+5.1/29 reader
+  This may be an empty string.
+6/11 reader
+  This might occur if, for example, a DATA_CHANNEL_OPEN message is received
+6/12 reader
+  Therefore, receiving an SCTP stream-reset request for a stream on which
+6/13 reader
+  After also successfully resetting the corresponding outgoing stream,
+7/1 reader
+  The DATA_CHANNEL_OPEN message contains two variable-length fields: the
+7/5 reader
+  This protocol does not provide privacy, integrity, or authentication.
+7/6 reader
+  It needs to be used as part of a protocol suite that contains all these
+7/7 reader
+  Such a protocol suite is specified in [RFC8261].
+7/8 reader
+  For general considerations, see [RFC8826] and [RFC8827].

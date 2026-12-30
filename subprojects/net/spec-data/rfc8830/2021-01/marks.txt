@@ -1,0 +1,106 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1.1/1 reader
+  This document uses terminology from [RFC8825].
+1.1/2 head
+  In addition, the following terms are used as described below:
+1.1/3 reader
+  RTP stream: A stream of RTP packets containing media data [RFC7656].
+1.1/4 reader
+  MediaStream: An assembly of MediaStreamTracks
+1.1/5 reader
+  One MediaStream can contain multiple MediaStreamTracks, of the same or
+1.1/6 reader
+  MediaStreamTrack: Defined in [W3C.CR-mediacapture-streams] as a
+1.1/7 reader
+  Corresponds to the [RFC7656] term "source stream".
+1.1/8 reader
+  One MediaStreamTrack can be present in zero, one, or multiple
+1.1/9 reader
+  Media description: Defined in [RFC4566] as a set of fields starting with
+1.1/10 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.4/1 reader
+  The W3C WebRTC API specification [W3C-WebRTC] specifies that
+1.4/2 reader
+  A MediaStreamTrack is generally carried using a single SSRC in an RTP
+1.4/3 reader
+  The collision of terminology is unfortunate.
+1.4/4 reader
+  There might possibly be additional SSRCs, possibly within additional RTP
+1.4/5 reader
+  These additional SSRCs are not affected by this specification.
+1.4/6 reader
+  MediaStreamTracks are unidirectional; they carry media in one direction
+1.4/7 reader
+  In the RTP specification, RTP streams are identified using the SSRC
+1.4/8 reader
+  Streams are grouped into RTP sessions and also carry a CNAME.
+1.4/9 reader
+  Neither CNAME nor RTP session corresponds to a MediaStream.
+1.4/10 reader
+  Therefore, the association of an RTP stream to MediaStreams need to be
+1.4/11 reader
+  WebRTC defines a mapping (documented in [RFC8829]) where one SDP media
+1.4/12 reader
+  Therefore, the need is to specify the identifier (ID) of the
+1.4/13 reader
+  This usage is described in Section 3.
+2/1 reader
+  This document defines a new SDP [RFC4566] media-level "msid" attribute.
+2/2 reader
+  This new attribute allows endpoints to associate RTP streams that are
+2/3 reader
+  It also allows endpoints to carry an identifier for each MediaStreamTrack
+2/6 head
+  The value of the attribute is specified by the following ABNF [RFC5234]
+2/8 reader
+  An example "msid" value for a group with the identifier "examplefoo" and
+2/16 reader
+  Endpoints can update the associations between RTP streams as expressed by
+2/17 reader
+  The "msid" attributes depend on the association of RTP streams with media
+3/1 reader
+  This section describes the procedures for associating media descriptions
+3/2 reader
+  In the Javascript API described in that specification, each MediaStream
+3/9 reader
+  The following is a high-level description of the rules for handling SDP
+3/10 reader
+  Detailed procedures are located in Section 3.2.
+3/19 reader
+  The association between SSRCs and media descriptions is specified in
+3.1/1 reader
+  Entities that do not use the mechanism described in this document will
+3.1/2 reader
+  This means that there will be some incoming RTP packets for which the
+3.1/3 reader
+  Note that the handling described below is triggered by incoming RTP
+3.1/4 reader
+  When communicating with entities that use the MSID mechanism, the only
+3.1/5 reader
+  For initial negotiation, packets won't flow until the Interactive
+3.1/6 head
+  The recipient of those packets will perform the following steps:
+3.1/10 head
+  The following steps are performed to assign ID values:
+3.1/14 reader
+  The process above may involve a considerable amount of buffering before
+3.1/16 reader
+  It follows from the above that MediaStreamTracks in the "default"
+3.2/1 reader
+  These procedures are given in terms of sections recommended by [RFC3264].
+3.2/2 reader
+  They describe the actions to be taken in terms of MediaStreams and
+3.2.2/1 head
+  For each media description in the offer and each "a=msid" attribute in
+5/1 reader
+  An adversary with the ability to modify SDP descriptions has the ability
+5/2 reader
+  This is a special case of the general security consideration that
+5/4 reader
+  Careless generation of identifiers can leak privacy-sensitive
+5/5 reader
+  [W3C.CR-mediacapture-streams] recommends that identifiers be generated
+5/6 reader
+  No other attacks have been identified that depend on this mechanism.

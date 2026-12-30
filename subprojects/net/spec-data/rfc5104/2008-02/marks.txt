@@ -1,0 +1,134 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2.2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2.2/2 head
+  Message: An RTCP feedback message [RFC4585] defined by this
+2.2/28 reader
+  Note that this value cannot be measured on the received media stream.
+2.3/2 head
+  The topologies referred to throughout this memo are labeled (consistently
+3/1 reader
+  This section discusses the motivation and usage of the different video
+3.1/31 head
+  However, we would like to extend the list with two additional use cases:
+3.5/1 reader
+  This section describes the semantics of the different feedback messages
+3.5.1/6 reader
+  For example, if in MPEG-4 systems scene updates are used, the decoder
+3.5.2/16 reader
+  This memo does not specify a translator's, mixer's, or endpoint's
+3.5.2.2/3 reader
+  This memo does not specify how the media sender tunes its trade-off.
+3.5.2.4/3 head
+  This acknowledgement mechanism is desirable for at least the following
+3.5.3/6 head
+  Table 1 provides a brief, simplified overview of the messages currently
+3.5.3/8 head
+  Table 1: H.271 messages and their AVPF/CCM equivalents
+3.5.3/27 head
+  Issues to be taken into account when considering the use of H.271 in
+3.5.4/8 reader
+  For example, a gateway in between the two that converts between IPv4 and
+3.5.4/14 reader
+  For example, an application with no knowledge of the IP version it is
+3.5.4.1/1 reader
+  This section is an informal description of behaviour described more
+3.5.4.1/3 reader
+  Note that this value may be negotiated for another protocol layer than
+3.5.4.2/1 reader
+  This section introduces an example algorithm for the calculation of a
+3.5.4.2/8 head
+  This is perhaps best explained by an example:
+3.5.4.2/11 head
+  For a given packet rate (PR), the bit rate available for media payloads
+3.5.4.2/16 head
+  The switchover point can be identified by setting Max_media_BR_A equal to
+3.5.4.2/34 head
+  Figure 1 below shows a bounding polygon formed by TMMBR tuples A and
+3.5.4.2/41 head
+  Figure 1 - Geometric Interpretation of TMMBR Tuples
+3.5.4.2/43 head
+  Note also that with slight rearrangement, equations (1) and (2) have the
+3.5.4.2/94 head
+  When a previously created selected list is available at either the media
+3.5.4.2/107 head
+  This conclusion suggests the following modified algorithm:
+3.5.4.3/13 head
+  When the mixer detects congestion between itself and a given participant,
+4/1 reader
+  This memo specifies six new feedback messages.
+4.1/6 head
+  In this memo, and in AVPF [RFC4585], only such messages have been
+4.1/10 head
+  In this memo, a two-way handshake is introduced only for messages for
+4.2/3 reader
+  This memo specifies two more such messages.
+4.2/4 head
+  They are identified by means of the feedback message type (FMT) parameter
+4.2/5 head
+  Assigned in AVPF [RFC4585]:
+4.2/7 head
+  Assigned in this memo:
+4.2/12 head
+  Available for assignment:
+4.2/14 reader
+  The following subsection defines the formats of the Feedback Control
+4.2.1.1/1 head
+  The Feedback Control Information (FCI) consists of one or more TMMBR FCI
+4.2.1.1/3 head
+  Figure 2 - Syntax of an FCI Entry in the TMMBR Message
+4.2.1.1/11 head
+  The maximum total media bit rate (MxTBR) value in bits per second is
+4.2.1.2/6 head
+  The measurement of the overhead is a running average that is updated for
+4.2.1.2/29 head
+  This delay period is estimated by the formula:
+4.2.1.2/44 head
+  This is not critical for a number of reasons:
+4.2.2.1/1 head
+  The Feedback Control Information (FCI) consists of zero, one, or more
+4.2.2.1/3 head
+  Figure 3 - Syntax of an FCI Entry in the TMMBN Message
+4.3/3 reader
+  This memo specifies four additional payload-specific feedback messages.
+4.3/4 head
+  All are identified by means of the FMT parameter as follows:
+4.3/7 head
+  Assigned in this memo:
+4.3/11 reader
+  The following subsections define the new FCI formats for the
+4.3.1.1/4 head
+  Figure 4 - Syntax of an FCI Entry in the FIR Message
+4.3.2.1/4 head
+  Figure 5 - Syntax of an FCI Entry in the TSTR Message
+4.3.2.4/4 reader
+  See also the discussion in section 3.5.2.
+4.3.3.1/4 head
+  Figure 6 - Syntax of the TSTN
+4.3.4.1/3 head
+  Figure 7 - Syntax of an FCI Entry in the VBCM
+4.3.4.2/9 head
+  Table 2: H.271 message types ("payloadTypes")
+4.3.4.5/4 reader
+  For example, the picture identification mechanism in messages of H.271
+5/5 reader
+  For example, when a media sender is reacting to a FIR, the unusually high
+6/5 head
+  Spoofed or maliciously created feedback messages of the type defined in
+7.1/1 reader
+  As described in AVPF [RFC4585], the rtcp-fb attribute indicates the
+7.1/7 reader
+  For example, to indicate the support of feedback of Picture Loss
+7.1/9 reader
+  In this document, we define a new feedback value "ccm", which indicates
+7.1/11 reader
+  In this document, we define four such parameters, namely:
+7.1/19 reader
+  In the ABNF for rtcp-fb-val defined in [RFC4585], there is a placeholder
+7.1/20 reader
+  "ccm" is defined as a new feedback type in this document, and the ABNF
+8/5 head
+  The initial content of the registry is the following values:
+8/10 reader
+  The following values have been registered as FMT values in the "FMT

@@ -1,0 +1,236 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+4/1 reader
+  As mentioned in Section 3, DTLS is intentionally very similar to TLS.
+4/2 reader
+  Therefore, instead of presenting DTLS as a new protocol, we present it as
+4.1/1 reader
+  The DTLS record layer is extremely similar to that of TLS 1.2.
+4.1/3 reader
+  This sequence number allows the recipient to correctly verify the TLS
+4.1/4 head
+  The DTLS record format is shown below:
+4.1/8 reader
+  This document describes DTLS version 1.2, which uses the version { 254,
+4.1/9 reader
+  The version value of 254.253 is the 1's complement of DTLS version 1.2.
+4.1/10 reader
+  This maximal spacing between TLS and DTLS version numbers ensures that
+4.1/11 reader
+  It should be noted that future on-the-wire version numbers of DTLS are
+4.1/21 reader
+  If several handshakes are performed in close succession, there might be
+4.1/25 reader
+  In practice, TLS implementations rarely rehandshake; therefore, we do not
+4.1/26 reader
+  Note that because DTLS records may be reordered, a record from epoch 1
+4.1/28 reader
+  (Note that the intention here is that implementors use the current
+4.1/30 reader
+  Conversely, it is possible for records that are protected by the newly
+4.1/31 reader
+  For instance, the server may send its Finished message and then start
+4.1/39 reader
+  In practice, implementations rarely rehandshake repeatedly on the same
+4.1.1/3 reader
+  Note that unlike IPsec, DTLS records do not contain any association
+4.1.1/5 reader
+  With UDP, this is presumably done with the host/port number.
+4.1.1/11 reader
+  Some transports, such as DCCP [DCCP] provide their own sequence numbers.
+4.1.1/12 reader
+  When carried over those transports, both the DTLS and the transport
+4.1.1/13 reader
+  Although this introduces a small amount of inefficiency, the transport
+4.1.1/14 reader
+  In the future, extensions to DTLS may be specified that allow the use of
+4.1.1/15 reader
+  Some transports, such as DCCP, provide congestion control for traffic
+4.1.1/16 reader
+  If the congestion window is sufficiently narrow, DTLS handshake
+4.1.1/17 out it says what others may consider
+  When DTLS is used over such transports, care should be taken not to
+4.1.1/18 reader
+  [DCCPDTLS] defines a mapping of DTLS to DCCP that takes these issues into
+4.1.1.1/1 reader
+  In general, DTLS's philosophy is to leave PMTU discovery to the
+4.1.1.1/2 head
+  However, DTLS cannot completely ignore PMTU for three reasons:
+4.1.1.1/3 reader
+  - The DTLS record framing expands the datagram size, thus lowering the
+4.1.1.1/4 reader
+  - In some implementations, the application may not directly talk to the
+4.1.1.1/5 reader
+  - The DTLS handshake messages can exceed the PMTU.
+4.1.1.1/6 reader
+  In order to deal with the first two issues, the DTLS record layer SHOULD
+4.1.1.1/8 head
+  In particular:
+4.1.1.1/11 reader
+  - For DTLS over TCP or SCTP, which automatically fragment and reassemble
+4.1.1.1/14 reader
+  Note that this number is only an estimate because of block padding and
+4.1.1.1/17 head
+  In particular:
+4.1.1.1/20 reader
+  The final issue is the DTLS handshake protocol.
+4.1.1.1/21 reader
+  From the perspective of the DTLS record layer, this is merely another
+4.1.1.1/22 reader
+  However, DTLS handshakes occur infrequently and involve only a few round
+4.1.2/1 reader
+  Like TLS, DTLS transmits data as a series of protected records.
+4.1.2/2 reader
+  The rest of this section describes the details of that format.
+4.1.2.1/3 reader
+  Note that the DTLS epoch + sequence number is the same length as the TLS
+4.1.2.1/5 reader
+  Note that one important difference between DTLS and TLS MAC handling is
+4.1.2.1/7 reader
+  This change is possible because DTLS records are not dependent on each
+4.1.2.1/11 reader
+  Note that because errors do not cause connection termination, DTLS stacks
+4.1.2.2/2 reader
+  The only stream cipher described in TLS 1.2 is RC4, which cannot be
+4.1.2.4/1 reader
+  TLS 1.2 introduced authenticated encryption with additional data (AEAD)
+4.1.2.5/1 out it says how standards are to be written
+  Upon registration, new TLS cipher suites MUST indicate whether they are
+4.1.2.6/1 reader
+  DTLS records contain a sequence number to provide replay protection.
+4.1.2.6/7 reader
+  (How the window is implemented is a local matter, but the following text
+4.1.2.6/10 reader
+  (The receiver does not notify the sender of the window size.)
+4.1.2.6/14 reader
+  An efficient means for performing this check, based on the use of a bit
+4.1.2.7/4 reader
+  Note that if DTLS is run over UDP, then any implementation which does
+4.1.2.7/6 reader
+  If DTLS is being carried over a transport that is resistant to forgery
+4.2/1 head
+  DTLS uses all of the same handshake messages and flows as TLS, with three
+4.2/3 reader
+  A stateless cookie exchange has been added to prevent denial- of-service
+4.2/5 reader
+  Modifications to the handshake header to handle message loss, reordering,
+4.2/7 reader
+  Retransmission timers to handle message loss.
+4.2.1/1 reader
+  Datagram security protocols are extremely susceptible to a variety of DoS
+4.2.1/2 head
+  Two attacks are of particular concern:
+4.2.1/4 reader
+  An attacker can consume excessive resources on the server by transmitting
+4.2.1/6 reader
+  An attacker can use the server as an amplifier by sending connection
+4.2.1/7 reader
+  The server then sends its next message (in DTLS, a Certificate message,
+4.2.1/8 reader
+  In order to counter both of these attacks, DTLS borrows the stateless
+4.2.1/10 reader
+  This message contains a stateless cookie generated using the technique of
+4.2.1/13 reader
+  This mechanism forces the attacker/client to be able to receive the
+4.2.1/14 reader
+  This mechanism does not provide any defense against DoS attacks mounted
+4.2.1/15 head
+  The exchange is shown below:
+4.2.1/23 head
+  The definition of HelloVerifyRequest is as follows:
+4.2.1/36 reader
+  The limit remains 32 for previous versions of DTLS.
+4.2.1/43 reader
+  One potential attack on this scheme is for the attacker to collect a
+4.2.1/46 reader
+  [IKEv2] suggests adding a version number to cookies to detect this case.
+4.2.1/55 reader
+  This avoids race/deadlock conditions if the client somehow gets a bad
+4.2.1/56 reader
+  Note to implementors: This may result in clients receiving multiple
+4.2.2/1 head
+  In order to support message loss, reordering, and message fragmentation,
+4.2.2/7 head
+  For example:
+4.2.2/15 head
+  [Rest of handshake]
+4.2.2/23 reader
+  (This is a simple space/bandwidth tradeoff).
+4.2.3/2 reader
+  However, handshake messages are potentially bigger than the maximum
+4.2.3/13 reader
+  This allows senders to retransmit handshake messages with smaller
+4.2.3/15 reader
+  Thus, there are two acceptable ways to pack two DTLS messages into the
+4.2.4/3 head
+  Client Server ------ ------
+4.2.4/10 head
+  Figure 1.
+4.2.4/11 head
+  Message Flights for Full Handshake
+4.2.4/12 head
+  Client Server ------ ------
+4.2.4/16 head
+  Figure 2.
+4.2.4/17 head
+  Message Flights for Session-Resuming Handshake (No Cookie Exchange)
+4.2.4/22 head
+  Read retransmit Retransmit last flight
+4.2.4/23 head
+  Figure 3.
+4.2.4/24 head
+  DTLS Timeout and Retransmission State Machine
+4.2.4/31 head
+  There are three ways to exit the WAITING state:
+4.2.4/36 reader
+  The rationale here is that the receipt of a duplicate message is the
+4.2.4/46 reader
+  This avoids deadlock conditions if the last flight gets lost.
+4.2.4/47 reader
+  This requirement applies to DTLS 1.0 as well, and though not explicit in
+4.2.4/48 reader
+  To see why this is necessary, consider what happens in an ordinary
+4.2.4/49 reader
+  As the client is waiting for the Finished message, the client's
+4.2.4/50 reader
+  This will cause the server to respond with its own Finished message,
+4.2.4/51 reader
+  The same logic applies on the server side for the resumed handshake.
+4.2.4/52 reader
+  Note that because of packet loss, it is possible for one side to be
+4.2.4.1/1 reader
+  Though timer values are the choice of the implementation, mishandling of
+4.2.4.1/3 reader
+  Note that we recommend a 1-second timer rather than the 3-second RFC 6298
+4.2.4.1/4 reader
+  Because DTLS only uses retransmission for handshake and not dataflow, the
+4.2.4.1/7 reader
+  One situation where this might occur is when a rehandshake is used after
+4.2.5/2 reader
+  This creates a potential ambiguity because the order of the
+4.2.5/3 reader
+  This is not a problem with any current TLS mode because the expected set
+4.2.5/4 out it says how standards are to be written
+  However, future modes MUST take care to avoid creating ambiguity.
+4.2.8/1 reader
+  If a DTLS client-server pair is configured in such a way that repeated
+4.2.8/2 reader
+  This will appear to the server as a new handshake with epoch=0.
+4.2.8/5 reader
+  The reachability requirement prevents off-path/blind attackers from
+4.3/1 reader
+  This section includes specifications for the data structures that have
+4.3/2 reader
+  See [TLS12] for the definition of this syntax.
+5/1 reader
+  This document describes a variant of TLS 1.2; therefore, most of the
+5/2 reader
+  The primary additional security consideration raised by DTLS is that of
+5/3 reader
+  DTLS includes a cookie exchange designed to protect against denial of
+5/4 reader
+  However, implementations that do not use this cookie exchange are still
+5/5 reader
+  In particular, DTLS servers that do not use the cookie exchange may be
+5/9 reader
+  See Section 4.1.2.7 for details on this.

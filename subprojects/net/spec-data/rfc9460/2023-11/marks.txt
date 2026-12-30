@@ -1,0 +1,458 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The SVCB ("Service Binding") and HTTPS resource records (RRs) provide
+1/2 reader
+  This information enables improved performance and privacy by avoiding
+1/3 reader
+  For example, HTTP clients currently resolve only A and/or AAAA records
+1/4 reader
+  If an HTTP client learns more about the origin before connecting, it may
+1/5 reader
+  It is highly desirable to minimize the number of round trips and lookups
+1/6 reader
+  The SVCB and HTTPS RRs also help when the operator of a service wishes to
+1/7 reader
+  While this case can sometimes be handled by a CNAME, that does not cover
+1/8 reader
+  CNAME is also inadequate when the service operator needs to provide a
+1/9 reader
+  This document first describes the SVCB RR as a general-purpose RR that
+1/10 reader
+  It also describes the rules for defining other SVCB-compatible RR types
+1/11 reader
+  The SVCB RR has two modes: 1) "AliasMode", which simply delegates
+1/12 reader
+  ServiceMode provides additional key=value parameters within each RDATA
+1.2/1 reader
+  This subsection briefly describes the SVCB RR with forward references to
+1.2/2 reader
+  (As discussed in Section 6, this all applies equally to the HTTPS RR,
+1.2/3 reader
+  The SVCB RR has two modes: 1) AliasMode (Section 2.4.2), which aliases a
+1.2/4 reader
+  Placing both forms in a single RR type allows clients to fetch the
+1.2/5 reader
+  The SVCB RR has two required fields and one optional field.
+1.2/6 head
+  The fields are:
+1.2/7 reader
+  SvcPriority (Section 2.4.1): The priority of this record (relative to
+1.2/8 reader
+  A value of 0 indicates AliasMode.
+1.2/9 reader
+  TargetName: The domain name of either the alias target (for AliasMode) or
+1.2/10 reader
+  SvcParams (optional): A list of key=value pairs describing the
+1.2/11 reader
+  SvcParams are described in Section 2.1.
+1.2/12 reader
+  Cooperating DNS recursive resolvers will perform subsequent record
+1.2/13 reader
+  Clients either use responses included in the Additional section returned
+1.2/14 reader
+  DNS authoritative servers can attach in- bailiwick SVCB, A, AAAA, and
+1.2/15 reader
+  In ServiceMode, the SvcParams of the SVCB RR provide an extensible data
+1.2/16 reader
+  For HTTP use cases, the HTTPS RR (Section 9) enables many of the benefits
+1.3/1 reader
+  Terminology in this document is based on the common case where the SVCB
+1.3/2 reader
+  * The "service" is the information source identified by the authority and
+1.3/3 reader
+  For "https" URIs, the "service" corresponds to an "origin" [RFC6454].
+1.3/4 reader
+  * The "service name" is the host portion of the authority.
+1.3/5 reader
+  * The "authority endpoint" is the authority's hostname and a port number
+1.3/6 reader
+  * An "alternative endpoint" is a hostname, port number, and other
+1.3/7 reader
+  Additional DNS terminology intends to be consistent with [DNSTerm].
+1.3/8 reader
+  SVCB is a contraction of "service binding".
+1.3/9 reader
+  The SVCB RR, HTTPS RR, and future RR types that share SVCB's formats and
+1.3/10 reader
+  The contraction "SVCB" is also used to refer to this system as a whole.
+1.3/11 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/2 reader
+  The algorithm for resolving SVCB records and associated address records
+2/3 reader
+  Other SVCB-compatible RR types can also be defined as needed (see Section
+2.2/1 head
+  The RDATA for the SVCB RR consists of:
+2.2/5 head
+  When the list of SvcParams is non-empty, it contains a series of
+2.2/7 reader
+  (See Section 14.3.2 for the defined values.)
+2.2/15 reader
+  Note that the second condition implies that there are no duplicate
+2.3/2 out it says how standards are to be written
+  This follows the Attrleaf naming pattern [Attrleaf], so the scheme MUST
+2.3/3 out it says how standards are to be written
+  Protocol mapping documents MAY specify additional underscore-prefixed
+2.3/4 reader
+  For schemes that specify a port (Section 3.2.3 of [URI]), one reasonable
+2.3/5 reader
+  This document terms this behavior "Port Prefix Naming" and uses it in the
+2.3/6 reader
+  See Section 9.1 for information regarding HTTPS RR behavior.
+2.3/7 out what a server does is a choice
+  When a prior CNAME or SVCB record has aliased to a SVCB record, each RR
+2.3/8 reader
+  For details, see the recommendations regarding aliases for clients
+2.3/9 reader
+  Note that none of these forms alter the origin or authority for
+2.3/11 reader
+  As an example, the owner of "example.com" could publish this record:
+2.3/13 reader
+  This record would indicate that "foo://api.example.com:8443" is aliased
+2.3/14 head
+  The owner of "example.net", in turn, could publish this record:
+2.3/16 reader
+  This record would indicate that these services are served on port number
+2.3/17 reader
+  (Parentheses are used to ignore a line break in DNS zone-file
+2.4.1/3 out it asks something of authors, and nothing of who reads what they make
+  Within a SVCB RRset, all RRs SHOULD have the same mode.
+2.4.1/5 reader
+  RRsets are explicitly unordered collections, so the SvcPriority field is
+2.4.2/2 out it asks something of authors, and nothing of who reads what they make
+  SVCB RRsets SHOULD only have a single RR in AliasMode.
+2.4.2/4 reader
+  The primary purpose of AliasMode is to allow aliasing at the zone apex,
+2.4.2/6 reader
+  (See Section 6 for aliasing of SVCB-compatible RR types.)
+2.4.2/8 out it asks something of authors, and nothing of who reads what they make
+  The AliasMode TargetName SHOULD NOT be equal to the owner name, as this
+2.4.2/10 out it asks something of tools that check or write documents, or of user agents that are no browser
+  Zone-file parsers MAY emit a warning if an AliasMode record has
+2.4.2/11 reader
+  The use of SvcParams in AliasMode records is currently not defined, but a
+2.4.2/12 reader
+  For example, the operator of "foo://example.com:8080" could point
+2.4.2/13 reader
+  _8080._foo.example.com. 3600 IN SVCB 0 foosvc.example.net.
+2.4.2/14 reader
+  Using AliasMode maintains a separation of concerns: the owner of
+2.4.2/15 reader
+  Note that if "foosvc.example.net" promises to always publish a SVCB
+2.4.2/16 reader
+  AliasMode is especially useful for SVCB-compatible RR types that do not
+2.4.2/17 reader
+  For example, the operator of "https://example.com" could point requests
+2.4.2/18 reader
+  example.com.
+2.4.2/19 reader
+  3600 IN HTTPS 0 svc.example.net.
+2.4.2/24 reader
+  The exact value of this limit is left to implementations.
+2.4.2/25 reader
+  Zones that require following multiple AliasMode records could encounter
+2.4.2/26 reader
+  As legacy clients will not know to use this record, service operators
+2.4.3/2 out it says how standards are to be written
+  Each protocol scheme that uses SVCB MUST define a protocol mapping that
+2.4.3/4 reader
+  Some SvcParams impose requirements on other SvcParams in the RR.
+2.4.3/7 out it asks something of tools that check or write documents, or of user agents that are no browser
+  To help zone operators avoid this condition, zone-file implementations
+2.5.2/3 head
+  Here, for example, "svc2.example.net" is the effective TargetName:
+3/2 head
+  SVCB resolution is implemented as follows:
+3/14 reader
+  This procedure does not rely on any recursive or authoritative DNS server
+3/15 reader
+  A client is called "SVCB-optional" if it can connect without the use of
+3/19 reader
+  (This endpoint will be attempted before falling back to non-SVCB
+3/20 reader
+  This ensures that SVCB-optional clients will make use of an AliasMode
+3/25 reader
+  Some important optimizations are discussed in Section 5 to avoid
+3.1/2 reader
+  Otherwise, an active attacker could mount a downgrade attack by denying
+3.1/3 reader
+  A SERVFAIL error can occur if the domain is DNSSEC-signed, the recursive
+3.1/4 reader
+  A transport error or timeout can occur if an active attacker between the
+3.1/6 reader
+  Otherwise, an attacker could defeat the A/AAAA protection by forging SVCB
+3.2/1 reader
+  Clients using a domain-oriented transport proxy like HTTP CONNECT
+3.2/2 reader
+  If the client is configured to use named destinations with a proxy that
+3.2/7 head
+  This arrangement has several benefits:
+3.2/8 head
+  * Compared to disabling SVCB:
+3.2/9 reader
+  - It allows the client to use the SvcParams, if present, which are only
+3.2/10 reader
+  The SvcParams may include information that enhances performance (e.g.,
+3.2/11 reader
+  - It allows a service on an apex domain to use aliasing.
+3.2/12 head
+  * Compared to providing the proxy with an IP address:
+3.2/13 reader
+  - It allows the proxy to select between IPv4 and IPv6 addresses for the
+3.2/14 reader
+  - It ensures that the proxy receives addresses based on its network
+3.2/15 reader
+  - It enables faster fallback for TCP destinations with multiple addresses
+5/3 reader
+  With this behavior, and with conforming DNS servers, using SVCB does not
+5.1/2 reader
+  For example, future SvcParamKeys could be defined that alter the TLS
+5.1/6 reader
+  For example, suppose the client receives this SVCB RRset for a protocol
+5.1/7 reader
+  _1234._bar.example.com. 300 IN SVCB 1 svc1.example.net. (
+5.1/9 reader
+  If none of the SVCB records are consistent with any active or in-
+5.2/1 out what a server does is a choice
+  When following the procedure in Section 4.2, recursive resolvers MAY
+5.2/2 out what a server does is a choice
+  This is REQUIRED when the chain length limit is reached (Step 1 in
+5.2/3 out what a server does is a choice
+  When omitting certain RRsets, recursive resolvers SHOULD prioritize
+6/1 head
+  An RR type is called "SVCB-compatible" if it permits an implementation
+6/2 reader
+  * RDATA presentation format
+6/3 reader
+  * RDATA wire format
+6/4 reader
+  * IANA registry used for SvcParamKeys
+6/5 reader
+  * Authoritative server Additional section processing
+6/6 reader
+  * Recursive resolution process
+6/7 reader
+  * Relevant Class (i.e., Internet ("IN") [RFC1035])
+6/8 reader
+  This allows authoritative and recursive DNS servers to apply identical
+6/9 reader
+  All other behaviors described as applying to the SVCB RR also apply to
+6/11 reader
+  This document defines one SVCB-compatible RR type (other than SVCB
+6/12 reader
+  Standards authors should consider carefully whether to use SVCB or define
+7/1 reader
+  A few initial SvcParamKeys are defined here.
+7/2 reader
+  These keys are useful for the "https" scheme, and most are expected to be
+7/3 out it says how standards are to be written
+  Each new protocol mapping document MUST specify which keys are applicable
+7/4 out it says how standards are to be written
+  Protocol mappings MAY alter the interpretation of SvcParamKeys but MUST
+7.1/2 reader
+  As with Alt-Svc [AltSvc], each ALPN protocol identifier is used to
+7.1/5 out it asks something of authors, and nothing of who reads what they make
+  ALPN protocol identifiers that do not uniquely identify a protocol suite
+7.1.1/2 out it asks something of authors, and nothing of who reads what they make
+  alpn-id = 1*255OCTET
+7.1.1/3 out it asks something of authors, and nothing of who reads what they make
+  For "alpn", the presentation value SHALL be a comma-separated list
+7.1.1/4 out it asks something of tools that check or write documents, or of user agents that are no browser
+  Zone-file implementations MAY disallow the "," and "\" characters in ALPN
+7.1.1/9 out it asks something of authors, and nothing of who reads what they make
+  Each scheme that uses this SvcParamKey defines a "default set" of ALPN
+7.1.2/8 reader
+  For example, if the SVCB ALPN set is ["http/1.1", "h3"] and the client
+7.1.2/11 reader
+  This fallback behavior is vulnerable to manipulation by a network
+7.1.2/12 reader
+  With this procedure in place, an attacker who can modify DNS and network
+7.1.2/13 reader
+  This procedure also ensures that each ProtocolNameList includes at least
+7.1.2/16 out it asks something of authors, and nothing of who reads what they make
+  Zone operators SHOULD ensure that at least one RR in each RRset supports
+7.1.2/17 reader
+  This enables compatibility with the greatest number of clients.
+7.2/3 out it asks something of authors, and nothing of who reads what they make
+  The presentation value of the SvcParamValue is a single decimal integer
+7.2/4 out it asks something of authors, and nothing of who reads what they make
+  Any other value (e.g., an empty value) is a syntax error.
+7.2/5 out it asks something of authors, and nothing of who reads what they make
+  To enable simpler parsing, this SvcParamValue MUST NOT contain escape
+7.2/7 reader
+  If a port-restricting firewall is in place between some client and the
+7.3/5 reader
+  Failure to use A and/or AAAA response addresses could negatively impact
+7.3/6 out it asks something of authors, and nothing of who reads what they make
+  The presentation value SHALL be a comma-separated list (Appendix A.1) of
+7.3/7 out it asks something of authors, and nothing of who reads what they make
+  To enable simpler parsing, this SvcParamValue MUST NOT contain escape
+7.3/11 reader
+  When selecting between IPv4 and IPv6 addresses to use, clients may use an
+7.3/13 out it asks something of authors, and nothing of who reads what they make
+  For best performance, server operators SHOULD include an "ipv6hint"
+7.3/14 out it asks something of authors, and nothing of who reads what they make
+  These parameters are intended to minimize additional connection latency
+7.3/15 out it asks something of authors, and nothing of who reads what they make
+  When TargetName is the service name or the owner name (which can be
+7.4/1 head
+  See Section 8.
+8/2 out it says how standards are to be written
+  Each SVCB protocol mapping SHOULD specify a set of keys that are
+8/6 out it asks something of authors, and nothing of who reads what they make
+  The presentation value SHALL be a comma-separated list (Appendix A.1) of
+8/7 out it asks something of authors, and nothing of who reads what they make
+  Keys MAY appear in any order but MUST NOT appear more than once.
+8/9 out it asks something of authors, and nothing of who reads what they make
+  To enable simpler parsing, this SvcParamValue MUST NOT contain escape
+8/10 reader
+  For example, the following is a valid list of SvcParams:
+8/11 out it asks something of authors, and nothing of who reads what they make
+  ipv6hint=... key65333=ex1 key65444=ex2 mandatory=key65444,ipv6hint
+8/14 out it asks something of authors, and nothing of who reads what they make
+  Other automatically mandatory keys SHOULD NOT appear in the list either.
+8/15 reader
+  (Including them wastes space and otherwise has no effect.)
+9/1 reader
+  The use of any protocol with SVCB requires a protocol-specific mapping
+9/2 reader
+  This section specifies the mapping for the "http" and "https" URI schemes
+9/5 head
+  The presentation format of the record is:
+9/6 head
+  Name TTL IN HTTPS SvcPriority TargetName SvcParams
+9/7 reader
+  All the SvcParamKeys defined in Section 7 are permitted for use in HTTPS
+9/10 reader
+  (As described in Section 8, clients must either implement these keys or
+9/13 reader
+  This allows HTTPS RRs to apply to pre-existing "http" scheme URLs, while
+9/14 reader
+  The HTTPS RR parallels the concepts introduced in "HTTP Alternative
+9/15 reader
+  Clients and servers that implement HTTPS RRs are not required to
+9.1/2 reader
+  By removing the Attrleaf labels [Attrleaf] used in SVCB, this
+9.1/3 reader
+  Using the service name as the owner name of the HTTPS record, without
+9.1/4 reader
+  The procedure for following HTTPS AliasMode RRs and CNAME aliases is
+9.1/6 reader
+  Note that none of these forms alter the HTTPS origin or authority.
+9.2/1 reader
+  Publishing a ServiceMode HTTPS RR in DNS is intended to be similar to
+9.2/2 reader
+  However, there are some differences in the intended client and server
+9.2.1/1 reader
+  Unlike Alt-Svc field values, HTTPS RRs can contain multiple ALPN IDs.
+9.2.1/2 reader
+  The meaning and use of these IDs are discussed in Section 7.1.2.
+9.2.2/1 reader
+  HTTPS records do not require or provide any assurance of authenticity.
+9.2.2/2 reader
+  (DNSSEC signing and verification, which would provide such assurance, are
+9.2.2/3 out it says how standards are to be written
+  The DNS resolution process is modeled as an untrusted channel that might
+9.2.2/4 reader
+  For example, there is no SvcParamKey corresponding to the Alt-Svc
+9.2.3/1 reader
+  There is no SvcParamKey corresponding to the Alt-Svc "ma" (max age)
+9.2.3/2 reader
+  Instead, server operators encode the expiration time in the DNS TTL.
+9.2.3/3 reader
+  The appropriate TTL value might be different from the "ma" value used for
+9.2.3/4 reader
+  Some DNS caches incorrectly extend the lifetime of DNS records beyond the
+9.2.3/5 out it asks something of authors, and nothing of who reads what they make
+  Shortening the TTL to compensate for incorrect caching is NOT
+9.2.3/6 out it asks something of authors, and nothing of who reads what they make
+  Instead, server operators SHOULD maintain compatibility with expired
+9.2.4/1 reader
+  Sending Alt-Svc over HTTP allows the server to tailor the Alt-Svc field
+9.2.4/2 reader
+  When using an HTTPS RR, groups of clients will necessarily receive the
+9.2.4/3 reader
+  Therefore, HTTPS RRs are not suitable for uses that require single-
+9.3/3 reader
+  For example, suppose that "https://example.com" sends an Alt-Svc field
+9.3/5 head
+  The client would retrieve the following HTTPS records:
+9.3/10 reader
+  * Fallback to the client's non-Alt-Svc connection behavior
+9.3/11 head
+  The following connection attempts would not be allowed:
+9.3/12 reader
+  * HTTP/3 to alt.example:443 (not consistent with Alt-Svc)
+9.3/13 reader
+  * Any connection to alt2b.example (no ALPN ID consistent with both the
+9.3/14 reader
+  * HTTPS over TCP to any port on alt3.example (not consistent with
+9.3/15 reader
+  Suppose that "foo" is a SvcParamKey that renders the client SVCB-
+9.3/19 out it asks something of authors, and nothing of who reads what they make
+  Alt-authorities SHOULD carry the same SvcParams as the origin unless a
+9.4/2 reader
+  This supports the conservation of IP addresses.
+9.5/10 reader
+  This construction is equivalent to Section 8.3 of [HSTS], Step 5.
+9.5/14 reader
+  Publishing an HTTPS RR can potentially lead to unexpected results or a
+9.5/15 reader
+  When an "https" connection fails due to an error in the underlying secure
+9.5/17 out it asks something of authors, and nothing of who reads what they make
+  Origins that publish HTTPS RRs therefore MUST NOT rely on user recourse
+9.5/18 reader
+  For more information, see Sections 8.4 and 12.1 of [HSTS].
+9.6/1 reader
+  All HTTP connections to named origins are eligible to use HTTPS RRs, even
+9.6/4 out it says how standards are to be written
+  Such protocols MAY define their own SVCB mappings, which MAY be defined
+11/1 reader
+  This standard is intended to reduce connection latency and improve user
+11/2 out what a server does is a choice
+  Server operators implementing this standard SHOULD also implement TLS 1.3
+11/3 reader
+  To realize the greatest privacy benefits, this proposal is intended for
+11/4 reader
+  However, performance improvements, and some modest privacy improvements,
+11/5 out it says how standards are to be written
+  Any specification for the use of SVCB with a protocol MUST have an entry
+11/6 out it says how standards are to be written
+  The scheme MUST have an entry in the "Uniform Resource Identifier (URI)
+12/2 reader
+  Therefore, DNSSEC signing and validation are OPTIONAL for publishing and
+12/4 reader
+  An attacker who can prevent SVCB resolution can deny clients any
+12/5 reader
+  A hostile recursive resolver can always deny service to SVCB queries, but
+12/6 reader
+  These downgrade attacks can prevent the "https" upgrade provided by the
+12/7 reader
+  To prevent downgrades, Section 3.1 recommends that clients abandon the
+12/8 reader
+  A hostile DNS intermediary might forge AliasMode "." records (Section
+12/9 reader
+  Such an adversary could already block entire domains by forging erroneous
+12/11 reader
+  A hostile DNS intermediary or authoritative server can return SVCB
+12/12 reader
+  If the attacker can influence the client's payload (e.g., TLS session
+12/13 reader
+  (The same concerns apply to SRV records, HTTP Alt- Svc, and HTTP
+12/14 out it says how standards are to be written
+  As a mitigation, SVCB mapping documents SHOULD indicate any port number
+13/1 reader
+  Standard address queries reveal the user's intent to access a particular
+13/2 reader
+  This information is visible to the recursive resolver, and to many other
+13/3 reader
+  SVCB queries, like queries for SRV records and other specific RR types,
+13/4 reader
+  This is not normally sensitive information, but it should be considered
+B/1 reader
+  This table serves as a non-normative summary of the HTTP mapping for SVCB
+B/2 reader
+  Future protocol mappings may provide a similar summary table.
+B/4 reader
+  Table 3

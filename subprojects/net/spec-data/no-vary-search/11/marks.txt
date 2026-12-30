@@ -1,0 +1,156 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/2 reader
+  In this document, the terms "URI" and "URL" are used interchangeably,
+2/3 reader
+  "URI" is used in the context of [URI], [HTTP], and [HTTP-CACHING],
+2/4 reader
+  The term "query parameters" in this document refers to the keys and
+2/5 reader
+  This document also adopts some conventions and notation typical in WHATWG
+2/6 reader
+  See [WHATWG-INFRA], and in particular:
+2/7 reader
+  * its definition of lists, including the list literal notation « 1, 2, 3
+2/8 reader
+  * its definition of strings, including their representation as code
+2/9 reader
+  (Other concepts used are called out using inline references.)
+3/2 head
+  It has the following constraints:
+3/9 out it says how standards are to be written
+  Future extensions to this dictionary MUST NOT restrict the set of URIs
+3/10 out it says how standards are to be written
+  If a future extension requires restricting equivalence, it MUST be
+3/11 reader
+  The "No-Vary-Search" response header field is set by origin servers.
+3/12 out what an intermediary does is outside of the browser
+  Intermediaries MUST NOT insert, delete, or modify the field's value
+3/13 reader
+  | A parsing algorithm is defined in Section 5.2.
+4/1 head
+  A _URL variation config_ consists of the following:
+4/6 head
+  The obtain a URL variation config algorithm (Section 5.2) ensures that
+5.1/1 head
+  To _parse a URL variation config_ given _value_:
+5.1/51 reader
+  | In general, this algorithm is strict and tends to return the | default
+5.1/52 reader
+  This is because the default URL variation | config behavior will just
+5.1/53 reader
+  | The input to this algorithm is generally obtained by parsing a |
+5.2/1 head
+  To _obtain a URL variation config_ given an HTTP response (Section 3.4 of
+5.3/1 head
+  To _parse a key_ given an ASCII string _keyString_:
+6/1 head
+  Two URLs (https://url.spec.whatwg.org/#concept-url) [WHATWG-URL] _urlA_
+6/9 reader
+  In this case, even URL pairs that might appear the same after running the
+7/1 reader
+  To reuse a stored response, Section 4 of [HTTP-CACHING] requires that the
+7/3 reader
+  Note that while Section 5.2.3 of [HTTP-CACHING] defines cache extensions
+7/4 reader
+  This design choice leverages Structured Fields ([STRUCTURED-FIELDS]) to
+7/6 reader
+  This document does not alter the requirements for cache invalidation (see
+7/8 reader
+  Therefore, state-changing requests might not invalidate all conceptually
+7/14 reader
+  | Caches aren't required to reuse stored responses, generally.
+7/15 reader
+  | However, the above expressly empowers caches to, if it is |
+7/16 reader
+  | | That is, because caches might store more than one response for | a
+7/17 reader
+  Such a cache | might take steps like the following to identify a stored |
+7/18 reader
+  Let exactMatch be cache[presentedTargetURI].
+7/19 reader
+  If it is a | stored response that can be reused, return it.
+7/20 reader
+  | | 2.
+7/21 reader
+  Let targetPath be presentedTargetURI, with query | parameters removed.
+7/22 reader
+  | | 3.
+7/23 reader
+  Let lastNVS be mostRecentNVS[targetPath].
+7/24 reader
+  If it does | not exist, return null.
+7/25 reader
+  | | 4.
+7/26 reader
+  Let simplifiedURL be the result of simplifying | presentedTargetURI
+7/27 reader
+  | | 5.
+7/28 reader
+  Let nvsMatch be cache[simplifiedURL].
+7/29 reader
+  If it does not | exist, return null.
+7/30 reader
+  (It is assumed that this was | written when storing in the cache, in
+7/31 reader
+  | | 6.
+7/32 reader
+  Let variationConfig be obtained (Section 5.2) from | nvsMatch.
+7/33 reader
+  | | 7.
+7/34 reader
+  If nvsMatch's target URI and presentedTargetURI are not | equivalent
+7/35 reader
+  | | 8.
+7/36 reader
+  If nvsMatch is a stored response that can be reused, | return it.
+7/38 out what a server does is a choice
+  To aid cache implementation efficiency, servers SHOULD NOT send different
+7/39 reader
+  Doing so would cause cache implementations that use a strategy like the
+8/1 reader
+  The main risk to be aware of is a cache returning a response that was
+8/2 reader
+  In a web browser, this could cause the user to see a response fetched
+8/3 reader
+  For shared caches, such as CDNs or forward proxies, returning a response
+8/4 reader
+  If a server incorrectly declares that a query parameter does not affect
+8/5 reader
+  However, because the origin strictly controls the "No-Vary-Search"
+8/6 reader
+  The "No-Vary-Search" response header field alters the algorithm that
+8/7 reader
+  As discussed in [RFC6943], altering identifier comparison logic can lead
+8/8 reader
+  Because URL query parsing replaces invalid percent-encoded UTF-8
+8/9 reader
+  Origins should not rely on invalid percent-encoded sequences being
+8/10 reader
+  Incorrect configuration of this field can exacerbate cache poisoning or
+8/11 out what a server does is a choice
+  Origin servers MUST NOT declare a parameter as no-vary if doing so would
+8/12 reader
+  This includes parameters used for authorization, user identification,
+8/13 reader
+  However, since the impact is limited to query parameters, this does not
+8/14 reader
+  (See also the host (https://url.spec.whatwg.org/#concept-url-host) from
+8/15 reader
+  Indeed, origins already have complete control over how they present URLs
+9/1 reader
+  This proposal is adjacent to the highly-privacy-relevant space of
+9/2 reader
+  If an origin were to encode user identifiers in its URI, this proposal
+9/3 reader
+  It does not interfere with existing navigational tracking mitigations
+9/4 reader
+  [NAV-TRACKING-MITIGATIONS]
+9/5 reader
+  However, this tracking reduction does not fully apply to shared caches
+9/6 reader
+  Furthermore, an errant configuration that incorrectly ignores parameters
+9/7 reader
+  While this mistake can occur with standard caching, the "No-Vary-Search"

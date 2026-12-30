@@ -1,0 +1,788 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+3/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+4/1 reader
+  STUN Agent: A STUN agent is an entity that implements the STUN protocol.
+4/2 reader
+  The entity can be either a STUN client or a STUN server.
+4/3 reader
+  STUN Client: A STUN client is an entity that sends STUN requests and
+4/4 reader
+  A STUN client can also send indications.
+4/5 reader
+  In this specification, the terms "STUN client" and "client" are
+4/6 reader
+  STUN Server: A STUN server is an entity that receives STUN requests and
+4/7 reader
+  A STUN server can also send indications.
+4/8 reader
+  In this specification, the terms "STUN server" and "server" are
+4/9 reader
+  Transport Address: The combination of an IP address and port number (such
+4/10 reader
+  Reflexive Transport Address: A transport address learned by a client that
+4/11 reader
+  When there is an intervening NAT between the client and the other host,
+4/12 reader
+  Reflexive transport addresses are learned from the mapped address
+4/13 reader
+  Mapped Address: Same meaning as reflexive address.
+4/14 reader
+  This term is retained only for historic reasons and due to the naming of
+4/15 reader
+  Long-Term Credential: A username and associated password that represent a
+4/16 reader
+  Long-term credentials are generally granted to the client when a
+4/17 reader
+  Long-Term Password: The password from a long-term credential.
+4/18 reader
+  Short-Term Credential: A temporary username and associated password that
+4/19 reader
+  Short- term credentials are obtained through some kind of protocol
+4/20 reader
+  A short-term credential has an explicit temporal scope, which may be
+4/21 reader
+  The specific scope of a short-term credential is defined by the
+4/22 reader
+  Short-Term Password: The password component of a short-term credential.
+4/23 reader
+  STUN Indication: A STUN message that does not receive a response.
+4/24 reader
+  Attribute: The STUN term for a Type-Length-Value (TLV) object that can be
+4/25 reader
+  Attributes are divided into two types: comprehension-required and
+4/26 reader
+  STUN agents can safely ignore comprehension-optional attributes they
+4/27 reader
+  RTO: Retransmission TimeOut, which defines the initial period of time
+5/2 reader
+  The transmission order is described in detail in Appendix B of [RFC0791].
+5/3 reader
+  Unless otherwise noted, numeric constants are in decimal (base 10).
+5/7 head
+  Figure 2: Format of STUN Message Header
+5/9 reader
+  This can be used to differentiate STUN packets from other protocols when
+5/12 reader
+  Response classes are split into error and success responses to aid in
+5/13 head
+  The STUN Message Type field is decomposed further into the following
+5/15 head
+  Figure 3: Format of STUN Message Type Field
+5/20 reader
+  This specification defines a single method, Binding.
+5/21 reader
+  The method and class are orthogonal, so that for each method, a request,
+5/22 out it says how standards are to be written
+  Extensions defining new methods MUST indicate which classes are permitted
+5/25 reader
+  Note: This unfortunate encoding is due to assignment of values in
+5/27 reader
+  In [RFC3489], the 32 bits comprising the Magic Cookie field were part of
+5/28 reader
+  In addition, it aids in distinguishing STUN packets from packets of other
+5/32 reader
+  It primarily serves to correlate requests with responses, though it also
+5/33 reader
+  The server also uses the transaction ID as a key to identify each
+5/38 reader
+  When an agent is acting as a STUN server and STUN client on the same
+5/41 reader
+  This provides another way to distinguish STUN packets from packets of
+5/44 reader
+  Details of the encoding and the attributes themselves are given in
+6/1 reader
+  This section defines the base procedures of the STUN protocol.
+6/2 reader
+  It describes how messages are formed, how they are sent, and how they are
+6/3 reader
+  It also defines the detailed processing of the Binding method.
+6/4 reader
+  Other sections in this document describe optional procedures that a usage
+6/5 reader
+  Other documents may define other extensions to STUN, by adding new
+6.1/4 reader
+  For example, some usages may specify that the agent use an authentication
+6.1/7 reader
+  Extensions to STUN should discuss whether SOFTWARE is useful in new
+6.1/8 reader
+  Note that the inclusion of a SOFTWARE attribute may have security
+6.1/9 reader
+  For the Binding method with no authentication, no attributes are required
+6.1/12 reader
+  This value corresponds to the overall size of the IP packet.
+6.1/13 reader
+  Consequently, for IPv4, the actual STUN message would need to be less
+6.1/14 reader
+  If the path MTU is unknown for DTLS-over-UDP, the rules described in the
+6.1/15 reader
+  STUN provides no ability to handle the case where the request is smaller
+6.1/16 reader
+  It is not envisioned that this limitation will be an issue for STUN.
+6.1/17 reader
+  The MTU limitation is a SHOULD, not a MUST, to account for cases where
+6.1/18 reader
+  See also [STUN-PMTUD] for a framework that uses STUN to add Path MTU
+6.2/1 reader
+  The agent then sends the request or indication.
+6.2/2 reader
+  This document specifies how to send STUN messages over UDP, TCP,
+6.2/3 reader
+  The STUN Usage must specify which transport protocol is used and how the
+6.2/4 reader
+  Section 8 describes a DNS-based method of determining the IP address and
+6.2.1/1 reader
+  When running STUN over UDP or STUN over DTLS-over-UDP [RFC7350], it is
+6.2.1/7 reader
+  The exception cases for this "SHOULD" are when other mechanisms are used
+6.2.1/20 reader
+  For example, assuming an RTO of 500 ms, requests would be sent at times 0
+6.2.2/2 reader
+  In some usages of STUN, STUN is the only protocol over the TCP
+6.2.2/3 reader
+  In this case, it can be sent without the aid of any additional framing or
+6.2.2/4 reader
+  In other usages, or with other extensions, it may be multiplexed with
+6.2.2/5 out it says how standards are to be written
+  In that case, STUN MUST be run on top of some kind of framing protocol,
+6.2.2/6 reader
+  The STUN service running on the well- known port or ports discovered
+6.2.2/7 reader
+  Consequently, no framing protocols are used in connections to those
+6.2.2/8 reader
+  When additional framing is utilized, the usage will specify how the
+6.2.2/9 reader
+  For example, in the case of ICE connectivity checks, this information is
+6.2.2/16 reader
+  o has no further STUN requests or indications to send over that
+6.2.2/17 reader
+  o has no plans to use any resources (such as a mapped address
+6.2.2/18 reader
+  o if multiplexing other application protocols over that port, has
+6.2.2/19 reader
+  o if using that learned port with a remote peer, has established
+6.2.2/20 reader
+  The details of an eventual keep-alive mechanism are left to each STUN
+6.2.2/23 reader
+  Bindings learned by the client will remain valid in intervening NATs only
+6.2.2/24 reader
+  Only the client knows how long it needs the binding.
+6.2.3/12 reader
+  When STUN is run multiplexed with other protocols over a TLS-over-TCP
+6.3/1 reader
+  This section specifies the processing of a STUN message.
+6.3/2 reader
+  The processing specified here is for STUN messages as defined in this
+6.3/3 reader
+  Those additional procedures are optional, and usages can elect to utilize
+6.3/4 reader
+  First, a set of processing operations is applied that is independent of
+6.3/5 reader
+  This is followed by class-specific processing, described in the
+6.3/18 reader
+  At this point, further processing depends on the message class of the
+6.3.1/4 reader
+  When run over UDP or DTLS-over-UDP, a request received by the server
+6.3.1/6 reader
+  The easiest way to meet this requirement is for the server to remember
+6.3.1/8 reader
+  Another way is to reprocess the request and recompute the response.
+6.3.1/10 reader
+  The Binding method is considered to be idempotent.
+6.3.1/11 reader
+  Note that there are certain rare network events that could cause the
+6.3.1/12 out it says how standards are to be written
+  Extensions to STUN MUST discuss the implications of request
+6.3.1.1/9 reader
+  Extensions may define other errors and/or additional attributes to add in
+6.3.1.1/13 reader
+  For the Binding method, no additional checking is required unless the
+6.3.1.2/4 reader
+  The server is allowed to send responses in a different order than it
+6.3.2/5 reader
+  For the Binding method, no additional checking or processing is required,
+6.3.2/6 reader
+  The mere receipt of the message by the agent has refreshed the bindings
+6.3.2/7 reader
+  Since indications are not re-transmitted over UDP or DTLS-over-UDP
+6.3.4/2 reader
+  Otherwise, the client then does any processing specified by the
+6.3.4/3 reader
+  This may result in a new transaction attempt.
+6.3.4/4 head
+  The processing at this point depends on the error code, the method, and
+7/1 reader
+  This section describes an optional mechanism for STUN that aids in
+7/2 reader
+  This mechanism is optional, and a STUN Usage must describe if and when it
+7/3 reader
+  The FINGERPRINT mechanism is not backwards compatible with RFC 3489 and
+7/4 reader
+  In some usages, STUN messages are multiplexed on the same transport
+7/5 reader
+  In order to apply the processing described in Section 6, STUN messages
+7/6 reader
+  Section 5 describes three fixed fields in the STUN header that can be
+7/7 reader
+  However, in some cases, these three fixed fields may not be sufficient.
+7/9 reader
+  Section 14.7 describes the placement and value of this attribute.
+7/11 reader
+  Section 6.3 describes when in the overall processing of a STUN message
+7/12 reader
+  This additional check helps the agent detect messages of other protocols
+8/1 reader
+  This section describes an optional procedure for STUN that allows a
+8/2 reader
+  A STUN Usage must describe if and when this extension is used.
+8/3 reader
+  To use this procedure, the client must know a STUN URI [RFC7064]; the
+8/4 out it asks something of authors, and nothing of who reads what they make
+  Hard- coding a STUN URI into software is NOT RECOMMENDED in case the
+8/7 reader
+  The syntax of the "stun" and "stuns" URIs is defined in Section 3.1 of
+8/8 out it says how standards are to be written
+  STUN Usages MAY define additional URI schemes.
+8.1/3 reader
+  A future STUN extension or usage may relax this requirement, provided it
+8.1/8 reader
+  RFC 2782 spells out the details of how a set of SRV records is sorted and
+8.1/9 reader
+  However, RFC 2782 only states that the client should "try to connect to
+8.1/11 reader
+  Such a retry is only possible for request/response transmissions, since
+8.1/15 reader
+  Servers can run STUN over DTLS on the same port as STUN over UDP if the
+8.1/16 reader
+  Servers can run STUN over TLS on the same port as STUN over TCP if the
+8.1/17 out what a server does is a choice
+  Administrators of STUN servers SHOULD use these ports in their SRV
+8.1/18 out what a server does is a choice
+  In all cases, the port in DNS MUST reflect the one on which the server is
+8.1/20 reader
+  The result will be a list of IP addresses, each of which can be
+9/1 reader
+  This section defines two mechanisms for STUN that a client and server can
+9/2 reader
+  These two mechanisms are optional, and each usage must specify if and
+9/3 reader
+  Consequently, both clients and servers will know which mechanism (if any)
+9/4 reader
+  For example, a STUN server on the public Internet supporting ICE would
+9/5 reader
+  An overview of these two mechanisms is given in Section 2.
+9/6 reader
+  Each mechanism specifies the additional processing required to use that
+9/7 reader
+  The additional processing occurs in three different places: when forming
+9.1/1 reader
+  The short-term credential mechanism assumes that, prior to the STUN
+9.1/2 reader
+  This credential is time-limited.
+9.1/3 reader
+  The time limit is defined by the usage.
+9.1/4 reader
+  As an example, in the ICE usage [RFC8445], the two endpoints use out-
+9.1/5 reader
+  This credential is used to form a message-integrity check in each request
+9.1/6 reader
+  There is no challenge and response as in the long-term mechanism;
+9.1.1/1 head
+  For short-term credentials, the Hash-Based Message Authentication Code
+9.1.1/3 reader
+  where the OpaqueString profile is defined in [RFC8265].
+9.1.2/4 reader
+  Note that the password is never included in the request or indication.
+9.1.3/1 head
+  After the agent has done the basic processing of a message, the agent
+9.1.3/2 head
+  o If the message does not contain 1) a MESSAGE-INTEGRITY or a
+9.1.3/6 head
+  o If the USERNAME does not contain a username value currently valid
+9.1.3/12 head
+  If the resulting value does not match the contents of the corresponding
+9.1.3/19 reader
+  This means that only one of these attributes can appear in a response.
+9.1.3/22 reader
+  This is because, in these failure cases, the server cannot determine the
+9.2/1 reader
+  The long-term credential mechanism relies on a long-term credential, in
+9.2/2 reader
+  The credential is considered long-term since it is assumed that it is
+9.2/3 reader
+  This is basically a traditional "log-in" username and password given to
+9.2/4 reader
+  Because these usernames and passwords are expected to be valid for
+9.2/5 reader
+  In this mechanism, the client initially sends a request, without offering
+9.2/6 reader
+  The server rejects this request, providing the user a realm (used to
+9.2/7 reader
+  The nonce provides a limited replay protection.
+9.2/8 reader
+  It is a cookie, selected by the server and encoded in such a way as to
+9.2/9 reader
+  Only the server needs to know about the internal structure of the cookie.
+9.2/10 reader
+  The client retries the request, this time including its username and the
+9.2/11 reader
+  The client also includes one of the message-integrity attributes defined
+9.2/12 reader
+  The server validates the nonce and checks the message integrity.
+9.2/13 reader
+  If they match, the request is authenticated.
+9.2/14 reader
+  If the nonce is no longer valid, it is considered "stale", and the server
+9.2/15 reader
+  In subsequent requests to the same server, the client reuses the nonce,
+9.2/16 reader
+  In this way, subsequent requests are not rejected until the nonce becomes
+9.2/17 reader
+  Note that the long-term credential mechanism cannot be used to protect
+9.2/18 reader
+  Usages utilizing indications must either use a short-term credential or
+9.2/22 reader
+  For the remainder of this document, the term "nonce cookie" will refer to
+9.2/23 out it asks something of authors, and nothing of who reads what they make
+  Since the long-term credential mechanism is susceptible to offline
+9.2/24 out it asks something of authors, and nothing of who reads what they make
+  In cases where the credentials are not entered by the user, but are
+9.2/25 reader
+  In cases where the credentials are entered by the user, they should
+9.2.1/1 reader
+  This document introduces two new security features that provide the
+9.2.1/2 reader
+  Both of these capabilities are optional in order to remain backwards
+9.2.1/3 reader
+  These new capabilities are subject to bid-down attacks whereby an
+9.2.1/4 reader
+  To prevent these kinds of attacks from going undetected, the nonce is
+9.2.1/5 reader
+  The value of the "nonce cookie" will vary based on the specific STUN
+9.2.1/6 reader
+  When this document makes reference to the "nonce cookie" in a section
+9.2.1/7 reader
+  For example, when the PASSWORD-ALGORITHMS security feature (defined in
+9.2.2/3 reader
+  Where MD5 is defined in [RFC1321] and [RFC6151], and the OpaqueString
+9.2.2/6 reader
+  For example, if the username is 'user', the realm is 'realm', and the
+9.2.2/7 reader
+  The structure of the key when used with long-term credentials facilitates
+9.2.2/8 reader
+  Typically, SIP systems utilizing SIP's digest authentication mechanism do
+9.2.2/9 reader
+  Rather, they store a value called "H(A1)", which is equal to the key
+9.2.2/10 reader
+  For example, this mechanism can be used with the authentication
+9.2.3/1 reader
+  The first request from the client to the server (as identified by
+9.2.3/2 reader
+  When the client initiates a subsequent request once a previous
+9.2.3/3 reader
+  Forming a request as a consequence of a 401 (Unauthenticated) or 438
+9.2.3/4 reader
+  Each of these types of requests have a different mandatory attributes.
+9.2.3.1/2 reader
+  In other words, the first request is sent as if there were no
+9.2.3.2/1 reader
+  Once a request/response transaction has completed, the client will have
+9.2.3.2/5 reader
+  The choice between the two attributes depends on the attribute received
+9.2.4/1 reader
+  After the server has done the basic processing of a request, it performs
+9.2.4/2 out what a server does is a choice
+  Note that it is RECOMMENDED that the REALM value be the domain name of
+9.2.4/3 out what a server does is a choice
+  o If the message does not contain a MESSAGE-INTEGRITY or MESSAGE-
+9.2.4/4 out what a server does is a choice
+  This response MUST include a REALM value.
+9.2.4/5 out what a server does is a choice
+  The response MUST include a NONCE, selected by the server.
+9.2.4/6 out what a server does is a choice
+  The server MUST NOT choose the same NONCE for two requests unless they
+9.2.4/7 out what a server does is a choice
+  The server MAY support alternate password algorithms, in which case it
+9.2.4/8 out what a server does is a choice
+  If the server adds a PASSWORD-ALGORITHMS attribute, it MUST set the STUN
+9.2.4/9 out what a server does is a choice
+  The server MAY support anonymous username, in which case it MUST set the
+9.2.4/10 out what a server does is a choice
+  The response SHOULD NOT contain a USERNAME, USERHASH, MESSAGE-INTEGRITY,
+9.2.4/11 reader
+  Note: Reusing a NONCE for different source IP addresses or ports was not
+9.2.4/12 out what a server does is a choice
+  o If the message contains a MESSAGE-INTEGRITY or a MESSAGE-
+9.2.4/13 out what a server does is a choice
+  This response SHOULD NOT include a USERNAME, USERHASH, NONCE, or REALM
+9.2.4/14 reader
+  The response cannot contain a MESSAGE-INTEGRITY or
+9.2.4/15 head
+  o If the NONCE attribute starts with the "nonce cookie" with the STUN
+9.2.4/16 out what a server does is a choice
+  * If the request contains neither the PASSWORD-ALGORITHMS nor the
+9.2.4/17 out what a server does is a choice
+  * Otherwise, unless (1) PASSWORD-ALGORITHM and PASSWORD- ALGORITHMS are
+9.2.4/18 out what a server does is a choice
+  o If the value of the USERNAME or USERHASH attribute is not valid, the
+9.2.4/19 out what a server does is a choice
+  This response MUST include a REALM value.
+9.2.4/20 out what a server does is a choice
+  The response MUST include a NONCE, selected by the server.
+9.2.4/21 out what a server does is a choice
+  The response MUST include a PASSWORD-ALGORITHMS attribute.
+9.2.4/22 out what a server does is a choice
+  The response SHOULD NOT contain a USERNAME or USERHASH attribute.
+9.2.4/23 out what a server does is a choice
+  The response MAY include a MESSAGE-INTEGRITY or MESSAGE-INTEGRITY- SHA256
+9.2.4/24 out what a server does is a choice
+  o If the MESSAGE-INTEGRITY-SHA256 attribute is present, compute the value
+9.2.4/25 out what a server does is a choice
+  Otherwise, using the same password, compute the value for the
+9.2.4/26 out what a server does is a choice
+  If the resulting value does not match the contents of the
+9.2.4/27 out what a server does is a choice
+  This response MUST use an error code of 401 (Unauthenticated).
+9.2.4/28 out what a server does is a choice
+  It MUST include the REALM and NONCE attributes and SHOULD NOT include the
+9.2.4/29 out what a server does is a choice
+  o If the NONCE is no longer valid, the server MUST generate an error
+9.2.4/30 out what a server does is a choice
+  This response MUST include NONCE, REALM, and PASSWORD-ALGORITHMS
+9.2.4/31 out what a server does is a choice
+  The NONCE attribute value MUST be valid.
+9.2.4/32 out what a server does is a choice
+  The response MAY include a MESSAGE-INTEGRITY or MESSAGE-INTEGRITY-SHA256
+9.2.4/33 reader
+  Servers can revoke nonces in order to provide additional security.
+9.2.4/34 reader
+  See Section 5.4 of [RFC7616] for guidelines.
+9.2.4/35 reader
+  If these checks pass, the server continues to process the request.
+9.2.4/36 out what a server does is a choice
+  Any response generated by the server MUST include the MESSAGE-
+9.2.4/37 out what a server does is a choice
+  In that case, the MESSAGE-INTEGRITY attribute MUST be used instead of the
+9.2.5/17 reader
+  Note: In this case, the 400 response will never reach the application,
+10/1 reader
+  This section describes a mechanism in STUN that allows a server to
+10/2 reader
+  This extension is optional, and a usage must define if and when this
+10/4 reader
+  A server using this extension redirects a client to another server by
+10/5 out what a server does is a choice
+  The server MUST include at least one ALTERNATE-SERVER attribute in the
+10/6 out what a server does is a choice
+  The server SHOULD include an additional ALTERNATE-SERVER attribute, after
+10/7 out what a server does is a choice
+  The error response message MAY be authenticated; however, there are use
+10/8 out what a server does is a choice
+  If the transaction uses TLS or DTLS, if the transaction is authenticated
+10/9 reader
+  This series of conditions on the MESSAGE-INTEGRITY-SHA256 attribute
+10/19 reader
+  This prevents infinite ping-ponging between servers in case of
+13/1 reader
+  STUN by itself is not a solution to the NAT traversal problem.
+13/2 reader
+  Rather, STUN defines a tool that can be used inside a larger solution.
+13/3 reader
+  The term "STUN Usage" is used for any solution that uses STUN as a
+13/4 reader
+  A STUN Usage defines how STUN is actually utilized -- when to send
+13/5 head
+  A usage also defines:
+13/6 reader
+  o Which STUN methods are used.
+13/7 reader
+  o What transports are used.
+13/8 reader
+  If DTLS-over-UDP is used, then implementing the denial-of-service
+13/9 reader
+  o What authentication and message-integrity mechanisms are used.
+13/10 reader
+  o The considerations around manual vs. automatic key derivation for the
+13/11 reader
+  o What mechanisms are used to distinguish STUN messages from other
+13/12 reader
+  When STUN is run over TCP or TLS-over-TCP, a framing mechanism may be
+13/13 reader
+  o How a STUN client determines the IP address and port of the STUN
+13/14 reader
+  o How simultaneous use of IPv4 and IPv6 addresses (Happy Eyeballs
+13/15 reader
+  o Whether backwards compatibility to RFC 3489 is required.
+13/16 reader
+  o What optional attributes defined here (such as FINGERPRINT and
+13/17 reader
+  o If MESSAGE-INTEGRITY-SHA256 truncation is permitted, and the limits
+13/18 reader
+  o The keep-alive mechanism if STUN is run over TCP or TLS-over-TCP.
+13/19 reader
+  o If anycast addresses can be used for the server in case 1) TCP or
+13/20 reader
+  In addition, any STUN Usage must consider the security implications of
+13/21 reader
+  A number of attacks against STUN are known (see the Security
+13/22 reader
+  Finally, a usage must consider whether its usage of STUN is an example of
+14/1 reader
+  After the STUN header are zero or more attributes.
+14/6 head
+  Figure 4: Format of STUN Attributes
+14/12 reader
+  To allow future revisions of this specification to add new attributes if
+14/15 reader
+  The set of STUN attribute types is maintained by IANA.
+14/16 reader
+  The initial set defined by this specification is found in Section 18.3.
+14/17 reader
+  The rest of this section describes the format of the various attributes
+14.1/6 head
+  The format of the MAPPED-ADDRESS attribute is:
+14.1/8 head
+  Figure 5: Format of MAPPED-ADDRESS Attribute
+14.1/9 head
+  The address family can take on the following values:
+14.1/12 reader
+  These bits are present for aligning parameters on natural 32-bit
+14.1/13 reader
+  This attribute is used only by servers for achieving backwards
+14.2/2 head
+  The format of the XOR-MAPPED-ADDRESS is:
+14.2/4 head
+  Figure 6: Format of XOR-MAPPED-ADDRESS Attribute
+14.2/11 reader
+  Note: XOR-MAPPED-ADDRESS and MAPPED-ADDRESS differ only in their encoding
+14.2/14 reader
+  RFC 3489 originally specified only MAPPED- ADDRESS.
+14.2/15 reader
+  However, deployment experience found that some NATs rewrite the 32-bit
+14.2/16 reader
+  Such behavior interferes with the operation of STUN and also causes
+14.3/2 reader
+  It identifies the username and password combination used in the
+14.3/6 reader
+  Note: [RFC5389] mistakenly referenced the definition of UTF-8 in
+14.3/7 reader
+  [RFC2279] assumed up to 6 octets per characters encoded.
+14.3/8 reader
+  [RFC2279] was replaced by [RFC3629], which allows only 4 octets per
+14.3/9 reader
+  Note: This specification uses the OpaqueString profile instead of the
+14.3/10 reader
+  Many password databases used for HTTP and SIP Digest authentication store
+14.3/11 reader
+  In [RFC3489], STUN authentication was designed to be compatible with
+14.3/12 reader
+  The next revision of the STUN specification, [RFC5389], used the SASLprep
+14.3/13 reader
+  SASLprep uses Unicode Normalization Form KC (Compatibility Decomposition,
+14.3/14 reader
+  The PRECIS framework [RFC8264] obsoletes stringprep.
+14.3/15 reader
+  PRECIS handling of usernames and passwords [RFC8265] uses Unicode
+14.3/16 reader
+  While there are specific cases where different username strings under
+14.3/17 reader
+  With a UsernameCasePreserved profile, it would be more likely that valid
+14.3/18 reader
+  Operators are free to further restrict the allowed codepoints in
+14.4/1 reader
+  The USERHASH attribute is used as a replacement for the USERNAME
+14.4/4 head
+  The following is the operation that the client will perform to hash the
+14.5/2 reader
+  The MESSAGE-INTEGRITY attribute can be present in any STUN message type.
+14.5/5 reader
+  Section 9.1.1 defines the key for the short-term credential mechanism,
+14.5/6 out it says how standards are to be written
+  Other credential mechanisms MUST define the key that is used for the
+14.5/12 reader
+  Such adjustment is necessary when attributes, such as FINGERPRINT and
+14.5/13 reader
+  See also [RFC5769] for examples of such calculations.
+14.6/2 reader
+  The MESSAGE-INTEGRITY-SHA256 attribute can be present in any STUN message
+14.6/3 reader
+  The MESSAGE- INTEGRITY-SHA256 attribute contains an initial portion of
+14.6/6 reader
+  STUN Usages may specify a minimum length longer than 16 bytes.
+14.6/8 reader
+  Section 9.1.1 defines the key for the short-term credential mechanism,
+14.6/9 out it says how standards are to be written
+  Other credential mechanism MUST define the key that is used for the HMAC.
+14.6/15 reader
+  Such adjustment is necessary when attributes, such as FINGERPRINT, appear
+14.6/16 reader
+  See also Appendix B.1 for examples of such calculations.
+14.7/3 reader
+  (The XOR operation ensures that the FINGERPRINT test will not report a
+14.7/5 reader
+  See the sample code for the CRC-32 in Section 8 of [RFC1952].
+14.7/7 reader
+  The FINGERPRINT attribute can aid in distinguishing STUN packets from
+14.7/8 reader
+  See Section 7.
+14.8/1 reader
+  The ERROR-CODE attribute is used in error response messages.
+14.8/3 reader
+  The reason phrase is meant for diagnostic purposes and can be anything
+14.8/4 reader
+  Recommended reason phrases for the defined error codes are included in
+14.8/7 head
+  Figure 7: Format of ERROR-CODE Attribute
+14.8/14 head
+  The following error codes, along with their recommended reason phrases,
+14.8/16 out what a server does is a choice
+  This error response MUST only be sent if the request included either a
+14.8/18 reader
+  Note: Failure to generate and validate message integrity for a 300
+14.9/1 reader
+  The REALM attribute may be present in requests and responses.
+14.9/5 reader
+  Presence of the REALM attribute in a request indicates that long-term
+14.9/6 reader
+  Presence in certain error responses indicates that the server wishes the
+14.10/1 reader
+  The NONCE attribute may be present in requests and responses.
+14.10/3 reader
+  Note that this means that the NONCE attribute will not contain the actual
+14.10/5 reader
+  See Section 5.4 of [RFC7616] for guidance on selection of nonce values in
+14.11/1 reader
+  The PASSWORD-ALGORITHMS attribute may be present in requests and
+14.11/3 reader
+  The set of known algorithms is maintained by IANA.
+14.11/4 reader
+  The initial set defined by this specification is found in Section 18.5.
+14.11/10 head
+  Figure 8: Format of PASSWORD-ALGORITHMS Attribute
+14.12/3 reader
+  The set of known algorithms is maintained by IANA.
+14.12/4 reader
+  The initial set defined by this specification is found in Section 18.5.
+14.12/11 head
+  Figure 9: Format of PASSWORD-ALGORITHM Attribute
+14.13/4 head
+  Figure 10: Format of UNKNOWN-ATTRIBUTES Attribute
+14.13/5 reader
+  Note: In [RFC3489], this field was padded to 32 by duplicating the last
+14.14/2 reader
+  It is used by clients and servers.
+14.14/4 reader
+  The attribute has no impact on operation of the protocol and serves only
+14.15/1 reader
+  The alternate server represents an alternate transport address
+15/1 out it says what others may consider
+  STUN MAY be used with anycast addresses, but only with UDP and in STUN
+16.1.1/1 reader
+  An attacker can try to modify STUN messages in transit, in order to cause
+16.1.1/2 reader
+  These attacks are detected for both requests and responses through the
+16.1.1/3 reader
+  Of course, once detected, the manipulated packets will be dropped,
+16.1.1/4 reader
+  This attack is possible only by an on-path attacker.
+16.1.1/5 reader
+  An attacker that can observe, but not modify, STUN messages in- transit
+16.1.1/6 reader
+  This attack is also prevented for messages that utilize
+16.1.1/7 reader
+  However, some error responses, those related to authentication in
+16.1.1/8 reader
+  When STUN itself is run over a secure transport protocol (e.g., TLS),
+16.1.1/9 reader
+  Depending on the STUN Usage, these attacks may be of minimal consequence
+16.1.1/10 reader
+  For example, when STUN is used to a basic STUN server to discover a
+16.1.1/11 reader
+  The connectivity checks themselves, however, require protection for
+16.1.1/12 reader
+  As described in Section 13, STUN Usages describe when authentication and
+16.1.1/13 reader
+  Since STUN uses the HMAC of a shared secret for authentication and
+16.1.1/14 out it asks something of authors, and nothing of who reads what they make
+  When authentication is utilized, it SHOULD be with a strong password that
+16.1.1/15 reader
+  Protection of the channel itself, using TLS or DTLS, mitigates these
+16.1.1/16 reader
+  STUN supports both MESSAGE-INTEGRITY and MESSAGE-INTEGRITY-SHA256, which
+16.1.1/17 reader
+  An attacker could strip the MESSAGE-INTEGRITY-SHA256 attribute, leaving
+16.1.1/18 reader
+  Protection of the channel itself, using TLS or DTLS, mitigates these
+16.1.1/19 reader
+  Timely removal of the support of MESSAGE-INTEGRITY in a future version of
+16.1.1/20 reader
+  Note: The use of SHA-256 for password hashing does not meet modern
+16.1.1/21 reader
+  Although better algorithms such as Argon2 [Argon2] are available, SHA-256
+16.1.2/1 reader
+  A rogue client may try to launch a DoS attack against a server by sending
+16.1.2/2 reader
+  Fortunately, STUN requests can be processed statelessly by a server,
+16.1.2/3 reader
+  A rogue client may use a STUN server as a reflector, sending it requests
+16.1.2/4 reader
+  In such a case, the response would be delivered to that source IP and
+16.1.2/5 reader
+  There is no amplification of the number of packets with this attack (the
+16.1.2/6 reader
+  This attack is mitigated by ingress source address filtering.
+16.1.2/7 reader
+  Revealing the specific software version of the agent through the SOFTWARE
+16.1.3/1 reader
+  This document adds the possibility of selecting different algorithms to
+16.1.3/2 reader
+  This selection works by having the server send to the client the list of
+16.1.3/3 reader
+  Because the PASSWORD-ALGORITHMS attribute has to be sent in an
+16.1.3/4 reader
+  To protect against this attack and other similar bid-down attacks, the
+16.1.3/5 reader
+  In the case of the selection of the password algorithm, the matching bit
+16.1.3/6 reader
+  Because the nonce used in subsequent authenticated transactions is
+16.1.3/7 reader
+  Additionally, the client is mandated to copy the received
+16.1.3/8 reader
+  An on-path attack that removes the PASSWORD-ALGORITHMS will be detected
+16.1.3/9 reader
+  The client will detect that attack because the security bit is set but
+16.1.3/10 reader
+  A client using an older version of this protocol will not send the
+16.1.3/11 reader
+  The on-path attack may also try to remove the security bit together with
+16.1.3/12 reader
+  An on-path attack that removes some algorithms from the PASSWORD-
+16.1.3/13 reader
+  Note that the bid-down protection mechanism introduced in this document
+16.1.3/14 reader
+  SHA-256 was chosen as the new default for password hashing for its
+16.1.3/15 reader
+  Specifically, this means that if the user has a weak password, an
+16.1.3/16 reader
+  Note that such an attacker can impersonate the user to the server itself
+16.1.3/17 reader
+  A stronger (which is to say, slower) algorithm, like Argon2 [Argon2],
+16.1.3/18 reader
+  The bid-down defenses in this protocol prevent an attacker from forcing
+16.1.3/19 reader
+  However, this does not defend against many attacks on those algorithms;
+16.1.3/20 reader
+  This would be detected when the server receives the second request, but
+16.1.3/21 reader
+  Similarly, an attack against the USERHASH mechanism will not succeed in
+16.1.3/22 reader
+  Finally, when the bid-down protection mechanism is employed for a future
+A/1 head
+  Given a 16-bit STUN message type value in host byte order in msg_type
+A/3 head
+  A function to convert method and class into a message type:
+A/5 head
+  A function to extract the method from the message type:
+A/7 head
+  A function to extract the class from the message type:

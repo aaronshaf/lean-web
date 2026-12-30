@@ -1,0 +1,682 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/2 reader
+  Readers are expected to be familiar with [RFC8489] and the terms defined
+2/3 head
+  The following terms are used in this document:
+2/4 reader
+  TURN: The protocol spoken between a TURN client and a TURN server.
+2/5 reader
+  It is an extension to the STUN protocol [RFC8489].
+2/6 reader
+  The protocol allows a client to allocate and use a relayed transport
+2/7 reader
+  TURN client: A STUN client that implements this specification.
+2/8 reader
+  TURN server: A STUN server that implements this specification.
+2/9 reader
+  It relays data between a TURN client and its peer(s).
+2/10 reader
+  Peer: A host with which the TURN client wishes to communicate.
+2/11 reader
+  The TURN server relays traffic between the TURN client and its peer(s).
+2/12 reader
+  The peer does not interact with the TURN server using the protocol
+2/13 reader
+  Transport Address: The combination of an IP address and a port.
+2/14 reader
+  Host Transport Address: A transport address on a client or a peer.
+2/15 reader
+  Server-Reflexive Transport Address: A transport address on the "external
+2/16 reader
+  This address is allocated by the NAT to correspond to a specific host
+2/17 reader
+  Relayed Transport Address: A transport address on the TURN server that is
+2/18 reader
+  A peer sends to this address on the TURN server, and the packet is then
+2/19 reader
+  TURN Server Transport Address: A transport address on the TURN server
+2/20 reader
+  This is the transport address that the client uses to communicate with
+2/21 reader
+  Peer Transport Address: The transport address of the peer as seen by the
+2/22 reader
+  When the peer is behind a NAT, this is the peer's server-reflexive
+2/23 reader
+  Allocation: The relayed transport address granted to a client through an
+2/24 reader
+  5-tuple: The combination (client IP address and port, server IP address
+2/25 reader
+  The 5-tuple uniquely identifies this communication stream.
+2/26 reader
+  The 5-tuple also uniquely identifies the Allocation on the server.
+2/27 reader
+  Transport Protocol: The protocol above IP that carries TURN Requests,
+2/28 reader
+  In this specification, UDP and TCP are defined as transport protocols;
+2/29 reader
+  Channel: A channel number and associated peer transport address.
+2/30 reader
+  Once a channel number is bound to a peer's transport address, the client
+2/31 reader
+  Permission: The IP address and transport protocol (but not the port) of a
+2/32 reader
+  The TURN server will only forward traffic to its client from peers that
+2/33 reader
+  Realm: A string used to describe the server or a context within the
+2/34 reader
+  The realm tells the client which username and password combination to use
+2/35 reader
+  Nonce: A string chosen at random by the server and included in the server
+2/36 reader
+  To prevent replay attacks, the server should change the nonce regularly.
+2/37 reader
+  (D)TLS: This term is used for statements that apply to both Transport
+3/1 reader
+  This section gives an overview of the operation of TURN.
+3/2 reader
+  It is non- normative.
+3/3 reader
+  In a typical configuration, a TURN client is connected to a private
+3/4 reader
+  On the public Internet is a TURN server.
+3/5 reader
+  Elsewhere in the Internet are one or more peers with which the TURN
+3/6 reader
+  These peers may or may not be behind one or more NATs.
+3/7 reader
+  The client uses the server as a relay to send packets to these peers and
+3/8 reader
+  Peer A Server-Reflexive +---------+ Transport Address | |
+3/9 reader
+  Figure 1
+3/10 head
+  Figure 1 shows a typical deployment.
+3/11 reader
+  In this figure, the TURN client and the TURN server are separated by a
+3/12 reader
+  This NAT is assumed to be a "bad" NAT; for example, it might have a
+3/13 reader
+  The client talks to the server from a (IP address, port) combination
+3/14 reader
+  (The combination of an IP address and port is called a "transport
+3/15 reader
+  The client sends TURN messages from its host transport address to a
+3/16 reader
+  The client learns the TURN server transport address through some
+3/17 reader
+  Since the client is behind a NAT, the server sees packets from the client
+3/18 reader
+  This address is known as the client's "server-reflexive transport
+3/19 reader
+  The client uses TURN commands to create and manipulate an ALLOCATION on
+3/20 reader
+  An allocation is a data structure on the server.
+3/21 reader
+  This data structure contains, amongst other things, the relayed transport
+3/22 reader
+  The relayed transport address is the transport address on the server that
+3/23 reader
+  An allocation is uniquely identified by its relayed transport address.
+3/24 reader
+  Once an allocation is created, the client can send application data to
+3/25 reader
+  The client sends the application data to the server inside a TURN
+3/26 reader
+  In the reverse direction, a peer can send application data in a UDP
+3/27 reader
+  Since the TURN message always contains an indication of which peer the
+3/28 reader
+  When the peer is behind a NAT, the client must identify the peer using
+3/29 reader
+  For example, to send application data to Peer A in the example above, the
+3/30 reader
+  Each allocation on the server belongs to a single client and has either
+3/31 reader
+  Thus, when a packet arrives at a relayed transport address on the server,
+3/32 reader
+  The client may have multiple allocations on a server at the same time.
+3.1/1 reader
+  TURN, as defined in this specification, always uses UDP between the
+3.1/2 reader
+  However, this specification allows the use of any one of UDP, TCP,
+3.1/4 reader
+  Table 1
+3.1/5 reader
+  If TCP or TLS-over-TCP is used between the client and the server, then
+3.1/6 reader
+  Since this version of TURN only supports UDP between the server and the
+3.1/7 reader
+  That being the case, some readers may wonder: Why also support TCP and
+3.1/8 reader
+  TURN supports TCP transport between the client and the server because
+3.1/9 reader
+  These firewalls block UDP but not TCP, in part because TCP has properties
+3.1/10 reader
+  For example, TCP has a three-way handshake that makes it clearer that the
+3.1/11 reader
+  Also, TCP has explicit connection teardown; while for UDP, the firewall
+3.1/12 reader
+  TURN supports TLS-over-TCP transport and DTLS-over-UDP transport between
+3.1/13 reader
+  In particular, (D)TLS provides a way for the client to ascertain that it
+3.1/14 reader
+  If (D)TLS transport is used between the TURN client and the TURN server,
+3.1/16 reader
+  TURN does not require (D)TLS because the overhead of using (D)TLS is
+3.1/17 reader
+  There is an extension to TURN for TCP transport between the server and
+3.1/18 reader
+  For this reason, allocations that use UDP between the server and the
+3.1/19 reader
+  This specification describes only UDP allocations.
+3.1/20 reader
+  In some applications for TURN, the client may send and receive packets
+3.1/21 reader
+  This can happen, for example, when using TURN with ICE.
+3.1/23 reader
+  The algorithm of demultiplexing packets received from multiple protocols
+3.7/1 reader
+  For reasons described in [FRAG-HARMFUL], applications, especially those
+3.7/2 reader
+  [FRAG-FRAGILE] discusses issues associated with IP fragmentation and
+3.7/3 reader
+  Applications using TCP can, more or less, ignore this issue because
+3.7/4 reader
+  Note that the UDP fragmentation option needs to be supported by both
+3.7/5 reader
+  The application running on the client and the peer can take one of two
+3.7/6 reader
+  The first uses messages that are limited to a predetermined fixed
+3.7/7 reader
+  The first approach is to avoid sending large amounts of application data
+3.7/8 reader
+  This is the approach taken by most VoIP applications.
+3.7/11 reader
+  The exact amount of application data that can be included while avoiding
+3.7/12 reader
+  Another factor, which is hard to determine, is whether the MTU is reduced
+3.7/13 reader
+  As a guideline, sending a maximum of 500 bytes of application data in a
+3.7/14 reader
+  To further reduce the chance of fragmentation, it is recommended that the
+3.7/15 reader
+  The second approach the client and peer can take to avoid fragmentation
+3.7/16 head
+  The classic path MTU discovery algorithm defined in [RFC1191] may not be
+3.7/17 reader
+  * A probe packet with a Don't Fragment (DF) bit in the IPv4 header set to
+3.7/18 reader
+  * ICMP error messages can be dropped by middleboxes.
+3.7/19 reader
+  As a result, the client and server need to use a path MTU discovery
+3.7/20 reader
+  The Packetized Path MTU Discovery algorithm defined in [RFC4821] is one
+3.7/21 reader
+  [MTU-STUN] is an implementation of [RFC4821] that uses STUN to discover
+3.7/24 out what a server does is a choice
+  If the TURN server carrying out packet translation from IPv4-to-IPv6 is
+3.9/1 reader
+  If an IPv4 path to reach a TURN server is found, but the TURN server's
+3.9/8 reader
+  If the TURN server does not require authentication (as described in
+4/1 reader
+  Methods of TURN server discovery, including using anycast, are described
+4/2 reader
+  If a host with multiple interfaces discovers a TURN server in each
+4/3 reader
+  The syntax of the "turn" and "turns" URIs are defined in Section 3.1 of
+4/4 reader
+  DTLS as a transport protocol for TURN is defined in [RFC7350].
+4.1/1 reader
+  The "turn" and "turns" URI schemes are used to designate a TURN server
+4.1/2 reader
+  The TURN protocol supports sending messages over UDP, TCP, TLS-over-TCP,
+5/1 reader
+  This section contains general TURN processing rules that apply to all
+5/2 reader
+  TURN is an extension to STUN.
+5/5 reader
+  This means that all the message-forming and message- processing
+5/6 reader
+  [RFC8489] specifies an authentication mechanism called the "long-term
+5/8 reader
+  Note that the long-term credential mechanism applies only to requests and
+5/9 out what a server does is a choice
+  If the server requires requests to be authenticated, then the server's
+5/10 out what a server does is a choice
+  The server's administrator MAY choose to allocate a unique username to
+5/11 out what a server does is a choice
+  For each Allocate request, the server SHOULD generate a new random nonce
+5/12 reader
+  The server uses the mechanism described in Section 9.2 of [RFC8489] to
+5/14 reader
+  Specifically, if:
+5/15 reader
+  * the server requires the use of the long-term credential mechanism, and;
+5/16 reader
+  * a non-Allocate request passes authentication under this mechanism, and;
+5/17 reader
+  * the 5-tuple identifies an existing allocation, but;
+5/18 reader
+  * the request does not use the same username as used to create the
+5/19 out what a server does is a choice
+  then the request MUST be rejected with a 441 (Wrong Credentials) error.
+5/20 reader
+  When a TURN message arrives at the server from the client, the server
+5/21 out what a server does is a choice
+  For all TURN messages (including ChannelData) EXCEPT an Allocate request,
+5/23 reader
+  [RFC8489] defines a number of attributes, including the SOFTWARE and
+5/25 out what a server does is a choice
+  The server SHOULD include the SOFTWARE attribute in all Allocate and
+5/27 reader
+  TURN does not use the backwards-compatibility mechanism described in
+5/28 reader
+  TURN, as defined in this specification, supports both IPv4 and IPv6.
+5/29 reader
+  IPv6 support in TURN includes IPv4-to-IPv6, IPv6-to-IPv6, and IPv6-
+5/32 reader
+  This saves local ports on the client and reduces the number of messages
+5/35 reader
+  Either the DNS resolution procedures or the ALTERNATE-SERVER procedures,
+5/36 out what a server does is a choice
+  To ensure interoperability, a TURN server MUST support the use of UDP
+5/38 reader
+  Because of this, the server may receive two (or more) requests with the
+5/39 reader
+  STUN requires that the server recognize this case and treat the request
+5/40 reader
+  Some implementations may choose to meet this requirement by remembering
+5/41 reader
+  Other implementations may choose to reprocess the request and arrange
+5/42 reader
+  To aid implementors who choose the latter approach (the so-called
+5/43 reader
+  Implementations are free to choose either approach or some other approach
+5/44 out what a server does is a choice
+  To mitigate either intentional or unintentional denial-of-service attacks
+5/45 reader
+  The server should reject new allocations that would exceed the limit on
+6/1 reader
+  All TURN operations revolve around allocations, and all TURN messages are
+6/2 head
+  An allocation conceptually consists of the following state data:
+6/3 reader
+  * the relayed transport address or addresses;
+6/4 reader
+  * the 5-tuple: (client's IP address, client's port, server IP address,
+6/5 reader
+  * the authentication information;
+6/6 reader
+  * the time-to-expiry for each relayed transport address;
+6/7 reader
+  * a list of permissions for each relayed transport address;
+6/8 reader
+  * a list of channel-to-peer bindings for each relayed transport address.
+6/9 reader
+  The relayed transport address is the transport address allocated by the
+6/11 out what a server does is a choice
+  The relayed transport address MUST be unique across all allocations so it
+6/13 reader
+  The username, realm, and nonce values are initially those used in the
+6/14 out what a server does is a choice
+  For security reasons, the server MUST NOT store the password explicitly
+6/19 reader
+  Allocations can only be refreshed using the Refresh request; sending data
+6/21 reader
+  The list of permissions is described in Section 9 and the list of
+7/1 reader
+  An allocation on the server is created using an Allocate transaction.
+7.1/1 reader
+  The client forms an Allocate request as follows.
+7.1/6 reader
+  One reason to pick a different transport would be that the client
+7.1/7 reader
+  See Section 3.1 for more discussion.
+7.1/13 reader
+  This attribute is included to allow future extensions to specify other
+7.1/24 reader
+  The reason behind the restriction is that if the EVEN- PORT attribute
+7.1/26 reader
+  This is just a hint, and the server may elect to use a different value.
+7.1/27 reader
+  Note that the server will ignore requests to initialize the field to less
+7.1/29 reader
+  This allows the client to test whether this attribute is supported by the
+7.1/31 reader
+  If this attribute is not included, then the port can be even or odd.
+7.3/9 reader
+  The client will probably wish to send the relayed transport address to
+7.3/10 reader
+  The client may also wish to use the server- reflexive address it receives
+7.4/1 reader
+  If the client receives an Allocate error response, then the processing
+7.4/2 reader
+  408 (Request timed out): There is either a problem with the server or a
+7.4/6 reader
+  When trying the Allocate request with the alternate server, the client
+7.4/10 reader
+  401 (Unauthorized): If the client has followed the procedures of the
+7.4/19 reader
+  One way this could happen is if an intervening NAT assigned a mapped
+7.4/29 reader
+  442 (Unsupported Transport Address): The client should not receive this
+7.4/38 reader
+  Note that the error code values 486 and 508 indicate to a eavesdropper
+8/1 reader
+  A Refresh transaction can be used to either (a) refresh an existing
+8.1/6 reader
+  This process can also be used to delete an allocation of a specific
+8.1/10 reader
+  The server then computes a new time-to-expiry value in the same way as it
+9/1 out what a server does is a choice
+  For each allocation, the server keeps a list of zero or more permissions.
+9/2 out what a server does is a choice
+  Each permission consists of an IP address and an associated
+9/3 reader
+  While a permission exists, all peers using the IP address in the
+9/4 out what a server does is a choice
+  The time-to-expiry is the number of seconds until the permission expires.
+9/5 out what a server does is a choice
+  Within the context of an allocation, a permission is uniquely identified
+9/6 reader
+  By sending either CreatePermission requests or ChannelBind requests, the
+9/7 head
+  This causes one of two things to happen:
+9/8 out what a server does is a choice
+  * If no permission for that IP address exists, then a permission is
+9/9 out what a server does is a choice
+  * If a permission for that IP address already exists, then the time-
+9/11 out what a server does is a choice
+  Each permission's time-to-expiry decreases down once per second until it
+9/12 reader
+  CreatePermission and ChannelBind requests may be freely intermixed on a
+9/13 reader
+  A given permission may be initially installed and/or refreshed with a
+9/14 out what a server does is a choice
+  When a UDP datagram arrives at the relayed transport address for the
+9/15 out what a server does is a choice
+  The server then compares this address with the IP address associated with
+9/16 out what a server does is a choice
+  Note that only addresses are compared and port numbers are not
+9/17 out what a server does is a choice
+  If no match is found, relaying is not permitted and the server silently
+9/18 out what a server does is a choice
+  If an exact match is found, the permission check is considered to have
+9/19 out what a server does is a choice
+  The permissions for one allocation are totally unrelated to the
+9/21 reader
+  | NOTE: Though TURN permissions expire after 5 minutes, many NATs |
+9/22 reader
+  Thus, an application using TURN will | probably wish to send some sort of
+9/23 reader
+  Applications using ICE should follow the keep- | alive guidelines of ICE
+10/1 reader
+  TURN supports two ways for the client to install or refresh permissions
+10/2 reader
+  This section describes one way: the CreatePermission request.
+10/3 reader
+  A CreatePermission request may be used in conjunction with either the
+11/1 reader
+  TURN supports two mechanisms for sending and receiving data from peers.
+11/2 reader
+  This section describes the use of the Send and Data mechanisms, while
+11.4/3 reader
+  | NOTE: The latter check protects the client against an attacker | who
+12/1 reader
+  Channels provide a way for the client and server to send application data
+12/3 head
+  The values of this field are allocated as follows:
+12/5 reader
+  Table 2
+12/7 head
+  According to [RFC7983], ChannelData messages can be distinguished from
+12/9 reader
+  Table 3
+12/10 reader
+  Reserved values may be used in the future by other protocols.
+12/12 reader
+  Channel bindings are always initiated by the client.
+12/13 reader
+  The client can bind a channel to a peer at any time during the lifetime
+12/14 reader
+  The client may bind a channel to a peer before exchanging data with it or
+12/15 reader
+  The client can also bind channels to some peers while not binding
+12/16 reader
+  Channel bindings are specific to an allocation so that the use of a
+12/18 head
+  A channel binding consists of:
+12/27 reader
+  Once unbound, the channel number can be bound to a different transport
+12/30 reader
+  Over UDP, it is possible for the client to receive ChannelData messages
+12/32 reader
+  Doing so, however, runs the risk of having the ChannelData messages
+12/33 reader
+  A client that wishes to be safe should either queue the data or use Send
+12.1/5 reader
+  Section 12.2 describes the restrictions on these attributes.
+12.1/7 reader
+  Rebinding a channel to the same transport address that it is already
+12.1/8 reader
+  Note, however, that permissions need to be refreshed more frequently than
+12.4/1 reader
+  The ChannelData message is used to carry application data between the
+12.4/2 head
+  It has the following format:
+12.4/4 head
+  Figure 5
+12.5/2 out what a server does is a choice
+  The server, on the other hand, MUST use the ChannelData message if a
+12.5/3 out what a server does is a choice
+  The server uses a Data indication to signal the XOR-PEER-ADDRESS and ICMP
+12.6/7 out what a server does is a choice
+  On the server, the receipt of a ChannelData message MUST NOT refresh
+12.6/8 out what a server does is a choice
+  On the server, if no errors are detected, the server relays the
+12.6/9 out what a server does is a choice
+  * the source transport address is the relayed transport address of the
+12.6/10 out what a server does is a choice
+  * the destination transport address is the transport address to which the
+12.6/11 out what a server does is a choice
+  * the data following the UDP header is the contents of the data field of
+12.6/12 out what a server does is a choice
+  The resulting UDP datagram is then sent to the peer.
+12.6/13 out what a server does is a choice
+  Note that if the Length field in the ChannelData message is 0, then there
+17/1 reader
+  This section lists the code points for the STUN methods defined in this
+17/2 reader
+  See elsewhere in this document for the semantics of these methods.
+18/1 head
+  This STUN extension defines the following attributes:
+18/4 reader
+  Some of these attributes have lengths that are not multiples of 4.
+18.3/2 reader
+  (For example, the peer's server- reflexive transport address if the peer
+18.4/1 reader
+  The DATA attribute is present in all Send indications.
+18.4/2 reader
+  If the ICMP attribute is not present in a Data indication, it contains a
+18.4/4 reader
+  The application data is equivalent to the "UDP user data" and does not
+18.5/1 reader
+  The XOR-RELAYED-ADDRESS attribute is present in Allocate responses.
+18.6/1 reader
+  This attribute is used in Allocate and Refresh requests to specify the
+18.6/2 head
+  The value of this attribute is 4 bytes with the following format:
+18.7/1 reader
+  This attribute allows the client to request that the port in the relayed
+18.7/3 head
+  Its format is:
+18.7/6 head
+  The value contains a single 1-bit flag:
+18.8/1 reader
+  This attribute is used by the client to request a specific transport
+18.8/2 head
+  The value of this attribute is 4 bytes with the following format:
+18.8/9 reader
+  It is reserved for future uses.
+18.11/1 reader
+  This attribute is used by clients to request the allocation of an IPv4
+18.12/1 reader
+  This attribute is used by servers to signal the reason for not allocating
+18.12/2 head
+  The value portion of this attribute is variable length with the following
+18.13/1 reader
+  This attribute is used by servers to signal the reason a UDP packet was
+18.13/2 reader
+  The following is the format of the ICMP attribute.
+18.13/7 reader
+  Its interpretation depends on whether the ICMP was received over IPv4 or
+18.13/9 reader
+  Its interpretation depends on whether the ICMP was received over IPv4 or
+18.13/12 out what a server does is a choice
+  For other ICMPv6 types and ICMPv4 types and codes, the Error Data field
+19/1 reader
+  This document defines the following error response codes:
+19/7 reader
+  NOTE: This does NOT refer to the transport protocol used in the 5-tuple.
+19/11 reader
+  In an Allocate response, this could be due to the server having no more
+21/1 reader
+  This section considers attacks that are possible in a TURN deployment and
+21/2 reader
+  Most of the attacks on TURN are mitigated by the server requiring
+21/3 reader
+  Thus, this specification requires the use of authentication.
+21/4 reader
+  The mandatory-to-implement mechanism is the long- term credential
+21/5 reader
+  Other authentication mechanisms of equal or stronger security properties
+21/6 reader
+  However, it is important to ensure that they can be invoked in an
+21.1/1 reader
+  Outsider attacks are ones where the attacker has no credentials in the
+21.1.1/1 reader
+  An attacker might wish to obtain allocations on a TURN server for any
+21.1.1/2 reader
+  A TURN server provides a mechanism for sending and receiving packets
+21.1.1/3 reader
+  This makes TURN servers an attractive target for attackers who wish to
+21.1.1/4 reader
+  An attacker might also wish to simply utilize the services of a TURN
+21.1.1/5 reader
+  Since TURN services require resources from the provider, it is
+21.1.1/6 reader
+  These attacks are prevented using the long-term credential mechanism,
+21.1.2/1 reader
+  The long-term credential mechanism used by TURN is subject to offline
+21.1.2/2 reader
+  An attacker that is capable of eavesdropping on a message exchange
+21.1.2/3 reader
+  This attack works when the passwords are low entropy such as a word from
+21.1.2/4 reader
+  This attack can be mitigated by using strong passwords with large
+21.1.2/5 reader
+  In situations where even stronger mitigation is required, (D)TLS
+21.1.3/1 reader
+  An attacker might wish to attack an active allocation by sending it a
+21.1.3/2 reader
+  This is prevented by authentication of refreshes.
+21.1.3/3 reader
+  Similarly, an attacker wishing to send CreatePermission requests to
+21.1.3/4 reader
+  The motivations for such an attack are described in Section 21.2.
+21.1.4/1 reader
+  An attacker might wish to send data to the client or the peer as if they
+21.1.4/2 reader
+  To do that, the attacker can send the client a faked Data indication or
+21.1.4/3 reader
+  Since indications and ChannelData messages are not authenticated, this
+21.1.4/4 reader
+  However, this attack is generally present in IP-based communications and
+21.1.4/5 reader
+  Consider a normal, non-TURN IP session between hosts A and B. An attacker
+21.1.4/6 reader
+  B. With TURN, an attacker wishing to send packets towards a client using
+21.1.4/7 reader
+  To send a fake ChannelData message to a client, an attacker needs to know
+21.1.4/8 reader
+  This particular combination is mildly more guessable than in the non-TURN
+21.1.4/9 reader
+  These attacks are more properly mitigated by application-layer
+21.1.4/10 reader
+  In the case of real-time traffic, usage of SRTP [RFC3711] prevents these
+21.1.4/11 reader
+  In some situations, the TURN server may be situated in the network such
+21.1.4/12 reader
+  This can happen, for example, if the server is located behind a firewall
+21.1.4/13 reader
+  In these situations, an attacker could send the server a Send indication
+21.1.4/14 reader
+  If the server was to allow relaying of traffic to arbitrary peers, then
+21.1.4/15 reader
+  To mitigate this attack, TURN requires that the client establish a
+21.1.4/16 reader
+  Thus, an attacker can only attack hosts with which the client is already
+21.1.4/17 reader
+  Furthermore, the server administrator may configure the server to
+21.1.4/18 reader
+  To provide even greater security, the server administrator can require
+21.1.5/1 reader
+  When a client learns a relayed address from a TURN server, it uses that
+21.1.5/2 reader
+  Therefore, an attacker wishing to intercept or redirect that traffic
+21.1.5/3 reader
+  This attack is prevented through the long-term credential mechanism,
+21.1.5/4 reader
+  Furthermore, an attacker cannot replay old server responses as the
+21.1.5/5 reader
+  Replay attacks are further thwarted through frequent changes to the nonce
+21.1.6/1 reader
+  If the TURN client and server use the STUN Extension for Third-Party
+21.1.6/3 reader
+  If the TURN client and server use the STUN long-term credential
+21.1.6/4 reader
+  As a reminder, STUN Extension for Third-Party Authorization does not use
+21.1.6/5 reader
+  The SOFTWARE attribute can reveal the specific software version of the
+21.1.6/6 out it asks something of authors, and nothing of who reads what they make
+  If the software version is known to contain security vulnerabilities,
+21.1.6/7 reader
+  If zero-day vulnerabilities are detected in the software version, the
+21.1.6/8 reader
+  TURN concerns itself primarily with authentication and message integrity.
+21.1.6/9 reader
+  Confidentiality is only a secondary concern as TURN control messages do
+21.1.6/10 reader
+  The primary protocol content of the messages is the IP address of the
+21.1.6/11 reader
+  If it is important to prevent an eavesdropper on a TURN connection from
+21.1.6/12 reader
+  Confidentiality for the application data relayed by TURN is best provided
+21.1.6/13 reader
+  If confidentiality of application data is important, then the application
+21.1.6/14 reader
+  For example, for real-time media, confidentiality can be provided by
+21.1.7/1 reader
+  An attacker might attempt to cause data packets to loop indefinitely
+21.1.7/2 reader
+  The attack goes as follows: first, the attacker sends an Allocate request
+21.1.7/3 reader
+  The attacker then sends an Allocate request to server B using the source
+21.1.7/4 reader
+  Using the same spoofed source address technique, the attacker then binds
+21.1.7/5 reader
+  The result is a data packet that loops from the relayed transport address
+21.1.7/6 reader
+  This attack is mitigated as follows: by requiring all requests to be
+21.1.7/7 reader
+  Without one of these two measures, an attacker can guess the contents of
+21.1.7/8 reader
+  Furthermore, by requiring authenticated requests, the server forces the
+21.1.7/9 reader
+  The attack can be further mitigated by imposing a per-username limit on
+21.1.7/10 reader
+  More mitigation can be achieved by decrementing the TTL when relaying
