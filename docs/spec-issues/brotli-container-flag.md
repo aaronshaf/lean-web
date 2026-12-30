@@ -18,7 +18,7 @@ And §8.4.12:
 
 **The problem.** The last section has the two values the other way round. No file obeys all three, whatever the bit is.
 
-**What the transcription does.** §8.1 and §8.4.11 are followed: the generator reads §8.4.12 with the word that denies in the other sentence (`corrections.txt` of RFC 9841). `Compression.Brotli.ContainerTest.files_and_what_is_none` has files with both values.
+**What the transcription does.** Whichever value is taken, one of the sentences is not obeyed. §8.1 and §8.4.11 are followed, two of the three places, and [open-points.md](../open-points.md#compressed-formats) lists it. `Compression.Brotli.ContainerTest.files_and_what_is_none` has files with both values.
 
 **What the decoders do.** No browser and no decoder that is pinned here reads the format, so there is no other answer to compare with.
 

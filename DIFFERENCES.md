@@ -758,15 +758,6 @@ The references are RFC 1951 (DEFLATE), RFC 7932 (Brotli) and RFC 8878 (Zstandard
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
 - **Tests**: `Compression.Deflate.MessagesTest.frames_of_the_standard`; `corrections_of_compression_have_a_page_and_an_entry`.
 
-### Bit 2 of a container of Brotli streams (RFC 9841 §8.4.12)
-
-- **The reference**: a container with the bit set has no final footer, and one without it has one.
-- **Here** ([brotli-container-flag](docs/spec-issues/brotli-container-flag.md)): the other way round, as §8.1 and §8.4.11 say.
-- **Why**: no file obeys all three sections.
-- **Who does so**: nobody that is pinned here reads the format.
-- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Nothing is live here, and no file obeys the literal text; that the rule covers this case is for the coordinator to say, who is asked with the hand-off of Dec 30 2026.
-- **Tests**: `Compression.Brotli.ContainerTest.files_and_what_is_none`.
-
 ## Network protocols
 
 The references are the RFCs and drafts of spec 069. Each difference with a page is a correction in `subprojects/net/spec-data/<text>/<version>/corrections.txt`, by the name of that page: what is generated is from the text with these changes. An erratum that the RFC Editor verified belongs to the text and is no difference (1585, 2864, 2865, 3122, 3123, 4109 and 4912, all of RFC 5246).

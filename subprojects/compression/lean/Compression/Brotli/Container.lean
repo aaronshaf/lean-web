@@ -329,7 +329,7 @@ def isListed (data : ByteArray) (chunks : List Chunk) (repeats : Nat) (all : Lis
 may not contain any metadata chunks, may not contain a central directory, and may encode only a single resource (using one or more data
 chunks). If 1, the file may contain one or more resources, metadata, and a central directory, and it must contain a final footer" (§8.1),
 and "The final footer chunk closes the file and is only present if bit 2 of the initial container flags was set" (§8.4.11). The last two
-rules of §8.4.12 have that bit the other way round, and are read corrected (`docs/spec-issues/brotli-container-flag.md`). -/
+rules of §8.4.12 have that bit the other way round: the text contradicts itself, and these two places are followed (`docs/open-points.md`). -/
 def Progress.check (p : Progress) (data : ByteArray) (hasFooter : Bool) : Except Error File := do
   if p.decoder.isSome then throw .unfinished
   let types := p.file.chunks.map (·.header.type)

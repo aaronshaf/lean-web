@@ -27,10 +27,11 @@ pub fn files(rfc: &mut Reading) -> Result<Vec<(String, String)>> {
     container(rfc, &mut out)?;
     chunks(rfc, &mut out)?;
     metadata(rfc, &mut out)?;
-    let sentence = "If bit {n} of the container flags is not set, there may be only a single resource, no metadata chunks of any type, no \
-                    central directory, and no final footer. If bit {n} of the container flags is set, there must be exactly {n} final footer \
-                    chunk, and it must be the last chunk in the file.";
-    ensure!(rfc.numbers::<3>("§8.4.12", sentence)? == [2, 2, 1], "§8.4.12 is about another bit");
+    // §8.4.12 has the values of this bit the other way round than §8.1 and §8.4.11, which are followed (`docs/open-points.md`).
+    let sentence = "If bit {n} of the container flags is set, there may be only a single resource, no metadata chunks of any type, no \
+                    central directory, and no final footer. If bit {n} of the container flags is not set, there must be exactly {n} final \
+                    footer chunk, and it must be the last chunk in the file.";
+    ensure!(rfc.numbers::<3>("§8.4.12", sentence)? == [2, 2, 1], "§8.4.12 says something else of bit 2");
     left_out(rfc)?;
     Ok(vec![out.file(), examples.file()])
 }
