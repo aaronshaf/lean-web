@@ -21,7 +21,7 @@ use super::names::{Helper, Names, leaves_out};
 use super::*;
 use crate::coverage::{PROSE, READING, SECOND, SENTENCE, UNWRITTEN};
 use crate::known::{self, Known};
-use units::marks::{self, Readings, marks};
+use units::marks::{self, Readings, Signed, marks};
 
 /// Why a unit is left out by its mark.
 const READER: &str = "it explains, and asks for nothing";
@@ -692,19 +692,16 @@ pub fn mark(outside: &Outside, web: &Web, lines: &str) -> Result<()> {
 pub fn agree(outside: &Outside, lane: &str, web: &Web, names: &[&str]) -> Result<()> {
     let units = outside.units(web)?;
     let mut readings = Readings::at(&web.data)?;
-    let mut count = 0;
-    for read in units.iter().filter(|read| {
-        read.unit.waits.contains(SECOND) && (names.is_empty() || is_asked(&read.unit.unit, names))
-    }) {
-        readings.add(&read.name, read.number, lane);
-        count += 1;
-    }
-    for (name, helper) in outside.helpers(web).filter(|(_, helper)| !helper.is_read) {
-        if names.is_empty() || is_asked(&Helper::line(name), names) {
-            readings.add(&Helper::line(name), helper.number(), lane);
-            count += 1;
-        }
-    }
+    let signed = Signed::of(names)?;
+    // What waits for a second reader and is asked for: units, with the name of what was read, and helpers.
+    let own = units.iter().filter(|read| read.unit.waits.contains(SECOND));
+    let own = own.map(|read| (read.unit.unit.clone(), (read.name.clone(), read.number)));
+    let helpers = outside.helpers(web).filter(|(_, helper)| !helper.is_read);
+    let helpers = helpers.map(|(name, helper)| (Helper::line(name), (Helper::line(name), helper.number())));
+    let is_one = |(unit, _): &(String, _)| signed.names.is_empty() || is_asked(unit, &signed.names);
+    let waiting: Vec<_> = own.chain(helpers).filter(is_one).collect();
+    let (signatures, left) = signed.of_waiting(&waiting, |unit, name| is_asked(unit, &[name]))?;
+    readings.sign(signatures, lane);
     readings.keep(
         &units
             .iter()
@@ -713,7 +710,7 @@ pub fn agree(outside: &Outside, lane: &str, web: &Web, names: &[&str]) -> Result
             .collect(),
     );
     readings.write_with(&web.data, HEAD_OF_READINGS)?;
-    println!("{}: {count} read by {lane}", web.name);
+    println!("{}: {} read by {lane}, and {left} are left as they were", web.name, waiting.len() - left);
     Ok(())
 }
 
@@ -1000,6 +997,29 @@ mod tests {
         assert_eq!(project.state("root"), HELPER);
         agree(&["helper:Itself"]);
         assert_eq!(project.state("root"), "");
+    }
+
+    /// spec 006 FR15: a second reader signs all that he has read but for what is wrong, and a name that is none of these signs nothing.
+    #[test]
+    fn all_units_but_some_are_read() {
+        let project = Project::new("but");
+        // The same sentence twice, which the phrasebook has a mark for: the two have one reading.
+        let page = format!("{PAGE}<p>Nodes are explained here.");
+        let waits = || -> Vec<String> {
+            let units = project.with(&page, |outside, web| outside.units(web)).expect("they read");
+            let open = units.into_iter().filter(|read| read.unit.waits.contains(SECOND));
+            open.map(|read| read.unit.unit).collect()
+        };
+        let agree = |units: &[&str]| project.with(&page, |outside, web| agree(outside, "reader", web, units));
+        let all = waits();
+        let same: Vec<String> = all.iter().filter(|unit| unit.contains("prose")).cloned().collect();
+        assert!(same.len() == 2 && all.contains(&"top".to_string()), "{all:?}");
+        assert!(agree(&["--but", "nobody"]).is_err() && agree(&["root", "--but", "top"]).is_err());
+        assert_eq!(waits(), all);
+        agree(&["--but", "top", &same[0]]).expect("all but two");
+        assert_eq!(waits(), ["top", &same[0], &same[1]]);
+        agree(&[]).expect("all");
+        assert_eq!(waits(), [""; 0]);
     }
 
     /// spec 004 FR25: a unit rests on what its steps call, by a link or by the name alone, and on nothing that a helper only has a name for.

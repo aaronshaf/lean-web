@@ -735,7 +735,7 @@ fn execute(library: &Library, command: &str, names: &[&str]) -> Result<bool> {
             }
             ("agree", [lane, text, units @ ..]) => outside::agree(&outside, lane, library.web(text)?, units)?,
             _ => bail!(
-                "web units <text> [<unit> …], web mark <text> <file> or web agree <lane> <text> [<unit> …]"
+                "web units <text> [<unit> …], web mark <text> <file> or web agree <lane> <text> [<unit> …] [--but <unit> …]"
             ),
         }
         return Ok(true);

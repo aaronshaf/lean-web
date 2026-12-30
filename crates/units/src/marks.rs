@@ -30,6 +30,53 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
 
+/// What a second reader signs: the units that are named, but for those behind `--but`, in which something is wrong or that need another look. So
+/// whoever has read three hundred names the few that are not right, and nobody has to name the others.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Signed<'a> {
+    pub names: Vec<&'a str>,
+    but: Vec<&'a str>,
+}
+
+/// A unit that waits for a second reader, by its name, with its line in `readings.txt`: the name there and its number. Units that say the same can have
+/// one line together.
+pub type Waiting = (String, (String, u64));
+
+impl<'a> Signed<'a> {
+    pub fn of(words: &[&'a str]) -> Result<Signed<'a>> {
+        let mut parts = words.split(|word| *word == "--but");
+        let (names, but) = (parts.next().unwrap_or_default(), parts.next());
+        ensure!(parts.next().is_none(), "`--but` stands once, before all that is not signed");
+        ensure!(but.is_none_or(|but| !but.is_empty()), "`--but` needs the units that are not signed");
+        let option = words.iter().find(|word| word.starts_with("--") && **word != "--but");
+        ensure!(option.is_none(), "signing has no option {}", option.unwrap_or(&""));
+        Ok(Signed { names: names.to_vec(), but: but.unwrap_or_default().to_vec() })
+    }
+
+    /// The readings to write down, of these units that wait and are named, and how many units are left. `is_named` says whether a name is for a unit. A name
+    /// behind `--but` that is for none of them is refused, for a slip there would sign what is wrong. And a reading that one of those behind it has is
+    /// signed by nobody else who has it too.
+    pub fn of_waiting(
+        &self,
+        waiting: &[Waiting],
+        is_named: impl Fn(&str, &str) -> bool,
+    ) -> Result<(BTreeMap<String, u64>, usize)> {
+        let is_there = |name: &&&str| waiting.iter().any(|(unit, _)| is_named(unit, name));
+        if let Some(name) = self.but.iter().find(|name| !is_there(name)) {
+            bail!("`--but {name}` is none of the units that would be signed");
+        }
+        let is_left = |unit: &str| self.but.iter().any(|name| is_named(unit, name));
+        let left: BTreeSet<&str> = waiting
+            .iter()
+            .filter(|(unit, _)| is_left(unit))
+            .map(|(_, (reading, _))| reading.as_str())
+            .collect();
+        let (open, signed): (Vec<_>, Vec<_>) =
+            waiting.iter().partition(|(_, (reading, _))| left.contains(reading.as_str()));
+        Ok((signed.into_iter().map(|(_, reading)| reading.clone()).collect(), open.len()))
+    }
+}
+
 /// Why something that the text asks for is not to be done.
 const REASONS: &[&str] = &[
     "how long something takes is not part of what a program does",
@@ -616,6 +663,11 @@ impl Readings {
         Ok(Readings(out))
     }
 
+    /// Say that a lane has read these, `Signed::of_waiting`.
+    pub fn sign(&mut self, readings: BTreeMap<String, u64>, lane: &str) {
+        readings.into_iter().for_each(|(name, number)| self.add(&name, number, lane));
+    }
+
     /// Write them into the directory of a text.
     pub fn write(&self, data: &Path) -> Result<()> {
         self.write_with(data, HEAD)
@@ -659,6 +711,36 @@ impl Readings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 010 FR12, spec 006 FR15: a second reader signs all units that are named but for some, and names none for nothing.
+    #[test]
+    fn all_but_some_are_signed() {
+        let of = |line: &'static str| {
+            Signed::of(&line.split(' ').filter(|word| !word.is_empty()).collect::<Vec<_>>())
+        };
+        let signed = of("a b --but a/2 c").expect("it is one");
+        assert_eq!(signed.names, ["a", "b"]);
+        let waiting = |units: &[(&str, &str)]| -> Vec<Waiting> {
+            units.iter().map(|(unit, reading)| (unit.to_string(), (reading.to_string(), 7))).collect()
+        };
+        let is_named = |unit: &str, name: &str| unit == name;
+        let sign = |units: &[(&str, &str)]| signed.of_waiting(&waiting(units), is_named);
+        let (readings, left) = sign(&[("a/1", "a/1"), ("a/2", "a/2"), ("c", "c")]).expect("both are there");
+        assert_eq!((readings.into_keys().collect::<Vec<_>>(), left), (vec!["a/1".to_string()], 2));
+        // `c` is no unit here.
+        assert!(sign(&[("a/1", "a/1"), ("a/2", "a/2")]).is_err());
+        // Units that say the same have one reading: when one of them is left, so are the others.
+        let (readings, left) =
+            sign(&[("a/1", "words"), ("a/2", "words"), ("a/3", "a/3"), ("c", "c")]).expect("both are there");
+        assert_eq!((readings.into_keys().collect::<Vec<_>>(), left), (vec!["a/3".to_string()], 3));
+        let (readings, left) =
+            of("").expect("all").of_waiting(&waiting(&[("a", "a")]), is_named).expect("all");
+        assert_eq!((readings, left), (BTreeMap::from([("a".to_string(), 7)]), 0));
+        assert!(of("--but a").expect("all but one").names.is_empty());
+        for wrong in ["a --but", "a --but b --but c", "a --bot b"] {
+            assert!(of(wrong).is_err(), "{wrong}");
+        }
+    }
 
     /// spec 010 FR12: a mark says what a sentence is tied to, and anything else is refused.
     #[test]

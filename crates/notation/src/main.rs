@@ -8,7 +8,7 @@
 //! notation places --edition <name> <file>
 //! notation units [--lean] [--unread] <clause number or id, or unit> …
 //! notation mark <file>
-//! notation read --by <lane> <clause number or id, or unit> …
+//! notation read --by <lane> <clause number or id, or unit> … [--but <clause number or id, or unit> …]
 //! ```
 //!
 //! `gen` writes the Lean of every edition of ECMA-262 that `spec-data/` has, with the texts that came after it (`later.rs`), and that of
@@ -22,7 +22,7 @@
 //! it by places (`places.rs`).
 //!
 //! `units` prints the units of ECMA-262 with their text and their marks, `mark` writes marks into the layouts, and `read` says that a
-//! lane has read them (`units::marks`).
+//! lane has read them (`units::marks`), all that are named but for those behind `--but`.
 //!
 //! Exit status: 0 all is well, 1 something was found, 2 could not run.
 
@@ -115,6 +115,8 @@ fn run(args: &[String]) -> Result<bool> {
         match arg.as_str() {
             "--edition" => chosen = Some(rest.next().context("--edition needs a name")?),
             "--by" => reader = Some(rest.next().context("--by needs a lane")?),
+            // What stands behind it is not signed, so it stays where it is.
+            "--but" => names.push("--but"),
             flag if flag.starts_with("--") => flags.push(flag),
             name => names.push(name),
         }

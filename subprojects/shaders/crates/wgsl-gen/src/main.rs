@@ -92,7 +92,7 @@ fn run(arguments: &[String]) -> Result<bool> {
         Some((command, [file])) if command == "mark" => return mark(file),
         Some((command, [lane, names @ ..])) if command == "agree" => return agree(lane, names),
         _ => bail!(
-            "the commands: gen [--check] [--coverage], coverage --input wgsl=<directory>, units [--open | --partial | --unread] [<unit> …], mark <file>, and agree <lane> [<unit> …]"
+            "the commands: gen [--check] [--coverage], coverage --input wgsl=<directory>, units [--open | --partial | --unread] [<unit> …], mark <file>, and agree <lane> [<unit> …] [--but <unit> …]"
         ),
     }
     let versions = Versions::load(Path::new("."))?;
@@ -223,16 +223,19 @@ fn mark(file: &str) -> Result<bool> {
 fn agree(lane: &str, names: &[String]) -> Result<bool> {
     let (data, all) = units_of(&Versions::load(Path::new("."))?, None)?;
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
-    let read: Vec<(String, u64)> = all
+    let signed = units::marks::Signed::of(&names)?;
+    let waiting: Vec<_> = all
         .iter()
-        .filter(|read| is_asked(&read.unit.unit, &names))
+        .filter(|read| is_asked(&read.unit.unit, &signed.names))
         .filter_map(|read| Some((read.unit.unit.clone(), read.tied.as_ref()?)))
         .filter(|(_, tied)| !tied.is_read)
-        .map(|(unit, tied)| (unit, tied.number))
+        .map(|(unit, tied)| (unit.clone(), (unit, tied.number)))
         .collect();
+    let (read, left) = signed.of_waiting(&waiting, |unit, name| is_asked(unit, &[name]))?;
+    let read: Vec<(String, u64)> = read.into_iter().collect();
     ensure!(!read.is_empty(), "nothing of these waits for a second reader");
     marks::agree(&data, lane, &read, &all.iter().map(|read| read.unit.unit.clone()).collect())?;
-    println!("{} units read by {lane}", read.len());
+    println!("{} units read by {lane}, and {left} are left as they were", read.len());
     Ok(true)
 }
 

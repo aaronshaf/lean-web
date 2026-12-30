@@ -544,7 +544,7 @@ These take a later text with `--edition <name>`:
 
 - `notation units [<unit or clause> …]` prints units with what they wait for, their mark and their words; `--lean` adds what the mark names, and `--unread` keeps to those that wait for a second reader. A clause has two names, its id and its number (`9.5.1`), and `9.5*` is all that is in §9.5.
 - `notation mark <file>` writes marks into the layouts, from lines `<unit> <mark>`.
-- `notation read --by <lane> <unit or clause> …` says that the lane has read them. Until then the units wait for "a second reader". `readings.txt` has a number for the words, the mark and the Lean it names: a definition with its `where` and `deriving`, a theorem with its statement and the hypotheses of its section, a field with the head of its structure. When one of them changes, the unit waits again.
+- `notation read --by <lane> <unit or clause> … [--but <unit or clause> …]` says that the lane has read them, but for those behind `--but`: whoever has read three hundred names the few in which something is wrong (spec 006 FR15). A name there that is none of the units that would be signed is refused, and then nothing is signed. `notation web agree`, `wasm-gen read` and `wgsl-gen agree` take it too. Until then the units wait for "a second reader". `readings.txt` has a number for the words, the mark and the Lean it names: a definition with its `where` and `deriving`, a theorem with its statement and the hypotheses of its section, a field with the head of its structure. When one of them changes, the unit waits again.
 
 ## What is done, and what is not
 

@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
-use units::marks::{Declarations, Mark, Readings, marks, number_of};
+use units::marks::{Declarations, Mark, Readings, Signed, marks, number_of};
 
 use crate::coverage::Unit;
 
@@ -135,25 +135,31 @@ impl Marked {
     }
 
     /// Say that a lane has read the marks of the units whose names start so.
-    pub fn second(&mut self, units: &[Unit], lane: &str, starts: &[&str]) -> Result<usize> {
-        let mut count = 0;
-        for start in starts {
-            let asked: Vec<&Unit> = units
+    pub fn second(&mut self, units: &[Unit], lane: &str, words: &[&str]) -> Result<String> {
+        let signed = Signed::of(words)?;
+        ensure!(!signed.names.is_empty(), "which units: `read --by <lane> <unit> …`");
+        let marked = || {
+            units
                 .iter()
-                .filter(|unit| {
-                    name_of(&unit.name).starts_with(start) && self.by_unit.contains_key(&name_of(&unit.name))
-                })
-                .collect();
-            ensure!(!asked.is_empty(), "no unit with a mark has a name that starts with `{start}`");
-            for unit in asked.into_iter().filter(|unit| unit.waits == Some(SECOND)) {
-                let name = name_of(&unit.name);
-                let number = self.number(unit, &self.by_unit[&name])?;
-                self.readings.add(&name, number, lane);
-                count += 1;
-            }
+                .map(|unit| (unit, name_of(&unit.name)))
+                .filter(|(_, name)| self.by_unit.contains_key(name))
+        };
+        for start in &signed.names {
+            ensure!(
+                marked().any(|(_, name)| name.starts_with(start)),
+                "no unit with a mark has a name that starts with `{start}`"
+            );
         }
+        let is_asked = |name: &str| signed.names.iter().any(|start| name.starts_with(start));
+        let mut waiting = Vec::new();
+        for (unit, name) in marked().filter(|(unit, name)| unit.waits == Some(SECOND) && is_asked(name)) {
+            let number = self.number(unit, &self.by_unit[&name])?;
+            waiting.push((name.clone(), (name, number)));
+        }
+        let (readings, left) = signed.of_waiting(&waiting, |name, start| name.starts_with(start))?;
+        self.readings.sign(readings, lane);
         self.readings.write_with(&self.directory, HEAD)?;
-        Ok(count)
+        Ok(format!("{} read, and {left} are left as they were", waiting.len() - left))
     }
 }
 

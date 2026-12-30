@@ -1,7 +1,7 @@
 //! `notation units`, `mark` and `read`: the units of ECMA-262 with their marks (`units::marks`), for whoever writes or reads them.
 
 use anyhow::{Context, Result, ensure};
-use units::marks::marks;
+use units::marks::{Signed, marks};
 
 use crate::clauses::{Units, general_of, lines_of, name_of_sentence, with_marks, with_reference};
 use crate::coverage::{SECOND, Unit};
@@ -130,30 +130,28 @@ pub fn mark(units: &Units, lines: &str) -> Result<()> {
 pub fn read(units: &mut Units, lane: &str, names: &[&str]) -> Result<()> {
     let all = units.all()?;
     let (book, library) = (&units.read.book, &mut units.library);
-    let mut count = 0;
-    for name in names {
-        let of_name: Vec<&Unit> = all
-            .iter()
-            .filter(|unit| {
-                is_named(&unit.unit, library.known.number_of(&unit.unit), name) && unit.mark.is_some()
-            })
-            .collect();
-        ensure!(!of_name.is_empty(), "no unit with a mark is called `{name}`");
-        for unit in of_name.into_iter().filter(|unit| unit.waits.contains(SECOND)) {
-            let mark = unit.mark.as_deref().unwrap_or_default();
-            let marks = marks(mark)?;
-            let general =
-                general_of(book, &unit.says).filter(|(of, _)| with_reference(of, &unit.says) == mark);
-            let (name, number) = match general {
-                Some((of, words)) => (name_of_sentence(words), library.known.number(words, of, &marks)),
-                None => (unit.unit.clone(), library.known.number(&unit.says, mark, &marks)),
-            };
-            library.readings.add(&name, number, lane);
-            count += 1;
-        }
+    let signed = Signed::of(names)?;
+    ensure!(!signed.names.is_empty(), "which units: `read --by <lane> <clause number or id, or unit> …`");
+    let marked = || all.iter().filter_map(|unit| Some((unit, unit.mark.as_deref()?)));
+    let is_it = |unit: &str, name: &str| is_named(unit, library.known.number_of(unit), name);
+    for name in &signed.names {
+        ensure!(marked().any(|(unit, _)| is_it(&unit.unit, name)), "no unit with a mark is called `{name}`");
     }
+    let is_asked = |unit: &Unit| signed.names.iter().any(|name| is_it(&unit.unit, name));
+    let mut waiting = Vec::new();
+    for (unit, mark) in marked().filter(|(unit, _)| unit.waits.contains(SECOND) && is_asked(unit)) {
+        let marks = marks(mark)?;
+        let general = general_of(book, &unit.says).filter(|(of, _)| with_reference(of, &unit.says) == mark);
+        let reading = match general {
+            Some((of, words)) => (name_of_sentence(words), library.known.number(words, of, &marks)),
+            None => (unit.unit.clone(), library.known.number(&unit.says, mark, &marks)),
+        };
+        waiting.push((unit.unit.clone(), reading));
+    }
+    let (readings, left) = signed.of_waiting(&waiting, is_it)?;
+    library.readings.sign(readings, lane);
     library.readings.write(&units.read.edition.data)?;
-    println!("{count} read");
+    println!("{} read, and {left} are left as they were", waiting.len() - left);
     Ok(())
 }
 

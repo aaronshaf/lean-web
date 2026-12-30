@@ -106,12 +106,12 @@ fn run(args: &[String]) -> Result<bool> {
         [command, by, lane, names @ ..] if command == "read" && by == "--by" && !names.is_empty() => {
             let (units, _, mut marked) = marked_units(&latest_input()?)?;
             let names: Vec<&str> = names.iter().map(String::as_str).collect();
-            println!("{} read", marked.second(&units, lane, &names)?);
+            println!("{}", marked.second(&units, lane, &names)?);
             return Ok(true);
         }
         _ => bail!(
             "the commands: gen [--check] [--coverage] [--times], coverage --input wasm=<directory>, source <file>, units [--lean] \
-             [<unit>...], and read --by <lane> <unit>...; units are named by how they start"
+             [<unit>...], and read --by <lane> <unit>... [--but <unit>...]; units are named by how they start"
         ),
     }
     let versions = Versions::load(Path::new("."))?;
