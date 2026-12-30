@@ -253,3 +253,8 @@ root = "Codecs.Run.Main"
 name = "lean-web-shaders"
 srcDir = "subprojects/shaders/lean"
 root = "Shaders.Run.Main"
+
+[[lean_exe]]
+name = "lean-web-images"
+srcDir = "subprojects/images/lean"
+root = "Images.Run.Main"

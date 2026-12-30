@@ -360,7 +360,7 @@
 4.1.paragraph-6 b22399e0 reader
 4.1.paragraph-7 a37e4c22 reader
 4.2.paragraph-1 eb549694 reader
-4.2.paragraph-2 526094e9 reader
+4.2.paragraph-2 526094e9 Images.Jpeg.decode, Images.Gen.Jpeg.Marker.coding?
 4.2.paragraph-3 9aa4b48d reader
 4.2.paragraph-4 7ca86e80 reader
 4.2.paragraph-5 eb8b1e4d reader
@@ -403,17 +403,17 @@
 4.9.paragraph-5 604631d5 reader
 4.9.paragraph-6 5a921784 reader
 4.9.paragraph-7 ea4bd292 reader
-4.9.1.paragraph-1 2283f829 reader
+4.9.1.paragraph-1 2283f829 Images.Jpeg.decode, Images.Jpeg.codesAt, Images.Jpeg.Problem.noQuantization
 4.9.2.paragraph-1 9258c7dd reader
 4.9.3.paragraph-1 289471f8 reader
 4.10.paragraph-1 2dadcd72 reader
 4.10.paragraph-2 e17c06ae reader
-4.10.paragraph-3 916c8f34 reader
+4.10.paragraph-3 916c8f34 Images.Jpeg.Decoder.Interpret_scan_header, Images.Jpeg.Problem.progression; issue jpeg-interleaved-refinements
 4.11.paragraph-1 d3a8741e reader
-4.11.table-1 2caa9e60 reader
-4.11.table-2 d9ec073e reader
-4.11.table-3 96db9924 reader
-4.11.table-4 9fc8b203 reader
+4.11.table-1 2caa9e60 Images.Jpeg.decode, Images.Gen.Jpeg.Marker.coding?, Images.Gen.Jpeg.ScanHeader.outside, Images.Jpeg.Order.of
+4.11.table-2 d9ec073e Images.Jpeg.decode, Images.Gen.Jpeg.Marker.coding?, Images.Gen.Jpeg.ScanHeader.outside, Images.Jpeg.Order.of
+4.11.table-3 96db9924 Images.Jpeg.decode, Images.Gen.Jpeg.Marker.coding?, Images.Gen.Jpeg.ScanHeader.outside, Images.Jpeg.Order.of
+4.11.table-4 9fc8b203 Images.Jpeg.decode, Images.Gen.Jpeg.Marker.coding?, Images.Gen.Jpeg.ScanHeader.outside, Images.Jpeg.Order.of
 5.paragraph-1 bf71a1a3 reader
 5.paragraph-2 2be3f226 Images.Jpeg.decode
 5.paragraph-3 49db77d7 reader
@@ -538,7 +538,7 @@ B.2.1.paragraph-4 46e97fa1 Images.Jpeg.Decoder.Frame_ends, Images.Gen.Jpeg.Marke
 B.2.1.paragraph-5 2eee7d9c Images.Jpeg.Encoder.Append_RST, Images.Gen.Jpeg.Encode_scan
 B.2.1.paragraph-6 7e52839e Images.Gen.Jpeg.Plain.Encode_image
 B.2.1.paragraph-7 8e0c2fed Images.Gen.Jpeg.Encode_frame
-B.2.1.paragraph-8 682f48b5 Images.Jpeg.Decoder.Interpret_scan_header, Images.Gen.Jpeg.ScanHeader.outside
+B.2.1.paragraph-8 682f48b5 Images.Jpeg.Decoder.Interpret_scan_header, Images.Gen.Jpeg.ScanHeader.outside; issue jpeg-interleaved-refinements
 B.2.1.paragraph-9 89cdd6ec Images.Gen.Jpeg.Encode_scan
 B.2.1.paragraph-10 c71376b2 Images.Jpeg.Encoder.More_MCU
 B.2.1.paragraph-11 da5f1612 Images.Jpeg.Encoder.appendTablesOf, Images.Jpeg.Decoder.Interpret_markers
@@ -1086,9 +1086,9 @@ J.paragraph-6 f5ed1839 Images.Jpeg.Decoder.follows, Images.Jpeg.Decoder.isInHier
 J.paragraph-7 c91a8fc4 Images.Jpeg.Decoder.follows, Images.Jpeg.Decoder.isInHierarchy
 J.paragraph-8 46eb3601 reader
 J.paragraph-9 52c0bb0a reader
-J.paragraph-10 83c3e2ff reader
+J.paragraph-10 83c3e2ff Images.Gen.Jpeg.Hierarchical.Decode_image, Images.Gen.Jpeg.Hierarchical.Encode_image, Images.Jpeg.Sequential.dc
 J.1.1.paragraph-1 b6bf38e1 Images.Gen.Jpeg.Hierarchical.Encode_image
-J.1.1.paragraph-2 31bacc8b reader
+J.1.1.paragraph-2 31bacc8b Images.Gen.Jpeg.Hierarchical.Encode_image, Images.Jpeg.Encoder.Generate_down_sampled_images, Images.Jpeg.Encoder.Append_EXP, Images.Jpeg.Encoder.Upsample_reference_components
 J.1.1.paragraph-3 46bcdcce Images.Jpeg.Encoder.Append_DHP
 J.1.1.paragraph-4 6f722a8d Images.Jpeg.Encoder.Generate_differential_components, Images.Jpeg.Encoder.Reconstruct_components
 J.1.1.paragraph-5 3e7ec8b2 Images.Jpeg.Encoder.Upsample_reference_components, Images.Jpeg.Encoder.Append_EXP, Images.Jpeg.Decoder.Upsample_reference_components, Images.Jpeg.Decoder.Interpret_markers

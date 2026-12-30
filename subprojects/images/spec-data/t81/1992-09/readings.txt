@@ -360,14 +360,14 @@
 4.1.table-3 ac3853817971a8a8 media
 4.10.paragraph-1 547d75f8210c4894 media
 4.10.paragraph-2 933db5db819fab24 media
-4.10.paragraph-3 638327b1e6087d59 media
+4.10.paragraph-3 a282e5f4282baeb5 media
 4.11.paragraph-1 0dd6d6c0a8f6e49e media
-4.11.table-1 8004d3383768255d media
-4.11.table-2 9b5930713f39bef0 media
-4.11.table-3 dc7ceaeb076a04ca media
-4.11.table-4 54f3dc999f1c83a0 media
+4.11.table-1 7ff4b23b26abfd18 media
+4.11.table-2 123df53bd257fd5b media
+4.11.table-3 afe96f88f8928b59 media
+4.11.table-4 995e5d764437b8eb media
 4.2.paragraph-1 21a82ce207ad15c3 media
-4.2.paragraph-2 100c81e2ce7fa635 media
+4.2.paragraph-2 de509db419b003d1 media
 4.2.paragraph-3 0bddda1f566b9a17 media
 4.2.paragraph-4 4fc187f4a94f0520 media
 4.2.paragraph-5 69ad900513f82a7e media
@@ -403,7 +403,7 @@
 4.8.1.table-3 18c9b1dce6cad2e4 media
 4.8.2.paragraph-1 f70c3b14da5b4d8c media
 4.8.paragraph-1 02b552962d55754a media
-4.9.1.paragraph-1 29782bb1e1a4ef4d media
+4.9.1.paragraph-1 395393f340e55354 media
 4.9.2.paragraph-1 73c009be7b7240d2 media
 4.9.3.paragraph-1 56032cbed2b70781 media
 4.9.paragraph-1 7dece05cb1f88710 media
@@ -533,7 +533,7 @@ B.2.1.paragraph-4 d7ae34d3e9e868a0 media
 B.2.1.paragraph-5 d7f90ff6fa8ff896 media
 B.2.1.paragraph-6 07ff96aebecabaef media
 B.2.1.paragraph-7 ab37ed9a51fa5cac media
-B.2.1.paragraph-8 ff6ae82b32a2c50c media
+B.2.1.paragraph-8 de777348e0047dbf media
 B.2.1.paragraph-9 36b6bfe0ac162e5d media
 B.2.1.table-1 4a3f8203254b47a7 media
 B.2.2.paragraph-1 15afca4a02e209e8 media
@@ -1085,7 +1085,7 @@ J.1.1.2.paragraph-4 0ca406a71891f9cc media
 J.1.1.2.paragraph-5 62a184984dcec20a media
 J.1.1.2.table-1 b0d0ba4b6c9f84fe media
 J.1.1.paragraph-1 86e8c66ed1d9446a media
-J.1.1.paragraph-2 a419c2a844af51d3 media
+J.1.1.paragraph-2 f58d52c7be0fb3ca media
 J.1.1.paragraph-3 b153096d720823bf media
 J.1.1.paragraph-4 8cd6b446c0f02f58 media
 J.1.1.paragraph-5 3dc9c9b11a0f5531 media
@@ -1109,7 +1109,7 @@ J.2.3.2.paragraph-1 55b4d7df0be8228d media
 J.2.3.paragraph-1 a6b34196dabaeccd media
 J.2.4.paragraph-1 a01d00e43704a7f2 media
 J.paragraph-1 79a26666fc902b82 media
-J.paragraph-10 ef22ad250ab29e01 media
+J.paragraph-10 6acb9c559061413c media
 J.paragraph-2 a7299572118553e4 media
 J.paragraph-3 003a8d4a2ddc4f05 media
 J.paragraph-4 d0f5c559da8e6000 media

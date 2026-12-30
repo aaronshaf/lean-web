@@ -101,6 +101,30 @@ def file : ByteArray := (encode gray baseline).toOption.getD .empty
 
 Each component comes in its own size, for a file can have fewer samples of its colors than of its luminance. `Files.said` says what a file tells about its colors in the segments of JFIF, the ICC and Adobe, and `Files.toRgb` converts them.
 
+**A damaged JPEG file as a browser shows it.** The standard leaves open what happens then, and browsers have libjpeg-turbo. `Images.Jpeg.Libjpeg` is that decoder, written from the source of its version 3.2.2, which is its authors' and has the license of the Independent JPEG Group and BSD-3-Clause ([its LICENSE.md](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/LICENSE.md)): `show_` gives its pixels, also those of a file that is cut or has a wrong byte.
+
+```lean
+import Images.Jpeg.Encode
+import Images.Jpeg.Libjpeg.Shown
+
+open Images.Jpeg
+
+/-- 16 by 2 samples in four shades. -/
+def shades : ByteArray := (encode { width := 16, height := 2, components := #[.of 16 2 fun x _ => x / 4 * 85] } baseline).toOption.getD .empty
+
+/-- The lines of what libjpeg-turbo 3.2.2 shows. -/
+def lines (file : ByteArray) : Option (Array (List UInt8)) := (Libjpeg.show_ file).toOption.map fun s => s.lines.map (·.toList)
+
+#eval (lines shades).map (·.map (·.take 8))
+-- some #[[0, 1, 0, 0, 86, 85, 83, 85], [0, 1, 0, 0, 86, 85, 83, 85]]
+
+-- without its last bytes: the first block is whole, and the second one is not
+#eval (lines (shades.extract 0 (shades.size - 5))).map (·.map (·.take 8))
+-- some #[[0, 1, 0, 0, 86, 85, 83, 85], [0, 1, 0, 0, 86, 85, 83, 85]]
+#eval (lines (shades.extract 0 (shades.size - 5))).map (·.map (·.drop 8))
+-- some #[[0, 255, 47, 218, 237, 255, 228, 255], [255, 41, 190, 153, 255, 255, 252, 255]]
+```
+
 **A GIF file,** with an image in two colors, written and read again. `play` draws its images one after the other, and gives the screen after each of them with how long it stays.
 
 ```lean
@@ -227,7 +251,7 @@ example (file : ByteArray) (chunks : Array Chunk) (h : datastream.of file = some
 
 `Images.Png.png_grows` says that more bytes never show fewer pixels: each one that is there stays as it is. `Images.Png.reference_round_trip` goes further than the round trip above: whatever a picture has, and in whichever of PNG's color types and depths it is written, the picture that comes back is the same.
 
-**Not there yet:** the other formats, and what browsers do otherwise than the standards. Pixels of a PNG are as the file has them, and no color is converted. No suite of files has run in this repository yet, and nothing here is fast.
+**Not there yet:** the other formats, and what browsers do otherwise than the standards, but for JPEG. Pixels of a PNG are as the file has them, and no color is converted. No suite of files has run in this repository yet, and nothing here is fast.
 
 - [Spec 066](specs/066-images/spec.md) says what it has to do, and which tests hold it to that; its [plan](specs/066-images/plan.md) says what comes next.
 - `lean/Images/` is its library, `Images`. It may import `Compression`, `Raster` and `Codecs`, and Lean's own library. What is in `Gen/` is made from the text of the standard when the library is built.
