@@ -72,6 +72,10 @@ Each text at the version a version set pins (spec 003 FR7, FR12), under its own 
   - **Printing and saving** as effects (spec 014), and the viewer's own interface outside the page only as the user's choices.
 - **FR19 — pdf.js on the semantics.** Because Firefox's viewer is a JavaScript program that draws on a canvas, its profile MUST be checked both ways once specs 020 and 023 run it: pdf.js running on the semantics and this sub-project's model, each compared with Firefox, so that a difference between them names which side is wrong.
 
+### Writing
+
+- **FR23 — Pages printed to a PDF.** What a browser writes when a page is printed to a PDF MUST be read by FR1 to FR16 and show the page's frames as spec 022's paged media and spec 023 give them. Which objects, fonts and compression it writes them with is the browser's own (Skia's PDF backend in Chromium, as its file says, and in Firefox, as its library shows; WebKit's Linux build is still to be run), stated in its profile and written from that source (spec 003 FR14).
+
 ### Order, checks and proofs
 
 - **FR20 — Order of work.** *(review)* By the units of the texts (spec 002 FR18), each text before what a viewer does beside it (DEC-4). First ISO 32000-2's tables of entries, all at once, and its other tables; then its syntax, content streams, functions, color, fonts, and annotations with forms. The decoders from T.4, T.6, T.88 and T.800 go beside these, each with its tables and formulas first and its procedures after them. Last what is found by running the viewers and what measures (FR4, FR11, FR14, and FR17 to FR19 with the corpora of FR21). `plan.md` has the steps with their counts. Until a part is on `main`, a file that reaches it MUST stop with `unsupported` and its name.
@@ -130,6 +134,7 @@ end Pdf
 | FR19 | `TODO pdfjs_on_the_semantics_matches_the_model` | differential |
 | FR20 | `review: each text whole before the viewers and corpora; unsupported parts stop by name` | review |
 | FR21 | `TODO xtask conformance pdf`, `TODO xtask differential pdf/chromium`, `TODO xtask differential pdf/firefox`; `TODO the_tables_and_the_arlington_model_agree` | conformance, differential, unit |
+| FR23 | `TODO xtask differential pdf/print` (each browser prints generated pages, and the reader here reads them) | differential |
 | FR22 | `TODO theorem Pdf.read_total`, `TODO theorem Pdf.filters_invert`, `TODO theorem Pdf.decrypt_encrypt`, `TODO theorem Pdf.functions_total`, `TODO theorem Pdf.interpret_total`, `TODO theorem Pdf.jpx_reversible` | proof |
 
 ## Decision log

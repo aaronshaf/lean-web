@@ -8663,3 +8663,1600 @@ commit = "4bd8be09bc3227450c126541731370ff02eda874"
 paths = ["spec/index.html"]
 hash = "sha256:775935337e3e522155ce52faae345daa33cc401edbfddf0793e64ffb58173800"
 license = "W3C Community Contributor License Agreement"
+
+[tc39-await-dictionary]
+title = "Await Dictionary"
+used-by = ["coverage"]
+latest = { head = "https://github.com/tc39/proposal-await-dictionary" }
+
+[tc39-await-dictionary.versions.2026-10-27]
+git = "https://github.com/tc39/proposal-await-dictionary"
+commit = "6ade5d013be64378f13956a6ea3535717e28d907"
+paths = ["LICENSE", "spec.emu"]
+hash = "sha256:419e4f4d5f0da542ec83b9892e58eb639695cd00b6a6a07ef048a80dcf7905e3"
+license = "MIT (LICENSE)"
+
+[tc39-defer-import-eval]
+title = "Deferred Imports Evaluation"
+used-by = ["coverage"]
+latest = { head = "https://github.com/tc39/proposal-defer-import-eval" }
+
+[tc39-defer-import-eval.versions.2026-12-07]
+git = "https://github.com/tc39/proposal-defer-import-eval"
+commit = "4035aa773e7fe65ab1e20165173a43c4559ac2da"
+paths = ["LICENSE", "spec.emu"]
+hash = "sha256:29c7483a926b4dc98fa547c4e9d33175456052862eefe4d86d4dc4d101240f0d"
+license = "MIT (LICENSE)"
+
+[tc39-error-stack-accessor]
+title = "Error Stack Accessor"
+used-by = ["coverage"]
+latest = { head = "https://github.com/tc39/proposal-error-stack-accessor" }
+
+[tc39-error-stack-accessor.versions.2026-05-21]
+git = "https://github.com/tc39/proposal-error-stack-accessor"
+commit = "4d0a932d27eb45dd44e416c33b26eb4d555f1e22"
+paths = ["LICENSE", "spec.emu"]
+hash = "sha256:f95fdb321d416fbd160155f2e89b45ebed505647edac17b6459fa79b74bccd69"
+license = "MIT (LICENSE)"
+
+[tc39-source-phase-imports]
+title = "Source Phase Imports"
+used-by = ["coverage"]
+latest = { head = "https://github.com/tc39/proposal-source-phase-imports" }
+
+[tc39-source-phase-imports.versions.2026-03-25]
+git = "https://github.com/tc39/proposal-source-phase-imports"
+commit = "360899f1a810d9d68753ea5e968bad51365ea510"
+paths = ["LICENSE", "spec.emu"]
+hash = "sha256:e1606e48c0758146d818a3cb1b46fb646c918d4c3ff82a289696073a3456ef8f"
+license = "MIT (LICENSE)"
+
+[capability-delegation]
+title = "Capability Delegation"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/capability-delegation" }
+
+[capability-delegation.versions.2026-10-27]
+git = "https://github.com/WICG/capability-delegation"
+commit = "f1c4d8708ed6cf1ec7f767cbd78c161c27650147"
+paths = ["LICENSE", "LICENSE.md", "spec.bs"]
+hash = "sha256:5dba70c022c63795b6dea23f60a9c44fbb3e4a394a865aa3c5eef96eb80ea8be"
+license = "MIT (LICENSE)"
+
+[crash-reporting]
+title = "Crash Reporting"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/crash-reporting", branch = "gh-pages" }
+
+[crash-reporting.versions.2026-02-02]
+git = "https://github.com/WICG/crash-reporting"
+commit = "bd5288048b73d84e4872778ca9742f2c7d4cf7c3"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:8cd16c7047f7f3d764910172e53eda7422ccbc1f01a31c18b11cf008ec6e7a57"
+license = "W3C Community Contributor License Agreement"
+
+[is-input-pending]
+title = "Early detection of input events"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/is-input-pending" }
+
+[is-input-pending.versions.2021-08-02]
+git = "https://github.com/WICG/is-input-pending"
+commit = "fb2f76822168481cfa5e480156da826c44b7af67"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:fc55f75fde96c94e8db257d1e7412490e0c5f643b786a59e6558fdf50b23ea42"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[js-self-profiling]
+title = "JS Self-Profiling API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/js-self-profiling" }
+
+[js-self-profiling.versions.2026-11-02]
+git = "https://github.com/WICG/js-self-profiling"
+commit = "bbce0517b81181b138bdf746ba144d0d760ba81a"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:1b8b034e50462df18ae34ca0f01938beb705e029165fa19c005ae260ca2b1e0e"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[performance-measure-memory]
+title = "Measure Memory API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/performance-measure-memory", branch = "gh-pages" }
+
+[performance-measure-memory.versions.2021-05-28]
+git = "https://github.com/WICG/performance-measure-memory"
+commit = "629ca063c9ce6f3a61dbf99051f16b03e60fd1a9"
+paths = ["index.html"]
+hash = "sha256:7608604a15a711639a83f5cc59eec2d78535264ad4ce322a347f5912c36b329b"
+license = "W3C Community Contributor License Agreement"
+
+[scroll-to-text-fragment]
+title = "URL Fragment Text Directives"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/scroll-to-text-fragment" }
+
+[scroll-to-text-fragment.versions.2025-03-24]
+git = "https://github.com/WICG/scroll-to-text-fragment"
+commit = "b0ac8732fae68380674c86a5825bf3c2152c6439"
+paths = ["LICENSE.md", "index.bs"]
+hash = "sha256:dd7243f96d20287fe79a4b04ed8897cacc0e753e0a7a4041a715ce6d8fe0f076"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[soft-navigations]
+title = "Soft Navigations and Interaction Contentful Paint"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/soft-navigations", branch = "gh-pages" }
+
+[soft-navigations.versions.2026-12-25]
+git = "https://github.com/WICG/soft-navigations"
+commit = "e011c06a793ba4eef7544be4e8a324d9852fee0a"
+paths = ["index.html"]
+hash = "sha256:25e783579e83a8ba19b94827d5abdbea9a850e1f26f323a5054df008d1b59484"
+license = "W3C Community Contributor License Agreement"
+
+[edit-context]
+title = "EditContext API"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/edit-context/", pattern = "-edit-context-{version}/" }
+
+[edit-context.versions.20260910]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-edit-context-20260910/" }
+hash = "sha256:1c520f3927ccb19b933d3c8c965851a319f159f864f5a9c07e5c48edf161c0ba"
+license = "W3C Software and Document License"
+
+[css-overscroll-2]
+title = "CSS Overscroll Behavior Module Level 2"
+used-by = ["coverage"]
+latest = { head = "https://github.com/w3c/csswg-drafts" }
+
+[css-overscroll-2.versions.2026-12-29]
+git = "https://github.com/w3c/csswg-drafts"
+commit = "a4b5689780f881b0fb495535ce5d3f6779a048f1"
+paths = ["LICENSE.md", "css-overscroll-2/Overview.bs"]
+hash = "sha256:dcb1c60de45b7885f9adc5d908d29d0366daa7b64507ac3064f988f317a1f056"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[css-text-5]
+title = "CSS Text Module Level 5"
+used-by = ["coverage"]
+latest = { head = "https://github.com/w3c/csswg-drafts" }
+
+[css-text-5.versions.2026-12-29]
+git = "https://github.com/w3c/csswg-drafts"
+commit = "a4b5689780f881b0fb495535ce5d3f6779a048f1"
+paths = ["LICENSE.md", "css-text-5/Overview.bs"]
+hash = "sha256:41383aae951e43a3726da6db30ac4dc71dbd559a4dfc174d614950f20642e991"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[css-backgrounds-4]
+title = "CSS Backgrounds Module Level 4"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/css-backgrounds-4/", pattern = "-css-backgrounds-4-{version}/" }
+
+[css-backgrounds-4.versions.20251125]
+files = { "spec.html" = "https://www.w3.org/TR/2025/WD-css-backgrounds-4-20251125/" }
+hash = "sha256:ad3eec88222b088c78788f535a9f17b0a0768805a26510211727bfbcd5f7a93c"
+license = "W3C Software and Document License"
+
+[svg-integration]
+title = "SVG Integration"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/svg-integration/", pattern = "-svg-integration-{version}/" }
+
+[svg-integration.versions.20140417]
+files = { "spec.html" = "https://www.w3.org/TR/2014/WD-svg-integration-20140417/" }
+hash = "sha256:6eaa16daf86e5d5c16f1cddab1217d258cc800ce74524a1f50931bb823bfb79d"
+license = "W3C Document License"
+
+[svg-paths]
+title = "SVG Paths"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/svg-paths/", pattern = "-svg-paths-{version}/" }
+
+[svg-paths.versions.20150709]
+files = { "spec.html" = "https://www.w3.org/TR/2015/WD-svg-paths-20150709/" }
+hash = "sha256:a4af34cdc92bcc9602c034c0910867cce200e9e841d4cdf9d96a53c9f12b8f4d"
+license = "W3C Document License"
+
+[anchors]
+title = "WebXR Anchors Module"
+used-by = ["coverage"]
+latest = { head = "https://github.com/immersive-web/anchors", branch = "gh-pages" }
+
+[anchors.versions.2026-04-27]
+git = "https://github.com/immersive-web/anchors"
+commit = "90f8c93c445d4b0d30bb89774892fff8610737c6"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:cfde4782b92bfa72b91139353429dd48cb151a9e7da2f2c42681b0f394089a24"
+license = "W3C Software and Document License"
+
+[webxr-plane-detection]
+title = "WebXR Plane Detection Module"
+used-by = ["coverage"]
+latest = { head = "https://github.com/immersive-web/plane-detection", branch = "gh-pages" }
+
+[webxr-plane-detection.versions.2026-12-26]
+git = "https://github.com/immersive-web/plane-detection"
+commit = "1e552aa711f894bbf660a68474960535b0cb9284"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:df73fd762a58c141eb1db0f86230e24c7a7aaa62a408a3bbfac72da45515bfdb"
+license = "W3C Software and Document License"
+
+[raw-camera-access]
+title = "WebXR Raw Camera Access Module"
+used-by = ["coverage"]
+latest = { head = "https://github.com/immersive-web/raw-camera-access", branch = "gh-pages" }
+
+[raw-camera-access.versions.2025-12-11]
+git = "https://github.com/immersive-web/raw-camera-access"
+commit = "cf5362769206f3d743ccc36f5c2661371d5edf47"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:e7a20e0c5a274b580702ae058534315acc038c3310fb841aa135bf31e452fd37"
+license = "W3C Software and Document License"
+
+[real-world-meshing]
+title = "WebXR Mesh Detection Module"
+used-by = ["coverage"]
+latest = { head = "https://github.com/immersive-web/real-world-meshing", branch = "gh-pages" }
+
+[real-world-meshing.versions.2026-02-02]
+git = "https://github.com/immersive-web/real-world-meshing"
+commit = "4ea05912bc1ca56bad6170ed7b263caa3c592ad7"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:42c6c73fecf20ef805d599bfd9dfddd261676effef87ff310e409c9c2ec4a775"
+license = "W3C Software and Document License"
+
+[webxr-webgpu-binding]
+title = "WebXR/WebGPU Binding Module - Level 1"
+used-by = ["coverage"]
+latest = { head = "https://github.com/immersive-web/webxr-webgpu-binding", branch = "gh-pages" }
+
+[webxr-webgpu-binding.versions.2026-12-15]
+git = "https://github.com/immersive-web/webxr-webgpu-binding"
+commit = "70c6919a00f3977271ca6157ff37db60e59d7d7b"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:4f98f69972ac1eb2e1f64194b2b0c9938669b0fa8229ecd7354a6154ec3271e6"
+license = "W3C Software and Document License"
+
+[geolocation-element]
+title = "The HTML Geolocation Element"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/PEPC", branch = "gh-pages" }
+
+[geolocation-element.versions.2026-07-29]
+git = "https://github.com/WICG/PEPC"
+commit = "752b85e930025e14370428aa5cfdde49c7e69bb4"
+paths = ["geolocation-element.html"]
+hash = "sha256:b46117d0b8b91dfec0d8eed795fb4599f0fe41a2207760c8cc2922f5e57d5628"
+license = "W3C Community Contributor License Agreement"
+
+[device-attributes]
+title = "Device Attributes API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/WebApiDevice", branch = "gh-pages" }
+
+[device-attributes.versions.2025-08-13]
+git = "https://github.com/WICG/WebApiDevice"
+commit = "b9a181b4231d13c25b96531fc24253eb12c8d928"
+paths = ["device_attributes/index.html"]
+hash = "sha256:017165d451979b55449b72718420b659d452a0edee53a1739a0426b006d8190a"
+license = "W3C Community Contributor License Agreement"
+
+[managed-configuration]
+title = "Managed Configuration API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/WebApiDevice", branch = "gh-pages" }
+
+[managed-configuration.versions.2025-08-13]
+git = "https://github.com/WICG/WebApiDevice"
+commit = "b9a181b4231d13c25b96531fc24253eb12c8d928"
+paths = ["managed_config/index.html"]
+hash = "sha256:f6a62577611c84bf6b88a37aad03160f5e90250837335e1cd0d37b1174ab67f2"
+license = "W3C Community Contributor License Agreement"
+
+[digital-goods]
+title = "Digital Goods API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/digital-goods", branch = "gh-pages" }
+
+[digital-goods.versions.2022-03-18]
+git = "https://github.com/WICG/digital-goods"
+commit = "d18fddd45c84bd248dbf01f5ffefe346afc977a6"
+paths = ["index.html"]
+hash = "sha256:36e8d9e34af9d465675d3d57ec4249489f93e9df0285506afe6eec4bc1c57e5e"
+license = "W3C Community Contributor License Agreement"
+
+[entries-api]
+title = "File and Directory Entries API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/entries-api", branch = "gh-pages" }
+
+[entries-api.versions.2025-02-04]
+git = "https://github.com/WICG/entries-api"
+commit = "799a9d7e583f0639cee7031c3f3abc88283cd4bc"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:4d76f4ee3a7cc4fc025ce09af471fa708fb7b6906aa46c33fdce04b667fd1588"
+license = "W3C Community Contributor License Agreement"
+
+[get-installed-related-apps]
+title = "Get Installed Related Apps API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/get-installed-related-apps" }
+
+[get-installed-related-apps.versions.2021-09-16]
+git = "https://github.com/WICG/get-installed-related-apps"
+commit = "d173e12d81e8f92032a2d31d47798007321f91f7"
+paths = ["LICENSE.md", "spec/index.bs"]
+hash = "sha256:d407630a24f9b7c72efe7d732149c12e87a974329d5fb418d48f446da093c57e"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[handwriting-recognition]
+title = "Handwriting Recognition API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/handwriting-recognition", branch = "gh-pages" }
+
+[handwriting-recognition.versions.2026-11-14]
+git = "https://github.com/WICG/handwriting-recognition"
+commit = "1c3eeefafc0a9c872d71434cbfc714e6ece51f47"
+paths = ["index.html"]
+hash = "sha256:5f2196b0bdbfbcfad89cb68dd96c17f853598a6a297bc5633f4ceabba3437737"
+license = "W3C Community Contributor License Agreement"
+
+[manifest-incubations]
+title = "Manifest Incubations"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/manifest-incubations", branch = "gh-pages" }
+
+[manifest-incubations.versions.2026-10-25]
+git = "https://github.com/WICG/manifest-incubations"
+commit = "a03b7d19bd07fe17c3ef0a9a448a7f5a6ccd0cb2"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:8e798ce1e9fbc574d9e83c0861f8458e8840ff9b8541a37c507535f69b4acd4e"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[savedata]
+title = "Save Data API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/savedata" }
+
+[savedata.versions.2023-02-02]
+git = "https://github.com/WICG/savedata"
+commit = "46de2338a8c94921b76ef273f67d0cc355960b12"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:a1ed8aedf228d2dc48bc5e444ff0c7ffaaa25d27ced040ba71b4a019a899a0ff"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[web-app-launch]
+title = "Web App Launch Handler API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/web-app-launch" }
+
+[web-app-launch.versions.2026-11-12]
+git = "https://github.com/WICG/web-app-launch"
+commit = "9d76333c794ac842841f5a149a533afe2309c05d"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:c306e170e7c1de5ae6c035981595fd89d23d2cc20065f13c663c1d652d5921b4"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[web-share-target]
+title = "Web Share Target API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/web-share-target" }
+
+[web-share-target.versions.2026-11-18]
+git = "https://github.com/WICG/web-share-target"
+commit = "59d7a6195a904aca6bcd47e5eb90df30e5015322"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:1b11447140d2a85a60fc61edfce9a8cc26b2684466987c5f9c674342fe792316"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[window-controls-overlay]
+title = "Window Controls Overlay"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/window-controls-overlay" }
+
+[window-controls-overlay.versions.2023-05-31]
+git = "https://github.com/WICG/window-controls-overlay"
+commit = "5454f32b11931987cc31eb21c0584d8f68a089fd"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:33f2b95ae161478e94dbc176796403c84296ea0fa1f0ce1ba8b7268bb57e3791"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[orientation-event]
+title = "Device Orientation and Motion"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/orientation-event/", pattern = "-orientation-event-{version}/" }
+
+[orientation-event.versions.20261221]
+files = { "spec.html" = "https://www.w3.org/TR/2026/CRD-orientation-event-20261221/", "equation1.xhtml" = "https://www.w3.org/TR/2026/CRD-orientation-event-20261221/equation1.xhtml", "equation2.xhtml" = "https://www.w3.org/TR/2026/CRD-orientation-event-20261221/equation2.xhtml", "equation3.xhtml" = "https://www.w3.org/TR/2026/CRD-orientation-event-20261221/equation3.xhtml", "equation4.xhtml" = "https://www.w3.org/TR/2026/CRD-orientation-event-20261221/equation4.xhtml", "equation5a.xhtml" = "https://www.w3.org/TR/2026/CRD-orientation-event-20261221/equation5a.xhtml", "equation5e.xhtml" = "https://www.w3.org/TR/2026/CRD-orientation-event-20261221/equation5e.xhtml", "equation6.xhtml" = "https://www.w3.org/TR/2026/CRD-orientation-event-20261221/equation6.xhtml", "equation7.xhtml" = "https://www.w3.org/TR/2026/CRD-orientation-event-20261221/equation7.xhtml", "equation8a.xhtml" = "https://www.w3.org/TR/2026/CRD-orientation-event-20261221/equation8a.xhtml", "equation8b.xhtml" = "https://www.w3.org/TR/2026/CRD-orientation-event-20261221/equation8b.xhtml", "equation13a.xhtml" = "https://www.w3.org/TR/2026/CRD-orientation-event-20261221/equation13a.xhtml", "equation14.xhtml" = "https://www.w3.org/TR/2026/CRD-orientation-event-20261221/equation14.xhtml", "equation18.xhtml" = "https://www.w3.org/TR/2026/CRD-orientation-event-20261221/equation18.xhtml" }
+hash = "sha256:20402f032ed502aee332a2a66ac4c1154e74d217ea0e116654cda894d9d8585d"
+license = "W3C Software and Document License"
+
+[webxr-ar-module-1]
+title = "WebXR Augmented Reality Module - Level 1"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webxr-ar-module-1/", pattern = "-webxr-ar-module-1-{version}/" }
+
+[webxr-ar-module-1.versions.20250425]
+files = { "spec.html" = "https://www.w3.org/TR/2025/CRD-webxr-ar-module-1-20250425/" }
+hash = "sha256:dde1eb31276df53dd67d21e4a931991931dcac63fa1a2736437b48002844dcbf"
+license = "W3C Software and Document License"
+
+[webxr-depth-sensing-1]
+title = "WebXR Depth Sensing Module"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webxr-depth-sensing-1/", pattern = "-webxr-depth-sensing-1-{version}/" }
+
+[webxr-depth-sensing-1.versions.20260825]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-webxr-depth-sensing-1-20260825/" }
+hash = "sha256:0a8c9bdf193e07d7b0bc837423da4c7eb4fbd1853c45e8c28561380985d71026"
+license = "W3C Software and Document License"
+
+[webxr-dom-overlays-1]
+title = "WebXR DOM Overlays Module"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webxr-dom-overlays-1/", pattern = "-webxr-dom-overlays-1-{version}/" }
+
+[webxr-dom-overlays-1.versions.20240924]
+files = { "spec.html" = "https://www.w3.org/TR/2024/WD-webxr-dom-overlays-1-20240924/" }
+hash = "sha256:f63d612dc3d66214161be7e44a8c80d97956721153122de5bdb569fce442a17d"
+license = "W3C Software and Document License"
+
+[webxr-gamepads-module-1]
+title = "WebXR Gamepads Module - Level 1"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webxr-gamepads-module-1/", pattern = "-webxr-gamepads-module-1-{version}/" }
+
+[webxr-gamepads-module-1.versions.20250707]
+files = { "spec.html" = "https://www.w3.org/TR/2025/WD-webxr-gamepads-module-1-20250707/" }
+hash = "sha256:798355d2daf88456d38d963e08ea16b74e963ba102db1018770d5fcd86cce067"
+license = "W3C Software and Document License"
+
+[webxr-hand-input-1]
+title = "WebXR Hand Input Module - Level 1"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webxr-hand-input-1/", pattern = "-webxr-hand-input-1-{version}/" }
+
+[webxr-hand-input-1.versions.20261029]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-webxr-hand-input-1-20261029/" }
+hash = "sha256:ed3e78edd544083ce37442323b8dbd46091391fb641508d1e1be8ce72aa5f6a4"
+license = "W3C Software and Document License"
+
+[webxr-hit-test-1]
+title = "WebXR Hit Test Module"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webxr-hit-test-1/", pattern = "-webxr-hit-test-1-{version}/" }
+
+[webxr-hit-test-1.versions.20251211]
+files = { "spec.html" = "https://www.w3.org/TR/2025/WD-webxr-hit-test-1-20251211/" }
+hash = "sha256:8a081cc61a8a1a43e75b86b361a8535fe6d4d67e5a1d5b0ed3e5b1fa80840922"
+license = "W3C Software and Document License"
+
+[webxr-lighting-estimation-1]
+title = "WebXR Lighting Estimation API Level 1"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webxr-lighting-estimation-1/", pattern = "-webxr-lighting-estimation-1-{version}/" }
+
+[webxr-lighting-estimation-1.versions.20251211]
+files = { "spec.html" = "https://www.w3.org/TR/2025/WD-webxr-lighting-estimation-1-20251211/" }
+hash = "sha256:80cc96d24f42fa93ae9a650da5174cd7a30d87e81d879aadf2cd5f1a5a3f9fc2"
+license = "W3C Software and Document License"
+
+[webxrlayers-1]
+title = "WebXR Layers API Level 1"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webxrlayers-1/", pattern = "-webxrlayers-1-{version}/" }
+
+[webxrlayers-1.versions.20261218]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-webxrlayers-1-20261218/" }
+hash = "sha256:279361b9381baa7e94179392e89dbefaf60ac1038ba94fc3207efd0db4d5b8a6"
+license = "W3C Software and Document License"
+
+[av1-rtp-spec]
+title = "RTP Payload Format For AV1"
+used-by = ["coverage"]
+latest = { head = "https://github.com/AOMediaCodec/av1-rtp-spec" }
+
+[av1-rtp-spec.versions.2026-10-16]
+git = "https://github.com/AOMediaCodec/av1-rtp-spec"
+commit = "f0e2f5942f0e1ef28b35e247ea010d1000315248"
+paths = ["LICENSE", "index.bs"]
+hash = "sha256:b9a6979789d04c9c57637432ee1af96c36be51c96670c5ea3698635f02b93679"
+license = "the Alliance for Open Media's (http://aomedia.org/license/) (LICENSE)"
+
+[media-playback-quality]
+title = "Media Playback Quality"
+used-by = ["coverage"]
+latest = { head = "https://github.com/w3c/media-playback-quality", branch = "gh-pages" }
+
+[media-playback-quality.versions.2026-11-09]
+git = "https://github.com/w3c/media-playback-quality"
+commit = "b3777d2d94ecc54e1a29d3df32cdabd29f69208d"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:1a5098bd869d39b94528dd267f948efa3d0a4fdbde9fecb999f143c5fc8c1b0d"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[mediacapture-extensions]
+title = "Media Capture and Streams Extensions"
+used-by = ["coverage"]
+latest = { head = "https://github.com/w3c/mediacapture-extensions" }
+
+[mediacapture-extensions.versions.2026-12-03]
+git = "https://github.com/w3c/mediacapture-extensions"
+commit = "ffe030a1b370de8ba912ceb9d3373c05cb39ba89"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:cb7382db7b2198141e9fda9fb3ccc2c5ed05b05e235f87449d9b8232f194ad0a"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[mediacapture-surface-control]
+title = "Captured Surface Control"
+used-by = ["coverage"]
+latest = { head = "https://github.com/w3c/mediacapture-surface-control" }
+
+[mediacapture-surface-control.versions.2026-11-16]
+git = "https://github.com/w3c/mediacapture-surface-control"
+commit = "38a0660b77f42dc97ab5fda93488522ab5b1bf4e"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:537a612da3b9570ab022d4d0384997637a6066f7d9f1c5961f9325f73f8270db"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[webrtc-extensions]
+title = "WebRTC Extensions"
+used-by = ["coverage"]
+latest = { head = "https://github.com/w3c/webrtc-extensions" }
+
+[webrtc-extensions.versions.2026-12-17]
+git = "https://github.com/w3c/webrtc-extensions"
+commit = "ec542d061650dfd26a9e5592bf1f9aa81d154d3b"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:2227096ed908f53ebe1288456992eee010c39697fc32c9090c62ff50d770646a"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[datacue]
+title = "DataCue API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/datacue" }
+
+[datacue.versions.2025-06-30]
+git = "https://github.com/WICG/datacue"
+commit = "730d4a6054ec9b57241f144124044d05630ac97d"
+paths = ["LICENSE.md", "index.bs"]
+hash = "sha256:d2d906d5ba847d03747a88f80861f6e6b650879b3cea6a1ea67a7c67e4f43857"
+license = "W3C Software and Document License (LICENSE.md)"
+
+[video-rvfc]
+title = "HTMLVideoElement.requestVideoFrameCallback()"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/video-rvfc", branch = "gh-pages" }
+
+[video-rvfc.versions.2026-12-28]
+git = "https://github.com/WICG/video-rvfc"
+commit = "f323c327eb7e2ba1a2f952db4db5a2e69a059902"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:50f93d20be86abf0df171bb1539cdae520abd847be54868927cf22d4bf1d0570"
+license = "W3C Community Contributor License Agreement"
+
+[audio-output]
+title = "Audio Output Devices API"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/audio-output/", pattern = "-audio-output-{version}/" }
+
+[audio-output.versions.20251009]
+files = { "spec.html" = "https://www.w3.org/TR/2025/CRD-audio-output-20251009/" }
+hash = "sha256:7b5d13bf3884d293f1e17104db30da5aa68a87c5c3f27761fe39120c2b8e6e61"
+license = "W3C Software and Document License"
+
+[mediacapture-fromelement]
+title = "Media Capture from DOM Elements"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/mediacapture-fromelement/", pattern = "-mediacapture-fromelement-{version}/" }
+
+[mediacapture-fromelement.versions.20250212]
+files = { "spec.html" = "https://www.w3.org/TR/2025/WD-mediacapture-fromelement-20250212/" }
+hash = "sha256:162df0703dc0c8dc12813bd7f0ca0250651fd32d4a5aa664fc36c2957bcdfc04"
+license = "W3C Software and Document License"
+
+[mediacapture-transform]
+title = "MediaStreamTrack Insertable Media Processing using Streams"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/mediacapture-transform/", pattern = "-mediacapture-transform-{version}/" }
+
+[mediacapture-transform.versions.20260416]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-mediacapture-transform-20260416/" }
+hash = "sha256:c3553aa95f32521dc61546b3a9348b63ec01fdd449f3c1f82b7c9db6796d0755"
+license = "W3C Software and Document License"
+
+[mst-content-hint]
+title = "MediaStreamTrack Content Hints"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/mst-content-hint/", pattern = "-mst-content-hint-{version}/" }
+
+[mst-content-hint.versions.20250919]
+files = { "spec.html" = "https://www.w3.org/TR/2025/WD-mst-content-hint-20250919/" }
+hash = "sha256:1f8d3db1f58c354260d55561228b6df3d4c48c5c43378b8bfc75d9d959284ab9"
+license = "W3C Software and Document License"
+
+[webrtc-encoded-transform]
+title = "WebRTC Encoded Transform"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webrtc-encoded-transform/", pattern = "-webrtc-encoded-transform-{version}/" }
+
+[webrtc-encoded-transform.versions.20260625]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-webrtc-encoded-transform-20260625/" }
+hash = "sha256:60551de62d194c6917c80c373685ceb28c2e9b6eafef99cbcc96263c78afd9a1"
+license = "W3C Software and Document License"
+
+[webrtc-priority]
+title = "WebRTC Priority Control API"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webrtc-priority/", pattern = "-webrtc-priority-{version}/" }
+
+[webrtc-priority.versions.20210318]
+files = { "spec.html" = "https://www.w3.org/TR/2021/CR-webrtc-priority-20210318/" }
+hash = "sha256:c033d75ac3933be6a0fed00cacb2875d438716a5bdbcd7d5c473572851bbffba"
+license = "W3C Document License"
+
+[webrtc-svc]
+title = "Scalable Video Coding (SVC) Extension for WebRTC"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webrtc-svc/", pattern = "-webrtc-svc-{version}/" }
+
+[webrtc-svc.versions.20260914]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-webrtc-svc-20260914/" }
+hash = "sha256:e43450abb5586de19c42746760d141e9a75b727cb41c5f081309640756151a6c"
+license = "W3C Software and Document License"
+
+[nav-tracking-mitigations]
+title = "Navigational-Tracking Mitigations"
+used-by = ["coverage"]
+latest = { head = "https://github.com/privacycg/nav-tracking-mitigations", branch = "gh-pages" }
+
+[nav-tracking-mitigations.versions.2025-03-25]
+git = "https://github.com/privacycg/nav-tracking-mitigations"
+commit = "b5dd60512a15d4cfe16a16f2dec9d085cc2d86c8"
+paths = ["index.html"]
+hash = "sha256:00a9430080e6906d600cb05f8eeca53f1c2071b1f79838db1677002eaf967ce3"
+license = "W3C Community Contributor License Agreement"
+
+[storage-access-headers]
+title = "Storage Access Headers"
+used-by = ["coverage"]
+latest = { head = "https://github.com/privacycg/storage-access-headers", branch = "gh-pages" }
+
+[storage-access-headers.versions.2025-12-17]
+git = "https://github.com/privacycg/storage-access-headers"
+commit = "7f661c9b00c841bdf5a828f0ff31876efd0e490d"
+paths = ["index.html"]
+hash = "sha256:7625a7fa78ced9d64797ece745a4fdec4524a785a53ca4b34fab7e909a7e79d9"
+license = "W3C Community Contributor License Agreement"
+
+[login-status]
+title = "Login Status API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/w3c-fedid/login-status", branch = "gh-pages" }
+
+[login-status.versions.2024-09-18]
+git = "https://github.com/w3c-fedid/login-status"
+commit = "f65691f9db6f90868ae97aaf9fc343a363fe6b09"
+paths = ["index.html"]
+hash = "sha256:5076ab4830438db45993590cbb53062b9fdc84004201d631592369c8cb5955ba"
+license = "W3C Software and Document License"
+
+[permissions-registry]
+title = "Permissions Registry"
+used-by = ["coverage"]
+latest = { head = "https://github.com/w3c/permissions-registry", branch = "gh-pages" }
+
+[permissions-registry.versions.2023-11-12]
+git = "https://github.com/w3c/permissions-registry"
+commit = "955c1ab058b7dc2c20b0328b1e6f00226ae9ddb1"
+paths = ["index.html"]
+hash = "sha256:590944fb0acad89a146b021cbb4f1f7df12c79b9feb7ddccb179441f63ccd5cd"
+license = "W3C Software and Document License"
+
+[anonymous-iframe]
+title = "Iframe credentialless"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/anonymous-iframe", branch = "gh-pages" }
+
+[anonymous-iframe.without]
+"concept-settings-object-cross-origin-isolated-capability" = "a slip for a place in HTML"
+
+[anonymous-iframe.versions.2023-12-03]
+git = "https://github.com/WICG/anonymous-iframe"
+commit = "146a2ce06c915e87ad3acce85ef1a71c671ac5fa"
+paths = ["index.html"]
+hash = "sha256:2c4a571371c64f111ffd97ba9824be54033d11e1aefdf67f93b16a43d35036f5"
+license = "W3C Community Contributor License Agreement"
+
+[deprecation-reporting]
+title = "Deprecation Reporting"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/deprecation-reporting", branch = "gh-pages" }
+
+[deprecation-reporting.versions.2020-09-28]
+git = "https://github.com/WICG/deprecation-reporting"
+commit = "9094de8dda3f3aa85308a625310316889817d015"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:13ee8142087758494c567ecc0ed77b3be826eaf61ce68aa1e68a48d9848c5632"
+license = "W3C Community Contributor License Agreement"
+
+[intervention-reporting]
+title = "Intervention Reporting"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/intervention-reporting", branch = "gh-pages" }
+
+[intervention-reporting.versions.2020-03-06]
+git = "https://github.com/WICG/intervention-reporting"
+commit = "82000758917abd45b8055c2cb8b346f6c27e9efc"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:e4f2e7ef1dd43bbc6c783a010a4d053878438efd7704a9179a4c0afa58cd4f56"
+license = "W3C Community Contributor License Agreement"
+
+[responsive-image-client-hints]
+title = "Responsive Image Client Hints"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/responsive-image-client-hints", branch = "gh-pages" }
+
+[responsive-image-client-hints.versions.2024-05-21]
+git = "https://github.com/WICG/responsive-image-client-hints"
+commit = "a3999a86522199ec24ad5bf7703d77f58103b09d"
+paths = ["LICENSE.md", "index.html"]
+hash = "sha256:603226f4afdd92035f8b56cdcd090ebf857ee5ff4b6720a4f8ac367a144960e8"
+license = "W3C Community Contributor License Agreement"
+
+[trust-token-api]
+title = "Private State Token API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/trust-token-api", branch = "gh-pages" }
+
+[trust-token-api.versions.2024-07-18]
+git = "https://github.com/WICG/trust-token-api"
+commit = "a90c52c7c33cf95f080752c8ada9b21799a3b3af"
+paths = ["index.html"]
+hash = "sha256:dc40a97d1b84f7a4025958f9252e37941b56b2130e00ce5e0963854a2744cc8c"
+license = "W3C Community Contributor License Agreement"
+
+[user-preference-media-features-headers]
+title = "User Preference Media Features Client Hints Headers"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/user-preference-media-features-headers", branch = "gh-pages" }
+
+[user-preference-media-features-headers.versions.2023-07-26]
+git = "https://github.com/WICG/user-preference-media-features-headers"
+commit = "8f9964593ec96d7af2fd9ea1180360c6175dff7a"
+paths = ["index.html"]
+hash = "sha256:d2a12cf6d7f5016baf98ef5ceb6b29193248f1d5be238ab1c26b29a6c1dc43c8"
+license = "W3C Community Contributor License Agreement"
+
+[rfc2557]
+title = "RFC 2557, MIME Encapsulation of Aggregate Documents, such as HTML (MHTML)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc2557.versions.1999-03]
+files = { "rfc2557.txt" = "https://www.rfc-editor.org/rfc/rfc2557.txt" }
+hash = "sha256:a44afdb279fc8c03762c782ab050479e9a3ae62f5da1e8370445c73352372dee"
+license = """the Internet Society's, which permits copying it and implementing it ("Full Copyright Statement")"""
+
+[rfc6266]
+title = "RFC 6266, Use of the Content-Disposition Header Field in the Hypertext Transfer Protocol (HTTP)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6266.versions.2011-06]
+files = { "rfc6266.txt" = "https://www.rfc-editor.org/rfc/rfc6266.txt" }
+hash = "sha256:b6c8f3872e4cf7a5477b8c3ba6dfa6763c685fb03c0e61208c2bdb2018341cb8"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc7578]
+title = "RFC 7578, Returning Values from Forms: multipart/form-data"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7578.versions.2015-07]
+files = { "rfc7578.txt" = "https://www.rfc-editor.org/rfc/rfc7578.txt" }
+hash = "sha256:cdd801a25d31be432ac0ce738d07a07f8462391daf3221755103a6aeed30e772"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc8288]
+title = "RFC 8288, Web Linking"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8288.versions.2017-10]
+files = { "rfc8288.txt" = "https://www.rfc-editor.org/rfc/rfc8288.txt" }
+hash = "sha256:218dfdd3918da4a82856edeaa6e79052dda27038dc4e823dfbfa0f6d00be1bf0"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc9530]
+title = "RFC 9530, Digest Fields"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9530.versions.2024-02]
+files = { "rfc9530.txt" = "https://www.rfc-editor.org/rfc/rfc9530.txt" }
+hash = "sha256:4538ba76d639b93982ae5a3f80bceaea916a91987d246fbda213b5b62b7e6f3a"
+license = """IETF Trust's Legal Provisions, with Revised BSD for code (its section "Copyright Notice")"""
+
+[webrtc-stats]
+title = "Identifiers for WebRTC's Statistics API"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webrtc-stats/", pattern = "-webrtc-stats-{version}/" }
+
+[webrtc-stats.versions.20261210]
+files = { "spec.html" = "https://www.w3.org/TR/2026/CRD-webrtc-stats-20261210/" }
+hash = "sha256:40339b2f5128c252f7977f363e9209e88b2a55093482096d3e44d1af3ca8bcb0"
+license = "W3C Software and Document License"
+
+[webrtc-identity]
+title = "Identity for WebRTC 1.0"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webrtc-identity/", pattern = "-webrtc-identity-{version}/" }
+
+[webrtc-identity.versions.20180927]
+files = { "spec.html" = "https://www.w3.org/TR/2018/CR-webrtc-identity-20180927/" }
+hash = "sha256:d4ccc46e6d6f5f446481de7ebed4e6238e22eccfb3deccdf92c342b03a0cd310"
+license = "W3C Document License"
+
+[csp-embedded-enforcement]
+title = "Content Security Policy: Embedded Enforcement"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/csp-embedded-enforcement/", pattern = "-csp-embedded-enforcement-{version}/" }
+
+[csp-embedded-enforcement.versions.20261119]
+files = { "spec.html" = "https://www.w3.org/TR/2026/WD-csp-embedded-enforcement-20261119/" }
+hash = "sha256:809f6a5e6ad5a7dfb75f4b0115cd200b2cef1f75ad2730a9bec17fa9c18bb591"
+license = "W3C Software and Document License"
+
+[svg-animations]
+title = "SVG Animations Level 2"
+used-by = ["coverage"]
+latest = { head = "https://github.com/w3c/svgwg" }
+
+[svg-animations.without]
+"specs/animations/master/[SVG2]/*.html" = "places in SVG 2, the input `svg2`"
+
+[svg-animations.versions.2026-12-14]
+git = "https://github.com/w3c/svgwg"
+commit = "d34127e2c13bd29b46735ec152617db995210cd6"
+paths = ["LICENSE.md", "specs/animations/master/Overview.html"]
+hash = "sha256:6b91433d367269849377c5c4d01a54218b82bfb55bcedd2f654e4d101970caba"
+license = "W3C Document License (LICENSE.md)"
+
+[webcodecs-codec-registry]
+title = "WebCodecs Codec Registry"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs-codec-registry/", pattern = "-webcodecs-codec-registry-{version}/" }
+
+[webcodecs-codec-registry.versions.20260924]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DRY-webcodecs-codec-registry-20260924/" }
+hash = "sha256:0fea43f5db9d2ef7b52df6e32e5358e8450419c4357948df3201f48275944594"
+license = "W3C Software and Document License"
+
+[webcodecs-aac-codec-registration]
+title = "AAC WebCodecs Registration"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs-aac-codec-registration/", pattern = "-webcodecs-aac-codec-registration-{version}/" }
+
+[webcodecs-aac-codec-registration.versions.20260924]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DNOTE-webcodecs-aac-codec-registration-20260924/" }
+hash = "sha256:0d9c484f4a7a9773b9817bd3b53fb7e2e42ec1321863bc606e0327d75c4141c8"
+license = "W3C Software and Document License"
+
+[webcodecs-alaw-codec-registration]
+title = "A-law PCM WebCodecs Registration"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs-alaw-codec-registration/", pattern = "-webcodecs-alaw-codec-registration-{version}/" }
+
+[webcodecs-alaw-codec-registration.versions.20260608]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DNOTE-webcodecs-alaw-codec-registration-20260608/" }
+hash = "sha256:d77d28c2e22b9f78d5a1fcf8770d051b57d863e9edc44e9a0f78c1b98c4dd542"
+license = "W3C Software and Document License"
+
+[webcodecs-av1-codec-registration]
+title = "AV1 WebCodecs Registration"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs-av1-codec-registration/", pattern = "-webcodecs-av1-codec-registration-{version}/" }
+
+[webcodecs-av1-codec-registration.versions.20261013]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DNOTE-webcodecs-av1-codec-registration-20261013/" }
+hash = "sha256:c5c0aaae1dbed0c94bd936b1f8dea558839f10be34934167bac4cc4649bcea72"
+license = "W3C Software and Document License"
+
+[webcodecs-avc-codec-registration]
+title = "AVC (H.264) WebCodecs Registration"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs-avc-codec-registration/", pattern = "-webcodecs-avc-codec-registration-{version}/" }
+
+[webcodecs-avc-codec-registration.versions.20260608]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DNOTE-webcodecs-avc-codec-registration-20260608/" }
+hash = "sha256:7cc389cf121b648f1b6f1709c583922ae27592428ae267686c8cc9355307ab78"
+license = "W3C Software and Document License"
+
+[webcodecs-flac-codec-registration]
+title = "FLAC WebCodecs Registration"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs-flac-codec-registration/", pattern = "-webcodecs-flac-codec-registration-{version}/" }
+
+[webcodecs-flac-codec-registration.versions.20261016]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DNOTE-webcodecs-flac-codec-registration-20261016/" }
+hash = "sha256:a4c1059cd09574f7c45ed8acb1a170f8086551497b8dca888dd4e3fa1fc7813a"
+license = "W3C Software and Document License"
+
+[webcodecs-hevc-codec-registration]
+title = "HEVC (H.265) WebCodecs Registration"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs-hevc-codec-registration/", pattern = "-webcodecs-hevc-codec-registration-{version}/" }
+
+[webcodecs-hevc-codec-registration.versions.20260608]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DNOTE-webcodecs-hevc-codec-registration-20260608/" }
+hash = "sha256:b8b5455c967e5b7b3500e13579873bddbb3f8e46795f13de017f02eb53117fbd"
+license = "W3C Software and Document License"
+
+[webcodecs-mp3-codec-registration]
+title = "MP3 WebCodecs Registration"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs-mp3-codec-registration/", pattern = "-webcodecs-mp3-codec-registration-{version}/" }
+
+[webcodecs-mp3-codec-registration.versions.20260924]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DNOTE-webcodecs-mp3-codec-registration-20260924/" }
+hash = "sha256:6e9f203eefe35f5be159e76ba3ae3d42194163b3ffe1e4792afc11f795a26a59"
+license = "W3C Software and Document License"
+
+[webcodecs-opus-codec-registration]
+title = "Opus WebCodecs Registration"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs-opus-codec-registration/", pattern = "-webcodecs-opus-codec-registration-{version}/" }
+
+[webcodecs-opus-codec-registration.versions.20260924]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DNOTE-webcodecs-opus-codec-registration-20260924/" }
+hash = "sha256:c5956b292991dc7eadf1e338bbb7abc4c26eaba1aab835b1fc5348e9b0ab48ad"
+license = "W3C Software and Document License"
+
+[webcodecs-pcm-codec-registration]
+title = "Linear PCM WebCodecs Registration"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs-pcm-codec-registration/", pattern = "-webcodecs-pcm-codec-registration-{version}/" }
+
+[webcodecs-pcm-codec-registration.versions.20260608]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DNOTE-webcodecs-pcm-codec-registration-20260608/" }
+hash = "sha256:f92922ea43dfbc194fc06d26994dfcd5eb0bd9ab169eff44f0ca351f7d5b8acc"
+license = "W3C Software and Document License"
+
+[webcodecs-ulaw-codec-registration]
+title = "u-law PCM WebCodecs Registration"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs-ulaw-codec-registration/", pattern = "-webcodecs-ulaw-codec-registration-{version}/" }
+
+[webcodecs-ulaw-codec-registration.versions.20261016]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DNOTE-webcodecs-ulaw-codec-registration-20261016/" }
+hash = "sha256:b1a67eccff9cf233f10ba3fbb9f29710236b5b6c6c2dec9af5bc668d066316ff"
+license = "W3C Software and Document License"
+
+[webcodecs-video-frame-metadata-registry]
+title = "WebCodecs VideoFrame Metadata Registry"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs-video-frame-metadata-registry/", pattern = "-webcodecs-video-frame-metadata-registry-{version}/" }
+
+[webcodecs-video-frame-metadata-registry.versions.20260414]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DRY-webcodecs-video-frame-metadata-registry-20260414/" }
+hash = "sha256:3a5cf70f6fb94f9f0064f101bb2eb407ec14fa3f7ac52924a972ad4d00127297"
+license = "W3C Software and Document License"
+
+[webcodecs-vorbis-codec-registration]
+title = "Vorbis WebCodecs Registration"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs-vorbis-codec-registration/", pattern = "-webcodecs-vorbis-codec-registration-{version}/" }
+
+[webcodecs-vorbis-codec-registration.versions.20260608]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DNOTE-webcodecs-vorbis-codec-registration-20260608/" }
+hash = "sha256:229584c288cfef3826db9c8d8634edffb961ebb5ca5df99e8be1edb4c3bdcde5"
+license = "W3C Software and Document License"
+
+[webcodecs-vp8-codec-registration]
+title = "VP8 WebCodecs Registration"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs-vp8-codec-registration/", pattern = "-webcodecs-vp8-codec-registration-{version}/" }
+
+[webcodecs-vp8-codec-registration.versions.20261016]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DNOTE-webcodecs-vp8-codec-registration-20261016/" }
+hash = "sha256:2d23b975802b24e0f95b17998887164417f4b8aa88396ab3332106e012d88860"
+license = "W3C Software and Document License"
+
+[webcodecs-vp9-codec-registration]
+title = "VP9 WebCodecs Registration"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/webcodecs-vp9-codec-registration/", pattern = "-webcodecs-vp9-codec-registration-{version}/" }
+
+[webcodecs-vp9-codec-registration.versions.20261016]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DNOTE-webcodecs-vp9-codec-registration-20261016/" }
+hash = "sha256:b163a22d72a23ccd892bd64562bd57f5b4cd235dc7807acdd71d97126a8aa18e"
+license = "W3C Software and Document License"
+
+[mse-byte-stream-format-registry]
+title = "Media Source Extensions Byte Stream Format Registry"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/mse-byte-stream-format-registry/", pattern = "-mse-byte-stream-format-registry-{version}/" }
+
+[mse-byte-stream-format-registry.versions.20261109]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DRY-mse-byte-stream-format-registry-20261109/" }
+hash = "sha256:fbdfd503f50622b66f83a4edabd7a384e7ebd504a4f2378b4c00fe264d901a82"
+license = "W3C Software and Document License"
+
+[mse-byte-stream-format-isobmff]
+title = "ISO BMFF Byte Stream Format"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/mse-byte-stream-format-isobmff/", pattern = "-mse-byte-stream-format-isobmff-{version}/" }
+
+[mse-byte-stream-format-isobmff.versions.20261109]
+files = { "spec.html" = "https://www.w3.org/TR/2026/NOTE-mse-byte-stream-format-isobmff-20261109/" }
+hash = "sha256:a9a24c6c4520871f9de04732d1a364be20bf711207da203b1565a651c204fe0e"
+license = "W3C Software and Document License"
+
+[mse-byte-stream-format-mp2t]
+title = "MPEG-2 TS Byte Stream Format"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/mse-byte-stream-format-mp2t/", pattern = "-mse-byte-stream-format-mp2t-{version}/" }
+
+[mse-byte-stream-format-mp2t.versions.20261109]
+files = { "spec.html" = "https://www.w3.org/TR/2026/NOTE-mse-byte-stream-format-mp2t-20261109/" }
+hash = "sha256:19bdf2ff1359473b2f1a64e354c0136f37bee9290ec3afdc2da56537ab4ad8b9"
+license = "W3C Software and Document License"
+
+[mse-byte-stream-format-mpeg-audio]
+title = "MPEG Audio Byte Stream Format"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/mse-byte-stream-format-mpeg-audio/", pattern = "-mse-byte-stream-format-mpeg-audio-{version}/" }
+
+[mse-byte-stream-format-mpeg-audio.versions.20261109]
+files = { "spec.html" = "https://www.w3.org/TR/2026/NOTE-mse-byte-stream-format-mpeg-audio-20261109/" }
+hash = "sha256:daadf37ae98bb115da3fce85a2ba56b10bf4cc50b6edcbda444fd06396f810b5"
+license = "W3C Software and Document License"
+
+[mse-byte-stream-format-webm]
+title = "WebM Byte Stream Format"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/mse-byte-stream-format-webm/", pattern = "-mse-byte-stream-format-webm-{version}/" }
+
+[mse-byte-stream-format-webm.versions.20261109]
+files = { "spec.html" = "https://www.w3.org/TR/2026/NOTE-mse-byte-stream-format-webm-20261109/" }
+hash = "sha256:9519a63e27a7547b88b93b91abfdb9359d77e32d52a0925bfbad045f488fdf74"
+license = "W3C Software and Document License"
+
+[eme-initdata-registry]
+title = "Encrypted Media Extensions Initialization Data Format Registry"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/eme-initdata-registry/", pattern = "-eme-initdata-registry-{version}/" }
+
+[eme-initdata-registry.versions.20260707]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DRY-eme-initdata-registry-20260707/" }
+hash = "sha256:7232feab37c4811a7ee0483e07d82d06f9f4f7b46c13c2050cee12ee8dae5947"
+license = "W3C Software and Document License"
+
+[eme-initdata-cenc]
+title = '"cenc" Initialization Data Format'
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/eme-initdata-cenc/", pattern = "-eme-initdata-cenc-{version}/" }
+
+[eme-initdata-cenc.versions.20260604]
+files = { "spec.html" = "https://www.w3.org/TR/2026/NOTE-eme-initdata-cenc-20260604/" }
+hash = "sha256:41c0a7c9e01ae471382fa60d7b8d740f906d413dfba28331c056fd3ded066ce3"
+license = "W3C Software and Document License"
+
+[eme-initdata-keyids]
+title = '"keyids" Initialization Data Format'
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/eme-initdata-keyids/", pattern = "-eme-initdata-keyids-{version}/" }
+
+[eme-initdata-keyids.versions.20260604]
+files = { "spec.html" = "https://www.w3.org/TR/2026/NOTE-eme-initdata-keyids-20260604/" }
+hash = "sha256:b09bd12dce2d3244248928d1c5ad8bdc05b7d4fa8953288934073eb2df1862bd"
+license = "W3C Software and Document License"
+
+[eme-initdata-webm]
+title = '"webm" Initialization Data Format'
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/eme-initdata-webm/", pattern = "-eme-initdata-webm-{version}/" }
+
+[eme-initdata-webm.versions.20240718]
+files = { "spec.html" = "https://www.w3.org/TR/2024/NOTE-eme-initdata-webm-20240718/" }
+hash = "sha256:2c4aa2d4eb46cde598516b1f44ebf99144212b4afa98e2aacdd0eb8fe535e3c3"
+license = "W3C Software and Document License"
+
+[eme-stream-registry]
+title = "Encrypted Media Extensions Stream Format Registry"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/eme-stream-registry/", pattern = "-eme-stream-registry-{version}/" }
+
+[eme-stream-registry.versions.20260707]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DRY-eme-stream-registry-20260707/" }
+hash = "sha256:3ddbfc1bf1b907bdd1fef4f72e68782955e2bf3cb97883a015856a1752cfbd63"
+license = "W3C Software and Document License"
+
+[eme-stream-mp4]
+title = "ISO Common Encryption Protection Scheme for ISO Base Media File Format Stream Format"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/eme-stream-mp4/", pattern = "-eme-stream-mp4-{version}/" }
+
+[eme-stream-mp4.versions.20240718]
+files = { "spec.html" = "https://www.w3.org/TR/2024/NOTE-eme-stream-mp4-20240718/" }
+hash = "sha256:650db548e658119087c282d4165ab48e0afd3580fd916b03b963602a8d4aab94"
+license = "W3C Software and Document License"
+
+[eme-stream-webm]
+title = "WebM Stream Format"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/eme-stream-webm/", pattern = "-eme-stream-webm-{version}/" }
+
+[eme-stream-webm.versions.20260604]
+files = { "spec.html" = "https://www.w3.org/TR/2026/NOTE-eme-stream-webm-20260604/" }
+hash = "sha256:966cbbca838928c6cece5d7cb27a87ed4254eef4b2909d3c38401fb042ae5735"
+license = "W3C Software and Document License"
+
+[eme-hdcp-version-registry]
+title = "Encrypted Media Extensions HDCP Version Registry"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/eme-hdcp-version-registry/", pattern = "-eme-hdcp-version-registry-{version}/" }
+
+[eme-hdcp-version-registry.versions.20260707]
+files = { "spec.html" = "https://www.w3.org/TR/2026/DRY-eme-hdcp-version-registry-20260707/" }
+hash = "sha256:0878e780a053f7f9bc4207df442183611b5627c566fba03b1fc1fe227b960064"
+license = "W3C Software and Document License"
+
+[fedcm-1]
+title = "Federated Credential Management API"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/fedcm-1/", pattern = "-fedcm-1-{version}/" }
+
+[fedcm-1.versions.20240820]
+files = { "spec.html" = "https://www.w3.org/TR/2024/WD-fedcm-1-20240820/" }
+hash = "sha256:cca2365b3ac72bc169dca5b8569657558714a7c27f5c29042845c724cb6a1c3d"
+license = "W3C Software and Document License"
+
+[html-aria]
+title = "ARIA in HTML"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/html-aria/", pattern = "-html-aria-{version}/" }
+
+[html-aria.versions.20260811]
+files = { "spec.html" = "https://www.w3.org/TR/2026/REC-html-aria-20260811/" }
+hash = "sha256:259a50666d89a0ab0800a6dd67b1452dd5c903386b0120fb0360075102b776f3"
+license = "W3C Software and Document License"
+
+[uievents-code]
+title = "UI Events KeyboardEvent code Values"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/uievents-code/", pattern = "-uievents-code-{version}/" }
+
+[uievents-code.versions.20250422]
+files = { "spec.html" = "https://www.w3.org/TR/2025/REC-uievents-code-20250422/" }
+hash = "sha256:f849094b29d5e4852a3617b924778c723abff89865f7cd0719feb5cedefb9db4"
+license = "W3C Software and Document License"
+
+[uievents-key]
+title = "UI Events KeyboardEvent key Values"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/uievents-key/", pattern = "-uievents-key-{version}/" }
+
+[uievents-key.versions.20250422]
+files = { "spec.html" = "https://www.w3.org/TR/2025/REC-uievents-key-20250422/" }
+hash = "sha256:efd5e5363a6be9d1ef3f4b63328e4cf4b55606c8b2a54f22815e6d117351a374"
+license = "W3C Software and Document License"
+
+[xml]
+title = "Extensible Markup Language (XML) 1.0 (Fifth Edition)"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/xml/", pattern = "-xml-{version}/" }
+
+[xml.without]
+"REC-xml-20081126.xml" = "the same text as XML"
+"REC-xml-20081126-review.html" = "the same with what changed since the fourth edition marked"
+
+[xml.versions.20081126]
+files = { "spec.html" = "https://www.w3.org/TR/2008/REC-xml-20081126/" }
+hash = "sha256:7e48aebbd8131828f399269f607f9d9aa9574321b755fcae3db157865d04916a"
+license = "W3C Document License"
+
+[xml-names]
+title = "Namespaces in XML 1.0 (Third Edition)"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/xml-names/", pattern = "-xml-names-{version}/" }
+
+[xml-names.versions.20091208]
+files = { "spec.html" = "https://www.w3.org/TR/2009/REC-xml-names-20091208/" }
+hash = "sha256:8694d202a8e55f98c7b363f1f07e61dead4bfc718eeb4956712a0d5f5c5834be"
+license = "W3C Document License"
+
+[manifest-app-info]
+title = "Web App Manifest - Application Information"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/manifest-app-info/", pattern = "-manifest-app-info-{version}/" }
+
+[manifest-app-info.versions.20230821]
+files = { "spec.html" = "https://www.w3.org/TR/2023/NOTE-manifest-app-info-20230821/" }
+hash = "sha256:9b06e6b76ab00b7a13f43898c5f2e03f91af97318e97798ce7495e7f8e526b6b"
+license = "W3C Software and Document License"
+
+[mediacapture-region]
+title = "Region Capture"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/mediacapture-region/", pattern = "-mediacapture-region-{version}/" }
+
+[mediacapture-region.versions.20230712]
+files = { "spec.html" = "https://www.w3.org/TR/2023/WD-mediacapture-region-20230712/" }
+hash = "sha256:24fef6981552504f0cf938dc2cc3ca1749e2e8e5681b83aab93d3dec70269ebd"
+license = "W3C Software and Document License"
+
+# The extension functions of XSLT 1.0, in the order of its makers: one page for each function.
+[exslt]
+title = "EXSLT"
+used-by = ["coverage"]
+latest = { head = "https://github.com/exslt/exslt.github.io", branch = "master" }
+
+[exslt.without]
+"*.xml" = "what the pages are made from"
+"*.1.html" = "an example, or a use of the function, on a page of its own"
+"*.2.html" = "the same"
+"*.3.html" = "the same"
+"*.4.html" = "the same"
+"*.5.html" = "the same"
+"*.6.html" = "the same"
+"*.7.html" = "the same"
+"*.xsl.html" = "an implementation in XSLT"
+"*.js.html" = "an implementation in JavaScript"
+"*/index.html" = "the same page for those who use the function"
+"math/functions/*" = "the directory of a function, whose page is here"
+"set/functions/*" = "the directory of a function, whose page is here"
+"date/elements/*" = "an element, which no browser has"
+"exsl/elements/*" = "an element, which no browser has"
+"dyn/*" = "a module that no browser has"
+"func/*" = "a module that no browser has"
+"random/*" = "a module that no browser has"
+"contact.html" = "about the project"
+"list" = "about the project"
+"submissions" = "what was handed in, and is none of the modules"
+"download.html" = "about the project"
+"howto.html" = "about the project"
+
+[exslt.versions.2014-12-29]
+git = "https://github.com/exslt/exslt.github.io"
+commit = "2354fbd9eaeedff70a3619d3963f1564f870b6b8"
+paths = [
+    "LICENSE",
+    "exsl/exsl.html",
+    "exsl/functions/node-set/exsl.node-set.html",
+    "exsl/functions/object-type/exsl.object-type.html",
+    "math/math.html",
+    "math/functions/min/math.min.html",
+    "math/functions/max/math.max.html",
+    "math/functions/highest/math.highest.html",
+    "math/functions/lowest/math.lowest.html",
+    "set/set.html",
+    "set/functions/difference/set.difference.html",
+    "set/functions/intersection/set.intersection.html",
+    "set/functions/distinct/set.distinct.html",
+    "set/functions/has-same-node/set.has-same-node.html",
+    "set/functions/leading/set.leading.html",
+    "set/functions/trailing/set.trailing.html",
+    "str/str.html",
+    "str/functions/tokenize/str.tokenize.html",
+    "str/functions/split/str.split.html",
+    "str/functions/concat/str.concat.html",
+    "str/functions/replace/str.replace.html",
+    "str/functions/padding/str.padding.html",
+    "str/functions/align/str.align.html",
+    "str/functions/encode-uri/str.encode-uri.html",
+    "str/functions/decode-uri/str.decode-uri.html",
+    "date/date.html",
+    "date/functions/add/date.add.html",
+    "date/functions/add-duration/date.add-duration.html",
+    "date/functions/date/date.date.html",
+    "date/functions/date-time/date.date-time.html",
+    "date/functions/day-abbreviation/date.day-abbreviation.html",
+    "date/functions/day-in-month/date.day-in-month.html",
+    "date/functions/day-in-week/date.day-in-week.html",
+    "date/functions/day-in-year/date.day-in-year.html",
+    "date/functions/day-name/date.day-name.html",
+    "date/functions/day-of-week-in-month/date.day-of-week-in-month.html",
+    "date/functions/difference/date.difference.html",
+    "date/functions/duration/date.duration.html",
+    "date/functions/format-date/date.format-date.html",
+    "date/functions/hour-in-day/date.hour-in-day.html",
+    "date/functions/leap-year/date.leap-year.html",
+    "date/functions/minute-in-hour/date.minute-in-hour.html",
+    "date/functions/month-abbreviation/date.month-abbreviation.html",
+    "date/functions/month-in-year/date.month-in-year.html",
+    "date/functions/month-name/date.month-name.html",
+    "date/functions/parse-date/date.parse-date.html",
+    "date/functions/second-in-minute/date.second-in-minute.html",
+    "date/functions/seconds/date.seconds.html",
+    "date/functions/sum/date.sum.html",
+    "date/functions/time/date.time.html",
+    "date/functions/week-in-month/date.week-in-month.html",
+    "date/functions/week-in-year/date.week-in-year.html",
+    "date/functions/year/date.year.html",
+    "regexp/regexp.html",
+    "regexp/functions/test/regexp.test.html",
+    "regexp/functions/match/regexp.match.html",
+    "regexp/functions/replace/regexp.replace.html",
+    "math/functions/abs/math.abs.html",
+    "math/functions/sqrt/math.sqrt.html",
+    "math/functions/power/math.power.html",
+    "math/functions/constant/math.constant.html",
+    "math/functions/log/math.log.html",
+    "math/functions/random/math.random.html",
+    "math/functions/sin/math.sin.html",
+    "math/functions/cos/math.cos.html",
+    "math/functions/tan/math.tan.html",
+    "math/functions/asin/math.asin.html",
+    "math/functions/acos/math.acos.html",
+    "math/functions/atan/math.atan.html",
+    "math/functions/atan2/math.atan2.html",
+    "math/functions/exp/math.exp.html",
+]
+hash = "sha256:60975ce732a28ef2ebd56e972eeda3d38d563a668151a5ed291d7a678f9672f4"
+license = "MIT (LICENSE)"
+
+[tc39-import-text]
+title = "Import Text"
+used-by = ["coverage"]
+latest = { head = "https://github.com/tc39/proposal-import-text" }
+
+[tc39-import-text.versions.2026-12-01]
+git = "https://github.com/tc39/proposal-import-text"
+commit = "55d252baa9545cd9dadd72e6d9ae2aa3541a00d1"
+paths = ["README.md", "spec.emu"]
+hash = "sha256:2935c995ed858a735b6033b7d254c348eee2954fdf0935e6917b43114228a6c4"
+license = "none that the repository names"
+
+[tc39-regexp-buffer-boundaries]
+title = "Regular Expression Buffer Boundaries for ECMAScript"
+used-by = ["coverage"]
+latest = { head = "https://github.com/tc39/proposal-regexp-buffer-boundaries" }
+
+[tc39-regexp-buffer-boundaries.without]
+"spec/es2015" = "a slip for a place in ECMA-262"
+
+[tc39-regexp-buffer-boundaries.versions.2026-07-10]
+git = "https://github.com/tc39/proposal-regexp-buffer-boundaries"
+commit = "23279d1d82df38972fe5fba6029910486b194591"
+paths = ["LICENSE", "spec"]
+hash = "sha256:431a2459a7fc8ce794db651b785a8d5df67e0b9de2588c8d5f4afd0a600b9d2f"
+license = "BSD-3-Clause (LICENSE)"
+
+[tc39-regexp-legacy-features]
+title = "RegExp Legacy Features"
+used-by = ["coverage"]
+latest = { head = "https://github.com/tc39/proposal-regexp-legacy-features", branch = "master" }
+
+[tc39-regexp-legacy-features.versions.2022-11-10]
+git = "https://github.com/tc39/proposal-regexp-legacy-features"
+commit = "e4257f8e83c4d4b648ef1b6150c01ba5938def37"
+paths = ["LICENSE", "README.md", "changes.md"]
+hash = "sha256:0028b958359f058b648db64143dcf39a7f3faa3e733d7d7f5ac1c5b2451f4aa9"
+license = "CC0-1.0 (LICENSE)"
+
+[element-capture]
+title = "Element Capture"
+used-by = ["coverage"]
+latest = { head = "https://github.com/screen-share/element-capture" }
+
+[element-capture.versions.2024-11-12]
+git = "https://github.com/screen-share/element-capture"
+commit = "9370dc16bc3ccd2f4eca24e74b62b93768a3fc9b"
+paths = ["index.html"]
+hash = "sha256:606e6376d3d66e01f2e23fba5f50dafcacd3e220a140cf5414972305c430fb1f"
+license = "none that the repository names"
+
+[saa-non-cookie-storage]
+title = "Extending Storage Access API (SAA) to non-cookie storage"
+used-by = ["coverage"]
+latest = { head = "https://github.com/privacycg/saa-non-cookie-storage" }
+
+[saa-non-cookie-storage.versions.2026-03-10]
+git = "https://github.com/privacycg/saa-non-cookie-storage"
+commit = "857989c2bdc651cad16b5e2a00a9f2da31555877"
+paths = ["spec.bs", "omit-unpartitioned-cookies.md", "shared-workers.md"]
+hash = "sha256:6fdee1e36b8d2767ebcdf2ad2bfefce03afb29a529be8d19fcfed738320dbbc1"
+license = "CC-BY-4.0 (its first page)"
+
+# The newest version that AOM has approved; the repository's `index.bs` is the next one.
+[iamf]
+title = "Immersive Audio Model and Formats (IAMF)"
+used-by = ["coverage"]
+latest = { head = "https://github.com/AOMediaCodec/iamf" }
+
+[iamf.versions.2026-11-16]
+git = "https://github.com/AOMediaCodec/iamf"
+commit = "c3934886c5ceb6e81fb6b1323de14d4c8127cc42"
+paths = ["v2.0.0.html"]
+hash = "sha256:229e54863cb59d2fdab26edd52eecbd34d9c96cbf165e0e55a79464b3bb451e3"
+license = "the Alliance for Open Media's (http://aomedia.org/license/)"
+
+[ctap]
+title = "Client to Authenticator Protocol (CTAP)"
+used-by = ["coverage"]
+latest = { page = "https://fidoalliance.org/specifications/download/", pattern = "fido-v2.3-ps-{version}/" }
+
+[ctap.versions.20260226]
+# As a PDF: the page has another script in it each time that somebody asks for it.
+files = { "ctap.pdf" = "https://fidoalliance.org/specs/fido-v2.3-ps-20260226/fido-client-to-authenticator-protocol-v2.3-ps-20260226.pdf" }
+hash = "sha256:9f5fa4fd5f9fda91be7a4c72542eb9bda6e654153c1a21295fda08051057fdc6"
+license = "the FIDO Alliance's, which keeps its rights"
+
+[rfc8118]
+title = "RFC 8118, The application/pdf Media Type"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8118.versions.2017-03]
+files = { "rfc8118.txt" = "https://www.rfc-editor.org/rfc/rfc8118.txt" }
+hash = "sha256:ccd39512e084af1c8e650c21db7d3b03c4291ad5f6bc27706916ac2b5b6f8b8f"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[dom-level-2-style]
+title = "Document Object Model (DOM) Level 2 Style Specification"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/DOM-Level-2-Style/", pattern = "-DOM-Level-2-Style-{version}/" }
+
+[dom-level-2-style.without]
+"idl/*.idl" = "`css.idl` and `stylesheets.idl`, which are here beside the page"
+
+[dom-level-2-style.versions.20201103]
+files = { "spec.html" = "https://www.w3.org/TR/2020/SPSD-DOM-Level-2-Style-20201103/", "css.idl" = "https://www.w3.org/TR/2020/SPSD-DOM-Level-2-Style-20201103/idl/css.idl", "stylesheets.idl" = "https://www.w3.org/TR/2020/SPSD-DOM-Level-2-Style-20201103/idl/stylesheets.idl" }
+hash = "sha256:e3032772b1f4667e0863be4f9bcb5b67345ff021528c2a66e2607eb225121bfd"
+license = "W3C Document License"
+
+[writing-assistance-apis]
+title = "Writing Assistance APIs"
+used-by = ["coverage"]
+latest = { head = "https://github.com/webmachinelearning/writing-assistance-apis", branch = "gh-pages" }
+
+[writing-assistance-apis.versions.2026-11-08]
+git = "https://github.com/webmachinelearning/writing-assistance-apis"
+commit = "57bf1f78033d62476184531d5e1c1793f7fdf7b8"
+paths = ["index.html"]
+hash = "sha256:48ad719b4ebe147510ad495545d54982633e82700ba905a248af9fded406be89"
+license = "W3C Community Contributor License Agreement"
+
+[translation-api]
+title = "Translator and Language Detector APIs"
+used-by = ["coverage"]
+latest = { head = "https://github.com/webmachinelearning/translation-api", branch = "gh-pages" }
+
+[translation-api.versions.2026-11-09]
+git = "https://github.com/webmachinelearning/translation-api"
+commit = "3ab1520a44a51b37d879a7be06fe0616f311bbd3"
+paths = ["index.html"]
+hash = "sha256:336fcfb374ee77688761495fdb3b6d654d738cdc4c210531b8cbf0d76da46a64"
+license = "W3C Community Contributor License Agreement"
+
+[prompt-api]
+title = "Prompt API"
+used-by = ["coverage"]
+latest = { head = "https://github.com/webmachinelearning/prompt-api", branch = "gh-pages" }
+
+[prompt-api.versions.2026-12-23]
+git = "https://github.com/webmachinelearning/prompt-api"
+commit = "a2391376efd77334b34b0e9aaa6d1f99b5b61836"
+paths = ["index.html"]
+hash = "sha256:631b8109dd77b7ab03c8945f4127ad45773aa21e8670f783c21c189761e10f3e"
+license = "W3C Community Contributor License Agreement"
+
+[rfc5450]
+title = "RFC 5450, Transmission Time Offsets in RTP Streams"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5450.versions.2009-03]
+files = { "rfc5450.txt" = "https://www.rfc-editor.org/rfc/rfc5450.txt" }
+hash = "sha256:0249f2b25b315254fd7f4ce1081ac1290dcb72054d9beeb4d64bfebab78b5ad2"
+license = """IETF Trust's Legal Provisions (its section "Copyright Notice")"""
+
+[rfc7941]
+title = "RFC 7941, RTP Header Extension for the RTP Control Protocol (RTCP) Source Description Items"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7941.versions.2016-08]
+files = { "rfc7941.txt" = "https://www.rfc-editor.org/rfc/rfc7941.txt" }
+hash = "sha256:0a9ca1cfbedda4b9a3b6d6c2c80ac5b376c50b476f40c91d870479ad0cda4389"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[shape-detection-api]
+title = "Accelerated Shape Detection in Images"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/shape-detection-api", branch = "gh-pages" }
+
+[shape-detection-api.versions.2026-12-29]
+git = "https://github.com/WICG/shape-detection-api"
+commit = "d90b4640f8f1764a7deef2aadbf75575713e00fd"
+paths = ["index.html"]
+hash = "sha256:979c053d0158a1205775956170e181f319f288f5e6c6c1e323b67269962bed66"
+license = "W3C Community Contributor License Agreement"
+
+# WebGL's registry of extensions: an XML file for each, and `registry.html` with their order and status.
+[webgl-extensions]
+title = "WebGL Extension Registry"
+used-by = ["coverage"]
+latest = { head = "https://github.com/KhronosGroup/WebGL" }
+
+[webgl-extensions.without]
+"extensions/registry.xml" = "`summary.xml` and `registry.html` have what it had"
+"extensions/template" = "the directory of the empty form of an extension, which is here"
+"specs/latest" = "the inputs `webgl1` and `webgl2`"
+
+[webgl-extensions.versions.2026-12-23]
+git = "https://github.com/KhronosGroup/WebGL"
+commit = "2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b"
+paths = ["LICENSE.txt", "extensions"]
+hash = "sha256:8a40c35c6cc4bf4902cd34922008369cc6d7d559f4703e9510a6be335284f7b6"
+license = "MIT (LICENSE.txt; the README says \"This repository is licensed under the MIT license\"); the page itself says only \"Copyright © 2015 Khronos Group\""
+
+[fenced-frame]
+title = "Fenced Frame"
+used-by = ["coverage"]
+latest = { head = "https://github.com/WICG/fenced-frame", branch = "gh-pages" }
+
+[fenced-frame.without]
+"allow-attribute-fenced-frame" = "a slip for a place in the text itself"
+
+[fenced-frame.versions.2025-06-16]
+git = "https://github.com/WICG/fenced-frame"
+commit = "855d2d35f8e467b2047967b8d67edce928ddab30"
+paths = ["index.html"]
+hash = "sha256:ddd098d248871f58c54e2695b7e342c293cc39a320525733ba21ea2de0db5e2a"
+license = "W3C Community Contributor License Agreement"
+
+[rfc8187]
+title = "RFC 8187, Indicating Character Encoding and Language for HTTP Header Field Parameters"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8187.versions.2017-09]
+files = { "rfc8187.txt" = "https://www.rfc-editor.org/rfc/rfc8187.txt" }
+hash = "sha256:f0756b4c9a5b6ffb9111ef2315f916bdce4c7d19bef9665c39ba7fea41200612"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc2183]
+title = "RFC 2183, Communicating Presentation Information in Internet Messages: The Content-Disposition Header Field"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc2183.versions.1997-08]
+files = { "rfc2183.txt" = "https://www.rfc-editor.org/rfc/rfc2183.txt" }
+hash = "sha256:bae2bf8bc7d49dc566794ce236b5298a1cd010d69b8c4db43a74256d46a79cce"
+license = 'distribution is unlimited ("Status of This Memo")'
+
+[rfc2387]
+title = "RFC 2387, The MIME Multipart/Related Content-type"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc2387.versions.1998-08]
+files = { "rfc2387.txt" = "https://www.rfc-editor.org/rfc/rfc2387.txt" }
+hash = "sha256:c2b5e739900333335b5ba96b843d78c5201f56f8607a27a819ca19809acadf3a"
+license = """the Internet Society's, which permits copying it and implementing it ("Full Copyright Statement")"""
+
+[rfc2392]
+title = "RFC 2392, Content-ID and Message-ID Uniform Resource Locators"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc2392.versions.1998-08]
+files = { "rfc2392.txt" = "https://www.rfc-editor.org/rfc/rfc2392.txt" }
+hash = "sha256:1a47bc39b7a20623e3890f71094b1d3ccd6683d274f82a6dd1dfef0aca0b9f52"
+license = """the Internet Society's, which permits copying it and implementing it ("Full Copyright Statement")"""
+
+[httpbis-unencoded-digest]
+title = "draft-ietf-httpbis-unencoded-digest, HTTP Unencoded Digest"
+used-by = ["coverage"]
+latest = { page = "https://datatracker.ietf.org/doc/draft-ietf-httpbis-unencoded-digest/", pattern = "draft-ietf-httpbis-unencoded-digest-{version}" }
+
+[httpbis-unencoded-digest.versions.05]
+files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-ietf-httpbis-unencoded-digest-05.txt" }
+hash = "sha256:88daa3cd9f2a44d571e03e301e88c72d7065e89939573461010c7dd145ac0b7e"
+license = """IETF Trust's Legal Provisions, with Revised BSD for code (its section "Copyright Notice")"""

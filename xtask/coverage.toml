@@ -4,7 +4,18 @@
 # where none does, when one subsystem names it at all. `<input>/<path>` is only what is there of the input. Every file of an input is in one
 # text, or in one line of `[no-text]`: of all the names that have it, the one that says the most of its path has it.
 [texts]
-"ECMA-262" = ["ecma262", "tc39-error-capturestacktrace", "tc39-legacy-function-reflection"]
+"ECMA-262" = [
+    "ecma262",
+    "tc39-await-dictionary",
+    "tc39-defer-import-eval",
+    "tc39-error-capturestacktrace",
+    "tc39-error-stack-accessor",
+    "tc39-import-text",
+    "tc39-legacy-function-reflection",
+    "tc39-regexp-buffer-boundaries",
+    "tc39-regexp-legacy-features",
+    "tc39-source-phase-imports",
+]
 "WebAssembly" = [
     "wasm",
     "wasm/document/js-api",
@@ -43,7 +54,9 @@
 "Temporal" = ["tc39-temporal", "tzdb"]
 "Web platform" = [
     "dom",
+    "dom-level-2-style",
     "execcommand",
+    "exslt",
     "fetch",
     "fullscreen",
     "html",
@@ -58,11 +71,13 @@
     "storage",
     "testutils",
     "timing-entrytypes-registry",
+    "uievents-code",
+    "uievents-key",
     "url",
     "web-locks",
-    "webdriver-bidi",
-    "webdriver2",
     "webidl",
+    "xml",
+    "xml-names",
     "xml-stylesheet",
     "xpath-1",
     "xslt-1",
@@ -82,22 +97,74 @@
     "graphics-aam-1-0",
     "graphics-aria-1-0",
     "html-aam-1-0",
+    "html-aria",
     "svg-aam-1-0",
 ]
-"Canvas, SVG and frames" = ["css-masking", "filter-effects", "filter-effects-2", "svg2"]
+"Canvas, SVG and frames" = ["css-masking", "filter-effects", "filter-effects-2", "svg-animations", "svg-integration", "svg-paths", "svg2"]
 "Workers, storage and devices" = [
     "ambient-light",
+    "ctap",
     "image-resource",
     "orientation-sensor",
     "payment-method-id",
     "payment-method-manifest",
+    "prompt-api",
+    "shape-detection-api",
+    "translation-api",
     "webrtc",
     "websockets",
     "webtransport",
+    "writing-assistance-apis",
 ]
-"WebGL and WebGPU" = ["khronos-gles", "webgl1", "webgl2", "webgpu"]
-"Media and audio" = ["chromium-media-encryption", "media-source-2", "webcodecs", "webm-encryption"]
-"Security policies" = ["digital-credentials", "permissions-policy", "secure-contexts", "storage-access"]
+"WebGL and WebGPU" = ["khronos-gles", "webgl-extensions", "webgl1", "webgl2", "webgpu"]
+"Media and audio" = [
+    "chromium-media-encryption",
+    "eme-hdcp-version-registry",
+    "eme-initdata-cenc",
+    "eme-initdata-keyids",
+    "eme-initdata-registry",
+    "eme-initdata-webm",
+    "eme-stream-mp4",
+    "eme-stream-registry",
+    "eme-stream-webm",
+    "media-source-2",
+    "mse-byte-stream-format-isobmff",
+    "mse-byte-stream-format-mp2t",
+    "mse-byte-stream-format-mpeg-audio",
+    "mse-byte-stream-format-registry",
+    "mse-byte-stream-format-webm",
+    "rfc5450",
+    "rfc7941",
+    "webcodecs",
+    "webcodecs-aac-codec-registration",
+    "webcodecs-alaw-codec-registration",
+    "webcodecs-av1-codec-registration",
+    "webcodecs-avc-codec-registration",
+    "webcodecs-codec-registry",
+    "webcodecs-flac-codec-registration",
+    "webcodecs-hevc-codec-registration",
+    "webcodecs-mp3-codec-registration",
+    "webcodecs-opus-codec-registration",
+    "webcodecs-pcm-codec-registration",
+    "webcodecs-ulaw-codec-registration",
+    "webcodecs-video-frame-metadata-registry",
+    "webcodecs-vorbis-codec-registration",
+    "webcodecs-vp8-codec-registration",
+    "webcodecs-vp9-codec-registration",
+    "webm-encryption",
+    "webrtc-identity",
+    "webrtc-stats",
+]
+"Security policies" = [
+    "csp-embedded-enforcement",
+    "digital-credentials",
+    "fedcm-1",
+    "fenced-frame",
+    "permissions-policy",
+    "saa-non-cookie-storage",
+    "secure-contexts",
+    "storage-access",
+]
 "Unicode" = [
     "rfc5891",
     "rfc6452",
@@ -178,11 +245,16 @@
     "skia/drawing",
 ]
 "Images" = ["avif", "gif89a", "sdk-api", "skia/images", "win32-docs"]
-"Codecs" = ["ebu-tech-3306", "g711", "h264", "id3v2", "minimp3", "rfc6386", "vorbis-1", "vp9-bitstream"]
+"Codecs" = ["ebu-tech-3306", "g711", "h264", "iamf", "id3v2", "minimp3", "rfc6386", "vorbis-1", "vp9-bitstream"]
 "Network protocols" = [
     "httpbis-rfc6265bis",
+    "httpbis-unencoded-digest",
     "layered-cookies",
     "no-vary-search",
+    "rfc2183",
+    "rfc2387",
+    "rfc2392",
+    "rfc8187",
     "rfc8831",
     "rfc8832",
     "rfc9113",
@@ -190,6 +262,7 @@
     "rfc9429",
     "rfc9842",
 ]
+"WebDriver" = ["webdriver-bidi", "webdriver2"]
 
 # Texts that are several parts of an input, under a name of ours, each with their paths.
 [parts]

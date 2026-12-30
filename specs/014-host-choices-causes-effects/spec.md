@@ -254,7 +254,7 @@ The 146 sentences of the WHATWG standards that say "implementation-defined" or "
 | How fine clocks are, and their jitter | High Resolution Time §4 | profile (FR14) |
 | How long style and layout took in a script, how sure a navigation's times are | Long Animation Frames §2.2, Navigation Timing §3.3 | `value` |
 | The *NaN* that a WebAssembly function gets, its limits, and the exceptions for a full stack and for no memory | WebAssembly JavaScript Interface §5.6, §7, §8 | profile (spec 016) |
-| What the requests of an extension say | Fetch Metadata §4.4 | not modeled: extensions are out (spec 001 DEC-9) |
+| What the requests of an extension say | Fetch Metadata §4.4 | not modeled until extensions come, at the end (spec 001 DEC-15) |
 | What a page's history entry keeps of the user's state (form values, scroll positions of regions) | HTML §7.4.1.1 | profile |
 | What the console shows: groups, traces, formats of objects and times, how much is buffered | Console §1.1.8, §1.3, §1.4, §2 | the `console` effect has the level and the arguments as text in the profile's format |
 | Storage's usage and quota, limits on inputs, sizes and numbers, which bytes of media are asked for, when a load counts as stalled, the times of frames that a file gives none | Storage §6, Infra §3.2, Notifications §2, HTML §4.8.11.5, §4.8.11.6 | profile for limits and rules; `value` for usage and quota |

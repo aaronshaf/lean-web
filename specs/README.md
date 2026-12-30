@@ -22,7 +22,7 @@ specs/
   - 010–019 JavaScript reference semantics (L0)
   - 020–029 environments: web platform, Node
   - 030–039 speed layers (L1–L4)
-  - 040–049 front end and user surface
+  - 040–049 front end and user surface, and how other programs drive a browser
   - 050–059 checking and proving
   - 060–079 the sub-projects under the browser and Node
 

@@ -27,7 +27,8 @@ The standards, each at the version a version set pins (spec 003 FR7, FR12), tran
 - **Partitioning:** the Storage standard's storage keys and buckets, partitioned cookies (`Partitioned`, spec 069 FR7), and each browser's partitioning of storage, cookies, the HTTP cache, connections, service workers, BroadcastChannel and blob URLs; the **Storage Access API** (W3C: `requestStorageAccess`, `hasStorageAccess`, and their permission).
 - **Identity and credentials that browsers gate:** **FedCM** (W3C), **Digital Credentials** (W3C), **Device Bound Session Credentials** (W3C).
 - **Privacy signals and mitigations:** **Global Privacy Control** (`Sec-GPC`, `navigator.globalPrivacyControl`), and bounce-tracking mitigations as each profile does them.
-- **Features one engine ships, behind version sets** (FR19): fenced frames, Private State Tokens, Private Click Measurement and Attribution Reporting, signed exchanges, Web Bundles, connection allowlists.
+- **Features one engine ships, behind version sets** (FR19): fenced frames (`fenced-frame`), Private State Tokens, Private Click Measurement and Attribution Reporting, signed exchanges, Web Bundles, connection allowlists.
+- **From the inventory of what browsers ship (spec 020 DEC-10):** the Login Status API; Content Security Policy: Embedded Enforcement; Iframe credentialless; Extending Storage Access API (SAA) to non-cookie storage; Storage Access Headers; Navigational-Tracking Mitigations; the Private State Token API; User Preference Media Features Client Hints Headers; Responsive Image Client Hints; the Permissions Registry; and the reports of Deprecation Reporting and Intervention Reporting.
 
 ## Terms
 

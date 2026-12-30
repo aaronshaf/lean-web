@@ -255,7 +255,7 @@ fn license(text: &str) -> Option<&'static str> {
     const TRUST: &str = "BCP 78 and the IETF Trust's Legal Provisions";
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     // Every one of the words of a rule stands in the text; the first rule that fits holds.
-    let rules: [(&[&str], &'static str); 15] = [
+    let rules: [(&[&str], &'static str); 16] = [
         (
             &["Creative Commons Attribution 4.0 International License", "BSD 3-Clause License"],
             "CC-BY-4.0; BSD-3-Clause for portions in source code",
@@ -291,6 +291,7 @@ fn license(text: &str) -> Option<&'static str> {
         ),
         (&["copyright/software-license"], "W3C Software and Document License"),
         (&["copyright-software-and-document"], "W3C Software and Document License"),
+        (&["Consortium/Legal/2023/software-license"], "W3C Software and Document License"),
         (&["W3C Software and Document License"], "W3C Software and Document License"),
         (&["Consortium/Legal/copyright-documents"], "W3C Document License"),
         (

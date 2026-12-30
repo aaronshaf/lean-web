@@ -590,8 +590,8 @@ fn names_an_input(item: &str, inputs: &BTreeSet<&str>) -> bool {
 /// and a level and a date behind it, or `draft-ietf-httpbis-rfc6265bis-22.txt`, with the number of the draft behind it. Any other word in front or
 /// behind is of another text's name: `permissions-policy` is not `permissions`, and `css-animations` not `animations`.
 fn is_a_version(part: &str, name: &str) -> bool {
-    const STATUS: [&str; 12] =
-        ["wd", "cr", "crd", "cry", "pr", "per", "rec", "spsd", "note", "dnote", "disc", "ed"];
+    const STATUS: [&str; 13] =
+        ["wd", "cr", "crd", "cry", "pr", "per", "rec", "spsd", "note", "dnote", "dry", "disc", "ed"];
     let is_number = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
     let is_numbers = |rest: &str| {
         let rest = rest.split('.').next().unwrap_or_default();
@@ -930,8 +930,8 @@ mod tests {
     }
 
     /// Texts of the W3C that its list of what is current does not have: an obsolete one, the last HTML with `keygen`, and the
-    /// Recommendation of 2010 on style sheets in XML, which HTML links.
-    const OLD: [&str; 3] = ["css-device-adapt-1", "html51", "xml-stylesheet"];
+    /// Recommendations on XML itself, its namespaces and its style sheets, which HTML links.
+    const OLD: [&str; 5] = ["css-device-adapt-1", "html51", "xml", "xml-names", "xml-stylesheet"];
 
     /// spec 003 FR7: what is pinned is known as such by where it comes from: every text of W3C, WHATWG and the IETF that is pinned.
     #[test]
