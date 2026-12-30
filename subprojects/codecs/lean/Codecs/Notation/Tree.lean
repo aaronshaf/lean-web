@@ -6,7 +6,8 @@ beside it, pseudo-code, and tables of numbers. AV1's is in sections 4.4 to 4.10 
 same kind. Here are its trees, one type for all of these texts (spec 068 FR21). They have everything that a text writes, parentheses too, so that
 `Codecs.Notation.Signs` gives the text's own signs again.
 
-`codecs-notation gen` reads the trees from the pinned texts, and nobody writes one by hand. What they mean is `Codecs.Notation.Run`.
+`codecs-notation gen` reads the trees from the pinned texts, and nobody writes one by hand. `Codecs.Notation.Link` makes a program of them,
+and `Codecs.Notation.Code` runs it.
 -/
 
 namespace Codecs.Notation
@@ -52,6 +53,19 @@ inductive Expr where
   | list (all : List Expr)
   /-- `a = b` in the middle of another expression. -/
   | set (to value : Expr)
+  /-- Whether something has been written there. Only words say it, and so with the next one. -/
+  | there (of : Expr)
+  /-- An array with this value in all of its places, however many these are. -/
+  | every (value : Expr)
+deriving Repr, Inhabited
+
+/-- Where an output of a process goes. -/
+structure Output where
+  /-- What the process calls it; nothing when it gives back a value. -/
+  name : Option String
+  to : Expr
+  /-- Whether only what the process wrote is replaced there. -/
+  merged : Bool
 deriving Repr, Inhabited
 
 inductive Stmt where
@@ -75,6 +89,14 @@ inductive Stmt where
   | give (value : Option Expr)
   /-- `break` -/
   | leave
+  /-- Words invoke a process: by its name, with its inputs in their order. Only words have this and the next two. -/
+  | invoke (process : String) (inputs : List Expr) (outputs : List Output)
+  /-- What the text requires of a stream. -/
+  | require (condition : Expr)
+  /-- What was written there is there no longer. -/
+  | forget (of : Expr)
+  /-- The first becomes what the second is, and nothing when that is nothing. -/
+  | copy (to value : Expr)
 deriving Repr, Inhabited
 
 /-- A syntax table, or a function in pseudo-code. -/

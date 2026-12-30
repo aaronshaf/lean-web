@@ -299,6 +299,12 @@ fn is_address(address: &str, title: &str) -> bool {
     number.is_some_and(|number| number.chars().all(|c| c.is_ascii_digit()))
 }
 
+/// A section of our own.
+#[cfg(test)]
+pub fn section(number: &str, title: &str, source: &str) -> Section {
+    Section { number: number.into(), title: title.into(), file: "own.md", blocks: blocks(source).unwrap() }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

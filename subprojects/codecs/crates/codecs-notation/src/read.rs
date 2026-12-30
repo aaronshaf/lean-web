@@ -76,7 +76,11 @@ pub struct Open {
 
 /// Every piece of these sections.
 pub fn pieces(sections: &[Section]) -> Result<(Vec<Read>, Vec<Open>)> {
-    let mut corrections = corrections(CORRECTIONS)?;
+    pieces_with(sections, corrections(CORRECTIONS)?)
+}
+
+/// The same with these corrections, all of which have to have their place.
+fn pieces_with(sections: &[Section], mut corrections: Vec<Correction>) -> Result<(Vec<Read>, Vec<Open>)> {
     let (mut all, mut open) = (Vec::new(), Vec::new());
     for section in sections {
         let is_piece = |kind: Kind| matches!(kind, Kind::Syntax | Kind::Code);
@@ -188,9 +192,18 @@ impl Read {
     }
 }
 
+/// The pieces of a text of our own.
+#[cfg(test)]
+pub fn own_pieces(sections: &[Section]) -> Vec<Read> {
+    let (all, open) = pieces_with(sections, vec![]).unwrap();
+    assert!(open.is_empty(), "{}", open[0].why);
+    all
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::readings::Readings;
 
     fn cut(source: &str) -> Piece {
         Piece::cut(source, Form::Code, 1).unwrap()
@@ -234,8 +247,10 @@ mod tests {
             std::fs::read_to_string(root.join(path)).unwrap_or_else(|why| panic!("{path}: {why}"))
         };
         let (list, differences) = (read("docs/spec-issues/README.md"), read("DIFFERENCES.md"));
+        let readings = Readings::load().unwrap();
         let mut pages: Vec<String> =
             corrections(CORRECTIONS).unwrap().into_iter().map(|own| own.page).collect();
+        pages.extend(readings.pages().into_iter().map(str::to_string));
         pages.sort();
         pages.dedup();
         for page in &pages {
@@ -245,6 +260,11 @@ mod tests {
         let own = differences.split("\n## ").find(|own| own.starts_with("Codecs\n")).unwrap();
         let entries =
             own.split("(docs/spec-issues/").skip(1).filter_map(|own| Some(own.split_once(".md)")?.0));
-        assert_eq!(entries.collect::<Vec<_>>(), pages);
+        let entries: Vec<&str> = entries.collect();
+        assert!(pages.iter().all(|page| entries.contains(&&**page)), "{pages:?} are not all in {entries:?}");
+        // The others are rules of a decoder.
+        for page in entries {
+            assert!(root.join(format!("docs/spec-issues/{page}.md")).is_file(), "no page {page}");
+        }
     }
 }

@@ -1,0 +1,358 @@
+# What is said by hand about AV1's words (spec 068 FR21), by section and paragraph:
+#   remarks <section> <paragraphs>                                they say nothing about what is done
+#   remark <section> <paragraph> <signs>                          the same about some of its signs, by their numbers
+#   head <section> <paragraphs>                                   the same, and what stands under them is done
+#   other <section>                                               it describes no process, whatever its title is
+#   own <section> <names>                                         variables of the process alone, although they begin with a capital letter
+#   slip <section> <paragraph> <sign> <is> <should be> <page>     a sign that should not be there, or be others: docs/spec-issues/
+#   means <section> <paragraphs>                                  what they mean, in the notation, on the lines below
+#   requires <section> <paragraphs>                               streams have to keep to it, and nothing looks after it yet
+#   defines <section> <paragraphs>                                functions, on the lines below
+#   case <section> <paragraphs> <condition>                       all of these paragraphs are done when the condition holds, which the first one says
+#   as <section> <paragraphs> <name> <syntax element>             the array with this name is chosen as the one of that element (8.3.2)
+#   given <name> <number>                                         a variable that a decoder has from the start, an array in all its places
+#   first <section> <paragraphs> <function>                       what a function of the pseudo-code does before all else, on the lines below
+#   phrase <name> <section> <paragraph> <signs> <of>              words that the reader looks for (`words/phrases.rs`): these signs of the paragraph, which has so
+#                                                                 many of them
+#
+# A line with `$cdf` stands for one for each array of probabilities (6.8.2, 71 to 152 and 160 to 172), and one with `$grain` for one for each syntax element
+# that film_grain_params( ) reads. `$zero` is 0, in all places of an array. `items( )` is what stands under the paragraph.
+
+# Phrases, whose words may not stand here
+phrase requires 6.4.1 2 1-8 23
+phrase written 7.10.2.4 8 23-28 62
+phrase written 7.10.4.2 9 12-18 25
+phrase nothing 7.10.2.8 21 14-18 19
+phrase nothing 7.11.2.4 40 3-5 6
+phrase nothing 7.11.2.4 44 3-5 6
+phrase nothing 7.11.3.1 39 3-7 8
+phrase nothing 7.14.2 25 14-17 21
+phrase nothing 7.14.6.1 10 8-11 12
+phrase head 7.11.2.12 10 1-5 14
+phrase like 8.3.2 63 22-27 29
+phrase gives 8.1 5 1-9 11
+phrase gives 8.2.5 3 1-9 11
+phrase gives 8.2.6 16 1-9 11
+
+# Conventions
+defines 4.7 1
+  Clip3( x, y, z ) {
+    if ( z < x )
+      return x
+    else if ( z > y )
+      return y
+    else
+      return z
+  }
+  Clip1( x ) {
+    return Clip3( 0, ( 1 << BitDepth ) - 1, x )
+  }
+  Round2Signed( x, n ) {
+    if ( x >= 0 )
+      return Round2( x, n )
+    else
+      return -Round2( -x, n )
+  }
+defines 4.10.8 1
+  L( n ) {
+    return read_literal( n )
+  }
+
+# Syntax
+# The text lets a decoder pass over padding: its bytes are then gone over with the bits behind it.
+given obu_padding_length 0
+defines 5.11.46 1
+  sort( arr, i1, i2 ) {
+    for ( i = i1 + 1; i <= i2; i++ ) {
+      for ( j = i; j > i1 && arr[ j - 1 ] > arr[ j ]; j-- ) {
+        other = arr[ j - 1 ]
+        arr[ j - 1 ] = arr[ j ]
+        arr[ j ] = other
+      }
+    }
+  }
+
+# Semantics
+# A syntax element that is not there has a value all the same.
+first 6.2.3 1-2 obu_header
+  temporal_id = 0
+  spatial_id = 0
+# A copy of a frame's header comes behind it and before the frame is whole, and another header does not.
+first 6.8.1 3-4 frame_header_obu
+  require( obu_type == OBU_REDUNDANT_FRAME_HEADER ? SeenFrameHeader == 1 : SeenFrameHeader == 0 )
+# What is asked before anything has set it. Whatever these are, the answer is the same: docs/spec-issues/av1-first-values.md.
+given OperatingPointIdc 0
+given RefFrameId 0
+given RefOrderHint 0
+given OrderHints 0
+defines 6.2.1 6-7
+  drop_obu( ) {
+    advance( obu_size * 8 )
+  }
+# It is the application's to choose, among those that the stream has.
+given Operating_Point 0
+defines 6.4.1 22-25
+  choose_operating_point( ) {
+    return Min( Operating_Point, operating_points_cnt_minus_1 )
+  }
+# The bits are those of the header before: what they say is known, and the trailing bits go over them.
+defines 6.8.1 2
+  frame_header_copy( ) {
+  }
+defines 6.8.2 173
+  load_cdfs( ctx ) {
+    $cdf = without_counts( Area_$cdf[ ctx ] )
+  }
+defines 6.8.20 2
+  reset_grain_params( ) {
+    $grain = $zero
+  }
+defines 6.8.20 7
+  load_grain_params( idx ) {
+    copy( $grain, Area_$grain[ idx ] )
+  }
+
+# Decoding
+other 7.1
+other 7.2
+other 7.3.1
+other 7.3.2
+other 7.10.1
+other 7.11.1
+other 7.13.1
+remarks 7.4 2
+means 7.7 2-3
+  $cdf = Saved$cdf
+remarks 7.8 2-4
+requires 7.8 10,12
+remarks 7.9.1 2-5
+remarks 7.9.2 4-5
+remarks 7.9.3 7
+remarks 7.9.4 5,11
+remarks 7.10.2 3-5
+remarks 7.10.2.5 2
+remarks 7.10.2.6 4
+remarks 7.10.2.7 5
+remarks 7.10.2.8 5
+means 7.10.2.8 16
+  idx = 0
+  while ( idx < NumMvFound && candMv != RefStackMv[ idx ][ 0 ] )
+    idx++
+  if ( idx < NumMvFound )
+    WeightStack[ idx ] += weight
+remarks 7.10.2.9 4
+means 7.10.2.9 13
+  idx = 0
+  while ( idx < NumMvFound && ( candMvs[ 0 ] != RefStackMv[ idx ][ 0 ] || candMvs[ 1 ] != RefStackMv[ idx ][ 1 ] ) )
+    idx++
+  if ( idx < NumMvFound )
+    WeightStack[ idx ] += weight
+remarks 7.10.2.10 2
+remarks 7.10.2.11 5-6
+remarks 7.10.2.12 2-4,7
+remarks 7.10.2.13 4
+remarks 7.10.2.14 4
+remarks 7.10.3 1-4
+remarks 7.10.4.1 2-3
+remarks 7.11.2.1 1,13
+remarks 7.11.2.3 5
+remarks 7.11.2.4 12
+slip 7.11.2.4 21 21 ) av1-slips
+remarks 7.11.2.7 1
+remarks 7.11.2.8 4
+remarks 7.11.2.11 8
+remarks 7.11.2.12 5
+remark 7.11.2.12 6 11-13
+means 7.11.2.12 7
+  for ( i = 0; i <= sz - 1; i++ )
+    edge[ i ] = left ? LeftCol[ i - 1 ] : AboveRow[ i - 1 ]
+slip 7.11.3.3 6 30 xStep stepX av1-slips
+slip 7.11.3.3 6 32 yStep stepY av1-slips
+remarks 7.11.3.3 7
+remarks 7.11.3.4 19
+remarks 7.11.3.5 9,28
+slip 7.11.3.6 13 1 If Otherwise , if av1-slips
+own 7.11.3.8 A Bx By
+remarks 7.11.3.8 1-2
+remarks 7.11.3.9 5-7
+remarks 7.11.3.11 3
+# The table is made when it is first needed.
+means 7.11.3.11 4
+  if ( !is_written( WedgeMasks[ MiSize ][ 0 ][ 0 ][ 0 ][ 0 ] ) )
+    initialise_wedge_mask_table( )
+  items( )
+remarks 7.11.3.12 4
+remarks 7.11.3.13 3
+remarks 7.11.3.14 6
+remarks 7.11.3.15 2
+remarks 7.11.4 1
+remarks 7.11.5 1
+remarks 7.12.3 1
+remark 7.12.3 32 19-29
+requires 7.12.3 37
+remarks 7.13.2.2 1
+remarks 7.13.2.3 1
+remarks 7.13.2.4 1
+remarks 7.13.2.5 1
+remarks 7.13.2.6 1
+requires 7.13.2.6 5-7
+remarks 7.13.2.7 1
+remarks 7.13.2.8 1
+remarks 7.13.2.9 1
+remarks 7.13.2.15 1
+remarks 7.13.3 1
+remark 7.13.3 21 1-7
+remarks 7.14.1 3
+remarks 7.14.2 12,15
+remark 7.14.2 25 13-20
+remarks 7.14.3 7
+remarks 7.14.5 9
+head 7.14.6.2 12-13,19-21
+remarks 7.14.6.3 6-9
+own 7.14.6.4 F
+remarks 7.14.6.4 6,15
+remarks 7.15 3-4
+remarks 7.15.1 5
+remark 7.15.1 6 14-17
+remarks 7.15.2 5
+remarks 7.15.3 8,14
+# They are those of the tile that the block is in.
+means 7.15.3 9
+  for ( tile = 0; tile < TileCols; tile++ ) {
+    if ( MiColStarts[ tile ] <= c && c < MiColStarts[ tile + 1 ] ) {
+      MiColStart = MiColStarts[ tile ]
+      MiColEnd = MiColStarts[ tile + 1 ]
+    }
+  }
+  for ( tile = 0; tile < TileRows; tile++ ) {
+    if ( MiRowStarts[ tile ] <= r && r < MiRowStarts[ tile + 1 ] ) {
+      MiRowStart = MiRowStarts[ tile ]
+      MiRowEnd = MiRowStarts[ tile + 1 ]
+    }
+  }
+remark 7.16 3 8-12
+requires 7.16 6
+remark 7.17 4 13-16
+own 7.17.3 A B F
+remarks 7.17.4 7
+remarks 7.17.5 3
+remarks 7.17.6 4-5
+remarks 7.18.1 1
+# Which of the layers of a time are shown is the application's to say: they are all given here, and who asks for them takes what it wants.
+remarks 7.18.1 2
+means 7.18.1 5
+  show( w, h, subX, subY, BitDepth, mono_chrome, OperatingPointIdc, obu_extension_flag ? temporal_id : 0, obu_extension_flag ? spatial_id : 0,
+    color_primaries, transfer_characteristics, matrix_coefficients, color_range, chroma_sample_position, OutY, OutU, OutV )
+remarks 7.18.1 6-7
+remark 7.18.2 7 1-26
+remark 7.18.2 8 1-38
+remark 7.18.2 9 1-38
+slip 7.18.2 9 55 x y av1-slips
+slip 7.18.2 9 58 y x av1-slips
+remarks 7.18.2 11
+remark 7.18.2 17 1-26
+remark 7.18.2 18 1-38
+remark 7.18.2 19 1-38
+remarks 7.18.2 20
+slip 7.18.3.1 7 8 = av1-slips
+remarks 7.18.3.3 1,3
+case 7.18.3.3 5-9 mono_chrome == 0
+remarks 7.18.3.4 1
+remarks 7.18.3.5 4-7,11
+remarks 7.19 1
+remarks 7.20 1
+means 7.20 4
+  for ( i = 0; i <= NUM_REF_FRAMES - 1; i++ )
+    if ( ( refresh_frame_flags >> i ) & 1 )
+      items( )
+defines 7.20 30-31
+  save_cdfs( ctx ) {
+    Area_$cdf[ ctx ] = $cdf
+  }
+defines 7.20 32
+  save_grain_params( i ) {
+    copy( Area_$grain[ i ], $grain )
+  }
+defines 7.20 33
+  save_loop_filter_params( i ) {
+    for ( j = 0; j <= TOTAL_REFS_PER_FRAME - 1; j++ )
+      Area_loop_filter_ref_deltas[ i ][ j ] = loop_filter_ref_deltas[ j ]
+    for ( j = 0; j <= 1; j++ )
+      Area_loop_filter_mode_deltas[ i ][ j ] = loop_filter_mode_deltas[ j ]
+  }
+defines 7.20 34
+  save_segmentation_params( i ) {
+    for ( j = 0; j <= MAX_SEGMENTS - 1; j++ ) {
+      for ( k = 0; k <= SEG_LVL_MAX - 1; k++ ) {
+        Area_FeatureEnabled[ i ][ j ][ k ] = FeatureEnabled[ j ][ k ]
+        Area_FeatureData[ i ][ j ][ k ] = FeatureData[ j ][ k ]
+      }
+    }
+  }
+remarks 7.21 1
+defines 7.21 25
+  load_loop_filter_params( i ) {
+    for ( j = 0; j <= TOTAL_REFS_PER_FRAME - 1; j++ )
+      loop_filter_ref_deltas[ j ] = Area_loop_filter_ref_deltas[ i ][ j ]
+    for ( j = 0; j <= 1; j++ )
+      loop_filter_mode_deltas[ j ] = Area_loop_filter_mode_deltas[ i ][ j ]
+  }
+defines 7.21 26
+  load_segmentation_params( i ) {
+    for ( j = 0; j <= MAX_SEGMENTS - 1; j++ ) {
+      for ( k = 0; k <= SEG_LVL_MAX - 1; k++ ) {
+        FeatureEnabled[ j ][ k ] = Area_FeatureEnabled[ i ][ j ][ k ]
+        FeatureData[ j ][ k ] = Area_FeatureData[ i ][ j ][ k ]
+      }
+    }
+  }
+
+# Length delimited streams
+defines B.3 1
+  more_data_in_bitstream( ) {
+    if ( is_written( bit_at( get_position( ) ) ) )
+      return 1
+    return 0
+  }
+
+# Parsing
+remarks 8.1 2,4
+other 8.2.1
+remarks 8.2.2 9
+means 8.2.2 11-107
+  Tile$cdf = $cdf
+remarks 8.2.3 1
+remark 8.2.4 2 18-22
+means 8.2.4 4
+  advance( Max( 0, SymbolMaxBits ) )
+means 8.2.4 6
+  require( bit_at( trailingBitPosition ) == 1 )
+means 8.2.4 7
+  for ( x = trailingBitPosition + 1; x < paddingEndPosition; x++ )
+    require( bit_at( x ) == 0 )
+means 8.2.4 8
+  if ( disable_frame_end_update_cdf == 0 && TileNum == context_update_tile_id ) {
+    Saved$cdf = Tile$cdf
+  }
+own 8.2.6 N
+means 8.2.6 1
+  N = length( cdf ) - 1
+remark 8.2.6 8 14-26
+remark 8.2.6 10 20-32
+other 8.3.1
+other 8.3.2
+remarks 8.3.2 1-4
+as 8.3.2 22 partitionCdf partition
+remarks 8.3.2 23
+as 8.3.2 25 partitionCdf partition
+remarks 8.3.2 26
+means 8.3.2 30-34
+  if ( maxTxDepth == 4 )
+    cdf = TileTx64x64Cdf[ ctx ]
+  else if ( maxTxDepth == 3 )
+    cdf = TileTx32x32Cdf[ ctx ]
+  else if ( maxTxDepth == 2 )
+    cdf = TileTx16x16Cdf[ ctx ]
+  else
+    cdf = TileTx8x8Cdf[ ctx ]
+remarks 8.3.2 94-95,117

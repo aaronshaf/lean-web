@@ -6,12 +6,15 @@
 //! - `gen --check` compares the modules with what `gen` writes, and gives every piece back from what was read of it, byte for byte.
 //! - `coverage --input av1-spec=<directory>` counts the units of the texts (spec 004 FR25).
 //! - `signs <section> <piece>` shows the signs of a piece with their numbers, for a correction.
+//! - `paragraphs <section>` shows the paragraphs with their numbers, `words <section> <paragraph>` the signs of one, and `steps <process>` what is
+//!   made of the words about a process: for what is said by hand (`readings.txt`). `open` has what is not read, and names that do not fit.
 
 use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Result, bail};
-use codecs_notation::{av1, coverage, markdown, read};
+use codecs_notation::processes::State;
+use codecs_notation::{av1, coverage, markdown, read, show};
 use versions::{DEFAULT_SET, Versions};
 
 /// Where the modules are, from the root of the repository.
@@ -59,6 +62,10 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
                 );
                 good &= open.is_meant;
             }
+            for own in text.open()? {
+                println!("codecs-notation: {own}");
+                good = false;
+            }
             text.check_names()?;
             let tables = text.check_sizes()?;
             let syntax = text.pieces.iter().filter(|piece| piece.is_syntax).count();
@@ -68,14 +75,42 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
                 text.pieces.len() - syntax,
                 text.constants.len()
             );
+            let count = |own: &State| text.processes.states.values().filter(|state| *state == own).count();
+            println!(
+                "codecs-notation: AV1: {} processes and functions from its words: {} paragraphs are read, {} by hand, {} say nothing that is done, \
+                and {} ask something of streams",
+                text.processes.routines.len(),
+                count(&State::Read),
+                count(&State::ByHand),
+                count(&State::Remark),
+                count(&State::Requires)
+            );
             Ok(good)
+        }
+        ["paragraphs", section] => {
+            print!("{}", show::paragraphs(&markdown::sections(&av1)?, section));
+            Ok(true)
+        }
+        ["words", section, paragraph] => {
+            println!("{}", show::words(&markdown::sections(&av1)?, section, paragraph.parse()?)?);
+            Ok(true)
+        }
+        ["steps", name] => {
+            print!("{}", show::steps(&av1::read(&av1)?, name));
+            Ok(true)
+        }
+        ["open"] => {
+            let all = av1::read(&av1)?.open()?;
+            all.iter().for_each(|own| println!("{own}"));
+            Ok(all.is_empty())
         }
         ["signs", section, piece] => {
             println!("{}", read::numbered(&markdown::sections(&av1)?, section, piece.parse()?)?);
             Ok(true)
         }
         _ => bail!(
-            "the commands are `gen [--check]`, `coverage --input av1-spec=<directory>` and `signs <section> <piece>`"
+            "the commands are `gen [--check]`, `coverage --input av1-spec=<directory>`, `signs <section> <piece>`, `paragraphs <section>`, \
+            `words <section> <paragraph>`, `steps <process>` and `open`"
         ),
     }
 }

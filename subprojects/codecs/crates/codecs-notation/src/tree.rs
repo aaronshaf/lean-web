@@ -23,6 +23,10 @@ pub enum Expr {
     List(Vec<Expr>, bool),
     /// `a = b` in the middle of another expression
     Set(Box<Expr>, Box<Expr>),
+    /// Whether something has been written there: words say it, and no code does.
+    There(Box<Expr>),
+    /// An array that has this value in all of its places, however many these are. Only words say it.
+    Every(Box<Expr>),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -40,6 +44,24 @@ pub enum Stmt {
     For(Option<Box<Stmt>>, Expr, Option<Box<Stmt>>, Box<Stmt>),
     Return(Option<Expr>),
     Break,
+    /// Words invoke a process: by its name, with its inputs in their order.
+    Invoke(String, Vec<Expr>, Vec<Output>),
+    /// What the text requires of a stream.
+    Require(Expr),
+    /// What was written there is there no longer.
+    Forget(Expr),
+    /// The first becomes what the second is, and nothing when that is nothing.
+    Copy(Expr, Expr),
+}
+
+/// Where an output of a process goes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Output {
+    /// What the process calls it; nothing when it gives back a value.
+    pub name: Option<String>,
+    pub to: Expr,
+    /// Whether only what the process wrote is replaced there.
+    pub merged: bool,
 }
 
 /// A function with its steps.
@@ -132,6 +154,14 @@ impl Expr {
                 put(out, "=");
                 from.signs(out);
             }
+            Expr::There(own) => {
+                put(out, "there");
+                own.signs(out);
+            }
+            Expr::Every(own) => {
+                put(out, "every");
+                own.signs(out);
+            }
         }
     }
 
@@ -149,7 +179,9 @@ impl Expr {
         look(self);
         match self {
             Expr::Number(_) | Expr::Name(_) => {}
-            Expr::Paren(a) | Expr::Before(_, a) | Expr::After(a, _) => a.walk(look),
+            Expr::Paren(a) | Expr::Before(_, a) | Expr::After(a, _) | Expr::There(a) | Expr::Every(a) => {
+                a.walk(look);
+            }
             Expr::At(a, b) | Expr::Between(_, a, b) | Expr::Set(a, b) => {
                 [a, b].into_iter().for_each(|one| one.walk(look));
             }
@@ -220,6 +252,33 @@ impl Stmt {
                 }
             }
             Stmt::Break => put(out, "break"),
+            Stmt::Invoke(process, inputs, outputs) => {
+                put(out, "invoke");
+                put(out, process);
+                put(out, "(");
+                listed(out, inputs);
+                put(out, ")");
+                for own in outputs {
+                    put(out, if own.merged { "+>" } else { "->" });
+                    own.name.iter().for_each(|name| put(out, name));
+                    put(out, ":");
+                    own.to.signs(out);
+                }
+            }
+            Stmt::Require(own) => {
+                put(out, "require");
+                own.signs(out);
+            }
+            Stmt::Forget(own) => {
+                put(out, "forget");
+                own.signs(out);
+            }
+            Stmt::Copy(to, from) => {
+                put(out, "copy");
+                to.signs(out);
+                put(out, "=");
+                from.signs(out);
+            }
         }
     }
 
@@ -227,7 +286,15 @@ impl Stmt {
     pub fn walk<'a>(&'a self, look: &mut dyn FnMut(&'a Stmt)) {
         look(self);
         match self {
-            Stmt::Read(..) | Stmt::Set(..) | Stmt::Do(_) | Stmt::Return(_) | Stmt::Break => {}
+            Stmt::Read(..)
+            | Stmt::Set(..)
+            | Stmt::Do(_)
+            | Stmt::Return(_)
+            | Stmt::Break
+            | Stmt::Invoke(..)
+            | Stmt::Require(_)
+            | Stmt::Forget(_)
+            | Stmt::Copy(..) => {}
             Stmt::Block(all) => all.iter().for_each(|one| one.walk(look)),
             Stmt::If(_, yes, no) => {
                 yes.walk(look);
@@ -249,6 +316,11 @@ impl Stmt {
             Stmt::Do(own) | Stmt::If(own, ..) | Stmt::While(own, _) | Stmt::DoWhile(_, own) => vec![own],
             Stmt::For(_, own, ..) => vec![own],
             Stmt::Return(value) => value.iter().collect(),
+            Stmt::Invoke(_, inputs, outputs) => {
+                inputs.iter().chain(outputs.iter().map(|own| &own.to)).collect()
+            }
+            Stmt::Require(own) | Stmt::Forget(own) => vec![own],
+            Stmt::Copy(to, from) => vec![to, from],
             Stmt::Block(_) | Stmt::Break => vec![],
         }
     }

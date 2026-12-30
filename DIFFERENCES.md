@@ -833,7 +833,7 @@ The reference is the source of the core specification in SpecTec, at the commit 
 
 ## Codecs
 
-The references are the texts that spec 068 names. Those of AV1, VP9 and the ITU may not be quoted here, so an entry says in our words what is there, with its section. Each difference is a correction in `subprojects/codecs/crates/codecs-notation/src/corrections.txt`, by its place and with the name of its page: the reader reads the text as it is, prints it back with its slips, and the generated Lean is from the text with these changes.
+The references are the texts that spec 068 names. Those of AV1, VP9 and the ITU may not be quoted here, so an entry says in our words what is there, with its section. A slip of a text is a correction in `subprojects/codecs/crates/codecs-notation/src/corrections.txt`, or in `readings.txt` beside it for a sentence, by its place and with the name of its page: the reader reads the text as it is, prints it back with its slips, and the generated Lean is from the text with these changes. What decoders do otherwise than a clear text is in [docs/disagreements.md](docs/disagreements.md#av1): it is a rule of our decoder, and the text's rules are the default.
 
 ### Marks that do not match in pseudo-code (AV1 §5.11.15, §5.11.45, §8.3.2, §9.3)
 
@@ -842,7 +842,16 @@ The references are the texts that spec 068 names. Those of AV1, VP9 and the ITU 
 - **Why**: the pieces have no meaning by the text's own rules (§4.8). A mark in another place gives the same function, or one that streams tell apart.
 - **Who does so**: libdav1d 1.5.4 and libaom 3.15.3, run on Dec 30 2026 on dav1d's test data. The page has two streams that decode to their samples with these readings alone.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
-- **Tests**: `slips_are_corrected`, `corrections_of_codecs_have_a_page_and_an_entry`; `cargo xtask gen --check` (every piece prints back, and every table has its sizes); the suite `codecs/notation`.
+- **Tests**: the suite `codecs/av1`, with both streams of the page; `slips_are_corrected`, `corrections_of_codecs_have_a_page_and_an_entry`; `cargo xtask gen --check` (every piece prints back, and every table has its sizes); the suite `codecs/notation`.
+
+### Wrong names and signs in the processes (AV1 §7.11.2.4, §7.11.3.3, §7.11.3.6, §7.16, §7.18.2, §7.18.3.1)
+
+- **The reference**: six places with a name that stands for nothing, a sign too much, or a case or an index in the wrong place.
+- **Here** ([av1-slips](docs/spec-issues/av1-slips.md)): the names and signs that are meant, each by its place in `readings.txt` and `corrections.txt`.
+- **Why**: four have no meaning as they are written. The other two would let a warp be done that is not allowed, and read a plane with rows and columns exchanged.
+- **Who does so**: libdav1d 1.5.4 and libaom 3.15.3, run on Dec 30 2026 on dav1d's test data. The page has a stream for each place that decodes to their samples with this reading, and not as the text is written.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: the suite `codecs/av1`, with the six streams of the page; `corrections_of_codecs_have_a_page_and_an_entry`, `readings_have_their_places`.
 
 ## WGSL
 

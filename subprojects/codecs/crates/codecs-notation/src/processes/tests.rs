@@ -1,0 +1,277 @@
+//! What is made of a text of our own, in words like those of the texts.
+
+use super::*;
+use crate::markdown::section;
+use crate::read::own_pieces;
+
+/// Read sections, each with its number, its title and its source.
+fn read(sections: &[(&str, &str, &str)], readings: &str) -> Processes {
+    tried(sections, readings).unwrap()
+}
+
+fn tried(sections: &[(&str, &str, &str)], readings: &str) -> Result<Processes> {
+    let sections: Vec<Section> =
+        sections.iter().map(|&(number, title, source)| section(number, title, source)).collect();
+    let pieces = own_pieces(&sections);
+    processes(&sections, &pieces, &Readings::parse(readings).unwrap())
+}
+
+/// What the function with this name does, a line for each statement.
+fn does(all: &Processes, name: &str) -> String {
+    let own =
+        all.routines.iter().find(|own| own.function.name == name).unwrap_or_else(|| panic!("no {name}"));
+    let lines = own.function.body.iter().map(|step| {
+        let mut signs = Vec::new();
+        step.signs(&mut signs);
+        signs.join(" ")
+    });
+    lines.collect::<Vec<_>>().join("\n")
+}
+
+/// What one process does.
+fn one(source: &str) -> String {
+    let all = read(&[("7.1", "Mill process", source)], "");
+    let open: Vec<_> = all.states.values().filter(|own| matches!(own, State::Open(_))).collect();
+    assert!(open.is_empty(), "{open:?}");
+    does(&all, "mill_process")
+}
+
+/// spec 068 FR21: what a sentence sets, adds, exchanges and copies.
+#[test]
+fn sentences_are_statements() {
+    for (words, means) in [
+        ("The variable north is set equal to 3 * Sheep[ 1 ].", "north = 3 * Sheep [ 1 ]"),
+        ("Set the variable north equal to 3.", "north = 3"),
+        ("The variables north and south are both set to 0.", "north = 0\nsouth = 0"),
+        ("The arrays north and south are set equal to 0.", "north = every 0\nsouth = every 0"),
+        ("north[ i ] is set equal to i for i = 0..4.", "for ( i = 0 ; i <= 4 ; i ++ ) { north [ i ] = i }"),
+        ("The variable Sheep is increased by 2 (they come home).", "Sheep += 2"),
+        (
+            "The contents of North and South are exchanged.",
+            "exchanged = North\nNorth = South\nSouth = exchanged",
+        ),
+        ("Sheep[ 2 ] is set equal to 1, and Goats is set equal to 2.", "Sheep [ 2 ] = 1\nGoats = 2"),
+        ("The function shear( Sheep, 1 ) is invoked.", "shear ( Sheep , 1 )"),
+        ("Sheep[ i ] = 2 with i = 0..1.", "for ( i = 0 ; i <= 1 ; i ++ ) { Sheep [ i ] = 2 }"),
+    ] {
+        assert_eq!(one(words), means, "{words}");
+    }
+}
+
+/// spec 068 FR21: cases belong together, `and` binds closer than `or`, and a comma means what comes in the end.
+#[test]
+fn cases_are_branches() {
+    let own = one("The variable north is derived as follows:\n\n\
+        \x20 * If Sheep is equal to 1 or 2, and Goats is less than 3, north is set equal to 1.\n\n\
+        \x20 * Otherwise, if Sheep is greater than 4 and less than 9, north is set equal to 2.\n\n\
+        \x20 * Otherwise (Sheep has another value), north is set equal to 3.\n");
+    assert_eq!(
+        own,
+        "if ( ( Sheep == 1 || Sheep == 2 ) && Goats < 3 ) { north = 1 } \
+        else if ( Sheep > 4 && Sheep < 9 ) { north = 2 } else { north = 3 }"
+    );
+    let own = one("If Sheep is equal to 1, Goats is equal to 2, or ( Cows > 1 ), Barn is set equal to 1.");
+    assert_eq!(own, "if ( ( Sheep == 1 ) || ( Goats == 2 ) || ( ( ( Cows > 1 ) ) ) ) { Barn = 1 }");
+}
+
+/// spec 068 FR21: what stands behind a case in one paragraph is done in the same case, and a process that has ended leaves what is said otherwise.
+#[test]
+fn a_paragraph_goes_on_in_its_case() {
+    let own = one(
+        "If Sheep is equal to 0, the process exits.\n\nGoats is set equal to 1.\n\nOtherwise, Barn is set equal to Sheep.",
+    );
+    assert_eq!(own, "if ( Sheep == 0 ) { return }\nGoats = 1\n{ Barn = Sheep }");
+    let own = one("If Sheep is equal to 0, Barn is set equal to 2. Goats is set equal to 3.");
+    assert_eq!(own, "if ( Sheep == 0 ) { Barn = 2 Goats = 3 }");
+}
+
+/// spec 068 FR21: a list is done for each number of a range, a piece of pseudo-code stands where its sentence says, and a list can say to
+/// do its steps again.
+#[test]
+fn lists_are_done_in_order() {
+    let own = one("The following applies for i = 0..3:\n\n\
+        \x20 1. Sheep[ i ] is set equal to i.\n\n\
+        \x20 2. The number is halved:\n\n~~~~~ c\nSheep[ i ] = Sheep[ i ] >> 1\n~~~~~\n\n\
+        \x20 3. If i is equal to 2, steps 1 to 2 are repeated for the shepherd.\n");
+    assert_eq!(
+        own,
+        "for ( i = 0 ; i <= 3 ; i ++ ) { Sheep [ i ] = i Sheep [ i ] = Sheep [ i ] >> 1 \
+        if ( i == 2 ) { { Sheep [ i ] = i Sheep [ i ] = Sheep [ i ] >> 1 } } }"
+    );
+}
+
+/// spec 068 FR21: a process is invoked with its inputs in its own order, whatever order the words have, and its outputs are named.
+#[test]
+fn processes_are_invoked() {
+    let shear = (
+        "7.2",
+        "Fleece process",
+        "The inputs to this process are:\n\n  * a variable sheep,\n\n  * a variable blade that says how sharp it is.\n\n\
+        The outputs of this process are:\n\n  * a variable wool,\n\n  * a variable noise.\n\nThe variable wool is set equal to sheep * blade.\n\n\
+        The variable noise is set equal to 1.\n",
+    );
+    let mill = |words| {
+        let all = read(&[("7.1", "Mill process", words), shear], "");
+        assert!(all.states.values().all(|own| !matches!(own, State::Open(_))), "{:?}", all.states);
+        (does(&all, "mill_process"), all.notes)
+    };
+    let (own, _) = mill(
+        "The fleece process specified in [section 7.2][] is invoked with 3 and Knife as the inputs, and the outputs being north and south.",
+    );
+    assert_eq!(own, "invoke fleece_process ( 3 , Knife ) -> wool : north -> noise : south");
+    let (own, notes) = mill(
+        "The variable blade is set equal to 2.\n\n\
+        The fleece process specified in [section 7.2][] is invoked with blade and sheep set equal to 5, and the output noise is assigned to Loud.",
+    );
+    assert_eq!(own, "blade = 2\ninvoke fleece_process ( 5 , blade ) -> noise : Loud");
+    assert_eq!(notes, Vec::<String>::new());
+    // One that is not said is taken by its name, and noted.
+    let (own, notes) =
+        mill("The fleece process specified in [section 7.2][] is invoked with sheep set equal to 5.");
+    assert_eq!(own, "invoke fleece_process ( 5 , blade )");
+    assert_eq!(notes, ["7.1: fleece_process is given blade by its name"]);
+    let all = read(&[shear], "");
+    let own = &all.routines[0];
+    assert_eq!(
+        (&own.function.parameters[..], &own.outputs[..]),
+        (&["sheep".to_string(), "blade".into()][..], &["wool".to_string(), "noise".into()][..])
+    );
+}
+
+/// spec 068 FR21: what is written to a reference is written back where the process ends, in the same case.
+#[test]
+fn references_are_written_back() {
+    let own = one("If Sheep is equal to 1, the variable flock is set to a reference to North. \n\n\
+        Otherwise, the variable flock is set to a reference to South.\n\nflock[ 0 ] is set equal to 1.\n");
+    assert_eq!(
+        own,
+        "if ( Sheep == 1 ) { flock = North } else { flock = South }\nflock [ 0 ] = 1\n\
+        if ( Sheep == 1 ) { North = flock } else { South = flock }"
+    );
+}
+
+/// spec 068 FR21: a table says what a variable is for the values of others.
+#[test]
+fn tables_choose() {
+    let own = one("The variable wool is given by the following table:\n\n\
+        | sheep | goats | wool |\n|:-----:|:-----:|:----:|\n| 0 | 1 | Much |\n| 1 | 0 | 3 |\n| 1 | 1 | N/A |\n");
+    assert_eq!(
+        own,
+        "if ( sheep == 0 && goats == 1 ) wool = Much else if ( sheep == 1 && goats == 0 ) wool = 3"
+    );
+}
+
+/// spec 068 FR21: a paragraph that is not read stands in its process as a call of a function that nobody has, and is open.
+#[test]
+fn what_is_not_read_is_open() {
+    let all = read(&[("7.1", "Mill process", "Barn is set equal to 1.\n\nThe miller sleeps badly.")], "");
+    assert_eq!(does(&all, "mill_process"), "Barn = 1\nsection 7.1, 2 ( )");
+    assert_eq!(all.states[&("7.1".to_string(), 2)], State::Open("`The miller sleeps badly .`".into()));
+}
+
+/// spec 068 FR21: what is said by hand stands in the place of its paragraph, and says what the paragraph is.
+#[test]
+fn readings_have_their_places() {
+    let text = "Barn is set equal to 1.\n\nThe miller sleeps badly.\n\nHe counts:\n\n  * Sheep is set equal to 5.\n\n\
+        At night, he adds: Goats is set equal to 2.\n\nIt is late:\n\n  * Cows is set equal to Sheeep.\n\nNo sheep is zero.\n";
+    let readings = "\
+        # a remark, and one that nothing looks after\n\
+        remarks 7.1 1\n\
+        means 7.1 2\n  if ( is_written( Sheep ) )\n    copy( Barn, Sheep )\n  forget( Sheep )\n\
+        case 7.1 3-4 Night == 1\n\
+        remark 7.1 5 1-6\n\
+        head 7.1 6\n\
+        slip 7.1 7 6 Sheeep Sheep a-page\n\
+        given Night 1\n\
+        first 7.1 8 count\n  Sheep = 0\n";
+    let all = read(&[("7.1", "Mill process", text)], readings);
+    assert_eq!(
+        does(&all, "mill_process"),
+        "if ( there Sheep ) copy Barn = Sheep\nforget Sheep\nif ( Night == 1 ) { Sheep = 5 }\nGoats = 2\nCows = Sheep"
+    );
+    let own: Vec<State> = all.states.values().cloned().collect();
+    use State::{ByHand as Hand, Read as IsRead};
+    assert_eq!(own, [State::Remark, Hand, Hand, IsRead, IsRead, Hand, IsRead, Hand]);
+    let own = Readings::parse(readings).unwrap();
+    assert_eq!((own.given(), own.first("count").unwrap().len()), (&[("Night".to_string(), 1)][..], 1));
+    assert_eq!(own.pages().into_iter().collect::<Vec<_>>(), ["a-page"]);
+    for (wrong, why) in [
+        ("means 7.1", "no reading"),
+        ("remarks 7.1 1\nhead 7.1 1", "is read twice"),
+        ("remarks 7.1 one", "is no number"),
+    ] {
+        let error = format!("{:#}", Readings::parse(wrong).unwrap_err());
+        assert!(error.contains(why), "{wrong}: {error}");
+    }
+    let error = tried(&[("7.1", "Mill process", text)], "remarks 7.1 9").unwrap_err().to_string();
+    assert_eq!(error, "`readings.txt` has 7.1 9, and 7.1 has 8 paragraphs");
+}
+
+/// spec 068 FR21, spec 003 FR14: words that may not stand here are taken from their place in the text. Another sentence at that place is refused.
+#[test]
+fn phrases_are_those_of_the_text() {
+    let rules = "Barn stays as it is.\n\nSheep has a shepherd by night.\n\nNow it is done.\n\nShepherds want that Goats is equal to 1.\n";
+    let steps = "If Barn has a shepherd by night, Barn stays as it is.\n\nNow it is done for i = 0..1.\n\n  * Sheep[ i ] is set equal to 1.\n\n\
+        Shepherds want that Barn is equal to 2.\n";
+    let sections = [("7.1", "Mill rules", rules), ("7.2", "Mill process", steps)];
+    let phrases = "phrase nothing 7.1 1 1-5 6\nphrase written 7.1 2 2-6 7\nphrase head 7.1 3 1-4 5\nphrase requires 7.1 4 1-3 9\n";
+    let own = does(&read(&sections, phrases), "mill_process");
+    assert_eq!(
+        own,
+        "if ( there Barn ) { }\nfor ( i = 0 ; i <= 1 ; i ++ ) { Sheep [ i ] = 1 }\nrequire Barn == 2"
+    );
+    // Without them the three sentences of the process that have such words are open.
+    let open = read(&sections, "").states.values().filter(|own| matches!(own, State::Open(_))).count();
+    assert_eq!(open, 3);
+    for (wrong, why) in [
+        ("phrase nothing 7.1 1 1-5 7", "`nothing` of 7.1 1: it has 6 signs, and not 7"),
+        ("phrase nothing 7.1 1 5-7 6", "`nothing` of 7.1 1: no such signs"),
+        ("phrase nothing 7.1 9 1 1", "`nothing` of 7.1 9: 7.1 has no paragraph 9"),
+        ("phrase nothing 7.9 1 1 1", "`nothing` of 7.9 1: no section 7.9"),
+    ] {
+        assert_eq!(format!("{:#}", tried(&sections, wrong).unwrap_err()), why);
+    }
+    let error = Readings::parse("phrase sheep 7.1 1 1 6").unwrap_err().to_string();
+    assert_eq!(error, "line 1: `phrase sheep 7.1 1 1 6`: nobody looks for `sheep`");
+}
+
+/// spec 068 FR21: a function that no pseudo-code defines is defined by its words, or its call starts a process.
+#[test]
+fn words_define_functions() {
+    let syntax = "| ---- | -- |\n| barn( ) { | **Type**\n|   shear( Sheep )\n|   Wool = weigh( Sheep, 1 )\n|   wash( )\n| }\n{:.syntax }\n";
+    let semantics = "**wash( )** is a function call that is for the wool. When this function is invoked, Wool is set equal to 0.\n\n\
+        The function weigh( x, y ) is specified as x * y.\n\n\
+        The function count( ) counts:\n\n  * Sheep is set equal to 1.\n";
+    let steps = "This process is invoked by shear( sheep ).\n\nWool is set equal to sheep.\n";
+    let all = read(
+        &[
+            ("5.1", "Barn syntax", syntax),
+            ("6.1", "Barn semantics", semantics),
+            ("7.1", "Shear process", steps),
+        ],
+        "",
+    );
+    assert_eq!(all.calls, BTreeMap::from([("shear".to_string(), "shear_process".to_string())]));
+    assert_eq!(does(&all, "shear_process"), "Wool = sheep");
+    assert_eq!(does(&all, "wash"), "Wool = 0");
+    assert_eq!(does(&all, "weigh"), "return x * y");
+    assert_eq!(does(&all, "count"), "Sheep = 1");
+    let own = all.routines.iter().find(|own| own.function.name == "shear_process").unwrap();
+    assert_eq!(own.function.parameters, ["sheep"]);
+}
+
+/// spec 068 FR21: a syntax element is read by the array of probabilities that its paragraphs choose, with what they compute before.
+#[test]
+fn symbols_are_chosen() {
+    let text = "**wool**: The cdf for wool is given by WoolCdf[ pen ], where pen is computed as follows:\n\n~~~~~ c\npen = Sheep\n~~~~~\n\n\
+        **milk**: The cdf for milk is given by MilkCdf[ pen ], where pen is computed as for wool.\n\n\
+        **eggs**: The cdf for eggs is derived as follows:\n\n\
+        \x20 * If Hens is equal to 1, the cdf is given by SmallCdf.\n\n  * Otherwise, the cdf is given by LargeCdf.\n";
+    let all = read(&[(symbols::SECTION, "Selection process", text)], &format!("other {}", symbols::SECTION));
+    assert_eq!(does(&all, "S wool"), "pen = Sheep\nreturn read_symbol ( WoolCdf [ pen ] )");
+    assert_eq!(does(&all, "S milk"), "pen = Sheep\nreturn read_symbol ( MilkCdf [ pen ] )");
+    assert_eq!(
+        does(&all, "S eggs"),
+        "if ( Hens == 1 ) { return read_symbol ( SmallCdf ) } else { return read_symbol ( LargeCdf ) }"
+    );
+}

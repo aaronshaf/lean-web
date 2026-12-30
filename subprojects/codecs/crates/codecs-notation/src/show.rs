@@ -1,0 +1,71 @@
+//! What the commands show that are for people: how a text is numbered, and what is made of it.
+
+use anyhow::Result;
+
+use crate::av1::Text;
+use crate::markdown::{Kind, Section};
+use crate::words::phrases::paragraph;
+
+/// Signs with their numbers, from 1, a line for each.
+pub fn numbered(signs: impl IntoIterator<Item = String>) -> String {
+    let own = signs.into_iter().enumerate().map(|(at, own)| format!("{} {own}", at + 1));
+    own.collect::<Vec<_>>().join("\n")
+}
+
+/// The signs of a paragraph.
+pub fn words(sections: &[Section], section: &str, number: usize) -> Result<String> {
+    let paragraph = paragraph(sections, section, number)?;
+    Ok(numbered(paragraph.signs().iter().map(|sign| sign.text.clone())))
+}
+
+/// The paragraphs of a section and of those in it with their numbers, and where its pieces and tables stand.
+pub fn paragraphs(sections: &[Section], section: &str) -> String {
+    let mut out = String::new();
+    for own in
+        sections.iter().filter(|own| own.number == section || own.number.starts_with(&format!("{section}.")))
+    {
+        out.push_str(&format!("## {} {}\n", own.number, own.title));
+        let (mut at, mut piece) = (0, 0);
+        for block in &own.blocks {
+            let line = match block.kind {
+                Kind::Prose => {
+                    at += 1;
+                    let text =
+                        block.source.split_whitespace().collect::<Vec<_>>().join(" ").replace('\\', "");
+                    format!("{at}{} {text}", " ".repeat(block.depth))
+                }
+                Kind::Code | Kind::Syntax => {
+                    piece += 1;
+                    format!("  (piece {piece}, {} lines)", block.source.lines().count())
+                }
+                Kind::Table => "  (a table)".into(),
+                Kind::Picture => "  (a picture)".into(),
+                _ => continue,
+            };
+            out.push_str(&line);
+            out.push('\n');
+        }
+    }
+    out
+}
+
+/// The statements that are made of the words about a process, by its name or its section.
+pub fn steps(text: &Text, name: &str) -> String {
+    let mut out = String::new();
+    let all = text.processes.routines.iter();
+    for own in all.filter(|own| own.function.name == name || own.section == name) {
+        let inputs = own.function.parameters.join(", ");
+        out.push_str(&format!(
+            "{} {}( {inputs} ) -> {}\n",
+            own.section,
+            own.function.name,
+            own.outputs.join(", ")
+        ));
+        for step in &own.function.body {
+            let mut signs = Vec::new();
+            step.signs(&mut signs);
+            out.push_str(&format!("  {}\n", signs.join(" ")));
+        }
+    }
+    out
+}

@@ -24,9 +24,61 @@ const SETS: &[&str] = &["=", "+=", "-=", "*=", "|=", "&=", "^=", "<<=", ">>="];
 
 const WORDS: &[&str] = &["if", "else", "while", "do", "for", "return", "break"];
 
+/// What begins no expression in a sentence, although it could be a name.
+const ENGLISH: &[&str] = &[
+    "a",
+    "all",
+    "also",
+    "an",
+    "and",
+    "any",
+    "are",
+    "array",
+    "arrays",
+    "as",
+    "be",
+    "both",
+    "by",
+    "each",
+    "equal",
+    "following",
+    "from",
+    "has",
+    "in",
+    "into",
+    "invoke",
+    "invoked",
+    "is",
+    "it",
+    "its",
+    "no",
+    "not",
+    "of",
+    "one",
+    "or",
+    "otherwise",
+    "process",
+    "some",
+    "that",
+    "the",
+    "then",
+    "these",
+    "this",
+    "to",
+    "using",
+    "values",
+    "variable",
+    "variables",
+    "was",
+    "when",
+    "where",
+    "which",
+    "with",
+];
+
 /// Everything that a piece has.
 pub fn items(signs: &[Sign]) -> Result<Vec<Item>> {
-    let mut reader = Reader { signs, at: 0 };
+    let mut reader = Reader { signs, at: 0, is_in_words: false, depth: 0 };
     let mut items = Vec::new();
     while reader.at < signs.len() {
         let start = reader.at;
@@ -41,10 +93,17 @@ pub fn items(signs: &[Sign]) -> Result<Vec<Item>> {
 
 /// One expression, and nothing behind it.
 pub fn expression(signs: &[Sign]) -> Result<Expr> {
-    let mut reader = Reader { signs, at: 0 };
+    let mut reader = Reader { signs, at: 0, is_in_words: false, depth: 0 };
     let read = reader.expression()?;
     ensure!(reader.at == signs.len(), "{} behind an expression", reader.here());
     Ok(read)
+}
+
+/// The expression that begins at a sign of a sentence, and where it ends.
+pub fn in_words(signs: &[Sign], at: usize) -> Result<(Expr, usize)> {
+    let mut reader = Reader { signs, at, is_in_words: true, depth: 0 };
+    let read = reader.expression()?;
+    Ok((read, reader.at))
 }
 
 /// What an expression does where a step can stand.
@@ -56,6 +115,10 @@ enum Effect {
 struct Reader<'a> {
     signs: &'a [Sign],
     at: usize,
+    /// Whether words stand around it: then what belongs to a name stands without a space behind it, since a remark can follow.
+    is_in_words: bool,
+    /// How many brackets are open: inside of them are no words.
+    depth: usize,
 }
 
 impl Reader<'_> {
@@ -86,13 +149,18 @@ impl Reader<'_> {
         Ok(())
     }
 
-    /// Whether the next sign is on the line of the one before it.
+    /// Whether the next sign can belong to the one before it: it is on the same line.
     fn goes_on(&self) -> bool {
-        self.at > 0 && self.signs.get(self.at).is_some_and(|sign| sign.line == self.signs[self.at - 1].line)
+        let is_near = |sign: &Sign| {
+            if self.is_in_words { sign.joined } else { sign.line == self.signs[self.at - 1].line }
+        };
+        self.at > 0 && self.signs.get(self.at).is_some_and(is_near)
     }
 
     fn name(&mut self) -> Result<String> {
-        let name = self.next().filter(|own| is_name(own)).map(str::to_string);
+        let is_name =
+            |own: &&str| is_name(own) && !(self.is_in_words && self.depth == 0 && ENGLISH.contains(own));
+        let name = self.next().filter(is_name).map(str::to_string);
         ensure!(name.is_some(), "{} in the place of a name", self.here());
         self.at += 1;
         Ok(name.unwrap_or_default())
@@ -273,11 +341,13 @@ impl Reader<'_> {
             }
         }
         let mut own = if self.takes("(") {
+            self.depth += 1;
             let mut inside = self.expression()?;
             if inside.base().is_some() && self.takes("=") {
                 inside = Expr::Set(Box::new(inside), Box::new(self.expression()?));
             }
             self.want(")")?;
+            self.depth -= 1;
             Expr::Paren(Box::new(inside))
         } else if self.is("{") {
             self.list()?
@@ -304,13 +374,16 @@ impl Reader<'_> {
 
     fn index(&mut self, array: Expr) -> Result<Expr> {
         self.want("[")?;
+        self.depth += 1;
         let index = self.expression()?;
         self.want("]")?;
+        self.depth -= 1;
         Ok(Expr::At(Box::new(array), Box::new(index)))
     }
 
     fn call(&mut self, name: String) -> Result<Expr> {
         self.want("(")?;
+        self.depth += 1;
         let mut arguments = Vec::new();
         while !self.takes(")") {
             if !arguments.is_empty() {
@@ -318,6 +391,7 @@ impl Reader<'_> {
             }
             arguments.push(self.expression()?);
         }
+        self.depth -= 1;
         Ok(Expr::Call(name, arguments))
     }
 
@@ -333,6 +407,9 @@ impl Reader<'_> {
     }
 }
 
+/// A number that sentences have as a word.
+pub const ZERO: &str = "zero";
+
 pub fn is_name(sign: &str) -> bool {
     sign.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') && !WORDS.contains(&sign)
 }
@@ -347,6 +424,7 @@ fn is_number(sign: &str) -> bool {
 pub fn value(sign: &str) -> Option<u128> {
     let digits = sign.replace('_', "");
     match digits.get(..2) {
+        _ if digits == ZERO => Some(0),
         Some("0x") => u128::from_str_radix(&digits[2..], 16).ok(),
         Some("0b") => u128::from_str_radix(&digits[2..], 2).ok(),
         _ => digits.parse().ok(),

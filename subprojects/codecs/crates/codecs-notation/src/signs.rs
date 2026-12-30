@@ -19,6 +19,15 @@ pub struct Sign {
     pub aside: bool,
     /// Whether an empty line is before it, or nothing at all.
     pub apart: bool,
+    /// Whether nothing at all is between the last sign and this one.
+    pub joined: bool,
+}
+
+impl Sign {
+    /// Another sign in the place of this one.
+    pub fn instead(&self, text: &str) -> Sign {
+        Sign { text: text.into(), ..self.clone() }
+    }
 }
 
 /// A piece of a text, all of it.
@@ -36,6 +45,8 @@ pub enum Form {
     Table,
     /// A block of code.
     Code,
+    /// Sentences, with expressions in them. Every character that is no space is a part of a sign, and a link to a section is one sign.
+    Words,
 }
 
 /// The marks of more than one character, the longest first.
@@ -89,7 +100,7 @@ impl Piece {
                     ensure!(form == Form::Table && bars == 2, "line {number}: a heading in the wrong place");
                     at += HEADING.len();
                 } else {
-                    let count = length(&units[at..]);
+                    let count = if form == Form::Words { word(&units[at..]) } else { length(&units[at..]) };
                     ensure!(
                         count > 0,
                         "line {number}: no sign of the notation begins with `{}`",
@@ -97,15 +108,24 @@ impl Piece {
                     );
                     let last = units[at + count - 1];
                     let (from, to) = (start + unit.at, start + last.at + last.length);
-                    ensure!(is_layout(&source[end..from], form), "line {number}: a sign is passed over");
+                    ensure!(
+                        is_layout(&source[end..from], form, end == 0),
+                        "line {number}: a sign is passed over"
+                    );
                     let text: String = units[at..at + count].iter().map(|unit| unit.character).collect();
+                    let text = match form {
+                        // A minus in a sentence can have another shape.
+                        Form::Words => text.replace(['–', '−'], "-"),
+                        _ => text.replace("@@", "@").replace(' ', ""),
+                    };
                     signs.push(Sign {
-                        text: text.replace("@@", "@").replace(' ', ""),
+                        text,
                         written: source[from..to].to_string(),
                         before: source[end..from].to_string(),
                         line: number,
                         aside: bars >= 2,
                         apart: end == 0 || has_empty_line(&source[end..from]),
+                        joined: end == from && from > 0,
                     });
                     end = to;
                     at += count;
@@ -113,7 +133,7 @@ impl Piece {
             }
             start += own.len();
         }
-        ensure!(is_layout(&source[end..], form), "line {line}: a sign at the end is passed over");
+        ensure!(is_layout(&source[end..], form, false), "line {line}: a sign at the end is passed over");
         Ok(Piece { signs, after: source[end..].to_string() })
     }
 
@@ -137,18 +157,20 @@ impl Piece {
     }
 }
 
-/// Whether what stands between two signs is only how a piece looks: spaces, comments, and in a table its bars, its rule and the heading of its
-/// second column. A sign that `cut` passes over is none of these.
-fn is_layout(between: &str, form: Form) -> bool {
+/// Whether what stands between two signs is only how a piece looks: spaces, comments, and in a table its bars, the heading of its second column, and
+/// the rule that is its first line. A sign that `cut` passes over is none of these.
+fn is_layout(between: &str, form: Form, is_first: bool) -> bool {
     match form {
         Form::Table => {
             let is_rule =
                 |line: &str| line.contains("--") && line.chars().all(|c| matches!(c, '|' | '-' | ' ' | ':'));
             let is_bar = |c: char| c == '|' || c.is_whitespace();
-            between
-                .lines()
-                .all(|line| is_rule(line.trim_end()) || line.replace(HEADING, "").chars().all(is_bar))
+            between.lines().enumerate().all(|(at, line)| {
+                is_first && at == 0 && is_rule(line.trim_end())
+                    || line.replace(HEADING, "").chars().all(is_bar)
+            })
         }
+        Form::Words => between.trim().is_empty(),
         Form::Code => {
             let mut rest = between.trim_start();
             while !rest.is_empty() {
@@ -178,7 +200,7 @@ fn units(line: &str, form: Form) -> Vec<Unit> {
     let mut units = Vec::new();
     let mut all = line.char_indices().peekable();
     while let Some((at, character)) = all.next() {
-        if form == Form::Table
+        if form != Form::Code
             && character == '\\'
             && let Some((_, next)) = all.next_if(|(_, next)| next.is_ascii_punctuation())
         {
@@ -195,6 +217,26 @@ fn is_there(units: &[Unit], at: usize, text: &str) -> bool {
     text.chars()
         .enumerate()
         .all(|(i, c)| units.get(at + i).is_some_and(|unit| unit.character == c && !unit.is_bar))
+}
+
+/// The same in a sentence: `0..n` has no number with a point, and what is no sign of the notation is one by itself.
+fn word(units: &[Unit]) -> usize {
+    let is_there = |text: &str| is_there(units, 0, text);
+    let link = units.iter().position(|unit| unit.character == ']');
+    if let Some(end) = link.filter(|_| is_there("[section ") || is_there("[Section ")) {
+        return end + 1;
+    }
+    let digits = units.iter().take_while(|unit| unit.character.is_ascii_digit()).count();
+    if digits > 0 && units.get(digits).is_some_and(|unit| unit.character == '.') {
+        return digits;
+    }
+    if is_there("..") || is_there("**") {
+        return 2;
+    }
+    if units[0].character == '[' && units.get(1).is_some_and(|unit| unit.character == ']') {
+        return 2;
+    }
+    length(units).max(1)
 }
 
 /// How many characters the sign has that begins here; none when none does.
@@ -290,20 +332,24 @@ mod tests {
     /// spec 068 FR21: only spaces, comments and how a table looks stand between signs, so that a sign that is passed over stops the reader.
     #[test]
     fn only_layout_is_between_signs() {
-        for (between, form) in [
-            ("  | \n| ---- |:--:|\n|  | **Type**\n", Form::Table),
-            (" // a ~ b\n\n /* ~\n */ ", Form::Code),
-            ("", Form::Table),
+        for (between, form, is_first) in [
+            ("| ---- |:--:|\n|  | **Type**\n", Form::Table, true),
+            ("  | \n|  | **Type**\n", Form::Table, false),
+            (" // a ~ b\n\n /* ~\n */ ", Form::Code, false),
+            ("", Form::Table, false),
         ] {
-            assert!(is_layout(between, form), "{between}");
+            assert!(is_layout(between, form, is_first), "{between}");
         }
-        for (between, form) in [
-            (" ~ ", Form::Table),
-            ("| -", Form::Table),
-            ("|\n| ~ |\n", Form::Table),
-            ("// a\n ~", Form::Code),
+        for (between, form, is_first) in [
+            (" ~ ", Form::Table, true),
+            ("| -", Form::Table, true),
+            ("|\n| ~ |\n", Form::Table, true),
+            // The rule is the first line, and anywhere else these are signs.
+            (" -- |\n", Form::Table, false),
+            ("|\n| -- | \n", Form::Table, true),
+            ("// a\n ~", Form::Code, false),
         ] {
-            assert!(!is_layout(between, form), "{between}");
+            assert!(!is_layout(between, form, is_first), "{between}");
         }
     }
 

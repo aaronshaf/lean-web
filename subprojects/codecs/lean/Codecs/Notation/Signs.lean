@@ -46,6 +46,8 @@ def Expr.signs : Expr → List String → List String
   | .choice c a b, rest => c.signs ("?" :: a.signs (":" :: b.signs rest))
   | .list all, rest => "{" :: Expr.signsOf all ("}" :: rest)
   | .set a b, rest => a.signs ("=" :: b.signs rest)
+  | .there e, rest => "there" :: e.signs rest
+  | .every e, rest => "every" :: e.signs rest
 /-- The signs of several, with commas between them. -/
 def Expr.signsOf : List Expr → List String → List String
   | [], rest => rest
@@ -57,6 +59,9 @@ end
 def marked : List String → List String
   | [] => []
   | x :: rest => ("@" ++ x) :: rest
+
+def Output.signs (o : Output) (rest : List String) : List String :=
+  (if o.merged then "+>" else "->") :: (o.name.toList ++ ":" :: o.to.signs rest)
 
 mutual
 def Stmt.signs : Stmt → List String → List String
@@ -72,6 +77,11 @@ def Stmt.signs : Stmt → List String → List String
   | .give (some e), rest => "return" :: e.signs rest
   | .give none, rest => "return" :: rest
   | .leave, rest => "break" :: rest
+  | .invoke process inputs outputs, rest =>
+    "invoke" :: process :: "(" :: Expr.signsOf inputs (")" :: outputs.foldr Output.signs rest)
+  | .require e, rest => "require" :: e.signs rest
+  | .forget e, rest => "forget" :: e.signs rest
+  | .copy a b, rest => "copy" :: a.signs ("=" :: b.signs rest)
 def Stmt.signsOf : List Stmt → List String → List String
   | [], rest => rest
   | s :: all, rest => s.signs (Stmt.signsOf all rest)

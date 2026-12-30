@@ -24,8 +24,9 @@ impl Suite for Notation {
             for item in &piece.items {
                 let (kind, name) = match item {
                     Item::Function(function) => ("function", &function.name),
-                    Item::Table(name, ..) => ("table", name),
-                    Item::Step(_) | Item::Value(_) => continue,
+                    Item::Table(name, ..) if av1::is_table(name) => ("table", name),
+                    // Another table is written with the variables of a process, whose steps have it.
+                    Item::Table(..) | Item::Step(_) | Item::Value(_) => continue,
                 };
                 let mut signs = Vec::new();
                 item.signs(&mut signs);
@@ -48,6 +49,8 @@ impl Suite for Notation {
             });
         }
         ensure!(!cases.is_empty(), "nothing in the text");
+        // The words define some tables by formulas, which have no signs of their own.
+        names.extend(text.processes.tables.iter().map(|own| own.name.clone()));
         names.sort_unstable();
         cases.push(Case {
             id: "av1/none-is-made-up".into(),

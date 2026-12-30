@@ -1,9 +1,10 @@
 //! `codecs-notation coverage --input av1-spec=<directory>`: the units of the texts, a line of JSON for each (spec 004 FR25).
 //!
 //! - A function, a table of numbers and a table of names are transcribed when `gen` makes Lean of them. Steps that are no function are a part of
-//!   what the words around them say, and wait for these.
-//! - Every paragraph and every item of a list is a unit by its number in the section, `7.9.2/3`, and so is a picture of a formula.
-//! - A function also waits for the variables that it reads and that only words give a value, by their names.
+//!   what the words around them say, and are done when these are.
+//! - Every paragraph and every item of a list is a unit by its number in the section, `7.9.2/3`, and so is a picture of a formula. It is transcribed
+//!   when it is read, or when `readings.txt` says by its place what it means. One that says nothing that is done is left out, by its place too.
+//! - A function also rests on the variables that it reads and that nothing gives a value, by their names.
 //! - What the text calls informative is left out, and so is a piece of its notation that the reader names with a reason. A note is not called
 //!   informative, and waits for somebody to look at it.
 
@@ -17,6 +18,8 @@ use units::{Kind as Of, Unit};
 use crate::av1;
 use crate::constants;
 use crate::markdown::{Kind, Section};
+use crate::processes::State;
+use crate::scopes;
 use crate::tree::{Expr, Function, Item, Stmt};
 
 const AV1: &str = "av1-spec";
@@ -27,7 +30,9 @@ const TABLE: &str = "a table";
 const COLUMN: &str = "a column of a table";
 const FORMULA: &str = "a formula";
 const UNSEEN: &str = "somebody to look at it";
+const STREAMS: &str = "a check of what streams keep to";
 const INFORMATIVE: &str = "the text says that it is informative";
+const REMARK: &str = "it says nothing that is done (`readings.txt` names it)";
 
 /// The chapters that say in words what a decoder does. The others say what the words mean, and where the text comes from.
 const PROCESSES: &[&str] = &["5", "6", "7", "8", "A", "B", "E"];
@@ -53,7 +58,7 @@ pub fn print(arguments: &[String]) -> Result<()> {
 fn of_av1(directory: &Path) -> Result<(Vec<Unit>, BTreeMap<String, usize>)> {
     let text = av1::read(directory)?;
     let homes = homes(&text);
-    let written = written(&text);
+    let written = written(&text)?;
     let mut all: Vec<Unit> = Vec::new();
     let mut read: BTreeMap<String, usize> = BTreeMap::new();
     for section in &text.sections {
@@ -92,6 +97,7 @@ fn of_section(
     let number = &section.number;
     let is_informative = section.is_informative(&text.sections);
     let chapter = number.split('.').next().unwrap_or_default();
+    let processes = &text.processes;
     let mut put = |name: String, kind: Of, waits: Option<&str>, uses: Vec<String>, excluded: Option<&str>| {
         let excluded = is_informative.then_some(INFORMATIVE).or(excluded);
         all.push(Unit {
@@ -106,6 +112,30 @@ fn of_section(
     for open in text.open.iter().filter(|open| open.section == *number) {
         let why = open.is_meant.then_some(&*open.why);
         put(format!("steps-{}", open.piece), Of::Algorithm, Some(STEPS), vec![], why);
+    }
+    let is_in = |own: &BTreeSet<(String, usize)>, at: usize| own.contains(&(number.clone(), at));
+    for (at, block) in section.blocks.iter().filter(|block| block.kind == Kind::Prose).enumerate() {
+        let binding = binding(&block.source);
+        let is_of_a_decoder = binding.is_some() || PROCESSES.contains(&chapter);
+        let kind = match binding {
+            Some(_) => Of::Requirement,
+            None if is_of_a_decoder => Of::Definition,
+            None => Of::Prose,
+        };
+        let (kind, waits, excluded) = match processes.states.get(&(number.clone(), at + 1)) {
+            Some(State::Read | State::ByHand) => {
+                (if binding.is_some() { kind } else { Of::Definition }, None, None)
+            }
+            Some(State::Remark) => (kind, None, Some(REMARK)),
+            Some(State::Requires) => (kind, Some(STREAMS), None),
+            Some(State::Open(_)) => (kind, Some(SENTENCE), None),
+            None => (
+                kind,
+                Some(binding.map_or(if is_of_a_decoder { SENTENCE } else { UNSEEN }, Binding::waits)),
+                None,
+            ),
+        };
+        put((at + 1).to_string(), kind, waits, vec![], excluded);
     }
     let mut add =
         |name: String, kind: Of, waits: Option<&str>, uses: Vec<String>| put(name, kind, waits, uses, None);
@@ -125,12 +155,14 @@ fn of_section(
             }
         }
         if has_steps {
-            add(format!("steps-{}", piece.piece), Of::Algorithm, Some(STEPS), vec![]);
+            let waits = (!is_in(&processes.pieces, piece.piece)).then_some(STEPS);
+            add(format!("steps-{}", piece.piece), Of::Algorithm, waits, vec![]);
         }
     }
     let of = |kind: Kind| section.blocks.iter().filter(move |block| block.kind == kind).enumerate();
     for (at, block) in of(Kind::Table) {
         let waits = match constants::of_table(block)?.is_empty() {
+            _ if is_in(&processes.choices, at + 1) => None,
             true => Some(TABLE),
             false => constants::has_more(block).then_some(COLUMN),
         };
@@ -141,14 +173,6 @@ fn of_section(
     }
     for (at, _) in of(Kind::Picture) {
         add(format!("picture-{}", at + 1), Of::Definition, Some(FORMULA), vec![]);
-    }
-    for (at, block) in of(Kind::Prose) {
-        let (kind, waits) = match binding(&block.source) {
-            Some(binding) => (Of::Requirement, binding.waits()),
-            None if PROCESSES.contains(&chapter) => (Of::Definition, SENTENCE),
-            None => (Of::Prose, UNSEEN),
-        };
-        add((at + 1).to_string(), kind, Some(waits), vec![]);
     }
     Ok(())
 }
@@ -170,24 +194,27 @@ fn named(own: &Expr, names: &mut BTreeSet<String>) {
     });
 }
 
-/// The variables that some function gives a value. A step that is in no function belongs to words.
-fn written(text: &av1::Text) -> BTreeSet<String> {
-    let mut all = BTreeSet::new();
-    for item in text.pieces.iter().flat_map(|piece| &piece.items) {
-        if let Item::Function(function) = item {
-            all.extend(function.parameters.iter().cloned());
-            all.extend(gives(function));
-        }
+/// The variables that some function or process gives a value, or that a decoder has from the start, and the functions that words define.
+fn written(text: &av1::Text) -> Result<BTreeSet<String>> {
+    let mut all: BTreeSet<String> = text.readings.given().iter().map(|(name, _)| name.clone()).collect();
+    for own in text.routines()? {
+        all.extend(own.function.parameters.iter().cloned());
+        all.extend(gives(&own.function));
     }
-    all
+    all.extend(text.processes.routines.iter().map(|own| own.function.name.clone()));
+    all.extend(text.processes.calls.keys().cloned());
+    Ok(all)
 }
 
 /// The variables that a function gives a value: `a = b`, `a[ i ]++`, a syntax element.
 fn gives(function: &Function) -> BTreeSet<String> {
     let mut all = BTreeSet::new();
     let mut look = |step: &Stmt| {
-        if let Stmt::Set(to, ..) | Stmt::Read(to, _) = step {
+        if let Stmt::Set(to, ..) | Stmt::Read(to, _) | Stmt::Copy(to, _) = step {
             all.extend(to.base().map(str::to_string));
+        }
+        if let Stmt::Invoke(_, _, outputs) = step {
+            all.extend(outputs.iter().filter_map(|own| own.to.base()).map(str::to_string));
         }
         for own in step.expressions() {
             own.walk(&mut |one| {
@@ -220,8 +247,12 @@ fn calls(function: &Function, homes: &BTreeMap<String, String>, written: &BTreeS
     called.remove(&function.name);
     names.retain(|name| !function.parameters.contains(name));
     let mut all = places(&names, homes);
-    called.extend(names.into_iter().filter(|name| !written.contains(name)));
-    all.extend(called.into_iter().filter(|name| !homes.contains_key(name)));
+    called.extend(names);
+    all.extend(
+        called.into_iter().filter(|name| {
+            !homes.contains_key(name) && !written.contains(name) && !scopes::is_built_in(name)
+        }),
+    );
     all
 }
 
@@ -254,10 +285,7 @@ mod tests {
     #[test]
     fn paragraphs_bind_by_their_words() {
         assert_eq!(binding("A must be 1. B should be 2."), Some(Binding::Must));
-        assert_eq!(
-            binding("It is a requirement of bitstream\nconformance that a is 1."),
-            Some(Binding::Must)
-        );
+        assert_eq!(binding("It is a requirement of\nthe miller that a is 1."), Some(Binding::Must));
         assert_eq!(binding("A should be 1."), Some(Binding::Should));
         assert_eq!(binding("A is set equal to 1."), None);
     }
