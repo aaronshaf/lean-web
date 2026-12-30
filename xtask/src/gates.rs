@@ -15,7 +15,7 @@ use crate::own_suites::{self, OwnSuite};
 use crate::programs::Programs;
 use crate::reach::{self, Differences};
 use crate::repo::{self, Repo};
-use crate::steps::{Ended, Job, Steps};
+use crate::steps::{Ended, Job, Memory, Share, Steps};
 use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
@@ -161,10 +161,12 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     if let Some(others) = changed.show() {
         println!("what else is another one: {others}");
     }
-    let (programs, has_room) = (&Programs::build(repo)?, has_room());
+    let programs = &Programs::build(repo)?;
+    let all = Share { processors: processors::all(), megabytes: processes::free_memory() };
+    let has_room = has_room(all);
     let jobs = Jobs { repo, programs, plan: &plan, tree: &tree, own: &own, base: &base, set, has_room };
     let jobs = jobs.all(&changed)?;
-    steps.at_once(jobs, processors::all(), &repo.path(LOGS))?;
+    steps.at_once(jobs, all, &repo.path(LOGS))?;
     if !left.is_empty() {
         let left: Vec<&str> = left.iter().map(|suite| suite.name.as_str()).collect();
         println!("left to the cycle, which the change reaches too: {}", left.join(", "));
@@ -182,10 +184,30 @@ const BUILDS: &str = "lean: both Leans build";
 /// The step that counts the units of the texts, here and at the base.
 const COUNTS: &str = "coverage --check";
 
-/// Whether the steps of a landing run beside each other: where there are processors and memory for the builds, `replay`, the tests and the suites
-/// together. On one with 174 processors they take 60 GB. On a smaller machine they run one after the other, each with all processors.
-fn has_room() -> bool {
-    processors::all() >= 64 && processes::free_memory().is_none_or(|free| free >= 96 << 10)
+/// Whether the steps of a landing run beside each other: where there are processors and memory for the builds or `replay` with the tests and the suites beside
+/// them. On a smaller machine they run one after the other, each with all processors.
+fn has_room(all: Share) -> bool {
+    all.processors >= 64 && all.megabytes >= 60_000
+}
+
+/// The memory that a step takes with all that it starts, in MiB: some more than was measured on Dec 30 2026 with 160 processors, `at its own peak`. A step that takes more
+/// than it says is named at the end of the check.
+mod takes {
+    /// What a command takes that reads the repository, or a suite whose cases are small.
+    pub const LITTLE: u64 = 2_000;
+    /// The counts: ECMA-262's reader alone takes 3.5 GB.
+    pub const COUNTS: u64 = 12_000;
+    /// A generator's check, which writes everything twice: ECMA-262's and the web's take 3.2 GB.
+    pub const GENERATOR: u64 = 4_000;
+    /// Compilers, and then the programs of the tests.
+    pub const TESTS: u64 = 10_000;
+    pub const CLIPPY: u64 = 6_000;
+    pub const PROFILES: u64 = 6_000;
+    /// Suites with an engine for each case.
+    pub const ENGINES: u64 = 5_000;
+    /// Both builds together, and `replay`: with more than this neither is quicker.
+    pub const MOST_OF_BUILDS: u64 = 130_000;
+    pub const MOST_OF_REPLAY: u64 = 140_000;
 }
 
 /// The steps of a landing after its first ones. Each is a command that somebody can run again by hand, and reads what is there: what is generated
@@ -207,9 +229,14 @@ impl Jobs<'_> {
     fn all(&self, changed: &Differences) -> Result<Vec<Job>> {
         let Jobs { repo, programs, plan, tree, own, base, set, has_room } = *self;
         let has = |check: Check| plan.checks.contains(&check);
-        let job = |name: &str, command: Command, after: &[&'static str], processors: usize| {
-            Job::new(name, command, after, if has_room { processors } else { usize::MAX })
-        };
+        let of_memory =
+            |name: &str, command: Command, after: &[&'static str], processors: usize, memory: Memory| {
+                Job::new(name, command, after, if has_room { processors } else { usize::MAX }, memory)
+            };
+        let job =
+            |name: &str, command: Command, after: &[&'static str], processors: usize, megabytes: u64| {
+                of_memory(name, command, after, processors, Memory::Takes(megabytes))
+            };
         let mut jobs = Vec::new();
         let libraries = plan.libraries();
         let examples = readmes::of_plan(tree, changed, &|module| plan.reaches(module));
@@ -224,17 +251,19 @@ impl Jobs<'_> {
             let build = self.xtask(&[&["build", "--both"], none, &also[..], &libraries[..]].concat())?;
             // Each of the two gets half. Stock Lean, with a process for each module, takes 189 s with a thread for each of 174 processors, 139 s
             // with 87, and 144 s with 58.
-            jobs.push(job(BUILDS, build, &[], processors::all() * 2 / 3));
+            let memory = Memory::Fills(takes::MOST_OF_BUILDS);
+            jobs.push(of_memory(BUILDS, build, &[], processors::all() * 2 / 3, memory));
         }
         let is_counted = has(Check::Coverage);
         if is_counted {
-            jobs.push(job(COUNTS, self.xtask(&["coverage", "--check", "--base", base])?, &[], 12));
+            let counts = self.xtask(&["coverage", "--check", "--base", base])?;
+            jobs.push(job(COUNTS, counts, &[], 12, takes::COUNTS));
         }
         // Of the same counts, which `coverage --check` keeps.
-        let counts = if is_counted || !units_first::needs_counts(repo, base)? { 1 } else { 12 };
-        jobs.push(
-            job("units first", self.xtask(&["units-first", "--base", base])?, &[], counts).behind(COUNTS),
-        );
+        let is_counting = !is_counted && units_first::needs_counts(repo, base)?;
+        let (processors, memory) = if is_counting { (12, takes::COUNTS) } else { (1, takes::LITTLE) };
+        let units_first = self.xtask(&["units-first", "--base", base])?;
+        jobs.push(job("units first", units_first, &[], processors, memory).behind(COUNTS));
         for (package, command) in plan
             .generators()
             .map(|these| generate::checks(repo, programs, these))
@@ -242,24 +271,25 @@ impl Jobs<'_> {
             .into_iter()
             .flatten()
         {
-            jobs.push(job(&format!("gen --check: {package}"), command, &[], 16));
+            jobs.push(job(&format!("gen --check: {package}"), command, &[], 16, takes::GENERATOR));
         }
         if has(Check::Rust) {
-            jobs.push(job("rust: tests", self.xtask(TESTS)?, &[], 24));
-            jobs.push(job("rust: clippy", self.cargo(CLIPPY), &[], 12));
-            jobs.push(job("rust: format", self.cargo(FORMAT), &[], 1));
+            jobs.push(job("rust: tests", self.xtask(TESTS)?, &[], 24, takes::TESTS));
+            jobs.push(job("rust: clippy", self.cargo(CLIPPY), &[], 12, takes::CLIPPY));
+            jobs.push(job("rust: format", self.cargo(FORMAT), &[], 1, takes::LITTLE));
         } else {
             // They look at files of every kind.
-            jobs.push(job("rust: tests of the tools", self.xtask(TESTS_OF_TOOLS)?, &[], 24));
+            jobs.push(job("rust: tests of the tools", self.xtask(TESTS_OF_TOOLS)?, &[], 24, takes::TESTS));
         }
-        jobs.push(job("words", self.xtask(&["words", "--base", base])?, &[], 12));
+        jobs.push(job("words", self.xtask(&["words", "--base", base])?, &[], 12, takes::LITTLE));
         if has(Check::TestKnowledge) {
-            jobs.push(job("test-knowledge", self.xtask(&["test-knowledge", "--versions", set])?, &[], 8));
+            let knowledge = self.xtask(&["test-knowledge", "--versions", set])?;
+            jobs.push(job("test-knowledge", knowledge, &[], 8, takes::TESTS));
         }
-        jobs.push(job("deps --external", self.xtask(&["deps", "--external"])?, &[], 1));
+        jobs.push(job("deps --external", self.xtask(&["deps", "--external"])?, &[], 1, takes::LITTLE));
         if plan.has_lean() {
             let axioms = self.xtask(&[&["axioms", "--summary"], &libraries[..]].concat())?;
-            jobs.push(job("lean: axioms", axioms, &[BUILDS], 2));
+            jobs.push(job("lean: axioms", axioms, &[BUILDS], 2, takes::ENGINES));
             let mut replay = self.xtask(&["replay"])?;
             let modules = modules::present(repo)?.into_iter().map(|module| module.name);
             let reached: Vec<String> = modules.filter(|module| plan.reaches(module)).collect();
@@ -269,25 +299,28 @@ impl Jobs<'_> {
                 if plan.lean != Modules::All {
                     replay.args(reached);
                 }
-                jobs.push(job("lean: replay", replay, &[BUILDS], 64));
+                let memory = Memory::Fills(takes::MOST_OF_REPLAY);
+                jobs.push(of_memory("lean: replay", replay, &[BUILDS], 64, memory));
             }
         }
         if !examples.is_empty() {
             let mut readmes = self.xtask(&["readmes"])?;
             readmes.args(examples);
-            jobs.push(job("readmes", readmes, &[BUILDS], 16));
+            jobs.push(job("readmes", readmes, &[BUILDS], 16, takes::PROFILES));
         }
         if has(Check::Profiles) {
-            jobs.push(job("profiles", self.xtask(&["profiles", "--versions", set])?, &[BUILDS], 48));
+            let profiles = self.xtask(&["profiles", "--versions", set])?;
+            jobs.push(job("profiles", profiles, &[BUILDS], 48, takes::PROFILES));
         }
         let suite = ["conformance", "--landing", "--versions", set];
         if !plan.test262.is_empty() {
             let mut run = self.xtask(&suite)?;
             run.arg("test262").args(&plan.test262);
-            jobs.push(job("test262", run, &[BUILDS], 32));
+            jobs.push(job("test262", run, &[BUILDS], 32, takes::ENGINES));
         }
         for own in own {
-            jobs.push(job(&own.name, self.xtask(&[&suite[..], &[&own.name]].concat())?, &[BUILDS], 32));
+            let run = self.xtask(&[&suite[..], &[&own.name]].concat())?;
+            jobs.push(job(&own.name, run, &[BUILDS], 32, takes::ENGINES));
         }
         Ok(jobs)
     }

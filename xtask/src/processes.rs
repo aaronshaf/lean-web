@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result, ensure};
 use processors::Had;
+use serde::{Deserialize, Serialize};
 
 /// How a program ended, in words. When memory runs out, the system stops a program with signal 9.
 pub fn ended(status: ExitStatus) -> String {
@@ -87,28 +88,44 @@ fn largest(pid: u32) -> Option<Largest> {
 }
 
 /// The memory that new programs may take, in MiB, for a machine that does not say it itself.
-const MEMORY_VARIABLE: &str = "LEAN_WEB_MEMORY";
+pub const MEMORY: &str = "LEAN_WEB_MEMORY";
 
-/// The memory that new programs can have, in MiB: what the machine has free, but in a container no more than this
-/// may still take, and no more than `LEAN_WEB_MEMORY` says.
-pub fn free_memory() -> Option<u64> {
+/// The memory for everything that is started in a container that does not say how much it may take, in MiB. The limit can be one that nobody sees from inside: there
+/// the machine has 200 GB free, and the system stops whoever takes more than 80 (Dec 30 2026).
+const UNSAID: u64 = 60_000;
+
+/// The memory that new programs can have, in MiB: what `LEAN_WEB_MEMORY` says or a container may still take, and no more than the machine has free.
+pub fn free_memory() -> u64 {
     let free = || -> Option<u64> {
         let memory = fs::read_to_string("/proc/meminfo").ok()?;
         let line = memory.lines().find_map(|line| line.strip_prefix("MemAvailable:"))?;
         Some(line.trim().strip_suffix(" kB")?.trim().parse::<u64>().ok()? / 1024)
     };
-    let said = || std::env::var(MEMORY_VARIABLE).ok()?.trim().parse().ok();
-    [free(), left_in_groups(Path::new("/sys/fs/cgroup")), said()].into_iter().flatten().min()
+    let said = || std::env::var(MEMORY).ok()?.trim().parse().ok();
+    let groups = Path::new("/sys/fs/cgroup");
+    // The group that has all others has no such file. What a container takes for that one is a group with others around it.
+    let is_inside = groups.join("memory.max").exists();
+    may_take(free(), left_in_groups(groups), said(), is_inside)
+}
+
+fn may_take(free: Option<u64>, in_groups: Option<u64>, said: Option<u64>, is_inside: bool) -> u64 {
+    let limit = in_groups.into_iter().chain(said).min().or(is_inside.then_some(UNSAID));
+    free.into_iter().chain(limit).min().unwrap_or(UNSAID)
 }
 
 /// As many programs that take this much memory, in MiB, as there are processors and memory for.
 pub fn jobs(megabytes: u64) -> u64 {
-    let processors = processors::share() as u64;
-    fitting(processors, free_memory(), megabytes)
+    fitting(processors::share() as u64, megabytes)
 }
 
-fn fitting(processors: u64, free: Option<u64>, megabytes: u64) -> u64 {
-    free.map_or(processors, |free| processors.min(free / megabytes)).max(1)
+/// No more programs than this, and no more than there is memory for when each takes so much, in MiB; one in any case.
+pub fn fitting(most: u64, megabytes: u64) -> u64 {
+    fitting_in(free_memory(), most, megabytes)
+}
+
+/// The same with so much memory.
+pub fn fitting_in(free: u64, most: u64, megabytes: u64) -> u64 {
+    most.min(free / megabytes.max(1)).max(1)
 }
 
 /// What the control group of this process and those around it leave, in MiB; nothing when none has a limit.
@@ -191,12 +208,23 @@ fn below_in(started: &BTreeMap<u32, Vec<u32>>, pid: u32) -> Vec<u32> {
     found
 }
 
-/// The largest process below each of these now, themselves included.
-pub fn largest_below(pids: &[u32]) -> Vec<Option<Largest>> {
+/// What a process and all that it has started take.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Took {
+    pub largest: Option<Largest>,
+    /// All of them now, each without what it reads of files, in MiB.
+    pub together: u64,
+}
+
+/// What each of these takes now, with all processes below it.
+pub fn taken_below(pids: &[u32]) -> Vec<Took> {
     let started = who_started_which();
     let of = |pid: &u32| {
-        let all = below_in(&started, *pid).into_iter().chain([*pid]);
-        all.filter_map(largest).max_by_key(|own| own.megabytes)
+        let all: Vec<u32> = below_in(&started, *pid).into_iter().chain([*pid]).collect();
+        Took {
+            largest: all.iter().filter_map(|pid| largest(*pid)).max_by_key(|own| own.megabytes),
+            together: all.iter().filter_map(|pid| own_memory(*pid)).sum(),
+        }
     };
     pids.iter().map(of).collect()
 }
@@ -241,7 +269,9 @@ pub struct Ended {
     pub job: String,
     /// What it wrote, or how it failed.
     pub result: Result<String, String>,
-    /// The peak of its resident memory.
+    /// How long it ran.
+    pub time: Duration,
+    /// The most memory that it had for itself, without what it reads of files, which all processes share.
     pub megabytes: Option<u64>,
 }
 
@@ -249,57 +279,97 @@ struct Running {
     job: String,
     child: Child,
     log: PathBuf,
+    /// What is kept free for it.
+    expected: u64,
     megabytes: Option<u64>,
     started: Instant,
 }
 
-/// How long each job took the last time, in milliseconds, beside what they wrote.
-const TIMES: &str = "times.json";
+/// How many jobs go at once: as many as there are processors, as long as there is memory for what they take together.
+#[derive(Clone, Copy, Debug)]
+pub struct Room {
+    pub processors: u64,
+    /// In MiB.
+    pub memory: u64,
+    /// What a job counts with that nobody has seen yet.
+    pub unseen: u64,
+}
+
+impl Room {
+    /// What there is for this program.
+    pub fn here(unseen: u64) -> Room {
+        Room { processors: processors::share() as u64, memory: free_memory(), unseen }
+    }
+
+    /// Whether one more starts beside so many that take this much. One always does.
+    fn has(&self, running: usize, taken: u64, more: u64) -> bool {
+        running == 0 || (running as u64) < self.processors && taken + more <= self.memory
+    }
+}
+
+/// What each job took the last time, beside what they wrote.
+const RUNS: &str = "runs.json";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+struct Run {
+    milliseconds: u64,
+    megabytes: Option<u64>,
+}
 
 /// The jobs in the order in which they are done soonest: the one that took longest the last time comes first, or it would go on alone at the end. One
-/// that nobody knows comes before those. What is remembered is only for this, so whatever it says, every job runs.
-fn longest_first(jobs: Vec<String>, times: &BTreeMap<String, u64>) -> VecDeque<String> {
+/// that nobody knows comes before those. What is remembered is only for this and for the memory that is kept free, so whatever it says, every job runs.
+fn longest_first(jobs: Vec<String>, runs: &BTreeMap<String, Run>) -> VecDeque<String> {
     let mut jobs = jobs;
-    jobs.sort_by_key(|job| std::cmp::Reverse(times.get(job).copied().unwrap_or(u64::MAX)));
+    jobs.sort_by_key(|job| std::cmp::Reverse(runs.get(job).map_or(u64::MAX, |run| run.milliseconds)));
     jobs.into()
 }
 
-/// Run a process for each job, `most` at once. Each runs once: one that is killed has failed. What a
+/// Run a process for each job, as many at once as there is room for. Each runs once: one that is killed has failed. What a
 /// process writes goes to a file in `logs`.
 pub fn each(
     jobs: Vec<String>,
-    most: usize,
+    room: Room,
     logs: &Path,
     command: impl Fn(&str) -> Command,
 ) -> Result<Vec<Ended>> {
     fs::create_dir_all(logs).with_context(|| format!("creating {}", logs.display()))?;
-    let times = logs.join(TIMES);
-    let known = fs::read_to_string(&times).ok();
-    let mut known: BTreeMap<String, u64> =
+    let runs = logs.join(RUNS);
+    let known = fs::read_to_string(&runs).ok();
+    let mut known: BTreeMap<String, Run> =
         known.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
+    let expected = |known: &BTreeMap<String, Run>, job: &str| {
+        known.get(job).and_then(|run| run.megabytes).unwrap_or(room.unseen)
+    };
     let mut waiting = longest_first(jobs, &known);
     let mut running: Vec<Running> = Vec::new();
     let mut done = Vec::new();
     loop {
-        while running.len() < most.max(1)
-            && let Some(job) = waiting.pop_front()
-        {
+        // The first that has room, so that small ones go beside a large one that waits; a large one is before them again when there is more.
+        let taken = |running: &[Running]| -> u64 {
+            running.iter().map(|one| one.expected.max(one.megabytes.unwrap_or(0))).sum()
+        };
+        while let Some(next) = {
+            let taken = taken(&running);
+            waiting.iter().position(|job| room.has(running.len(), taken, expected(&known, job)))
+        } {
+            let job = waiting.remove(next).context("it was there")?;
             let log = logs.join(format!("{job}.txt"));
             let output = fs::File::create(&log).with_context(|| format!("creating {}", log.display()))?;
             let mut command = command(&job);
             command.stdin(Stdio::null()).stdout(output.try_clone()?).stderr(output);
             let child = command.spawn().with_context(|| format!("starting a process for {job}"))?;
-            running.push(Running { job, child, log, megabytes: None, started: Instant::now() });
+            let expected = expected(&known, &job);
+            running.push(Running { job, child, log, expected, megabytes: None, started: Instant::now() });
         }
         if running.is_empty() {
             // Nobody needs it, so it is no failure when it cannot be written.
-            let _ = serde_json::to_string(&known).map(|text| fs::write(&times, text));
+            let _ = serde_json::to_string(&known).map(|text| fs::write(&runs, text));
             return Ok(done);
         }
         std::thread::sleep(Duration::from_millis(5));
         for mut one in std::mem::take(&mut running) {
             let Some(status) = one.child.try_wait()? else {
-                one.megabytes = largest(one.child.id()).map(|l| l.megabytes).max(one.megabytes);
+                one.megabytes = own_memory(one.child.id()).max(one.megabytes);
                 running.push(one);
                 continue;
             };
@@ -309,10 +379,25 @@ pub fn each(
                 true => Ok(text),
                 false => Err(format!("{}\n{}", ended(status), text.trim()).trim().to_string()),
             };
-            known.insert(one.job.clone(), one.started.elapsed().as_millis().try_into().unwrap_or(u64::MAX));
-            done.push(Ended { job: one.job, result, megabytes: one.megabytes });
+            let time = one.started.elapsed();
+            let milliseconds = time.as_millis().try_into().unwrap_or(u64::MAX);
+            known.insert(one.job.clone(), Run { milliseconds, megabytes: one.megabytes });
+            done.push(Ended { job: one.job, result, time, megabytes: one.megabytes });
         }
     }
+}
+
+/// The memory that a process has now for itself, in MiB.
+fn own_memory(pid: u32) -> Option<u64> {
+    own_memory_in(&fs::read_to_string(format!("/proc/{pid}/status")).ok()?)
+}
+
+fn own_memory_in(status: &str) -> Option<u64> {
+    let of = |name: &str| -> Option<u64> {
+        let line = status.lines().find_map(|line| line.strip_prefix(name))?;
+        line.trim().strip_suffix(" kB")?.trim().parse().ok()
+    };
+    Some((of("RssAnon:")? + of("RssShmem:").unwrap_or(0)) / 1024)
 }
 
 #[cfg(test)]
@@ -328,8 +413,47 @@ mod tests {
         assert_eq!(left_in_group(&mib(4096), &mib(3072), &files), Some(2048));
         assert_eq!(left_in_group(&mib(4096), &mib(5000), ""), Some(0));
         assert_eq!(left_in_group("max\n", &mib(5000), ""), None);
-        assert_eq!(fitting(160, Some(100 << 10), 2048), 50);
-        assert_eq!([Some(6 << 10), Some(0), None].map(|free| fitting(4, free, 1024)), [4, 1, 4]);
+        // A container that says nothing does not take all that the machine has: there can be a limit that nobody sees.
+        assert_eq!(may_take(Some(200_000), None, None, true), UNSAID);
+        assert_eq!(may_take(Some(9_000), None, None, true), 9_000);
+        assert_eq!(may_take(Some(200_000), None, None, false), 200_000);
+        assert_eq!(may_take(None, None, None, false), UNSAID);
+        assert_eq!(may_take(Some(200_000), None, Some(150_000), true), 150_000);
+        assert_eq!(may_take(Some(200_000), Some(80_000), Some(150_000), true), 80_000);
+        assert_eq!(may_take(Some(100_000), Some(120_000), Some(150_000), true), 100_000);
+        assert_eq!(fitting_in(100 << 10, 160, 2048), 50);
+        assert_eq!([6 << 10, 0].map(|free| fitting_in(free, 4, 1024)), [4, 1]);
+    }
+
+    /// spec 004 FR10, spec 003 FR6, spec 005 FR3: jobs that run together have no more memory than there is, by what each took the last time; small ones go beside a large one, and one
+    /// that is larger than all there is runs alone.
+    #[test]
+    fn jobs_share_the_memory() {
+        let logs = std::env::temp_dir().join(format!("lean-web-room-{}", std::process::id()));
+        fs::create_dir_all(&logs).unwrap();
+        // The large one ends only when the small one has run beside it, and none may be there with the other large one.
+        let script = "case $1 in \
+            large) mkdir one || exit 4; n=0; while [ ! -e small ]; do sleep 0.01; n=$((n+1)); [ $n -lt 9000 ] || exit 5; done; rmdir one;; \
+            other) mkdir one || exit 6; sleep 0.05; rmdir one;; \
+            all) mkdir one || exit 7; [ ! -e running ] || exit 8; sleep 0.05; rmdir one;; \
+            small) mkdir running; touch small; sleep 0.05; rmdir running;; esac";
+        let command = |job: &str| {
+            let mut command = Command::new("sh");
+            command.args(["-c", script, "sh", job]).current_dir(&logs);
+            command
+        };
+        let run = |milliseconds, megabytes| Run { milliseconds, megabytes: Some(megabytes) };
+        let runs =
+            [("large", run(9, 700)), ("other", run(8, 600)), ("all", run(7, 5000)), ("small", run(6, 200))];
+        let runs: BTreeMap<&str, Run> = runs.into();
+        fs::write(logs.join(RUNS), serde_json::to_string(&runs).unwrap()).unwrap();
+        let jobs = runs.keys().map(ToString::to_string).collect();
+        let done = each(jobs, Room { processors: 9, memory: 1000, unseen: 1 }, &logs, command).unwrap();
+        fs::remove_dir_all(&logs).unwrap();
+        let wrong: Vec<&Ended> = done.iter().filter(|own| own.result.is_err()).collect();
+        assert!(done.len() == 4 && wrong.is_empty(), "{wrong:?}");
+        assert_eq!(own_memory_in("RssAnon:\t  2048 kB\nRssFile:\t 900 kB\nRssShmem:\t 1024 kB\n"), Some(3));
+        assert_eq!(own_memory_in("Name:\tkthreadd\n"), None);
     }
 
     /// spec 002 FR10: the jobs that took longest the last time come first, and before them those that nobody knows; every job runs once, whatever is
@@ -337,9 +461,11 @@ mod tests {
     #[test]
     fn the_longest_jobs_go_first() {
         let names = |names: &[&str]| names.iter().map(ToString::to_string).collect::<Vec<_>>();
-        let times = [("a", 5), ("b", 90), ("gone", 70), ("c", 30)];
-        let times: BTreeMap<String, u64> = times.map(|(name, time)| (name.to_string(), time)).into();
-        assert_eq!(longest_first(names(&["a", "b", "new", "c"]), &times), names(&["new", "b", "c", "a"]));
+        let runs = [("a", 5), ("b", 90), ("gone", 70), ("c", 30)];
+        let run = |milliseconds| Run { milliseconds, megabytes: None };
+        let runs: BTreeMap<String, Run> = runs.map(|(name, time)| (name.to_string(), run(time))).into();
+        assert_eq!(longest_first(names(&["a", "b", "new", "c"]), &runs), names(&["new", "b", "c", "a"]));
+        let one_by_one = Room { processors: 1, memory: 1, unseen: 1 };
         let logs = std::env::temp_dir().join(format!("lean-web-times-{}", std::process::id()));
         let run = || {
             let command = |job: &str| {
@@ -347,13 +473,13 @@ mod tests {
                 command.args(["-c", if job == "slow" { "sleep 0.2" } else { "true" }]);
                 command
             };
-            let done = each(names(&["quick", "slow", "other"]), 1, &logs, command).unwrap();
+            let done = each(names(&["quick", "slow", "other"]), one_by_one, &logs, command).unwrap();
             done.into_iter().map(|own| own.job).collect::<Vec<_>>()
         };
         assert_eq!(run(), ["quick", "slow", "other"]);
         assert_eq!(run()[0], "slow");
         // What cannot be read says nothing.
-        fs::write(logs.join(TIMES), "{\"slow\":").unwrap();
+        fs::write(logs.join(RUNS), "{\"slow\":").unwrap();
         assert_eq!(run(), ["quick", "slow", "other"]);
         fs::remove_dir_all(&logs).unwrap();
     }
@@ -373,7 +499,8 @@ mod tests {
             command
         };
         let jobs = ["bad", "dead", "good", "last"].map(str::to_string).to_vec();
-        let mut done = each(jobs, 2, &logs, command).unwrap();
+        let two = Room { processors: 2, memory: 1000, unseen: 1 };
+        let mut done = each(jobs, two, &logs, command).unwrap();
         let runs = fs::read_to_string(logs.join("runs")).unwrap();
         fs::remove_dir_all(&logs).unwrap();
         done.sort_by(|a, b| a.job.cmp(&b.job));

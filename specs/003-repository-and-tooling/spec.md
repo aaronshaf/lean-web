@@ -115,7 +115,7 @@ lean-web/
   - A check made of others runs them all, also after one has failed, and ends with a table: how each ended, how long it took, and its largest process with its memory.
   - None writes into the checkout except `gen`, `fetch` and `versions`, into places that git ignores, and the options and the command whose purpose is to write what gets committed, `measure`, `--update`, `corpus --pick`, `conformance wpt --record`, `fetch --pin` and `spec-check --whole-names`, each into the files that it is about. Results, logs and finds go to `target/` (Annex C).
   - Only `fetch`, `versions` (which fetches the inputs of every set), `corpus`, `conformance wpt --record` (which runs the suite's own server) and `land` use the network, besides cargo and elan for what `Cargo.lock` and the toolchain files pin. `curl` and `git` take a proxy from the environment as they always do.
-  - What runs at once is as much as there are processors, and as the free memory holds, counting what a container still leaves. `LEAN_WEB_MEMORY=<megabytes>` says that there is less.
+  - What runs at once is as much as there are processors, and as the free memory holds, counting what a container still leaves. In a container that does not say how much it may take, all together take 60 GB, for its limit can stand where nobody sees it from inside; `LEAN_WEB_MEMORY=<megabytes>` says how much there is. A program that others are started beside is told its share, and starts nothing by the processors alone.
   - `--versions <set>` names the version set where a command reads one (FR12), and `--base <rev>` the commit that a branch is compared with, which is where it left `origin/main` unless said.
 
   Somebody who uses lean-web on their own program needs none of this: their command line is `lean-web` (spec 041).
@@ -427,7 +427,7 @@ Git ignores all of them, and all of them can be deleted: the next command makes 
 | `target/differential/numbers.txt` | the calculations of the last run whose results differ, a line each | `differential node --numbers` | `--case`, the cycle |
 | `target/differential/<sub-project>/<name>/` | the finds of a sub-project's comparison | its crate's program | `--case`, the cycle |
 | `target/compared.json` | how many cases the last comparison had, and how many differ | the program that compares, by `conformance::Compared` | `measure` |
-| `target/replay/<module>` | what the kernel's second look at a module printed | `replay` | people |
+| `target/replay/<module>` | what the kernel's second look at a module printed; and in `runs.json` how long each took the last time and how much memory, by which the next run orders them and knows how many fit beside each other | `replay` | people, `replay` |
 | `target/replay/text/<module>.ndjson` | declarations as text; one that was accepted is removed | `replay --text` | `replay --text`; people, when one is refused |
 | `target/cycle/tree/`, `target/cycle/logs/<commit>.txt` | the second working tree, in which a cycle tries other commits, and what each try printed | `full-check --cycle` | people |
 | `refs/cycle/<check>` | a reference of git: the last commit that passed the check on this machine | `full-check --cycle` | the next cycle |

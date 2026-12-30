@@ -77,7 +77,7 @@ pub fn build_both(repo: &Repo, libraries: &[&str], programs: &BTreeSet<&str>) ->
     let targets: Vec<&str> = targets.iter().map(String::as_str).collect();
     let slean = |threads| build_generated(repo, STRICT, &targets, threads);
     let stock = |threads| Ok(Verdict::pass_if(stock.build(repo, libraries, threads)?));
-    let (slean, stock) = both(threads(), slean, stock);
+    let (slean, stock) = both(Shares::of(asked(), processes::free_memory()), slean, stock);
     let mut good = true;
     for (whose, (verdict, time)) in [("slean", slean), ("stock Lean", stock)] {
         let is_built = verdict.with_context(|| format!("the build of {whose}"))? == Verdict::Pass;
@@ -102,9 +102,30 @@ fn with_programs(repo: &Repo, libraries: &[&str], programs: &BTreeSet<&str>) -> 
 /// With fewer threads than this, one build comes after the other: two at once need more memory than there is then.
 const ENOUGH_FOR_BOTH: u64 = 16;
 
-/// Run two builds with this many threads together, and say how each ended and how long it took.
+/// How many threads slean's build gets, and how many processes stock Lean's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Shares {
+    slean: u64,
+    stock: u64,
+    are_at_once: bool,
+}
+
+impl Shares {
+    /// Of so many threads and so much memory, in MiB. Stock Lean's processes get what slean leaves of the memory.
+    fn of(threads: u64, memory: u64) -> Shares {
+        let half = threads / 2;
+        let for_stock = memory.saturating_sub(ALL_OF_SLEAN) / PROCESS;
+        if threads >= ENOUGH_FOR_BOTH && for_stock >= ENOUGH_FOR_BOTH / 2 {
+            return Shares { slean: half, stock: half.min(for_stock), are_at_once: true };
+        }
+        let alone = |megabytes| processes::fitting_in(memory, threads, megabytes);
+        Shares { slean: alone(MODULE), stock: alone(PROCESS), are_at_once: false }
+    }
+}
+
+/// Run two builds with these shares, and say how each ended and how long it took.
 fn both<A: Send, B: Send>(
-    threads: u64,
+    shares: Shares,
     one: impl FnOnce(u64) -> A + Send,
     other: impl FnOnce(u64) -> B + Send,
 ) -> ((A, Duration), (B, Duration)) {
@@ -112,13 +133,12 @@ fn both<A: Send, B: Send>(
         let started = Instant::now();
         (build(threads), started.elapsed())
     }
-    if threads < ENOUGH_FOR_BOTH {
-        return (timed(threads, one), timed(threads, other));
+    if !shares.are_at_once {
+        return (timed(shares.slean, one), timed(shares.stock, other));
     }
-    let half = threads / 2;
     std::thread::scope(|scope| {
-        let other = scope.spawn(move || timed(half, other));
-        (timed(half, one), other.join().expect("no thread panicked"))
+        let other = scope.spawn(move || timed(shares.stock, other));
+        (timed(shares.slean, one), other.join().expect("no thread panicked"))
     })
 }
 
@@ -220,10 +240,20 @@ fn is_built_by(trace: &str, lean: &Path) -> bool {
     messages.into_iter().any(is_its_own)
 }
 
-/// How many threads a build may have: as many as the memory that there is lets it, unless the environment says how many.
-pub fn threads() -> u64 {
+/// How many threads are asked for: as many as the environment says, or as there are processors.
+fn asked() -> u64 {
     let said = std::env::var(THREADS).ok().and_then(|number| number.trim().parse().ok());
-    said.unwrap_or_else(|| processes::jobs(MODULE))
+    said.unwrap_or_else(|| processors::share() as u64)
+}
+
+/// How many threads a build by slean may have: no more than are asked for, and than the memory that there is lets it.
+pub fn threads() -> u64 {
+    processes::fitting(asked(), MODULE)
+}
+
+/// How many processes a build by stock Lean may have, which starts one for each module.
+pub fn processes_of_stock() -> u64 {
+    processes::fitting(asked(), PROCESS)
 }
 
 /// Where Lake puts what it builds, and where the modules are in it.
@@ -233,9 +263,13 @@ pub const MODULES: &str = "lib/lean";
 /// The most threads of Lean's: slean builds in one process, as many modules at once as it has threads and memory for.
 pub const THREADS: &str = "LEAN_NUM_THREADS";
 
-/// The memory that one more thread may take, in MiB. All of the workspace takes 2.2 GB with one, 3.9 GB with four and 5.9 GB
-/// with as many as there are (Dec 28 2026).
+/// The memory that one more thread may take, in MiB. All of the workspace took 2.2 GB with one and 3.9 GB with four (Dec 28 2026).
 const MODULE: u64 = 1_536;
+
+/// The memory that slean takes to build everything with 80 threads, in MiB, some more than the 18 GB that were measured, and what a process of stock Lean's is counted
+/// with (Dec 30 2026). With all modules of tests to build, 53 processes took 82 GB at the most and 20 took 45.
+const ALL_OF_SLEAN: u64 = 20_000;
+const PROCESS: u64 = 2_048;
 
 #[cfg(test)]
 mod tests {
@@ -243,11 +277,20 @@ mod tests {
 
     use super::*;
 
-    /// spec 002 FR10, spec 004 FR10: the two builds of a landing go at the same time where there are threads for both, which they
-    /// share, and one after the other where there are not.
+    /// spec 002 FR10, spec 004 FR10: the two builds of a landing go at the same time where there are threads and memory for both, which they
+    /// share, and one after the other where there are not. However many threads are asked for, stock Lean starts no more processes than there is memory for.
     #[test]
     fn both_leans_build_at_once_where_there_is_room() {
-        for (threads, each, is_at_once) in [(160, 80, true), (16, 8, true), (15, 15, false), (1, 1, false)] {
+        for (threads, memory, slean, stock, is_at_once) in [
+            (160, 400_000, 80, 80, true),
+            (160, 60_000, 80, 19, true),
+            (16, 60_000, 8, 8, true),
+            (160, 32_000, 20, 15, false),
+            (15, 60_000, 15, 15, false),
+            (1, 1_000, 1, 1, false),
+        ] {
+            let shares = Shares::of(threads, memory);
+            assert_eq!(shares, Shares { slean, stock, are_at_once: is_at_once }, "{threads}, {memory}");
             // How many have started, how many are going, and whether two were at the same time.
             let builds = Mutex::new((0, 0, false));
             let other_is_there = Condvar::new();
@@ -269,8 +312,8 @@ mod tests {
                 state.1 -= 1;
                 threads
             };
-            let ((one, first), (other, second)) = both(threads, build, build);
-            assert_eq!((one, other), (each, each), "{threads}");
+            let ((one, first), (other, second)) = both(shares, build, build);
+            assert_eq!((one, other), (slean, stock), "{threads}");
             assert_eq!(builds.into_inner().unwrap(), (2, 0, is_at_once), "{threads}");
             // Each says how long it took itself.
             assert!(is_at_once || first.min(second) >= Duration::from_millis(50), "{first:?}, {second:?}");

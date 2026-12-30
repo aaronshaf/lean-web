@@ -13,7 +13,7 @@ use anyhow::{Result, ensure};
 
 use crate::cli::{Args, Verdict};
 use crate::modules::Module;
-use crate::processes::{self, Ended};
+use crate::processes::{self, Ended, Room};
 use crate::repo::Repo;
 use crate::stock::{self, Built, Stock};
 use crate::{deps, text};
@@ -21,8 +21,8 @@ use crate::{deps, text};
 /// How many of the largest processes are named.
 const NAMED: usize = 5;
 
-/// What the kernel takes for the largest module, in MiB.
-const LARGEST: u64 = 2_048;
+/// What a module is counted with that was not replayed here yet, in MiB: the kernel takes no more for nearly all of them.
+const UNSEEN: u64 = 2_048;
 
 pub fn replay(repo: &Repo, args: &Args) -> Result<Verdict> {
     let named = &args.positional;
@@ -80,6 +80,9 @@ pub fn again(repo: &Repo, built: &Built, modules: Vec<String>) -> Result<Vec<Str
     if let Some(largest) = largest(&done) {
         println!("  memory: {largest}");
     }
+    if let Some(longest) = longest(&done) {
+        println!("  time: {longest}");
+    }
     Ok(refused.into_iter().map(|(module, _)| module.to_string()).collect())
 }
 
@@ -99,7 +102,7 @@ fn look_again(
         command.args(["--verbose", module]);
         command
     };
-    processes::each(modules, usize::try_from(processes::jobs(LARGEST))?, logs, command)
+    processes::each(modules, Room::here(UNSEEN), logs, command)
 }
 
 /// The modules that were not replayed, and why. A process that ends well and does not name its module has
@@ -123,6 +126,16 @@ fn refused(done: &[Ended]) -> Vec<(&str, String)> {
     }
     refused.sort();
     refused
+}
+
+/// The processes that ran longest: the kernel looks at a module in one thread, so that one long module keeps everybody waiting, and it is time to cut it.
+fn longest(done: &[Ended]) -> Option<String> {
+    let mut times: Vec<(u64, &str)> = done.iter().map(|end| (end.time.as_secs(), end.job.as_str())).collect();
+    times.sort_by(|a, b| b.cmp(a));
+    times.retain(|(seconds, _)| *seconds > 0);
+    let named: Vec<String> =
+        times.iter().take(NAMED).map(|(seconds, module)| format!("{seconds} s in {module}")).collect();
+    (!named.is_empty()).then(|| named.join(", "))
 }
 
 /// The largest processes.
@@ -170,9 +183,10 @@ mod tests {
     /// spec 005 FR3: only a module whose process ended well and names it was replayed.
     #[test]
     fn a_module_is_replayed_when_leanchecker_says_so() {
-        let end = |job: &str, result: Result<&str, &str>, megabytes| Ended {
+        let end = |job: &str, result: Result<&str, &str>, megabytes: Option<u64>| Ended {
             job: job.into(),
             result: result.map(str::to_string).map_err(str::to_string),
+            time: std::time::Duration::from_millis(megabytes.unwrap_or(0) * 300),
             megabytes,
         };
         let done = [
@@ -189,5 +203,7 @@ mod tests {
         assert_eq!(refused(&done), expected.map(|(module, why)| (module, why.to_string())));
         assert_eq!(largest(&done).unwrap(), "4000 MB in A.C, 20 MB in A.E, 10 MB in A.B, 5 MB in A.F");
         assert_eq!(largest(&done[2..3]), None);
+        assert_eq!(longest(&done).unwrap(), "1200 s in A.C, 6 s in A.E, 3 s in A.B, 1 s in A.F");
+        assert_eq!(longest(&done[2..3]), None);
     }
 }

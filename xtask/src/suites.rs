@@ -287,17 +287,17 @@ fn limits(budget: &Budget) -> Limits {
 
 /// How many runs go at once when each may take this many megabytes: they get half of what is free, and there
 /// is always one.
-fn at_once(megabytes: u64, free: Option<u64>) -> usize {
-    let runs = free.map_or(1, |free| free / 2 / megabytes.max(1));
-    usize::try_from(runs).unwrap_or(1).max(1)
+fn at_once(megabytes: u64, free: u64) -> usize {
+    usize::try_from(free / 2 / megabytes.max(1)).unwrap_or(1).max(1)
 }
 
-/// One runner per processor.
+/// One runner per processor, as long as they have room in the half of the memory that the long runs leave.
 pub fn default_jobs() -> u64 {
-    // Half a gigabyte is more than a runner takes for a run that is not long, and the long ones get the other half
-    // of the memory.
-    processes::jobs(1024)
+    processes::jobs(2 * OF_A_RUNNER)
 }
+
+/// What a runner takes for a run that is not long, in MiB: all of test262 takes 26 GB with 160 of them, which is 164 for each, and the largest 575 (Dec 30 2026).
+const OF_A_RUNNER: u64 = 200;
 
 #[cfg(test)]
 mod tests {
@@ -315,9 +315,9 @@ mod tests {
     /// spec 004 FR10: long runs get half of the free memory, and one always goes.
     #[test]
     fn long_runs_share_the_memory() {
-        assert_eq!(at_once(4096, Some(206 * 1024)), 25);
-        assert_eq!([Some(4096), Some(0), None].map(|free| at_once(4096, free)), [1, 1, 1]);
-        assert!(processes::free_memory().is_none_or(|free| free > 0));
+        assert_eq!(at_once(4096, 206 * 1024), 25);
+        assert_eq!([4096, 0].map(|free| at_once(4096, free)), [1, 1]);
+        assert!(processes::free_memory() > 0);
     }
 
     /// spec 003 FR16, spec 002 FR13: a run that was cut off is gone on with by the same code only, and of code that is in no

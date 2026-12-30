@@ -299,7 +299,7 @@ impl Stock {
         if generate::write_for(repo, libraries)? == Verdict::Fail {
             return Ok(Verdict::Fail);
         }
-        Ok(Verdict::pass_if(self.build(repo, libraries, lake::threads())?))
+        Ok(Verdict::pass_if(self.build(repo, libraries, lake::processes_of_stock())?))
     }
 }
 
