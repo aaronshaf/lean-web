@@ -348,9 +348,9 @@ clause sec-a
 clause sec-a
 
   constants
-    where constant(@most, 10 ^ 8 * @nsPerDay, 8.64 * 10 ^ 21)
+    where constant(@most, 10 ^ 8 * @small, 8.64 * 10 ^ 21)
     where constant(@least, - @most, -8.64 * 10 ^ 21)
-    where constant(@nsPerDay, 10 ^ 6 * #toMath(@msPerDay), 8.64 * 10 ^ 13)
+    where constant(@small, 10 ^ 6 * #toMath(@msPerDay), 8.64 * 10 ^ 13)
     where constant(@msPerDay, 86400000𝔽)
     where constant(@longest, 2 ^ 53 * 10 ^ 9 - 1, 9007199254740991999999999)
 ";
@@ -360,7 +360,7 @@ clause sec-a
         let value = |name: &str| constants.values[name].parts()[0].text().to_string();
         assert_eq!(value("most"), "8640000000000000000000");
         assert_eq!(value("least"), "-8640000000000000000000");
-        assert_eq!(value("nsPerDay"), "86400000000000");
+        assert_eq!(value("small"), "86400000000000");
         assert_eq!(value("longest"), "9007199254740991999999999");
     }
 }

@@ -24,7 +24,7 @@ use versions::Versions;
 use crate::web;
 
 use crate::clauses::Units;
-use crate::edition::Edition;
+use crate::edition::{Edition, LaterText};
 
 /// What a unit waits for that somebody has read once.
 pub const SECOND: &str = "a second reader";
@@ -108,7 +108,9 @@ pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {
     let mut read: BTreeMap<String, BTreeMap<PathBuf, usize>> = BTreeMap::new();
     // The edition of ECMA-262, and the texts that add to it.
     let edition = Edition::new(set.version("ecma262")?, &set.directory("ecma262")?);
-    let ours: Vec<Edition> = [edition.clone()].into_iter().chain(edition.later_texts(versions)?).collect();
+    let later = edition.later_texts(versions)?.into_iter().map(LaterText::or_else_fetch);
+    let later = later.collect::<Result<Vec<_>>>()?;
+    let ours: Vec<Edition> = [edition.clone()].into_iter().chain(later).collect();
     let project = crate::clauses::project(versions)?;
     for text in ours.iter().filter(|text| wanted.contains_key(text.input.as_str())) {
         out.extend(Units::new(&project, text)?.all()?);

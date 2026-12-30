@@ -81,7 +81,7 @@ use versions::Versions;
 
 use check::Status;
 use clauses::Units;
-use edition::{Edition, Transcribed};
+use edition::{Edition, LaterText, Transcribed};
 use later::Later;
 use program::{Files, LaterTexts, Target};
 use texts::Read;
@@ -131,7 +131,11 @@ fn run(args: &[String]) -> Result<bool> {
             let mut known = Vec::new();
             for (name, source) in versions.every("ecma262")? {
                 let edition = Edition::new(name, &source);
-                let later = if edition.data.is_dir() { edition.later_texts(&versions)? } else { vec![] };
+                let check = flags.contains(&"--check");
+                let later = match edition.data.is_dir() {
+                    true => later_of(&edition, &versions, !check && names.is_empty())?,
+                    false => vec![],
+                };
                 let own: Vec<String> =
                     [&edition].into_iter().chain(&later).map(|text| text.name.clone()).collect();
                 known.extend(own.clone());
@@ -140,7 +144,6 @@ fn run(args: &[String]) -> Result<bool> {
                 }
                 match edition.data.is_dir() {
                     true => {
-                        let check = flags.contains(&"--check");
                         ok &= generate(&edition, &later, &named, check, flags.contains(&"--coverage"))?;
                         if check {
                             let project = clauses::project(&versions)?;
@@ -203,6 +206,21 @@ fn run(args: &[String]) -> Result<bool> {
         }
         _ => bail!("no command `{command}`"),
     }
+}
+
+/// The later texts of an edition. Whoever writes everything `can_do_without` one that is not fetched: the rest is the same without it. Whoever
+/// checks, or asks for one text, cannot.
+fn later_of(edition: &Edition, versions: &Versions, can_do_without: bool) -> Result<Vec<Edition>> {
+    let mut out = Vec::new();
+    for text in edition.later_texts(versions)? {
+        match text {
+            LaterText::NotFetched { title, input, .. } if can_do_without => {
+                println!("without {title}, which is not fetched (`cargo xtask fetch {input}`)");
+            }
+            text => out.push(text.or_else_fetch()?),
+        }
+    }
+    Ok(out)
 }
 
 fn generate(

@@ -222,10 +222,10 @@ fn files(target: &Target, modules: &Modules, directory: &str) -> Files {
     modules.iter().map(file).collect()
 }
 
-/// The Lean files of a transcription, whose parts are in the order of the standard, and of its annex
-/// when it has one: the standard's program, and in the namespace `AnnexB` the one with the annex. That
-/// one defines again only what the annex changes: any other name in it is the standard's, because Lean
-/// looks in the enclosing namespace next.
+/// The Lean files of a transcription, whose parts are in the order of the standard: the standard's program; in the namespace `AnnexB`, when
+/// it has an annex, the one with the annex; and in `AnnexB.Later`, when texts came after it, the one with these, too. So what is made of a
+/// later text is in no module of the other two. Each program defines again only what is not the same as in the one before it: any other name
+/// in it is that one's, because Lean looks in the enclosing namespaces next.
 pub fn generate(
     target: &Target,
     book: &Phrasebook,
@@ -237,22 +237,35 @@ pub fn generate(
     let main: &[&Transcribed] = &main.iter().copied().chain(&ours).collect::<Vec<_>>();
     let named = &later.named;
     let plain = modules(target, book, main, With { as_blocks: &[], texts: &[], named })?;
+    let mut out = files(target, &plain, "");
     if annex.is_empty() {
         ensure!(later.texts.is_empty(), "a later text without an annex to go with");
-        return Ok(files(target, &plain, ""));
+        return Ok(out);
     }
     let mut merged = annex::merge(main, annex)?;
-    let whole_book = later.book.as_ref().unwrap_or(book);
-    let declared = whole_book.host.iter().map(|(_, line)| Ok(file::header(line)?.name));
-    let texts = later::merge(&mut merged.parts, &later.texts, &declared.collect::<Result<_>>()?)?;
     let namespace = format!("{}.AnnexB", target.namespace);
     let title = format!("{} with Annex B", target.title);
     let inner = Target { namespace: &namespace, title: &title };
     let parts: Vec<&Transcribed> = merged.parts.iter().collect();
-    let with = With { as_blocks: &merged.as_blocks, texts: &texts, named };
-    let whole = modules(&inner, whole_book, &parts, with)?;
-    let mut out = files(target, &plain, "");
-    out.extend(files(&inner, &only_changed(target, &inner, &plain, whole), "AnnexB/"));
+    let with_annex = modules(&inner, book, &parts, With { as_blocks: &merged.as_blocks, texts: &[], named })?;
+    let known = definitions_of(&with_annex);
+    out.extend(files(
+        &inner,
+        &only_changed(target, &inner, ANNEX, &definitions_of(&plain), with_annex),
+        "AnnexB/",
+    ));
+    let Some(book) = &later.book else {
+        ensure!(later.texts.is_empty(), "later texts without a phrasebook");
+        return Ok(out);
+    };
+    let declared = book.host.iter().map(|(_, line)| Ok(file::header(line)?.name));
+    let texts = later::merge(&mut merged.parts, &later.texts, &declared.collect::<Result<_>>()?)?;
+    let namespace = format!("{namespace}.Later");
+    let title = format!("{title} and the texts that came after it");
+    let last = Target { namespace: &namespace, title: &title };
+    let parts: Vec<&Transcribed> = merged.parts.iter().collect();
+    let whole = modules(&last, book, &parts, With { as_blocks: &merged.as_blocks, texts: &texts, named })?;
+    out.extend(files(&last, &only_changed(&inner, &last, LATER, &known, whole), "AnnexB/Later/"));
     Ok(out)
 }
 
@@ -313,18 +326,43 @@ pub fn implement(parts: &mut [Transcribed], clauses: &[Clause]) -> Result<()> {
     Ok(())
 }
 
-/// The definitions of `whole` that `plain` does not have, or that use one of those.
-fn only_changed(target: &Target, inner: &Target, plain: &Modules, whole: Modules) -> Modules {
-    let known: BTreeMap<&str, &str> = plain
-        .values()
-        .flat_map(|one| &one.definitions)
-        .map(|(name, text)| (name.as_str(), text.as_str()))
-        .collect();
+/// The text of each definition of a program, by its name.
+type Known = BTreeMap<String, String>;
+
+fn definitions_of(modules: &Modules) -> Known {
+    let all = modules.values().flat_map(|one| &one.definitions);
+    all.map(|(name, text)| (name.clone(), text.clone())).collect()
+}
+
+/// What the modules say of themselves that have only what is not the same as in the program before.
+struct Docs {
+    grammar: &'static str,
+    clauses: &'static str,
+    productions: &'static str,
+    program: &'static str,
+}
+
+const ANNEX: Docs = Docs {
+    grammar: "The productions that Annex B adds or changes.",
+    clauses: "What Annex B adds to the clauses or changes in them.",
+    productions: "The table of the productions with Annex B.",
+    program: "The tables with Annex B.",
+};
+
+const LATER: Docs = Docs {
+    grammar: "The productions that the texts after the edition add or change.",
+    clauses: "What the texts after the edition change in its clauses.",
+    productions: "The table of the productions with the texts after the edition.",
+    program: "The tables with the texts after the edition.",
+};
+
+/// The definitions of `whole` that the program of `outer` does not have, or that use one of those.
+fn only_changed(outer: &Target, inner: &Target, docs: Docs, known: &Known, whole: Modules) -> Modules {
     let mut changed: HashSet<String> = HashSet::new();
     loop {
         let before = changed.len();
         for (name, text) in whole.values().flat_map(|one| &one.definitions) {
-            if known.get(name.as_str()) != Some(&text.as_str()) || mentions(text, &changed) {
+            if known.get(name) != Some(text) || mentions(text, &changed) {
                 changed.insert(name.clone());
             }
         }
@@ -334,7 +372,7 @@ fn only_changed(target: &Target, inner: &Target, plain: &Modules, whole: Modules
     }
     let mut out = Modules::new();
     for (path, one) in whole {
-        // One module for what the edition's clauses have now, and one for each part of a later text.
+        // One module for what the clauses of the edition have now, and one for each part of a later text.
         let first = path.split('/').next().expect("a path has a first part");
         let path = if AMONG.contains(&first) { first.to_string() } else { path };
         let all = out.entry(path).or_default();
@@ -346,14 +384,14 @@ fn only_changed(target: &Target, inner: &Target, plain: &Modules, whole: Modules
     let ours = |module: &str| format!("{}.{}", inner.namespace, module.replace('/', "."));
     let of_texts: Vec<String> = out.keys().filter(|path| path.contains('/')).map(|path| ours(path)).collect();
     for (path, one) in &mut out {
-        let theirs = format!("{}.{path}", target.namespace);
+        let theirs = format!("{}.{path}", outer.namespace);
         let (imports, doc) = match path.as_str() {
-            "Grammar" => (vec![notation("Grammar")], "The productions that Annex B adds or changes."),
-            "Clauses" => (vec![notation("Program")], "What Annex B adds to the clauses or changes in them."),
-            "Productions" => (vec![theirs, ours("Grammar")], "The table of the productions with Annex B."),
+            "Grammar" => (vec![notation("Grammar")], docs.grammar),
+            "Clauses" => (vec![notation("Program")], docs.clauses),
+            "Productions" => (vec![theirs, ours("Grammar")], docs.productions),
             "Program" => {
                 let first = vec![theirs, ours("Productions"), ours("Clauses")];
-                (first.into_iter().chain(of_texts.clone()).collect(), "The tables with Annex B.")
+                (first.into_iter().chain(of_texts.clone()).collect(), docs.program)
             }
             // Of a later text: its own words are right.
             _ => (vec![notation("Program")], ""),

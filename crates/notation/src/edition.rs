@@ -104,6 +104,33 @@ impl Part {
     }
 }
 
+/// A text that came after an edition. What is written here of one that has not been fetched can still be read, and nothing more: a release has
+/// what is made without the texts whose words must not be in it (spec 003 FR14, spec 007 FR12).
+pub enum LaterText {
+    There(Edition),
+    NotFetched { title: String, input: String, of: String },
+}
+
+impl LaterText {
+    /// The name of the edition that it came after.
+    fn edition(&self) -> Option<&str> {
+        match self {
+            LaterText::There(text) => text.of.as_ref().map(|of| of.name.as_str()),
+            LaterText::NotFetched { of, .. } => Some(of),
+        }
+    }
+
+    /// The text, for whoever cannot do without it.
+    pub fn or_else_fetch(self) -> Result<Edition> {
+        match self {
+            LaterText::There(text) => Ok(text),
+            LaterText::NotFetched { title, input, .. } => {
+                bail!("{title} is not fetched; run `cargo xtask fetch {input}`")
+            }
+        }
+    }
+}
+
 /// The three files of a part.
 pub struct Files {
     pub notation: PathBuf,
@@ -142,28 +169,33 @@ impl Edition {
     /// The edition or the later text with a name.
     pub fn named(versions: &Versions, name: &str) -> Result<Edition> {
         match directory_of(name).join(ABOUT).is_file() {
-            true => Edition::later(versions, name),
+            true => Edition::later(versions, &directory_of(name))?.or_else_fetch(),
             false => Ok(Edition::new(name, &versions.fetched("ecma262", name)?)),
         }
     }
 
     /// A text that adds to an edition and changes it: a proposal, or what the standard's draft has after the edition. `about.txt` has
-    /// its title, the input that it is, the file there and the edition, a line for each.
-    fn later(versions: &Versions, name: &str) -> Result<Edition> {
-        let path = directory_of(name).join(ABOUT);
+    /// its title, the input that it is, the file there and the edition, a line for each. The edition can be read when the text is not there.
+    fn later(versions: &Versions, data: &Path) -> Result<LaterText> {
+        let (name, path) = (name_of(data)?, data.join(ABOUT));
         let text = read(&path)?;
         let all = |key| text.lines().filter_map(move |line| line.strip_prefix(key)?.strip_prefix(": "));
         let of = |key| all(key).next().with_context(|| format!("{} does not say its {key}", path.display()));
         let input = of("input")?;
         let version = versions.set(versions::DEFAULT_SET)?.version(input)?;
-        let edition = Edition::named(versions, of("edition")?)?;
+        let (title, edition) = (of("title")?.to_string(), of("edition")?);
+        let Some(source) = versions.if_there(input, version)? else {
+            return Ok(LaterText::NotFetched { title, input: input.to_string(), of: edition.to_string() });
+        };
+        // It is read with the names that the edition's text declares, so that text has to be there, too.
+        let edition = Edition::named(versions, edition)?;
         ensure!(edition.of.is_none(), "{} is a later text of a later text", name);
-        Ok(Edition {
-            name: name.to_string(),
-            title: of("title")?.to_string(),
-            source: versions.fetched(input, version)?,
+        Ok(LaterText::There(Edition {
+            name,
+            title,
+            source,
             file: of("file")?.to_string(),
-            data: directory_of(name),
+            data: data.to_path_buf(),
             lean: edition.lean.clone(),
             namespace: edition.namespace.clone(),
             of: Some(Box::new(edition)),
@@ -171,18 +203,18 @@ impl Edition {
             without: all("without")
                 .map(|line| line.split(' ').next().unwrap_or_default().to_string())
                 .collect(),
-        })
+        }))
     }
 
-    /// The later texts of the edition, by their names.
-    pub fn later_texts(&self, versions: &Versions) -> Result<Vec<Edition>> {
+    /// The later texts of the edition, by their names, and whether each is there.
+    pub fn later_texts(&self, versions: &Versions) -> Result<Vec<LaterText>> {
         let mut out = Vec::new();
         for path in sorted(self.data.parent().context("the directory of the editions")?)? {
             if path.join(ABOUT).is_file() {
-                let text = Edition::later(versions, &name_of(&path)?)?;
-                out.extend(text.of.as_ref().is_some_and(|of| of.name == self.name).then_some(text.clone()));
+                out.push(Edition::later(versions, &path)?);
             }
         }
+        out.retain(|text| text.edition() == Some(self.name.as_str()));
         Ok(out)
     }
 

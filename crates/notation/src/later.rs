@@ -1,5 +1,6 @@
 //! Later texts: what a proposal, or the standard's draft after an edition, adds to the edition and puts in the place of something in it
-//! (spec 010 FR10). They are in the program with Annex B, which every profile but `strict-spec` has.
+//! (spec 010 FR10). The edition with Annex B and these texts is a program of its own, `AnnexB.Later`, which every profile but `strict-spec`
+//! runs. The programs without them are the same whether the texts are there or not.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -237,6 +238,7 @@ mod tests {
     use crate::known::Known;
     use crate::program::Files;
     use crate::{Read, lean_of, places};
+    use versions::Versions;
 
     // An edition of a small language, and a proposal for it. Both are invented, and written the way the standard's are.
 
@@ -476,20 +478,64 @@ $n - 2
         text.split_whitespace().collect::<Vec<_>>().join(" ")
     }
 
-    /// spec 010 FR10: a later text is in the program with the annex, and the edition's own program is the same as without it. What is new
-    /// has modules of its own.
+    /// spec 010 FR10, spec 003 FR14: the edition with its later texts is a program of its own. The edition's program and the one with its annex
+    /// are the same as without these texts, and no module of theirs has something of one: a release can have the ones and not the others.
     #[test]
-    fn a_later_text_changes_only_the_program_with_the_annex() {
+    fn later_texts_have_a_program_of_their_own() {
         let texts = Texts::new("program");
         let made = texts.made().expect("both read");
         let without = lean_of(&Read::new(&texts.edition).expect("it reads"), &[]).expect("it generates");
-        for (file, text) in &made {
-            assert!(file.starts_with("AnnexB/") || without.get(file) == Some(text), "{file}");
+        let (new, old): (Files, Files) =
+            made.clone().into_iter().partition(|(file, _)| file.starts_with("AnnexB/Later/"));
+        assert_eq!(old, without);
+        let lid = lean(&new, "AnnexB/Later/Lids/Lid.lean");
+        assert!(lid.contains("namespace Test.Gen.AnnexB.Later") && lid.contains("def «Lid» "), "{lid}");
+        let program = lean(&new, "AnnexB/Later/Program.lean");
+        for import in ["AnnexB.Program", "AnnexB.Later.Lids.Lid", "AnnexB.Later.Productions"] {
+            assert!(program.contains(&format!("import Test.Gen.{import}")), "{program}");
         }
-        let new = lean(&made, "AnnexB/Lids/Lid.lean");
-        assert!(new.contains("namespace Test.Gen.AnnexB") && new.contains("def «Lid» "), "{new}");
-        assert!(lean(&made, "AnnexB/Program.lean").contains("import Test.Gen.AnnexB.Lids.Lid"));
-        assert!(!without.keys().any(|file| file.starts_with("AnnexB/Lids")), "{:?}", without.keys());
+        assert!(!old.values().any(|text| text.contains("AnnexB.Later") || text.contains("Lid")), "{old:?}");
+    }
+
+    /// spec 010 FR10, spec 003 FR14, spec 007 FR12: whoever writes everything can do without a text that is not fetched, and is told so.
+    /// Whoever checks what is there, or asks for the text, cannot.
+    #[test]
+    fn a_text_that_is_not_fetched_is_left_out_aloud() {
+        let texts = Texts::new("fetched");
+        let pin = |input: &str, version: &str| {
+            format!(
+                "[{input}]\ntitle = \"{input}\"\nused-by = [\"gen\"]\nlatest = {{ fixed = \"a test\" }}\n\n[{input}.versions.{version}]\nfiles = {{ \"spec.html\" = \"https://example.org\" }}\nhash = \"sha256:{}\"\nlicense = \"MIT\"\n\n",
+                "0".repeat(64)
+            )
+        };
+        let external = pin("ecma262", "small") + &pin("lids", "one");
+        let versions =
+            Versions::parse(&texts.root, &external, "[latest]\necma262 = \"small\"\nlids = \"one\"\n");
+        let versions = versions.expect("they read");
+        let there = |input: &str, version: &str| {
+            let path = texts.root.join("external").join(input);
+            texts.write(&path.join(version).join("spec.html"), "");
+            texts.write(&path.join(format!("{version}.sha256")), &format!("sha256:{}\n", "0".repeat(64)));
+        };
+        let about = "title: Lids\ninput: lids\nfile: spec.html\nedition: small\n";
+        texts.write(&texts.proposal.data.join("about.txt"), about);
+        let names = |can_do_without| -> Result<Vec<String>> {
+            Ok(crate::later_of(&texts.edition, &versions, can_do_without)?
+                .into_iter()
+                .map(|text| text.name)
+                .collect())
+        };
+        // The edition is transcribed here, so what is made of it alone needs its text as little.
+        assert_eq!(names(true).expect("nothing is asked for"), Vec::<String>::new());
+        there("ecma262", "small");
+        assert_eq!(names(true).expect("the rest is there"), Vec::<String>::new());
+        let error = names(false).expect_err("it is not there").to_string();
+        assert_eq!(error, "Lids is not fetched; run `cargo xtask fetch lids`");
+        there("lids", "one");
+        assert_eq!(
+            (names(true).expect("it is there"), names(false).expect("it is there")),
+            (vec!["lids".into()], vec!["lids".into()])
+        );
     }
 
     /// spec 010 FR10: a clause with the id of one of the edition takes its place, one that leaves out what stays adds to it, and a production
@@ -497,13 +543,13 @@ $n - 2
     #[test]
     fn a_clause_takes_the_place_of_one_or_adds_to_it() {
         let made = Texts::new("clauses").made().expect("both read");
-        let clauses = lean(&made, "AnnexB/Clauses.lean");
+        let clauses = lean(&made, "AnnexB/Later/Clauses.lean");
         assert!(clauses.contains("def «BoxOf» ") && clauses.contains(".call n%\"Lid\""), "{clauses}");
         assert!(!clauses.contains("def «Open» ") && !clauses.contains("def «Old» "), "{clauses}");
         let rows = "[(.enum n%\"small\", .math 1 1), (.enum n%\"large\", .math 2 1)]";
         assert!(clauses.contains(rows), "{clauses}");
         assert!(lean(&made, "Clauses/Sizes.lean").contains("[(.enum n%\"small\", .math 1 1)]"));
-        let grammar = lean(&made, "AnnexB/Grammar.lean");
+        let grammar = lean(&made, "AnnexB/Later/Grammar.lean");
         assert!(grammar.contains("def «Letter» ") && grammar.contains("n%\"Letter.3\""), "{grammar}");
         assert!(!grammar.contains("def «Word» "), "{grammar}");
         // The clauses about another standard are not read.
@@ -620,7 +666,7 @@ $n - 2
             texts.write(&texts.proposal.data.join("corrections.txt"), &text);
         };
         with(&places::number_of("`c`"));
-        let grammar = lean(&texts.made().expect("it fits"), "AnnexB/Grammar.lean");
+        let grammar = lean(&texts.made().expect("it fits"), "AnnexB/Later/Grammar.lean");
         assert!(grammar.contains("0x64") && !grammar.contains("0x63"), "{grammar}");
         with(&places::number_of("`e`"));
         assert!(texts.error().contains("alternative 3 of Letter has the number"), "{}", texts.error());
@@ -757,7 +803,7 @@ $n - 2
             "type=\"implementation-defined abstract operation\"",
         );
         ours("sec-lid", "implementation operation Lid(n: integer): integer");
-        let new = lean(&texts.made().expect("it is given"), "AnnexB/Lids/Lid.lean");
+        let new = lean(&texts.made().expect("it is given"), "AnnexB/Later/Lids/Lid.lean");
         assert!(new.contains(".math 7 1"), "{new}");
         ours("sec-lid", "implementation operation Lid(): integer");
         assert!(texts.error().contains("sec-lid does not declare implementation operation Lid(): integer"));

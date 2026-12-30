@@ -61,7 +61,7 @@ differs: sec-timestring #cbce06c0e539b631
 
 **Where the terms of a text do not let us write down what it says**, it has no `contents.txt`, no notation and no layouts. `gen` reads it from the pinned source each time, and every line has to be read; `gen --check` prints it back all the same. What a layout would have is in a file: `marks.txt` has a line `<unit> <mark>` for each sentence that has one (see "Sentences outside the lists").
 
-The program with Annex B has the later texts of its edition in it, since every profile but `strict-spec` has that one.
+**The edition with its later texts is a program of its own**, beside that of the edition and that of the edition with Annex B, which are the same whether these texts are there or not. So what is made of a text whose words must not be in a release is in modules that no release has, and in no other (spec 003 FR14, spec 007 FR12). `gen` goes on without a later text that is not fetched, and says so; `gen --check` does not.
 
 ## A transcription file
 
@@ -558,6 +558,6 @@ Each of these is to be done before the first text that it is about is handed off
 
 **With Annex B.** `Ecma.Gen.<Edition>.AnnexB` has `productions`, `earlyErrors` and `program` once more, for the standard with Annex B in it: its productions, rules, early errors and algorithms take the place of those for the same alternative or of the same name, and its objects and properties are added. Only what differs is defined in that namespace. An alternative that the annex adds comes after the others of its production, so their ids stay. Text that “only applies when parsing non-strict code” is an early error for those alternatives, and `asBlocks` says which of them are “processed as if” a function declaration were alone in a block (B.3.3). A profile chooses one of the two programs (spec 012 FR9).
 
-**With later texts.** The program with Annex B also has the texts that came after the edition. What is new in one is in modules of its own, `AnnexB/<Text>/<Clause>.lean`; what takes the place of something in the edition is where that is, so that the properties of an object keep their order.
+**With later texts.** `Ecma.Gen.<Edition>.AnnexB.Later` has the same tables a third time, for the edition with Annex B and the texts that came after it. Only what differs from the program with Annex B is defined there. What is new in a text is in modules of its own, `AnnexB/Later/<Text>/<Clause>.lean`; what takes the place of something in the edition is where that is, so that the properties of an object keep their order. Every profile but `strict-spec` runs this program (`Run.Later`).
 
 The id of an algorithm is its name; a method has its owner in front (`Declarative Environment Record.HasBinding`, `ordinary object.[[Get]]`), a rule its operation and alternative (`BoundNames@LexicalDeclaration.1`), and a built-in function is between percent signs (`%Promise.prototype.then%`). A step has its place, packed: step 3.a.ii is `0x030102`; a step on the line of an `if` has 0 as its last digit.
