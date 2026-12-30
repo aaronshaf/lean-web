@@ -79,6 +79,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "generated",
+ "processors",
  "rfc-text",
  "units",
  "versions",
@@ -275,6 +276,7 @@ dependencies = [
  "anyhow",
  "generated",
  "pdf-text",
+ "processors",
  "rfc-text",
  "units",
  "versions",
@@ -671,6 +673,7 @@ name = "units"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "processors",
  "serde",
  "serde_json",
 ]

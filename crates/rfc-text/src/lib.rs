@@ -38,8 +38,8 @@ pub fn coverage(inputs: &[(String, PathBuf)], tree: &Tree) -> Result<Vec<Counted
     let errata = errata::read(directory)?;
     let names: Vec<&str> = inputs.iter().map(|(name, _)| name.as_str()).collect();
     let numbers = errata::numbers(directory, &names)?;
-    let mut found = Vec::new();
-    for (name, directory) in inputs.iter().filter(|(name, _)| name != errata::INPUT) {
+    let texts: Vec<&(String, PathBuf)> = inputs.iter().filter(|(name, _)| name != errata::INPUT).collect();
+    let of_each = processors::in_parallel(&texts, |(name, directory)| -> Result<Counted> {
         let (text, cited) = text(name, directory)?;
         let text = errata::with_numbers(text, numbers.get(name.as_str()).map_or(&[], Vec::as_slice))?;
         let rfc = Rfc::read(&text);
@@ -47,9 +47,9 @@ pub fn coverage(inputs: &[(String, PathBuf)], tree: &Tree) -> Result<Vec<Counted
         ensure!(missing.is_empty(), "{name}: the table of contents has what the text has not: {missing:?}");
         ensure!(rfc.sections.iter().any(|section| section.number.is_some()), "{name} has no sections");
         let units = units::units(&Text { name, cited: &cited, text: &text }, &errata, tree);
-        found.push(Counted { text: name.clone(), cited, file: file(name), units });
-    }
-    Ok(found)
+        Ok(Counted { text: name.clone(), cited, file: file(name), units })
+    });
+    of_each.into_iter().collect()
 }
 
 fn is_rfc(name: &str) -> bool {

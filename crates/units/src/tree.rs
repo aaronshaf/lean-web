@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, ensure};
+use processors::in_parallel;
 
 use crate::citations::{Citation, Cited, citations, text_of_a_file};
 use crate::lean;
@@ -127,17 +128,58 @@ impl Tree {
         self.generated.difference(&self.modules).map(String::as_str).collect()
     }
 
-    /// Read the modules below a directory, those that are generated among them.
+    /// Read the modules below a directory, those that are generated among them, each by itself and many at once: what they say is put together in their order.
     fn read_modules(&mut self, root: &Path, folder: &Path) -> Result<()> {
-        for path in entries(folder)? {
-            if path.is_dir() {
-                self.read_modules(root, &path)?;
-            } else if path.extension().is_some_and(|extension| extension == "lean") {
-                let name = path.strip_prefix(root).unwrap_or(&path).display().to_string();
-                self.add(&name, &text(&path)?);
-            }
+        let mut paths = Vec::new();
+        modules_below(folder, &mut paths)?;
+        let read = in_parallel(&paths, |path| -> Result<Tree> {
+            let mut own = Tree::default();
+            own.add(&path.strip_prefix(root).unwrap_or(path).display().to_string(), &text(path)?);
+            Ok(own)
+        });
+        for own in read {
+            self.join(own?);
         }
         Ok(())
+    }
+
+    /// Put what another module says behind what these say.
+    fn join(&mut self, other: Tree) {
+        fn told<K: Ord>(all: &mut BTreeMap<K, Told>, other: BTreeMap<K, Told>) {
+            for (name, own) in other {
+                let by = &mut all.entry(name).or_default().by;
+                own.by.into_iter().for_each(|(role, places)| by.entry(role).or_default().extend(places));
+            }
+        }
+        // All that `add` says something in; the rest is of files that are no modules.
+        let Tree {
+            places,
+            errata,
+            wholes,
+            rules,
+            silent,
+            stray,
+            files_of_rules: _,
+            marked: _,
+            open: _,
+            quotations,
+            placed,
+            left_out: _,
+            modules,
+            generated,
+        } = other;
+        told(&mut self.places, places);
+        told(&mut self.errata, errata);
+        told(&mut self.wholes, wholes);
+        told(&mut self.rules, rules);
+        self.silent.extend(silent);
+        self.stray.extend(stray);
+        for (text, own) in quotations {
+            self.quotations.entry(text).or_default().extend(own);
+        }
+        self.placed.extend(placed);
+        self.modules.extend(modules);
+        self.generated.extend(generated);
     }
 
     /// Add what the comments of one module say. `path` is from the root of the repository.
@@ -342,6 +384,18 @@ fn is_test(path: &str) -> bool {
 
 fn text(path: &Path) -> Result<String> {
     std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
+}
+
+/// The modules below a directory, in the order of their names.
+fn modules_below(folder: &Path, found: &mut Vec<PathBuf>) -> Result<()> {
+    for path in entries(folder)? {
+        if path.is_dir() {
+            modules_below(&path, found)?;
+        } else if path.extension().is_some_and(|extension| extension == "lean") {
+            found.push(path);
+        }
+    }
+    Ok(())
 }
 
 /// What is in a directory, by name.

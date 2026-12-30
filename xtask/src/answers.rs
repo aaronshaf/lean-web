@@ -17,6 +17,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::SystemTime;
 
 use anyhow::{Context as _, Result, ensure};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 use sha2::{Digest as _, Sha256};
 
 use crate::repo;
@@ -83,6 +85,43 @@ pub fn in_the_checkout(command: &Command, sees: &[String], inputs: &[(String, Pa
         sees.join(", "),
     );
     Ok(here)
+}
+
+/// What somebody answers, or what was kept of that under the same number. With `is_held` it is asked each time, and what was kept is held to it: so does a machine that lands.
+pub fn kept<T: Serialize + DeserializeOwned>(
+    place: &Path,
+    number: Option<&str>,
+    is_held: bool,
+    ask: impl Fn() -> Result<T>,
+) -> Result<T> {
+    let Some(number) = number else { return ask() };
+    let before = fs::read_to_string(place.join(number)).ok();
+    if let Some(before) = &before
+        && !is_held
+    {
+        fs::File::options().write(true).open(place.join(number))?.set_modified(SystemTime::now())?;
+        return serde_json::from_str(before)
+            .with_context(|| format!("reading {}", place.join(number).display()));
+    }
+    let answer = ask()?;
+    let text = serde_json::to_string(&answer)?;
+    ensure!(
+        before.is_none_or(|before| before == text),
+        "{} has another answer than what was kept under the same number: something decides it that is not in that number",
+        place.display()
+    );
+    keep(place, number, &text)?;
+    Ok(answer)
+}
+
+/// A number for these parts, each with its name.
+pub fn number_of_parts(parts: &[(String, String)]) -> String {
+    let mut hash = Sha256::new();
+    for part in parts.iter().flat_map(|(name, text)| [name, text]) {
+        hash.update((part.len() as u64).to_le_bytes());
+        hash.update(part);
+    }
+    hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// The same command in another directory.
@@ -278,6 +317,40 @@ impl Drop for View {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 004 FR25, spec 002 FR10: what somebody has answered is taken again under the same number, and asked for under another one or none; the newest few stay.
+    #[test]
+    fn an_answer_is_kept_by_its_number() {
+        let place = std::env::temp_dir().join(format!("lean-web-kept-{}", std::process::id()));
+        let asked = std::cell::Cell::new(0);
+        let ask = |number: Option<&str>| -> u32 {
+            kept(&place, number, false, || {
+                asked.set(asked.get() + 1);
+                Ok(asked.get())
+            })
+            .unwrap()
+        };
+        assert_eq!([Some("a"), Some("a"), Some("b"), Some("a"), None, None].map(ask), [1, 1, 2, 1, 3, 4]);
+        for number in ["c", "d", "e", "f"] {
+            ask(Some(number));
+        }
+        assert!(fs::read_dir(&place).unwrap().count() == MOST && !place.join("a").exists());
+        assert_eq!(ask(Some("a")), 9);
+        // Where what was kept is held to what is asked now, another answer under the same number is an error.
+        assert_eq!(kept(&place, Some("a"), true, || Ok(9)).unwrap(), 9);
+        let why = kept(&place, Some("a"), true, || Ok(10)).unwrap_err().to_string();
+        assert!(why.contains("something decides it that is not in that number"), "{why}");
+        // What cannot be read is no answer.
+        fs::write(place.join("a"), "nothing").unwrap();
+        assert!(kept(&place, Some("a"), false, || Ok(1)).is_err());
+        fs::remove_dir_all(&place).unwrap();
+        let of = |parts: &[(&str, &str)]| {
+            let parts: Vec<(String, String)> =
+                parts.iter().map(|(name, text)| (name.to_string(), text.to_string())).collect();
+            number_of_parts(&parts)
+        };
+        assert!(of(&[("a", "b")]) == of(&[("a", "b")]) && of(&[("a", "bc")]) != of(&[("ab", "c")]));
+    }
 
     /// A checkout with a reader that prints what is in some files, and counts how often it runs.
     struct Checkout(PathBuf);

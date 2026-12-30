@@ -2,6 +2,7 @@
 //! FR8). Each generator is a crate of its own with one program; this runs them all, and keeps the
 //! `Gen/` directories to what they write.
 
+use std::borrow::Borrow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::Command;
 
@@ -11,9 +12,11 @@ use crate::cli::{Args, Verdict};
 use crate::modules::{self, Module};
 use crate::programs::Programs;
 use crate::reach::Differences;
+use crate::remembered::{Own, Remembered};
 use crate::repo::{self, Repo};
 use crate::tree::Tree;
 use crate::{deps, gates, layout, lean, own_suites, readmes};
+use processors::in_parallel;
 use versions::{DEFAULT_SET, Versions};
 
 /// A crate whose program writes generated Lean. `<package> gen` writes it, and `<package> gen --check`
@@ -30,6 +33,13 @@ struct Generator {
     reads: Vec<String>,
     /// What `<package> gen --check` reads besides its data and its inputs: patterns of paths.
     checks: Vec<String>,
+}
+
+impl Generator {
+    /// What has to be known of it to say whether it has written already.
+    fn own(&self) -> Own<'_> {
+        Own { package: &self.package, writes: &self.writes, reads: &self.reads }
+    }
 }
 
 /// The main project's.
@@ -530,10 +540,14 @@ fn write_these(repo: &Repo, generators: &[Generator], is_all: bool) -> Result<Ve
 }
 
 /// What each of these generators finds and says, all running at the same time.
-fn at_once(programs: &Programs, generators: &[Generator], args: &[&str]) -> Vec<Result<(Verdict, String)>> {
+fn at_once<'a>(
+    programs: &Programs,
+    generators: impl IntoIterator<Item = &'a (impl Borrow<Generator> + Sync + 'a)>,
+    args: &[&str],
+) -> Vec<Result<(Verdict, String)>> {
     std::thread::scope(|scope| {
-        let start = |generator| scope.spawn(move || said(programs, generator, args));
-        let running: Vec<_> = generators.iter().map(start).collect();
+        let start = |generator: &'a _| scope.spawn(move || said(programs, Borrow::borrow(generator), args));
+        let running: Vec<_> = generators.into_iter().map(start).collect();
         running.into_iter().map(|one| one.join().expect("no generator panics here")).collect()
     })
 }
@@ -590,11 +604,25 @@ pub fn write_silently(repo: &Repo) -> Result<()> {
 /// The same with these programs, in the tree that they are for.
 pub fn write_by(repo: &Repo, programs: &Programs) -> Result<()> {
     let (generators, _) = there(repo)?;
-    for said in at_once(programs, &generators, &["gen"]) {
+    let tree = Tree::load(repo)?;
+    let mut remembered = Remembered::at(repo);
+    let own = |generator: &Generator| -> Result<bool> {
+        Ok(!remembered.has(repo, &tree, programs, generator.own())?)
+    };
+    let has_to_write = in_parallel(&generators, own).into_iter().collect::<Result<Vec<bool>>>()?;
+    let (writing, _): (Vec<_>, Vec<_>) =
+        generators.iter().zip(has_to_write).partition(|(_, has_to_write)| *has_to_write);
+    let writing: Vec<&Generator> = writing.into_iter().map(|(generator, _)| generator).collect();
+    for said in at_once(programs, &writing, &["gen"]) {
         let (verdict, text) = said?;
         ensure!(verdict == Verdict::Pass, "a generator does not write:\n{text}");
     }
-    remove_left_over(repo, &generators)
+    remove_left_over(repo, &generators)?;
+    if !writing.is_empty() {
+        writing.iter().try_for_each(|generator| remembered.put(repo, &tree, programs, generator.own()))?;
+        remembered.keep(repo)?;
+    }
+    Ok(())
 }
 
 fn remove_left_over(repo: &Repo, generators: &[Generator]) -> Result<()> {

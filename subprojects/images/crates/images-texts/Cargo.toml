@@ -20,6 +20,7 @@ words = { gif89a = ["units", "<text>", "<units>"], sdk-api = ["units", "<text>",
 [dependencies]
 anyhow.workspace = true
 generated.workspace = true
+processors.workspace = true
 pdf-text = { path = "../../../../crates/pdf-text" }
 rfc-text.workspace = true
 units.workspace = true

@@ -259,7 +259,9 @@ fn coverage(inputs: Inputs) -> Result<bool> {
     let versions = Versions::load(Path::new("."))?;
     let texts = Texts::new(versions.set(DEFAULT_SET)?, inputs)?;
     let (errata, tree) = (errata::read(list)?, Tree::read(Path::new("."))?);
-    for (name, read) in TEXTS.iter().filter(|(own, _)| texts.given.iter().any(|(name, _)| name == own)) {
+    let own: Vec<&(&str, Reader)> =
+        TEXTS.iter().filter(|(own, _)| texts.given.iter().any(|(name, _)| name == own)).collect();
+    let of_each = processors::in_parallel(&own, |(name, read)| -> Result<Vec<String>> {
         let mut rfc = texts.read(name, *read)?.rfc;
         texts.share(name, &mut rfc)?;
         let text = texts.text(name)?;
@@ -270,10 +272,11 @@ fn coverage(inputs: Inputs) -> Result<bool> {
             &tree,
             |why| if why == reasons::OF_NET { Left::Elsewhere } else { Left::Nothing },
         )?;
-        println!("{}", units::read_line(name, &BTreeMap::from([(file_of(name), units.len())])));
-        for unit in units {
-            println!("{}", unit.line()?);
-        }
+        let read = units::read_line(name, &BTreeMap::from([(file_of(name), units.len())]));
+        [Ok(read)].into_iter().chain(units.iter().map(units::Unit::line)).collect()
+    });
+    for lines in of_each {
+        lines?.iter().for_each(|line| println!("{line}"));
     }
     Ok(true)
 }

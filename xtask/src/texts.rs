@@ -277,7 +277,7 @@ struct Titles {
 }
 
 impl Titles {
-    fn new(listed: Vec<Listed>, pins: &[(&str, &Input, &Version)]) -> Titles {
+    fn new(listed: Vec<Listed>, pins: &[Pin<'_>]) -> Titles {
         // ISO's go by their numbers.
         let is_looked_for =
             |text: &Listed| text.obsoleted_by.is_empty() && !text.url.contains("//www.iso.org/");
@@ -298,7 +298,8 @@ impl Titles {
         let mut pinned: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         for text in &listed {
             let own = text_of(text);
-            if pins.iter().any(|(name, input, version)| is_pinned(&own, name, input, version)) {
+            let own = Sought::of(&own);
+            if pins.iter().any(|pin| own.is(pin)) {
                 pinned.entry(text.series.shortname.clone()).or_default().insert(text.shortname.clone());
             }
         }
@@ -603,36 +604,77 @@ fn is_a_version(part: &str, name: &str) -> bool {
     is_dated || name.starts_with("draft-") && part.strip_prefix(name).is_some_and(is_numbers)
 }
 
-/// Whether an input is this text: by its number, by where it is published, or by the file that it is written in.
-fn is_pinned(text: &Text, name: &str, input: &Input, version: &Version) -> bool {
-    let known = match &text.kind {
-        Kind::Number => {
-            let title = words(&input.title);
-            let of_title = (0..title.len()).find_map(|at| numbered(&title[at..]));
-            return of_title.is_some_and(|(_, of)| of.name == text.name)
-                || name == text.name.to_lowercase().replace([' ', '-'], "");
+/// The parts of an address behind its scheme, in small letters.
+fn parts_of_address(address: &str) -> Vec<String> {
+    address.split('/').skip(2).filter(|part| !part.is_empty()).map(str::to_lowercase).collect()
+}
+
+/// An input at one version, with what texts are compared with: a thousand of these are, with each of a thousand texts.
+struct Pin<'a> {
+    name: &'a str,
+    version: &'a Version,
+    /// The text with a number that its title names first.
+    numbered: Option<String>,
+    addresses: Vec<Vec<String>>,
+}
+
+impl<'a> Pin<'a> {
+    fn of(name: &'a str, input: &Input, version: &'a Version) -> Pin<'a> {
+        let title = words(&input.title);
+        let numbered = (0..title.len()).find_map(|at| numbered(&title[at..])).map(|(_, of)| of.name);
+        let addresses = version.addresses().map(|address| parts_of_address(address)).collect();
+        Pin { name, version, numbered, addresses }
+    }
+}
+
+/// A text that is looked for among the inputs.
+struct Sought<'a> {
+    text: &'a Text,
+    /// The name that an input has that is called by the text's number.
+    in_one_word: String,
+    address: Vec<String>,
+}
+
+impl<'a> Sought<'a> {
+    fn of(text: &'a Text) -> Sought<'a> {
+        Sought {
+            text,
+            in_one_word: text.name.to_lowercase().replace([' ', '-'], ""),
+            address: parts_of_address(&text.address),
         }
-        Kind::Listed(known) => known,
-    };
-    let parts = |address: &str| -> Vec<String> {
-        address.split('/').skip(2).filter(|part| !part.is_empty()).map(str::to_lowercase).collect()
-    };
-    let own = parts(&text.address);
-    let (host, last) = (own.first().map_or("", String::as_str), own.last().map_or("", String::as_str));
-    let names = [known.name.as_str(), last];
-    let is_file = version.addresses().any(|address| {
-        let of = parts(address);
-        of == own
-            || of.iter().any(|part| names.iter().any(|name| !name.is_empty() && is_a_version(part, name)))
-            || host.ends_with(".spec.whatwg.org") && of[0] == host
-    });
-    let is_source = known.source.as_ref().is_some_and(|(repository, files)| {
-        let is_in =
-            |part: &String| files.iter().any(|file| file == part || file.starts_with(&format!("{part}/")));
-        version.git.as_ref() == Some(repository)
-            && (version.paths.is_empty() || version.paths.iter().any(is_in))
-    });
-    is_file || is_source
+    }
+
+    /// Whether an input is this text: by its number, by where it is published, or by the file that it is written in.
+    fn is(&self, pin: &Pin<'_>) -> bool {
+        let known = match &self.text.kind {
+            Kind::Number => {
+                return pin.numbered.as_ref() == Some(&self.text.name) || pin.name == self.in_one_word;
+            }
+            Kind::Listed(known) => known,
+        };
+        let own = &self.address;
+        let (host, last) = (own.first().map_or("", String::as_str), own.last().map_or("", String::as_str));
+        let names = [known.name.as_str(), last];
+        let is_file = pin.addresses.iter().any(|of| {
+            of == own
+                || of.iter().any(|part| names.iter().any(|name| !name.is_empty() && is_a_version(part, name)))
+                || host.ends_with(".spec.whatwg.org") && of[0] == host
+        });
+        let version = pin.version;
+        let is_source = known.source.as_ref().is_some_and(|(repository, files)| {
+            let is_in = |part: &String| {
+                files.iter().any(|file| file == part || file.starts_with(&format!("{part}/")))
+            };
+            version.git.as_ref() == Some(repository)
+                && (version.paths.is_empty() || version.paths.iter().any(is_in))
+        });
+        is_file || is_source
+    }
+}
+
+/// The same for one of each.
+fn is_pinned(text: &Text, name: &str, input: &Input, version: &Version) -> bool {
+    Sought::of(text).is(&Pin::of(name, input, version))
 }
 
 /// The input that a text is, if it is pinned: by its address, whatever its name is there.
@@ -667,12 +709,12 @@ impl Census {
         let tree = Tree::load(repo)?;
         let versions = Versions::load(&repo.root)?;
         let set = versions.set(DEFAULT_SET)?;
-        let mut pins: Vec<(&str, &Input, &Version)> = Vec::new();
+        let mut pins: Vec<Pin<'_>> = Vec::new();
         for (name, input) in versions.inputs() {
-            pins.push((name, input, &input.versions[set.version(name)?]));
+            pins.push(Pin::of(name, input, &input.versions[set.version(name)?]));
         }
         let titles = Titles::new(list(&versions)?, &pins);
-        let inputs: BTreeSet<&str> = pins.iter().map(|(name, ..)| *name).collect();
+        let inputs: BTreeSet<&str> = pins.iter().map(|pin| pin.name).collect();
         let (specs, _) = specs::read(&tree);
         let of_map: BTreeSet<u16> = map::rows(&tree)?.into_iter().flat_map(|row| row.specs).collect();
         let of_specs: Vec<(u16, Named)> = of_map
@@ -683,8 +725,9 @@ impl Census {
         let texts = of_specs.iter().flat_map(|(_, named)| &named.texts).collect::<BTreeSet<_>>();
         let mut there: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         for text in texts {
-            let own = pins.iter().filter(|(name, input, version)| is_pinned(text, name, input, version));
-            let own: BTreeSet<String> = own.map(|(name, ..)| name.to_string()).collect();
+            let sought = Sought::of(text);
+            let own: BTreeSet<String> =
+                pins.iter().filter(|pin| sought.is(pin)).map(|pin| pin.name.to_string()).collect();
             if !own.is_empty() {
                 there.entry(text.name.clone()).or_default().extend(own);
             }

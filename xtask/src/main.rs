@@ -41,6 +41,7 @@ mod public_check;
 mod queue;
 mod reach;
 mod readmes;
+mod remembered;
 mod replay;
 mod repo;
 mod rust_tests;

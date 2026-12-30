@@ -468,8 +468,10 @@ fn ask(repo: &Repo, tree: &Tree, measures: &Measures) -> Result<Suites> {
     let own: Vec<OwnSuite> =
         own_suites::all(tree)?.into_iter().filter(|suite| is_asked(&suite.name)).collect();
     std::thread::scope(|scope| {
-        let mut all: Vec<_> =
-            own.iter().map(|suite| (suite.name.clone(), scope.spawn(|| suite.whole(repo, set)))).collect();
+        let mut all: Vec<_> = own
+            .iter()
+            .map(|suite| (suite.name.clone(), scope.spawn(|| suite.whole(repo, tree, set))))
+            .collect();
         if is_asked(TEST262) {
             all.push((TEST262.to_string(), scope.spawn(|| suites::whole(repo, set))));
         }

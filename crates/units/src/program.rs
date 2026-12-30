@@ -64,18 +64,27 @@ pub fn run(
         ["coverage"] => {
             let tree = Tree::read(root)?;
             let mut all = read(&inputs, &tree)?;
-            let texts: BTreeSet<String> = all.iter().map(|own| own.text.clone()).collect();
-            for text in &texts {
+            let texts: BTreeSet<&str> = all.iter().map(|own| own.text.as_str()).collect();
+            let texts: Vec<&str> = texts.into_iter().collect();
+            let of_each = processors::in_parallel(&texts, |text| -> Result<_> {
                 let version = version(&inputs, text)?;
                 let is_marked = tree.directory_of_marks(text, version).is_some();
                 // Also when nothing is wrong: `coverage` refuses a file of rules of which nobody says that it was held to its text.
                 let is_held = is_marked || tree.files_of_rules(text).is_some();
                 let mut wrong = if is_held { wrong(&tree, text, version, &all)? } else { vec![] };
-                wrong.extend(marked::apply(root, &tree, (text, version), &mut all)?);
-                if is_held {
-                    writeln!(out, "{}", wrong_line(text, &wrong))?;
+                let (parts, of_marks) = marked::parts_of(root, &tree, (text, version), &all)?;
+                wrong.extend(of_marks);
+                Ok((is_held.then(|| wrong_line(text, &wrong)), parts))
+            });
+            let mut parts = Vec::new();
+            for one in of_each {
+                let (line, own) = one?;
+                if let Some(line) = line {
+                    writeln!(out, "{line}")?;
                 }
+                parts.extend(own);
             }
+            marked::put(&mut all, parts);
             let mut files: BTreeMap<&str, BTreeMap<String, usize>> = BTreeMap::new();
             for own in &all {
                 files.entry(&own.text).or_default().insert(own.file.clone(), own.units.len());

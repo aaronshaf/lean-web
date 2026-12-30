@@ -21,7 +21,7 @@ use versions::{DEFAULT_SET, VersionSet, Versions};
 
 use crate::citations::{Citation, citations};
 use crate::cli::{Args, Verdict};
-use crate::layout::{self, Counts};
+use crate::layout::{self, Counts, Crate};
 use crate::map::{self, Row};
 use crate::measures::{self, Gate};
 use crate::programs::Programs;
@@ -648,9 +648,22 @@ impl Known {
     fn ask_of(&self, repo: &Repo, command: &str, name: &str, words: &[&str]) -> Result<String> {
         let all = readers_in(&self.tree)?;
         let (text, reader) = self.reader_of(&all, name)?;
+        self.has_the_commands(reader, name)?;
         let mut program = Programs::build(repo)?.command(&reader.package);
         program.args([command, name]).args(words);
         ask(program, self.versions.set(DEFAULT_SET)?, reader, &[text])
+    }
+
+    /// Whether a reader has the commands about one text, which it has from `units::run`. An older one has others, and what it says of these explains nothing.
+    fn has_the_commands(&self, reader: &Reader, name: &str) -> Result<()> {
+        let sources = self.tree.under(&reader.directory, ".rs");
+        let has_them = sources.into_iter().any(|(_, text)| text.contains("units::run"));
+        let others = match reader.package.as_str() {
+            "notation" => format!("`notation web units {name} [<unit> …]` shows its sentences"),
+            package => format!("`{package}` alone says which it has"),
+        };
+        ensure!(has_them, "{} reads {name}, and has other commands: {others}", reader.package);
+        Ok(())
     }
 
     /// Where a file that is made of a text goes, `spec-data/<text>/<version>/<file>`: where it is already, or in the part of the project that has the
@@ -1258,14 +1271,24 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
     let messages: Vec<String> =
         commits::since(repo, base)?.into_iter().map(|commit| commit.message).collect();
     let said = Said::read(&messages)?;
-    let programs = Programs::build(repo)?;
-    let (counted, mut findings) =
-        known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
+    // Each has a tree of its own, so that they are counted beside each other: here, and what the base has by itself. Only what this checkout makes of the base has to wait.
+    let (here, of_base) = std::thread::scope(|scope| {
+        let of_base = scope.spawn(|| {
+            at_base(repo, &commit, &|commit, tree, kept| by_itself(commit, tree, kept, &second_tree::cargo))
+        });
+        let here = (|| -> Result<_> {
+            let programs = Programs::build(repo)?;
+            let (counted, findings) =
+                known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
+            let now = Tally::of(repo, &known, &counted)?;
+            Ok((programs, counted, findings, now))
+        })();
+        (here, of_base.join().expect("no thread panicked"))
+    });
+    let (programs, counted, mut findings, now) = here?;
     findings.extend(known.unsaid(&counted).into_iter().map(|what| Finding::new(WHOSE, 0, what)));
-    let now = Tally::of(repo, &known, &counted)?;
     keep(repo, &now)?;
-    let at_base =
-        at_base(repo, &commit, &|commit, tree, kept| by_itself(commit, tree, kept, &second_tree::cargo))?;
+    let at_base = of_base?;
     let mut before = at_base.clone();
     let is_same = |name: &&String| {
         newer(name, &now.done).is_none()
@@ -2027,13 +2050,18 @@ fn no_text(known: &Known) -> Result<Vec<(String, usize)>> {
 #[derive(Clone, Debug)]
 struct Reader {
     package: String,
+    /// Where its crate is.
+    directory: String,
     counts: Counts,
 }
 
 /// The crates of a checkout that count units.
 fn readers_in(tree: &Tree) -> Result<Vec<Reader>> {
     let crates = layout::all_crates(tree)?.into_iter();
-    Ok(crates.filter_map(|own| Some(Reader { package: own.name, counts: own.metadata.coverage? })).collect())
+    let reader = |own: Crate| {
+        Some(Reader { package: own.name, directory: own.directory, counts: own.metadata.coverage? })
+    };
+    Ok(crates.filter_map(reader).collect())
 }
 
 /// The names of the files of a text.
@@ -3235,7 +3263,7 @@ fn expected(repo: &Repo, known: &Known, set: VersionSet<'_>, named: &[String]) -
         }
         let said = match suite.without(&known.tree, &known.versions, set.name, &lacking)? {
             Some(why) => Err(why),
-            None => Ok(suite.expected(repo, set)?),
+            None => Ok(suite.expected(repo, &known.tree, set)?),
         };
         all.push(Expected { name: suite.name, subsystem: row.subsystem.clone(), said });
     }
@@ -3979,6 +4007,7 @@ mod tests {
             Text { directory, ..text(name, "Shapes") }
         });
         let reader = |package: &str, input: &str| Reader {
+            directory: String::new(),
             package: package.to_string(),
             counts: Counts { inputs: vec![input.to_string()], ..Counts::default() },
         };
@@ -4802,6 +4831,23 @@ mod tests {
             "4 is gone",
         ];
         assert_eq!(known.what_rules_change("three", &place("three"), now), expected);
+        // Some readers have other commands, and what they say of these explains nothing.
+        let reader = |package: &str, directory: &str| Reader {
+            package: package.into(),
+            directory: directory.into(),
+            counts: Counts::default(),
+        };
+        let with = Known {
+            tree: Tree::of(&[
+                ("crates/a/src/texts.rs", "units::run(arguments, read)"),
+                ("crates/notation/src/main.rs", "fn main() {}"),
+            ]),
+            ..known
+        };
+        assert!(with.has_the_commands(&reader("a", "crates/a/"), "one").is_ok());
+        let why = with.has_the_commands(&reader("notation", "crates/notation/"), "fetch").unwrap_err();
+        assert!(why.to_string().contains("`notation web units fetch"), "{why}");
+        let known = with;
         // A text that nobody can fetch is asked of the person, not of `fetch` alone.
         let by_hand = pins("four")
             .replace("[four.versions.7]", "[four.versions.7]\nby-hand = \"https://example.com/shop\"")
@@ -4921,6 +4967,7 @@ mod tests {
     #[test]
     fn units_are_shown_by_a_program() {
         let reader = |package: &str, entries: &str| Reader {
+            directory: String::new(),
             package: package.to_string(),
             counts: toml::from_str(entries).unwrap(),
         };
@@ -4956,6 +5003,7 @@ mod tests {
     #[test]
     fn each_text_has_one_reader() {
         let reader = |package: &str, inputs: &[&str], every: &[&str]| Reader {
+            directory: String::new(),
             package: package.to_string(),
             counts: Counts {
                 inputs: inputs.iter().map(|name| name.to_string()).collect(),

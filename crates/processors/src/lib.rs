@@ -5,6 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
@@ -23,6 +24,27 @@ fn said(share: Option<&str>) -> Option<usize> {
 /// All the processors that there are.
 pub fn all() -> usize {
     std::thread::available_parallelism().map_or(1, usize::from)
+}
+
+/// What a function gives for each item, in their order, on as many processors as this program may keep busy. Each thread takes the next item: some take a hundred times as
+/// long as others.
+pub fn in_parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let next = AtomicUsize::new(0);
+    let work = || {
+        let mut out = Vec::new();
+        while let i = next.fetch_add(1, Ordering::Relaxed)
+            && let Some(item) = items.get(i)
+        {
+            out.push((i, f(item)));
+        }
+        out
+    };
+    let mut out: Vec<(usize, R)> = std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..share().min(items.len())).map(|_| scope.spawn(work)).collect();
+        threads.into_iter().flat_map(|thread| thread.join().expect("no thread panicked")).collect()
+    });
+    out.sort_by_key(|(i, _)| *i);
+    out.into_iter().map(|(_, one)| one).collect()
 }
 
 /// How long a process could run: the time by the clock, without what it has waited for a processor. One that sleeps, waits for something else or hangs

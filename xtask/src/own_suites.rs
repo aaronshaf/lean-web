@@ -7,16 +7,21 @@ use std::process::Command;
 
 use anyhow::{Context as _, Result, ensure};
 use conformance::{Occasion, Summary, Whole};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 use versions::{VersionSet, Versions};
 
 use crate::cli::Verdict;
 use crate::generate::Lacking;
 use crate::layout::Crate;
-use crate::reach::Differences;
+use crate::reach::{self, Differences};
 use crate::repo::{self, Repo};
 use crate::suites::Settings;
 use crate::tree::{Finding, Tree};
-use crate::{lake, layout, processes, suites};
+use crate::{answers, counts, fetch, lake, layout, processes, suites};
+
+/// Where the answers of suites are kept that were run for none of their cases.
+const KEPT: &str = "target/coverage/suites";
 
 /// A suite of a sub-project.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -250,21 +255,66 @@ impl OwnSuite {
     }
 
     /// How its cases end by what is expected of them: nothing is run.
-    pub fn expected(&self, repo: &Repo, set: VersionSet<'_>) -> Result<Summary> {
-        let mut command = self.command(repo, set)?;
-        command.arg("--expected");
-        self.summary(repo, command, set.name)
+    pub fn expected(&self, repo: &Repo, tree: &Tree, set: VersionSet<'_>) -> Result<Summary> {
+        self.kept(repo, tree, set, "expected", || {
+            let mut command = self.command(repo, set)?;
+            command.arg("--expected");
+            self.summary(repo, command, set.name)
+        })
     }
 
     /// Every case that it has, with what is expected of it: nothing is run.
-    pub fn whole(&self, repo: &Repo, set: VersionSet<'_>) -> Result<Whole> {
-        let file =
-            repo.path(format!("target/conformance/{}-{}.whole.json", self.name.replace('/', "-"), set.name));
-        std::fs::create_dir_all(repo.path("target/conformance")).context("creating target/conformance")?;
-        let mut command = self.command(repo, set)?;
-        repo::output(command.arg("--whole").arg(&file))?;
-        let text = std::fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
-        serde_json::from_str(&text).with_context(|| format!("reading {}", file.display()))
+    pub fn whole(&self, repo: &Repo, tree: &Tree, set: VersionSet<'_>) -> Result<Whole> {
+        self.kept(repo, tree, set, "whole", || {
+            let file = repo.path(format!(
+                "target/conformance/{}-{}.whole.json",
+                self.name.replace('/', "-"),
+                set.name
+            ));
+            std::fs::create_dir_all(repo.path("target/conformance"))
+                .context("creating target/conformance")?;
+            let mut command = self.command(repo, set)?;
+            repo::output(command.arg("--whole").arg(&file))?;
+            let text =
+                std::fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
+            serde_json::from_str(&text).with_context(|| format!("reading {}", file.display()))
+        })
+    }
+
+    /// What its crate has answered, or what it answered before when nothing that decides that is another one: every count of the texts asks all suites, and some read ten
+    /// thousand files each time.
+    fn kept<T: Serialize + DeserializeOwned>(
+        &self,
+        repo: &Repo,
+        tree: &Tree,
+        set: VersionSet<'_>,
+        what: &str,
+        ask: impl Fn() -> Result<T>,
+    ) -> Result<T> {
+        let number = self.number(repo, tree, set)?;
+        let place = repo.path(KEPT).join(self.name.replace('/', "-")).join(what);
+        answers::kept(&place, number.as_deref(), counts::is_own(), ask)
+    }
+
+    /// A number for all that decides how its cases are expected to end: its crate with what that is built from, its expectations, its own files and its inputs. None when an
+    /// input is there without its hash, for nobody knows then whether it is the same.
+    fn number(&self, repo: &Repo, tree: &Tree, set: VersionSet<'_>) -> Result<Option<String>> {
+        let mut parts = vec![("crate".to_string(), reach::number_of(tree, &self.package)?)];
+        parts.push(("suite".to_string(), format!("{} {} {:?}", self.name, set.name, self.entry)));
+        for folder in [self.expectations(), format!("{}tests/", self.folder)] {
+            parts.extend(tree.under(&folder, "").map(|(path, text)| (path.to_string(), text.to_string())));
+            for path in tree.binary.iter().filter(|path| path.starts_with(&folder)) {
+                let bytes = std::fs::read(repo.path(path)).with_context(|| format!("reading {path}"))?;
+                parts.push((path.clone(), fetch::sha256(&bytes)));
+            }
+        }
+        for input in &self.entry.inputs {
+            for directory in [set.directory(input)?, set.directory_of_profiles(input)?] {
+                let Some(stamp) = versions::stamp(&directory) else { return Ok(None) };
+                parts.push((directory.display().to_string(), stamp));
+            }
+        }
+        Ok(Some(answers::number_of_parts(&parts)))
     }
 
     /// The call of its crate, with what it reads.
@@ -326,6 +376,64 @@ pub mod tests {
             ("subprojects/crypto/crates/crypto-vectors/Cargo.toml", MANIFEST),
             ("subprojects/net/crates/dns/Cargo.toml", "[package]\nname = \"dns\"\n"),
         ])
+    }
+
+    /// spec 004 FR25, spec 002 FR10: what a suite answered is taken again only while its crate, its expectations, its own files and its inputs are the same.
+    #[test]
+    fn what_a_suite_answers_is_known_by_what_decides_it() {
+        let scratch = crate::repo::Scratch::new("own-suite");
+        let repo = &scratch.0;
+        let write = |path: &str, text: &[u8]| {
+            let path = repo.path(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        let lock = "[[package]]\nname = \"crypto-vectors\"\n[[package]]\nname = \"dns\"\n";
+        let files: [(&str, &[u8]); 8] = [
+            ("Cargo.lock", lock.as_bytes()),
+            ("Cargo.toml", b"[workspace]"),
+            ("external.toml", EXTERNAL.as_bytes()),
+            ("versions.toml", b"[latest]\ncavp = \"1\"\n"),
+            ("subprojects/crypto/crates/crypto-vectors/Cargo.toml", MANIFEST.as_bytes()),
+            ("subprojects/net/crates/dns/Cargo.toml", b"[package]\nname = \"dns\"\n"),
+            ("subprojects/crypto/tests/expectations/cavp/latest.txt", b"sha2"),
+            ("subprojects/crypto/tests/keys/one.bin", &[0xFF, 1]),
+        ];
+        files.iter().for_each(|(path, text)| write(path, text));
+        let stamp = |digit: &str| {
+            let hash = digit.repeat(64);
+            write("external.toml", EXTERNAL.replace(&"0".repeat(64), &hash).as_bytes());
+            write("external/cavp/1.sha256", format!("sha256:{hash}\n").as_bytes());
+        };
+        stamp("0");
+        std::fs::create_dir_all(repo.path("external/cavp/1")).unwrap();
+        let number = || {
+            let tree = Tree::load(repo).unwrap();
+            let suites = all(&tree).unwrap();
+            let versions = Versions::load(&repo.root).unwrap();
+            suites[0].number(repo, &tree, versions.set("latest").unwrap()).unwrap()
+        };
+        let own = number();
+        assert!(own.is_some() && number() == own);
+        // Another input at the same version.
+        stamp("1");
+        assert_ne!(number(), own);
+        stamp("0");
+        for (path, now, is_same) in [
+            ("subprojects/crypto/tests/expectations/cavp/latest.txt", &b"sha3"[..], false),
+            ("subprojects/crypto/tests/keys/one.bin", &[0xFF, 2], false),
+            ("subprojects/crypto/crates/crypto-vectors/src/main.rs", b"fn main() {}", false),
+            ("subprojects/net/crates/dns/src/main.rs", b"fn main() {}", true),
+        ] {
+            let before = std::fs::read(repo.path(path)).ok();
+            write(path, now);
+            assert_eq!(number() == own, is_same, "{path}");
+            match before {
+                Some(before) => write(path, &before),
+                None => std::fs::remove_file(repo.path(path)).unwrap(),
+            }
+        }
+        assert_eq!(number(), own);
     }
 
     /// spec 060 FR3: a suite is what a crate of a sub-project says it is, and nothing else has to know it.

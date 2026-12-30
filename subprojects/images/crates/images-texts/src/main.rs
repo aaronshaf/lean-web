@@ -35,9 +35,9 @@ use rfc_text::corrections;
 use rfc_text::documents::{self, Documents};
 use rfc_text::reading::Reading;
 use rfc_text::sections::Rfc;
-use units::Tree;
 use units::citations::Citation;
 use units::marks::Signed;
+use units::{Tree, Unit};
 use versions::{DEFAULT_SET, Versions};
 
 use crate::marks::{Known, Marks, Said, Tied};
@@ -193,7 +193,9 @@ fn run(arguments: &[String]) -> Result<bool> {
                 ensure!(TEXTS.iter().any(|text| text.name == name), "nobody reads `{name}` here");
             }
             let tree = Tree::read(Path::new("."))?;
-            for text in TEXTS.iter().filter(|text| inputs.iter().any(|(name, _)| name == text.name)) {
+            let texts: Vec<&Text> =
+                TEXTS.iter().filter(|text| inputs.iter().any(|(name, _)| name == text.name)).collect();
+            let of_each = processors::in_parallel(&texts, |text| -> Result<Vec<String>> {
                 let place = directory(text)?;
                 // A checkout from before somebody read the text has nothing of it.
                 let (page, reading) = if Path::new(LIBRARY).join(text.library).is_dir() {
@@ -209,10 +211,11 @@ fn run(arguments: &[String]) -> Result<bool> {
                     Form::Markdown => microsoft::markdown::counts(&place.0, &units)?,
                     _ => BTreeMap::from([(text.file.to_string(), units.len())]),
                 };
-                println!("{}", units::read_line(text.name, &files));
-                for unit in units {
-                    println!("{}", unit.line()?);
-                }
+                let read = units::read_line(text.name, &files);
+                [Ok(read)].into_iter().chain(units.iter().map(Unit::line)).collect()
+            });
+            for lines in of_each {
+                lines?.iter().for_each(|line| println!("{line}"));
             }
             Ok(true)
         }

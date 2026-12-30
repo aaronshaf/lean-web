@@ -457,6 +457,16 @@ pub fn by_comments_alone(tree: &Tree, own: &Counted) -> Vec<Said> {
 
 /// Make a unit of each part of a text; and say what is wrong with its file of marks, where it has one.
 pub fn apply(root: &Path, tree: &Tree, of: Of, all: &mut [Counted]) -> Result<Vec<String>> {
+    let (parts, wrong) = parts_of(root, tree, of, all)?;
+    put(all, parts);
+    Ok(wrong)
+}
+
+/// The units of the parts of texts, each with the place of what they are made of among all that is counted.
+pub type Parts = Vec<(usize, Vec<Said>)>;
+
+/// The parts of a text, and what is wrong with its file of marks. Of the other texts it asks nothing, so that several can be taken apart beside each other.
+pub fn parts_of(root: &Path, tree: &Tree, of: Of, all: &[Counted]) -> Result<(Parts, Vec<String>)> {
     let (marked, mut wrong) = there(root, tree, of)?;
     let says = Says::of(of.0, all, tree);
     let (numbers, of_marks) = marked.numbers(&says);
@@ -467,14 +477,15 @@ pub fn apply(root: &Path, tree: &Tree, of: Of, all: &mut [Counted]) -> Result<Ve
     let parts = |own: &Counted| -> Vec<Said> {
         own.units.iter().flat_map(|said| marked.parts(&says, &own.cited, said, &numbers)).collect()
     };
-    let parts: Vec<Option<Vec<Said>>> =
-        all.iter().map(|own| (own.text == of.0).then(|| parts(own))).collect();
-    for (own, parts) in all.iter_mut().zip(parts) {
-        if let Some(parts) = parts {
-            own.units = parts;
-        }
+    let own = all.iter().enumerate().filter(|(_, own)| own.text == of.0);
+    Ok((own.map(|(i, own)| (i, parts(own))).collect(), wrong))
+}
+
+/// Have what is counted be made of these parts.
+pub fn put(all: &mut [Counted], parts: Parts) {
+    for (i, units) in parts {
+        all[i].units = units;
     }
-    Ok(wrong)
 }
 
 /// The file of the marks of a text, with those of a file that somebody has written: each takes the place of the one that is there, and `-` takes

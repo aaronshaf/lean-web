@@ -34,7 +34,7 @@ use crate::modules::{self, Module};
 use crate::programs::Programs;
 use crate::repo::Repo;
 use crate::tree::{self, Finding, Tree};
-use crate::{deps, differential, fetch, generate, processes};
+use crate::{deps, differential, fetch, generate, processes, remembered};
 
 /// Where the exceptions are, each with its origin.
 const LIST: &str = "xtask/literals.toml";
@@ -300,7 +300,7 @@ fn of_generators(tree: &Tree) -> Result<(Vec<Said>, Vec<Finding>)> {
 /// Whether a file of `spec-data/` says what makes each unit of a text true, or who has read that: names of units, `6.2/14`, and of Lean, which
 /// no generator writes into a module.
 fn is_about_units(path: &str) -> bool {
-    matches!(path.rsplit('/').next(), Some("marks.txt" | "readings.txt"))
+    path.rsplit('/').next().is_some_and(remembered::is_about_units)
 }
 
 /// The file that another one names, by its path from there; nothing for one outside of the repository.
@@ -351,7 +351,7 @@ fn write_without_tests(
     let hash = |package: &str, writes: &[String], modules: &[Module]| {
         let own = modules.iter().filter(|module| is_of(writes, module));
         let own = own.map(|module| format!("{} {}\n", module.path, fetch::sha256(module.text.as_bytes())));
-        let says = allowed.of(&reads[package]).says;
+        let says = allowed.of(&reads[package], writes).says;
         // Another one can read something else and write the same.
         let program = std::fs::read(programs.path(package)).unwrap_or_default();
         let program = fetch::sha256(&program);
@@ -369,7 +369,7 @@ fn write_without_tests(
     let places = std::env::temp_dir().join(format!("lean-web-without-tests-{}", std::process::id()));
     let there = |package: &str| -> Result<(BTreeMap<String, String>, Vec<Module>)> {
         let place = Repo { root: places.join(package) };
-        allowed.of(&reads[package]).lay_out(&place)?;
+        allowed.of(&reads[package], &generators[package]).lay_out(&place)?;
         for directory in &generators[package] {
             let left = place.path(directory).join(LEFT_OVER);
             std::fs::create_dir_all(left.parent().context("a file is in a directory")?)?;
@@ -490,12 +490,17 @@ fn allowed(repo: &Repo) -> Result<(Allowed, Vec<Finding>)> {
 }
 
 impl Allowed {
-    /// What a generator may read that says that it reads these inputs.
-    fn of(&self, inputs: &BTreeSet<String>) -> Allowed {
+    /// What a generator may read that writes these directories and says that it reads these inputs: of `spec-data/` only that of its own part of the project. By this
+    /// alone a command knows that it has written already (`remembered`).
+    fn of(&self, inputs: &BTreeSet<String>, writes: &[String]) -> Allowed {
+        let folders: Vec<&str> = writes.iter().map(|writes| layout::part(writes).0).collect();
         let is_its_own =
             |path: &str| match path.strip_prefix("external/").and_then(|rest| rest.split('/').next()) {
                 Some(input) => inputs.contains(input),
-                None => true,
+                None => {
+                    let (folder, inside) = layout::part(path);
+                    inside != "spec-data" || folders.contains(&folder)
+                }
             };
         let says =
             self.says.lines().filter(|line| line.split(' ').next().is_some_and(|name| inputs.contains(name)));
@@ -505,17 +510,40 @@ impl Allowed {
         }
     }
 
-    /// Links to all of it in this place.
+    /// Links to all of it in this place, but to what somebody has written or read of a text (`remembered::is_about_units`).
     fn lay_out(&self, place: &Repo) -> Result<()> {
         std::fs::create_dir_all(place.path("lean"))
             .with_context(|| format!("creating {}", place.root.display()))?;
         for (from, to) in &self.files {
-            let to = place.path(to);
-            std::fs::create_dir_all(to.parent().context("a file is in a directory")?)?;
-            std::os::unix::fs::symlink(from, &to).with_context(|| format!("linking {}", to.display()))?;
+            let is_data = layout::part(to).1 == "spec-data";
+            link(from, &place.path(to), &|name| !is_data || !remembered::is_about_units(name))?;
         }
         Ok(())
     }
+}
+
+/// A link to a file, or to each file below a directory whose name passes. Where all do, one for the whole directory.
+fn link(from: &Path, to: &Path, passes: &dyn Fn(&str) -> bool) -> Result<()> {
+    std::fs::create_dir_all(to.parent().context("a file is in a directory")?)?;
+    if to.file_name().and_then(|name| name.to_str()) != Some("spec-data") {
+        return std::os::unix::fs::symlink(from, to).with_context(|| format!("linking {}", to.display()));
+    }
+    let mut open = vec![(from.to_path_buf(), to.to_path_buf())];
+    while let Some((from, to)) = open.pop() {
+        std::fs::create_dir_all(&to).with_context(|| format!("creating {}", to.display()))?;
+        for entry in std::fs::read_dir(&from).with_context(|| format!("reading {}", from.display()))? {
+            let entry = entry?;
+            let name = entry.file_name();
+            let (from, to) = (entry.path(), to.join(&name));
+            if from.is_dir() {
+                open.push((from, to));
+            } else if name.to_str().is_some_and(passes) {
+                std::os::unix::fs::symlink(&from, &to)
+                    .with_context(|| format!("linking {}", to.display()))?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The names of suites that modules say, but for those that may, each in its own modules; and what is listed and not needed. In

@@ -26,6 +26,7 @@ words = { "*" = ["rfc-text", "show", "<text>", "<units>", "<inputs>"] }
 [dependencies]
 anyhow.workspace = true
 generated.workspace = true
+processors.workspace = true
 rfc-text = { path = "../../../../crates/rfc-text" }
 units = { path = "../../../../crates/units" }
 versions.workspace = true
