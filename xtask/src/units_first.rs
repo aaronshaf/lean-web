@@ -128,6 +128,9 @@ enum Way {
     Unlocks(String, String),
     /// It says of units of a text that somebody else wrote that they are right, or what is not.
     SecondReading(String),
+    /// It counts a text in another way, `<text>: <change>: <why>`: `coverage --check` holds the change to the counts. Units that are cut in another way have other
+    /// names, and nobody can say of them what was written.
+    Recounted(String),
 }
 
 impl Way {
@@ -152,6 +155,11 @@ impl Way {
                     .push(format!("`Unlocks: {line}` is not `Unlocks: <text>: <what its units wait for>`")),
             }
         }
+        // `coverage --check` says what is wrong with such a line.
+        let recounted = commits::labelled(message, "Recounted:");
+        ways.extend(
+            recounted.iter().filter_map(|line| Some(Way::Recounted(line.split_once(": ")?.0.trim().into()))),
+        );
         for line in commits::labelled(message, "Second-reading:") {
             match line.split_whitespace().collect::<Vec<_>>()[..] {
                 [text] => ways.push(Way::SecondReading(text.into())),
@@ -187,7 +195,7 @@ struct Moved {
     waits_less: usize,
     /// Paragraphs that nobody had looked at, and that somebody has now.
     seen: usize,
-    /// How many units fewer wait for somebody to read their kind of text.
+    /// Texts whose units all waited for somebody to read their kind of text, and that are read now.
     has_reader: usize,
     /// How many are to be written now.
     left: usize,
@@ -215,26 +223,33 @@ impl Moved {
                 }
             }
         }
-        let without_reader = |units: &Units<'_>| {
-            let is_one = |state: &&&State| matches!(state, State::ToWrite(waits) if waits.iter().any(|what| what.starts_with(READER)));
-            units.values().filter(is_one).count()
+        let waits_for_reader = |state: &State| matches!(state, State::ToWrite(waits) if waits.iter().any(|what| what.starts_with(READER)));
+        let texts = |units: &Units<'_>, waits: bool| -> BTreeSet<String> {
+            let own = units.iter().filter(|(_, state)| waits_for_reader(state) == waits);
+            own.map(|((text, _), _)| text.to_string()).collect()
         };
-        moved.has_reader = without_reader(before).saturating_sub(without_reader(now));
+        let (unread, read) = (texts(before, true), texts(before, false));
+        let (still, now_read) = (texts(now, true), texts(now, false));
+        let is_new =
+            |text: &&String| !read.contains(*text) && !still.contains(*text) && now_read.contains(*text);
+        moved.has_reader = unread.iter().filter(is_new).count();
         moved.left = now.values().filter(|state| matches!(state, State::ToWrite(_))).count();
         moved
     }
 
-    fn is_none(&self) -> bool {
-        self.written + self.waits_less + self.seen + self.has_reader == 0
+    /// How many commits this carries. A unit that was written carries one, and so does each of the others; what a new reader brings, whose units have other names,
+    /// carries all that came with it.
+    fn carries(&self) -> usize {
+        if self.has_reader > 0 { usize::MAX } else { self.written + self.waits_less + self.seen }
     }
 
     fn show(&self) -> String {
-        let [written, left_out, waits_less, seen, has_reader, left] =
-            [self.written, self.left_out, self.waits_less, self.seen, self.has_reader, self.left]
-                .map(grouped);
+        let written = self.written - self.left_out;
+        let all = [written, self.left_out, self.waits_less, self.seen, self.has_reader, self.left];
+        let [written, left_out, waits_less, seen, has_reader, left] = all.map(grouped);
         format!(
-            "{written} units written, {left_out} of them left out; {waits_less} wait for less, {seen} paragraphs were looked at, \
-             {has_reader} fewer wait for a reader; {left} are left"
+            "{written} units written; {left_out} left out; {waits_less} wait for less; {seen} paragraphs looked at; {has_reader} texts have \
+             a reader now; {left} units are left"
         )
     }
 }
@@ -309,30 +324,40 @@ impl Judge<'_> {
         let (old, new) = (step.units(&before.units), step.units(&now.units));
         let moved = Moved::of(&by_name(&old), &by_name(&new));
         judged.says.push(format!("{name}: {step}: {}", moved.show()));
-        // The lines that count for a commit are its own, or those of the next one of its lane that has any, as for `Requirements:`.
-        let mut own: &[Way] = &[];
+        // A line is for its own commit: one repair would carry fifty commits of something else.
         let mut unlocked = BTreeSet::new();
         let mut late = Vec::new();
+        let mut without: Vec<&Commit> = Vec::new();
         for (commit, ways) in commits.iter().zip(&ways).rev() {
             for way in ways {
                 if let Some(what) =
-                    self.is_not_so(way, &old, moved.is_none().then_some(earlier), &mut unlocked)?
+                    self.is_not_so(way, &old, (moved.carries() == 0).then_some(earlier), &mut unlocked)?
                 {
                     late.push(found(commit, format!("{what} (spec 006 FR14)")));
                 }
             }
-            if !ways.is_empty() {
-                own = ways;
+            if ways.is_empty() {
+                without.push(commit);
             }
-            if moved.is_none() && own.is_empty() {
-                let left = grouped(old.iter().filter(|unit| matches!(unit.state, State::ToWrite(_))).count());
+        }
+        // One unit does not carry a hundred commits of something else.
+        if without.len() > moved.carries() {
+            let left = grouped(old.iter().filter(|unit| matches!(unit.state, State::ToWrite(_))).count());
+            let count = match moved.carries() {
+                0 => "writes no unit".to_string(),
+                carries => format!(
+                    "is one of {} that say nothing else, and together they write {} units",
+                    without.len(),
+                    grouped(carries)
+                ),
+            };
+            for commit in without {
                 late.push(found(
                     commit,
                     format!(
-                        "writes no unit: {name} writes {step}, of which {left} are to be written. `cargo xtask next {name}` shows them. Tests, \
-                         comparisons and speed come when none is left. What else can land has a line that says so: `Unlocks: <text>: <what its \
-                         units wait for>`, `Repair: <what was asked> gave <what came>; <text>, <section> says <what>`, or `Second-reading: <text>` \
-                         (spec 006 FR14)"
+                        "{count}: {name} writes {step}, of which {left} are to be written. `cargo xtask next {name}` shows them. Tests, comparisons \
+                         and speed come when none is left. What else can land has a line that says so: `Unlocks: <text>: <what its units wait for>`, \
+                         `Repair: <what was asked> gave <what came>; <text>, <section> says <what>`, or `Second-reading: <text>` (spec 006 FR14)"
                     ),
                 ));
             }
@@ -351,6 +376,15 @@ impl Judge<'_> {
     ) -> Result<Option<String>> {
         Ok(match way {
             Way::Repair => None,
+            Way::Recounted(text) => {
+                let is_there = step.iter().any(|unit| unit.text == *text);
+                (!is_there).then(|| {
+                    format!(
+                        "counts {text} in another way, which is not of the step that {} writes",
+                        self.name
+                    )
+                })
+            }
             Way::Unlocks(text, what) => {
                 let waits =
                     |unit: &&&Listed| matches!(&unit.state, State::ToWrite(waits) if waits.contains(what));
@@ -504,8 +538,14 @@ mod tests {
         let found = refused(&BEFORE, &["Run 3,400 streams"]);
         assert_eq!(found.len(), 1);
         assert!(found[0].starts_with("commit 0: writes no unit: media writes av1, of which 4 are to be written. `cargo xtask next media`"), "{found:?}");
-        // Each commit has to say what it is.
+        // Each commit has to say what it is, and one unit carries one commit.
         assert_eq!(refused(&BEFORE, &["Run more", "And more"]).len(), 2);
+        let found = refused(&with("av1:3 done"), &["Write", "Run more", "And more"]);
+        assert!(
+            found.len() == 3
+                && found[0].contains("is one of 3 that say nothing else, and together they write 1 units"),
+            "{found:?}"
+        );
         for writes in [
             "av1:3 done",
             "av1:3 read once",
@@ -514,7 +554,7 @@ mod tests {
             "av1:1 a table",
             "av1:4 a formula",
         ] {
-            assert_eq!(refused(&with(writes), &["Write", "Test it"]), [""; 0], "{writes}");
+            assert_eq!(refused(&with(writes), &["Write"]), [""; 0], "{writes}");
         }
         for writes_none in [
             "vp8:1 done",
@@ -525,13 +565,22 @@ mod tests {
         ] {
             assert_eq!(refused(&with(writes_none), &["Write"]).len(), 1, "{writes_none}");
         }
-        // A unit that its reader does not find any more is none that was written.
+        // A unit that its reader does not find any more is none that was written. Whoever counts a text of the step in another way says so, and that line is held
+        // to the counts by `coverage --check`.
         assert_eq!(refused(&BEFORE[1..], &["Read it in another way"]).len(), 1);
+        assert_eq!(
+            refused(&BEFORE[1..], &["Read it so\n\nRecounted: av1: units 5 -> 4 (1 gone): a table"]),
+            [""; 0]
+        );
+        assert_eq!(
+            refused(&BEFORE[1..], &["Read it so\n\nRecounted: vp8: units 5 -> 4 (1 gone): a table"]).len(),
+            1
+        );
         let (_, says) = judged(&listing(&BEFORE), &listing(&with("av1:3 left out")), &["Leave it out"], None);
         assert_eq!(
             says,
             [
-                "media: av1: 1 units written, 1 of them left out; 0 wait for less, 0 paragraphs were looked at, 0 fewer wait for a reader; 3 are left"
+                "media: av1: 0 units written; 1 left out; 0 wait for less; 0 paragraphs looked at; 0 texts have a reader now; 3 units are left"
             ]
         );
     }
@@ -544,7 +593,12 @@ mod tests {
             "av1:two.md a reader of texts in Markdown",
         ]);
         let now = listing(&["av1:1 a formula", "av1:2 a table", "av1:3 a table"]);
-        assert_eq!(judged(&before, &now, &["Read AV1"], None).0, [""; 0]);
+        assert_eq!(judged(&before, &now, &["Read AV1", "And cut its tables"], None).0, [""; 0]);
+        // One that has only become shorter is not read by anybody.
+        let shorter = listing(&["av1:one.md a reader of texts in Markdown"]);
+        assert_eq!(judged(&before, &shorter, &["Take a new version"], None).0.len(), 1);
+        // Nor is one that is gone.
+        assert_eq!(judged(&before, &listing(&["vp8:1 done"]), &["Take it out"], None).0.len(), 1);
     }
 
     /// spec 006 FR14: a lane whose text is written to its end measures it, and hands over what it likes; so does nobody who has another text open, and nothing is
@@ -590,9 +644,13 @@ mod tests {
         );
         assert_eq!(of("Unlocks: vp8: a table").len(), 1);
         assert_eq!(of("Unlocks: a formula").len(), 2);
-        // The lines of a later commit of the same lane are for those before it too.
-        assert_eq!(refused(&BEFORE, &["Begin a reader", "Read it\n\nUnlocks: av1: a formula"]), [""; 0]);
-        assert_eq!(refused(&BEFORE, &["Read it\n\nUnlocks: av1: a formula", "Run streams"]).len(), 1);
+        // A line is for its own commit, wherever that stands.
+        for (first, second) in [
+            ("Begin a reader", "Read it\n\nUnlocks: av1: a formula"),
+            ("Read it\n\nUnlocks: av1: a formula", "Run streams"),
+        ] {
+            assert_eq!(refused(&BEFORE, &[first, second]).len(), 1);
+        }
         assert!(
             refused(&BEFORE, &["A\n\nUnlocks: av1: a formula", "B\n\nUnlocks: av1: a formula"])[0]
                 .contains("one line is enough")
