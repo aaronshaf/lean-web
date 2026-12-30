@@ -96,7 +96,7 @@ This spec fixes the shape every other spec fills in: the layers, the rule that t
 | FR7 | `TODO theorem Engine.sound` | proof |
 | FR8 | `TODO front_end_input_roundtrip` (spec 040) | integration |
 | FR9 | `review: spec 005 trusted-base list matches the code` | review |
-| FR10 | `review: milestone order in spec 006` | review |
+| FR10 | `review: milestone order in spec 006`; `long_runs_have_measurements`, `long_runs_are_timeouts`; `TODO xtask full-check --release` (it runs the listed runs) | review, unit, integration |
 | FR11 | `TODO theorem shapes in spec 051 state properties of L0 runs` | proof |
 | FR12 | `xtask versions --check` (every listed version set builds and runs its suites, spec 003 FR13) | integration |
 | FR13 | `TODO xtask check-browser chromium` (spec 004 FR19); `TODO reference_results_are_in_their_sets` | differential, unit |

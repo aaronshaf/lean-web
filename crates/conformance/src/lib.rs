@@ -12,6 +12,7 @@ mod expectations;
 mod given;
 mod judge;
 mod log;
+pub mod long_runs;
 mod metadata;
 mod protocol;
 mod report;

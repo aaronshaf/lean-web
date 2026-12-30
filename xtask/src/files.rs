@@ -43,6 +43,7 @@ pub fn check_repo(repo: &Repo, tree: &Tree) -> Result<Vec<Finding>> {
     findings.extend(stock::check_version(tree, &versions)?);
     let sets = versions.sets().map(|set| (set.name, set.picks().map(|(_, version, _)| version).collect()));
     findings.extend(check_expectations(tree, &sets.collect()));
+    findings.extend(check_long_runs(tree));
     Ok(findings)
 }
 
@@ -103,6 +104,37 @@ fn check_expectations(tree: &Tree, sets: &BTreeMap<&str, BTreeSet<&str>>) -> Vec
                     findings.push(Finding::new(path, 0, message));
                 }
             }
+        }
+    }
+    findings
+}
+
+/// Runs with a limit of their own have what it asks for, and need it: the expectations with the cycle's budget list each as a timeout
+/// (spec 001 FR10). The release check is to run them.
+fn check_long_runs(tree: &Tree) -> Vec<Finding> {
+    const LIST: &str = "tests/long-runs.toml";
+    let Some(text) = tree.files.get(LIST) else { return Vec::new() };
+    let listed = match conformance::long_runs::read(text) {
+        Ok(listed) => listed,
+        Err(why) => return vec![Finding::new(LIST, 0, format!("cannot be read: {why:#}"))],
+    };
+    let mut findings = Vec::new();
+    for test in listed.keys() {
+        let (suite, path) = test.split_once('/').unwrap_or((test, ""));
+        let expected = tree.files.get(&format!("tests/expectations/{suite}/latest.txt"));
+        let expected = expected.and_then(|text| conformance::Expectations::read(text).ok());
+        let modes = [conformance::Mode::NonStrict, conformance::Mode::Strict, conformance::Mode::Module];
+        let is_timeout = expected.is_some_and(|expected| {
+            let of =
+                |mode| expected.of(&(path.to_string(), mode)).is_some_and(|cause| cause.word() == "timeout");
+            modes.into_iter().any(of)
+        });
+        if !is_timeout {
+            findings.push(Finding::new(
+                LIST,
+                0,
+                format!("`{test}` is no timeout in the expectations of `{suite}`"),
+            ));
         }
     }
     findings
@@ -304,6 +336,30 @@ mod tests {
             ("spec-data/a/1/Gen/x.txt", ""),
         ]);
         assert_eq!(found(check(&tree)), ["lean/Ecma/Gen/A.lean"]);
+    }
+
+    /// spec 001 FR10: a run has a limit of its own where it needs one: the expectations have it as a timeout.
+    #[test]
+    fn long_runs_are_timeouts() {
+        let list = |test: &str| {
+            format!(
+                "[\"{test}\"]\nsteps = 2_000_000_000\nseconds = 2_000\nmeasured = \"Dec 29 2026\"\n\
+                 limit_steps = 3_000_000_000\nlimit_seconds = 3_600\nwhy = \"a loop\"\n"
+            )
+        };
+        let expected =
+            "run a\nlong: known\n  a/long.js [strict]\ntimeout: out of steps\n  a/slow.js [strict]\n";
+        let found = |list: &str| {
+            let files = [("tests/long-runs.toml", list), ("tests/expectations/demo/latest.txt", expected)];
+            check_long_runs(&Tree::of(&files)).iter().map(Finding::to_string).collect::<Vec<_>>()
+        };
+        assert_eq!(found(&list("demo/a/slow.js")), Vec::<String>::new());
+        for other in ["demo/a/long.js", "demo/a/none.js", "other/a/slow.js", "demo"] {
+            let found = found(&list(other));
+            assert!(found.len() == 1 && found[0].contains("is no timeout"), "{other}: {found:?}");
+        }
+        assert!(found(&list("demo/a/slow.js").replace("3_600", "1"))[0].contains("cannot be read"));
+        assert!(check_long_runs(&Tree::of(&[])).is_empty());
     }
 
     /// spec 004 FR5, FR16: an expectations file that cannot be read is refused, and so is an explanation that
