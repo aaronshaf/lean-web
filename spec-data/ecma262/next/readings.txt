@@ -13,7 +13,9 @@ sec-asyncdisposablestack-constructor/requirement-3 f0092f94d7635a51 parser
 sec-asyncdisposablestack-objects/prose-1 11f65be0b845078d parser
 sec-asyncdisposablestack-objects/requirement-1 a6857f06237ce3e4 parser
 sec-atomics.pause/prose-1 e74512964de6664a parser
+sec-declarative-environment-records/requirement-1 486074f1ad4d38bc notation
 sec-disposable-interface/definition-1 2dbc5e615e719bd9 parser
+sec-disposable-interface/table-1/cell-1-3 eae7c22de4074032 notation
 sec-disposableresource-records/definition-1 05a74c6a11978a9d parser
 sec-disposableresource-records/prose-1 f0547c6672ee165c parser
 sec-disposableresource-records/table-1/cell-1-3 5cfd270d41917346 parser
@@ -55,3 +57,5 @@ sec-unary-operators/prose-1 3e9b6a688b8edf1a parser
 sec-well-known-intrinsic-objects/table-1/cell-20-3 f7e2e27be354a336 parser
 sec-well-known-intrinsic-objects/table-1/cell-5-3 ee48df1bd1f4a6c2 parser
 sec-well-known-intrinsic-objects/table-1/cell-61-3 a3d990831dea9144 parser
+sec-well-known-symbols/table-1/cell-1-3 1917ba1708a47a03 notation
+sec-well-known-symbols/table-1/cell-3-3 f8a6bd9e11fac2cc notation
