@@ -88,6 +88,8 @@ pub struct Values<'a> {
     left: u32,
     /// The widths among the arguments so far.
     widths: Vec<u32>,
+    /// The parameters that are widths of floating-point numbers, of which there are two.
+    of_floats: Vec<bool>,
     /// The numbers in the side condition of the case whose content is made.
     named: Vec<Z>,
     known: &'a Known,
@@ -98,7 +100,23 @@ pub struct Values<'a> {
 pub struct Known(RefCell<BTreeMap<String, (Typ, DefTyp)>>);
 
 /// Where a value is, if what it can be is counted there.
-type Place = Option<String>;
+pub(super) type Place = Option<String>;
+
+/// The digits of a floating-point number's significand and of its exponent, and the largest exponent.
+fn fields(width: u32) -> Option<(u32, u32, u32)> {
+    match width {
+        32 => Some((23, 8, 127)),
+        64 => Some((52, 11, 1023)),
+        _ => None,
+    }
+}
+
+/// How many bits the numbers of a type have, if the value is one of the types with such a name: `I32`, `F64`, `V128`.
+fn bits_of(e: &Exp) -> Option<u32> {
+    let text = spectec::print::exp(e);
+    let name = text.split('_').next()?;
+    name.strip_prefix(['I', 'F', 'V'])?.parse().ok()
+}
 
 fn part(place: &Place, name: &str) -> Place {
     place.as_ref().map(|p| format!("{p}.{name}"))
@@ -112,14 +130,14 @@ fn int(z: Z, t: &Typ) -> Exp {
     exp(NumE(Num::Int(z)), NO_REGION, t.clone())
 }
 
-fn ratio(a: i64, b: i64, t: &Typ) -> Exp {
-    let whole = |z: i64| int(Z::from(z), &ph(NumT(NumTyp::Int), NO_REGION));
-    let rat = |z: i64| exp(CvtE(whole(z), NumTyp::Int, NumTyp::Rat), NO_REGION, t.clone());
+fn ratio(a: Z, b: Z, t: &Typ) -> Exp {
+    let whole = |z: Z| int(z, &ph(NumT(NumTyp::Int), NO_REGION));
+    let rat = |z: Z| exp(CvtE(whole(z), NumTyp::Int, NumTyp::Rat), NO_REGION, t.clone());
     exp(BinE(BinOp::Div, OpTyp::Num(NumTyp::Rat), rat(a), rat(b)), NO_REGION, t.clone())
 }
 
 impl<'a> Values<'a> {
-    /// Arguments for the function `x`. The numbers that its clauses name are edges too.
+    /// Arguments for the function `x`. The numbers that its clauses name are edges too, and those in the patterns of what they call.
     pub fn new(env: &'a Env, types: &'a Types, known: &'a Known, x: &str) -> Values<'a> {
         let random = Random::new(x);
         let mut named = Vec::new();
@@ -130,8 +148,32 @@ impl<'a> Values<'a> {
                     numbers_of(e, &mut named);
                 }
             }
+            let mut called = Vec::new();
+            walk(&c.exp, &mut |e| {
+                if let CallE(f, _) = &e.it {
+                    called.push(f.it.clone())
+                }
+            });
+            let patterns =
+                called.iter().filter_map(|f| env.defs.get(f)).flat_map(|d| &d.clauses).flat_map(|c| &c.args);
+            for a in patterns {
+                if let ExpA(e) = &a.it
+                    && matches!(e.it, NumE(_))
+                {
+                    numbers_of(e, &mut named);
+                }
+            }
         }
+        let params = env.defs.get(x).map(|d| d.params.clone()).unwrap_or_default();
+        let result = env.defs.get(x).map(|d| d.typ.clone());
+        let of_floats = params.iter().map(|p| {
+            let ExpP(n, _) = &p.it else { return false };
+            let typs = params.iter().filter_map(|p| if let ExpP(_, t) = &p.it { Some(t) } else { None });
+            typs.chain(&result).any(|t| has_width(t, n))
+                || env.defs.get(x).is_some_and(|d| d.clauses.iter().any(|c| uses_fields(c, n)))
+        });
         Values {
+            of_floats: of_floats.collect(),
             env,
             types,
             random,
@@ -168,6 +210,17 @@ impl<'a> Values<'a> {
         self.plain = self.random.below(4) == 0;
     }
 
+    /// Any number below `n`.
+    pub fn below(&mut self, n: usize) -> usize {
+        self.random.below(n)
+    }
+
+    /// Which of `n` ways to choose what the source leaves open. Each is something that an example has to have.
+    pub fn choices_of(&mut self, n: usize) -> usize {
+        self.news = 1;
+        self.choose(&Some("what is left open".into()), (0..n).map(|i| format!("choices {}", i + 1))).0
+    }
+
     /// A value for the argument `i`, unless none was found.
     pub fn argument(&mut self, i: usize, t: &Typ) -> Option<Exp> {
         (self.left, self.news) = if self.plain {
@@ -175,13 +228,31 @@ impl<'a> Values<'a> {
         } else {
             ([0, 2, 5, 10, 30][self.random.below(5)], [1, 2, 3, 100][self.random.below(4)])
         };
-        let e = self.value(t, DEEPEST, &Some(format!("argument {}", i + 1)))?;
-        if is_width(t)
-            && let Some(n) = self.number(&e)
-        {
-            self.widths.push(n);
+        let place = Some(format!("argument {}", i + 1));
+        if self.of_floats.get(i) == Some(&true) {
+            // The others have no numbers but infinities.
+            let edges = [32, 64, 16].map(|n| (n.to_string(), Z::from(n))).into();
+            let n = self.edge_of(&place, edges, None::<fn(&mut Random) -> Z>);
+            self.widths.extend(n.to_u32());
+            return Some(nat(n, &self.typ(t)?.0));
         }
+        let e = self.value(t, DEEPEST, &place)?;
+        self.widths.extend(if is_width(t) { self.number(&e) } else { bits_of(&e) });
         Some(e)
+    }
+
+    /// Values for the variables of a pattern that is the argument `i`, if they are not in `s` yet.
+    pub fn variables(&mut self, i: usize, pattern: &Exp, s: &mut Subst) -> Option<()> {
+        for (x, t) in super::types::vars(pattern) {
+            if s.var.contains_key(&x) {
+                continue;
+            }
+            let t = s.typ(&t);
+            let is_whole = matches!(&pattern.it, VarE(y) if y.it == x);
+            let e = if is_whole { self.argument(i, &t)? } else { self.part(3, &t, DEEPEST, &None)? };
+            s.add_var(&id(&x, NO_REGION), e);
+        }
+        Some(())
     }
 
     /// Whether these arguments have something that no example has.
@@ -215,7 +286,7 @@ impl<'a> Values<'a> {
 
     /// One of the choices, and whether it is one that no example has. An argument gets only a few of those, so that the rest
     /// of it can stay small. What there is to choose from can depend on the arguments before.
-    fn choose(&mut self, place: &Place, names: impl IntoIterator<Item = String>) -> (usize, bool) {
+    pub(super) fn choose(&mut self, place: &Place, names: impl IntoIterator<Item = String>) -> (usize, bool) {
         let names: Vec<String> = names.into_iter().collect();
         let any = self.random.below(names.len());
         let Some(place) = place else { return (any, false) };
@@ -272,6 +343,61 @@ impl<'a> Values<'a> {
         }
     }
 
+    /// The widths of floating-point numbers among the arguments, if some are such numbers.
+    fn float_widths(&self) -> Vec<(u32, u32, u32)> {
+        if !self.of_floats.contains(&true) {
+            return vec![];
+        }
+        self.widths.iter().filter_map(|n| fields(*n)).collect()
+    }
+
+    /// A rational number: small ones with their halves, and the ends of what a floating-point number can be.
+    fn rational(&mut self, place: &Place, t: &Typ) -> Exp {
+        let one = Z::from(1);
+        let small = [
+            (0, 1),
+            (1, 1),
+            (-1, 1),
+            (1, 2),
+            (-1, 2),
+            (3, 2),
+            (-3, 2),
+            (5, 2),
+            (-5, 2),
+            (7, 2),
+            (7, 5),
+            (-7, 5),
+            (22, 7),
+            (-22, 7),
+            (100, 1),
+        ];
+        let mut all: Vec<(String, Z, Z)> =
+            small.iter().map(|(a, b)| (format!("{a}/{b}"), Z::from(*a), Z::from(*b))).collect();
+        for (m, _, top) in self.float_widths() {
+            let mut put = |name: &str, a: Z, b: Z| {
+                all.push((name.to_string(), a.clone(), b.clone()));
+                all.push((format!("-({name})"), a.neg(), b));
+            };
+            put("the smallest normal", one.clone(), power(top - 1));
+            put("3/4 of it", Z::from(3), power(top + 1));
+            put("half of it", one.clone(), power(top));
+            put("half of the smallest", one.clone(), power(top + m));
+            put("3/2 of the smallest", Z::from(3), power(top + m));
+            put("the first that is infinite", power(top + 1).sub(&power(top - m - 1)), one.clone());
+            put("below that", power(top + 1).sub(&power(top - m - 1)).sub(&one), one.clone());
+            put("the limit", power(top + 1), one.clone());
+        }
+        let (i, _) =
+            self.choose(place, all.iter().map(|(name, ..)| name.clone()).chain(["another".to_string()]));
+        match all.into_iter().nth(i) {
+            Some((_, a, b)) => ratio(a, b, t),
+            None => {
+                let (a, b) = (self.random.bits(20), self.random.below(100) as i64 + 1);
+                ratio(if self.random.below(2) == 0 { a } else { a.neg() }, Z::from(b), t)
+            }
+        }
+    }
+
     /// A natural number: a width, a count, or one around the powers of two that belong to the widths before it.
     fn natural(&mut self, t: &Typ, place: &Place) -> Z {
         let one = Z::from(1);
@@ -292,6 +418,12 @@ impl<'a> Values<'a> {
                         edges.push((format!("2^{name}"), power(bits)));
                     }
                 }
+                for (m, e, _) in self.float_widths() {
+                    for (bits, name) in [(m, "M"), (m + 1, "(M+1)"), (e, "E")] {
+                        edges.push((format!("2^{name}-1"), power(bits).sub(&one)));
+                        edges.push((format!("2^{name}"), power(bits)));
+                    }
+                }
                 self.edge(place, edges, |r| Z::from([3, 7, 8, 31, 33, 100, 255][r.below(7)]))
             }
         }
@@ -307,6 +439,11 @@ impl<'a> Values<'a> {
                 edges.push((format!("-2^{name}"), power(bits).neg()));
                 edges.push((format!("-2^{name}-1"), power(bits).neg().sub(&one)));
             }
+        }
+        for (_, _, top) in self.float_widths() {
+            let top = i64::from(top);
+            let ends = [("B", top), ("B+1", top + 1), ("1-B", 1 - top), ("-B", -top)];
+            edges.extend(ends.map(|(name, n)| (name.to_string(), Z::from(n))));
         }
         self.edge(place, edges, |r| Z::from([2, -2, 7, -8, 100, -126, 127, -1022, 1023][r.below(9)]))
     }
@@ -342,11 +479,7 @@ impl<'a> Values<'a> {
                 let z = self.integer(place);
                 Some(int(z, &t))
             }
-            NumT(_) => {
-                let all = [(0, 1), (1, 1), (-1, 1), (1, 2), (-1, 2), (22, 7), (-22, 7), (100, 1)];
-                let (i, _) = self.choose(place, all.iter().map(|(a, b)| format!("{a}/{b}")));
-                Some(ratio(all[i].0, all[i].1, &t))
-            }
+            NumT(_) => Some(self.rational(place, &t)),
             TextT => made(TextE(b"a".as_slice().into())),
             TupT(xts) => {
                 let mut s = Subst::default();
@@ -365,9 +498,19 @@ impl<'a> Values<'a> {
                 made(OptE(if some { Some(self.value(t1, depth, &None)?) } else { None }))
             }
             IterT(t1, _) => {
-                let lengths = LENGTHS[self.size(t1)];
-                let (i, is_new) = self.choose(place, lengths.iter().map(|n| format!("{n} elements")));
-                let n = if is_new { lengths[i] } else { lengths[i].min(self.left as usize) };
+                // How many elements, and whether it is as many as a number has bits or bytes.
+                let mut lengths: Vec<(usize, bool)> =
+                    LENGTHS[self.size(t1)].iter().map(|n| (*n, false)).collect();
+                for n in self.widths.iter().map(|n| *n as usize).filter(|n| (8..=128).contains(n)) {
+                    match &t1.it {
+                        VarT(x, _) if &*x.it == "bit" => lengths.extend([(n, true), (n - 1, true)]),
+                        VarT(x, _) if &*x.it == "byte" => lengths.push((n / 8, true)),
+                        _ => {}
+                    }
+                }
+                let (i, is_new) = self.choose(place, lengths.iter().map(|(n, _)| format!("{n} elements")));
+                let (n, is_width) = lengths[i];
+                let n = if is_new || is_width { n } else { n.min(self.left as usize) };
                 let left = self.left.saturating_sub(n as u32) / n.max(1) as u32;
                 let mut es = Vec::new();
                 for _ in 0..n {
@@ -376,6 +519,13 @@ impl<'a> Values<'a> {
                 made(ListE(es))
             }
             VarT(x, args) => {
+                if &*x.it == "fNmag"
+                    && let Some(ExpA(e)) = args.first().map(|a| &a.it)
+                    && let Some(width @ (32 | 64)) = self.number(e)
+                {
+                    let VariantT(tcs) = &dt.it else { return None };
+                    return Some(self.magnitude(width, tcs, &t, place)).filter(|e| self.is_one(e));
+                }
                 if let Some(content) = self.own(&x.it, args, &t, depth, is_index, place) {
                     let typ = ph(TupT(vec![(id("_", NO_REGION), content.note.clone())]), NO_REGION);
                     let VariantT(tcs) = &dt.it else { return None };
@@ -440,6 +590,97 @@ impl<'a> Values<'a> {
         }
     }
 
+    /// A magnitude of a floating-point number: the edges of its fields, small numbers and their halves, or any.
+    fn magnitude(&mut self, width: u32, cases: &[TypCase], t: &Typ, place: &Place) -> Exp {
+        // The digits of the significand, and the largest exponent.
+        let (m, _, top) = fields(width).unwrap_or((52, 11, 1023));
+        let top = i64::from(top);
+        let one = Z::from(1);
+        let all = || power(m).sub(&one);
+        // A number of the case `NORM`, with the parts of its significand that are half, a quarter and so on.
+        let norm = |parts: &[u32], exp: i64| {
+            let of = parts.iter().fold(Z::zero(), |sum, i| sum.add(&power(m - i)));
+            (0, vec![nat(of, &nat_t(NO_REGION)), int(Z::from(exp), &ph(NumT(NumTyp::Int), NO_REGION))])
+        };
+        let one_of = |case: usize, n: Z| (case, vec![nat(n, &nat_t(NO_REGION))]);
+        let mut names = vec![
+            "0",
+            "the smallest",
+            "the largest below normal",
+            "the smallest normal",
+            "1/2",
+            "3/4",
+            "1",
+            "3/2",
+            "2",
+            "5/2",
+            "3",
+            "the largest",
+            "2^M",
+            "infinite",
+            "NaN 1",
+            "canonical NaN",
+            "arithmetic NaN",
+            "the largest NaN",
+            "another",
+        ];
+        // Around the numbers where the integers of another width end.
+        let other = if self.widths.len() > 1 { self.widths.last().copied() } else { None };
+        let n = other.filter(|n| (3..=128).contains(n)).unwrap_or(0);
+        // An exponent past the largest one is of no number.
+        if n > 0 && i64::from(n) <= top {
+            names.extend([
+                "2^(N-1)-1",
+                "2^(N-1)-1/2",
+                "2^(N-1)",
+                "2^(N-1)+1/2",
+                "2^(N-1)+1",
+                "2^N-1",
+                "2^N-1/2",
+                "2^N",
+            ]);
+        }
+        // The number below 2^e, and its first digits that are 1, or as many as there are.
+        let below = |digits: u32, e: u32| norm(&(1..=digits.min(m)).collect::<Vec<_>>(), i64::from(e) - 1);
+        let (i, _) = self.choose(place, names.iter().map(|name| name.to_string()));
+        let (case, parts) = match names[i] {
+            "2^(N-1)-1" => below(n - 2, n - 1),
+            "2^(N-1)-1/2" => below(n - 1, n - 1),
+            "2^(N-1)" => norm(&[], i64::from(n) - 1),
+            "2^(N-1)+1/2" => norm(&[n.min(m)], i64::from(n) - 1),
+            "2^(N-1)+1" => norm(&[(n - 1).min(m)], i64::from(n) - 1),
+            "2^N-1" => below(n - 1, n),
+            "2^N-1/2" => below(n, n),
+            "2^N" => norm(&[], i64::from(n)),
+            "0" => one_of(1, Z::zero()),
+            "the smallest" => one_of(1, one),
+            "the largest below normal" => one_of(1, all()),
+            "the smallest normal" => norm(&[], 1 - top),
+            "1/2" => norm(&[], -1),
+            "3/4" => norm(&[1], -1),
+            "1" => norm(&[], 0),
+            "3/2" => norm(&[1], 0),
+            "2" => norm(&[], 1),
+            "5/2" => norm(&[2], 1),
+            "3" => norm(&[1], 1),
+            "the largest" => norm(&(1..=m).collect::<Vec<_>>(), top),
+            "2^M" => norm(&[], i64::from(m)),
+            "infinite" => (2, vec![]),
+            "NaN 1" => one_of(3, one),
+            "canonical NaN" => one_of(3, power(m - 1)),
+            "arithmetic NaN" => one_of(3, power(m - 1).add(&one)),
+            "the largest NaN" => one_of(3, all()),
+            _ => {
+                let exp = self.random.below(9) as i64 - 4;
+                let exp = exp * [1, 1, 8, top / 4][self.random.below(4)];
+                let m = self.random.bits(m);
+                (0, vec![nat(m, &nat_t(NO_REGION)), int(Z::from(exp), &ph(NumT(NumTyp::Int), NO_REGION))])
+            }
+        };
+        let content = exp(TupE(parts), NO_REGION, cases[case].con.typ.clone());
+        exp(CaseE(cases[case].op.clone(), content, true), NO_REGION, t.clone())
+    }
+
     /// Takes back the choices from `mark` on: a side condition is against them.
     fn refuse(&mut self, mark: usize) {
         for (place, i, is_new) in self.made.drain(mark..) {
@@ -450,6 +691,22 @@ impl<'a> Values<'a> {
                     self.news += 1;
                 }
             }
+        }
+    }
+
+    /// Whether the side conditions of every case in a value hold.
+    pub fn is_one(&self, e: &Exp) -> bool {
+        match &e.it {
+            CaseE(op, content, _) => {
+                let Ok((dt, true)) = self.env.reduce_typdef(&e.note) else { return false };
+                let VariantT(cases) = &dt.it else { return false };
+                let case = cases.iter().find(|c| c.op.same(op));
+                case.is_some_and(|c| self.is_allowed(&c.con, content)) && self.is_one(content)
+            }
+            TupE(es) | ListE(es) => es.iter().all(|e| self.is_one(e)),
+            OptE(Some(e)) | SubE(e, ..) => self.is_one(e),
+            StrE(fields, _) => fields.iter().all(|(_, e)| self.is_one(e)),
+            _ => true,
         }
     }
 
@@ -523,6 +780,40 @@ impl<'a> Values<'a> {
             _ => return None,
         })
     }
+}
+
+/// Whether the type is made of floating-point numbers of the width `n`.
+fn has_width(t: &Typ, n: &Id) -> bool {
+    match &t.it {
+        IterT(t1, _) => has_width(t1, n),
+        VarT(x, args) => {
+            let is_it = |a: &Arg| matches!(&a.it, ExpA(e) if matches!(&e.it, VarE(y) if y.it == n.it));
+            matches!(&*x.it, "fN" | "fNmag") && args.iter().any(is_it)
+        }
+        _ => false,
+    }
+}
+
+/// Whether the clause asks how many digits the floating-point numbers of the width `n` have, or for their exponents.
+fn uses_fields(c: &Clause, n: &Id) -> bool {
+    let mut found = false;
+    let mut look = |e: &Exp| {
+        walk(e, &mut |e| {
+            if let CallE(f, args) = &e.it
+                && matches!(&*f.it, "M" | "E" | "fbias")
+                && args.iter().any(|a| matches!(&a.it, ExpA(e) if matches!(&e.it, VarE(y) if y.it == n.it)))
+            {
+                found = true;
+            }
+        });
+    };
+    look(&c.exp);
+    for p in &c.prems {
+        if let IfPr(e) | LetPr(_, _, e) = &p.it {
+            look(e);
+        }
+    }
+    found
 }
 
 /// The numbers that premises name, and the ones before them.

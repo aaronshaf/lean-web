@@ -34,9 +34,9 @@ pub struct Generated {
     pub examples: Examples,
 }
 
-/// Writes the language. `measures` asks what the comparison with the source notices, which takes a while: other threads find it out,
-/// while this one looks for the examples.
-pub fn generate(source: &Source, measures: Option<Again>) -> Result<Generated> {
+/// Writes the language, with its examples. `again` reads the source once more, for other threads. `measures` asks what the comparison
+/// with the source notices, which takes a while.
+pub fn generate(source: &Source, again: Again, measures: bool) -> Result<Generated> {
     let mut lang = Lang::new(source)?;
     let mut out = written(source, &mut lang)?;
     let text: String = out.modules.iter().map(|(_, text)| text.as_str()).collect();
@@ -46,12 +46,21 @@ pub fn generate(source: &Source, measures: Option<Again>) -> Result<Generated> {
     let last = out.modules.last().map_or("", |(name, _)| name.trim_end_matches(".lean"));
     let last = format!("Wasm.Gen.{last}");
     std::thread::scope(|scope| {
-        let noticed = measures.map(|again| scope.spawn(|| complete::noticed_at_once(again, &text)));
-        out.examples = examples::examples(&lang, &last, source)?;
+        let noticed = measures.then(|| scope.spawn(|| complete::noticed_at_once(again, &text)));
+        out.examples = examples::examples(&lang, &last, source, Some(again))?;
         out.noticed = noticed.map(|found| found.join().map_err(|_| anyhow!("it panicked"))?).transpose()?;
         anyhow::Ok(())
     })?;
     out.errors.append(&mut out.examples.errors);
+    out.tried = clauses(source, &lang, &last, &mut out.modules);
+    out.modules.append(&mut out.examples.modules);
+    Ok(out)
+}
+
+/// The module that has the clauses of each function where one can lead to the next, with its theorem, and how many these are.
+fn clauses(source: &Source, lang: &Lang, last: &str, modules: &mut Vec<(String, String)>) -> usize {
+    let is_beside = |x: &str| x.starts_with(crate::numerics::DOCUMENT);
+    lang.tried.borrow_mut().retain(|x, _| !is_beside(x));
     let clauses = lang.tried.borrow();
     let undefined = clauses.iter().filter(|(_, c)| c.as_ref().is_some_and(|(_, undefined)| *undefined));
     let undefined: Vec<String> = undefined
@@ -59,23 +68,25 @@ pub fn generate(source: &Source, measures: Option<Again>) -> Result<Generated> {
             let users = source.defs.iter().flat_map(members).filter(|d| free_def(d).def.contains(x));
             let users = users
                 .flat_map(|d| bound_def(d).def.into_iter().chain(bound_def(d).rel).chain(bound_def(d).gram));
-            let users: BTreeSet<String> = users.filter(|y| y != x).map(|y| format!("\"{y}\"")).collect();
+            let users: BTreeSet<String> =
+                users.filter(|y| y != x && !is_beside(y)).map(|y| format!("\"{y}\"")).collect();
             format!("(\"{x}\", [{}])", users.into_iter().collect::<Vec<_>>().join(", "))
         })
         .collect();
     let clauses: Vec<&str> = clauses.values().flatten().map(|(text, _)| text.as_str()).collect();
-    out.tried = clauses.len();
     if !clauses.is_empty() {
-        out.modules
-            .push(("Clauses.lean".to_string(), clauses_module(&last, &clauses, &undefined.join(",\n   "))));
+        let text = clauses_module(last, &clauses, &undefined.join(",\n   "));
+        modules.push(("Clauses.lean".to_string(), text));
     }
-    out.modules.append(&mut out.examples.modules);
-    Ok(out)
+    clauses.len()
 }
 
 /// The language without its examples and without holding it to the source, which take longer.
 pub fn language(source: &Source) -> Result<Generated> {
-    written(source, &mut Lang::new(source)?)
+    let mut lang = Lang::new(source)?;
+    let mut out = written(source, &mut lang)?;
+    out.tried = clauses(source, &lang, "", &mut out.modules);
+    Ok(out)
 }
 
 /// Writes the definitions.
@@ -141,6 +152,7 @@ impl Lang {
             compares: RefCell::default(),
             coercions: RefCell::default(),
             inverses: RefCell::default(),
+            larger: RefCell::default(),
             appends: RefCell::default(),
             casts: RefCell::default(),
             extra: RefCell::default(),
@@ -186,6 +198,7 @@ struct Writer<'l> {
 fn write(source: &Source, lang: &mut Lang) -> Result<Generated> {
     lang.funs.borrow_mut().clear();
     lang.casts.borrow_mut().clear();
+    lang.larger.borrow_mut().clear();
     let mut w = Writer {
         lang,
         text: String::new(),
@@ -200,7 +213,7 @@ fn write(source: &Source, lang: &mut Lang) -> Result<Generated> {
         let of = |k: u8, xs: BTreeSet<Name>| xs.into_iter().map(move |x| (k, x)).collect::<Vec<_>>();
         [of(0, s.typ), of(1, s.rel), of(2, s.def), of(3, s.gram)].concat()
     };
-    let mut all = Vec::new();
+    let (mut all, mut larger) = (Vec::new(), BTreeSet::new());
     let defs = order::with_equations(&source.defs, gram::expansion)
         .map_err(|e| anyhow!(source.files.describe(&e)))?;
     for d in &defs {
@@ -219,7 +232,7 @@ fn write(source: &Source, lang: &mut Lang) -> Result<Generated> {
         // What is Lean's own or written by hand is there from the start.
         let there = match &d.it {
             TypD(x, ..) => own(&x.it).is_some(),
-            DecD(x, ..) => hand::defined(&x.it).is_some(),
+            DecD(x, ..) => hand::defined(&x.it).is_some() || hand::number(&x.it).is_some(),
             _ => false,
         };
         let used = sorts(order::used(d, gram::expansion))
@@ -232,22 +245,28 @@ fn write(source: &Source, lang: &mut Lang) -> Result<Generated> {
             ranks.insert(x, if there { 0 } else { rank });
         }
         w.text.clear();
+        let name = |d: &Def| match &d.it {
+            TypD(x, ..) | RelD(x, ..) | DecD(x, ..) | GramD(x, ..) => x.it.to_string(),
+            _ => "?".into(),
+        };
+        let what = || match &d.it {
+            RecD(ds) => ds.iter().map(name).collect::<Vec<_>>().join(", "),
+            _ => name(d),
+        };
         if let Err(e) = w.def(d) {
-            let name = |d: &Def| match &d.it {
-                TypD(x, ..) | RelD(x, ..) | DecD(x, ..) | GramD(x, ..) => x.it.to_string(),
-                _ => "?".into(),
-            };
-            let what = match &d.it {
-                RecD(ds) => ds.iter().map(name).collect::<Vec<_>>().join(", "),
-                _ => name(d),
-            };
-            w.errors.push(format!("{path} line {}: {what}: {e:#}", d.at.left.line));
+            w.errors.push(format!("{path} line {}: {}: {e:#}", d.at.left.line, what()));
         }
+        larger.extend(
+            std::mem::take(&mut *lang.larger.borrow_mut()).into_iter().map(|e| (Name::from(what()), e)),
+        );
         if !w.text.is_empty() {
             modules.entry(rank).or_default().push_str(&w.text);
         }
     }
-    let errors = std::mem::take(&mut w.errors);
+    let mut errors = std::mem::take(&mut w.errors);
+    if source.is_whole {
+        errors.extend(hand::larger(&larger));
+    }
     let name = |file: u16| {
         let path = &source.files.0[usize::from(file)];
         let stem = path.rsplit('/').next().unwrap_or(path).trim_end_matches(".spectec");
@@ -819,7 +838,8 @@ structure Choices where\n".to_string();
                 set(&d.id.it, Fun::Set);
                 return Ok(());
             }
-            let kind = hand::builtin(&d.id.it);
+            let by_hand = hand::number(&d.id.it);
+            let kind = by_hand.unwrap_or_else(|| hand::builtin(&d.id.it));
             set(&d.id.it, kind);
             let mut cx = Cx::new(self.lang);
             let head = fun::binders(&mut cx, d.params, &BTreeSet::new(), false)?;
@@ -833,6 +853,14 @@ structure Choices where\n".to_string();
             }
             let t = cx.typ(d.typ)?;
             let t = if kind == Fun::Partial { app("Option", &[t]) } else { t };
+            if by_hand.is_some() {
+                // It has the type that the source gives it.
+                let [p] = d.params else { bail!("a function on numbers of {} arguments", d.params.len()) };
+                let ExpP(_, from) = &p.it else { bail!("a function on what is no number") };
+                let from = Cx::new(self.lang).typ(from)?;
+                self.put(&format!("example : {from} → {t} := Spec.{}\n", names::def(&d.id.it)));
+                return Ok(());
+            }
             self.put(&format!("{text} : {t}\n"));
             return Ok(());
         }

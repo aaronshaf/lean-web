@@ -680,6 +680,8 @@ fn look(source: &Source, lang: &Lang, text: &str, each: Visit) -> Vec<String> {
             (DecD(x, _, _, clauses), _) if clauses.is_empty() && super::is_open(x, &d.it) => {
                 names::def(&x.it)
             }
+            // It has no clauses, and what uses it would not build without it.
+            (DecD(x, ..), Status::Replaced(_)) if hand::number(&x.it).is_some() => continue,
             (DecD(x, ..), Status::Replaced(_)) => format!("Spec.{}_clauses", lang.function_name(&x.it)),
             (DecD(x, ..), _) => format!("Spec.{}", lang.function_name(&x.it)),
             (RelD(x, ..) | GramD(x, ..), _) => format!("Spec.{}", names::def(&x.it)),

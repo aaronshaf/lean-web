@@ -1,14 +1,16 @@
+import Wasm.Integers
 import Wasm.Undefined
 
 /-!
 # What is too large for examples
 
 Some functions only show what they do on values that no example can have: a page of a memory has 65,536 bytes, and a table can have
-2^32 - 1 elements. And division needs `$truncz`, which the document defines in its prose. So these are said for all arguments, with
-the numbers written out (spec 016 FR1).
+2^32 - 1 elements. So these are said for all arguments, with the numbers written out (spec 016 FR1).
 -/
 
 namespace Wasm.Test
+
+open Integers
 
 /-- The most elements that a table can have, and the most pages of a memory, by the type of its addresses. -/
 def mostElements : AddrType → Nat
@@ -96,85 +98,7 @@ theorem growing_a_memory (addresses : AddrType) (least : U64) (most : Option U64
       simp [index, most]
   · simp [whole]
 
-/-! ## Division, and swizzling -/
-
-theorem signed_eq {N : Nat} (h : 1 ≤ N) (i : iN N) : Spec.signed_ N i.toNat = some i.toInt := by
-  have double : 2 ^ N = 2 * 2 ^ (N - 1) := by rw [← Nat.pow_succ', Nat.succ_eq_add_one, Nat.sub_add_cancel h]
-  have small := i.isLt
-  unfold Spec.signed_
-  rw [BitVec.toInt]
-  by_cases half : i.toNat < 2 ^ (N - 1)
-  · rw [ite_eq_left ⟨h, half⟩, ite_eq_left (by omega)]
-  · rw [ite_eq_right (fun both => half both.2), ite_eq_left ⟨h, by omega, small⟩, ite_eq_right (by omega)]
-
-theorem quotient_eq {a b p : Int} (hb : b ≠ 0) : (a : Rat) / (b : Rat) = (p : Rat) ↔ a = p * b := by
-  have hb' : (b : Rat) ≠ 0 := by simpa using hb
-  constructor
-  · intro h
-    have : (a : Rat) = ((p * b : Int) : Rat) := by
-      rw [Rat.intCast_mul, ← h, Rat.div_def, Rat.mul_assoc, Rat.inv_mul_cancel _ hb', Rat.mul_one]
-    exact Rat.intCast_inj.mp this
-  · rintro rfl
-    rw [Rat.intCast_mul, Rat.div_def, Rat.mul_assoc, Rat.mul_inv_cancel _ hb', Rat.mul_one]
-
-/-- spec 016 FR1: a division has no result, which is a trap, exactly for the divisor 0, and for the signed division of the least number by
--1, whose quotient is no number of that width. -/
-theorem division_has_no_result (N : Nat) (sx : Sx) (i_1 i_2 : iN N) :
-    Spec.idiv_ N sx i_1 i_2 = some none ↔ i_2.toNat = 0 ∨ (sx = .S ∧ i_1.toInt = -2 ^ (N - 1) ∧ i_2.toInt = -1) := by
-  by_cases zero : i_2.toNat = 0
-  · cases sx <;> simp [Spec.idiv_, zero]
-  have h : 1 ≤ N := by
-    rcases Nat.eq_zero_or_pos N with rfl | h
-    · exact absurd (by have := i_2.isLt; omega) zero
-    · exact h
-  cases sx with
-  | U =>
-    simp only [Spec.idiv_, zero, ite_false, ne_eq, not_false_eq_true, ite_true, false_or, reduceCtorEq, false_and, iff_false]
-    intro h
-    obtain ⟨n, _, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨c, _, h⟩ := Option.bind_eq_some_iff.mp h
-    simp at h
-  | S =>
-    have nonzero : i_2.toInt ≠ 0 := by
-      intro z
-      have : i_2 = 0 := BitVec.toInt_inj.mp (by simpa using z)
-      exact zero (by simp [this])
-    have low : -(2 ^ (N - 1) : Int) ≤ i_1.toInt := BitVec.le_toInt i_1
-    have high : i_1.toInt < (2 ^ (N - 1) : Int) := BitVec.toInt_lt
-    have pos : (0 : Int) < 2 ^ (N - 1) := Int.pow_pos (by decide)
-    have overflow : (∃ n ∈ Spec.signed_ N i_1.toNat, ∃ n_1 ∈ Spec.signed_ N i_2.toNat,
-        n_1 ≠ 0 ∧ (1 ≤ N ∧ (n : Rat) / (n_1 : Rat) = ((2 ^ (N - 1) : Nat) : Rat))) ↔ i_1.toInt = -2 ^ (N - 1) ∧ i_2.toInt = -1 := by
-      rw [signed_eq h, signed_eq h]
-      simp only [Option.mem_def, Option.some.injEq, exists_eq_left', h, true_and, nonzero, ne_eq, not_false_eq_true]
-      have cast : (((2 ^ (N - 1) : Nat)) : Rat) = (((2 ^ (N - 1) : Int)) : Rat) := by
-        rw [← Rat.intCast_natCast]; congr 1
-      rw [cast, quotient_eq nonzero]
-      generalize (2 ^ (N - 1) : Int) = p at *
-      constructor
-      · intro same
-        have minus : i_2.toInt = -1 := by
-          rcases Int.lt_or_gt_of_ne nonzero with neg | big
-          · rcases (by omega : i_2.toInt = -1 ∨ i_2.toInt ≤ -2) with one | two
-            · exact one
-            · have := Int.mul_le_mul_of_nonneg_left two (Int.le_of_lt pos); omega
-          · have := Int.mul_le_mul_of_nonneg_left (show 1 ≤ i_2.toInt by omega) (Int.le_of_lt pos); omega
-        rw [minus] at same
-        exact ⟨by omega, minus⟩
-      · rintro ⟨a, b⟩
-        rw [a, b]; omega
-    simp only [Spec.idiv_, zero, ite_false, false_or, true_and]
-    by_cases over : i_1.toInt = -2 ^ (N - 1) ∧ i_2.toInt = -1
-    · rw [ite_eq_left (overflow.mpr over)]; simp [over]
-    · rw [ite_eq_right (fun some_ => over (overflow.mp some_))]
-      simp only [over, iff_false]
-      intro h
-      obtain ⟨n, _, h⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨n_1, _, h⟩ := Option.bind_eq_some_iff.mp h
-      split at h
-      · obtain ⟨n_2, _, h⟩ := Option.bind_eq_some_iff.mp h
-        obtain ⟨c, _, h⟩ := Option.bind_eq_some_iff.mp h
-        simp at h
-      · simp at h
+/-! ## Swizzling -/
 
 /-- spec 016 FR1: a lane of the relaxed swizzle: the one that the index names; 0 where the index is negative; and else 0 or the lane of
 the index modulo their number, as the profile chooses. -/

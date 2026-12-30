@@ -27,8 +27,9 @@ mod values;
 pub use changes::Of;
 pub use complete::Noticed;
 pub use decl::{Generated, generate, language};
+pub use defining::defining_type;
 pub use examples::{Examples, show};
-pub use hand::{Status, not_found, status};
+pub use hand::{Status, not_found};
 
 use anyhow::Result;
 use spectec::il::{DecD, DefK, Id};

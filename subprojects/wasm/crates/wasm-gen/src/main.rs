@@ -2,8 +2,9 @@
 //! `wasm-gen`: the core language of WebAssembly, from its source in SpecTec (spec 016 FR1).
 //!
 //! ```text
-//! wasm-gen gen [--check] [--coverage]
+//! wasm-gen gen [--check] [--coverage] [--times]
 //! wasm-gen coverage --input wasm=<directory>
+//! wasm-gen source <file>
 //! ```
 //!
 //! `gen` reads the source and writes the language in Lean, a module for each file, unless nothing has changed since the
@@ -13,25 +14,32 @@
 //!
 //! `coverage` prints every unit of the text, a JSON object in a line of its own, with what holds it back (spec 004 FR25).
 //!
+//! `source` prints a file of the source as `gen` reads it: with its corrections, and with the clauses that come from the document.
+//!
 //! Exit status: 0 all is well, 1 something was found, 2 could not run.
 
 mod corrections;
 mod coverage;
+mod formulas;
 mod given;
 mod lean;
+mod marks;
+mod numerics;
 mod official;
 mod source;
 mod written;
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use versions::Versions;
 
+use coverage::Unit;
 use lean::{Examples, Generated, Noticed, Of, Status};
+use marks::Marked;
 use source::Source;
 use written::Written;
 
@@ -60,13 +68,25 @@ fn main() -> ExitCode {
 
 /// Run a command; `false` when it found something wrong.
 fn run(args: &[String]) -> Result<bool> {
-    let (mut check, mut coverage) = (false, false);
+    if let [command, file] = args
+        && command == "source"
+    {
+        let versions = Versions::load(Path::new("."))?;
+        let latest = versions.set(versions::DEFAULT_SET)?;
+        let corrections = Path::new(CORRECTIONS).join(latest.version("wasm")?).join("corrections.txt");
+        let texts = Source::completed(&latest.directory("wasm")?, &read_corrections(&corrections)?)?;
+        let found = texts.iter().find(|(path, _)| path.rsplit('/').next() == Some(file));
+        print!("{}", found.with_context(|| format!("the source has no file {file}"))?.1);
+        return Ok(true);
+    }
+    let (mut check, mut coverage, mut times) = (false, false, false);
     match args {
         [command, flags @ ..] if command == "gen" => {
             for flag in flags {
                 match flag.as_str() {
                     "--check" => check = true,
                     "--coverage" => coverage = true,
+                    "--times" => times = true,
                     _ => bail!("`gen` has no option {flag}"),
                 }
             }
@@ -75,7 +95,24 @@ fn run(args: &[String]) -> Result<bool> {
             let directory = directory.strip_prefix("wasm=").context("the input is wasm=<directory>")?;
             return show_units(Path::new(directory));
         }
-        _ => bail!("the commands: gen [--check] [--coverage], and coverage --input wasm=<directory>"),
+        [command, rest @ ..] if command == "units" => {
+            let (flags, names): (Vec<&str>, Vec<&str>) =
+                rest.iter().map(String::as_str).partition(|word| word.starts_with("--"));
+            ensure!(flags.iter().all(|flag| *flag == "--lean"), "`units` has no other option than --lean");
+            let (units, _, marked) = marked_units(&latest_input()?)?;
+            marked.print(&units, &names, !flags.is_empty())?;
+            return Ok(true);
+        }
+        [command, by, lane, names @ ..] if command == "read" && by == "--by" && !names.is_empty() => {
+            let (units, _, mut marked) = marked_units(&latest_input()?)?;
+            let names: Vec<&str> = names.iter().map(String::as_str).collect();
+            println!("{} read", marked.second(&units, lane, &names)?);
+            return Ok(true);
+        }
+        _ => bail!(
+            "the commands: gen [--check] [--coverage] [--times], coverage --input wasm=<directory>, source <file>, units [--lean] \
+             [<unit>...], and read --by <lane> <unit>...; units are named by how they start"
+        ),
     }
     let versions = Versions::load(Path::new("."))?;
     let latest = versions.set(versions::DEFAULT_SET)?;
@@ -84,9 +121,10 @@ fn run(args: &[String]) -> Result<bool> {
     let mut from = written::files(&directory.join(source::FILES))?;
     let corrections = Path::new(CORRECTIONS).join(version).join("corrections.txt");
     from.push(corrections.clone());
+    from.push(directory.join(numerics::PAGE));
     from.push(std::env::current_exe().context("finding this program")?);
     let written = Written::new(from, Path::new(OUT), Path::new(RECORD))?;
-    if !check && !coverage && written.is_current()? {
+    if !check && !coverage && !times && written.is_current()? {
         println!("wasm {version}: {OUT} is what this program wrote from the same source");
         return Ok(true);
     }
@@ -96,14 +134,13 @@ fn run(args: &[String]) -> Result<bool> {
     let again = || Source::read(&directory, &corrections);
     // What the official tool says is compared at the same time. It reads the source as it is written, without the corrections.
     let compare = || {
-        let written = Source::read(&directory, &[])?;
+        let written = Source::written(&directory)?;
         official::check(&written, &directory).context("comparing with the official tool")
     };
     let (generated, official) = std::thread::scope(|scope| {
         let official =
             check.then(|| std::thread::Builder::new().stack_size(lean::STACK).spawn_scoped(scope, compare));
-        let measures: Option<lean::Again> = if check || coverage { Some(&again) } else { None };
-        let generated = lean::generate(&source, measures).context("writing Lean");
+        let generated = lean::generate(&source, &again, check || coverage).context("writing Lean");
         let official =
             official.map(|found| found.context("a thread")?.join().map_err(|_| anyhow!("it panicked"))?);
         (generated, official)
@@ -121,8 +158,25 @@ fn run(args: &[String]) -> Result<bool> {
         fates - not_seen.len(),
         choices - not_used.len()
     );
-    let Examples { mutants, not_found, .. } = &generated.examples;
-    println!("  they find {} of {mutants} single mistakes in these functions", mutants - not_found.len());
+    let Examples { mutants, not_found, repeated, too_large, .. } = &generated.examples;
+    println!(
+        "  they find {} of {mutants} single mistakes in these functions",
+        mutants - not_found.len() - repeated - too_large
+    );
+    println!(
+        "  {repeated} more are in clauses that repeat what others give, and {too_large} lead to results that are too large to compute"
+    );
+    if times {
+        let mut all = generated.examples.times.clone();
+        all.sort_by_key(|(_, time, _)| std::cmp::Reverse(*time));
+        println!(
+            "the search took {:.1} s, by functions:",
+            all.iter().map(|(_, time, _)| time.as_secs_f64()).sum::<f64>()
+        );
+        for (x, time, count) in all.iter().take(40) {
+            println!("  {:6.2} s ${x}, {count} examples", time.as_secs_f64());
+        }
+    }
     generated.errors.iter().for_each(|e| println!("{e}"));
     let mut good = generated.errors.is_empty();
     if let Some(Noticed { constructors, untouched, of, not }) = &generated.noticed {
@@ -165,13 +219,7 @@ fn read_corrections(path: &Path) -> Result<Vec<corrections::Correction>> {
 }
 
 fn show_units(directory: &Path) -> Result<bool> {
-    let versions = Versions::load(Path::new("."))?;
-    let latest = versions.set(versions::DEFAULT_SET)?;
-    let corrections = Path::new(CORRECTIONS).join(latest.version("wasm")?).join("corrections.txt");
-    // The units are those of the text as it is written, and what is done is what `gen` writes, with the corrections.
-    let written = Source::read(directory, &[])?;
-    let corrected = Source::read(directory, &read_corrections(&corrections)?)?;
-    let (units, read) = coverage::units(&written, &corrected, directory)?;
+    let (units, read, _) = marked_units(directory)?;
     println!("{}", serde_json::json!({"text": "wasm", "read": read}));
     for unit in units {
         let waits: Vec<&str> = unit.waits.into_iter().collect();
@@ -181,6 +229,25 @@ fn show_units(directory: &Path) -> Result<bool> {
         println!("{line}");
     }
     Ok(true)
+}
+
+/// Where the text is.
+fn latest_input() -> Result<PathBuf> {
+    Versions::load(Path::new("."))?.set(versions::DEFAULT_SET)?.directory("wasm")
+}
+
+/// The units of the text with what each waits for, how many are from each file, and the marks of the document's.
+fn marked_units(directory: &Path) -> Result<(Vec<Unit>, coverage::Read, Marked)> {
+    let versions = Versions::load(Path::new("."))?;
+    let data = Path::new(CORRECTIONS).join(versions.set(versions::DEFAULT_SET)?.version("wasm")?);
+    // The units are those of the text as it is written, and what is done is what `gen` writes, with the corrections.
+    let written = Source::written(directory)?;
+    let corrected = Source::read(directory, &read_corrections(&data.join("corrections.txt"))?)?;
+    let generated = lean::language(&corrected)?;
+    let (mut units, read) = coverage::units(&written, &corrected, &generated, directory)?;
+    let marked = Marked::read(&data, Path::new("."), &generated.modules)?;
+    marked.apply(&mut units)?;
+    Ok((units, read, marked))
 }
 
 /// How many definitions there are of each kind.

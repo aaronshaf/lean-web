@@ -118,6 +118,45 @@ def Rat.toInt? (q : Rat) : Option Int := if q.den = 1 then some q.num else none
 /-- The natural number that a rational number is, if it is one. -/
 def Rat.toNat? (q : Rat) : Option Nat := (Rat.toInt? q).bind Int.toNat?
 
+/-! ## The three functions on rational numbers that no clause can compute
+
+The clauses from the document's chapter on numerics are written with them, and with nothing else that is written by hand
+(`numerics.spectec` of `wasm-gen`). -/
+
+/-- `$floorz(q)`: the integer `i` with `i ≤ q < i + 1`. -/
+def Spec.floorz (q : Rat) : Int := q.floor
+
+/-- spec 016 FR1: what `$floorz` is, and that there is only one such integer. -/
+theorem Spec.floorz_iff {q : Rat} {i : Int} : Spec.floorz q = i ↔ (i : Rat) ≤ q ∧ q < i + 1 := by
+  unfold Spec.floorz
+  constructor
+  · rintro rfl
+    exact ⟨Rat.floor_le q, by simpa using Rat.lt_floor_add_one q⟩
+  · rintro ⟨low, high⟩
+    have a : i ≤ q.floor := Rat.le_floor_iff.mpr low
+    have b : q.floor < i + 1 := Rat.floor_lt_iff.mpr (by simpa using high)
+    omega
+
+/-- The power of two with an exponent that can be negative. -/
+def twoTo (i : Int) : Rat := if 0 ≤ i then ((2 ^ i.toNat : Nat) : Rat) else 1 / ((2 ^ (-i).toNat : Nat) : Rat)
+
+/-- `$log2z(q)`: the integer `i` with `2^i ≤ q < 2^(i + 1)`, for a positive number. The difference between the lengths of the
+numerator and the denominator is that, or one more. -/
+def Spec.log2z (q : Rat) : Option Int :=
+  if 0 < q then
+    let i : Int := (q.num.toNat.log2 : Int) - (q.den.log2 : Int)
+    some (if twoTo i ≤ q then i else i - 1)
+  else none
+
+/-- The root of `n` from its highest bit on: `s` has the bits above bit `k`. -/
+def rootBits (n : Nat) : (k s : Nat) → Nat
+  | 0, s => s
+  | k + 1, s => if (s + 2 ^ k) * (s + 2 ^ k) ≤ n then rootBits n k (s + 2 ^ k) else rootBits n k s
+
+/-- `$sqrtz(q)`: the natural number `n` with `n^2 ≤ q < (n + 1)^2`, for a number that is not negative. -/
+def Spec.sqrtz (q : Rat) : Option Nat :=
+  if 0 ≤ q then some (rootBits q.floor.toNat (q.floor.toNat.log2 / 2 + 1) 0) else none
+
 /-! Lean decides what holds of all numbers of a width by trying each of them, also when it is only about those in a sequence.
 These instances come before that one: they only try what the sequence has. -/
 

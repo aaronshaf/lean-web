@@ -1,0 +1,234 @@
+//! What makes a sentence or a formula of the document true here that the source does not have (spec 016 FR1, spec 010 FR12).
+//!
+//! `marks.txt` beside the corrections has a line for each: the unit of `coverage.rs`, with `_` for each space, and its mark. The marks are
+//! those of the project (`units::marks`), of which the document needs these:
+//!
+//! | Mark | What it says |
+//! |---|---|
+//! | `Wasm.Document.iadd_, Wasm.Spec.iadd_` | These definitions and theorems of our Lean, the generated ones too, are what it says. |
+//! | `issue wasm-nan-order` | The text says something else elsewhere, and that page of `docs/spec-issues/` has it. |
+//! | `choice` | It leaves something open, and `docs/open-points.md` says what is chosen there. |
+//! | `reader` | It tells the reader something: it asks for nothing and defines nothing that is used. |
+//! | `head` | It introduces what stands under it, which has its own unit. |
+//! | `out <reason>` | It is not to be done, for a reason of the project's list. |
+//!
+//! A mark has to say all of its sentence. It counts when a second agent has read it, which `readings.txt` keeps with a number for the words,
+//! the mark and the Lean: when one of them changes, it has to be read again.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result, bail, ensure};
+use units::marks::{Declarations, Mark, Readings, marks, number_of};
+
+use crate::coverage::Unit;
+
+/// What a unit waits for that has a mark which nobody else has read.
+const SECOND: &str = "a second reader";
+
+/// The words at the top of `readings.txt`.
+const HEAD: &str = "\
+# The units of the document whose mark (`marks.txt`) a second agent has read: the unit, the number of the words, the mark and the Lean that
+# it named then, and the lane of the reader. `wasm-gen read --by <lane> <unit> …` writes it. When the number of a unit changes, it has to be
+# read again.
+";
+
+/// A unit as the files name it.
+fn name_of(unit: &str) -> String {
+    unit.replace(' ', "_")
+}
+
+pub struct Marked {
+    directory: PathBuf,
+    by_unit: BTreeMap<String, String>,
+    readings: Readings,
+    lean: Declarations,
+    /// The pages of `docs/spec-issues/`.
+    pages: PathBuf,
+}
+
+impl Marked {
+    /// The marks in the directory of a version, for the project in `root`, with the text of the generated modules.
+    pub fn read(directory: &Path, root: &Path, generated: &[(String, String)]) -> Result<Marked> {
+        let mut lean = Declarations::of(&root.join("subprojects/wasm/lean"))?;
+        generated.iter().for_each(|(_, text)| lean.add(text));
+        let path = directory.join("marks.txt");
+        let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        Ok(Marked {
+            directory: directory.to_path_buf(),
+            by_unit: parse(&text)?,
+            readings: Readings::at(directory)?,
+            lean,
+            pages: root.join("docs/spec-issues"),
+        })
+    }
+
+    /// Say of each unit with a mark that it is done, or waits for a second reader. Every mark has to name a unit and what there is.
+    pub fn apply(&self, units: &mut [Unit]) -> Result<()> {
+        let mut left: BTreeSet<&String> = self.by_unit.keys().collect();
+        for unit in units {
+            let name = name_of(&unit.name);
+            let Some(mark) = self.by_unit.get(&name) else { continue };
+            left.remove(&name);
+            ensure!(!unit.says.is_empty(), "{}: a definition of the source has no mark", unit.name);
+            let number = self.number(unit, mark).with_context(|| format!("the mark of {}", unit.name))?;
+            unit.waits = if self.readings.has(&name, number) { None } else { Some(SECOND) };
+        }
+        ensure!(left.is_empty(), "marks.txt has units that are not there: {left:?}");
+        let gone = self.readings.gone(&self.by_unit.keys().cloned().collect());
+        ensure!(gone.is_empty(), "readings.txt has units without a mark: {gone:?}");
+        Ok(())
+    }
+
+    /// A number for what a reader reads: another one when the words, the mark or the Lean are.
+    fn number(&self, unit: &Unit, mark: &str) -> Result<u64> {
+        let mut text = format!("{}\n{mark}", unit.says);
+        self.lean_of(mark)?.iter().for_each(|said| text += &format!("\n{said}"));
+        Ok(number_of(&text))
+    }
+
+    /// What the Lean says that a mark names.
+    fn lean_of(&self, mark: &str) -> Result<Vec<&str>> {
+        let mut out = Vec::new();
+        for mark in marks(mark)? {
+            match mark {
+                Mark::Lean(names) => {
+                    for name in names {
+                        out.push(
+                            self.lean.said(&name).with_context(|| format!("no `{name}` in the library"))?,
+                        );
+                    }
+                }
+                Mark::Issue(pages) => {
+                    for page in pages {
+                        let is_there = self.pages.join(format!("{page}.md")).is_file();
+                        ensure!(is_there, "no page {page} in docs/spec-issues/");
+                    }
+                }
+                Mark::Choice(names) if names.is_empty() => {}
+                Mark::Reader | Mark::Head | Mark::Out(_) => {}
+                _ => bail!("the document has no such marks: {mark:?}"),
+            }
+        }
+        Ok(out)
+    }
+
+    /// Print units with their marks: those whose names start so, or all of the document's that wait. With `lean`, what the mark names.
+    pub fn print(&self, units: &[Unit], starts: &[&str], lean: bool) -> Result<()> {
+        for unit in units.iter().filter(|unit| !unit.says.is_empty()) {
+            let name = name_of(&unit.name);
+            let is_asked = starts.iter().any(|start| name.starts_with(start));
+            if !is_asked && (!starts.is_empty() || unit.waits.is_none()) {
+                continue;
+            }
+            let mark = self.by_unit.get(&name).map_or("-", String::as_str);
+            println!("{name}\t{}\t{}\t{mark}", unit.kind, unit.waits.unwrap_or("done"));
+            unit.says.lines().for_each(|line| println!("    {line}"));
+            if lean && mark != "-" {
+                self.lean_of(mark)?
+                    .iter()
+                    .flat_map(|said| said.lines())
+                    .for_each(|line| println!("      | {line}"));
+            }
+        }
+        Ok(())
+    }
+
+    /// Say that a lane has read the marks of the units whose names start so.
+    pub fn second(&mut self, units: &[Unit], lane: &str, starts: &[&str]) -> Result<usize> {
+        let mut count = 0;
+        for start in starts {
+            let asked: Vec<&Unit> = units
+                .iter()
+                .filter(|unit| {
+                    name_of(&unit.name).starts_with(start) && self.by_unit.contains_key(&name_of(&unit.name))
+                })
+                .collect();
+            ensure!(!asked.is_empty(), "no unit with a mark has a name that starts with `{start}`");
+            for unit in asked.into_iter().filter(|unit| unit.waits == Some(SECOND)) {
+                let name = name_of(&unit.name);
+                let number = self.number(unit, &self.by_unit[&name])?;
+                self.readings.add(&name, number, lane);
+                count += 1;
+            }
+        }
+        self.readings.write_with(&self.directory, HEAD)?;
+        Ok(count)
+    }
+}
+
+/// The lines of `marks.txt`, without its comments.
+fn parse(text: &str) -> Result<BTreeMap<String, String>> {
+    let mut out = BTreeMap::new();
+    for line in text.lines().filter(|line| !line.is_empty() && !line.starts_with('#')) {
+        let (unit, mark) = line.split_once(' ').with_context(|| format!("no mark: `{line}`"))?;
+        marks(mark).with_context(|| format!("the mark of {unit}"))?;
+        ensure!(out.insert(unit.to_string(), mark.to_string()).is_none(), "{unit} has two marks");
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn unit(says: &str) -> Unit {
+        Unit {
+            name: "exec/x: A, b".into(),
+            kind: "prose",
+            waits: Some("reading"),
+            uses: vec![],
+            says: says.into(),
+        }
+    }
+
+    fn marked(marks: &str, lean: &str) -> Marked {
+        let mut declarations = Declarations::default();
+        declarations.add(lean);
+        Marked {
+            directory: PathBuf::new(),
+            by_unit: parse(marks).unwrap(),
+            readings: Readings::default(),
+            lean: declarations,
+            pages: PathBuf::new(),
+        }
+    }
+
+    /// spec 016 FR1, spec 010 FR12: a unit of the document with a mark waits for a second reader until one has read it, and again when its
+    /// words or the Lean that the mark names are other ones.
+    #[test]
+    fn marks_count_when_somebody_has_read_them() {
+        let waits = |marked: &Marked, says: &str| {
+            let mut units = [unit(says)];
+            marked.apply(&mut units).unwrap();
+            units[0].waits
+        };
+        let mark = "# About them.\nexec/x:_A,_b Wasm.f\n";
+        let mut first = marked(mark, "namespace Wasm\ndef f := 1\nend Wasm\n");
+        assert_eq!(waits(&first, "It is 1."), Some(SECOND));
+        let number = first.number(&unit("It is 1."), "Wasm.f").unwrap();
+        first.readings.add("exec/x:_A,_b", number, "crypto");
+        assert_eq!(waits(&first, "It is 1."), None);
+        assert_eq!(waits(&first, "It is 2."), Some(SECOND));
+        let other = marked(mark, "namespace Wasm\ndef f := 2\nend Wasm\n");
+        let other = Marked { readings: first.readings, ..other };
+        assert_eq!(waits(&other, "It is 1."), Some(SECOND));
+    }
+
+    /// spec 016 FR1, spec 010 FR12: a mark names a unit and Lean that there are, and says it in the words of the project.
+    #[test]
+    fn marks_of_the_document_name_what_there_is() {
+        let error = |marks: &str, says: &str| {
+            let error =
+                marked(marks, "namespace Wasm\ndef f := 1\nend Wasm\n").apply(&mut [unit(says)]).unwrap_err();
+            format!("{error:#}")
+        };
+        assert!(error("exec/x:_A,_b Wasm.g\n", "It.").contains("no `Wasm.g` in the library"));
+        assert!(error("exec/x:_A,_c Wasm.f\n", "It.").contains("units that are not there"));
+        assert!(error("exec/x:_A,_b issue no-such-page\n", "It.").contains("no page no-such-page"));
+        assert!(error("exec/x:_A,_b steps\n", "It.").contains("no such marks"));
+        assert!(error("exec/x:_A,_b Wasm.f\n", "").contains("a definition of the source"));
+        assert!(parse("exec/x:_A,_b Wasm.f\nexec/x:_A,_b reader\n").is_err());
+        assert!(parse("exec/x:_A,_b out because\n").is_err());
+    }
+}

@@ -226,7 +226,11 @@ impl Cx<'_> {
             },
             TupE(es) | ListE(es) => es.iter().all(|e| self.solvable(e)),
             StrE(efs, _) => efs.iter().all(|(_, e)| self.solvable(e)),
-            CatE(e1, e2) => matches!(e1.it, ListE(_)) && self.solvable(e1) && self.solvable(e2),
+            CatE(e1, e2) => {
+                (matches!(e1.it, ListE(_)) || self.known_length(e1).is_some())
+                    && self.solvable(e1)
+                    && self.solvable(e2)
+            }
             IterE(e1, ite) => {
                 let mut inner = self.clone();
                 ite.vars.iter().for_each(|(x, _)| {
@@ -530,56 +534,54 @@ pub fn define(lang: &Lang, d: &Decl, group: Option<Rc<Group>>) -> Result<Defined
     let mut open = BTreeSet::new();
     let mut compares = false;
     let (mut calls, mut eaches) = (BTreeSet::new(), BTreeSet::new());
+    let mut write_row = |i: usize, s: &Subst, terms: Option<Vec<String>>| -> Result<Row> {
+        let c = &d.clauses[i];
+        let mut cx = Cx::new(lang);
+        cx.reversed = reversed(d).map(|i| (d.id.it.clone(), i));
+        cx.group = group.clone();
+        let mut row = row(&mut cx, d, c, s, terms).with_context(|| format!("line {}", c.at.left.line))?;
+        row.clause = i;
+        open.extend(cx.open.iter().copied());
+        compares |= cx.compares;
+        calls.append(&mut cx.calls);
+        eaches.append(&mut cx.eaches);
+        Ok(row)
+    };
     let mut rows = Vec::new();
-    // Once to see which rows have the same patterns, and once with the same names in them.
-    let mut names_of: Vec<Option<Vec<String>>> = Vec::new();
-    for pass in 0..2 {
-        rows.clear();
-        let mut n = 0;
-        for (i, c) in d.clauses.iter().enumerate() {
-            for s in splits(lang, d, c)? {
-                let names = if pass == 0 { None } else { names_of[n].take() };
-                n += 1;
-                let mut cx = Cx::new(lang);
-                cx.reversed = reversed(d).map(|i| (d.id.it.clone(), i));
-                cx.group = group.clone();
-                let mut row =
-                    row(&mut cx, d, c, &s, names).with_context(|| format!("line {}", c.at.left.line))?;
-                row.clause = i;
-                open.extend(cx.open.iter().copied());
-                compares |= cx.compares;
-                calls.append(&mut cx.calls);
-                eaches.append(&mut cx.eaches);
-                rows.push(row);
-            }
-        }
-        if pass == 0 {
-            names_of = common_names(&rows);
+    for (i, c) in d.clauses.iter().enumerate() {
+        for s in splits(lang, d, c)? {
+            let row = write_row(i, &s, None)?;
+            rows.push((s, row));
         }
     }
     let width = d.params.iter().filter(|p| matches!(p.it, ExpP(..))).count();
-    let mut groups: Vec<Vec<Row>> = Vec::new();
-    for row in rows {
-        let shape = |r: &Row| r.pats.iter().map(Pat::shape).collect::<Vec<_>>();
-        match groups.last_mut() {
-            Some(g) if shape(&g[0]) == shape(&row) => g.push(row),
-            _ => groups.push(vec![row]),
-        }
-    }
+    let whole = vec![Pat::Any; width];
+    let first: Vec<(&[Pat], bool)> =
+        rows.iter().map(|(_, r)| (r.pats.as_slice(), can_fail(&r.guards))).collect();
     // Rows that no value comes to are left out.
     let mut kept: Vec<Vec<Row>> = Vec::new();
     let mut done: Vec<Vec<Pat>> = Vec::new();
-    let mut partial = false;
-    for g in groups {
-        if missing(&done, &g[0].pats).is_none() {
+    for (mut pats, tried) in cases(&first, whole.clone(), vec![])
+        .with_context(|| format!("clauses of {} with other patterns", d.id.it))?
+    {
+        if tried.is_empty() || missing(&done, &pats).is_none() {
             continue;
         }
-        let falls = can_fail(&g.last().context("a row")?.guards);
-        if !falls {
-            done.push(g[0].pats.clone());
+        name(&mut pats, tried.iter().map(|i| first[*i].0));
+        let mut group = Vec::new();
+        for i in tried {
+            let (s, row) = &rows[i];
+            let mut row = write_row(row.clause, s, Some(terms(&row.pats, &pats)))?;
+            row.pats = pats.clone();
+            group.push(row);
         }
-        kept.push(g);
+        done.push(pats);
+        kept.push(group);
     }
+    let mut partial = false;
+    // The patterns where some clause always applies.
+    let sure = kept.iter().filter(|g| g.last().is_some_and(|r| !can_fail(&r.guards)));
+    let sure: Vec<Vec<Pat>> = sure.map(|g| g[0].pats.clone()).collect();
     let mut asks = vec![Asks::default(); d.clauses.len()];
     for r in kept.iter().flatten() {
         let a = &mut asks[r.clause];
@@ -588,8 +590,7 @@ pub fn define(lang: &Lang, d: &Decl, group: Option<Rc<Group>>) -> Result<Defined
         a.can_be_undefined |= can_be_undefined(&r.guards);
     }
     lang.asks.borrow_mut().insert(d.id.it.clone(), asks);
-    let whole = vec![Pat::Any; width];
-    let uncovered = missing(&done, &whole).is_some();
+    let uncovered = missing(&sure, &whole).is_some();
     // What a clause asks for can be undefined in a total function, where another clause follows.
     let binds = |r: &Row| r.guards.iter().any(|s| matches!(s, Step::Let { .. }));
     partial |= uncovered || kept.iter().flatten().any(|r| can_fail(&r.steps) || binds(r));
@@ -597,14 +598,8 @@ pub fn define(lang: &Lang, d: &Decl, group: Option<Rc<Group>>) -> Result<Defined
         missing(&kept.iter().map(|g| g[0].pats.clone()).collect::<Vec<_>>(), &whole).is_none()
     };
     let mut arms = Vec::new();
-    for (i, g) in kept.iter().enumerate() {
+    for g in &kept {
         let mut out = Block::new("none");
-        if can_fail(&g.last().context("a row")?.guards) {
-            let later = kept[i + 1..].iter().any(|h| {
-                missing(&[h[0].pats.clone()], &g[0].pats).is_none_or(|_| overlaps(&g[0].pats, &h[0].pats))
-            });
-            ensure!(!later, "a clause of {} that later ones with other patterns follow", d.id.it);
-        }
         for r in g.iter().rev() {
             let term = if partial { app("some", std::slice::from_ref(&r.term)) } else { r.term.clone() };
             let result = block(&r.steps, Block::new(term), &Block::new("none"))?;
@@ -654,52 +649,104 @@ fn with_extra(d: &Decl, extra: &Extra, c: &Clause) -> Result<Clause> {
     Ok(c)
 }
 
-fn overlaps(a: &[Pat], b: &[Pat]) -> bool {
-    a.iter().zip(b).all(|(p, q)| match (p, q) {
-        (Pat::Any | Pat::Var(_), _) | (_, Pat::Any | Pat::Var(_)) => true,
-        (Pat::Literal(x), Pat::Literal(y)) => x == y,
-        (Pat::Con { name: x, args: xs, .. }, Pat::Con { name: y, args: ys, .. }) => {
-            x == y && overlaps(xs, ys)
+/// The rows that values come to, by their patterns: of the values that have the patterns `of` and do not get a result in the rows
+/// `before`. Each of `rows` has its patterns, and whether it can lead to the next one. The first patterns that fit a value are its own,
+/// and its rows are in the order of the source.
+fn cases(rows: &[(&[Pat], bool)], of: Vec<Pat>, before: Vec<usize>) -> Result<Vec<(Vec<Pat>, Vec<usize>)>> {
+    let shape = |ps: &[Pat]| ps.iter().map(Pat::shape).collect::<Vec<_>>();
+    let mut out = Vec::new();
+    for i in before.last().map_or(0, |i| i + 1)..rows.len() {
+        let (pats, falls) = rows[i];
+        let Some(both) = meet_all(&of, pats)? else { continue };
+        let is_all = shape(&both) == shape(&of);
+        let tried = [before.as_slice(), &[i]].concat();
+        if falls {
+            out.append(&mut cases(rows, both, tried)?);
+        } else {
+            out.push((both, tried));
         }
-        (Pat::Tuple(xs), Pat::Tuple(ys)) => overlaps(xs, ys),
-        _ => true,
+        if is_all {
+            return Ok(out);
+        }
+    }
+    out.push((of, before));
+    Ok(out)
+}
+
+/// The pattern of what fits both, if there is something.
+fn meet(a: &Pat, b: &Pat) -> Result<Option<Pat>> {
+    Ok(match (a, b) {
+        (Pat::Any, p) | (p, Pat::Any) => Some(p.clone()),
+        (Pat::Var(_), Pat::Var(_)) => Some(a.clone()),
+        (Pat::Var(_), p) | (p, Pat::Var(_)) => Some(p.clone()),
+        (Pat::Literal(x), Pat::Literal(y)) => (x == y).then(|| a.clone()),
+        (Pat::Con { name, args, all }, Pat::Con { name: other, args: others, .. }) => {
+            if name != other {
+                return Ok(None);
+            }
+            meet_all(args, others)?.map(|args| Pat::Con { name: name.clone(), args, all: all.clone() })
+        }
+        (Pat::Tuple(ps), Pat::Tuple(qs)) => meet_all(ps, qs)?.map(Pat::Tuple),
+        _ => bail!("{} and {}", a.show(), b.show()),
     })
 }
 
-/// For each row, the names of the first row with the same patterns, one after the other.
-fn common_names(rows: &[Row]) -> Vec<Option<Vec<String>>> {
-    let mut out: Vec<Option<Vec<String>>> = Vec::new();
-    let shape = |r: &Row| r.pats.iter().map(Pat::shape).collect::<Vec<_>>();
-    let mut i = 0;
-    while i < rows.len() {
-        let mut j = i + 1;
-        while j < rows.len() && shape(&rows[j]) == shape(&rows[i]) {
-            j += 1;
+fn meet_all(a: &[Pat], b: &[Pat]) -> Result<Option<Vec<Pat>>> {
+    a.iter().zip(b).map(|(p, q)| meet(p, q)).collect()
+}
+
+/// Gives a name to every part of the patterns that a row needs, and to no two the same.
+fn name<'p>(pats: &mut [Pat], rows: impl Iterator<Item = &'p [Pat]>) {
+    fn all(p: &mut Pat, f: &mut dyn FnMut(&mut Pat)) {
+        match p {
+            Pat::Any | Pat::Var(_) => f(p),
+            Pat::Literal(_) => {}
+            Pat::Con { args: ps, .. } | Pat::Tuple(ps) => ps.iter_mut().for_each(|p| all(p, f)),
         }
-        let mut all: Vec<String> = Vec::new();
-        for r in &rows[i..j] {
-            let mut names = Vec::new();
-            r.pats.iter().for_each(|p| p.names(&mut names));
-            if all.is_empty() {
-                all = names;
-            } else {
-                for (a, b) in all.iter_mut().zip(names) {
-                    if a == "_" {
-                        *a = b;
-                    }
+    }
+    fn needed(p: &mut Pat, by: &Pat) {
+        match (p, by) {
+            (p @ Pat::Any, Pat::Var(x)) => *p = Pat::Var(x.clone()),
+            // The whole of it is needed, so its parts are.
+            (p, Pat::Var(_)) => all(p, &mut |p| {
+                if matches!(p, Pat::Any) {
+                    *p = Pat::Var("x".into());
                 }
+            }),
+            (Pat::Con { args: ps, .. }, Pat::Con { args: qs, .. }) | (Pat::Tuple(ps), Pat::Tuple(qs)) => {
+                ps.iter_mut().zip(qs).for_each(|(p, q)| needed(p, q));
             }
+            _ => {}
         }
-        // Two values cannot have one name.
-        let mut seen = BTreeSet::new();
-        for (n, name) in all.iter_mut().enumerate() {
-            if name != "_" && !seen.insert(name.clone()) {
-                *name = format!("{}_{n}", name);
-                seen.insert(name.clone());
+    }
+    rows.for_each(|row| pats.iter_mut().zip(row).for_each(|(p, q)| needed(p, q)));
+    // Two values cannot have one name.
+    let (mut seen, mut n) = (BTreeSet::new(), 0);
+    pats.iter_mut().for_each(|p| {
+        all(p, &mut |p| {
+            if let Pat::Var(x) = p
+                && !seen.insert(x.clone())
+            {
+                *x = format!("{x}_{n}");
+                seen.insert(x.clone());
             }
+            n += 1;
+        });
+    });
+}
+
+/// What the variables of a row's patterns are, one after the other, where a value has the patterns `of`.
+fn terms(row: &[Pat], of: &[Pat]) -> Vec<String> {
+    let mut out = Vec::new();
+    for pair in row.iter().zip(of) {
+        match pair {
+            (Pat::Any, _) | (Pat::Var(_), Pat::Any) => out.push("_".to_string()),
+            (Pat::Var(_), p) => out.push(paren(&p.show())),
+            (Pat::Con { args: ps, .. }, Pat::Con { args: qs, .. }) | (Pat::Tuple(ps), Pat::Tuple(qs)) => {
+                out.append(&mut terms(ps, qs));
+            }
+            _ => {}
         }
-        (i..j).for_each(|_| out.push(Some(all.clone())));
-        i = j;
     }
     out
 }

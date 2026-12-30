@@ -1,0 +1,4 @@
+# What makes true here what the document says beside the source: a line for each of its units, the name with `_` for each space, and the mark
+# (`crates/wasm-gen/src/marks.rs` has what there is). `wasm-gen units <unit>` prints the words of a unit, and with `--lean` what its mark
+# names. A mark counts when a second agent has read it, which `readings.txt` keeps.
+

@@ -1,4 +1,5 @@
 import Wasm.Gen.Clauses
+import Wasm.Nans
 
 /-!
 # When a premise is undefined
@@ -7,22 +8,30 @@ The official texts of SpecTec disagree about a function whose clause has a premi
 N = 0. The official tool's evaluator goes on to the next clause, and the generated functions do as it does (`firstTaken`). The formal
 semantics of SpecTec makes the whole call undefined (`firstStrict`): `docs/spec-issues/spectec-undefined-premise.md`.
 
-In eight functions such a premise comes before another clause. Four of them, `$signed_`, `$inv_signed_`, `$idiv_` and
-`$irelaxed_swizzle_lane_`, are the same with either reading. The other four, `$sat_s_`, `$iabs_`, `$imin_` and `$imax_`, are the same for
-every width but 0, and nothing in the language gives them that width: the first is only used in saturating addition and
-subtraction, which are undefined there anyway, and the others only on the lanes of a vector. So no module can tell which reading is
-meant.
+In 25 functions such a premise comes before another clause. Nine are about integers. Four of them, `$signed_`, `$inv_signed_`, `$idiv_` and
+`$irelaxed_swizzle_lane_`, are the same with either reading. The other five, `$sat_s_`, `$iabs_`, `$imin_`, `$imax_` and
+`$irelaxed_q15mulr_`, are the same for every width but 0, and nothing in the language gives them that width: the first is only used where the
+result is undefined there anyway, and the others only on the lanes of a vector.
+
+The other 16 are about floating-point numbers, for which the premises compute what number one is. An infinity and a NaN are none, but those
+have clauses of their own before. Of these functions 13 are the same with either reading for every number of every width, `$trunc__` and
+`$relaxed_trunc__` where the width of the integers is not 0, and `$fround_` for the two widths that there are; `$ieee_`, which uses it, is
+undefined for every other one. So no module can tell which reading is meant.
 -/
 
 namespace Wasm
 
 /-- spec 016 FR1: the functions that this is about: a new version of the specification that adds one stops the build here. -/
 theorem functions_with_undefined_premises : Spec.withUndefinedPremises.map (·.1) =
-    ["iabs_", "idiv_", "imax_", "imin_", "inv_signed_", "irelaxed_swizzle_lane_", "sat_s_", "signed_"] := rfl
+    ["demote__", "fceil_", "fexp_", "ffloor_", "fmax_", "fmin_", "fnearest_", "fpmax_", "fpmin_", "fround_", "fsqrt_near_", "ftrunc_", "iabs_",
+      "idiv_", "imax_", "imin_", "inv_fmagbits_", "inv_signed_", "irelaxed_q15mulr_", "irelaxed_swizzle_lane_", "promote__", "relaxed_trunc__",
+      "sat_s_", "signed_", "trunc__"] := rfl
 
-/-- spec 016 FR1: and all that uses the four for which the reading matters, which the last part of this module is about. -/
-theorem uses_that_matter : Spec.withUndefinedPremises.filter (·.1 ∈ ["iabs_", "imax_", "imin_", "sat_s_"]) =
-    [("iabs_", ["vunop_"]), ("imax_", ["vbinop_"]), ("imin_", ["vbinop_"]), ("sat_s_", ["iadd_sat_", "isub_sat_"])] := by
+/-- spec 016 FR1: and all that uses those for which the width matters, which the last part of this module is about. -/
+theorem uses_that_matter : Spec.withUndefinedPremises.filter (·.1 ∈ ["iabs_", "imax_", "imin_", "sat_s_", "fround_", "irelaxed_q15mulr_",
+      "relaxed_trunc__", "trunc__"]) =
+    [("fround_", ["ieee_"]), ("iabs_", ["vunop_"]), ("imax_", ["vbinop_"]), ("imin_", ["vbinop_"]), ("irelaxed_q15mulr_", ["vbinop_"]), ("relaxed_trunc__", ["lcvtop__"]),
+      ("sat_s_", ["iadd_sat_", "iq15mulr_sat_", "isub_sat_", "narrow__", "trunc_sat__"]), ("trunc__", ["cvtop__", "relaxed_trunc__"])] := by
   decide +kernel
 
 /-! ## The four that are the same with either reading -/
@@ -132,6 +141,268 @@ theorem readings_differ_at_zero :
       firstStrict (Spec.imax__tried 0 .S 0 0) = none ∧ Spec.imax_ 0 .S 0 0 = some 0 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
+/-! ## Floating-point numbers -/
+
+section Floats
+
+open Numbers
+
+variable {N : Nat} {P : Choices}
+
+/-- A width that has a significand is one of floating-point numbers. -/
+theorem width_of_digits {M : Nat} (h : Spec.M N = some M) : ∃ M E B, Width N M E B := by
+  unfold Spec.M Spec.signif at h
+  split at h
+  · exact ⟨_, _, _, width_32⟩
+  · exact ⟨_, _, _, width_64⟩
+  · cases h
+
+/-- A number that is no infinity and no NaN has a value, whatever the width is: there are none of another width. -/
+theorem norm_value {m : Nat} {exp : Int} (ok : FNMag.NORM_ok N m exp) : ∃ q, Spec.fmag_ N (.NORM m exp ok) = some q := by
+  obtain ⟨M, h, _⟩ := ok
+  obtain ⟨M, E, B, w⟩ := width_of_digits h
+  exact ⟨_, by rw [fmag_eq w]; rfl⟩
+
+theorem subnorm_value {m : Nat} (ok : FNMag.SUBNORM_ok N m) : ∃ q, Spec.fmag_ N (.SUBNORM m ok) = some q := by
+  obtain ⟨M, h, _⟩ := ok
+  obtain ⟨M, E, B, w⟩ := width_of_digits h
+  exact ⟨_, by rw [fmag_eq w]; rfl⟩
+
+theorem nan_canon {n : Nat} (ok : FNMag.NAN_ok N n) : ∃ c, Spec.canon_ N = some c := by
+  obtain ⟨_, M, h, _⟩ := ok
+  obtain ⟨M, E, B, w⟩ := width_of_digits h
+  exact ⟨_, Nans.canon_eq w⟩
+
+/-- What is known of a number of any width: it has a value, or is an infinity, or a NaN of a width that has a canonical one. -/
+theorem number_cases (z : fN N) : (∃ q, Spec.fval_ N z = some q) ∨ (z = .POS .INF ∨ z = .NEG .INF) ∨ Nans.IsNan z ∧ ∃ c, Spec.canon_ N = some c := by
+  rcases z with (⟨m, exp, ok⟩ | ⟨m, ok⟩ | _ | ⟨n, ok⟩) | (⟨m, exp, ok⟩ | ⟨m, ok⟩ | _ | ⟨n, ok⟩)
+  · exact .inl (norm_value ok)
+  · exact .inl (subnorm_value ok)
+  · exact .inr (.inl (.inl rfl))
+  · exact .inr (.inr ⟨trivial, nan_canon ok⟩)
+  · obtain ⟨q, h⟩ := norm_value ok; exact .inl ⟨-q, by rw [Spec.fval_, h]; rfl⟩
+  · obtain ⟨q, h⟩ := subnorm_value ok; exact .inl ⟨-q, by rw [Spec.fval_, h]; rfl⟩
+  · exact .inr (.inl (.inr rfl))
+  · exact .inr (.inr ⟨trivial, nan_canon ok⟩)
+
+/-- Where no premise is undefined, both readings are the same. -/
+theorem same_reading {α : Type} : ∀ {all : List (Tried α)}, (∀ t ∈ all, t ≠ .undefined) → firstStrict all = firstTaken all
+  | [], _ => rfl
+  | .taken _ :: _, _ => rfl
+  | .no :: rest, h => same_reading (all := rest) fun t ht => h t (by simp [ht])
+  | .undefined :: _, h => absurd rfl (h .undefined (by simp))
+
+set_option hygiene false in
+/-- For a function of one number: each case with what is known of it. -/
+macro "each_number " f:ident t:ident z:ident : tactic => `(tactic| (
+  rw [$f:ident]
+  refine same_reading ?_
+  rcases $z:ident with (⟨m, exp, ok⟩ | ⟨_ | m, ok⟩ | _ | ⟨n, ok⟩) | (⟨m, exp, ok⟩ | ⟨_ | m, ok⟩ | _ | ⟨n, ok⟩)
+  case POS.INF | NEG.INF => simp [$t:ident]
+  case POS.SUBNORM.zero | NEG.SUBNORM.zero =>
+    obtain ⟨q, hq⟩ := subnorm_value ok
+    simp only [$t:ident, hq]
+    intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    first
+    | (subst ht; simp; done)
+    | (rcases ht with rfl | rfl <;> (repeat' split) <;> simp)
+  case POS.NAN | NEG.NAN =>
+    obtain ⟨c, hc⟩ := nan_canon ok
+    simp only [$t:ident, hc]
+    intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl <;> (repeat' split) <;> simp
+  case POS.NORM | NEG.NORM =>
+    obtain ⟨q, hq⟩ := norm_value ok
+    simp only [$t:ident, hq]
+    intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl <;> (repeat' split) <;> simp
+  case POS.SUBNORM.succ | NEG.SUBNORM.succ =>
+    obtain ⟨q, hq⟩ := subnorm_value ok
+    simp only [$t:ident, hq]
+    intro t ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl <;> (repeat' split) <;> simp))
+
+theorem fceil_strict (z : fN N) : firstStrict (Spec.fceil__tried P N z) = Spec.fceil_ P N z := by
+  each_number Spec.fceil__eq_first Spec.fceil__tried z
+
+theorem ffloor_strict (z : fN N) : firstStrict (Spec.ffloor__tried P N z) = Spec.ffloor_ P N z := by
+  each_number Spec.ffloor__eq_first Spec.ffloor__tried z
+
+theorem ftrunc_strict (z : fN N) : firstStrict (Spec.ftrunc__tried P N z) = Spec.ftrunc_ P N z := by
+  each_number Spec.ftrunc__eq_first Spec.ftrunc__tried z
+
+theorem fnearest_strict (z : fN N) : firstStrict (Spec.fnearest__tried P N z) = Spec.fnearest_ P N z := by
+  each_number Spec.fnearest__eq_first Spec.fnearest__tried z
+
+theorem promote_strict {N' : Nat} (z : fN N) : firstStrict (Spec.promote___tried P N N' z) = Spec.promote__ P N N' z := by
+  each_number Spec.promote___eq_first Spec.promote___tried z
+
+theorem demote_strict {N' : Nat} (z : fN N) : firstStrict (Spec.demote___tried P N N' z) = Spec.demote__ P N N' z := by
+  each_number Spec.demote___eq_first Spec.demote___tried z
+
+/-- A number that is no infinity and no NaN has a value. -/
+theorem has_value {z : fN N} (a : z ≠ .POS .INF) (b : z ≠ .NEG .INF) (c : ∀ n ok, z ≠ .POS (.NAN n ok)) (d : ∀ n ok, z ≠ .NEG (.NAN n ok)) :
+    ∃ q, Spec.fval_ N z = some q := by
+  rcases number_cases z with h | (h | h) | ⟨h, _⟩
+  · exact h
+  · exact absurd h a
+  · exact absurd h b
+  · rcases z with (_ | _ | _ | _) | (_ | _ | _ | _) <;> simp [Nans.IsNan] at h
+    · exact absurd rfl (c _ _)
+    · exact absurd rfl (d _ _)
+
+theorem fmin_strict (z_1 z_2 : fN N) : firstStrict (Spec.fmin__tried P N z_1 z_2) = Spec.fmin_ P N z_1 z_2 := by
+  rw [Spec.fmin__eq_first]
+  refine same_reading ?_
+  unfold Spec.fmin__tried
+  split <;> intro t ht <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+  case h_11 =>
+    obtain ⟨q1, h1⟩ := has_value (N := N) (z := z_1) (by simp_all) (by simp_all) (by simp_all) (by simp_all)
+    obtain ⟨q2, h2⟩ := has_value (N := N) (z := z_2) (by simp_all) (by simp_all) (by simp_all) (by simp_all)
+    simp only [h1, h2] at ht
+    rcases ht with rfl | rfl <;> split <;> simp
+  all_goals (first | subst ht | rcases ht with rfl | rfl) <;> (repeat' split) <;> simp
+
+theorem fmax_strict (z_1 z_2 : fN N) : firstStrict (Spec.fmax__tried P N z_1 z_2) = Spec.fmax_ P N z_1 z_2 := by
+  rw [Spec.fmax__eq_first]
+  refine same_reading ?_
+  unfold Spec.fmax__tried
+  split <;> intro t ht <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+  case h_11 =>
+    obtain ⟨q1, h1⟩ := has_value (N := N) (z := z_1) (by simp_all) (by simp_all) (by simp_all) (by simp_all)
+    obtain ⟨q2, h2⟩ := has_value (N := N) (z := z_2) (by simp_all) (by simp_all) (by simp_all) (by simp_all)
+    simp only [h1, h2] at ht
+    rcases ht with rfl | rfl <;> split <;> simp
+  all_goals (first | subst ht | rcases ht with rfl | rfl) <;> (repeat' split) <;> simp
+
+/-- Whether one number is below another one always has an answer. -/
+theorem flt_some (z_1 z_2 : fN N) : ∃ u, Spec.flt_ N z_1 z_2 = some u := by
+  unfold Spec.flt_
+  split
+  case h_11 =>
+    obtain ⟨q1, h1⟩ := has_value (N := N) (z := z_1) (by simp_all) (by simp_all) (by simp_all) (by simp_all)
+    obtain ⟨q2, h2⟩ := has_value (N := N) (z := z_2) (by simp_all) (by simp_all) (by simp_all) (by simp_all)
+    simp only [h1, h2, Option.bind_eq_bind, Option.bind_some]
+    split <;> exact ⟨_, rfl⟩
+  all_goals (repeat' split) <;> exact ⟨_, rfl⟩
+
+theorem fpmin_strict (z_1 z_2 : fN N) : firstStrict (Spec.fpmin__tried N z_1 z_2) = Spec.fpmin_ N z_1 z_2 := by
+  obtain ⟨u, h⟩ := flt_some z_2 z_1
+  rw [Spec.fpmin__eq_first]
+  refine same_reading ?_
+  simp only [Spec.fpmin__tried, h, List.mem_cons, List.not_mem_nil, or_false]
+  rintro t (rfl | rfl) <;> (repeat' split) <;> simp
+
+theorem fpmax_strict (z_1 z_2 : fN N) : firstStrict (Spec.fpmax__tried N z_1 z_2) = Spec.fpmax_ N z_1 z_2 := by
+  obtain ⟨u, h⟩ := flt_some z_1 z_2
+  rw [Spec.fpmax__eq_first]
+  refine same_reading ?_
+  simp only [Spec.fpmax__tried, h, List.mem_cons, List.not_mem_nil, or_false]
+  rintro t (rfl | rfl) <;> (repeat' split) <;> simp
+
+/-- A width has floating-point numbers, or no number of digits, no exponents and no bias. -/
+theorem width_or_none (N : Nat) : (∃ M E B, Width N M E B) ∨ Spec.M N = none ∧ Spec.E N = none ∧ Spec.fbias N = none := by
+  by_cases h : N = 32
+  · subst h; exact .inl ⟨_, _, _, width_32⟩
+  by_cases h' : N = 64
+  · subst h'; exact .inl ⟨_, _, _, width_64⟩
+  have e : Spec.E N = none := by unfold Spec.E Spec.expon; split <;> simp_all
+  refine .inr ⟨by unfold Spec.M Spec.signif; split <;> simp_all, e, by unfold Spec.fbias; rw [e]; rfl⟩
+
+theorem fexp_strict (q : Rat) : firstStrict (Spec.fexp__tried N q) = Spec.fexp_ N q := by
+  rcases width_or_none N with ⟨M, E, B, w⟩ | ⟨_, _, none⟩
+  case inr => unfold Spec.fexp__tried Spec.fexp_; by_cases h : q > 0 <;> simp only [h, none] <;> (repeat' split) <;> simp_all [firstStrict]
+  rw [Spec.fexp__eq_first]
+  refine same_reading ?_
+  unfold Spec.fexp__tried
+  by_cases h : q > 0
+  · obtain ⟨i, hi⟩ : ∃ i, Spec.log2z q = some i := by unfold Spec.log2z; rw [ite_eq_left h]; exact ⟨_, rfl⟩
+    simp only [hi, w.bias, List.mem_cons, List.not_mem_nil, or_false]
+    rintro t (rfl | rfl) <;> (repeat' split) <;> simp
+  · simp [h]
+
+theorem fround_strict {M E B : Nat} (w : Width N M E B) (n : Nat) (exp : Int) : firstStrict (Spec.fround__tried N n exp) = Spec.fround_ N n exp := by
+  rw [Spec.fround__eq_first]
+  refine same_reading ?_
+  simp only [Spec.fround__tried, w.digits, w.bias, List.mem_cons, List.not_mem_nil, or_false]
+  rintro t (rfl | rfl | rfl | rfl) <;> (repeat' split) <;> simp
+
+/-- spec 016 FR1: `$ieee_`, the only one that uses `$fround_`, has no result for a width without floating-point numbers. -/
+theorem no_other_width_rounds (h : ∀ M E B, ¬Width N M E B) (q : Rat) : Spec.ieee_ N q = none := by
+  rcases width_or_none N with ⟨M, E, B, w⟩ | ⟨m, _, b⟩
+  · exact absurd w (h M E B)
+  · have no : ¬FNMag.SUBNORM_ok N 0 := by rintro ⟨M, hM, _⟩; rw [m] at hM; cases hM
+    unfold Spec.ieee_
+    split
+    · first | rfl | rw [dite_eq_right no]
+    · unfold Spec.fexp_; rw [m, b]; simp
+
+theorem inv_fmagbits_strict (n m : Nat) : firstStrict (Spec.inv_fmagbits__tried N n m) = Spec.inv_fmagbits_ N n m := by
+  rcases width_or_none N with ⟨M, E, B, w⟩ | ⟨_, e, b⟩
+  case inr => unfold Spec.inv_fmagbits__tried Spec.inv_fmagbits_; simp only [e, b]; by_cases h : n = 0 <;> simp [h, firstStrict]
+  rw [Spec.inv_fmagbits__eq_first]
+  refine same_reading ?_
+  simp only [Spec.inv_fmagbits__tried, w.exponents, List.mem_cons, List.not_mem_nil, or_false]
+  rintro t (rfl | rfl | rfl | rfl) <;> (repeat' split) <;> simp
+
+theorem fsqrt_near_strict (q : Rat) (i : Int) (n : Nat) : firstStrict (Spec.fsqrt_near__tried N q i n) = Spec.fsqrt_near_ N q i n := by
+  rw [Spec.fsqrt_near__eq_first]
+  refine same_reading ?_
+  simp only [Spec.fsqrt_near__tried, pow2_eq, List.mem_cons, List.not_mem_nil, or_false]
+  rintro t (rfl | rfl) <;> (repeat' split) <;> simp
+
+/-- To a width that is not 0. -/
+theorem trunc_strict {N' : Nat} (h : 1 ≤ N') (sx : Sx) (z : fN N) : firstStrict (Spec.trunc___tried N N' sx z) = Spec.trunc__ N N' sx z := by
+  cases sx <;> each_number Spec.trunc___eq_first Spec.trunc___tried z
+
+/-- And in the relaxed one, for which a NaN and an infinity are no rational numbers. -/
+theorem relaxed_trunc_strict {N' : Nat} (h : 1 ≤ N') (sx : Sx) (z : fN N) :
+    firstStrict (Spec.relaxed_trunc___tried P N N' sx z) = Spec.relaxed_trunc__ P N N' sx z := by
+  rw [Spec.relaxed_trunc___eq_first]
+  refine same_reading ?_
+  have big {p : FNMag N} : Spec.rational N p = true → ∃ q, Spec.fmag_ N p = some q := by
+    intro r
+    cases p with
+    | NORM _ _ ok => exact norm_value ok
+    | SUBNORM _ ok => exact subnorm_value ok
+    | INF => cases r
+    | NAN _ _ => cases r
+  cases sx <;> cases z <;> (
+    rename_i p
+    simp only [Spec.relaxed_trunc___tried, List.mem_cons, List.not_mem_nil, or_false]
+    by_cases r : Spec.rational N p = true
+    · obtain ⟨q, hq⟩ := big r
+      simp only [hq, r, h, ite_true]
+      rintro t (rfl | rfl) <;> (repeat' split) <;> simp
+    · simp only [r]
+      rintro t (rfl | rfl) <;> simp)
+
+/-- Of numbers of 2 bits or more: the document uses it for 16. -/
+theorem irelaxed_q15mulr_strict (h : 1 ≤ N) (sx : Sx) (i_1 i_2 : iN N) :
+    firstStrict (Spec.irelaxed_q15mulr__tried P N sx i_1 i_2) = Spec.irelaxed_q15mulr_ P N sx i_1 i_2 := by
+  rw [Spec.irelaxed_q15mulr__eq_first]
+  refine same_reading ?_
+  have : ∃ n, Spec.inv_signed_ N (-((2 ^ (N - 1) : Nat) : Int)) = some n := by
+    have half := Nat.two_pow_pos (N - 1)
+    have whole : 2 ^ N = 2 ^ (N - 1) * 2 := by rw [← Nat.pow_succ]; congr 1; omega
+    refine ⟨2 ^ (N - 1), ?_⟩
+    unfold Spec.inv_signed_
+    rw [ite_eq_right (by omega), ite_eq_left (by omega), whole]
+    rw [show -((2 ^ (N - 1) : Nat) : Int) + ((2 ^ (N - 1) * 2 : Nat) : Int) = ((2 ^ (N - 1) : Nat) : Int) by omega]
+    rfl
+  obtain ⟨n, hn⟩ := this
+  cases sx with
+  | U => simp [Spec.irelaxed_q15mulr__tried]
+  | S =>
+    simp only [Spec.irelaxed_q15mulr__tried, hn, List.mem_cons, List.not_mem_nil, or_false]
+    rintro t (rfl | rfl) <;> (repeat' split) <;> simp_all
+
+end Floats
+
 /-! ## Where the language uses them -/
 
 /-- spec 016 FR1: no lane has the width 0. -/
@@ -160,19 +431,31 @@ theorem min_and_max_of_vectors (sh : Shape) (sx : Sx) (v_1 v_2 : Vec_ .V128) :
   ⟨ivbinopsx_congr (fun lt => imin_strict (lanes_have_a_width lt)) sh sx v_1 v_2,
     ivbinopsx_congr (fun lt => imax_strict (lanes_have_a_width lt)) sh sx v_1 v_2⟩
 
-/-- spec 016 FR1: `$sat_s_` is only used on the sum and the difference of two signed numbers, which the width 0 has none of. -/
-theorem saturating_sums (N : Nat) (i_1 i_2 : iN N) :
-    (do let n ← Spec.signed_ N i_1.toNat
-        let m ← Spec.signed_ N i_2.toNat
-        let k ← firstStrict (Spec.sat_s__tried N (n + m))
-        uN.mk? N (← Spec.inv_signed_ N k)) = Spec.iadd_sat_ N .S i_1 i_2 ∧
-      (do let n ← Spec.signed_ N i_1.toNat
-          let m ← Spec.signed_ N i_2.toNat
-          let k ← firstStrict (Spec.sat_s__tried N (n - m))
-          uN.mk? N (← Spec.inv_signed_ N k)) = Spec.isub_sat_ N .S i_1 i_2 := by
-  unfold Spec.iadd_sat_ Spec.isub_sat_
+/-- spec 016 FR1: all five functions that use `$sat_s_` make a number without a sign of what it gives, which is undefined at the width 0:
+so what they compute with it is the same. -/
+theorem saturated (N : Nat) (i : Int) : (firstStrict (Spec.sat_s__tried N i)).bind (Spec.inv_signed_ N) = Spec.inv_signed_ N (Spec.sat_s_ N i) := by
   by_cases h : 1 ≤ N
-  · simp [sat_s_strict h]
-  · simp [signed_none h]
+  · rw [sat_s_strict h]; rfl
+  · have none (j : Int) : Spec.inv_signed_ N j = none := by unfold Spec.inv_signed_; simp [h]
+    rw [none]
+    cases firstStrict (Spec.sat_s__tried N i) <;> simp [none]
+
+/-- spec 016 FR1: and this is how each of them uses it. -/
+theorem uses_of_sat_s (N N' : Nat) (i_1 i_2 : iN N) (z : fN N) (h : ¬Nans.IsNan z) (h' : z ≠ .POS .INF ∧ z ≠ .NEG .INF) :
+    Spec.iadd_sat_ N .S i_1 i_2 = (do uN.mk? N (← Spec.inv_signed_ N (Spec.sat_s_ N ((← Spec.signed_ N i_1.toNat) + (← Spec.signed_ N i_2.toNat))))) ∧
+      Spec.isub_sat_ N .S i_1 i_2 = (do uN.mk? N (← Spec.inv_signed_ N (Spec.sat_s_ N ((← Spec.signed_ N i_1.toNat) - (← Spec.signed_ N i_2.toNat))))) ∧
+      Spec.narrow__ N N' .S i_1 = (do uN.mk? N' (← Spec.inv_signed_ N' (Spec.sat_s_ N' (← Spec.signed_ N i_1.toNat)))) ∧
+      Spec.iq15mulr_sat_ N .S i_1 i_2 = (do
+        let i ← Spec.inv_signed_ (2 * N) ((← Spec.signed_ N i_1.toNat) * (← Spec.signed_ N i_2.toNat) + ((2 ^ 14 : Nat) : Int))
+        let j ← Spec.ishr_ (2 * N) .S (← uN.mk? (2 * N) i) (← uN.mk? (2 * N) 15)
+        uN.mk? N (← Spec.inv_signed_ N (Spec.sat_s_ N (← Spec.signed_ (2 * N) j.toNat)))) ∧
+      Spec.trunc_sat__ N N' .S z = (do
+        let i ← uN.mk? N' (← Spec.inv_signed_ N' (Spec.sat_s_ N' (Spec.truncz (← Spec.fval_ N z))))
+        some (some i)) := by
+  refine ⟨rfl, rfl, rfl, by simp [Spec.iq15mulr_sat_], ?_⟩
+  rcases z with (_ | _ | _ | _) | (_ | _ | _ | _) <;> first | rfl | exact absurd trivial h | exact absurd rfl h'.1 | exact absurd rfl h'.2
+
+/-- spec 016 FR1: `$irelaxed_q15mulr_`, `$trunc__` and `$relaxed_trunc__` get the widths of lanes and of numbers. -/
+theorem numbers_have_a_width (nt : NumType) : 1 ≤ Spec.size nt := by cases nt <;> decide
 
 end Wasm

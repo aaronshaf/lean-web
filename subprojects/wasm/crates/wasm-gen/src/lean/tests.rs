@@ -1,13 +1,18 @@
 //! Small texts, and what they are in Lean. That the whole language compiles, and that its functions compute what the source's own
 //! evaluator does, is checked by building `Wasm.Gen`.
 
+use std::collections::BTreeSet;
+
+use spectec::il::Name;
+
 use super::Generated;
 use crate::source::Source;
 
 fn generate(text: &str) -> Generated {
     let source = Source::of(&[("1-test.spectec".to_string(), text.to_string())]);
     let source = source.unwrap_or_else(|e| panic!("{e}\n{text}"));
-    super::generate(&source, None).unwrap_or_else(|e| panic!("{e:#}\n{text}"))
+    let again = || Source::of(&[("1-test.spectec".to_string(), text.to_string())]);
+    super::generate(&source, &again, false).unwrap_or_else(|e| panic!("{e:#}\n{text}"))
 }
 
 /// Checks that `text` is in Lean with each of these parts in it.
@@ -249,9 +254,10 @@ def $after(n) = n'' -- Next: |- n : n' -- if n'' = $(n' + 1)
 /// spec 016 FR1: a type that is one of Lean's own has to be defined as that is.
 #[test]
 fn own_types_are_what_the_source_says() {
-    let source = |text: &str| Source::of(&[("1-test.spectec".into(), text.into())]).unwrap();
-    assert!(super::generate(&source("syntax byte = 0x00 | ... | 0xFF"), None).is_ok());
-    assert!(super::generate(&source("syntax byte = 0x00 | ... | 0x7F"), None).is_err());
+    let language =
+        |text: &str| super::language(&Source::of(&[("1-test.spectec".into(), text.into())]).unwrap());
+    assert!(language("syntax byte = 0x00 | ... | 0xFF").is_ok());
+    assert!(language("syntax byte = 0x00 | ... | 0x7F").is_err());
 }
 
 /// spec 016 FR1: where a premise is undefined the next clause is tried, as where it does not hold. The function is written so; its
@@ -686,4 +692,17 @@ fn a_mistake_that_no_example_finds_is_said() {
         same,
         "clause 1 of f: no example finds 1 mistakes, and not 0:\n    the other order in $g(n, m)"
     );
+}
+
+/// spec 016 FR1 (`wasm-conversions-in-sums`): a conversion to a smaller type that the generated Lean leaves out is in the list that has a
+/// theorem for each, and a new one stops the generator.
+#[test]
+fn conversions_that_are_left_out_have_theorems() {
+    use super::hand::larger;
+    let known: Vec<String> = larger(&BTreeSet::new());
+    assert!(known.len() > 20 && known.iter().all(|e| e.contains("is not left out any more")), "{known:?}");
+    let new = (Name::from("BsN"), "(i : int <:> nat)".to_string());
+    let errors = larger(&[new].into());
+    let new = "BsN: no theorem says that this can stay a larger number: (i : int <:> nat)";
+    assert_eq!((errors.len(), errors[0].as_str()), (known.len() + 1, new));
 }

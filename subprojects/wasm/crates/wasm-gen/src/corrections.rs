@@ -145,6 +145,12 @@ mod tests {
             assert!(list.contains(&format!("\n| [{name}]({name}.md) | ")), "no row for {name}");
             assert!(theorems.contains(&format!("(`{name}`)")), "no theorem names {name}");
         }
+        // The generator does this one itself: it is about the form that the official tool prints (`LARGER` in `lean/hand.rs`).
+        let of_the_form = "wasm-conversions-in-sums";
+        assert!(project.join(format!("../../docs/spec-issues/{of_the_form}.md")).is_file());
+        assert!(read("lean/Wasm/Test/Conversions.lean").contains(&format!("(`{of_the_form}`)")));
+        assert!(list.contains(&format!("\n| [{of_the_form}]({of_the_form}.md) | ")));
+        names.push(of_the_form.to_string());
         names.sort();
         names.dedup();
         entries.sort_unstable();

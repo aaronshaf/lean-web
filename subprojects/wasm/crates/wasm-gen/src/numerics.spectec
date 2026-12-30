@@ -1,0 +1,262 @@
+;; The functions of the document's chapter on numerics whose formulas say what a result satisfies, and not how to find it, and what the
+;; clauses that `numerics.rs` makes of the other formulas are written with. It is in the source's own notation, where a sum has the type of
+;; its left side (`m/2 + 1` is a rational number, and `1 + m/2` is a natural one or undefined), and is read in the places
+;; where the source only says `hint(builtin)`: what follows `;;; in` a file goes into that file.
+;;
+;; A line that starts with `;;|` quotes the document; a test holds each to the text. That a function here is what the formula above it
+;; says is proved in `Wasm.Numbers`, by the name of the function.
+
+;;; in 3.1-numerics.scalar.spectec
+
+;; Three functions on numbers that no clause can compute. Each is written in Lean and in the evaluator.
+
+;; The integer i with i <= q < i + 1.
+def $floorz(rat) : int
+def $floorz hint(builtin)
+;; The integer i with 2^i <= q < 2^(i + 1), for a positive q.
+def $log2z(rat) : int
+def $log2z hint(builtin)
+;; The natural number n with n^2 <= q < (n + 1)^2, for a q that is not negative.
+def $sqrtz(rat) : nat
+def $sqrtz hint(builtin)
+
+def $pow2(int) : rat
+def $pow2(i) = $(2^i)       -- if i >= 0
+def $pow2(i) = $(1/2^(-i))  -- otherwise
+
+;;| \truncz(\pm q) &=& \pm i & (\iff i \in \mathbb{N} \wedge +q - 1 < i \leq +q) \\
+def $truncz(q) = $floorz(q)          -- if q >= 0
+def $truncz(q) = $(-$floorz($(-q)))  -- otherwise
+;; The integer i with q <= i < q + 1.
+def $ceilz(q) = $(-$floorz($(-q)))
+
+;; The nearest integer, and the even one of two.
+def $nearz(rat) : int
+def $nearz(q) = i        -- if i = $floorz(q) /\ $(q - i < 1/2)
+def $nearz(q) = $(i + 1) -- if i = $floorz(q) /\ $(q - i > 1/2)
+def $nearz(q) = $($floorz($(i/2 + 1/2)) * 2)  -- if i = $floorz(q)
+
+
+;; Bits
+
+;;| Boolean operators like :math:`\wedge`, :math:`\vee`, or :math:`\veebar` are lifted to bit sequences of equal length by applying them pointwise.
+def $bitand(bit, bit) : bit
+def $bitand(bit, bit') = 1  -- if bit = 1 /\ bit' = 1
+def $bitand(bit, bit') = 0  -- otherwise
+def $bitor(bit, bit) : bit
+def $bitor(bit, bit') = 0  -- if bit = 0 /\ bit' = 0
+def $bitor(bit, bit') = 1  -- otherwise
+def $bitxor(bit, bit) : bit
+def $bitxor(bit, bit') = 0  -- if bit = bit'
+def $bitxor(bit, bit') = 1  -- otherwise
+
+;; The bits d_0 to d_(N-1) of a number, the lowest one first.
+def $bit(bool) : bit
+def $bit(false) = 0
+def $bit(true) = 1
+def $lowbits(N, nat) : bit*
+def $lowbits(N, i) = $bit($((i \ 2^(j+1)) >= 2^j))^(j<N)
+def $reversed(bit*) : bit*
+def $reversed(eps) = eps
+def $reversed(bit bit'*) = $reversed(bit'*) ++ bit
+def $highbits(N, nat) : bit*
+def $highbits(N, i) = $reversed($lowbits(N, i))
+;; 2^(N-1) * d_(N-1) + ... + 2^0 * d_0
+def $number(bit*) : nat
+def $number(eps) = 0
+def $number(bit bit'*) = $(bit * 2^(|bit'*|) + $number(bit'*))
+
+;;| \ibits_N(i) &=& d_{N-1}~\dots~d_0 & (i = 2^{N-1}\cdot d_{N-1} + \dots + 2^0\cdot d_0) \\
+def $ibits_(N, i) = $highbits(N, i)
+def $inv_ibits_(N, bit*) = $number(bit*)  -- if |bit*| = N
+
+;;| \fbias_N &=& 2^{E-1}-1 \\
+def $fbias(N) : nat
+def $fbias(N) = $(2^($E(N)-1) - 1)
+;;| \fsign({+}) &=& 0 \\
+;;| \fsign({-}) &=& 1 \\
+def $fbits_(N, POS p) = 0 $fmagbits_(N, p)
+def $fbits_(N, NEG p) = 1 $fmagbits_(N, p)
+def $fmagbits_(N, fNmag(N)) : bit*
+;;| \fbits_N(\pm (1+m\cdot 2^{-M})\cdot 2^e) &=& \fsign({\pm})~\ibits_E(e+\fbias_N)~\ibits_M(m) \\
+def $fmagbits_(N, NORM m exp) = $highbits($E(N), $(exp + $fbias(N))) ++ $highbits($M(N), m)
+;;| \fbits_N(\pm (0+m\cdot 2^{-M})\cdot 2^e) &=& \fsign({\pm})~(0)^E~\ibits_M(m) \\
+def $fmagbits_(N, SUBNORM m) = 0^($E(N)) ++ $highbits($M(N), m)
+;;| \fbits_N(\pm \infty) &=& \fsign({\pm})~(1)^E~(0)^M \\
+def $fmagbits_(N, INF) = 1^($E(N)) ++ 0^($M(N))
+;;| \fbits_N(\pm \NAN(n)) &=& \fsign({\pm})~(1)^E~\ibits_M(n) \\[1ex]
+def $fmagbits_(N, NAN n) = 1^($E(N)) ++ $highbits($M(N), n)
+
+;; The magnitude with these two numbers in the fields of the exponent and of the significand.
+def $inv_fmagbits_(N, nat, nat) : fNmag(N)
+def $inv_fmagbits_(N, n, m) = SUBNORM m  -- if n = 0
+def $inv_fmagbits_(N, n, m) = INF        -- if n = $(2^$E(N) - 1) /\ m = 0
+def $inv_fmagbits_(N, n, m) = NAN m      -- if n = $(2^$E(N) - 1)
+def $inv_fmagbits_(N, n, m) = NORM m $(n - $fbias(N))
+def $signed_float_(N, bit, fNmag(N)) : fN(N)
+def $signed_float_(N, bit, p) = POS p  -- if bit = 0
+def $signed_float_(N, bit, p) = NEG p  -- otherwise
+def $inv_fbits_(N, bit bit'*) = $signed_float_(N, bit, $inv_fmagbits_(N, $number(bit'*[0 : $E(N)]), $number(bit'*[$E(N) : $M(N)])))
+  -- if $(|bit'*| + 1) = N
+
+
+;; Bytes
+
+;;| \littleendian(\epsilon) &=& \epsilon \\
+;;| \littleendian(d^8~{d'}^\ast~) &=& \littleendian({d'}^\ast)~\ibits_8^{-1}(d^8) \\
+def $littleendian(bit*) : byte*
+def $littleendian(eps) = eps
+def $littleendian(bit_1 bit_2 bit_3 bit_4 bit_5 bit_6 bit_7 bit_8 bit'*) = $littleendian(bit'*) ++ $number(bit_1 bit_2 bit_3 bit_4 bit_5 bit_6 bit_7 bit_8)
+def $inv_littleendian(byte*) : bit*
+def $inv_littleendian(eps) = eps
+def $inv_littleendian(b b'*) = $inv_littleendian(b'*) ++ $highbits(8, b)
+
+;;| \bytes_t(i) &=& \littleendian(\bits_t(i)) \\[1ex]
+def $ibytes_(N, i) = $littleendian($ibits_(N, i))
+def $fbytes_(N, f) = $littleendian($fbits_(N, f))
+def $inv_ibytes_(N, b*) = $inv_ibits_(N, $inv_littleendian(b*))
+def $inv_fbytes_(N, b*) = $inv_fbits_(N, $inv_littleendian(b*))
+
+;;| \bits_{\IN}(i) &=& \ibits_N(i) \\
+;;| \bits_{\FN}(z) &=& \fbits_N(z) \\
+;;| \bits_{\VN}(i) &=& \ibits_N(i) \\
+def $nbytes_(Inn, c) = $ibytes_($size(Inn), c)
+def $nbytes_(Fnn, c) = $fbytes_($size(Fnn), c)
+def $vbytes_(Vnn, c) = $ibytes_($vsize(Vnn), c)
+def $zbytes_(Inn, c) = $ibytes_($size(Inn), c)
+def $zbytes_(Fnn, c) = $fbytes_($size(Fnn), c)
+def $zbytes_(Vnn, c) = $ibytes_($vsize(Vnn), c)
+def $zbytes_(packtype, c) = $ibytes_($psize(packtype), c)
+def $cbytes_(Inn, c) = $ibytes_($size(Inn), c)
+def $cbytes_(Fnn, c) = $fbytes_($size(Fnn), c)
+def $cbytes_(Vnn, c) = $ibytes_($vsize(Vnn), c)
+def $inv_nbytes_(Inn, b*) = $inv_ibytes_($size(Inn), b*)
+def $inv_nbytes_(Fnn, b*) = $inv_fbytes_($size(Fnn), b*)
+def $inv_vbytes_(Vnn, b*) = $inv_ibytes_($vsize(Vnn), b*)
+def $inv_zbytes_(Inn, b*) = $inv_ibytes_($size(Inn), b*)
+def $inv_zbytes_(Fnn, b*) = $inv_fbytes_($size(Fnn), b*)
+def $inv_zbytes_(Vnn, b*) = $inv_ibytes_($vsize(Vnn), b*)
+def $inv_zbytes_(packtype, b*) = $inv_ibytes_($psize(packtype), b*)
+def $inv_cbytes_(Inn, b*) = $inv_ibytes_($size(Inn), b*)
+def $inv_cbytes_(Fnn, b*) = $inv_fbytes_($size(Fnn), b*)
+def $inv_cbytes_(Vnn, b*) = $inv_ibytes_($vsize(Vnn), b*)
+
+;;| \reinterpret_{t_1,t_2}(c) &=& \bits_{t_2}^{-1}(\bits_{t_1}(c)) \\
+def $reinterpret__(Inn_1, Inn_2, c) = $inv_ibits_($size(Inn_2), $ibits_($size(Inn_1), c))
+def $reinterpret__(Inn_1, Fnn_2, c) = $inv_fbits_($size(Fnn_2), $ibits_($size(Inn_1), c))
+def $reinterpret__(Fnn_1, Inn_2, c) = $inv_ibits_($size(Inn_2), $fbits_($size(Fnn_1), c))
+def $reinterpret__(Fnn_1, Fnn_2, c) = $inv_fbits_($size(Fnn_2), $fbits_($size(Fnn_1), c))
+
+;; The document writes it as the number itself.
+def $s33_to_u32(i) = i
+
+
+;; Integers
+
+;; How many zeroes a sequence starts with.
+def $zeroes(bit*) : nat
+def $zeroes(eps) = 0
+def $zeroes(bit bit'*) = $(1 + $zeroes(bit'*))  -- if bit = 0
+def $zeroes(bit bit'*) = 0                    -- otherwise
+;;| \iclz_N(i) &=& k & (\iff \ibits_N(i) = 0^k~(1~d^\ast)^?)
+def $iclz_(N, i) = $zeroes($highbits(N, i))
+;;| \ictz_N(i) &=& k & (\iff \ibits_N(i) = (d^\ast~1)^?~0^k)
+def $ictz_(N, i) = $zeroes($lowbits(N, i))
+;;| \ipopcnt_N(i) &=& k & (\iff \ibits_N(i) = (0^\ast~1)^k~0^\ast)
+def $ipopcnt_(N, i) = $sum(bit*)  -- if bit* = $highbits(N, i)
+
+
+;; Floating-point numbers as rational numbers, and back
+
+;;| * The meta variable :math:`q` is used to range over (signless) *rational* :ref:`magnitudes <syntax-float>`, excluding |NAN| or :math:`\infty`.
+def $rational(N, fNmag(N)) : bool
+def $rational(N, INF) = false
+def $rational(N, NAN n) = false
+def $rational(N, p) = true
+
+def $fmag_(N, fNmag(N)) : rat
+def $fmag_(N, NORM m exp) = $((m/2^$M(N) + 1) * $pow2(exp))
+def $fmag_(N, SUBNORM m) = $(m/2^$M(N) * $pow2($(1 - $fbias(N))))
+def $fval_(N, fN(N)) : rat
+def $fval_(N, POS p) = $fmag_(N, p)
+def $fval_(N, NEG p) = $(-$fmag_(N, p))
+
+;; -z
+def $fminus_(N, fN(N)) : fN(N)
+def $fminus_(N, POS p) = NEG p
+def $fminus_(N, NEG p) = POS p
+
+;;| Rounding always is round-to-nearest ties-to-even, in correspondence with |IEEE754|_ (Section 4.3.1).
+;; The exponent of a positive number, or the smallest that there is.
+def $fexp_(N, rat) : int
+def $fexp_(N, q) = i                  -- if q > $rat$(0) -- if i = $log2z(q) /\ $(i >= 1 - $fbias(N))
+def $fexp_(N, q) = $(1 - $fbias(N))   -- otherwise
+;; The magnitude n * 2^(exp - M), where n is 2^(M+1) at most.
+def $fround_(N, nat, int) : fNmag(N)
+def $fround_(N, n, exp) = SUBNORM n                -- if $(n < 2^$M(N))
+def $fround_(N, n, exp) = NORM $(n - 2^$M(N)) exp  -- if $(n < 2^($M(N)+1)) /\ $(exp <= $fbias(N))
+def $fround_(N, n, exp) = NORM 0 $(exp + 1)        -- if $(exp < $fbias(N))
+def $fround_(N, n, exp) = INF                      -- otherwise
+def $ieee_(N, rat) : fNmag(N)
+def $ieee_(N, q) = SUBNORM 0  -- if q = $rat$(0)
+def $ieee_(N, q) = $fround_(N, $nearz($(q * $pow2($($M(N) - exp)))), exp)  -- if exp = $fexp_(N, q)
+def $float_(N, rat) : fN(N)
+def $float_(N, q) = POS $ieee_(N, q)       -- if q >= 0
+def $float_(N, q) = NEG $ieee_(N, $(-q))   -- otherwise
+
+;; The square root of a positive number, rounded. It is n/2^i, or between that and (n+1)/2^i, and no number of the width is there,
+;; nor the middle between two of them.
+def $fsqrt_scale_(N, rat) : int
+def $fsqrt_scale_(N, q) = $($M(N) + 2 - $floorz($($log2z(q)/2)))
+def $fsqrt_near_(N, rat, int, nat) : rat
+def $fsqrt_near_(N, q, i, n) = $($pow2($(-i)) * n)          -- if $(n * n = q * $pow2($(i * 2)))
+def $fsqrt_near_(N, q, i, n) = $($pow2($(-i)) * (1/2 + n))  -- otherwise
+def $fsqrt_float_(N, rat) : fN(N)
+def $fsqrt_float_(N, q) = $float_(N, $fsqrt_near_(N, q, i, $sqrtz($(q * $pow2($(i * 2))))))  -- if i = $fsqrt_scale_(N, q)
+
+;; The same number, in the width N'.
+def $fsame__(N, N', fN(N)) : fN(N')
+def $fsame__(N, N', POS p) = POS $fsamemag__(N, N', p)
+def $fsame__(N, N', NEG p) = NEG $fsamemag__(N, N', p)
+def $fsamemag__(N, N', fNmag(N)) : fNmag(N')
+def $fsamemag__(N, N', INF) = INF
+def $fsamemag__(N, N', p) = $ieee_(N', $fmag_(N, p))
+
+;; The source has no name for this one, which its relaxed operations use.
+def $fma_(N, fN(N), fN(N), fN(N)) : fN(N)*
+
+
+;; NaNs
+
+def $canonical(N, fN(N)) : bool
+def $canonical(N, POS (NAN n)) = $(n = $canon_(N))
+def $canonical(N, NEG (NAN n)) = $(n = $canon_(N))
+def $canonical(N, f) = true
+def $nans_(N, fN(N)*) : fN(N)*
+;;| \exprofiles{\PROFDET} & \nans_N\{z^\ast\} &=& \{ + \NAN(n), - \NAN(n) ~|~ n = \canon_N \}
+;;| & (\iff \forall \,{\pm \NAN(n)} \in z^\ast,~ n = \canon_N) \\
+def $nans_(N, f*) = (POS (NAN $canon_(N))) (NEG (NAN $canon_(N)))  -- if $ND  -- (if $canonical(N, f))*
+;;| \exprofiles{\PROFDET} & \nans_N\{z^\ast\} &=& \{ + \NAN(n), - \NAN(n) ~|~ n \geq \canon_N \}
+;;| & (\iff \exists \,{\pm \NAN(n)} \in z^\ast,~ n \neq \canon_N) \\
+def $nans_(N, f*) = (POS (NAN $($canon_(N) + n)))^(n<$canon_(N)) ++ (NEG (NAN $($canon_(N) + n)))^(n<$canon_(N))  -- if $ND
+;;| & \nans_N\{z^\ast\} &=& \{ + \NAN(\canon_N) \} \\
+def $nans_(N, f*) = (POS (NAN $canon_(N)))
+
+;;; in 0.3-aux.seq.spectec
+
+;; As lists of n elements each.
+def $inv_concatn_(syntax X, n, w*) = (w*[(j * n) : n])^(j<m)  -- if m = $(|w*|/n)
+;; The source only takes a sequence apart into pairs.
+def $inv_concat_(syntax X, w*) = $inv_concatn_(X, 2, w*)
+
+;;; in 3.2-numerics.vector.spectec
+
+;;| \lanes_{t\K{x}M}(c) &=&
+;;| c_0~\dots~c_{M-1} \\
+;;| (\where & w &=& |t| / 8 \\
+;;| \wedge & b^\ast &=& \bytes_{\IN}(c) \\
+;;| \wedge & c_i &=& \bytes_{t}^{-1}(b^\ast[i \cdot w \slice w]))
+def $lanes_(Jnn X M, v) = $inv_ibytes_($lsize(Jnn), b*[(j * n) : n])^(j<M)  -- if b* = $ibytes_(128, v) /\ n = $($lsize(Jnn)/8)
+def $lanes_(Fnn X M, v) = $inv_fbytes_($size(Fnn), b*[(j * n) : n])^(j<M)   -- if b* = $ibytes_(128, v) /\ n = $($size(Fnn)/8)
+def $inv_lanes_(Jnn X M, c*) = $inv_ibytes_(128, $concat_(byte, $ibytes_($lsize(Jnn), c)*))  -- if |c*| = M
+def $inv_lanes_(Fnn X M, c*) = $inv_ibytes_(128, $concat_(byte, $fbytes_($size(Fnn), c)*))   -- if |c*| = M

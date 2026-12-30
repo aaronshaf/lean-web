@@ -357,7 +357,7 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 
 ## WebAssembly
 
-The reference is the source of the core specification in SpecTec, at the commit of the W3C draft of Dec 11 2026. Each difference here is a correction in `subprojects/wasm/spec-data/wasm/20261211/corrections.txt`, with the name in brackets: the reader reads the source as it is, byte for byte what the official tool reads, and the generated Lean is from the source with these changes. All are in the text format, and none changes what a module in the binary format means. V8 and JavaScriptCore have no parser of the text format. The two that there are, the reference interpreter of the same commit and SpiderMonkey's shell of 162.0.2, read the modules of each page on Dec 29 2026 and agree with what is here; where we found that they differ from each other, the page says so. The interpreter passes all 260 files of the core suite.
+The reference is the source of the core specification in SpecTec, at the commit of the W3C draft of Dec 11 2026. Where it leaves a function to the document, the reference is the document's chapter on numerics at the same commit, `document/core/exec/numerics.rst`. Each difference here is a correction in `subprojects/wasm/spec-data/wasm/20261211/corrections.txt`, with the name in brackets: the reader reads the source as it is, byte for byte what the official tool reads, and the generated Lean is from the source and the document with these changes. The first sixteen are in the text format, and none of them changes what a module in the binary format means; the next ten are in the chapter on numerics, and the last one is about the form that the official tool prints. V8 and JavaScriptCore have no parser of the text format. The two that there are, the reference interpreter of the same commit and SpiderMonkey's shell of 162.0.2, read the modules of each page on Dec 29 2026 and agree with what is here; where we found that they differ from each other, the page says so. The interpreter passes all 260 files of the core suite.
 
 ### Semicolons and brackets in block comments (`6.0-text.lexical.spectec`, lines 56 to 64)
 
@@ -502,6 +502,105 @@ The reference is the source of the core specification in SpecTec, at the commit 
 - **Who does so**: The core suite, the reference interpreter and SpiderMonkey 162.0.2, whose order of exports this is.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
 - **Tests**: `Wasm.Test.Corrections.functions_can_be_exported` and the same for the other four kinds, `memories_can_have_data`, `tables_can_have_elements`, `tables_can_have_functions`, `modules_can_have_inline_declarations`; `corrections_have_a_page_and_an_entry`.
+
+### The bits of a number from the last to the first (`numerics.rst`, line 406)
+
+- **The reference**: the bits at the places N - i for i from 0 to N, which are N + 1, and the first of them is not there.
+- **Here** ([wasm-bit-reversal](docs/spec-issues/wasm-bit-reversal.md)): those at N - 1 - j for j below N.
+- **Why**: the prose says “bitwise reversal”, and the places of a sequence count from 0.
+- **Who does so**: The core suite, V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers the corrections of this chapter whose witnesses agree, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.bits_are_reversed`; `corrections_have_a_page_and_an_entry`.
+
+### Two Q15 numbers are multiplied with their signs (`numerics.rst`, line 934)
+
+- **The reference**: `\iq15mulrsats` multiplies two numbers without signs and shifts in 16 bits.
+- **Here** ([wasm-q15-product](docs/spec-issues/wasm-q15-product.md)): it multiplies what they are with their signs, and shifts in 32 bits.
+- **Why**: it is the operator for signed numbers, and the product needs 31 bits.
+- **Who does so**: The core suite, V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers the corrections of this chapter whose witnesses agree, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.products_have_a_sign`; `corrections_have_a_page_and_an_entry`.
+
+### An operation can give more than one NaN (`numerics.rst`, lines 1060 to 1064)
+
+- **The reference**: the first clause of `\nans` always applies, and gives the positive canonical NaN, in every profile.
+- **Here** ([wasm-nan-order](docs/spec-issues/wasm-nan-order.md)): the clauses for the full language come first, and that one is for the deterministic profile.
+- **Why**: the prose says that the sign is non-deterministic, and that only the deterministic profile has one NaN.
+- **Who does so**: the core suite, which allows both signs, and V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672, which give NaNs with a minus sign.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers the corrections of this chapter whose witnesses agree, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.nans_are_several`; `corrections_have_a_page_and_an_entry`.
+
+### A fused multiply-add of infinities and zeroes (`numerics.rst`, lines 1281 to 1299)
+
+- **The reference**: `\fma` has no clause for zero times an infinity in that order, none for an infinite product or an infinite third operand, and gives +0 for `-0 · 2 + -0`.
+- **Here** ([wasm-fma-cases](docs/spec-issues/wasm-fma-cases.md)): it has these clauses: a NaN, the infinity, and -0.
+- **Why**: the prose has the first one; for the others the document says that the operation is the one of IEEE 754, and `\fmul` and `\fadd` have them.
+- **Who does so**: V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672. The core suite has no such operands.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers the corrections of this chapter whose witnesses agree, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.zero_times_infinity`, `products_can_be_infinite`, `zeroes_keep_their_sign`; `corrections_have_a_page_and_an_entry`.
+
+### A truncated negative number is one of its type (`numerics.rst`, lines 1867 and 1911)
+
+- **The reference**: `\truncs` gives -1, and `\truncsats` gives -2^31 for minus infinity, which are no numbers from 0 to 2^32 - 1.
+- **Here** ([wasm-signed-truncation](docs/spec-issues/wasm-signed-truncation.md)): 2^32 - 1 and 2^31, which are read as those.
+- **Why**: the other clause of `\truncsats` and its prose have that.
+- **Who does so**: The core suite, V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers the corrections of this chapter whose witnesses agree, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.truncated_numbers_have_a_sign`; `corrections_have_a_page_and_an_entry`.
+
+### A canonical NaN stays canonical in another width (`numerics.rst`, lines 1930 and 1953)
+
+- **The reference**: `\promote` and `\demote` ask whether the payload is the canonical one of the width that they lead to.
+- **Here** ([wasm-nan-width](docs/spec-issues/wasm-nan-width.md)): whether it is that of the width that the number has.
+- **Why**: the prose says “if z is a canonical NaN”.
+- **Who does so**: The core suite, V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers the corrections of this chapter whose witnesses agree, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.nans_keep_being_canonical`; `corrections_have_a_page_and_an_entry`.
+
+### The NaN of a relaxed minimum has a sign (`numerics.rst`, lines 2403, 2404, 2432 and 2433)
+
+- **The reference**: `\frelaxedmin` and `\frelaxedmax` can give `\NAN(n)`, a magnitude without a sign.
+- **Here** ([wasm-relaxed-nan-sign](docs/spec-issues/wasm-relaxed-nan-sign.md)): the NaN that they got, with its sign.
+- **Why**: a number has a sign and a magnitude.
+- **Who does so**: V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672, wherever they give that NaN.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers the corrections of this chapter whose witnesses agree, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.relaxed_nans_have_a_sign`; `corrections_have_a_page_and_an_entry`.
+
+### A relaxed truncation can give every number out of range (`numerics.rst`, lines 2482 and 2505; `3.1-numerics.scalar.spectec`; `3.2-numerics.vector.spectec`)
+
+- **The reference**: the second choice is a set **R** that nothing defines, and the source's function can only give one result or none.
+- **Here** ([wasm-relaxed-truncation](docs/spec-issues/wasm-relaxed-truncation.md)): it is the set of all numbers of the type, and the function gives a sequence.
+- **Why**: [#1906](https://github.com/WebAssembly/spec/issues/1906) put **R** in the place of fixed values, and in [#2269](https://github.com/WebAssembly/spec/issues/2269) an editor of the specification says that it is the set of the real numbers. Whether two calls can give two of them is open there, and here they can, as the notes of the text have it; the page has both readings.
+- **Who does so**: SpiderMonkey 162.0.2 and JavaScriptCore 331672, which give numbers that nothing else would allow. The core suite has no such operands.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers the corrections of this chapter whose witnesses agree, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.relaxed_truncation`; `corrections_have_a_page_and_an_entry`.
+
+### The first lane is the lowest bit of a mask (`numerics.rst`, line 2049)
+
+- **The reference**: the document puts the lanes behind 32 - m zeroes, which makes the first one the highest bit.
+- **Here** ([wasm-bitmask-order](docs/spec-issues/wasm-bitmask-order.md)): it is the lowest, as in the source.
+- **Why**: the document and the source are of one specification and contradict each other.
+- **Who does so**: The core suite, V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers the corrections of this chapter whose witnesses agree, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.first_lane_is_lowest`; `Wasm.Document.ivbitmask_`, for all vectors; `corrections_have_a_page_and_an_entry`.
+
+### Narrowing takes both vectors (`numerics.rst`, line 2277)
+
+- **The reference**: the document joins the lanes of the first vector with themselves.
+- **Here** ([wasm-narrow-second-vector](docs/spec-issues/wasm-narrow-second-vector.md)): with those of the second one, as in the source.
+- **Why**: the document and the source are of one specification and contradict each other.
+- **Who does so**: The core suite, V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers the corrections of this chapter whose witnesses agree, Dec 29 2026.
+- **Tests**: `Wasm.Test.Corrections.both_vectors_are_narrowed`; `Wasm.Document.vnarrowop__`, for all vectors; `corrections_have_a_page_and_an_entry`.
+
+### `80 7F` is -128 (`5.1-binary.values.spectec`, line 16; `6.1-text.values.spectec`, lines 40, 44, 48 and 52)
+
+- **The reference**: the form of the source that the official tool prints converts what is added to a natural number into one. A negative number of more than one byte has no value there, and neither has `1.5` in the text format. The source itself is right.
+- **Here** ([wasm-conversions-in-sums](docs/spec-issues/wasm-conversions-in-sums.md)): such a sum is computed in the integers or in the rational numbers, as the source is written.
+- **Why**: -1 is no natural number, and the source says `2^7 * i` of an integer `i`.
+- **Who does so**: the core suite, which wants -1 for `FF 7F`; V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672, which give -1 for that and -128 for `80 7F`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Tests**: `Wasm.Test.Conversions.negative_numbers_have_several_bytes`, `sN_differs`, `rest_of_a_fraction`, `fraction_of_a_number`; `cargo xtask gen`, which stops at a conversion of which no theorem says that it changes nothing.
 
 ## Codecs
 

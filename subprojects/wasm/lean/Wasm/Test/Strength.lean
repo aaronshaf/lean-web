@@ -1,5 +1,7 @@
 import Wasm.Test.Large
 import Wasm.Test.Never
+import Wasm.Test.Numbers
+import Wasm.Tactic.Compute
 import Wasm.Utf8
 
 /-!
@@ -115,7 +117,7 @@ def Traps (divide : (N : Nat) → Sx → iN N → iN N → Option (Option (iN N)
   ∀ N sx i_1 i_2, divide N sx i_1 i_2 = some none ↔ i_2.toNat = 0 ∨ (sx = .S ∧ i_1.toInt = -2 ^ (N - 1) ∧ i_2.toInt = -1)
 
 /-- spec 016 FR1: ours does that. -/
-theorem division_traps : Traps Spec.idiv_ := division_has_no_result
+theorem division_traps : Traps Spec.idiv_ := Integers.division_has_no_result
 
 /-- spec 016 FR1: one that only traps for the divisor 0 is refused. -/
 theorem trapping_for_zero_only_is_refused : ¬Traps fun _ _ _ i_2 => if i_2.toNat = 0 then some none else some (some 0) := fun h =>
@@ -225,9 +227,13 @@ theorem growing_for_ever_is_refused : ¬StopsAt64Bits growingWithoutAddresses :=
 
 /-- What `functions_with_undefined_premises` and `uses_that_matter` say of the list that the generator writes. -/
 def IsKnown (all : List (String × List String)) : Prop :=
-  all.map (·.1) = ["iabs_", "idiv_", "imax_", "imin_", "inv_signed_", "irelaxed_swizzle_lane_", "sat_s_", "signed_"] ∧
-    all.filter (·.1 ∈ ["iabs_", "imax_", "imin_", "sat_s_"]) =
-      [("iabs_", ["vunop_"]), ("imax_", ["vbinop_"]), ("imin_", ["vbinop_"]), ("sat_s_", ["iadd_sat_", "isub_sat_"])]
+  all.map (·.1) = ["demote__", "fceil_", "fexp_", "ffloor_", "fmax_", "fmin_", "fnearest_", "fpmax_", "fpmin_", "fround_", "fsqrt_near_", "ftrunc_",
+      "iabs_", "idiv_", "imax_", "imin_", "inv_fmagbits_", "inv_signed_", "irelaxed_q15mulr_", "irelaxed_swizzle_lane_", "promote__",
+      "relaxed_trunc__", "sat_s_", "signed_", "trunc__"] ∧
+    all.filter (·.1 ∈ ["iabs_", "imax_", "imin_", "sat_s_", "fround_", "irelaxed_q15mulr_", "relaxed_trunc__", "trunc__"]) =
+      [("fround_", ["ieee_"]), ("iabs_", ["vunop_"]), ("imax_", ["vbinop_"]), ("imin_", ["vbinop_"]), ("irelaxed_q15mulr_", ["vbinop_"]),
+        ("relaxed_trunc__", ["lcvtop__"]), ("sat_s_", ["iadd_sat_", "iq15mulr_sat_", "isub_sat_", "narrow__", "trunc_sat__"]),
+        ("trunc__", ["cvtop__", "relaxed_trunc__"])]
 
 /-- spec 016 FR1: this version's is known. -/
 theorem is_known : IsKnown Spec.withUndefinedPremises := ⟨functions_with_undefined_premises, uses_that_matter⟩
@@ -239,29 +245,21 @@ theorem something_new_is_refused : ¬IsKnown (Spec.withUndefinedPremises ++ [("n
   · exact absurd h.1 (by decide +kernel)
   · exact absurd h.2 (by decide +kernel)
 
-/-- What `readings_differ_at_zero` says of the strict reading, and what `saturating_sums` says of it. -/
+/-- What `readings_differ_at_zero` says of the strict reading, and what `saturated` says of it. -/
 def DiffersAtZero (read : {α : Type} → List (Tried α) → Option α) : Prop :=
   read (Spec.sat_s__tried 0 5) = none ∧ Spec.sat_s_ 0 5 = 5 ∧ read (Spec.iabs__tried 0 0) = none ∧ Spec.iabs_ 0 0 = some 0 ∧
     read (Spec.imin__tried 0 .S 0 0) = none ∧ Spec.imin_ 0 .S 0 0 = some 0 ∧ read (Spec.imax__tried 0 .S 0 0) = none ∧ Spec.imax_ 0 .S 0 0 = some 0
-def Saturates (read : {α : Type} → List (Tried α) → Option α) : Prop := ∀ (N : Nat) (i_1 i_2 : iN N),
-  (do let n ← Spec.signed_ N i_1.toNat
-      let m ← Spec.signed_ N i_2.toNat
-      let k ← read (Spec.sat_s__tried N (n + m))
-      uN.mk? N (← Spec.inv_signed_ N k)) = Spec.iadd_sat_ N .S i_1 i_2 ∧
-    (do let n ← Spec.signed_ N i_1.toNat
-        let m ← Spec.signed_ N i_2.toNat
-        let k ← read (Spec.sat_s__tried N (n - m))
-        uN.mk? N (← Spec.inv_signed_ N k)) = Spec.isub_sat_ N .S i_1 i_2
+def Saturates (read : {α : Type} → List (Tried α) → Option α) : Prop := ∀ (N : Nat) (i : Int),
+  (read (Spec.sat_s__tried N i)).bind (Spec.inv_signed_ N) = Spec.inv_signed_ N (Spec.sat_s_ N i)
 
 /-- spec 016 FR1: the strict reading has both. -/
-theorem strict_differs_and_saturates : DiffersAtZero firstStrict ∧ Saturates firstStrict := ⟨readings_differ_at_zero, saturating_sums⟩
+theorem strict_differs_and_saturates : DiffersAtZero firstStrict ∧ Saturates firstStrict := ⟨readings_differ_at_zero, saturated⟩
 
 /-- spec 016 FR1: at the width 0 the other reading is refused, which is the one that is generated: so the two are not the same. -/
 theorem the_other_reading_is_refused : ¬DiffersAtZero firstTaken := fun h => absurd h.1 (by decide +kernel)
 
-/-- spec 016 FR1: a sum whose clauses are tried from the last on is refused: 127 + 1 would have no result with 8 bits, and not 127. -/
-theorem a_sum_from_the_last_is_refused : ¬Saturates fun clauses => firstTaken clauses.reverse := fun h =>
-  absurd (h 8 127 1).1 (by decide +kernel)
+/-- spec 016 FR1: one whose clauses are tried from the last on is refused: 127 + 1 would have no result with 8 bits, and not 127. -/
+theorem a_sum_from_the_last_is_refused : ¬Saturates fun clauses => firstTaken clauses.reverse := fun h => absurd (h 8 128) (by decide +kernel)
 
 /-- What `lanes_have_a_width` says of the widths of lanes. -/
 def HaveWidths (width : LaneType → Nat) : Prop := ∀ lt, 1 ≤ width lt
@@ -271,6 +269,46 @@ theorem widths : HaveWidths Spec.lsizenn := lanes_have_a_width
 
 /-- spec 016 FR1: a lane without bits is refused. -/
 theorem no_bits_are_refused : ¬HaveWidths fun lt => Spec.lsizenn lt - 8 := fun h => absurd (h .I8) (by decide)
+
+/-! ## Rounding and NaNs -/
+
+section
+open Numbers
+
+/-- What `float_iff` says of a function that rounds. -/
+def Rounds (N : Nat) (round : Rat → Option (fN N)) : Prop := ∀ r z, round r = some z ↔ Ieee N r z
+
+/-- spec 016 FR1: ours does, for both widths. -/
+theorem rounds : Rounds 32 (Spec.float_ 32) ∧ Rounds 64 (Spec.float_ 64) := ⟨fun _ _ => float_iff width_32, fun _ _ => float_iff width_64⟩
+
+/-- spec 016 FR1: a function that gives another result for one number is refused, whatever the number and the result are: so one that rounds
+halves up, or gives the largest number for an infinity. -/
+theorem another_result_is_refused (r : Rat) (z : Option (fN 32)) (h : z ≠ Spec.float_ 32 r) :
+    ¬Rounds 32 fun q => if q = r then z else Spec.float_ 32 q := fun other => by
+  refine h (Option.ext fun z' => ?_)
+  have this : (if r = r then z else Spec.float_ 32 r) = some z' ↔ Ieee 32 r z' := other r z'
+  rw [ite_eq_left rfl] at this
+  exact this.trans (rounds.1 r z').symm
+
+/-- spec 016 FR1: 2^24 + 1 lies in the middle of two numbers of 32 bits, and the even one is 2^24. -/
+theorem a_half_goes_to_the_even_one : Spec.float_ 32 16777217 = some (.POS (.NORM 0 24 (by decide +kernel))) ∧
+    Spec.float_ 32 16777219 = some (.POS (.NORM 2 24 (by decide +kernel))) := by constructor <;> compute
+
+/-- What `mem_nans` says of the NaNs that an operator can give. -/
+def GivesNans (nans : List (fN 32) → List (fN 32)) : Prop := ∀ zs z, z ∈ nans zs ↔ ∃ n ok, (z = .POS (.NAN n ok) ∨ z = .NEG (.NAN n ok)) ∧
+  (n = 2 ^ 22 ∨ 2 ^ 22 ≤ n ∧ ∃ z ∈ zs, ¬Nans.Canonical z)
+
+/-- spec 016 FR1: ours are these, and the canonical ones alone are refused. -/
+theorem nans_of_operators (P : Choices) (h : P.ND = true) : GivesNans (fun zs => (Spec.nans_ P 32 zs).getD []) := fun zs z => by
+  obtain ⟨out, e, all⟩ := Nans.mem_nans (P := P) width_32 h zs
+  show z ∈ (Spec.nans_ P 32 zs).getD [] ↔ _
+  rw [e]; exact all z
+theorem only_canonical_nans_are_refused : ¬GivesNans fun _ => [.POS (.NAN 4194304 (by decide +kernel)), .NEG (.NAN 4194304 (by decide +kernel))] := fun h => by
+  have := (h [.POS (.NAN 1 (by decide +kernel))] (.POS (.NAN 4194305 (by decide +kernel)))).mpr
+    ⟨_, _, .inl rfl, .inr ⟨by decide, _, List.mem_singleton.mpr rfl, by decide +kernel⟩⟩
+  exact absurd this (by decide +kernel)
+
+end
 
 /-! ## Recursive types -/
 

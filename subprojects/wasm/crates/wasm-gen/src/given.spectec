@@ -184,6 +184,9 @@ def $given_unrolled : subtype
 def $given_unrolled = $unrollht_({TYPES (_DEF $given_function 0) (_DEF $given_array 0)}, _IDX 0)
 def $given_closed : deftype*
 def $given_closed = $clos_deftypes((_DEF $given_function 0) (_DEF $given_array 0) (_DEF (REC (SUB eps eps (ARRAY (eps (REF eps (_IDX 1)))))) 0))
+;; The types of a context, and not those of its functions.
+def $given_closed_valtype : valtype
+def $given_closed_valtype = $clos_valtype({TYPES (_DEF $given_function 0) (_DEF $given_array 0), FUNCS (_DEF $given_array 0) (_DEF $given_function 0)}, REF (NULL) (_IDX 1))
 def $given_typesd : type*
 def $given_typesd = $typesd((TYPE $given_function) (TYPE $given_array))
 def $given_tagsd : tag*
@@ -198,3 +201,39 @@ def $given_free_of_a_failed_cast : free
 def $given_free_of_a_failed_cast = $free_instr(BR_ON_CAST_FAIL 0 (REF (NULL) (_IDX 1)) (REF (NULL) (_IDX 2)))
 def $given_free_of_a_table_of_labels : free
 def $given_free_of_a_table_of_labels = $free_instr(BR_TABLE 1 2 3)
+
+;; Tags and globals of a module whose indices are not the addresses.
+
+def $given_with_tags : state
+def $given_with_tags = {
+  TAGS {TYPE (_DEF $given_function 0)} {TYPE (_DEF $given_array 0)} {TYPE (_DEF $given_structures 0)},
+  GLOBALS {TYPE (MUT I32), VALUE (CONST I32 7)} {TYPE (MUT I32), VALUE (CONST I32 8)} {TYPE (MUT I32), VALUE (CONST I32 9)}
+}; {MODULE {TAGS 2 0, GLOBALS 2 0}}
+def $given_tag_1 : taginst
+def $given_tag_1 = $tag($given_with_tags, 0)
+def $given_tag_2 : taginst
+def $given_tag_2 = $tag($given_with_tags, 1)
+def $given_global_1 : globalinst
+def $given_global_1 = $global($given_with_tags, 0)
+def $given_global_2 : globalinst
+def $given_global_2 = $global($given_with_tags, 1)
+def $given_substituted_globaltype : globaltype
+def $given_substituted_globaltype = $subst_all_globaltype((MUT) (REF (NULL) (_IDX 1)), (_IDX 5) (_IDX 6))
+
+;; Products at both ends of what the rounding of `$iq15mulr_sat_` makes the same number: 3 * 5461 = 2^14 - 1, and one more.
+
+def $given_q15_product_1 : iN(16)
+def $given_q15_product_1 = $iq15mulr_sat_(16, S, 3, 5461)
+def $given_q15_product_2 : iN(16)
+def $given_q15_product_2 = $iq15mulr_sat_(16, S, 128, 128)
+
+;; The 32 lanes of two vectors in an order of their own, with one of them twice.
+
+def $given_shuffle : vec_(V128)
+def $given_shuffle = $vshufflop_(I8 X 16, 31 0 16 15 1 30 2 29 3 28 4 27 5 26 6 0,
+  0x2F2E2D2C2B2A29282726252423222120, 0x3F3E3D3C3B3A39383736353433323130)
+
+;; Lanes that have a sign in both vectors.
+
+def $given_relaxed_dot : vec_(V128)
+def $given_relaxed_dot = $vextbinop__(I8 X 16, I16 X 8, RELAXED_DOT S, 0xF9E8D7C6B5A493827160514233241506, 0xF0E1D2C3B4A5968778695A4B3C2D1E0F)

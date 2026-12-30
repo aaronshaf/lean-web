@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::parse::{NUMBERS, Names, Parser, argument, closed, in_name, open, split, value, without_strings};
 use super::terms::{
-    ANY, COUNT, Kind, Premise, REST, Term, VALUE, all_of, apply, count_of, letter_of, parts_of, place_in,
-    sign_of, string_of, unknown, value_of, word,
+    ANY, COUNT, Kind, Premise, REST, Term, VALUE, all_of, apply, count_of, letter_of, operation, parts_of,
+    place_in, sign_of, string_of, unknown, value_of, word,
 };
 
 /// What a constructor says.
@@ -392,6 +392,27 @@ pub fn read(
         let premise = r.premise(p);
         if before.insert(premise.clone()) {
             out.push((premise, p.to_string()));
+        }
+    }
+    // `term = some v` and `x = cast (…) v` say together that the term gives `x`, where Lean has to be told that the two types are the
+    // same. That is one condition of the source, if `v` is nowhere else.
+    let body = constructor.split_once(" :\n").map_or("", |(_, body)| body);
+    let uses = |v: &str| body.split(|c| !in_name(c)).filter(|w| w.split('.').next() == Some(v)).count();
+    for p in premises(constructor) {
+        let Some((x, of)) = split(p, " = cast ") else { continue };
+        let v = argument(of).1.trim();
+        if !r.new.contains(v) || uses(v) != 2 {
+            continue;
+        }
+        let gives_it = |(_, text): &(Premise, String)| definition(text).is_some_and(|(_, y)| y == v);
+        if let (Some(at), Some(equation)) =
+            (out.iter().position(gives_it), out.iter().position(|(_, text)| text == p))
+        {
+            let x = r.term(x, &r.names.clone());
+            let term = operation(out[at].0.term.clone(), "=", apply("some", &[&x]));
+            out[at] =
+                (Premise { kind: Kind::Sign("="), term, each: vec![] }, format!("{}` and `{p}", out[at].1));
+            out.remove(equation);
         }
     }
     let names = r.names.clone();

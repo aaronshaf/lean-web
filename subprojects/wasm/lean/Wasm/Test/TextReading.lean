@@ -87,7 +87,7 @@ theorem load : Spec.Tplaininstr_ I ["i32.load", "offset=4"] (.LOAD .I32 none (0 
       (.token (by decide) (.u64 (bs := "4".toList) (.mk (.num (.digit .mk_5) (by decide) rfl)))) (.nothing (.mk (n := 2) rfl rfl))
   exact .abbrev_i32_load memarg (.LOAD_I32 (bs := ["0"]) (.mk (.u32 (.token (by decide) (.mk (.num (.digit .mk) (by decide) rfl))))) memarg)
 
-/-- spec 016 FR2: Two parameters in one bracket, and an empty one, are the phrases that they stand for. -/
+/-- spec 016 FR2: `(result)` without a type stands for no phrase, so `(result) (result i32)` is one result. -/
 theorem params :
     Spec.Tresult_.many I ["(", "result", ")", "(", "result", "i32", ")"] [.I32] :=
   .abbrev_result (bss := []) (valtypes := []) (rest := ["(", "result", "i32", ")"]) rfl (by simp)

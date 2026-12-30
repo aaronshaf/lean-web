@@ -44,6 +44,14 @@ paths = [
 ]
 checks = ["rust"]
 
+# Lean that a test of `wasm-gen` reads: the theorems of the corrections, and what quotes the document.
+[[rule]]
+paths = [
+  "subprojects/wasm/lean/Wasm/Document.lean", "subprojects/wasm/lean/Wasm/Numbers.lean",
+  "subprojects/wasm/lean/Wasm/Test/Conversions.lean", "subprojects/wasm/lean/Wasm/Test/Corrections.lean",
+]
+checks = ["rust"]
+
 # Their own kinds of files, which need no more than what every change to them gets.
 [[rule]]
 paths = ["lean/**.lean", "subprojects/*/lean/**.lean", "lakefile.toml"]

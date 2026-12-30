@@ -383,3 +383,114 @@ correction wasm-inline-declarations
       | (decl_1,I_1)*:Texportfunc_(I, J) (decl_2,I_2)*:Tdecldots_(I, J ++ $concat_idctxt(I_1*)) => (decl_1,I_1)* (decl_2,I_2)*
       | (decl_1,I_1)*:Tdatamem_(I, J) (decl_2,I_2)*:Tdecldots_(I, J ++ $concat_idctxt(I_1*)) => (decl_1,I_1)* (decl_2,I_2)*
       | (decl_1,I_1)*:Telemtable_(I, J) (decl_2,I_2)*:Tdecldots_(I, J ++ $concat_idctxt(I_1*)) => (decl_1,I_1)* (decl_2,I_2)*
+
+correction wasm-bit-reversal
+  in numerics.rst
+       \irev_N(i) &=& \ibits_N^{-1}((d^N[N-i])^{i \leq N}) &
+  becomes
+       \irev_N(i) &=& \ibits_N^{-1}((d^N[N-1-j])^{j < N}) &
+
+correction wasm-q15-product
+  in numerics.rst
+       \iq15mulrsats_N(i_1, i_2) &=& \signed_N^{-1}(\sats_N(\ishrs_N(i_1 \cdot i_2 + 2^{14}, 15)))
+  becomes
+       \iq15mulrsats_N(i_1, i_2) &=& \signed_N^{-1}(\sats_N(\signed_{2 N}(\ishrs_{2 N}(\signed_{2 N}^{-1}(\signed_N(i_1) \cdot \signed_N(i_2) + 2^{14}), 15))))
+
+correction wasm-nan-order
+  in numerics.rst
+       & \nans_N\{z^\ast\} &=& \{ + \NAN(\canon_N) \} \\
+       \exprofiles{\PROFDET} & \nans_N\{z^\ast\} &=& \{ + \NAN(n), - \NAN(n) ~|~ n = \canon_N \}
+  becomes
+       \exprofiles{\PROFDET} & \nans_N\{z^\ast\} &=& \{ + \NAN(n), - \NAN(n) ~|~ n = \canon_N \}
+  in numerics.rst
+         & (\iff \exists \,{\pm \NAN(n)} \in z^\ast,~ n \neq \canon_N) \\
+  becomes
+         & (\iff \exists \,{\pm \NAN(n)} \in z^\ast,~ n \neq \canon_N) \\
+       & \nans_N\{z^\ast\} &=& \{ + \NAN(\canon_N) \} \\
+
+correction wasm-fma-cases
+  in numerics.rst
+       & \fma_N(\pm \infty, \mp 0, z_3) &=& \nans_N\{\} \\
+  becomes
+       & \fma_N(\pm \infty, \mp 0, z_3) &=& \nans_N\{\} \\
+       & \fma_N(\pm 0, \pm \infty, z_3) &=& \nans_N\{\} \\
+       & \fma_N(\pm 0, \mp \infty, z_3) &=& \nans_N\{\} \\
+  in numerics.rst
+       & \fma_N(\pm 0, \mp 0, - 0) &=& - 0 \\
+  becomes
+       & \fma_N(\pm 0, \mp 0, - 0) &=& - 0 \\
+       & \fma_N(\pm 0, \mp q_2, - 0) &=& - 0 \\
+       & \fma_N(\pm q_1, \mp 0, - 0) &=& - 0 \\
+       & \fma_N(\pm \infty, \pm \infty, z_3) &=& + \infty \\
+       & \fma_N(\pm \infty, \mp \infty, z_3) &=& - \infty \\
+       & \fma_N(\pm q_1, \pm \infty, z_3) &=& + \infty \\
+       & \fma_N(\pm q_1, \mp \infty, z_3) &=& - \infty \\
+       & \fma_N(\pm \infty, \pm q_2, z_3) &=& + \infty \\
+       & \fma_N(\pm \infty, \mp q_2, z_3) &=& - \infty \\
+       & \fma_N(z_1, z_2, \pm \infty) &=& \pm \infty \\
+
+correction wasm-signed-truncation
+  in numerics.rst
+       \truncs_{M,N}(\pm q) &=& \truncz(\pm q) & (\iff -2^{N-1} - 1 < \truncz(\pm q) < 2^{N-1}) \\
+  becomes
+       \truncs_{M,N}(\pm q) &=& \signed_N^{-1}(\truncz(\pm q)) & (\iff -2^{N-1} - 1 < \truncz(\pm q) < 2^{N-1}) \\
+  in numerics.rst
+       \truncsats_{M,N}(- \infty) &=& -2^{N-1} \\
+  becomes
+       \truncsats_{M,N}(- \infty) &=& \signed_N^{-1}(-2^{N-1}) \\
+
+correction wasm-nan-width
+  in numerics.rst
+       \promote_{M,N}(\pm \NAN(n)) &=& \nans_N\{\} & (\iff n = \canon_N) \\
+  becomes
+       \promote_{M,N}(\pm \NAN(n)) &=& \nans_N\{\} & (\iff n = \canon_M) \\
+  in numerics.rst
+       \demote_{M,N}(\pm \NAN(n)) &=& \nans_N\{\} & (\iff n = \canon_N) \\
+  becomes
+       \demote_{M,N}(\pm \NAN(n)) &=& \nans_N\{\} & (\iff n = \canon_M) \\
+
+correction wasm-relaxed-nan-sign
+  in numerics.rst
+       \frelaxedmin_N(\pm \NAN(n), z_2) &=& \relaxed(R_{\F{fmin}})[ \fmin_N(\pm \NAN(n), z_2), \NAN(n), z_2, z_2 ] \\
+       \frelaxedmin_N(z_1, \pm \NAN(n)) &=& \relaxed(R_{\F{fmin}})[ \fmin_N(z_1, \pm \NAN(n)), z_1, \NAN(n), z_1 ] \\
+  becomes
+       \frelaxedmin_N(\pm \NAN(n), z_2) &=& \relaxed(R_{\F{fmin}})[ \fmin_N(\pm \NAN(n), z_2), \pm \NAN(n), z_2, z_2 ] \\
+       \frelaxedmin_N(z_1, \pm \NAN(n)) &=& \relaxed(R_{\F{fmin}})[ \fmin_N(z_1, \pm \NAN(n)), z_1, \pm \NAN(n), z_1 ] \\
+  in numerics.rst
+       \frelaxedmax_N(\pm \NAN(n), z_2) &=& \relaxed(R_{\F{fmax}})[ \fmax_N(\pm \NAN(n), z_2), \NAN(n), z_2, z_2 ] \\
+       \frelaxedmax_N(z_1, \pm \NAN(n)) &=& \relaxed(R_{\F{fmax}})[ \fmax_N(z_1, \pm \NAN(n)), z_1, \NAN(n), z_1 ] \\
+  becomes
+       \frelaxedmax_N(\pm \NAN(n), z_2) &=& \relaxed(R_{\F{fmax}})[ \fmax_N(\pm \NAN(n), z_2), \pm \NAN(n), z_2, z_2 ] \\
+       \frelaxedmax_N(z_1, \pm \NAN(n)) &=& \relaxed(R_{\F{fmax}})[ \fmax_N(z_1, \pm \NAN(n)), z_1, \pm \NAN(n), z_1 ] \\
+
+correction wasm-relaxed-truncation
+  in numerics.rst
+       \relaxedtrunc^u_{M,N}(z) &=& \relaxed(R_{\F{trunc\_u}})[ \truncsatu_{M,N}(z), \mathbf{R}] & (\otherwise) \\
+  becomes
+       \relaxedtrunc^u_{M,N}(z) &=& \relaxed(R_{\F{trunc\_u}})[ \truncsatu_{M,N}(z), \{ i ~|~ 0 \leq i < 2^N \}] & (\otherwise) \\
+  in numerics.rst
+       \relaxedtrunc^s_{M,N}(z) &=& \relaxed(R_{\F{trunc\_s}})[ \truncsats_{M,N}(z), \mathbf{R}] & (\otherwise) \\
+  becomes
+       \relaxedtrunc^s_{M,N}(z) &=& \relaxed(R_{\F{trunc\_s}})[ \truncsats_{M,N}(z), \{ i ~|~ 0 \leq i < 2^N \}] & (\otherwise) \\
+  in 3.1-numerics.scalar.spectec
+    def $relaxed_trunc__(N, N', sx, fN(N)) : iN(N')?       hint(show $relaxed__trunc_((%,%))^(%)#((%)))
+  becomes
+    def $relaxed_trunc__(N, N', sx, fN(N)) : iN(N')*       hint(show $relaxed__trunc_((%,%))^(%)#((%)))
+  in 3.2-numerics.vector.spectec
+    def $lcvtop__(Fnn_1 X M_1, Inn_2 X M_2, RELAXED_TRUNC sx zero?, c_1) = c?
+        -- if c? = $relaxed_trunc__($lsizenn1(Fnn_1), $lsizenn2(Inn_2), sx, c_1)
+  becomes
+    def $lcvtop__(Fnn_1 X M_1, Inn_2 X M_2, RELAXED_TRUNC sx zero?, c_1) = c*
+        -- if c* = $relaxed_trunc__($lsizenn1(Fnn_1), $lsizenn2(Inn_2), sx, c_1)
+
+correction wasm-bitmask-order
+  in numerics.rst
+       \ivbitmask_N(i^m) &=& \ibits_{32}^{-1}((0)^{32-m}~\ilts_{N}(i, 0)^m)
+  becomes
+       \ivbitmask_N(i^m) &=& \irev_{32}(\ibits_{32}^{-1}(\ilts_{N}(i, 0)^m~(0)^{32-m}))
+
+correction wasm-narrow-second-vector
+  in numerics.rst
+           \land~j^\ast = {i'_1}^\ast \oplus {i'_1}^\ast \\
+  becomes
+           \land~j^\ast = {i'_1}^\ast \oplus {i'_2}^\ast \\

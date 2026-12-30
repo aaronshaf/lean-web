@@ -9,9 +9,12 @@ use spectec::subst::Subst;
 
 use super::types::{sequence, vars, vars_of_args};
 
+/// The functions that the source names as the inverse of others, by those.
+type Inverse = Map<Name>;
+
 /// The premises where those that define variables are definitions, each after what it uses; none if some variable has no
 /// such premise.
-pub fn defining(env: &Env, mut known: BTreeSet<Name>, all: &[Prem]) -> Option<Vec<Prem>> {
+pub fn defining(env: &Env, inverse: &Inverse, mut known: BTreeSet<Name>, all: &[Prem]) -> Option<Vec<Prem>> {
     let mut todo: Vec<Prem> = Vec::new();
     all.iter().for_each(|p| split(env, p, &mut todo));
     let mut prems = Vec::new();
@@ -19,7 +22,7 @@ pub fn defining(env: &Env, mut known: BTreeSet<Name>, all: &[Prem]) -> Option<Ve
         let mut left = Vec::new();
         let before = todo.len();
         for p in todo {
-            match define(&p, &known) {
+            match define(&p, inverse, &known) {
                 Some((p, new)) => {
                     known.extend(new);
                     prems.push(p);
@@ -36,7 +39,7 @@ pub fn defining(env: &Env, mut known: BTreeSet<Name>, all: &[Prem]) -> Option<Ve
 }
 
 /// The type where the side conditions of its cases define their variables.
-pub fn defining_type(env: &Env, entry: &TypEntry) -> TypEntry {
+pub fn defining_type(env: &Env, inverse: &Inverse, entry: &TypEntry) -> TypEntry {
     let mut entry = entry.clone();
     for inst in &mut entry.insts {
         let VariantT(tcs) = &inst.typ.it else { continue };
@@ -46,7 +49,7 @@ pub fn defining_type(env: &Env, entry: &TypEntry) -> TypEntry {
             if let TupT(xts) = &tc.con.typ.it {
                 known.extend(xts.iter().map(|(x, _)| x.it.clone()));
             }
-            if let Some(prems) = defining(env, known, &tc.con.prems) {
+            if let Some(prems) = defining(env, inverse, known, &tc.con.prems) {
                 tc.con.prems = prems;
             }
         }
@@ -92,14 +95,24 @@ fn is_pattern(e: &Exp, known: &BTreeSet<Name>) -> bool {
         CaseE(_, e, _) | OptE(Some(e)) | SubE(e, ..) | CvtE(e, ..) | UncaseE(e, _) | ProjE(e, 0) => go(e),
         TupE(es) | ListE(es) => es.iter().all(go),
         StrE(fields, _) => fields.iter().all(|(_, e)| go(e)),
-        CatE(e1, e2) => go(e1) && go(e2),
+        CatE(e1, e2) => go(e1) && go(e2) && (has_length(e1, known) || has_length(e2, known)),
         IterE(e, ite) => go(e) && ite.vars.iter().all(|(_, e)| go(e)),
         _ => vars(e).iter().all(|(x, _)| known.contains(x)),
     }
 }
 
+/// Whether it is known how long a sequence is.
+fn has_length(e: &Exp, known: &BTreeSet<Name>) -> bool {
+    match &e.it {
+        ListE(_) => true,
+        IterE(_, IterExp { iter: Iter::ListN(n, _), .. }) => vars(n).iter().all(|(x, _)| known.contains(x)),
+        CatE(e1, e2) => has_length(e1, known) && has_length(e2, known),
+        _ => false,
+    }
+}
+
 /// The premise where its variables are known, with the ones that it defines; none if some other has to come first.
-fn define(p: &Prem, known: &BTreeSet<Name>) -> Option<(Prem, Vec<Name>)> {
+fn define(p: &Prem, inverse: &Inverse, known: &BTreeSet<Name>) -> Option<(Prem, Vec<Name>)> {
     let unknown = |e: &Exp| -> Vec<Name> {
         vars(e).into_iter().map(|(x, _)| x).filter(|x| !known.contains(x)).collect()
     };
@@ -110,8 +123,24 @@ fn define(p: &Prem, known: &BTreeSet<Name>) -> Option<(Prem, Vec<Name>)> {
             }
             let CmpE(CmpOp::Eq, _, e1, e2) = &e.it else { return None };
             for (pattern, value) in [(e1, e2), (e2, e1)] {
-                if unknown(value).is_empty() && is_pattern(pattern, known) {
+                if !unknown(value).is_empty() {
+                    continue;
+                }
+                if is_pattern(pattern, known) {
                     return Some((ph(LetPr(vec![], pattern.clone(), value.clone()), p.at), unknown(pattern)));
+                }
+                // `$f(x, y) = z` for a `y` that is not known: it is `$inv_f(x, z)`.
+                if let CallE(f, args) = &pattern.it
+                    && let (Some((last, before)), Some(g)) = (args.split_last(), inverse.get(&f.it))
+                    && let ExpA(y) = &last.it
+                    && is_pattern(y, known)
+                    && vars_of_args(before).iter().all(|(x, _)| known.contains(x))
+                {
+                    let mut args = before.to_vec();
+                    args.push(ph(ExpA(value.clone()), last.at));
+                    let call = CallE(Id { it: g.clone(), at: f.at }, args);
+                    let value = exp(call, value.at, y.note.clone());
+                    return Some((ph(LetPr(vec![], y.clone(), value), p.at), unknown(y)));
                 }
             }
             None
@@ -130,7 +159,7 @@ fn define(p: &Prem, known: &BTreeSet<Name>) -> Option<(Prem, Vec<Name>)> {
                 exp(IterE(e.clone(), IterExp { iter: ite.iter.clone(), vars: mine.collect() }), e.at, t)
             };
             let e = exp(CmpE(CmpOp::Eq, OpTyp::Bool, whole(e1), whole(e2)), p.at, bool_t(p.at));
-            define(&ph(IfPr(e), p.at), known)
+            define(&ph(IfPr(e), p.at), inverse, known)
         }
         _ => Some((p.clone(), vec![])),
     }

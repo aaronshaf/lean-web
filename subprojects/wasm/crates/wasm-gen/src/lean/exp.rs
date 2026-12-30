@@ -50,6 +50,8 @@ pub struct Lang {
     pub coercions: RefCell<Vec<(Name, Name)>>,
     /// Uses of a value of a larger type as one of a smaller one.
     pub inverses: RefCell<Vec<(Name, Name)>>,
+    /// Conversions to a smaller type that are left out, as `i : int <:> nat` in a sum of integers.
+    pub larger: RefCell<Vec<String>>,
     /// Records that are composed.
     pub appends: RefCell<Vec<Name>>,
     /// Equations between two ways to write a type, with their names.
@@ -143,6 +145,8 @@ pub struct Cx<'l> {
     pub compares: bool,
     /// Whether everything is a value: then proofs are found by computing, and numbers fit.
     pub closed: bool,
+    /// What stands for the choices that the source leaves open.
+    pub choices: String,
     /// The function that is defined here on a list from its end, and which parameter that is.
     pub reversed: Option<(Name, usize)>,
     /// The functions that are defined together with this one.
@@ -335,6 +339,7 @@ impl<'l> Cx<'l> {
             open: BTreeSet::new(),
             compares: false,
             closed: false,
+            choices: "P".into(),
             reversed: None,
             group: None,
             parts: BTreeSet::new(),
@@ -679,11 +684,19 @@ impl<'l> Cx<'l> {
         })
     }
 
-    /// The conversions of the source are the identity, so they are left out until something asks for a type.
+    /// The conversions of the source are the identity, so they are left out until something asks for a type. The official form asks for the
+    /// smaller type in the middle of a sum, too: where nothing does here, it is noted (`hand::larger`).
     fn number(&mut self, e: &Exp) -> Result<Number> {
         let plain = |term: String, typ| Number { term, typ, value: None, of: None };
         Ok(match &e.it {
-            CvtE(e1, _, _) | UnE(UnOp::Plus, _, e1) => self.number(e1)?,
+            CvtE(e1, _, typ) => {
+                let n = self.number(e1)?;
+                if !n.typ.fits(*typ) {
+                    self.lang.larger.borrow_mut().push(spectec::print::exp(e));
+                }
+                n
+            }
+            UnE(UnOp::Plus, _, e1) => self.number(e1)?,
             NumE(Num::Nat(n) | Num::Int(n)) => literal(n.clone()),
             NumE(Num::Rat(a, b)) => {
                 let (a, b) = (literal(a.clone()), literal(b.clone()));
@@ -698,6 +711,8 @@ impl<'l> Cx<'l> {
                 plain(format!("-{}", operand(&as_type(&n, typ), 75)), typ)
             }
             BinE(op, _, e1, e2) if !op.is_bool() => {
+                // An exponent becomes a natural number.
+                let e2 = if *op == BinOp::Pow { converted(e2, Nat) } else { e2 };
                 let (a, b) = (self.number(e1)?, self.number(e2)?);
                 self.arithmetic(*op, a, b)?
             }
@@ -820,7 +835,7 @@ impl<'l> Cx<'l> {
         };
         if numeric {
             let want = self.number_type(&e.note)?.context("the type of a number")?;
-            let n = self.number(e)?;
+            let n = self.number(converted(e, want))?;
             return Ok((self.convert(n, want)?, ph(NumT(want), NO_REGION)));
         }
         self.other(e)
@@ -843,7 +858,7 @@ impl<'l> Cx<'l> {
     }
 
     pub fn exp_nat(&mut self, e: &Exp) -> Result<String> {
-        let n = self.number(e)?;
+        let n = self.number(converted(e, Nat))?;
         self.convert(n, Nat)
     }
 
@@ -1116,7 +1131,8 @@ impl<'l> Cx<'l> {
                 return self.conv(&term, &t, r);
             }
         }
-        let n = self.number(content)?;
+        let want = self.number_type(&t1)?.context("a number")?;
+        let n = self.number(converted(content, want))?;
         if let Some((_, x, u)) = self.reads.iter().find(|(term, _, _)| *term == n.term)
             && eq_typ(&self.types().reduce(u)?, r)
         {
@@ -1134,7 +1150,6 @@ impl<'l> Cx<'l> {
             };
             return Ok(app(&make, &[z.to_string()]));
         }
-        let want = self.number_type(&t1)?.context("a number")?;
         args.push(self.convert(n, want)?);
         let typ = self.typ(r)?;
         Ok(self.step_of("c", app(make, &args), typ))
@@ -1395,7 +1410,7 @@ impl<'l> Cx<'l> {
         if self.lang.choices.contains(&x.it) {
             self.open.insert("P");
             let typ = self.types().env.find_def(x).map_err(|e| anyhow!("{e}"))?.typ.clone();
-            return Ok((format!("P.{}", names::def(&x.it)), typ, Fun::Total));
+            return Ok((format!("{}.{}", self.choices, names::def(&x.it)), typ, Fun::Total));
         }
         let local = self.defs.get(&x.it).cloned();
         let (name, params, ret, kind) = match local {
@@ -1419,7 +1434,7 @@ impl<'l> Cx<'l> {
         let (mut front, mut terms) = (Vec::new(), Vec::new());
         if let Some(open) = self.lang.open.borrow().get(&x.it) {
             self.open.extend(open);
-            front.extend(open.iter().map(|p| p.to_string()));
+            front.extend(open.iter().map(|p| if *p == "P" { self.choices.clone() } else { p.to_string() }));
         }
         self.compares |= self.lang.compares.borrow().contains(&x.it)
             && args.iter().any(|a| matches!(&a.it, TypA(t) if !free_typ(t).typ.is_empty()));
@@ -1533,16 +1548,22 @@ impl<'l> Cx<'l> {
             return self.coerce(&source, &of(small)?, &of(large)?);
         }
         let t = sequence(&t, out);
+        // Where an index is used as a number of another type, Lean would take it for one of that type from the start.
+        let is_index = source.starts_with("(List.range ");
+        let uses = |s: &str| ["Int", "Rat"].iter().any(|t| s.contains(&format!("({pattern} : {t})")));
+        let binder = |body: &str| {
+            if is_index && uses(body) { format!("({pattern} : Nat)") } else { pattern.clone() }
+        };
         if inner.steps.is_empty() {
             let body = match term.strip_suffix(&format!(" {pattern}")) {
                 // `fun x => f x` is `f`.
                 Some(f) if !f.contains([' ', '(']) => f.to_string(),
-                _ => format!("fun {pattern} => {term}"),
+                _ => format!("fun {} => {term}", binder(&term)),
             };
             return Ok((format!("{source}.map {}", paren_fun(&body)), t));
         }
         let body = optional(&inner.steps, &term)?;
-        Ok((self.step(&t, format!("{source}.mapM fun {pattern} => {body}")), t))
+        Ok((self.step(&t, format!("{source}.mapM fun {} => {body}", binder(&body))), t))
     }
 
     /// What the kind of an iteration says of the length of `xs`.
@@ -1790,6 +1811,14 @@ pub fn projection(i: usize, n: usize) -> String {
 
 fn paren_fun(f: &str) -> String {
     f.to_string()
+}
+
+/// The number that is converted, where it becomes one of the type `typ` in any case.
+fn converted(e: &Exp, typ: NumTyp) -> &Exp {
+    match &e.it {
+        CvtE(e1, _, to) if typ.fits(*to) => converted(e1, typ),
+        _ => e,
+    }
 }
 
 fn literal(z: Z) -> Number {

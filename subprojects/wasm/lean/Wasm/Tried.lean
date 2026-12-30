@@ -42,7 +42,11 @@ def firstStrict : List (Tried α) → Option α
 
 /-- Proves that a function is `firstTaken` of its clauses, which say each way that the conditions can go. -/
 macro "tried " f:ident g:ident : tactic =>
-  `(tactic| (symm; unfold $g; repeat' split) <;>
-    simp_all [firstTaken, $f:ident, -Int.not_le, -Int.not_lt, -Nat.not_le, -Nat.not_lt, -ge_iff_le, -gt_iff_lt])
+  `(tactic| first
+    | ((symm; unfold $g; repeat' split) <;>
+        simp_all [firstTaken, $f:ident, -Int.not_le, -Int.not_lt, -Nat.not_le, -Nat.not_lt, -ge_iff_le, -gt_iff_lt]); done
+    -- A result with a side condition of its own.
+    | ((symm; unfold $g; split) <;> (try simp only [$f:ident, firstTaken]) <;> (repeat' split) <;>
+        first | rfl | (simp only [Option.mem_def] at *; grind [firstTaken]) | grind [firstTaken]))
 
 end Wasm

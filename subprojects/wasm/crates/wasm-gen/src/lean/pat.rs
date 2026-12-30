@@ -2,10 +2,11 @@
 
 use anyhow::{Context, Result, bail, ensure};
 use spectec::il::*;
+use spectec::int::Z;
 use spectec::subst::Subst;
 
 use super::code::optional;
-use super::exp::{Cx, Step, Var, app, hint, lengths, paren, projection, strip};
+use super::exp::{Cx, Step, Var, app, hint, identifiers, lengths, paren, projection, strip};
 use super::names;
 use super::types::*;
 
@@ -229,8 +230,9 @@ impl Cx<'_> {
 
     fn pattern_name(&mut self, supply: &mut Supply, hint: &str) -> String {
         match supply.names.next() {
+            // It can be more than a name, where this row is for more values than its patterns are written for.
             Some(x) if x != "_" => {
-                self.used.insert(x.clone());
+                self.used.extend(identifiers(&x));
                 x
             }
             // A row that this one is put into has no name for the value.
@@ -527,8 +529,17 @@ impl Cx<'_> {
             }
             IterE(e1, ite) => self.define_iteration(e1, ite, term, t)?,
             CallE(x, args) => self.define_inverse(x, args, term, t)?,
-            CatE(e1, _) if !matches!(e1.it, ListE(_)) => {
-                bail!("a list in two parts: {}", spectec::print::exp(p))
+            CatE(e1, e2)
+                if !matches!(e1.it, ListE(_))
+                    || matches!(&e2.it, CatE(e3, _) if !matches!(e3.it, ListE(_))) =>
+            {
+                let n = self
+                    .known_length(e1)
+                    .with_context(|| format!("a list in two parts: {}", spectec::print::exp(p)))?;
+                let n = paren(&self.exp_nat(&n)?);
+                let term = paren(&self.shared(term, 2));
+                self.define(e1, &format!("{term}.take {n}"), t)?;
+                self.define(e2, &format!("{term}.drop {n}"), t)?;
             }
             CaseE(..) | OptE(_) | ListE(_) | CatE(..) | SubE(..) | BoolE(_) => {
                 let mut supply = Supply::default();
@@ -541,6 +552,21 @@ impl Cx<'_> {
             _ => bail!("an equation for {}", spectec::print::exp(p)),
         }
         Ok(())
+    }
+
+    /// The length of a sequence, if a pattern says it with what is known.
+    pub fn known_length(&self, e: &Exp) -> Option<Exp> {
+        let n = match &e.it {
+            ListE(es) => exp(NumE(Num::Nat(Z::from(es.len() as i64))), e.at, nat_t(e.at)),
+            IterE(_, IterExp { iter: Iter::ListN(n, _), .. }) => n.clone(),
+            CatE(e1, e2) => {
+                let sum =
+                    BinE(BinOp::Add, OpTyp::Num(NumTyp::Nat), self.known_length(e1)?, self.known_length(e2)?);
+                exp(sum, e.at, nat_t(e.at))
+            }
+            _ => return None,
+        };
+        (!self.unknown(&n)).then_some(n)
     }
 
     /// A term that is used `n` times, under a name if it is long.

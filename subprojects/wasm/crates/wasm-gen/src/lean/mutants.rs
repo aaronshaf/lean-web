@@ -1,8 +1,9 @@
 //! Single changes of the clauses of a function, each a mistake that a translation could make: a number that is one more, another
 //! comparison or operation, two arguments or two parts in the other order, another variable, case or field of the same type, a
-//! condition the other way round or left out. An example sees a change when the evaluator gives something else with it: then the
+//! condition the other way round or left out, a clause left out. An example sees a change when the evaluator gives something else with it: then the
 //! build would fail if the function in Lean had that mistake.
 
+use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
@@ -10,20 +11,32 @@ use spectec::env::{Env, Outcome};
 use spectec::il::*;
 use spectec::int::Z;
 
+use super::hand;
 use super::types::vars_of_args;
 
 /// How many steps the evaluator gets with a change, for each that it needs without one, and at least.
 const TIMES: u64 = 20;
 const LEAST: u64 = 2_000;
 
+/// Where in a clause a change is. With one in a pattern other arguments can come to the clause.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Part {
+    /// All of it is left out.
+    Whole,
+    Pattern,
+    Condition,
+    Result,
+}
+
 /// A function with one change, which is in the clause at the place `clause`.
 pub struct Mutant {
     pub clause: usize,
     pub what: String,
-    /// Whether the change is in a pattern: then other arguments can come to this clause.
-    pattern: bool,
+    pub part: Part,
+    /// Whether some call of the changed function has a result that is too large to compute, so that it is not known what it gives.
+    pub too_large: Cell<bool>,
     /// The evaluator with the function so changed.
-    env: Env,
+    pub env: Env,
 }
 
 impl Mutant {
@@ -35,17 +48,32 @@ impl Mutant {
         call: &Exp,
         (result, steps): (Option<&Exp>, u64),
         shown: &BTreeSet<(Name, usize, Outcome)>,
+        changed: &Rc<BTreeSet<Name>>,
     ) -> bool {
-        // Only a clause that the evaluator comes to can make a difference.
-        if !self.pattern && !shown.iter().any(|(y, i, _)| y == x && *i == self.clause) {
+        // Only a clause that the evaluator comes to can make a difference, with the change or without it.
+        let is_reached = shown.iter().any(|(y, i, _)| y == x && *i == self.clause);
+        let comes_now = || match (&call.it, self.env.defs.get(x)) {
+            (CallE(_, args), Some(def)) if self.part == Part::Pattern => {
+                self.env.can_match(args, &def.clauses[self.clause])
+            }
+            _ => false,
+        };
+        if !is_reached && !comes_now() {
             return false;
         }
         let Some(trace) = &self.env.trace else { return false };
         let limit = LEAST.max(TIMES * steps);
         trace.steps.set(0);
         trace.limit.set(limit);
+        trace.too_large.set(false);
+        trace.memo.borrow_mut().changed = changed.clone();
         let other = self.env.reduce_exp(false, call);
+        trace.memo.borrow_mut().changed = Rc::default();
         trace.limit.set(0);
+        if trace.too_large.get() {
+            self.too_large.set(true);
+            return false;
+        }
         match (other, result) {
             // The function would not end any more. Any other error is about the change and not about the result.
             (Err(_), _) => trace.steps.get() > limit,
@@ -130,9 +158,15 @@ impl Changes<'_> {
             OptE(Some(_)) => put(format!("nothing for {}", text()), OptE(None)),
             CallE(f, args) => {
                 for i in 0..args.len() {
+                    if is_a_theorem(f, i) {
+                        continue;
+                    }
                     for j in i + 1..args.len() {
                         if let (ExpA(a), ExpA(b)) = (&args[i].it, &args[j].it)
                             && eq_typ(&a.note, &b.note)
+                            && !eq_exp(a, b)
+                            && !self.has_dependents(f, &[i, j])
+                            && !hand::is_symmetric(&f.it, args, i, j)
                         {
                             let mut args = args.clone();
                             args.swap(i, j);
@@ -156,6 +190,17 @@ impl Changes<'_> {
             _ => {}
         }
         out
+    }
+
+    /// Whether the type of another argument or of the result depends on one of these arguments. In the other order such a call has no
+    /// type, so no translation that Lean reads can have it.
+    fn has_dependents(&self, f: &Id, places: &[usize]) -> bool {
+        let Some(def) = self.env.defs.get(&f.it) else { return false };
+        places.iter().filter_map(|i| def.params.get(*i)).any(|p| {
+            let ExpP(x, _) = &p.it else { return false };
+            let typs = def.params.iter().filter_map(|p| if let ExpP(_, t) = &p.it { Some(t) } else { None });
+            typs.chain([&def.typ]).any(|t| free_typ(t).var.contains(&x.it))
+        })
     }
 
     /// The next case of the type that has the same content.
@@ -250,6 +295,9 @@ impl Changes<'_> {
             }
             CallE(f, args) => {
                 for (i, a) in args.iter().enumerate() {
+                    if is_a_theorem(f, i) {
+                        continue;
+                    }
                     if let ExpA(e1) = &a.it {
                         part(e1, &|x| {
                             let mut args = args.clone();
@@ -341,6 +389,12 @@ impl Changes<'_> {
     }
 }
 
+/// Whether no example can tell what an argument is for: of the NaNs that `$nans_` gets it only matters whether all of them are canonical,
+/// and where they are not, the result is too large to compute. What each operator gives it is a theorem of `Wasm.Nans`.
+fn is_a_theorem(f: &Id, i: usize) -> bool {
+    &*f.it == "nans_" && i == 1
+}
+
 /// What the body of an iteration can use.
 fn inside(scope: &Scope, ite: &IterExp) -> Scope {
     let mut out = scope.clone();
@@ -354,8 +408,8 @@ fn inside(scope: &Scope, ite: &IterExp) -> Scope {
     out
 }
 
-/// The clause with each of the changes; and whether the change is in a pattern.
-fn changed(env: &Env, c: &Clause) -> Vec<(Clause, String, bool)> {
+/// The clause with each of the changes, and the part that it is in.
+fn changed(env: &Env, c: &Clause) -> Vec<(Clause, String, Part)> {
     let mut changes = Changes { env, pattern: true };
     // The variables that have a value: those of the patterns, and then what each premise defines.
     let mut known: BTreeSet<Name> = vars_of_args(&c.args).into_iter().map(|(x, _)| x).collect();
@@ -369,7 +423,7 @@ fn changed(env: &Env, c: &Clause) -> Vec<(Clause, String, bool)> {
         for (what, e) in changes.exp(e, &vec![]) {
             let mut args = c.args.clone();
             args[i] = ph(ExpA(e), a.at);
-            out.push((Clause { args, ..c.clone() }, what, true));
+            out.push((Clause { args, ..c.clone() }, what, Part::Pattern));
         }
     }
     changes.pattern = false;
@@ -377,25 +431,37 @@ fn changed(env: &Env, c: &Clause) -> Vec<(Clause, String, bool)> {
         for (what, p) in changes.premise(p, &scope(&known)) {
             let mut prems = c.prems.clone();
             prems[i] = p;
-            out.push((Clause { prems, ..c.clone() }, what, false));
+            out.push((Clause { prems, ..c.clone() }, what, Part::Condition));
         }
         known.extend(bound_prem(p).var);
     }
     for (what, e) in changes.exp(&c.exp, &scope(&known)) {
-        out.push((Clause { exp: e, ..c.clone() }, what, false));
+        out.push((Clause { exp: e, ..c.clone() }, what, Part::Result));
     }
     out
 }
 
 /// The function `x` with each of the changes in the clause at the place `i`.
 pub fn mutants(env: &Env, x: &Name, i: usize) -> Vec<Mutant> {
-    let all = changed(env, &env.defs[x].clauses[i]).into_iter();
-    all.map(|(clause, what, pattern)| {
+    let put = |clause: Option<Clause>, what: String, part: Part| {
         let mut env = env.clone();
         let mut def = (*env.defs[x]).clone();
-        def.clauses[i] = clause;
+        match clause {
+            Some(clause) => def.clauses[i] = clause,
+            None => drop(def.clauses.remove(i)),
+        }
         Rc::make_mut(&mut env.defs).insert(x.clone(), Rc::new(def));
-        Mutant { clause: i, what, pattern, env }
-    })
-    .collect()
+        Mutant { clause: i, what, part, too_large: Cell::new(false), env }
+    };
+    // Without its only clause a function has no result, and one without an example that has a result stops the generator.
+    let mut out = Vec::new();
+    if env.defs[x].clauses.len() > 1 {
+        out.push(put(None, "without this clause".to_string(), Part::Whole));
+    }
+    out.extend(
+        changed(env, &env.defs[x].clauses[i])
+            .into_iter()
+            .map(|(clause, what, part)| put(Some(clause), what, part)),
+    );
+    out
 }

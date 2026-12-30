@@ -9,9 +9,11 @@
 //!   each, with all that their section says;
 //! - so are other formulas, productions, tables and lists of steps, the functions and types of the validation algorithm, the limits
 //!   of implementations, the profiles, the theorems and the three indices;
-//! - what defines a function that the source leaves to the document belongs to the source's unit, which waits for it: the formula of
-//!   `\fcopysign_N` is what `$fcopysign_` waits for;
+//! - the formula of a function that the source leaves to the document belongs to the source's unit, which waits for it: that of
+//!   `\fcopysign_N` is what `$fcopysign_` waits for. The section with its title is a unit too, for what its words say beside the formula;
 //! - a paragraph that says what must be is a unit, and every other one is prose that somebody has to look at, notes too.
+//!
+//! What makes a unit of the document true here is its mark (`marks.rs`).
 //!
 //! The JavaScript API and the Web API are in the same repository, and are texts of their own.
 
@@ -22,7 +24,7 @@ use std::path::Path;
 use anyhow::{Context, Result, bail, ensure};
 use spectec::il::*;
 
-use crate::lean::{self, Status};
+use crate::lean::{Generated, Status};
 use crate::source::Source;
 
 const DOCUMENT: &str = "document/core";
@@ -34,6 +36,8 @@ const UNREAD: &str = "somebody to look at it";
 const WRITTEN: &str = "the formulas, tables and productions that the document writes itself";
 /// The source has a definition too, and nobody has held the two to each other.
 const BESIDE: &str = "a comparison with the definition that the source has too";
+/// The generator reads the formula, and nobody has held the words beside it to that.
+const WORDS: &str = "a comparison of its words with the formula";
 const CUSTOM: &str = "the custom sections and annotations";
 
 pub struct Unit {
@@ -41,16 +45,24 @@ pub struct Unit {
     pub kind: &'static str,
     pub waits: Option<&'static str>,
     pub uses: Vec<String>,
+    /// The words of the document, and none for a definition of the source.
+    pub says: String,
 }
 
 /// The files that are read, by their paths in the text, each with how many units are from it.
 pub type Read = BTreeMap<String, usize>;
 
-/// The units of the text, and the files that they are from. `corrected` is the source that `gen` writes in Lean.
-pub fn units(source: &Source, corrected: &Source, directory: &Path) -> Result<(Vec<Unit>, Read)> {
+/// The units of the text, and the files that they are from. `corrected` is the source that `gen` writes in Lean, and `generated` what it
+/// writes.
+pub fn units(
+    source: &Source,
+    corrected: &Source,
+    generated: &Generated,
+    directory: &Path,
+) -> Result<(Vec<Unit>, Read)> {
     let mut read: Read =
         source.files.0.iter().filter(|name| !name.is_empty()).map(|name| (name.clone(), 0)).collect();
-    let mut out = definitions(source, corrected, &mut read)?;
+    let mut out = definitions(source, corrected, generated, &mut read)?;
     let functions = Functions::of(source, directory)?;
     for chapter in CHAPTERS {
         let folder = directory.join(DOCUMENT).join(chapter);
@@ -87,8 +99,12 @@ pub fn units(source: &Source, corrected: &Source, directory: &Path) -> Result<(V
 // The source.
 
 /// Each definition by its name, which has a `$` if it is a function.
-fn definitions(source: &Source, corrected: &Source, read: &mut Read) -> Result<Vec<Unit>> {
-    let generated = lean::language(corrected)?;
+fn definitions(
+    source: &Source,
+    corrected: &Source,
+    generated: &Generated,
+    read: &mut Read,
+) -> Result<Vec<Unit>> {
     ensure!(generated.errors.is_empty(), "the generator stops: {}", generated.errors.join("; "));
     let waits = |status: &Status| match status {
         Status::Generated(_) | Status::Replaced(_) => Some(None),
@@ -96,12 +112,8 @@ fn definitions(source: &Source, corrected: &Source, read: &mut Read) -> Result<V
         // It shows how the document writes something, and defines nothing.
         Status::LeftOut(_) => None,
     };
-    let members = source
-        .defs
-        .iter()
-        .flat_map(|d| if let RecD(ds) = &d.it { ds.as_slice() } else { std::slice::from_ref(d) });
     let mut out = Vec::new();
-    for d in members {
+    for d in members(source) {
         let (x, kind) = match &d.it {
             TypD(x, ..) => (x, "structure"),
             RelD(x, ..) => (x, "definition"),
@@ -109,22 +121,39 @@ fn definitions(source: &Source, corrected: &Source, read: &mut Read) -> Result<V
             GramD(x, ..) => (x, "production"),
             HintD(..) | RecD(_) => continue,
         };
-        let path = &source.files.0[usize::from(d.at.left.file)];
-        let status = lean::status(&d.it, path).with_context(|| format!("nothing became of {}", x.it))?;
-        ensure!(
-            generated.all.iter().any(|(name, _, there)| *name == x.it && *there == status),
-            "the generator does not have {}",
-            x.it
-        );
-        let Some(waits) = waits(&status) else { continue };
-        *read.entry(path.clone()).or_default() += 1;
+        // What the text defines, and what became of it: a function that the source leaves to the document has its clauses only there.
+        let is_same = |other: &&Def| {
+            std::mem::discriminant(&other.it) == std::mem::discriminant(&d.it)
+                && defines(other) == Some(&x.it)
+        };
+        let status = generated.all.iter().find(|(name, ..)| *name == x.it).map(|(.., status)| status);
+        let (Some(status), Some(correct)) = (status, members(corrected).find(is_same)) else {
+            bail!("the generator does not have {}", x.it)
+        };
+        let Some(waits) = waits(status) else { continue };
+        *read.entry(source.files.0[usize::from(d.at.left.file)].clone()).or_default() += 1;
         let name = if matches!(d.it, DecD(..)) { format!("${}", x.it) } else { x.it.to_string() };
-        out.push(Unit { name, kind, waits, uses: used(d) });
+        out.push(Unit { name, kind, waits, uses: used(correct), says: String::new() });
     }
     // What defines nothing is no unit, so nothing needs it.
     let names: BTreeSet<String> = out.iter().map(|unit| unit.name.clone()).collect();
     out.iter_mut().for_each(|unit| unit.uses.retain(|name| names.contains(name) && *name != unit.name));
     Ok(out)
+}
+
+/// The definitions, those that need each other one by one.
+fn members(source: &Source) -> impl Iterator<Item = &Def> {
+    source
+        .defs
+        .iter()
+        .flat_map(|d| if let RecD(ds) = &d.it { ds.as_slice() } else { std::slice::from_ref(d) })
+}
+
+fn defines(d: &Def) -> Option<&Name> {
+    match &d.it {
+        TypD(x, ..) | RelD(x, ..) | DecD(x, ..) | GramD(x, ..) => Some(&x.it),
+        HintD(..) | RecD(_) => None,
+    }
 }
 
 fn used(d: &Def) -> Vec<String> {
@@ -165,6 +194,15 @@ struct Section {
     /// The titles around it and its own, from the outside in.
     path: String,
     blocks: Vec<Block>,
+}
+
+impl Section {
+    /// Its title and all that it says, but for notes.
+    fn says(&self) -> String {
+        let blocks =
+            self.blocks.iter().filter(|block| block.of != Of::Aside).map(|block| block.text.as_str());
+        std::iter::once(self.title.as_str()).chain(blocks).collect::<Vec<_>>().join("\n")
+    }
 }
 
 /// The line under a title: one sign, again and again.
@@ -325,11 +363,7 @@ struct Functions(BTreeMap<String, bool>);
 impl Functions {
     fn of(source: &Source, directory: &Path) -> Result<Functions> {
         let mut own: BTreeMap<String, bool> = BTreeMap::new();
-        for d in source
-            .defs
-            .iter()
-            .flat_map(|d| if let RecD(ds) = &d.it { ds.as_slice() } else { std::slice::from_ref(d) })
-        {
+        for d in members(source) {
             if let DecD(x, _, _, clauses) = &d.it {
                 own.insert(x.it.to_string(), !clauses.is_empty());
             }
@@ -398,13 +432,14 @@ fn defined(formula: &str) -> Vec<&str> {
 
 fn document(file: &str, text: &str, functions: &Functions) -> Result<Vec<Unit>> {
     let mut out = Vec::new();
-    let mut add = |name: String, kind: &'static str, waits: &'static str| {
-        out.push(Unit { name: format!("{file}: {name}"), kind, waits: Some(waits), uses: vec![] });
+    let mut add = |name: String, kind: &'static str, waits: &'static str, says: &str| {
+        let says = says.to_string();
+        out.push(Unit { name: format!("{file}: {name}"), kind, waits: Some(waits), uses: vec![], says });
     };
     let name = file.rsplit('/').next().unwrap_or(file);
     if name.starts_with("index-") {
         // Tables are units as a whole.
-        add("the index".into(), "table", "the indices of the document");
+        add("the index".into(), "table", "the indices of the document", "");
         return Ok(out);
     }
     for section in sections(text)? {
@@ -413,29 +448,28 @@ fn document(file: &str, text: &str, functions: &Functions) -> Result<Vec<Unit>> 
         // What the section as a whole defines, with everything in it but notes.
         let is_whole = if name == "embedding" && section.title.contains("\\F{") {
             let operation = argument(&section.title, "\\F{").unwrap_or_default().replace("\\_", "_");
-            add(operation, "algorithm", "the embedding interface");
+            add(operation, "algorithm", "the embedding interface", &section.says());
             true
         } else if of(Of::Formula).any(|b| b.text.contains("\\frac")) {
-            add(path.clone(), "definition", "the rules that the document writes itself");
+            add(path.clone(), "definition", "the rules that the document writes itself", &section.says());
             true
         } else if let Some(f) =
             function(&section.title).filter(|_| name == "numerics" && section.title.contains('('))
         {
-            if let Some(waits) = functions.waits(&[f]) {
-                add(path.clone(), "algorithm", waits);
-            }
+            add(path.clone(), "algorithm", functions.waits(&[f]).unwrap_or(WORDS), &section.says());
             true
         } else {
             false
         };
         if name == "profiles" && section.title.contains(" Profile (") {
             let (profile, _) = section.title.split_once(" (").unwrap_or((&section.title, ""));
-            add(profile.to_string(), "definition", "the profiles of the specification");
+            add(profile.to_string(), "definition", "the profiles of the specification", &section.says());
         }
         // Only the chapter on execution has steps; elsewhere a list with numbers is text like any other.
         let has_steps = name == "instructions" && file.starts_with("exec/");
         if !is_whole && has_steps && of(Of::Text).any(|b| is_step(&b.text)) {
-            add(format!("{path}, the steps"), "algorithm", "the steps that the document writes itself");
+            let steps = "the steps that the document writes itself";
+            add(format!("{path}, the steps"), "algorithm", steps, &section.says());
         }
         let (mut paragraphs, mut formulas, mut tables, mut programs, mut in_steps) = (0, 0, 0, 0, false);
         for Block { of, indent, text } in &section.blocks {
@@ -443,13 +477,13 @@ fn document(file: &str, text: &str, functions: &Functions) -> Result<Vec<Unit>> 
                 Of::Quotes => {}
                 Of::Aside => {
                     paragraphs += 1;
-                    add(format!("{path}, paragraph {paragraphs}, a note"), "prose", UNREAD);
+                    add(format!("{path}, paragraph {paragraphs}, a note"), "prose", UNREAD, text);
                 }
                 _ if is_whole => {}
                 // An example, or what is said to come out of one.
                 Of::Program if name != "algorithm" => {
                     programs += 1;
-                    add(format!("{path}, example {programs}"), "data", "examples and test vectors");
+                    add(format!("{path}, example {programs}"), "data", "examples and test vectors", text);
                 }
                 Of::Program => {
                     for line in text.lines().map(str::trim) {
@@ -459,14 +493,14 @@ fn document(file: &str, text: &str, functions: &Functions) -> Result<Vec<Unit>> 
                             // Two functions can have one name, with other parameters. Some are declared and not defined.
                             if let Some(rest) = line.strip_prefix(word) {
                                 let name = rest.split('=').next().unwrap_or(rest).trim_end();
-                                add(name.to_string(), kind, "the validation algorithm of the appendix");
+                                add(name.to_string(), kind, "the validation algorithm of the appendix", text);
                             }
                         }
                     }
                 }
                 Of::Table => {
                     tables += 1;
-                    add(format!("{path}, table {tables}"), "table", WRITTEN);
+                    add(format!("{path}, table {tables}"), "table", WRITTEN, text);
                 }
                 Of::Formula => {
                     let productions: Vec<&str> =
@@ -474,11 +508,11 @@ fn document(file: &str, text: &str, functions: &Functions) -> Result<Vec<Unit>> 
                     let waits = if name == "custom" { CUSTOM } else { WRITTEN };
                     productions
                         .iter()
-                        .for_each(|production| add(production.to_string(), "production", waits));
+                        .for_each(|production| add(production.to_string(), "production", waits, text));
                     if productions.is_empty() {
                         formulas += 1;
                         if let Some(waits) = functions.waits(&defined(text)) {
-                            add(format!("{path}, formula {formulas}"), "definition", waits);
+                            add(format!("{path}, formula {formulas}"), "definition", waits, text);
                         }
                     }
                 }
@@ -489,22 +523,23 @@ fn document(file: &str, text: &str, functions: &Functions) -> Result<Vec<Unit>> 
                     }
                     let theorem = text.trim_start().strip_prefix("**").and_then(|p| p.split_once(".**"));
                     if let Some((theorem, _)) = theorem {
-                        add(theorem.to_string(), "requirement", "the theorems of the appendix");
+                        add(theorem.to_string(), "requirement", "the theorems of the appendix", text);
                         continue;
                     }
                     if name == "implementation" && text.starts_with("* ") {
                         for limit in text.split("\n* ") {
                             let limit = plain(limit.trim_start_matches("* "));
-                            add(format!("{path}: {limit}"), "requirement", "the limits of implementations");
+                            let name = format!("{path}: {limit}");
+                            add(name, "requirement", "the limits of implementations", &limit);
                         }
                         continue;
                     }
                     paragraphs += 1;
                     let what = format!("{path}, paragraph {paragraphs}");
                     if name != "changes" && is_requirement(text) {
-                        add(what, "requirement", SENTENCE);
+                        add(what, "requirement", SENTENCE, text);
                     } else {
-                        add(what, "prose", UNREAD);
+                        add(what, "prose", UNREAD, text);
                     }
                 }
             }
@@ -613,6 +648,7 @@ Numerics
             [
                 "exec/numerics: Numerics, formula 2 | definition | the formulas, tables and productions that the document writes itself",
                 "exec/numerics: Numerics, iadd_N(i_1, i_2) | algorithm | a comparison with the definition that the source has too",
+                "exec/numerics: Numerics, fabs_N(z) | algorithm | a comparison of its words with the formula",
             ]
         );
         let rule = "
@@ -710,7 +746,8 @@ Then go on.
         let corrected =
             Source::of(&[("1-test.spectec".to_string(), format!("{text}\nsyntax m = nat"))]).unwrap();
         let mut read = Read::new();
-        let found = definitions(&source, &corrected, &mut read).unwrap();
+        let generated = crate::lean::language(&corrected).unwrap();
+        let found = definitions(&source, &corrected, &generated, &mut read).unwrap();
         // Each counts for the file that it is in.
         assert_eq!(read, [("1-test.spectec".to_string(), 3)].into());
         let shown: Vec<String> =
@@ -719,7 +756,7 @@ Then go on.
             shown,
             [
                 "n None ",
-                "$g Some(\"the functions that the document defines in its prose\") n",
+                "$g Some(\"a function that the document defines, without clauses\") n",
                 "$f None $g n"
             ]
         );

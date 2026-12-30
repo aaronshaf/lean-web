@@ -1,4 +1,6 @@
+import Wasm.Test.Numbers
 import Wasm.Test.TextReading
+import Wasm.Tactic.Compute
 import Wasm.Gen.TextModules
 
 /-!
@@ -665,48 +667,14 @@ theorem first_without_imports : (decls : List Decl) → Spec.importsd decls = []
   | d :: rest, h => by
     cases d <;> simp_all [importsFirst, Spec.importsd] <;> exact first_without_imports rest h
 
-theorem ordered_is_first {decls : List Decl} {b : Bool} (h : Spec.ordered decls b) : b = importsFirst decls := by
-  induction h with
-  | clause_1 h => exact (first_without_imports _ h).symm
-  | @clause_2 d _ _ _ e | @clause_3 d _ _ _ e | @clause_4 d _ _ _ e | @clause_5 d _ _ _ e | @clause_6 d _ _ _ e | @clause_7 d _ _ _ e =>
-    cases d; exact e
-  | @clause_8 decls no =>
-    cases decls with
-    | nil => exact absurd (.clause_1 rfl) no
-    | cons d rest =>
-      cases d with
-      | TYPE t => exact absurd (.clause_3 (type := .TYPE t)) no
-      | IMPORT a b t => exact absurd (.clause_2 (import_ := .IMPORT a b t)) no
-      | DATA bs m => exact absurd (.clause_4 (data := .DATA bs m)) no
-      | ELEM t es m => exact absurd (.clause_5 (elem := .ELEM t es m)) no
-      | START x => exact absurd (.clause_6 (start := .START x)) no
-      | EXPORT nm x => exact absurd (.clause_7 (export_ := .EXPORT nm x)) no
-      | TAG _ | GLOBAL _ _ | MEMORY _ | TABLE _ _ | FUNC _ _ _ =>
-        have some : Spec.importsd rest ≠ [] := fun h => no (.clause_1 (by simpa [Spec.importsd] using h))
-        simpa [importsFirst] using some
-
-theorem first_is_ordered : (decls : List Decl) → Spec.ordered decls (importsFirst decls)
-  | [] => .clause_1 rfl
-  | .TYPE t :: rest => .clause_3 (type := .TYPE t) (first_is_ordered rest)
-  | .IMPORT a b t :: rest => .clause_2 (import_ := .IMPORT a b t) (first_is_ordered rest)
-  | .DATA bs m :: rest => .clause_4 (data := .DATA bs m) (first_is_ordered rest)
-  | .ELEM t es m :: rest => .clause_5 (elem := .ELEM t es m) (first_is_ordered rest)
-  | .START x :: rest => .clause_6 (start := .START x) (first_is_ordered rest)
-  | .EXPORT nm x :: rest => .clause_7 (export_ := .EXPORT nm x) (first_is_ordered rest)
-  | .TAG _ :: rest | .GLOBAL _ _ :: rest | .MEMORY _ :: rest | .TABLE _ _ :: rest | .FUNC _ _ _ :: rest => by
-    show Spec.ordered _ (Spec.importsd rest).isEmpty
-    cases h : Spec.importsd rest with
-    | nil => exact .clause_1 (by simpa [Spec.importsd] using h)
-    | cons i is =>
-      refine .clause_8 fun before => ?_
-      generalize e : (_ :: rest : List Decl) = all at before
-      cases before with
-      | clause_1 none => subst e; simp [Spec.importsd, h] at none
-      | @clause_2 d | @clause_3 d | @clause_4 d | @clause_5 d | @clause_6 d | @clause_7 d => cases d; cases e
-
-/-- spec 016 FR2 (`wasm-imports-first`): whether the imports come first has exactly one answer, for all declarations. -/
-theorem imports_come_first (decls : List Decl) (b : Bool) : Spec.ordered decls b ↔ b = importsFirst decls :=
-  ⟨ordered_is_first, fun h => h ▸ first_is_ordered decls⟩
+/-- spec 016 FR2 (`wasm-imports-first`): whether the imports come first, for all declarations. -/
+theorem imports_come_first : (decls : List Decl) → Spec.ordered decls = importsFirst decls
+  | [] => rfl
+  | .TYPE _ :: rest | .IMPORT .. :: rest | .DATA .. :: rest | .ELEM .. :: rest | .START _ :: rest | .EXPORT .. :: rest => by
+    have none := first_without_imports rest
+    simp_all [Spec.ordered, importsFirst, Spec.importsd, imports_come_first rest]
+  | .TAG _ :: rest | .GLOBAL .. :: rest | .MEMORY _ :: rest | .TABLE .. :: rest | .FUNC .. :: rest => by
+    cases h : Spec.importsd rest <;> simp [Spec.ordered, importsFirst, Spec.importsd, h]
 
 theorem string_is_read : Spec.Tstring "\"a\"".toList [0x61] :=
   .mk (bss := [[0x61]]) (bs_1s := ["a".toList]) rfl (by
@@ -1040,12 +1008,12 @@ def oneMemory : Module :=
 theorem modules_can_have_inline_declarations :
     Spec.Tmodule ["(", "module", "(", "memory", "(", "export", "\"a\"", ")", "1", "1", ")", ")"] oneMemory ∧
       Spec.Tmodule ["(", "memory", "(", "export", "\"a\"", ")", "1", "1", ")"] oneMemory := by
-  have ordered : Spec.ordered [(export_ 0).1, (memory none).1] true := (imports_come_first _ _).mpr rfl
+  have ordered : Spec.ordered [(export_ 0).1, (memory none).1] = true := (imports_come_first _).trans rfl
   have whole : Spec.Tmodule (["(", "module"] ++ [] ++ ["(", "memory", "(", "export", "\"a\"", ")", "1", "1", ")"] ++ [")"]) oneMemory :=
     .mk (bs? := none) (name? := none) (start? := none) (Is := [nothing, (memory none).2]) (decls := [(export_ 0).1, (memory none).1]) rfl
       (by simp [zip?]) rfl exports_can_be_inline rfl
       (.mk (fieldss := []) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl (by simp) rfl)
-      rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl ordered rfl
+      rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl ordered
   exact ⟨whole, .abbrev_decldots (I := nothing) exports_can_be_inline whole⟩
 
 /-- spec 016 FR2 (`wasm-named-elements`): a segment without the word `func` can have a name too: `(elem $e (i32.const 0) 0)`. -/
@@ -1066,5 +1034,114 @@ theorem short_segments_can_have_names {s : List String} {name : Name} (hs : Lexe
       rintro _ _ ⟨rfl, rfl⟩
       exact .mk (zero_is_read _)) (by decide)) ?_
   simpa [nothing, Spec.concat_idctxt] using long
+
+/-! ## The chapter on numerics -/
+
+section
+open Numbers
+variable {P : Choices}
+
+/-- spec 016 FR1 (`wasm-bit-reversal`): the bits of `$irev_` are those of the number from the last to the first. -/
+theorem bits_are_reversed {N : Nat} (i c : iN N) : Spec.irev_ N i = some c ↔ Spec.ibits_ N c = (Spec.ibits_ N i).reverse := by
+  have length : (Spec.ibits_ N i).length = N := highbits_length N _
+  have all : (List.range N).mapM (fun (j : Nat) => (Int.toNat? (((N : Int) - (1 : Int)) - (j : Int))).bind fun n => (Spec.ibits_ N i)[n]?) =
+      some (Spec.ibits_ N i).reverse := by
+    rw [Document.lifted]
+    refine ⟨by simp [length], fun j h h' => ?_⟩
+    have small : j < N := by simpa using h
+    simp only [List.getElem_range]
+    rw [show ((N : Int) - 1) - (j : Int) = ((N - 1 - j : Nat) : Int) by omega]
+    simp only [Int.toNat?, Option.bind_some, List.getElem_reverse, length]
+    exact List.getElem?_eq_getElem _
+  unfold Spec.irev_
+  simp only [length, ite_true, Option.bind_eq_bind, all, Option.bind_some]
+  exact inv_ibits_iff
+
+/-- spec 016 FR1 (`wasm-q15-product`): -0.5 times -0.5 is 0.25 in these numbers of 16 bits, and the largest product does not fit. -/
+theorem products_have_a_sign : Spec.iq15mulr_sat_ 16 .S 0xC000 0xC000 = some 0x2000 ∧ Spec.iq15mulr_sat_ 16 .S 0xC000 0x4000 = some 0xE000 ∧
+    Spec.iq15mulr_sat_ 16 .S 0x8000 0x8000 = some 0x7FFF := by refine ⟨?_, ?_, ?_⟩ <;> compute
+
+/-- spec 016 FR1 (`wasm-nan-order`): outside of the deterministic profile a NaN can have either sign, and more payloads than one after an operand
+that is no canonical one. -/
+theorem nans_are_several (h : P.ND = true) : ∃ out, Spec.nans_ P 32 [] = some out ∧ (∀ ok, .NEG (.NAN 4194304 ok) ∈ out) ∧
+    ∃ out, Spec.nans_ P 32 [.POS (.NAN 1 (by decide +kernel))] = some out ∧ ∀ ok, .NEG (.NAN 4194305 ok) ∈ out := by
+  obtain ⟨out, e, all⟩ := Nans.mem_nans (P := P) width_32 h []
+  obtain ⟨out', e', all'⟩ := Nans.mem_nans (P := P) width_32 h [.POS (.NAN 1 (by decide +kernel))]
+  exact ⟨out, e, fun ok => (all _).mpr ⟨_, ok, .inr rfl, .inl rfl⟩, out', e', fun ok => (all' _).mpr
+    ⟨_, ok, .inr rfl, .inr ⟨by decide, _, List.mem_singleton.mpr rfl, by decide +kernel⟩⟩⟩
+
+/-- The zeroes of a width, and 2 in 32 bits. -/
+abbrev plus : fN 32 := .POS (.SUBNORM 0 (by decide +kernel))
+abbrev minus : fN 32 := .NEG (.SUBNORM 0 (by decide +kernel))
+abbrev two : fN 32 := .POS (.NORM 0 1 (by decide +kernel))
+
+/-- spec 016 FR1 (`wasm-fma-cases`): zero times an infinity is a NaN in either order, whatever is added. -/
+theorem zero_times_infinity (z : fN 32) (number : ¬Nans.IsNan z) : Spec.fma_ P 32 plus (.POS .INF) z = Spec.nans_ P 32 [] ∧
+    Spec.fma_ P 32 (.POS .INF) plus z = Spec.nans_ P 32 [] := by
+  rcases z with (_ | _ | _ | _) | (_ | _ | _ | _) <;> first | exact absurd trivial number | exact ⟨rfl, rfl⟩
+
+/-- spec 016 FR1 (`wasm-fma-cases`): an infinite product stays infinite when a number is added, and so does a number to which an infinity is. -/
+theorem products_can_be_infinite : Spec.fma_ P 32 two (.POS .INF) two = some [.POS .INF] ∧ Spec.fma_ P 32 (.NEG .INF) two two = some [.NEG .INF] ∧
+    Spec.fma_ P 32 (.POS .INF) (.NEG .INF) two = some [.NEG .INF] ∧ Spec.fma_ P 32 two two (.NEG .INF) = some [.NEG .INF] := ⟨rfl, rfl, rfl, rfl⟩
+
+/-- spec 016 FR1 (`wasm-fma-cases`): a product that is -0 stays so when -0 is added. -/
+theorem zeroes_keep_their_sign : Spec.fma_ P 32 minus two minus = some [minus] ∧ Spec.fma_ P 32 two minus minus = some [minus] ∧
+    Spec.fma_ P 32 plus two minus = some [plus] := by refine ⟨rfl, rfl, ?_⟩; compute
+
+/-- spec 016 FR1 (`wasm-signed-truncation`): -2 is the number 2^32 - 2, and minus infinity is cut off at 2^31. -/
+theorem truncated_numbers_have_a_sign : Spec.trunc__ 32 32 .S (.NEG (.NORM 0 1 (by decide +kernel))) = some (some 0xFFFFFFFE) ∧
+    Spec.trunc_sat__ 32 32 .S (.NEG .INF : fN 32) = some (some 0x80000000) := by constructor <;> compute
+
+/-- spec 016 FR1 (`wasm-nan-width`): a canonical NaN stays one when the width changes, and another one can become any. -/
+theorem nans_keep_being_canonical : Spec.promote__ P 32 64 (.POS (.NAN 4194304 (by decide +kernel))) = Spec.nans_ P 64 [] ∧
+    Spec.demote__ P 64 32 (.POS (.NAN 2251799813685248 (by decide +kernel))) = Spec.nans_ P 32 [] ∧
+    Spec.promote__ P 32 64 (.POS (.NAN 2097152 (by decide +kernel))) = Spec.nans_ P 64 [.POS (.NAN 1 (by decide +kernel))] := by
+  have canon : Spec.canon_ 32 = some 4194304 ∧ Spec.canon_ 64 = some 2251799813685248 := by constructor <;> compute
+  refine ⟨?_, ?_, ?_⟩ <;> simp only [Spec.promote__, Spec.demote__, canon.1, canon.2, Option.mem_some_iff, exists_eq_left']
+  · rfl
+  · rfl
+  · rw [ite_eq_right (by decide), dite_eq_left]
+
+/-- spec 016 FR1 (`wasm-relaxed-nan-sign`): the relaxed minimum can give the NaN that it got, with its sign. -/
+theorem relaxed_nans_have_a_sign (h : P.ND = true) (R : P.R_fmin.i = 1) (n : Nat) (ok : FNMag.NAN_ok 32 n) :
+    Spec.frelaxed_min_ P 32 (.NEG (.NAN n ok)) two = some [.NEG (.NAN n ok)] := by
+  obtain ⟨out, e⟩ := nans_defined (P := P) width_32 [.NEG (.NAN n ok), two]
+  have : Spec.fmin_ P 32 (.NEG (.NAN n ok)) two = some out := e
+  simp only [Spec.frelaxed_min_, this, Option.bind_eq_bind, Option.bind_some, Spec.relaxed4, h, ite_true, R]
+  rfl
+
+/-- spec 016 FR1 (`wasm-relaxed-truncation`): of a NaN every number is a result where the choice is the second one, and the one of `trunc_sat` is
+where it is the first one, as in the deterministic profile. -/
+theorem relaxed_truncation (sx : Sx) (n : Nat) (ok : FNMag.NAN_ok 32 n) :
+    (P.ND = true → P.R_trunc_s.i = 1 → P.R_trunc_u.i = 1 → ∃ out, Spec.relaxed_trunc__ P 32 32 sx (.POS (.NAN n ok)) = some out ∧ ∀ i : iN 32, i ∈ out) ∧
+      (P.ND ≠ true ∨ P.R_trunc_s.i = 0 ∧ P.R_trunc_u.i = 0 → Spec.relaxed_trunc__ P 32 32 sx (.POS (.NAN n ok)) = some [0]) := by
+  obtain ⟨us, hus, all⟩ := Nans.mapM_all (f := fun i => uN.mk? 32 i) (xs := List.range (2 ^ 32)) fun i hi =>
+    ⟨BitVec.ofNat 32 i, uN.mk?_eq_some.mpr (by simpa using Nat.mod_eq_of_lt (List.mem_range.mp hi))⟩
+  have whole (R : Relaxed2) (e : Spec.relaxed_trunc__ P 32 32 sx (.POS (.NAN n ok)) = Spec.relaxed2 P R [0] us) :
+      (P.ND = true → R.i = 1 → ∃ out, Spec.relaxed_trunc__ P 32 32 sx (.POS (.NAN n ok)) = some out ∧ ∀ i : iN 32, i ∈ out) ∧
+        (P.ND ≠ true ∨ R.i = 0 → Spec.relaxed_trunc__ P 32 32 sx (.POS (.NAN n ok)) = some [0]) := by
+    rw [e]
+    refine ⟨fun h one => ⟨us, by simp [Spec.relaxed2, h, one], fun i => (all i).mpr ⟨i.toNat, List.mem_range.mpr i.isLt, uN.mk?_eq_some.mpr rfl⟩⟩, ?_⟩
+    rintro (h | zero)
+    · simp [Spec.relaxed2, h]
+    · by_cases h : P.ND = true <;> simp [Spec.relaxed2, h, zero]
+  have no : ¬(Spec.rational 32 (.NAN n ok) = true) := by simp [Spec.rational]
+  cases sx with
+  | U =>
+    have := whole P.R_trunc_u (by simp only [Spec.relaxed_trunc__, no, Option.bind_eq_bind, hus, Option.bind_some]; rfl)
+    exact ⟨fun h _ u => this.1 h u, fun h => this.2 (h.imp id And.right)⟩
+  | S =>
+    have := whole P.R_trunc_s (by simp only [Spec.relaxed_trunc__, no, Option.bind_eq_bind, hus, Option.bind_some]; rfl)
+    exact ⟨fun h s _ => this.1 h s, fun h => this.2 (h.imp id And.left)⟩
+
+/-- spec 016 FR1 (`wasm-bitmask-order`): the first lane is the lowest bit. -/
+theorem first_lane_is_lowest : Spec.vbitmaskop_ ⟨.X .I8 ⟨16, by decide⟩ (by decide), by decide⟩ (BitVec.ofNat 128 0xFF) = some 1 ∧
+    Spec.vbitmaskop_ ⟨.X .I64 ⟨2, by decide⟩ (by decide), by decide⟩ (BitVec.ofNat 128 (2 ^ 127)) = some 2 := by constructor <;> compute
+
+/-- spec 016 FR1 (`wasm-narrow-second-vector`): the lanes of both vectors are there: eight times 1, and eight times 2. -/
+theorem both_vectors_are_narrowed : Spec.vnarrowop__ (.X .I16 ⟨8, by decide⟩ (by decide)) (.X .I8 ⟨16, by decide⟩ (by decide)) .S
+    (BitVec.ofNat 128 0x00010001000100010001000100010001) (BitVec.ofNat 128 0x00020002000200020002000200020002) =
+    some (BitVec.ofNat 128 0x02020202020202020101010101010101) := by compute
+end
 
 end Wasm.Test.Corrections

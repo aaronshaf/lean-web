@@ -1,0 +1,170 @@
+;; The formulas of the document's chapter on numerics that are about sequences and vectors, and that the source says too, as functions of
+;; their own in the source's notation. `numerics.rs` makes the same of the formulas about single numbers, and puts these behind them.
+;; `Wasm.Document` proves that the source's functions give what these do.
+;;
+;; A line that starts with `;;|` quotes the document; a test holds each to the text.
+
+;;| \ivbitmask_N(i^m) &=& \irev_{32}(\ibits_{32}^{-1}(\ilts_{N}(i, 0)^m~(0)^{32-m}))
+def $document_ivbitmask_(N, iN(N)*) : u32
+def $document_ivbitmask_(N, i*) = $irev_(32, $inv_ibits_(32, $ilt_(N, S, i, 0)* ++ 0^(32-m)))  -- if m = |i*|
+
+;;| \ivswizzlelane(i^n, j) &=& i^n[j] & (\iff j < n) \\
+;;| \ivswizzlelane(i^n, j) &=& 0 & (\otherwise) \\
+def $document_iswizzle_lane_(N, iN(N)*, iN(N)) : iN(N)
+def $document_iswizzle_lane_(N, c*, i) = c*[i]  -- if i < |c*|
+def $document_iswizzle_lane_(N, c*, i) = 0      -- otherwise
+;;| \ivswizzle(i^n, j^n) &=& \ivswizzlelane(i^n, j)^n \\
+def $document_ivswizzle_(N, iN(N)*, iN(N)*) : iN(N)*
+def $document_ivswizzle_(N, c*, i*) = $document_iswizzle_lane_(N, c*, i)*  -- if |c*| = |i*|
+
+;;| \ivshuffle(j^n, i_1^n, i_2^n) &=& ((i_1^n~i_2^n)[j])^n
+;;| & (\iff (j < 2\cdot n)^n)
+def $document_ivshuffle_(N, laneidx*, iN(N)*, iN(N)*) : iN(N)*
+def $document_ivshuffle_(N, i*, c_1*, c_2*) = ((c_1* ++ c_2*)[i])*  -- if |i*| = |c_1*| = |c_2*|  -- (if i < $(2 * |c_1*|))*
+
+;;| \ivaddpairwise_N(i^{2m}) &=& (\iadd_N(i_1, i_2))^m
+;;| & (\iff i^{2m} = (i_1~i_2)^m)
+def $document_ivadd_pairwise_(N, iN(N)*) : iN(N)*
+def $document_ivadd_pairwise_(N, i*) = $iadd_(N, i_1, i_2)*  -- if $concat_(iN(N), (i_1 i_2)*) = i*
+
+;;| \ivmul_N(i_1^m, i_2^m) &=& (\imul_N(i_1, i_2))^m
+def $document_ivmul_(N, iN(N)*, iN(N)*) : iN(N)*
+def $document_ivmul_(N, i_1*, i_2*) = $imul_(N, i_1, i_2)*
+
+;;| \ivdot_N(i_1^{2m}, i_2^{2m}) &=& (\iadd_N(j_1, j_2))^m
+;;| & (\iff (\imul_N(i_1, i_2))^{2m} = (j_1~j_2)^m)
+def $document_ivdot_(N, iN(N)*, iN(N)*) : iN(N)*
+def $document_ivdot_(N, i_1*, i_2*) = $iadd_(N, j_1, j_2)*  -- if $concat_(iN(N), (j_1 j_2)*) = $imul_(N, i_1, i_2)*
+
+;;| \ivdotsat_N(i_1^{2m}, i_2^{2m}) &=& (\iaddsats_N(j_1, j_2))^m
+;;| & (\iff (\imul_N(i_1, i_2))^{2m} = (j_1~j_2)^m)
+def $document_ivdot_sat_(N, iN(N)*, iN(N)*) : iN(N)*
+def $document_ivdot_sat_(N, i_1*, i_2*) = $iadd_sat_(N, S, j_1, j_2)*  -- if $concat_(iN(N), (j_1 j_2)*) = $imul_(N, i_1, i_2)*
+
+;;| \ivrelaxeddot_N(i_1^{2m}, i_2^{2m}) &=& \relaxed(R_{\F{idot}})[ \ivdot_N(i_1^{2m}, i_2^{2m}), \ivdotsat_N(i_1^{2m}, i_2^{2m}) ] \\
+def $document_ivrelaxed_dot_(N, iN(N)*, iN(N)*) : iN(N)*
+def $document_ivrelaxed_dot_(N, i_1*, i_2*) = $relaxed2($R_idot, iN(N)*, $document_ivdot_(N, i_1*, i_2*), $document_ivdot_sat_(N, i_1*, i_2*))
+
+;;| \VEXTADDPAIRWISE{\K\_}\sx_{\K{i}N_1\K{x}M_1, \K{i}N_2\K{x}M_2}(c) &=& \lanes^{-1}_{\K{i}N_2\K{x}M_2}(j^\ast)
+;;| \iff i^\ast = \lanes_{\K{i}N_1\K{x}M_1}(c) \\
+;;| \land~{i'}^\ast = \extend^{\sx}_{N_1, N_2}(i)^\ast \\
+;;| \land~j^\ast = \ivaddpairwise_{N_2}({i'}^\ast) \\
+def $document_vextunop__(ishape_1, ishape_2, vextunop__(ishape_1, ishape_2), vec_(V128)) : vec_(V128)
+def $document_vextunop__(Jnn_1 X M_1, Jnn_2 X M_2, EXTADD_PAIRWISE sx, v) = $inv_lanes_(Jnn_2 X M_2, cj*)
+  -- if ci* = $lanes_(Jnn_1 X M_1, v)
+  -- if ci'* = $extend__($lsizenn1(Jnn_1), $lsizenn2(Jnn_2), sx, ci)*
+  -- if cj* = $document_ivadd_pairwise_($lsizenn2(Jnn_2), ci'*)
+
+;;| \vextbinop_{\K{i}N_1\K{x}M_1, \K{i}N_2\K{x}M_2}(c_1, c_2) &=& \lanes^{-1}_{\K{i}N_2\K{x}M_2}(j^\ast)
+;;| \iff i_1^\ast = \lanes_{\K{i}N_1\K{x}M_1}(c_1)[h \slice k] \\
+;;| \land~i_2^\ast = \lanes_{\K{i}N_1\K{x}M_1}(c_2)[h \slice k] \\
+;;| \land~{i'_1}^\ast = \extend^{\sx_1}_{N_1, N_2}(i_1)^\ast \\
+;;| \land~{i'_2}^\ast = \extend^{\sx_2}_{N_1, N_2}(i_2)^\ast \\
+;;| \land~j^\ast = f_{N_2}({i'_1}^\ast, {i'_2}^\ast) \\
+def $document_ivextbinop__(shape_1, shape_2, def $f_(N, iN(N)*, iN(N)*) : iN(N)*, sx, sx, nat, nat, vec_(V128), vec_(V128)) : vec_(V128)
+def $document_ivextbinop__(Jnn_1 X M_1, Jnn_2 X M_2, def $f_, sx_1, sx_2, i, k, v_1, v_2) = $inv_lanes_(Jnn_2 X M_2, cj*)
+  -- if ci_1* = $lanes_(Jnn_1 X M_1, v_1)[i : k]
+  -- if ci_2* = $lanes_(Jnn_1 X M_1, v_2)[i : k]
+  -- if ci'_1* = $extend__($lsizenn1(Jnn_1), $lsizenn2(Jnn_2), sx_1, ci_1)*
+  -- if ci'_2* = $extend__($lsizenn1(Jnn_1), $lsizenn2(Jnn_2), sx_2, ci_2)*
+  -- if cj* = $f_($lsizenn2(Jnn_2), ci'_1*, ci'_2*)
+def $document_vextbinop__(ishape_1, ishape_2, vextbinop__(ishape_1, ishape_2), vec_(V128), vec_(V128)) : vec_(V128)
+;;| \VEXTMUL{\K\_}\LOW{\K\_}\sx & \ivmul & \sx & \sx & 0 & M_2 \\
+def $document_vextbinop__(Jnn_1 X M_1, Jnn_2 X M_2, EXTMUL LOW sx, v_1, v_2) =
+    $document_ivextbinop__(Jnn_1 X M_1, Jnn_2 X M_2, $document_ivmul_, sx, sx, 0, M_2, v_1, v_2)
+;;| \VEXTMUL{\K\_}\HIGH{\K\_}\sx & \ivmul & \sx & \sx & M_2 & M_2 \\
+def $document_vextbinop__(Jnn_1 X M_1, Jnn_2 X M_2, EXTMUL HIGH sx, v_1, v_2) =
+    $document_ivextbinop__(Jnn_1 X M_1, Jnn_2 X M_2, $document_ivmul_, sx, sx, M_2, M_2, v_1, v_2)
+;;| \VDOT{\K\_}\S & \ivdot & \S & \S & 0 & M_1 \\
+def $document_vextbinop__(Jnn_1 X M_1, Jnn_2 X M_2, DOT S, v_1, v_2) =
+    $document_ivextbinop__(Jnn_1 X M_1, Jnn_2 X M_2, $document_ivdot_, S, S, 0, M_1, v_1, v_2)
+;;| \VRELAXEDDOT{\K\_}\S & \ivrelaxeddot & \S & \relaxed(R_{\F{idot}})[ \S, \U ] & 0 & M_1 \\
+def $document_vextbinop__(Jnn_1 X M_1, Jnn_2 X M_2, RELAXED_DOT S, v_1, v_2) =
+    $document_ivextbinop__(Jnn_1 X M_1, Jnn_2 X M_2, $document_ivrelaxed_dot_, S, $relaxed2($R_idot, sx, S, U), 0, M_1, v_1, v_2)
+
+;;| \VRELAXEDDOTADD{\K\_}\S_{\K{i}N_1\K{x}M_1, \K{i}N_2\K{x}M_2}(c_1, c_2, c_3) &=& c
+;;| \iff N = \relaxed(R_{\F{idot\_add}})[2\cdot N_1, N_2] \\
+;;| \land~i_1^\ast = \lanes_{\K{i}N_1\K{x}M_1}(c_1) \\
+;;| \land~i_2^\ast = \lanes_{\K{i}N_1\K{x}M_1}(c_2) \\
+;;| \land~{i'_1}^\ast = \extend^{\S}_{N_1, N}(i_1)^\ast \\
+;;| \land~{i'_2}^\ast = \extend^{\relaxed(R_{\F{idot}})[\S, \U]}_{N_1, N}(i_2)^\ast \\
+;;| \land~j^\ast = \ivrelaxeddot_N({i'_1}^\ast, {i'_2}^\ast) \\
+;;| \land~{j'}^\ast = \extend^{\S}_{N, N_2}(j)^\ast \\
+;;| \land~c' = \lanes^{-1}_{\K{i}N_2\K{x}M_2}(\ivaddpairwise_{N_2}({j'}^\ast)) \\
+;;| \land~c \in \VADD_{\K{i}N_2\K{x}M_2}(c', c_3) \\
+def $document_vextternop__(ishape_1, ishape_2, vextternop__(ishape_1, ishape_2), vec_(V128), vec_(V128), vec_(V128)) : vec_(V128)
+def $document_vextternop__(Jnn_1 X M_1, Jnn_2 X M_2, RELAXED_DOT_ADD S, c_1, c_2, c_3) = c
+  -- if N = $relaxed2($R_idot_add, nat, $(2*$lsizenn1(Jnn_1)), $lsizenn2(Jnn_2))
+  -- if ci_1* = $lanes_(Jnn_1 X M_1, c_1)
+  -- if ci_2* = $lanes_(Jnn_1 X M_1, c_2)
+  -- if ci'_1* = $extend__($lsizenn1(Jnn_1), N, S, ci_1)*
+  -- if ci'_2* = $extend__($lsizenn1(Jnn_1), N, $relaxed2($R_idot, sx, S, U), ci_2)*
+  -- if cj* = $document_ivrelaxed_dot_(N, ci'_1*, ci'_2*)
+  -- if cj'* = $extend__(N, $lsizenn2(Jnn_2), S, cj)*
+  -- if c' = $inv_lanes_(Jnn_2 X M_2, $document_ivadd_pairwise_($lsizenn2(Jnn_2), cj'*))
+  -- if c <- $vbinop_(Jnn_2 X M_2, ADD, c', c_3)
+
+;;| \VNARROW{\K\_}\sx_{\K{i}N_1\K{x}M_1, \K{i}N_2\K{x}M_2}(c_1, c_2) &=& \lanes^{-1}_{\K{i}N_2\K{x}M_2}(j^\ast)
+;;| \iff i_1^\ast = \lanes_{\K{i}N_1\K{x}M_1}(c_1) \\
+;;| \land~i_2^\ast = \lanes_{\K{i}N_1\K{x}M_1}(c_2) \\
+;;| \land~{i'_1}^\ast = \narrow^{\sx}_{N_1, N_2}(i_1)^\ast \\
+;;| \land~{i'_2}^\ast = \narrow^{\sx}_{N_1, N_2}(i_2)^\ast \\
+;;| \land~j^\ast = {i'_1}^\ast \oplus {i'_2}^\ast \\
+def $document_vnarrowop__(shape_1, shape_2, sx, vec_(V128), vec_(V128)) : vec_(V128)
+def $document_vnarrowop__(Jnn_1 X M_1, Jnn_2 X M_2, sx, c_1, c_2) = $inv_lanes_(Jnn_2 X M_2, cj*)
+  -- if ci_1* = $lanes_(Jnn_1 X M_1, c_1)
+  -- if ci_2* = $lanes_(Jnn_1 X M_1, c_2)
+  -- if ci'_1* = $narrow__($lsize(Jnn_1), $lsize(Jnn_2), sx, ci_1)*
+  -- if ci'_2* = $narrow__($lsize(Jnn_1), $lsize(Jnn_2), sx, ci_2)*
+  -- if cj* = ci'_1* ++ ci'_2*
+
+;; Where the lanes that are converted start, how many they are, how many zeroes follow them, and what the shapes have to be.
+;;| \half^? & \zero^? & h & k & n & \X{condition} \\
+def $document_convert_h(half?, zero?, dim, dim) : nat
+def $document_convert_k(half?, zero?, dim, dim) : nat
+def $document_convert_n(half?, zero?, dim, dim) : nat
+def $document_convert_if(half?, zero?, dim, dim) : bool
+;;| \epsilon & \epsilon & 0 & M_1 & 0 & (M_1 = M_2) \\
+def $document_convert_h(eps, eps, M_1, M_2) = 0
+def $document_convert_k(eps, eps, M_1, M_2) = M_1
+def $document_convert_n(eps, eps, M_1, M_2) = 0
+def $document_convert_if(eps, eps, M_1, M_2) = $(M_1 = M_2)
+;;| \LOW & \epsilon & 0 & M_2 & 0 & (M_1 = 2\cdot M_2) \\
+def $document_convert_h(LOW, eps, M_1, M_2) = 0
+def $document_convert_k(LOW, eps, M_1, M_2) = M_2
+def $document_convert_n(LOW, eps, M_1, M_2) = 0
+def $document_convert_if(LOW, eps, M_1, M_2) = $(M_1 = 2 * M_2)
+;;| \HIGH & \epsilon & M_2 & M_2 & 0 & (M_1 = 2\cdot M_2) \\
+def $document_convert_h(HIGH, eps, M_1, M_2) = M_2
+def $document_convert_k(HIGH, eps, M_1, M_2) = M_2
+def $document_convert_n(HIGH, eps, M_1, M_2) = 0
+def $document_convert_if(HIGH, eps, M_1, M_2) = $(M_1 = 2 * M_2)
+;;| \epsilon & \ZERO & 0 & M_1 & M_1 & (2\cdot M_1 = M_2) \\
+def $document_convert_h(eps, ZERO, M_1, M_2) = 0
+def $document_convert_k(eps, ZERO, M_1, M_2) = M_1
+def $document_convert_n(eps, ZERO, M_1, M_2) = M_1
+def $document_convert_if(eps, ZERO, M_1, M_2) = $(2 * M_1 = M_2)
+;;| \vcvtop{\K\_}\half^?{\K\_}\zero^?_{t_1\K{x}M_1, t_2\K{x}M_2}(i) &=& j
+;;| \iff \X{condition} \\
+;;| \land~c^\ast = \lanes_{t_1\K{x}M_1}(i)[h \slice k] \\
+;;| \land~{{c'}^\ast}^\ast = \Large\times (\vcvtop_{|t_1|, |t_2|}(c)^\ast \oplus (0)^n) \\
+;;| \land~j \in \lanes^{-1}_{t_2\K{x}M_2}({c'}^\ast)^\ast \\
+def $document_vcvtop__(shape_1, shape_2, vcvtop__(shape_1, shape_2), vec_(V128)) : vec_(V128)
+def $document_vcvtop__(Lnn_1 X M_1, Lnn_2 X M_2, vcvtop, v_1) = v
+  -- if half? = $halfop(Lnn_1 X M_1, Lnn_2 X M_2, vcvtop)
+  -- if zero? = $zeroop(Lnn_1 X M_1, Lnn_2 X M_2, vcvtop)
+  -- if $document_convert_if(half?, zero?, M_1, M_2)
+  -- if c* = $lanes_(Lnn_1 X M_1, v_1)[$document_convert_h(half?, zero?, M_1, M_2) : $document_convert_k(half?, zero?, M_1, M_2)]
+  -- if c'** = $setproduct_(lane_(Lnn_2), ($lcvtop__(Lnn_1 X M_1, Lnn_2 X M_2, vcvtop, c)* ++ [$zero(Lnn_2)]^($document_convert_n(half?, zero?, M_1, M_2))))
+  -- if v <- $inv_lanes_(Lnn_2 X M_2, c'*)*
+
+;;| \ivrelaxedswizzlelane(i^n, j) &=& i[j] & (\iff j < 16) \\
+;;| \ivrelaxedswizzlelane(i^n, j) &=& 0 & (\iff \signed_8(j) < 0) \\
+;;| \ivrelaxedswizzlelane(i^n, j) &=& \relaxed(R_{\F{swizzle}})[ 0, i^n[j \mod n] ] & (\otherwise) \\
+def $document_irelaxed_swizzle_lane_(iN(8)*, iN(8)) : iN(8)
+def $document_irelaxed_swizzle_lane_(c*, i) = c*[i]  -- if $(i < 16)
+def $document_irelaxed_swizzle_lane_(c*, i) = 0      -- if $signed_(8, i) < 0
+def $document_irelaxed_swizzle_lane_(c*, i) = $relaxed2($R_swizzle, iN(8), 0, c*[i \ |c*|])  -- otherwise
+;;| \ivrelaxedswizzle(i^n, j^n) &=& \ivrelaxedswizzlelane(i^n, j)^n \\
+def $document_ivrelaxed_swizzle_(iN(8)*, iN(8)*) : iN(8)*
+def $document_ivrelaxed_swizzle_(c*, i*) = $document_irelaxed_swizzle_lane_(c*, i)*  -- if |c*| = |i*|
