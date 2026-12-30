@@ -73,6 +73,16 @@ theorem goes_first {x r skip : Nat} {xs : Exp} {t : Test} {found : Bool} {L' : L
     GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (match found with | true => pc + 1 | false => pc + 1 + skip) L' dst :: below) σ' :=
   .one fun h m => by rw [step_at hf]; simp only [exec, hs]; cases found <;> rfl
 
+theorem goes_jump {skip : Nat} (hf : fetch P a pc = some ⟨p, .jump skip⟩) :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1 + skip) L dst :: below) σ :=
+  .one fun h m => by rw [step_at hf]; rfl
+
+theorem goes_search {what : Search} {d x : Nat} {xs : Exp} {t : Test} {found : Option (Value M)} {v : Value M}
+    (hf : fetch P a pc = some ⟨p, .search what d x xs t⟩) (hs : lookFor ⟨P, below, cx, ag⟩ L what x xs t σ = .ok found σ')
+    (hv : what.answer found = some v) :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1) (setLocal (setFound L x found) d v) dst :: below) σ' :=
+  .one fun h m => by rw [step_at hf]; simp only [exec, searched, hs, hv]; rfl
+
 theorem goes_assert {t : Test} (hf : fetch P a pc = some ⟨p, .assert t⟩) (ht : test ⟨P, below, cx, ag⟩ L t σ = .ok true σ') :
     GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1) L dst :: below) σ' :=
   .one fun h m => by rw [step_at hf]; simp only [exec, ht]; rfl

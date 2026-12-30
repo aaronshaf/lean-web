@@ -46,6 +46,8 @@ structure Ctx where
   hasThis : Bool
   /-- Whether a Number beside a mathematical value counts by its value (`Notation.Alg.quantities`). -/
   quantities : Bool := false
+  /-- The local with the element _x_, in the condition of "contains an element _x_ such that". -/
+  element : Option Nat := none
 
 /-- What the lowering of an algorithm collects. -/
 structure St where
@@ -175,10 +177,28 @@ def needsBranches : List (Piece Test) → Bool
   | [] => false
   | _ :: ps => ps.any fun p => !p.code.isEmpty
 
+/-- The operations with whose Lists the early errors compare another one. They say something of a Parse Node and do nothing else (§8.2.4, §8.2.6), so
+"the VarDeclaredNames of |StatementList|" is a List with the same elements each time. -/
+def namesOf (op : Name) : Bool := Nat.beq op n%"VarDeclaredNames" || Nat.beq op n%"LexicallyDeclaredNames"
+
+/-- Whether an instruction of a condition is something else than a call of one of these operations, or speaks of the element in the local `x`. -/
+def isAbout (x : Nat) : Instr → Bool
+  | .call _ (.sdo op) args => !namesOf op || Exp.anyReads x args
+  | _ => true
+
+/-- Whether each part of a condition calls something, and nothing that is about the element of the search that they are in. Then all calls can come
+first, and they are made once (`searchOnce`): "does not also occur in either the VarDeclaredNames of |ModuleItemList|, or the LexicallyDeclaredNames of
+|ModuleItemList|" (§16.2.1.1) speaks of two Lists, whichever of them decides. A part that calls nothing can guard a call: in "|A| is present and the
+VarDeclaredNames of |A| contains _x_" nothing may be asked of an |A| that isn't there. -/
+def saysTheSame (c : Ctx) (ps : List (Piece Test)) : Bool :=
+  match c.element with
+  | some x => ps.all fun p => !p.code.isEmpty && !p.code.any (isAbout x)
+  | none => false
+
 /-- `and` (or `or`) of conditions: a later part is only evaluated when the earlier ones do not decide. The
 text relies on it: "If _x_ is an Object and _x_.[[F]] is …". -/
 def connect (c : Ctx) (isAnd : Bool) (ps : List (Piece Test)) : L (Piece Test) := fun s =>
-  match needsBranches ps with
+  match needsBranches ps && !saysTheSame c ps with
   | false =>
     let tests := ps.map (·.result)
     (⟨ps.flatMap (·.code), match isAnd with | true => .and tests | false => .or tests⟩, s)
@@ -190,13 +210,24 @@ def connect (c : Ctx) (isAnd : Bool) (ps : List (Piece Test)) : L (Piece Test) :
 `x` is the alias of the element, `xs` the List and `cond` the condition on it. The alias has the element that
 was found when the search is over. A search is one instruction when the condition has no calls, and a loop otherwise. -/
 
+/-- "`xs` contains an element `x` such that `cond`", when the condition calls something, but says the same to every call whatever the element is: "any
+element of the LexicallyDeclaredNames of |StatementList| also occurs in the VarDeclaredNames of |StatementList|" (§14.2.1) speaks of two Lists, and
+not of another one for each element of the first. So the calls are made once, when there is an element, and then the search is one instruction. This
+gives the answer that the loop gives (`Ecma.Lower.once_is_each`). -/
+def searchOnce (x rest t : Nat) (xs : Exp) (cond : Piece Test) : List Instr :=
+  .eval rest (elementsOf xs) :: .next x rest (cond.code.length + 2) :: cond.code ++ [.search .any t x xs cond.result, .jump 1, setBool t false]
+
+/-- The same, element by element. -/
+def searchEach (x rest t : Nat) (xs : Exp) (cond : Piece Test) : List Instr :=
+  .eval rest (elementsOf xs) :: eachOf x rest (cond.code ++ choose cond.result [setBool t true, .jump 2] []) ++ [setBool t false]
+
 /-- "`xs` contains an element `x` such that `cond`": `t` says whether. -/
 def searchAny (x rest t : Nat) (xs : Piece Exp) (cond : Piece Test) : List Instr :=
   match cond.code with
   | [] => xs.code ++ [.search .any t x xs.result cond.result]
-  | code =>
-    let found := code ++ choose cond.result [setBool t true, .jump 2] []
-    xs.code ++ .eval rest (elementsOf xs.result) :: eachOf x rest found ++ [setBool t false]
+  | code => match code.any (isAbout x) || !stable xs.result with
+    | false => xs.code ++ searchOnce x rest t xs.result cond
+    | true => xs.code ++ searchEach x rest t xs.result cond
 
 /-- "every element `x` of `xs` is such that `cond`": `t` says whether. -/
 def searchAll (x rest t : Nat) (xs : Piece Exp) (cond : Piece Test) : List Instr :=
@@ -811,7 +842,7 @@ def lowerCond (c : Ctx) : Cond → L (Piece Test)
         | true => combine c (ofTwo .containsByValue (.or [])) [p, q] s
         | false => combine c (ofTwo .contains (.or [])) [p, q] s
   | .exists_ x xs d, s => match lowerExpr c xs s with
-    | (p, s) => match lowerCond c d s with
+    | (p, s) => match lowerCond { c with element := some (c.slot (.alias x)) } d s with
       | (q, s) => match temp c s with
         | (rest, s) => match temp c s with
           | (t, s) => (⟨searchAny (c.slot (.alias x)) rest t p q, isTrue t⟩, s)
