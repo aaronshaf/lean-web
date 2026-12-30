@@ -293,6 +293,9 @@ structure Laws (O : Ops) : Prop where
     { O.contents σ r with elems := (O.elems σ r).set i v }
   push_eq : ∀ σ r v, O.kind σ r ≠ none → O.Changed σ (O.push σ r v) r
     { O.contents σ r with elems := O.elems σ r ++ [v] }
+  /-- Looking for an element gives the first one, and changes nothing: the store is the same one. -/
+  locate_eq : ∀ σ r f k start, O.locate σ r f k start =
+    (firstAt (keyIn (O.field σ) f) (sameKey O.strIs O.numIs O.bigIs · k) start ((O.elems σ r).drop start), σ) := by intros; rfl
 
   /-- An object has a property for a key exactly when the key is among its keys. -/
   prop_isSome : ∀ σ r p, (O.prop σ r p).isSome = (O.propKeys σ r).any (O.keyIs p)

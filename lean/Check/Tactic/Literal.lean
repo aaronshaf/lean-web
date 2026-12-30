@@ -282,7 +282,7 @@ partial def cells (σ : Store) (depth a b : Nat) (last : Written) : LitM Written
 def store (σ : Store) : LitM Expr := do
   let w ← cells σ 0 1 0 (← get).cells
   modify fun s => { s with cells := w }
-  return mkApp2 (const ``Store.mk) (nat σ.size) (mkApp3 (const ``Memory.of) cellType (nat σ.size) w.term)
+  return mkApp2 (const ``Store.of) (nat σ.size) (mkApp3 (const ``Memory.of) cellType (nat σ.size) w.term)
 
 /-! ## Configurations -/
 

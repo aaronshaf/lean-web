@@ -23,9 +23,9 @@ configuration are taken apart, so that the kernel does not keep unfinished compu
 def steps (P : Program) : (n : Nat) → Config (model p) H → Option (Config (model p) H)
   | 0, c => some c
   | n + 1, c => match Machine.step P H c with
-    | .next ⟨frames, context, agent, ⟨size, cells⟩, host, k⟩ => match k with
+    | .next ⟨frames, context, agent, ⟨_, cells, _⟩, host, k⟩ => match k with
       | 0 => none
-      | k + 1 => steps P n ⟨frames, context, agent, ⟨size, cells⟩, host, k + 1⟩
+      | k + 1 => steps P n ⟨frames, context, agent, .of cells, host, k + 1⟩
     | _ => none
 
 /-- The configuration after a choice; `none` where the choice is not allowed or the run does not wait. -/
@@ -65,10 +65,11 @@ theorem advance_steps {P : Program} : ∀ {n : Nat} {c d : Config (model p) H}, 
     rw [Nat.add_right_comm]
     simp only [steps] at h
     split at h
-    · next hs =>
+    · next known _ _ hs =>
       split at h
       · cases h
       · simp only [advance, hs]
+        rw [← Store.knowing known]
         exact advance_steps h b
     · cases h
 

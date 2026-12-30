@@ -50,8 +50,8 @@ open Ecma
   strConcat := Text.append
   strSub := Text.sub
   Store := Store
-  empty := ⟨0, .of .leaf⟩
-  alloc := fun σ k fs => σ.add { kind := k, fields := present fs }
+  empty := .of (n := 0) (.of .leaf)
+  alloc := Store.alloc
   kind := Store.kind
   field := Store.field
   fields := Store.fields
@@ -64,6 +64,7 @@ open Ecma
   extend := Store.extend
   setElem := Store.setElem
   push := Store.push
+  locate := Store.locate
   prop := fun σ r k => (σ.props r).get? k
   propKeys := fun σ r => (σ.props r).toList.map Prod.fst
   props := fun σ r => (σ.props r).toList

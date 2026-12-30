@@ -1,107 +1,23 @@
-import Ecma.Laws
 import Ecma.Refs
-import EcmaEngine.Binary64.Ops
+import EcmaEngine.Cell
 import EcmaEngine.Cells
-import EcmaEngine.Pairs
-import EcmaEngine.Row
-import EcmaEngine.Text
+import EcmaEngine.Keyed
 
 /-!
 # The exact model's store
 
 Every value with identity (§5.2.8) is a cell: its kind, fields, elements, properties and bindings, kept as
 plain lists in the order they were made. The store numbers cells in the order they are created.
+
+Beside the cells a store has what is known of Lists that were asked for elements by their keys (`EcmaEngine.Indexes`). It is no part of what a store is:
+it is in a `Squash`, in which any two are equal. The definitions here never know anything, and so the kernel, which computes with them, has only the
+cells. Compiled code has the versions with `Knowing` in their names, which say after each write what is known still, and each is proved to give the same
+store (`@[csimp]`).
 -/
 
 namespace EcmaEngine
 
 open Ecma
-
-/-- What the exact model represents JavaScript's data with: exact binary64 values, integers, code units packed in pieces. -/
-abbrev sorts : Sorts where
-  Number := Binary64
-  BigInt := Int
-  Str := Text
-
-instance : DecidableEq sorts.Number := inferInstanceAs (DecidableEq Binary64)
-instance : DecidableEq sorts.BigInt := inferInstanceAs (DecidableEq Int)
-instance : DecidableEq sorts.Str := inferInstanceAs (DecidableEq Text)
-
-/-- What a block of elements that isn't there would have. No List of the store lacks one. -/
-instance : Inhabited (Val sorts) := ⟨.undefined⟩
-
-/-! ## Keys -/
-
-/-- Whether two Strings are the same (§5.2.8). -/
-def strSame (s t : Text) : Bool := Text.same s t
-
-/-- Whether two property keys are the same. -/
-def keySame : Key sorts → Key sorts → Bool
-  | .str s, .str t => strSame s t
-  | .sym r, .sym r' => Nat.beq r r'
-  | _, _ => false
-
-theorem nat_lawful : Lawful Nat.beq where
-  refl a := by simp
-  symm a b := by rw [Bool.eq_iff_iff, Nat.beq_eq, Nat.beq_eq]; exact eq_comm
-  trans a b c := by simp only [Nat.beq_eq]; exact Eq.trans
-
-theorem strSame_iff (s t : Text) : strSame s t = true ↔ s = t := Text.same_iff s t
-
-theorem str_lawful : Lawful strSame where
-  refl a := (strSame_iff a a).2 rfl
-  symm a b := by rw [Bool.eq_iff_iff, strSame_iff, strSame_iff]; exact eq_comm
-  trans a b c := by simp only [strSame_iff]; exact Eq.trans
-
-theorem keySame_iff (a b : Key sorts) : keySame a b = true ↔ a = b := by
-  cases a with
-  | str s => cases b with
-    | str t => exact (strSame_iff s t).trans ⟨congrArg _, fun h => by cases h; rfl⟩
-    | sym r => simp [keySame]
-  | sym r => cases b with
-    | str t => simp [keySame]
-    | sym r' => simp [keySame]
-
-theorem key_lawful : Lawful keySame where
-  refl a := (keySame_iff a a).2 rfl
-  symm a b := by rw [Bool.eq_iff_iff, keySame_iff, keySame_iff]; exact eq_comm
-  trans a b c := by simp only [keySame_iff]; exact Eq.trans
-
-/-- A hash of a String: its pieces as the digits of a number, by Horner's rule. With this base and this prime the keys of an Array lie evenly in
-an index: with some others, such as 65,599 and 2^31 - 1, hundreds of them fall together. -/
-def hashPieces (ps : Array Nat) : (n i : Nat) → (h : Nat) → Nat
-  | 0, _, h => h
-  | n + 1, i, h => hashPieces ps n (i + 1) (Nat.mod (Nat.add (Nat.mul h 31) (ps.getD i 0)) 1000000007)
-
-def strHash (s : Text) : Nat := hashPieces s.pieces s.pieces.size 0 s.length
-
-def keyHash : Key sorts → Nat
-  | .str s => strHash s
-  | .sym r => r
-
-instance hashedKey : Hashed (Key sorts) := ⟨keySame, keyHash, keySame_iff⟩
-instance hashedText : Hashed Text := ⟨strSame, strHash, strSame_iff⟩
-
-/-- What there is at one address. A cell of one kind leaves the parts of the others empty. -/
-structure Cell where
-  kind : Name
-  fields : List (Name × Val sorts) := []
-  /-- The elements of a List: a `Row` in two parts, which saves an object for each cell. -/
-  before : Blocks (Val sorts) := .none
-  last : Array (Val sorts) := #[]
-  props : Pairs (Key sorts) (Property sorts) := .empty
-  bindings : Pairs Text (Binding sorts) := .empty
-  suspended : List (Frame sorts) := []
-
-instance : DecidableEq Cell
-  | ⟨k, f, e, l, p, b, s⟩, ⟨k', f', e', l', p', b', s'⟩ =>
-    decidable_of_iff (k = k' ∧ f = f' ∧ e = e' ∧ l = l' ∧ p = p' ∧ b = b' ∧ s = s') (by simp)
-
-/-- The elements of a cell. -/
-def Cell.elems (c : Cell) : Row (Val sorts) := ⟨c.before, c.last⟩
-
-/-- A cell with other elements. -/
-def Cell.withElems (c : Cell) (r : Row (Val sorts)) : Cell := { c with before := r.before, last := r.last }
 
 /-- The exact store. -/
 structure Store where
@@ -110,13 +26,33 @@ structure Store where
   /-- The cells, by address. Some of them may not be in memory (`Cells.gone`). That is no part of what a store is: two that say the same are
   equal. -/
   cells : Memory Cell size
+  /-- What is known of the Lists among them. Two stores with the same cells are equal, whatever is known. -/
+  known : Squash (Indexes cells)
+
+namespace Store
+
+/-- The store with these cells, of whose Lists nothing is known. -/
+def of {n : Nat} (cells : Memory Cell n) : Store := ⟨n, cells, .mk ⟨{}, .nothing⟩⟩
+
+/-- What is known makes no difference. -/
+theorem knowing {n : Nat} {cells : Memory Cell n} (known : Squash (Indexes cells)) : of cells = ⟨n, cells, known⟩ :=
+  congrArg (Store.mk n cells) (Subsingleton.elim _ _)
+
+theorem of_cells (σ : Store) : of σ.cells = σ := knowing σ.known
+
+end Store
 
 instance : DecidableEq Store
-  | ⟨n, cells⟩, ⟨n', cells'⟩ => match decEq n n' with
+  | ⟨n, cells, known⟩, ⟨n', cells', known'⟩ => match decEq n n' with
     | isTrue h => match decEq (h ▸ cells) cells' with
-      | isTrue h' => isTrue (by subst h; subst h'; rfl)
+      | isTrue h' => isTrue (by subst h; subst h'; exact (Store.knowing known).symm.trans (Store.knowing known'))
       | isFalse h' => isFalse (by subst h; intro e; cases e; exact h' rfl)
     | isFalse h => isFalse (by intro e; cases e; exact h rfl)
+
+/-- What is known after a write, when that is right for the cells after it. -/
+@[inline] def Known.after {n m : Nat} {cells : Memory Cell n} {cells' : Memory Cell m} (known : Squash (Indexes cells)) (f : Indexed → Indexed)
+    (h : ∀ x, Fits cells x → Fits cells' (f x)) : Squash (Indexes cells') :=
+  Quot.lift (fun x : Indexes cells => .mk ⟨f x.1, h x.1 x.2⟩) (fun _ _ _ => Subsingleton.elim _ _) known
 
 namespace Store
 
@@ -124,10 +60,13 @@ namespace Store
 def cell? (σ : Store) (r : Ref) : Option Cell := σ.cells.get? r
 
 /-- The store with one more cell, and its address. -/
-def add (σ : Store) (c : Cell) : Ref × Store := (σ.size, ⟨σ.size + 1, σ.cells.push c⟩)
+def add (σ : Store) (c : Cell) : Ref × Store := (σ.size, .of (σ.cells.push c))
+
+/-- The store with one more value of a kind, and its address. -/
+def alloc (σ : Store) (kind : Name) (fields : List (Name × Val sorts)) : Ref × Store := σ.add { kind, fields := present fields }
 
 /-- The store with the cell at an address changed, if there is one. -/
-def change (f : Cell → Cell) (σ : Store) (r : Ref) : Store := ⟨σ.size, σ.cells.modify f r⟩
+def change (f : Cell → Cell) (σ : Store) (r : Ref) : Store := .of (σ.cells.modify f r)
 
 theorem cell?_add (σ : Store) (c : Cell) (r : Ref) : (σ.add c).2.cell? r = if r = σ.size then some c else σ.cell? r :=
   Memory.get?_push ..
@@ -140,7 +79,7 @@ theorem cell?_new (σ : Store) (c : Cell) : σ.cell? (σ.add c).1 = none := Memo
 
 /-- Two stores of one size are equal when they have the same cells. -/
 theorem ext_cells {n : Nat} {cells cells' : Memory Cell n} (h : ∀ r, cells.get? r = cells'.get? r) :
-    Store.mk n cells = Store.mk n cells' := congrArg _ (Memory.ext fun r _ => h r)
+    Store.of cells = Store.of cells' := congrArg _ (Memory.ext fun r _ => h r)
 
 /-! ## The operations of `Ecma.Ops` -/
 
@@ -165,7 +104,7 @@ def setField (σ : Store) (r : Ref) (f : Name) (v : Val sorts) : Store :=
 /-- Several changes of one cell are one change. -/
 theorem foldl_change {β : Type} (f : β → Cell → Cell) (r : Ref) : ∀ (xs : List β) (σ : Store),
     xs.foldl (fun σ x => σ.change (f x) r) σ = σ.change (fun c => xs.foldl (fun c x => f x c) c) r
-  | [], σ => ext_cells fun r' => by
+  | [], σ => (of_cells σ).symm.trans <| ext_cells fun r' => by
     rw [Memory.get?_modify]
     split
     · simp only [List.foldl_nil, Option.map_id']
@@ -173,7 +112,7 @@ theorem foldl_change {β : Type} (f : β → Cell → Cell) (r : Ref) : ∀ (xs 
   | x :: xs, σ => by
     rw [List.foldl_cons, foldl_change f r xs]
     refine ext_cells fun r' => ?_
-    simp only [change, Memory.get?_modify, List.foldl_cons]
+    simp only [change, of, Memory.get?_modify, List.foldl_cons]
     split
     · simp only [Option.map_map]; rfl
     · rfl
@@ -258,6 +197,155 @@ def suspended (σ : Store) (r : Ref) : List (Frame sorts) :=
 def setSuspended (σ : Store) (r : Ref) (fs : List (Frame sorts)) : Store :=
   σ.change (fun c => { c with suspended := fs }) r
 
+/-! ## Elements by their keys -/
+
+/-- The first position from `start` on in a List whose element has the key `k`, and the store. The key is the element itself, or a field of it. There is
+no answer when an element before that has no key. -/
+def locate (σ : Store) (r : Ref) (f : Option Name) (k : Val sorts) (start : Nat) : Option (Option Nat) × Store :=
+  (firstAt (keyIn σ.field f) (same · k) start ((σ.elems r).toList.drop start), σ)
+
+theorem fieldAt_eq (σ : Store) : fieldAt σ.cells = σ.field := by
+  funext r f
+  unfold fieldAt field fields cell?
+  cases σ.cells.get? r with
+  | none => rfl
+  | some c => show (find? f c.fields).getD .absent = _; cases find? f c.fields <;> rfl
+
+/-- `locate`, as compiled code does it: a List that is asked for the second time gets an index (`Indexed.locate`). -/
+def locateKnowing (σ : Store) (r : Ref) (f : Option Name) (k : Val sorts) (start : Nat) : Option (Option Nat) × Store :=
+  match σ with
+  | ⟨n, cells, known⟩ =>
+    let row := elemsAt cells r
+    match hh : hashOf k with
+    | some h => Quot.lift (fun x : Indexes cells =>
+        let found := x.1.locate cells r f row k h start
+        (found.1, ⟨n, cells, .mk ⟨found.2, x.2.locate_snd r f k h start⟩⟩))
+      (fun x y _ => Prod.ext ((x.2.locate_fst r f k hh start).trans (y.2.locate_fst r f k hh start).symm)
+        (congrArg (Store.mk n cells) (Subsingleton.elim _ _)))
+      known
+    | none => (scan (keyOf cells f row) (same · k) (row.size - start) start, ⟨n, cells, known⟩)
+
+/-- spec 011 FR18, spec 002 FR3: it gives the same answer and the same store, whatever is known. -/
+@[csimp] theorem locate_eq : @locate = @locateKnowing := by
+  funext σ r f k start
+  obtain ⟨n, cells, known⟩ := σ
+  have he : (Store.mk n cells known).elems r = elemsAt cells r := rfl
+  unfold locate locateKnowing
+  rw [he, ← fieldAt_eq]
+  simp only
+  split
+  · next h hh =>
+    induction known using Quot.ind with
+    | mk x => exact Prod.ext (x.2.locate_fst r f k hh start).symm (congrArg (Store.mk n cells) (Subsingleton.elim _ _))
+  · exact Prod.ext (scan_from start).symm rfl
+
+/-! ## What is known still
+
+What compiled code has in the place of the operations above. -/
+
+/-- `alloc`: nothing was at the new address. -/
+def allocKnowing (σ : Store) (kind : Name) (fields : List (Name × Val sorts)) : Ref × Store :=
+  match σ with
+  | ⟨n, cells, known⟩ => (n, ⟨n + 1, cells.push { kind, fields := present fields }, Known.after known id fun _ h => h.new rfl⟩)
+
+@[csimp] theorem alloc_eq : @alloc = @allocKnowing := by
+  funext σ k fs
+  obtain ⟨n, cells, known⟩ := σ
+  exact congrArg (Prod.mk n) (knowing _)
+
+/-- `change`, where `next` is what is known after it. -/
+@[inline] def changeKnowing (f : Cell → Cell) (σ : Store) (r : Ref) (next : {n : Nat} → Memory Cell n → Indexed → Indexed)
+    (h : ∀ {n : Nat} {cells : Memory Cell n} (x : Indexed), Fits cells x → Fits (cells.modify f r) (next (cells.modify f r) x)) : Store :=
+  match σ with
+  | ⟨n, cells, known⟩ =>
+    let cells' := cells.modify f r
+    ⟨n, cells', Known.after known (next cells') h⟩
+
+theorem change_eq (f : Cell → Cell) (σ : Store) (r : Ref) (next : {n : Nat} → Memory Cell n → Indexed → Indexed)
+    (h : ∀ {n : Nat} {cells : Memory Cell n} (x : Indexed), Fits cells x → Fits (cells.modify f r) (next (cells.modify f r) x)) :
+    σ.changeKnowing f r next h = σ.change f r := by
+  obtain ⟨n, cells, known⟩ := σ
+  exact (knowing _).symm
+
+def setFieldKnowing (σ : Store) (r : Ref) (f : Name) (v : Val sorts) : Store :=
+  σ.changeKnowing (fun c => { c with fields := setIn f v c.fields }) r (fun _ x => x.afterField f v) fun _ h => h.field f v
+
+@[csimp] theorem setField_eq : @setField = @setFieldKnowing := by
+  funext σ r f v; unfold setFieldKnowing; rw [change_eq]; rfl
+
+def setFieldsKnowing (σ : Store) (r : Ref) (fs : List (Name × Val sorts)) : Store :=
+  σ.changeKnowing (fun c => { c with fields := setAll c.fields fs }) r (fun _ x => x.afterFields fs) fun _ h =>
+    Fits.fields (all := setAll) (fun _ => rfl) (fun _ _ _ _ => rfl) fs h
+
+@[csimp] theorem setFields_eq' : @setFields = @setFieldsKnowing := by
+  funext σ r fs; unfold setFieldsKnowing
+  rw [change_eq _ _ _ _ fun _ h => Fits.fields (all := setAll) (fun _ => rfl) (fun _ _ _ _ => rfl) fs h]; rfl
+
+def setElemsKnowing (σ : Store) (r : Ref) (vs : List (Val sorts)) : Store :=
+  σ.changeKnowing (·.withElems (.ofList vs)) r (fun _ x => x.without r) fun _ h => h.without
+
+@[csimp] theorem setElems_eq : @setElems = @setElemsKnowing := by
+  funext σ r vs; unfold setElemsKnowing; rw [change_eq _ _ _ _ fun _ h => h.without]; rfl
+
+def extendKnowing (σ : Store) (r other : Ref) (vs : List (Val sorts)) : Store :=
+  let elems := (σ.elems other).pushAll vs
+  σ.changeKnowing (·.withElems elems) r (fun _ x => x.without r) fun _ h => h.without
+
+@[csimp] theorem extend_eq : @extend = @extendKnowing := by
+  funext σ r other vs; unfold extendKnowing; rw [change_eq _ _ _ _ fun _ h => h.without]; rfl
+
+def setElemKnowing (σ : Store) (r : Ref) (i : Nat) (v : Val sorts) : Store :=
+  σ.changeKnowing (fun c => c.withElems (c.elems.set i v)) r (fun cells x => x.replace cells r i v) fun _ h => h.replace i v
+
+@[csimp] theorem setElem_eq : @setElem = @setElemKnowing := by
+  funext σ r i v; unfold setElemKnowing; rw [change_eq]; rfl
+
+def pushKnowing (σ : Store) (r : Ref) (v : Val sorts) : Store :=
+  σ.changeKnowing (fun c => c.withElems (c.elems.push v)) r (fun cells x => x.push cells r v) fun _ h => h.push v
+
+@[csimp] theorem push_eq : @push = @pushKnowing := by
+  funext σ r v; unfold pushKnowing; rw [change_eq]; rfl
+
+/-- A change of what no index goes by. -/
+@[inline] def changeOther (f : Cell → Cell) (σ : Store) (r : Ref) (he : ∀ c, (f c).elems = c.elems) (hf : ∀ c, (f c).fields = c.fields) : Store :=
+  σ.changeKnowing f r (fun _ x => x) fun _ h => h.change he hf
+
+def setPropKnowing (σ : Store) (r : Ref) (k : Key sorts) (p : Property sorts) : Store :=
+  σ.changeOther (fun c => { c with props := c.props.set k p }) r (fun _ => rfl) fun _ => rfl
+
+@[csimp] theorem setProp_eq : @setProp = @setPropKnowing := by
+  funext σ r k p; unfold setPropKnowing changeOther; rw [change_eq]; rfl
+
+def setPropsKnowing (σ : Store) (r : Ref) (ps : List (Key sorts × Property sorts)) : Store :=
+  σ.changeOther (fun c => { c with props := writeAll c.props ps }) r (fun _ => rfl) fun _ => rfl
+
+@[csimp] theorem setProps_eq' : @setProps = @setPropsKnowing := by
+  funext σ r ps; unfold setPropsKnowing changeOther; rw [change_eq]; rfl
+
+def removePropKnowing (σ : Store) (r : Ref) (k : Key sorts) : Store :=
+  σ.changeOther (fun c => { c with props := c.props.remove k }) r (fun _ => rfl) fun _ => rfl
+
+@[csimp] theorem removeProp_eq : @removeProp = @removePropKnowing := by
+  funext σ r k; unfold removePropKnowing changeOther; rw [change_eq]; rfl
+
+def setBindingKnowing (σ : Store) (r : Ref) (n : Text) (b : Binding sorts) : Store :=
+  σ.changeOther (fun c => { c with bindings := c.bindings.set n b }) r (fun _ => rfl) fun _ => rfl
+
+@[csimp] theorem setBinding_eq : @setBinding = @setBindingKnowing := by
+  funext σ r n b; unfold setBindingKnowing changeOther; rw [change_eq]; rfl
+
+def removeBindingKnowing (σ : Store) (r : Ref) (n : Text) : Store :=
+  σ.changeOther (fun c => { c with bindings := c.bindings.remove n }) r (fun _ => rfl) fun _ => rfl
+
+@[csimp] theorem removeBinding_eq : @removeBinding = @removeBindingKnowing := by
+  funext σ r n; unfold removeBindingKnowing changeOther; rw [change_eq]; rfl
+
+def setSuspendedKnowing (σ : Store) (r : Ref) (fs : List (Frame sorts)) : Store :=
+  σ.changeOther (fun c => { c with suspended := fs }) r (fun _ => rfl) fun _ => rfl
+
+@[csimp] theorem setSuspended_eq : @setSuspended = @setSuspendedKnowing := by
+  funext σ r fs; unfold setSuspendedKnowing changeOther; rw [change_eq]; rfl
+
 /-! ## What stays in memory -/
 
 /-- The addresses of all that a cell refers to, weakly or not, in front of those in `acc`: a WeakRef gives its target as long as it has one. -/
@@ -270,18 +358,18 @@ def setSuspended (σ : Store) (r : Ref) (fs : List (Frame sorts)) : Store :=
 def sizeOf (c : Cell) : Nat := 1 + Nat.div c.elems.size 32
 
 /-- The store with only those cells in memory that can be reached from `roots`, and how much work these were. A search follows at most a million
-million references. -/
+million references. Nothing is known of Lists afterwards: an index takes memory, too, and many a List is gone. -/
 def forget {β : Type} (look : β → Val sorts → List Ref → β × List Ref) (been : β) (σ : Store) (again : Thunk Store) (roots : List Ref) :
     (β × Nat) × Store :=
   match σ with
-  | ⟨n, cells⟩ => match cells.forget (refsOf look) sizeOf (again.map cell?) 1000000000000 (been, roots) with
-    | (looked, cells) => (looked, ⟨n, cells⟩)
+  | ⟨_, cells, _⟩ => match cells.forget (refsOf look) sizeOf (again.map cell?) 1000000000000 (been, roots) with
+    | (looked, cells) => (looked, .of cells)
 
 /-- spec 011 FR15, FR3: which cells are in memory makes no difference: it is the same store. -/
 theorem forget_eq {β : Type} {look : β → Val sorts → List Ref → β × List Ref} {been : β} {σ : Store} {again : Thunk Store} (h : again.get = σ)
     (roots : List Ref) : (forget look been σ again roots).2 = σ := by
-  obtain ⟨n, cells⟩ := σ
-  refine congrArg (Store.mk n) (Memory.forget_eq fun k _ => ?_)
+  obtain ⟨n, cells, known⟩ := σ
+  refine .trans (congrArg Store.of (Memory.forget_eq fun k _ => ?_)) (knowing known)
   show again.get.cell? k = _
   rw [h]
   rfl
