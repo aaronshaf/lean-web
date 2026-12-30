@@ -39,12 +39,8 @@ steps = [
 steps = ["wasm", "WebAssembly: *"]
 
 [compression-unicode]
-steps = [
-    ["rfc8878", "rfc7932", "rfc1951", "rfc1952", "rfc1950", "rfc9659"],
-    "rfc9841",
-    "Compression: *",
-    "Unicode: *",
-]
+# All texts of Compression were written together, before a text had to be measured first.
+steps = ["Compression: *", "Unicode: *"]
 
 [crypto]
 steps = [
@@ -67,12 +63,11 @@ steps = [["opentype", "woff", "woff2", "ift"], "Fonts: *"]
 
 [raster-images]
 steps = [
-    "Canvas, SVG and frames: html",
-    "geometry",
+    # These three were written together, before a text had to be measured first.
+    ["Canvas, SVG and frames: html", "geometry", "svg2"],
     ["compositing", "compositing-2"],
     ["css-color", "css-color-5", "css-color-hdr"],
     "Raster: *",
-    "svg2",
     "Canvas, SVG and frames: *",
 ]
 
@@ -83,7 +78,8 @@ steps = [["t81", "t871", "t872"], "png", "gif89a", "rfc9649", "Images: *"]
 steps = ["rfc6386", "av1-spec", "vp9-bitstream", "h264", "h265", "Codecs: *", "Media and audio: *"]
 
 [gpu]
-steps = ["wgsl", "Shaders: *", "webgpu", ["webgl1", "webgl2"], "WebGL and WebGPU: *"]
+# WGSL and WebGPU were written together, before a text had to be measured first, and one suite is about both.
+steps = [["wgsl", "webgpu"], "Shaders: *", ["webgl1", "webgl2"], "WebGL and WebGPU: *"]
 
 [pdf]
 # A file cannot be shown without the decoders of its pictures, fax, JBIG2 and JPEG 2000, so all texts of PDF are measured together.
