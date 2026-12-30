@@ -110,7 +110,9 @@ def Huffman.of (most : Nat) (weights : Array Nat) : Except Error Huffman :=
 /-- Huffman_Tree_Description at the beginning of some bytes, and how many of them it has. "This is a single byte value (0-255),
 which describes how the series of weights is encoded. headerByte < 128: The series of weights is compressed using FSE (see below).
 The length of the FSE-compressed series is equal to headerByte (0-127)." "Number_of_Symbols = headerByte - 127" (§4.2.1.1), "2
-weights to a byte". -/
+weights to a byte". A direct representation has no more than 128 weights, for symbols from 0 to 127, and the last symbol's behind
+them: "If any literal has a value over 128, raw header mode is not possible, and it is necessary to use FSE compression"
+(§4.2.1.1). -/
 def treeDescription (rules : Rules) (bytes : ByteArray) : Except Error (Huffman × Nat) := do
   if bytes.size = 0 then throw .literalsEnd
   let header := bytes[0]!.toNat

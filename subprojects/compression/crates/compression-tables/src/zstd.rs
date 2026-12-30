@@ -108,7 +108,6 @@ fn left_out(rfc: &mut Reading) -> Result<()> {
             ],
         ),
         ("§4.2.1", INTRODUCES, &["The pseudocode to determine Weight is:"]),
-        ("§4.2.1.1", COMPRESSOR, &["If any literal has a value over"]),
         ("§4.2.1.2", REFERS, &["For more details, see Section 4.1.1.", "For more details on these FSE"]),
         ("§4.2.1.3", INTRODUCES, &["It is possible to transform weights"]),
         ("§4.2.1.3", EXAMPLE, &["For example, assume the following", "Sorting by weight and then"]),

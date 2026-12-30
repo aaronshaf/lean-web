@@ -5,6 +5,9 @@
 //! is in the texts as well.
 //!
 //! `compression-tables left-out`: what is left out, with the reasons.
+//!
+//! `compression-tables coverage --input rfc1951=<directory> … --input rfc-errata=<directory>`: a line of JSON for every unit of these texts, done
+//! when all that it says is read here or quoted by the library (spec 004 FR25).
 
 mod brotli;
 mod coding;
@@ -27,10 +30,11 @@ use rfc_text::changes::unnoticed;
 use rfc_text::documents::{self, Documents};
 use rfc_text::errata::Published;
 use rfc_text::reading::Reading;
+use rfc_text::units::Text;
 use rfc_text::{corrections, errata};
 use units::citations::Citation;
-use units::{Role, Tree};
-use versions::{DEFAULT_SET, Versions};
+use units::{Inputs, Role, Tree};
+use versions::{DEFAULT_SET, VersionSet, Versions};
 
 /// What reads a text and gives its files.
 type Reader = fn(&mut Reading) -> Result<Vec<(String, String)>>;
@@ -66,28 +70,39 @@ fn main() -> ExitCode {
     }
 }
 
-/// Run a command at the root of the repository; `false` when it found something wrong.
-fn run(arguments: &[String]) -> Result<bool> {
-    let (is_check, is_list) = match arguments.iter().map(String::as_str).collect::<Vec<_>>()[..] {
-        ["gen"] => (false, false),
-        ["gen", "--check"] => (true, false),
-        ["left-out"] => (false, true),
-        _ => bail!("the commands are `compression-tables gen [--check]` and `compression-tables left-out`"),
-    };
-    let versions = Versions::load(Path::new("."))?;
-    let set = versions.set(DEFAULT_SET)?;
-    let names: Vec<&str> = TEXTS.iter().map(|(name, _)| *name).collect();
-    // The RFC Editor changes the pages of the later errata in their places, so they may be gone. A build does without them, for nothing that
-    // is generated depends on them, and `--check` holds it to that where they are here.
-    let list = set.directory(errata::INPUT)?;
-    let pages = set.if_there(errata::LATER)?;
-    let of_the_list = errata::published(&list, None, &names)?;
-    let errata = errata::published(&list, pages.as_deref(), &names)?;
-    // A text with those of its corrections that are here, and the errata among the others.
-    let reading = |rfc: &str, errata: &BTreeMap<u32, Published>| -> Result<(Reading, Vec<u32>)> {
-        let path = set.directory(rfc)?.join(format!("{rfc}.txt"));
-        let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-        let path = Path::new(DATA).join(rfc).join(set.version(rfc)?).join("corrections.txt");
+/// The texts of a version set, with the errata that their corrections can name.
+struct Texts<'a> {
+    set: VersionSet<'a>,
+    /// Those that a command was given the directories of, and no others.
+    given: Inputs,
+    errata: BTreeMap<u32, Published>,
+    /// The errata of the list alone, when there are pages of later ones besides.
+    of_the_list: Option<BTreeMap<u32, Published>>,
+}
+
+impl Texts<'_> {
+    fn new(set: VersionSet<'_>, given: Inputs) -> Result<Texts<'_>> {
+        let names: Vec<&str> = TEXTS.iter().map(|(name, _)| *name).collect();
+        // The RFC Editor changes the pages of the later errata in their places, so they may be gone. A build does without them, for nothing that
+        // is generated depends on them, and `--check` holds it to that where they are here.
+        let list = set.directory(errata::INPUT)?;
+        let pages = set.if_there(errata::LATER)?;
+        let errata = errata::published(&list, pages.as_deref(), &names)?;
+        let of_the_list = pages.map(|_| errata::published(&list, None, &names)).transpose()?;
+        Ok(Texts { set, given, errata, of_the_list })
+    }
+
+    /// The text itself.
+    fn text(&self, rfc: &str) -> Result<String> {
+        let given = self.given.iter().find(|(name, _)| name == rfc).map(|(_, directory)| directory.clone());
+        let path = given.map_or_else(|| self.set.directory(rfc), Ok)?.join(format!("{rfc}.txt"));
+        std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))
+    }
+
+    /// A text with those of its corrections that are among these errata, and the numbers of the others.
+    fn with_errata(&self, rfc: &str, errata: &BTreeMap<u32, Published>) -> Result<(Reading, Vec<u32>)> {
+        let text = self.text(rfc)?;
+        let path = Path::new(DATA).join(rfc).join(self.set.version(rfc)?).join("corrections.txt");
         if !path.is_file() {
             return Ok((Reading::new(&text), Vec::new()));
         }
@@ -95,21 +110,60 @@ fn run(arguments: &[String]) -> Result<bool> {
         let read = corrections::parse_what_is_here(&file, rfc, errata)
             .and_then(|(found, gone)| Ok((Reading::corrected(&text, &found)?, gone)));
         read.with_context(|| format!("the corrections in {}", path.display()))
+    }
+
+    /// A text that is read whole, with its files and the errata that are not here.
+    fn read(&self, name: &str, read: Reader) -> Result<Read> {
+        let (mut rfc, gone) = self.with_errata(name, &self.errata)?;
+        ensure!(self.of_the_list.is_none() || gone.is_empty(), "{name}: the errata {gone:?} are nowhere");
+        let files = written(name, &mut rfc, read)?;
+        Ok(Read { rfc, files, gone })
+    }
+
+    /// What RFC 7932 says in the words of RFC 1951.
+    fn share(&self, brotli: &mut Reading) -> Result<()> {
+        brotli::shared(brotli, &self.with_errata("rfc1951", &self.errata)?.0).context("RFC 7932")
+    }
+}
+
+struct Read {
+    rfc: Reading,
+    files: Vec<(String, String)>,
+    gone: Vec<u32>,
+}
+
+/// What a reader makes of a text, all of which it has to read.
+fn written(name: &str, rfc: &mut Reading, read: Reader) -> Result<Vec<(String, String)>> {
+    read(rfc).and_then(|files| rfc.end().map(|()| files)).with_context(|| name.to_string())
+}
+
+/// Run a command at the root of the repository; `false` when it found something wrong.
+fn run(arguments: &[String]) -> Result<bool> {
+    let (inputs, others) = units::inputs(arguments)?;
+    let (is_check, is_list) = match others.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["gen"] => (false, false),
+        ["gen", "--check"] => (true, false),
+        ["left-out"] => (false, true),
+        ["coverage"] => return coverage(inputs),
+        _ => bail!(
+            "the commands are `compression-tables gen [--check]`, `compression-tables left-out` and `compression-tables coverage --input \
+             <text>=<directory> …`"
+        ),
     };
-    let written = |name: &str, rfc: &mut Reading, read: &Reader| {
-        read(rfc).and_then(|files| rfc.end().map(|()| files)).with_context(|| name.to_string())
-    };
+    ensure!(inputs.is_empty(), "only `coverage` is given its texts");
+    let versions = Versions::load(Path::new("."))?;
+    let texts = Texts::new(versions.set(DEFAULT_SET)?, Inputs::new())?;
     let mut files = Vec::new();
     let mut open = Vec::new();
     let (mut is_all_noticed, mut is_same_without) = (true, true);
     for (name, read) in TEXTS {
-        let (mut rfc, gone) = reading(name, &errata)?;
-        ensure!(pages.is_none() || gone.is_empty(), "{name}: the errata {gone:?} are nowhere");
-        let own = written(name, &mut rfc, read)?;
+        let Read { mut rfc, files: own, gone } = texts.read(name, *read)?;
         if is_check && !gone.is_empty() {
             println!("{name}: NOT READ WITH the errata {gone:?}: their pages are not here");
         }
-        if is_check && pages.is_some() && written(name, &mut reading(name, &of_the_list)?.0, read)? != own {
+        if let Some(of_the_list) = texts.of_the_list.as_ref().filter(|_| is_check)
+            && written(name, &mut texts.with_errata(name, of_the_list)?.0, *read)? != own
+        {
             println!("{name}: what is generated depends on errata whose pages may be gone");
             is_same_without = false;
         }
@@ -120,11 +174,10 @@ fn run(arguments: &[String]) -> Result<bool> {
             is_all_noticed &= unnoticed.is_empty();
         }
         files.extend(own);
+        if *name == "rfc7932" {
+            texts.share(&mut rfc)?;
+        }
         open.push((name, rfc));
-    }
-    let (deflate, _) = reading("rfc1951", &errata)?;
-    for (_, rfc) in open.iter_mut().filter(|(name, _)| **name == "rfc7932") {
-        brotli::shared(rfc, &deflate).context("RFC 7932")?;
     }
     if is_list {
         for (name, rfc) in &open {
@@ -171,6 +224,38 @@ fn run(arguments: &[String]) -> Result<bool> {
         return Ok(is_right && count == 0 && is_all_noticed && is_same_without && is_all_there);
     }
     println!("{DIRECTORY}: {}", generated::write(Path::new(DIRECTORY), &files)?);
+    Ok(true)
+}
+
+/// The units of the texts that are given, by what is read of them and quoted by the library. What is for a compressor is something to do.
+fn coverage(inputs: Inputs) -> Result<bool> {
+    let (lists, inputs): (Inputs, Inputs) = inputs.into_iter().partition(|(name, _)| name == errata::INPUT);
+    let (_, list) =
+        lists.first().with_context(|| format!("no `--input {}=…`: errata are units too", errata::INPUT))?;
+    if let Some((other, _)) = inputs.iter().find(|(name, _)| TEXTS.iter().all(|(own, _)| own != name)) {
+        bail!("nobody reads `{other}` here");
+    }
+    let versions = Versions::load(Path::new("."))?;
+    let texts = Texts::new(versions.set(DEFAULT_SET)?, inputs)?;
+    let (errata, tree) = (errata::read(list)?, Tree::read(Path::new("."))?);
+    for (name, read) in TEXTS.iter().filter(|(own, _)| texts.given.iter().any(|(name, _)| name == own)) {
+        let mut rfc = texts.read(name, *read)?.rfc;
+        if *name == "rfc7932" {
+            texts.share(&mut rfc)?;
+        }
+        let text = texts.text(name)?;
+        let units = rfc_text::units::of_reading(
+            &Text { name, cited: name, text: &text },
+            &rfc,
+            &errata,
+            &tree,
+            |why| (why == reasons::COMPRESSOR).then_some(reasons::A_COMPRESSOR),
+        )?;
+        println!("{}", units::read_line(name, &BTreeMap::from([(format!("{name}.txt"), units.len())])));
+        for unit in units {
+            println!("{}", unit.line()?);
+        }
+    }
     Ok(true)
 }
 

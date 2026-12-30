@@ -914,11 +914,17 @@ impl Reading {
 
     /// What a section has besides sentences that nobody has read yet: tables, formulas, steps and the like.
     pub fn unread_constructs(&self, name: &str) -> Result<BTreeSet<Construct>> {
-        let (own, section) = self.section(name)?;
-        let is_read = |i: usize| self.done.contains(&(own, i)) || self.defined.contains_key(&(own, i));
-        let unread = section.paragraphs.iter().enumerate().filter(|(i, _)| !is_read(*i));
-        let unread: Vec<Paragraph> = unread.map(|(_, paragraph)| paragraph.clone()).collect();
-        Ok(constructs(&unread, self.named))
+        let own = self.section(name)?.0;
+        self.constructs(name, |i| {
+            !self.done.contains(&(own, i - 1)) && !self.defined.contains_key(&(own, i - 1))
+        })
+    }
+
+    /// What some paragraphs of a section have besides sentences, by their numbers from 1.
+    pub fn constructs(&self, name: &str, is_it: impl Fn(usize) -> bool) -> Result<BTreeSet<Construct>> {
+        let own = self.section(name)?.1.paragraphs.iter().enumerate().filter(|(i, _)| is_it(i + 1));
+        let own: Vec<Paragraph> = own.map(|(_, paragraph)| paragraph.clone()).collect();
+        Ok(constructs(&own, self.named))
     }
 
     /// What was left out, each with its section and the reason, in the order of the text.

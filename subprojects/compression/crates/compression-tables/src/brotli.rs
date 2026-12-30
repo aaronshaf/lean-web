@@ -213,7 +213,7 @@ fn left_out(rfc: &mut Reading) -> Result<()> {
         ("§3.1", INTRODUCES, &["For example:"]),
         ("§3.1", NAMES, &["Given an alphabet with known", "Such a prefix code is called"]),
         ("§3.1", REFERS, &["(See [HUFFMAN]", "Again, see [HUFFMAN]"]),
-        ("§3.1", COMPRESSOR, &["This constraint complicates"]),
+        ("§3.1", REMARK, &["This constraint complicates"]),
         (
             "§3.2",
             INTRODUCES,
@@ -282,7 +282,8 @@ fn left_out(rfc: &mut Reading) -> Result<()> {
     }
     rfc.skip_section("§1.2", AUDIENCE)?;
     rfc.skip_section("§9", INTRODUCES)?;
-    for section in ["§11", "§11.2", "§11.3"] {
+    rfc.skip_section("§11", "it says that what is below it is no part of the format")?;
+    for section in ["§11.2", "§11.3"] {
         rfc.skip_section(section, COMPRESSOR)?;
     }
     rfc.skip_section("§D", REFERS)

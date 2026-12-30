@@ -12,6 +12,8 @@ pub const REASONS: &str = "it says why something is as it is, and asks for nothi
 pub const OF_C: &str = "it is about the code, which `rfc_text::c` reads";
 /// They stay open in `cargo xtask coverage` until there is one, and then the library quotes them.
 pub const COMPRESSOR: &str = "it is for a compressor, and there is none here yet (spec 062 FR3)";
+/// What a section waits for of which something is left out for that reason.
+pub const A_COMPRESSOR: &str = "what a compressor may do or has to";
 pub const EXAMPLE: &str = "it explains an example, which the generator reads and a test runs";
 /// "For example, the prefix code to use to decode L2 depends on the block type (1), and the literal context ID …"
 pub const REPEATS: &str =
@@ -19,5 +21,6 @@ pub const REPEATS: &str =
 pub const CHECKED: &str = "it says how a check value is made, and the generator makes it so and compares it";
 /// The names of tables, too.
 pub const DRAWN: &str = "it says how the text writes something down, which the generator reads";
+pub const REMARK: &str = "it is a remark on how compressors work, and asks for nothing";
 pub const FUTURE: &str = "it is about what may be done one day";
 pub const NAMES: &str = "it says what a word means that the library has no use for";
