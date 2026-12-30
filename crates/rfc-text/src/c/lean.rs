@@ -4,18 +4,29 @@
 //!   functions have no larger values. An `int` is a `Nat`: none of theirs is meant to be negative, and one that gets there is no silent
 //!   0, for `minus` of the library panics. What C converts is converted here.
 //! - An array that a function changes, or a variable outside of it, is an argument and a part of the result. What a variable outside is at
-//!   first is a definition, `<name>_at_first`. Bytes are changed by `setByte`, which the library that has the code defines, because `ByteArray.set!` goes on silently outside of the bounds (spec 005
-//!   FR15).
+//!   first is a definition, `<name>_at_first`. Bytes are changed by `setByte` and taken by `cut`, which the library that has the code
+//!   defines, because `ByteArray.set!` and `extract` go on silently outside of the bounds (spec 005 FR15).
 //! - A loop that counts is one of Lean's. Any other loop has a bound on how often it runs, which whoever reads the text gives; when the
 //!   loop would go on beyond it, the function gives a panic.
-//! - What would mean something else in Lean is refused: a variable that is used after the loop that counts with it, an end of a loop that
-//!   changes in the loop, two calls in a statement of which one changes something, and such a call where C may not get to it.
+//! - What would mean something else in Lean is refused, and nobody has to look for it:
+//!   - in a loop that counts: a variable that is no `int` of the function's own or that is used after the loop, and an end that changes in it;
+//!   - in a statement with a call that changes something: another call, a use of what it changes, and a place where C may not get to the
+//!     call or where Lean would make it twice;
+//!   - two names for one variable: an array that a function is given twice, or that it knows from outside as well, and a pointer that is
+//!     declared or set;
+//!   - a name that stands for two things, or that the Lean here has for something of its own;
+//!   - a number whose type decides what comes out: one that is unsigned by its `U` or its size, but where a value of 32 bits has only its
+//!     bits changed by it; and an unsigned value in an `int`.
+//! - What only who reads the text can tell: that no `long` has more than 32 bits, and that no `int` gets too large, which C leaves open.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result, bail, ensure};
 
 use super::{Block, Expr, Function, Item, Source, Statement, Variable};
+
+/// The names that the Lean here has for something of its own.
+const TAKEN: [&str; 4] = ["called", "cut", "minus", "setByte"];
 
 /// How often a loop of a function runs at most that does not count: an expression of Lean. A function has them in their order.
 #[derive(Clone, Copy, Debug)]
@@ -28,6 +39,8 @@ pub struct Bound<'a> {
 enum Type {
     /// A number that is written out, and takes the type of what it is with.
     Literal,
+    /// One that is no `int` in C, by its `U` or because it is too large.
+    Unsigned,
     U8,
     U32,
     U64,
@@ -71,7 +84,7 @@ impl Type {
 
     fn lean(&self) -> String {
         match self {
-            Type::Literal | Type::Int => "Nat".to_string(),
+            Type::Literal | Type::Unsigned | Type::Int => "Nat".to_string(),
             Type::U8 => "UInt8".to_string(),
             Type::U32 => "UInt32".to_string(),
             Type::U64 => "UInt64".to_string(),
@@ -87,6 +100,7 @@ impl Type {
             () if has(&Type::Bytes) || matches!((self, other), (Type::Array(_), _) | (_, Type::Array(_))) => {
                 bail!("an array is no number")
             }
+            () if has(&Type::Unsigned) => bail!("a number that is unsigned, with another one"),
             () if has(&Type::U64) => Type::U64,
             () if has(&Type::U32) => Type::U32,
             () if *self == Type::Literal && *other == Type::Literal => Type::Literal,
@@ -108,15 +122,28 @@ impl Value {
         Value { text: text.into(), of, is_one: true }
     }
 
-    /// As an argument or an operand.
+    /// As an argument or an operand. There a choice says its type, by which Lean reads the numbers in it.
     fn apart(&self) -> String {
-        if self.is_one { self.text.clone() } else { format!("({})", self.text) }
+        match self.is_one {
+            true => self.text.clone(),
+            false if self.text.starts_with("if ") => format!("({} : {})", self.text, self.of.lean()),
+            false => format!("({})", self.text),
+        }
     }
 
     /// As a value of another type.
     fn to(self, of: &Type) -> Result<Value> {
+        let is_unsigned = matches!(self.of, Type::Unsigned | Type::U32 | Type::U64);
+        ensure!(
+            !(is_unsigned && matches!(of, Type::Int | Type::Literal)),
+            "`{}` can be too large for an `int`",
+            self.text
+        );
         // A number that is written out is one of any type, and both of these are `Nat`.
-        if self.of == *of || self.of == Type::Literal || self.of == Type::Int && *of == Type::Literal {
+        if self.of == *of
+            || matches!(self.of, Type::Literal | Type::Unsigned)
+            || self.of == Type::Int && *of == Type::Literal
+        {
             return Ok(Value { of: of.clone(), ..self });
         }
         let name = match of {
@@ -128,6 +155,14 @@ impl Value {
         };
         Ok(Value::one(format!("{}.{name}", self.apart()), of.clone()))
     }
+
+    /// The same number as a natural one, where it is no `int` in C either: an index, and what a loop counts up to.
+    fn counted_by(self) -> Result<Value> {
+        match self.of {
+            Type::U32 | Type::U64 => Ok(Value::one(format!("{}.toNat", self.apart()), Type::Int)),
+            _ => self.to(&Type::Int),
+        }
+    }
 }
 
 /// What a function takes and gives.
@@ -136,6 +171,8 @@ struct Signature {
     /// Those that it has in C, and after them the variables outside that it uses.
     parameters: Vec<(String, Type)>,
     declared: usize,
+    /// Those that are the caller's own variables, by `*` or `&`, and the ones outside.
+    by_place: BTreeSet<String>,
     result: Option<Type>,
     /// What it changes of its parameters and of the variables outside.
     changes: Vec<String>,
@@ -373,13 +410,16 @@ impl<'a> Writer<'a> {
     fn value(&mut self, expr: &Expr) -> Result<Value> {
         Ok(match expr {
             Expr::Parentheses(inside) => self.value(inside)?,
-            Expr::Number(digits) => {
-                let digits = digits.trim_end_matches(['U', 'L']);
-                ensure!(
-                    digits.starts_with("0x") || !digits.starts_with('0') || digits == "0",
-                    "`{digits}` is octal"
-                );
-                Value::one(digits, Type::Literal)
+            Expr::Number(own) => {
+                let digits = own.trim_end_matches(['U', 'L']);
+                let value = match digits.strip_prefix("0x") {
+                    Some(digits) => u64::from_str_radix(digits, 16).ok(),
+                    None => digits.parse().ok().filter(|_| !digits.starts_with('0') || digits == "0"),
+                };
+                let value =
+                    value.with_context(|| format!("`{own}` is no decimal and no hexadecimal number"))?;
+                let is_int = !own.contains('U') && i32::try_from(value).is_ok();
+                Value::one(digits, if is_int { Type::Literal } else { Type::Unsigned })
             }
             Expr::Name(own) if self.constants.contains(own) => Value::one(name(own), Type::Int),
             Expr::Name(own) => Value::one(name(own), self.type_of(own)?),
@@ -389,7 +429,14 @@ impl<'a> Writer<'a> {
             }
             Expr::Cast(of, inside) => {
                 let of = Type::of(of)?.context("a value that is `void`")?;
-                self.value(inside)?.to(&of)?
+                let own = self.value(inside)?;
+                // As an operand it has to say its type.
+                match own.of {
+                    Type::Literal | Type::Unsigned if of != Type::Int => {
+                        Value::one(format!("({} : {})", own.text, of.lean()), of)
+                    }
+                    _ => own.to(&of)?,
+                }
             }
             Expr::Choice(test, yes, no) => {
                 let test = self.test(test)?;
@@ -409,14 +456,27 @@ impl<'a> Writer<'a> {
                     _ => bail!("`{sign}` gives no number"),
                 };
                 let (left, right) = (self.value(left)?, self.value(right)?);
+                // C computes with these as `int`, whatever the result is for, and Lean would with the type of that.
+                if left.of == Type::Literal && right.of == Type::Literal && sign != "-" {
+                    let text = format!("({} {sign} {} : Nat)", left.apart(), right.apart());
+                    return Ok(Value::one(text, Type::Int));
+                }
                 let is_shift = matches!(sign, "<<<" | ">>>");
-                let of = if is_shift { left.of.with(&Type::Literal)? } else { left.of.with(&right.of)? };
+                let changes_bits = matches!(sign, "&&&" | "|||" | "^^^");
+                let of = match (&left.of, &right.of) {
+                    // Both have 32 bits, whatever else a `long` has.
+                    (Type::U32, Type::Unsigned) | (Type::Unsigned, Type::U32) if changes_bits => Type::U32,
+                    (Type::Literal, _) if is_shift => Type::Int,
+                    (of, _) if is_shift => of.with(&Type::Literal)?,
+                    (left, right) => left.with(right)?,
+                };
                 // Lean takes a number on the left for a natural one, unless it says what it is.
-                let is_number = left.of == Type::Literal && !matches!(of, Type::Literal | Type::Int);
+                let is_number = matches!(left.of, Type::Literal | Type::Unsigned)
+                    && !matches!(of, Type::Literal | Type::Int);
                 let (left, right) = (left.to(&of)?, right.to(&of)?);
                 if sign == "-" && matches!(of, Type::Int | Type::Literal) {
                     let text = format!("minus {} {}", left.apart(), right.apart());
-                    return Ok(Value { text, of, is_one: false });
+                    return Ok(Value { text, of: Type::Int, is_one: false });
                 }
                 let left = if is_number { format!("({} : {})", left.text, of.lean()) } else { left.apart() };
                 Value { text: format!("{left} {sign} {}", right.apart()), of, is_one: false }
@@ -449,6 +509,20 @@ impl<'a> Writer<'a> {
             .cloned()
             .with_context(|| format!("no function `{function}` before"))?;
         ensure!(own.declared == arguments.len(), "`{function}` has not {} parameters", arguments.len());
+        let mut places = BTreeSet::new();
+        for (i, (parameter, _)) in own.parameters.iter().enumerate() {
+            if own.by_place.contains(parameter) {
+                let place = match arguments.get(i) {
+                    Some(Expr::Name(own)) => own,
+                    Some(_) => bail!("`{function}` is given the place of what has no name"),
+                    None => parameter,
+                };
+                ensure!(
+                    places.insert(place) || own.changes.is_empty(),
+                    "`{function}` has two names for `{place}`, and changes something"
+                );
+            }
+        }
         let mut call = function.to_string();
         for (i, (parameter, of)) in own.parameters.iter().enumerate() {
             let outside = Expr::Name(parameter.clone());
@@ -481,7 +555,7 @@ impl<'a> Writer<'a> {
         };
         let array = array.context("an element of what has no name")?;
         let of = self.type_of(&array)?.element()?;
-        Ok((name(&array), of, self.value(index)?.to(&Type::Int)?.text))
+        Ok((name(&array), of, self.value(index)?.counted_by()?.text))
     }
 
     /// What is asked of an expression: whether it holds, or is not 0.
@@ -503,7 +577,15 @@ impl<'a> Writer<'a> {
                     "!=" => "≠",
                     other => other,
                 };
-                format!("{} {sign} {}", left.to(&of)?.apart(), right.to(&of)?.apart())
+                let (left, right) = (left.to(&of)?, right.to(&of)?);
+                // Lean reads the numbers on the left by the type of the right side, and that of a conversion it learns too late.
+                let left = match &of {
+                    Type::U32 | Type::U64 if !left.is_one && right.text.contains(".to") => {
+                        format!("({} : {})", left.text, of.lean())
+                    }
+                    _ => left.apart(),
+                };
+                format!("{left} {sign} {}", right.apart())
             }
             Expr::Call(of, arguments) if arguments.is_empty() => match &**of {
                 Expr::Member(of, member) if member == "empty" => {
@@ -517,7 +599,9 @@ impl<'a> Writer<'a> {
 
     fn assign(&mut self, target: &Expr, value: Value) -> Result<()> {
         if let Expr::Name(own) = target {
-            let value = value.to(&self.type_of(own)?)?;
+            let of = self.type_of(own)?;
+            ensure!(!matches!(of, Type::Bytes | Type::Array(_)), "`{own}` is set as a whole");
+            let value = value.to(&of)?;
             self.put(format!("{} := {}", name(own), value.text));
         } else {
             let (array, of, index) = self.element(target)?;
@@ -550,27 +634,38 @@ impl<'a> Writer<'a> {
     }
 
     /// Refuses calls that Lean would make at another time than C. A call that changes something is made before the statement that it is
-    /// in, so it is the only one there, C always gets to it, and nothing else of the statement has what it changes.
+    /// in, so it is the only one there, C always gets to it, and once, and nothing else of the statement has what it changes.
     fn check_calls(&self, statement: &Statement) -> Result<()> {
         let all = own(statement);
         let mut calls = Vec::new();
         for one in &all {
             inside(one, &mut |expr| {
-                if !self.changes_of_call(expr).is_empty() {
+                let is_known = matches!(expr, Expr::Call(of, _) if base(of).is_some_and(|own| self.signatures.contains_key(&own)));
+                if is_known || !self.changes_of_call(expr).is_empty() {
                     calls.push(expr);
                 }
             });
         }
-        // `c.append(…)` is a statement, and its arguments are no calls.
-        let [call] = calls[..] else {
-            ensure!(
-                calls.is_empty(),
-                "a statement of `{}` has {} calls that change something",
-                self.function,
-                calls.len()
-            );
+        let Some(call) = calls.iter().find(|call| !self.changes_of_call(call).is_empty()) else {
             return Ok(());
         };
+        ensure!(
+            calls.len() == 1,
+            "a statement of `{}` has {} calls, and one of them changes something",
+            self.function,
+            calls.len()
+        );
+        let has = |expr: &Expr| {
+            let mut has = false;
+            inside(expr, &mut |one| has |= std::ptr::eq(one, *call));
+            has
+        };
+        let is_twice = match statement {
+            Statement::Assign(target, sign, _) => sign != "=" && has(target),
+            Statement::Step { target, .. } => has(target),
+            _ => false,
+        };
+        ensure!(!is_twice, "a call of `{}` that changes something would be made twice", self.function);
         for one in &all {
             let mut is_behind = false;
             inside(one, &mut |expr| {
@@ -581,7 +676,7 @@ impl<'a> Writer<'a> {
                     Expr::Choice(_, yes, no) => vec![yes, no],
                     _ => vec![],
                 };
-                later.into_iter().for_each(|later| inside(later, &mut |expr| is_behind |= expr == call));
+                is_behind |= later.into_iter().any(has);
             });
             ensure!(!is_behind, "C may not get to a call of `{}` that changes something", self.function);
         }
@@ -660,16 +755,17 @@ impl<'a> Writer<'a> {
                 let changed = |statements: &[Statement]| self.changes(statements);
                 if let Some((variable, from, to, is_last)) = count(statement, &changed) {
                     ensure!(
-                        self.types.contains_key(variable),
-                        "`{variable}` is not declared before its loop"
+                        self.types.get(variable) == Some(&Type::Int),
+                        "`{variable}` is not declared before its loop, or is no `int`"
                     );
+                    first.as_ref().map_or(Ok(()), |first| self.check_calls(first))?;
                     // In Lean it is another one than what has its name outside.
                     ensure!(
                         self.counted.contains(variable),
-                        "`{variable}` of `{}` is used outside of the loop that counts with it",
+                        "`{variable}` of `{}` is not only there for the loop that counts with it",
                         self.function
                     );
-                    let (from, to) = (self.value(from)?.to(&Type::Int)?, self.value(to)?.to(&Type::Int)?);
+                    let (from, to) = (self.value(from)?.to(&Type::Int)?, self.value(to)?.counted_by()?);
                     let to = if is_last { format!("{} + 1", to.apart()) } else { to.text };
                     let variable =
                         if uses(&body.statements, variable) == 0 { "_".to_string() } else { name(variable) };
@@ -709,8 +805,8 @@ impl<'a> Writer<'a> {
         let more = if let Expr::Unary(sign, from) = first {
             ensure!(sign == "&", "`{sign}` before an argument");
             let (array, _, index) = self.element(from)?;
-            let count = self.value(second)?.to(&Type::Int)?;
-            format!("{array}.extract {index} ({index} + {})", count.apart())
+            let index = if index.contains(' ') { format!("({index})") } else { index };
+            format!("cut {array} {index} {}", self.value(second)?.counted_by()?.apart())
         } else {
             let (count, byte) = (self.value(first)?, self.value(second)?.to(&Type::U8)?);
             ensure!(count.text == "1", "`append` of {} equal bytes", count.text);
@@ -724,6 +820,7 @@ impl<'a> Writer<'a> {
     /// The type of a variable, and what it is before anything is assigned to it: 0, or as many zeros as an array has places. For one
     /// outside of the functions that is what C says; for one inside, no program may depend on it.
     fn first_value(&mut self, of: &[String], variable: &Variable) -> Result<(Type, String)> {
+        ensure!(!is_place(of), "`{}` is another name for something", variable.name);
         let of = Type::of(of)?.context("a variable that is `void`")?;
         Ok(match (&variable.size, &variable.value) {
             (Some(size), None) => {
@@ -742,7 +839,19 @@ impl<'a> Writer<'a> {
         })
     }
 
+    /// Refuses a name that stands for something else already.
+    fn check_name(&self, own: &str) -> Result<()> {
+        let is_known = TAKEN.contains(&own)
+            || own == self.function
+            || self.globals.contains_key(own)
+            || self.constants.contains(own)
+            || self.signatures.contains_key(own);
+        ensure!(!is_known, "`{own}` stands for two things");
+        Ok(())
+    }
+
     fn declare(&mut self, of: &[String], variable: &Variable) -> Result<()> {
+        self.check_name(&variable.name)?;
         let (of, value) = self.first_value(of, variable)?;
         let before = self.types.insert(variable.name.clone(), of.clone());
         ensure!(before.is_none(), "`{}` is declared twice in `{}`", variable.name, self.function);
@@ -754,10 +863,13 @@ impl<'a> Writer<'a> {
     }
 
     fn function(&mut self, function: &Function) -> Result<String> {
+        self.function.clear();
+        self.check_name(&function.name)?;
         self.function.clone_from(&function.name);
         self.types.clear();
         let mut parameters: Vec<(String, Type)> = Vec::new();
         for (of, name) in &function.parameters {
+            self.check_name(name)?;
             parameters.push((name.clone(), Type::of(of)?.with_context(|| format!("`{name}` is `void`"))?));
         }
         let body = &function.body.statements;
@@ -784,24 +896,24 @@ impl<'a> Writer<'a> {
                 *counted.entry(name.to_string()).or_default() += uses(std::slice::from_ref(statement), name);
             }
         });
+        let is_given = |own: &str| parameters.iter().any(|(name, _)| name == own);
         self.counted = counted
             .into_iter()
-            .filter(|(name, inside)| uses(body, name) == *inside)
+            .filter(|(name, inside)| uses(body, name) == *inside && !is_given(name))
             .map(|(name, _)| name)
             .collect();
         let changes = self.changes(body);
         self.changed.clone_from(&changes);
         // What is given by `*` or `&` is the caller's, and a string without them is a copy.
-        let is_given_by_place = |own: &String| {
-            function
-                .parameters
-                .iter()
-                .any(|(of, name)| name == own && of.iter().any(|word| word == "*" || word == "&"))
-        };
+        let is_given_by_place =
+            |own: &String| function.parameters.iter().any(|(of, name)| name == own && is_place(of));
         let is_outside = |name: &String| is_given_by_place(name) || self.globals.contains_key(name);
-        let given = parameters.iter().filter(|(name, _)| changes.contains(name) && is_outside(name));
+        let by_place = parameters.iter().map(|(name, _)| name).filter(|name| is_outside(name));
+        let by_place: BTreeSet<String> = by_place.cloned().collect();
+        let given = parameters.iter().map(|(name, _)| name).filter(|name| changes.contains(*name));
         let own = Signature {
-            changes: given.map(|(name, _)| name.clone()).collect(),
+            changes: given.filter(|name| by_place.contains(*name)).cloned().collect(),
+            by_place,
             result: Type::of(&function.result)?,
             parameters: parameters.clone(),
             declared: function.parameters.len(),
@@ -837,6 +949,11 @@ impl<'a> Writer<'a> {
     }
 }
 
+/// Whether a type is the place of a variable, and no value.
+fn is_place(of: &[String]) -> bool {
+    of.iter().any(|word| word == "*" || word == "&")
+}
+
 /// What a function gives: its value, and what it changed.
 fn result(value: Option<String>, changes: &[String]) -> String {
     let all: Vec<String> = value.into_iter().chain(changes.iter().map(|own| name(own))).collect();
@@ -868,7 +985,8 @@ impl Source {
                         matches!(value, Expr::Number(_) | Expr::Name(_) | Expr::Parentheses(_)),
                         "the value of `{own}` has no parentheses"
                     );
-                    let value = writer.value(value)?;
+                    let value = writer.value(value)?.to(&Type::Int)?;
+                    writer.check_name(own)?;
                     writer.constants.insert(own.clone());
                     (own, format!("def {} : {} := {}\n", name(own), value.of.lean(), value.text))
                 }
@@ -876,9 +994,10 @@ impl Source {
                     let [variable] = &variables[..] else {
                         bail!("several variables outside of the functions in one line")
                     };
+                    writer.function.clear();
+                    writer.check_name(&variable.name)?;
                     let (of, value) = writer.first_value(of, variable)?;
-                    let before = writer.globals.insert(variable.name.clone(), of.clone());
-                    ensure!(before.is_none(), "`{}` is declared twice", variable.name);
+                    writer.globals.insert(variable.name.clone(), of.clone());
                     let own = format!("{}_at_first", variable.name);
                     (&variable.name, format!("def {own} : {} := {value}\n", of.lean()))
                 }
@@ -946,7 +1065,7 @@ fn function(
     let (last, before) = equations.split_last().context("no equation")?;
     ensure!(last.0 == of, "the last equation says what `{}` is, and not `{of}`", last.0);
     for (part, value) in before {
-        let value = writer.value(value)?;
+        let value = writer.value(value)?.to(&Type::Int)?;
         writer.put(format!("let {} := {}", name(part), value.text));
         writer.types.insert(part.clone(), Type::Int);
     }
@@ -1068,6 +1187,50 @@ mod tests {
             ("#define TWO 1 + 1\n int f(int a) { return TWO * a; }", 0),
             ("int f(int a) { int n; int n; for (n = 0; n < a; n++) { a = a + 1; } return a; }", 0),
             ("int f(int a) { int s = 0; for (n = 0; n < a; n++) { s = s + 1; } int n; return s; }", 0),
+            // A call that Lean would make twice, or after another one that changes what it reads.
+            ("int f(uint8_t* w, int* a) { a[step(w)] += 1; return 1; }", 0),
+            ("int f(uint8_t* w, int* a) { a[step(w)]++; return 1; }", 0),
+            (
+                "int f(uint8_t* w) { int n; int s = 0; for (n = step(w) * 10 + step(w); n < 9; n++) { s = s + 1; } return s; }",
+                0,
+            ),
+            (
+                "int t[1]; int g(int m) { return t[0] + m; } int h(int m) { t[0] = 3; return m; } int f(int k) { return g(k) + h(k); }",
+                0,
+            ),
+            (
+                "int t[1]; int g(int m) { return t[0] + m; } int h(int m) { t[0] = 3; return m; } int f(int k) { return g(h(k)); }",
+                0,
+            ),
+            // A loop that counts with what somebody else has, too, and one with a number that is too small for it.
+            ("int n = 0; int f(int k) { int s = 0; for (n = 0; n < 5; n++) { s = s + k; } return s; }", 0),
+            ("int f(int& n) { int s = 0; for (n = 0; n < 5; n++) { s = s + 1; } return s; }", 0),
+            ("int f(int k) { uint8_t n; int s = 0; for (n = 0; n < 300; n++) { s = s + 1; } return s; }", 0),
+            // Two names for one variable.
+            (
+                "void g(int* a, int* b) { a[0] = 1; b[0] = b[0] + 1; } int f(int* x) { g(x, x); return x[0]; }",
+                0,
+            ),
+            (
+                "int g(int* a, const int* b) { a[0] = 1; return b[0]; } int f(int* x) { int r = 0; r = g(x, x); return r; }",
+                0,
+            ),
+            ("int t[1]; int g(int* a) { a[0] = 1; t[0] = 2; return 0; } int f(int k) { return g(t); }", 0),
+            ("int f(int k) { uint8_t a[4]; uint8_t* p = a; p[0] = 9; return a[0]; }", 0),
+            ("void f(uint8_t* a, uint8_t* b) { a = b; a[0] = 7; }", 0),
+            // One name for two variables, or for something of Lean's own.
+            ("int t = 7; int f(int t) { return t + 1; }", 0),
+            ("int f(int k) { int two = 1; return two + k; }", 0),
+            ("#define N 5\n int f(int k) { int N = 1; return N + k; }", 0),
+            ("int f(uint8_t* w) { int called = 20; called = called + step(w); return called; }", 0),
+            // Numbers that are unsigned in C: what they are with is so too, and starts again at 0.
+            ("int f(int k) { if (0xffffffffU + 1 > 0) { return 1; } return 0; }", 0),
+            ("int f(int k) { if (0xffffffff + 1 > 0) { return 1; } return 0; }", 0),
+            ("int f(int k) { if (k - 5U > 0) { return 1; } return 0; }", 0),
+            ("int f(uint32_t c) { if (c + 0x100000000 > 0) { return 1; } return 0; }", 0),
+            ("int f(uint32_t c) { int x = c; if (x < 1) { return 1; } return 0; }", 0),
+            ("int f(uint32_t c) { return c; }", 0),
+            ("int f(int k) { return k + 010; }", 0),
             // One variable for two loops, one inside of the other: C goes on in the outer one with what the inner one left.
             (
                 "int f(int a) { int n; int s = 0; for (n = 0; n < a; n++) { for (n = 0; n < 3; n++) { s = s + 1; } } return s; }",
@@ -1105,7 +1268,7 @@ mod tests {
             lean(text, &[]).unwrap(),
             "\n/-- f -/\ndef f (tree_Len : Array Nat) (next : Array Nat) (max : Nat) : Array Nat := Id.run do\n  \
              let mut next := next\n  for n in [1:max + 1] do\n    if (tree_Len[n]! ≠ 0) ∧ (next[0]! = 0) then\n      \
-             next := next.set! n (if (n &&& 1) ≠ 0 then 2 else n)\n    else\n      pure ()\n  return next\n"
+             next := next.set! n (if (n &&& 1) ≠ 0 then 2 else n : Nat)\n    else\n      pure ()\n  return next\n"
         );
         for wrong in [
             "void f(int n) { n = 1; }",
@@ -1114,6 +1277,26 @@ mod tests {
             "int f(float x) { return 1; }",
         ] {
             assert!(lean(wrong, &[]).is_err(), "{wrong}");
+        }
+    }
+
+    /// spec 003 FR8: numbers that are written out are an `int` with one another, also where the result is one of 8 or 32 bits, and one of 32
+    /// bits keeps its bits. An unsigned value is an index, and what a loop counts up to.
+    #[test]
+    fn numbers_have_the_types_of_c() {
+        let text =
+            "uint8_t f(uint32_t c, uint8_t* w) { int n; uint8_t x = 300 / 2; c = c ^ 0xffffffff; c = 1 << x;
+            for (n = 0; n < c; n++) { x = w[c & 3] + (uint8_t)300; } return 256 - 3; }";
+        let lean = lean(text, &[]).unwrap();
+        for line in [
+            "let mut x : UInt8 := (300 / 2 : Nat).toUInt8",
+            "c := c ^^^ 0xffffffff",
+            "c := (1 <<< x.toNat).toUInt32",
+            "for _ in [0:c.toNat] do",
+            "x := (w[(c &&& 3).toNat]!.toNat + (300 : UInt8).toNat).toUInt8",
+            "return (minus 256 3).toUInt8",
+        ] {
+            assert!(lean.contains(line), "{line}: {lean}");
         }
     }
 
@@ -1126,7 +1309,7 @@ mod tests {
             lean(text, &[]).unwrap(),
             "\n/-- f -/\ndef f (u : ByteArray) : ByteArray := Id.run do\n  if u.size = 0 then\n    \
              return (⟨Array.replicate 1 6⟩ : ByteArray)\n  let mut c : ByteArray := .empty\n  \
-             c := c.push (u.size >>> 5).toUInt8\n  c := c ++ u.extract 2 (2 + 3)\n  return c\n"
+             c := c.push (u.size >>> 5).toUInt8\n  c := c ++ cut u 2 3\n  return c\n"
         );
     }
 

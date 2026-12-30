@@ -31,6 +31,11 @@ FR15). -/
 @[inline] def setByte (bytes : ByteArray) (i : Nat) (b : UInt8) : ByteArray :=
   if h : i < bytes.size then bytes.set i b h else panic! "a byte outside of the byte string"
 
+/-- `count` bytes from a place on, all of which have to be there: `ByteArray.extract` gives fewer when they are not (spec 005
+FR15). -/
+@[inline] def cut (bytes : ByteArray) (i count : Nat) : ByteArray :=
+  if i + count ≤ bytes.size then bytes.extract i (i + count) else panic! "bytes outside of the byte string"
+
 /-- `a - b` of C, for numbers that are not meant to be negative: `Nat` would say 0 and nothing else (spec 005 FR15). -/
 @[inline] def minus (a b : Nat) : Nat := if b ≤ a then a - b else panic! "a negative number"
 
