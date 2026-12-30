@@ -324,7 +324,9 @@ impl<'a> Cursor<'a> {
             }
         }
         // Texts whose number says nothing of their name here, and papers.
-        const NAMES: [(&str, &str); 13] = [
+        const NAMES: [(&str, &str); 14] = [
+            // Its third edition, and not the name of the format.
+            ("PNG 3", "png"),
             ("GB/T 32918.1", "sm2-1"),
             ("GB/T 32918.2", "sm2-2"),
             ("GB/T 32918.3", "sm2-3"),
@@ -339,7 +341,12 @@ impl<'a> Cursor<'a> {
             ("[SipHash]", "siphash"),
             ("[RIPEMD-160]", "ripemd160"),
         ];
-        if let Some((_, name)) = NAMES.iter().find(|(own, _)| self.eat(own)) {
+        // `PNG 30` is another one than `PNG 3`.
+        let is_here = |own: &str| {
+            self.rest().strip_prefix(own).is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_digit()))
+        };
+        if let Some((own, name)) = NAMES.iter().find(|(own, _)| is_here(own)) {
+            self.at += own.len();
             return Some(name.to_string());
         }
         // The ITU's, which have two digits at least: `X.690`, `T.81`, `G.723.1`.
@@ -821,6 +828,7 @@ mod tests {
             ),
             ("FIPS 203, announcement 7", "fips203:announcement 7"),
             ("FIPS 203, Algorithm A of the paper", "fips203:*"),
+            ("a PNG image (PNG 3 §11.2.1 and §D) and PNG 30", "png:11.2.1 png:D"),
             ("SP 800-38A-Add, 2", "sp800-38a-add:2"),
             ("SEC 2 version 1.0, 2.1; SEC 2, 2.1", "sec2-1.0:2.1 sec2:2.1"),
             ("GB/T 32918.1, 4.2.8, and GB/T 32918.5, A.2", "sm2-1:4.2.8 sm2-5:A.2"),

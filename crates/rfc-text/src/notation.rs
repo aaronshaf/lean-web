@@ -86,6 +86,9 @@ pub fn constructs(paragraphs: &[Paragraph], named: Named) -> BTreeSet<Construct>
 
 /// What a paragraph is made of. In a notation, comments say what must be as sentences do; in code they are for who reads it.
 pub fn form(paragraph: &Paragraph, named: Named) -> Form {
+    if let Some(form) = paragraph.form {
+        return form;
+    }
     if paragraph.is_prose() {
         return Form::Prose;
     }

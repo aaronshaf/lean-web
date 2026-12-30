@@ -1,5 +1,7 @@
 //! The lines of an RFC without its pages, and its paragraphs.
 
+use units::sentences::Form;
+
 use crate::sections::numbered;
 
 /// The lines of the text. Of the breaks between pages nothing is left: no footer, no header, and none of the empty lines
@@ -107,15 +109,25 @@ pub fn mark(line: &str) -> Option<usize> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Paragraph {
     pub lines: Vec<String>,
+    /// What it is made of, where the text says so itself, as a page in HTML does with its elements. That of an RFC is told by how its lines
+    /// look (`crate::notation::form`).
+    pub form: Option<Form>,
 }
 
 impl Paragraph {
+    pub fn of(lines: Vec<String>) -> Paragraph {
+        Paragraph { lines, form: None }
+    }
+
     pub fn text(&self) -> String {
         self.lines.join("\n")
     }
 
     /// Whether it is made of sentences, and not of code, a table or a figure.
     pub fn is_prose(&self) -> bool {
+        if let Some(form) = self.form {
+            return form == Form::Prose;
+        }
         const SIGNS: [&str; 15] = [
             "::=", "+-", "-+", "+=", "/*", "*/", "==>", "-->", "<--", "->  ", "<-  ", "();", "enum {",
             "enum{", "struct {",
@@ -224,14 +236,14 @@ pub fn paragraphs(lines: &[String]) -> Vec<Paragraph> {
         });
         let is_between = line.is_empty() || is_mark_of_code(line);
         if (is_between || is_new_item) && !open.is_empty() {
-            found.push(Paragraph { lines: std::mem::take(&mut open) });
+            found.push(Paragraph::of(std::mem::take(&mut open)));
         }
         if !is_between {
             open.push(line.clone());
         }
     }
     if !open.is_empty() {
-        found.push(Paragraph { lines: open });
+        found.push(Paragraph::of(open));
     }
     found
 }

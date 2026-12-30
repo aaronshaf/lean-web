@@ -24,7 +24,7 @@ use std::ops::Range;
 use anyhow::{Context as _, Result, bail, ensure};
 
 use crate::errata::{Published, Status};
-use crate::pages::lines;
+use crate::pages::{Paragraph, lines};
 use crate::phrases::in_one_line;
 use crate::sections::Rfc;
 
@@ -347,6 +347,40 @@ pub(crate) fn corrected(
     Ok((now, changed))
 }
 
+/// The same for a text that is given by its sections. A correction changes words, and no paragraph becomes two or goes away.
+pub(crate) fn corrected_sections(
+    text: &Rfc,
+    corrections: &[Correction],
+) -> Result<(Rfc, BTreeMap<usize, Vec<Changed>>)> {
+    let mut now = text.clone();
+    let mut changed: BTreeMap<usize, Vec<Changed>> = BTreeMap::new();
+    for correction in corrections {
+        for name in &correction.sections {
+            let own =
+                now.sections.iter().position(|section| Some(section.name.as_str()) == name.strip_prefix('§'));
+            let own = own.with_context(|| format!("{}: there is no {name}", correction.shown()))?;
+            let paragraphs = &mut now.sections[own].paragraphs;
+            let before = in_one_line(paragraphs).0;
+            let mut lines = paragraphs.iter().map(Paragraph::text).collect::<Vec<_>>().join("\n\n");
+            // From the last one on, so that the places of the others stay.
+            let mut edits = correction.edits(&lines).with_context(|| correction.shown())?;
+            edits.sort_by_key(|(place, _)| place.start);
+            for (place, becomes) in edits.into_iter().rev() {
+                lines.replace_range(place, &becomes);
+            }
+            let parts: Vec<&str> = lines.split("\n\n").collect();
+            ensure!(parts.len() == paragraphs.len(), "{} makes other paragraphs", correction.shown());
+            for (paragraph, part) in paragraphs.iter_mut().zip(parts) {
+                paragraph.lines = part.lines().map(str::to_string).collect();
+            }
+            let after = in_one_line(paragraphs).0;
+            let errata = correction.erratum.into_iter().collect();
+            changed.entry(own).or_default().push(Changed::between(&before, &after, errata));
+        }
+    }
+    Ok((now, changed))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -446,6 +480,23 @@ mod tests {
             let done = corrected(TEXT, &parse(&file, "rfc1", &errata).unwrap());
             assert_eq!(done.is_ok(), is_right, "{becomes}");
         }
+    }
+
+    /// spec 003 FR8, spec 010 FR7: a text that is given by its sections is corrected in them, also in the cells of a table.
+    #[test]
+    fn sections_are_corrected() {
+        let file = "correction c (§1)\n    six and\n    z is\n  becomes\n    six or\n    z is\n\ncorrection d (§2)\n    x\n    x\n  \
+                    becomes\n    x\n    y\n";
+        let read =
+            |text: &str| corrected_sections(&Rfc::read(text), &parse(file, "rfc1", &errata()).unwrap());
+        let (text, changed) = read(TEXT).unwrap();
+        let shown = |own: usize| in_one_line(&text.sections[own].paragraphs).0;
+        assert_eq!((&shown(0)[..31], &*shown(1)), ("one two three six or z is here.", "x is x y "));
+        assert_eq!(text.sections[0].paragraphs.len(), Rfc::read(TEXT).sections[0].paragraphs.len());
+        assert_eq!((changed[&0].len(), changed[&1].len()), (1, 1));
+        // The words around it have to be there, once, and in this section.
+        assert!(read(&TEXT.replacen("six and", "six or", 1)).is_err());
+        assert!(read(&TEXT.replacen("2.  B", "3.  B", 1)).is_err());
     }
 
     /// spec 003 FR8: words that a correction leaves are found again behind it, those that it takes out are not, and the words of an erratum

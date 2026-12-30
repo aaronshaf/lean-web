@@ -27,19 +27,21 @@ enum Change {
 }
 
 /// What a reader does not notice, each with its section, and how many changes there were. `reading` is a text after it was read, and
-/// `written` what the reader gave.
+/// `written` what the reader gave. A change is noticed as well when it leaves more unread than the text itself.
 pub fn unnoticed<T: PartialEq + Sync>(
     reading: &Reading,
     written: &T,
     read: impl Fn(&mut Reading) -> Result<T> + Sync,
 ) -> (Vec<String>, usize) {
     let changes = changes(reading);
+    let open = reading.open_parts().len();
     let (next, found) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
     let work = || {
         while let Some(change) = changes.get(next.fetch_add(1, Ordering::Relaxed)) {
             let (section, paragraphs) = change.made(reading);
             let mut other = reading.with(section, paragraphs);
-            if read(&mut other).and_then(|found| other.end().map(|()| found)).is_ok_and(|own| own == *written)
+            if read(&mut other).is_ok_and(|own| own == *written)
+                && other.open_parts().len() == open
                 && !change.means_the_same(reading)
                 && let Ok(mut found) = found.lock()
             {

@@ -379,7 +379,7 @@ pub fn codes_from_lengths(rfc: &mut Reading, drawing: &str, rules: &str) -> Resu
     let (left, side): (Vec<&str>, Vec<&str>) =
         picture.lines.iter().map(|line| line.split_at(at.min(line.len()))).unzip();
     let side = side.into_iter().filter(|line| !line.trim().is_empty()).map(str::to_string).collect();
-    let tree = Columns::read(&Paragraph { lines: side }).context("the codes next to the tree")?;
+    let tree = Columns::read(&Paragraph::of(side)).context("the codes next to the tree")?;
     ensure!(tree.head == ["Symbol", "Code"], "next to the tree are {:?}", tree.head);
     letters(&tree.rows)?;
     let left: Vec<String> = left.into_iter().map(|line| line.trim_end().to_string()).collect();

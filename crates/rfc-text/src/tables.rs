@@ -410,7 +410,7 @@ mod tests {
     use super::*;
 
     fn paragraph(text: &str) -> Paragraph {
-        Paragraph { lines: text.trim_start_matches('\n').lines().map(str::to_string).collect() }
+        Paragraph::of(text.trim_start_matches('\n').lines().map(str::to_string).collect())
     }
 
     const BOX: &str = "

@@ -178,7 +178,7 @@ mod tests {
     use super::*;
 
     fn paragraph(text: &str) -> Paragraph {
-        Paragraph { lines: text.lines().map(str::to_string).collect() }
+        Paragraph::of(text.lines().map(str::to_string).collect())
     }
 
     /// spec 003 FR8: values are found in a sentence that is there once, whatever its lines are.

@@ -129,7 +129,7 @@ mod tests {
     use rfc_text::pages::Paragraph;
 
     fn columns(text: &str) -> Columns {
-        Columns::read(&Paragraph { lines: text.lines().map(str::to_string).collect() }).unwrap()
+        Columns::read(&Paragraph::of(text.lines().map(str::to_string).collect())).unwrap()
     }
 
     /// spec 062 FR8, FR10: the numbers of a table follow one another, and each code has as many as its bits say.

@@ -21,13 +21,28 @@ use anyhow::{Context as _, Result, bail, ensure};
 use units::citations::Citation;
 use units::sentences::{Form, Passage, Quotation};
 
-use crate::corrections::{Changed, Correction, corrected, in_the_corrected, of_errata};
+use crate::corrections::{Changed, Correction, corrected, corrected_sections, in_the_corrected, of_errata};
 use crate::notation::{Named, form};
 use crate::pages::{Paragraph, mark, paragraphs};
 use crate::phrases::{self, Said};
 use crate::sections::{Rfc, Section};
 use crate::tables::{Bits, Boxed, Bytes, Columns};
 use crate::units::is_apart;
+
+/// What is known of a paragraph.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Account {
+    /// The name of its section, and its own number in that, from 1.
+    pub section: String,
+    pub number: usize,
+    pub form: Form,
+    /// Its words in one line.
+    pub text: String,
+    /// What it says that nobody accounts for.
+    pub open: Vec<String>,
+    /// Why nothing of it has to be here, where all of it is left out.
+    pub left_out: Option<String>,
+}
 
 pub struct Reading {
     pub(crate) rfc: Rfc,
@@ -39,6 +54,8 @@ pub struct Reading {
     formal: BTreeSet<(usize, usize)>,
     /// The paragraphs that were read or left out, in the same way.
     done: BTreeSet<(usize, usize)>,
+    /// Those that nobody reads yet, and that the reader knows of.
+    later: BTreeSet<(usize, usize)>,
     /// How far each section is read: where the last thing that was read begins, in its words in one line.
     at: BTreeMap<usize, usize>,
     /// Those of them whose words were given to a reader of tables, drawings or code, and those whose words have a check value too.
@@ -63,6 +80,12 @@ impl Reading {
         Ok(Reading { original: Some(Rfc::read(text)), changed, ..Reading::new(&own) })
     }
 
+    /// A text that is no RFC, by its sections, with corrections. Its paragraphs say themselves what they are made of.
+    pub fn of_sections(text: Rfc, corrections: &[Correction]) -> Result<Reading> {
+        let (own, changed) = corrected_sections(&text, corrections)?;
+        Ok(Reading { original: Some(text), changed, ..Reading::of(own, Named::default()) })
+    }
+
     /// A text that nobody has read yet.
     pub(crate) fn of(rfc: Rfc, named: Named) -> Reading {
         let mut formal = BTreeSet::new();
@@ -82,6 +105,7 @@ impl Reading {
             named,
             formal: BTreeSet::new(),
             done: BTreeSet::new(),
+            later: BTreeSet::new(),
             at: BTreeMap::new(),
             given: BTreeSet::new(),
             checked: BTreeSet::new(),
@@ -89,6 +113,11 @@ impl Reading {
             said: BTreeMap::new(),
             skipped: BTreeMap::new(),
         }
+    }
+
+    /// The sections of the text, with its corrections.
+    pub fn sections(&self) -> &[Section] {
+        &self.rfc.sections
     }
 
     /// This text with other paragraphs in one of its sections, as if nobody had read it.
@@ -124,7 +153,8 @@ impl Reading {
         self.go_on(own, start)?;
         if paragraphs.clone().any(|i| self.formal.contains(&(own, i))) {
             let before = self.formal.range((own, 0)..(own, paragraphs.start));
-            if let Some((_, first)) = before.into_iter().find(|place| !self.done.contains(*place)) {
+            let is_known = |place: &(usize, usize)| self.done.contains(place) || self.later.contains(place);
+            if let Some((_, first)) = before.into_iter().find(|place| !is_known(place)) {
                 let section = &self.rfc.sections[own];
                 let begins = |i: usize| section.paragraphs[i].lines[0].trim();
                 bail!(
@@ -149,13 +179,20 @@ impl Reading {
     /// The first paragraph of a section that is what is looked for and that nobody has read yet.
     fn first<T>(&mut self, name: &str, what: &str, read: impl Fn(&Paragraph) -> Option<T>) -> Result<T> {
         let (own, section) = self.section(name)?;
-        let mut found =
-            section.paragraphs.iter().enumerate().filter(|(i, _)| !self.done.contains(&(own, *i)));
+        let is_known = |i: usize| self.done.contains(&(own, i)) || self.later.contains(&(own, i));
+        let mut found = section.paragraphs.iter().enumerate().filter(|(i, _)| !is_known(*i));
         let found = found.find_map(|(i, paragraph)| Some((i, read(paragraph)?)));
         let (i, found) = found.with_context(|| format!("{name} has no {what}"))?;
         self.mark(own, i..i + 1)?;
         self.given.insert((own, i));
         Ok(found)
+    }
+
+    /// The next paragraph of a section that is made of this, for a reader of its own.
+    pub fn next(&mut self, section: &str, form: Form) -> Result<Paragraph> {
+        let named = self.named;
+        let read = |paragraph: &Paragraph| (self::form(paragraph, named) == form).then(|| paragraph.clone());
+        self.first(section, &format!("other paragraph that is {form:?}"), read)
     }
 
     /// The table in a box whose first row is this one.
@@ -247,6 +284,23 @@ impl Reading {
         Ok(self.paragraph(section, beginning)?.text())
     }
 
+    /// The paragraph that begins with these words is no prose, and nobody reads it yet. What is behind it can be read, and it stays open.
+    pub fn later(&mut self, name: &str, beginning: &str) -> Result<()> {
+        let (own, section) = self.section(name)?;
+        let is_it = |i: &usize| {
+            self.formal.contains(&(own, *i))
+                && section.paragraphs[*i].lines[0].trim_start().starts_with(beginning)
+        };
+        let found = (0..section.paragraphs.len()).find(is_it);
+        let place = (
+            own,
+            found.with_context(|| format!("{name} has nothing formal that begins with `{beginning}`"))?,
+        );
+        ensure!(!self.done.contains(&place), "`{beginning}` is read");
+        self.later.insert(place);
+        Ok(())
+    }
+
     /// All the hexadecimal digits of a section, whose lines have nothing else, and which the text has a check value for. A page can end
     /// inside of them, so they are in several paragraphs.
     pub fn digits(&mut self, name: &str) -> Result<String> {
@@ -288,6 +342,19 @@ impl Reading {
         let end = phrases::in_one_line(&section.paragraphs[..=i]).0.len();
         self.skipped.entry(own).or_default().push((start..end, why.to_string()));
         self.mark(own, i..i + 1)
+    }
+
+    /// The table, drawing or code that has this line says nothing that has to be here, for a reason.
+    pub fn leave_table(&mut self, name: &str, line: &str, why: &str) -> Result<()> {
+        let (own, section) = self.section(name)?;
+        let mut found = (0..section.paragraphs.len()).filter(|i| {
+            self.formal.contains(&(own, *i))
+                && section.paragraphs[*i].lines.iter().any(|own| own.trim() == line)
+        });
+        let i = found.next().with_context(|| format!("{name} has nothing formal with the line `{line}`"))?;
+        ensure!(found.next().is_none(), "{name} has `{line}` in several places");
+        let words = phrases::in_one_line(std::slice::from_ref(&section.paragraphs[i])).0;
+        self.leave(name, words.trim_end(), why)
     }
 
     /// What stands in the holes of a sentence (`crate::phrases`) that a section has once. The paragraphs that it has whole are read.
@@ -448,27 +515,8 @@ impl Reading {
             let quotations: Vec<&Quotation> =
                 quotations.iter().filter(|one| one.is_from(name, &section.name)).collect();
             let skipped = self.skipped.get(&own).map_or(&[][..], Vec::as_slice);
-            let (text, ends) = phrases::in_one_line(&section.paragraphs);
-            let starts = [0].into_iter().chain(ends.iter().copied());
-            let mut said = self.said.get(&own).cloned().unwrap_or_default();
-            for (i, (start, end)) in starts.zip(ends.iter().copied()).enumerate() {
-                let is_left_out = skipped.iter().any(|(place, _)| place.start <= start && end <= place.end);
-                if self.done.contains(&(own, i)) && !is_left_out {
-                    said.push(start..end);
-                }
-                if let Some(paragraph) = section.paragraphs.get(i)
-                    && mark(&paragraph.lines[0]).is_some()
-                {
-                    // The mark of an item: `o`, `1.`.
-                    let word = paragraph.lines[0].trim_start().split(' ').next().unwrap_or_default();
-                    said.push(start..start + word.len());
-                }
-            }
-            if let (Some(changes), Some(original)) = (self.changed.get(&own), &self.original) {
-                let quoted = passage(&original.sections[own], self.named).places_quoted(&quotations);
-                said.extend(in_the_corrected(quoted, changes));
-                said.extend(of_errata(changes, &is_cited));
-            }
+            let text = phrases::in_one_line(&section.paragraphs).0;
+            let mut said = self.accounted(own, &quotations, &is_cited);
             let passage = passage(section, self.named);
             let mut tell = |sentence: &str| open.push((section.name.clone(), sentence.to_string()));
             for (place, _) in skipped.iter().filter(|(place, _)| passage.is_said(&quotations, &said, place)) {
@@ -478,6 +526,88 @@ impl Reading {
             passage.not_said(&quotations, &said).into_iter().for_each(tell);
         }
         open
+    }
+
+    /// The parts of a section that are read, or that the corrections and what is quoted account for, in its words in one line.
+    fn accounted(
+        &self,
+        own: usize,
+        quotations: &[&Quotation],
+        is_cited: impl Fn(u32) -> bool,
+    ) -> Vec<Range<usize>> {
+        let section = &self.rfc.sections[own];
+        let skipped = self.skipped.get(&own).map_or(&[][..], Vec::as_slice);
+        let ends = phrases::in_one_line(&section.paragraphs).1;
+        let starts = [0].into_iter().chain(ends.iter().copied());
+        let mut said = self.said.get(&own).cloned().unwrap_or_default();
+        for (i, (start, end)) in starts.zip(ends.iter().copied()).enumerate() {
+            let is_left_out = skipped.iter().any(|(place, _)| place.start <= start && end <= place.end);
+            if self.done.contains(&(own, i)) && !is_left_out {
+                said.push(start..end);
+            }
+            if let Some(paragraph) = section.paragraphs.get(i)
+                && mark(&paragraph.lines[0]).is_some()
+            {
+                // The mark of an item: `o`, `1.`.
+                let word = paragraph.lines[0].trim_start().split(' ').next().unwrap_or_default();
+                said.push(start..start + word.len());
+            }
+        }
+        if let (Some(changes), Some(original)) = (self.changed.get(&own), &self.original) {
+            let quoted = passage(&original.sections[own], self.named).places_quoted(quotations);
+            said.extend(in_the_corrected(quoted, changes));
+            said.extend(of_errata(changes, is_cited));
+        }
+        said
+    }
+
+    /// Every paragraph, with what of it nobody accounts for (`Reading::open`): of prose its sentences, and of everything else all of it.
+    pub fn accounts(
+        &self,
+        name: &str,
+        quotations: &[Quotation],
+        is_cited: impl Fn(u32) -> bool,
+    ) -> Vec<Account> {
+        let mut found = Vec::new();
+        let sections = self.rfc.sections.iter().enumerate();
+        for (own, section) in sections.filter(|(_, section)| !is_apart(section)) {
+            let quotations: Vec<&Quotation> =
+                quotations.iter().filter(|one| one.is_from(name, &section.name)).collect();
+            let skipped = self.skipped.get(&own).map_or(&[][..], Vec::as_slice);
+            let (text, ends) = phrases::in_one_line(&section.paragraphs);
+            let mut said = self.accounted(own, &quotations, &is_cited);
+            said.extend(skipped.iter().map(|(place, _)| place.clone()));
+            let passage = passage(section, self.named);
+            let starts = [0].into_iter().chain(ends.iter().copied());
+            for (i, (paragraph, (start, end))) in
+                section.paragraphs.iter().zip(starts.zip(ends.iter().copied())).enumerate()
+            {
+                let form = form(paragraph, self.named);
+                // Of prose what is in this paragraph, and not in the others.
+                let others = [0..start, end..text.len()];
+                let open = match form {
+                    Form::Prose => passage.not_said(&quotations, &[&said[..], &others].concat()),
+                    _ if self.done.contains(&(own, i)) => vec![],
+                    _ => vec![text[start..end].trim()],
+                };
+                let is_part = |place: &Range<usize>| place.start < end && start < place.end;
+                let mut reasons =
+                    skipped.iter().filter(|(place, _)| is_part(place)).map(|(_, why)| why.as_str());
+                let is_left_out = open.is_empty() && {
+                    let left: Vec<Range<usize>> = skipped.iter().map(|(place, _)| place.clone()).collect();
+                    passage.not_said(&[], &[&left[..], &others].concat()).is_empty()
+                };
+                found.push(Account {
+                    section: section.name.clone(),
+                    number: i + 1,
+                    form,
+                    open: open.into_iter().map(str::to_string).collect(),
+                    left_out: is_left_out.then(|| reasons.next().map(str::to_string)).flatten(),
+                    text: text[start..end].trim().to_string(),
+                });
+            }
+        }
+        found
     }
 
     /// Whether a quotation is where it says to be, by the places behind it: in one of those of this text, called `name`, if it names any.
@@ -514,14 +644,23 @@ impl Reading {
         numbers.try_into().ok().with_context(|| format!("`{sentence}` has not {N} holes"))
     }
 
-    /// That everything is read. What is no prose is told by the reader of units (`crate::notation`); lists of references and what is
-    /// about the authors is no part of it.
-    pub fn end(&self) -> Result<()> {
+    /// What is no prose and is neither read nor left out, each with its section, also what is for later. The reader of units tells what is
+    /// prose (`crate::notation`); lists of references and what is about the authors is no part of it.
+    pub fn open_parts(&self) -> Vec<(String, String)> {
         let shown = |(own, i): &(usize, usize)| {
             let section = &self.rfc.sections[*own];
-            format!("section {}:\n{}", section.name, section.paragraphs[*i].text())
+            (section.name.clone(), section.paragraphs[*i].text())
         };
-        let open: Vec<String> = self.formal.difference(&self.done).map(shown).collect();
+        self.formal.difference(&self.done).map(shown).collect()
+    }
+
+    /// That everything is read.
+    pub fn end(&self) -> Result<()> {
+        let open: Vec<String> = self
+            .open_parts()
+            .into_iter()
+            .map(|(section, text)| format!("section {section}:\n{text}"))
+            .collect();
         ensure!(
             open.is_empty(),
             "{} formal parts are neither read nor left out:\n{}",
@@ -618,6 +757,27 @@ mod tests {
         );
         assert!(reading.passage("§1", "y", None).is_err());
         reading.end().unwrap();
+    }
+
+    /// spec 003 FR8: what nobody reads yet stays open, and what is behind it can be read.
+    #[test]
+    fn what_is_for_later_stays_open() {
+        let mut reading = Reading::new(TEXT);
+        assert!(reading.numbers::<2>("§1", "x = (a << {n}) + {n}").is_err());
+        assert!(reading.later("§1", "The header has").is_err() && reading.later("§1", "y =").is_err());
+        reading.later("§1", "+------+------+").unwrap();
+        assert_eq!(reading.numbers::<2>("§1", "x = (a << {n}) + {n}").unwrap(), [2, 1]);
+        assert!(reading.end().is_err() && reading.boxed("§1", &["Name", "Bits"]).is_err());
+        let open = reading.open_parts();
+        assert!(open.len() == 1 && open[0].0 == "1" && open[0].1.contains("HLIT"), "{open:?}");
+        // Paragraph by paragraph: a sentence, the table, the formula that is read, and the list of references is apart.
+        let accounts = reading.accounts("rfc1", &[], |_| false);
+        let shown: Vec<_> = accounts.iter().map(|one| (one.number, one.form, one.open.len())).collect();
+        assert_eq!(shown, [(1, Form::Prose, 2), (2, Form::Notation, 1), (3, Form::Notation, 0)]);
+        reading.skip("§1", "an introduction", &["The header has", "The table has"]).unwrap();
+        let accounts = reading.accounts("rfc1", &[], |_| false);
+        assert_eq!((accounts[0].open.len(), accounts[0].left_out.as_deref()), (0, Some("an introduction")));
+        assert!(accounts[1].left_out.is_none() && accounts[2].left_out.is_none());
     }
 
     const FIELDS: &str = "\n1.  Fields\n\n   A header has these parts:\n\n      +---+---+\n      |  LEN  | (more-->)\n      +---+---+\n\n      \

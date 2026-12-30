@@ -13,7 +13,6 @@ mod drawn;
 mod gzip;
 mod layout;
 mod lean;
-mod pages;
 mod ranges;
 mod reasons;
 mod zlib;
@@ -25,6 +24,7 @@ use std::process::ExitCode;
 
 use anyhow::{Context as _, Result, bail, ensure};
 use rfc_text::changes::unnoticed;
+use rfc_text::documents::{self, Documents};
 use rfc_text::errata::Published;
 use rfc_text::reading::Reading;
 use rfc_text::{corrections, errata};
@@ -46,7 +46,10 @@ const TEXTS: &[(&str, Reader)] = &[
 ];
 
 /// Where the corrections of the texts are, `<text>/<version>/corrections.txt`, from the root of the repository.
-pub const DATA: &str = "subprojects/compression/spec-data";
+const DATA: &str = "subprojects/compression/spec-data";
+
+/// The pages and entries about them.
+const DOCUMENTS: Documents = Documents { data: DATA, section: "Compression formats", named: documents::rfc };
 
 /// Where the files go, from the root of the repository.
 const DIRECTORY: &str = "subprojects/compression/lean/Compression/Gen";
@@ -156,7 +159,7 @@ fn run(arguments: &[String]) -> Result<bool> {
                 is_all_there = false;
             }
         }
-        for page in pages::quoted(Path::new("."))? {
+        for page in DOCUMENTS.quoted(Path::new("."))? {
             for (name, rfc) in open.iter().filter(|(name, _)| **name == page.text) {
                 let place = Citation { text: (*name).to_string(), section: None };
                 for quotation in
@@ -175,4 +178,33 @@ fn run(arguments: &[String]) -> Result<bool> {
     }
     println!("{DIRECTORY}: {} Lean files, {} changed", files.len(), stale.len());
     Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 062 FR1, spec 002 FR1, spec 010 FR7: every correction has its page, its line in the list of the pages and its entry in
+    /// `DIFFERENCES.md`, and no entry there is about another page.
+    #[test]
+    fn corrections_of_compression_have_a_page_and_an_entry() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
+        assert!(DOCUMENTS.corrections(&root).unwrap().len() > 10);
+        assert_eq!(DOCUMENTS.missing(&root).unwrap(), Vec::<String>::new());
+    }
+
+    /// spec 062 FR1, spec 003 FR14, spec 004 FR26: the pages, the entries and the lists of departures and of open points quote these texts.
+    #[test]
+    fn documents_quote_their_texts() {
+        let found = DOCUMENTS.quoted(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..")).unwrap();
+        for (start, text) in [
+            ("docs/spec-issues", "rfc8878"),
+            ("DIFFERENCES.md", "rfc1951"),
+            ("docs/disagreements.md", "rfc7932"),
+            ("docs/open-points.md", "rfc1952"),
+        ] {
+            let is_one = |one: &&documents::Quoted| one.at.starts_with(start) && one.text == text;
+            assert!(found.iter().filter(is_one).any(|one| !one.quotations.is_empty()), "{start} {text}");
+        }
+    }
 }

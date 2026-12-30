@@ -1224,7 +1224,7 @@ mod tests {
             format!("|{}|", cells.collect::<Vec<_>>().join("|"))
         };
         let lines = rows.iter().flat_map(|one| [rule.clone(), row(one)]).chain([rule.clone()]);
-        Boxed::read(&Paragraph { lines: lines.collect() }).unwrap()
+        Boxed::read(&Paragraph::of(lines.collect())).unwrap()
     }
 
     /// spec 062 FR11: codes whose lengths leave a gap, or whose first row is another one, are refused.
