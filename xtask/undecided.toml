@@ -1,3 +1,19 @@
-# Units that nobody can write before somebody has decided something (spec 006 FR16): by their text, each by its name there, with `*` for any part of it, and where the
-# question stands. They count as open, a text that has one is not through, and they hold no lane. Only the coordinator, who asks vjeux, and tooling change this file: a
-# line goes when the answer has come.
+# Units that nobody can write before somebody has decided something, and those that a decision puts off (spec 006 FR16): by their text, each by its name there, with `*` for
+# any part of it, and where the question stands or which decision it is. They count as open, a text that has one is not through, and they hold no lane. Only the
+# coordinator, who asks vjeux, and tooling change this file: a line goes when the answer has come, or when its time has.
+
+[wasm]
+# What the standard states about all programs, and the sentence of the embedding that follows from it.
+"appendix/properties: Theorem (Preservation)" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+"appendix/properties: Theorem (Progress)" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+"appendix/properties: Corollary (Soundness)" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+"appendix/properties: Theorem (Principal Types)" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+"appendix/properties: Theorem (Closed Principal Forward Types)" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+"appendix/properties: Theorem (Composition)" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+"appendix/properties: Theorem (Decomposition)" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+"appendix/embedding: Embedding, Pre- and Post-Conditions, paragraph 4" = "spec 001 DEC-12: it follows from the theorems on programs, which come at the very end"
+# These are about value types alone and nothing puts them off to the end: they come after the comparisons with Node, before the next text of WebAssembly.
+"appendix/properties: Theorem (Greatest Lower Bounds for Value Types)" = "the coordinator, Dec 30 2026: after the comparisons, before WebAssembly's next text"
+"appendix/properties: Theorem (Conditional Least Upper Bounds for Value Types)" = "the coordinator, Dec 30 2026: after the comparisons, before WebAssembly's next text"
+"appendix/properties: Corollary (Type Lattice)" = "the coordinator, Dec 30 2026: after the comparisons, before WebAssembly's next text"
+"appendix/properties: Theorem (Disjoint Subtype Hierarchies)" = "the coordinator, Dec 30 2026: after the comparisons, before WebAssembly's next text"
