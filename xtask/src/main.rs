@@ -31,6 +31,7 @@ mod pin;
 mod processes;
 mod programs;
 mod public_check;
+mod queue;
 mod reach;
 mod readmes;
 mod replay;
@@ -173,6 +174,30 @@ pub const COMMANDS: &[Command] = &[
             },
         ],
         run: public_check::public_check,
+    },
+    Command {
+        name: "queue",
+        summary: "The hand-offs that somebody has read and that main does not have, and how long each has waited.",
+        serves: &[Req(7, 1)],
+        args: &[
+            Arg::Value {
+                name: "refs",
+                value: "prefix",
+                help: "where the branches of all lanes are; `refs/remotes/hub/` without it",
+            },
+            Arg::Flag {
+                name: "take",
+                help: "put them onto the newest main in this checkout, as one batch, and say what does not fit",
+            },
+            Arg::Positional {
+                name: "branch",
+                help: "with `--take`: only these",
+                min: 0,
+                max: usize::MAX,
+                one_of: &[],
+            },
+        ],
+        run: queue::queue,
     },
     Command {
         name: "fetch",

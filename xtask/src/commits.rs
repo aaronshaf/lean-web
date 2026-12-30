@@ -144,6 +144,13 @@ pub fn check_read(commits: &[Commit]) -> Vec<Finding> {
     findings
 }
 
+/// Who has read a commit, by its message; nobody when its line says so, or nothing yet.
+pub fn read_by(message: &str) -> Vec<String> {
+    let is_nobody = |text: &String| text.split_whitespace().next().is_some_and(|word| word == "nobody");
+    let lines = labelled(message, "Read-by:").into_iter();
+    lines.filter(|text| !is_placeholder(text) && !is_nobody(text)).collect()
+}
+
 /// What a message says in its lines with this label. Such a line goes on in the indented ones below it.
 pub fn labelled(message: &str, label: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
@@ -255,12 +262,16 @@ fn has_line(message: &str, label: &str) -> bool {
 fn is_placeholder(text: &str) -> bool {
     let is_mark = |word: &str| {
         let name = word.strip_prefix('@').and_then(|rest| rest.split_once('@')).map(|(name, _)| name);
-        name.is_some_and(|name| !name.is_empty() && name.chars().all(|c| c.is_ascii_uppercase() || c == '_'))
+        name.is_some_and(|name| {
+            !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        })
     };
     let whole = text.trim().trim_end_matches(['.', ':', '!', '?', '…', '-']).trim();
     let is_open = |word: &&str| whole.eq_ignore_ascii_case(word);
     whole.is_empty()
-        || ["todo", "tbd", "fixme", "xxx"].iter().any(is_open)
+        || ["todo", "tbd", "fixme", "xxx", "x", "nobody", "nobody yet", "none yet", "not yet"]
+            .iter()
+            .any(is_open)
         || whole.starts_with('<') && whole.ends_with('>')
         || text.split_whitespace().any(is_mark)
 }
