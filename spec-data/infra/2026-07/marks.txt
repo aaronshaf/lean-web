@@ -1,0 +1,246 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+goals/prose-1 reader
+  Deduplicate boilerplate in standards.
+goals/prose-2 reader
+  Align standards on conventions, terminology, and data structures.
+goals/prose-3 reader
+  Be a place for concepts used by multiple standards without a good home.
+goals/prose-4 reader
+  Help write clear and readable algorithmic prose by clarifying otherwise
+goals/prose-5 out it says what others may consider
+  Suggestions for more goals welcome.
+usage/prose-1 out it says how standards are to be written
+  To make use of this standard in a document titled _X_, use:
+usage/prose-2 out it says how standards are to be written
+  _X_ depends on Infra.
+usage/prose-3 out it says how standards are to be written
+  Additionally, cross-referencing all terminology is strongly encouraged to
+conformance/prose-1 reader
+  All assertions, diagrams, examples, and notes are non-normative, as are
+conformance/requirement-1 reader
+  The keywords *"MUST"*, *"MUST NOT"*, *"REQUIRED"*, *"SHALL"*, *"SHALL
+conformance/prose-2 reader
+  These keywords have equivalent meaning when written in lowercase and
+conformance/requirement-2 out it says how standards are to be written
+  All of the above is applicable to both this standard and any document
+conformance/prose-3 out it says how standards are to be written
+  For non-normative content *"strongly encouraged"*, *"strongly
+willful-violation out it says how standards are to be written
+  In general, specifications interact with and rely on a wide variety of
+terminology/prose-1 Ecma.Machine.testAny
+  The word *"or"*, in cases where both inclusive *"or"* and exclusive
+user-agent reader
+  A user agent is any software entity that acts on behalf of a user, for
+implementation reader
+  A user agent is any software entity that acts on behalf of a user, for
+implementation-defined Ecma.Notation.Body.hostDefined, Web.host
+  If something is said to be implementation-defined, the particulars of
+privacy/prose-1 reader
+  Some features that are defined in documents using the Infra Standard
+privacy/prose-2 reader
+  In general, due to the internet's architecture, a user can be
+privacy/prose-3 reader
+  However, the IP address used for a user's requests is not the only
+privacy/prose-4 reader
+  There are other mechanisms that are more subtle. Certain characteristics
+privacy/requirement-1 reader
+  Grouping requests in this manner, especially across multiple sites, can
+privacy/prose-5 out it says what others may consider
+  Since the malevolent purposes can be remarkably evil, user agent
+privacy/prose-6 reader
+  Unfortunately, as the first paragraph in this section implies, sometimes
+tracking-vector out it says how standards are to be written
+  Features that are defined in documents using the Infra Standard that can
+privacy/prose-7 reader
+  Other features in the platform can be used for the same purpose,
+privacy/prose-8 reader
+  The exact list of which features a user agents supports.
+privacy/prose-9 reader
+  The maximum allowed stack depth for recursion in script.
+privacy/prose-10 reader
+  Features that describe the user's environment.
+privacy/prose-11 reader
+  The user's time zone.
+privacy/prose-12 reader
+  HTTP request headers.
+algorithm-conformance/requirement-1 Ecma.Notation.Step, Ecma.Notation.Body.steps
+  Algorithms, and requirements phrased in the imperative as part of
+algorithm-conformance/requirement-2 reader
+  Conformance requirements phrased as algorithms or specific steps may be
+algorithm-limits/requirement-1 out it says how standards are to be written
+  A document using the Infra Standard generally should not enforce specific
+algorithm-limits/requirement-2 Ecma.Stop.limit
+  Nevertheless, user agents may impose implementation-defined limits on
+algorithm-limits/prose-1 out it says how standards are to be written
+  As code can end up depending on a particular limit, it can be useful to
+algorithm-limits/prose-2 out it says how standards are to be written
+  It can also be useful to constrain an implementation-defined limit with a
+algorithm-declaration/prose-1 out it says how standards are to be written
+  Algorithm names are usually verb phrases, but sometimes are given names
+algorithm-declaration/prose-2 out it says how standards are to be written
+  Declare algorithms by stating their name, parameters, and return type, in
+algorithm-declaration/prose-3 out it says how standards are to be written
+  To [algorithm name], given a [type1] _[parameter1]_, a [type2]
+algorithm-declaration/prose-4 out it says how standards are to be written
+  (For non-verb phrase algorithm names, use *"To perform the [algorithm
+algorithm-declaration/prose-5 out it says how standards are to be written
+  Algorithms which do not return a value use a shorter form. This same
+algorithm-declaration/prose-6 out it says how standards are to be written
+  To [algorithm name], given a [type1] _[parameter1]_, a [type2]
+algorithm-declaration/prose-7 out it says how standards are to be written
+  Very short algorithms can be declared and specified using a single
+algorithm-declaration/requirement-1 out it says how standards are to be written
+  Types should be included in algorithm declarations, but may be omitted if
+algorithm-params/prose-1 out it says how standards are to be written
+  Algorithm parameters are usually listed sequentially, in the fashion
+algorithm-params/requirement-1 Ecma.Notation.ParamMode.optional, Ecma.Machine.bindArgs, Ecma.Machine.isPresent
+  Algorithm parameters can be optional, in which case the algorithm
+algorithm-params/requirement-2 Ecma.Notation.ParamMode.optional
+  … an optional [type] _[parameter]_ …
+algorithm-params/requirement-3 Ecma.Notation.ParamMode.optional, Ecma.Machine.isPresent; steps list-slice
+  … an optional [type] _[parameter]_ (default [default value]) …
+algorithm-params/requirement-4 out it says how standards are to be written
+  Optional boolean parameters must have a default value specified, and that
+algorithm-params/requirement-5 Ecma.Machine.bindArgs
+  To call algorithms with such optional positional parameters, the optional
+algorithm-params/requirement-6 out it says how standards are to be written
+  Optional named parameters, instead of positional ones, can be used to
+algorithm-params/requirement-7 out it says how standards are to be written
+  Non-optional named parameters may also be used, using the same convention
+algorithm-params/prose-2 out it says how standards are to be written
+  Another complementary technique for improving clarity is to package up
+variables/prose-1 Ecma.Notation.Step.let_, Ecma.Notation.Step.set
+  A variable is declared with *"let"* and changed with *"set"*.
+variables/requirement-1 out it says how standards are to be written
+  Variables must not be used before they are declared. Variables are block
+variables/prose-2 Ecma.Notation.Step.lets
+  A multiple assignment syntax can be used to assign multiple variables to
+algorithm-control-flow/prose-1 Ecma.Notation.Step.return_, Ecma.Notation.Step.throw_, Ecma.Notation.Expr.returnIfAbrupt
+  The control flow of algorithms is such that a requirement to *"return"*
+algorithm-conditional-abort/prose-1 head
+  Sometimes it is useful to stop performing a series of steps once a
+abort-when words Run these steps, but abort when $c:
+  To do this, state that a given series of steps will abort when a specific
+if-aborted words If aborted, then:
+  In such algorithms, the subsequent step can be annotated to run if
+algorithm-conditional-statements/requirement-1 out it says how standards are to be written
+  Algorithms with conditional statements should use the keywords *"if"*,
+algorithm-conditional-statements/prose-1 out it says how standards are to be written
+  Once the keyword *"otherwise"* is used, the keyword *"then"* is omitted.
+algorithm-iteration/prose-1 head
+  There's a variety of ways to repeat a set of steps until a condition is
+algorithm-iteration/prose-2 head
+  For each
+algorithm-iteration/prose-3 steps list-iterate, map-iterate
+  As defined for lists (and derivatives) and maps.
+iteration-while Ecma.Notation.Step.while_
+  While
+algorithm-iteration/prose-4 Ecma.Notation.Step.while_
+  An instruction to repeat a set of steps as long as a condition is met.
+iteration-continue Ecma.Notation.Step.continue_, Ecma.Lower.inLoop
+  An iteration's flow can be controlled via requirements to continue or
+iteration-break Ecma.Notation.Step.break_, Ecma.Lower.inLoop
+  An iteration's flow can be controlled via requirements to continue or
+assert Ecma.Machine.assertThat, Ecma.Machine.assertionFailed
+  To improve readability, it can sometimes help to add assertions to
+nulls/prose-1 Ecma.Val.null
+  The value null is used to indicate the lack of a value. It can be used
+boolean Web.Terms.boolean
+  A boolean is either true or false.
+numbers/prose-1 choice numbers
+  Numbers are complicated; please see issue #87. In due course we hope to
+bytes/requirement-1 out it says how standards are to be written
+  0x28 may be followed by *"(left parenthesis)"* and 0x29 by *"(right
+byte-sequence Web.Terms.byteSequence
+  A byte sequence is a sequence of bytes, represented as a space-separated
+code-point Web.Terms.codePoint
+  A code point is a Unicode code point and is represented as *"U+"*
+code-points/requirement-1 out it says how standards are to be written
+  A code point may be followed by its name, by its rendered form between
+code-points/prose-1 reader
+  A code point's name is defined in Unicode and represented in ASCII
+code-points/prose-2 out it says how standards are to be written
+  Code points are sometimes referred to as characters and in certain
+string Web.Terms.string
+  A string is a sequence of 16-bit unsigned integers, also known as code
+code-unit Web.Terms.string
+  A string is a sequence of 16-bit unsigned integers, also known as code
+strings/prose-1 steps string-code-point-length, javascript-string-convert
+  A string can also be interpreted as containing code points, per the
+strings/prose-2 out it says how standards are to be written
+  To signify strings with additional restrictions on the code points they
+string-is Web.Terms.isIdentical
+  A string _a_ is or is identical to a string _b_ if it consists of the
+strings/prose-3 Web.Terms.isIdentical
+  Except where otherwise stated, all string comparisons use is.
+time/prose-1 out it says how standards are to be written
+  Represent time using the moment and duration specification types. Follow
+singleton/prose-1 Ecma.Terms.withoutIdentity
+  The following types can be used as inputs or outputs of algorithmic prose
+singleton/prose-2 Ecma.Terms.withoutIdentity
+  Indicates that some operation is permitted, often used in opposition to
+singleton/prose-3 Ecma.Terms.withoutIdentity
+  Indicates that some operation is not permitted, often used in opposition
+singleton/prose-4 Ecma.Terms.withoutIdentity
+  Indicates that some operation did not proceed as expected, often used in
+singleton/prose-5 Ecma.Terms.withoutIdentity
+  Indicates that some operation proceeded as expected, often used in
+data-structures/prose-1 reader
+  Conventionally, specifications have operated on a variety of vague
+data-structures/prose-2 reader
+  This standard provides a small set of common data structures, along with
+list Web.Terms.list
+  A list is a specification type consisting of a finite ordered sequence of
+list-item Web.Terms.list
+  A list is a specification type consisting of a finite ordered sequence of
+lists/prose-1 Web.Terms.list, Ecma.Terms.elementOfAList; steps list-contain
+  For notational convenience, a literal syntax can be used to express
+lists/requirement-1 Ecma.Notation.Step.lets
+  For notational convenience, a multiple assignment syntax may be used to
+lists/requirement-2 out it says how standards are to be written
+  When a list's contents are not fully controlled, as is the case for lists
+list-append Web.Terms.append
+  To append to a list that is not an ordered set is to add the given item
+list-extend Web.Terms.extend
+  To extend a list that is not an ordered set _A_ with a list _B_, for each
+list-prepend Web.Terms.prepend
+  To prepend to a list that is not an ordered set is to add the given item
+list-insert Web.Terms.insert
+  To insert an item into a list before an index is to add the given item to
+list-iterate Web.Terms.iterate; choice lists
+  To iterate over a list, performing a set of steps on each item in order,
+lists/prose-2 Web.Terms.list
+  The list type originates from the JavaScript specification (where it is
+stack Web.Terms.list
+  Some lists are designated as stacks. A stack is a list, but
+stacks/requirement-1 out it says how standards are to be written
+  Although stacks are lists, for each must not be used with them; instead,
+queue Web.Terms.list
+  Some lists are designated as queues. A queue is a list, but
+queues/requirement-1 out it says how standards are to be written
+  Although queues are lists, for each must not be used with them; instead,
+ordered-set Web.Terms.list; steps set-append, set-prepend, set-replace
+  Some lists are designated as ordered sets. An ordered set is a list with
+maps/prose-1 steps ordered-map
+  A literal syntax can be used to express ordered maps, by starting an
+map-with-default steps map-get; words $m:single[$k] with default $d
+  We can also denote getting the value of an entry using an indexing
+map-size steps list-size
+  An ordered map's size is the size of the result of running get the keys
+map-is-empty steps list-is-empty
+  An ordered map is empty if its size is zero.
+map-iterate words For each _$k_ → _$v_ of $m:; choice maps
+  To iterate over an ordered map, performing a set of steps on each entry
+struct Web.Terms.struct
+  A struct is a specification type consisting of a finite set of items,
+struct-item Web.Terms.struct
+  A struct is a specification type consisting of a finite set of items,
+struct-name Web.Terms.struct
+  A struct is a specification type consisting of a finite set of items,
+tuple Web.Terms.tuple
+  A tuple is a struct whose items are ordered. For notational convenience,
+json/prose-1 reader
+  The above operations operate on JavaScript values directly; in
+json/prose-2 out it says how standards are to be written
+  Because it is rarely appropriate to manipulate JavaScript values directly

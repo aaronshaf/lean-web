@@ -1,0 +1,26 @@
+clause list-slice: To slice a list _list_, with an optional integer _from_ (default 0) and an optional integer _to_ (default _list_'s size), perform the following steps. They return a list of the same designation as _list_.
+
+  operation SliceAList(list, optional from = 0, optional to = #listLength(list))
+    assert from >= 0
+    assert to <= #listLength(list)
+    assert to >= from
+    let slice = « »
+    for each i in TheExclusiveRange(from, to)
+      #append(list[i], slice)
+    return slice
+
+clause list-has-duplicates: To check if a list _list_ has duplicates:
+
+  operation HasDuplicates(list)
+    let seenItems = « »
+    for each item in list
+      if seenItems contains item then return true
+      #append(item, seenItems)
+    return false
+
+clause set-create: To create a set, given a list _input_:
+
+  operation CreateASet(input)
+    let result = « »
+    for each item in input do perform AddToSet(item, result)
+    return result

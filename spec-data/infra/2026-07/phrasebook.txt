@@ -1,0 +1,1257 @@
+# The words every web standard uses: the Infra Standard's operations on lists, maps, booleans and
+# strings, and the customs of the WHATWG standards. A standard's own phrasebook comes before this one.
+#
+# docs/notation.md says how a phrasebook is written. Two kinds of lines are short for phrases:
+# `[slots]` lists what a standard says an object has ("_event_'s dispatch flag"), `[attributes]` the
+# IDL attributes it reads and initializes ("_event_'s `bubbles` attribute"). `name = field` is for one
+# whose field has another name.
+
+[claims]
+
+# What the names of types are that the notation does not know. A byte sequence is a source text whose code points are its bytes
+# (`Web.Ops`), and a List is none.
+
+[typenames]
+byte sequence = source text except List
+
+[kind]
+anything
+  anything
+Object
+  an object {object}
+Boolean
+  a boolean
+  a Boolean {capital}
+String
+  a string
+  a String {capital}
+Number
+  a Number
+Symbol
+  a Symbol
+BigInt
+  a BigInt
+ordered map
+  a map
+  an ordered map {ordered}
+  a dictionary {dictionary}
+Record
+  a tuple {tuple}
+  a struct {struct}
+List
+  a list
+  an ordered set {set}
+  a set {set-short}
+anything
+  a JavaScript value
+Object
+  an Object {capital-object}
+[atom]
+@var(givenValue)
+  the given value
+@var(thisObject)
+  this
+@var($x)
+  _$x_
+@math($n)
+  $n:number
+@string($s)
+  *"$s"*
+@enum($e)
+  ~$e~
+@intrinsic($i)
+  %$i%
+@fieldname($f)
+  [[$f]]
+undefined
+  undefined
+  `undefined` {code}
+null
+  null
+  `null` {code}
+true
+  true
+  `true` {code}
+false
+  false
+  `false` {code}
+""
+  the empty string
+« »
+  « »
+  a new list {new}
+  the empty list {the}
+  an empty list {an}
+@list($xs)
+  « $xs{,} »
+@record(Record, $fs)
+  { $fs{,} }
+@record($s, $fs)
+  $s:schema { $fs{,} }
+  the $s:schema { $fs{,} } {the}
+$x.[[$f]]
+  $x:atom.[[$f]]
+@index($x, @var($i))
+  $x:atom[_$i_]
+@index($x, @math($n))
+  $x:atom[$n:number]
+$x.[[$m]]($xs...)
+  $x:atom.[[$m]]($xs{,})
+$f($xs...)
+  $f($xs{,})
+$x.($xs...)
+  $x:atom($xs{,})
+~failure~
+  failure
+thisObject
+  this element {element}
+"\uFEFF"
+  U+FEFF BOM
+ByteSequenceOf(« »)
+  the empty byte sequence
+  an empty byte sequence {some}
+« »
+  an empty set {empty-set}
+  an empty ordered set {empty-ordered-set}
+  a new empty list {new-empty}
+  a new empty List {new-empty-capital}
+  a new set {new-set}
+  a set {a-set}
+""
+  an empty string {an}
+@var(givenValue)
+  the new value {new}
+~infinity~
+  Infinity
+- 0
+  −0 {minus-zero}
+- 1
+  −1 {minus-one}
+« $xs... »
+  a list containing $xs{,and} {containing}
+  a set containing $xs{,and} {set-containing}
+  a new list containing $xs{,and} {new-list-containing}
+@var(element)
+  the element
+  the target element {target}
+  the media element {media}
+« »
+  an initially empty list {initially}
+  an initially empty set {initially-set}
+  an empty array {array}
+  a list, initially empty {list-initially}
+« » of "$k"
+  an empty list of $k:kind
+  a new list of $k:kind {new-of}
+  a new empty list of $k:kind {new-empty-of}
+  an initially empty list of $k:kind {initially-of}
+  an empty set of $k:kind {set-of}
+  a list of $k:kind, initially empty {of-initially}
+MapOf()
+  «[ ]» {map-literal}
+  an empty map {empty-map}
+  an empty ordered map {empty-ordered-map}
+  a new map {new-map}
+  a new empty map {new-empty-map}
+  a new ordered map {new-ordered-map}
+  a new empty ordered map {new-empty-ordered-map}
+  an initially empty map {initially-empty-map}
+  an initially empty ordered map {initially-empty-ordered-map}
+[field]
+[[$f]]: $v
+  [[$f]]: $v
+
+[prefix]
+- $x
+  −$x:single {minus}
+  -$x:single {hyphen}
+? $e
+  ? $e:single
+! $e
+  ! $e:single
+
+[sum]
+$x + 1
+  $x:sum plus one
+  $x:sum plus 1 {plus-1}
+$x - 1
+  $x:sum minus one
+  $x:sum minus 1 {minus-1}
+$x + $y
+  $x:sum plus $y:single {plus}
+$x - $y
+  $x:sum minus $y:single {minus}
+$a + $b
+  $a:sum + $b:single
+$a - $b
+  $a:sum − $b:single
+$a - $b
+  $a:sum - $b:single {hyphen}
+
+[single]
+MapValues($m)
+  the result of getting the values of $m
+MapKeys($m)
+  the result of getting the keys of $m
+$x.[[Realm]].[[GlobalObject]]
+  $x:single's relevant global object
+$x.[[Realm]].[[HostDefined]]
+  $x:single's relevant settings object
+$x.[[Realm]]
+  $x:single's relevant realm
+  $x:single's relevant Realm {capital}
+$x.[[$f]]
+  $x:single.[[$f]]
+#listLength($xs)
+  $xs:single's size
+#copy($xs)
+  a clone of $xs
+  a copy of $xs {copy}
+#first($xs)
+  $xs:single's first item
+#last($xs)
+  the last item of $xs:single
+$x.[[$f]]
+  $x:single's `$f` {code}
+#listConcat($a, $b)
+  the concatenation of $a and $b
+#stringConcat($xs...)
+  the ⟦concatenation⟧(infra#string-concatenate) of $xs{,and}
+ConcatenationOf(« $xs... »)
+  the ⟦concatenation⟧(infra#string-concatenate) of « $xs{,} » {list}
+AsciiLowercase($s)
+  $s, converted to ASCII lowercase {converted}
+  $s in ASCII lowercase
+  ASCII lowercase of $s {of}
+  the ASCII lowercase of $s {the-of}
+AsciiUppercase($s)
+  $s, converted to ASCII uppercase {converted}
+  $s in ASCII uppercase
+@index($m, $k)
+  $m:single[$k] {map}
+NewDOMException("$n")
+  a new *"$n"* `DOMException`
+  a(n) *"$n"* `DOMException` {article}
+#newError(~$e~)
+  a new `$e`
+« $a, $b »
+  ($a, $b) {tuple}
+« $a, $b, $c »
+  ($a, $b, $c) {tuple}
+« $a, $b, $c, $d »
+  ($a, $b, $c, $d) {tuple}
+$a / $b
+  $a:single / $b:atom
+  $a:single divided by $b:atom {divided}
+$a * $b
+  $a:single × $b:atom
+  $a:single multiplied by $b:atom {multiplied}
+#modulo($a, $b)
+  $a:single % $b:atom
+  $a:single modulo $b:atom {modulo}
+#min($xs...)
+  the minimum of $xs{,and}
+  the smaller of $xs{,and} {smaller}
+  the lesser of $xs{,and} {lesser}
+#max($xs...)
+  the maximum of $xs{,and}
+  the larger of $xs{,and} {larger}
+  the greater of $xs{,and} {greater}
+#listLength($xs)
+  the size of $xs:single {size-of}
+  the number of items in $xs:single {items-in}
+  the length of $xs:single {length-of}
+#indexOf($xs, $x)
+  the index of $x in $xs:single
+  the index of $x within $xs:single {within}
+#first($xs)
+  the first item of $xs:single {first-of}
+  the first item in $xs:single {first-in}
+  $xs:single's first element {first-element}
+#last($xs)
+  $xs:single's last item {last-item}
+  the last item in $xs:single {last-in}
+#toString($x)
+  the string representation of $x {string-representation}
+$x + $y
+  the sum of $x and $y:atom {sum}
+MapGet($m, $k)
+  the value of the entry in $m whose key is $k {entry}
+  $m's value for $k {value-for}
+NewObject(TheInterface("$i"))
+  a new `$i`
+  a new `$i` object {object}
+NewObject(TheInterface("$i"), $r)
+  a new `$i` created in $r:single {created}
+  a new `$i` object created in $r:single {object-created}
+  a new `$i` in $r:single {in}
+  a new `$i` object in $r:single {object-in}
+  a new `$i` object with $r:single {object-with}
+SuccessWithData($x)
+  success with data $x
+MapOf(« $k, $v »)
+  «[ $k → $v ]» {map-1}
+MapOf(« $a, $b », « $c, $d »)
+  «[ $a → $b, $c → $d ]» {map-2}
+MapOf(« $a, $b », « $c, $d », « $e, $f »)
+  «[ $a → $b, $c → $d, $e → $f ]» {map-3}
+#newError(~$e~)
+  a new `$e` exception {exception}
+  a(n) `$e` exception {a-exception}
+#newError(~$e~)
+  a(n) `$e` {article-error}
+APromiseResolvedWith($x)
+  a promise resolved with $x
+APromiseRejectedWith($x)
+  a promise rejected with $x
+ANewPromise()
+  a new promise
+$o.[[$f]]
+  the value of the [[$f]] internal slot of $o:single {slot-value}
+$x.($xs...)
+  the result of performing $x:single, passing $xs{,and}
+  the result of performing $x:single, passing in $xs{,and} {in}
+  the result of running $x:atom given $xs{,and} {running}
+  the result of running $x:atom with $xs{,and} {running-with}
+$x.()
+  the result of running $x:atom {running-plain}
+  the result of performing $x:single {performing-plain}
+[test]
+$x is not null
+  $x is non-null
+  $x is not null {not-null}
+$x is $y
+  $x is $y
+$x is not $y
+  $x is not $y
+$x is one of ($ys...)
+  $x is one of $ys{,or}
+  $x is either $ys{,or} {either}
+$x is present
+  $x is given
+  $x was given {was}
+$x is not present
+  $x is not given
+  $x was not given {was}
+$xs contains $x
+  $xs contains $x
+$xs does not contain $x
+  $xs does not contain $x
+#isEmpty($xs)
+  $xs is empty
+  $xs is the empty list {the}
+not #isEmpty($xs)
+  $xs is not empty
+$a < $b
+  $a is less than $b
+$a <= $b
+  $a is less than or equal to $b
+$a > $b
+  $a is greater than $b
+$a >= $b
+  $a is greater than or equal to $b
+$x is true
+  $x:flag is set {set}
+$x is false
+  $x:flag is unset {unset}
+  $x:flag is not set {set-not}
+$x is a $t
+  $x is $t
+$x is not a $t
+  $x is not $t
+Exists($m, $k) is true
+  $m:single[$k] exists {map-exists}
+Exists($m, $k) is false
+  $m:single[$k] does not exist {map-exists-not}
+#listLength($xs) is 1
+  $xs has one item {one-item}
+$a is $b
+  $a equals $b {equals}
+  $a is equal to $b {equal-to}
+  $a is the same as $b {same-as}
+  $a and $b are the same {are-the-same}
+$a is not $b
+  $a does not equal $b {equals-not}
+  $a is not equal to $b {equal-to-not}
+$x < 0
+  $x is negative {negative}
+$x >= 0
+  $x is nonnegative {nonnegative}
+MapHas($m, $k) is true
+  $m contains an entry whose key is $k {entry}
+$x is an Object with slot [[$i]]
+  $x is a(n) `$i`
+  $x is a(n) `$i` object {object}
+  $x is a(n) `$i` element {element}
+  $x is a(n) `$i` node {node}
+$x is not an Object with slot [[$i]]
+  $x is not a(n) `$i`
+  $x is not a(n) `$i` object {object}
+  $x is not a(n) `$i` element {element}
+  $x is not a(n) `$i` node {node}
+$x is not an Object with slot [[$i]]
+  $x does not implement `$i` {implements-not}
+$x is an Object with slot [[$i]]
+  $x implements `$i` {implements}
+$x is not one of ($ys...)
+  $x is not $ys{,or} {not-or}
+  $x is not one of $ys{,or}
+  $x is neither $ys{nor} {neither}
+$a >= $b
+  $a is equal to or greater than $b {equal-first}
+$a <= $b
+  $a is equal to or less than $b {equal-first}
+$a < $b
+  $a < $b {sign}
+$a > $b
+  $a > $b {sign}
+$a <= $b
+  $a ≤ $b {sign}
+$a >= $b
+  $a ≥ $b {sign}
+$x is not present
+  $x is not provided {provided-not}
+$x is present
+  $x was provided {provided}
+$xs contains $x
+  $xs includes $x {includes}
+  $x is in $xs {in}
+$xs does not contain $x
+  $xs does not include $x {includes-not}
+  $xs doesn't contain $x {doesn't}
+  $x is not in $xs {in-not}
+#isEmpty($xs)
+  $xs has no items {no-items}
+$x is not present
+  $x is not specified {specified-not}
+$x is ""
+  $x is the empty string {empty-string}
+[both]
+MapHas($m, $k) is false and default is present
+  $m does not contain $k and _default_ is given
+$c and $d
+  $c:test, and $d:test {comma-and}
+@and($cs)
+  $cs:test{,and}
+$x is not one of ($a, $b)
+  $x is neither $a nor $b
+@and($cs)
+  all of the following are true: • $cs{•and} {all-points}
+$x >= $a and $x <= $b
+  $x is in the range $a to $b, inclusive {range}
+  $x is within the range $a to $b, inclusive {range-within}
+not ($x >= $a and $x <= $b)
+  $x is not in the range $a to $b, inclusive {range-not}
+$c and $d
+  either $c:test, and $d:test {either}
+[either]
+$c or $d
+  $c:both, or $d:both {comma-or}
+@or($cs)
+  $cs:both{,or}
+@or($cs)
+  any of the following are true: • $cs{•or} {any-points}
+  any of the following is true: • $cs{•or} {any-points-is}
+$c or $d
+  either $c:both, or $d:both {either-comma}
+  either $c:both or $d:both {either}
+@or($cs)
+  one of the following is true: • $cs{•or} {one-points}
+  one of the following are true: • $cs{•or} {one-points-are}
+  any of the following conditions are true: • $cs{•or} {any-conditions}
+[step]
+$s; $t
+  $s and $t
+set $a = true; set $b = true
+  set $a:flag and $b:flag {flags}
+let $x = $e
+  let _$x_ be $e
+set $t = $e
+  set $t to $e
+  initialize $t to $e {initialize}
+set $t = true
+  set $t:flag {flag}
+set $t = false
+  unset $t:flag {flag}
+return ~unused~
+  return
+note "nothing"
+  do nothing
+return $e
+  return $e
+perform $e
+  perform $e
+assert $c
+  Assert: $c
+continue
+  continue
+break
+  break
+#removeLast($xs)
+  remove the last item from $xs
+#append($x, $xs)
+  ⟦append⟧(infra#list-append) $x to $xs
+  ⟦append⟧(infra#list-append) $x, to $xs {comma}
+  ⟦append⟧(infra#list-append) to $xs $x {to-first}
+#prepend($x, $xs)
+  ⟦prepend⟧(infra#list-prepend) $x to $xs
+perform AddToSet($x, $xs)
+  ⟦append⟧(infra#set-append) $x to $xs
+  ⟦append⟧(infra#set-append) $x, to $xs {comma}
+  ⟦append⟧(infra#set-append) to $xs $x {to-first}
+set $t = Appended($t, $x)
+  append $x to $t
+  append $x, to $t {comma}
+  append to $t $x {to-first}
+set $t = Prepended($t, $x)
+  prepend $x to $t
+  prepend $x, to $t {comma}
+
+# What an operation gives, and what is done with it.
+
+set $t = Appended($t, $e)
+  $e:call and append the result to $t
+  $e:call, and append the result to $t {comma}
+let $x = $e
+  $e:call and let _$x_ be the result
+  $e:call, and let _$x_ be the result {comma}
+set $t = $e
+  $e:call, and set $t to the result {comma}
+
+# The parts of a string, one after the other. What follows an argument of an operation is a part, and not one of the argument.
+
+set $t = Appended($t, ConcatenationOf(« $a, $b »))
+  append $a:single, and $b:single, to $t {and}
+set $t = Appended($t, ConcatenationOf(« $xs... »))
+  append $xs{followed} to $t
+  append $xs{followed}, to $t {comma}
+return ConcatenationOf(« $xs... »)
+  return $xs{followed}
+let $x = ConcatenationOf(« $xs... »)
+  let _$x_ be $xs{followed}
+  let _$x_ be the string $xs{followed} {string}
+set $t = ConcatenationOf(« $xs... »)
+  set $t to $xs{followed}
+#remove($x, $xs)
+  remove $x from $xs
+set $x = $x + $n
+  increase $x by $n
+set $x = $x - $n
+  decrease $x by $n
+let $x = $e; let $y = $e
+  let _$x_ and _$y_ be $e
+let $x = $e; let $y = $e; let $z = $e
+  let _$x_, _$y_, and _$z_ be $e
+let $x = $e; let $y = $e; let $z = $e; let $w = $e
+  let _$x_, _$y_, _$z_, and _$w_ be $e
+set $x = $e; set $y = $e
+  set $x and $y to $e
+#removeFirst($xs)
+  remove the first item from $xs {remove-first}
+#removeFirst($xs)
+  remove $xs:single[0] {remove-zero}
+perform MapRemove($m, $k)
+  remove $m:single[$k] {map-remove}
+set $x = $x + 1
+  increment $x
+  increment $x by one {by-one}
+  increment $x by 1 {by-1}
+  increase $x by one {increase-by-one}
+set $x = $x - 1
+  decrement $x
+  decrement $x by one {by-one}
+  decrement $x by 1 {by-1}
+  decrease $x by one {decrease-by-one}
+set $x = $x + $n
+  increment $x by $n {increment-by}
+set $x = $x - $n
+  decrement $x by $n {decrement-by}
+return ThrowCompletion(NewDOMException("$n"))
+  throw a(n) *"$n"* `DOMException`
+throw $e
+  throw a(n) `$e`
+return ThrowCompletion($x)
+  throw $x:atom {value}
+  rethrow $x:atom {rethrow}
+return ~failure~
+  return failure {failure}
+#appendAll($a, $b)
+  extend $b with $a
+$s; $t; $u
+  $s, $t, and $u {three}
+  $s, $t, $u {three-commas}
+$s; $t
+  $s, and $t {comma-and}
+  $s, $t {comma}
+  $s, and then $t {and-then}
+  $s and then $t {plain-and-then}
+  $s, then $t {comma-then}
+perform $f.($xs...)
+  run $f:atom given $xs{,and}
+  run $f:atom with $xs{,and} {with}
+  call $f:atom with $xs{,and} {call}
+  call $f:atom given $xs{,and} {call-given}
+  invoke $f:atom with $xs{,and} {invoke}
+  perform $f:atom given $xs{,and} {perform-given}
+perform $f.()
+  run $f:atom {run}
+  perform $f:atom {perform}
+  call $f:atom {call}
+  invoke $f:atom {invoke}
+  run the steps in $f:atom {steps-in}
+  call $f:atom with no arguments {no-arguments}
+set $t = Emptied($t)
+  empty $t
+#insertAt($x, $xs, 0)
+  insert $x into $xs:single before the first item {insert-first}
+set $t = $t + $n
+  increment $t by $n {by}
+  add $n to $t {add}
+set $t = $e; set $u = $e
+  set both $t and $u to $e {both}
+return ~unused~
+  abort these steps {abort}
+  terminate these steps {terminate}
+  abort this algorithm {abort-algorithm}
+  return nothing {return-nothing}
+throw $e
+  throw a(n) `$e` exception {exception}
+perform $f.($xs...)
+  perform $f:single, given $xs{,and} {single-given}
+  perform $f:single given $xs{,and} {single-given-plain}
+  run $f:single given $xs{,and} {single-run}
+  run $f:single with $xs{,and} {single-run-with}
+perform Resolve($p, $x)
+  resolve $p with $x
+perform Reject($p, $x)
+  reject $p with $x
+[line]
+assert MapHas(map, key) is true
+  Assert: _map_ contains _key_.
+return EntryWithKey(map, key).[[value]]
+  Return the value of the entry in _map_ whose key is _key_.
+if $c then $s; break
+  If $c, then $s and break.
+if $c then $s
+  $s:Step if $c; otherwise do nothing. {otherwise-nothing}
+  If $c, then $s, and do nothing otherwise. {nothing}
+if $x is not present then set $x = $e
+  If $x is not given, then set it to $e.
+if $x is $y then set $x = $e
+  If $x is $y, then set it to $e.
+return « $a, $b »
+  Return $a:atom and $b:atom.
+return « $a, $b, $c, $d »
+  Return $a:atom, $b:atom, $c:atom, and $d:atom.
+for each ($k, $v) in $m
+  For each _$k_ → _$v_ of $m:
+if $c then
+  If $c:
+  If $c, then: {then}
+if $c then $s
+  If $c, then $s.
+  If $c, $s. {comma}
+  If $c: $s. {colon}
+if $c then $s else $t
+  If $c, then $s; otherwise $t.
+else
+  Otherwise:
+else $s
+  Otherwise, $s.
+else if $c then
+  Otherwise, if $c:
+  Otherwise, if $c, then: {then}
+else if $c then $s
+  Otherwise, if $c, then $s.
+  Otherwise, if $c, $s. {comma}
+if $c then let $x = $a else let $x = $b
+  Let _$x_ be $a, if $c, and $b otherwise.
+  Let _$x_ be $a, if $c; otherwise $b. {semicolon}
+  Let _$x_ be $a if $c; otherwise $b. {no-comma}
+  Let _$x_ be $a if $c, and $b otherwise. {and}
+  Let _$x_ be $b or $a if $c. {or}
+if $c then return $a else return $b
+  Return $a, if $c; otherwise $b. {comma}
+  Return $a if $c; otherwise $b.
+if $c then set $t = $a else set $t = $b
+  Set $t to $a, if $c; otherwise $b.
+  Set $t to $a if $c; otherwise $b. {no-comma}
+while $c
+  While $c:
+for each $x in $xs
+  For each _$x_ of $xs:
+  For each _$x_ in $xs: {in}
+for each $x in #reverse($xs)
+  For each _$x_ of $xs, in reverse order:
+let ($a, $b, $c) = $e
+  Let _$a_, _$b_, and _$c_ be $e.
+let ($a, $b, $c, $d) = $e
+  Let _$a_, _$b_, _$c_, and _$d_ be $e.
+$s
+  $s:Step.
+repeat
+  While true:
+  Repeat:
+  Repeat the following steps:
+let ($a, $b) = $e
+  Let (_$a_, _$b_) be $e.
+  Let _$a_ and _$b_ be $e. {no-parens}
+let ($a, $b, $c) = $e
+  Let (_$a_, _$b_, _$c_) be $e.
+return « $xs... »
+  Return ($xs{,}).
+if $c then return true else return false
+  Return true if $c; otherwise false.
+  Return true if $c; otherwise return false.
+  Return true if $c, and false otherwise. {and}
+if $c then $s else $t
+  If $c, $s; otherwise, $t. {comma}
+  If $c, then $s; otherwise, $t. {commas}
+  If $c, then $s. Otherwise, $t. {sentences}
+if $c then $s
+  If $c then $s. {no-comma}
+if $c then
+  If $c then: {no-comma}
+else if $c then
+  Otherwise if $c: {no-comma}
+else if $c then $s
+  Otherwise if $c, then $s. {no-comma}
+else $s
+  Otherwise $s. {no-comma}
+for each $x in $xs do if $c then $s
+  For each _$x_ of $xs, if $c, then $s. {if-then}
+  For each _$x_ of $xs, if $c, $s. {if}
+for each $x in $xs do $s
+  For each _$x_ of $xs, $s.
+  For each _$x_ in $xs, $s. {in}
+while $c do $s
+  While $c, $s.
+for each $x in $xs
+  For each _$x_ in $xs, in order: {in-order}
+  For each item _$x_ of $xs: {item}
+  For each item _$x_ in $xs: {item-in}
+let $x = closure()
+  Let _$x_ be the following steps:
+  Let _$x_ be these steps: {these}
+  Let _$x_ be the following step: {step}
+  Let _$x_ be an algorithm with the following steps: {algorithm}
+let $x = closure($y)
+  Let _$x_ be the following steps given _$y_:
+  Let _$x_ be the following steps, given _$y_: {comma}
+  Let _$x_ given _$y_ be these steps: {given-first}
+  Let _$x_ given _$y_ be the following steps: {given-first-following}
+let $x = closure($y, $z)
+  Let _$x_ be the following steps given _$y_ and _$z_:
+  Let _$x_ given _$y_ and _$z_ be these steps: {given-first}
+perform InParallel(closure())
+  Run these steps in parallel:
+  Run the following steps in parallel: {following}
+  In parallel: {in-parallel}
+  Return, and run these steps in parallel: {return}
+if $c then set $t = $a else set $t = $b
+  Let $t:single be $a if $c; otherwise $b. {unread}
+return $x
+  Return $x {no-stop}
+return ~unused~
+  Return {no-stop-return}
+else $s
+  Otherwise: $s. {colon}
+if $c then return $a else return $b
+  Return $a, if $c, and $b otherwise. {and}
+if $c then return true else return false
+  Return true if $c, or false otherwise. {or}
+if $c then let $x = true else let $x = false
+  Let _$x_ be true if $c; false otherwise. {semicolon-false}
+if $c then let $x = $a else let $x = $b
+  Let _$x_ be $a if $c, or $b otherwise. {or-otherwise}
+  Let _$x_ be $a if $c, otherwise $b. {comma-otherwise}
+  Let _$x_ be $a if $c; $b otherwise. {semicolon-otherwise}
+  Let _$x_ be $b if not $c:test, or $a otherwise. {unread}
+if $c then
+  If $c, {streams}
+else if $c then
+  Otherwise, if $c, {streams}
+  Else if $c: {else}
+  Else if $c, then: {else-then}
+else
+  Otherwise, {streams}
+  Else: {else}
+else if $c then $s
+  Else if $c, then $s. {else}
+  Else if $c, $s. {else-comma}
+else $s
+  Else, $s. {else}
+for each $x in $xs
+  For each _$x_ of $xs, {streams}
+  For each _$x_ in $xs, {streams-in}
+let $x = closure($y)
+  Let _$x_ be the following steps, taking a _$y_ argument: {taking}
+  Let _$x_ be the following steps, taking an _$y_ argument: {taking-an}
+let $x = closure($y, $z)
+  Let _$x_ be the following steps, taking _$y_ and _$z_ arguments: {taking}
+perform InParallel(closure())
+  Run the following substeps in parallel: {substeps}
+  Run these substeps in parallel: {these-substeps}
+
+# Strings (§4.6, §4.7). A code point is its number. A position in a string is a Record with the string and with the index of
+# the code unit where the code point begins that it points at.
+
+[class]
+c is $x
+  $x:atom
+c is one of ($xs...)
+  $xs:atom{,or}
+c is a code point and not $x
+  a code point that is not $x:class
+c is a code point and not $x and c is not $y
+  a code point that is not $x:class and not $y:atom
+c is a code point and c >= $a and c <= $b
+  a code point in the range $a:atom to $b:atom, inclusive
+  a code point that is in the range $a:atom to $b:atom, inclusive {that}
+
+[classes]
+@or($cs)
+  $cs:class{,or}
+$a or c is one of ($xs...)
+  $a:class, or $xs:atom{,or}
+
+[plural]
+$c
+  $c:atom
+
+[single]
+OneOf(« $ms... »)
+  that are $ms:plural{,or}
+  that are either $ms:plural{,or} {either}
+  that are $ms:plural{,and} {and}
+  consisting of $ms:plural{,and} {consisting}
+NoneOf(« $ms... »)
+  that are not $ms:plural{,or}
+  that are not equal to $ms:atom{,or} {equal}
+
+[single]
+ByteWithIndex($x, @var($i))
+  the _$i_th byte of $x:single
+#codeUnitAt($s, $i)
+  the $i:single<sup>th</sup> code unit of $s:single
+#codeUnitAt($s, @var($i))
+  the _$i_th code unit of $s:single
+CodePointWithIndex($s, @var($i))
+  the _$i_th code point of $s:single
+CodeUnitSubstring($s, $a, $n)
+  the code unit substring from $a with length $n within $s
+CodeUnitSubstringByPositions($s, $a, $b)
+  the code unit substring from $a to $b within $s
+CodeUnitSubstringToTheEnd($s, $a)
+  the code unit substring from $a to the end of $s
+CodePointSubstring($s, $a, $n)
+  the code point substring within $s from $a with length $n
+CodePointsFromTo($s, $a, $b)
+  the code point substring from $a to $b within $s
+CodePointSubstringToTheEnd($s, $a)
+  the code point substring from $a to the end of $s
+NewPosition($s)
+  a position variable for $s, initially pointing at the start of $s
+  a pointer into $s, initially pointing at the start of the string {pointer}
+CodePointAtPosition($p, $s)
+  the code point at $p within $s
+  the code point in $s pointed to by $p {pointed}
+  the character in $s pointed to by $p {character}
+CodePointAtPosition($p)
+  the code point at $p
+  the character at $p {character}
+  the character indicated by $p {indicated}
+StripLeadingAndTrailingASCIIWhitespace($s)
+  the result of stripping leading and trailing ASCII whitespace from $s
+StripAndCollapseASCIIWhitespace($s)
+  the result of stripping and collapsing ASCII whitespace in $s
+StripNewlines($s)
+  the result of stripping newlines from $s
+SplitOnASCIIWhitespace($s)
+  the result of splitting $s on ASCII whitespace
+SplitOnCommas($s)
+  the result of splitting $s on commas
+
+[test]
+IsAnASCIICaseInsensitiveMatch($a, $b) is true
+  $a is an ASCII case-insensitive match for $b
+  $a is an ASCII case-insensitive match for the string $b {string}
+IsAnASCIICaseInsensitiveMatch($a, $b) is false
+  $a is not an ASCII case-insensitive match for $b
+  $a is not an ASCII case-insensitive match for the string $b {string}
+IsAByteCaseInsensitiveMatch($a, $b) is true
+  $a is a byte-case-insensitive match for $b
+$x is a byte sequence
+  $x is a byte sequence
+  $x is byte sequence {no-article}
+$x is not a byte sequence
+  $x is not a byte sequence
+IsPastTheEnd($p, $s) is true
+  $p is past the end of $s
+  $p is beyond the end of $s {beyond}
+  $p points past the end of $s {points}
+IsPastTheEnd($p, $s) is false
+  $p is not past the end of $s
+  $p is not beyond the end of $s {beyond}
+  $p does not point past the end of $s {points}
+  $p doesn't point past the end of $s {points-short}
+condition.($c) is true
+  $c meets the condition _condition_
+
+[step]
+perform AdvanceThePosition($p, @math($n))
+  advance $p by $n:number
+perform AdvanceThePosition($p, 1)
+  advance $p to the next character {character}
+  advance $p to the next code point {code-point}
+set $s = StripLeadingAndTrailingASCIIWhitespace($s)
+  strip leading and trailing ASCII whitespace from $s
+set $s = StripAndCollapseASCIIWhitespace($s)
+  strip and collapse ASCII whitespace in $s
+set $s = StripNewlines($s)
+  strip newlines from $s
+
+[line]
+if $c then $s
+  $s:Step if $c. {after}
+if $c then return true else return false
+  Is $c:classes. {is}
+  If $c. {if}
+return $e
+  Is $e. {is}
+if every c in StringToCodePoints(string) satisfies (IsOneOf(c, « $ms... ») is true) then return true else return false
+  Is a string whose code points are all $ms:plural{,or}. {string}
+if every c in StringToCodePoints(string) satisfies (c >= $a and c <= $b) then return true else return false
+  Is a string whose code points are all in the range $a:atom to $b:atom, inclusive. {string-in-range}
+repeat
+  While true:
+set $r = #stringConcat($r, #codeUnitAt($s, @var($i)))
+  Append the _$i_th code unit of $s to $r.
+set result = Appended(result, CodePointAtPosition(position, input))
+  Append that code point to the end of _result_.
+let n = SmallestIndexOfAnotherByte(a, b)
+  Let _n_ be the smallest index such that the _n_th byte of _a_ is different from the _n_th byte of _b_. (There has to be such an index, since neither byte sequence is a prefix of the other.)
+let n = SmallestIndexOfAnotherCodeUnit(a, b)
+  Let _n_ be the smallest index such that the _n_th code unit of _a_ is different from the _n_th code unit of _b_. (There has to be such an index, since neither string is a prefix of the other.)
+return #join(list, separator)
+  Return a string whose contents are _list_'s items, in order, separated from each other by _separator_.
+return BytesWithTheValuesOf(input)
+  Return a byte sequence whose length is equal to _input_'s code point length and whose bytes have the same values as the values of _input_'s code points, in the same order.
+return CodePointsToString(BytesOf(input))
+  Return a string whose code point length is equal to _input_'s length and whose code points have the same values as the values of _input_'s bytes, in the same order.
+return WithoutTheCodePoints(string, « $cs... »)
+  Remove any $cs:atom{,and} code points from the string.
+assert every byte in BytesOf($x) satisfies (byte <= 0x7F)
+  Assert: all bytes in $x are ASCII bytes.
+
+# What strings start and end with. A code point is one of a string's parts, so where a sentence has a single one, it is a string with it.
+
+[test]
+StartsWith($s, ConcatenationOf(« $x »)) is true
+  $s starts with $x:atom
+StartsWith($s, ConcatenationOf(« $x »)) is false
+  $s does not start with $x:atom
+StartsWith($s, ConcatenationOf(« $x »)) is true or StartsWith($s, ConcatenationOf(« $y »)) is true
+  $s starts with $x:atom or $y:atom
+EndsWith($s, ConcatenationOf(« $x »)) is true
+  $s ends with $x:atom
+  $s ⟦ends⟧(infra#string-ends-with) with $x:atom {linked}
+EndsWith($s, ConcatenationOf(« $x »)) is false
+  $s does not end with $x:atom
+some c in StringToCodePoints($s) satisfies ($c)
+  $s contains $c:class
+some c in StringToCodePoints($s) satisfies (IsOneOf(c, « $ms... ») is true)
+  $s contains any $ms:plural{,or}
+HasLeadingOrTrailing($s, « $ms... ») is true
+  $s contains any leading or trailing $ms:plural{,or}
+$s is not "" and every c in StringToCodePoints($s) satisfies (IsOneOf(c, « $ms... ») is true)
+  $s is not the empty string and contains only $ms:plural{,and}
+$x is a $t and StartsWith($x, ConcatenationOf(« $c »)) is true
+  $x is $t and starts with $c:atom
+$x is one of ($ys...)
+  $x is $ys:atom{,or} {or}
+some c in « $x » satisfies ($a or c is one of ($ys...))
+  $x is $a:class, $ys:atom{,or} {class-or}
+$c or $d
+  either $c:test or $d:test
+not ($x >= 0 and $x < 65536)
+  $x is not a ⟦16⟧(infra#16-bit-unsigned-integer)-bit unsigned integer
+some x in $xs satisfies (x > $n)
+  any item in $xs is greater than $n
+some x in #allButLast($xs) satisfies (x > $n)
+  any but the last item in $xs is greater than $n
+
+[atom]
+$a ^ $b
+  $a:atom<sup>$b</sup>
+  $a:atom<sup>($b)</sup> {parentheses}
+
+$e
+  ($e:sum) {parentheses}
+
+# Numbers as bits, which are natural numbers.
+
+[single]
+#bitAnd($a, $b)
+  $a:single & $b:atom {and}
+#bitOr($a, $b)
+  $a:single | $b:atom {or}
+$a * 2 ^ $n
+  $a:single << $n:atom {left}
+#floor($a / 2 ^ $n)
+  $a:single >> $n:atom {right}
+#floor($x)
+  floor($x)
+#radixString($x, 10)
+  the shortest sequence of ⟦ASCII⟧(infra#ascii-digit) digits representing $x in base ten
+#lowercaseHex($x)
+  $x, represented as the shortest possible lowercase hexadecimal number
+IntegerRepresentedBy(ConcatenationOf(« $x »), 16)
+  $x:atom interpreted as a hexadecimal number
+IntegerRepresentedBy(ConcatenationOf(« $x »), 10)
+  $x:atom interpreted as decimal number
+IntegerRepresentedBy($s, $r)
+  the mathematical integer value that is represented by $s in radix-$r:atom notation, using ⟦ASCII⟧(infra#ascii-hex-digit) hex digits for digits with values 0 through 15
+IntegerRepresentedBy($s, 10)
+  the mathematical integer value that is represented by $s in radix-10 using ⟦ASCII⟧(infra#ascii-digit) digits for digits with values 0 through 9
+ConcatenationOf(« $xs... »)
+  $xs:single{,and} concatenated
+WithoutASingleLeading($s, ConcatenationOf(« $c »))
+  $s with a single leading $c:atom removed, if any
+$b
+  a byte whose value is $b
+$b
+  a code point whose value is $b:single's value
+$b
+  a code point whose value is $b {plain}
+
+[both]
+$x > $a and $x < $b
+  $x is greater than $a and less than $b {between}
+$c and $x >= $a and $x <= $b
+  $c:test and $x is in the range $a to $b, inclusive {and-range}
+
+[either]
+$x >= $a and $x <= $b or $x >= $c and $x <= $d
+  $x is in the range $a to $b, inclusive, or $c to $d, inclusive {two-ranges}
+$x is $a or $x is $b or $x >= $c and $x <= $d
+  $x is $a:atom, $b:atom, or in the range $c to $d, inclusive {or-range}
+
+[test]
+$a >= $b
+  $a is at least $b {at-least}
+$a <= $b
+  $a is at most $b {at-most}
+
+[step]
+set $x = $e; set $y = $e; set $z = $e
+  set $x, $y, and $z to $e {three}
+let $x = $a; let $y = $b
+  let _$x_ and _$y_ be $a:atom and $b:atom {one-each}
+perform WaitUntil(steps(if $c then return true else return false))
+  wait until $c {condition}
+#append(#last($xs), $xs); set $xs[#listLength($xs) - 2] = $x
+  insert $x before the last item in $xs {before-the-last}
+set $s = WithoutTheCodePointsOf($s, « $ms... »)
+  remove all $ms:plural{,and} from $s
+set $s = WithoutLeadingAndTrailing($s, « $ms... »)
+  remove any leading and trailing $ms:plural{,or} from $s
+set $s = StringWithoutItsStart($s, 1)
+  remove the first code point from $s
+set $s = StringWithoutItsStart($s, 2)
+  remove the first two code points from $s
+set $x = $x + $n; set $y = $y + $n
+  increase $x and $y by $n
+set $x = $x - $n; set $y = $y - $n
+  decrease both $x and $y by $n
+let swapped = $a; set $a = $b; set $b = swapped
+  swap $a with $b
+$s; $t; $u
+  $s, $t, and then $u {then}
+$s; $t
+  $s, and then, $t {then-comma}
+
+[line]
+for each repetition in #integersFromTo(1, $n)
+  Perform the following step $n:atom times: {step-times}
+  Perform the following steps $n:atom times: {steps-times}
+if $c then $s and then
+  If $c, then $s and then:
+  If $c, then $s, and: {and}
+else if $c then $s and then
+  Otherwise, if $c, then $s and then:
+  Otherwise, if $c, then $s, and: {and}
+  Otherwise, if $c then $s, and: {no-comma}
+if $c then
+  If $c, run these steps:
+else if $c then
+  Otherwise, if $c then:
+else
+  Otherwise, run these steps:
+if $c then set $t = null else set $t = $b
+  Set $t to null, if $c; otherwise to $b.
+if $y is present then let $x = $y else let $x = $b
+  Let _$x_ be $y if given, or $b otherwise.
+let given = $e; if given is not ~failure~ then set $t = given else set $t = null
+  Set $t to $e, if that did not return failure, and null otherwise.
+for each $x in $xs
+  For each byte sequence _$x_ in $xs:
+if $x is not null then let $y = $x else let $y = $b
+  Let _$y_ be $x, if that is non-null; otherwise $b.
+
+# The words for lists, stacks, queues, sets and maps (§5). “Append”, “prepend”, “extend” and “replace” are about a set, and “clear” about a
+# map, only where their link says so.
+
+[single]
+MapGet($m, $k, $d)
+  $m:single[$k] with default $d {with-default}
+  $m:single[$k], with default $d {comma-with-default}
+  $m:single[$k], defaulting to $d {defaulting-to}
+$m[$k]
+  the result of get $m:single[$k] {get}
+#listConcat($a, $b)
+  $a:single extended with $b {extended}
+#copy($xs)
+  $xs:single, cloned {cloned}
+  the result of cloning $xs {cloning}
+PopFrom($s)
+  the result of popping from $s {popping}
+  the result of popping an item off of $s {popping-off}
+DequeueFrom($q)
+  the result of dequeuing from $q {dequeuing}
+  the result of dequeuing $q {dequeuing-short}
+  the result of dequeue $q {dequeue}
+IndicesOf($xs)
+  the result of getting the indices for $xs {getting-the-indices}
+  $xs:single's ⟦indices⟧(infra#list-get-the-indices)
+Union($a, $b)
+  $a:single, unioned with $b {unioned}
+TheRange($a, $b)
+  the range $a to $b, inclusive {range}
+  the range from $a to $b, inclusive {range-from}
+TheExclusiveRange($a, $b)
+  the range $a to $b, exclusive {range-exclusive}
+  the range from $a to $b, exclusive {range-from-exclusive}
+SortInAscendingOrder($xs, steps(given a, b: if $c then return true else return false))
+  the result of sorting $xs in ascending order, with _a_ being less than _b_ if $c {sorting-if}
+  the result of sorting $xs in ascending order with _a_ being less than _b_ if $c {sorting-if-no-comma}
+  the result of sorting in ascending order $xs, with _a_ being less than _b_ if $c {sorting-in-if}
+
+[step]
+perform ExtendASet($a, $b)
+  ⟦extend⟧(infra#set-extend) $a with $b {set-extend}
+perform PrependToSet($x, $xs)
+  ⟦prepend⟧(infra#set-prepend) $x to $xs {set-prepend}
+perform ReplaceItem($a, $b, $xs)
+  replace $a with $b in $xs {replace-in}
+  replace $a with $b, in $xs {replace-comma-in}
+  replace $a by $b in $xs {replace-by}
+perform ReplaceInSet($xs, $a, $b)
+  ⟦replace⟧(infra#set-replace) $a in $xs with $b {set-replace}
+#insertAt($x, $xs, $i)
+  insert $x into $xs before $i {insert-before}
+perform PushOnto($x, $s)
+  push $x onto $s {push-onto}
+perform PopFrom($s)
+  pop from $s {pop-from}
+  pop an entry off of $s {pop-off}
+perform EnqueueIn($x, $q)
+  enqueue $x in $q {enqueue-in}
+  enqueue $x on $q {enqueue-on}
+  enqueue $x to $q {enqueue-to}
+perform DequeueFrom($q)
+  dequeue from $q {dequeue-from}
+  dequeue $q {dequeue-short}
+perform ClearAMap($m)
+  ⟦clear⟧(infra#map-clear) $m {clear-map}
+set $xs = SortInAscendingOrder($xs, steps(given a, b: if $c then return true else return false))
+  sort $xs in ascending order, with _a_ being less than _b_ if $c {sort-if}
+  sort $xs in ascending order with _a_ being less than _b_ if $c {sort-if-no-comma}
+  sort in ascending order $xs, with _a_ being less than _b_ if $c {sort-in-if}
+set $xs = SortInDescendingOrder($xs, steps(given a, b: if $c then return true else return false))
+  sort $xs in descending order, with _a_ being less than _b_ if $c {sort-descending-if}
+
+# What some definitions are for the words that link to them. A string is a value, so that what is stripped from one is another one,
+# which a phrase says.
+
+# The buffer of forgiving-base64 decode (§8), whose bits are the items of a List.
+
+[line]
+let buffer = « »
+  Let _buffer_ be an empty buffer that can have bits appended to it.
+let n = NumberInTheBase64Alphabet(CodePointAtPosition(position))
+  Find the code point pointed to by _position_ in the second column of Table 1: The Base 64 Alphabet of RFC 4648. Let _n_ be the number given in the first cell of the same row.
+perform AppendBits(n, 6, buffer)
+  Append the six bits corresponding to _n_, most significant bit first, to _buffer_.
+if #listLength(buffer) is 24 then set output = Appended(output, ByteSequenceOf(AsBigEndianNumbers(buffer, 3))); set buffer = « »
+  If _buffer_ has accumulated 24 bits, interpret them as three 8-bit big-endian numbers. Append three bytes with values equal to those numbers to _output_, in the same order, and then empty _buffer_.
+if not #isEmpty(buffer) then set output = Appended(output, ByteSequenceOf(AsBigEndianNumbers(buffer, #floor(#listLength(buffer) / 8))))
+  If _buffer_ is not empty, it contains either 12 or 18 bits. If it contains 12 bits, then discard the last four and interpret the remaining eight as an 8-bit big-endian number. If it contains 18 bits, then discard the last two and interpret the remaining 16 as two 8-bit big-endian numbers. Append the one or two bytes with values equal to those one or two numbers to _output_, in the same order.
+if CodePointLength(data) modulo 4 is 0 then
+  If _data_'s code point length divides by 4 leaving no remainder:
+if CodePointLength(data) modulo 4 is 1 then return ~failure~
+  If _data_'s code point length divides by 4 leaving a remainder of 1, then return failure.
+if EndsWith(data, "==") is true then set data = #substring(data, 0, #stringLength(data) - 2) else if EndsWith(data, "=") is true then set data = #substring(data, 0, #stringLength(data) - 1)
+  If _data_ ends with one or two U+003D (=) code points, then remove them from _data_.
+if some c in StringToCodePoints($s) satisfies (not @or($cs)) then return ~failure~
+  If $s contains a code point that is not one of • $cs:class{•}. then return failure.
+
+# Lists: what is done to the items that a condition is true for.
+
+[line]
+perform RemoveAllThatMatch(condition, list)
+  Remove all items from the list that match a given condition, or do nothing if none do.
+
+# A slice and what is removed are lists of the same kind as the list: a list, a set, a stack and a queue are all Lists here.
+
+[atom]
+« »
+  a new list of the same designation as _list_
+
+# Steps that a condition ends (§3.7), and whether it did. What stands under the first line is the series.
+
+[line]
+abort when $c
+  Run these steps, but abort when $c: {these}
+  Run these steps, but abort when $c. {these-stop}
+  Run these steps but abort when $c: {these-no-comma}
+  Run the following steps, but abort when $c: {following}
+if #aborted() then
+  If aborted, then: {aborted-colon}
+if #aborted() then $s
+  If aborted, then $s. {aborted-then}
+  If aborted, $s. {aborted}
+  If aborted $s. {aborted-no-comma}
+if #aborted() and $c then
+  If aborted and $c, then: {aborted-and-colon}
+if #aborted() and $c then $s
+  If aborted and $c, then $s. {aborted-and}
+
+# The conversion of a value to JSON (§6): a number of a text is a Number of the language, or a mathematical value (§4.3 in
+# docs/open-points.md).
+
+[line]
+if $x is a mathematical value then return #toNumber($x) else if $x is a (String | Boolean | Number | null) then return $x
+  If $x is a string, boolean, number, or null, then return $x.
+
+[definitions]
+string-length: operation StringLength(string)
+byte-sequence-length: operation ByteSequenceLength(sequence)
+string-code-point-length: operation CodePointLength(string)
+string-starts-with: condition StartsWith(input, potentialPrefix)
+string-ends-with: condition EndsWith(input, potentialSuffix)
+byte-sequence-starts-with: condition ByteSequenceStartsWith(input, potentialPrefix)
+ascii-lowercase: operation AsciiLowercase(string)
+ascii-uppercase: operation AsciiUppercase(string)
+byte-lowercase: operation ByteLowercase(sequence)
+byte-uppercase: operation ByteUppercase(sequence)
+string-position-variable: nothing
+code-unit-substring: nothing
+code-point-substring: nothing
+javascript-string-convert: nothing
+
+# What the host makes of byte sequences (`Web.Ops`).
+
+[host]
+byte-sequence: host operation BytesOf(sequence)
+byte-sequence: host operation ByteSequenceOf(parts)

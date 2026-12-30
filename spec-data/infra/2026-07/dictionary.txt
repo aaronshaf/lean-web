@@ -1,0 +1,488 @@
+# What the words of this text's steps mean here: under each meaning the wordings that say it, with a place for each part ($a) and
+# with the links of the words. The steps are printed back with them, and what is printed is the published text (docs/notation.md,
+# "The dictionary of a text"). `notation web lists` writes this file, and `gen --check` compares it.
+#
+# In a web standard these words of the notation call what the Infra Standard defines (spec-data/infra/): x[i] is ItemAt, set x[i] = v is
+# SetItemAt, x contains i is IsAnItemOf, #isEmpty(x) is HasNoItems, #listLength(x) is SizeOf, #copy(x) is CloneOf, #remove(i, x) is
+# RemoveItem, and for each (k, v) in x goes through PairsOf(x).
+
+[expr]
+! $a
+  ! $a
+""
+  the empty string
+  the empty ⟦string⟧(#string)
+#codeUnitAt($a, $b)
+  the ${b}th code unit of $a
+  the ${b}th ⟦code unit⟧(#code-unit) of $a
+#listLength($a)
+  $a's ⟦size⟧(#list-size)
+$a + $b
+  $a + $b
+$a - $b
+  $a − $b
+$a.[[$b]]()
+  $a.[[$b]]()
+$a[$b]
+  $a[$b]
+%JSON.parse%
+  ⟦%JSON.parse%⟧(ecma262#sec-json.parse)
+%JSON.stringify%
+  ⟦%JSON.stringify%⟧(ecma262#sec-json.stringify)
+<U+0000 NULL>
+  U+0000 NULL
+<U+0009 TAB>
+  U+0009 TAB
+<U+000A LF>
+  U+000A LF
+<U+000C FF>
+  U+000C FF
+<U+000D CR>
+  U+000D CR
+<U+001F INFORMATION SEPARATOR ONE>
+  U+001F INFORMATION SEPARATOR ONE
+<U+0020 SPACE>
+  U+0020 SPACE
+<U+002B (+)>
+  U+002B (+)
+<U+002C (,)>
+  U+002C (,)
+<U+002F (/)>
+  U+002F (/)
+<U+0030 (0)>
+  U+0030 (0)
+<U+0039 (9)>
+  U+0039 (9)
+<U+0041 (A)>
+  U+0041 (A)
+<U+0046 (F)>
+  U+0046 (F)
+<U+005A (Z)>
+  U+005A (Z)
+<U+0061 (a)>
+  U+0061 (a)
+<U+0066 (f)>
+  U+0066 (f)
+<U+007A (z)>
+  U+007A (z)
+<U+007F DELETE>
+  U+007F DELETE
+<U+009F APPLICATION PROGRAM COMMAND>
+  U+009F APPLICATION PROGRAM COMMAND
+<U+00FF (ÿ)>
+  U+00FF (ÿ)
+<U+10FFFE CODE POINT>
+  U+10FFFE
+<U+10FFFF CODE POINT>
+  U+10FFFF
+<U+1FFFE CODE POINT>
+  U+1FFFE
+<U+1FFFF CODE POINT>
+  U+1FFFF
+<U+2FFFE CODE POINT>
+  U+2FFFE
+<U+2FFFF CODE POINT>
+  U+2FFFF
+<U+3FFFE CODE POINT>
+  U+3FFFE
+<U+3FFFF CODE POINT>
+  U+3FFFF
+<U+4FFFE CODE POINT>
+  U+4FFFE
+<U+4FFFF CODE POINT>
+  U+4FFFF
+<U+5FFFE CODE POINT>
+  U+5FFFE
+<U+5FFFF CODE POINT>
+  U+5FFFF
+<U+6FFFE CODE POINT>
+  U+6FFFE
+<U+6FFFF CODE POINT>
+  U+6FFFF
+<U+7FFFE CODE POINT>
+  U+7FFFE
+<U+7FFFF CODE POINT>
+  U+7FFFF
+<U+8FFFE CODE POINT>
+  U+8FFFE
+<U+8FFFF CODE POINT>
+  U+8FFFF
+<U+9FFFE CODE POINT>
+  U+9FFFE
+<U+9FFFF CODE POINT>
+  U+9FFFF
+<U+AFFFE CODE POINT>
+  U+AFFFE
+<U+AFFFF CODE POINT>
+  U+AFFFF
+<U+BFFFE CODE POINT>
+  U+BFFFE
+<U+BFFFF CODE POINT>
+  U+BFFFF
+<U+CFFFE CODE POINT>
+  U+CFFFE
+<U+CFFFF CODE POINT>
+  U+CFFFF
+<U+D800 CODE POINT>
+  U+D800
+<U+DBFF CODE POINT>
+  U+DBFF
+<U+DC00 CODE POINT>
+  U+DC00
+<U+DFFF CODE POINT>
+  U+DFFF
+<U+DFFFE CODE POINT>
+  U+DFFFE
+<U+DFFFF CODE POINT>
+  U+DFFFF
+<U+EFFFE CODE POINT>
+  U+EFFFE
+<U+EFFFF CODE POINT>
+  U+EFFFF
+<U+FDD0 CODE POINT>
+  U+FDD0
+<U+FDEF CODE POINT>
+  U+FDEF
+<U+FFFE CODE POINT>
+  U+FFFE
+<U+FFFF CODE POINT>
+  U+FFFF
+<U+FFFFE CODE POINT>
+  U+FFFFE
+<U+FFFFF CODE POINT>
+  U+FFFFF
+? $a
+  ? $a
+? ParseAJSONStringToAJavaScriptValue($a)
+  the result of ⟦parsing a JSON string to a JavaScript value⟧(#parse-a-json-string-to-a-javascript-value) given $a
+? ParseAJSONStringToAnInfraValue($a)
+  the result of ⟦parsing a JSON string to an Infra value⟧(#parse-a-json-string-to-an-infra-value) given $a
+? SerializeAJavaScriptValueToAJSONString($a)
+  the result of ⟦serializing a JavaScript value to a JSON string⟧(#serialize-a-javascript-value-to-a-json-string) given $a
+ArrayCreate($a)
+  ⟦ArrayCreate⟧(ecma262#sec-arraycreate)($a)
+AsciiLowercase($a)
+  the ⟦ASCII lowercase⟧(#ascii-lowercase) of $a
+ByteLowercase($a)
+  the ⟦byte-lowercase⟧(#byte-lowercase) of $a
+ByteSequenceLength($a)
+  $a's ⟦length⟧(#byte-sequence-length)
+ByteSequenceOf(« »)
+  an empty ⟦byte sequence⟧(#byte-sequence)
+ByteWithIndex($a, $b)
+  the ${b}th byte of $a
+  the ${b}th ⟦byte⟧(#byte) of $a
+Call($a, $b, $c)
+  ⟦Call⟧(ecma262#sec-call)($a, $b, $c)
+CodePointAtPosition($a, $b)
+  the ⟦code point⟧(#code-point) at $a within $b
+CodePointLength($a)
+  $a's ⟦code point length⟧(#string-code-point-length)
+CodePointSubstring($a, $b, $c)
+  the ⟦code point substring⟧(#code-point-substring) within $a from $b with length $c
+CodePointWithIndex($a, $b)
+  the ${b}th ⟦code point⟧(#code-point) of $a
+CodePointsFromTo($c, $a, $b)
+  the ⟦code point substring⟧(#code-point-substring-by-positions) from $a to $b within $c
+CodeUnitSubstring($c, $a, $b)
+  the ⟦code unit substring⟧(#code-unit-substring) from $a with length $b within $c
+CodeUnitSubstringByPositions($c, $a, $b)
+  the ⟦code unit substring⟧(#code-unit-substring-by-positions) from $a to $b within $c
+CollectASequenceOfCodePoints($a, $b, $c)
+  the result of ⟦collecting a sequence of code points⟧(#collect-a-sequence-of-code-points) $a from $b, given $c
+ConvertAJSONDerivedJavaScriptValueToAnInfraValue($a)
+  the result of ⟦converting a JSON-derived JavaScript value to an Infra value⟧(#convert-a-json-derived-javascript-value-to-an-infra-value), given $a
+ConvertAnInfraValueToAJSONCompatibleJavaScriptValue($a)
+  the result of ⟦converting an Infra value to a JSON-compatible JavaScript value⟧(#convert-an-infra-value-to-a-json-compatible-javascript-value), given $a
+CreateDataPropertyOrThrow($a, $b, $c)
+  ⟦CreateDataPropertyOrThrow⟧(ecma262#sec-createdatapropertyorthrow)($a, $b, $c)
+Get($a, $b)
+  ⟦Get⟧(ecma262#sec-get-o-p)($a, $b)
+IsArray($a)
+  ⟦IsArray⟧(ecma262#sec-isarray)($a)
+IsomorphicDecode($a)
+  the ⟦isomorphic decoding⟧(#isomorphic-decode) of $a
+IsomorphicEncode($a)
+  the ⟦isomorphic encoding⟧(#isomorphic-encode) of $a
+MapOf()
+  an empty ⟦ordered map⟧(#ordered-map)
+NewPosition($a)
+  a ⟦position variable⟧(#string-position-variable) for $a, initially pointing at the start of $a
+NoneOf(« $a »)
+  that are not $a
+  that are not equal to $a
+OneOf(« $a »)
+  that are $a
+OrdinaryObjectCreate($a)
+  ⟦OrdinaryObjectCreate⟧(ecma262#sec-ordinaryobjectcreate)($a)
+SerializeAnInfraValueToAJSONString($a)
+  the result of ⟦serializing an Infra value to a JSON string⟧(#serialize-an-infra-value-to-a-json-string), given $a
+StringLength($a)
+  $a's ⟦length⟧(#string-length)
+TheExclusiveRange($a, $b)
+  ⟦the range⟧(#the-exclusive-range) $a to $b, exclusive
+  ⟦the range⟧(#the-exclusive-range) from $a to $b, exclusive
+TheRange($a, $b)
+  ⟦the range⟧(#the-range) $a to $b, inclusive
+ToLength($a)
+  ⟦ToLength⟧(ecma262#sec-tolength)($a)
+ToString($a)
+  ⟦ToString⟧(ecma262#sec-tostring)($a)
+UTF8Decode($a)
+  the result of running ⟦UTF-8 decode⟧(encoding#utf-8-decode) on $a
+UTF8Encode($a)
+  the result of running ⟦UTF-8 encode⟧(encoding#utf-8-encode) on $a
+false
+  false
+null
+  null
+true
+  true
+undefined
+  undefined
+« $a »
+  « $a »
+« »
+  a new ⟦list⟧(#list) of the same designation as _list_
+  an empty ⟦list⟧(#list)
+  an empty ⟦set⟧(#ordered-set)
+  « »
+« » of "strings"
+  a ⟦list⟧(#list) of ⟦strings⟧(#string), initially empty
+
+[cond]
+#isEmpty($a)
+  $a ⟦is empty⟧(#list-is-empty)
+$a < $b
+  $a is less than $b
+$a <= $b
+  $a is less than or equal to $b
+$a >= $b
+  $a is greater than or equal to $b
+$a >= 0
+  $a are nonnegative
+$a >= 0 and $b
+  $a and $b
+$a and $b
+  $a and $b
+$a contains $b
+  $a ⟦contains⟧(#list-contain) $b
+$a is $b
+  $a is $b
+$a is a $b
+  $a is $b
+  $a ⟦is $b⟧(ecma262#sec-ecmascript-language-types-boolean-type)
+  $a ⟦is $b⟧(ecma262#sec-ecmascript-language-types-number-type)
+$a is a String
+  $a ⟦is a String⟧(ecma262#sec-ecmascript-language-types-string-type)
+$a is not $b
+  $a is not $b
+$a is not present
+  $a is not given
+$a or $b or $c or $d
+  $a, $b, $c, or $d
+$b.($a) is true
+  $a meets the condition $b
+IsCodeUnitPrefix($a, $b) is true
+  $a is a ⟦code unit prefix⟧(#code-unit-prefix) of $b
+IsPastTheEnd($a, $b) is false
+  $a does not point past the end of $b
+  $a doesn't point past the end of $b
+  $a is not past the end of $b
+IsPrefix($a, $b) is true
+  $a is a ⟦prefix⟧(#byte-sequence-prefix) of $b
+MapHas($a, $b) is false and $c is present
+  $a does not ⟦contain⟧(#map-exists) $b and $c is given
+
+[type]
+Boolean
+  a Boolean
+List
+  a ⟦list⟧(#list)
+Number
+  a Number
+String
+  a ⟦string⟧(#string)
+ordered map
+  a ⟦map⟧(#ordered-map)
+
+[step]
+perform AddToSet($a, $b)
+  ⟦append⟧(#set-append) $a to $b
+return $a
+  Return $a
+  return $a
+set $a = $b
+  set $a to $b
+throw TypeError
+  throw a ⟦`TypeError`⟧(webidl#exceptiondef-typeerror)
+
+[line]
+#append($a, $b)
+  ⟦Append⟧(#list-append) $a to $b.
+  ⟦append⟧(#list-append) $a to $b.
+assert $a
+  ⟦Assert⟧(#assert): $a.
+assert MapHas($a, $b) is true
+  ⟦Assert⟧(#assert): $a ⟦contains⟧(#map-exists) $b.
+assert every byte in BytesOf($a) satisfies (byte <= 0x7F)
+  ⟦Assert⟧(#assert): all bytes in $a are ⟦ASCII bytes⟧(#ascii-byte).
+for each $b in $a
+  ⟦For each⟧(#list-iterate) _$b_ of $a:
+for each $c in $a do $b
+  ⟦For each⟧(#list-iterate) _$c_ of $a, $b.
+for each ($b, $c) in $a
+  ⟦For each⟧(#list-iterate) _$b_ → _$c_ of $a:
+if #listLength($a) is 24 then set $b = Appended($b, ByteSequenceOf(AsBigEndianNumbers($a, 3))); set $a = « »
+  If $a has accumulated 24 bits, interpret them as three 8-bit big-endian numbers. Append three bytes with values equal to those numbers to $b, in the same order, and then empty $a.
+if $a is a mathematical value then return #toNumber($a) else if $a is a (String | Boolean | Number | null) then return $a
+  If $a is a ⟦string⟧(#string), ⟦boolean⟧(#boolean), number, or null, then return $a.
+if $a then
+  If $a:
+if $a then $b
+  If $a, then $b.
+if $a then return true else return false
+  A ⟦C0 control or space⟧(=c0-control-or-space) is $a.
+  A ⟦C0 control⟧(=c0-control) is $a.
+  A ⟦byte sequence⟧(#byte-sequence) _A_ is a ⟦byte-case-insensitive⟧(=byte-case-insensitive) match for a ⟦byte sequence⟧(#byte-sequence) _B_, if $a.
+  A ⟦control⟧(=control) is $a.
+  A ⟦leading surrogate⟧(=leading-surrogate) is $a.
+  A ⟦noncharacter⟧(=noncharacter) is $a.
+  A ⟦scalar value⟧(=scalar-value) is $a.
+  A ⟦string⟧(#string) _A_ is an ⟦ASCII case-insensitive⟧(=ascii-case-insensitive) match for a ⟦string⟧(#string) _B_, if $a.
+  A ⟦surrogate⟧(=surrogate) is $a.
+  A ⟦trailing surrogate⟧(=trailing-surrogate) is $a.
+  An ⟦ASCII alphanumeric⟧(=ascii-alphanumeric) is $a.
+  An ⟦ASCII alpha⟧(=ascii-alpha) is $a.
+  An ⟦ASCII code point⟧(=ascii-code-point) is $a.
+  An ⟦ASCII digit⟧(=ascii-digit) is $a.
+  An ⟦ASCII hex digit⟧(=ascii-hex-digit) is $a.
+  An ⟦ASCII lower alpha⟧(=ascii-lower-alpha) is $a.
+  An ⟦ASCII lower hex digit⟧(=ascii-lower-hex-digit) is $a.
+  An ⟦ASCII tab or newline⟧(=ascii-tab-or-newline) is $a.
+  An ⟦ASCII upper alpha⟧(=ascii-upper-alpha) is $a.
+  An ⟦ASCII upper hex digit⟧(=ascii-upper-hex-digit) is $a.
+  Return true if $a; otherwise false.
+  ⟦ASCII whitespace⟧(=ascii-whitespace) is $a.
+if $b then $a
+  $a if $b.
+if CodePointLength($a) modulo 4 is 0 then
+  If $a's ⟦code point length⟧(#string-code-point-length) divides by 4 leaving no remainder:
+if CodePointLength($a) modulo 4 is 1 then return ~failure~
+  If $a's ⟦code point length⟧(#string-code-point-length) divides by 4 leaving a remainder of 1, then return failure.
+if EndsWith($a, "==") is true then set $a = #substring($a, 0, #stringLength($a) - 2) else if EndsWith($a, "=") is true then set $a = #substring($a, 0, #stringLength($a) - 1)
+  If $a ends with one or two U+003D (=) ⟦code points⟧(#code-point), then remove them from $a.
+if every c in StringToCodePoints(string) satisfies (IsOneOf(c, « $a ») is true) then return true else return false
+  A ⟦scalar value string⟧(=scalar-value-string) is a ⟦string⟧(#string) whose ⟦code points⟧(#code-point) are all $a.
+  An ⟦ASCII string⟧(=ascii-string) is a ⟦string⟧(#string) whose ⟦code points⟧(#code-point) are all $a.
+if every c in StringToCodePoints(string) satisfies (c >= $a and c <= $b) then return true else return false
+  An ⟦isomorphic string⟧(=isomorphic-string) is a ⟦string⟧(#string) whose ⟦code points⟧(#code-point) are all in the range $a to $b, inclusive.
+if not #isEmpty($a) then set $b = Appended($b, ByteSequenceOf(AsBigEndianNumbers($a, #floor(#listLength($a) / 8))))
+  If $a is not empty, it contains either 12 or 18 bits. If it contains 12 bits, then discard the last four and interpret the remaining eight as an 8-bit big-endian number. If it contains 18 bits, then discard the last two and interpret the remaining 16 as two 8-bit big-endian numbers. Append the one or two bytes with values equal to those one or two numbers to $b, in the same order.
+if some c in StringToCodePoints($a) satisfies (not ($b or $c or $d)) then return ~failure~
+  If $a contains a ⟦code point⟧(#code-point) that is not one of • $b • $c • $d. then return failure.
+let $a = « »
+  Let _$a_ be an empty buffer that can have bits appended to it.
+let $b = $a
+  Let _$b_ be $a.
+let $b = NumberInTheBase64Alphabet(CodePointAtPosition($a))
+  Find the ⟦code point⟧(#code-point) pointed to by $a in the second column of Table 1: The Base 64 Alphabet of RFC 4648. Let _$b_ be the number given in the first cell of the same row.
+let $c = SmallestIndexOfAnotherByte($a, $b)
+  Let _$c_ be the smallest index such that the _$c_th ⟦byte⟧(#byte) of $a is different from the _$c_th byte of $b. (There has to be such an index, since neither byte sequence is a prefix of the other.)
+let $c = SmallestIndexOfAnotherCodeUnit($a, $b)
+  Let _$c_ be the smallest index such that the _$c_th ⟦code unit⟧(#code-unit) of $a is different from the _$c_th code unit of $b. (There has to be such an index, since neither string is a prefix of the other.)
+perform $a
+  Perform $a.
+perform AdvanceThePosition($a, 1)
+  Advance $a by 1.
+perform AppendBits($a, 6, $b)
+  Append the six bits corresponding to $a, most significant bit first, to $b.
+perform CollectASequenceOfCodePoints($a, $b, $c)
+  To ⟦skip ASCII whitespace⟧(=skip-ascii-whitespace) within a ⟦string⟧(#string) $b given a ⟦position variable⟧(#string-position-variable) $c, ⟦collect a sequence of code points⟧(#collect-a-sequence-of-code-points) $a from $b given $c. The collected ⟦code points⟧(#code-point) are not used, but $c is still updated.
+perform RemoveAllThatMatch(condition, list)
+  Remove all items from the list that match a given condition, or do nothing if none do.
+perform SkipASCIIWhitespace($a, $b)
+  ⟦Skip ASCII whitespace⟧(#skip-ascii-whitespace) within $a given $b.
+repeat
+  ⟦While⟧(#iteration-while) true:
+return #join($a, $b)
+  Return a ⟦string⟧(#string) whose contents are $a's ⟦items⟧(#list-item), in order, separated from each other by $b.
+return $a
+  Return $a.
+  The ⟦code point substring⟧(=code-point-substring-by-positions) from _start_ to _end_ within a ⟦string⟧(#string) _string_ is $a.
+  The ⟦code point substring⟧(=code-point-substring-to-the-end-of-the-string) from _start_ to the end of a ⟦string⟧(#string) _string_ is $a.
+  The ⟦code unit substring⟧(=code-unit-substring-by-positions) from _start_ to _end_ within a ⟦string⟧(#string) _string_ is $a.
+  The ⟦code unit substring⟧(=code-unit-substring-to-the-end-of-the-string) from _start_ to the end of a ⟦string⟧(#string) _string_ is $a.
+  To ⟦ASCII encode⟧(=ascii-encode) an ⟦ASCII string⟧(#ascii-string) _input_: return $a.
+return BytesWithTheValuesOf($a)
+  To ⟦isomorphic encode⟧(=isomorphic-encode) an ⟦isomorphic string⟧(#isomorphic-string) $a: return a ⟦byte sequence⟧(#byte-sequence) whose ⟦length⟧(#byte-sequence-length) is equal to $a's ⟦code point length⟧(#string-code-point-length) and whose ⟦bytes⟧(#byte) have the same ⟦values⟧(#byte-value) as the ⟦values⟧(#code-point-value) of $a's ⟦code points⟧(#code-point), in the same order.
+return CodePointsToString(BytesOf($a))
+  To ⟦isomorphic decode⟧(=isomorphic-decode) a ⟦byte sequence⟧(#byte-sequence) $a, return a ⟦string⟧(#string) whose ⟦code point length⟧(#string-code-point-length) is equal to $a's ⟦length⟧(#byte-sequence-length) and whose ⟦code points⟧(#code-point) have the same ⟦values⟧(#code-point-value) as the ⟦values⟧(#byte-value) of $a's ⟦bytes⟧(#byte), in the same order.
+return EntryWithKey($a, $b).[[value]]
+  Return the ⟦value⟧(#map-value) of the ⟦entry⟧(#map-entry) in $a whose ⟦key⟧(#map-key) is $b.
+return WithoutTheCodePoints(string, « $a, $b »)
+  To ⟦strip newlines⟧(=strip-newlines) from a ⟦string⟧(#string), remove any $a and $b ⟦code points⟧(#code-point) from the ⟦string⟧(#string).
+set $a = $b
+  Set $a to $b.
+  ⟦Set⟧(#map-set) $a to $b.
+set $a = Appended($a, CodePointAtPosition(position, input))
+  Append that ⟦code point⟧(#code-point) to the end of $a.
+set $a = StripLeadingAndTrailingASCIIWhitespace($a)
+  ⟦Strip leading and trailing ASCII whitespace⟧(#strip-leading-and-trailing-ascii-whitespace) from $a.
+set $b = #stringConcat($b, #codeUnitAt($a, $c))
+  append the ${c}th ⟦code unit⟧(#code-unit) of $a to $b.
+set $b = Appended($b, $a)
+  append $a to $b.
+set $b = WithoutTheCodePointsOf($b, « $a »)
+  Remove all $a from $b.
+while $a
+  While $a:
+
+[classes]
+$a or $b
+  $a or $b
+$a or c is one of ($b, $c, $d, $e, $f, $g, $h, $i, $j, $k, $l, $m, $n, $o, $p, $q, $r, $s, $t, $u, $v, $w, $x, $y, $z, $aa, $ab, $ac, $ad, $ae, $af, $ag, $ah, $ai)
+  $a, or $b, $c, $d, $e, $f, $g, $h, $i, $j, $k, $l, $m, $n, $o, $p, $q, $r, $s, $t, $u, $v, $w, $x, $y, $z, $aa, $ab, $ac, $ad, $ae, $af, $ag, $ah, or $ai
+IsAC0Control(c) is true
+  a ⟦C0 control⟧(#c0-control)
+IsALeadingSurrogate(c) is true
+  a ⟦leading surrogate⟧(#leading-surrogate)
+IsASurrogate(c) is true
+  a ⟦surrogate⟧(#surrogate)
+IsATrailingSurrogate(c) is true
+  a ⟦trailing surrogate⟧(#trailing-surrogate)
+IsAnASCIIAlpha(c) is true
+  ⟦ASCII alpha⟧(#ascii-alpha)
+IsAnASCIIAlphanumeric(c) is true
+  ⟦ASCII alphanumeric⟧(#ascii-alphanumeric)
+IsAnASCIIDigit(c) is true
+  an ⟦ASCII digit⟧(#ascii-digit)
+IsAnASCIILowerAlpha(c) is true
+  ⟦ASCII lower alpha⟧(#ascii-lower-alpha)
+IsAnASCIILowerHexDigit(c) is true
+  ⟦ASCII lower hex digit⟧(#ascii-lower-hex-digit)
+IsAnASCIIUpperAlpha(c) is true
+  an ⟦ASCII upper alpha⟧(#ascii-upper-alpha)
+IsAnASCIIUpperHexDigit(c) is true
+  an ⟦ASCII upper hex digit⟧(#ascii-upper-hex-digit)
+c is $a
+  $a
+c is a code point and c >= $a and c <= $b
+  a ⟦code point⟧(#code-point) in the range $a to $b, inclusive
+  a ⟦code point⟧(#code-point) that is in the range $a to $b, inclusive
+c is a code point and not $a
+  a ⟦code point⟧(#code-point) that is not $a
+c is one of ($a, $b, $c)
+  $a, $b, or $c
+c is one of ($a, $b, $c, $d, $e)
+  $a, $b, $c, $d, or $e
+
+[plural]
+<U+002C (,)>
+  U+002C (,)
+algorithm "IsASCIIWhitespace"
+  ⟦ASCII whitespace⟧(#ascii-whitespace)
+algorithm "IsAScalarValue"
+  ⟦scalar values⟧(#scalar-value)
+algorithm "IsAnASCIICodePoint"
+  ⟦ASCII code points⟧(#ascii-code-point)

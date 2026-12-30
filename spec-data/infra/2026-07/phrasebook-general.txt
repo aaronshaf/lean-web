@@ -1,0 +1,778 @@
+# What the texts of the web say beside the words of the Infra Standard, whoever wrote them: members of dictionaries and of objects, slots,
+# promises, errors, tasks, and the other ways to say what Infra has words for. It belongs to the phrasebook beside it.
+
+[atom]
+$x.[[$f]]
+  $x:atom.`$f` {dot}
+« »
+  a new ordered set {new-ordered-set}
+  a new, empty list {new-comma-empty}
+  a new empty sequence {new-empty-sequence}
+  an empty sequence {empty-sequence}
+  a new empty array {new-empty-array}
+  a new empty `Array` {new-empty-array-code}
+  an empty `Array` {empty-array-code}
+  an empty ordered list {ordered}
+~error~
+  error
+- 1
+  `-1` {code}
+#newError(~$e~)
+  a newly created `$e` {newly}
+  a newly created `$e` exception {newly-exception}
+NewDOMException("$n")
+  a new `DOMException` whose name is *"$n"* {whose-name}
+  a newly created *"$n"* `DOMException` {newly}
+  a newly created *"$n"* {newly-short}
+  a new *"$n"* {new-short}
+  a(n) *"$n"* exception {article-exception}
+  a(n) *"$n"* {article-short}
+  a new *"$n"* exception {new-exception}
+  a new *"$n"* `DOMException` exception {new-both}
+  a new exception *"$n"* {exception-first}
+  a new `DOMException` with name *"$n"* {with-name}
+  a new `DOMException` with the name *"$n"* {with-the-name}
+  a `DOMException` whose name is *"$n"* {whose-name-short}
+  a `DOMException` with name *"$n"* {with-name-short}
+"$s"
+  the string *"$s"* {the}
+  the value *"$s"* {the-value}
+
+[single]
+IntegerRepresentedBy($s, 10)
+  the result of interpreting $s as a base-ten integer {base-ten}
+IntegerRepresentedBy($s, 16)
+  the result of interpreting $s as a hexadecimal number {hexadecimal}
+#result()
+  that number {number}
+  that integer {integer}
+  the resulting number {resulting-number}
+  the resulting string {resulting-string}
+  the resulting sequence {resulting-sequence}
+  the collected sequence {collected}
+  the collected substring {collected-substring}
+  the resulting list {resulting-list}
+  the resulting list of tokens {resulting-tokens}
+  the resulting array {resulting-array}
+  the resulting value {resulting-value}
+CodePointLength($s)
+  the number of characters in $s:single {characters-in}
+  the number of code points in $s:single {code-points-in}
+  the length of the string $s:single {of-the-string}
+#last(StringToCodePoints($s))
+  the last character in $s:single {last-in}
+  the last character of $s:single {last-of}
+  the last code point in $s:single {last-point-in}
+#first(StringToCodePoints($s))
+  the first character in $s:single {first-in}
+  the first character of $s:single {first-of}
+  the first code point in $s:single {first-point-in}
+« »
+  an initially empty list {initially}
+  an initially-empty list {hyphen}
+  an empty array {array}
+  a new empty array {new-array}
+  a new empty List {new-list}
+  an empty `sequence` {sequence}
+~uninitialized~
+  an uninitialized value
+#exception()
+  that exception
+  the exception {the}
+  the thrown exception {thrown}
+  the exception that was thrown {was-thrown}
+  the exception thrown {the-thrown}
+  that error {error}
+  the error {the-error}
+#result()
+  the result
+  the returned value {returned}
+  the return value {return}
+$x.[[$f]]
+  the `$f` attribute of $x:single {attribute-of}
+  the `$f` property of $x:single {property-of}
+  the `$f` member of $x:single {member-of}
+  the `$f` field of $x:single {field-of}
+  the value of the `$f` attribute of $x:single {value-of-attribute-of}
+  the value of the `$f` property of $x:single {value-of-property-of}
+  the value of the `$f` member of $x:single {value-of-member-of}
+  the value of the `$f` field of $x:single {value-of-field-of}
+  the value of $x:single's `$f` {value-of-plain}
+  the value of $x:single's `$f` property {value-of-property}
+  the value of $x:single's `$f` member {value-of-member}
+  $x:single's `$f` attribute {attribute}
+  $x:single's `$f` attribute value {attribute-value}
+  $x:single's `$f` property {property}
+  $x:single's `$f` member {member}
+  $x:single's `$f` field {field}
+$x.[[$f]]
+  the [[$f]] internal slot of $x:single {slot-of}
+  the [[$f]] slot of $x:single {slot-short-of}
+  $x:single's [[$f]] {slot}
+  $x:single's [[$f]] internal slot {internal-slot}
+  $x:single's [[$f]] slot {short-slot}
+  the value of $x:single's [[$f]] {value-of-slot}
+  the value of $x:single's [[$f]] internal slot {value-of-internal-slot}
+  the value of $x:single's [[$f]] slot {value-of-short-slot}
+  the value of $x:single.[[$f]] {value-of-dot}
+  the value in the [[$f]] internal slot of $x:single {value-in}
+$x
+  the value of @var($x) {value-of-alias}
+  the passed in @var($x) {passed-in}
+$x / 2
+  half $x:single {half}
+  half of $x:single {half-of}
+  half the value of $x:single {half-the-value}
+$a + $b
+  @var($a)+@var($b) {tight}
+$a - $b
+  @var($a)-@var($b) {tight}
+  @var($a)−@var($b) {tight-minus}
+$a / $b
+  $a:single ÷ $b:atom {division-sign}
+$a modulo $b
+  the remainder after dividing $a:single by $b:single {remainder}
+#min($a, $b)
+  the smaller value of $a:single and $b:single {smaller-value}
+$xs
+  the list $xs {the-list}
+? ConvertToIDL($v, TheIDLType("$t"))
+  $v:atom, converted to an IDL value of type `$t` {converted-to}
+#listPrefix($xs, $n)
+  the first @var($n) items of $xs:single {first-n}
+$a * $b
+  $a:single * $b:atom {star}
+MapKeys($m)
+  the keys of $m:single {keys-of}
+MapValues($m)
+  the values of $m:single {values-of}
+ByteSequenceLength($b)
+  the number of bytes in $b:single {bytes-in}
+#first($xs)
+  the first element of $xs:single {first-element-of}
+  the first element in $xs:single {first-element-in}
+#last($xs)
+  the last element of $xs:single {last-element-of}
+  the last element in $xs:single {last-element-in}
+#listLength($xs)
+  the number of elements in $xs:single {elements-in}
+  the number of entries in $xs:single {entries-in}
+  the length of the list $xs:single {length-of-the-list}
+ANewPromise()
+  a new Promise {capital}
+  a new `Promise` {code}
+  a new promise object {object}
+  a newly-created promise {newly}
+  a newly created promise {newly-plain}
+ANewPromise($r)
+  a new promise in $r:single {in}
+  a new promise created in $r:single {created-in}
+  a new Promise in $r:single {capital-in}
+APromiseResolvedWith(undefined)
+  a resolved promise {resolved}
+APromiseRejectedWith($x)
+  a Promise rejected with $x {capital}
+APromiseResolvedWith($x)
+  a Promise resolved with $x {capital}
+NewDictionary("$d", MapOf())
+  a new `$d` dictionary {dictionary}
+  an empty `$d` dictionary {empty-dictionary}
+  a new, empty `$d` dictionary {new-empty-dictionary}
+
+# A type of Web IDL by its name, and buffers.
+
+? ConvertToIDL($v, TheIDLType("$t"))
+  the result of converting $v to a(n) `$t` {to}
+  the result of converting $v to a(n) `$t` dictionary {to-dictionary}
+  the result of converting $v to `$t` {to-plain}
+  the result of converting $v to an IDL value of type `$t` {to-value}
+  the result of converting $v to the dictionary type `$t` {to-dictionary-type}
+  the result of converting $v to the Web IDL `$t` callback type {to-callback}
+? ConvertToIDL($v, TheIDLType("Function"))
+  the result of converting $v to the Function callback function type {to-function}
+CreateAnArrayBufferView("$t", $b, $r)
+  the result of ⟦creating⟧(webidl#arraybufferview-create) a(n) `$t` object from $b in $r {view-object}
+  the result of ⟦creating⟧(webidl#arraybufferview-create) a(n) `$t` from $b in $r {view}
+CreateAnArrayBuffer($b, $r)
+  the result of ⟦creating⟧(webidl#arraybuffer-create) an `ArrayBuffer` from $b in $r {buffer}
+  the result of ⟦creating⟧(webidl#arraybuffer-create) an `ArrayBuffer` in $r, containing $b {buffer-containing}
+
+#currentRealm().[[GlobalObject]]
+  the current global object {global}
+#currentRealm()
+  the current Realm {capital}
+  the current Realm Record {record}
+  the current Realm record {small-record}
+  the current realm record {smaller-record}
+  the current realm {small}
+TheCurrentSettingsObject()
+  the current settings object {settings}
+$x.[[Realm]].[[GlobalObject]]
+  the relevant global object of $x:single {relevant-global-of}
+  $x:single's relevant Global object {relevant-global-capital}
+$x.[[Realm]].[[HostDefined]]
+  the relevant settings object of $x:single {relevant-settings-of}
+$x.[[Realm]]
+  the relevant realm of $x:single {relevant-realm-of}
+  the relevant Realm of $x:single {relevant-realm-of-capital}
+
+[test]
+CodePointLength($s) is $n
+  $s is exactly $n:atom characters long {exactly}
+CodePointLength($s) is not $n
+  $s is not exactly $n:atom characters long {exactly-not}
+not (CodePointLength($s) >= $n)
+  $s is not at least $n:atom characters long {least-not}
+IsPastTheEnd($p, $s) is true
+  $p is beyond the end of $s {beyond}
+IsPastTheEnd($p, $s) is false
+  $p is not beyond the end of $s {beyond-not}
+#isEmpty($xs)
+  the size of $xs is zero {size-zero}
+#listLength($xs) is 1
+  there is exactly one element in $xs {exactly-one}
+$x is not present
+  $x was not provided {was-not-provided}
+  $x was not supplied {was-not-supplied}
+  $x was not specified {was-not-specified}
+  $x is not supplied {supplied-not}
+$x is present
+  $x was specified {was-specified}
+  $x was supplied {was-supplied}
+  $x is supplied {supplied}
+  $x is specified {is-specified}
+$x has slot [[$f]]
+  $x has a(n) [[$f]] internal slot
+$x has no slot [[$f]]
+  $x does not have a(n) [[$f]] internal slot
+$x has slot [[$f]] and $x.[[$f]] is true
+  $x has a(n) [[$f]] internal slot whose value is true
+#threw()
+  this throws an exception
+  this throws {short}
+  that throws an exception {that}
+  that throws {that-short}
+  that threw an exception {that-threw}
+  this threw an exception {this-threw}
+  it throws an exception {it}
+  it threw an exception {it-threw}
+  this throws an error {error}
+  an exception is thrown {is-thrown}
+  an exception was thrown {was-thrown}
+  any exception is thrown {any-exception}
+  any exceptions are thrown {any-exceptions}
+  the previous step throws an exception {previous}
+  the previous step threw an exception {previous-threw}
+  the algorithm throws an exception {algorithm}
+  the algorithm threw an error {algorithm-threw}
+  the conversion throws an exception {conversion}
+#threw(e)
+  this throws an exception _e_
+  this throws _e_ {short}
+  that throws an exception _e_ {that}
+  that threw an exception _e_ {that-threw}
+  an exception _e_ is thrown {is-thrown}
+  an exception _e_ was thrown {was-thrown}
+#threw(@var($e))
+  this throws an exception _$e_
+  that throws an exception _$e_ {that}
+  that threw an exception _$e_ {that-threw}
+  an exception _$e_ is thrown {is-thrown}
+  an exception _$e_ was thrown {was-thrown}
+#result() is ~failure~
+  this returns failure
+  that returned failure {that-returned}
+  that returns failure {that-returns}
+  it returns failure {it}
+  the result is failure {result}
+  the result was failure {result-was}
+  this fails {fails}
+  that fails {that-fails}
+  the algorithm returns failure {algorithm}
+#result() is $x
+  this returns $x
+  it returns $x {it}
+  it returned $x {it-returned}
+  that returns $x {that}
+  that returned $x {that-returned}
+  the result is $x {result}
+  the result was $x {result-was}
+  the algorithm returns $x {algorithm}
+  the algorithm returned $x {algorithm-returned}
+IsAnError(#result()) is true
+  this returns an error
+  the result is an error {result}
+  that returned an error {that-returned}
+  the algorithm returned an error {algorithm-returned}
+$x is 0
+  $x is zero {zero}
+$x is not 0
+  $x is not zero {zero-not}
+  $x is nonzero {nonzero}
+  $x is non-zero {non-zero}
+$x > 0
+  $x is positive {positive}
+$x is present
+  $x is present {present}
+  $x is specified {specified}
+  $x is provided {provided-is}
+$x is not present
+  $x is not present {present-not}
+  $x is missing {missing}
+  $x is omitted {omitted}
+  $x is absent {absent}
+  $x is not passed {passed-not}
+$x is a String
+  $x is a String {string}
+$x is NaN𝔽
+  $x is NaN {nan}
+$x is +∞𝔽
+  $x is +∞ {infinity}
+$x has slot [[$s]]
+  $x has a [[$s]] internal slot {slot}
+  $x has an [[$s]] internal slot {slot-an}
+$x has slot [[$s]] and $x has slot [[$t]]
+  $x has [[$s]] and [[$t]] internal slots {two-slots}
+$x is not NaN𝔽
+  $x is not NaN {nan-not}
+$x is present
+  $x was passed {passed-was}
+$x is not present
+  $x was not passed {passed-was-not}
+$x is a Boolean and $y is a Boolean and $z is a Boolean
+  $x, $y, and $z are all booleans {three-booleans}
+$x is ~error~
+  $x is an error {error}
+$x is not ~error~
+  $x is not an error {error-not}
+$x is an Object with slot [[$i]]
+  $x is an instance of `$i` {instance}
+  $x is an instance of the `$i` interface {instance-of-interface}
+  $x is of type `$i` {of-type}
+$xs contains $x
+  $x is present in $xs {present-in}
+  $x is contained in $xs {contained-in}
+$xs does not contain $x
+  $x is not present in $xs {present-in-not}
+$x is $y
+  $x equals to $y {equals-to}
+  $x is identical to $y {identical}
+  $x is the string $y {the-string}
+  $x is the value $y {the-value}
+  $x is set to $y {is-set-to}
+  $x is already $y {already}
+$x is not $y
+  $x is different from $y {different-from}
+  $x is not identical to $y {identical-not}
+  $x is not set to $y {is-set-to-not}
+  $x is not already $y {already-not}
+  $x is anything other than $y {other-than}
+  $x is other than $y {other-than-short}
+$a < $b
+  $a is smaller than $b {smaller}
+$a > $b
+  $a is larger than $b {larger}
+
+[both]
+$a is 0 and $b is 0
+  $a and $b are zero {both-zero}
+  $a and $b are both zero {both-both-zero}
+#isEmpty($x) or $x is null
+  $x is empty or null {empty-or-null}
+
+[either]
+$a is 0 or $b is 0
+  $a or $b is zero {either-zero}
+  either $a or $b is zero {either-either-zero}
+$a is null or $b is null
+  either $a or $b is null {either-either-null}
+
+[step]
+perform IntegerRepresentedBy($s, 10)
+  interpret $s as a base-ten integer
+  interpret $s as an integer in base ten {in-base-ten}
+perform IntegerRepresentedBy($s, 16)
+  interpret $s as a hexadecimal number
+let $x = $e
+  let _$x_ have the value $e {have}
+return ~failure~
+  fail {fail}
+  return nothing and fail {nothing-and-fail}
+return $e
+  return $e and stop the algorithm {and-stop}
+  return $e and abort these steps {and-abort}
+  return $e and terminate this algorithm {and-terminate}
+  return $e, aborting these steps {aborting}
+set $x = - $x
+  negate $x {negate}
+set $x = $x * $n
+  multiply $x by the value of $n {by-the-value}
+set $x = $x + $n
+  add $n to $x {add-to}
+set $xs = WithoutTheCodePointsOf($xs, « $ms... »)
+  remove all $ms:plural{,and} in $xs {remove-all-in}
+#append($y, $x)
+  append $y to the list $x {to-the-list}
+  add $y to the list $x {add-to-the-list}
+perform Remove($x)
+  remove $x from its parent {from-its-parent}
+  remove $x from its parent node {from-its-parent-node}
+return $x
+  return the value of $x:atom {value-of}
+set $x = Emptied($x)
+  clear $x:single {clear}
+let $x = #result()
+  let the result be _$x_
+  let _$x_ be the result {of-it}
+  let _$x_ be the return value {return}
+  let _$x_ be the returned value {returned}
+let $x = #exception()
+  let _$x_ be that exception
+  let _$x_ be the exception {the}
+  let _$x_ be the thrown exception {thrown}
+return ThrowCompletion(#exception())
+  rethrow the exception
+  rethrow that exception {that}
+  rethrow it {it}
+  throw that exception {throw-that}
+  throw the exception {throw-the}
+  propagate that exception {propagate}
+  propagate the exception {propagate-the}
+  rethrow the exception and abort all these steps {all-these}
+  rethrow the exception and abort these steps {these}
+  propagate that exception and abort these steps {propagate-these}
+  rethrow the error and abort the following steps {error}
+note "catch"
+  catch it
+perform InParallel(rest()); return $p
+  return $p and perform the remaining steps in parallel
+  return $p, and perform the remaining steps in parallel {comma}
+  return $p, and run the remaining steps in parallel {run}
+  return $p and run the remaining steps in parallel {and-run}
+  return $p, but continue running these steps in parallel {continue}
+  return $p and continue running these steps in parallel {and-continue}
+  return $p and continue these steps in parallel {these}
+  return $p, and continue these steps in parallel {comma-these}
+perform InParallel(rest()); return ~unused~
+  return, but continue running these steps in parallel
+  run the remaining steps in parallel {run}
+  perform the remaining steps in parallel {perform}
+  continue the remaining steps in parallel {continue}
+  continue running these steps in parallel {running}
+perform Resolve($p, undefined)
+  resolve $p {alone}
+perform Resolve($p, $x)
+  resolve $p with the value $x {the-value}
+  resolve $p with the result $x {the-result}
+  fulfill $p with $x {fulfill}
+perform Reject($p, $x)
+  reject $p with $x and abort these steps {unread}
+perform Reject($p, $x); return ~unused~
+  reject $p with $x and return {and-return}
+return ~unused~
+  terminate this algorithm {terminate-algorithm}
+  abort the remaining steps {abort-remaining}
+  abort all these steps {abort-all}
+  terminate the algorithm {terminate-the}
+  abort the algorithm {abort-the}
+  abort this step {abort-step}
+  abort {abort-short}
+  stop these steps {stop}
+  exit these steps {exit}
+  exit this algorithm {exit-algorithm}
+return ~error~
+  return an error {error}
+  return error {error-short}
+return ~invalid~
+  return invalid {invalid}
+return ~success~
+  return success {success}
+return « »
+  return an empty list {empty-list}
+return ~unused~
+  abort these substeps {abort-substeps}
+throw $e
+  throw a(n) `$e` exception {exception-short}
+set $x = Appended($x, $y)
+  append $y to the end of $x {end-of}
+  append $y at the end of $x {at-the-end-of}
+  append to $x $y {to}
+  append to $x the string $y {to-string}
+#append($y, $x)
+  add $y to the end of $x {add-end-of}
+  push $y to $x {push}
+set $t = $e
+  let $t:single be $e {let-be}
+  assign $e to $t {assign}
+  change $t to $e {change}
+  set the value of $t to $e {value}
+  set $t to the value $e {the-value}
+  set $t to be $e {be}
+  set $t to equal $e {equal}
+  set $t with $e {with}
+  reset $t to $e {reset}
+  store $e in $t {store}
+  update $t to $e {update}
+  update $t to be $e {update-be}
+  replace $t with $e {replace}
+let $x = $e
+  let _$x_ equal $e {equal}
+  let _$x_ be a variable whose value is $e {variable}
+  let _$x_ be initially $e {initially}
+  let _$x_ initially be $e {initially-first}
+  let _$x_ be set to $e {set-to}
+  let _$x_ = $e {sign}
+  let _$x_ represent $e {represent}
+set $t = $a; set $u = $b
+  set $t to $a and $u to $b {two}
+set $x = $x * $n
+  multiply $x by $n {multiply}
+set $x = $x / $n
+  divide $x by $n {divide}
+#remove($x, $xs)
+  delete $x from $xs {delete}
+  remove $x from the $xs {the}
+return ThrowCompletion(NewDOMException("$n"))
+  throw a(n) *"$n"* {short}
+  throw a(n) *"$n"* exception {exception}
+  throw a(n) *"$n"* `DOMException` and abort these steps {abort-these}
+  throw a(n) *"$n"* and abort these steps {short-abort-these}
+  throw a(n) *"$n"* exception and abort these steps {exception-abort-these}
+  throw a(n) *"$n"* `DOMException` exception {both}
+  throw a(n) *"$n"* `DOMException` exception and abort these steps {both-abort-these}
+throw $e
+  throw a(n) `$e` exception and abort these steps {exception-abort-these}
+  throw a(n) `$e` and abort these steps {abort-these}
+perform $f.()
+  perform $f:single {perform-field}
+  run $f:single {run-field}
+
+[line]
+if $x is ~error~ then return $x
+  If $x is an error, return it. {error-return-it}
+  If $x is an error, then return it. {error-then-return-it}
+if $x is ~failure~ then return $x
+  If $x is failure, return it. {failure-return-it}
+  If $x is failure, then return it. {failure-then-return-it}
+if $x is $y then return $x
+  If $x is $y, return it. {return-it}
+  If $x is $y, then return it. {then-return-it}
+let $x = $e
+  Let _$x_ be a boolean, initially $e. {boolean-initially}
+  Let _$x_ be a boolean initially set to $e. {boolean-initially-set}
+  Let _$x_ be a boolean value, initially $e. {boolean-value-initially}
+let $x = ANewPromise()
+  Let _$x_ a new promise. {promise-without-be}
+else perform InParallel(closure())
+  Otherwise, run these steps in parallel: {in-parallel-these}
+  Otherwise, run the following steps in parallel: {in-parallel-following}
+in parts
+  Run the following steps: {run-following}
+  Run these steps: {run-these}
+  Perform the following steps: {perform-following}
+let ($a, $b) = $e
+  Let _$a_ and _$b_ be the values that $e gives. {unread}
+if $x is not present then let $x = $e
+  If _$x_ was not supplied, let _$x_ be $e. {not-supplied-let}
+return « $a, $b, $c »
+  Return $a:atom, $b:atom, and $c:atom. {three}
+else set #target() = $e
+  Otherwise, set it to $e.
+  Otherwise set it to $e. {no-comma}
+  Otherwise, let it be $e. {let}
+set #target() = $e
+  Set it to $e.
+  Set its value to $e. {value}
+  Then, set it to $e. {then}
+if $x < $y then set $x = $e
+  If @var($x) is less than $y, then set it to $e.
+  If @var($x) is less than $y, set it to $e. {no-then}
+if $x > $y then set $x = $e
+  If @var($x) is greater than $y, then set it to $e.
+  If @var($x) is greater than $y, set it to $e. {no-then}
+if $x is not $y then set $x = $e
+  If @var($x) is not $y, then set it to $e.
+  If @var($x) is not $y, set it to $e. {no-then}
+if Exists($m, $k) is true then set $x = $m[$k]
+  If $m:single[$k] exists, then set $x to it. {set-to-it}
+if Exists($m, $k) is true then set $m[$k] = $e
+  If $m:single[$k] exists, then set it to $e.
+  If $m:single[$k] exists, set it to $e. {no-then}
+if Exists($m, $k) is false then set $m[$k] = $e
+  If $m:single[$k] does not exist, then set it to $e.
+  If $m:single[$k] does not exist, set it to $e. {no-then}
+$s
+  $s:Step: {steps-follow}
+if $c then $s
+  If $c, then $s: {steps-follow}
+  If $c, $s: {steps-follow-no-then}
+else if $c then $s
+  Otherwise, if $c, then $s: {steps-follow}
+  Otherwise, if $c, $s: {steps-follow-no-then}
+else $s
+  Otherwise, $s: {steps-follow}
+let $x = « »
+  Let _$x_ be a list. {some}
+let $x = « »; $s
+  Let _$x_ be a list and $s. {some-and}
+if $c then let $x = $a else let $x = $b
+  Let _$x_ be $a if $c, $b otherwise. {comma-otherwise-no-or}
+  Let _$x_ be $a if $c, else $b. {else}
+  Let _$x_ be $a if $c, or else $b. {or-else}
+  Let _$x_ be $a if $c, or otherwise $b. {or-otherwise-b}
+  Let _$x_ be $a if $c, otherwise let it be $b. {let-it}
+  If $c, let _$x_ be $a. Otherwise, let _$x_ be $b. {two-sentences}
+  If $c, let _$x_ be $a, otherwise let _$x_ be $b. {one-sentence}
+  If $c, let _$x_ be $a; otherwise, let _$x_ be $b. {semicolon-sentence}
+if $x is present then let $r = $x.() else let $r = null
+  Let _$r_ be the result of running $x, if $x was given, or null otherwise. {running-if-given}
+if $x is present then let $r = $x.($a) else let $r = null
+  Let _$r_ be the result of running $x given $a, if $x was given, or null otherwise. {running-given-if-given}
+if Exists($m, $k) is true then let $x = $m[$k] else let $x = $b
+  Let _$x_ be $m:single[$k], if it exists, or $b otherwise. {if-it-exists}
+  Let _$x_ be $m:single[$k] if it exists, or $b otherwise. {if-it-exists-no-comma}
+if $c then let $x = $c0 else let $x = $b
+  Let _$x_ be $c0 if $c, and $b if not. {unread}
+if $x is present then let $y = $x else let $y = $b
+  Let _$y_ be $x if present, or $b otherwise. {if-present}
+  Let _$y_ be $x if present, and $b otherwise. {if-present-and}
+  Let _$y_ be $x, if present, and $b otherwise. {comma-if-present-and}
+  Let _$y_ be $x if it is present, or $b otherwise. {if-it-is-present}
+  Let _$y_ be $x if it exists, or $b otherwise. {if-it-exists}
+  Let _$y_ be $x if it exists, and $b otherwise. {if-it-exists-and}
+  Let _$y_ be $x if it's present, or $b otherwise. {if-its-present}
+  Let _$y_ be $x if present; otherwise $b. {if-present-semicolon}
+  Let _$y_ be $x if any, or $b otherwise. {if-any}
+  Let _$y_ be $x, or $b if not present. {if-not-present}
+perform InParallel(closure())
+  Run the following steps in parallel. {stop}
+  Run these steps in parallel. {stop-these}
+  Perform the following steps in parallel: {perform}
+  Perform these steps in parallel: {perform-these}
+  Execute the following steps in parallel: {execute}
+  Run this step in parallel: {this-step}
+  In parallel, run the following steps: {first-run}
+  In parallel, perform the following steps: {first-perform}
+  In parallel, {comma}
+  Continue the following steps in parallel: {continue}
+  Continue running the following steps in parallel: {continue-running}
+set $t = closure()
+  $t:single are these steps: {are}
+set $t = closure($y)
+  $t:single, given _$y_, are these steps: {given-are}
+let $x = closure($y)
+  Let _$x_, given a response _$y_, be these steps: {given-a-response}
+
+# Promises that settle (Web IDL §3.2.24.1). `React(promise, whenFulfilled, whenRejected)` has the two sets of steps, and `ReactInEitherCase` one
+# set of steps that asks how the promise ended.
+
+[line]
+perform ? UponFulfillment($p, closure())
+  Upon fulfillment of $p, {fulfillment-comma}
+  Upon fulfillment of $p: {fulfillment-colon}
+  Upon fulfillment of $p, run the following steps: {fulfillment-run}
+  Upon fulfillment of $p run the following steps: {fulfillment-run-plain}
+  Upon fulfillment of $p, run the following step: {fulfillment-run-one}
+  Upon fulfillment of $p, perform the following steps: {fulfillment-perform}
+  Upon fulfillment of $p, execute the following steps: {fulfillment-execute}
+  Upon fulfillment of $p, run these steps: {fulfillment-run-these}
+perform ? UponFulfillment($p, closure($y))
+  Upon fulfillment of $p with value _$y_, {fulfillment-value-comma}
+  Upon fulfillment of $p with _$y_, {fulfillment-with-comma}
+  Upon fulfillment of $p with value _$y_: {fulfillment-value-colon}
+  Upon fulfillment of $p with _$y_: {fulfillment-with-colon}
+  Upon fulfillment of $p with value _$y_, run the following steps: {fulfillment-value-run}
+  Upon fulfillment of $p with _$y_, run the following steps: {fulfillment-with-run}
+  Upon fulfillment of $p with value _$y_ run the following steps: {fulfillment-value-run-plain}
+  Upon fulfillment of $p with _$y_ run the following steps: {fulfillment-with-run-plain}
+  Upon fulfillment of $p with value _$y_, run the following step: {fulfillment-value-run-one}
+  Upon fulfillment of $p with _$y_, run the following step: {fulfillment-with-run-one}
+  Upon fulfillment of $p with value _$y_, perform the following steps: {fulfillment-value-perform}
+  Upon fulfillment of $p with _$y_, perform the following steps: {fulfillment-with-perform}
+  Upon fulfillment of $p with value _$y_, execute the following steps: {fulfillment-value-execute}
+  Upon fulfillment of $p with _$y_, execute the following steps: {fulfillment-with-execute}
+  Upon fulfillment of $p with value _$y_, run these steps: {fulfillment-value-run-these}
+  Upon fulfillment of $p with _$y_, run these steps: {fulfillment-with-run-these}
+perform ? UponFulfillment($p, steps($s))
+  Upon fulfillment of $p, $s. {fulfillment-line}
+perform ? UponFulfillment($p, steps(given $y: $s))
+  Upon fulfillment of $p with value _$y_, $s. {fulfillment-value-line}
+  Upon fulfillment of $p with _$y_, $s. {fulfillment-with-line}
+perform ? UponRejection($p, closure())
+  Upon rejection of $p, {rejection-comma}
+  Upon rejection of $p: {rejection-colon}
+  Upon rejection of $p, run the following steps: {rejection-run}
+  Upon rejection of $p run the following steps: {rejection-run-plain}
+  Upon rejection of $p, run the following step: {rejection-run-one}
+  Upon rejection of $p, perform the following steps: {rejection-perform}
+  Upon rejection of $p, execute the following steps: {rejection-execute}
+  Upon rejection of $p, run these steps: {rejection-run-these}
+perform ? UponRejection($p, closure($y))
+  Upon rejection of $p with reason _$y_, {rejection-reason-comma}
+  Upon rejection of $p with _$y_, {rejection-with-comma}
+  Upon rejection of $p with reason _$y_: {rejection-reason-colon}
+  Upon rejection of $p with _$y_: {rejection-with-colon}
+  Upon rejection of $p with reason _$y_, run the following steps: {rejection-reason-run}
+  Upon rejection of $p with _$y_, run the following steps: {rejection-with-run}
+  Upon rejection of $p with reason _$y_ run the following steps: {rejection-reason-run-plain}
+  Upon rejection of $p with _$y_ run the following steps: {rejection-with-run-plain}
+  Upon rejection of $p with reason _$y_, run the following step: {rejection-reason-run-one}
+  Upon rejection of $p with _$y_, run the following step: {rejection-with-run-one}
+  Upon rejection of $p with reason _$y_, perform the following steps: {rejection-reason-perform}
+  Upon rejection of $p with _$y_, perform the following steps: {rejection-with-perform}
+  Upon rejection of $p with reason _$y_, execute the following steps: {rejection-reason-execute}
+  Upon rejection of $p with _$y_, execute the following steps: {rejection-with-execute}
+  Upon rejection of $p with reason _$y_, run these steps: {rejection-reason-run-these}
+  Upon rejection of $p with _$y_, run these steps: {rejection-with-run-these}
+  Upon rejection of $p with value _$y_, {rejection-value-comma}
+  Upon rejection of $p with value _$y_: {rejection-value-colon}
+  Upon rejection of $p with value _$y_, run the following steps: {rejection-value-run}
+  Upon rejection of $p with value _$y_ run the following steps: {rejection-value-run-plain}
+  Upon rejection of $p with value _$y_, run the following step: {rejection-value-run-one}
+  Upon rejection of $p with value _$y_, perform the following steps: {rejection-value-perform}
+  Upon rejection of $p with value _$y_, execute the following steps: {rejection-value-execute}
+  Upon rejection of $p with value _$y_, run these steps: {rejection-value-run-these}
+perform ? UponRejection($p, steps($s))
+  Upon rejection of $p, $s. {rejection-line}
+perform ? UponRejection($p, steps(given $y: $s))
+  Upon rejection of $p with reason _$y_, $s. {rejection-reason-line}
+  Upon rejection of $p with _$y_, $s. {rejection-with-line}
+  Upon rejection of $p with value _$y_, $s. {rejection-value-line}
+perform ? UponSettling($p, closure())
+  Upon fulfillment or rejection of $p, {settling-comma}
+  Upon fulfillment or rejection of $p: {settling-colon}
+  Upon fulfillment or rejection of $p, run the following steps: {settling-run}
+  Upon fulfillment or rejection of $p run the following steps: {settling-run-plain}
+  Upon fulfillment or rejection of $p, run the following step: {settling-run-one}
+  Upon fulfillment or rejection of $p, perform the following steps: {settling-perform}
+  Upon fulfillment or rejection of $p, execute the following steps: {settling-execute}
+  Upon fulfillment or rejection of $p, run these steps: {settling-run-these}
+perform ? UponSettling($p, steps($s))
+  Upon fulfillment or rejection of $p, $s. {settling-line}
+perform ? ReactInEitherCase($p, closure())
+  React to $p:
+return ? ReactInEitherCase($p, closure())
+  Return the result of reacting to $p:
+return ? React($p, closure())
+  Return the result of reacting to $p with the following fulfillment steps:
+return ? React($p, closure($y))
+  Return the result of reacting to $p with the following fulfillment steps, given _$y_:
+  Return the result of reacting to $p with a fulfillment handler that, when called with argument _$y_, performs the following substeps: {handler}
+return ? React($p, ~not given~, closure($y))
+  Return the result of reacting to $p with the following rejection steps given the argument _$y_:
+set $x = ? React($x, closure($y))
+  Set $x to the result of reacting to itself with a fulfillment handler that, when called with argument _$y_, performs the following substeps:
+if WasFulfilled($p) is true then
+  If $p was fulfilled, then:
+if WasFulfilled($p) is true then let $v = ValueOfTheSettledPromise($p) and then
+  If $p was fulfilled with value _$v_, then:
+  If $p was fulfilled with value _$v_: {plain}
+if WasRejected($p) is true then
+  If $p was rejected, then:
+if WasRejected($p) is true then let $v = ValueOfTheSettledPromise($p) and then
+  If $p was rejected with reason _$v_, then:
+if WasRejected($p) is true then let $v = ValueOfTheSettledPromise($p); $s
+  If $p was rejected with reason _$v_, $s.
+  If $p was rejected with reason _$v_, then $s. {then}
+if WasFulfilled($p) is true or WasRejected($p) is true then
+  If $p was fulfilled or rejected, then:

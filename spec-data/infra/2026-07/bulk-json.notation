@@ -1,0 +1,88 @@
+clause parse-a-json-string-to-a-javascript-value: To parse a JSON string to a JavaScript value, given a string _string_:
+
+  operation ParseAJSONStringToAJavaScriptValue(string): normal | throw
+    return ? Call(%JSON.parse%, undefined, « string »)
+
+clause parse-json-bytes-to-a-javascript-value: To parse JSON bytes to a JavaScript value, given a byte sequence _bytes_:
+
+  operation ParseJSONBytesToAJavaScriptValue(bytes): normal | throw
+    let string = UTF8Decode(bytes)
+    return ? ParseAJSONStringToAJavaScriptValue(string)
+
+clause serialize-a-javascript-value-to-a-json-string: To serialize a JavaScript value to a JSON string, given a JavaScript value _value_:
+
+  operation SerializeAJavaScriptValueToAJSONString(value): normal | throw
+    let result = ? Call(%JSON.stringify%, undefined, « value »)
+    if result is undefined then throw TypeError
+    assert result is a String
+    return result
+
+clause serialize-a-javascript-value-to-json-bytes: To serialize a JavaScript value to JSON bytes, given a JavaScript value _value_:
+
+  operation SerializeAJavaScriptValueToJSONBytes(value): normal | throw
+    let string = ? SerializeAJavaScriptValueToAJSONString(value)
+    return UTF8Encode(string)
+
+clause parse-a-json-string-to-an-infra-value: To parse a JSON string to an Infra value, given a string _string_:
+
+  operation ParseAJSONStringToAnInfraValue(string): normal | throw
+    let jsValue = ? Call(%JSON.parse%, undefined, « string »)
+    return ConvertAJSONDerivedJavaScriptValueToAnInfraValue(jsValue)
+
+clause parse-json-bytes-to-an-infra-value: To parse JSON bytes to an Infra value, given a byte sequence _bytes_:
+
+  operation ParseJSONBytesToAnInfraValue(bytes): normal | throw
+    let string = UTF8Decode(bytes)
+    return ? ParseAJSONStringToAnInfraValue(string)
+
+clause convert-a-json-derived-javascript-value-to-an-infra-value: To convert a JSON-derived JavaScript value to an Infra value, given a JavaScript value _jsValue_:
+
+  operation ConvertAJSONDerivedJavaScriptValueToAnInfraValue(jsValue)
+    if jsValue is null or jsValue is a Boolean or jsValue is a String or jsValue is a Number then return jsValue
+    if IsArray(jsValue) is true then
+      let result = « »
+      let length = ! ToLength(! Get(jsValue, "length"))
+      for each index in TheRange(0, length - 1)
+        let indexName = ! ToString(index)
+        let jsValueAtIndex = ! Get(jsValue, indexName)
+        let infraValueAtIndex = ConvertAJSONDerivedJavaScriptValueToAnInfraValue(jsValueAtIndex)
+        #append(infraValueAtIndex, result)
+      return result
+    let result = MapOf()
+    for each key in ! jsValue.[[OwnPropertyKeys]]()
+      let jsValueAtKey = ! Get(jsValue, key)
+      let infraValueAtKey = ConvertAJSONDerivedJavaScriptValueToAnInfraValue(jsValueAtKey)
+      set result[key] = infraValueAtKey
+    return result
+
+clause serialize-an-infra-value-to-a-json-string: To serialize an Infra value to a JSON string, given a string, boolean, number, null, list, or string-keyed map _value_:
+
+  operation SerializeAnInfraValueToAJSONString(value)
+    let jsValue = ConvertAnInfraValueToAJSONCompatibleJavaScriptValue(value)
+    return ! Call(%JSON.stringify%, undefined, « jsValue »)
+
+clause serialize-an-infra-value-to-json-bytes: To serialize an Infra value to JSON bytes, given a string, boolean, number, null, list, or string-keyed map _value_:
+
+  operation SerializeAnInfraValueToJSONBytes(value)
+    let string = SerializeAnInfraValueToAJSONString(value)
+    return UTF8Encode(string)
+
+clause convert-an-infra-value-to-a-json-compatible-javascript-value: To convert an Infra value to a JSON-compatible JavaScript value, given _value_:
+
+  operation ConvertAnInfraValueToAJSONCompatibleJavaScriptValue(value)
+    if value is a mathematical value then return #toNumber(value) else if value is a (String | Boolean | Number | null) then return value
+    if value is a List then
+      let jsValue = ! ArrayCreate(0)
+      let i = 0
+      for each listItem in value
+        let listItemJSValue = ConvertAnInfraValueToAJSONCompatibleJavaScriptValue(listItem)
+        perform ! CreateDataPropertyOrThrow(jsValue, ! ToString(i), listItemJSValue)
+        set i = i + 1
+      return jsValue
+    assert value is an ordered map
+    let jsValue = ! OrdinaryObjectCreate(null)
+    for each (mapKey, mapValue) in value
+      assert mapKey is a String
+      let mapValueJSValue = ConvertAnInfraValueToAJSONCompatibleJavaScriptValue(mapValue)
+      perform ! CreateDataPropertyOrThrow(jsValue, mapKey, mapValueJSValue)
+    return jsValue

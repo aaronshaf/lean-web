@@ -1,0 +1,68 @@
+# Numbers (§4.3) and bytes (§4.4). A number is a mathematical value, and a byte is its value.
+
+prose 8-bit-unsigned-integer: An 8-bit unsigned integer is an integer in the range 0 to 255 (0 to 2<sup>8</sup> − 1), inclusive.
+
+  operation IsAn8BitUnsignedInteger(x)
+    if x is an integer and x >= 0 and x <= 2 ^ 8 - 1 then return true else return false
+
+prose 16-bit-unsigned-integer: A 16-bit unsigned integer is an integer in the range 0 to 65535 (0 to 2<sup>16</sup> − 1), inclusive.
+
+  operation IsA16BitUnsignedInteger(x)
+    if x is an integer and x >= 0 and x <= 2 ^ 16 - 1 then return true else return false
+
+prose 32-bit-unsigned-integer: A 32-bit unsigned integer is an integer in the range 0 to 4294967295 (0 to 2<sup>32</sup> − 1), inclusive.
+
+  operation IsA32BitUnsignedInteger(x)
+    if x is an integer and x >= 0 and x <= 2 ^ 32 - 1 then return true else return false
+
+prose 64-bit-unsigned-integer: A 64-bit unsigned integer is an integer in the range 0 to 18446744073709551615 (0 to 2<sup>64</sup> − 1), inclusive.
+
+  operation IsA64BitUnsignedInteger(x)
+    if x is an integer and x >= 0 and x <= 2 ^ 64 - 1 then return true else return false
+
+prose 128-bit-unsigned-integer: A 128-bit unsigned integer is an integer in the range 0 to 340282366920938463463374607431768211455 (0 to 2<sup>128</sup> − 1), inclusive.
+
+  operation IsA128BitUnsignedInteger(x)
+    if x is an integer and x >= 0 and x <= 2 ^ 128 - 1 then return true else return false
+
+prose 8-bit-signed-integer: An 8-bit signed integer is an integer in the range −128 to 127 (−2<sup>7</sup> to 2<sup>7</sup> − 1), inclusive.
+
+  operation IsAn8BitSignedInteger(x)
+    if x is an integer and x >= -1 * 2 ^ 7 and x <= 2 ^ 7 - 1 then return true else return false
+
+prose 16-bit-signed-integer: A 16-bit signed integer is an integer in the range −32768 to 32767 (−2<sup>15</sup> to 2<sup>15</sup> − 1), inclusive.
+
+  operation IsA16BitSignedInteger(x)
+    if x is an integer and x >= -1 * 2 ^ 15 and x <= 2 ^ 15 - 1 then return true else return false
+
+prose 32-bit-signed-integer: A 32-bit signed integer is an integer in the range −2147483648 to 2147483647 (−2<sup>31</sup> to 2<sup>31</sup> − 1), inclusive.
+
+  operation IsA32BitSignedInteger(x)
+    if x is an integer and x >= -1 * 2 ^ 31 and x <= 2 ^ 31 - 1 then return true else return false
+
+prose 64-bit-signed-integer: A 64-bit signed integer is an integer in the range −9223372036854775808 to 9223372036854775807 (−2<sup>63</sup> to 2<sup>63</sup> − 1), inclusive.
+
+  operation IsA64BitSignedInteger(x)
+    if x is an integer and x >= -1 * 2 ^ 63 and x <= 2 ^ 63 - 1 then return true else return false
+
+prose byte: A byte is a sequence of eight bits and is represented as *"0x"* followed by two ASCII upper hex digits, in the range 0x00 to 0xFF, inclusive.
+
+  operation IsAByte(x)
+    if x is an integer and x >= 0x00 and x <= 0xFF then return true else return false
+
+prose byte-value: A byte's value is its underlying number.
+
+  operation Value(byte)
+    return byte
+
+# The second sentence says how such a byte is written, which the reader of the steps knows (`Reader::byte`).
+
+prose ascii-byte: An ASCII byte is a byte in the range 0x00 (NUL) to 0x7F (DEL), inclusive. As illustrated, an ASCII byte, excluding 0x28 and 0x29, may be followed by the representation outlined in the Standard Code section of ASCII format for Network Interchange, between parentheses.
+
+  operation IsAnASCIIByte(x)
+    if x is an integer and x >= 0x00 and x <= 0x7F then return true else return false
+
+prose code-point-value: A code point's value is its underlying number.
+
+  operation CodePointValue(c)
+    return c

@@ -1,0 +1,35 @@
+# Base64 (§8). A buffer of bits is a List of its bits, the first one first.
+
+prose forgiving-base64-encode: To forgiving-base64 encode given a byte sequence _data_, apply the base64 algorithm defined in section 4 of RFC 4648 to _data_ and return the result.
+
+  operation ForgivingBase64Encode(data)
+    return #toString(#base64(BytesOf(data), "base64", false))
+
+helper forgiving-base64-decode: “the number given in the first cell of the same row” of the table of RFC 4648 that has a code point in its second column: A to Z, a to z, 0 to 9, + and /
+
+  operation NumberInTheBase64Alphabet(c)
+    if IsAnASCIIUpperAlpha(c) is true then return c - 0x41
+    if IsAnASCIILowerAlpha(c) is true then return 26 + c - 0x61
+    if IsAnASCIIDigit(c) is true then return 52 + c - 0x30
+    if c is <U+002B (+)> then return 62
+    assert c is <U+002F (/)>
+    return 63
+
+helper forgiving-base64-decode: the lowest bits of a number, the most significant one first, at the end of a buffer
+
+  operation AppendBits(n, count, buffer)
+    let i = count - 1
+    while i >= 0
+      #append(#floor(n / 2 ^ i) modulo 2, buffer)
+      set i = i - 1
+
+helper forgiving-base64-decode: the first bits of a buffer as numbers of 8 bits. Those that are left are discarded
+
+  operation AsBigEndianNumbers(buffer, count)
+    let numbers = « »
+    for each k in #integersFromTo(0, count - 1)
+      let number = 0
+      for each i in #integersFromTo(8 * k, 8 * k + 7)
+        set number = 2 * number + buffer[i]
+      #append(number, numbers)
+    return numbers

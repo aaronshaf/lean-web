@@ -1,0 +1,415 @@
+# Strings (§4.7). A string is a String of the language, a sequence of code units. Read as code points it is what
+# StringToCodePoints gives: a surrogate that is not one of a pair stays as it is.
+
+prose string-length: A string's length is the number of code units it contains.
+
+  operation StringLength(string)
+    return #stringLength(string)
+
+prose string-code-point-length: A string's code point length is the number of code points it contains.
+
+  operation CodePointLength(string)
+    return #listLength(StringToCodePoints(string))
+
+helper string+1: the code point with an index in what a string contains, for “the _i_th code point of _s_”
+
+  operation CodePointWithIndex(string, i)
+    return StringToCodePoints(string)[i]
+
+helper string+1: for “_s_ contains any …”, by the numbers of the code units
+
+  operation ContainsAnyCodeUnitOf(string, units)
+    let i = 0
+    while i < #stringLength(string)
+      if units contains #numericValue(#codeUnitAt(string, i)) then return true
+      set i = i + 1
+    return false
+
+clause ascii-string: An ASCII string
+
+  operation IsAnASCIIString(string)
+    if every c in StringToCodePoints(string) satisfies (IsOneOf(c, « algorithm "IsAnASCIICodePoint" ») is true) then return true else return false
+
+clause isomorphic-string: An isomorphic string
+
+  operation IsAnIsomorphicString(string)
+    if every c in StringToCodePoints(string) satisfies (c >= <U+0000 NULL> and c <= <U+00FF (ÿ)>) then return true else return false
+
+clause scalar-value-string: A scalar value string
+
+  operation IsAScalarValueString(string)
+    if every c in StringToCodePoints(string) satisfies (IsOneOf(c, « algorithm "IsAScalarValue" ») is true) then return true else return false
+
+prose javascript-string-convert: To convert a string into a scalar value string, replace any surrogates with U+FFFD (�).
+
+  operation ConvertToScalarValueString(string)
+    let result = « »
+    for each c in StringToCodePoints(string)
+      if IsASurrogate(c) is true then #append(<U+FFFD (�)>, result) else #append(c, result)
+    return CodePointsToString(result)
+
+clause code-unit-prefix: A string _potentialPrefix_ is a code unit prefix of a string _input_ if the following steps return true:
+
+  operation IsCodeUnitPrefix(potentialPrefix, input)
+    let i = 0
+    repeat
+      if i >= StringLength(potentialPrefix) then return true
+      if i >= StringLength(input) then return false
+      let potentialPrefixCodeUnit = #codeUnitAt(potentialPrefix, i)
+      let inputCodeUnit = #codeUnitAt(input, i)
+      if potentialPrefixCodeUnit is not inputCodeUnit then return false
+      set i = i + 1
+
+prose string-starts-with: *"_input_ starts with _potentialPrefix_"* can be used as a synonym for *"_potentialPrefix_ is a code unit prefix of _input_"*.
+
+  operation StartsWith(input, potentialPrefix)
+    return IsCodeUnitPrefix(potentialPrefix, input)
+
+clause code-unit-suffix: A string _potentialSuffix_ is a code unit suffix of a string _input_ if the following steps return true:
+
+  operation IsCodeUnitSuffix(potentialSuffix, input)
+    let i = 1
+    repeat
+      let potentialSuffixIndex = StringLength(potentialSuffix) - i
+      let inputIndex = StringLength(input) - i
+      if potentialSuffixIndex < 0 then return true
+      if inputIndex < 0 then return false
+      let potentialSuffixCodeUnit = #codeUnitAt(potentialSuffix, potentialSuffixIndex)
+      let inputCodeUnit = #codeUnitAt(input, inputIndex)
+      if potentialSuffixCodeUnit is not inputCodeUnit then return false
+      set i = i + 1
+
+prose string-ends-with: *"_input_ ends with _potentialSuffix_"* can be used as a synonym for *"_potentialSuffix_ is a code unit suffix of _input_"*.
+
+  operation EndsWith(input, potentialSuffix)
+    return IsCodeUnitSuffix(potentialSuffix, input)
+
+clause code-unit-less-than: A string _a_ is code unit less than a string _b_ if the following steps return true:
+
+  operation IsCodeUnitLessThan(a, b)
+    if IsCodeUnitPrefix(b, a) is true then return false
+    if IsCodeUnitPrefix(a, b) is true then return true
+    let n = SmallestIndexOfAnotherCodeUnit(a, b)
+    if #codeUnitAt(a, n) < #codeUnitAt(b, n) then return true
+    return false
+
+helper code-unit-less-than: “the smallest index such that the _n_th code unit of _a_ is different from the _n_th code unit of _b_”
+
+  operation SmallestIndexOfAnotherCodeUnit(a, b)
+    let n = 0
+    while #codeUnitAt(a, n) is #codeUnitAt(b, n)
+      set n = n + 1
+    return n
+
+clause code-unit-substring: The code unit substring from _start_ with length _length_ within a string _string_ is determined as follows:
+
+  operation CodeUnitSubstring(string, start, length)
+    assert start >= 0 and length >= 0
+    assert start + length <= StringLength(string)
+    let result = ""
+    for each i in TheExclusiveRange(start, start + length)
+      set result = #stringConcat(result, #codeUnitAt(string, i))
+    return result
+
+clause code-unit-substring-by-positions: The code unit substring from _start_ to _end_ within a string _string_
+
+  operation CodeUnitSubstringByPositions(string, start, end)
+    return CodeUnitSubstring(string, start, end - start)
+
+clause code-unit-substring-to-the-end-of-the-string: The code unit substring from _start_ to the end of a string _string_
+
+  operation CodeUnitSubstringToTheEnd(string, start)
+    return CodeUnitSubstringByPositions(string, start, StringLength(string))
+
+clause code-point-substring: The code point substring within a string _string_ from _start_ with length _length_ is determined as follows:
+
+  operation CodePointSubstring(string, start, length)
+    assert start >= 0 and length >= 0
+    assert start + length <= CodePointLength(string)
+    let result = ""
+    for each i in TheExclusiveRange(start, start + length)
+      set result = Appended(result, CodePointWithIndex(string, i))
+    return result
+
+clause code-point-substring-by-positions: The code point substring from _start_ to _end_ within a string _string_
+
+  operation CodePointsFromTo(string, start, end)
+    return CodePointSubstring(string, start, end - start)
+
+clause code-point-substring-to-the-end-of-the-string: The code point substring from _start_ to the end of a string _string_
+
+  operation CodePointSubstringToTheEnd(string, start)
+    return CodePointsFromTo(string, start, CodePointLength(string))
+
+clause isomorphic-encode: To isomorphic encode an isomorphic string _input_:
+
+  operation IsomorphicEncode(input)
+    return BytesWithTheValuesOf(input)
+
+helper isomorphic-encode: the byte sequence whose bytes have the values of the code points of a string
+
+  operation BytesWithTheValuesOf(input)
+    assert IsAnIsomorphicString(input) is true
+    return ByteSequenceOf(StringToCodePoints(input))
+
+prose ascii-lowercase: To ASCII lowercase a string, replace all ASCII upper alphas in the string with their corresponding code point in ASCII lower alpha.
+
+  operation AsciiLowercase(string)
+    let result = « »
+    for each c in StringToCodePoints(string)
+      if IsAnASCIIUpperAlpha(c) is true then #append(c - <U+0041 (A)> + <U+0061 (a)>, result) else #append(c, result)
+    return CodePointsToString(result)
+
+prose ascii-uppercase: To ASCII uppercase a string, replace all ASCII lower alphas in the string with their corresponding code point in ASCII upper alpha.
+
+  operation AsciiUppercase(string)
+    let result = « »
+    for each c in StringToCodePoints(string)
+      if IsAnASCIILowerAlpha(c) is true then #append(c - <U+0061 (a)> + <U+0041 (A)>, result) else #append(c, result)
+    return CodePointsToString(result)
+
+clause ascii-case-insensitive: A string _A_ is an ASCII case-insensitive match for a string _B_,
+
+  operation IsAnASCIICaseInsensitiveMatch(A, B)
+    if AsciiLowercase(A) is AsciiLowercase(B) then return true else return false
+
+clause ascii-encode: To ASCII encode an ASCII string _input_:
+
+  operation ASCIIEncode(input)
+    return IsomorphicEncode(input)
+
+clause ascii-decode: To ASCII decode a byte sequence _input_, run these steps:
+
+  operation ASCIIDecode(input)
+    assert every byte in BytesOf(input) satisfies (byte <= 0x7F)
+    return IsomorphicDecode(input)
+
+clause strip-newlines: To strip newlines from a string,
+
+  operation StripNewlines(string)
+    return WithoutTheCodePoints(string, « <U+000A LF>, <U+000D CR> »)
+
+helper strip-newlines: a string without some of its code points
+
+  operation WithoutTheCodePoints(string, codePoints)
+    let result = « »
+    for each c in StringToCodePoints(string)
+      if codePoints does not contain c then #append(c, result)
+    return CodePointsToString(result)
+
+helper strip-newlines: what other sentences take off a string, by the kinds that a code point can be of: an algorithm for each class, and each code point
+
+  operation WithoutTheCodePointsOf(string, kinds)
+    let result = « »
+    for each c in StringToCodePoints(string)
+      if IsOneOf(c, kinds) is false then #append(c, result)
+    return CodePointsToString(result)
+
+helper strip-leading-and-trailing-ascii-whitespace: the same at the start and the end only, for “remove any leading and trailing …”
+
+  operation WithoutLeadingAndTrailing(string, kinds)
+    let rest = StringToCodePoints(string)
+    let start = 0
+    let end = #listLength(rest)
+    while start < end and IsOneOf(rest[start], kinds) is true
+      set start = start + 1
+    while end > start and IsOneOf(rest[end - 1], kinds) is true
+      set end = end - 1
+    return CodePointsToString(#drop(#take(rest, end), start))
+
+helper strip-leading-and-trailing-ascii-whitespace: for “_s_ contains any leading or trailing …”
+
+  operation HasLeadingOrTrailing(string, kinds)
+    let rest = StringToCodePoints(string)
+    if #isEmpty(rest) then return false
+    if IsOneOf(rest[0], kinds) is true or IsOneOf(#last(rest), kinds) is true then return true
+    return false
+
+helper code-point-substring-to-the-end-of-the-string: for “remove the first …” of a string, which is another string then
+
+  operation StringWithoutItsStart(string, length)
+    return CodePointSubstringToTheEnd(string, length)
+
+helper string-starts-with: for “remove a single leading …”
+
+  operation WithoutASingleLeading(string, start)
+    if StartsWith(string, start) is true then return CodeUnitSubstringToTheEnd(string, StringLength(start))
+    return string
+
+# The LF of a pair goes with the CR in front of it, which has become the single LF.
+
+prose normalize-newlines: To normalize newlines in a string, replace every U+000D CR U+000A LF code point pair with a single U+000A LF code point, and then replace every remaining U+000D CR code point with a U+000A LF code point.
+
+  operation NormalizeNewlines(string)
+    let result = « »
+    let previous = ~none~
+    for each c in StringToCodePoints(string)
+      if c is <U+000D CR> then
+        #append(<U+000A LF>, result)
+      else if not (c is <U+000A LF> and previous is <U+000D CR>) then
+        #append(c, result)
+      set previous = c
+    return CodePointsToString(result)
+
+prose strip-leading-and-trailing-ascii-whitespace: To strip leading and trailing ASCII whitespace from a string, remove all ASCII whitespace that are at the start or the end of the string.
+
+  operation StripLeadingAndTrailingASCIIWhitespace(string)
+    let start = 0
+    let end = #stringLength(string)
+    while start < end and IsASCIIWhitespace(#numericValue(#codeUnitAt(string, start))) is true
+      set start = start + 1
+    while end > start and IsASCIIWhitespace(#numericValue(#codeUnitAt(string, end - 1))) is true
+      set end = end - 1
+    return #substring(string, start, end)
+
+prose strip-and-collapse-ascii-whitespace: To strip and collapse ASCII whitespace in a string, replace any sequence of one or more consecutive code points that are ASCII whitespace in the string with a single U+0020 SPACE code point, and then remove any leading and trailing ASCII whitespace from that string.
+
+  operation StripAndCollapseASCIIWhitespace(string)
+    let result = « »
+    let isInASequence = false
+    for each c in StringToCodePoints(string)
+      if IsASCIIWhitespace(c) is false then
+        #append(c, result)
+        set isInASequence = false
+      else if isInASequence is false then
+        #append(<U+0020 SPACE>, result)
+        set isInASequence = true
+    return StripLeadingAndTrailingASCIIWhitespace(CodePointsToString(result))
+
+# A position in a string: a Record with the string, and with the index of the code unit where the code point begins that it
+# points at. An operation that it is given to moves it for its caller too.
+
+helper string-position-variable: “Let _position_ be a position variable for _input_, initially pointing at the start of _input_.”
+
+  operation NewPosition(input)
+    return Record { [[string]]: input, [[index]]: 0 }
+
+helper string-position-variable: “_position_ is past the end of _input_”
+
+  operation IsPastTheEnd(position, input)
+    if position.[[index]] >= #stringLength(input) then return true
+    return false
+
+helper string-position-variable: “the code point at _position_ within _input_”, which another text says without its string
+
+  operation CodePointAtPosition(position, optional input)
+    if input is not present then set input = position.[[string]]
+    return CodePointAt(input, position.[[index]]).[[CodePoint]]
+
+helper string-position-variable: “Advance _position_ by 1.”
+
+  operation AdvanceThePosition(position, count)
+    for each i in #integersFromTo(1, count)
+      let units = 1
+      if position.[[index]] < #stringLength(position.[[string]]) then set units = CodePointAt(position.[[string]], position.[[index]]).[[CodeUnitCount]]
+      set position.[[index]] = position.[[index]] + units
+
+helper collect-a-sequence-of-code-points: what is put at the end of something that is made step by step. The texts say “append” for a string, for a byte sequence and for a list, often without a link, and what is there says which it is. A code point or a byte is a part of the string or of the byte sequence
+
+  operation Appended(target, item)
+    if target is a List then
+      #append(item, target)
+      return target
+    if target is a byte sequence then return ByteSequenceOf(« target, item »)
+    return ConcatenationOf(« target, item »)
+
+helper collect-a-sequence-of-code-points: the same at the start
+
+  operation Prepended(target, item)
+    if target is a List then
+      #prepend(item, target)
+      return target
+    if target is a byte sequence then return ByteSequenceOf(« item, target »)
+    return ConcatenationOf(« item, target »)
+
+prose string-concatenate#3: Return a string whose contents are _list_'s items, in order
+
+  operation ConcatenationOf(parts)
+    if some part in parts satisfies (part is a byte sequence) then return ByteSequenceOf(parts)
+    let result = ""
+    for each part in parts
+      if part is a code point then set result = #stringConcat(result, UTF16EncodeCodePoint(part)) else set result = #stringConcat(result, part)
+    return result
+
+helper collect-a-sequence-of-code-points: the condition of what collects code points “that are ASCII digits, U+002E (.), or U+002D (-)”: a List with an algorithm for each class and with each code point
+
+  operation OneOf(kinds)
+    return closure(c)
+      return IsOneOf(c, kinds)
+
+helper collect-a-sequence-of-code-points: the same for “that are not …”
+
+  operation NoneOf(kinds)
+    return closure(c)
+      if IsOneOf(c, kinds) is true then return false
+      return true
+
+helper collect-a-sequence-of-code-points: whether a code point is of one of these kinds
+
+  operation IsOneOf(c, kinds)
+    for each kind in kinds
+      if kind is a code point then
+        if kind is c then return true
+      else if kind.(c) is true then return true
+    return false
+
+clause collect-a-sequence-of-code-points: To collect a sequence of code points meeting a condition _condition_ from a string _input_, given a position variable _position_ tracking the position of the calling algorithm within _input_:
+
+  operation CollectASequenceOfCodePoints(condition, input, position)
+    let result = ""
+    while IsPastTheEnd(position, input) is false and condition.(CodePointAtPosition(position, input)) is true
+      set result = Appended(result, CodePointAtPosition(position, input))
+      perform AdvanceThePosition(position, 1)
+    return result
+
+clause skip-ascii-whitespace: To skip ASCII whitespace within a string _input_ given a position variable _position_, … The collected code points are not used, but _position_ is still updated.
+
+  operation SkipASCIIWhitespace(input, position)
+    perform CollectASequenceOfCodePoints(OneOf(« algorithm "IsASCIIWhitespace" »), input, position)
+
+clause strictly-split: To strictly split a string _input_ on a particular delimiter code point _delimiter_:
+
+  operation StrictlySplit(input, delimiter)
+    let position = NewPosition(input)
+    let tokens = « » of "strings"
+    let token = CollectASequenceOfCodePoints(NoneOf(« delimiter »), input, position)
+    #append(token, tokens)
+    while IsPastTheEnd(position, input) is false
+      assert CodePointAtPosition(position, input) is delimiter
+      perform AdvanceThePosition(position, 1)
+      let token = CollectASequenceOfCodePoints(NoneOf(« delimiter »), input, position)
+      #append(token, tokens)
+    return tokens
+
+clause split-on-ascii-whitespace: To split a string _input_ on ASCII whitespace:
+
+  operation SplitOnASCIIWhitespace(input)
+    let position = NewPosition(input)
+    let tokens = « » of "strings"
+    perform SkipASCIIWhitespace(input, position)
+    while IsPastTheEnd(position, input) is false
+      let token = CollectASequenceOfCodePoints(NoneOf(« algorithm "IsASCIIWhitespace" »), input, position)
+      #append(token, tokens)
+      perform SkipASCIIWhitespace(input, position)
+    return tokens
+
+clause split-on-commas: To split a string _input_ on commas:
+
+  operation SplitOnCommas(input)
+    let position = NewPosition(input)
+    let tokens = « » of "strings"
+    while IsPastTheEnd(position, input) is false
+      let token = CollectASequenceOfCodePoints(NoneOf(« <U+002C (,)> »), input, position)
+      set token = StripLeadingAndTrailingASCIIWhitespace(token)
+      #append(token, tokens)
+      if IsPastTheEnd(position, input) is false then
+        assert CodePointAtPosition(position, input) is <U+002C (,)>
+        perform AdvanceThePosition(position, 1)
+    return tokens
+
+clause string-concatenate: To concatenate a list of strings _list_, using an optional separator string _separator_, run these steps:
+
+  operation Concatenate(list, optional separator)
+    if #isEmpty(list) then return ""
+    if separator is not present then set separator = ""
+    return #join(list, separator)

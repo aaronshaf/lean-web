@@ -1,12 +1,16 @@
 # Plan: the web platform (spec 020)
 
-The web environment, in two parts (spec 006 DEC-4): the algorithms of the standards, which the notation agent transcribes and generates, and the host that they run on, by the check agent. It starts with the slice of spec 006 DEC-4, which begins M3; the web-dom, web-loop and web-net lanes extend this plan.
+The web environment, in two parts: the algorithms of the standards, which the agent of each text transcribes, and the host that they run on, by the check agent. The texts come one by one, each to its last sentence before the next (spec 006 DEC-9): the Infra Standard first, which all others are written with, then Web IDL, Encoding, URL, DOM and Fetch.
 
 ## Files
 
 | File | Holds | Agent |
 |---|---|---|
-| `spec-data/{dom,html,fetch,webidl,…}/<version>/`, `lean/Web/Gen/` | the algorithms, transcribed and generated (FR1) | notation |
+| `spec-data/<text>/<version>/` | the algorithms of a text, with the phrases that read its sentences, the marks of what it says elsewhere, the dictionary that prints it back, who has read what, and what is missing (FR1; `docs/notation.md`) | the text's |
+| `lean/Web/Gen/` | what is generated from them (not committed) | the text's |
+| `crates/notation/src/web.rs`, `web/`, `whatwg.rs`, `read.rs` and what they use | the reader of the web's texts | check |
+| `lean/Web/InfraRun.lean`, `lean/Web/InfraTest.lean`, `lean/Web/InfraListsTest.lean` | the Infra Standard's algorithms, run on examples in the kernel | check |
+| `lean/Web/Terms.lean` | what the sentences of the Infra Standard say of Lean's own values: a list, a string, a struct are what the machine has for them | check |
 | `lean/Web/State.lean` | the state of the host: the task queues, the microtask queue, steps in parallel, the clock, what the scenario still allows, the ledger (spec 014 FR10); `State.offers`, what may happen next | check |
 | `lean/Web/Ops.lean` | the operations that the algorithms call by name, one step of the machine each | check |
 | `lean/Web/Domains.lean`, `lean/Web/DomainsTest.lean` | ToASCII for domains in ASCII, until spec 061 FR11 has the whole operation, and its tests | check |

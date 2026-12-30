@@ -1,0 +1,404 @@
+# Lists, stacks, queues, sets, maps and tuples (§5). A list, a stack, a queue and an ordered set are Lists. A map is a Record of the
+# schema `ordered map`, whose entries are a List of Records with [[key]] and [[value]]; a dictionary of IDL is one with Strings as keys. A
+# tuple is a List of its items, or a Record whose schema is a `tuple` (`[parents]` in a phrasebook).
+
+# What the words of the notation mean here (`WORDS` in `crates/notation/src/lean.rs`): `x[i]` calls ItemAt, and so on. In the operation
+# itself a word is the machine's, for a List.
+
+helper map-set: “Set _things_[_index_] to _value_”, for a map and for a list
+
+  operation SetItemAt(things, index, value)
+    if things is an ordered map then perform MapSet(things, index, value) else set things[index] = value
+
+prose list-contain: A list contains an item if it appears in the list.
+
+  operation IsAnItemOf(item, things)
+    if things is an ordered map then return MapHas(things, item)
+    if things contains item then return true
+    if things is a List and (item is a List or item is a tuple) and some other in things satisfies (AreTheSame(other, item) is true) then return true
+    return false
+
+prose list-contain: We can also denote this by saying that, for a list _list_ and an index _index_, *"_list_[_index_] exists"*.
+
+  operation HasTheIndex(list, index)
+    if index >= 0 and index < #listLength(list) then return true else return false
+
+helper list-contain: “_things_[_index_] exists”, for a list and for a map. DOM says it of a set and one of its items
+
+  operation Exists(things, index)
+    if things is an ordered map then return MapHas(things, index)
+    if index is an integer then return HasTheIndex(things, index)
+    return IsAnItemOf(index, things)
+
+prose list-is-empty: A list is empty if its size is zero.
+
+  operation HasNoItems(things)
+    if things is an ordered map then return HasNoItems(things.[[entries]])
+    if #isEmpty(things) then return true else return false
+
+prose list-size: A list's size is the number of items the list contains.
+
+  operation SizeOf(things)
+    if things is an ordered map then return SizeOf(things.[[entries]])
+    return #listLength(things)
+
+prose list-clone: To clone a list _list_ is to return a slice of _list_.
+
+  operation CloneOf(thing)
+    if thing is an ordered map then return CloneAMap(thing)
+    return #copy(thing)
+
+helper list-remove: “Remove _item_ from _things_”: all that are the same. For a map it is the entry with that key
+
+  operation RemoveItem(item, things)
+    if things is an ordered map then
+      perform MapRemove(things, item)
+    else
+      for each other in #copy(things) satisfying (AreTheSame(other, item) is true)
+        #remove(other, things)
+
+helper map-iterate: what “For each _key_ → _value_ of _map_” goes through, a List of two for each entry. Of a struct it is each item with its name (§5.3)
+
+  operation PairsOf(map)
+    if map is an ordered map then
+      let pairs = « »
+      for each entry in map.[[entries]]
+        #append(« entry.[[key]], entry.[[value]] », pairs)
+      return pairs
+    let pairs = « »
+    for each (name, value) in map
+      #append(« name, value », pairs)
+    return pairs
+
+# When two items are the same, for “contains”, “appears in the list” and “equal to”. Infra does not say it for lists and tuples (§5 in
+# docs/open-points.md): two tuples are the same when their items are, and so are two lists. A struct that is no tuple is itself only.
+
+helper tuple: whether two items are the same
+
+  operation AreTheSame(a, b)
+    if a is b then return true
+    let items = ItemsOf(a)
+    let others = ItemsOf(b)
+    if items is a List and others is a List and #listLength(items) is #listLength(others) then
+      for each i in #integersFromTo(0, #listLength(items) - 1)
+        if AreTheSame(items[i], others[i]) is false then return false
+      return true
+    return false
+
+helper tuple: the items of a tuple as a List, which is what “(200, `OK`)” is. Of anything else it is that itself
+
+  operation ItemsOf(thing)
+    if thing is not a tuple then return thing
+    let items = « »
+    for each (name, value) in thing
+      #append(value, items)
+    return items
+
+# Lists (§5.1).
+
+helper list-item: an item of a list or of a tuple by its index, for “_things_[_index_]”. For a map it is the value of an entry
+
+  operation ItemAt(things, index)
+    if things is an ordered map then return MapGet(things, index)
+    if things is a tuple then return ItemsOf(things)[index]
+    return things[index]
+
+clause list-remove: To remove zero or more items from a list:
+
+  operation RemoveItemsThat(condition, list)
+    let sizeBefore = #listLength(list)
+    perform RemoveAllThatMatch(condition, list)
+    if #listLength(list) < sizeBefore then return true else return false
+
+prose list-remove#2: Remove all items from the list that match a given condition, or do nothing if none do.
+
+  operation RemoveAllThatMatch(condition, list)
+    for each item in #copy(list) satisfying (condition.(item) is true)
+      #remove(item, list)
+
+prose list-replace: To replace within a list that is not an ordered set is to replace all items from the list that match a given condition with the given item, or do nothing if none do.
+
+  operation ReplaceAllThatMatch(condition, replacement, list)
+    for each i in #integersFromTo(0, #listLength(list) - 1)
+      if condition.(list[i]) is true then set list[i] = replacement
+
+helper list-replace: “Replace _item_ with _replacement_ in _list_”: the condition is that an item is this one
+
+  operation ReplaceItem(item, replacement, list)
+    perform ReplaceAllThatMatch(closure(one), replacement, list)
+      return AreTheSame(one, item)
+
+prose list-get-the-indices: To get the indices of a list, return the range from 0 to the list's size, exclusive.
+
+  operation IndicesOf(list)
+    return TheExclusiveRange(0, #listLength(list))
+
+prose list-reverse: To reverse a list _list_ is to create a new list _reversed_, of the same designation, and, for each _item_ of _list_, prepend _item_ to _reversed_.
+
+  operation ReverseAList(list)
+    let reversed = « »
+    for each item in list
+      #prepend(item, reversed)
+    return reversed
+
+# An item goes behind those that it is not less than, so those that sort the same keep their order.
+
+prose list-sort-in-ascending-order: To sort in ascending order a list _list_, with a less than algorithm _lessThanAlgo_, is to create a new list _sorted_, containing the same items as _list_ but sorted so that according to _lessThanAlgo_, each item is less than the one following it, if any. For items that sort the same (i.e., for which _lessThanAlgo_ returns false for both comparisons), their relative order in _sorted_ must be the same as it was in _list_.
+
+  operation SortInAscendingOrder(list, lessThanAlgo)
+    let sorted = « »
+    for each item in list
+      let place = #listLength(sorted)
+      while place > 0 and lessThanAlgo.(item, sorted[place - 1]) is true
+        set place = place - 1
+      #insertAt(item, sorted, place)
+    return sorted
+
+prose list-sort-in-descending-order: To sort in descending order a list _list_, with a less than algorithm _lessThanAlgo_, is to create a new list _sorted_, containing the same items as _list_ but sorted so that according to _lessThanAlgo_, each item is less than the one preceding it, if any. For items that sort the same (i.e., for which _lessThanAlgo_ returns false for both comparisons), their relative order in _sorted_ must be the same as it was in _list_.
+
+  operation SortInDescendingOrder(list, lessThanAlgo)
+    let sorted = « »
+    for each item in list
+      let place = #listLength(sorted)
+      while place > 0 and lessThanAlgo.(sorted[place - 1], item) is true
+        set place = place - 1
+      #insertAt(item, sorted, place)
+    return sorted
+
+# “Empty” and “clear” are said of what is made step by step, as “append” is (`Appended`): a list has the same identity afterwards, and a string
+# or a byte sequence is another one.
+
+prose list-empty: To empty a list is to remove all of its items.
+
+  operation Emptied(target)
+    if target is an ordered map then
+      perform ClearAMap(target)
+      return target
+    if target is a List then
+      while not #isEmpty(target)
+        #removeLast(target)
+      return target
+    if target is a byte sequence then return ByteSequenceOf(« »)
+    assert target is a String
+    return ""
+
+# Stacks (§5.1.1) and queues (§5.1.2).
+
+prose stack-push: To push onto a stack is to append to it.
+
+  operation PushOnto(item, stack)
+    #append(item, stack)
+
+prose stack-pop: To pop from a stack: if the stack is not empty, then remove its last item and return it; otherwise, return nothing.
+
+  operation PopFrom(stack)
+    if #isEmpty(stack) then return ~nothing~
+    let last = #last(stack)
+    #removeLast(stack)
+    return last
+
+prose stack-peek: To peek into a stack: if the stack is not empty, then return its last item; otherwise, return nothing.
+
+  operation PeekInto(stack)
+    if #isEmpty(stack) then return ~nothing~
+    return #last(stack)
+
+prose queue-enqueue: To enqueue in a queue is to append to it.
+
+  operation EnqueueIn(item, queue)
+    #append(item, queue)
+
+prose queue-dequeue: To dequeue from a queue is to remove its first item and return it, if the queue is not empty, or to return nothing if it is.
+
+  operation DequeueFrom(queue)
+    if #isEmpty(queue) then return ~nothing~
+    let first = #first(queue)
+    #removeFirst(queue)
+    return first
+
+# Sets (§5.1.3).
+
+prose set-append: To append to an ordered set: if the set contains the given item, then do nothing; otherwise, perform the normal list append operation.
+
+  operation AddToSet(item, set)
+    if set does not contain item then #append(item, set)
+
+prose set-extend: To extend an ordered set _A_ with a list _B_, for each _item_ of _B_, append _item_ to _A_.
+
+  operation ExtendASet(A, B)
+    for each item in B
+      perform AddToSet(item, A)
+
+prose set-prepend: To prepend to an ordered set: if the set contains the given item, then do nothing; otherwise, perform the normal list prepend operation.
+
+  operation PrependToSet(item, set)
+    if set does not contain item then #prepend(item, set)
+
+prose set-replace: if _set_ contains _item_ or _replacement_, then replace the first instance of either with _replacement_ and remove all other instances.
+
+  operation ReplaceInSet(set, item, replacement)
+    let isReplaced = false
+    let old = #copy(set)
+    perform RemoveAllThatMatch(closure(one), set)
+      return true
+    for each one in old
+      if AreTheSame(one, item) is true or AreTheSame(one, replacement) is true then
+        if isReplaced is false then #append(replacement, set)
+        set isReplaced = true
+      else
+        #append(one, set)
+
+prose set-subset: An ordered set _set_ is a subset of another ordered set _superset_ (and conversely, _superset_ is a superset of _set_) if, for each _item_ of _set_, _superset_ contains _item_.
+
+  operation IsASubset(set, superset)
+    for each item in set
+      if superset does not contain item then return false
+    return true
+
+prose set-superset: _superset_ is a superset of _set_
+
+  operation IsASuperset(superset, set)
+    return IsASubset(set, superset)
+
+prose set-equal: A set _A_ is equal to a set _B_ if _A_ is a subset of _B_ and _A_ is a superset of _B_.
+
+  operation IsAnEqualSet(A, B)
+    if IsASubset(A, B) is true and IsASuperset(A, B) is true then return true
+    return false
+
+prose set-intersection: The intersection of ordered sets _A_ and _B_, is the result of creating a new ordered set _set_ and, for each _item_ of _A_, if _B_ contains _item_, appending _item_ to _set_.
+
+  operation Intersection(A, B)
+    let set = « »
+    for each item in A
+      if B contains item then perform AddToSet(item, set)
+    return set
+
+prose set-union: The union of ordered sets _A_ and _B_, is the result of cloning _A_ as _set_ and, for each _item_ of _B_, appending _item_ to _set_.
+
+  operation Union(A, B)
+    let set = #copy(A)
+    for each item in B
+      perform AddToSet(item, set)
+    return set
+
+prose set-difference: The difference of ordered sets _A_ and _B_, is the result of creating a new ordered set _set_ and, for each _item_ of _A_, if _B_ does not contain _item_, appending _item_ to _set_.
+
+  operation Difference(A, B)
+    let set = « »
+    for each item in A
+      if B does not contain item then perform AddToSet(item, set)
+    return set
+
+# The words say nothing of a range that ends before it starts, which Infra's own steps ask for: it is empty (§5.1.3 in docs/open-points.md).
+
+prose the-range: The range _n_ to _m_, inclusive, creates a new ordered set containing all of the integers from _n_ up to and including _m_ in consecutively increasing order, as long as _m_ is greater than or equal to _n_.
+
+  operation TheRange(n, m)
+    let set = « »
+    for each i in #integersFromTo(n, m)
+      #append(i, set)
+    return set
+
+prose the-exclusive-range: The range _n_ to _m_, exclusive, creates a new ordered set containing all of the integers from _n_ up to and including _m_ − 1 in consecutively increasing order, as long as _m_ is greater than _n_. If _m_ equals _n_, then it creates an empty ordered set.
+
+  operation TheExclusiveRange(n, m)
+    return TheRange(n, m - 1)
+
+# Maps (§5.2).
+
+prose ordered-map: An ordered map, or sometimes just *"map"*, is a specification type consisting of a finite ordered sequence of tuples, each consisting of a key and a value, with no key appearing twice.
+
+  operation MapOf(rest entries)
+    let map = ordered map { [[entries]]: « » }
+    for each entry in entries
+      perform MapSet(map, entry[0], entry[1])
+    return map
+
+helper map-entry: the entry of a map with a key
+
+  operation EntryWithKey(map, key)
+    for each entry in map.[[entries]] satisfying (entry.[[key]] is key)
+      return entry
+    if key is a List or key is a tuple then
+      for each entry in map.[[entries]]
+        if AreTheSame(entry.[[key]], key) is true then return entry
+    return ~none~
+
+prose map-exists: An ordered map contains an entry with a given key if there exists an entry with that key.
+
+  operation MapHas(map, key)
+    if EntryWithKey(map, key) is ~none~ then return false
+    return true
+
+clause map-get: To get the value of an entry in an ordered map _map_ given a key _key_ and an optional _default_:
+
+  operation MapGet(map, key, optional default)
+    if MapHas(map, key) is false and default is present then return default
+    assert MapHas(map, key) is true
+    return EntryWithKey(map, key).[[value]]
+
+prose map-set: To set the value of an entry in an ordered map to a given value is to update the value of any existing entry if the map contains an entry with the given key, or if none such exists, to add a new entry with the given key/value to the end of the map.
+
+  operation MapSet(map, key, value)
+    let entry = EntryWithKey(map, key)
+    if entry is ~none~ then #append(map entry { [[key]]: key, [[value]]: value }, map.[[entries]])
+    else set entry.[[value]] = value
+
+prose map-remove: To remove an entry from an ordered map is to remove all entries from the map that match a given condition, or do nothing if none do.
+
+  operation RemoveEntriesThat(condition, map)
+    perform RemoveAllThatMatch(condition, map.[[entries]])
+
+helper map-remove: “Remove _map_[_key_]”: the condition is having this key
+
+  operation MapRemove(map, key)
+    perform RemoveEntriesThat(closure(entry), map)
+      return AreTheSame(entry.[[key]], key)
+
+prose map-clear: To clear an ordered map is to remove all entries from the map.
+
+  operation ClearAMap(map)
+    set map.[[entries]] = « »
+
+prose map-getting-the-keys: To get the keys of an ordered map, return a new ordered set whose items are each of the keys in the map's entries.
+
+  operation MapKeys(map)
+    let keys = « »
+    for each entry in map.[[entries]]
+      #append(entry.[[key]], keys)
+    return keys
+
+prose map-getting-the-values: To get the values of an ordered map, return a new list whose items are each of the values in the map's entries.
+
+  operation MapValues(map)
+    let values = « »
+    for each entry in map.[[entries]]
+      #append(entry.[[value]], values)
+    return values
+
+prose map-clone: To clone an ordered map _map_ is to create a new ordered map _clone_, and, for each _key_ → _value_ of _map_, set _clone_[_key_] to _value_.
+
+  operation CloneAMap(map)
+    let clone = MapOf()
+    for each (key, value) in map
+      set clone[key] = value
+    return clone
+
+# The algorithm is asked about two entries, each with its [[key]] and its [[value]].
+
+prose map-sort-in-ascending-order: To sort in ascending order a map _map_, with a less than algorithm _lessThanAlgo_, is to create a new map _sorted_, containing the same entries as _map_ but sorted so that according to _lessThanAlgo_, each entry is less than the one following it, if any. For entries that sort the same (i.e., for which _lessThanAlgo_ returns false for both comparisons), their relative order in _sorted_ must be the same as it was in _map_.
+
+  operation SortAMapInAscendingOrder(map, lessThanAlgo)
+    let sorted = MapOf()
+    for each entry in SortInAscendingOrder(map.[[entries]], lessThanAlgo)
+      set sorted[entry.[[key]]] = entry.[[value]]
+    return sorted
+
+prose map-sort-in-descending-order: To sort in descending order a map _map_, with a less than algorithm _lessThanAlgo_, is to create a new map _sorted_, containing the same entries as _map_ but sorted so that according to _lessThanAlgo_, each entry is less than the one preceding it, if any. For entries that sort the same (i.e., for which _lessThanAlgo_ returns false for both comparisons), their relative order in _sorted_ must be the same as it was in _map_.
+
+  operation SortAMapInDescendingOrder(map, lessThanAlgo)
+    let sorted = MapOf()
+    for each entry in SortInDescendingOrder(map.[[entries]], lessThanAlgo)
+      set sorted[entry.[[key]]] = entry.[[value]]
+    return sorted

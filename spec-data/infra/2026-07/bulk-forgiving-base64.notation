@@ -1,0 +1,18 @@
+clause forgiving-base64-decode: To forgiving-base64 decode given a string _data_, run these steps:
+
+  operation ForgivingBase64Decode(data)
+    set data = WithoutTheCodePointsOf(data, « algorithm "IsASCIIWhitespace" »)
+    if CodePointLength(data) modulo 4 is 0 then
+      if EndsWith(data, "==") is true then set data = #substring(data, 0, #stringLength(data) - 2) else if EndsWith(data, "=") is true then set data = #substring(data, 0, #stringLength(data) - 1)
+    if CodePointLength(data) modulo 4 is 1 then return ~failure~
+    if some c in StringToCodePoints(data) satisfies (not (c is <U+002B (+)> or c is <U+002F (/)> or IsAnASCIIAlphanumeric(c) is true)) then return ~failure~
+    let output = ByteSequenceOf(« »)
+    let buffer = « »
+    let position = NewPosition(data)
+    while IsPastTheEnd(position, data) is false
+      let n = NumberInTheBase64Alphabet(CodePointAtPosition(position))
+      perform AppendBits(n, 6, buffer)
+      if #listLength(buffer) is 24 then set output = Appended(output, ByteSequenceOf(AsBigEndianNumbers(buffer, 3))); set buffer = « »
+      perform AdvanceThePosition(position, 1)
+    if not #isEmpty(buffer) then set output = Appended(output, ByteSequenceOf(AsBigEndianNumbers(buffer, #floor(#listLength(buffer) / 8))))
+    return output

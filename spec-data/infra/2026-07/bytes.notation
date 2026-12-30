@@ -1,0 +1,72 @@
+# Byte sequences (§4.4, §4.5). A byte is its value. A byte sequence is a value of its own, compared by its bytes: `BytesOf` gives them
+# as a List, and `ByteSequenceOf` makes one of a List with bytes and byte sequences.
+
+prose byte-sequence-length: A byte sequence's length is the number of bytes it contains.
+
+  operation ByteSequenceLength(sequence)
+    return #listLength(BytesOf(sequence))
+
+helper byte-sequence: “the _i_th byte of _sequence_”
+
+  operation ByteWithIndex(sequence, i)
+    return BytesOf(sequence)[i]
+
+prose byte-lowercase: To byte-lowercase a byte sequence, increase each byte it contains, in the range 0x41 (A) to 0x5A (Z), inclusive, by 0x20.
+
+  operation ByteLowercase(sequence)
+    let result = « »
+    for each byte in BytesOf(sequence)
+      if byte >= 0x41 and byte <= 0x5A then #append(byte + 0x20, result) else #append(byte, result)
+    return ByteSequenceOf(result)
+
+prose byte-uppercase: To byte-uppercase a byte sequence, subtract each byte it contains, in the range 0x61 (a) to 0x7A (z), inclusive, by 0x20.
+
+  operation ByteUppercase(sequence)
+    let result = « »
+    for each byte in BytesOf(sequence)
+      if byte >= 0x61 and byte <= 0x7A then #append(byte - 0x20, result) else #append(byte, result)
+    return ByteSequenceOf(result)
+
+clause byte-case-insensitive: A byte sequence _A_ is a byte-case-insensitive match for a byte sequence _B_,
+
+  operation IsAByteCaseInsensitiveMatch(A, B)
+    if ByteLowercase(A) is ByteLowercase(B) then return true else return false
+
+clause byte-sequence-prefix: A byte sequence _potentialPrefix_ is a prefix of a byte sequence _input_ if the following steps return true:
+
+  operation IsPrefix(potentialPrefix, input)
+    let i = 0
+    repeat
+      if i >= ByteSequenceLength(potentialPrefix) then return true
+      if i >= ByteSequenceLength(input) then return false
+      let potentialPrefixByte = ByteWithIndex(potentialPrefix, i)
+      let inputByte = ByteWithIndex(input, i)
+      if potentialPrefixByte is not inputByte then return false
+      set i = i + 1
+
+prose byte-sequence-starts-with: *"_input_ starts with _potentialPrefix_"* can be used as a synonym for *"_potentialPrefix_ is a prefix of _input_"*.
+
+  operation ByteSequenceStartsWith(input, potentialPrefix)
+    return IsPrefix(potentialPrefix, input)
+
+clause byte-less-than: A byte sequence _a_ is byte less than a byte sequence _b_ if the following steps return true:
+
+  operation IsByteLessThan(a, b)
+    if IsPrefix(b, a) is true then return false
+    if IsPrefix(a, b) is true then return true
+    let n = SmallestIndexOfAnotherByte(a, b)
+    if ByteWithIndex(a, n) < ByteWithIndex(b, n) then return true
+    return false
+
+helper byte-less-than: “the smallest index such that the _n_th byte of _a_ is different from the _n_th byte of _b_”
+
+  operation SmallestIndexOfAnotherByte(a, b)
+    let n = 0
+    while BytesOf(a)[n] is BytesOf(b)[n]
+      set n = n + 1
+    return n
+
+clause isomorphic-decode: To isomorphic decode a byte sequence _input_,
+
+  operation IsomorphicDecode(input)
+    return CodePointsToString(BytesOf(input))
