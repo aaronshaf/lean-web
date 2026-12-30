@@ -215,14 +215,18 @@ impl<'a> Outside<'a> {
         root: &Path,
         inputs: BTreeMap<String, known::Input>,
     ) -> Result<Outside<'a>> {
-        Ok(Outside {
-            library,
-            words: vocabulary(library)?,
-            known: Known::of_the_project(root, inputs)?,
-            names: Names::of(library, root)?,
-            read: OnceLock::new(),
-            several: several(library)?,
-        })
+        // Four things that need nothing of each other.
+        let (words, known, names, several) = std::thread::scope(|scope| {
+            let known = scope.spawn(|| Known::of_the_project(root, inputs));
+            let names = scope.spawn(|| Names::of(library, root));
+            let several = scope.spawn(|| several(library));
+            let words = vocabulary(library);
+            fn of<T>(one: std::thread::ScopedJoinHandle<'_, Result<T>>) -> Result<T> {
+                one.join().expect("no thread ends early")
+            }
+            anyhow::Ok((words?, of(known)?, of(names)?, of(several)?))
+        })?;
+        Ok(Outside { library, words, known, names, read: OnceLock::new(), several })
     }
 
     /// The wordings that a second agent has read: by themselves, or in an algorithm that it has read whole.
@@ -812,26 +816,31 @@ fn says_with_a_newline(meaning: &Meaning) -> String {
 
 /// The units of the texts with these names (spec 004 FR25).
 pub fn units(versions: &Versions, names: &BTreeSet<&str>) -> Result<Vec<Unit>> {
-    let library = Library::read(Path::new("."), versions)?;
-    let outside = Outside::new(&library, Path::new("."), known::inputs(versions)?)?;
-    let mut out = Vec::new();
-    for web in library.wanted(&[])?.into_iter().filter(|web| names.contains(web.name.as_str())) {
+    let library = to_the_end(Library::read(Path::new("."), versions)?);
+    let outside = to_the_end(Outside::new(&library, Path::new("."), known::inputs(versions)?)?);
+    let webs: Vec<&Web> =
+        library.wanted(&[])?.into_iter().filter(|web| names.contains(web.name.as_str())).collect();
+    outside.read_wordings()?;
+    let of_each = in_parallel(&webs, |web| -> Result<(Vec<Unit>, Option<String>)> {
         let units = outside.units(web).with_context(|| format!("in {}", web.name))?;
         let readings = Readings::at(&web.data)?;
-        let again: Vec<&str> = units
-            .iter()
-            .filter(|read| readings.had(&read.name, read.number))
-            .map(|read| read.unit.unit.as_str())
-            .collect();
-        if !again.is_empty() {
-            eprintln!(
+        let had = units.iter().filter(|read| readings.had(&read.name, read.number));
+        let again: Vec<&str> = had.map(|read| read.unit.unit.as_str()).collect();
+        let says = (!again.is_empty()).then(|| {
+            format!(
                 "{}: {} units are read otherwise since somebody read them: {}",
                 web.name,
                 again.len(),
                 again.join(", ")
-            );
-        }
-        out.extend(units.into_iter().map(|read| read.unit));
+            )
+        });
+        Ok((units.into_iter().map(|read| read.unit).collect(), says))
+    });
+    let mut out = Vec::new();
+    for units in of_each {
+        let (units, says) = units?;
+        says.iter().for_each(|says| eprintln!("{says}"));
+        out.extend(units);
     }
     Ok(out)
 }

@@ -260,8 +260,19 @@ impl Idl {
     /// Add the IDL of another standard. What is declared here already stays as it is, because the standard itself says it;
     /// what the other one adds to it is added.
     pub fn add_text(&mut self, block: &str) -> Result<()> {
-        let mut other = Idl::default();
-        other.read_text(block)?;
+        self.add(Idl::of(block)?);
+        Ok(())
+    }
+
+    /// What a block declares by itself.
+    pub fn of(block: &str) -> Result<Idl> {
+        let mut own = Idl::default();
+        own.read_text(block)?;
+        Ok(own)
+    }
+
+    /// Add what other blocks declare.
+    pub fn add(&mut self, mut other: Idl) {
         fn missing<T>(from: BTreeMap<String, T>, to: &mut BTreeMap<String, T>) {
             from.into_iter().for_each(|(name, one)| {
                 to.entry(name).or_insert(one);
@@ -291,7 +302,6 @@ impl Idl {
         for (name, mixins) in other.includes {
             mixins.into_iter().for_each(|mixin| add(self.includes.entry(name.clone()).or_default(), mixin));
         }
-        Ok(())
     }
 
     /// The names of everything that has members.

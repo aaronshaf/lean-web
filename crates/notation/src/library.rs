@@ -9,6 +9,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use anyhow::{Context, Result, ensure};
@@ -141,13 +142,17 @@ pub fn pinned(versions: &Versions, set: &VersionSet) -> Result<Vec<Pinned>> {
     Ok(out)
 }
 
+/// How many texts are made into trees at once. Each makes millions of small pieces, and more of them only wait for memory: all 427 texts take 0.4 s with 8 to 12, and
+/// 1 s with 174.
+const PAGES: usize = 12;
+
 /// The texts, read.
 pub fn read(versions: &Versions, set: &VersionSet, texts: &[Pinned]) -> Result<Vec<Standard>> {
     for text in texts {
         versions.fetched(&text.name, &text.version)?;
     }
     let mut trees: Vec<Element> =
-        in_parallel(texts, |text| tree(&text.pages).with_context(|| format!("in {}", text.name)))
+        at_once(PAGES, texts, |text| tree(&text.pages).with_context(|| format!("in {}", text.name)))
             .into_iter()
             .collect::<Result<_>>()?;
     let ids: HashMap<&str, HashSet<String>> =
@@ -182,7 +187,7 @@ pub fn read(versions: &Versions, set: &VersionSet, texts: &[Pinned]) -> Result<V
             respec::expand(&mut trees[i], &texts[i].name, &terms);
         }
     }
-    Ok(trees.into_iter().map(Standard::of).collect())
+    Ok(each_in_parallel(trees, Standard::of))
 }
 
 /// Whether a text is a source that ReSpec would change.
@@ -302,16 +307,18 @@ fn words_of(element: &Element) -> String {
 /// A link that leads to a heading and says the words of a definition in it means that one: “a ⟦`canvas`⟧ element” leads to the section “The
 /// ⟦`canvas`⟧ element” (HTML §4.12.5), and what is defined there has an id of its own.
 fn into_headings(element: &mut Element, name: &str, headed: &HashMap<&str, Headed>) {
-    let words = words_of(element);
-    if let Some((_, link)) = element.attributes.iter_mut().find(|(name, _)| name == "href")
-        && let Some((text, id)) = link.split_once('#')
+    let link = element.attribute("href");
+    if let Some((text, id)) = link.split_once('#')
         && !text.contains("://")
+        && let Some(own) = headed.get(if text.is_empty() { name } else { text })
+        && let Some(own) = own.get(id)
     {
-        let of = if text.is_empty() { name } else { text };
-        let own = headed.get(of).and_then(|headed| headed.get(id)).into_iter().flatten();
-        let mut same = own.filter(|(_, own)| own.eq_ignore_ascii_case(&words));
+        let words = words_of(element);
+        let mut same = own.iter().filter(|(_, own)| own.eq_ignore_ascii_case(&words));
         if let (Some((id, _)), None) = (same.next(), same.next()) {
-            *link = format!("{text}#{id}");
+            let link = format!("{text}#{id}");
+            let own = element.attributes.iter_mut().find(|(name, _)| name == "href");
+            own.expect("it has one").1 = link;
         }
     }
     for node in &mut element.children {
@@ -564,9 +571,21 @@ pub fn is_transcribed(data: &Path) -> bool {
     files.into_iter().any(|file| file.file_name() != "LICENSE.md" && file.file_name() != "rules.txt")
 }
 
+/// The same for a function that takes the items.
+pub fn each_in_parallel<T: Send, R: Send>(items: Vec<T>, f: impl Fn(T) -> R + Sync) -> Vec<R> {
+    let items: Vec<Mutex<Option<T>>> = items.into_iter().map(|item| Mutex::new(Some(item))).collect();
+    let taken = |item: &Mutex<Option<T>>| item.lock().expect("nobody has failed").take();
+    in_parallel(&items, |item| f(taken(item).expect("each is taken once")))
+}
+
 /// What a function gives for each item, on all processors.
 pub fn in_parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let n = processors::share().min(items.len().max(1));
+    at_once(usize::MAX, items, f)
+}
+
+/// The same with this many at once at most.
+fn at_once<T: Sync, R: Send>(most: usize, items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let n = processors::share().min(items.len().max(1)).min(most);
     // Each thread takes the next one: some texts are a hundred times as long as others.
     let next = AtomicUsize::new(0);
     let mut out: Vec<(usize, R)> = std::thread::scope(|scope| {

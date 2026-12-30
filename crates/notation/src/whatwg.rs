@@ -386,38 +386,46 @@ fn single_spaces(text: &str) -> String {
 /// A text with something replaced, wherever links start or end in it: those that start there start before what takes its place, and
 /// those that end there end after it.
 fn replaced(text: &str, from: &str, to: &str) -> String {
+    let Some(first) = from.chars().next() else { return text.to_string() };
+    // Most texts do not have it, and links are between its letters only where these are.
+    if !from.chars().all(|c| text.contains(c)) {
+        return text.to_string();
+    }
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
-    while let Some(first) = rest.chars().next() {
-        let mut inside = (String::new(), String::new());
-        let mut wanted = from.chars().peekable();
-        let mut end = 0;
-        for c in rest.chars() {
-            if wanted.peek().is_none() {
-                break;
+    while let Some(start) = rest.find(first) {
+        out.push_str(&rest[..start]);
+        rest = &rest[start..];
+        match at_the_start(rest, from) {
+            Some((end, [opened, closed])) => {
+                out.extend(std::iter::repeat_n(LINK[0], opened));
+                out.push_str(to);
+                out.extend(std::iter::repeat_n(LINK[1], closed));
+                rest = &rest[end..];
             }
-            if c == LINK[0] && end > 0 {
-                inside.0.push(c);
-            } else if c == LINK[1] && end > 0 {
-                inside.1.push(c);
-            } else if Some(&c) == wanted.peek() {
-                wanted.next();
-            } else {
-                break;
+            None => {
+                out.push(first);
+                rest = &rest[first.len_utf8()..];
             }
-            end += c.len_utf8();
-        }
-        if wanted.peek().is_none() {
-            out.push_str(&inside.0);
-            out.push_str(to);
-            out.push_str(&inside.1);
-            rest = &rest[end..];
-        } else {
-            out.push(first);
-            rest = &rest[first.len_utf8()..];
         }
     }
+    out.push_str(rest);
     out
+}
+
+/// Where some words end that a text starts with, and how many marks where links start and end are between them.
+fn at_the_start(text: &str, words: &str) -> Option<(usize, [usize; 2])> {
+    let mut inside = [0, 0];
+    let mut wanted = words.chars().peekable();
+    for (at, c) in text.char_indices() {
+        let Some(next) = wanted.peek() else { return Some((at, inside)) };
+        match LINK.iter().position(|mark| *mark == c).filter(|_| at > 0) {
+            Some(mark) => inside[mark] += 1,
+            None if c == *next => drop(wanted.next()),
+            None => return None,
+        }
+    }
+    wanted.peek().is_none().then_some((text.len(), inside))
 }
 
 /// A text without the marks of code around what has marks of its own: `<code>[[slot]]</code>` and `<code>"value"</code>`.
@@ -670,11 +678,14 @@ impl Writer {
             quoted ^= c == '"';
         }
         // Web IDL writes the names of intrinsics as code: `%Promise%`, [[`%Function.prototype%`]].
-        let marks = [("[[`%", "[[%"), ("%`]]", "%]]"), ("`%", "%"), ("%`", "%")];
+        if out.contains('%') {
+            for (from, to) in [("[[`%", "[[%"), ("%`]]", "%]]"), ("`%", "%"), ("%`", "%")] {
+                out = replaced(&out, from, to);
+            }
+        }
         // What a removed reference leaves in front of a full stop.
-        let spaces = [(" .", "."), (" ,", ","), (" :", ":")];
-        for (from, to) in marks.into_iter().chain(spaces) {
-            out = replaced(&out, from, to);
+        for (from, to) in [(".", " ."), (",", " ,"), (":", " :")] {
+            out = replaced(&out, to, from);
         }
         // The links by their places, without the marks for them.
         let mut words = String::new();
@@ -700,8 +711,13 @@ impl Writer {
 }
 
 fn prose(nodes: &[Node]) -> Text {
+    prose_of(nodes)
+}
+
+/// The same for some of the nodes of an element.
+fn prose_of<'a>(nodes: impl IntoIterator<Item = &'a Node>) -> Text {
     let mut writer = Writer::default();
-    writer.nodes(nodes);
+    nodes.into_iter().for_each(|node| writer.node(node));
     let from = std::mem::take(&mut writer.from);
     writer.finish().published(from)
 }
@@ -1026,7 +1042,7 @@ fn is_under(condition: &Step, next: &Step) -> bool {
 fn item_steps(nodes: &[Node]) -> Vec<Step> {
     let mut out = Vec::new();
     let mut lines: Vec<Text> = Vec::new();
-    let mut inline: Vec<Node> = Vec::new();
+    let mut inline: Vec<&Node> = Vec::new();
     let mut body = Vec::new();
     // What follows a step that says a value case by case: `Let _x_ be determined as follows:`
     let mut after = Vec::new();
@@ -1050,8 +1066,8 @@ fn item_steps(nodes: &[Node]) -> Vec<Step> {
         }
         out.append(after);
     };
-    let flush = |inline: &mut Vec<Node>, lines: &mut Vec<Text>| {
-        let text = prose(&std::mem::take(inline));
+    let flush = |inline: &mut Vec<&Node>, lines: &mut Vec<Text>| {
+        let text = prose_of(std::mem::take(inline));
         if !text.is_empty() {
             lines.push(text);
         }
@@ -1061,7 +1077,7 @@ fn item_steps(nodes: &[Node]) -> Vec<Step> {
         let element = match node {
             Node::Element(element) if is_block(element) => element,
             _ => {
-                inline.push(node.clone());
+                inline.push(node);
                 continue;
             }
         };
@@ -1133,16 +1149,16 @@ fn block_of_code(element: &Element) -> Option<Text> {
 /// All that some nodes say, in the order of their page: each point of a list after a `•`, a term after a `↪`, and what is under one behind it.
 fn all_said(nodes: &[Node]) -> Text {
     let mut parts: Vec<Text> = Vec::new();
-    let mut inline: Vec<Node> = Vec::new();
+    let mut inline: Vec<&Node> = Vec::new();
     for node in nodes {
         let element = match node {
             Node::Element(element) if is_block(element) => element,
             _ => {
-                inline.push(node.clone());
+                inline.push(node);
                 continue;
             }
         };
-        parts.push(prose(&std::mem::take(&mut inline)));
+        parts.push(prose_of(std::mem::take(&mut inline)));
         if aside(element) || is_example(element) || is_around(element) {
             continue;
         }
@@ -1154,7 +1170,7 @@ fn all_said(nodes: &[Node]) -> Text {
             _ => all_said(&element.children),
         });
     }
-    parts.push(prose(&inline));
+    parts.push(prose_of(inline));
     parts.retain(|part| !part.trim().is_empty());
     Text::join(&parts, " ")
 }
@@ -1692,7 +1708,7 @@ fn dfn_ids(element: &Element) -> Vec<String> {
 }
 
 /// The ids of the definitions in some parts of an element. One without an id has the element's.
-fn definitions_in(element: &Element, nodes: &[Node]) -> Vec<String> {
+fn definitions_in<'a>(element: &Element, nodes: impl IntoIterator<Item = &'a Node>) -> Vec<String> {
     let mut out = Vec::new();
     for node in nodes {
         let Node::Element(child) = node else { continue };
@@ -1726,7 +1742,7 @@ fn add_other(kind: OtherKind, text: Text, ids: Vec<String>, found: &Found, out: 
 
 /// The words of a heading without its number.
 fn title_of(heading: &Element) -> String {
-    prose(&heading.children.iter().filter(|node| !is_number(node)).cloned().collect::<Vec<_>>()).to_string()
+    prose_of(heading.children.iter().filter(|node| !is_number(node))).to_string()
 }
 
 /// The id of a heading, which can be on the element around it, or else its words.
@@ -2348,17 +2364,18 @@ impl Standard {
 
     fn others_in(&self, element: &Element, found: &mut Found, out: &mut Vec<Other>) {
         // The words that are in no block of their own, up to the next one.
-        let mut loose: Vec<Node> = Vec::new();
+        let mut loose: Vec<&Node> = Vec::new();
         for node in &element.children {
             let child = match node {
                 Node::Element(child) if !is_inline(child) => child,
                 node => {
-                    loose.push(node.clone());
+                    loose.push(node);
                     continue;
                 }
             };
             let words = std::mem::take(&mut loose);
-            add_other(OtherKind::Paragraph, prose(&words), definitions_in(element, &words), found, out);
+            let ids = definitions_in(element, words.iter().copied());
+            add_other(OtherKind::Paragraph, prose_of(words), ids, found, out);
             found.turn(child);
             let class = |names: &[&str]| names.iter().any(|name| child.has_class(name));
             if is_a_note(child) || is_around(child) || is_example(child) {
@@ -2421,7 +2438,8 @@ impl Standard {
                 self.remarks_in(child, found, out);
             }
         }
-        add_other(OtherKind::Paragraph, prose(&loose), definitions_in(element, &loose), found, out);
+        let ids = definitions_in(element, loose.iter().copied());
+        add_other(OtherKind::Paragraph, prose_of(loose), ids, found, out);
     }
 
     /// The numbers of the sections, by the ids that `others` and `lists` give their headings.
@@ -2461,8 +2479,8 @@ impl Standard {
         values: bool,
         out: &mut Vec<Definition>,
     ) {
-        // The words of the last paragraph, for the list after it.
-        let mut before = String::new();
+        // The last paragraph, for the list after it.
+        let mut before: Option<&Element> = None;
         for (i, node) in element.children.iter().enumerate() {
             let Node::Element(child) = node else { continue };
             if child.has_class("index") || child.has_class("toc") {
@@ -2493,7 +2511,7 @@ impl Standard {
                 let is_code = !child.children.is_empty() && child.children.iter().all(is_code_word)
                     || paragraph.name == "pre"
                     || paragraph.children.iter().any(|node| matches!(node, Node::Element(e) if e.name == "code" && e.children.contains(&Node::Element(child.clone()))));
-                let mut text = prose(&own.cloned().collect::<Vec<_>>());
+                let mut text = prose_of(own);
                 let algorithm = self.algorithm(&id).ok();
                 let steps = algorithm.as_ref().map_or(0, |a| a.steps.len());
                 // “⟦Finish Job⟧” over a list that says what it is given.
@@ -2523,9 +2541,10 @@ impl Standard {
             }
             let is_list = matches!(child.name.as_str(), "ul" | "ol" | "dl");
             if is_block(child) && !is_list {
-                before = prose(&child.children).to_string();
+                before = Some(child);
             }
-            let values = if is_list { lists_values(&before) } else { values };
+            let says = |paragraph: &Element| lists_values(&prose(&paragraph.children));
+            let values = if is_list { before.is_some_and(says) } else { values };
             self.definitions_in(child, blocks, values, out);
             if block {
                 blocks.pop();
@@ -2712,8 +2731,7 @@ impl Standard {
         }
         let parts = after.with_context(|| format!("nothing follows the heading `{id}`"))?;
         // The number of the section is not part of its name.
-        let name =
-            || prose(&heading.children.iter().filter(|node| !is_number(node)).cloned().collect::<Vec<_>>());
+        let name = || prose_of(heading.children.iter().filter(|node| !is_number(node)));
         let mut intro = None;
         for (i, node) in parts.iter().enumerate() {
             let Node::Element(element) = node else { continue };
@@ -2925,6 +2943,53 @@ mod tests {
             others,
             ["A month string is:", "Four ASCII digits.", "A U+002D HYPHEN-MINUS character (-).", "To do it:"]
         );
+    }
+
+    /// spec 020 FR1: something is replaced wherever links start or end in it, and what starts there starts before what takes its place. For every short text it is
+    /// what a reader does who goes on letter by letter.
+    #[test]
+    fn something_is_replaced_around_links() {
+        fn by_letters(text: &[char], from: &[char], to: &str, out: &mut String) {
+            let Some(first) = text.first() else { return };
+            let (mut inside, mut found, mut end) = ([0, 0], 0, 0);
+            while found < from.len() && end < text.len() {
+                match LINK.iter().position(|mark| *mark == text[end]).filter(|_| end > 0) {
+                    Some(mark) => inside[mark] += 1,
+                    None if text[end] == from[found] => found += 1,
+                    None => break,
+                }
+                end += 1;
+            }
+            if found < from.len() {
+                out.push(*first);
+                return by_letters(&text[1..], from, to, out);
+            }
+            let marks = |mark: usize| LINK[mark].to_string().repeat(inside[mark]);
+            out.push_str(&format!("{}{to}{}", marks(0), marks(1)));
+            by_letters(&text[end..], from, to, out);
+        }
+        let letters = ['a', 'b', 'é', LINK[0], LINK[1]];
+        let mut texts = vec![Vec::new()];
+        for start in 0.. {
+            if texts[start].len() == 6 {
+                break;
+            }
+            let longer = letters.map(|letter| [&texts[start][..], &[letter]].concat());
+            texts.extend(longer);
+        }
+        assert_eq!(texts.len(), (5_usize.pow(7) - 1) / 4);
+        for from in ["a", "ab", "éa", "aab", "bab"] {
+            for text in &texts {
+                let mut expected = String::new();
+                by_letters(text, &from.chars().collect::<Vec<_>>(), "→", &mut expected);
+                let text: String = text.iter().collect();
+                assert_eq!(replaced(&text, from, "→"), expected, "{from:?} in {text:?}");
+            }
+        }
+        let [open, close] = LINK;
+        assert_eq!(replaced(&format!("A {open}b {close}."), " .", "."), format!("A {open}b.{close}"));
+        assert_eq!(replaced(&format!("`{open}%A%{close}`"), "`%", "%"), format!("{open}%A%{close}`"));
+        assert_eq!(replaced("a", "", "b"), "a");
     }
 
     /// spec 020 FR1: a list in the description of a member is about that member, and the next one in it has an introduction of its own.

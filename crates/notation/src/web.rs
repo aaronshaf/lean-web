@@ -333,18 +333,18 @@ impl<'a> Library<'a> {
         let words =
             |data: &Path| if data.is_dir() { Phrasebook::of(data) } else { Ok(Phrasebook::default()) };
         let infra = words(&library::data(root, INFRA, versions.version(INFRA)?))?;
-        let mut webs = Vec::new();
-        for (text, standard) in texts {
+        let webs = library::each_in_parallel(texts, |(text, standard)| {
             let data = library::data(root, &text.name, &text.version);
-            webs.push(Web {
+            Ok(Web {
                 title: format!("{}, {}", text.title, text.version),
                 standard,
                 book: if text.name == INFRA { words(&data)? } else { words(&data)?.then(infra.clone()) },
                 data,
                 name: text.name,
                 version: text.version,
-            });
-        }
+            })
+        });
+        let mut webs = webs.into_iter().collect::<Result<Vec<_>>>()?;
         let data = root.join("spec-data").join(OWN);
         if data.is_dir() {
             webs.push(Web {
@@ -478,6 +478,11 @@ fn headers_of(text: &str) -> String {
     out
 }
 
+/// Something that a command needs until it ends, and that nobody takes apart then: for what is read of all texts that takes a second and a half.
+pub fn to_the_end<T>(it: T) -> std::mem::ManuallyDrop<T> {
+    std::mem::ManuallyDrop::new(it)
+}
+
 /// Run a `web` command; `false` when it found something wrong.
 pub fn run(versions: &Versions, names: &[&str]) -> Result<bool> {
     let root = Path::new(".");
@@ -494,7 +499,7 @@ pub fn run(versions: &Versions, names: &[&str]) -> Result<bool> {
     {
         return crate::todo::show(standard, range).map(|()| true);
     }
-    let mut library = Library::read(root, versions)?;
+    let mut library = to_the_end(Library::read(root, versions)?);
     if *command == "shell" {
         return shell(root, &mut library).map(|()| true);
     }
@@ -1248,12 +1253,19 @@ fn extracts(versions: &VersionSet) -> Result<Option<PathBuf>> {
 fn declarations(library: &Library) -> Result<Idl> {
     let mut idl = Idl::default();
     let mut has: BTreeSet<&str> = BTreeSet::new();
-    for web in library.wanted(&[])? {
+    let texts = library.wanted(&[])?;
+    // Each block by itself, beside the others, and then all of them in their order.
+    let of_each = in_parallel(&texts, |web| -> Result<Vec<Result<Idl>>> {
+        let blocks = web.standard()?.idl();
+        Ok(blocks.iter().map(|block| Idl::of(&idl::in_text(block, &web.name))).collect())
+    });
+    for (web, blocks) in texts.into_iter().zip(of_each) {
         // An old text can have the syntax of its time: `[Constructor]`, `raises (DOMException)`. The extracts have what is said today.
         let (mut old, mut first) = (0, String::new());
-        for block in web.standard()?.idl() {
-            match idl.add_text(&idl::in_text(&block, &web.name)) {
-                Ok(()) => {
+        for block in blocks? {
+            match block {
+                Ok(block) => {
+                    idl.add(block);
                     has.insert(&web.name);
                 }
                 Err(e) => {
