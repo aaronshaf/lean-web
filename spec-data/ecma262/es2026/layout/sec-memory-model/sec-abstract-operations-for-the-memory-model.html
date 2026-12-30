@@ -1,0 +1,100 @@
+  <emu-clause id="sec-abstract-operations-for-the-memory-model" oldids="sec-synchronizeeventset">
+    <h1>Abstract Operations for the Memory Model</h1>
+
+    <emu-clause id="sec-event-set" type="abstract operation">
+      <h1>
+        EventSet (
+          _execution_: a candidate execution,
+        ): a Set of Memory events
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>{{= Ecma.MemoryModel.CandidateExecution.eventSet}}
+        1. Let _events_ be an empty Set.
+        1. For each Agent Events Record _aer_ of _execution_.[[EventsRecords]], do
+          1. For each Memory event _E_ of _aer_.[[EventList]], do
+            1. Add _E_ to _events_.
+        1. Return _events_.
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-sharedatablockeventset" type="abstract operation">
+      <h1>
+        SharedDataBlockEventSet (
+          _execution_: a candidate execution,
+        ): a Set of Shared Data Block events
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>{{= Ecma.MemoryModel.CandidateExecution.sharedDataBlockEventSet, Ecma.MemoryModel.CandidateExecution.shared?}}
+        1. Let _events_ be an empty Set.
+        1. For each Memory event _E_ of EventSet(_execution_), do
+          1. If _E_ is a Shared Data Block event, add _E_ to _events_.
+        1. Return _events_.
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-hosteventset" type="abstract operation">
+      <h1>
+        HostEventSet (
+          _execution_: a candidate execution,
+        ): a Set of Memory events
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>{{= Ecma.MemoryModel.CandidateExecution.hostEventSet}}
+        1. Return a new Set containing all elements of EventSet(_execution_) that are not in SharedDataBlockEventSet(_execution_).
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-composewriteeventbytes" type="abstract operation">
+      <h1>
+        ComposeWriteEventBytes (
+          _execution_: a candidate execution,
+          _byteIndex_: a non-negative integer,
+          _Ws_: a List of either WriteSharedMemory or ReadModifyWriteSharedMemory events,
+        ): a List of byte values
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>{{= Ecma.MemoryModel.Execution.ComposeWriteEventBytes}}
+        1. Let _byteLocation_ be _byteIndex_.
+        1. Let _bytesRead_ be a new empty List.
+        1. For each element _W_ of _Ws_, do
+          1. Assert: _W_ has _byteLocation_ in its memory range.
+          1. Let _payloadIndex_ be _byteLocation_ - _W_.[[ByteIndex]].
+          1. If _W_ is a WriteSharedMemory event, then
+            1. Let _byte_ be _W_.[[Payload]][_payloadIndex_].
+          1. Else,
+            1. Assert: _W_ is a ReadModifyWriteSharedMemory event.
+            1. Let _bytes_ be ValueOfReadEvent(_execution_, _W_).
+            1. Let _bytesModified_ be _W_.[[ModifyOp]](_bytes_, _W_.[[Payload]]).
+            1. Let _byte_ be _bytesModified_[_payloadIndex_].
+          1. Append _byte_ to _bytesRead_.
+          1. Set _byteLocation_ to _byteLocation_ + 1.
+        1. Return _bytesRead_.
+      </emu-alg>
+      <emu-note>
+        <p>The read-modify-write modification [[ModifyOp]] is given by the function properties on the Atomics object that introduce ReadModifyWriteSharedMemory events.</p>
+      </emu-note>
+      <emu-note>
+        <p>This abstract operation composes a List of write events into a List of byte values. It is used in the event semantics of ReadSharedMemory and ReadModifyWriteSharedMemory events.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-valueofreadevent" type="abstract operation">
+      <h1>
+        ValueOfReadEvent (
+          _execution_: a candidate execution,
+          _R_: a ReadSharedMemory or ReadModifyWriteSharedMemory event,
+        ): a List of byte values
+      </h1>
+      <dl class="header">
+      </dl>
+      <emu-alg>{{= Ecma.MemoryModel.Execution.ValueOfReadEvent}}
+        1. Let _Ws_ be reads-bytes-from(_R_) in _execution_.
+        1. Assert: _Ws_ is a List of WriteSharedMemory or ReadModifyWriteSharedMemory events with length equal to _R_.[[ElementSize]].
+        1. Return ComposeWriteEventBytes(_execution_, _R_.[[ByteIndex]], _Ws_).
+      </emu-alg>
+    </emu-clause>
+  </emu-clause>

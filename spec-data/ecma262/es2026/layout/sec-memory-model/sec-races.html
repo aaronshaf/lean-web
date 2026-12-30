@@ -1,0 +1,13 @@
+  <emu-clause id="sec-races">
+    <h1>Races</h1>
+    <p>{{= Ecma.MemoryModel.Execution.InRace; issue races-between-ordered-events}}For an execution _execution_ and events _E_ and _D_ that are contained in SharedDataBlockEventSet(_execution_), _E_ and _D_ are in a <em>race</em> if the following algorithm returns *true*.</p>
+    <emu-alg>{{= Ecma.MemoryModel.Execution.InRace; issue races-between-ordered-events}}
+      1. If _E_ and _D_ are not the same Shared Data Block event, then
+        1. If it is not the case that both _E_ happens-before _D_ in _execution_ and _D_ happens-before _E_ in _execution_, then
+          1. If _E_ and _D_ are both WriteSharedMemory or ReadModifyWriteSharedMemory events and _E_ and _D_ do not have disjoint memory ranges, then
+            1. Return *true*.
+          1. If _E_ reads-from _D_ in _execution_ or _D_ reads-from _E_ in _execution_, then
+            1. Return *true*.
+      1. Return *false*.
+    </emu-alg>
+  </emu-clause>

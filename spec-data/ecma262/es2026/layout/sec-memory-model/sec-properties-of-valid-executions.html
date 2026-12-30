@@ -1,0 +1,101 @@
+  <emu-clause id="sec-properties-of-valid-executions">
+    <h1>Properties of Valid Executions</h1>
+
+    <emu-clause id="sec-valid-chosen-reads">
+      <h1>Valid Chosen Reads</h1>
+      <p>{{= Ecma.MemoryModel.Execution.HasValidChosenReads}}A candidate execution _execution_ has valid chosen reads if the following algorithm returns *true*.</p>
+      <emu-alg>{{= Ecma.MemoryModel.Execution.HasValidChosenReads}}
+        1. For each ReadSharedMemory or ReadModifyWriteSharedMemory event _R_ of SharedDataBlockEventSet(_execution_), do
+          1. Let _chosenValueRecord_ be the element of _execution_.[[ChosenValues]] whose [[Event]] field is _R_.
+          1. Let _chosenValue_ be _chosenValueRecord_.[[ChosenValue]].
+          1. Let _readValue_ be ValueOfReadEvent(_execution_, _R_).
+          1. Let _chosenLen_ be the number of elements in _chosenValue_.
+          1. Let _readLen_ be the number of elements in _readValue_.
+          1. If _chosenLen_ ≠ _readLen_, then
+            1. Return *false*.
+          1. If _chosenValue_[_i_] ≠ _readValue_[_i_] for some integer _i_ in the interval from 0 (inclusive) to _chosenLen_ (exclusive), then
+            1. Return *false*.
+        1. Return *true*.
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-coherent-reads">
+      <h1>Coherent Reads</h1>
+      <p>{{= Ecma.MemoryModel.Execution.HasCoherentReads; issue memory-model-slips}}A candidate execution _execution_ has coherent reads if the following algorithm returns *true*.</p>
+      <emu-alg>{{= Ecma.MemoryModel.Execution.HasCoherentReads}}
+        1. For each ReadSharedMemory or ReadModifyWriteSharedMemory event _R_ of SharedDataBlockEventSet(_execution_), do
+          1. Let _Ws_ be reads-bytes-from(_R_) in _execution_.
+          1. Let _byteLocation_ be _R_.[[ByteIndex]].
+          1. For each element _W_ of _Ws_, do
+            1. If _R_ happens-before _W_ in _execution_, then
+              1. Return *false*.
+            1. If there exists a WriteSharedMemory or ReadModifyWriteSharedMemory event _V_ that has _byteLocation_ in its memory range such that _W_ happens-before _V_ in _execution_ and _V_ happens-before _R_ in _execution_, then
+              1. Return *false*.
+            1. Set _byteLocation_ to _byteLocation_ + 1.
+        1. Return *true*.
+      </emu-alg>
+    </emu-clause>
+
+    <emu-clause id="sec-tear-free-aligned-reads">
+      <h1>Tear Free Reads</h1>
+      <p>{{= Ecma.MemoryModel.Execution.HasTearFreeReads}}A candidate execution _execution_ has tear free reads if the following algorithm returns *true*.</p>
+      <emu-alg>{{= Ecma.MemoryModel.Execution.HasTearFreeReads}}
+        1. For each ReadSharedMemory or ReadModifyWriteSharedMemory event _R_ of SharedDataBlockEventSet(_execution_), do
+          1. If _R_.[[NoTear]] is *true*, then
+            1. Assert: The remainder of dividing _R_.[[ByteIndex]] by _R_.[[ElementSize]] is 0.
+            1. For each Memory event _W_ such that _R_ reads-from _W_ in _execution_ and _W_.[[NoTear]] is *true*, do
+              1. If _R_ and _W_ have equal memory ranges and there exists a Memory event _V_ such that _V_ and _W_ have equal memory ranges, _V_.[[NoTear]] is *true*, _W_ and _V_ are not the same Shared Data Block event, and _R_ reads-from _V_ in _execution_, then
+                1. Return *false*.
+        1. Return *true*.
+      </emu-alg>
+
+      <emu-note>
+        <p>A Shared Data Block event's [[NoTear]] field is *true* when that event was introduced via accessing an integer TypedArray, and *false* when introduced via accessing a floating point TypedArray or DataView.</p>
+        <p>Intuitively, this requirement says when a memory range is accessed in an aligned fashion via an integer TypedArray, a single write event on that range must "win" when in a data race with other write events with equal ranges. More precisely, this requirement says an aligned read event cannot read a value composed of bytes from multiple, different write events all with equal ranges. It is possible, however, for an aligned read event to read from multiple write events with overlapping ranges.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-memory-order">
+      <h1>Sequentially Consistent Atomics</h1>
+      <p>{{= Ecma.MemoryModel.Execution.IsMemoryOrder.strictTotalOrder}}For a candidate execution _execution_, <dfn>is-memory-order-before</dfn> is a strict total order of all Memory events in EventSet(_execution_) that satisfies the following.</p>
+      <ul>
+        <li>{{= Ecma.MemoryModel.Execution.IsMemoryOrder.happensBefore}}For events _E_ and _D_, _E_ is-memory-order-before _D_ in _execution_ if _E_ happens-before _D_ in _execution_.</li>
+        <li>{{= Ecma.MemoryModel.Execution.IsMemoryOrder.noWriteBetween}}
+          <p>For events _R_ and _W_ such that _R_ reads-from _W_ in _execution_, there is no WriteSharedMemory or ReadModifyWriteSharedMemory event _V_ in SharedDataBlockEventSet(_execution_) such that _V_.[[Order]] is ~seq-cst~, _W_ is-memory-order-before _V_ in _execution_, _V_ is-memory-order-before _R_ in _execution_, and any of the following conditions are true.</p>
+          <ul>
+            <li>{{= Ecma.MemoryModel.Execution.IsMemoryOrder.noWriteBetween}}_W_ synchronizes-with _R_ in _execution_, and _V_ and _R_ have equal memory ranges.</li>
+            <li>{{= Ecma.MemoryModel.Execution.IsMemoryOrder.noWriteBetween}}_W_ happens-before _R_ and _V_ happens-before _R_ in _execution_, _W_.[[Order]] is ~seq-cst~, and _W_ and _V_ have equal memory ranges.</li>
+            <li>{{= Ecma.MemoryModel.Execution.IsMemoryOrder.noWriteBetween}}_W_ happens-before _R_ and _W_ happens-before _V_ in _execution_, _R_.[[Order]] is ~seq-cst~, and _V_ and _R_ have equal memory ranges.</li>
+          </ul>
+          <emu-note>
+            <p>This clause additionally constrains ~seq-cst~ events on equal memory ranges.</p>
+          </emu-note>
+        </li>
+        <li>{{= Ecma.MemoryModel.Execution.IsMemoryOrder.finitelyManyReads}}
+          <p>For each WriteSharedMemory or ReadModifyWriteSharedMemory event _W_ in SharedDataBlockEventSet(_execution_), if _W_.[[Order]] is ~seq-cst~, then it is not the case that there is an infinite number of ReadSharedMemory or ReadModifyWriteSharedMemory events in SharedDataBlockEventSet(_execution_) with equal memory range that is memory-order before _W_.</p>
+          <emu-note>
+            <p>This clause together with the forward progress guarantee on agents ensure the liveness condition that ~seq-cst~ <emu-xref href="#sec-memory-model-fundamentals">writes</emu-xref> become visible to ~seq-cst~ <emu-xref href="#sec-memory-model-fundamentals">reads</emu-xref> with equal memory range in finite time.</p>
+          </emu-note>
+        </li>
+      </ul>
+      <p>{{= Ecma.MemoryModel.Execution.HasSequentiallyConsistentAtomics}}A candidate execution has sequentially consistent atomics if it admits an is-memory-order-before Relation.</p>
+
+      <emu-note>
+        <p>While is-memory-order-before includes all events in EventSet(_execution_), those that are not constrained by happens-before or synchronizes-with in _execution_ are allowed to occur anywhere in the order.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-valid-executions">
+      <h1>Valid Executions</h1>
+      <p>{{= Ecma.MemoryModel.Execution.IsValid}}A candidate execution _execution_ is a valid execution (or simply an execution) if all of the following are true.</p>
+      <ul>
+        <li>{{= Ecma.MemoryModel.Execution.IsValid.hostSynchronizesWith}}The host provides a host-synchronizes-with Relation for _execution_.</li>
+        <li>{{= Ecma.MemoryModel.Execution.IsValid.happensBefore}}_execution_ admits a happens-before Relation that is a strict partial order.</li>
+        <li>{{= Ecma.MemoryModel.Execution.IsValid.validChosenReads}}_execution_ has valid chosen reads.</li>
+        <li>{{= Ecma.MemoryModel.Execution.IsValid.coherentReads}}_execution_ has coherent reads.</li>
+        <li>{{= Ecma.MemoryModel.Execution.IsValid.tearFreeReads}}_execution_ has tear free reads.</li>
+        <li>{{= Ecma.MemoryModel.Execution.IsValid.sequentiallyConsistentAtomics}}_execution_ has sequentially consistent atomics.</li>
+      </ul>
+      <p>All programs have at least one valid execution.</p>
+    </emu-clause>
+  </emu-clause>

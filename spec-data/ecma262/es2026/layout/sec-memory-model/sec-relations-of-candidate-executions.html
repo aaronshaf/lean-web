@@ -1,0 +1,110 @@
+  <emu-clause id="sec-relations-of-candidate-executions">
+    <h1>Relations of Candidate Executions</h1>
+
+    <p>{{= reader}}The following relations and mathematical functions are parameterized over a particular candidate execution and order its Memory events.</p>
+
+    <emu-clause id="sec-agent-order">
+      <h1>is-agent-order-before</h1>
+      <p>{{= Ecma.MemoryModel.Execution.IsAgentOrderBefore}}For a candidate execution _execution_, its <dfn>is-agent-order-before</dfn> Relation is the least Relation on Memory events that satisfies the following.</p>
+      <ul>
+        <li>{{= Ecma.MemoryModel.Execution.IsAgentOrderBefore}}For events _E_ and _D_, _E_ is-agent-order-before _D_ in _execution_ if there is some Agent Events Record _aer_ in _execution_.[[EventsRecords]] such that _aer_.[[EventList]] contains both _E_ and _D_ and _E_ is before _D_ in List order of _aer_.[[EventList]].</li>
+      </ul>
+
+      <emu-note>
+        <p>Each agent introduces events in a per-agent strict total order during the evaluation. This is the union of those strict total orders.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-reads-bytes-from" aoid="reads-bytes-from">
+      <h1>reads-bytes-from</h1>
+      <p>{{= Ecma.MemoryModel.Execution, Ecma.MemoryModel.Execution.HasReadsBytesFrom}}For a candidate execution _execution_, its <em>reads-bytes-from</em> function is a mathematical function mapping Memory events in SharedDataBlockEventSet(_execution_) to Lists of events in SharedDataBlockEventSet(_execution_) that satisfies the following conditions.</p>
+      <ul>
+        <li>{{= Ecma.MemoryModel.Execution.HasReadsBytesFrom.length, Ecma.MemoryModel.Execution.HasReadsBytesFrom.writes}}
+          <p>For each ReadSharedMemory or ReadModifyWriteSharedMemory event _R_ in SharedDataBlockEventSet(_execution_), reads-bytes-from(_R_) in _execution_ is a List of length _R_.[[ElementSize]] whose elements are WriteSharedMemory or ReadModifyWriteSharedMemory events _Ws_ such that all of the following are true.</p>
+          <ul>
+            <li>{{= Ecma.MemoryModel.Execution.HasReadsBytesFrom.writes; issue memory-model-slips}}Each event _W_ with index _i_ in _Ws_ has _R_.[[ByteIndex]] + _i_ in its memory range.</li>
+            <li>{{= Ecma.MemoryModel.Execution.HasReadsBytesFrom.other}}_R_ is not in _Ws_.</li>
+          </ul>
+        </li>
+      </ul>
+      <p>{{= Ecma.MemoryModel.Execution.admits_readsBytesFrom; issue memory-model-slips}}A candidate execution always admits a reads-bytes-from function.</p>
+    </emu-clause>
+
+    <emu-clause id="sec-reads-from">
+      <h1>reads-from</h1>
+      <p>{{= Ecma.MemoryModel.Execution.ReadsFrom}}For a candidate execution _execution_, its <dfn>reads-from</dfn> Relation is the least Relation on Memory events that satisfies the following.</p>
+      <ul>
+        <li>{{= Ecma.MemoryModel.Execution.ReadsFrom}}For events _R_ and _W_, _R_ reads-from _W_ in _execution_ if SharedDataBlockEventSet(_execution_) contains both _R_ and _W_, and reads-bytes-from(_R_) in _execution_ contains _W_.</li>
+      </ul>
+    </emu-clause>
+
+    <emu-clause id="sec-host-synchronizes-with">
+      <h1>host-synchronizes-with</h1>
+      <p>{{= Ecma.MemoryModel.Execution.HasHostSynchronizesWith}}For a candidate execution _execution_, its <dfn>host-synchronizes-with</dfn> Relation is a host-provided strict partial order on host-specific Memory events that satisfies at least the following.</p>
+      <ul>
+        <li>{{= Ecma.MemoryModel.Execution.HasHostSynchronizesWith.onHostEvents}}If _E_ host-synchronizes-with _D_ in _execution_, HostEventSet(_execution_) contains _E_ and _D_.</li>
+        <li>{{= Ecma.MemoryModel.Execution.HasHostSynchronizesWith.noCycle}}There is no cycle in the union of host-synchronizes-with and is-agent-order-before in _execution_.</li>
+      </ul>
+
+      <emu-note>
+        <p>For two host-specific events _E_ and _D_ in a candidate execution _execution_, _E_ host-synchronizes-with _D_ in _execution_ implies _E_ happens-before _D_ in _execution_.</p>
+      </emu-note>
+      <emu-note>
+        <p>This Relation allows the host to provide additional synchronization mechanisms, such as `postMessage` between HTML workers.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-synchronizes-with">
+      <h1>synchronizes-with</h1>
+      <p>{{= Ecma.MemoryModel.Execution.SynchronizesWith, Ecma.MemoryModel.Execution.synchronizesWith_isLeast}}For a candidate execution _execution_, its <dfn>synchronizes-with</dfn> Relation is the least Relation on Memory events that satisfies the following.</p>
+      <ul>
+        <li>{{= Ecma.MemoryModel.Execution.SynchronizesWith.reads}}
+          For events _R_ and _W_, _W_ synchronizes-with _R_ in _execution_ if _R_ reads-from _W_ in _execution_, _R_.[[Order]] is ~seq-cst~, _W_.[[Order]] is ~seq-cst~, and _R_ and _W_ have equal memory ranges.
+        </li>
+        <li>{{= head}}
+          For each element _eventsRecord_ of _execution_.[[EventsRecords]], the following is true.
+          <ul>
+            <li>{{= Ecma.MemoryModel.Execution.SynchronizesWith.agents}}For events _S_ and _Sw_, _S_ synchronizes-with _Sw_ in _execution_ if _eventsRecord_.[[AgentSynchronizesWith]] contains (_S_, _Sw_).</li>
+          </ul>
+        </li>
+        <li>{{= Ecma.MemoryModel.Execution.SynchronizesWith.host; issue memory-model-slips}}For events _E_ and _D_, _E_ synchronizes-with _D_ in _execution_ if _execution_.[[HostSynchronizesWith]] contains (_E_, _D_).</li>
+      </ul>
+
+      <emu-note>
+        <p>Owing to convention in memory model literature, in a candidate execution _execution_, write events synchronizes-with read events, instead of read events synchronizes-with write events.</p>
+      </emu-note>
+
+      <emu-note>
+        <p>In a candidate execution _execution_, ~init~ events do not participate in this Relation and are instead constrained directly by happens-before.</p>
+      </emu-note>
+
+      <emu-note>
+        <p>In a candidate execution _execution_, not all ~seq-cst~ events related by reads-from are related by synchronizes-with. Only events that also have equal memory ranges are related by synchronizes-with.</p>
+      </emu-note>
+
+      <emu-note>
+        <p>For Shared Data Block events _R_ and _W_ in a candidate execution _execution_ such that _W_ synchronizes-with _R_, _R_ may reads-from other writes than _W_.</p>
+      </emu-note>
+    </emu-clause>
+
+    <emu-clause id="sec-happens-before">
+      <h1>happens-before</h1>
+      <p>{{= Ecma.MemoryModel.Execution.HappensBefore, Ecma.MemoryModel.Execution.happensBefore_isLeast}}For a candidate execution _execution_, its <dfn>happens-before</dfn> Relation is the least Relation on Memory events that satisfies the following.</p>
+
+      <ul>
+        <li>{{= head}}
+          <p>For events _E_ and _D_, _E_ happens-before _D_ in _execution_ if any of the following conditions are true.</p>
+          <ul>
+            <li>{{= Ecma.MemoryModel.Execution.HappensBefore.agentOrder}}_E_ is-agent-order-before _D_ in _execution_.</li>
+            <li>{{= Ecma.MemoryModel.Execution.HappensBefore.synchronizes}}_E_ synchronizes-with _D_ in _execution_.</li>
+            <li>{{= Ecma.MemoryModel.Execution.HappensBefore.init; issue memory-model-slips}}SharedDataBlockEventSet(_execution_) contains both _E_ and _D_, _E_.[[Order]] is ~init~, and _E_ and _D_ have overlapping memory ranges.</li>
+            <li>{{= Ecma.MemoryModel.Execution.HappensBefore.trans}}There is an event _F_ such that _E_ happens-before _F_ and _F_ happens-before _D_ in _execution_.</li>
+          </ul>
+        </li>
+      </ul>
+
+      <emu-note>
+        <p>Because happens-before is a superset of agent-order, a candidate execution is consistent with the single-thread evaluation semantics of ECMAScript.</p>
+      </emu-note>
+    </emu-clause>
+  </emu-clause>

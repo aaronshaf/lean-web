@@ -1,6 +1,6 @@
   <emu-clause id="sec-memory-model-fundamentals">
     <h1>Memory Model Fundamentals</h1>
-    <p>Shared memory accesses (reads and writes) are divided into two groups, atomic accesses and data accesses, defined below. Atomic accesses are sequentially consistent, i.e., there is a strict total ordering of events agreed upon by all agents in an agent cluster. Non-atomic accesses do not have a strict total ordering agreed upon by all agents, i.e., unordered.</p>
+    <p>{{= Ecma.MemoryModel.Order, Ecma.MemoryModel.Execution.IsMemoryOrder}}Shared memory accesses (reads and writes) are divided into two groups, atomic accesses and data accesses, defined below. Atomic accesses are sequentially consistent, i.e., there is a strict total ordering of events agreed upon by all agents in an agent cluster. Non-atomic accesses do not have a strict total ordering agreed upon by all agents, i.e., unordered.</p>
     <emu-note>
       <p>No orderings weaker than sequentially consistent and stronger than unordered, such as release-acquire, are supported.</p>
     </emu-note>
@@ -137,5 +137,5 @@
     <emu-note>
       <p>Examples of host-specific synchronizing events that should be accounted for are: sending a SharedArrayBuffer from one agent to another (e.g., by `postMessage` in a browser), starting and stopping agents, and communicating within the agent cluster via channels other than shared memory. For a particular execution _execution_, those events are provided by the host via the host-synchronizes-with strict partial order. Additionally, hosts can add host-specific synchronizing events to _execution_.[[EventList]] so as to participate in the is-agent-order-before Relation.</p>
     </emu-note>
-    <p>Events are ordered within candidate executions by the relations defined below.</p>
+    <p>{{= Ecma.MemoryModel.Execution.IsAgentOrderBefore, Ecma.MemoryModel.Execution.SynchronizesWith, Ecma.MemoryModel.Execution.HappensBefore}}Events are ordered within candidate executions by the relations defined below.</p>
   </emu-clause>

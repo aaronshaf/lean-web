@@ -1,0 +1,6 @@
+  <emu-clause id="sec-data-race-freedom">
+    <h1>Data Race Freedom</h1>
+    <p>{{= Ecma.MemoryModel.Execution.IsDataRaceFree}}An execution _execution_ is <dfn>data race free</dfn> if there are no two events in SharedDataBlockEventSet(_execution_) that are in a data race.</p>
+    <p>{{= Ecma.MemoryModel.ProgramIsDataRaceFree}}A program is data race free if all its executions are data race free.</p>
+    <p>The memory model guarantees sequential consistency of all events for data race free programs.</p>
+  </emu-clause>
