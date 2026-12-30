@@ -15,9 +15,8 @@ use anyhow::{Context, Result, ensure};
 use serde_json::Value;
 use versions::{Latest, Version, VersionSet, Versions};
 
-use crate::prose::Text;
 use crate::respec::{self, Terms};
-use crate::whatwg::{DEFINES, Element, Listed, Node, Standard, Step};
+use crate::whatwg::{Element, Node, Standard};
 
 /// W3C's list of the web's specifications.
 const LIST: &str = "browser-specs";
@@ -490,51 +489,6 @@ pub fn data(root: &Path, name: &str, version: &str) -> PathBuf {
 pub fn is_transcribed(data: &Path) -> bool {
     let files = std::fs::read_dir(data).into_iter().flatten().flatten();
     files.into_iter().any(|file| file.file_name() != "LICENSE.md")
-}
-
-/// The definition that a link leads to: `dom#concept-node`, also from the text itself.
-pub fn target(name: &str, link: &str) -> String {
-    let link = link.strip_prefix(DEFINES).map_or_else(|| link.to_string(), |id| format!("#{id}"));
-    if link.starts_with('#') { format!("{name}{link}") } else { link }
-}
-
-/// The definitions that a line links to.
-pub fn targets(name: &str, text: &Text) -> Vec<String> {
-    text.links().iter().map(|link| target(name, &link.target)).collect()
-}
-
-/// What is called by the algorithms that are to be done, and by those that these call. CSP's section about the other standards says that
-/// it is informative, and it has the steps that Fetch and HTML call.
-pub fn called(texts: &[(&str, &Standard)]) -> BTreeSet<String> {
-    fn links(name: &str, steps: &[Step], out: &mut Vec<String>) {
-        for step in steps {
-            out.extend(targets(name, &step.text));
-            links(name, &step.body, out);
-        }
-    }
-    let mut waiting: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let mut next: Vec<String> = Vec::new();
-    for (name, page) in texts {
-        for listed in page.lists() {
-            let mut out = Vec::new();
-            links(name, &listed.algorithm.steps, &mut out);
-            match listed.aside {
-                None => next.extend(out),
-                Some(_) => waiting.entry(format!("{name}#{}", listed.id)).or_default().extend(out),
-            }
-        }
-    }
-    let mut called = BTreeSet::new();
-    while let Some(target) = next.pop() {
-        next.extend(waiting.remove(&target).unwrap_or_default());
-        called.insert(target);
-    }
-    called
-}
-
-/// Why a list of steps is none of a text's algorithms, when it is not.
-pub fn excluded(called: &BTreeSet<String>, name: &str, listed: &Listed) -> Option<&'static str> {
-    listed.aside.filter(|_| !called.contains(&format!("{name}#{}", listed.id)))
 }
 
 /// What a function gives for each item, on all processors.

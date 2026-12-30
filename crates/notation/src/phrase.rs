@@ -17,15 +17,15 @@
 //! narrower category, and `$xs{,}`, `$xs{,and}`, `$xs{,or}` join a list with commas, with “and” and
 //! with “or”. Inside a mark (`_$x_`, `[[$f]]`) it is a name.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
 
 use anyhow::{Context, Result, bail, ensure};
+use notation::prose::{self, Kind, Mark, Token};
 
 use crate::file::{self, Clause, Item};
 use crate::lean;
 use crate::parse;
-use crate::prose::{self, Kind, Mark, Token};
-use crate::read;
 use crate::term::Term;
 
 /// What kind of thing a place in a term holds.
@@ -64,6 +64,7 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "undefined" | "null" | "true" | "false" | "this" | "newtarget" | "node" => &[],
         "codeunit" | "codepoint" | "child" => &[Name, Name],
         "list" => &[Exprs],
+        "listof" => &[Name],
         "record" => &[Name, Fields],
         "init" => &[Name, Expr],
         "field" => &[Expr, Name],
@@ -75,6 +76,11 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "sdo" => &[Name, Expr, Exprs],
         "try" | "bang" => &[Expr],
         "closure" | "jobclosure" => &[Params, Names],
+        // `steps(given x: perform F(x))`: a closure whose steps are on the line, with what it captures and its parameters.
+        "inline" => &[Steps, Names, Params],
+        "rest" => &[Params],
+        // `new request { [[URL]]: x }`: a struct with these items, and the others as they are initially.
+        "new" => &[Name, Fields],
         "param" => &[Name, Name, Type],
         "is" | "contains" => &[Expr, Expr],
         "isoneof" => &[Expr, Exprs],
@@ -110,18 +116,22 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "case" => &[Name],
         "foreachpair" => &[Name, Name, Expr],
         "ifthrows" => &[Expr, Name],
+        "catch" => &[Name, Name],
+        "letorjump" => &[Name, Expr, Name, Name],
         "lets" => &[Names, Expr],
         "set" => &[Expr, Expr],
         "return" | "perform" => &[Expr],
         "assert" => &[Cond],
-        "throw" | "note" | "claim" => &[Name],
+        "throw" | "note" | "claim" | "jumpto" => &[Name],
         "act" | "expand" => &[Name, Exprs],
         "steps" => &[Steps],
-        "if" | "elseif" | "while" | "until" => &[Cond],
-        "ifthen" | "elseifthen" => &[Cond, Step],
+        "if" | "elseif" | "while" | "until" | "abortwhen" => &[Cond],
+        "ifthen" | "elseifthen" | "ifgoeson" | "elseifgoeson" | "whiledo" => &[Cond, Step],
+        "repeatwith" => &[Step],
+        "foreachat" => &[Name, Expr, Name],
         "ifthenelse" => &[Cond, Step, Step],
-        "else" | "repeat" | "anyorder" | "break" | "continue" => &[],
-        "elsedo" => &[Step],
+        "else" | "repeat" | "anyorder" | "parts" | "break" | "continue" | "landing" => &[],
+        "elsedo" | "goeson" => &[Step],
         "error" => &[Cond],
         "mustcover" => &[Expr, Name],
         "rulesof" => &[Name],
@@ -149,6 +159,9 @@ pub const ROWS: &[&[&str]] = &[
     &["param"],
     &["argument"],
     &["prose"],
+    // What a code point _c_ can be, “an ASCII digit or U+002E (.)”, as a condition; and what several are, “ASCII digits”, as a value.
+    &["classes", "class"],
+    &["plural"],
     &["record"],
     &["closure"],
     &["equation"],
@@ -180,6 +193,8 @@ pub enum Join {
     Or,
     /// `a nor b nor c`
     Nor,
+    /// `a, followed by b, followed by c`: the parts of a string, two at least.
+    Followed,
     /// `a, and b, and c`
     EachAnd,
     /// `a, or b, or c`
@@ -187,6 +202,9 @@ pub enum Join {
     /// One line each, after a mark of its own: `• a • b`. The lines are put together again when the
     /// text of a step is read or written (`layout.rs`).
     Bullets,
+    /// `$xs{•and}` and `$xs{•or}`: points whose last but one ends with that word.
+    BulletsAnd,
+    BulletsOr,
     /// The rows of a table, one line each: `¶ a ¶ b`.
     Rows,
 }
@@ -197,8 +215,12 @@ impl Join {
         let word = match self {
             Join::Commas => return prose::tokens(","),
             Join::Bullets => return prose::tokens(" •"),
+            Join::BulletsAnd if i + 2 == n => return prose::tokens("; and •"),
+            Join::BulletsOr if i + 2 == n => return prose::tokens("; or •"),
+            Join::BulletsAnd | Join::BulletsOr => return prose::tokens("; •"),
             Join::Rows => return prose::tokens(" ¶"),
             Join::Nor => return prose::tokens(" nor"),
+            Join::Followed => return prose::tokens(", followed by"),
             Join::EachAnd => return prose::tokens(", and"),
             Join::EachOr => return prose::tokens(", or"),
             Join::And => " and",
@@ -218,6 +240,8 @@ impl Join {
 pub enum Part {
     /// Words that stand as they are.
     Fixed(Kind),
+    /// Such a word where a link to a definition starts: `⟦append⟧(infra#set-append)`.
+    Linked(Kind, String),
     /// A name inside a mark, or a plain word for the name of an algorithm.
     Name(Option<Mark>, String),
     /// The words of a part of the term, in a category; the first letter capital when `true`.
@@ -234,6 +258,8 @@ pub enum Part {
     Schema(String),
     /// Words that name a schema or a kind of object.
     Title(String),
+    /// `$x:words-of`: words as they stand, for a term that keeps them: “an empty list of promises” is `« » of "promises"`.
+    WordsOf(String),
     /// `a` or `an`, by the first letter of what follows.
     Article,
 }
@@ -242,7 +268,7 @@ impl Part {
     /// The place of the pattern that the part shows.
     fn place(&self) -> Option<&String> {
         match self {
-            Part::Fixed(_) | Part::Article => None,
+            Part::Fixed(_) | Part::Linked(..) | Part::Article => None,
             Part::Name(_, name)
             | Part::Hole(name, ..)
             | Part::Items(name, ..)
@@ -250,10 +276,23 @@ impl Part {
             | Part::Number(name)
             | Part::Capitals(name)
             | Part::Schema(name)
+            | Part::WordsOf(name)
             | Part::Title(name) => Some(name),
         }
     }
 }
+
+/// The category of a place for a flag: something whose words end with “flag”. “Set _x_'s dispatch flag” sets it to true (Infra §5.4), and
+/// what else is set is set to something.
+pub const FLAG: &str = "flag";
+
+/// The category of a place for an operation in the imperative, whose value the phrase goes on with: “⟦Percent-encode⟧ _byte_ and append
+/// the result to _output_” (URL §1.3).
+pub const CALL: &str = "call";
+
+/// The category of a place for the rows of a table, as a List of Lists: “the table below: ‖ Code point ‖ Bytes ‖ | U+E78D | 0xA6 0xD9 |”. The
+/// headings are part of the phrase.
+pub const TABLE: &str = "table";
 
 /// Schemas that a Record value names differently from its type: `PropertyDescriptor { … }` is a
 /// Property Descriptor.
@@ -288,6 +327,8 @@ pub struct Phrase {
     pub read: bool,
     /// The line of the phrasebook, for messages.
     pub line: usize,
+    /// Whether it comes from another standard's phrasebook, which this one goes on with.
+    pub general: bool,
     /// The words as they stand there.
     pub text: String,
     /// The places that the pattern has more than once.
@@ -298,12 +339,12 @@ impl Phrase {
     /// The pattern with its places filled, unless something would be evaluated twice that the words have once.
     pub fn filled(&self, found: &[(String, Term)]) -> Option<Term> {
         let is_twice = |(name, term): &(String, Term)| self.twice.contains(name) && !can_repeat(term);
-        (!found.iter().any(is_twice)).then(|| read::fill(&self.pattern, found))
+        (!found.iter().any(is_twice)).then(|| crate::read::fill(&self.pattern, found))
     }
 }
 
 /// All the phrases of a standard.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Phrasebook {
     pub phrases: Vec<Phrase>,
     /// Assertions that a run can not check, as the standard words them after “Assert: ”. Only these
@@ -326,11 +367,19 @@ pub struct Phrasebook {
     pub asides: Vec<String>,
     /// The internal slots that objects of a kind are created with.
     pub slots: Vec<(String, Vec<String>)>,
+    /// What links to a definition mean, where its own sentence does not say it in a way that the reader knows: the id, and
+    /// `field name`, `value expression`, `operation Name(a, optional b)`, `condition Name(a)`, `thing name` or `nothing`.
+    pub definitions: Vec<(String, String)>,
+    /// The definitions whose links some phrase reads.
+    linked: OnceLock<BTreeSet<String>>,
     /// The fields that a sentence gives to the Records of a schema, where no table lists them.
     pub forms: Vec<(String, Vec<String>)>,
     /// Sentences that mean the same wherever they stand, each with its mark in front (`marks.rs`): `…` stands for any text without a
     /// tag, and `{x}` for a reference.
     pub sentences: Vec<(String, String)>,
+    /// Sentences in the steps of a text that only explain, word for word: “This stops delaying the load event.” (HTML §4.8.11.5) They are notes
+    /// there, and any other sentence is a step.
+    pub notes: BTreeSet<String>,
     /// What tables list the members of and no type is called, where some word of it is written small: `iterator interface`. The caption of
     /// a table has every word capitalized.
     pub members: Vec<String>,
@@ -348,6 +397,23 @@ type Filled<'t> = BTreeMap<String, (usize, &'t Term)>;
 /// they are for.
 pub type Choices = Vec<(usize, String)>;
 
+/// Words with a place for a line of a section, and the label of the phrase they make.
+type Wording = (&'static str, Option<&'static str>);
+
+/// The sections of a phrasebook that are short for phrases, and the wordings of each line in them. The
+/// web standards say in words what an object has, “_event_'s dispatch flag”, and read and initialize IDL
+/// attributes, “_event_'s `type` attribute value”.
+const MEMBERS: &[(&str, &[Wording])] = &[
+    ("slots", &[("$x:single's {}", None), ("the {} of $x", Some("of"))]),
+    (
+        "attributes",
+        &[
+            ("$x:single's `{}` attribute value", Some("value")),
+            ("$x:single's `{}` attribute", None),
+            ("$x:single's `{}`", Some("plain")),
+        ],
+    ),
+];
 /// The sections that are not a category of phrases.
 const SECTIONS: &[&str] = &[
     "typenames",
@@ -360,8 +426,10 @@ const SECTIONS: &[&str] = &[
     "remarks",
     "asides",
     "created",
+    "definitions",
     "forms",
     "sentences",
+    "notes",
     "members",
     "tables",
 ];
@@ -398,13 +466,17 @@ impl Phrasebook {
         let mut remarks = Vec::new();
         let mut asides = Vec::new();
         let mut slots = Vec::new();
+        let mut definitions = Vec::new();
         let mut tables = Vec::new();
         let mut types = Vec::new();
+        // The operations that are called without being named. A phrasebook without this section calls them by other
+        // words than their names, as the web standards do.
+        let mut unnamed: Option<Vec<String>> = None;
         let mut forms = Vec::new();
         let mut sentences = Vec::new();
+        let mut notes = BTreeSet::new();
         let mut members = Vec::new();
         let mut mark = String::new();
-        let mut unnamed = Vec::new();
         let mut implementation = String::new();
         let mut own = String::new();
         // The operations that a phrase calls although its words do not name them, with its line.
@@ -434,6 +506,7 @@ impl Phrasebook {
                 label: labels.into_iter().find(|l| *l != "unread").map(str::to_string),
                 read,
                 line,
+                general: false,
             })
         };
         for (i, line) in text.lines().enumerate() {
@@ -442,10 +515,15 @@ impl Phrasebook {
                 continue;
             }
             if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']'))
-                && (SECTIONS.contains(&name) || ROWS.iter().any(|row| row.contains(&name)))
+                && (SECTIONS.contains(&name)
+                    || MEMBERS.iter().any(|(member, _)| *member == name)
+                    || ROWS.iter().any(|row| row.contains(&name)))
             {
                 category = name.to_string();
                 pattern = None;
+                if category == "unnamed" {
+                    unnamed.get_or_insert_default();
+                }
                 continue;
             }
             if category == "claims" {
@@ -458,6 +536,11 @@ impl Phrasebook {
                 text.push('\n');
                 continue;
             }
+            if category == "definitions" {
+                let (id, what) = line.split_once(": ").with_context(at)?;
+                definitions.push((id.to_string(), what.to_string()));
+                continue;
+            }
             if category == "host" {
                 let (clause, header) = line.split_once(": ").with_context(at)?;
                 host.push((clause.to_string(), header.to_string()));
@@ -465,7 +548,7 @@ impl Phrasebook {
             }
             if category == "unnamed" {
                 let (operation, _reason) = line.split_once(": ").with_context(at)?;
-                unnamed.push(operation.to_string());
+                unnamed.get_or_insert_default().push(operation.to_string());
                 continue;
             }
             if category == "created" || category == "forms" {
@@ -491,6 +574,11 @@ impl Phrasebook {
                 members.push(line.to_string());
                 continue;
             }
+            if category == "notes" {
+                ensure!(!crate::coverage::asks(line), "a note that asks for something: {}", at());
+                ensure!(notes.insert(line.to_string()), "a note is there twice: {}", at());
+                continue;
+            }
             if category == "tables" {
                 tables.push(Looked::read(line).with_context(at)?);
                 continue;
@@ -511,7 +599,17 @@ impl Phrasebook {
                 parents.push((child.to_string(), parent.to_string()));
                 continue;
             }
-
+            if let Some((_, wordings)) = MEMBERS.iter().find(|(name, _)| *name == category) {
+                // `words`, or `words = field`
+                let (words, field) = line.split_once(" = ").unwrap_or((line, line));
+                let field = Term::node("field", vec![Term::Meta("x".into()), Term::word(field)]);
+                for (template, label) in *wordings {
+                    let template = template.replacen("{}", words, 1);
+                    let label = label.map(str::to_string);
+                    phrases.push(phrase("single", &field, &template, label, i + 1).with_context(at)?);
+                }
+                continue;
+            }
             if category == "typenames" {
                 // `name | one | several`, and what it is where the generator does not know it: ` | String`. A name alone, or with
                 // ` = String` after it, has the usual words: `a name` and `names`.
@@ -567,6 +665,7 @@ impl Phrasebook {
             })
             .collect();
         for (operation, line) in calls {
+            let Some(unnamed) = &unnamed else { break };
             let of_host =
                 |(_, header): &(String, String)| header.contains(&format!(" operation {operation}("));
             let of_ours = declared.contains(&operation.as_str());
@@ -596,17 +695,80 @@ impl Phrasebook {
             remarks,
             asides,
             slots,
+            definitions,
             forms,
             sentences,
+            notes,
             members,
+            linked: OnceLock::new(),
             tables,
             types,
         })
     }
 
+    /// Whether some phrase reads a link to this definition. Then only such a phrase reads the words with the link: “append” is one
+    /// thing where it leads to a set, and another where it leads nowhere.
+    pub fn reads_a_link(&self, target: &str) -> bool {
+        let part = |piece: &Piece| match &piece.part {
+            Part::Linked(_, target) => Some(target.clone()),
+            _ => None,
+        };
+        self.linked
+            .get_or_init(|| self.phrases.iter().flat_map(|p| p.template.iter().filter_map(part)).collect())
+            .contains(target)
+    }
+
+    /// The phrasebook of a directory: `phrasebook.txt`, and the files `phrasebook-<part>.txt` beside it, which other parts of a long
+    /// standard have.
+    pub fn of(dir: &std::path::Path) -> Result<Phrasebook> {
+        let read = |path: &std::path::Path| -> Result<Phrasebook> {
+            Phrasebook::parse(&crate::edition::read(path)?).with_context(|| format!("in {}", path.display()))
+        };
+        // A text of the web can have only the phrases of single sentences.
+        let main = dir.join("phrasebook.txt");
+        let mut out = if main.is_file() { read(&main)? } else { Phrasebook::default() };
+        for path in crate::edition::sorted(dir)? {
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+            if name.starts_with("phrasebook-") && name.ends_with(".txt") {
+                out = out.with(read(&path)?);
+            }
+        }
+        Ok(out)
+    }
+
+    /// This phrasebook with the phrases of another after its own.
+    pub fn then(self, more: Phrasebook) -> Phrasebook {
+        let general = more.phrases.into_iter().map(|p| Phrase { general: true, ..p }).collect();
+        self.with(Phrasebook { phrases: general, ..more })
+    }
+
+    /// Two phrasebooks as one.
+    fn with(mut self, more: Phrasebook) -> Phrasebook {
+        let last = self.phrases.iter().map(|p| p.line).max().unwrap_or(0);
+        self.phrases.extend(more.phrases.into_iter().map(|p| Phrase { line: last + p.line, ..p }));
+        self.definitions.extend(more.definitions);
+        self.linked = OnceLock::new();
+        self.claims.extend(more.claims);
+        self.host.extend(more.host);
+        self.parents.extend(more.parents);
+        self.remarks.extend(more.remarks);
+        self.asides.extend(more.asides);
+        self.slots.extend(more.slots);
+        self.sentences.extend(more.sentences);
+        self.notes.extend(more.notes);
+        self.members.extend(more.members);
+        self
+    }
+
     /// The phrases that can stand where `category` is asked for, in order: those of narrower
     /// categories come with their row.
     pub fn of_category<'a>(&'a self, category: &str) -> impl Iterator<Item = &'a Phrase> {
+        let category = match category {
+            FLAG => "single",
+            CALL => "step",
+            TABLE => "expr",
+            category => category,
+        };
         let row = ROWS.iter().find_map(|row| {
             let at = row.iter().position(|c| *c == category)?;
             Some(&row[at..])
@@ -824,14 +986,18 @@ impl Printer<'_> {
 
     fn piece(&mut self, part: &Part, filled: &Filled) -> Result<String> {
         Ok(match part {
-            Part::Fixed(kind) => Token { kind: kind.clone(), space: false, link: None }.text(),
+            Part::Fixed(kind) | Part::Linked(kind, _) => {
+                Token { kind: kind.clone(), space: false, link: None }.text()
+            }
             Part::Name(mark, name) => {
                 let text = filled[name].1.text();
                 mark.map_or_else(|| text.to_string(), |m| m.wrap(text))
             }
-            Part::Rest(name) | Part::Number(name) | Part::Capitals(name) | Part::Title(name) => {
-                filled[name].1.text().to_string()
-            }
+            Part::Rest(name)
+            | Part::Number(name)
+            | Part::Capitals(name)
+            | Part::Title(name)
+            | Part::WordsOf(name) => filled[name].1.text().to_string(),
             Part::Schema(name) => schema_words(filled[name].1.text()).to_string(),
             Part::Article => "a".to_string(),
             Part::Hole(name, category, capital) => {
@@ -966,7 +1132,7 @@ impl Solver<'_> {
         };
         let spaced = first || token.space == piece.space;
         match &piece.part {
-            Part::Fixed(kind) => one(spaced && same(kind, &token.kind, capital)),
+            Part::Fixed(kind) | Part::Linked(kind, _) => one(spaced && same(kind, &token.kind, capital)),
             Part::Name(mark, name) => {
                 let text = filled[name].1.text();
                 one(spaced
@@ -980,6 +1146,7 @@ impl Solver<'_> {
             | Part::Number(name)
             | Part::Capitals(name)
             | Part::Schema(name)
+            | Part::WordsOf(name)
             | Part::Title(name) => {
                 let text = filled[name].1.text();
                 let text = if matches!(piece.part, Part::Schema(_)) { schema_words(text) } else { text };
@@ -1052,7 +1219,7 @@ pub fn same(expected: &Kind, found: &Kind, capital: bool) -> bool {
 }
 
 /// The pattern of a phrase, in the notation.
-fn read_pattern(category: &str, text: &str) -> Result<Term> {
+pub fn read_pattern(category: &str, text: &str) -> Result<Term> {
     if text.starts_with('@') {
         let (term, rest) = constructor(text)?;
         ensure!(rest.is_empty(), "after the pattern: `{rest}`");
@@ -1060,7 +1227,8 @@ fn read_pattern(category: &str, text: &str) -> Result<Term> {
     }
     match category {
         "expr" | "sum" | "product" | "power" | "prefix" | "single" | "atom" => parse::expr(text),
-        "cond" | "either" | "both" | "test" => parse::cond(text),
+        "plural" => parse::expr(text),
+        "cond" | "either" | "both" | "test" | "classes" | "class" => parse::cond(text),
         "type" | "types" | "onetype" | "kind" | "signature" | "record" => parse::ty(text),
         "closure" => parse::closure_kind(text),
         "step" | "line" | "value" | "prose" | "equation" => Ok(parse::line(text)?.0),
@@ -1147,7 +1315,7 @@ fn places(pattern: &Term, sort: Sort, out: &mut BTreeMap<String, Sort>) -> Resul
 /// The sort of a whole pattern that is one place.
 fn whole(category: &str) -> Sort {
     match category {
-        "cond" | "either" | "both" | "test" => Sort::Cond,
+        "cond" | "either" | "both" | "test" | "classes" | "class" => Sort::Cond,
         "type" | "types" | "onetype" | "kind" | "signature" | "record" | "closure" => Sort::Type,
         "step" | "line" | "prose" | "equation" => Sort::Step,
         "error" => Sort::Rule,
@@ -1183,12 +1351,26 @@ fn read_template(text: &str, pattern: &Term, category: &str) -> Result<Vec<Piece
             rest = &rest[1..];
             continue;
         }
+        if let Some(linked) = rest.strip_prefix('⟦') {
+            // `⟦append⟧(infra#set-append)`: the words with the definition that they link to.
+            let (words, after) = linked.split_once("⟧(").context("`⟧(` expected")?;
+            let (target, _) = after.split_once(')').context("a link without end")?;
+            for (i, token) in prose::tokens(words).into_iter().enumerate() {
+                let part = match i {
+                    0 => Part::Linked(token.kind, target.to_string()),
+                    _ => Part::Fixed(token.kind),
+                };
+                pieces.push(Piece { part, space: if i == 0 { space } else { token.space } });
+            }
+            space = false;
+            rest = &after[target.len() + 1..];
+            continue;
+        }
         let (part, len) = match rest.strip_prefix('$') {
             Some(after) => read_hole(after, &sorts).map(|(part, len)| (part, len + 1))?,
             None if rest.starts_with("a(n) ") => (Part::Article, "a(n)".len()),
             None => {
-                let token = prose::tokens(rest).into_iter().next().expect("a token starts here");
-                let len = token.text().len();
+                let (token, len) = prose::first_token(rest);
                 let part = match token.kind {
                     // `` `&gt;$t` ``: a text with entities.
                     Kind::Marked(Mark::Entity, name) if name.starts_with(">$") => {
@@ -1227,9 +1409,12 @@ const JOINS: &[(&str, Join)] = &[
     ("{,and}", Join::And),
     ("{,or}", Join::Or),
     ("{nor}", Join::Nor),
+    ("{followed}", Join::Followed),
     ("{, and}", Join::EachAnd),
     ("{, or}", Join::EachOr),
     ("{•}", Join::Bullets),
+    ("{•and}", Join::BulletsAnd),
+    ("{•or}", Join::BulletsOr),
     ("{¶}", Join::Rows),
 ];
 
@@ -1273,6 +1458,8 @@ fn read_hole(text: &str, sorts: &BTreeMap<String, Sort>) -> Result<(Part, usize)
         (_, "words") => Part::Capitals(name),
         (_, "schema") => Part::Schema(name),
         (_, "title") => Part::Title(name),
+        (_, "kind") if matches!(sort, Sort::Name) => Part::WordsOf(name),
+        (_, "word") => Part::Name(None, name),
         (Sort::Name, _) => Part::Name(None, name),
         _ => Part::Hole(name, category, capital),
     };
@@ -1282,6 +1469,8 @@ fn read_hole(text: &str, sorts: &BTreeMap<String, Sort>) -> Result<(Part, usize)
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::names::Names;
+    use crate::{print, read};
 
     const BOOK: &str = "\
 [atom]
@@ -1324,18 +1513,52 @@ some a in $xs satisfies (some b in $xs satisfies (a is not b))
         assert_eq!(words, "the Entries of _n_ has two different entries");
     }
 
+    /// spec 020 FR1: code with `<` in it is as long as it is written, not as long as it is printed.
+    #[test]
+    fn code_in_a_template_has_its_own_length() {
+        let words = "Let _x_ be `<a>`, and stop.";
+        let book = format!("[atom]\n@var($x)\n  _$x_\n[line]\nlet x = Tag()\n  {words}\n");
+        let book = Phrasebook::parse(&book).expect("the phrasebook reads");
+        let vocabulary = crate::vocabulary::Vocabulary::default();
+        let language = read::Language { book: &book, vocabulary: &vocabulary, standard: "a", own: None };
+        let readings = read::every(language, "line", &words.into()).expect("it is short");
+        assert_eq!(readings.iter().map(|(term, _)| print::step(term)).collect::<Vec<_>>(), ["let x = Tag()"]);
+    }
+
     /// spec 010 FR2, FR3: where the words name no operation, the meaning calls none, unless the phrasebook
     /// says why it does.
     #[test]
     fn a_call_is_named() {
         let phrase = "[step]\nperform Define($x)\n  create the property $x\n";
         let of = |more: &str| Phrasebook::parse(&format!("{more}{phrase}")).map(|_| ());
-        let error = of("").expect_err("the words do not name it").to_string();
-        assert_eq!(error, "phrasebook line 3: the words do not name Define");
+        let error = of("[unnamed]\n").expect_err("the words do not name it").to_string();
+        assert_eq!(error, "phrasebook line 4: the words do not name Define");
+        assert!(of("").is_ok(), "it calls operations by other words than their names");
         assert!(of("[unnamed]\nDefine: “create the property”\n").is_ok());
-        assert!(of("[host]\nsec-a: host operation Define(x: String): ~unused~\n").is_ok());
+        assert!(of("[unnamed]\n[host]\nsec-a: host operation Define(x: String): ~unused~\n").is_ok());
         let named = phrase.replace("create the property $x", "perform Define($x)");
         assert!(Phrasebook::parse(&named).is_ok());
+    }
+
+    /// spec 020 FR1: `[slots]` and `[attributes]` are short for the phrases about what an object has, and a phrasebook goes
+    /// on with the one of the Infra Standard.
+    #[test]
+    fn members_are_short_for_phrases() {
+        let own = "[slots]\ndispatch flag\nrealm = Realm\n[attributes]\ntype\n";
+        let infra = "[atom]\n@var($x)\n  _$x_\n[single]\nthe other $x\n  $x\n";
+        let infra = infra.split("[single]").next().expect("the part before it");
+        let book =
+            Phrasebook::parse(own).expect("it reads").then(Phrasebook::parse(infra).expect("it reads"));
+        for (words, term) in [
+            ("_event_'s dispatch flag", "event.[[dispatch flag]]"),
+            ("_event_'s realm", "event.[[Realm]]"),
+            ("_event_'s `type` attribute value", "event.[[type]]"),
+            ("_event_'s `type` attribute", "event.[[type]]"),
+            ("_event_'s `type`", "event.[[type]]"),
+        ] {
+            let readings = read::read(&book, &Names::default(), "single", words).expect("it is short");
+            assert_eq!(readings.iter().map(print::expr).collect::<Vec<_>>(), [term], "{words}");
+        }
     }
 
     /// spec 010 FR2: the name of a type alone has the usual words, and what it is can stand behind it. What it is does not have the name itself

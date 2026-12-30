@@ -4,11 +4,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail, ensure};
+use notation::grammar;
 
 use crate::corrections::Correction;
 use crate::edition::Transcribed;
 use crate::file::{Clause, Item, Kind};
-use crate::grammar;
 use crate::instances;
 use crate::places;
 use crate::print;

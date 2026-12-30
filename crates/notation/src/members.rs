@@ -173,15 +173,7 @@ impl<'a> Known<'a> {
             self.wrong
                 .push(format!("a step uses the component {name}, which no table of execution contexts has"));
         }
-        // `x.[[F]]`, `x has slot [[F]]`, `x.[[F]](…)`, and `[[F]]` alone as an argument.
-        let used = match term {
-            Term::Node("field" | "hasfield" | "hasslot" | "hasmethod" | "internal", parts) => {
-                Some(parts[1].text())
-            }
-            Term::Node("fieldname", parts) => Some(parts[0].text()),
-            _ => None,
-        };
-        if let Some(name) = used {
+        if let Some(name) = used_field(term) {
             let is_there = match name.strip_prefix('%').and_then(|name| name.strip_suffix('%')) {
                 // `%Array.prototype%`, `%_NativeError_.prototype%`: the table has the object that it is a property of.
                 Some(path) => self.intrinsics.contains(path.split('.').next().unwrap_or(path)),
@@ -278,6 +270,43 @@ impl<'a> Known<'a> {
             }
         }
         Ok(())
+    }
+}
+
+/// The fields that the steps of some items use and that nothing names, each with the algorithms that use it. For the texts of the web, where no
+/// table but a definition in a sentence says what a thing has, and each text uses what the others have: `known` are the names from there.
+pub fn unnamed<'a>(items: &[&'a Item], mut known: BTreeSet<&'a str>) -> BTreeMap<&'a str, BTreeSet<&'a str>> {
+    fn used<'a>(lines: &'a [Line], out: &mut BTreeSet<&'a str>) {
+        fn of<'a>(term: &'a Term, out: &mut BTreeSet<&'a str>) {
+            out.extend(used_field(term));
+            term.parts().iter().for_each(|part| of(part, out));
+        }
+        for line in lines {
+            of(&line.step, out);
+            used(&line.body, out);
+        }
+    }
+    items.iter().for_each(|item| name_all(item, &mut known));
+    let mut out: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for item in items {
+        let Item::Algorithm(header, steps) = item else { continue };
+        let mut names = BTreeSet::new();
+        used(steps, &mut names);
+        for name in names.into_iter().filter(|name| !name.starts_with('%') && !known.contains(name)) {
+            out.entry(name).or_default().insert(&header.name);
+        }
+    }
+    out
+}
+
+/// The field that a term uses: `x.[[F]]`, `x has slot [[F]]`, `x.[[F]](…)`, and `[[F]]` alone as an argument.
+fn used_field(term: &Term) -> Option<&str> {
+    match term {
+        Term::Node("field" | "hasfield" | "hasslot" | "hasmethod" | "internal", parts) => {
+            Some(parts[1].text())
+        }
+        Term::Node("fieldname", parts) => Some(parts[0].text()),
+        _ => None,
     }
 }
 

@@ -1,6 +1,6 @@
 //! The texts of ECMA-262 that this crate reads, each with what it has here: an edition, and the texts that came after it.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, ensure};
 use notation::library::in_parallel;
@@ -18,6 +18,8 @@ pub struct Read {
     pub edition: Edition,
     pub book: Phrasebook,
     pub transcribed: Vec<Transcribed>,
+    /// The intrinsic objects that the texts of the web name.
+    pub named: BTreeSet<String>,
 }
 
 impl Read {
@@ -27,7 +29,7 @@ impl Read {
             true => edition.read()?,
             false => drafted(edition, &book)?,
         };
-        Ok(Read { edition: edition.clone(), book, transcribed })
+        Ok(Read { edition: edition.clone(), book, transcribed, named: BTreeSet::new() })
     }
 
     /// Say how much there is of it.

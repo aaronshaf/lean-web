@@ -8,9 +8,12 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use anyhow::{Context, Result, bail, ensure};
+use notation::grammar::Production;
 
 use crate::alternatives::{Alternatives, Case};
 use crate::annex;
+use crate::before::FOLLOWING;
+use crate::calls::{self, Name};
 use crate::code::{
     Code, Definitions, Module, apply, atom, boolean, define, definition, mentions, module, module_of, name,
     table,
@@ -18,15 +21,15 @@ use crate::code::{
 use crate::constants::Constants;
 use crate::edition::Transcribed;
 use crate::file::{self, Clause, Header, Item, Kind, Table};
-use crate::grammar::Production;
 use crate::instances;
 use crate::later::{self, Later};
 use crate::lean::{Named, Writer, lookup, production};
+use crate::loops;
 use crate::members;
 use crate::phrase::Phrasebook;
 use crate::print;
 use crate::realm::{self, Realm};
-use crate::term::{Line, SEVERAL, Term, UNTRANSCRIBED, untranscribed};
+use crate::term::{BEFORE, Line, SEVERAL, Term, UNTRANSCRIBED, untranscribed};
 
 /// The generated files, by their path under the standard's directory.
 pub type Files = BTreeMap<String, String>;
@@ -232,7 +235,8 @@ pub fn generate(
 ) -> Result<Files> {
     let ours = own_operations(&book.operations);
     let main: &[&Transcribed] = &main.iter().copied().chain(&ours).collect::<Vec<_>>();
-    let plain = modules(target, book, main, &[], &[])?;
+    let named = &later.named;
+    let plain = modules(target, book, main, With { as_blocks: &[], texts: &[], named })?;
     if annex.is_empty() {
         ensure!(later.texts.is_empty(), "a later text without an annex to go with");
         return Ok(files(target, &plain, ""));
@@ -245,7 +249,8 @@ pub fn generate(
     let title = format!("{} with Annex B", target.title);
     let inner = Target { namespace: &namespace, title: &title };
     let parts: Vec<&Transcribed> = merged.parts.iter().collect();
-    let whole = modules(&inner, whole_book, &parts, &merged.as_blocks, &texts)?;
+    let with = With { as_blocks: &merged.as_blocks, texts: &texts, named };
+    let whole = modules(&inner, whole_book, &parts, with)?;
     let mut out = files(target, &plain, "");
     out.extend(files(&inner, &only_changed(target, &inner, &plain, whole), "AnnexB/"));
     Ok(out)
@@ -278,6 +283,9 @@ fn lookups(table: &Table) -> Vec<(String, usize, usize)> {
 pub struct LaterTexts {
     pub texts: Vec<Later>,
     pub book: Option<Phrasebook>,
+    /// Intrinsic objects that other standards name. ECMA-262 has a notation for each (§6.1.7.4), and a function that no one names is only
+    /// the value of a property.
+    pub named: BTreeSet<String>,
 }
 
 /// The part that the operations of a phrasebook are, if it has any.
@@ -365,19 +373,17 @@ fn only_changed(target: &Target, inner: &Target, plain: &Modules, whole: Modules
 /// The modules with what differs from the edition's own, one for all of its parts.
 const AMONG: &[&str] = &["Grammar", "Clauses", "Productions", "Program"];
 
-/// The modules of a program. `texts` says of which later text each part is; without anything, all are the edition's.
-fn modules(
-    target: &Target,
-    book: &Phrasebook,
-    parts: &[&Transcribed],
-    as_blocks: &[(String, String)],
-    texts: &[Option<String>],
-) -> Result<Modules> {
+/// The parts with what they say of several things at once said of each, and with the tables and constants that their steps look something up in.
+fn readied(book: &Phrasebook, parts: &[&Transcribed]) -> Result<Vec<Transcribed>> {
     let mut parts = families(parts);
     look_up(&mut parts)?;
     instances::put_in(&mut parts)?;
     Constants::of(&parts, &book.tables)?.put_in(&mut parts)?;
-    let parts: &[&Transcribed] = &parts.iter().collect::<Vec<_>>();
+    Ok(parts)
+}
+
+/// What writes the Lean of some parts.
+fn writer<'a>(target: &Target, book: &'a Phrasebook, parts: &[&'a Transcribed]) -> Result<Writer<'a>> {
     let alternatives = Alternatives::new(parts)?;
     let mut shorthands = BTreeMap::new();
     let mut errors: BTreeMap<String, Vec<&Term>> = BTreeMap::new();
@@ -395,12 +401,95 @@ fn modules(
             _ => {}
         }
     }
-    members::check(parts, &book.parents, &book.forms, &book.slots)?;
+    Ok(Writer {
+        shorthands,
+        alternatives,
+        errors,
+        types: &book.types,
+        on_symbols: on_symbols(parts),
+        web: target.namespace.starts_with("Web."),
+        within: Default::default(),
+        scopes: Default::default(),
+    })
+}
+
+/// What each algorithm of some parts calls, by its id, in the Lean that is generated for it.
+pub fn calls(
+    target: &Target,
+    book: &Phrasebook,
+    parts: &[&Transcribed],
+) -> Result<BTreeMap<String, BTreeSet<Name>>> {
+    let parts = readied(book, parts)?;
+    let parts: Vec<&Transcribed> = parts.iter().collect();
+    let writer = writer(target, book, &parts)?;
+    let mut out = BTreeMap::new();
+    for item in parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items) {
+        let Item::Algorithm(header, lines) = item else { continue };
+        let code = writer.body_of(&header.name, lines).with_context(|| format!("in {}", header.name))?;
+        let mut called = BTreeSet::new();
+        calls::of_lean(&code, &mut called);
+        out.insert(alg_id(header)?, called);
+    }
+    Ok(out)
+}
+
+/// What a program is made of beside its parts.
+#[derive(Clone, Copy)]
+struct With<'a> {
+    as_blocks: &'a [(String, String)],
+    /// Of which later text each part is; without anything, all are the edition's.
+    texts: &'a [Option<String>],
+    /// The intrinsic objects that other standards name.
+    named: &'a BTreeSet<String>,
+}
+
+/// Check that no steps use a name for what it had before a loop with the same one: those of every algorithm and rule, and those that make the
+/// value of a property.
+fn check_loops(parts: &[&Transcribed]) -> Result<()> {
+    let clauses = || parts.iter().flat_map(|part| &part.clauses);
+    let operations = clauses().flat_map(|clause| &clause.items).filter_map(|item| match item {
+        Item::Algorithm(header, _) if header.kind == Kind::Sdo => {
+            Some((header.name.as_str(), &header.params[..]))
+        }
+        _ => None,
+    });
+    let params: BTreeMap<&str, &[Term]> = operations.collect();
+    for clause in clauses() {
+        let mut operation: &[Term] = &[];
+        for item in &clause.items {
+            let (params, lines) = match item {
+                Item::Algorithm(header, lines) => {
+                    operation = &header.params;
+                    (operation, lines)
+                }
+                Item::Rules(name, _) => {
+                    // Of “the MV of …” (§12.9.3.3) the text has rules only.
+                    operation = params.get(name.as_str()).copied().unwrap_or_default();
+                    continue;
+                }
+                Item::Rule(_, lines) => (operation, lines),
+                Item::Property(_, _, lines) => (&[][..], lines),
+                _ => continue,
+            };
+            loops::check(params, lines).with_context(|| format!("in clause {}", clause.id))?;
+        }
+    }
+    Ok(())
+}
+
+/// The modules of a program.
+fn modules(target: &Target, book: &Phrasebook, parts: &[&Transcribed], with: With) -> Result<Modules> {
+    let parts = readied(book, parts)?;
+    let parts: &[&Transcribed] = &parts.iter().collect::<Vec<_>>();
+    let writer = writer(target, book, parts)?;
+    check_loops(parts)?;
+    // The texts of the web say in sentences what a thing has, each for the others too: `web missing` looks for a field that none of them names.
+    if !writer.web {
+        members::check(parts, &book.parents, &book.forms, &book.slots)?;
+    }
     let named = named(parts)?;
-    let writer =
-        Writer { shorthands, alternatives, errors, types: &book.types, on_symbols: on_symbols(parts) };
     let mut out = Modules::new();
-    let mut tables = Tables { as_blocks: as_blocks.to_vec(), named, ..Tables::default() };
+    let mut tables = Tables { as_blocks: with.as_blocks.to_vec(), named, ..Tables::default() };
     let mut add = |directory: &str, id: &str, import: &str, doc: String, definitions: Definitions| {
         let name = module_of(id);
         out.insert(
@@ -429,7 +518,7 @@ fn modules(
                 }
                 id => format!("Algorithms, rules and early errors of `{id}`."),
             };
-            let text = texts.get(i).and_then(Option::as_ref);
+            let text = with.texts.get(i).and_then(Option::as_ref);
             let directory = text.map_or("Clauses".to_string(), |text| module_of(text));
             clauses.push(add(&directory, &part.id, "Ecma.Notation.Program", doc, algorithms));
         }
@@ -446,7 +535,7 @@ fn modules(
         clauses.push(add("Clauses", "HostOperations", "Ecma.Notation.Program", doc, host));
     }
     declare_the_rest(&mut tables);
-    let realm = realm::realm(parts)?;
+    let realm = realm::realm(parts, with.named)?;
     let simple = realm.as_ref().map_or(&[][..], |realm| realm.simple.as_slice());
     if !simple.is_empty() {
         let mut code = Definitions::new();
@@ -555,7 +644,7 @@ fn clause_code(
                                 apply(".hostDefault", vec![writer.lines(lines, &[]).with_context(at)?])
                             }
                             (_, true) => bail!("{} has no steps", header.name),
-                            (_, false) => writer.body(lines).with_context(at)?,
+                            (_, false) => writer.body_of(&header.name, lines).with_context(at)?,
                         };
                         let code = alg(writer, &clause.id, header, &id, body).with_context(at)?;
                         define(&id, "Alg", &code, out);
@@ -748,8 +837,8 @@ fn value_of(i: usize) -> String {
 fn can_end(lines: &[Line]) -> bool {
     fn step(term: &Term) -> bool {
         match term {
-            Term::Node("return" | "throw", _) => false,
-            // “Assert: This step is never reached.”
+            Term::Node("return" | "throw" | "jumpto", _) => false,
+            // “Assert: This step is never reached.” (HTML §6.8.7)
             Term::Node("assert", parts) => {
                 let is_reached = |c: &Term| c.is("pred") && c.parts()[0].text() == "isReached";
                 !(parts[0].is("not") && is_reached(&parts[0].parts()[0]))
@@ -762,17 +851,20 @@ fn can_end(lines: &[Line]) -> bool {
     let Some((last, before)) = lines.split_last() else { return true };
     let branch = |line: &Line| match (&line.step, line.step.parts()) {
         (Term::Node("ifthen" | "elseifthen", _), [_, then]) | (Term::Node("elsedo", _), [then]) => step(then),
+        (Term::Node("ifgoeson" | "elseifgoeson", _), [_, then]) => step(then) && can_end(&line.body),
         _ => can_end(&line.body),
     };
     match &last.step {
         // A loop without an end goes on until it returns. A table has a case for every type.
         Term::Node("repeat" | "bytype" | UNTRANSCRIBED, _) => false,
-        Term::Node(SEVERAL, _) => can_end(&last.body),
+        Term::Node(SEVERAL | FOLLOWING | "parts" | "goeson" | "landing", _) => can_end(&last.body),
+        // Defaults are given before the first step.
+        Term::Node(BEFORE, _) => can_end(before),
         // A note after the last step does nothing.
         Term::Node("note", _) => can_end(before),
         Term::Node("else" | "elsedo", _) => {
             let chain = before.iter().rev();
-            let first = |line: &&Line| matches!(line.step, Term::Node("if" | "ifthen", _));
+            let first = |line: &&Line| matches!(line.step, Term::Node("if" | "ifthen" | "ifgoeson", _));
             let more = chain.clone().position(|line| first(&line)).map_or(0, |at| at + 1);
             branch(last) || chain.take(more).any(branch)
         }

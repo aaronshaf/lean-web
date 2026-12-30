@@ -33,8 +33,8 @@ struct Generator {
 /// The main project's.
 const GENERATORS: &[(&str, &[&str], bool, &[&str])] = &[
     ("unicode", &["lean/EcmaEngine/Gen/Unicode/"], false, &["unicode"]),
-    // ECMA-262 is in `spec-data/`.
-    ("notation", &["lean/Ecma/Gen/"], true, &["ecma404"]),
+    // ECMA-262 and the texts of the web are in `spec-data/`.
+    ("notation", &["lean/Ecma/Gen/", "lean/Web/Gen/"], true, &["ecma404"]),
 ];
 
 /// Every generator: those of the sub-projects are the crates that say so in their `Cargo.toml`.

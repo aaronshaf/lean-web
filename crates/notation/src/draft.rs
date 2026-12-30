@@ -7,9 +7,9 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail, ensure};
+use notation::grammar::{self, Production};
 
 use crate::file::{self, Clause, Header, Item, KINDS, Kind, Members, Of};
-use crate::grammar::{self, Production};
 use crate::layout::{
     Place, Rows, Wording, Words, cell_place, figure, in_caption, internal_caption, params_of, rule_text,
     show_path, split_aside, type_of,

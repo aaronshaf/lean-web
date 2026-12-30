@@ -53,6 +53,11 @@ impl Terms {
         self.operations.entry(name.to_string()).or_default().extend(units.iter().cloned());
     }
 
+    /// Every id with the unit that has it.
+    pub fn ids(&self) -> &BTreeMap<String, String> {
+        &self.ids
+    }
+
     /// The unit that has an id.
     pub fn with_id(&self, id: &str) -> Option<&String> {
         self.ids.get(id)

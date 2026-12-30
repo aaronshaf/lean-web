@@ -1,15 +1,17 @@
 //! Generated Lean: the values of `Ecma.Notation` that the notation's terms stand for
 //! (spec 010 FR4).
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use anyhow::{Context, Result, bail, ensure};
+use notation::grammar::{self, Lookahead, Production, Symbol};
 
 use crate::alternatives::{Alternatives, alternative_id};
+use crate::before::FOLLOWING;
 use crate::code::{Code, apply, atom, boolean, code_points, name, quoted};
-use crate::grammar::{self, Lookahead, Production, Symbol};
-use crate::term::{Line, SEVERAL, Term, UNTRANSCRIBED, untranscribed};
+use crate::term::{BEFORE, Line, NOT_GIVEN, SEVERAL, Term, UNTRANSCRIBED, untranscribed};
 
 // Grammars
 
@@ -410,6 +412,41 @@ pub struct Writer<'a> {
     pub types: &'a [(String, Term)],
     /// The operations that take a grammar symbol: `ParseText(_sourceText_, |Script|)`.
     pub on_symbols: BTreeSet<&'a str>,
+    /// Whether it is a web standard, whose structs are Records with the names that it gives them, and whose words about lists and maps
+    /// are defined by the Infra Standard (`WORDS`).
+    pub web: bool,
+    /// The algorithm that is written.
+    pub within: RefCell<String>,
+    /// What is around the step that is written, the innermost last: a jump goes to a label in one of them.
+    pub scopes: RefCell<Vec<Scope>>,
+}
+
+/// The words of the notation that the Infra Standard defines for lists, sets and maps alike, and the operation of its transcription that
+/// says what each means (`spec-data/infra/`): `x[i]` is an item of a list, or the value of an entry of a map. In a web standard the word
+/// calls that operation, and in the operation itself it is the machine's, which knows only lists.
+pub const WORDS: &[(&str, &str)] = &[
+    ("x[i]", "ItemAt"),
+    ("set x[i] = v", "SetItemAt"),
+    ("x contains i", "IsAnItemOf"),
+    ("#isEmpty(x)", "HasNoItems"),
+    ("#listLength(x)", "SizeOf"),
+    ("#copy(x)", "CloneOf"),
+    ("#remove(i, x)", "RemoveItem"),
+    ("for each (k, v) in x", "PairsOf"),
+];
+
+/// What a step is in, as far as a jump has to know.
+#[derive(Clone)]
+pub enum Scope {
+    /// A list with labeled steps, which is a loop over the pieces that start at them: the alias that has the piece to go on with, and the
+    /// number of the piece at each label.
+    Labels(String, BTreeMap<String, usize>),
+    /// A loop of the text, with the alias that says how it ends when steps in a loop of ours end it: `~break~` or `~continue~`.
+    Loop(String),
+    /// Steps that end when a condition is true, which is asked in front of each: the alias that says that it was, and the condition.
+    Abort(String, Term),
+    /// The steps of a closure run later: nothing in them can jump out.
+    Closure,
 }
 
 /// Aliases replaced by expressions, to write a shorthand out.
@@ -452,6 +489,12 @@ fn names(list: &Term) -> Code {
 }
 
 impl Writer<'_> {
+    /// The operation that says what a word means here, or `None` where it is the machine's.
+    fn defined(&self, word: &str) -> Option<&'static str> {
+        let (_, operation) = WORDS.iter().find(|(known, _)| *known == word).expect("it is one of them");
+        (self.web && *self.within.borrow() != *operation).then_some(*operation)
+    }
+
     /// A goal symbol with grammatical parameters, `FormalParameters[+Yield, ~Await]`: a number has a
     /// bit for each parameter of the production.
     fn goal(&self, name_and_args: &str) -> Result<Code> {
@@ -480,6 +523,10 @@ impl Writer<'_> {
             && parts[0].text().contains('[')
         {
             return Ok(apply(".lit", vec![self.goal(parts[0].text())?]));
+        }
+        // An optional argument in front of one that is given: an alias that no algorithm declares is not present where it is passed on.
+        if matches!(term, Term::Node("enum", parts) if parts[0].text() == NOT_GIVEN) {
+            return Ok(apply(".var", vec![name(NOT_GIVEN)]));
         }
         if let Some(literal) = literal(term)? {
             return Ok(apply(".lit", vec![literal]));
@@ -510,13 +557,39 @@ impl Writer<'_> {
                 apply(".child", vec![name(text(0)), atom((occurrence - 1).to_string())])
             }
             "list" => apply(".list", vec![exprs(0)?]),
+            // The words are for the reader and the round trip. What is put into the list decides what it has.
+            "listof" => apply(".list", vec![Code::List(vec![])]),
             "record" => {
                 let fields = parts[1].parts().iter().map(|f| name(f.parts()[0].text())).collect();
                 let values = each(&parts[1], |f| self.expr(&f.parts()[1]))?;
                 apply(".record", vec![name(text(0)), Code::List(fields), values])
             }
+            "new" => {
+                let fields = parts[1].parts().iter().map(|f| name(f.parts()[0].text())).collect();
+                let values = each(&parts[1], |f| self.expr(&f.parts()[1]))?;
+                let record = apply(".record", vec![name(text(0)), Code::List(fields), values]);
+                // The interface `URL` has a constructor of that name, and the struct is another thing.
+                apply(".call", vec![name(&format!("a new {}", text(0))), Code::List(vec![record])])
+            }
             "field" => apply(".field", vec![expr(0)?, field_name(text(1))]),
-            "index" => apply(".index", vec![expr(0)?, expr(1)?]),
+            "index" => match self.defined("x[i]") {
+                Some(operation) => {
+                    apply(".call", vec![name(operation), Code::List(vec![expr(0)?, expr(1)?])])
+                }
+                None => apply(".index", vec![expr(0)?, expr(1)?]),
+            },
+            "prim"
+                if text(0) == "listLength"
+                    && let Some(operation) = self.defined("#listLength(x)") =>
+            {
+                apply(".call", vec![name(operation), exprs(1)?])
+            }
+            "prim"
+                if text(0) == "copy"
+                    && let Some(operation) = self.defined("#copy(x)") =>
+            {
+                apply(".call", vec![name(operation), exprs(1)?])
+            }
             "call" => apply(".call", vec![name(text(0)), exprs(1)?]),
             "method" => apply(".method", vec![expr(0)?, name(text(1)), exprs(2)?]),
             "internal" => apply(".internalMethod", vec![expr(0)?, name(text(1)), exprs(2)?]),
@@ -534,6 +607,19 @@ impl Writer<'_> {
             "try" => apply(".returnIfAbrupt", vec![expr(0)?]),
             "bang" => apply(".mustBeNormal", vec![expr(0)?]),
             "find" => apply(".find", vec![name(text(0)), expr(1)?, self.cond(&parts[2])?]),
+            // “the number of _xs_ that …”, “… for each of _xs_ that …”: the List is made by steps where it stands.
+            "filter" if self.web => {
+                let list = Term::word(format!("the {} there are", text(0)));
+                let make = Term::node("let", vec![list.clone(), term.clone()]);
+                let captures = Term::List(crate::aliases::used(term).iter().map(Term::word).collect());
+                let mut steps = self.step(&make, &[], &[0])?;
+                steps.push(apply(".return_", vec![path_of(&[0])?, apply(".var", vec![name(list.text())])]));
+                let closure = apply(
+                    ".closure",
+                    vec![boolean(false), Code::List(vec![]), names(&captures), Code::List(steps)],
+                );
+                apply(".call", vec![name("RunSteps"), Code::List(vec![closure])])
+            }
             _ => bail!("no expression `{head}`"),
         })
     }
@@ -572,7 +658,16 @@ impl Writer<'_> {
             "hasfield" => apply(".hasField", vec![expr(0)?, field_name(text(1))]),
             "hasslot" => apply(".hasSlot", vec![expr(0)?, name(text(1))]),
             "hasmethod" => apply(".hasInternalMethod", vec![expr(0)?, name(text(1))]),
-            "contains" => apply(".contains", vec![expr(0)?, expr(1)?]),
+            "contains" => match self.defined("x contains i") {
+                Some(operation) => holds(operation, Code::List(vec![expr(1)?, expr(0)?])),
+                None => apply(".contains", vec![expr(0)?, expr(1)?]),
+            },
+            "pred"
+                if text(0) == "isEmpty"
+                    && let Some(operation) = self.defined("#isEmpty(x)") =>
+            {
+                holds(operation, exprs(1)?)
+            }
             "some" => apply(".exists_", vec![name(text(0)), expr(1)?, cond(2)?]),
             "every" => apply(".forall_", vec![name(text(0)), expr(1)?, cond(2)?]),
             "one" => apply(".existsOne", vec![name(text(0)), expr(1)?, cond(2)?]),
@@ -623,7 +718,11 @@ impl Writer<'_> {
                     }
                 } else if let Some(error) = words.strip_suffix("Error object") {
                     apply(".errorObject", vec![name(&format!("{error}Error"))])
-                } else if words.ends_with(" Record") || SCHEMAS.contains(&words) {
+                } else if words.ends_with(" Record")
+                    || SCHEMAS.contains(&words)
+                    || self.web && words.starts_with(|c: char| c.is_ascii_alphabetic())
+                {
+                    // A struct of a web standard is a Record of its name.
                     apply(".record", vec![name(words)])
                 } else {
                     bail!("no type `{words}`")
@@ -717,6 +816,12 @@ impl Writer<'_> {
         }])
     }
 
+    /// What the algorithm with this name and these steps does.
+    pub fn body_of(&self, name: &str, lines: &[Line]) -> Result<Code> {
+        name.clone_into(&mut self.within.borrow_mut());
+        self.body(lines)
+    }
+
     /// What an algorithm with these steps does.
     pub fn body(&self, lines: &[Line]) -> Result<Code> {
         Ok(match untranscribed(lines) {
@@ -727,21 +832,240 @@ impl Writer<'_> {
 
     /// The steps under the place `path`, in a row. An “else” belongs to the “if” before it.
     pub fn lines(&self, lines: &[Line], path: &[usize]) -> Result<Code> {
-        self.numbered(lines, &|i| under(path, i))
+        self.lines_from(lines, path, 0)
     }
 
-    /// Steps, with the place of each by its position among them, from 1.
+    /// Some steps under the place `path`, with `before` others in front of them.
+    fn lines_from(&self, lines: &[Line], path: &[usize], before: usize) -> Result<Code> {
+        if let Some((Line { step: Term::Node(BEFORE, _), body, .. }, lines)) = lines.split_last() {
+            let first = self.numbered_with(body, &|_| under(path, 0), false)?;
+            return match (first, self.lines_from(lines, path, before)?) {
+                (Code::List(first), Code::List(more)) => Ok(Code::List([first, more].concat())),
+                _ => bail!("steps are a list"),
+            };
+        }
+        if lines.iter().any(|line| line.label.as_ref().is_some_and(|label| goes_to(lines, label))) {
+            return self.pieces(lines, path, before);
+        }
+        self.numbered(lines, &|i| under(path, before + i))
+    }
+
+    /// A list with steps that others jump to. It is cut at them, and a loop goes over the pieces: each runs unless the loop starts at a later
+    /// one. A jump says which piece is next and starts the loop again, forwards and backwards alike. The end of the list leaves the loop.
+    fn pieces(&self, lines: &[Line], path: &[usize], before: usize) -> Result<Code> {
+        let is_target = |line: &Line| line.label.as_ref().is_some_and(|label| goes_to(lines, label));
+        let starts: Vec<usize> = (0..lines.len()).filter(|&i| i == 0 || is_target(&lines[i])).collect();
+        let targets = starts.iter().enumerate().filter(|(_, i)| is_target(&lines[**i]));
+        let numbers: Vec<(String, usize)> =
+            targets.filter_map(|(n, &i)| Some((lines[i].label.clone()?, n))).collect();
+        let pieces: BTreeMap<String, usize> = numbers.iter().cloned().collect();
+        ensure!(pieces.len() == numbers.len(), "two steps of a list have one label");
+        let of = place_of(path);
+        let (next, from) = (format!("the next piece of {of}"), format!("the first piece of {of}"));
+        self.scopes.borrow_mut().push(Scope::Labels(next.clone(), pieces));
+        let at = |i: usize| path_of(&under(path, before + i + 1));
+        let var = |alias: &str| apply(".var", vec![name(alias)]);
+        let mut body = vec![
+            apply(".let_", vec![at(0)?, name(&from), var(&next)]),
+            apply(".set", vec![at(0)?, var(&next), nowhere()]),
+        ];
+        for (n, &start) in starts.iter().enumerate() {
+            let end = starts.get(n + 1).copied().unwrap_or(lines.len());
+            let Code::List(steps) =
+                self.numbered(&lines[start..end], &|i| under(path, before + start + i))?
+            else {
+                bail!("steps are a list")
+            };
+            match starts.len() {
+                1 => body.extend(steps),
+                _ => {
+                    let runs = apply(".compare", vec![atom(".le"), var(&from), number(n)]);
+                    body.push(apply(".if_", vec![at(start)?, runs, Code::List(steps), Code::List(vec![])]));
+                }
+            }
+        }
+        self.scopes.borrow_mut().pop();
+        body.push(apply(".break_", vec![at(lines.len() - 1)?]));
+        let mut out = vec![apply(".let_", vec![at(0)?, name(&next), number(0)])];
+        out.extend(self.loop_of_ours(body, lines, path, at(0)?)?);
+        Ok(Code::List(out))
+    }
+
+    /// The loop of the text that a step is in, with its alias.
+    fn loop_around(&self) -> Option<(usize, String)> {
+        for (at, scope) in self.scopes.borrow().iter().enumerate().rev() {
+            match scope {
+                Scope::Loop(alias) => return Some((at, alias.clone())),
+                Scope::Closure => return None,
+                _ => {}
+            }
+        }
+        None
+    }
+
+    /// A loop that the text does not have, around some steps of it. “Break” and “continue” in them are about a loop of the text, which ends or
+    /// goes on after this one.
+    fn loop_of_ours(
+        &self,
+        steps: Vec<Code>,
+        lines: &[Line],
+        path: &[usize],
+        place: Code,
+    ) -> Result<Vec<Code>> {
+        let around = self.loop_around().filter(|_| ends_a_loop(lines));
+        let mut out = Vec::new();
+        if let Some((_, alias)) = &around {
+            out.push(apply(".let_", vec![place.clone(), name(alias), nowhere()]));
+        }
+        out.push(apply(".repeat_", vec![place, Code::List(steps)]));
+        if let Some((at, alias)) = &around {
+            let is_there = at + 1 == self.scopes.borrow().len();
+            for how in ["break", "continue"] {
+                let is_so = apply(
+                    ".is",
+                    vec![
+                        apply(".var", vec![name(alias)]),
+                        apply(".lit", vec![apply(".enum", vec![name(how)])]),
+                    ],
+                );
+                let step = if is_there { format!(".{how}_") } else { ".break_".to_string() };
+                let go_on = Code::List(vec![apply(&step, vec![path_of(path)?])]);
+                out.push(apply(".if_", vec![path_of(path)?, is_so, go_on, Code::List(vec![])]));
+            }
+        }
+        out.extend(self.jumps_on(lines, path)?);
+        out.extend(self.aborts_on(path)?);
+        Ok(out)
+    }
+
+    /// The series of steps that a step is in and that a condition ends, the outer ones first.
+    fn aborts(&self) -> Vec<(usize, String, Term)> {
+        let scopes = self.scopes.borrow();
+        let own = scopes.iter().rposition(|scope| matches!(scope, Scope::Closure)).map_or(0, |at| at + 1);
+        let series = |(at, scope): (usize, &Scope)| match scope {
+            Scope::Abort(alias, condition) => Some((at, alias.clone(), condition.clone())),
+            _ => None,
+        };
+        scopes.iter().enumerate().skip(own).filter_map(series).collect()
+    }
+
+    /// “inserting a step before each of them that evaluates _condition_, and if _condition_ evaluates to true, skips the remaining steps”
+    fn tests_before(&self, path: &[usize]) -> Result<Vec<Code>> {
+        let test = |(at, alias, condition): (usize, String, Term)| {
+            let is_aborted = apply(
+                ".set",
+                vec![
+                    path_of(path)?,
+                    apply(".var", vec![name(&alias)]),
+                    apply(".lit", vec![apply(".bool", vec![atom("true")])]),
+                ],
+            );
+            let skip = Code::List(vec![is_aborted, self.leaves(at, path)?]);
+            Ok(apply(".if_", vec![path_of(path)?, self.cond(&condition)?, skip, Code::List(vec![])]))
+        };
+        self.aborts().into_iter().map(test).collect()
+    }
+
+    /// What follows a loop inside of such steps: the test has ended it, and goes on to the end of the series.
+    fn aborts_on(&self, path: &[usize]) -> Result<Vec<Code>> {
+        let one = |(at, alias, _): (usize, String, Term)| {
+            let is_aborted = apply(
+                ".is",
+                vec![
+                    apply(".var", vec![name(&alias)]),
+                    apply(".lit", vec![apply(".bool", vec![atom("true")])]),
+                ],
+            );
+            Ok(apply(
+                ".if_",
+                vec![
+                    path_of(path)?,
+                    is_aborted,
+                    Code::List(vec![self.leaves(at, path)?]),
+                    Code::List(vec![]),
+                ],
+            ))
+        };
+        self.aborts().into_iter().map(one).collect()
+    }
+
+    /// The steps that go on with a labeled one: the number of its piece, and a new start of its loop, for which the loops inside it end first.
+    fn jump(&self, label: &str, path: &[usize]) -> Result<Vec<Code>> {
+        let (at, next, piece) =
+            self.scope_of(label).with_context(|| format!("no step here has the label `{label}`"))?;
+        let var = apply(".var", vec![name(&next)]);
+        Ok(vec![apply(".set", vec![path_of(path)?, var, number(piece)]), self.leaves(at, path)?])
+    }
+
+    /// The scope with a label, its alias, and the number of the label's piece.
+    fn scope_of(&self, label: &str) -> Option<(usize, String, usize)> {
+        for (at, scope) in self.scopes.borrow().iter().enumerate().rev() {
+            match scope {
+                Scope::Labels(next, pieces) => {
+                    if let Some(piece) = pieces.get(label) {
+                        return Some((at, next.clone(), *piece));
+                    }
+                }
+                Scope::Loop(_) | Scope::Abort(..) => {}
+                Scope::Closure => return None,
+            }
+        }
+        None
+    }
+
+    /// From the innermost scope towards the scope `at`: its loop starts again, or the one inside it ends.
+    fn leaves(&self, at: usize, path: &[usize]) -> Result<Code> {
+        let scopes = self.scopes.borrow();
+        let starts_again = at + 1 == scopes.len() && matches!(scopes[at], Scope::Labels(..));
+        Ok(apply(if starts_again { ".continue_" } else { ".break_" }, vec![path_of(path)?]))
+    }
+
+    /// What follows a loop whose steps jump out of it: they have ended it, and the jump goes on.
+    fn jumps_on(&self, inside: &[Line], path: &[usize]) -> Result<Vec<Code>> {
+        let mut labels = BTreeSet::new();
+        jumps_out(inside, &mut labels);
+        let mut scopes: BTreeMap<usize, String> = BTreeMap::new();
+        for label in labels {
+            let (at, next, _) =
+                self.scope_of(&label).with_context(|| format!("no step here has the label `{label}`"))?;
+            scopes.insert(at, next);
+        }
+        let mut out = Vec::new();
+        for (at, next) in scopes {
+            let jumped = apply(".not", vec![apply(".is", vec![apply(".var", vec![name(&next)]), nowhere()])]);
+            let on = Code::List(vec![self.leaves(at, path)?]);
+            out.push(apply(".if_", vec![path_of(path)?, jumped, on, Code::List(vec![])]));
+        }
+        Ok(out)
+    }
+
+    /// Steps, with the place of each by its position among them, from 1, and with the tests that end the series of steps that they are in.
     fn numbered(&self, lines: &[Line], place: &dyn Fn(usize) -> Vec<usize>) -> Result<Code> {
-        let is_else =
-            |line: &Line| matches!(line.step, Term::Node("elseif" | "elseifthen" | "else" | "elsedo", _));
+        self.numbered_with(lines, place, true)
+    }
+
+    fn numbered_with(
+        &self,
+        lines: &[Line],
+        place: &dyn Fn(usize) -> Vec<usize>,
+        are_steps: bool,
+    ) -> Result<Code> {
+        let is_else = |line: &Line| {
+            matches!(line.step, Term::Node("elseif" | "elseifthen" | "elseifgoeson" | "else" | "elsedo", _))
+        };
         let mut out: Vec<Code> = Vec::new();
         let mut i = 0;
         while i < lines.len() {
             ensure!(!is_else(&lines[i]), "an “else” without “if”");
             let more = lines[i + 1..].iter().take_while(|line| is_else(line)).count();
             let end = i + 1 + more;
+            if are_steps {
+                out.extend(self.tests_before(&place(i + 1))?);
+            }
             match lines[i].step {
-                Term::Node("if" | "ifthen", _) => out.push(self.branches(&lines[i..end], place, i + 1)?),
+                Term::Node("if" | "ifthen" | "ifgoeson", _) => {
+                    out.push(self.branches(&lines[i..end], place, i + 1)?)
+                }
                 _ => {
                     ensure!(more == 0, "an “else” after something that is no “if”");
                     out.extend(self.step(&lines[i].step, &lines[i].body, &place(i + 1))?);
@@ -757,12 +1081,17 @@ impl Writer<'_> {
         let (first, rest) = lines.split_first().context("a branch")?;
         let place = place_of(at);
         let yes = |then: Option<&Term>| match then {
-            Some(then) => self.inline(then, &place),
+            Some(then) => Ok(Code::List(self.step(then, &first.body, &under(&place, 0))?)),
             None => self.lines(&first.body, &place),
         };
         let (condition, yes) = match (&first.step, first.step.parts()) {
             (Term::Node("if" | "elseif", _), [condition]) => (condition, yes(None)?),
             (Term::Node("ifthen" | "elseifthen", _), [condition, then]) => (condition, yes(Some(then))?),
+            // “If _c_, then _s_ and then:”
+            (Term::Node("ifgoeson" | "elseifgoeson", _), [condition, then]) => {
+                let first_of_all = self.step(then, &[], &under(&place, 0))?;
+                (condition, self.lines_after(first_of_all, &first.body, &place)?)
+            }
             (Term::Node("else", _), _) => return yes(None),
             (Term::Node("elsedo", _), [then]) => return yes(Some(then)),
             _ => bail!("not a branch: {:?}", first.step),
@@ -785,7 +1114,28 @@ impl Writer<'_> {
 
     /// A step at `path` with the steps under it. A shorthand can be several steps.
     fn step(&self, term: &Term, body: &[Line], path: &[usize]) -> Result<Vec<Code>> {
+        if !is_a_loop(term) {
+            return self.plain_step(term, body, path);
+        }
+        self.scopes.borrow_mut().push(Scope::Loop(format!("how step {} ends", place_of(path))));
+        let mut out = self.plain_step(term, body, path);
+        self.scopes.borrow_mut().pop();
+        let inside: Vec<Line> = body.iter().cloned().chain([Line::of(term.clone())]).collect();
+        if let Ok(out) = &mut out {
+            out.extend(self.jumps_on(&inside, path)?);
+            out.extend(self.aborts_on(path)?);
+        }
+        out
+    }
+
+    fn plain_step(&self, term: &Term, body: &[Line], path: &[usize]) -> Result<Vec<Code>> {
         let Term::Node(head, parts) = term else { bail!("not a step: {term:?}") };
+        ensure!(
+            body.is_empty() || takes_steps(term),
+            "step {} has steps under it, and no place for them: {}",
+            place_of(path),
+            crate::print::step(term)
+        );
         let expr = |i: usize| self.closure(&parts[i], body, path);
         let one = |head: &str, mut args: Vec<Code>| {
             args.insert(0, path_of(path)?);
@@ -833,6 +1183,17 @@ impl Writer<'_> {
                     let args = Code::List(vec![self.expr(context)?, self.expr(component)?, expr(1)?]);
                     return one(".act", vec![atom(".setComponent"), args]);
                 }
+                if let Term::Node("index", target) = &parts[0] {
+                    let (of, at) = (self.expr(&target[0])?, self.expr(&target[1])?);
+                    return match self.defined("set x[i] = v") {
+                        Some(operation) => one(
+                            ".perform",
+                            vec![apply(".call", vec![name(operation), Code::List(vec![of, at, expr(1)?])])],
+                        ),
+                        // What is set is a place, and not the item that is there.
+                        None => one(".set", vec![apply(".index", vec![of, at]), expr(1)?]),
+                    };
+                }
                 one(".set", vec![expr(0)?, expr(1)?])
             }
             "return" => one(".return_", vec![expr(0)?]),
@@ -840,17 +1201,50 @@ impl Writer<'_> {
             "assert" => one(".assert", vec![self.cond(&parts[0])?]),
             "claim" => one(".claim", vec![]),
             "note" => one(".note", vec![]),
-            "break" => one(".break_", vec![]),
-            "continue" => one(".continue_", vec![]),
+            "break" | "continue" => {
+                let (at, alias) = match self.loop_around() {
+                    Some((at, _)) if at + 1 == self.scopes.borrow().len() => {
+                        return one(&format!(".{head}_"), vec![]);
+                    }
+                    None => return one(&format!(".{head}_"), vec![]),
+                    Some(found) => found,
+                };
+                let how = apply(".lit", vec![apply(".enum", vec![name(head)])]);
+                let mut steps = one(".set", vec![apply(".var", vec![name(&alias)]), how])?;
+                steps.push(self.leaves(at, path)?);
+                Ok(steps)
+            }
+            // “Run these steps, but abort when _c_:” (Infra §3.7)
+            "abortwhen" => {
+                let alias = parts.get(1).context("nothing says what the aborted steps are called")?.text();
+                self.scopes.borrow_mut().push(Scope::Abort(alias.to_string(), parts[0].clone()));
+                let steps = self.lines(body, path);
+                self.scopes.borrow_mut().pop();
+                let Code::List(mut steps) = steps? else { bail!("steps are a list") };
+                steps.extend(one(".break_", vec![])?);
+                let mut out = one(
+                    ".let_",
+                    vec![name(alias), apply(".lit", vec![apply(".bool", vec![atom("false")])])],
+                )?;
+                out.extend(self.loop_of_ours(steps, body, path, path_of(path)?)?);
+                Ok(out)
+            }
+            "jumpto" => self.jump(parts[0].text(), path),
             "throw" => one(".throw_", vec![name(parts[0].text())]),
             "act" => {
                 let args = each(&parts[1], |t| self.closure(t, body, path))?;
+                if parts[0].text() == "remove"
+                    && let Some(operation) = self.defined("#remove(i, x)")
+                {
+                    return one(".perform", vec![apply(".call", vec![name(operation), args])]);
+                }
                 one(".act", vec![atom(format!(".{}", parts[0].text())), args])
             }
+            // “Run these steps in parallel, and return _p_:”: those under the line are what the closure of one of them has.
             "steps" => {
                 let mut out = Vec::new();
                 for step in parts[0].parts() {
-                    out.extend(self.step(step, &[], path)?);
+                    out.extend(self.step(step, if closures_in(step) > 0 { body } else { &[] }, path)?);
                 }
                 Ok(out)
             }
@@ -874,15 +1268,76 @@ impl Writer<'_> {
                 one(".if_", vec![self.cond(&parts[0])?, self.inline(&parts[1], path)?, Code::List(vec![])])
             }
             "while" => one(".while_", vec![self.cond(&parts[0])?, self.lines(body, path)?]),
+            "whiledo" => one(".while_", vec![self.cond(&parts[0])?, self.inline(&parts[1], path)?]),
             "until" => one(".until_", vec![self.cond(&parts[0])?, self.lines(body, path)?]),
             "repeat" => one(".repeat_", vec![self.lines(body, path)?]),
+            // “Keep running the following. If after a run …, go to the next step. Otherwise, …”
+            "repeatwith" => {
+                let Code::List(mut steps) = self.lines(body, path)? else { bail!("steps are a list") };
+                steps.extend(self.step(&parts[0], &[], &under(path, 0))?);
+                one(".repeat_", vec![Code::List(steps)])
+            }
+            // “For each byte _byte_ in _input_:” (URL §1.3), where a step asks for “the next two bytes”, or skips them: a list of its own, and the
+            // place in it of what comes after the item.
+            "foreachat" => {
+                let first = under(path, 0);
+                let line = |head: &str, mut args: Vec<Code>| {
+                    args.insert(0, path_of(&first)?);
+                    Ok::<_, anyhow::Error>(apply(head, args))
+                };
+                let var = |x: &Code| apply(".var", vec![x.clone()]);
+                let math =
+                    |n: usize| apply(".lit", vec![apply(".math", vec![atom(n.to_string()), atom("1")])]);
+                let (item, place) = (name(parts[0].text()), name(parts[2].text()));
+                let all = name(&format!("all of {}", parts[0].text()));
+                let mut steps = one(".let_", vec![all.clone(), self.expr(&parts[1])?])?;
+                steps.extend(one(".let_", vec![place.clone(), math(0)])?);
+                let length = apply(".prim", vec![atom(".listLength"), Code::List(vec![var(&all)])]);
+                let more = apply(".compare", vec![atom(".lt"), var(&place), length]);
+                let next = apply(".prim", vec![atom(".add"), Code::List(vec![var(&place), math(1)])]);
+                let go_on = vec![
+                    line(".let_", vec![item, apply(".index", vec![var(&all), var(&place)])])?,
+                    line(".set", vec![var(&place), next])?,
+                ];
+                steps.extend(one(".while_", vec![more, self.lines_after(go_on, body, path)?])?);
+                Ok(steps)
+            }
             // “Perform the following substeps in an implementation-defined order”: in the order they
             // have in the text, which is one of them.
             "anyorder" => match self.lines(body, path)? {
                 Code::List(out) => Ok(out),
                 _ => bail!("steps are a list"),
             },
-            SEVERAL => match self.numbered(body, &|_| path.to_vec())? {
+            // The steps under a step that says nothing else, or only what comes first.
+            "parts" | "goeson" => {
+                let mut out = match parts.first() {
+                    Some(first) => match self.inline(first, path)? {
+                        Code::List(first) => first,
+                        _ => bail!("steps are a list"),
+                    },
+                    None => vec![],
+                };
+                match self.lines(body, path)? {
+                    Code::List(under) => out.extend(under),
+                    _ => bail!("steps are a list"),
+                }
+                Ok(out)
+            }
+            // The steps after a line that runs them in parallel: they have the numbers of their place in the text.
+            FOLLOWING => {
+                let (place, first) = crate::before::place_of(parts).context("the place of some steps")?;
+                match self.lines_from(body, &place, first - 1)? {
+                    Code::List(out) => Ok(out),
+                    _ => bail!("steps are a list"),
+                }
+            }
+            // “Return: at this point _completion_ will be set …” (Web IDL §3.11), with the steps from there on.
+            "landing" => match self.lines(body, path)? {
+                Code::List(out) => Ok(out),
+                _ => bail!("steps are a list"),
+            },
+            // The sentences of one step.
+            SEVERAL => match self.numbered_with(body, &|_| path.to_vec(), false)? {
                 Code::List(out) => Ok(out),
                 _ => bail!("steps are a list"),
             },
@@ -907,10 +1362,10 @@ impl Writer<'_> {
                 Ok(tests)
             }
             // “For each _x_ of _xs_, set …”, on one line.
-            "foreachdo" => one(
-                ".forEach",
-                vec![name(parts[0].text()), self.expr(&parts[1])?, self.inline(&parts[2], path)?],
-            ),
+            "foreachdo" => {
+                let steps = self.step(&parts[2], body, &under(path, 0))?;
+                one(".forEach", vec![name(parts[0].text()), self.expr(&parts[1])?, Code::List(steps)])
+            }
             // “For each _x_ of _xs_, whose …:” passes over the others.
             "foreachif" => {
                 let others = apply(".not", vec![self.cond(&parts[2])?]);
@@ -919,15 +1374,49 @@ impl Writer<'_> {
                 let body = self.lines_after(test, body, path)?;
                 one(".forEach", vec![name(parts[0].text()), self.expr(&parts[1])?, body])
             }
-            // “For each _key_ → _value_ of _map_:” goes over the pairs.
+            // “For each _key_ → _value_ of _map_:” (Web IDL §3.7.7.1.1) goes over the pairs.
             "foreachpair" => {
                 let (key, value) = (name(parts[0].text()), name(parts[1].text()));
                 let pair = apply(".var", vec![key.clone()]);
-                let pairs = apply(".prim", vec![atom(".entries"), Code::List(vec![self.expr(&parts[2])?])]);
+                let all = Code::List(vec![self.expr(&parts[2])?]);
+                let pairs = match self.defined("for each (k, v) in x") {
+                    Some(operation) => apply(".call", vec![name(operation), all]),
+                    None => apply(".prim", vec![atom(".entries"), all]),
+                };
                 let both = one(".lets", vec![Code::List(vec![key.clone(), value]), pair])?;
                 one(".forEach", vec![key, pairs, self.lines_after(both, body, path)?])
             }
-            // “… If this throws an exception _e_:”: _e_ is what was returned, then what it holds.
+            // “Let _x_ be …. If this throws an exception, set _completion_ to the completion value representing
+            // the thrown exception and jump to the step labeled return.”
+            "letorjump" => {
+                let var = apply(".var", vec![name(parts[0].text())]);
+                let mut steps = one(".let_", vec![name(parts[0].text()), expr(1)?])?;
+                let thrown = apply(".completion", vec![atom(".throw_"), atom(".any")]);
+                let completion = apply(".var", vec![name(parts[2].text())]);
+                let mut leave = one(".set", vec![completion, var.clone()])?;
+                leave.extend(self.jump(parts[3].text(), path)?);
+                let test = apply(".isA", vec![var.clone(), thrown]);
+                steps.extend(one(".if_", vec![test, Code::List(leave), Code::List(vec![])])?);
+                let value = apply(".field", vec![var.clone(), name("Value")]);
+                steps.extend(one(".set", vec![var, value])?);
+                Ok(steps)
+            }
+            // “Try running the following steps: … And then, if an exception _e_ was thrown:” (Web IDL §3.7.6)
+            "catch" => {
+                let result = apply(".var", vec![name(parts[1].text())]);
+                let thrown = apply(".completion", vec![atom(".throw_"), atom(".any")]);
+                let returned = apply(".not", vec![apply(".isA", vec![result.clone(), thrown])]);
+                let value = apply(".returnIfAbrupt", vec![result.clone()]);
+                let leave = Code::List(one(".return_", vec![value])?);
+                let mut steps = one(".if_", vec![returned, leave, Code::List(vec![])])?;
+                let value = apply(".field", vec![result, name("Value")]);
+                steps.extend(one(".let_", vec![name(parts[0].text()), value])?);
+                match self.lines_after(steps, body, path)? {
+                    Code::List(steps) => Ok(steps),
+                    _ => bail!("steps are a list"),
+                }
+            }
+            // “… If this throws an exception _e_:” (Streams §9.1.1): _e_ is what was returned, then what it holds.
             "ifthrows" => {
                 let e = name(parts[1].text());
                 let var = apply(".var", vec![e.clone()]);
@@ -964,12 +1453,152 @@ impl Writer<'_> {
             }
             Term::Node("try", parts) => return Ok(apply(".returnIfAbrupt", vec![within(&parts[0])?])),
             Term::Node("bang", parts) => return Ok(apply(".mustBeNormal", vec![within(&parts[0])?])),
+            Term::Node("inline", parts) => {
+                let mut steps = Vec::new();
+                self.scopes.borrow_mut().push(Scope::Closure);
+                for step in parts[0].parts() {
+                    steps.extend(self.step(step, &[], &under(path, 0))?);
+                }
+                self.scopes.borrow_mut().pop();
+                if !parts[0].parts().last().is_some_and(|step| step.is("return")) {
+                    let unused = apply(".lit", vec![apply(".enum", vec![name("unused")])]);
+                    steps.push(apply(".return_", vec![path_of(&under(path, 0))?, unused]));
+                }
+                let params = each(&parts[2], |p| self.param(p))?;
+                return Ok(apply(
+                    ".closure",
+                    vec![boolean(false), params, names(&parts[1]), Code::List(steps)],
+                ));
+            }
             _ => return self.expr(term),
         };
+        ensure!(!body.is_empty(), "the closure of step {} has no steps", place_of(path));
         let params = each(&parts[0], |p| self.param(p))?;
-        let steps = self.lines(body, path)?;
-        Ok(apply(".closure", vec![boolean(*head == "jobclosure"), params, names(&parts[1]), steps]))
+        self.scopes.borrow_mut().push(Scope::Closure);
+        let steps = self.lines(body, path);
+        self.scopes.borrow_mut().pop();
+        Ok(apply(".closure", vec![boolean(*head == "jobclosure"), params, names(&parts[1]), steps?]))
     }
+}
+
+/// How many closures whose steps are under the line a step makes.
+fn closures_in(term: &Term) -> usize {
+    usize::from(matches!(term, Term::Node("closure" | "jobclosure", _)))
+        + term.parts().iter().map(closures_in).sum::<usize>()
+}
+
+/// Whether a step says what the steps under it are for. With two closures nobody knows whose they are.
+fn takes_steps(term: &Term) -> bool {
+    const HEADS: &[&str] = &[
+        "abortwhen",
+        "while",
+        "until",
+        "repeat",
+        "repeatwith",
+        "foreach",
+        "foreachat",
+        "foreachif",
+        "foreachpair",
+        "ifthrows",
+        "catch",
+        "bytype",
+        "anyorder",
+        "parts",
+        "goeson",
+        "landing",
+        FOLLOWING,
+        SEVERAL,
+    ];
+    let is_one = matches!(term, Term::Node(head, _) if HEADS.contains(head));
+    closures_in(term) + usize::from(is_one) == 1
+}
+
+/// Whether a step is a loop of the text.
+fn is_a_loop(term: &Term) -> bool {
+    const LOOPS: &[&str] = &[
+        "while",
+        "whiledo",
+        "until",
+        "repeat",
+        "repeatwith",
+        "foreach",
+        "foreachat",
+        "foreachdo",
+        "foreachif",
+        "foreachpair",
+    ];
+    matches!(term, Term::Node(head, _) if LOOPS.contains(head))
+}
+
+/// Whether some steps have a “break” or a “continue” for a loop around them.
+fn ends_a_loop(lines: &[Line]) -> bool {
+    fn step(term: &Term) -> bool {
+        match term {
+            Term::Node("break" | "continue", _) => true,
+            Term::Node("inline", _) => false,
+            _ => !is_a_loop(term) && term.parts().iter().any(step),
+        }
+    }
+    lines.iter().any(|line| {
+        step(&line.step)
+            || !is_a_loop(&line.step) && !crate::aliases::has_closure(&line.step) && ends_a_loop(&line.body)
+    })
+}
+
+/// A place as people write it: 3.1.2.
+fn place_of(path: &[usize]) -> String {
+    path.iter().map(usize::to_string).collect::<Vec<_>>().join(".")
+}
+
+/// The labels that some steps jump to, or those under them, and that none of these lists has.
+fn jumps_out(lines: &[Line], out: &mut BTreeSet<String>) {
+    fn step(term: &Term, out: &mut BTreeSet<String>) {
+        match term {
+            Term::Node("jumpto", parts) => drop(out.insert(parts[0].text().to_string())),
+            Term::Node("letorjump", parts) => drop(out.insert(parts[3].text().to_string())),
+            // Nothing jumps out of a closure.
+            Term::Node("inline", _) => {}
+            _ => term.parts().iter().for_each(|part| step(part, out)),
+        }
+    }
+    let mut found = BTreeSet::new();
+    for line in lines {
+        step(&line.step, &mut found);
+        if !crate::aliases::has_closure(&line.step) {
+            jumps_out(&line.body, &mut found);
+        }
+    }
+    let has = |label: &String| lines.iter().any(|line| line.label.as_ref() == Some(label));
+    out.extend(found.into_iter().filter(|label| !has(label)));
+}
+
+/// Whether one of some steps, or one under them, jumps to a label of theirs.
+fn goes_to(lines: &[Line], label: &str) -> bool {
+    let without: Vec<Line> = lines.iter().map(|line| Line { label: None, ..line.clone() }).collect();
+    let mut out = BTreeSet::new();
+    jumps_out(&without, &mut out);
+    out.contains(label)
+}
+
+/// The number of a piece.
+fn number(n: usize) -> Code {
+    apply(".lit", vec![apply(".math", vec![atom(n.to_string()), atom("1")])])
+}
+
+/// That an operation returns *true*.
+fn holds(operation: &str, args: Code) -> Code {
+    apply(
+        ".is",
+        vec![
+            apply(".call", vec![name(operation), args]),
+            apply(".lit", vec![apply(".bool", vec![atom("true")])]),
+        ],
+    )
+}
+
+/// What the alias for the next piece has when nothing has jumped.
+fn nowhere() -> Code {
+    apply(".lit", vec![apply(".enum", vec![name("nowhere")])])
 }
 
 /// The place of step `at` under a place.

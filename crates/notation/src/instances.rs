@@ -5,10 +5,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail, ensure};
+use notation::grammar::{Argument, Lookahead, Production, Symbol};
 
 use crate::edition::Transcribed;
 use crate::file::{self, Item};
-use crate::grammar::{Argument, Lookahead, Production, Symbol};
 use crate::term::{Line, Term};
 
 /// For each nonterminal the productions that have it on their right-hand side, each with the arguments that they give it.

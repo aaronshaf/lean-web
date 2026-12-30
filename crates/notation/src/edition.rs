@@ -591,7 +591,7 @@ fn module_of(name: &str) -> String {
 }
 
 /// The entries of a directory, by name.
-fn sorted(dir: &Path) -> Result<Vec<PathBuf>> {
+pub fn sorted(dir: &Path) -> Result<Vec<PathBuf>> {
     let entries = std::fs::read_dir(dir).with_context(|| format!("reading {}", dir.display()))?;
     let mut paths = entries.map(|e| Ok(e?.path())).collect::<Result<Vec<_>>>()?;
     paths.sort();

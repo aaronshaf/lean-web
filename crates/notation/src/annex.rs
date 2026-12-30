@@ -5,11 +5,11 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail, ensure};
+use notation::grammar::{self, Alternative, Production, Symbol};
 
 use crate::alternatives::{Alternatives, alternative_id};
 use crate::edition::Transcribed;
 use crate::file::{Header, Item, Kind};
-use crate::grammar::{self, Alternative, Production, Symbol};
 use crate::parse;
 use crate::term::{Line, Term};
 
@@ -542,6 +542,34 @@ clause sec-b
         let target = Target { namespace: "Test.Gen", title: "A test" };
         generate(&target, &book, &[&part("sec-a", MAIN)], &[&part("sec-b", ANNEX)], &LaterTexts::default())
             .expect("it generates")
+    }
+
+    /// spec 010 FR2: no steps use a name after a loop has written over it: those of a rule, which has the parameters of its operation, the
+    /// default steps of an operation that a host has, and those that make the value of a property neither.
+    #[test]
+    fn every_kind_of_steps_is_checked_for_loops() {
+        let book = crate::phrase::Phrasebook::parse("[atom]\n@var($x)\n  _$x_\n").expect("it reads");
+        let target = Target { namespace: "Test.Gen", title: "A test" };
+        let made = |after: &str| {
+            let steps = format!("    for each n in « 1 » do perform Size(n)\n    return {after}\n");
+            let more = [
+                format!("  sdo Weight(n: integer): integer\n\n  rule If : `if` Statement\n{steps}"),
+                format!("  host operation HostSize(n: integer): integer\n{steps}"),
+                format!("  operation Size(n: integer): integer\n{steps}"),
+            ];
+            more.map(|item| {
+                let grammar = MAIN.split("\n    Item ::").next().expect("the first productions");
+                let text = format!("{grammar}\n{item}").replace("\n\n\n", "\n\n");
+                generate(&target, &book, &[&part("sec-a", &text)], &[], &LaterTexts::default())
+            })
+        };
+        for files in made("0") {
+            assert!(files.is_ok(), "{files:?}");
+        }
+        for files in made("n") {
+            let error = format!("{:#}", files.expect_err("it uses the last of them"));
+            assert!(error.contains("step 2 uses _n_ after a loop"), "{error}");
+        }
     }
 
     /// spec 010 FR2: an annex adds alternatives and takes the place of productions, rules and

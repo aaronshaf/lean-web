@@ -235,6 +235,7 @@ pub fn lost<'a>(before: &[(String, usize)], now: &'a [(String, usize)]) -> Vec<&
 
 #[cfg(test)]
 mod tests {
+
     use super::*;
     use crate::draft::Draft;
     use crate::program::{Files, LaterTexts, Target, generate};
@@ -1358,6 +1359,100 @@ clause sec-c
         assert!(files["Program.lean"].contains("def program : Program"));
     }
 
+    /// spec 020 FR1: “Run these steps, but abort when _condition_” asks for the condition in front of every one of the steps, those inside of
+    /// them included, and skips the rest when it is true; “if aborted” in the step after them asks whether that happened (Infra §3.7).
+    #[test]
+    fn steps_that_a_condition_aborts() {
+        let book = Phrasebook::parse(BOOK).expect("the phrasebook reads");
+        let target = Target { namespace: "Test.Gen.One", title: "A test" };
+        let generated = |steps: &str| {
+            let clauses = file::parse(&format!("clause sec-pad\n\n  operation Pad(x)\n{steps}"))
+                .expect("the notation reads");
+            let mut clauses = clauses;
+            let Item::Algorithm(_, lines) = &mut clauses[0].items[0] else { panic!("an algorithm") };
+            crate::before::settle(lines)?;
+            let (id, top) = ("sec-pad".into(), "sec-a".into());
+            let part = Transcribed { id, top, clauses, layout: String::new(), words: Default::default() };
+            let mut files = generate(&target, &book, &[&part], &[], &LaterTexts::default())?;
+            Ok::<_, anyhow::Error>(files.remove("Clauses/Pad.lean").expect("the clause has a module"))
+        };
+        let steps = "    abort when x is null\n      set x = Pad(x)\n      for each z in x\n        #append(z, x)\n    \
+                     if #aborted() then return null\n    else return x\n";
+        let lean = generated(steps).expect("it generates").split_whitespace().collect::<Vec<_>>().join(" ");
+        let aborts = |place: &str| {
+            format!(
+                ".if_ {place} (.is (.var n%\"x\") (.lit .null)) \
+                 [ .set {place} (.var n%\"whether step 1 was aborted\") (.lit (.bool true)), .break_ {place}] []"
+            )
+        };
+        for expected in [
+            ".let_ 0x01 n%\"whether step 1 was aborted\" (.lit (.bool false)), .repeat_ 0x01",
+            &format!("{}, .set 0x0101", aborts("0x0101")),
+            &format!("{}, .forEach 0x0102", aborts("0x0102")),
+            &format!("{}, .act 0x010201", aborts("0x010201")),
+            // The loop inside is over, and so is the series.
+            ".if_ 0x0102 (.is (.var n%\"whether step 1 was aborted\") (.lit (.bool true))) [.break_ 0x0102] [], .break_ 0x01",
+            ".if_ 0x02 (.is (.var n%\"whether step 1 was aborted\") (.lit (.bool true))) [.return_ 0x0200 (.lit .null)] [.return_ 0x0300 (.var n%\"x\")]",
+        ] {
+            assert!(lean.contains(expected), "no `{expected}` in {lean}");
+        }
+        // Words about a series that is not in front of them mean something else.
+        assert!(generated("    set x = null\n    if #aborted() then return null\n    return x\n").is_err());
+        assert!(generated("    abort when x is null\n      set x = Pad(x)\n    set x = Pad(x)\n    if #aborted() then return x\n    return x\n").is_err());
+    }
+
+    /// spec 010 FR2, spec 020 FR1: what the web standards say with “jump to the step labeled return” (Web IDL §3.11) and “if an exception was thrown”
+    /// becomes steps the machine has: a list with a labeled step is a loop over its pieces, and a jump says which is next. A jump out
+    /// of a loop inside ends that one first.
+    #[test]
+    fn jumps_and_caught_exceptions_become_steps() {
+        let book = Phrasebook::parse(BOOK).expect("the phrasebook reads");
+        let target = Target { namespace: "Test.Gen.One", title: "A test" };
+        let generated = |steps: &str| {
+            let clauses = file::parse(&format!("clause sec-pad\n\n  operation Pad(x)\n{steps}"));
+            let clauses = clauses.expect("the notation reads");
+            let (id, top) = ("sec-pad".into(), "sec-a".into());
+            let part = Transcribed { id, top, clauses, layout: String::new(), words: Default::default() };
+            let mut files =
+                generate(&target, &book, &[&part], &[], &LaterTexts::default()).expect("it generates");
+            files.remove("Clauses/Pad.lean").expect("the clause has a module")
+        };
+        let jump = "    let y = Pad(x) or jump to \"return\" with z\n    set z = y\n    [return] landing\n      return z\n";
+        let caught = "    let y = Completion(Pad(x))\n    catch e of y\n      return e\n";
+        let inner = "    [top] let y = x\n    for each z in y\n      if z is null then jump to \"top\"\n    return y\n";
+        let left = "    for each z in x\n      [again] if z is null then break\n      jump to \"again\"\n    return x\n";
+        for (steps, expected) in [
+            (jump, ".let_ 0x01 n%\"the next piece of \" (.lit (.math 0 1)), .repeat_ 0x01"),
+            (
+                jump,
+                ".set 0x01 (.var n%\"z\") (.var n%\"y\"), .set 0x01 (.var n%\"the next piece of \") (.lit (.math 1 1)), .continue_ 0x01",
+            ),
+            (jump, ".set 0x01 (.var n%\"y\") (.field (.var n%\"y\") n%\"Value\")"),
+            (jump, ".if_ 0x03 (.compare .le (.var n%\"the first piece of \") (.lit (.math 1 1)))"),
+            (jump, ".return_ 0x0301 (.var n%\"z\")"),
+            (jump, ".break_ 0x03"),
+            (inner, ".set 0x020100 (.var n%\"the next piece of \") (.lit (.math 0 1)), .break_ 0x020100"),
+            (
+                inner,
+                ".if_ 0x02 (.not (.is (.var n%\"the next piece of \") (.lit (.enum n%\"nowhere\")))) [.continue_ 0x02] []",
+            ),
+            (
+                "    if x is null then perform Later(closure() captures (x))\n      return x\n    return x\n",
+                ".if_ 0x01 (.is (.var n%\"x\") (.lit .null)) [ .perform 0x0100 (.call n%\"Later\" [.closure false [] [n%\"x\"] [.return_ 0x010001 (.var n%\"x\")]])] []",
+            ),
+            // A “break” in a list with labels ends the loop of the text and not the one that goes over the pieces.
+            (left, ".set 0x010100 (.var n%\"how step 1 ends\") (.lit (.enum n%\"break\")), .break_ 0x010100"),
+            (
+                left,
+                ".if_ 0x01 (.is (.var n%\"how step 1 ends\") (.lit (.enum n%\"break\"))) [.break_ 0x01] []",
+            ),
+            (caught, ".return_ 0x02 (.returnIfAbrupt (.var n%\"y\"))"),
+            (caught, ".let_ 0x02 n%\"e\" (.field (.var n%\"y\") n%\"Value\")"),
+        ] {
+            let lean = generated(steps).split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(lean.contains(expected), "no `{expected}` in {lean}");
+        }
+    }
     /// The Lean that a standard gives, with one space for any.
     fn lean_of(standard: &Standard) -> String {
         let target = Target { namespace: "Test.Gen.One", title: "A test" };

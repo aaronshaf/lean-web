@@ -4,10 +4,10 @@
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
+use notation::grammar::{self, Production};
 use versions::Versions;
 
 use crate::code::{self, Definitions, Module};
-use crate::grammar::{self, Production};
 use crate::lean;
 
 /// Where its generated Lean is, and the namespace.

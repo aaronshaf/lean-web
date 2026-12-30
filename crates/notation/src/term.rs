@@ -114,8 +114,16 @@ impl Term {
 /// The layout keeps its text, and the generated Lean says so (spec 002 FR13).
 pub const UNTRANSCRIBED: &str = "untranscribed";
 
-/// What holds the steps that a correction puts in the place of one. They all have the number of that one.
+/// What holds the steps that a correction puts in the place of one, and those that a step of a standard says in several sentences:
+/// `in one step`. They all have the number of that one.
 pub const SEVERAL: &str = "several";
+
+/// What holds the steps that the generated Lean has in front of an algorithm's: those that give a parameter its default value. It is
+/// the last line, so that the others keep their numbers.
+pub const BEFORE: &str = "before";
+
+/// What stands for an optional argument that is not given, in front of one that is: `~not given~`.
+pub const NOT_GIVEN: &str = "not given";
 
 /// Whether the steps of an algorithm are not transcribed yet.
 pub fn untranscribed(steps: &[Line]) -> bool {

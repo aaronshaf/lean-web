@@ -1214,6 +1214,19 @@ paths = [
 hash = "sha256:3fbc9d37d4f916987ba4026ba5004c5c3951d02814d5ab45788b9ea17b1f2fcc"
 license = "BSD-3-Clause (LICENSE.md)"
 
+# What WPT has of w3c/webref: the IDL of every web standard, taken out of its page. It is a text, and the rest of WPT is tests.
+[wpt-interfaces]
+title = "The IDL of every web standard, as web-platform-tests keeps it"
+used-by = ["gen"]
+latest = { head = "https://github.com/web-platform-tests/wpt" }
+
+[wpt-interfaces.versions.2026-12-28]
+git = "https://github.com/web-platform-tests/wpt"
+commit = "66e15b9aa6c1b32b58fcc693237ea83a25262b27"
+paths = ["LICENSE.md", "interfaces"]
+hash = "sha256:0c6d80f0e15827990fda6edba1b83c61bbe189256d6573e91e992bb2b6ae0e59"
+license = "BSD-3-Clause (LICENSE.md)"
+
 [node]
 title = "Node: its documentation, its library sources, its tests, and the program"
 used-by = [
@@ -4419,7 +4432,7 @@ license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
 
 [infra]
 title = "Infra Standard"
-used-by = ["coverage"]
+used-by = ["coverage", "gen"]
 latest = { page = "https://infra.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
 
 [infra.versions.2026-07]

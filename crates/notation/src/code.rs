@@ -27,6 +27,16 @@ pub fn apply(head: &str, args: Vec<Code>) -> Code {
 }
 
 impl Code {
+    /// The most items that a list in it has.
+    fn longest(&self) -> usize {
+        match self {
+            Code::Atom(_) => 0,
+            Code::Apply(_, args) => args.iter().map(Code::longest).max().unwrap_or(0),
+            Code::List(items) => items.iter().map(Code::longest).max().unwrap_or(0).max(items.len()),
+            Code::Fields(fields) => fields.iter().map(|(_, code)| code.longest()).max().unwrap_or(0),
+        }
+    }
+
     /// The code on one line.
     pub fn flat(&self, inside: bool) -> String {
         match self {
@@ -123,9 +133,33 @@ pub fn quoted(text: &str) -> String {
     out
 }
 
+/// What the generated modules call by its short name: an algorithm that is called the same would hide it.
+const LEANS: &[&str] = &[
+    "Alg",
+    "Body",
+    "EarlyCase",
+    "EarlyRule",
+    "Idl",
+    "Intrinsic",
+    "List",
+    "Lit",
+    "Missing",
+    "Name",
+    "NameMap",
+    "Production",
+    "Program",
+    "PropertyDef",
+    "Schema",
+    "Sdo",
+    "Unit",
+];
+
 /// The name of a definition.
 pub fn definition(text: &str) -> String {
-    format!("«{text}»")
+    match LEANS.contains(&text) {
+        true => format!("«algorithm {text}»"),
+        false => format!("«{text}»"),
+    }
 }
 
 pub fn code_points(text: &str) -> Code {
@@ -136,16 +170,19 @@ pub fn boolean(b: bool) -> Code {
     atom(if b { "true" } else { "false" })
 }
 
-/// The generated module's name for a part: `sec-if-statement` is `IfStatement`.
+/// The generated module's name for a part: `sec-if-statement` is `IfStatement`. A name that ends with `Test` is that of a module with cases
+/// (spec 003 FR2), so `hit-test` is `HitTestSteps`.
 pub fn module_of(id: &str) -> String {
-    id.strip_prefix("sec-")
+    let name: String = id
+        .strip_prefix("sec-")
         .unwrap_or(id)
         .split(['-', '.', '%'])
         .map(|word| {
             let mut chars = word.chars();
             chars.next().map_or(String::new(), |first| first.to_uppercase().chain(chars).collect())
         })
-        .collect()
+        .collect();
+    if name.ends_with("Test") { name + "Steps" } else { name }
 }
 
 /// Names packed as the generated Lean packs them, to sort tables by: a longer name is a larger
@@ -248,6 +285,10 @@ pub fn define(name: &str, kind: &str, doc: &str, code: &Code, definitions: &mut 
         // code units.
         out.push_str("set_option exponentiation.threshold 16777216 in\n");
     }
+    if kind == "NameMap Idl.Missing" || kind == "Alg" && code.longest() > 32 {
+        // Some thousand entries in one tree, and an algorithm with very many steps.
+        out.push_str("set_option maxRecDepth 100000 in\n");
+    }
     if !doc.is_empty() {
         let _ = writeln!(out, "/-- {doc} -/");
     }
@@ -260,6 +301,15 @@ pub fn define(name: &str, kind: &str, doc: &str, code: &Code, definitions: &mut 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 010 FR4, spec 020 FR1: Web IDL has an algorithm `Name`, and the tables of its generated module say `NameMap (List Name)`.
+    #[test]
+    fn an_algorithm_hides_no_type_of_the_generated_modules() {
+        assert_eq!(definition("ToObject"), "«ToObject»");
+        for name in LEANS {
+            assert_eq!(definition(name), format!("«algorithm {name}»"));
+        }
+    }
 
     /// spec 010 FR5, spec 003 FR17: a definition with a String of more than 16 code units builds without a warning.
     #[test]

@@ -9,9 +9,9 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
+use notation::grammar::{self, Production};
 
 use crate::file::{Clause, Header, Item, Kind, Members, is_accessor};
-use crate::grammar::{self, Production};
 use crate::phrase::{Choices, Phrasebook};
 use crate::spec::attribute;
 use crate::term::{Line, Term, UNTRANSCRIBED, untranscribed};

@@ -165,7 +165,7 @@ fn intrinsics_in(term: &Term, out: &mut BTreeSet<String>) {
     term.parts().iter().for_each(|part| intrinsics_in(part, out));
 }
 
-fn intrinsics_of_lines(lines: &[Line], out: &mut BTreeSet<String>) {
+pub fn intrinsics_of_lines(lines: &[Line], out: &mut BTreeSet<String>) {
     for line in lines {
         intrinsics_in(&line.step, out);
         intrinsics_of_lines(&line.body, out);
@@ -332,7 +332,8 @@ struct Reader<'a> {
 }
 
 /// Read the realm from the transcription, whose parts are in the order of the standard.
-pub fn realm<'a>(parts: &[&'a Transcribed]) -> Result<Option<Realm>> {
+/// `named` are intrinsic objects that other standards name.
+pub fn realm<'a>(parts: &[&'a Transcribed], named: &BTreeSet<String>) -> Result<Option<Realm>> {
     let items = || {
         let clauses = parts.iter().flat_map(|p| &p.clauses);
         clauses.flat_map(|c| c.items.iter().map(|item| (c.id.as_str(), item)))
@@ -362,7 +363,7 @@ pub fn realm<'a>(parts: &[&'a Transcribed]) -> Result<Option<Realm>> {
         objects: BTreeMap::new(),
         order: vec![],
         by_clause,
-        named: BTreeSet::new(),
+        named: named.clone(),
         globals: vec![],
         missing: vec![],
     };

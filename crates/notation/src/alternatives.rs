@@ -3,11 +3,11 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
+use notation::grammar::{self, Alternative, Production, Symbol};
 
 use crate::code::{Code, atom, name};
 use crate::edition::Transcribed;
 use crate::file::Item;
-use crate::grammar::{self, Alternative, Production, Symbol};
 
 /// The alternative that a rule's production is, and what the rule asks of its optional children.
 #[derive(Clone, Debug, PartialEq, Eq)]

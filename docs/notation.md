@@ -93,7 +93,7 @@ A file is a list of clauses. What a clause defines is indented by two spaces, st
 
 A parameter is `x: T`, `optional x: T` or `rest x: T`. A header can end in `skipping return checks` (§5.2.4.1).
 
-**Corrections.** A transcription says what the standard says, also where that can not be run. `corrections.txt` lists the steps that are generated differently: the clause, the algorithm, the step as it is written, and the one that takes its place. Several steps can take the place of one, and all have its number then, so that a run that stops there names a step of the standard. With `adds`, a correction adds items to a clause instead, such as an early error rule that is missing. With `production`, it has another production in the place of one, and with `production A, alternative 2 #<number>` only another alternative, whose number is made of the one that is there. A step can have such a number, too, `step 7 #<number>`, and only the one that takes its place is written: so it is for a text whose words are not here. What only some engines do asks for the profile: `if #has(~limit-of-an-iterator~) and … then` holds where the profile has the correction of that name (`Profile.corrections`), and `gen` writes the names that are asked for to `Corrections.lean`. The same question on a property that a correction adds, `where #has(~internal-error~)`, gives the property to these profiles only, and `leaves out` in the place of `adds` takes a property that the standard has away from them (`PropertyDef.only`). A correction can only ask for itself, and a transcription for none. The name of a correction is that of the page in [spec-issues](spec-issues/README.md) that explains it (spec 010 FR7).
+**Corrections.** A transcription says what the standard says, also where that can not be run. `corrections.txt` lists the steps that are generated differently: the clause, the algorithm, the step as it is written, and the one that takes its place. Several steps can take the place of one, and all have its number then, so that a run that stops there names a step of the standard. With `adds`, a correction adds items to a clause instead, such as an early error rule that is missing. With `production`, it has another production in the place of one, and with `production A, alternative 2 #<number>` only another alternative, whose number is made of the one that is there. A step can have such a number, too, `step 7 #<number>`, and only the one that takes its place is written: so it is for a text whose words are not here. What only some engines do asks for the profile: `if #has(~limit-of-an-iterator~) and … then` holds where the profile has the correction of that name (`Profile.corrections`), and `gen` writes the names that are asked for to `Corrections.lean`. The same question on a property that a correction adds, `where #has(~internal-error~)`, gives the property to these profiles only, and `leaves out` in the place of `adds` takes a property that the standard has away from them (`PropertyDef.only`). A correction can only ask for itself, and a transcription for none. A text of the web has corrections of its steps only, and none of a `helper`, which is ours and has no text to be wrong about. The name of a correction is that of the page in [spec-issues](spec-issues/README.md) that explains it (spec 010 FR7).
 
 **`untranscribed`** in the place of steps, or of an early error, says that the standard defines something here that is not in the notation yet. Its text stays in the layout, `--coverage` counts it, and the generated Lean carries the mark, so that a run which needs it stops as unsupported instead of doing something wrong (spec 004 FR17).
 
@@ -166,16 +166,21 @@ An alternative of a production has an id, `IfStatement.2`: the nonterminal and t
 | `if c then s`, `if c then s else t` | If c, s. If c, s; else t. |
 | `if c then`, `else if c then`, `else`, with steps under them | If c, then … |
 | `while c`, `until c`, `repeat` | Repeat, while c, … |
+| `while c do step` | the same on one line, with a single step |
 | `for each x in xs` | For each element _x_ of xs, do … |
 | `for each x in xs do step` | the same on one line, with a single step |
 | `by type of x in ~table-t~`, with a `case Boolean` for each type under it | Return the value that _x_ corresponds to in Table t, whose rows have the steps for each type |
 | `in any order` | Perform the following substeps in an implementation-defined order … |
 | `break`, `continue` | not in ECMA-262; other standards use them |
+| `catch e of result` (block) | And then, if an exception _e_ was thrown: (Web IDL) |
+| `jump to "loop"`, `[loop] s` | Jump to the step labeled _loop_. _Loop_: s. A jump goes to a step of the lists around it, forwards or backwards. |
+| `let x = Op(y) or jump to "return" with z` | Let _x_ be …. If this throws an exception, set _z_ to the completion value representing the thrown exception and jump to the step labeled return. (Web IDL) |
+| `landing` (block) | At this point _z_ will be set to …, with the steps from there on. (Web IDL) |
 | `#append(x, xs)` | an action of the notation (see [Primitives](#primitives)) |
 | `IfAbruptCloseIterator(value, iteratorRecord)` | a shorthand |
 | `s; t` | two steps on one line |
 
-`[step-label] s` is a step with an id. A closure's steps are under the step that makes it:
+`[step-label] s` is a step with an id, or in a web standard one that others jump to. In the generated Lean a list with such steps is a loop over the pieces that start at them (`Scope` in `crates/notation/src/lean.rs`), so the machine needs nothing for it. A closure's steps are under the step that makes it:
 
 ```text
     let stepsFulfilled = closure(value) captures (promiseCapability)
@@ -256,7 +261,7 @@ A name for a type is a line `name | one | several` under `[typenames]`, or `name
 
 **One reading.** The words of a line must have exactly one reading; `draft` refuses a line with several, and `gen --check` reads the standard's text again and compares what it reads with the transcription. Without that, two constructs with the same words could be mixed up and still print the right text. A wording without any place says what exactly that text means, as a whole, and no other reading of it counts. A line with more readings than can be looked at is refused too.
 
-**No call the text does not make.** A meaning that calls an operation of the standard has its name in the words; the few that do not are listed under `[unnamed]`, each with what the words say. “Create own properties” is not a call of DefinePropertyOrThrow. A place that a meaning uses twice can not hold a call: “the A of _x_ has two different entries” would evaluate it twice, and two evaluations give two sets of Records. `some xs in « A of x » satisfies (…)` names the one result.
+**No call the text does not make.** A meaning that calls an operation of the standard has its name in the words; the few that do not are listed under `[unnamed]`, each with what the words say. (The web standards name an algorithm by other words than its name, so their phrasebooks have no such section.) “Create own properties” is not a call of DefinePropertyOrThrow. A place that a meaning uses twice can not hold a call: “the A of _x_ has two different entries” would evaluate it twice, and two evaluations give two sets of Records. `some xs in « A of x » satisfies (…)` names the one result.
 
 **Nothing is lost.** A new phrase can make a line unreadable that was read before. `draft --write` writes nothing when a clause would have less than it has; `--lose` writes it all the same.
 
@@ -278,6 +283,215 @@ A layout is the standard's text with a hole for each transcribed piece, in order
 
 In a words file, ` @declared="x"` after the labels gives the attributes of a step, ` ~ (see …)` what follows it for the reader only, and ` %tbody` how the table under it is written, or ` %rows=4,2,comma` a Record with a line for each field: how much deeper than the step these are, and the line that ends it, and whether the last has a comma.
 
+## The web standards
+
+The texts of the web are transcribed into the same notation, each as a whole before the next (spec 020 FR1). The Infra Standard, whose words all the others use, is the first. `spec-data/<standard>/<version>/` has a phrasebook and files with entries:
+
+```text
+clause concept-event-listener-flatten: To flatten _options_:
+
+  operation FlattenOptions(options)
+    if options is a Boolean then return options
+    return options.[[capture]]
+```
+
+The id is that of the definition in the standard, and the words after it are the standard's own. An entry says where its steps come from:
+
+| | |
+|---|---|
+| `clause` | an algorithm that the standard writes as steps |
+| `prose` | a definition that it gives in a sentence |
+| `open` | what it leaves to the user agent, with a line `chosen: …` for what is decided here |
+| `helper` | an operation of ours beside a definition, with our own words for what it does: what several sentences say with it (“remove the first code point from _s_”), or what a word of the notation is. It transcribes nothing, so no unit is done by it. A second agent reads it all the same, and every unit whose steps call it waits for that |
+| `own` | only in `spec-data/page/`: an algorithm that no standard has, with the reason for it |
+
+`gen --check` reads every step of the standard with the phrasebook, compares what it reads with the entry, prints the entry back (below), and looks for every quoted sentence. There is no layout: the standard's text is not kept here.
+
+What differs from ECMA-262's transcription:
+
+- **The largest phrase is meant.** These standards leave to the reader what a thing is (“append _attribute_ to _element_” is not about a list), so of several readings the one with the fewest phrases counts. Two that are equally large are still an error.
+- **`[slots]` and `[attributes]`** in a phrasebook list what an object has (“_event_'s dispatch flag”, “_event_'s `type` attribute”), a line each. A phrasebook goes on with that of the Infra Standard.
+- **What a closure captures** is found out, and an algorithm without a last “return” returns `~unused~`. An alias that a closure takes and that some step sets is one place for all of them, a Record with the field `[[value]]` in the generated Lean.
+- **Nothing gets lost on the way to the Lean.** The generator refuses a closure without steps, steps under a line that has no place for them, and a step that uses a name after a loop over things with the same name: a loop writes over it (`crates/notation/src/loops.rs`).
+- **A step that is left out** is `untranscribed`, and a run that gets there stops with its place; `note "(left out) …"` stands for steps that nothing can see, with the reason.
+
+`cargo run --release -p notation -- web text <standard> <id>` shows what the standard says, `web draft` reads it, `web fill <standard> <file>` writes the steps of the entries that have none, and `web missing` lists the operations that are called and not defined. `missing.txt` has them too, with the steps that are left out and the words that nothing has: `web lists` writes it, and `gen --check` compares it, so that nothing goes missing without being seen.
+
+### Words that a text has operations for
+
+The notation has words for lists, `x[i]`, `x contains i`, `#isEmpty(x)`. ECMA-262 only has them for Lists. The Infra Standard defines them for lists, sets, maps and tuples alike, so **in a web standard each of these words calls the operation that is Infra's definition** (`WORDS` in `crates/notation/src/lean.rs`). Only inside of that operation it is the machine's.
+
+| Word | Calls |
+|---|---|
+| `x[i]`, `set x[i] = v` | `ItemAt(x, i)`, `SetItemAt(x, i, v)` |
+| `x contains i` | `IsAnItemOf(i, x) is true`: two tuples are the same item when their items are (§5 in `docs/open-points.md`) |
+| `#isEmpty(x)`, `#listLength(x)` | `HasNoItems(x) is true`, `SizeOf(x)` |
+| `#copy(x)`, `#remove(i, x)` | `CloneOf(x)`, `RemoveItem(i, x)` |
+| `for each (k, v) in x` | goes through `PairsOf(x)` |
+
+A map is a Record of the schema `ordered map` with its `[[entries]]`, a List of `map entry { [[key]], [[value]] }`. `MapOf(« k, v », …)` makes one, and `MapOf()` is “a new map”. A dictionary of Web IDL is a map with Strings as its keys: `options["signal"]`, and `Exists(options, "signal") is true` for “_options_[*"signal"*] exists”. A tuple is a List of its items, or a Record whose schema is a `tuple` (`[parents]` in a phrasebook).
+
+### The dictionary of a text
+
+`dictionary.txt` beside a transcription has every wording that the steps of the text have, once each, under what it means, with a place for each part and with the links of the words:
+
+```text
+[line]
+#append($a, $b)
+  ⟦Append⟧(#list-append) $a to $b.
+while $a
+  While $a:
+```
+
+`gen --check` prints each entry back with these wordings and compares it with the published text, word for word and link for link (spec 010 FR3). What has no words on a page is compared too: `↪` in front of a case, `•` in front of a point, `|` between the cells of a table. So a word that the reader of a sentence passes over can not get lost: it stands in the dictionary, over it a meaning that does not have it, and **whoever reads the dictionary of a text has read all that its steps say.**
+
+- The tool writes it: `web lists <text>`. Nobody edits it, and the check compares it with what the transcription needs.
+- `{$c is not named}` behind some words: they say something of what stands elsewhere, as in “its ⟦size⟧”.
+- A name in its mark, a string and a number say what they are, and have no line. `${a}th` is the place `$a` with a word right behind it.
+- The wordings come from the reader itself. It keeps which parts each reading is made of (`crates/notation/src/trace.rs`), and the words around them are the wording (`wording.rs`).
+
+`web back <text>` shows what is not printed back, and why. `web lost <text>` shows the words of its page that are nowhere: neither in a list of steps, nor in a unit outside of the lists, nor in a note, an example, a heading or an index. Such words are open units of the text (`<heading>/lost-<n>`, waiting for “a reader of these words”), so that a text in which the reader passes over something is not complete (spec 004 FR25).
+
+## Writing sentences
+
+How to give a meaning to the sentences of a web standard that the reader does not read yet (spec 002 FR18). `web todo` says how many different sentences the steps of a text have left. Each has to be read by somebody, and most of them mean something that takes a line of notation.
+
+**The loop**, for one text at a time:
+
+```sh
+cargo build --release -p notation
+N=./target/release/notation
+$N web todo webrtc                # writes target/todo/webrtc.tsv: every sentence that is not read, once, with a number
+$N web todo webrtc 0 60           # prints a part of it; words of an id in the place of the numbers print those algorithms
+$N web say webrtc sentences answers.txt
+$N web bulk webrtc | cut -f4 | sort | uniq -c    # 1 is read, 0 is not, 2 has two readings
+$N web whole webrtc               # the entries of its lists, and what does not read back or has no Lean
+$N web lists webrtc               # writes the lists of what is left out and of what is read by a person
+$N web check webrtc               # compares each step of the entries with the text
+```
+
+A line of the list has the sentence's number, its place, the sentence, and behind `⟶` the words where the reader stopped. What its links mean is under it: an operation with its parameters, a condition, a member that is called something else. A `?` in front of a name means that nothing is known for the definition: say what it is under `[definitions]` first, since the links to it are in other sentences too.
+
+`answers.txt` has a line for each sentence: its number, a space and the notation. `web say` checks that it parses and that its names are in the sentence, and puts it into `phrasebook-sentences.txt` of the text. A `!` in front says that a name comes from the steps before, which is refused when the text has the same sentence several times: then the whole step gets a meaning (its number without a letter), or `!!` says that it means the same in all these places. A step with several sentences has a letter for each: `22a`, `22b`.
+
+```text
+23 #append(« modifier.[[supportedMethods]], serializedData », serializedModifierData)
+26a if options.[[requestShipping]] is true then set request.[[shippingType]] = options.[[shippingType]]
+28 return APromiseRejectedWith(NewDOMException("SecurityError"))
+```
+
+**Say what the sentence says, and nothing else.** Write no constant where it computes something, leave no part out, and add no test that it does not have. If a part has no meaning yet, call an operation for it that has the sentence's words as its name and everything that the sentence names as arguments (`IsAllowedToShowAPopup(global)`). `web missing` lists such names until somebody defines them. A run that needs one stops and says so, so a new name is always right, and a guess never is.
+
+**A phrase that fits several sentences** goes into the text's phrasebook by hand, with places for what differs. One that fits several texts goes into `spec-data/infra/2026-07/phrasebook-general.txt`: tell notation's lane, or add it in a commit of its own. `web gain <file>` with lines `these words ⇒ others` says how many sentences would be read if these words were the others.
+
+### Steps that a condition ends
+
+“Run these steps, but abort when _c_:” (Infra §3.7) is `abort when c` with the steps under it: the condition is asked before each of them. “If aborted, then …” behind it is `if #aborted() then …`.
+
+### Values
+
+| The text | The notation |
+|---|---|
+| _x_'s origin, _x_.[[Slot]] | `x.[[origin]]`, `x.[[Slot]]` |
+| the `src` member of _x_ | `x["src"]` when _x_ is a dictionary, which is a map; `x.[[src]]` when it is an object or a struct. The link says which: `entry src` or `field src` under `[definitions]`. Without a link the reader takes a field |
+| the [[Slot]] of the object itself, "this" | `thisObject.[[Slot]]`, `thisObject` |
+| the value that a setter gets, "the given value" | `givenValue` |
+| *"text"*, `` `bytes` ``, U+0020 SPACE, 0x20 | `"text"`, `` `bytes` ``, `<U+0020 SPACE>`, `0x20` |
+| a state that is a word: "failure", "the *Closed* state" | `~failure~`, `~closed~` |
+| a number, `0`, `1.5`, −1 | `0`, `1.5`, `-1`: a mathematical value, also for a `double`. A Number beside it counts by its value |
+| « _a_, _b_ », a tuple (_a_, _b_) | `« a, b »` |
+| a new map, a map with entries | `MapOf()`, `MapOf(« "a", x », « "b", y »)`, and `m["a"]`, `MapHas(m, "a") is true`, `MapRemove(m, "a")` |
+| a struct whose _a_ is … and _b_ is … | `request { [[url]]: u, [[client]]: null }`, or `Record { … }` when it has no name |
+| a new `Foo` object | `NewObject(TheInterface("Foo"))` |
+| a `FooInit` dictionary | `NewDictionary("FooInit", MapOf())`, and with members `NewDictionary("FooInit", MapOf(« "a", x »))` |
+| a *"NotFoundError"* `DOMException`, a `TypeError` | `NewDOMException("NotFoundError")`, `#newError(~TypeError~)` |
+| a new promise, a promise resolved or rejected with _x_ | `ANewPromise()`, `APromiseResolvedWith(x)`, `APromiseRejectedWith(x)` |
+| the first, the last, the number of | `#first(xs)`, `#last(xs)`, `#listLength(xs)`, `#listLength(all x in xs satisfying (…))` |
+| the items of _xs_ that …, the one that … | `all x in xs satisfying (…)`, `the x in xs satisfying (…)` |
+| the element's `src` attribute | `AttributeWith(element, null, "src")`, which is null when it has none |
+| the global object, the settings object, the realm of _x_ | `x.[[Realm]].[[GlobalObject]]`, `x.[[Realm]].[[HostDefined]]`, `x.[[Realm]]` |
+
+### Steps
+
+| The text | The notation |
+|---|---|
+| Let _x_ be _a_ if …, otherwise _b_. | `if … then let x = a else let x = b` |
+| If …, then: / Otherwise, if …: / Otherwise: | `if … then`, `else if … then`, `else`, with the steps under them |
+| Throw a *"SyntaxError"* `DOMException`. | `return ThrowCompletion(NewDOMException("SyntaxError"))` |
+| Throw a `TypeError`. | `throw TypeError` |
+| Return. Abort these steps. | `return ~unused~` |
+| Do nothing. | `note "nothing"`: the steps after it follow |
+| Append, prepend, insert, remove, empty | `#append(x, xs)`, `#prepend(x, xs)`, `#insertAt(x, xs, 0)`, `#remove(x, xs)`, `set xs = « »`. For a string, `set s = Appended(s, x)` |
+| Append _x_ to the set | `perform AddToSet(x, xs)` |
+| Resolve, reject _p_ | `perform Resolve(p, x)`, `perform Reject(p, x)` |
+| Fire an event named `x` at _t_, using `Foo`, with its `a` attribute initialized to _b_ | `perform FireAnEvent("x", t, TheInterface("Foo"), Record { [[a]]: b })` |
+| For each _x_ of _xs_:, For each _k_ → _v_ of _m_: | `for each x in xs`, `for each (k, v) in m` |
+| While …:, Repeat until … | `while …`, `until …` |
+| Jump to the step labeled _loop_. | `jump to "loop"`. The reader gives the step its label, `[loop] …` |
+| Run these steps in parallel: | `perform InParallel(closure())`, with the steps under it |
+| Return _p_ and perform the remaining steps in parallel. | `perform InParallel(rest()); return p`: `rest()` is all steps after this one. In steps behind a condition these are the rest of them, and then those after the whole “if”, which also run by themselves where the condition is false. The case has to end there, with a `return` or a `throw`, or they would run twice |
+| Queue a global task on the _x_ task source given _g_ to …: | `perform QueueAGlobalTask(~x task source~, g, closure())`, or `steps(perform Resolve(p, x))` when they are on the line |
+| Upon fulfillment of _p_ with value _v_: | `perform UponFulfillment(p, closure(v))` |
+| Wait until … | `perform WaitUntil(steps(if … then return true else return false))` |
+| Let _x_ be an algorithm that takes _a_ and …: | `let x = closure(a)`, called with `x.(a)`. On one line `steps(given a: return a)` |
+| a collection whose filter matches elements that … | `steps(given element: if … then return true else return false)` |
+
+### The step before
+
+A step can say something of the one in front of it, in the same list or in the same paragraph:
+
+| The text | The notation |
+|---|---|
+| If this throws an exception, … | `if #threw() then …`, or `if #threw(e) then …` when it has a name |
+| that exception | `#exception()` |
+| Rethrow it. | `return ThrowCompletion(#exception())` |
+| If it returns false, … | `if #result() is false then …` |
+| … and let _x_ be the result, "that value" | `let x = #result()` |
+| Otherwise, set it to _x_. | `else set #target() = x`: what the last step sets |
+
+The generator keeps the completion of the step before in an alias and puts it in where these words stand (`crates/notation/src/before.rs`). A step whose words are about no step in front of it is left out, with the number of its place.
+
+**What throws goes on by itself.** An operation that throws is called with `?` when a text does not say what happens then. The reader adds that itself for a link; write it for a name of your own when the sentence says that it can throw.
+
+### What is left to the user agent
+
+"The user agent may …", "optionally", "implementation-defined": the sentence leaves something open, and a program can see what is chosen.
+
+- What can be asked for is an operation with the sentence's words as its name and what it depends on as arguments, `if TheUserAgentWishesToDisallowTheCall(request) then …`. Its definition is an `open` entry with a line `chosen: …` (the first part of this chapter), or a choice of the host (spec 014 FR11).
+- What no program can see, such as an entry in a console, is an operation as well: it is an effect.
+- A sentence that only explains something is no step: "This stops delaying the load event." The phrasebook has it under `[notes]`, word for word, and then it is a `note "…"` in the steps and stands in the text's dictionary too. Any other sentence is a step that has to be read, however it begins. One that asks for something (“must”, “may”) can't be such a note, and a step that is a note without being on that list is refused. A run goes past such a note.
+
+### Definitions
+
+The links of a text lead to its definitions, and `[definitions]` in a phrasebook says what one is, by its id:
+
+```text
+[definitions]
+concept-request-url: field url
+dom-navigator-id: operation NavigatorId(navigator)
+concept-connected: condition IsConnected(node)
+concept-event-phase-none: value 0
+concept-shadow-root: interface ShadowRoot
+concept-list-item: thing list item
+dom-eventinit-bubbles: entry bubbles
+concept-origin: kind origin
+update-steps: nothing
+```
+
+`condition` is said of its first argument: "_x_ is connected" is `IsConnected(x) is true`. `thing` is a struct with that name, `entry` a key of a map or a dictionary, and `kind` something that a value can be: “_x_ is an origin” asks `IsAnOrigin(x)`. `nothing` takes back what the reader makes of the definition by itself. A line for a list of steps gives the operation another name or other parameters than its introduction does. `RectElement/1: no steps` says that a list is none, though its items sound like steps: what an attribute's values mean, or what an editor has to do. Its items then count as sentences of the text.
+
+What a text shares or puts elsewhere is taken apart: a list that is introduced for two members is one for each (`dom-dommatrix-frommatrix` and `dom-dommatrixreadonly-frommatrix`), one in the description of a member is that member's, and a table whose cells have steps is a case for each row with one for each column in it.
+
+A definition in a sentence that computes something ("A node's root is itself, if its parent is null, or else its parent's root") needs steps: a `prose` entry, which a second agent reads.
+
+### Before a hand-off
+
+- `web whole <text>` leaves no step out that `web bulk` reads, and says `no Lean` nowhere.
+- `web check <text>`, after `web lists <text>`, finds nothing wrong.
+- `web missing` lists every name that is called and not defined. None of them is a misspelling of one that there is.
+- Another agent reads every sentence with its notation. `git diff` on the phrasebook shows both, one under the other.
+- `spec-data/<text>/<version>/LICENSE.md` has the copyright notice and the license of the text (spec 003 FR14).
+
 ## Sentences outside the lists
 
 Definitions, requirements and other paragraphs that are no data have a mark in the layout that says what makes them true here (spec 010 FR12):
@@ -295,11 +509,11 @@ Definitions, requirements and other paragraphs that are no data have a mark in t
 | `text ecma402#sec-number.prototype.tolocalestring` | Another input has it. |
 | `choice`, `choice sec-math.random` | It leaves something open, and `docs/open-points.md` has the section. |
 | `issue descriptions-in-tables` | The text says something else elsewhere, so not all of the sentence is true here. The page of `docs/spec-issues/` with that name says what is not. |
-| `reader` | It only tells the reader something. |
+| `reader` | It explains something to whoever reads the text, and asks for nothing. |
 | `head` | It only introduces what stands under it, which has its own units. |
 | `out <reason>` | It is not to be done; the reasons are a list in `crates/notation/src/marks.rs`. |
 
-Several can stand behind each other with `; `. The last three stand alone. Every word of a clause is in a unit, but for headings, notes and examples: `gen --check` tells of others. Words beside data need a mark too, in front of it: `<dd>{{= Ecma.Machine.Realm.functionMethods}}{{for}} (when the method is present)</dd>`. The words in a table that is data are units by their cells, `sec-cyclic-module-records/table-1/cell-7-3` in row 7 and column 3, with the mark behind the tag: `<td>{{= steps sec-parsemodule}}`. A sentence that means the same wherever it stands has its mark in the phrasebook's `[sentences]`: a line with the mark, and the words under it, where `…` is any text without a tag and `{x}` a reference. The mark can have `{x}` too, for the id that is referred to: `data {x}`.
+Several can stand behind each other with `; `. The last three stand alone. Every word of a clause is in a unit, but for headings, notes and examples: `gen --check` tells of others. Words beside data need a mark too, in front of it: `<dd>{{= Ecma.Machine.Realm.functionMethods}}{{for}} (when the method is present)</dd>`. A text of the web has its marks in `marks.txt` beside the transcription: a line `<unit> <mark>`, and under it, with two spaces in front, how the words of the unit begin, since its number is only its place. `web mark <text> <file>` takes the same lines. The words in a table that is data are units by their cells, `sec-cyclic-module-records/table-1/cell-7-3` in row 7 and column 3, with the mark behind the tag: `<td>{{= steps sec-parsemodule}}`. A sentence that means the same wherever it stands has its mark in the phrasebook's `[sentences]`: a line with the mark, and the words under it, where `…` is any text without a tag and `{x}` a reference. The mark can have `{x}` too, for the id that is referred to: `data {x}`.
 
 These take a later text with `--edition <name>`:
 
@@ -318,14 +532,25 @@ These take a later text with `--edition <name>`:
 - **`unit`** is the id that the text gives it. What has none is counted under its heading: `interface-element/requirement-2`.
 - **`kind`** is `algorithm` for a list of steps, `definition`, `requirement` for a paragraph outside a list that says what must be, `table`, `production`, `structure` for a block of IDL and for the table of a property or an element, and `data` for a style sheet. `prose` is every other paragraph, item or loose sentence. It can define something without a word that says so (“The supported property names are …”), or only tell the reader something, and nobody has looked at it yet: `cargo xtask coverage` counts these apart. Whoever does look makes it a definition or a requirement, or says why it is neither. Notes, examples, indexes and informative sections have no units.
 - **`waits`** has the constructs that hold the unit back, with names, values and numbers taken out, so that equal ones add up over all texts. A unit without any is transcribed.
-- **`uses`** has what it calls. In a text of the web these are the definitions that its steps link to. In ECMA-262 they come from the transcription, by name (`crates/notation/src/clauses.rs`): the unit with the steps of an operation, every unit with rules of a syntax-directed operation, every one that defines a method or an internal method with that name, whatever has it, and the unit of a table, a constant, an intrinsic object or a production. A name that no unit defines is an error. What an operation of our own calls (`[operations]`), its callers call. The words of a unit mean the text's definitions as well: it uses those of the terms that it has (`<dfn>`, in all its `variants`, the longest one that stands there), those of the operations that its words name with arguments, and what its references lead to.
-- **`excluded`** has the reason why something that looks like a unit is none: a block is code for the reader, or a list of steps is no algorithm, because its section says that it is informative, says what has changed, or has what W3C asks of the text itself. When an algorithm that is to be done calls it, it is one.
+- **`uses`** has what it calls. In a text of the web these are the definitions that its steps link to, and what its entries call in the generated Lean, whether the words link to it or not (`crates/notation/src/calls.rs`, `web/names.rs`): a unit of another text, those of ECMA-262 for its operations, intrinsics and internal methods, and `operations:<name>` when nothing defines it, so that nothing which calls it is closed. In ECMA-262 they come from the transcription, by name (`crates/notation/src/clauses.rs`): the unit with the steps of an operation, every unit with rules of a syntax-directed operation, every one that defines a method or an internal method with that name, whatever has it, and the unit of a table, a constant, an intrinsic object or a production. A name that no unit defines is an error. What an operation of our own calls (`[operations]`), its callers call. The words of a unit mean the text's definitions as well: it uses those of the terms that it has (`<dfn>`, in all its `variants`, the longest one that stands there), those of the operations that its words name with arguments, and what its references lead to.
+- **`excluded`** has the reason why something that looks like a unit is none: a block is code for the reader, or its section is informative as it says itself, is an index, says what has changed, or has what W3C asks of the text. When something that is to be done calls it, it is one.
 
 ECMA-262 says of some sections that they are not normative (§12.10.2, §12.10.3, §16.2.1.6.2), and marks only one of its annexes as normative (B). What is in the others is `excluded` with that reason. Of §4 it says that it “contains a non-normative overview”, but its subclauses define terms, so they count.
 
-A unit of ECMA-262 is done when its place in the layout is a hole: `gen --check` puts the transcription there and compares the whole with the text, byte for byte. The texts of the web have no transcription yet, so all of their units wait.
+A unit of ECMA-262 is done when its place in the layout is a hole: `gen --check` puts the transcription there and compares the whole with the text, byte for byte. A unit of the web is read when each of its steps and sentences has a reading, and it waits for `a second reader` until somebody else has looked at it: at its words, its entries, the corrections of these, and the meaning of its definition. When one of them changes, it waits again.
 
 `crates/notation/src/whatwg.rs` reads a page of the WHATWG, the W3C or the Khronos Group into its lists of steps, definitions and other parts, and `library.rs` finds the pages that are pinned and names each link by the definition that it leads to: `dom#concept-node`, whichever address of that text the link has. The addresses are those of W3C's list of the web's specifications (`browser-specs`).
+
+### What the reader of the web's pages does not do yet
+
+Each of these is to be done before the first text that it is about is handed off. Infra has none of them.
+
+- **Code without a class** is “code for the reader”, though some of it says what must be: the formulas of PNG and Compositing, the grammar of CSP, `lang-abnf` in Fetch.
+- **Words that are struck out** (`<del>`) are read as text: WebRTC, CSS Flexbox, Animations, UI 3 and Values 4.
+- **Formulas in MathML** lose their structure, fractions, roots and powers: Filter Effects, Geometry, Web Animations, SVG 2, AV1 Image.
+- **Images in a step** give no words, though their `alt` has some.
+- **Items of a map** become conditions in a list that says what a map has: Geolocation.
+- **A paragraph after the steps of a condition**, in the same step, is always read as one of them. That is right in some texts and wrong in others, as in HTML's start tag “input” (`is_under` in `whatwg.rs`).
 
 ## The generated Lean
 

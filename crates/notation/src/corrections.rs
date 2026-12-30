@@ -53,13 +53,13 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail, ensure};
+use notation::grammar::{self, Alternatives, Production};
 
 use crate::code::{self, Code, Definitions, Module};
 #[cfg(test)]
 use crate::edition::Edition;
 use crate::edition::Transcribed;
 use crate::file::{self, Item, Kind};
-use crate::grammar::{self, Alternatives, Production};
 use crate::parse;
 use crate::places;
 use crate::print;
@@ -72,6 +72,8 @@ pub struct Correction {
     pub name: String,
     pub clause: String,
     change: Change,
+    /// What the file says of it.
+    pub text: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -135,6 +137,8 @@ pub fn parse(text: &str) -> Result<Vec<Correction>> {
     );
     for block in starts.windows(2).map(|w| &lines[w[0]..w[1]]) {
         let read = one(block).and_then(Correction::asks_for_itself);
+        let text = block.join("\n").trim_end().to_string();
+        let read = read.map(|correction| Correction { text, ..correction });
         out.push(read.with_context(|| format!("in `{}`", block[0]))?);
     }
     Ok(out)
@@ -161,7 +165,12 @@ fn one(lines: &[&str]) -> Result<Correction> {
                 "%{id}% is in every realm: a property can ask `#has`"
             );
         }
-        return Ok(Correction { name, clause: place.to_string(), change: Change::Adds(items) });
+        return Ok(Correction {
+            name,
+            clause: place.to_string(),
+            change: Change::Adds(items),
+            text: String::new(),
+        });
     }
     if let Ok(what) = field(2, "  production ") {
         let read = || {
@@ -175,7 +184,7 @@ fn one(lines: &[&str]) -> Result<Correction> {
         let ["becomes", becomes] = lines.as_slice() else { bail!("`becomes` and one alternative expected") };
         let becomes = grammar::alternative(becomes)?;
         let change = Change::Alternative(Box::new(Alternative { production, at, number, becomes }));
-        return Ok(Correction { name, clause: place.to_string(), change });
+        return Ok(Correction { name, clause: place.to_string(), change, text: String::new() });
     }
     if field(2, "  production").is_ok() {
         let becomes = lines.iter().position(|line| *line == "  becomes").context("no `becomes`")?;
@@ -186,13 +195,13 @@ fn one(lines: &[&str]) -> Result<Correction> {
             Ok(found.remove(0))
         };
         let change = Change::Production(Box::new((one(&lines[3..becomes])?, one(&lines[becomes + 1..])?)));
-        return Ok(Correction { name, clause: place.to_string(), change });
+        return Ok(Correction { name, clause: place.to_string(), change, text: String::new() });
     }
     let (clause, item) = place.split_once(' ').context("a clause without an item")?;
     if lines.get(2) == Some(&"  leaves out") {
         ensure!(lines[3..].iter().all(|line| line.trim().is_empty()), "nothing goes under `leaves out`");
         let change = Change::LeavesOut(item.to_string());
-        return Ok(Correction { name, clause: clause.to_string(), change });
+        return Ok(Correction { name, clause: clause.to_string(), change, text: String::new() });
     }
     let place = field(2, "  step ")?;
     let (path, number) = place.split_once(" #").map_or((place, None), |(path, number)| (path, Some(number)));
@@ -226,7 +235,7 @@ fn one(lines: &[&str]) -> Result<Correction> {
         }
     };
     let change = Change::Step(Box::new(Step { item: item.to_string(), path, written, becomes, keeps }));
-    Ok(Correction { name, clause: clause.to_string(), change })
+    Ok(Correction { name, clause: clause.to_string(), change, text: String::new() })
 }
 
 /// Visit every question for a correction of the profile in some steps, `#has(~name~)`, with what it asks for.
@@ -278,6 +287,21 @@ impl Change {
 }
 
 impl Correction {
+    /// Whether it puts other steps in the place of some.
+    pub fn is_of_steps(&self) -> bool {
+        matches!(self.change, Change::Step(_))
+    }
+
+    /// Whether it is about a clause.
+    pub fn is_about(&self, clause: &str) -> bool {
+        self.clause == clause
+    }
+
+    /// Whether it changes steps of this algorithm.
+    pub fn is_of_the_steps_of(&self, algorithm: &str) -> bool {
+        matches!(&self.change, Change::Step(step) if step.item == algorithm)
+    }
+
     /// A correction asks for itself only: a wrong name would switch it off without a word.
     fn asks_for_itself(self) -> Result<Correction> {
         let own = Term::List(vec![Term::node("enum", vec![Term::word(&self.name)])]);
@@ -551,8 +575,17 @@ mod tests {
         let Item::Algorithm(_, steps) = &parts[0].clauses[0].items[0] else { panic!("an algorithm") };
         let alternatives = Alternatives::new(&[]).expect("there are none");
         let (shorthands, errors) = Default::default();
-        let code = Writer { shorthands, alternatives, errors, types: &[], on_symbols: BTreeSet::new() }
-            .lines(steps, &[]);
+        let code = Writer {
+            shorthands,
+            alternatives,
+            errors,
+            types: &[],
+            on_symbols: BTreeSet::new(),
+            web: false,
+            within: Default::default(),
+            scopes: Default::default(),
+        }
+        .lines(steps, &[]);
         let Code::List(code) = code.expect("they are steps") else { panic!("steps are a list") };
         let numbers: Vec<_> = code
             .iter()

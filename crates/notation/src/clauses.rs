@@ -13,6 +13,7 @@ use notation::library::in_parallel;
 use notation::marks::{Mark, Readings, marks};
 use versions::Versions;
 
+use crate::calls::{self, Defined, Families, Name, Sort, named, of_algorithm};
 use crate::coverage::{PROSE, SECOND, SENTENCE, Unit, asks};
 use crate::edition::{Edition, Transcribed};
 use crate::file::{Clause, Item, Kind};
@@ -24,28 +25,9 @@ use crate::term::Term;
 use crate::terms::{Terms, without_tags};
 use crate::texts::Read;
 
-/// What a unit can define and another one call.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Sort {
-    Operation,
-    /// A syntax-directed operation, which is what all its rules say.
-    Directed,
-    /// A method of Records, by whatever schema.
-    Method,
-    /// An internal method, of whatever kind of object.
-    Internal,
-    Table,
-    Constant,
-    /// `%Array.prototype%`, `%Array.prototype.values%`, `%Symbol.iterator%`
-    Intrinsic,
-    Production,
-}
-
-type Name = (Sort, String);
-
 /// Why a part of the text is not to be done.
 const INFORMATIVE: &str = "the text says that the section is not normative";
-const READER: &str = "it only tells the reader something";
+const READER: &str = "it explains, and asks for nothing";
 const HEAD: &str = "it only introduces what stands under it";
 
 /// The lines of a clause that are in no clause inside it, each with its place in the file.
@@ -414,18 +396,6 @@ impl Units {
     }
 }
 
-/// What the units of a text define, for the steps and the words of one that adds to it.
-struct Defined {
-    /// Its name among the inputs.
-    text: String,
-    names: BTreeMap<Name, BTreeSet<String>>,
-    terms: Terms,
-    families: Families,
-}
-
-/// What a text describes once for several of a kind: the word that it has for them, and their names.
-type Families = Vec<(&'static str, BTreeSet<String>)>;
-
 /// What somebody said of a sentence.
 struct Marked<'a> {
     marks: Vec<Mark>,
@@ -532,9 +502,14 @@ fn cells_of<'a>(text: &'a Part, data: Option<&'a Part>, holes: &[&Held]) -> Vec<
     own.map(|(cell, of)| (cell, of.mark.as_deref())).collect()
 }
 
+/// Which units define what the texts of the web call of an edition.
+pub fn defined(versions: &Versions, edition: &Edition) -> Result<Defined> {
+    Ok(Units::new(&project(versions)?, edition)?.with_what_they_define()?.1)
+}
+
 /// The units of a text, and what they define. `of` is what the edition defines that the text adds to.
 fn units(read: &Read, library: &Library, of: Option<&Defined>) -> Result<(Vec<Unit>, Defined)> {
-    let Read { edition, book, transcribed } = read;
+    let Read { edition, book, transcribed, .. } = read;
     let one = |unit: String, kind, waits| Unit {
         text: edition.input.clone(),
         page: edition.file.clone().into(),
@@ -600,7 +575,7 @@ fn units(read: &Read, library: &Library, of: Option<&Defined>) -> Result<(Vec<Un
                 _ => Some(SENTENCE),
             };
             // A block of grammar has a unit for each of its productions.
-            let grammar: Vec<&crate::grammar::Production> = holes
+            let grammar: Vec<&notation::grammar::Production> = holes
                 .iter()
                 .filter(|hole| hole.defines)
                 .filter_map(|hole| match &clauses.get(clause.id.as_str())?.items[hole.item] {
@@ -736,9 +711,11 @@ fn units(read: &Read, library: &Library, of: Option<&Defined>) -> Result<(Vec<Un
             unit.uses.extend(of.terms.used(text).into_iter().map(|used| format!("{}:{used}", of.text)));
         }
     }
-    let defined =
-        Defined { text: edition.input.clone(), names: defined, terms, families: families(transcribed) };
-    uses(book, &defined, of, &calls, &mut out)?;
+    let defined = Defined {
+        ids: links(&spec, &all, &terms, &out),
+        ..with_ours(edition, book, transcribed, defined, terms)?
+    };
+    uses(&defined, of, &calls, &mut out)?;
     // What `gen --check` says is missing (`missing.txt`) has a unit here that waits.
     let waiting: BTreeSet<&str> = out
         .iter()
@@ -888,15 +865,58 @@ fn names_of(clause: &str, text: &[Part], data: &[Part]) -> Result<Vec<(String, &
     Ok(out)
 }
 
-/// Say of each unit which others it calls. A name that no unit defines is an error, but for the operations that the text asks of the
-/// host in passing (`[host]` of the phrasebook). What our own operations call (`[operations]`), their callers call.
-fn uses(
+/// The units that a link from another text leads to, by its id: the unit that has it, or all that the clause says and that is to be done, and
+/// where that is nothing, what the clauses in it say. An id that the text had before is that of what has it now.
+fn links(
+    spec: &Spec,
+    all: &[&spec::Clause],
+    terms: &Terms,
+    units: &[Unit],
+) -> BTreeMap<String, BTreeSet<String>> {
+    let is_to_do: BTreeMap<&str, bool> =
+        units.iter().map(|unit| (unit.unit.as_str(), unit.excluded.is_none())).collect();
+    let mut of_clause: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    for unit in units.iter().filter(|unit| unit.excluded.is_none()) {
+        let clause = unit.unit.split('/').next().unwrap_or_default();
+        of_clause.entry(clause).or_default().insert(unit.unit.clone());
+    }
+    let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for clause in all {
+        let within = |other: &&&spec::Clause| other.start > clause.start && other.end < clause.end;
+        let own = of_clause.get(clause.id.as_str()).cloned();
+        let units = own.unwrap_or_else(|| {
+            let inner = all.iter().filter(within).filter_map(|inner| of_clause.get(inner.id.as_str()));
+            inner.flatten().cloned().collect()
+        });
+        out.insert(clause.id.clone(), units);
+    }
+    for (id, unit) in terms.ids() {
+        let unit = is_to_do.get(unit.as_str()).is_some_and(|is| *is).then(|| unit.clone());
+        out.insert(id.clone(), unit.into_iter().collect());
+    }
+    for line in &spec.lines {
+        for (at, _) in line.match_indices(" oldids=\"") {
+            let tag = &line[line[..at].rfind('<').unwrap_or(0)..];
+            let now = spec::attribute(tag, "id").and_then(|id| out.get(id).cloned());
+            let before = spec::attribute(tag, "oldids").unwrap_or_default().split(',');
+            for (id, units) in before.zip(std::iter::repeat(now)).filter_map(|(id, units)| Some((id, units?)))
+            {
+                out.entry(id.trim().to_string()).or_insert(units);
+            }
+        }
+    }
+    out
+}
+
+/// What the units define, with the operations that the text asks of the host in passing (`[host]` of the phrasebook) and what our own
+/// operations call (`[operations]`).
+fn with_ours(
+    edition: &Edition,
     book: &Phrasebook,
-    own: &Defined,
-    of: Option<&Defined>,
-    calls: &[BTreeSet<Name>],
-    out: &mut [Unit],
-) -> Result<()> {
+    transcribed: &[Transcribed],
+    units: BTreeMap<Name, BTreeSet<String>>,
+    terms: Terms,
+) -> Result<Defined> {
     let mut ours: BTreeMap<Name, BTreeSet<Name>> = BTreeMap::new();
     for item in book.operations.iter().flat_map(|clause| &clause.items) {
         if let Item::Algorithm(header, steps) = item {
@@ -911,31 +931,19 @@ fn uses(
         let header = crate::file::header(line)?;
         ours.insert(named(header.kind, &header.name), BTreeSet::new());
     }
-    // What a text defines itself is what its steps mean, and else what the edition defines.
+    let (text, families) = (edition.input.clone(), families(transcribed));
+    Ok(Defined { text, units, ours, families, ids: BTreeMap::new(), terms })
+}
+
+/// Say of each unit which others it calls. A name that nothing defines is an error. `of` is what the edition defines that the text adds to.
+fn uses(own: &Defined, of: Option<&Defined>, calls: &[BTreeSet<Name>], out: &mut [Unit]) -> Result<()> {
     let all: Vec<&Defined> = [own].into_iter().chain(of).collect();
     let mut unknown = BTreeSet::new();
     for (unit, called) in out.iter_mut().zip(calls) {
-        let mut open: Vec<Name> = called.iter().cloned().collect();
-        let mut seen: BTreeSet<Name> = called.clone();
-        while let Some(name) = open.pop() {
-            if let Some((text, units)) =
-                all.iter().find_map(|defined| Some((&defined.text, defined.names.get(&name)?)))
-            {
-                let used = units.iter().filter(|used| **used != unit.unit || *text != unit.text);
-                unit.uses.extend(used.map(|used| format!("{text}:{used}")));
-            } else if let Some(more) = ours.get(&name) {
-                open.extend(more.iter().filter(|name| seen.insert((*name).clone())).cloned());
-            } else if let Some(general) = all
-                .iter()
-                .flat_map(|defined| &defined.families)
-                .find_map(|(one, all)| general(&name, one, all))
-                && seen.insert(general.clone())
-            {
-                open.push(general);
-            } else {
-                unknown.insert(format!("{} calls {name:?}", unit.unit));
-            }
-        }
+        let (units, more) = calls::units_of(&all, called);
+        let itself = format!("{}:{}", unit.text, unit.unit);
+        unit.uses.extend(units.into_iter().filter(|used| *used != itself));
+        unknown.extend(more.iter().map(|name| format!("{} calls {name:?}", unit.unit)));
     }
     let unknown: Vec<String> = unknown.into_iter().collect();
     ensure!(unknown.is_empty(), "what no unit defines:\n{}", unknown.join("\n"));
@@ -958,24 +966,6 @@ fn families(transcribed: &[Transcribed]) -> Families {
         }
     }
     vec![("_NativeError_", errors), ("_TypedArray_", arrays)]
-}
-
-/// `%_NativeError_.prototype%` for `%TypeError.prototype%`.
-fn general(name: &Name, one: &str, all: &BTreeSet<String>) -> Option<Name> {
-    let (first, rest) = name.1.split_once('.').map_or((name.1.as_str(), ""), |(first, rest)| (first, rest));
-    (name.0 == Sort::Intrinsic && all.contains(first))
-        .then(|| (Sort::Intrinsic, if rest.is_empty() { one.to_string() } else { format!("{one}.{rest}") }))
-}
-
-/// What an algorithm is called by.
-fn named(kind: Kind, name: &str) -> Name {
-    match kind {
-        Kind::Sdo => (Sort::Directed, name.to_string()),
-        Kind::Method => (Sort::Method, name.to_string()),
-        Kind::Internal => (Sort::Internal, name.trim_matches(['[', ']']).to_string()),
-        Kind::Function => (Sort::Intrinsic, name.replace('%', "")),
-        _ => (Sort::Operation, name.to_string()),
-    }
 }
 
 /// What a hole that defines something defines.
@@ -1013,8 +1003,8 @@ fn names(clause: &Clause, hole: &Held) -> Result<Vec<Name>> {
 }
 
 /// The nonterminals that a production has in its alternatives.
-fn symbols(production: &crate::grammar::Production, out: &mut BTreeSet<Name>) {
-    use crate::grammar::{Lookahead, Symbol};
+fn symbols(production: &notation::grammar::Production, out: &mut BTreeSet<Name>) {
+    use notation::grammar::{Lookahead, Symbol};
     fn one(symbol: &Symbol, out: &mut BTreeSet<Name>) {
         match symbol {
             Symbol::Nonterminal(name, _) | Symbol::Lookahead(_, Lookahead::Nonterminal(name)) => {
@@ -1049,11 +1039,10 @@ fn names_in(term: &Term, out: &mut BTreeSet<Name>) {
     if let Term::Node(head, _) = term {
         match *head {
             "call" | "expand" => add(Sort::Operation, text(0)),
-            // `arguments exotic object.[[Get]]`
-            "algorithm" => match text(0).split_once(".[[") {
-                Some((_, method)) => add(Sort::Internal, method.trim_matches(']').to_string()),
-                None => add(Sort::Operation, text(0)),
-            },
+            "algorithm" => {
+                let (sort, name) = of_algorithm(&text(0));
+                add(sort, name);
+            }
             "sdo" => add(Sort::Directed, text(0)),
             "method" => add(Sort::Method, text(1)),
             "internal" | "hasmethod" => add(Sort::Internal, text(1)),
@@ -1373,7 +1362,7 @@ mod tests {
     #[test]
     fn coverage_says_what_productions_use() {
         let lines = ["A[Yield] :", "  `a` B[?Yield]? [lookahead != C]", "  D but not one of E or F"];
-        let [production] = &crate::grammar::productions(&lines).expect("a grammar")[..] else {
+        let [production] = &notation::grammar::productions(&lines).expect("a grammar")[..] else {
             panic!("one production")
         };
         let mut found = BTreeSet::new();

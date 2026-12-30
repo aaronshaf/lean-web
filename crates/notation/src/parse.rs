@@ -7,7 +7,8 @@
 use anyhow::{Context, Result, bail, ensure};
 
 use crate::lex::{Tok, tokens};
-use crate::term::{Term, UNTRANSCRIBED};
+use crate::phrase::signature;
+use crate::term::{SEVERAL, Term, UNTRANSCRIBED};
 
 /// Words that can not be an alias: a condition can start with them, or they are values.
 const RESERVED: &[&str] = &["not", "if", "is", "this", "NewTarget", "undefined", "null", "true", "false"];
@@ -157,6 +158,18 @@ impl Parser {
         Ok(Term::List(items))
     }
 
+    /// A field with its value, or a place for both: `[[Key]]: k`, `$a`.
+    fn init(&mut self) -> Result<Term> {
+        if let (Some(Tok::Meta(name)), Some(Tok::Sym("," | "}"))) = (self.peek(), self.peek_at(1)) {
+            let name = name.clone();
+            self.at += 1;
+            return Ok(Term::Meta(name));
+        }
+        let field = self.field()?;
+        self.symbol(":")?;
+        Ok(Term::node("init", vec![field, self.expr()?]))
+    }
+
     /// A row of a table: `key => value`.
     fn entry(&mut self) -> Result<Term> {
         let key = self.expr()?;
@@ -251,6 +264,7 @@ impl Parser {
             Tok::BigInt(text) => one("bigint", &text),
             Tok::Str(text) => one("string", &text),
             Tok::Enum(text) => one("enum", &text),
+            Tok::Constant(name) if self.peek() == Some(&Tok::Sym("(")) => self.constructor(&name),
             Tok::Constant(text) => one("constant", &text),
             Tok::Intrinsic(text) => one("intrinsic", &text),
             Tok::Text(text) => one("text", &text),
@@ -292,12 +306,45 @@ impl Parser {
                 self.symbol(")")?;
                 Ok(inner)
             }
-            Tok::Sym("«") => Ok(Term::node("list", vec![self.items("»", Parser::expr)?])),
+            Tok::Sym("«") => {
+                let items = self.items("»", Parser::expr)?;
+                // `« » of "promises"`: what the standard says that the items of a new list are.
+                if items.parts().is_empty()
+                    && self.is_word("of")
+                    && matches!(self.peek_at(1), Some(Tok::Str(_) | Tok::Meta(_)))
+                {
+                    self.at += 1;
+                    let kind = match self.next()? {
+                        Tok::Str(text) => word(&text),
+                        Tok::Meta(name) => Term::Meta(name),
+                        tok => bail!("expected words, found {tok:?} in `{}`", self.line),
+                    };
+                    return Ok(Term::node("listof", vec![kind]));
+                }
+                Ok(Term::node("list", vec![items]))
+            }
             Tok::Name(name) => self.named(name),
             // In a fact about rules: the alternative that they are for.
             Tok::Alternative(text) => Ok(Term::node("alternative", vec![word(&text)])),
             tok => bail!("expected an expression, found {tok:?} in `{}`", self.line),
         }
+    }
+
+    /// A constructor inside a pattern, with a place for what the notation has no place for: `@var($i)` is an alias, where `$i`
+    /// is any expression.
+    fn constructor(&mut self, name: &str) -> Result<Term> {
+        let sorts = signature(name).with_context(|| format!("no constructor `{name}`"))?;
+        self.symbol("(")?;
+        let mut args = Vec::new();
+        for i in 0..sorts.len() {
+            ensure!(i == 0 || self.take_symbol(","), "`{name}` has {} arguments", sorts.len());
+            args.push(match self.next()? {
+                Tok::Meta(place) => Term::Meta(place),
+                tok => bail!("expected a place, found {tok:?} in `{}`", self.line),
+            });
+        }
+        self.symbol(")")?;
+        Ok(Term::node(name, args))
     }
 
     /// An expression that starts with a word.
@@ -348,6 +395,35 @@ impl Parser {
                 return Ok(Term::node(kind, vec![alias, list, condition]));
             }
             "closure" if self.is_symbol("(") => return self.closure(false),
+            // `rest()`: a closure with the steps after this one.
+            "rest" if self.is_symbol("(") => {
+                self.symbol("(")?;
+                return Ok(Term::node("rest", vec![self.items(")", Parser::closure_param)?]));
+            }
+            "steps" if self.is_symbol("(") => {
+                self.symbol("(")?;
+                // `steps(given x, y: s; t)`
+                let params = match self.take_word("given") {
+                    true => self.items(":", Parser::closure_param)?,
+                    false => Term::List(vec![]),
+                };
+                let steps = match self.steps()? {
+                    Term::Node("steps", mut parts) => parts.remove(0),
+                    one => Term::List(vec![one]),
+                };
+                self.symbol(")")?;
+                return Ok(inline(steps, params));
+            }
+            "new" if matches!(self.peek(), Some(Tok::Name(_))) => {
+                let mut words = Vec::new();
+                while let Some(Tok::Name(word)) = self.peek() {
+                    words.push(word.clone());
+                    self.at += 1;
+                }
+                self.symbol("{")?;
+                let fields = self.items("}", Parser::init)?;
+                return Ok(Term::node("new", vec![Term::word(words.join(" ")), fields]));
+            }
             "job" if self.is_word("closure") => return self.closure(true),
             // `table (k => v, …)[x]`: what stands beside `x`.
             "table" if self.is_symbol("(") => {
@@ -387,11 +463,7 @@ impl Parser {
                 }
             }
             self.symbol("{")?;
-            let fields = self.items("}", |p| {
-                let field = p.field()?;
-                p.symbol(":")?;
-                Ok(Term::node("init", vec![field, p.expr()?]))
-            })?;
+            let fields = self.items("}", Parser::init)?;
             return Ok(Term::node("record", vec![Term::word(schema), fields]));
         }
         if RESERVED.contains(&name.as_str()) {
@@ -464,6 +536,14 @@ impl Parser {
         if self.take_word("not") {
             return Ok(not(self.single_cond()?));
         }
+        // `@or($cs)` inside a pattern: conditions as many as the words have.
+        if let (Some(Tok::Constant(name)), Some(Tok::Sym("("))) = (self.peek(), self.peek_at(1))
+            && matches!(name.as_str(), "or" | "and")
+        {
+            let name = name.clone();
+            self.at += 1;
+            return self.constructor(&name);
+        }
         if self.take_word("if") {
             let premise = self.cond()?;
             self.keyword("then")?;
@@ -515,7 +595,7 @@ impl Parser {
     fn ends_condition(&self) -> bool {
         match self.peek() {
             None => true,
-            Some(Tok::Name(n)) => matches!(n.as_str(), "and" | "or" | "then"),
+            Some(Tok::Name(n)) => matches!(n.as_str(), "and" | "or" | "then" | "do"),
             Some(Tok::Sym(s)) => matches!(*s, ")" | ":"),
             Some(_) => false,
         }
@@ -712,13 +792,22 @@ impl Parser {
         Ok(Term::node("tvalue", vec![self.prefix()?]))
     }
 
-    /// A parameter of a header: `_x_: T`, `optional _x_: T`, `rest _x_: T`; the type can be left out.
+    /// A parameter of a header: `_x_: T`, `optional _x_: T`, `rest _x_: T`; the type can be left out. What an optional one is
+    /// when nothing is given can come after it: `optional _x_ = false`, “an optional boolean _x_ (default false)”.
     pub fn param(&mut self) -> Result<Term> {
         let Term::Node(_, mut parts) = self.closure_param()? else { unreachable!("a parameter is a node") };
         parts.push(match self.take_symbol(":") {
             true => self.ty()?,
             false => Term::node("tany", vec![]),
         });
+        if self.take_symbol("=") {
+            ensure!(
+                parts[0].text() == "optional",
+                "only an optional parameter has a default, in `{}`",
+                self.line
+            );
+            parts.push(self.expr()?);
+        }
         Ok(Term::node("param", parts))
     }
 
@@ -761,21 +850,49 @@ impl Parser {
             if self.at_end() {
                 return Ok((Term::node(block, vec![condition]), true));
             }
+            // “If _c_, for each _x_ of _xs_:” has the steps of the loop under it.
+            if self.is_word("for") {
+                let (step, opens) = self.line_start()?;
+                return Ok((Term::node(inline, vec![condition, step]), opens));
+            }
             let step = self.steps()?;
+            if self.take_word("and") {
+                // `if c then s and then`: a step on the line, and more steps under it.
+                self.keyword("then")?;
+                let goes_on = if first == "if" { "ifgoeson" } else { "elseifgoeson" };
+                return Ok((Term::node(goes_on, vec![condition, step]), true));
+            }
             if second.is_none() && self.take_word("else") {
                 return Ok((Term::node("ifthenelse", vec![condition, step, self.steps()?]), false));
             }
-            return Ok((Term::node(inline, vec![condition, step]), false));
+            // “If _c_, then queue a task to run the following steps:” has the steps of the closure under it.
+            let opens = closure_of(&step).is_some();
+            return Ok((Term::node(inline, vec![condition, step]), opens));
         }
         if self.take_word("else") {
-            return match self.at_end() {
-                true => Ok((Term::node("else", vec![]), true)),
-                false => Ok((Term::node("elsedo", vec![self.steps()?]), false)),
-            };
+            if self.at_end() {
+                return Ok((Term::node("else", vec![]), true));
+            }
+            if self.is_word("for") {
+                let (step, opens) = self.line_start()?;
+                return Ok((Term::node("elsedo", vec![step]), opens));
+            }
+            let step = self.steps()?;
+            let opens = closure_of(&step).is_some();
+            return Ok((Term::node("elsedo", vec![step]), opens));
+        }
+        if self.is_word("abort") && matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "when") {
+            // `abort when c`: the steps under it, with a test in front of each that ends them (Infra §3.7).
+            self.at += 2;
+            return Ok((Term::node("abortwhen", vec![self.cond()?]), true));
         }
         for (word, name) in [("while", "while"), ("until", "until")] {
             if self.take_word(word) {
-                return Ok((Term::node(name, vec![self.cond()?]), true));
+                let condition = self.cond()?;
+                if name == "while" && self.take_word("do") {
+                    return Ok((Term::node("whiledo", vec![condition, self.steps()?]), false));
+                }
+                return Ok((Term::node(name, vec![condition]), true));
             }
         }
         // `by type of x in ~table-…~`, with a `case Boolean` under it for each row of the table.
@@ -793,10 +910,33 @@ impl Parser {
             self.at += 2;
             return Ok((case, true));
         }
+        if self.is_word("landing") && self.peek_at(1).is_none() {
+            // “Return: at this point _completion_ will be set …:” (Web IDL §3.11), with the steps from there on.
+            self.at += 1;
+            return Ok((Term::node("landing", vec![]), true));
+        }
+        if self.is_word("in") && matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "one") {
+            self.at += 2;
+            self.keyword("step")?;
+            return Ok((Term::node(SEVERAL, vec![]), true));
+        }
+        if self.is_word("in") && matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "parts") {
+            // A step that says nothing itself: “Switch on _x_:”, with the cases under it.
+            self.at += 2;
+            return Ok((Term::node("parts", vec![]), true));
+        }
         if self.is_word("in") && matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "any") {
             self.at += 2;
             self.keyword("order")?;
             return Ok((Term::node("anyorder", vec![]), true));
+        }
+        if self.is_word("repeat") && matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "followed") {
+            // `repeat followed by if c then break else s`: what is on the line happens after each round. A `continue` goes past it.
+            self.at += 2;
+            self.keyword("by")?;
+            let (after, opens) = self.line_start()?;
+            ensure!(!opens, "steps under what follows each round");
+            return Ok((Term::node("repeatwith", vec![after]), true));
         }
         if self.is_word("repeat") && self.peek_at(1).is_none() {
             self.at += 1;
@@ -816,6 +956,13 @@ impl Parser {
             let alias = self.alias()?;
             self.keyword("in")?;
             let list = self.expr()?;
+            if self.take_word("with") {
+                // `for each x in xs with the next at i`: the place of the item after this one, which a step can move.
+                for word in ["the", "next", "at"] {
+                    self.keyword(word)?;
+                }
+                return Ok((Term::node("foreachat", vec![alias, list, self.alias()?]), true));
+            }
             if self.take_word("satisfying") {
                 self.symbol("(")?;
                 let condition = self.cond()?;
@@ -823,15 +970,37 @@ impl Parser {
                 return Ok((Term::node("foreachif", vec![alias, list, condition]), true));
             }
             if self.take_word("do") {
-                return Ok((Term::node("foreachdo", vec![alias, list, self.step()?]), false));
+                // “For each _x_ of _xs_, if …, then …”
+                let step = match self.is_word("if") {
+                    true => self.line_start()?.0,
+                    false => self.steps()?,
+                };
+                // “perform the start an idle period algorithm for _win_ with the following step:” (HTML §8.1.7.3)
+                let opens = closure_of(&step).is_some();
+                return Ok((Term::node("foreachdo", vec![alias, list, step]), opens));
             }
             return Ok((Term::node("foreach", vec![alias, list]), true));
+        }
+        if self.is_word("catch") && matches!(self.peek_at(2), Some(Tok::Name(n)) if n == "of") {
+            // `catch E of result`: what the steps above returned is the result, unless it is an exception.
+            self.at += 1;
+            let alias = self.alias()?;
+            self.keyword("of")?;
+            return Ok((Term::node("catch", vec![alias, self.alias()?]), true));
         }
         if self.is_word(UNTRANSCRIBED) && self.peek_at(1).is_none() {
             self.at += 1;
             return Ok((Term::node(UNTRANSCRIBED, vec![]), false));
         }
         let step = self.steps()?;
+        if self.is_word("and")
+            && matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "then")
+            && self.peek_at(2).is_none()
+        {
+            // `s and then`: what the line says comes first, and then the steps under it.
+            self.at += 2;
+            return Ok((Term::node("goeson", vec![step]), true));
+        }
         let opens = closure_of(&step).is_some();
         Ok((step, opens))
     }
@@ -881,6 +1050,12 @@ impl Parser {
 
     /// One simple step, or several separated by `;`.
     fn steps(&mut self) -> Result<Term> {
+        // “If _a_ is _b_, then return equal if …, before if …”: an “if” in another one, whose “else” is its own.
+        if self.is_word("if") {
+            let (step, opens) = self.line_start()?;
+            ensure!(!opens, "an “if” with steps under it on the line of another one");
+            return Ok(step);
+        }
         let first = self.step()?;
         if !self.is_symbol(";") {
             return Ok(first);
@@ -910,7 +1085,19 @@ impl Parser {
                     }
                     let name = self.alias()?;
                     self.symbol("=")?;
-                    Ok(Term::node("let", vec![name, self.expr()?]))
+                    let value = self.expr()?;
+                    if self.take_word("or") {
+                        // `let x = Op(y) or jump to "return" with completion`
+                        self.keyword("jump")?;
+                        self.keyword("to")?;
+                        let label = match self.next()? {
+                            Tok::Str(label) => Term::word(label),
+                            tok => bail!("expected the label of a step, found {tok:?} in `{}`", self.line),
+                        };
+                        self.keyword("with")?;
+                        return Ok(Term::node("letorjump", vec![name, value, self.alias()?, label]));
+                    }
+                    Ok(Term::node("let", vec![name, value]))
                 }
                 "set" => {
                     let target = self.postfix()?;
@@ -928,6 +1115,13 @@ impl Parser {
                     _ => Ok(Term::node("assert", vec![self.cond()?])),
                 },
                 "throw" => Ok(Term::node("throw", vec![self.alias()?])),
+                "jump" => {
+                    self.keyword("to")?;
+                    match self.next()? {
+                        Tok::Str(label) => Ok(Term::node("jumpto", vec![Term::word(label)])),
+                        tok => bail!("expected the label of a step, found {tok:?} in `{}`", self.line),
+                    }
+                }
                 "break" | "continue" => Ok(Term::node(&word, vec![])),
                 "note" => match self.next()? {
                     Tok::Str(text) => Ok(Term::node("note", vec![word_of_note(&text)])),
@@ -974,6 +1168,11 @@ pub fn closure_of(term: &Term) -> Option<&Term> {
         Term::Node(_, parts) | Term::List(parts) => parts.iter().rev().find_map(closure_of),
         Term::Word(_) | Term::Meta(_) => None,
     }
+}
+
+/// A closure whose steps are on the line.
+pub fn inline(steps: Term, params: Term) -> Term {
+    Term::node("inline", vec![steps, Term::List(vec![]), params])
 }
 
 /// An expression, from text.
@@ -1264,18 +1463,32 @@ mod tests {
             ("let then = Completion(Get(resolution, \"then\"))", false),
             ("if has is true then return then", false),
             ("while i < n", true),
+            ("while i < n do set i = i + 1", false),
             ("until i = n", true),
             ("repeat", true),
             ("in any order", true),
             ("if x is absent then continue", false),
             ("let y = Get(x, \"y\"); if y is undefined then return x", false),
             ("break", false),
+            ("abort when x is null", true),
             ("untranscribed", false),
             ("for each x in xs", true),
             ("for each x in xs satisfying (x.[[removed]] is false)", true),
             ("for each k in #integersFromTo(1, n) do set xs[k] = undefined", false),
             ("for each (key, value) in map", true),
             ("if Call(f, x) throws e then", true),
+            ("catch e of result", true),
+            ("let x = Op(y) or jump to \"return\" with completion", false),
+            ("set completion = x; jump to \"return\"", false),
+            ("landing", true),
+            ("if x is null then jump to \"row loop\"", false),
+            ("if x is null then perform Later(closure())", true),
+            ("else perform Later(closure())", true),
+            ("else for each x in xs", true),
+            ("else for each x in xs do perform Now(x)", false),
+            ("if x is null then for each (k, v) in xs", true),
+            ("perform InParallel(rest()); return x", false),
+            ("if #threw(e) then set x = #exception()", false),
             ("let steps = closure(x) captures (y)", true),
         ] {
             let (term, block) = line(text).unwrap();

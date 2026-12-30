@@ -26,8 +26,12 @@
 //!
 //! Exit status: 0 all is well, 1 something was found, 2 could not run.
 
+mod aliases;
 mod alternatives;
 mod annex;
+mod before;
+mod bulk;
+mod calls;
 mod check;
 mod clauses;
 mod closures;
@@ -35,6 +39,7 @@ mod code;
 mod constants;
 mod corrections;
 mod coverage;
+mod dictionary;
 mod draft;
 mod edition;
 mod file;
@@ -45,6 +50,7 @@ mod later;
 mod layout;
 mod lean;
 mod lex;
+mod loops;
 mod marking;
 mod members;
 mod names;
@@ -55,16 +61,22 @@ mod print;
 mod program;
 mod read;
 mod realm;
+mod said;
 mod spec;
 mod term;
 mod terms;
 mod texts;
+mod todo;
+mod trace;
+mod vocabulary;
+mod web;
+mod wording;
 
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail, ensure};
-use notation::{grammar, prose};
 use versions::Versions;
 
 use check::Status;
@@ -114,6 +126,8 @@ fn run(args: &[String]) -> Result<bool> {
             known(&["--check", "--coverage"])?;
             ensure!(chosen.is_none(), "`gen` takes the names of texts, and none for all");
             let mut ok = true;
+            // Every text that is transcribed says which intrinsic objects ECMA-262's program has to have.
+            let named = web::named_intrinsics(&versions)?;
             let mut known = Vec::new();
             for (name, source) in versions.every("ecma262")? {
                 let edition = Edition::new(name, &source);
@@ -127,7 +141,7 @@ fn run(args: &[String]) -> Result<bool> {
                 match edition.data.is_dir() {
                     true => {
                         let check = flags.contains(&"--check");
-                        ok &= generate(&edition, &later, check, flags.contains(&"--coverage"))?;
+                        ok &= generate(&edition, &later, &named, check, flags.contains(&"--coverage"))?;
                         if check {
                             let project = clauses::project(&versions)?;
                             for text in [&edition].into_iter().chain(&later) {
@@ -143,6 +157,7 @@ fn run(args: &[String]) -> Result<bool> {
             }
             if names.is_empty() {
                 ok &= json::generate(&versions, flags.contains(&"--check"))?;
+                ok &= web::generate(&versions, flags.contains(&"--check"))?;
             }
             Ok(ok)
         }
@@ -165,10 +180,10 @@ fn run(args: &[String]) -> Result<bool> {
             }
             Ok(true)
         }
+        "web" => web::run(&versions, &names),
         "coverage" => {
             known(&["--input"])?;
-            coverage::print(&versions, &names)?;
-            Ok(true)
+            coverage::print(&versions, &names)
         }
         "units" | "mark" | "read" => {
             known(&["--lean"])?;
@@ -190,14 +205,21 @@ fn run(args: &[String]) -> Result<bool> {
     }
 }
 
-fn generate(edition: &Edition, later: &[Edition], check: bool, coverage: bool) -> Result<bool> {
-    let own = Read::new(edition)?;
+fn generate(
+    edition: &Edition,
+    later: &[Edition],
+    named: &BTreeSet<String>,
+    check: bool,
+    coverage: bool,
+) -> Result<bool> {
+    let read = || Ok::<_, anyhow::Error>(Read { named: named.clone(), ..Read::new(edition)? });
+    let own = read()?;
     let later: Vec<Read> = later.iter().map(Read::new).collect::<Result<_>>()?;
     [&own].into_iter().chain(&later).try_for_each(|read| read.show())?;
     let files = lean_of(&own, &later)?;
     let mut ok = true;
     if check {
-        if lean_of(&Read::new(edition)?, &later)? != files {
+        if lean_of(&read()?, &later)? != files {
             println!("generating twice gives two results");
             ok = false;
         }
@@ -231,7 +253,7 @@ fn lean_of(own: &Read, later: &[Read]) -> Result<Files> {
     let mut corrected = corrections::apply(own.transcribed.clone(), &corrections)?;
     program::implement(&mut corrected, &own.book.implementation)?;
     let (main, annex) = main_and_annex(&corrected);
-    let mut texts = LaterTexts::default();
+    let mut texts = LaterTexts { named: own.named.clone(), ..LaterTexts::default() };
     for read in later {
         let (more, instead) = (read.edition.corrections()?, read.edition.instead()?);
         later::keeps_corrections(&read.transcribed, &instead, &corrections, &more)

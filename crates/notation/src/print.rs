@@ -84,6 +84,7 @@ fn shown(term: &Term) -> (String, Level) {
             "" => format!("|{}|", name(nt)),
             n => format!("|{}|^{n}", name(nt)),
         },
+        ("listof", [kind]) => format!("« » of \"{}\"", name(kind)),
         ("list", [items]) => match items.parts() {
             [] if !matches!(items, Term::Meta(_)) => "« »".to_string(),
             _ => format!("« {} »", arguments(items)),
@@ -91,7 +92,7 @@ fn shown(term: &Term) -> (String, Level) {
         ("record", [schema, fields]) => {
             let field = |f: &Term| match f.parts() {
                 [name_, value] => format!("[[{}]]: {}", name(name_), expr(value)),
-                _ => unreachable!("a field has a name and a value"),
+                _ => name(f),
             };
             format!("{} {{ {} }}", name(schema), joined(fields, ", ", field))
         }
@@ -134,14 +135,28 @@ fn shown(term: &Term) -> (String, Level) {
             }
             format!("#{}({})", name(primitive), arguments(args))
         }
+        ("rest", [params]) => format!("rest({})", joined(params, ", ", param_of_closure)),
+        ("inline", [steps, captures, params]) => {
+            let given = match params.parts() {
+                [] => String::new(),
+                _ => format!("given {}: ", joined(params, ", ", param_of_closure)),
+            };
+            let mut text = format!("steps({given}{})", joined(steps, "; ", step));
+            if !matches!(captures, Term::List(names) if names.is_empty()) {
+                text += &format!(" captures ({})", joined(captures, ", ", name));
+            }
+            text
+        }
+        ("new", [thing, fields]) => {
+            let init = |f: &Term| format!("[[{}]]: {}", name(&f.parts()[0]), expr(&f.parts()[1]));
+            match fields.parts() {
+                [] => format!("new {} {{ }}", name(thing)),
+                _ => format!("new {} {{ {} }}", name(thing), joined(fields, ", ", init)),
+            }
+        }
         ("closure" | "jobclosure", [params, captures]) => {
             let word = if *head == "closure" { "closure" } else { "job closure" };
-            let param = |p: &Term| match p.parts() {
-                [mode, alias] if mode.text() == "required" => name(alias),
-                [mode, alias] => format!("{} {}", name(mode), name(alias)),
-                _ => unreachable!("a closure's parameter has a mode and a name"),
-            };
-            let mut text = format!("{word}({})", joined(params, ", ", param));
+            let mut text = format!("{word}({})", joined(params, ", ", param_of_closure));
             if !matches!(captures, Term::List(names) if names.is_empty()) {
                 text += &format!(" captures ({})", joined(captures, ", ", name));
             }
@@ -150,6 +165,14 @@ fn shown(term: &Term) -> (String, Level) {
         _ => unreachable!("not an expression: {term:?}"),
     };
     (text, Level::Postfix)
+}
+
+fn param_of_closure(param: &Term) -> String {
+    match param.parts() {
+        [mode, alias] if mode.text() == "required" => name(alias),
+        [mode, alias] => format!("{} {}", name(mode), name(alias)),
+        _ => unreachable!("a closure's parameter has a mode and a name"),
+    }
 }
 
 /// A condition.
@@ -287,13 +310,21 @@ fn single_type(term: &Term) -> String {
 
 /// A parameter of a header.
 pub fn param(term: &Term) -> String {
-    let [mode, alias, kind] = term.parts() else { unreachable!("a parameter has a mode, a name, a type") };
+    if let Term::Meta(_) = term {
+        return name(term);
+    }
+    let [mode, alias, kind, default @ ..] = term.parts() else {
+        unreachable!("a parameter has a mode, a name, a type")
+    };
     let mut text = match mode.text() {
         "required" => name(alias),
         mode => format!("{mode} {}", name(alias)),
     };
     if !kind.is("tany") {
         text += &format!(": {}", ty(kind));
+    }
+    if let [default] = default {
+        text += &format!(" = {}", expr(default));
     }
     text
 }
@@ -319,18 +350,48 @@ pub fn step(term: &Term) -> String {
         ("if", [condition]) => format!("if {} then", cond(condition)),
         ("ifthen", [condition, then]) => format!("if {} then {}", cond(condition), step(then)),
         ("ifthrows", [call, alias]) => format!("if {} throws {} then", expr(call), name(alias)),
+        ("catch", [alias, result]) => format!("catch {} of {}", name(alias), name(result)),
+        ("letorjump", [alias, value, result, label]) => {
+            format!(
+                "let {} = {} or jump to \"{}\" with {}",
+                name(alias),
+                expr(value),
+                label.text(),
+                name(result)
+            )
+        }
         ("ifthenelse", [condition, then, other]) => {
             format!("if {} then {} else {}", cond(condition), step(then), step(other))
         }
         ("elseif", [condition]) => format!("else if {} then", cond(condition)),
         ("elseifthen", [condition, then]) => format!("else if {} then {}", cond(condition), step(then)),
+        ("ifgoeson", [condition, then]) => format!("if {} then {} and then", cond(condition), step(then)),
+        ("elseifgoeson", [condition, then]) => {
+            format!("else if {} then {} and then", cond(condition), step(then))
+        }
+        ("repeatwith", [after]) => format!("repeat followed by {}", step(after)),
+        ("foreachat", [alias, list, place]) => {
+            format!("for each {} in {} with the next at {}", name(alias), expr(list), name(place))
+        }
         ("else", []) => "else".to_string(),
         ("elsedo", [then]) => format!("else {}", step(then)),
         ("while", [condition]) => format!("while {}", cond(condition)),
+        ("whiledo", [condition, then]) => format!("while {} do {}", cond(condition), step(then)),
         ("until", [condition]) => format!("until {}", cond(condition)),
-        ("repeat" | "break" | "continue" | UNTRANSCRIBED, []) => head.to_string(),
+        // The generator adds the alias that says whether they were aborted.
+        ("abortwhen", [condition, ..]) => format!("abort when {}", cond(condition)),
+        ("jumpto", [label]) => format!("jump to \"{}\"", label.text()),
+        ("repeat" | "break" | "continue" | "landing" | UNTRANSCRIBED, []) => head.to_string(),
+        // Only the generated Lean has it, and the tests of what it is made of.
+        (crate::term::BEFORE, []) => "before the first step".to_string(),
         ("anyorder", []) => "in any order".to_string(),
-        (SEVERAL, []) => "several steps in the place of one".to_string(),
+        (SEVERAL, []) => "in one step".to_string(),
+        ("parts", []) => "in parts".to_string(),
+        (crate::before::FOLLOWING, [place, first]) => {
+            let place = place.parts().iter().chain([first]).map(Term::text).collect::<Vec<_>>();
+            format!("from step {}", place.join("."))
+        }
+        ("goeson", [s]) => format!("{} and then", step(s)),
         ("bytype", [of, table]) => format!("by type of {} in {}", expr(of), expr(table)),
         ("case", [kind]) => format!("case {}", name(kind)),
         ("foreach", [alias, list]) => format!("for each {} in {}", name(alias), expr(list)),
@@ -465,15 +526,27 @@ const STEPS: &[&str] = &[
     "ifthen",
     "ifthenelse",
     "ifthrows",
+    "catch",
+    "letorjump",
+    "jumpto",
+    "landing",
     "elseif",
     "elseifthen",
+    "ifgoeson",
+    "elseifgoeson",
+    "repeatwith",
+    "foreachat",
     "else",
     "elsedo",
     "while",
+    "whiledo",
     "until",
+    "abortwhen",
     "repeat",
     "anyorder",
     SEVERAL,
+    "parts",
+    "goeson",
     "bytype",
     "case",
     "foreach",

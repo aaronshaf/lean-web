@@ -10,8 +10,8 @@
 //! ```
 
 use anyhow::{Context, Result, bail, ensure};
+use notation::grammar::{self, Production};
 
-use crate::grammar::{self, Production};
 use crate::parse::{self, Parser};
 use crate::print;
 use crate::term::{Line, Term};
@@ -583,7 +583,7 @@ mod tests {
     /// so reading and writing it changes nothing.
     #[test]
     fn printing_then_parsing_gives_the_same_data() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../spec-data");
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../spec-data/ecma262");
         let mut open = vec![root];
         let mut files = 0;
         while let Some(dir) = open.pop() {
