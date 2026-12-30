@@ -19,8 +19,8 @@ steps = ["ecma262", "ECMA-262: *", "Workers, storage and devices: *"]
 steps = ["Temporal: tc39-temporal", "Temporal: *", "Web platform: html"]
 
 [intl]
-# Temporal's chapter for ECMA-402 is measured with it, by the tests of test262 that need both.
-steps = [["ecma402", "Intl: tc39-temporal"], "uts10", "Intl: *", "Security policies: *"]
+# What ECMA-402 leaves to an implementation is in UTS #35 and UTS #10, so all texts of Intl are measured together, Temporal's chapter for ECMA-402 among them.
+steps = [["Intl: *", "uts10"], "Security policies: *"]
 
 [check]
 steps = [
