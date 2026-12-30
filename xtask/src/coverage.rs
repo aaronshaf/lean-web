@@ -23,7 +23,7 @@ use crate::programs::Programs;
 use crate::repo::{self, Repo};
 use crate::specs::{self, Entry, Spec};
 use crate::tree::{self, Finding, Tree};
-use crate::{commits, generate, own_suites, second_tree, suites, texts};
+use crate::{commits, fetch, generate, own_suites, second_tree, suites, texts};
 
 /// What the specs do not say.
 const WHOSE: &str = "xtask/coverage.toml";
@@ -430,8 +430,7 @@ impl Known {
         let (of_each, _) = readers(&all, std::slice::from_ref(text), files_of)?;
         let reader = of_each.iter().find(|(_, own)| !own.is_empty()).map(|(reader, _)| *reader);
         let reader = reader.with_context(|| format!("no crate reads {name}"))?;
-        let programs = Programs::build_these(repo, &BTreeSet::from([reader.package.clone()]))?;
-        let mut program = programs.command(&reader.package);
+        let mut program = Programs::build(repo)?.command(&reader.package);
         program.args([command, what]);
         ask(program, self.versions.set(DEFAULT_SET)?, reader, &[text])
     }
@@ -477,9 +476,20 @@ impl Known {
 
     /// The units of every text that is here, each by its reader, whose program `start` starts, and what the readers say is wrong.
     fn count(&self, repo: &Repo, readers: &[Reader], start: &Start<'_>) -> Result<(Counted, Vec<Finding>)> {
+        self.count_with(repo, readers, start, &mut |_, _, why| Err(why))
+    }
+
+    /// The same, with what to do when a reader cannot read its texts: when that is no error, they have no units.
+    fn count_with(
+        &self,
+        repo: &Repo,
+        readers: &[Reader],
+        start: &Start<'_>,
+        cannot: &mut Cannot<'_>,
+    ) -> Result<(Counted, Vec<Finding>)> {
         let set = self.versions.set(DEFAULT_SET)?;
         let (units, wrong) =
-            read(readers, set, &self.there, &self.whose, &files_of_rules(&self.tree), start)?;
+            read(readers, set, &self.there, &self.whose, &files_of_rules(&self.tree), start, cannot)?;
         let counted = Counted::new(self.rows.clone(), units, &self.there, &self.whose);
         Ok((counted.with_context(|| format!("counting in {}", repo.root.display()))?, wrong))
     }
@@ -487,6 +497,9 @@ impl Known {
 
 /// Starts the program of a crate, at the root of the checkout whose texts it counts.
 type Start<'a> = dyn Fn(&str) -> Command + Sync + 'a;
+
+/// What to do with a reader that cannot read its texts, and why it cannot.
+type Cannot<'a> = dyn FnMut(&Reader, &[&Text], anyhow::Error) -> Result<()> + 'a;
 
 /// The units of a text that are done.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -576,7 +589,7 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
     let is_same =
         |name: &&String| newer(name, &now.done).is_none() && said.recounted.contains_key(text_of(name));
     let again = match before.names().any(|name| is_same(&name)) {
-        true => by_ours(repo, &programs, &known, &commit)?.done,
+        true => by_ours(repo, &programs, &known, &commit, (&at_base.done, &now.done))?,
         false => AllDone::new(),
     };
     findings.extend(said.recount(&mut before, &now.done, &again));
@@ -850,18 +863,80 @@ fn by_itself(commit: &str, tree: &Repo, kept: &Path, cargo: &dyn Fn(&Path) -> Co
     read_counts(kept)
 }
 
-/// What this checkout makes of the base: this program, and its own readers, with what it says of the files that have no text in them. A reader that the base does not have reads its texts there, too.
-fn by_ours(repo: &Repo, programs: &Programs, ours: &Known, commit: &str) -> Result<Tally> {
+/// What this checkout makes of the base: this program, and its own readers, with what it says of the files that have no text in them. A reader
+/// that the base does not have reads its texts there, too. An input that the base does not pin is there for the readers as this checkout pins it.
+/// A new one that needs still more, such as data that came with it, cannot read the base, and nobody can say what it would find there. So its texts
+/// are held to what the base has by its own count, as another version of a text is: `now` is what they have here, and `before` what they had. A
+/// reader that the base has too and that cannot read it is an error: it would be wrong in every tree.
+fn by_ours(
+    repo: &Repo,
+    programs: &Programs,
+    ours: &Known,
+    commit: &str,
+    (before, now): (&AllDone, &AllDone),
+) -> Result<AllDone> {
     let tree = second_tree::open(repo, second_tree::BASE)?;
     second_tree::go_to(repo, &tree, commit)?;
     generate::write_quietly(&tree, &|| second_tree::cargo(&tree.root))?;
-    let known = Known::of(&tree)?.read_by(&tree, ours)?;
-    let (counted, _) = known.count(&tree, &readers_in(&ours.tree)?, &|package| {
+    let mut known = Known::of(&tree)?.read_by(&tree, ours)?;
+    let of_base: BTreeSet<String> = readers_in(&known.tree)?.into_iter().map(|own| own.package).collect();
+    add_pins(repo, &tree)?;
+    fetch::lend(repo, &tree)?;
+    known.versions = Versions::load(&tree.root)?;
+    let start = |package: &str| {
         let mut command = programs.command(package);
         command.current_dir(&tree.root);
         command
+    };
+    let mut again = AllDone::new();
+    let set = known.versions.set(DEFAULT_SET)?;
+    let (counted, _) = known.count_with(&tree, &readers_in(&ours.tree)?, &start, &mut |reader, texts, why| {
+        if of_base.contains(&reader.package) {
+            return Err(why);
+        }
+        println!(
+            "{} is new and cannot read the base, so its texts are held to what the base has by its own count: {why:#}",
+            reader.package
+        );
+        for text in texts {
+            let name = format!("{} {}", text.name, set.version(&text.input)?);
+            let Some(new) = now.get(&name) else { continue };
+            for unit in before.get(&name).into_iter().flat_map(|old| old.transcribed.difference(&new.transcribed)) {
+                println!("{}:{unit} was transcribed at the base, and is not here", text.name);
+            }
+            again.insert(name, new.clone());
+        }
+        Ok(())
     })?;
-    Tally::of(&known, &counted)
+    again.extend(Tally::of(&known, &counted)?.done);
+    Ok(again)
+}
+
+/// Pin in another tree what it does not pin at all, as this checkout does, in every set of versions. What it pins stays as it is.
+fn add_pins(repo: &Repo, tree: &Repo) -> Result<()> {
+    let read = |of: &Repo, file: &str| -> Result<toml::Table> {
+        let text = std::fs::read_to_string(of.path(file)).with_context(|| format!("reading {file}"))?;
+        text.parse().with_context(|| format!("reading {file}"))
+    };
+    let (mut pins, mut sets) = (read(tree, "external.toml")?, read(tree, "versions.toml")?);
+    let ours = read(repo, "versions.toml")?;
+    let picks = ours.get(DEFAULT_SET).and_then(toml::Value::as_table);
+    let picks = picks.with_context(|| format!("versions.toml has no set `{DEFAULT_SET}`"))?;
+    for (name, input) in read(repo, "external.toml")? {
+        if pins.contains_key(&name) {
+            continue;
+        }
+        let pick = picks.get(&name).with_context(|| format!("versions.toml picks no {name}"))?;
+        for set in sets.iter_mut().filter_map(|(_, set)| set.as_table_mut()) {
+            set.insert(name.clone(), pick.clone());
+        }
+        pins.insert(name, input);
+    }
+    for (file, table) in [("external.toml", pins), ("versions.toml", sets)] {
+        std::fs::write(tree.path(file), toml::to_string(&table)?)
+            .with_context(|| format!("writing {file}"))?;
+    }
+    Ok(())
 }
 
 /// Where the counts of a tree of git are kept, which its own program has made: whatever decides them is in the tree.
@@ -1237,6 +1312,7 @@ fn read(
     whose: &Whose,
     with_rules: &BTreeMap<String, String>,
     start: &Start<'_>,
+    cannot: &mut Cannot<'_>,
 ) -> Result<(Vec<Unit>, Vec<Finding>)> {
     let (of_each, unread) = readers(all, texts, files_of)?;
     let of_each: Vec<_> = of_each.into_iter().filter(|(_, own)| !own.is_empty()).collect();
@@ -1261,8 +1337,15 @@ fn read(
             of_rules.map(|path| Finding::new(path, 0, "no crate reads its text and holds it to that")),
         );
     }
-    for ((Reader { package, .. }, own), lines) in of_each.into_iter().zip(all_lines) {
-        let lines = lines.with_context(|| format!("{package} counts its texts"))?;
+    for ((reader, own), lines) in of_each.into_iter().zip(all_lines) {
+        let package = &reader.package;
+        let lines = match lines.with_context(|| format!("{package} counts its texts")) {
+            Ok(lines) => lines,
+            Err(why) => {
+                cannot(reader, &own, why)?;
+                continue;
+            }
+        };
         let (mut of_reader, read, wrong) = said(package, &own, with_rules, &lines)?;
         findings.extend(wrong);
         for text in own {
@@ -2736,6 +2819,79 @@ mod tests {
             ["old/index.html", "one/cover.html", "suite"]
         );
         assert_eq!(read.texts, base.texts);
+    }
+
+    /// spec 004 FR25: when this checkout counts the base, an input that the base does not pin is there as this checkout pins it, in every set of
+    /// versions; and what the base pins stays as it is, also where this checkout has another version.
+    #[test]
+    fn what_the_base_does_not_pin_is_as_we_pin_it() {
+        let (base, ours) = (Scratch::new("coverage-pins-base"), Scratch::new("coverage-pins-ours"));
+        let pin = |name: &str, version: &str| {
+            format!(
+                "[{name}]\ntitle = \"x\"\nused-by = [\"coverage\"]\nlatest = {{ fixed = \"it is one\" }}\n[{name}.versions.{version}]\n\
+                 files = {{ a = \"https://example.com/a\" }}\nhash = \"sha256:{}\"\nlicense = \"MIT\"\n",
+                "0".repeat(64)
+            )
+        };
+        let write = |repo: &Repo, pins: &str, sets: &str| {
+            std::fs::write(repo.path("external.toml"), pins).unwrap();
+            std::fs::write(repo.path("versions.toml"), sets).unwrap();
+        };
+        write(&base.0, &pin("one", "v1"), "[latest]\none = \"v1\"\n[old]\none = \"v1\"\n");
+        write(&ours.0, &(pin("one", "v2") + &pin("new", "v7")), "[latest]\none = \"v2\"\nnew = \"v7\"\n");
+        add_pins(&ours.0, &base.0).unwrap();
+        let versions = Versions::load(&base.0.root).unwrap();
+        for set in ["latest", "old"] {
+            let set = versions.set(set).unwrap();
+            assert_eq!((set.version("one").unwrap(), set.version("new").unwrap()), ("v1", "v7"));
+        }
+    }
+
+    /// spec 004 FR25: a reader that came after the base may need more than the base has. Then its texts have no units there, and whoever counts the
+    /// base is told which they are; the others are counted. For everybody else a reader that fails is an error.
+    #[test]
+    fn a_reader_that_cannot_read_the_base_is_told() {
+        let scratch = Scratch::new("coverage-cannot");
+        let texts = ["one", "two"].map(|name| {
+            let directory = scratch.0.path(format!("external/{name}/1"));
+            std::fs::create_dir_all(&directory).unwrap();
+            std::fs::write(directory.join("a.html"), "x").unwrap();
+            Text { directory, ..text(name, "Shapes") }
+        });
+        let reader = |package: &str, input: &str| Reader {
+            package: package.to_string(),
+            counts: Counts { inputs: vec![input.to_string()], ..Counts::default() },
+        };
+        let all = [reader("pages", "one"), reader("new", "two")];
+        let start = |package: &str| {
+            let mut command = Command::new("sh");
+            let says = "echo '{\"text\":\"one\",\"unit\":\"1\",\"kind\":\"prose\"}'; echo '{\"text\":\"one\",\"read\":{\"a.html\":1}}'";
+            command.args(["-c", if package == "new" { "echo 'no such data' >&2; exit 2" } else { says }]);
+            command
+        };
+        let pins = |name: &str| {
+            format!(
+                "[{name}]\ntitle = \"x\"\nused-by = [\"coverage\"]\nlatest = {{ fixed = \"it is one\" }}\n[{name}.versions.1]\n\
+                 files = {{ a = \"https://example.com/a\" }}\nhash = \"sha256:{}\"\nlicense = \"MIT\"\n",
+                "0".repeat(64)
+            )
+        };
+        let sets = "[latest]\none = \"1\"\ntwo = \"1\"\n";
+        let versions = Versions::parse(&scratch.0.root, &(pins("one") + &pins("two")), sets).unwrap();
+        let read = |cannot: &mut Cannot<'_>| {
+            let (whose, no_rules) = (Whose::default(), BTreeMap::new());
+            read(&all, versions.set("latest").unwrap(), &texts, &whose, &no_rules, &start, cannot)
+        };
+        let mut told = Vec::new();
+        let units = read(&mut |reader, texts, why| {
+            assert!(format!("{why:#}").contains("no such data"), "{why:#}");
+            let texts: Vec<String> = texts.iter().map(|text| text.name.clone()).collect();
+            told.push((reader.package.clone(), texts));
+            Ok(())
+        });
+        assert_eq!(units.unwrap().0.iter().map(|unit| &unit.text[..]).collect::<Vec<_>>(), ["one"]);
+        assert_eq!(told, [("new".to_string(), vec!["two".to_string()])]);
+        assert!(read(&mut |_, _, why| Err(why)).is_err());
     }
 
     /// spec 004 FR25: the constructs come largest first, each with all the units that wait for it, and those of one subsystem alone when
