@@ -253,6 +253,7 @@
     "skia/drawing",
 ]
 "Images" = ["avif", "gif89a", "sdk-api", "skia/images", "win32-docs"]
+"PDF" = ["dct-filters"]
 "Codecs" = ["ebu-tech-3306", "g711", "h264", "iamf", "id3v2", "minimp3", "rfc6386", "vorbis-1", "vp9-bitstream"]
 "Network protocols" = [
     "httpbis-rfc6265bis",

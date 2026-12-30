@@ -54,16 +54,19 @@ fn decimal(x: f64) -> String {
 }
 
 /// A number that the value of an object gives: that of its bytes, written in one way, as `Pdf.Run.Main` does it too. A stream has its data there
-/// without their filters, or a word where one of these is not read, and not how many bytes they are in the file: encrypted data are more.
+/// without their filters, up to one of pictures, which `pdf-text` doesn't read, with the names of those that are left; and not how many bytes they
+/// are in the file: encrypted data are more.
 fn number(file: &File, number: u32) -> u32 {
     let mut out = Vec::new();
     match file.object(number) {
         Ok(Object::Stream(mut stream)) => {
-            let data = file.contents(&stream);
+            let data = file.unpacked(&stream);
             stream.dictionary.remove("Length");
             entries(&stream.dictionary, &mut out);
             match data {
-                Ok(data) => out.extend(format!("stream {}", sum(&data)).into_bytes()),
+                Ok((data, left)) => {
+                    out.extend(format!("stream {} {}", sum(&data), left.join(" ")).into_bytes())
+                }
                 Err(_) => out.extend(b"stream"),
             }
         }

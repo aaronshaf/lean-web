@@ -19,6 +19,7 @@ mod grammars;
 mod lean;
 #[cfg(test)]
 mod made;
+mod marks;
 mod phrases;
 mod rows;
 mod text;
@@ -70,6 +71,18 @@ fn run(arguments: &[&str]) -> Result<bool> {
         }
         ["read", "phrases"] => {
             print!("{}", phrases::plain(PHRASES, &paragraphs(&Text::read()?.whole))?);
+            Ok(true)
+        }
+        ["read", "marks", starts @ ..] => {
+            marks::show(&Text::read()?, starts)?;
+            Ok(true)
+        }
+        ["sign", "--by", lane, starts @ ..] => {
+            println!("{lane} has read {} marks", marks::sign(&Text::read()?, lane, starts)?);
+            Ok(true)
+        }
+        ["read", which @ ("unseen" | "all")] => {
+            coverage::show_unseen(&Text::read()?, *which == "all")?;
             Ok(true)
         }
         ["read", clause] => {
@@ -255,6 +268,17 @@ impl Text {
         Ok(found)
     }
 
+    /// The modules, without the numbers of what is in them.
+    fn made(&self) -> Result<generated::Files> {
+        let rules: Vec<&Rule> = self.remarks.grammars.iter().map(|(_, rule)| rule).collect();
+        let grammars = ("Grammars.lean".to_string(), grammars::lean(&rules)?);
+        let constants = ("Constants.lean".to_string(), constants::lean(&self.whole)?);
+        let lists = lean::lists(&self.of_rows()?);
+        generated::files(
+            lean::modules(&self.of_entries()?)?.into_iter().chain(lists).chain([grammars, constants]),
+        )
+    }
+
     /// The modules, and the numbers of what is in them.
     fn modules(&self) -> Result<generated::Files> {
         let found = self.of_entries()?;
@@ -291,12 +315,7 @@ impl Text {
             asking(&of_rows),
             rows().map(|row| row.notes).sum::<usize>(),
         );
-        let rules: Vec<&Rule> = self.remarks.grammars.iter().map(|(_, rule)| rule).collect();
-        let grammars = ("Grammars.lean".to_string(), grammars::lean(&rules)?);
-        let constants = ("Constants.lean".to_string(), constants::lean(&self.whole)?);
-        let modules =
-            lean::modules(&found)?.into_iter().chain(lean::lists(&lists)).chain([grammars, constants]);
-        generated::files(modules)
+        self.made()
     }
 }
 

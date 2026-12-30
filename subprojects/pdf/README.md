@@ -2,7 +2,9 @@
 
 PDF documents as browsers show them: the file and its objects, decryption, the stream filters and the decoders PDF adds (CCITT fax, JBIG2, JPEG 2000), fonts, content streams drawn as a display list, annotations and forms, and each browser's viewer as a profile.
 
-**What is here today:** files are read and written: their objects, streams, pages and trees, encrypted ones too, and each dictionary can be checked by the standard's own tables. Nothing is drawn yet, and pictures in CCITT fax, JPEG, JBIG2 and JPEG 2000 stay encoded.
+**What is here today:** files are read and written: their objects, streams, pages and trees, encrypted ones too, and each dictionary can be checked by the standard's own tables. What a page draws is worked out as the standard says it, and you can ask for its color at any point: paths, colors, patterns, shadings, images, forms and transparency. Annotations, forms, outlines, actions, the structure of a document and its text are read as well.
+
+**What is still to come:** there is no picture of a page yet, only points of it. Text needs the programs of its fonts, and these you have to bring: our font library isn't connected yet. Pictures in CCITT fax, JBIG2 and JPEG 2000 stay encoded; those in JPEG are decoded. And no browser's viewer has been compared with any of this.
 
 **This is the one library that needs a file from you.** It is made from ISO 32000-2, which the PDF Association gives to whoever asks at <https://pdfa.org/sponsored-standards>. Without your copy of it `Pdf` is left out, and everything else of lean-web is built and checked.
 
@@ -116,6 +118,49 @@ theorem has_a_page_tree (place : Place) (catalog : Dictionary) (h : Gen.Catalog.
 
 What a page or a field has not itself it can have from the ones above it. Both functions go up through `Parent` for that, and `Place.above` can say which ones they are where `Parent` does not. Some conditions of the text are not in the dictionary, such as whether the document is encrypted. `Place.isSo` answers those, and where nobody has said it nothing is refused.
 
+**Ask what a page looks like.** `Page.sheet` reads all that a page draws, for a device and a number of pixels per point, and `Sheet.at` has the color at a point of it, counted from the upper left corner. Numbers are fractions and exact, so a half is `1/2`. This one draws a blue square half over a red one.
+
+```lean
+import Pdf.Graphics.Page
+import Pdf.Write
+
+open Pdf
+
+/-- A page of 100 points with two squares, the second one half transparent. -/
+def bytes : ByteArray := (Write.file? ⟨2, 0⟩ [
+  (1, .dictionary [("Type", .name "Catalog"), ("Pages", .reference 2 0)]),
+  (2, .dictionary [("Type", .name "Pages"), ("Kids", .array [.reference 3 0]), ("Count", .integer 1)]),
+  (3, .dictionary [("Type", .name "Page"), ("Parent", .reference 2 0), ("Contents", .reference 4 0),
+    ("Resources", .dictionary [("ExtGState", .dictionary [("Half", .dictionary [("ca", .real (1 / 2))])])]),
+    ("MediaBox", .array ([0, 0, 100, 100].map .integer))]),
+  (4, .stream [] "1 0 0 rg 10 10 40 40 re f /Half gs 0 0 1 rg 30 30 40 40 re f".toUTF8)] [("Root", .reference 1 0)]).get!
+
+/-- A screen: how it turns the light of a color space of CIE into its own colors is up to you. -/
+def screen : Device where
+  space := .rgb
+  ofLight _ _ _ _ _ light := [light.x, light.y, light.z]
+  ofProfile? _ _ _ := none
+
+/-- No text here, so no program of a font. -/
+def reading : Page.Reading where
+  program _ := .error (.unsupported "programs of fonts")
+  unicode := { named? := fun _ => none }
+
+/-- The color of the first page at a point, on white. -/
+def color (x y : Rat) : String := Id.run do
+  let .ok file := File.read bytes | return "no file"
+  let .ok (page :: _) := file.pages | return "no page"
+  let .ok sheet := page.sheet file reading screen 1 | return "it can't be read"
+  match sheet.at [1, 1, 1] ⟨x, y⟩ with
+  | .ok color => return toString color
+  | .error why => return toString (repr why)
+
+#eval (color 20 80, color 40 60, color 60 40, color 90 10)
+-- ("[1, 0, 0]", "[1/2, 0, 1/2]", "[1/2, 1/2, 1]", "[1, 1, 1]")
+```
+
+What is wrong in the content of a page stops it with a reason and never draws something else instead. What a function in a file can't answer is said at the point where it is asked for.
+
 **What the standard lists.** `Pdf.Gen` has a list for each of 127 other tables: the operators with their operands, the flags with their bits, the characters with their codes in each encoding, the filters, actions and annotations, and what can be in what in the structure of a document.
 
 ```lean
@@ -142,4 +187,4 @@ def names (flags : Nat) : List String :=
 -- some "Euro"
 ```
 
-**What the tables do not say.** A sentence of its own in a cell is no term. Each entry has the numbers of its sentences in `prose`, 3,962 in all, and so has each row of the other tables, 1,582. Where the code does what one of them asks for, a comment has its number. `cargo run -p pdf-tables -- read table 29` shows a table with them from your copy, and `read open 7.5` those that no code names yet.
+**What the tables do not say.** A sentence of its own in a cell is no term. Each entry has the numbers of its sentences in `prose`, 3,962 in all, and so has each row of the other tables, 1,548. Where the code does what one of them asks for, a comment has its number. `cargo run -p pdf-tables -- read table 29` shows a table with them from your copy, and `read open all` those that no code names yet: today these are only of the three formats of pictures that are still to come.

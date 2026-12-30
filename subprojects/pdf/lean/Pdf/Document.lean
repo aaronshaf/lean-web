@@ -56,6 +56,10 @@ def pages (file : File) : Except Fault (List Page) := do
     if node.isPage file.place then node.identifier.map fun identifier => { identifier, entries := node.entries, above := node.above }
     else none
 
+/-- The pairs of one of the trees that `Names` in the catalog has (table 32), by its key there. -/
+def namesOf (file : File) (key : String) : Except Fault (List (ByteArray × Object)) :=
+  file.place.namesIn (((Gen.Catalog.get file.place file.catalog Gen.Catalog.Names).map Object.entries).getD []) key
+
 end File
 
 end Pdf

@@ -1,0 +1,257 @@
+import Pdf.Interactive.Form
+
+/-!
+# Comments, windows of their own, and what is taken out of a document (ISO 32000-2, 12.5.6)
+
+Many annotations are there to say something about a page (12.5.6.2: 0x59beaae5; table 166, 0x0857fe1c). They have a text and somebody who
+wrote it, others can answer them, and a small window shows this.
+
+Told to whoever writes files: tables 172, 173, 182 and 184: 0x02c4e8c7, 0xb8be8b62, 0xd1dd0d07; 12.5.6.24, 0x8d3cae3b.
+-/
+
+namespace Pdf
+
+open Raster (Point Transform)
+
+namespace Annotation
+
+def value? (annotation : Annotation) (place : Place) (key : String) : Option Object := (place.find? annotation.entries key).map place.follow
+
+/-- What an annotation says, and who wrote it (table 172: 0x9a32a00b, 0x5af951ab, 0x76b71fda). A text with a form of its own is in `RC`
+(Annex K). -/
+def contents (annotation : Annotation) (place : Place) : String := (textOf? (annotation.value? place "Contents")).getD ""
+def author (annotation : Annotation) (place : Place) : String := (textOf? (annotation.value? place "T")).getD ""
+
+/-- When it was changed last: a date, or any other text, which is shown as it is (table 166, 0x841b8fcd). -/
+def modified (annotation : Annotation) (place : Place) : Option (Date ⊕ String) := (textOf? (annotation.value? place "M")).map fun text =>
+  match date? text with
+  | some date => .inl date
+  | none => .inr text
+
+/-! ## Answers and groups -/
+
+/-- The annotation that this one is about, and whether it is an answer to it or a part of the same thing (table 172: 0x54505363, 0xeb5b95ec,
+0x5564b103). -/
+def answers? (annotation : Annotation) (place : Place) : Option ((Nat × Nat) × Bool) := do
+  let to' ← (place.find? annotation.entries "IRT").bind place.identifier?
+  return (to', nameIn (annotation.value? place "RT") "R" == "Group")
+
+/-- Comments with their answers, as they are to be shown together (0xeb5b95ec). -/
+inductive Comment where
+  | mk (annotation : Annotation) (answers : List Comment)
+
+/-- The answers to an annotation, each with its own (12.5.6.3, 0xd2201754). -/
+def answersTo (place : Place) (all : List Annotation) : (fuel : Nat) → (identifier : Option (Nat × Nat)) → List Comment
+  | 0, _ | _, none => []
+  | fuel + 1, some identifier => (all.filter fun one => answers? one place == some (identifier, false)).map
+      fun one => .mk one (answersTo place all fuel one.identifier)
+
+def threads (place : Place) (all : List Annotation) : List Comment :=
+  (all.filter fun one => one.isMarkup && (answers? one place).isNone).map fun one => .mk one (answersTo place all all.length one.identifier)
+
+/-- The annotations that are one group with this one, its first one in front (12.5.6.2: 0x0c33dcca, 0x6b78f453): what a user does to one of
+them is done to all. -/
+def groupOf (place : Place) (all : List Annotation) (annotation : Annotation) : List Annotation :=
+  let first := match answers? annotation place with
+    | some (identifier, true) => (all.find? (·.identifier = some identifier)).getD annotation
+    | _ => annotation
+  first :: all.filter fun one => first.identifier.isSome && answers? one place == first.identifier.map (·, true)
+
+/-- An entry that is the same for a whole group: that of its first annotation (12.5.6.2, 0xad0e0714). -/
+def ofGroup? (place : Place) (all : List Annotation) (annotation : Annotation) (key : String) : Option Object :=
+  let isShared := ["Contents", "RC", "DS", "M", "C", "T", "Popup", "CreationDate", "Subj", "Open"].contains key
+  let first := (groupOf place all annotation).head?.getD annotation
+  (if isShared then first else annotation).value? place key
+
+/-! ## States (12.5.6.3, 0x1285c5bd; table 174) -/
+
+/-- What a user has said last about an annotation in a model, `Marked` or `Review`: that is in annotations of the type `Text` which are
+answers to it (0x2609d5e1, 0x36f1bc26, 0x4610f4ad, 0x3049c4cb; table 175, 0xf2878d3e). -/
+def stateFor (place : Place) (all : List Annotation) (annotation : Annotation) (user model : String) : String :=
+  let default := if model == "Marked" then "Unmarked" else "None"
+  let rec said : (fuel : Nat) → Option (Nat × Nat) → List String
+    | 0, _ | _, none => []
+    | fuel + 1, some identifier =>
+      (all.filter fun one => answers? one place == some (identifier, false) && one.type == "Text" && author one place == user).flatMap
+          fun one =>
+        let own := if (textOf? (one.value? place "StateModel")) == some model then (textOf? (one.value? place "State")).toList else []
+        own ++ said fuel one.identifier
+  (said all.length annotation.identifier).getLast?.getD default
+
+/-- spec 070 FR16: the states of table 174 are those of two models. -/
+theorem states_are_those_of_the_table : Gen.annotationStates.all (fun one => one.model == "Marked" || one.model == "Review") = true :=
+  by decide +kernel
+
+/-! ## Windows and icons -/
+
+/-- What a window for an annotation shows (12.5.6.2, 0x051b906e; 12.5.6.4, 0x9d20f369; 12.5.6.7 to 12.5.6.13: 0xafaf029e, 0xac6d43bc): its
+place, its title, its text, its color, and whether it is open at first (tables 175 and 186: 0xd6446055, 0xbdc9522f). -/
+structure Window where
+  area : Option Rectangle
+  title : String
+  text : String
+  color : Option Color
+  isOpen : Bool
+
+/-- The window of an annotation: that of its `Popup`, whose parent says what is in it (12.5.6.14, 0x92ca65b0; table 186: 0xe3296eb9,
+0x2c27ce88). A free text and a watermark have none (12.5.6.6, 0x3833824f; 12.5.6.22, 0x35e51124), nor have links, fields and what plays. -/
+def window? (annotation : Annotation) (place : Place) (all : List Annotation) : Option Window :=
+  if !annotation.isMarkup || ["FreeText", "Sound", "Projection"].contains annotation.type then none
+  else
+    let popup := (((place.find? annotation.entries "Popup").map place.follow).map Object.entries).getD []
+    let of (key : String) := ofGroup? place all annotation key
+    some {
+      area := (place.find? popup "Rect").bind place.rectangle?, title := (textOf? (of "T")).getD ""
+      text := (textOf? (of "Contents")).getD ""
+      color := color? place (of "C"), isOpen := flagOf ((place.find? popup "Open").map place.follow)
+          || flagOf (annotation.value? place "Open") }
+
+/-- The names of icons that a viewer has to know for some types (tables 175, 184, 187 and 188: 0x3b13692d, 0x3749f2f5, 0xd1dd0d07,
+0xb745ff9e), the first of them for one that has no name. How they look is the viewer's. -/
+def iconNames : String → List String
+  | "Text" => named Gen.TextAnnotation.Name
+  | "Stamp" => named Gen.StampAnnotation.Name
+  | "FileAttachment" => named Gen.FileAttachmentAnnotation.Name
+  -- The other name of table 188 is in a sentence.
+  | "Sound" => named Gen.SoundAnnotation.Name ++ ["Mic"]
+  | _ => []
+where
+  /-- What an entry is without any, and then the other values that its table has. -/
+  named (entry : Entry) : List String :=
+    let default := match entry.default with | some (.value (.name name)) => [name] | _ => []
+    default ++ (entry.values.filterMap fun one => match one.object with | .name name => some name | _ => none).filter (!default.contains ·)
+
+/-- The icon of an annotation. A caret has a sign for a new paragraph or none (table 183: 0x1dd599f6, 0x71649e5f, 0xca50b052). -/
+def icon? (annotation : Annotation) (place : Place) : Option String :=
+  if annotation.type == "Caret" then if nameIn (annotation.value? place "Sy") == "P" then some "¶" else none
+  else (iconNames annotation.type).head?.map fun first => nameIn (annotation.value? place "Name") first
+
+/-- What an annotation is meant as: its `IT`, or its type (tables 172, 178, 181 and 184: 0xb8be8b62, 0x6a8fc38b, 0xb56f407a, 0xa0599685). -/
+def intent (annotation : Annotation) (place : Place) : String := nameIn (annotation.value? place "IT") annotation.type
+
+/-- What is said beside a file (12.5.6.15: 0x4965577c, 0x235ce63c): the annotation's own text comes before that of the file. -/
+def fileText (annotation : Annotation) (place : Place) (file : FileSpecification) : String :=
+  match textOf? (annotation.value? place "Contents") with
+  | some text => text
+  | none => (textOf? (Gen.FileSpecification.get place file.entries Gen.FileSpecification.Desc)).getD ""
+
+/-- What belongs to an annotation from elsewhere, such as a view of a model (table 173: 0xd3881da2, 0xdb07a3b0; 12.5.6.24, 0xd2ceb071), and
+the measure of a line or a polygon (tables 178 and 181: 0xb71e11d5, 0x065a2a19). -/
+def externalData? (annotation : Annotation) (place : Place) : Option (String × Dictionary) := match annotation.value? place "ExData" with
+  | some (.dictionary entries) => some (nameIn ((place.find? entries "Subtype").map place.follow), entries)
+  | _ => none
+
+/-! ## Where a link is (table 176: 0x5639097b, 0x9743b186) -/
+
+/-- The quadrilaterals of an array, and whether all of their points are in a rectangle. -/
+def quadrilaterals (numbers : List Rat) : List (List Point) :=
+  let points := pointsOf numbers
+  (List.range (points.length / 4)).map fun i => (points.drop (4 * i)).take 4
+
+/-- Whether a click at a point of the page is one on an annotation: in one of its quadrilaterals, or in its rectangle where it has none that
+are inside of that. -/
+def isHit (annotation : Annotation) (place : Place) (p : Point) : Bool :=
+  let quads := quadrilaterals (((place.find? annotation.entries "QuadPoints").bind (Function.numbers? place)).getD [])
+  if annotation.type == "Link" && !quads.isEmpty && quads.all (·.all annotation.area.has) then quads.any fun quad =>
+    Raster.inside .nonzero ((polyline quad {} true).flatten 0) p
+  else annotation.area.has p
+
+/-- What a click on a link does: its action, or a destination as an action of its own (table 176, 0xb30cd2b9). Sounds and movies are played
+(12.5.6.16: 0x7f629434, 0x8a44e90d; 12.5.6.17, 0xde35ed3f; tables 188 and 189: 0xda7cbccd, 0xca9719a0, 0xcb2609de, 0x4ab03cda,
+0x72a2a577). -/
+def activation? (annotation : Annotation) (place : Place) (limits : Limits := {}) : Except Stop (Option Action) :=
+  match annotation.type, place.find? annotation.entries "A", place.find? annotation.entries "Dest" with
+  | "Sound", _, _ => .ok ((place.find? annotation.entries "Sound").map fun sound => .sound sound 1 false false false)
+  | "Movie", own, _ => match own.map place.follow, annotation.identifier with
+    | some (.boolean false), _ | _, none => .ok none
+    | own, some identifier => .ok (some (.movie (.inl identifier) .play ((own.map Object.entries).getD [])))
+  | _, some action, _ => (Action.read place (place.follow action).entries limits).map some
+  | "Link", none, some goal => .ok (some (.goTo goal false))
+  | _, _, _ => .ok none
+
+/-! ## Text that is written on a page -/
+
+/-- What a free text has on it (table 177: 0xe5e1454a, 0x22c73db2, 0x5b0c95e8, 0x9cde7ac7, 0x3dcaf0e8): its string `DA`, where its lines
+begin, and the text, in the rectangle that `RD` leaves. -/
+def freeText? (annotation : Annotation) (place : Place) (limits : Limits := {}) : Except Stop
+    (Option (TextAppearance × String × Rectangle)) := do
+  let some (.string appearance) := annotation.value? place "DA" | return none
+  let quadding := match annotation.value? place "Q" with | some (.integer n) => n.toNat | _ => 0
+  return some (← TextAppearance.read appearance quadding limits, annotation.contents place, annotation.inside place)
+
+/-- Where the caption of a line begins and in which direction it goes, for one so many units wide (table 178: 0xff54b9d9, 0x5ef4b1d5,
+0x77c1957f, 0x4da20142, 0x2c401518, 0x8fea5694; Figure 81 and Figure 82): in the middle of the line or above it, moved by `CO` along the
+line and across it. It goes from the left to the right, however the line was drawn. -/
+def captionPlace? (annotation : Annotation) (place : Place) (width height : Rat) : Option Transform := do
+  guard (flagOf (annotation.value? place "Cap"))
+  let [p, q] := pointsOf (((place.find? annotation.entries "L").bind (Function.numbers? place)).getD []) | none
+  let (p, q) := if q.x < p.x then (q, p) else (p, q)
+  let (dx, dy) := direction p q
+  let (along, across) := match (place.find? annotation.entries "CO").bind (Function.numbers? place) with
+    | some [a, b] => (a, b)
+    | _ => (0, 0)
+  let up := (if nameIn (annotation.value? place "CP") "Inline" == "Top" then height / 4 else -height / 3) + across
+  let (cx, cy) := ((p.x + q.x) / 2, (p.y + q.y) / 2)
+  let back := along - width / 2
+  return ⟨dx, dy, -dy, dx, cx + back * dx - up * dy, cy + back * dy + up * dx⟩
+
+/-! ## Taking something out (12.5.6.23) -/
+
+/-- The regions that a redaction takes out of a page: its quadrilaterals, or its rectangle (0x6f47d7b4, 0xf7c4bc47). -/
+def redacted (annotation : Annotation) (place : Place) : List (List Point) :=
+  match quadrilaterals (((place.find? annotation.entries "QuadPoints").bind (Function.numbers? place)).getD []) with
+  | [] => [annotation.area.corners]
+  | quads => quads
+
+/-- An image without what some regions have of it (0x81ceba19): its samples themselves are 0 there, whatever they have been, and nothing
+hides them. `toPage` leads from the unit square to the page. -/
+def withoutRegions (image : Image) (toPage : Transform) (regions : List (List Point)) : Image :=
+  let samples := image.samples
+  let edges := regions.map fun region => (polyline region {} true).flatten 0
+  let isIn (x y : Nat) : Bool :=
+    let corner (a b : Nat) : Point := toPage.apply ⟨((x + a : Nat) : Rat) / (max samples.width 1 : Nat),
+        1 - ((y + b : Nat) : Rat) / (max samples.height 1 : Nat)⟩
+    let middle : Point := toPage.apply ⟨((2 * x + 1 : Nat) : Rat) / (2 * max samples.width 1 : Nat),
+        1 - ((2 * y + 1 : Nat) : Rat) / (2 * max samples.height 1 : Nat)⟩
+    edges.any fun edges => [corner 0 0, corner 1 0, corner 0 1, corner 1 1, middle].any (Raster.inside .nonzero edges)
+  let bits := samples.width * samples.components * samples.bits
+  let rowBytes := (bits + 7) / 8
+  let data := ByteArray.mk ((List.range (rowBytes * samples.height)).map fun i =>
+    let (y, at') := (i / max rowBytes 1, i % max rowBytes 1)
+    let byte := samples.data[i]?.getD 0
+    (List.range 8).foldl (init := (0 : UInt8)) fun all bit =>
+      let place := 8 * at' + bit
+      let x := place / max (samples.components * samples.bits) 1
+      let isKept := bits ≤ place || !isIn x y
+      if isKept && byte.toNat.testBit (7 - bit) then all ||| (1 <<< (7 - bit).toUInt8) else all).toArray
+  { image with samples := { samples with data } }
+
+/-- Whether a mark of the page has anything in some regions, so that it has to go or to be made anew (0xb126af7b, 0x67fb4836): a glyph, a
+path or an image is out of the document only if nothing of it is left in any stream, and that is for whoever writes the document again, for
+all of its content. -/
+def touches (regions : List (List Point)) (corners : List Point) : Bool := match Rectangle.around corners with
+  | none => false
+  | some box => regions.any fun region => match Rectangle.around region with
+    | some own => let both := own.intersection box; both.left < both.right && both.bottom < both.top
+    | none => false
+
+/-- What is put in the place of what was taken out (table 195: 0xc6c9f3ef, 0x9c5fcefd, 0xeab956e1, 0x71841855, 0xc9421f38): a form with its
+origin at the corner below on the left, or a color and a text, once or as often as it fits. -/
+inductive Overlay where
+  | form (form : Object) (matrix : Transform)
+  | plain (color : Option Color) (text : Option (ByteArray × String × Nat × Bool))
+
+def overlay (annotation : Annotation) (place : Place) : Overlay :=
+  match place.find? annotation.entries "RO" with
+  | some form => .form form (Matrix.translation annotation.area.left annotation.area.bottom)
+  | none =>
+    let text := match textOf? (annotation.value? place "OverlayText"), annotation.value? place "DA" with
+      | some text, some (.string appearance) =>
+        some (appearance, text, (match annotation.value? place "Q" with | some (.integer n) => n.toNat | _ => 0),
+            flagOf (annotation.value? place "Repeat"))
+      | _, _ => none
+    .plain (color? place (place.find? annotation.entries "IC")) text
+
+end Annotation
+
+end Pdf

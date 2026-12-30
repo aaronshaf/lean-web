@@ -268,7 +268,7 @@ inductive Need where
   | discouragedIf (condition : Condition)
   | since (version : Version)
   | sinceIf (version : Version) (condition : Condition)
-  /-- Since this version nobody is to write it any more. -/
+  /-- Since this version nobody is to write it any more (3, 0xa0df8dd8). Files from before have it, and what it says there is read. -/
   | deprecated (version : Version)
   | kindDeprecated (kind : Kind) (version : Version)
   | lowerCaseDeprecated (version : Version)

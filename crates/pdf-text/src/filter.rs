@@ -6,6 +6,11 @@ use anyhow::{Context as _, Result, bail, ensure};
 
 use crate::object::{Dictionary, Object, is_space};
 
+/// Whether a filter is one of pictures (table 6).
+pub fn is_of_pictures(name: &str) -> bool {
+    ["CCITTFaxDecode", "CCF", "JBIG2Decode", "DCTDecode", "DCT", "JPXDecode"].contains(&name)
+}
+
 /// The bytes that a filter gives for `data`.
 pub fn apply(name: &str, parameters: &Dictionary, data: &[u8]) -> Result<Vec<u8>> {
     match name {

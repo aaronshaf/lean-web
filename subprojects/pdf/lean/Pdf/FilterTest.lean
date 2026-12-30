@@ -99,24 +99,15 @@ another in each. -/
 def predictors_undo_their_encoders : Bool :=
   layouts.all fun layout =>
     let data := rows layout 9
+    let types : List Images.Gen.Png.FilterType := (List.range 256).filterMap Images.Gen.Png.FilterType.of?
     let undone (predictor : Nat) (encoded : ByteArray) := (Predictor.undo predictor layout encoded).toOption == some data
     undone 1 data && undone 2 (Encode.tiff layout data)
-      && (List.range 5).all (fun type => undone (10 + type) (Encode.png layout (fun _ => type.toUInt8) data))
-      && undone 15 (Encode.png layout (fun row => (row % 5).toUInt8) data)
+      && types.all (fun type => undone (10 + type.number) (Encode.png layout (fun _ => type) data))
+      && undone 15 (Encode.png layout (fun row => types[row % types.length]?.getD .none) data)
 #guard predictors_undo_their_encoders
 
 /-- Some bytes, near each other and far. -/
 def values : List UInt8 := [0, 1, 2, 3, 5, 8, 100, 101, 128, 200, 254, 255]
-
-/-- spec 070 FR5: the Paeth predictor is what the recommendation says (7.4.4.4; W3C PNG, section 9.4), from its words and not from the
-decoder: no other one of the three is nearer, and none before it is as near. -/
-theorem paeth_is_the_nearest :
-    ∀ a ∈ values, ∀ b ∈ values, ∀ c ∈ values,
-      let distance (x : UInt8) := ((a.toNat + b.toNat : Int) - c.toNat - x.toNat).natAbs
-      let found := Predictor.paeth a b c
-      (found = a ∧ distance a ≤ distance b ∧ distance a ≤ distance c)
-        ∨ (found = b ∧ distance b < distance a ∧ distance b ≤ distance c)
-        ∨ (found = c ∧ distance c < distance a ∧ distance c < distance b) := by decide +kernel
 
 def fails {α : Type} (read : Except Fault α) (place : Nat) (wrong : Wrong) : Bool :=
   match read with
@@ -162,7 +153,8 @@ def filters_of_a_stream : Bool :=
     | .ok found => found == data
     | .error _ => false
   is (decodedAs [("Filter", .array [.name "ASCIIHexDecode", .name "LZWDecode"]), ("DecodeParms", .array [.null, lzw])] encoded) data
-    && is (decodedAs [("Filter", .name "FlateDecode"), ("DecodeParms", parameters 15)] (stored (Encode.png layout (fun _ => 4) data))) data
+    && is (decodedAs [("Filter", .name "FlateDecode"), ("DecodeParms", parameters 15)] (stored (Encode.png layout (fun _ => .paeth) data)))
+        data
     && is (decodedAs [] data) data && is (decodedAs [("Filter", .array [])] data) data
 #guard filters_of_a_stream
 

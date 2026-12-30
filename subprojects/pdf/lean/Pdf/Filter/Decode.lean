@@ -1,6 +1,7 @@
 import Compression.Zlib
 import Pdf.Check
 import Pdf.Filter.Ascii
+import Pdf.Filter.Dct
 import Pdf.Filter.Lzw
 import Pdf.Filter.Predictor
 import Pdf.Gen.Syntax
@@ -41,7 +42,8 @@ def unpredicted (place : Place) (parameters : Dictionary) (data : ByteArray) : E
       columns := number Gen.FlateLzwParameters.Columns }
   Predictor.undo (number Gen.FlateLzwParameters.Predictor) layout data
 
-/-- What one filter gives (table 6), with its parameters. -/
+/-- What one filter gives (table 6), with its parameters. JPEG is ISO/IEC 10918 (4.2, 0x21403ac4), and the fax filters are those of T.4 and
+T.6 (0x3fa3354f). -/
 def undo (place : Place) (limits : Limits) (name : String) (parameters : Dictionary) (data : ByteArray) : Except Stop ByteArray := do
   match name with
   | "ASCIIHexDecode" => return (← asciiHex data).1
@@ -56,7 +58,7 @@ def undo (place : Place) (limits : Limits) (name : String) (parameters : Diction
     unpredicted place parameters data
   | "CCITTFaxDecode" => throw (.unsupported "CCITTFaxDecode (7.4.6)")
   | "JBIG2Decode" => throw (.unsupported "JBIG2Decode (7.4.7)")
-  | "DCTDecode" => throw (.unsupported "DCTDecode (7.4.8)")
+  | "DCTDecode" => return (← Dct.decode place parameters data limits).1
   | "JPXDecode" => throw (.unsupported "JPXDecode (7.4.9)")
   -- What it decrypts is decrypted when the file is read (`Security.streamData`, 0xd9021cf0), and in a file that is not encrypted there is
   -- nothing for it to do.
@@ -88,12 +90,19 @@ def named (place : Place) (entries : Dictionary) : Except Fault (List (String ×
 
 end Filter
 
-/-- The data of a stream as they were before its filters (0xfbbb5b45, 0x407032dc). Where the dictionary names another file, they are there,
-and what the stream itself has is ignored (7.3.8.1: 0x1ab1f158; table 5: 0x4ef09b59, 0x88182138). Filters of their own are for them
-(0x5261277b). Whether a viewer reads another file at all is its own. -/
-def decoded (place : Place) (entries : Dictionary) (data : ByteArray) (limits : Limits := {}) : Except Stop ByteArray := do
+/-- The filters of the data that a stream has (0xfbbb5b45). Where the dictionary names another file, they are there, and what the stream
+itself has is ignored (7.3.8.1: 0x1ab1f158; table 5: 0x4ef09b59, 0x88182138). Filters of their own are for them (0x5261277b). Whether a
+viewer reads another file at all is its own. These are not encrypted with the file (7.6.2, 0x07d617f2). -/
+def Filter.ofStream (place : Place) (entries : Dictionary) : Except Stop (List (String × Dictionary)) := do
   if (Gen.Stream.get place entries Gen.Stream.F).isSome then throw (.unsupported "the data of a stream in another file (7.3.8.1)")
-  let filters ← Filter.named place entries
+  Filter.named place entries
+
+/-- The data in front of some filters, which are undone one after the other (0x407032dc). -/
+def Filter.undoAll (place : Place) (limits : Limits) (filters : List (String × Dictionary)) (data : ByteArray) : Except Stop ByteArray :=
   filters.foldlM (init := data) fun data (name, parameters) => Filter.undo place limits name parameters data
+
+/-- The data of a stream as they were before its filters. 3, 0x4c28be60. -/
+def decoded (place : Place) (entries : Dictionary) (data : ByteArray) (limits : Limits := {}) : Except Stop ByteArray := do
+  Filter.undoAll place limits (← Filter.ofStream place entries) data
 
 end Pdf

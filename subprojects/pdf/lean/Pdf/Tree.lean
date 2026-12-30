@@ -185,6 +185,18 @@ def Place.nameTree (place : Place) (root : Object) : Except Fault (List (ByteArr
 /-- The pairs of a number tree. -/
 def Place.numberTree (place : Place) (root : Object) : Except Fault (List (Int × Object)) := place.tree .numbers root
 
+/-- The pairs of the tree of names that an entry has, or none where the entry is not there. -/
+def Place.namesIn (place : Place) (entries : Dictionary) (key : String) : Except Fault (List (ByteArray × Object)) :=
+  match place.find? entries key with
+  | some root => place.nameTree root
+  | none => .ok []
+
+/-- The same for a tree of numbers. -/
+def Place.numbersIn (place : Place) (entries : Dictionary) (key : String) : Except Fault (List (Int × Object)) :=
+  match place.find? entries key with
+  | some root => place.numberTree root
+  | none => .ok []
+
 /-! ## The tree of pages (7.7.3) -/
 
 /-- What is below a node of the tree of pages, which is a page or a node with others (table 30, 0xc9108e40). -/

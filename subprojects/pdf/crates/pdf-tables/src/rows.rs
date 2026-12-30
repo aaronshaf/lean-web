@@ -10,7 +10,7 @@ use anyhow::{Context as _, Result, bail, ensure};
 use pdf_text::structure::{Letter, Script};
 
 use crate::entries::{Reference, in_parentheses, of_a_cell, references, said, sentences};
-use crate::phrases::{Phrases, Reading, object, string};
+use crate::phrases::{Phrases, Reading, decimal, object, string};
 use crate::text::{Cell, Form as Kind, Paragraph, Table};
 use crate::words::{Word, print, words as words_of};
 
@@ -544,6 +544,19 @@ fn cell(column: &Column, cell: &Cell, phrases: &Phrases, row: &mut Row) -> Resul
             ensure!(rest.trim().is_empty() && !found.is_empty(), "`{rest}` is no signature");
             row.list(field, found)?;
         }
+        // Sentences, and then lights, each in a paragraph.
+        "lights" => {
+            let mut lights = Vec::new();
+            for words in &paragraphs {
+                if matches!(words[0].text.as_str(), "Light" | "Ambient") {
+                    lights.push(light(words)?);
+                    row.say_words(words);
+                } else {
+                    sentences_of(words, row);
+                }
+            }
+            row.list(field, lights)?;
+        }
         // How often each of the names of the next column can be there.
         "times" => {
             // Signs of several characters are several words.
@@ -644,6 +657,33 @@ fn prose(words: &[Word], phrases: &Phrases, row: &mut Row) {
         rest = after;
     }
     sentences_of(rest, row);
+}
+
+/// A light has a number, a color and where it goes, as three lists of numbers would have it; one from all sides has a color only. Nothing else is
+/// taken, so the words of the cell are its own.
+fn light(words: &[Word]) -> Result<String> {
+    let text: String = words.iter().map(|word| word.text.as_str()).collect();
+    let (name, rest) = text.split_once("Colour:").with_context(|| format!("`{text}` has no color"))?;
+    let (color, direction) =
+        rest.split_once("Direction:").map_or((rest, None), |(color, direction)| (color, Some(direction)));
+    let number = name.strip_prefix("Light");
+    let is_name = name == "Ambient" || number.is_some_and(|own| own.is_empty() || own.parse::<u32>().is_ok());
+    ensure!(is_name && (name == "Ambient") == direction.is_none(), "`{text}` is no light");
+    let numbers = |text: &str| -> Result<String> {
+        let inner = text.strip_prefix('<').and_then(|text| text.strip_suffix('>'));
+        let parts: Vec<&str> = inner.with_context(|| format!("`{text}` is no list"))?.split(',').collect();
+        ensure!(parts.len() == 3, "`{text}` has {} numbers", parts.len());
+        let one = |part: &&str| {
+            // `.5` and `-.5`
+            let (sign, digits) = part.strip_prefix('-').map_or(("", *part), |digits| ("-", digits));
+            let whole = if digits.starts_with('.') { "0" } else { "" };
+            decimal(&format!("{sign}{whole}{digits}")).with_context(|| format!("`{part}` is no number"))
+        };
+        Ok(format!("[{}]", parts.iter().map(one).collect::<Result<Vec<_>>>()?.join(", ")))
+    };
+    let direction = direction.map(numbers).transpose()?;
+    let direction = direction.map_or(String::new(), |direction| format!(", direction := some {direction}"));
+    Ok(format!("{{ color := {}{direction} }}", numbers(color)?))
 }
 
 /// The sentences of a paragraph, and what they refer to.
@@ -784,6 +824,29 @@ mod tests {
                 said(&words_of(&letters("Nothing.")))
             )
         );
+    }
+
+    /// spec 070 FR3: the lights of a scheme, each in a paragraph behind the sentences: one without a direction comes from all sides.
+    #[test]
+    fn lights_are_terms() {
+        let line = "9 a Scheme name lights";
+        let all =
+            "Dark. / Light 1 Colour: <1, .5, 0> Direction: <-2.0, -.5, 0> / Ambient Colour: <0.25, 0, 1>";
+        assert_eq!(
+            read(line, &[], &[&["A", all]]).unwrap().remove(0),
+            format!(
+                "name := \"A\", lights := [{{ color := [1, 0.5, 0], direction := some [(-2.0), (-0.5), 0] }}, \
+                 {{ color := [0.25, 0, 1] }}], prose := [{}]",
+                said(&words_of(&letters("Dark.")))
+            )
+        );
+        for wrong in [
+            "Light 1 Colour: <1, .5, 0>",
+            "Ambient Colour: <1, 0, 0> Direction: <1, 0, 0>",
+            "Light 1 Colour: <1, .5>",
+        ] {
+            assert!(read(line, &[], &[&["A", wrong]]).is_err(), "{wrong}");
+        }
     }
 
     /// spec 070 FR3: nothing that a row says besides goes away: where more is said of a name, how it is written, what an abbreviation stands

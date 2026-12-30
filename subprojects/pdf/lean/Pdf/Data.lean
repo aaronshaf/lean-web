@@ -143,7 +143,7 @@ structure Parameter extends Named where
   kinds : List Kind
 deriving Inhabited
 
-structure ColorSpace extends Named where
+structure ColorSpaceFamily extends Named where
   family : String
 deriving Inhabited
 
@@ -215,6 +215,17 @@ structure AnnotationState extends Named where
   model : String
 deriving Inhabited
 
+/-- A light on a 3D model: its red, green and blue, and where it shines to, or nothing for one from all sides. -/
+structure Light where
+  color : List Rat
+  direction : Option (List Rat) := none
+deriving Repr, DecidableEq, Inhabited
+
+/-- Lights by a name (13.6.4.5). -/
+structure LightingScheme extends Named where
+  lights : List Light := []
+deriving Inhabited
+
 /-- What a node of a 3D model is, in the two kinds of annotations that show one: the sentences. -/
 structure Node3DSubtype extends Named where
   annotation : List Nat
@@ -240,13 +251,14 @@ deriving Inhabited
 
 /-- How often an element can be in another one (table L.1, which has `1..n` too, and no relation is that). -/
 inductive Occurrence where
-  /-- `∅*`: only where the outer one groups others. -/
+  /-- `∅*`: only where the outer one groups others (0x256e217e). An element that has no relation to another can't be in it: `∅`
+  (0xc4ef3cf3). -/
   | whereGrouping
-  /-- `0..n` -/
+  /-- `0..n` (0x7c1cd935) -/
   | any
   /-- `0..1` -/
   | atMostOnce
-  /-- `1` -/
+  /-- `1`; the text says `1..n` as well (0x3374e119), and no two elements are related so. -/
   | once
   /-- `‡`: the text about the element says it. -/
   | asDescribed

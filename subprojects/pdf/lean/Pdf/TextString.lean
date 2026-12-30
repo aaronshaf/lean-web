@@ -20,7 +20,7 @@ def units : List UInt8 → List Nat
   | a :: b :: rest => (a.toNat * 256 + b.toNat) :: units rest
   | _ => []
 
-/-- The characters of UTF-16. One above U+FFFF is two units (0xcf5ccdca), and one of these alone is none. -/
+/-- The characters of UTF-16. One above U+FFFF is two units (0xcf5ccdca), and one of these alone is none. (4.2, 0x1b09b86c.) -/
 def utf16 : List Nat → List Char
   | first :: second :: rest =>
     if 0xD800 ≤ first && first < 0xDC00 && 0xDC00 ≤ second && second < 0xE000 then

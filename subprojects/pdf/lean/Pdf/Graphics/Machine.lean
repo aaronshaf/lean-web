@@ -1,0 +1,277 @@
+import Pdf.Graphics.Order
+import Pdf.Graphics.State
+import Pdf.Reader
+
+/-!
+# What a content stream paints (ISO 32000-2, 7.8, 8.4 to 8.6 and 14.6)
+
+The operators of a content stream are done one after the other (7.8.2: 0x3ab88b76, 0xd916b544, 0x2637c757; 8.2, 0x90d1f05b), and what comes
+out is a list of marks in the order in which they are painted. Each has all of the graphics state that it depends on, as that was when it
+was painted (8.2: 0x4e948fc9, 0x4fd1fb82, 0x0b226552), and says nothing about how the operators stood (0x1087029c).
+-/
+
+namespace Pdf
+
+open Raster (Point Transform FillRule)
+
+/-- What gives a shape its color (8.6.2, 0xe6b89115). -/
+inductive Paint where
+  | color (space : ColorSpace) (values : List Rat)
+  /-- The cells of a pattern, with the state at the beginning of the content stream that has it (8.7.3.1). `color` is for one without colors
+  of its own. -/
+  | tiling (cell : TilingPattern) (first : GraphicsState) (color : Option (ColorSpace × List Rat))
+  /-- A shading as a pattern, with the parameters of the graphics state that count for it (11.6.7: 0x95f83304, 0x966796f3, 0xbc8b302a). -/
+  | shading (shading : Shading) (matrix : Transform) (intent : Intent) (blackPoint : String)
+  /-- The image has the colors itself. -/
+  | own
+
+/-- Where something is painted. -/
+inductive Shape where
+  | fill (rule : FillRule) (path : Raster.Path)
+  | stroke (pen : Pen) (matrix : Transform) (path : Raster.Path)
+  /-- `matrix` leads from the unit square to the device. -/
+  | image (image : Image) (matrix : Transform)
+  | stencil (stencil : Stencil) (matrix : Transform)
+  /-- `sh`: all that the clip leaves (8.7.4.2; table 76, 0xc5689dd9). -/
+  | shading (shading : Shading) (matrix : Transform)
+
+/-- The parameters that count when something is painted onto what is there. -/
+structure Look where
+  clip : Clip
+  blend : BlendMode := .normal
+  alpha : Rat := 1
+  alphaIsShape : Bool := false
+  softMask : Option SoftMask := none
+  overprint : Bool := false
+  overprintMode : Int := 0
+  intent : Intent := .relative
+  blackPoint : String := "Default"
+  /-- What the conversion of colors and the device need (11.7.5: 0xd9c9a678, 0xb007c036). -/
+  blackGeneration : Option Object := none
+  undercolorRemoval : Option Object := none
+  transfer : Option Object := none
+  halftone : Option Object := none
+  adjustsStrokes : Bool := false
+  flatness : Rat := 1
+
+/-- A glyph as text (9.10.1): what it says, the space of text at its origin, whose unit is the size of the font, and how far the line goes
+on there. -/
+structure ShownText where
+  code : List UInt8
+  text : Option String
+  matrix : Transform
+  advance : Rat
+deriving Inhabited
+
+/-- What some marks are together by the stream that they come from. That says nothing about how they are painted, but it says what a page is
+about (14.6 to 14.9). -/
+inductive Part where
+  /-- `BMC` or `BDC`: a tag, and properties as an object and as its entries. -/
+  | content (tag : String) (properties : Option (Object × Dictionary))
+  /-- `MP` or `DP`: a point between two marks. -/
+  | point (tag : String) (properties : Option (Object × Dictionary))
+  /-- `Do`: a form or an image, whose stream has its own numbers for its sequences. -/
+  | xobject (identifier : Option (Nat × Nat)) (entries : Dictionary)
+  /-- A string that is shown, with its font. -/
+  | text (font : Object) (isVertical : Bool) (glyphs : List ShownText)
+
+/-- One thing that is painted: an object of 8.2, as a whole (11.6.2: 0x84f185ef, 0xf503d36e, 0xae2beee0), or a transparency group. -/
+inductive Mark where
+  | object (shape : Shape) (paint : Paint) (look : Look)
+  | group (isIsolated isKnockout : Bool) (space : Option ColorSpace) (marks : List Mark) (look : Look)
+  /-- Marks that are together in the stream. They are painted as if each stood alone, or not at all: hidden content still changes the state,
+  but is not drawn (8.11.3.1: 0x050be512, 0x2d63227f, 0xe63cba33, 0x3aa908fa, 0x284ab9d3, 0xf593fcd1; 8.11.2.1: 0xd87e7a84, 0x98c0052b). -/
+  | part (part : Part) (isVisible : Bool) (marks : List Mark)
+
+/-- The look of a stroke, or of everything else (11.6.4.4, 0x76aebb55). -/
+def GraphicsState.look (state : GraphicsState) (isStroke : Bool := false) : Look :=
+  { clip := state.clip, blend := state.blend, alpha := if isStroke then state.strokingAlpha else state.nonstrokingAlpha
+    alphaIsShape := state.alphaIsShape
+    softMask := state.softMask, overprint := if isStroke then state.strokingOverprint else state.nonstrokingOverprint
+    overprintMode := state.overprintMode
+    intent := state.intent, blackPoint := state.blackPoint, blackGeneration := state.blackGeneration
+    undercolorRemoval := state.undercolorRemoval
+    transfer := state.transfer, halftone := state.halftone, adjustsStrokes := state.adjustsStrokes, flatness := state.flatness }
+
+/-- A pair of operators that is open (7.8.2, 0xc03b945f; 8.4.2, 0x5228ce86; 9.4.1, 0xb248b1d9; 14.6.1: 0xd7c24655, 0xf071bf84, 0x529cee08):
+each closes only when what is in it is closed. -/
+inductive OpenPair where
+  /-- `q`, with the state to come back to and, in a text object, both of its matrices (8.4.2: 0xad2e7255, 0x375a5eb5, 0x15b4505e; table 56:
+  0x576165d3, 0x53a604fb). -/
+  | saved (state : GraphicsState) (textMatrix lineMatrix : Transform)
+  /-- `BT`, with what was painted before it. -/
+  | text (before : List Mark)
+  /-- `BX` (7.8.2, 0x92124eaa). -/
+  | compatibility
+  /-- `BMC` or `BDC`: its tag, its properties, whether what is in it is seen, and what was painted before it. -/
+  | content (tag : String) (properties : Option (Object × Dictionary)) (isVisible : Bool) (before : List Mark)
+
+/-- What a content stream is read with. -/
+structure Context where
+  place : Place
+  /-- 7.8.3: 0xd51fb046, 0x6d92f170, 0x00fa5de8, 0x61e66f4b, 0x04b48bf9. -/
+  resources : Dictionary
+  /-- The state at the beginning of this stream, whose space is that of its patterns (8.7.2, 0x5fc56bf7). -/
+  first : GraphicsState
+  /-- The state at the beginning of the page. -/
+  atPage : GraphicsState
+  limits : Limits := {}
+  /-- The program of a font: its own, or one that stands for it. -/
+  program : Font → Except Stop Program
+  unicode : Font.GlyphList
+  predefined : String → Option CMap
+  /-- The optional content of the document and which of it is on, or nothing (8.11.4.2). -/
+  optional : Option (Dictionary × GroupStates)
+
+/-- Where a content stream is. -/
+structure Machine where
+  state : GraphicsState
+  level : Level := .page
+  pairs : List OpenPair := []
+  path : CurrentPath := {}
+  /-- `W` or `W*` before the operator that paints (8.5.4, 0x38d71148). -/
+  clipRule : Option FillRule := none
+  /-- `Tm` and `Tlm` (9.4.1, 0xcf8c4be3; 9.4.2, 0x0a2b087d). -/
+  textMatrix : Transform := {}
+  lineMatrix : Transform := {}
+  /-- The outlines that a text object gathers for the clip (9.3.6, 0x8c8d5a67). -/
+  textClip : Raster.Path := []
+  /-- The last first. -/
+  marks : List Mark := []
+  /-- Colors say nothing here: in a cell without its own (table 74, 0x7e0d6ff2), and in a glyph behind `d1` (8.6.8, 0xf991aac8; table 111,
+  0xf7a0ab4d). -/
+  isUncolored : Bool := false
+
+namespace Machine
+
+def wrong (operator : String) : Stop := .wrong ⟨0, .operands operator⟩
+
+def paint (machine : Machine) (mark : Mark) : Machine := { machine with marks := mark :: machine.marks }
+
+def withState (machine : Machine) (f : GraphicsState → GraphicsState) : Machine := { machine with state := f machine.state }
+
+/-! ## Colors (8.6.8) -/
+
+/-- An entry of a kind of resource (table 34; 7.8.3: 0x927b5769, 0xe5a96c7c, 0xc9961e55, 0x77e91074). -/
+def _root_.Pdf.Context.resource (context : Context) (kind name : String) : Except Stop Object :=
+  match (context.place.find? ((context.place.find? context.resources kind).map (context.place.follow ·) |>.map Object.entries
+      |>.getD []) name) with
+  | some object => .ok object
+  | none => .error (.wrong ⟨0, .resource name⟩)
+
+def _root_.Pdf.Context.spaces (context : Context) : Dictionary :=
+  ((context.place.find? context.resources "ColorSpace").map fun object => (context.place.follow object).entries).getD []
+
+/-- What the current color paints with (8.7.3.1, 0xf8fbbb66; 8.7.2, 0xd89d04c4), or nothing for a pattern space without a pattern, and for
+the ink `None`. A pattern without colors gets the one that came with it. -/
+def _root_.Pdf.Context.paintOf (context : Context) (color : Color) : Except Stop (Option Paint) := do
+  match color.space, color.pattern with
+  | .pattern underlying, some object =>
+    match ← Pattern.read context.place context.spaces object context.limits with
+    | .tiling cell =>
+      let own ← match cell.isColored, underlying with
+        | true, _ => pure none
+        -- 8.7.3.3, 0x5575fcd8; table 73, 0x2e63cc9b
+        | false, some space => if color.values.length
+            = space.size then pure (some (space, space.nearest color.values)) else throw (wrong "scn")
+        | false, none => throw (wrong "scn")
+      return some (.tiling cell context.first own)
+    | .shading shading matrix own =>
+      let state := context.first.apply context.place context.atPage false false own
+      return some (.shading shading (Matrix.concatenated matrix context.first.matrix) state.intent state.blackPoint)
+  | .pattern _, none => return none
+  | space, _ => return if space.isInvisible then none else some (.color space color.values)
+
+def number? : Object → Option Rat := Object.number?
+
+/-- `SC`, `SCN` and theirs for everything but strokes (table 73: 0x895fcdec, 0x21d3b1ba, 0x68c20633, 0x34f007ba, 0x374f5207, 0x2f79ded8,
+0x6a7c2f9d; 8.6.3, 0x8203bdd3; 8.6.6.4, 0xe43903eb; 8.6.6.5: 0x73afabef, 0x51c1cdd9; 8.7.3.2: 0x1a18e3da, 0x9b3c4118, 0x16f7f946). -/
+def withColor (context : Context) (operator : String) (operands : List Object) (color : Color) : Except Stop Color := do
+  let some numbers := (operands.filter fun | .name _ => false | _ => true).mapM number? | throw (wrong operator)
+  match color.space, operands.getLast? with
+  | .pattern _, some (.name name) => return { color with values := numbers, pattern := some (← context.resource "Pattern" name) }
+  | .pattern _, _ => throw (wrong operator)
+  | space, some (.name _) => let _ := space; throw (wrong operator)
+  | space, _ => if numbers.length = space.size then return { color with values := space.nearest numbers } else throw (wrong operator)
+
+/-- A color in one of the device's spaces, or in the one that stands for it (table 73: 0xaf9cd79c, 0x2593c49b, 0x44d459cb, 0x2ab00d2d,
+0xa1ff1cfb; 8.6.3, 0x7f25d2fb; 8.6.4.2: 0x47c0950f, 0x978c37d3; 8.6.4.3: 0x9bb67342, 0xa708a41b; 8.6.4.4: 0x907fee69, 0xc8cf9b07; 8.6.5.6,
+0xc85db545). -/
+def deviceColor (context : Context) (name : String) (numbers : List Rat) : Except Stop Color := do
+  let space ← ColorSpace.named context.place context.spaces name context.limits
+  return { space, values := space.nearest numbers }
+
+/-! ## Paths (8.5) -/
+
+/-- An operator that paints the path, and ends it (8.5.3.1: 0xb51fe798, 0xa41cf5ed; 8.5.2.1, 0xd4c3a7e4; table 59). Behind it the clip is
+what `W` asked for (8.5.4: 0x52e1a702, 0x0c7e888d, 0x652ee9b5; table 60: 0x86d93998, 0x60815e46). Table 59: 0x0495f607, 0x1b983c30. -/
+def paintPath (context : Context) (machine : Machine) (operator : String) : Except Stop Machine := do
+  let state := machine.state
+  -- Table 59: 0x4358c2c5, 0x25c2d16f, 0xf03be7ac, 0xc5029cf2, 0xe10dcb79, 0xdc4be0c0
+  let path := if ["s", "b", "b*"].contains operator then machine.path.close else machine.path
+  let contours := path.contours
+  -- Table 59: 0x1b4018d0, 0xa739929a, 0xbec9c23a, 0xaafe142d, 0xe0bf4b98, 0x212a50c8, 0x2c813aa1; 8.5.3.3.1: 0x6b7c8a3c, 0xfe7f9b25,
+  -- 0x73c6950f, 0x97c0effd
+  let rule : Option FillRule := if ["f", "F", "B", "b"].contains operator then some .nonzero
+    else if ["f*", "B*", "b*"].contains operator then some .evenodd else none
+  let strokes := ["S", "s", "B", "B*", "b", "b*"].contains operator
+  let fill ← match rule with
+    | some rule => (context.paintOf state.nonstroking).map (·.map fun paint => Mark.object (.fill rule contours) paint state.look)
+    | none => pure none
+  let stroke ← if strokes then (context.paintOf state.stroking).map (·.map fun paint =>
+    Mark.object (.stroke state.pen state.matrix contours) paint (state.look true)) else pure none
+  let machine := if contours.isEmpty then machine else match fill, stroke with
+    | some fill, some stroke => machine.paint (both state fill stroke)
+    | some mark, none | none, some mark => machine.paint mark
+    | none, none => machine
+  -- 8.5.3.3.1, 0x08174b8a; 8.5.4, 0x959db14a
+  let machine := match machine.clipRule with
+    | some rule => machine.withState (·.clipped rule contours)
+    | none => machine
+  return { machine with path := {}, clipRule := none }
+where
+  /-- A fill and a stroke in one are one object (11.7.4.4: 0x517fb2ee, 0x442b84ec, 0xbb2c365a, 0xbfb5a056, 0x33fe2d52, 0xc4787038,
+  0x49eb6df4; table 59, 0xb19af2da). -/
+  both (state : GraphicsState) (fill stroke : Mark) : Mark :=
+    let look := state.look
+    let plain : Mark → Mark
+      | .object shape paint look => .object shape paint { look with alpha := 1, blend := .normal, softMask := none }
+      | mark => mark
+    if state.strokingOverprint && state.nonstrokingOverprint && state.strokingAlpha = state.nonstrokingAlpha then
+      .group false false none [plain fill, plain stroke] look
+    else .group false true none [fill, stroke] { look with alpha := 1, blend := .normal, softMask := none }
+
+/-- An operator that makes the path (table 58; 8.5.2.1, 0xbbbd2666): its points are moved to the device at once. -/
+def makePath (machine : Machine) (operator : String) (numbers : List Rat) : Option CurrentPath :=
+  let at' (x y : Rat) : Point := machine.state.matrix.apply ⟨x, y⟩
+  match operator, numbers with
+  | "m", [x, y] => some (machine.path.move (at' x y))
+  | "l", [x, y] => machine.path.line (at' x y)
+  | "c", [x₁, y₁, x₂, y₂, x₃, y₃] => machine.path.curve (at' x₁ y₁) (at' x₂ y₂) (at' x₃ y₃)
+  | "v", [x₂, y₂, x₃, y₃] => machine.path.curveFromCurrent (at' x₂ y₂) (at' x₃ y₃)
+  | "y", [x₁, y₁, x₃, y₃] => machine.path.curveToFinal (at' x₁ y₁) (at' x₃ y₃)
+  | "h", [] => some machine.path.close
+  | "re", [x, y, w, h] => some (machine.path.rectangle (at' x y) (at' (x + w) y) (at' (x + w) (y + h)) (at' x (y + h)))
+  | _, _ => none
+
+/-! ## Marked content and optional content (14.6, 8.11.3.2) -/
+
+/-- The properties of a mark: a dictionary in the stream, or one among the resources (14.6.1, 0xd5768b1c; 14.6.2, 0x487f76a4; table 352,
+0x2ec3fe8b). -/
+def properties? (context : Context) : Object → Except Stop (Option (Object × Dictionary))
+  | .dictionary entries => .ok (some (.dictionary entries, entries))
+  | .name name => do
+    let object ← context.resource "Properties" name
+    return some (object, (context.place.follow object).entries)
+  | _ => .error (wrong "BDC")
+
+/-- Whether an object that belongs to optional content is seen (8.11.3.3, 0x0869e641; tables 87 and 93: 0xcb44ba95, 0xe1aeb712, 0x803de186,
+0xe537eeb0). -/
+def isVisible (context : Context) (object : Option Object) : Except Stop Bool :=
+  match context.optional, object with
+  | some (properties, states), some object => OptionalContent.isVisible context.place properties states object context.limits
+  | _, _ => .ok true
+
+end Machine
+
+end Pdf

@@ -61,12 +61,38 @@ inductive Wrong where
   | data
   /-- Data that end before they say so (7.4). -/
   | dataEnd
+  /-- An image in JPEG that the filter doesn't take, or that is none (7.4.8), with what is wrong by ITU-T T.81 where it is that. -/
+  | jpeg (why : String)
   /-- A filter that the standard does not have (table 6). -/
   | filter (name : String)
   /-- An encryption dictionary that is none, or data that are encrypted otherwise than it says (7.6). -/
   | encryption
   /-- Permissions that are not the ones that the file was encrypted with (7.6.4.4.12). -/
   | permissions
+  /-- A dictionary that is none of a function (7.10). -/
+  | function
+  /-- A program of a function that is none (7.10.5). -/
+  | program
+  /-- What stands for a color space and is none (8.6). -/
+  | colorSpace
+  /-- A name that the resources of a content stream do not have (7.8.3). -/
+  | resource (name : String)
+  /-- An operator that no content stream has (7.8.2), or one with other operands than it takes. -/
+  | operator (name : String)
+  | operands (operator : String)
+  /-- An operator that can't stand where it does (8.2, Figure 9), and a pair of them without its other half. -/
+  | misplaced (operator : String)
+  | unbalanced (operator : String)
+  /-- A pattern (8.7), a shading (8.7.4), an image (8.9), a form (8.10) or a soft mask (11.6.5) that is none. -/
+  | pattern
+  | shading
+  | image
+  | form
+  | softMask
+  /-- Optional content that is none (8.11). -/
+  | optionalContent
+  /-- A font that is none, or a part of one (clause 9). -/
+  | font
   /-- This in the data of a stream, by its number. The place is one in its data, behind its filters. -/
   | inStream (stream : Nat) (wrong : Wrong)
   /-- This in an object, by its number. -/
@@ -101,8 +127,10 @@ instance : MonadLift (Except Fault) (Except Stop) := ‚ü®Except.mapError .wrong‚ü
 structure Limits where
   /-- How many bytes a stream can have when a filter of it is undone. -/
   data : Nat := 2 ^ 30
-  /-- How many arrays and dictionaries can be in each other. -/
+  /-- How many arrays and dictionaries can be in each other, and how many functions, and expressions of one. -/
   depth : Nat := 1000
+  /-- How many functions a function can have in it. -/
+  functions : Nat := 10000
 deriving Repr, DecidableEq
 
 end Pdf

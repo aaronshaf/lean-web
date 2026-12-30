@@ -1,0 +1,262 @@
+import Pdf.Gen.Data.Graphics
+import Pdf.Graphics.Path
+
+/-!
+# Strokes (ISO 32000-2, 8.4.3 and 8.5.3.2)
+
+`S` paints a line along the current path (table 59, 0x5b1cc5bd; 0xd03617ca). Which points are in it follows from how far they are from the
+path in user space (0xf05c3d96, 0xa359e5ab), and at the ends and the corners from the styles of the pen (0x3593c712). All of this is asked
+with fractions: a distance is compared by its square. Only the lengths of dashes and the parts of a curve are near what they are.
+-/
+
+namespace Pdf
+
+open Raster (Point Transform Segment Contour)
+
+/-- What an end of a line looks like (table 53). -/
+inductive LineCap where
+  /-- It ends where the path does (0x583e88cc, 0x2b4d527c). -/
+  | butt
+  /-- Half a circle around the end (0x7b6197be). -/
+  | round
+  /-- Half of the width more (0x071e28d7). -/
+  | square
+deriving Repr, DecidableEq, Inhabited
+
+/-- What a corner of a line looks like (table 54). -/
+inductive LineJoin where
+  /-- The outer edges go on until they meet (0xd1894368). -/
+  | miter
+  /-- A circle around the corner (0x0692861e, 0x74069979). -/
+  | round
+  /-- A triangle between the ends of both segments (0xf37826cd). -/
+  | bevel
+deriving Repr, DecidableEq, Inhabited
+
+/-- The styles by their numbers. -/
+def LineCap.of? : Object → Option LineCap
+  | .integer 0 => some .butt
+  | .integer 1 => some .round
+  | .integer 2 => some .square
+  | _ => none
+
+def LineJoin.of? : Object → Option LineJoin
+  | .integer 0 => some .miter
+  | .integer 1 => some .round
+  | .integer 2 => some .bevel
+  | _ => none
+
+/-- spec 070 FR12: every cap and every join of tables 53 and 54 is read. -/
+theorem styles_are_those_of_the_tables :
+    (Gen.lineCapStyles.all fun one => (LineCap.of? (.integer one.number)).isSome) ∧
+    (Gen.lineJoinStyles.all fun one => (LineJoin.of? (.integer one.number)).isSome) := by decide
+
+/-- The parameters of the graphics state that a stroke depends on, with the values that they begin with (table 51: 0x958f566d, 0x6830797d,
+0xe046c202, 0xbad32fbb, 0x92763ad9, 0xc5a2d866, 0x9ac7d415, 0x83296ada, 0x82484519, 0x58dac185). -/
+structure Pen where
+  /-- In units of user space, and not negative (8.4.3.2, 0xf05c3d96). -/
+  width : Rat := 1
+  cap : LineCap := .butt
+  join : LineJoin := .miter
+  /-- How long a miter can be, in widths (8.4.3.5, 0xc6796298). -/
+  miterLimit : Rat := 10
+  /-- The lengths of dashes and gaps by turns (8.4.3.6: 0x78fb7ef2, 0xf352b3b8, 0x437c6069), in user space (0x1c103f02). Without any the
+  line is solid (0x2db9d0ae). -/
+  dashes : List Rat := []
+  /-- Where in the pattern a line begins (0x3460bc8c). -/
+  phase : Rat := 0
+deriving Repr, DecidableEq, Inhabited
+
+/-- Dashes that a pen can have: none of them is negative, and not all are 0 (0x437c6069). -/
+def Pen.areDashes (dashes : List Rat) : Bool := dashes.isEmpty || dashes.all (0 ≤ ·) && dashes.any (0 < ·)
+
+namespace Stroke
+
+def minus (p q : Point) : Point := ⟨p.x - q.x, p.y - q.y⟩
+def dot (p q : Point) : Rat := p.x * q.x + p.y * q.y
+def cross (p q : Point) : Rat := p.x * q.y - p.y * q.x
+
+/-- Whether `√a + √b ≤ c`, for numbers that are not negative. -/
+def rootsAtMost (a b c : Rat) : Bool :=
+  let left := c * c - a - b
+  0 ≤ left && 4 * a * b ≤ left * left
+
+/-- Whether `m / √n` is at least `k`, for a positive `n`. -/
+def quotientAtLeast (m n k : Rat) : Bool :=
+  if 0 ≤ m then k ≤ 0 || k * k * n ≤ m * m else k < 0 && m * m ≤ k * k * n
+
+/-- Whether a point is in the piece of a stroke that goes along a segment: `half` is half of its width. -/
+def isAlong (half : Rat) (p q x : Point) : Bool :=
+  let (d, v) := (minus q p, minus x p)
+  let along := dot v d
+  0 ≤ along && along ≤ dot d d && cross v d ^ 2 ≤ half ^ 2 * dot d d
+
+def isNear (half : Rat) (p x : Point) : Bool := let v := minus x p; dot v v ≤ half ^ 2
+
+/-- Whether a point is in the cap at `p` of a line that goes away from there in a direction. -/
+def isInCap (cap : LineCap) (half : Rat) (p direction x : Point) : Bool :=
+  match cap with
+  | .butt => false
+  | .round => isNear half p x
+  | .square =>
+    let v := minus x p
+    dot v direction ≤ 0 && dot v direction ^ 2 ≤ half ^ 2 * dot direction direction
+        && cross v direction ^ 2 ≤ half ^ 2 * dot direction direction
+
+/-- Whether the miter of a corner is no longer than its limit allows, for the directions in which the path comes and goes (8.4.3.5): the
+miter is `1 / sin (φ/2)` widths long, where `φ` is the angle between both segments (Figure 15). -/
+def hasMiter (limit : Rat) (comes goes : Point) : Bool :=
+  0 < limit && quotientAtLeast (dot comes goes) (dot comes comes * dot goes goes) (2 / (limit * limit) - 1)
+
+/-- Whether a point is in the join at `p`, on the outer side of the corner. A miter that is too long is a bevel (table 54, 0x62377ce1; table
+51, 0x690f9f37; 8.4.3.5, 0xc6796298). -/
+def isInJoin (join : LineJoin) (limit half : Rat) (p comes goes x : Point) : Bool :=
+  let v := minus x p
+  let turn := cross comes goes
+  -- Perpendicular to the segments, away from the side to which the path turns.
+  let side : Rat := if 0 < turn then 1 else -1
+  let (u₁, u₂) : Point × Point := (⟨side * comes.y, -(side * comes.x)⟩, ⟨side * goes.y, -(side * goes.x)⟩)
+  let isInBevel :=
+    turn ≠ 0 &&
+      let (a, b) := (cross v u₂ / cross u₁ u₂, cross u₁ v / cross u₁ u₂)
+      0 ≤ a && 0 ≤ b && rootsAtMost (a * a * dot u₁ u₁) (b * b * dot u₂ u₂) half
+  let isBefore (u : Point) := dot v u ≤ 0 || dot v u ^ 2 ≤ half ^ 2 * dot u u
+  match join with
+  | .round => isNear half p x
+  | .bevel => isInBevel
+  | .miter =>
+    isInBevel || turn ≠ 0 && hasMiter limit comes goes && 0 ≤ dot v comes && dot v goes ≤ 0 && 0 ≤ dot v u₁ + dot v u₂ && isBefore u₁
+        && isBefore u₂
+
+/-- Points one after the other, each connected with the next, and whether it is inside of a curve: there is no corner then. -/
+structure Line where
+  points : List (Point × Bool)
+  /-- The last one is connected with the first. -/
+  isClosed : Bool
+
+/-- Whether a point is in the stroke of a line: along its segments, at its corners, and at its ends (8.5.3.2: 0xdef330e2, 0xff398996,
+0x3a938251). -/
+def Line.has (line : Line) (pen : Pen) (half : Rat) (x : Point) : Bool :=
+  let points := line.points
+  let next := points.drop 1 ++ (if line.isClosed then points.take 1 else [])
+  let pairs := points.zip next
+  let isAt (one other : (Point × Bool) × Point × Bool) : Bool :=
+    let ((p, _), (q, isInCurve), _, r, _) := (one.1, one.2, other)
+    isInJoin (if isInCurve then .round else pen.join) pen.miterLimit half q (minus q p) (minus r q) x
+  let corners := pairs.zip (pairs.drop 1 ++ (if line.isClosed then pairs.take 1 else []))
+  let isAtEnd := !line.isClosed && match pairs.head?, pairs.getLast? with
+    | some ((p, _), q, _), some ((r, _), s, _) => isInCap pen.cap half p (minus q p) x || isInCap pen.cap half s (minus r s) x
+    | _, _ => false
+  pairs.any (fun ((p, _), q, _) => isAlong half p q x) || corners.any (fun (one, other) => isAt one other) || isAtEnd
+
+/-! ## From a path to lines -/
+
+/-- How many straight parts stand for a curve. -/
+def parts : Nat := 64
+
+/-- The points of a contour, without one that is right where the one before it is. -/
+def pointsOf (contour : Contour) : List (Point × Bool) :=
+  let step (before : List (Point × Bool)) (segment : Segment) : List (Point × Bool) :=
+    let p₀ := (before.head?.map (·.1)).getD contour.start
+    let inner (at' : Rat → Point) := (List.range (parts - 1)).map fun (i : Nat) => (at' (((i : Rat) + 1) / parts), true)
+    let new := match segment with
+      | .line p => [(p, false)]
+      | .quad c p =>
+        inner (fun t =>
+          ⟨(1 - t) ^ 2 * p₀.x + 2 * t * (1 - t) * c.x + t ^ 2 * p.x, (1 - t) ^ 2 * p₀.y + 2 * t * (1 - t) * c.y + t ^ 2 * p.y⟩)
+        ++ [(p, false)]
+      | .cubic p₁ p₂ p₃ => inner (cubicAt p₀ p₁ p₂ p₃) ++ [(p₃, false)]
+    new.foldl (fun before (p, isInCurve) => if (before.head?.map (·.1)) = some p then before else (p, isInCurve) :: before) before
+  (contour.segments.foldl step [(contour.start, false)]).reverse
+
+/-- How far two points are from each other. -/
+def distance (p q : Point) : Rat := let d := minus q p; Function.root (dot d d)
+
+/-- The turns of a dash pattern from its phase on: how long each is, and whether it is a dash. The array is gone through again and again
+(0x84cee9dd, 0x64577352), and a phase below 0 has twice its length added until it is none (0x99bbd6ef). `count` is how many turns there are
+to be. -/
+def turns (dashes : List Rat) (phase : Rat) (count : Nat) : List (Rat × Bool) :=
+  let sum := dashes.sum
+  if sum ≤ 0 then []
+  else
+    let period := 2 * sum
+    let phase := phase - period * (phase / period).floor
+    -- Two rounds have as many dashes as gaps, also with an odd number of lengths.
+    let round := (dashes ++ dashes).mapIdx fun i length => (length, i % 2 == 0)
+    let (_, first) := round.foldl (init := (phase, ([] : List (Rat × Bool)))) fun (left, out) (length, isDash) =>
+      if left ≤ 0 then (0, (length, isDash) :: out) else if length ≤ left then (left - length, out) else (0, (length - left, isDash) :: out)
+    first.reverse ++ (List.replicate (count / round.length + 1) round).flatten
+
+/-- One dash: its points, or a single point with the direction of the path there (0xf874a98b). -/
+structure Dash where
+  points : List (Point × Bool)
+  direction : Point
+deriving Inhabited
+
+/-- Go along a line and give the dashes in it (0x0ba433a4, 0x3810753f), the last first. `open'` is the dash that is not done, its points the
+last first. -/
+def cut : (fuel : Nat) → (from_ : Point) → (rest : List (Point × Bool)) → List (Rat × Bool) → (open' : Option Dash) → (done : List Dash)
+    → List Dash
+  | fuel + 1, p, (q, isInCurve) :: rest, (left, isDash) :: turns, open', done =>
+    let length := distance p q
+    let direction := minus q p
+    let going := if isDash then some (open'.getD ⟨[(p, false)], direction⟩) else none
+    if length ≤ left then
+      cut fuel q rest ((left - length, isDash) :: turns) (going.map fun dash => { dash with points := (q, isInCurve) :: dash.points }) done
+    else
+      let stop : Point := let t := left / length; ⟨p.x + t * direction.x, p.y + t * direction.y⟩
+      let ended := going.map fun dash => { dash with points := if left = 0 then dash.points else (stop, false) :: dash.points }
+      cut fuel stop ((q, isInCurve) :: rest) turns none (ended.toList ++ done)
+  | _, _, _, _, open', done => open'.toList ++ done
+
+/-- The dashes of a line (8.4.3.6). Each subpath begins with the phase (0xc283948c). In a closed one a last dash that goes on until the end
+and a first one from the beginning on are one (8.4.3.4, 0xffd9d491). -/
+def dashed (pen : Pen) (points : List (Point × Bool)) (isClosed : Bool) : List Dash :=
+  let points := points ++ (if isClosed then points.take 1 else [])
+  let length := ((points.zip (points.drop 1)).map fun ((p, _), q, _) => distance p q).sum
+  let sum := pen.dashes.sum
+  let count := if sum ≤ 0 then 0 else ((length / sum).ceil.toNat + 2) * pen.dashes.length
+  let turns := turns pen.dashes pen.phase count
+  let start := (points.head?.map (·.1)).getD default
+  let dashes := (cut (points.length + turns.length + 1) start (points.drop 1) turns none []).map fun dash =>
+    { dash with points := dash.points.reverse }
+  match dashes, isClosed && (turns.head?.map (·.2)) == some true with
+  | last :: rest, true =>
+    match rest.getLast?, (last.points.getLast?.map (·.1)) == some start with
+    | some first, true => { first with points := last.points ++ first.points.drop 1 } :: rest.dropLast
+    | _, _ => dashes
+  | _, _ => dashes
+
+/-- Whether a point is in the stroke of a contour in user space. Each contour is for itself (8.5.3.2, 0x69c3e55e), and one of a single point
+has only round caps around it (0xfc8072ec, 0xe785ea12). A dash without a length has all caps (0x30ce85ed, 0xf874a98b): they lie along the
+path. -/
+def contourHas (pen : Pen) (contour : Contour) (x : Point) : Bool :=
+  let half := pen.width / 2
+  match pointsOf contour with
+  | [] => false
+  | [(p, _)] => (contour.closed || !contour.segments.isEmpty) && pen.cap == .round && isNear half p x
+  | points =>
+    -- A closed contour whose last point is the first one again has it once.
+    let points := if contour.closed && points.length > 2 && (points.getLast?.map (·.1)) = some contour.start then points.dropLast
+      else points
+    if pen.dashes.isEmpty then Line.has ⟨points, contour.closed⟩ pen half x
+    else (dashed pen points contour.closed).any fun dash =>
+      match dash.points with
+      | [(p, _)] =>
+        let back : Point := ⟨-dash.direction.x, -dash.direction.y⟩
+        isInCap pen.cap half p dash.direction x || isInCap pen.cap half p back x
+      | points => Line.has ⟨points, false⟩ pen half x
+
+end Stroke
+
+/-- Whether a point of device space is in the stroke of a path that is there, for a transformation from user space. The whole path is one
+object, so nothing is painted twice where it meets itself (8.5.3.2, 0xa9647d67; 8.4.3.6, 0x3fd343c0; 8.4.3.4, 0x75d35c47). A transformation
+that stretches one axis more than the other does so with the width of lines (8.4.3.2, 0x5f5f2859), and a width of 0 is one pixel of the
+device (0x8b71bf48). A dash has the ends and the joins of any line (8.4.3.6, 0xc937d877). -/
+def Pen.strokes (pen : Pen) (matrix : Transform) (path : Raster.Path) (x : Point) : Bool :=
+  if pen.width = 0 then path.any fun contour => Stroke.contourHas { pen with width := 1 } contour x
+  else match Matrix.inverse? matrix with
+    | none => false
+    | some back => (path.transform back).any fun contour => Stroke.contourHas pen contour (back.apply x)
+
+end Pdf

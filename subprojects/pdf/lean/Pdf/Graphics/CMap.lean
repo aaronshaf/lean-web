@@ -1,0 +1,231 @@
+import Pdf.Gen.Data.Fonts
+import Pdf.Gen.Text
+import Pdf.Definition
+import Pdf.Filter.Decode
+import Pdf.TextString
+
+/-!
+# From bytes to characters (ISO 32000-2, 9.7.5, 9.7.6 and 9.10.3)
+
+A CMap says which bytes of a string are one code, and which character a code means: a number in a collection (0x14c2f4be, 0x0f4e5201; 9.7.2:
+0x70f22450, 0xad884742), or in a `ToUnicode` map some text. It is a file with operators of its own (0x96b781f1, 0x491c13ab; 9.10.3,
+0xd3cf2313), whose objects are those of PDF, and it names no font (0x8867769b).
+-/
+
+namespace Pdf
+
+/-- Codes of the same length between two of them (9.7.6.2, 0x0ef3e0af). -/
+structure CodeRange where
+  low : List UInt8
+  high : List UInt8
+deriving Repr, DecidableEq, Inhabited
+
+/-- What a range of codes means, from the first one on. -/
+structure CMapEntry where
+  range : CodeRange
+  /-- The number for the first code, and one more for each after it, or the same for all. -/
+  first : Nat
+  isSame : Bool := false
+deriving Repr, DecidableEq, Inhabited
+
+/-- What codes mean as text. -/
+structure TextEntry where
+  range : CodeRange
+  /-- One text whose last byte counts up, or one for each code. -/
+  texts : List (List UInt8)
+  counts : Bool
+deriving Repr, DecidableEq, Inhabited
+
+structure CMap where
+  codespace : List CodeRange := []
+  /-- The mappings of characters, those of the map that this one goes on from at the end. -/
+  characters : List CMapEntry := []
+  /-- What stands for characters that a font does not have (9.7.6.3). -/
+  undefined : List CMapEntry := []
+  texts : List TextEntry := []
+  /-- Lines go from top to bottom (0xdc067314, 0x0472c444; table 118, 0x0d0fa212). -/
+  isVertical : Bool := false
+deriving Repr, Inhabited
+
+def codeNumber (code : List UInt8) : Nat := code.foldl (fun n c => 256 * n + c.toNat) 0
+
+namespace CodeRange
+
+/-- Whether a code is as long as those at the ends, and each of its bytes lies between theirs (9.7.6.2, 0x84dee160). -/
+def has (range : CodeRange) (code : List UInt8) : Bool :=
+  code.length = range.low.length && ((range.low.zip range.high).zip code).all fun ((low, high), c) => low ≤ c && c ≤ high
+
+/-- How many of the first bytes fit. -/
+def fitting (range : CodeRange) (bytes : List UInt8) : Nat :=
+  (((range.low.zip range.high).zip bytes).takeWhile fun ((low, high), c) => low ≤ c && c ≤ high).length
+
+end CodeRange
+
+namespace CMap
+
+/-- The code at the beginning of some bytes, and whether it is one (9.7.6.2: 0xc2510832, 0xfb63b674, 0x23cc0e04): first a byte, then two, up
+to four, against the ranges of that length. No two of these have the same code (0xfd262547). For bytes that are in none of them the range
+that fits best says how many are gone (9.7.6.3: 0x6b49f0e2, 0x41d5dd97, 0xb0d900a4, 0xe162c56b): the one with the most bytes that fit, and
+of these the one with the shortest codes. -/
+def next (map : CMap) (bytes : List UInt8) : List UInt8 × Bool :=
+  match [1, 2, 3, 4].find? fun n => n ≤ bytes.length && map.codespace.any (·.has (bytes.take n)) with
+  | some n => (bytes.take n, true)
+  | none =>
+    let best := map.codespace.foldl (init := (none : Option (Nat × Nat))) fun best range =>
+      let own := (range.fitting bytes, range.low.length)
+      match best with
+      | none => some own
+      | some (fits, length) => if fits < own.1 || fits = own.1 && own.2 < length then some own else best
+    (bytes.take (max 1 ((best.map (·.2)).getD 1)), false)
+
+/-- The codes of a string, one after the other (9.4.3, 0x80cca097; 9.7.6.2, 0x4513e1d6). -/
+def codes (map : CMap) : (fuel : Nat) → List UInt8 → List (List UInt8 × Bool)
+  | fuel + 1, c :: bytes =>
+    let (code, isKnown) := map.next (c :: bytes)
+    (code, isKnown) :: map.codes fuel ((c :: bytes).drop code.length)
+  | _, _ => []
+
+def lookup (entries : List CMapEntry) (code : List UInt8) : Option Nat :=
+  (entries.find? (·.range.has code)).map fun entry => if entry.isSame then entry.first
+    else entry.first + (codeNumber code - codeNumber entry.range.low)
+
+/-- The character of a code: that of its mapping, or of one for what is not defined, or 0 (9.7.6.2: 0xa74ae3a4, 0xf299dd7e, 0x2e8743e1;
+9.7.6.3: 0x0dc64008, 0x7998e5cb). -/
+def character (map : CMap) (code : List UInt8) (isKnown : Bool) : Nat :=
+  if isKnown then (lookup map.characters code <|> lookup map.undefined code).getD 0 else (lookup map.undefined code).getD 0
+
+/-- The character to show where the font has none for a code (9.7.6.2, 0x52d2bf81; 9.7.6.3: 0x8f4f81ea, 0xe9dc2077, 0x4f60939d; 9.7.5.4,
+0xc9e38a21). -/
+def substitute (map : CMap) (code : List UInt8) (isThere : Nat → Bool) : Nat :=
+  match lookup map.undefined code with
+  | some character => if isThere character then character else 0
+  | none => 0
+
+/-- The text of a code, as bytes of UTF-16 (9.10.3: 0xa486fe67, 0x49c20b04, 0x9b912f7d): the last byte goes up with the code, or each code
+has its own. The codes are those of the font, one byte each for a simple one (9.10.3: 0xfe49379a, 0x8ed2f66e, 0xd661f3bf; 9.10.1,
+0xe9331f62), and the high byte of a unit comes first (9.7.5.2, 0x2357f99a). -/
+def text? (map : CMap) (code : List UInt8) : Option String := do
+  let entry ← map.texts.find? (·.range.has code)
+  let place := codeNumber code - codeNumber entry.range.low
+  let bytes ← if entry.counts then do
+      let first ← entry.texts.head?
+      let last ← first.getLast?
+      pure (first.dropLast ++ [UInt8.ofNat (last.toNat + place)])
+    else entry.texts[place]?
+  return String.ofList (utf16 (units bytes))
+
+/-- The map where a code of two bytes is the number itself (table 116; 9.7.5.2, 0x42ca7fe4). -/
+def identity (isVertical : Bool) : CMap :=
+  { codespace := [⟨[0, 0], [255, 255]⟩], characters := [{ range := ⟨[0, 0], [255, 255]⟩, first := 0 }], isVertical }
+
+/-- spec 070 FR10: `Identity` gives each code of two bytes as it is. -/
+theorem identity_is_the_number (a b : UInt8) (rest : List UInt8) :
+    (identity false).next (a :: b :: rest) = ([a, b], true) ∧ (identity false).character [a, b] true = 256 * a.toNat + b.toNat := by
+  have ha : a ≤ 255 := UInt8.le_iff_toNat_le.mpr (by have := a.toNat_lt; simpa using by omega)
+  have hb : b ≤ 255 := UInt8.le_iff_toNat_le.mpr (by have := b.toNat_lt; simpa using by omega)
+  have h₀ (c : UInt8) : (0 : UInt8) ≤ c := UInt8.le_iff_toNat_le.mpr (by simp)
+  constructor
+  · simp [next, identity, CodeRange.has, List.find?, ha, hb, h₀]
+  · simp [character, lookup, identity, CodeRange.has, codeNumber, ha, hb, h₀]
+
+/-! ## Reading -/
+
+def wrong : Stop := .wrong ⟨0, .font⟩
+
+/-- Three objects each: the ends of a range of codes, and what they mean. Codes of the same length only, of which only the last byte is
+another one for a text (9.10.3: 0xfe4d25ca, 0xea44b44b). -/
+def ranges {α : Type} (make : CodeRange → Object → Option α) : List Object → Option (List α)
+  | [] => some []
+  | .string low :: .string high :: value :: rest => do
+    guard (low.size = high.size && 0 < low.size && low.size ≤ 4)
+    return (← make ⟨low.toList, high.toList⟩ value) :: (← ranges make rest)
+  | _ => none
+
+def singles {α : Type} (make : CodeRange → Object → Option α) : List Object → Option (List α)
+  | [] => some []
+  | .string code :: value :: rest => do
+    guard (0 < code.size && code.size ≤ 4)
+    return (← make ⟨code.toList, code.toList⟩ value) :: (← singles make rest)
+  | _ => none
+
+def pairs : List Object → Option (List CodeRange)
+  | [] => some []
+  | .string low :: .string high :: rest => do
+    guard (low.size = high.size && 0 < low.size && low.size ≤ 4)
+    return ⟨low.toList, high.toList⟩ :: (← pairs rest)
+  | _ => none
+
+def number? (isSame : Bool) (range : CodeRange) : Object → Option CMapEntry
+  | .integer n => if 0 ≤ n then some { range, first := n.toNat, isSame } else none
+  | _ => none
+
+def textEntry? (range : CodeRange) : Object → Option TextEntry
+  | .string bytes => some { range, texts := [bytes.toList], counts := true }
+  | .array items => do
+    let texts ← items.mapM fun | .string bytes => some bytes.toList | _ => none
+    return { range, texts, counts := false }
+  | _ => none
+
+/-- One operator of a CMap file with the objects before it. What describes the file itself makes no difference. Operators that change the
+font or its matrix are refused (0x47683249), and another font than the first (0x351d6e63, 0xf759ac2d). The operators for text say nothing in
+an `Encoding` (9.7.5.4, 0x81345a3d). -/
+def step (map : CMap) (operands : List Object) (operator : String) (use : String → Except Stop CMap) : Except Stop CMap := do
+  -- Behind `begin…` stand only the objects of the block, and before it how many there are.
+  let of {α : Type} (found : Option α) : Except Stop α := match found with | some found => pure found | none => throw wrong
+  match operator with
+  | "endcodespacerange" => return { map with codespace := map.codespace ++ (← of (pairs operands)) }
+  | "endcidrange" => return { map with characters := (← of (ranges (number? false) operands)) ++ map.characters }
+  | "endcidchar" => return { map with characters := (← of (singles (number? false) operands)) ++ map.characters }
+  | "endnotdefrange" => return { map with undefined := (← of (ranges (number? true) operands)) ++ map.undefined }
+  | "endnotdefchar" => return { map with undefined := (← of (singles (number? true) operands)) ++ map.undefined }
+  | "endbfrange" => return { map with texts := (← of (ranges textEntry? operands)) ++ map.texts }
+  | "endbfchar" => return { map with texts := (← of (singles textEntry? operands)) ++ map.texts }
+  | "usecmap" => match operands.getLast? with
+    | some (.name name) =>
+      let other ← use name
+      return { map with codespace := other.codespace ++ map.codespace, characters := map.characters ++ other.characters
+                        undefined := map.undefined ++ other.undefined, texts := map.texts ++ other.texts }
+    | _ => throw wrong
+  | "usefont" => if operands.getLast? == some (.integer 0) then return map else throw wrong
+  | "beginrearrangedfont" | "endrearrangedfont" | "beginusematrix" | "endusematrix" => throw wrong
+  | "def" => match operands.reverse with
+    | .integer mode :: .name "WMode" :: _ => return { map with isVertical := mode == 1 }
+    | _ => return map
+  | _ => return map
+
+/-- The operators of a CMap file, one after the other. -/
+def fold (bytes : ByteArray) (limits : Limits) (use : String → Except Stop CMap) : (fuel pos : Nat) → CMap → Except Stop CMap
+  | 0, _, _ => .error wrong
+  | fuel + 1, pos, map => do
+    let ((operands, ending), pos) ← objectsAt bytes pos false limits.depth
+    match ending with
+    | .dataEnd => return map
+    | .word operator => fold bytes limits use fuel pos (← map.step operands operator use)
+
+/-- The CMap in a stream (table 118: 0x397e35c8, 0x57c86010, 0xa1b85beb, 0x81515590; 9.7.5.1, 0xdff609a8; 9.7.5.3, 0x8abfb7e6; 9.7.5.4,
+0x8b95ac44; 9.7.2, 0xf874b405), or one that a name means, which `predefined` has (0x63a895f1, 0x41bd3939; 9.7.5.2: 0xb6335dfe,
+0x4b81454b). -/
+def read (place : Place) (predefined : String → Option CMap) (limits : Limits) : (depth : Nat) → Object → Except Stop CMap
+  | 0, _ => .error (.limit "CMaps that use each other")
+  | depth + 1, object => do
+    let named (name : String) : Except Stop CMap := match name with
+      | "Identity-H" => .ok (identity false)
+      | "Identity-V" => .ok (identity true)
+      | name => match predefined name with
+        | some map => .ok map
+        | none => .error (.unsupported s!"the CMap {name} (9.7.5.2)")
+    match place.follow object with
+    | .name name => named name
+    | .stream entries data =>
+      let base ← (Gen.CMapStream.get place entries Gen.CMapStream.UseCMap).mapM (read place predefined limits depth ·)
+      let data ← decoded place entries data limits
+      let use (name : String) : Except Stop CMap := match base with | some map => .ok map | none => named name
+      let map ← fold data limits use (data.size + 1) 0 {}
+      return match Gen.CMapStream.get place entries Gen.CMapStream.WMode with
+        | some (.integer 1) => { map with isVertical := true }
+        | _ => map
+    | _ => throw wrong
+
+end CMap
+
+end Pdf

@@ -115,9 +115,10 @@ def lzw (data : ByteArray) (early : Nat := 1) (later : Nat := 0) : ByteArray :=
 /-! ## Predictors (7.4.4.4) -/
 
 open Predictor
+open Images.Gen.Png (FilterType)
 
 /-- The bytes of a row as differences from what the predictor says, from those before in the picture. -/
-def pngRow (layout : Layout) (type : UInt8) (data : ByteArray) (row : Nat) : ByteArray :=
+def pngRow (layout : Layout) (type : FilterType) (data : ByteArray) (row : Nat) : ByteArray :=
   let start := row * layout.row
   let at' (isInside : Bool) (place : Nat) : UInt8 := if isInside then data[place]! else 0
   (List.range layout.row).foldl (init := .empty) fun output i =>
@@ -126,11 +127,12 @@ def pngRow (layout : Layout) (type : UInt8) (data : ByteArray) (row : Nat) : Byt
     let a := at' isBehind (place - layout.sample)
     let b := at' (row ≠ 0) (place - layout.row)
     let c := at' (isBehind && row ≠ 0) (place - layout.row - layout.sample)
-    output.push (data[place]! - (added type a b c).getD 0)
+    output.push (type.filt data[place]! a b c)
 
 /-- Rows of the PNG group, each with the number of its predictor before it (0x98e23c53): `type` gives that of a row. -/
-def png (layout : Layout) (type : Nat → UInt8) (data : ByteArray) : ByteArray :=
-  (List.range (data.size / layout.row)).foldl (init := .empty) fun output row => output.push (type row) ++ pngRow layout (type row) data row
+def png (layout : Layout) (type : Nat → FilterType) (data : ByteArray) : ByteArray :=
+  (List.range (data.size / layout.row)).foldl (init := .empty) fun output row => output.push (type row).number.toUInt8
+      ++ pngRow layout (type row) data row
 
 /-- Rows of the TIFF group: each component as the difference from that of the sample before (0x6415bbc6). -/
 def tiff (layout : Layout) (data : ByteArray) : ByteArray :=

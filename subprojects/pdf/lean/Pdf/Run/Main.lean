@@ -59,13 +59,25 @@ end
 
 def sum (bytes : ByteArray) : Nat := (Compression.Crc32.of bytes).toNat
 
-/-- The number of an object, and why its data cannot be decoded, if it is a stream. How many bytes these are in the file is not in it. -/
+/-- The filters of pictures (table 6), which `pdf-text` doesn't read. -/
+def isOfPictures (filter : String) : Bool := ["CCITTFaxDecode", "JBIG2Decode", "DCTDecode", "JPXDecode"].contains filter
+
+/-- The number of an object, and why its data cannot be decoded, if it is a stream. How many bytes these are in the file is not in it. What
+is compared of a picture are the data in front of its filter, and that this one can be undone is said beside it. -/
 def numberOf (place : Place) (object : Object) : Nat × Option String :=
   match object with
   | .stream entries data =>
     let object := .dictionary (entries.filter (·.1 != "Length"))
-    match decoded place entries data with
-    | .ok data => (sum (shown object ++ s!"stream {sum data}").toUTF8, none)
+    let unpacked : Except Stop (ByteArray × List (String × Dictionary)) := do
+      let filters ← Filter.ofStream place entries
+      let (plain, left) := filters.span (!isOfPictures ·.1)
+      return (← Filter.undoAll place {} plain data, left)
+    match unpacked with
+    | .ok (data, left) =>
+      let why := match Filter.undoAll place {} left data with
+        | .ok _ => none
+        | .error stop => some (nameOf stop)
+      (sum (shown object ++ s!"stream {sum data} {" ".intercalate (left.map (·.1))}").toUTF8, why)
     | .error stop => (sum (shown object ++ "stream").toUTF8, some (nameOf stop))
   | object => (sum (shown object).toUTF8, none)
 

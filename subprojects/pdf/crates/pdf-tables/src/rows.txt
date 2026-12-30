@@ -15,7 +15,7 @@
 #   kinds, needs, refers, prose     as in the tables of entries
 #   sentences       sentences by their numbers, for a field of their own
 #   picture         what a picture shows: its letters say nothing
-#   program, destination, size, flag, data, signatures, times, zipped     what only one or two tables have: `rows.rs` says what
+#   program, destination, size, flag, data, signatures, times, zipped, lights     what only one or two tables have: `rows.rs` says what
 # `^` behind a column: an empty cell has what the one above it has. `?`: it can be empty, or a dash.
 #
 # At the end of a line: `beside` for a table whose rows stand beside each other, `headless` for one whose first row is no head, `heads` for one
@@ -89,7 +89,7 @@ B.5/1 stackOperators FunctionOperator words:operands name words:results prose he
 53 lineCapStyles Numbered decimal:number picture prose
 54 lineJoinStyles Numbered decimal:number picture prose
 55 dashPatterns example
-61 colorSpaces ColorSpace name turned:family
+61 colorSpaces ColorSpaceFamily name turned:family
 66 iccVersions Named text:name prose
 67 iccFields IccField name signatures:values
 68 iccRanges Ranges text:name object:array
@@ -161,7 +161,7 @@ D.6 zapfDingbats Character text:glyph? name octal:code beside
 304 monitorSpecifiers Numbered decimal:number prose
 313 animationStyles Named name prose
 319 renderModes Named name prose
-321 lightingSchemes Named name prose
+321 lightingSchemes LightingScheme name lights
 323a node3DSubtypes Node3DSubtype name sentences:annotation sentences:richMedia
 387 webCaptureEscapes WebCaptureEscape text:character hex:code text:escape
 394 webCaptureFlags Flag bits name? prose

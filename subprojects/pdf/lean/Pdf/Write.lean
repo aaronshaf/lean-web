@@ -210,7 +210,9 @@ def bytesOf (value width : Nat) : List UInt8 := (List.range width).map fun i => 
 
 /-- An object stream (7.5.7: 0x4c163436): pairs with the number of each object and its place behind the first one, in the order of the
 places (0xd45bf8c0, 0x21283def), with white space between all of them (0x84edf864), and then the objects. The first one stands right behind
-the last pair and white space (0xf13078a0, 0x16dddc8b). No reference stands alone there (0x315455a0). -/
+the last pair and white space (0xf13078a0, 0x16dddc8b). No reference stands alone there (0x315455a0). In a linearized file the catalog and
+the pages are none of them either, and in an encrypted one the catalog is none (7.5.7, 0x20d4517c; 7.5.8.1, 0x649fa6b6; 7.7.2, 0x070be61b):
+whoever writes says which numbers stand outside. -/
 def objectStream? (objects : List (Nat × Object)) : Option Object := do
   guard (objects.all fun (_, value) => !(value matches .reference ..) && !(value matches .stream ..))
   let (pairs, data) ← objects.foldlM (init := (([], []) : List UInt8 × List UInt8)) fun (pairs, data) (number, value) => do

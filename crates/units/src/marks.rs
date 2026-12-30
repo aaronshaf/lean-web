@@ -84,6 +84,7 @@ const REASONS: &[&str] = &[
     "it says what others may consider",
     "what a server does is a choice",
     "what an intermediary does is outside of the browser",
+    "it is for whoever writes a file, and a reader takes any",
 ];
 
 /// What a mark says.
@@ -438,7 +439,8 @@ impl Declarations {
             };
             let prefix: String =
                 open.iter().filter_map(|scope| scope.name.as_ref()).map(|name| format!("{name}.")).collect();
-            let whole = format!("{prefix}{name}");
+            // `_root_.Ecma.f` is `Ecma.f`, whatever is open.
+            let whole = name.strip_prefix("_root_.").map_or(format!("{prefix}{name}"), str::to_string);
             let end = end_of(&code, i);
             let first = first.take().unwrap_or(start);
             // A theorem is what it states, however it is proved.
@@ -958,6 +960,10 @@ mod tests {
         assert_eq!(lean.said("A.B.G.k"), Some("structure G where\n  /-- It is\n  no field. -/\n  k : Nat"));
         assert_eq!(lean.said("A.B.G.no"), None);
         assert_eq!(lean.said("A.B.top"), None);
+        // A name from the root is that name in every namespace.
+        lean.add("namespace A\n\ndef _root_.Z.f : Nat := 1\n\nend A\n");
+        assert_eq!(lean.said("Z.f"), Some("def _root_.Z.f : Nat := 1"));
+        assert_eq!(lean.said("A._root_.Z.f"), None);
     }
 
     /// spec 010 FR12: what a section adds to a declaration is in what it says, so that a hypothesis that changes has it read again: what is

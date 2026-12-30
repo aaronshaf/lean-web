@@ -1,0 +1,150 @@
+import Pdf.Interactive.Comment
+import Pdf.Interactive.Document
+import Pdf.PageTest
+
+/-!
+# Small documents, and what a viewer knows of them (ISO 32000-2, clauses 12 and 14)
+-/
+
+namespace Pdf.DocumentTest
+
+open PageTest
+
+def text (value : String) : Object := .string value.toUTF8
+
+/-- A file with two pages, with entries for its catalog and its first page, and other objects from the number 10 on. -/
+def file? (catalog page : Dictionary) (others : List Object := []) (draws : String := "") : Option File :=
+  let own (more : Dictionary) : Object := .dictionary ([("Type", name "Page"), ("Parent", .reference 2 0),
+    ("Resources", .dictionary [("Font", .dictionary [("F", .reference 9 0)])]), ("MediaBox", integers [0, 0, 100, 100])] ++ more)
+  let font : Object := .dictionary [("Type", name "Font"), ("Subtype", name "Type1"), ("BaseFont", name "Squares"),
+      ("FirstChar", .integer 97),
+    ("LastChar", .integer 98), ("Widths", integers [1000, 500]), ("Encoding", name "WinAnsiEncoding"),
+    ("FontDescriptor", .dictionary [("Type", name "FontDescriptor"), ("FontName", name "Squares"), ("Flags", .integer 32)])]
+  (Write.file? ⟨2, 0⟩ ([
+    (1, .dictionary ([("Type", name "Catalog"), ("Pages", .reference 2 0)] ++ catalog)),
+    (2, .dictionary [("Type", name "Pages"), ("Kids", .array [.reference 3 0, .reference 4 0]), ("Count", .integer 2)]),
+    (3, own ([("Contents", .reference 5 0)] ++ page)), (4, own []), (5, .stream [] draws.toUTF8), (9, font)]
+      ++ others.mapIdx fun i object => (10 + i, object)) [("Root", .reference 1 0)]).bind fun bytes => (File.read bytes).toOption
+
+def reading : Page.Reading := { PageTest.reading with
+  unicode := { named? := fun | "a" => some 0x61 | "b" => some 0x62 | _ => none } }
+
+/-! ## Outlines, destinations and labels (12.3, 12.4) -/
+
+/-- spec 070 FR2, FR16: an outline with a title, a named destination and an action, the pages that they lead to, and labels of pages. -/
+def documents_are_found_their_way_through : Bool :=
+  let found := do
+    let file ← file? [("Outlines", .reference 10 0), ("Names", .dictionary [("Dests", .dictionary [("Names",
+          .array [text "two", .array [.reference 4 0, name "FitH", .integer 50]])])]),
+        ("PageLabels", .dictionary [("Nums", .array [.integer 0, .dictionary [("S", name "r")], .integer 1, .dictionary [("S", name "D"),
+          ("P", text "A-"), ("St", .integer 7)]])]),
+        ("OpenAction", .array [.reference 4 0, name "Fit"])] []
+      [.dictionary [("Type", name "Outlines"), ("First", .reference 11 0), ("Last", .reference 12 0), ("Count", .integer 2)],
+        .dictionary [("Title", text "One"), ("Parent", .reference 10 0), ("Next", .reference 12 0),
+            ("Dest", .array [.reference 3 0, name "Fit"])],
+        .dictionary [("Title", text "Two"), ("Parent", .reference 10 0), ("Prev", .reference 11 0),
+          ("A", .dictionary [("S", name "GoTo"), ("D", text "two")])]]
+    let items := file.outline
+    let index (goal : Object) : Option Nat :=
+      (GoTo.read? file goal).toOption.join.bind fun goTo => (goTo.pageIndex? file).toOption.join
+    let goals := items.map fun item => match item with
+      | .mk title goal action .. => (title, goal.bind index, match action.bind fun own => (Action.read file.place own).toOption with
+        | some (.goTo goal _) => index goal
+        | _ => none)
+    let first := match ← file.opening.toOption with | .inl goTo => (goTo.pageIndex? file).toOption.join | .inr _ => none
+    return (goals, first, ← (file.pageLabels 2).toOption, index (text "none"))
+  found == some ([("One", some 0, none), ("Two", none, some 1)], some 1, ["i", "A-7"], none)
+
+#guard documents_are_found_their_way_through
+
+/-! ## Annotations and forms (12.5, 12.7) -/
+
+/-- The color of a point of the first page with its annotations, from the lower left corner. -/
+def colorAt (file : File) (x y : Rat) : Option (List Rat) := do
+  let page ← (← file.pages.toOption).head?
+  let box ← page.shownBox? file
+  let (matrix, _, _) := Page.toDevice box 0 1
+  let (_, context, _) ← (page.marks file reading matrix box).toOption
+  let marks ← (page.allMarks file reading false matrix box).toOption
+  let layers ← (Layer.ofMarks context 100000 marks).toOption
+  let target : Target := { device := screen, place := context.place }
+  (Render.pageAt target [1, 1, 1] false none layers 1000 ⟨x, 100 - y⟩).toOption
+
+/-- spec 070 FR16: an appearance is made to fit its rectangle, a hidden annotation is not there, one without an appearance is drawn from its
+entries, and a click on a link says where it leads (12.5.5, 12.5.6). -/
+def annotations_are_shown : Bool :=
+  let stamp (flags : Int) : Object := .dictionary [("Type", name "Annot"), ("Subtype", name "Stamp"), ("Rect", integers [20, 20, 60, 40]),
+    ("F", .integer flags), ("AP", .dictionary [("N", .reference 11 0)])]
+  let form : Object := .stream [("Type", name "XObject"), ("Subtype", name "Form"),
+      ("BBox", integers [0, 0, 10, 10])] "0 0 1 rg 0 0 5 10 re f".toUTF8
+  let square : Object := .dictionary [("Type", name "Annot"), ("Subtype", name "Square"), ("Rect", integers [20, 60, 60, 80]),
+    ("C", integers [1, 0, 0]), ("IC", integers [0, 1, 0]), ("BS", .dictionary [("W", .integer 4)])]
+  let link : Object := .dictionary [("Type", name "Annot"), ("Subtype", name "Link"), ("Rect", integers [0, 0, 10, 10]),
+    ("A", .dictionary [("S", name "URI"), ("URI", text "https://a.example/")])]
+  let page (flags : Int) : Option File := file? [] [("Annots", .array [.reference 10 0, .reference 12 0, .reference 13 0])]
+    [stamp flags, form, square, link]
+  let colors (flags : Int) (points : List (Rat × Rat)) := (page flags).bind fun file => points.mapM fun (x, y) => colorAt file x y
+  let leads := do
+    let file ← page 0
+    let all := (← (← file.pages.toOption).head?).annotations file
+    let own ← all.find? (·.type == "Link")
+    match (← (own.activation? file.place).toOption) with
+    | some (.uri uri _) => return (own.isHit file.place ⟨5, 5⟩, own.isHit file.place ⟨50, 50⟩, uri)
+    | _ => none
+  colors 0 [(30, 30), (50, 30), (21, 70), (40, 70), (90, 90)] == some [blue, white, red, green, white]
+    && colors 2 [(30, 30), (40, 70)] == some [white, green] && leads == some (true, false, "https://a.example/")
+
+#guard annotations_are_shown
+
+/-- spec 070 FR16: the fields of a form with their names and values, the state of a box to check, and a form after it is reset (12.7). -/
+def forms_have_fields : Bool :=
+  let found := do
+    let file ← file? [("AcroForm", .dictionary [("Fields", .array [.reference 10 0, .reference 11 0])])]
+      [("Annots", .array [.reference 11 0, .reference 12 0])]
+      [.dictionary [("T", text "person"), ("FT", name "Tx"), ("Kids", .array [.reference 12 0])],
+        .dictionary [("Type", name "Annot"), ("Subtype", name "Widget"), ("Rect", integers [0, 0, 10, 10]), ("T", text "agrees"),
+          ("FT", name "Btn"), ("V", name "On"), ("AS", name "On"), ("AP", .dictionary [("N", .dictionary [("On", .reference 13 0),
+            ("Off", .reference 13 0)])])],
+        .dictionary [("Type", name "Annot"), ("Subtype", name "Widget"), ("Rect", integers [0, 20, 10, 30]), ("Parent", .reference 10 0),
+          ("T", text "name"), ("V", text "Ada"), ("DV", text "Eve")],
+        .stream [("Type", name "XObject"), ("Subtype", name "Form"), ("BBox", integers [0, 0, 10, 10])] .empty]
+    let form ← file.form?
+    let place := file.place
+    let shown (form : Form) := form.fields.map fun field => (field.name, field.type place, match field.type place with
+      | "Tx" => ((field.text? place).toOption.join).getD ""
+      | _ => field.exportValue place)
+    return (shown form, shown (form.reset place []))
+  found == some ([("person.name", "Tx", "Ada"), ("agrees", "Btn", "On")], [("person.name", "Tx", "Eve"), ("agrees", "Btn", "Off")])
+
+#guard forms_have_fields
+
+/-! ## Structure and text (14.7 to 14.9) -/
+
+/-- spec 070 FR25: the text of a document with a tree is in the order of that tree, and without one in that of the page. The type of an
+element is a standard one or leads to one. -/
+def texts_are_read : Bool :=
+  let draws := "BT /F 10 Tf /P <</MCID 1>> BDC 10 50 Td (b) Tj EMC /Head <</MCID 0>> BDC 0 30 Td (aa) Tj EMC ET"
+  let root : List Object := [
+    .dictionary [("Type", name "StructTreeRoot"), ("K", .array [.reference 11 0]), ("RoleMap", .dictionary [("Head", name "H1")]),
+      ("ParentTree", .dictionary [("Nums", .array [.integer 0, .array [.reference 12 0, .reference 13 0]])])],
+    .dictionary [("Type", name "StructElem"), ("S", name "Document"), ("P", .reference 10 0),
+        ("K", .array [.reference 12 0, .reference 13 0])],
+    .dictionary [("Type", name "StructElem"), ("S", name "Head"), ("P", .reference 11 0), ("Pg", .reference 3 0), ("K", .integer 0)],
+    .dictionary [("Type", name "StructElem"), ("S", name "P"), ("P", .reference 11 0), ("Pg", .reference 3 0), ("K", .integer 1)]]
+  let said (file : Option File) : Option String := do
+    let runs ← (File.text (← file) reading).toOption
+    return ("".intercalate (runs.map (·.text))).trimAscii.toString
+  let tagged := file? [("StructTreeRoot", .reference 10 0), ("MarkInfo", .dictionary [("Marked", .boolean true)])]
+      [("StructParents", .integer 0)]
+    root draws
+  let roles := do
+    let tree ← (← tagged).structure?
+    let owner ← (tree.parentOf? [("StructParents", .integer 0)] (some 1)).toOption
+    return (tree.all.map fun (element, _) => (tree.role element).1, owner)
+  let words (file : Option File) : Option (List Char) := (said file).map fun text => text.toList.filter fun c => c == 'a' || c == 'b'
+  words tagged == some ['a', 'a', 'b'] && words (file? [] [] [] draws) == some ['b', 'a', 'a']
+    && roles == some (["Document", "H1", "P"], some (13, 0))
+
+#guard texts_are_read
+
+end Pdf.DocumentTest

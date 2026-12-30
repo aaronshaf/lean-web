@@ -230,6 +230,13 @@ impl File {
 
     /// The bytes of a stream, without its filters.
     pub fn contents(&self, stream: &Stream) -> Result<Vec<u8>> {
+        let (data, left) = self.unpacked(stream)?;
+        ensure!(left.is_empty(), "the filter {} is not read", left.join(", "));
+        Ok(data)
+    }
+
+    /// The bytes of a stream as they are in front of the first filter of pictures, and the names of that one and of those behind it.
+    pub fn unpacked(&self, stream: &Stream) -> Result<(Vec<u8>, Vec<String>)> {
         let length = self.get(&stream.dictionary, "Length")?.and_then(|n| n.integer());
         let end = length.and_then(|n| stream.at.checked_add(usize::try_from(n).ok()?));
         let is_end =
@@ -252,12 +259,15 @@ impl File {
         let filters = list(self.get(&stream.dictionary, "Filter")?)?;
         let parameters = list(self.get(&stream.dictionary, "DecodeParms")?)?;
         let mut data = self.bytes[stream.at..end].to_vec();
-        for (i, filter) in filters.iter().enumerate() {
-            let name = filter.name().context("a filter without a name")?;
+        let names =
+            filters.iter().map(|filter| Ok(filter.name().context("a filter without a name")?.to_string()));
+        let names: Vec<String> = names.collect::<Result<_>>()?;
+        let end = names.iter().position(|name| filter::is_of_pictures(name)).unwrap_or(names.len());
+        for (i, name) in names[..end].iter().enumerate() {
             let parameters = parameters.get(i).and_then(Object::dictionary).cloned().unwrap_or_default();
             data = filter::apply(name, &parameters, &data)?;
         }
-        Ok(data)
+        Ok((data, names[end..].to_vec()))
     }
 
     pub fn pages(&self) -> Result<Vec<Page>> {

@@ -52,8 +52,8 @@ pub struct Remarks {
     pub heads: BTreeSet<String>,
     /// The pages, from 1, whose last paragraph goes on on the next one, where no word there says so.
     pub goes_on: BTreeSet<usize>,
-    /// Those that put something into the text that is in no table, by the number of their object: sentences, and grammars.
-    pub sentences: Vec<u32>,
+    /// Those that put something into the text that is in no table, by the number of their object: sentences with what they say, and grammars.
+    pub sentences: Vec<(u32, String)>,
     pub grammars: Vec<(u32, Rule)>,
 }
 
@@ -118,7 +118,7 @@ pub fn apply(tagged: &mut Tagged, errata: &str) -> Result<Remarks> {
         let kind = words.next().unwrap_or_default();
         match (kind, words.collect::<Vec<_>>().as_slice()) {
             ("note" | "editors" | "reference" | "page", []) => {}
-            ("text", []) => found.sentences.push(remark.object),
+            ("text", []) => found.sentences.push((remark.object, remark.text.clone())),
             ("grammar", []) => {
                 let file = remark.file.as_deref().context("a grammar without its file")?;
                 let rule = grammars::read(std::str::from_utf8(file)?);

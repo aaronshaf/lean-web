@@ -73,7 +73,7 @@ namespace File
 def trailer (file : File) : Dictionary := (file.sections.head?.map (·.trailer)).getD []
 
 /-- What is around a dictionary of the file (7.5.2, 0x9fc6babf, 0x06246e5d; table 29): its version is the one of the header, or a later one
-that the catalog has. -/
+that the catalog has. The later one of the header's version and the catalog's holds (table 29, 0x9184ec25). -/
 def place (file : File) : Place :=
   let isSo : Fact → Option Bool := fun
     | .documentIsEncrypted => some file.security.isSome
@@ -239,7 +239,9 @@ def trailerFaults (place : Place) (trailer : Dictionary) : List Fault :=
 
 /-- Read a file, with the password that somebody gives if it needs one. Its trailer and its sections say where everything is (7.5.1:
 0x4c3bd84e). A linearized file is read in the same way, for its first part is only there to show a page sooner. -/
-def read (bytes : ByteArray) (limits : Limits := {}) (password : Option String := none) : Except Stop File := do
+def read (bytes : ByteArray) (limits : Limits := {}) (password : Option String := none)
+    (envelopes : Option Security.PublicKey.OpenEnvelope := none) :
+    Except Stop File := do
   -- Anything can stand before the header (0xb67e7457).
   let some start := find? bytes "%PDF-" bytes.size 0 | throw (.wrong ⟨0, .header⟩)
   let bytes := bytes.extract start bytes.size
@@ -250,7 +252,7 @@ def read (bytes : ByteArray) (limits : Limits := {}) (password : Option String :
   let (streams, plain) := definitions.partition (·.data.isSome)
   let objects : Objects := plain.foldl (init := {}) fun objects own => objects.insert (own.number, own.generation) own.value
   let trailer := (sections.head?.map (·.trailer)).getD []
-  let security ← Security.of? { version, objects } trailer password
+  let security ← Security.of? { version, objects } trailer password envelopes
   let (objects, faults) : Objects × List Fault := if security.isNone then (objects, faults) else plain.foldl (init := (objects, faults))
     fun (objects, faults) own => match unlocked security own with
       | some value => (objects.insert (own.number, own.generation) value, faults)

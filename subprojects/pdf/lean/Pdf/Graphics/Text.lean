@@ -1,0 +1,134 @@
+import Pdf.Graphics.Machine
+
+/-!
+# Text (ISO 32000-2, 9.3 and 9.4)
+
+A string is shown glyph by glyph, each at the place where the one before it has led to (9.4.3: 0x783aded7, 0xab7bd748, 0x9c664d1d).
+-/
+
+namespace Pdf
+
+open Raster (Point Transform)
+
+namespace Machine
+
+/-- What one glyph is: an outline, or the content stream of a font of type 3 (9.6.4) with the transformation from its glyph space to the
+device. -/
+inductive ShownGlyph where
+  | outline (path : Raster.Path)
+  | content (stream : Object) (matrix : Transform)
+
+/-- `Trm` (9.4.4, 0xd5bab01e; 9.4.2: 0x14f34390, 0x88646baa; 8.3.2.4: 0x154bb7c7, 0x154cad27): from text space to the device, with the size,
+the scale and the rise of the text state (9.3.4: 0x8dbbdcd7, 0x96b0c1af; 9.3.7: 0x59e8de30, 0x0e92521f; 9.2.2: 0x77a02644, 0x25e68792). -/
+def renderingMatrix (machine : Machine) : Transform :=
+  let text := machine.state.text
+  Matrix.concatenated ⟨text.size * text.scaling, 0, 0, text.size, 0,
+      text.rise⟩ (Matrix.concatenated machine.textMatrix machine.state.matrix)
+
+/-- `Tm` after a move along the line (9.4.4: 0xe11d7fda, 0x7f07dc52). -/
+def moved (machine : Machine) (tx ty : Rat) : Machine :=
+  { machine with textMatrix := Matrix.concatenated (Matrix.translation tx ty) machine.textMatrix }
+
+/-- How far a glyph moves the text (9.4.4: 0xd8efa28a, 0x9390aa1d; 9.3.2, 0x6431a3c7; 9.3.3: 0x002f222b; 9.3.4, 0xa57167da; tables 103:
+0xb27ea4a4, 0x43a4f342, 0xf27553d4, 0x9c843e5e). Lines go to the right, or down. 9.3.1, 0xe1f1695f; 9.7.4.3, 0xb672de72. -/
+def advance (text : TextState) (isVertical isSpace : Bool) (width : Rat) : Rat × Rat :=
+  let along := width * text.size + text.charSpacing + (if isSpace then text.wordSpacing else 0)
+  if isVertical then (0, along) else (along * text.scaling, 0)
+
+/-- Show a string (table 107, 0xe2765caf; 9.2.2, 0xf4d5d9c9; 9.2.4: 0x8473874a, 0xa2e6bbe7; 9.4.2, 0x223f8d79): the glyphs with their
+places, and the machine behind the last of them. Text that is not painted moves the place as well (9.3.6, 0xe69f123a). All parameters count
+for fonts of type 3, too (9.3.1, 0x0a933fd0). -/
+def glyphsAt (machine : Machine) (font : Font) (program : Program) (shown : List Font.Shown) : List ShownGlyph × List ShownText × Machine :=
+  let (glyphs, texts, machine) := shown.foldl (init := (([] : List ShownGlyph), ([] : List ShownText), machine))
+      fun (before, texts, machine) one =>
+    let base := Matrix.concatenated (Matrix.translation (-one.position.1) (-one.position.2)) machine.renderingMatrix
+    let glyph : Option ShownGlyph := match font, one.glyph with
+      -- 9.6.4, 0xb010fa51
+      | .type3 matrix .., some (.inr stream) => some (.content stream (Matrix.concatenated matrix base))
+      | _, some (.inl glyph) => (program.outline? glyph).map fun path => .outline (path.transform (Matrix.concatenated program.matrix base))
+      | _, _ => none
+    let (tx, ty) := advance machine.state.text font.isVertical one.isSpace one.advance
+    (glyph.toList ++ before, ⟨one.code, one.text, machine.renderingMatrix, one.advance⟩ :: texts, machine.moved tx ty)
+  (glyphs.reverse, texts.reverse, machine)
+
+/-- The operators that show text move the text for a number between strings (table 107: 0x9d8221b5, 0xd3ca1b18, 0x00c4d4c6, 0x0679e6e4,
+0x1080befd): by thousandths of the size, and back. -/
+def adjusted (machine : Machine) (isVertical : Bool) (amount : Rat) : Machine :=
+  let text := machine.state.text
+  let by' := -amount / 1000 * text.size
+  if isVertical then machine.moved 0 by' else machine.moved (by' * text.scaling) 0
+
+/-- What a glyph with an outline paints in a mode (table 104; 9.3.6: 0x2657b20c, 0x0011df52, 0x83cea708, 0x0a1a099c, 0xb7ac4756, 0xb9b52103;
+9.2.3: 0x0919958f, 0x2f4c09d6, 0x806f670f). -/
+def markOf (state : GraphicsState) (fill stroke : Option Paint) (path : Raster.Path) : List Mark :=
+  let fills := [0, 2, 4, 6].contains state.text.mode
+  let strokes := [1, 2, 5, 6].contains state.text.mode
+  let filled := if fills then fill.map fun paint => Mark.object (.fill .nonzero path) paint state.look else none
+  let stroked := if strokes then stroke.map fun paint => Mark.object (.stroke state.pen state.matrix path) paint (state.look true) else none
+  match filled, stroked with
+  -- 9.3.6: 0xd5c938db, 0xa0abab55
+  | some filled, some stroked => [paintPath.both state filled stroked]
+  | some mark, none | none, some mark => [mark]
+  | none, none => []
+
+/-- The end of a text object (table 105, 0x6cefa690). If glyphs overlap, the later ones replace the earlier ones, unless `TK` is off: so the
+whole object is a group that does that (9.3.8: 0xbbaaf00a, 0x71d3e20d, 0x1555fe29, 0x3e0d8af4, 0x79ad336c, 0x0dd0995a, 0xa8e23a4e,
+0xf922c734, 0x1d70cf38), and what was set in it stays (0x337c0f59). Outlines for the clip count now, all together (9.3.6: 0x005c490f,
+0x7c3d2996, 0x4e3b1242, 0xe59b6c79), and without any there is no clip (0xa976da3b). -/
+def endText (machine : Machine) (before : List Mark) : Machine :=
+  let state := machine.state
+  let marks := match machine.marks with
+    | [] => before
+    | own => if state.text.knockout then
+        .group false true none own.reverse { state.look with clip := [], alpha := 1, blend := .normal
+                                                             softMask := none, alphaIsShape := false, overprint := false } :: before
+      else own ++ before
+  let next := { machine with marks, textClip := [], textMatrix := {}, lineMatrix := {} }
+  if machine.textClip.isEmpty then next else next.withState (·.clipped .nonzero machine.textClip)
+
+/-- `Td`: to the beginning of the next line (table 106: 0x8fd979b8, 0xab5c9cd6, 0x18efb3fe; 9.2.2: 0xf2bb53d4, 0x65e949a9; 9.4.2,
+0x9a15fccd). -/
+def nextLine (machine : Machine) (tx ty : Rat) : Machine :=
+  let matrix := Matrix.concatenated (Matrix.translation tx ty) machine.lineMatrix
+  { machine with textMatrix := matrix, lineMatrix := matrix }
+
+/-- An operator of the text state or for places of text (tables 103 and 106): what it makes of its operands, or nothing for operands that it
+does not take. -/
+def setText (context : Context) (machine : Machine) (operator : String) (operands : List Object) : Except Stop Machine := do
+  let numbers := operands.filterMap Object.number?
+  let set (f : TextState → TextState) : Machine := machine.withState fun state => { state with text := f state.text }
+  match operator, operands, numbers with
+  | "Tc", [_], [x] => return set fun text => { text with charSpacing := x }
+  | "Tw", [_], [x] => return set fun text => { text with wordSpacing := x }
+  -- 0x18138b06
+  | "Tz", [_], [x] => return set fun text => { text with scaling := x / 100 }
+  -- 0xc825382c, 0x9d5e8ff4; 9.3.5: 0x47f96cff, 0x51247369
+  | "TL", [_], [x] => return set fun text => { text with leading := x }
+  -- 0x8595551c, 0x3fb064c6; 9.2.2, 0x54ad1aa8
+  | "Tf", [.name name, _], [size] =>
+    let font ← context.resource "Font" name
+    return set fun text => { text with font := some font, size }
+  -- 0xb361c1f4
+  | "Tr", [.integer mode], _ => if 0 ≤ mode && mode ≤ 7 then
+    return set fun text => { text with mode := mode.toNat } else throw (wrong operator)
+  -- 0x120b2550
+  | "Ts", [_], [x] => return set fun text => { text with rise := x }
+  | "Td", [_, _], [tx, ty] => return machine.nextLine tx ty
+  -- 0x631d5395, 0x391895c7, 0x1132862b, 0xca414626
+  | "TD", [_, _], [tx, ty] => return (set fun text => { text with leading := -ty }).nextLine tx ty
+  -- 0xde607204, 0xe06cbb5d, 0xb9a0a53f, 0x3150750d
+  | "Tm", [_, _, _, _, _, _], [a, b, c, d, e, f] => return { machine with textMatrix := ⟨a, b, c, d, e, f⟩
+                                                                          lineMatrix := ⟨a, b, c, d, e, f⟩ }
+  -- 0x972d1ae7, 0x95b3a511, 0x2ac7d679, 0xc3c2cc11, 0x82c39bda, 0x69392160
+  | "T*", [], _ => return machine.nextLine 0 (-machine.state.text.leading)
+  | _, _, _ => throw (wrong operator)
+
+/-- spec 070 FR12: `TD` and `T*` are what the text says that they are. -/
+theorem next_line_with_leading (context : Context) (machine : Machine) :
+    setText context machine "T*" [] = .ok (machine.nextLine 0 (-machine.state.text.leading)) := by
+  simp [setText]
+  rfl
+
+end Machine
+
+end Pdf

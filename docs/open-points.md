@@ -296,12 +296,32 @@ Places that ISO 32000-2 leaves open. "?" means that nobody has looked at the vie
 | 7.4, data after the end that a filter finds | Nothing | ? | They are ignored |
 | 7.4.4.2, codes of LZW without 256 at the beginning, and after the entry 4095 | An encoder has to begin with it, and to write it at the latest when the table is full | ? | They are read without it: the table is empty at first, and has no new entries once it is full |
 | 7.4.4.4, a last row that is not whole | Nothing | ? | What there is of it comes out, for the PNG group in as many bytes, and for TIFF's in a whole row, as if zeros followed |
+| 7.4.8, an image in JPEG that has another size or other components than its dictionary says | The filter gives bytes, and nothing says what a reader does when they are others than the image needs | ? | The bytes are read as the dictionary says. Where they are too few, the image is an error |
+| 7.4.8, a frame of another process than the baseline, sequential and progressive ones, several scans of a frame that is not progressive, or a number of lines that comes behind the first scan | Adobe's Technical Note #5116, whose rules hold for PDF, refuses them | ? | They are refused at the beginning of the data |
+| 7.4.8, an image in JPEG with something wrong inside, behind which decoding could go on | Nothing | ? | It is an error. Bytes behind a segment, and more than ten blocks in a group of a sequential frame, are none, by the note |
 | 7.6.4.3.2, a password with a character that PDFDocEncoding does not have, up to revision 4 | Nothing | ? | It is not the password of the file |
 | 7.6.4.4.12, permissions in `P` that are not those in `Perms` | They should be the same. Nothing about a file where they aren't | ? | The file opens, with a fault, and what `Perms` says counts |
 | 7.7.3 and 7.9.6, a tree with one node that is none, or that is there twice | A node is in a tree once | ? | The tree is refused as a whole, with the number of the node: what is behind it could be another part of the same circle |
 | 7.9.4, the example of a date | It has a relation to Universal Time and no seconds, though a field is to be there only behind all before it | ? | A date can leave out its seconds alone, as the example does |
 | 7.9.2.2, bytes of a text that are no character of its encoding | Nothing | ? | U+FFFD for each of them, and one for all of a text whose UTF-8 is not whole |
+| 7.10.2, `Order` 3 of a sampled function | Cubic splines, and not which ones: a spline between samples needs a condition at both ends, or another rule for the slope at each sample | ? | Lines between the samples, as for `Order` 1 |
+| 7.10, how exact the numbers of a function are | Nothing | ? | A fraction is exact, and what is none has 256 binary digits. What a viewer's arithmetic makes of them is the viewer's |
+| 7.10.3, `x` = 0 with `N` = 0 | Nothing: 0⁰ | ? | 1 |
 | 7.11.3, a file specification with several names, or in `EF` a file for only one of them | `UF` counts before `F`. Nothing about the three others, which are deprecated | ? | `UF`, `F`, `DOS`, `Mac` and `Unix`, in this order, and in `EF` and `RF` the same |
+| 8.6.6.5, two inks of a `DeviceN` space on a screen, for each of which only its own look is known | Each is evaluated by itself, and nothing about both together | ? | The light that both let through: their amounts of each color are united as `1 - (1 - a)(1 - b)` |
+| 8.7.3.1, the order in which the cells of a pattern are painted | Unspecified | ? | Row after row, from below, and each row from the left |
+| 8.9.7, an image in a stream that has no `Length`, as in files before 2.0 | Its data end where `EI` stands, and they can have these letters themselves | ? | At the first `EI` between white space with at least as many bytes before it as the image needs without a filter |
+| 8.10.4.2, a page with a reference XObject that is printed | The imported content or the XObject itself, whichever a program can and its user wants | ? | The XObject itself: nothing is imported |
+| 10.6.3, two pixels of a cell for which a spot function has the same value | One of them comes first, whichever | ? | The one in the row that comes first, and in a row the left one |
+| 10.7.2, how curves are cut into lines | As fine as the flatness asks, or finer | ? | Each curve into 64 parts, whatever `i` and `FL` say |
+| 10.7.5, where a line with stroke adjustment lies on the pixels | As wide as the nearest whole number of them, and nothing about its place | ? | Its middle stays where it is, so that it can be of another width on two pixels of a diagonal |
+| 12.4.2, letters as labels of pages (table 161) | After Z the letters are said to be AA to AZ, and after these AAA to ZZZ | ? | As it stands there: 27 is `aa`, 52 `az` and 53 `aaa`, and from then on each letter is there as often as the round says |
+| 12.5, an annotation without an appearance | What a viewer draws for it is its own, but for lines, shapes and marks of text, whose entries say it | ? | Those are drawn from their entries, and nothing for icons, stamps, sounds and text |
+| 12.5.6.7, how large the endings of a line are (table 179) | Nothing | ? | Three times the width of the line to each side |
+| 12.7.4.3, the size of the text of a field whose `DA` says 0 | It is computed so that the text fits, and not how | ? | As large as its rectangle allows, and at most 12 |
+| C.4, a file with a cross-reference table that is damaged or gone | A program can make it anew by looking for all objects | ? | The standard's own profile refuses the file. What viewers do is theirs (spec 070 FR4) |
+| F.4.6, table F.10, how many bits a number of a shared object has | Its own header says it, and the item that has the numbers names the header of the page table | ? | The page table, since the item says so. A writer has the same number in both |
+| RFC 8118 §4, a file that says in its XMP that it is PDF/A, PDF/X or another part of PDF | A program should say so to its user | ? | `Place.metadata?` gives the XMP, and what to say of it is the viewer's |
 | Table 383, `Checked` and `checked` in one dictionary | Both are the same entry, the second one as older versions wrote it. Nothing about both | ? | `Checked` counts |
 
 ## Image formats

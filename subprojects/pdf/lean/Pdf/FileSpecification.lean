@@ -169,10 +169,7 @@ end EmbeddedFile
 
 /-- The files that a document carries as a whole, by their names in the tree of the catalog (table 32, 0x8380c754). -/
 def File.attachments (file : File) : Except Fault (List (ByteArray × FileSpecification)) := do
-  let names := ((Gen.Catalog.get file.place file.catalog Gen.Catalog.Names).map Object.entries).getD []
-  match file.place.find? names "EmbeddedFiles" with
-  | some root => return (← file.place.nameTree root).filterMap fun (name, object) => (file.place.fileSpecification? object).map (name, ·)
-  | none => return []
+  return (← file.namesOf "EmbeddedFiles").filterMap fun (name, object) => (file.place.fileSpecification? object).map (name, ·)
 
 /-! ## What developers add (7.12) -/
 
@@ -189,8 +186,8 @@ structure Extension where
   url : Option String := none
 deriving DecidableEq, Repr
 
-/-- The extensions that the catalog says (0xdb35e80a, 0x3d2b44f6): of each developer one, or an array of them. None should be to a version
-after the file's own (0xc53a2503), and one that is stands here all the same. -/
+/-- The extensions that the catalog says (0xdb35e80a, 0x3d2b44f6): of each developer one, or an array of them (7.5.2, 0x44ccd9e6; table 29,
+0x7d3a2c08). None should be to a version after the file's own (0xc53a2503), and one that is stands here all the same. -/
 def File.extensions (file : File) : List Extension :=
   let place := file.place
   let all := ((Gen.Catalog.get place file.catalog Gen.Catalog.Extensions).map Object.entries).getD []

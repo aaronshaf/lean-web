@@ -156,6 +156,7 @@
 "0x1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47aebb6fb71e91386409" = "P-521: the order of its group, as SP 800-186 gives it; compared with OpenSSL's parameters of the curve"
 
 [bytes]
+"0101000001010101" = "Adobe's Technical Note #5116, table 2: which samples stand for each place where a component has fewer than the largest one"
 "0202020101020101" = "T.81, figure A.3: the sampling factors of its four components"
 "0a030103020303030403050306030703" = "the numbers of the sections of RFC 9260 from §3.3.10.1 on, in the list of the names of its drawings"
 "1f1e1f1e1f1f1e1f1e1f" = "31, 30, 31, 30, 31, 31, 30, 31, 30 and 31, the days of the months from March on, as MonthFromTime has them (ECMA-262 §21.4.1.11)"

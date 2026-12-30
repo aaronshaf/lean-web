@@ -8566,6 +8566,17 @@ files = { "5176.pdf" = "https://adobe-type-tools.github.io/font-tech-notes/pdfs/
 hash = "sha256:349a8db0cdd755e06f7578a96c737f1eae4b9b775f9b3df55054113ffdc8357f"
 license = "Adobe's, only to read"
 
+# Table 13 of ISO 32000-2 leaves the exact rules of DCTDecode to it. Adobe took it down, so this is a copy that somebody has in a repository.
+[dct-filters]
+title = "Adobe's Technical Note #5116: the DCT filters of PostScript Level 2, by which PDF has JPEG"
+read-by = "people"
+latest = { fixed = "Adobe ended the series of these notes" }
+
+[dct-filters.versions.1992-11]
+files = { "5116.pdf" = "https://raw.githubusercontent.com/SixLabors/ImageSharp/13ae03e598b16ea09862bcb33c8d87611d28d9b8/src/ImageSharp/Formats/Jpeg/5116.DCT_Filter.pdf" }
+hash = "sha256:ec7e09c0356ed1f026477d63d720796638768059490feb3937086b02a1fdc1f2"
+license = "Adobe's, only to read"
+
 # #5176 builds on it: it says what a matrix in a Font DICT does (section 5.11). Adobe took it down, so this is the Internet Archive's
 # copy of the file that adobe.com had.
 [postscript]

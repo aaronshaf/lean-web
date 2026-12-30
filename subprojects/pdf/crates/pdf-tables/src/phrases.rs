@@ -596,7 +596,7 @@ pub fn object(words: &[Word]) -> Option<(String, usize)> {
 }
 
 /// `1`, `0.5` or `-100`, whose sign can be the one of mathematics.
-fn decimal(text: &str) -> Option<String> {
+pub fn decimal(text: &str) -> Option<String> {
     let digits = text.strip_prefix(['-', '−']);
     let (whole, part) = digits.unwrap_or(text).split_once('.').unwrap_or((digits.unwrap_or(text), "0"));
     let is_number = |digits: &str| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit());

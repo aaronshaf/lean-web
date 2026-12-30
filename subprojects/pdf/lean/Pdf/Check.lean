@@ -33,7 +33,7 @@ structure Place where
 
 /-- The object that is meant: what a reference leads to, and otherwise the object itself. It is null where the file has no such object
 (7.3.10, 0x324b6210). An object can be nothing but another reference (0x84a4d0fa); where such references lead in a circle there is no object
-either. -/
+either. Outside of a content stream one object leads to another by such a reference, never by the name of a resource (7.8.3, 0x95128354). -/
 def Place.follow (place : Place) (object : Object) : Object :=
   go place.objects.size object
 where
@@ -76,7 +76,7 @@ def Place.find? (place : Place) (dictionary : Dictionary) (key : String) : Optio
   (dictionary.lookup key).filter fun object => !(place.follow object matches .null)
 
 /-- Whether an object is of a type. A real is none of `integer`, whatever its value is (7.3.3: 0xb28c5594). What the characters of a string
-have to be is no matter of its type. -/
+have to be is no matter of its type. A string of bytes can have any (7.9.2.4, 0xc93eb9be). -/
 def Kind.has (place : Place) : Kind → Object → Bool
   | .reference, object => (object matches .reference ..)
   | .any, _ | .undefined, _ => true
@@ -156,7 +156,9 @@ def isInPlace (entry : Entry) (object : Object) : Bool :=
     | _ => true
 
 /-- Whether a value is one of those that the text allows. They are the ones of their types: where the value can also be of a type that none
-of them has, the text says nothing of it. In an array it is about each element, unless the values are arrays themselves. -/
+of them has, the text says nothing of it. In an array it is about each element, unless the values are arrays themselves. A `Type` or a
+`Subtype` that is there has to be the right one, and need not be there where nothing says so (7.3.7: 0x4b161210, 0x29b9c9ce, 0x269c6279,
+0x1a10485c). -/
 def isAllowed (entry : Entry) (place : Place) (object : Object) : Bool :=
   !entry.isClosed ||
     match object with
@@ -201,6 +203,12 @@ where
       | none, some (.entry key) => other key
       | none, some (.pair first key) => (other key).map fun second => .array [first, second]
       | none, _ => none
+
+/-- What a table says of a key that is not there, for a value that stands elsewhere than in a dictionary of its own. -/
+def default? (table : Table) (key : String) : Option Object :=
+  match (table.entry? key).bind (·.default) with
+  | some (.value object) => some object
+  | _ => none
 
 /-- The value that holds for a key, of this table or of one that it adds to. -/
 def value? (table : Table) (place : Place) (dictionary : Dictionary) (key : String) : Option Object :=
