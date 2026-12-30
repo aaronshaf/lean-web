@@ -3215,7 +3215,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [fips203]
 title = "FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/files"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [fips203.versions.2024-08]
@@ -3245,7 +3245,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-38a]
 title = "NIST SP 800-38A, Recommendation for Block Cipher Modes of Operation: Methods and Techniques, with its addendum on ciphertext stealing"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/files"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-38a.versions.2010-10.files]
@@ -3258,7 +3258,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-38b]
 title = "NIST SP 800-38B, Recommendation for Block Cipher Modes of Operation: The CMAC Mode for Authentication"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/files"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-38b.versions.2016-10]
@@ -3268,7 +3268,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-38c]
 title = "NIST SP 800-38C, Recommendation for Block Cipher Modes of Operation: The CCM Mode for Authentication and Confidentiality"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/files"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-38c.versions.2007-07]
@@ -3288,7 +3288,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-38e]
 title = "NIST SP 800-38E, Recommendation for Block Cipher Modes of Operation: The XTS-AES Mode for Confidentiality on Storage Devices"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/files"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-38e.versions.2010-01]
@@ -3474,7 +3474,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x690-erratum]
 title = "Erratum 1 to ITU-T X.690, which corrects its Figure 4"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/files"]
 latest = { fixed = "an erratum does not change" }
 
 [x690-erratum.versions.202109]
@@ -3504,7 +3504,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [pkcs3]
 title = "PKCS #3, Diffie-Hellman Key-Agreement Standard, version 1.4"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/files"]
 latest = { fixed = "the last version" }
 
 [pkcs3.versions.1993-11]
@@ -3514,7 +3514,7 @@ license = "RSA Laboratories', free to copy when it is named (on its first page)"
 
 [wtls]
 title = "WAP-261-WTLS, Wireless Transport Layer Security, for the curves that it numbers"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/files"]
 latest = { fixed = "the WAP Forum has ended" }
 
 [wtls.versions.20010406]
@@ -3556,7 +3556,7 @@ license = "not named in the text"
 
 [sm4]
 title = "SM4 Block Cipher Algorithm"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/files"]
 latest = { fixed = "the server that had it no longer answers" }
 
 [sm4.versions.2018-04-04.files]
@@ -3610,7 +3610,7 @@ license = "the Internet Society's, which permits copying it and implementing it 
 
 [ripemd160]
 title = "RIPEMD-160: A Strengthened Version of RIPEMD, the paper of its authors"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/files"]
 latest = { fixed = "the paper with its corrections of April 18 1996" }
 
 [ripemd160.versions.1996-04]
@@ -3662,7 +3662,7 @@ license = "Adobe's, free to use, copy and distribute together with its notice (M
 
 [blake2]
 title = "BLAKE2: simpler, smaller, fast as MD5, the paper, for the salt and the personalization that RFC 7693 leaves out"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/files", "readmes pdf"]
 latest = { fixed = "the paper as it was published" }
 
 [blake2.versions.2013-01]
@@ -3672,7 +3672,7 @@ license = "its authors', only to read"
 
 [siphash]
 title = "SipHash: a fast short-input PRF, the paper"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/files"]
 latest = { fixed = "the paper as it was published" }
 
 [siphash.versions.2012-09]
@@ -4114,7 +4114,7 @@ license = "Apache-2.0 (LICENSE)"
 
 [pkits]
 title = "NIST's Public Key Interoperability Test Suite (PKITS), version 1.0.1"
-used-by = ["conformance crypto/x509"]
+used-by = ["conformance crypto/x509", "conformance pdf/files"]
 latest = { fixed = "the last version, of April 14 2011" }
 
 [pkits.versions.2011-04]
@@ -8268,7 +8268,7 @@ license = "the Alliance for Open Media's (http://aomedia.org/license/)"
 
 [av1-spec]
 title = "AV1 Bitstream & Decoding Process Specification"
-used-by = ["gen", "conformance codecs/notation", "coverage"]
+used-by = ["gen", "conformance codecs/notation", "coverage", "conformance pdf/files"]
 latest = { head = "https://github.com/AOMediaCodec/av1-spec" }
 
 [av1-spec.versions.2023-06-12]
@@ -8504,7 +8504,7 @@ license = "Microsoft's, only to read (https://learn.microsoft.com/en-us/legal/te
 # out by a form, and each copy names whoever got it, in a line that is appended to the file.
 [iso32000-2]
 title = "ISO 32000-2:2020, Document management — Portable document format — Part 2: PDF 2.0"
-used-by = ["gen"]
+used-by = ["gen", "conformance pdf/files"]
 latest = { fixed = "a new collection of errata comes with a file of its own, which somebody has to ask for" }
 
 [iso32000-2.versions.2020-ec3]
@@ -8678,7 +8678,7 @@ license = "(c) ISO and Unicode, Inc.; free to read and copy under Unicode's term
 
 [ms-nlmp]
 title = "[MS-NLMP]: NT LAN Manager (NTLM) Authentication Protocol"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/files"]
 latest = { page = "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-nlmp/b38c36ed-2804-4868-a9ff-8dd3182128e4", pattern = "%5bMS-NLMP%5d-{version}.docx" }
 
 [ms-nlmp.versions."261110"]

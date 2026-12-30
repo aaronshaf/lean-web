@@ -61,8 +61,8 @@ inductive Kind where
   | undefined
 deriving Repr, Inhabited, BEq, ReflBEq, LawfulBEq
 
-/-- What the text asks about more than the dictionary that an entry is in. Whoever reads the file says which of it is so (`Place.isSo`): each says
-below what that is a question about. -/
+/-- What the text asks about more than the dictionary that an entry is in. Whoever reads the file says which of it is so (`Place.isSo`):
+each says below what that is a question about. -/
 inductive Fact where
   /-- It is so in every case. -/
   | always
@@ -200,7 +200,8 @@ inductive Fact where
   -- Measures, signatures, output
   /-- One unit along the x axis is not as long as one along the y axis (12.9). -/
   | scalesDiffer
-  /-- The signature is that of a signature field, or the one that `UR3` leads to, which gives rights to whoever has the document (12.8.1). -/
+  /-- The signature is that of a signature field, or the one that `UR3` leads to, which gives rights to whoever has the document
+  (12.8.1). -/
   | isFieldOrUsageSignature
   /-- A list of revoked certificates was used to check the signature (12.8.4.4). -/
   | signatureHasCrl

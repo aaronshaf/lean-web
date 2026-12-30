@@ -43,9 +43,19 @@ where
     | 0, .reference .. => .null
     | _, object => object
 
+/-- The number and the generation of the object that is meant, where a reference leads to it: with two references to one object, or one to
+an object that is nothing but another reference (0x84a4d0fa), it is the same. -/
+def Place.identifier? (place : Place) (object : Object) : Option (Nat × Nat) :=
+  go place.objects.size object none
+where
+  go : Nat → Object → Option (Nat × Nat) → Option (Nat × Nat)
+    | more + 1, .reference number generation, _ =>
+      go more (place.objects.getD (number, generation) .null) (some (number, generation))
+    | _, _, last => last
+
 /-- The dictionaries that `Parent` leads to, from each to the next (7.7.3.4, 0x3ddecf53). Nothing limits how many there are (12.7.4.1,
-0x7195644d): each is an object of the file, so there can be more of them than objects only where they lead in a circle, and there it ends.
--/
+0x7195644d): each is an object of the file, so there can be more of them than objects only where they lead in a circle, and there it
+ends. -/
 def Place.parents (place : Place) (dictionary : Dictionary) : List Dictionary :=
   go place.objects.size dictionary
 where
@@ -65,7 +75,8 @@ def Place.ancestors (place : Place) (dictionary : Dictionary) : List Dictionary 
 def Place.find? (place : Place) (dictionary : Dictionary) (key : String) : Option Object :=
   (dictionary.lookup key).filter fun object => !(place.follow object matches .null)
 
-/-- Whether an object is of a type. What the characters of a string have to be is no matter of its type. -/
+/-- Whether an object is of a type. A real is none of `integer`, whatever its value is (7.3.3: 0xb28c5594). What the characters of a string
+have to be is no matter of its type. -/
 def Kind.has (place : Place) : Kind → Object → Bool
   | .reference, object => (object matches .reference ..)
   | .any, _ | .undefined, _ => true

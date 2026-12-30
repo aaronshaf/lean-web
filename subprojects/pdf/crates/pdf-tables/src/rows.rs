@@ -336,6 +336,24 @@ fn cell(column: &Column, cell: &Cell, phrases: &Phrases, row: &mut Row) -> Resul
                 row.field("alias", format!("some {}", string(&alias)))?;
             }
         }
+        // `A SIGN (0Ah) (AS)`
+        "coded" => match words.iter().position(|word| word.text == "(") {
+            Some(from) => {
+                let name = print(&words[..from]);
+                let (code, rest) = in_parentheses(&words[from..]).context("a parenthesis without an end")?;
+                let digits = print(code).strip_suffix('h').map(str::to_string).context("no number")?;
+                let code = u32::from_str_radix(&digits, 16)?;
+                row.say(&format!("{name}({code:02X}h)"));
+                row.field("name", format!("some {}", string(&name)))?;
+                row.field("code", format!("some {code}"))?;
+                if let Some((alias, rest)) = in_parentheses(rest) {
+                    ensure!(rest.is_empty(), "`{}` stands behind the names", print(rest));
+                    row.say(&format!("({})", print(alias)));
+                    row.field("alias", format!("some {}", string(&print(alias))))?;
+                }
+            }
+            None => sentences_of(&words, row),
+        },
         "words" => {
             let items = several(&words);
             row.say(&items.concat());
@@ -720,6 +738,15 @@ mod tests {
             "code := 9, name := \"TAB\", alias := some \"HT\""
         );
         assert_eq!(
+            read("9 a Sequence text:sequence coded", &["#", "A SIGN (0Ah) (AS)"]),
+            "sequence := \"#\", name := some \"A SIGN\", code := some 10, alias := some \"AS\""
+        );
+        let number = said(&words_of(&letters("Any sign.")));
+        assert_eq!(
+            read("9 a Sequence text:sequence coded", &["#a", "Any sign."]),
+            format!("sequence := \"#a\", prose := [{number}]")
+        );
+        assert_eq!(
             read("9 a Flag bits name? prose", &["3 - 5", "Ab c", "(from 1.4 on) One. Two."]),
             format!(
                 "bits := (3, 5), name := some \"Abc\", needs := [.since ⟨1, 4⟩], prose := [{}, {}]",
@@ -852,6 +879,8 @@ mod tests {
             ("9 a Place name", &["Ab / Cd"][..], "two names"),
             ("9 a Place name", &["A", "B"][..], "2 cells"),
             ("9 a Place yes:is", &["perhaps"][..], "neither yes nor no"),
+            ("9 a Place coded", &["A SIGN (0ah)"][..], "is read as"),
+            ("9 a Place coded", &["A SIGN (AS)"][..], "no number"),
             ("9 a Place refers", &["see 7.2"][..], "no reference"),
             ("9 a Place kinds", &["thing"][..], "no phrase"),
             ("9 a Place times:in zipped:in", &["often", "A B"][..], "2 names, and 1 times"),

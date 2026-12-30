@@ -230,6 +230,12 @@ name = "lean-web-wasm"
 srcDir = "subprojects/wasm/lean"
 root = "Wasm.Run.Main"
 
+# What is read of a PDF, for its suites (spec 070 FR21). It is built where the text is that the library is made from.
+[[lean_exe]]
+name = "lean-web-pdf"
+srcDir = "subprojects/pdf/lean"
+root = "Pdf.Run.Main"
+
 # The runner of the suites of codecs (spec 068 FR19, FR21).
 [[lean_exe]]
 name = "lean-web-codecs"

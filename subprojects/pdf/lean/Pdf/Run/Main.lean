@@ -1,0 +1,153 @@
+import Compression.Crc32
+import Pdf.Document
+import Pdf.Write
+import Protocol.Batch
+
+/-!
+# The program of the suites
+
+`lean-web-pdf` answers a line of JSON for a line of JSON: `{"file": "<path>"}` asks what is read of a file, and how many of its streams can
+be decoded. `"password"` has a password for it.
+-/
+
+namespace Pdf.Run
+
+open Protocol (Json)
+
+/-- The name of a value and what it is about, without the types. -/
+def nameOf {α : Type} [Repr α] (a : α) : String := ((toString (repr a)).replace "Pdf.Wrong." "").replace "Pdf.Stop." ""
+
+/-! ## Objects as `pdf/files` compares them
+
+One object is written in one way, whichever its file has, and the checksum of these bytes stands for it. -/
+
+/-- A name or a key as text: its bytes are UTF-8, or else characters by their numbers. -/
+def nameText (name : String) : String := (String.fromUTF8? ⟨(name.toList.map (·.toNat.toUInt8)).toArray⟩).getD name
+
+/-- A fraction whose denominator is a power of 10, with no more digits than it needs. -/
+def decimal (x : Rat) : String :=
+  match Write.real? x with
+  | some digits =>
+    let text := text digits
+    let short := ((text.toList.reverse.dropWhile (· == '0')).dropWhile (· == '.')).reverse
+    if x == 0 then "0" else .ofList short
+  | none => "?"
+
+mutual
+
+def shown : Object → String
+  | .null => "null "
+  | .boolean value => s!"{value} "
+  | .integer n => s!"{n} "
+  | .real x => decimal x ++ " "
+  | .string bytes => "(" ++ String.join (bytes.toList.map fun c => (text (Write.twoHexadecimal c)).toLower) ++ ") "
+  | .name name => s!"/{nameText name} "
+  | .reference number _ => s!"{number} R "
+  | .array items => "[ " ++ shownItems items ++ "] "
+  | .dictionary entries | .stream entries _ =>
+    "<< " ++ String.join (((shownEntries entries).mergeSort fun a b => a.1 ≤ b.1).map fun (key, value) => s!"/{key} {value}") ++ ">> "
+
+def shownItems : List Object → String
+  | [] => ""
+  | item :: rest => shown item ++ shownItems rest
+
+def shownEntries : Dictionary → List (String × String)
+  | [] => []
+  | (key, value) :: rest => (nameText key, shown value) :: shownEntries rest
+
+end
+
+def sum (bytes : ByteArray) : Nat := (Compression.Crc32.of bytes).toNat
+
+/-- The number of an object, and why its data cannot be decoded, if it is a stream. How many bytes these are in the file is not in it. -/
+def numberOf (place : Place) (object : Object) : Nat × Option String :=
+  match object with
+  | .stream entries data =>
+    let object := .dictionary (entries.filter (·.1 != "Length"))
+    match decoded place entries data with
+    | .ok data => (sum (shown object ++ s!"stream {sum data}").toUTF8, none)
+    | .error stop => (sum (shown object ++ "stream").toUTF8, some (nameOf stop))
+  | object => (sum (shown object).toUTF8, none)
+
+/-! ## Answers -/
+
+/-- Whose password has opened a file that is encrypted. -/
+def access (file : File) : List (String × Json) :=
+  match file.security with
+  | some security =>
+    let who := (security.opened.map fun (who, _) => ((toString (repr who)).splitOn ".").getLastD "").getD "nobody"
+    [("revision", .num security.handler.revision), ("opened", .str who)]
+  | none => []
+
+/-- What the trees of a file have wrong, each kind of it once: `pages`, and the names of the catalog's name dictionary. -/
+def treeProblems (file : File) : List String :=
+  let said {α : Type} (name : String) (found : Except Fault (List (α × TreeProblem))) : List String :=
+    match found with
+    | .ok problems => (problems.map fun (_, problem) => s!"{name}: {(toString (repr problem)).replace "Pdf." ""}").eraseDups
+    | .error fault => [s!"{name}: {nameOf fault.wrong}"]
+  let names := ((file.catalog.lookup "Names").map fun names => (file.place.follow names).entries).getD []
+  let trees := Gen.NameDictionary.entries.flatMap (·.key.names)
+  said "pages" (file.place.pageProblems ((file.catalog.lookup "Pages").getD .null)) ++ trees.flatMap fun name =>
+    match file.place.find? names name with
+    | some root => said name (file.place.treeProblems .names root)
+    | none => []
+
+/-- What is read of a file: the version, how many sections, objects and streams it has, and each thing that is wrong. -/
+def counts (file : File) : Json :=
+  let place := file.place
+  let streams := file.objects.toList.filterMap fun ((number, _), object) =>
+    match object with
+    | .stream entries data => some (number, entries, data)
+    | _ => none
+  let ends := streams.map fun (number, entries, data) =>
+    match decoded place entries data with
+    | .ok data => (number, data.size, none)
+    | .error stop => (number, 0, some (nameOf stop))
+  let version := s!"{place.version.major}.{place.version.minor}"
+  .obj <| [("version", .str version), ("sections", .num file.sections.length)] ++ access file ++ [
+    ("objects", .num file.objects.size), ("streams", .num streams.length),
+    ("pages", match file.pages with | .ok pages => .num pages.length | .error fault => .str (nameOf fault.wrong)),
+    ("trees", .arr ((treeProblems file).map .str)),
+    ("decoded", .num (ends.foldl (fun sum (_, size, _) => sum + size) 0)),
+    ("faults", .arr (file.faults.map fun fault => .str s!"{fault.place}: {nameOf fault.wrong}")),
+    ("undecoded", .arr (ends.filterMap fun (number, _, why) => why.map fun why => .str s!"{number}: {why}"))]
+
+/-- What a page has, its own or from above: the number of its object, how far it is turned, in quarters, and the part of it that is
+shown. -/
+def pageOf (file : File) (page : Page) : Json :=
+  let quarters : Json := match page.get file Gen.Page.Rotate with
+    | some (.integer degrees) => .num (degrees % 360 / 90)
+    | _ => .null
+  let bounds : Json := match (page.get file Gen.Page.CropBox).bind file.place.rectangle? with
+    | some ⟨left, bottom, right, top⟩ => .str (" ".intercalate ([left, bottom, right, top].map decimal))
+    | none => .null
+  .arr [.num page.identifier.1, quarters, bounds]
+
+/-- Every object of a file, each with its number, and its pages, for `pdf/files`. What is wrong is there without its place. -/
+def objectsOf (file : File) : Json :=
+  let place := file.place
+  let all := file.objects.toList.map fun ((number, _), object) => (number, numberOf place object)
+  .obj <| access file ++ [("faults", .arr (file.faults.map fun fault => .str (nameOf fault.wrong))),
+    ("undecoded", .arr (all.filterMap fun (_, _, why) => why.map .str)),
+    ("objects", .arr (all.map fun (number, own, _) => .arr [.num number, .num own])),
+    ("pages", match file.pages with | .ok pages => .arr (pages.map (pageOf file)) | .error fault => .str (nameOf fault.wrong))]
+
+def answer (request : Json) : Except String (IO Json) := do
+  let (path, isWhole) ← match request.field? "file", request.field? "objects" with
+    | some (.str path), _ => pure (path, false)
+    | _, some (.str path) => pure (path, true)
+    | _, _ => throw "neither `file` nor `objects`"
+  let password := match request.field? "password" with
+    | some (.str password) => some password
+    | _ => none
+  return do
+    match File.read (← IO.FS.readBinFile path) (password := password) with
+    | .error (.unsupported what) => return Protocol.unsupported what
+    | .error (.limit which) => return Protocol.limit which
+    | .error .password => return .obj [("wrong", .str "password")]
+    | .error (.wrong fault) => return .obj [("wrong", .str (nameOf fault.wrong)), ("place", .num fault.place)]
+    | .ok file => return if isWhole then objectsOf file else counts file
+
+end Pdf.Run
+
+def main : IO UInt32 := Protocol.serve Pdf.Run.answer

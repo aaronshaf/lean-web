@@ -3,16 +3,19 @@
 //!
 //! - `gen` writes the modules from the text, `gen --check` compares them. Both print the numbers of what was read and of what was not.
 //! - `read table 29` and `read 7.3.2` show a table with all that is read of it, and a clause with the numbers of its sentences, for whoever
-//!   writes what they say; `read` lists the clauses, and `read phrases` prints `phrases.txt` with the words that stand at its places. They print
-//!   the text, which is for the eyes of whoever has it.
+//!   writes what they say; `read` lists the clauses, `read open 7.5` has the sentences of a clause and those below it that ask for something and
+//!   that no comment of the library names, and `read phrases` prints `phrases.txt` with the words that stand at its places. They print the text,
+//!   which is for the eyes of whoever has it.
 //! - `places <file>` takes such a list with words, changed by whoever has the text, and prints it with places, as `phrases.txt` has to be.
 //! - `try <file> [<errata>]` shows every table of entries of another tagged PDF whose tables have this form, with what is said of its corrections
 //!   in a file like `errata.txt`; one that has none needs none.
 //! - `coverage --input iso32000-2=<directory> …` counts the units of the text (spec 004 FR25).
 
+mod constants;
 mod coverage;
 mod entries;
 mod errata;
+mod grammars;
 mod lean;
 #[cfg(test)]
 mod made;
@@ -31,6 +34,7 @@ use versions::{DEFAULT_SET, Versions};
 
 use crate::entries::{Entry, Reference, below, entries, of_a_cell, said, sentences};
 use crate::errata::Remarks;
+use crate::grammars::Rule;
 use crate::phrases::{Paragraphs, Phrases};
 use crate::rows::{Form, Row};
 use crate::text::{Cell, Section, Table, Whole};
@@ -75,6 +79,10 @@ fn run(arguments: &[&str]) -> Result<bool> {
             sections.for_each(show_section);
             Ok(true)
         }
+        ["read", "open", clause] => {
+            coverage::show_open(&Text::read()?, clause)?;
+            Ok(true)
+        }
         ["read", "table", number] => {
             let text = Text::read()?;
             let table = text.whole.tables.iter().find(|table| table.number == *number);
@@ -114,8 +122,8 @@ fn run(arguments: &[&str]) -> Result<bool> {
             Ok(true)
         }
         _ => bail!(
-            "the commands are `gen [--check]`, `read [<clause>]`, `read table <number>`, `read phrases`, `places <file>`, `try <file>` and \
-             `coverage`"
+            "the commands are `gen [--check]`, `read [<clause>]`, `read table <number>`, `read open <clause>`, `read phrases`, `places <file>`, \
+             `try <file>` and `coverage`"
         ),
     }
 }
@@ -283,7 +291,11 @@ impl Text {
             asking(&of_rows),
             rows().map(|row| row.notes).sum::<usize>(),
         );
-        let modules = lean::modules(&found)?.into_iter().chain(lean::lists(&lists));
+        let rules: Vec<&Rule> = self.remarks.grammars.iter().map(|(_, rule)| rule).collect();
+        let grammars = ("Grammars.lean".to_string(), grammars::lean(&rules)?);
+        let constants = ("Constants.lean".to_string(), constants::lean(&self.whole)?);
+        let modules =
+            lean::modules(&found)?.into_iter().chain(lean::lists(&lists)).chain([grammars, constants]);
         generated::files(modules)
     }
 }

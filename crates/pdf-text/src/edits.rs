@@ -63,6 +63,8 @@ pub struct Remark {
     /// The glyph that is nearest to it.
     pub at: Option<usize>,
     pub state: String,
+    /// The file that it brings along.
+    pub file: Option<Vec<u8>>,
 }
 
 /// An annotation, as far as a correction is one.
@@ -79,6 +81,7 @@ struct Note {
     of: Option<u32>,
     is_part: bool,
     state: Option<String>,
+    file: Option<Vec<u8>>,
 }
 
 /// The corrections of a page and the remarks on it, in the order in which they are there.
@@ -152,6 +155,7 @@ pub fn of_a_page(file: &File, page: &Page, number: usize, shown: &Shown) -> Resu
                 text: note.text.iter().map(|run| run.text.as_str()).collect(),
                 at: beside(note.place, shown).map(|(at, _)| at),
                 state: state(note),
+                file: note.file.clone(),
             }),
             _ => {}
         }
@@ -199,8 +203,18 @@ fn note(file: &File, page: &Page, object: u32, entries: &Dictionary) -> Result<O
         of,
         is_part: relation.as_ref().and_then(Object::name) == Some("Group"),
         state: words("State")?,
+        file: attached(file, entries)?,
         kind,
     }))
+}
+
+/// The file that an annotation has inside (7.11.4).
+fn attached(file: &File, entries: &Dictionary) -> Result<Option<Vec<u8>>> {
+    let specification = file.dictionary(entries, "FS")?;
+    match file.get(&file.dictionary(&specification, "EF")?, "F")? {
+        Some(Object::Stream(stream)) => Ok(Some(file.contents(&stream)?)),
+        _ => Ok(None),
+    }
 }
 
 /// A text with the styles that its letters have in the same text as rich text. Where the two have other letters it has none.

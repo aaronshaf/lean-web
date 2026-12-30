@@ -36,6 +36,16 @@ structure Flag where
   prose : List Nat := []
 deriving Inhabited
 
+/-- What stands for a character in a literal string (table 3): `\n`. -/
+structure EscapeSequence where
+  sequence : String
+  /-- The character; nothing for `\ddd`, which has its number itself. -/
+  name : Option String := none
+  code : Option Nat := none
+  alias : Option String := none
+  prose : List Nat := []
+deriving Inhabited
+
 /-! ## Operators -/
 
 /-- An operator of a content stream (7.8.2). -/

@@ -229,7 +229,21 @@ Places that ISO 32000-2 leaves open. "?" means that nobody has looked at the vie
 
 | What | ISO 32000-2 | The viewers of Chromium and Firefox | Here |
 |---|---|---|---|
-| 7.3.7, two entries of a dictionary with one key | They must not be there. Nothing says what a reader does with them | ? | The first one counts |
+| 7.3.7, two entries of a dictionary with one key | They must not be there. Nothing says what a reader does with them | ? | A file with such an object is read without it, and it is one of `File.faults`. A dictionary that somebody makes in Lean has the value of the first one |
+| 7.3.10, 7.5.4, an object that is not where its entry says, or that cannot be read | A reference to an object that is not there is null. Nothing says that a reader goes on when one is there and is wrong | ? | All others are read, and it is one of `File.faults`: it can be one that nothing refers to, as in `sm4.pdf` ([files that break a rule](../subprojects/pdf/tests/files-that-break-a-rule.md)) |
+| 7.5.5, 7.5.8.2 and 7.5.8.4, a `Prev` or an `XRefStm` that is no direct integer, and a number in `W` or `Index` that is none | They have to be direct integers. Nothing says what a reader does with others | ? | The file is refused, since nobody can say which objects it lacks |
+| 7.5.5, a trailer without `Size`, or without a `Root` that leads to a dictionary | Both are required | ? | The objects are read, and it is one of `File.faults` |
+| 7.5.7, one object of a stream that is wrong, or another one at the place that its entry names | Nothing | ? | The others are read, and it is one of `File.faults` |
+| 7.5.8.3, an entry of a cross-reference stream with a type above 2 | It is a reference to null | ? | The same, and no fault |
+| 7.4, data after the end that a filter finds | Nothing | ? | They are ignored |
+| 7.4.4.2, codes of LZW without 256 at the beginning, and after the entry 4095 | An encoder has to begin with it, and to write it at the latest when the table is full | ? | They are read without it: the table is empty at first, and has no new entries once it is full |
+| 7.4.4.4, a last row that is not whole | Nothing | ? | What there is of it comes out, for the PNG group in as many bytes, and for TIFF's in a whole row, as if zeros followed |
+| 7.6.4.3.2, a password with a character that PDFDocEncoding does not have, up to revision 4 | Nothing | ? | It is not the password of the file |
+| 7.6.4.4.12, permissions in `P` that are not those in `Perms` | They should be the same. Nothing about a file where they aren't | ? | The file opens, with a fault, and what `Perms` says counts |
+| 7.7.3 and 7.9.6, a tree with one node that is none, or that is there twice | A node is in a tree once | ? | The tree is refused as a whole, with the number of the node: what is behind it could be another part of the same circle |
+| 7.9.4, the example of a date | It has a relation to Universal Time and no seconds, though a field is to be there only behind all before it | ? | A date can leave out its seconds alone, as the example does |
+| 7.9.2.2, bytes of a text that are no character of its encoding | Nothing | ? | U+FFFD for each of them, and one for all of a text whose UTF-8 is not whole |
+| 7.11.3, a file specification with several names, or in `EF` a file for only one of them | `UF` counts before `F`. Nothing about the three others, which are deprecated | ? | `UF`, `F`, `DOS`, `Mac` and `Unix`, in this order, and in `EF` and `RF` the same |
 | Table 383, `Checked` and `checked` in one dictionary | Both are the same entry, the second one as older versions wrote it. Nothing about both | ? | `Checked` counts |
 
 ## Image formats

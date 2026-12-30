@@ -1,0 +1,99 @@
+import Compression.Zlib
+import Pdf.Check
+import Pdf.Filter.Ascii
+import Pdf.Filter.Lzw
+import Pdf.Filter.Predictor
+import Pdf.Gen.Syntax
+
+/-!
+# The filters of a stream (ISO 32000-2, 7.4)
+
+A stream says in its dictionary which filters its data went through, and they are undone one after the other, in the order in which it names
+them (0xc7d753a9, 0x87c53783, 0xbb4ee42c, 0x60c7b909; 7.3.8.1: 0x88f3ba87). Two of them make bytes of ASCII, and all others make less of the
+data, which are any bytes then (0xbab14ba6, 0x98ecffbe). Data of another format than their filter's are refused at the place where that
+shows (0x6984d884). Most filters know by themselves where their data end (7.3.8.2: 0x9837080d), so each gives how many bytes it has read.
+-/
+
+namespace Pdf
+
+namespace Filter
+
+/-- FlateDecode (7.4.4.1, 0x70d77fdd): the format of RFC 1950. -/
+def flate (data : ByteArray) (limits : Limits) : Except Stop (ByteArray × Nat) :=
+  match Compression.Zlib.decode data { output := some limits.data } with
+  | { output, used, ended := .done } => .ok (output, used)
+  | { used, ended := .needsInput, .. } => .error (.wrong ⟨used, .dataEnd⟩)
+  | { used, ended := .error _, .. } => .error (.wrong ⟨used, .data⟩)
+  | { ended := .limit _, .. } => .error (.limit "decoded data")
+
+/-- The value of a parameter that is a number, or the one that holds without it. -/
+def number (place : Place) (table : Table) (parameters : Dictionary) (entry : Entry) : Nat :=
+  match table.get place parameters entry with
+  | some (.integer n) => n.toNat
+  | _ => 0
+
+/-- Undo the predictor that the parameters of LZWDecode and FlateDecode name (table 8, 0xca6d930a, 0x5210c01a; 7.4.4.3: 0x41e922d4; 7.4.4.4:
+0x0af60ae8). They have to be those that the data were made with (0x3e13bb0d), and nothing in the data says so. -/
+def unpredicted (place : Place) (parameters : Dictionary) (data : ByteArray) : Except Fault ByteArray :=
+  let number := number place Gen.FlateLzwParameters parameters
+  let layout : Predictor.Layout :=
+    { colors := number Gen.FlateLzwParameters.Colors, bitsPerComponent := number Gen.FlateLzwParameters.BitsPerComponent,
+      columns := number Gen.FlateLzwParameters.Columns }
+  Predictor.undo (number Gen.FlateLzwParameters.Predictor) layout data
+
+/-- What one filter gives (table 6), with its parameters. -/
+def undo (place : Place) (limits : Limits) (name : String) (parameters : Dictionary) (data : ByteArray) : Except Stop ByteArray := do
+  match name with
+  | "ASCIIHexDecode" => return (← asciiHex data).1
+  | "ASCII85Decode" => return (← ascii85 data).1
+  | "RunLengthDecode" => return (← runLength data limits.data).1
+  | "LZWDecode" =>
+    let early := number place Gen.FlateLzwParameters parameters Gen.FlateLzwParameters.EarlyChange
+    let (data, _) ← Lzw.decode data early limits.data
+    unpredicted place parameters data
+  | "FlateDecode" =>
+    let (data, _) ← flate data limits
+    unpredicted place parameters data
+  | "CCITTFaxDecode" => throw (.unsupported "CCITTFaxDecode (7.4.6)")
+  | "JBIG2Decode" => throw (.unsupported "JBIG2Decode (7.4.7)")
+  | "DCTDecode" => throw (.unsupported "DCTDecode (7.4.8)")
+  | "JPXDecode" => throw (.unsupported "JPXDecode (7.4.9)")
+  -- What it decrypts is decrypted when the file is read (`Security.streamData`, 0xd9021cf0), and in a file that is not encrypted there is
+  -- nothing for it to do.
+  | "Crypt" => return data
+  | _ => throw (.wrong ⟨0, .filter name⟩)
+
+/-- The filters that a stream names, each with its parameters: a name, or an array of them, with a dictionary for each, where null and
+nothing are one without any (table 5, 0xfab57620, 0xdbcea1d8, 0xfeda8e05, 0x5974b5c2; 7.4.1: 0xbf2d7cc3). -/
+def named (place : Place) (entries : Dictionary) : Except Fault (List (String × Dictionary)) :=
+  let parameters := (Gen.Stream.get place entries Gen.Stream.DecodeParms).getD .null
+  let dictionary (object : Object) := (place.follow object).entries
+  match Gen.Stream.get place entries Gen.Stream.Filter with
+  | none => .ok []
+  | some (.name name) =>
+    let own := match parameters with
+      | .array (first :: _) => first
+      | object => object
+    .ok [(name, dictionary own)]
+  | some (.array names) => names.mapIdx (·, ·) |>.mapM fun (i, name) =>
+    let own := match parameters with
+      | .array all => all[i]?.getD .null
+      | object => if names.length = 1 then object else .null
+    match place.follow name with
+    -- 7.4.10, 0xabc7d45c
+    | .name "Crypt" => if i = 0 then .ok ("Crypt", dictionary own) else .error ⟨0, .filter "Crypt"⟩
+    | .name name => .ok (name, dictionary own)
+    | _ => .error ⟨0, .object⟩
+  | some _ => .error ⟨0, .object⟩
+
+end Filter
+
+/-- The data of a stream as they were before its filters (0xfbbb5b45, 0x407032dc). Where the dictionary names another file, they are there,
+and what the stream itself has is ignored (7.3.8.1: 0x1ab1f158; table 5: 0x4ef09b59, 0x88182138). Filters of their own are for them
+(0x5261277b). Whether a viewer reads another file at all is its own. -/
+def decoded (place : Place) (entries : Dictionary) (data : ByteArray) (limits : Limits := {}) : Except Stop ByteArray := do
+  if (Gen.Stream.get place entries Gen.Stream.F).isSome then throw (.unsupported "the data of a stream in another file (7.3.8.1)")
+  let filters ← Filter.named place entries
+  filters.foldlM (init := data) fun data (name, parameters) => Filter.undo place limits name parameters data
+
+end Pdf

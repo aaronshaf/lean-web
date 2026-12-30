@@ -8,7 +8,9 @@ there are written as the objects that a file would have.
 namespace Pdf
 
 /-- An object. A name is a sequence of bytes (7.3.5): here each byte is the character with its number, so that a name whose bytes are ASCII
-reads as in the standard. The number of a real is the exact one that its digits say. -/
+reads as in the standard. It has no parts: two names are the same when all their bytes are (0xf96a599e). A string is a sequence of bytes,
+too, and can have none (7.3.4.1: 0xa1d04bd0). The number of a real is the exact one that its digits say. There is one object `null` (7.3.9:
+0x071715dc). Data of any size are a stream (7.3.8.1: 0x47ca0208, 0xb3097b52). -/
 inductive Object where
   | null
   | boolean (value : Bool)
@@ -32,6 +34,24 @@ def bytesTerm (bytes : ByteArray) : String :=
   match String.fromUTF8? bytes with
   | some text => s!"{repr text}.toUTF8"
   | none => s!"⟨#{bytes.toList}⟩"
+
+mutual
+
+/-- How many objects an object is, with all that are in it. -/
+def size : Object → Nat
+  | .array items => sizeOfItems items + 1
+  | .dictionary entries | .stream entries _ => sizeOfEntries entries + 1
+  | _ => 1
+
+def sizeOfItems : List Object → Nat
+  | [] => 0
+  | item :: rest => item.size + sizeOfItems rest
+
+def sizeOfEntries : Dictionary → Nat
+  | [] => 0
+  | (_, value) :: rest => value.size + sizeOfEntries rest
+
+end
 
 mutual
 
@@ -150,6 +170,11 @@ instance : Repr Object := ⟨fun object _ => object.term⟩
 def number? : Object → Option Rat
   | .integer n => some n
   | .real x => some x
+  | _ => none
+
+/-- The number and the generation that a reference has (7.3.10). -/
+def reference? : Object → Option (Nat × Nat)
+  | .reference number generation => some (number, generation)
   | _ => none
 
 /-- The entries of a dictionary, or of the one that a stream begins with (7.3.8.1). -/

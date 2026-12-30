@@ -50,6 +50,8 @@ const PART_OF_A_STRING: usize = 32;
 const PARTS: &[(&str, &[&str], &[&str])] = &[
     // A suite holds the library to the text that it is made from.
     ("av1-spec", &[], &["0", "10.", "annex."]),
+    // A suite reads the file that the text is in.
+    ("iso32000-2", &[], &[""]),
     // A suite reads its test fonts; its sources are nobody's test.
     ("harfbuzz", &["src/graph/test-", "src/test-", "test/"], &[]),
     ("node", &["test/"], &["doc/", "lib/"]),

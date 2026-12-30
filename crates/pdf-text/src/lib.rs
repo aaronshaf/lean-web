@@ -27,7 +27,7 @@ use anyhow::{Context as _, Result, ensure};
 pub use document::Document;
 pub use file::{File, Page};
 pub use names::Names;
-pub use object::Object;
+pub use object::{Dictionary, Object};
 pub use structure::Tagged;
 
 use crate::units::Text;

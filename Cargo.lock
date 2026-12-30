@@ -383,6 +383,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "pdf-tests"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "conformance",
+ "flate2",
+ "pdf-text",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "pdf-text"
 version = "0.0.0"
 dependencies = [

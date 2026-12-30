@@ -24,14 +24,15 @@ def operators : List Operator :=
 def sameNames (a b : List String) : Bool :=
   a.length == b.length && a.all b.contains && b.all a.contains && decide a.Nodup
 
-/-- spec 070 FR3: the 73 operators of annex A are those of the 15 tables in which they are described, and those of the categories of table 50.
--/
+/-- spec 070 FR3: the 73 operators of annex A are those of the 15 tables in which they are described, and those of the categories of table
+50. -/
 theorem operators_are_the_same_everywhere :
     let names := Gen.contentOperators.map (·.name)
     names.length = 73 ∧ sameNames names (operators.map (·.name)) ∧ sameNames names (Gen.operatorCategories.flatMap (·.operators)) := by
   decide +kernel
 
-/-- spec 070 FR3: no two flags of an integer have a bit in common, and there are 32 bits. Those of a kind of field are beside those of all. -/
+/-- spec 070 FR3: no two flags of an integer have a bit in common, and there are 32 bits. Those of a kind of field are beside those of
+all. -/
 theorem flags_have_their_own_bits :
     ∀ flags ∈ [Gen.fontFlags, Gen.outlineFlags, Gen.annotationFlags, Gen.signatureFlags, Gen.submitFormFlags, Gen.resetFormFlags,
         Gen.webCaptureFlags, Gen.standardPermissions, Gen.publicKeyPermissions, Gen.fieldFlags ++ Gen.buttonFieldFlags,
@@ -44,7 +45,8 @@ def isDistinct (seen : Nat) : List Nat → Bool
   | [] => true
   | code :: codes => !seen.testBit code && isDistinct (seen ||| 2 ^ code) codes
 
-theorem isDistinct_nodup {codes : List Nat} : ∀ {seen}, isDistinct seen codes → codes.Nodup ∧ ∀ code ∈ codes, seen.testBit code = false := by
+theorem isDistinct_nodup {codes : List Nat} :
+    ∀ {seen}, isDistinct seen codes → codes.Nodup ∧ ∀ code ∈ codes, seen.testBit code = false := by
   induction codes with
   | nil => simp
   | cons first codes ih =>
@@ -72,8 +74,9 @@ theorem codes_are_of_one_character : ∀ codes ∈ encodings, codes.Nodup ∧ �
 def shown : List (Nat × Option String) :=
   [(0x201c, some "\""), (0x201d, some "\""), (0xfb01, some "fi"), (0xfb02, some "fl"), (0x20, none)]
 
-/-- spec 070 FR3: the two tables of PDFDocEncoding have the same character at each code (D.2 and D.3): the glyph of the one is what the number of
-the other is in Unicode. The second one has 256 codes, and besides those of the first only controls that XML knows and what is not defined. -/
+/-- spec 070 FR3: the two tables of PDFDocEncoding have the same character at each code (D.2 and D.3): the glyph of the one is what the
+number of the other is in Unicode. The second one has 256 codes, and besides those of the first only controls that XML knows and what is not
+defined. -/
 theorem encodings_agree :
     Gen.pdfDocEncoding.map (·.code) = List.range 256
       ∧ (∀ character ∈ Gen.latinCharacters, ∀ code ∈ character.pdfDoc, ∀ other ∈ Gen.pdfDocEncoding[code]?,
@@ -94,8 +97,8 @@ theorem sizes_are_there :
         | .item table number => (tables.lookup table).any fun items => items.any fun item =>
             item.number == number && item.size matches .bits _) = true := by decide +kernel
 
-/-- spec 070 FR3: every relation of annex L stands in the table twice, below the element that is outside and below the one that is inside, and
-both say the same of it. Only one thing that can be inside has no row: the content itself. -/
+/-- spec 070 FR3: every relation of annex L stands in the table twice, below the element that is outside and below the one that is inside,
+and both say the same of it. Only one thing that can be inside has no row: the content itself. -/
 theorem relations_are_the_same_on_both_sides :
     let find (name : String) := Gen.structureRelations.find? (·.name == name)
     let children := Gen.structureRelations.flatMap (·.children)

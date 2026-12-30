@@ -12,7 +12,7 @@ use anyhow::{Context as _, Result, ensure};
 use units::sentences::{Binding, Form as Prose, Passage};
 use units::{Kind, Unit, lean};
 
-use crate::entries::{Entry, Reference, below, references, sentences};
+use crate::entries::{Entry, Reference, below, of_a_cell, references, said, sentences};
 use crate::rows::{self, Row};
 use crate::text::{Form, Paragraph, Section};
 use crate::words::{Word, number, print, words};
@@ -20,13 +20,15 @@ use crate::{Text, listed};
 
 pub const TEXT: &str = "iso32000-2";
 
+/// Whose comments name sentences.
+const LIBRARY: &str = "subprojects/pdf/lean";
+
 pub const FILE: &str = "iso32000-2.pdf";
 
 /// What a unit waits for, in the words that all readers of texts have for it.
 const PROSE: &str = "somebody to look at it";
 const TABLE: &str = "a table";
 const FIGURE: &str = "a figure";
-const GRAMMAR: &str = "a grammar";
 const CORRECTION: &str = "a correction";
 
 pub fn print_units(arguments: &[String]) -> Result<()> {
@@ -35,12 +37,49 @@ pub fn print_units(arguments: &[String]) -> Result<()> {
     ensure!(others.is_empty(), "no option {}", others.join(" "));
     let inputs: BTreeMap<String, PathBuf> = inputs.into_iter().collect();
     let directory = |name: &str| inputs.get(name).cloned().with_context(|| format!("no `--input {name}=…`"));
-    let found = units(&Text::with(directory, listed)?, &Cited::below(Path::new("subprojects/pdf/lean"))?)?;
+    let found = units(&Text::with(directory, listed)?, &Cited::below(Path::new(LIBRARY))?)?;
     let mut out = std::io::stdout().lock();
     let read = BTreeMap::from([(FILE.to_string(), found.len())]);
     writeln!(out, "{}", units::read_line(TEXT, &read))?;
     for unit in found {
         writeln!(out, "{}", unit.line()?)?;
+    }
+    Ok(())
+}
+
+/// The sentences of a clause and of those below it that ask for something and that nobody cites, for whoever writes what they say.
+pub fn show_open(text: &Text, clause: &str) -> Result<()> {
+    let cited = Cited::below(Path::new(LIBRARY))?;
+    let is_below =
+        |own: &str| own == clause || own.strip_prefix(clause).is_some_and(|rest| rest.starts_with('.'));
+    let is_open = |sentence: &[Word]| binds(sentence).is_some() && !cited.has(sentence);
+    for section in text.whole.sections.iter().filter(|section| is_below(&section.clause)) {
+        let paragraphs = section.paragraphs.iter();
+        let paragraphs = paragraphs.filter(|own| own.form != Form::Figure && !is_beside(own));
+        for words in paragraphs.map(|paragraph| words(&paragraph.letters)) {
+            for sentence in sentences(&words).into_iter().filter(|sentence| is_open(sentence)) {
+                println!("{} {} {}", section.clause, said(sentence), print(sentence));
+            }
+        }
+    }
+    let entries = text.of_entries()?;
+    let entries = entries.iter().filter(|(table, _)| is_below(&table.clause));
+    for (table, entries) in entries {
+        for (entry, sentence) in
+            entries.iter().flat_map(|entry| entry.prose.iter().map(move |one| (entry, one)))
+        {
+            if is_open(sentence) {
+                println!("table {}, {} {} {}", table.number, entry.key, said(sentence), print(sentence));
+            }
+        }
+    }
+    for (form, rows) in text.of_rows()? {
+        let table =
+            text.whole.tables.iter().find(|table| table.number == form.number && is_below(&table.clause));
+        for sentence in table.iter().flat_map(|_| &rows).flat_map(|row| &row.prose).filter(|one| is_open(one))
+        {
+            println!("table {} {} {}", form.number, said(sentence), print(sentence));
+        }
     }
     Ok(())
 }
@@ -109,6 +148,20 @@ fn units(text: &Text, cited: &Cited) -> Result<Vec<Unit>> {
         text.of_entries()?.into_iter().map(|(table, entries)| (table.number.as_str(), entries)).collect();
     let of_rows: BTreeMap<&str, Vec<Row>> =
         text.of_rows()?.into_iter().map(|(form, rows)| (form.number, rows)).collect();
+    // A comment that names a sentence which is not there has a slip, or the text is another one now.
+    let whole = &text.whole;
+    let paragraphs = whole.sections.iter().chain(&whole.corrections).flat_map(|section| &section.paragraphs);
+    let paragraphs = paragraphs.map(|paragraph| words(&paragraph.letters));
+    let cells = whole.tables.iter().flat_map(|table| &table.rows).flatten().flat_map(of_a_cell);
+    let passages: Vec<Vec<Word>> =
+        paragraphs.chain(cells).chain(whole.tables.iter().flat_map(below)).collect();
+    let of_cells = of_entries.values().flatten().flat_map(|entry| &entry.prose);
+    let of_cells = of_cells.chain(of_rows.values().flatten().flat_map(|row| &row.prose));
+    let known = passages.iter().flat_map(|words| sentences(words)).chain(of_cells.map(Vec::as_slice));
+    let known: BTreeSet<u32> = known.map(number).collect();
+    let strangers = cited.sentences.difference(&known).map(|one| format!("{one:#010x}"));
+    let strangers = strangers.collect::<Vec<_>>().join(" ");
+    ensure!(strangers.is_empty(), "comments name sentences that the text has not: {strangers}");
     // Those that wait for their clauses. What is in none of the three only shows something.
     let forms = rows::forms()?;
     let is_open = |number: &str| forms.iter().any(|form| form.number == number && form.is_open);
@@ -137,14 +190,14 @@ fn units(text: &Text, cited: &Cited) -> Result<Vec<Unit>> {
     let title = |section: &Section| print(&words(&section.title)).to_lowercase();
     let corrections = text.whole.corrections.iter();
     found.extend(corrections.filter_map(|section| of_a_section(title(section), section, cited)));
-    for (objects, kind, waits) in [
-        (&text.remarks.sentences, Kind::Requirement, CORRECTION),
-        (&text.remarks.grammars, Kind::Production, GRAMMAR),
-    ] {
-        let one =
-            |object: &u32| unit(format!("remark {object}"), kind, &BTreeSet::from([waits]), BTreeSet::new());
-        found.extend(objects.iter().map(one));
-    }
+    let remark = |object: &u32, kind, waits: &BTreeSet<&str>| {
+        unit(format!("remark {object}"), kind, waits, BTreeSet::new())
+    };
+    let sentences = text.remarks.sentences.iter();
+    found.extend(sentences.map(|object| remark(object, Kind::Requirement, &BTreeSet::from([CORRECTION]))));
+    // A grammar is there as a term, whatever reads by it.
+    let grammars = text.remarks.grammars.iter();
+    found.extend(grammars.map(|(object, _)| remark(object, Kind::Production, &BTreeSet::new())));
     let clauses: BTreeSet<&str> = text.whole.sections.iter().map(|section| section.clause.as_str()).collect();
     let names: BTreeSet<String> = found.iter().map(|unit| unit.unit.clone()).collect();
     for unit in &mut found {
@@ -208,7 +261,9 @@ fn is_beside(paragraph: &Paragraph) -> bool {
     let words = words(&paragraph.letters);
     let first = words.first().map(|word| word.text.as_str()).unwrap_or_default();
     let fixed = paragraph.letters.iter().filter(|letter| letter.is_fixed).count();
-    matches!(first, "NOTE" | "EXAMPLE") || figure(&words).is_some() || 2 * fixed > paragraph.letters.len()
+    // `NOTE7`, once.
+    let label = first.trim_end_matches(|c: char| c.is_ascii_digit());
+    matches!(label, "NOTE" | "EXAMPLE") || figure(&words).is_some() || 2 * fixed > paragraph.letters.len()
 }
 
 /// How a sentence binds, by the strongest of its words.
@@ -263,5 +318,6 @@ mod tests {
         );
         assert_eq!(of(&["A key has a name."], &none).as_deref(), Some("Prose: somebody to look at it; "));
         assert_eq!(of(&["NOTE It should be short."], &none), None);
+        assert_eq!(of(&["NOTE7 It should be short."], &none), None);
     }
 }

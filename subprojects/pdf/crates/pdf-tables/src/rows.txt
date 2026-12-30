@@ -5,6 +5,7 @@
 #   name            a name of PDF, whose letters are one word also where a narrow column breaks it; behind it can stand its version
 #   text            words
 #   titled          words, and another name in parentheses behind them, or only that: the fields `name` and `alias`
+#   coded           a character with its number, and another name: the fields `name`, `code` and `alias`; or a sentence
 #   words, list     several, with spaces or with commas between them
 #   names, forms    several names, and several of `words`, each in a paragraph
 #   decimal, hex, octal, unicode    a number, which another column can have too, written in another way
@@ -25,7 +26,7 @@
 [Syntax]
 1 whiteSpaceCharacters Character decimal:code hex:code octal:code titled
 2 delimiterCharacters Character text:glyph? decimal:code hex:code octal:code text:name
-3 escapeSequences Named text:name prose
+3 escapeSequences EscapeSequence text:sequence coded
 4 namesInFiles example
 6 standardFilters Filter name yes:hasParameters prose
 7 lzwSequence example

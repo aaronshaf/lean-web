@@ -1,0 +1,262 @@
+import Pdf.File
+
+/-!
+# Writing a file (ISO 32000-2, 7.3 and 7.5)
+
+Much of clause 7 says how a file has to be written. Here that is done, for what makes files: the tests, the comparisons with viewers, and a
+page that is printed. What a reader has to take is more, since others write in other ways.
+-/
+
+namespace Pdf.Write
+
+def ascii (text : String) : List UInt8 := text.toUTF8.toList
+
+/-- The decimal digits of a number, at least so many. -/
+def digits (n : Nat) (atLeast : Nat := 1) : List UInt8 :=
+  let all := (Nat.toDigits 10 n).map fun c => c.toNat.toUInt8
+  List.replicate (atLeast - all.length) '0'.toUInt8 ++ all
+
+def twoHexadecimal (c : UInt8) : List UInt8 :=
+  let digit (n : Nat) : UInt8 := (if n < 10 then '0'.toNat + n else 'A'.toNat + n - 10).toUInt8
+  [digit (c.toNat / 16), digit (c.toNat % 16)]
+
+/-! ## Objects (7.3) -/
+
+def integer (n : Int) : List UInt8 := (if n < 0 then ['-'.toUInt8] else []) ++ digits n.natAbs
+
+/-- A real with all of its digits behind the point: none has so many that the denominator does not say how many. There is always one, so
+that it is a real when it is read again. Only a finite decimal can be written. -/
+def real? (x : Rat) : Option (List UInt8) :=
+  match (List.range (x.den.log2 + 1)).find? fun k => 10 ^ k % x.den == 0 with
+  | some k =>
+    let k := max k 1
+    let all := x.num.natAbs * (10 ^ k / x.den)
+    some ((if x.num < 0 then ['-'.toUInt8] else []) ++ digits (all / 10 ^ k) ++ ['.'.toUInt8] ++ digits (all % 10 ^ k) k)
+  | none => none
+
+/-- A literal string (7.3.4.2). Parentheses and `\` stand behind a `\`, whether they are balanced or not (0x41ad6872), and so does the
+number of what is no printable character (0x70c4040d), always with three digits, since a digit can follow (0x8b8739ab). An encrypted string
+is written like that, too (0x5cccd8c5). -/
+def string (bytes : ByteArray) : List UInt8 :=
+  '('.toUInt8 :: (bytes.toList.flatMap fun c =>
+    if c == '('.toUInt8 || c == ')'.toUInt8 || c == '\\'.toUInt8 then ['\\'.toUInt8, c]
+    else if ' '.toUInt8 ≤ c && c ≤ '~'.toUInt8 then [c]
+    else '\\'.toUInt8 :: ([c.toNat / 64, c.toNat / 8 % 8, c.toNat % 8].map fun n => ('0'.toNat + n).toUInt8)) ++ [')'.toUInt8]
+
+/-- A name (7.3.5: 0x252bb889, 0xea0896ec): regular characters from `!` to `~` as they are, but for `#`, and all others by their numbers
+(0xf484c154, 0xe4cb8dba, 0x2a50647d, 0x8b99b49b). The character 0 can't be in one. -/
+def name? (name : String) : Option (List UInt8) := do
+  guard (name.toList.all fun c => c.toNat ≠ 0 && c.toNat < 256)
+  let one (c : UInt8) : List UInt8 :=
+    if isRegular c && '!'.toUInt8 ≤ c && c ≤ '~'.toUInt8 && c != '#'.toUInt8 then [c] else '#'.toUInt8 :: twoHexadecimal c
+  return '/'.toUInt8 :: name.toList.flatMap fun c => one c.toNat.toUInt8
+
+def space : List UInt8 := [' '.toUInt8]
+
+def reference (number generation : Nat) (word : String) : List UInt8 := digits number ++ space ++ digits generation ++ space ++ ascii word
+
+mutual
+
+/-- An object with a space between every two parts, which separates all of them (7.2.3). A stream is none that can stand in another object
+(7.3.8.1: 0x5dbb1769), and an entry with the value null is the same as none (7.3.7: 0xb83fbf01). -/
+def object? : Object → Option (List UInt8)
+  | .null => some (ascii "null")
+  | .boolean value => some (ascii (if value then "true" else "false"))
+  | .integer value => some (integer value)
+  | .real value => real? value
+  | .string bytes => some (string bytes)
+  | .name name => name? name
+  | .array items => (items? items).map fun items => ascii "[" ++ items ++ ascii "]"
+  | .dictionary entries => (entries? entries).map fun entries => ascii "<<" ++ entries ++ ascii ">>"
+  | .reference number generation => some (reference number generation "R")
+  | .stream .. => none
+
+def items? : List Object → Option (List UInt8)
+  | [] => some []
+  | item :: rest => do return (← object? item) ++ space ++ (← items? rest)
+
+def entries? : Dictionary → Option (List UInt8)
+  | [] => some []
+  | (key, value) :: rest => do return (← name? key) ++ space ++ (← object? value) ++ space ++ (← entries? rest)
+
+end
+
+/-- An indirect object with its number and its generation (7.3.10). A stream has its data between `stream`, with one LINE FEED behind it
+(7.3.8.1: 0x78763dc1), and `endstream`, which stands in a line of its own (0x5654d42b), and its dictionary says how long they are (7.3.8.2:
+0x944964ee, 0xbcc16c31). -/
+def definition? (number generation : Nat) : Object → Option (List UInt8)
+  | .stream entries data => do
+    let entries := entries.filter (·.1 != "Length") ++ [("Length", .integer data.size)]
+    let head := reference number generation "obj\n" ++ (← object? (.dictionary entries))
+    return head ++ ascii "\nstream\n" ++ data.toList ++ ascii "\nendstream\nendobj\n"
+  | value => do return reference number generation "obj\n" ++ (← object? value) ++ ascii "\nendobj\n"
+
+/-- What is done with an object before it is written, by its number and its generation: nothing, or its encryption (`Pdf.Encrypt`). -/
+abbrev Seal := (number generation : Nat) → Object → Option Object
+
+/-! ## A new file (7.5.1 to 7.5.5) -/
+
+/-- What is written of a file, and where the objects of its next section are. -/
+structure Draft where
+  bytes : ByteArray := .empty
+  places : List (Nat × Location) := []
+
+def Draft.add (draft : Draft) (more : List UInt8) : Draft := { draft with bytes := draft.bytes ++ ⟨more.toArray⟩ }
+
+def Draft.define? (draft : Draft) (number generation : Nat) (value : Object) : Option Draft := do
+  let next := draft.add (← definition? number generation value)
+  return { next with places := draft.places ++ [(number, .inFile draft.bytes.size generation)] }
+
+/-- The version, in a line of its own (7.5.2: 0x47081f2e, 0x9fc6babf), and a second line with four bytes above 127 (0xfbbf2334). -/
+def header (version : Version) : List UInt8 :=
+  ascii "%PDF-" ++ digits version.major ++ ascii "." ++ digits version.minor ++ ascii "\n%" ++ [0xE2, 0xE3, 0xCF, 0xD3] ++ ascii "\n"
+
+/-- An entry of a table, 20 bytes with the end of its line (7.5.4: 0xe1b51cc6, 0xeb301fd9, 0x0047150b, 0xa66202a9). -/
+def tableEntry : Location → List UInt8
+  | .free next generation => digits next 10 ++ space ++ digits generation 5 ++ ascii " f \n"
+  | .inFile offset generation => digits offset 10 ++ space ++ digits generation 5 ++ ascii " n \n"
+  -- What a table can't say is hidden there (7.5.8.4).
+  | _ => digits 0 10 ++ space ++ digits 65535 5 ++ ascii " f \n"
+
+/-- Entries in the order of their numbers, in parts without a gap (0x0f312ac8, 0x44f49214). -/
+def parts : List (Nat × Location) → List (Nat × List Location)
+  | [] => []
+  | (number, location) :: rest =>
+    match parts rest with
+    | (first, locations) :: others =>
+      if first = number + 1 then (number, location :: locations) :: others else (number, [location]) :: (first, locations) :: others
+    | [] => [(number, [location])]
+
+/-- The numbers that nobody uses, as a list in which each has the next one, from 0 on and back to it (0xc9e78cdd, 0x55daaf0b). The number 0
+has the generation 65535. -/
+def freeList (generations : List (Nat × Nat)) : List (Nat × Location) :=
+  let numbers := (generations.map (·.1)).drop 1 ++ [0]
+  (generations.zip numbers).map fun ((number, generation), next) => (number, .free next generation)
+
+/-- The last three lines (7.5.5: 0x0870473f, 0x82152a82; 7.5.6: 0x62268de4). -/
+def Draft.finish (draft : Draft) (section' : Nat) : ByteArray :=
+  (draft.add (ascii "startxref\n" ++ digits section' ++ ascii "\n%%EOF\n")).bytes
+
+/-- A table with a trailer. -/
+def Draft.withTable? (draft : Draft) (free : List (Nat × Nat)) (trailer : Dictionary) : Option ByteArray := do
+  let all := (draft.places ++ freeList free).mergeSort fun a b => a.1 ≤ b.1
+  let lines := (parts all).flatMap fun (first, locations) =>
+    digits first ++ space ++ digits locations.length ++ ascii "\n" ++ locations.flatMap tableEntry
+  let next := draft.add (ascii "xref\n" ++ lines ++ ascii "trailer\n" ++ (← object? (.dictionary trailer)) ++ ascii "\n")
+  return next.finish draft.bytes.size
+
+/-- The entries of a trailer with some of them set anew. -/
+def set (entries new : Dictionary) : Dictionary := entries.filter (fun (key, _) => (new.lookup key).isNone) ++ new
+
+/-- How many numbers there are: one more than the greatest that is used (table 15: 0x245a81e7; table 17: 0x6a495d7f, 0x822199c0). -/
+def size (numbers : List Nat) : Nat := numbers.foldl (fun size number => max size (number + 1)) 1
+
+/-- A new file (7.5.1: 0x026bcfae), whose objects are in this order and all have the generation 0 (7.3.10: 0x160a114e; 7.5.4: 0x27066cc0).
+Its table has one part with an entry for each number from 0 to the greatest one, also for those that no object has (0xb1a19680,
+0x57bb7865). -/
+def file? (version : Version) (objects : List (Nat × Object)) (trailer : Dictionary) (encrypt : Seal := fun _ _ => some) :
+    Option ByteArray := do
+  let draft : Draft := ({} : Draft).add (header version)
+  let draft ← objects.foldlM (init := draft) fun draft (number, value) => do draft.define? number 0 (← encrypt number 0 value)
+  let size := size (objects.map (·.1))
+  let unused := (List.range size).filter fun number => number = 0 || !(objects.any (·.1 = number))
+  draft.withTable? (unused.map fun number => (number, if number = 0 then 65535 else 0)) (set trailer [("Size", .integer size)])
+
+/-! ## An update (7.5.6) -/
+
+/-- An update behind a file, of which nothing changes (0x63a500f7): objects that are new or others than before, and numbers whose objects
+are gone. Only these have an entry in its section (0x82261aaf), which is one more and stands at the end (7.5.4: 0x3ff2601b; 7.5.8.4:
+0x77944be0).
+
+- An object that was there keeps its generation, and so does one whose number was free: the entry said which is next (7.5.4: 0x20959093).
+- A number whose object is gone is free from then on, and its next object has a generation more (0x8a29640a, 0xc4a41de7, 0x2d0fc50c), up to
+  65535, with which it is never used again (0xea78f40b). It stands at the beginning of the list of those that are free.
+- The trailer has all entries of the one before, but for `Prev`, which leads to the section before (0xc2fcde6f, 0xe4ec6eab).
+
+Whoever calls it sees to two things: the catalog that is among them must not take the version back (0xc44570bc), and a number that was that
+of an object in a stream, or of such a stream, does not become an object stream (7.5.7: 0x2351b021). -/
+def update? (bytes : ByteArray) (before : File) (changed : List (Nat × Object)) (gone : List Nat) (trailer : Dictionary := [])
+    (encrypt : Seal := fun _ _ => some) : Option ByteArray := do
+  let known := locations before.sections
+  let generation (number : Nat) : Nat := match known[number]? with
+    | some (.inFile _ generation) | some (.free _ generation) => generation
+    | _ => 0
+  let last ← (lastSection bytes).toOption
+  let draft ← changed.foldlM (init := ({ bytes } : Draft)) fun draft (number, value) => do
+    draft.define? number (generation number) (← encrypt number (generation number) value)
+  let head := match (known[0]? : Option Location) with
+    | some (.free next _) => next
+    | _ => 0
+  -- A number that is used again is no longer in the list.
+  let rest := following known (known.size + 1) head
+  let free := (0, 65535) :: gone.map (fun number => (number, min 65535 (generation number + 1)))
+    ++ rest.filter fun (number, _) => !(changed.any (·.1 = number))
+  let own := changed.map (·.1) ++ gone
+  let count := max (size own) (match before.trailer.lookup "Size" with | some (.integer n) => n.toNat | _ => 1)
+  draft.withTable? free (set (before.trailer.filter (·.1 != "XRefStm")) (trailer ++ [("Size", .integer count), ("Prev", .integer last)]))
+where
+  /-- The free numbers from one on, each with its generation. -/
+  following (known : Locations) : (fuel number : Nat) → List (Nat × Nat)
+    | 0, _ | _, 0 => []
+    | fuel + 1, number =>
+      match known[number]? with
+      | some (.free next generation) => (number, generation) :: following known fuel next
+      | _ => []
+
+/-! ## Objects and sections in streams (7.5.7, 7.5.8) -/
+
+/-- The bytes of a number, the highest first (7.5.8.3: 0xef0c14e6). -/
+def bytesOf (value width : Nat) : List UInt8 := (List.range width).map fun i => (value >>> (8 * (width - 1 - i))).toUInt8
+
+/-- An object stream (7.5.7: 0x4c163436): pairs with the number of each object and its place behind the first one, in the order of the
+places (0xd45bf8c0, 0x21283def), with white space between all of them (0x84edf864), and then the objects. The first one stands right behind
+the last pair and white space (0xf13078a0, 0x16dddc8b). No reference stands alone there (0x315455a0). -/
+def objectStream? (objects : List (Nat × Object)) : Option Object := do
+  guard (objects.all fun (_, value) => !(value matches .reference ..) && !(value matches .stream ..))
+  let (pairs, data) ← objects.foldlM (init := (([], []) : List UInt8 × List UInt8)) fun (pairs, data) (number, value) => do
+    return (pairs ++ digits number ++ space ++ digits data.length ++ space, data ++ (← object? value) ++ space)
+  return .stream [("Type", .name "ObjStm"), ("N", .integer objects.length), ("First", .integer pairs.length)] ⟨(pairs ++ data).toArray⟩
+
+/-- An entry of a section that is a stream, with fields of one, four and two bytes (table 18: 0xfe95d6e6, 0x8a09cadf, 0xe9e656d7,
+0x238877f2). -/
+def streamEntry : Location → List UInt8
+  | .free next generation => [0] ++ bytesOf next 4 ++ bytesOf generation 2
+  | .inFile offset generation => [1] ++ bytesOf offset 4 ++ bytesOf generation 2
+  | .inStream stream index => [2] ++ bytesOf stream 4 ++ bytesOf index 2
+  | .unknown => [255] ++ bytesOf 0 6
+
+/-- The end of a file with a section that is a stream (7.5.8.1: 0xa86d8c78, 0x9bac4eb0), which has the next number and an entry for itself
+(7.5.8.3: 0x1a451d79, 0xdfeb989a). `Index` has the parts in the order of their numbers, none twice (table 17: 0x58b30d6e, 0x6e963f72), and
+`W` says how many bytes each of the three fields has (0xcfaebe39, 0x5e4138ba). -/
+def Draft.withStream? (draft : Draft) (number : Nat) (free : List (Nat × Nat)) (trailer : Dictionary) : Option ByteArray := do
+  let place := draft.bytes.size
+  let all := (draft.places ++ freeList free ++ [(number, Location.inFile place 0)]).mergeSort fun a b => a.1 ≤ b.1
+  let parts := parts all
+  let index := parts.flatMap fun (first, locations) => [Object.integer first, .integer locations.length]
+  let entries := set trailer [("Type", .name "XRef"), ("Size", .integer (size (all.map (·.1)))), ("Index", .array index),
+    ("W", .array [.integer 1, .integer 4, .integer 2])]
+  let next ← draft.define? number 0 (.stream entries ⟨(parts.flatMap fun (_, locations) => locations.flatMap streamEntry).toArray⟩)
+  return next.finish place
+
+/-- A new file whose objects are in streams, so many in each, but for those that can't be (0x5f1ba9d7): streams, references alone, and what
+`outside` names, such as the encryption dictionary and the length of an object stream. The streams have new numbers (0xc9ddf8f1), and an
+entry each, though nothing refers to them (0x515374a2). In an encrypted file each of them is encrypted as a whole, and what is in it not
+once more (0x38d2b6a5). -/
+def compressedFile? (version : Version) (objects : List (Nat × Object)) (trailer : Dictionary) (outside : List Nat := [])
+    (each : Nat := 100) (encrypt : Seal := fun _ _ => some) : Option ByteArray := do
+  let isInside (number : Nat) (value : Object) : Bool := !(value matches .stream .. | .reference ..) && !outside.contains number
+  let (inside, others) := objects.partition fun (number, value) => isInside number value
+  let draft := ({} : Draft).add (header version)
+  let draft ← others.foldlM (init := draft) fun draft (number, value) => do draft.define? number 0 (← encrypt number 0 value)
+  let first := size (objects.map (·.1))
+  let groups := (List.range (inside.length / max each 1 + 1)).filterMap fun i =>
+    let own := (inside.drop (i * max each 1)).take (max each 1)
+    if own.isEmpty then none else some (first + i, own)
+  let draft ← groups.foldlM (init := draft) fun draft (number, own) => do
+    let next ← draft.define? number 0 (← encrypt number 0 (← objectStream? own))
+    let places := (own.zip (List.range own.length)).map fun ((inside, _), index) => (inside, Location.inStream number index)
+    return { next with places := next.places ++ places }
+  let unused := (List.range first).filter fun number => number = 0 || !(objects.any (·.1 = number))
+  draft.withStream? (first + groups.length) (unused.map fun number => (number, if number = 0 then 65535 else 0)) trailer
+
+end Pdf.Write

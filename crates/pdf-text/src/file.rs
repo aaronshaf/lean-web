@@ -156,6 +156,11 @@ impl File {
         Ok((u32::try_from(number)?, Object::Stream(Stream { dictionary, at: reader.at })))
     }
 
+    /// The numbers of all objects, from the least on.
+    pub fn numbers(&self) -> impl Iterator<Item = u32> {
+        self.places.iter().filter(|(_, place)| place.is_some()).map(|(number, _)| *number)
+    }
+
     pub fn object(&self, number: u32) -> Result<Object> {
         match self.places.get(&number).copied().flatten() {
             // What leads to an object that is not there leads to nothing, and is no mistake (7.3.10).

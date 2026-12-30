@@ -7,6 +7,8 @@ use anyhow::{Context as _, Result, bail, ensure};
 use pdf_text::edits::{Edit, Run};
 use pdf_text::structure::Tagged;
 
+use crate::grammars::{self, Rule};
+
 /// What is said of the corrections of ISO 32000-2.
 pub const ALL: &str = include_str!("errata.txt");
 
@@ -52,7 +54,7 @@ pub struct Remarks {
     pub goes_on: BTreeSet<usize>,
     /// Those that put something into the text that is in no table, by the number of their object: sentences, and grammars.
     pub sentences: Vec<u32>,
-    pub grammars: Vec<u32>,
+    pub grammars: Vec<(u32, Rule)>,
 }
 
 /// The lines below `[name]`, but for those that are empty or comments.
@@ -117,7 +119,12 @@ pub fn apply(tagged: &mut Tagged, errata: &str) -> Result<Remarks> {
         match (kind, words.collect::<Vec<_>>().as_slice()) {
             ("note" | "editors" | "reference" | "page", []) => {}
             ("text", []) => found.sentences.push(remark.object),
-            ("grammar", []) => found.grammars.push(remark.object),
+            ("grammar", []) => {
+                let file = remark.file.as_deref().context("a grammar without its file")?;
+                let rule = grammars::read(std::str::from_utf8(file)?);
+                let rule = rule.with_context(|| format!("the file of the remark {}", remark.object))?;
+                found.grammars.push((remark.object, rule));
+            }
             ("row", ["of", table, behind @ ..]) => {
                 let cells = row(&remark.text).with_context(|| format!("the remark {}", remark.object))?;
                 let behind = behind.split_first().map(|(_, key)| key.join(" "));

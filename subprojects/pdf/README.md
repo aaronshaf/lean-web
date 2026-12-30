@@ -2,17 +2,19 @@
 
 PDF documents as browsers show them: the file and its objects, decryption, the stream filters and the decoders PDF adds (CCITT fax, JBIG2, JPEG 2000), fonts, content streams drawn as a display list, annotations and forms, and each browser's viewer as a profile.
 
-**What is here today:** all that ISO 32000-2 says in its tables of the entries that dictionaries have, and a check of a dictionary by its table. No file is read yet.
+**What is here today:** files are read and written: their objects, streams, pages and trees, encrypted ones too, and each dictionary can be checked by the standard's own tables. Nothing is drawn yet, and pictures in CCITT fax, JPEG, JBIG2 and JPEG 2000 stay encoded.
+
+**This is the one library that needs a file from you.** It is made from ISO 32000-2, which the PDF Association gives to whoever asks at <https://pdfa.org/sponsored-standards>. Without your copy of it `Pdf` is left out, and everything else of lean-web is built and checked.
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
 - [Spec 070](specs/070-pdf/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Pdf/` is its library, `Pdf`. It may import `Unicode`, `Compression`, `Crypto`, `Fonts`, `Raster` and `Images`, and Lean's own library.
-- `spec-data/` is for what it transcribes from a standard and other data (Adobe's CMaps), `tests/` for its own cases and what its suites are expected to do, and `crates/` for its Rust tools, each once there is one.
+- `crates/` has its Rust tools: `pdf-tables` reads the standard's tables, and `pdf-tests` has the suites. `tests/` has files for them and what they are expected to do.
 
-## The text it is made from
+## Build it
 
-ISO 32000-2 is PDF 2.0. The PDF Association gives it to whoever asks, at <https://pdfa.org/sponsored-standards>, and each copy names the person who got it, so it is not here, and no program can bring it. With a copy of yours:
+Each copy of the standard names the person who got it, so it is not here, and no program can bring it. With yours:
 
 ```
 cargo xtask fetch iso32000-2 --from ~/Downloads
@@ -20,11 +22,70 @@ cargo xtask build Pdf
 cargo xtask full-check --cycle --sub-project pdf
 ```
 
-Without it everything but this library is built and checked.
-
 ## Use it from Lean
 
 How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean).
+
+**Read a file.** `File.read` takes its bytes, and a password if it needs one. This one is a paper that you can [get here](https://www.blake2.net/blake2.pdf), or take any other.
+
+```lean
+import Pdf.Document
+
+open Pdf
+
+/-- What a document says of itself, and the size of its first page, in points. -/
+def about (path : String) : IO Unit := do
+  match File.read (← IO.FS.readBinFile path) with
+  | .error stop => IO.println (repr stop)
+  | .ok file =>
+    let place := file.place
+    let pages := file.pages.toOption.getD []
+    IO.println s!"PDF {place.version.major}.{place.version.minor}, {file.objects.size} objects, {pages.length} pages"
+    if let some page := pages.head? then
+      IO.println (repr ((page.get file Gen.Page.MediaBox).bind place.rectangle?))
+    let about := (Gen.Trailer.get place file.trailer Gen.Trailer.Info).map Object.entries
+    if let some (.string title) := about.bind (Gen.DocumentInformation.get place · Gen.DocumentInformation.Title) then
+      IO.println (textOf title)
+
+#eval about "blake2.pdf"
+-- PDF 1.4, 488 objects, 20 pages
+-- some { left := 0, bottom := 0, right := (148819 : Rat)/250, top := (84189 : Rat)/100 }
+-- BLAKE2
+```
+
+It reads by the standard. An object that is wrong is not there, `file.faults` says so, and the others are read. A file is refused with a reason when its header, its end or its cross-reference table is not what the standard asks for: browsers repair many of these, and that is still to come. What nobody has built yet stops as `unsupported` with its clause, such as a file that is encrypted by the public keys of its readers.
+
+A small file can ask for a lot of memory, so give `limits` for one that you don't know: how many bytes a stream may have when it is decoded, and how many arrays and dictionaries may be inside each other.
+
+**Write one, and read what it has.** `Write.file?` takes the objects by their numbers and the trailer. `Write.compressedFile?` puts them in object streams, and `Write.update?` adds a change to the end of a file, whose own bytes stay as they are.
+
+```lean
+import Pdf.Document
+import Pdf.Write
+
+open Pdf
+
+/-- A document with one page. -/
+def objects : List (Nat × Object) := [
+  (1, .dictionary [("Type", .name "Catalog"), ("Pages", .reference 2 0)]),
+  (2, .dictionary [("Type", .name "Pages"), ("Kids", .array [.reference 3 0]), ("Count", .integer 1)]),
+  (3, .dictionary [("Type", .name "Page"), ("Parent", .reference 2 0), ("Resources", .dictionary []), ("Contents", .reference 4 0),
+    ("MediaBox", .array ([0, 0, 200, 100].map .integer))]),
+  (4, .stream [("Filter", .name "ASCIIHexDecode")] "71 51>".toUTF8)]
+
+def file : ByteArray := (Write.file? ⟨1, 7⟩ objects [("Root", .reference 1 0)]).get!
+
+/-- The operators that draw the first page, as the file has them. -/
+def drawing (file : File) : Option String := do
+  let page ← (← file.pages.toOption).head?
+  let .stream entries data ← page.get file Gen.Page.Contents | none
+  String.fromUTF8? (← (decoded file.place entries data).toOption)
+
+#eval (File.read file).toOption.bind drawing
+-- some "qQ"
+```
+
+**Encrypted files** open without a password when they have an empty one for users, as many do, and otherwise with that of the owner or of a user. All revisions of the standard security handler that ISO 32000-2 describes are here, RC4 and AES. `Security.permits` says what may be done with an open file: by its owner everything, and by others what the file says, which revision 6 has a second time under the file's key. `Encrypt.file` writes such files, and takes the random bytes from you.
 
 **What a dictionary may have.** `Pdf.Gen` has a table for each kind of dictionary, 306 of them, and a definition for each of their 1,712 entries: its types, whether it has to be there and when, the version it came with, its values, and the one that holds when it is not there. `Table.check` says what a table refuses of a dictionary, and `Table.get` gives a value.
 
@@ -81,4 +142,4 @@ def names (flags : Nat) : List String :=
 -- some "Euro"
 ```
 
-**What the tables do not say yet.** What stands in a cell as a sentence of its own is counted and not read: each entry has the numbers of such sentences in `prose`, 3,962 in all, and so has each row of the other tables, 1,590. `cargo run -p pdf-tables -- read table 29` shows a table with them, from your copy.
+**What the tables do not say.** A sentence of its own in a cell is no term. Each entry has the numbers of its sentences in `prose`, 3,962 in all, and so has each row of the other tables, 1,582. Where the code does what one of them asks for, a comment has its number. `cargo run -p pdf-tables -- read table 29` shows a table with them from your copy, and `read open 7.5` those that no code names yet.
