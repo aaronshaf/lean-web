@@ -10,16 +10,16 @@ free = "builds what the others work with"
 free = "specs, landings and what is read"
 
 [notation]
-steps = ["ecma262", "ECMA-262: *"]
+steps = ["ecma262", "ECMA-262: *", "CSS, layout and rendering: *"]
 
 [machine]
-steps = ["ecma262", "ECMA-262: *"]
+steps = ["ecma262", "ECMA-262: *", "Workers, storage and devices: *"]
 
 [parser]
-steps = ["tc39-temporal", "Temporal: *"]
+steps = ["tc39-temporal", "Temporal: *", "Web platform: html"]
 
 [intl]
-steps = ["ecma402", "uts10", "Intl: *"]
+steps = ["ecma402", "uts10", "Intl: *", "Security policies: *"]
 
 [check]
 steps = [
@@ -29,10 +29,8 @@ steps = [
     "url",
     "dom",
     "fetch",
-    "Web platform: html",
+    # Without HTML, which parser writes.
     "Web platform: *",
-    "Workers, storage and devices: *",
-    "Security policies: *",
 ]
 
 [wasm]

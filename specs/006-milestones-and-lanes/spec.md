@@ -149,14 +149,14 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 | WebAssembly | 016 | wasm (all of it, to complete: the core language, the text format, the decoder, the JS API and the Web API) | M14 |
 | Intl | 017 | intl | M15 |
 | Temporal | 010 FR10, 013 (shipped by all three engines; its calendars and time zones with 017) | parser | M2 |
-| Web platform | 020 | check (every text of its list, by construct, the devices among them, with Infra, Web IDL, Encoding, URL, DOM and Fetch closed first); notation once ECMA-262 is complete (DEC-9) | M3, M9 |
+| Web platform | 020 | check (every text of its list but HTML, by construct, with Infra, Web IDL, Encoding, URL, DOM and Fetch closed first); parser, once Temporal is written (HTML; DEC-14) | M3, M9 |
 | Node | 021 | node (from Node's source, spec 021 DEC-6) | M4 |
-| CSS, layout and rendering | 022 | notation's reader has read every text once; the rest after ECMA-262 (DEC-9); its readings: queue, 2nd | M11, M12 |
-| Canvas, SVG and frames | 023 | raster-images (the sentences of HTML's canvas, SVG and geometry, nearly complete); the rest after Raster (DEC-9); SVG's readings: queue, 3rd | M18 |
-| Workers, storage and devices | 024 | check (the texts of its list, the devices among them, after the web platform's dependencies; DEC-9) | M10, M13 |
+| CSS, layout and rendering | 022 | notation, once ECMA-262 is complete (DEC-9, DEC-14); its reader has read every text once | M11, M12 |
+| Canvas, SVG and frames | 023 | raster-images (the sentences of HTML's canvas, SVG and geometry, nearly complete); the rest after Raster (DEC-9) | M18 |
+| Workers, storage and devices | 024 | machine, once ECMA-262 is complete (DEC-14) | M10, M13 |
 | WebGL and WebGPU | 026 | gpu, after Shaders | M19 |
 | Media and audio | 027 | media, after Codecs | M20 |
-| Security policies | 029 | check (the texts of its list, after the web platform's dependencies; DEC-9) | M21 |
+| Security policies | 029 | intl, once Intl is complete (DEC-14) | M21 |
 | Unicode | 061 | compression-unicode (boundaries, bidirectional text, emoji, identifiers, domain names), after compression; intl (case, collation) | M16 |
 | Compression | 062 | compression-unicode | M16 |
 | Cryptography | 063 | crypto | M16 |
@@ -269,3 +269,7 @@ On Dec 30 2026 vjeux heard that two agents had signed 226 and 317 marks in about
 ### DEC-13 — A text is through when it was tried
 
 On Dec 30 2026, 12:01 Paris, vjeux said: "You don't inspire confidence whatsoever, if I start poking at these supposedly done subsystems, are they really done and working and faithful to the spec or will I see a bunch of issues?" The coordinator had reported WGSL as done to its last unit that morning. Every unit had its Lean and a second reader, and WebGPU's public suite had never run on it: of its 528,921 shaders 10,333 got another answer than the suite has. Two thirds of these are the suite's fault, for a literal above the largest number, as §15.7.6 of WGSL has it, and it took the text to see that. WebAssembly's core had its last units written, and no module could run. JPEG's units had nearly all been read, and five mistakes stood in the 132 definitions that no unit names. At 12:21 vjeux asked: "What's the process we need to do to make it actually work properly and exhaustively?", and at 12:24, to the answer that tests are a part of it: "But why are tests needed? Isn't the spec enough to know it works? Isn't the whole point of a spec not to need tests?" It is enough where a program reads the text and prints it back, and where a theorem ties one Lean to another. Where somebody has turned a sentence of English into Lean nothing proves that they are the same, so there a second reader looks and tests try it, and the more a program reads the less is left for both. DEC-11 had put the suites behind the last unit, and nothing held them: two lanes had begun their next text. So a text has five conditions now, and the landing check holds the next one back (FR16). vjeux asked for the process; what it is was decided by the coordinator, Dec 30 2026.
+
+### DEC-14 — Whoever is free takes from where one agent has too much
+
+At 13:48 on Dec 30 2026 about 128,000 units were left. check had the web platform, the workers, storage and devices, and the security policies for itself, 37,000 of them, and CSS with 33,000 waited for ECMA-262; meanwhile Temporal, Intl and ECMA-262 were nearly complete, and their agents would have been without a text. DEC-10 has one agent for each subsystem, so what check had besides the web platform goes to those who are free: intl takes the security policies and machine the workers, storage and devices (FR13: what is nearest to complete to whoever is free first), and notation CSS, as the map had it. The web platform gets its second agent from Temporal instead of ECMA-262, since that is free first: parser writes HTML, a text of its own that nearly all others call, and check the rest. Nobody leaves a text that is not through (FR16). Decided by the coordinator by FR1 and FR13, Dec 30 2026.
