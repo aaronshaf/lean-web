@@ -20,35 +20,20 @@
     "wasm",
     "wasm-js-api",
     "wasm-web-api",
-    "wasm/document/legacy",
-    "wasm-acquire-release-atomics/proposals/acquire-release-atomics",
-    "wasm-compact-import-section/document/core",
-    "wasm-compact-import-section/proposals/compact-import-section",
-    "wasm-compact-import-section/specification/wasm-latest",
-    "wasm-compilation-hints/proposals/compilation-hints",
-    "wasm-content-security-policy/document/js-api",
-    "wasm-content-security-policy/proposals/CSP.md",
-    "wasm-custom-descriptors/document/core",
-    "wasm-custom-descriptors/document/js-api",
-    "wasm-custom-descriptors/proposals/custom-descriptors",
-    "wasm-custom-descriptors/specification/wasm-latest",
-    "wasm-custom-page-sizes/proposals/custom-page-sizes",
-    "wasm-esm-integration/document/js-api",
-    "wasm-esm-integration/proposals/esm-integration",
-    "wasm-extended-name-section/document/core",
-    "wasm-extended-name-section/proposals/extended-name-section",
-    "wasm-extended-name-section/specification/wasm-latest",
-    "wasm-js-promise-integration/document/js-api",
-    "wasm-js-promise-integration/proposals/js-promise-integration",
-    "wasm-js-types/document/js-api",
-    "wasm-js-types/proposals/js-types",
-    "wasm-stack-switching/proposals/stack-switching",
-    "wasm-threads/document/core",
-    "wasm-threads/document/js-api",
-    "wasm-threads/proposals/threads",
-    "wasm-wide-arithmetic/document/core",
-    "wasm-wide-arithmetic/proposals/wide-arithmetic",
-    "wasm-wide-arithmetic/specification/wasm-latest",
+    "wasm-legacy",
+    "wasm-threads",
+    "wasm-js-promise-integration",
+    "wasm-content-security-policy",
+    "wasm-esm-integration",
+    "wasm-wide-arithmetic",
+    "wasm-compact-import-section",
+    "wasm-extended-name-section",
+    "wasm-custom-descriptors",
+    "wasm-stack-switching",
+    "wasm-custom-page-sizes",
+    "wasm-js-types",
+    "wasm-acquire-release-atomics",
+    "wasm-compilation-hints",
 ]
 "Intl" = ["ecma402", "iso-4217", "rfc4647", "uts35"]
 "Temporal" = ["tc39-temporal", "tc39-intl-era-monthcode", "tzdb"]
@@ -280,8 +265,23 @@
 ]
 "WebDriver" = ["webdriver-bidi", "webdriver2"]
 
-# Texts that are several parts of an input, under a name of ours, each with their paths.
+# Texts that are several parts of an input, under a name of ours, or the input itself where only these are its text, each with their paths.
 [parts]
+# The own pages of each proposal of WebAssembly, and the parts of WebAssembly's text that it changes (spec 016 FR4).
+wasm-acquire-release-atomics = ["proposals/acquire-release-atomics"]
+wasm-compact-import-section = ["document/core", "proposals/compact-import-section", "specification/wasm-latest"]
+wasm-compilation-hints = ["proposals/compilation-hints"]
+wasm-content-security-policy = ["document/js-api", "proposals/CSP.md"]
+wasm-custom-descriptors = ["document/core", "document/js-api", "proposals/custom-descriptors", "specification/wasm-latest"]
+wasm-custom-page-sizes = ["proposals/custom-page-sizes"]
+wasm-esm-integration = ["document/js-api", "proposals/esm-integration"]
+wasm-extended-name-section = ["document/core", "proposals/extended-name-section", "specification/wasm-latest"]
+wasm-js-promise-integration = ["document/js-api", "proposals/js-promise-integration"]
+wasm-js-types = ["document/js-api", "proposals/js-types"]
+wasm-legacy = ["document/legacy"]
+wasm-stack-switching = ["proposals/stack-switching"]
+wasm-threads = ["document/core", "document/js-api", "proposals/threads"]
+wasm-wide-arithmetic = ["document/core", "proposals/wide-arithmetic", "specification/wasm-latest"]
 # What Chromium builds of Skia and reaches when it draws in software (spec 065 FR12).
 "skia/drawing" = [
     "include/core",
@@ -341,23 +341,17 @@
 "skia/images" = ["include/codec", "include/encode", "rust", "src/codec", "src/encode"]
 
 # Texts that are another one with changes in it, each with the inputs that have it without them. Only the sections count that none of these has
-# in the same file, word for word: what a proposal says in the text of WebAssembly itself.
+# in the same file, word for word: what a proposal says in the text of WebAssembly itself. `wasm-texts` compares paragraph by paragraph, with the same inputs.
 [copies]
-"wasm-compact-import-section/document/core" = ["wasm", "wasm-content-security-policy", "wasm-custom-page-sizes"]
-"wasm-compact-import-section/specification/wasm-latest" = ["wasm", "wasm-content-security-policy", "wasm-esm-integration"]
-"wasm-content-security-policy/document/js-api" = ["wasm", "wasm-custom-page-sizes"]
-"wasm-custom-descriptors/document/core" = ["wasm", "wasm-custom-page-sizes"]
-"wasm-custom-descriptors/document/js-api" = ["wasm", "wasm-stack-switching"]
-"wasm-custom-descriptors/specification/wasm-latest" = ["wasm", "wasm-custom-page-sizes"]
-"wasm-esm-integration/document/js-api" = ["wasm", "wasm-custom-page-sizes"]
-"wasm-extended-name-section/document/core" = ["wasm", "wasm-custom-page-sizes"]
-"wasm-extended-name-section/specification/wasm-latest" = ["wasm", "wasm-content-security-policy", "wasm-custom-page-sizes"]
-"wasm-js-promise-integration/document/js-api" = ["wasm", "wasm-compilation-hints", "wasm-custom-page-sizes"]
-"wasm-js-types/document/js-api" = ["wasm", "wasm-compilation-hints"]
-"wasm-threads/document/core" = ["wasm", "wasm-compilation-hints", "wasm-js-types"]
-"wasm-threads/document/js-api" = ["wasm", "wasm-compilation-hints"]
-"wasm-wide-arithmetic/document/core" = ["wasm", "wasm-content-security-policy", "wasm-custom-page-sizes"]
-"wasm-wide-arithmetic/specification/wasm-latest" = ["wasm", "wasm-content-security-policy", "wasm-esm-integration"]
+wasm-compact-import-section = ["wasm", "wasm-content-security-policy", "wasm-custom-page-sizes", "wasm-esm-integration"]
+wasm-content-security-policy = ["wasm", "wasm-custom-page-sizes"]
+wasm-custom-descriptors = ["wasm", "wasm-custom-page-sizes", "wasm-stack-switching"]
+wasm-esm-integration = ["wasm", "wasm-custom-page-sizes"]
+wasm-extended-name-section = ["wasm", "wasm-content-security-policy", "wasm-custom-page-sizes"]
+wasm-js-promise-integration = ["wasm", "wasm-compilation-hints", "wasm-custom-page-sizes"]
+wasm-js-types = ["wasm", "wasm-compilation-hints"]
+wasm-threads = ["wasm", "wasm-compilation-hints", "wasm-js-types"]
+wasm-wide-arithmetic = ["wasm", "wasm-content-security-policy", "wasm-custom-page-sizes", "wasm-esm-integration"]
 
 # Inputs that are no texts of their own, each with why. `<input>/<path>` is a part of one, and an input that has texts stands for all the rest of
 # it. A `*` in the name of an input is any part of a name.
@@ -454,7 +448,9 @@ vp8-test-vectors = "test vectors"
 "wasm-*/document" = "WebAssembly's text as the proposal found it, or another proposal's, and nothing of its own; where it has something, that part is a text"
 "wasm-*/proposals" = "proposals that are in WebAssembly's text by now"
 "wasm-*/specification/wasm-latest" = "WebAssembly's source as the proposal found it, and nothing of its own; where it has something, that part is a text"
+"wasm-legacy/document/legacy/exceptions/core/util" = "what the document is built with"
 "wasm/document/js-api" = "the source of `wasm-js-api`, which has the page as it is published"
+"wasm/document/legacy" = "the same files as in `wasm-legacy`"
 "wasm/document/web-api" = "the source of `wasm-web-api`, which has the page as it is published"
 "wasm/spectec" = "what the official tool says of the source, to compare with"
 "wasm*/document/core/index.bs" = "the W3C's cover of the same document"

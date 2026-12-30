@@ -1,0 +1,8 @@
+# Which sections of WebAssembly's texts do not count, and why (spec 004 FR25; `crates/units/src/scope.rs` has the form).
+
+wasm-acquire-release-atomics only -: spec 016 DEC-4: no pinned engine has it on by default
+wasm-compilation-hints only -: spec 016 DEC-4: no pinned engine has it on by default
+wasm-custom-descriptors only -: spec 016 DEC-4: no pinned engine has it on by default
+wasm-custom-page-sizes only -: spec 016 DEC-4: no pinned engine has it on by default
+wasm-js-types only -: spec 016 DEC-4: no pinned engine has it on by default
+wasm-stack-switching only -: spec 016 DEC-4: no pinned engine has it on by default

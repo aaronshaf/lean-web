@@ -737,6 +737,7 @@ dependencies = [
  "spectec",
  "units",
  "versions",
+ "wasm-texts",
 ]
 
 [[package]]
@@ -746,6 +747,15 @@ dependencies = [
  "anyhow",
  "conformance",
  "serde_json",
+]
+
+[[package]]
+name = "wasm-texts"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "units",
+ "versions",
 ]
 
 [[package]]

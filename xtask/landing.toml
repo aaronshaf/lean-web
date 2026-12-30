@@ -84,7 +84,7 @@ paths = [
   "lean/**.lean", "subprojects/*/lean/**.lean", "specs/**/spec.md", "subprojects/*/specs/**/spec.md", "docs/open-points.md",
   "spec-data/**", "subprojects/*/spec-data/**", "xtask/coverage.toml",
 ]
-crates = ["codecs-c", "codecs-notation", "compression-tables", "fonts-check", "images-texts", "node-source", "notation", "pdf-tables", "pdf-text", "rfc-text", "wasm-gen", "wgsl-gen"]
+crates = ["codecs-c", "codecs-notation", "compression-tables", "fonts-check", "images-texts", "node-source", "notation", "pdf-tables", "pdf-text", "rfc-text", "wasm-gen", "wasm-texts", "wgsl-gen"]
 tools = ["coverage"]
 inputs = ["coverage", "gen"]
 checks = ["coverage"]

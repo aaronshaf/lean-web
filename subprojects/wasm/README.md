@@ -155,7 +155,7 @@ For floats, `Wasm.Numbers.float_iff` says that `Spec.float_` rounds as the stand
 
 - [Spec 016](specs/016-webassembly/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Wasm/` is its library, `Wasm`. It imports nothing but Lean's own library.
-- `crates/spectec` reads the standard's formal source, `crates/wasm-gen` writes `lean/Wasm/Gen/` from it, and `crates/wasm-tests` asks the library what the core suite says: `cargo xtask conformance wasm/core`. `spec-data/` has the corrections of the standard's text, and which theorem says what each of its sentences says.
+- `crates/spectec` reads the standard's formal source, `crates/wasm-gen` writes `lean/Wasm/Gen/` from it, and `crates/wasm-tests` asks the library what the core suite says: `cargo xtask conformance wasm/core`. `crates/wasm-texts` lists what the proposals and the legacy instructions say, for `cargo xtask coverage`. `spec-data/` has the corrections of the standard's text, and which theorem says what each of its sentences says.
 
 To build it and to check it alone, from the root of the repository:
 

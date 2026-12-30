@@ -594,6 +594,19 @@ files = { "spec.html" = "https://www.w3.org/TR/2026/CRD-wasm-web-api-2-20261211/
 hash = "sha256:d68488b38b7e0ee663334805b40f1e147d96ab1a3cf5edc7ee7a874f729ba2b5"
 license = "W3C Software and Document License"
 
+# The legacy exception instructions, which the engines ship beside those of the standard (spec 016 DEC-4): their document at the same commit.
+[wasm-legacy]
+title = "WebAssembly's legacy exception instructions"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/wasm-core-2/", pattern = "-wasm-core-2-{version}/" }
+
+[wasm-legacy.versions.20261211]
+git = "https://github.com/WebAssembly/spec"
+commit = "c92c47aa986f7e88a1bf355a17aaeeaa401f23ca"
+paths = ["LICENSE", "document/legacy"]
+hash = "sha256:94caaa9e5a7df50ba2dc5cf3b2efcc6c4f370738b7e1cdb05045c6045b242198"
+license = "W3C Software and Document License for document/ and specification/; Apache-2.0 for the rest (LICENSE)"
+
 # The proposals of WebAssembly that the engines ship (spec 016, spec 010 FR10) and those still in work, for people to
 # read and for the version sets `wasm-shipped` and `wasm-proposals`. A proposal's repository is a copy of the
 # specification with its changes; each is pinned at its newest commit.
