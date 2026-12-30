@@ -630,21 +630,36 @@ pub fn number_of(text: &str) -> u64 {
 const LONG: usize = 4;
 
 /// The Lean that marks name, for who reads units on a screen. Many of them name the same declarations, so each stands there in full once, and
-/// with the line that names it from then on.
+/// with the line that names it from then on. Two namespaces can have one with the same line, `inductive Term where`: from the second on these have a number.
 #[derive(Default)]
-pub struct Once(BTreeSet<u64>);
+pub struct Once {
+    /// The numbers of the texts that were in full, in their order, by the line that names each.
+    above: BTreeMap<String, Vec<u64>>,
+}
 
 impl Once {
     /// This Lean, without what was in full above.
     pub fn show(&mut self, lean: &str) -> String {
         let mut out: Vec<String> = Vec::new();
         for declaration in declarations(lean) {
-            let is_new = self.0.insert(number_of(&declaration.join("\n")));
-            if is_new || declaration.len() < LONG {
-                out.extend(declaration.iter().map(ToString::to_string));
-            } else {
-                let name = declaration.iter().find(|line| declares(line)).unwrap_or(&declaration[0]);
-                out.push(format!("(as above) {name}"));
+            let name = *declaration.iter().find(|line| declares(line)).unwrap_or(&declaration[0]);
+            let above = self.above.entry(name.to_string()).or_default();
+            let number = number_of(&declaration.join("\n"));
+            let known = above.iter().position(|own| *own == number);
+            match known {
+                Some(place) if declaration.len() >= LONG => out.push(match above.len() {
+                    1 => format!("(as above) {name}"),
+                    _ => format!("(as above, no. {}) {name}", place + 1),
+                }),
+                _ => {
+                    if known.is_none() {
+                        above.push(number);
+                        if above.len() > 1 && declaration.len() >= LONG {
+                            out.push(format!("(no. {} with this line)", above.len()));
+                        }
+                    }
+                    out.extend(declaration.iter().map(ToString::to_string));
+                }
             }
         }
         out.join("\n")
@@ -808,7 +823,11 @@ mod tests {
             once.show(&format!("A.c, A.a\n{short}\n{long}")),
             format!("A.c, A.a\n{short}\n(as above) def a : Nat :=")
         );
-        assert_eq!(once.show(&long.replace("b := 1", "b := 2")), long.replace("b := 1", "b := 2"));
+        // Another one with the same line: from now on it is said which of them is meant.
+        let other = long.replace("b := 1", "b := 2");
+        assert_eq!(once.show(&other), format!("(no. 2 with this line)\n{other}"));
+        assert_eq!(once.show(&other), "(as above, no. 2) def a : Nat :=");
+        assert_eq!(once.show(long), "(as above, no. 1) def a : Nat :=");
         assert_eq!(once.show(""), "");
         assert!(!declares("define x") && declares("private theorem x"));
     }

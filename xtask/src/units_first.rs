@@ -394,14 +394,16 @@ impl Judge<'_> {
                 };
                 let (old, new) = (of(self.before), of(self.now));
                 // Units that this hand-off has written, too: nobody else could read them before it, and what is done now has been read.
-                let was_open = |name: &str| {
-                    let mut own = self.before.units.iter().filter(|unit| unit.text == *text);
-                    own.any(|unit| unit.unit == name && matches!(unit.state, State::ToWrite(_)))
-                };
+                let own = self.before.units.iter().filter(|unit| unit.text == *text);
+                let open: BTreeSet<&str> = own
+                    .filter(|unit| matches!(unit.state, State::ToWrite(_)))
+                    .map(|unit| unit.unit.as_str())
+                    .collect();
                 let mut done = self.now.units.iter().filter(|unit| {
                     unit.text == *text && matches!(unit.state, State::Done | State::LeftOut(_))
                 });
-                let has_read = old.difference(&new).next().is_some() || done.any(|unit| was_open(&unit.unit));
+                let has_read = old.difference(&new).next().is_some()
+                    || done.any(|unit| open.contains(unit.unit.as_str()));
                 (!has_read).then(|| {
                     format!(
                         "says that it reads units of {text} a second time, and all {} that wait for that still do",
