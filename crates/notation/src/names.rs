@@ -1,7 +1,7 @@
 //! The names of operations that the standard's text can mean. “the length of _s_” is not an
 //! operation called `length`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
 
@@ -19,8 +19,8 @@ pub struct Names {
     directed: BTreeSet<String>,
     /// `msPerDay`: what an equation of the text gives a value.
     constants: BTreeSet<String>,
-    /// The clauses of the edition, when the text is one that changes it.
-    pub edition: BTreeSet<String>,
+    /// The clauses of the edition, when the text is one that changes it, each with its lines as one.
+    pub edition: BTreeMap<String, String>,
 }
 
 /// The state components of execution contexts (§9.4).
@@ -36,6 +36,11 @@ const COMPONENTS: &[&str] = &[
 
 /// Syntax-directed operations that no clause declares with a header.
 const WITHOUT_HEADER: &[&str] = &["MV"];
+
+/// Some lines of a text as one, with one space between two words.
+pub fn on_one_line(lines: &[String]) -> String {
+    lines.iter().flat_map(|line| line.split_whitespace()).collect::<Vec<_>>().join(" ")
+}
 
 /// The words of a heading, with the tags of the link around them: a proposal's leads to the clause that it changes.
 pub fn linked(text: &str) -> (&str, &str, &str) {

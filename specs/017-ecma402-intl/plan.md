@@ -9,7 +9,7 @@ The text first, every unit of it, then what its answers are made from, then the 
 3. **UTS #35 and CLDR** (FR3, FR7): the grammars of UTS #35 from its own pages, then the data of the locales as a file that a run reads, with the lookup and the inheritance in Lean.
 4. **What an implementation answers** (FR4, FR5), by the parts of the text: numbers and plural rules; dates, calendars and time zones; names, lists, durations, relative times, regions; collation with its tailorings; segmentation.
 5. **The runner and the suites** (FR25), once: test262's `intl402`, CLDR's own test data, comparison with the engines.
-6. **Temporal's chapter about ECMA-402** (FR23), a text after both. The rest of Temporal is spec 010's.
+6. **Temporal's chapter about ECMA-402** (FR23), a text after both: `spec-data/ecma262/temporal-intl/`, in the layer `Later.Intl`. The rest of Temporal is spec 010's.
 7. The theorems (FR26).
 
 ## Files
@@ -17,10 +17,11 @@ The text first, every unit of it, then what its answers are made from, then the 
 | File | Holds |
 |---|---|
 | `spec-data/ecma402/13/` | what every wording of the text means, by its place; corrections; the marks of its sentences. None of its words (spec 003 FR14) |
-| `lean/Intl/Gen/` | the program of ES2026 with Annex B and ECMA-402, generated (not committed) |
+| `spec-data/ecma262/temporal-intl/` | the same for Temporal's changes to ECMA-402 |
+| `lean/Intl/Gen/` | the program of ES2026 with Annex B and ECMA-402, and in `Later/` the one with Temporal as well, generated (not committed) |
 | `lean/Intl/Laws.lean` | what an implementation answers, and what the text asks of the answers |
 | `lean/Intl/LawsTest.lean` | a small implementation with the proof that it fulfils all of that, and what the requirements refuse |
-| `lean/Intl/TextTest.lean`, `RoundingTest.lean` | what the kernel checks of that program's data and steps |
+| `lean/Intl/TextTest.lean`, `AmendedTest.lean`, `RoundingTest.lean` | what the kernel checks of these programs' data and steps |
 
 ## Decisions
 

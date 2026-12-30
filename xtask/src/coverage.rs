@@ -1034,7 +1034,12 @@ fn fewer(before: &AllDone, now: &Tally) -> Vec<Finding> {
                 ));
             }
         }
-        if let Some((count, some)) = lost(&old.units, &new.units) {
+        // A sentence that is data now has another kind in its name, `a/requirement-1` in the place of `a/prose-1`: a section with as many sentences as before has lost none.
+        let (before, after) = (sentences(&old.units), sentences(&new.units));
+        let is_renamed =
+            |unit: &String| section_of(unit).is_some_and(|own| after.get(own) >= before.get(own));
+        let gone: BTreeSet<String> = old.units.iter().filter(|unit| !is_renamed(unit)).cloned().collect();
+        if let Some((count, some)) = lost(&gone, &new.units) {
             find(format!(
                 "its reader does not find {count} units any more that it found at the base: {some}. If it is right not to, a commit says \
                  so: `Recounted: <text>: <change>: <why>` (spec 004 FR25)"
@@ -1042,6 +1047,20 @@ fn fewer(before: &AllDone, now: &Tally) -> Vec<Finding> {
         }
     }
     findings
+}
+
+/// How many sentences each section has: `a/prose-1` and `a/requirement-2` are two of `a`.
+fn sentences(all: &BTreeSet<String>) -> BTreeMap<&str, usize> {
+    let mut found = BTreeMap::new();
+    all.iter().filter_map(|unit| section_of(unit)).for_each(|own| *found.entry(own).or_default() += 1);
+    found
+}
+
+/// The section of a sentence. Of what is none, nothing.
+fn section_of(unit: &str) -> Option<&str> {
+    let (section, name) = unit.split_once('/')?;
+    let number = name.strip_prefix("prose-").or_else(|| name.strip_prefix("requirement-"))?;
+    number.parse::<usize>().ok().map(|_| section)
 }
 
 /// Every unit that is transcribed, by its text and its name.
@@ -3215,6 +3234,19 @@ mod tests {
         assert_eq!(refused(&less.done(&versions).unwrap()), 1);
         let (renamed, _) = changed(&[(r#""unit":"c""#, r#""unit":"C""#)]);
         assert_eq!(refused(&renamed.done(&versions).unwrap()), 1);
+        // A sentence whose steps are transcribed is called by what it asks for, and is none that is lost; with one sentence less in its section, one is.
+        let named = |units: &[&str]| -> AllDone {
+            let units = units.iter().map(|unit| unit.to_string()).collect();
+            [("one 1".to_string(), Done { units, ..Done::default() })].into()
+        };
+        let lost = |old: &[&str], new: &[&str]| {
+            fewer(&named(old), &Tally { done: named(new), ..Tally::default() }).len()
+        };
+        assert_eq!(lost(&["a/prose-1", "a/prose-2"], &["a/prose-1", "a/requirement-1"]), 0);
+        assert_eq!(lost(&["a/prose-1", "a/prose-2"], &["a/requirement-1"]), 1);
+        assert_eq!(lost(&["a/prose-1"], &["b/requirement-1"]), 1);
+        assert_eq!(lost(&["a/prose-1"], &["a/table-1"]), 1);
+        assert_eq!(lost(&["a/table-1", "a/prose-1"], &["a/prose-1", "a/prose-2"]), 1);
     }
 
     /// spec 004 FR25: who counts in another way says what that changes, as it is measured, and hides nothing else. A text that nobody could

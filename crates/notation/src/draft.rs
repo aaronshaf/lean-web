@@ -14,7 +14,7 @@ use crate::layout::{
     INSTEAD, Place, Rows, Wording, Words, cell_place, code_points_of, figure, in_caption, internal_caption,
     params_of, rule_text, show_path, split_aside, type_of,
 };
-use crate::names::{self, Equation, Names};
+use crate::names::{self, Equation, Names, on_one_line};
 use crate::phrase::{Looked, Phrasebook};
 use crate::print;
 use crate::read;
@@ -77,6 +77,8 @@ struct Drafter<'a> {
     superseded: BTreeMap<String, (String, Hole, Option<Wording>)>,
     /// The constructor that the clause around it is about.
     constructor: Option<String>,
+    /// The clause of the edition that it adds to.
+    adds_to: Option<String>,
     problems: Vec<Problem>,
 }
 
@@ -96,6 +98,7 @@ pub fn draft(book: &Phrasebook, names: &Names, text: Vec<(At, String)>) -> Draft
         clause: String::new(),
         superseded: BTreeMap::new(),
         constructor: None,
+        adds_to: None,
         problems: vec![],
     };
     let mut open: Vec<(String, String, Vec<Drafted>)> = Vec::new();
@@ -107,6 +110,8 @@ pub fn draft(book: &Phrasebook, names: &Names, text: Vec<(At, String)>) -> Draft
         if tag.starts_with("<emu-clause") || tag.starts_with("<emu-annex") {
             let id = spec::attribute(tag, "id").unwrap_or_default().to_string();
             drafter.constructor = open.last().and_then(|(_, _, items)| constructor_of(items));
+            let of = drafter.of_edition(i, &id).ok().flatten();
+            drafter.adds_to = of.filter(|of| of.adds).map(|of| of.clause);
             open.push((id, tag.to_string(), vec![]));
             done.push((i, String::new(), vec![]));
         } else if matches!(tag, "</emu-clause>" | "</emu-annex>") {
@@ -571,6 +576,16 @@ impl Drafter<'_> {
         close: &str,
         items: &mut Vec<Drafted>,
     ) {
+        // In a clause that adds to another one, a sentence that is there already only shows where the changes are.
+        let is_there = |clause: &String| {
+            self.names
+                .edition
+                .get(clause)
+                .is_some_and(|there| there.contains(&on_one_line(&self.lines[i..end])))
+        };
+        if self.adds_to.as_ref().is_some_and(is_there) {
+            return;
+        }
         let mut words = BTreeMap::new();
         let (sentence, aside) = split_aside(text, &self.book.asides);
         let fact = match self.words("f", &sentence, "fact", &mut words) {
@@ -1412,7 +1427,7 @@ impl Drafter<'_> {
     /// rows of a table and no headings.
     fn of_edition(&self, start: usize, id: &str) -> Result<Option<Of>> {
         if let Some((clause, ..)) = self.superseded.get(id) {
-            ensure!(self.names.edition.contains(clause), "the edition has no {clause}");
+            ensure!(self.names.edition.contains_key(clause), "the edition has no {clause}");
             return Ok(Some(Of { clause: clause.clone(), adds: false, is_said: true }));
         }
         let tag = &self.lines[start];
@@ -1424,12 +1439,12 @@ impl Drafter<'_> {
         let link = heading.and_then(|heading| spec::attribute(names::linked(heading).0, "href"));
         let link = link.and_then(|link| link.split_once('#')).map(|(_, id)| id);
         if let Some(gone) =
-            link.filter(|id| !self.names.edition.is_empty() && !self.names.edition.contains(*id))
+            link.filter(|id| !self.names.edition.is_empty() && !self.names.edition.contains_key(*id))
         {
             bail!("the heading leads to {gone}, which the edition does not have");
         }
         let ids = ids.chain(link);
-        let mut known: Vec<&str> = ids.filter(|id| self.names.edition.contains(*id)).collect();
+        let mut known: Vec<&str> = ids.filter(|id| self.names.edition.contains_key(*id)).collect();
         known.dedup();
         let clause = match known.as_slice() {
             [] => return Ok(None),
@@ -2101,5 +2116,31 @@ mod tests {
             let again = crate::layout::cell_text(&term).expect("it prints");
             assert_eq!(format!("{before}{again}{after}"), text);
         }
+    }
+
+    /// spec 010 FR10: in a clause that adds to another one, a sentence that is there already only shows where the changes are. Any other has to be read.
+    #[test]
+    fn a_sentence_that_is_there_already_is_no_change() {
+        let sentence = |size: u8| format!("<p>A hat has the attributes {{ Size: {size} }}.</p>");
+        let edition = [("sec-hats".to_string(), format!("<h1>Hats</h1> <p>Each fits.</p> {}", sentence(1)))];
+        let mut names = Names::default();
+        names.edition = edition.into();
+        let book = Phrasebook::parse("[atom]\n@var($x)\n  _$x_\n").expect("it reads");
+        let problems = |gap: &str, size: u8| {
+            let text = format!(
+                "<emu-clause id=\"sec-hats\">\n<h1>Hats</h1>\n{gap}{}\n</emu-clause>",
+                sentence(size)
+            );
+            let lines = text.lines().map(|line| (At::default(), line.to_string())).collect();
+            draft(&book, &names, lines)
+                .problems
+                .into_iter()
+                .map(|problem| problem.message)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(problems("<p>[...]</p>\n", 1), Vec::<String>::new());
+        assert!(problems("<p>[...]</p>\n", 2)[0].contains("Size: 2"));
+        // Without `[...]` the clause takes the place of the other one, and says all of it itself.
+        assert!(problems("", 1)[0].contains("Size: 1"));
     }
 }

@@ -423,6 +423,13 @@ pub fn apply(mut parts: Vec<Transcribed>, corrections: &[Correction]) -> Result<
     Ok(parts)
 }
 
+/// The corrections of clauses that a later text has itself, and those of clauses that are in a text before it.
+pub fn by_place(parts: &[Transcribed], corrections: &[Correction]) -> (Vec<Correction>, Vec<Correction>) {
+    let own =
+        |one: &Correction| parts.iter().flat_map(|part| &part.clauses).any(|clause| clause.id == one.clause);
+    corrections.iter().cloned().partition(own)
+}
+
 impl Correction {
     /// The production that it is about, if it is about one.
     pub fn production(&self) -> Option<&str> {
@@ -433,7 +440,7 @@ impl Correction {
         }
     }
 
-    fn apply(&self, parts: &mut [Transcribed]) -> Result<()> {
+    pub fn apply(&self, parts: &mut [Transcribed]) -> Result<()> {
         let clause = parts.iter_mut().flat_map(|part| &mut part.clauses).find(|c| c.id == self.clause);
         let clause = clause.with_context(|| format!("no clause {}", self.clause))?;
         let Step { item, path, written, becomes, keeps, part } = match &self.change {

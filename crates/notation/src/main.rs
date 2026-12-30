@@ -415,15 +415,21 @@ fn later_of(read: &Read, corrections: &BTreeMap<String, Vec<Correction>>) -> Res
     let edition = &read.edition;
     // Its phrasebook has first what those of the texts before it have.
     let before = edition.phrasebook_before()?;
+    let whose = edition.whose()?;
+    let (own, elsewhere) = corrections::by_place(&read.transcribed, &corrections[&edition.name]);
+    if let Some(lost) = elsewhere.iter().find(|one| !whose.contains_key(&one.clause)) {
+        bail!("the correction {} is about {}, which no text has", lost.name, lost.clause);
+    }
     let mut text = Later {
         name: edition.name.clone(),
         after: edition.after.iter().map(|text| text.name.clone()).collect(),
-        whose: edition.whose()?,
-        parts: corrections::apply(read.transcribed.clone(), &corrections[&edition.name])?,
+        whose,
+        parts: corrections::apply(read.transcribed.clone(), &own)?,
         ours: program::own_operations(&read.book.operations[before.operations.len()..]),
         host: Meanings(&read.book.types).of_host(&read.book.host[before.host.len()..])?,
         instead: edition.instead()?,
         gone: edition.taken_away()?,
+        elsewhere,
     };
     program::implement(&mut text.parts, &read.book.implementation[before.implementation.len()..])?;
     later::keeps_corrections(&text, corrections)?;

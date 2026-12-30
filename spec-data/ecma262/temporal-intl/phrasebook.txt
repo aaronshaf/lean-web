@@ -1,0 +1,50 @@
+# The words that Temporal's chapter about ECMA-402 uses beside those of ES2026, ECMA-402 and Temporal, each by its place in the text: its terms do not let
+# us write them down (docs/notation.md, "Words by their place"). `notation words --edition temporal-intl` prints them.
+
+[captions]
+fields Value Format Record | @sec-datetimeformat-value-format-records:7.14-51 #f38614f73c694ee0
+
+[typenames]
+Value Format Record
+rounding mode = String | ~ceil~ | ~floor~ | ~expand~ | ~trunc~ | ~half-ceil~ | ~half-floor~ | ~half-expand~ | ~half-trunc~ | ~half-even~
+object of Temporal | @sec-partitiondatetimepattern:5.18-68 #00346397d4095a8d | - | Temporal.PlainDate | Temporal.PlainTime | Temporal.PlainDateTime | Temporal.ZonedDateTime | Temporal.PlainYearMonth | Temporal.PlainMonthDay | Temporal.Instant
+
+[type]
+Number | object of Temporal
+  @sec-temporal-handledatetimevalue:5.6-76 #41f7568ac76f7bf7 {comma-or}
+
+[types]
+String
+  @sec-adjustdatetimestyleformat:7.29-134 #84b30110fb276715 {from-column}
+
+[single]
+row.[[$f]]
+  @sec-createdatetimeformat:86.20-94 $f:title=71-76 #53a38ff867529931 {strings-in-row}
+  @sec-adjustdatetimestyleformat:21.18-75 $f:title=41-48 #2afb79957381fe44 {name-in-quoted-column}
+
+[test]
+not ($x has slot [[$a]] or $x has slot [[$b]] or $x has slot [[$c]] or $x has slot [[$d]] or $x has slot [[$e]] or $x has slot [[$f]] or $x has slot [[$g]])
+  @sec-temporal-istemporalobject:13.7-274 $x=7-13 $a=34-56 $b=63-85 $c=92-118 $d=125-156 $e=163-190 $f=197-223 $g=233-258 #39acd570ea552700
+$a is $v or $b is $v
+  @sec-temporal-sametemporaltype:13.7-73 $a=17-37 $b=42-62 $v=67-73 #fd26920e7ac3656e {either-of}
+$x is not one of ($a, $b)
+  @sec-temporal-handledatetimetemporaldate:13.7-92 $x=7-33 $a=49-77 $b=82-92 #0aee278edea1276e {not-either}
+@pred(hasFieldNamed, [$x, @var($n)])
+  @sec-adjustdatetimestyleformat:22.7-46 $x=7-18 $n=33-36 #32a3b744596260c6 {before-field}
+
+[both]
+$x has slot [[$f]] and $y has no slot [[$f]]
+  @sec-temporal-sametemporaltype:14.7-75 $x=7-9 a(n)=15-16 $f=20-42 $y=64-66 #86828ac247499a37
+$x is not $a and $x is not $b
+  @sec-temporal-handledatetimetemporaldatetime:13.7-95 $x=7-29 $a=38-48 $b=67-95 #676188f6ea2e13fa {nor-equal}
+
+[line]
+return LocalTimeInCalendar(tz, epochNs, timeZoneIdentifier, $c)
+  @sec-tolocaltime:25.4-325 $c=83-92 $c=170-179 #30b6f6e59f8e6bd2 {the-same-for-the-agent}
+assert xFormatRecord.[[IsPlain]] is yFormatRecord.[[IsPlain]]
+  @sec-partitiondatetimerangepattern:31.4-69 #81b4f7ddb9959261
+assert format is yFormatRecord.[[Format]]
+  @sec-partitiondatetimerangepattern:30.4-59 #d8cf9d96fc8a9025
+# The text has no marks around the value there.
+if #hasFieldNamed($x, prop) and $xs does not contain prop then set anyConflictingFields = true
+  @sec-adjustdatetimestyleformat:22.4-128 $x=7-18 $xs=52-67 #8056b6cc8d7efd9b {without-marks}

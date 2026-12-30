@@ -572,6 +572,15 @@ Each difference here is a correction in `spec-data/ecma402/13/corrections.txt`, 
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
 - **Tests**: `corrections_have_a_page_and_fit`.
 
+### Two times with the same digits are a range all the same (§11.5.9, step 15.4.4)
+
+- **The reference**: fractions of a second are compared by as many digits as the format shows, so 110 and 140 milliseconds are one time with one digit.
+- **Here** ([intl-range-of-equal-digits](docs/spec-issues/intl-range-of-equal-digits.md)): all three digits are compared.
+- **Why**: no engine does it as the text says.
+- **All three engines** write `0.1 – 0.1`, and a range for each of 3,793 other pairs with the same digits. test262 has no such pair.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`.
+
 ### The width of an hour is that of its cycle (§11.1.2, step 32)
 
 - **The reference**: a format of a locale has one width for the hour, whether it is one of twelve or of twenty-four.
@@ -580,6 +589,64 @@ Each difference here is a correction in `spec-data/ecma402/13/corrections.txt`, 
 - **All three engines** print these two, and `resolvedOptions` says *"numeric"* for the first and *"2-digit"* for the second.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
 - **Tests**: `corrections_have_a_page_and_fit`.
+
+## Temporal's changes to ECMA-402
+
+Each difference here is a correction in `spec-data/ecma262/temporal-intl/corrections.txt`, of the chapter `sec-temporal-intl` in the proposal's text of Dec 21 2026. It is in the program that has both texts (`Later.Intl`), which no profile runs yet (spec 017 FR23). The words of both texts are not in the repository (spec 003 FR14), so its steps are named by their numbers. “All three engines” are V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672@main, which ran the page's program on Dec 30 2026.
+
+### Slots and names of an older ECMA-402 (eight steps of five operations, which the page lists)
+
+- **The reference**: the chapter was written for ECMA-402 before its 13th edition, and repeats steps that name slots, columns and an operation that are not there any more.
+- **Here** ([temporal-amendments](docs/spec-issues/temporal-amendments.md)): each asks for the same thing where the 13th edition has it.
+- **Why**: read as they are, the steps have no value.
+- **All three engines** print what the page's program prints with the corrections.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`.
+
+### A range of plain times has no time zone (`sec-partitiondatetimerangepattern`, steps 6 and 7)
+
+- **The reference**: the days and hours of both ends are taken in the formatter's time zone, also where a plain time is formatted, which has none.
+- **Here** ([temporal-amendments](docs/spec-issues/temporal-amendments.md)): plain ones are taken at the offset `+00:00`, as the step that formats a single one has it.
+- **Why**: otherwise a formatter for Los Angeles would write both dates for one in the morning and eleven at night of the same day.
+- **All three engines** print one date there.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`.
+
+### The numeric parts of a duration are there once (`sec-partitiondurationformatpattern`, step 4.5.1)
+
+- **The reference**: they are appended, and then appended again.
+- **Here** ([temporal-amendments](docs/spec-issues/temporal-amendments.md)): once.
+- **Why**: `1:02:03` would be written twice. ECMA-402 itself has only the second one.
+- **All three engines** write it once.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`.
+
+### `resolvedOptions` has an hour cycle only with an hour (ECMA-402 §11.3.2, step 5.2.1)
+
+- **The reference**: the chapter gives every formatter an hour cycle, and `resolvedOptions` shows it.
+- **Here** ([temporal-amendments](docs/spec-issues/temporal-amendments.md)): it is left out where the format has no hour, as ECMA-402 has it without the chapter.
+- **Why**: a formatter of years would say `h12`. test262 asks for *undefined*.
+- **All three engines** leave it out.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; test262: `intl402/DateTimeFormat/prototype/resolvedOptions/hourCycle-dateStyle.js`, which nothing here runs yet.
+
+### A number is rounded by the String of its formatter (ECMA-402 §16.5.3, step 4)
+
+- **The reference**: a formatter has its rounding mode as a String, and the operation that the chapter puts in the place of ECMA-402's takes one of nine enums.
+- **Here** ([temporal-amendments](docs/spec-issues/temporal-amendments.md)): the enum is looked up in Temporal's table of the Strings.
+- **Why**: read as it is, no number could be formatted.
+- **All three engines** round by the String.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; `a_later_text_corrects_what_it_does_not_speak_of`.
+
+### Five corrections of ECMA-402, once more for the chapter's own steps
+
+- **The reference**: the chapter repeats steps that are corrected in ECMA-402.
+- **Here**: they are corrected in the same way: [intl-slips](docs/spec-issues/intl-slips.md), [intl-leap-month-as-a-number](docs/spec-issues/intl-leap-month-as-a-number.md), [intl-decimal-of-seconds](docs/spec-issues/intl-decimal-of-seconds.md), [intl-range-of-equal-digits](docs/spec-issues/intl-range-of-equal-digits.md) and [intl-hour-of-a-cycle](docs/spec-issues/intl-hour-of-a-cycle.md). The last one is for the formats of Temporal's plain times and instants as well.
+- **Why**: a clause that takes the place of a corrected one has the same mistake again, and `gen` refuses to lose the correction.
+- **All three engines** do what the entries under "ECMA-402" say. For plain times, `5 AM` with twelve hours and `05` with twenty-four.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `a_correction_is_not_lost`.
 
 ## Proper tail calls, by profile
 

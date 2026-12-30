@@ -1,0 +1,22 @@
+# What this text is, and what it adds to (docs/notation.md, "Later texts").
+title: Temporal's amendments to ECMA-402
+input: tc39-temporal
+file: spec/intl.html
+edition: es2026
+after: temporal, ecma402/13
+takes-away: sec-formatoffsettimezoneidentifier of ecma402/13, for Temporal's has it with one parameter more
+takes-away: sec-getavailablenamedtimezoneidentifier of ecma402/13, for Temporal has it, too
+differs: sec-getunsignedroundingmode-deleted #f4ccac34d4ed7feb
+differs: sec-applyunsignedroundingmode-deleted #24f9c04edf7f8fcb
+differs: sec-tointegerifintegral-deleted #65c66f812e73e85d
+differs: sec-todurationrecord-deleted #d999ad3f5c3d324d
+differs: sec-createdatetimeformat #9ff111a0680865d0
+differs: sec-partitiondatetimepattern #d20584420c104567
+differs: sec-formatdatetime #420bc23d63b1765d
+differs: sec-formatdatetimetoparts #341b88bd71d1d205
+differs: sec-partitiondatetimerangepattern #5c80ca1fc3a4553d
+differs: sec-formatdatetimerange #90d7ec9debcd8f15
+differs: sec-formatdatetimerangetoparts #72513f6cffb3d58b
+differs: sec-computefractionaldigits #5e1d66ed7b0314de
+differs: sec-formatnumericunits #15027eec1e1bf6ed
+differs: sec-partitiondurationformatpattern #7c125791935cb762

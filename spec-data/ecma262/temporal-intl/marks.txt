@@ -1,0 +1,72 @@
+# What makes the sentences of Temporal's amendments to ECMA-402 true here (docs/notation.md, "Sentences outside the lists").
+
+sec-Intl.DateTimeFormat.prototype.formatRangeToParts/prose-1 head
+sec-Intl.DateTimeFormat.prototype.formatToParts/prose-1 head
+sec-Intl.DurationFormat.prototype.format/prose-1 head
+sec-Intl.DurationFormat.prototype.formatToParts/prose-1 head
+sec-adjustdatetimestyleformat/prose-2 steps; issue temporal-amendments
+sec-computefractionaldigits/prose-2 steps
+sec-createdatetimeformat/prose-2 steps; issue temporal-amendments
+sec-datetimeformat-value-format-records/definition-1 data
+sec-ecma402-abstract-operations/prose-1 reader
+sec-ecma402-abstract-operations/prose-2 reader
+sec-formatdatetimepattern/prose-2 steps
+sec-formatnumericunits/prose-2 steps
+sec-getdatetimeformat/requirement-1 steps; issue temporal-amendments
+sec-intl-datetimeformat-constructor/prose-1 reader
+sec-intl.datetimeformat-internal-slots/prose-1 reader
+sec-intl.datetimeformat-internal-slots/prose-10 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-11 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-12 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-13 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-14 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-15 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-2 Intl.Answers.data, Intl.Lawful.date_time_data
+sec-intl.datetimeformat-internal-slots/prose-3 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-4 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-5 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-6 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-7 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-8 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-9 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/requirement-1 Intl.isListOfTypes, Intl.Lawful.locale_data
+sec-intl.datetimeformat-internal-slots/requirement-2 Intl.isListOfTypes, Intl.Lawful.locale_data
+sec-intl.datetimeformat-internal-slots/requirement-3 Intl.Lawful.date_time_data
+sec-intl.datetimeformat-internal-slots/requirement-4 Intl.Lawful.date_time_data
+sec-intl.datetimeformat-internal-slots/requirement-5 Intl.Lawful.date_time_data
+sec-intl.datetimeformat-internal-slots/requirement-6 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/requirement-7 Intl.isStyles, Intl.Lawful.date_time_styles
+sec-intl.datetimeformat.prototype.formatRange/prose-1 head
+sec-partitiondatetimepattern/prose-2 steps
+sec-partitiondatetimerangepattern/prose-2 steps
+sec-partitiondurationformatpattern/prose-2 steps
+sec-properties-of-intl-datetimeformat-constructor/prose-1 reader
+sec-properties-of-intl-datetimeformat-instances/prose-1 steps sec-createdatetimeformat; issue intl-descriptions
+sec-properties-of-intl-datetimeformat-instances/prose-10 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-11 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-12 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-13 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-14 steps sec-createdatetimeformat, sec-getdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-15 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-16 text ecma402#sec-intl.datetimeformat.prototype.format
+sec-properties-of-intl-datetimeformat-instances/prose-2 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-3 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-4 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-5 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-6 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-7 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-8 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-9 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/requirement-1 steps sec-createdatetimeformat, sec-formatdatetimepattern
+sec-temporal-handledatetimeothers/prose-2 steps; issue temporal-amendments
+sec-temporal-handledatetimetemporaldate/prose-2 steps
+sec-temporal-handledatetimetemporaldatetime/prose-2 steps
+sec-temporal-handledatetimetemporalinstant/prose-2 steps
+sec-temporal-handledatetimetemporalmonthday/prose-2 steps
+sec-temporal-handledatetimetemporaltime/prose-2 steps
+sec-temporal-handledatetimetemporalyearmonth/prose-2 steps
+sec-temporal-handledatetimevalue/prose-2 steps; issue temporal-amendments
+sec-temporal-istemporalobject/prose-2 steps; issue temporal-amendments
+sec-temporal-sametemporaltype/prose-2 steps; issue temporal-amendments
+sec-todatetimeformattable/prose-2 steps; issue temporal-amendments
+sup-case-sensitivity-and-case-mapping/prose-1 words $a is an ASCII-case-insensitive match for $b; text ecma402#sec-case-sensitivity-and-case-mapping

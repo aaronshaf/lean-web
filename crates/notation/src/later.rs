@@ -36,6 +36,8 @@ pub struct Later {
     pub instead: Vec<Instead>,
     /// The clauses of the others that it takes away.
     pub gone: Vec<Gone>,
+    /// The corrections of clauses that it says nothing about: its changes elsewhere need them.
+    pub elsewhere: Vec<Correction>,
 }
 
 /// A production that a text has in the place of the edition's, where only its words say so.
@@ -148,6 +150,10 @@ pub fn merge(parts: &mut Vec<Part>, texts: &[Later], declared: &BTreeSet<String>
     for text in texts {
         put_in(parts, text, &mut changed).with_context(|| format!("in the text {}", text.name))?;
     }
+    let left_out = stand_ins_go(parts);
+    if !left_out.is_empty() {
+        println!("our own steps are not used where a text has the operation: {}", left_out.join(", "));
+    }
     // Only now, because a text can take away what one before it has as well as another. What two have stays in the first.
     for text in texts.iter().rev() {
         is_there_once(parts, text).with_context(|| format!("in the text {}", text.name))?;
@@ -236,7 +242,17 @@ fn put_in(parts: &mut Vec<Part>, text: &Later, changed: &mut Changed) -> Result<
                 true => one.items.iter().try_for_each(|item| add(&mut part.part.clauses[at], item))?,
                 false => {
                     part.taken.insert(one.id.clone(), text.name.clone());
-                    part.part.clauses[at] = one;
+                    let old = std::mem::replace(&mut part.part.clauses[at], one);
+                    let new = &mut part.part.clauses[at];
+                    // A table that the new steps still look something up in stays, though the text does not show it again.
+                    let looked =
+                        |item: &Item| item.table().is_some_and(|table| looks_up_in(&new.items, &table.id));
+                    let has = |item: &Item| {
+                        new.items.iter().any(|new| new.table().map(|t| &t.id) == item.table().map(|t| &t.id))
+                    };
+                    let stays: Vec<Item> =
+                        old.items.into_iter().filter(|item| looked(item) && !has(item)).collect();
+                    new.items.extend(stays);
                 }
             }
         }
@@ -244,7 +260,56 @@ fn put_in(parts: &mut Vec<Part>, text: &Later, changed: &mut Changed) -> Result<
     }
     own.extend(text.ours.clone().map(|ours| Part::new(Some(text.name.clone()), ours)));
     parts.extend(own.into_iter().filter(|one| !one.part.clauses.is_empty()));
+    for correction in &text.elsewhere {
+        let of = text.whose.get(&correction.clause).filter(|of| text.after.first() != Some(of));
+        let (part, _) = place_of(parts, of.map(String::as_str), &correction.clause).with_context(|| {
+            format!(
+                "nothing is left of {}, which the correction {} is about",
+                correction.clause, correction.name
+            )
+        })?;
+        let one = std::slice::from_mut(&mut parts[part].part);
+        correction.apply(one).with_context(|| format!("the correction {}", correction.name))?;
+    }
     Ok(())
+}
+
+/// Whether the steps of these items name a table.
+fn looks_up_in(items: &[Item], table: &str) -> bool {
+    fn in_term(term: &Term, table: &str) -> bool {
+        matches!(term, Term::Node("enum", parts) if parts[0].text() == table)
+            || term.parts().iter().any(|part| in_term(part, table))
+    }
+    fn in_lines(lines: &[Line], table: &str) -> bool {
+        lines.iter().any(|line| in_term(&line.step, table) || in_lines(&line.body, table))
+    }
+    items.iter().any(|item| matches!(item, Item::Algorithm(_, steps) if in_lines(steps, table)))
+}
+
+/// Take away the operations of our own that stand in for one of another text, where the program has that text: they have the same header. Say which, for the
+/// steps of the two can differ.
+fn stand_ins_go(parts: &mut Vec<Part>) -> Vec<String> {
+    let header = |item: &Item| match item {
+        Item::Algorithm(header, _) if header.kind != Kind::Sdo => Some(header.clone()),
+        _ => None,
+    };
+    let of_texts = parts.iter().filter(|one| one.part.id != OWN).flat_map(|one| &one.part.clauses);
+    let theirs: Vec<Header> = of_texts.flat_map(|clause| &clause.items).filter_map(header).collect();
+    let mut gone = Vec::new();
+    for one in parts.iter_mut().filter(|one| one.part.id == OWN) {
+        for clause in &mut one.part.clauses {
+            clause.items.retain(|item| match header(item).filter(|own| theirs.contains(own)) {
+                Some(own) => {
+                    gone.push(own.name);
+                    false
+                }
+                None => true,
+            });
+        }
+        one.part.clauses.retain(|clause| !clause.items.is_empty());
+    }
+    parts.retain(|one| !one.part.clauses.is_empty());
+    gone
 }
 
 /// Fail when a text defines what another part has. An operation with the same header and the same steps as one of another later text, or as one
@@ -1225,6 +1290,85 @@ $n - 2
         assert!(made().expect_err("the edition has it").contains("it defines Open, which the edition has"));
     }
 
+    /// spec 010 FR10: an operation of our own that stands in for one of another text is there only in a program that has not that text.
+    #[test]
+    fn a_stand_in_goes_when_its_text_is_there() {
+        let texts = Texts::new("standin");
+        let own = |step: &str| {
+            texts.words(&format!(
+                "{OWN}\n[operations]\nclause sec-lid\n\n  operation Shared(n: integer): integer\n    {step}\n"
+            ));
+        };
+        own("return n");
+        let caps = texts.another(
+            "caps/1",
+            &[&texts.edition],
+            &caps().replace("sec-old", "sec-cap-old").replace("Old (", "CapOld ("),
+            "",
+        );
+        let of = |layers: &str| {
+            texts.made_of(&[&texts.proposal, &caps], layers).map_err(|error| format!("{error:#}"))
+        };
+        let alone = of("Later: lids").expect("nobody else has it");
+        assert!(alone.keys().any(|file| file.ends_with("OwnOperations.lean")), "{:?}", alone.keys());
+        let both = of("Later: lids\nLater.Caps: caps/1").expect("the text has it");
+        assert!(lean(&both, "AnnexB/Later/Caps/Caps/Shared.lean").contains(".call n%\"Cap\""));
+        // With another header it is another operation, and one of the two is wrong.
+        texts.words(&format!("{OWN}\n[operations]\nclause sec-lid\n\n  operation Shared(n: integer, m: integer): integer\n    return n\n"));
+        assert!(
+            of("Later: lids\nLater.Caps: caps/1").expect_err("two are there").contains("it defines Shared")
+        );
+    }
+
+    /// spec 010 FR10: a table of a clause stays when the steps that take the place of its own still look something up in it, and goes when none does.
+    #[test]
+    fn a_table_that_new_steps_name_stays() {
+        let texts = Texts::new("table");
+        let sizes = &EDITION[EDITION.find("<emu-table").expect("a table")..];
+        let end = sizes.find("</emu-table>").expect("its end") + "</emu-table>".len();
+        let table = sizes[..end].replace("table-sizes", "table-caps");
+        let caps =
+            operation("sec-cap", "Cap ( _n_: an integer )", "Return _n_ minus the length of a small one.")
+                .replace("</emu-clause>", &format!("{table}\n</emu-clause>"));
+        let caps = texts.another("caps/1", &[&texts.edition], &chapter("sec-caps", &[caps]), "");
+        texts.write(
+            &caps.data.join("phrasebook.txt"),
+            "[tables]\ntable-caps: 1 2 by name\n\n[single]\n$n - #tableValue(~table-caps~, 1, ~small~, 2)\n  $n:sum minus the length of a small one\n",
+        );
+        let made = |step: &str| {
+            let clauses = chapter("sec-seals", &[operation("sec-cap", "Cap ( _n_: an integer )", step)]);
+            let seals = texts.another("seals", &[&texts.edition, &caps], &clauses, "");
+            let files =
+                texts.made_of(&[&caps, &seals], "Later: caps/1, seals").map_err(|error| format!("{error:#}"));
+            lean(&files.expect("it reads"), "AnnexB/Later/Program.lean")
+        };
+        assert!(made("Return _n_ - 5 minus the length of a small one.").contains("table-caps"));
+        assert!(!made("Return _n_ - 5.").contains("table-caps"));
+    }
+
+    /// spec 010 FR7, FR10: a later text can correct a step of a clause that it says nothing about, because what it changes elsewhere needs that.
+    #[test]
+    fn a_later_text_corrects_what_it_does_not_speak_of() {
+        let texts = Texts::new("elsewhere");
+        let correct = |clause: &str, step: &str| {
+            let text =
+                format!("correction x\n  in {clause}\n  step 1\n    {step}\n  becomes\n    return Lid(n)\n");
+            texts.write(&texts.proposal.data.join("corrections.txt"), &text);
+        };
+        correct("sec-open Open", "return BoxOf(n)");
+        let clauses = lean(&texts.made().expect("it fits"), "AnnexB/Later/Clauses.lean");
+        let open = clauses.split("def «Open» ").nth(1).expect("the layer has its own");
+        assert!(open.split("def ").next().expect("its steps").contains(".call n%\"Lid\""), "{clauses}");
+        correct("sec-open Open", "return BoxOf(n) - 1");
+        assert!(texts.error().contains("the standard has something else at step [1]"), "{}", texts.error());
+        correct("sec-nowhere Open", "return BoxOf(n)");
+        assert!(
+            texts.error().contains("the correction x is about sec-nowhere, which no text has"),
+            "{}",
+            texts.error()
+        );
+    }
+
     /// spec 010 FR10: whatever else two texts define is an error that names both: a syntax-directed operation, whose rules would be of the operation before
     /// it, an object, a kind of closure, a constant, and what holds for all built-in objects.
     #[test]
@@ -1245,6 +1389,7 @@ $n - 2
             host: vec![],
             instead: vec![],
             gone: vec![],
+            elsewhere: vec![],
         };
         let merged = |one: &str, two: &str| {
             let mut parts = vec![];

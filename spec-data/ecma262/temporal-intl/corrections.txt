@@ -1,0 +1,145 @@
+# What is generated differently from how Temporal's chapter about ECMA-402 writes it (docs/notation.md, "Corrections"). Each has a page in
+# docs/spec-issues/. The chapter was written for an ECMA-402 that is older than the 13th edition, and has some of its steps.
+
+# What the 13th edition has under another name, and what Temporal itself has given another one.
+
+correction temporal-amendments
+  in sec-createdatetimeformat CreateDateTimeFormat
+  step 30 #c86708db2fbf395e
+  becomes
+    if IsOffsetTimeZoneIdentifier(timeZone) is true then …
+
+correction temporal-amendments
+  in sec-tolocaltime ToLocalTime
+  step 1 #5ff69c19bc842013
+  becomes
+    if IsOffsetTimeZoneIdentifier(timeZoneIdentifier) is true then …
+
+correction temporal-amendments
+  in sec-computefractionaldigits ComputeFractionalDigits
+  step 3.1 #517ecf8359c391f1
+  becomes
+    let unitOptions = #fieldNamed(durationFormat, row.[[Internal Slot]])
+    let style = unitOptions.[[Style]]
+
+correction temporal-amendments
+  in sec-formatnumericunits FormatNumericUnits
+  step 4 #e30ff5be6b1138b0
+  becomes
+    let hoursDisplay = durationFormat.[[HoursOptions]].[[Display]]
+
+correction temporal-amendments
+  in sec-formatnumericunits FormatNumericUnits
+  step 6 #106d987cfe24245c
+  becomes
+    let minutesDisplay = durationFormat.[[MinutesOptions]].[[Display]]
+
+correction temporal-amendments
+  in sec-formatnumericunits FormatNumericUnits
+  step 9 #174d3bdc7eb8dee0
+  becomes
+    let secondsDisplay = durationFormat.[[SecondsOptions]].[[Display]]
+
+correction temporal-amendments
+  in sec-partitiondurationformatpattern PartitionDurationFormatPattern
+  step 4.2 #517ecf8359c391f1
+  becomes
+    let unitOptions = #fieldNamed(durationFormat, row.[[Internal Slot]])
+    let style = unitOptions.[[Style]]
+
+correction temporal-amendments
+  in sec-partitiondurationformatpattern PartitionDurationFormatPattern
+  step 4.3 #a47bfa1be87754d1
+  becomes
+    let display = unitOptions.[[Display]]
+
+# What it does twice, and what it leaves out.
+
+correction temporal-amendments
+  in sec-partitiondurationformatpattern PartitionDurationFormatPattern
+  step 4.5.1 #b93fd93b30564645
+  becomes
+    assert unit is one of ("hours", "minutes", "seconds")
+
+correction temporal-amendments
+  in sec-partitiondatetimerangepattern PartitionDateTimeRangePattern
+  step 6 #00df5dd03b75f4f0
+  becomes
+    if xFormatRecord.[[IsPlain]] is true then let timeZone = "+00:00" else let timeZone = dateTimeFormat.[[TimeZone]]
+    let tm1 = ToLocalTime(xEpochNanoseconds, dateTimeFormat.[[Calendar]], timeZone)
+
+correction temporal-amendments
+  in sec-partitiondatetimerangepattern PartitionDateTimeRangePattern
+  step 7 #edfb6227d60d40fe
+  becomes
+    let tm2 = ToLocalTime(yEpochNanoseconds, dateTimeFormat.[[Calendar]], timeZone)
+
+correction temporal-amendments
+  in sec-formatnumerictostring FormatNumericToString
+  step 4 #36935d84b5f5d686
+  becomes
+    let unsignedRoundingMode = GetUnsignedRoundingMode(#tableValue(~table-temporal-rounding-modes~, "String Identifier", intlObject.[[RoundingMode]], "Rounding Mode"), sign)
+
+correction temporal-amendments
+  in sec-intl.datetimeformat.prototype.resolvedoptions Intl.DateTimeFormat.prototype.resolvedOptions
+  step 5.2.1 #f2b8e59ed19408fd
+  becomes
+    if p is one of ("hourCycle", "hour12") and dtf.[[DateTimeFormat]] has no field [[hour]] then let v = undefined else let v = #fieldNamed(dtf, row.[[Internal Slot]])
+
+# What the 13th edition has as well (spec-data/ecma402/13/corrections.txt).
+
+correction intl-slips
+  in sec-partitiondurationformatpattern PartitionDurationFormatPattern
+  step 4.6.2.1.3.1 #0f2e83602240898d
+  becomes
+    let maximumFractionDigits = #toNumber(durationFormat.[[FractionalDigits]])
+
+correction intl-slips
+  in sec-partitiondurationformatpattern PartitionDurationFormatPattern
+  step 4.6.2.1.3.2 #93b7c57eeb13861b
+  becomes
+    let minimumFractionDigits = #toNumber(durationFormat.[[FractionalDigits]])
+
+correction intl-slips
+  in sec-Intl.DurationFormat.prototype.formatToParts Intl.DurationFormat.prototype.formatToParts
+  step 7.5 #79b3e0dd22850b16
+  becomes
+    perform ! CreateDataPropertyOrThrow(result, ! ToString(#toNumber(n)), obj)
+
+correction intl-leap-month-as-a-number
+  in sec-formatdatetimepattern
+  adds
+    implementation operation LeapMonthInLocale(dateTimeFormat: Intl.DateTimeFormat, month: String): String
+
+correction intl-leap-month-as-a-number
+  in sec-formatdatetimepattern FormatDateTimePattern
+  step 16.6.11 #5c64094554cf1aea
+  becomes
+    if p is "month" and f is one of ("numeric", "2-digit") and #hasFieldNamed(tm, "LeapMonth") then set fv = LeapMonthInLocale(dateTimeFormat, fv)
+    #append(Record { [[Type]]: p, [[Value]]: fv }, result)
+
+correction intl-decimal-of-seconds
+  in sec-formatdatetimepattern FormatDateTimePattern
+  step 16.3.5 #05d48c32e0878cb9
+  becomes
+    let count = #listLength(result)
+    if count > 1 and result[count - 2].[[Type]] is "second" and result[count - 1].[[Type]] is "literal" then
+      let before = result[count - 1]
+      set before.[[Value]] = NumberSymbol(nf, ~decimal separator~)
+    #append(Record { [[Type]]: "fractionalSecond", [[Value]]: fv }, result)
+
+correction intl-range-of-equal-digits
+  in sec-partitiondatetimerangepattern PartitionDateTimeRangePattern
+  step 16.4.4.1 #78b5016d7bbe7f95
+  becomes
+    let fractionalSecondDigits = undefined
+
+correction intl-hour-of-a-cycle
+  in sec-createdatetimeformat CreateDateTimeFormat
+  step 45 #31bef43951bf63df
+  becomes
+    set dateTimeFormat.[[DateTimeFormat]] = bestFormat
+    if hc is one of ("h11", "h12") then
+      for each slot in « [[DateTimeFormat]], [[TemporalPlainTimeFormat]], [[TemporalPlainDateTimeFormat]], [[TemporalInstantFormat]] »
+        let format = #fieldNamed(dateTimeFormat, slot)
+        if format is not null and #hasFieldNamed(format, "FormatOfTwelveHours") then set #fieldNamed(dateTimeFormat, slot) = #fieldNamed(format, "FormatOfTwelveHours")

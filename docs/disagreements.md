@@ -148,6 +148,11 @@ Seen in the same three engines, through `Intl.Segmenter`.
 | Case | What the standard says | What they do | Not yet here |
 |---|---|---|---|
 | `punctuation-inside-a-letter` | with `ignorePunctuation`, strings that differ in their punctuation alone are equal (§10.3.3.2) | in all three, punctuation still parts what belongs together: `c-h` and `ch` differ in Czech, where `ch` is one letter, and so do a letter with its accent and the two with a hyphen between them. The dot in Catalan's `l·l` is part of a letter, in every locale. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
+| `names-of-a-time-zone` | with Temporal, a formatter keeps the name of a time zone that it was given, in the letters of the time zone database (`sec-createdatetimeformat` of the proposal); ECMA-402 §11.1.2 alone takes the primary name | V8 and SpiderMonkey take the primary one, and not the same: `Asia/Calcutta` and `Asia/Kolkata`. A Temporal.ZonedDateTime keeps its name in all three. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
+| `era-of-a-plain-date` | an option `era` alone does not say that a program chose the fields, so a plain date has its year, month and day with it (`sec-getdatetimeformat` of Temporal) | V8 writes the era alone. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
+| `hour-cycle-of-a-plain-time` | the hour cycle that a program asks for is that of a plain time, too (the same section) | V8 takes that of the locale when no hour is asked for, and so does JavaScriptCore for a formatter, but not for `toLocaleString`. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
+| `noon-and-midnight-of-a-plain-time` | with the hour cycle `h11` the hour after noon is 0, and with `h24` midnight is 24, whatever is formatted (`sec-formatdatetimepattern` of Temporal, whose step is that of §11.5.5) | V8 writes 12 and 00 for the objects of Temporal, and what the text says for a time value. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
+| `options-that-are-no-object` | options that are neither an object nor *undefined* are a TypeError for Intl.DurationFormat (§13.1.1, §9.2.8) | SpiderMonkey takes them. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
 
 ## UTS #10, collation
 

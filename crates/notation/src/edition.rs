@@ -14,7 +14,7 @@ use crate::corrections::{self, Correction};
 use crate::file::{self, Clause};
 use crate::later::Instead;
 use crate::layout::{Filler, Words};
-use crate::names::Names;
+use crate::names::{Names, on_one_line};
 use crate::phrase::Phrasebook;
 use crate::places;
 use crate::spec::{At, Changes, Spec};
@@ -438,7 +438,10 @@ impl Edition {
         let mut out = Names::new(spec, book)?;
         for (_, text) in self.before()? {
             let mut theirs = Names::new(&text, book)?;
-            theirs.edition = text.all().iter().map(|clause| clause.id.clone()).collect();
+            let words = |start: usize, end: usize| on_one_line(&text.lines[start..end]);
+            let all = text.all();
+            theirs.edition =
+                all.iter().map(|clause| (clause.id.clone(), words(clause.start, clause.end))).collect();
             out = out.with(theirs);
         }
         Ok(out)

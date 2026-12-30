@@ -178,6 +178,12 @@ correction intl-decimal-of-seconds
       set before.[[Value]] = NumberSymbol(nf, ~decimal separator~)
     #append(Record { [[Type]]: "fractionalSecond", [[Value]]: fv }, result)
 
+correction intl-range-of-equal-digits
+  in sec-partitiondatetimerangepattern PartitionDateTimeRangePattern
+  step 15.4.4.1.1 #b608ea8e5c53ae04
+  becomes
+    let fractionalSecondDigits = 3
+
 correction intl-hour-of-a-cycle
   in sec-createdatetimeformat CreateDateTimeFormat
   step 32 #31bef43951bf63df

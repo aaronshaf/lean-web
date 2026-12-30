@@ -2,7 +2,7 @@
 
 ECMA-402, the internationalization of JavaScript: `Intl` and what it changes of `toLocaleString`, `localeCompare` and the like. Spec [017](../../specs/017-ecma402-intl/spec.md), and its [plan](../../specs/017-ecma402-intl/plan.md).
 
-`Gen/` is generated from the text of the standard, all of its steps and tables: a program that is ES2026 with ECMA-402 in it. The text leaves to implementations what depends on a language, and says what each answer has to be like. `Laws.lean` has all of that. The answers themselves, made from Unicode's data for some seven hundred locales, are the next thing to come; until then a run stops where a step asks for one, and says which.
+`Gen/` is generated from the text of the standard, all of its steps and tables: a program that is ES2026 with ECMA-402 in it. `Gen/Later/` is the one that has Temporal as well, and what Temporal changes in ECMA-402. The text leaves to implementations what depends on a language, and says what each answer has to be like. `Laws.lean` has all of that. The answers themselves, made from Unicode's data for some seven hundred locales, are the next thing to come; until then a run stops where a step asks for one, and says which.
 
 ## Use it from Lean
 
