@@ -222,6 +222,7 @@ pub fn items_without_steps(web: &Web, page: &Standard) -> Vec<(Unit, Text)> {
                 waits: BTreeSet::from([waits.to_string()]),
                 uses: BTreeSet::new(),
                 excluded: None,
+                under: listed.under.clone(),
                 subsystem: subsystem(&web.name, &listed.under),
                 page: listed.page.clone().into(),
                 says: item.to_string(),
@@ -471,6 +472,7 @@ impl<'a> Outside<'a> {
                 waits: BTreeSet::from([waits]),
                 uses: BTreeSet::new(),
                 excluded: None,
+                under: Vec::new(),
                 subsystem: None,
                 page: page.clone(),
                 says: format!("{} calls it", callers.into_iter().collect::<Vec<_>>().join(", ")),
@@ -520,6 +522,7 @@ impl<'a> Outside<'a> {
             waits: waits_for,
             uses: self.names.linked(words, &web.name, &said),
             excluded,
+            under: listed.under.clone(),
             subsystem: subsystem(&web.name, &listed.under),
             page: listed.page.clone().into(),
             says,
@@ -569,6 +572,7 @@ impl<'a> Outside<'a> {
                 waits: BTreeSet::from([waits.to_string()]),
                 uses: BTreeSet::new(),
                 excluded,
+                under: other.under.clone(),
                 subsystem: subsystem(name, &other.under),
                 page: other.page.clone().into(),
                 says: other.text.to_string(),
@@ -627,6 +631,7 @@ impl<'a> Outside<'a> {
                 waits: BTreeSet::from([coverage::LOST.to_string()]),
                 uses: BTreeSet::new(),
                 excluded: None,
+                under: vec![heading.clone()],
                 subsystem: None,
                 page: page.into(),
                 says: words,
@@ -943,6 +948,25 @@ pub fn units(versions: &Versions, names: &BTreeSet<&str>) -> Result<Vec<Unit>> {
         let (units, says) = units?;
         says.iter().for_each(|says| eprintln!("{says}"));
         out.extend(units);
+    }
+    Ok(out)
+}
+
+/// The units of a text, each on a line behind the text's name: what it is, what it waits for, the headings that it is under, its mark and its words.
+pub fn listed(outside: &Outside, web: &Web) -> Result<String> {
+    let mut out = String::new();
+    for Read { unit, .. } in outside.units(web)? {
+        let waits: Vec<&str> = unit.waits.iter().map(String::as_str).collect();
+        let state = unit.excluded.map_or_else(|| waits.join("; "), |why| format!("({why})"));
+        let mark = unit.mark.as_deref().unwrap_or("-");
+        out += &format!(
+            "{}\t{}\t{}\t{state}\t{}\t{mark}\t{}\n",
+            web.name,
+            unit.unit,
+            unit.kind,
+            unit.under.join(" "),
+            on_a_line(&unit.says)
+        );
     }
     Ok(out)
 }

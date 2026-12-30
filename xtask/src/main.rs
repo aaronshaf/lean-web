@@ -183,12 +183,17 @@ pub const COMMANDS: &[Command] = &[
                 help: "how many sentences to show that no rule is about; 300 without it",
             },
             Arg::Value { name: "from", value: "sentence", help: "show those that stand behind this one" },
+            Arg::Value {
+                name: "kind",
+                value: "kinds",
+                help: "show only sentences of these kinds: `prose`, `requirement`, `definition`, …",
+            },
             Arg::Positional {
                 name: "text",
-                help: "a text that `coverage` counts by its sentences, and then the file with the rules, whose form `xtask/src/marking.rs` says. What they made \
-                       stands beside it, in `<rules>.made`",
+                help: "texts that `coverage` counts by their sentences, and then the file with the rules, whose form `xtask/src/marking.rs` says. What they made \
+                       stands beside it, in `<rules>.made`, or in `<rules>.<text>.made` for several texts",
                 min: 2,
-                max: 2,
+                max: usize::MAX,
                 one_of: &[],
             },
         ],

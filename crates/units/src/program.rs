@@ -136,7 +136,7 @@ pub fn run(
                     for (i, (_, place)) in places.into_iter().enumerate() {
                         let name = format!("{}/{}", unit.unit, i + 1);
                         let is_one = binds.iter().any(|own| own.start < place.end && place.start < own.end);
-                        if let Some(line) = scope.of(text, &name, &[]).filter(|_| is_one) {
+                        if let Some(line) = scope.of(text, &name, &[], &[]).filter(|_| is_one) {
                             writeln!(out, "{name} ({})\n  {}", line.reason, &passage.text()[place])?;
                         }
                     }

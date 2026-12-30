@@ -8,21 +8,26 @@
 //! D := out what a server does is a choice
 //! 5.3/2 R
 //! 5.3/4..9 R
+//! 5.4/2,5,7..9 R
 //! 1.1* R
 //! [Accessibility considerations:] A
 //! = The following example* => R
 //! ! A lid of a box* => A
 //! 5.4/1 ?
+//! @ rfc9000 rfc9114
 //! ```
 //!
 //! a short name for a mark beside those of `SHORT`, as `R` is `reader`; a sentence, some that stand behind each other, or all whose names begin so, but `1.1*` is not `1.10`;
 //! all that stands under a heading with these words, up to the next one that has a rule, if only `.`; and what has these words, where `*` is anything: `=` is for prose, and
 //! `!` for what asks for something in so many
 //! words, which a pattern would hit too easily. `?` is for a sentence that somebody has looked at and that does something: it stays open. A name is stronger than words,
-//! words than a heading, and that than the beginning of a name; among rules of a kind the last one holds.
+//! words than a heading, and that than the beginning of a name; among rules of a kind the last one holds. One file can be for several texts, `mark <text> … <rules>`, as the
+//! modules of CSS have the same sentences all over: what stands behind `@` and the names of some texts is for these alone, up to the next `@`.
 //!
-//! The marks follow from the rules: one that these made and that no rule makes any more goes away. What they made stands beside them, in `<rules>.made`. Any other mark
-//! stays, and only a rule with the name of its sentence takes its place.
+//! The marks follow from the rules: one that these made and that no rule makes any more goes away. What they made stands beside them, in `<rules>.made`, or in
+//! `<rules>.<text>.made` where they are for several texts. Any other mark stays, and only a rule with the name of its sentence takes its place.
+//!
+//! What stands in a section that does not count (`units::scope`) is not shown, for nobody has to look at it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -150,21 +155,44 @@ fn begins(name: &str, start: &str) -> bool {
         .is_some_and(|rest| !(is_digit(start.chars().next_back()) && is_digit(rest.chars().next())))
 }
 
-/// The names from `5.3/4` to `9`.
-fn range(first: &str, last: &str) -> Option<Vec<String>> {
-    let at = first.rfind(|letter: char| !letter.is_ascii_digit()).map_or(0, |at| at + 1);
-    let (from, to) = (first[at..].parse::<usize>().ok()?, last.parse::<usize>().ok()?);
-    (from <= to).then(|| (from..=to).map(|number| format!("{}{number}", &first[..at])).collect())
+/// The names of `5.3/4..9`, or of `5.3/2,5,7..9`.
+fn range(name: &str) -> Option<Vec<String>> {
+    // A point stands in the number of a section too, `5.3/2`.
+    let end = [name.find(','), name.find("..")].into_iter().flatten().min()?;
+    let at = name[..end].rfind(|letter: char| !letter.is_ascii_digit()).map_or(0, |at| at + 1);
+    let mut names = Vec::new();
+    for part in name[at..].split(',') {
+        let (first, last) = part.split_once("..").unwrap_or((part, part));
+        let (first, last) = (first.parse::<usize>().ok()?, last.parse::<usize>().ok()?);
+        if first > last {
+            return None;
+        }
+        names.extend((first..=last).map(|number| format!("{}{number}", &name[..at])));
+    }
+    Some(names)
+}
+
+/// The names behind an `@`, where the line begins with one.
+fn names_of(line: &str) -> Option<Vec<&str>> {
+    line.strip_prefix('@').map(|names| names.split_whitespace().collect())
 }
 
 impl Rules {
-    fn read(text: &str) -> Result<Rules> {
-        let lines =
-            || text.lines().enumerate().filter(|(_, line)| !line.trim().is_empty() && !line.starts_with('#'));
+    /// The rules that a file has for a text: those that are for all, and those behind an `@` with its name.
+    fn read(written: &str, text: &str) -> Result<Rules> {
+        let mut is_for_it = true;
+        let mut lines: Vec<(usize, &str)> = Vec::new();
+        for (i, line) in written.lines().enumerate() {
+            match names_of(line) {
+                Some(names) => is_for_it = names.is_empty() || names.contains(&text),
+                None if line.trim().is_empty() || line.starts_with('#') || !is_for_it => {}
+                None => lines.push((i, line)),
+            }
+        }
         let mut short: BTreeMap<&str, &str> = SHORT.iter().copied().collect();
-        short.extend(lines().filter_map(|(_, line)| line.split_once(" := ")));
+        short.extend(lines.iter().filter_map(|(_, line)| line.split_once(" := ")));
         let (mut rules, mut wrong) = (Rules::default(), Vec::new());
-        for (i, line) in lines().filter(|(_, line)| !line.contains(" := ")) {
+        for (i, line) in lines.into_iter().filter(|(_, line)| !line.contains(" := ")) {
             rules.lines.insert(i + 1, line.to_string());
             if let Err(why) = rules.add(i + 1, line, &short) {
                 wrong.push(format!("line {}: {why:#}", i + 1));
@@ -200,8 +228,8 @@ impl Rules {
             let (_, mark) = split(&format!("{name}\t{rest}"), "\t")?;
             if let Some(start) = name.strip_suffix('*') {
                 self.starts.push((at, start.to_string(), mark));
-            } else if let Some((first, last)) = name.split_once("..") {
-                let names = range(first, last).with_context(|| format!("`{name}` is no range"))?;
+            } else if name.contains("..") || name.contains(',') {
+                let names = range(name).with_context(|| format!("`{name}` is no range"))?;
                 self.names.extend(names.iter().map(|name| (name.clone(), (at, mark.clone()))));
                 self.ranges.push((at, name.to_string(), names));
             } else {
@@ -319,41 +347,88 @@ impl<'a> Made<'a> {
     fn record(&self) -> String {
         self.marks.iter().map(|(name, mark)| format!("{name} {mark}\n")).collect()
     }
+}
+
+/// The texts that a file of rules is for, each with what these make of it.
+struct All<'a>(Vec<(&'a str, Made<'a>)>);
+
+impl<'a> All<'a> {
+    /// The name of a sentence, with that of its text where there are several.
+    fn name(&self, text: &str, sentence: &Sentence<'_>) -> String {
+        match self.0.len() {
+            1 => sentence.name.to_string(),
+            _ => format!("{text} {}", sentence.name),
+        }
+    }
+
+    /// The rules with their lines, and what each has caught, in all texts together.
+    fn caught(&self) -> BTreeMap<usize, Vec<(&'a str, Sentence<'a>)>> {
+        let mut all: BTreeMap<usize, Vec<(&str, Sentence<'_>)>> = BTreeMap::new();
+        for (text, made) in &self.0 {
+            for (at, caught) in &made.caught {
+                all.entry(*at).or_default().extend(caught.iter().map(|sentence| (*text, *sentence)));
+            }
+        }
+        all
+    }
+
+    /// The sentences that no rule is about, those with the same words together: the names of all, and the first one.
+    fn open(&self) -> Vec<(Vec<String>, Sentence<'a>)> {
+        let mut found: Vec<(Vec<String>, Sentence<'a>)> = Vec::new();
+        let mut places: BTreeMap<(&str, bool), usize> = BTreeMap::new();
+        for (text, made) in &self.0 {
+            for sentence in &made.open {
+                let at = *places.entry((sentence.words, sentence.is_prose())).or_insert(found.len());
+                // In one text each stands for itself: there it is what is around a sentence that says what it is.
+                match found.get_mut(at).filter(|_| self.0.len() > 1) {
+                    Some((names, _)) => names.push(self.name(text, sentence)),
+                    None => found.push((vec![self.name(text, sentence)], *sentence)),
+                }
+            }
+        }
+        found
+    }
 
     /// What has become of it, for who writes the rules: how much, what the patterns have caught, and what comes next.
-    fn show(&self, text: &str, rules: &Rules, from: Option<&str>, next: usize) -> Result<String> {
-        let gone = self.changes.iter().filter(|(_, mark)| *mark == NONE).count();
+    fn show(&self, lines: &BTreeMap<usize, String>, idle: &[String], next: Next<'_>) -> Result<String> {
+        let sum = |of: &dyn Fn(&Made<'_>) -> usize| self.0.iter().map(|(_, made)| of(made)).sum::<usize>();
+        let gone = sum(&|made| made.changes.iter().filter(|(_, mark)| *mark == NONE).count());
+        let whose = match &self.0[..] {
+            [(text, _)] => text.to_string(),
+            all => format!("{} texts", all.len()),
+        };
         let mut out = format!(
-            "{text}: {} marks by these rules, {} of them new or other ones; {gone} go away; {} were looked at and stay open; no rule is about {}\n",
-            grouped(self.marks.len()),
-            grouped(self.changes.len() - gone),
-            grouped(self.seen),
-            grouped(self.open.len())
+            "{whose}: {} marks by these rules, {} of them new or other ones; {gone} go away; {} were looked at and stay open; no rule is about {}\n",
+            grouped(sum(&|made| made.marks.len())),
+            grouped(sum(&|made| made.changes.len()) - gone),
+            grouped(sum(&|made| made.seen)),
+            grouped(sum(&|made| made.open.len()))
         );
-        for (at, caught) in &self.caught {
-            let line = rules.lines.get(at).context("the rule stands in one of them")?;
+        for (at, caught) in &self.caught() {
+            let line = lines.get(at).context("the rule stands in one of them")?;
             let _ = writeln!(out, "  line {at}, `{line}`: {} new", caught.len());
             // A pattern is too wide anywhere, and what stands under a heading goes too far at its end.
             let last = caught.last().filter(|_| caught.len() > SHOWN);
-            for sentence in caught.iter().take(SHOWN).chain(last) {
-                let _ = writeln!(out, "    {} {}", sentence.name, sentence.beginning(BEGINNING * 2));
+            for (text, sentence) in caught.iter().take(SHOWN).chain(last) {
+                let _ =
+                    writeln!(out, "    {} {}", self.name(text, sentence), sentence.beginning(BEGINNING * 2));
             }
         }
-        if !self.idle.is_empty() {
-            let _ = writeln!(
-                out,
-                "  no such sentence, or one that something accounts for: {}",
-                self.idle.join(", ")
-            );
+        if !idle.is_empty() {
+            let _ =
+                writeln!(out, "  no such sentence, or one that something accounts for: {}", idle.join(", "));
         }
-        let mut open = self.open.iter();
-        if let Some(from) = from {
+        let all = self.open();
+        let is_asked_for =
+            |(_, sentence): &&(_, Sentence<'_>)| next.kinds.is_empty() || next.kinds.contains(&sentence.kind);
+        let mut open = all.iter();
+        if let Some(from) = next.from {
             ensure!(
-                open.any(|sentence| sentence.name == from),
+                open.any(|(names, _)| names.iter().any(|name| name == from)),
                 "no rule is about all but these, and `{from}` is none of them"
             );
         }
-        let shown: Vec<_> = open.take(next).collect();
+        let shown: Vec<_> = open.filter(is_asked_for).take(next.most).collect();
         if !shown.is_empty() {
             let _ = writeln!(
                 out,
@@ -361,49 +436,111 @@ impl<'a> Made<'a> {
                 shown.len()
             );
         }
-        for sentence in shown {
+        // The names of a section stand under it, where there are several texts: they are long there.
+        let mut section = "";
+        for (names, sentence) in shown {
             let sign = if sentence.is_prose() { "" } else { "! " };
-            let _ = writeln!(out, "{}\t{sign}{}", sentence.name, sentence.beginning(LETTERS));
+            let more = match names.len() {
+                1 => String::new(),
+                times => format!(" ({times} times)"),
+            };
+            let own = names[0].rfind('/').filter(|_| self.0.len() > 1).map_or("", |at| &names[0][..=at]);
+            if own != section {
+                section = own;
+                let _ = writeln!(out, "{own}");
+            }
+            let name = &names[0][own.len()..];
+            let _ = writeln!(out, "{name}{more}\t{sign}{}", sentence.beginning(LETTERS));
         }
         Ok(out)
     }
 }
 
+/// Which of the sentences that no rule is about are shown.
+#[derive(Clone, Copy, Debug)]
+struct Next<'a> {
+    /// How many, and those that stand behind which one.
+    most: usize,
+    from: Option<&'a str>,
+    /// Of these kinds, or of all.
+    kinds: &'a [&'a str],
+}
+
 pub fn mark(repo: &Repo, args: &Args) -> Result<Verdict> {
-    let [text, file] = &args.positional[..] else { bail!("`mark <text> <rules>`") };
-    let next = args.value("next").map_or(Ok(NEXT), str::parse).context("`--next` takes a number")?;
-    let place = PathBuf::from(file);
-    let written = std::fs::read_to_string(&place).with_context(|| format!("reading {file}"))?;
-    let rules = Rules::read(&written).with_context(|| format!("in {file}"))?;
-    let record = PathBuf::from(format!("{file}.made"));
-    let before = if record.is_file() { std::fs::read_to_string(&record)? } else { String::new() };
-    let before: BTreeMap<String, String> = before
-        .lines()
-        .filter_map(|line| line.split_once(' '))
-        .map(|(name, mark)| (name.to_string(), mark.to_string()))
+    let Some((file, texts)) = args.positional.split_last().filter(|(_, texts)| !texts.is_empty()) else {
+        bail!("`mark <text> … <rules>`")
+    };
+    let most = args.value("next").map_or(Ok(NEXT), str::parse).context("`--next` takes a number")?;
+    let kinds: Vec<&str> = args.value("kind").map(|kinds| kinds.split(',').collect()).unwrap_or_default();
+    let next = Next { most, from: args.value("from"), kinds: &kinds };
+    let written = std::fs::read_to_string(file).with_context(|| format!("reading {file}"))?;
+    let rules = texts
+        .iter()
+        .map(|text| Rules::read(&written, text))
+        .collect::<Result<Vec<_>>>()
+        .with_context(|| format!("in {file}"))?;
+    let records: Vec<PathBuf> = texts
+        .iter()
+        .map(|text| match texts.len() {
+            1 => format!("{file}.made").into(),
+            _ => format!("{file}.{text}.made").into(),
+        })
         .collect();
+    let before = |record: &PathBuf| -> Result<BTreeMap<String, String>> {
+        let before = if record.is_file() { std::fs::read_to_string(record)? } else { String::new() };
+        let lines = before.lines().filter_map(|line| line.split_once(' '));
+        Ok(lines.map(|(name, mark)| (name.to_string(), mark.to_string())).collect())
+    };
     // A mark can name generated Lean, and git has none of it.
     generate::write_silently(repo)?;
-    let reader = coverage::Marker::of(repo, text)?;
-    let list = reader.list()?;
-    let sentences = list.lines().map(Sentence::read).collect::<Result<Vec<_>>>()?;
-    let made = Made::of(&rules, &sentences, &before);
-    let shown = made.show(text, &rules, args.value("from"), next)?;
-    if !record.is_file() && sentences.iter().any(|sentence| sentence.mark != NONE) {
-        println!(
-            "{} is not there, so nobody knows which marks rules have made: those that are there stay, but where a rule names their sentence",
-            record.display()
-        );
+    let reader = coverage::Marker::of(repo, texts)?;
+    for name in written.lines().filter_map(names_of).flatten() {
+        ensure!(reader.has(name), "in {file}: there is no text `{name}`");
     }
-    if !made.changes.is_empty() {
-        let given = repo.path("target/marks.txt");
-        std::fs::create_dir_all(given.parent().context("a file is in a directory")?)?;
-        std::fs::write(&given, made.given(&|words, beginning| reader.under(words, beginning)))?;
+    let lists = reader.lists()?;
+    let mut all = Vec::new();
+    for (i, text) in texts.iter().enumerate() {
+        let sentences = lists[i].lines().map(Sentence::read).collect::<Result<Vec<_>>>()?;
+        if !records[i].is_file() && sentences.iter().any(|sentence| sentence.mark != NONE) {
+            println!(
+                "{} is not there, so nobody knows which marks rules have made: those that are there stay, but where a rule names their sentence",
+                records[i].display()
+            );
+        }
+        all.push((text.as_str(), Made::of(&rules[i], &sentences, &before(&records[i])?)));
+    }
+    let all = All(all);
+    let lines: BTreeMap<usize, String> =
+        rules.iter().flat_map(|rules| rules.lines.iter().map(|(at, line)| (*at, line.clone()))).collect();
+    let shown = all.show(&lines, &idle(&rules, &all), next)?;
+    let mut given = Vec::new();
+    for (i, (text, made)) in all.0.iter().enumerate().filter(|(_, (_, made))| !made.changes.is_empty()) {
+        let path = repo.path(format!("target/marks/{text}.txt"));
+        std::fs::create_dir_all(path.parent().context("a file is in a directory")?)?;
+        std::fs::write(&path, made.given(&|words, beginning| reader.under(i, words, beginning)))?;
+        given.push((i, path));
+    }
+    if !given.is_empty() {
         reader.take(&given)?.iter().for_each(|line| println!("{line}"));
     }
-    std::fs::write(&record, made.record()).with_context(|| format!("writing {}", record.display()))?;
+    for ((_, made), record) in all.0.iter().zip(&records) {
+        std::fs::write(record, made.record()).with_context(|| format!("writing {}", record.display()))?;
+    }
     print!("{shown}");
     Ok(Verdict::Pass)
+}
+
+/// The names in rules that are about no sentence of any text that they are for.
+fn idle(rules: &[Rules], all: &All<'_>) -> Vec<String> {
+    let mut left: BTreeMap<&String, usize> = BTreeMap::new();
+    for (_, made) in &all.0 {
+        made.idle.iter().for_each(|name| *left.entry(name).or_default() += 1);
+    }
+    let is_of = |rules: &Rules, name: &String| {
+        rules.names.contains_key(name) || rules.ranges.iter().any(|(_, range, _)| range == name)
+    };
+    let times = |name: &String| rules.iter().filter(|rules| is_of(rules, name)).count();
+    left.into_iter().filter(|(name, idle)| *idle == times(name)).map(|(name, _)| name.clone()).collect()
 }
 
 #[cfg(test)]
@@ -430,7 +567,7 @@ steps\talgorithm\ta table\t-\tTo open a box
 
     /// What rules make of a list, with what they had made before: the changes, what is open, and what was looked at.
     fn made(rules: &str, list: &str, before: &[(&str, &str)]) -> (Vec<String>, Vec<String>, usize) {
-        let rules = Rules::read(rules).unwrap();
+        let rules = Rules::read(rules, "rfc1").unwrap();
         let before = before.iter().map(|(name, mark)| (name.to_string(), mark.to_string())).collect();
         let sentences = sentences(list);
         let made = Made::of(&rules, &sentences, &before);
@@ -446,6 +583,12 @@ steps\talgorithm\ta table\t-\tTo open a box
         let of = |rules: &str| made(rules, LIST, &[]).0;
         assert_eq!(of("1.1/1 R\n"), ["1.1/1 reader"]);
         assert_eq!(of("1.10/1..2 R\n1.10/2 H\n"), ["1.10/1 reader", "1.10/2 head"]);
+        assert_eq!(
+            of("2/1,3 H\n1.10/1,2..2 R\n"),
+            ["1.10/1 reader", "1.10/2 reader", "2/1 head", "2/3 head"]
+        );
+        // A list without a range, in a section whose number has a point.
+        assert_eq!(of("1.10/1,2 R\n"), ["1.10/1 reader", "1.10/2 reader"]);
         // The beginning of a number is no number.
         assert_eq!(of("1.1* R\n"), ["1.1/1 reader", "1.1/2 reader"]);
         // Words are those of prose, unless the rule says that it is for the others.
@@ -485,9 +628,10 @@ steps\talgorithm\ta table\t-\tTo open a box
             ("5.3/2 D\n", "`D := <mark>`"),
             ("5.3/2 .\n", "`.` is no mark"),
             ("5.3/9..2 R\n", "is no range"),
+            ("5.3/1,a R\n", "is no range"),
             ("= The words\n", "no mark"),
         ] {
-            let error = format!("{:#}", Rules::read(&format!("# rules\n{wrong}")).unwrap_err());
+            let error = format!("{:#}", Rules::read(&format!("# rules\n{wrong}"), "rfc1").unwrap_err());
             assert!(error.starts_with("line 2: ") && error.contains(why), "{wrong}: {error}");
         }
     }
@@ -517,10 +661,12 @@ steps\talgorithm\ta table\t-\tTo open a box
     /// spec 006 FR15: who writes the rules sees what the patterns have caught, which names are about nothing, and the next sentences.
     #[test]
     fn what_rules_catch_is_shown() {
-        let rules = Rules::read("= The following* => R\n9/1 R\n2/4..5 R\n9/2..3 R\n").unwrap();
+        let rules = Rules::read("= The following* => R\n9/1 R\n2/4..5 R\n9/2..3 R\n", "rfc1").unwrap();
         let sentences = sentences(LIST);
-        let made = Made::of(&rules, &sentences, &BTreeMap::new());
-        let shown = made.show("rfc1", &rules, Some("1.1/1"), 2).unwrap();
+        let of = || Made::of(&rules, &sentences, &BTreeMap::new());
+        let (made, all) = (of(), All(vec![("rfc1", of())]));
+        let show = |from| all.show(&rules.lines, &made.idle, Next { most: 2, from, kinds: &[] });
+        let shown = show(Some("1.1/1")).unwrap();
         for line in [
             "rfc1: 3 marks by these rules, 3 of them new or other ones; 0 go away; 0 were looked at and stay open; no rule is about 5",
             "  line 1, `= The following* => R`: 2 new",
@@ -532,7 +678,7 @@ steps\talgorithm\ta table\t-\tTo open a box
             assert!(shown.lines().any(|own| own == line), "{line}\n{shown}");
         }
         assert!(!shown.contains("Use a box"), "{shown}");
-        assert!(made.show("rfc1", &rules, Some("1.10/1"), 2).is_err());
+        assert!(show(Some("1.10/1")).is_err());
         assert_eq!(made.given(&|_, _| None), "1.10/1 reader\n1.10/2 reader\n2/5 reader\n");
         let given = made.given(&|_, beginning| Some(beginning.to_string()));
         assert!(given.starts_with("1.10/1 reader\n  The following example has a box.\n"));
@@ -542,10 +688,48 @@ steps\talgorithm\ta table\t-\tTo open a box
             (1..=6).map(|i| format!("3/{i}\tprose\tsomebody to look at it\t-\tSentence {i}.\n")).collect();
         let sentences: Vec<_> = list.lines().map(|line| Sentence::read(line).unwrap()).collect();
         for (text, number) in [("[Sentence 1.] A", 5), ("3* R", 6)] {
-            let rules = Rules::read(text).unwrap();
-            let shown = Made::of(&rules, &sentences, &BTreeMap::new()).show("rfc1", &rules, None, 0).unwrap();
+            let rules = Rules::read(text, "rfc1").unwrap();
+            let all = All(vec![("rfc1", Made::of(&rules, &sentences, &BTreeMap::new()))]);
+            let shown = all.show(&rules.lines, &[], Next { most: 0, from: None, kinds: &[] }).unwrap();
             assert!(shown.contains(&format!("  line 1, `{text}`: {number} new\n")), "{shown}");
             assert!(shown.ends_with("    3/6 Sentence 6.\n") && !shown.contains("    3/5 "), "{shown}");
+        }
+    }
+
+    /// spec 006 FR15: one file can have the rules of several texts, some for all and some behind `@` for one. What many texts say is shown once.
+    #[test]
+    fn one_file_is_for_several_texts() {
+        let written = "\
+= A lid is* => R
+1.1/1 R
+@ rfc1
+2/1 H
+D := out a server does it
+@ rfc2 rfc3
+2/1 A
+9/9 R
+@
+2/2 ?
+";
+        let names = ["rfc1", "rfc2"];
+        let rules: Vec<Rules> = names.iter().map(|text| Rules::read(written, text).unwrap()).collect();
+        assert_eq!((rules[0].names["2/1"].1.as_str(), rules[0].names.contains_key("9/9")), ("head", false));
+        assert!(rules[1].names["2/1"].1.starts_with("out it asks something of authors"));
+        // A short name is for the texts that its line is for.
+        assert!(Rules::read("@ rfc1\nD := reader\n@ rfc2\n1/1 D\n", "rfc2").is_err());
+        let sentences = sentences(LIST);
+        let made = |rules| Made::of(rules, &sentences, &BTreeMap::new());
+        let all = All(names.iter().zip(&rules).map(|(text, rules)| (*text, made(rules))).collect());
+        let idle = idle(&rules, &all);
+        assert_eq!(idle, ["9/9"]);
+        let next = Next { most: 2, from: Some("rfc2 1.1/2"), kinds: &["prose"] };
+        let shown = all.show(&rules[1].lines, &idle, next).unwrap();
+        for line in [
+            "2 texts: 4 marks by these rules, 4 of them new or other ones; 0 go away; 2 were looked at and stay open; no rule is about 8",
+            "rfc1 1.10/",
+            "1 (2 times)\tThe following example has a box.",
+        ] {
+            assert!(shown.lines().any(|own| own == line), "{line}\n{shown}");
         }
     }
 }

@@ -57,6 +57,8 @@ pub struct Unit {
     pub waits: BTreeSet<String>,
     pub uses: BTreeSet<String>,
     pub excluded: Option<&'static str>,
+    /// The ids of the headings that it is under, the outer ones first, where its name does not say in which section it is.
+    pub under: Vec<String>,
     pub subsystem: Option<&'static str>,
     /// The file that it is in.
     pub page: PathBuf,
@@ -75,6 +77,9 @@ impl Unit {
         let mut out = json!({"text": self.text, "unit": self.unit, "kind": self.kind, "waits": self.waits, "uses": self.uses});
         if let Some(why) = self.excluded {
             out = json!({"text": self.text, "unit": self.unit, "kind": self.kind, "excluded": why});
+        }
+        if !self.under.is_empty() {
+            out["under"] = json!(self.under);
         }
         if let Some(subsystem) = self.subsystem {
             out["subsystem"] = json!(subsystem);

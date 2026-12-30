@@ -159,7 +159,9 @@ impl Scoped {
         let mut found = Vec::new();
         let mut names: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
         for unit in units.iter() {
-            names.entry(&unit.text).or_default().push(&unit.unit);
+            let names = names.entry(&unit.text).or_default();
+            names.push(&unit.unit);
+            names.extend(unit.under.iter().map(String::as_str));
         }
         for (text, units) in names {
             for (line, section) in self.lines.gone(text, units.into_iter()) {
@@ -169,7 +171,7 @@ impl Scoped {
         let mut ours: BTreeMap<(String, usize, String, String), usize> = BTreeMap::new();
         for unit in units {
             let about = if scope::is_a_correction(&unit.unit) { &unit.uses[..] } else { &[] };
-            let Some(line) = self.lines.of(&unit.text, &unit.unit, about) else { continue };
+            let Some(line) = self.lines.of(&unit.text, &unit.unit, &unit.under, about) else { continue };
             // A decision left it out before, or it turned out to ask for nothing.
             if unit.excluded.as_ref().is_some_and(|why| is_a_decision(why)) || unit.is_nothing() {
                 continue;
@@ -295,6 +297,9 @@ struct Unit {
     uses: Vec<String>,
     /// Why it is not to do: the decision that gives it up, or what the text says.
     excluded: Option<String>,
+    /// The headings that it is under, by their ids, where its name does not say in which section it is.
+    #[serde(default)]
+    under: Vec<String>,
     /// Whose it is, where a text has units of several subsystems.
     subsystem: Option<String>,
 }
@@ -2374,6 +2379,7 @@ fn sections(text: &Text, files: &[String], copied: &[PathBuf]) -> Result<Vec<Uni
         waits: vec![format!("{NO_READER}{reader}")],
         uses: Vec::new(),
         excluded: None,
+        under: Vec::new(),
         subsystem: None,
     };
     let own = sections_of(&text.directory, files)?;
@@ -3006,11 +3012,16 @@ fn of_one_text(repo: &Repo, args: &Args, known: &Known) -> Result<Option<Verdict
     Ok(Some(Verdict::Pass))
 }
 
-/// A text for who marks many of its sentences at once (`marking.rs`): what its reader says of each, and where their marks go.
+/// Texts for who marks many of their sentences at once (`marking.rs`): what the reader of each says of them, and where their marks go.
 pub struct Marker<'a> {
     repo: &'a Repo,
     known: Known,
     programs: Programs,
+    texts: Vec<Marked>,
+}
+
+/// One of them.
+struct Marked {
     name: String,
     /// Whether it is a web standard: the reader of these keeps their marks itself, and wants to see what they are about.
     is_web: bool,
@@ -3018,49 +3029,90 @@ pub struct Marker<'a> {
 }
 
 impl<'a> Marker<'a> {
-    pub fn of(repo: &'a Repo, name: &str) -> Result<Marker<'a>> {
+    pub fn of(repo: &'a Repo, names: &[String]) -> Result<Marker<'a>> {
         let known = Known::of(repo)?;
         let all = readers_in(&known.tree)?;
-        let (text, reader) = known.reader_of(&all, name)?;
-        let is_web = reader.package == "notation";
-        let has_words = words::may_be_quoted(repo, &known.versions, &text.input)?;
-        Ok(Marker {
-            repo,
-            programs: Programs::build(repo)?,
-            name: name.to_string(),
-            is_web,
-            has_words,
-            known,
-        })
+        let one = |name: &String| -> Result<Marked> {
+            let (text, reader) = known.reader_of(&all, name)?;
+            Ok(Marked {
+                name: name.clone(),
+                is_web: reader.package == "notation",
+                has_words: words::may_be_quoted(repo, &known.versions, &text.input)?,
+            })
+        };
+        let texts = names.iter().map(one).collect::<Result<_>>()?;
+        Ok(Marker { repo, programs: Programs::build(repo)?, texts, known })
     }
 
-    /// Every sentence in a line, with a TAB between its name, kind, state, mark and words.
-    pub fn list(&self) -> Result<String> {
-        match self.is_web {
-            true => repo::output(self.programs.command("notation").args(["web", "units", &self.name])),
-            false => self.known.ask_of(self.repo, "list", &self.name, &[]),
+    /// Whether there is a text with this name.
+    pub fn has(&self, name: &str) -> bool {
+        self.known.there.iter().chain(&self.known.gone).any(|text| text.name == name)
+    }
+
+    /// Every sentence of each text that stands in a section that counts, in a line with a TAB between its name, kind, state, mark and words.
+    pub fn lists(&self) -> Result<Vec<String>> {
+        let web: Vec<&str> =
+            self.texts.iter().filter(|text| text.is_web).map(|text| text.name.as_str()).collect();
+        let mut lists: BTreeMap<&str, String> = BTreeMap::new();
+        if !web.is_empty() {
+            let listing = repo::output(self.programs.command("notation").args(["web", "listing"]).args(web))?;
+            for line in listing.lines() {
+                let cells: Vec<&str> = line.splitn(7, '\t').collect();
+                let [text, unit, kind, waits, under, mark, words] = cells[..] else {
+                    bail!("no unit with its text, name, kind, state, headings, mark and words: {line}")
+                };
+                let of_text =
+                    self.texts.iter().find(|own| own.name == text).context("nobody asked for it")?;
+                let under: Vec<String> = under.split(' ').map(str::to_string).collect();
+                let out = lists.entry(&of_text.name).or_default();
+                if self.counts(text, unit, &under) {
+                    *out += &format!("{unit}\t{kind}\t{waits}\t{mark}\t{words}\n");
+                }
+            }
         }
+        for text in self.texts.iter().filter(|text| !text.is_web) {
+            let list = self.known.ask_of(self.repo, "list", &text.name, &[])?;
+            let is_one =
+                |line: &&str| self.counts(&text.name, line.split('\t').next().unwrap_or_default(), &[]);
+            let own = list.lines().filter(is_one).map(|line| format!("{line}\n")).collect();
+            lists.insert(&text.name, own);
+        }
+        Ok(self.texts.iter().map(|text| lists.remove(text.name.as_str()).unwrap_or_default()).collect())
     }
 
-    /// What stands under the mark of a sentence with these words in a file for `take`.
-    pub fn under(&self, words: &str, beginning: &str) -> Option<String> {
+    /// Whether a unit counts: nobody has to look at what stands in a section that does not.
+    fn counts(&self, text: &str, unit: &str, under: &[String]) -> bool {
+        self.known.whose.scope.lines.of(text, unit, under, &[]).is_none()
+    }
+
+    /// What stands under the mark of a sentence with these words in a file for `take`; `i` is the number of its text.
+    pub fn under(&self, i: usize, words: &str, beginning: &str) -> Option<String> {
+        let text = &self.texts[i];
         let number = || format!("#{:016x}", units::marks::number_of(words));
-        self.is_web.then(|| if self.has_words { beginning.to_string() } else { number() })
+        text.is_web.then(|| if text.has_words { beginning.to_string() } else { number() })
     }
 
-    /// Put the marks of a file into the one of the text, all or none; and say how many these are.
-    pub fn take(&self, given: &Path) -> Result<Vec<String>> {
-        let given = given.to_str().context("a path in UTF-8")?;
-        if self.is_web {
-            let said =
-                repo::output(self.programs.command("notation").args(["web", "mark", &self.name, given]))?;
-            return Ok(said.lines().map(str::to_string).collect());
+    /// Put the marks of files into those of their texts, all of a text or none; and say how many these are.
+    pub fn take(&self, given: &[(usize, PathBuf)]) -> Result<Vec<String>> {
+        let mut changes = Vec::new();
+        let mut web = Vec::new();
+        for (i, given) in given {
+            let given = given.to_str().context("a path in UTF-8")?;
+            let Marked { name, is_web, .. } = &self.texts[*i];
+            if *is_web {
+                web.extend([name.as_str(), given]);
+                continue;
+            }
+            let said = self.known.ask_of(self.repo, "marks", name, &[given])?;
+            let path = self.known.place_of(name, "marks.txt")?;
+            changes.extend(self.known.how_many(&path, &said));
+            write_file(self.repo, &path, &said)?;
+            changes.extend(self.known.forget_readings(self.repo, name)?);
         }
-        let said = self.known.ask_of(self.repo, "marks", &self.name, &[given])?;
-        let path = self.known.place_of(&self.name, "marks.txt")?;
-        let mut changes = self.known.how_many(&path, &said);
-        write_file(self.repo, &path, &said)?;
-        changes.extend(self.known.forget_readings(self.repo, &self.name)?);
+        if !web.is_empty() {
+            let said = repo::output(self.programs.command("notation").args(["web", "mark"]).args(web))?;
+            changes.extend(said.lines().map(str::to_string));
+        }
         Ok(changes)
     }
 }
@@ -4320,6 +4372,7 @@ mod tests {
                 waits,
                 uses: vec![],
                 excluded: None,
+                under: vec![],
                 subsystem: None,
             }
             .state()

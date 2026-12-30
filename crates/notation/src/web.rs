@@ -744,17 +744,34 @@ fn execute(library: &Library, command: &str, names: &[&str]) -> Result<bool> {
         }
         return Ok(true);
     }
-    if let "units" | "mark" | "agree" | "wordings" = *command {
+    if let "units" | "listing" | "mark" | "agree" | "wordings" = *command {
         let outside = outside::Outside::new(library, Path::new("."), crate::known::inputs(library.inputs)?)?;
         match (*command, names) {
+            // `web listing <text> …`: the units of several texts, each on a line that begins with its text.
+            ("listing", texts) => {
+                let texts: Vec<&Web> = texts.iter().map(|text| library.web(text)).collect::<Result<_>>()?;
+                for lines in in_parallel(&texts, |web| outside::listed(&outside, web)) {
+                    print!("{}", lines?);
+                }
+            }
             ("units", [text, units @ ..]) => outside::print(&outside, library.web(text)?, units)?,
             ("wordings", [text]) => outside::wordings(&outside, library.web(text)?)?,
-            ("mark", [text, file]) => {
-                outside::mark(&outside, library.web(text)?, &edition::read(Path::new(file))?)?
+            // `web mark <text> <file> [<text> <file> …]`: each text by itself, so what is wrong with one leaves the others as they were.
+            ("mark", names) if !names.is_empty() && names.len().is_multiple_of(2) => {
+                let pairs: Vec<(&Web, &str)> = names
+                    .chunks(2)
+                    .map(|pair| Ok((library.web(pair[0])?, pair[1])))
+                    .collect::<Result<_>>()?;
+                let done = in_parallel(&pairs, |(web, file)| {
+                    outside::mark(&outside, web, &edition::read(Path::new(file))?)
+                });
+                let wrong: Vec<String> =
+                    done.into_iter().filter_map(|one| one.err().map(|error| format!("{error:#}"))).collect();
+                ensure!(wrong.is_empty(), "{}", wrong.join("\n"));
             }
             ("agree", [lane, text, units @ ..]) => outside::agree(&outside, lane, library.web(text)?, units)?,
             _ => bail!(
-                "web units <text> [<unit> …], web mark <text> <file> or web agree <lane> <text> [<unit> …] [--but <unit> …]"
+                "web units <text> [<unit> …], web mark <text> <file> [<text> <file> …] or web agree <lane> <text> [<unit> …] [--but <unit> …]"
             ),
         }
         return Ok(true);

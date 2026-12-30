@@ -746,6 +746,7 @@ fn one(unit: String, kind: &'static str, waits: Option<&str>) -> Unit {
         waits: waits.into_iter().map(str::to_string).collect(),
         uses: BTreeSet::new(),
         excluded: None,
+        under: Vec::new(),
         subsystem: None,
         says: String::new(),
         mark: None,

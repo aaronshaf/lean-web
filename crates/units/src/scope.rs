@@ -9,8 +9,11 @@
 //! rfc8449 without 1, 3, 7: it only introduces, compares or registers
 //! ```
 //!
-//! A section stands for all below it, `A/124-310` for some sentences of one, `Part 5/B` for what the text calls `Part 5, B`, and `-` for none. An erratum goes with the
+//! In a web standard a section is called by the id of its heading, `css-borders without border-limit: …`: a definition there has a name of its own, and its reader says
+//! which headings it is under. A section stands for all below it, `A/124-310` for some sentences of one, `Part 5/B` for what the text calls `Part 5, B`, and `-` for none. An erratum goes with the
 //! sections that it is about. Why it is so is one of the reasons of `Why`, and what stands behind that is for people.
+//!
+//! `A/prose-3..9` are some paragraphs of a kind in a section of a web standard, whose units are called so.
 //!
 //! A sentence that binds can stand in such a section, `A client MUST …` in an introduction. How many of these a line leaves out is counted, and `coverage --left-out` shows
 //! them: a second agent reads them, as it does a mark.
@@ -59,15 +62,22 @@ impl Sections {
             let is_a_name = !name.is_empty() && name != "-" && !name.ends_with(',');
             ensure!(is_a_name, "a section without a name in `{text}`");
             let range = name.rsplit_once('/').and_then(|(section, range)| {
-                let (first, last) = range.split_once('-')?;
-                Some((section.to_string(), (first.parse::<usize>().ok()?, last.parse::<usize>().ok()?)))
+                // `A/prose-3..9`: the units of a kind, `A/prose-3` to `A/prose-9`.
+                let (section, (first, last)) = match range.rsplit_once('-') {
+                    Some((kind, range)) if range.contains("..") => {
+                        (format!("{section}/{kind}-"), range.split_once("..")?)
+                    }
+                    _ => (section.to_string(), range.split_once('-')?),
+                };
+                Some((section, (first.parse::<usize>().ok()?, last.parse::<usize>().ok()?)))
             });
             // A comma in a name is one between two names here.
             let whole = |name: &str| name.replace('/', ", ");
             Ok(match range {
                 Some((section, (first, last))) => {
                     ensure!(0 < first && first <= last, "`{name}` has no sentences");
-                    (whole(&section), Some((first, last)))
+                    let is_of_a_kind = section.ends_with('-');
+                    (if is_of_a_kind { section } else { whole(&section) }, Some((first, last)))
                 }
                 None => (whole(name), None),
             })
@@ -81,16 +91,27 @@ impl Sections {
             None => is_below(unit, section),
             Some((first, last)) => unit
                 .strip_prefix(section.as_str())
-                .and_then(|rest| rest.strip_prefix('/')?.parse::<usize>().ok())
+                .and_then(|rest| match section.ends_with('-') {
+                    true => rest.parse::<usize>().ok(),
+                    false => rest.strip_prefix('/')?.parse::<usize>().ok(),
+                })
                 .is_some_and(|part| (*first..=*last).contains(&part)),
         };
         self.0.iter().enumerate().filter(move |(_, own)| is_in(own)).map(|(i, _)| i)
     }
 
+    /// Whether one of these is a whole section with this name.
+    fn has(&self, heading: &str) -> bool {
+        self.0.iter().any(|(section, range)| range.is_none() && section == heading)
+    }
+
     fn show(&self, i: usize) -> String {
         let (section, range) = &self.0[i];
-        let section = section.replace(", ", "/");
-        range.map_or_else(|| section.clone(), |(first, last)| format!("{section}/{first}-{last}"))
+        match range {
+            Some((first, last)) if section.ends_with('-') => format!("{section}{first}..{last}"),
+            Some((first, last)) => format!("{}/{first}-{last}", section.replace(", ", "/")),
+            None => section.replace(", ", "/"),
+        }
     }
 }
 
@@ -130,8 +151,12 @@ impl Line {
     }
 
     /// Whether it leaves a unit out, by its name and by the sections that it is about where it has none itself, as an erratum.
-    fn leaves_out(&self, unit: &str, about: &[String]) -> bool {
+    /// `under` are the headings that it is under, for a unit whose name says nothing of them.
+    fn leaves_out(&self, unit: &str, under: &[String], about: &[String]) -> bool {
         let is_named = |name: &str| self.sections.of(name).next().is_some();
+        if under.iter().any(|heading| self.sections.has(heading)) {
+            return !self.is_only;
+        }
         match is_a_correction(unit) && !is_named(unit) {
             // Nobody knows what one is about that names no section.
             true => !about.is_empty() && about.iter().all(|name| is_named(name) != self.is_only),
@@ -205,9 +230,9 @@ impl Scope {
         self.0.values().flatten()
     }
 
-    /// The first line that leaves a unit of a text out, and `about` as `Line::leaves_out` has it.
-    pub fn of(&self, text: &str, unit: &str, about: &[String]) -> Option<&Line> {
-        self.0.get(text)?.iter().find(|line| line.leaves_out(unit, about))
+    /// The first line that leaves a unit of a text out, `under` and `about` as `Line::leaves_out` has them.
+    pub fn of(&self, text: &str, unit: &str, under: &[String], about: &[String]) -> Option<&Line> {
+        self.0.get(text)?.iter().find(|line| line.leaves_out(unit, under, about))
     }
 
     /// Whether nothing of a text counts, `only -`.
@@ -216,7 +241,8 @@ impl Scope {
         self.0.get(text).is_some_and(|lines| lines.iter().any(is_all))
     }
 
-    /// The sections that lines name and that a text does not have, each with the number of its line. `units` are the names of all units of the text.
+    /// The sections that lines name and that a text does not have, each with the number of its line. `units` are the names of all units of the text and of the
+    /// headings that these are under.
     pub fn gone<'a>(&self, text: &str, units: impl Iterator<Item = &'a str>) -> Vec<(usize, String)> {
         let lines = self.0.get(text).map_or(&[][..], Vec::as_slice);
         let mut left: Vec<BTreeSet<usize>> =
@@ -273,7 +299,7 @@ tray without 9.1.4: it only introduces, compares or registers
     #[test]
     fn sections_can_be_left_out() {
         let scope = scope();
-        let is_out = |text: &str, unit: &str| scope.of(text, unit, &[]).is_some();
+        let is_out = |text: &str, unit: &str| scope.of(text, unit, &[], &[]).is_some();
         for unit in
             ["5", "5/1", "5.1/2", "5.1.7", "7.3/4", "B/2", "B/3", "Part 3, 1/2", "Part 5, B.1/2", "5 (2)/1"]
         {
@@ -290,7 +316,7 @@ tray without 9.1.4: it only introduces, compares or registers
         assert!(scope.is_whole("key") && !scope.is_whole("lid"));
         let about = |text: &str, about: &[&str]| {
             let about: Vec<String> = about.iter().map(ToString::to_string).collect();
-            scope.of(text, "erratum 7", &about).is_some()
+            scope.of(text, "erratum 7", &[], &about).is_some()
         };
         assert_eq!(
             [about("box", &["5.1"]), about("box", &["5.1", "4"]), about("box", &[]), about("lid", &["2.4"])],
@@ -298,9 +324,58 @@ tray without 9.1.4: it only introduces, compares or registers
         );
         assert!(about("lid", &["3"]) && about("key", &["3"]));
         // A text can have several lines, and the first one that leaves a unit out says why.
-        let why = |unit: &str| scope.of("tray", unit, &[]).map(|line| line.at);
+        let why = |unit: &str| scope.of("tray", unit, &[], &[]).map(|line| line.at);
         assert_eq!([why("9.1/1"), why("9.1.4/2"), why("8")], [None, Some(7), Some(6)]);
-        assert_eq!(scope.of("lid", "1", &[]).unwrap().reason, "in box, key: they say what a lid is");
+        assert_eq!(scope.of("lid", "1", &[], &[]).unwrap().reason, "in box, key: they say what a lid is");
+    }
+
+    /// spec 004 FR25: a definition of a web standard is called by its own id, and is left out with the heading that it is under.
+    #[test]
+    fn headings_can_be_left_out() {
+        let mut scope = Scope::default();
+        let lines = "hats without brims, feathers/2-3: people do it\nshoes only laces: people do it\n";
+        assert_eq!(scope.add(lines), []);
+        let is_out = |text: &str, unit: &str, under: &[&str]| {
+            let under: Vec<String> = under.iter().map(ToString::to_string).collect();
+            scope.of(text, unit, &under, &[]).is_some()
+        };
+        assert!(is_out("hats", "valdef-brim-wide", &["parts", "brims", "wide-brims"]));
+        assert!(
+            !is_out("hats", "valdef-brim-wide", &["parts", "crowns"]) && !is_out("hats", "brimstone", &[])
+        );
+        // Some sentences of a section are not the whole of it.
+        assert!(!is_out("hats", "valdef-feather-red", &["feathers"]));
+        assert!(
+            is_out("shoes", "valdef-heel-high", &["heels"])
+                && !is_out("shoes", "valdef-lace-long", &["laces"])
+        );
+        assert_eq!(scope.gone("hats", ["brims", "feathers/2"].into_iter()), []);
+        // Of a text of which only some sections count, what stands under such a heading counts, whichever headings are around that one and in it.
+        assert!(!is_out("shoes", "valdef-lace-long", &["parts", "laces", "long-laces"]));
+        assert!(is_out("shoes", "valdef-sole", &["parts"]) && is_out("shoes", "valdef-sole", &[]));
+    }
+
+    /// spec 004 FR25: some paragraphs of a kind can be left out, or be all that counts, by their numbers.
+    #[test]
+    fn paragraphs_can_be_left_out() {
+        let mut scope = Scope::default();
+        let lines = "coats without cuffs/prose-3..5: people do it\nsocks only toes/prose-2..2, heels/requirement-1..9: people do it\n";
+        assert_eq!(scope.add(lines), []);
+        let is_out = |text: &str, unit: &str| scope.of(text, unit, &["cuffs".to_string()], &[]).is_some();
+        assert_eq!(
+            ["cuffs/prose-2", "cuffs/prose-3", "cuffs/prose-5", "cuffs/prose-6", "cuffs/requirement-3"]
+                .map(|unit| is_out("coats", unit)),
+            [false, true, true, false, false]
+        );
+        assert_eq!(
+            ["toes/prose-2", "toes/prose-3", "heels/requirement-8"].map(|unit| is_out("socks", unit)),
+            [false, true, false]
+        );
+        assert_eq!(
+            scope.gone("socks", ["toes/prose-2"].into_iter()),
+            [(2, "heels/requirement-1..9".to_string())]
+        );
+        assert_eq!(Scope::default().add("coats without cuffs/prose-5..3: people do it").len(), 1);
     }
 
     /// spec 004 FR25: what a line names has to be there, and why nothing of it counts is one of the reasons that there are.
