@@ -33,25 +33,29 @@ pub struct Had {
     looked: Instant,
     threads: BTreeMap<u32, Thread>,
     waited: Duration,
+    /// How long one of its threads ran, whichever that was between each two looks: the process could run in all of that.
+    ran: Duration,
 }
 
 impl Had {
     /// From now on.
     pub fn of(process: u32) -> Had {
-        let thread = |now| Thread { now, counted: Duration::ZERO, before: Duration::ZERO };
-        let threads = threads(process).into_iter().map(|(id, now)| (id, thread(now))).collect();
+        let threads = threads(process).into_iter().map(|(id, now)| (id, thread_of(now))).collect();
         let now = Instant::now();
-        Had { process, started: now, looked: now, threads, waited: Duration::ZERO }
+        Had { process, started: now, looked: now, threads, waited: Duration::ZERO, ran: Duration::ZERO }
     }
 
     /// How long that is up to now, or somewhat less: a wait that is not over can have begun right after the last look before it. The more often
     /// somebody asks, the better it is known.
     pub fn until_now(&mut self) -> Duration {
         let (now, threads) = (Instant::now(), threads(self.process));
-        self.waited += waited(now - self.looked, &mut self.threads, threads);
+        let between = waited(now - self.looked, &mut self.threads, threads);
+        self.waited += between.waited;
+        self.ran += between.ran;
         self.looked = now;
         let before = self.threads.values().map(|thread| thread.before).max().unwrap_or_default();
-        (now - self.started).saturating_sub(self.waited + before)
+        // A wait counts whole at its end, and another thread may have run in the part of it that nobody had seen.
+        (now - self.started).saturating_sub(self.waited + before).max(self.ran)
     }
 }
 
@@ -74,14 +78,27 @@ struct Thread {
     before: Duration,
 }
 
+fn thread_of(now: Says) -> Thread {
+    Thread { now, counted: Duration::ZERO, before: Duration::ZERO }
+}
+
+/// What a process did between two looks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Between {
+    waited: Duration,
+    /// How long that one of its threads ran that ran longest.
+    ran: Duration,
+}
+
 /// How long a process has waited for a processor since the last look, which was so long ago: what the thread has that has waited most, for the others
 /// may wait for that one. In the time in which one of them ran, it did not wait, or one with more busy threads than there are processors would wait all
 /// the time. When a wait is over, what it had lasted before anybody saw it counts, too.
-fn waited(time: Duration, threads: &mut BTreeMap<u32, Thread>, now: BTreeMap<u32, Says>) -> Duration {
+fn waited(time: Duration, threads: &mut BTreeMap<u32, Thread>, now: BTreeMap<u32, Says>) -> Between {
     let ran = |(id, now): (&u32, &Says)| {
         now.ran.saturating_sub(threads.get(id).map_or(Duration::ZERO, |old| old.now.ran))
     };
-    let idle = time.saturating_sub(now.iter().map(ran).max().unwrap_or_default());
+    let ran = now.iter().map(ran).max().unwrap_or_default().min(time);
+    let idle = time - ran;
     let mut most = Duration::ZERO;
     let mut next = BTreeMap::new();
     for (id, now) in now {
@@ -106,7 +123,7 @@ fn waited(time: Duration, threads: &mut BTreeMap<u32, Thread>, now: BTreeMap<u32
         }
     }
     *threads = next;
-    most
+    Between { waited: most, ran }
 }
 
 /// What the system says of each thread of a process; of none where it says nothing. Not every kernel says which processes another one has started, and
@@ -194,12 +211,11 @@ mod tests {
         // Threads at the start, and then at looks that are 100 ms apart, each with what is certain then, and what may be more.
         type Looks<'a> = &'a [(&'a [(u32, Says)], u64, u64)];
         let check = |start: &[(u32, Says)], looks: Looks| {
-            let thread = |now| Thread { now, counted: Duration::ZERO, before: Duration::ZERO };
             let mut threads: BTreeMap<u32, Thread> =
-                start.iter().map(|(id, now)| (*id, thread(*now))).collect();
+                start.iter().map(|(id, now)| (*id, thread_of(*now))).collect();
             for (i, (now, certain, more)) in looks.iter().enumerate() {
                 let now = now.iter().copied().collect();
-                let found = waited(millis(100), &mut threads, now);
+                let found = waited(millis(100), &mut threads, now).waited;
                 let before = threads.values().map(|thread| thread.before).max().unwrap_or_default();
                 assert_eq!((found, before), (millis(*certain), millis(*more)), "look {i}");
             }
@@ -248,6 +264,19 @@ mod tests {
         let looks: Looks = &[(&[(2, says('R', 1, 0))], 0, 0), (&[(3, says('R', 1, 0))], 0, 0)];
         check(&[(1, says('R', 5, 0))], looks);
         check(&[], &[(&[], 0, 0)]);
+        // A rhythm of two threads that always want to run, in which each wait began before anybody saw it, and the other one ran in it: by the waits
+        // alone it would never have had anything. One of them ran for 3 of the 300 ms at the start of the first of three looks, and for 95 at the end
+        // of each of the other two.
+        let one = |ran: [u64; 3]| {
+            ran.map(|ran| Says { wants_to_run: true, ran: millis(ran), waited: Duration::ZERO })
+        };
+        let looks = [one([3, 98, 98]), one([3, 3, 98])];
+        let mut threads: BTreeMap<u32, Thread> = [1, 2].map(|id| (id, thread_of(says('R', 0, 0)))).into();
+        let ran = (0..3).map(|i| {
+            let now = [(1, looks[0][i]), (2, looks[1][i])].into();
+            waited(millis(100), &mut threads, now).ran
+        });
+        assert_eq!(ran.collect::<Vec<_>>(), [millis(3), millis(95), millis(95)]);
     }
 
     /// A program that a test starts, which ends with it.
