@@ -1556,7 +1556,7 @@ integer-types/prose-1 Shaders.Wgsl.wrap, Shaders.Wgsl.ofExact
   Expressions on concrete integer types that overflow produce a result that
 f32 Shaders.Wgsl.Scalar.format?
   The f32 type is the set of 32-bit floating point values of the binary32
-f16 Shaders.Wgsl.Scalar.format?, Shaders.Wgsl.checkWritten
+f16 Shaders.Wgsl.Scalar.format?, Shaders.Wgsl.predeclared, Shaders.Wgsl.checkTemplate, Shaders.Wgsl.checkName, Shaders.Wgsl.checkCall
   The f16 type is the set of 16-bit floating point values of the binary16
 floating-point-types/prose-1 data floating-point-types
   The following table lists certain extreme values for floating point
