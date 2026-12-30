@@ -16,6 +16,7 @@ use serde_json::Value;
 use versions::{Latest, Version, VersionSet, Versions};
 
 use crate::prose::Text;
+use crate::respec::{self, Terms};
 use crate::whatwg::{DEFINES, Element, Listed, Node, Standard, Step};
 
 /// W3C's list of the web's specifications.
@@ -27,7 +28,7 @@ const READERS: &[&str] = &["gen", "coverage"];
 /// Ecma's texts are written with other marks, and have a reader of their own (`spec.rs`).
 const ECMA: &[&str] = &["ecma", "tc39-"];
 
-/// The texts that the others call: they are read first.
+/// The texts that the others call: what they define has a plain name when something else has the same one.
 const FIRST: &[&str] = &[
     "infra",
     "webidl",
@@ -100,7 +101,8 @@ pub struct Pinned {
     pub pages: Vec<PathBuf>,
 }
 
-/// The texts of a set, those that the others call in front.
+/// The texts of a set, those that the others call in front. Whoever reads their pages asks first whether they are here (`read`): what is
+/// generated is made from their transcriptions, and needs none.
 pub fn pinned(versions: &Versions, set: &VersionSet) -> Result<Vec<Pinned>> {
     let mut out = Vec::new();
     for (name, version, pin) in set.own() {
@@ -119,8 +121,12 @@ pub fn pinned(versions: &Versions, set: &VersionSet) -> Result<Vec<Pinned>> {
             .collect();
         let is_main =
             |page: &PathBuf| page.file_name().is_some_and(|name| name == "spec.html" || name == "index.html");
-        let Some(main) = pages.iter().position(is_main) else { continue };
-        let directory = set.directory(name)?;
+        // One without such a page has several texts, and the first that is pinned is in front.
+        if pages.is_empty() {
+            continue;
+        }
+        let main = pages.iter().position(is_main).unwrap_or(0);
+        let directory = versions.directory(name, version);
         pages.iter_mut().for_each(|page| *page = directory.join(&page));
         pages.swap(0, main);
         pages[1..].sort();
@@ -138,6 +144,9 @@ pub fn pinned(versions: &Versions, set: &VersionSet) -> Result<Vec<Pinned>> {
 
 /// The texts, read.
 pub fn read(versions: &Versions, set: &VersionSet, texts: &[Pinned]) -> Result<Vec<Standard>> {
+    for text in texts {
+        versions.fetched(&text.name, &text.version)?;
+    }
     let mut trees: Vec<Element> =
         in_parallel(texts, |text| tree(&text.pages).with_context(|| format!("in {}", text.name)))
             .into_iter()
@@ -151,7 +160,23 @@ pub fn read(versions: &Versions, set: &VersionSet, texts: &[Pinned]) -> Result<V
             scope.spawn(move || resolve(tree, &text.name, homes, ids));
         }
     });
+    // The texts that are pinned as sources, whose links lead to the definitions of all.
+    let sources: Vec<usize> =
+        in_parallel(texts, is_source).into_iter().enumerate().filter_map(|(i, is)| is.then_some(i)).collect();
+    if !sources.is_empty() {
+        sources.iter().for_each(|&i| respec::name_definitions(&mut trees[i]));
+        let mut terms = Terms::default();
+        texts.iter().zip(&trees).for_each(|(text, tree)| terms.add(&text.name, tree));
+        for i in sources {
+            respec::expand(&mut trees[i], &texts[i].name, &terms);
+        }
+    }
     Ok(trees.into_iter().map(Standard::of).collect())
+}
+
+/// Whether a text is a source that ReSpec would change.
+fn is_source(text: &Pinned) -> bool {
+    text.pages.first().and_then(|page| text_of(page).ok()).is_some_and(|page| respec::is_source(&page))
 }
 
 /// The pages of a text as one tree.
@@ -447,6 +472,26 @@ fn entry_of<'a>(list: &[&'a Value], name: &str, latest: &Latest, pin: &Version) 
         .or_else(|| list.iter().copied().find(in_repository))
 }
 
+/// Check that a text named here is one of the texts.
+pub fn known(texts: &[Pinned]) -> Result<()> {
+    let names: BTreeSet<&str> = texts.iter().map(|text| text.name.as_str()).collect();
+    for name in FIRST {
+        ensure!(names.contains(name), "`{name}` is no text of the web that is pinned");
+    }
+    Ok(())
+}
+
+/// The path of a directory with the transcription of a text.
+pub fn data(root: &Path, name: &str, version: &str) -> PathBuf {
+    root.join("spec-data").join(name).join(version)
+}
+
+/// Whether such a directory has a transcription. One with a license only is there because sentences of the text are quoted (spec 003 FR14).
+pub fn is_transcribed(data: &Path) -> bool {
+    let files = std::fs::read_dir(data).into_iter().flatten().flatten();
+    files.into_iter().any(|file| file.file_name() != "LICENSE.md")
+}
+
 /// The definition that a link leads to: `dom#concept-node`, also from the text itself.
 pub fn target(name: &str, link: &str) -> String {
     let link = link.strip_prefix(DEFINES).map_or_else(|| link.to_string(), |id| format!("#{id}"));
@@ -587,5 +632,33 @@ mod tests {
         std::fs::remove_dir_all(&root).unwrap();
         let found: Vec<_> = texts.iter().map(|text| (text.version.as_str(), text.pages.as_slice())).collect();
         assert_eq!(found, [("2.0", &[root.join("external/breaks/2.0/spec.html")][..])]);
+    }
+
+    /// spec 003 FR14, spec 020 FR1: a text whose sentences are quoted has its license here, and is not transcribed for that.
+    #[test]
+    fn a_license_is_no_transcription() {
+        let data = std::env::temp_dir().join(format!("lean-web-license-only-{}", std::process::id()));
+        assert!(!is_transcribed(&data));
+        std::fs::create_dir_all(&data).unwrap();
+        std::fs::write(data.join("LICENSE.md"), "Copyright").unwrap();
+        assert!(!is_transcribed(&data));
+        std::fs::write(data.join("ropes.notation"), "").unwrap();
+        assert!(is_transcribed(&data));
+        std::fs::remove_dir_all(&data).unwrap();
+    }
+
+    /// spec 003 FR8, spec 020 FR1: what is generated is made from transcriptions, for which no page has to be here. Whoever reads a page is told
+    /// that it is not.
+    #[test]
+    fn a_text_is_known_without_its_page() {
+        let external = "[ropes]\ntitle = \"Ropes\"\nused-by = [\"coverage\"]\nlatest = { page = \"https://example.com/\", pattern = \
+             \"version {version}\" }\n[ropes.versions.\"1\"]\nfiles = { \"spec.html\" = \"https://example.com/1/\" }\nhash = \
+             \"sha256:0123456789012345678901234567890123456789012345678901234567890123\"\nlicense = \"MIT\"\n";
+        let versions = Versions::parse(Path::new("not/here"), external, "[latest]\nropes = \"1\"\n").unwrap();
+        let set = versions.set("latest").unwrap();
+        let texts = pinned(&versions, &set).unwrap();
+        assert_eq!(texts.iter().map(|text| text.name.as_str()).collect::<Vec<_>>(), ["ropes"]);
+        let error = read(&versions, &set, &texts).err().expect("it is not here").to_string();
+        assert!(error.contains("ropes 1 is not fetched"), "{error}");
     }
 }

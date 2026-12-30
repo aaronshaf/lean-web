@@ -3,6 +3,8 @@
 //!
 //! The same tokens make up the templates of the phrasebook, where `$x` can stand inside a mark.
 
+use std::sync::Arc;
+
 /// What a mark says its text is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Mark {
@@ -165,6 +167,12 @@ pub fn tokens(text: &str) -> Vec<Token> {
     placed(text).into_iter().map(|(_, token)| token).collect()
 }
 
+/// The first token of a text that does not start with a space, and the length of what it takes.
+pub fn first_token(text: &str) -> (Token, usize) {
+    let (kind, len) = token(text);
+    (Token { kind, space: false, link: None }, len)
+}
+
 /// The tokens of a line of prose, each with the place where it starts.
 fn placed(text: &str) -> Vec<(usize, Token)> {
     let mut out = Vec::new();
@@ -186,11 +194,40 @@ fn placed(text: &str) -> Vec<(usize, Token)> {
 
 /// A line of prose, and where its links lead. The web standards link a word to its definition, which says what the word means there:
 /// “append” is one thing for a list and another for a node.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default)]
 pub struct Text {
     words: String,
     links: Vec<Link>,
+    /// Which of its words were published, and where.
+    runs: Vec<Run>,
 }
+
+/// A paragraph as it was published, and the numbers of the pieces of its page that its words are from.
+#[derive(Debug)]
+pub struct Paragraph {
+    pub text: Text,
+    pub from: Vec<usize>,
+}
+
+/// A part of a text that stands in a paragraph as it was published. What a standard's lists of steps are made into is put together from such
+/// parts and from words of ours, and this is how each word is found again. It can be empty: that only says that the text is about the paragraph.
+#[derive(Clone, Debug)]
+pub struct Run {
+    pub start: usize,
+    pub end: usize,
+    /// The paragraph, and where the part starts there.
+    pub of: Arc<Paragraph>,
+    pub at: usize,
+}
+
+/// Two texts are the same when their words and their links are.
+impl PartialEq for Text {
+    fn eq(&self, other: &Text) -> bool {
+        self.words == other.words && self.links == other.links
+    }
+}
+
+impl Eq for Text {}
 
 /// A link, by its place in the line.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -223,19 +260,91 @@ impl PartialEq<&str> for Text {
 
 impl From<&str> for Text {
     fn from(words: &str) -> Text {
-        Text { words: words.to_string(), links: vec![] }
+        Text { words: words.to_string(), ..Text::default() }
     }
 }
 
 impl From<String> for Text {
     fn from(words: String) -> Text {
-        Text { words, links: vec![] }
+        Text { words, ..Text::default() }
     }
 }
 
 impl Text {
     pub fn new(words: String, links: Vec<Link>) -> Text {
-        Text { words, links }
+        Text { words, links, runs: vec![] }
+    }
+
+    /// The text as one that is published like this, in some pieces of a page.
+    pub fn published(self, from: Vec<usize>) -> Text {
+        let run = Run {
+            start: 0,
+            end: self.words.len(),
+            of: Arc::new(Paragraph { text: self.clone(), from }),
+            at: 0,
+        };
+        Text { runs: vec![run], ..self }
+    }
+
+    /// The text with marks for what it is on its page (“↪ a case”, “• a point”) as one published paragraph, in the pieces that its parts are in.
+    pub fn into_published(self) -> Text {
+        let mut from: Vec<usize> = self.runs.iter().flat_map(|run| run.of.from.iter().copied()).collect();
+        from.sort_unstable();
+        from.dedup();
+        Text { runs: vec![], ..self }.published(from)
+    }
+
+    /// The words and the links, said again somewhere else: nobody published them there.
+    pub fn again(&self) -> Text {
+        Text { runs: vec![], ..self.clone() }
+    }
+
+    pub fn runs(&self) -> &[Run] {
+        &self.runs
+    }
+
+    /// No words, and that they are about what this text is about.
+    pub fn nothing(&self) -> Text {
+        let runs = self.runs.iter().map(|run| Run { start: 0, end: 0, ..run.clone() }).collect();
+        Text { runs, ..Text::default() }
+    }
+
+    /// The words with those links that are asked for, as a phrasebook writes them.
+    pub fn with_links(&self, is_asked: &dyn Fn(&str) -> bool) -> String {
+        let (mut out, mut at) = (String::new(), 0);
+        for link in self.links.iter().filter(|link| is_asked(&link.target)) {
+            out += &self.words[at..link.start];
+            out += &format!("⟦{}⟧({})", &self.words[link.start..link.end], link.target);
+            at = link.end;
+        }
+        out + &self.words[at..]
+    }
+
+    /// Words with their links as a phrasebook writes them: “is an ⟦ASCII digit⟧(infra#ascii-digit)”.
+    pub fn marked(text: &str) -> Text {
+        let (mut words, mut links, mut rest) = (String::new(), Vec::new(), text);
+        // `#location-(url)`: a target can have parentheses of its own.
+        let end = |target: &str| {
+            let mut open = 0;
+            target.find(|c: char| {
+                open += i32::from(c == '(') - i32::from(c == ')');
+                open < 0
+            })
+        };
+        while let Some((before, more)) = rest.split_once('⟦')
+            && let Some((linked, more)) = more.split_once("⟧(")
+            && let Some((target, more)) = end(more).map(|end| (&more[..end], &more[end + 1..]))
+        {
+            words += before;
+            links.push(Link {
+                start: words.len(),
+                end: words.len() + linked.len(),
+                target: target.to_string(),
+            });
+            words += linked;
+            rest = more;
+        }
+        Text::new(words + rest, links)
     }
 
     pub fn links(&self) -> &[Link] {
@@ -250,7 +359,20 @@ impl Text {
             end: link.end - from,
             target: link.target.clone(),
         });
-        Text { links: links.collect(), words: self.words[from..to].to_string() }
+        let runs = self.runs.iter().filter(|run| run.start <= to && from <= run.end).map(|run| {
+            let (start, end) = (run.start.max(from), run.end.min(to));
+            Run { start: start - from, end: end - from, of: run.of.clone(), at: run.at + start - run.start }
+        });
+        // One of which nothing is left says nothing, unless it had no words before.
+        let is_something = |run: &Run| {
+            run.start < run.end
+                || self.runs.iter().any(|own| own.start == own.end && Arc::ptr_eq(&own.of, &run.of))
+        };
+        Text {
+            links: links.collect(),
+            words: self.words[from..to].to_string(),
+            runs: runs.filter(is_something).collect(),
+        }
     }
 
     /// This text and another one after it.
@@ -261,6 +383,11 @@ impl Text {
             start: at + link.start,
             end: at + link.end,
             target: link.target.clone(),
+        }));
+        self.runs.extend(more.runs.iter().map(|run| Run {
+            start: at + run.start,
+            end: at + run.end,
+            ..run.clone()
         }));
     }
 
@@ -293,19 +420,33 @@ impl Text {
 
     /// The text with a capital first letter.
     pub fn capital(&self) -> Text {
+        self.with_first(|first| first.to_uppercase().collect())
+    }
+
+    /// The text with a small first letter.
+    pub fn small(&self) -> Text {
+        self.with_first(|first| first.to_lowercase().collect())
+    }
+
+    fn with_first(&self, change: impl Fn(char) -> String) -> Text {
         let mut chars = self.words.chars();
         let Some(first) = chars.next() else { return self.clone() };
-        let upper: String = first.to_uppercase().collect();
-        if upper.len() != first.len_utf8() {
-            return Text { words: upper + chars.as_str(), links: vec![] };
+        let changed = change(first);
+        if changed.len() != first.len_utf8() {
+            return Text::from(changed + chars.as_str());
         }
-        Text { words: upper + chars.as_str(), links: self.links.clone() }
+        Text { words: changed + chars.as_str(), links: self.links.clone(), runs: self.runs.clone() }
     }
 
     /// The text from the place where one of its slices starts.
-    pub fn from_slice(&self, slice: &str) -> Text {
+    pub fn piece(&self, slice: &str) -> Text {
         let start = slice.as_ptr() as usize - self.words.as_ptr() as usize;
         self.slice(start, start + slice.len())
+    }
+
+    /// Where each of its tokens starts.
+    pub fn places(&self) -> Vec<usize> {
+        placed(&self.words).into_iter().map(|(start, _)| start).collect()
     }
 
     /// The tokens, each link at its first one.
@@ -357,7 +498,8 @@ fn fits(mark: Mark, text: &str) -> bool {
         Mark::Clause | Mark::Title => !text.contains(['"', '<', ' ']),
         Mark::Alias => named(""),
         Mark::Field => named("%.@"),
-        Mark::Nonterminal => named("[],?~+ _"),
+        // Between the bars of a table there is a space on each side.
+        Mark::Nonterminal => named("[],?~+ _") && !text.starts_with(' '),
         Mark::Enum => named("-+ "),
         Mark::Intrinsic => named("._[] "),
         Mark::Bold => {
@@ -504,7 +646,7 @@ pub fn untokenize(tokens: &[Token]) -> String {
     out
 }
 
-/// The sentences of a step, each with a capital letter after a full stop.
+/// The sentences of a step, each with a capital letter after a full stop, or after one in parentheses: “(See below.) Return.”
 pub fn sentences(text: &Text) -> Vec<Text> {
     let mut out = Vec::new();
     let mut start = 0;
@@ -512,9 +654,10 @@ pub fn sentences(text: &Text) -> Vec<Text> {
     let bytes = text.as_bytes();
     for (i, c) in text.char_indices() {
         quoted ^= c == '`' || c == '"';
-        let ends = c == '.' && !quoted && bytes.get(i + 1) == Some(&b' ');
+        let end = i + 1 + usize::from(bytes.get(i + 1) == Some(&b')'));
+        let ends = c == '.' && !quoted && bytes.get(end) == Some(&b' ');
         let starts = ends
-            && text[i + 2..]
+            && text[end + 1..]
                 .starts_with(|c: char| c.is_ascii_uppercase() || c == '_' || c == '`' || c == '(');
         // “i.e. ”, “e.g. ”, “vs. ”
         let short = text[..i].ends_with("i.e")
@@ -522,8 +665,8 @@ pub fn sentences(text: &Text) -> Vec<Text> {
             || text[..i].ends_with("vs")
             || text[..i].ends_with("etc");
         if starts && !short {
-            out.push(text.slice(start, i + 1).trimmed());
-            start = i + 2;
+            out.push(text.slice(start, end).trimmed());
+            start = end + 1;
         }
     }
     out.push(text.slice(start, text.len()).trimmed());
@@ -536,6 +679,20 @@ mod tests {
 
     fn kinds(text: &str) -> Vec<Kind> {
         tokens(text).into_iter().map(|t| t.kind).collect()
+    }
+
+    /// spec 020 FR1: a sentence ends where the next one starts, in parentheses too. Code, a string and “e.g.” have full stops that end none.
+    #[test]
+    fn sentences_end_at_a_full_stop() {
+        for (text, expected) in [
+            ("Do it. _x_ is 1. Return.", &["Do it.", "_x_ is 1.", "Return."][..]),
+            ("(See below.) Insert it.", &["(See below.)", "Insert it."]),
+            ("Do it (see below). Return.", &["Do it (see below).", "Return."]),
+            ("Take `a. B` or \"c. D\", e.g. A.", &["Take `a. B` or \"c. D\", e.g. A."]),
+        ] {
+            let found: Vec<String> = sentences(&text.into()).iter().map(ToString::to_string).collect();
+            assert_eq!(found, expected);
+        }
     }
 
     /// spec 010 FR3: a line of the standard is its tokens, and nothing is lost.
@@ -553,6 +710,22 @@ mod tests {
         ] {
             assert_eq!(untokenize(&tokens(line)), line);
         }
+    }
+
+    /// spec 010 FR3, spec 020 FR1: the parts of a published paragraph are found again in what is put together from them, and words of ours are not.
+    #[test]
+    fn a_text_knows_where_its_words_were_published() {
+        let paragraph = Text::marked("If ⟦_x_⟧(#x) is null, then return.").published(vec![7]);
+        let start = paragraph.find("_x_").expect("there");
+        let text = Text::of(&[&"Otherwise, if ", &paragraph.slice(start, start + "_x_ is null".len()), &":"]);
+        assert_eq!((&*text, text.links().len()), ("Otherwise, if _x_ is null:", 1));
+        let runs: Vec<(usize, usize, usize)> =
+            text.runs().iter().map(|run| (run.start, run.end, run.at)).collect();
+        assert_eq!(runs, [(14, 25, start)]);
+        assert_eq!(text.runs()[0].of.from, [7]);
+        assert!(text.again().runs().is_empty() && text.nothing().runs().len() == 1);
+        // Two texts are the same when their words and links are, wherever they were published.
+        assert_eq!(text.again(), text);
     }
 
     /// spec 010 FR3: marks hold names and values; everything else is plain.

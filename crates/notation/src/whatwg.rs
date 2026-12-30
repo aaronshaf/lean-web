@@ -14,17 +14,39 @@ use std::sync::OnceLock;
 
 use anyhow::{Context, Result, bail, ensure};
 
+use crate::cases;
 use crate::prose::{Link, Text};
 
 /// A part of a page.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Node {
-    Text(String),
+    Text(Piece),
     Element(Element),
 }
 
+/// Some words of a page, and their number among all that it has. It counts from 1 on: words that were put there have 0.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Piece {
+    pub words: String,
+    pub number: usize,
+}
+
+impl std::ops::Deref for Piece {
+    type Target = String;
+
+    fn deref(&self) -> &String {
+        &self.words
+    }
+}
+
+impl From<String> for Piece {
+    fn from(words: String) -> Piece {
+        Piece { words, number: 0 }
+    }
+}
+
 /// An element with its attributes and what is in it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Element {
     pub name: String,
     pub attributes: Vec<(String, String)>,
@@ -265,7 +287,7 @@ pub fn page(text: &str) -> Result<Element> {
     while !rest.is_empty() {
         let at = rest.find('<').unwrap_or(rest.len());
         if at > 0 {
-            builder.add(Node::Text(decode(&rest[..at])));
+            builder.add(Node::Text(decode(&rest[..at]).into()));
             rest = &rest[at..];
             continue;
         }
@@ -292,7 +314,7 @@ pub fn page(text: &str) -> Result<Element> {
         builder.start(&name, attributes(&tag[end..]), closed);
         if matches!(name.as_str(), "script" | "style") {
             let end = rest.find(&format!("</{name}")).context("a script without end")?;
-            builder.add(Node::Text(rest[..end].to_string()));
+            builder.add(Node::Text(rest[..end].to_string().into()));
             rest = &rest[end..];
         }
     }
@@ -303,6 +325,8 @@ pub fn page(text: &str) -> Result<Element> {
 /// One step: its line of prose, and the steps under it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Step {
+    /// What other steps call it that jump to it: “loop” of “_Loop_: If _x_ …”.
+    pub label: Option<String>,
     pub text: Text,
     pub body: Vec<Step>,
 }
@@ -324,6 +348,8 @@ struct Writer {
     out: String,
     /// Where the links lead, in the order in which they start.
     targets: Vec<String>,
+    /// The pieces of the page that it has written.
+    from: Vec<usize>,
 }
 
 /// Stand around the text of a `<code>` until the quotation marks around it are seen.
@@ -422,6 +448,10 @@ fn without_code_marks(text: &str) -> String {
 /// The alias of a `<var>`, whose text can have several words: `legacyTargetOverrideFlag`.
 pub fn alias(text: &str) -> String {
     let mut out = String::new();
+    // `timezone<sub>hours</sub>`, `x<sup>'</sup>`: the marks are no part of the name.
+    let text = ["<sub>", "</sub>", "<sup>", "</sup>"]
+        .iter()
+        .fold(text.to_string(), |text, mark| text.replace(mark, " "));
     // `top-level browsing contexts`, `pending_list`: a name in the notation has letters and digits.
     for (i, word) in text
         .split(|c: char| c.is_whitespace() || matches!(c, '-' | '_'))
@@ -449,12 +479,42 @@ pub fn alias(text: &str) -> String {
 /// Whether an element holds nothing that belongs to the step around it: notes, examples and
 /// references to the list of standards.
 fn aside(element: &Element) -> bool {
-    let class = ["note", "example", "warning", "domintro", "XXX", "issue", "mdn-anno"];
+    is_a_note(element) || is_a_remark(element)
+}
+
+/// Whether an element is a warning or an open question of the text, a figure with its caption, or an aside. It is no part of the step around it,
+/// and a unit of its own: only notes and examples are said to ask for nothing. Such words inside of a sentence belong to it: “…, <span
+/// class=XXX>converted to an `Authorization` value</span>”.
+fn is_a_remark(element: &Element) -> bool {
+    matches!(element.name.as_str(), "figure" | "aside")
+        || ["warning", "XXX", "issue"].iter().any(|class| element.has_class(class)) && !is_inline(element)
+}
+
+/// Whether an element is only for the reader, or a reference to the list of standards.
+fn is_a_note(element: &Element) -> bool {
+    let class = ["note", "tablenote", "example", "domintro", "mdn-anno"];
     let href = element.attribute("href");
     class.iter().any(|c| element.has_class(c))
         || href.starts_with("#biblio-")
         || href.starts_with("#refs")
         || (element.name == "a" && element.has_class("self-link"))
+}
+
+/// Whether an element of code has a name of the prose in it.
+fn holds_a_name(element: &Element) -> bool {
+    element
+        .children
+        .iter()
+        .any(|node| matches!(node, Node::Element(child) if child.name == "var" || holds_a_name(child)))
+}
+
+/// Whether code is about a member of something: `options.publicKey`, `key.[[type]]`, `Get(o, name)`. `Promise<T>` and `T?` are types.
+fn is_a_path(element: &Element) -> bool {
+    let fits = |text: &str| !text.contains(['<', '>', '?', '{', '}', '=', ';', '/']) && !text.contains("...");
+    element.children.iter().all(|node| match node {
+        Node::Text(text) => fits(text),
+        Node::Element(child) => is_a_path(child),
+    })
 }
 
 impl Writer {
@@ -466,7 +526,10 @@ impl Writer {
 
     fn node(&mut self, node: &Node) {
         let element = match node {
-            Node::Text(text) => return self.out.push_str(text),
+            Node::Text(text) => {
+                self.from.push(text.number);
+                return self.out.push_str(text);
+            }
             Node::Element(element) => element,
         };
         if aside(element) {
@@ -476,6 +539,7 @@ impl Writer {
             "var" => {
                 let mut inner = Writer::default();
                 inner.nodes(&element.children);
+                self.from.append(&mut inner.from);
                 self.out.push_str(&format!("_{}_", alias(&inner.finish())));
             }
             "a" if !element.attribute("href").is_empty() => {
@@ -486,6 +550,8 @@ impl Writer {
                 let id = own_ids(element).into_iter().chain(ids_in(element)).next().unwrap_or_default();
                 self.link(format!("{DEFINES}{id}"), &element.children);
             }
+            // `<code><var>options</var>.<code>publicKey</code></code>`: a name in it is no code, and the others are.
+            "code" if holds_a_name(element) && is_a_path(element) => self.code_with_names(element),
             "code" if !self.out.trim_end_matches(LINK).ends_with(CODE[0]) => {
                 self.out.push(CODE[0]);
                 self.nodes(&element.children);
@@ -498,6 +564,44 @@ impl Writer {
             }
             "br" => self.out.push(' '),
             _ => self.nodes(&element.children),
+        }
+    }
+
+    fn code_with_names(&mut self, element: &Element) {
+        for node in &element.children {
+            match node {
+                Node::Text(text) => {
+                    self.from.push(text.number);
+                    let is_name = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '-');
+                    let mut rest = text.as_str();
+                    let mut in_slot = false;
+                    while !rest.is_empty() {
+                        let len = rest.find(|c| !is_name(c)).unwrap_or(rest.len());
+                        let (name, after) = rest.split_at(len);
+                        let is_code = name.starts_with(|c: char| c.is_ascii_alphabetic())
+                            && !in_slot
+                            && !self.out.ends_with('"');
+                        match is_code {
+                            true => {
+                                self.out.extend([CODE[0].to_string(), name.to_string(), CODE[1].to_string()])
+                            }
+                            false => self.out.push_str(name),
+                        }
+                        let between = after.find(is_name).unwrap_or(after.len());
+                        let (between, after) = after.split_at(between);
+                        in_slot = between.ends_with("[[") || in_slot && !between.starts_with("]]");
+                        self.out.push_str(between);
+                        rest = after;
+                    }
+                }
+                Node::Element(inner) if inner.name == "code" || holds_a_name(inner) => self.node(node),
+                Node::Element(inner) if inner.name == "var" => self.node(node),
+                Node::Element(_) => {
+                    let mut inner = Element { name: "code".to_string(), ..Element::default() };
+                    inner.children.push(node.clone());
+                    self.node(&Node::Element(inner));
+                }
+            }
         }
     }
 
@@ -573,7 +677,8 @@ impl Writer {
 fn prose(nodes: &[Node]) -> Text {
     let mut writer = Writer::default();
     writer.nodes(nodes);
-    writer.finish()
+    let from = std::mem::take(&mut writer.from);
+    writer.finish().published(from)
 }
 
 /// Whether an element's content is on a line of its own.
@@ -619,6 +724,195 @@ fn split_inline(text: &Text) -> Option<(Text, Text)> {
     None
 }
 
+/// The words that a step starts with: what it does, or when.
+const DOES: &str = "abort acquire add adjust advance after align allocate append apply as ask assert assess assign associate assume attach attempt authenticate \
+     before begin bind blend block blur both bound bring broadcast build cache calculate call cancel canonicalize capture cease center change \
+     check choose clamp clean clear clip clone close collapse collect combine commit compare compile complete composite compute concatenate \
+     configure connect consider construct consult consume continue contribute convert convey copy count create crop cut deactivate decode decrease \
+     decrement decrypt define deflate delay delete deliver deny dereference derive deserialize destroy detach detect determine dim disable discard \
+     discover disentangle dismiss dispatch display distribute divide do draw drop either eliminate else embed emit enable encapsulate encode \
+     encrypt end enforce enqueue ensure entangle enter erase escape establish estimate evaluate examine exchange execute exit expand expose extend \
+     extract fetch fill filter find finish fire flatten float flush focus follow for format forward free gather generate get given go grow guess \
+     halt handle hash hide hit identify if ignore implement import in include incorporate increase increment indicate inflate inform inherit \
+     initialize inline insert inspect instantiate interpret intersect invalidate invoke issue iterate join jump justify keep label launch lay \
+     leave let lex limit link list load lock look lower make map mark mask match maximize measure merge minimize modify monitor move multiply \
+     navigate negate negotiate normalize note notify observe obtain offer offset omit on once open optionally order otherwise overlay pad paint \
+     parse partition pass pause peek perform permit persist pick place play pop position pre-process premultiply prepare prepend present preserve \
+     proceed process produce project prompt propagate prove prune publish push put quantize query queue raise randomize rank rasterize reach react \
+     read rebuild receive recompute reconstruct record redirect reduce refer reflect refresh regard regenerate register reify reject relayout \
+     release relocate remember remove rename render reorder repaint repeat replace report represent request resample reserve reset resize resolve \
+     respond restore resume rethrow retrieve retry return reuse reverse revert revoke rewrite rotate round route run sample save scale scan \
+     schedule scroll seal search seek segment select send serialize set share shift show shrink sign signal simplify size skip snap snapshot sort \
+     spin splice split spread stack start step stop store stretch strip stroke style subdivide submit subscribe substitute subtract sum suppress \
+     surface suspend swap switch sync synchronize tag take tear terminate test then throttle throw tile toggle tokenize touch trace track transfer \
+     transform transition translate traverse treat trigger trim try turn typecheck unblock uncheck undo unfocus unify union unless unlink unload \
+     unlock unregister unset unwrap update upgrade upload upon use validate vary verify visit wait wake walk warn weight when whenever wherever \
+     while wrap write yield zero";
+
+/// Whether one of some steps, or one under them, says that something is done. The items of a list of parameters, of the parts of a string or of
+/// conditions do not: “A U+003C LESS-THAN SIGN character (<).” (HTML §13.1.2.1), “the local time is less than the before-active boundary time” (Web
+/// Animations §4.5.5).
+fn do_something(steps: &[Step]) -> bool {
+    let does = |step: &Step| {
+        let text: &str = &step.text;
+        let text = text.trim_start_matches(['⌛', '↪', '(', '“', '"', '•', '*', ' ']);
+        // “Fetch request: If …”
+        let after = text.split_once(": ").filter(|(name, _)| name.len() < 48).map(|(_, rest)| rest);
+        [Some(text), after].into_iter().flatten().any(|text| {
+            let lower = text.to_lowercase();
+            // “Optionally, a U+002D HYPHEN-MINUS character (-).” (HTML §2.3.4.3), “Either a … or a …” are parts of a string.
+            let said = lower.trim_start_matches("optionally, ").trim_start_matches("optionally ");
+            let word = said.split([' ', '.', ',', ':', ';']).next().unwrap_or("");
+            let next = said.split(' ').nth(1).unwrap_or("");
+            // “If _second_ is nonzero, or optionally if …:” (HTML §2.3.5.4) only says when there is what stands under it.
+            let is_condition = word == "if" && text.ends_with(':') && lower.contains("optionally");
+            let is_part = matches!(word, "either" | "both") && matches!(next, "a" | "an" | "of")
+                || word == "optionally:";
+            let someone = [
+                "the user agent",
+                "user agent",
+                "the ua ",
+                "the implementation",
+                "implementations ",
+                "this algorithm",
+                "this step",
+                "the browser",
+                "the client ",
+            ];
+            text.is_empty()
+                || !is_condition
+                    && !is_part
+                    && !(word == "once" && next == "or")
+                    && DOES.split_whitespace().any(|known| known == word)
+                || someone.iter().any(|who| lower.starts_with(who))
+        })
+    };
+    steps.iter().any(|step| does(step) || do_something(&step.body))
+}
+
+/// The words with which a step says where to go on.
+pub const JUMPS: &[&str] = &["jump", "return", "go", "skip", "move", "continue", "proceed", "goto"];
+
+/// The name of the step that some words say to go to, with the place where they start and end: “jump to the step below labeled
+/// _fallback_” (HTML §4.8.7), “continue with the steps labeled *property loop*”.
+pub fn jump(text: &str) -> Option<(usize, usize, String)> {
+    let lower = text.to_ascii_lowercase();
+    let at = [" labeled ", " labelled ", " marked "]
+        .iter()
+        .find_map(|word| lower.find(word).map(|at| at + word.len()))?;
+    let start = lower[..at]
+        .rfind(" to the ")
+        .or_else(|| lower[..at].rfind(" with the "))
+        .or_else(|| lower[..at].rfind(" at the "))?;
+    // `jump back`, `return`, …: the verb is one of the two words in front of it.
+    let verbs = lower[..start].char_indices().filter(|(i, _)| *i == 0 || lower[..*i].ends_with(' '));
+    let verb = verbs
+        .map(|(i, _)| i)
+        .rfind(|i| JUMPS.iter().any(|verb| lower[*i..start].split(' ').next() == Some(verb)))?;
+    if lower[verb..start].split(' ').count() > 2
+        || !["step", "steps", "substep", "algorithm"].iter().any(|word| lower[start..at].contains(word))
+    {
+        return None;
+    }
+    let rest = &text[at..];
+    let mut end = rest.len();
+    for stop in [
+        " above",
+        " below",
+        " in these ",
+        " in the ",
+        " without ",
+        " and ",
+        " (",
+        " again",
+        " instead",
+        ".",
+        ",",
+        ";",
+        ":",
+    ] {
+        end = end.min(rest.find(stop).unwrap_or(rest.len()));
+    }
+    let mut after = at + end;
+    // “… below”, “… above” say nothing more than the label.
+    for word in [" above", " below", " in these substeps"] {
+        if text[after..].starts_with(word) {
+            after += word.len();
+        }
+    }
+    let name = label_of(&rest[..end]);
+    (!name.is_empty()).then_some((verb, after, name))
+}
+
+/// A label without its marks: `*fallback*`, “Base mode”.
+fn label_of(text: &str) -> String {
+    text.chars()
+        .filter(|c| !matches!(c, '*' | '_' | '`' | '"' | '“' | '”'))
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+/// Take the labels off the steps that others jump to: “_Loop_: If _x_ …” is a step with the label `loop`.
+fn with_labels(mut steps: Vec<Step>) -> Vec<Step> {
+    fn targets(steps: &[Step], out: &mut BTreeSet<String>) {
+        for step in steps {
+            let mut rest: &str = &step.text;
+            while let Some((_, end, name)) = jump(rest) {
+                out.insert(name);
+                rest = &rest[end..];
+            }
+            targets(&step.body, out);
+        }
+    }
+    fn take(steps: &mut Vec<Step>, names: &BTreeSet<String>) {
+        let mut out: Vec<Step> = Vec::new();
+        for mut step in std::mem::take(steps) {
+            take(&mut step.body, names);
+            let text = step.text.strip_prefix("⌛ ").map_or(&*step.text, |rest| rest);
+            let found = text.find(':').map(|end| (end, label_of(&text[..end]))).filter(|(_, name)| {
+                let short: String = name.split(' ').collect();
+                names.contains(name) || names.iter().any(|known| known.replace(' ', "") == short)
+            });
+            if let Some((end, name)) = found {
+                let start = step.text.len() - text.len() + end + 1;
+                let name = names.get(&name).cloned().unwrap_or_else(|| {
+                    let short: String = name.split(' ').collect();
+                    names.iter().find(|known| known.replace(' ', "") == short).cloned().unwrap_or(name)
+                });
+                let rest = step.text.slice(start, step.text.len()).trimmed().capital();
+                // “Loop:” over some steps: the first of them has the label.
+                if rest.is_empty() && !step.body.is_empty() {
+                    let mut inner = std::mem::take(&mut step.body);
+                    inner[0].label = Some(name);
+                    inner[0].text = Text::of(&[&step.text.nothing(), &inner[0].text]);
+                    out.extend(inner);
+                    continue;
+                }
+                step = Step { label: Some(name), ..one_line(&rest) }.with(step.body);
+            }
+            out.push(step);
+        }
+        *steps = out;
+    }
+    let mut names = BTreeSet::new();
+    targets(&steps, &mut names);
+    if !names.is_empty() {
+        take(&mut steps, &names);
+    }
+    steps
+}
+
+impl Step {
+    /// The step with other steps under it, behind those that its line has.
+    fn with(mut self, body: Vec<Step>) -> Step {
+        self.body.extend(body);
+        self
+    }
+}
+
 /// The steps of the list at `place`, and the place after them. When there are only notes between it and another list, that one
 /// goes on with it.
 fn steps_of(nodes: &[Node], place: usize) -> (Vec<Step>, usize) {
@@ -634,7 +928,7 @@ fn steps_of(nodes: &[Node], place: usize) -> (Vec<Step>, usize) {
             _ => break,
         }
     }
-    (out, next)
+    (with_labels(out), next)
 }
 
 /// The id of an element, if it has one.
@@ -682,12 +976,24 @@ fn steps(list: &Element) -> Vec<Step> {
 /// The step of an element's content; with what follows a list of steps, more than one.
 fn step(nodes: &[Node]) -> Step {
     let mut found = item_steps(nodes).into_iter();
-    let mut first = found.next().unwrap_or(Step { text: Text::default(), body: vec![] });
+    let mut first = found.next().unwrap_or(Step { label: None, text: Text::default(), body: vec![] });
     for more in found {
         first.text = Text::of(&[&first.text, &" ", &more.text]).trimmed();
         first.body.extend(more.body);
     }
     first
+}
+
+/// Whether what an item says after the list of its condition is under the condition too: “If _x_ is null: … Return _y_.”
+fn is_under(condition: &Step, next: &Step) -> bool {
+    let starts = |step: &Step, words: &[&str]| words.iter().any(|word| step.text.starts_with(word));
+    let line = condition.text.trim_end_matches(cases::GOES_ON).trim_end();
+    let says = line.trim_end_matches([':', ',']);
+    starts(condition, &["If ", "Otherwise, if ", "Else if ", "Else, if "])
+        && !condition.body.is_empty()
+        && says.len() < line.len()
+        && !says.trim_end_matches(", then").contains(", then ")
+        && !starts(next, &["If ", "Otherwise", "Else", "Then", "Finally", "In both cases", "In all cases"])
 }
 
 /// The steps of one item of a list. What an item says after a list of its own is a step of its own:
@@ -711,7 +1017,9 @@ fn item_steps(nodes: &[Node]) -> Vec<Step> {
         if !line.text.is_empty() || !line.body.is_empty() {
             // `Let steps be the following: … And then, if …:` goes on with those steps.
             match out.last_mut() {
-                Some(before) if line.text.starts_with("And then") => before.body.push(line),
+                Some(before) if line.text.starts_with("And then") || is_under(before, &line) => {
+                    before.body.push(line)
+                }
                 _ => out.push(line),
             }
         }
@@ -733,10 +1041,11 @@ fn item_steps(nodes: &[Node]) -> Vec<Step> {
             }
         };
         flush(&mut inline, &mut lines);
-        if aside(element) {
+        if aside(element) || is_example(element) || is_around(element) {
             continue;
         }
-        if !body.is_empty() && !matches!(element.name.as_str(), "ol" | "dl") {
+        let is_said = lines.last().is_some_and(|line| line.ends_with(" }") && line.contains(", with { "));
+        if (!body.is_empty() || is_said) && !matches!(element.name.as_str(), "ol" | "dl") {
             finish(&mut lines, &mut body, &mut after, &mut out);
         }
         match element.name.as_str() {
@@ -747,46 +1056,82 @@ fn item_steps(nodes: &[Node]) -> Vec<Step> {
                 }
             }
             "ol" => body.extend(steps(element)),
-            "ul" => lines.extend(points(element)),
-            // “Let _entry_ be a new session history entry, with” its items.
+            // Points with steps under them are no part of the line: “React to _p_: • If _p_ was fulfilled, then: …”
+            "ul" => match steps(element) {
+                items if items.iter().any(|item| !item.body.is_empty()) => {
+                    body.extend(items);
+                }
+                _ => lines.extend(points(element)),
+            },
+            // “Let _entry_ be a new session history entry, with” (HTML §7.3.1) its items.
             "dl" if element.has_class("props") => lines.push(props(element)),
-            // “Let _settingsObject_ be a new environment settings object whose algorithms are defined as follows:”
+            // “Let _settingsObject_ be a new environment settings object whose algorithms are defined as follows:” (HTML §11.3.1.3)
             "dl" if lines
                 .first()
                 .is_some_and(|line| line.ends_with(" whose algorithms are defined as follows:")) =>
             {
-                let algorithm = |case: Step| Step { text: Text::of(&[&case.text, &":"]), body: case.body };
-                after.extend(cases(element).into_iter().map(algorithm));
+                let algorithm =
+                    |case: Step| Step { label: None, text: Text::of(&[&case.text, &":"]), body: case.body };
+                after.extend(cases_of(element).into_iter().map(algorithm));
             }
             "dl" => {
-                let intro = Text::join(&lines, " ");
-                let cases = cases(element);
-                let made = intro
-                    .strip_prefix("Let _")
-                    .and_then(|rest| rest.split_once('_'))
-                    .map(|(name, _)| format!("_{name}_"));
-                if gives_items(&intro) {
-                    match (items_on_a_line(&cases), made) {
-                        (Some(items), _) => lines.push(items),
-                        (None, Some(name)) => after.extend(algorithms_of(&name, cases)),
-                        (None, None) => body.extend(cases),
-                    }
-                } else if made.is_some() && !FIRST_TRUE.iter().any(|words| intro.contains(words)) {
-                    after.extend(one_of(&Text::default(), cases));
-                } else {
-                    body.extend(branches(&intro, cases));
-                }
+                let placed =
+                    cases::placed(&Text::join(&lines, " "), cases_of(element), element.has_class("switch"));
+                lines = vec![placed.line];
+                body.extend(placed.under);
             }
-            // An example or a table is for the reader; a `<div>` can hold anything.
-            "div" => open.extend(element.children.iter().rev()),
+            // A block of code is one piece of code in the line.
+            "pre" => lines.extend(block_of_code(element)),
+            "table" if cases::runs_a_cell(&Text::join(&lines, " ")) => {
+                let placed = cases::cells(&Text::join(&lines, " "), cells(element));
+                lines = vec![placed.line];
+                body.extend(placed.under);
+            }
             // A table's rows, each cell after a `|`: what it says is part of the step.
             "table" => lines.extend(rows(element)),
-            name => lines.push(format!("<{name}>").into()),
+            // A `<div>` can hold anything, and so can a quotation or a section.
+            _ => open.extend(element.children.iter().rev()),
         }
     }
     flush(&mut inline, &mut lines);
     finish(&mut lines, &mut body, &mut after, &mut out);
     out
+}
+
+/// A block of code as one piece of code, with the names that are marked in it, or nothing when it is empty.
+fn block_of_code(element: &Element) -> Option<Text> {
+    let text = prose(&element.children);
+    let from = text.runs().iter().flat_map(|run| run.of.from.iter().copied()).collect();
+    (!text.is_empty()).then(|| Text::from(format!("`{}`", text.replace('`', ""))).published(from))
+}
+
+/// All that some nodes say, in the order of their page: each point of a list after a `•`, a term after a `↪`, and what is under one behind it.
+fn all_said(nodes: &[Node]) -> Text {
+    let mut parts: Vec<Text> = Vec::new();
+    let mut inline: Vec<Node> = Vec::new();
+    for node in nodes {
+        let element = match node {
+            Node::Element(element) if is_block(element) => element,
+            _ => {
+                inline.push(node.clone());
+                continue;
+            }
+        };
+        parts.push(prose(&std::mem::take(&mut inline)));
+        if aside(element) || is_example(element) || is_around(element) {
+            continue;
+        }
+        parts.push(match element.name.as_str() {
+            "pre" => block_of_code(element).unwrap_or_default(),
+            "table" => Text::join(&rows(element), " "),
+            "li" => Text::of(&[&"• ", &all_said(&element.children)]),
+            "dt" => Text::of(&[&"↪ ", &all_said(&element.children)]),
+            _ => all_said(&element.children),
+        });
+    }
+    parts.push(prose(&inline));
+    parts.retain(|part| !part.trim().is_empty());
+    Text::join(&parts, " ")
 }
 
 /// The items that a new struct gets, `<dl class=props>`, on one line: `{ URL → _url_ ⁏ step → 0 }`. What an item is can have
@@ -807,20 +1152,20 @@ fn props(list: &Element) -> Text {
             _ => {}
         }
     }
-    Text::of(&[&"{ ", &Text::join(&items, " ⁏ "), &" }"])
+    Text::of(&[&"{ ", &Text::join(&items, " ⁏ "), &" }"]).into_published()
 }
 
 /// The points of a list without an order: `• a`.
 fn points(list: &Element) -> Vec<Text> {
-    steps(list).into_iter().map(|item| Text::of(&[&"• ", &item.text])).collect()
+    steps(list).into_iter().map(|item| Text::of(&[&"• ", &item.text]).into_published()).collect()
 }
 
 /// A step from its line, which can hold steps of its own: `For each x of xs: do y.`
 pub fn one_line(text: &Text) -> Step {
     let text = &plain_end(text);
     match split_inline(text) {
-        Some((head, rest)) => Step { text: head, body: vec![one_line(&rest)] },
-        None => Step { text: text.clone(), body: vec![] },
+        Some((head, rest)) => Step { label: None, text: head, body: vec![one_line(&rest)] },
+        None => Step { label: None, text: text.clone(), body: vec![] },
     }
 }
 
@@ -828,6 +1173,60 @@ pub fn one_line(text: &Text) -> Step {
 /// “If _x_ is null, then run the following substeps:” is “If _x_ is null, then:”.
 fn plain_end(text: &Text) -> Text {
     let mut text = text.clone().trimmed();
+    // “let _x_ be 1”: some texts write no capital letter. A value, “the empty string”, stays.
+    const VERBS: &[&str] = &[
+        "let",
+        "if",
+        "set",
+        "for",
+        "return",
+        "while",
+        "throw",
+        "queue",
+        "append",
+        "resolve",
+        "reject",
+        "remove",
+        "perform",
+        "run",
+        "otherwise,",
+        "otherwise",
+        "else",
+        "add",
+        "parse",
+        "dispatch",
+        "attach",
+        "convert",
+        "wait",
+        "abort",
+        "fire",
+        "update",
+        "initialize",
+        "assert:",
+        "increment",
+        "decrement",
+        "create",
+        "invoke",
+        "execute",
+        "call",
+        "continue",
+        "increase",
+        "decrease",
+        "insert",
+        "enqueue",
+        "issue",
+        "do",
+        "reflect",
+        "collect",
+        "request",
+    ];
+    if text.split(' ').next().is_some_and(|word| VERBS.contains(&word)) {
+        text = text.capital();
+    }
+    // “Let _x_ be a new _y_, with { a → 1 }”: the items were a list, which ends without a full stop.
+    if text.ends_with(" }") && text.contains(" → ") {
+        return Text::of(&[&text, &"."]);
+    }
     while text.ends_with("::") || text.ends_with(".:") || text.ends_with(",:") {
         let end = text.len() - 2;
         text = Text::of(&[&text.slice(0, end), &":"]);
@@ -838,9 +1237,11 @@ fn plain_end(text: &Text) -> Text {
         // “Otherwise, run these steps:”, and “If _x_, then run these steps:”.
         let head = text.slice(0, end);
         let head = head.strip_suffix(',').map_or(head.clone(), |rest| head.slice(0, rest.len()));
-        return Text::of(&[&head, &":"]);
+        // Those words can be a paragraph of their own, behind the points of the condition. The line is made of it all the same.
+        return Text::of(&[&head, &":", &text.slice(end, text.len()).nothing()]);
     }
-    let closes = |c: char| matches!(c, '.' | ':' | ';' | ',' | '!' | '?' | '|');
+    let closes =
+        |c: char| matches!(c, '.' | ':' | ';' | ',' | '!' | '?' | '|' | '‖') || cases::GOES_ON.contains(c);
     // A step that says something, and not a value, an item or what a list goes on with: “_changedList_”, “`c` is null; or”.
     let first = text.split([' ', ',']).next().unwrap_or("");
     let says = first.len() > 1
@@ -910,45 +1311,146 @@ fn where_steps_follow(head: &str) -> Option<usize> {
     })
 }
 
-/// The rows of a table: `| animationend | webkitAnimationEnd |`.
-fn rows(table: &Element) -> Vec<Text> {
+/// The rows of a table whose cells have steps, each cell with its words and what is under them.
+fn cells(table: &Element) -> Vec<Vec<Step>> {
     let mut out = Vec::new();
     for node in &table.children {
         let Node::Element(part) = node else { continue };
         if part.name != "tr" {
-            out.extend(rows(part));
+            out.extend(cells(part));
             continue;
         }
         let cell = |node: &Node| match node {
-            Node::Element(cell) => Some(step(&cell.children).text),
+            Node::Element(cell) => Some(match item_steps(&cell.children).as_slice() {
+                [one] => one.clone(),
+                steps => Step { label: None, text: Text::default(), body: steps.to_vec() },
+            }),
             Node::Text(_) => None,
         };
-        let cells: Vec<Text> = part.children.iter().filter_map(cell).collect();
-        out.push(Text::of(&[&"| ", &Text::join(&cells, " | "), &" |"]));
+        out.push(part.children.iter().filter_map(cell).collect());
     }
     out
 }
 
+/// What stands between the cells of a row, and in front of the first and behind the last one.
+pub const CELL: &str = "|";
+
+/// The same in a row of headings.
+pub const HEADING: &str = "‖";
+
+/// A cell without words.
+pub const EMPTY: &str = "∅";
+
+/// A table that is a unit of its own: its caption, and all its rows, with those that only tell what the ones below are.
+fn whole_table(table: &Element) -> Text {
+    let mut lines = Vec::new();
+    for node in &table.children {
+        if let Node::Element(caption) = node
+            && caption.name == "caption"
+        {
+            lines.push(prose(&caption.children));
+        }
+    }
+    lines.extend(rows_of(table).into_iter().map(|(_, line)| line));
+    Text::join(&lines, " ")
+}
+
+/// The rows of a table: `‖ Event type ‖ Legacy event type ‖`, `| animationend | webkitAnimationEnd |`. A cell that spans several rows or
+/// columns is in each of them. A row whose only cell is a heading over all columns tells what the rows below are, and is left out.
+fn rows(table: &Element) -> Vec<Text> {
+    rows_of(table).into_iter().filter(|(is_title, _)| !is_title).map(|(_, line)| line).collect()
+}
+
+/// The rows, each with whether its only cell is a heading over all columns.
+fn rows_of(table: &Element) -> Vec<(bool, Text)> {
+    fn all<'a>(element: &'a Element, out: &mut Vec<&'a Element>) {
+        for node in &element.children {
+            match node {
+                Node::Element(part) if part.name == "tr" => out.push(part),
+                Node::Element(part) => all(part, out),
+                Node::Text(_) => {}
+            }
+        }
+    }
+    let mut found = Vec::new();
+    all(table, &mut found);
+    let span =
+        |cell: &Element, name: &str| cell.attribute(name).trim().parse::<usize>().unwrap_or(1).clamp(1, 1000);
+    // What a cell says is a value, which ends without a full stop.
+    let has_blocks = |cell: &Element| {
+        cell.children.iter().any(|node| matches!(node, Node::Element(inner) if is_block(inner)))
+    };
+    // A list in a cell is part of what the cell says.
+    let words = |cell: &Element| {
+        let text = if has_blocks(cell) { all_said(&cell.children) } else { prose(&cell.children) };
+        if text.is_empty() { EMPTY.into() } else { text }
+    };
+    // By column, the cells of rows above that go on, with the number of rows that they still are in.
+    let mut above: Vec<(usize, Text)> = Vec::new();
+    let mut out: Vec<(bool, bool, Vec<Text>)> = Vec::new();
+    for row in found {
+        let mut cells: Vec<Text> = Vec::new();
+        let mut open: Vec<(usize, Text)> = Vec::new();
+        let go_on = |cells: &mut Vec<Text>, open: &mut Vec<(usize, Text)>| {
+            while let Some((more, text)) = above.get(cells.len()).filter(|(more, _)| *more > 0) {
+                open.push((more - 1, text.clone()));
+                cells.push(text.clone());
+            }
+        };
+        let own: Vec<&Element> = row
+            .children
+            .iter()
+            .filter_map(|node| if let Node::Element(cell) = node { Some(cell) } else { None })
+            .collect();
+        for cell in &own {
+            go_on(&mut cells, &mut open);
+            let text = words(cell);
+            for _ in 0..span(cell, "colspan") {
+                open.push((span(cell, "rowspan") - 1, text.clone()));
+                cells.push(text.clone());
+            }
+        }
+        go_on(&mut cells, &mut open);
+        above = open;
+        let is_heading = !own.is_empty() && own.iter().all(|cell| cell.name == "th");
+        // One that goes on from the row above is a cell too: “‖ Element ‖ Example ‖”.
+        let is_alone = matches!(own.as_slice(), [one] if span(one, "colspan") >= cells.len());
+        out.push((is_heading, is_heading && is_alone && cells.len() > 1, cells));
+    }
+    let width = out.iter().map(|(.., cells)| cells.len()).max().unwrap_or(0);
+    let line = |(is_heading, is_title, mut cells): (bool, bool, Vec<Text>)| {
+        let is_title = is_title && cells.len() == width;
+        if is_title {
+            cells.truncate(1);
+        }
+        let mark = if is_heading { HEADING } else { CELL };
+        (
+            is_title,
+            Text::of(&[&mark, &" ", &Text::join(&cells, &format!(" {mark} ")), &" ", &mark]).into_published(),
+        )
+    };
+    out.into_iter().filter(|(.., cells)| !cells.is_empty()).map(line).collect()
+}
+
 /// A list of cases (`<dl class=switch>`): a step for each, with what it does under it.
-fn cases(list: &Element) -> Vec<Step> {
+fn cases_of(list: &Element) -> Vec<Step> {
     let mut out: Vec<Step> = Vec::new();
     for node in &list.children {
         let Node::Element(part) = node else { continue };
+        let case_said = || Text::of(&[&"↪ ", &prose(&part.children)]).into_published();
         match part.name.as_str() {
             // Several cases in a row share what follows them.
             "dt" => match out.last_mut() {
-                Some(case) if case.body.is_empty() => {
-                    case.text = Text::of(&[&case.text, &" ↪ ", &prose(&part.children)]);
-                }
-                _ => out.push(Step { text: Text::of(&[&"↪ ", &prose(&part.children)]), body: vec![] }),
+                Some(case) if case.body.is_empty() => case.text = Text::of(&[&case.text, &" ", &case_said()]),
+                _ => out.push(Step { label: None, text: case_said(), body: vec![] }),
             },
             "dd" => {
-                let inside = step(&part.children);
-                if let Some(case) = out.last_mut() {
-                    if !inside.text.is_empty() {
-                        case.body.push(Step { text: inside.text, body: vec![] });
+                let Some(case) = out.last_mut() else { continue };
+                for step in item_steps(&part.children) {
+                    match step.text.is_empty() {
+                        true => case.body.extend(step.body),
+                        false => case.body.push(step),
                     }
-                    case.body.extend(inside.body);
                 }
             }
             _ => {}
@@ -957,207 +1459,14 @@ fn cases(list: &Element) -> Vec<Step> {
     out
 }
 
-/// The cases of “…, switching on the interface _node_ implements:” as steps that say what they are
-/// about: `If _node_ ↪ `Attr`:`, `Otherwise, if _node_ ↪ `CharacterData`:`, `Otherwise:`.
-fn switch(intro: &Text, cases: Vec<Step>) -> Vec<Step> {
-    let subject =
-        intro.split_once("switching on the interface ").and_then(|(_, t)| t.split_once(" implements"));
-    if let Some((subject, _)) = subject {
-        return one_of(&Text::of(&[&intro.from_slice(subject), &" "]), cases);
-    }
-    branches(intro, cases)
-}
-
-/// The words in front of what a list of cases is about.
-const SUBJECTS: &[&str] = &[
-    "switch on ",
-    "Switch on ",
-    "switching on ",
-    "Switching on ",
-    "depending on ",
-    "Depending on ",
-    "based on ",
-    "Based on ",
-    "is determined by ",
-    "corresponding to the value of ",
-    "corresponding to the state of ",
-    "in the following list corresponding to ",
-];
-
-/// What says that each case is a condition of its own, and the first that is true counts.
-const FIRST_TRUE: &[&str] = &[
-    "first matching condition",
-    "first matching statement",
-    "for which the associated condition is true",
-    "for which the condition is true",
-];
-
-/// What says that a list has the items of a new thing, each with its value.
-fn gives_items(intro: &str) -> bool {
-    let starts = ["with the following ", "with its ", "with their ", "has the following "];
-    let things = ["properties", "items", "arguments", "attributes", "options", "keys", "members", "entries"];
-    starts.iter().any(|start| {
-        intro.rmatch_indices(start).next().is_some_and(|(at, _)| {
-            let words: Vec<&str> =
-                intro[at + start.len()..].split([' ', ':', ',']).filter(|w| !w.is_empty()).collect();
-            words.len() <= 7 && words.iter().any(|word| things.contains(word)) && intro.ends_with(':')
-        })
-    })
-}
-
-/// The cases under a step as steps that say what they are about, where they or the step do: `↪ If c` is `If c:`, `Otherwise, if c:`;
-/// and under “Switch on _x_:”, `↪ "a"` is `If _x_ is "a":`. A list of other things stays as it is.
-fn branches(intro: &Text, cases: Vec<Step>) -> Vec<Step> {
-    const CASE: &str = "↪ ";
-    let is_otherwise = |text: &str| {
-        matches!(text, "↪ Otherwise" | "↪ Anything else" | "↪ Any other value" | "↪ Any other case")
-    };
-    let conditions = cases.iter().all(|case| case.text.starts_with("↪ If ") || is_otherwise(&case.text));
-    // HTML §13.2.5 and §13.2.6: what a state consumes, and the token that an insertion mode is given.
-    let given = [
-        ("Consume the next input character:", "the current input character"),
-        ("must handle the token as follows:", "the token"),
-        ("depending on the first character", "the first character"),
-    ];
-    let given =
-        given.iter().find(|(words, _)| intro.contains(words)).map(|(_, subject)| Text::from(*subject));
-    let subject = given.or_else(|| {
-        SUBJECTS.iter().find_map(|words| {
-            let at = intro.find(words)? + words.len();
-            let rest = &intro[at..];
-            let end = [":", ", ", " and ", ". "]
-                .iter()
-                .filter_map(|end| rest.find(end))
-                .min()
-                .unwrap_or(rest.len());
-            Some(intro.slice(at, at + end))
-        })
-    });
-    // “Switch on the interface _node_ implements:”
-    let interface =
-        intro.split_once("on the interface ").and_then(|(_, rest)| rest.split_once(" implements"));
-    if let Some((subject, _)) = interface.filter(|_| !conditions) {
-        return one_of(&Text::of(&[&intro.from_slice(subject), &" "]), cases);
-    }
-    // “Run the steps under the first matching condition: ↪ _x_ is a `Window` object”
-    if !conditions && FIRST_TRUE.iter().any(|words| intro.contains(words)) {
-        return conditions_in_turn(cases);
-    }
-    if !conditions && subject.is_none() {
-        return cases;
-    }
-    let step = |(i, case): (usize, Step)| {
-        let start = if i == 0 { "If " } else { "Otherwise, if " };
-        let text = &case.text;
-        let whole = |from: usize| text.slice(from, text.len());
-        let said = match &subject {
-            _ if is_otherwise(text) => return Step { text: "Otherwise:".into(), ..case },
-            _ if text.starts_with("↪ If ") => {
-                // Several cases in a row: `↪ If a ↪ If b`.
-                let mut parts: Vec<Text> = Vec::new();
-                let mut rest = whole("↪ If ".len());
-                while let Some(at) = rest.find(" ↪ If ") {
-                    parts.push(rest.slice(0, at));
-                    rest = rest.slice(at + " ↪ If ".len(), rest.len());
-                }
-                parts.push(rest);
-                Text::of(&[&start, &Text::join(&parts, ", or if "), &":"])
-            }
-            Some(subject) => {
-                let mut values: Vec<Text> = Vec::new();
-                let mut rest = whole(CASE.len());
-                while let Some(at) = rest.find(" ↪ ") {
-                    values.push(rest.slice(0, at));
-                    rest = rest.slice(at + " ↪ ".len(), rest.len());
-                }
-                values.push(rest);
-                let last = values.pop().unwrap_or_default();
-                let values = match values.len() {
-                    0 => match last.chars().next() {
-                        // “↪ A character token that is …”, “↪ An end tag whose …”
-                        Some('A') if last.starts_with("A ") || last.starts_with("An ") => {
-                            Text::of(&[&"a", &last.slice(1, last.len())])
-                        }
-                        _ => last,
-                    },
-                    1 => Text::of(&[&values[0], &" or ", &last]),
-                    _ => Text::of(&[&Text::join(&values, ", "), &", or ", &last]),
-                };
-                Text::of(&[&start, subject, &" is ", &values, &":"])
-            }
-            None => text.clone(),
-        };
-        Step { text: said, ..case }
-    };
-    cases.into_iter().enumerate().map(step).collect()
-}
-
-/// Cases that are conditions of their own: `↪ _x_ is null` is `If _x_ is null:`, then `Otherwise, if …:`.
-fn conditions_in_turn(cases: Vec<Step>) -> Vec<Step> {
-    let step = |(i, case): (usize, Step)| {
-        let start = if i == 0 { "If " } else { "Otherwise, if " };
-        let rest = case.text.slice("↪ ".len(), case.text.len());
-        let mut parts: Vec<Text> = Vec::new();
-        let mut from = 0;
-        for (at, _) in rest.match_indices(" ↪ ") {
-            parts.push(rest.slice(from, at));
-            from = at + " ↪ ".len();
-        }
-        parts.push(rest.slice(from, rest.len()));
-        let text = match &*case.text {
-            "↪ Otherwise" => "Otherwise:".into(),
-            _ => Text::of(&[&start, &Text::join(&parts, ", or if "), &":"]),
-        };
-        Step { text, ..case }
-    };
-    cases.into_iter().enumerate().map(step).collect()
-}
-
-/// The items of a new thing on one line, `{ URL → _url_ ⁏ method → `GET` }`, or nothing when one of them has steps.
-fn items_on_a_line(cases: &[Step]) -> Option<Text> {
-    let item = |case: &Step| {
-        let name = case.text.slice("↪ ".len(), case.text.len());
-        let is_value = |step: &Step| step.body.is_empty() && !step.text.ends_with(':');
-        case.body.iter().all(is_value).then(|| {
-            let values: Vec<Text> = case.body.iter().map(|step| step.text.clone()).collect();
-            Text::of(&[&name, &" → ", &Text::join(&values, " ")])
-        })
-    };
-    let items = cases.iter().map(item).collect::<Option<Vec<Text>>>()?;
-    Some(Text::of(&[&"{ ", &Text::join(&items, " ⁏ "), &" }"]))
-}
-
-/// The algorithms that something new has, after the step that makes it: “Let _readRequest_ be a new read request with the following items:
-/// ↪ chunk steps, given _chunk_” goes on with `_readRequest_'s chunk steps, given _chunk_, are these steps:`.
-fn algorithms_of(name: &str, cases: Vec<Step>) -> Vec<Step> {
-    let step = |case: Step| {
-        let item = case.text.slice("↪ ".len(), case.text.len());
-        let item = item.strip_suffix(':').map_or(item.clone(), |rest| item.slice(0, rest.len()));
-        let end = if item.contains(", given ") { ", are these steps:" } else { " are these steps:" };
-        Step { text: Text::of(&[&name, &"'s ", &item, &end]), ..case }
-    };
-    cases.into_iter().map(step).collect()
-}
-
-/// Cases as steps after each other: `If ↪ …:`, `Otherwise, if ↪ …:`, `Otherwise:`.
-fn one_of(subject: &Text, cases: Vec<Step>) -> Vec<Step> {
-    let step = |(i, case): (usize, Step)| {
-        let text = match i {
-            _ if &*case.text == "↪ Otherwise" => "Otherwise:".into(),
-            0 => Text::of(&[&"If ", subject, &case.text, &":"]),
-            _ => Text::of(&[&"Otherwise, if ", subject, &case.text, &":"]),
-        };
-        Step { text, ..case }
-    };
-    cases.into_iter().enumerate().map(step).collect()
-}
-
 /// A definition: the element `<dfn>` with an id.
 #[derive(Clone, Debug)]
 pub struct Definition {
     pub id: String,
     /// The paragraph that it is in, where it is marked as a link to its own id with `DEFINES` in front.
     pub text: Text,
+    /// The words that are defined.
+    pub words: Text,
     /// `data-dfn-type`: `interface`, `dict-member`.
     pub kind: String,
     /// `data-dfn-for`: what it belongs to.
@@ -1168,7 +1477,7 @@ pub struct Definition {
     pub is_code: bool,
     /// Whether it is an item of a list that says what something consists of.
     pub is_item: bool,
-    /// Whether it is one of the values that something can have, by the words in front of its list: “which is one of the following:”.
+    /// Whether it is one of the values that something can have, by the words in front of its list: “which is one of the following:” (HTML §4.8.11.1).
     pub is_value: bool,
     /// Whether it is in a heading: “⟦Data state⟧”.
     pub is_title: bool,
@@ -1260,21 +1569,29 @@ pub struct Other {
     pub aside: Option<&'static str>,
 }
 
+/// Whether an element is around the text and none of it: its table of contents, its index, its title page.
+fn is_around(element: &Element) -> bool {
+    matches!(element.name.as_str(), "nav" | "head" | "script" | "style" | "template")
+        || [
+            "toc",
+            "index",
+            "head",
+            "dfn-panel",
+            "dfn-panel-refs",
+            "copyright",
+            "footnotes-sep",
+            "removeOnSave",
+            "amendment-toggles",
+        ]
+        .iter()
+        .any(|class| element.has_class(class))
+}
+
 /// Whether an element shows how something is used, for the reader.
 fn is_example(element: &Element) -> bool {
-    [
-        "example",
-        "illegal",
-        "bad",
-        "extract",
-        "css-example",
-        "markup-example",
-        "issue",
-        "note",
-        "wpt-tests-block",
-    ]
-    .iter()
-    .any(|class| element.has_class(class))
+    ["example", "illegal", "bad", "extract", "css-example", "markup-example", "note", "wpt-tests-block"]
+        .iter()
+        .any(|class| element.has_class(class))
 }
 
 /// Whether an element is a part of a line. One that holds a block is none.
@@ -1288,6 +1605,16 @@ fn is_inline(element: &Element) -> bool {
     INLINE.contains(&element.name.as_str())
         && (matches!(element.name.as_str(), "svg" | "math" | "object")
             || !element.children.iter().any(is_part))
+}
+
+/// Whether a block, or the `<code>` in it, has one of these classes: what it is written in.
+fn has_code_of(block: &Element, names: &[&str]) -> bool {
+    let is_one = |element: &Element| names.iter().any(|name| element.has_class(name));
+    is_one(block)
+        || block
+            .children
+            .iter()
+            .any(|node| matches!(node, Node::Element(inner) if inner.name == "code" && is_one(inner)))
 }
 
 /// The ids of the definitions in an element, without those for the reader only.
@@ -1312,15 +1639,41 @@ fn definitions_in(element: &Element, nodes: &[Node]) -> Vec<String> {
     out
 }
 
+/// Whether a text says something: `'*' | '/'` does, and the marks between blocks do not.
+fn says_something(text: &str) -> bool {
+    text.chars().any(|c| !c.is_whitespace() && !",.;:?!…↑()[]{}\"=–—-".contains(c))
+}
+
 /// Add what stands under the last heading, when it has any words.
 fn add_other(kind: OtherKind, text: Text, ids: Vec<String>, found: &Found, out: &mut Vec<Other>) {
-    if text.trim_matches(|c: char| !c.is_alphanumeric()).is_empty() {
+    if !says_something(&text) {
         return;
     }
     let heading = found.headings.last().map_or_else(|| "start".to_string(), |(_, id, ..)| id.clone());
     let aside = found.headings.iter().find_map(|(.., why)| *why);
     let under = found.headings.iter().map(|(_, id, ..)| id.clone()).collect();
     out.push(Other { kind, heading, under, text, ids, page: found.page.clone(), aside });
+}
+
+/// The words of a heading without its number.
+fn title_of(heading: &Element) -> String {
+    prose(&heading.children.iter().filter(|node| !is_number(node)).cloned().collect::<Vec<_>>()).to_string()
+}
+
+/// The id of a heading, which can be on the element around it, or else its words.
+fn id_of_heading(heading: &Element, around: &Element) -> String {
+    let id = own_ids(heading).into_iter().chain(own_ids(around)).next();
+    id.unwrap_or_else(|| title_of(heading).to_lowercase().replace(' ', "-"))
+}
+
+/// Some words of a page that nothing of what is read of it has.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Lost {
+    /// The id of the heading that they are under.
+    pub heading: String,
+    /// The file that they are in.
+    pub page: String,
+    pub words: String,
 }
 
 /// What `lists` found so far.
@@ -1330,8 +1683,145 @@ struct Found {
     headings: Vec<(u8, String, String, Option<&'static str>)>,
     counts: BTreeMap<String, usize>,
     ids: BTreeSet<String>,
+    /// The definition in the term before the description that the place is in, with the words of the term, until a list is about it.
+    defined: Option<(String, Text)>,
+    /// Whether the place is in a warning, an open question or a figure: a list there is none of the text's steps.
+    in_a_remark: bool,
     /// The file of the page.
     page: String,
+}
+
+/// An algorithm among several that one list of steps is for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Shared {
+    id: String,
+    /// The interface that has it, when it is a member.
+    of: String,
+    /// The words of its definition.
+    words: Text,
+}
+
+/// The algorithms that the introduction of a list names: the members that it is about, “The ⟦`DOMPointReadOnly`(_x_)⟧ and ⟦`DOMPoint`(_x_)⟧
+/// constructors, when invoked, must run the following steps:”, and what it says to do, “To ⟦create a `DOMPointReadOnly` from the
+/// dictionary⟧, or to ⟦create a `DOMPoint` from the dictionary⟧, follow these steps:”. The overloads of one member are one.
+fn algorithms_of(paragraph: &Element) -> Vec<Shared> {
+    fn go(element: &Element, before: &mut String, out: &mut Vec<Shared>) {
+        for node in &element.children {
+            let child = match node {
+                Node::Text(text) => {
+                    before.push_str(text);
+                    continue;
+                }
+                Node::Element(child)
+                    if aside(child) || matches!(child.name.as_str(), "ol" | "ul" | "dl" | "table") =>
+                {
+                    continue;
+                }
+                Node::Element(child) => child,
+            };
+            if child.name != "dfn" {
+                go(child, before, out);
+                continue;
+            }
+            let words = prose(&child.children);
+            let kind = child.attribute("data-dfn-type");
+            let is_member = matches!(kind, "method" | "attribute" | "constructor")
+                || kind.is_empty() && words.starts_with('`');
+            let is_done =
+                before.split_whitespace().next_back().is_some_and(|word| word.eq_ignore_ascii_case("to"));
+            let id = own_ids(child).into_iter().chain(ids_in(child)).next();
+            if let Some(id) = id.filter(|_| is_member || is_done) {
+                let name = |words: &Text| words.split('(').next().unwrap_or("").to_string();
+                let of = child.attribute("data-dfn-for").to_string();
+                if is_done || !out.iter().any(|one| one.of == of && name(&one.words) == name(&words)) {
+                    out.push(Shared { id, of, words: words.clone() });
+                }
+            }
+            before.push_str(&words);
+        }
+    }
+    let mut out = Vec::new();
+    go(paragraph, &mut String::new(), &mut out);
+    out
+}
+
+/// “a new `DOMPointReadOnly` or `DOMPoint` object as appropriate” (Geometry §2): for `DOMPoint`'s constructor and for what creates a `DOMPoint`,
+/// that is a new `DOMPoint` object.
+fn appropriate(step: &mut Step, one: &Shared) {
+    const SAID: &str = " as appropriate";
+    let is_code = |c: char| c.is_ascii_alphanumeric();
+    let mut from = 0;
+    while let Some(at) = step.text[from..].find(SAID).map(|at| from + at) {
+        from = at + SAID.len();
+        // The two names in front of it: ``…`A` or `B``` and maybe a word: “object”.
+        let Some(middle) = step.text[..at].rfind("` or `") else { continue };
+        let end = middle + "` or `".len() + step.text[middle + "` or `".len()..].find('`').unwrap_or(0);
+        let Some(start) = step.text[..middle].rfind('`') else { continue };
+        let names = [&step.text[start + 1..middle], &step.text[middle + "` or `".len()..end]];
+        let is_plain = names.iter().all(|name| !name.is_empty() && name.chars().all(is_code))
+            && !step.text[end + 1..at].contains(['.', ',', ':']);
+        let is_this = |name: &str| {
+            one.of == name
+                || one.words.contains(&format!("`{name}`"))
+                || one.words.starts_with(&format!("`{name}"))
+        };
+        let which: Vec<usize> = (0..2).filter(|&i| is_this(names[i]) && !(one.of == names[1 - i])).collect();
+        // `DOMPointReadOnly` starts with `DOMPoint`: the longer one is meant.
+        let which = match which[..] {
+            [i] => i,
+            [_, _] => usize::from(names[1].len() > names[0].len()),
+            _ => continue,
+        };
+        if !is_plain {
+            continue;
+        }
+        let kept = if which == 0 { (start, middle + 1) } else { (middle + "` or ".len(), end + 1) };
+        let text = &step.text;
+        step.text = Text::of(&[
+            &text.slice(0, start),
+            &text.slice(kept.0, kept.1),
+            &text.slice(end + 1, at),
+            &text.piece(&text[at + SAID.len()..]),
+        ]);
+        from = 0;
+    }
+    step.body.iter_mut().for_each(|inner| appropriate(inner, one));
+}
+
+/// Takes the steps out of a list that are other algorithms: the Geometry Interfaces Module has “Their deserialization steps, given
+/// _serialized_ and _value_, are:” (Web IDL §2.8.3) with its list behind the last of the serialization steps, inside of their list.
+fn other_algorithms(steps: &mut Vec<Step>) -> Vec<Step> {
+    let is_other = |step: &Step| {
+        let starts = ["Their ", "Its "].iter().any(|start| step.text.starts_with(start));
+        starts
+            && !step.body.is_empty()
+            && step.text.contains(" steps")
+            && [", are:", " are:", " are as follows:"].iter().any(|end| step.text.ends_with(end))
+    };
+    let (others, own) = std::mem::take(steps).into_iter().partition(is_other);
+    *steps = own;
+    others
+}
+
+/// The member of an interface that the terms before a description define, and the words of the term. What a list under another term does,
+/// “↪ _host state_”, is not what the term is.
+fn defined_by(before: &[Node]) -> Option<(String, Text)> {
+    let terms = before.iter().rev().map_while(|node| match node {
+        Node::Element(e) if e.name == "dt" => Some(Some(e)),
+        Node::Element(e) if e.name == "dd" => None,
+        _ => Some(None),
+    });
+    let mut terms: Vec<&Element> = terms.flatten().collect();
+    terms.reverse();
+    terms
+        .into_iter()
+        .find_map(|term| members_in(term).into_iter().next().map(|id| (id, prose(&term.children))))
+}
+
+/// The ids of the members of interfaces that an element defines.
+fn members_in(element: &Element) -> Vec<String> {
+    let of_member = |id: &String| id.starts_with("dom-") || id.contains("-dom-") || id.contains("stringif");
+    dfn_ids(element).into_iter().filter(of_member).collect()
 }
 
 impl Found {
@@ -1347,14 +1837,12 @@ impl Found {
     fn enter(&mut self, heading: &Element, around: &Element) {
         let level = heading.name.as_bytes()[1] - b'0';
         self.headings.retain(|(known, ..)| *known < level);
-        let name = heading.children.iter().filter(|node| !is_number(node)).cloned().collect::<Vec<_>>();
-        let title = prose(&name).to_string();
-        let id = own_ids(heading).into_iter().chain(own_ids(around)).next();
+        let title = title_of(heading);
         let is_informative =
             around.has_class("informative").then_some("the text says that its section is informative");
         // The title of the whole text has everything under it.
         let why = is_about_the_text(&title).or(is_informative).filter(|_| level > 1);
-        self.headings.push((level, id.unwrap_or_else(|| title.to_lowercase().replace(' ', "-")), title, why));
+        self.headings.push((level, id_of_heading(heading, around), title, why));
     }
 
     /// The section of the second or third level, and the words of the nearest heading.
@@ -1366,13 +1854,24 @@ impl Found {
 }
 
 impl Standard {
-    #[cfg(test)]
     pub fn parse(text: &str) -> Result<Standard> {
         Ok(Standard::of(page(text)?))
     }
 
     /// The text that is in a page, or in several under one root.
-    pub fn of(root: Element) -> Standard {
+    pub fn of(mut root: Element) -> Standard {
+        fn number(element: &mut Element, next: &mut usize) {
+            for node in &mut element.children {
+                match node {
+                    Node::Text(piece) => {
+                        *next += 1;
+                        piece.number = *next;
+                    }
+                    Node::Element(child) => number(child, next),
+                }
+            }
+        }
+        number(&mut root, &mut 0);
         let mut ids = BTreeMap::new();
         let mut open = vec![(&root, Vec::new())];
         while let Some((element, path)) = open.pop() {
@@ -1390,6 +1889,11 @@ impl Standard {
             }
         }
         Standard { root, ids, listed: OnceLock::new() }
+    }
+
+    /// Its IDL, by block.
+    pub fn idl(&self) -> Vec<String> {
+        crate::idl::blocks(&self.root)
     }
 
     /// The paragraph around the element with an id, its place in its parent, and the parent. `id+2` is
@@ -1466,6 +1970,8 @@ impl Standard {
                 headings: Vec::new(),
                 counts: BTreeMap::new(),
                 ids: BTreeSet::new(),
+                defined: None,
+                in_a_remark: false,
                 page: self.root.attribute(PAGE).to_string(),
             };
             self.lists_in(&self.root, &mut found);
@@ -1478,6 +1984,9 @@ impl Standard {
         for (i, node) in element.children.iter().enumerate() {
             let Node::Element(child) = node else { continue };
             found.turn(child);
+            if child.name == "dd" {
+                found.defined = defined_by(&element.children[..i]);
+            }
             // The table of contents and the index are lists too.
             let is_around = child.name == "nav" || child.has_class("toc") || child.has_class("index");
             if i < next || aside(child) || is_around {
@@ -1494,10 +2003,14 @@ impl Standard {
             let is_switch = child.name == "dl" && child.has_class("switch");
             if child.name != "ol" && !is_switch {
                 self.lists_in(child, found);
+                // What the term says ends with its description.
+                if child.name == "dd" {
+                    found.defined = None;
+                }
                 continue;
             }
             let (steps, end) = match is_switch {
-                true => (cases(child), i + 1),
+                true => (cases_of(child), i + 1),
                 false => steps_of(&element.children, i),
             };
             let steps = if is_switch {
@@ -1505,12 +2018,14 @@ impl Standard {
                     Node::Element(e) if !aside(e) => Some(prose(&e.children)),
                     _ => None,
                 });
-                switch(&intro.unwrap_or_default(), steps)
+                cases::switch(&intro.unwrap_or_default(), steps)
             } else {
                 steps
             };
             next = end;
-            if steps.is_empty() {
+            let mut steps = steps;
+            let behind = other_algorithms(&mut steps);
+            if steps.is_empty() || !do_something(&steps) {
                 continue;
             }
             // What introduces it: the paragraphs before it, the nearest first, up to another list.
@@ -1520,14 +2035,30 @@ impl Standard {
             });
             let mut names = own_ids(child);
             let mut intro = None;
+            // Words that are in no paragraph are one together: “The result of a _readable_ ⟦piped to⟧ a _writable_, given …” is about what it
+            // defines first.
+            let mut loose: Vec<Vec<String>> = Vec::new();
             for node in before {
                 let Node::Element(e) = node else { continue };
-                if intro.is_none() && !aside(e) && !is_heading(e) {
+                if !is_block(e) && !is_heading(e) {
+                    loose.push(ids_in(e));
+                    continue;
+                }
+                names.extend(loose.drain(..).rev().flatten());
+                // A note, a warning or an open question between an algorithm and its steps is about none of the two.
+                if aside(e) {
+                    continue;
+                }
+                if intro.is_none() && !is_heading(e) {
                     intro = Some(step(&e.children).text);
                 }
                 names.extend(ids_in(e));
             }
+            names.extend(loose.into_iter().rev().flatten());
             names.extend(own_ids(element));
+            // `<dt><dfn id="dom-x-y">y()</dfn></dt> <dd>… <ol>`: the first list is about what the term before it defines, the next ones have
+            // an introduction of their own.
+            let defined = std::mem::take(&mut found.defined).filter(|(id, _)| !found.ids.contains(id));
             // Bikeshed gives each link an id: `ref-for-realm①`, `d4417e3331`. It says where the link is, not what the list is about.
             names.retain(|id| !id.starts_with("ref-for-") && !is_of_a_link(id));
             // An id that is on another paragraph can reach it with a number of paragraphs.
@@ -1536,7 +2067,7 @@ impl Standard {
             let id = names
                 .into_iter()
                 .chain(more)
-                .find(|id| !found.ids.contains(id) && self.whole(id).is_ok_and(|a| a.steps == steps));
+                .find(|id| !found.ids.contains(id) && self.as_written(id).is_ok_and(|a| a.steps == steps));
             let (section, title) = found.section();
             let deepest = found.headings.last().map_or_else(|| "start".to_string(), |(_, id, ..)| id.clone());
             // A section is informative with those in it.
@@ -1544,30 +2075,152 @@ impl Standard {
             // One without an id has the place that it has in its section.
             let count = found.counts.entry(deepest.clone()).or_default();
             *count += 1;
-            // The first list of a section whose title names an algorithm: “§ 5.4 Strip URL for use in reports”.
+            // The first list of a section whose title names an algorithm: “§ 5.4 Strip URL for use in reports” (CSP §4.1.4).
             let titled = (*count == 1 && !found.ids.contains(&deepest))
                 .then(|| deepest.clone())
-                .filter(|id| self.whole(id).is_ok_and(|a| a.steps == steps));
+                .filter(|id| self.as_written(id).is_ok_and(|a| a.steps == steps));
             let id = id.or(titled);
             let numbered = format!("{deepest}/{count}");
+            let of_term = defined.filter(|_| id.is_none());
+            let is_term = of_term.is_some();
+            let (id, intro) = match of_term {
+                Some((id, term)) => (Some(id), intro.filter(|text| !text.is_empty()).or(Some(term))),
+                None => (id, intro),
+            };
             let intro = match &id {
-                Some(id) => self.whole(id).map_or_else(|_| Text::default(), |a| a.intro),
+                Some(id) if !is_term => self.whole(id).map_or_else(|_| Text::default(), |a| a.intro),
+                Some(_) => intro.unwrap_or_default(),
                 None => intro.filter(|text| !text.is_empty()).unwrap_or_else(|| title.as_str().into()),
             };
             let id = id.unwrap_or(numbered);
             found.ids.insert(id.clone());
-            let under = found.headings.iter().map(|(_, id, ..)| id.clone()).collect();
-            found.out.push(Listed {
+            let under: Vec<String> = found.headings.iter().map(|(_, id, ..)| id.clone()).collect();
+            // The others that the same list is for.
+            let shared = self.around(&id).map(|(paragraph, ..)| algorithms_of(paragraph)).unwrap_or_default();
+            let is_shared = shared.len() > 1 && shared.iter().any(|one| one.id == id);
+            let is_new = |other: &&Shared| is_shared && other.id != id && !found.ids.contains(&other.id);
+            let others: Vec<String> = shared.iter().filter(is_new).map(|one| one.id.clone()).collect();
+            let algorithm = Algorithm { intro, steps, after: vec![] };
+            let algorithm = if is_shared { self.whole(&id).unwrap_or(algorithm) } else { algorithm };
+            let listed = Listed {
                 id,
                 section,
                 title,
                 heading: deepest,
                 under,
-                algorithm: Algorithm { intro, steps, after: vec![] },
+                algorithm,
                 page: found.page.clone(),
                 aside,
-            });
+            };
+            for other in others {
+                if let Ok(algorithm) = self.whole(&other) {
+                    found.ids.insert(other.clone());
+                    found.out.push(Listed { id: other, algorithm, ..listed.clone() });
+                }
+            }
+            for Step { text, body, .. } in behind {
+                let count = found.counts.entry(listed.heading.clone()).or_default();
+                *count += 1;
+                let algorithm = Algorithm { intro: text, steps: body, after: vec![] };
+                found.out.push(Listed {
+                    id: format!("{}/{count}", listed.heading),
+                    algorithm,
+                    ..listed.clone()
+                });
+            }
+            found.out.push(listed);
         }
+    }
+
+    /// The words of the page that are nowhere in what is read of it: neither in a list of steps nor outside of the lists, and not in something that
+    /// is left out for a reason, such as a note.
+    pub fn lost(&self) -> Vec<Lost> {
+        fn numbers(element: &Element, out: &mut BTreeSet<usize>) {
+            for node in &element.children {
+                match node {
+                    Node::Text(piece) => drop(out.insert(piece.number)),
+                    Node::Element(child) => numbers(child, out),
+                }
+            }
+        }
+        fn of_steps(steps: &[Step], out: &mut BTreeSet<usize>) {
+            for step in steps {
+                of_text(&step.text, out);
+                of_steps(&step.body, out);
+            }
+        }
+        fn of_text(text: &Text, out: &mut BTreeSet<usize>) {
+            out.extend(text.runs().iter().flat_map(|run| run.of.from.iter().copied()));
+        }
+        fn walk(
+            element: &Element,
+            said: &BTreeSet<usize>,
+            heading: &mut String,
+            page: &mut String,
+            out: &mut Vec<Lost>,
+        ) {
+            for node in &element.children {
+                match node {
+                    Node::Text(piece) if !says_something(piece) || said.contains(&piece.number) => {}
+                    Node::Text(piece) => {
+                        let words = piece.split_whitespace().collect::<Vec<_>>().join(" ");
+                        match out.last_mut() {
+                            Some(last) if last.heading == *heading => last.words += &format!(" {words}"),
+                            _ => out.push(Lost { heading: heading.clone(), page: page.clone(), words }),
+                        }
+                    }
+                    Node::Element(child) if is_heading(child) => *heading = id_of_heading(child, element),
+                    Node::Element(child) if is_a_note(child) || is_around(child) || is_example(child) => {}
+                    Node::Element(child) => {
+                        // The pages after the first are elements of its root.
+                        let own = child.attribute(PAGE);
+                        if !own.is_empty() {
+                            *page = own.to_string();
+                        }
+                        walk(child, said, heading, page, out)
+                    }
+                }
+            }
+        }
+        let mut said = BTreeSet::new();
+        for listed in self.lists() {
+            of_text(&listed.algorithm.intro, &mut said);
+            of_steps(&listed.algorithm.steps, &mut said);
+        }
+        for other in self.others() {
+            of_text(&other.text, &mut said);
+        }
+        // “This section is non-normative.” is why the section is left out.
+        fn of_sections(element: &Element, out: &mut BTreeSet<usize>) {
+            for child in element
+                .children
+                .iter()
+                .filter_map(|node| if let Node::Element(child) = node { Some(child) } else { None })
+            {
+                match says_that_it_is_informative(child) {
+                    true => numbers(child, out),
+                    false => of_sections(child, out),
+                }
+            }
+        }
+        of_sections(&self.root, &mut said);
+        // A block of IDL has its own reader.
+        let mut open = vec![&self.root];
+        while let Some(element) = open.pop() {
+            if element.name == "pre" && has_code_of(element, &["idl"]) {
+                numbers(element, &mut said);
+            }
+            open.extend(
+                element
+                    .children
+                    .iter()
+                    .filter_map(|node| if let Node::Element(child) = node { Some(child) } else { None }),
+            );
+        }
+        let (mut heading, mut page) = ("start".to_string(), self.root.attribute(PAGE).to_string());
+        let mut out = Vec::new();
+        walk(&self.root, &said, &mut heading, &mut page, &mut out);
+        out
     }
 
     /// What the text says outside its lists of steps, in order: paragraphs, tables, blocks of IDL and of grammars.
@@ -1577,11 +2230,32 @@ impl Standard {
             headings: Vec::new(),
             counts: BTreeMap::new(),
             ids: BTreeSet::new(),
+            defined: None,
+            in_a_remark: false,
             page: self.root.attribute(PAGE).to_string(),
         };
         let mut out = Vec::new();
         self.others_in(&self.root, &mut found, &mut out);
         out
+    }
+
+    /// The warnings, the open questions and the figures in a list of steps or in a table.
+    fn remarks_in(&self, element: &Element, found: &mut Found, out: &mut Vec<Other>) {
+        for node in &element.children {
+            match node {
+                Node::Element(child) if is_a_note(child) || is_example(child) => {}
+                Node::Element(child) if is_a_remark(child) => self.remark(child, found, out),
+                Node::Element(child) => self.remarks_in(child, found, out),
+                Node::Text(_) => {}
+            }
+        }
+    }
+
+    /// What a warning, an open question or a figure says.
+    fn remark(&self, element: &Element, found: &mut Found, out: &mut Vec<Other>) {
+        let before = std::mem::replace(&mut found.in_a_remark, true);
+        self.others_in(element, found, out);
+        found.in_a_remark = before;
     }
 
     fn others_in(&self, element: &Element, found: &mut Found, out: &mut Vec<Other>) {
@@ -1599,17 +2273,7 @@ impl Standard {
             add_other(OtherKind::Paragraph, prose(&words), definitions_in(element, &words), found, out);
             found.turn(child);
             let class = |names: &[&str]| names.iter().any(|name| child.has_class(name));
-            let is_around = matches!(child.name.as_str(), "nav" | "head" | "script" | "style" | "template")
-                || class(&[
-                    "toc",
-                    "index",
-                    "head",
-                    "dfn-panel",
-                    "dfn-panel-refs",
-                    "copyright",
-                    "footnotes-sep",
-                ]);
-            if aside(child) || is_around || is_example(child) {
+            if is_a_note(child) || is_around(child) || is_example(child) {
                 continue;
             }
             if says_that_it_is_informative(child)
@@ -1620,7 +2284,7 @@ impl Standard {
             }
             if is_heading(child) {
                 found.enter(child, element);
-                // “4.8.3 The ⟦`img`⟧ element”
+                // “4.8.3 The ⟦`img`⟧ element” (HTML §4.8.3)
                 let ids = dfn_ids(child);
                 if !ids.is_empty() {
                     add_other(OtherKind::Paragraph, prose(&child.children), ids, found, out);
@@ -1629,16 +2293,14 @@ impl Standard {
             }
             let is_list = child.name == "ol" || child.name == "dl" && child.has_class("switch");
             // The lists of steps are units of their own (`lists`).
-            if is_list && !(child.name == "ol" && steps(child).is_empty()) {
+            if is_list
+                && !found.in_a_remark
+                && do_something(&if child.name == "dl" { cases_of(child) } else { steps(child) })
+            {
+                self.remarks_in(child, found, out);
                 continue;
             }
-            let has = |names: &[&str]| {
-                let inner = child.children.iter().filter_map(|node| match node {
-                    Node::Element(inner) if inner.name == "code" => Some(inner),
-                    _ => None,
-                });
-                class(names) || inner.into_iter().any(|inner| names.iter().any(|name| inner.has_class(name)))
-            };
+            let has = |names: &[&str]| has_code_of(child, names);
             let kind = match child.name.as_str() {
                 "table" if class(&["propdef", "descdef", "elementdef", "definition"]) => OtherKind::Property,
                 "table" => OtherKind::Table,
@@ -1649,21 +2311,51 @@ impl Standard {
                 "pre" if has(&["css", "lang-css", "language-css"]) => OtherKind::Css,
                 // Code in another language, or words as they are.
                 "pre" => OtherKind::Code,
+                _ if is_a_remark(child) => {
+                    self.remark(child, found, out);
+                    continue;
+                }
                 _ => {
                     self.others_in(child, found, out);
                     continue;
                 }
             };
             let text = match kind {
-                OtherKind::Table | OtherKind::Property => Text::join(&rows(child), " "),
+                OtherKind::Table | OtherKind::Property => whole_table(child),
+                OtherKind::Idl => crate::idl::text_of(child).as_str().into(),
                 _ => prose(&child.children),
             };
             // What a block of IDL or of a grammar defines is what it consists of.
             let ids =
                 if matches!(kind, OtherKind::Table | OtherKind::Property) { dfn_ids(child) } else { vec![] };
             add_other(kind, text, ids, found, out);
+            if child.name == "table" {
+                self.remarks_in(child, found, out);
+            }
         }
         add_other(OtherKind::Paragraph, prose(&loose), definitions_in(element, &loose), found, out);
+    }
+
+    /// The numbers of the sections, by the ids that `others` and `lists` give their headings.
+    pub fn numbers(&self) -> BTreeMap<String, String> {
+        fn go(element: &Element, out: &mut BTreeMap<String, String>) {
+            for node in &element.children {
+                let Node::Element(child) = node else { continue };
+                if !is_heading(child) {
+                    go(child, out);
+                    continue;
+                }
+                let is_its_number = |node: &&Node| is_number(node);
+                let number =
+                    child.children.iter().find(is_its_number).map(|node| {
+                        prose(std::slice::from_ref(node)).trim().trim_end_matches('.').to_string()
+                    });
+                out.entry(id_of_heading(child, element)).or_insert(number.unwrap_or_default());
+            }
+        }
+        let mut out = BTreeMap::new();
+        go(&self.root, &mut out);
+        out
     }
 
     /// Every definition of the page, in order.
@@ -1713,8 +2405,17 @@ impl Standard {
                 let is_code = !child.children.is_empty() && child.children.iter().all(is_code_word)
                     || paragraph.name == "pre"
                     || paragraph.children.iter().any(|node| matches!(node, Node::Element(e) if e.name == "code" && e.children.contains(&Node::Element(child.clone()))));
-                let text = prose(&own.cloned().collect::<Vec<_>>());
-                let steps = self.algorithm(&id).map_or(0, |a| a.steps.len());
+                let mut text = prose(&own.cloned().collect::<Vec<_>>());
+                let algorithm = self.algorithm(&id).ok();
+                let steps = algorithm.as_ref().map_or(0, |a| a.steps.len());
+                // “⟦Finish Job⟧” over a list that says what it is given.
+                if is_heading(paragraph)
+                    && let Some(given) = algorithm
+                        .filter(|a| a.intro.contains(", given "))
+                        .and_then(|a| Some(a.intro.piece(&a.intro[a.intro.find(", given ")?..])))
+                {
+                    text = Text::of(&[&text, &given]);
+                }
                 let is_item = matches!(paragraph.name.as_str(), "li" | "dt")
                     || matches!(paragraph.name.as_str(), "p" | "div")
                         && matches!(parent.name.as_str(), "li" | "dt");
@@ -1722,6 +2423,7 @@ impl Standard {
                 out.push(Definition {
                     id,
                     text,
+                    words: prose(&child.children),
                     kind: child.attribute("data-dfn-type").to_string(),
                     of: child.attribute("data-dfn-for").to_string(),
                     steps,
@@ -1750,7 +2452,7 @@ impl Standard {
             false => {
                 let (paragraph, place, parent) = self.around(id)?;
                 let text = step(&paragraph.children).text;
-                // “… when all of the following conditions are true:” goes on with the points after it.
+                // “… when all of the following conditions are true:” (HTML §8.1.3.4) goes on with the points after it.
                 let next = parent.children[place + 1..].iter().find(|node| match node {
                     Node::Element(element) => !aside(element),
                     Node::Text(text) => !text.trim().is_empty(),
@@ -1779,7 +2481,51 @@ impl Standard {
         Ok(found)
     }
 
+    /// The first list of steps in the description of a term, when the term defines `id` and nothing in the description introduces the list
+    /// by an id of its own.
+    fn described(&self, id: &str, parent: &Element, place: usize) -> Option<Algorithm> {
+        fn first(element: &Element) -> Option<(&Element, usize)> {
+            element.children.iter().enumerate().find_map(|(i, node)| match node {
+                Node::Element(child) if aside(child) => None,
+                Node::Element(child) if child.name == "ol" => Some((element, i)),
+                Node::Element(child) => first(child),
+                Node::Text(_) => None,
+            })
+        }
+        let after = parent.children[place + 1..].iter().find_map(|node| match node {
+            Node::Element(e) if e.name == "dd" => Some(e),
+            _ => None,
+        })?;
+        let (at, i) = first(after)?;
+        let intro = at.children[..i].iter().rev().find_map(|node| match node {
+            Node::Element(e) if !aside(e) && !is_heading(e) => {
+                Some(step(&e.children).text).filter(|text| !text.is_empty())
+            }
+            _ => None,
+        });
+        let Node::Element(term) = &parent.children[place] else { return None };
+        members_in(term).iter().any(|member| member == id).then(|| Algorithm {
+            intro: intro.unwrap_or_else(|| prose(&term.children)),
+            steps: steps_of(&at.children, i).0,
+            after: vec![],
+        })
+    }
+
+    /// The algorithm that a definition names, for this one where several share a list: see `appropriate`.
     fn whole(&self, id: &str) -> Result<Algorithm> {
+        let mut found = self.as_written(id)?;
+        if !found.steps.is_empty()
+            && let Ok((paragraph, ..)) = self.around(id)
+        {
+            let all = algorithms_of(paragraph);
+            if let Some(one) = all.iter().find(|one| one.id == id).filter(|_| all.len() > 1) {
+                found.steps.iter_mut().for_each(|step| appropriate(step, one));
+            }
+        }
+        Ok(found)
+    }
+
+    fn as_written(&self, id: &str) -> Result<Algorithm> {
         // `section/3`: a list that no id names.
         if !self.ids.contains_key(id)
             && id.rsplit_once('/').is_some_and(|(_, n)| n.parse::<usize>().is_ok())
@@ -1788,6 +2534,11 @@ impl Standard {
             return Ok(listed.algorithm.clone());
         }
         let (paragraph, place, parent) = self.around(id)?;
+        if paragraph.name == "dt"
+            && let Some(algorithm) = self.described(id, parent, place)
+        {
+            return Ok(algorithm);
+        }
         if is_heading(paragraph) {
             return self.of_section(id, paragraph);
         }
@@ -1810,7 +2561,7 @@ impl Standard {
             };
             let (steps, next) = match &nodes[place] {
                 Node::Element(list) if list.name == "dl" => {
-                    (switch(&step(&nodes[..place]).text, cases(list)), place + 1)
+                    (cases::switch(&step(&nodes[..place]).text, cases_of(list)), place + 1)
                 }
                 _ => steps_of(nodes, place),
             };
@@ -1826,7 +2577,7 @@ impl Standard {
                     break;
                 }
                 Node::Element(element) if element.name == "dl" => {
-                    found = switch(&intro, cases(element));
+                    found = cases::switch(&intro, cases_of(element));
                     break;
                 }
                 Node::Element(element) if aside(element) => {}
@@ -1852,23 +2603,33 @@ impl Standard {
             element = child;
         }
         let parts = after.with_context(|| format!("nothing follows the heading `{id}`"))?;
+        // The number of the section is not part of its name.
+        let name =
+            || prose(&heading.children.iter().filter(|node| !is_number(node)).cloned().collect::<Vec<_>>());
         let mut intro = None;
         for (i, node) in parts.iter().enumerate() {
             let Node::Element(element) = node else { continue };
             match element.name.as_str() {
                 _ if aside(element) => {}
+                "dl" if input(element).is_some() => {
+                    intro = input(element).map(|given| Text::of(&[&name(), &given]))
+                }
                 "p" => intro = Some(prose(&element.children)),
                 "ol" => {
-                    // The number of the section is not part of its name.
-                    let name = heading.children.iter().filter(|node| !is_number(node)).cloned();
-                    let intro = intro.unwrap_or_else(|| prose(&name.collect::<Vec<_>>()));
+                    let intro = intro.unwrap_or_else(name);
                     return Ok(Algorithm { intro, steps: steps_of(parts, i).0, after: vec![] });
                 }
                 "div" if is_algorithm(element) => {
                     // The words and the list are both in the block.
                     let is_list = |node: &Node| matches!(node, Node::Element(list) if list.name == "ol" && !aside(list));
                     if let Some(place) = element.children.iter().position(is_list) {
-                        let intro = step(&element.children[..place]).text;
+                        let given = element.children[..place]
+                            .iter()
+                            .find_map(|node| if let Node::Element(e) = node { input(e) } else { None });
+                        let intro = match given {
+                            Some(given) => Text::of(&[&name(), &given]),
+                            None => step(&element.children[..place]).text,
+                        };
                         let (steps, next) = steps_of(&element.children, place);
                         return Ok(Algorithm { intro, steps, after: texts(&element.children[next..]) });
                     }
@@ -1880,6 +2641,53 @@ impl Standard {
         }
         bail!("the section of `{id}` has no steps")
     }
+}
+
+/// What an algorithm takes, from a list with the title “Input”, as other texts say it: “, given _job_ (a job) and _promise_ (a promise or
+/// null)”. “Input: None” is nothing.
+fn input(list: &Element) -> Option<Text> {
+    if list.name != "dl" {
+        return None;
+    }
+    let mut takes: Option<Vec<Text>> = None;
+    let mut is_input = false;
+    for node in &list.children {
+        let Node::Element(part) = node else { continue };
+        let text = || prose(&part.children);
+        match part.name.as_str() {
+            "dt" => {
+                is_input =
+                    matches!(text().trim_matches([':', ' ']).to_lowercase().as_str(), "input" | "inputs");
+                if is_input {
+                    takes.get_or_insert_default();
+                }
+            }
+            "dd" if is_input => {
+                let text = text();
+                // “_client_, a service worker client or null” (Service Workers “Appendix A: Algorithms”), “_x_, an optional boolean”
+                let Some(end) = text.strip_prefix('_').and_then(|rest| rest.find('_')).map(|end| end + 2)
+                else {
+                    continue;
+                };
+                let what = text[end..].trim_start_matches([',', ':', ' ']);
+                let what = text.piece(what.trim_end_matches('.'));
+                let optional = if what.contains("optional") { "optional " } else { "" };
+                let alias = text.slice(0, end);
+                let said = if what.is_empty() {
+                    Text::of(&[&optional, &alias])
+                } else {
+                    Text::of(&[&optional, &alias, &" (", &what, &")"])
+                };
+                takes.get_or_insert_default().push(said);
+            }
+            _ => {}
+        }
+    }
+    Some(match takes?.as_slice() {
+        [] => Text::default(),
+        [one] => Text::of(&[&", given ", one]),
+        [more @ .., last] => Text::of(&[&", given ", &Text::join(more, ", "), &", and ", last]),
+    })
 }
 
 /// Whether a paragraph says that its section is informative: “This section is non-normative.”
@@ -1922,7 +2730,6 @@ fn is_about_the_text(title: &str) -> Option<&'static str> {
         Some("its section says what has changed since another version")
     } else if is(&[
         "index",
-        "indexes",
         "indices",
         "issue summary",
         "issues index",
@@ -1943,6 +2750,8 @@ fn is_about_the_text(title: &str) -> Option<&'static str> {
         Some("its section is an index or a list of references")
     } else if is(&["abstract", "document conventions", "copyright"]) {
         Some("its section says how the text is to be read")
+    } else if is(&["intellectual property rights"]) {
+        Some("its section says how the text is licensed")
     } else if starts(&["acknowledgement", "acknowledgment"]) {
         Some("its section says who helped")
     } else if starts(&[
@@ -1984,7 +2793,8 @@ fn is_number(node: &Node) -> bool {
 /// Steps as text, for reading: two spaces deeper for each level.
 pub fn show(steps: &[Step], depth: usize, out: &mut String) {
     for step in steps {
-        out.push_str(&format!("{}{}\n", "  ".repeat(depth), step.text));
+        let label = step.label.as_ref().map_or_else(String::new, |label| format!("[{label}] "));
+        out.push_str(&format!("{}{label}{}\n", "  ".repeat(depth), step.text));
         show(&step.body, depth + 1, out);
     }
 }
@@ -1992,6 +2802,161 @@ pub fn show(steps: &[Step], depth: usize, out: &mut String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 004 FR25: a list whose items do nothing is no algorithm, and each of its items counts for itself.
+    #[test]
+    fn a_list_that_does_nothing_is_no_algorithm() {
+        let page = page(
+            "<p>A <dfn id=x>month string</dfn> is:<ol><li>Four ASCII digits.<li>A U+002D HYPHEN-MINUS character (-).</ol>\
+             <p>To <dfn id=y>do it</dfn>:<ol><li>↪ Four ASCII digits<ol><li>Return them.</ol></ol>",
+        );
+        let page = Standard::of(page.expect("a page"));
+        assert_eq!(page.lists().iter().map(|listed| listed.id.as_str()).collect::<Vec<_>>(), ["y"]);
+        let others: Vec<String> = page.others().iter().map(|other| other.text.to_string()).collect();
+        assert_eq!(
+            others,
+            ["A month string is:", "Four ASCII digits.", "A U+002D HYPHEN-MINUS character (-).", "To do it:"]
+        );
+    }
+
+    /// spec 020 FR1: a list in the description of a member is about that member, and the next one in it has an introduction of its own.
+    #[test]
+    fn a_list_in_a_description_is_about_its_member() {
+        let page = page(
+            "<h2 id=s>Points</h2><dl><dt><dfn id=dom-x-y data-dfn-type=method data-dfn-for=X><code>y(<var>a</var>)</code></dfn>             <dd><p>It is new.</p><ol><li>Return <var>a</var>.</ol><p>What it calls:</p><ol><li>Return null.</ol>             <dt><dfn id=term>a term</dfn><dd><ol><li>Return 1.</ol></dl>",
+        );
+        let page = Standard::of(page.expect("a page"));
+        let found: Vec<(&str, String)> = page
+            .lists()
+            .iter()
+            .map(|listed| (listed.id.as_str(), listed.algorithm.intro.to_string()))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                ("dom-x-y", "It is new.".to_string()),
+                ("s/2", "What it calls:".to_string()),
+                ("s/3", "Points".to_string())
+            ]
+        );
+    }
+
+    /// spec 020 FR1, spec 004 FR25: a warning and an open question of a text are units of it, also those in a list of steps, and the words of one
+    /// inside of a sentence belong to the sentence. Notes and examples are for the reader.
+    #[test]
+    fn warnings_and_open_questions_are_the_texts() {
+        let page = page(
+            "<h2 id=s>Steps</h2><ol><li><p>Return <var>x</var><span class=XXX>, in what order?</span></p><p class=note>One.</p>\
+             <p class=warning>Two.</p></ol><p class=XXX>Three.</p><p class=example>Four.</p><div class=issue><ol><li>Five.</ol></div>",
+        );
+        let page = Standard::of(page.expect("a page"));
+        let steps: Vec<&str> =
+            page.lists().iter().flat_map(|listed| &listed.algorithm.steps).map(|step| &*step.text).collect();
+        assert_eq!(steps, ["Return _x_, in what order?"]);
+        let others: Vec<String> = page.others().iter().map(|other| other.text.to_string()).collect();
+        assert_eq!(others, ["Two.", "Three.", "Five."]);
+    }
+
+    /// spec 020 FR1: a note, a warning or an open question between a definition and its steps does not take them away from it, whatever id it has.
+    #[test]
+    fn a_remark_introduces_no_steps() {
+        for class in ["issue", "warning", "note"] {
+            let page = page(&format!(
+                "<h3 id=s><dfn id=hit>hit</dfn></h3><p class={class} id={class}-1>What of <var>x</var>:<ol><li>Return 1.</ol>"
+            ));
+            let page = Standard::of(page.expect("a page"));
+            let lists: Vec<(&str, &str)> =
+                page.lists().iter().map(|listed| (listed.id.as_str(), &*listed.algorithm.intro)).collect();
+            assert_eq!(lists, [("hit", "hit")], "{class}");
+        }
+    }
+
+    /// spec 020 FR1: what the description of a term says ends with it: a list after the terms is about none of them.
+    #[test]
+    fn a_term_has_only_its_own_description() {
+        let page = page(
+            "<h2 id=s>Points</h2><dl><dt><dfn id=dom-x-y data-dfn-type=attribute data-dfn-for=X><code>y</code></dfn><dd>Its place.</dl>\
+             <p>Something else:</p><ol><li>Return 1.</ol>",
+        );
+        let page = Standard::of(page.expect("a page"));
+        assert_eq!(page.lists().iter().map(|listed| listed.id.as_str()).collect::<Vec<_>>(), ["s"]);
+    }
+
+    /// spec 020 FR1: a list that is introduced for two members is one for each, and “`A` or `B` … as appropriate” is what the member is of.
+    #[test]
+    fn a_list_for_several_members_is_one_for_each() {
+        let page = page(
+            "<p>The <dfn id=dom-a-b data-dfn-type=method data-dfn-for=A><code>b()</code></dfn> and              <dfn id=dom-ax-b data-dfn-type=method data-dfn-for=AX><code>b()</code></dfn> methods, when invoked, must do this:</p>             <ol><li>Let <var>x</var> be a new <code>AX</code> or <code>A</code> object as appropriate.<li>Return <var>x</var>.</ol>",
+        );
+        let page = Standard::of(page.expect("a page"));
+        let first = |id: &str| {
+            page.lists()
+                .iter()
+                .find(|listed| listed.id == id)
+                .map(|listed| listed.algorithm.steps[0].text.to_string())
+        };
+        assert_eq!(page.lists().len(), 2);
+        assert_eq!(first("dom-a-b").as_deref(), Some("Let _x_ be a new `A` object."));
+        assert_eq!(first("dom-ax-b").as_deref(), Some("Let _x_ be a new `AX` object."));
+    }
+
+    /// spec 020 FR1: “Their deserialization steps … are:” with its list, inside of the list of the serialization steps, is another algorithm.
+    #[test]
+    fn another_algorithm_in_a_list_is_its_own() {
+        let page = page(
+            "<h2 id=s>Structured</h2><p>The serialization steps for <code>X</code>, given <var>v</var> and <var>s</var>, are:</p>             <ol><li>If <var>v</var> is 1, return.<li>Otherwise:<ol><li>Set <var>s</var>.[[A]] to <var>v</var>.</ol><p>Their deserialization steps, given <var>s</var> and <var>v</var>, are:</p>             <ol><li>Set <var>v</var> to <var>s</var>.[[A]].</ol></ol>",
+        );
+        let page = Standard::of(page.expect("a page"));
+        let mut found: Vec<(&str, String, usize)> = page
+            .lists()
+            .iter()
+            .map(|listed| {
+                (listed.id.as_str(), listed.algorithm.intro.to_string(), listed.algorithm.steps.len())
+            })
+            .collect();
+        found.sort();
+        let intros = [
+            "The serialization steps for `X`, given _v_ and _s_, are:",
+            "Their deserialization steps, given _s_ and _v_, are:",
+        ];
+        assert_eq!(found, [("s/1", intros[0].to_string(), 2), ("s/2", intros[1].to_string(), 1)]);
+        // Steps that only call others stay where they are.
+        let mut own = steps_of_items(&["Run these steps:", "Their size is 1."]);
+        assert!(other_algorithms(&mut own).is_empty());
+        assert_eq!(own.len(), 2);
+    }
+
+    fn steps_of_items(lines: &[&str]) -> Vec<Step> {
+        let inner = Step { label: None, text: "Return.".into(), body: vec![] };
+        lines
+            .iter()
+            .map(|line| Step { label: None, text: (*line).into(), body: vec![inner.clone()] })
+            .collect()
+    }
+
+    /// spec 020 FR1: a step that others jump to has its name as its label, however the text marks it, and one with a colon that nobody jumps
+    /// to stays as it is.
+    #[test]
+    fn steps_that_others_jump_to_have_labels() {
+        let page = page(
+            "<p>To <dfn id=x>do it</dfn>:<ol><li><p><i>Loop</i>: If <var>x</var> is null, then jump to the step labeled <i>end</i>.\
+             <li><p>Note this: go on.<li><p>If it is 1, then return to the step labeled <i>loop</i> above.\
+             <li><p><i>End</i>:<ol><li><p>Return it.</ol></ol>",
+        );
+        let page = Standard::of(page.expect("a page"));
+        let mut out = String::new();
+        show(&page.lists()[0].algorithm.steps, 0, &mut out);
+        let expected = "[loop] If _x_ is null, then jump to the step labeled end.\nNote this: go on.\nIf it is 1, then return to the step labeled loop above.\n[end] Return it.\n";
+        assert_eq!(out, expected);
+        for (text, found) in [
+            ("skip to the step below labeled _Fraction loop_ and go on", Some("fraction loop")),
+            ("continue with the steps labeled *property loop*", Some("property loop")),
+            ("the step labeled *x* is where it is", None),
+            ("return the step labeled *x*", None),
+        ] {
+            assert_eq!(jump(text).map(|(.., label)| label).as_deref(), found, "{text}");
+        }
+    }
 
     /// spec 020 FR1: a line ends as the WHATWG's texts end one, however its own text does. A value, an item and what goes on in another
     /// line keep their end, and words about steps that belong to the condition stay.
@@ -2010,9 +2975,60 @@ mod tests {
             ("_changedList_", "_changedList_"),
             ("If any of these are true: • _x_ is null; or", "If any of these are true: • _x_ is null; or"),
             ("Do it. (This asks nobody.)", "Do it. (This asks nobody.)"),
+            ("Switch on _x_: ↪", "Switch on _x_: ↪"),
         ] {
             assert_eq!(&*plain_end(&line.into()), plain, "{line}");
         }
+    }
+
+    /// spec 020 FR1: a row of a table has a cell for each column, also where one spans several rows or columns, and says which cells are
+    /// headings and which are empty.
+    #[test]
+    fn a_table_has_a_cell_for_each_column() {
+        let html = "<table><thead><tr><th>Name<th>Labels<tbody><tr><th colspan=2>The Encoding<tr><td rowspan=2>UTF-8<td>a<tr><td>b\
+                    <tr><td colspan=2>c<tr><td><td>d</table>";
+        let shown: Vec<String> =
+            rows(&page(html).expect("the page reads")).iter().map(ToString::to_string).collect();
+        assert_eq!(shown, ["‖ Name ‖ Labels ‖", "| UTF-8 | a |", "| UTF-8 | b |", "| c | c |", "| ∅ | d |"]);
+    }
+
+    /// spec 020 FR1, spec 004 FR25: a cell has all that stands in it, with the points of its lists and what follows them, and a heading that goes on
+    /// in the next row is in that row.
+    #[test]
+    fn a_cell_has_the_lists_in_it() {
+        let html = "<table><tr><th rowspan=2>Name<th>Says<tr><th>Again<tr><td>a<td>It is rejected if the time <ol><li>is negative or <li>is late,</ol> with \
+                    <pre>x = 1</pre><dl><dt>Then<dd>go.</dl></table>";
+        let shown: Vec<String> =
+            rows(&page(html).expect("the page reads")).iter().map(ToString::to_string).collect();
+        assert_eq!(
+            shown,
+            [
+                "‖ Name ‖ Says ‖",
+                "‖ Name ‖ Again ‖",
+                "| a | It is rejected if the time • is negative or • is late, with `x = 1` ↪ Then go. |"
+            ]
+        );
+    }
+
+    /// spec 020 FR1, spec 004 FR25: a step has the words of a quotation and of a block of code in it. A figure, an aside and an open question in a
+    /// step or in a table are units of their own, with the lists that they have. No word is lost.
+    #[test]
+    fn a_step_has_what_is_in_it() {
+        let page = page(
+            "<p>To <dfn id=x>do it</dfn>:<ol><li><p>Return the value of:<blockquote><p>1 plus <var>y</var></p></blockquote>\
+             <li><p>Append:<pre>a(<var>y</var>)</pre><figure><figcaption>What <ol><li>Return shows.</ol></figcaption></figure>\
+             <li><p>If any is true:<ul><li>it is null<li>it is one</ul><p>then run the following steps:<ol><li><p>Jump to the step labeled <i>End</i>.</ol>\
+             <li><p><i>End</i>:<ol><li><p>Return.</ol></ol><table><tr><td>One<p class=issue>Is it?</table>",
+        );
+        let page = Standard::of(page.expect("a page"));
+        let mut out = String::new();
+        show(&page.lists()[0].algorithm.steps, 0, &mut out);
+        let expected = "Return the value of: 1 plus _y_.\nAppend: `a(_y_)`\nIf any is true: • it is null • it is one:\n  Jump to the step labeled End.\n[end] Return.\n";
+        assert_eq!(out, expected);
+        assert_eq!(page.lists().len(), 1);
+        let others: Vec<String> = page.others().iter().map(|other| other.text.to_string()).collect();
+        assert_eq!(others, ["To do it:", "What", "Return shows.", "| One |", "Is it?"]);
+        assert_eq!(page.lost(), vec![]);
     }
 
     /// spec 020 FR1: a String value is the same with its code marked up, or with the marks as they are written in a source.

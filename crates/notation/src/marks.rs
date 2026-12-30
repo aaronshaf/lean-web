@@ -11,7 +11,7 @@
 //! | `text ecma402#sup-date.prototype.tolocalestring` | Another text says it, which is one of the inputs: the section there. |
 //! | `choice`, `choice sec-math.random` | It leaves something open, and `docs/open-points.md` says what is chosen there. |
 //! | `issue descriptions-in-tables` | The text says something else elsewhere, and that page of `docs/spec-issues/` has it. |
-//! | `reader` | It tells the reader something: it asks for nothing and defines nothing that is used. |
+//! | `reader` | It explains something to the person who reads: it asks for nothing and defines nothing that is used. |
 //! | `head` | It introduces what stands under it, which has its own unit. |
 //! | `out <reason>` | It is not to be done, for a reason that is one of `REASONS`. |
 //!
