@@ -35,7 +35,6 @@ mod calls;
 mod check;
 mod clauses;
 mod closures;
-mod code;
 mod constants;
 mod corrections;
 mod coverage;
@@ -77,6 +76,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail, ensure};
+use notation::code;
 use versions::Versions;
 
 use check::Status;

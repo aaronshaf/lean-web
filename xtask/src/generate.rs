@@ -35,6 +35,8 @@ const GENERATORS: &[(&str, &[&str], bool, &[&str])] = &[
     ("unicode", &["lean/EcmaEngine/Gen/Unicode/"], false, &["unicode"]),
     // ECMA-262 and the texts of the web are in `spec-data/`.
     ("notation", &["lean/Ecma/Gen/", "lean/Web/Gen/"], true, &["ecma404"]),
+    // What Node's own JavaScript asks of C++.
+    ("node-source", &["lean/Node/Gen/"], false, &["node-source"]),
 ];
 
 /// Every generator: those of the sub-projects are the crates that say so in their `Cargo.toml`.

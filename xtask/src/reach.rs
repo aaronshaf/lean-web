@@ -665,7 +665,7 @@ mod tests {
         );
         assert_eq!(since("subprojects/net/lean/Net/Http/Fields.lean", ""), "");
         assert_eq!(since("subprojects/fonts/lean/Net/Tls13/Keys.lean", ""), "");
-        assert_eq!(since("spec-data/ecma262/a.txt", ""), "notation unicode");
+        assert_eq!(since("spec-data/ecma262/a.txt", ""), "node-source notation unicode");
         assert_eq!(since("subprojects/net/spec-data/rfc1/a.txt", ""), "tables");
         assert_eq!(since("subprojects/net/crates/tables/src/main.rs", ""), "tables");
         assert_eq!(since("subprojects/fonts/spec-data/a.txt", ""), "");
@@ -673,7 +673,7 @@ mod tests {
         assert_eq!(since("external.toml", &external.replace(&"2".repeat(64), &"3".repeat(64))), "");
         assert_eq!(
             since("external.toml", &external.replace(&"1".repeat(64), &"3".repeat(64))),
-            "notation tables unicode"
+            "node-source notation tables unicode"
         );
     }
 

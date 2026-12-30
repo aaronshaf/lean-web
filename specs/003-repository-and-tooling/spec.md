@@ -53,6 +53,7 @@ lean-web/
     pdf-text/                    reads the text of PDFs and their sections, and says the same of them (spec 004 FR25)
     words/                       finds the words of a text in our files (FR14)
     unicode/                     Lean tables from the Unicode Character Database (spec 012 FR6)
+    node-source/                 reads Node's C++: what its own JavaScript gets from it, as Lean (spec 021 FR24)
     conformance/                 what every suite shares, and the runner of each: test262, then WPT, Node,
                                  TypeScript's emit, React and npm packages (spec 004)
     differential/                programs that a grammar writes, their comparison with the engines, and what

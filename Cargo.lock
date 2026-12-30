@@ -296,6 +296,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "node-source"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "notation",
+ "serde_json",
+ "units",
+ "versions",
+]
+
+[[package]]
 name = "notation"
 version = "0.0.0"
 dependencies = [

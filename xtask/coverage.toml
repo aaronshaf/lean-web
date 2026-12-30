@@ -67,7 +67,7 @@
     "xpath-1",
     "xslt-1",
 ]
-"Node" = ["node/doc/api"]
+"Node" = ["node-source"]
 "CSS, layout and rendering" = [
     "css-backgrounds",
     "css-borders",
@@ -310,10 +310,21 @@ harfbuzz = "tests, and a library to compare with"
 javascriptcore = "an engine to compare with"
 lean = "what checks the proofs"
 nist-corrections = "corrections, which are read with the texts that they correct"
-node-crypto-source = "the C++ with which Node calls OpenSSL: to be counted with the bindings (spec 021 DEC-6)"
-"node/lib" = "Node's own JavaScript, which runs as it is (spec 021 DEC-6): what it asks of C++ is to be counted in its place"
-"node/release" = "the program itself"
-"node/test" = "a suite"
+node = "Node's own JavaScript, which runs as it is, its documentation, its tests and the program: what `lib` asks of C++ counts in `node-source` (spec 021 DEC-6)"
+node-crypto-source = "how Node calls OpenSSL, which counts in `node-source`"
+"node-source/deps" = "what Node is built from: its headers say what the C++ means, its JavaScript runs as it is, and what libuv does counts with the functions that call it"
+"node-source/node.gyp*" = "what Node is built with"
+"node-source/src/*.h" = "declarations: what is in them counts with the functions that use it"
+"node-source/src/*.md" = "what people read about the files beside it"
+"node-source/src/dtls" = "not in the release: `process.features.dtls` is false"
+"node-source/src/inspector/*.gni" = "what Node is built with"
+"node-source/src/inspector/*.gypi" = "what Node is built with"
+"node-source/src/inspector/*.json" = "how the inspector's protocol is built"
+"node-source/src/inspector/*.pdl" = "the inspector's protocol, which is refused (spec 021 FR21)"
+"node-source/src/quic" = "not in the release: `process.features.quic` is false"
+"node-source/src/res" = "for Windows"
+"node-source/src/tracing/*perfetto*" = "not in the release: `v8_use_perfetto` is 0"
+"node-source/typings" = "the types of the bindings' members, as people wrote them for their editors"
 openssl = "how the library behind Node does what the standards leave open"
 openssl-vectors = "test vectors"
 pkits = "test vectors"

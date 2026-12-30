@@ -1,0 +1,274 @@
+//! The units of Node's C++ (spec 004 FR25, spec 021 FR1): each function that a program can call through `lib/`, each value that C++ makes while Node
+//! starts, and for each object that has constants all of them together, for these are generated.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use anyhow::{Context, Result};
+use units::{Kind, Unit, read_line};
+
+use crate::bindings::{Callback, Content, Id, Member, Val};
+use crate::js::Asked;
+use crate::list::{List, NOT_THERE, REFUSED, What, callback, within};
+use crate::token::Place;
+use crate::{config, files};
+
+/// The name of the text in `external.toml`.
+pub const TEXT: &str = "node-source";
+
+/// The constructor of every class whose objects only C++ fills: it does nothing with the new object.
+pub const EMPTY: &str = "node::BaseObject::LazilyInitializedJSTemplateConstructor";
+
+/// What it is called here, once for all of these classes.
+pub const EMPTY_NAME: &str = "BaseObject";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sort {
+    Function,
+    Constructor,
+    Getter,
+    Setter,
+    /// What is asked instead of an object's own properties.
+    Handler,
+    /// A value that C++ makes.
+    Made,
+    /// An object's constants, and how many.
+    Constants(usize),
+}
+
+/// Something that a program gets from C++.
+#[derive(Clone, Debug)]
+pub struct Item {
+    /// `fs.open`, `fs.FileHandle.prototype.close`, `get process.title`
+    pub name: String,
+    pub sort: Sort,
+    /// The binding that has it, where one has.
+    pub binding: Option<String>,
+    /// The function of C++ that does it.
+    pub function: Option<Callback>,
+    /// Where it is registered.
+    pub place: Place,
+    /// The class whose objects a function takes as its `this`.
+    pub receiver: Option<String>,
+    /// What `length` says of a function.
+    pub length: i128,
+    /// The member of its binding that it is, or is in.
+    pub member: String,
+}
+
+struct Walk<'l> {
+    list: &'l List,
+    out: Vec<Item>,
+    /// The binding that is walked.
+    binding: Option<String>,
+}
+
+/// Everything that a program gets from C++, in the order of the bindings.
+pub fn items(list: &List) -> Vec<Item> {
+    let mut walk = Walk { list, out: vec![], binding: None };
+    for binding in list.bindings.bindings.iter().filter(|b| !NOT_THERE.contains(&b.name.as_str())) {
+        walk.binding = Some(binding.name.clone());
+        walk.members(&binding.name, &list.bindings.objects[binding.object].members, binding.place);
+    }
+    walk.binding = None;
+    let empty =
+        list.bindings.templates.iter().find_map(|t| t.constructor.as_ref().filter(|f| f.name == EMPTY));
+    if let Some(f) = empty {
+        walk.add(EMPTY_NAME.to_string(), Sort::Constructor, Some(f), f.place.unwrap_or_default(), EMPTY_NAME);
+    }
+    for (id, name) in list.classes_of_no_binding() {
+        walk.class(name, id);
+    }
+    walk.out
+}
+
+impl Walk<'_> {
+    fn add(&mut self, name: String, sort: Sort, function: Option<&Callback>, place: Place, member: &str) {
+        let binding = self.binding.clone();
+        self.out.push(Item {
+            name,
+            sort,
+            binding,
+            receiver: function.and_then(|f| f.receiver).map(|class| self.list.classes[class].clone()),
+            function: function.cloned(),
+            place,
+            length: 0,
+            member: member.to_string(),
+        });
+    }
+
+    fn members(&mut self, holder: &str, members: &[Member], place: Place) {
+        let mut constants = 0;
+        for member in members {
+            let key = member.key.show();
+            let name = within(holder, &member.key);
+            match self.list.what(member) {
+                What::Function(f, length) => {
+                    self.add(name, Sort::Function, Some(f), member.place, &key);
+                    if let Some(last) = self.out.last_mut() {
+                        last.length = length;
+                    }
+                }
+                What::Class(id) => {
+                    // A class that two bindings have is that of the first.
+                    if self.list.classes[id] == name {
+                        self.class(&name, id);
+                    }
+                }
+                What::Object(o) => self.members(&name, &self.list.bindings.objects[o].members, member.place),
+                What::Accessor(get, set) | What::Native(get, set) => {
+                    if get.is_some() {
+                        self.add(format!("get {name}"), Sort::Getter, get, member.place, &key);
+                    }
+                    if set.is_some() {
+                        self.add(format!("set {name}"), Sort::Setter, set, member.place, &key);
+                    }
+                }
+                What::Made => {
+                    let made = match &member.content {
+                        Content::Lazy(f) => callback(f),
+                        Content::Value(Val::Object(o)) => self.list.bindings.objects[*o].made.as_ref(),
+                        _ => None,
+                    };
+                    self.add(name, Sort::Made, made, member.place, &key);
+                }
+                What::Number(_)
+                | What::BigInt(_)
+                | What::Text(_)
+                | What::Symbol(_)
+                | What::Bool(_)
+                | What::Items(_) => constants += 1,
+            }
+        }
+        if constants > 0 {
+            self.add(format!("{holder}: constants"), Sort::Constants(constants), None, place, "");
+        }
+    }
+
+    fn class(&mut self, name: &str, id: Id) {
+        let class = &self.list.bindings.templates[id];
+        if let Some(f) = class.constructor.as_ref().filter(|f| f.name != EMPTY) {
+            self.add(
+                name.to_string(),
+                Sort::Constructor,
+                Some(f),
+                class.place,
+                name.rsplit('.').next().unwrap_or(name),
+            );
+        }
+        for (kind, f) in &class.handlers {
+            self.add(format!("{name}: {kind}"), Sort::Handler, Some(f), class.place, name);
+        }
+        self.members(&format!("{name}.prototype"), &class.prototype, class.place);
+        self.members(&format!("{name}.own"), &class.instance, class.place);
+        self.members(name, &class.statics, class.place);
+    }
+}
+
+impl Item {
+    pub fn is_refused(&self) -> bool {
+        self.binding.as_deref().is_some_and(|b| REFUSED.contains(&b))
+    }
+
+    fn unit(&self) -> Unit {
+        let (kind, waits) = match self.sort {
+            Sort::Constants(_) => (Kind::Data, vec![]),
+            Sort::Made => (Kind::Structure, vec!["a definition in Lean".to_string()]),
+            _ => (Kind::Algorithm, vec!["a definition in Lean".to_string()]),
+        };
+        let excluded = (self.is_refused() && !waits.is_empty()).then(|| "spec 021 DEC-7".to_string());
+        Unit { text: TEXT.to_string(), unit: self.name.clone(), kind, waits, uses: vec![], excluded }
+    }
+}
+
+/// The files that are there only for what is refused: Node-API, `ffi`, the inspector, reports, single executables, trace events, and Node inside of
+/// another program.
+const FOR_WHAT_IS_REFUSED: &[&str] = &[
+    "src/api/embed_helpers.cc",
+    "src/ffi/",
+    "src/inspector",
+    "src/internal_only_v8.cc",
+    "src/js_native_api_v8.cc",
+    "src/node_api.cc",
+    "src/node_postmortem_metadata.cc",
+    "src/node_report",
+    "src/node_sea",
+    "src/node_snapshot_stub.cc",
+    "src/tracing/",
+];
+
+/// The lines that `cargo xtask coverage` reads. A file that no member is from is a unit of its own until the functions in it are counted: what the
+/// members call.
+pub fn lines(list: &List, source: &Path) -> Result<Vec<String>> {
+    let mut files: BTreeMap<String, usize> = BTreeMap::new();
+    let mut out = Vec::new();
+    for item in items(list) {
+        *files.entry(file_of(list, &item)?).or_default() += 1;
+        out.push(item.unit().line()?);
+    }
+    for name in files::with_ending(source, "src", ".cc")?.into_iter().filter(|n| !config::is_left_out(n)) {
+        if files.contains_key(&name) {
+            continue;
+        }
+        let is_refused = FOR_WHAT_IS_REFUSED.iter().any(|start| name.starts_with(start));
+        let unit = Unit {
+            text: TEXT.to_string(),
+            unit: name.clone(),
+            kind: Kind::Definition,
+            waits: vec!["its functions read".to_string()],
+            uses: vec![],
+            excluded: is_refused.then(|| "spec 021 DEC-7".to_string()),
+        };
+        out.push(unit.line()?);
+        files.insert(name, 1);
+    }
+    out.push(read_line(TEXT, &files));
+    Ok(out)
+}
+
+/// The file that a unit counts for: the one that registers it. For what a header registers it is the one that its function or its binding is in, or
+/// the one that the header is of: `src/histogram.cc` for `src/histogram-inl.h`.
+fn file_of(list: &List, item: &Item) -> Result<String> {
+    let binding =
+        list.bindings.bindings.iter().find(|b| Some(&b.name) == item.binding.as_ref()).map(|b| b.place);
+    let places = [Some(item.place), item.function.as_ref().and_then(|f| f.place), binding];
+    let names: Vec<&str> = places.into_iter().flatten().map(|place| list.files.name(place.file)).collect();
+    if let Some(name) = names.iter().find(|name| name.ends_with(".cc")) {
+        return Ok(name.to_string());
+    }
+    let header = names.first().with_context(|| format!("`{}` is nowhere", item.name))?;
+    let stem = header.trim_end_matches(".h").trim_end_matches("-inl");
+    Ok(format!("{stem}.cc"))
+}
+
+/// The numbers of the list, a line for each binding, with how many no file of `lib/` has the name of.
+pub fn numbers(list: &List, asked: &Asked) -> Vec<String> {
+    let mut rows: BTreeMap<String, [usize; 6]> = BTreeMap::new();
+    for item in items(list) {
+        let row = rows
+            .entry(item.binding.clone().unwrap_or_else(|| "(classes of no binding)".to_string()))
+            .or_default();
+        match item.sort {
+            Sort::Function => row[0] += 1,
+            Sort::Constructor => row[1] += 1,
+            Sort::Getter | Sort::Setter | Sort::Handler => row[2] += 1,
+            Sort::Made => row[3] += 1,
+            Sort::Constants(n) => row[4] += n,
+        }
+        // Of a member of a binding it is known who asks for it, of anything else only who has its name.
+        let is_member =
+            item.binding.as_ref().filter(|b| item.name.ends_with(&format!("{b}.{}", item.member)));
+        let uses = is_member.map_or(0, |b| asked.uses(b, &item.member)) + asked.uses_name(&item.member);
+        row[5] += usize::from(uses == 0 && !matches!(item.sort, Sort::Constants(_)));
+    }
+    let mut total = [0; 6];
+    rows.values().for_each(|row| row.iter().zip(&mut total).for_each(|(n, t)| *t += n));
+    let line = |name: &str, row: &[usize; 6]| {
+        let [functions, classes, accessors, made, constants, unnamed] = row;
+        format!(
+            "{name}: {functions} functions, {classes} constructors, {accessors} getters and setters, {made} made values, {constants} constants; \
+             no file of lib/ has the name of {unnamed}"
+        )
+    };
+    rows.iter().map(|(name, row)| line(name, row)).chain(std::iter::once(line("all", &total))).collect()
+}

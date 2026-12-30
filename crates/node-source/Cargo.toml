@@ -1,0 +1,23 @@
+[package]
+name = "node-source"
+description = "Reads Node's source: the C++ that its library asks for, what the library asks of it, and the Lean of both (spec 021)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.coverage]
+inputs = ["node-source"]
+
+[dependencies]
+anyhow.workspace = true
+notation = { path = "../notation" }
+units = { path = "../units" }
+versions.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

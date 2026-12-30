@@ -1651,7 +1651,7 @@ mod tests {
             std::fs::write(path, text).unwrap();
         }
         // The main project's generators, and those that they are built from.
-        let main = ["unicode", "notation"]
+        let main = ["unicode", "notation", "node-source"]
             .map(|name| (format!("crates/{name}/Cargo.toml"), format!("[package]\nname = \"{name}\"\n")));
         let all: Vec<(&str, &str)> =
             files.into_iter().chain(main.iter().map(|(path, text)| (path.as_str(), text.as_str()))).collect();
@@ -1784,8 +1784,8 @@ mod tests {
         };
         let (data, test) = ("external/unicode/1/Data.txt", "external/unicode/1/NormalizationTest.txt");
         assert_eq!(check(&modules, &[data]), Vec::<String>::new());
-        // Three generators, of which the main project's two have no modules here.
-        assert_eq!(asked.swap(0, Ordering::Relaxed), 3);
+        // Four generators, of which the main project's three have no modules here.
+        assert_eq!(asked.swap(0, Ordering::Relaxed), 4);
         assert_eq!(check(&modules, &[data]), Vec::<String>::new());
         assert_eq!(asked.load(Ordering::Relaxed), 0);
         // Another program can read something else and write the same.

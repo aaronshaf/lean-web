@@ -1,0 +1,181 @@
+#![forbid(unsafe_code)]
+//! `node-source`: what Node's own JavaScript gets from C++, read from Node's source (spec 021 FR1, FR24).
+//!
+//! ```text
+//! node-source gen [--check]
+//! node-source coverage --input node-source=<directory>
+//! node-source list
+//! ```
+//!
+//! `gen` reads the C++, follows the functions that register the bindings, and writes in `lean/Node/Gen/` what they have. With `--check` it writes nothing
+//! and compares what is there with what it would write.
+//!
+//! `coverage` prints every unit of the text, a JSON object in a line of its own, with what holds it back (spec 004 FR25).
+//!
+//! `list` prints how many functions, classes and constants each binding has, and how many of them `lib/` has the name of.
+//!
+//! Exit status: 0 all is well, 1 something was found, 2 could not run.
+
+mod ast;
+mod bindings;
+#[cfg(test)]
+mod compare;
+mod config;
+mod files;
+mod js;
+mod lean;
+mod list;
+mod parse;
+mod preprocess;
+mod source;
+mod token;
+mod types;
+mod typings;
+mod units;
+
+use std::path::Path;
+use std::process::ExitCode;
+
+use anyhow::{Context, Result, bail};
+use list::List;
+use versions::Versions;
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match run(&args) {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::from(1),
+        Err(e) => {
+            eprintln!("node-source: {e:#}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+/// Run a command at the root of the checkout; `false` when it found something wrong.
+fn run(args: &[String]) -> Result<bool> {
+    if let Some("coverage") = args.first().map(String::as_str) {
+        let (inputs, others) = ::units::inputs(&args[1..])?;
+        let of = |name: &str| {
+            inputs
+                .iter()
+                .find(|(n, _)| n == name)
+                .map(|(_, d)| d)
+                .with_context(|| format!("`--input {name}=` is missing"))
+        };
+        if let Some(other) = others.first() {
+            bail!("`coverage` has no option {other}");
+        }
+        let source = of(units::TEXT)?;
+        units::lines(&List::read(source)?, source)?.iter().for_each(|line| println!("{line}"));
+        return Ok(true);
+    }
+    let versions = Versions::load(Path::new("."))?;
+    let set = versions.set("latest")?;
+    let source = set.directory(units::TEXT)?;
+    let list = || List::read(&source);
+    match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["gen"] => {
+            let modules = lean::modules(&list()?)?;
+            let changed = lean::write(Path::new("."), &modules)?;
+            println!("Node {}: {} Lean files, {changed} changed", set.version(units::TEXT)?, modules.len());
+            Ok(true)
+        }
+        ["gen", "--check"] => {
+            let stale = lean::stale(Path::new("."), &lean::modules(&list()?)?);
+            stale.iter().for_each(|path| println!("{} is not what the source gives", path.display()));
+            Ok(stale.is_empty())
+        }
+        ["list"] => {
+            let asked = js::Asked::of(&set.directory("node")?)?;
+            units::numbers(&list()?, &asked).iter().for_each(|line| println!("{line}"));
+            Ok(true)
+        }
+        _ => bail!("the commands: gen [--check], coverage --input <text>=<directory>…, list"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use super::*;
+
+    /// The pinned program.
+    fn program(node: &Path) -> PathBuf {
+        let release = std::fs::read_dir(node.join("release")).unwrap();
+        release.map(|entry| entry.unwrap().path().join("bin/node")).find(|path| path.is_file()).unwrap()
+    }
+
+    /// Node's source, and the directory of the library, the tests and the program, when both are there.
+    fn inputs() -> Option<(PathBuf, PathBuf)> {
+        let versions = Versions::load(Path::new("../..")).unwrap();
+        let set = versions.set("latest").unwrap();
+        let both = (set.if_there(units::TEXT).unwrap(), set.if_there("node").unwrap());
+        let (Some(source), Some(node)) = both else {
+            eprintln!("not run: `node-source` or `node` has not been fetched");
+            return None;
+        };
+        Some((source, node))
+    }
+
+    /// spec 021 FR1, FR24: the bindings that are read from Node's C++ are those of the pinned program, with every name, value and attribute.
+    #[test]
+    fn bindings_are_the_programs() {
+        let Some((source, node)) = inputs() else { return };
+        let list = List::read(&source).unwrap();
+        assert!(list.bindings.bindings.len() > 60 && units::items(&list).len() > 1400);
+        assert_eq!(compare::differences(&list, &program(&node)).unwrap(), Vec::<String>::new());
+    }
+
+    /// spec 021 FR1, FR24: the functions that take only objects of their class as `this` are those of the pinned program that refuse any other.
+    #[test]
+    fn receivers_are_the_programs() {
+        let Some((source, node)) = inputs() else { return };
+        let list = List::read(&source).unwrap();
+        assert!(units::items(&list).iter().filter(|i| i.receiver.is_some()).count() > 600);
+        assert_eq!(compare::receivers(&list, &program(&node)).unwrap(), Vec::<String>::new());
+    }
+
+    /// What `lib/` asks for and the release has not, where `undefined` is the answer that it gets.
+    const NOT_THERE: &[(&str, &str)] = &[
+        ("builtins.configs", "`lib/internal/legacy/processbinding.js` asks for a name that it had before"),
+        ("config.hasSmallICU", "the release has all of ICU"),
+        ("fs.handleToFd", "for Windows"),
+        ("process_methods.resetStdioForTesting", "`lib/` sets it itself"),
+        (
+            "uv.UV_DIRENT_",
+            "they are in `constants.fs`: a mistake of `lib/internal/vfs/providers/composable.js`",
+        ),
+        ("uv.errmap", "`lib/` sets it itself"),
+        ("dtls.", "`process.features.dtls` is false"),
+        ("quic.", "`process.features.quic` is false"),
+    ];
+
+    /// spec 021 FR1: every member that `lib/` takes from a binding is in the list, or its absence is known.
+    #[test]
+    fn what_lib_asks_for_is_there() {
+        let Some((source, node)) = inputs() else { return };
+        let list = List::read(&source).unwrap();
+        let asked = js::Asked::of(&node).unwrap();
+        assert!(asked.members.len() > 60);
+        let mut missing = Vec::new();
+        for (binding, paths) in &asked.members {
+            let object = list
+                .bindings
+                .bindings
+                .iter()
+                .find(|b| b.name == *binding)
+                .map(|b| &list.bindings.objects[b.object]);
+            for path in paths.keys() {
+                let first = path.split('.').next().unwrap_or(path);
+                let name = format!("{binding}.{first}");
+                let is_there = object.is_some_and(|o| o.members.iter().any(|m| m.key.show() == first));
+                if !is_there && !NOT_THERE.iter().any(|(known, _)| name.starts_with(known)) {
+                    missing.push(name);
+                }
+            }
+        }
+        assert_eq!(missing, Vec::<String>::new());
+    }
+}

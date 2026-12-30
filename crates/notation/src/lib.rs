@@ -1,7 +1,9 @@
 #![forbid(unsafe_code)]
-//! What other tools read of the standards as data: their grammars, the pages of the web's, and what makes a sentence true here.
+//! What other tools read of the standards as data: their grammars, the pages of the web's, and what makes a sentence true here; and how generated Lean is
+//! laid out.
 
 pub mod cases;
+pub mod code;
 pub mod grammar;
 pub mod idl;
 pub mod library;
