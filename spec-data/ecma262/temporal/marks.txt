@@ -1,0 +1,722 @@
+# What makes the sentences of Temporal true here (docs/notation.md, "Sentences outside the lists").
+
+sec-applyunsignedroundingmode/prose-2 steps
+sec-availablecalendars/requirement-1 Run.TemporalTest.calendars_are_in_order, Run.OtherCalendarsTest.other_names; choice
+sec-calendar-types/definition-1 Run.TemporalTest.calendars_are_in_order, Run.TemporalTest.isCanonical; steps sec-temporal-canonicalizecalendar; choice sec-availablecalendars
+sec-calendar-types/requirement-1 Run.TemporalTest.calendars_are_in_order, Run.OtherCalendarsTest.other_names; choice sec-availablecalendars
+sec-checkisodaysrange/prose-2 steps
+sec-date-equations/prose-1 steps
+sec-date-equations/prose-10 steps
+sec-date-equations/prose-11 steps
+sec-date-equations/prose-2 steps
+sec-date-equations/prose-3 steps
+sec-date-equations/prose-4 steps
+sec-date-equations/prose-5 steps
+sec-date-equations/prose-6 steps
+sec-date-equations/prose-7 steps
+sec-date-equations/prose-8 head
+sec-date-equations/prose-9 steps
+sec-date-equations/requirement-1 Run.TemporalTest.months_count_from_zero; steps
+sec-durationsign/prose-2 steps
+sec-ecma262-abstract-operations/prose-1 reader
+sec-ecma262-type-conversion/prose-1 reader
+sec-ecmascript-language-types-string-type/definition-1 text ecma402#sec-case-sensitivity-and-case-mapping
+sec-ecmascript-language-types-string-type/definition-2 Run.TemporalTest.ascii_lowercase
+sec-ecmascript-language-types-string-type/definition-3 steps sec-getavailablenamedtimezoneidentifier, sec-temporal-parseisodatetime
+sec-ecmascript-language-types-string-type/prose-1 reader
+sec-epochdaystoepochms/prose-2 steps
+sec-get-temporal.duration.prototype.blank/prose-1 steps
+sec-get-temporal.duration.prototype.days/prose-1 steps
+sec-get-temporal.duration.prototype.hours/prose-1 steps
+sec-get-temporal.duration.prototype.microseconds/prose-1 steps
+sec-get-temporal.duration.prototype.milliseconds/prose-1 steps
+sec-get-temporal.duration.prototype.minutes/prose-1 steps
+sec-get-temporal.duration.prototype.months/prose-1 steps
+sec-get-temporal.duration.prototype.nanoseconds/prose-1 steps
+sec-get-temporal.duration.prototype.seconds/prose-1 steps
+sec-get-temporal.duration.prototype.sign/prose-1 steps
+sec-get-temporal.duration.prototype.weeks/prose-1 steps
+sec-get-temporal.duration.prototype.years/prose-1 steps
+sec-get-temporal.instant.prototype.epochmilliseconds/prose-1 steps
+sec-get-temporal.instant.prototype.epochnanoseconds/prose-1 steps
+sec-get-temporal.plaindate.prototype.calendarid/prose-1 steps
+sec-get-temporal.plaindate.prototype.day/prose-1 steps
+sec-get-temporal.plaindate.prototype.dayofweek/prose-1 steps
+sec-get-temporal.plaindate.prototype.dayofyear/prose-1 steps
+sec-get-temporal.plaindate.prototype.daysinmonth/prose-1 steps
+sec-get-temporal.plaindate.prototype.daysinweek/prose-1 steps
+sec-get-temporal.plaindate.prototype.daysinyear/prose-1 steps
+sec-get-temporal.plaindate.prototype.era/prose-1 steps
+sec-get-temporal.plaindate.prototype.erayear/prose-1 steps
+sec-get-temporal.plaindate.prototype.inleapyear/prose-1 steps
+sec-get-temporal.plaindate.prototype.month/prose-1 steps
+sec-get-temporal.plaindate.prototype.monthcode/prose-1 steps
+sec-get-temporal.plaindate.prototype.monthsinyear/prose-1 steps
+sec-get-temporal.plaindate.prototype.weekofyear/prose-1 steps
+sec-get-temporal.plaindate.prototype.year/prose-1 steps
+sec-get-temporal.plaindate.prototype.yearofweek/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.calendarid/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.day/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.dayofweek/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.dayofyear/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.daysinmonth/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.daysinweek/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.daysinyear/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.era/prose-1 steps; issue temporal-descriptions
+sec-get-temporal.plaindatetime.prototype.erayear/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.hour/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.inleapyear/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.microsecond/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.millisecond/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.minute/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.month/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.monthcode/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.monthsinyear/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.nanosecond/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.second/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.weekofyear/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.year/prose-1 steps
+sec-get-temporal.plaindatetime.prototype.yearofweek/prose-1 steps
+sec-get-temporal.plainmonthday.prototype.calendarid/prose-1 steps
+sec-get-temporal.plainmonthday.prototype.day/prose-1 steps
+sec-get-temporal.plainmonthday.prototype.monthcode/prose-1 steps
+sec-get-temporal.plaintime.prototype.hour/prose-1 steps
+sec-get-temporal.plaintime.prototype.microsecond/prose-1 steps
+sec-get-temporal.plaintime.prototype.millisecond/prose-1 steps
+sec-get-temporal.plaintime.prototype.minute/prose-1 steps
+sec-get-temporal.plaintime.prototype.nanosecond/prose-1 steps
+sec-get-temporal.plaintime.prototype.second/prose-1 steps
+sec-get-temporal.plainyearmonth.prototype.calendarid/prose-1 steps
+sec-get-temporal.plainyearmonth.prototype.daysinmonth/prose-1 steps
+sec-get-temporal.plainyearmonth.prototype.daysinyear/prose-1 steps
+sec-get-temporal.plainyearmonth.prototype.era/prose-1 steps
+sec-get-temporal.plainyearmonth.prototype.erayear/prose-1 steps
+sec-get-temporal.plainyearmonth.prototype.inleapyear/prose-1 steps
+sec-get-temporal.plainyearmonth.prototype.month/prose-1 steps
+sec-get-temporal.plainyearmonth.prototype.monthcode/prose-1 steps
+sec-get-temporal.plainyearmonth.prototype.monthsinyear/prose-1 steps
+sec-get-temporal.plainyearmonth.prototype.year/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.calendarid/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.day/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.dayofweek/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.dayofyear/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.daysinmonth/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.daysinweek/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.daysinyear/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.epochmilliseconds/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.epochnanoseconds/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.era/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.erayear/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.hour/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.hoursinday/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.inleapyear/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.microsecond/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.millisecond/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.minute/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.month/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.monthcode/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.monthsinyear/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.nanosecond/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.offset/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.offsetnanoseconds/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.second/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.timezoneid/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.weekofyear/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.year/prose-1 steps
+sec-get-temporal.zoneddatetime.prototype.yearofweek/prose-1 steps
+sec-getavailablenamedtimezoneidentifier/prose-2 steps
+sec-getnamedtimezoneepochnanoseconds/prose-2 steps; choice sec-time-zone-identifiers
+sec-getnamedtimezoneepochnanoseconds/prose-3 steps; choice sec-time-zone-identifiers
+sec-getnamedtimezoneepochnanoseconds/prose-4 head
+sec-getoption/requirement-1 steps; issue temporal-descriptions
+sec-getunsignedroundingmode/requirement-1 Run.TemporalTest.unsigned_modes_round_the_same; steps
+sec-getutcepochnanoseconds/prose-2 steps
+sec-hostsystemutcepochnanoseconds/prose-2 choice
+sec-hostsystemutcepochnanoseconds/prose-3 head
+sec-hostsystemutcepochnanoseconds/requirement-1 head
+sec-hostsystemutcepochnanoseconds/requirement-2 steps; Run.LaterTest.defaults_leave_the_hooks_to_the_host
+sec-hostsystemutcepochnanoseconds/requirement-3 steps; Run.LaterTest.defaults_leave_the_hooks_to_the_host
+sec-isodatetoepochdays/prose-2 steps
+sec-isoffsettimezoneidentifier/prose-2 steps
+sec-isvalidduration/prose-2 steps
+sec-localtime/requirement-1 steps; choice sec-time-zone-identifiers
+sec-mathematical-operations/prose-1 reader
+sec-mathematical-operations/prose-2 Run.TemporalTest.remainder_steps, Run.TemporalTest.remainder_spec
+sec-mathematical-operations/prose-3 reader
+sec-mathematical-operations/prose-4 Ecma.Terms.functionsOfNumbers, Run.TemporalTest.remainder_of_numbers
+sec-mathematical-operations/prose-5 reader
+sec-mathematical-operations/requirement-1 Ecma.Math.modulo_spec
+sec-overview-of-date-objects-and-definitions-of-abstract-operations/prose-1 reader
+sec-overview-of-date-objects-and-definitions-of-abstract-operations/prose-2 reader
+sec-overview-of-date-objects-and-definitions-of-abstract-operations/prose-3 reader
+sec-parsedatetimeutcoffset/prose-2 steps
+sec-parsetimezoneidentifier/prose-2 steps
+sec-properties-of-temporal-duration-instances/definition-1 Run.TemporalTest.float64_representable
+sec-properties-of-temporal-duration-instances/prose-1 steps sec-temporal-createtemporalduration; data; issue temporal-descriptions
+sec-properties-of-temporal-duration-instances/table-1/cell-1-2 steps sec-temporal-createtemporalduration
+sec-properties-of-temporal-duration-instances/table-1/cell-10-2 steps sec-temporal-createtemporalduration
+sec-properties-of-temporal-duration-instances/table-1/cell-11-2 steps sec-temporal-createtemporalduration
+sec-properties-of-temporal-duration-instances/table-1/cell-2-2 steps sec-temporal-createtemporalduration
+sec-properties-of-temporal-duration-instances/table-1/cell-3-2 steps sec-temporal-createtemporalduration
+sec-properties-of-temporal-duration-instances/table-1/cell-4-2 steps sec-temporal-createtemporalduration
+sec-properties-of-temporal-duration-instances/table-1/cell-5-2 steps sec-temporal-createtemporalduration
+sec-properties-of-temporal-duration-instances/table-1/cell-6-2 steps sec-temporal-createtemporalduration
+sec-properties-of-temporal-duration-instances/table-1/cell-7-2 steps sec-temporal-createtemporalduration
+sec-properties-of-temporal-duration-instances/table-1/cell-8-2 steps sec-temporal-createtemporalduration
+sec-properties-of-temporal-duration-instances/table-1/cell-9-2 steps sec-temporal-createtemporalduration
+sec-properties-of-temporal-instant-instances/prose-1 steps sec-temporal-createtemporalinstant; data; issue temporal-descriptions
+sec-properties-of-temporal-instant-instances/table-1/cell-1-2 steps sec-temporal-createtemporalinstant
+sec-properties-of-temporal-instant-instances/table-1/cell-2-2 steps sec-temporal-createtemporalinstant
+sec-properties-of-temporal-plaindate-instances/prose-1 steps sec-temporal-createtemporaldate; data; issue temporal-descriptions
+sec-properties-of-temporal-plaindate-instances/table-1/cell-1-2 steps sec-temporal-createtemporaldate
+sec-properties-of-temporal-plaindate-instances/table-1/cell-2-2 steps sec-temporal-createtemporaldate
+sec-properties-of-temporal-plaindate-instances/table-1/cell-3-2 steps sec-temporal-createtemporaldate
+sec-properties-of-temporal-plaindatetime-instances/prose-1 steps sec-temporal-createtemporaldatetime; data; issue temporal-descriptions
+sec-properties-of-temporal-plaindatetime-instances/table-1/cell-1-2 steps sec-temporal-createtemporaldatetime
+sec-properties-of-temporal-plaindatetime-instances/table-1/cell-2-2 steps sec-temporal-createtemporaldatetime
+sec-properties-of-temporal-plaindatetime-instances/table-1/cell-3-2 steps sec-temporal-createtemporaldatetime
+sec-properties-of-temporal-plainmonthday-instances/prose-1 steps sec-temporal-createtemporalmonthday; data; issue temporal-descriptions
+sec-properties-of-temporal-plainmonthday-instances/table-1/cell-1-2 steps sec-temporal-createtemporalmonthday
+sec-properties-of-temporal-plainmonthday-instances/table-1/cell-2-2 steps sec-temporal-createtemporalmonthday, sec-temporal-calendarisotodate
+sec-properties-of-temporal-plainmonthday-instances/table-1/cell-3-2 steps sec-temporal-createtemporalmonthday
+sec-properties-of-temporal-plaintime-instances/prose-1 steps sec-temporal-createtemporaltime; data; issue temporal-descriptions
+sec-properties-of-temporal-plaintime-instances/table-1/cell-1-2 steps sec-temporal-createtemporaltime
+sec-properties-of-temporal-plaintime-instances/table-1/cell-2-2 steps sec-temporal-createtemporaltime, sec-temporal-comparetimerecord, sec-temporal-timerecordtostring
+sec-properties-of-temporal-plainyearmonth-instances/prose-1 steps sec-temporal-createtemporalyearmonth; data; issue temporal-descriptions
+sec-properties-of-temporal-plainyearmonth-instances/table-1/cell-1-2 steps sec-temporal-createtemporalyearmonth
+sec-properties-of-temporal-plainyearmonth-instances/table-1/cell-2-2 steps sec-temporal-createtemporalyearmonth, sec-temporal-calendarisotodate
+sec-properties-of-temporal-plainyearmonth-instances/table-1/cell-3-2 steps sec-temporal-createtemporalyearmonth
+sec-properties-of-temporal-zoneddatetime-instances/prose-1 steps sec-temporal-createtemporalzoneddatetime; data; issue temporal-descriptions
+sec-properties-of-temporal-zoneddatetime-instances/table-1/cell-1-2 steps sec-temporal-createtemporalzoneddatetime
+sec-properties-of-temporal-zoneddatetime-instances/table-1/cell-2-2 steps sec-temporal-createtemporalzoneddatetime
+sec-properties-of-temporal-zoneddatetime-instances/table-1/cell-3-2 steps sec-temporal-createtemporalzoneddatetime
+sec-properties-of-temporal-zoneddatetime-instances/table-1/cell-4-2 steps sec-temporal-createtemporalzoneddatetime
+sec-properties-of-the-temporal-duration-constructor/prose-1 Run.TemporalTest.constructors_inherit, Run.TemporalTest.objects_are_their_entries
+sec-properties-of-the-temporal-duration-constructor/prose-2 head
+sec-properties-of-the-temporal-duration-prototype-object/prose-1 data
+sec-properties-of-the-temporal-instant-constructor/prose-1 Run.TemporalTest.constructors_inherit, Run.TemporalTest.objects_are_their_entries
+sec-properties-of-the-temporal-instant-constructor/prose-2 head
+sec-properties-of-the-temporal-instant-prototype-object/prose-1 data
+sec-properties-of-the-temporal-plaindate-prototype-object/prose-1 data
+sec-properties-of-the-temporal-plaindatetime-constructor/prose-1 Run.TemporalTest.constructors_inherit, Run.TemporalTest.objects_are_their_entries
+sec-properties-of-the-temporal-plaindatetime-constructor/prose-2 head
+sec-properties-of-the-temporal-plaindatetime-prototype-object/prose-1 data
+sec-properties-of-the-temporal-plainmonthday-constructor/prose-1 Run.TemporalTest.constructors_inherit, Run.TemporalTest.objects_are_their_entries
+sec-properties-of-the-temporal-plainmonthday-constructor/prose-2 head
+sec-properties-of-the-temporal-plainmonthday-prototype-object/prose-1 data
+sec-properties-of-the-temporal-plaintime-constructor/prose-1 Run.TemporalTest.constructors_inherit, Run.TemporalTest.objects_are_their_entries
+sec-properties-of-the-temporal-plaintime-constructor/prose-2 head
+sec-properties-of-the-temporal-plaintime-prototype-object/prose-1 data
+sec-properties-of-the-temporal-plainyearmonth-constructor/prose-1 Run.TemporalTest.constructors_inherit, Run.TemporalTest.objects_are_their_entries
+sec-properties-of-the-temporal-plainyearmonth-constructor/prose-2 head
+sec-properties-of-the-temporal-plainyearmonth-prototype-object/prose-1 data
+sec-properties-of-the-temporal-zoneddatetime-constructor/prose-1 Run.TemporalTest.constructors_inherit, Run.TemporalTest.objects_are_their_entries
+sec-properties-of-the-temporal-zoneddatetime-constructor/prose-2 head
+sec-properties-of-the-temporal-zoneddatetime-prototype-object/prose-1 data
+sec-systemtimezoneidentifier/prose-2 steps
+sec-temporal-add24hourdaystonormalizedtimeduration/requirement-1 steps sec-temporal-add24hourdaystonormalizedtimeduration, sec-temporal.duration.compare, sec-temporal-tointernaldurationrecordwith24hourdays, sec-temporal-nudgetodayortime, sec-temporal-totalrelativeduration, sec-temporal-differenceisodatetime; issue temporal-descriptions
+sec-temporal-adddaystoisodate/requirement-1 steps
+sec-temporal-adddurations/requirement-1 steps
+sec-temporal-adddurationtodate/prose-2 steps; issue temporal-descriptions
+sec-temporal-adddurationtodatetime/prose-2 steps; issue temporal-descriptions
+sec-temporal-adddurationtoinstant/prose-2 steps
+sec-temporal-adddurationtotime/prose-2 steps; issue temporal-descriptions
+sec-temporal-adddurationtoyearmonth/prose-2 steps; issue temporal-descriptions
+sec-temporal-adddurationtozoneddatetime/prose-2 steps
+sec-temporal-addinstant/prose-2 steps
+sec-temporal-addtime/prose-2 steps
+sec-temporal-addtimeduration/prose-2 steps; issue temporal-descriptions
+sec-temporal-addtimedurationtoepochnanoseconds/requirement-1 steps
+sec-temporal-addzoneddatetime/prose-2 steps
+sec-temporal-adjustdatedurationrecord/prose-2 steps
+sec-temporal-balanceisodatetime/prose-2 steps
+sec-temporal-balanceisoyearmonth/prose-2 steps
+sec-temporal-balancetime/prose-2 steps
+sec-temporal-bubblerelativeduration/prose-2 steps
+sec-temporal-calendar-date-records/definition-1 Ecma.Machine.isRecordOf, Run.TemporalTest.who_makes_records, EcmaEngine.Calendars.ruleOf_lawful, EcmaEngine.Calendars.Rule.Lawful.partsOf_spec; data; steps sec-temporal-calendarisotodate; choice sec-availablecalendars; issue temporal-descriptions
+sec-temporal-calendar-date-records/prose-1 data
+sec-temporal-calendar-date-records/table-1/cell-1-3 steps sec-temporal-calendarisotodate; choice sec-availablecalendars
+sec-temporal-calendar-date-records/table-1/cell-10-3 steps sec-temporal-calendarisotodate; choice sec-availablecalendars
+sec-temporal-calendar-date-records/table-1/cell-11-3 steps sec-temporal-calendarisotodate; choice sec-availablecalendars
+sec-temporal-calendar-date-records/table-1/cell-12-3 steps sec-temporal-calendarisotodate; choice sec-availablecalendars
+sec-temporal-calendar-date-records/table-1/cell-13-3 steps sec-temporal-calendarisotodate; choice sec-availablecalendars
+sec-temporal-calendar-date-records/table-1/cell-14-3 steps sec-temporal-calendarisotodate; choice sec-availablecalendars
+sec-temporal-calendar-date-records/table-1/cell-2-3 steps sec-temporal-calendarisotodate; choice sec-availablecalendars
+sec-temporal-calendar-date-records/table-1/cell-3-3 steps sec-temporal-calendarisotodate; choice sec-availablecalendars
+sec-temporal-calendar-date-records/table-1/cell-4-3 steps sec-temporal-calendarisotodate; choice sec-availablecalendars
+sec-temporal-calendar-date-records/table-1/cell-5-3 steps sec-temporal-calendarisotodate; choice sec-availablecalendars
+sec-temporal-calendar-date-records/table-1/cell-6-3 steps sec-temporal-calendarisotodate; choice sec-availablecalendars
+sec-temporal-calendar-date-records/table-1/cell-7-3 steps sec-temporal-calendarisotodate; choice sec-availablecalendars
+sec-temporal-calendar-date-records/table-1/cell-8-3 steps sec-temporal-calendarisotodate; choice sec-availablecalendars
+sec-temporal-calendar-date-records/table-1/cell-9-3 steps sec-temporal-calendarisotodate, sec-temporal-isoweekofyear; choice sec-availablecalendars
+sec-temporal-calendar-fields-records/definition-1 Ecma.Machine.isRecordOf; data; steps sec-temporal-isodatetofields, sec-temporal-preparecalendarfields, sec-temporal-calendarmergefields, sec-temporal-calendardatefromfields; issue temporal-descriptions
+sec-temporal-calendar-fields-records/prose-1 data; steps sec-temporal-preparecalendarfields
+sec-temporal-calendar-fields-records/prose-2 data; steps sec-temporal-preparecalendarfields, sec-temporal-calendarfieldkeyspresent, sec-temporal-calendarfieldkeystoignore
+sec-temporal-calendar-fields-records/prose-3 data
+sec-temporal-calendar-fields-records/requirement-1 data; steps sec-temporal-preparecalendarfields
+sec-temporal-calendar-fields-records/table-1/cell-1-7 steps sec-temporal-preparecalendarfields; issue temporal-descriptions
+sec-temporal-calendar-fields-records/table-1/cell-10-7 steps sec-temporal-preparecalendarfields
+sec-temporal-calendar-fields-records/table-1/cell-11-7 steps sec-temporal-preparecalendarfields
+sec-temporal-calendar-fields-records/table-1/cell-12-7 steps sec-temporal-preparecalendarfields
+sec-temporal-calendar-fields-records/table-1/cell-13-7 steps sec-temporal-preparecalendarfields, sec-temporal-tooffsetstring; issue temporal-descriptions
+sec-temporal-calendar-fields-records/table-1/cell-14-7 steps sec-temporal-preparecalendarfields
+sec-temporal-calendar-fields-records/table-1/cell-2-7 steps sec-temporal-preparecalendarfields
+sec-temporal-calendar-fields-records/table-1/cell-3-7 steps sec-temporal-preparecalendarfields
+sec-temporal-calendar-fields-records/table-1/cell-4-7 steps sec-temporal-preparecalendarfields
+sec-temporal-calendar-fields-records/table-1/cell-5-7 steps sec-temporal-preparecalendarfields
+sec-temporal-calendar-fields-records/table-1/cell-6-7 steps sec-temporal-preparecalendarfields
+sec-temporal-calendar-fields-records/table-1/cell-7-7 steps sec-temporal-preparecalendarfields
+sec-temporal-calendar-fields-records/table-1/cell-8-7 steps sec-temporal-preparecalendarfields
+sec-temporal-calendar-fields-records/table-1/cell-9-7 steps sec-temporal-preparecalendarfields
+sec-temporal-calendardateadd/prose-2 steps
+sec-temporal-calendardatefromfields/prose-2 steps
+sec-temporal-calendardatetoiso/prose-2 steps
+sec-temporal-calendardateuntil/prose-2 steps
+sec-temporal-calendarequals/prose-2 steps
+sec-temporal-calendarextrafields/prose-2 steps; choice sec-availablecalendars
+sec-temporal-calendarfieldkeyspresent/prose-2 steps
+sec-temporal-calendarfieldkeystoignore/prose-2 steps
+sec-temporal-calendarisotodate/prose-2 steps
+sec-temporal-calendarmergefields/prose-2 steps
+sec-temporal-calendarmonthdayfromfields/prose-2 steps
+sec-temporal-calendarmonthdaytoisoreferencedate/prose-2 steps
+sec-temporal-calendarmonthdaytoisoreferencedate/prose-3 steps
+sec-temporal-calendarmonthdaytoisoreferencedate/prose-4 steps
+sec-temporal-calendarmonthdaytoisoreferencedate/prose-5 steps
+sec-temporal-calendarresolvefields/prose-2 steps
+sec-temporal-calendaryearmonthfromfields/prose-2 steps
+sec-temporal-canonicalizecalendar/prose-2 steps
+sec-temporal-combinedateandtimeduration/prose-2 steps
+sec-temporal-combineisodateandtimerecord/prose-2 steps
+sec-temporal-compareepochnanoseconds/prose-2 steps
+sec-temporal-compareisodate/prose-2 steps
+sec-temporal-compareisodatetime/prose-2 steps
+sec-temporal-comparesurpasses/prose-2 steps
+sec-temporal-comparetimeduration/prose-2 steps
+sec-temporal-comparetimerecord/prose-2 steps; issue temporal-descriptions
+sec-temporal-computenudgewindow/prose-2 steps
+sec-temporal-create-iso-date-record/prose-2 steps
+sec-temporal-createdatedurationrecord/prose-2 steps
+sec-temporal-createmonthcode/prose-2 steps
+sec-temporal-createnegatedtemporalduration/prose-2 steps
+sec-temporal-createtemporaldate/prose-2 steps
+sec-temporal-createtemporaldatetime/prose-2 steps
+sec-temporal-createtemporalduration/prose-2 steps
+sec-temporal-createtemporalinstant/prose-2 steps
+sec-temporal-createtemporalmonthday/prose-2 steps
+sec-temporal-createtemporaltime/prose-2 steps
+sec-temporal-createtemporalyearmonth/prose-2 steps
+sec-temporal-createtemporalzoneddatetime/prose-2 steps
+sec-temporal-createtimerecord/prose-2 steps
+sec-temporal-date-duration-records/definition-1 Ecma.Machine.isRecordOf; data; steps sec-temporal-createdatedurationrecord
+sec-temporal-date-duration-records/prose-1 data
+sec-temporal-date-duration-records/table-1/cell-1-3 steps sec-temporal-createdatedurationrecord, sec-temporal-adjustdatedurationrecord
+sec-temporal-date-duration-records/table-1/cell-2-3 steps sec-temporal-createdatedurationrecord, sec-temporal-adjustdatedurationrecord
+sec-temporal-date-duration-records/table-1/cell-3-3 steps sec-temporal-createdatedurationrecord, sec-temporal-adjustdatedurationrecord
+sec-temporal-date-duration-records/table-1/cell-4-3 steps sec-temporal-createdatedurationrecord, sec-temporal-adjustdatedurationrecord
+sec-temporal-datedurationdays/prose-2 steps
+sec-temporal-datedurationsign/prose-2 steps
+sec-temporal-defaulttemporallargestunit/prose-2 steps; issue temporal-descriptions
+sec-temporal-differenceinstant/prose-2 steps
+sec-temporal-differenceisodatetime/prose-2 steps
+sec-temporal-differenceplaindatetimewithrounding/prose-2 steps; issue temporal-descriptions
+sec-temporal-differenceplaindatetimewithtotal/prose-2 steps; issue temporal-descriptions
+sec-temporal-differencetemporalinstant/prose-2 steps
+sec-temporal-differencetemporalplaindate/prose-2 steps
+sec-temporal-differencetemporalplaindatetime/prose-2 steps
+sec-temporal-differencetemporalplaintime/prose-2 steps
+sec-temporal-differencetemporalplainyearmonth/prose-2 steps
+sec-temporal-differencetemporalzoneddatetime/prose-2 steps
+sec-temporal-differencetime/prose-2 steps
+sec-temporal-differencezoneddatetime/prose-2 steps
+sec-temporal-differencezoneddatetimewithrounding/prose-2 steps
+sec-temporal-differencezoneddatetimewithtotal/prose-2 steps
+sec-temporal-disambiguatepossibleepochnanoseconds/prose-2 steps; issue temporal-descriptions
+sec-temporal-duration-constructor/prose-1 steps sec-temporal.duration
+sec-temporal-duration-constructor/prose-2 steps sec-temporal.duration
+sec-temporal-duration-constructor/requirement-2 Run.TemporalTest.constructors_can_be_extended, Run.TemporalTest.objects_are_their_entries; steps sec-temporal.duration; issue temporal-descriptions
+sec-temporal-duration-nudge-result-records/definition-1 Ecma.Machine.isRecordOf; data; steps sec-temporal-nudgetocalendarunit, sec-temporal-nudgetozonedtime, sec-temporal-nudgetodayortime
+sec-temporal-duration-nudge-result-records/prose-1 data
+sec-temporal-duration-nudge-result-records/table-1/cell-1-3 steps sec-temporal-nudgetocalendarunit, sec-temporal-nudgetozonedtime, sec-temporal-nudgetodayortime
+sec-temporal-duration-nudge-result-records/table-1/cell-2-3 steps sec-temporal-nudgetocalendarunit, sec-temporal-nudgetozonedtime, sec-temporal-nudgetodayortime
+sec-temporal-duration-nudge-result-records/table-1/cell-3-3 steps sec-temporal-nudgetocalendarunit, sec-temporal-nudgetozonedtime, sec-temporal-nudgetodayortime
+sec-temporal-duration-objects/prose-1 data sec-properties-of-temporal-duration-instances; issue temporal-descriptions
+sec-temporal-formatcalendarannotation/requirement-1 steps
+sec-temporal-formatdatetimeutcoffsetrounded/requirement-1 steps
+sec-temporal-formatfractionalseconds/prose-2 steps
+sec-temporal-formatoffsettimezoneidentifier/prose-2 steps
+sec-temporal-formattimestring/prose-2 steps
+sec-temporal-formatutcoffsetnanoseconds/prose-2 steps
+sec-temporal-getdifferencesettings/prose-2 steps
+sec-temporal-getdirectionoption/prose-2 steps
+sec-temporal-getepochnanosecondsfor/prose-2 steps
+sec-temporal-getisodatetimefor/prose-2 steps
+sec-temporal-getisopartsfromepoch/prose-2 steps
+sec-temporal-getnamedtimezonenexttransition/prose-1 steps; choice sec-time-zone-identifiers
+sec-temporal-getnamedtimezonenexttransition/prose-2 steps; choice sec-time-zone-identifiers
+sec-temporal-getnamedtimezonenexttransition/prose-3 head
+sec-temporal-getnamedtimezonenexttransition/requirement-1 steps; choice sec-time-zone-identifiers
+sec-temporal-getnamedtimezoneprevioustransition/prose-1 steps; choice sec-time-zone-identifiers
+sec-temporal-getnamedtimezoneprevioustransition/prose-2 steps; choice sec-time-zone-identifiers
+sec-temporal-getnamedtimezoneprevioustransition/prose-3 head
+sec-temporal-getnamedtimezoneprevioustransition/requirement-1 steps; choice sec-time-zone-identifiers
+sec-temporal-getoffsetnanosecondsfor/prose-2 steps
+sec-temporal-getpossibleepochnanoseconds/requirement-1 steps
+sec-temporal-getroundingincrementoption/prose-2 steps
+sec-temporal-getroundingmodeoption/definition-1 Run.TemporalTest.rounding_modes; data
+sec-temporal-getroundingmodeoption/prose-2 steps
+sec-temporal-getroundingmodeoption/table-1/cell-1-3 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-1-4 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-1-5 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-1-6 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-1-7 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-1-8 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-2-3 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-2-4 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-2-5 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-2-6 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-2-7 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-2-8 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-3-3 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-3-4 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-3-5 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-3-6 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-3-7 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-3-8 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-4-3 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-4-4 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-4-5 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-4-6 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-4-7 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-4-8 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-5-3 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-5-4 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-5-5 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-5-6 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-5-7 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-5-8 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-6-3 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-6-4 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-6-5 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-6-6 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-6-7 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-6-8 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-7-3 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-7-4 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-7-5 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-7-6 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-7-7 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-7-8 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-8-3 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-8-4 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-8-5 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-8-6 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-8-7 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-8-8 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-9-3 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-9-4 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-9-5 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-9-6 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-9-7 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getroundingmodeoption/table-1/cell-9-8 steps sec-temporal-roundnumbertoincrement, sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-temporal-getstartofday/prose-2 steps
+sec-temporal-gettemporalcalendarslotvaluewithisodefault/prose-2 steps; issue temporal-descriptions
+sec-temporal-gettemporaldisambiguationoption/prose-2 steps
+sec-temporal-gettemporalfractionalseconddigitsoption/prose-2 steps
+sec-temporal-gettemporaloffsetoption/prose-2 steps
+sec-temporal-gettemporaloverflowoption/prose-2 steps
+sec-temporal-gettemporalrelativetooption/prose-2 steps; issue temporal-descriptions
+sec-temporal-gettemporalshowcalendarnameoption/prose-2 steps
+sec-temporal-gettemporalshowoffsetoption/prose-2 steps
+sec-temporal-gettemporalshowtimezonenameoption/prose-2 steps
+sec-temporal-gettemporalunitvaluedoption/prose-2 steps
+sec-temporal-gettemporalunitvaluedoption/prose-3 steps; data table-temporal-units
+sec-temporal-instant-constructor/prose-1 steps sec-temporal.instant
+sec-temporal-instant-constructor/prose-2 steps sec-temporal.instant
+sec-temporal-instant-constructor/requirement-2 Run.TemporalTest.constructors_can_be_extended, Run.TemporalTest.objects_are_their_entries; steps sec-temporal.instant; issue temporal-descriptions
+sec-temporal-instant-objects/prose-1 data sec-properties-of-temporal-instant-instances
+sec-temporal-instant-range/prose-1 data; steps sec-temporal-isvalidepochnanoseconds, sec-temporal-createtemporalinstant
+sec-temporal-instant-range/prose-2 steps sec-temporal-getisopartsfromepoch, sec-temporal-isvalidepochnanoseconds
+sec-temporal-instant-range/prose-3 data; steps sec-temporal-isvalidepochnanoseconds
+sec-temporal-instant-range/prose-4 head
+sec-temporal-instant-range/prose-5 data; steps sec-temporal-isvalidepochnanoseconds
+sec-temporal-internal-duration-records/definition-1 Ecma.Machine.isRecordOf; data; steps sec-temporal-combinedateandtimeduration; issue temporal-descriptions
+sec-temporal-internal-duration-records/definition-2 Run.TemporalTest.time_durations, Ecma.Terms.inclusiveInterval
+sec-temporal-internal-duration-records/prose-1 data
+sec-temporal-internal-duration-records/table-1/cell-1-3 steps sec-temporal-combinedateandtimeduration
+sec-temporal-internal-duration-records/table-1/cell-2-3 steps sec-temporal-combinedateandtimeduration
+sec-temporal-internaldurationsign/prose-2 steps
+sec-temporal-interpretisodatetimeoffset/requirement-1 steps
+sec-temporal-interprettemporaldatetimefields/prose-2 steps
+sec-temporal-iscalendarunit/prose-2 steps
+sec-temporal-iso-date-records/definition-1 Ecma.Machine.isRecordOf, Run.TemporalTest.who_makes_records, Run.TemporalTest.no_step_changes_them, Run.TemporalTest.records_are_valid, EcmaEngine.Calendars.isoDate, Ecma.Calendar.dateOfDay_valid; data; steps sec-temporal-create-iso-date-record
+sec-temporal-iso-date-records/prose-1 data
+sec-temporal-iso-date-records/table-1/cell-1-3 steps sec-temporal-create-iso-date-record
+sec-temporal-iso-date-records/table-1/cell-2-3 steps sec-temporal-create-iso-date-record
+sec-temporal-iso-date-records/table-1/cell-3-3 steps sec-temporal-create-iso-date-record
+sec-temporal-iso-date-time-parse-records/definition-1 Ecma.Machine.isRecordOf; data; steps sec-temporal-parseisodatetime
+sec-temporal-iso-date-time-parse-records/prose-1 data
+sec-temporal-iso-date-time-parse-records/requirement-1 Run.TemporalTest.who_makes_records, Run.TemporalTest.no_step_changes_them, Run.TemporalTest.without_a_year_as_in_1972; steps sec-temporal-parseisodatetime
+sec-temporal-iso-date-time-parse-records/table-1/cell-1-3 steps sec-temporal-parseisodatetime
+sec-temporal-iso-date-time-parse-records/table-1/cell-2-3 steps sec-temporal-parseisodatetime
+sec-temporal-iso-date-time-parse-records/table-1/cell-3-3 steps sec-temporal-parseisodatetime
+sec-temporal-iso-date-time-parse-records/table-1/cell-4-3 steps sec-temporal-parseisodatetime
+sec-temporal-iso-date-time-parse-records/table-1/cell-5-3 steps sec-temporal-parseisodatetime
+sec-temporal-iso-date-time-parse-records/table-1/cell-6-3 steps sec-temporal-parseisodatetime
+sec-temporal-iso-date-time-records/definition-1 Ecma.Machine.isRecordOf, Run.TemporalTest.who_makes_records, Run.TemporalTest.no_step_changes_them, Run.TemporalTest.records_are_valid, Ecma.Calendar.dateOfDay_valid; data; steps sec-temporal-combineisodateandtimerecord, sec-temporal-timevaluetoisodatetimerecord
+sec-temporal-iso-date-time-records/prose-1 data
+sec-temporal-iso-date-time-records/table-1/cell-1-3 steps sec-temporal-combineisodateandtimerecord
+sec-temporal-iso-date-time-records/table-1/cell-2-3 steps sec-temporal-combineisodateandtimerecord
+sec-temporal-iso-string-time-zone-parse-records/definition-1 Ecma.Machine.isRecordOf; data; steps sec-temporal-parseisodatetime
+sec-temporal-iso-string-time-zone-parse-records/prose-1 data
+sec-temporal-iso-string-time-zone-parse-records/table-1/cell-1-3 steps sec-temporal-parseisodatetime
+sec-temporal-iso-string-time-zone-parse-records/table-1/cell-2-3 steps sec-temporal-parseisodatetime
+sec-temporal-iso-string-time-zone-parse-records/table-1/cell-3-3 steps sec-temporal-parseisodatetime
+sec-temporal-iso-year-month-records/definition-1 Ecma.Machine.isRecordOf, Run.TemporalTest.who_makes_months_and_weeks; data; steps sec-temporal-balanceisoyearmonth
+sec-temporal-iso-year-month-records/prose-1 data
+sec-temporal-iso-year-month-records/table-1/cell-1-3 steps sec-temporal-balanceisoyearmonth
+sec-temporal-iso-year-month-records/table-1/cell-2-3 steps sec-temporal-balanceisoyearmonth
+sec-temporal-iso8601grammar/definition-1 data; EcmaParse.Es2026.AnnexB.Later.edition_ok
+sec-temporal-iso8601grammar/prose-1 reader
+sec-temporal-iso8601grammar/prose-10 data
+sec-temporal-iso8601grammar/prose-11 data; steps sec-temporal-parseisodatetime
+sec-temporal-iso8601grammar/prose-12 steps sec-temporal-iso8601grammar-static-semantics-early-errors
+sec-temporal-iso8601grammar/prose-13 steps sec-temporal-iso8601grammar-static-semantics-early-errors
+sec-temporal-iso8601grammar/prose-14 steps sec-temporal-iso8601grammar-static-semantics-early-errors
+sec-temporal-iso8601grammar/prose-15 steps sec-temporal-iso8601grammar-static-semantics-early-errors
+sec-temporal-iso8601grammar/prose-2 data
+sec-temporal-iso8601grammar/prose-3 data
+sec-temporal-iso8601grammar/prose-4 data
+sec-temporal-iso8601grammar/prose-5 data
+sec-temporal-iso8601grammar/prose-6 data
+sec-temporal-iso8601grammar/prose-7 data; steps sec-parsedatetimeutcoffset
+sec-temporal-iso8601grammar/prose-8 data
+sec-temporal-iso8601grammar/prose-9 data
+sec-temporal-iso8601grammar/requirement-1 head
+sec-temporal-iso8601grammar/requirement-2 Run.TemporalTest.fractions_have_nine_digits; data
+sec-temporal-iso8601grammar/requirement-3 Run.TemporalTest.spaces_only_before_a_time; data
+sec-temporal-iso8601grammar/requirement-4 Run.TemporalTest.designators_of_either_case; data
+sec-temporal-iso8601grammar/requirement-5 Run.TemporalTest.fractions_have_nine_digits; data
+sec-temporal-iso8601grammar/requirement-6 Run.TemporalTest.offsets_with_seconds; data
+sec-temporal-iso8601grammar/requirement-7 Run.TemporalTest.parts_with_and_without_separators; data
+sec-temporal-iso8601grammar/requirement-8 Run.TemporalTest.month_days_without_a_year; data
+sec-temporal-isodatesurpasses/prose-2 steps
+sec-temporal-isodatetimetostring/prose-2 steps
+sec-temporal-isodatetimewithinlimits/prose-2 steps
+sec-temporal-isodatetofields/prose-2 steps
+sec-temporal-isodatewithinlimits/prose-2 steps
+sec-temporal-isodayofweek/prose-2 steps
+sec-temporal-isodayofyear/prose-2 steps
+sec-temporal-isodaysinmonth/prose-2 steps
+sec-temporal-isoweekofyear/requirement-1 steps
+sec-temporal-isoyearmonthwithinlimits/prose-2 steps
+sec-temporal-ispartialtemporalobject/requirement-1 steps; issue temporal-descriptions
+sec-temporal-isvalidepochnanoseconds/prose-2 steps
+sec-temporal-isvalidisodate/requirement-1 steps
+sec-temporal-isvalidtime/prose-2 steps
+sec-temporal-largeroftwotemporalunits/prose-2 steps
+sec-temporal-maximumtemporaldurationroundingincrement/prose-2 steps; issue temporal-descriptions
+sec-temporal-midnighttimerecord/prose-2 steps
+sec-temporal-month-codes/definition-1 Run.TemporalTest.month_codes_are_in_order; steps sec-temporal-createmonthcode, sec-temporal-parsemonthcode
+sec-temporal-month-codes/prose-1 steps sec-temporal-createmonthcode, sec-temporal-parsemonthcode
+sec-temporal-month-codes/prose-2 steps sec-temporal-calendarisotodate, sec-temporal-createmonthcode
+sec-temporal-month-codes/requirement-1 reader
+sec-temporal-negateroundingmode/prose-2 steps
+sec-temporal-nonisocalendardatetoiso/prose-2 text tc39-intl-era-monthcode#sup-temporal-nonisocalendardatetoiso
+sec-temporal-nonisocalendardatetoiso/prose-3 text tc39-intl-era-monthcode#sup-temporal-nonisocalendardatetoiso
+sec-temporal-nonisocalendardatetoiso/prose-4 text tc39-intl-era-monthcode#sup-temporal-nonisocalendardatetoiso
+sec-temporal-nonisocalendardatetoiso/prose-5 text tc39-intl-era-monthcode#sup-temporal-nonisocalendardatetoiso
+sec-temporal-nonisocalendardatetoiso/prose-6 text tc39-intl-era-monthcode#sec-temporal-constrainmonthcode
+sec-temporal-nonisocalendardatetoiso/prose-7 text tc39-intl-era-monthcode#sup-temporal-nonisocalendardatetoiso; issue temporal-descriptions
+sec-temporal-nonisocalendardatetoiso/prose-8 text tc39-intl-era-monthcode#sec-ecma402-calendar-types
+sec-temporal-nonisocalendarisotodate/prose-2 text tc39-intl-era-monthcode#sup-temporal-calendar-date-records; choice sec-availablecalendars
+sec-temporal-nonisodateadd/requirement-1 text tc39-intl-era-monthcode#sup-temporal-nonisodateadd
+sec-temporal-nonisodateuntil/prose-2 text tc39-intl-era-monthcode#sup-temporal-nonisodateuntil
+sec-temporal-nonisofieldkeystoignore/prose-2 text tc39-intl-era-monthcode#sup-temporal-nonisofieldkeystoignore
+sec-temporal-nonisofieldkeystoignore/prose-3 text tc39-intl-era-monthcode#sup-temporal-nonisofieldkeystoignore
+sec-temporal-nonisofieldkeystoignore/requirement-1 text tc39-intl-era-monthcode#sup-temporal-nonisofieldkeystoignore
+sec-temporal-nonisofieldkeystoignore/table-1 text tc39-intl-era-monthcode#sup-temporal-nonisofieldkeystoignore
+sec-temporal-nonisomonthdaytoisoreferencedate/prose-2 text tc39-intl-era-monthcode#sup-temporal-nonisomonthdaytoisoreferencedate
+sec-temporal-nonisomonthdaytoisoreferencedate/prose-3 text tc39-intl-era-monthcode#sup-temporal-nonisomonthdaytoisoreferencedate
+sec-temporal-nonisomonthdaytoisoreferencedate/prose-4 text tc39-intl-era-monthcode#sup-temporal-nonisomonthdaytoisoreferencedate
+sec-temporal-nonisomonthdaytoisoreferencedate/prose-5 text tc39-intl-era-monthcode#sup-temporal-nonisomonthdaytoisoreferencedate
+sec-temporal-nonisomonthdaytoisoreferencedate/prose-6 text tc39-intl-era-monthcode#sup-temporal-nonisomonthdaytoisoreferencedate
+sec-temporal-nonisomonthdaytoisoreferencedate/prose-7 text tc39-intl-era-monthcode#sup-temporal-nonisomonthdaytoisoreferencedate
+sec-temporal-nonisoresolvefields/prose-10 text tc39-intl-era-monthcode#sup-temporal-nonisoresolvefields
+sec-temporal-nonisoresolvefields/prose-11 text tc39-intl-era-monthcode#sup-temporal-nonisoresolvefields
+sec-temporal-nonisoresolvefields/prose-12 text tc39-intl-era-monthcode#sup-temporal-nonisoresolvefields
+sec-temporal-nonisoresolvefields/prose-2 text tc39-intl-era-monthcode#sup-temporal-nonisoresolvefields
+sec-temporal-nonisoresolvefields/prose-3 text tc39-intl-era-monthcode#sup-temporal-nonisoresolvefields
+sec-temporal-nonisoresolvefields/prose-4 text tc39-intl-era-monthcode#sup-temporal-nonisoresolvefields
+sec-temporal-nonisoresolvefields/prose-5 text tc39-intl-era-monthcode#sup-temporal-nonisoresolvefields
+sec-temporal-nonisoresolvefields/prose-6 text tc39-intl-era-monthcode#sup-temporal-nonisoresolvefields
+sec-temporal-nonisoresolvefields/prose-7 text tc39-intl-era-monthcode#sup-temporal-nonisoresolvefields
+sec-temporal-nonisoresolvefields/prose-8 text tc39-intl-era-monthcode#sup-temporal-nonisoresolvefields
+sec-temporal-nonisoresolvefields/prose-9 text tc39-intl-era-monthcode#sup-temporal-nonisoresolvefields
+sec-temporal-noontimerecord/prose-2 steps
+sec-temporal-now-object/prose-1 data
+sec-temporal-now-object/prose-2 data
+sec-temporal-now-object/prose-3 data
+sec-temporal-nudgetocalendarunit/prose-2 steps; issue temporal-descriptions
+sec-temporal-nudgetodayortime/prose-2 steps; issue temporal-descriptions
+sec-temporal-nudgetozonedtime/requirement-1 steps
+sec-temporal-objects/prose-1 data
+sec-temporal-objects/prose-2 data
+sec-temporal-objects/prose-3 data
+sec-temporal-padisoyear/prose-2 steps
+sec-temporal-parseisodatetime/prose-2 steps
+sec-temporal-parsemonthcode/prose-2 steps; issue temporal-descriptions
+sec-temporal-parsetemporalcalendarstring/prose-2 steps
+sec-temporal-parsetemporaldurationstring/prose-2 steps
+sec-temporal-parsetemporaltimezonestring/prose-2 steps; issue temporal-descriptions
+sec-temporal-partial-duration-records/definition-1 Ecma.Machine.isRecordOf; data; steps sec-temporal-totemporalpartialdurationrecord
+sec-temporal-partial-duration-records/requirement-1 data; steps sec-temporal-totemporalpartialdurationrecord, sec-temporal-totemporalduration
+sec-temporal-partial-duration-records/table-1/cell-1-3 steps sec-temporal-totemporalpartialdurationrecord
+sec-temporal-partial-duration-records/table-1/cell-10-3 steps sec-temporal-totemporalpartialdurationrecord
+sec-temporal-partial-duration-records/table-1/cell-2-3 steps sec-temporal-totemporalpartialdurationrecord
+sec-temporal-partial-duration-records/table-1/cell-3-3 steps sec-temporal-totemporalpartialdurationrecord
+sec-temporal-partial-duration-records/table-1/cell-4-3 steps sec-temporal-totemporalpartialdurationrecord
+sec-temporal-partial-duration-records/table-1/cell-5-3 steps sec-temporal-totemporalpartialdurationrecord
+sec-temporal-partial-duration-records/table-1/cell-6-3 steps sec-temporal-totemporalpartialdurationrecord
+sec-temporal-partial-duration-records/table-1/cell-7-3 steps sec-temporal-totemporalpartialdurationrecord
+sec-temporal-partial-duration-records/table-1/cell-8-3 steps sec-temporal-totemporalpartialdurationrecord
+sec-temporal-partial-duration-records/table-1/cell-9-3 steps sec-temporal-totemporalpartialdurationrecord
+sec-temporal-plaindate-constructor/prose-1 steps sec-temporal.plaindate
+sec-temporal-plaindate-constructor/prose-2 steps sec-temporal.plaindate
+sec-temporal-plaindate-constructor/requirement-2 Run.TemporalTest.constructors_can_be_extended, Run.TemporalTest.objects_are_their_entries; steps sec-temporal.plaindate; issue temporal-descriptions
+sec-temporal-plaindate-objects/prose-1 data sec-properties-of-temporal-plaindate-instances, sec-temporal-iso-date-records; issue temporal-descriptions
+sec-temporal-plaindatetime-constructor/prose-1 steps sec-temporal.plaindatetime
+sec-temporal-plaindatetime-constructor/prose-2 steps sec-temporal.plaindatetime
+sec-temporal-plaindatetime-constructor/requirement-2 Run.TemporalTest.constructors_can_be_extended, Run.TemporalTest.objects_are_their_entries; steps sec-temporal.plaindatetime; issue temporal-descriptions
+sec-temporal-plaindatetime-objects/prose-1 data sec-properties-of-temporal-plaindatetime-instances, sec-temporal-iso-date-time-records
+sec-temporal-plainmonthday-constructor/prose-1 steps sec-temporal.plainmonthday
+sec-temporal-plainmonthday-constructor/prose-2 steps sec-temporal.plainmonthday
+sec-temporal-plainmonthday-constructor/requirement-2 Run.TemporalTest.constructors_can_be_extended, Run.TemporalTest.objects_are_their_entries; steps sec-temporal.plainmonthday; issue temporal-descriptions
+sec-temporal-plainmonthday-objects/prose-1 data sec-properties-of-temporal-plainmonthday-instances
+sec-temporal-plaintime-constructor/prose-1 steps sec-temporal.plaintime
+sec-temporal-plaintime-constructor/prose-2 steps sec-temporal.plaintime
+sec-temporal-plaintime-constructor/requirement-2 Run.TemporalTest.constructors_can_be_extended, Run.TemporalTest.objects_are_their_entries; steps sec-temporal.plaintime; issue temporal-descriptions
+sec-temporal-plaintime-objects/prose-1 data sec-properties-of-temporal-plaintime-instances, sec-temporal-time-records
+sec-temporal-plainyearmonth-constructor/prose-1 steps sec-temporal.plainyearmonth
+sec-temporal-plainyearmonth-constructor/prose-2 steps sec-temporal.plainyearmonth
+sec-temporal-plainyearmonth-constructor/requirement-2 Run.TemporalTest.constructors_can_be_extended, Run.TemporalTest.objects_are_their_entries; steps sec-temporal.plainyearmonth; issue temporal-descriptions
+sec-temporal-plainyearmonth-objects/prose-1 data sec-properties-of-temporal-plainyearmonth-instances
+sec-temporal-preparecalendarfields/requirement-1 steps
+sec-temporal-regulateisodate/prose-2 steps
+sec-temporal-regulatetime/prose-2 steps
+sec-temporal-roundisodatetime/prose-2 steps
+sec-temporal-roundnumbertoincrement/prose-2 steps
+sec-temporal-roundnumbertoincrementasifpositive/prose-2 steps
+sec-temporal-roundrelativeduration/prose-2 steps
+sec-temporal-roundtemporalinstant/prose-2 steps
+sec-temporal-roundtime/prose-2 steps
+sec-temporal-roundtimeduration/prose-2 steps
+sec-temporal-roundtimedurationtoincrement/prose-2 steps
+sec-temporal-systemdatetime/prose-2 steps
+sec-temporal-systemutcepochmilliseconds/prose-2 steps
+sec-temporal-systemutcepochnanoseconds/prose-2 steps
+sec-temporal-temporaldatetostring/prose-2 steps
+sec-temporal-temporaldurationfrominternal/requirement-1 steps
+sec-temporal-temporaldurationtostring/prose-2 steps
+sec-temporal-temporalinstanttostring/prose-2 steps
+sec-temporal-temporalmonthdaytostring/prose-2 steps
+sec-temporal-temporalunitcategory/prose-2 steps
+sec-temporal-temporalyearmonthtostring/prose-2 steps
+sec-temporal-temporalzoneddatetimetostring/prose-2 steps; issue temporal-descriptions
+sec-temporal-time-records/definition-1 Ecma.Machine.isRecordOf, Run.TemporalTest.who_makes_records, Run.TemporalTest.no_step_changes_them, Run.TemporalTest.records_are_valid; data; steps sec-temporal-createtimerecord, sec-temporal-midnighttimerecord, sec-temporal-noontimerecord
+sec-temporal-time-records/prose-1 data
+sec-temporal-time-records/table-1/cell-1-3 steps sec-temporal-createtimerecord
+sec-temporal-time-records/table-1/cell-2-3 steps sec-temporal-createtimerecord
+sec-temporal-time-records/table-1/cell-3-3 steps sec-temporal-createtimerecord
+sec-temporal-time-records/table-1/cell-4-3 steps sec-temporal-createtimerecord
+sec-temporal-time-records/table-1/cell-5-3 steps sec-temporal-createtimerecord
+sec-temporal-time-records/table-1/cell-6-3 steps sec-temporal-createtimerecord
+sec-temporal-time-records/table-1/cell-7-3 steps sec-temporal-createtimerecord
+sec-temporal-time-zone-identifier-parse-records/definition-1 Ecma.Machine.isRecordOf; data; steps sec-parsetimezoneidentifier
+sec-temporal-time-zone-identifier-parse-records/prose-1 data
+sec-temporal-time-zone-identifier-parse-records/prose-2 steps sec-parsetimezoneidentifier
+sec-temporal-time-zone-identifier-parse-records/table-1/cell-1-3 steps sec-parsetimezoneidentifier
+sec-temporal-time-zone-identifier-parse-records/table-1/cell-2-3 steps sec-parsetimezoneidentifier
+sec-temporal-timedurationfromcomponents/prose-2 steps
+sec-temporal-timedurationfromepochnanosecondsdifference/requirement-1 steps; issue temporal-descriptions
+sec-temporal-timedurationsign/prose-2 steps
+sec-temporal-timerecordtostring/prose-2 steps
+sec-temporal-timevaluetoisodatetimerecord/prose-2 steps
+sec-temporal-timezoneequals/prose-2 steps; issue temporal-descriptions
+sec-temporal-todatedurationrecordwithouttime/prose-2 steps
+sec-temporal-tointernaldurationrecord/requirement-1 steps
+sec-temporal-tointernaldurationrecordwith24hourdays/prose-2 steps
+sec-temporal-tooffsetstring/prose-2 steps; issue temporal-descriptions
+sec-temporal-tosecondsstringprecisionrecord/requirement-1 steps
+sec-temporal-totalrelativeduration/prose-2 steps
+sec-temporal-totaltimeduration/prose-2 steps
+sec-temporal-totemporalcalendaridentifier/prose-2 steps
+sec-temporal-totemporaldate/prose-2 steps
+sec-temporal-totemporaldatetime/prose-2 steps
+sec-temporal-totemporalduration/prose-2 steps
+sec-temporal-totemporalinstant/prose-2 steps
+sec-temporal-totemporalmonthday/prose-2 steps
+sec-temporal-totemporalpartialdurationrecord/prose-2 steps
+sec-temporal-totemporaltime/prose-2 steps
+sec-temporal-totemporaltimerecord/prose-2 steps
+sec-temporal-totemporaltimezoneidentifier/prose-2 steps
+sec-temporal-totemporalyearmonth/prose-2 steps
+sec-temporal-totemporalzoneddatetime/prose-2 steps
+sec-temporal-totimerecordormidnight/prose-2 steps
+sec-temporal-units/definition-1 Run.TemporalTest.units; data; steps sec-temporal-iscalendarunit, sec-temporal-temporalunitcategory
+sec-temporal-units/prose-1 data
+sec-temporal-validatetemporalunitvaluedoption/prose-2 steps
+sec-temporal-zerodateduration/prose-2 steps
+sec-temporal-zoneddatetime-constructor/prose-1 steps sec-temporal.zoneddatetime
+sec-temporal-zoneddatetime-constructor/prose-2 steps sec-temporal.zoneddatetime
+sec-temporal-zoneddatetime-constructor/requirement-2 Run.TemporalTest.constructors_can_be_extended, Run.TemporalTest.objects_are_their_entries; steps sec-temporal.zoneddatetime; issue temporal-descriptions
+sec-temporal-zoneddatetime-objects/prose-1 data sec-properties-of-temporal-zoneddatetime-instances; issue temporal-descriptions
+sec-temporal.duration.compare/prose-1 head
+sec-temporal.duration.from/prose-1 head
+sec-temporal.duration.prototype.abs/prose-1 head
+sec-temporal.duration.prototype.add/prose-1 head
+sec-temporal.duration.prototype.negated/prose-1 head
+sec-temporal.duration.prototype.round/prose-1 head
+sec-temporal.duration.prototype.subtract/prose-1 head
+sec-temporal.duration.prototype.tojson/prose-1 head
+sec-temporal.duration.prototype.tolocalestring/prose-1 head
+sec-temporal.duration.prototype.tolocalestring/requirement-1 steps; text tc39-temporal#sup-temporal.duration.prototype.tolocalestring
+sec-temporal.duration.prototype.tostring/prose-1 head
+sec-temporal.duration.prototype.total/prose-1 head
+sec-temporal.duration.prototype.valueof/prose-1 head
+sec-temporal.duration.prototype.with/prose-1 head
+sec-temporal.duration/prose-1 head
+sec-temporal.instant.prototype.tolocalestring/requirement-1 steps; text tc39-temporal#sup-temporal.instant.prototype.tolocalestring
+sec-temporal.instant.prototype.tolocalestring/requirement-2 Run.TemporalTest.reserved_parameters; text tc39-temporal#sup-temporal.instant.prototype.tolocalestring
+sec-temporal.plaindate.prototype.tolocalestring/requirement-1 steps; text tc39-temporal#sup-temporal.plaindate.prototype.tolocalestring
+sec-temporal.plaindate.prototype.tolocalestring/requirement-2 Run.TemporalTest.reserved_parameters; text tc39-temporal#sup-temporal.plaindate.prototype.tolocalestring
+sec-temporal.plaindatetime.prototype.tolocalestring/requirement-1 steps; text tc39-temporal#sup-temporal.plaindatetime.prototype.tolocalestring
+sec-temporal.plaindatetime.prototype.tolocalestring/requirement-2 Run.TemporalTest.reserved_parameters; text tc39-temporal#sup-temporal.plaindatetime.prototype.tolocalestring
+sec-temporal.plainmonthday.prototype.tolocalestring/requirement-1 steps; text tc39-temporal#sup-temporal.plainmonthday.prototype.tolocalestring
+sec-temporal.plainmonthday.prototype.tolocalestring/requirement-2 Run.TemporalTest.reserved_parameters; text tc39-temporal#sup-temporal.plainmonthday.prototype.tolocalestring
+sec-temporal.plaintime.prototype.tolocalestring/requirement-1 steps; text tc39-temporal#sup-temporal.plaintime.prototype.tolocalestring
+sec-temporal.plaintime.prototype.tolocalestring/requirement-2 Run.TemporalTest.reserved_parameters; text tc39-temporal#sup-temporal.plaintime.prototype.tolocalestring
+sec-temporal.plainyearmonth.prototype.tolocalestring/requirement-1 steps; text tc39-temporal#sup-temporal.plainyearmonth.prototype.tolocalestring
+sec-temporal.plainyearmonth.prototype.tolocalestring/requirement-2 Run.TemporalTest.reserved_parameters; text tc39-temporal#sup-temporal.plainyearmonth.prototype.tolocalestring
+sec-temporal.zoneddatetime.prototype.tolocalestring/requirement-1 steps; text tc39-temporal#sup-temporal.zoneddatetime.prototype.tolocalestring
+sec-temporal.zoneddatetime.prototype.tolocalestring/requirement-2 Run.TemporalTest.reserved_parameters; text tc39-temporal#sup-temporal.zoneddatetime.prototype.tolocalestring
+sec-time-zone-identifiers/definition-1 steps sec-isoffsettimezoneidentifier; text ecma262#sec-availablenamedtimezoneidentifiers; choice
+sec-time-zone-identifiers/definition-2 steps sec-getavailablenamedtimezoneidentifier; text ecma262#sec-availablenamedtimezoneidentifiers; choice
+sec-time-zone-identifiers/definition-3 steps sec-temporal-totemporaltimezoneidentifier
+sec-time-zone-identifiers/definition-4 steps sec-temporal-timezoneequals, sec-getavailablenamedtimezoneidentifier, sec-temporal-totemporaltimezoneidentifier, sec-temporal-formatoffsettimezoneidentifier
+sec-time-zone-identifiers/definition-5 text ecma402#sec-use-of-iana-time-zone-database; choice
+sec-time-zone-identifiers/requirement-1 text ecma262#sec-availablenamedtimezoneidentifiers; choice
+sec-time-zone-offset-strings/prose-1 data sec-temporal-iso8601grammar; steps sec-isoffsettimezoneidentifier, sec-parsedatetimeutcoffset
+sec-time-zone-offset-strings/prose-2 data sec-temporal-iso8601grammar
+sec-time-zone-offset-strings/prose-3 reader
+sec-tointegerifintegral/prose-2 steps
+sec-tointegerwithtruncation/prose-2 steps
+sec-topositiveintegerwithtruncation/prose-2 steps
+sec-utc-t/prose-2 steps sec-getnamedtimezoneepochnanoseconds, sec-systemtimezoneidentifier, sec-utc-t
+sec-utc-t/requirement-1 steps; choice sec-time-zone-identifiers
+sec-utc-t/requirement-2 steps
+sec-validatetemporalroundingincrement/requirement-1 steps
+sec-year-week-record-specification-type/definition-1 Ecma.Machine.isRecordOf, Run.TemporalTest.who_makes_months_and_weeks, EcmaEngine.Calendars.calendarDate; data; steps sec-temporal-isoweekofyear
+sec-year-week-record-specification-type/prose-1 data
+sec-year-week-record-specification-type/table-1/cell-1-3 steps sec-temporal-isoweekofyear
+sec-year-week-record-specification-type/table-1/cell-2-3 steps sec-temporal-isoweekofyear
