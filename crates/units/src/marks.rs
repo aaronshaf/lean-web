@@ -25,6 +25,7 @@
 //! Nothing here is about one text only: a sub-project's own document can have such marks, too.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -109,6 +110,165 @@ pub struct Declarations {
 const DECLARE: &[&str] =
     &["theorem", "def", "structure", "inductive", "abbrev", "instance", "class", "opaque"];
 
+/// The words with which a declaration goes on at the start of a line, also behind an empty one.
+const GOES_ON: &[&str] = &["where", "deriving", "termination_by", "decreasing_by", "with", "|"];
+
+/// How the options start that only say how long Lean may look at a declaration, and what it warns of.
+const LIMITS: &[&str] = &["max", "exponentiation", "linter", "explore"];
+
+/// The words of other commands that can stand right behind a declaration, without an empty line. One that is missing here does no harm: its line
+/// then belongs to the declaration in front of it, which only has more to read.
+const BEGINS: &[&str] = &[
+    "attribute",
+    "axiom",
+    "end",
+    "example",
+    "include",
+    "local",
+    "mutual",
+    "namespace",
+    "noncomputable",
+    "omit",
+    "open",
+    "partial",
+    "private",
+    "protected",
+    "scoped",
+    "section",
+    "set_option",
+    "unsafe",
+    "variable",
+];
+
+/// A piece of Lean with spaces in the place of what is no code: comments, and what is in strings and characters. A place in the one, in bytes, is the
+/// same place in the other.
+struct Code {
+    text: String,
+    /// Where the comments are, but for those in other ones and those of a line.
+    comments: Vec<Range<usize>>,
+}
+
+impl Code {
+    fn of(lean: &str) -> Code {
+        let mut code = Code { text: String::with_capacity(lean.len()), comments: Vec::new() };
+        let mut at = 0;
+        while let Some(c) = lean[at..].chars().next() {
+            let rest = &lean[at..];
+            let is_in_name = code.text.ends_with(is_of_name);
+            let (len, mark) = if rest.starts_with("--") {
+                (rest.find('\n').unwrap_or(rest.len()), 0)
+            } else if rest.starts_with("/-") {
+                let len = end_of_comment(rest);
+                code.comments.push(at..at + len);
+                (len, 0)
+            } else {
+                // The marks around a string and a character stay.
+                let quoted = match c {
+                    '"' => end_of_string(rest),
+                    'r' if !is_in_name => end_of_raw_string(rest),
+                    '\'' if !is_in_name => end_of_character(rest),
+                    _ => None,
+                };
+                (quoted.unwrap_or(0), 1)
+            };
+            if len == 0 {
+                code.text.push(c);
+                at += c.len_utf8();
+                continue;
+            }
+            for (i, byte) in rest.bytes().enumerate().take(len) {
+                let stays = byte == b'\n' || i < mark || i >= len - mark;
+                code.text.push(if stays { char::from(byte) } else { ' ' });
+            }
+            at += len;
+        }
+        code
+    }
+
+    /// The comment that a place is in, or starts.
+    fn comment_at(&self, at: usize) -> Option<&Range<usize>> {
+        let i = self.comments.partition_point(|comment| comment.end <= at);
+        self.comments.get(i).filter(|comment| comment.start <= at)
+    }
+}
+
+/// Whether a character can be in a name.
+fn is_of_name(c: char) -> bool {
+    c.is_alphanumeric() || "_?!'".contains(c)
+}
+
+/// How long the comment is that a text starts with. It can have others in it.
+fn end_of_comment(text: &str) -> usize {
+    let (mut depth, mut at) = (0_usize, 0);
+    while let Some(next) = text[at..].find("/-").into_iter().chain(text[at..].find("-/")).min() {
+        depth = if text[at + next..].starts_with("/-") { depth + 1 } else { depth - 1 };
+        at += next + 2;
+        if depth == 0 {
+            return at;
+        }
+    }
+    text.len()
+}
+
+/// How long the string is that a text starts with, if it is one.
+fn end_of_string(text: &str) -> Option<usize> {
+    let mut escaped = false;
+    for (i, c) in text.char_indices().skip(1) {
+        match c {
+            _ if escaped => escaped = false,
+            '\\' => escaped = true,
+            '"' => return Some(i + 1),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The same for `r"…"` and `r#"…"#`, in which nothing is escaped.
+fn end_of_raw_string(text: &str) -> Option<usize> {
+    let hashes = text[1..].chars().take_while(|c| *c == '#').count();
+    let start = 1 + hashes;
+    let inner = text[start..].strip_prefix('"')?;
+    let end = format!("\"{}", "#".repeat(hashes));
+    inner.find(&end).map(|at| start + 1 + at + end.len())
+}
+
+/// The same for a character: `'"'` or `'\n'`.
+fn end_of_character(text: &str) -> Option<usize> {
+    let mut chars = text.char_indices().skip(1);
+    match (chars.next()?, chars.next()?) {
+        ((_, '\\'), _) => chars.take(9).find(|(_, c)| *c == '\'').map(|(i, _)| i + 1),
+        (_, (i, '\'')) => Some(i + 1),
+        _ => None,
+    }
+}
+
+/// The line behind the last one of a declaration whose first line is in front of `from`, in lines of code without comments. It goes on over what is
+/// indented, also behind empty lines, with one of its own words at the start of a line, and with what nobody knows: a reading never says less than
+/// the Lean does.
+fn end_of(code: &[&str], from: usize) -> usize {
+    let mut end = from;
+    for (i, line) in code.iter().enumerate().skip(from) {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let mut words = line.split_whitespace();
+        let word = words.next().unwrap_or_default();
+        let is_command = word == "deriving" && words.next() == Some("instance");
+        let goes_on = GOES_ON.contains(&word) && !is_command;
+        let is_unknown = i == end
+            && !is_command
+            && !line.starts_with(['@', '#'])
+            && !DECLARE.contains(&word)
+            && !BEGINS.contains(&word);
+        if !(line.starts_with([' ', '\t']) || goes_on || is_unknown) {
+            break;
+        }
+        end = i + 1;
+    }
+    end
+}
+
 impl Declarations {
     /// Read the Lean under a directory, without what is generated.
     pub fn of(root: &Path) -> Result<Declarations> {
@@ -132,85 +292,108 @@ impl Declarations {
     /// The declarations of a file.
     pub fn add(&mut self, text: &str) {
         let lines: Vec<&str> = text.lines().collect();
+        // Where each line starts.
+        let places: Vec<usize> =
+            std::iter::once(0).chain(text.match_indices('\n').map(|(at, _)| at + 1)).collect();
+        let place = |line: usize| places.get(line).copied().unwrap_or(text.len()).min(text.len());
+        let all = Code::of(text);
+        // What stands behind a comment that starts with the line or in front of it is at the start of a line, too.
+        let at_start =
+            |(i, line)| if all.comment_at(place(i)).is_some() { str::trim_start(line) } else { line };
+        let code: Vec<&str> = all.text.lines().enumerate().map(at_start).collect();
         // The namespaces and sections that are open; a section adds nothing to a name.
         let mut open: Vec<Scope> = vec![Scope::default()];
         // What `include … in` and `omit … in` say of the next declaration.
         let (mut included, mut omitted): (Vec<String>, Vec<String>) = (vec![], vec![]);
-        let mut comment: Option<usize> = None;
+        // Where the next declaration starts: with its comment, its attributes, or what is open for it only.
+        let mut first: Option<usize> = None;
         let mut i = 0;
-        while i < lines.len() {
+        while i < code.len() {
             let start = i;
-            let line = lines[i];
+            let line = code[start];
             i += 1;
-            if line.starts_with("/-") {
-                if line.starts_with("/--") {
-                    comment = Some(start);
-                }
-                while i < lines.len() && !lines[i - 1].contains("-/") {
-                    i += 1;
-                }
+            let is_comment =
+                all.comment_at(place(start)).is_some_and(|comment| comment.start == place(start));
+            if is_comment && lines[start].starts_with("/--") {
+                first.get_or_insert(start);
+            }
+            if line.trim().is_empty() {
                 continue;
             }
-            let mut words = line.split_whitespace();
-            match (words.next(), words.next()) {
-                (Some("namespace"), name) => {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            let is_inner = line.starts_with([' ', '\t']);
+            match (words[0], words.get(1).copied()) {
+                _ if is_inner => {}
+                ("namespace", name) => {
                     open.push(Scope { name: name.map(str::to_string), ..Scope::default() });
                     continue;
                 }
-                (Some("section" | "mutual"), _) => {
+                ("section" | "mutual", _) | ("noncomputable" | "public", Some("section")) => {
                     open.push(Scope::default());
                     continue;
                 }
-                (Some("end"), _) if line.starts_with("end") => {
+                ("end", _) => {
                     open.pop();
                     continue;
                 }
-                (Some(first @ ("variable" | "include" | "omit")), _) if !line.starts_with(' ') => {
-                    i += lines[i..].iter().take_while(|line| line.starts_with(' ')).count();
-                    let said = lines[start..i].join("\n");
-                    let said = said[first.len()..].trim();
+                (word @ ("variable" | "include" | "omit"), _) => {
+                    i += code[i..].iter().take_while(|line| line.starts_with(' ')).count();
+                    let from = place(start) + word.len();
+                    let (said, code) = (text[from..place(i)].trim_end(), all.text[from..place(i)].trim_end());
                     let scope = open.last_mut().expect("the file itself is one");
                     let names = |said: &str| said.split_whitespace().map(str::to_string).collect::<Vec<_>>();
-                    match (first, said.strip_suffix(" in")) {
-                        ("variable", None) => scope.variables.extend(binders(said)),
-                        ("include", None) => scope.included.extend(names(said)),
-                        ("omit", None) => scope.omitted.extend(names(said)),
-                        ("include", Some(said)) => included.extend(names(said)),
-                        ("omit", Some(said)) => omitted.extend(names(said)),
+                    match (word, code.strip_suffix(" in")) {
+                        ("variable", None) => scope.variables.extend(binders(said, code)),
+                        ("include", None) => scope.included.extend(names(code)),
+                        ("omit", None) => scope.omitted.extend(names(code)),
+                        ("include", Some(code)) => included.extend(names(code)),
+                        ("omit", Some(code)) => omitted.extend(names(code)),
                         _ => {}
+                    }
+                    continue;
+                }
+                // What is open for a declaration says what its names mean. An option can change that, too.
+                (word @ ("open" | "set_option"), Some(name)) if line.trim_end().ends_with(" in") => {
+                    if word == "open" || !LIMITS.iter().any(|limit| name.starts_with(limit)) {
+                        first.get_or_insert(start);
                     }
                     continue;
                 }
                 _ => {}
             }
             // Attributes and modifiers stand in front.
-            let words: Vec<&str> = line.split_whitespace().collect();
-            let declares =
-                words.iter().position(|word| DECLARE.contains(word)).filter(|_| !line.starts_with(' '));
+            let declares = words.iter().position(|word| DECLARE.contains(word)).filter(|_| !is_inner);
             let name = declares.and_then(|at| words.get(at + 1)).copied().unwrap_or_default();
             let name = name.split(['(', '{', '[', ':']).next().unwrap_or_default();
             let Some(at) = declares.filter(|_| !name.is_empty()) else {
-                if !line.starts_with('@') {
-                    comment = None;
+                if line.starts_with('@') {
+                    first.get_or_insert(start);
+                    let mut depth = 0_isize;
+                    i = (start..code.len())
+                        .find(|&j| {
+                            let count = |c: char| code[j].matches(c).count() as isize;
+                            depth += count('[') - count(']');
+                            depth <= 0
+                        })
+                        .map_or(code.len(), |j| j + 1);
+                } else {
+                    first = None;
                 }
                 continue;
             };
             let prefix: String =
                 open.iter().filter_map(|scope| scope.name.as_ref()).map(|name| format!("{name}.")).collect();
             let whole = format!("{prefix}{name}");
-            // It goes on over empty lines, up to the next line that is not indented.
-            let is_next = |line: &str| !line.is_empty() && !line.starts_with([' ', '\t']);
-            let end = (i..lines.len()).find(|&j| is_next(lines[j])).unwrap_or(lines.len());
-            let first = comment.take().unwrap_or(start);
-            let mut said = lines[first..end].join("\n");
+            let end = end_of(&code, i);
+            let first = first.take().unwrap_or(start);
             // A theorem is what it states, however it is proved.
-            let before: usize = lines[first..start].iter().map(|line| line.len() + 1).sum();
+            let mut stop = place(end);
             if words[at] == "theorem"
-                && let Some(proof) = proof_of(&said[before..])
+                && let Some(proof) = proof_of(&all.text[place(start)..stop])
             {
-                said.truncate(before + proof);
+                stop = place(start) + proof;
             }
-            let said = said.trim_end().to_string();
+            let said = text[place(first)..stop].trim_end();
             // `include` is about theorems only: a definition has the variables that it names.
             if words[at] == "theorem" {
                 included.extend(open.iter().flat_map(|scope| scope.included.iter().cloned()));
@@ -220,16 +403,22 @@ impl Declarations {
                 included.clear();
             }
             let variables: Vec<&Variable> = open.iter().flat_map(|scope| scope.variables.iter()).collect();
-            let front = front(&variables, &included, &said[before..]);
+            let front = front(&variables, &included, &all.text[place(start)..stop]);
             (included, omitted) = (vec![], vec![]);
-            let said = format!("{front}{said}");
-            // Constructors and fields have names of their own.
+            // Constructors and fields have names of their own, each with the head of what they are in. What stands at the start of a line behind
+            // them is about all of them.
             if matches!(words[at], "structure" | "inductive" | "class") {
-                for (name, said) in members(&lines[i..end]) {
-                    self.by_name.insert(format!("{whole}.{name}"), format!("{front}{line}\n{said}"));
+                let is_of_head =
+                    |(line, code): &(&&str, &&str)| code.starts_with("    ") && line.starts_with("    ");
+                let inner = i + lines[i..end].iter().zip(&code[i..end]).take_while(is_of_head).count();
+                let is_inner = |line: &&&str| line.is_empty() || line.starts_with([' ', '\t']);
+                let last = inner + code[inner..end].iter().take_while(is_inner).count();
+                let head = lines[start..inner].join("\n");
+                for (name, said) in members(&lines[inner..last], &code[inner..last]) {
+                    self.by_name.insert(format!("{whole}.{name}"), format!("{front}{head}\n{said}"));
                 }
             }
-            self.by_name.insert(whole, said);
+            self.by_name.insert(whole, format!("{front}{said}"));
         }
     }
 
@@ -256,15 +445,13 @@ struct Variable {
 
 /// The names in a piece of Lean.
 fn words_of(text: &str) -> BTreeSet<&str> {
-    text.split(|c: char| !c.is_alphanumeric() && !"_?!'".contains(c))
-        .filter(|word| !word.is_empty())
-        .collect()
+    text.split(|c: char| !is_of_name(c)).filter(|word| !word.is_empty()).collect()
 }
 
-/// The brackets of a line `variable …`. One without a type only says how a variable that is there is given.
-fn binders(said: &str) -> Vec<Variable> {
+/// The brackets of a line `variable …`, found in its code. One without a type only says how a variable that is there is given.
+fn binders(said: &str, code: &str) -> Vec<Variable> {
     let (mut out, mut depth, mut start) = (Vec::new(), 0_usize, 0);
-    for (i, c) in said.char_indices() {
+    for (i, c) in code.char_indices() {
         if "({[⦃".contains(c) {
             if depth == 0 {
                 start = i;
@@ -325,14 +512,30 @@ fn front(all: &[&Variable], included: &[String], statement: &str) -> String {
     if texts.is_empty() { String::new() } else { format!("variable {}\n", texts.join(" ")) }
 }
 
-/// Where the proof of a theorem starts: at the first `:=` that is in no brackets, unlike that of `(M := M)`.
+/// Where the proof of a theorem starts, in code without comments and strings: at the first `:=` that is in no brackets, unlike that of `(M := M)`, and that no
+/// `let` or `have` of the statement has: `let x := 1; x = 1`. Or at its first case, on a line that starts with `  | `; those of a `match` in the
+/// statement stand deeper.
 fn proof_of(statement: &str) -> Option<usize> {
     let mut depth = 0_usize;
+    let mut open = 0_usize;
+    let mut word = 0;
     for (i, c) in statement.char_indices() {
+        if depth == 0 && statement[i..].starts_with("\n  | ") {
+            return Some(i);
+        }
+        if !is_of_name(c) && c != '.' {
+            if depth == 0 && ["let", "have", "letI", "haveI"].contains(&&statement[word..i]) {
+                open += 1;
+            }
+            word = i + c.len_utf8();
+        }
         match c {
             '(' | '[' | '{' | '⟨' => depth += 1,
             ')' | ']' | '}' | '⟩' => depth = depth.saturating_sub(1),
-            ':' if depth == 0 && statement[i..].starts_with(":=") => return Some(i),
+            ':' if depth == 0 && statement[i..].starts_with(":=") => match open {
+                0 => return Some(i),
+                _ => open -= 1,
+            },
             _ => {}
         }
     }
@@ -340,23 +543,16 @@ fn proof_of(statement: &str) -> Option<usize> {
 }
 
 /// The fields or constructors among the lines of a declaration, each with its lines and its comment.
-fn members(lines: &[&str]) -> Vec<(String, String)> {
+fn members(lines: &[&str], code: &[&str]) -> Vec<(String, String)> {
     let mut starts: Vec<(usize, &str)> = Vec::new();
     let mut comment = None;
-    let mut is_in_comment = false;
-    for (i, line) in lines.iter().enumerate() {
-        if is_in_comment {
-            is_in_comment = !line.contains("-/");
-            continue;
+    for (i, (line, code)) in lines.iter().zip(code).enumerate() {
+        if line.starts_with("  /-") {
+            comment.get_or_insert(i);
         }
-        let Some(inner) = line.strip_prefix("  ").filter(|inner| !inner.starts_with(' ')) else { continue };
-        if inner.starts_with("/-") {
-            comment = Some(i);
-            is_in_comment = !line.contains("-/");
-            continue;
-        }
-        let inner = inner.trim_start_matches("| ");
-        let is_of_name = |c: char| c.is_alphanumeric() || "_?!'".contains(c);
+        let is_first = |inner: &&str| !inner.starts_with(' ') || line.starts_with("  /-");
+        let Some(inner) = code.strip_prefix("  ").filter(is_first) else { continue };
+        let inner = inner.trim_start().trim_start_matches("| ");
         let name = &inner[..inner.find(|c: char| !is_of_name(c)).unwrap_or(inner.len())];
         if !name.is_empty() {
             starts.push((comment.take().unwrap_or(i), name));
@@ -530,6 +726,150 @@ mod tests {
         assert_eq!(said("A.d"), "def d : Nat := n");
         assert_eq!(said("A.l"), "theorem l : True");
         assert_eq!(said("A.S.a"), "variable {α β : Type} [Inhabited α]\nstructure S where\n  a : α");
+    }
+
+    /// The number of what a declaration says, in a text where something stands in the place of `§`.
+    fn number_with(text: &str, name: &str, something: &str) -> u64 {
+        let mut lean = Declarations::default();
+        lean.add(&text.replace('§', something));
+        number_of(lean.said(name).expect("it is there"))
+    }
+
+    /// spec 010 FR12: a declaration goes on at the start of a line with `where`, `deriving`, `termination_by`, `decreasing_by`, `with` and `|`, also behind an
+    /// empty line or a comment, and with what is no command that we know. A reading of it falls when one of these lines changes.
+    #[test]
+    fn a_declaration_goes_on_at_the_start_of_a_line() {
+        let cases = [
+            ("def f (n : Nat) : Nat := g n\nwhere\n  g (n : Nat) : Nat := §\n", "f"),
+            ("def f (n : Nat) : Nat := g n\n\nwhere\n  /-- It is so. -/\n  g (n : Nat) : Nat := §\n", "f"),
+            ("def f (n : Nat) : Nat := g n\nwhere g (n : Nat) : Nat := §\n", "f"),
+            ("structure S where\n  a : Nat\nderiving Repr, §\n", "S"),
+            ("def f : Nat → Nat\n| 0 => 1\n| n + 1 => §\n", "f"),
+            ("def f : Nat → Nat\n| 0 => 1\n/- The other\none. -/\n-- It is.\n| n + 1 => §\n", "f"),
+            ("def f (n : Nat) : Nat := match n\nwith\n| 0 => 1\n| n + 1 => §\n", "f"),
+            ("def f (n : Nat) : Nat := f (n - 1)\ntermination_by §\ndecreasing_by omega\n", "f"),
+            ("def f (n : Nat) : Nat := f (n - 1)\ntermination_by n\ndecreasing_by §\n", "f"),
+            ("def f : Nat :=\n§\n", "f"),
+        ];
+        for (text, name) in cases {
+            assert_ne!(number_with(text, name, "one"), number_with(text, name, "two"), "{text}");
+        }
+        // A comment in a comment does not end the outer one.
+        let nested =
+            "/-!\n```\n/-- One. -/\ndef f : Nat := 1\n```\nIt has no def of its own.\n-/\ndef f : Nat := §\n";
+        assert_ne!(number_with(nested, "f", "one"), number_with(nested, "f", "two"));
+        let mut lean = Declarations::default();
+        lean.add(&nested.replace("def f : Nat := §", ""));
+        assert_eq!(lean.said("f"), None);
+        // Another command ends it, right behind it or after an empty line.
+        let others = [
+            "def g : Nat := §",
+            "@[simp] theorem g : § = § := rfl",
+            "end §",
+            "open §",
+            "-- §",
+            "/-- § -/",
+            "#eval §",
+            "deriving instance § for S",
+            "\ncompile_lexer § := g",
+        ];
+        for next in others {
+            let text = format!("structure S where\n  a : Nat\n{next}\n");
+            assert_eq!(number_with(&text, "S", "one"), number_with(&text, "S", "two"), "{text}");
+        }
+    }
+
+    /// spec 010 FR12: comments, strings and characters are no Lean: what stands in them begins no declaration and ends none.
+    #[test]
+    fn comments_and_strings_are_no_code() {
+        let changes = [
+            // A comment at the start of a line, inside of a body and in front of a field.
+            "def f (n : Nat) : Nat :=\n  let a := 1\n-- why\n  a + §\n",
+            "def f (n : Nat) : Nat :=\n  let a := 1\n/- why\nis it -/\n  a + §\n",
+            "def f (n : Nat) : Nat :=\n  let a := 1\n\n-- def g\n\n  a + §\n",
+            // A comment that names a declaration does not take its place.
+            "def f : Nat := §\n\n-- def f : Nat := 1\n",
+            "def f : Nat := §\n\n/- /- -/ def f : Nat := 1 -/\n",
+            // A `:=`, a bracket and a quotation mark in them.
+            "theorem f (h : \")\" = s) /- := -/ : -- := (\n    '\"' = '\\'' → x = § := by\n  rfl\n",
+            "theorem f : r\"\\\" = r#\"\"\"# → a' = '(' → x = § := by\n  rfl\n",
+            "theorem f :\n    letI := 1; haveI : Nat := 1\n    x = § := rfl\n",
+        ];
+        for text in changes {
+            assert_ne!(number_with(text, "f", "one"), number_with(text, "f", "two"), "{text}");
+        }
+        let field =
+            "structure S where\n  a : Nat\n-- the other\n  /-- It is\n  so. -/\n  b : §\nderiving Repr\n";
+        assert_ne!(number_with(field, "S", "one"), number_with(field, "S", "two"));
+        assert_ne!(number_with(field, "S.b", "one"), number_with(field, "S.b", "two"));
+        let mut lean = Declarations::default();
+        lean.add("-- the def of it\ndef g : Nat := 1\n\n/-- A.\n```\ndef h : Nat := 1\n``` -/\ntheorem k : 1 = 1 := by\n  rfl\n");
+        assert_eq!((lean.said("of"), lean.said("h")), (None, None));
+        assert_eq!(lean.said("k"), Some("/-- A.\n```\ndef h : Nat := 1\n``` -/\ntheorem k : 1 = 1"));
+    }
+
+    /// spec 010 FR12: what stands in front of a declaration is said with it: an attribute in lines of its own, and what is open for it only. An
+    /// option for how long Lean may look at it is not.
+    #[test]
+    fn what_stands_in_front_is_said() {
+        for front in [
+            "@[implemented_by §]",
+            "@[simp,\n  implemented_by §]",
+            "open § in",
+            "set_option § true in",
+            "/-- § -/",
+            "/-- It. -/\n@[§]",
+        ] {
+            for between in ["", "/-- It is. -/\n", "@[simp]\n", "set_option maxRecDepth 1000 in\n"] {
+                let text = format!("def e : Nat := 1\n\n{front}\n{between}def f : Nat := 1\n");
+                assert_ne!(number_with(&text, "f", "one"), number_with(&text, "f", "two"), "{text}");
+                assert_eq!(number_with(&text, "e", "one"), number_with(&text, "e", "two"), "{text}");
+            }
+        }
+        for front in [
+            "set_option maxRecDepth § in",
+            "set_option linter.unused § in",
+            "open §",
+            "#eval §",
+            "variable (§ : Nat)",
+        ] {
+            let text = format!("{front}\ndef f : Nat := 1\n");
+            assert_eq!(number_with(&text, "f", "one"), number_with(&text, "f", "two"), "{text}");
+        }
+    }
+
+    /// spec 010 FR12: a `:=` in a theorem's statement does not end it, and a field has the whole head of its structure, but not what is said behind
+    /// the last one.
+    #[test]
+    fn statements_and_heads_are_whole() {
+        let theorem =
+            "theorem f :\n    let x := 1; let y : Nat := x\n    x = § := by\n  have h := 1\n  rfl\n";
+        assert_ne!(number_with(theorem, "f", "one"), number_with(theorem, "f", "two"));
+        let proof = "theorem f :\n    let x := 1\n    x = 1 := by\n  have h := §\n  rfl\n";
+        assert_eq!(number_with(proof, "f", "one"), number_with(proof, "f", "two"));
+        let cases = "theorem f : ∀ n : Nat, match n with\n    | 0 => §\n    | _ => True\n  | 0 => rfl\n  | n + 1 => by\n    have h := 1\n    simp\n";
+        assert_ne!(number_with(cases, "f", "one"), number_with(cases, "f", "two"));
+        let proof =
+            "theorem f : ∀ n : Nat, n = n\n  | 0 => by\n    have h := 1\n    simp [§]\n  | n + 1 => rfl\n";
+        assert_eq!(number_with(proof, "f", "one"), number_with(proof, "f", "two"));
+        let string = "theorem f (h : \")\" = s (n := 1)) :\n    x = § := by\n  rfl\n";
+        assert_ne!(number_with(string, "f", "one"), number_with(string, "f", "two"));
+        let field = "structure S (n : Nat)\n    (h : n = §) : Prop where\n  a : Nat\nderiving Repr\n";
+        assert_ne!(number_with(field, "S.a", "1"), number_with(field, "S.a", "2"));
+        let mut lean = Declarations::default();
+        lean.add("structure S where\n  a : Nat\nderiving Repr\n");
+        assert_eq!(lean.said("S"), Some("structure S where\n  a : Nat\nderiving Repr"));
+        assert_eq!(lean.said("S.a"), Some("structure S where\n  a : Nat"));
+        // A comment of a field, a heading among the fields and a comment in the head are not each other's.
+        lean.add(
+            "structure T (n : Nat) -- so many\n    (m : Nat) : Prop where\n  -- ## The first\n  /-- One\n    of them. -/\n  a : Nat\n  /-- Two. -/ b : Nat\n\n\
+             -- ## The others\n  c : Nat\n",
+        );
+        let head = "structure T (n : Nat) -- so many\n    (m : Nat) : Prop where";
+        let field = |name: &str| lean.said(name).and_then(|said| said.strip_prefix(head)).map(str::to_string);
+        assert_eq!(field("T.a").as_deref(), Some("\n  /-- One\n    of them. -/\n  a : Nat"));
+        assert_eq!(field("T.b").as_deref(), Some("\n  /-- Two. -/ b : Nat\n\n-- ## The others"));
+        assert_eq!(field("T.c").as_deref(), Some("\n  c : Nat"));
     }
 
     /// spec 010 FR12: a reading is of the words, the mark and the Lean as they were, and is kept until they change.
