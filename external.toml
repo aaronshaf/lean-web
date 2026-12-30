@@ -1208,10 +1208,11 @@ paths = [
   "fetch/api/headers", "fetch/api/request", "fetch/api/response", "html/dom", "html/syntax/parsing",
   "html/webappapis/microtask-queuing", "html/webappapis/scripting/event-loops",
   "html/webappapis/structured-clone", "html/webappapis/timers", "streams", "uievents/order-of-events",
-  "url", "webidl/ecmascript-binding", "webmessaging", "webstorage", "wasm", "content-security-policy/wasm-unsafe-eval", "IndexedDB/resources",
-  "service-workers/service-worker/resources",
+  "url", "webidl", "webmessaging", "webstorage", "wasm", "content-security-policy/wasm-unsafe-eval", "IndexedDB/resources",
+  "service-workers/service-worker/resources", "css/geometry", "html/canvas", "html/semantics/embedded-content/the-canvas-element",
+  "imagebitmap-renderingcontext", "svg",
 ]
-hash = "sha256:3fbc9d37d4f916987ba4026ba5004c5c3951d02814d5ab45788b9ea17b1f2fcc"
+hash = "sha256:1bb7d3a148fce3f93a8e52d1cc08ee278041b57c2336991a025d38029132d31b"
 license = "BSD-3-Clause (LICENSE.md)"
 
 # What WPT has of w3c/webref: the IDL of every web standard, taken out of its page. It is a text, and the rest of WPT is tests.
