@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8">
+<title>What the old attributes of SVG 1.1 still do</title>
+<!--
+  Spec 065 DEC-5: which event attributes run their script, and what `requiredFeatures`, `externalResourcesRequired`, `viewTarget` and the version do.
+
+  Served by HTTP in any browser, with `image/svg+xml` for the files that end in `.svg`, it sends its answers as JSON to `/answer`.
+  What each browser sent on Dec 30 2026 stands beside it. How wide a text is depends on the fonts of the machine.
+-->
+<body><script>
+const svg = "http://www.w3.org/2000/svg", say = {};
+const parse = (text) => { const holder = document.createElement("div"); holder.innerHTML = text; document.body.append(holder); return holder.firstElementChild; };
+window.ran = [];
+for (const [attribute, type] of [["onfocusin", "focusin"], ["onfocusout", "focusout"], ["onactivate", "DOMActivate"], ["onactivate", "activate"], ["onzoom", "zoom"], ["onzoom", "SVGZoom"], ["onunload", "unload"], ["onabort", "abort"], ["onerror", "error"], ["onresize", "resize"], ["onscroll", "scroll"], ["onload", "load"], ["onload", "SVGLoad"], ["onbegin", "beginEvent"], ["onend", "endEvent"], ["onrepeat", "repeatEvent"], ["onclick", "click"]]) {
+  const answer = [];
+  for (const name of ["svg", "rect", "animate"]) {
+    ran = []; const root = parse(`<svg ${name === "svg" ? `${attribute}="ran.push(1)"` : ""}><rect ${name === "rect" ? `${attribute}="ran.push(1)"` : ""}><animate ${name === "animate" ? `${attribute}="ran.push(1)"` : ""}/></rect></svg>`);
+    (name === "svg" ? root : root.querySelector(name)).dispatchEvent(new Event(type));
+    answer.push(name + " " + ran.length);
+  }
+  say[`${attribute} for ${type}`] = answer.join(", ");
+}
+try { ran = []; const root = parse(`<svg contentScriptType="text/tcl"><rect onclick="ran.push(1)"/></svg>`); root.firstChild.dispatchEvent(new Event("click")); say["contentScriptType"] = ran.length; } catch (error) { say["line 14"] = String(error); }
+try { const root = parse(`<svg contentStyleType="text/xsl"><rect style="fill: rgb(0, 1, 2)"/></svg>`); say["contentStyleType"] = getComputedStyle(root.firstChild).fill; } catch (error) { say["line 15"] = String(error); }
+try { const root = parse(`<svg zoomAndPan="disable"/>`); const before = root.zoomAndPan; root.zoomAndPan = 2; say["zoomAndPan"] = [before, root.getAttribute("zoomAndPan"), root.zoomAndPan].join(); let e; try { root.zoomAndPan = 0; e = "taken"; } catch (error) { e = error.name; } say["zoomAndPan = 0"] = e + " " + root.zoomAndPan; const view = document.createElementNS(svg, "view"); view.setAttribute("zoomAndPan", "disable"); say["zoomAndPan of a view"] = view.zoomAndPan; say["constants"] = [SVGSVGElement.SVG_ZOOMANDPAN_DISABLE, window.SVGZoomAndPan && SVGZoomAndPan.SVG_ZOOMANDPAN_DISABLE, root.SVG_ZOOMANDPAN_DISABLE].join(); } catch (error) { say["line 16"] = String(error); }
+try { const root = parse(`<svg width="60" height="20"><style>rect { color-rendering: optimizeSpeed }</style><rect color-rendering="optimizeQuality"/></svg>`); say["color-rendering"] = getComputedStyle(root.lastChild).getPropertyValue("color-rendering"); } catch (error) { say["line 17"] = String(error); }
+try { const root = parse(`<svg width="200" height="60"><defs><font horiz-adv-x="1000"><font-face font-family="Own12" units-per-em="1000" ascent="800"/><missing-glyph horiz-adv-x="3000"/><glyph unicode="a" horiz-adv-x="5000"/><glyph unicode="ab" horiz-adv-x="7000"/><glyph unicode="b" horiz-adv-x="1000" vert-adv-y="2000"/><hkern u1="a" u2="b" k="500"/></font></defs><text y="20" font-size="10" font-family="Own12">aba</text><text y="20" font-size="10" font-family="Own12">z</text></svg>`); say["ligatures, missing glyph"] = [...root.querySelectorAll("text")].map((t) => t.getComputedTextLength()).join(); } catch (error) { say["line 18"] = String(error); }
+try { const root = parse(`<svg width="200" height="60"><text id="one12"><tspan>M</tspan>MM</text><text id="two12" y="20" font-size="20">a<tref href="#one12"/></text></svg>`); const text = root.querySelector("#two12"); say["tref: characters, and after a change"] = text.getNumberOfChars() + ", " + (root.querySelector("#one12").textContent = "MMMMM", text.getNumberOfChars()) + ", " + text.textContent; } catch (error) { say["line 19"] = String(error); }
+try { const root = parse(`<svg><path d="M0 0L9 0L9 9M20 20l3 0"/></svg>`); const p = root.firstChild; say["getPathSegAtLength"] = p.getPathSegAtLength ? [0, 3, 9, 12, 18, 19, 99].map((x) => p.getPathSegAtLength(x)).join() : "none"; } catch (error) { say["line 20"] = String(error); }
+try { const root = parse(`<svg viewBox="0 0 9 9"><g><svg><rect/></svg></g></svg>`), r = root.querySelector("rect"); const name = (e) => e === root ? "outer" : e === root.querySelector("svg") ? "inner" : String(e); say["nearest and farthest"] = [r.nearestViewportElement, r.farthestViewportElement, root.nearestViewportElement, root.farthestViewportElement, root.querySelector("g").nearestViewportElement].map(name).join(); const v = root.currentView; say["currentView"] = v ? [v.viewBoxString, v.preserveAspectRatioString, v.transformString, v.zoomAndPan, String(v.viewBox.baseVal), String(v.transform)].join("|") : "none"; } catch (error) { say["line 21"] = String(error); }
+fetch("/answer", { method: "POST", body: JSON.stringify(say) });
+</script>

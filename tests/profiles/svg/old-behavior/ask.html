@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8">
+<title>What the old elements and links of SVG 1.1 still do</title>
+<!--
+  Spec 065 DEC-5: `xlink:show`, `altGlyph`, `tref`, SVG fonts and turned glyphs, by what is drawn and how wide a text is.
+
+  Served by HTTP in any browser, with `image/svg+xml` for the files that end in `.svg`, it sends its answers as JSON to `/answer`.
+  What each browser sent on Dec 30 2026 stands beside it. How wide a text is depends on the fonts of the machine.
+-->
+<body><script>
+const svg = "http://www.w3.org/2000/svg", say = {};
+const parse = (text) => { const holder = document.createElement("div"); holder.innerHTML = text; document.body.append(holder); return holder.firstElementChild; };
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const width = (root) => Math.round(root.getBBox().width * 100) / 100;
+(async () => {
+  // An `a` with xlink:show="new" opens another window, so that this one stays where it is.
+  for (const show of ["replace", "new", "embed", "none"]) {
+    const id = "to-" + show, root = parse(`<svg width="60" height="20"><a xlink:href="#${id}" xlink:show="${show}"><rect width="20" height="20"/></a></svg>`);
+    location.hash = "nothing"; await wait(50); root.firstChild.firstChild.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); await wait(150);
+    say["xlink:show=" + show] = location.hash === "#" + id ? "goes there" : "stays";
+  }
+try { const root = parse(`<svg xml:base="http://a.test/b/"><a href="c"/><image xlink:href="c"/></svg>`); say["xml:base"] = root.baseURI === document.baseURI ? "nothing" : root.baseURI; } catch (error) { say["line 13"] = String(error); }
+try { const root = parse(`<svg width="60" height="20" style="clip: rect(0px, 9px, 9px, 0px); position: absolute"/>`); say["clip"] = getComputedStyle(root).clip; } catch (error) { say["line 14"] = String(error); }
+try { const root = parse(`<svg width="99" height="60" writing-mode="tb" ><text font-size="10" y="5" style="writing-mode: tb; glyph-orientation-vertical: 90">MM</text><text font-size="10" y="5" style="writing-mode: tb; glyph-orientation-vertical: 0">MM</text><text font-size="10" y="5" style="writing-mode: tb">MM</text></svg>`); say["glyph-orientation-vertical"] = [...root.children].map((t) => { const b = t.getBBox(); return Math.round(b.width) + "x" + Math.round(b.height); }).join(); } catch (error) { say["line 15"] = String(error); }
+try { const root = parse(`<svg><g enable-background="new"><rect id="r13" width="9" height="9" kerning="3" color-profile="auto" color-rendering="optimizeSpeed"/></g></svg>`); const style = getComputedStyle(root.firstChild.firstChild); say["old properties by attribute"] = ["enable-background", "kerning", "color-profile", "color-rendering", "glyph-orientation-horizontal", "buffered-rendering"].map((n) => n + "=" + style.getPropertyValue(n)).join(" "); } catch (error) { say["line 16"] = String(error); }
+try { const root = parse(`<svg width="60" height="20" viewBox="0 0 60 20"><filter id="f13" filterRes="2" width="1" height="1" x="0" y="0"><feFlood flood-color="red"/></filter><rect width="60" height="20" filter="url(#f13)"/></svg>`); say["filterRes"] = typeof root.firstChild.filterResX; } catch (error) { say["line 17"] = String(error); }
+try { const root = parse(`<svg><style type="text/xsl">rect { fill: rgb(1, 2, 3) }</style><rect/><rect style="fill: rgb(3, 2, 1)"/></svg>`); say["style of another type"] = [...root.querySelectorAll("rect")].map((r) => getComputedStyle(r).fill).join(" "); } catch (error) { say["line 18"] = String(error); }
+try { const root = parse(`<svg externalResourcesRequired="true"><use xlink:href="#nothing" externalResourcesRequired="true"/></svg>`); say["pseudo events"] = String(root.onload); } catch (error) { say["line 19"] = String(error); }
+try { const root = parse(`<svg width="200" height="60"><defs><font horiz-adv-x="1000"><font-face font-family="Own14" units-per-em="1000" ascent="800" descent="200"/><missing-glyph horiz-adv-x="3000"/><glyph unicode="a" horiz-adv-x="5000"/><glyph unicode="ab" horiz-adv-x="7000"/><glyph unicode="b" horiz-adv-x="1000"/><glyph unicode="c" lang="de" horiz-adv-x="1500"/><glyph unicode="c" horiz-adv-x="2500"/><glyph unicode="d" orientation="v" horiz-adv-x="9000"/><hkern g1="a" u2="b" k="500"/><hkern u1="b" u2="U+0061-0062" k="250"/></font></defs>${["a", "b", "ab", "ba", "bb", "c", "d", "z", "aba"].map((t) => `<text y="20" font-size="10" font-family="Own14">${t}</text>`).join("")}<text y="20" font-size="10" font-family="Own14" lang="de" xml:lang="de">c</text></svg>`); say["svg font"] = [...root.querySelectorAll("text")].map((t) => t.textContent + " " + t.getComputedTextLength()).join(", "); } catch (error) { say["line 20"] = String(error); }
+try { const root = parse(`<svg width="200" height="60"><defs><font-face font-family="Own15"><font-face-src><font-face-uri xlink:href="#own15"/><font-face-name name="monospace"/></font-face-src></font-face><font id="own15" horiz-adv-x="4000"><font-face units-per-em="1000"/><glyph unicode="a"/></font></defs><text y="20" font-size="10" font-family="Own15">a</text></svg>`); await wait(300); say["font-face-uri"] = root.querySelector("text").getComputedTextLength(); } catch (error) { say["line 21"] = String(error); }
+try { const own = document.createElement("style"); own.textContent = "@font-face { font-family: Own16; src: url(#own16) format('svg'), local(monospace) }"; document.head.append(own); const root = parse(`<svg width="200" height="60"><font id="own16" horiz-adv-x="4000"><font-face units-per-em="1000"/><glyph unicode="a"/></font><text y="20" font-size="10" font-family="Own16">a</text></svg>`); await wait(300); say["@font-face with an SVG font"] = root.querySelector("text").getComputedTextLength(); } catch (error) { say["line 22"] = String(error); }
+  fetch("/answer", { method: "POST", body: JSON.stringify(say) });
+})();
+</script>

@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><rect width="20" height="20" fill="#00f"/><rect id="r" width="2" height="2" fill="#f00"/><view id="v" viewBox="0 0 2 2"/><view id="w" viewBox="0 0 2 2" zoomAndPan="disable" viewTarget="r"/></svg>

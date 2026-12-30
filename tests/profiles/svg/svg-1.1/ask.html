@@ -1,0 +1,481 @@
+<!doctype html><meta charset="utf-8">
+<title>Which names of SVG 1.1 a browser has</title>
+<!--
+  Spec 065 DEC-5: for each interface of SVG 1.1 its constants, attributes and methods, for each element the interface that it gets, for each attribute and property whether the browser knows it, and what the views of a fragment and a few old methods answer.
+
+  Served by HTTP in any browser, with `image/svg+xml` for the files that end in `.svg`, it sends its answers as JSON to `/answer`.
+  What each browser sent on Dec 30 2026 stands beside it. How wide a text is depends on the fonts of the machine.
+-->
+<body><script>
+const interfaces = [["ElementTimeControl","",[],[],[["beginElement",0],["beginElementAt",1],["endElement",0],["endElementAt",1]]],
+["TimeEvent","Event",[],["view","detail"],[["initTimeEvent",3]]],
+["SVGException","",["SVG_WRONG_TYPE_ERR","SVG_INVALID_VALUE_ERR","SVG_MATRIX_NOT_INVERTABLE"],[],[]],
+["SVGElement","Element",[],["id","xmlbase","ownerSVGElement","viewportElement"],[]],
+["SVGAnimatedBoolean","",[],["baseVal","animVal"],[]],
+["SVGAnimatedString","",[],["baseVal","animVal"],[]],
+["SVGStringList","",[],["numberOfItems"],[["clear",0],["initialize",1],["getItem",1],["insertItemBefore",2],["replaceItem",2],["removeItem",1],["appendItem",1]]],
+["SVGAnimatedEnumeration","",[],["baseVal","animVal"],[]],
+["SVGAnimatedInteger","",[],["baseVal","animVal"],[]],
+["SVGNumber","",[],["value"],[]],
+["SVGAnimatedNumber","",[],["baseVal","animVal"],[]],
+["SVGNumberList","",[],["numberOfItems"],[["clear",0],["initialize",1],["getItem",1],["insertItemBefore",2],["replaceItem",2],["removeItem",1],["appendItem",1]]],
+["SVGAnimatedNumberList","",[],["baseVal","animVal"],[]],
+["SVGLength","",["SVG_LENGTHTYPE_UNKNOWN","SVG_LENGTHTYPE_NUMBER","SVG_LENGTHTYPE_PERCENTAGE","SVG_LENGTHTYPE_EMS","SVG_LENGTHTYPE_EXS","SVG_LENGTHTYPE_PX","SVG_LENGTHTYPE_CM","SVG_LENGTHTYPE_MM","SVG_LENGTHTYPE_IN","SVG_LENGTHTYPE_PT","SVG_LENGTHTYPE_PC"],["unitType","value","valueInSpecifiedUnits","valueAsString"],[["newValueSpecifiedUnits",2],["convertToSpecifiedUnits",1]]],
+["SVGAnimatedLength","",[],["baseVal","animVal"],[]],
+["SVGLengthList","",[],["numberOfItems"],[["clear",0],["initialize",1],["getItem",1],["insertItemBefore",2],["replaceItem",2],["removeItem",1],["appendItem",1]]],
+["SVGAnimatedLengthList","",[],["baseVal","animVal"],[]],
+["SVGAngle","",["SVG_ANGLETYPE_UNKNOWN","SVG_ANGLETYPE_UNSPECIFIED","SVG_ANGLETYPE_DEG","SVG_ANGLETYPE_RAD","SVG_ANGLETYPE_GRAD"],["unitType","value","valueInSpecifiedUnits","valueAsString"],[["newValueSpecifiedUnits",2],["convertToSpecifiedUnits",1]]],
+["SVGAnimatedAngle","",[],["baseVal","animVal"],[]],
+["SVGColor","CSSValue",["SVG_COLORTYPE_UNKNOWN","SVG_COLORTYPE_RGBCOLOR","SVG_COLORTYPE_RGBCOLOR_ICCCOLOR","SVG_COLORTYPE_CURRENTCOLOR"],["colorType","rgbColor","iccColor"],[["setRGBColor",1],["setRGBColorICCColor",2],["setColor",3]]],
+["SVGICCColor","",[],["colorProfile","colors"],[]],
+["SVGRect","",[],["x","y","width","height"],[]],
+["SVGAnimatedRect","",[],["baseVal","animVal"],[]],
+["SVGUnitTypes","",["SVG_UNIT_TYPE_UNKNOWN","SVG_UNIT_TYPE_USERSPACEONUSE","SVG_UNIT_TYPE_OBJECTBOUNDINGBOX"],[],[]],
+["SVGStylable","",[],["className","style"],[["getPresentationAttribute",1]]],
+["SVGLocatable","",[],["nearestViewportElement","farthestViewportElement"],[["getBBox",0],["getCTM",0],["getScreenCTM",0],["getTransformToElement",1]]],
+["SVGTransformable","SVGLocatable",[],["transform"],[]],
+["SVGTests","",[],["requiredFeatures","requiredExtensions","systemLanguage"],[["hasExtension",1]]],
+["SVGLangSpace","",[],["xmllang","xmlspace"],[]],
+["SVGExternalResourcesRequired","",[],["externalResourcesRequired"],[]],
+["SVGFitToViewBox","",[],["viewBox","preserveAspectRatio"],[]],
+["SVGZoomAndPan","",["SVG_ZOOMANDPAN_UNKNOWN","SVG_ZOOMANDPAN_DISABLE","SVG_ZOOMANDPAN_MAGNIFY"],["zoomAndPan"],[]],
+["SVGViewSpec","SVGZoomAndPan, SVGFitToViewBox",[],["transform","viewTarget","viewBoxString","preserveAspectRatioString","transformString","viewTargetString"],[]],
+["SVGURIReference","",[],["href"],[]],
+["SVGCSSRule","CSSRule",["COLOR_PROFILE_RULE"],[],[]],
+["SVGRenderingIntent","",["RENDERING_INTENT_UNKNOWN","RENDERING_INTENT_AUTO","RENDERING_INTENT_PERCEPTUAL","RENDERING_INTENT_RELATIVE_COLORIMETRIC","RENDERING_INTENT_SATURATION","RENDERING_INTENT_ABSOLUTE_COLORIMETRIC"],[],[]],
+["SVGDocument","Document, DocumentEvent",[],["title","referrer","domain","URL","rootElement"],[]],
+["SVGSVGElement","SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGLocatable, SVGFitToViewBox, SVGZoomAndPan, DocumentEvent, ViewCSS, DocumentCSS",[],["x","y","width","height","contentScriptType","contentStyleType","viewport","pixelUnitToMillimeterX","pixelUnitToMillimeterY","screenPixelToMillimeterX","screenPixelToMillimeterY","useCurrentView","currentView","currentScale","currentTranslate"],[["suspendRedraw",1],["unsuspendRedraw",1],["unsuspendRedrawAll",0],["forceRedraw",0],["pauseAnimations",0],["unpauseAnimations",0],["animationsPaused",0],["getCurrentTime",0],["setCurrentTime",1],["getIntersectionList",2],["getEnclosureList",2],["checkIntersection",2],["checkEnclosure",2],["deselectAll",0],["createSVGNumber",0],["createSVGLength",0],["createSVGAngle",0],["createSVGPoint",0],["createSVGMatrix",0],["createSVGRect",0],["createSVGTransform",0],["createSVGTransformFromMatrix",1],["getElementById",1]]],
+["SVGGElement","SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable",[],[],[]],
+["SVGDefsElement","SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable",[],[],[]],
+["SVGDescElement","SVGElement, SVGLangSpace, SVGStylable",[],[],[]],
+["SVGTitleElement","SVGElement, SVGLangSpace, SVGStylable",[],[],[]],
+["SVGSymbolElement","SVGElement, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGFitToViewBox",[],[],[]],
+["SVGUseElement","SVGElement, SVGURIReference, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable",[],["x","y","width","height","instanceRoot","animatedInstanceRoot"],[]],
+["SVGElementInstance","EventTarget",[],["correspondingElement","correspondingUseElement","parentNode","childNodes","firstChild","lastChild","previousSibling","nextSibling"],[]],
+["SVGElementInstanceList","",[],["length"],[["item",1]]],
+["SVGImageElement","SVGElement, SVGURIReference, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable",[],["x","y","width","height","preserveAspectRatio"],[]],
+["SVGSwitchElement","SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable",[],[],[]],
+["GetSVGDocument","",[],[],[["getSVGDocument",0]]],
+["SVGStyleElement","SVGElement, SVGLangSpace",[],["type","media","title"],[]],
+["SVGPoint","",[],["x","y"],[["matrixTransform",1]]],
+["SVGPointList","",[],["numberOfItems"],[["clear",0],["initialize",1],["getItem",1],["insertItemBefore",2],["replaceItem",2],["removeItem",1],["appendItem",1]]],
+["SVGMatrix","",[],["a","b","c","d","e","f"],[["multiply",1],["inverse",0],["translate",2],["scale",1],["scaleNonUniform",2],["rotate",1],["rotateFromVector",2],["flipX",0],["flipY",0],["skewX",1],["skewY",1]]],
+["SVGTransform","",["SVG_TRANSFORM_UNKNOWN","SVG_TRANSFORM_MATRIX","SVG_TRANSFORM_TRANSLATE","SVG_TRANSFORM_SCALE","SVG_TRANSFORM_ROTATE","SVG_TRANSFORM_SKEWX","SVG_TRANSFORM_SKEWY"],["type","matrix","angle"],[["setMatrix",1],["setTranslate",2],["setScale",2],["setRotate",3],["setSkewX",1],["setSkewY",1]]],
+["SVGTransformList","",[],["numberOfItems"],[["clear",0],["initialize",1],["getItem",1],["insertItemBefore",2],["replaceItem",2],["removeItem",1],["appendItem",1],["createSVGTransformFromMatrix",1],["consolidate",0]]],
+["SVGAnimatedTransformList","",[],["baseVal","animVal"],[]],
+["SVGPreserveAspectRatio","",["SVG_PRESERVEASPECTRATIO_UNKNOWN","SVG_PRESERVEASPECTRATIO_NONE","SVG_PRESERVEASPECTRATIO_XMINYMIN","SVG_PRESERVEASPECTRATIO_XMIDYMIN","SVG_PRESERVEASPECTRATIO_XMAXYMIN","SVG_PRESERVEASPECTRATIO_XMINYMID","SVG_PRESERVEASPECTRATIO_XMIDYMID","SVG_PRESERVEASPECTRATIO_XMAXYMID","SVG_PRESERVEASPECTRATIO_XMINYMAX","SVG_PRESERVEASPECTRATIO_XMIDYMAX","SVG_PRESERVEASPECTRATIO_XMAXYMAX","SVG_MEETORSLICE_UNKNOWN","SVG_MEETORSLICE_MEET","SVG_MEETORSLICE_SLICE"],["align","meetOrSlice"],[]],
+["SVGAnimatedPreserveAspectRatio","",[],["baseVal","animVal"],[]],
+["SVGPathSeg","",["PATHSEG_UNKNOWN","PATHSEG_CLOSEPATH","PATHSEG_MOVETO_ABS","PATHSEG_MOVETO_REL","PATHSEG_LINETO_ABS","PATHSEG_LINETO_REL","PATHSEG_CURVETO_CUBIC_ABS","PATHSEG_CURVETO_CUBIC_REL","PATHSEG_CURVETO_QUADRATIC_ABS","PATHSEG_CURVETO_QUADRATIC_REL","PATHSEG_ARC_ABS","PATHSEG_ARC_REL","PATHSEG_LINETO_HORIZONTAL_ABS","PATHSEG_LINETO_HORIZONTAL_REL","PATHSEG_LINETO_VERTICAL_ABS","PATHSEG_LINETO_VERTICAL_REL","PATHSEG_CURVETO_CUBIC_SMOOTH_ABS","PATHSEG_CURVETO_CUBIC_SMOOTH_REL","PATHSEG_CURVETO_QUADRATIC_SMOOTH_ABS","PATHSEG_CURVETO_QUADRATIC_SMOOTH_REL"],["pathSegType","pathSegTypeAsLetter"],[]],
+["SVGPathSegClosePath","SVGPathSeg",[],[],[]],
+["SVGPathSegMovetoAbs","SVGPathSeg",[],["x","y"],[]],
+["SVGPathSegMovetoRel","SVGPathSeg",[],["x","y"],[]],
+["SVGPathSegLinetoAbs","SVGPathSeg",[],["x","y"],[]],
+["SVGPathSegLinetoRel","SVGPathSeg",[],["x","y"],[]],
+["SVGPathSegCurvetoCubicAbs","SVGPathSeg",[],["x","y","x1","y1","x2","y2"],[]],
+["SVGPathSegCurvetoCubicRel","SVGPathSeg",[],["x","y","x1","y1","x2","y2"],[]],
+["SVGPathSegCurvetoQuadraticAbs","SVGPathSeg",[],["x","y","x1","y1"],[]],
+["SVGPathSegCurvetoQuadraticRel","SVGPathSeg",[],["x","y","x1","y1"],[]],
+["SVGPathSegArcAbs","SVGPathSeg",[],["x","y","r1","r2","angle","largeArcFlag","sweepFlag"],[]],
+["SVGPathSegArcRel","SVGPathSeg",[],["x","y","r1","r2","angle","largeArcFlag","sweepFlag"],[]],
+["SVGPathSegLinetoHorizontalAbs","SVGPathSeg",[],["x"],[]],
+["SVGPathSegLinetoHorizontalRel","SVGPathSeg",[],["x"],[]],
+["SVGPathSegLinetoVerticalAbs","SVGPathSeg",[],["y"],[]],
+["SVGPathSegLinetoVerticalRel","SVGPathSeg",[],["y"],[]],
+["SVGPathSegCurvetoCubicSmoothAbs","SVGPathSeg",[],["x","y","x2","y2"],[]],
+["SVGPathSegCurvetoCubicSmoothRel","SVGPathSeg",[],["x","y","x2","y2"],[]],
+["SVGPathSegCurvetoQuadraticSmoothAbs","SVGPathSeg",[],["x","y"],[]],
+["SVGPathSegCurvetoQuadraticSmoothRel","SVGPathSeg",[],["x","y"],[]],
+["SVGPathSegList","",[],["numberOfItems"],[["clear",0],["initialize",1],["getItem",1],["insertItemBefore",2],["replaceItem",2],["removeItem",1],["appendItem",1]]],
+["SVGAnimatedPathData","",[],["pathSegList","normalizedPathSegList","animatedPathSegList","animatedNormalizedPathSegList"],[]],
+["SVGPathElement","SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable, SVGAnimatedPathData",[],["pathLength"],[["getTotalLength",0],["getPointAtLength",1],["getPathSegAtLength",1],["createSVGPathSegClosePath",0],["createSVGPathSegMovetoAbs",2],["createSVGPathSegMovetoRel",2],["createSVGPathSegLinetoAbs",2],["createSVGPathSegLinetoRel",2],["createSVGPathSegCurvetoCubicAbs",6],["createSVGPathSegCurvetoCubicRel",6],["createSVGPathSegCurvetoQuadraticAbs",4],["createSVGPathSegCurvetoQuadraticRel",4],["createSVGPathSegArcAbs",7],["createSVGPathSegArcRel",7],["createSVGPathSegLinetoHorizontalAbs",1],["createSVGPathSegLinetoHorizontalRel",1],["createSVGPathSegLinetoVerticalAbs",1],["createSVGPathSegLinetoVerticalRel",1],["createSVGPathSegCurvetoCubicSmoothAbs",4],["createSVGPathSegCurvetoCubicSmoothRel",4],["createSVGPathSegCurvetoQuadraticSmoothAbs",2],["createSVGPathSegCurvetoQuadraticSmoothRel",2]]],
+["SVGRectElement","SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable",[],["x","y","width","height","rx","ry"],[]],
+["SVGCircleElement","SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable",[],["cx","cy","r"],[]],
+["SVGEllipseElement","SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable",[],["cx","cy","rx","ry"],[]],
+["SVGLineElement","SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable",[],["x1","y1","x2","y2"],[]],
+["SVGAnimatedPoints","",[],["points","animatedPoints"],[]],
+["SVGPolylineElement","SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable, SVGAnimatedPoints",[],[],[]],
+["SVGPolygonElement","SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable, SVGAnimatedPoints",[],[],[]],
+["SVGTextContentElement","SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable",["LENGTHADJUST_UNKNOWN","LENGTHADJUST_SPACING","LENGTHADJUST_SPACINGANDGLYPHS"],["textLength","lengthAdjust"],[["getNumberOfChars",0],["getComputedTextLength",0],["getSubStringLength",2],["getStartPositionOfChar",1],["getEndPositionOfChar",1],["getExtentOfChar",1],["getRotationOfChar",1],["getCharNumAtPosition",1],["selectSubString",2]]],
+["SVGTextPositioningElement","SVGTextContentElement",[],["x","y","dx","dy","rotate"],[]],
+["SVGTextElement","SVGTextPositioningElement, SVGTransformable",[],[],[]],
+["SVGTSpanElement","SVGTextPositioningElement",[],[],[]],
+["SVGTRefElement","SVGTextPositioningElement, SVGURIReference",[],[],[]],
+["SVGTextPathElement","SVGTextContentElement, SVGURIReference",["TEXTPATH_METHODTYPE_UNKNOWN","TEXTPATH_METHODTYPE_ALIGN","TEXTPATH_METHODTYPE_STRETCH","TEXTPATH_SPACINGTYPE_UNKNOWN","TEXTPATH_SPACINGTYPE_AUTO","TEXTPATH_SPACINGTYPE_EXACT"],["startOffset","method","spacing"],[]],
+["SVGAltGlyphElement","SVGTextPositioningElement, SVGURIReference",[],["glyphRef","format"],[]],
+["SVGAltGlyphDefElement","SVGElement",[],[],[]],
+["SVGAltGlyphItemElement","SVGElement",[],[],[]],
+["SVGGlyphRefElement","SVGElement, SVGURIReference, SVGStylable",[],["glyphRef","format","x","y","dx","dy"],[]],
+["SVGPaint","SVGColor",["SVG_PAINTTYPE_UNKNOWN","SVG_PAINTTYPE_RGBCOLOR","SVG_PAINTTYPE_RGBCOLOR_ICCCOLOR","SVG_PAINTTYPE_NONE","SVG_PAINTTYPE_CURRENTCOLOR","SVG_PAINTTYPE_URI_NONE","SVG_PAINTTYPE_URI_CURRENTCOLOR","SVG_PAINTTYPE_URI_RGBCOLOR","SVG_PAINTTYPE_URI_RGBCOLOR_ICCCOLOR","SVG_PAINTTYPE_URI"],["paintType","uri"],[["setUri",1],["setPaint",4]]],
+["SVGMarkerElement","SVGElement, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGFitToViewBox",["SVG_MARKERUNITS_UNKNOWN","SVG_MARKERUNITS_USERSPACEONUSE","SVG_MARKERUNITS_STROKEWIDTH","SVG_MARKER_ORIENT_UNKNOWN","SVG_MARKER_ORIENT_AUTO","SVG_MARKER_ORIENT_ANGLE"],["refX","refY","markerUnits","markerWidth","markerHeight","orientType","orientAngle"],[["setOrientToAuto",0],["setOrientToAngle",1]]],
+["SVGColorProfileElement","SVGElement, SVGURIReference, SVGRenderingIntent",[],["local","name","renderingIntent"],[]],
+["SVGColorProfileRule","SVGCSSRule, SVGRenderingIntent",[],["src","name","renderingIntent"],[]],
+["SVGGradientElement","SVGElement, SVGURIReference, SVGExternalResourcesRequired, SVGStylable, SVGUnitTypes",["SVG_SPREADMETHOD_UNKNOWN","SVG_SPREADMETHOD_PAD","SVG_SPREADMETHOD_REFLECT","SVG_SPREADMETHOD_REPEAT"],["gradientUnits","gradientTransform","spreadMethod"],[]],
+["SVGLinearGradientElement","SVGGradientElement",[],["x1","y1","x2","y2"],[]],
+["SVGRadialGradientElement","SVGGradientElement",[],["cx","cy","r","fx","fy"],[]],
+["SVGStopElement","SVGElement, SVGStylable",[],["offset"],[]],
+["SVGPatternElement","SVGElement, SVGURIReference, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGFitToViewBox, SVGUnitTypes",[],["patternUnits","patternContentUnits","patternTransform","x","y","width","height"],[]],
+["SVGClipPathElement","SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable, SVGUnitTypes",[],["clipPathUnits"],[]],
+["SVGMaskElement","SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGUnitTypes",[],["maskUnits","maskContentUnits","x","y","width","height"],[]],
+["SVGFilterElement","SVGElement, SVGURIReference, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGUnitTypes",[],["filterUnits","primitiveUnits","x","y","width","height","filterResX","filterResY"],[["setFilterRes",2]]],
+["SVGFilterPrimitiveStandardAttributes","SVGStylable",[],["x","y","width","height","result"],[]],
+["SVGFEBlendElement","SVGElement, SVGFilterPrimitiveStandardAttributes",["SVG_FEBLEND_MODE_UNKNOWN","SVG_FEBLEND_MODE_NORMAL","SVG_FEBLEND_MODE_MULTIPLY","SVG_FEBLEND_MODE_SCREEN","SVG_FEBLEND_MODE_DARKEN","SVG_FEBLEND_MODE_LIGHTEN"],["in1","in2","mode"],[]],
+["SVGFEColorMatrixElement","SVGElement, SVGFilterPrimitiveStandardAttributes",["SVG_FECOLORMATRIX_TYPE_UNKNOWN","SVG_FECOLORMATRIX_TYPE_MATRIX","SVG_FECOLORMATRIX_TYPE_SATURATE","SVG_FECOLORMATRIX_TYPE_HUEROTATE","SVG_FECOLORMATRIX_TYPE_LUMINANCETOALPHA"],["in1","type","values"],[]],
+["SVGFEComponentTransferElement","SVGElement, SVGFilterPrimitiveStandardAttributes",[],["in1"],[]],
+["SVGComponentTransferFunctionElement","SVGElement",["SVG_FECOMPONENTTRANSFER_TYPE_UNKNOWN","SVG_FECOMPONENTTRANSFER_TYPE_IDENTITY","SVG_FECOMPONENTTRANSFER_TYPE_TABLE","SVG_FECOMPONENTTRANSFER_TYPE_DISCRETE","SVG_FECOMPONENTTRANSFER_TYPE_LINEAR","SVG_FECOMPONENTTRANSFER_TYPE_GAMMA"],["type","tableValues","slope","intercept","amplitude","exponent","offset"],[]],
+["SVGFEFuncRElement","SVGComponentTransferFunctionElement",[],[],[]],
+["SVGFEFuncGElement","SVGComponentTransferFunctionElement",[],[],[]],
+["SVGFEFuncBElement","SVGComponentTransferFunctionElement",[],[],[]],
+["SVGFEFuncAElement","SVGComponentTransferFunctionElement",[],[],[]],
+["SVGFECompositeElement","SVGElement, SVGFilterPrimitiveStandardAttributes",["SVG_FECOMPOSITE_OPERATOR_UNKNOWN","SVG_FECOMPOSITE_OPERATOR_OVER","SVG_FECOMPOSITE_OPERATOR_IN","SVG_FECOMPOSITE_OPERATOR_OUT","SVG_FECOMPOSITE_OPERATOR_ATOP","SVG_FECOMPOSITE_OPERATOR_XOR","SVG_FECOMPOSITE_OPERATOR_ARITHMETIC"],["in1","in2","operator","k1","k2","k3","k4"],[]],
+["SVGFEConvolveMatrixElement","SVGElement, SVGFilterPrimitiveStandardAttributes",["SVG_EDGEMODE_UNKNOWN","SVG_EDGEMODE_DUPLICATE","SVG_EDGEMODE_WRAP","SVG_EDGEMODE_NONE"],["in1","orderX","orderY","kernelMatrix","divisor","bias","targetX","targetY","edgeMode","kernelUnitLengthX","kernelUnitLengthY","preserveAlpha"],[]],
+["SVGFEDiffuseLightingElement","SVGElement, SVGFilterPrimitiveStandardAttributes",[],["in1","surfaceScale","diffuseConstant","kernelUnitLengthX","kernelUnitLengthY"],[]],
+["SVGFEDistantLightElement","SVGElement",[],["azimuth","elevation"],[]],
+["SVGFEPointLightElement","SVGElement",[],["x","y","z"],[]],
+["SVGFESpotLightElement","SVGElement",[],["x","y","z","pointsAtX","pointsAtY","pointsAtZ","specularExponent","limitingConeAngle"],[]],
+["SVGFEDisplacementMapElement","SVGElement, SVGFilterPrimitiveStandardAttributes",["SVG_CHANNEL_UNKNOWN","SVG_CHANNEL_R","SVG_CHANNEL_G","SVG_CHANNEL_B","SVG_CHANNEL_A"],["in1","in2","scale","xChannelSelector","yChannelSelector"],[]],
+["SVGFEFloodElement","SVGElement, SVGFilterPrimitiveStandardAttributes",[],[],[]],
+["SVGFEGaussianBlurElement","SVGElement, SVGFilterPrimitiveStandardAttributes",[],["in1","stdDeviationX","stdDeviationY"],[["setStdDeviation",2]]],
+["SVGFEImageElement","SVGElement, SVGURIReference, SVGLangSpace, SVGExternalResourcesRequired, SVGFilterPrimitiveStandardAttributes",[],["preserveAspectRatio"],[]],
+["SVGFEMergeElement","SVGElement, SVGFilterPrimitiveStandardAttributes",[],[],[]],
+["SVGFEMergeNodeElement","SVGElement",[],["in1"],[]],
+["SVGFEMorphologyElement","SVGElement, SVGFilterPrimitiveStandardAttributes",["SVG_MORPHOLOGY_OPERATOR_UNKNOWN","SVG_MORPHOLOGY_OPERATOR_ERODE","SVG_MORPHOLOGY_OPERATOR_DILATE"],["in1","operator","radiusX","radiusY"],[]],
+["SVGFEOffsetElement","SVGElement, SVGFilterPrimitiveStandardAttributes",[],["in1","dx","dy"],[]],
+["SVGFESpecularLightingElement","SVGElement, SVGFilterPrimitiveStandardAttributes",[],["in1","surfaceScale","specularConstant","specularExponent","kernelUnitLengthX","kernelUnitLengthY"],[]],
+["SVGFETileElement","SVGElement, SVGFilterPrimitiveStandardAttributes",[],["in1"],[]],
+["SVGFETurbulenceElement","SVGElement, SVGFilterPrimitiveStandardAttributes",["SVG_TURBULENCE_TYPE_UNKNOWN","SVG_TURBULENCE_TYPE_FRACTALNOISE","SVG_TURBULENCE_TYPE_TURBULENCE","SVG_STITCHTYPE_UNKNOWN","SVG_STITCHTYPE_STITCH","SVG_STITCHTYPE_NOSTITCH"],["baseFrequencyX","baseFrequencyY","numOctaves","seed","stitchTiles","type"],[]],
+["SVGCursorElement","SVGElement, SVGURIReference, SVGTests, SVGExternalResourcesRequired",[],["x","y"],[]],
+["SVGAElement","SVGElement, SVGURIReference, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable",[],["target"],[]],
+["SVGViewElement","SVGElement, SVGExternalResourcesRequired, SVGFitToViewBox, SVGZoomAndPan",[],["viewTarget"],[]],
+["SVGScriptElement","SVGElement, SVGURIReference, SVGExternalResourcesRequired",[],["type"],[]],
+["SVGZoomEvent","UIEvent",[],["zoomRectScreen","previousScale","previousTranslate","newScale","newTranslate"],[]],
+["SVGAnimationElement","SVGElement, SVGTests, SVGExternalResourcesRequired, ElementTimeControl",[],["targetElement"],[["getStartTime",0],["getCurrentTime",0],["getSimpleDuration",0]]],
+["SVGAnimateElement","SVGAnimationElement, SVGStylable",[],[],[]],
+["SVGSetElement","SVGAnimationElement",[],[],[]],
+["SVGAnimateMotionElement","SVGAnimationElement",[],[],[]],
+["SVGMPathElement","SVGElement, SVGURIReference, SVGExternalResourcesRequired",[],[],[]],
+["SVGAnimateColorElement","SVGAnimationElement, SVGStylable",[],[],[]],
+["SVGAnimateTransformElement","SVGAnimationElement",[],[],[]],
+["SVGFontElement","SVGElement, SVGExternalResourcesRequired, SVGStylable",[],[],[]],
+["SVGGlyphElement","SVGElement, SVGStylable",[],[],[]],
+["SVGMissingGlyphElement","SVGElement, SVGStylable",[],[],[]],
+["SVGHKernElement","SVGElement",[],[],[]],
+["SVGVKernElement","SVGElement",[],[],[]],
+["SVGFontFaceElement","SVGElement",[],[],[]],
+["SVGFontFaceSrcElement","SVGElement",[],[],[]],
+["SVGFontFaceUriElement","SVGElement",[],[],[]],
+["SVGFontFaceFormatElement","SVGElement",[],[],[]],
+["SVGFontFaceNameElement","SVGElement",[],[],[]],
+["SVGMetadataElement","SVGElement",[],[],[]],
+["SVGForeignObjectElement","SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable",[],["x","y","width","height"],[["1.1",1]]]];
+const elements = ["a","altGlyph","altGlyphDef","altGlyphItem","animate","animateColor","animateMotion","animateTransform","circle","clipPath","color-profile","cursor","defs","desc","ellipse","feBlend","feColorMatrix","feComponentTransfer","feComposite","feConvolveMatrix","feDiffuseLighting","feDisplacementMap","feDistantLight","feFlood","feFuncA","feFuncB","feFuncG","feFuncR","feGaussianBlur","feImage","feMerge","feMergeNode","feMorphology","feOffset","fePointLight","feSpecularLighting","feSpotLight","feTile","feTurbulence","filter","font","font-face","font-face-format","font-face-name","font-face-src","font-face-uri","foreignObject","g","glyph","glyphRef","hkern","image","line","linearGradient","marker","mask","metadata","missing-glyph","mpath","path","pattern","polygon","polyline","radialGradient","rect","script","set","stop","style","svg","switch","symbol","text","textPath","title","tref","tspan","use","view","vkern"];
+const attributes = [["accent-height",["font-face"]],
+["accumulate",["animate","animateColor","animateMotion","animateTransform"]],
+["additive",["animate","animateColor","animateMotion","animateTransform"]],
+["alphabetic",["font-face"]],
+["amplitude",["feFuncA","feFuncB","feFuncG","feFuncR"]],
+["arabic-form",["glyph"]],
+["ascent",["font-face"]],
+["attributeName",["animate","animateColor","animateTransform","set"]],
+["attributeType",["animate","animateColor","animateTransform","set"]],
+["azimuth",["feDistantLight"]],
+["baseFrequency",["feTurbulence"]],
+["baseProfile",["svg"]],
+["bbox",["font-face"]],
+["begin",["animate","animateColor","animateMotion","animateTransform","set"]],
+["bias",["feConvolveMatrix"]],
+["by",["animate","animateColor","animateMotion","animateTransform"]],
+["calcMode",["animate","animateColor","animateMotion","animateTransform"]],
+["cap-height",["font-face"]],
+["class",["a","altGlyph","circle","clipPath","defs","desc","ellipse","feBlend","feColorMatrix","feComponentTransfer","feComposite","feConvolveMatrix","feDiffuseLighting","feDisplacementMap","feFlood","feGaussianBlur","feImage","feMerge","feMorphology","feOffset","feSpecularLighting","feTile","feTurbulence","filter","font","foreignObject","g","glyph","glyphRef","image","line","linearGradient","marker","mask","missing-glyph","path","pattern","polygon","polyline","radialGradient","rect","stop","svg","switch","symbol","text","textPath","title","tref","tspan","use"]],
+["clipPathUnits",["clipPath"]],
+["contentScriptType",["svg"]],
+["contentStyleType",["svg"]],
+["cx",["circle","ellipse","radialGradient"]],
+["cy",["circle","ellipse","radialGradient"]],
+["d",["path","glyph","missing-glyph"]],
+["descent",["font-face"]],
+["diffuseConstant",["feDiffuseLighting"]],
+["divisor",["feConvolveMatrix"]],
+["dur",["animate","animateColor","animateMotion","animateTransform","set"]],
+["dx",["altGlyph","feOffset","glyphRef","text","tref","tspan"]],
+["dy",["altGlyph","feOffset","glyphRef","text","tref","tspan"]],
+["edgeMode",["feConvolveMatrix"]],
+["elevation",["feDistantLight"]],
+["end",["animate","animateColor","animateMotion","animateTransform","set"]],
+["exponent",["feFuncA","feFuncB","feFuncG","feFuncR"]],
+["externalResourcesRequired",["a","altGlyph","animate","animateColor","animateMotion","animateTransform","circle","clipPath","cursor","defs","ellipse","feImage","filter","font","foreignObject","g","image","line","linearGradient","marker","mask","mpath","path","pattern","polygon","polyline","radialGradient","rect","script","set","svg","switch","symbol","text","textPath","tref","tspan","use","view"]],
+["fill",["animate","animateColor","animateMotion","animateTransform","set"]],
+["filterRes",["filter"]],
+["filterUnits",["filter"]],
+["font-family",["font-face"]],
+["font-size",["font-face"]],
+["font-stretch",["font-face"]],
+["font-style",["font-face"]],
+["font-variant",["font-face"]],
+["font-weight",["font-face"]],
+["format",["altGlyph","glyphRef"]],
+["from",["animate","animateColor","animateMotion","animateTransform"]],
+["fx",["radialGradient"]],
+["fy",["radialGradient"]],
+["g1",["hkern","vkern"]],
+["g2",["hkern","vkern"]],
+["glyph-name",["glyph"]],
+["glyphRef",["altGlyph","glyphRef"]],
+["gradientTransform",["linearGradient","radialGradient"]],
+["gradientUnits",["linearGradient","radialGradient"]],
+["hanging",["font-face"]],
+["height",["filter","foreignObject","image","pattern","rect","svg","use","feBlend","feColorMatrix","feComponentTransfer","feComposite","feConvolveMatrix","feDiffuseLighting","feDisplacementMap","feFlood","feGaussianBlur","feImage","feMerge","feMorphology","feOffset","feSpecularLighting","feTile","feTurbulence","mask"]],
+["horiz-adv-x",["font","glyph","missing-glyph"]],
+["horiz-origin-x",["font"]],
+["horiz-origin-y",["font"]],
+["id",["a","altGlyph","altGlyphDef","altGlyphItem","animate","animateColor","animateMotion","animateTransform","circle","clipPath","color-profile","cursor","defs","desc","ellipse","feBlend","feColorMatrix","feComponentTransfer","feComposite","feConvolveMatrix","feDiffuseLighting","feDisplacementMap","feDistantLight","feFlood","feFuncA","feFuncB","feFuncG","feFuncR","feGaussianBlur","feImage","feMerge","feMergeNode","feMorphology","feOffset","fePointLight","feSpecularLighting","feSpotLight","feTile","feTurbulence","filter","font","font-face","font-face-format","font-face-name","font-face-src","font-face-uri","foreignObject","g","glyph","glyphRef","hkern","image","line","linearGradient","marker","mask","metadata","missing-glyph","mpath","path","pattern","polygon","polyline","radialGradient","rect","script","set","stop","style","svg","switch","symbol","text","textPath","title","tref","tspan","use","view","vkern"]],
+["ideographic",["font-face"]],
+["in",["feBlend","feColorMatrix","feComponentTransfer","feComposite","feConvolveMatrix","feDiffuseLighting","feDisplacementMap","feGaussianBlur","feMorphology","feOffset","feSpecularLighting","feTile"]],
+["in2",["feBlend","feComposite","feDisplacementMap"]],
+["intercept",["feFuncA","feFuncB","feFuncG","feFuncR"]],
+["k",["hkern","vkern"]],
+["k1",["feComposite"]],
+["k2",["feComposite"]],
+["k3",["feComposite"]],
+["k4",["feComposite"]],
+["kernelMatrix",["feConvolveMatrix"]],
+["kernelUnitLength",["feConvolveMatrix","feDiffuseLighting","feSpecularLighting"]],
+["keyPoints",["animateMotion"]],
+["keySplines",["animate","animateColor","animateMotion","animateTransform"]],
+["keyTimes",["animate","animateColor","animateMotion","animateTransform"]],
+["lang",["glyph"]],
+["lengthAdjust",["text","textPath","tref","tspan"]],
+["limitingConeAngle",["feSpotLight"]],
+["local",["color-profile"]],
+["markerHeight",["marker"]],
+["markerUnits",["marker"]],
+["markerWidth",["marker"]],
+["maskContentUnits",["mask"]],
+["maskUnits",["mask"]],
+["mathematical",["font-face"]],
+["max",["animate","animateColor","animateMotion","animateTransform","set"]],
+["media",["style"]],
+["method",["textPath"]],
+["min",["animate","animateColor","animateMotion","animateTransform","set"]],
+["mode",["feBlend"]],
+["name",["color-profile","font-face-name"]],
+["numOctaves",["feTurbulence"]],
+["offset",["stop","feFuncA","feFuncB","feFuncG","feFuncR"]],
+["onabort",["svg"]],
+["onactivate",["a","altGlyph","circle","defs","ellipse","foreignObject","g","image","line","path","polygon","polyline","rect","svg","switch","symbol","text","textPath","tref","tspan","use"]],
+["onbegin",["animate","animateColor","animateMotion","animateTransform","set"]],
+["onclick",["a","altGlyph","circle","defs","ellipse","foreignObject","g","image","line","path","polygon","polyline","rect","svg","switch","symbol","text","textPath","tref","tspan","use"]],
+["onend",["animate","animateColor","animateMotion","animateTransform","set"]],
+["onerror",["svg"]],
+["onfocusin",["a","altGlyph","circle","defs","ellipse","foreignObject","g","image","line","path","polygon","polyline","rect","svg","switch","symbol","text","textPath","tref","tspan","use"]],
+["onfocusout",["a","altGlyph","circle","defs","ellipse","foreignObject","g","image","line","path","polygon","polyline","rect","svg","switch","symbol","text","textPath","tref","tspan","use"]],
+["onload",["a","altGlyph","circle","defs","ellipse","foreignObject","g","image","line","path","polygon","polyline","rect","svg","switch","symbol","text","textPath","tref","tspan","use","animate","animateColor","animateMotion","animateTransform","set"]],
+["onmousedown",["a","altGlyph","circle","defs","ellipse","foreignObject","g","image","line","path","polygon","polyline","rect","svg","switch","symbol","text","textPath","tref","tspan","use"]],
+["onmousemove",["a","altGlyph","circle","defs","ellipse","foreignObject","g","image","line","path","polygon","polyline","rect","svg","switch","symbol","text","textPath","tref","tspan","use"]],
+["onmouseout",["a","altGlyph","circle","defs","ellipse","foreignObject","g","image","line","path","polygon","polyline","rect","svg","switch","symbol","text","textPath","tref","tspan","use"]],
+["onmouseover",["a","altGlyph","circle","defs","ellipse","foreignObject","g","image","line","path","polygon","polyline","rect","svg","switch","symbol","text","textPath","tref","tspan","use"]],
+["onmouseup",["a","altGlyph","circle","defs","ellipse","foreignObject","g","image","line","path","polygon","polyline","rect","svg","switch","symbol","text","textPath","tref","tspan","use"]],
+["onrepeat",["animate","animateColor","animateMotion","animateTransform","set"]],
+["onresize",["svg"]],
+["onscroll",["svg"]],
+["onunload",["svg"]],
+["onzoom",["svg"]],
+["operator",["feComposite","feMorphology"]],
+["order",["feConvolveMatrix"]],
+["orient",["marker"]],
+["orientation",["glyph"]],
+["origin",["animateMotion"]],
+["overline-position",["font-face"]],
+["overline-thickness",["font-face"]],
+["panose-1",["font-face"]],
+["path",["animateMotion"]],
+["pathLength",["path"]],
+["patternContentUnits",["pattern"]],
+["patternTransform",["pattern"]],
+["patternUnits",["pattern"]],
+["points",["polygon","polyline"]],
+["pointsAtX",["feSpotLight"]],
+["pointsAtY",["feSpotLight"]],
+["pointsAtZ",["feSpotLight"]],
+["preserveAlpha",["feConvolveMatrix"]],
+["preserveAspectRatio",["feImage","image","marker","pattern","svg","symbol","view"]],
+["primitiveUnits",["filter"]],
+["r",["circle","radialGradient"]],
+["radius",["feMorphology"]],
+["refX",["marker"]],
+["refY",["marker"]],
+["rendering-intent",["color-profile"]],
+["repeatCount",["animate","animateColor","animateMotion","animateTransform","set"]],
+["repeatDur",["animate","animateColor","animateMotion","animateTransform","set"]],
+["requiredExtensions",["a","altGlyph","animate","animateColor","animateMotion","animateTransform","circle","clipPath","cursor","defs","ellipse","foreignObject","g","image","line","mask","path","pattern","polygon","polyline","rect","set","svg","switch","text","textPath","tref","tspan","use"]],
+["requiredFeatures",["a","altGlyph","animate","animateColor","animateMotion","animateTransform","circle","clipPath","cursor","defs","ellipse","foreignObject","g","image","line","mask","path","pattern","polygon","polyline","rect","set","svg","switch","text","textPath","tref","tspan","use"]],
+["restart",["animate","animateColor","animateMotion","animateTransform","set"]],
+["result",["feBlend","feColorMatrix","feComponentTransfer","feComposite","feConvolveMatrix","feDiffuseLighting","feDisplacementMap","feFlood","feGaussianBlur","feImage","feMerge","feMorphology","feOffset","feSpecularLighting","feTile","feTurbulence"]],
+["rotate",["altGlyph","animateMotion","text","tref","tspan"]],
+["rx",["ellipse","rect"]],
+["ry",["ellipse","rect"]],
+["scale",["feDisplacementMap"]],
+["seed",["feTurbulence"]],
+["slope",["font-face","feFuncA","feFuncB","feFuncG","feFuncR"]],
+["spacing",["textPath"]],
+["specularConstant",["feSpecularLighting"]],
+["specularExponent",["feSpecularLighting","feSpotLight"]],
+["spreadMethod",["linearGradient","radialGradient"]],
+["startOffset",["textPath"]],
+["stdDeviation",["feGaussianBlur"]],
+["stemh",["font-face"]],
+["stemv",["font-face"]],
+["stitchTiles",["feTurbulence"]],
+["strikethrough-position",["font-face"]],
+["strikethrough-thickness",["font-face"]],
+["string",["font-face-format"]],
+["style",["a","altGlyph","circle","clipPath","defs","desc","ellipse","feBlend","feColorMatrix","feComponentTransfer","feComposite","feConvolveMatrix","feDiffuseLighting","feDisplacementMap","feFlood","feGaussianBlur","feImage","feMerge","feMorphology","feOffset","feSpecularLighting","feTile","feTurbulence","filter","font","foreignObject","g","glyph","glyphRef","image","line","linearGradient","marker","mask","missing-glyph","path","pattern","polygon","polyline","radialGradient","rect","stop","svg","switch","symbol","text","textPath","title","tref","tspan","use"]],
+["surfaceScale",["feDiffuseLighting","feSpecularLighting"]],
+["systemLanguage",["a","altGlyph","animate","animateColor","animateMotion","animateTransform","circle","clipPath","cursor","defs","ellipse","foreignObject","g","image","line","mask","path","pattern","polygon","polyline","rect","set","svg","switch","text","textPath","tref","tspan","use"]],
+["tableValues",["feFuncA","feFuncB","feFuncG","feFuncR"]],
+["target",["a"]],
+["targetX",["feConvolveMatrix"]],
+["targetY",["feConvolveMatrix"]],
+["textLength",["text","textPath","tref","tspan"]],
+["title",["style"]],
+["to",["set","animate","animateColor","animateMotion","animateTransform"]],
+["transform",["a","circle","clipPath","defs","ellipse","foreignObject","g","image","line","path","polygon","polyline","rect","switch","text","use"]],
+["type",["animateTransform","feColorMatrix","feTurbulence","script","style","feFuncA","feFuncB","feFuncG","feFuncR"]],
+["u1",["hkern","vkern"]],
+["u2",["hkern","vkern"]],
+["underline-position",["font-face"]],
+["underline-thickness",["font-face"]],
+["unicode",["glyph"]],
+["unicode-range",["font-face"]],
+["units-per-em",["font-face"]],
+["v-alphabetic",["font-face"]],
+["v-hanging",["font-face"]],
+["v-ideographic",["font-face"]],
+["v-mathematical",["font-face"]],
+["values",["feColorMatrix","animate","animateColor","animateMotion","animateTransform"]],
+["version",["svg"]],
+["vert-adv-y",["font","glyph","missing-glyph"]],
+["vert-origin-x",["font","glyph","missing-glyph"]],
+["vert-origin-y",["font","glyph","missing-glyph"]],
+["viewBox",["marker","pattern","svg","symbol","view"]],
+["viewTarget",["view"]],
+["width",["filter","foreignObject","image","pattern","rect","svg","use","feBlend","feColorMatrix","feComponentTransfer","feComposite","feConvolveMatrix","feDiffuseLighting","feDisplacementMap","feFlood","feGaussianBlur","feImage","feMerge","feMorphology","feOffset","feSpecularLighting","feTile","feTurbulence","mask"]],
+["widths",["font-face"]],
+["x",["altGlyph","cursor","fePointLight","feSpotLight","filter","foreignObject","glyphRef","image","pattern","rect","svg","text","use","feBlend","feColorMatrix","feComponentTransfer","feComposite","feConvolveMatrix","feDiffuseLighting","feDisplacementMap","feFlood","feGaussianBlur","feImage","feMerge","feMorphology","feOffset","feSpecularLighting","feTile","feTurbulence","mask","tref","tspan"]],
+["x-height",["font-face"]],
+["x1",["line","linearGradient"]],
+["x2",["line","linearGradient"]],
+["xChannelSelector",["feDisplacementMap"]],
+["xlink:actuate",["a","altGlyph","animate","animateColor","animateMotion","animateTransform","color-profile","cursor","feImage","filter","font-face-uri","glyphRef","image","mpath","pattern","script","set","use"]],
+["xlink:arcrole",["a","altGlyph","animate","animateColor","animateMotion","animateTransform","color-profile","cursor","feImage","filter","font-face-uri","glyphRef","image","linearGradient","mpath","pattern","radialGradient","script","set","textPath","tref","use"]],
+["xlink:href",["a","altGlyph","color-profile","cursor","feImage","filter","font-face-uri","glyphRef","image","linearGradient","mpath","pattern","radialGradient","script","textPath","use","animate","animateColor","animateMotion","animateTransform","set","tref"]],
+["xlink:role",["a","altGlyph","animate","animateColor","animateMotion","animateTransform","color-profile","cursor","feImage","filter","font-face-uri","glyphRef","image","linearGradient","mpath","pattern","radialGradient","script","set","textPath","tref","use"]],
+["xlink:show",["a","altGlyph","animate","animateColor","animateMotion","animateTransform","color-profile","cursor","feImage","filter","font-face-uri","glyphRef","image","mpath","pattern","script","set","use"]],
+["xlink:title",["a","altGlyph","animate","animateColor","animateMotion","animateTransform","color-profile","cursor","feImage","filter","font-face-uri","glyphRef","image","linearGradient","mpath","pattern","radialGradient","script","set","textPath","tref","use"]],
+["xlink:type",["a","altGlyph","animate","animateColor","animateMotion","animateTransform","color-profile","cursor","feImage","filter","font-face-uri","glyphRef","image","linearGradient","mpath","pattern","radialGradient","script","set","textPath","tref","use"]],
+["xml:base",["a","altGlyph","altGlyphDef","altGlyphItem","animate","animateColor","animateMotion","animateTransform","circle","clipPath","color-profile","cursor","defs","desc","ellipse","feBlend","feColorMatrix","feComponentTransfer","feComposite","feConvolveMatrix","feDiffuseLighting","feDisplacementMap","feDistantLight","feFlood","feFuncA","feFuncB","feFuncG","feFuncR","feGaussianBlur","feImage","feMerge","feMergeNode","feMorphology","feOffset","fePointLight","feSpecularLighting","feSpotLight","feTile","feTurbulence","filter","font","font-face","font-face-format","font-face-name","font-face-src","font-face-uri","foreignObject","g","glyph","glyphRef","hkern","image","line","linearGradient","marker","mask","metadata","missing-glyph","mpath","path","pattern","polygon","polyline","radialGradient","rect","script","set","stop","style","svg","switch","symbol","text","textPath","title","tref","tspan","use","view","vkern"]],
+["xml:lang",["a","altGlyph","altGlyphDef","altGlyphItem","animate","animateColor","animateMotion","animateTransform","circle","clipPath","color-profile","cursor","defs","desc","ellipse","feBlend","feColorMatrix","feComponentTransfer","feComposite","feConvolveMatrix","feDiffuseLighting","feDisplacementMap","feDistantLight","feFlood","feFuncA","feFuncB","feFuncG","feFuncR","feGaussianBlur","feImage","feMerge","feMergeNode","feMorphology","feOffset","fePointLight","feSpecularLighting","feSpotLight","feTile","feTurbulence","filter","font","font-face","font-face-format","font-face-name","font-face-src","font-face-uri","foreignObject","g","glyph","glyphRef","hkern","image","line","linearGradient","marker","mask","metadata","missing-glyph","mpath","path","pattern","polygon","polyline","radialGradient","rect","script","set","stop","style","svg","switch","symbol","text","textPath","title","tref","tspan","use","view","vkern"]],
+["xml:space",["a","altGlyph","altGlyphDef","altGlyphItem","animate","animateColor","animateMotion","animateTransform","circle","clipPath","color-profile","cursor","defs","desc","ellipse","feBlend","feColorMatrix","feComponentTransfer","feComposite","feConvolveMatrix","feDiffuseLighting","feDisplacementMap","feDistantLight","feFlood","feFuncA","feFuncB","feFuncG","feFuncR","feGaussianBlur","feImage","feMerge","feMergeNode","feMorphology","feOffset","fePointLight","feSpecularLighting","feSpotLight","feTile","feTurbulence","filter","font","font-face","font-face-format","font-face-name","font-face-src","font-face-uri","foreignObject","g","glyph","glyphRef","hkern","image","line","linearGradient","marker","mask","metadata","missing-glyph","mpath","path","pattern","polygon","polyline","radialGradient","rect","script","set","stop","style","svg","switch","symbol","text","textPath","title","tref","tspan","use","view","vkern"]],
+["y",["altGlyph","cursor","fePointLight","feSpotLight","filter","foreignObject","glyphRef","image","pattern","rect","svg","text","use","feBlend","feColorMatrix","feComponentTransfer","feComposite","feConvolveMatrix","feDiffuseLighting","feDisplacementMap","feFlood","feGaussianBlur","feImage","feMerge","feMorphology","feOffset","feSpecularLighting","feTile","feTurbulence","mask","tref","tspan"]],
+["y1",["line","linearGradient"]],
+["y2",["line","linearGradient"]],
+["yChannelSelector",["feDisplacementMap"]],
+["z",["fePointLight","feSpotLight"]],
+["zoomAndPan",["svg","view"]]];
+const properties = ["alignment-baseline","baseline-shift","clip","clip-path","clip-rule","color","color-interpolation","color-interpolation-filters","color-profile","color-rendering","cursor","direction","display","dominant-baseline","enable-background","fill","fill-opacity","fill-rule","filter","flood-color","flood-opacity","font","font-family","font-size","font-size-adjust","font-stretch","font-style","font-variant","font-weight","glyph-orientation-horizontal","glyph-orientation-vertical","image-rendering","kerning","letter-spacing","lighting-color","marker","marker-end","marker-mid","marker-start","mask","opacity","overflow","pointer-events","shape-rendering","stop-color","stop-opacity","stroke","stroke-dasharray","stroke-dashoffset","stroke-linecap","stroke-linejoin","stroke-miterlimit","stroke-opacity","stroke-width","text-anchor","text-decoration","text-rendering","unicode-bidi","visibility","word-spacing","writing-mode"];
+const svg = "http://www.w3.org/2000/svg", xlink = "http://www.w3.org/1999/xlink";
+const root = document.createElementNS(svg, "svg");
+root.setAttribute("width", "200"); root.setAttribute("height", "200");
+document.body.append(root);
+const make = (name, attributes = {}, text) => {
+  const element = document.createElementNS(svg, name);
+  for (const [key, value] of Object.entries(attributes)) key.startsWith("xlink:") ? element.setAttributeNS(xlink, key, value) : element.setAttribute(key, value);
+  if (text !== undefined) element.textContent = text;
+  return element;
+};
+const has = (object, name) => { try { return name in object; } catch { return false; } };
+const say = { interfaces: {}, members: {}, elements: {}, properties: {}, works: {} };
+
+// An interface that is an object of the window: its prototype has the members. One that has none is asked for on every object that can be made of the elements.
+const objects = [];
+const around = (name) => { try { const element = make(name); root.append(element); return element; } catch { return null; } };
+for (const name of elements) { const element = around(name); if (element) objects.push(element); }
+const values = new Set(objects);
+for (const object of objects) for (let at = object; at && at !== Element.prototype; at = Object.getPrototypeOf(at)) for (const key of Object.getOwnPropertyNames(at)) {
+  try { const value = object[key]; if (value && typeof value === "object" && !(value instanceof Node)) { values.add(value); for (const part of ["baseVal", "animVal"]) if (part in value && typeof value[part] === "object" && value[part]) values.add(value[part]); } } catch {}
+}
+for (const [make, ...given] of [["createSVGNumber"], ["createSVGLength"], ["createSVGAngle"], ["createSVGPoint"], ["createSVGMatrix"], ["createSVGRect"], ["createSVGTransform"]]) try { values.add(root[make](...given)); } catch {}
+for (const [name, bases, constants, own, operations] of interfaces) {
+  const where = window[name];
+  say.interfaces[name] = where ? "there" : "not there";
+  const missing = [];
+  for (const [kind, list] of [["constant", constants], ["attribute", own], ["method", operations.map(([n]) => n)]]) for (const member of list) {
+    const isThere = kind === "constant" ? where && member in where : where ? has(where.prototype, member) : [...values].some((value) => has(value, member));
+    if (!isThere) missing.push(member);
+  }
+  const all = constants.length + own.length + operations.length;
+  say.members[name] = missing.length === 0 ? `all ${all}` : missing.length === all ? `none of ${all}` : "not " + missing.join(" ");
+}
+// An element that nothing knows is a plain SVGElement.
+for (const name of elements) { const element = make(name); say.elements[name] = element.constructor.name; }
+// A property that the engine knows takes one of its values.
+for (const name of properties) say.properties[name] = CSS.supports(name, "inherit") ? "there" : "not there";
+
+// What SVG 1.1 alone has, by what it does.
+const works = (name, program) => { try { say.works[name] = String(program()); } catch (error) { say.works[name] = error.name; } };
+const width = (element) => { root.append(element); const w = element.getComputedTextLength(); element.remove(); return Math.round(w); };
+works("svg font", () => {
+  const defs = make("defs"); defs.innerHTML = '<font horiz-adv-x="1000"><font-face font-family="Own11" units-per-em="1000"/><missing-glyph horiz-adv-x="3000" d="M0 0H100V100Z"/><glyph unicode="a" horiz-adv-x="5000" d="M0 0H100V100Z"/></font>';
+  root.append(defs);
+  return width(make("text", { "font-family": "Own11, monospace", "font-size": "10" }, "a")) + " beside " + width(make("text", { "font-family": "monospace", "font-size": "10" }, "a"));
+});
+works("tref", () => { root.append(make("text", { id: "refd" }, "MMMM")); const text = make("text", { "font-size": "20" }); text.append(make("tref", { "xlink:href": "#refd" })); return width(text) > 0; });
+works("altGlyph", () => { const text = make("text", { "font-size": "20" }); text.append(make("altGlyph", {}, "M")); return width(text) > 0; });
+works("animateColor", () => { const rect = make("rect", { fill: "#000" }), own = make("animateColor", { attributeName: "fill", from: "#f00", to: "#f00", dur: "9s", begin: "-1s" }); rect.append(own); root.append(rect); return getComputedStyle(rect).fill + " " + (own.targetElement !== undefined); });
+works("pathSegList", () => make("path", { d: "M0 0L9 9" }).pathSegList.numberOfItems);
+works("getPathSegAtLength", () => make("path", { d: "M0 0L9 9" }).getPathSegAtLength(3));
+works("createSVGPathSegMovetoAbs", () => typeof make("path").createSVGPathSegMovetoAbs);
+works("nearestViewportElement", () => { const rect = make("rect"); root.append(rect); return rect.nearestViewportElement === root; });
+works("farthestViewportElement", () => { const rect = make("rect"); root.append(rect); return rect.farthestViewportElement === root; });
+works("getTransformToElement", () => { const rect = make("rect", { transform: "translate(3)" }); root.append(rect); return rect.getTransformToElement(root).e; });
+works("requiredFeatures", () => { const g = make("switch"), one = make("rect", { width: 9, height: 9, requiredFeatures: "http://www.w3.org/TR/SVG11/feature#Nothing" }), other = make("rect", { width: 9, height: 9 }); g.append(one, other); root.append(g); const box = one.getBoundingClientRect(); return box.width; });
+works("hasExtension", () => typeof make("rect").hasExtension + " " + typeof root.hasExtension);
+works("hasFeature", () => document.implementation.hasFeature("http://www.w3.org/TR/SVG11/feature#Nothing", "1.1"));
+works("enable-background", () => getComputedStyle(root).getPropertyValue("enable-background"));
+works("BackgroundImage", () => { const f = make("feBlend", { in2: "BackgroundImage" }); return f.in2.baseVal; });
+works("kerning", () => getComputedStyle(root).getPropertyValue("kerning"));
+works("kerning as attribute", () => { const text = make("text", { kerning: "20", "font-size": "10" }, "MM"), plain = make("text", { "font-size": "10" }, "MM"); return width(text) - width(plain); });
+works("glyph-orientation-horizontal", () => getComputedStyle(root).getPropertyValue("glyph-orientation-horizontal"));
+works("color-profile", () => getComputedStyle(root).getPropertyValue("color-profile"));
+works("icc-color", () => { const rect = make("rect", { fill: "#f00 icc-color(p, 1, 0, 0)" }); root.append(rect); return getComputedStyle(rect).fill; });
+works("clip", () => getComputedStyle(root).clip);
+works("zoomAndPan", () => [root.zoomAndPan, root.currentScale, root.currentTranslate.x].join());
+works("viewport", () => String(root.viewport));
+works("currentView", () => String(root.currentView) + " " + String(root.useCurrentView));
+works("pixelUnitToMillimeterX", () => root.pixelUnitToMillimeterX);
+works("suspendRedraw", () => root.suspendRedraw(1) + " " + root.unsuspendRedraw(1) + " " + root.unsuspendRedrawAll() + " " + root.forceRedraw());
+works("animationsPaused", () => root.animationsPaused());
+works("getPresentationAttribute", () => typeof root.getPresentationAttribute);
+works("xmlbase", () => typeof root.xmlbase);
+works("xmllang", () => typeof root.xmllang + " " + typeof root.xmlspace);
+works("contentScriptType", () => typeof root.contentScriptType);
+works("externalResourcesRequired", () => typeof root.externalResourcesRequired);
+works("filterRes", () => typeof make("filter").filterResX + " " + typeof make("filter").setFilterRes);
+works("feGaussianBlur edgeMode", () => typeof make("feGaussianBlur").edgeMode);
+works("instanceRoot", () => typeof make("use").instanceRoot);
+works("cursor element", () => { const rect = make("rect", { cursor: "url(#c), move" }); root.append(rect); return getComputedStyle(rect).cursor; });
+works("SVGLoad", () => "onSVGLoad" in root);
+works("onload on svg", () => "onload" in root);
+works("getSVGDocument", () => ["object", "embed", "iframe"].map((name) => typeof document.createElement(name).getSVGDocument).join());
+works("SVGZoomEvent", () => { const event = document.createEvent("SVGZoomEvents"); return event.constructor.name; });
+works("TimeEvent", () => { const event = document.createEvent("TimeEvents"); return event.constructor.name + " " + typeof event.initTimeEvent; });
+works("rootElement", () => String(document.rootElement) + " " + typeof document.implementation.createDocument(svg, "svg").rootElement);
+works("style type", () => { const style = make("style"); return [style.type, style.media, style.title].join("|"); });
+works("svg view", () => { const view = make("view"); return typeof view.viewTarget + " " + typeof view.zoomAndPan; });
+works("getStrokeBBox", () => typeof make("rect").getStrokeBBox);
+works("SVGColor", () => typeof SVGColor + " " + typeof getComputedStyle(root).getPropertyCSSValue);
+works("baseProfile", () => typeof root.baseProfile + " " + typeof root.version);
+works("animateMotion", () => { const path = make("animateMotion"); return typeof path.beginElement + " " + typeof path.getStartTime; });
+fetch("/answer", { method: "POST", body: JSON.stringify(say) });
+
+</script>

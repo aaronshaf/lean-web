@@ -274,3 +274,40 @@ vjeux, Dec 28 2026: "Please make sure that all the specs you are writing are com
 ### DEC-4 — What is no fraction has bounds, in one place for all sub-projects
 
 Colors have logarithms and roots, strokes and arcs have angles, PDF's functions have all of them, and WGSL's results are allowed to be so far from the exact one. All of these ask where a real number is, and none for the nearest number that some library would give. So `Raster.Real` has them once, as two fractions with a power of two below the line: its series cost the same at every step, and its theorems say of each step that the number stays between the bounds. Lean's library has no real numbers, so the theorems about a series speak of its sums, all of which are between the bounds from some number of terms on. `Raster.Elementary` stays for programs that go on with the nearest binary64 number. A library of its own would be used by the same sub-projects, all of which import `Raster` already (spec 003 FR2). The coordinator's decision, Dec 30 2026, when three lanes had written the same.
+
+### DEC-5 — What is left out of the texts about SVG, masks, filters and colors
+
+**The rule** (spec 006 DEC-16). A section counts when one of the three pinned browsers does what it says with its default settings, also when only one of them does, or when a text that counts asks for it. What none of them does is left out, and so is what another text of ours defines once more. `subprojects/raster/spec-data/scope.txt` has this section by section, each line with its reason. Any line can go again: all of these texts are among the inputs.
+
+**How it was asked.** On Dec 30 2026 pages of ours (`tests/profiles/svg/`) asked Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413 for each element, attribute, property, interface and member of SVG 1.1, and for what comes out in the end where a name alone says little: what is drawn, how wide a text is, what an object answers. The answers of each are beside the pages. "No engine" below says that all three refused it. In doubt a section counts.
+
+**What stays of SVG 1.1**, which no newer text has: SVG fonts and `tref`, which WebKit draws; `SVGPoint`, `SVGRect` and `SVGMatrix`, which all three have as interfaces of their own; views in a fragment (`#svgView(…)`) and `zoomAndPan`; `xlink:show="new"`, which opens another window; `currentView` and `glyph-orientation-vertical` in WebKit, `nearestViewportElement` and `color-rendering` in Chromium, and a few keywords and events that one engine still has. That is 721 of its 9,395 sentences.
+
+**What no engine has:**
+
+| Technology | What it is | Looked for, and found | Texts | Sentences |
+|---|---|---|---|---|
+| Path segments as objects | JavaScript that reads and changes a path command by command | `pathSegList`, `SVGPathSeg` and its twenty kinds, `createSVGPathSegLinetoAbs()`: no engine | SVG 1.1 | 608 |
+| Features by name | A file that says which parts of SVG it needs, by some sixty long names | `requiredFeatures`: every engine draws an element whose feature nobody has | SVG 1.1 | 253 |
+| Color profiles, and colors as objects | Colors that the profile of a printer or a screen defines; the value of `fill` as an object | `color-profile`, `icc-color()`, `SVGColor`, `SVGPaint`: no engine | SVG 1.1 | 237 |
+| Another glyph for a letter | A certain glyph of a font in the place of the usual one | `altGlyph`, `glyphRef`: no engine draws its text | SVG 1.1 | 159 |
+| The document type | The grammar of a file, for programs that check files | no engine reads it | SVG 1.1 | 106 |
+| The copies that `use` makes, as objects | | `instanceRoot`, `SVGElementInstance`: no engine. What they are drawn like is SVG 2's | SVG 1.1 | 35 |
+| A picture as the mouse pointer | An element with a picture and the point that clicks. `cursor: url(…)` of CSS is in | `cursor` as an element: no engine reads it | SVG 1.1 | 35 |
+| Interfaces for the elements of a font | | `SVGFontElement` and ten more: no engine, WebKit too has only `SVGElement` | SVG 1.1 | 34 |
+| An element for animated colors | `animate` does the same | `animateColor`: changes nothing in any engine | SVG 1.1 | 30 |
+| Millimeters of the screen, and the language of all scripts | | `pixelUnitToMillimeterX`, `viewport`, `contentScriptType`, `contentStyleType`: no engine | SVG 1.1 | 29 |
+| What is behind an element, for its filter | `backdrop-filter` does that now, and is in | `enable-background`: no engine; `BackgroundImage` isn't the background in any | SVG 1.1 | 28 |
+| Events for zooming and for activating | | `onzoom`, `onactivate`, `SVGZoomEvent`: no engine | SVG 1.1 | 27 |
+| Two methods | The matrix from one element to another, and an attribute as a value of CSS | `getTransformToElement()`, `getPresentationAttribute()`: no engine | SVG 1.1 | 24 |
+| Waiting for all files | A file that isn't drawn before all that it names has come | `externalResourcesRequired`: every engine draws at once | SVG 1.1 | 17 |
+| Turned letters in a horizontal line | | `glyph-orientation-horizontal`: no engine | SVG 1.1 | 6 |
+| Single names | | `xmllang`, `xmlspace`, `SVGException`, `version`, `svg:transform`, and how Java calls all of this: no engine | SVG 1.1 | 58 |
+
+**What another text of ours has**, which is where it is written:
+
+| What | Texts | Sentences |
+|---|---|---|
+| The other chapters of SVG 1.1, in SVG 2, Filter Effects, SVG Animations, CSS Masking, CSS's modules, HTML and Web IDL | SVG 1.1 | 6,538 |
+
+**What asks for nothing:** introductions, indexes and lists of references (424 sentences of SVG 1.1), and advice for people who write files (26).

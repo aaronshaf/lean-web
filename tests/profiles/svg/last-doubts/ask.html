@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8">
+<title>What was left in doubt of SVG 1.1</title>
+<!--
+  Spec 065 DEC-5: `SVGLoad`, `glyph-orientation-vertical`, the baselines that only one engine has, and what `BackgroundImage` is.
+
+  Served by HTTP in any browser, with `image/svg+xml` for the files that end in `.svg`, it sends its answers as JSON to `/answer`.
+  What each browser sent on Dec 30 2026 stands beside it. How wide a text is depends on the fonts of the machine.
+-->
+<body><script>
+const svg = "http://www.w3.org/2000/svg", say = {};
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const file = (text, type = "image/svg+xml") => URL.createObjectURL(new Blob([text], { type }));
+const parse = (text) => { const holder = document.createElement("div"); holder.innerHTML = text; document.body.append(holder); return holder.firstElementChild; };
+const ask = async (name, program) => { try { say[name] = String(await program()); } catch (error) { say[name] = String(error); } };
+const color = (url) => new Promise((done) => { const image = new Image(); image.onload = () => { const c = Object.assign(document.createElement("canvas"), { width: 20, height: 20 }).getContext("2d"); c.drawImage(image, 0, 0, 20, 20); done([...c.getImageData(15, 15, 1, 1).data].join()); }; image.onerror = () => done("error"); image.src = url; setTimeout(() => done("nothing"), 3000); });
+const drawn = (inside, open = `<svg xmlns="${svg}" xmlns:xlink="http://www.w3.org/1999/xlink" width="20" height="20">`, before = "") => color(file(before + open + inside + "</svg>"));
+const red = `<rect width="20" height="20" fill="#f00"/>`;
+(async () => {
+  await ask("requiredFeatures that nobody has", () => drawn(`<rect width="20" height="20" fill="#f00" requiredFeatures="nobody has it"/>`));
+  await ask("requiredFeatures, empty", () => drawn(`<rect width="20" height="20" fill="#f00" requiredFeatures=""/>`));
+  await ask("requiredExtensions that nobody has", () => drawn(`<rect width="20" height="20" fill="#f00" requiredExtensions="nobody has it"/>`));
+  await ask("systemLanguage that nobody has", () => drawn(`<rect width="20" height="20" fill="#f00" systemLanguage="xx"/>`));
+  await ask("switch by features", () => drawn(`<switch><rect width="20" height="20" fill="#0f0" requiredFeatures="nobody has it"/>${red}</switch>`));
+  await ask("version 9.9", () => drawn(red, `<svg xmlns="${svg}" width="20" height="20" version="9.9" baseProfile="none">`));
+  await ask("a DOCTYPE of another version", () => drawn(red, undefined, `<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 9.9//EN" "nowhere.dtd">`));
+  await ask("an entity of the DTD", () => drawn(`<rect width="20" height="20" fill="&nbsp;"/>${red}`, undefined, `<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">`));
+  await ask("svg:transform on an svg", () => drawn(red, `<svg xmlns="${svg}" xmlns:svg="${svg}" width="20" height="20" svg:transform="translate(20)">`));
+  await ask("altGlyph", () => { const root = parse(`<svg><text font-size="10"><altGlyph>MM</altGlyph></text><text font-size="10"><nothing>MM</nothing></text></svg>`); return [...root.children].map((t) => t.getNumberOfChars()).join(); });
+  await ask("externalResourcesRequired", () => new Promise((done) => { const own = document.createElement("iframe"); own.onload = () => done("loads"); setTimeout(() => done("never loads"), 3000); own.src = file(`<svg xmlns="${svg}" xmlns:xlink="http://www.w3.org/1999/xlink" externalResourcesRequired="true"><use xlink:href="nowhere:there#a" externalResourcesRequired="true"/></svg>`); document.body.append(own); }));
+  await ask("azimuth, voice-family, speak", () => ["azimuth: left", "voice-family: male", "speak: none", "speak: spell-out", "cue: none", "volume: loud"].filter((line) => CSS.supports(line)).join() || "none");
+  await ask("getPropertyCSSValue", () => { const style = getComputedStyle(parse(`<svg><rect fill="red" stroke="none" stroke-width="3"/></svg>`).firstChild); return style.getPropertyCSSValue ? ["fill", "stroke", "stroke-width", "clip-path", "stop-color"].map((n) => { const v = style.getPropertyCSSValue(n); return v && v.constructor.name + v.cssValueType; }).join() : "not there"; });
+  await ask("playbackorder and timelinebegin", async () => { const root = parse(`<svg playbackorder="forwardonly" timelinebegin="loadbegin"/>`); root.setCurrentTime(9); const a = root.getCurrentTime() >= 9; root.setCurrentTime(1); return a + " " + (root.getCurrentTime() < 9) + " " + root.playbackorder + " " + root.timelineBegin; });
+  await ask("nothing but Z", () => { const p = document.createElementNS(svg, "path"); p.setAttribute("d", "M0 0L9 0L9 9Z"); return p.getTotalLength().toFixed(3); });
+  await ask("SVG font on HTML's text", async () => { const f = file(`<svg xmlns="${svg}"><font id="own" horiz-adv-x="4000"><font-face units-per-em="1000" ascent="800" descent="200"/><glyph unicode="a" horiz-adv-x="5000" d="M0 0H900V900H0Z"/></font></svg>`); const s = document.createElement("style"); s.textContent = `@font-face { font-family: Html; src: url("${f}#own") format("svg") }`; document.head.append(s); const span = Object.assign(document.createElement("span"), { textContent: "a" }); span.style.font = "10px Html"; document.body.append(span); await wait(800); return span.getBoundingClientRect().width.toFixed(1); });
+  await ask("filter with enable-background", () => drawn(`<filter id="f" x="0" y="0" width="1" height="1"><feOffset in="BackgroundImage"/></filter><g enable-background="new"><rect width="20" height="20" fill="#0f0"/><rect width="20" height="20" fill="#00f" filter="url(#f)"/></g>`));
+  await ask("color-interpolation in color-rendering", () => drawn(`<linearGradient id="g" color-interpolation="linearRGB"><stop stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><rect width="20" height="20" fill="url(#g)" color-rendering="optimizeSpeed"/>`));
+  await ask("deselectAll and lists", () => { const root = parse(`<svg width="60" height="60"><rect width="9" height="9"/></svg>`), r = root.createSVGRect(); r.width = r.height = 20; return [root.getIntersectionList(r, null).length, root.getEnclosureList(r, null).length, root.checkIntersection(root.firstChild, r), root.checkEnclosure(root.firstChild, r), typeof root.deselectAll].join(); });
+  fetch("/answer", { method: "POST", body: JSON.stringify(say) });
+})();
+</script>
