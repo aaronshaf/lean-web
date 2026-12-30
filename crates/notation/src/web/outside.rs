@@ -315,21 +315,24 @@ impl<'a> Outside<'a> {
         for web in self.library.webs.iter().filter(|web| web.data.join("readings.txt").is_file()) {
             let readings = Readings::at(&web.data)?;
             found.extend(readings.numbers(WORDING));
-            let (entries, corrections) = (web.sections()?, web.corrections()?);
-            for listed in web.standard()?.lists() {
-                let entry = entries.iter().flat_map(|section| &section.entries);
-                let entry = entry.filter(|entry| entry.source == Source::Clause);
-                let Some(entry) = entry.into_iter().find(|entry| entry.clause.id == listed.id) else {
-                    continue;
-                };
-                if readings.has(&listed.id, number_of_a_list(listed, entry, &corrections)) {
-                    let mut back = back::Back::default();
-                    back.entry(web, &self.words, entry)?;
-                    let claims = back.dictionary.claims(&web.name);
-                    found.extend(
-                        claims.iter().filter(|claim| self.holds_alone(claim)).map(|claim| claim.number),
-                    );
+            let (sections, corrections) = (web.sections()?, web.corrections()?);
+            let entries = sections.iter().flat_map(|section| &section.entries);
+            let mut by_id: BTreeMap<&str, &Entry> = BTreeMap::new();
+            for entry in entries.filter(|entry| entry.source == Source::Clause) {
+                by_id.entry(&entry.clause.id).or_insert(entry);
+            }
+            let read = in_parallel(web.standard()?.lists(), |listed| -> Result<Vec<u64>> {
+                let Some(entry) = by_id.get(listed.id.as_str()) else { return Ok(vec![]) };
+                if !readings.has(&listed.id, number_of_a_list(listed, entry, &corrections)) {
+                    return Ok(vec![]);
                 }
+                let mut back = back::Back::default();
+                back.entry(web, &self.words, entry)?;
+                let claims = back.dictionary.claims(&web.name);
+                Ok(claims.iter().filter(|claim| self.holds_alone(claim)).map(|claim| claim.number).collect())
+            });
+            for numbers in read {
+                found.extend(numbers?);
             }
         }
         Ok(self.read.get_or_init(|| found))
@@ -959,7 +962,7 @@ fn says_with_a_newline(meaning: &Meaning) -> String {
 
 /// The units of the texts with these names (spec 004 FR25).
 pub fn units(versions: &Versions, names: &BTreeSet<&str>) -> Result<Vec<Unit>> {
-    let library = to_the_end(Library::read(Path::new("."), versions)?);
+    let library = to_the_end(Library::read_with_the_language(Path::new("."), versions)?);
     let outside = to_the_end(Outside::new(&library, Path::new("."), known::inputs(versions)?)?);
     let webs: Vec<&Web> =
         library.wanted(&[])?.into_iter().filter(|web| names.contains(web.name.as_str())).collect();
@@ -1008,24 +1011,32 @@ pub fn listed(outside: &Outside, web: &Web) -> Result<String> {
 }
 
 /// `web units <text> [<unit> …]`: a line for each unit, with what it waits for, its mark and its words; for named ones, or those under a
-/// heading, everything that a second agent reads.
-pub fn print(outside: &Outside, web: &Web, names: &[&str]) -> Result<()> {
+/// heading, everything that a second agent reads. With it come the names that one of its units has.
+pub fn units_shown<'n>(outside: &Outside, web: &Web, names: &[&'n str]) -> Result<(String, Vec<&'n str>)> {
+    let mut out = String::new();
+    let mut found = Vec::new();
+    let mut is_shown = |unit: &str| {
+        let of = names.iter().copied().filter(|name| is_asked(unit, &[name]));
+        let before = found.len();
+        found.extend(of);
+        found.len() > before
+    };
     let mut once = marks::Once::default();
     for read in outside.units(web)? {
         let Read { unit, as_, .. } = &read;
         let waits: Vec<&str> = unit.waits.iter().map(String::as_str).collect();
         let state = unit.excluded.map_or_else(|| waits.join("; "), |why| format!("({why})"));
         if names.is_empty() {
-            println!(
-                "{}\t{}\t{state}\t{}\t{}",
+            out += &format!(
+                "{}\t{}\t{state}\t{}\t{}\n",
                 unit.unit,
                 unit.kind,
                 unit.mark.as_deref().unwrap_or("-"),
                 on_a_line(&unit.says)
             );
-        } else if is_asked(&unit.unit, names) {
-            println!(
-                "== {} ({}): {state}\n{}\n{}\n",
+        } else if is_shown(&unit.unit) {
+            out += &format!(
+                "== {} ({}): {state}\n{}\n{}\n\n",
                 unit.unit,
                 unit.kind,
                 unit.says.trim_end(),
@@ -1036,12 +1047,13 @@ pub fn print(outside: &Outside, web: &Web, names: &[&str]) -> Result<()> {
     for (name, helper) in outside.helpers(web) {
         let (line, state) = (Helper::line(name), if helper.is_read { "" } else { SECOND });
         if names.is_empty() {
-            println!("{line}\thelper\t{state}\t-\t{}", helper.shown.lines().next().unwrap_or_default());
-        } else if is_asked(&line, names) {
-            println!("== {line}: {state}\n{}\n", helper.shown.trim_end());
+            let first = helper.shown.lines().next().unwrap_or_default();
+            out += &format!("{line}\thelper\t{state}\t-\t{first}\n");
+        } else if is_shown(&line) {
+            out += &format!("== {line}: {state}\n{}\n\n", helper.shown.trim_end());
         }
     }
-    Ok(())
+    Ok((out, found))
 }
 
 /// Whether a unit is named, or the heading that it is under.
@@ -1184,6 +1196,24 @@ pub fn agree(outside: &Outside, lane: &str, web: &Web, names: &[&str]) -> Result
 mod tests {
     use super::*;
     use crate::calls::Sort;
+
+    /// spec 004 FR25, spec 006 FR15: the units with some names come with those of the names that they have, by themselves or as the heading that they are under, so that a name that no
+    /// text has is known.
+    #[test]
+    fn names_that_nothing_has_are_known() {
+        let own = Project::new("shown");
+        let of =
+            |names: &[&'static str]| own.with(PAGE, |outside, web| units_shown(outside, web, names)).unwrap();
+        let (shown, found) = of(&["root", "nothing", "helper:TheSame"]);
+        assert_eq!(found, ["root", "helper:TheSame"]);
+        assert!(
+            shown.contains("== root (") && shown.contains("== helper:TheSame") && !shown.contains("== top"),
+            "{shown}"
+        );
+        let (all, found) = of(&[]);
+        assert!(found.is_empty() && all.lines().count() > 4 && all.contains("top\talgorithm"), "{all}");
+        std::fs::remove_dir_all(&own.0).unwrap();
+    }
 
     const PAGE: &str = "<h2 id=nodes><span class=secno>1. </span>Nodes</h2><p>Nodes are explained here.<p>The <dfn id=root>root</dfn> of a node is the node itself.\
         <p>A user agent must keep every node.<p>How long it keeps one is not said.\

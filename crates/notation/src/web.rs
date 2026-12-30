@@ -1,7 +1,12 @@
 //! `notation web`: the web standards as data (spec 020 FR1).
 //!
 //! ```text
-//! notation web text <standard> <id> …     what the standard says, as the check reads it
+//! notation web text <standard>[,<standard> …] <id> …
+//!                                         what the standards say, as the check reads it
+//! notation web units <standard>[,<standard> …] [<id> …]
+//!                                         their units, with what each waits for
+//! notation web listing <standard> …       the same for many texts, with the text in front of each line
+//! notation web shell                      all texts read once, and then a command on each line
 //! notation web draft <standard> <id> …    the same, read with the phrasebook, to correct and commit
 //! notation web fill <standard> <file> …  draft the entries of a committed file that have no steps
 //! notation web check                      every committed file against its standard
@@ -11,7 +16,8 @@
 //!                                         whoever reads them
 //! ```
 //!
-//! `docs/notation.md` has the others, with which a text is read in bulk and its sentences outside of the lists are marked.
+//! `docs/notation.md` has the others, with which a text is read in bulk and its sentences outside of the lists are marked. Nearly all of the time of a call goes into
+//! reading the texts, so twenty names in one call take as long as one.
 //!
 //! A transcription is `spec-data/<standard>/<version>/<section>.notation`. Its entries are like the
 //! clauses of ECMA-262's files, and each says where its words come from:
@@ -288,6 +294,22 @@ impl<'a> Library<'a> {
         Ok(out)
     }
 
+    /// The same, with what the texts call of ECMA-262. It needs nothing of theirs, and takes as long as all of them.
+    fn read_with_the_language(root: &Path, versions: &'a Versions) -> Result<Library<'a>> {
+        let set = versions.set(versions::DEFAULT_SET)?;
+        std::thread::scope(|scope| {
+            let defined = scope.spawn(|| defined_in_the_language(versions, &set));
+            let headers = scope.spawn(|| language_headers(&set));
+            let library = Library::read(root, versions)?;
+            let of_no_other = "nobody else has asked yet";
+            let defined = defined.join().expect("no thread ends early")?;
+            library.defined.set(defined).ok().context(of_no_other)?;
+            let headers = headers.join().expect("no thread ends early")?;
+            library.language.set(headers).ok().context(of_no_other)?;
+            Ok(library)
+        })
+    }
+
     /// What is called by the algorithms that are to be done, and by those that these call. CSP's section about the other standards says
     /// that it is informative, and it has the steps that Fetch and HTML call.
     fn calls(&self) -> BTreeSet<String> {
@@ -418,9 +440,7 @@ impl<'a> Library<'a> {
     /// Which units of ECMA-262 define what the texts call of it.
     fn defined(&self) -> Result<&Defined> {
         if self.defined.get().is_none() {
-            let edition =
-                Edition::new(self.versions.version("ecma262")?, &self.versions.directory("ecma262")?);
-            let defined = crate::clauses::defined(self.inputs, &edition)?;
+            let defined = defined_in_the_language(self.inputs, &self.versions)?;
             self.defined.get_or_init(|| defined);
         }
         Ok(self.defined.get().expect("just set"))
@@ -428,6 +448,11 @@ impl<'a> Library<'a> {
 
     fn web(&self, name: &str) -> Result<&Web> {
         self.webs.iter().find(|web| web.name == name).with_context(|| format!("no text `{name}` is pinned"))
+    }
+
+    /// The texts of a word: `dom`, or `dom,fetch`.
+    fn named(&self, names: &str) -> Result<Vec<&Web>> {
+        names.split(',').filter(|name| !name.is_empty()).map(|name| self.web(name)).collect()
     }
 
     /// The texts with these names, or all of them.
@@ -512,11 +537,33 @@ pub fn run(versions: &Versions, names: &[&str]) -> Result<bool> {
     {
         return crate::todo::show(standard, range).map(|()| true);
     }
-    let mut library = to_the_end(Library::read(root, versions)?);
+    let read = if counts_units(command) { Library::read_with_the_language } else { Library::read };
+    let mut library = to_the_end(read(root, versions)?);
     if *command == "shell" {
         return shell(root, &mut library).map(|()| true);
     }
-    execute(&library, command, names)
+    let is_well = execute(&library, command, names)?;
+    in_one_call(command, names).iter().for_each(|how| eprintln!("({how})"));
+    Ok(is_well)
+}
+
+/// How several things are asked for in one call, for whoever has asked for one: nearly all of the time goes into reading the texts, and that is the same for twenty.
+fn in_one_call(command: &str, names: &[&str]) -> Option<String> {
+    let how = match (command, names) {
+        ("text" | "units", [text, _]) => format!(
+            "`web {command} {text} <id> <id> …`, and `web {command} {text},<text> <id> …` for several texts"
+        ),
+        ("units", [text]) => format!(
+            "`web units {text},<text>,… `, and `web listing {text} <text> …` with the text in front of each line"
+        ),
+        ("agree", [lane, text, _]) => format!("`web agree {lane} {text} <unit> <unit> …`"),
+        ("check" | "listing", [text]) => format!("`web {command} {text} <text> …`"),
+        ("mark", [text, file]) => format!("`web mark {text} {file} <text> <file> …`"),
+        _ => return None,
+    };
+    Some(format!(
+        "twenty take as long as one: {how}; whoever asks again and again starts `web shell`, and writes a command on each line"
+    ))
 }
 
 /// `web shell`: the texts are read once, and then each line of the input is a `web` command. What has spaces stands between quotes. The
@@ -544,6 +591,11 @@ fn shell(root: &Path, library: &mut Library) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Whether a command wants to know which units of ECMA-262 define what the texts call.
+fn counts_units(command: &str) -> bool {
+    ["units", "listing", "mark", "agree", "wordings"].contains(&command)
 }
 
 /// Run a command on the texts.
@@ -574,6 +626,14 @@ fn execute(library: &Library, command: &str, names: &[&str]) -> Result<bool> {
             }
         }
         return Ok(true);
+    }
+    if *command == "text" {
+        // `web text <standard>[,<standard> …] <id> …`
+        let (standards, ids) = names.split_first().context("web text <standard>[,<standard> …] <id> …")?;
+        let pages = library.named(standards)?.into_iter().map(Web::standard).collect::<Result<Vec<_>>>()?;
+        let (shown, are_all_there) = said_for(&pages, ids);
+        print!("{shown}");
+        return Ok(are_all_there);
     }
     if *command == "words" {
         // `web words [<standard>…]`: what the links to each definition mean.
@@ -747,7 +807,7 @@ fn execute(library: &Library, command: &str, names: &[&str]) -> Result<bool> {
         }
         return Ok(true);
     }
-    if let "units" | "listing" | "mark" | "agree" | "wordings" = *command {
+    if counts_units(command) {
         let outside = outside::Outside::new(library, Path::new("."), crate::known::inputs(library.inputs)?)?;
         match (*command, names) {
             // `web listing <text> …`: the units of several texts, each on a line that begins with its text.
@@ -757,7 +817,23 @@ fn execute(library: &Library, command: &str, names: &[&str]) -> Result<bool> {
                     print!("{}", lines?);
                 }
             }
-            ("units", [text, units @ ..]) => outside::print(&outside, library.web(text)?, units)?,
+            // `web units <text>[,<text> …] [<unit> …]`: those of these names that one of the texts has, or all.
+            ("units", [texts, units @ ..]) => {
+                let texts = library.named(texts)?;
+                let shown = in_parallel(&texts, |web| outside::units_shown(&outside, web, units));
+                let mut found: BTreeSet<&str> = BTreeSet::new();
+                for (web, shown) in texts.iter().zip(shown) {
+                    let (shown, of) = shown?;
+                    if texts.len() > 1 && !shown.is_empty() {
+                        println!("# {}", web.name);
+                    }
+                    print!("{shown}");
+                    found.extend(of);
+                }
+                for name in units.iter().filter(|name| !found.contains(*name)) {
+                    println!("== {name}: no unit has this name, and no heading of one");
+                }
+            }
             ("wordings", [text]) => outside::wordings(&outside, library.web(text)?)?,
             // `web mark <text> <file> [<text> <file> …]`: each text by itself, so what is wrong with one leaves the others as they were.
             ("mark", names) if !names.is_empty() && names.len().is_multiple_of(2) => {
@@ -774,7 +850,8 @@ fn execute(library: &Library, command: &str, names: &[&str]) -> Result<bool> {
             }
             ("agree", [lane, text, units @ ..]) => outside::agree(&outside, lane, library.web(text)?, units)?,
             _ => bail!(
-                "web units <text> [<unit> …], web mark <text> <file> [<text> <file> …] or web agree <lane> <text> [<unit> …] [--but <unit> …]"
+                "web units <text>[,<text> …] [<unit> …], web listing <text> …, web mark <text> <file> [<text> <file> …], web wordings <text> or \
+                 web agree <lane> <text> [<unit> …] [--but <unit> …]"
             ),
         }
         return Ok(true);
@@ -903,14 +980,6 @@ fn execute(library: &Library, command: &str, names: &[&str]) -> Result<bool> {
         }
         let algorithm = page.algorithm(id)?;
         match *command {
-            "text" => {
-                let mut out = String::new();
-                whatwg::show(&algorithm.steps, 1, &mut out);
-                println!("{id}: {}\n{out}", algorithm.intro);
-                for text in &algorithm.after {
-                    println!("  (after its steps) {text}\n");
-                }
-            }
             "draft" => {
                 let mut out = format!("clause {id}: {}\n\n  operation Name()\n", algorithm.intro);
                 whole &= draft(language, &algorithm.steps, 4, &mut out);
@@ -920,6 +989,26 @@ fn execute(library: &Library, command: &str, names: &[&str]) -> Result<bool> {
         }
     }
     Ok(whole)
+}
+
+/// What the first of these pages that has an id says for it, for each id; and whether all of them are there. One that none has is said, and the others are shown all the same.
+fn said_for(pages: &[&Standard], ids: &[&str]) -> (String, bool) {
+    let (mut out, mut are_all_there) = (String::new(), true);
+    for id in ids {
+        match pages.iter().find_map(|page| page.algorithm(id).ok()) {
+            Some(algorithm) => {
+                out += &format!("{id}: {}\n", algorithm.intro);
+                whatwg::show(&algorithm.steps, 1, &mut out);
+                out += "\n";
+                algorithm.after.iter().for_each(|text| out += &format!("  (after its steps) {text}\n\n"));
+            }
+            None => {
+                out += &format!("{id}: none of these texts has an algorithm with this id\n\n");
+                are_all_there = false;
+            }
+        }
+    }
+    (out, are_all_there)
 }
 
 /// The names of all operations that a step can call: those of the transcriptions, of what definitions say, and of ECMA-262.
@@ -3545,6 +3634,12 @@ fn latest(programs: &[String]) -> String {
     code::module(&Module { imports, doc, definitions, ..Module::default() }, "Web.Gen.Latest")
 }
 
+/// Which units of ECMA-262 define what the web standards call of it.
+fn defined_in_the_language(inputs: &Versions, versions: &VersionSet) -> Result<Defined> {
+    let edition = Edition::new(versions.version("ecma262")?, &versions.directory("ecma262")?);
+    crate::clauses::defined(inputs, &edition)
+}
+
 /// The headers of ECMA-262's algorithms, which the web standards call by their names.
 fn language_headers(versions: &VersionSet) -> Result<Vec<Header>> {
     let language = Edition::new(versions.version("ecma262")?, &versions.directory("ecma262")?);
@@ -3614,6 +3709,38 @@ fn missing(library: &Library, wanted: &[&str]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 020 FR1, spec 006 FR15: one call is for many names, of several texts too: each is shown, one that nobody has is said, and whoever asks for one hears how many are asked
+    /// for at once.
+    #[test]
+    fn one_call_is_for_many_names() {
+        let page = |id: &str| {
+            let page = format!(
+                "<p>To <dfn id={id}>do</dfn> it with a <var>node</var>:<ol><li><p>Return <var>node</var>.</ol>"
+            );
+            Standard::parse(&page).unwrap()
+        };
+        let (one, two) = (page("one"), page("two"));
+        let (shown, are_all_there) = said_for(&[&one, &two], &["two", "none", "one"]);
+        let places = ["two: ", "none: none of these texts", "one: "].map(|what| shown.find(what));
+        assert!(places.iter().all(Option::is_some) && places.is_sorted() && !are_all_there, "{shown}");
+        assert_eq!(shown.matches("Return _node_.").count(), 2, "{shown}");
+        assert!(said_for(&[&one, &two], &["one", "two"]).1);
+        for (command, names, how) in [
+            ("text", &["dom", "one"][..], "`web text dom <id> <id> …`"),
+            ("units", &["dom"], "`web listing dom <text> …`"),
+            ("check", &["dom"], "`web check dom <text> …`"),
+            ("agree", &["net", "dom", "one"], "`web agree net dom <unit> <unit> …`"),
+        ] {
+            let said = in_one_call(command, names).unwrap();
+            assert!(said.contains(how) && said.contains("`web shell`"), "{said}");
+        }
+        for (command, names) in
+            [("text", &["dom", "one", "two"][..]), ("listing", &["dom", "url"]), ("lists", &[])]
+        {
+            assert_eq!(in_one_call(command, names), None, "{command}");
+        }
+    }
 
     const PAGE: &str = "<p>To <dfn id=append>append</dfn> a <var>node</var> to a <var>parent</var>:\
         <ol><li><p>If <var>node</var> is null, then return.<li><p>Append <var>node</var> to <var>parent</var>.\

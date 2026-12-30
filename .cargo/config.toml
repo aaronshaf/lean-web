@@ -1,3 +1,8 @@
 # `cargo xtask <command>` (spec 003 FR6).
 [alias]
 xtask = "run --quiet --package xtask --"
+
+# How much more than it needs a thread asks the system for: 64 MiB, of which only what it writes to becomes memory. With the usual 128 KiB, 160 threads that read all
+# texts of the web ask so often that the system works for 32 s in a call of 2 s, and with this for one second.
+[env]
+MALLOC_TOP_PAD_ = "67108864"
