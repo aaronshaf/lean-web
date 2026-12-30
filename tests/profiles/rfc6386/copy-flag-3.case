@@ -1,0 +1,10 @@
+# not yet: libvpx
+# A frame whose flag for a copy to the golden or the altref frame is 3, for which §9.7 of RFC 6386 has no meaning. The program copies nothing then (§20.4),
+# and FFmpeg does so. libvpx refuses the frame. What is given is the MD5 of the samples of each frame.
+
+vp8 1202009d012a1000100008380c4c00000b600000000000000000640000 1303007882deb787800009d6268e5f4f01ca18000000000000000000
+
+standard, ffmpeg:
+done b520fe4d3d31ac2ead504353d02dc164 b520fe4d3d31ac2ead504353d02dc164
+libvpx:
+done b520fe4d3d31ac2ead504353d02dc164

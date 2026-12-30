@@ -1,0 +1,7 @@
+# A key frame of version 0, and a frame of version 2 that is made from it. The correction rfc6386-version-of-a-frame takes the bilinear filter for the second
+# one. What is given is the MD5 of the samples of each frame.
+
+vp8 5002009d012a10001000156c7329202ffb03c00000000000000000000b570000 f502001840c2e4caddc16010788c88f62400000000000000000000
+
+standard, ffmpeg, libvpx:
+done f33dedcf28adb64f2407419ca8d02074 9dad8d3c11b473f66ab97b966b1448dd

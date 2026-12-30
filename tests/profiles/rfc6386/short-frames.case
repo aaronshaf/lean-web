@@ -1,0 +1,7 @@
+# A frame of 8 bytes that is made from a key frame. The correction rfc6386-short-frames asks for ten bytes of key frames alone. What is given is the MD5 of
+# the samples of each frame.
+
+vp8 5002009d012a10001000156c7329202ffb03c00000000000000000000b570000 950000513b14a0d8
+
+standard, ffmpeg, libvpx:
+done f33dedcf28adb64f2407419ca8d02074 02b5d5d5ba2a5de00017b31c40c527bc

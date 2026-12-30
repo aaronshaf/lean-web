@@ -5,9 +5,10 @@ mod av1;
 mod ivf;
 mod meson;
 mod notation;
+mod vp8;
 
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    conformance::main(&[&notation::Notation, &av1::Av1])
+    conformance::main(&[&notation::Notation, &av1::Av1, &vp8::Vp8])
 }

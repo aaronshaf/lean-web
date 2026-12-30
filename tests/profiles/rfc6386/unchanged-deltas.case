@@ -1,0 +1,7 @@
+# A frame has a delta for a quantizer, and the next one has none, with the same index. The correction rfc6386-unchanged-deltas gives it the quantizer without
+# the delta. What is given is the MD5 of the samples of each frame.
+
+vp8 f002009d012a100010000247088585888584880c8c1013ad501fc01fc0106a68c0feed903ffec663f68cff24affd957c2647fec900 b10100091064001800303ff40c00c200fed4997d1bcefe03bfcb67ff20aa50552831bb
+
+standard, ffmpeg, libvpx:
+done dab1b3815f39a6e414a75aad61af409e 538a4e55378d07b81406b8272e6f7263

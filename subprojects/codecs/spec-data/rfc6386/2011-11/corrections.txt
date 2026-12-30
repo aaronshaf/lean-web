@@ -1,0 +1,80 @@
+# What is read of RFC 6386 otherwise than it is written (spec 068 FR8): an erratum that the RFC Editor verified belongs to the text, and every other
+# correction has a page in docs/spec-issues/ and an entry in DIFFERENCES.md. The words of an erratum are the RFC Editor's, and read from there.
+
+erratum 3395 (§20.16)
+
+correction rfc6386-unchanged-deltas, erratum 8717 (§20.4)
+
+correction rfc6386-name-of-a-format (§20.23)
+    VPX_IMGFMT_RGB555, /**< 16 bit per pixel, 555 */
+  becomes
+    VPX_IMG_FMT_RGB555, /**< 16 bit per pixel, 555 */
+
+correction rfc6386-skip-of-the-frame-before (§20.11)
+    this->base.skip_coeff = bool_get(bool,
+    ctx->entropy_hdr.coeff_skip_prob);
+  becomes
+    this->base.skip_coeff = bool_get(bool,
+    ctx->entropy_hdr.coeff_skip_prob);
+    else
+    this->base.skip_coeff = 0;
+
+correction rfc6386-segments-that-are-off (§20.16)
+    dqf = ctx->dequant_factors  + mbi->base.segment_id;
+  becomes
+    dqf = ctx->dequant_factors  + (ctx->segment_hdr.enabled ? mbi->base.segment_id : 0);
+
+correction rfc6386-loop-filter-deltas (§20.4)
+    hdr->ref_delta[i] = bool_maybe_get_int(bool, 6);
+    [...]
+    hdr->mode_delta[i] = bool_maybe_get_int(bool, 6);
+  becomes
+    if (bool_get_bit(bool)) hdr->ref_delta[i] = bool_get_int(bool, 6);
+    [...]
+    if (bool_get_bit(bool)) hdr->mode_delta[i] = bool_get_int(bool, 6);
+
+correction rfc6386-version-of-a-frame (§20.14)
+    if (ctx->frame_hdr.version)
+    ctx->subpixel_filters = bilinear_filters;
+    else
+    ctx->subpixel_filters = sixtap_filters;
+    }
+  becomes
+    }
+    if (ctx->frame_hdr.version)
+    ctx->subpixel_filters = bilinear_filters;
+    else
+    ctx->subpixel_filters = sixtap_filters;
+
+correction rfc6386-more-partitions (§20.16)
+    for (i = 0; i < partitions; i++)
+    {
+    free(ctx->tokens[i].coeffs);
+  becomes
+    for (i = 0; i < MAX_PARTITIONS; i++)
+    {
+    free(ctx->tokens[i].coeffs);
+
+correction rfc6386-clamping-type (§20.4)
+    if (bool_get_uint(&bool, 2))
+    vpx_internal_error(
+    &ctx->error, VPX_CODEC_UNSUP_BITSTREAM,
+    "Reserved bits not supported.");
+  becomes
+    bool_get_uint(&bool, 2);
+
+correction rfc6386-short-frames (§20.4)
+    if (sz < 10)
+    return VPX_CODEC_CORRUPT_FRAME;
+  becomes
+    if (sz < 3 || (!(data[0] & 1) && sz < 10))
+    return VPX_CODEC_CORRUPT_FRAME;
+
+correction rfc6386-partitions-of-one-byte (§20.2)
+    d->value = 0;
+    d->input = NULL;
+    d->input_len = 0;
+  becomes
+    d->value = sz ? start_partition[0] << 8 : 0;
+    d->input = NULL;
+    d->input_len = 0;

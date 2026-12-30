@@ -281,3 +281,15 @@ Where AV1's specification, last modified on 2023-06-12, leaves a decoder without
 | §7.9.1, `OrderHints` of a reference that is an intra frame | The same | The same, with 84 streams | 0 |
 | §7.12.3, §7.13.2, §7.13.3, numbers in a transform that need more bits than a stream may ask for | Streams keep to 8 bits more than a sample has, or 16 | Both have registers of 16 or 32 bits, and what is lost depends on the processor | Nothing is lost: every number is exact |
 | §7.11.3.4, §7.20, samples and frames that a stream uses and never had | Streams have them | libaom refuses some of these frames, and dav1d others | The run ends by the name of the process that decides something by one of them, or that shows it |
+
+## RFC 6386, VP8
+
+Where the RFC leaves something to whoever uses a decoder of VP8 (spec 068 FR8). Which of them a browser takes is found with its profile (spec 068 FR17).
+
+| Where | What the text says | What decoders do | Here |
+|---|---|---|---|
+| RFC 6386 §9.1, a scale for the width and the height | “Any reasonable method of upsampling” | libvpx 1.14.1 and FFmpeg 7.1.5: none, the picture has the size that it is coded with | The same. The two numbers are not given to whoever decodes |
+| RFC 6386 §9.2, the color space | 0 is like that of BT.601, and 1 is “Reserved for future use” | FFmpeg says BT.470BG for 0, and nothing for 1. libvpx says nothing | The frame has the numbers of BT.601 for its matrix, and 2, for "unspecified", as its primaries and transfer |
+| RFC 6386 §20.4, a frame without bytes | It is refused, like every one that is too short | FFmpeg passes over it. libvpx refuses it, or takes it for a lost frame, by how it is given | It is refused, and the next frame is made from what was there |
+| RFC 6386 §20.4, a frame that is cut | Behind the end there are zeros, and no error | Chromium 159 asks libvpx whether a frame is damaged, and ends the stream then, by its source (`media/filters/vpx_video_decoder.cc`) | It is a frame like any other |
+

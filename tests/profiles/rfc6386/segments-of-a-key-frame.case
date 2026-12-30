@@ -1,0 +1,10 @@
+# not yet: ffmpeg
+# A key frame that has segments and does not say which macroblock is in which. The program of RFC 6386 takes the first one for all (§20.11), and libvpx does
+# so. In FFmpeg each macroblock stays in the segment that it had. What is given is the MD5 of the samples of each frame.
+
+vp8 b602009d012a1000100032722b017ae6b56000132e4300000000000000000000 f602009d012a1000100028c3e77446652ccd0cd1801060400000000000000000000c0000061117c0000000000000000000
+
+standard, libvpx:
+done 887add4db62942d8013654a10dbf4116 e0cbeaacf52d2d3436ccada1781d12db
+ffmpeg:
+done 887add4db62942d8013654a10dbf4116 b6995a3767605140ebcb3102ac2e21a3

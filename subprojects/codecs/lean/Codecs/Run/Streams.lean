@@ -1,4 +1,5 @@
 import Codecs.Av1.Decode
+import Codecs.Vp8.Decode
 import Crypto.Hash.Function
 import Protocol.Batch
 
@@ -29,6 +30,10 @@ def ending {ε : Type} (name : ε → String) : End ε → String
   | .error e => s!"error.{name e}"
   | .limit which => s!"limit.{which}"
   | .unsupported what => s!"unsupported.{what}"
+
+/-- The MD5 sum of some bytes. -/
+def sum (bytes : ByteArray) : String :=
+  (Crypto.Hash.md5.digest bytes).foldl (init := "") fun out b => (out.push (Nat.digitChar (b.toNat / 16))).push (Nat.digitChar (b.toNat % 16))
 
 namespace Av1
 
@@ -84,6 +89,33 @@ def answer (request : Json) (pieces : List ByteArray) : Except String (String ×
 
 end Av1
 
+namespace Vp8
+
+open Codecs.Vp8
+
+def nameOf : Error → String
+  | .refused code => s!"refused.{code}"
+  | .stopped why => s!"stopped.{(repr why).pretty}"
+  | .noKeyFrame => "noKeyFrame"
+
+/-- Decode frames, up to the first one that does not end well. -/
+def all : List ByteArray → State → (frames : List ByteArray) → String × List ByteArray
+  | [], _, frames => ("done", frames)
+  | piece :: rest, s, frames =>
+    let d := decode piece s
+    let ended := d.ended
+    let (s, own) := d.output
+    let frames := own.elim frames fun frame => frame.bytes :: frames
+    if ended = .done then all rest s frames else (ending nameOf ended, frames)
+
+/-- The answer has a sum for each frame, too. -/
+def answer (pieces : List ByteArray) : Json :=
+  let (ended, frames) := all pieces start []
+  let frames := frames.reverse
+  .obj [("ended", .str ended), ("frames", .num frames.length), ("md5", .str (sum (frames.foldl (· ++ ·) .empty))), ("each", .arr (frames.map (.str ∘ sum)))]
+
+end Vp8
+
 /-- The answer to `{"codec": …, "pieces": […], …}`. -/
 def ofCodec (name : String) (request : Json) : Except String Json := do
   let pieces ← request.get "pieces" fun
@@ -92,10 +124,8 @@ def ofCodec (name : String) (request : Json) : Except String Json := do
   match name with
   | "av1" =>
     let (ended, frames, samples) ← Av1.answer request pieces
-    return .obj [("ended", .str ended), ("frames", .num frames), ("md5", .str (digits (Crypto.Hash.md5.digest samples)))]
+    return .obj [("ended", .str ended), ("frames", .num frames), ("md5", .str (sum samples))]
+  | "vp8" => return Vp8.answer pieces
   | _ => return unsupported name
-where
-  digits (bytes : ByteArray) : String :=
-    bytes.foldl (init := "") fun out b => (out.push (Nat.digitChar (b.toNat / 16))).push (Nat.digitChar (b.toNat % 16))
 
 end Codecs.Run

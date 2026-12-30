@@ -1,0 +1,11 @@
+# not yet: ffmpeg
+# A frame without segments between two that have them, of which the second does not say which macroblock is in which. By the program of RFC 6386 each stays in
+# the segment that it had (§20.11), and libvpx does so. In FFmpeg the frame without segments has a map of its own, which is empty here. What is given is the
+# MD5 of the samples of each frame.
+
+vp8 7603009d012a100010003fa87859792a66dba7f40932ad4dae6c00680000000000000000000000 1704002e03f50728e16f9e00536de5d0e7f80c327a971087470000000000000000000000 77030091bc5f6ecc9751f780565fa0946e8388d796a00000000000000000000099d0 b703007c70ef30f8001697e1665bab8ec9a35d118888fb0000000000000000000dd0
+
+standard, libvpx:
+done b57a2fc03a266229ea346fe17b722a1c b57a2fc03a266229ea346fe17b722a1c d4b9845224e6efe9e0e1a31721f24643 6c69dcdf8f67cbeb78420f5f7f1078da
+ffmpeg:
+done b57a2fc03a266229ea346fe17b722a1c b57a2fc03a266229ea346fe17b722a1c 7e671abfe24b1e33573aa2381c52633a 1d21944b00f6f68831ac9be8ab4b929d

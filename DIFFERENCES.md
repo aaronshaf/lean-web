@@ -831,9 +831,9 @@ The reference is the source of the core specification in SpecTec, at the commit 
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
 - **Tests**: `Wasm.Test.Conversions.negative_numbers_have_several_bytes`, `sN_differs`, `rest_of_a_fraction`, `fraction_of_a_number`; `cargo xtask gen`, which stops at a conversion of which no theorem says that it changes nothing.
 
-## Codecs
+## AV1
 
-The references are the texts that spec 068 names. Those of AV1, VP9 and the ITU may not be quoted here, so an entry says in our words what is there, with its section. A slip of a text is a correction in `subprojects/codecs/crates/codecs-notation/src/corrections.txt`, or in `readings.txt` beside it for a sentence, by its place and with the name of its page: the reader reads the text as it is, prints it back with its slips, and the generated Lean is from the text with these changes. What decoders do otherwise than a clear text is in [docs/disagreements.md](docs/disagreements.md#av1): it is a rule of our decoder, and the text's rules are the default.
+The reference is AV1's specification, last modified on 2023-06-12. It may not be quoted here, so an entry says in our words what is there, with its section. A slip of the text is a correction in `subprojects/codecs/crates/codecs-notation/src/corrections.txt`, or in `readings.txt` beside it for a sentence, by its place and with the name of its page: the reader reads the text as it is, prints it back with its slips, and the generated Lean is from the text with these changes. What decoders do otherwise than a clear text is in [docs/disagreements.md](docs/disagreements.md#av1): it is a rule of our decoder, and the text's rules are the default.
 
 ### Marks that do not match in pseudo-code (AV1 §5.11.15, §5.11.45, §8.3.2, §9.3)
 
@@ -842,7 +842,7 @@ The references are the texts that spec 068 names. Those of AV1, VP9 and the ITU 
 - **Why**: the pieces have no meaning by the text's own rules (§4.8). A mark in another place gives the same function, or one that streams tell apart.
 - **Who does so**: libdav1d 1.5.4 and libaom 3.15.3, run on Dec 30 2026 on dav1d's test data. The page has two streams that decode to their samples with these readings alone.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
-- **Tests**: the suite `codecs/av1`, with both streams of the page; `slips_are_corrected`, `corrections_of_codecs_have_a_page_and_an_entry`; `cargo xtask gen --check` (every piece prints back, and every table has its sizes); the suite `codecs/notation`.
+- **Tests**: the suite `codecs/av1`, with both streams of the page; `slips_are_corrected`, `corrections_of_av1_have_a_page_and_an_entry`; `cargo xtask gen --check` (every piece prints back, and every table has its sizes); the suite `codecs/notation`.
 
 ### Wrong names and signs in the processes (AV1 §7.11.2.4, §7.11.3.3, §7.11.3.6, §7.16, §7.18.2, §7.18.3.1)
 
@@ -851,7 +851,101 @@ The references are the texts that spec 068 names. Those of AV1, VP9 and the ITU 
 - **Why**: four have no meaning as they are written. The other two would let a warp be done that is not allowed, and read a plane with rows and columns exchanged.
 - **Who does so**: libdav1d 1.5.4 and libaom 3.15.3, run on Dec 30 2026 on dav1d's test data. The page has a stream for each place that decodes to their samples with this reading, and not as the text is written.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
-- **Tests**: the suite `codecs/av1`, with the six streams of the page; `corrections_of_codecs_have_a_page_and_an_entry`, `readings_have_their_places`.
+- **Tests**: the suite `codecs/av1`, with the six streams of the page; `corrections_of_av1_have_a_page_and_an_entry`, `readings_have_their_places`.
+
+## VP8
+
+The reference is RFC 6386, and in it the program of §20, which defines the format (§1). Each difference is a correction in `subprojects/codecs/spec-data/rfc6386/2011-11/corrections.txt`, by the name of its page, and the generated Lean is from the program with these changes. An erratum that the RFC Editor verified belongs to the text and is no difference (3395).
+
+### Quantizers go back to the plain ones when the deltas do (RFC 6386 §20.4)
+
+- **The reference**: `dequant_init` keeps the factors of the frame before when the index is the same and no delta is set, also when that frame had deltas.
+- **Here** ([rfc6386-unchanged-deltas](docs/spec-issues/rfc6386-unchanged-deltas.md)): the factors are made new for each frame, as erratum 8717 says.
+- **Why**: a delta without its flag is 0 (§9.6), so the factors are others than those of the frame before.
+- **Who does so**: libvpx 1.14.1 and FFmpeg 7.1.5, run on Dec 30 2026 on 170 streams that show it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision, Dec 30 2026, that it covers a correction for which decoders were run that show the reading.
+- **Tests**: `Codecs.Vp8.DecodeTest.deltas_go_back`; `corrections_of_vp8_have_a_page_and_an_entry`.
+
+### The name of a format has both of its underscores (RFC 6386 §20.23)
+
+- **The reference**: `vpx_image.h` calls a format `VPX_IMGFMT_RGB555`, and `vpx_image.c` asks for `VPX_IMG_FMT_RGB555`.
+- **Here** ([rfc6386-name-of-a-format](docs/spec-issues/rfc6386-name-of-a-format.md)): both have the second name.
+- **Why**: nothing defines the second one, so the program as it is printed has no meaning.
+- **Who does so**: libvpx has the name so. The RFC's program with it gives the frames of libvpx 1.14.1 for all of its test vectors, run on Dec 30 2026.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision, Dec 30 2026, that it covers a correction for which decoders were run that show the reading.
+- **Tests**: the suite `codecs/vp8`; `corrections_of_vp8_have_a_page_and_an_entry`.
+
+### A frame without skip flags skips nothing (RFC 6386 §20.11)
+
+- **The reference**: when a frame has no flags for macroblocks without coefficients, each macroblock keeps the flag that it had last.
+- **Here** ([rfc6386-skip-of-the-frame-before](docs/spec-issues/rfc6386-skip-of-the-frame-before.md)): it has 0, as §11.1 says.
+- **Why**: a macroblock that is skipped by mistake has its coefficients read as those of the next one.
+- **Who does so**: libvpx 1.14.1 and FFmpeg 7.1.5, run on Dec 30 2026 on 1,580 streams that show it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision, Dec 30 2026, that it covers a correction for which decoders were run that show the reading.
+- **Tests**: the case `rfc6386/skip-of-the-frame-before`; `corrections_of_vp8_have_a_page_and_an_entry`.
+
+### A frame without segments has one quantizer (RFC 6386 §20.16)
+
+- **The reference**: the factors are those of the segment that a macroblock had last, also when segments are off.
+- **Here** ([rfc6386-segments-that-are-off](docs/spec-issues/rfc6386-segments-that-are-off.md)): they are those of the frame then.
+- **Why**: “the frame-level dequantization factors” are used without segments (§14.1), and the others are left from a frame before.
+- **Who does so**: libvpx 1.14.1 and FFmpeg 7.1.5, run on Dec 30 2026 on 567 streams that show it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision, Dec 30 2026, that it covers a correction for which decoders were run that show the reading.
+- **Tests**: the case `rfc6386/segments-that-are-off`; `corrections_of_vp8_have_a_page_and_an_entry`.
+
+### A delta of the loop filter stays when a frame does not name it (RFC 6386 §20.4)
+
+- **The reference**: a frame that updates one delta sets all others to 0 that it does not update.
+- **Here** ([rfc6386-loop-filter-deltas](docs/spec-issues/rfc6386-loop-filter-deltas.md)): they stay as they are.
+- **Why**: each delta has a bit “to indicate if the particular value is updated” (§9.4).
+- **Who does so**: libvpx 1.14.1 and FFmpeg 7.1.5, run on Dec 30 2026 on 230 streams that show it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision, Dec 30 2026, that it covers a correction for which decoders were run that show the reading.
+- **Tests**: the case `rfc6386/loop-filter-deltas`; `corrections_of_vp8_have_a_page_and_an_entry`.
+
+### The filter between samples is that of the frame's version (RFC 6386 §20.14)
+
+- **The reference**: the filter is chosen when the size of the frames changes.
+- **Here** ([rfc6386-version-of-a-frame](docs/spec-issues/rfc6386-version-of-a-frame.md)): it is chosen for each frame.
+- **Why**: each frame has a version, which says what the filter is (§9.1).
+- **Who does so**: libvpx 1.14.1 and FFmpeg 7.1.5, run on Dec 30 2026 on 1,373 streams that show it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision, Dec 30 2026, that it covers a correction for which decoders were run that show the reading.
+- **Tests**: the case `rfc6386/version-of-a-frame`; `corrections_of_vp8_have_a_page_and_an_entry`.
+
+### A later frame can have more partitions (RFC 6386 §20.16)
+
+- **The reference**: there is room for the coefficients of as many partitions as the first frame of a size has, and the program writes at the address 0 for one more.
+- **Here** ([rfc6386-more-partitions](docs/spec-issues/rfc6386-more-partitions.md)): there is room for eight, the most that there can be.
+- **Why**: each frame says how many it has (§9.5).
+- **Who does so**: libvpx 1.14.1 and FFmpeg 7.1.5, run on Dec 30 2026 on 1,080 streams that show it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision, Dec 30 2026, that it covers a correction for which decoders were run that show the reading.
+- **Tests**: the case `rfc6386/more-partitions`; `corrections_of_vp8_have_a_page_and_an_entry`.
+
+### The two bits before the segments refuse nothing (RFC 6386 §20.4)
+
+- **The reference**: a key frame is refused when its color space or its clamping type is 1.
+- **Here** ([rfc6386-clamping-type](docs/spec-issues/rfc6386-clamping-type.md)): both are read, and nothing depends on them.
+- **Why**: a clamping type of 1 says that “no clamping is necessary” (§9.2), so clamping changes nothing.
+- **Who does so**: libvpx 1.14.1 and FFmpeg 7.1.5, run on Dec 30 2026 on 1,378 streams that show it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision, Dec 30 2026, that it covers a correction for which decoders were run that show the reading.
+- **Tests**: the case `rfc6386/clamping-type`; `corrections_of_vp8_have_a_page_and_an_entry`.
+
+### A partition of one byte has a byte (RFC 6386 §20.2)
+
+- **The reference**: a partition is read from its third byte on, and one of a single byte like one that is empty.
+- **Here** ([rfc6386-partitions-of-one-byte](docs/spec-issues/rfc6386-partitions-of-one-byte.md)): the byte is read, with zeros behind it.
+- **Why**: behind the end of a partition there are zeros, so one of one byte is the same as with a second byte of 0.
+- **Who does so**: libvpx 1.14.1 and FFmpeg 7.1.5, run on Dec 30 2026 on 668 streams that show it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision, Dec 30 2026, that it covers a correction for which decoders were run that show the reading.
+- **Tests**: the case `rfc6386/partitions-of-one-byte`; `corrections_of_vp8_have_a_page_and_an_entry`.
+
+### Frames that are no key frames can be shorter than ten bytes (RFC 6386 §20.4)
+
+- **The reference**: every frame below ten bytes is refused.
+- **Here** ([rfc6386-short-frames](docs/spec-issues/rfc6386-short-frames.md)): ten bytes are asked of key frames, and three of the others.
+- **Why**: the seven bytes behind the frame tag are those of key frames (§9.1).
+- **Who does so**: libvpx 1.14.1 and FFmpeg 7.1.5, run on Dec 30 2026 on the stream of the page.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision, Dec 30 2026, that it covers a correction for which decoders were run that show the reading.
+- **Tests**: the case `rfc6386/short-frames`; `corrections_of_vp8_have_a_page_and_an_entry`.
 
 ## WGSL
 

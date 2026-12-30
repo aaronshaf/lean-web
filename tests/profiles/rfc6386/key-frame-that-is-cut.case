@@ -1,0 +1,10 @@
+# not yet: libvpx
+# A key frame of 16 by 16 samples that is cut 8 bytes before its end. The program of RFC 6386 reads zeros behind the end of a partition (§20.2), and FFmpeg
+# does so here, too. libvpx shows nothing before a key frame came that is whole. What is given is the MD5 of its samples.
+
+vp8 f002009d012a100010000247088585888584880c8c1013ad501fc01fc0106a68c0feed903ffec663f68cff24af
+
+standard, ffmpeg:
+done 5f4003216e0b06970ca234b4a1dca9fd
+libvpx:
+nothing

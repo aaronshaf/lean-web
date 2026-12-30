@@ -1,0 +1,12 @@
+# not yet: ffmpeg, libvpx
+# Frames of version 4, which is “Reserved for future use” (§9.1 of RFC 6386). The program refuses them (§20.4). libvpx decodes them like those of version 0,
+# and FFmpeg like those of versions 1 and 2. What is given is the MD5 of the samples of each frame.
+
+vp8 5802009d012a10001000156c7329202ffb03c00000000000000000000b570000 f902001840c2e4caddc16010788c88f62400000000000000000000
+
+standard:
+nothing
+ffmpeg:
+done f33dedcf28adb64f2407419ca8d02074 9dad8d3c11b473f66ab97b966b1448dd
+libvpx:
+done f33dedcf28adb64f2407419ca8d02074 c8c128ad23379e86815df212c5859aea

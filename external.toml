@@ -1471,6 +1471,18 @@ license = "LGPL-2.1-or-later and BSD-2-Clause"
 
 # What the sub-projects read (spec 060 FR3).
 
+[vp8-test-vectors]
+title = "The test vectors of VP8: 61 streams of the WebM project, each with the MD5 of every frame that it decodes to"
+used-by = ["conformance codecs/vp8"]
+latest = { head = "https://github.com/webmproject/vp8-test-vectors" }
+
+# No releases: a version is the newest commit of the day it is named for.
+[vp8-test-vectors.versions.2013-06-06]
+git = "https://github.com/webmproject/vp8-test-vectors"
+commit = "8afcf0579a9d5221ff892dd197af21ac3d56962d"
+hash = "sha256:cbea3341ebe1c3293478a33f4a141d1563c8c7081b1b3e4f8750dc1d8e4e4a76"
+license = "the repository names none"
+
 [dav1d-test-data]
 title = "The test data of dav1d, a decoder of AV1: streams of its own, of libaom and of Argon, each with the MD5 of what it decodes to, and damaged ones"
 used-by = ["conformance codecs/av1"]
@@ -2012,7 +2024,7 @@ license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its sect
 
 [rfc6386]
 title = "RFC 6386, VP8 Data Format and Decoding Guide, whose key frames are WebP's lossy images"
-read-by = "people"
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc6386.versions.2011-11]

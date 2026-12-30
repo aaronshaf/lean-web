@@ -1,0 +1,26 @@
+[package]
+name = "codecs-c"
+description = "The programs in C by which RFCs define a codec, as Lean (spec 068 FR8)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Codecs/C/Gen/"
+reads = ["rfc6386", "rfc-errata"]
+
+[package.metadata.coverage]
+inputs = ["rfc6386"]
+reads = ["rfc-errata"]
+
+[dependencies]
+anyhow.workspace = true
+generated.workspace = true
+rfc-text = { path = "../../../../crates/rfc-text" }
+units.workspace = true
+versions.workspace = true
+
+[lints]
+workspace = true

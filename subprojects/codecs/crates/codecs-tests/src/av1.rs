@@ -14,7 +14,7 @@ use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{Case, Cause, GIVEN, Given, Inputs, NO_TEST, Suite, Verdict};
 use serde_json::{Value as Json, json};
 
-use crate::ivf;
+use crate::ivf::{self, hexadecimal};
 use crate::meson::{self, Test, Value};
 
 pub struct Av1;
@@ -220,15 +220,6 @@ fn case(own: &Test) -> Result<Option<(String, Json, Option<String>)>> {
 /// zero in one and its own length before it in the other.
 fn framing(data: &[u8]) -> &'static str {
     if data.starts_with(&[0x12, 0x00]) { "plain" } else { "delimited" }
-}
-
-fn hexadecimal(data: &[u8]) -> String {
-    use std::fmt::Write as _;
-    let mut all = String::with_capacity(2 * data.len());
-    for byte in data {
-        let _ = write!(all, "{byte:02x}");
-    }
-    all
 }
 
 #[cfg(test)]

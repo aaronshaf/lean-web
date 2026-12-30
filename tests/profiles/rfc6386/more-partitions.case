@@ -1,0 +1,7 @@
+# A frame with one partition of coefficients, and one with two. The correction rfc6386-more-partitions has room for the second one. What is given is the MD5
+# of the samples of each frame.
+
+vp8 3202009d012a1000200009445857880002a25000000000000000000000 1303006a26433206805494002829a249bfc00000000000000000000c000000000000000000000000000000
+
+standard, ffmpeg, libvpx:
+done 85d3707ee53ab6840250422be7b90a77 85d3707ee53ab6840250422be7b90a77

@@ -1,0 +1,7 @@
+# A frame has segments, and the next one has none. The correction rfc6386-segments-that-are-off gives the second one the quantizer of the frame. What is given
+# is the MD5 of the samples of each frame.
+
+vp8 9003009d012a100010003a7942cbc9690ba55176c439a410153ca2cbcc0000000000000000002200460000 11030017a634e10d9aa404a9642d63cc6a760000000000000000000c000000000440000000000000000000
+
+standard, ffmpeg, libvpx:
+done 29d8417bc2ff49cf7d02d536ee6af21e d0f14e5b0faedb8d4f75c10eeaada478

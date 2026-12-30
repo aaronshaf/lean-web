@@ -1,0 +1,7 @@
+# A frame whose coefficients have one byte. The correction rfc6386-partitions-of-one-byte reads it, with zeros behind it. What is given is the MD5 of the
+# samples of each frame.
+
+vp8 3002009d012a10001000166c75c3c508000000000000000000000012439800 b102003fa3f409dff00000ae77fa8100000000000000000009
+
+standard, ffmpeg, libvpx:
+done 9f1f5a38d1d5829b2570abf231e27bc0 87da47482c48f1169b996abbc81f3630

@@ -48,3 +48,24 @@ landing = [
 ]
 seconds = 7200
 megabytes = 8192
+
+# The same for VP8, frame by frame.
+[package.metadata.suites.vp8]
+runner = "lean-web-codecs"
+inputs = ["vp8-test-vectors"]
+landing = [
+  "profiles",
+  "webm/vp80-00-comprehensive-001",
+  "webm/vp80-00-comprehensive-003",
+  "webm/vp80-00-comprehensive-004",
+  "webm/vp80-00-comprehensive-005",
+  "webm/vp80-00-comprehensive-007",
+  "webm/vp80-01-intra-1416",
+  "webm/vp80-01-intra-1417",
+  "webm/vp80-02-inter-1412",
+  "webm/vp80-03-segmentation-01",
+  "webm/vp80-03-segmentation-02",
+  "webm/vp80-03-segmentation-03",
+]
+seconds = 300
+megabytes = 2048

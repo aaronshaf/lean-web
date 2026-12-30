@@ -241,7 +241,7 @@ mod tests {
     /// spec 068 FR21, spec 004 FR26: every correction has a page that explains it, with its row in the list of pages, and an entry in
     /// DIFFERENCES.md that leads there; and there is no entry for another.
     #[test]
-    fn corrections_of_codecs_have_a_page_and_an_entry() {
+    fn corrections_of_av1_have_a_page_and_an_entry() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
         let read = |path: &str| {
             std::fs::read_to_string(root.join(path)).unwrap_or_else(|why| panic!("{path}: {why}"))
@@ -257,7 +257,7 @@ mod tests {
             assert!(root.join(format!("docs/spec-issues/{page}.md")).is_file(), "no page {page}");
             assert!(list.contains(&format!("\n| [{page}]({page}.md) | ")), "no row for {page}");
         }
-        let own = differences.split("\n## ").find(|own| own.starts_with("Codecs\n")).unwrap();
+        let own = differences.split("\n## ").find(|own| own.starts_with("AV1\n")).unwrap();
         let entries =
             own.split("(docs/spec-issues/").skip(1).filter_map(|own| Some(own.split_once(".md)")?.0));
         let entries: Vec<&str> = entries.collect();

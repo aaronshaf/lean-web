@@ -34,6 +34,16 @@ pub fn codec(data: &[u8]) -> Result<&str> {
     std::str::from_utf8(own).context("the name of a codec")
 }
 
+/// Bytes as a runner takes them.
+pub fn hexadecimal(data: &[u8]) -> String {
+    use std::fmt::Write as _;
+    let mut all = String::with_capacity(2 * data.len());
+    for byte in data {
+        let _ = write!(all, "{byte:02x}");
+    }
+    all
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

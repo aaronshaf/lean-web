@@ -1,0 +1,7 @@
+# A frame skips its macroblock, and the next one has no flags that say so. The correction rfc6386-skip-of-the-frame-before reads the coefficients of the
+# second one. What is given is the MD5 of the samples of each frame.
+
+vp8 9002009d012a100010001110eb9f06aa44e01b75ab00000000000000000000 f10200906fbef9bb3cc5ace18b44bf5580000000000000000000059244
+
+standard, ffmpeg, libvpx:
+done b2429058859f4110df306d1f799304d3 67b4cd52a26cc7cd78f7b219d45c05d2

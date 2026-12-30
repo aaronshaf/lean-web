@@ -1,0 +1,11 @@
+# not yet: ffmpeg
+# A segment whose level of the loop filter is below 0 or above 63, with a delta for its frame or its mode. The program of RFC 6386 brings the level into the
+# range before it adds the delta, and after it once more (§20.6), and libvpx does so. FFmpeg does it once, at the end. What is given is the MD5 of the samples
+# of each frame.
+
+vp8 9602009d012a1000100034cba83c60fb91ac8200440000000000000000000000 770400b696c6c6e5550b49ad220e28a8dc430eb6a1e2000ee71c2eb2000000000000000000000d00000c00000c000001404f0000000000000000000000000000000000000000000000000000000000000000000000 b70300b7aa31bb81ed72c020ce403db93ce9138260a5628000000000000000000c000000000000000000000000000000
+
+standard, libvpx:
+done b57a2fc03a266229ea346fe17b722a1c e2a714d580016a23efd7202586a7cfd2 b57a2fc03a266229ea346fe17b722a1c
+ffmpeg:
+done b57a2fc03a266229ea346fe17b722a1c 57b6abdf44e116e591581b4c83175de5 b57a2fc03a266229ea346fe17b722a1c

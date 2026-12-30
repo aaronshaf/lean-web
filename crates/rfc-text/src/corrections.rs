@@ -313,6 +313,11 @@ pub(crate) fn of_errata(changes: &[Changed], is_one: impl Fn(u32) -> bool) -> Ve
     own.filter_map(place).collect()
 }
 
+/// The text with the corrections, without its pages.
+pub fn text(text: &str, corrections: &[Correction]) -> Result<String> {
+    Ok(corrected(text, corrections)?.0)
+}
+
 /// The text with the corrections, without its pages, and what they do to the words of each section in one line, by its number, one after the
 /// other. Every one is about the text itself, so two that change the same words have to say the same.
 pub(crate) fn corrected(

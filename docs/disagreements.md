@@ -238,11 +238,28 @@ What browsers do otherwise than the text (June 24 2025). Seen in Chromium 159.0.
 
 ## AV1
 
-What the two decoders of AV1 that browsers have, dav1d and libaom, do otherwise than its specification, last modified on 2023-06-12. Seen on Dec 30 2026 by running libdav1d and libaom as ffmpeg has them, and in their sources. In a case, `standard` is the text, with its corrections ([DIFFERENCES.md](../DIFFERENCES.md#codecs)).
+What the two decoders of AV1 that browsers have, dav1d and libaom, do otherwise than its specification, last modified on 2023-06-12. Seen on Dec 30 2026 by running libdav1d and libaom as ffmpeg has them, and in their sources. In a case, `standard` is the text, with its corrections ([DIFFERENCES.md](../DIFFERENCES.md#av1)).
 
 | Case | What the text says | What they do | Not yet here |
 |---|---|---|---|
 | `av1-spec/narrow-superresolution` | the width that a frame with superresolution is coded with has no lower limit (§5.9.8), though no level allows one below 16 (§A.3; [the page](spec-issues/av1-narrow-frames.md)) | both leave at least 16 samples, or all of a frame that is narrower, and scale nothing where the width stays the same | |
+
+## RFC 6386, VP8
+
+What the two decoders of VP8 that browsers have, libvpx and FFmpeg's own, do otherwise than the program of the RFC, which defines the format (§1). Seen on Dec 30 2026 by running libvpx 1.14.1 and FFmpeg 7.1.5, both without instructions for vectors, on streams of random bools and on such that were cut. In a case, `standard` is the program with its corrections ([DIFFERENCES.md](../DIFFERENCES.md#vp8)); where both libraries agree against the program, it is one of these. The cases have the MD5 of every frame.
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| `rfc6386/quantizer-of-a-segment` | the index of a segment's quantizer gets its deltas first, and is brought into the range from 0 to 127 then (§20.4) | libvpx brings the index into the range before, too | `libvpx` |
+| `rfc6386/filter-level-of-a-segment` | the level of a segment's loop filter is brought into the range from 0 to 63 before it gets its deltas, and after it once more (§20.6) | FFmpeg does it once, at the end | `ffmpeg` |
+| `rfc6386/golden-and-altref-swap` | when each of the golden and the altref frame becomes the other one, the altref frame is copied first, and both are the golden one then (§20.4) | FFmpeg swaps them | `ffmpeg` |
+| `rfc6386/segments-of-a-key-frame` | a key frame with segments that does not say which macroblock is in which has all of them in the first one (§20.11) | in FFmpeg each stays in the segment that it had | `ffmpeg` |
+| `rfc6386/segments-behind-a-frame-without` | behind a frame without segments, a macroblock is still in the segment that it had before that (§20.11) | in FFmpeg the frame without segments has a map of its own, in which nothing is written, and all were in the first segment in these runs | `ffmpeg` |
+| `rfc6386/chroma-far-outside` | a vector that goes far beyond the edge takes the samples of the edge, for chroma as for luma (§20.14) | libvpx makes no chroma of a frame of version 3 there, and leaves what its memory had | `libvpx` |
+| `rfc6386/copy-flag-3` | nothing of the flag 3 for a copy to the golden or the altref frame (§9.7), and the program copies nothing then (§20.4) | libvpx refuses the frame | `libvpx` |
+| `rfc6386/version-4` | the versions 4 to 7 are “Reserved for future use” (§9.1), and the program refuses them (§20.4) | libvpx decodes them like version 0, and FFmpeg like 1 and 2 | `ffmpeg`, `libvpx` |
+| `rfc6386/coefficients-behind-the-end` | behind the end of a partition the program reads zeros (§20.2) | libvpx leaves out all coefficients of a macroblock during which its partition ends | `libvpx` |
+| `rfc6386/key-frame-that-is-cut` | the same | libvpx shows nothing before a key frame came that is whole | `libvpx` |
 
 ## WebAssembly, its text format
 

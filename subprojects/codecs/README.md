@@ -8,7 +8,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Codecs`.
 
-**It decodes AV1**, by a program that is made of AV1's own specification when the library is built. The other formats come after it, in the same way ([plan](specs/068-media-codecs/plan.md)).
+**It decodes AV1 and VP8**, each by a program that is made of its own specification when the library is built. The other formats come after them, in the same way ([plan](specs/068-media-codecs/plan.md)).
 
 ```lean
 import Codecs.Av1.Decode
@@ -43,7 +43,27 @@ def decoded := Av1.decode picture Av1.start
 -- Codecs.End.error (Codecs.Av1.Error.refused "exit_process_for_symbol_decoder")
 ```
 
-`decode` takes whole temporal units, as a container has them, and gives a state for the next ones. What comes with a frame is in `Codecs.Frame`; what a stream leaves to whoever decodes it, such as the layer that is shown, is in `Av1.Choices`. It decodes exactly, and slowly: a picture of 352 by 288 samples takes about ten seconds.
+`decode` takes whole temporal units, as a container has them, and gives a state for the next ones. What comes with a frame is in `Codecs.Frame`; what a stream leaves to whoever decodes it, such as the layer that is shown, is in `Av1.Choices`. It decodes exactly, and slowly: a picture of 352 by 288 samples takes about ten seconds, and among 1,189 short streams that dav1d and libaom decode to the same samples, the slowest took 100 seconds for eight pictures of about 250 by 190.
+
+`Codecs.Vp8` is used in the same way, with one frame at a time:
+
+```lean
+import Codecs.Vp8.Decode
+
+open Codecs
+
+/-- A key frame of 16 by 16 samples in one color. -/
+def key : ByteArray := ⟨#[
+  0xf0, 0x02, 0x00, 0x9d, 0x01, 0x2a, 0x10, 0x00, 0x10, 0x00, 0x02, 0x47, 0x08, 0x85, 0x85, 0x88, 0x85, 0x84,
+  0x88, 0x0c, 0x8c, 0x10, 0x13, 0xad, 0x50, 0x1f, 0xc0, 0x1f, 0xc0, 0x10, 0x6a, 0x68, 0xc0, 0xfe, 0xed, 0x90,
+  0x3f, 0xfe, 0xc6, 0x63, 0xf6, 0x8c, 0xff, 0x24, 0xaf, 0xfd, 0x95, 0x7c, 0x26, 0x47, 0xfe, 0xc9, 0x00]⟩
+
+-- the first sample of its luma and of its two planes of chroma
+#eval (Vp8.decode key Vp8.start).output.2.map fun frame => frame.planes.map (·.sample 0 0)
+-- some #[100, 38, 222]
+```
+
+The program is that of RFC 6386, whose C defines the format. It is much faster: a second of video of 176 by 144 samples takes about half a second.
 
 What the specification says in its own notation is there as data too: every syntax table, every function in pseudo-code, every table of numbers and every name for a number.
 
@@ -82,7 +102,7 @@ def halve : Stmt := .give (some (.choice (.between .gt (.name "n") (.num 1)) (.b
 
 - [Spec 068](specs/068-media-codecs/spec.md) says what it has to do, and which tests hold it to that. Its [plan](specs/068-media-codecs/plan.md) has the order of the work.
 - `lean/Codecs/` is its library, `Codecs`. It may import `Raster`, `Compression` and `Crypto`, and Lean's own library. `Codecs/Gen/` is made from the texts by `cargo xtask gen`.
-- `crates/` has its Rust tools: `codecs-notation` reads the texts, and `codecs-tests` has the suites. `cargo xtask conformance codecs/notation` compares everything that the library has of a text with the text, sign by sign; `codecs/av1` decodes the streams of dav1d's test data and compares the sums of their samples.
+- `crates/` has its Rust tools: `codecs-notation` reads the texts, `codecs-c` the programs in C that some of them have, and `codecs-tests` has the suites. `cargo xtask conformance codecs/notation` compares everything that the library has of a text with the text, sign by sign; `codecs/av1` and `codecs/vp8` decode the streams of dav1d's test data and of libvpx's test vectors and compare the sums of their samples.
 
 To build it and to check it alone, from the root of the repository:
 

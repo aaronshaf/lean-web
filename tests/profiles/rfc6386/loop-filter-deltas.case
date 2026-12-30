@@ -1,0 +1,7 @@
+# A frame sets deltas of the loop filter, and the next one updates some of them. The correction rfc6386-loop-filter-deltas leaves the others as they are. What
+# is given is the MD5 of the samples of each frame.
+
+vp8 9003009d012a100010002c6fd0a54dd5613f787dec06714d30005b42780000000000000000009ff46bb727f00200 b103007e99625b035da68b32c0001f24547b21de8726ab40000000000000000000
+
+standard, ffmpeg, libvpx:
+done 5a091d0c87c1fcf8783d9ab244241e4d 5a091d0c87c1fcf8783d9ab244241e4d

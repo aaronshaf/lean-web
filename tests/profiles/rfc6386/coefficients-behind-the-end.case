@@ -1,0 +1,10 @@
+# not yet: libvpx
+# A frame whose coefficients are cut. The program of RFC 6386 reads zeros behind the end of a partition (§20.2), and FFmpeg does so here. libvpx leaves out
+# all coefficients of a macroblock during which the partition ends. What is given is the MD5 of the samples of each frame.
+
+vp8 5402009d012a10002000150453cdcab00001b70000000000000000001d9100 550300d76622a9f41305c80cc6ea2185b94ad4a8b000000000000000000014
+
+standard, ffmpeg:
+done 8e0bea133c7ab64f9982f580656aeb8c 955bb3f8ebb99d29a2a700c2451d7c0e
+libvpx:
+done 8e0bea133c7ab64f9982f580656aeb8c 9d002c7ee48c020da23f01a8b00206db
