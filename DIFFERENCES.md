@@ -510,6 +510,15 @@ Each difference here is a correction in `spec-data/ecma262/temporal/corrections.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
 - **Tests**: `corrections_have_a_page_and_fit`; test262: of the 9,236 runs of `built-ins/Temporal`, 4 stop without the correction and pass with it.
 
+### A day added at the end of time throws (`sec-temporal-addzoneddatetime`, step 6)
+
+- **The reference**: a call that looks for the point in time of a date and a time in a time zone has `!` in front, which says that it does not throw. Dates and times reach a day further than points in time, so for a date in that day it does.
+- **Here** ([temporal-end-of-time](docs/spec-issues/temporal-end-of-time.md)): the call has `?`, so the *RangeError* reaches the program.
+- **Why**: an assertion that is false stops a run (spec 010 FR6).
+- **All three engines** throw a *RangeError*: Node 26.15.1, SpiderMonkey 162.0.2 and JavaScriptCore 331672@main were run.
+- **Approval**: vjeux's rule of Dec 28 2026 (what is live), as for `temporal-long-durations`; the coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; `a_day_at_the_end_of_time`; and 17,745 operations at both ends of time in all three engines and here, of which 13,485 come to an end here within twelve million steps: none gives an answer that no engine gives.
+
 ### A number is read from its own part of a string (`sec-temporal-parsetemporaldurationstring`, steps 12.c and 14.c; `sec-temporal-parseisodatetime`, step 7)
 
 - **The reference**: the fraction of the hours of a duration is whatever fraction stands somewhere in the part with the hours, which has the minutes and the seconds in it; and the minutes, the seconds and their fraction of a time are the first in the whole string, where the offset from UTC has some, too.

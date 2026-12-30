@@ -169,3 +169,9 @@ correction temporal-rounding-from-nothing
   step 7 #fa514e773553f0a3
   becomes
     if DateDurationSign(startDateDuration) = 0 then …
+
+correction temporal-end-of-time
+  in sec-temporal-addzoneddatetime AddZonedDateTime
+  step 6 #63580239cdf23f07
+  becomes
+    let intermediateNs = ? GetEpochNanosecondsFor(timeZone, intermediateDateTime, ~compatible~)
