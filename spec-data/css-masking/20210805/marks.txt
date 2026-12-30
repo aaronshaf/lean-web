@@ -1,0 +1,220 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+placement/prose-1 reader
+  This specification defines a set of CSS properties that affect the visual
+placement/prose-3 reader
+  This specification allows compositing multiple mask layers with the
+placement/prose-4 text svg2#TermObjectBoundingBox
+  The term object bounding box follows the definition in SVG 1.1.
+values/prose-1 reader
+  This specification follows the CSS property definition conventions from.
+values/prose-2 text css-cascade-5#defaulting-keywords
+  In addition to the property-specific values listed in their definitions,
+terminology/prose-1 reader
+  Definitions of CSS properties and values in this specification are
+the-clip-path/prose-2 head
+  <basic-shape>
+the-clip-path/prose-4 head
+  <geometry-box>
+valdef-clip-path-fill-box head
+  fill-box
+valdef-clip-path-stroke-box head
+  stroke-box
+valdef-clip-path-view-box head
+  view-box
+the-clip-path/prose-13 head
+  none
+the-clip-path/prose-19 text svg2#PresentationAttributes
+  The clip-path property is a presentation attribute for SVG elements.
+ClipPathElement/prose-1 head
+  Attribute definitions:
+element-attrdef-clippath-clippathunits head
+  `clipPathUnits` = *"userSpaceOnUse | objectBoundingBox"*
+ClipPathElement/prose-2 head
+  Defines the coordinate system for the contents of the clipPath.
+valdef-clippathunits-userspaceonuse head
+  userSpaceOnUse
+valdef-clippathunits-objectboundingbox head
+  objectBoundingBox
+ClipPathElement/prose-9 reader
+  Firefox disables rendering of elements referencing clipPaths with
+ClipPathElement/prose-11 reader
+  Define raw geometry with regards to CSS properties that affect it.
+ClipPathElement/prose-13 head
+  A couple of additions:
+valdef-clip-rule-nonzero head
+  nonzero
+the-clip-rule/prose-2 text svg2#FillRuleProperty
+  See description of fill-rule property.
+valdef-clip-rule-evenodd head
+  evenodd
+the-clip-rule/prose-3 text svg2#FillRuleProperty
+  See description of fill-rule property.
+the-clip-rule/prose-5 text svg2#PresentationAttributes
+  The clip-rule property is a presentation attribute for SVG elements.
+valdef-mask-image-url head
+  <url>
+the-mask-image/prose-2 head
+  none
+the-mask-image/prose-6 reader
+  See the section “Mask processing” for how to process a mask layer
+the-mask-image/prose-7 reader
+  See the section “Layering multiple mask layer images” for how
+the-mask-mode/prose-2 head
+  Values have the following meanings:
+valdef-mask-mode-alpha head
+  alpha
+valdef-mask-mode-luminance head
+  luminance
+valdef-mask-mode-match-source head
+  match-source
+the-mask-mode/prose-3 reader
+  See the section “Layering multiple mask layer images” for how
+the-mask-repeat/prose-2 text css-backgrounds#background-repeat
+  See background-repeat property for the definitions of the property
+the-mask-repeat/prose-3 reader
+  See the section “Layering multiple mask layer images” for how
+the-mask-position/prose-1 text css-backgrounds#background-position
+  See the background-position property for the definitions of the property
+the-mask-position/prose-2 reader
+  See the section “Layering multiple mask layer images” for how
+the-mask-clip/prose-2 head
+  Values have the following meanings:
+valdef-mask-clip-content-box head
+  content-box
+valdef-mask-clip-padding-box head
+  padding-box
+valdef-mask-clip-border-box head
+  border-box
+valdef-mask-clip-fill-box head
+  fill-box
+valdef-mask-clip-stroke-box head
+  stroke-box
+valdef-mask-clip-view-box head
+  view-box
+valdef-mask-clip-no-clip head
+  no-clip
+the-mask-clip/prose-15 reader
+  See the section “Layering multiple mask layer images” for how
+valdef-mask-origin-content-box head
+  content-box
+valdef-mask-origin-padding-box head
+  padding-box
+valdef-mask-origin-border-box head
+  border-box
+valdef-mask-origin-fill-box head
+  fill-box
+valdef-mask-origin-stroke-box head
+  stroke-box
+valdef-mask-origin-view-box head
+  view-box
+the-mask-origin/prose-12 reader
+  See the section “Layering multiple mask layer images” for how
+the-mask-size/prose-2 text css-backgrounds#background-size
+  See background-size property for the definitions of the property values.
+the-mask-size/prose-3 reader
+  See the section “Layering multiple mask layer images” for how
+valdef-mask-composite-add head
+  add
+valdef-mask-composite-subtract head
+  subtract
+valdef-mask-composite-intersect head
+  intersect
+valdef-mask-composite-exclude head
+  exclude
+the-mask-composite/prose-6 reader
+  See the section “Layering multiple mask layer images” for how
+the-mask-image-rendering-model/prose-3 text svg2#PresentationAttributes
+  The mask property is a presentation attribute for SVG elements.
+mask-image reader
+  In the following section, mask image refers either to a mask layer image
+MaskValues/requirement-1 head
+  A mask image may be interpreted using one of two different methods with
+layering/prose-2 text css-backgrounds#layering
+  See Layering Multiple Background Images.
+mask-borders/prose-1 reader
+  With mask-border an image can be split into nine pieces: four corners,
+mask-borders/prose-2 reader
+  Pieces of a mask border image.
+mask-borders/requirement-1 reader
+  These pieces may be sliced, scaled and stretched in various ways to fit
+the-mask-border-source/prose-2 reader
+  See “Mask processing” on how to process the mask border image.
+the-mask-border-slice/prose-1 text css-backgrounds#border-image-slice
+  See the border-image-slice property for the definitions of the property
+the-mask-border-width/prose-1 text css-backgrounds#border-image-width
+  See the border-image-width property for the definitions of the property
+the-mask-border-repeat/prose-2 text css-backgrounds#border-image-repeat
+  See the border-image-repeat property for the definitions of the property
+the-mask-border-repeat/prose-3 reader
+  The exact process for scaling and tiling the mask border image parts is
+MaskElement/prose-1 head
+  Attribute definitions:
+element-attrdef-mask-maskunits head
+  `maskUnits` = *"userSpaceOnUse | objectBoundingBox"*
+MaskElement/prose-2 head
+  Defines the coordinate system for attributes x, y, width and height.
+valdef-maskunits-userspaceonuse head
+  userSpaceOnUse
+valdef-maskunits-objectboundingbox head
+  objectBoundingBox
+element-attrdef-mask-maskcontentunits head
+  `maskContentUnits` = *"userSpaceOnUse | objectBoundingBox"*
+MaskElement/prose-7 head
+  Defines the coordinate system for the contents of the mask.
+valdef-maskcontentunits-userspaceonuse head
+  userSpaceOnUse
+valdef-maskcontentunits-objectboundingbox head
+  objectBoundingBox
+element-attrdef-mask-x head
+  `x` = *"<length-percentage>"*
+element-attrdef-mask-y head
+  `y` = *"<length-percentage>"*
+element-attrdef-mask-width head
+  `width` = *"<length-percentage>"*
+element-attrdef-mask-height head
+  `height` = *"<length-percentage>"*
+the-mask-type/prose-2 head
+  Values have the following meanings:
+valdef-mask-type-luminance head
+  luminance
+valdef-mask-type-alpha head
+  alpha
+the-mask-type/prose-3 reader
+  The mask-type property allows the author of the mask element to specify
+the-mask-type/prose-4 text svg2#PresentationAttributes
+  The mask-type property is a presentation attribute for SVG elements.
+priv-sec/requirement-1 out how long something takes is not part of what a program does
+  It is important that the timing to the masking operations is independent
+priv-sec/prose-1 reader
+  A timing attack is a method of obtaining information about content that
+priv-sec/prose-2 head
+  <mask-source>s and <clip-source>s have special requirements on fetching
+clip-property/prose-2 head
+  auto
+clip-property/prose-4 text svg2#PresentationAttributes
+  The clip property is a presentation attribute for SVG elements.
+svgclippathelement reader
+  The `SVGClipPathElement` interface corresponds to the clipPath element.
+InterfaceSVGClipPathElement/prose-1 head
+  Attributes:
+dom-svgclippathelement-clippathunits head
+  `clipPathUnits`, of type SVGAnimatedEnumeration, readonly
+dom-svgclippathelement-transform head
+  `transform`, of type SVGAnimatedTransformList, readonly
+svgmaskelement reader
+  The `SVGMaskElement` interface corresponds to the mask element.
+InterfaceSVGMaskElement/prose-1 head
+  Attributes:
+dom-svgmaskelement-maskunits head
+  `maskUnits`, of type SVGAnimatedEnumeration, readonly
+dom-svgmaskelement-maskcontentunits head
+  `maskContentUnits`, of type SVGAnimatedEnumeration, readonly
+dom-svgmaskelement-x head
+  `x`, of type SVGAnimatedLength, readonly
+dom-svgmaskelement-y head
+  `y`, of type SVGAnimatedLength, readonly
+dom-svgmaskelement-width head
+  `width`, of type SVGAnimatedLength, readonly
+dom-svgmaskelement-height head
+  `height`, of type SVGAnimatedLength, readonly

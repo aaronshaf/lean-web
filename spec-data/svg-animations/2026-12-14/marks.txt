@@ -1,0 +1,322 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+AnimationElementsIntro/prose-1 reader
+  SVG's animation elements were developed in collaboration with the W3C
+AnimationElementsIntro/prose-2 reader
+  The SYMM Working Group, in collaboration with the SVG Working Group, has
+AnimationElementsIntro/prose-3 reader
+  For an introduction to the approach and features available in any
+animation-element head
+  animation element
+animation-event-attribute head
+  animation event attribute
+RelationshipToSMILAnimation/prose-1 reader
+  SVG is a host language in terms of SMIL Animation and therefore
+RelationshipToSMILAnimation/prose-2 reader
+  SVG supports the following three animation elements which are defined in
+RelationshipToSMILAnimation/table-1 reader
+  | 'animate' | allows attributes and properties to be assigned different
+RelationshipToSMILAnimation/prose-3 reader
+  Additionally, SVG includes the following compatible extensions to SMIL
+RelationshipToSMILAnimation/table-2 reader
+  | 'animateTransform' | modifies one of SVG's transformation values over
+RelationshipToSMILAnimation/prose-4 reader
+  For compatibility with other aspects of the language, SVG uses URL
+AnimationElementsExample/prose-1 reader
+  The sections below describe the various animation attributes and
+TargetElement/prose-1 head
+  The following attribute is common to all animation elements and
+TargetElement/prose-2 head
+  Attribute definitions:
+TargetElement/prose-5 reader
+  Refer to the descriptions of the individual animation elements for any
+TargetElement/prose-7 text svg2#XLinkRefAttrs
+  Reference the deprecated 'xlink:href' attribute and its handling as
+TargetAttributes/prose-1 head
+  The following attribute identifies the target attribute or property for
+TargetAttributes/prose-2 head
+  Attribute definitions:
+Animation.nsexample/prose-1 reader
+  Example animns01 below shows a namespace prefix being resolved to a
+complexDistances/prose-1 reader
+  Paced animations assume a notion of distance between the various
+complexDistances/prose-3 head
+  The distance functions for types that support paced animation are as
+complexDistances/prose-4 head
+  <integer>, <length> and <number>
+complexDistances/prose-6 reader
+  Examples: animating the 'text/x' attribute on a 'text', or the
+complexDistances/prose-7 head
+  <color>
+complexDistances/prose-12 reader
+  Example: animating the 'fill property' property on an 'ellipse'.
+complexDistances/prose-13 head
+  Transform definitions of type 'translate'
+complexDistances/prose-17 reader
+  Example (for all transform definition types): animating the 'transform'
+complexDistances/prose-18 head
+  Transform definitions of type 'scale'
+complexDistances/prose-23 head
+  Transform definitions of type 'rotate', 'skewX' and 'skewY'
+animation-timing-attributes reader
+  The following attributes are the animation timing attributes. They are
+TimingAttributes/requirement-1 head
+  In the syntax specifications that follow, optional white space is
+TimingAttributes/prose-1 reader
+  Align with whitespace used in CSS and SVG, adding #xC to S.
+TimingAttributes/prose-2 head
+  Attribute definitions:
+TimingAttributes/prose-3 reader
+  Attribute syntax needs fixing.
+TimingAttributes/prose-19 head
+  *"indefinite"*
+TimingAttributes/prose-21 reader
+  The animation DOM methods are described in IDL.
+TimingAttributes/prose-22 reader
+  Hyperlink-based timing is described in SMIL Animation: Hyperlinks and
+TimingAttributes/prose-24 reader
+  Attribute syntax needs fixing.
+TimingAttributes/prose-26 head
+  The attribute value can be one of the following:
+TimingAttributes/prose-27 head
+  Clock-value
+TimingAttributes/prose-28 head
+  *"media"*
+TimingAttributes/prose-30 head
+  *"indefinite"*
+TimingAttributes/prose-32 reader
+  Attribute syntax needs fixing.
+TimingAttributes/prose-40 reader
+  Attribute syntax needs fixing.
+TimingAttributes/prose-42 head
+  The attribute values can be either of the following:
+TimingAttributes/prose-43 head
+  Clock-value
+TimingAttributes/prose-45 head
+  *"media"*
+TimingAttributes/prose-49 head
+  always
+TimingAttributes/prose-51 head
+  whenNotActive
+TimingAttributes/prose-53 head
+  never
+TimingAttributes/prose-57 head
+  <number>
+TimingAttributes/prose-58 head
+  indefinite
+TimingAttributes/prose-61 reader
+  Attribute syntax needs fixing.
+TimingAttributes/prose-62 head
+  Specifies the total duration for repeat. It can have the following
+TimingAttributes/prose-63 head
+  Clock-value
+TimingAttributes/prose-65 head
+  *"indefinite"*
+TimingAttributes/prose-68 head
+  This attribute can have the following values:
+TimingAttributes/prose-69 head
+  freeze
+TimingAttributes/prose-71 head
+  remove
+animation-value-attributes reader
+  The following attributes are the animation value attributes. They are
+ValueAttributes/prose-1 reader
+  . These attributes define the values that are assigned to the target
+ValueAttributes/prose-2 head
+  Attribute definitions:
+ValueAttributes/prose-4 head
+  discrete
+ValueAttributes/prose-6 head
+  linear
+ValueAttributes/prose-8 head
+  paced
+ValueAttributes/prose-10 head
+  spline
+ValueAttributes/prose-13 reader
+  The 'values' attribute specifies a sequence of values to use over the
+ValueAttributes/prose-18 head
+  The 'keyTimes' list semantics depends upon the interpolation mode:
+ValueAttributes/prose-22 out it asks something of authors, and nothing of who reads what they make
+  Because paced animation interpolation is unspecified for some value
+ValueAttributes/prose-24 head
+  where:
+ValueAttributes/prose-36 reader
+  The following figure illustrates the interpretation of the 'keySplines'
+ValueAttributes/prose-37 reader
+  For a formal definition of Bézier spline calculation, see
+AdditionAttributes/prose-1 reader
+  It is frequently useful to define animation as an offset or delta to an
+AdditionAttributes/prose-2 reader
+  It is frequently useful for repeated animations to build upon the
+AdditionAttributes/prose-3 reader
+  For more information about additive animations, see SMIL Animation:
+animation-addition-attributes reader
+  The following attributes are the animation addition attributes, which are
+AdditionAttributes/prose-4 head
+  Attribute definitions:
+AdditionAttributes/prose-6 head
+  replace
+AdditionAttributes/prose-8 head
+  sum
+AdditionAttributes/prose-12 head
+  none
+AdditionAttributes/prose-14 head
+  sum
+AnimateElement/prose-1 reader
+  The 'animate' element is used to animate a single attribute or property
+AnimateElement/prose-4 reader
+  For a list of attributes and properties that can be animated using the
+SetElement/prose-3 head
+  Attribute definitions:
+SetElement/prose-4 reader
+  For a list of attributes and properties that can be animated using the
+AnimateMotionElement/prose-1 reader
+  The 'animateMotion' element causes a referenced element to move along a
+AnimateMotionElement/prose-3 head
+  Attribute definitions:
+AnimateMotionElement/prose-9 head
+  auto
+AnimateMotionElement/prose-11 head
+  auto-reverse
+AnimateMotionElement/prose-13 head
+  <number>
+AnimateMotionElement/prose-15 reader
+  The 'origin' attribute is defined in the SMIL Animation specification
+AnimateMotionElement/prose-16 head
+  Attribute definitions:
+AnimateMotionElement/prose-19 head
+  Two options are available which allow definition of a motion path using
+AnimateMotionElement/prose-22 reader
+  Note that SVG's path data commands can only contain values in local
+AnimateMotionElement/prose-30 reader
+  For a list of elements that can be animated using the 'animateMotion'
+AnimateTransformElement/prose-1 reader
+  The 'animateTransform' element animates a transformation attribute on a
+AnimateTransformElement/requirement-1 reader
+  This section should talk about the 'transform' property.
+AnimateTransformElement/prose-2 head
+  Attribute definitions:
+AnimateTransformElement/prose-3 reader
+  Indicates the type of transformation which is to have its values change
+AnimateTransformElement/prose-4 head
+  The 'from', 'by' and 'to' attributes take a value expressed using the
+AnimateTransformElement/prose-9 reader
+  (See The 'transform' property.)
+AnimateTransformElement/prose-16 reader
+  For a list of attributes and properties that can be animated using the
+AnimationAttributesAndProperties/prose-1 head
+  The following lists all of the elements which can be animated by an
+AnimationAttributesAndProperties/prose-20 head
+  Each attribute or property within this specification indicates whether or
+AnimationAttributesAndProperties/prose-22 head
+  whereas attributes and properties that cannot be animated are designated:
+AnimationAttributesAndProperties/prose-24 head
+  Some properties are defined as being animatable but only for non-additive
+AnimationAttributesAndProperties/prose-27 reader
+  Any deviation from the above table or other special note about the
+DOMAnimationExample/requirement-2 out it asks something of authors, and nothing of who reads what they make
+  If a script is modifying a property on the override style sheet at the
+extensions/prose-1 head
+  This specification extends the definitions in SVG 2 [[SVG2]] in the
+SVGElement/prose-1 head
+  Attribute definitions:
+SVGElement/prose-10 head
+  Attribute values have the following meanings:
+IDL/prose-1 reader
+  Below are the DOM interfaces for the elements defined in this chapter. In
+InterfaceTimeEvent/prose-1 reader
+  The TimeEvent interface, defined in SMIL Animation: Supported interfaces,
+InterfaceTimeEvent/prose-2 head
+  The different types of events that can occur are:
+InterfaceTimeEvent/prose-3 head
+  beginEvent
+InterfaceTimeEvent/prose-7 head
+  endEvent
+InterfaceTimeEvent/prose-11 head
+  repeatEvent
+InterfaceTimeEvent/prose-16 head
+  Attributes:
+InterfaceTimeEvent/prose-17 head
+  view (readonly WindowProxy?)
+InterfaceTimeEvent/prose-19 head
+  detail (readonly long)
+InterfaceTimeEvent/prose-21 head
+  Operations:
+InterfaceTimeEvent/requirement-3 head
+  undefined initTimeEvent(DOMString _typeArg_, optional Window? _viewArg_ =
+InterfaceTimeEvent/prose-22 head
+  Parameters
+InterfaceTimeEvent/prose-23 head
+  DOMString _typeArg_
+InterfaceTimeEvent/prose-25 head
+  Window? _viewArg_
+InterfaceTimeEvent/prose-27 head
+  long _detailArg_
+InterfaceSVGAnimationElement/prose-1 reader
+  The SVGAnimationElement interface is the base interface for all of the
+InterfaceSVGAnimationElement/prose-2 reader
+  Unlike other SVG DOM interfaces, the SVG DOM does not specify convenience
+InterfaceSVGAnimationElement/requirement-1 reader
+  SMIL Animation supports several methods for controlling the behavior of
+InterfaceSVGAnimationElement/prose-7 head
+  Attributes:
+InterfaceSVGAnimationElement/prose-8 head
+  targetElement (readonly SVGElement?)
+InterfaceSVGAnimationElement/prose-10 head
+  onbegin (EventHandler)
+InterfaceSVGAnimationElement/prose-12 head
+  onend (EventHandler)
+InterfaceSVGAnimationElement/prose-14 head
+  onrepeat (EventHandler)
+InterfaceSVGAnimationElement/prose-16 head
+  Operations:
+InterfaceSVGAnimationElement/prose-17 head
+  float getStartTime()
+InterfaceSVGAnimationElement/prose-19 head
+  Returns
+InterfaceSVGAnimationElement/prose-21 head
+  Exceptions
+InterfaceSVGAnimationElement/prose-22 head
+  DOMException, code INVALID_STATE_ERR
+InterfaceSVGAnimationElement/prose-24 head
+  float getCurrentTime()
+InterfaceSVGAnimationElement/prose-26 head
+  Returns
+InterfaceSVGAnimationElement/prose-28 head
+  float getSimpleDuration()
+InterfaceSVGAnimationElement/prose-30 head
+  Returns
+InterfaceSVGAnimationElement/prose-32 head
+  Exceptions
+InterfaceSVGAnimationElement/prose-33 head
+  DOMException, code NOT_SUPPORTED_ERR
+InterfaceSVGAnimationElement/prose-35 head
+  undefined beginElement()
+InterfaceSVGAnimationElement/prose-37 head
+  undefined beginElementAt(float _offset_)
+InterfaceSVGAnimationElement/prose-39 head
+  Parameters
+InterfaceSVGAnimationElement/prose-40 head
+  undefined endElement()
+InterfaceSVGAnimationElement/prose-42 head
+  undefined endElementAt(float _offset_)
+InterfaceSVGAnimationElement/prose-44 head
+  Parameters
+InterfaceSVGAnimateElement/prose-1 reader
+  The SVGAnimateElement interface corresponds to the 'animate' element.
+InterfaceSVGAnimateElement/prose-2 reader
+  Object-oriented access to the attributes of the 'animate' element via the
+InterfaceSVGSetElement/prose-1 reader
+  The SVGSetElement interface corresponds to the 'set' element.
+InterfaceSVGSetElement/prose-2 reader
+  Object-oriented access to the attributes of the 'set' element via the SVG
+InterfaceSVGAnimateMotionElement/prose-1 reader
+  The SVGAnimateMotionElement interface corresponds to the 'animateMotion'
+InterfaceSVGAnimateMotionElement/prose-2 reader
+  Object-oriented access to the attributes of the 'animateMotion' element
+InterfaceSVGMPathElement/prose-1 reader
+  The SVGMPathElement interface corresponds to the 'mpath' element.
+InterfaceSVGAnimateTransformElement/prose-1 reader
+  The SVGAnimateTransformElement interface corresponds to the
+InterfaceSVGAnimateTransformElement/prose-2 reader
+  Object-oriented access to the attributes of the 'animateTransform'

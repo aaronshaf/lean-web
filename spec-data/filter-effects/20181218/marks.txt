@@ -1,0 +1,334 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+intro/prose-1 reader
+  This section is not normative
+intro/prose-2 reader
+  A filter effect is a graphical operation that is applied to an element as
+intro/prose-3 reader
+  A simple example of a filter effect is a “flood”. It takes no image
+intro/prose-4 reader
+  Filter effects are exposed with two levels of complexity:
+intro/prose-5 reader
+  A small set of canned filter functions that are given by name. While not
+intro/requirement-1 reader
+  A graph of individual filter effects described in markup that define an
+placement/prose-1 reader
+  This specification defines a set of CSS properties that affect the visual
+values/prose-1 reader
+  This specification follows the CSS property definition conventions from.
+values/prose-2 text css-cascade-5#defaulting-keywords
+  In addition to the property-specific values listed in their definitions,
+definitions/prose-1 head
+  When used in this specification, terms have the meanings assigned in this
+FilterProperty/prose-1 head
+  The description of the filter property is as follows:
+FilterProperty/prose-3 head
+  <filter-function>
+FilterProperty/prose-4 head
+  See Filter Functions.
+FilterProperty/prose-5 head
+  none
+FilterProperty/prose-13 text svg2#PresentationAttributes
+  The filter property is a presentation attribute for SVG elements.
+FilterProperty/prose-14 reader
+  How does filter behave on fixed background images?
+computed-values-of-filter-functions/prose-1 head
+  The values in a <filter-function> are computed as specified, with these
+FilterElement/prose-1 head
+  The description of the filter element follows:
+FilterElement/prose-2 head
+  Attribute definitions:
+attr-valuedef-filterunits-userspaceonuse head
+  `filterUnits` = *"userSpaceOnUse` | `objectBoundingBox"*
+FilterElement/prose-3 reader
+  See filter region.
+attr-valuedef-primitiveunits-userspaceonuse head
+  `primitiveUnits` = *"userSpaceOnUse` | `objectBoundingBox"*
+element-attrdef-filter-filterres reader
+  `filterRes` = *"<number-optional-number>"*
+FilterElement/prose-12 reader
+  The filterRes attribute was removed from the specification. See SVG 1.1
+FilterEffectsRegion/prose-1 head
+  filterUnits
+FilterEffectsRegion/prose-2 head
+  Defines the coordinate system for attributes x, y, width, height.
+FilterEffectsRegion/prose-7 head
+  x, y, width, height
+FilterEffectsRegion/prose-9 head
+  The coordinate system for these attributes depends on the value for
+FilterEffectsRegion/prose-13 reader
+  ng of the element which referenced the filter.
+FilterPrimitivesOverviewIntro/prose-1 head
+  This section describes the various filter primitives that can be
+FilterPrimitivesOverviewIntro/prose-2 reader
+  All raster effect filtering operations take 1 to N input RGBA images,
+filter-primitive-attributes head
+  The following filter primitive attributes are available for all filter
+CommonAttributes/prose-1 head
+  Attribute definitions:
+CommonAttributes/prose-16 head
+  Most filter primitives take other filter primitives as input. The
+CommonAttributes/prose-17 head
+  Attribute definitions:
+CommonAttributes/prose-22 head
+  Definitions for the six keywords:
+FilterPrimitiveTree/prose-1 reader
+  Filter primitives with no or one filter primitive input can be linked
+FilterPrimitiveTree/prose-2 reader
+  A filter chain is one possible filter structure that can also be
+feBlendElement/prose-1 reader
+  This filter blends two objects together using commonly used imaging
+feBlendElement/prose-2 head
+  Attribute definitions:
+feBlendElement/prose-9 reader
+  The normal blend mode with alpha compositing is equivalent to
+feColorMatrixElement/prose-5 head
+  Attribute definitions:
+feColorMatrixElement/prose-6 reader
+  Indicates the type of matrix operation. The keyword matrix indicates that
+feColorMatrixElement/prose-15 head
+  where the terms a00, a01, etc. are calculated as follows:
+feColorMatrixElement/prose-17 reader
+  Thus, the upper left term of the hue matrix turns out to be:
+feColorMatrixElement/prose-18 reader
+  a 00 = 0.2127 + cos ( hueRotate value ) ⋅ 0.7873 − sin ( hueRotate
+feComponentTransferElement/prose-2 reader
+  for every pixel. It allows operations like brightness adjustment,
+feComponentTransferElement/prose-4 head
+  The child elements of a feComponentTransfer element specify the transfer
+feComponentTransferElement/prose-9 head
+  The following rules apply to the processing of the feComponentTransfer
+transfer-function-element-attributes head
+  The attributes below are the transfer function element attributes, which
+feFuncRElement/prose-1 head
+  Attribute definitions:
+feCompositeElement/prose-2 head
+  The arithmetic operation is useful for combining the output from the
+feCompositeElement/prose-3 head
+  where:
+feCompositeElement/prose-7 head
+  Attribute definitions:
+feConvolveMatrixElement/prose-1 reader
+  feConvolveMatrix applies a matrix convolution filter effect. A
+feConvolveMatrixElement/prose-2 head
+  A matrix convolution is based on an n-by-m matrix (the convolution
+feConvolveMatrixElement/prose-6 reader
+  To illustrate, suppose you have a input image which is 5 pixels by 5
+feConvolveMatrixElement/prose-7 reader
+  0 20 40 235 235 100 120 140 235 235 200 220 240 235 235 255 255 255 255
+feConvolveMatrixElement/prose-8 reader
+  and you define a 3-by-3 convolution kernel as follows:
+feConvolveMatrixElement/prose-9 reader
+  1 2 3 4 5 6 7 8 9 left[ matrix {1 # 2 # 3 ## 4 # 5 # 6 ## 7 # 8 # 9}
+feConvolveMatrixElement/prose-10 reader
+  Let's focus on the color value at the second row and second column of the
+feConvolveMatrixElement/prose-11 reader
+  resultChannel 2,2 = 9 ⋅ 0 + 8 ⋅ 20 + 7 ⋅ 40 + 6 ⋅ 100 + 5 ⋅ 120
+feConvolveMatrixElement/requirement-1 out it asks something of authors, and nothing of who reads what they make
+  Because they operate on pixels, matrix convolutions are inherently
+feConvolveMatrixElement/prose-13 head
+  Attribute definitions:
+feConvolveMatrixElement/requirement-4 out it asks something of authors, and nothing of who reads what they make
+  It is recommended that only small values (e.g., 3) be used; higher values
+feConvolveMatrixElement/prose-17 reader
+  How to behave on invalid number of entries in the value list?
+feConvolveMatrixElement/prose-29 head
+  Original N-by-M image, where m=M-1 and n=N-1:
+feConvolveMatrixElement/prose-31 head
+  Extended by two pixels using duplicate:
+feConvolveMatrixElement/prose-34 head
+  Extended by two pixels using wrap:
+feDiffuseLightingElement/prose-2 reader
+  The light map produced by this filter primitive can be combined with a
+feDiffuseLightingElement/requirement-1 out it asks something of authors, and nothing of who reads what they make
+  The formulas below make use of 3x3 filters. Because they operate on
+feDiffuseLightingElement/prose-8 head
+  where
+feDiffuseLightingElement/prose-27 head
+  Attribute definitions:
+feDisplacementMapElement/prose-1 reader
+  Implementations do not match specification.
+feDisplacementMapElement/prose-6 reader
+  This filter can have arbitrary non-localized effect on the input which
+feDisplacementMapElement/prose-8 head
+  Attribute definitions:
+feDropShadowElement/prose-1 reader
+  This filter creates a drop shadow of the input image. It is a shorthand
+feDropShadowElement/prose-2 head
+  The result of a feDropShadow filter primitive is equivalent to the
+feDropShadowElement/prose-3 head
+  Attribute definitions:
+FloodColorProperty/prose-2 text svg2#PresentationAttributes
+  The flood-color property is a presentation attribute for SVG elements.
+FloodOpacityProperty/prose-2 text svg2#PresentationAttributes
+  The flood-opacity property is a presentation attribute for SVG elements.
+feGaussianBlurElement/prose-4 head
+  where
+feGaussianBlurElement/prose-6 head
+  and
+feGaussianBlurElement/prose-10 reader
+  Even if only one value is provided for stdDeviation, this can be
+feGaussianBlurElement/prose-16 head
+  Attribute definitions:
+feGaussianBlurElement/prose-23 head
+  Original N-by-M image, where m=M-1 and n=N-1:
+feGaussianBlurElement/prose-27 reader
+  The example at the start of this chapter makes use of the feGaussianBlur
+feImageElement/prose-2 reader
+  This filter primitive can refer to an external image or can be a
+feImageElement/prose-5 head
+  Attribute definitions:
+feImageElement/prose-6 reader
+  See href attribute.
+feImageElement/prose-10 reader
+  See preserveAspectRatio.
+feMergeElement/prose-2 reader
+  Many effects produce a number of intermediate layers in order to create
+feMergeElement/prose-3 reader
+  Each feMerge element can have any number of feMergeNode subelements, each
+feMergeElement/prose-4 reader
+  The canonical implementation of feMerge is to render the entire effect
+feMergeElement/prose-5 reader
+  If the topmost image input is SourceGraphic and this feMerge is the last
+feMergeElement/prose-6 reader
+  The example at the start of this chapter makes use of the feMerge filter
+feMorphologyElement/prose-4 reader
+  Because feMorphology operates on premultipied color values, it will
+feMorphologyElement/prose-5 head
+  Attribute definitions:
+feOffsetElement/prose-2 reader
+  This is important for effects like drop shadows.
+feOffsetElement/prose-3 head
+  Attribute definitions:
+feOffsetElement/prose-10 reader
+  The example at the start of this chapter makes use of the feOffset filter
+feSpecularLightingElement/prose-4 head
+  where
+feSpecularLightingElement/requirement-1 out it says what others may consider
+  The feDiffuseLighting and feSpecularLighting filters will often be
+feSpecularLightingElement/prose-11 head
+  Attribute definitions:
+feSpecularLightingElement/prose-25 reader
+  The example at the start of this chapter makes use of the
+feTurbulenceElement/prose-2 reader
+  It is possible to create bandwidth-limited noise by synthesizing only one
+feTurbulenceElement/prose-8 head
+  Attribute definitions:
+ColorInterpolationFiltersProperty/prose-1 head
+  The description of the color-interpolation-filters property is as
+ColorInterpolationFiltersProperty/prose-4 text svg2#PresentationAttributes
+  The color-interpolation-filters property is a presentation attribute for
+light-source reader
+  The following sections define the elements that define a light source,
+feDistantLightElement/prose-1 head
+  Attribute definitions:
+feDistantLightElement/prose-8 reader
+  The following diagram illustrates the angles which azimuth and elevation
+feDistantLightElement/prose-9 reader
+  Angles which azimuth and elevation represent
+fePointLightElement/prose-1 head
+  Attribute definitions:
+feSpotLightElement/prose-1 head
+  Attribute definitions:
+feSpotLightElement/prose-22 reader
+  See section Filter primitive <feDiffuseLighting> for how to use
+LightingColorProperty/prose-2 text svg2#PresentationAttributes
+  The lighting-color property is a presentation attribute for SVG elements.
+FilterPrimitiveRepresentation/prose-1 head
+  Below are the equivalents for each of the filter functions expressed in
+interpolation-of-filters/prose-1 reader
+  Compute distance of filter functions.
+addition/prose-1 reader
+  It is possible to combine independent animations of <filter-value-list>s.
+tainted-filter-primitives/prose-1 out how long something takes is not part of what a program does
+  It is important that the timing of any filter operation is independent of
+tainted-filter-primitives/requirement-6 out how long something takes is not part of what a program does
+  Filter operations must be implemented in such a way that they always take
+timing-attack/prose-1 reader
+  If any of the above rules are not followed, an attacker could infer
+timing-attack/prose-2 reader
+  A timing attack is a method of obtaining information about content that
+AccessBackgroundImage/prose-1 reader
+  SVG 1.1 introduced the enable-background property. The property defined
+InterfaceSVGFilterElement/prose-1 head
+  Attributes:
+InterfaceSVGFilterPrimitiveStandardAttributes/prose-1 head
+  Attributes:
+InterfaceSVGFEBlendElement/prose-1 head
+  Constants in group “Blend Mode Types”:
+InterfaceSVGFEBlendElement/prose-19 head
+  Attributes:
+InterfaceSVGFEColorMatrixElement/prose-1 head
+  Constants in group “Color Matrix Types”:
+InterfaceSVGFEColorMatrixElement/prose-7 head
+  Attributes:
+InterfaceSVGFEComponentTransferElement/prose-1 head
+  Attributes:
+InterfaceSVGComponentTransferFunctionElement/prose-1 reader
+  This interface defines a base interface used by the component transfer
+InterfaceSVGComponentTransferFunctionElement/prose-2 head
+  Constants in group “Component Transfer Types”:
+InterfaceSVGComponentTransferFunctionElement/prose-9 head
+  Attributes:
+InterfaceSVGFECompositeElement/prose-1 head
+  Constants in group “Composite Operators”:
+InterfaceSVGFECompositeElement/prose-9 head
+  Attributes:
+InterfaceSVGFEConvolveMatrixElement/prose-1 head
+  Constants in group “Edge Mode Values”:
+InterfaceSVGFEConvolveMatrixElement/prose-6 head
+  Attributes:
+InterfaceSVGFEDiffuseLightingElement/prose-1 head
+  Attributes:
+InterfaceSVGFEDistantLightElement/prose-1 head
+  Attributes:
+InterfaceSVGFEPointLightElement/prose-1 head
+  Attributes:
+InterfaceSVGFESpotLightElement/prose-1 head
+  Attributes:
+InterfaceSVGFEDisplacementMapElement/prose-1 head
+  Constants in group “Channel Selectors”:
+InterfaceSVGFEDisplacementMapElement/prose-7 head
+  Attributes:
+InterfaceSVGFEDropShadowElement/prose-1 head
+  Attributes:
+InterfaceSVGFEDropShadowElement/prose-7 head
+  Methods:
+dom-svgfedropshadowelement-setstddeviation head
+  `setStdDeviation(stdDeviationX, stdDeviationY)`
+dom-svgfedropshadowelement-setstddeviation-stddeviationx-stddeviationy-stddeviationx head
+  `stdDeviationX`
+dom-svgfedropshadowelement-setstddeviation-stddeviationx-stddeviationy-stddeviationy head
+  `stdDeviationY`
+InterfaceSVGFEGaussianBlurElement/prose-1 head
+  Constants in group “Edge Mode Values”:
+InterfaceSVGFEGaussianBlurElement/prose-6 head
+  Attributes:
+InterfaceSVGFEGaussianBlurElement/prose-11 head
+  Methods:
+dom-svgfegaussianblurelement-setstddeviation head
+  `setStdDeviation(stdDeviationX, stdDeviationY)`
+dom-svgfegaussianblurelement-setstddeviation-stddeviationx-stddeviationy-stddeviationx head
+  `stdDeviationX`
+dom-svgfegaussianblurelement-setstddeviation-stddeviationx-stddeviationy-stddeviationy head
+  `stdDeviationY`
+InterfaceSVGFEImageElement/prose-1 head
+  Attributes:
+InterfaceSVGFEMergeNodeElement/prose-1 head
+  Attributes:
+InterfaceSVGFEMorphologyElement/prose-1 head
+  Constants in group “Morphology Operators”:
+InterfaceSVGFEMorphologyElement/prose-5 head
+  Attributes:
+InterfaceSVGFEOffsetElement/prose-1 head
+  Attributes:
+InterfaceSVGFESpecularLightingElement/prose-1 head
+  Attributes:
+InterfaceSVGFETileElement/prose-1 head
+  Attributes:
+InterfaceSVGFETurbulenceElement/prose-1 head
+  Constants in group “Turbulence Types”:
+InterfaceSVGFETurbulenceElement/prose-5 head
+  Constants in group “Stitch Options”:
+InterfaceSVGFETurbulenceElement/prose-9 head
+  Attributes:

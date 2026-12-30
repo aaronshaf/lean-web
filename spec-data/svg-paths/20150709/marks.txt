@@ -1,0 +1,34 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+InterfaceSVGPathSegment/prose-1 reader
+  The SVGPathSegment interface is a base interface that corresponds to a
+InterfaceSVGPathSegment/prose-2 head
+  Attributes:
+InterfaceSVGPathSegment/prose-3 head
+  type (DOMString)
+InterfaceSVGPathSegment/prose-5 head
+  values (sequence<float>)
+InterfaceSVGPathData/prose-1 reader
+  The SVGPathData interface provides a way to get and set path data.
+InterfaceSVGPathData/prose-2 head
+  Operations:
+InterfaceSVGPathData/requirement-1 head
+  sequence<SVGPathSegment> getPathData(optional SVGPathDataSettings
+InterfaceSVGPathData/prose-5 head
+  Parameters
+InterfaceSVGPathData/requirement-2 head
+  optional SVGPathDataSettings _settings_
+InterfaceSVGPathData/prose-7 head
+  Returns
+InterfaceSVGPathData/prose-9 head
+  void setPathData(sequence<SVGPathSegment> _pathData_)
+InterfaceSVGPathData/prose-11 head
+  Parameters
+InterfaceSVGPathData/prose-12 head
+  sequence<SVGPathSegment> _pathData_
+InterfaceSVGPathElement/prose-15 head
+  SVGPathSegment? getPathSegmentAtLength(float _distance_)
+InterfaceSVGPathElement/prose-17 head
+  Parameters
+InterfaceSVGPathElement/prose-18 head
+  Returns

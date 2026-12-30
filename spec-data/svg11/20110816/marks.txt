@@ -1,0 +1,998 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+InterfaceSVGRect/prose-1 reader
+  Represents rectangular geometry. Rectangles are defined as consisting of
+InterfaceSVGRect/prose-3 head
+  Attributes:
+InterfaceSVGRect/prose-4 head
+  x (float)
+InterfaceSVGRect/prose-6 head
+  Exceptions on setting
+InterfaceSVGRect/prose-7 head
+  DOMException, code NO_MODIFICATION_ALLOWED_ERR
+InterfaceSVGRect/prose-9 head
+  y (float)
+InterfaceSVGRect/prose-11 head
+  Exceptions on setting
+InterfaceSVGRect/prose-12 head
+  DOMException, code NO_MODIFICATION_ALLOWED_ERR
+InterfaceSVGRect/prose-14 head
+  width (float)
+InterfaceSVGRect/prose-16 head
+  Exceptions on setting
+InterfaceSVGRect/prose-17 head
+  DOMException, code NO_MODIFICATION_ALLOWED_ERR
+InterfaceSVGRect/prose-19 head
+  height (float)
+InterfaceSVGRect/prose-21 head
+  Exceptions on setting
+InterfaceSVGRect/prose-22 head
+  DOMException, code NO_MODIFICATION_ALLOWED_ERR
+InterfaceSVGLocatable/prose-1 reader
+  Interface SVGLocatable is for all elements which either have a
+InterfaceSVGLocatable/prose-2 head
+  Attributes:
+InterfaceSVGLocatable/prose-3 head
+  nearestViewportElement (readonly SVGElement)
+InterfaceSVGLocatable/prose-5 head
+  farthestViewportElement (readonly SVGElement)
+InterfaceSVGZoomAndPan/prose-1 reader
+  The SVGZoomAndPan interface defines attribute zoomAndPan and associated
+InterfaceSVGZoomAndPan/prose-2 head
+  Constants in group “Zoom and Pan Types”:
+InterfaceSVGZoomAndPan/prose-3 head
+  SVG_ZOOMANDPAN_UNKNOWN (unsigned short)
+InterfaceSVGZoomAndPan/prose-5 head
+  SVG_ZOOMANDPAN_DISABLE (unsigned short)
+InterfaceSVGZoomAndPan/prose-7 head
+  SVG_ZOOMANDPAN_MAGNIFY (unsigned short)
+InterfaceSVGZoomAndPan/prose-9 head
+  Attributes:
+InterfaceSVGZoomAndPan/prose-10 head
+  zoomAndPan (unsigned short)
+InterfaceSVGZoomAndPan/prose-11 head
+  Exceptions on setting
+InterfaceSVGZoomAndPan/prose-12 head
+  DOMException, code NO_MODIFICATION_ALLOWED_ERR
+InterfaceSVGViewSpec/prose-1 reader
+  The interface corresponds to an SVG View Specification.
+InterfaceSVGViewSpec/prose-2 head
+  Attributes:
+InterfaceSVGViewSpec/prose-3 head
+  transform (readonly SVGTransformList)
+InterfaceSVGViewSpec/prose-5 head
+  viewTarget (readonly SVGElement)
+InterfaceSVGViewSpec/prose-7 head
+  viewBoxString (readonly DOMString)
+InterfaceSVGViewSpec/prose-9 head
+  preserveAspectRatioString (readonly DOMString)
+InterfaceSVGViewSpec/prose-11 head
+  transformString (readonly DOMString)
+InterfaceSVGViewSpec/prose-13 head
+  viewTargetString (readonly DOMString)
+InterfaceSVGSVGElement/prose-32 head
+  useCurrentView (readonly boolean)
+InterfaceSVGSVGElement/prose-34 head
+  currentView (readonly SVGViewSpec)
+InterfaceSVGSVGElement/prose-35 head
+  The definition of the initial view (i.e., before magnification and
+InterfaceSVGSVGElement/prose-36 head
+  If the initial view was a *"standard"* view, then:
+InterfaceSVGSVGElement/prose-39 head
+  If the initial view was a link into a 'view' element, then:
+InterfaceSVGSVGElement/prose-42 head
+  If the initial view was a link into another element (i.e., other than a
+InterfaceSVGSVGElement/prose-46 head
+  If the initial view was a link into the SVG document fragment using an
+InterfaceSVGPoint/prose-1 head
+  Many of the SVG DOM interfaces refer to objects of class SVGPoint. An
+InterfaceSVGPoint/prose-3 head
+  Attributes:
+InterfaceSVGPoint/prose-4 head
+  x (float)
+InterfaceSVGPoint/prose-6 head
+  Exceptions on setting
+InterfaceSVGPoint/prose-7 head
+  DOMException, code NO_MODIFICATION_ALLOWED_ERR
+InterfaceSVGPoint/prose-9 head
+  y (float)
+InterfaceSVGPoint/prose-11 head
+  Exceptions on setting
+InterfaceSVGPoint/prose-12 head
+  DOMException, code NO_MODIFICATION_ALLOWED_ERR
+InterfaceSVGPoint/prose-14 head
+  Operations:
+InterfaceSVGPoint/prose-15 head
+  SVGPoint matrixTransform(in SVGMatrix _matrix_)
+InterfaceSVGPoint/prose-17 head
+  Parameters
+InterfaceSVGPoint/prose-18 head
+  SVGMatrix _matrix_
+InterfaceSVGPoint/prose-20 head
+  Returns
+InterfaceSVGMatrix/prose-1 head
+  Many of SVG's graphics operations utilize 2x3 matrices of the form:
+InterfaceSVGMatrix/prose-2 head
+  which, when expanded into a 3x3 matrix for the purposes of matrix
+InterfaceSVGMatrix/prose-3 head
+  Attributes:
+InterfaceSVGMatrix/prose-4 head
+  a (float)
+InterfaceSVGMatrix/prose-6 head
+  Exceptions on setting
+InterfaceSVGMatrix/prose-7 head
+  DOMException, code NO_MODIFICATION_ALLOWED_ERR
+InterfaceSVGMatrix/prose-9 head
+  b (float)
+InterfaceSVGMatrix/prose-11 head
+  Exceptions on setting
+InterfaceSVGMatrix/prose-12 head
+  DOMException, code NO_MODIFICATION_ALLOWED_ERR
+InterfaceSVGMatrix/prose-14 head
+  c (float)
+InterfaceSVGMatrix/prose-16 head
+  Exceptions on setting
+InterfaceSVGMatrix/prose-17 head
+  DOMException, code NO_MODIFICATION_ALLOWED_ERR
+InterfaceSVGMatrix/prose-19 head
+  d (float)
+InterfaceSVGMatrix/prose-21 head
+  Exceptions on setting
+InterfaceSVGMatrix/prose-22 head
+  DOMException, code NO_MODIFICATION_ALLOWED_ERR
+InterfaceSVGMatrix/prose-24 head
+  e (float)
+InterfaceSVGMatrix/prose-26 head
+  Exceptions on setting
+InterfaceSVGMatrix/prose-27 head
+  DOMException, code NO_MODIFICATION_ALLOWED_ERR
+InterfaceSVGMatrix/prose-29 head
+  f (float)
+InterfaceSVGMatrix/prose-31 head
+  Exceptions on setting
+InterfaceSVGMatrix/prose-32 head
+  DOMException, code NO_MODIFICATION_ALLOWED_ERR
+InterfaceSVGMatrix/prose-34 head
+  Operations:
+InterfaceSVGMatrix/prose-35 head
+  SVGMatrix multiply(in SVGMatrix _secondMatrix_)
+InterfaceSVGMatrix/prose-37 head
+  Parameters
+InterfaceSVGMatrix/prose-38 head
+  SVGMatrix _secondMatrix_
+InterfaceSVGMatrix/prose-40 head
+  Returns
+InterfaceSVGMatrix/prose-42 head
+  SVGMatrix inverse()
+InterfaceSVGMatrix/prose-44 head
+  Returns
+InterfaceSVGMatrix/prose-46 head
+  Exceptions
+InterfaceSVGMatrix/prose-47 head
+  SVGException, code SVG_MATRIX_NOT_INVERTABLE
+InterfaceSVGMatrix/prose-49 head
+  SVGMatrix translate(in float _x_, in float _y_)
+InterfaceSVGMatrix/prose-51 head
+  Parameters
+InterfaceSVGMatrix/prose-52 head
+  Returns
+InterfaceSVGMatrix/prose-54 head
+  SVGMatrix scale(in float _scaleFactor_)
+InterfaceSVGMatrix/prose-56 head
+  Parameters
+InterfaceSVGMatrix/prose-57 head
+  Returns
+InterfaceSVGMatrix/prose-59 head
+  SVGMatrix scaleNonUniform(in float _scaleFactorX_, in float
+InterfaceSVGMatrix/prose-61 head
+  Parameters
+InterfaceSVGMatrix/prose-62 head
+  Returns
+InterfaceSVGMatrix/prose-64 head
+  SVGMatrix rotate(in float _angle_)
+InterfaceSVGMatrix/prose-66 head
+  Parameters
+InterfaceSVGMatrix/prose-67 head
+  Returns
+InterfaceSVGMatrix/prose-69 head
+  SVGMatrix rotateFromVector(in float _x_, in float _y_)
+InterfaceSVGMatrix/prose-71 head
+  Parameters
+InterfaceSVGMatrix/prose-72 head
+  Returns
+InterfaceSVGMatrix/prose-74 head
+  Exceptions
+InterfaceSVGMatrix/prose-75 head
+  SVGException, code SVG_INVALID_VALUE_ERR
+InterfaceSVGMatrix/prose-77 head
+  SVGMatrix flipX()
+InterfaceSVGMatrix/prose-79 head
+  Returns
+InterfaceSVGMatrix/prose-81 head
+  SVGMatrix flipY()
+InterfaceSVGMatrix/prose-83 head
+  Returns
+InterfaceSVGMatrix/prose-85 head
+  SVGMatrix skewX(in float _angle_)
+InterfaceSVGMatrix/prose-87 head
+  Parameters
+InterfaceSVGMatrix/prose-88 head
+  Returns
+InterfaceSVGMatrix/prose-90 head
+  SVGMatrix skewY(in float _angle_)
+InterfaceSVGMatrix/prose-92 head
+  Parameters
+InterfaceSVGMatrix/prose-93 head
+  Returns
+InterfaceSVGPathElement/prose-15 head
+  unsigned long getPathSegAtLength(in float _distance_)
+InterfaceSVGPathElement/prose-17 head
+  Parameters
+InterfaceSVGPathElement/prose-18 head
+  Returns
+TRefElement/prose-1 reader
+  The textual content for a 'text' can be either character data directly
+TRefElement/prose-2 head
+  'tref'
+TRefElement/prose-3 head
+  Categories:
+TRefElement/prose-5 head
+  Content model:
+TRefElement/prose-6 out it asks something of authors, and nothing of who reads what they make
+  Any number of the following elements, in any order:
+TRefElement/prose-7 out it asks something of authors, and nothing of who reads what they make
+  descriptive elements — 'desc', 'metadata', 'title'
+TRefElement/prose-8 out it asks something of authors, and nothing of who reads what they make
+  'animate'
+TRefElement/prose-9 out it asks something of authors, and nothing of who reads what they make
+  'animateColor'
+TRefElement/prose-10 out it asks something of authors, and nothing of who reads what they make
+  'set'
+TRefElement/prose-11 head
+  Attributes:
+TRefElement/prose-12 out it asks something of authors, and nothing of who reads what they make
+  conditional processing attributes — 'requiredFeatures',
+TRefElement/prose-13 out it asks something of authors, and nothing of who reads what they make
+  core attributes — 'id', 'xml:base', 'xml:lang', 'xml:space'
+TRefElement/prose-14 out it asks something of authors, and nothing of who reads what they make
+  graphical event attributes — 'onfocusin', 'onfocusout', 'onactivate',
+TRefElement/prose-15 out it asks something of authors, and nothing of who reads what they make
+  presentation attributes — 'alignment-baseline', 'baseline-shift',
+TRefElement/prose-16 out it asks something of authors, and nothing of who reads what they make
+  xlink attributes — 'xlink:href', 'xlink:show', 'xlink:actuate',
+TRefElement/prose-17 out it asks something of authors, and nothing of who reads what they make
+  'class'
+TRefElement/prose-18 out it asks something of authors, and nothing of who reads what they make
+  'style'
+TRefElement/prose-19 out it asks something of authors, and nothing of who reads what they make
+  'externalResourcesRequired'
+TRefElement/prose-20 out it asks something of authors, and nothing of who reads what they make
+  'xlink:href'
+TRefElement/prose-21 head
+  DOM Interfaces:
+TRefElement/prose-22 reader
+  SVGTRefElement
+TRefElement/prose-23 head
+  Attribute definitions:
+TRefElement/prose-24 head
+  xlink:href = *"<iri>"*
+TRefElement/prose-27 reader
+  Example tref01 shows how to use character data from a different element
+TRefElement/table-1 reader
+  Example tref01 | ∅ |
+TRefElement/prose-28 reader
+  View this example as SVG (SVG-enabled browsers only)
+GlyphOrientation/requirement-1 reader
+  In some cases, it is required to alter the orientation of a sequence of
+GlyphOrientation/prose-1 reader
+  Two properties control the glyph orientation relative to the reference
+GlyphOrientation/prose-2 head
+  'glyph-orientation-vertical'
+GlyphOrientation/prose-3 head
+  auto
+GlyphOrientation/prose-8 head
+  NOTE:
+GlyphOrientation/prose-9 reader
+  This is equivalent to having set the non-ideographic text string
+GlyphOrientation/requirement-2 reader
+  It should be noted that text set in this *"rotated"* manner may contain
+GlyphOrientation/prose-10 head
+  <angle>
+GlyphOrientation/prose-13 reader
+  The text layout diagrams in this section use the following symbols:
+GlyphOrientation/table-2 reader
+  | ∅ | wide-cell glyph (e.g. Han) which is the n-th glyph in the text
+GlyphOrientation/prose-14 reader
+  The orientation which the above symbols assume in the diagrams
+GlyphOrientation/prose-15 reader
+  The diagrams below illustrate different uses of
+BaselineAlignmentProperties/prose-32 head
+  before-edge
+BaselineAlignmentProperties/prose-34 head
+  after-edge
+BaselineAlignmentProperties/prose-52 head
+  use-script
+BaselineAlignmentProperties/prose-54 head
+  no-change
+BaselineAlignmentProperties/prose-56 head
+  reset-size
+BaselineAlignmentProperties/prose-81 head
+  before-edge
+BaselineAlignmentProperties/prose-89 head
+  after-edge
+ColorRenderingProperty/prose-1 reader
+  The creator of SVG content might want to provide a hint to the
+ColorRenderingProperty/prose-2 head
+  'color-rendering'
+ColorRenderingProperty/prose-3 head
+  auto
+ColorRenderingProperty/prose-4 head
+  optimizeSpeed
+ColorRenderingProperty/prose-5 head
+  optimizeQuality
+SVGEvents/prose-1 head
+  The following aspects of SVG are affected by events:
+SVGEvents/prose-2 reader
+  Using SVG Document Object Model (DOM), a script can register DOM 2 event
+SVGEvents/prose-3 reader
+  SVG includes event attributes on selected elements which define script
+SVGEvents/prose-4 reader
+  SVG's animation elements can be defined to begin or end based on events.
+SVGEvents/prose-5 head
+  The following table lists all of the events which are recognized and
+SVGEvents/prose-6 reader
+  Requirements in the table on whether an event of a given type bubbles or
+SVGEvents/prose-7 reader
+  As in DOM 2 Key events ([DOM2EVENTS], section 1.6.3), the SVG
+SVGEvents/prose-8 reader
+  Details on the parameters passed to event listeners for the event types
+EnableZoomAndPanControls/prose-1 reader
+  Magnification represents a complete, uniform transformation on an SVG
+EnableZoomAndPanControls/prose-2 reader
+  Panning represents a translation (i.e., a shift) transformation on an SVG
+EnableZoomAndPanControls/requirement-1 out it is about a user interface, which no program can see
+  SVG user agents that operate in interaction-capable user environments are
+EnableZoomAndPanControls/requirement-2 out it is about a user interface, which no program can see
+  If disable, the user agent shall disable any magnification and panning
+EnableZoomAndPanControls/requirement-3 out it is about a user interface, which no program can see
+  If magnify, in environments that support user interactivity, the user
+EnableZoomAndPanControls/prose-4 out it is about a user interface, which no program can see
+  If a 'zoomAndPan' attribute is assigned to an inner 'svg' element, the
+xlinkRefAttrs/prose-12 head
+  xlink:show = *"new' | 'replace' | 'embed' | 'other' | 'none'
+Links/prose-50 head
+  Attribute definitions:
+Links/prose-51 head
+  xlink:show = *"new"* | *"replace"*
+DOMInterfaces/prose-1 reader
+  Below are the DOM interfaces for the elements defined in this chapter. In
+SVGFontsOverview/prose-1 reader
+  An SVG font is a font defined using SVG's 'font' element.
+SVGFontsOverview/requirement-1 out it asks something of tools that check or write documents, or of user agents that are no browser
+  The purpose of SVG fonts is to allow for delivery of glyph outlines in
+SVGFontsOverview/requirement-2 reader
+  SVG fonts contain unhinted font outlines. Because of this, on many
+SVGFontsOverview/requirement-3 reader
+  Because SVG fonts are expressed using SVG elements and attributes, in
+SVGFontsOverview/prose-2 reader
+  A key value of SVG fonts is guaranteed availability in SVG user agents.
+SVGFontsOverview/prose-3 reader
+  The characteristics and attributes of SVG fonts correspond closely to the
+SVGFontsOverview/prose-4 reader
+  SVG fonts and their associated glyphs do not specify bounding box
+SVGFontsOverview/prose-5 reader
+  An SVG font can be either embedded within the same document that uses the
+SVGFontsOverview/prose-6 reader
+  Here is an example of how you might embed an SVG font inside of an SVG
+SVGFontsOverview/prose-7 reader
+  Here is an example of how you might use the CSS @font-face facility
+SVGFontsOverview/prose-8 reader
+  The SVG file which uses/references the above SVG font
+FontElement/prose-1 reader
+  The 'font' element defines an SVG font.
+FontElement/prose-2 head
+  'font'
+FontElement/prose-3 head
+  Categories:
+FontElement/prose-4 reader
+  None
+FontElement/prose-5 head
+  Content model:
+FontElement/prose-6 out it asks something of authors, and nothing of who reads what they make
+  Any number of the following elements, in any order:
+FontElement/prose-7 out it asks something of authors, and nothing of who reads what they make
+  descriptive elements — 'desc', 'metadata', 'title'
+FontElement/prose-8 out it asks something of authors, and nothing of who reads what they make
+  'font-face'
+FontElement/prose-9 out it asks something of authors, and nothing of who reads what they make
+  'glyph'
+FontElement/prose-10 out it asks something of authors, and nothing of who reads what they make
+  'hkern'
+FontElement/prose-11 out it asks something of authors, and nothing of who reads what they make
+  'missing-glyph'
+FontElement/prose-12 out it asks something of authors, and nothing of who reads what they make
+  'vkern'
+FontElement/prose-13 head
+  Attributes:
+FontElement/prose-14 out it asks something of authors, and nothing of who reads what they make
+  core attributes — 'id', 'xml:base', 'xml:lang', 'xml:space'
+FontElement/prose-15 out it asks something of authors, and nothing of who reads what they make
+  presentation attributes — 'alignment-baseline', 'baseline-shift',
+FontElement/prose-16 out it asks something of authors, and nothing of who reads what they make
+  'class'
+FontElement/prose-17 out it asks something of authors, and nothing of who reads what they make
+  'style'
+FontElement/prose-18 out it asks something of authors, and nothing of who reads what they make
+  'externalResourcesRequired'
+FontElement/prose-19 out it asks something of authors, and nothing of who reads what they make
+  'horiz-origin-x'
+FontElement/prose-20 out it asks something of authors, and nothing of who reads what they make
+  'horiz-origin-y'
+FontElement/prose-21 out it asks something of authors, and nothing of who reads what they make
+  'horiz-adv-x'
+FontElement/prose-22 out it asks something of authors, and nothing of who reads what they make
+  'vert-origin-x'
+FontElement/prose-23 out it asks something of authors, and nothing of who reads what they make
+  'vert-origin-y'
+FontElement/prose-24 out it asks something of authors, and nothing of who reads what they make
+  'vert-adv-y'
+FontElement/prose-25 head
+  DOM Interfaces:
+FontElement/prose-26 reader
+  SVGFontElement
+FontElement/prose-27 head
+  Attribute definitions:
+FontElement/prose-28 head
+  horiz-origin-x = *"<number>"*
+FontElement/prose-30 head
+  horiz-origin-y = *"<number>"*
+FontElement/prose-32 head
+  horiz-adv-x = *"<number>"*
+FontElement/prose-33 head
+  vert-origin-x = *"<number>"*
+FontElement/prose-35 head
+  vert-origin-y = *"<number>"*
+FontElement/prose-37 head
+  vert-adv-y = *"<number>"*
+GlyphElement/prose-2 reader
+  The graphics that make up the 'glyph' can be a single path data
+GlyphElement/prose-3 head
+  'glyph'
+GlyphElement/prose-4 head
+  Categories:
+GlyphElement/prose-6 head
+  Content model:
+GlyphElement/prose-7 out it asks something of authors, and nothing of who reads what they make
+  Any number of the following elements, in any order:
+GlyphElement/prose-8 out it asks something of authors, and nothing of who reads what they make
+  animation elements — 'animate', 'animateColor', 'animateMotion',
+GlyphElement/prose-9 out it asks something of authors, and nothing of who reads what they make
+  descriptive elements — 'desc', 'metadata', 'title'
+GlyphElement/prose-10 out it asks something of authors, and nothing of who reads what they make
+  shape elements — 'circle', 'ellipse', 'line', 'path', 'polygon',
+GlyphElement/prose-11 out it asks something of authors, and nothing of who reads what they make
+  structural elements — 'defs', 'g', 'svg', 'symbol', 'use'
+GlyphElement/prose-12 out it asks something of authors, and nothing of who reads what they make
+  gradient elements — 'linearGradient', 'radialGradient'
+GlyphElement/prose-13 out it asks something of authors, and nothing of who reads what they make
+  'a'
+GlyphElement/prose-14 out it asks something of authors, and nothing of who reads what they make
+  'altGlyphDef'
+GlyphElement/prose-15 out it asks something of authors, and nothing of who reads what they make
+  'clipPath'
+GlyphElement/prose-16 out it asks something of authors, and nothing of who reads what they make
+  'color-profile'
+GlyphElement/prose-17 out it asks something of authors, and nothing of who reads what they make
+  'cursor'
+GlyphElement/prose-18 out it asks something of authors, and nothing of who reads what they make
+  'filter'
+GlyphElement/prose-19 out it asks something of authors, and nothing of who reads what they make
+  'font'
+GlyphElement/prose-20 out it asks something of authors, and nothing of who reads what they make
+  'font-face'
+GlyphElement/prose-21 out it asks something of authors, and nothing of who reads what they make
+  'foreignObject'
+GlyphElement/prose-22 out it asks something of authors, and nothing of who reads what they make
+  'image'
+GlyphElement/prose-23 out it asks something of authors, and nothing of who reads what they make
+  'marker'
+GlyphElement/prose-24 out it asks something of authors, and nothing of who reads what they make
+  'mask'
+GlyphElement/prose-25 out it asks something of authors, and nothing of who reads what they make
+  'pattern'
+GlyphElement/prose-26 out it asks something of authors, and nothing of who reads what they make
+  'script'
+GlyphElement/prose-27 out it asks something of authors, and nothing of who reads what they make
+  'style'
+GlyphElement/prose-28 out it asks something of authors, and nothing of who reads what they make
+  'switch'
+GlyphElement/prose-29 out it asks something of authors, and nothing of who reads what they make
+  'text'
+GlyphElement/prose-30 out it asks something of authors, and nothing of who reads what they make
+  'view'
+GlyphElement/prose-31 head
+  Attributes:
+GlyphElement/prose-32 out it asks something of authors, and nothing of who reads what they make
+  core attributes — 'id', 'xml:base', 'xml:lang', 'xml:space'
+GlyphElement/prose-33 out it asks something of authors, and nothing of who reads what they make
+  presentation attributes — 'alignment-baseline', 'baseline-shift',
+GlyphElement/prose-34 out it asks something of authors, and nothing of who reads what they make
+  'class'
+GlyphElement/prose-35 out it asks something of authors, and nothing of who reads what they make
+  'style'
+GlyphElement/prose-36 out it asks something of authors, and nothing of who reads what they make
+  'd'
+GlyphElement/prose-37 out it asks something of authors, and nothing of who reads what they make
+  'horiz-adv-x'
+GlyphElement/prose-38 out it asks something of authors, and nothing of who reads what they make
+  'vert-origin-x'
+GlyphElement/prose-39 out it asks something of authors, and nothing of who reads what they make
+  'vert-origin-y'
+GlyphElement/prose-40 out it asks something of authors, and nothing of who reads what they make
+  'vert-adv-y'
+GlyphElement/prose-41 out it asks something of authors, and nothing of who reads what they make
+  'unicode'
+GlyphElement/prose-42 out it asks something of authors, and nothing of who reads what they make
+  'glyph-name'
+GlyphElement/prose-43 out it asks something of authors, and nothing of who reads what they make
+  'orientation'
+GlyphElement/prose-44 out it asks something of authors, and nothing of who reads what they make
+  'arabic-form'
+GlyphElement/prose-45 out it asks something of authors, and nothing of who reads what they make
+  'lang'
+GlyphElement/prose-46 head
+  DOM Interfaces:
+GlyphElement/prose-47 reader
+  SVGGlyphElement
+GlyphElement/prose-48 head
+  Attribute definitions:
+GlyphElement/prose-49 head
+  unicode = *"<string>"*
+GlyphElement/prose-51 head
+  glyph-name = *"<name> [, <name> ]* "*
+GlyphElement/prose-52 head
+  d = *"path data"*
+GlyphElement/prose-54 head
+  orientation = *"h | v"*
+GlyphElement/prose-56 head
+  arabic-form = *"initial | medial | terminal | isolated"*
+GlyphElement/prose-58 head
+  lang = *"%LanguageCodes;"*
+GlyphElement/prose-60 head
+  horiz-adv-x = *"<number>"*
+GlyphElement/prose-61 head
+  vert-origin-x = *"<number>"*
+GlyphElement/prose-63 head
+  vert-origin-y = *"<number>"*
+GlyphElement/prose-65 head
+  vert-adv-y = *"<number>"*
+GlyphElement/prose-67 reader
+  The graphics for the 'glyph' can be specified using either the 'd'
+GlyphElement/prose-68 head
+  If the 'd' attribute is specified, then the path data within this
+GlyphElement/prose-77 reader
+  In general, the 'd' attribute renders in the same manner as system fonts.
+GlyphElement/prose-78 reader
+  Defining a glyph by including child elements within the 'glyph' gives
+MissingGlyphElement/prose-2 head
+  'missing-glyph'
+MissingGlyphElement/prose-3 head
+  Categories:
+MissingGlyphElement/prose-5 head
+  Content model:
+MissingGlyphElement/prose-6 out it asks something of authors, and nothing of who reads what they make
+  Any number of the following elements, in any order:
+MissingGlyphElement/prose-7 out it asks something of authors, and nothing of who reads what they make
+  animation elements — 'animate', 'animateColor', 'animateMotion',
+MissingGlyphElement/prose-8 out it asks something of authors, and nothing of who reads what they make
+  descriptive elements — 'desc', 'metadata', 'title'
+MissingGlyphElement/prose-9 out it asks something of authors, and nothing of who reads what they make
+  shape elements — 'circle', 'ellipse', 'line', 'path', 'polygon',
+MissingGlyphElement/prose-10 out it asks something of authors, and nothing of who reads what they make
+  structural elements — 'defs', 'g', 'svg', 'symbol', 'use'
+MissingGlyphElement/prose-11 out it asks something of authors, and nothing of who reads what they make
+  gradient elements — 'linearGradient', 'radialGradient'
+MissingGlyphElement/prose-12 out it asks something of authors, and nothing of who reads what they make
+  'a'
+MissingGlyphElement/prose-13 out it asks something of authors, and nothing of who reads what they make
+  'altGlyphDef'
+MissingGlyphElement/prose-14 out it asks something of authors, and nothing of who reads what they make
+  'clipPath'
+MissingGlyphElement/prose-15 out it asks something of authors, and nothing of who reads what they make
+  'color-profile'
+MissingGlyphElement/prose-16 out it asks something of authors, and nothing of who reads what they make
+  'cursor'
+MissingGlyphElement/prose-17 out it asks something of authors, and nothing of who reads what they make
+  'filter'
+MissingGlyphElement/prose-18 out it asks something of authors, and nothing of who reads what they make
+  'font'
+MissingGlyphElement/prose-19 out it asks something of authors, and nothing of who reads what they make
+  'font-face'
+MissingGlyphElement/prose-20 out it asks something of authors, and nothing of who reads what they make
+  'foreignObject'
+MissingGlyphElement/prose-21 out it asks something of authors, and nothing of who reads what they make
+  'image'
+MissingGlyphElement/prose-22 out it asks something of authors, and nothing of who reads what they make
+  'marker'
+MissingGlyphElement/prose-23 out it asks something of authors, and nothing of who reads what they make
+  'mask'
+MissingGlyphElement/prose-24 out it asks something of authors, and nothing of who reads what they make
+  'pattern'
+MissingGlyphElement/prose-25 out it asks something of authors, and nothing of who reads what they make
+  'script'
+MissingGlyphElement/prose-26 out it asks something of authors, and nothing of who reads what they make
+  'style'
+MissingGlyphElement/prose-27 out it asks something of authors, and nothing of who reads what they make
+  'switch'
+MissingGlyphElement/prose-28 out it asks something of authors, and nothing of who reads what they make
+  'text'
+MissingGlyphElement/prose-29 out it asks something of authors, and nothing of who reads what they make
+  'view'
+MissingGlyphElement/prose-30 head
+  Attributes:
+MissingGlyphElement/prose-31 out it asks something of authors, and nothing of who reads what they make
+  core attributes — 'id', 'xml:base', 'xml:lang', 'xml:space'
+MissingGlyphElement/prose-32 out it asks something of authors, and nothing of who reads what they make
+  presentation attributes — 'alignment-baseline', 'baseline-shift',
+MissingGlyphElement/prose-33 out it asks something of authors, and nothing of who reads what they make
+  'class'
+MissingGlyphElement/prose-34 out it asks something of authors, and nothing of who reads what they make
+  'style'
+MissingGlyphElement/prose-35 out it asks something of authors, and nothing of who reads what they make
+  'd'
+MissingGlyphElement/prose-36 out it asks something of authors, and nothing of who reads what they make
+  'horiz-adv-x'
+MissingGlyphElement/prose-37 out it asks something of authors, and nothing of who reads what they make
+  'vert-origin-x'
+MissingGlyphElement/prose-38 out it asks something of authors, and nothing of who reads what they make
+  'vert-origin-y'
+MissingGlyphElement/prose-39 out it asks something of authors, and nothing of who reads what they make
+  'vert-adv-y'
+MissingGlyphElement/prose-40 head
+  DOM Interfaces:
+MissingGlyphElement/prose-41 reader
+  SVGMissingGlyphElement
+GlyphSelectionRules/prose-2 reader
+  Note that any occurrences of 'altGlyph' take precedence over the above
+KernElements/prose-1 reader
+  The 'hkern' and 'vkern' elements define kerning pairs for
+KernElements/prose-3 reader
+  An example of a kerning pair are the letters *"Va"*, where the
+KernElements/prose-5 reader
+  For convenience to font designers and to minimize file sizes, a single
+KernElements/prose-8 head
+  'hkern'
+KernElements/prose-9 head
+  Categories:
+KernElements/prose-10 reader
+  None
+KernElements/prose-11 head
+  Content model:
+KernElements/prose-12 out it asks something of authors, and nothing of who reads what they make
+  Empty.
+KernElements/prose-13 head
+  Attributes:
+KernElements/prose-14 out it asks something of authors, and nothing of who reads what they make
+  core attributes — 'id', 'xml:base', 'xml:lang', 'xml:space'
+KernElements/prose-15 out it asks something of authors, and nothing of who reads what they make
+  'u1'
+KernElements/prose-16 out it asks something of authors, and nothing of who reads what they make
+  'g1'
+KernElements/prose-17 out it asks something of authors, and nothing of who reads what they make
+  'u2'
+KernElements/prose-18 out it asks something of authors, and nothing of who reads what they make
+  'g2'
+KernElements/prose-19 out it asks something of authors, and nothing of who reads what they make
+  'k'
+KernElements/prose-20 head
+  DOM Interfaces:
+KernElements/prose-21 reader
+  SVGHKernElement
+KernElements/prose-22 head
+  'vkern'
+KernElements/prose-23 head
+  Categories:
+KernElements/prose-24 reader
+  None
+KernElements/prose-25 head
+  Content model:
+KernElements/prose-26 out it asks something of authors, and nothing of who reads what they make
+  Empty.
+KernElements/prose-27 head
+  Attributes:
+KernElements/prose-28 out it asks something of authors, and nothing of who reads what they make
+  core attributes — 'id', 'xml:base', 'xml:lang', 'xml:space'
+KernElements/prose-29 out it asks something of authors, and nothing of who reads what they make
+  'u1'
+KernElements/prose-30 out it asks something of authors, and nothing of who reads what they make
+  'g1'
+KernElements/prose-31 out it asks something of authors, and nothing of who reads what they make
+  'u2'
+KernElements/prose-32 out it asks something of authors, and nothing of who reads what they make
+  'g2'
+KernElements/prose-33 out it asks something of authors, and nothing of who reads what they make
+  'k'
+KernElements/prose-34 head
+  DOM Interfaces:
+KernElements/prose-35 reader
+  SVGVKernElement
+KernElements/prose-36 head
+  Attribute definitions:
+KernElements/prose-37 head
+  u1 = *"[<character> | <urange> ] [, [<character> | <urange>] ]* "*
+KernElements/prose-39 head
+  g1 = *"<name> [, <name> ]* "*
+KernElements/prose-41 head
+  u2 = *"[<character> | <urange>] [, [<character> | <urange>] ]* "*
+KernElements/prose-43 head
+  g2 = *"<name> [, <name> ]* "*
+KernElements/prose-45 head
+  k = *"<number>"*
+FontDescriptionsOverview/prose-1 reader
+  A font description provides the bridge between an author's font
+FontDescriptionsOverview/prose-3 reader
+  For more about font descriptions, refer to the Fonts chapter in the CSS2
+FontDescriptionsAlternatives/prose-1 head
+  Font descriptions can be specified in either of the following ways:
+FontDescriptionsAlternatives/prose-2 reader
+  a 'font-face' element
+FontDescriptionsAlternatives/prose-3 reader
+  an @font-face rule ([CSS2], section 15.3.1) within a CSS style sheet
+FontFaceElement/requirement-1 out it asks something of authors, and nothing of who reads what they make
+  When used to describe the characteristics of an SVG font contained within
+FontFaceElement/prose-2 head
+  'font-face'
+FontFaceElement/prose-3 head
+  Categories:
+FontFaceElement/prose-4 reader
+  None
+FontFaceElement/prose-5 head
+  Content model:
+FontFaceElement/prose-6 out it asks something of authors, and nothing of who reads what they make
+  Any number of descriptive elements and at most one 'font-face-src'
+FontFaceElement/prose-7 head
+  Attributes:
+FontFaceElement/prose-8 out it asks something of authors, and nothing of who reads what they make
+  core attributes — 'id', 'xml:base', 'xml:lang', 'xml:space'
+FontFaceElement/prose-9 out it asks something of authors, and nothing of who reads what they make
+  'font-family'
+FontFaceElement/prose-10 out it asks something of authors, and nothing of who reads what they make
+  'font-style'
+FontFaceElement/prose-11 out it asks something of authors, and nothing of who reads what they make
+  'font-variant'
+FontFaceElement/prose-12 out it asks something of authors, and nothing of who reads what they make
+  'font-weight'
+FontFaceElement/prose-13 out it asks something of authors, and nothing of who reads what they make
+  'font-stretch'
+FontFaceElement/prose-14 out it asks something of authors, and nothing of who reads what they make
+  'font-size'
+FontFaceElement/prose-15 out it asks something of authors, and nothing of who reads what they make
+  'unicode-range'
+FontFaceElement/prose-16 out it asks something of authors, and nothing of who reads what they make
+  'units-per-em'
+FontFaceElement/prose-17 out it asks something of authors, and nothing of who reads what they make
+  'panose-1'
+FontFaceElement/prose-18 out it asks something of authors, and nothing of who reads what they make
+  'stemv'
+FontFaceElement/prose-19 out it asks something of authors, and nothing of who reads what they make
+  'stemh'
+FontFaceElement/prose-20 out it asks something of authors, and nothing of who reads what they make
+  'slope'
+FontFaceElement/prose-21 out it asks something of authors, and nothing of who reads what they make
+  'cap-height'
+FontFaceElement/prose-22 out it asks something of authors, and nothing of who reads what they make
+  'x-height'
+FontFaceElement/prose-23 out it asks something of authors, and nothing of who reads what they make
+  'accent-height'
+FontFaceElement/prose-24 out it asks something of authors, and nothing of who reads what they make
+  'ascent'
+FontFaceElement/prose-25 out it asks something of authors, and nothing of who reads what they make
+  'descent'
+FontFaceElement/prose-26 out it asks something of authors, and nothing of who reads what they make
+  'widths'
+FontFaceElement/prose-27 out it asks something of authors, and nothing of who reads what they make
+  'bbox'
+FontFaceElement/prose-28 out it asks something of authors, and nothing of who reads what they make
+  'ideographic'
+FontFaceElement/prose-29 out it asks something of authors, and nothing of who reads what they make
+  'alphabetic'
+FontFaceElement/prose-30 out it asks something of authors, and nothing of who reads what they make
+  'mathematical'
+FontFaceElement/prose-31 out it asks something of authors, and nothing of who reads what they make
+  'hanging'
+FontFaceElement/prose-32 out it asks something of authors, and nothing of who reads what they make
+  'v-ideographic'
+FontFaceElement/prose-33 out it asks something of authors, and nothing of who reads what they make
+  'v-alphabetic'
+FontFaceElement/prose-34 out it asks something of authors, and nothing of who reads what they make
+  'v-mathematical'
+FontFaceElement/prose-35 out it asks something of authors, and nothing of who reads what they make
+  'v-hanging'
+FontFaceElement/prose-36 out it asks something of authors, and nothing of who reads what they make
+  'underline-position'
+FontFaceElement/prose-37 out it asks something of authors, and nothing of who reads what they make
+  'underline-thickness'
+FontFaceElement/prose-38 out it asks something of authors, and nothing of who reads what they make
+  'strikethrough-position'
+FontFaceElement/prose-39 out it asks something of authors, and nothing of who reads what they make
+  'strikethrough-thickness'
+FontFaceElement/prose-40 out it asks something of authors, and nothing of who reads what they make
+  'overline-position'
+FontFaceElement/prose-41 out it asks something of authors, and nothing of who reads what they make
+  'overline-thickness'
+FontFaceElement/prose-42 head
+  DOM Interfaces:
+FontFaceElement/prose-43 reader
+  SVGFontFaceElement
+FontFaceElement/prose-44 head
+  Attribute definitions:
+FontFaceElement/prose-45 head
+  font-family = *"<string>"*
+FontFaceElement/prose-47 head
+  font-style = *"all | [ normal | italic | oblique] [, [normal | italic |
+FontFaceElement/prose-49 head
+  font-variant = *"[normal | small-caps] [,[normal | small-caps]]*"*
+FontFaceElement/prose-51 head
+  font-weight = *"all | [normal | bold | 100 | 200 | 300 | 400 | 500 | 600
+FontFaceElement/prose-57 head
+  font-stretch = *"all | [ normal | ultra-condensed | extra-condensed |
+FontFaceElement/prose-63 head
+  font-size = *"<string>"*
+FontFaceElement/prose-65 head
+  unicode-range = *"<urange> [, <urange>]*"*
+FontFaceElement/prose-67 head
+  units-per-em = *"<number>"*
+FontFaceElement/prose-69 head
+  panose-1 = *"[<integer>]{10}"*
+FontFaceElement/prose-71 head
+  stemv = *"<number>"*
+FontFaceElement/prose-73 head
+  stemh = *"<number>"*
+FontFaceElement/prose-75 head
+  slope = *"<number>"*
+FontFaceElement/prose-77 head
+  cap-height = *"<number>"*
+FontFaceElement/prose-79 head
+  x-height = *"<number>"*
+FontFaceElement/prose-81 head
+  accent-height = *"<number>"*
+FontFaceElement/prose-83 head
+  ascent = *"<number>"*
+FontFaceElement/prose-85 head
+  descent = *"<number>"*
+FontFaceElement/prose-87 head
+  widths = *"<string>"*
+FontFaceElement/prose-89 head
+  bbox = *"<string>"*
+FontFaceElement/prose-91 head
+  ideographic = *"<number>"*
+FontFaceElement/prose-93 head
+  alphabetic = *"<number>"*
+FontFaceElement/prose-95 head
+  mathematical = *"<number>"*
+FontFaceElement/prose-97 head
+  hanging = *"<number>"*
+FontFaceElement/prose-99 head
+  v-ideographic = *"<number>"*
+FontFaceElement/prose-101 head
+  v-alphabetic = *"<number>"*
+FontFaceElement/prose-103 head
+  v-mathematical = *"<number>"*
+FontFaceElement/prose-105 head
+  v-hanging = *"<number>"*
+FontFaceElement/prose-107 head
+  underline-position = *"<number>"*
+FontFaceElement/prose-109 head
+  underline-thickness = *"<number>"*
+FontFaceElement/prose-111 head
+  strikethrough-position = *"<number>"*
+FontFaceElement/prose-113 head
+  strikethrough-thickness = *"<number>"*
+FontFaceElement/prose-115 head
+  overline-position = *"<number>"*
+FontFaceElement/prose-117 head
+  overline-thickness = *"<number>"*
+FontFaceElement/prose-119 reader
+  The following elements and attributes correspond to the 'src' descriptor
+FontFaceSrcElement/prose-2 reader
+  A 'font-face-src' element contains 'font-face-uri' and 'font-face-name'
+FontFaceSrcElement/prose-3 head
+  'font-face-src'
+FontFaceSrcElement/prose-4 head
+  Categories:
+FontFaceSrcElement/prose-5 reader
+  None
+FontFaceSrcElement/prose-6 head
+  Content model:
+FontFaceSrcElement/prose-7 out it asks something of authors, and nothing of who reads what they make
+  One or more of the following elements, in any order:
+FontFaceSrcElement/prose-8 out it asks something of authors, and nothing of who reads what they make
+  'font-face-name'
+FontFaceSrcElement/prose-9 out it asks something of authors, and nothing of who reads what they make
+  'font-face-uri'
+FontFaceSrcElement/prose-10 head
+  Attributes:
+FontFaceSrcElement/prose-11 out it asks something of authors, and nothing of who reads what they make
+  core attributes — 'id', 'xml:base', 'xml:lang', 'xml:space'
+FontFaceSrcElement/prose-12 head
+  DOM Interfaces:
+FontFaceSrcElement/prose-13 reader
+  SVGFontFaceSrcElement
+FontFaceURIElement/prose-1 reader
+  The 'font-face-uri' element is used within a 'font-face-src' element to
+FontFaceURIElement/prose-2 head
+  'font-face-uri'
+FontFaceURIElement/prose-3 head
+  Categories:
+FontFaceURIElement/prose-4 reader
+  None
+FontFaceURIElement/prose-5 head
+  Content model:
+FontFaceURIElement/prose-6 out it asks something of authors, and nothing of who reads what they make
+  Any number of the following elements, in any order:
+FontFaceURIElement/prose-7 out it asks something of authors, and nothing of who reads what they make
+  'font-face-format'
+FontFaceURIElement/prose-8 head
+  Attributes:
+FontFaceURIElement/prose-9 out it asks something of authors, and nothing of who reads what they make
+  core attributes — 'id', 'xml:base', 'xml:lang', 'xml:space'
+FontFaceURIElement/prose-10 out it asks something of authors, and nothing of who reads what they make
+  xlink attributes — 'xlink:href', 'xlink:show', 'xlink:actuate',
+FontFaceURIElement/prose-11 out it asks something of authors, and nothing of who reads what they make
+  'xlink:href'
+FontFaceURIElement/prose-12 head
+  DOM Interfaces:
+FontFaceURIElement/prose-13 reader
+  SVGFontFaceUriElement
+FontFaceURIElement/prose-14 head
+  Attribute definitions:
+FontFaceURIElement/prose-15 head
+  xlink:href = *"<IRI>"*
+FontFaceURIElement/prose-18 head
+  'font-face-format'
+FontFaceURIElement/prose-19 head
+  Categories:
+FontFaceURIElement/prose-20 reader
+  None
+FontFaceURIElement/prose-21 head
+  Content model:
+FontFaceURIElement/prose-22 out it asks something of authors, and nothing of who reads what they make
+  Empty.
+FontFaceURIElement/prose-23 head
+  Attributes:
+FontFaceURIElement/prose-24 out it asks something of authors, and nothing of who reads what they make
+  core attributes — 'id', 'xml:base', 'xml:lang', 'xml:space'
+FontFaceURIElement/prose-25 out it asks something of authors, and nothing of who reads what they make
+  'string'
+FontFaceURIElement/prose-26 head
+  DOM Interfaces:
+FontFaceURIElement/prose-27 reader
+  SVGFontFaceFormatElement
+FontFaceURIElement/prose-28 head
+  Attribute definitions:
+FontFaceURIElement/prose-29 head
+  string = *"<anything>"*
+FontFaceNameElement/prose-2 head
+  'font-face-name'
+FontFaceNameElement/prose-3 head
+  Categories:
+FontFaceNameElement/prose-4 reader
+  None
+FontFaceNameElement/prose-5 head
+  Content model:
+FontFaceNameElement/prose-6 out it asks something of authors, and nothing of who reads what they make
+  Empty.
+FontFaceNameElement/prose-7 head
+  Attributes:
+FontFaceNameElement/prose-8 out it asks something of authors, and nothing of who reads what they make
+  core attributes — 'id', 'xml:base', 'xml:lang', 'xml:space'
+FontFaceNameElement/prose-9 out it asks something of authors, and nothing of who reads what they make
+  'name'
+FontFaceNameElement/prose-10 head
+  DOM Interfaces:
+FontFaceNameElement/prose-11 reader
+  SVGFontFaceNameElement
+FontFaceNameElement/prose-12 head
+  Attribute definitions:
+FontFaceNameElement/prose-13 head
+  name = *"<anything>"*
