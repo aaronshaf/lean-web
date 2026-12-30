@@ -329,7 +329,7 @@ theorem eager_next (rules : Deflate.Rules) (start : Nat) (s : State) (out : Byte
   all_goals exact eager_bind (eager_number (by decide)) fun _ => by steady
 
 theorem lawful (rules : Deflate.Rules) : (format rules).Lawful where
-  steady := steady_next rules 0
+  steady s out := (steady_next rules 0 s out).settled
   budget {s out data pos p s' pos'} hp h := by
     have := eager_next rules 0 s out h
     have := (steady_next rules 0 s out).inside hp h
@@ -349,7 +349,7 @@ theorem gzip_obeys (limits : Limits) (rules : Deflate.Rules) :
 
 theorem lawful_files (rules : Deflate.Rules) : (files rules).Lawful where
   steady s out := by
-    show (nextInFile rules s out).Steady
+    refine Steady.settled (?_ : (nextInFile rules s out).Steady)
     unfold nextInFile
     have := steady_next rules s.start s.member out
     steady

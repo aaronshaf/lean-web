@@ -86,7 +86,7 @@ theorem moves_next (s : State) (out : ByteArray) :
   all_goals exact moves (moves_number (by decide)) fun _ => by steady
 
 theorem lawful : (format rules dictionary).Lawful where
-  steady s out := (moves_next rules dictionary s out).1
+  steady s out := (moves_next rules dictionary s out).1.settled
   budget {s out data pos p s' pos'} hp h := by
     have := (moves_next rules dictionary s out).2 h
     have := (moves_next rules dictionary s out).1.inside hp h
@@ -99,7 +99,7 @@ theorem moves_frames (s : State) (out : ByteArray) :
   exact moves (moves_next rules dictionary s out) fun _ => by steady
 
 theorem lawful_frames : (frames rules dictionary).Lawful where
-  steady s out := (moves_frames rules dictionary s out).1
+  steady s out := (moves_frames rules dictionary s out).1.settled
   budget {s out data pos p s' pos'} hp h := by
     have := (moves_frames rules dictionary s out).2 h
     have := (moves_frames rules dictionary s out).1.inside hp h

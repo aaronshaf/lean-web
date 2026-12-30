@@ -768,12 +768,32 @@ impl Reading {
         Ok(())
     }
 
-    /// The sentences that begin with these words, each of which a section has once, say nothing that has to be here, for a reason.
+    /// The sentences that begin with these words say nothing that has to be here, for a reason. A section has the words once, or only at the
+    /// beginning of sentences that are the same, word for word.
     pub fn skip(&mut self, name: &str, why: &str, beginnings: &[&str]) -> Result<()> {
         ensure!(!why.is_empty(), "sentences of {name} are left out without a reason");
         for beginning in beginnings {
-            let (own, place, _) = self.sentence(name, beginning)?;
-            self.skipped.entry(own).or_default().push((place, why.to_string()));
+            let own = self.section(name)?.0;
+            let places = match self.sentence(name, beginning) {
+                Ok((_, place, _)) => vec![place],
+                Err(why) => {
+                    let (passage, line) = (self.passage_of(own), self.line(own));
+                    let all: Vec<_> =
+                        line.match_indices(beginning).map(|(at, _)| passage.sentence_at(at)).collect();
+                    let is_one = |place: &Range<usize>| {
+                        line[place.clone()].starts_with(beginning)
+                            && line[place.clone()] == line[all[0].clone()]
+                    };
+                    if all.is_empty() || !all.iter().all(is_one) {
+                        return Err(why);
+                    }
+                    all
+                }
+            };
+            self.skipped
+                .entry(own)
+                .or_default()
+                .extend(places.into_iter().map(|place| (place, why.to_string())));
         }
         Ok(())
     }
@@ -799,9 +819,14 @@ impl Reading {
         Ok(())
     }
 
+    /// The text itself, without corrections, and what kinds of notation it names.
+    pub(crate) fn itself(&self) -> (&Rfc, Named) {
+        (self.original.as_ref().unwrap_or(&self.rfc), self.named)
+    }
+
     /// The sections of the text itself.
     fn own_sections(&self) -> &[Section] {
-        &self.original.as_ref().unwrap_or(&self.rfc).sections
+        &self.itself().0.sections
     }
 
     /// The sentences that nobody accounts for, each with its section: those that are neither read nor left out here, nor quoted in one of

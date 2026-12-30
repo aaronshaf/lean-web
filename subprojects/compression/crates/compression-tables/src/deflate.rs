@@ -65,13 +65,7 @@ fn left_out(rfc: &mut Reading) -> Result<()> {
             "English text usually compresses",
         ],
     )?;
-    rfc.skip("§1.1", COMPRESSOR, &["A simple counting argument", "For the format defined here"])?;
     rfc.skip_section("§1.2", AUDIENCE)?;
-    rfc.skip_words(
-        "§1.4",
-        COMPRESSOR,
-        "a compliant compressor must produce data sets that conform to all the specifications presented here.",
-    )?;
     rfc.skip("§1.5", REFERS, &["See below"])?;
     rfc.skip_section("§1.6", HISTORY)?;
     rfc.skip("§3.2.1", INTRODUCES, &["For example:"])?;
@@ -81,12 +75,8 @@ fn left_out(rfc: &mut Reading) -> Result<()> {
     let tables = ["After step 1, we have:", "Step 2 computes the following", "Step 3 produces the following"];
     rfc.skip("§3.2.2", INTRODUCES, &tables)?;
     rfc.skip("§3.2.3", INTRODUCES, &["We now specify each compression method in turn."])?;
-    rfc.skip("§3.2.4", INTRODUCES, &["The rest of the block consists"])?;
     rfc.skip("§3.2.6", INTRODUCES, &["The Huffman code lengths for the literal/length alphabet are:"])?;
     rfc.skip("§3.2.7", INTRODUCES, &["The alphabet for code lengths", "We can now define the format"])?;
-    rfc.skip("§3.3", COMPRESSOR, &["A compressor may limit further", "Similarly, a compressor may limit"])?;
-    // How zlib finds what it copies.
-    rfc.skip_section("§4", COMPRESSOR)?;
     rfc.skip(
         "§6",
         REASONS,

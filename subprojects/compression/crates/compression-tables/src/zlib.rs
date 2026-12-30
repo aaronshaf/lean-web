@@ -112,25 +112,11 @@ pub fn files(rfc: &mut Reading) -> Result<Vec<(String, String)>> {
 fn left_out(rfc: &mut Reading) -> Result<()> {
     rfc.skip("§1.1", PURPOSE, &["* Can be implemented readily", "The data format defined by this"])?;
     rfc.skip_section("§1.2", AUDIENCE)?;
-    rfc.skip_words(
-        "§1.4",
-        COMPRESSOR,
-        "a compliant compressor must produce data sets that conform to all the specifications presented here.",
-    )?;
     rfc.skip("§1.5", REFERS, &["See below"])?;
     rfc.skip_section("§1.6", HISTORY)?;
     rfc.skip("§2.1", INTRODUCES, &["In the diagrams below, a box like this:"])?;
     rfc.skip("§2.2", INTRODUCES, &["A zlib stream has the following structure:", "FLG (FLaGs)"])?;
     rfc.skip("§2.2", REFERS, &["(See reference [3]", "See references [4]"])?;
-    rfc.skip(
-        "§2.3",
-        COMPRESSOR,
-        &[
-            "A compliant compressor",
-            "When the zlib data format is used as part",
-            "If this other format does not",
-        ],
-    )?;
     rfc.skip_section("§4", REFERS)?;
     rfc.skip(
         "§8.1",

@@ -20,13 +20,13 @@ theorem hello_in_every_kind_of_block :
     decode ⟨#[0xF3, 0x48, 0xCD, 0xC9, 0xC9, 0x07, 0x00, 0x00]⟩ = ⟨hello, 7, .done⟩ := by
   decide +kernel
 
-/-- spec 062 FR1: "Two DEFLATE Blocks in One Message" (RFC 7692 §7.2.3.5), with an empty one between them. -/
+/-- spec 062 FR1: the two blocks in one message of RFC 7692 §7.2.3.5, with an empty one between them. -/
 theorem hello_in_two_blocks :
     decode ⟨#[0xF2, 0x48, 0x05, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xCA, 0xC9, 0xC9, 0x07, 0x00, 0x00, 0x00, 0xFF, 0xFF]⟩ =
       ⟨hello, 17, .needsInput⟩ := by
   decide +kernel
 
-/-- spec 062 FR1, FR4, FR9, FR12: "Sharing LZ77 Sliding Window" (RFC 7692 §7.2.3.2): the second message goes on where the first
+/-- spec 062 FR1, FR4, FR9, FR12: in RFC 7692 §7.2.3.2 two messages share a window: the second one goes on where the first
 one stopped, and is a copy of what came before it. -/
 theorem hello_again :
     let first : ByteArray := ⟨#[0xF2, 0x48, 0xCD, 0xC9, 0xC9, 0x07, 0x00, 0x00, 0x00, 0xFF, 0xFF]⟩

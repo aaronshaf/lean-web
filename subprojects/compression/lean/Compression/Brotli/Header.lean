@@ -1,6 +1,7 @@
 import Compression.Brotli.Code
 import Compression.Format
 import Compression.Gen.Brotli.Code
+import Compression.Gen.Brotli.Shared
 
 /-!
 # The headers of a stream and of its meta-blocks (RFC 7932 §9.1, §9.2)
@@ -35,14 +36,18 @@ deriving Repr, DecidableEq
 
 /-- What RFC 7932 says, with the LZ77 dictionary of RFC 9841. -/
 def Rules.standard : Rules := {}
-/-- What RFC 9841 says: "WBITS. Must have value in range 10 to 62", and no symbol for "a distance larger than ((1 << 63) - 4)". -/
-def Rules.shared : Rules := { largeWindow := some ⟨62, 2 ^ 63 - 4, false⟩ }
+/-- What RFC 9841 says, whose large windows and distances `Gen.Brotli.Shared.mostWindowBits` and `Gen.Brotli.Shared.mostDistance`
+limit (RFC 9841 §6). "Large window brotli allows a sliding window beyond the 24-bit maximum of regular brotli [RFC7932]. The
+compressed data stream is backwards compatible to brotli [RFC7932] and may optionally have the following differences:" (RFC 9841 §6),
+which `ofWindowBits` and `distanceAlphabet` have. -/
+def Rules.shared : Rules := { largeWindow := some ⟨Gen.Brotli.Shared.mostWindowBits, Gen.Brotli.Shared.mostDistance, false⟩ }
 /-- What the reference decoder does. -/
 def Rules.reference : Rules := { copiesCross := false, isHeldToUse := false }
 /-- What the reference decoder does when it is told to take large windows: "A decoder that does not support 64-bit integers may
 reject a stream if WBITS is higher than 30 or a distance symbol from the distance alphabet is able to encode a distance larger
 than 2147483644" (RFC 9841 §6). -/
-def Rules.referenceLarge : Rules := { Rules.reference with largeWindow := some ⟨30, 2147483644, true⟩ }
+def Rules.referenceLarge : Rules :=
+  { Rules.reference with largeWindow := some ⟨Gen.Brotli.Shared.narrow.1, Gen.Brotli.Shared.narrow.2, true⟩ }
 
 /-! ## The header of a stream (§9.1) -/
 
@@ -72,8 +77,8 @@ def ofWindowBits (rules : Rules) : Option Nat → Reader Error Window
     | some large => do
       if ← .flag then .fail .windowBits
       else
-        let bits ← .number 6
-        if bits < 10 || large.bits < bits then .fail .windowBits else pure (.ofBits bits large)
+        let bits ← .number Gen.Brotli.Shared.windowField
+        if bits < Gen.Brotli.Shared.leastWindowBits || large.bits < bits then .fail .windowBits else pure (.ofBits bits large)
 
 /-- "1..7 bits: WBITS, a value in the range 10..24, encoded with the following variable-length code" (§9.1). -/
 def readWindow (rules : Rules) : Reader Error Window := do ofWindowBits rules (← windowBits.read)
@@ -165,10 +170,11 @@ def readCount : Reader Error Nat := do
 /-- "Each block count in the compressed data is represented with a pair <block count code, extra bits>. The block count code and
 the extra bits are encoded back-to-back, the block count code is encoded using a prefix code over the block count code alphabet,
 while the extra bits value is encoded as a fixed-width integer value. The number of extra bits can be 0..24, and it is dependent
-on the block count code" (§6). -/
+on the block count code" (§6). The alphabet has no other symbols than the table. -/
 def readBlockCount (code : Code) : Reader Error Nat := do
-  let (first, extra) := Gen.Brotli.blockCounts[← code.read]!
-  return first + (← .number extra)
+  match Gen.Brotli.blockCounts[← code.read]? with
+  | none => .fail .codeSpace
+  | some (first, extra) => return first + (← .number extra)
 
 /-- The block types of a category of symbols, which are literals, insert-and-copy lengths, or distances. -/
 structure Types where
@@ -229,25 +235,28 @@ def readTypes : Reader Error (Types × Block) := do
     let left ← readBlockCount counts
     pure (⟨count, some (types, counts)⟩, { left })
 
+/-- What a block type symbol means after a block. "A block type symbol 0 means that the new block type is the same as the type of the
+previous block from the same block category, i.e., the block type that preceded the current type, while a block type symbol 1 means
+that the new block type equals the current block type plus one. If the current block type is the maximal possible, then a block type
+symbol of 1 results in wrapping to a new block type of 0. Block type symbols 2..257 represent block types 0..255, respectively"
+(§6). -/
+def Types.typeOf (t : Types) (b : Block) : (symbol : Nat) → Nat
+  | 0 => b.before
+  | 1 => if b.type + 1 < t.count then b.type + 1 else 0
+  | s => s - Gen.Brotli.blockTypeSymbols
+
 /-- The next block of a category, from a block-switch command. "The block structure of a meta-block is represented by the sequence
 of block-switch commands for each block category, where a block-switch command is a pair <block type, block count>. The
 block-switch commands are represented in the compressed data before the start of each new block using a prefix code for block
 types and a separate prefix code for block counts for each block category" (§2) "As described in Section 2, a block-switch command
 is a pair <block type, block count>. These are encoded in the compressed data part of the meta-block, right before the start of
 each new block of a particular block category. Each block type in the compressed data is represented with a block type code,
-encoded using a prefix code over the block type code alphabet." "A block type symbol 0 means that the new block type is the same
-as the type of the previous block from the same block category, i.e., the block type that preceded the current type, while a block
-type symbol 1 means that the new block type equals the current block type plus one. If the current block type is the maximal
-possible, then a block type symbol of 1 results in wrapping to a new block type of 0. Block type symbols 2..257 represent block
-types 0..255, respectively" (§6). -/
+encoded using a prefix code over the block type code alphabet" (§6), and `Types.typeOf` says which one it is. -/
 def Types.switch (rules : Rules) (t : Types) (b : Block) : Reader Error Block :=
   match t.codes with
   | none => .fail .blockSwitch
   | some (types, counts) => do
-    let type := match ← types.read with
-      | 0 => b.before
-      | 1 => if b.type + 1 < t.count then b.type + 1 else 0
-      | s => s - Gen.Brotli.blockTypeSymbols
+    let type := t.typeOf b (← types.read)
     if rules.isHeldToUse && type = b.type then .fail .sameBlockType
     else pure { type, before := b.type, left := ← readBlockCount counts, seen := b.seen ||| 1 <<< type }
 
@@ -310,8 +319,11 @@ def readContextMap (rules : Rules) (size : Nat) : Reader Error (Nat × Array Nat
 
 /-- "The maximum number of extra bits is 24; therefore, the size of the distance symbol alphabet is (16 + NDIRECT + (48 <<
 NPOSTFIX))" (§4). In a large window "the theoretical maximum size of the distance alphabet is (16 + NDIRECT + (124 << NPOSTFIX))",
-and "the alphabet is not allowed to contain a distance symbol able to represent a distance larger than" a limit "when its extra
-bits have their maximum value" (RFC 9841 §6). That distance grows with the symbol. -/
+and "This overrides the value for the distance alphabet size given in Section 3.3 of [RFC7932] and affects the number of bits in the
+encoding of the Simple Prefix Code for distances as described in Section 3.4 of [RFC7932]" (RFC 9841 §6): `written`. "An additional
+limitation to distances, despite the large allowed alphabet size, is that the alphabet is not allowed to contain a distance symbol
+able to represent a distance larger than ((1 << 63) - 4) when its extra bits have their maximum value. It depends on NPOSTFIX and
+NDIRECT when this can occur" (RFC 9841 §6). That distance grows with the symbol. -/
 def distanceAlphabet (w : Window) (npostfix ndirect : Nat) : Alphabet :=
   match w.large with
   | none => { size := Gen.Brotli.distanceAlphabet npostfix ndirect }
@@ -319,9 +331,9 @@ def distanceAlphabet (w : Window) (npostfix ndirect : Nat) : Alphabet :=
     let largest (s : Nat) : Nat :=
       let dcode := 16 + ndirect + s
       Gen.Brotli.distance npostfix ndirect dcode (2 ^ Gen.Brotli.ndistbits npostfix ndirect dcode - 1)
-    let symbols := ((List.range (124 <<< npostfix)).takeWhile fun s => largest s ≤ large.distance).length
+    let symbols := ((List.range (Gen.Brotli.Shared.distanceSymbols <<< npostfix)).takeWhile fun s => largest s ≤ large.distance).length
     let symbols := if large.wholeGroups then symbols >>> npostfix <<< npostfix else symbols
-    { size := 16 + ndirect + symbols, written := 16 + ndirect + 124 <<< npostfix }
+    { size := 16 + ndirect + symbols, written := 16 + ndirect + Gen.Brotli.Shared.distanceSymbols <<< npostfix }
 
 /-! ## The rest of a meta-block's header (§9.2) -/
 

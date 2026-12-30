@@ -233,8 +233,9 @@ more block boundaries. However a distance cannot refer past the beginning of the
 dictionary might discard part of the output stream; a distance can refer to that part of the output stream anyway) Note also that
 the referenced string may overlap the current position; for example, if the last 2 bytes decoded have values X and Y, a string
 reference with <length = 5, distance = 2> adds X,Y,X,Y,X to the output stream" (§3.2.3): that part is `history`. The stream's own
-output is what `out` has from `start` on. -/
-def element (codes : Codes) (last : Bool) (history : ByteArray) (start : Nat) (out : ByteArray) : Reader Error (Next State) := do
+output is what `out` has from `start` on. `reaches` says of a length and a distance whether whoever decodes goes back that far. -/
+def element (reaches : (length distance : Nat) → Bool) (codes : Codes) (last : Bool) (history : ByteArray) (start : Nat)
+    (out : ByteArray) : Reader Error (Next State) := do
   let some value ← codes.literals.read | .fail .literalCode
   if value < Gen.Deflate.endOfBlock then pure (.more (.byte value.toUInt8) (.coded codes last))
   else if value = Gen.Deflate.endOfBlock then pure (endOfBlock last .nothing)
@@ -245,7 +246,8 @@ def element (codes : Codes) (last : Bool) (history : ByteArray) (start : Nat) (o
     let some (first, more) := distanceOf code | .fail .distanceCode
     let distance ← .number more
     let decoded := out.size - start
-    if first + distance ≤ decoded then pure (.more (.copy (base + length) (first + distance)) (.coded codes last))
+    if !reaches (base + length) (first + distance) then .fail .distanceTooFar
+    else if first + distance ≤ decoded then pure (.more (.copy (base + length) (first + distance)) (.coded codes last))
     else if first + distance ≤ history.size + decoded then
       pure (.more (.bytes (copyFrom history out start (first + distance) (base + length) .empty)) (.coded codes last))
     else .fail .distanceTooFar
@@ -280,14 +282,19 @@ other until the last block ends. "In all cases, the decoding algorithm for the a
                    position to the output stream.
           end loop
     while not last block" (§3.2.3) -/
-def next (rules : Rules) (history : ByteArray) (start : Nat) : State → (out : ByteArray) → Reader Error (Next State)
+def nextWithin (reaches : (length distance : Nat) → Bool) (rules : Rules) (history : ByteArray) (start : Nat) :
+    State → (out : ByteArray) → Reader Error (Next State)
   | .header, _ => header rules
   | .stored more last, _ => do
     let b ← .number 8
     match more with
     | 0 => pure (endOfBlock last (.byte b.toUInt8))
     | more + 1 => pure (.more (.byte b.toUInt8) (.stored more last))
-  | .coded codes last, out => element codes last history start out
+  | .coded codes last, out => element reaches codes last history start out
+
+/-- The next element of a stream whose copies reach as far as a distance can say. -/
+def next (rules : Rules) (history : ByteArray) (start : Nat) : State → (out : ByteArray) → Reader Error (Next State) :=
+  nextWithin (fun _ _ => true) rules history start
 
 /-- DEFLATE streams, after a text that both sides know. -/
 @[inline] def format (rules : Rules) (history : ByteArray) : Format State Error where

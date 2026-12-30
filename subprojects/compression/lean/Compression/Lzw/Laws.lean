@@ -16,7 +16,7 @@ theorem number_pos {ε : Type} {n : Nat} {data : ByteArray} {pos a pos' : Nat}
   rfl
 
 /-- What a code is follows from the bytes that it is in. -/
-theorem steady_readCode (width mask : Nat) : (readCode width mask).Steady where
+theorem settled_readCode (width mask : Nat) : (readCode width mask).Settled where
   moved before data pos := by
     unfold readCode
     rw [show 8 * ((8 * before.size + pos + width + 7) / 8) - (8 * before.size + pos) = 8 * ((pos + width + 7) / 8) - pos by omega,
@@ -38,16 +38,15 @@ theorem steady_readCode (width mask : Nat) : (readCode width mask).Steady where
     split at h <;> cases h
     next hn =>
       have := number_pos hn
-      rw [(steady_number _).same hn (hd.mono (by omega))]
+      rw [(steady_number _).settled.same hn (hd.mono (by omega))]
   error _ h := by
     unfold readCode at h
     split at h <;> cases h
     next hn => exact absurd hn (number_ne_error _ _ _ _)
 
-theorem steady_next (rules : Rules) (size : Nat) (s : State) : (next rules size s).Steady := by
+theorem settled_next (rules : Rules) (size : Nat) (s : State) : (next rules size s).Settled := by
   unfold next
-  have := steady_readCode (s.size + 1) s.mask
-  steady
+  exact settled_bind (settled_readCode (s.size + 1) s.mask) fun _ => Steady.settled (by steady)
 
 /-- Every code takes a bit at least. -/
 theorem eager_next (rules : Rules) (size : Nat) (s : State) : (next rules size s).Eager := by
@@ -58,10 +57,10 @@ theorem eager_next (rules : Rules) (size : Nat) (s : State) : (next rules size s
   omega
 
 theorem lawful (rules : Rules) (size : Nat) (memory : Table) : (format rules size memory).Lawful where
-  steady s _ := steady_next rules size s
+  steady s _ := settled_next rules size s
   budget {s out data pos p s' pos'} hp h := by
     have := eager_next rules size s h
-    have := (steady_next rules size s).inside hp h
+    have := (settled_next rules size s).inside hp h
     show 8 * data.size - pos' < 8 * data.size - pos
     omega
 

@@ -46,38 +46,44 @@ theorem steady_header (rules : Rules) : (header rules).Steady := by
   have := steady_dynamicCodes rules
   steady
 
-theorem steady_element (codes : Codes) (last : Bool) (history : ByteArray) (start : Nat) (out : ByteArray) :
-    (element codes last history start out).Steady := by
+theorem steady_element (reaches : Nat → Nat → Bool) (codes : Codes) (last : Bool) (history : ByteArray) (start : Nat)
+    (out : ByteArray) : (element reaches codes last history start out).Steady := by
   unfold element
   have := codes.literals.steady_read (ε := Error)
   have := codes.distances.steady_read (ε := Error)
   steady
 
-theorem steady_next (rules : Rules) (history : ByteArray) (start : Nat) (s : State) (out : ByteArray) :
-    (next rules history start s out).Steady := by
-  cases s <;> unfold next
+theorem steady_nextWithin (reaches : Nat → Nat → Bool) (rules : Rules) (history : ByteArray) (start : Nat) (s : State)
+    (out : ByteArray) : (nextWithin reaches rules history start s out).Steady := by
+  cases s <;> unfold nextWithin
   · exact steady_header rules
   · steady
-  · exact steady_element _ _ _ _ _
+  · exact steady_element _ _ _ _ _ _
+
+theorem steady_next (rules : Rules) (history : ByteArray) (start : Nat) (s : State) (out : ByteArray) :
+    (next rules history start s out).Steady := steady_nextWithin _ rules history start s out
 
 theorem eager_header (rules : Rules) : (header rules).Eager := by
   refine eager_bind (eager_number (by decide)) fun _ => ?_
   have := steady_dynamicCodes rules
   steady
 
-theorem eager_element (codes : Codes) (last : Bool) (history : ByteArray) (start : Nat) (out : ByteArray) :
-    (element codes last history start out).Eager := by
+theorem eager_element (reaches : Nat → Nat → Bool) (codes : Codes) (last : Bool) (history : ByteArray) (start : Nat)
+    (out : ByteArray) : (element reaches codes last history start out).Eager := by
   refine eager_bind codes.literals.eager_read fun _ => ?_
   have := codes.distances.steady_read (ε := Error)
   steady
 
 /-- Every element takes a bit at least. -/
-theorem eager_next (rules : Rules) (history : ByteArray) (start : Nat) (s : State) (out : ByteArray) :
-    (next rules history start s out).Eager := by
-  cases s <;> unfold next
+theorem eager_nextWithin (reaches : Nat → Nat → Bool) (rules : Rules) (history : ByteArray) (start : Nat) (s : State)
+    (out : ByteArray) : (nextWithin reaches rules history start s out).Eager := by
+  cases s <;> unfold nextWithin
   · exact eager_header rules
   · exact eager_bind (eager_number (by decide)) fun _ => by steady
-  · exact eager_element _ _ _ _ _
+  · exact eager_element _ _ _ _ _ _
+
+theorem eager_next (rules : Rules) (history : ByteArray) (start : Nat) (s : State) (out : ByteArray) :
+    (next rules history start s out).Eager := eager_nextWithin _ rules history start s out
 
 /-- An element is the same wherever its stream's output begins. -/
 theorem next_moved (rules : Rules) (history before : ByteArray) (s : State) (out : ByteArray) :
@@ -86,16 +92,17 @@ theorem next_moved (rules : Rules) (history before : ByteArray) (s : State) (out
   | header | stored => rfl
   | coded codes last =>
     have copied := copyFrom_append history before out 0
-    unfold next element
+    unfold next nextWithin element
     simp only [ByteArray.size_append, Nat.add_sub_cancel_left, Nat.sub_zero, ← copied, Nat.add_zero]
 
 /-- What a stream copies is its own, or in what is known. -/
-theorem next_within {rules : Rules} {history : ByteArray} {s : State} {out data : ByteArray} {pos pos' : Nat} {e : Next State}
-    (h : next rules history 0 s out data pos = .ok e pos') : e.piece.Within out := by
+theorem nextWithin_within {reaches : Nat → Nat → Bool} {rules : Rules} {history : ByteArray} {s : State} {out data : ByteArray}
+    {pos pos' start : Nat} {e : Next State} (h : nextWithin reaches rules history start s out data pos = .ok e pos') :
+    e.piece.Within out := by
   have ends {last : Bool} {p : Piece} (hp : p.Within out) : (endOfBlock last p).piece.Within out := by cases last <;> exact hp
   cases s with
   | header =>
-    unfold next header at h
+    unfold nextWithin header at h
     obtain ⟨bits, _, _, h⟩ := bind_ok h
     dsimp only at h
     generalize Gen.Deflate.BlockType.of _ = type at h
@@ -113,13 +120,13 @@ theorem next_within {rules : Rules} {history : ByteArray} {s : State} {out data 
     | .dynamic => obtain ⟨_, _, _, h⟩ := bind_ok h; cases h; trivial
     | .reserved => cases h
   | stored more last =>
-    unfold next at h
+    unfold nextWithin at h
     obtain ⟨_, _, _, h⟩ := bind_ok h
     cases more <;> cases h
     · exact ends trivial
     · trivial
   | coded codes last =>
-    unfold next element at h
+    unfold nextWithin element at h
     obtain ⟨value, _, _, h⟩ := bind_ok h
     cases value with
     | none => cases h
@@ -145,12 +152,17 @@ theorem next_within {rules : Rules} {history : ByteArray} {s : State} {out data 
           | some found =>
             obtain ⟨_, _, _, h⟩ := bind_ok h
             split at h
-            · next hd => cases h; exact hd
+            · cases h
+            split at h
+            · next hd => cases h; exact Nat.le_trans hd (Nat.sub_le _ _)
             split at h <;> cases h
             trivial
 
+theorem next_within {rules : Rules} {history : ByteArray} {s : State} {out data : ByteArray} {pos pos' : Nat} {e : Next State}
+    (h : next rules history 0 s out data pos = .ok e pos') : e.piece.Within out := nextWithin_within h
+
 theorem lawful (rules : Rules) (history : ByteArray) : (format rules history).Lawful where
-  steady := steady_next rules history 0
+  steady s out := (steady_next rules history 0 s out).settled
   budget {s out data pos p s' pos'} hp h := by
     have := eager_next rules history 0 s out h
     have := (steady_next rules history 0 s out).inside hp h

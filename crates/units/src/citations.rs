@@ -356,7 +356,7 @@ impl<'a> Cursor<'a> {
             }
         }
         // Texts whose number says nothing of their name here, and papers.
-        const NAMES: [(&str, &str); 14] = [
+        const NAMES: [(&str, &str); 15] = [
             // Its third edition, and not the name of the format.
             ("PNG 3", "png"),
             ("GB/T 32918.1", "sm2-1"),
@@ -372,6 +372,7 @@ impl<'a> Cursor<'a> {
             ("[BLAKE2]", "blake2"),
             ("[SipHash]", "siphash"),
             ("[RIPEMD-160]", "ripemd160"),
+            ("[XXHASH]", "xxhash"),
         ];
         // `PNG 30` is another one than `PNG 3`.
         let is_here = |own: &str| {

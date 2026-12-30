@@ -44,11 +44,6 @@ fn left_out(rfc: &mut Reading) -> Result<()> {
         ],
     )?;
     rfc.skip_section("§1.2", AUDIENCE)?;
-    rfc.skip_words(
-        "§1.4",
-        COMPRESSOR,
-        "a compliant compressor must produce files that conform to all the specifications presented here.",
-    )?;
     rfc.skip("§1.5", REFERS, &["See below"])?;
     rfc.skip_section("§1.6", HISTORY)?;
     rfc.skip("§2.1", INTRODUCES, &["In the diagrams below, a box like this:"])?;
@@ -58,11 +53,6 @@ fn left_out(rfc: &mut Reading) -> Result<()> {
     rfc.skip("§2.3.1", REFERS, &["See below for details.", "(See http://www.iso.ch", "See gopher://"])?;
     rfc.skip("§2.3.1.1", REFERS, &["Jean-Loup Gailly <gzip@prep.ai.mit.edu> is maintaining"])?;
     rfc.skip("§2.3.1.1", INTRODUCES, &["The following IDs are currently defined:"])?;
-    rfc.skip(
-        "§2.3.1.2",
-        COMPRESSOR,
-        &["A compliant compressor", "The compressor must set all reserved bits"],
-    )?;
     rfc.skip(
         "§4",
         REASONS,

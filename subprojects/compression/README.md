@@ -90,7 +90,7 @@ Brotli and Zstandard have `.reference` for the same: what the programs of their 
 import Compression.Gzip
 import Compression.Zlib
 import Compression.Zstd.Frame
-import Compression.Xxh64
+import Compression.XxHash.Digest
 open Compression
 
 -- "Hel" and "lo", each compressed by itself: all of the file, and only its first member
@@ -110,7 +110,7 @@ def frame := hex "28b5 2ffd 201a 5d00 0028 4c65 616e 2e01 00f1 4d20"
 #eval (Zstd.Dictionary.of known).map fun dictionary => Zstd.decode frame (dictionary := dictionary)
 -- Except.ok { output := "Hello, world. Hello, Lean.".toUTF8, used := 20, ended := Compression.End.done }
 
-#eval (Crc32.of "Hello".toUTF8, Adler32.of "Hello".toUTF8, Xxh64.of "Hello".toUTF8)
+#eval (Crc32.of "Hello".toUTF8, Adler32.of "Hello".toUTF8, XxHash.digest64 "Hello".toUTF8)
 -- (4157704578, 93061621, 753694413698530628)
 
 -- a check value goes on with the next piece
@@ -157,7 +157,8 @@ example (data : ByteArray) : (Gzip.decode data { output := some 1000 }).output.s
 | Brotli (RFC 7932) | `Compression.Brotli.Stream` | `Brotli.decode`, with the LZ77 dictionary and, by a rule, the large windows of RFC 9841 |
 | LZW as GIF has it (GIF89a, appendix F) | `Compression.Lzw.Expand` | `Lzw.decode`, with the minimum code size of an image, the codes of its data sub-blocks, put together, and how many values it has; `Lzw.expand` gives the table too, which the next image of a file begins with in Firefox |
 | Zstandard (RFC 8878) | `Compression.Zstd.Frame` | `Zstd.decode` for one frame, `Zstd.decodeFrames` for all of a file, with a `Dictionary`; `Zstd.skippables` finds the skippable frames of a file; `Zstd.codingLimits` are those of the content coding (RFC 9659) |
-| CRC-32, Adler-32, XXH64 | `Compression.Crc32`, `Compression.Adler32`, `Compression.Xxh64` | `of`, and for the first two `update` for the next piece |
+| CRC-32, Adler-32 | `Compression.Crc32`, `Compression.Adler32` | `of`, and `update` for the next piece |
+| XXH32, XXH64, XXH3-64, XXH3-128 | `Compression.XxHash.Digest` | `digest32`, `digest64`, `digest3` and `digest128`, with a seed or a secret; `Algorithm.update` for the next piece |
 
 `{ window := some n }` refuses a stream that asks for a window of more than `n` bytes.
 

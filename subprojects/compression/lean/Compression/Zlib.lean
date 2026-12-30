@@ -161,7 +161,7 @@ theorem eager_next (rules : Deflate.Rules) (dictionaries : List ByteArray) (s : 
     omega
 
 theorem lawful (rules : Deflate.Rules) (dictionaries : List ByteArray) : (format rules dictionaries).Lawful where
-  steady := steady_next rules dictionaries
+  steady s out := (steady_next rules dictionaries s out).settled
   budget {s out data pos p s' pos'} hp h := by
     have := eager_next rules dictionaries s out h
     have := (steady_next rules dictionaries s out).inside hp h

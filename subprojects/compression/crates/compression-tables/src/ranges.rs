@@ -56,7 +56,10 @@ pub fn conventions(rfc: &mut Reading, section: &str, has_boxes: bool) -> Result<
     }
     let numbers = rfc.boxed(section, &["76543210"])?;
     ensure!(numbers.rows.is_empty(), "the numbers of the bits have a row more");
-    let [example] = rfc.numbers::<1>(section, "For example, the decimal number {n} is stored as:")?;
+    // RFC 9841 says how many bits the number has.
+    let example = rfc.numbers::<1>(section, "For example, the decimal number {n} is stored as:");
+    let [example] = example
+        .or_else(|_| rfc.numbers::<1>(section, "For example, the decimal 16-bit number {n} is stored as:"))?;
     let drawn = rfc.bits(section)?;
     let [first, second] = drawn.values()?[..] else {
         anyhow::bail!("{} bytes, and not two", drawn.bytes.len())

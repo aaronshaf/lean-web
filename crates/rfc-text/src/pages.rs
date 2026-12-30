@@ -148,9 +148,14 @@ impl Paragraph {
             let is_between = line.starts_with('|') && line.ends_with('|') && line.contains(' ');
             is_between || line.contains(" | ") && !is_of_a_sentence(line)
         };
-        // A call in C, and not the end of an item: `b) this key shall be a green one (with three locks);`.
+        // A call in C, and not the end of an item: `b) this key shall be a green one (with three locks);`. What is called stands before its
+        // parenthesis, and in words there is a space: `is related to the formats of LZ77 (see reference [2]);`.
         let whole = text.split_whitespace().collect::<Vec<_>>().join(" ");
-        let is_call = |line: &&str| line.ends_with(");") && !line.contains(". ");
+        let is_of_words = |line: &str| {
+            let mut opens = line.match_indices('(').peekable();
+            opens.peek().is_some() && opens.all(|(at, _)| line[..at].ends_with(' ')) && is_of_a_sentence(line)
+        };
+        let is_call = |line: &&str| line.ends_with(");") && !line.contains(". ") && !is_of_words(line);
         let is_apart = |(at, _): (usize, &str)| whole[..at].ends_with(' ');
         let is_item_of_words = is_of_a_sentence(&whole)
             && mark(&whole).is_some()
@@ -356,6 +361,10 @@ mod tests {
             "   a) whoever opens the box shall leave the blue key where it is and take the\n      green one (if there is any at all);"
         ));
         assert!(is_prose("   – this key shall be a green one for a box of oak (with three locks);"));
+        assert!(is_prose(
+            // RFC 1951, 4.
+            "   compression algorithm, the format is related to the compressed\n   formats produced by LZ77 (Lempel-Ziv 1977, see reference [2] below);\n   since many variations of LZ77 are patented, it is strongly"
+        ));
         assert!(is_prose(
             // FIPS 180-4, 3.1.
             "If Z is an integer, 0 ≤ Z < 2^{128}, then Z=2^{64}X + Y, where 0 ≤ X < 2^{64} and 0 ≤ Y < 2^{64}."

@@ -1,0 +1,5 @@
+# What is read of RFC 7692 otherwise than it is written (spec 062 FR1): both errata are reported, and each has a page in docs/spec-issues/ and
+# an entry in DIFFERENCES.md. The words of an erratum are the RFC Editor's, and read from there.
+
+correction websocket-no-context-takeover, erratum 4982 (§7.1.1.1)
+correction websocket-payload-length, erratum 8099 (§7.2.3.3)

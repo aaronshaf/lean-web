@@ -1550,7 +1550,7 @@ license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its sect
 
 [rfc7692]
 title = "RFC 7692, Compression Extensions for WebSocket, whose examples are streams of DEFLATE"
-used-by = ["gen", "conformance compression/vectors"]
+used-by = ["gen", "coverage", "conformance compression/vectors"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc7692.versions."2015-12"]
@@ -1561,7 +1561,7 @@ license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its sect
 # The text that XXH64 is written from. RFC 8878 only names the function, with the address of its home page.
 [xxhash]
 title = "The description of the xxHash digest algorithms, in the repository of their reference implementation"
-read-by = "people"
+used-by = ["gen", "coverage"]
 latest = { tags = "https://github.com/Cyan4973/xxHash", pattern = "refs/tags/v{version}\n" }
 
 [xxhash.versions."0.8.4"]
@@ -1602,7 +1602,7 @@ license = "free to copy and distribute with its notice (\"Notices\")"
 
 [rfc9841]
 title = "RFC 9841, Shared Brotli Compressed Data Format"
-read-by = "people"
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9841.versions."2025-09"]
@@ -1612,7 +1612,7 @@ license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section
 
 [rfc9842]
 title = "RFC 9842, Compression Dictionary Transport"
-read-by = "people"
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9842.versions."2025-09"]

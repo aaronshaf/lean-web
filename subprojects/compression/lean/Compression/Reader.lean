@@ -101,9 +101,10 @@ def zeros (e : ε) : Reader ε Unit := fun data pos => match number (8 * ((pos +
 /-- Goes over `n` bits, whatever they are. -/
 def skip (n : Nat) : Reader ε Unit := fun data pos => if pos + n ≤ 8 * data.size then .ok () (pos + n) else .needsInput
 
-/-- The next `count` bytes, from the byte on that the position is in. -/
+/-- The next `count` bytes, from the next byte on that begins at the position or after it. -/
 def bytes (count : Nat) : Reader ε ByteArray := fun data pos =>
-  if pos + 8 * count ≤ 8 * data.size then .ok (data.extract (pos / 8) (pos / 8 + count)) (pos + 8 * count) else .needsInput
+  let start := (pos + 7) / 8
+  if start + count ≤ data.size then .ok (data.extract start (start + count)) (8 * (start + count)) else .needsInput
 
 /-- The number in `count` bytes after the ones that `value` has. "Within a computer, a number may occupy multiple bytes. All
 multi-byte numbers in the format described here are stored with the MOST-significant byte first (at the lower memory address)"

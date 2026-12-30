@@ -1,5 +1,5 @@
 import Compression.Gen.Zstd.Coding
-import Compression.Xxh64
+import Compression.XxHash.Digest
 import Compression.Zstd.Dictionary
 
 /-!
@@ -256,7 +256,7 @@ def next (rules : Rules) (dictionary : Dictionary) : State → (out : ByteArray)
     | .ok (content, e) => endBlock f e isLast (.bytes content) (out.size - f.start + content.size)
   | .checksum f, out => do
     let check ← .number (8 * Gen.Zstd.checksumBytes)
-    if check = (Xxh64.of (out.extract f.start out.size)).toNat % 2 ^ 32 then pure (.last .nothing) else .fail .checksum
+    if check = (XxHash.digest64 (out.extract f.start out.size)).toNat % 2 ^ 32 then pure (.last .nothing) else .fail .checksum
 
 /-! ## Decoding -/
 

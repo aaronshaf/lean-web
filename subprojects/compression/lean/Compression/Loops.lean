@@ -64,4 +64,26 @@ theorem count_set! {α : Type} (f : Nat → α) (left i : Nat) (a : Array α) (b
       · rw [ite_eq_left hr, ite_eq_left (by omega)]
       · rw [ite_eq_right hr, ite_eq_right (by omega)]
 
+/-- What a loop does that stops when a condition does not hold any more, and after `n` rounds. -/
+def whileUpTo {β : Type} (holds : β → Prop) [DecidablePred holds] (f : β → β) : (n : Nat) → β → β
+  | 0, b => b
+  | n + 1, b => if holds b then whileUpTo holds f n (f b) else b
+
+/-- `for _ in [0:n] do`, with a `break` at its beginning: how a `while` of C with a bound is generated. -/
+theorem forIn_while {β : Type} (n : Nat) (state : β) (holds : β → Prop) [DecidablePred holds] (f : β → β) :
+    (forIn (m := Id) [0:n] state fun _ b => if ¬ holds b then pure (ForInStep.done b) else pure (ForInStep.yield (f b))) =
+      whileUpTo holds f n state := by
+  have list (n i : Nat) (b : β) : (forIn (m := Id) (List.range' i n 1) b fun _ b =>
+      if ¬ holds b then pure (ForInStep.done b) else pure (ForInStep.yield (f b))) = whileUpTo holds f n b := by
+    induction n generalizing i b with
+    | zero => rfl
+    | succ n ih =>
+      rw [List.range'_succ, List.forIn_cons, whileUpTo]
+      by_cases h : holds b
+      · rw [ite_eq_right (fun hn => hn h), ite_eq_left h]; exact ih _ _
+      · rw [ite_eq_left h, ite_eq_right h]; rfl
+  have size : ([0:n] : Std.Legacy.Range).size = n := by simp [Std.Legacy.Range.size]
+  rw [Std.Legacy.Range.forIn_eq_forIn_range', size]
+  exact list n 0 state
+
 end Compression

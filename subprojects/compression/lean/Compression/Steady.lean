@@ -25,6 +25,18 @@ theorem Agree.mono {data data' : ByteArray} {pos pos' : Nat} (h : Agree data dat
 theorem Agree.symm {data data' : ByteArray} {pos : Nat} (h : Agree data data' pos) : Agree data' data pos :=
   ⟨h.right, h.left, fun i hi => (h.same i hi).symm⟩
 
+/-- Two inputs that have the same bits from a position up to another one, which are all there in the second one. -/
+structure Same (data data' : ByteArray) (pos pos' : Nat) : Prop where
+  inside : pos' ≤ 8 * data'.size
+  same : ∀ i, pos ≤ i → i < pos' → bit data i = bit data' i
+
+theorem Same.mono {data data' : ByteArray} {pos pos' start stop : Nat} (h : Same data data' pos pos') (hs : pos ≤ start)
+    (hp : stop ≤ pos') : Same data data' start stop :=
+  ⟨Nat.le_trans hp h.inside, fun i h1 h2 => h.same i (Nat.le_trans hs h1) (Nat.lt_of_lt_of_le h2 hp)⟩
+
+theorem Agree.sameFrom {data data' : ByteArray} {pos' : Nat} (h : Agree data data' pos') (pos : Nat) : Same data data' pos pos' :=
+  ⟨h.right, fun i _ hi => h.same i hi⟩
+
 /-- What is found when there are so many bytes more before the position. -/
 def Read.moved {ε α : Type} (bytes : Nat) : Read ε α → Read ε α
   | .ok a pos => .ok a (8 * bytes + pos)
@@ -106,27 +118,45 @@ structure Steady (r : Reader ε α) : Prop where
   forward : ∀ {data pos a pos'}, r data pos = .ok a pos' → pos ≤ pos'
   /-- It stays inside of the input. -/
   inside : ∀ {data pos a pos'}, pos ≤ 8 * data.size → r data pos = .ok a pos' → pos' ≤ 8 * data.size
-  /-- What it finds follows from the bytes before the position it gets to, the one that the position is in among them. -/
-  same : ∀ {data data' pos a pos'}, r data pos = .ok a pos' → Agree data data' (8 * ((pos' + 7) / 8)) →
-    r data' pos = .ok a pos'
+  /-- What it finds follows from the bits that it passes. -/
+  passes : ∀ {data data' pos a pos'}, r data pos = .ok a pos' → Same data data' pos pos' → r data' pos = .ok a pos'
   /-- An error stays one when more input follows. -/
   error : ∀ {data data' pos e}, pos ≤ 8 * data.size → r data pos = .error e → Agree data data' (8 * data.size) →
     r data' pos = .error e
   /-- It finds the same wherever its bytes are: whole bytes that come before them make no difference. -/
   moved : ∀ before data pos, r (before ++ data) (8 * before.size + pos) = (r data pos).moved before.size
 
+/-- What a format needs of the reader of its elements. A steady one has it, and so has one that looks at the other bits of the
+last byte, as two browsers' LZW decoders do. -/
+structure Settled (r : Reader ε α) : Prop where
+  forward : ∀ {data pos a pos'}, r data pos = .ok a pos' → pos ≤ pos'
+  inside : ∀ {data pos a pos'}, pos ≤ 8 * data.size → r data pos = .ok a pos' → pos' ≤ 8 * data.size
+  /-- What it finds follows from the bytes before the position it gets to, the one that the position is in among them. -/
+  same : ∀ {data data' pos a pos'}, r data pos = .ok a pos' → Agree data data' (8 * ((pos' + 7) / 8)) →
+    r data' pos = .ok a pos'
+  error : ∀ {data data' pos e}, pos ≤ 8 * data.size → r data pos = .error e → Agree data data' (8 * data.size) →
+    r data' pos = .error e
+  moved : ∀ before data pos, r (before ++ data) (8 * before.size + pos) = (r data pos).moved before.size
+
+theorem Steady.settled {r : Reader ε α} (hr : Steady r) : Settled r where
+  forward := hr.forward
+  inside := hr.inside
+  same h hd := hr.passes h ((hd.mono (by omega)).sameFrom _)
+  error := hr.error
+  moved := hr.moved
+
 theorem steady_pure (a : α) : Steady (pure a : Reader ε α) where
   moved _ _ _ := rfl
   forward h := by cases h; exact Nat.le_refl _
   inside hp h := by cases h; exact hp
-  same h _ := by cases h; rfl
+  passes h _ := by cases h; rfl
   error _ h := by cases h
 
 theorem steady_fail (e : ε) : Steady (Reader.fail e : Reader ε α) where
   moved _ _ _ := rfl
   forward h := by cases h
   inside _ h := by cases h
-  same h := by cases h
+  passes h := by cases h
   error _ h _ := by cases h; rfl
 
 /-- What two readers do one after the other, when the first one finds something. -/
@@ -142,6 +172,41 @@ theorem bind_ok {r : Reader ε α} {f : α → Reader ε β} {data : ByteArray} 
 
 theorem steady_bind {r : Reader ε α} {f : α → Reader ε β} (hr : Steady r) (hf : ∀ a, Steady (f a)) :
     Steady (r >>= f) where
+  moved before data pos := by
+    show Reader.bind r f _ _ = (Reader.bind r f data pos).moved _
+    unfold Reader.bind
+    rw [hr.moved]
+    cases r data pos with
+    | ok a mid => exact (hf a).moved before data mid
+    | needsInput => rfl
+    | error e => rfl
+  forward h := by
+    obtain ⟨a, mid, h1, h2⟩ := bind_ok h
+    exact Nat.le_trans (hr.forward h1) ((hf a).forward h2)
+  inside hp h := by
+    obtain ⟨a, mid, h1, h2⟩ := bind_ok h
+    exact (hf a).inside (hr.inside hp h1) h2
+  passes h hd := by
+    obtain ⟨a, mid, h1, h2⟩ := bind_ok h
+    show Reader.bind r f _ _ = _
+    unfold Reader.bind
+    rw [hr.passes h1 (hd.mono (Nat.le_refl _) ((hf a).forward h2))]
+    exact (hf a).passes h2 (hd.mono (hr.forward h1) (Nat.le_refl _))
+  error {data data' pos e} hp h hd := by
+    replace h : Reader.bind r f data pos = .error e := h
+    show Reader.bind r f data' pos = .error e
+    unfold Reader.bind at h ⊢
+    split at h
+    · next a mid h1 =>
+      have hm := hr.inside hp h1
+      rw [hr.settled.same h1 (hd.mono (by omega))]
+      exact (hf a).error hm h hd
+    · cases h
+    · next e' h1 =>
+      cases h
+      rw [hr.error hp h1 hd]
+
+theorem settled_bind {r : Reader ε α} {f : α → Reader ε β} (hr : Settled r) (hf : ∀ a, Settled (f a)) : Settled (r >>= f) where
   moved before data pos := by
     show Reader.bind r f _ _ = (Reader.bind r f data pos).moved _
     unfold Reader.bind
@@ -197,16 +262,16 @@ theorem steady_number (n : Nat) : Steady (number n : Reader ε Nat) where
     unfold number at h
     split at h <;> cases h
     assumption
-  same {data data' pos a pos'} h hd := by
+  passes {data data' pos a pos'} h hd := by
     unfold number at h ⊢
     split at h
     · cases h
-      rw [ite_eq_left (by have := hd.right; omega)]
+      rw [ite_eq_left hd.inside]
       congr 1
       refine Nat.eq_of_testBit_eq fun i => ?_
       rw [testBit_number, testBit_number]
       by_cases hi : i < n
-      · rw [hd.same (pos + i) (by omega)]
+      · rw [hd.same (pos + i) (by omega) (by omega)]
       · rw [decide_eq_false hi]; rfl
     · cases h
   error _ h := by
@@ -243,11 +308,11 @@ theorem steady_flag : Steady (flag : Reader ε Bool) where
     unfold flag at h
     split at h <;> cases h
     omega
-  same h hd := by
+  passes h hd := by
     unfold flag at h ⊢
     split at h
     · cases h
-      rw [ite_eq_left (by have := hd.right; omega), hd.same _ (by omega)]
+      rw [ite_eq_left (Nat.lt_of_succ_le hd.inside), hd.same _ (Nat.le_refl _) (Nat.lt_succ_self _)]
     · cases h
   error _ h := by
     unfold flag at h
@@ -277,20 +342,19 @@ theorem steady_branch {zero one : Reader ε α} (hz : Steady zero) (ho : Steady 
       · exact hz.inside (by omega) h
       · exact ho.inside (by omega) h
     · cases h
-  same {data data' pos a pos'} h hd := by
+  passes {data data' pos a pos'} h hd := by
     unfold branch at h ⊢
+    have := hd.inside
     split at h
     · split at h
       · next hb =>
         have := hz.forward h
-        have := hd.right
-        rw [ite_eq_left (by omega), ← hd.same pos (by omega), hb]
-        exact hz.same h hd
+        rw [ite_eq_left (by omega), ← hd.same pos (Nat.le_refl _) (by omega), hb]
+        exact hz.passes h (hd.mono (Nat.le_succ _) (Nat.le_refl _))
       · next hb =>
         have := ho.forward h
-        have := hd.right
-        rw [ite_eq_left (by omega), ← hd.same pos (by omega), hb]
-        exact ho.same h hd
+        rw [ite_eq_left (by omega), ← hd.same pos (Nat.le_refl _) (by omega), hb]
+        exact ho.passes h (hd.mono (Nat.le_succ _) (Nat.le_refl _))
     · cases h
   error {data data' pos e} hp h hd := by
     unfold branch at h ⊢
@@ -309,7 +373,7 @@ theorem steady_align : Steady (align : Reader ε Unit) where
     omega
   forward h := by cases h; omega
   inside _ h := by cases h; omega
-  same h _ := by cases h; rfl
+  passes h _ := by cases h; rfl
   error _ h := by cases h
 
 theorem zeros_ok {e : ε} {data : ByteArray} {pos : Nat} {a : Unit} {pos' : Nat} :
@@ -337,13 +401,13 @@ theorem steady_zeros (e : ε) : Steady (zeros e : Reader ε Unit) where
     | error e => rfl
   forward h := (steady_number _).forward (zeros_ok.1 h)
   inside hp h := (steady_number _).inside hp (zeros_ok.1 h)
-  same h hd := zeros_ok.2 ((steady_number _).same (zeros_ok.1 h) hd)
+  passes h hd := zeros_ok.2 ((steady_number _).passes (zeros_ok.1 h) hd)
   error {data data' pos e'} hp h hd := by
     unfold zeros at h ⊢
     split at h
     · next n mid hn =>
       have := (steady_number _).inside hp hn
-      rw [(steady_number _).same hn (hd.mono (by omega))]
+      rw [(steady_number _).settled.same hn (hd.mono (by omega))]
       split at h
       · cases h
       · next hz => cases h; simp only [ite_eq_right hz]
@@ -365,10 +429,10 @@ theorem steady_skip (n : Nat) : Steady (skip n : Reader ε Unit) where
     unfold skip at h
     split at h <;> cases h
     assumption
-  same h hd := by
+  passes h hd := by
     unfold skip at h ⊢
     split at h <;> cases h
-    rw [ite_eq_left (by have := hd.right; omega)]
+    rw [ite_eq_left hd.inside]
   error _ h := by
     unfold skip at h
     split at h <;> cases h
@@ -376,26 +440,30 @@ theorem steady_skip (n : Nat) : Steady (skip n : Reader ε Unit) where
 theorem steady_bytes (count : Nat) : Steady (bytes count : Reader ε ByteArray) where
   moved before data pos := by
     unfold bytes
-    rw [ByteArray.size_append, show (8 * before.size + pos) / 8 = before.size + pos / 8 by omega]
-    by_cases h : pos + 8 * count ≤ 8 * data.size
+    dsimp only
+    rw [ByteArray.size_append, show (8 * before.size + pos + 7) / 8 = before.size + (pos + 7) / 8 by omega]
+    by_cases h : (pos + 7) / 8 + count ≤ data.size
     · rw [ite_eq_left h, ite_eq_left (by omega), ByteArray.extract_append, ByteArray.extract_eq_empty_iff.2 (by omega),
-        ByteArray.empty_append, Nat.add_sub_cancel_left, Nat.add_assoc before.size, Nat.add_sub_cancel_left, Nat.add_assoc]
+        ByteArray.empty_append, Nat.add_sub_cancel_left, Nat.add_assoc before.size, Nat.add_sub_cancel_left, Nat.mul_add]
       rfl
     · rw [ite_eq_right h, ite_eq_right (by omega)]; rfl
   forward h := by
     unfold bytes at h
+    dsimp only at h
     split at h <;> cases h
     omega
   inside _ h := by
     unfold bytes at h
+    dsimp only at h
     split at h <;> cases h
-    assumption
-  same {data data' pos a pos'} h hd := by
+    omega
+  passes {data data' pos a pos'} h hd := by
     unfold bytes at h ⊢
+    dsimp only at h ⊢
     split at h
     · next hs =>
       cases h
-      have := hd.right
+      have := hd.inside
       rw [ite_eq_left (by omega)]
       congr 1
       refine ByteArray.ext_getElem ?_ fun i hi hi' => ?_
@@ -404,11 +472,11 @@ theorem steady_bytes (count : Nat) : Steady (bytes count : Reader ε ByteArray) 
       · rw [ByteArray.size_extract] at hi hi'
         rw [ByteArray.getElem_extract, ByteArray.getElem_extract, ← UInt8.toNat_inj]
         refine Nat.eq_of_testBit_eq fun j => ?_
-        rw [← getElem!_pos data' (pos / 8 + i) (by omega), ← getElem!_pos data (pos / 8 + i) (by omega)]
+        rw [← getElem!_pos data' ((pos + 7) / 8 + i) (by omega), ← getElem!_pos data ((pos + 7) / 8 + i) (by omega)]
         by_cases hj : j < 8
-        · have := hd.same (8 * (pos / 8 + i) + j) (by omega)
-          rw [bit_eq, bit_eq, show (8 * (pos / 8 + i) + j) / 8 = pos / 8 + i by omega,
-            show (8 * (pos / 8 + i) + j) % 8 = j by omega] at this
+        · have := hd.same (8 * ((pos + 7) / 8 + i) + j) (by omega) (by omega)
+          rw [bit_eq, bit_eq, show (8 * ((pos + 7) / 8 + i) + j) / 8 = (pos + 7) / 8 + i by omega,
+            show (8 * ((pos + 7) / 8 + i) + j) % 8 = j by omega] at this
           exact this.symm
         · have high (b : UInt8) : b.toNat.testBit j = false :=
             Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le b.toNat_lt (Nat.pow_le_pow_right (by decide) (by omega)))
@@ -416,6 +484,7 @@ theorem steady_bytes (count : Nat) : Steady (bytes count : Reader ε ByteArray) 
     · cases h
   error _ h := by
     unfold bytes at h
+    dsimp only at h
     split at h <;> cases h
 
 theorem steady_bigEndian (count value : Nat) : Steady (bigEndian count value : Reader ε Nat) := by
@@ -435,7 +504,7 @@ theorem steady_within {ε' : Type} {f : ε → ε'} {r : Reader ε α} (hr : Ste
     cases r data pos <;> rfl
   forward h := hr.forward (within_ok.1 h)
   inside hp h := hr.inside hp (within_ok.1 h)
-  same h hd := within_ok.2 (hr.same (within_ok.1 h) hd)
+  passes h hd := within_ok.2 (hr.passes (within_ok.1 h) hd)
   error {data data' pos e} hp h hd := by
     unfold within at h ⊢
     split at h
@@ -467,6 +536,7 @@ theorem eager_flag : Eager (flag : Reader ε Bool) := fun h => by
 
 theorem eager_bytes {count : Nat} (hn : 0 < count) : Eager (bytes count : Reader ε ByteArray) := fun h => by
   unfold bytes at h
+  dsimp only at h
   split at h <;> cases h
   omega
 
@@ -516,8 +586,9 @@ theorem whole_skip {n : Nat} (hn : n % 8 = 0) : Whole (skip n : Reader ε Unit) 
   split at h <;> cases h
   omega
 
-theorem whole_bytes (count : Nat) : Whole (bytes count : Reader ε ByteArray) := fun _ _ _ _ h h8 => by
+theorem whole_bytes (count : Nat) : Whole (bytes count : Reader ε ByteArray) := fun _ _ _ _ h _ => by
   unfold bytes at h
+  dsimp only at h
   split at h <;> cases h
   omega
 

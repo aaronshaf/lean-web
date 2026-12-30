@@ -21,7 +21,7 @@ def simple (bits : Nat) (symbols : List Nat) : List (Nat × Nat) := (1, 2) :: (s
 
 /-- What a stream decodes to: how it ends, and the output. -/
 def ending (fields : List (Nat × Nat)) (rules : Rules := .standard) (known : String := "") : End Error × String :=
-  let d := decode (stream fields) {} rules known.toUTF8
+  let d := decode (stream fields) {} rules (known.toUTF8 : ByteArray)
   (d.ended, String.ofList (d.output.toList.map fun b => Char.ofNat b.toNat))
 
 /-- spec 062 FR1: two literals, and a copy of six bytes from two before, which overlaps itself. -/
@@ -182,7 +182,7 @@ theorem copies_from_a_dictionary :
     ending fields (known := "ab") = (.done, "abab") ∧
     ending fields .reference "ab" = (.error .dictionaryEnd, "") ∧
     let text := "kot lomom kolol slona\n".toUTF8
-    decode ⟨#[0xa1, 0xa8, 0x00, 0xc0, 0x2f, 0x01, 0x10, 0xc4, 0x44, 0x09, 0x00]⟩ {} .reference text = ⟨text, 11, .done⟩ := by
+    decode ⟨#[0xa1, 0xa8, 0x00, 0xc0, 0x2f, 0x01, 0x10, 0xc4, 0x44, 0x09, 0x00]⟩ {} .reference (text : ByteArray) = ⟨text, 11, .done⟩ := by
   decide +kernel
 
 /-- spec 062 FR2, FR9: a window above the limit, a large window (RFC 9841 §6) by the rules, and the sizes of its distance

@@ -16,8 +16,13 @@ mod drawn;
 mod gzip;
 mod layout;
 mod lean;
+mod markdown;
+mod messages;
+mod pseudo;
 mod ranges;
 mod reasons;
+mod shared;
+mod xxhash;
 mod zlib;
 mod zstd;
 
@@ -30,11 +35,16 @@ use rfc_text::changes::unnoticed;
 use rfc_text::documents::{self, Documents};
 use rfc_text::errata::Published;
 use rfc_text::reading::Reading;
-use rfc_text::units::Text;
+use rfc_text::units::{Left, Text};
 use rfc_text::{corrections, errata};
 use units::citations::Citation;
 use units::{Inputs, Role, Tree};
 use versions::{DEFAULT_SET, VersionSet, Versions};
+
+/// The name of a text's file.
+fn file_of(text: &str) -> String {
+    if text == MARKDOWN { "xxhash_spec.md".to_string() } else { format!("{text}.txt") }
+}
 
 /// What reads a text and gives its files.
 type Reader = fn(&mut Reading) -> Result<Vec<(String, String)>>;
@@ -47,7 +57,14 @@ const TEXTS: &[(&str, Reader)] = &[
     ("rfc1950", zlib::files),
     ("rfc1951", deflate::files),
     ("rfc1952", gzip::files),
+    ("rfc7692", messages::files),
+    ("rfc9841", shared::files),
+    ("rfc9842", coding::dictionaries),
+    ("xxhash", xxhash::files),
 ];
+
+/// The one text that is no RFC.
+const MARKDOWN: &str = "xxhash";
 
 /// Where the corrections of the texts are, `<text>/<version>/corrections.txt`, from the root of the repository.
 const DATA: &str = "subprojects/compression/spec-data";
@@ -94,13 +111,16 @@ impl Texts<'_> {
     /// The text itself.
     fn text(&self, rfc: &str) -> Result<String> {
         let given = self.given.iter().find(|(name, _)| name == rfc).map(|(_, directory)| directory.clone());
-        let path = given.map_or_else(|| self.set.directory(rfc), Ok)?.join(format!("{rfc}.txt"));
+        let path = given.map_or_else(|| self.set.directory(rfc), Ok)?.join(file_of(rfc));
         std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))
     }
 
     /// A text with those of its corrections that are among these errata, and the numbers of the others.
     fn with_errata(&self, rfc: &str, errata: &BTreeMap<u32, Published>) -> Result<(Reading, Vec<u32>)> {
         let text = self.text(rfc)?;
+        if rfc == MARKDOWN {
+            return Ok((Reading::of_sections(markdown::sections(&text), &[])?, Vec::new()));
+        }
         let path = Path::new(DATA).join(rfc).join(self.set.version(rfc)?).join("corrections.txt");
         if !path.is_file() {
             return Ok((Reading::new(&text), Vec::new()));
@@ -119,9 +139,13 @@ impl Texts<'_> {
         Ok(Read { rfc, files, gone })
     }
 
-    /// What RFC 7932 says in the words of RFC 1951.
-    fn share(&self, brotli: &mut Reading) -> Result<()> {
-        brotli::shared(brotli, &self.with_errata("rfc1951", &self.errata)?.0).context("RFC 7932")
+    /// What RFC 7932 says in the words of RFC 1951, and RFC 9841 in those of RFC 7932.
+    fn share(&self, name: &str, rfc: &mut Reading) -> Result<()> {
+        match name {
+            "rfc7932" => brotli::same(rfc, &self.with_errata("rfc1951", &self.errata)?.0).context("RFC 7932"),
+            "rfc9841" => shared::same(rfc, &self.with_errata("rfc7932", &self.errata)?.0).context("RFC 9841"),
+            _ => Ok(()),
+        }
     }
 }
 
@@ -173,9 +197,7 @@ fn run(arguments: &[String]) -> Result<bool> {
             is_all_noticed &= unnoticed.is_empty();
         }
         files.extend(own);
-        if *name == "rfc7932" {
-            texts.share(&mut rfc)?;
-        }
+        texts.share(name, &mut rfc)?;
         open.push((name, rfc));
     }
     if is_list {
@@ -239,18 +261,16 @@ fn coverage(inputs: Inputs) -> Result<bool> {
     let (errata, tree) = (errata::read(list)?, Tree::read(Path::new("."))?);
     for (name, read) in TEXTS.iter().filter(|(own, _)| texts.given.iter().any(|(name, _)| name == own)) {
         let mut rfc = texts.read(name, *read)?.rfc;
-        if *name == "rfc7932" {
-            texts.share(&mut rfc)?;
-        }
+        texts.share(name, &mut rfc)?;
         let text = texts.text(name)?;
         let units = rfc_text::units::of_reading(
             &Text { name, cited: name, text: &text },
             &rfc,
             &errata,
             &tree,
-            |why| (why == reasons::COMPRESSOR).then_some(reasons::A_COMPRESSOR),
+            |why| if why == reasons::OF_NET { Left::Elsewhere } else { Left::Nothing },
         )?;
-        println!("{}", units::read_line(name, &BTreeMap::from([(format!("{name}.txt"), units.len())])));
+        println!("{}", units::read_line(name, &BTreeMap::from([(file_of(name), units.len())])));
         for unit in units {
             println!("{}", unit.line()?);
         }

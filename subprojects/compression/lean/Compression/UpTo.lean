@@ -114,10 +114,10 @@ theorem upTo_more {n : Nat} {s : σ} {out data : ByteArray} {pos : Nat} {p : Pie
 
 theorem lawful_upTo (hF : F.Lawful) (n : Nat) : (F.upTo n).Lawful where
   steady s out := by
-    show (if n ≤ out.size then _ else _ : Reader ε (Next σ)).Steady
+    show (if n ≤ out.size then _ else _ : Reader ε (Next σ)).Settled
     split
-    · exact Reader.steady_pure _
-    · exact Reader.steady_bind (hF.steady s out) fun _ => Reader.steady_pure _
+    · exact (Reader.steady_pure _).settled
+    · exact Reader.settled_bind (hF.steady s out) fun _ => (Reader.steady_pure _).settled
   budget hp h := by
     obtain ⟨p', h⟩ := upTo_more h
     exact hF.budget hp h

@@ -14,7 +14,7 @@ use crate::ranges::{conventions, range, ranges};
 use crate::reasons::*;
 
 /// The elementary transformations, in the order of their values in appendix B.
-const ELEMENTARY: [&str; 21] = [
+pub const ELEMENTARY: [&str; 21] = [
     "Identity",
     "FermentFirst",
     "FermentAll",
@@ -95,7 +95,7 @@ pub fn files(rfc: &mut Reading) -> Result<Vec<(String, String)>> {
 
 /// "For the sake of completeness, we always include the whole text of the relevant parts of RFC 1951" (§1.2): these sentences are RFC
 /// 1951's in other words, and the library quotes them from there.
-pub fn shared(rfc: &mut Reading, deflate: &Reading) -> Result<()> {
+pub fn same(rfc: &mut Reading, deflate: &Reading) -> Result<()> {
     let words = [
         ("machines that store", "machines which store"),
         ("most and least significant bit (lsb)", "most- and least-significant bit"),
@@ -185,7 +185,6 @@ fn left_out(rfc: &mut Reading) -> Result<()> {
                 "* compress specialized data",
             ],
         ),
-        ("§1.4", COMPRESSOR, &["A compliant compressor must"]),
         ("§1.5", REFERS, &["See below"]),
         (
             "§2",
@@ -255,23 +254,6 @@ fn left_out(rfc: &mut Reading) -> Result<()> {
         ),
         ("§9.1", INTRODUCES, &["The stream header has only"]),
         ("§9.2", INTRODUCES, &["The format of the meta-block header is"]),
-        ("§11.1", COMPRESSOR, &["In this section, we present", "Note that this simple algorithm"]),
-        (
-            "§12",
-            COMPRESSOR,
-            &[
-                "Correspondingly, possible attacks",
-                "As described in Section 11.1",
-                "bytes is sufficient to hold",
-                "Therefore, compressor implementations",
-                "If their output buffer is full",
-                "The resource consumption of a compressor",
-                "If the system containing a compressor",
-                "A possible attack against a system that sends",
-                "An attacker who can repeatedly",
-                "To protect against this kind",
-            ],
-        ),
         ("§13", INTRODUCES, &["The \"HTTP Content Coding Registry\""]),
         ("§A", INTRODUCES, &["The number of words for each length"]),
         ("§B", CHECKED, &["In order to generate a length", "The byte sequences that represent"]),
@@ -283,9 +265,6 @@ fn left_out(rfc: &mut Reading) -> Result<()> {
     rfc.skip_section("§1.2", AUDIENCE)?;
     rfc.skip_section("§9", INTRODUCES)?;
     rfc.skip_section("§11", "it says that what is below it is no part of the format")?;
-    for section in ["§11.2", "§11.3"] {
-        rfc.skip_section(section, COMPRESSOR)?;
-    }
     rfc.skip_section("§D", REFERS)
 }
 
@@ -1087,14 +1066,29 @@ fn code(rfc: &mut Reading, steps: &Source, [transform, ferment]: [&str; 2], out:
 }
 
 /// §1.5 and §1.5.1: how numbers are stored, and elements packed.
-fn elements(rfc: &mut Reading, out: &mut Module) -> Result<()> {
+pub fn elements(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     let stored = conventions(rfc, "§1.5", false)?;
     let about = "Two bytes, and the number that they are stored for (§1.5).";
     out.define("stored", about, "List UInt8 × Nat", stored);
     // Integers with their numbers of bits, and prefix codes.
     let sentence = "As an example, consider packing the following data elements into a sequence of {n} bytes: {n}-bit integer value {n}, {n}-bit integer value {n}, prefix code {w}, prefix code {w}, \
                     {n}-bit integer value {n}.";
-    let values = rfc.says("§1.5.1", sentence)?;
+    // RFC 9841 says the lengths of the prefix codes, too, and writes `b'110`.
+    let longer = sentence.replace(
+        "prefix code {w}, prefix code {w}, ",
+        "{n}-bit prefix code b'{w} {n}-bit prefix code b'{w} and ",
+    );
+    let mut values = rfc.says("§1.5.1", sentence).or_else(|_| rfc.says("§1.5.1", &longer))?;
+    if values.len() == 11 {
+        for i in [5, 6] {
+            let bits = number(&values.remove(i))?;
+            ensure!(
+                values[i].trim_end_matches(',').len() as u64 == bits,
+                "the prefix code {} has not {bits} bits",
+                values[i]
+            );
+        }
+    }
     let code = |i: usize| values[i].trim_end_matches(',');
     let integer = |i: usize| -> Result<(u64, u64)> { Ok((number(&values[i])?, number(&values[i + 1])?)) };
     let (first, second, last) = (integer(1)?, integer(3)?, integer(7)?);

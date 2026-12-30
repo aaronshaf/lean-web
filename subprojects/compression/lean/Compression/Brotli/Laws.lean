@@ -182,27 +182,27 @@ theorem steady_distance (rules : Rules) (m : MetaBlock) (length : Nat) : (distan
     | exact Types.steady_next _ _ _
     | exact Full.steady_read _
 
-theorem MetaBlock.steady_give (m : MetaBlock) (p : Piece) (isFree : Bool) : (m.give p isFree).Steady := by
+theorem MetaBlock.steady_give (m : MetaBlock) (p : Piece) : (m.give p).Steady := by
   unfold give
   steady
 
-theorem steady_copy (rules : Rules) (known : ByteArray) (m : MetaBlock) (length distance : Nat) (isLast isFree : Bool)
-    (out : ByteArray) : (copy rules known m length distance isLast isFree out).Steady := by
+theorem steady_copy (rules : Rules) (shared : Shared) (m : MetaBlock) (length distance : Nat) (isLast : Bool)
+    (out : ByteArray) : (copy rules shared m length distance isLast out).Steady := by
   unfold copy
   steady
-  all_goals exact MetaBlock.steady_give _ _ _
+  all_goals exact MetaBlock.steady_give _ _
 
 theorem MetaBlock.steady_finish (rules : Rules) (m : MetaBlock) : (m.finish rules).Steady := by
   unfold finish
   steady
 
-theorem steady_next (rules : Rules) (known : ByteArray) (s : State) (out : ByteArray) : (next rules known s out).Steady := by
+theorem steady_next (rules : Rules) (shared : Shared) (s : State) (out : ByteArray) : (next rules shared s out).Steady := by
   cases s <;> unfold next
   case command => exact steady_command _ _
   case literal => exact steady_literal _ _ _ _ _ _
   case distance => exact steady_distance _ _ _
   case whole => exact MetaBlock.steady_finish _ _
-  case copy => exact steady_copy _ _ _ _ _ _ _ _
+  case copy => exact steady_copy _ _ _ _ _ _ _
   all_goals steady
   all_goals first
     | exact steady_readWindow _
@@ -291,136 +291,196 @@ theorem readKind_length {data : ByteArray} {pos pos' : Nat} {kind : Kind} (h : r
 
 /-! ### What an element does to the budget -/
 
-theorem MetaBlock.inCommand_budget (m : MetaBlock) (literals length : Nat) (d : Option Nat) :
-    (m.inCommand literals length d).left = m.left ∧ (m.inCommand literals length d).rank ≤ 2 := by
-  cases literals
-  · cases d <;> exact ⟨rfl, Nat.le_of_ble_eq_true rfl⟩
-  · exact ⟨rfl, Nat.le_refl 2⟩
+/-- More than any block count is: 16625 and what 24 extra bits say. -/
+def mostCount : Nat := 16625 + 2 ^ 24
 
-theorem MetaBlock.insert_budget {m : MetaBlock} {literals length : Nat} {d : Option Nat} {data : ByteArray} {pos pos' : Nat}
-    {p : Piece} {s : State} (h : m.insert literals length d data pos = .ok (.more p s) pos') :
-    s.left = m.left ∧ s.rank ≤ 2 := by
-  unfold insert at h
-  split at h <;> cases h
-  exact m.inCommand_budget _ _ _
+/-- "The number of extra bits can be 0..24, and it is dependent on the block count code" (§6): each code has some. -/
+theorem readBlockCount_takes {code : Code} {data : ByteArray} {pos n pos' : Nat} (h : readBlockCount code data pos = .ok n pos') :
+    n < mostCount ∧ pos < pos' := by
+  unfold readBlockCount at h
+  obtain ⟨s, _, h1, h⟩ := bind_ok h
+  have h1 := (Full.steady_read _).forward h1
+  cases hr : Gen.Brotli.blockCounts[s]? with
+  | none => rw [hr] at h; cases h
+  | some row =>
+    obtain ⟨first, extra⟩ := row
+    rw [hr] at h
+    obtain ⟨more, _, h2, h⟩ := bind_ok h
+    cases h
+    have all : ∀ i < Gen.Brotli.blockCounts.size, ∀ row, Gen.Brotli.blockCounts[i]? = some row →
+        row.1 + 2 ^ row.2 ≤ mostCount ∧ 0 < row.2 := by decide +kernel
+    have ⟨h3, h4⟩ := all s (Array.getElem?_eq_some_iff.1 hr).1 _ hr
+    have h5 := number_lt h2
+    have h6 := eager_number h4 h2
+    exact ⟨by dsimp only at h3; omega, by omega⟩
+
+/-- A block goes on, or a new one takes bits. -/
+theorem Types.next_takes {rules : Rules} {t : Types} {b b' : Block} {data : ByteArray} {pos pos' : Nat}
+    (h : t.next rules b data pos = .ok b' pos') : (b' = b ∧ 0 < b.left) ∨ (pos < pos' ∧ b'.left < mostCount) := by
+  unfold Types.next at h
+  split at h
+  · unfold Types.switch at h
+    cases hc : t.codes with
+    | none => rw [hc] at h; cases h
+    | some codes =>
+      rw [hc] at h
+      obtain ⟨symbol, _, h1, h⟩ := bind_ok h
+      have h1 := (Full.steady_read _).forward h1
+      dsimp only at h
+      generalize t.typeOf b symbol = type at h
+      by_cases hr : (rules.isHeldToUse && decide (type = b.type)) = true
+      · rw [ite_eq_left hr] at h; cases h
+      · rw [ite_eq_right hr] at h
+        obtain ⟨_, _, h2, h⟩ := bind_ok h
+        have := readBlockCount_takes h2
+        cases h
+        exact .inr ⟨by omega, this.1⟩
+  · cases h
+    exact .inl ⟨rfl, by omega⟩
+
+theorem readTypes_left {data : ByteArray} {pos pos' : Nat} {t : Types} {b : Block} (h : readTypes data pos = .ok (t, b) pos') :
+    b.left < mostCount := by
+  unfold readTypes at h
+  obtain ⟨_, _, _, h⟩ := bind_ok h
+  split at h
+  · cases h
+    show 16777216 < mostCount
+    decide
+  · obtain ⟨_, _, _, h⟩ := bind_ok h
+    obtain ⟨_, _, _, h⟩ := bind_ok h
+    obtain ⟨_, _, h2, h⟩ := bind_ok h
+    cases h
+    exact (readBlockCount_takes h2).1
+
+theorem MetaBlock.inCommand_weight (m : MetaBlock) (literals length : Nat) (d : Option Nat) :
+    (m.inCommand literals length d).weight ≤ 8 * m.commands.left + 4 * m.left + 7 := by
+  cases literals
+  · cases d
+    · show 8 * m.commands.left + 4 * m.left + 6 ≤ _; omega
+    · show 8 * m.commands.left + 4 * m.left + 5 ≤ _; omega
+  · exact Nat.le_refl _
 
 theorem command_budget {rules : Rules} {m : MetaBlock} {data : ByteArray} {pos pos' : Nat} {p : Piece} {s : State}
-    (h : command rules m data pos = .ok (.more p s) pos') : s.left = m.left ∧ s.rank ≤ 2 := by
+    (h : command rules m data pos = .ok (.more p s) pos') :
+    s.weight < 8 * m.commands.left + 4 * m.left ∨ pos < pos' ∧ s.weight < 8 * mostCount + 4 * m.left := by
   unfold command at h
-  obtain ⟨_, _, _, h⟩ := bind_ok h
-  obtain ⟨_, _, _, h⟩ := bind_ok h
-  obtain ⟨_, _, _, h⟩ := bind_ok h
-  obtain ⟨_, _, _, h⟩ := bind_ok h
+  obtain ⟨b, _, h1, h⟩ := bind_ok h
+  obtain ⟨_, _, h2, h⟩ := bind_ok h
+  obtain ⟨_, _, h3, h⟩ := bind_ok h
+  obtain ⟨_, _, h4, h⟩ := bind_ok h
+  have h1 := Types.next_takes h1
+  have h2 := (Full.steady_read _).forward h2
+  have h3 := (steady_number _).forward h3
+  have h4 := (steady_number _).forward h4
   dsimp only at h
-  have := MetaBlock.insert_budget h
-  exact this
+  unfold MetaBlock.insert at h
+  split at h
+  · cases h
+  · cases h
+    have weight (literals length : Nat) (d : Option Nat) :
+        (({ m with commands := { b with left := b.left - 1 } } : MetaBlock).inCommand literals length d).weight ≤
+          8 * (b.left - 1) + 4 * m.left + 7 := MetaBlock.inCommand_weight _ _ _ _
+    rcases h1 with ⟨rfl, hb⟩ | ⟨hb, hc⟩
+    · exact .inl (Nat.lt_of_le_of_lt (weight _ _ _) (by omega))
+    · exact .inr ⟨by omega, Nat.lt_of_le_of_lt (weight _ _ _) (by omega)⟩
 
 /-- A meta-block ends with its last byte. -/
-theorem MetaBlock.goOn_budget {m : MetaBlock} {s : State} {left rank : Nat} (hr : 1 < 4 * left + rank) (hs : s.left = m.left)
-    (h : m.left ≠ 0 → 4 * m.left + s.rank < 4 * left + rank) :
-    4 * (m.goOn s).left + (m.goOn s).rank < 4 * left + rank := by
+theorem MetaBlock.goOn_weight {m : MetaBlock} {s : State} {most : Nat} (h1 : 1 < most) (h : m.left ≠ 0 → s.weight < most) :
+    (m.goOn s).weight < most := by
   unfold goOn
   split
-  · exact hr
-  · next hl => rw [hs]; exact h hl
-
-theorem MetaBlock.goOn_inCommand {m : MetaBlock} {before more length : Nat} {d : Option Nat} (h : m.left = before - 1) :
-    4 * (m.goOn (m.inCommand more length d)).left + (m.goOn (m.inCommand more length d)).rank < 4 * before + 2 := by
-  have hc := m.inCommand_budget more length d
-  exact goOn_budget (by omega) hc.1 fun hl => by omega
+  · exact h1
+  · next hl => exact h hl
 
 theorem literal_budget {rules : Rules} {m : MetaBlock} {more length : Nat} {d : Option Nat} {out data : ByteArray}
     {pos pos' : Nat} {p : Piece} {s : State} (h : literal rules m more length d out data pos = .ok (.more p s) pos') :
-    4 * s.left + s.rank < 4 * m.left + 2 := by
+    s.weight < 8 * m.commands.left + 4 * m.left + 7 := by
   unfold literal at h
   obtain ⟨_, _, _, h⟩ := bind_ok h
   obtain ⟨_, _, _, h⟩ := bind_ok h
   cases h
-  exact MetaBlock.goOn_inCommand rfl
+  refine MetaBlock.goOn_weight (by omega) fun hl => ?_
+  refine Nat.lt_of_le_of_lt (MetaBlock.inCommand_weight _ _ _ _) ?_
+  dsimp only at hl ⊢
+  omega
 
 theorem distance_budget {rules : Rules} {m : MetaBlock} {length : Nat} {data : ByteArray} {pos pos' : Nat} {p : Piece}
     {s : State} (h : distance rules m length data pos = .ok (.more p s) pos') :
-    s.left = m.left ∧ (s.rank ≤ 1 ∨ s.rank ≤ 4 ∧ pos < pos') := by
+    s.weight = 8 * m.commands.left + 4 * m.left + 5 := by
   unfold distance at h
-  obtain ⟨_, _, h1, h⟩ := bind_ok h
-  obtain ⟨_, _, h2, h⟩ := bind_ok h
-  have h1 := (Types.steady_next _ _ _).forward h1
-  have h2 := (Full.steady_read _).forward h2
+  obtain ⟨_, _, _, h⟩ := bind_ok h
+  obtain ⟨_, _, _, h⟩ := bind_ok h
   dsimp only at h
   split at h
   · split at h <;> cases h
-    exact ⟨rfl, .inl (Nat.le_refl 1)⟩
+    rfl
   · split at h
     · cases h
-      exact ⟨rfl, .inl (Nat.le_refl 1)⟩
-    · obtain ⟨_, _, h3, h⟩ := bind_ok h
-      have h3 := eager_number (Nat.lt_of_lt_of_le Nat.one_pos (Nat.le_add_right 1 _)) h3
+      rfl
+    · obtain ⟨_, _, _, h⟩ := bind_ok h
       cases h
-      exact ⟨rfl, .inr ⟨Nat.le_refl 4, by omega⟩⟩
+      rfl
 
-theorem MetaBlock.give_budget {m : MetaBlock} {p : Piece} {isFree : Bool} {data : ByteArray} {pos pos' : Nat} {p' : Piece}
-    {s : State} (h : m.give p isFree data pos = .ok (.more p' s) pos') :
-    4 * s.left + s.rank < 4 * m.left + if isFree then 1 else 4 := by
+theorem MetaBlock.give_budget {m : MetaBlock} {p : Piece} {data : ByteArray} {pos pos' : Nat} {p' : Piece} {s : State}
+    (h : m.give p data pos = .ok (.more p' s) pos') : s.weight < 8 * m.commands.left + 4 * m.left + 5 := by
   unfold give at h
   split at h
   · cases h
-  · next hl =>
-    split at h <;> cases h
-    next hf =>
-    cases isFree
-    · refine goOn_budget (by simp only [Bool.false_eq_true, ite_false]; omega) rfl fun _ => ?_
-      show 4 * (m.left - p.size) + 3 < _
-      simp only [Bool.false_eq_true, ite_false]
-      omega
-    · simp only [Bool.true_and, decide_eq_true_eq] at hf
-      refine goOn_budget (by simp only [ite_true]; omega) rfl fun _ => ?_
-      show 4 * (m.left - p.size) + 3 < _
-      simp only [ite_true]
-      omega
+  · cases h
+    refine goOn_weight (by omega) fun _ => ?_
+    show 8 * m.commands.left + 4 * (m.left - p.size) < _
+    omega
 
-theorem copy_budget {rules : Rules} {known : ByteArray} {m : MetaBlock} {length distance : Nat} {isLast isFree : Bool}
+theorem copy_budget {rules : Rules} {shared : Shared} {m : MetaBlock} {length distance : Nat} {isLast : Bool}
     {out data : ByteArray} {pos pos' : Nat} {p : Piece} {s : State}
-    (h : copy rules known m length distance isLast isFree out data pos = .ok (.more p s) pos') :
-    4 * s.left + s.rank < 4 * m.left + if isFree then 1 else 4 := by
-  have push : (m.push distance isLast).left = m.left := by unfold MetaBlock.push; split <;> rfl
+    (h : copy rules shared m length distance isLast out data pos = .ok (.more p s) pos') :
+    s.weight < 8 * m.commands.left + 4 * m.left + 5 := by
+  have push : (m.push distance isLast).left = m.left ∧ (m.push distance isLast).commands = m.commands := by
+    unfold MetaBlock.push; split <;> exact ⟨rfl, rfl⟩
+  have pushed {q : Piece} (h : (m.push distance isLast).give q data pos = .ok (.more p s) pos') :
+      s.weight < 8 * m.commands.left + 4 * m.left + 5 := by
+    have := MetaBlock.give_budget h
+    rwa [push.1, push.2] at this
   unfold copy at h
   split at h
-  · exact push ▸ MetaBlock.give_budget h
+  · exact pushed h
   · dsimp only at h
     split at h
     · split at h
       · cases h
       · split at h
         · cases h
-        · exact push ▸ MetaBlock.give_budget h
+        · exact pushed h
     · split at h
       · cases h
-      · generalize transform? _ _ = word at h
-        cases word with
+      · generalize findWord _ _ _ = found at h
+        cases found with
         | none => cases h
         | some bs => exact MetaBlock.give_budget h
 
-theorem lawful (rules : Rules) (known : ByteArray) : (format rules known).Lawful where
-  steady := steady_next rules known
+theorem lawful (rules : Rules) (shared : Shared) : (format rules shared).Lawful where
+  steady s out := (steady_next rules shared s out).settled
   budget {s out data pos p s' pos'} hp h := by
-    have hf := (steady_next rules known s out).forward h
-    have hi := (steady_next rules known s out).inside hp h
-    show 2 ^ 27 * (8 * data.size - pos') + 4 * s'.left + s'.rank < 2 ^ 27 * (8 * data.size - pos) + 4 * s.left + s.rank
-    have less : 2 ^ 27 * (8 * data.size - pos') ≤ 2 ^ 27 * (8 * data.size - pos) :=
-      Nat.mul_le_mul_left _ (by omega)
-    -- A bit counts for more than anything else.
-    have bit (hb : pos < pos') (hs : 4 * s'.left + s'.rank < 2 ^ 27) :
-        2 ^ 27 * (8 * data.size - pos') + 4 * s'.left + s'.rank < 2 ^ 27 * (8 * data.size - pos) + 4 * s.left + s.rank := by
-      have : 2 ^ 27 * (8 * data.size - pos' + 1) ≤ 2 ^ 27 * (8 * data.size - pos) := Nat.mul_le_mul_left _ (by omega)
+    have hf := (steady_next rules shared s out).forward h
+    have hi := (steady_next rules shared s out).inside hp h
+    show 2 ^ 28 * (8 * data.size - pos') + s'.weight < 2 ^ 28 * (8 * data.size - pos) + s.weight
+    -- It is enough that the weight gets smaller, or that bits are taken, one of which counts for more than any weight.
+    have less (hw : s'.weight < s.weight) : 2 ^ 28 * (8 * data.size - pos') + s'.weight < 2 ^ 28 * (8 * data.size - pos) + s.weight := by
+      have : 2 ^ 28 * (8 * data.size - pos') ≤ 2 ^ 28 * (8 * data.size - pos) := Nat.mul_le_mul_left _ (by omega)
       omega
-    replace h : next rules known s out data pos = .ok (.more p s') pos' := h
+    have bit (hb : pos < pos') (hw : s'.weight < 2 ^ 28 + s.weight) :
+        2 ^ 28 * (8 * data.size - pos') + s'.weight < 2 ^ 28 * (8 * data.size - pos) + s.weight := by
+      have : 2 ^ 28 * (8 * data.size - pos' + 1) ≤ 2 ^ 28 * (8 * data.size - pos) := Nat.mul_le_mul_left _ (by omega)
+      omega
+    have hc : mostCount = 16793841 := by decide
+    replace h : next rules shared s out data pos = .ok (.more p s') pos' := h
     cases s with
     | start =>
       unfold next at h
       obtain ⟨_, _, h1, h⟩ := bind_ok h
       have h1 := eager_readWindow rules h1
       cases h
-      exact bit h1 (by show 0 < 2 ^ 27; decide)
+      exact bit h1 (Nat.lt_of_lt_of_le (Nat.two_pow_pos 28) (Nat.le_add_right _ _))
     | header window past =>
       unfold next at h
       obtain ⟨kind, _, h1, h⟩ := bind_ok h
@@ -430,58 +490,51 @@ theorem lawful (rules : Rules) (known : ByteArray) : (format rules known).Lawful
       | none => cases h
       | metadata isLast length =>
         cases h
-        exact bit hb (by simp only [State.left, State.rank]; omega)
+        exact bit hb (by show 1 < _; omega)
       | uncompressed length =>
         cases h
-        exact bit hb (by simp only [State.left, State.rank]; omega)
+        exact bit hb (by show 0 < _; omega)
       | compressed isLast length =>
         dsimp only at h
         obtain ⟨_, _, h2, h⟩ := bind_ok h
-        obtain ⟨_, _, h3, h⟩ := bind_ok h
+        obtain ⟨⟨_, commands⟩, _, h3, h⟩ := bind_ok h
         obtain ⟨_, _, h4, h⟩ := bind_ok h
         obtain ⟨_, _, h5, h⟩ := bind_ok h
+        have hn := readTypes_left h3
         have h2 := steady_readTypes.forward h2
         have h3 := steady_readTypes.forward h3
         have h4 := steady_readTypes.forward h4
         have h5 := (steady_readCodesOf _ _ _ _ _).forward h5
         cases h
-        exact bit (by omega) (by simp only [State.left, State.rank]; omega)
+        exact bit (by omega) (by show 8 * commands.left + 4 * length < _; dsimp only at hl; omega)
     | metadata window past isLast length =>
       unfold next at h
       obtain ⟨_, _, _, h⟩ := bind_ok h
       cases h
+      refine less ?_
       unfold State.after
-      split <;> (simp only [State.left, State.rank]; omega)
+      split <;> exact Nat.one_pos
     | uncompressed window past more =>
       unfold next at h
       obtain ⟨_, _, h1, h⟩ := bind_ok h
+      have h1 := eager_number (by decide) h1
       cases h
-      cases more <;> (simp only [State.left, State.rank]; omega)
+      refine bit h1 ?_
+      cases more <;> exact Nat.lt_of_lt_of_le (Nat.two_pow_pos 28) (Nat.le_add_right _ _)
     | command m =>
-      have := command_budget h
-      simp only [State.rank, State.left] at this ⊢
-      omega
-    | literal m more length d =>
-      have := literal_budget h
-      simp only [State.rank, State.left] at this ⊢
-      omega
-    | distance m length =>
-      have := distance_budget h
-      simp only [State.rank, State.left] at this ⊢
-      rcases this with ⟨hl, hr | ⟨hr, hb⟩⟩
-      · omega
-      · have : 2 ^ 27 * (8 * data.size - pos' + 1) ≤ 2 ^ 27 * (8 * data.size - pos) := Nat.mul_le_mul_left _ (by omega)
-        omega
-    | copy m length distance isLast isFree =>
-      have := copy_budget h
-      simp only [State.rank, State.left] at this ⊢
-      omega
+      rcases command_budget h with hw | ⟨hb, hw⟩
+      · exact less hw
+      · exact bit hb (by show _ < _ + (8 * m.commands.left + 4 * m.left); omega)
+    | literal m more length d => exact less (literal_budget h)
+    | distance m length => exact less (by rw [distance_budget h]; exact Nat.lt_succ_self _)
+    | copy m length distance isLast => exact less (copy_budget h)
     | whole m =>
       unfold next MetaBlock.finish at h
       dsimp only at h
       split at h <;> cases h
+      refine less ?_
       unfold State.after
-      split <;> (simp only [State.left, State.rank]; omega)
+      split <;> exact Nat.one_pos
     | finish =>
       unfold next at h
       obtain ⟨_, _, _, h⟩ := bind_ok h
@@ -547,17 +600,17 @@ theorem inside_distance {rules : Rules} {m : MetaBlock} {length : Nat} {data : B
       cases h
       exact ⟨Nat.le_refl _, nofun⟩
 
-theorem MetaBlock.inside_give {m : MetaBlock} {p : Piece} {isFree : Bool} {data : ByteArray} {pos pos' : Nat} {p' : Piece}
-    {s : State} (h : m.give p isFree data pos = .ok (.more p' s) pos') : s.Inside m.header.window := by
+theorem MetaBlock.inside_give {m : MetaBlock} {p : Piece} {data : ByteArray} {pos pos' : Nat} {p' : Piece}
+    {s : State} (h : m.give p data pos = .ok (.more p' s) pos') : s.Inside m.header.window := by
   unfold give at h
   split at h
   · cases h
-  · split at h <;> cases h
+  · cases h
     exact MetaBlock.inside_goOn ⟨Nat.le_refl _, nofun⟩
 
-theorem inside_copy {rules : Rules} {known : ByteArray} {m : MetaBlock} {length distance : Nat} {isLast isFree : Bool}
+theorem inside_copy {rules : Rules} {shared : Shared} {m : MetaBlock} {length distance : Nat} {isLast : Bool}
     {out data : ByteArray} {pos pos' : Nat} {p : Piece} {s : State}
-    (h : copy rules known m length distance isLast isFree out data pos = .ok (.more p s) pos') : s.Inside m.header.window := by
+    (h : copy rules shared m length distance isLast out data pos = .ok (.more p s) pos') : s.Inside m.header.window := by
   have push : (m.push distance isLast).header = m.header := by unfold MetaBlock.push; split <;> rfl
   unfold copy at h
   split at h
@@ -571,14 +624,14 @@ theorem inside_copy {rules : Rules} {known : ByteArray} {m : MetaBlock} {length 
         · exact push ▸ MetaBlock.inside_give h
     · split at h
       · cases h
-      · generalize transform? _ _ = word at h
-        cases word with
+      · generalize findWord _ _ _ = found at h
+        cases found with
         | none => cases h
         | some bs => exact MetaBlock.inside_give h
 
 /-- What follows an element of a stream: the window of its header when that was read, and otherwise no larger one. -/
-theorem next_window {rules : Rules} {known : ByteArray} {s : State} {out data : ByteArray} {pos pos' : Nat} {p : Piece}
-    {s' : State} (h : next rules known s out data pos = .ok (.more p s') pos') :
+theorem next_window {rules : Rules} {shared : Shared} {s : State} {out data : ByteArray} {pos pos' : Nat} {p : Piece}
+    {s' : State} (h : next rules shared s out data pos = .ok (.more p s') pos') :
     s' ≠ .start ∧ (s ≠ .start → s'.window ≤ s.window) := by
   cases s with
   | start =>
@@ -615,7 +668,7 @@ theorem next_window {rules : Rules} {known : ByteArray} {s : State} {out data : 
   | command m => have := inside_command h; exact ⟨this.2, fun _ => this.1⟩
   | literal m more length d => have := inside_literal h; exact ⟨this.2, fun _ => this.1⟩
   | distance m length => have := inside_distance h; exact ⟨this.2, fun _ => this.1⟩
-  | copy m length distance isLast isFree => have := inside_copy h; exact ⟨this.2, fun _ => this.1⟩
+  | copy m length distance isLast => have := inside_copy h; exact ⟨this.2, fun _ => this.1⟩
   | whole m =>
     unfold next MetaBlock.finish at h
     dsimp only at h
@@ -628,7 +681,7 @@ theorem next_window {rules : Rules} {known : ByteArray} {s : State} {out data : 
     cases h
 
 /-- The first element says the window, and what follows does not change it. -/
-theorem saysWindow (rules : Rules) (known : ByteArray) : (format rules known).SaysWindow where
+theorem saysWindow (rules : Rules) (shared : Shared) : (format rules shared).SaysWindow where
   nothing {data p s' pos'} h := by
     obtain ⟨_, _, _, h⟩ := bind_ok h
     cases h
@@ -637,14 +690,14 @@ theorem saysWindow (rules : Rules) (known : ByteArray) : (format rules known).Sa
   once h := (next_window h).1
 
 /-- spec 062 FR2: limits stop a stream when it says more, or asks for a larger window, and change nothing else. -/
-theorem brotli_obeys (limits : Limits) (rules : Rules) (dictionary : ByteArray) :
-    Format.Obeys limits (fun data n => n < (format rules dictionary).asked data)
-      (decode · limits rules dictionary) (decode · {} rules dictionary) :=
-  Format.obeys_asked (lawful rules dictionary) (saysWindow rules dictionary) limits
+theorem brotli_obeys (limits : Limits) (rules : Rules) (shared : Shared) :
+    Format.Obeys limits (fun data n => n < (format rules shared).asked data)
+      (decode · limits rules shared) (decode · {} rules shared) :=
+  Format.obeys_asked (lawful rules shared) (saysWindow rules shared) limits
 
 /-- spec 062 FR4: a stream is exactly the bytes that are used, whatever follows them; fewer ask for more; and an error stays. -/
-theorem brotli_is_faithful (limits : Limits) (rules : Rules) (dictionary : ByteArray) :
-    Faithful limits (decode · limits rules dictionary) :=
-  Format.faithful (lawful rules dictionary) limits
+theorem brotli_is_faithful (limits : Limits) (rules : Rules) (shared : Shared) :
+    Faithful limits (decode · limits rules shared) :=
+  Format.faithful (lawful rules shared) limits
 
 end Compression.Brotli

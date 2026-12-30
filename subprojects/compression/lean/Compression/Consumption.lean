@@ -16,7 +16,7 @@ variable {σ ε : Type}
 /-- What a format keeps to. -/
 structure Format.Lawful (F : Format σ ε) : Prop where
   /-- The next element follows from the bits that it takes. -/
-  steady : ∀ s out, (F.next s out).Steady
+  steady : ∀ s out, (F.next s out).Settled
   /-- Every element brings the end nearer. -/
   budget : ∀ {s out data pos p s' pos'}, pos ≤ 8 * data.size → F.next s out data pos = .ok (.more p s') pos' →
     F.budget (8 * data.size - pos') (F.settle s') < F.budget (8 * data.size - pos) s

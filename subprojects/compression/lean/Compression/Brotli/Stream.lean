@@ -1,6 +1,5 @@
-import Compression.Brotli.Dictionary
 import Compression.Brotli.Header
-import Compression.Gen.Brotli.Contexts
+import Compression.Brotli.Shared
 
 /-!
 # Brotli (RFC 7932)
@@ -29,8 +28,8 @@ A stream is a series of meta-blocks, and a compressed one a series of commands: 
 of what was before or of a word of the static dictionary. Here the elements are the header of a meta-block, what says how many
 literals and bytes to copy there are, a literal, a distance, and what the distance stands for.
 
-What the text says to compressors is not here yet (§1.4, §11, §12). §11 is "not part of the definition of the format, and a
-compressor need not follow it in order to be compliant".
+`Compression.Brotli.Compress` has what the text says to compressors (§1.4, §11, §12). §11 is "not part of the definition of the
+format, and a compressor need not follow it in order to be compliant".
 -/
 
 namespace Compression.Brotli
@@ -90,9 +89,8 @@ inductive State where
   | literal (m : MetaBlock) (more length : Nat) (distance : Option Nat)
   /-- At the distance of a copy of `length` bytes. -/
   | distance (m : MetaBlock) (length : Nat)
-  /-- At a copy of `length` bytes. `isLast` says that the distance is the last one again, and `isFree` that it took no extra
-  bits. -/
-  | copy (m : MetaBlock) (length distance : Nat) (isLast isFree : Bool)
+  /-- At a copy of `length` bytes. `isLast` says that the distance is the last one again. -/
+  | copy (m : MetaBlock) (length distance : Nat) (isLast : Bool)
   /-- After the last byte of a compressed meta-block. -/
   | whole (m : MetaBlock)
   /-- After the last meta-block. -/
@@ -126,7 +124,7 @@ def MetaBlock.inCommand (m : MetaBlock) (literals length : Nat) (distance : Opti
   match literals, distance with
   | more + 1, _ => .literal m more length distance
   | 0, none => .distance m length
-  | 0, some distance => .copy m length distance true true
+  | 0, some distance => .copy m length distance true
 
 /-! ## Commands (§5) -/
 
@@ -273,11 +271,11 @@ def distance (rules : Rules) (m : MetaBlock) (length : Nat) : Reader Error (Next
   let { npostfix, ndirect, .. } := codes
   if s < 16 then
     let distance := m.past.special s
-    if distance = 0 then .fail .distance else pure (.more .nothing (.copy m length distance (s = 0) true))
-  else if s < 16 + ndirect then pure (.more .nothing (.copy m length (s - 15) false true))
+    if distance = 0 then .fail .distance else pure (.more .nothing (.copy m length distance (s = 0)))
+  else if s < 16 + ndirect then pure (.more .nothing (.copy m length (s - 15) false))
   else
     let dextra ← .number (Gen.Brotli.ndistbits npostfix ndirect s)
-    pure (.more .nothing (.copy m length (Gen.Brotli.distance npostfix ndirect s dextra) false false))
+    pure (.more .nothing (.copy m length (Gen.Brotli.distance npostfix ndirect s dextra) false))
 
 /-! ## Copies and words (§8) -/
 
@@ -289,15 +287,11 @@ def MetaBlock.push (m : MetaBlock) (distance : Nat) (isLast : Bool) : MetaBlock 
   if isLast then m else { m with past := ⟨distance, m.past.last, m.past.second, m.past.third⟩ }
 
 /-- What a copy adds, or a word. "In any other case, if the number of literals to insert, the copy length, or the resulting
-dictionary word length would cause MLEN to be exceeded, then the stream should be rejected as invalid" (§9.3).
-
-A word can be empty after its transformation. The first of the transformations that do this has the number 34, so such a word is
-more than 34,000 bytes farther away than any copy, and the symbol of its distance has extra bits. So every command takes bits or
-gives bytes, and a stream comes to its end. That is made plain here, by an error that no stream has. The reference decoder has the
-same one for empty words at a distance of up to 120. -/
-def MetaBlock.give (m : MetaBlock) (p : Piece) (isFree : Bool) : Reader Error (Next State) :=
+dictionary word length would cause MLEN to be exceeded, then the stream should be rejected as invalid" (§9.3). A word can be empty
+after its transformation, and then a command may take no bits and give no bytes. There are only as many of them as their block has
+commands, and the next block takes bits (`State.weight`), so a stream comes to its end all the same. -/
+def MetaBlock.give (m : MetaBlock) (p : Piece) : Reader Error (Next State) :=
   if m.left < p.size then .fail .tooLong
-  else if isFree && p.size = 0 then .fail .transform
   else
     let m := { m with left := m.left - p.size }
     pure (.more p (m.goOn (.command m)))
@@ -312,25 +306,37 @@ or more meta-block boundaries. However, a backward copy distance will not refer 
 the window size; any such distance is interpreted as a reference to a static dictionary word. Also, note that the referenced
 string may overlap the current position, for example, if the last 2 bytes decoded have values X and Y, a string reference with
 <length = 5, distance = 2> adds X,Y,X,Y,X to the uncompressed stream" (§10). Between the output and those words are the bytes of
-`known`, the LZ77 dictionary (RFC 9841 §3.2). "Similarly, distances that represent static dictionary words (see Section 8) are not
-pushed to the ring buffer of last distances" (RFC 7932 §4). -/
-def copy (rules : Rules) (known : ByteArray) (m : MetaBlock) (length distance : Nat) (isLast isFree : Bool) (out : ByteArray) :
+the LZ77 dictionary: "If an LZ77 dictionary is set, the decoder treats it as a regular LZ77 copy but behaves as if the bytes of this
+dictionary are accessible as the uncompressed bytes outside of the regular LZ77 window for backwards references. Let
+LZ77_DICTIONARY_LENGTH be the length of the LZ77 dictionary. Then word_id, described in Section 8 of [RFC7932], is redefined as:"
+the distance less the largest one of these; "For the case when LZ77_DICTIONARY_LENGTH is 0, word_id matches the [RFC7932]
+definition" (RFC 9841 §3.2). "Then distance values of <length, distance> pairs [RFC7932] in range (max allowed distance +
+1)..(LZ77_DICTIONARY_LENGTH + max allowed distance) are interpreted as references starting in the LZ77 dictionary at the byte at
+dictionary_address", where "Let dictionary_address be:" the place in it that is so far from its end, and "If length is longer than
+(LZ77_DICTIONARY_LENGTH - dictionary_address), then the reference continues to copy (length - LZ77_DICTIONARY_LENGTH +
+dictionary_address) bytes from the regular LZ77 window starting at the beginning" (RFC 9841 §3.2).
+
+What is farther away is a word, by the static dictionaries that both sides have (`Shared.order`). "When resolving a static
+dictionary word, the decoder computes the literal Context ID as described in Section 7.1 of [RFC7932]" (RFC 9841 §3.1): that of the
+next literal, by the context mode of the current block of literals. "Similarly, distances that represent static dictionary words
+(see Section 8) are not pushed to the ring buffer of last distances" (RFC 7932 §4). -/
+def copy (rules : Rules) (shared : Shared) (m : MetaBlock) (length distance : Nat) (isLast : Bool) (out : ByteArray) :
     Reader Error (Next State) :=
   let most := min m.header.window.size out.size
-  if distance ≤ most then (m.push distance isLast).give (.copy length distance) isFree
+  if distance ≤ most then (m.push distance isLast).give (.copy length distance)
   else
     let before := distance - most
-    if before ≤ known.size then
+    if before ≤ shared.bytes.size then
       if !rules.copiesCross && before < length then .fail .dictionaryEnd
       else if m.left < length then .fail .tooLong
-      else (m.push distance isLast).give (.bytes (copyFrom known out (out.size - most) distance length .empty)) isFree
+      else (m.push distance isLast).give (.bytes (copyFrom shared.bytes out (out.size - most) distance length .empty))
     else
-      let word_id := before - known.size - 1
-      let bits := Gen.Brotli.sizeBits[length]?.getD 0
-      if bits = 0 then .fail .wordLength
-      else match transform? (word_id >>> bits) (word length (word_id % 2 ^ bits)) with
+      let word_id := before - shared.bytes.size - 1
+      let dictionaries := shared.order (contextOf m.header.codes.modes[m.literals.type]! out)
+      if dictionaries.all fun d => d.words.bits length = 0 then .fail .wordLength
+      else match findWord length dictionaries word_id with
         | none => .fail .transform
-        | some bs => m.give (.bytes bs.toByteArray) isFree
+        | some bs => m.give (.bytes bs.toByteArray)
 
 /-! ## Streams (§9, §10) -/
 
@@ -431,7 +437,7 @@ algorithm that produces the uncompressed data is as follows:
              directed, and copy the result to the uncompressed stream
        while number of uncompressed bytes for this meta-block < MLEN
     while not ISLAST" (§10) -/
-def next (rules : Rules) (known : ByteArray) : State → (out : ByteArray) → Reader Error (Next State)
+def next (rules : Rules) (shared : Shared) : State → (out : ByteArray) → Reader Error (Next State)
   | .start, _ => do pure (.more .nothing (.header (← readWindow rules) .start))
   | .header window past, _ => do
     match ← readKind with
@@ -456,23 +462,19 @@ def next (rules : Rules) (known : ByteArray) : State → (out : ByteArray) → R
   | .command m, _ => command rules m
   | .literal m more length distance, out => literal rules m more length distance out
   | .distance m length, _ => distance rules m length
-  | .copy m length distance isLast isFree, out => copy rules known m length distance isLast isFree out
+  | .copy m length distance isLast, out => copy rules shared m length distance isLast out
   | .whole m, _ => m.finish rules
   | .finish, _ => do
     .zeros .lastPadding
     pure (.last .nothing)
 
-/-- How many bytes of a meta-block are left. -/
-def State.left : State → Nat
-  | .uncompressed _ _ more => more + 1
-  | .command m | .literal m .. | .distance m .. | .copy m .. => m.left
-  | _ => 0
-
-/-- How far a command is. -/
-def State.rank : State → Nat
-  | .copy _ _ _ _ isFree => if isFree then 1 else 4
-  | .command _ => 3
-  | .literal .. | .distance .. => 2
+/-- What bounds how many elements can follow that take no bits: a command makes one less of its block, a literal gives a byte, and a
+distance and a copy come once in a command. A new block of commands takes bits (`State.next_block_takes_bits`). -/
+def State.weight : State → Nat
+  | .command m => 8 * m.commands.left + 4 * m.left
+  | .copy m .. => 8 * m.commands.left + 4 * m.left + 5
+  | .distance m .. => 8 * m.commands.left + 4 * m.left + 6
+  | .literal m .. => 8 * m.commands.left + 4 * m.left + 7
   | .metadata .. | .whole _ => 1
   | _ => 0
 
@@ -492,19 +494,27 @@ def State.window : State → Nat
   | .command m | .literal m .. | .distance m .. | .copy m .. | .whole m => m.header.window.size
   | .start | .finish => 0
 
-/-- Brotli streams. A bit counts for more than a meta-block has bytes, so that the header of one makes less of the input than it
-says there is of the output. -/
-@[inline] def format (rules : Rules) (known : ByteArray) : Format State Error where
-  start := .start
-  next := next rules known
-  window := State.window
-  budget left s := 2 ^ 27 * left + 4 * s.left + s.rank
+/-- Brotli streams, with what both sides share. "The format of a shared brotli compressed data stream without a framing format is
+backwards compatible with brotli [RFC7932] with the following optional differences:" (RFC 9841 §7)
 
-/-- What a Brotli stream decodes to, with an LZ77 dictionary that both sides know. "If the stream ends before the completion of
+* "LZ77 dictionaries as described above are supported." and "Custom static dictionaries replacing or extending the static dictionary
+  of brotli [RFC7932] with different words or transforms are supported" (RFC 9841 §7): `shared`.
+* "The stream may have the format of regular brotli [RFC7932] or the format of large window brotli as described in Section 6" (RFC
+  9841 §7): `Rules.largeWindow`.
+
+A bit counts for more than a meta-block has bytes and a block has commands, so that a header makes less of the input than it says
+there is of these. -/
+@[inline] def format (rules : Rules) (shared : Shared) : Format State Error where
+  start := .start
+  next := next rules shared
+  window := State.window
+  budget left s := 2 ^ 28 * left + s.weight
+
+/-- What a Brotli stream decodes to, with a dictionary that both sides know: bytes, or any other one (`Shared`). "If the stream ends before the completion of
 the last meta-block, then the stream should be rejected as invalid" (§10): the end is `needsInput` then, which is no stream when
 there is no more input. -/
-def decode (data : ByteArray) (limits : Limits := {}) (rules : Rules := .standard) (dictionary : ByteArray := .empty) :
+def decode (data : ByteArray) (limits : Limits := {}) (rules : Rules := .standard) (shared : Shared := .empty) :
     Decoded Error :=
-  (format rules dictionary).decode data limits
+  (format rules shared).decode data limits
 
 end Compression.Brotli
