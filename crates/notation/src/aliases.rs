@@ -457,32 +457,36 @@ fn walk(lines: &mut [Line], found: &mut Aliases) -> Result<()> {
     Ok(())
 }
 
+/// The name that a word is; none for a place of a pattern, where every name can stand.
+fn name_of(term: &Term) -> Option<String> {
+    match term {
+        Term::Word(name) => Some(name.clone()),
+        _ => None,
+    }
+}
+
 /// The aliases a step defines and refers to, without the steps under it.
 fn term(term: &Term, found: &mut Aliases) {
     if let Term::Node(head, parts) = term {
-        let name = |i: usize| parts[i].text().to_string();
+        let name = |i: usize| parts.get(i).and_then(name_of);
         match *head {
-            "var" => {
-                found.used.insert(name(0));
-            }
+            "var" => found.used.extend(name(0)),
             "let" | "foreach" | "foreachdo" | "foreachif" | "some" | "every" | "one" | "find" | "filter" => {
-                found.defined.insert(name(0));
+                found.defined.extend(name(0));
             }
-            "foreachpair" => found.defined.extend([name(0), name(1)]),
-            "abortwhen" => found.defined.extend(parts.get(1).map(|alias| alias.text().to_string())),
-            "foreachat" => found.defined.extend([name(0), name(2)]),
-            "ifthrows" => {
-                found.defined.insert(name(1));
-            }
+            "foreachpair" => found.defined.extend(name(0).into_iter().chain(name(1))),
+            "abortwhen" => found.defined.extend(name(1)),
+            "foreachat" => found.defined.extend(name(0).into_iter().chain(name(2))),
+            "ifthrows" => found.defined.extend(name(1)),
             "catch" => {
-                found.defined.insert(name(0));
-                found.used.insert(name(1));
+                found.defined.extend(name(0));
+                found.used.extend(name(1));
             }
             "letorjump" => {
-                found.defined.insert(name(0));
-                found.used.insert(name(2));
+                found.defined.extend(name(0));
+                found.used.extend(name(2));
             }
-            "lets" => found.defined.extend(parts[0].parts().iter().map(|name| name.text().to_string())),
+            "lets" => found.defined.extend(parts[0].parts().iter().filter_map(name_of)),
             // The steps under the line have its parameters.
             "closure" => return,
             "inline" => {
@@ -490,14 +494,13 @@ fn term(term: &Term, found: &mut Aliases) {
                 return;
             }
             // `#threw(e)` gives the exception a name, and `rest(x)` a parameter to the steps after it.
-            "pred" | "prim" if name(0) == "threw" => {
-                found.defined.extend(parts[1].parts().iter().map(|name| name.parts()[0].text().to_string()));
+            "pred" | "prim" if name(0).is_some_and(|name| name == "threw") => {
+                let names = parts[1].parts().iter().filter_map(|name| name.parts().first());
+                found.defined.extend(names.filter_map(name_of));
                 return;
             }
             "rest" => {
-                found
-                    .defined
-                    .extend(parts[0].parts().iter().map(|param| param.parts()[1].text().to_string()));
+                found.defined.extend(names_of(&parts[0]));
                 return;
             }
             _ => {}
@@ -513,7 +516,7 @@ pub fn params_of(params: &Term) -> BTreeSet<String> {
 
 /// The names of a closure's parameters.
 fn names_of(params: &Term) -> BTreeSet<String> {
-    params.parts().iter().map(|param| param.parts()[1].text().to_string()).collect()
+    params.parts().iter().filter_map(|param| param.parts().get(1).and_then(name_of)).collect()
 }
 
 /// The aliases that a closure whose steps are on the line takes from around it.

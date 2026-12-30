@@ -711,7 +711,16 @@ impl Readings {
 
     /// Take out what is not there any more.
     pub fn keep(&mut self, there: &BTreeSet<String>) {
-        self.0.retain(|unit, _| there.contains(unit));
+        self.keep_if(|unit| there.contains(unit));
+    }
+
+    pub fn keep_if(&mut self, is_there: impl Fn(&str) -> bool) {
+        self.0.retain(|unit, _| is_there(unit));
+    }
+
+    /// The numbers of the lines whose names begin so.
+    pub fn numbers<'a>(&'a self, start: &'a str) -> impl Iterator<Item = u64> + 'a {
+        self.0.iter().filter(move |(unit, _)| unit.starts_with(start)).map(|(_, (number, _))| *number)
     }
 
     /// What it has a reading of that is not there any more.

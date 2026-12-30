@@ -82,6 +82,24 @@ fn items<'a>(lines: &'a [Line], steps: &'a [Step], place: &str, out: &mut Vec<Se
     }
 }
 
+/// The lines that stand for no sentence: the text does not have what they do.
+fn left_over<'a>(lines: &'a [Line], items: &[Sentence]) -> Vec<&'a Term> {
+    fn go<'a>(lines: &'a [Line], out: &mut Vec<&'a Term>) {
+        for line in lines {
+            if !line.step.is(SEVERAL) && !line.step.is(UNTRANSCRIBED) {
+                out.push(&line.step);
+            }
+            go(&line.body, out);
+        }
+    }
+    let mut all = Vec::new();
+    go(lines, &mut all);
+    let is_said =
+        |step: &&Term| items.iter().any(|item| item.line.is_some_and(|line| std::ptr::eq(line, *step)));
+    all.retain(|step| !is_said(step));
+    all
+}
+
 /// Where some words of a line are: a paragraph as it was published, and the part of it that the line has.
 #[derive(Clone)]
 struct Own {
@@ -268,17 +286,47 @@ pub struct Back {
     pub left_out: usize,
     /// Those that are not, each with its place, its words and why.
     pub wrong: Vec<(String, String, String)>,
+    /// The sentences that are printed back.
+    pub sentences: Vec<Same>,
+}
+
+/// A sentence that is printed back.
+#[derive(Debug)]
+pub struct Same {
+    /// The algorithm, and the place of its step there.
+    pub of: String,
+    pub place: String,
+    pub words: String,
+    /// The line that stands for it, and the wordings that it is printed with.
+    pub line: String,
+    pub dictionary: Dictionary,
 }
 
 impl Back {
     /// Print a line of the transcription, and compare it with the words that it stands for.
-    fn line(&mut self, language: Language, item: &Sentence, words: &Words, line: &Term) -> Result<()> {
+    fn line(
+        &mut self,
+        language: Language,
+        (item, name): (&Sentence, &str),
+        words: &Words,
+        line: &Term,
+    ) -> Result<()> {
         ensure!(!words.parts.is_empty(), "its words are in no paragraph");
+        let same = |dictionary: Dictionary| Same {
+            of: name.to_string(),
+            place: item.place.clone(),
+            words: words.text.to_string(),
+            line: crate::print::step(line),
+            dictionary,
+        };
         let said = match line {
             // The words are the note.
             Term::Node("note", said) if said[0].text() == &*item.read => {
                 ensure!(words.text == &*item.read, "the text has other words: {}", words.text);
-                self.dictionary.note(&words.text);
+                let mut dictionary = Dictionary::default();
+                dictionary.note(&words.text);
+                self.dictionary.extend(dictionary.clone());
+                self.sentences.push(same(dictionary));
                 return Ok(());
             }
             _ => told(language, item, words, line)?,
@@ -297,7 +345,8 @@ impl Back {
             "it is printed as “{}”",
             crate::dictionary::show_words(&printed)
         );
-        self.dictionary.extend(dictionary);
+        self.dictionary.extend(dictionary.clone());
+        self.sentences.push(same(dictionary));
         Ok(())
     }
 
@@ -305,6 +354,13 @@ impl Back {
     fn steps(&mut self, language: Language, lines: &[Line], steps: &[Step], name: &str) {
         let mut all = Vec::new();
         items(lines, steps, "", &mut all);
+        for more in left_over(lines, &all) {
+            self.wrong.push((
+                name.to_string(),
+                crate::print::step(more),
+                "the text has no such step".to_string(),
+            ));
+        }
         let shares = shares(&all);
         for (paragraph, words) in lost(&shares) {
             self.wrong.push((name.to_string(), paragraph, format!("no line has the words “{words}”")));
@@ -319,7 +375,7 @@ impl Back {
             if own.is_empty() && line.is("parts") && &*item.says == notation::cases::GOES_ON {
                 continue;
             }
-            match self.line(language, item, &words, line) {
+            match self.line(language, (item, name), &words, line) {
                 Ok(()) => self.same += 1,
                 Err(why) => {
                     let words = if own.is_empty() { &item.says } else { &words.text };
@@ -336,15 +392,21 @@ impl Back {
 
 /// The round trip of a text's lists of steps.
 pub fn back(web: &Web, words: &Vocabulary) -> Result<Back> {
-    let page = web.standard()?;
     let mut out = Back::default();
-    for entry in web
-        .sections()?
-        .iter()
-        .flat_map(|section| &section.entries)
-        .filter(|entry| entry.source == Source::Clause)
-    {
-        let [Item::Algorithm(header, lines)] = entry.clause.items.as_slice() else { continue };
+    for entry in web.sections()?.iter().flat_map(|section| &section.entries) {
+        out.entry(web, words, entry)?;
+    }
+    Ok(out)
+}
+
+impl Back {
+    /// The steps of an entry, if they are those of a list.
+    pub fn entry(&mut self, web: &Web, words: &Vocabulary, entry: &Entry) -> Result<()> {
+        let [Item::Algorithm(header, lines)] = entry.clause.items.as_slice() else { return Ok(()) };
+        if entry.source != Source::Clause {
+            return Ok(());
+        }
+        let page = web.standard()?;
         let own = own_of(header);
         let algorithm = algorithm_of(page, &entry.clause.id, &entry.words)?;
         let steps = match rest_of(&algorithm.intro, &entry.words) {
@@ -363,12 +425,17 @@ pub fn back(web: &Web, words: &Vocabulary) -> Result<Back> {
                     label: label.clone(),
                     body: body.clone(),
                 }];
-                out.steps(language, &does, &steps, &entry.clause.id);
+                self.steps(language, &does, &steps, &entry.clause.id);
             }
-            lines => out.steps(language, lines, &steps, &entry.clause.id),
+            lines => self.steps(language, lines, &steps, &entry.clause.id),
         }
+        Ok(())
     }
-    Ok(out)
+
+    /// Whether every sentence is printed back.
+    pub fn is_whole(&self) -> bool {
+        self.left_out == 0 && self.wrong.is_empty()
+    }
 }
 
 #[cfg(test)]

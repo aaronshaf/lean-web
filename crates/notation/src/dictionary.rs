@@ -28,6 +28,7 @@ use notation::prose::{Kind, LinkFrom, Mark, Text, Token};
 use crate::phrase::{ROWS, read_pattern};
 use crate::print;
 use crate::term::Term;
+use units::marks::number_of;
 
 /// What some words mean: the term with a place for each of its parts, and the words with them.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -149,7 +150,39 @@ fn read_words(line: &str) -> Vec<Token> {
     out
 }
 
+/// What a dictionary says of some words, for whoever reads it.
+#[derive(Clone, Debug)]
+pub struct Claim {
+    pub number: u64,
+    pub meaning: String,
+    pub words: String,
+    /// Whether the meaning names something that the words do not.
+    pub names_more: bool,
+}
+
+/// The aliases that words name without their marks: the object that a method is called on, and the value that an attribute is set to.
+const NAMED: &[(&str, &[&str])] = &[("thisObject", &["this"]), ("givenValue", &["given", "value"])];
+
 impl Wording {
+    /// Whether the meaning has an alias of the algorithm that the words do not name. “Otherwise, the Number value is the one …” is `return value`: that
+    /// _value_ is the right one is not said by the words, but by the steps before them.
+    fn names_more(&self) -> bool {
+        let words: Vec<&str> = self
+            .words
+            .iter()
+            .map(|token| match &token.kind {
+                Kind::Plain(text) | Kind::Marked(_, text) => text.as_str(),
+            })
+            .collect();
+        let is_named = |alias: &String| {
+            let marked = Kind::Marked(Mark::Alias, alias.clone());
+            let named = NAMED.iter().find(|(name, _)| name == alias);
+            self.words.iter().any(|token| token.kind == marked)
+                || named.is_some_and(|(_, said)| words.windows(said.len()).any(|own| own == *said))
+        };
+        !crate::aliases::used(&self.meaning).iter().all(is_named)
+    }
+
     /// Words that mean something as a whole.
     pub fn of_words(category: &str, meaning: Term, words: &[Token]) -> Wording {
         let category =
@@ -240,6 +273,42 @@ impl Dictionary {
     pub fn has(&self, wording: &Wording) -> bool {
         let at = ROWS.iter().position(|row| row[0] == wording.category).expect("a category is one of them");
         self.wordings.contains_key(&(at, wording.meant(), wording.line()))
+    }
+
+    /// Every wording of a text as a claim that these words mean that, wherever they stand, and every sentence that only explains something, which has no
+    /// meaning. The number is for the category, the meaning and the words, and for the text too when a link of the words is to a definition of its own.
+    pub fn claims(&self, text: &str) -> Vec<Claim> {
+        let wordings = self.wordings.iter().map(|((at, meaning, line), wording)| {
+            let text = if line.contains("⟧(#") { text } else { "" };
+            Claim {
+                number: number_of(&format!("{text}\n{}\n{meaning}\n{line}", ROWS[*at][0])),
+                meaning: meaning.clone(),
+                words: line.clone(),
+                names_more: wording.names_more(),
+            }
+        });
+        let notes = self.notes.iter().map(|note| Claim {
+            number: number_of(&format!("note\n{note}")),
+            meaning: String::new(),
+            words: note.clone(),
+            names_more: false,
+        });
+        wordings.chain(notes).collect()
+    }
+
+    /// What each words of a file mean there, in the order of the file.
+    pub fn meanings(file: &str) -> impl Iterator<Item = (&str, &str)> {
+        let mut meaning = "";
+        let is_one = |line: &&str| !line.is_empty() && !line.starts_with(['#', '[']);
+        file.split("\n[notes]\n").next().unwrap_or_default().lines().filter(is_one).filter_map(move |line| {
+            match line.strip_prefix("  ") {
+                Some(words) => Some((words, meaning)),
+                None => {
+                    meaning = line;
+                    None
+                }
+            }
+        })
     }
 
     pub fn len(&self) -> usize {
@@ -347,6 +416,51 @@ pub fn print(dictionary: &Dictionary, said: &Said, term: &Term) -> Result<Vec<To
         at.link = Some(LinkFrom { target: link.target.clone(), len: end - starts[i] });
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod claims {
+    use super::*;
+
+    /// spec 004 FR25: whoever reads a wording is told when its meaning has a name that the words do not have, and one with a link to a definition of
+    /// its own text is a claim about that text alone.
+    #[test]
+    fn a_wording_says_what_it_cannot() {
+        let mut dictionary = Dictionary::default();
+        for (category, meaning, line) in [
+            ("line", "return value", "Otherwise, the Number value is the one."),
+            ("line", "return value", "Return _value_."),
+            ("line", "let item = $a", "Let _item_ be $a."),
+            ("line", "return thisObject.[[a]]", "Return this's ⟦a⟧(#a)."),
+            ("cond", "some x in $a satisfies (x is null)", "$a has null"),
+        ] {
+            dictionary
+                .add(&Wording::parse(category, meaning, line).expect("it reads"))
+                .expect("it reads back");
+        }
+        let names_more = |claim: &Claim| claim.names_more.then(|| claim.words.clone());
+        let claims = dictionary.claims("a");
+        assert_eq!(
+            claims.iter().filter_map(names_more).collect::<Vec<_>>(),
+            ["Otherwise, the Number value is the one."]
+        );
+        let numbers = |text: &str| {
+            dictionary
+                .claims(text)
+                .into_iter()
+                .map(|claim| (claim.words, claim.number))
+                .collect::<BTreeSet<_>>()
+        };
+        let (a, b) = (numbers("a"), numbers("b"));
+        let other: Vec<&str> = a.difference(&b).map(|(words, _)| words.as_str()).collect();
+        assert_eq!(other, ["Return this's ⟦a⟧(#a)."]);
+        let file = dictionary.show();
+        let several: Vec<_> = Dictionary::meanings(&file)
+            .filter(|(_, meaning)| *meaning == "return value")
+            .map(|(words, _)| words)
+            .collect();
+        assert_eq!(several, ["Otherwise, the Number value is the one.", "Return _value_."]);
+    }
 }
 
 #[cfg(test)]

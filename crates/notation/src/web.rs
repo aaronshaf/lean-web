@@ -726,10 +726,11 @@ fn execute(library: &Library, command: &str, names: &[&str]) -> Result<bool> {
         }
         return Ok(true);
     }
-    if let "units" | "mark" | "agree" = *command {
+    if let "units" | "mark" | "agree" | "wordings" = *command {
         let outside = outside::Outside::new(library, Path::new("."), crate::known::inputs(library.inputs)?)?;
         match (*command, names) {
             ("units", [text, units @ ..]) => outside::print(&outside, library.web(text)?, units)?,
+            ("wordings", [text]) => outside::wordings(&outside, library.web(text)?)?,
             ("mark", [text, file]) => {
                 outside::mark(&outside, library.web(text)?, &edition::read(Path::new(file))?)?
             }

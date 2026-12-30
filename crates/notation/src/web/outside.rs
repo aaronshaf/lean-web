@@ -20,6 +20,7 @@
 use super::names::{Helper, Names, leaves_out};
 use super::*;
 use crate::coverage::{PROSE, READING, SECOND, SENTENCE, UNWRITTEN};
+use crate::dictionary::{Claim, Dictionary};
 use crate::known::{self, Known};
 use units::marks::{self, Readings, Signed, marks};
 
@@ -29,6 +30,16 @@ const HEAD: &str = "it only introduces what stands under it";
 
 /// What a unit waits for whose steps call a helper that no second agent has read yet.
 const HELPER: &str = "a second reader of a helper";
+
+/// What an algorithm waits for whose steps are all printed back by the dictionary: whoever has read what each of its wordings means has read the steps
+/// that are made of them.
+const WORDINGS: &str = "a second reader of its wordings";
+
+/// How the line of a wording begins in `readings.txt`, and that of a header which the phrasebook has.
+const WORDING: &str = "wording:";
+const HEADER: &str = "header:";
+/// That of a sentence which is read in its place.
+const PLACE: &str = "place:";
 
 /// What a unit waits for where a step is left out: its own, of an entry that quotes the unit, or one of a helper that it calls.
 const LEFT_OUT_THERE: &str = "a step that is left out";
@@ -64,6 +75,10 @@ pub struct Outside<'a> {
     words: Arc<Vocabulary>,
     known: Known,
     names: Names<'a>,
+    /// The wordings that somebody has read, in whichever text.
+    read: OnceLock<BTreeSet<u64>>,
+    /// The words that mean several things, in all texts together.
+    several: BTreeSet<String>,
 }
 
 /// The words of a unit with single spaces.
@@ -205,7 +220,85 @@ impl<'a> Outside<'a> {
             words: vocabulary(library)?,
             known: Known::of_the_project(root, inputs)?,
             names: Names::of(library, root)?,
+            read: OnceLock::new(),
+            several: several(library)?,
         })
+    }
+
+    /// The wordings that a second agent has read: by themselves, or in an algorithm that it has read whole.
+    fn read_wordings(&self) -> Result<&BTreeSet<u64>> {
+        if let Some(read) = self.read.get() {
+            return Ok(read);
+        }
+        let mut found = BTreeSet::new();
+        for web in self.library.webs.iter().filter(|web| web.data.join("readings.txt").is_file()) {
+            let readings = Readings::at(&web.data)?;
+            found.extend(readings.numbers(WORDING));
+            let (entries, corrections) = (web.sections()?, web.corrections()?);
+            for listed in web.standard()?.lists() {
+                let entry = entries.iter().flat_map(|section| &section.entries);
+                let entry = entry.filter(|entry| entry.source == Source::Clause);
+                let Some(entry) = entry.into_iter().find(|entry| entry.clause.id == listed.id) else {
+                    continue;
+                };
+                if readings.has(&listed.id, number_of_a_list(listed, entry, &corrections)) {
+                    let mut back = back::Back::default();
+                    back.entry(web, &self.words, entry)?;
+                    let claims = back.dictionary.claims(&web.name);
+                    found.extend(
+                        claims.iter().filter(|claim| self.holds_alone(claim)).map(|claim| claim.number),
+                    );
+                }
+            }
+        }
+        Ok(self.read.get_or_init(|| found))
+    }
+
+    /// Whether a wording says all of what a sentence with it means, so that whoever has read it has read it everywhere. Words that mean something else in
+    /// another place, and a meaning with a name that the words do not have, are right or wrong by what is around them.
+    fn holds_alone(&self, claim: &Claim) -> bool {
+        !claim.names_more && !self.several.contains(&claim.words)
+    }
+
+    /// What is still to be read of an algorithm that is printed back whole: its wordings, the sentences whose wordings do not say everything, and its
+    /// header where the phrasebook has it.
+    fn unread_of(
+        &self,
+        web: &Web,
+        listed: &Listed,
+        entry: &Entry,
+        readings: &Readings,
+    ) -> Result<Option<Unread>> {
+        let mut back = back::Back::default();
+        back.entry(web, &self.words, entry)?;
+        if !back.is_whole() || back.same == 0 {
+            return Ok(None);
+        }
+        let read = self.read_wordings()?;
+        let whole = number_of_a_list(listed, entry, &[]);
+        let (mut wordings, mut places) = (Vec::new(), Vec::new());
+        for sentence in back.sentences {
+            let claims = sentence.dictionary.claims(&web.name);
+            let (alone, more): (Vec<Claim>, Vec<Claim>) =
+                claims.into_iter().partition(|claim| self.holds_alone(claim));
+            let example = (format!("{} {}", sentence.of, sentence.place), sentence.words.clone());
+            wordings.extend(
+                alone
+                    .into_iter()
+                    .filter(|claim| !read.contains(&claim.number))
+                    .map(|claim| (claim, example.clone())),
+            );
+            // What is around it is all of the algorithm: when that changes, the sentence is read again.
+            let line = format!("{PLACE}{}#{}", sentence.of, sentence.place);
+            let number = marks::number_of(&format!("{whole:x}\n{}\n{}", sentence.words, sentence.line));
+            if !more.is_empty() && !readings.has(&line, number) {
+                places.push(Place { line, number, words: sentence.words, step: sentence.line });
+            }
+        }
+        let header = by_hand(web, entry).filter(|(name, _, number)| !readings.has(name, *number));
+        let Some(Item::Algorithm(own, _)) = entry.clause.items.first() else { return Ok(None) };
+        let shown = format!("{}: {}", entry.clause.id, own.name);
+        Ok(Some(Unread { unit: entry.clause.id.clone(), shown, wordings, places, header }))
     }
 
     /// The helpers of a text, by their names.
@@ -235,13 +328,30 @@ impl<'a> Outside<'a> {
             .collect();
         let lists: Vec<&Listed> = page.lists().iter().collect();
         let corrections = web.corrections()?;
-        let mut out = in_parallel(&lists, |listed| {
-            self.of_a_list(web, listed, by_id.get(listed.id.as_str()).copied(), &corrections)
-        });
+        self.read_wordings()?;
+        let readings = Readings::at(&web.data)?;
+        let mut out = Vec::new();
+        for read in in_parallel(&lists, |listed| -> Result<Read> {
+            let entry = by_id.get(listed.id.as_str()).copied();
+            let mut read = self.of_a_list(web, listed, entry, &corrections);
+            // One with a correction is read whole.
+            let is_corrected = corrections.iter().any(|correction| correction.is_about(&listed.id));
+            if let Some(entry) = entry.filter(|_| {
+                !is_corrected && read.unit.waits.contains(SECOND) && !readings.has(&read.name, read.number)
+            }) && let Some(unread) = self.unread_of(web, listed, entry, &readings)?
+            {
+                read.unit.waits.clear();
+                if !unread.is_none() {
+                    read.unit.waits.insert(WORDINGS.to_string());
+                }
+            }
+            Ok(read)
+        }) {
+            out.push(read?);
+        }
         let listed = out.iter().map(|read| read.unit.unit.clone()).collect();
         out.extend(self.of_others(web, page, (&entries, &corrections), &listed)?);
         // Who has read which.
-        let readings = Readings::at(&web.data)?;
         for read in &mut out {
             // The reader knows a definition or a block of IDL before anything of its text is Lean. Nobody has written it for that.
             if entries.is_empty() && read.unit.mark.is_none() && read.unit.waits.contains(SECOND) {
@@ -296,11 +406,7 @@ impl<'a> Outside<'a> {
         }
         let mut said = Vec::new();
         texts_of(&listed.algorithm.steps, &mut said);
-        let mut says = format!("{}\n", listed.algorithm.intro);
-        whatwg::show(&listed.algorithm.steps, 1, &mut says);
-        let as_ = entry.map_or_else(String::new, |entry| {
-            file::show(std::slice::from_ref(&entry.clause)) + &corrected_as(entry, corrections)
-        });
+        let (says, as_) = shown(listed, entry, corrections);
         let unit = Unit {
             text: web.name.clone(),
             unit: listed.id.clone(),
@@ -568,6 +674,132 @@ impl<'a> Outside<'a> {
     }
 }
 
+/// The words that mean several things, by the dictionaries of all texts.
+fn several(library: &Library) -> Result<BTreeSet<String>> {
+    let mut meanings: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for path in library.webs.iter().map(|web| web.data.join("dictionary.txt")).filter(|path| path.is_file()) {
+        for (words, meaning) in Dictionary::meanings(&edition::read(&path)?) {
+            meanings.entry(words.to_string()).or_default().insert(meaning.to_string());
+        }
+    }
+    Ok(meanings.into_iter().filter(|(_, meanings)| meanings.len() > 1).map(|(words, _)| words).collect())
+}
+
+/// What nobody has read yet of an algorithm that is printed back whole.
+struct Unread {
+    unit: String,
+    /// Its id and its name.
+    shown: String,
+    /// Each with the place and the words of the first sentence that has it.
+    wordings: Vec<(Claim, (String, String))>,
+    places: Vec<Place>,
+    /// The line of `readings.txt`, the introduction with the header, and their number.
+    header: Option<(String, String, u64)>,
+}
+
+/// A sentence that is read in its place, with its line of `readings.txt`.
+struct Place {
+    line: String,
+    number: u64,
+    words: String,
+    step: String,
+}
+
+impl Unread {
+    /// The lines of `readings.txt` that they have when they are read.
+    fn lines(&self) -> impl Iterator<Item = (String, u64)> + '_ {
+        let wordings =
+            self.wordings.iter().map(|(claim, _)| (format!("{WORDING}{:016x}", claim.number), claim.number));
+        let places = self.places.iter().map(|place| (place.line.clone(), place.number));
+        wordings.chain(places).chain(self.header.iter().map(|(name, _, number)| (name.clone(), *number)))
+    }
+
+    fn is_none(&self) -> bool {
+        self.lines().next().is_none()
+    }
+}
+
+/// A header that is not made of the words that introduce the algorithm: the phrasebook has a line for it.
+fn by_hand(web: &Web, entry: &Entry) -> Option<(String, String, u64)> {
+    let id = &entry.clause.id;
+    let line = web.book.definitions.iter().find(|(own, _)| own == id)?;
+    let shown = format!("{}\n  {}\n", entry.words, line.1);
+    let number = marks::number_of(&shown);
+    Some((format!("{HEADER}{id}"), shown, number))
+}
+
+/// What a list says, and what its entry has.
+fn shown(listed: &Listed, entry: Option<&Entry>, corrections: &[Correction]) -> (String, String) {
+    let mut says = format!("{}\n", listed.algorithm.intro);
+    whatwg::show(&listed.algorithm.steps, 1, &mut says);
+    let as_ = entry.map_or_else(String::new, |entry| {
+        file::show(std::slice::from_ref(&entry.clause)) + &corrected_as(entry, corrections)
+    });
+    (says, as_)
+}
+
+fn number_of_a_list(listed: &Listed, entry: &Entry, corrections: &[Correction]) -> u64 {
+    let (says, as_) = shown(listed, Some(entry), corrections);
+    marks::number_of(&format!("{}\n{as_}", on_a_line(&says)))
+}
+
+/// `web wordings <text>`: what a second agent reads of the algorithms that are printed back whole: each wording that nobody has read, once, with its
+/// meaning and the first sentence that has it; the sentences whose wordings do not say everything, under their algorithms; and each header that the
+/// phrasebook has.
+pub fn wordings(outside: &Outside, web: &Web) -> Result<()> {
+    let all = unread(outside, web)?;
+    let mut seen = BTreeSet::new();
+    for (claim, (place, sentence)) in all.iter().flat_map(|unread| &unread.wordings) {
+        if seen.insert(claim.number) {
+            let meaning =
+                if claim.meaning.is_empty() { "it only explains something" } else { &claim.meaning };
+            println!(
+                "{}\n    ⟶ {meaning}\n    {place}: {sentence}\n    {WORDING}{:016x}\n",
+                claim.words, claim.number
+            );
+        }
+    }
+    for unread in all.iter().filter(|unread| !unread.places.is_empty()) {
+        println!("{}", unread.shown);
+        unread
+            .places
+            .iter()
+            .for_each(|place| println!("    {}\n      ⟶ {}\n      {}", place.words, place.step, place.line));
+        println!();
+    }
+    let headers: Vec<_> = all.iter().filter_map(|unread| unread.header.as_ref()).collect();
+    headers.iter().for_each(|(name, shown, _)| println!("{shown}    {name}\n"));
+    let places: usize = all.iter().map(|unread| unread.places.len()).sum();
+    println!(
+        "{}: {} wordings, {places} sentences in their places and {} headers are to be read",
+        web.name,
+        seen.len(),
+        headers.len()
+    );
+    Ok(())
+}
+
+fn unread(outside: &Outside, web: &Web) -> Result<Vec<Unread>> {
+    let readings = Readings::at(&web.data)?;
+    let waits: BTreeSet<String> = outside
+        .units(web)?
+        .into_iter()
+        .filter(|read| read.unit.waits.contains(WORDINGS))
+        .map(|read| read.unit.unit)
+        .collect();
+    let mut out = Vec::new();
+    let page = web.standard()?;
+    for entry in web.sections()?.iter().flat_map(|section| &section.entries) {
+        let listed = page.lists().iter().find(|listed| listed.id == entry.clause.id);
+        if let Some(listed) =
+            listed.filter(|_| entry.source == Source::Clause && waits.contains(&entry.clause.id))
+        {
+            out.extend(outside.unread_of(web, listed, entry, &readings)?);
+        }
+    }
+    Ok(out)
+}
+
 /// The corrections of an entry, for whoever reads what its steps are here.
 fn corrected_as(entry: &Entry, corrections: &[Correction]) -> String {
     let own = corrections.iter().filter(|correction| correction.is_about(&entry.clause.id));
@@ -688,29 +920,46 @@ pub fn mark(outside: &Outside, web: &Web, lines: &str) -> Result<()> {
     Ok(())
 }
 
-/// `web agree <lane> <text> [<unit> …]`: the lane has read these units, or all that wait for it, and what they are read as.
+/// `web agree <lane> <text> [<unit> …]`: the lane has read these units, or all that wait for it, and what they are read as. An algorithm that waits for its
+/// wordings is read whole when it is named; `wordings` names them all, as `web wordings` shows them.
 pub fn agree(outside: &Outside, lane: &str, web: &Web, names: &[&str]) -> Result<()> {
     let units = outside.units(web)?;
     let mut readings = Readings::at(&web.data)?;
     let signed = Signed::of(names)?;
-    // What waits for a second reader and is asked for: units, with the name of what was read, and helpers.
-    let own = units.iter().filter(|read| read.unit.waits.contains(SECOND));
-    let own = own.map(|read| (read.unit.unit.clone(), (read.name.clone(), read.number)));
+    // What waits for a second reader and is asked for: units, with the name of what was read, helpers, and the wordings and headers of the algorithms
+    // that are printed back whole. Such an algorithm can be read by itself too, when it is named.
+    let of_unit = |read: &Read| (read.unit.unit.clone(), (read.name.clone(), read.number));
+    let own = units.iter().filter(|read| {
+        let is_named = !signed.names.is_empty() && is_asked(&read.unit.unit, &signed.names);
+        read.unit.waits.contains(SECOND) || read.unit.waits.contains(WORDINGS) && is_named
+    });
     let helpers = outside.helpers(web).filter(|(_, helper)| !helper.is_read);
     let helpers = helpers.map(|(name, helper)| (Helper::line(name), (Helper::line(name), helper.number())));
     let is_one = |(unit, _): &(String, _)| signed.names.is_empty() || is_asked(unit, &signed.names);
-    let waiting: Vec<_> = own.chain(helpers).filter(is_one).collect();
+    let mut waiting: Vec<_> = own.map(of_unit).chain(helpers).filter(is_one).collect();
+    if signed.names.is_empty() || signed.names.contains(&"wordings") {
+        // Each stands under its own name and under that of every algorithm that has it: who leaves an algorithm out signs nothing that is in it.
+        for unread in unread(outside, web)? {
+            for (name, number) in unread.lines() {
+                waiting
+                    .extend([name.clone(), unread.unit.clone()].map(|unit| (unit, (name.clone(), number))));
+            }
+        }
+    }
     let (signatures, left) = signed.of_waiting(&waiting, |unit, name| is_asked(unit, &[name]))?;
+    let count = signatures.len();
     readings.sign(signatures, lane);
-    readings.keep(
-        &units
-            .iter()
-            .map(|read| read.name.clone())
-            .chain(outside.helpers(web).map(|(name, _)| Helper::line(name)))
-            .collect(),
-    );
+    let mut there: BTreeSet<String> = units.iter().map(|read| read.name.clone()).collect();
+    there.extend(outside.helpers(web).map(|(name, _)| Helper::line(name)));
+    there.extend(web.book.definitions.iter().map(|(id, _)| format!("{HEADER}{id}")));
+    // A wording is the same in every text, so one that this text has no more can be in another. A sentence goes with its algorithm.
+    let is_there = |line: &str| match line.strip_prefix(PLACE).and_then(|place| place.rsplit_once('#')) {
+        Some((of, _)) => there.contains(of),
+        None => there.contains(line) || line.starts_with(WORDING),
+    };
+    readings.keep_if(is_there);
     readings.write_with(&web.data, HEAD_OF_READINGS)?;
-    println!("{}: {} read by {lane}, and {left} are left as they were", web.name, waiting.len() - left);
+    println!("{}: {} read by {lane}, and {left} are left as they were", web.name, count);
     Ok(())
 }
 
@@ -759,11 +1008,29 @@ mod tests {
 
         /// What somebody does with the units of the text.
         fn with<T>(&self, page: &str, act: impl Fn(&Outside, &Web) -> Result<T>) -> Result<T> {
-            self.with_standard(Standard::parse(page)?, act)
+            self.with_book(BOOK, page, act)
+        }
+
+        fn with_book<T>(
+            &self,
+            book: &str,
+            page: &str,
+            act: impl Fn(&Outside, &Web) -> Result<T>,
+        ) -> Result<T> {
+            self.with_all(book, Standard::parse(page)?, act)
         }
 
         fn with_standard<T>(
             &self,
+            standard: Standard,
+            act: impl Fn(&Outside, &Web) -> Result<T>,
+        ) -> Result<T> {
+            self.with_all(BOOK, standard, act)
+        }
+
+        fn with_all<T>(
+            &self,
+            book: &str,
             standard: Standard,
             act: impl Fn(&Outside, &Web) -> Result<T>,
         ) -> Result<T> {
@@ -773,7 +1040,7 @@ mod tests {
                 title: "A Standard, 1".into(),
                 version: "1".into(),
                 standard: Some(standard),
-                book: Phrasebook::parse(BOOK)?,
+                book: Phrasebook::parse(book)?,
                 data: self.0.join("a"),
             };
             let mut words = Vocabulary::default();
@@ -840,7 +1107,7 @@ mod tests {
     fn units_say_what_they_wait_for() {
         let project = Project::new("wait");
         let expected = [
-            ("top", SECOND),
+            ("top", WORDINGS),
             ("nodes/prose-1", SECOND),
             ("root", "a second reader; a second reader of a helper"),
             ("nodes/requirement-1", SENTENCE),
@@ -1007,7 +1274,8 @@ mod tests {
         let page = format!("{PAGE}<p>Nodes are explained here.");
         let waits = || -> Vec<String> {
             let units = project.with(&page, |outside, web| outside.units(web)).expect("they read");
-            let open = units.into_iter().filter(|read| read.unit.waits.contains(SECOND));
+            let open =
+                units.into_iter().filter(|read| read.unit.waits.iter().any(|what| what.starts_with(SECOND)));
             open.map(|read| read.unit.unit).collect()
         };
         let agree = |units: &[&str]| project.with(&page, |outside, web| agree(outside, "reader", web, units));
@@ -1018,8 +1286,82 @@ mod tests {
         assert_eq!(waits(), all);
         agree(&["--but", "top", &same[0]]).expect("all but two");
         assert_eq!(waits(), ["top", &same[0], &same[1]]);
+        // A wording by itself is left by its own name, and what is behind the algorithm that has it stays open.
+        let shown = std::fs::read_to_string(project.0.join("a/readings.txt")).expect("it is there");
+        assert!(!shown.contains(WORDING), "{shown}");
         agree(&[]).expect("all");
         assert_eq!(waits(), [""; 0]);
+    }
+
+    /// spec 004 FR25: an algorithm whose steps are all printed back waits for no reader of its own: its wordings and its header do, each once, and so
+    /// does the whole of one that has a correction or is not printed back.
+    #[test]
+    fn an_algorithm_waits_for_its_wordings() {
+        let project = Project::new("wordings");
+        let agree = |units: &[&str]| {
+            project.with(PAGE, |outside, web| agree(outside, "reader", web, units)).expect("read")
+        };
+        assert_eq!(project.state("top"), WORDINGS);
+        agree(&["wordings"]);
+        assert_eq!(project.state("top"), "");
+        let readings = project.read("a/readings.txt");
+        assert_eq!(readings.lines().filter(|line| line.starts_with(WORDING)).count(), 2, "{readings}");
+        // Another algorithm with the same words is read with them, and one with a new word is not.
+        let more = |words: &str| {
+            let page = PAGE.to_string()
+                + "<p>To <dfn id=again>find it again</dfn> of a <var>x</var>:<ol><li>"
+                + words
+                + "</ol>";
+            let steps = "\nclause again: To find it again of a _x_:\n\n  operation FindItAgain(x)\n    ";
+            let step = if words.starts_with("Return") { "return RootOf(x)\n" } else { "return x\n" };
+            project.write("a/entries.notation", &(ENTRIES.to_string() + steps + step));
+            let units = project.with(&page, |outside, web| outside.units(web)).expect("they read");
+            units.into_iter().find(|read| read.unit.unit == "again").expect("it is there").unit.waits
+        };
+        assert_eq!(more("Return <var>x</var>’s <a href=#root>root</a>."), BTreeSet::new());
+        assert_eq!(more("Return <var>x</var>’s root."), BTreeSet::from([WORDINGS.to_string()]));
+        // The header of the phrasebook is read too, and one that changes is read again.
+        project.write("a/entries.notation", ENTRIES);
+        let book = |header: &str| {
+            BOOK.replace(
+                "root: operation RootOf(node)\n",
+                &format!("root: operation RootOf(node)\ntop: {header}\n"),
+            )
+        };
+        let state = |header: &str| {
+            let book = book(header);
+            let of = |outside: &Outside, web: &Web| {
+                Ok(outside
+                    .units(web)?
+                    .into_iter()
+                    .find(|read| read.unit.unit == "top")
+                    .expect("it is there")
+                    .unit
+                    .waits)
+            };
+            project.with_book(&book, PAGE, of).expect("they read")
+        };
+        assert_eq!(state("operation FindTheTop(node)"), BTreeSet::from([WORDINGS.to_string()]));
+        // Words that mean something else in another text, or another place, are read where they are.
+        project.write(
+            "a/dictionary.txt",
+            "[single]\nRootOf($a)\n  $a's ⟦root⟧(#root)\nOther($a)\n  $a's ⟦root⟧(#root)\n",
+        );
+        assert_eq!(project.state("top"), WORDINGS);
+        agree(&["wordings"]);
+        assert_eq!(project.state("top"), "");
+        let readings = project.read("a/readings.txt");
+        assert!(readings.contains("place:top#1"), "{readings}");
+        // What is around it is part of what was read.
+        project.write(
+            "a/entries.notation",
+            &ENTRIES.replace("FindTheTop(node)", "FindTheTop(node, optional other)"),
+        );
+        assert_eq!(project.state("top"), WORDINGS);
+        // A step that the text does not have is in no wording, and so the algorithm is read whole.
+        let more = ENTRIES.replace("    return RootOf(node)\n", "    return RootOf(node)\n    return node\n");
+        project.write("a/entries.notation", &more);
+        assert_eq!(project.state("top"), SECOND);
     }
 
     /// spec 004 FR25: a unit rests on what its steps call, by a link or by the name alone, and on nothing that a helper only has a name for.
@@ -1093,10 +1435,10 @@ mod tests {
         let top = units.iter().find(|read| read.unit.unit == "top").expect("it is there");
         assert!(top.unit.uses.contains("operations:Missing"));
         assert!(top.as_.contains("correction roots\n  in top FindTheTop"), "{}", top.as_);
-        // One of a sentence's entry is the sentence's.
+        // One of a sentence's entry is the sentence's, and the steps without a correction are read by their wordings again.
         let text = "correction roots\n  in root RootOf\n  step 1\n    return TheSame(node)\n  becomes\n    return node\n";
         project.write("a/corrections.txt", text);
-        assert_eq!((project.state("top"), project.state("root")), (SECOND.into(), SECOND.into()));
+        assert_eq!((project.state("top"), project.state("root")), (String::new(), SECOND.into()));
         // What it would add is a helper beside the text.
         project.write(
             "a/corrections.txt",
