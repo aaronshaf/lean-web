@@ -761,6 +761,17 @@ Then go on.
         line.split_whitespace().collect::<Vec<_>>().join(" ")
     }
 
+    /// spec 016 FR16, spec 060 FR12: what is quoted of the validation algorithm is its pseudo code, line for line, and no line of it is left out.
+    #[test]
+    fn the_validation_algorithm_is_quoted_whole() {
+        let mut quoted = quoted("Algorithm");
+        let mut page = lines_of("document/core/appendix/algorithm.rst", Of::Program);
+        assert!(page.len() > 250, "{} lines", page.len());
+        quoted.sort_unstable();
+        page.sort_unstable();
+        assert_eq!(quoted, page);
+    }
+
     /// spec 016 FR17, spec 060 FR12: what is quoted of the productions for custom sections and annotations is what the page says, and none of them is left
     /// out.
     #[test]

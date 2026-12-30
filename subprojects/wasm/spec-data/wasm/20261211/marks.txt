@@ -372,6 +372,9 @@ appendix/algorithm:_vec_type Wasm.VecType
 appendix/algorithm:_heap_type Wasm.HeapType
 appendix/algorithm:_ref_type Wasm.RefType
 appendix/algorithm:_val_type Wasm.ValType
+appendix/algorithm:_is_num(t_:_val_type)_:_bool Wasm.Algorithm.is_num
+appendix/algorithm:_is_vec(t_:_val_type)_:_bool Wasm.Algorithm.is_vec
+appendix/algorithm:_is_ref(t_:_val_type)_:_bool Wasm.Algorithm.is_ref
 appendix/algorithm:_pack_type Wasm.PackType
 appendix/algorithm:_field_type Wasm.FieldType
 appendix/algorithm:_struct_type Wasm.CompType
@@ -381,7 +384,66 @@ appendix/algorithm:_comp_type Wasm.CompType
 appendix/algorithm:_sub_type Wasm.SubType
 appendix/algorithm:_rec_type Wasm.RecType
 appendix/algorithm:_def_type Wasm.DefType
+appendix/algorithm:_unpack_field(t_:_field_type)_:_val_type Wasm.Algorithm.unpack_field
+appendix/algorithm:_expand_def(t_:_def_type)_:_comp_type Wasm.Algorithm.expand_def
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Types,_paragraph_3 Wasm.ValType.Closed, Wasm.DefType.Closed, Wasm.Algorithm.State
 appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Types,_paragraph_4 Wasm.DefType, Wasm.Spec.clos_deftype
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Types,_paragraph_6 Wasm.Algorithm.Checks, Wasm.Algorithm.Checks.Right
+appendix/algorithm:_validate_val_type(t_:_val_type) Wasm.Algorithm.Checks.validate_val_type
+appendix/algorithm:_validate_ref_type(t_:_ref_type) Wasm.Algorithm.Checks.validate_ref_type
+appendix/algorithm:_matches_val(t1_:_val_type,_t2_:_val_type)_:_bool Wasm.Algorithm.Checks.matches_val
+appendix/algorithm:_matches_ref(t1_:_val_type,_t2_:_val_type)_:_bool Wasm.Algorithm.Checks.matches_ref
+appendix/algorithm:_is_func(t_:_comp_type)_:_bool Wasm.Algorithm.is_func
+appendix/algorithm:_is_struct(t_:_comp_type)_:_bool Wasm.Algorithm.is_struct
+appendix/algorithm:_is_array(t_:_comp_type)_:_bool Wasm.Algorithm.is_array
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Types,_paragraph_7 Wasm.Algorithm.top_heap_type
+appendix/algorithm:_top_heap_type(t_:_heap_type)_:_heap_type Wasm.Algorithm.top_heap_type
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Context,_paragraph_1 Wasm.Algorithm.State
+appendix/algorithm:_return_types_:_list(val_type) Wasm.Algorithm.State.return_types
+appendix/algorithm:_types_:_array(def_type) Wasm.Algorithm.State.types
+appendix/algorithm:_locals_:_array(val_type) Wasm.Algorithm.State.locals
+appendix/algorithm:_locals_init_:_array(bool) Wasm.Algorithm.State.locals_init
+appendix/algorithm:_globals_:_array(global_type) Wasm.Algorithm.State.globals
+appendix/algorithm:_funcs_:_array(func_type) Wasm.Algorithm.State.funcs
+appendix/algorithm:_tables_:_array(table_type) Wasm.Algorithm.State.tables
+appendix/algorithm:_mems_:_array(mem_type) Wasm.Algorithm.State.mems
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Context,_paragraph_2 Wasm.Algorithm.State
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Context,_paragraph_3 Wasm.Algorithm.State.locals_init
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_1 Wasm.Algorithm.State
+appendix/algorithm:_val_stack Wasm.Algorithm.State.vals
+appendix/algorithm:_init_stack Wasm.Algorithm.State.inits
+appendix/algorithm:_ctrl_stack Wasm.Algorithm.State.ctrls
+appendix/algorithm:_ctrl_frame Wasm.Algorithm.CtrlFrame
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_2 Wasm.Algorithm.CtrlFrame
+appendix/algorithm:_vals_:_val_stack Wasm.Algorithm.State.vals
+appendix/algorithm:_inits_:_init_stack Wasm.Algorithm.State.inits
+appendix/algorithm:_ctrls_:_ctrl_stack Wasm.Algorithm.State.ctrls
+appendix/algorithm:_push_val(type_:_val_type) Wasm.Algorithm.push_val
+appendix/algorithm:_pop_val()_:_val_type Wasm.Algorithm.pop_val
+appendix/algorithm:_pop_val(expect_:_val_type)_:_val_type Wasm.Algorithm.pop_val_of
+appendix/algorithm:_pop_ref()_:_ref_type Wasm.Algorithm.pop_ref
+appendix/algorithm:_push_vals(types_:_list(val_type)) Wasm.Algorithm.push_vals
+appendix/algorithm:_pop_vals(types_:_list(val_type))_:_list(val_type) Wasm.Algorithm.pop_vals
+appendix/algorithm:_popped_: Wasm.Algorithm.pop_vals
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_5 Wasm.Algorithm.push_val
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_6 Wasm.Algorithm.pop_val
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_7 Wasm.Algorithm.pop_val_of
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_8 Wasm.Algorithm.push_vals, Wasm.Algorithm.pop_vals
+appendix/algorithm:_get_local(idx_:_u32) Wasm.Algorithm.get_local
+appendix/algorithm:_set_local(idx_:_u32) Wasm.Algorithm.set_local
+appendix/algorithm:_reset_locals(height_:_nat) Wasm.Algorithm.reset_locals
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_11 Wasm.Algorithm.get_local, Wasm.Algorithm.set_local, Wasm.Algorithm.reset_locals
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_12 Wasm.Algorithm.set_local
+appendix/algorithm:_push_ctrl(opcode_:_opcode,_in_:_list(val_type),_out_:_list(val_type)) Wasm.Algorithm.push_ctrl
+appendix/algorithm:_pop_ctrl()_:_ctrl_frame Wasm.Algorithm.pop_ctrl
+appendix/algorithm:_label_types(frame_:_ctrl_frame)_:_list(val_types) Wasm.Algorithm.label_types
+appendix/algorithm:_unreachable() Wasm.Algorithm.unreachable
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_14 Wasm.Algorithm.push_ctrl
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_15 Wasm.Algorithm.pop_ctrl
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_16 Wasm.Algorithm.label_types
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_17 Wasm.Algorithm.unreachable, Wasm.Algorithm.top
+appendix/algorithm:_Validation_Algorithm,_Validation_of_Opcode_Sequences,_paragraph_1 Wasm.Algorithm.validate; issue wasm-validation-algorithm
+appendix/algorithm:_validate(opcode) Wasm.Algorithm.validate; issue wasm-validation-algorithm
 appendix/algorithm:_Validation_Algorithm,_Validation_of_Opcode_Sequences,_paragraph_2,_a_note reader
 
 # appendix/changes
