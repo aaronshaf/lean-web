@@ -4,7 +4,7 @@ use anyhow::{Context as _, Result, bail, ensure};
 use rfc_text::reading::Reading;
 
 use super::data::Names as Fields;
-use super::{chunks::Chunk, decimal, table};
+use super::{chunks::Chunk, code, decimal, table};
 use crate::lean::{self, Module, Names};
 use crate::table::Table;
 
@@ -12,21 +12,26 @@ use crate::table::Table;
 pub fn module(png: &mut Reading, types: &[Chunk], fields: &Fields) -> Result<Module> {
     let about = "The values that the text gives names and meanings to, by its tables (PNG 3 §4.3, §4.5, §6.1, §11 and §12.2).";
     let mut out = Module::new("Png.Values", "PNG 3", about, &["Images.Gen.Png.ChunkData"]);
+    out.part("From a reference image to a PNG image (§4.4)");
+    code::transformations(png, &mut out)?;
     images(png, &mut out)?;
+    private_fields(png, fields, &mut out)?;
     out.part("Colors (§4.3, §11.3.2 and §12.2)");
     priority(png, types, &mut out)?;
     intents(png, &mut out)?;
+    let times = scales(png, &mut out)?;
     srgb(png, fields, &mut out)?;
     let primaries = [
         ("ccir709", "§12.2", "Table 29 CCIR 709 primaries and D65 whitepoint"),
         ("smpteC", "§12.2", "Table 30 SMPTE-C video standard"),
     ];
     for (name, section, title) in primaries {
-        chromaticities(png, name, section, title, fields, &mut out)?;
+        chromaticities(png, name, section, title, fields, times, &mut out)?;
     }
     out.part("Texts, sizes and frames (§11.3.3, §11.3.4 and §11.3.6)");
     keywords(png, &mut out)?;
     units(png, &mut out)?;
+    code::exif(png, &mut out)?;
     let kinds = [
         ("DisposeOp", "APNG_DISPOSE_OP_", "Valid values for dispose_op are:"),
         ("BlendOp", "APNG_BLEND_OP_", "Valid values for blend_op are:"),
@@ -35,6 +40,33 @@ pub fn module(png: &mut Reading, types: &[Chunk], fields: &Fields) -> Result<Mod
         operations(png, name, prefix, sentence, &mut out)?;
     }
     Ok(out)
+}
+
+/// The fields that can have values of somebody's own (§5.8): a sentence, and a list of them behind it.
+fn private_fields(png: &mut Reading, fields: &Fields, out: &mut Module) -> Result<()> {
+    let sentence = "Values greater than or equal to {n} in the following fields are private field values:";
+    let [first] = png.numbers::<1>("§5.8", sentence)?;
+    let about = format!("\"{}\" (§5.8)", sentence.replacen("{n}", &first.to_string(), 1));
+    out.define("firstPrivateValue", &about, "Nat", &first.to_string());
+    let section = png.sections().iter().find(|section| section.name == "5.8").context("there is no §5.8")?;
+    let items: Vec<String> = section
+        .paragraphs
+        .iter()
+        .filter_map(|own| own.lines[0].strip_prefix("o "))
+        .map(str::to_string)
+        .collect();
+    let names = fields.get("IHDR").context("no fields of IHDR")?;
+    let mut own = Vec::new();
+    for item in items {
+        png.says("§5.8", &item)?;
+        let name = lean::camel(&item);
+        ensure!(names.contains(&name), "IHDR has no field `{item}`");
+        own.push(format!("x.{name}"));
+    }
+    ensure!(!own.is_empty(), "no field can have a private value");
+    let about = "The values of a header that can be private (§5.8).";
+    out.define("IHDR.privateFields (x : IHDR)", about, "List Nat", &lean::list(&own));
+    Ok(())
 }
 
 /// The rows of a table whose first cell is a number: the number, and the other cells.
@@ -224,6 +256,7 @@ fn chromaticities(
     section: &str,
     title: &str,
     fields: &Fields,
+    times: u64,
     out: &mut Module,
 ) -> Result<()> {
     let table = table(png, section, Some(title))?;
@@ -233,8 +266,8 @@ fn chromaticities(
     ensure!(x[0] == "x" && y[0] == "y", "{title} has other rows");
     let stored = |cell: &str| {
         let (numerator, denominator) = decimal(cell)?;
-        ensure!((numerator * TIMES).is_multiple_of(denominator), "`{cell}` has more digits than are stored");
-        Ok(numerator * TIMES / denominator)
+        ensure!((numerator * times).is_multiple_of(denominator), "`{cell}` has more digits than are stored");
+        Ok(numerator * times / denominator)
     };
     let names = fields.get("cHRM").context("no fields of cHRM")?;
     let mut terms = Vec::new();
@@ -246,13 +279,30 @@ fn chromaticities(
         }
     }
     ensure!(terms.len() == names.len(), "cHRM has other fields than {title}");
-    let about = format!("{title}, as `cHRM` has them: times {TIMES} ({section}).");
+    let about = format!("{title}, as `cHRM` has them: times {times} ({section}).");
     out.define(name, &about, "cHRM", &format!("{{ {} }}", terms.join(", ")));
     Ok(())
 }
 
-/// What the values of `cHRM` are times: "representing the x or y value times 100000" (§11.3.2.1), to which `scale` holds it.
-const TIMES: u64 = 100_000;
+/// What the values of `cHRM` and `gAMA` are times, by the sentences below their tables. Gives that of `cHRM`.
+fn scales(png: &mut Reading, out: &mut Module) -> Result<u64> {
+    let mut scale = |section: &str, chunk: &str, sentence: &str| -> Result<u64> {
+        let [times] = png.numbers::<1>(section, sentence)?;
+        let about = format!("\"{}\" ({section})", sentence.replacen("{n}", &times.to_string(), 1));
+        out.define(&format!("{chunk}.scale"), &about, "Nat", &times.to_string());
+        Ok(times)
+    };
+    scale(
+        "§11.3.2.2",
+        "gAMA",
+        "The value is encoded as a PNG four-byte unsigned integer, representing the gamma value times {n}.",
+    )?;
+    scale(
+        "§11.3.2.1",
+        "cHRM",
+        "Each value is encoded as a PNG four-byte unsigned integer, representing the x or y value times {n}.",
+    )
+}
 
 /// The keywords of texts (§11.3.3.1, table 21).
 fn keywords(png: &mut Reading, out: &mut Module) -> Result<()> {

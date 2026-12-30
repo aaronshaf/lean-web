@@ -1,6 +1,6 @@
 import Compression.Gen.Zlib.Format
 import Images.Gen.Png.Examples
-import Images.Gen.Png.Gamma
+import Images.Gen.Png.Formulas
 import Images.Gen.Png.Order
 import Images.Gen.Png.Values
 import Images.Gen.Png.Zlib
@@ -16,6 +16,7 @@ The examples are generated from the text (`Images.Gen.Png.Examples`), and the la
 namespace Images.PngTablesTest
 
 open Raster Images.Gen.Png
+open Images.Png (unheeded)
 
 /-! ## Stored values (§11.3.2.6 to §11.3.2.8) -/
 
@@ -113,8 +114,18 @@ theorem rules_refuse_what_is_against_them :
     refused [some .IHDR, some .IDAT, some .IEND, none] = [.IEND] ∧
     refused [some .IHDR, some .IDAT, some .tEXt, some .IDAT, some .IEND] = [.IDAT] ∧
     refused [some .IHDR, some .tRNS, some .PLTE, some .gAMA, some .IDAT, some .IEND] = [.gAMA, .tRNS] ∧
-    refused [some .IHDR, some .sRGB, some .iCCP, some .PLTE, some .PLTE, some .IDAT, some .IEND] = [.PLTE, .iCCP, .sRGB] ∧
+    refused [some .IHDR, some .IDAT, some .gAMA, some .IEND] = [.gAMA] ∧
     refused [some .IHDR, some .fcTL, some .fcTL, some .IDAT, some .fdAT, some .acTL, some .IEND] = [.acTL, .fcTL] := by
+  decide +kernel
+
+/-- spec 066 FR1, FR18: what table 7 only recommends is no rule that a datastream can break: that there is not both a profile and sRGB. -/
+theorem advice_is_no_rule :
+    let advice := unheeded (criticalChunks ++ ancillaryChunks)
+    let both := [some ChunkType.IHDR, some .sRGB, some .iCCP, some .PLTE, some .PLTE, some .IDAT, some .IEND]
+    refused both = [.PLTE] ∧ advice both = [.iCCP, .sRGB] ∧ advice [some .IHDR, some .sRGB, some .IDAT, some .IEND] = [] ∧
+    advice [some .IHDR, some .iCCP, some .IDAT, some .IEND] = [] ∧
+    -- What breaks a rule is no matter of advice.
+    advice [some .IHDR, some .IDAT, some .gAMA, some .IEND] = [] := by
   decide +kernel
 
 /-! ## What is said in two places -/
@@ -144,6 +155,16 @@ theorem a_file_is_its_chunks :
     Png.chunks (file.extract 1 file.size) = none ∧
     (Png.dataOf 0 { ihdr with chunkData := ihdr.chunkData.push 0 }) = none ∧ (Png.dataOf 0 { iend with chunkData := ⟨#[0]⟩ }) = none ∧
     (Png.dataOf 0 { iend with chunkType := exampleOfProperties.1 }) = none := by
+  decide +kernel
+
+/-- spec 066 FR1, FR18: the color type of the header says what the data of the other chunks are, and without a header they are none. -/
+theorem a_header_says_what_data_are :
+    let chunk (type : ChunkType) (bytes : List UInt8) : Chunk := ⟨type.bytes, ⟨bytes.toArray⟩, 0⟩
+    let ihdr := chunk .IHDR [0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0]
+    let trns := chunk .tRNS [0, 1, 0, 2, 0, 3]
+    let of (chunks : Array Chunk) := (Png.chunks (datastream.write chunks)).map fun all => all.map (·.2)
+    of #[ihdr, trns] = some [some (.IHDR ⟨1, 1, 8, 2, 0, 0, 0⟩), some (.tRNS (.colorType2 1 2 3))] ∧ of #[trns, ihdr] = some [none, some (.IHDR ⟨1, 1, 8, 2, 0, 0, 0⟩)] ∧
+    of #[chunk .tRNS [0, 1]] = some [none] := by
   decide +kernel
 
 /-- spec 066 FR1, FR18: data that depend on the color type (§11.3.1.1, §11.3.2.4, §11.3.4.1), and none for the ones that the tables do not

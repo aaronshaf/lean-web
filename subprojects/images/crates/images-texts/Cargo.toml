@@ -9,6 +9,7 @@ publish.workspace = true
 
 [package.metadata.gen]
 writes = "lean/Images/Gen/"
+reads = ["png"]
 checks = ["lean/Images/**.lean"]
 
 # What `cargo xtask coverage` gives to `images-texts coverage` (spec 004 FR25).

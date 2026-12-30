@@ -332,7 +332,7 @@ fn ranges(chunk: &Chunk, fields: &[Field], out: &mut Module) -> Result<()> {
                 Note::Range(0, most) => found.push(format!("x.{name} ≤ {most}")),
                 Note::Range(least, most) => found.push(format!("{least} ≤ x.{name} && x.{name} ≤ {most}")),
                 Note::Png(count) if word(count)? == 4 && field.size == Size::Exactly(4) => {
-                    found.push(format!("x.{name} < 2 ^ 31"));
+                    found.push(format!("x.{name} ≤ mostInteger"));
                 }
                 Note::Png(count) => bail!("`{}` has {}, and {count} by its note", field.name, field.says()),
                 _ => continue,

@@ -108,7 +108,8 @@ pub fn module(png: &mut Reading, types: &[Chunk]) -> Result<Module> {
                 own.join(", ")
             ));
         }
-        let about = format!("The rules for {name} chunks: {} (§5.6).", lean::quoted(title));
+        let says = title.lines().last().context("a title without a line")?;
+        let about = format!("The rules for {name} chunks: {} (§5.6).", lean::quoted(says));
         out.put(&format!(
             "{}\ndef {name}Chunks : List (Images.Png.Rule ChunkType) := [\n{}]",
             lean::comment(&about, 0),

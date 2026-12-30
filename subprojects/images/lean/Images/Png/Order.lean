@@ -28,6 +28,17 @@ inductive Constraint (T : Type) where
   | notWith (other : T)
 deriving Repr, DecidableEq
 
+/-- The other type that a constraint is about, or several. -/
+def Constraint.others : Constraint T → List T
+  | .before others | .after others => others
+  | .atMostOneBefore other | .notWith other => [other]
+  | .first | .last | .consecutive => []
+
+/-- Whether a constraint is only recommended: that is the one with "should", and all others are "shall". -/
+def Constraint.isAdvice : Constraint T → Bool
+  | .notWith _ => true
+  | _ => false
+
 /-- What the text says of the chunks of one type. -/
 structure Rule (T : Type) where
   chunkType : T
@@ -48,13 +59,25 @@ def Constraint.holds (own : T) (types : List (Option T)) : Constraint T → Bool
   | .atMostOneBefore other => (types.takeWhile (· != some other)).count (some own) ≤ 1
   | .notWith other => !(types.contains (some own) && types.contains (some other))
 
-/-- Whether the chunks of a datastream keep a rule. -/
-def Rule.holds (rule : Rule T) (types : List (Option T)) : Bool :=
-  (!rule.required || types.contains (some rule.chunkType)) && (rule.multiple || types.count (some rule.chunkType) ≤ 1) &&
-    rule.constraints.all (·.holds rule.chunkType types)
+/-- Whether the first chunks of a datastream are as a rule has to have them. What is required can still come. -/
+def Rule.holdsSoFar (rule : Rule T) (types : List (Option T)) : Bool :=
+  (rule.multiple || types.count (some rule.chunkType) ≤ 1) &&
+    rule.constraints.all fun constraint => constraint.isAdvice || constraint.holds rule.chunkType types
 
-/-- The types whose rules the chunks of a datastream do not keep, by the types of all of its chunks in their order. -/
+/-- Whether the chunks of a datastream are as a rule has to have them. What it only recommends is `Rule.isHeeded`. -/
+def Rule.holds (rule : Rule T) (types : List (Option T)) : Bool :=
+  (!rule.required || types.contains (some rule.chunkType)) && rule.holdsSoFar types
+
+/-- Whether they are as it recommends, too. -/
+def Rule.isHeeded (rule : Rule T) (types : List (Option T)) : Bool :=
+  rule.constraints.all fun constraint => !constraint.isAdvice || constraint.holds rule.chunkType types
+
+/-- The types whose rules the chunks of a datastream break, by the types of all of its chunks in their order. -/
 def broken (rules : List (Rule T)) (types : List (Option T)) : List T :=
   (rules.filter fun rule => !rule.holds types).map (·.chunkType)
+
+/-- The types whose advice they do not follow. Such a datastream is as valid as any other. -/
+def unheeded (rules : List (Rule T)) (types : List (Option T)) : List T :=
+  (rules.filter fun rule => !rule.isHeeded types).map (·.chunkType)
 
 end Images.Png

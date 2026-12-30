@@ -327,6 +327,11 @@ pub fn list(items: &[String]) -> String {
     broken(&format!("[{}]", items.join(", ")), 4)
 }
 
+/// `[1, 2, 3]`
+pub fn numbers(numbers: &[u64]) -> String {
+    list(&numbers.iter().map(u64::to_string).collect::<Vec<_>>())
+}
+
 /// Bytes: `⟨#[0x89, 0x50]⟩`.
 pub fn bytes(bytes: &[u8]) -> String {
     let bytes: Vec<String> = bytes.iter().map(|byte| format!("0x{byte:02x}")).collect();

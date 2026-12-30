@@ -1,4 +1,4 @@
-//! The units of a page, and which of them the library has (spec 004 FR25): each table, each piece of code, and each paragraph. One is done
+//! The units of a page, and which of them the library has (spec 004 FR25): each table, piece of code, paragraph and drawing. One is done
 //! when all that it says is read here, or quoted by the library in its words (`rfc_text::reading`).
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -12,6 +12,9 @@ use crate::page::{Page, Place, Role};
 /// What a paragraph waits for in which no word says that it asks for something.
 const PROSE: &str = "somebody to look at it";
 
+/// Why no drawing has to be here (§15 of PNG 3, for all of its diagrams).
+const DRAWING: &str = "the text says that diagrams ask for nothing";
+
 /// Why what an element calls a note, an example or informative asks for nothing.
 fn asks_for_nothing(role: Role) -> Option<&'static str> {
     match role {
@@ -22,16 +25,23 @@ fn asks_for_nothing(role: Role) -> Option<&'static str> {
     }
 }
 
+/// A unit: where it stands, its name, why it asks for nothing by what its element is, and what of it is accounted for.
+struct Found {
+    place: Place,
+    name: String,
+    asks_for_nothing: Option<&'static str>,
+    account: Account,
+}
+
 /// The units of a text, which comments cite by this name. Titles belong to what is below them, and terms to what defines them.
-pub fn units(name: &str, page: &Page, reading: &Reading, tree: &Tree) -> Vec<Unit> {
-    let accounts = reading.accounts(name, tree.quotations(name), |_| false);
+fn found(name: &str, page: &Page, reading: &Reading, tree: &Tree) -> Vec<Found> {
     let sections: BTreeMap<&str, usize> =
         page.text.sections.iter().enumerate().map(|(i, section)| (section.name.as_str(), i)).collect();
-    let mut counts: BTreeMap<(&str, &str), usize> = BTreeMap::new();
-    let mut names: BTreeMap<Place, String> = BTreeMap::new();
-    let mut found: Vec<(Place, Unit)> = Vec::new();
-    for account in &accounts {
-        let place = (sections[account.section.as_str()], Some(account.number - 1));
+    let mut counts: BTreeMap<(usize, &str), usize> = BTreeMap::new();
+    let mut found = Vec::new();
+    for account in reading.accounts(name, tree.quotations(name), |_| false) {
+        let own = sections[account.section.as_str()];
+        let place = (own, Some(account.number - 1));
         let role = page.roles.get(&place).copied();
         if matches!(role, Some(Role::Term | Role::Title)) {
             continue;
@@ -41,14 +51,30 @@ pub fn units(name: &str, page: &Page, reading: &Reading, tree: &Tree) -> Vec<Uni
             Form::Code => "code",
             Form::Prose => "paragraph",
         };
-        let count = counts.entry((&account.section, what)).or_default();
+        let count = counts.entry((own, what)).or_default();
         *count += 1;
-        let unit = format!("{}.{what}-{count}", account.section);
-        names.insert(place, unit.clone());
-        let (kind, waits) = kind(account);
+        let name = format!("{}.{what}-{count}", account.section);
+        found.push(Found { place, name, asks_for_nothing: role.and_then(asks_for_nothing), account });
+    }
+    found
+}
+
+/// The sentences that nobody accounts for, each with the name of its unit.
+pub fn open(name: &str, page: &Page, reading: &Reading, tree: &Tree) -> Vec<(String, String)> {
+    let open = found(name, page, reading, tree).into_iter().filter(|unit| unit.asks_for_nothing.is_none());
+    open.flat_map(|unit| unit.account.open.into_iter().map(move |sentence| (unit.name.clone(), sentence)))
+        .collect()
+}
+
+/// The units of a text.
+pub fn units(name: &str, page: &Page, reading: &Reading, tree: &Tree) -> Vec<Unit> {
+    let all = self::found(name, page, reading, tree);
+    let names: BTreeMap<Place, String> = all.iter().map(|unit| (unit.place, unit.name.clone())).collect();
+    let mut found: Vec<(Place, Unit)> = Vec::new();
+    for Found { place, name: unit, asks_for_nothing, account } in all {
+        let (kind, waits) = kind(&account);
         let is_open = !waits.is_empty();
-        let left_out = account.left_out.clone();
-        let excluded = left_out.or(role.and_then(asks_for_nothing).filter(|_| is_open).map(str::to_string));
+        let excluded = account.left_out.clone().or(asks_for_nothing.filter(|_| is_open).map(str::to_string));
         let waits = if excluded.is_some() { BTreeSet::new() } else { waits };
         found.push((
             place,
@@ -66,20 +92,21 @@ pub fn units(name: &str, page: &Page, reading: &Reading, tree: &Tree) -> Vec<Uni
     // is nothing to wait for.
     let left_out: BTreeSet<String> =
         found.iter().filter(|(_, unit)| unit.excluded.is_some()).map(|(_, unit)| unit.unit.clone()).collect();
-    let has_units: BTreeSet<&str> = counts.keys().map(|(section, _)| *section).collect();
+    let section = |i: usize| page.text.sections[i].name.as_str();
+    let has_units: BTreeSet<&str> = names.keys().map(|(own, _)| section(*own)).collect();
     for (place, unit) in &mut found {
         let links = page.links.get(place).into_iter().flatten().filter_map(|id| page.ids.get(id));
-        let uses = links.filter_map(|(section, paragraph)| {
+        let uses = links.filter_map(|(own, paragraph)| {
             let next =
-                |i: usize| names.range((*section, Some(i))..).next().filter(|((own, _), _)| own == section);
+                |i: usize| names.range((*own, Some(i))..).next().filter(|((other, _), _)| other == own);
             match paragraph {
                 // A term is defined by the next paragraph.
                 Some(i) => next(*i).map(|(_, name)| name.clone()),
-                None => Some(page.text.sections[*section].name.clone()),
+                None => Some(section(*own).to_string()),
             }
         });
         let is_there = |name: &String| {
-            let is_section = sections.contains_key(name.as_str());
+            let is_section = page.text.sections.iter().any(|section| section.name == **name);
             !left_out.contains(name)
                 && (!is_section || has_units.iter().any(|own| own.starts_with(name.as_str())))
         };
@@ -88,7 +115,20 @@ pub fn units(name: &str, page: &Page, reading: &Reading, tree: &Tree) -> Vec<Uni
         let uses: BTreeSet<String> = uses.filter(|name| is_there(name) && is_other(name)).collect();
         unit.uses = uses.into_iter().collect();
     }
-    found.into_iter().map(|(_, unit)| unit).collect()
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    let drawings = page.drawings.iter().map(|(section, _)| {
+        let count = counts.entry(section).or_default();
+        *count += 1;
+        Unit {
+            text: name.to_string(),
+            unit: format!("{section}.figure-{count}"),
+            kind: Kind::Prose,
+            waits: Vec::new(),
+            uses: Vec::new(),
+            excluded: Some(DRAWING.to_string()),
+        }
+    });
+    found.into_iter().map(|(_, unit)| unit).chain(drawings).collect()
 }
 
 /// The kind of a paragraph, and what it waits for.
@@ -113,5 +153,44 @@ fn kind(account: &Account) -> (Kind, BTreeSet<&'static str>) {
             }
             (kind, waits)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rfc_text::reading::Reading;
+
+    use super::*;
+    use crate::html;
+
+    /// spec 066 FR18, spec 004 FR25: the units of a page are its tables, code, paragraphs and drawings, and the text says of some that they ask for nothing. What is
+    /// left out is not open, and what nobody read is.
+    #[test]
+    fn units_are_read_or_left_out() {
+        let page = "<html><body><section id=\"s\"><h2><bdi class=\"secno\">1. </bdi>A</h2><p>It shall be so.</p><p>See <a href=\"#t\">there</a>.</p>\
+                    <div class=\"note\"><p>It should be so.</p></div><pre>a = 1</pre><table id=\"t\"><tbody><tr><td>x</td></tr></tbody></table>\
+                    <object data=\"a.svg\"></object></section></body></html>";
+        let page = Page::read(&html::read(page).unwrap()).unwrap();
+        let mut reading = Reading::of_sections(page.text.clone(), &[]).unwrap();
+        reading.leave("§1", "It shall be so.", "why").unwrap();
+        let tree = Tree::default();
+        let all: Vec<(String, Kind, bool, Option<String>)> = units("a", &page, &reading, &tree)
+            .into_iter()
+            .map(|unit| (unit.unit, unit.kind, unit.waits.is_empty(), unit.excluded))
+            .collect();
+        let own = |name: &str, kind, is_done, why: Option<&str>| {
+            (name.to_string(), kind, is_done, why.map(str::to_string))
+        };
+        let expected = [
+            own("1.paragraph-1", Kind::Requirement, true, Some("why")),
+            own("1.paragraph-2", Kind::Prose, false, None),
+            own("1.paragraph-3", Kind::Requirement, true, Some("the text says that notes ask for nothing")),
+            own("1.code-1", Kind::Algorithm, false, None),
+            own("1.table-1", Kind::Table, false, None),
+            own("1.figure-1", Kind::Prose, true, Some(DRAWING)),
+        ];
+        assert_eq!(all, expected);
+        let open: Vec<String> = open("a", &page, &reading, &tree).into_iter().map(|(unit, _)| unit).collect();
+        assert_eq!(open, ["1.paragraph-2", "1.code-1", "1.table-1"]);
     }
 }

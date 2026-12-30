@@ -1,11 +1,11 @@
-//! The examples that the text prints for its fields (PNG 3, §4.9.2, §11.3.2.6 to §11.3.2.8). `Images.Test.PngTables` runs them.
+//! The examples that the text prints for its fields (PNG 3, §4.9.2, §11.3.2.6 to §11.3.2.8). `Images.PngTablesTest` runs them.
 
 use anyhow::{Context as _, Result, bail, ensure};
 use rfc_text::reading::Reading;
 use units::sentences::Form;
 
 use super::chunks::{Chunk, hexadecimal};
-use super::{decimal, table};
+use super::{code, decimal, table};
 use crate::lean::{self, Module};
 use crate::table::GOES_ON;
 
@@ -82,6 +82,8 @@ pub fn module(png: &mut Reading, types: &[Chunk]) -> Result<Module> {
         "Table 4 If the static image is not part of the animation",
         &mut out,
     )?;
+    out.part("Left bit replication (§12.4)");
+    code::replication(png, &mut out)?;
     out.part("Code points (§11.3.2.6)");
     code_points(png, &mut out)?;
     for (chunk, section, examples) in
@@ -126,8 +128,6 @@ fn code_points(png: &mut Reading, out: &mut Module) -> Result<()> {
         "a narrow-range image that uses the color primaries and the transfer function defined at [ITU-R-BT.709]:",
         "a full-range image that uses the color primaries and the transfer function defined by [Display-P3]:",
     ];
-    // How a transfer function goes on below zero, which waits for the functions themselves.
-    png.later("§11.3.2.6", "out = sign(in)")?;
     let mut rows = Vec::new();
     for says in says {
         png.says("§11.3.2.6", &format!("cICP chunk field values for {says}"))?;

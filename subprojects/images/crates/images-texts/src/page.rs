@@ -148,23 +148,30 @@ impl Page {
         for node in &element.children {
             match node {
                 Node::Element(own) if !INLINE.contains(&own.name.as_str()) => {
-                    self.line(&mut line, &mut mark)?;
+                    self.line(element, &mut line, &mut mark)?;
                     self.block(own, &mut mark)?;
                 }
                 Node::Other(_) => {}
                 node => line.push(node),
             }
         }
-        self.line(&mut line, &mut mark)
+        self.line(element, &mut line, &mut mark)
     }
 
-    /// Ends a line of words.
-    fn line(&mut self, nodes: &mut Vec<&Node>, mark: &mut String) -> Result<()> {
+    /// Ends a line of words of an element. A paragraph that is all code, `<p><code>gamma = 1/display_exponent</code></p>`, is a formula and no
+    /// sentence.
+    fn line(&mut self, of: &Element, nodes: &mut Vec<&Node>, mark: &mut String) -> Result<()> {
         let text = inline(nodes.iter().copied())?;
+        let is_code = |node: &&Node| match node {
+            Node::Element(own) => ["code", "br"].contains(&own.name.as_str()),
+            Node::Text(text) => text.trim().is_empty(),
+            _ => true,
+        };
+        let form = if of.name == "p" && nodes.iter().all(is_code) { Form::Code } else { Form::Prose };
         let links = nodes.drain(..).filter_map(Node::element).flat_map(|own| self.look(own)).collect();
         if !text.is_empty() {
             let text = self.keep(&text);
-            self.push(&format!("{}{text}", std::mem::take(mark)), Form::Prose, links);
+            self.push(&format!("{}{text}", std::mem::take(mark)), form, links);
         }
         Ok(())
     }
@@ -542,6 +549,22 @@ mod tests {
         assert_eq!([0, 1, 2, 3, 4].map(|i| role(0, i)), expected.map(Some));
         assert_eq!([0, 1, 2].map(|i| role(1, i)), [Some(Role::Title), None, None]);
         assert_eq!(page.apart, [(Apart::Label, "Note".to_string())]);
+    }
+
+    /// spec 066 FR18: a paragraph of code alone is a formula, whose lines are kept, and a term that is code is none.
+    #[test]
+    fn formulas_are_no_sentences() {
+        let page = "<html><body><section><h2><bdi class=\"secno\">1. </bdi>A</h2><p>Then <code>a = b</code> is</p><p><code>c = 2<sup>n</sup><br>d = \
+                    c</code><br><code>e = d</code></p><dl><dt><code>OP</code></dt><dd>one</dd></dl></section></body></html>";
+        let page = Page::read(&html::read(page).unwrap()).unwrap();
+        let shown: Vec<_> = page.text.sections[0]
+            .paragraphs
+            .iter()
+            .map(|one| (one.form.unwrap(), one.lines.clone()))
+            .collect();
+        let code = ["c = 2^{n}", "d = c", "e = d"].map(str::to_string).to_vec();
+        let prose = |line: &str| (Form::Prose, vec![line.to_string()]);
+        assert_eq!(shown, [prose("Then a = b is"), (Form::Code, code), prose("OP"), prose("one")]);
     }
 
     /// spec 066 FR18: what nobody knows how to read is refused, and no word is passed over.

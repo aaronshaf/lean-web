@@ -1,18 +1,22 @@
 //! PNG 3, for what it says formally: its tables, and the values that stand beside them (spec 066 FR1, FR18).
 
 mod chunks;
+mod code;
 mod data;
 mod examples;
 mod filters;
-mod gamma;
+mod formulas;
+mod media;
 mod order;
+mod reasons;
 mod values;
 
-use anyhow::{Context as _, Result, bail, ensure};
+use anyhow::{Context as _, Result, bail};
 use rfc_text::reading::Reading;
 use units::sentences::Form;
 
 use crate::fields::{Field, Fields, Size};
+use crate::formula::decimal;
 use crate::lean::Module;
 use crate::table::Table;
 
@@ -24,11 +28,17 @@ pub fn files(png: &mut Reading) -> Result<Vec<(String, String)>> {
     let values = values::module(png, &types, &fields)?;
     let order = order::module(png, &types)?;
     let filters = filters::module(png)?;
+    let interlace = code::interlace(png)?;
+    let formulas = formulas::module(png)?;
+    let crc = code::crc(png)?;
     let examples = examples::module(png, &types)?;
-    let zlib = zlib(png)?;
-    let gamma = gamma::module(png)?;
+    let media = media::module(png)?;
     left_out(png)?;
-    Ok([chunk, data, values, order, filters, zlib, gamma, examples].map(Module::file).to_vec())
+    let zlib = zlib(png)?;
+    reasons::leave_out(png)?;
+    Ok([chunk, data, values, order, filters, zlib, interlace, formulas, crc, examples, media]
+        .map(Module::file)
+        .to_vec())
 }
 
 /// The structure of a zlib datastream (§10.1). RFC 1950 defines it, so what is here is only what `Images` holds to that.
@@ -83,12 +93,7 @@ fn left_out(png: &mut Reading) -> Result<()> {
     png.leave_table(
         "§5.6",
         "| Symbol | Meaning |",
-        "it says how the lattice diagrams are drawn, which are no text; table 7 has their rules",
-    )?;
-    png.leave_table(
-        "§D",
-        "| Operator | Description |",
-        "it tells who does not know C what the signs of the code mean",
+        "it says how the lattice diagrams are drawn, and the text says that diagrams ask for nothing",
     )
 }
 
@@ -106,24 +111,4 @@ fn word(word: &str) -> Result<usize> {
         ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
     let found = WORDS.iter().position(|own| *own == word);
     found.with_context(|| format!("`{word}` is no number"))
-}
-
-/// A decimal number as a fraction without a common divisor: `0.00002` is 1/50000.
-fn decimal(text: &str) -> Result<(u64, u64)> {
-    let (whole, part) = text.split_once('.').unwrap_or((text, ""));
-    let is_number = |digits: &str| digits.bytes().all(|b| b.is_ascii_digit());
-    ensure!(
-        !whole.is_empty() && is_number(whole) && is_number(part) && !text.ends_with('.'),
-        "`{text}` is no number"
-    );
-    let denominator = 10_u64.checked_pow(u32::try_from(part.len())?).context("too many digits")?;
-    let numerator: u64 = format!("{whole}{part}").parse()?;
-    let (mut a, mut b) = (numerator, denominator);
-    while b > 0 {
-        (a, b) = (b, a % b);
-    }
-    if a == 0 {
-        bail!("`{text}` is nothing");
-    }
-    Ok((numerator / a, denominator / a))
 }

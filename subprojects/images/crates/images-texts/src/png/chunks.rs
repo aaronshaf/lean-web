@@ -160,6 +160,18 @@ fn chunk(png: &mut Reading, out: &mut Module) -> Result<()> {
         kind[0],
         crc[0],
     ));
+    let sentence = "PNG four-byte unsigned integers are limited to the range 0 to 2^{{n}}-1 to accommodate languages that have difficulty with \
+                    unsigned four-byte values.";
+    let [bits] = png.numbers::<1>("§7.1", sentence)?;
+    out.define(
+        "mostInteger",
+        &format!(
+            "The largest number that stands in four bytes: \"{}\" (§7.1).",
+            sentence.replacen("{n}", &bits.to_string(), 1)
+        ),
+        "Nat",
+        &format!("2 ^ {bits} - 1"),
+    );
     out.define(
         "mostLength",
         "The most bytes that the data of a chunk may have: \"its value shall not exceed 2^{31}-1 bytes\" (§5.3).",

@@ -17,12 +17,14 @@ def dataOf (colorType : Nat) (chunk : Chunk) : Option ChunkData :=
   (ChunkType.of? chunk.chunkType).bind fun chunkType => (ChunkData.layout chunkType colorType).of chunk.chunkData
 
 /-- The chunks of a file, each with what its data say, or nothing when the file is not a signature and chunks up to its end. The color type is
-that of the first chunk: "The IHDR chunk shall be the first chunk in the PNG datastream" (PNG 3 §11.2.1). -/
+that of the first chunk: "The IHDR chunk shall be the first chunk in the PNG datastream." (PNG 3 §11.2.1) Without it nobody knows what data say that depend on the color type, and
+they are none. -/
 def chunks (file : ByteArray) : Option (List (Chunk × Option ChunkData)) :=
   (datastream.of file).map fun chunks =>
     let colorType := match chunks[0]?.bind (dataOf 0) with
       | some (.IHDR header) => header.colorType
-      | _ => 0
+      -- No type of images has this one.
+      | _ => 1
     chunks.toList.map fun chunk => (chunk, dataOf colorType chunk)
 
 /-- spec 066 FR18: the data of a chunk are what a value of the type says exactly when they are its bytes. -/

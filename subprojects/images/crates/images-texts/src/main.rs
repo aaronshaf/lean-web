@@ -144,9 +144,9 @@ fn run(arguments: &[String]) -> Result<bool> {
         ["open"] => {
             let tree = Tree::read(Path::new("."))?;
             for text in TEXTS {
-                let (_, reading, _) = text.read(&directory(text)?)?;
-                for (section, sentence) in reading.open(text.name, tree.quotations(text.name), |_| false) {
-                    println!("{} {section}: {sentence}", text.name);
+                let (page, reading, _) = text.read(&directory(text)?)?;
+                for (unit, sentence) in coverage::open(text.name, &page, &reading, &tree) {
+                    println!("{} {unit}: {sentence}", text.name);
                 }
             }
             Ok(true)
