@@ -7,7 +7,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result, ensure};
 use processors::Had;
@@ -250,6 +250,18 @@ struct Running {
     child: Child,
     log: PathBuf,
     megabytes: Option<u64>,
+    started: Instant,
+}
+
+/// How long each job took the last time, in milliseconds, beside what they wrote.
+const TIMES: &str = "times.json";
+
+/// The jobs in the order in which they are done soonest: the one that took longest the last time comes first, or it would go on alone at the end. One
+/// that nobody knows comes before those. What is remembered is only for this, so whatever it says, every job runs.
+fn longest_first(jobs: Vec<String>, times: &BTreeMap<String, u64>) -> VecDeque<String> {
+    let mut jobs = jobs;
+    jobs.sort_by_key(|job| std::cmp::Reverse(times.get(job).copied().unwrap_or(u64::MAX)));
+    jobs.into()
 }
 
 /// Run a process for each job, `most` at once. Each runs once: one that is killed has failed. What a
@@ -261,7 +273,11 @@ pub fn each(
     command: impl Fn(&str) -> Command,
 ) -> Result<Vec<Ended>> {
     fs::create_dir_all(logs).with_context(|| format!("creating {}", logs.display()))?;
-    let mut waiting = VecDeque::from(jobs);
+    let times = logs.join(TIMES);
+    let known = fs::read_to_string(&times).ok();
+    let mut known: BTreeMap<String, u64> =
+        known.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
+    let mut waiting = longest_first(jobs, &known);
     let mut running: Vec<Running> = Vec::new();
     let mut done = Vec::new();
     loop {
@@ -273,9 +289,11 @@ pub fn each(
             let mut command = command(&job);
             command.stdin(Stdio::null()).stdout(output.try_clone()?).stderr(output);
             let child = command.spawn().with_context(|| format!("starting a process for {job}"))?;
-            running.push(Running { job, child, log, megabytes: None });
+            running.push(Running { job, child, log, megabytes: None, started: Instant::now() });
         }
         if running.is_empty() {
+            // Nobody needs it, so it is no failure when it cannot be written.
+            let _ = serde_json::to_string(&known).map(|text| fs::write(&times, text));
             return Ok(done);
         }
         std::thread::sleep(Duration::from_millis(5));
@@ -291,6 +309,7 @@ pub fn each(
                 true => Ok(text),
                 false => Err(format!("{}\n{}", ended(status), text.trim()).trim().to_string()),
             };
+            known.insert(one.job.clone(), one.started.elapsed().as_millis().try_into().unwrap_or(u64::MAX));
             done.push(Ended { job: one.job, result, megabytes: one.megabytes });
         }
     }
@@ -311,6 +330,32 @@ mod tests {
         assert_eq!(left_in_group("max\n", &mib(5000), ""), None);
         assert_eq!(fitting(160, Some(100 << 10), 2048), 50);
         assert_eq!([Some(6 << 10), Some(0), None].map(|free| fitting(4, free, 1024)), [4, 1, 4]);
+    }
+
+    /// spec 002 FR10: the jobs that took longest the last time come first, and before them those that nobody knows; every job runs once, whatever is
+    /// remembered.
+    #[test]
+    fn the_longest_jobs_go_first() {
+        let names = |names: &[&str]| names.iter().map(ToString::to_string).collect::<Vec<_>>();
+        let times = [("a", 5), ("b", 90), ("gone", 70), ("c", 30)];
+        let times: BTreeMap<String, u64> = times.map(|(name, time)| (name.to_string(), time)).into();
+        assert_eq!(longest_first(names(&["a", "b", "new", "c"]), &times), names(&["new", "b", "c", "a"]));
+        let logs = std::env::temp_dir().join(format!("lean-web-times-{}", std::process::id()));
+        let run = || {
+            let command = |job: &str| {
+                let mut command = Command::new("sh");
+                command.args(["-c", if job == "slow" { "sleep 0.2" } else { "true" }]);
+                command
+            };
+            let done = each(names(&["quick", "slow", "other"]), 1, &logs, command).unwrap();
+            done.into_iter().map(|own| own.job).collect::<Vec<_>>()
+        };
+        assert_eq!(run(), ["quick", "slow", "other"]);
+        assert_eq!(run()[0], "slow");
+        // What cannot be read says nothing.
+        fs::write(logs.join(TIMES), "{\"slow\":").unwrap();
+        assert_eq!(run(), ["quick", "slow", "other"]);
+        fs::remove_dir_all(&logs).unwrap();
     }
 
     /// spec 005 FR3, spec 002 FR13: each job has an end of its own: what it wrote, how it failed, or that
