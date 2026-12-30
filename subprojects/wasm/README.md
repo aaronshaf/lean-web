@@ -6,9 +6,44 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 ## Use it from Lean
 
-**No module can be read, checked or run yet.** What is here are the definitions of the WebAssembly standard, generated from its own formal source: its types and modules, its grammars, its validation and execution rules, and its arithmetic. You can write modules as Lean values, calculate, and prove things.
+**A module can be read from its bytes; it can't be checked or run yet.** The definitions of the WebAssembly standard are here too, generated from its own formal source: its types and modules, its grammars, its validation and execution rules, and its arithmetic. You can write modules as Lean values, calculate, and prove things.
 
 How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Wasm`.
+
+**Read a module.** `Binary.decode` takes the bytes of a `.wasm` file, and gives the module or says what is wrong with them, and where:
+
+```lean
+import Wasm.Binary.Modules
+
+open Wasm
+
+/-- `(module (func (export "add") (param i32 i32) (result i32) (i32.add (local.get 0) (local.get 1))))` -/
+def add : ByteArray := ⟨#[
+  0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00,
+  0x01, 0x07, 0x01, 0x60, 0x02, 0x7F, 0x7F, 0x01, 0x7F,
+  0x03, 0x02, 0x01, 0x00,
+  0x07, 0x07, 0x01, 0x03, 0x61, 0x64, 0x64, 0x00, 0x00,
+  0x0A, 0x09, 0x01, 0x07, 0x00, 0x20, 0x00, 0x20, 0x01, 0x6A, 0x0B]⟩
+
+/-- How many instructions each function has, and what the module exports. -/
+def about (bytes : ByteArray) : String := match Binary.decode bytes with
+  | .ok m => s!"{m.funcs.map (·.expr.length)} {m.exports.map fun e => String.ofList e.name}"
+  | .error why => toString why
+
+#eval about add
+-- "[3] [add]"
+#eval about (add.extract 0 40)
+-- "length out of bounds (at byte 32)"
+#eval about "<html>".toUTF8
+-- "magic header not detected (at byte 0)"
+
+-- What is read is what the standard's grammar derives from these bytes, and there is no other module
+example (bytes : ByteArray) (m : Module) : Binary.decode bytes = .ok m ↔ Spec.Bmodule bytes.data.toList m := Binary.decode_iff
+```
+
+A few bytes can ask for billions of locals, so a program that reads what others send gives a limit, as in `Binary.decode bytes { locals := some 50000 }`. It counts the locals that a function declares, and not its parameters. The limit of 50,000 in the JavaScript API counts both, so a module that is read with this one can still be too large for a browser.
+
+**Calculate as the standard does:**
 
 ```lean
 import Wasm.Gen.NumericsScalar
@@ -51,11 +86,11 @@ example (a : iN 32) : Spec.ishl_ 32 a 1 = some (Spec.iadd_ 32 a a) := by
 
 For floats, `Wasm.Numbers.float_iff` says that `Spec.float_` rounds as the standard defines it, for every rational number, and `Wasm.Nans.mem_nans` which NaNs an operation can give.
 
-**What can be calculated today:** every operation on integers, floats and vectors, and every conversion, exactly as the standard defines them. Where its text contradicts itself, [DIFFERENCES.md](../../DIFFERENCES.md#webassembly) says what runs here. **Not there yet:** a function that reads a module from its bytes or its text, one that checks it, and one that runs it. They come in that order.
+**What can be calculated today:** every operation on integers, floats and vectors, and every conversion, exactly as the standard defines them. Where its text contradicts itself, [DIFFERENCES.md](../../DIFFERENCES.md#webassembly) says what runs here. **Not there yet:** a function that reads a module from its text, one that checks a module, and one that runs it. They come in that order.
 
 - [Spec 016](specs/016-webassembly/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Wasm/` is its library, `Wasm`. It imports nothing but Lean's own library.
-- `crates/spectec` reads the standard's formal source, and `crates/wasm-gen` writes `lean/Wasm/Gen/` from it. `spec-data/` has the corrections of the standard's text, and which theorem says what each of its sentences says.
+- `crates/spectec` reads the standard's formal source, `crates/wasm-gen` writes `lean/Wasm/Gen/` from it, and `crates/wasm-tests` asks the library what the core suite says: `cargo xtask conformance wasm/core`. `spec-data/` has the corrections of the standard's text, and which theorem says what each of its sentences says.
 
 To build it and to check it alone, from the root of the repository:
 
