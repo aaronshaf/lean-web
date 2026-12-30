@@ -31,6 +31,24 @@ def arch : Raster.Path := [{ start := ⟨0, 1⟩, segments := [.quad ⟨1 / 2, 0
 
 A curve gets two bounds, which come as close to each other as you like: the last argument says how often it is halved. For straight edges both are the exact number. `Raster.curved_coverage_is_area`, in `Raster.Region`, proves that they bound the area that is really inside.
 
+**Roots, angles and logarithms between two bounds,** which are as close as you ask for:
+
+```lean
+import Raster.Real.Elementary
+
+open Raster.Real
+
+-- √2, with 20 binary digits behind the point
+#eval (sqrt 20 2).map fun i => (i.low.toRat, i.high.toRat)
+-- some ((741455 : Rat)/524288, (1482911 : Rat)/1048576)
+
+-- is it less than 1.5?
+#eval (sqrt 20 2).bind fun i => i.less (.point (scaled 3 (-1)))
+-- some true
+```
+
+`Raster.Real` is for what has to be true of the value itself: a comparison is decided when all numbers between the bounds agree, and with more digits when they don't. `Raster.Real.Interval` proves that sums, products and quotients of numbers stay between the bounds, `Raster.Real.Series` the same for the sums that a sine, an exponential or a logarithm is made of, and `sqrt_says` in `Raster.Real.Elementary` for roots. `Raster.Elementary` is for what a program goes on with: it has the binary64 number that is nearest to a value, as a good C library does.
+
 **A canvas, as Chromium draws it.** `cargo xtask differential raster/chromium` compares the two pixel by pixel, on drawings that it makes up:
 
 ```lean
