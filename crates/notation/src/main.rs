@@ -6,9 +6,9 @@
 //! notation draft [--edition <name>] [--write | --problems] <clause number or id> …
 //! notation words --edition <name>
 //! notation places --edition <name> <file>
-//! notation units [--lean] <clause id or unit> …
+//! notation units [--lean] [--unread] <clause number or id, or unit> …
 //! notation mark <file>
-//! notation read --by <lane> <unit or clause id> …
+//! notation read --by <lane> <clause number or id, or unit> …
 //! ```
 //!
 //! `gen` writes the Lean of every edition of ECMA-262 that `spec-data/` has, with the texts that came after it (`later.rs`), and that of
@@ -215,12 +215,15 @@ fn run(args: &[String]) -> Result<bool> {
             coverage::print(&versions, &names)
         }
         "units" | "mark" | "read" => {
-            known(&["--lean"])?;
+            known(&["--lean", "--unread"])?;
             let latest = versions.set(versions::DEFAULT_SET)?.version("ecma262")?;
             let name = chosen.map_or(latest, String::as_str);
             let mut units = Units::new(&clauses::project(&versions)?, &Edition::named(&versions, name)?)?;
             match (command.as_str(), names.as_slice()) {
-                ("units", _) => marking::print(&units, &names, flags.contains(&"--lean"))?,
+                ("units", _) => {
+                    let (lean, unread) = (flags.contains(&"--lean"), flags.contains(&"--unread"));
+                    marking::print(&units, &names, &marking::Asked { lean, unread })?;
+                }
                 ("mark", [file]) => marking::mark(&units, &edition::read(Path::new(file))?)?,
                 ("mark", _) => bail!("`mark` needs a file with a unit and its mark on each line"),
                 _ => {

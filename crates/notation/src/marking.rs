@@ -9,18 +9,43 @@ use crate::edition::{Transcribed, parts};
 use crate::layout::Words;
 use crate::texts::marks_of;
 
-/// Whether a unit is named, or what it is in: its clause, or the table that it is a cell of.
-fn is_named(unit: &Unit, name: &str) -> bool {
-    unit.unit.strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+/// Whether a unit is named, or what it is in: its clause, or the table that it is a cell of. A clause has two names, its id and its `number`;
+/// with a `*` behind the number, `9.5*`, the clauses inside it are meant as well.
+fn is_named(unit: &str, number: Option<&str>, name: &str) -> bool {
+    let is_inside = |all: &str, start: &str, end: char| {
+        all.strip_prefix(start).is_some_and(|rest| rest.is_empty() || rest.starts_with(end))
+    };
+    is_inside(unit, name, '/')
+        || number.is_some_and(|number| match name.strip_suffix('*') {
+            Some(start) => is_inside(number, start, '.'),
+            None => number == name,
+        })
+}
+
+/// What to print beside the units.
+pub struct Asked {
+    /// The Lean that the mark of a unit names, under it.
+    pub lean: bool,
+    /// Only the units whose mark a second agent has still to read.
+    pub unread: bool,
 }
 
 /// Print units: those that are named, those of the clauses that are named, or all that wait for something. A line has the unit, its kind,
-/// what it waits for or why it is left out, its mark, and what it says. With `lean`, the Lean that the mark names comes under it.
-pub fn print(units: &Units, names: &[&str], lean: bool) -> Result<()> {
+/// what it waits for or why it is left out, its mark, and what it says.
+pub fn print(units: &Units, names: &[&str], asked: &Asked) -> Result<()> {
     let mut out = String::new();
+    let mut found = vec![false; names.len()];
     for unit in units.all()? {
-        let is_asked = names.iter().any(|name| is_named(&unit, name));
-        if !is_asked && (!names.is_empty() || unit.waits.is_empty() || unit.excluded.is_some()) {
+        let number = units.library.known.number_of(&unit.unit);
+        let mut is_asked = false;
+        for (name, found) in names.iter().zip(&mut found) {
+            if is_named(&unit.unit, number, name) {
+                (is_asked, *found) = (true, true);
+            }
+        }
+        if !is_asked && (!names.is_empty() || unit.waits.is_empty() || unit.excluded.is_some())
+            || asked.unread && !(unit.mark.is_some() && unit.waits.contains(SECOND))
+        {
             continue;
         }
         let state = unit.excluded.map_or_else(
@@ -29,12 +54,17 @@ pub fn print(units: &Units, names: &[&str], lean: bool) -> Result<()> {
         );
         let mark = unit.mark.as_deref().unwrap_or("-");
         out += &format!("{}\t{}\t{state}\t{mark}\t{}\n", unit.unit, unit.kind, unit.says.replace('\n', " "));
-        if lean && let Some(mark) = &unit.mark {
+        if asked.lean
+            && let Some(mark) = &unit.mark
+        {
             let said = units.library.known.lean_of(&marks(mark)?).join("\n");
             said.lines().for_each(|line| out += &format!("    {line}\n"));
         }
     }
     print!("{out}");
+    let nothing: Vec<&str> =
+        names.iter().zip(found).filter(|(_, found)| !found).map(|(name, _)| *name).collect();
+    ensure!(nothing.is_empty(), "no unit is called or is in {}", nothing.join(", "));
     Ok(())
 }
 
@@ -102,8 +132,12 @@ pub fn read(units: &mut Units, lane: &str, names: &[&str]) -> Result<()> {
     let (book, library) = (&units.read.book, &mut units.library);
     let mut count = 0;
     for name in names {
-        let of_name: Vec<&Unit> =
-            all.iter().filter(|unit| is_named(unit, name) && unit.mark.is_some()).collect();
+        let of_name: Vec<&Unit> = all
+            .iter()
+            .filter(|unit| {
+                is_named(&unit.unit, library.known.number_of(&unit.unit), name) && unit.mark.is_some()
+            })
+            .collect();
         ensure!(!of_name.is_empty(), "no unit with a mark is called `{name}`");
         for unit in of_name.into_iter().filter(|unit| unit.waits.contains(SECOND)) {
             let mark = unit.mark.as_deref().unwrap_or_default();
@@ -121,4 +155,27 @@ pub fn read(units: &mut Units, lane: &str, names: &[&str]) -> Result<()> {
     library.readings.write(&units.read.edition.data)?;
     println!("{count} read");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_named;
+
+    /// spec 010 FR12: a clause is named by its id or its number, and with a `*` everything inside it is meant.
+    #[test]
+    fn units_are_named_by_numbers_too() {
+        let is = |name| is_named("sec-jobs/prose-2", Some("9.5"), name);
+        for name in ["sec-jobs", "sec-jobs/prose-2", "9.5", "9.5*", "9*"] {
+            assert!(is(name), "{name}");
+        }
+        for name in
+            ["sec-job", "sec-jobs/prose", "sec-jobs/prose-1", "9", "9.", "9.5.1", "9.5.1*", "9.*", "*"]
+        {
+            assert!(!is(name), "{name}");
+        }
+        assert!(!is_named("sec-hosts/prose-1", Some("9.50"), "9.5*"));
+        assert!(
+            is_named("sec-hosts/prose-1", None, "sec-hosts") && !is_named("sec-hosts/prose-1", None, "9*")
+        );
+    }
 }

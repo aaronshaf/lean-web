@@ -542,7 +542,7 @@ Several can stand behind each other with `; `. The last three stand alone. Every
 
 These take a later text with `--edition <name>`:
 
-- `notation units [<unit or clause> …]` prints units with what they wait for, their mark and their words; `--lean` adds what the mark names.
+- `notation units [<unit or clause> …]` prints units with what they wait for, their mark and their words; `--lean` adds what the mark names, and `--unread` keeps to those that wait for a second reader. A clause has two names, its id and its number (`9.5.1`), and `9.5*` is all that is in §9.5.
 - `notation mark <file>` writes marks into the layouts, from lines `<unit> <mark>`.
 - `notation read --by <lane> <unit or clause> …` says that the lane has read them. Until then the units wait for "a second reader". `readings.txt` has a number for the words, the mark and the Lean it names: a definition with its `where` and `deriving`, a theorem with its statement and the hypotheses of its section, a field with the head of its structure. When one of them changes, the unit waits again.
 

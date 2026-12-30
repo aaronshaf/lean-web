@@ -119,6 +119,11 @@ impl Known {
         marks.iter().try_for_each(|mark| self.check_one(mark, clause))
     }
 
+    /// The number of the clause that a unit is in.
+    pub fn number_of(&self, unit: &str) -> Option<&str> {
+        self.ids.get(unit.split('/').next()?).map(String::as_str)
+    }
+
     fn check_one(&self, mark: &Mark, clause: &str) -> Result<()> {
         for id in mark.ids() {
             ensure!(self.ids.contains_key(id), "the text has no `{id}`");
