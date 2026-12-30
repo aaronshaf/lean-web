@@ -5,6 +5,7 @@
 
 mod codes;
 mod examples;
+mod grammar;
 mod layout;
 mod lean;
 mod packets;
@@ -18,8 +19,9 @@ use std::process::ExitCode;
 
 use anyhow::{Context as _, Result, bail};
 use rfc_text::changes::unnoticed;
+use rfc_text::corrections;
+use rfc_text::errata::{self, Published};
 use rfc_text::reading::Reading;
-use rfc_text::{corrections, errata};
 use units::citations::Citation;
 use units::{Role, Tree};
 use versions::{DEFAULT_SET, VersionSet, Versions};
@@ -54,13 +56,14 @@ fn run(arguments: &[String]) -> Result<bool> {
     };
     let versions = Versions::load(Path::new("."))?;
     let set = versions.set(DEFAULT_SET)?;
-    let (files, is_all_noticed) = files(&set, is_check)?;
+    let texts = Texts::of(&set)?;
+    let (files, is_all_noticed) = files(&texts, is_check)?;
     let paths = files.iter().map(|(name, lean)| (Path::new(DIRECTORY).join(name), lean));
     let stale: Vec<(PathBuf, &String)> =
         paths.filter(|(path, lean)| !std::fs::read_to_string(path).is_ok_and(|old| old == **lean)).collect();
     if is_check {
         stale.iter().for_each(|(path, _)| println!("{} is not what its text gives", path.display()));
-        return Ok(stale.is_empty() && is_all_noticed & is_quoted_where_it_stands(&set)?);
+        return Ok(stale.is_empty() && is_all_noticed & is_quoted_where_it_stands(&texts)?);
     }
     for (path, lean) in &stale {
         std::fs::create_dir_all(path.parent().context("the file has a directory")?)?;
@@ -71,28 +74,37 @@ fn run(arguments: &[String]) -> Result<bool> {
 }
 
 /// All files, and whether every change of what is read is noticed, if that is asked.
-fn files(set: &VersionSet, is_check: bool) -> Result<(Files, bool)> {
-    let mut texts = Vec::new();
+fn files(texts: &Texts, is_check: bool) -> Result<(Files, bool)> {
+    let mut messages = Vec::new();
     let mut all = Vec::new();
     for source in &tls::SOURCES {
-        let (mut text, corrected) = reading(set, source.text).with_context(|| source.text.to_string())?;
+        let (mut text, corrected) = texts.read(source.text).with_context(|| source.text.to_string())?;
         all.push(tls::read(source, &mut text, &corrected).with_context(|| source.text.to_string())?);
-        texts.push((text, corrected));
+        messages.push((text, corrected));
     }
     let (mut files, count) = tls::files(&all, None)?;
     println!("{count}");
     let mut drawings = Vec::new();
     let mut drawn = Vec::new();
     for (name, _) in packets::SOURCES {
-        let (mut text, _) = reading(set, name).with_context(|| name.to_string())?;
+        let (mut text, _) = texts.read(name).with_context(|| name.to_string())?;
         drawn.push(packets::read(name, &mut text).with_context(|| name.to_string())?);
         drawings.push(text);
     }
     let packets = packets::files(&drawn, true)?;
     println!("{}", packets::count(&drawn));
+    let mut grammars = Vec::new();
+    let mut said = Vec::new();
+    for source in &grammar::SOURCES {
+        let (mut text, _) = texts.read(source.text).with_context(|| source.text.to_string())?;
+        said.push(grammar::read(source, &mut text).with_context(|| source.text.to_string())?);
+        grammars.push(text);
+    }
+    let rules = grammar::files(&said, true)?;
+    println!("{}", grammar::count(&said));
     let mut is_all_noticed = true;
     if is_check {
-        for (i, (source, (text, corrected))) in tls::SOURCES.iter().zip(&texts).enumerate() {
+        for (i, (source, (text, corrected))) in tls::SOURCES.iter().zip(&messages).enumerate() {
             is_all_noticed &= is_noticed(source.text, text, &files, |text| {
                 let own = tls::read(source, text, corrected)?;
                 Ok(tls::files(&with(&all, i, &own), Some(&files))?.0)
@@ -106,7 +118,17 @@ fn files(set: &VersionSet, is_check: bool) -> Result<(Files, bool)> {
             });
         }
     }
+    if is_check {
+        let rules = grammar::files(&said, false)?;
+        for (i, (source, text)) in grammar::SOURCES.iter().zip(&grammars).enumerate() {
+            is_all_noticed &= is_noticed(source.text, text, &rules, |text| {
+                let own = grammar::read(source, text)?;
+                grammar::files(&with(&said, i, &own), false)
+            });
+        }
+    }
     files.extend(packets);
+    files.extend(rules);
     Ok((files, is_all_noticed))
 }
 
@@ -132,7 +154,7 @@ fn is_noticed(
 
 /// Whether every sentence that the library quotes is in the section that it names, and what the documents quote is in the text that they are
 /// about. What is generated has its quotations from there.
-fn is_quoted_where_it_stands(set: &VersionSet) -> Result<bool> {
+fn is_quoted_where_it_stands(all_texts: &Texts) -> Result<bool> {
     let tree = Tree::read(Path::new("."))?;
     let documents = pages::DOCUMENTS.quoted(Path::new("."))?;
     let is_by_hand = |at: &str| at.starts_with(LIBRARY) && !at.starts_with(DIRECTORY);
@@ -153,7 +175,7 @@ fn is_quoted_where_it_stands(set: &VersionSet) -> Result<bool> {
             if !texts.contains_key(name) {
                 // A draft is cited by all of its name, and pinned without what every one has.
                 let input = name.strip_prefix("draft-ietf-").unwrap_or(name);
-                let (text, _) = reading(set, input).with_context(|| format!("{at} quotes {name}"))?;
+                let (text, _) = all_texts.read(input).with_context(|| format!("{at} quotes {name}"))?;
                 texts.insert(name.to_string(), text);
             }
             count += 1;
@@ -176,26 +198,50 @@ fn is_quoted_where_it_stands(set: &VersionSet) -> Result<bool> {
     Ok(is_all_there)
 }
 
-/// A text with its corrections, and what the library says of these: `erratum 2865`, and where the page of one is.
-fn reading(set: &VersionSet, name: &str) -> Result<(Reading, Vec<String>)> {
-    let file = if name.starts_with("rfc") { format!("{name}.txt") } else { "draft.txt".to_string() };
-    let path = set.directory(name)?.join(file);
-    let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-    let path = Path::new(DATA).join(name).join(set.version(name)?).join("corrections.txt");
-    if !path.is_file() {
-        return Ok((Reading::new(&text), vec![]));
-    }
-    let file = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-    let errata = errata::published(&set.directory(errata::INPUT)?, None, &[name])?;
-    let corrections = corrections::parse(&file, name, &errata)
-        .with_context(|| format!("the corrections in {}", path.display()))?;
-    let shown = corrections.iter().map(|one| {
-        let erratum = one.erratum.map(|number| format!("erratum {number}"));
-        let page = one.page.as_ref().map(|page| format!("`docs/spec-issues/{page}.md`"));
-        match (erratum, page) {
-            (Some(erratum), Some(page)) => format!("{erratum} ({page})"),
-            (erratum, page) => erratum.or(page).unwrap_or_default(),
+/// The texts of a version set, and the errata of those that have corrections here.
+struct Texts<'a> {
+    set: &'a VersionSet<'a>,
+    errata: BTreeMap<u32, Published>,
+}
+
+impl<'a> Texts<'a> {
+    fn of(set: &'a VersionSet<'a>) -> Result<Texts<'a>> {
+        let mut names = Vec::new();
+        for entry in std::fs::read_dir(DATA).with_context(|| format!("reading {DATA}"))? {
+            let name = entry?.file_name().into_string().ok().context("a text has a name")?;
+            if set.version(&name).is_ok_and(|version| corrections_of(&name, version).is_file()) {
+                names.push(name);
+            }
         }
-    });
-    Ok((Reading::corrected(&text, &corrections)?, shown.collect()))
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        Ok(Texts { set, errata: errata::published(&set.directory(errata::INPUT)?, None, &names)? })
+    }
+
+    /// A text with its corrections, and what the library says of these: `erratum 2865`, and where the page of one is.
+    fn read(&self, name: &str) -> Result<(Reading, Vec<String>)> {
+        let file = if name.starts_with("rfc") { format!("{name}.txt") } else { "draft.txt".to_string() };
+        let path = self.set.directory(name)?.join(file);
+        let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        let path = corrections_of(name, self.set.version(name)?);
+        if !path.is_file() {
+            return Ok((Reading::new(&text), vec![]));
+        }
+        let file = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        let corrections = corrections::parse(&file, name, &self.errata)
+            .with_context(|| format!("the corrections in {}", path.display()))?;
+        let shown = corrections.iter().map(|one| {
+            let erratum = one.erratum.map(|number| format!("erratum {number}"));
+            let page = one.page.as_ref().map(|page| format!("`docs/spec-issues/{page}.md`"));
+            match (erratum, page) {
+                (Some(erratum), Some(page)) => format!("{erratum} ({page})"),
+                (erratum, page) => erratum.or(page).unwrap_or_default(),
+            }
+        });
+        Ok((Reading::corrected(&text, &corrections)?, shown.collect()))
+    }
+}
+
+/// The file with the corrections of a text.
+fn corrections_of(name: &str, version: &str) -> PathBuf {
+    Path::new(DATA).join(name).join(version).join("corrections.txt")
 }

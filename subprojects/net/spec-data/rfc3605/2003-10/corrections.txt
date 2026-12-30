@@ -1,0 +1,4 @@
+# What is read of RFC 3605 otherwise than it is written (spec 069 FR2): an erratum that the RFC Editor verified belongs to the text. The words of
+# an erratum are the RFC Editor's, and read from there.
+
+erratum 1050 (§2.1)

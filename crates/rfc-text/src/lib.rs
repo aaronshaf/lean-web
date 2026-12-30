@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 //! Reads RFCs (spec 004 FR25): their sections without the pages, and which of them the libraries have.
 
+pub mod abnf;
 pub mod c;
 pub mod changes;
 pub mod corrections;

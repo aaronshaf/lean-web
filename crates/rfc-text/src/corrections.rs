@@ -291,6 +291,17 @@ pub(crate) fn in_the_corrected(words: Vec<Range<usize>>, changes: &[Changed]) ->
     words.into_iter().filter_map(moved).collect()
 }
 
+/// The errata whose words are among these of the corrected section.
+pub(crate) fn errata_in(changes: &[Changed], words: &Range<usize>) -> Vec<u32> {
+    let all: BTreeSet<u32> = changes.iter().flat_map(|change| change.errata.iter().copied()).collect();
+    let is_there = |number: &u32| {
+        of_errata(changes, |own| own == *number)
+            .iter()
+            .any(|own| own.start < words.end && words.start < own.end)
+    };
+    all.into_iter().filter(is_there).collect()
+}
+
 /// The words of the corrected section that these errata put in.
 pub(crate) fn of_errata(changes: &[Changed], is_one: impl Fn(u32) -> bool) -> Vec<Range<usize>> {
     let own =
@@ -544,5 +555,9 @@ mod tests {
         assert_eq!(in_the_corrected(vec![0..1, 2..3, 4..5, 6..7], &changes).first(), Some(&(4..5)));
         assert_eq!(of_errata(&changes, |number| number == 8).first(), Some(&(0..4)));
         assert_eq!(of_errata(&changes, |_| true), [6..8, 0..4]);
+        assert_eq!(
+            [0..2, 4..6, 5..7, 0..8].map(|words| errata_in(&changes, &words)),
+            [vec![8], vec![], vec![7], vec![7, 8]]
+        );
     }
 }

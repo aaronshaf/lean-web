@@ -90,6 +90,9 @@
 "subtables" = "what offsets of a lookup lead to, on OpenType's page about the formats that tables for layout share"
 "unsupported: " = "of a message of `lean-web-fonts`"
 
+# Of network protocols (spec 069).
+'Content-Disposition: attachment; filename="' = "RFC 6266 §5, where a line of the page ends behind the semicolon"
+
 [numbers]
 "86399999999999" = "a nanosecond less than 86400 seconds: the largest offset that Temporal's InterpretISODateTimeOffset takes, whose section says where the interval ends"
 "17976931348623157" = "the digits of Number.MAX_VALUE: 1.7976931348623157 × 10^308 (ECMA-262 §21.1.2.7)"

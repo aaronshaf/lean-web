@@ -2,7 +2,7 @@
 
 The network below Fetch: the bytes that a browser sends, and how it reads what comes back. HTTP/1.1, 2 and 3, QUIC, TLS, DNS, WebSocket, the transports of WebRTC, and cookies.
 
-**What is here so far:** the messages of TLS and DTLS, 1.2 and 1.3, with those of the RFCs that add to them, Encrypted Client Hello and Certificate Transparency among them; and the packets and frames of QUIC, HTTP/2 and HTTP/3. They are made from the RFCs' own definitions when you build. Nothing connects to anything yet.
+**What is here so far:** the messages of TLS and DTLS, 1.2 and 1.3, with those of the RFCs that add to them, Encrypted Client Hello and Certificate Transparency among them; and the packets and frames of QUIC, HTTP/2 and HTTP/3. And the grammars of what is written as text: the fields of HTTP, addresses, the description of a session for WebRTC. All of it is made from the RFCs' own definitions when you build. Nothing connects to anything yet.
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
@@ -69,6 +69,35 @@ def more : Quic.Frame := .max_stream_data { stream_id := 4, maximum_stream_data 
 --               { fin := false, stream_id := 4, offset := none, stream_data := hex "6869", length := none }] }
 ```
 
+**What is written as text has a grammar.** Each rule of an RFC is a value with its name, `field-name` as `field_name`: `Net.Grammar.Http` has those of HTTP's fields, `Net.Grammar.Uri` those of addresses, `Net.Grammar.Sdp` those of a session. `find` gives the rules that are in some text, and `accepts` says whether a rule gives it:
+
+```lean
+import Net.Gen.Grammar.Http
+import Net.Grammar.Find
+open Net Net.Grammar
+
+/-- The texts of a rule in a text that another one gives. -/
+def found (whole rule : Abnf) (text : String) : Option (List String) := do
+  let texts ← Found.texts text.toUTF8 rule (← whole.find text.toUTF8)
+  return texts.map String.fromUTF8!
+
+-- the address of a server (RFC 3986, 3.2.2)
+#eval found Uri.URI Uri.host "https://[2001:db8::7]:8443/a?b"
+-- some ["[2001:db8::7]"]
+
+-- the type of what a server sends (RFC 9110, 8.3.1), and one without a subtype
+#eval found Http.media_type Http.parameter "text/html; charset=utf-8;q=1"
+-- some ["charset=utf-8", "q=1"]
+#eval found Http.media_type Http.parameter "text; charset=utf-8"
+-- none
+
+-- who reads a list passes over its empty elements, and who writes one has none (RFC 9110, 5.6.1)
+#eval (Http.list .recipient 1 Http.token).accepts "gzip, , br".toUTF8
+-- true
+#eval (Http.list .sender 1 Http.token).accepts "gzip, , br".toUTF8
+-- false
+```
+
 **What is wrong has a name and a place,** when bytes are read and when they are written: the fields that it is in, and for bytes the one with which it begins.
 
 ```lean
@@ -110,12 +139,23 @@ example (n : Nat) (type : Tls.CertificateType) {a b : Tls13.Handshake} {bytes : 
   Codec.write_injective _ ha hb
 ```
 
+And what is found by a grammar is what the grammar gives, no more and no less:
+
+```lean
+import Net.Gen.Grammar.Uri
+import Net.Grammar.Find
+open Net Net.Grammar
+
+example (text : Bytes) : (Uri.URI.find text).isSome = true ↔ ∃ found, Uri.URI.Gives text 0 [] 0 text.size found :=
+  Abnf.find_isSome
+```
+
 **Not there yet:** everything else: what is done with a message, keys and records, the other protocols. The [plan](specs/069-network-protocols/plan.md) says in which order they come.
 
 ## What is where
 
 - [Spec 069](specs/069-network-protocols/spec.md) says what it has to do, and which tests hold it to that.
-- `lean/Net/` is its library, `Net`. It may import `Compression` and `Crypto`, and Lean's own library. `lean/Net/Wire/` has how values become bytes, and `lean/Net/Gen/` what is generated from the RFCs.
+- `lean/Net/` is its library, `Net`. It may import `Compression` and `Crypto`, and Lean's own library. `lean/Net/Wire/` has how values become bytes, `lean/Net/Grammar/` how a grammar is read, and `lean/Net/Gen/` what is generated from the RFCs.
 - `crates/net-gen` reads the RFCs and generates it, `spec-data/` has the licenses and the corrections of what is read, and `tests/` will have its own cases and what its suites are expected to do.
 
 To build it and to check it alone, from the root of the repository:

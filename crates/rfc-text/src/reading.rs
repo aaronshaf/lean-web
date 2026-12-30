@@ -22,12 +22,16 @@ use anyhow::{Context as _, Result, anyhow, bail, ensure};
 use units::citations::Citation;
 use units::sentences::{Form, Passage, Quotation};
 
-use crate::corrections::{Changed, Correction, corrected, corrected_sections, in_the_corrected, of_errata};
+use crate::abnf::{self, Rule, Rules};
+use crate::corrections::{
+    Changed, Correction, corrected, corrected_sections, errata_in, in_the_corrected, of_errata,
+};
 use crate::layouts::Structure;
 use crate::notation::{Construct, Named, constructs, form};
-use crate::pages::{Paragraph, mark, paragraphs};
+use crate::pages::{Paragraph, indentation, mark, paragraphs};
 use crate::phrases::{self, Said};
 use crate::presentation::{self, Placed};
+use crate::references::References;
 use crate::sections::{Rfc, Section};
 use crate::tables::{Bits, Boxed, Bytes, Columns, Lined};
 use crate::units::is_apart;
@@ -80,6 +84,10 @@ pub struct Reading {
     pub(crate) checked: BTreeSet<(usize, usize)>,
     /// Those that are structures in QUIC's notation, in the same way.
     pub(crate) drawn: BTreeSet<(usize, usize)>,
+    /// Those with rules in ABNF, which are read without their comments.
+    pub(crate) ruled: BTreeMap<(usize, usize), Range<usize>>,
+    /// Lines that were taken as examples, by their numbers in the paragraph, and which part of each.
+    pub(crate) shown: BTreeMap<(usize, usize), BTreeMap<usize, Range<usize>>>,
     /// Those with definitions in TLS's presentation language, and the paragraph and its line with which these begin.
     pub(crate) defined: BTreeMap<(usize, usize), (usize, usize)>,
     /// These definitions, by the number of the section.
@@ -134,6 +142,8 @@ impl Reading {
             given: BTreeSet::new(),
             checked: BTreeSet::new(),
             drawn: BTreeSet::new(),
+            ruled: BTreeMap::new(),
+            shown: BTreeMap::new(),
             defined: BTreeMap::new(),
             blocks: BTreeMap::new(),
             values: BTreeMap::new(),
@@ -300,6 +310,104 @@ impl Reading {
         self.done.insert((own, i));
         self.given.insert((own, i));
         Ok(paragraph)
+    }
+
+    /// Lines of the next paragraph that has one which begins with `beginning`: those that are meant, each without the comment behind two spaces and
+    /// `;`. Its other lines are left for somebody else, and there can be something before it that nobody has read yet.
+    pub fn example_lines(
+        &mut self,
+        name: &str,
+        beginning: &str,
+        is_meant: impl Fn(&str) -> bool,
+    ) -> Result<Vec<String>> {
+        let (own, section) = self.section(name)?;
+        let begins = |line: &String| line.trim_start().starts_with(beginning);
+        let is_it = |(i, paragraph): &(usize, &Paragraph)| {
+            let place = (own, *i);
+            !self.done.contains(&place)
+                && !self.shown.contains_key(&place)
+                && paragraph.lines.iter().any(begins)
+        };
+        let found = section.paragraphs.iter().enumerate().find(is_it);
+        let (i, paragraph) = found.with_context(|| format!("{name} has no example `{beginning}`"))?;
+        let mut places = BTreeMap::new();
+        for (n, line) in paragraph.lines.iter().enumerate() {
+            let place =
+                indentation(line)..line.find("  ;").map_or(line.len(), |end| line[..end].trim_end().len());
+            if is_meant(&line[place.clone()]) {
+                places.insert(n, place);
+            }
+        }
+        let lines = places.iter().map(|(n, place)| paragraph.lines[*n][place.clone()].to_string()).collect();
+        if places.len() == paragraph.lines.len() {
+            self.done.insert((own, i));
+        }
+        self.shown.insert((own, i), places);
+        Ok(lines)
+    }
+
+    /// The texts that its lists of references name, by their labels: `[URI]` is `rfc3986`.
+    pub fn references(&self) -> BTreeMap<String, String> {
+        let labels = References::of(&self.rfc).labels.into_iter();
+        labels.filter_map(|(label, text)| Some((label, text?))).collect()
+    }
+
+    /// The rules in ABNF of these sections, or of all when none is named, but for those that are read, left out or for later. A paragraph in which
+    /// one begins has to be rules to its end, but for sentences.
+    pub fn rules(&mut self, sections: &[&str]) -> Result<Vec<(String, Vec<Rule>)>> {
+        let mut found = Vec::new();
+        let is_meant = |section: &Section| {
+            !is_apart(section) && (sections.is_empty() || sections.contains(&section.name.as_str()))
+        };
+        for (own, section) in self.rfc.sections.iter().enumerate().filter(|(_, section)| is_meant(section)) {
+            let mut all = Vec::new();
+            let mut i = 0;
+            while i < section.paragraphs.len() {
+                let place = (own, i);
+                let (paragraphs, first) = (&section.paragraphs[i..], section.paragraphs[i].lines[0].trim());
+                i += 1;
+                if self.done.contains(&place) || self.later.contains(&place) {
+                    continue;
+                }
+                let is_grammar = constructs(&paragraphs[..1], self.named).contains(&Construct::Grammar);
+                match abnf::rules(paragraphs) {
+                    Some(Ok(Rules { all: mut rules, count, lines })) => {
+                        if let Some(changes) = self.changed.get(&own) {
+                            // Their lines stand one after the other.
+                            let (text, _, places) = phrases::with_places(&section.paragraphs);
+                            let mut words = places.iter().map(|word| ((word.paragraph, word.line), word.at));
+                            let mut of_lines = Vec::new();
+                            for (n, paragraph) in paragraphs[..count].iter().enumerate() {
+                                let from = if n == 0 { lines.clone() } else { 0..paragraph.lines.len() };
+                                of_lines.extend(from.map(|line| (place.1 + n, line)));
+                            }
+                            let start =
+                                |line: &(usize, usize)| words.find(|(at, _)| at >= line).map(|(_, at)| at);
+                            let mut starts: Vec<usize> = of_lines.iter().filter_map(start).collect();
+                            let last = of_lines.last().and_then(|last| words.find(|(at, _)| at > last));
+                            starts.push(last.map_or(text.len(), |(_, at)| at));
+                            let mut from = 0;
+                            for rule in &mut rules {
+                                let to = from + rule.lines.len();
+                                rule.errata = errata_in(changes, &(starts[from]..starts[to]));
+                                from = to;
+                            }
+                        }
+                        all.extend(rules);
+                        self.done.extend((i - 1..i - 1 + count).map(|i| (own, i)));
+                        self.ruled.insert(place, lines);
+                        self.ruled.extend((i..i - 1 + count).map(|i| ((own, i), 0..usize::MAX)));
+                        i += count - 1;
+                    }
+                    Some(Err(why)) => return Err(why.context(format!("§{}: `{first}`", section.name))),
+                    None => ensure!(!is_grammar, "§{}: `{first}` is no rule", section.name),
+                }
+            }
+            if !all.is_empty() {
+                found.push((section.name.clone(), all));
+            }
+        }
+        Ok(found)
     }
 
     /// The structures in QUIC's notation, by the names of the sections, but for those that are left out. They say the same in any order, so
@@ -483,6 +591,26 @@ impl Reading {
         let place = self.place(own, i);
         self.skipped.entry(own).or_default().push((place, why.to_string()));
         self.mark(own, i..i + 1)
+    }
+
+    /// The next paragraph that begins with these words says nothing that has to be here, for a reason. White space counts as one space, and there
+    /// can be something before it that nobody has read.
+    pub fn leave_paragraph(&mut self, name: &str, beginning: &str, why: &str) -> Result<()> {
+        ensure!(!why.is_empty(), "`{beginning}` is left out without a reason");
+        let (own, section) = self.section(name)?;
+        let one_line = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let beginning = one_line(beginning);
+        let is_it = |(i, paragraph): &(usize, &Paragraph)| {
+            !self.done.contains(&(own, *i)) && one_line(&paragraph.text()).starts_with(&beginning)
+        };
+        let found = section.paragraphs.iter().enumerate().find(is_it);
+        let (i, _) =
+            found.with_context(|| format!("{name} has no paragraph that begins with `{beginning}`"))?;
+        let start = phrases::in_one_line(&section.paragraphs[..i]).0.len();
+        let end = phrases::in_one_line(&section.paragraphs[..=i]).0.len();
+        self.skipped.entry(own).or_default().push((start..end, why.to_string()));
+        self.done.insert((own, i));
+        Ok(())
     }
 
     /// The table, drawing or code that has this line says nothing that has to be here, for a reason.
@@ -884,6 +1012,83 @@ mod tests {
         reading.example("§1", "03").unwrap();
         assert!(
             reading.unread_constructs("§1").unwrap().is_empty() && reading.unread_constructs("§2").is_err()
+        );
+    }
+
+    /// spec 069 FR2, spec 003 FR8: rules are found in every section or in those that are named, with sentences below them and over empty lines. What
+    /// looks like one and is none is refused until it is left out with a reason.
+    #[test]
+    fn rules_are_found_where_they_stand() {
+        let text = "\n1.  A\n\n   Some words.\n\n   x = \"a\" /\n\n       y\n\n   Of these:\n\n   y = <z, see [B], Section 2>\n   \
+                    is another one, as its text says.\n\n2.  B\n\n   z = %x30-39\n\n   f = g(z)\n   h = 1\n\n3.  References\n\n   [B]        \
+                    Last, F., \"Title\", RFC 9999, June 2020.\n";
+        let printed = |found: &[(String, Vec<Rule>)]| -> Vec<String> {
+            found
+                .iter()
+                .flat_map(|(own, all)| all.iter().map(move |rule| format!("{own} {}", rule.print())))
+                .collect()
+        };
+        let mut reading = Reading::new(text);
+        let found = printed(&reading.rules(&["1"]).unwrap());
+        assert_eq!(found, ["1 x = \"a\" / y", "1 y = <z, see [B], Section 2>"]);
+        assert_eq!(reading.references(), [("B".to_string(), "rfc9999".to_string())].into());
+        let error = format!("{:#}", reading.rules(&[]).unwrap_err());
+        assert!(error.starts_with("§2: `f = g(z)`"), "{error}");
+        let mut reading = Reading::new(text);
+        assert!(reading.leave_paragraph("§2", "f = g(z) h", "").is_err());
+        assert!(reading.leave_paragraph("§2", "g(z)", "a formula").is_err());
+        reading.leave_paragraph("§2", "f = g(z) h", "a formula").unwrap();
+        assert!(reading.leave_paragraph("§2", "f = g(z) h", "a formula").is_err());
+        assert_eq!(printed(&reading.rules(&[]).unwrap()).len(), 3);
+    }
+
+    /// spec 069 FR2, spec 003 FR14: a rule says which errata have words in it, so that nobody shows these as the words of its text.
+    #[test]
+    fn rules_say_which_errata_they_have() {
+        use crate::errata::{Published, Status};
+        let text = "\n1.  A\n\n   Of these:\n\n   x = \"a\" /\n\n       y\n\n   z = 1*y\n   y = %x30\n   And that is all.\n";
+        let erratum = |written: &str, becomes: &str| {
+            let (written, becomes) = (written.to_string(), becomes.to_string());
+            Published { text: "rfc1".into(), status: Status::Verified, written, becomes }
+        };
+        let errata = [
+            (7, erratum("x = \"a\" /\n\n y", "x = \"a\" /\n\n       y / \"b\"")),
+            (8, erratum("y = %x30", "y = %x31")),
+            (9, erratum("that is all.", "that is not all.")),
+        ];
+        let file = "erratum 7 (§1)\nerratum 8 (§1)\nerratum 9 (§1)\n";
+        let corrections = crate::corrections::parse(file, "rfc1", &errata.into()).unwrap();
+        let mut reading = Reading::corrected(text, &corrections).unwrap();
+        let found = reading.rules(&[]).unwrap();
+        let of = |rule: &Rule| (rule.print(), rule.errata.clone());
+        assert_eq!(
+            found[0].1.iter().map(of).collect::<Vec<_>>(),
+            [
+                ("x = \"a\" / y / \"b\"".to_string(), vec![7]),
+                ("z = 1*y".to_string(), vec![]),
+                ("y = %x31".to_string(), vec![8]),
+            ]
+        );
+    }
+
+    /// spec 069 FR2, spec 003 FR8: an example can be some lines of a paragraph, without the comments behind them, and only these are read.
+    #[test]
+    fn examples_can_be_lines_of_a_paragraph() {
+        let text = "\n1.  A\n\n   Field: a  ; one\n   Field: b\n   Here is what that says.\n\n   Field: c;d\n\n   Other: e\n";
+        let of = |reading: &mut Reading, beginning: &str| {
+            reading.example_lines("§1", beginning, |line| line.starts_with("Field: "))
+        };
+        let mut reading = Reading::new(text);
+        assert_eq!(of(&mut reading, "Field: b").unwrap(), ["Field: a", "Field: b"]);
+        assert_eq!(of(&mut reading, "Field: ").unwrap(), ["Field: c;d"]);
+        assert!(of(&mut reading, "Field: ").is_err() && of(&mut reading, "Field: a").is_err());
+        // Whoever drops them is told so for these lines, and for nothing else.
+        let drops = |other: &mut Reading| of(other, "Field: b").and_then(|_| of(other, "Field: ")).map(|_| 0);
+        let (found, _) = crate::changes::unnoticed(&reading, &0, drops);
+        assert!(found.contains(&"1: `b` for `a` in `Field: a  ; one`".to_string()), "{found:#?}");
+        assert!(
+            found.iter().all(|own| !own.contains("what that says") && !own.contains("`ond`")),
+            "{found:#?}"
         );
     }
 

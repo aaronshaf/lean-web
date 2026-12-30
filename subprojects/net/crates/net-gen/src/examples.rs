@@ -13,6 +13,229 @@ pub struct Example {
     value: Value,
 }
 
+/// How the lines of an example are read. Two spaces and `;` begin a comment.
+#[derive(Clone, Copy)]
+enum Form {
+    /// Those that begin with this are each one text, without it.
+    Lines(&'static str),
+    /// `"foo ,bar,"`: each between its quotes.
+    Quoted,
+    /// All of them are one text that begins with this, broken for the page only.
+    Folded(&'static str),
+    /// All of them are one text whose lines have an end.
+    Whole,
+    /// The same with an empty line behind them.
+    Message,
+}
+
+/// A paragraph with texts that a grammar gives, or does not give, by its section and a line of it, with our name for them. Those with the same name
+/// are one list.
+struct Shown {
+    text: &'static str,
+    section: &'static str,
+    line: &'static str,
+    form: Form,
+    name: &'static str,
+}
+
+const fn shown(
+    text: &'static str,
+    section: &'static str,
+    line: &'static str,
+    form: Form,
+    name: &'static str,
+) -> Shown {
+    Shown { text, section, line, form, name }
+}
+
+const ALL: Form = Form::Lines("");
+const ALT_SVC: Form = Form::Lines("Alt-Svc: ");
+const ATTRIBUTE: Form = Form::Lines("a=");
+const CACHE_CONTROL: Form = Form::Lines("Cache-Control: ");
+const LIST: Form = Form::Lines("Example-List: ");
+const DICTIONARY: Form = Form::Lines("Example-Dict: ");
+const INTEGER: Form = Form::Lines("Example-Integer: ");
+const SIMULCAST: Form = Form::Lines("a=simulcast:");
+const LINK: Form = Form::Folded("Link: ");
+
+const SHOWN: [Shown; 78] = [
+    shown("rfc3986", "1.1.2", "ftp://", ALL, "uris"),
+    shown("rfc3986", "1.1.2", "http://", ALL, "uris"),
+    shown("rfc3986", "1.1.2", "ldap://", ALL, "uris"),
+    shown("rfc3986", "1.1.2", "mailto:", ALL, "uris"),
+    shown("rfc3986", "1.1.2", "news:", ALL, "uris"),
+    shown("rfc3986", "1.1.2", "tel:", ALL, "uris"),
+    shown("rfc3986", "1.1.2", "telnet://", ALL, "uris"),
+    shown("rfc3986", "1.1.2", "urn:", ALL, "uris"),
+    shown("rfc9110", "5.6.1.2", "\"foo,bar\"", Form::Quoted, "lists"),
+    shown("rfc9110", "5.6.1.2", "\"\"", Form::Quoted, "no_lists"),
+    shown("rfc9110", "5.6.7", "Sun, 06 Nov 1994", ALL, "dates"),
+    shown("rfc9110", "5.6.7", "Sunday, 06-Nov-94", ALL, "dates"),
+    shown("rfc9110", "8.3.1", "text/html;charset=utf-8", ALL, "media_types"),
+    shown("rfc9110", "14.1.2", "bytes=500-999", ALL, "ranges"),
+    shown("rfc9110", "14.1.2", "bytes=-500", ALL, "ranges"),
+    shown("rfc9110", "14.1.2", "bytes=9500-", ALL, "ranges"),
+    shown("rfc9110", "14.1.2", "bytes=0-0,-1", ALL, "ranges"),
+    shown("rfc9110", "14.1.2", "bytes= 0-999", ALL, "ranges"),
+    shown("rfc9110", "14.1.2", "bytes=500-600", ALL, "ranges"),
+    shown("rfc9111", "5.2.3", "Cache-Control: private", CACHE_CONTROL, "directives"),
+    shown("rfc5861", "3.1", "Cache-Control: max-age=600", CACHE_CONTROL, "directives"),
+    shown("rfc5861", "4.1", "Cache-Control: max-age=600", CACHE_CONTROL, "directives"),
+    shown("rfc5861", "4.1", "Cache-Control: max-age=600", CACHE_CONTROL, "directives"),
+    shown("rfc9112", "3.2.1", "GET /where", Form::Message, "requests"),
+    shown("rfc9112", "3.2.2", "GET http://", Form::Message, "requests"),
+    shown("rfc9112", "3.2.3", "CONNECT www", Form::Message, "requests"),
+    shown("rfc9112", "3.2.4", "OPTIONS http://", Form::Message, "requests"),
+    shown("rfc9112", "3.2.4", "OPTIONS * HTTP/1.1", Form::Message, "requests"),
+    shown("rfc7838", "3", "Alt-Svc: h2=\":8000\"", ALT_SVC, "alternatives"),
+    shown("rfc7838", "3", "Alt-Svc: h2=\"new", ALT_SVC, "alternatives"),
+    shown("rfc7838", "3", "Alt-Svc: h2=\"alt", ALT_SVC, "alternatives"),
+    shown("rfc7838", "3.1", "Alt-Svc: h2=\":443\"; ma=3600", ALT_SVC, "alternatives"),
+    shown("rfc7838", "3.1", "Alt-Svc: h2=\":443\"; ma=2592000", ALT_SVC, "alternatives"),
+    shown("rfc6750", "2.1", "Authorization: Bearer", Form::Lines("Authorization: "), "credentials"),
+    shown("rfc6266", "5", "Content-Disposition: Attachment", Form::Folded(""), "dispositions"),
+    shown("rfc6266", "5", "Content-Disposition: INLINE", Form::Folded(""), "dispositions"),
+    shown("rfc6266", "5", "Content-Disposition: attachment", Form::Folded(""), "dispositions"),
+    shown("rfc6266", "5", "Content-Disposition: attachment", Form::Folded(""), "dispositions"),
+    shown("rfc8288", "3.5", "Link: <http://example.com/TheBook", LINK, "links"),
+    shown("rfc8288", "3.5", "Link: </>", LINK, "links"),
+    shown("rfc8288", "3.5", "Link: </terms>", LINK, "links"),
+    shown("rfc8288", "3.5", "Link: </TheBook/chapter2>", LINK, "links"),
+    shown("rfc8288", "3.5", "Link: <http://example.org/>", LINK, "links"),
+    shown("rfc8288", "3.5", "Link: <https://example.org/>; rel=\"start\",", LINK, "links"),
+    shown(
+        "rfc6455",
+        "9.1",
+        "Sec-WebSocket-Extensions: foo, bar",
+        Form::Lines("Sec-WebSocket-Extensions: "),
+        "extensions",
+    ),
+    shown("rfc9651", "3.1", "Example-List: sugar, tea, rum", LIST, "lists"),
+    shown("rfc9651", "3.1", "Example-List: sugar, tea, rum", LIST, "lists"),
+    shown("rfc9651", "3.1.1", "Example-List: (\"foo\" \"bar\")", LIST, "lists"),
+    shown("rfc9651", "3.1.1", "Example-List: (\"foo\"; a=1", LIST, "lists"),
+    shown("rfc9651", "3.1.2", "Example-List: abc;a=1", LIST, "lists"),
+    shown("rfc9651", "3.2", "Example-Dict: en=", DICTIONARY, "dictionaries"),
+    shown("rfc9651", "3.2", "Example-Dict: a=?0", DICTIONARY, "dictionaries"),
+    shown("rfc9651", "3.2", "Example-Dict: rating=", DICTIONARY, "dictionaries"),
+    shown("rfc9651", "3.2", "Example-Dict: a=(1 2)", DICTIONARY, "dictionaries"),
+    shown("rfc9651", "3.1.2", "Example-Integer: 1; a", INTEGER, "items"),
+    shown("rfc9651", "3.3", "Example-Integer: 5", INTEGER, "items"),
+    shown("rfc9651", "3.3", "Example-Integer: 5; foo", INTEGER, "items"),
+    shown("rfc9651", "3.3.1", "Example-Integer: 42", INTEGER, "items"),
+    shown("rfc9651", "3.3.2", "Example-Decimal: 4.5", Form::Lines("Example-Decimal: "), "items"),
+    shown("rfc9651", "3.3.3", "Example-String: ", Form::Lines("Example-String: "), "items"),
+    shown("rfc9651", "3.3.4", "Example-Token: ", Form::Lines("Example-Token: "), "items"),
+    shown("rfc9651", "3.3.5", "Example-ByteSequence: ", Form::Lines("Example-ByteSequence: "), "items"),
+    shown("rfc9651", "3.3.6", "Example-Boolean: ", Form::Lines("Example-Boolean: "), "items"),
+    shown("rfc9651", "3.3.7", "Example-Date: ", Form::Lines("Example-Date: "), "items"),
+    shown("rfc9651", "3.3.8", "Example-DisplayString: ", Form::Lines("Example-DisplayString: "), "items"),
+    shown("rfc8866", "5", "v=0", Form::Whole, "descriptions"),
+    shown("rfc8839", "5.1", "a=candidate:2", Form::Folded("a="), "candidates"),
+    shown("rfc8839", "5.2", "a=remote-candidates:1", ATTRIBUTE, "remote_candidates"),
+    shown("rfc8839", "5.6", "a=ice-options:ice2", ATTRIBUTE, "options"),
+    shown("rfc4585", "4.4", "a=rtcp-fb:96 nack", Form::Lines("a=rtcp-fb"), "feedback"),
+    shown("rfc8285", "5", "a=extmap:1 ", ATTRIBUTE, "extensions"),
+    shown("rfc8285", "5", "a=extmap:2/", ATTRIBUTE, "extensions"),
+    shown("rfc8851", "11.2", "a=rid:0 send", Form::Lines("a=rid"), "restrictions"),
+    shown("rfc8853", "4", "a=simulcast:", SIMULCAST, "streams"),
+    shown("rfc8853", "4", "a=simulcast:", SIMULCAST, "streams"),
+    shown("rfc8853", "4", "a=simulcast:", SIMULCAST, "streams"),
+    shown("rfc8853", "4", "a=simulcast:", SIMULCAST, "streams"),
+    shown("rfc8853", "5.6.1", "a=simulcast:", SIMULCAST, "streams"),
+];
+
+/// The texts that a text shows, by our names for them, each with the section that shows it.
+pub type Texts = Vec<(&'static str, Vec<(&'static str, String)>)>;
+
+pub fn texts(name: &str, text: &mut Reading) -> Result<Texts> {
+    let mut found: Texts = Vec::new();
+    for own in SHOWN.iter().filter(|own| own.text == name) {
+        let all = own.read(text)?;
+        if !found.iter().any(|(name, _)| *name == own.name) {
+            found.push((own.name, Vec::new()));
+        }
+        let known = found.iter_mut().find(|(name, _)| *name == own.name).map(|(_, all)| all);
+        let known = known.context("it is there")?;
+        for one in all {
+            // A text can show the same again.
+            if !known.iter().any(|(_, shown)| *shown == one) {
+                known.push((own.section, one));
+            }
+        }
+    }
+    Ok(found)
+}
+
+impl Shown {
+    fn read(&self, text: &mut Reading) -> Result<Vec<String>> {
+        let Shown { section, line, form, .. } = self;
+        let start = if let Form::Lines(start) = form { start } else { "" };
+        let mut lines = text.example_lines(&format!("§{section}"), line, |line| line.starts_with(start))?;
+        let ended = |lines: &[String]| lines.iter().map(|line| line.clone() + "\r\n").collect::<String>();
+        match form {
+            Form::Folded(_) => lines = vec![lines.join(" ")],
+            Form::Whole => lines = vec![ended(&lines)],
+            Form::Message => lines = vec![ended(&lines) + "\r\n"],
+            Form::Lines(_) | Form::Quoted => {}
+        }
+        let own = |line: &String| match form {
+            Form::Lines(start) | Form::Folded(start) => line.strip_prefix(start).map(str::to_string),
+            Form::Quoted => line.strip_prefix('"')?.strip_suffix('"').map(str::to_string),
+            Form::Whole | Form::Message => Some(line.clone()),
+        };
+        let all: Option<Vec<String>> = lines.iter().map(own).collect();
+        all.with_context(|| format!("§{section} has something else around `{line}`"))
+    }
+}
+
+/// The texts that a text shows as a module.
+pub fn module_of_texts(name: &str, texts: &Texts) -> (String, String) {
+    let number = name.trim_start_matches("rfc");
+    let mut body = String::new();
+    for (name, all) in texts {
+        let mut sections: Vec<&str> = all.iter().map(|(section, _)| *section).collect();
+        sections.dedup();
+        let places: Vec<String> = sections.iter().map(|own| format!("RFC {number}, {own}")).collect();
+        let lines: Vec<String> = all.iter().map(|(_, own)| format!("  {}", string(own))).collect();
+        body += &format!(
+            "\n/-- (see {}) -/\ndef {name} : List String := [\n{}]\n",
+            places.join("; "),
+            lines.join(",\n")
+        );
+    }
+    let about = format!("Texts that RFC {number} shows as examples.");
+    let space = format!("Net.Examples.Rfc{number}");
+    crate::lean::module(&format!("Examples/Rfc{number}"), &[], &about, &space, &[], &body)
+}
+
+/// A text as a string of Lean, each of its lines on a line.
+fn string(text: &str) -> String {
+    let inside = text.replace('\\', "\\\\").replace('"', "\\\"").replace("\r\n", "\\r\\n\\\n    ");
+    format!("\"{}\"", inside.trim_end().trim_end_matches('\\'))
+}
+
+/// The rules of ABNF itself as they stand in their texts, each with an end behind every line, by the places that have them.
+pub fn module_of_rules(rules: &[(String, Vec<String>)]) -> (String, String) {
+    let mut body = String::new();
+    let (mut places, mut all): (Vec<&str>, Vec<String>) = (Vec::new(), Vec::new());
+    for (place, lines) in rules {
+        if places.last() != Some(&place.as_str()) {
+            places.push(place);
+        }
+        let own: String = lines.iter().map(|line| line.trim_end().to_string() + "\r\n").collect();
+        all.push(format!(
+            "  \"{}\"",
+            own.replace('\\', "\\\\").replace('"', "\\\"").replace("\r\n", "\\r\\n")
+        ));
+    }
+    body +=
+        &format!("\n/-- ({}) -/\ndef rules : List String := [\n{}]\n", places.join("; "), all.join(",\n"));
+    let about =
+        "The rules of ABNF as their texts write them, with which the tests hold its grammar to itself.";
+    crate::lean::module("Examples/Abnf", &[], about, "Net.Examples.Abnf", &[], &body)
+}
+
 /// Digits of bytes, or a number.
 enum Value {
     Bytes(String),
@@ -166,6 +389,23 @@ pub fn module(name: &str, examples: &[Example]) -> (String, String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 069 FR2: texts that a grammar gives are read in every form in which an RFC shows them, and written as strings of Lean.
+    #[test]
+    fn shown_texts_are_read() {
+        let text = "\n1.  A\n\n   As in:\n\n   F: \"a\"  ; one\n   F: b\\c\n   This is all.\n\n   \"x ,\"\n   \"\"\n\n   a=one\n      two\n";
+        let of = |line: &'static str, form: Form| {
+            shown("rfc1", "1", line, form, "own").read(&mut Reading::new(text))
+        };
+        assert_eq!(of("F: ", Form::Lines("F: ")).unwrap(), ["\"a\"", "b\\c"]);
+        assert_eq!(of("\"x", Form::Quoted).unwrap(), ["x ,", ""]);
+        assert_eq!(of("a=", Form::Folded("a=")).unwrap(), ["one two"]);
+        assert_eq!(of("a=", Form::Whole).unwrap(), ["a=one\r\ntwo\r\n"]);
+        assert_eq!(of("a=", Form::Message).unwrap(), ["a=one\r\ntwo\r\n\r\n"]);
+        assert!(of("F: ", Form::Quoted).is_err() && of("G: ", ALL).is_err());
+        assert_eq!(string("b\\\"c"), "\"b\\\\\\\"c\"");
+        assert_eq!(string("a\r\nb\r\n"), "\"a\\r\\n\\\n    b\\r\\n\"");
+    }
 
     /// spec 069 FR2: what a text prints is read with all of its lines, bytes and numbers, and anything else is refused.
     #[test]

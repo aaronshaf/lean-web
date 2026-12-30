@@ -4,7 +4,7 @@
 pub type Files = Vec<(String, String)>;
 
 /// Words that are no names in Lean.
-const KEYWORDS: [&str; 64] = [
+const KEYWORDS: [&str; 68] = [
     "abbrev",
     "at",
     "attribute",
@@ -54,6 +54,7 @@ const KEYWORDS: [&str; 64] = [
     "protected",
     "public",
     "renaming",
+    "repeat",
     "return",
     "section",
     "set_option",
@@ -67,8 +68,11 @@ const KEYWORDS: [&str; 64] = [
     "universe",
     "unless",
     "unsafe",
+    "until",
+    "using",
     "variable",
     "where",
+    "while",
 ];
 
 /// A name of a text as Lean takes it: as it is, or between `«` and `»`.

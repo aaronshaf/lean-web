@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use anyhow::Result;
 
+use crate::abnf;
 use crate::pages::Paragraph;
 use crate::phrases::{Place, with_places};
 use crate::presentation::{is_comment, is_others, is_unordered};
@@ -86,6 +87,9 @@ fn changes(reading: &Reading) -> Vec<Change> {
         let is_given = |i: usize| reading.given.contains(&(own, i));
         // Which of two structures is first says nothing, and all that is in one of them does.
         let is_drawn = |i: usize| reading.drawn.contains(&(own, i));
+        let is_ruled =
+            |i: usize, n: usize| reading.ruled.get(&(own, i)).is_some_and(|lines| lines.contains(&n));
+        let shown = |i: usize, n: usize| reading.shown.get(&(own, i)).and_then(|lines| lines.get(&n));
         let (_, ends, places) = with_places(&section.paragraphs);
         let values = reading.values.get(&own).map_or(&[][..], Vec::as_slice);
         let starts: Vec<usize> = [0].into_iter().chain(ends.iter().copied()).collect();
@@ -102,6 +106,8 @@ fn changes(reading: &Reading) -> Vec<Change> {
                 let is_read = |place: &Range<usize>| {
                     is_given(i)
                         || is_drawn(i)
+                        || is_ruled(i, n) && !abnf::is_comment(line, place.start)
+                        || shown(i, n).is_some_and(|own| own.contains(&place.start))
                         || is_of_definition(place)
                         || at(&places, i, n, place.start).is_some_and(|start| {
                             values.iter().any(|value| value.start <= start && start < value.end)
@@ -110,10 +116,19 @@ fn changes(reading: &Reading) -> Vec<Change> {
                 found.extend(
                     tokens(line).into_iter().filter(is_read).map(|place| Change::Word(own, i, n, place)),
                 );
-                if is_given(i) || is_drawn(i) || tokens(line).iter().any(is_of_definition) {
+                let is_shown = shown(i, n).is_some();
+                if is_given(i)
+                    || is_drawn(i)
+                    || is_ruled(i, n)
+                    || is_shown
+                    || tokens(line).iter().any(is_of_definition)
+                {
                     found.push(Change::Without(own, i, n));
                     found.push(Change::Twice(own, i, n));
-                    if paragraph.lines.get(n + 1).is_some_and(|next| next.trim() != line.trim()) {
+                    // An example says nothing about a line that is none.
+                    if paragraph.lines.get(n + 1).is_some_and(|next| next.trim() != line.trim())
+                        && (!is_shown || shown(i, n + 1).is_some())
+                    {
                         found.push(Change::Behind(own, i, n));
                     }
                 }
@@ -201,6 +216,7 @@ fn other(token: &str) -> String {
         ')' => ']',
         ',' => '.',
         '"' => '\'',
+        '~' => '^',
         _ => '~',
     });
     out
@@ -224,9 +240,35 @@ impl Change {
             Change::Word(own, i, n, _) | Change::Without(own, i, n) | Change::Behind(own, i, n) => {
                 (own, i, n)
             }
-            Change::Twice(..) | Change::ParagraphBehind(..) => return false,
+            Change::Twice(own, i, n) => {
+                let line = &reading.rfc.sections[*own].paragraphs[*i].lines[*n];
+                let start = line.len() - line.trim_start().len();
+                // A rule can stand twice, and so can a comment and an example.
+                return reading.shown.contains_key(&(*own, *i))
+                    || reading.ruled.contains_key(&(*own, *i))
+                        && (abnf::begins(line) || abnf::is_comment(line, start));
+            }
+            Change::ParagraphBehind(..) => return false,
         };
         let paragraph = &reading.rfc.sections[*own].paragraphs[*i];
+        if reading.ruled.contains_key(&(*own, *i)) {
+            // Rules can stand in any order, and with any comment.
+            let is_only_comment = |n: usize| {
+                let line = &paragraph.lines[n];
+                abnf::is_comment(line, line.len() - line.trim_start().len())
+            };
+            let is_same = match self {
+                Change::Behind(..) => {
+                    is_only_comment(*n)
+                        || is_only_comment(n + 1)
+                        || abnf::begins(&paragraph.lines[*n]) && abnf::begins(&paragraph.lines[n + 1])
+                }
+                _ => is_only_comment(*n),
+            };
+            if is_same {
+                return true;
+            }
+        }
         if let Some(own) = Definitions::of(reading, *own, *i)
             && let Some(n) = own.line(*n)
         {
@@ -370,6 +412,35 @@ mod tests {
             all.iter().filter(|own| own.means_the_same(&reading)).map(|own| own.shown(&reading)).collect();
         assert_eq!(same, ["1: `for (i = 0; i < n; i++) {` behind `int a;`", "1: `int a;` behind `f(i, a);`"]);
         assert!(written.starts_with("14"));
+    }
+
+    /// spec 069 FR2, spec 003 FR8: rules in ABNF are changed too, but for their comments and the sentences below them, and it says nothing in which
+    /// order they stand.
+    #[test]
+    fn rules_that_are_dropped_are_told() {
+        let text = "\n1.  A\n\n   a = b ; a comment\n     / c\n     ; another one\n   d = 2e\n   And here is what they are for.\n";
+        let of = |reading: &mut Reading, count: usize| {
+            let found = reading.rules(&[])?;
+            Ok(found
+                .iter()
+                .flat_map(|(_, all)| all.iter().take(count).map(crate::abnf::Rule::print))
+                .collect::<Vec<_>>())
+        };
+        let mut reading = Reading::new(text);
+        let mut written = of(&mut reading, 2).unwrap();
+        written.sort();
+        // 3, 2 and 3 words and signs, and each of the 4 lines away, twice, and behind the one below it.
+        let sorted = |other: &mut Reading| {
+            of(other, 2).map(|mut own| {
+                own.sort();
+                own
+            })
+        };
+        assert_eq!(unnoticed(&reading, &written, sorted), (vec![], 3 + 2 + 3 + 3 * 4));
+        let written = of(&mut Reading::new(text), 1).unwrap();
+        let (found, _) = unnoticed(&reading, &written, |other| of(other, 1));
+        assert!(found.contains(&"1: `2d` for `2e` in `d = 2e`".to_string()), "{found:#?}");
+        assert!(found.iter().all(|own| own.contains("`d = 2e`")), "{found:#?}");
     }
 
     /// spec 069 FR1, spec 003 FR8: definitions in TLS's presentation language are changed too, but for what their comments say and where they stand when that

@@ -55,6 +55,8 @@ const PARTS: &[(&str, &[&str], &[&str])] = &[
     ("node", &["test/"], &["doc/", "lib/"]),
     // A suite compares with the text itself, which may be gone (`kept-for`): what is found must not depend on that.
     ("opentype", &[], &[]),
+    // The fields of WebSocket's compression come from this text, and a suite has its streams.
+    ("rfc7692", &[], &[""]),
     // Generators read their texts with these corrections, whose pages may be gone too.
     ("rfc-errata-later", &[], &[]),
     ("test262", &["harness/", "src/", "test/"], &["INTERPRETING.md"]),

@@ -133,8 +133,13 @@
     "mse-byte-stream-format-mpeg-audio",
     "mse-byte-stream-format-registry",
     "mse-byte-stream-format-webm",
+    "rfc4585",
+    "rfc5104",
     "rfc5450",
     "rfc7941",
+    "rfc8285",
+    "rfc8851",
+    "rfc8853",
     "webcodecs",
     "webcodecs-aac-codec-registration",
     "webcodecs-alaw-codec-registration",
@@ -256,6 +261,7 @@
     "rfc2387",
     "rfc2392",
     "rfc8187",
+    "rfc8448",
     "rfc8831",
     "rfc8832",
     "rfc9113",
@@ -502,4 +508,10 @@ rfc8446 = "spec 069 DEC-6: RFC 9846 replaced it in July 2026"
 rfc9842 = ["4", "5"]
 
 [units."Network protocols"]
+# What the attributes of a description of a session look like.
+rfc4585 = ["4.2"]
+rfc5104 = ["7.1"]
 rfc7692 = ["1", "2", "3", "4", "5", "5.1", "5.2", "6", "6.1", "6.2", "7.3", "8", "9.1", "9.2"]
+rfc8285 = ["8"]
+rfc8851 = ["10"]
+rfc8853 = ["5.1"]

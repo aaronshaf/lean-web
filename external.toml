@@ -1527,7 +1527,7 @@ license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its sect
 
 [rfc7692]
 title = "RFC 7692, Compression Extensions for WebSocket, whose examples are streams of DEFLATE"
-used-by = ["conformance compression/vectors"]
+used-by = ["gen", "conformance compression/vectors"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc7692.versions."2015-12"]
@@ -2875,7 +2875,7 @@ license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section
 
 [rfc9421]
 title = "RFC 9421, HTTP Message Signatures"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9421.versions.2024-02]
@@ -4416,7 +4416,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc1035]
 title = "RFC 1035, DOMAIN NAMES - IMPLEMENTATION AND SPECIFICATION"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc1035.versions.1987-11]
@@ -6674,7 +6674,7 @@ license = """the Internet Society's, which permits copying it and implementing i
 
 [rfc4585]
 title = "RFC 4585, Extended RTP Profile for Real-time Transport Control Protocol (RTCP)-Based Feedback (RTP/AVPF)"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc4585.versions.2006-07]
@@ -6704,7 +6704,7 @@ license = """BCP 78's, which permits copying it and implementing it ("Full Copyr
 
 [rfc5104]
 title = "RFC 5104, Codec Control Messages in the RTP Audio-Visual Profile with Feedback (AVPF)"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc5104.versions.2008-02]
@@ -6774,7 +6774,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8285]
 title = "RFC 8285, A General Mechanism for RTP Header Extensions"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8285.versions.2017-10]
@@ -6804,7 +6804,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8851]
 title = "RFC 8851, RTP Payload Format Restrictions"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8851.versions.2021-01]
@@ -6824,7 +6824,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8853]
 title = "RFC 8853, Using Simulcast in Session Description Protocol (SDP) and RTP Sessions"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8853.versions.2021-01]
@@ -7283,7 +7283,7 @@ hash = "sha256:413e1c54ad6f437d0c20dbebcc5c43f98a74908aa8d8a1b175eefdf05bf08064"
 license = """IETF Trust's Legal Provisions, with Revised BSD for code (its section "Copyright Notice")"""
 
 [tls-trust-anchor-ids]
-title = "draft-ietf-tls-trust-anchor-ids, K. Nekritz Meta 2 December 2026"
+title = "draft-ietf-tls-trust-anchor-ids, TLS Trust Anchor Identifiers"
 used-by = ["gen", "coverage"]
 latest = { page = "https://datatracker.ietf.org/doc/draft-ietf-tls-trust-anchor-ids/", pattern = "draft-ietf-tls-trust-anchor-ids-{version}" }
 
@@ -7294,7 +7294,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc9112]
 title = "RFC 9112, HTTP/1.1"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9112.versions.2022-06]
@@ -7374,7 +7374,7 @@ license = """BCP 78's, which permits copying it and implementing it ("Full Copyr
 
 [rfc4559]
 title = "RFC 4559, SPNEGO-based Kerberos and NTLM HTTP Authentication in Microsoft Windows"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc4559.versions.2006-06]
@@ -7454,7 +7454,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc5861]
 title = "RFC 5861, HTTP Cache-Control Extensions for Stale Content"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc5861.versions.2010-05]
@@ -7484,7 +7484,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc6455]
 title = "RFC 6455, The WebSocket Protocol"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc6455.versions.2011-12]
@@ -7494,7 +7494,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc6544]
 title = "RFC 6544, TCP Candidates with Interactive Connectivity Establishment (ICE)"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc6544.versions.2012-03]
@@ -7514,7 +7514,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc6750]
 title = "RFC 6750, The OAuth 2.0 Authorization Framework: Bearer Token Usage"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc6750.versions.2012-10]
@@ -7634,7 +7634,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc7838]
 title = "RFC 7838, HTTP Alternative Services"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc7838.versions.2016-04]
@@ -7674,7 +7674,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8122]
 title = "RFC 8122, Connection-Oriented Media Transport over the Transport Layer Security (TLS) Protocol in the Session Description Protocol (SDP)"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8122.versions.2017-03]
@@ -7764,7 +7764,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8470]
 title = "RFC 8470, Using Early Data in HTTP"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8470.versions.2018-09]
@@ -7824,7 +7824,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8839]
 title = "RFC 8839, Session Description Protocol (SDP) Offer/Answer Procedures for Interactive Connectivity Establishment (ICE)"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8839.versions.2021-01]
@@ -7834,7 +7834,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8841]
 title = "RFC 8841, Session Description Protocol (SDP) Offer/Answer Procedures for Stream Control Transmission Protocol (SCTP) over Datagram Transport Layer Security (DTLS) Transport"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8841.versions.2021-01]
@@ -7844,7 +7844,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8842]
 title = "RFC 8842, Session Description Protocol (SDP) Offer/Answer Considerations for Datagram Transport Layer Security (DTLS) and Transport Layer Security (TLS)"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8842.versions.2021-01]
@@ -7854,7 +7854,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8866]
 title = "RFC 8866, SDP: Session Description Protocol"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8866.versions.2021-01]
@@ -8054,7 +8054,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc9460]
 title = "RFC 9460, Service Binding and Parameter Specification via the DNS (SVCB and HTTPS Resource Records)"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9460.versions.2023-11]
@@ -8184,7 +8184,7 @@ license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
 
 [rfc4647]
 title = "RFC 4647, Matching of Language Tags"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc4647.versions.2006-09]
@@ -9486,7 +9486,7 @@ license = """the Internet Society's, which permits copying it and implementing i
 
 [rfc6266]
 title = "RFC 6266, Use of the Content-Disposition Header Field in the Hypertext Transfer Protocol (HTTP)"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc6266.versions.2011-06]
@@ -9506,7 +9506,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8288]
 title = "RFC 8288, Web Linking"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8288.versions.2017-10]
@@ -10256,7 +10256,7 @@ license = "W3C Community Contributor License Agreement"
 
 [rfc8187]
 title = "RFC 8187, Indicating Character Encoding and Language for HTTP Header Field Parameters"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8187.versions.2017-09]
@@ -10313,3 +10313,133 @@ latest = { page = "https://datatracker.ietf.org/doc/draft-ietf-httpbis-unencoded
 files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-ietf-httpbis-unencoded-digest-05.txt" }
 hash = "sha256:88daa3cd9f2a44d571e03e301e88c72d7065e89939573461010c7dd145ac0b7e"
 license = """IETF Trust's Legal Provisions, with Revised BSD for code (its section "Copyright Notice")"""
+
+[rfc5234]
+title = "RFC 5234, Augmented BNF for Syntax Specifications: ABNF"
+used-by = ["gen", "coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5234.versions.2008-01]
+files = { "rfc5234.txt" = "https://www.rfc-editor.org/rfc/rfc5234.txt" }
+hash = "sha256:2e5137827ec4e25cac847fdd0d34d7b34b7aa208f25338bc0cb9befdaf634a9a"
+license = """BCP 78's, which permits copying it and implementing it ("Full Copyright Statement")"""
+
+[rfc7405]
+title = "RFC 7405, Case-Sensitive String Support in ABNF"
+used-by = ["gen", "coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7405.versions.2014-12]
+files = { "rfc7405.txt" = "https://www.rfc-editor.org/rfc/rfc7405.txt" }
+hash = "sha256:be17dad6f3a693b4716177b0522deb3b9c0cd91ddf6e6f642176dd7aa2a86b70"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc3986]
+title = "RFC 3986, Uniform Resource Identifier (URI): Generic Syntax"
+used-by = ["gen", "coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc3986.versions.2005-01]
+files = { "rfc3986.txt" = "https://www.rfc-editor.org/rfc/rfc3986.txt" }
+hash = "sha256:755b24335f13c63685ded1ae8dcc59c74b4c20ebc956df1305d7caa739b62256"
+license = """BCP 78's, which permits copying it and implementing it ("Full Copyright Statement")"""
+
+[rfc5646]
+title = "RFC 5646, Tags for Identifying Languages"
+used-by = ["gen", "coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5646.versions.2009-09]
+files = { "rfc5646.txt" = "https://www.rfc-editor.org/rfc/rfc5646.txt" }
+hash = "sha256:3d546b34cb54b794c754ed5e3b963cd9b5f814c42d385bd0d68d4475f659d86d"
+license = """IETF Trust's Legal Provisions (its section "Copyright Notice")"""
+
+[rfc5322]
+title = "RFC 5322, Internet Message Format"
+used-by = ["gen", "coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5322.versions.2008-10]
+files = { "rfc5322.txt" = "https://www.rfc-editor.org/rfc/rfc5322.txt" }
+hash = "sha256:b47a5cf097380e8afc2b862dec8e447252945389dcf0f11cc204645d826c7797"
+license = """BCP 78's, which permits copying it and implementing it ("Full Copyright Statement")"""
+
+[rfc8448]
+title = "RFC 8448, Example Handshake Traces for TLS 1.3"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8448.versions.2019-01]
+files = { "rfc8448.txt" = "https://www.rfc-editor.org/rfc/rfc8448.txt" }
+hash = "sha256:102c3630e9ce97645d74ab5f6cdcc2c29bd5f845bc3ad1becf9be48219be44ab"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc3605]
+title = "RFC 3605, Real Time Control Protocol (RTCP) attribute in Session Description Protocol (SDP)"
+used-by = ["gen", "coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc3605.versions.2003-10]
+files = { "rfc3605.txt" = "https://www.rfc-editor.org/rfc/rfc3605.txt" }
+hash = "sha256:7da1caa4995c88ed4605745c055a72d0c7a1fcf8fb655503816e6d4925984a5c"
+license = """the Internet Society's, which permits copying it and implementing it ("Full Copyright Statement")"""
+
+[rfc4145]
+title = "RFC 4145, TCP-Based Media Transport in the Session Description Protocol (SDP)"
+used-by = ["gen", "coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc4145.versions.2005-09]
+files = { "rfc4145.txt" = "https://www.rfc-editor.org/rfc/rfc4145.txt" }
+hash = "sha256:3fa078a537a3f685c9fcb7151dd21f11832052db9fa94cd4961b8e892c048505"
+license = """BCP 78's, which permits copying it and implementing it ("Full Copyright Statement")"""
+
+[rfc5888]
+title = "RFC 5888, The Session Description Protocol (SDP) Grouping Framework"
+used-by = ["gen", "coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5888.versions.2010-06]
+files = { "rfc5888.txt" = "https://www.rfc-editor.org/rfc/rfc5888.txt" }
+hash = "sha256:8405b38420bfa13429c72a7e2237ff45a2213bc9bf54a4d1cb3c1b4dd39e7b1d"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc6236]
+title = "RFC 6236, Negotiation of Generic Image Attributes in the Session Description Protocol (SDP)"
+used-by = ["gen", "coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6236.versions.2011-05]
+files = { "rfc6236.txt" = "https://www.rfc-editor.org/rfc/rfc6236.txt" }
+hash = "sha256:a7ac218d6b94c0be986d20c4ece3d05dfd289dd5daa18728207fb7d1c8035da4"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc6904]
+title = "RFC 6904, Encryption of Header Extensions in the Secure Real-time Transport Protocol (SRTP)"
+used-by = ["gen", "coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6904.versions.2013-04]
+files = { "rfc6904.txt" = "https://www.rfc-editor.org/rfc/rfc6904.txt" }
+hash = "sha256:901f004f1df336c16157cfc517bcd1a60590e52e9150090b62976ffdaf84dd0d"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc8830]
+title = "RFC 8830, WebRTC MediaStream Identification in the Session Description Protocol"
+used-by = ["gen", "coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8830.versions.2021-01]
+files = { "rfc8830.txt" = "https://www.rfc-editor.org/rfc/rfc8830.txt" }
+hash = "sha256:3721a374775332980ffc72f35f40e84631fe9428c422e7fef1eae7b8abb712c3"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc2978]
+title = "RFC 2978, IANA Charset Registration Procedures"
+used-by = ["gen", "coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc2978.versions.2000-10]
+files = { "rfc2978.txt" = "https://www.rfc-editor.org/rfc/rfc2978.txt" }
+hash = "sha256:7b05f2508989f73a27c9561a83ea9d122261cb9852d325e09758843f3068ead1"
+license = """the Internet Society's, which permits copying it and implementing it ("Full Copyright Statement")"""

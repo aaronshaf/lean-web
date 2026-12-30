@@ -8,7 +8,7 @@ use anyhow::{Result, ensure};
 use rfc_text::reading::Reading;
 
 /// Each text with its sections.
-const WHOLE: [(&str, &str); 29] = [
+const WHOLE: [(&str, &str); 39] = [
     ("rfc9846", "3.4 3.5 3.8 B.1 B.2 B.3 B.3.1 B.3.1.1 B.3.1.2 B.3.1.3 B.3.2 B.3.3 B.3.4 B.3.5"),
     ("rfc8879", "7.2"),
     ("rfc9345", "4.1"),
@@ -38,6 +38,16 @@ const WHOLE: [(&str, &str); 29] = [
     ("rfc9000", "18 19.1"),
     ("rfc9113", "6.5.1"),
     ("rfc9221", "4"),
+    ("rfc5234", "4 B.1"),
+    ("rfc7405", "2.2"),
+    ("rfc3986", "3.4"),
+    ("rfc4647", "2.1"),
+    ("rfc5322", "3.2.5"),
+    ("rfc9110", "5.6.2 5.6.5"),
+    ("rfc9112", "1.2 2.1"),
+    ("rfc8866", "6.3 6.8"),
+    ("rfc8285", "8"),
+    ("rfc8851", "10"),
 ];
 
 /// The sections, each with its text.
