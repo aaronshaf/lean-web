@@ -79,7 +79,7 @@ fn list(repo: &Repo) -> Result<List> {
 
 /// Whether a version is an Internet-Draft, by its address.
 fn is_draft(pin: &Version) -> bool {
-    pin.files.values().any(|address| address.contains("/draft-"))
+    pin.addresses().any(|address| address.contains("/draft-"))
 }
 
 /// `yes: the W3C's` or `no: the ITU's Recommendations`.
@@ -204,8 +204,7 @@ fn check_with(repo: &Repo, program: &Path, base: &str) -> Result<(Verdict, Optio
     let without = without.into_iter().collect::<Vec<_>>().join(", ");
     Ok((
         verdict,
-        (!without.is_empty())
-            .then(|| format!("without the words of these, which are not fetched: {without}")),
+        (!without.is_empty()).then(|| format!("without the words of these, which are not here: {without}")),
     ))
 }
 
@@ -285,7 +284,8 @@ fn texts(repo: &Repo, versions: &Versions, list: &List) -> Result<Read> {
         for (version, pin) in &input.versions {
             let may = list.may_be_here(name, &pin.license, is_draft(pin))?;
             let Some(directory) = versions.if_there(name, version)? else {
-                let missing = if input.kept_for.is_some() { &mut read.without } else { &mut needed };
+                let may_be_gone = input.kept_for.is_some() || pin.by_hand.is_some();
+                let missing = if may_be_gone { &mut read.without } else { &mut needed };
                 missing.insert(name.to_string());
                 continue;
             };

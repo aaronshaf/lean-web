@@ -23,6 +23,8 @@ pub struct Differences {
     pub crates: BTreeSet<String>,
     /// The commands that read another input now, as `used-by` has them.
     pub commands: BTreeSet<String>,
+    /// The inputs that are other ones: new ones, and those with other files or another version in some set.
+    pub inputs: BTreeSet<String>,
     /// The modules of `cargo xtask` that have changed, and those that use such a one directly: all of them when a package from outside is
     /// another one. `cli`, which reads the command line for each of them, counts only for itself.
     pub tools: BTreeSet<String>,
@@ -73,7 +75,9 @@ impl Differences {
         let mut found = Differences::default();
         if PINS.iter().any(|path| has(path)) {
             let read = |[external, sets]: [String; 2]| Versions::parse(Path::new(""), &external, &sets);
-            found.commands = commands(read(PINS.map(before)).ok().as_ref(), &read(PINS.map(new))?);
+            let (was, is) = (read(PINS.map(before)).ok(), read(PINS.map(new))?);
+            found.commands = commands(was.as_ref(), &is);
+            found.inputs = inputs(was.as_ref(), &is);
             let says = |text: String| text.parse::<toml::Table>().ok();
             if PINS.iter().any(|path| says(before(path)) != says(new(path))) {
                 found.commands.insert(OF_ALL_PINS.to_string());
@@ -151,23 +155,40 @@ fn used(program: &str) -> BTreeSet<&str> {
     found
 }
 
-/// The commands that read something else now: an input more or less, or one with other files or another version in some set. Where a
-/// file comes from and its license are no part of what is read. Without the old files, every command.
+/// What is read of an input: the hashes of its versions, and which of them the sets and their profiles have. Where a file comes from and its
+/// license are no part of that.
+type Read = (BTreeMap<String, String>, Vec<[Option<String>; 2]>);
+
+/// What is read of each input.
+fn read(versions: &Versions) -> BTreeMap<&str, Read> {
+    let of = |(name, input): (&'_ str, &versions::Input)| -> Read {
+        let hashes = input.versions.iter().map(|(version, pin)| (version.clone(), pin.hash.clone()));
+        let picks = versions.sets().map(|set| {
+            [set.version(name), set.version_of_profiles(name)].map(|pick| pick.ok().map(str::to_string))
+        });
+        (hashes.collect(), picks.collect())
+    };
+    versions.inputs().map(|(name, input)| (name, of((name, input)))).collect()
+}
+
+/// The inputs that are not what they were. Without the old files, all of them.
+fn inputs(old: Option<&Versions>, new: &Versions) -> BTreeSet<String> {
+    let old = old.map(read).unwrap_or_default();
+    read(new)
+        .into_iter()
+        .filter(|(name, now)| old.get(name) != Some(now))
+        .map(|(name, _)| name.to_string())
+        .collect()
+}
+
+/// The commands that read something else now: an input more or less, or one that is another one. Without the old files, every command.
 fn commands(old: Option<&Versions>, new: &Versions) -> BTreeSet<String> {
-    /// What a command reads: of each input, the hashes of its versions, and which of them the sets and their profiles have.
-    type Reads = BTreeMap<String, (BTreeMap<String, String>, Vec<[Option<String>; 2]>)>;
-    let of = |versions: &Versions| -> BTreeMap<String, Reads> {
-        let mut found: BTreeMap<String, Reads> = BTreeMap::new();
+    let of = |versions: &Versions| -> BTreeMap<String, BTreeMap<String, Read>> {
+        let read = read(versions);
+        let mut found: BTreeMap<String, BTreeMap<String, Read>> = BTreeMap::new();
         for (name, input) in versions.inputs() {
-            let hashes = input.versions.iter().map(|(version, pin)| (version.clone(), pin.hash.clone()));
-            let hashes: BTreeMap<_, _> = hashes.collect();
-            let picks = versions.sets().map(|set| {
-                [set.version(name), set.version_of_profiles(name)].map(|pick| pick.ok().map(str::to_string))
-            });
-            let picks: Vec<_> = picks.collect();
             for command in &input.used_by {
-                let reads = found.entry(command.clone()).or_default();
-                reads.insert(name.to_string(), (hashes.clone(), picks.clone()));
+                found.entry(command.clone()).or_default().insert(name.to_string(), read[name].clone());
             }
         }
         found
@@ -359,7 +380,9 @@ pub fn generated(repo: &Repo, base: &str, changed: &Differences) -> Result<BTree
     let commit = repo::output(repo.command("git").args(["rev-parse", "--verify", &commit]))?;
     let of_changed = |tree: &Repo| -> Result<Vec<(String, Vec<String>)>> {
         let all = generate::packages(&Tree::load(tree)?)?.into_iter();
-        Ok(all.filter(|(package, _)| changed.generators.contains(package)).collect())
+        // One whose text is not here writes nothing, before the change or after it.
+        let lacking = generate::lacking(tree)?;
+        Ok(all.filter(|(package, _)| changed.generators.contains(package) && !lacking.has(package)).collect())
     };
     let modules_of = |tree: &Repo, generators: &[(String, Vec<String>)]| -> Result<Vec<Module>> {
         let written = generators.iter().flat_map(|(_, writes)| writes);

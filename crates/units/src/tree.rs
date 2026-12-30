@@ -48,6 +48,9 @@ pub struct Tree {
     generated: BTreeSet<String>,
 }
 
+/// Where `cargo xtask gen` says which libraries it has not made, for their text is not here (`by-hand` in external.toml): one in each line.
+pub const NOT_MADE: &str = "target/gen/not-made.txt";
+
 impl Tree {
     /// Read everything below the root of the repository.
     pub fn read(root: &Path) -> Result<Tree> {
@@ -76,8 +79,12 @@ impl Tree {
         if open.is_file() {
             tree.read_open_points(&text(&open)?);
         }
-        // Generated modules cite texts too, and git has none of them: without them, less would seem to be done.
-        let missing = tree.not_generated();
+        // Generated modules cite texts too, and git has none of them: without them, less would seem to be done. Of a library whose text is not
+        // here for nobody can fetch it, none is, and what is done of it is not known here.
+        let known = std::fs::read_to_string(root.join(NOT_MADE)).unwrap_or_default();
+        let is_known = |module: &&str| known.lines().any(|library| module.split('.').next() == Some(library));
+        let missing: Vec<&str> =
+            tree.not_generated().into_iter().filter(|module| !is_known(module)).collect();
         ensure!(missing.is_empty(), "not here: {}; `cargo xtask gen` writes them", missing.join(", "));
         Ok(tree)
     }

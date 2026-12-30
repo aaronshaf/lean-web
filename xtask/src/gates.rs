@@ -126,10 +126,32 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
                 Ok(Verdict::Pass)
             });
         }
-        map.plan(&changed, &generated, &modules::load(repo)?)?
+        map.plan(&changed, &generated, &modules::present(repo)?)?
     };
-    let own = own_suites::of_plan(&Tree::load(repo)?, &changed, plan.reached.as_ref())?;
+    let lacking = generate::lacking(repo)?;
+    let plan = plan.without(&lacking.libraries);
+    if let Some(without) = lacking.says() {
+        // What is only reached is checked where the text is. What the change is about would be checked by nobody.
+        let changed = lacking.of_change(&Tree::load(repo)?, &changed)?;
+        if !changed.is_empty() {
+            steps.step("texts", || lacking.refuse(&changed).map(|()| Verdict::Pass));
+        }
+        steps.go_without(without);
+    }
+    let tree = Tree::load(repo)?;
+    let own = own_suites::of_plan(&tree, &changed, plan.reached.as_ref())?;
     let (own, left): (Vec<_>, Vec<_>) = own.into_iter().partition(OwnSuite::is_in_landings);
+    let versions = Versions::load(&repo.root)?;
+    let set = args.value("versions").unwrap_or(versions::DEFAULT_SET);
+    // Before the builds: the program of one that cannot run here may be one that cannot be built.
+    let mut there = Vec::new();
+    for suite in own {
+        match suite.without(&tree, &versions, set, &lacking)? {
+            Some(why) => steps.go_without(why),
+            None => there.push(suite),
+        }
+    }
+    let own = there;
     let suites = own.iter().map(|suite| suite.name.clone());
     println!("{} files changed since {base}: {}", changed.files.len(), plan.show(suites));
     if let Some(others) = changed.show() {
@@ -171,12 +193,10 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
             Ok(Verdict::pass_if(refused.is_empty()))
         });
     }
-    let tree = Tree::load(repo)?;
     let examples = readmes::of_plan(&tree, &changed, &|module| plan.reaches(module));
     if !examples.is_empty() {
         steps.step("readmes", || readmes::hold(repo, &tree, &examples, false));
     }
-    let set = args.value("versions").unwrap_or(versions::DEFAULT_SET);
     if has(Check::TestKnowledge) {
         steps.step("test-knowledge", || test_knowledge::check_present(repo, set));
     }
@@ -189,12 +209,8 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     if !plan.test262.is_empty() {
         steps.step("test262", || test262(repo, set, &plan.test262));
     }
-    let versions = Versions::load(&repo.root)?;
     for suite in own {
-        match suite.without(&versions, set)? {
-            Some(why) => steps.go_without(why),
-            None => drop(steps.step(&suite.name, || suite.landing(repo, set))),
-        }
+        steps.step(&suite.name, || suite.landing(repo, set));
     }
     if !left.is_empty() {
         let left: Vec<&str> = left.iter().map(|suite| suite.name.as_str()).collect();
@@ -357,6 +373,18 @@ impl Plan {
         if rule.checks.contains(&Check::LeanOfAll) {
             self.lean = Modules::All;
         }
+    }
+
+    /// The same, but for libraries that cannot be made here: nothing of them is built or judged, whatever the change reaches.
+    fn without(mut self, libraries: &BTreeSet<String>) -> Plan {
+        let is_there = |module: &String| !libraries.contains(module.split('.').next().unwrap_or_default());
+        if let Modules::Reached(whole) = &mut self.lean {
+            whole.retain(is_there);
+        }
+        if let Some(reached) = &mut self.reached {
+            reached.retain(is_there);
+        }
+        self
     }
 
     /// Whether the change can make another one of a module, or what is known of it.

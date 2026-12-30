@@ -86,7 +86,7 @@ pub fn deps(repo: &Repo, args: &Args) -> Result<Verdict> {
 
 /// Check the modules there are now, for a caller that has written the generated ones or changed none.
 pub fn check_present(repo: &Repo) -> Result<Verdict> {
-    check(repo, &modules::load(repo)?, true)
+    check(repo, &modules::present(repo)?, true)
 }
 
 /// Check modules and the lakefile; `external` adds spec 003 FR4 to FR2.
@@ -94,7 +94,7 @@ fn check(repo: &Repo, modules: &[Module], external: bool) -> Result<Verdict> {
     let tree = Tree::load(repo)?;
     let mut findings = check_imports(modules);
     findings.extend(check_there(modules));
-    findings.extend(check_lakefile(&tree)?);
+    findings.extend(check_lakefile(&tree, &generate::made_by_hand(repo, &tree, &modules::load(repo)?)?)?);
     if external {
         findings.extend(check_external(&tree, modules)?);
     }
@@ -199,8 +199,8 @@ fn check_there(modules: &[Module]) -> Vec<Finding> {
 }
 
 /// Every library of the layout that has begun is declared, and built whole: a module that no library builds would
-/// never be checked.
-fn check_lakefile(tree: &Tree) -> Result<Vec<Finding>> {
+/// never be checked. `by_hand` are those made from a text that nobody can fetch: whoever builds everything goes without them.
+fn check_lakefile(tree: &Tree, by_hand: &BTreeSet<String>) -> Result<Vec<Finding>> {
     let path = "lakefile.toml";
     let lakefile = parse_lakefile(tree)?;
     let mut findings = Vec::new();
@@ -229,8 +229,17 @@ fn check_lakefile(tree: &Tree) -> Result<Vec<Finding>> {
             let message = format!("{library} has its modules in `srcDir = \"{directory}\"`");
             findings.push(Finding::new(path, 0, message));
         }
-        if !defaults.iter().any(|name| name == library) {
-            findings.push(Finding::new(path, 0, format!("`defaultTargets` leaves out {library}")));
+        match (defaults.iter().any(|name| name == library), by_hand.contains(*library)) {
+            (false, false) => {
+                findings.push(Finding::new(path, 0, format!("`defaultTargets` leaves out {library}")))
+            }
+            (true, true) => {
+                let message = format!(
+                    "`defaultTargets` has {library}, which is made from a text that nobody can fetch (`by-hand`, spec 003 FR7), or imports what is"
+                );
+                findings.push(Finding::new(path, 0, message));
+            }
+            _ => {}
         }
     }
     Ok(findings)
@@ -459,7 +468,7 @@ mod tests {
             [[lean_lib]]\nname = \"Run\"\nsrcDir = \"lean\"\nglobs = [\"Run.+\"]\n";
         let tree =
             Tree::of(&[("lakefile.toml", lakefile), ("lean/Ecma/A.lean", ""), ("lean/Host/README.md", "")]);
-        let found = check_lakefile(&tree).unwrap();
+        let found = check_lakefile(&tree, &BTreeSet::new()).unwrap();
         let has = |message: &str| found.iter().any(|f| f.message.starts_with(message));
         assert!(has("Ecma is built whole") && has("does not declare the library Host"), "{found:?}");
         assert!(has("`defaultTargets` leaves out Run"), "{found:?}");
@@ -467,6 +476,10 @@ mod tests {
         assert!(has("Raster has its modules in `srcDir = \"subprojects/raster/lean\"`"), "{found:?}");
         // One without files does not have to be there.
         assert!(!has("does not declare the library Fonts"), "{found:?}");
+        // What is made from a text that nobody can fetch is in no build of everything.
+        let found = check_lakefile(&tree, &["Ecma", "Run"].map(str::to_string).into()).unwrap();
+        let has = |message: &str| found.iter().any(|f| f.message.starts_with(message));
+        assert!(has("`defaultTargets` has Ecma") && !has("`defaultTargets` leaves out Run"), "{found:?}");
     }
 
     /// spec 003 FR4: no package, nothing from outside Lean's library, `Lean` only for tactics and

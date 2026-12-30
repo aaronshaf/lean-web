@@ -180,6 +180,11 @@ pub const COMMANDS: &[Command] = &[
                 value: "name",
                 help: "only what the suites of one folder of subprojects/ read, and what Lean is generated from",
             },
+            Arg::Value {
+                name: "from",
+                value: "path",
+                help: "take a text that nobody can fetch from the copy that you have got, a file or a directory with it",
+            },
             Arg::Flag {
                 name: "to-build",
                 help: "the names are libraries: only what they, and what they import, are generated from",

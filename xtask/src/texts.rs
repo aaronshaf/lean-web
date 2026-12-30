@@ -620,7 +620,7 @@ fn is_pinned(text: &Text, name: &str, input: &Input, version: &Version) -> bool 
     let own = parts(&text.address);
     let (host, last) = (own.first().map_or("", String::as_str), own.last().map_or("", String::as_str));
     let names = [known.name.as_str(), last];
-    let is_file = version.files.values().any(|address| {
+    let is_file = version.addresses().any(|address| {
         let of = parts(address);
         of == own
             || of.iter().any(|part| names.iter().any(|name| !name.is_empty() && is_a_version(part, name)))

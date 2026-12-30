@@ -309,12 +309,8 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
         print!("{}", as_meant(&row.subsystem, &not_passing(row, &known.whose, &specs, &suites, true)));
     }
     if !known.gone.is_empty() {
-        let names: BTreeSet<&str> = known.gone.iter().map(|text| text.input.as_str()).collect();
-        let names: Vec<&str> = names.into_iter().collect();
-        println!(
-            "\nNot here, and so not counted, and nothing that calls them is closed: `cargo xtask fetch {}`",
-            names.join(" ")
-        );
+        println!("\nNot here, and so not counted, and nothing that calls them is closed:");
+        known.how_to_get().iter().for_each(|line| println!("- {line}"));
     }
     print!("{}", not_pinned(&counted.rows, &known.about, &known.whose, &args.positional));
     if args.positional.is_empty() {
@@ -350,7 +346,12 @@ impl Known {
         let versions = Versions::load(&repo.root)?;
         let about = texts::of_specs(repo)?;
         let texts = whose_is_each(&rows, &about, &versions, versions.set(DEFAULT_SET)?, &whose)?;
-        let (there, gone) = texts.into_iter().partition(|text: &Text| text.directory.is_dir());
+        // An older copy of a text that nobody can fetch is none.
+        let is_old = |text: &Text| {
+            matches!(versions.set(DEFAULT_SET).map(|set| set.if_there(&text.input)), Ok(Ok(None)))
+        };
+        let (there, gone) =
+            texts.into_iter().partition(|text: &Text| text.directory.is_dir() && !is_old(text));
         Ok(Known { tree, rows, versions, about, whose, there, gone })
     }
 
@@ -378,6 +379,16 @@ impl Known {
         let needed: Vec<&str> = needed.map(|text| text.input.as_str()).collect();
         ensure!(needed.is_empty(), "not here: `cargo xtask fetch {}`", needed.join(" "));
         Ok(())
+    }
+
+    /// The inputs whose texts are not here, each with what to do to have it.
+    fn how_to_get(&self) -> Vec<String> {
+        let inputs: BTreeSet<&str> = self.gone.iter().map(|text| text.input.as_str()).collect();
+        let how = |name: &str| {
+            let (_, input) = self.versions.inputs().find(|(own, _)| *own == name)?;
+            Some(versions::to_get(name, input.versions.values().last()?))
+        };
+        inputs.into_iter().filter_map(|name| Some(format!("{name}: {}", how(name)?))).collect()
     }
 
     /// The units of every text that is here, each by its reader, whose program `start` starts.
@@ -498,7 +509,7 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
     for line in counted.given_up(&before.done).into_iter().chain(newer_ones(&before, &now.done)) {
         println!("{line}");
     }
-    for name in before.done.keys().filter(|name| now.gone.contains(*name)) {
+    for name in &now.gone {
         println!("not here, and so not compared: {name}");
     }
     // What a text has is the same in both, so that the readers make the difference.
@@ -859,10 +870,10 @@ impl NoText {
     }
 }
 
-/// Whether an input may be missing where everything is asked for: `fetch` does not bring what only people read, and a server may not
-/// have kept the other.
+/// Whether an input may be missing where everything is asked for: `fetch` does not bring what only people read, a server may not
+/// have kept another, and a third is for each person to get.
 pub fn may_be_gone(versions: &Versions, name: &str) -> bool {
-    versions.inputs().any(|(input, of)| input == name && (of.read_by.is_some() || of.kept_for.is_some()))
+    versions.may_be_gone(name) || versions.inputs().any(|(input, of)| input == name && of.read_by.is_some())
 }
 
 /// Whose each text is: what `xtask/coverage.toml` says, or the one subsystem whose Scope names it, or, where none does, the one that
@@ -1916,6 +1927,7 @@ fn expected(repo: &Repo, known: &Known, set: VersionSet<'_>, named: &[String]) -
         let said = Ok(suites::expected(repo, set)?);
         all.push(Expected { name: "test262".to_string(), subsystem: "ECMA-262".to_string(), said });
     }
+    let lacking = generate::lacking(repo)?;
     for suite in own_suites::all(&known.tree)? {
         // The spec of its sub-project says whose it is: `subprojects/crypto/specs/063-cryptography`.
         let folder = format!("{}specs/", layout::folder(suite.name.split('/').next().unwrap_or_default()));
@@ -1926,7 +1938,7 @@ fn expected(repo: &Repo, known: &Known, set: VersionSet<'_>, named: &[String]) -
         if !is_asked(&suite.name, &row.subsystem) {
             continue;
         }
-        let said = match suite.without(&known.versions, set.name)? {
+        let said = match suite.without(&known.tree, &known.versions, set.name, &lacking)? {
             Some(why) => Err(why),
             None => Ok(suite.expected(repo, set)?),
         };

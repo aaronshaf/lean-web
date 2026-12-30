@@ -10,6 +10,7 @@ use conformance::{Occasion, Summary};
 use versions::{VersionSet, Versions};
 
 use crate::cli::Verdict;
+use crate::generate::Lacking;
 use crate::layout::Crate;
 use crate::reach::Differences;
 use crate::repo::{self, Repo};
@@ -142,6 +143,27 @@ pub fn of_plan(
     Ok(found)
 }
 
+/// Why a suite or a comparison of this name cannot run with these inputs, when all of them that are missing may be missing.
+pub fn without_inputs(
+    versions: &Versions,
+    set: &str,
+    name: &str,
+    inputs: &[String],
+) -> Result<Option<String>> {
+    let set = versions.set(set)?;
+    let mut missing = Vec::new();
+    for input in inputs {
+        // One that is here and is not what is pinned is an error, whoever keeps it.
+        if set.if_there(input)?.is_none() {
+            missing.extend(set.directory(input).err().map(|why| (input, why)));
+        }
+    }
+    if missing.iter().any(|(input, _)| !versions.may_be_gone(input)) {
+        return Ok(None);
+    }
+    Ok(missing.first().map(|(_, why)| format!("without {name}: {why:#}")))
+}
+
 impl OwnSuite {
     /// The executable that answers its cases.
     pub fn runner(&self) -> &str {
@@ -154,24 +176,19 @@ impl OwnSuite {
     }
 
     /// Why it cannot run here, when all that is missing of what it reads may be missing: its server does not keep a
-    /// version for good (`kept-for`, spec 003 FR7). Whoever would have run it says that it goes without. An input that has
-    /// to be there is an error of the run, whatever else is missing.
-    pub fn without(&self, versions: &Versions, set: &str) -> Result<Option<String>> {
-        let set = versions.set(set)?;
-        let inputs = self.entry.inputs.iter();
-        let mut missing = Vec::new();
-        for input in inputs {
-            // One that is here and is not what is pinned is an error, whoever keeps it.
-            if set.if_there(input)?.is_none() {
-                missing.extend(set.directory(input).err().map(|why| (input, why)));
-            }
+    /// version for good, or each person gets a copy of their own (`kept-for`, `by-hand`, spec 003 FR7). Whoever would have run it says that it
+    /// goes without. An input that has to be there is an error of the run, whatever else is missing.
+    pub fn without(
+        &self,
+        tree: &Tree,
+        versions: &Versions,
+        set: &str,
+        lacking: &Lacking,
+    ) -> Result<Option<String>> {
+        if lacking.has_program(tree, self.runner())? {
+            return Ok(lacking.says().map(|why| format!("without {}: {why}", self.name)));
         }
-        let may_be_gone =
-            |name: &String| versions.inputs().any(|(known, input)| known == name && input.kept_for.is_some());
-        if missing.iter().any(|(name, _)| !may_be_gone(name)) {
-            return Ok(None);
-        }
-        Ok(missing.first().map(|(_, why)| format!("without {}: {why:#}", self.name)))
+        without_inputs(versions, set, &self.name, &self.entry.inputs)
     }
 
     /// What a landing runs of it.
@@ -359,7 +376,7 @@ pub mod tests {
             let sets = "[latest]\ncavp = \"1\"\nacvp = \"1\"\n";
             let versions =
                 Versions::parse(std::path::Path::new("/nowhere"), &external.concat(), sets).unwrap();
-            all(&tree).unwrap()[0].without(&versions, "latest").unwrap()
+            all(&tree).unwrap()[0].without(&tree, &versions, "latest", &Lacking::default()).unwrap()
         };
         let why = without(&["cavp"], "[\"cavp\"]").unwrap();
         assert!(why.starts_with("without crypto/cavp: cavp 1 is not fetched"), "{why}");
@@ -372,6 +389,17 @@ pub mod tests {
         ] {
             assert_eq!(without(kept, inputs), None, "{kept:?} {inputs}");
         }
+        // A text that each person gets is one of those, whichever library the program is of.
+        let hash = format!("sha256:{}", "1".repeat(64));
+        let external = EXTERNAL.replace("files = {", "by-hand = \"https://example.com/shop\"\nfiles = {");
+        let (before, after) = external.split_once("https://x.org/a").unwrap();
+        let external = format!("{before}{hash}{after}");
+        let versions =
+            Versions::parse(std::path::Path::new("/nowhere"), &external, "[latest]\ncavp = \"1\"\n").unwrap();
+        let tree = Tree::of(&[("subprojects/crypto/crates/crypto-vectors/Cargo.toml", MANIFEST)]);
+        let suite = &all(&tree).unwrap()[0];
+        let why = suite.without(&tree, &versions, "latest", &Lacking::default()).unwrap().unwrap();
+        assert!(why.contains("https://example.com/shop"), "{why}");
     }
 
     /// spec 003 FR7: a suite goes without an input that is gone, and not without one that is here and is something else than what is pinned.
@@ -381,7 +409,7 @@ pub mod tests {
         let tree = Tree::of(&[("subprojects/crypto/crates/crypto-vectors/Cargo.toml", MANIFEST)]);
         let external = EXTERNAL.replace("latest = {", "kept-for = \"a week\"\nlatest = {");
         let versions = Versions::parse(&root, &external, "[latest]\ncavp = \"1\"\n").unwrap();
-        let without = || all(&tree).unwrap()[0].without(&versions, "latest");
+        let without = || all(&tree).unwrap()[0].without(&tree, &versions, "latest", &Lacking::default());
         assert!(without().unwrap().is_some());
         let directory = root.join("external/cavp/1");
         std::fs::create_dir_all(&directory).unwrap();

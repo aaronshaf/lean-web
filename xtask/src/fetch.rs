@@ -1,7 +1,7 @@
 //! `cargo xtask fetch`: the pinned upstream inputs (spec 003 FR7). Each version is brought into
 //! `external/<input>/<version>/` and kept only if what arrived has the hash `external.toml` gives.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -24,6 +24,11 @@ pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
     }
     let versions = Versions::load(&repo.root)?;
     let set = versions.set(args.value("versions").unwrap_or(versions::DEFAULT_SET))?;
+    if let Some(from) = args.value("from") {
+        let [name] = &args.positional[..] else { bail!("`--from` is for one input, by its name") };
+        // As a shell would find it.
+        return take(&versions, name, set.version(name)?, &std::env::current_dir()?.join(from));
+    }
     if !args.flag("to-build") {
         for name in &args.positional {
             set.version(name)?;
@@ -33,15 +38,26 @@ pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
         return latest(repo, &versions);
     }
     let mut names = args.positional.clone();
+    // The libraries that somebody asks for. A text that only others are made from is none that has to be here.
+    let mut asked: Option<Vec<String>> = None;
     if args.flag("to-build") {
         ensure!(args.value("sub-project").is_none(), "either `--to-build` or `--sub-project`");
+        asked = Some(names.clone());
         names = generate::inputs_of(repo, &names)?.into_iter().collect();
     }
     if let Some(sub_project) = args.value("sub-project") {
         ensure!(names.is_empty(), "either inputs by name, or those of a sub-project");
         names = of_sub_project(&versions, sub_project)?;
+        let own = layout::libraries(&layout::folder(sub_project)).iter();
+        let has_begun = |library: &&&str| repo.path(layout::source_directory(library)).join(library).is_dir();
+        asked = Some(own.filter(has_begun).map(|library| library.to_string()).collect());
     }
-    let inputs = match args.flag("to-build") && names.is_empty() {
+    let has_names = args.flag("to-build") || args.value("sub-project").is_some();
+    if let Some(asked) = asked {
+        let needed = if asked.is_empty() { BTreeSet::new() } else { generate::inputs_of(repo, &asked)? };
+        go_without(&versions, set, &mut names, &needed);
+    }
+    let inputs = match has_names && names.is_empty() {
         // No name stands for every input.
         true => Verdict::Pass,
         false => bring_set(repo, &versions, set, &names, args.flag("verify"))?,
@@ -51,6 +67,125 @@ pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
         false => Verdict::Pass,
     };
     Ok(Verdict::pass_if(inputs == Verdict::Pass && toolchain == Verdict::Pass))
+}
+
+/// Whether a version is not here, or only an older copy of it, and is for each person to get (`by-hand`).
+fn is_for_a_person(versions: &Versions, name: &str, version: &str, pin: &Version) -> bool {
+    pin.by_hand.is_some() && matches!(versions.if_there(name, version), Ok(None))
+}
+
+/// Take out of a list that nobody has written the texts that each person gets, that are not here, and that no library needs which somebody has
+/// asked for; and say so.
+fn go_without(versions: &Versions, set: VersionSet<'_>, names: &mut Vec<String>, needed: &BTreeSet<String>) {
+    for (name, version, pin) in set.own() {
+        if !needed.contains(name)
+            && names.iter().any(|own| own == name)
+            && is_for_a_person(versions, name, version, pin)
+        {
+            names.retain(|own| own != name);
+            println!("{}", not_here(versions, name, version));
+        }
+    }
+}
+
+/// What is said of it: that it is not here, or that what is here is an old one, and where to get it.
+fn not_here(versions: &Versions, name: &str, version: &str) -> String {
+    versions.fetched(name, version).err().map_or(String::new(), |why| why.to_string())
+}
+
+/// Put a text in its place that nobody can fetch (`by-hand`), from a file that a person has got, or from a directory with such files. Its files
+/// are known by their hashes.
+fn take(versions: &Versions, name: &str, version: &str, from: &Path) -> Result<Verdict> {
+    let (_, input) =
+        versions.inputs().find(|(own, _)| *own == name).with_context(|| format!("no input `{name}`"))?;
+    let pin = &input.versions[version];
+    ensure!(
+        pin.by_hand.is_some(),
+        "`cargo xtask fetch {name}` brings it: `--from` is for a text with `by-hand`"
+    );
+    let ends: BTreeSet<Option<&std::ffi::OsStr>> =
+        pin.files.keys().map(|file| Path::new(file).extension()).collect();
+    let mut there: Vec<PathBuf> = match from.is_dir() {
+        true => fs::read_dir(from)?.map(|entry| Ok(entry?.path())).collect::<Result<_>>()?,
+        false => vec![from.to_path_buf()],
+    };
+    // Of a directory with everything that somebody has got, only what can be one of the files.
+    let can_be = |path: &PathBuf| {
+        ends.iter().any(|end| match (end, path.extension()) {
+            (Some(end), Some(own)) => own.eq_ignore_ascii_case(end),
+            (end, own) => end.is_none() && own.is_none(),
+        })
+    };
+    there.retain(|path| !from.is_dir() || can_be(path));
+    there.sort();
+    let mut tried = Vec::new();
+    let mut found: BTreeMap<&str, Vec<u8>> = BTreeMap::new();
+    for path in there.iter().filter(|path| path.is_file()) {
+        let bytes = match fs::read(path) {
+            Ok(bytes) => bytes,
+            Err(why) if from.is_dir() => {
+                println!("{}: not looked at: {why}", path.display());
+                continue;
+            }
+            Err(why) => return Err(why).with_context(|| format!("reading {}", path.display())),
+        };
+        for part in as_published(&bytes) {
+            let hash = format!("sha256:{}", sha256(part));
+            match pin.files.iter().find(|(_, pinned)| **pinned == hash) {
+                Some((file, _)) => {
+                    println!("{file}: {}", path.display());
+                    found.insert(file, part.to_vec());
+                }
+                None => tried.push(format!("{}: {hash} of its first {} bytes", path.display(), part.len())),
+            }
+        }
+    }
+    let missing: Vec<&str> =
+        pin.files.keys().map(String::as_str).filter(|file| !found.contains_key(file)).collect();
+    if !missing.is_empty() {
+        println!(
+            "not in {}: {}; what is there has another hash than external.toml",
+            from.display(),
+            missing.join(", ")
+        );
+        // For whoever writes the entry.
+        tried.iter().for_each(|line| println!("  {line}"));
+        return Ok(Verdict::Fail);
+    }
+    let directory = versions.directory(name, version);
+    let work = directory.with_file_name(format!(".taking-{}", std::process::id()));
+    fs::create_dir_all(&work).with_context(|| format!("creating {}", work.display()))?;
+    let put = || -> Result<()> {
+        for (file, bytes) in &found {
+            fs::write(work.join(file), bytes).with_context(|| format!("writing {file}"))?;
+        }
+        let (hash, _) = tree_hash(&work)?;
+        ensure!(
+            hash == pin.hash,
+            "{name} {version}: the files are those that are pinned, and external.toml needs `hash = \"{hash}\"`"
+        );
+        put_in_place(&work, &directory)
+    };
+    let done = put();
+    let _ = fs::remove_dir_all(&work);
+    done?;
+    println!("{name} {version}: here, as pinned");
+    Ok(Verdict::Pass)
+}
+
+/// A file as it is, and what it was before each update that was appended to it. A shop appends to a PDF whose copy it is, and leaves the
+/// publisher's file as it was before that: up to an `%%EOF`, with or without an end of the line behind it (ISO 32000-1, 7.5.6).
+fn as_published(bytes: &[u8]) -> Vec<&[u8]> {
+    const END: &[u8] = b"%%EOF";
+    let mut parts = vec![bytes];
+    for at in
+        bytes.windows(END.len()).enumerate().filter(|(_, own)| *own == END).map(|(at, _)| at + END.len())
+    {
+        let rest = &bytes[at..];
+        let ends = [&b""[..], b"\n", b"\r", b"\r\n"].into_iter().filter(|end| rest.starts_with(end));
+        parts.extend(ends.map(|end| &bytes[..at + end.len()]));
+    }
+    parts
 }
 
 /// Start the Lean that builds, which elan brings when it is not here. At its first start slean unpacks its library, 1 GB: that is
@@ -97,13 +232,16 @@ pub fn bring_set(
     let mut chosen = Vec::new();
     let mut unused = Vec::new();
     let mut for_people = Vec::new();
+    let mut by_hand = Vec::new();
     // `words` reads every text, those too that otherwise only people read.
     let texts = if names.is_empty() { words::inputs(repo, versions)? } else { BTreeSet::new() };
     let is_for_people = |name: &str| {
         !texts.contains(name) && versions.inputs().any(|(n, input)| n == name && input.read_by.is_some())
     };
     for (name, version, pin) in set.picks() {
-        if names.is_empty() && is_for_people(name) {
+        if names.is_empty() && is_for_a_person(versions, name, version, pin) {
+            by_hand.push(not_here(versions, name, version));
+        } else if names.is_empty() && is_for_people(name) {
             for_people.push(name);
         } else if names.is_empty() && !is_used(versions, name) {
             unused.push(name);
@@ -115,7 +253,9 @@ pub fn bring_set(
     for (name, version, pin) in chosen {
         let directory = versions.directory(name, version);
         let kept_for = versions.inputs().find(|(n, _)| *n == name).and_then(|(_, i)| i.kept_for.as_deref());
-        let state = if only_verify {
+        let state = if is_for_a_person(versions, name, version, pin) {
+            State::Wrong(not_here(versions, name, version))
+        } else if only_verify {
             verify(&directory, pin, kept_for)?
         } else if is_here(&directory, pin)? {
             State::Good("already here".to_string())
@@ -142,6 +282,9 @@ pub fn bring_set(
             State::Good(state) | State::Gone(state) => println!("{name} {version}: {state}"),
             State::Wrong(wrong) => println!("{name} {version}: WRONG: {wrong}"),
         }
+    }
+    if !by_hand.is_empty() {
+        println!("not here, and not for a program to fetch:\n  {}", by_hand.join("\n  "));
     }
     if !for_people.is_empty() {
         println!("not looked at, since they are for people to read: {}", for_people.join(", "));
@@ -762,6 +905,79 @@ mod tests {
         assert!(
             !is_here(&directory, &pin(&other)).unwrap() && !is_here(&base.join("v2"), &pin(&hash)).unwrap()
         );
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    /// spec 003 FR7: a text that each person gets is taken from their copy. What a shop has appended to the publisher's file, such as the name
+    /// of its buyer, stays outside, whatever is behind the mark at the end; another file is refused, and so is a second look at the network.
+    #[test]
+    fn a_copy_of_ones_own_is_taken() {
+        let published = b"%PDF-2.0 one %%EOF two\n%%EOF".to_vec();
+        for end in ["", "\n", "\r\n"] {
+            let whole =
+                [&published[..], end.as_bytes(), b"3 0 obj (Licensed to somebody) endobj\n%%EOF\n"].concat();
+            let parts = as_published(&whole);
+            assert!(parts.contains(&&published[..]) && parts.contains(&&whole[..]), "{end:?}");
+            assert!(parts.contains(&&whole[..published.len() + end.len()]));
+        }
+
+        let base = std::env::temp_dir().join(format!("lean-web-own-copy-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("copies")).unwrap();
+        let file = |name: &str, bytes: &[u8]| fs::write(base.join("copies").join(name), bytes).unwrap();
+        file("mine.pdf", &[&published[..], b"\nSomebody's %%EOF\n"].concat());
+        file("other.pdf", b"%PDF-2.0 another one %%EOF");
+        file("notes.txt", &published);
+        let expected = base.join("expected");
+        fs::create_dir_all(&expected).unwrap();
+        fs::write(expected.join("spec.pdf"), &published).unwrap();
+        let hash = tree_hash(&expected).unwrap().0;
+        let versions = |hash: &str| {
+            let external = format!(
+                "[spec]\ntitle = \"x\"\nused-by = [\"gen\"]\nlatest = {{ fixed = \"it is one\" }}\n[spec.versions.1]\n\
+                 by-hand = \"https://example.com/shop\"\nfiles = {{ \"spec.pdf\" = \"sha256:{}\" }}\nhash = \"{hash}\"\nlicense = \"x\"\n",
+                sha256(&published)
+            );
+            Versions::parse(&base, &external, "[latest]\nspec = \"1\"\n").unwrap()
+        };
+        let there = versions(&hash).directory("spec", "1");
+        // While it is not here, a list that nobody has written goes without it, but for the library that somebody asks for.
+        let repo = Repo { root: base.clone() };
+        let left = |needed: &[&str]| {
+            let (versions, mut names) = (versions(&hash), vec!["spec".to_string()]);
+            let needed = needed.iter().map(|name| name.to_string()).collect();
+            go_without(&versions, versions.set("latest").unwrap(), &mut names, &needed);
+            names
+        };
+        let bring = |only_verify: bool| {
+            let versions = versions(&hash);
+            bring_set(&repo, &versions, versions.set("latest").unwrap(), &["spec".to_string()], only_verify)
+                .unwrap()
+        };
+        assert_eq!((left(&[]), left(&["spec"])), (vec![], vec!["spec".to_string()]));
+        assert_eq!((bring(false), bring(true)), (Verdict::Fail, Verdict::Fail));
+        let from = |name: &str| take(&versions(&hash), "spec", "1", &base.join("copies").join(name));
+        assert_eq!(from("other.pdf").unwrap(), Verdict::Fail);
+        // By its name nobody can say that a file is none of them.
+        assert_eq!(from("notes.txt").unwrap(), Verdict::Pass);
+        fs::remove_dir_all(there.parent().unwrap()).unwrap();
+        fs::remove_file(base.join("copies/mine.pdf")).unwrap();
+        assert_eq!(from("").unwrap(), Verdict::Fail);
+        file("mine.pdf", &[&published[..], b"\nSomebody's %%EOF\n"].concat());
+        assert!(!there.exists());
+        let wrong = take(&versions(&format!("sha256:{}", "0".repeat(64))), "spec", "1", &base.join("copies"));
+        assert!(wrong.unwrap_err().to_string().contains(&hash) && !there.exists());
+        for name in ["mine.pdf", ""] {
+            assert_eq!(from(name).unwrap(), Verdict::Pass, "{name}");
+            assert_eq!(fs::read(there.join("spec.pdf")).unwrap(), published);
+            assert!(is_here(&there, versions(&hash).set("latest").unwrap().own().next().unwrap().2).unwrap());
+            assert_eq!(fs::read_dir(there.parent().unwrap()).unwrap().count(), 2);
+            assert_eq!(
+                (left(&[]), bring(false), bring(true)),
+                (vec!["spec".to_string()], Verdict::Pass, Verdict::Pass)
+            );
+            fs::remove_dir_all(there.parent().unwrap()).unwrap();
+        }
         fs::remove_dir_all(&base).unwrap();
     }
 

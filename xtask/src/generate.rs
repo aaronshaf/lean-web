@@ -10,9 +10,11 @@ use anyhow::{Context as _, Result, bail, ensure};
 
 use crate::cli::{Args, Verdict};
 use crate::modules::{self, Module};
+use crate::reach::Differences;
 use crate::repo::{self, Repo};
 use crate::tree::Tree;
-use crate::{deps, gates, layout, lean, own_suites};
+use crate::{deps, gates, layout, lean, own_suites, readmes};
+use versions::{DEFAULT_SET, Versions};
 
 /// A crate whose program writes generated Lean. `<package> gen` writes it, and `<package> gen --check`
 /// checks it; both exit with 0 when all is well, 1 when something is wrong, and 2 when they could not
@@ -184,14 +186,19 @@ fn library_of(directory: &str) -> &str {
     inside.split('/').next().unwrap_or_default()
 }
 
-/// These libraries, and those that their modules import, however indirectly.
-fn with_imports(modules: &[Module], libraries: &BTreeSet<String>) -> BTreeSet<String> {
+/// The libraries that the modules of each library import.
+fn imports_of(modules: &[Module]) -> BTreeMap<&str, BTreeSet<String>> {
     let mut of: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
     for module in modules {
         let imports = lean::header(&module.text).imports.into_iter();
         let others = imports.map(|import| import.module.split('.').next().unwrap_or_default().to_string());
         of.entry(module.library()).or_default().extend(others.filter(|library| deps::is_library(library)));
     }
+    of
+}
+
+/// These libraries, and those that their modules import, however indirectly.
+fn with_imports(of: &BTreeMap<&str, BTreeSet<String>>, libraries: &BTreeSet<String>) -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     let mut open: Vec<String> = libraries.iter().cloned().collect();
     while let Some(library) = open.pop() {
@@ -200,6 +207,196 @@ fn with_imports(modules: &[Module], libraries: &BTreeSet<String>) -> BTreeSet<St
         }
     }
     found
+}
+
+/// What is not made here: libraries whose text nobody can fetch, for each person gets a copy of their own (`by-hand`), and what imports them.
+#[derive(Debug, Default)]
+pub struct Lacking {
+    /// Each input that is not here, with what is said of it.
+    inputs: BTreeMap<String, String>,
+    pub libraries: BTreeSet<String>,
+    /// The generators that do not write.
+    packages: BTreeSet<String>,
+}
+
+impl Lacking {
+    /// What to say of a check that goes without them; nothing when everything is here.
+    pub fn says(&self) -> Option<String> {
+        let inputs: Vec<&str> = self.inputs.values().map(String::as_str).collect();
+        let libraries: Vec<&str> = self.libraries.iter().map(String::as_str).collect();
+        (!self.inputs.is_empty()).then(|| {
+            format!(
+                "without {}, made from texts that are not here ({})",
+                libraries.join(", "),
+                inputs.join("; ")
+            )
+        })
+    }
+
+    /// Leave in a file which libraries are not made: the readers of texts ask for the modules that others import.
+    fn say_to_readers(&self, repo: &Repo) -> Result<()> {
+        let said = repo.path(units::NOT_MADE);
+        std::fs::create_dir_all(said.parent().context("a file is in a directory")?)?;
+        let libraries: String = self.libraries.iter().map(|library| format!("{library}\n")).collect();
+        std::fs::write(&said, libraries).with_context(|| format!("writing {}", said.display()))
+    }
+
+    /// Whether this executable of Lake cannot be built here.
+    pub fn has_program(&self, tree: &Tree, executable: &str) -> Result<bool> {
+        if self.libraries.is_empty() {
+            return Ok(false);
+        }
+        let root = own_suites::root(tree, executable)?.unwrap_or_default();
+        Ok(self.libraries.contains(root.split('.').next().unwrap_or_default()))
+    }
+
+    /// Whether this generator does not write here.
+    pub fn has(&self, package: &str) -> bool {
+        self.packages.contains(package)
+    }
+
+    /// The libraries that cannot be made here and are what a change is about, so that nobody would check it: it is in them, in what writes them,
+    /// in how Lake builds them, or in a suite, a comparison or an example that runs them. What only reaches them, such as a crate that others
+    /// are built from too or a library that they import, is told and is no part of this.
+    pub fn of_change(&self, tree: &Tree, changed: &Differences) -> Result<BTreeSet<String>> {
+        if self.libraries.is_empty() {
+            return Ok(BTreeSet::new());
+        }
+        let has = |start: &str| changed.files.iter().any(|path| path.starts_with(start));
+        let first = |module: &str| module.split('.').next().unwrap_or_default().to_string();
+        let mut found: BTreeSet<String> = changed.lake.libraries.clone();
+        found.extend(changed.lake.programs.values().map(|root| first(root)));
+        let is_module = |path: &&String| path.ends_with(".lean") && layout::inside(path, "lean/").is_some();
+        found.extend(
+            changed.files.iter().filter(is_module).map(|path| Module::new(path, "").library().to_string()),
+        );
+        let crates: BTreeMap<String, String> =
+            layout::all_crates(tree)?.into_iter().map(|own| (own.name, own.directory)).collect();
+        let all = generators(tree)?;
+        for generator in all.iter().filter(|generator| self.has(&generator.package)) {
+            let folder = generator.writes.first().map_or("", |writes| layout::part(writes).0);
+            // What it generates from beside its inputs, but for what is of a text that only another one reads.
+            let is_data = |path: &String| {
+                let Some((text, _)) =
+                    path.strip_prefix(&format!("{folder}spec-data/")).and_then(|rest| rest.split_once('/'))
+                else {
+                    return false;
+                };
+                let reads = |generator: &Generator| generator.reads.iter().any(|input| input == text);
+                reads(generator) || !folder.is_empty() && !all.iter().any(reads)
+            };
+            if crates.get(&generator.package).is_some_and(|directory| has(directory))
+                || changed.files.iter().any(is_data)
+                || generator.reads.iter().any(|input| changed.inputs.contains(input))
+            {
+                found.extend(generator.writes.iter().map(|writes| library_of(writes).to_string()));
+            }
+        }
+        for own in layout::crates(tree)? {
+            let folder = layout::folder(own.sub_project);
+            // The tests of a folder with other libraries can be theirs.
+            let is_whole = layout::libraries(&folder).iter().all(|library| self.libraries.contains(*library));
+            let of_suites = own.metadata.suites.iter().map(|(name, suite)| (name, &suite.runner));
+            let of_comparisons = own.metadata.comparisons.iter().map(|(name, one)| (name, &one.runner));
+            for (name, runner) in of_suites.chain(of_comparisons) {
+                let expected = format!("{folder}tests/expectations/{name}/");
+                if has(&own.directory) || has(&expected) || is_whole && has(&format!("{folder}tests/")) {
+                    found.extend(own_suites::root(tree, runner)?.map(|root| first(&root)));
+                }
+            }
+        }
+        for path in changed.files.iter().filter(|path| path.ends_with("README.md")) {
+            found.extend(readmes::libraries_of(tree, path));
+        }
+        found.retain(|library| self.libraries.contains(library));
+        Ok(found)
+    }
+
+    /// An error when one of these libraries cannot be made here.
+    pub fn refuse(&self, libraries: &BTreeSet<String>) -> Result<()> {
+        let wanted: Vec<&str> = libraries.intersection(&self.libraries).map(String::as_str).collect();
+        let how: Vec<&str> = self.inputs.values().map(String::as_str).collect();
+        ensure!(wanted.is_empty(), "{} needs a text that is not here: {}", wanted.join(", "), how.join("; "));
+        Ok(())
+    }
+}
+
+/// The inputs that people get by hand.
+fn by_hand(versions: &Versions) -> BTreeSet<String> {
+    let is_one = |pin: &versions::Version| pin.by_hand.is_some();
+    versions
+        .inputs()
+        .filter(|(_, input)| input.versions.values().any(is_one))
+        .map(|(name, _)| name.to_string())
+        .collect()
+}
+
+/// These libraries, and those that import one of them, however indirectly.
+fn with_importers(modules: &[Module], libraries: BTreeSet<String>) -> BTreeSet<String> {
+    let of = imports_of(modules);
+    let all: BTreeSet<String> =
+        of.keys().map(|library| library.to_string()).chain(libraries.iter().cloned()).collect();
+    let has_one = |library: &String| !with_imports(&of, &[library.clone()].into()).is_disjoint(&libraries);
+    all.into_iter().filter(has_one).collect()
+}
+
+/// The libraries that are made from a text that nobody can fetch, or import one that is: a build of everything has none of them, wherever it
+/// runs.
+pub fn made_by_hand(repo: &Repo, tree: &Tree, modules: &[Module]) -> Result<BTreeSet<String>> {
+    if !tree.files.contains_key("external.toml") {
+        return Ok(BTreeSet::new());
+    }
+    let inputs = by_hand(&Versions::load(&repo.root)?);
+    if inputs.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+    let reads_one = |generator: &Generator| generator.reads.iter().any(|input| inputs.contains(input));
+    let own = generators(tree)?.into_iter().filter(reads_one);
+    let own = own.flat_map(|generator| generator.writes).map(|writes| library_of(&writes).to_string());
+    Ok(with_importers(modules, own.collect()))
+}
+
+/// Those of them that can be made here, for their text is here.
+pub fn made_by_hand_here(repo: &Repo) -> Result<BTreeSet<String>> {
+    let modules = modules::load(repo)?;
+    let mut libraries = made_by_hand(repo, &Tree::load(repo)?, &modules)?;
+    if !libraries.is_empty() {
+        let lacking = lacking(repo)?;
+        let has_begun = |library: &String| modules.iter().any(|module| module.library() == library);
+        libraries.retain(|library| has_begun(library) && !lacking.libraries.contains(library));
+    }
+    Ok(libraries)
+}
+
+/// What cannot be made here. An input that `fetch` brings is missing by mistake, and its generator says so.
+pub fn lacking(repo: &Repo) -> Result<Lacking> {
+    if !repo.path("external.toml").is_file() {
+        return Ok(Lacking::default());
+    }
+    let versions = Versions::load(&repo.root)?;
+    let set = versions.set(DEFAULT_SET)?;
+    let mut inputs = BTreeMap::new();
+    for name in by_hand(&versions) {
+        if set.if_there(&name)?.is_none() {
+            // That it is not here, or that what is here is an old copy, and how to get it.
+            let why = set.directory(&name).err().map_or(String::new(), |why| why.to_string());
+            inputs.insert(name, why);
+        }
+    }
+    if inputs.is_empty() {
+        return Ok(Lacking::default());
+    }
+    let reads_one = |generator: &Generator| generator.reads.iter().any(|input| inputs.contains_key(input));
+    let own: Vec<Generator> = generators(&Tree::load(repo)?)?.into_iter().filter(reads_one).collect();
+    let libraries =
+        own.iter().flat_map(|generator| &generator.writes).map(|writes| library_of(writes).to_string());
+    let libraries = libraries.collect::<BTreeSet<_>>();
+    // Of a text whose Lean nobody makes, nothing is missing.
+    inputs.retain(|name, _| own.iter().any(|generator| generator.reads.contains(name)));
+    let packages = own.iter().map(|generator| generator.package.clone()).collect();
+    let libraries =
+        if libraries.is_empty() { libraries } else { with_importers(&modules::load(repo)?, libraries) };
+    Ok(Lacking { inputs, libraries, packages })
 }
 
 /// The generators that write modules of one of these libraries.
@@ -219,7 +416,8 @@ pub fn inputs_of(repo: &Repo, libraries: &[String]) -> Result<BTreeSet<String>> 
     }
     let mut generators = generators(&Tree::load(repo)?)?;
     if !libraries.is_empty() {
-        let libraries = with_imports(&modules::load(repo)?, &libraries.iter().cloned().collect());
+        let libraries =
+            with_imports(&imports_of(&modules::load(repo)?), &libraries.iter().cloned().collect());
         generators = of_libraries(generators, &libraries);
     }
     Ok(generators.into_iter().flat_map(|generator| generator.reads).collect())
@@ -238,10 +436,13 @@ pub fn write_for(repo: &Repo, targets: &[&str]) -> Result<Verdict> {
     };
     let libraries: Option<BTreeSet<String>> = targets.iter().map(library).collect::<Result<_>>()?;
     let Some(libraries) = libraries.filter(|libraries| !libraries.is_empty()) else { return write(repo) };
+    // Of a text that is not here, nothing that an earlier copy has made stays.
+    let (_, lacking) = there(repo)?;
     let mut written = BTreeSet::new();
     loop {
         // What a generated module imports is known when it is there.
-        let needed = with_imports(&modules::load(repo)?, &libraries);
+        let needed = with_imports(&imports_of(&modules::load(repo)?), &libraries);
+        lacking.refuse(&needed)?;
         let mut next = of_libraries(generators(&tree)?, &needed);
         next.retain(|generator| written.insert(generator.package.clone()));
         if next.is_empty() {
@@ -254,13 +455,31 @@ pub fn write_for(repo: &Repo, targets: &[&str]) -> Result<Verdict> {
     }
 }
 
-/// Write everything, and remove what no generator writes: git ignores generated files, so those of
+/// The generators that can write here. What the others wrote when their text was here is removed: it would be read as if it were of now.
+fn there(repo: &Repo) -> Result<(Vec<Generator>, Lacking)> {
+    let lacking = lacking(repo)?;
+    let (gone, there): (Vec<_>, Vec<_>) =
+        generators(&Tree::load(repo)?)?.into_iter().partition(|own| lacking.has(&own.package));
+    for directory in gone.iter().flat_map(|generator| &generator.writes).map(|writes| repo.path(writes)) {
+        if directory.is_dir() {
+            std::fs::remove_dir_all(&directory)
+                .with_context(|| format!("removing {}", directory.display()))?;
+        }
+    }
+    lacking.say_to_readers(repo)?;
+    Ok((there, lacking))
+}
+
+/// Write everything that can be made here, and remove what no generator writes: git ignores generated files, so those of
 /// another branch stay behind when the branch changes, and Lake would build them.
 pub fn write(repo: &Repo) -> Result<Verdict> {
-    let generators = generators(&Tree::load(repo)?)?;
+    let (generators, lacking) = there(repo)?;
     let verdict = write_these(repo, &generators)?;
     if verdict == Verdict::Pass {
         remove_left_over(repo, &generators)?;
+    }
+    if let Some(without) = lacking.says() {
+        println!("gen: {without}");
     }
     Ok(verdict)
 }
@@ -331,13 +550,14 @@ pub fn write_there(
 
 /// The same for every generator of a tree, by its own cargo.
 pub fn write_quietly(tree: &Repo, cargo: &dyn Fn() -> Command) -> Result<()> {
-    let own: Vec<_> = packages(&Tree::load(tree)?)?.into_iter().collect();
+    let (there, _) = there(tree)?;
+    let own: Vec<_> = there.into_iter().map(|generator| (generator.package, generator.writes)).collect();
     write_there(tree, &own, &|_| Program::Built(cargo()))
 }
 
 /// Write everything in this checkout, for a command that is about something else. It says nothing; an error has what a generator said.
 pub fn write_silently(repo: &Repo) -> Result<()> {
-    let generators = generators(&Tree::load(repo)?)?;
+    let (generators, _) = there(repo)?;
     for said in at_once(repo, &generators, &["gen"]) {
         let (verdict, text) = said?;
         ensure!(verdict == Verdict::Pass, "a generator does not write:\n{text}");
@@ -361,7 +581,7 @@ pub fn check(repo: &Repo, these: Option<&BTreeSet<String>>) -> Result<Verdict> {
         return Ok(Verdict::Fail);
     }
     let mut wrong = Vec::new();
-    let mut generators = generators(&Tree::load(repo)?)?;
+    let (mut generators, _) = there(repo)?;
     generators.retain(|generator| these.is_none_or(|these| these.contains(&generator.package)));
     let said = at_once(repo, &generators, &["gen", "--check"]);
     for (generator, said) in generators.iter().zip(said) {
@@ -424,6 +644,9 @@ fn verdict(generator: &Generator, args: &[&str], status: std::process::ExitStatu
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lake;
+    use crate::reach::Lake;
+    use crate::repo::Scratch;
 
     /// spec 003 FR8, spec 060 FR4: a generator is a program of this repository, and the directory it writes is one
     /// that git ignores. One of a sub-project writes in its own folder.
@@ -473,12 +696,15 @@ mod tests {
         let set =
             |names: &[&str]| -> BTreeSet<String> { names.iter().map(|name| name.to_string()).collect() };
         let of = |names: &[&str]| -> Vec<String> {
-            let libraries = with_imports(&modules, &set(names));
+            let libraries = with_imports(&imports_of(&modules), &set(names));
             let all = generators(&Tree::load(&Repo::find().unwrap()).unwrap()).unwrap();
             of_libraries(all, &libraries).into_iter().map(|generator| generator.package).collect()
         };
-        assert_eq!(with_imports(&modules, &set(&["Crypto"])), set(&["Crypto", "Protocol"]));
-        assert_eq!(with_imports(&modules, &set(&["EcmaParse"])), set(&["Ecma", "EcmaEngine", "EcmaParse"]));
+        assert_eq!(with_imports(&imports_of(&modules), &set(&["Crypto"])), set(&["Crypto", "Protocol"]));
+        assert_eq!(
+            with_imports(&imports_of(&modules), &set(&["EcmaParse"])),
+            set(&["Ecma", "EcmaEngine", "EcmaParse"])
+        );
         assert!(of(&["Crypto"]).is_empty());
         assert_eq!(of(&["EcmaParse"]), ["unicode", "notation"]);
         assert_eq!(of(&["Unicode", "Crypto"]), ["unicode-tables"]);
@@ -501,6 +727,148 @@ mod tests {
                 "{input}"
             );
         }
+    }
+
+    /// spec 003 FR7, FR8: a library whose text nobody can fetch, and what imports it, is in no build of everything. Without the text it is not
+    /// made, whoever asks for it by name is told how to get the text, and everything else is made as if it were not there.
+    #[test]
+    fn what_nobody_can_fetch_is_asked_for_by_name_only() {
+        let scratch = Scratch::new("by-hand");
+        let repo = &scratch.0;
+        let pin = |name: &str, more: &str, of_file: &str| {
+            let hash = "0".repeat(64);
+            format!(
+                "[{name}]\ntitle = \"x\"\nused-by = [\"gen\"]\nlatest = {{ fixed = \"it is one\" }}\n[{name}.versions.1]\n{more}\
+                 files = {{ \"a.pdf\" = \"{of_file}\" }}\nhash = \"sha256:{hash}\"\nlicense = \"x\"\n"
+            )
+        };
+        let generator = |name: &str, library: &str, reads: &str| {
+            format!(
+                "[package]\nname = \"{name}\"\n[package.metadata.gen]\nwrites = \"lean/{library}/Gen/\"\nreads = [\"{reads}\"]\n"
+            )
+        };
+        let suite = |name: &str, suite: &str| {
+            format!(
+                "[package]\nname = \"{name}\"\n[package.metadata.suites.{suite}]\nrunner = \"lean-web-net\"\n"
+            )
+        };
+        let sold =
+            pin("sold", "by-hand = \"https://example.com/shop\"\n", &format!("sha256:{}", "1".repeat(64)));
+        let external = sold + &pin("free", "", "https://example.com/a.pdf");
+        for (path, text) in [
+            ("external.toml", external.as_str()),
+            ("versions.toml", "[latest]\nsold = \"1\"\nfree = \"1\"\n"),
+            (".gitignore", "external/\ntarget/\nGen/\n"),
+            ("lean/README.md", ""),
+            ("lakefile.toml", "[[lean_exe]]\nname = \"lean-web-net\"\nroot = \"Net.Run.Main\"\n"),
+            ("subprojects/net/README.md", "## Use it from Lean\n\n```lean\nimport Net.A\n```\n"),
+            ("subprojects/crypto/README.md", "## Use it from Lean\n\n```lean\nimport Crypto.A\n```\n"),
+            ("subprojects/net/crates/net-tests/Cargo.toml", &suite("net-tests", "alone")),
+            ("subprojects/crypto/crates/crypto-tests/Cargo.toml", &suite("crypto-tests", "together")),
+            ("subprojects/net/crates/sold-gen/Cargo.toml", &generator("sold-gen", "Net", "sold")),
+            ("subprojects/crypto/crates/free-gen/Cargo.toml", &generator("free-gen", "Crypto", "free")),
+            ("subprojects/net/lean/Net/A.lean", "import Net.Gen.B\n"),
+            ("subprojects/net/lean/Net/Gen/B.lean", "def of_an_old_copy := 1\n"),
+            ("subprojects/crypto/lean/Crypto/A.lean", ""),
+            ("lean/Web/A.lean", "import Net.A\n"),
+            ("lean/Ecma/A.lean", ""),
+        ] {
+            let path = repo.path(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+        let set =
+            |names: &[&str]| -> BTreeSet<String> { names.iter().map(|name| name.to_string()).collect() };
+        let packages = |generators: &[Generator]| -> Vec<String> {
+            generators
+                .iter()
+                .map(|generator| generator.package.clone())
+                .filter(|package| package.ends_with("-gen"))
+                .collect()
+        };
+        let by_hand =
+            || made_by_hand(repo, &Tree::load(repo).unwrap(), &modules::load(repo).unwrap()).unwrap();
+
+        // It is not here: what was made of a copy that has gone is removed.
+        assert_eq!(by_hand(), set(&["Net", "Web"]));
+        let (there, lacking) = there(repo).unwrap();
+        assert_eq!(
+            (packages(&there), lacking.libraries.clone()),
+            (vec!["free-gen".to_string()], set(&["Net", "Web"]))
+        );
+        assert!(!repo.path("subprojects/net/lean/Net/Gen").exists());
+        assert_eq!(std::fs::read_to_string(repo.path(units::NOT_MADE)).unwrap(), "Net\nWeb\n");
+        let says = lacking.says().unwrap();
+        assert!(says.contains("Net, Web") && says.contains("https://example.com/shop"), "{says}");
+        assert!(lacking.refuse(&set(&["Crypto", "Ecma"])).is_ok());
+        let why = lacking.refuse(&set(&["Crypto", "Web"])).unwrap_err().to_string();
+        assert!(
+            why.starts_with("Web needs a text") && why.contains("`cargo xtask fetch sold --from <file>`"),
+            "{why}"
+        );
+        let names: Vec<String> =
+            modules::present(repo).unwrap().into_iter().map(|module| module.name).collect();
+        assert_eq!(names, ["Ecma.A", "Crypto.A"]);
+        assert_eq!(made_by_hand_here(repo).unwrap(), set(&[]));
+        // A change that is about it needs the text. One that only reaches it does not, or everybody would.
+        let tree = Tree::load(repo).unwrap();
+        let of = |changed: Differences| {
+            lacking.of_change(&tree, &changed).unwrap().into_iter().collect::<Vec<_>>().join(" ")
+        };
+        let file = |path: &str| of(Differences { files: vec![path.to_string()], ..Differences::default() });
+        for (path, needs) in [
+            ("subprojects/net/lean/Net/A.lean", "Net"),
+            ("lean/Web/A.lean", "Web"),
+            ("subprojects/net/crates/sold-gen/src/main.rs", "Net"),
+            ("subprojects/net/spec-data/sold/1/a.txt", "Net"),
+            ("subprojects/net/crates/net-tests/src/main.rs", "Net"),
+            ("subprojects/net/tests/a.txt", "Net"),
+            ("subprojects/crypto/crates/crypto-tests/src/main.rs", "Net"),
+            ("subprojects/crypto/tests/expectations/together/latest.txt", "Net"),
+            ("subprojects/net/README.md", "Net"),
+            ("subprojects/crypto/README.md", ""),
+            ("subprojects/crypto/tests/a.txt", ""),
+            ("subprojects/crypto/lean/Crypto/A.lean", ""),
+            ("subprojects/crypto/crates/free-gen/src/main.rs", ""),
+            ("subprojects/net/spec-data/free/1/a.txt", ""),
+            ("lean/Ecma/A.lean", ""),
+        ] {
+            assert_eq!(file(path), needs, "{path}");
+        }
+        // Another pin of a text that others read is about them, whatever its generator is built from.
+        let shared = || Differences {
+            generators: set(&["sold-gen", "free-gen"]),
+            commands: set(&["gen"]),
+            crates: set(&["sold-gen", "versions"]),
+            ..Differences::default()
+        };
+        assert_eq!(of(Differences { inputs: set(&["free"]), ..shared() }), "");
+        assert_eq!(of(Differences { inputs: set(&["sold"]), ..shared() }), "Net");
+        let lake = Lake { libraries: set(&["Net", "Crypto"]), ..Lake::default() };
+        assert_eq!(of(Differences { lake, ..Differences::default() }), "Net");
+        let programs = [("lean-web-net".to_string(), "Net.Run.Main".to_string())].into();
+        let lake = Lake { programs, ..Lake::default() };
+        assert_eq!(of(Differences { lake, ..Differences::default() }), "Net");
+
+        // It is here: everything is made, and a build of everything has it as little as before.
+        let directory = repo.path("external/sold/1");
+        std::fs::create_dir_all(&directory).unwrap();
+        std::fs::write(versions::stamp_path(&directory), format!("sha256:{}\n", "0".repeat(64))).unwrap();
+        let (there, lacking) = super::there(repo).unwrap();
+        assert_eq!((packages(&there).len(), lacking.libraries.len(), lacking.says()), (2, 0, None));
+        assert_eq!((by_hand(), modules::present(repo).unwrap().len()), (set(&["Net", "Web"]), 4));
+        assert_eq!(made_by_hand_here(repo).unwrap(), set(&["Net", "Web"]));
+        // Then a build of all that there is names it, and one of a library has only that.
+        std::fs::write(repo.path("lakefile.toml"), "defaultTargets = [\"Ecma\", \"Crypto\"]\n").unwrap();
+        assert_eq!(lake::or_all(repo, &[]).unwrap(), ["Ecma", "Crypto", "Net", "Web"]);
+        assert_eq!(lake::or_all(repo, &["Ecma"]).unwrap(), ["Ecma"]);
+        // An older copy is as good as none, and is called one.
+        std::fs::write(versions::stamp_path(&directory), format!("sha256:{}\n", "2".repeat(64))).unwrap();
+        let old = super::lacking(repo).unwrap();
+        assert_eq!(old.libraries, set(&["Net", "Web"]));
+        assert!(old.says().unwrap().contains("sold 1 is here, but not as external.toml pins it"));
+        std::fs::remove_dir_all(&directory).unwrap();
+        assert_eq!(lake::or_all(repo, &[]).unwrap(), Vec::<String>::new());
     }
 
     /// spec 003 FR8: a generator can write in several directories. All of them are its own, and none is in another one.

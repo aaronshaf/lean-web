@@ -10,5 +10,5 @@ pub mod sentences;
 mod tree;
 mod unit;
 
-pub use tree::{Role, Told, Tree};
+pub use tree::{NOT_MADE, Role, Told, Tree};
 pub use unit::{Inputs, Kind, Unit, inputs, read_line};

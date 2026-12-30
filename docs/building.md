@@ -18,7 +18,7 @@ cargo xtask fetch
 cargo xtask full-check --landing
 ```
 
-`fetch` brings the inputs that some command reads into `external/`, each checked against its hash in `external.toml`: some 4 GB, for the checks compare with engines and suites. Whoever only builds a library needs what it is generated from and nothing else, which `cargo xtask fetch --to-build Compression` brings. `full-check --landing` runs what the change can affect: it compares with where the branch left `origin/main`, says what is different, and runs what `xtask/landing.toml` asks for then, or everything in it when nothing has changed. The first time it builds the generators of that commit too, in `target/landing/base`.
+`fetch` brings the inputs that some command reads into `external/`, each checked against its hash in `external.toml`: some 4 GB, for the checks compare with engines and suites. Whoever only builds a library needs what it is generated from and nothing else, which `cargo xtask fetch --to-build Compression` brings. A text that each person gets a copy of, for it is sold or handed out by a form, `fetch` can't bring, and says where one gets it; `cargo xtask fetch <input> --from <file>` takes it from your copy. Without it everything else is built and checked. `full-check --landing` runs what the change can affect: it compares with where the branch left `origin/main`, says what is different, and runs what `xtask/landing.toml` asks for then, or everything in it when nothing has changed. The first time it builds the generators of that commit too, in `target/landing/base`.
 
 ## While working
 
@@ -81,7 +81,7 @@ What a browser has besides JavaScript is in `subprojects/`, a folder for each pa
    The crate's `cases` gets the directories of its inputs from `Inputs`: `directory("cavp")` is that of the version set, and `versions("unicode")` gives every version that the set has with its name, its own one and that of its profiles, so that a suite can have cases for both. On the command line the second one is `--input unicode@profiles=<directory>`.
 4. **Its expectations** are in `subprojects/crypto/tests/expectations/cavp/latest.txt`. `--update` writes them from a first run, and works as for test262.
 
-An input in `external.toml` says `used-by = ["conformance crypto/cavp"]`. A text that no program needs yet but `cargo xtask words`, which reads all of them, says `read-by = "people"` instead; what never changes says `latest = { fixed = "<why>" }`. `cargo xtask fetch --sub-project crypto` brings only what one folder needs.
+An input in `external.toml` says `used-by = ["conformance crypto/cavp"]`. A text that no program needs yet but `cargo xtask words`, which reads all of them, says `read-by = "people"` instead; what never changes says `latest = { fixed = "<why>" }`. A text that nobody can fetch says `by-hand = "<where a person gets it>"`, and `files` has the hash of each file in the place of its address; the library that is made from it, and what imports that, stay out of `defaultTargets` in `lakefile.toml` (spec 003 FR7). `cargo xtask fetch --sub-project crypto` brings only what one folder needs.
 
 ### A comparison of a sub-project
 

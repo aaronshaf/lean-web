@@ -91,6 +91,9 @@ pub struct Version {
     /// Archives (`tar`, compressed or not, or `zip`) to download, by the directory each is unpacked in.
     #[serde(default)]
     pub archives: BTreeMap<String, String>,
+    /// Where a person gets it, when nothing can be downloaded: it is sold, or handed out by a form. Then `files` has the hash of each file in the
+    /// place of its address, `sha256:…`.
+    pub by_hand: Option<String>,
     /// The SHA-256 of what is in the version's directory, as `cargo xtask fetch` computes it.
     pub hash: String,
     pub license: String,
@@ -193,9 +196,26 @@ impl Versions {
     }
 
     /// Where a version is, for whoever can do without one that has not been fetched: none then, and an error when what is there is something
-    /// else than what is pinned.
+    /// else than what is pinned. Of a text that nobody can fetch (`by-hand`) an older copy counts as none: nobody who has it is stopped by a
+    /// newer pin.
     pub fn if_there(&self, input: &str, version: &str) -> Result<Option<PathBuf>> {
-        self.directory(input, version).is_dir().then(|| self.fetched(input, version)).transpose()
+        match self.fetched(input, version) {
+            Err(_) if self.is_by_hand(input, version) => Ok(None),
+            fetched => self.directory(input, version).is_dir().then_some(fetched).transpose(),
+        }
+    }
+
+    fn is_by_hand(&self, input: &str, version: &str) -> bool {
+        let pin = self.inputs.get(input).and_then(|found| found.versions.get(version));
+        pin.is_some_and(|pin| pin.by_hand.is_some())
+    }
+
+    /// Whether an input may be missing where it is asked for with others: its server does not keep its versions, or each person gets a copy of
+    /// their own. Whoever goes without it says so.
+    pub fn may_be_gone(&self, input: &str) -> bool {
+        self.inputs.get(input).is_some_and(|found| {
+            found.kept_for.is_some() || found.versions.values().any(|pin| pin.by_hand.is_some())
+        })
     }
 
     /// Where a version of an input is after `cargo xtask fetch`: `external/<input>/<version>`.
@@ -209,12 +229,23 @@ impl Versions {
         let pin = self.inputs.get(input).and_then(|found| found.versions.get(version));
         let pin = pin.with_context(|| format!("external.toml has no version {version} of `{input}`"))?;
         let directory = self.directory(input, version);
-        ensure!(directory.is_dir(), "{input} {version} is not fetched; run `cargo xtask fetch {input}`");
+        ensure!(directory.is_dir(), "{input} {version} is not fetched; {}", to_get(input, pin));
         ensure!(
             stamp(&directory).is_some_and(|hash| hash == pin.hash),
-            "{input} {version} is here, but not as external.toml pins it; run `cargo xtask fetch {input}`"
+            "{input} {version} is here, but not as external.toml pins it; {}",
+            to_get(input, pin)
         );
         Ok(directory)
+    }
+}
+
+/// What to do to have a version of an input.
+pub fn to_get(input: &str, pin: &Version) -> String {
+    match &pin.by_hand {
+        None => format!("run `cargo xtask fetch {input}`"),
+        Some(page) => {
+            format!("get your own copy from {page}, and run `cargo xtask fetch {input} --from <file>`")
+        }
     }
 }
 
@@ -282,6 +313,11 @@ impl<'a> VersionSet<'a> {
 }
 
 impl Version {
+    /// The address of each file; none of a text that a person gets, for which `files` has hashes.
+    pub fn addresses(&self) -> impl Iterator<Item = &String> {
+        self.files.values().filter(|_| self.by_hand.is_none())
+    }
+
     fn check(&self) -> Result<()> {
         match (&self.git, &self.commit) {
             (Some(_), Some(commit)) => ensure!(is_hex(commit, 40), "`{commit}` is not a full commit hash"),
@@ -292,12 +328,20 @@ impl Version {
         ensure!(sources > 0, "nothing to fetch: no `git`, `files` or `archives`");
         let mut names = self.files.keys().chain(self.archives.keys());
         ensure!(names.all(|name| is_plain(name)), "the name of a file or an archive is one path component");
-        let urls = self.git.iter().chain(self.files.values()).chain(self.archives.values());
-        for url in urls {
+        let is_hash = |text: &str| text.strip_prefix("sha256:").is_some_and(|hash| is_hex(hash, 64));
+        if self.by_hand.is_some() {
+            ensure!(
+                self.git.is_none() && self.archives.is_empty(),
+                "with `by-hand`, `files` has what there is"
+            );
+        }
+        let of_files = self.files.values().filter(|_| self.by_hand.is_none());
+        for url in self.git.iter().chain(of_files).chain(self.archives.values()).chain(&self.by_hand) {
             ensure!(url.starts_with("https://"), "`{url}` is not an https address");
         }
-        let hash = self.hash.strip_prefix("sha256:");
-        ensure!(hash.is_some_and(|h| is_hex(h, 64)), "`{}` is not `sha256:` and 64 hex digits", self.hash);
+        for hash in self.files.values().filter(|_| self.by_hand.is_some()).chain([&self.hash]) {
+            ensure!(is_hash(hash), "`{hash}` is not `sha256:` and 64 hex digits");
+        }
         ensure!(!self.license.trim().is_empty(), "no license");
         Ok(())
     }
@@ -432,6 +476,52 @@ mod tests {
         ] {
             assert!(EXTERNAL.contains(from), "no `{from}`");
             assert!(parse(&EXTERNAL.replacen(from, to, 1), SETS).is_err(), "`{from}` → `{to}` was accepted");
+        }
+    }
+
+    /// spec 003 FR7: of a text that nobody can fetch the pin says where a person gets it, and the hash of each file in the place of its address.
+    #[test]
+    fn a_text_can_be_for_each_person_to_get() {
+        let hash = format!("sha256:{}", "a".repeat(64));
+        let by_hand = "by-hand = \"https://example.com/shop\"\n        files = { \"spec.html\" = ";
+        let fetched = "files = { \"spec.html\" = \"https://example.com/2025.html\"";
+        let of = |from: &str, to: &str| parse(&EXTERNAL.replacen(from, to, 1), SETS);
+        let versions = of(fetched, &format!("{by_hand}\"{hash}\"")).unwrap();
+        let missing = versions.set("old").unwrap().directory("spec").unwrap_err().to_string();
+        assert!(
+            missing.contains("https://example.com/shop") && missing.contains("fetch spec --from <file>"),
+            "{missing}"
+        );
+        assert!(of(fetched, &format!("{by_hand}\"https://example.com/2025.html\"")).is_err());
+        assert!(of(fetched, &format!("files = {{ \"spec.html\" = \"{hash}\"")).is_err());
+        assert!(of(fetched, &format!("{}\"{hash}\"", by_hand.replace("https", "http"))).is_err());
+        assert!(of("commit =", "by-hand = \"https://example.com/shop\"\n        commit =").is_err());
+        assert!(versions.may_be_gone("spec") && !parse(EXTERNAL, SETS).unwrap().may_be_gone("spec"));
+
+        // A copy of what was pinned before is none, and no error for whoever can do without it. Of what `fetch` brings it is one.
+        let root = std::env::temp_dir().join(format!("versions-by-hand-{}", std::process::id()));
+        for (pin, is_error) in [(format!("{by_hand}\"{hash}\""), false), (fetched.to_string(), true)] {
+            let external = EXTERNAL.replacen(fetched, &pin, 1);
+            let versions = Versions::parse(&root, &external, SETS).unwrap();
+            let there = versions.directory("spec", "es2025");
+            std::fs::create_dir_all(&there).unwrap();
+            std::fs::write(stamp_path(&there), &hash).unwrap();
+            assert_eq!(versions.if_there("spec", "es2025").is_err(), is_error);
+            assert!(
+                versions
+                    .fetched("spec", "es2025")
+                    .unwrap_err()
+                    .to_string()
+                    .contains("not as external.toml pins it")
+            );
+            std::fs::write(
+                stamp_path(&there),
+                format!("sha256:{}\n", "0123456789".repeat(7).get(..64).unwrap()),
+            )
+            .unwrap();
+            assert_eq!(versions.if_there("spec", "es2025").unwrap(), Some(there));
+            std::fs::remove_dir_all(&root).unwrap();
+            assert_eq!(versions.if_there("spec", "es2025").unwrap(), None);
         }
     }
 

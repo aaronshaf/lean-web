@@ -80,13 +80,10 @@ pub fn build_both(repo: &Repo, libraries: &[&str], programs: &BTreeSet<&str>) ->
 /// The names for one call of Lake that builds these libraries, or all of them without one, and these programs: a program's modules
 /// are compiled then while other modules are still built.
 fn with_programs(repo: &Repo, libraries: &[&str], programs: &BTreeSet<&str>) -> Result<Vec<String>> {
-    let mut targets: Vec<String> = libraries.iter().map(|library| library.to_string()).collect();
+    let mut targets = or_all(repo, libraries)?;
     if targets.is_empty() && !programs.is_empty() {
         // Lake builds everything for no name, and has no name for everything.
-        let lakefile =
-            std::fs::read_to_string(repo.path("lakefile.toml")).context("reading lakefile.toml")?;
-        targets = deps::default_targets(&lakefile.parse().context("reading lakefile.toml")?);
-        ensure!(!targets.is_empty(), "lakefile.toml has no `defaultTargets`");
+        targets = everything(repo)?;
     }
     targets.extend(programs.iter().map(|program| program.to_string()));
     Ok(targets)
@@ -115,8 +112,28 @@ fn both<A: Send, B: Send>(
     })
 }
 
+/// These libraries, or for none of them what Lake is asked for to build all that can be made here: nothing, for which it builds everything,
+/// unless some are made from a text that nobody can fetch. Those are here with their text, and in no build that has no names.
+pub fn or_all(repo: &Repo, libraries: &[&str]) -> Result<Vec<String>> {
+    let by_hand = if libraries.is_empty() { generate::made_by_hand_here(repo)? } else { BTreeSet::new() };
+    let mut names: Vec<String> = libraries.iter().map(|library| library.to_string()).collect();
+    if !by_hand.is_empty() {
+        names.extend(everything(repo)?.into_iter().chain(by_hand));
+    }
+    Ok(names)
+}
+
+/// What Lake builds when it is given no name, by name.
+fn everything(repo: &Repo) -> Result<Vec<String>> {
+    let lakefile = std::fs::read_to_string(repo.path("lakefile.toml")).context("reading lakefile.toml")?;
+    let targets = deps::default_targets(&lakefile.parse().context("reading lakefile.toml")?);
+    ensure!(!targets.is_empty(), "lakefile.toml has no `defaultTargets`");
+    Ok(targets)
+}
+
 /// slean's build of what is there, with this many threads.
 fn build_generated(repo: &Repo, options: &[&str], targets: &[&str], threads: u64) -> Result<Verdict> {
+    let targets = or_all(repo, targets)?;
     let pinned = Toolchain::pinned(repo)?;
     leave_no_others(&repo.path(BUILD), &pinned.program("lean"))?;
     let mut command = pinned.lake(repo, threads);
@@ -244,14 +261,23 @@ mod tests {
         };
         assert_eq!(named(&["Net"], &["b", "a"]), ["Net", "a", "b"]);
         assert_eq!(named(&["Net"], &[]), ["Net"]);
-        assert_eq!(named(&[], &[]), Vec::<String>::new());
+        // Whether a text that nobody can fetch is here decides about the libraries made from it.
+        let by_hand = |only: bool| {
+            let modules = crate::modules::load(&repo).unwrap();
+            let all =
+                generate::made_by_hand(&repo, &crate::tree::Tree::load(&repo).unwrap(), &modules).unwrap();
+            if only { generate::made_by_hand_here(&repo).unwrap() } else { all }
+        };
+        assert_eq!(named(&[], &[]).is_empty(), by_hand(true).is_empty());
         let lakefile: toml::Table =
             std::fs::read_to_string(repo.path("lakefile.toml")).unwrap().parse().unwrap();
         let libraries = lakefile["lean_lib"].as_array().unwrap();
         let every = named(&[], &["a"]);
-        assert_eq!(every.len(), libraries.len() + 1);
+        let not_here = by_hand(false).difference(&by_hand(true)).count();
+        assert_eq!(every.len(), libraries.len() - not_here + 1);
         for library in libraries {
-            assert!(every.iter().any(|name| Some(name.as_str()) == library["name"].as_str()), "{library}");
+            let name = library["name"].as_str().unwrap();
+            assert!(every.iter().any(|own| own == name) || by_hand(false).contains(name), "{library}");
         }
     }
 

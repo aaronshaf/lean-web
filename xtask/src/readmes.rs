@@ -314,6 +314,13 @@ pub fn of_plan(tree: &Tree, changed: &Differences, reaches: &dyn Fn(&str) -> boo
     with_examples(tree).into_iter().filter(is_other).collect()
 }
 
+/// The libraries that the examples of this file import.
+pub fn libraries_of(tree: &Tree, path: &str) -> BTreeSet<String> {
+    let text = tree.files.get(path).map_or("", String::as_str);
+    let modules = examples(path, text).into_iter().flat_map(|example| imports(&example).collect::<Vec<_>>());
+    modules.filter_map(|module| Some(module.split('.').next()?.to_string())).collect()
+}
+
 fn imports(example: &Example) -> impl Iterator<Item = String> + use<> {
     lean::header(&example.text).imports.into_iter().map(|import| import.module)
 }
@@ -486,6 +493,15 @@ fn compare(example: &Example, messages: &[Message]) -> Held {
 /// Compile the examples of these READMEs, and compare what they print, or write it.
 pub fn hold(repo: &Repo, tree: &Tree, readmes: &BTreeSet<String>, update: bool) -> Result<Verdict> {
     let all: Vec<Example> = readmes.iter().flat_map(|path| examples(path, &tree.files[path])).collect();
+    let lacking = generate::lacking(repo)?;
+    let is_lacking = |example: &Example| {
+        imports(example)
+            .any(|module| lacking.libraries.contains(module.split('.').next().unwrap_or_default()))
+    };
+    let (left, all): (Vec<Example>, Vec<Example>) = all.into_iter().partition(is_lacking);
+    if let (Some(why), Some(first)) = (lacking.says(), left.first()) {
+        println!("{} examples are left out, the first at {}:{}: {why}", left.len(), first.readme, first.line);
+    }
     let known: BTreeSet<String> = modules::load(repo)?.into_iter().map(|module| module.name).collect();
     // Lean would find what was built of it before.
     let mut gone: Vec<Finding> = all.iter().flat_map(|example| gone(example, &known)).collect();

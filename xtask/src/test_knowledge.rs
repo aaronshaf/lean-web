@@ -80,6 +80,13 @@ struct Listed {
     /// The names of suites, each with the modules that may say it and why.
     #[serde(default)]
     suites: BTreeMap<String, SuiteName>,
+    /// Whether every module that a line can be about is here. Without the text that one is made from, nobody can say that a line is not needed.
+    #[serde(skip, default = "yes")]
+    is_whole: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// Where the name of a suite is also the name of something else.
@@ -158,12 +165,13 @@ pub fn test_knowledge(repo: &Repo, args: &Args) -> Result<Verdict> {
 
 /// Check the modules there are, for a caller that has written the generated ones or changed none.
 pub fn check_present(repo: &Repo, set: &str) -> Result<Verdict> {
-    check(repo, set, &modules::load(repo)?)
+    check(repo, set, &modules::present(repo)?)
 }
 
 fn check(repo: &Repo, set: &str, modules: &[Module]) -> Result<Verdict> {
     let text = std::fs::read_to_string(repo.path(LIST)).with_context(|| format!("reading {LIST}"))?;
-    let listed = Listed::read(&text).with_context(|| format!("reading {LIST}"))?;
+    let mut listed = Listed::read(&text).with_context(|| format!("reading {LIST}"))?;
+    listed.is_whole = generate::lacking(repo)?.says().is_none();
     let corpus = Corpus::load(repo, set)?;
     let tree = Tree::load(repo)?;
     let (generators, mut findings) = of_generators(&tree)?;
@@ -171,7 +179,7 @@ fn check(repo: &Repo, set: &str, modules: &[Module]) -> Result<Verdict> {
     let write = |place: &Repo, packages: &[&str]| generate::write_in(repo, place, packages);
     findings.extend(write_without_tests(repo, &tree, modules, write)?);
     findings.extend(compare(&said, &corpus, &listed)?);
-    findings.extend(names_of_suites(modules, &corpus.suites, &listed.suites));
+    findings.extend(names_of_suites(modules, &corpus.suites, &listed));
     let verdict = tree::report("test-knowledge", &mut findings);
     println!(
         "test-knowledge: {} strings, numbers and lists of {} modules against {} files of {} suites and of our tests, and \
@@ -322,7 +330,10 @@ fn write_without_tests(
 ) -> Result<Vec<Finding>> {
     let (allowed, mut findings) = allowed(repo)?;
     let is_of = |writes: &[String], module: &Module| writes.iter().any(|own| module.path.starts_with(own));
-    let generators = generate::packages(tree)?;
+    let mut generators = generate::packages(tree)?;
+    // One whose text is not here has written nothing.
+    let lacking = generate::lacking(repo)?;
+    generators.retain(|package, _| !lacking.has(package));
     let reads = generate::reads(tree)?;
     let hash = |package: &str, writes: &[String], modules: &[Module]| {
         let own = modules.iter().filter(|module| is_of(writes, module));
@@ -477,11 +488,8 @@ impl Allowed {
 
 /// The names of suites that modules say, but for those that may, each in its own modules; and what is listed and not needed. In
 /// each module, for another one that may say a name lets no other say it.
-fn names_of_suites(
-    modules: &[Module],
-    suites: &BTreeSet<String>,
-    listed: &BTreeMap<String, SuiteName>,
-) -> Vec<Finding> {
+fn names_of_suites(modules: &[Module], suites: &BTreeSet<String>, listed: &Listed) -> Vec<Finding> {
+    let Listed { suites: listed, is_whole, .. } = listed;
     let mut findings = Vec::new();
     let mut needed: BTreeSet<(&str, &str)> = BTreeSet::new();
     for module in modules.iter().filter(|module| !deps::is_test(&module.name)) {
@@ -503,7 +511,7 @@ fn names_of_suites(
             }
         }
     }
-    for (suite, SuiteName { modules, .. }) in listed {
+    for (suite, SuiteName { modules, .. }) in listed.iter().filter(|_| *is_whole) {
         for path in modules.iter().filter(|path| !needed.contains(&(suite.as_str(), path.as_str()))) {
             findings.push(Finding::new(
                 LIST,
@@ -598,7 +606,8 @@ fn compare(
             ),
         );
     }
-    for Line { table, key, .. } in (0..lines.len()).filter(|i| !needed.contains(i)).map(|i| &lines[i]) {
+    let unneeded = (0..lines.len()).filter(|i| listed.is_whole && !needed.contains(i));
+    for Line { table, key, .. } in unneeded.map(|i| &lines[i]) {
         let message =
             format!("`{key}` in [{table}] is not needed: no library says it, or no test, or a text does too");
         findings.push(Finding::new(LIST, 0, message));
@@ -652,6 +661,10 @@ impl Corpus {
             }
             if is_suite && !is_engine {
                 corpus.suites.insert(name.to_string());
+            }
+            // A text that nobody can fetch, and nobody has got here. What is made from it is not here either.
+            if input.versions.values().any(|pin| pin.by_hand.is_some()) && set.if_there(name)?.is_none() {
+                continue;
             }
             for directory in [set.directory(name)?, set.directory_of_profiles(name)?] {
                 corpus.add(name, &directory, tests, texts)?;
@@ -1199,7 +1212,7 @@ mod tests {
             let modules = [Module::new("lean/Ecma/A.lean", module)];
             let listed = Listed::read(listed).unwrap();
             let mut found = compare(&said(&modules, &[]), &self.corpus, &listed).unwrap();
-            found.extend(names_of_suites(&modules, &self.corpus.suites, &listed.suites));
+            found.extend(names_of_suites(&modules, &self.corpus.suites, &listed));
             found.iter().map(|finding| format!("{}: {}", finding.line, finding.message)).collect()
         }
 
@@ -1534,6 +1547,19 @@ mod tests {
         assert_eq!(demo.refused(module, listed), Vec::<String>::new());
         let found = demo.refused("def a := 1", listed);
         assert!(found.len() == 3 && found.iter().all(|line| line.contains("is not needed")), "{found:?}");
+        // While a library is not made here, a line can be about that one.
+        let mut listed = Listed::read(&format!(
+            "{listed}[suites.demo]\nmodules = [\"lean/A/B.lean\"]\nwhy = \"a name\"\n"
+        ))
+        .unwrap();
+        let modules = [Module::new("lean/A/C.lean", "def a := 1")];
+        let unneeded = |listed: &Listed| {
+            compare(&said(&modules, &[]), &demo.corpus, listed).unwrap().len()
+                + names_of_suites(&modules, &demo.corpus.suites, listed).len()
+        };
+        assert_eq!(unneeded(&listed), 4);
+        listed.is_whole = false;
+        assert_eq!(unneeded(&listed), 0);
         assert!(Listed::read("[strings]\n\"an odd input\" = \"\"\n").is_err());
     }
 
@@ -1546,7 +1572,7 @@ mod tests {
         let count = |path: &str, text: &str| {
             let modules = [Module::new(path, &format!("def a := {text}"))];
             compare(&said(&modules, &[]), &demo.corpus, &Listed::default()).unwrap().len()
-                + names_of_suites(&modules, &demo.corpus.suites, &BTreeMap::new()).len()
+                + names_of_suites(&modules, &demo.corpus.suites, &Listed::read("").unwrap()).len()
         };
         let (runner, main) = ("subprojects/crypto/lean/Crypto/Run/Main.lean", "lean/Run/Test262.lean");
         let library = "subprojects/crypto/lean/Crypto/Hash.lean";
@@ -1575,7 +1601,7 @@ mod tests {
         let found = |modules: &[(&str, &str)], listed: &str| -> Vec<String> {
             let modules: Vec<Module> = modules.iter().map(|(path, text)| Module::new(path, text)).collect();
             let suites = ["demo262".to_string()].into();
-            let found = names_of_suites(&modules, &suites, &Listed::read(listed).unwrap().suites);
+            let found = names_of_suites(&modules, &suites, &Listed::read(listed).unwrap());
             found.into_iter().map(|finding| finding.path).collect()
         };
         let text = "def a := \"demo262\"";

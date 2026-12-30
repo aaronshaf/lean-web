@@ -18,7 +18,7 @@ use crate::repo::{self, Repo};
 use crate::steps::{Ended, Steps};
 use crate::suites::{self, Settings};
 use crate::tree::Tree;
-use crate::{COMMANDS, differential, layout, own_comparisons, replay, second_tree};
+use crate::{COMMANDS, differential, generate, layout, own_comparisons, replay, second_tree};
 
 /// A command line, so that a check is the same here and on any other commit.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -263,11 +263,16 @@ pub fn cycle(repo: &Repo, args: &Args) -> Result<Verdict> {
     println!("the cycle of {}{of}", describe(repo, &head));
 
     let versions = Versions::load(&repo.root)?;
+    let lacking = generate::lacking(repo)?;
     let mut steps = Steps::start();
+    if let Some(without) = lacking.says() {
+        steps.go_without(without);
+    }
     let mut probes = Vec::new();
     for check in checks {
         let own_suite = own_suites.iter().find(|suite| check.suite.as_ref() == Some(&suite.name));
-        if let Some(why) = own_suite.map(|suite| suite.without(&versions, set)).transpose()?.flatten() {
+        let without = own_suite.map(|suite| suite.without(&tree, &versions, set, &lacking));
+        if let Some(why) = without.transpose()?.flatten() {
             // Nothing is known of this commit then, so the commit is not kept as one that passes.
             steps.go_without(why);
             continue;
@@ -330,6 +335,10 @@ pub fn cycle(repo: &Repo, args: &Args) -> Result<Verdict> {
     }
     let is_asked = |of: &str| sub_project.is_none_or(|name| name == of);
     for comparison in own_comparisons::all(&tree)?.iter().filter(|own| is_asked(own.sub_project)) {
+        if let Some(why) = comparison.without(&tree, &versions, set, &lacking)? {
+            steps.go_without(why);
+            continue;
+        }
         steps.step(&format!("differential {}: new cases", comparison.name), || {
             found.extend(comparison.search(repo, set)?);
             Ok(Verdict::Pass)

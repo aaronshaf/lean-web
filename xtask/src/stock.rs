@@ -277,7 +277,11 @@ impl Stock {
         std::fs::write(&own, format!("buildDir = \"{build}\"\n{lakefile}"))
             .with_context(|| format!("writing {}", own.display()))?;
         let mut command = self.toolchain.lake(repo, threads);
-        command.arg("--file").arg(&own).args(["build", "--quiet", "--wfail"]).args(libraries);
+        command
+            .arg("--file")
+            .arg(&own)
+            .args(["build", "--quiet", "--wfail"])
+            .args(lake::or_all(repo, libraries)?);
         if !repo::run(&mut command)? {
             println!("stock Lean {} does not build them", self.version);
             return Ok(false);

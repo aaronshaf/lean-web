@@ -47,11 +47,63 @@ fn words(code: &str) -> impl Iterator<Item = Word<'_>> {
     })
 }
 
+/// The words at the beginning of a file, without the comments between them, for as long as somebody asks: what a header has is no literal, and
+/// the rest of a module can be long.
+fn first_words(source: &str) -> impl Iterator<Item = Word<'_>> {
+    let mut line = 1;
+    let mut at = 0;
+    std::iter::from_fn(move || {
+        loop {
+            let rest = &source[at..];
+            let passed = match rest.find(|c: char| !c.is_whitespace())? {
+                0 if rest.starts_with("--") => rest.find('\n').unwrap_or(rest.len()),
+                0 if rest.starts_with("/-") => after_comment(rest),
+                0 => break,
+                space => space,
+            };
+            line += rest[..passed].matches('\n').count();
+            at += passed;
+        }
+        let rest = &source[at..];
+        let mut is_marked = false;
+        let ends = |(i, c): (usize, char)| {
+            is_marked = c == '«' || is_marked && c != '»' && c != '\n';
+            let is_end =
+                c.is_whitespace() && !is_marked || rest[i..].starts_with("--") || rest[i..].starts_with("/-");
+            is_end.then_some(i)
+        };
+        let end = rest.char_indices().find_map(ends).unwrap_or(rest.len());
+        at += end;
+        Some(Word { text: &rest[..end], line, at: at - end })
+    })
+}
+
+/// Where the block comment ends that this begins with. Another one can be inside of it.
+fn after_comment(text: &str) -> usize {
+    let mut open = 0;
+    let mut at = 0;
+    while at < text.len() {
+        let rest = &text[at..];
+        if rest.starts_with("/-") {
+            open += 1;
+            at += 2;
+        } else if rest.starts_with("-/") {
+            open -= 1;
+            at += 2;
+            if open == 0 {
+                return at;
+            }
+        } else {
+            at += rest.chars().next().map_or(1, char::len_utf8);
+        }
+    }
+    text.len()
+}
+
 /// Read a file's header: `[module] [prelude] ([public] [meta] import [all] M)*`.
 pub fn header(source: &str) -> Header {
-    let code = split(source).code;
     let mut header = Header::default();
-    let mut words = words(&code).peekable();
+    let mut words = first_words(source).peekable();
     header.module = words.next_if(|w| w.text == "module").is_some();
     header.prelude = words.next_if(|w| w.text == "prelude").is_some();
     loop {
@@ -202,6 +254,23 @@ mod tests {
             imports,
             [("Init.Prelude", 4), ("Ecma.Notation.Types", 5), ("Ecma.Model", 5), ("Lean", 6)]
         );
+    }
+
+    /// spec 003 FR2: comments are no part of a name, stand inside of each other, and count for the line; one that does not end hides the rest.
+    #[test]
+    fn a_header_is_read_between_comments() {
+        let of = |source: &str| -> Vec<(String, usize)> {
+            header(source).imports.into_iter().map(|import| (import.module, import.line)).collect()
+        };
+        assert_eq!(
+            of("/- a /- b\n-/ import C -/\nimport A.B-- c\nimport «x y».Z/-! é\n-/import D"),
+            [("A.B".to_string(), 3), ("x y.Z".to_string(), 4), ("D".to_string(), 5)]
+        );
+        assert_eq!(of("-- only a comment"), []);
+        assert_eq!(of("import A /- import B"), [("A".to_string(), 1)]);
+        assert_eq!(of("import"), []);
+        // The rest of a module is not looked at.
+        assert_eq!(of("import A\n#eval \"/-\"\nimport B"), [("A".to_string(), 1)]);
     }
 
     /// spec 003 FR2: imports end where the file's declarations begin.

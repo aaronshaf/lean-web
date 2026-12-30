@@ -20,8 +20,9 @@ use anyhow::{Context as _, Result, bail, ensure};
 use versions::Versions;
 
 use crate::cli::Verdict;
+use crate::generate::Lacking;
 use crate::layout::{self, Crate};
-use crate::own_suites::check_named;
+use crate::own_suites::{check_named, without_inputs};
 use crate::repo::{self, Repo};
 use crate::tree::{Finding, Tree};
 use crate::{differential, lake};
@@ -84,6 +85,21 @@ pub fn check(tree: &Tree, versions: &Versions) -> Result<Vec<Finding>> {
 }
 
 impl OwnComparison {
+    /// Why it cannot run here, by the rule for a suite.
+    pub fn without(
+        &self,
+        tree: &Tree,
+        versions: &Versions,
+        set: &str,
+        lacking: &Lacking,
+    ) -> Result<Option<String>> {
+        let name = format!("differential {}", self.name);
+        if lacking.has_program(tree, &self.entry.runner)? {
+            return Ok(lacking.says().map(|why| format!("without {name}: {why}")));
+        }
+        without_inputs(versions, set, &name, &self.entry.inputs)
+    }
+
     /// Compare, with these options of the crate's program; whether all are alike.
     pub fn run(&self, repo: &Repo, set: &str, options: &[&str]) -> Result<Verdict> {
         let layout::Comparison { runner, inputs, .. } = &self.entry;

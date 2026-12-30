@@ -8,7 +8,7 @@ use anyhow::{Context as _, Result, ensure};
 
 use crate::cli::Verdict;
 use crate::repo::Repo;
-use crate::{layout, lean};
+use crate::{generate, layout, lean};
 
 /// One Lean file of the workspace.
 #[derive(Clone, Debug)]
@@ -33,12 +33,20 @@ impl Module {
     }
 }
 
-/// Every module there is once `write` has run, which writes the generated ones (`generate::write`, or a
+/// Every module that can be built here, once `write` has run, which writes the generated ones (`generate::write`, or a
 /// build). A list made before it leaves them out on a fresh checkout, and a check would pass without
 /// having looked at them.
 pub fn after(repo: &Repo, write: impl FnOnce(&Repo) -> Result<Verdict>) -> Result<Vec<Module>> {
     ensure!(write(repo)? == Verdict::Pass, "the Lean modules could not be generated and built");
-    load(repo)
+    present(repo)
+}
+
+/// Every module but those of libraries that cannot be made here, for they or what they import are made from a text that is not here.
+pub fn present(repo: &Repo) -> Result<Vec<Module>> {
+    let lacking = generate::lacking(repo)?;
+    let mut modules = load(repo)?;
+    modules.retain(|module| !lacking.libraries.contains(module.library()));
+    Ok(modules)
 }
 
 /// Every module there is now, sorted by path.
