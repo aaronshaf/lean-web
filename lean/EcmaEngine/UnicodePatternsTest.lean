@@ -266,6 +266,12 @@ def hasSameRules (A B : Notation.Program) (gs : List Goal) : Bool := gs.all fun 
       errors g ((B.earlyErrors.find? alt).getD []) ((A.earlyErrors.find? alt').getD [])
   | none => false
 
+/-- Whether an operation of the annex has the same parameters and the same result, and does the same for an alternative that has no rule. -/
+def hasSameHeader (a b : Sdo) : Bool := params a.params b.params && ty a.returns b.returns && a.completion == b.completion && match a.otherwise, b.otherwise with
+  | none, none => true
+  | some x, some y => alg x y
+  | _, _ => false
+
 /-- The goals of the annex's Unicode patterns from the `16 * i`-th on, 16 of them. -/
 def part (i : Nat) : List Goal := (((goals annex).getD []).drop (16 * i)).take 16
 
@@ -293,10 +299,11 @@ theorem of_parts (n : Nat) (gs : List Goal) (h : ∀ i, i < n → hasSameRules m
     rfl
 
 /-- spec 010 FR12 (§B.1.2): "This alternative pattern grammar and semantics only changes the syntax and semantics of BMP patterns": each of the alternatives of a Unicode pattern has the
-same early errors and the same rules of every syntax-directed operation as in the main text, and there are no other operations. `expr`, `cond` and `rule` say where the words of the annex
-differ and mean the same. -/
-theorem rules_are_the_same : hasSameRules main annex ((goals annex).getD []) = true ∧ (goals annex).isSome = true ∧ main.sdos.toList.map (·.1) = annex.sdos.toList.map (·.1) := by
-  refine ⟨?_, by decide +kernel, by decide +kernel⟩
+same early errors and the same rules of every syntax-directed operation as in the main text, and there are no other operations, nor another default of one. `expr`, `cond` and `rule` say where
+the words of the annex differ and mean the same. -/
+theorem rules_are_the_same : hasSameRules main annex ((goals annex).getD []) = true ∧ (goals annex).isSome = true ∧ main.sdos.toList.map (·.1) = annex.sdos.toList.map (·.1) ∧
+    (annex.sdos.toList.zip main.sdos.toList).all (fun ((_, a), (_, b)) => hasSameHeader a b) = true := by
+  refine ⟨?_, by decide +kernel, by decide +kernel, by decide +kernel⟩
   have hn : (((goals annex).getD []).length ≤ 16 * 8) := by decide +kernel
   have h := of_parts 8 ((goals annex).getD []) fun i hi => by
     match i, hi with
@@ -350,7 +357,8 @@ theorem other_rules_are_others :
       with_ n%"CompileAtom" n%"Atom.2" fun _ => [], with_ n%"IsCharacterClass" n%"ClassAtom.1" fun cs => cs ++ cs,
       { annex with earlyErrors := annex.earlyErrors.modify (fun _ => []) n%"NonemptyClassRanges.3" },
       { annex with earlyErrors := annex.earlyErrors.modify (·.map fun c => { c with rules := c.rules.drop 1 }) n%"NonemptyClassRanges.3" }].all (fun B => !hasSameRules main B some_) = true ∧
-    ((main.algs.find? n%"CharacterRange").map fun a => isSameWithAnnex a && !isSameWithAnnex { a with body := .steps [] }) = some true := by
+    ((main.algs.find? n%"CharacterRange").map fun a => isSameWithAnnex a && !isSameWithAnnex { a with body := .steps [] }) = some true ∧
+    ((main.sdos.find? n%"Contains").map fun a => hasSameHeader a a && !hasSameHeader { a with otherwise := none } a && !hasSameHeader { a with params := [] } a) = some true := by
   decide +kernel
 
 end EcmaEngine.UnicodePatternsTest
