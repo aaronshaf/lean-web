@@ -1,0 +1,94 @@
+# Which sections of Unicode's texts do not count, for nothing that a browser or Node does reaches them and no text that counts goes to them (spec 004 FR25, spec 006
+# DEC-16). Chapter 3 of the Unicode Standard counts whole. Asked were Chromium 159.0.8154.112, Firefox 162.0.2, WebKit's build 2413 and Node 26.15.1, on Dec 30 2026, and the
+# pinned texts were searched for whoever names a section, a property or a definition. In doubt a section counts.
+
+# All of the annexes: the page's head, what it is about, its status, who helped, the literature and what changed.
+uax9 without start, heading-2, heading-3, heading-4, heading-64, heading-65, heading-66, heading-67: it only introduces, compares or registers
+uax11 without start, heading-2, heading-3, heading-4, heading-19, heading-20, heading-21, heading-22: it only introduces, compares or registers
+uax14 without start, heading-2, heading-3, heading-4, heading-101, heading-102, heading-103: it only introduces, compares or registers
+uax15 without start, heading-2, heading-3, heading-4, heading-51, heading-52, heading-53, heading-54: it only introduces, compares or registers
+uax24 without start, heading-2, heading-3, heading-4, heading-36, heading-37, heading-38, heading-39: it only introduces, compares or registers
+uax29 without start, heading-2, heading-3, heading-4, heading-37, heading-38, heading-39, heading-40: it only introduces, compares or registers
+uax31 without start, heading-2, heading-3, heading-4, heading-39, heading-40, heading-41, heading-42, heading-43: it only introduces, compares or registers
+uax44 without start, heading-2, heading-3, heading-4, heading-5, heading-99, heading-100, heading-101, heading-102: it only introduces, compares or registers
+uax50 without start, heading-2, heading-3, heading-4, heading-18, heading-19, heading-20, heading-21: it only introduces, compares or registers
+uax53 without start, heading-2, heading-3, heading-4, heading-36, heading-37, heading-38: it only introduces, compares or registers
+uts46 without start, heading-2, heading-3, heading-4, heading-43, heading-44, heading-45, heading-46: it only introduces, compares or registers
+uts51 without start, heading-2, heading-3, heading-4, heading-63, heading-64, heading-65, heading-66: it only introduces, compares or registers
+
+# UAX #9, bidirectional text
+uax9 without 5.1, heading-62, heading-63: it only introduces, compares or registers
+uax9 without 4.3.1, 4.3.2, 4.3.3: nothing that a browser or Node does reaches it: how an editor may show XML, programs and addresses; a page shows them as other text
+uax9 without 6.4: people do it: whoever joins items by punctuation puts formatting characters or elements between them
+uax9 without 6.5: nothing that a browser or Node does reaches it: the text of a selection and `innerText` have no formatting characters for `bdo`, `bdi` and `dir`, in all three browsers
+
+# UAX #11, East Asian width
+uax11 without 6.4: people do it: how those who maintain the property choose the value of a new character
+
+# UAX #14, line breaking
+uax14 without 7, 11, heading-14: it only introduces, compares or registers
+uax14 without 9.2: nothing that a browser or Node does reaches it: a space as the base of a mark, as before Unicode 5.0; all three browsers break behind such a space as rules LB9 and LB10 say
+
+# UAX #15, normalization
+uax15 without 14.2, appendix-a: it only introduces, compares or registers
+uax15 without 8: nothing that a browser or Node does reaches it: `TextDecoder` gives what its table has, and not in a normalization form (windows-1258, 61 CC: two code points in all)
+uax15 without 11.3, 11.4: nothing that a browser or Node does reaches it: a process that gives what one before Unicode 4.1 gave; all have corrigenda 2, 3 and 4
+uax15 without 12: nothing that a browser or Node does reaches it: a normalization that refuses unassigned code points; `normalize` keeps them in all
+uax15 without 13: nothing that a browser or Node does reaches it: text with U+034F put into long sequences of marks; `normalize` puts none into 40 of them in any
+
+# UAX #24, scripts
+uax24 without 1.1, 1.2, 1.6, 2.6: it only introduces, compares or registers
+uax24 without 2.3, 3.2: people do it: how those who maintain the two properties choose the values of a new character
+uax24 without 5.7: nothing that a browser or Node does reaches it: a sign of spoofing, which spec 061 FR18 leaves to a browser's own interface
+
+# UAX #29, segments
+uax29 without 4.3: nothing that a browser or Node does reaches it: which characters a person's name may have; a field with `autocomplete=name` takes any in all three browsers
+
+# UAX #31, identifiers. ECMA-262 and WGSL take the default identifiers with a profile, and CSS, XML and URLs do not go by this annex.
+uax31 without 3, 4.1.1, 4.1.2, 4.1.3, 4.2, 4.3: nothing that a browser or Node does reaches it: identifiers for all versions, and characters with a meaning in a syntax; WGSL and CLDR take only white space from section 4, and JavaScript takes neither U+200E nor U+200F between tokens
+uax31 without 5.2, 6: nothing that a browser or Node does reaches it: a meaning of the case of a first letter, and hashtags
+uax31 without 7: nothing that a browser or Node does reaches it: three profiles; JavaScript refuses ∂, U+00B2, U+2081 and emoji in names in all three engines
+uax31 without 2.4: nothing that a browser or Node does reaches it: which scripts and further characters a language may allow; JavaScript takes the scripts of tables 4 and 7 like all others in all
+
+# UAX #44, the database
+uax44 without 3, 7: it only introduces, compares or registers
+uax44 without 4.1.2, 4.1.4, 4.1.5, 4.4, 4.5: nothing that a browser or Node does reaches it: where files stand on Unicode's site, and copies in other forms
+uax44 without 2.3.5, 5.11.3: nothing that a browser or Node does reaches it: provisional properties and those of ideographs, which spec 061 FR18 leaves out
+uax44 without 5.9.2: nothing that a browser or Node does reaches it: names of characters; no pattern takes `Name=SPACE` in any, and spec 061 FR18 leaves names out
+
+# UAX #50, vertical text
+uax50 without 3.3: it only introduces, compares or registers
+
+# UAX #53, Arabic marks: no text names it, but HarfBuzz orders them so, which draws text in all three browsers.
+uax53 without 5.7: people do it: which class a new mark gets
+
+# UTS #46, domain names
+uts46 without 1.1, 1.2, 1.3, 7: it only introduces, compares or registers
+uts46 without 2.1: nothing that a browser or Node does reaches it: how an address bar shows a name; `host` has the ASCII form in all
+uts46 without 2.2: people do it: what registries let somebody register
+uts46 without 4.4: nothing that a browser or Node does reaches it: a mapping in front of a lookup by RFC 5891 alone
+uts46 without 9: in rfc5892: it defines this property, and nobody reads the files with its values
+
+# UTS #51, emoji
+uts51 without 1.1, 1.2, 1.3, 3, 8: it only introduces, compares or registers
+uts51 without 2.1: people do it: what those draw who make a font with emoji
+uts51 without 2.3.2, 2.4.2, 6, 7: nothing that a browser or Node does reaches it: palettes, keyboards and searches, which are the system's
+
+# RFC 3454 and RFC 4013, preparation of strings: PDF's passwords and names in certificates ask for them
+rfc3454 without 1.1, 9.1, 9.2: it only introduces, compares or registers
+rfc3454 without 1.2/1-19, 1.2/28-31, 10: people do it: who writes and registers a profile; which list of unassigned code points holds is said between them
+rfc3454 without 7.2, 7.3: it only introduces, compares or registers
+rfc4013 without 4, 5: it only introduces, compares or registers
+
+# RFC 3492, Punycode
+rfc3492 without 1.1, 1.2, 8, B: it only introduces, compares or registers
+rfc3492 without A: nothing that a browser or Node does reaches it: upper case letters as a note about case; all give lower case, whatever the case of a label is
+
+# RFC 5891, 5892 and 5893, domain names again: RFC 6797 asks for what is looked up, and RFC 9549 for how a label becomes one in ASCII
+rfc5891 without 4: people do it: registries and those who apply for a name
+rfc5891 without 3.2.2, 6, 7, A: it only introduces, compares or registers
+rfc5892 without 5: people do it: IANA and those who write new rules
+rfc5892 without 6, B: it only introduces, compares or registers
+rfc5893 without 1.1, 1.2, 1.3, 7, 8: it only introduces, compares or registers
+rfc5893 without 3, 4, 5, 6: it only introduces, compares or registers: why the rule of section 2 is as it is, and what it does not reach; the text says that only 1.4 and 2 are normative
+rfc6452 only -: it only introduces, compares or registers: that Unicode 6.0 changes nothing in RFC 5892
