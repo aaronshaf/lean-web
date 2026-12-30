@@ -2,6 +2,7 @@ import Wasm.Test.Numbers
 import Wasm.Test.TextReading
 import Wasm.Tactic.Compute
 import Wasm.Gen.TextModules
+import Wasm.Gen.BinaryModules
 
 /-!
 # What the corrections of the source change
@@ -1143,5 +1144,34 @@ theorem both_vectors_are_narrowed : Spec.vnarrowop__ (.X .I16 ⟨8, by decide⟩
     (BitVec.ofNat 128 0x00010001000100010001000100010001) (BitVec.ofNat 128 0x00020002000200020002000200020002) =
     some (BitVec.ofNat 128 0x02020202020202020101010101010101) := by compute
 end
+
+/-! ## The binary format -/
+
+/-- spec 016 FR2 (`wasm-functions-in-elements`): each function of a segment is an element of its own, in all four forms that have the indices of functions, whatever their number. As it was
+written, the instructions for all of them were one expression, also where there are none. -/
+theorem each_function_is_an_element {ys : List FuncIdx} {bs bs_1 bs_2 bs_3 : List Byte} {x : TableIdx} {e : Expr} (hy : Spec.Blist Spec.Bfuncidx bs ys)
+    (hx : Spec.Btableidx bs_1 x) (he : Spec.Bexpr bs_2 e) (kind : bs_3 = [0x00]) :
+    let functions := ys.map fun y => [Instr.REF_FUNC y]
+    Spec.Belem ([0x00] ++ bs_2 ++ bs) (.ELEM (.REF none .FUNC) functions (.ACTIVE 0 e)) ∧ Spec.Belem ([0x01] ++ bs_3 ++ bs) (.ELEM (.REF none .FUNC) functions .PASSIVE) ∧
+      Spec.Belem ([0x02] ++ bs_1 ++ bs_2 ++ bs_3 ++ bs) (.ELEM (.REF none .FUNC) functions (.ACTIVE x e)) ∧
+      Spec.Belem ([0x03] ++ bs_3 ++ bs) (.ELEM (.REF none .FUNC) functions .DECLARE) := by
+  subst kind
+  have number : ∀ k : U32, k.toNat < 4 → Spec.Bu32 [UInt8.ofNat k.toNat] k := by
+    intro k h
+    have e : (UInt8.ofNat k.toNat).toNat = k.toNat := by simp; omega
+    exact .mk (.byte .mk (by omega) (by omega) (by rw [e]; exact uN.mk?_eq_some.mpr rfl))
+  have same : (ys.map fun y => [Instr.REF_FUNC y]).length = ys.length := by simp
+  have each : ∀ e y, (e, y) ∈ List.zip (ys.map fun y => [Instr.REF_FUNC y]) ys → e = [Instr.REF_FUNC y] := by
+    clear hy same
+    intro e y h
+    induction ys with
+    | nil => cases h
+    | cons y' ys ih =>
+      rw [List.map_cons, List.zip_cons_cons, List.mem_cons] at h
+      rcases h with h | h
+      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h; rfl
+      · exact ih h
+  exact ⟨.ELEM_REF_FUNC_ACTIVE_0 (number 0 (by decide)) he hy same each, .ELEM_PASSIVE (number 1 (by decide)) .mk hy same each,
+    .ELEM_ACTIVE (number 2 (by decide)) hx he .mk hy same each, .ELEM_DECLARE (number 3 (by decide)) .mk hy same each⟩
 
 end Wasm.Test.Corrections

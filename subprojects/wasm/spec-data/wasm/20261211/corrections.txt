@@ -2,6 +2,26 @@
 # an entry in DIFFERENCES.md. How they are written: subprojects/wasm/crates/wasm-gen/src/corrections.rs. They are in the order of
 # the source's files.
 
+correction wasm-functions-in-elements
+  in 5.4-binary.modules.spectec
+      | 0:Bu32 e_o:Bexpr y*:Blist(Bfuncidx) =>
+          ELEM (REF FUNC) (REF.FUNC y)* (ACTIVE 0 e_o)
+      | 1:Bu32 rt:Belemkind y*:Blist(Bfuncidx) =>
+          ELEM rt (REF.FUNC y)* PASSIVE
+      | 2:Bu32 x:Btableidx e:Bexpr rt:Belemkind y*:Blist(Bfuncidx) =>
+          ELEM rt (REF.FUNC y)* (ACTIVE x e)
+      | 3:Bu32 rt:Belemkind y*:Blist(Bfuncidx) =>
+          ELEM rt (REF.FUNC y)* DECLARE
+  becomes
+      | 0:Bu32 e_o:Bexpr y*:Blist(Bfuncidx) =>
+          ELEM (REF FUNC) e'* (ACTIVE 0 e_o)  -- (if e' = (REF.FUNC y))*
+      | 1:Bu32 rt:Belemkind y*:Blist(Bfuncidx) =>
+          ELEM rt e'* PASSIVE  -- (if e' = (REF.FUNC y))*
+      | 2:Bu32 x:Btableidx e:Bexpr rt:Belemkind y*:Blist(Bfuncidx) =>
+          ELEM rt e'* (ACTIVE x e)  -- (if e' = (REF.FUNC y))*
+      | 3:Bu32 rt:Belemkind y*:Blist(Bfuncidx) =>
+          ELEM rt e'* DECLARE  -- (if e' = (REF.FUNC y))*
+
 correction wasm-block-comments
   in 6.0-text.lexical.spectec
       | "(;" Tblockchar* ";)"
