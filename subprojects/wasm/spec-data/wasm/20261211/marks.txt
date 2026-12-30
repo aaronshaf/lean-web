@@ -563,10 +563,65 @@ appendix/custom:_Custom_Sections_and_Annotations,_paragraph_1 head
 appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_paragraph_2 reader
 appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_paragraph_3,_a_note reader
 appendix/custom:_Custom_Sections_and_Annotations,_Custom_Annotations,_paragraph_6,_a_note reader
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_paragraph_1 Wasm.Spec.Bnamesec, Wasm.Spec.Bnamedata, Wasm.NamesInPlace
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Subsections,_paragraph_1 Wasm.Spec.Bnamesubsection
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Subsections,_paragraph_2 Wasm.Spec.Bnamesubsection
+appendix/custom:_name_section Wasm.Spec.Bnamesec
+appendix/custom:_name_data Wasm.Spec.Bnamedata
+appendix/custom:_name_subsection Wasm.Spec.Bnamesubsection
 appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Subsections,_paragraph_3 head
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Subsections,_table_1 Wasm.Spec.Bmodulenamesubsec, Wasm.Spec.Bfuncnamesubsec, Wasm.Spec.Blocalnamesubsec, Wasm.Spec.Btypenamesubsec, Wasm.Spec.Bfieldnamesubsec, Wasm.Spec.Btagnamesubsec
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Subsections,_paragraph_4 Wasm.Spec.Bnamedata
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Name_Maps,_paragraph_1 Wasm.Spec.Bnamemap, Wasm.NameMap.Ordered
+appendix/custom:_name_map Wasm.Spec.Bnamemap
+appendix/custom:_name_association Wasm.Spec.Bnameassoc
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Name_Maps,_paragraph_2 Wasm.Spec.Bindirectnamemap, Wasm.IndirectNameMap.Ordered
+appendix/custom:_indirect_name_map Wasm.Spec.Bindirectnamemap
+appendix/custom:_indirect_name_association Wasm.Spec.Bindirectnameassoc
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Module_Names,_paragraph_1 Wasm.Spec.Bmodulenamesubsec
+appendix/custom:_module_name_subsection Wasm.Spec.Bmodulenamesubsec
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Function_Names,_paragraph_1 Wasm.Spec.Bfuncnamesubsec
+appendix/custom:_function_name_subsection Wasm.Spec.Bfuncnamesubsec
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Local_Names,_paragraph_1 Wasm.Spec.Blocalnamesubsec
+appendix/custom:_local_name_subsection Wasm.Spec.Blocalnamesubsec
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Type_Names,_paragraph_1 Wasm.Spec.Btypenamesubsec
+appendix/custom:_type_name_subsection Wasm.Spec.Btypenamesubsec
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Field_Names,_paragraph_1 Wasm.Spec.Bfieldnamesubsec
+appendix/custom:_field_name_subsection Wasm.Spec.Bfieldnamesubsec
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Tag_Names,_paragraph_1 Wasm.Spec.Btagnamesubsec
+appendix/custom:_tag_name_subsection Wasm.Spec.Btagnamesubsec
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_paragraph_1 Wasm.Spec.Tnameannot
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_paragraph_2 Wasm.Named, Wasm.Named.At, Wasm.shownName, Wasm.NameAnnotationsOk
 appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_paragraph_3 head
+appendix/custom:_name_annotation Wasm.Spec.Tnameannot
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_paragraph_4,_a_note Wasm.Spec.Tnameannot
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Module_Names,_paragraph_1 Wasm.Named.module, Wasm.Named.keyword, Wasm.Named.At
+appendix/custom:_module_name_annotation Wasm.Named.module, Wasm.Spec.Tnameannot
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Function_Names,_paragraph_1 Wasm.Named.function, Wasm.Named.keyword, Wasm.Named.At
+appendix/custom:_function_name_annotation Wasm.Named.function, Wasm.Spec.Tnameannot
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Parameter_Names,_paragraph_1 Wasm.Named.parameter, Wasm.Named.keyword, Wasm.Named.At
+appendix/custom:_parameter_name_annotation Wasm.Named.parameter, Wasm.Spec.Tnameannot
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Local_Names,_paragraph_1 Wasm.Named.local_, Wasm.Named.keyword, Wasm.Named.At
+appendix/custom:_local_name_annotation Wasm.Named.local_, Wasm.Spec.Tnameannot
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Type_Names,_paragraph_1 Wasm.Named.type, Wasm.Named.keyword, Wasm.Named.At
+appendix/custom:_type_name_annotation Wasm.Named.type, Wasm.Spec.Tnameannot
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Field_Names,_paragraph_1 Wasm.Named.field, Wasm.Named.keyword, Wasm.Named.At
+appendix/custom:_field_name_annotation Wasm.Named.field, Wasm.Spec.Tnameannot
+appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Tag_Names,_paragraph_1 Wasm.Named.tag, Wasm.Named.keyword, Wasm.Named.At
+appendix/custom:_tag_name_annotation Wasm.Named.tag, Wasm.Spec.Tnameannot
+appendix/custom:_Custom_Sections_and_Annotations,_Custom_Annotations,_paragraph_1 Wasm.Spec.Tcustomannot, Wasm.placed
+appendix/custom:_Custom_Sections_and_Annotations,_Custom_Annotations,_paragraph_2 Wasm.CustomAt
+appendix/custom:_custom_annotation Wasm.Spec.Tcustomannot
+appendix/custom:_custom_placement Wasm.Spec.Tcustomplace
+appendix/custom:_section Wasm.Spec.Tsec; issue wasm-words-beside-rules
+appendix/custom:_Custom_Sections_and_Annotations,_Custom_Annotations,_paragraph_3 Wasm.Spec.Tcustomannot, Wasm.CustomSection
+appendix/custom:_Custom_Sections_and_Annotations,_Custom_Annotations,_paragraph_4 Wasm.placed, Wasm.Placement.MayStand, Wasm.Spec.Tcustomannot; issue wasm-words-beside-rules
+appendix/custom:_Custom_Sections_and_Annotations,_Custom_Annotations,_paragraph_5 Wasm.placed
+appendix/custom:_Custom_Sections_and_Annotations,_Custom_Annotations,_paragraph_7 Wasm.placedWithNames
 appendix/custom:_Custom_Sections_and_Annotations,_Custom_Annotations,_paragraph_8,_a_note head
+appendix/custom:_Custom_Sections_and_Annotations,_Custom_Annotations,_example_1 Wasm.order_of_the_example
 appendix/custom:_Custom_Sections_and_Annotations,_Custom_Annotations,_paragraph_9,_a_note head
+appendix/custom:_Custom_Sections_and_Annotations,_Custom_Annotations,_example_2 Wasm.order_of_the_example
 
 # appendix/embedding
 appendix/embedding:_Embedding,_paragraph_1 head

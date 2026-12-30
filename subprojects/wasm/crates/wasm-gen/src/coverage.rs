@@ -737,6 +737,44 @@ Then go on.
         );
     }
 
+    fn read(path: &str) -> String {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
+        fs::read_to_string(root.join(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
+    }
+
+    /// The lines behind a bar in the comments of a module of Lean, with one space between words.
+    fn quoted(module: &str) -> Vec<String> {
+        let text = read(&format!("subprojects/wasm/lean/Wasm/{module}.lean"));
+        let comments = text.split("/-").skip(1).filter_map(|part| part.split_once("-/"));
+        let lines = comments.flat_map(|(comment, _)| comment.trim_start_matches('-').lines());
+        lines.filter_map(|line| line.trim_start().strip_prefix("| ")).map(words).collect()
+    }
+
+    /// The lines of a page's formulas or programs.
+    fn lines_of(page: &str, of: Of) -> Vec<String> {
+        let all = sections(&read(&format!("external/wasm/20261211/{page}"))).unwrap();
+        let blocks = all.iter().flat_map(|section| &section.blocks).filter(|block| block.of == of);
+        blocks.flat_map(|block| block.text.lines()).map(words).filter(|line| !line.is_empty()).collect()
+    }
+
+    fn words(line: &str) -> String {
+        line.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    /// spec 016 FR17, spec 060 FR12: what is quoted of the productions for custom sections and annotations is what the page says, and none of them is left
+    /// out.
+    #[test]
+    fn productions_of_custom_sections_are_quoted() {
+        let quoted = quoted("Custom");
+        let page = lines_of("document/core/appendix/custom.rst", Of::Formula);
+        let wrong: Vec<&String> = quoted.iter().filter(|line| !page.contains(line)).collect();
+        assert_eq!(wrong, Vec::<&String>::new());
+        let productions: Vec<&String> = page.iter().filter(|line| line.contains("\\production{")).collect();
+        assert!(productions.len() > 20, "{} productions", productions.len());
+        let missing: Vec<&&String> = productions.iter().filter(|line| !quoted.contains(line)).collect();
+        assert_eq!(missing, Vec::<&&String>::new());
+    }
+
     /// spec 004 FR25, spec 016 FR1: what `gen` does not write yet waits for its construct, and what a definition needs are units.
     #[test]
     fn definitions_wait_for_what_is_not_generated() {
