@@ -146,8 +146,13 @@ impl Correction {
         erratum.or(self.page.clone()).unwrap_or_default()
     }
 
-    /// What it changes of a text: places, and what is there then. `[...]` leaves something out, in both texts at the same places.
-    fn edits(&self, text: &str) -> Result<Vec<(Range<usize>, String)>> {
+    /// What it changes of a text: places, and what is there then. `[...]` leaves something out, in both texts at the same places. `section`
+    /// says in which section a place is.
+    fn edits(
+        &self,
+        text: &str,
+        section: impl Fn(usize) -> Option<usize>,
+    ) -> Result<Vec<(Range<usize>, String)>> {
         let [written, becomes] =
             [&self.written, &self.becomes].map(|text| text.split("[...]").collect::<Vec<_>>());
         ensure!(written.len() == becomes.len(), "its two texts leave out other parts");
@@ -161,10 +166,11 @@ impl Correction {
             }
             let is_it = |at: &usize| own[*at..].iter().zip(&old).all(|((_, own), (_, old))| own == old);
             let places: Vec<usize> = (0..(own.len() + 1).saturating_sub(old.len())).filter(is_it).collect();
-            let [at] = places[..] else {
-                bail!("the text has `{}` {} times, and not once", written.trim(), places.len())
-            };
-            for (from, to) in hunks {
+            // Several sections can have the same words, each once, and then they are all named.
+            let sections: BTreeSet<_> = places.iter().map(|at| section(own[*at].0.start)).collect();
+            let is_there = !places.is_empty() && places.len() == sections.len();
+            ensure!(is_there, "a section has `{}` more than once, or none has it", written.trim());
+            for (at, (from, to)) in places.iter().flat_map(|at| hunks.iter().map(move |hunk| (at, hunk))) {
                 let place = |word: usize| own[at + word].0.clone();
                 // What stands around the words stays as it is in the text, but for lines that are empty then.
                 found.push(match (from.is_empty(), to.is_empty()) {
@@ -305,8 +311,14 @@ pub(crate) fn corrected(
     let mut now = lines(text).join("\n");
     // Two corrections can say the same of the same words.
     let mut edits: BTreeMap<(usize, usize), (String, Vec<&Correction>)> = BTreeMap::new();
+    let itself = Rfc::read(&now);
+    let section = |rfc: &Rfc, at: usize| {
+        let line = now[..at].matches('\n').count();
+        rfc.sections.iter().rposition(|section| section.line <= line)
+    };
     for correction in corrections {
-        for (place, becomes) in correction.edits(&now).with_context(|| correction.shown())? {
+        let own = correction.edits(&now, |at| section(&itself, at)).with_context(|| correction.shown())?;
+        for (place, becomes) in own {
             let (own, of) = edits.entry((place.start, place.end)).or_insert((becomes.clone(), Vec::new()));
             ensure!(*own == becomes, "{} says otherwise than {}", correction.shown(), of[0].shown());
             of.push(correction);
@@ -363,7 +375,7 @@ pub(crate) fn corrected_sections(
             let before = in_one_line(paragraphs).0;
             let mut lines = paragraphs.iter().map(Paragraph::text).collect::<Vec<_>>().join("\n\n");
             // From the last one on, so that the places of the others stay.
-            let mut edits = correction.edits(&lines).with_context(|| correction.shown())?;
+            let mut edits = correction.edits(&lines, |_| Some(own)).with_context(|| correction.shown())?;
             edits.sort_by_key(|(place, _)| place.start);
             for (place, becomes) in edits.into_iter().rev() {
                 lines.replace_range(place, &becomes);
@@ -497,6 +509,18 @@ mod tests {
         // The words around it have to be there, once, and in this section.
         assert!(read(&TEXT.replacen("six and", "six or", 1)).is_err());
         assert!(read(&TEXT.replacen("2.  B", "3.  B", 1)).is_err());
+    }
+
+    /// spec 069 FR1, spec 003 FR8, spec 010 FR7: a correction is about words that several sections have when it names all of them, and no other.
+    #[test]
+    fn sections_can_have_the_same_words() {
+        let text = "\n1.  A\n\n   a b c\n\n2.  B\n\n   a b\n   c\n\n3.  C\n\n   d\n";
+        let done = |sections: &str| {
+            let file = format!("correction e ({sections})\n    a b c\n  becomes\n    a x c\n");
+            corrected(text, &parse(&file, "rfc1", &errata()).unwrap())
+        };
+        assert_eq!(done("§1, §2").unwrap().0, text.replace("a b", "a x"));
+        assert!(done("§1").is_err() && done("§1, §3").is_err() && done("§1, §2, §3").is_err());
     }
 
     /// spec 003 FR8: words that a correction leaves are found again behind it, those that it takes out are not, and the words of an erratum

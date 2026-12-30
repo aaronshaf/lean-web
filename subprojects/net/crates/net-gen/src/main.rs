@@ -6,7 +6,9 @@
 mod codes;
 mod examples;
 mod lean;
+mod pages;
 mod tls;
+mod whole;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -16,7 +18,8 @@ use anyhow::{Context as _, Result, bail};
 use rfc_text::changes::unnoticed;
 use rfc_text::reading::Reading;
 use rfc_text::{corrections, errata};
-use units::Tree;
+use units::citations::Citation;
+use units::{Role, Tree};
 use versions::{DEFAULT_SET, VersionSet, Versions};
 
 /// Where the corrections of the texts are, `<text>/<version>/corrections.txt`, from the root of the repository.
@@ -51,18 +54,18 @@ fn run(arguments: &[String]) -> Result<bool> {
     let mut all = Vec::new();
     for source in &tls::SOURCES {
         let own = || source.text.to_string();
-        let (mut text, errata) = reading(&set, source.text).with_context(own)?;
-        all.push(tls::read(source, &mut text, &errata).with_context(own)?);
-        texts.push((text, errata));
+        let (mut text, corrected) = reading(&set, source.text).with_context(own)?;
+        all.push(tls::read(source, &mut text, &corrected).with_context(own)?);
+        texts.push((text, corrected));
     }
     let (files, count) = tls::files(&all, None)?;
     println!("{count}");
     let mut is_all_noticed = true;
     if is_check {
-        for (i, (source, (text, errata))) in tls::SOURCES.iter().zip(&texts).enumerate() {
+        for (i, (source, (text, corrected))) in tls::SOURCES.iter().zip(&texts).enumerate() {
             let read = |text: &mut Reading| {
                 let mut all: Vec<&tls::Said> = all.iter().collect();
-                let own = tls::read(source, text, errata)?;
+                let own = tls::read(source, text, corrected)?;
                 all[i] = &own;
                 Ok(tls::files(&all, Some(&files))?.0)
             };
@@ -91,13 +94,24 @@ fn run(arguments: &[String]) -> Result<bool> {
     Ok(true)
 }
 
-/// Whether every sentence that the library quotes is in the section that it names. What is generated has its quotations from there.
+/// Whether every sentence that the library quotes is in the section that it names, and what the documents quote is in the text that they are
+/// about. What is generated has its quotations from there.
 fn is_quoted_where_it_stands(set: &VersionSet) -> Result<bool> {
     let tree = Tree::read(Path::new("."))?;
+    let documents = pages::DOCUMENTS.quoted(Path::new("."))?;
+    let is_by_hand = |at: &str| at.starts_with(LIBRARY) && !at.starts_with(DIRECTORY);
+    let mut all: Vec<(&str, &String, Vec<Citation>)> = Vec::new();
+    for (at, quotation, places) in tree.placed.iter().filter(|(at, ..)| is_by_hand(at)) {
+        all.push((at, quotation, places.clone()));
+    }
+    let is_own = |name: &str| Path::new(DATA).join(name).is_dir();
+    for page in documents.iter().filter(|page| is_own(&page.text)) {
+        let place = Citation { text: page.text.clone(), section: None };
+        all.extend(page.quotations.iter().map(|own| (page.at.as_str(), own, vec![place.clone()])));
+    }
     let mut texts: BTreeMap<String, Reading> = BTreeMap::new();
     let (mut count, mut is_all_there) = (0, true);
-    let is_by_hand = |at: &str| at.starts_with(LIBRARY) && !at.starts_with(DIRECTORY);
-    for (at, quotation, places) in tree.placed.iter().filter(|(at, ..)| is_by_hand(at)) {
+    for (at, quotation, places) in &all {
         let own: BTreeSet<&str> = places.iter().map(|place| place.text.as_str()).collect();
         for name in own {
             if !texts.contains_key(name) {
@@ -113,12 +127,21 @@ fn is_quoted_where_it_stands(set: &VersionSet) -> Result<bool> {
             }
         }
     }
-    println!("{count} sentences of {} texts are quoted by the library", texts.len());
+    println!("{count} sentences of {} texts are quoted by the library and the documents", texts.len());
+    // Something has to be generated from each section that is read whole.
+    for (text, section) in whole::all() {
+        let name = if text.starts_with("rfc") { text.to_string() } else { format!("draft-ietf-{text}") };
+        let told = tree.told(&name, section).and_then(|told| told.by.get(&Role::Library));
+        if !told.is_some_and(|places| places.iter().any(|at| at.starts_with(DIRECTORY))) {
+            println!("{text}, {section} is read whole, and nothing is generated from it");
+            is_all_there = false;
+        }
+    }
     Ok(is_all_there)
 }
 
-/// A text with its corrections, and the numbers of the errata among them.
-fn reading(set: &VersionSet, name: &str) -> Result<(Reading, Vec<u32>)> {
+/// A text with its corrections, and what the library says of these: `erratum 2865`, and where the page of one is.
+fn reading(set: &VersionSet, name: &str) -> Result<(Reading, Vec<String>)> {
     let file = if name.starts_with("rfc") { format!("{name}.txt") } else { "draft.txt".to_string() };
     let path = set.directory(name)?.join(file);
     let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
@@ -130,6 +153,13 @@ fn reading(set: &VersionSet, name: &str) -> Result<(Reading, Vec<u32>)> {
     let errata = errata::published(&set.directory(errata::INPUT)?, None, &[name])?;
     let corrections = corrections::parse(&file, name, &errata)
         .with_context(|| format!("the corrections in {}", path.display()))?;
-    let errata = corrections.iter().filter_map(|one| one.erratum).collect();
-    Ok((Reading::corrected(&text, &corrections)?, errata))
+    let shown = corrections.iter().map(|one| {
+        let erratum = one.erratum.map(|number| format!("erratum {number}"));
+        let page = one.page.as_ref().map(|page| format!("`docs/spec-issues/{page}.md`"));
+        match (erratum, page) {
+            (Some(erratum), Some(page)) => format!("{erratum} ({page})"),
+            (erratum, page) => erratum.or(page).unwrap_or_default(),
+        }
+    });
+    Ok((Reading::corrected(&text, &corrections)?, shown.collect()))
 }

@@ -1,5 +1,6 @@
 //! What `docs/` and `DIFFERENCES.md` have about the texts of a sub-project: a page for each correction, a line in the list of the pages, and
-//! an entry (spec 002 FR1, spec 010 FR7); and the lists of departures and of open points (spec 004 FR26). What they quote has to be in the text.
+//! an entry (spec 002 FR1, spec 010 FR7); the pages about other places of these texts; and the lists of departures and of open points (spec 004
+//! FR26). What they quote has to be in the text.
 
 use std::path::Path;
 
@@ -146,11 +147,25 @@ pub fn rfc(title: &str) -> Option<String> {
     (!digits.is_empty()).then(|| format!("rfc{digits}"))
 }
 
-/// What a document quotes: between `“` and `”`, and in paragraphs whose lines begin with `>`.
+/// What a document quotes: between `“` and `”`, in paragraphs whose lines begin with `>`, and what stands between two lines of three
+/// backquotes that name no language, which is how a drawing or a definition is quoted.
 fn quotations(document: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     let mut block = String::new();
+    // Whether a fence is open, and whether it is a quotation.
+    let mut fence: Option<bool> = None;
     for line in document.lines().chain([""]) {
+        if let Some(language) = line.strip_prefix("```") {
+            fence = match fence {
+                None => Some(language.is_empty()),
+                Some(_) => None,
+            };
+        } else if let Some(is_quoted) = fence {
+            if is_quoted {
+                block += &format!("{} ", line.trim());
+            }
+            continue;
+        }
         match line.strip_prefix('>') {
             Some(own) if !own.trim().is_empty() => block += &format!("{} ", own.trim()),
             _ if !block.is_empty() => found.push(std::mem::take(&mut block).trim().to_string()),
@@ -168,16 +183,20 @@ fn quotations(document: &str) -> Vec<String> {
 mod tests {
     use super::*;
 
-    /// spec 003 FR14, spec 004 FR26: the quotations of a document are found, with those in paragraphs of their own.
+    /// spec 069 FR1, spec 003 FR14, spec 004 FR26: the quotations of a document are found, with those in paragraphs of their own and in fences without
+    /// a language.
     #[test]
     fn quotations_of_documents_are_found() {
         let page = "It has “one thing” and “another”:\n\n> A paragraph\n> of two lines.\n>\n> And one.\n\nNo \"quotation\", and “an end";
         assert_eq!(quotations(page), ["one thing", "another", "A paragraph of two lines.", "And one."]);
+        let fences = "```\nstruct {\n  uint8 a;\n} “S”;\n```\n\n```js\nf(“x”);\n```\n“end”";
+        assert_eq!(quotations(fences), ["struct { uint8 a; } “S”;", "end"]);
         assert_eq!(rfc("More than 30 codes (RFC 1951 §3.2.7)").as_deref(), Some("rfc1951"));
         assert_eq!((rfc("GIF89a, appendix F"), rfc("RFC x")), (None, None));
     }
 
-    /// spec 002 FR1, spec 010 FR7: a correction without its page, its line or its entry is found, and so is an entry about another page.
+    /// spec 069 FR1, spec 002 FR1, spec 010 FR7: a correction without its page, its line or its entry is found, and so is an entry about another page.
+    /// What a page about no correction quotes is found too.
     #[test]
     fn what_a_correction_needs_is_there() {
         let root = std::env::temp_dir().join(format!("rfc-text-documents-{}", std::process::id()));

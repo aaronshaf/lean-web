@@ -39,7 +39,7 @@ def message := hex "0800 000e 000c 0010 0008 0006 0568 7474 7031"
 
 `Net.Tls` has what the versions of TLS share, first of all their codes; `Net.Tls12`, `Net.Tls13`, `Net.Dtls12` and `Net.Dtls13` have the messages of a version, `Net.Ech` those of Encrypted Client Hello, and `Net.Ct` and `Net.Ct2` those of Certificate Transparency. What a message needs to know from elsewhere, such as the length of a hash, is an argument.
 
-**What is wrong has a name and a place,** when bytes are read and when they are written:
+**What is wrong has a name and a place,** when bytes are read and when they are written: the fields that it is in, and for bytes the one with which it begins.
 
 ```lean
 import Compression.Bytes
@@ -50,20 +50,20 @@ open Compression (hex)
 
 -- the bytes end in the middle of the key
 #eval Tls13.KeyShareEntry.codec.parse (hex "001d 0004 9370 b2")
--- Except.error { wrong := Net.Wrong.short, path := ["key_exchange"] }
+-- Except.error { wrong := Net.Wrong.short, path := ["key_exchange"], pos := some 4 }
 
 -- a byte more than the message has
 #eval Tls13.KeyUpdate.codec.parse (hex "0000")
--- Except.error { wrong := Net.Wrong.excess, path := [] }
+-- Except.error { wrong := Net.Wrong.excess, path := [], pos := some 1 }
 
 -- a key without bytes is none: `opaque key_exchange<1..2^16-1>`
 #eval Tls13.KeyShareEntry.codec.write { group := .x25519, key_exchange := .empty }
--- Except.error { wrong := Net.Wrong.length, path := ["key_exchange"] }
+-- Except.error { wrong := Net.Wrong.length, path := ["key_exchange"], pos := none }
 
 -- what others send can have another version where the RFC has a fixed one, so `received` reads that too
 def record := hex "17 0301 0002 0102"
 #eval Tls13.TLSCiphertext.codec.parse record
--- Except.error { wrong := Net.Wrong.value, path := ["legacy_record_version"] }
+-- Except.error { wrong := Net.Wrong.value, path := ["legacy_record_version"], pos := some 1 }
 #eval Tls13.TLSCiphertext.received.parse record
 -- Except.ok { opaque_type := .application_data, legacy_record_version := 769, encrypted_record := hex "0102" }
 ```

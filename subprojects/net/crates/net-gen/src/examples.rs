@@ -46,7 +46,8 @@ pub fn module(name: &str, examples: &[Example]) -> (String, String) {
         let groups: Vec<String> =
             digits.as_bytes().chunks(4).map(|own| String::from_utf8_lossy(own).into_owned()).collect();
         let lines: Vec<String> = groups.chunks(16).map(|line| line.join(" ")).collect();
-        let doc = comment(&format!("(RFC {number}, {section})"), 0);
+        // What the bytes are, keys and protected packets, is said there too, and somebody else computes it.
+        let doc = comment(&format!("(see RFC {number}, {section})"), 0);
         body += &format!("\n{doc}def {name} : Bytes := hex \"\n  {}\"\n", lines.join("\n  "));
     }
     let imports = ["Compression.Bytes", "Net.Wire.Codec"].map(str::to_string);

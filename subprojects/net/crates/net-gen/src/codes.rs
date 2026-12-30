@@ -21,7 +21,7 @@ pub struct Note {
 }
 
 /// The numbers that sentences give, by the text and the section: the type, the name, and the sentence with a hole for the number.
-const SENTENCES: [(&str, &str, &str, &str, &str); 7] = [
+const SENTENCES: [(&str, &str, &str, &str, &str); 14] = [
     (
         "rfc5077",
         "7",
@@ -72,6 +72,55 @@ const SENTENCES: [(&str, &str, &str, &str, &str); 7] = [
         "compress_certificate",
         "This document defines a new extension type (compress_certificate({n}))",
     ),
+    (
+        "rfc8879",
+        "7.2",
+        "HandshakeType",
+        "compressed_certificate",
+        "IANA has created an entry, compressed_certificate({n}), in the \"TLS Handshake Type\" registry",
+    ),
+    (
+        "rfc8422",
+        "9",
+        "HashAlgorithm",
+        "Intrinsic",
+        "IANA has assigned one value from the \"TLS HashAlgorithm\" registry for Intrinsic ({n})",
+    ),
+    (
+        "rfc9147",
+        "14",
+        "ContentType",
+        "ack",
+        "IANA has allocated the content type value {n} in the \"TLS ContentType\" registry for the ACK message",
+    ),
+    (
+        "rfc9147",
+        "14",
+        "AlertDescription",
+        "too_many_cids_requested",
+        "IANA has allocated value {n} for the \"too_many_cids_requested\" alert in the \"TLS Alerts\" registry.",
+    ),
+    (
+        "rfc9849",
+        "11.2",
+        "AlertDescription",
+        "ech_required",
+        "IANA has created an entry, ech_required ({n}) in the existing \"TLS Alerts\" registry",
+    ),
+    (
+        "rfc10024",
+        "7.4",
+        "NamedGroup",
+        "X25519Kyber768Draft00",
+        "were added to the \"TLS Supported Groups\" registry as X25519Kyber768Draft00 ({n})",
+    ),
+    (
+        "rfc10024",
+        "7.4",
+        "NamedGroup",
+        "SecP256r1Kyber768Draft00",
+        "SecP256r1Kyber768Draft00 ({n}). This document obsoletes these entries.",
+    ),
 ];
 
 /// `{0x13,0x01}`: the two bytes of a cipher suite as a number.
@@ -98,6 +147,10 @@ impl Codes {
             "rfc9846" => found.suites_of_tls13(text)?,
             "rfc8422" => found.suites_in_groups(text)?,
             "rfc7905" => found.suites_in_lines(text)?,
+            "rfc7714" => {
+                let lines = text.paragraph("§14.2", "SRTP_AEAD_AES_128_GCM    =")?.lines;
+                found.pairs("14.2", "SRTPProtectionProfile", &lines)?;
+            }
             "rfc10024" => found.groups_with_their_registrations(text)?,
             "tls-mldsa" => found.schemes_of_ml_dsa(text)?,
             _ => {}
@@ -118,6 +171,15 @@ impl Codes {
     fn add(&mut self, section: &str, of: &'static str, name: &str, value: u64) {
         let name = name.trim().into();
         self.all.push(Said { section: section.into(), of, name, value, comments: vec![] });
+    }
+
+    /// `SRTP_AEAD_AES_128_GCM    = {0x00, 0x07}`
+    fn pairs(&mut self, section: &str, of: &'static str, lines: &[String]) -> Result<()> {
+        for line in lines {
+            let (name, value) = line.split_once('=').with_context(|| format!("`{line}` has no value"))?;
+            self.add(section, of, name, pair(value)?);
+        }
+        Ok(())
     }
 
     /// The suites of TLS 1.3, and how their names are made.
@@ -161,11 +223,7 @@ impl Codes {
             for beginning in ["TLS_ECDHE_RSA", "TLS_PSK"] {
                 list.extend(text.paragraph(&format!("§{section}"), beginning)?.lines);
             }
-            for line in &list {
-                let parts = line.split_once('=');
-                let (name, value) = parts.with_context(|| format!("`{line}` is no cipher suite"))?;
-                self.add(section, "CipherSuite", name, pair(value)?);
-            }
+            self.pairs(section, "CipherSuite", &list)?;
             lists.push(list);
         }
         ensure!(lists[0] == lists[1], "what is registered is another list than what is defined");

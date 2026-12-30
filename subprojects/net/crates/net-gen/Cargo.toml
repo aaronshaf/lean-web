@@ -9,6 +9,12 @@ publish.workspace = true
 
 [package.metadata.gen]
 writes = "lean/Net/Gen/"
+reads = [
+  "rfc4279", "rfc5077", "rfc5246", "rfc5288", "rfc5289", "rfc5489", "rfc5746", "rfc5764", "rfc6066", "rfc6347",
+  "rfc6962", "rfc7301", "rfc7627", "rfc7685", "rfc7714", "rfc7905", "rfc7919", "rfc8422", "rfc8449", "rfc8734",
+  "rfc8879", "rfc8998", "rfc9001", "rfc9147", "rfc9162", "rfc9345", "rfc9846", "rfc9849", "rfc10024", "tls-mldsa",
+  "tls-mlkem", "tls-trust-anchor-ids", "rfc-errata",
+]
 checks = ["lean/Net/**.lean"]
 
 [dependencies]

@@ -2805,7 +2805,7 @@ license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its sect
 
 [rfc8998]
 title = "RFC 8998, ShangMi (SM) Cipher Suites for TLS 1.3"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8998.versions.2021-03]
@@ -7594,7 +7594,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc7714]
 title = "RFC 7714, AES-GCM Authenticated Encryption in the Secure Real-time Transport Protocol (SRTP)"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc7714.versions.2015-12]

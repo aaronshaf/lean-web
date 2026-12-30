@@ -2,6 +2,7 @@
 //! (`Net.Codec`). An RFC can restate what another one defines, and add to it: new elements of an enumeration, or new cases of a
 //! variant. So what several texts say of one name is put together, and refused where they contradict each other.
 
+mod sentences;
 mod world;
 mod write;
 
@@ -9,7 +10,7 @@ use std::borrow::Borrow;
 use std::fmt;
 use std::sync::Arc;
 
-use anyhow::{Context as _, Result};
+use anyhow::{Context as _, Result, ensure};
 use rfc_text::presentation::{Member, Placed};
 use rfc_text::reading::Reading;
 
@@ -31,7 +32,7 @@ const fn source(text: &'static str, space: &'static str) -> Source {
 }
 
 /// The texts, those first whose names are used where several have one for the same number.
-pub const SOURCES: [Source; 30] = [
+pub const SOURCES: [Source; 32] = [
     Source { text: "rfc9846", space: "Tls13", examples: Some(("3.", "Examples13")) },
     source("rfc8879", "Tls13"),
     source("rfc9345", "Tls13"),
@@ -39,6 +40,7 @@ pub const SOURCES: [Source; 30] = [
     source("rfc10024", "Tls13"),
     source("tls-mlkem", "Tls13"),
     source("tls-mldsa", "Tls13"),
+    source("rfc8998", "Tls13"),
     source("tls-trust-anchor-ids", "Tls13"),
     Source { text: "rfc5246", space: "Tls12", examples: Some(("4.", "Examples12")) },
     source("rfc5077", "Tls12"),
@@ -54,6 +56,7 @@ pub const SOURCES: [Source; 30] = [
     source("rfc5746", "Tls"),
     source("rfc7627", "Tls"),
     source("rfc5764", "Tls"),
+    source("rfc7714", "Tls"),
     source("rfc8449", "Tls"),
     source("rfc9001", "Tls"),
     source("rfc9147", "Dtls13"),
@@ -95,8 +98,8 @@ const USED: &str = "DigitallySigned";
 /// Structures of a text that add to those of another namespace.
 const MOVED: [(&str, &str, &str); 1] = [("rfc6066", "Handshake", "Tls12")];
 
-/// Types that are two bytes and whose values are named one by one: codes like those of an enumeration.
-const CODES: [&str; 2] = ["CipherSuite", "SRTPProtectionProfile"];
+/// Types whose values are named one by one, some of them outside of an enumeration: `CipherSuite TLS_SM4_GCM_SM3 = { 0x00, 0xC6 };`.
+const CODES: [&str; 4] = ["CipherSuite", "SRTPProtectionProfile", "SignatureScheme", "NamedGroup"];
 
 /// Sections with definitions that nothing here uses, each with the reason.
 const LEFT_OUT: [(&str, &str, &str); 1] = [(
@@ -118,40 +121,37 @@ const NOWHERE: &str = "CipherSpec";
 /// The definition behind which its section has formulas, which say what is in it.
 const FORMULAS: [(&str, &str, &str); 1] = [("rfc8422", "5.4", "Signature")];
 
-/// A definition that another section has as well, in other words, and which is taken from there.
-struct Elsewhere {
+/// Definitions that lack a field which the same one has in another section, and what the library says of it. They are taken from there.
+const LACKING: [(&str, &str, &str, &str, &str); 1] = [(
+    "rfc5246",
+    "A.4.2",
+    "CertificateRequest",
+    "supported_signature_algorithms",
+    "A.4.2 has `supported_signature_algorithms` by erratum 1585 and erratum 2864.",
+)];
+
+/// A copy of a structure, in an appendix that has all of them once more, in which one name is another one.
+struct Copy {
     text: &'static str,
     section: &'static str,
-    name: &'static str,
-    /// The words that differ, and those there.
-    written: &'static str,
+    /// The structure, as the copy calls it.
+    of: &'static str,
+    /// The name in the copy, and the one in the section that defines the structure. All else has to be the same.
     there: &'static str,
-    /// What the library says of it.
-    note: &'static str,
+    name: &'static str,
 }
 
-const ELSEWHERE: [Elsewhere; 2] = [
-    Elsewhere {
-        text: "rfc5246",
-        section: "A.4.2",
-        name: "CertificateRequest",
-        written: "DistinguishedName certificate_authorities",
-        there: "SignatureAndHashAlgorithm supported_signature_algorithms < 2 .. 2 ^ 16 - 2 > ; \
-                DistinguishedName certificate_authorities",
-        note: "A.4.2 has `supported_signature_algorithms` by erratum 1585 and erratum 2864.",
-    },
-    Elsewhere {
+/// They have a page in `docs/spec-issues/`: `tls-name-of-a-public-value` and `dtls-name-of-the-handshake`.
+const COPIES: [Copy; 2] = [
+    Copy {
         text: "rfc5246",
         section: "A.4.3",
-        name: "ClientDiffieHellmanPublic",
-        written: "DH_Yc",
-        there: "dh_Yc",
-        note: "A.4.3 calls `dh_Yc` DH_Yc.",
+        of: "ClientDiffieHellmanPublic",
+        there: "DH_Yc",
+        name: "dh_Yc",
     },
+    Copy { text: "rfc9147", section: "A.2", of: "Handshake", there: "Handshake", name: "DTLSHandshake" },
 ];
-
-/// Definitions that another section calls by another name, and which it has in the same words.
-const RENAMED: [(&str, &str, &str, &str); 1] = [("rfc9147", "A.2", "Handshake", "DTLSHandshake")];
 
 /// Structures without a name, each with what the text calls it: "the general structure for the premaster secrets".
 const UNNAMED: [(&str, &str, &str); 2] =
@@ -160,9 +160,6 @@ const UNNAMED: [(&str, &str, &str); 2] =
 /// Fields that other structures name as if they were types: `case key_sha1_hash: SHA1Hash;` (RFC 6066, 6).
 const TYPES_OF_FIELDS: [(&str, &str, &str); 1] = [("Tls", "URLAndHash", "SHA1Hash")];
 
-/// A word of RFC 6066, 5, that is no type.
-const MISSPELLED: (&str, &str) = ("unint8", "uint8");
-
 /// Lean files, each with its path in `Gen/`.
 pub type Files = Vec<(String, String)>;
 
@@ -170,9 +167,11 @@ pub type Files = Vec<(String, String)>;
 pub struct Said {
     blocks: Vec<(String, Arc<Vec<Placed>>)>,
     codes: Codes,
+    /// What stands in the holes of the sentences about structures.
+    values: Vec<Vec<String>>,
     examples: Vec<Example>,
-    /// The errata with which it is read.
-    errata: Vec<u32>,
+    /// The corrections with which it is read, as the library names them.
+    corrections: Vec<String>,
 }
 
 /// What was read and written.
@@ -182,14 +181,17 @@ pub struct Count {
     types: usize,
     enumerations: usize,
     codes: usize,
+    /// How many of them are copies that have another name in them.
+    copies: usize,
 }
 
 impl fmt::Display for Count {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Count { read, types, enumerations, codes } = self;
+        let Count { read, types, enumerations, codes, copies } = self;
         let texts = SOURCES.len();
         write!(f, "TLS's language: {read} definitions in {texts} texts are ")?;
-        write!(f, "{types} types and {enumerations} enumerations with {codes} names")
+        write!(f, "{types} types and {enumerations} enumerations with {codes} names; ")?;
+        write!(f, "{copies} are copies in which one name is another one")
     }
 }
 
@@ -201,7 +203,7 @@ fn cited(text: &str) -> String {
     }
 }
 
-pub fn read(source: &Source, text: &mut Reading, errata: &[u32]) -> Result<Said> {
+pub fn read(source: &Source, text: &mut Reading, corrections: &[String]) -> Result<Said> {
     for (_, section, why) in LEFT_OUT.iter().filter(|(of, ..)| *of == source.text) {
         text.skip_section(section, why)?;
     }
@@ -214,10 +216,11 @@ pub fn read(source: &Source, text: &mut Reading, errata: &[u32]) -> Result<Said>
     }
     let blocks = text.definitions()?;
     let codes = Codes::read(source.text, text)?;
+    let values = sentences::read(source.text, text)?;
     let examples = examples::read(source.text, text)?;
     // Its other parts are read later, and `gen --check` asks for none of them.
     text.ask_for_no_more();
-    Ok(Said { blocks, codes, examples, errata: errata.to_vec() })
+    Ok(Said { blocks, codes, values, examples, corrections: corrections.to_vec() })
 }
 
 /// The modules, each with its path, from what the texts say in the order of `SOURCES`. When others are expected, the first that differs is
@@ -234,10 +237,9 @@ pub fn files<T: Borrow<Said>>(all: &[T], expected: Option<&Files>) -> Result<(Fi
         let path = format!("Tls/{space}");
         let mut about = about.to_string();
         for (source, said) in SOURCES.iter().zip(all).filter(|(source, _)| source.space == space) {
-            let errata: Vec<String> =
-                said.borrow().errata.iter().map(|one| format!("erratum {one}")).collect();
-            if !errata.is_empty() {
-                about += &format!(" {} is read with {}.", cited(source.text), listed(&errata));
+            let corrections = &said.borrow().corrections;
+            if !corrections.is_empty() {
+                about += &format!(" {} is read with {}.", cited(source.text), listed(corrections));
             }
         }
         files.push(crate::lean::module(&path, &imports, &about, &format!("Net.{space}"), bases, &body));
@@ -283,6 +285,10 @@ fn world<T: Borrow<Said>>(all: &[T]) -> Result<World> {
     }
     let notes = all.iter().flat_map(|said| &said.borrow().codes.notes);
     world.add_codes(found, notes.map(|note| (note.of.to_string(), note.text.clone())))?;
+    let values =
+        all.iter().enumerate().flat_map(|(i, said)| said.borrow().values.iter().map(move |own| (i, own)));
+    sentences::add(&mut world, &values.collect::<Vec<_>>())?;
+    ensure!(world.copies == COPIES.len(), "{} copies have another name in them", world.copies);
     world.finish()?;
     Ok(world)
 }

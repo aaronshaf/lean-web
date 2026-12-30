@@ -9,6 +9,7 @@ use rfc_text::presentation::{Block, Case, Field, Label, Length, Member, Number, 
 use super::world::{Code, Definition, Key, Kind, Places, World, camel, enumeration, number_type, said, used};
 use super::{Count, NOWHERE, SOURCES, USED};
 use crate::lean::{comment, listed, name};
+use crate::whole;
 
 /// What the text takes from elsewhere, `Hash.length`, by its name in Lean, each with its type.
 type Params = BTreeMap<String, String>;
@@ -80,7 +81,7 @@ pub struct Writer<'a> {
 
 impl<'a> Writer<'a> {
     pub fn new(world: &'a World) -> Writer<'a> {
-        let count = Count { read: world.read, ..Count::default() };
+        let count = Count { read: world.read, copies: world.copies, ..Count::default() };
         Writer { world, signatures: BTreeMap::new(), count }
     }
 
@@ -580,6 +581,7 @@ impl<'a> Writer<'a> {
         out: &mut Output,
     ) -> Result<Form> {
         let (selector, decides) = self.selector(owner, &select.on)?;
+        let is_read = owner.fields.iter().any(|(field, _)| *field == selector);
         let known: Option<Vec<&String>> = match decides.map(|decides| &decides.kind) {
             None => None,
             Some(Kind::Codes(codes, _)) => Some(codes.iter().map(|code| &code.name).collect()),
@@ -658,7 +660,12 @@ impl<'a> Writer<'a> {
         let signature =
             Signature { has_codec: true, is_whole, has_fixed: out.has_fixed, params: out.params.clone() };
         let body = format!("  match {selector} with\n{lines}");
-        out.lean += &codec(own, ", by what decides it", &signature, is_part, &body);
+        let by = match is_read {
+            true => ", by what decides it",
+            // `Signature` can have another algorithm in it than the one that decided how it is read.
+            false => ", by what decides it, which is from elsewhere and not compared with what is read here",
+        };
+        out.lean += &codec(own, by, &signature, is_part, &body);
         let given: String = out.params.keys().map(|param| format!(" {param}")).collect();
         let how = if out.has_fixed { "layout isFixed" } else { "codec" };
         Ok(Form { of: path(own), key: None, codec: Some(format!("({}.{how}{given})", path(own))), is_whole })
@@ -856,12 +863,23 @@ fn quoted(comments: &[String]) -> String {
     comments.iter().map(|said| format!("\"{said}\" ")).collect()
 }
 
-/// `RFC 9846, 4.2.2 and B.3.1; RFC 5246, 7.4.1.2`
+/// `RFC 9846, 4.2.2 and B.3.1; RFC 5246, 7.4.1.2`, and behind them the sections that say more than what is written of them:
+/// `see RFC 5246, A.1`.
 fn cited(places: &Places) -> String {
-    let of = |(text, sections): (&usize, &Vec<String>)| {
-        format!("{}, {}", super::cited(SOURCES[*text].text), listed(sections))
-    };
-    places.iter().map(of).collect::<Vec<_>>().join("; ")
+    let (mut own, mut named) = (Vec::new(), Vec::new());
+    for (text, sections) in places {
+        let text = SOURCES[*text].text;
+        let is_whole = |section: &&String| whole::has(text, section);
+        let (whole, more): (Vec<&String>, Vec<&String>) = sections.iter().partition(is_whole);
+        for (found, sections, word) in [(&mut own, whole, ""), (&mut named, more, "see ")] {
+            let sections: Vec<String> = sections.into_iter().cloned().collect();
+            if !sections.is_empty() {
+                found.push(format!("{word}{}, {}", super::cited(text), listed(&sections)));
+            }
+        }
+    }
+    own.extend(named);
+    own.join("; ")
 }
 
 /// Codes as Lean: a number with names for some of its values.

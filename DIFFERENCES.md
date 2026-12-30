@@ -559,6 +559,19 @@ The references are RFC 1951 (DEFLATE), RFC 7932 (Brotli) and RFC 8878 (Zstandard
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
 - **Tests**: `Compression.Zstd.Test.every_error_of_zstandard_has_a_frame`; `errata/9266-16`, `errata/9266-17` and `errata/9266-0` in `compression/vectors`; `corrections_of_compression_have_a_page_and_an_entry`.
 
+## Network protocols
+
+The references are the RFCs and drafts of spec 069. Each difference with a page is a correction in `subprojects/net/spec-data/<text>/<version>/corrections.txt`, by the name of that page: what is generated is from the text with these changes. An erratum that the RFC Editor verified belongs to the text and is no difference (1585, 2864, 2865, 3122, 3123, 4109 and 4912, all of RFC 5246).
+
+### The ClientHello of DTLS 1.2 has extensions (RFC 6347 §4.2.1, §4.3.2)
+
+- **The reference**: a structure that ends with `compression_methods`.
+- **Here** ([dtls-client-hello-extensions](docs/spec-issues/dtls-client-hello-extensions.md)): extensions follow, or nothing, as erratum 3917 says. It is reported and not verified.
+- **Why**: TLS 1.2 has them there, and §4.2 has its messages “With these exceptions”, of which this is none.
+- **Who does so**: OpenSSL 3.5.9, whose client and server need `use_srtp` there. What Chromium, Firefox and WebKit send for WebRTC is open until somebody captures it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `Net.Test.messages_of_dtls_are_those_of_tls`, `Net.Test.OpenSsl.messages_of_openssl`; `corrections_of_network_protocols_have_a_page_and_an_entry`.
+
 ## WebAssembly
 
 The reference is the source of the core specification in SpecTec, at the commit of the W3C draft of Dec 11 2026. Where it leaves a function to the document, the reference is the document's chapter on numerics at the same commit, `document/core/exec/numerics.rst`. Each difference here is a correction in `subprojects/wasm/spec-data/wasm/20261211/corrections.txt`, with the name in brackets: the reader reads the source as it is, byte for byte what the official tool reads, and the generated Lean is from the source and the document with these changes. The first sixteen are in the text format, and none of them changes what a module in the binary format means; the next ten are in the chapter on numerics, and the last one is about the form that the official tool prints. V8 and JavaScriptCore have no parser of the text format. The two that there are, the reference interpreter of the same commit and SpiderMonkey's shell of 162.0.2, read the modules of each page on Dec 29 2026 and agree with what is here; where we found that they differ from each other, the page says so. The interpreter passes all 260 files of the core suite.

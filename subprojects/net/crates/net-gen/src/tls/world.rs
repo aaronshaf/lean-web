@@ -6,9 +6,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context as _, Result, bail, ensure};
 use rfc_text::presentation::{Block, Case, Element, Field, Label, Length, Member, Select, Size, Type, Value};
 
+use super::cited;
 use super::{
-    CODES, ELSEWHERE, Elsewhere, MISSPELLED, MOVED, OWN_CODES, RENAMED, SOURCES, SPACES, TYPES_OF_FIELDS,
-    UNNAMED, USED,
+    CODES, COPIES, Copy, LACKING, MOVED, OWN_CODES, SOURCES, SPACES, TYPES_OF_FIELDS, UNNAMED, USED,
 };
 
 /// A namespace in `Net`, and a name in it.
@@ -19,7 +19,6 @@ pub type Places = BTreeMap<usize, Vec<String>>;
 
 /// The bytes of a number: 2 for `uint16`.
 pub fn number_type(own: &str) -> Option<u64> {
-    let own = if own == MISSPELLED.0 { MISSPELLED.1 } else { own };
     let bits: u64 = own.strip_prefix("uint")?.parse().ok()?;
     (bits > 0 && bits % 8 == 0).then_some(bits / 8)
 }
@@ -68,8 +67,9 @@ pub struct World {
     pub definitions: BTreeMap<Key, Definition>,
     /// The types of numbers that texts define, `uint8 uint16[2];`.
     numbers: BTreeSet<(usize, String)>,
-    /// How many definitions the texts have.
+    /// How many definitions the texts have, and how many of them are copies that have another name in them.
     pub read: usize,
+    pub copies: usize,
 }
 
 pub fn places(text: usize, section: &str) -> Places {
@@ -127,6 +127,11 @@ impl World {
         self.read += 1;
         let source = &SOURCES[text];
         let places = places(text, section);
+        let is_it =
+            |one: &&Copy| (one.text, one.section, Some(one.of)) == (source.text, section, member.name());
+        let copy = COPIES.iter().find(is_it);
+        let as_defined = copy.map(|copy| copy.as_defined(member)).transpose()?;
+        let member = as_defined.as_ref().unwrap_or(member);
         let own = match member {
             Member::Others(dots) => bail!("`{dots}` where a definition should be"),
             other => {
@@ -183,13 +188,16 @@ impl World {
         let example = source.examples.filter(|(of, _)| section.starts_with(of) && own != USED);
         let example = example.map(|(_, space)| space);
         let space = example.or(moved).unwrap_or(if is_code { "Tls" } else { source.space });
-        let renamed =
-            RENAMED.iter().find(|one| (one.0, one.1, one.2) == (source.text, section, own.as_str()));
-        let own = renamed.map_or(own, |(.., there)| there.to_string());
         let (first, order) = ([(text, kind.clone())].into(), self.definitions.len() + 1);
         let new = Definition { space, name: own.clone(), kind, places, comments, note: None, order, first };
+        if let Some(copy) = copy {
+            let old = self.definitions.get_mut(&(space, own.clone()));
+            let old = old.filter(|old| old.first.contains_key(&text) && old.note.is_none());
+            let old = old.with_context(|| format!("{own} is a copy of nothing"))?;
+            old.note = Some(copy.note());
+            self.copies += 1;
+        }
         let Some(old) = self.definitions.get_mut(&(space, own.clone())) else {
-            ensure!(renamed.is_none(), "nobody defines {own}");
             self.definitions.insert((space, own), new);
             return Ok(None);
         };
@@ -203,19 +211,20 @@ impl World {
             add_comments(&mut old.comments, new.comments);
             return Ok(None);
         }
-        let is_it =
-            |one: &&Elsewhere| (one.text, one.section, one.name) == (source.text, section, own.as_str());
-        let differs = ELSEWHERE.iter().find(is_it);
-        if renamed.is_some() || differs.is_some() {
-            let words = [&new.kind, &old.kind].map(|kind| match kind {
-                Kind::Structure(members, None) => Block::words(members).join(" "),
-                _ => String::new(),
-            });
-            let (written, there) = differs.map_or(("", ""), |one| (one.written, one.there));
-            ensure!(words[0].contains(written), "{own} has no `{written}`");
-            ensure!(words[0].replacen(written, there, 1) == words[1], "{own} is another one elsewhere");
+        let is_it = |one: &&(&str, &str, &str, &str, &str)| {
+            (one.0, one.1, one.2) == (source.text, section, own.as_str())
+        };
+        if let Some((.., field, note)) = LACKING.iter().find(is_it) {
+            let (Kind::Structure(whole, None), Kind::Structure(members, None)) = (&old.kind, &new.kind)
+            else {
+                bail!("{own} is no structure")
+            };
+            let others = whole.iter().filter(|member| member.name() != Some(field));
+            let others: Vec<Member> = others.cloned().collect();
+            let is_it = others.len() + 1 == whole.len() && Block::words(&others) == Block::words(members);
+            ensure!(is_it, "{own} lacks something else than {field}");
             add_places(&mut old.places, &new.places)?;
-            old.note = old.note.take().or(differs.map(|one| one.note.to_string()));
+            old.note = old.note.take().or(Some((*note).to_string()));
             return Ok(None);
         }
         old.add(new)?;
@@ -321,6 +330,44 @@ impl World {
     pub fn find(&self, space: &'static str, own: &str) -> Option<&Definition> {
         let bases = SPACES.iter().find(|(of, ..)| *of == space).map_or(&[][..], |(_, bases, _)| bases);
         [space].iter().chain(bases).find_map(|space| self.definitions.get(&(*space, own.to_string())))
+    }
+}
+
+impl Copy {
+    /// The copy with the name of the section that defines the structure.
+    fn as_defined(&self, member: &Member) -> Result<Member> {
+        fn put(name: &mut Option<String>, copy: &Copy) -> usize {
+            let is_it = name.as_deref() == Some(copy.there);
+            if is_it {
+                *name = Some(copy.name.to_string());
+            }
+            usize::from(is_it)
+        }
+        fn of(member: &mut Member, copy: &Copy) -> usize {
+            match member {
+                Member::Others(_) => 0,
+                Member::Field(field) => {
+                    let own = put(&mut field.name, copy);
+                    let Type::Structure(_, members) = &mut field.of else { return own };
+                    own + members.iter_mut().map(|member| of(member, copy)).sum::<usize>()
+                }
+                Member::Select(select) => {
+                    let members = select.cases.iter_mut().flat_map(|case| &mut case.members);
+                    let own: usize = members.map(|member| of(member, copy)).sum();
+                    own + put(&mut select.name, copy)
+                }
+            }
+        }
+        let mut member = member.clone();
+        let count = of(&mut member, self);
+        ensure!(count == 1, "{} has the name {} {count} times", self.of, self.there);
+        Ok(member)
+    }
+
+    /// What the library says of it.
+    fn note(&self) -> String {
+        let Copy { text, section, there, name, .. } = self;
+        format!("The copy in {}, {section} has the name `{there}` for `{name}`.", cited(text))
     }
 }
 
@@ -521,7 +568,7 @@ fn labels(members: &[Member]) -> Vec<&Label> {
 }
 
 /// The cases of a variant that another definition of its structure adds. All else has to be the same.
-fn add_cases(old: &mut [Member], new: &[Member]) -> Result<()> {
+pub fn add_cases(old: &mut [Member], new: &[Member]) -> Result<()> {
     ensure!(old.len() == new.len(), "one has other fields");
     for (old, new) in old.iter_mut().zip(new) {
         match (old, new) {
@@ -605,6 +652,40 @@ mod tests {
             let found = found.map(|why| format!("{why:#}")).unwrap_or_default();
             assert!(found.contains(why), "{definitions}: `{found}`");
         }
+    }
+
+    /// spec 069 FR1: an appendix can have a structure once more with another name in it, which is said, and all else is held to the section that
+    /// defines it.
+    #[test]
+    fn copies_can_have_another_name() {
+        const OWN: &str = "struct { select (E) { case implicit: struct { }; case explicit: opaque dh_Yc<1..2^16-1>; } dh_public; } \
+                           ClientDiffieHellmanPublic;";
+        let copy = OWN.replace("dh_Yc", "DH_Yc");
+        let of = |copy: &str| world(&[("rfc5246", "7.4.7.2", OWN), ("rfc5246", "A.4.3", copy)]);
+        let found = of(&copy).unwrap();
+        let own = &found.definitions[&("Tls12", "ClientDiffieHellmanPublic".to_string())];
+        assert_eq!(
+            own.note.as_deref(),
+            Some("The copy in RFC 5246, A.4.3 has the name `DH_Yc` for `dh_Yc`.")
+        );
+        assert_eq!((found.read, found.copies, own.places[&9].len()), (2, 1, 2));
+        let Kind::Structure(members, _) = &own.kind else { panic!() };
+        assert!(Block::words(members).join(" ").contains("opaque dh_Yc"));
+        for (copy, why) in [
+            (OWN.to_string(), "has the name DH_Yc 0 times"),
+            (copy.replace("<1..", "<0.."), "is another one than before"),
+            (copy.replace("dh_public", "dh_publics"), "elsewhere"),
+        ] {
+            let found = of(&copy).err().map(|why| format!("{why:#}")).unwrap_or_default();
+            assert!(found.contains(why), "{copy}: `{found}`");
+        }
+        // Whoever has no section that defines it has no copy.
+        assert!(world(&[("rfc5246", "A.4.3", &copy)]).is_err());
+        let handshake = |name: &str| format!("struct {{ HandshakeType t; }} {name};");
+        let own = handshake("DTLSHandshake");
+        let found = world(&[("rfc9147", "5.2", &own), ("rfc9147", "A.2", &handshake("Handshake"))]).unwrap();
+        assert!(found.definitions[&("Dtls13", "DTLSHandshake".to_string())].note.is_some());
+        assert_eq!(found.definitions.len(), 1);
     }
 
     /// spec 069 FR1: a structure that two versions of TLS have in the same words is there once.
