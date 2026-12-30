@@ -136,11 +136,19 @@ def step (p : Profile) (c : Config) : Next
 end Machine
 
 /-- The embedding interface of the specification's appendix, an operation each (FR15). -/
+-- An operation has the document's own name; `none` is its `error`.
 namespace Embed
-def storeInit : Store
-def moduleInstantiate (s : Store) (m : Module) (imports : List ExternAddr) : Machine.Config
-def funcInvoke (s : Store) (f : FuncAddr) (args : List Val) : Machine.Config
-def memRead (s : Store) (m : MemAddr) (i : Nat) : Option Byte
+def store_init : Store
+def module_decode (bytes : ByteArray) : Option Module
+def mem_read (s : Store) (a : MemAddr) (i : U64) : Option Byte
+…
+-- What asks for a derivation, or runs the machine, is a relation until the algorithm and its theorem are there.
+def module_parse (source : List Char) (m : Module) : Prop
+def module_validate (m : Module) : Prop
+inductive module_instantiate (H : Host) (P : Choices) (s : Store) (m : Module) (imports : List ExternAddr) :
+    Store → Except Failure ModuleInst → Prop
+inductive func_invoke (H : Host) (P : Choices) (s : Store) (a : FuncAddr) (args : List Val) :
+    Store → Except Failure (List Val) → Prop
 …
 end Embed
 ```
@@ -236,7 +244,7 @@ end Embed
 | FR12 | `reasons_are_judged` (a module has to be refused for the reason that the suite gives); `suite wasm/core`; `TODO errors_have_the_wording_of_the_suite` (of the text format and of validation); `TODO suite wpt/wasm/jsapi` (exception classes); `review: the table against the JS API's steps, at every version` | unit, conformance, review |
 | FR13 | `TODO limits_of_the_js_api` (each limit at its value and one above it); `TODO limits_are_profile_parameters` | unit |
 | FR14 | `TODO wasm_config_has_decidable_eq`; `TODO theorem Wasm.Kernel.runs_small` (a small module run by the kernel); `TODO calls_nest_both_ways`; `TODO xtask bench` (the core suite's time) | unit, proof, integration |
-| FR15 | `TODO theorem Wasm.Embed.postconditions`; `TODO the_embedding_interface_is_complete` (each operation of the appendix exists); `xtask deps` (nothing else of `Wasm` is imported by a binding) | proof, unit, integration |
+| FR15 | `theorem Wasm.Embed.module_decode_iff`; `theorem Wasm.Embed.mem_read_write`; `theorem Wasm.Embed.mem_write_iff`; `theorem Wasm.Embed.mem_read_range_each`; `theorem Wasm.Embed.mem_write_range_each`; `theorem Wasm.Embed.table_read_write`; `theorem Wasm.Embed.global_read_write`; `theorem Wasm.Embed.allocated`; `theorem Wasm.Embed.allocated_is_new`; `theorem Wasm.Embed.allocated_storage` (what each operation promises, but that what it gives is valid: `TODO theorem Wasm.Embed.returned_is_valid`, which follows from soundness); `TODO the_embedding_interface_is_complete` (each operation of the appendix exists); `xtask deps` (nothing else of `Wasm` is imported by a binding) | proof, unit, integration |
 | FR16 | `theorem Wasm.Binary.decode_iff`; `TODO theorem Wasm.validate_spec`; `TODO theorem Wasm.Machine.step_spec`; `TODO xtask gen --coverage` (algorithms without their theorem) | proof, integration |
 | FR17 | `TODO suite wasm/custom`; `TODO names_reach_stack_traces` | conformance, unit |
 | FR18 | `review: what the bindings, the checker and the library of proofs asked of Wasm, each milestone` | review |

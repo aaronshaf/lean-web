@@ -69,6 +69,28 @@ def tenth : Option (fN 32) := Spec.float_ 32 (1 / 10)
 
 A name in `Spec` is the standard's own: `$iadd_` is `Spec.iadd_`, and `N` comes first, so `Spec.iadd_ 64` is `i64.add`. A number of N bits is Lean's own `BitVec N`; 0xfffffffd is -3. The outer `some` says that the standard has an answer, and the inner `none` is the trap. Where it allows several answers, such as the NaN of 0/0, you get all of them in a list.
 
+**Use a store as an embedder does.** `Wasm.Embed` has the operations of the standard's embedding interface, each under its name there. What a run would need, such as `func_invoke`, is a relation for now: you can state and prove what it gives, and can't run it.
+
+```lean
+import Wasm.Embed
+
+open Wasm
+
+/-- A memory of one page, with 42 at the address 7. -/
+def written : Option (Store × MemAddr) := do
+  let (s, a) := Embed.mem_alloc Embed.store_init (.PAGE .I32 (.mk 1 none))
+  return (← Embed.mem_write s a 7 42, a)
+
+#eval written.bind fun (s, a) => Embed.mem_read s a 7
+-- some 42
+#eval written.bind fun (s, a) => Embed.mem_read s a 65536
+-- none
+
+-- What is written is read, whatever the store and the address
+example {s s' : Store} {a : MemAddr} {i : U64} {b : Byte} (h : Embed.mem_write s a i b = some s') : Embed.mem_read s' a i = some b := by
+  simpa using Embed.mem_read_write (a' := a) (j := i) h
+```
+
 **Prove something about it.** `Wasm.Integers` has what each operation on integers is in Lean's own terms, so everything that Lean knows about bits can be used:
 
 ```lean

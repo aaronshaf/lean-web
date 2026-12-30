@@ -574,14 +574,60 @@ appendix/embedding:_Embedding,_paragraph_2 head
 appendix/embedding:_Embedding,_paragraph_3,_a_note reader
 appendix/embedding:_Embedding,_Types,_paragraph_1 reader
 appendix/embedding:_Embedding,_Types,_paragraph_2 reader
+appendix/embedding:_Embedding,_Booleans,_paragraph_1 Wasm.Embed.match_valtype, Wasm.Embed.match_externtype
+appendix/embedding:_Boolean Wasm.Embed.match_valtype, Wasm.Embed.match_externtype
+appendix/embedding:_Embedding,_Exceptions_and_Errors,_paragraph_1 Wasm.Embed.Failure
+appendix/embedding:_exception Wasm.Embed.Failure
+appendix/embedding:_Embedding,_Exceptions_and_Errors,_paragraph_2 Wasm.Embed.Failure
+appendix/embedding:_Embedding,_Exceptions_and_Errors,_paragraph_3 Wasm.Embed.Failure
+appendix/embedding:_error Wasm.Embed.Failure
 appendix/embedding:_Embedding,_Exceptions_and_Errors,_paragraph_5,_a_note reader
 appendix/embedding:_Embedding,_Pre-_and_Post-Conditions,_paragraph_1 head
+appendix/embedding:_store_init Wasm.Embed.store_init
+appendix/embedding:_module_decode Wasm.Embed.module_decode, Wasm.Embed.module_decode_iff
+appendix/embedding:_module_validate Wasm.Embed.module_validate
+appendix/embedding:_module_instantiate Wasm.Embed.module_instantiate
+appendix/embedding:_Embedding,_Modules,_F{module_instantiate}(store,_module,_externaddr^ast)_:_(store,_moduleinst_~~_exception_~~_error),_paragraph_1,_a_note Wasm.Embed.module_instantiate
+appendix/embedding:_module_imports Wasm.Embed.module_imports
+appendix/embedding:_module_exports Wasm.Embed.module_exports
+appendix/embedding:_instance_export Wasm.Embed.instance_export
+appendix/embedding:_func_alloc Wasm.Embed.func_alloc, Wasm.Embed.allocated
 appendix/embedding:_Embedding,_Functions,_F{func_alloc}(store,_deftype,_hostfunc)_:_(store,_funcaddr),_paragraph_1,_a_note Wasm.Spec.Funcinst_ok
 appendix/embedding:_Embedding,_Functions,_F{func_alloc}(store,_deftype,_hostfunc)_:_(store,_funcaddr),_paragraph_2,_a_note reader
+appendix/embedding:_func_type Wasm.Embed.func_type
+appendix/embedding:_func_invoke Wasm.Embed.func_invoke
+appendix/embedding:_Embedding,_Functions,_F{func_invoke}(store,_funcaddr,_val^ast)_:_(store,_val^ast_~~_exception_~~_error),_paragraph_1,_a_note Wasm.Embed.func_invoke
+appendix/embedding:_table_alloc Wasm.Embed.table_alloc, Wasm.Embed.allocated_storage
+appendix/embedding:_table_type Wasm.Embed.table_type
+appendix/embedding:_table_read Wasm.Embed.table_read
+appendix/embedding:_table_write Wasm.Embed.table_write, Wasm.Embed.table_read_write
+appendix/embedding:_table_size Wasm.Embed.table_size
+appendix/embedding:_table_grow Wasm.Embed.table_grow
+appendix/embedding:_mem_alloc Wasm.Embed.mem_alloc, Wasm.Embed.allocated_storage
+appendix/embedding:_mem_type Wasm.Embed.mem_type
+appendix/embedding:_mem_read Wasm.Embed.mem_read
+appendix/embedding:_mem_write Wasm.Embed.mem_write, Wasm.Embed.mem_read_write, Wasm.Embed.mem_write_iff
+appendix/embedding:_mem_size Wasm.Embed.mem_size
+appendix/embedding:_mem_grow Wasm.Embed.mem_grow
+appendix/embedding:_tag_alloc Wasm.Embed.tag_alloc, Wasm.Embed.allocated
+appendix/embedding:_tag_type Wasm.Embed.tag_type
+appendix/embedding:_exn_alloc Wasm.Embed.exn_alloc, Wasm.Embed.allocated
+appendix/embedding:_exn_tag Wasm.Embed.exn_tag
+appendix/embedding:_exn_read Wasm.Embed.exn_read
+appendix/embedding:_global_alloc Wasm.Embed.global_alloc, Wasm.Embed.allocated
+appendix/embedding:_global_type Wasm.Embed.global_type
+appendix/embedding:_global_read Wasm.Embed.global_read
+appendix/embedding:_global_write Wasm.Embed.global_write, Wasm.Embed.global_read_write
+appendix/embedding:_ref_type Wasm.Embed.ref_type
 appendix/embedding:_Embedding,_Values,_F{ref_type}(store,_reff)_:_reftype,_paragraph_1,_a_note reader
+appendix/embedding:_val_default Wasm.Embed.val_default
+appendix/embedding:_match_valtype Wasm.Embed.match_valtype
+appendix/embedding:_match_externtype Wasm.Embed.match_externtype
 appendix/embedding:_Embedding,_Pre-_and_Post-Conditions,_paragraph_2 head
 appendix/embedding:_Embedding,_Pre-_and_Post-Conditions,_paragraph_3 Wasm.Spec.Store_ok, Wasm.Spec.Moduleinst_ok, Wasm.Spec.Externaddr_ok
 appendix/embedding:_Embedding,_Pre-_and_Post-Conditions,_paragraph_5,_a_note reader
+appendix/embedding:_Embedding,_Exceptions_and_Errors,_paragraph_4 Wasm.Embed.Failure, Wasm.Limit.Exceeded, Wasm.Limit.MayEnd
+appendix/embedding:_module_parse Wasm.Embed.module_parse
 
 # appendix/implementation
 appendix/implementation:_Implementation_Limitations,_paragraph_1 head
@@ -809,11 +855,13 @@ exec/modules:_Modules,_Allocation,_Modules,_paragraph_2 Wasm.Spec.alloctypes
 exec/modules:_Modules,_Allocation,_Modules,_paragraph_3 Wasm.Spec.allocexport, Wasm.Spec.allocexports
 exec/modules:_Modules,_Allocation,_Modules,_paragraph_4,_a_note Wasm.Spec.allocmodule
 exec/modules:_Modules,_Instantiation,_paragraph_1 Wasm.Spec.instantiate
+exec/modules:_Modules,_Instantiation,_paragraph_2 Wasm.Spec.instantiate, Wasm.Embed.module_instantiate
 exec/modules:_Modules,_Instantiation,_paragraph_3 head
 exec/modules:_Modules,_Instantiation,_paragraph_4 head
 exec/modules:_Modules,_Instantiation,_paragraph_5,_a_note Wasm.Spec.instantiate
 exec/modules:_Modules,_Instantiation,_paragraph_6,_a_note Wasm.Spec.instantiate, Wasm.Spec.evalglobals
 exec/modules:_Modules,_Invocation,_paragraph_1 Wasm.Spec.invoke
+exec/modules:_Modules,_Invocation,_paragraph_2 Wasm.Spec.invoke, Wasm.Embed.func_invoke
 exec/modules:_Modules,_Invocation,_paragraph_3,_a_note reader
 exec/modules:_Modules,_Instantiation,_paragraph_7,_a_note reader
 exec/modules:_Modules,_Instantiation,_paragraph_8,_a_note Wasm.Spec.evalexprs, Wasm.Spec.evalglobals; issue wasm-words-beside-rules
@@ -843,9 +891,12 @@ exec/runtime:_Runtime_Structure,_Function_Instances,_paragraph_1 Wasm.FuncInst, 
 exec/runtime:_Runtime_Structure,_Function_Instances,_paragraph_2 Wasm.Host, Wasm.FuncCode.HOSTFUNC
 exec/runtime:_Runtime_Structure,_Function_Instances,_paragraph_3,_a_note reader
 exec/runtime:_Runtime_Structure,_Table_Instances,_paragraph_1 Wasm.TableInst
+exec/runtime:_Runtime_Structure,_Table_Instances,_paragraph_2 Wasm.Spec.with_table, Wasm.Spec.runelem_, Wasm.Embed.table_write
 exec/runtime:_Runtime_Structure,_Memory_Instances,_paragraph_1 Wasm.MemInst
 exec/runtime:_Runtime_Structure,_Memory_Instances,_paragraph_2 Wasm.Spec.Meminst_ok, Wasm.Spec.Ki
+exec/runtime:_Runtime_Structure,_Memory_Instances,_paragraph_3 Wasm.Spec.with_mem, Wasm.Spec.rundata_, Wasm.Embed.mem_write
 exec/runtime:_Runtime_Structure,_Global_Instances,_paragraph_1 Wasm.GlobalInst
+exec/runtime:_Runtime_Structure,_Global_Instances,_paragraph_2 Wasm.Spec.with_global, Wasm.Embed.global_write
 exec/runtime:_Runtime_Structure,_Tag_Instances,_paragraph_1 Wasm.TagInst
 exec/runtime:_Runtime_Structure,_Element_Instances,_paragraph_1 Wasm.ElemInst
 exec/runtime:_Runtime_Structure,_Data_Instances,_paragraph_1 Wasm.DataInst
@@ -957,6 +1008,7 @@ intro/overview:_Overview,_Concepts,_paragraph_2 Wasm.NumType, Wasm.Num_, Wasm.Sp
 intro/overview:_Overview,_Concepts,_paragraph_3 Wasm.VecType, Wasm.Shape
 intro/overview:_Overview,_Concepts,_paragraph_4 Wasm.Ref
 intro/overview:_Overview,_Concepts,_paragraph_5 Wasm.Spec.Step, Wasm.Instr
+intro/overview:_Overview,_Concepts,_paragraph_6 Wasm.Spec.Step_pure.trap_instrs, Wasm.Embed.func_invoke
 intro/overview:_Overview,_Concepts,_paragraph_7 Wasm.Func, Wasm.Spec.Step.call_ref_func
 intro/overview:_Overview,_Concepts,_paragraph_8 Wasm.TableInst, Wasm.Spec.Step_pure.call_indirect
 intro/overview:_Overview,_Concepts,_paragraph_9 Wasm.MemInst, Wasm.Spec.Step_read.load_num_val, Wasm.Spec.Step_read.load_num_oob, Wasm.Spec.growmem
