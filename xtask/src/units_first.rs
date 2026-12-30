@@ -589,7 +589,12 @@ impl Judge<'_> {
         let has_new_code = changes(&|path| path.contains("crates/"));
         let mut later = Later::default();
         for unit in now.units.iter().filter(|unit| is_later(unit)) {
-            let is_written = matches!(unit.state, State::Done | State::ReadOnce | State::LeftOut(_));
+            // That a section does not count is said of every text at once, and writes nothing.
+            let is_written = match &unit.state {
+                State::Done | State::ReadOnce => true,
+                State::LeftOut(why) => !coverage::is_apart(why),
+                State::ToWrite(_) | State::Undecided(_) => false,
+            };
             if is_written && open.contains(&(unit.text.as_str(), unit.unit.as_str())) {
                 let own = format!("spec-data/{}/", unit.text);
                 let is_along = has_new_code && !changes(&|path| path.contains(&own));
@@ -736,6 +741,7 @@ mod tests {
                 "done" => State::Done,
                 "read once" => State::ReadOnce,
                 "left out" => State::LeftOut("spec 068 DEC-3".into()),
+                "asks for nothing" => State::LeftOut("it explains, and asks for nothing".into()),
                 waits => State::ToWrite(waits.split(", ").map(str::to_string).collect()),
             };
             Listed { text: text.into(), unit: unit.into(), subsystem: "Codecs".into(), state }
@@ -823,6 +829,18 @@ mod tests {
             assert_eq!(of(units, &[scope]), 0);
             assert_eq!(of(units, &[scope, "crates/a/src/b.rs"]), 1);
             assert_eq!(of(units, &["subprojects/codecs/spec-data/av1/1/marks.txt"]), 1);
+        }
+        // Also when it is about texts of a later step: that nobody has to write a section is no unit of it.
+        let before = listing(&["av1:1 a table", "vp8:1 a table", "vp8:2 a table"]);
+        let out = "it only introduces, compares or registers";
+        for (state, findings) in [(State::LeftOut(out.into()), 0), (State::ReadOnce, 1)] {
+            let mut now = before.clone();
+            now.units[1].state = state;
+            let lane = lanes.lane("media").unwrap();
+            let (name, before, now) = ("media", &before, &now);
+            let judge = Judge { name, lane, lanes: &lanes, before, now, subsystems: &subsystems };
+            let judged = judge.judge(&[&commit("1", "Say it", &[scope])], &|_, _| Ok(None)).unwrap();
+            assert_eq!(judged.findings.len(), findings, "{:?}", judged.findings);
         }
     }
 
@@ -1092,7 +1110,7 @@ mod tests {
     #[test]
     fn a_later_text_is_not_begun_early() {
         let before = listing(&["av1:1 a table", "av1:2 a table", "vp8:1 a table", "vp8:2 a table"]);
-        let half = listing(&["av1:1 done", "av1:2 a table", "vp8:1 done", "vp8:2 left out"]);
+        let half = listing(&["av1:1 done", "av1:2 a table", "vp8:1 done", "vp8:2 asks for nothing"]);
         let none = listing(&["av1:1 a table", "av1:2 a table", "vp8:1 done", "vp8:2 a table"]);
         for (now, message, units) in [
             (&half, "Write a unit, and VP8", 2),

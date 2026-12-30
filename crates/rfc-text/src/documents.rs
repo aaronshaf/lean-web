@@ -39,6 +39,10 @@ impl Documents {
         let data = root.join(self.data);
         for text in std::fs::read_dir(&data).with_context(|| format!("reading {}", data.display()))? {
             let text = text?;
+            // Beside the texts stands which of their sections do not count (`units::scope`).
+            if !text.file_type()?.is_dir() {
+                continue;
+            }
             let name = text.file_name().into_string().ok().context("the name of a text is no text")?;
             for version in std::fs::read_dir(text.path())? {
                 let path = version?.path().join("corrections.txt");
@@ -195,7 +199,8 @@ mod tests {
         assert_eq!((rfc("GIF89a, appendix F"), rfc("RFC x")), (None, None));
     }
 
-    /// spec 069 FR1, spec 002 FR1, spec 010 FR7: a correction without its page, its line or its entry is found, and so is an entry about another page.
+    /// spec 069 FR1, spec 002 FR1, spec 010 FR7, spec 004 FR25: a correction without its page, its line or its entry is found, and so is an entry about another page.
+    /// The list of what does not count stands beside the texts, and is none of them.
     /// What a page about no correction quotes is found too.
     #[test]
     fn what_a_correction_needs_is_there() {
@@ -208,6 +213,7 @@ mod tests {
             "data/rfc1/2001/corrections.txt",
             "correction one-page (§1)\n    a\n  becomes\n    b\n\ncorrection two-page (§1)\n    c\n  becomes\n    d\n",
         );
+        write("data/scope.txt", "rfc1 without 2: people do it\n");
         write("docs/spec-issues/one-page.md", "**Clause**: RFC 1, 2001, §1.\n\nIt has “a”.");
         write("docs/spec-issues/README.md", "\n| [one-page](one-page.md) | x |\n");
         write(
