@@ -499,7 +499,7 @@ impl Inside<'_> {
                     }
                 }
             }
-            Stmt::Block(_) | Stmt::Return(None) | Stmt::Break => {}
+            Stmt::Block(_) | Stmt::Said(..) | Stmt::Return(None) | Stmt::Break => {}
         }
     }
 }

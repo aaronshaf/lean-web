@@ -6,6 +6,8 @@
 //! - `gen --check` compares the modules with what `gen` writes, and gives every piece back from what was read of it, byte for byte.
 //! - `coverage --input av1-spec=<directory>` counts the units of the texts (spec 004 FR25).
 //! - `signs <section> <piece>` shows the signs of a piece with their numbers, for a correction.
+//! - `units [--unread] [<unit> …]` shows the units that a mark or a check makes true, with their words and the Lean, and `agree <lane> <unit> …` says that a
+//!   second agent has read them: by their names, by a section (`6.8`), or `all`. `forms` has the paragraphs that a form holds.
 //! - `paragraphs <section>` shows the paragraphs with their numbers, `words <section> <paragraph>` the signs of one, and `steps <process>` what is
 //!   made of the words about a process: for what is said by hand (`readings.txt`). `open` has what is not read, and names that do not fit.
 
@@ -14,7 +16,7 @@ use std::process::ExitCode;
 
 use anyhow::{Result, bail};
 use codecs_notation::processes::State;
-use codecs_notation::{av1, coverage, markdown, read, show};
+use codecs_notation::{av1, coverage, markdown, read, show, signed};
 use versions::{DEFAULT_SET, Versions};
 
 /// Where the modules are, from the root of the repository.
@@ -103,6 +105,23 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
             let all = av1::read(&av1)?.open()?;
             all.iter().for_each(|own| println!("{own}"));
             Ok(all.is_empty())
+        }
+        ["units", rest @ ..] => {
+            let is_unread = rest.first() == Some(&"--unread");
+            let asked = &rest[usize::from(is_unread)..];
+            print!("{}", signed::show(root, &av1::read(&av1)?, is_unread, asked)?);
+            Ok(true)
+        }
+        ["agree", lane, asked @ ..] if !asked.is_empty() => {
+            println!(
+                "codecs-notation: {lane} has read {} units",
+                signed::agree(root, &av1::read(&av1)?, lane, asked)?
+            );
+            Ok(true)
+        }
+        ["forms"] => {
+            print!("{}", show::forms(&av1::read(&av1)?)?);
+            Ok(true)
         }
         ["signs", section, piece] => {
             println!("{}", read::numbered(&markdown::sections(&av1)?, section, piece.parse()?)?);

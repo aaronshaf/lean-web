@@ -616,6 +616,7 @@ def Stmt.code (names : Names) (gives : Option Nat) : Stmt → Make Cmd
     let (v, p) ← behind v (Expr.place names site e)
     p.put v site
   | .block all => Stmt.codes names gives all
+  | .said place all => Stmt.codes { names with function := place } gives all
   | .branch c yes no => do
     let site := { function := names.function, statement := .branch c .skip .skip }
     let yes ← yes.code names gives
@@ -652,6 +653,15 @@ def Stmt.codes (names : Names) (gives : Option Nat) : List Stmt → Make Cmd
   | [one] => one.code names gives
   | one :: all => do return .seq (← one.code names gives) (← Stmt.codes names gives all)
 end
+
+/-- The code without what is asked at one place of the text: a run can go on behind a question that failed. -/
+def Cmd.without (place : String) : Cmd → Cmd
+  | .seq a b => .seq (a.without place) (b.without place)
+  | .require c site => if site.function = place then .skip else .require c site
+  | .branch c yes no site => .branch c (yes.without place) (no.without place) site
+  | .loop before c body next site => .loop (before.without place) c (body.without place) (next.without place) site
+  | .doLoop body before c site => .doLoop (body.without place) (before.without place) c site
+  | c => c
 
 /-! ## Programs -/
 
@@ -845,6 +855,18 @@ def call (l : Linked) (f : String) (all : List Int) (s : State) : State := match
       framed (runs l.bodies depth callee.number) (all.map fun n => .number (.constant n)) [] s
     else s.stop (.unsupported f)
   | none => s.stop (.unsupported f)
+
+/-- What a function of numbers gives back, and the state behind it; none when it gives nothing or does not come to its end. -/
+def asked (l : Linked) (f : String) (all : List Int) (s : State) : Option Int × State := match l.names.callees[f]? with
+  | some callee =>
+    if all.length = callee.parameters.length && callee.parameters.all (·.levels = 0) then
+      let own := s.numbers
+      -- It leaves that in a variable of who calls it: here in one that is there for this alone.
+      let s := framed (runs l.bodies depth callee.number) (all.map fun n => .number (.constant n)) [.number 0] { s with numbers := #[nothing] }
+      let value := s.numbers.getD 0 nothing
+      (if s.signal = .on && value != nothing then some value else none, { s with numbers := own })
+    else (none, s.stop (.unsupported f))
+  | none => (none, s.stop (.unsupported f))
 
 /-- What a shared number is, if anything. -/
 def number (l : Linked) (x : String) (s : State) : Option Int := match l.names.slots[x]? with

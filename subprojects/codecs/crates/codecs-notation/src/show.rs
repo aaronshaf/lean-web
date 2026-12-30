@@ -1,9 +1,14 @@
 //! What the commands show that are for people: how a text is numbered, and what is made of it.
 
+use std::path::Path;
+
 use anyhow::Result;
+use units::marks::Declarations;
 
 use crate::av1::Text;
+use crate::coverage::LEAN;
 use crate::markdown::{Kind, Section};
+use crate::marks::Known;
 use crate::words::phrases::paragraph;
 
 /// Signs with their numbers, from 1, a line for each.
@@ -47,6 +52,24 @@ pub fn paragraphs(sections: &[Section], section: &str) -> String {
         }
     }
     out
+}
+
+/// The paragraphs that a form holds, by their places, and those whose form does not hold, with why.
+pub fn forms(text: &Text) -> Result<String> {
+    let known = Known::of(text)?;
+    let lean = Declarations::of(Path::new(LEAN))?;
+    let mut out = String::new();
+    for own in &text.sections {
+        let blocks = own.blocks.iter().enumerate().filter(|(_, block)| block.kind == Kind::Prose);
+        for (number, (at, _)) in blocks.enumerate() {
+            match known.form(own, at, &text.marks, &lean)? {
+                Some(Ok(form)) => out.push_str(&format!("{}/{} {form}\n", own.number, number + 1)),
+                Some(Err(why)) => out.push_str(&format!("{}/{} open: {why}\n", own.number, number + 1)),
+                None => {}
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// The statements that are made of the words about a process, by its name or its section.

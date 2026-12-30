@@ -97,6 +97,8 @@ inductive Stmt where
   | forget (of : Expr)
   /-- The first becomes what the second is, and nothing when that is nothing. -/
   | copy (to value : Expr)
+  /-- What another place of the text says is done here: `6.8.2/38` is a section and a paragraph. A run that ends in it ends there. -/
+  | said (place : String) (all : List Stmt)
 deriving Repr, Inhabited
 
 /-- A syntax table, or a function in pseudo-code. -/

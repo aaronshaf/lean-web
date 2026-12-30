@@ -1,0 +1,330 @@
+# What makes a sentence true that is no step of the program (spec 068 FR6, spec 004 FR25). The places are those of `codecs-notation paragraphs`.
+#   <section> <places> reader                      it asks for nothing and defines nothing that is used
+#   <section> <places> head                        what stands under it is done
+#   <section> <places> uses <names>                these functions, tables or constants of the program do it
+#   <section> <places> lean <names>                these definitions of our Lean do it
+#   <section> <places> out <reason>                it is not to be done
+#   gives <definition> <names>                     nothing in the program uses these elements, and this gives them to whoever asks
+# What a check asks (`checks.txt`), and what the forms of `marks.rs` hold, has no line here.
+
+gives Codecs.Av1.metadata itu_t_t35_country_code itu_t_t35_country_code_extension_byte itu_t_t35_payload_bytes max_cll max_fall
+gives Codecs.Av1.metadata primary_chromaticity_x primary_chromaticity_y white_point_chromaticity_x white_point_chromaticity_y luminance_max luminance_min
+gives Codecs.Av1.metadata counting_type cnt_dropped_flag discontinuity_flag full_timestamp_flag temporal_group_temporal_switching_up_point_flag
+gives Codecs.Av1.metadata temporal_group_spatial_switching_up_point_flag scalability_mode_idc
+gives Codecs.Av1.sequence? seq_tier
+gives Codecs.Av1.Model.run low_delay_mode_flag BufferPool BufferSize Decodable
+gives Codecs.Notation.Cmd.run obu_padding_byte
+gives Codecs.Av1.decodeTiles coded_tile_data
+
+# Scope, terms, abbreviations
+1 1 reader
+2 1-143,note-1-2 reader
+3 1-10 reader
+3 11-12 head
+
+# Conventions
+4.1 1 lean Codecs.Notation.quotient Codecs.Notation.Stmt
+4.1 2 lean Codecs.Notation.sameNumbers Codecs.Notation.Place.put
+4.1 4 reader
+4.2 table-1 lean Codecs.Notation.Two.op Codecs.Notation.One.op Codecs.Notation.quotient Codecs.Notation.remainder Codecs.Notation.Real.between Codecs.Notation.Real.eval
+4.3 table-1 lean Codecs.Notation.Num.eval Codecs.Notation.One.op
+4.4 table-1 lean Codecs.Notation.Two.op
+4.5 table-1 lean Codecs.Notation.andBits Codecs.Notation.orBits Codecs.Notation.xorBits Codecs.Notation.shiftLeft Codecs.Notation.shiftRight
+4.6 table-1 lean Codecs.Notation.Assign.op Codecs.Notation.Expr.code
+4.7 4-5 uses FloorLog2
+4.7 8-9 uses CeilLog2
+4.7 picture-1 uses Abs
+4.7 picture-2 uses Clip3
+4.7 picture-3 uses Clip1
+4.7 picture-4 uses Min
+4.7 picture-5 uses Max
+4.7 picture-6 uses Round2
+4.7 picture-7 uses Round2Signed
+4.8 1-2 lean Codecs.Notation.Routine Codecs.Notation.Stmt
+4.8 3-4 lean Codecs.Notation.Constant Codecs.Notation.Table
+4.8 5-6 lean Codecs.Notation.Expr
+4.8 7 lean Codecs.Notation.truth Codecs.Notation.Cmd.run
+4.8 8 head
+4.9 1 head
+4.9 2 reader
+4.9 3 lean Codecs.Notation.State.readBit
+4.10.1 1 head
+4.10.2 1 uses f
+4.10.4 note-1 reader
+4.10.5 1-3 uses leb128 Leb128Bytes
+4.10.5 note-1-2 reader
+4.10.7 1 uses ns
+4.10.7 table-1 lean Codecs.Av1.DecodeTest.numbers_without_waste
+4.10.9 1-2 uses read_symbol
+4.10.10 1-2 uses NS
+
+# Syntax
+5.1 1 head
+5.2 2 reader
+5.6 note-1 reader
+5.7 note-1 uses padding_obu is_read_whole
+5.8.1 note-1 uses metadata_obu is_read_whole
+5.8.2 note-1 uses metadata_itut_t35 is_read_whole
+5.9.3 1 uses get_relative_dist
+5.9.25-27 note-1 reader
+5.11.15 note-1 reader
+5.11.19 1 uses inter_segment_id
+5.11.21 1 uses get_segment_id
+5.11.46 note-1-2 reader
+5.11.58 note-1 reader
+
+# Semantics
+6.1 1-2 head
+6.2.1 1 lean Codecs.Av1.units
+6.2.1 2 uses open_bitstream_unit
+6.2.1 4 lean Codecs.Av1.Framing
+6.2.1 5 uses open_bitstream_unit trailing_bits exit_process_for_symbol_decoder
+6.2.1 note-1 reader
+6.2.2 1 uses obu_header
+6.2.2 4 uses reserved_obu
+6.2.2 6 head
+6.2.2 7 uses open_bitstream_unit
+6.2.2 table-1 uses open_bitstream_unit obu_header
+6.2.2 note-1 reader
+6.2.3 3,note-1 reader
+6.2.4 note-1 uses exit_process_for_symbol_decoder
+6.3 1 uses reserved_obu
+6.4.1 3 uses color_config
+6.4.1 4 head
+6.4.1 12 uses open_bitstream_unit
+6.4.1 14 uses open_bitstream_unit
+6.4.1 18 lean Codecs.Av1.Sequence
+6.4.1 21 lean Codecs.Av1.Model.delay
+6.4.1 table-1 uses color_config
+6.4.1 note-1-3,note-6-9 reader
+6.4.1 note-4-5 lean Codecs.Av1.Choices
+6.4.2 7 lean Codecs.Signals
+6.4.2 table-4 lean Codecs.Frame
+6.4.2 note-1 reader
+6.4.3 steps-1 lean Codecs.Av1.Model.displayTick
+6.4.3 note-1-2 reader
+6.4.4 steps-1 lean Codecs.Av1.Model.decodeTick
+6.4.4 note-1 reader
+6.4.5 4 lean Codecs.Av1.Model.removal Codecs.Av1.Model.problemsOf
+6.6 1-2 uses padding_obu
+6.7.1 1 lean Codecs.Av1.Metadata
+6.7.2 1-2 lean Codecs.Av1.Metadata Codecs.Av1.saysNow
+6.7.3 1-2 lean Codecs.Av1.Metadata
+6.7.4 1-6 lean Codecs.Av1.Metadata
+6.7.5 1 lean Codecs.Av1.Metadata
+6.7.5 3-6,8 head
+6.7.5 7,table-2 lean Codecs.Av1.Scalability.of
+6.7.5 note-1 reader
+6.7.5 picture-1-16 lean Codecs.Av1.Scalability.of
+6.7.6.1 11 lean Codecs.Av1.Scalability
+6.7.6.1 12 reader
+6.7.6.1 14-15 lean Codecs.Av1.Metadata
+6.7.6.1 18 head
+6.7.6.1 note-1-3 reader
+6.7.7 1,table-1 lean Codecs.Av1.Metadata
+6.7.7 7,16 lean Codecs.Av1.Timecode Codecs.Av1.saysNow
+6.8.1 note-2 reader
+6.8.2 1 uses frame_header_obu uncompressed_header
+6.8.2 25-26 lean Codecs.Av1.Model.removalTiming Codecs.Av1.Model.timings Codecs.Av1.Model.counted
+6.8.2 33 head
+6.8.2 34 uses set_frame_refs_process uncompressed_header
+6.8.2 53 uses read_motion_mode
+6.8.2 note-1-11 reader
+6.8.3 note-1 reader
+6.8.5 1-2 uses render_size
+6.8.5 note-1 reader
+6.8.6 1-2 uses frame_size_with_refs
+6.8.6 note-1 reader
+6.8.9 1 uses read_interpolation_filter
+6.8.10 3 head
+6.8.10 7,9 uses loop_filter_params
+6.8.10 note-1 reader
+6.8.11 1 uses reconstruct_process get_dc_quant get_ac_quant
+6.8.13 1-6 head
+6.8.13 7 uses segmentation_params setup_past_independence load_segmentation_params
+6.8.13 8 uses load_previous_segment_ids get_segment_id
+6.8.14 note-1-2 reader
+6.8.20 11,17,24 uses scaling_lookup_initialization_process
+6.8.20 14 uses add_noise_synthesis_process
+6.8.20 40-41 uses add_noise_synthesis_process
+6.8.20 note-1-3 reader
+6.8.21 3-5 uses read_tx_size read_block_tx_size
+6.8.22 note-1 reader
+6.8.24 1 lean Codecs.Av1.Model.presentationTime Codecs.Av1.Model.presented Codecs.Av1.Model.counted
+6.9 1,note-1 uses frame_obu
+6.10.1 note-1-2 reader
+6.10.2 note-1-2 uses clear_left_context clear_above_context
+6.10.4 3 reader
+6.10.4 note-1 reader
+6.10.6 1 uses intra_frame_mode_info
+6.10.6 note-1 reader
+6.10.9 note-1 reader
+6.10.12 steps-1 uses read_delta_qindex
+6.10.13 steps-1 uses read_delta_lf
+6.10.15 table-1 uses lr_params Remap_Lr_Type
+6.10.16-17 note-1 reader
+6.10.19 2,table-2 uses Tx_Type_In_Set_Inter Tx_Type_In_Set_Intra
+6.10.19 table-1 uses get_tx_set
+6.10.21 1 uses intra_block_mode_info
+6.10.21 note-1 reader
+6.10.22 1 uses inter_block_mode_info
+6.10.22 note-1-2 reader
+6.10.24 4-6 uses read_ref_frames
+6.10.24-26 note-1 reader
+6.10.24 note-2 reader
+6.10.28 note-1 reader
+6.10.29 3 uses read_mv
+6.10.29 table-1 uses read_mv
+6.10.31 1 uses compute_prediction transform_block
+6.10.31 note-1-2 reader
+6.10.32 1-3 uses residual transform_block
+6.10.33 note-1 reader
+6.10.34 12 uses coeffs
+6.10.34 note-1-5 reader
+6.10.36 1 uses read_cfl_alphas
+6.10.36 table-1 uses read_cfl_alphas
+6.10.37 note-1 reader
+6.11.2 8 lean Codecs.Av1.decodeTiles
+
+# Decoding
+7.1 1-5 head
+7.2 1-5 lean Codecs.Av1.Choices Codecs.Av1.decode
+7.2 6-8 lean Codecs.Av1.units
+7.2 9 head
+7.2 note-1-2 reader
+7.3.1 1,9,24,34 lean Codecs.Av1.decodeTiles
+7.3.1 2-4,6 lean Codecs.Av1.TileList
+7.3.1 7-8,10,14,25-33,steps-1 lean Codecs.Av1.decodeTiles
+7.3.1 11-12 uses tile_list_obu
+7.3.1 note-1-2,picture-1 reader
+7.3.2 7-11 uses decode_camera_tile
+7.3.2 note-1-3 reader
+7.4 note-1 reader
+7.5 1 reader
+7.5 6,9 head
+7.5 19-20 uses open_bitstream_unit reserved_obu
+7.5 note-1-3 reader
+7.6.1 1,3-7 head
+7.6.1 2 lean Codecs.Av1.Points.kind
+7.6.2 1-15 lean Codecs.Av1.Points.kind
+7.6.3 1-11 lean Codecs.Av1.DecodeTest.decoding_begins_at_delayed_points
+7.6.3 note-1 reader
+7.6.4 1 reader
+7.6.5 1-4 lean Codecs.Av1.DecodeTest.decoding_begins_at_delayed_points
+7.8 note-1 reader
+7.9.4 note-1 reader
+7.10.1 1 head
+7.10.2.2 note-1-3 reader
+7.10.2.9 note-1 reader
+7.10.2.12 note-1 reader
+7.10.2.14 note-1 reader
+7.10.4.1-2 note-1 reader
+7.11.1 1-2 head
+7.11.2.5 note-1 reader
+7.11.2.11 note-1 reader
+7.11.3.2-4 note-1 reader
+7.11.3.8 note-1 reader
+7.12.1 1 head
+7.12.2 2 uses Dc_Qlookup Ac_Qlookup
+7.12.2-3 note-1 reader
+7.13.1 1 head
+7.13.2.1 2 reader
+7.13.2.1 18-24 lean Codecs.Av1.DecodeTest.butterflies_with_fewer_products
+7.13.2.1 note-1 reader
+7.14.1 note-1-2 reader
+7.14.2 note-1 reader
+7.14.6.2 note-1 reader
+7.15.3 note-1 reader
+7.17 note-1 reader
+7.17.1 note-1-4 reader
+7.17.3-4 note-1-2 reader
+7.17.5-6 note-1 reader
+7.18.1 note-1 lean Codecs.Av1.Layers
+7.18.1 note-2 lean Codecs.Av1.shown
+7.18.3.3 note-1 reader
+7.18.3.5 note-1 reader
+7.19 note-1 reader
+7.20 note-1 reader
+
+# Parsing
+8.2.1 1 head
+8.2.2-3 note-1 reader
+8.2.4 note-1-2 reader
+8.2.6 note-1-4 reader
+8.3.1 1-4 lean Codecs.Notation.Stmt.code
+8.3.1 note-1 reader
+8.3.2 note-1-5 reader
+
+# Tables
+9.1 1 head
+9.2 1 head
+9.2 table-1 lean Codecs.Av1.DecodeTest.scans_are_transposes
+9.3 1 head
+9.3 11,note-1 reader
+9.4 1 head
+9.4 note-1-6 reader
+9.5.1 1 uses Quantizer_Matrix Qm_Offset
+
+# Profiles and levels
+A.1 1-2 head
+A.2 1,note-1 reader
+A.2 2-4 lean Codecs.Av1.decode
+A.3 1 lean Codecs.Av1.Levels.Stream
+A.3 table-1 lean Codecs.Av1.Levels.name
+A.3 2-3,table-2-3 lean Codecs.Av1.Levels.limits
+A.3 4,25,46-47 head
+A.3 5-9 lean Codecs.Av1.Levels.Tile
+A.3 10 lean Codecs.Av1.Levels.largestTile
+A.3 11-14 lean Codecs.Av1.Levels.Unit Codecs.Av1.Levels.problems Codecs.Av1.operatingPoints
+A.3 15 lean Codecs.Av1.Levels.compressedSize
+A.3 16-17 lean Codecs.Av1.Levels.uncompressedSize
+A.3 18-20 lean Codecs.Av1.Levels.leastRatio
+A.3 21 lean Codecs.Av1.Levels.ratio
+A.3 22-24,steps-1 lean Codecs.Av1.Levels.parallel
+A.3 26-44 lean Codecs.Av1.Levels.problems
+A.3 45 lean Codecs.Av1.Levels.problems
+A.3 48-53 lean Codecs.Av1.Levels.bitRate
+A.3 note-1-7 reader
+A.4 1-2 lean Codecs.Av1.decode
+A.4 3-9 out it says how fast a decoder is
+A.4 note-1 reader
+B.1 1 head
+B.3 note-1 reader
+
+# The model of a decoder
+E.1 1,3-4,6-10 head
+E.1 2 lean Codecs.Av1.Model.Parameters
+E.1 5 lean Codecs.Av1.Model.problems
+E.2 1,note-1,picture-1 reader
+E.2 2-7 lean Codecs.Av1.Model.Buffers
+E.2 8,11-16 lean Codecs.Av1.Model.Group
+E.2 9-10 lean Codecs.Av1.Levels.bitRate
+E.3.1 1-2,12 lean Codecs.Av1.Model.run
+E.3.1 3-11 lean Codecs.Av1.Model.Parameters
+E.3.2 1-10 lean Codecs.Av1.Model.Parameters
+E.3.3 1 reader
+E.4.1 1,2,steps-1-2 lean Codecs.Av1.Model.firstArrival
+E.4.2 1,steps-1 lean Codecs.Av1.Model.lastArrival
+E.4.3 1-5,steps-1-2 lean Codecs.Av1.Model.run
+E.4.4 1-5,steps-1-4 lean Codecs.Av1.Model.removalTiming Codecs.Av1.Model.removal
+E.4.5 1-3 lean Codecs.Av1.Model.nextFree
+E.4.6 1,3-4 lean Codecs.Av1.Model.decodeTime
+E.4.7 3,5,steps-1-4 lean Codecs.Av1.Model.presentationTime
+E.5.1 1,7-8 head
+E.5.1 5,9-10,13 lean Codecs.Av1.Model.Buffers Codecs.Av1.Model.run
+E.5.2 1-2,table-1 lean Codecs.Av1.Model.run Codecs.Av1.Model.Fault
+E.6.1 1,9 head
+E.6.1 2-7 lean Codecs.Av1.Model.problems
+E.6.1 8 lean Codecs.Av1.Levels.problems
+E.6.2 1-2,steps-1-2 lean Codecs.Av1.Model.problems
+E.6.3 1 lean Codecs.Av1.Model.fullness
+E.6.4 1-2,steps-1 lean Codecs.Av1.Model.problems
+E.6.5 1-2 lean Codecs.Av1.Model.problems
+E.6.6 1-2,steps-1 lean Codecs.Av1.Model.problems
+E.6.7 1,steps-1 lean Codecs.Av1.Model.problems
+E.6.8 1 lean Codecs.Av1.Model.problems
+E.6.8 note-1 reader
+E.6.9 1 lean Codecs.Av1.Model.problems
+
+# Bibliography
+F 1-9 reader

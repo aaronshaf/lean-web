@@ -155,6 +155,7 @@ impl Stmt {
             Stmt::Require(of) => format!(".require {}", own(of)?),
             Stmt::Forget(of) => format!(".forget {}", own(of)?),
             Stmt::Copy(to, from) => format!(".copy {} {}", own(to)?, own(from)?),
+            Stmt::Said(place, all) => format!(".said {} {}", text(place), statements(all, depth + 1)?),
         })
     }
 }

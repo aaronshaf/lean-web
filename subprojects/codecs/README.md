@@ -11,7 +11,7 @@ How to add lean-web to your project is in the [main README](../../README.md#use-
 **It decodes AV1 and VP8**, each by a program that is made of its own specification when the library is built. The other formats come after them, in the same way ([plan](specs/068-media-codecs/plan.md)).
 
 ```lean
-import Codecs.Av1.Decode
+import Codecs.Av1.Check
 
 open Codecs
 
@@ -41,9 +41,17 @@ def decoded := Av1.decode picture Av1.start
 -- Codecs.End.needsInput
 #eval (Av1.decode (picture.set! 27 0x00) Av1.start).ended
 -- Codecs.End.error (Codecs.Av1.Error.refused "exit_process_for_symbol_decoder")
+
+-- what the specification asks of a stream and this one does not keep to, by section and paragraph
+#eval (Av1.check picture).problems
+-- []
+#eval (Av1.check (picture.set! 8 0x03)).problems
+-- ["6.2.4/3"]
 ```
 
-`decode` takes whole temporal units, as a container has them, and gives a state for the next ones. What comes with a frame is in `Codecs.Frame`; what a stream leaves to whoever decodes it, such as the layer that is shown, is in `Av1.Choices`. It decodes exactly, and slowly: a picture of 352 by 288 samples takes about ten seconds, and among 1,189 short streams that dav1d and libaom decode to the same samples, the slowest took 100 seconds for eight pictures of about 250 by 190.
+`decode` takes whole temporal units, as a container has them, and gives a state for the next ones. What comes with a frame is in `Codecs.Frame`; what a stream leaves to whoever decodes it, such as the layer that is shown, is in `Av1.Choices`. `import Codecs.Av1.Decode` is enough to decode. It decodes exactly, and slowly: a picture of 352 by 288 samples takes about ten seconds, and among 1,189 short streams that dav1d and libaom decode to the same samples, the slowest took 100 seconds for eight pictures of about 250 by 190.
+
+`Av1.check` goes through a stream with everything that the text asks of streams, which a decoder does not look after. What it reports beside that are the frames at which decoding can begin, and the metadata, such as the display that the colors were made on (`Av1.Metadata`). `Av1.operatingPoints` gives the numbers of each operating point: `Levels.problems` says where they go beyond the level that the stream names, and `Model.problems` what a decoder of that level cannot do in time. `Av1.decodeTiles` decodes some tiles of a number of frames, by a list (§7.3).
 
 `Codecs.Vp8` is used in the same way, with one frame at a time:
 

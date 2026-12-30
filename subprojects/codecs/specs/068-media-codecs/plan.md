@@ -10,10 +10,10 @@ The numbers are those of `cargo xtask coverage Codecs` on Dec 30 2026. AV1 is th
 |---|---|---|---|
 | 1 | **AV1's notation**: syntax tables, pseudo-code, tables of numbers, constants, into trees that print back | FR21 | 123 tables of syntax with 187 functions, those in pseudo-code among them, 215 tables of numbers, 438 constants: read |
 | 2 | **The evaluator** of the trees, and what a run of it is | FR21, FR16 | done: `Codecs.Notation.Link` resolves the names of a program and `Code` runs it |
-| 3 | **AV1's processes**: the sentences of its chapters 5 to 8 and of Annex B into the same trees | FR6 | 1,684 paragraphs are read, 149 are said by hand, 122 say nothing that is done, and 7 ask something of streams; what is left of these chapters says what the syntax elements mean and what streams keep to |
+| 3 | **AV1's processes**: the sentences of its chapters 5 to 8 and of Annex B into the same trees | FR6 | 1,684 paragraphs are read, 149 are said by hand, 122 say nothing that is done, and 7 ask something of streams |
 | 4 | **AV1 measured**: dav1d's test data with libaom's vectors, and Argon's streams | FR6, FR19 | done: `codecs/av1` |
 | 5 | **VP8** by the program of its RFC | FR8, FR19 | done: the 118 functions of RFC 6386 §20 as Lean, by `codecs-c`; `codecs/vp8` |
-| 6 | **AV1 to its end**, before anything new: what its elements mean and what streams keep to, tiles at a large scale (§7.3), its levels (Annex A), the model of a decoder (Annex E), and the theorems about its symbols and transforms. In pieces, each handed over when it is whole | FR6, FR20 | 1,426 units: 654 in chapter 6, 229 in 7, 145 in 2, 137 in Annex E, 81 in Annex A, 64 in 4, 39 in 5, 29 in 9, 19 in 8, and 29 in the rest |
+| 6 | **AV1 to its end**, before anything new: what its elements mean (`marks.txt`) and what streams keep to (`checks.txt`), tiles at a large scale (§7.3), its levels (Annex A), the model of a decoder (Annex E), and the theorems about its symbols and transforms | FR6, FR20 | written; what waits for its second reader is in `cargo xtask coverage Codecs`. The theorems are to come |
 | 7 | **VP8 to its end**: the narrative of RFC 6386 beside its program | FR8, FR20 | §2 to §19 |
 | 8 | **A faster way to run the trees** (spec 068 DEC-5): Lean functions made of them, by the back end that VP8's program has. Earlier, when the evaluator gets in the way of 6 | FR19, FR21 | nothing |
 | 9 | **VP9**, and to its end, before the next one | FR7 | a PDF of the same authors, whose notation is that of AV1 |

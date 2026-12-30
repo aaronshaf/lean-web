@@ -82,6 +82,7 @@ def Stmt.signs : Stmt → List String → List String
   | .require e, rest => "require" :: e.signs rest
   | .forget e, rest => "forget" :: e.signs rest
   | .copy a b, rest => "copy" :: a.signs ("=" :: b.signs rest)
+  | .said place all, rest => "said" :: place :: "{" :: Stmt.signsOf all ("}" :: rest)
 def Stmt.signsOf : List Stmt → List String → List String
   | [], rest => rest
   | s :: all, rest => s.signs (Stmt.signsOf all rest)

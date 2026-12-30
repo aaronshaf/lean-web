@@ -1,0 +1,557 @@
+# What the text asks of a stream, each by its section and paragraph, as steps of the notation at the place in the text's functions where it can be asked
+# (spec 068 FR6). A stream for which one does not hold is refused by the number of its paragraph; `Codecs.Av1.check` runs them, and a decoder does not.
+#   given <name> <number>                                         a variable of these checks alone, with its first value
+#   check <section> <paragraph> <function> <where>                the steps on the lines below, with `require( … )`
+#   note <section> <paragraph> <function> <where>                 the same for what is only kept for a check
+#   defines <section> <paragraph>                                 functions that the checks use, on the lines below
+#   takes <section> <paragraph> <piece> <name>                    a function made of the steps that a piece of the text has itself
+# <where> is `first`, `last` for the end of the function and before each `return`, or `behind <name>` for the places where an element or a variable gets its value.
+
+# Conventions
+defines 4.1 3
+  is_signed( v, bits ) {
+    return -( 1 << ( bits - 1 ) ) <= v && v <= ( 1 << ( bits - 1 ) ) - 1
+  }
+check 4.10.5 5 leb128 last
+  require( value <= ( 1 << 32 ) - 1 )
+check 4.10.5 7 leb128 behind leb128_byte
+  require( i != 7 || ( leb128_byte & 0x80 ) == 0 )
+
+# Low overhead format: whether OBUs come in another framing is what the caller says
+given Is_Delimited 0
+check 5.2 1 obu_header behind obu_has_size_field
+  require( Is_Delimited || obu_has_size_field == 1 )
+
+# OBUs
+check 6.2.2 2 obu_header behind obu_forbidden_bit
+  require( obu_forbidden_bit == 0 )
+check 6.2.2 5 obu_header behind obu_extension_flag
+  if ( obu_type == OBU_SEQUENCE_HEADER || obu_type == OBU_TEMPORAL_DELIMITER || obu_type == OBU_TILE_LIST )
+    require( obu_extension_flag == 0 )
+check 6.2.2 10 obu_header behind obu_reserved_1bit
+  require( obu_reserved_1bit == 0 )
+check 6.2.3 5 obu_extension_header behind extension_header_reserved_3bits
+  require( extension_header_reserved_3bits == 0 )
+# Padding, and what has no syntax here, ends in bytes that nothing has read: of these the last one that is not zero has the trailing bit, so one has to be there (5.4, 5.7, 5.8.1, 5.8.2).
+defines 5.4 note-1
+  is_read_whole( ) {
+    if ( obu_type == OBU_METADATA )
+      return metadata_type == METADATA_TYPE_HDR_CLL || metadata_type == METADATA_TYPE_HDR_MDCV || metadata_type == METADATA_TYPE_SCALABILITY || metadata_type == METADATA_TYPE_TIMECODE
+    return obu_type != OBU_PADDING && obu_type != 0 && ( obu_type < 9 || obu_type > 14 )
+  }
+check 6.2.4 1 trailing_bits behind trailing_one_bit
+  require( !is_read_whole( ) || trailing_one_bit == 1 )
+check 6.2.4 2 trailing_bits first
+  require( nbBits > 0 )
+check 6.2.4 3 trailing_bits behind trailing_zero_bit
+  require( !is_read_whole( ) || trailing_zero_bit == 0 )
+check 5.4 note-1 trailing_bits first
+  if ( !is_read_whole( ) ) {
+    isThere = 0
+    for ( at = 0; at < nbBits; at++ )
+      isThere = isThere || bit_at( get_position( ) + at )
+    require( isThere )
+  }
+check 6.2.5 1 byte_alignment behind zero_bit
+  require( zero_bit == 0 )
+
+# Sequence header
+check 6.4.1 2 sequence_header_obu behind seq_profile
+  require( seq_profile <= 2 )
+check 6.4.1 7 sequence_header_obu behind reduced_still_picture_header
+  require( !reduced_still_picture_header || still_picture == 1 )
+check 6.4.1 15 sequence_header_obu behind operating_point_idc
+  if ( !reduced_still_picture_header )
+    for ( j = 0; j < i; j++ )
+      require( operating_point_idc[ i ] != operating_point_idc[ j ] )
+given Has_Sequence 0
+# Where a stream begins without a delimiter (7.5, 2) no frame header has been there yet.
+given SeenFrameHeader 0
+note 6.4.1 16 sequence_header_obu last
+  Has_Sequence = 1
+check 6.4.1 16 obu_header behind obu_extension_flag
+  if ( Has_Sequence && ( obu_type == OBU_FRAME_HEADER || obu_type == OBU_REDUNDANT_FRAME_HEADER || obu_type == OBU_FRAME || obu_type == OBU_TILE_GROUP ) ) {
+    for ( op = 0; op <= operating_points_cnt_minus_1; op++ )
+      require( operating_point_idc[ op ] == 0 || obu_extension_flag == 1 )
+  }
+check 6.4.1 26 obu_header behind obu_extension_flag
+  if ( Has_Sequence && obu_type != OBU_SEQUENCE_HEADER && OperatingPointIdc == 0 )
+    require( obu_extension_flag == 0 )
+check 6.4.2 9 color_config last
+  if ( matrix_coefficients == MC_IDENTITY )
+    require( subsampling_x == 0 && subsampling_y == 0 )
+check 6.4.3 2 timing_info behind num_units_in_display_tick
+  require( num_units_in_display_tick > 0 )
+check 6.4.3 4 timing_info behind time_scale
+  require( time_scale > 0 )
+check 6.4.3 7 timing_info behind num_ticks_per_picture_minus_1
+  require( num_ticks_per_picture_minus_1 <= ( 1 << 32 ) - 2 )
+check 6.4.4 3 decoder_model_info behind num_units_in_decoding_tick
+  require( num_units_in_decoding_tick > 0 )
+
+# Metadata
+defines 6.7.7 4,steps-1
+  clock_timestamp( ) {
+    ticksPerPicture = equal_picture_interval ? num_ticks_per_picture_minus_1 + 1 : 1
+    ss = ( hours_value * 60 + minutes_value ) * 60 + seconds_value
+    return ss * time_scale + n_frames * ticksPerPicture + ( time_offset_length > 0 ? time_offset_value : 0 )
+  }
+# Four of the types are of no layer, so that no header of them has an extension (6.2.2, 5).
+check 6.7.1 3,table-1 metadata_obu behind metadata_type
+  if ( metadata_type == METADATA_TYPE_HDR_CLL || metadata_type == METADATA_TYPE_HDR_MDCV || metadata_type == METADATA_TYPE_SCALABILITY || metadata_type == METADATA_TYPE_TIMECODE )
+    require( obu_extension_flag == 0 )
+# The bytes behind the codes have no syntax: `Codecs.Av1.saysNow` takes them from here on.
+note 6.7.2 3-4 metadata_itut_t35 last
+  Payload_Start = get_position( )
+# What is said of a whole sequence is asked where a unit ends: only then it is known whether another sequence has begun with it.
+note 6.7.6.1 4 scalability_structure behind temporal_group_description_present_flag
+  Unit_Temporal_Group = Unit_Temporal_Group || temporal_group_description_present_flag
+check 6.7.6.1 8 uncompressed_header behind ref_frame_idx
+  if ( Has_Layer_References && obu_extension_flag && Ref_Unit[ ref_frame_idx[ i ] ] == Unit_Count && Ref_Spatial[ ref_frame_idx[ i ] ] != spatial_id )
+    require( spatial_layer_ref_id[ spatial_id ] == Ref_Spatial[ ref_frame_idx[ i ] ] )
+given Has_Layer_References 0
+note 6.7.6.1 8 scalability_structure behind spatial_layer_description_present_flag
+  Has_Layer_References = spatial_layer_description_present_flag
+  Unit_Has_Structure = 1
+check 6.7.6.1 5 scalability_structure behind scalability_structure_reserved_3bits
+  require( scalability_structure_reserved_3bits == 0 )
+check 6.7.6.1 6 scalability_structure behind spatial_layer_max_width
+  require( spatial_layer_max_width[ i ] <= max_frame_width_minus_1 + 1 )
+check 6.7.6.1 7 scalability_structure behind spatial_layer_max_height
+  require( spatial_layer_max_height[ i ] <= max_frame_height_minus_1 + 1 )
+check 6.7.6.1 10 scalability_structure behind temporal_group_temporal_id
+  require( i != 0 || temporal_group_temporal_id[ i ] == 0 )
+check 6.7.7 8 metadata_timecode behind n_frames
+  if ( timing_info_present_flag )
+    require( n_frames * 2 * num_units_in_display_tick < time_scale )
+# A value that is not there is that of the set before, which has to have one.
+check 6.7.7 10 metadata_timecode last
+  require( is_written( seconds_value ) && seconds_value <= 59 )
+check 6.7.7 12 metadata_timecode last
+  require( is_written( minutes_value ) && minutes_value <= 59 )
+check 6.7.7 14 metadata_timecode last
+  require( is_written( hours_value ) && hours_value <= 23 )
+# Units stand in the order in which they are shown, so the set before in the stream is the one before in that order, too.
+check 6.7.7 6 metadata_timecode last
+  if ( timing_info_present_flag ) {
+    clockTimestamp = clock_timestamp( )
+    require( discontinuity_flag || !is_written( Last_Timestamp ) || clockTimestamp >= Last_Timestamp )
+    Last_Timestamp = clockTimestamp
+  }
+
+# Frame header
+check 6.8.1 1 frame_header_obu first
+  require( Has_Sequence == 1 )
+check 6.8.2 2 uncompressed_header behind show_existing_frame
+  require( obu_type != OBU_FRAME || show_existing_frame == 0 )
+check 6.8.2 4 uncompressed_header behind display_frame_id
+  require( display_frame_id == RefFrameId[ frame_to_show_map_idx ] && RefValid[ frame_to_show_map_idx ] == 1 )
+check 6.8.2 5 uncompressed_header behind idLen
+  require( idLen <= 16 )
+note 6.8.2 9 reference_frame_update_process last
+  for ( i = 0; i < NUM_REF_FRAMES; i++ ) {
+    if ( ( refresh_frame_flags >> i ) & 1 ) {
+      Ref_Showable[ i ] = show_existing_frame ? 0 : showable_frame
+      Ref_Profile[ i ] = seq_profile
+      Ref_Monochrome[ i ] = mono_chrome
+      Ref_Matrix[ i ] = matrix_coefficients
+      Ref_Primaries[ i ] = color_primaries
+      Ref_Transfer[ i ] = transfer_characteristics
+      Ref_Temporal[ i ] = obu_extension_flag ? temporal_id : 0
+      Ref_Spatial[ i ] = obu_extension_flag ? spatial_id : 0
+      Ref_Unit[ i ] = Unit_Count
+    }
+  }
+check 6.8.2 9 uncompressed_header behind frame_to_show_map_idx
+  if ( RefFrameType[ frame_to_show_map_idx ] != KEY_FRAME )
+    require( Ref_Showable[ frame_to_show_map_idx ] == 1 )
+check 6.8.2 10 uncompressed_header behind frame_to_show_map_idx
+  if ( RefFrameType[ frame_to_show_map_idx ] == KEY_FRAME )
+    require( Ref_Showable[ frame_to_show_map_idx ] == 1 )
+check 6.8.2 14-19 uncompressed_header behind current_frame_id
+  if ( frame_id_numbers_present_flag && ( frame_type != KEY_FRAME || show_frame == 0 ) && is_written( PrevFrameID ) ) {
+    require( current_frame_id != PrevFrameID )
+    diffFrameId = current_frame_id > PrevFrameID ? current_frame_id - PrevFrameID : ( 1 << idLen ) + current_frame_id - PrevFrameID
+    require( diffFrameId < 1 << ( idLen - 1 ) )
+  }
+check 6.8.2 32 uncompressed_header behind refresh_frame_flags
+  require( frame_type != INTRA_ONLY_FRAME || refresh_frame_flags != 0xff )
+check 6.8.2 38 uncompressed_header behind ref_frame_idx
+  require( RefValid[ ref_frame_idx[ i ] ] == 1 )
+  require( RefBitDepth[ ref_frame_idx[ i ] ] == BitDepth && RefSubsamplingX[ ref_frame_idx[ i ] ] == subsampling_x )
+  require( RefSubsamplingY[ ref_frame_idx[ i ] ] == subsampling_y && Ref_Profile[ ref_frame_idx[ i ] ] == seq_profile )
+  require( Ref_Matrix[ ref_frame_idx[ i ] ] == matrix_coefficients && Ref_Primaries[ ref_frame_idx[ i ] ] == color_primaries )
+  require( Ref_Transfer[ ref_frame_idx[ i ] ] == transfer_characteristics && Ref_Monochrome[ ref_frame_idx[ i ] ] == mono_chrome )
+check 6.2.3 4 uncompressed_header behind ref_frame_idx
+  if ( obu_extension_flag ) {
+    require( Ref_Temporal[ ref_frame_idx[ i ] ] <= temporal_id )
+    require( Ref_Spatial[ ref_frame_idx[ i ] ] <= spatial_id )
+  }
+check 6.8.2 43 uncompressed_header behind expectedFrameId
+  require( expectedFrameId[ i ] == RefFrameId[ ref_frame_idx[ i ] ] )
+check 6.8.2 51 loop_filter_params first
+  require( !CodedLossless || delta_q_present == 0 )
+check 6.8.4 3 frame_size behind frame_width_minus_1
+  require( frame_width_minus_1 <= max_frame_width_minus_1 )
+# The sizes of the frames that it is made from are asked for below, for every inter frame.
+check 6.8.4 4-5 frame_size behind frame_height_minus_1
+  require( frame_height_minus_1 <= max_frame_height_minus_1 )
+check 6.8.6 3-7 compute_image_size last
+  if ( !FrameIsIntra ) {
+    for ( i = 0; i < REFS_PER_FRAME; i++ ) {
+      require( 2 * FrameWidth >= RefUpscaledWidth[ ref_frame_idx[ i ] ] )
+      require( 2 * FrameHeight >= RefFrameHeight[ ref_frame_idx[ i ] ] )
+      require( FrameWidth <= 16 * RefUpscaledWidth[ ref_frame_idx[ i ] ] )
+      require( FrameHeight <= 16 * RefFrameHeight[ ref_frame_idx[ i ] ] )
+    }
+  }
+
+# A copy of a header has the bits of that header, one after the other.
+note 6.8.1 note-1 frame_header_obu first
+  if ( SeenFrameHeader == 0 )
+    Copy_Start = get_position( )
+note 6.8.1 note-1 uncompressed_header last
+  Copy_End = get_position( )
+check 6.8.1 note-1 frame_header_copy first
+  for ( at = 0; at < Copy_End - Copy_Start; at++ )
+    require( bit_at( get_position( ) + at ) == bit_at( Copy_Start + at ) )
+  advance( Copy_End - Copy_Start )
+
+# Tiles
+check 6.8.14 4 tile_info behind TileCols
+  require( TileCols <= MAX_TILE_COLS )
+check 6.8.14 7 tile_info behind TileRows
+  require( TileRows <= MAX_TILE_ROWS )
+check 6.8.14 8 tile_info behind tileWidthSb
+  require( tileWidthSb <= maxTileWidthSb )
+check 6.8.14 9 tile_info behind tileHeightSb
+  require( tileWidthSb * tileHeightSb <= maxTileAreaSb )
+check 6.8.14 10 tile_info behind TileCols
+  require( uniform_tile_spacing_flag || startSb == sbCols )
+check 6.8.14 11 tile_info behind TileRows
+  require( uniform_tile_spacing_flag || startSb == sbRows )
+check 6.8.14 17 tile_info behind context_update_tile_id
+  require( context_update_tile_id < TileCols * TileRows )
+
+# Film grain
+check 6.8.20 6 film_grain_params behind film_grain_params_ref_idx
+  isReference = 0
+  for ( j = 0; j < REFS_PER_FRAME; j++ )
+    if ( film_grain_params_ref_idx == ref_frame_idx[ j ] )
+      isReference = 1
+  require( isReference )
+check 6.8.20 10 film_grain_params behind num_y_points
+  require( num_y_points <= 14 )
+check 6.8.20 12 film_grain_params behind point_y_value
+  require( i == 0 || point_y_value[ i ] > point_y_value[ i - 1 ] )
+check 6.8.20 16 film_grain_params behind num_cb_points
+  require( num_cb_points <= 10 )
+check 6.8.20 18 film_grain_params behind point_cb_value
+  require( i == 0 || point_cb_value[ i ] > point_cb_value[ i - 1 ] )
+check 6.8.20 21 film_grain_params behind num_cr_points
+  require( num_cr_points <= 10 )
+check 6.8.20 22 film_grain_params behind num_cr_points
+  if ( subsampling_x == 1 && subsampling_y == 1 && num_cb_points == 0 )
+    require( num_cr_points == 0 )
+check 6.8.20 23 film_grain_params behind num_cr_points
+  if ( subsampling_x == 1 && subsampling_y == 1 && num_cb_points != 0 )
+    require( num_cr_points != 0 )
+check 6.8.20 25 film_grain_params behind point_cr_value
+  require( i == 0 || point_cr_value[ i ] > point_cr_value[ i - 1 ] )
+
+# Tile groups
+check 6.10.1 3 tile_group_obu behind tile_start_and_end_present_flag
+  require( obu_type != OBU_FRAME || tile_start_and_end_present_flag == 0 )
+check 6.10.1 5 tile_group_obu behind tg_start
+  require( tg_start == TileNum )
+check 6.10.1 7 tile_group_obu behind tg_end
+  require( tg_end >= tg_start )
+check 6.10.4 4 decode_partition behind subSize
+  require( get_plane_residual_size( subSize, 1 ) != BLOCK_INVALID )
+# Behind its reading it is not worked over yet: at the end it is.
+check 6.10.8 2 read_segment_id last
+  require( segment_id >= 0 && segment_id <= LastActiveSegId )
+check 6.10.25 1 assign_mv last
+  require( is_mv_valid( isCompound ) == 1 )
+check 6.10.34 13 coeffs behind golomb_length_bit
+  require( length != 20 || golomb_length_bit == 1 )
+check 6.11.1 4 tile_list_obu behind tile_count_minus_1
+  require( tile_count_minus_1 <= 511 )
+check 6.11.2 2 tile_list_entry behind anchor_frame_idx
+  require( anchor_frame_idx <= 127 )
+check 6.11.2 4 tile_list_entry behind anchor_tile_row
+  require( anchor_tile_row < TileRows )
+check 6.11.2 6 tile_list_entry behind anchor_tile_col
+  require( anchor_tile_col < TileCols )
+
+# Decoding
+check 7.8 10 set_frame_refs_process behind lastOrderHint
+  require( lastOrderHint < curFrameHint )
+check 7.8 12 set_frame_refs_process behind goldOrderHint
+  require( goldOrderHint < curFrameHint )
+check 7.16 6 upscaling_process behind upscaledPlaneW
+  require( upscaledPlaneW > downscaledPlaneW )
+
+# Transforms
+check 7.12.3 37 2d_inverse_transform_process last
+  if ( Lossless ) {
+    for ( i = 0; i < h; i++ )
+      for ( j = 0; j < w; j++ )
+        require( is_signed( Residual[ i ][ j ], 1 + BitDepth ) )
+  }
+check 7.13.2.1 9,25 B last
+  require( is_signed( T[ a ], r ) && is_signed( T[ b ], r ) )
+check 7.13.2.6 5 inverse_adst4_process behind s
+  for ( at = 0; at < 7; at++ )
+    require( !is_written( s[ at ] ) || is_signed( s[ at ], r + 12 ) )
+check 7.13.2.6 5 inverse_adst4_process behind x
+  for ( at = 0; at < 4; at++ )
+    require( !is_written( x[ at ] ) || is_signed( x[ at ], r + 12 ) )
+check 7.13.2.6 6 inverse_adst4_process behind a7
+  require( is_signed( a7, r + 1 ) )
+check 7.13.2.6 7 inverse_adst4_process behind b7
+  require( is_signed( b7, r ) )
+
+# The order of OBUs: what is there in this temporal unit
+given Unit_Count 0
+given Unit_Shown 0
+given Unit_Has_Frame 0
+given Unit_Has_Sequence 0
+given Unit_Has_Header 0
+given Unit_Begins 0
+given Unit_Has_Structure 0
+given Unit_Temporal_Group 0
+given Unit_Several_Times 0
+given Unit_Enhancement 0
+given Unit_Base_Alone 0
+given Has_Temporal_Group 0
+given Has_Several_Times 0
+given Last_Spatial 0
+given Layer_Shown 0
+given Layer_Is_Last 1
+given Has_Frame 0
+given Has_Enhancement 0
+given Has_Base_Alone 0
+given Has_Change 0
+given Frame_Extension 0
+# A unit ends where the next one begins, and where the stream ends: `Codecs.Av1.check` calls this function there, too.
+check 6.10.1 8 temporal_delimiter_obu first
+  require( SeenFrameHeader == 0 )
+check 7.5 8 temporal_delimiter_obu first
+  if ( Unit_Count > 0 && Has_Sequence && OperatingPointIdc == 0 )
+    require( Unit_Shown == 1 )
+# Everything begins with a delimiter, and each unit has a frame header at least. Of some operating points a unit has none, so those count that are passed over, too. The others may stand anywhere (7.5, 17 and 19).
+check 7.5 2 obu_header behind obu_type
+  require( Unit_Count > 0 || obu_type == OBU_TEMPORAL_DELIMITER || Is_Large_Scale )
+  if ( obu_type == OBU_FRAME_HEADER || obu_type == OBU_FRAME )
+    Unit_Has_Header = 1
+check 7.5 2 temporal_delimiter_obu first
+  require( Unit_Count == 0 || Unit_Has_Header )
+check 7.5 11 temporal_delimiter_obu first
+  if ( Unit_Count > 0 && Has_Sequence && OperatingPointIdc != 0 ) {
+    for ( layer = 0; layer < 4; layer++ )
+      require( !is_written( Layer_Time[ layer ] ) || !Layer_Has_Frame[ layer ] || ( Layer_Shown[ layer ] == 1 && Layer_Is_Last[ layer ] ) )
+  }
+check 7.5 14 temporal_delimiter_obu first
+  if ( Unit_Begins ) {
+    Has_Enhancement = 0
+    Has_Base_Alone = 0
+  }
+  Has_Enhancement = Has_Enhancement || Unit_Enhancement
+  Has_Base_Alone = Has_Base_Alone || Unit_Base_Alone
+  require( !Has_Base_Alone || !Has_Enhancement )
+check 6.7.6.1 4 temporal_delimiter_obu first
+  if ( Unit_Begins ) {
+    Has_Temporal_Group = 0
+    Has_Several_Times = 0
+  }
+  Has_Temporal_Group = Has_Temporal_Group || Unit_Temporal_Group
+  Has_Several_Times = Has_Several_Times || Unit_Several_Times
+  require( !Has_Temporal_Group || !Has_Several_Times )
+note 7.5 2 temporal_delimiter_obu last
+  Unit_Count = Unit_Count + 1
+  Unit_Shown = 0
+  Unit_Has_Frame = 0
+  Unit_Has_Sequence = 0
+  Unit_Has_Header = 0
+  Unit_Begins = 0
+  Unit_Has_Structure = 0
+  Unit_Temporal_Group = 0
+  Unit_Several_Times = 0
+  Unit_Enhancement = 0
+  Unit_Base_Alone = 0
+  Last_Spatial = 0
+  Layer_Shown = every( 0 )
+  Layer_Is_Last = every( 1 )
+  Layer_Has_Frame = every( 0 )
+  forget( Layer_Time )
+check 7.5 18 sequence_header_obu first
+  require( !Unit_Has_Frame || Unit_Has_Sequence )
+  Unit_Has_Sequence = 1
+note 7.5 17 sequence_header_obu first
+  Header_Start = get_position( )
+  forget( Parameters_End )
+note 7.5 17 operating_parameters_info first
+  Parameters_Start[ op ] = get_position( )
+note 7.5 17 operating_parameters_info last
+  Parameters_End[ op ] = get_position( )
+check 7.5 17 sequence_header_obu last
+  count = 0
+  isOther = 0
+  for ( at = Header_Start; at < get_position( ); at++ ) {
+    for ( op = 0; op < 32; op++ )
+      if ( is_written( Parameters_End[ op ] ) && at == Parameters_Start[ op ] )
+        at = Parameters_End[ op ]
+    if ( !is_written( Header_Bits[ count ] ) || Header_Bits[ count ] != bit_at( at ) )
+      isOther = 1
+    New_Bits[ count ] = bit_at( at )
+    count++
+  }
+  if ( isOther || !is_written( Header_Count ) || Header_Count != count )
+    Has_Change = 1
+  Header_Bits = New_Bits
+  Header_Count = count
+note 6.4.5 3 sequence_header_obu last
+  for ( op = 0; op <= operating_points_cnt_minus_1; op++ ) {
+    New_Delay[ op ] = -1
+    if ( decoder_model_info_present_flag && decoder_model_present_for_this_op[ op ] )
+      New_Delay[ op ] = decoder_buffer_delay[ op ] + encoder_buffer_delay[ op ]
+  }
+# A delimiter comes before its unit has begun here. That it has such a header is wrong already (6.2.2, 5).
+check 7.5 13 obu_extension_header last
+  if ( obu_type != OBU_TEMPORAL_DELIMITER ) {
+    require( !is_written( Layer_Time[ spatial_id ] ) || Layer_Time[ spatial_id ] == temporal_id )
+    for ( layer = 0; layer < 4; layer++ )
+      if ( is_written( Layer_Time[ layer ] ) && Layer_Time[ layer ] != temporal_id )
+        Unit_Several_Times = 1
+    Layer_Time[ spatial_id ] = temporal_id
+  }
+check 7.5 15 obu_extension_header last
+  if ( obu_type != OBU_TEMPORAL_DELIMITER ) {
+    require( spatial_id >= Last_Spatial )
+    Last_Spatial = spatial_id
+  }
+note 7.5 14 obu_header last
+  if ( obu_type == OBU_FRAME_HEADER || obu_type == OBU_REDUNDANT_FRAME_HEADER || obu_type == OBU_FRAME || obu_type == OBU_TILE_GROUP ) {
+    if ( !obu_extension_flag )
+      Unit_Base_Alone = 1
+    else if ( spatial_id > 0 || temporal_id > 0 )
+      Unit_Enhancement = 1
+  }
+check 7.5 12 tile_group_obu first
+  require( obu_extension_flag == Frame_Extension )
+check 7.5 12 frame_header_obu first
+  require( SeenFrameHeader == 0 || obu_extension_flag == Frame_Extension )
+  Frame_Extension = obu_extension_flag
+# Whether a new coded video sequence begins with the header that is read.
+defines 7.5 3-5
+  begins_sequence( ) {
+    return Unit_Has_Sequence && !Unit_Has_Frame && show_existing_frame == 0 && frame_type == KEY_FRAME && show_frame == 1 && ( !obu_extension_flag || temporal_id == 0 )
+  }
+note 7.5 3-5 uncompressed_header last
+  if ( begins_sequence( ) ) {
+    Unit_Begins = 1
+    Has_Layer_References = Has_Layer_References && Unit_Has_Structure
+  }
+# A header that is not the first one of its sequence has the same sum as the one before. Without delays it is -1.
+check 6.4.5 3 uncompressed_header last
+  if ( Unit_Has_Sequence && !Unit_Has_Frame ) {
+    for ( op = 0; op <= operating_points_cnt_minus_1; op++ ) {
+      require( Unit_Begins || !is_written( Delay_Sum[ op ] ) || Delay_Sum[ op ] == New_Delay[ op ] )
+      Delay_Sum[ op ] = New_Delay[ op ]
+    }
+  }
+# Where the header has changed, a new sequence begins.
+check 7.5 17 uncompressed_header last
+  require( !Has_Change || !Has_Frame || begins_sequence( ) )
+  Has_Change = 0
+check 7.5 7,10,16 uncompressed_header last
+  if ( !Has_Frame && !Is_Large_Scale )
+    require( Has_Sequence && frame_type == KEY_FRAME && show_frame == 1 && show_existing_frame == 0 )
+  Has_Frame = 1
+note 7.5 8,11 uncompressed_header last
+  Unit_Has_Frame = 1
+  layer = obu_extension_flag ? spatial_id : 0
+  Unit_Shown = Unit_Shown + ( show_existing_frame || show_frame )
+  Layer_Shown[ layer ] = Layer_Shown[ layer ] + ( show_existing_frame || show_frame )
+  Layer_Is_Last[ layer ] = show_existing_frame || show_frame
+  Layer_Has_Frame[ layer ] = 1
+
+# Length delimited streams
+given Frame_Units 0
+given Unit_Frames 0
+given Unit_Obus 0
+# `Codecs.Av1.watchUnits` counts the units, and asks where one ends whether its frame is whole.
+check B.3 5 obu_header behind obu_type
+  if ( Is_Delimited ) {
+    require( ( Frame_Units == 1 && Unit_Obus == 0 ) == ( obu_type == OBU_TEMPORAL_DELIMITER ) )
+    Unit_Obus = Unit_Obus + 1
+  }
+check B.3 6 uncompressed_header first
+  if ( Is_Delimited ) {
+    require( Unit_Frames == 0 )
+    Unit_Frames = 1
+  }
+
+# Tiles at a large scale (7.3): what a tile is made from, and the tile itself. `Codecs.Av1.decodeTiles` calls both, with the frame in the place of its reference.
+# The references that the frame header names are the frames that are given: each has the format of the sequence and the size of its frames.
+defines 7.3.1 5
+  expect_anchor_frames( ) {
+    for ( i = 0; i < NUM_REF_FRAMES; i++ ) {
+      RefValid[ i ] = 1
+      RefUpscaledWidth[ i ] = max_frame_width_minus_1 + 1
+      RefFrameWidth[ i ] = max_frame_width_minus_1 + 1
+      RefFrameHeight[ i ] = max_frame_height_minus_1 + 1
+      RefBitDepth[ i ] = BitDepth
+      RefSubsamplingX[ i ] = subsampling_x
+      RefSubsamplingY[ i ] = subsampling_y
+      Ref_Profile[ i ] = seq_profile
+      Ref_Monochrome[ i ] = mono_chrome
+      Ref_Matrix[ i ] = matrix_coefficients
+      Ref_Primaries[ i ] = color_primaries
+      Ref_Transfer[ i ] = transfer_characteristics
+    }
+  }
+defines 7.3.1 13,15-23
+  use_anchor_frame( ) {
+    last = ref_frame_idx[ 0 ]
+    RefValid[ last ] = 1
+    RefUpscaledWidth[ last ] = UpscaledWidth
+    RefFrameWidth[ last ] = FrameWidth
+    RefFrameHeight[ last ] = FrameHeight
+    RefMiCols[ last ] = MiCols
+    RefMiRows[ last ] = MiRows
+    RefSubsamplingX[ last ] = subsampling_x
+    RefSubsamplingY[ last ] = subsampling_y
+    RefBitDepth[ last ] = BitDepth
+  }
+takes 7.3.2 1-3,steps-1 1 decode_camera_tile
+# A decoder of tiles at a large scale asks this of the headers and of each tile
+given Is_Large_Scale 0
+check 7.3.1 35-45 sequence_header_obu last
+  if ( Is_Large_Scale ) {
+    require( enable_superres == 0 && enable_order_hint == 0 && still_picture == 0 && film_grain_params_present == 0 && timing_info_present_flag == 0 )
+    require( decoder_model_info_present_flag == 0 && initial_display_delay_present_flag == 0 && enable_restoration == 0 && enable_cdef == 0 )
+    require( mono_chrome == 0 )
+  }
+check 7.3.1 46-49 tile_info last
+  if ( Is_Large_Scale ) {
+    for ( tile = 0; tile < TileRows; tile++ )
+      require( ( MiRowStarts[ tile + 1 ] - MiRowStarts[ tile ] ) * MI_SIZE == ( use_128x128_superblock ? 128 : 64 ) )
+    for ( tile = 0; tile < TileCols; tile++ )
+      require( MiColStarts[ tile + 1 ] - MiColStarts[ tile ] == MiColStarts[ 1 ] - MiColStarts[ 0 ] )
+    require( ( MiColStarts[ 1 ] * MI_SIZE ) % ( use_128x128_superblock ? 128 : 64 ) == 0 )
+    require( FrameWidth == MiCols * MI_SIZE && FrameHeight == MiRows * MI_SIZE )
+  }
+check 7.3.1 50-63 uncompressed_header last
+  if ( Is_Large_Scale ) {
+    require( show_existing_frame == 0 && frame_type == INTER_FRAME && show_frame == 1 && error_resilient_mode == 0 && disable_cdf_update == 1 )
+    require( disable_frame_end_update_cdf == 1 && delta_lf_present == 0 && delta_q_present == 0 && frame_size_override_flag == 0 )
+    require( refresh_frame_flags == 0 && use_ref_frame_mvs == 0 && ( !segmentation_enabled || segmentation_temporal_update == 0 ) && reference_select == 0 )
+    require( loop_filter_level[ 0 ] == 0 && loop_filter_level[ 1 ] == 0 )
+  }
+check 7.3.1 64 tile_list_obu behind tile_count_minus_1
+  require( tile_count_minus_1 + 1 <= ( output_frame_width_in_tiles_minus_1 + 1 ) * ( output_frame_height_in_tiles_minus_1 + 1 ) )
+check 7.3.2 4-6 read_ref_frames last
+  if ( Is_Large_Scale )
+    require( RefFrame[ 0 ] == LAST_FRAME && RefFrame[ 1 ] == NONE )

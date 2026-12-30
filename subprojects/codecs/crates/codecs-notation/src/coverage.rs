@@ -12,17 +12,23 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Result, ensure};
+use units::marks::Declarations;
 use units::sentences::{Binding, Form, Passage};
 use units::{Kind as Of, Unit};
 
 use crate::av1;
 use crate::constants;
 use crate::markdown::{Kind, Section};
+use crate::marks::{Known, Mark};
 use crate::processes::State;
 use crate::scopes;
+use crate::signed;
 use crate::tree::{Expr, Function, Item, Stmt};
 
 const AV1: &str = "av1-spec";
+
+/// The Lean by hand that marks name, from the root of the repository.
+pub const LEAN: &str = "subprojects/codecs/lean/Codecs";
 
 const STEPS: &str = "the words around its pseudo-code";
 const SENTENCE: &str = "a sentence of a process";
@@ -32,6 +38,10 @@ const FORMULA: &str = "a formula";
 const UNSEEN: &str = "somebody to look at it";
 const STREAMS: &str = "a check of what streams keep to";
 const INFORMATIVE: &str = "the text says that it is informative";
+/// What a unit waits for that nobody but its writer has read, as `cargo xtask coverage` knows it.
+const SECOND_READER: &str = "a second reader";
+const READER: &str = "it explains something to the person who reads (`marks.txt`)";
+const HEAD: &str = "it introduces what stands under it, which has its own unit (`marks.txt`)";
 const REMARK: &str = "it says nothing that is done (`readings.txt` names it)";
 
 /// The chapters that say in words what a decoder does. The others say what the words mean, and where the text comes from.
@@ -59,11 +69,59 @@ fn of_av1(directory: &Path) -> Result<(Vec<Unit>, BTreeMap<String, usize>)> {
     let text = av1::read(directory)?;
     let homes = homes(&text);
     let written = written(&text)?;
+    let checks = text.checks.places();
+    let known = Known::of(&text)?;
+    let lean = Declarations::of(Path::new(LEAN))?;
+    let tied = signed::tied(&text)?;
+    let readings = signed::readings(Path::new("."))?;
     let mut all: Vec<Unit> = Vec::new();
     let mut read: BTreeMap<String, usize> = BTreeMap::new();
     for section in &text.sections {
         let before = all.len();
         of_section(section, &text, &homes, &written, &mut all)?;
+        // What a check asks, what a form holds, and what a mark says of the others: each waits until somebody has read it.
+        for unit in all[before..].iter_mut().filter(|unit| !unit.waits.is_empty() && unit.excluded.is_none())
+        {
+            let name = unit.unit.clone();
+            let mut is_read = signed::is_read(&readings, &tied, &name);
+            let mut out = None;
+            unit.waits = match text.marks.of(&name) {
+                _ if checks.contains(&name) => vec![],
+                Some(Mark::Reader) => {
+                    out = Some(READER);
+                    vec![]
+                }
+                Some(Mark::Head) => {
+                    out = Some(HEAD);
+                    vec![]
+                }
+                Some(Mark::Out(why)) => {
+                    out = Some(why);
+                    vec![]
+                }
+                Some(mark @ (Mark::Uses(_) | Mark::Lean(_))) => {
+                    known.missing(mark, &lean).into_iter().map(|name| format!("`{name}`")).collect()
+                }
+                None => {
+                    let paragraph = name.rsplit_once('/').and_then(|(_, own)| own.parse::<usize>().ok());
+                    let blocks =
+                        section.blocks.iter().enumerate().filter(|(_, block)| block.kind == Kind::Prose);
+                    let block = paragraph.and_then(|own| blocks.map(|(at, _)| at).nth(own - 1));
+                    match block.map_or(Ok(None), |at| signed::form(&known, section, at, &text, &lean))? {
+                        Some(form) => {
+                            is_read = signed::is_read(&readings, &tied, &format!("form/{form}"));
+                            vec![]
+                        }
+                        None => continue,
+                    }
+                }
+            };
+            if unit.waits.is_empty() && !is_read {
+                unit.waits.push(SECOND_READER.into());
+            } else if unit.waits.is_empty() {
+                unit.excluded = out.map(str::to_string);
+            }
+        }
         *read.entry(section.file.to_string()).or_default() += all.len() - before;
     }
     let mut seen = BTreeSet::new();

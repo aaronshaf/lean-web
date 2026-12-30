@@ -251,6 +251,22 @@ pub fn mark(line: &str) -> Option<(&str, &str)> {
     is_mark.then(|| (mark, rest.trim_start()))
 }
 
+/// Whether a unit is there: `6.8.2/38`, `6.8.2/note-1`, `A.3/table-2`, `4.7/picture-1`, `E.4.1/steps-2`.
+pub fn has(all: &[Section], unit: &str) -> bool {
+    let Some((section, own)) = unit.split_once('/') else { return false };
+    let (kinds, number): (&[Kind], &str) = match own.split_once('-') {
+        Some(("note", at)) => (&[Kind::Note], at),
+        Some(("table", at)) => (&[Kind::Table], at),
+        Some(("picture", at)) => (&[Kind::Picture], at),
+        Some(("steps", at)) => (&[Kind::Code, Kind::Syntax], at),
+        _ => (&[Kind::Prose], own),
+    };
+    let section = all.iter().find(|one| one.number == section);
+    let count =
+        section.map_or(0, |one| one.blocks.iter().filter(|block| kinds.contains(&block.kind)).count());
+    number.parse::<usize>().is_ok_and(|at| (1..=count).contains(&at))
+}
+
 /// The error of a block, with its file and line.
 pub fn at(section: &Section, block: &Block) -> String {
     format!("{} ({}:{})", section.number, section.file, block.line)

@@ -339,6 +339,9 @@ Where AV1's specification, last modified on 2023-06-12, leaves a decoder without
 | §5.9.2, `RefOrderHint` behind a first frame that is not shown | The same | The same, with 140 streams | 0 |
 | §7.9.1, `OrderHints` of a reference that is an intra frame | The same | The same, with 84 streams | 0 |
 | §7.12.3, §7.13.2, §7.13.3, numbers in a transform that need more bits than a stream may ask for | Streams keep to 8 bits more than a sample has, or 16 | Both have registers of 16 or 32 bits, and what is lost depends on the processor | Nothing is lost: every number is exact |
+| §7.3.1, the samples of a picture that no tile of a list covers | A decoder should not change them. Nothing says what they are | ? | 0 |
+| §A.3, when a frame is decoded, in a stream that has no schedule for it | The rate of decoded samples goes by these times. Nothing says them: a decoder that waits for nothing would always go at its full rate | ? | When its temporal unit is shown |
+| §A.3, how much smaller a frame has to be coded, for one of 128 bytes or fewer | A quotient by its bytes less 128 | ? | It is small enough |
 | §7.11.3.4, §7.20, samples and frames that a stream uses and never had | Streams have them | libaom refuses some of these frames, and dav1d others | The run ends by the name of the process that decides something by one of them, or that shows it |
 
 ## RFC 6386, VP8

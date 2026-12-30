@@ -52,6 +52,8 @@ pub enum Stmt {
     Forget(Expr),
     /// The first becomes what the second is, and nothing when that is nothing.
     Copy(Expr, Expr),
+    /// What another place of the text says is done here: `6.8.2/38`.
+    Said(String, Vec<Stmt>),
 }
 
 /// Where an output of a process goes.
@@ -279,6 +281,11 @@ impl Stmt {
                 put(out, "=");
                 from.signs(out);
             }
+            Stmt::Said(place, all) => {
+                put(out, "said");
+                put(out, place);
+                block(out, all);
+            }
         }
     }
 
@@ -295,7 +302,7 @@ impl Stmt {
             | Stmt::Require(_)
             | Stmt::Forget(_)
             | Stmt::Copy(..) => {}
-            Stmt::Block(all) => all.iter().for_each(|one| one.walk(look)),
+            Stmt::Block(all) | Stmt::Said(_, all) => all.iter().for_each(|one| one.walk(look)),
             Stmt::If(_, yes, no) => {
                 yes.walk(look);
                 no.iter().for_each(|one| one.walk(look));
@@ -321,7 +328,7 @@ impl Stmt {
             }
             Stmt::Require(own) | Stmt::Forget(own) => vec![own],
             Stmt::Copy(to, from) => vec![to, from],
-            Stmt::Block(_) | Stmt::Break => vec![],
+            Stmt::Block(_) | Stmt::Said(..) | Stmt::Break => vec![],
         }
     }
 }

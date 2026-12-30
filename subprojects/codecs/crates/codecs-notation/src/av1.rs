@@ -5,9 +5,11 @@ use std::path::Path;
 
 use anyhow::{Context as _, Result, ensure};
 
+use crate::checks::Checks;
 use crate::constants::{self, Constant};
 use crate::lean;
 use crate::markdown::{self, Section};
+use crate::marks::Marks;
 use crate::processes::{self, Made, Processes, State};
 use crate::read::{self, Open, Read};
 use crate::readings::Readings;
@@ -26,6 +28,9 @@ pub struct Text {
     /// What its words say.
     pub processes: Processes,
     pub readings: Readings,
+    /// What it asks of streams.
+    pub checks: Checks,
+    pub marks: Marks,
 }
 
 /// Read the text in this directory.
@@ -36,7 +41,16 @@ pub fn read(directory: &Path) -> Result<Text> {
     let constants = constants::constants(&sections)?;
     let readings = Readings::load()?;
     let processes = processes::processes(&sections, &pieces, &readings)?;
-    Ok(Text { sections, pieces, open, constants, processes, readings })
+    let mut checks = Checks::load()?;
+    checks.take(&pieces)?;
+    let marks = Marks::load()?;
+    for place in checks.places().iter().chain(marks.all().map(|(place, _)| place)) {
+        ensure!(
+            markdown::has(&sections, place),
+            "`checks.txt` or `marks.txt` has {place}, and the text has not"
+        );
+    }
+    Ok(Text { sections, pieces, open, constants, processes, readings, checks, marks })
 }
 
 /// Names in capitals that no table of the text has, by their sections: VBI is an array, one is a slip for another name, and the others are answers
@@ -128,6 +142,24 @@ impl Text {
         Ok(all)
     }
 
+    /// The same with what the text asks of a stream in its places, and the names of the functions that are others then.
+    pub fn checked(&self) -> Result<(Vec<Routine>, BTreeSet<String>)> {
+        let mut all = self.routines()?;
+        for (section, function) in self.checks.functions() {
+            all.push(Routine {
+                section: section.to_string(),
+                first: 0,
+                function: function.clone(),
+                outputs: vec![],
+                own: BTreeSet::new(),
+                kind: scopes::Kind::Code,
+            });
+        }
+        let mut changed = self.checks.put(&mut all)?;
+        changed.extend(self.checks.functions().map(|(_, own)| own.name.clone()));
+        Ok((all, changed))
+    }
+
     /// The size and the values of the tables that words define by others: each has the size of the first one that its formula looks into.
     fn made(&self) -> Result<Vec<(&Made, Expr, Expr)>> {
         let constants = self.constants.iter().map(|own| (&*own.name, &own.value)).collect();
@@ -163,10 +195,12 @@ impl Text {
         for place in self.readings.places().filter(|place| !self.processes.states.contains_key(place)) {
             all.push(format!("{} {}: `readings.txt` has it, and nothing is read there", place.0, place.1));
         }
-        let scopes = self.scopes(&self.routines()?)?;
+        // The same for the program with its checks, which has more.
+        let scopes = self.scopes(&self.checked()?.0)?;
         all.extend(scopes.problems);
         // What nobody writes a decoder has to have from the start.
-        let is_given = |name: &String| self.readings.given().iter().any(|(own, _)| own == name);
+        let given = || self.readings.given().iter().chain(self.checks.given());
+        let is_given = |name: &String| given().any(|(own, _)| own == name);
         let unwritten = scopes.unwritten.iter().filter(|(name, _)| !is_given(name));
         all.extend(unwritten.map(|(name, by)| format!("{by} reads {name}, which nobody writes")));
         Ok(all)
@@ -204,6 +238,76 @@ fn put(own: &Expr, name: &str, by: &Expr) -> Expr {
 /// A name that begins with a small letter is an array of a process, whose values are not the same each time.
 pub fn is_table(name: &str) -> bool {
     name.starts_with(|c: char| c.is_ascii_uppercase())
+}
+
+/// The tables that Lean by hand reads as they are printed, by their units: names, layers, levels, the pairs of scan tables, and an example.
+const PRINTED: &[&str] = &[
+    "4.10.7/table-1",
+    "6.7.5/table-1",
+    "6.7.5/table-2",
+    "9.2/table-1",
+    "A.3/table-1",
+    "A.3/table-2",
+    "A.3/table-3",
+];
+
+/// The sections whose formulas are no process of a decoder: they are about time.
+const FORMULAS: &[&str] = &["6.4.3", "6.4.4", "A.3", "E."];
+
+/// The rows of some tables, and the formulas between the words.
+fn facts(text: &Text) -> Result<String> {
+    let mut rows = Vec::new();
+    for unit in PRINTED {
+        let (section, at) = unit.split_once("/table-").context("a table")?;
+        let own = text.sections.iter().find(|own| own.number == section).context("no such section")?;
+        let mut tables = own.blocks.iter().filter(|block| block.kind == markdown::Kind::Table);
+        let table = tables.nth(at.parse::<usize>()? - 1).with_context(|| format!("no {unit}"))?;
+        let list = |all: Vec<String>| format!("[{}]", all.join(", "));
+        let all = constants::rows(table);
+        let of = all.iter().map(|row| list(row.iter().map(|cell| lean::text(cell)).collect()));
+        rows.push(format!("({}, [\n    {}])", lean::text(unit), of.collect::<Vec<_>>().join(",\n    ")));
+    }
+    let mut formulas = Vec::new();
+    for piece in &text.pieces {
+        if !FORMULAS
+            .iter()
+            .any(|own| piece.section == *own || own.ends_with('.') && piece.section.starts_with(own))
+        {
+            continue;
+        }
+        let steps = piece.items.iter().filter_map(|item| match item {
+            Item::Step(step) => Some(step.clone()),
+            // What has to hold, or a value: it is what the formula gives.
+            Item::Value(own) => Some(Stmt::Return(Some(own.clone()))),
+            _ => None,
+        });
+        let steps: Vec<Stmt> = steps.collect();
+        if !steps.is_empty() {
+            let unit = lean::text(&format!("{}/steps-{}", piece.section, piece.piece));
+            formulas.push(format!("({unit}, {})", lean::statements(&steps, 2)?));
+        }
+    }
+    let list = |name: &str, what: &str, kind: &str, all: &[String]| {
+        format!("/-- {what} -/\ndef {name} : List (String × List {kind}) := [\n  {}]\n", all.join(",\n  "))
+    };
+    let functions = text.pieces.iter().filter(|piece| piece.section.starts_with("E."));
+    let functions = functions.flat_map(|piece| {
+        piece.items.iter().filter_map(|item| match item {
+            Item::Function(own) => Some(lean::identifier(&own.name)),
+            _ => None,
+        })
+    });
+    Ok(format!(
+        "{}\n{}\n/-- The functions of the model of a decoder. -/\ndef modelFunctions : List Function := [{}]\n",
+        list(
+            "printed",
+            "Some tables as they are printed, a list for each row, by their units.",
+            "(List String)",
+            &rows
+        ),
+        list("formulas", "Formulas about time, by their units.", "Stmt", &formulas),
+        functions.collect::<Vec<_>>().join(", ")
+    ))
 }
 
 /// `5.9.2` is in `S5_9`.
@@ -289,31 +393,66 @@ pub fn modules(text: &Text) -> Result<Vec<(String, String)>> {
         list("constants", "Every name for a number.", "Constant", &constants),
     ];
     all.push((format!("{NAME}/Index.lean"), module(&imports, "all that it defines", &own.join("\n"))));
-    let routines = text.routines()?;
-    let scopes = text.scopes(&routines)?;
-    let own: Vec<String> = routines
-        .iter()
-        .zip(&scopes.all)
-        .map(|(own, scope)| lean::routine(&lean::identifier(&own.function.name), own, scope))
-        .collect::<Result<_>>()?;
-    let given = text.readings.given().iter().map(|(name, value)| format!("({}, {value})", lean::text(name)));
-    let given: Vec<String> = given.collect();
+    let program = |routines: &[Routine], changed: &BTreeSet<String>| -> Result<(Vec<String>, String)> {
+        let scopes = text.scopes(routines)?;
+        // A function that has checks is another one, with the same name.
+        let name = |own: &Routine| {
+            let is_other = changed.contains(&own.function.name);
+            format!("{}{}", if is_other { "Checked." } else { "" }, lean::identifier(&own.function.name))
+        };
+        let own = routines.iter().zip(&scopes.all);
+        let own = own.map(|(own, scope)| lean::routine(&name(own), own, scope)).collect::<Result<_>>()?;
+        Ok((own, lean::variables(&scopes.shared)))
+    };
+    let given = |all: &mut dyn Iterator<Item = &(String, i64)>| {
+        let own = all.map(|(name, value)| format!("({}, {value})", lean::text(name)));
+        own.collect::<Vec<_>>().join(", ")
+    };
+    let (own, shared) = program(&text.routines()?, &BTreeSet::new())?;
     let calls: Vec<String> = text
         .processes
         .calls
         .iter()
         .map(|(own, process)| format!("({}, {})", lean::text(own), lean::text(process)))
         .collect();
-    let program = format!(
+    let program_text = format!(
         "{}\n{}\n/-- What stays for all that follows. -/\ndef shared : List Variable :=\n  {}\n\n\
         /-- All of it, to run. -/\ndef program : Program := {{ routines, shared, tables, constants, calls, given := [{}] }}\n",
         list("routines", "Every function with what its names are.", "Routine", &own),
         list("calls", "The calls that start a process.", "(String × String)", &calls),
-        lean::variables(&scopes.shared),
-        given.join(", ")
+        shared,
+        given(&mut text.readings.given().iter())
     );
     let imports = [&*format!("Codecs.Gen.{NAME}.Index"), "Codecs.Notation.Program"];
-    all.push((format!("{NAME}/Program.lean"), module(&imports, "as a program", &program)));
+    all.push((format!("{NAME}/Program.lean"), module(&imports, "as a program", &program_text)));
+    all.push((
+        format!("{NAME}/Facts.lean"),
+        module(
+            &["Codecs.Gen.Av1.SE_4", "Codecs.Gen.Av1.SE_5"],
+            "tables as they are printed, and formulas about time",
+            &facts(text)?,
+        ),
+    ));
+    // What the text asks of streams is apart, for a decoder does not run it.
+    let (routines, changed) = text.checked()?;
+    let mut own = String::new();
+    for one in routines.iter().filter(|own| changed.contains(&own.function.name)) {
+        let term = lean::function(&one.function, &one.section).with_context(|| one.section.clone())?;
+        own.push_str(&format!(
+            "/-- {NAME} {}, with what it asks of streams. -/\n{}\n",
+            one.section,
+            term.replacen("def ", "def Checked.", 1)
+        ));
+    }
+    let (list_of, shared) = program(&routines, &changed)?;
+    let own = format!(
+        "{own}{}\n/-- The program, with what its text asks of a stream. -/\ndef checked : Program := {{ program with\n  routines := checkedRoutines\n  \
+        shared := {shared}\n  given := [{}] }}\n",
+        list("checkedRoutines", "Every function, those with checks among them.", "Routine", &list_of),
+        given(&mut text.readings.given().iter().chain(text.checks.given()))
+    );
+    let import = format!("Codecs.Gen.{NAME}.Program");
+    all.push((format!("{NAME}/Checked.lean"), module(&[&import], "with what it asks of streams", &own)));
     Ok(all)
 }
 

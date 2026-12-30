@@ -1,4 +1,4 @@
-import Codecs.Av1.Decode
+import Codecs.Av1.Tiles
 import Codecs.Vp8.Decode
 import Crypto.Hash.Function
 import Protocol.Batch
@@ -87,6 +87,21 @@ def answer (request : Json) (pieces : List ByteArray) : Except String (String ×
     | first => beginning first s
   return all framing most pieces s 0 .empty
 
+/-- What a stream does not keep to, and what its level and the model of a decoder say of each of its operating points. -/
+def checked (data : ByteArray) (framing : Framing) : Json :=
+  let r := check data framing
+  let ended := match r.ended with
+    | .done => "done"
+    | .needsInput => "needsInput"
+    | .error (.refused f) => s!"error.refused.{f}"
+    | .error (.undefined f) => s!"error.undefined.{f}"
+    | .limit name => s!"limit.{name}"
+    | .unsupported what => s!"unsupported.{what}"
+  let points := (operatingPoints data framing).map fun s => .obj [
+    ("level", .num s.own.level), ("problems", .arr ((Levels.problems s.own).map .str)),
+    ("model", match Model.problems s with | some all => .arr (all.map .str) | none => .null)]
+  .obj [("ended", .str ended), ("problems", .arr (r.problems.map .str)), ("frames", .num r.frames.length), ("metadata", .num r.metadata.length), ("points", .arr points)]
+
 end Av1
 
 namespace Vp8
@@ -125,6 +140,9 @@ def ofCodec (name : String) (request : Json) : Except String Json := do
   | "av1" =>
     let (ended, frames, samples) ← Av1.answer request pieces
     return .obj [("ended", .str ended), ("frames", .num frames), ("md5", .str (sum samples))]
+  | "av1-check" =>
+    let framing := if (← request.getD "framing" Json.str? "plain") == "delimited" then Codecs.Av1.Framing.delimited else .plain
+    return Av1.checked (pieces.foldl (· ++ ·) .empty) framing
   | "vp8" => return Vp8.answer pieces
   | _ => return unsupported name
 

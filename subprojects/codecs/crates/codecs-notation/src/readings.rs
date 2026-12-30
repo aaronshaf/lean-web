@@ -56,7 +56,7 @@ fn unfold(source: &str, sets: &Sets) -> String {
 }
 
 /// Statements that are written here from this line on.
-fn steps(source: &str, line: usize) -> Result<Vec<Stmt>> {
+pub fn steps(source: &str, line: usize) -> Result<Vec<Stmt>> {
     let items = parse::items(&Piece::cut(source, Form::Code, line)?.signs)
         .with_context(|| format!("what is said from line {line} on"))?;
     let step = |item| match item {
@@ -84,6 +84,7 @@ fn asked(own: Expr) -> Expr {
         Expr::Paren(a) => Expr::Paren(inside(a)),
         Expr::Before(mark, a) => Expr::Before(mark, inside(a)),
         Expr::Between(mark, a, b) => Expr::Between(mark, inside(a), inside(b)),
+        Expr::Choice(a, b, c) => Expr::Choice(inside(a), inside(b), inside(c)),
         other => other,
     }
 }
@@ -100,7 +101,7 @@ fn built_in(own: Stmt) -> Stmt {
             Stmt::Forget(inputs.remove(0))
         }
         Stmt::Do(Expr::Call(name, mut inputs)) if name == "require" && inputs.len() == 1 => {
-            Stmt::Require(inputs.remove(0))
+            Stmt::Require(asked(inputs.remove(0)))
         }
         Stmt::Set(to, mark, Expr::Call(name, mut inputs)) if name == "every" && inputs.len() == 1 => {
             Stmt::Set(to, mark, Expr::Every(Box::new(inputs.remove(0))))
@@ -147,7 +148,7 @@ struct Slip {
 }
 
 /// `3-5,8`
-fn numbers(own: &str) -> Result<Vec<usize>> {
+pub fn numbers(own: &str) -> Result<Vec<usize>> {
     let mut all = Vec::new();
     for part in own.split(',') {
         let (from, to) = part.split_once('-').unwrap_or((part, part));

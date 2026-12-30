@@ -1,6 +1,6 @@
 # Wrong names and signs in AV1's processes
 
-**Clause**: the AV1 Bitstream & Decoding Process Specification, last modified on 2023-06-12: §7.11.2.4, §7.11.3.3, §7.11.3.6, §7.16, §7.18.2, §7.18.3.1.
+**Clause**: the AV1 Bitstream & Decoding Process Specification, last modified on 2023-06-12: §7.3.2, §7.11.2.4, §7.11.3.3, §7.11.3.6, §7.16, §7.18.2, §7.18.3.1.
 
 **What the text says.** Six places say something that cannot be meant. The paragraphs are counted in their section, from 1.
 
@@ -30,6 +30,8 @@
 | §7.18.3.1 | `8-bit/film_grain/420_oddheight.ivf` | 248d864983641a2af5962b7c209a5e55 | the sentence cannot be read, and without it there is no frame |
 
 **What the transcription does.** `readings.txt` and `corrections.txt` of `subprojects/codecs/crates/codecs-notation` have each sign with its place and what is read instead. The suite `codecs/av1` has the six streams.
+
+**One more, which no stream here shows.** The pseudo-code of §7.3.2 calls a function of §5.11.2 with one argument, and there it has three. It is read as §5.11.2 calls it itself. Then the tiles of a list have the samples that they have in an ordinary frame (`lists_give_the_tiles_of_frames`). No other decoder of such lists was run for it yet.
 
 **Seen, and without effect.** §7.11.2.1, paragraph 45, gives the process of §7.11.2.2 an input that this one does not have. §E.4.6 uses a name for a type of frame that no table has.
 
