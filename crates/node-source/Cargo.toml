@@ -12,6 +12,7 @@ inputs = ["node-source"]
 
 [dependencies]
 anyhow.workspace = true
+generated.workspace = true
 notation = { path = "../notation" }
 units = { path = "../units" }
 versions.workspace = true

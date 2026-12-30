@@ -11,7 +11,7 @@ mod normalize;
 mod sequences;
 mod terms;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Context as _, Result, bail};
@@ -63,17 +63,10 @@ fn run(arguments: &[String]) -> Result<bool> {
         ),
     ];
     let modules = lean::modules(&versions, &roles)?;
-    let paths = modules.iter().map(|(name, lean)| (Path::new(DIRECTORY).join(name), lean));
-    let stale: Vec<(PathBuf, &String)> =
-        paths.filter(|(path, lean)| !std::fs::read_to_string(path).is_ok_and(|old| old == **lean)).collect();
+    let modules = generated::files(modules)?;
     if is_check {
-        stale.iter().for_each(|(path, _)| println!("{} is not what the database gives", path.display()));
-        return Ok(stale.is_empty());
+        return generated::is_right(Path::new(DIRECTORY), &modules);
     }
-    for (path, lean) in &stale {
-        std::fs::create_dir_all(path.parent().context("the file has a directory")?)?;
-        std::fs::write(path, lean).with_context(|| format!("writing {}", path.display()))?;
-    }
-    println!("{DIRECTORY}: {} Lean files, {} changed", modules.len(), stale.len());
+    println!("{DIRECTORY}: {}", generated::write(Path::new(DIRECTORY), &modules)?);
     Ok(true)
 }

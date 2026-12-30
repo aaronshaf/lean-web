@@ -17,6 +17,7 @@ inputs = ["wgsl"]
 
 [dependencies]
 anyhow.workspace = true
+generated.workspace = true
 notation.workspace = true
 units.workspace = true
 versions.workspace = true

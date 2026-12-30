@@ -1,8 +1,6 @@
 //! The grammar of JSON (spec 015 FR9), as ECMA-404 has it. Its source writes productions as that of ECMA-262 does, so `gen` takes
 //! them from there as they are: there is no transcription that could say something else.
 
-use std::path::Path;
-
 use anyhow::{Context, Result, ensure};
 use notation::grammar::{self, Production};
 use versions::Versions;
@@ -11,7 +9,7 @@ use crate::code::{self, Definitions, Module};
 use crate::lean;
 
 /// Where its generated Lean is, and the namespace.
-const LEAN: &str = "lean/Ecma/Gen/Ecma404/Productions.lean";
+const LEAN: &str = "Ecma404/Productions.lean";
 const NAMESPACE: &str = "Ecma.Gen.Ecma404";
 
 /// What encloses the productions that a standard defines. Others are examples.
@@ -66,25 +64,14 @@ fn module(version: &str, productions: &[Production]) -> Result<String> {
     Ok(text.replacen("from spec-data/", "from the source of ECMA-404", 1))
 }
 
-/// Write the Lean of the edition that the default version set has; with `check`, say whether it is there as it should be.
-pub fn generate(versions: &Versions, check: bool) -> Result<bool> {
+/// The Lean of the edition that the default version set has: its path in the directory of what is generated for `Ecma`, and its text.
+pub fn generate(versions: &Versions) -> Result<(String, String)> {
     let set = versions.set(versions::DEFAULT_SET)?;
     let source = set.directory("ecma404")?.join("spec.html");
     let text = std::fs::read_to_string(&source).with_context(|| format!("reading {}", source.display()))?;
     let productions = productions(&text).with_context(|| format!("in {}", source.display()))?;
-    let module = module(set.version("ecma404")?, &productions)?;
     println!("ecma404: {} productions", productions.len());
-    let lean = Path::new(LEAN);
-    if std::fs::read_to_string(lean).is_ok_and(|there| there == module) {
-        return Ok(true);
-    }
-    if check {
-        println!("{LEAN} is not what the standard's productions give");
-        return Ok(false);
-    }
-    std::fs::create_dir_all(lean.parent().context("a file is in a directory")?)?;
-    std::fs::write(lean, module).with_context(|| format!("writing {LEAN}"))?;
-    Ok(true)
+    Ok((LEAN.to_string(), module(set.version("ecma404")?, &productions)?))
 }
 
 #[cfg(test)]

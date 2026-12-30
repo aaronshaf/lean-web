@@ -16,6 +16,7 @@ publish = false
 anyhow = "1"
 conformance = { path = "crates/conformance" }
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+generated = { path = "crates/generated" }
 notation = { path = "crates/notation" }
 numbers = { path = "crates/numbers" }
 pdf-text = { path = "crates/pdf-text" }

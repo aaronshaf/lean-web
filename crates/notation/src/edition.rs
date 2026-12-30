@@ -494,43 +494,6 @@ impl Edition {
     }
 }
 
-impl Edition {
-    /// Write the generated Lean, and remove what is no longer generated. A file that is right
-    /// already keeps its time, so that Lake does not build it again. The result is how many changed.
-    pub fn write_lean(&self, files: &BTreeMap<String, String>) -> Result<usize> {
-        let mut changed = 0;
-        for (path, text) in files {
-            let path = self.lean.join(path);
-            if std::fs::read_to_string(&path).is_ok_and(|old| old == *text) {
-                continue;
-            }
-            write(&path, text)?;
-            changed += 1;
-        }
-        Ok(changed + self.remove_others(&self.lean, files)?)
-    }
-}
-
-impl Edition {
-    /// Remove what is in a directory of the generated Lean and not among the files, and the directories that have nothing then.
-    fn remove_others(&self, dir: &Path, files: &BTreeMap<String, String>) -> Result<usize> {
-        let mut removed = 0;
-        for path in sorted(dir)? {
-            let within = path.strip_prefix(&self.lean)?.to_string_lossy().into_owned();
-            if path.is_dir() {
-                removed += self.remove_others(&path, files)?;
-                if sorted(&path)?.is_empty() {
-                    std::fs::remove_dir(&path).with_context(|| format!("removing {}", path.display()))?;
-                }
-            } else if !files.contains_key(&within) {
-                std::fs::remove_file(&path).with_context(|| format!("removing {}", path.display()))?;
-                removed += 1;
-            }
-        }
-        Ok(removed)
-    }
-}
-
 impl Transcribed {
     /// Whether it is in an annex. Annex B changes the grammar and the rules of the clauses.
     pub fn in_annex(&self) -> bool {

@@ -17,6 +17,7 @@ reads = ["adobe-core14-metrics", "adobe-glyph-list", "encoding"]
 
 [dependencies]
 anyhow.workspace = true
+generated.workspace = true
 pdf-text = { path = "../../../../crates/pdf-text" }
 units.workspace = true
 versions.workspace = true

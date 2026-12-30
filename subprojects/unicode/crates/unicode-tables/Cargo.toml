@@ -13,6 +13,7 @@ reads = ["unicode"]
 
 [dependencies]
 anyhow.workspace = true
+generated.workspace = true
 versions.workspace = true
 
 [lints]

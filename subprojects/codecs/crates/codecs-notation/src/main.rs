@@ -10,7 +10,7 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-use anyhow::{Context as _, Result, bail};
+use anyhow::{Result, bail};
 use codecs_notation::{av1, coverage, markdown, read};
 use versions::{DEFAULT_SET, Versions};
 
@@ -40,29 +40,13 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
     let av1 = set.directory("av1-spec")?;
     match arguments {
         ["gen"] => {
-            let text = av1::read(&av1)?;
-            let modules = av1::modules(&text)?;
-            for (name, own) in &modules {
-                let path = root.join(OUT).join(name);
-                std::fs::create_dir_all(path.parent().context("a module in a directory")?)?;
-                // What is the same stays as old as it is, and is not built again.
-                if !is_written(&path, own) {
-                    std::fs::write(&path, own).with_context(|| format!("writing {}", path.display()))?;
-                }
-            }
-            println!("codecs-notation: {} modules", modules.len());
+            let modules = generated::files(av1::modules(&av1::read(&av1)?)?)?;
+            println!("codecs-notation: {}", generated::write(&root.join(OUT), &modules)?);
             Ok(true)
         }
         ["gen", "--check"] => {
             let text = av1::read(&av1)?;
-            let mut good = true;
-            for (name, own) in av1::modules(&text)? {
-                let path = root.join(OUT).join(name);
-                if !is_written(&path, &own) {
-                    println!("{} is not what `codecs-notation gen` writes", path.display());
-                    good = false;
-                }
-            }
+            let mut good = generated::is_right(&root.join(OUT), &generated::files(av1::modules(&text)?)?)?;
             for piece in &text.pieces {
                 piece.check()?;
             }
@@ -94,8 +78,4 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
             "the commands are `gen [--check]`, `coverage --input av1-spec=<directory>` and `signs <section> <piece>`"
         ),
     }
-}
-
-fn is_written(path: &Path, own: &str) -> bool {
-    std::fs::read_to_string(path).is_ok_and(|written| written == own)
 }

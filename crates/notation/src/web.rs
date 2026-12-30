@@ -3092,39 +3092,34 @@ pub fn named_intrinsics(versions: &Versions) -> Result<BTreeSet<String>> {
     Ok(out)
 }
 
-/// Write the Lean of the web standards' transcriptions. With `compare` write nothing, and check the
-/// transcriptions against their standards instead.
-pub fn generate(versions: &Versions, compare: bool) -> Result<bool> {
+/// Where the Lean of the web standards is, which nothing else writes.
+pub const LEAN: &str = "lean/Web/Gen";
+
+/// The Lean of the web standards' transcriptions, by its paths in `LEAN`. With `compare` the transcriptions are checked against their standards, too;
+/// what is wrong is printed, and `ok` is not true then.
+pub fn generate(versions: &Versions, compare: bool, ok: &mut bool) -> Result<generated::Files> {
     let root = Path::new(".");
     let library = Library::transcribed(root, versions)?;
-    let mut ok = true;
+    let mut all = generated::Files::new();
     let mut programs = Vec::new();
     for web in &library.webs {
         let name = &web.name;
         let files = web.lean().with_context(|| format!("in {name}"))?;
-        programs.push(web.edition().namespace);
-        if compare {
-            if web.lean()? != files {
-                println!("{name}: generating twice gives two results");
-                ok = false;
-            }
-            continue;
+        if compare && web.lean()? != files {
+            println!("{name}: generating twice gives two results");
+            *ok = false;
         }
         let edition = web.edition();
-        let written = edition.write_lean(&files)?;
-        println!("{}: {} Lean files, {written} changed", edition.lean.display(), files.len());
+        programs.push(edition.namespace);
+        let inside =
+            edition.lean.strip_prefix(LEAN).context("a standard is in the directory of the web's")?;
+        all.extend(files.into_iter().map(|(path, text)| (format!("{}/{path}", inside.display()), text)));
     }
     if compare {
-        return Ok(check(&Library::read(root, versions)?, &[], Show::Wrong)? && ok);
+        *ok &= check(&Library::read(root, versions)?, &[], Show::Wrong)?;
     }
-    let (path, text) = (Path::new("lean/Web/Gen/Latest.lean"), latest(&programs));
-    if std::fs::read_to_string(path).is_ok_and(|old| old == text) {
-        println!("{}: not changed", path.display());
-    } else {
-        edition::write(path, &text)?;
-        println!("{}: changed", path.display());
-    }
-    Ok(ok)
+    all.insert("Latest.lean".to_string(), latest(&programs));
+    Ok(all)
 }
 
 /// The module that names the versions of the default set, so that no other does (spec 003 FR13).

@@ -76,16 +76,11 @@ fn run(args: &[String]) -> Result<bool> {
     let list = || List::read(&source);
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["gen"] => {
-            let modules = lean::modules(&list()?)?;
-            let changed = lean::write(Path::new("."), &modules)?;
-            println!("Node {}: {} Lean files, {changed} changed", set.version(units::TEXT)?, modules.len());
+            let written = generated::write(Path::new(lean::DIRECTORY), &lean::modules(&list()?)?)?;
+            println!("Node {}: {written}", set.version(units::TEXT)?);
             Ok(true)
         }
-        ["gen", "--check"] => {
-            let stale = lean::stale(Path::new("."), &lean::modules(&list()?)?);
-            stale.iter().for_each(|path| println!("{} is not what the source gives", path.display()));
-            Ok(stale.is_empty())
-        }
+        ["gen", "--check"] => generated::is_right(Path::new(lean::DIRECTORY), &lean::modules(&list()?)?),
         ["list"] => {
             let asked = js::Asked::of(&set.directory("node")?)?;
             units::numbers(&list()?, &asked).iter().for_each(|line| println!("{line}"));

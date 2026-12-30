@@ -30,18 +30,10 @@ fn run(args: &[String]) -> Result<bool> {
     let set = versions.set("latest")?;
     let (version, ucd) = (set.version_of_profiles("unicode")?, set.directory_of_profiles("unicode")?);
     let files = unicode::generate(&ucd, version)?;
-    let lean = Path::new("lean");
+    let directory = Path::new(unicode::DIRECTORY);
     if check {
-        let stale: Vec<_> = files
-            .iter()
-            .filter(|(name, text)| std::fs::read_to_string(lean.join(name)).ok().as_ref() != Some(text))
-            .collect();
-        for (name, _) in &stale {
-            println!("lean/{} is not what Unicode {version} gives", name.display());
-        }
-        return Ok(stale.is_empty());
+        return generated::is_right(directory, &files);
     }
-    let changed = unicode::write(lean, &files)?;
-    println!("Unicode {version}: {} Lean files, {changed} changed", files.len());
+    println!("Unicode {version}: {}", generated::write(directory, &files)?);
     Ok(true)
 }

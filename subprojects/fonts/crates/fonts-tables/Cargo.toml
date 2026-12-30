@@ -12,6 +12,7 @@ writes = "lean/Fonts/Gen/"
 
 [dependencies]
 anyhow.workspace = true
+generated.workspace = true
 fonts-pages = { path = "../fonts-pages" }
 versions.workspace = true
 

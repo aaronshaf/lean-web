@@ -283,41 +283,14 @@ fn show_coverage(generated: &Generated) {
     }
 }
 
+/// The modules by their names, and none that somebody wrote before: Lake would build what another version of the source or of this program wrote.
 fn write(generated: &Generated) -> Result<()> {
-    let out = Path::new(OUT);
-    fs::create_dir_all(out).with_context(|| format!("creating {OUT}"))?;
-    let mut written = 0;
-    for (name, text) in &generated.modules {
-        let path = out.join(name);
-        // Lake builds what is newer than its result.
-        if fs::read_to_string(&path).ok().as_ref() != Some(text) {
-            fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
-            written += 1;
-        }
-    }
-    // Lake would build what another version of the source or of this program wrote.
-    let old = written::others(out, &generated.modules)?;
-    for path in &old {
-        fs::remove_file(path).with_context(|| format!("removing {}", path.display()))?;
-    }
-    println!("{OUT}: {} Lean files, {written} changed, {} removed", generated.modules.len(), old.len());
+    let modules = generated::files(generated.modules.iter().cloned())?;
+    println!("{OUT}: {}", generated::write(Path::new(OUT), &modules)?);
     Ok(())
 }
 
 /// Whether the modules that are there are what the source gives.
 fn is_written(generated: &Generated) -> Result<bool> {
-    let mut good = true;
-    for (name, text) in &generated.modules {
-        let path = Path::new(OUT).join(name);
-        let there = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-        if there != *text {
-            println!("{}: not what the source gives", path.display());
-            good = false;
-        }
-    }
-    for path in written::others(Path::new(OUT), &generated.modules)? {
-        println!("{}: nothing of the source gives this", path.display());
-        good = false;
-    }
-    Ok(good)
+    generated::is_right(Path::new(OUT), &generated::files(generated.modules.iter().cloned())?)
 }

@@ -127,6 +127,8 @@ fn run(args: &[String]) -> Result<bool> {
             known(&["--check", "--coverage"])?;
             ensure!(chosen.is_none(), "`gen` takes the names of texts, and none for all");
             let mut ok = true;
+            // What is generated from ECMA-262 in all its editions and from ECMA-404, by the paths in the one directory.
+            let mut ecma = generated::Files::new();
             // Every text that is transcribed says which intrinsic objects ECMA-262's program has to have.
             let named = web::named_intrinsics(&versions)?;
             let mut known = Vec::new();
@@ -145,7 +147,19 @@ fn run(args: &[String]) -> Result<bool> {
                 }
                 match edition.data.is_dir() {
                     true => {
-                        ok &= generate(&edition, &later, &named, check, flags.contains(&"--coverage"))?;
+                        let coverage = flags.contains(&"--coverage");
+                        let files = generate(&edition, &later, &named, check, coverage, &mut ok)?;
+                        if names.is_empty() {
+                            let inside = edition.lean.strip_prefix(ECMA);
+                            let inside =
+                                inside.context("an edition is in the directory of ECMA-262")?.display();
+                            let own =
+                                files.into_iter().map(|(path, text)| (format!("{inside}/{path}"), text));
+                            ecma.extend(own);
+                        } else {
+                            // The others stay as they are.
+                            ok &= written(&edition.lean, &files, check)?;
+                        }
                         if check {
                             let project = clauses::project(&versions)?;
                             for text in [&edition].into_iter().chain(&later) {
@@ -160,8 +174,12 @@ fn run(args: &[String]) -> Result<bool> {
                 bail!("no text `{other}` among {}", known.join(", "));
             }
             if names.is_empty() {
-                ok &= json::generate(&versions, flags.contains(&"--check"))?;
-                ok &= web::generate(&versions, flags.contains(&"--check"))?;
+                let check = flags.contains(&"--check");
+                let (path, module) = json::generate(&versions)?;
+                ecma.insert(path, module);
+                ok &= written(Path::new(ECMA), &ecma, check)?;
+                let web = web::generate(&versions, check, &mut ok)?;
+                ok &= written(Path::new(web::LEAN), &web, check)?;
             }
             Ok(ok)
         }
@@ -224,13 +242,27 @@ fn later_of(edition: &Edition, versions: &Versions, can_do_without: bool) -> Res
     Ok(out)
 }
 
+/// Where the Lean of ECMA-262 and ECMA-404 is, which nothing else writes.
+const ECMA: &str = "lean/Ecma/Gen";
+
+/// Have a directory have these files and no others, or say what in it is not so.
+fn written(directory: &Path, files: &generated::Files, check: bool) -> Result<bool> {
+    if !check {
+        println!("{}: {}", directory.display(), generated::write(directory, files)?);
+        return Ok(true);
+    }
+    generated::is_right(directory, files)
+}
+
+/// The Lean of an edition with the texts that came after it. What is wrong with it is printed, and `ok` is not true then.
 fn generate(
     edition: &Edition,
     later: &[Edition],
     named: &BTreeSet<String>,
     check: bool,
     coverage: bool,
-) -> Result<bool> {
+    ok: &mut bool,
+) -> Result<Files> {
     let read = || Ok::<_, anyhow::Error>(Read { named: named.clone(), ..Read::new(edition)? });
     let own = read()?;
     let later: Vec<Read> = later.iter().map(Read::new).collect::<Result<_>>()?;
@@ -241,26 +273,22 @@ fn generate(
         (lean_of(&own, &later), again.map(|made| made.join().expect("no thread ends early")))
     });
     let files = files?;
-    let mut ok = true;
-    if let Some(again) = again {
-        if again? != files {
-            println!("generating twice gives two results");
-            ok = false;
-        }
-    } else {
-        let written = edition.write_lean(&files)?;
-        println!("{}: {} Lean files, {written} changed", edition.lean.display(), files.len());
+    if let Some(again) = again
+        && again? != files
+    {
+        println!("generating twice gives two results");
+        *ok = false;
     }
     for read in [&own].into_iter().chain(&later).filter(|_| check || coverage) {
         let spec = read.edition.text()?;
         if check {
-            ok &= read.check(&spec)?;
+            *ok &= read.check(&spec)?;
         }
         if coverage {
             show_coverage(&spec, &read.transcribed)?;
         }
     }
-    Ok(ok)
+    Ok(files)
 }
 
 /// The parts of an edition's program, and those of Annex B, which changes the grammar and the rules of the

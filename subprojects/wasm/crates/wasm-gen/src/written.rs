@@ -42,7 +42,7 @@ impl Written {
         if !self.to.is_dir() {
             return Ok(None);
         }
-        Ok(Some(format!("from {}\nto {}\n", self.from, hash(files(&self.to)?)?)))
+        Ok(Some(format!("from {}\nto {}\n", self.from, hash(modules(&self.to)?)?)))
     }
 }
 
@@ -58,16 +58,15 @@ fn hash(mut files: Vec<PathBuf>) -> Result<String> {
     Ok(hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
+/// The modules in a directory and in those below it.
+fn modules(directory: &Path) -> Result<Vec<PathBuf>> {
+    Ok(generated::there(directory)?.into_iter().map(|name| directory.join(name)).collect())
+}
+
 /// The files of a directory.
 pub fn files(directory: &Path) -> Result<Vec<PathBuf>> {
     let entries = fs::read_dir(directory).with_context(|| format!("reading {}", directory.display()))?;
     entries.map(|entry| Ok(entry?.path())).collect()
-}
-
-/// The files of a directory that are none of these modules.
-pub fn others(directory: &Path, modules: &[(String, String)]) -> Result<Vec<PathBuf>> {
-    let is_module = |path: &PathBuf| modules.iter().any(|(name, _)| directory.join(name) == *path);
-    Ok(files(directory)?.into_iter().filter(|path| !is_module(path)).collect())
 }
 
 #[cfg(test)]
@@ -97,8 +96,17 @@ mod tests {
             run().record().unwrap();
             assert!(run().is_current().unwrap());
         };
-        for name in ["program", "source/1", "source/2", "Gen/A.lean", "Gen/C.lean", "target/written.txt"] {
+        for name in [
+            "program",
+            "source/1",
+            "source/2",
+            "Gen/A.lean",
+            "Gen/C.lean",
+            "Gen/Deep/C.lean",
+            "target/written.txt",
+        ] {
             start();
+            fs::create_dir_all(path(name).parent().unwrap()).unwrap();
             fs::write(path(name), "another").unwrap();
             assert!(!run().is_current().unwrap(), "{name}");
         }
@@ -123,20 +131,6 @@ mod tests {
         start();
         fs::remove_dir_all(path("Gen")).unwrap();
         assert!(!run().is_current().unwrap());
-        fs::remove_dir_all(&base).unwrap();
-    }
-
-    /// spec 003 FR8: a module that is not written any more is one that `gen` removes and `gen --check` refuses.
-    #[test]
-    fn old_modules_are_found() {
-        let base = std::env::temp_dir().join(format!("wasm-gen-others-{}", std::process::id()));
-        fs::create_dir_all(&base).unwrap();
-        for name in ["A.lean", "B.lean"] {
-            fs::write(base.join(name), name).unwrap();
-        }
-        let module = |name: &str| (name.to_string(), String::new());
-        assert_eq!(others(&base, &[module("B.lean"), module("C.lean")]).unwrap(), [base.join("A.lean")]);
-        assert_eq!(others(&base, &[module("A.lean"), module("B.lean")]).unwrap(), Vec::<PathBuf>::new());
         fs::remove_dir_all(&base).unwrap();
     }
 }

@@ -58,18 +58,12 @@ fn run(arguments: &[String]) -> Result<bool> {
     let set = versions.set(DEFAULT_SET)?;
     let texts = Texts::of(&set)?;
     let (files, is_all_noticed) = files(&texts, is_check)?;
-    let paths = files.iter().map(|(name, lean)| (Path::new(DIRECTORY).join(name), lean));
-    let stale: Vec<(PathBuf, &String)> =
-        paths.filter(|(path, lean)| !std::fs::read_to_string(path).is_ok_and(|old| old == **lean)).collect();
+    let files = generated::files(files)?;
     if is_check {
-        stale.iter().for_each(|(path, _)| println!("{} is not what its text gives", path.display()));
-        return Ok(stale.is_empty() && is_all_noticed & is_quoted_where_it_stands(&texts)?);
+        let is_right = generated::is_right(Path::new(DIRECTORY), &files)?;
+        return Ok(is_right && is_all_noticed & is_quoted_where_it_stands(&texts)?);
     }
-    for (path, lean) in &stale {
-        std::fs::create_dir_all(path.parent().context("the file has a directory")?)?;
-        std::fs::write(path, lean).with_context(|| format!("writing {}", path.display()))?;
-    }
-    println!("{DIRECTORY}: {} Lean files, {} changed", files.len(), stale.len());
+    println!("{DIRECTORY}: {}", generated::write(Path::new(DIRECTORY), &files)?);
     Ok(true)
 }
 

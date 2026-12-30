@@ -107,7 +107,7 @@ fn run(arguments: &[String]) -> Result<bool> {
             }
         }
     }
-    write(&modules(&text)?, is_check)
+    write(modules(&text)?, is_check)
 }
 
 /// Read the version of a set.
@@ -282,31 +282,11 @@ fn modules(text: &Text) -> Result<Vec<(String, String)>> {
 }
 
 /// Write the modules, or say which ones are not there as they should be.
-fn write(modules: &[(String, String)], is_check: bool) -> Result<bool> {
-    let out = Path::new(OUT);
-    let there: Vec<PathBuf> = match std::fs::read_dir(out) {
-        Ok(entries) => entries.map(|entry| Ok(entry?.path())).collect::<Result<_>>()?,
-        Err(_) => vec![],
-    };
-    let paths: Vec<(PathBuf, &String)> = modules.iter().map(|(name, lean)| (out.join(name), lean)).collect();
-    // Lake would build what another version of the text or of this program wrote.
-    let old: Vec<&PathBuf> = there.iter().filter(|path| !paths.iter().any(|(own, _)| own == *path)).collect();
-    let stale: Vec<&(PathBuf, &String)> = paths
-        .iter()
-        .filter(|(path, lean)| !std::fs::read_to_string(path).is_ok_and(|own| own == **lean))
-        .collect();
+fn write(modules: Vec<(String, String)>, is_check: bool) -> Result<bool> {
+    let (out, modules) = (Path::new(OUT), generated::files(modules)?);
     if is_check {
-        stale.iter().for_each(|(path, _)| println!("{} is not what the text gives", path.display()));
-        old.iter().for_each(|path| println!("{}: nothing of the text gives this", path.display()));
-        return Ok(stale.is_empty() && old.is_empty());
+        return generated::is_right(out, &modules);
     }
-    std::fs::create_dir_all(out).with_context(|| format!("creating {OUT}"))?;
-    for (path, lean) in &stale {
-        std::fs::write(path, lean).with_context(|| format!("writing {}", path.display()))?;
-    }
-    for path in &old {
-        std::fs::remove_file(path).with_context(|| format!("removing {}", path.display()))?;
-    }
-    println!("{OUT}: {} Lean files, {} changed, {} removed", modules.len(), stale.len(), old.len());
+    println!("{OUT}: {}", generated::write(out, &modules)?);
     Ok(true)
 }

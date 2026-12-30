@@ -323,8 +323,9 @@ const WRITTEN: &str = "target/test-knowledge/generators.json";
 
 /// Have each generator write in a place of its own, where the only inputs are those that it says it reads, without what of them is a test
 /// (`PARTS`), and refuse a module that is another one there: what it says can be from a test, or somebody who only wants the library would
-/// miss an input. What a generator has written there once, has come from no test, so it is not asked again while its program and its modules
-/// are the same and it may read the same.
+/// miss an input. In each of its directories there is a module already that nobody writes, and that is gone afterwards, or Lake would build what an
+/// earlier generator has left (spec 003 FR8). What a generator has written there once, has come from no test, so it is not asked again while its
+/// program and its modules are the same and it may read the same.
 fn write_without_tests(
     repo: &Repo,
     programs: &Programs,
@@ -346,7 +347,7 @@ fn write_without_tests(
         // Another one can read something else and write the same.
         let program = std::fs::read(programs.path(package)).unwrap_or_default();
         let program = fetch::sha256(&program);
-        fetch::sha256(format!("{program}\n{says}{}", own.collect::<String>()).as_bytes())
+        fetch::sha256(format!("{program}\n{says}{LEFT_OVER}\n{}", own.collect::<String>()).as_bytes())
     };
     let record = std::fs::read_to_string(repo.path(WRITTEN)).unwrap_or_default();
     let mut written: BTreeMap<String, String> = serde_json::from_str(&record).unwrap_or_default();
@@ -361,6 +362,11 @@ fn write_without_tests(
     let there = |package: &str| -> Result<(BTreeMap<String, String>, Vec<Module>)> {
         let place = Repo { root: places.join(package) };
         allowed.of(&reads[package]).lay_out(&place)?;
+        for directory in &generators[package] {
+            let left = place.path(directory).join(LEFT_OVER);
+            std::fs::create_dir_all(left.parent().context("a file is in a directory")?)?;
+            std::fs::write(&left, "").with_context(|| format!("writing {}", left.display()))?;
+        }
         Ok((write(&place, &[package])?, modules::load(&place)?))
     };
     let there: Vec<Result<_>> = std::thread::scope(|scope| {
@@ -383,12 +389,23 @@ fn write_without_tests(
             own.map(|module| (module.path.clone(), module.text.clone())).collect()
         };
         let there = texts(&there);
+        let left: Vec<&String> = writes
+            .iter()
+            .filter(|directory| there.contains_key(&format!("{directory}{LEFT_OVER}")))
+            .collect();
+        for directory in &left {
+            let message = format!(
+                "keeps a module in {directory} that it does not write: another version of it has left that, and Lake would build it \
+                 (`crates/generated`, spec 003 FR8)"
+            );
+            findings.push(Finding::new(package, 0, message));
+        }
         let others: Vec<String> = texts(modules)
             .into_iter()
             .filter(|(path, text)| there.get(path) != Some(text))
             .map(|(path, _)| path)
             .collect();
-        if others.is_empty() {
+        if others.is_empty() && left.is_empty() {
             written.insert(package.clone(), hash(package, writes, modules));
         }
         findings.extend(others.iter().map(|path| {
@@ -405,6 +422,9 @@ fn write_without_tests(
         .with_context(|| format!("writing {}", record.display()))?;
     Ok(findings)
 }
+
+/// A module that no generator writes, in a directory that none has.
+const LEFT_OVER: &str = "LeftOver/Module.lean";
 
 /// What generators may read.
 struct Allowed {
@@ -1828,15 +1848,24 @@ mod tests {
     }
 
     /// spec 002 FR17: a generator that reads a test of a suite, or anything but its inputs, writes something else where these are not, and is
-    /// refused. One that has written the same once is not asked again until something that it reads or writes is another one.
+    /// refused; and so is one that leaves a module that it does not write (spec 003 FR8). One that has written the same once is not asked again until
+    /// something that it reads or writes is another one.
     #[test]
     fn a_generator_reads_no_test() {
         let (repo, tree, modules) = with_a_generator("reads-no-test");
         let programs = Programs::as_they_are(&repo);
         let asked = AtomicUsize::new(0);
+        // As every generator does, by `generated::write`.
+        let all = generate::packages(&tree).unwrap();
+        let leave_nothing = |place: &Repo, packages: &[&str]| {
+            for directory in packages.iter().flat_map(|package| &all[*package]) {
+                std::fs::remove_dir_all(place.path(directory)).unwrap();
+            }
+        };
         let check = |modules: &[Module], reads: &[&str]| -> Vec<String> {
             let write = |place: &Repo, packages: &[&str]| -> Result<BTreeMap<String, String>> {
                 asked.fetch_add(packages.len(), Ordering::Relaxed);
+                leave_nothing(place, packages);
                 let read = reads.iter().map(|file| std::fs::read_to_string(place.path(file)));
                 let Ok(all) = read.collect::<std::io::Result<Vec<String>>>() else {
                     return Ok([("tables".to_string(), "it is not there".to_string())].into());
@@ -1878,13 +1907,31 @@ mod tests {
         let manifest = "subprojects/net/crates/tables/Cargo.toml".to_string();
         let without = silent.files[&manifest].replace("reads = [\"unicode\"]\n", "");
         silent.files.insert(manifest, without);
-        let write = |place: &Repo, _: &[&str]| -> Result<BTreeMap<String, String>> {
+        let write = |place: &Repo, packages: &[&str]| -> Result<BTreeMap<String, String>> {
+            leave_nothing(place, packages);
             let is_there = place.path(data).is_file();
             let failed = (!is_there).then(|| ("tables".to_string(), "no Data.txt".to_string()));
             Ok(failed.into_iter().collect())
         };
         let found = write_without_tests(&repo, &programs, &silent, &others, write).unwrap();
         assert!(found.len() == 1 && found[0].message.ends_with("no Data.txt"), "{found:?}");
+        // One that writes what it has to, and leaves what is there besides.
+        std::fs::remove_file(repo.path(WRITTEN)).unwrap();
+        let write = |place: &Repo, packages: &[&str]| -> Result<BTreeMap<String, String>> {
+            match packages.contains(&"tables") {
+                true => std::fs::write(place.path(&modules[0].path), &modules[0].text)?,
+                false => leave_nothing(place, packages),
+            }
+            Ok(BTreeMap::new())
+        };
+        for _ in 0..2 {
+            let found = write_without_tests(&repo, &programs, &tree, &modules, write).unwrap();
+            let [Finding { path, message, .. }] = &found[..] else { panic!("{found:?}") };
+            assert!(
+                path == "tables" && message.contains("keeps a module in subprojects/net/lean/Net/Gen/"),
+                "{message}"
+            );
+        }
         // An input that generators and a suite read has to say what of it is a test.
         let external = std::fs::read_to_string(repo.path("external.toml")).unwrap().replace("unicode", "ucd");
         std::fs::write(repo.path("external.toml"), external).unwrap();

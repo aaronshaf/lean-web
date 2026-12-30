@@ -18,6 +18,7 @@ inputs = ["png"]
 
 [dependencies]
 anyhow.workspace = true
+generated.workspace = true
 rfc-text.workspace = true
 units.workspace = true
 versions.workspace = true

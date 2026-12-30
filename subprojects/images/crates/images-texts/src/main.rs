@@ -116,22 +116,20 @@ fn run(arguments: &[String]) -> Result<bool> {
             for text in TEXTS {
                 files.extend(text.read(&directory(text)?)?.2);
             }
-            let stale = stale(&files);
-            for (path, lean) in &stale {
-                std::fs::create_dir_all(path.parent().context("the file has a directory")?)?;
-                std::fs::write(path, lean).with_context(|| format!("writing {}", path.display()))?;
-            }
-            println!("{DIRECTORY}: {} Lean files, {} changed", files.len(), stale.len());
+            println!("{DIRECTORY}: {}", generated::write(Path::new(DIRECTORY), &generated::files(files)?)?);
             Ok(true)
         }
         ["gen", "--check"] => {
             let missing = DOCUMENTS.missing(Path::new("."))?;
             missing.iter().for_each(|what| println!("{what}"));
             let mut is_right = missing.is_empty();
+            let mut files = Vec::new();
             for text in TEXTS {
-                is_right &= text.check(&directory(text)?).with_context(|| text.name)?;
+                let (own, is_good) = text.check(&directory(text)?).with_context(|| text.name)?;
+                files.extend(own);
+                is_right &= is_good;
             }
-            Ok(is_right)
+            Ok(generated::is_right(Path::new(DIRECTORY), &generated::files(files)?)? && is_right)
         }
         ["left-out"] => {
             for text in TEXTS {
@@ -157,12 +155,6 @@ fn run(arguments: &[String]) -> Result<bool> {
     }
 }
 
-/// The files that are not there as they should be.
-fn stale(files: &Files) -> Vec<(PathBuf, &String)> {
-    let paths = files.iter().map(|(name, lean)| (Path::new(DIRECTORY).join(name), lean));
-    paths.filter(|(path, lean)| !std::fs::read_to_string(path).is_ok_and(|old| old == **lean)).collect()
-}
-
 impl Text {
     /// The text itself.
     fn page(&self, directory: &Path) -> Result<Page> {
@@ -186,12 +178,10 @@ impl Text {
         Ok((page, reading, files))
     }
 
-    /// Whether the files are those of the text, whether every change of what is read is noticed, and whether what is quoted is there.
-    fn check(&self, place: &(PathBuf, String)) -> Result<bool> {
+    /// Its files, and whether every change of what is read is noticed, and what is quoted is there.
+    fn check(&self, place: &(PathBuf, String)) -> Result<(Files, bool)> {
         let (page, reading, files) = self.read(place)?;
         let name = self.name;
-        let stale = stale(&files);
-        stale.iter().for_each(|(path, _)| println!("{} is not what its standard gives", path.display()));
         // A word that stands only in a comment changes nothing that is computed.
         let code = |files: &Files| -> Vec<String> {
             files.iter().map(|(_, lean)| lean::without_comments(lean)).collect()
@@ -232,7 +222,7 @@ impl Text {
             units.len(),
             units.iter().filter(is_done).count()
         );
-        Ok(stale.is_empty() && missed.is_empty() && is_all_there)
+        Ok((files, missed.is_empty() && is_all_there))
     }
 }
 

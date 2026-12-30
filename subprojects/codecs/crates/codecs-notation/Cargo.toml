@@ -16,6 +16,7 @@ inputs = ["av1-spec"]
 
 [dependencies]
 anyhow.workspace = true
+generated.workspace = true
 units.workspace = true
 versions.workspace = true
 

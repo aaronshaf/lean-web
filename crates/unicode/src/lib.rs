@@ -9,7 +9,7 @@ mod read;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
 
@@ -55,11 +55,8 @@ impl Module {
         self.define(name, &format!("{title}: {} code points", entries.len()), "Table", &lean::table(entries));
     }
 
-    fn file(self) -> (PathBuf, String) {
-        (
-            PathBuf::from("EcmaEngine/Gen/Unicode").join(self.name),
-            format!("{}\nend EcmaEngine.Gen.Unicode\n", self.text),
-        )
+    fn file(self) -> (String, String) {
+        (self.name.to_string(), format!("{}\nend EcmaEngine.Gen.Unicode\n", self.text))
     }
 }
 
@@ -72,9 +69,12 @@ fn value<'a>(values: &'a BTreeMap<String, Vec<Range>>, name: &str) -> Result<&'a
     Ok(values.get(name).with_context(|| format!("no code point has {name}"))?)
 }
 
-/// The Lean files made from the database at `ucd`, by their path in `lean/`. `version` is the one the
+/// Where they are, and nothing else is.
+pub const DIRECTORY: &str = "lean/EcmaEngine/Gen/Unicode";
+
+/// The Lean files made from the database at `ucd`, by their names in `DIRECTORY`. `version` is the one the
 /// version set names; files of another version are refused.
-pub fn generate(ucd: &Path, version: &str) -> Result<Vec<(PathBuf, String)>> {
+pub fn generate(ucd: &Path, version: &str) -> Result<generated::Files> {
     let files = Files::new(ucd, version);
     let core = files.properties("DerivedCoreProperties.txt")?;
     let categories = files.properties("DerivedGeneralCategory.txt")?;
@@ -343,21 +343,4 @@ fn properties(files: &Files, core: Values, categories: Values) -> Result<Module>
     let kind = "List (Ecma.Name × List Nat × List Nat)";
     module.define("stringProperties", title, kind, &format!("[\n    {}]", sets.join(",\n    ")));
     Ok(module)
-}
-
-/// Write the files that differ from what is in `lean`, and say how many did.
-pub fn write(lean: &Path, files: &[(PathBuf, String)]) -> Result<usize> {
-    let mut changed = 0;
-    for (name, text) in files {
-        let path = lean.join(name);
-        if std::fs::read_to_string(&path).is_ok_and(|old| old == *text) {
-            continue;
-        }
-        if let Some(directory) = path.parent() {
-            std::fs::create_dir_all(directory)?;
-        }
-        std::fs::write(&path, text).with_context(|| path.display().to_string())?;
-        changed += 1;
-    }
-    Ok(changed)
 }

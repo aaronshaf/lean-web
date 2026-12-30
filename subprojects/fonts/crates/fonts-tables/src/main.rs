@@ -68,15 +68,13 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
             Ok(true)
         }
         ["gen"] => {
-            let modules = made()?;
-            write(&out, &modules)?;
-            println!("fonts-tables: {} modules written", modules.len());
+            println!("fonts-tables: {}", generated::write(&out, &generated::files(made()?)?)?);
             Ok(true)
         }
         ["gen", "--check"] => {
-            let mut is_good = is_written(&out, &made()?, "gen");
+            let mut is_good = generated::is_right(&out, &generated::files(made()?)?)?;
             if let Some(pages) = pages {
-                is_good &= is_written(&rows, &taken(&fonts_pages::pages(&pages)?)?, "take");
+                is_good &= is_written(&rows, &taken(&fonts_pages::pages(&pages)?)?);
             } else {
                 // Their server has only the newest ones.
                 println!("fonts-tables: NOT COMPARED: the pages of OpenType are not there");
@@ -99,13 +97,13 @@ fn write(directory: &Path, files: &Files) -> Result<()> {
     Ok(())
 }
 
-/// Whether the files are what a command writes. Each that isn't is named.
-fn is_written(directory: &Path, files: &Files, command: &str) -> bool {
+/// Whether the rows are what `take` writes. Each file that isn't is named.
+fn is_written(directory: &Path, files: &Files) -> bool {
     let mut is_good = true;
     for (name, text) in files {
         let path = directory.join(name);
         if !std::fs::read_to_string(&path).is_ok_and(|written| written == *text) {
-            eprintln!("{} is not what `fonts-tables {command}` writes", path.display());
+            eprintln!("{} is not what `fonts-tables take` writes", path.display());
             is_good = false;
         }
     }

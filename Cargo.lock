@@ -46,6 +46,7 @@ name = "codecs-notation"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "generated",
  "units",
  "versions",
 ]
@@ -65,6 +66,7 @@ name = "compression-tables"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "generated",
  "rfc-text",
  "units",
  "versions",
@@ -205,6 +207,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "fonts-pages",
+ "generated",
  "versions",
 ]
 
@@ -216,6 +219,13 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "generated"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
 ]
 
 [[package]]
@@ -251,6 +261,7 @@ name = "images-texts"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "generated",
  "rfc-text",
  "units",
  "versions",
@@ -300,6 +311,7 @@ name = "net-gen"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "generated",
  "rfc-text",
  "units",
  "versions",
@@ -322,6 +334,7 @@ name = "node-source"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "generated",
  "notation",
  "serde_json",
  "units",
@@ -333,6 +346,7 @@ name = "notation"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "generated",
  "processors",
  "serde_json",
  "units",
@@ -351,6 +365,7 @@ name = "pdf-tables"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "generated",
  "pdf-text",
  "units",
  "versions",
@@ -586,6 +601,7 @@ name = "unicode"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "generated",
  "versions",
 ]
 
@@ -600,6 +616,7 @@ name = "unicode-tables"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "generated",
  "versions",
 ]
 
@@ -679,6 +696,7 @@ name = "wasm-gen"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "generated",
  "serde_json",
  "sha2",
  "spectec",
@@ -691,6 +709,7 @@ name = "wgsl-gen"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "generated",
  "notation",
  "units",
  "versions",

@@ -1,8 +1,6 @@
 //! Writes the list as Lean: a declaration of each function that C++ does, and the bindings as intrinsic objects of Node's realms.
 
-use std::collections::BTreeMap;
 use std::fmt::Write as _;
-use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use notation::code::{Code, Definitions, apply, atom, boolean, define, definition, name, quoted, table};
@@ -15,8 +13,8 @@ use crate::units::{self, Item, Sort, items};
 /// Where the modules are.
 pub const DIRECTORY: &str = "lean/Node/Gen";
 
-/// The modules by their paths.
-pub type Modules = BTreeMap<PathBuf, String>;
+/// The modules by their paths in it.
+pub type Modules = generated::Files;
 
 /// `file_name` as the name of a module: `FsEventWrap`.
 fn camel(name: &str) -> String {
@@ -62,8 +60,7 @@ fn module(imports: &[&str], doc: &str, definitions: &Definitions) -> String {
 /// All modules.
 pub fn modules(list: &List) -> Result<Modules> {
     let mut out = Modules::new();
-    let mut add =
-        |name: &str, text: String| out.insert(Path::new(DIRECTORY).join(format!("{name}.lean")), text);
+    let mut add = |name: &str, text: String| out.insert(format!("{name}.lean"), text);
     let all = items(list);
     let mut writer = Writer { list, objects: vec![], made: vec![], native: vec![], classes: vec![] };
     let (mut algs, mut objects, mut imports) = (Vec::new(), Vec::new(), Vec::new());
@@ -166,25 +163,6 @@ pub fn modules(list: &List) -> Result<Modules> {
         ),
     );
     Ok(out)
-}
-
-/// Writes the modules below a root; how many have changed.
-pub fn write(root: &Path, modules: &Modules) -> Result<usize> {
-    let changed = stale(root, modules);
-    for path in &changed {
-        let place = root.join(path);
-        std::fs::create_dir_all(place.parent().context("a module without a directory")?)?;
-        std::fs::write(&place, &modules[path]).with_context(|| format!("writing {}", place.display()))?;
-    }
-    Ok(changed.len())
-}
-
-/// The modules that are not there as they should be.
-pub fn stale(root: &Path, modules: &Modules) -> Vec<PathBuf> {
-    let is_stale = |(path, text): &(&PathBuf, &String)| {
-        std::fs::read_to_string(root.join(path)).ok().as_ref() != Some(text)
-    };
-    modules.iter().filter(is_stale).map(|(path, _)| path.clone()).collect()
 }
 
 fn declaration(sort: Sort) -> &'static str {

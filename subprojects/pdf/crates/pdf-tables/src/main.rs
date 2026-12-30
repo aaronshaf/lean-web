@@ -248,7 +248,7 @@ impl Text {
     }
 
     /// The modules, and the numbers of what is in them.
-    fn modules(&self) -> Result<Vec<(PathBuf, String)>> {
+    fn modules(&self) -> Result<generated::Files> {
         let found = self.of_entries()?;
         let lists = self.of_rows()?;
         let unused = self.phrases.unused();
@@ -284,7 +284,7 @@ impl Text {
             rows().map(|row| row.notes).sum::<usize>(),
         );
         let modules = lean::modules(&found)?.into_iter().chain(lean::lists(&lists));
-        Ok(modules.map(|(name, module)| (Path::new(OUT).join(name), module)).collect())
+        generated::files(modules)
     }
 }
 
@@ -301,23 +301,12 @@ fn have_own_numbers<'a>(all: impl Iterator<Item = &'a [Word]>) -> Result<()> {
 }
 
 fn write(text: &Text) -> Result<bool> {
-    let modules = text.modules()?;
-    for (path, module) in &modules {
-        std::fs::create_dir_all(path.parent().unwrap_or(path))?;
-        if !std::fs::read_to_string(path).is_ok_and(|old| old == *module) {
-            std::fs::write(path, module).with_context(|| format!("writing {}", path.display()))?;
-        }
-    }
+    println!("{OUT}: {}", generated::write(Path::new(OUT), &text.modules()?)?);
     Ok(true)
 }
 
 fn check(text: &Text) -> Result<bool> {
-    let modules = text.modules()?;
-    let is_stale =
-        |(path, module): &&(PathBuf, String)| !std::fs::read_to_string(path).is_ok_and(|old| old == *module);
-    let stale: Vec<_> = modules.iter().filter(is_stale).collect();
-    stale.iter().for_each(|(path, _)| println!("{} is not what the text gives", path.display()));
-    Ok(stale.is_empty())
+    generated::is_right(Path::new(OUT), &text.modules()?)
 }
 
 /// The sentences of a clause, each with its number.
