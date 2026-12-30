@@ -20,7 +20,13 @@ versions.workspace = true
 inputs = ["ecma262"]
 every = ["*.html"]
 beside = { ecma262 = ["units", "--lean", "<units>"], ecma402 = ["units", "--lean", "--text", "ecma402", "<units>"], tc39-temporal = ["units", "--lean", "--text", "tc39-temporal", "<units>"] }
-sees = ["external.toml", "versions.toml", "spec-data", "lean", "docs/open-points.md", "docs/spec-issues"]
+# Marks can name the Lean of every sub-project, too.
+sees = [
+    "external.toml", "versions.toml", "spec-data", "lean", "docs/open-points.md", "docs/spec-issues",
+    "subprojects/codecs/lean", "subprojects/compression/lean", "subprojects/crypto/lean", "subprojects/fonts/lean",
+    "subprojects/images/lean", "subprojects/net/lean", "subprojects/pdf/lean", "subprojects/raster/lean",
+    "subprojects/shaders/lean", "subprojects/unicode/lean", "subprojects/wasm/lean",
+]
 
 [package.metadata.coverage.words]
 ecma262 = ["units", "<units>"]

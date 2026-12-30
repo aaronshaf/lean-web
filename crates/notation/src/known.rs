@@ -76,15 +76,22 @@ impl Known {
         self.with(ids, book, is_ours)
     }
 
-    /// What every text can name: the project's Lean, its inputs, the open points and the pages about texts.
+    /// What every text can name: the project's Lean and that of its sub-projects, its inputs, the open points and the pages about texts.
     pub fn of_the_project(root: &Path, inputs: BTreeMap<String, Input>) -> Result<Known> {
         let mut issues = BTreeSet::new();
         for entry in std::fs::read_dir(root.join("docs/spec-issues")).context("reading docs/spec-issues")? {
             let name = entry?.file_name().to_string_lossy().into_owned();
             issues.extend(name.strip_suffix(".md").map(str::to_string));
         }
+        let mut lean = Declarations::of(&root.join("lean"))?;
+        for part in std::fs::read_dir(root.join("subprojects")).into_iter().flatten() {
+            let own = part?.path().join("lean");
+            if own.is_dir() {
+                lean.read(&own)?;
+            }
+        }
         Ok(Known {
-            lean: Arc::new(Declarations::of(&root.join("lean"))?),
+            lean: Arc::new(lean),
             ids: BTreeMap::new(),
             inputs: Arc::new(inputs),
             points: Arc::new(points(&read(&root.join("docs/open-points.md"))?)),
@@ -232,6 +239,28 @@ mod tests {
     use units::marks::marks;
 
     use super::*;
+
+    /// spec 010 FR12: a mark can name the Lean of the project and that of each sub-project, and nothing that is generated.
+    #[test]
+    fn marks_name_the_lean_of_a_sub_project() {
+        let root = std::env::temp_dir().join(format!("notation-libraries-{}", std::process::id()));
+        let write = |path: &str, text: &str| {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().expect("it has one")).expect("it is made");
+            std::fs::write(path, text).expect("it is written");
+        };
+        write("lean/A/Ops.lean", "namespace A\ndef one := 1\nend A\n");
+        write("subprojects/b/lean/B/Ops.lean", "namespace B\ndef two := 2\nend B\n");
+        write("subprojects/b/lean/B/Gen/Data.lean", "namespace B\ndef three := 3\nend B\n");
+        write("subprojects/c/README.md", "# C\n");
+        write("docs/open-points.md", "# Points\n");
+        write("docs/spec-issues/a-page.md", "# A page\n");
+        let known = Known::of_the_project(&root, BTreeMap::new());
+        std::fs::remove_dir_all(&root).expect("it was made");
+        let known = known.expect("it reads");
+        let is_there = |mark: &str| known.check(&marks(mark).expect("a mark"), "sec-a").is_ok();
+        assert_eq!(["A.one", "B.two", "B.three"].map(is_there), [true, true, false]);
+    }
 
     /// spec 010 FR12: what a mark names has to be there: Lean, a clause or a table, an entry of the open points, a page about the text, an
     /// input, words of the phrasebook. Its number changes with the words, the mark and the Lean.

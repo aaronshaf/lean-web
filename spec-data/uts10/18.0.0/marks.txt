@@ -1,0 +1,1652 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+6.4/1/item-1 Unicode.CollationTest.exceptional_groups
+  #ea4dcb43826df94b
+6.4/1/item-2 Unicode.CollationTest.exceptional_groups
+  #f8e58eedaa7a1db2
+6.4/1/item-3 issue uts10-slips; Unicode.CollationTest.exceptional_groups
+  #a561098a24e07d35
+6.4/1/item-4 Unicode.CollationTest.exceptional_groups
+  #be25788fbce2584e
+6.4/1/item-5 Unicode.CollationTest.exceptional_groups
+  #f3718d59a6b70c47
+6.4/1/item-6 Unicode.CollationTest.exceptional_groups
+  #d0cc4e62c88e1a69
+7/1/item-1 Unicode.Collation.ElementTable.elements
+  #aea80909291d53c4
+7/1/item-2 Unicode.Collation.ElementTable.elements
+  #c2b839bd44d21d01
+7/1/item-3 Unicode.Collation.sortKey
+  #4d658f18ea542ed4
+7/1/item-4 Unicode.Collation.Collator.compare
+  #fa2c4d864088cdd3
+8/1/item-1 Unicode.Collation.ElementTable.tailored
+  #4c158d62bea1fb80
+8/1/item-2 Unicode.Collation.ElementTable.tailored, Unicode.CollationTest.removed_contractions
+  #addb6bdcc43d712d
+8/1/item-3 Unicode.Collation.Settings
+  #2ec35ac2ff28350e
+8/1/item-4 Unicode.Collation.Settings
+  #1f4f33fb2bc131b3
+8/1/item-5 Unicode.Collation.ElementTable.tailored
+  #fd31ea620c881c68
+8/1/item-6 out it says what others may consider
+  #ec99d4f2205b01e8
+9.5/1/item-1 out it says what others may consider
+  #3b5e2bb25a6a8104
+9.5/1/item-2 out it says what others may consider
+  #a0f324f150029881
+9.5/1/item-3 out it says what others may consider
+  #ef3c9e1117a78748
+9.5/1/item-4 out it says what others may consider
+  #987d4c4c4118b939
+9.9/1/item-1 Unicode.Collation.ElementTable.clustersFrom
+  #b759807973aa054f
+9.9/1/item-2 Unicode.Collation.ElementTable.clustersFrom
+  #607a2d3aef645ae9
+9.9/1/item-3 Unicode.Collation.ElementTable.clustersFrom
+  #a8db6fd6ddf5b014
+9.9/1/item-4 Unicode.Collation.ElementTable.clustersFrom
+  #ba8bf6b85527afd9
+9.9/1/item-5 Unicode.Collation.ElementTable.upToAPlace
+  #179bf3647c3d2457
+9.9/1/item-6 Unicode.Collation.ElementTable.upToAPlace
+  #038f867177edf0aa
+9.9/1/item-7 Unicode.Collation.ElementTable.clustersFrom
+  #eb2e4c34851ee700
+9.9/1/item-8 Unicode.Collation.ElementTable.clustersFrom
+  #36e1c3eca21a6c66
+10.1.6/1/item-1 out it says what others may consider
+  #53cc3f9c92717bf2
+10.1.6/1/item-2 out it says what others may consider
+  #dd66a23ce8cd8569
+10.1.6/1/item-3 out it says what others may consider
+  #0ffdac3d962a4d4d
+10.1.6/2/item-1 out it says what others may consider
+  #128446ff03ec0ce1
+10.1.6/2/item-2 out it says what others may consider
+  #485de6ac8f6d6aea
+10.1.6/2/item-3 out it says what others may consider
+  #41ca2d1d574cb224
+10.1.6/3/item-1 out it says what others may consider
+  #46ee2cab7ae59ad1
+10.1.6/3/item-2 out it says what others may consider
+  #6705dabbeec174fa
+10.1.6/3/item-3 out it says what others may consider
+  #e0fc2e3c5bac2e49
+10.1.6/3/item-4 out it says what others may consider
+  #090f3ab3b04a97c5
+10.1.6/3/item-5 out it says what others may consider
+  #774df966cf70b1b1
+11/1/item-1 Unicode.Collation.isMatch
+  #dc15fa04478a3809
+11/1/item-2 Unicode.Collation.allMatches, Unicode.CollationTest.ends_of_a_match
+  #9b631878090437a9
+11/1/item-3 Unicode.Collation.Boundary
+  #1cb0ba757ec0f50b
+11/1/item-4 Unicode.Collation.Boundary
+  #6731a66fe508333a
+11/1/item-5 Unicode.Collation.Boundary
+  #7a051cb785e511ca
+11/1/item-6 Unicode.Collation.IsCanonicalMatch, Unicode.Collation.Boundary
+  #639107b0ba8c6c5c
+11/3/item-1 Unicode.CollationTest.exceptions_from_folding
+  #6c14b76af1b5d092
+11/3/item-2 Unicode.CollationTest.exceptions_from_folding
+  #c9a5c40a837b3a97
+11/3/item-3 Unicode.CollationTest.exceptions_from_folding
+  #a514a8bc2dea6bc1
+11/3/item-4 issue uts10-slips; Unicode.CollationTest.exceptions_from_folding
+  #4bb8431551f1f548
+11.2.1/1/item-1 out it says what others may consider
+  #74a9f3beada19a21
+11.2.1/1/item-2 out it says what others may consider
+  #85f79bccd0fbc1bd
+11.2.1/1/item-3 out it says what others may consider
+  #0befd8f2c3948258
+heading-104/1/item-1 reader
+  #07cfd94c9c70a4f7
+heading-104/1/item-2 reader
+  #dba8912691b087b4
+heading-104/1/item-3 reader
+  #b762a8ae1a377aa5
+heading-104/1/item-4 reader
+  #8dcc63a993f2d372
+heading-104/1/item-5 reader
+  #3638ff38fbfe5a69
+start/table-1 reader
+  #45578167ed29bf46
+heading-2/table-1 reader
+  #21c2d40917a26ff9
+heading-3/prose-1 reader
+  #e7b1d52290a12794
+heading-4/requirement-1 reader
+  #0500802c2155af14
+heading-4/prose-1 reader
+  #a9afaa53f6a228aa
+heading-4/prose-2 reader
+  #9a310133631a1333
+1/prose-1 reader
+  #afb6d005fef11380
+1/requirement-1 reader
+  #5eade364f6af1302
+1/requirement-2 reader
+  #8d18f29d5aa64783
+1/prose-2 reader
+  #91a7655435869962
+1/prose-3 reader
+  #bc5c3a312e909bfc
+1/table-1 reader
+  #be7e85354b387d8a
+1/prose-4 reader
+  #8fdd64fa34bf122f
+1/requirement-3 reader
+  #f4db980b5daf887d
+1/prose-5 reader
+  #d9bd2ebb5df488c5
+1/requirement-4 reader
+  #fa6ceb1b7a12b5c2
+1.1/requirement-1 Unicode.Collation.Weights.at, Unicode.Collation.VariableWeighting, Unicode.Collation.Settings, Unicode.CollationTest.differences_by_level
+  #7a2356a5802b5f05
+1.1/prose-1 head
+  #63649ab492fdba9d
+1.1/table-1 issue uts10-slips; Unicode.CollationTest.words_in_quotation_marks
+  #a599edc990b079fd
+1.1/requirement-2 Unicode.CollationTest.words_in_quotation_marks
+  #b0db420f54a492bc
+1.1/requirement-3 Unicode.Collation.Settings, Unicode.Collation.Collator.compare_eq_levels
+  #8d6ddc510374d95a
+1.1.1/requirement-1 reader
+  #24376c899979edaa
+1.1.1/prose-1 reader
+  #08563ea13840e687
+1.2/prose-1 reader
+  #56e1b80ffd3c8c19
+1.2/requirement-1 Unicode.Collation.Collator.compare_of_areEquivalent
+  #a9764c9a9f23c2a7
+1.2/prose-2 reader
+  #f1526c7347da11ca
+1.2/table-1 Unicode.Collation.Collator.compare_of_areEquivalent
+  #0dbdf02e4fd2833f
+1.3/prose-1 reader
+  #9ffc92ed56149121
+1.3/prose-2 reader
+  #26be47b557c16a62
+1.3/prose-3 reader
+  #af8af26a8c124b5a
+1.3/requirement-1 Unicode.CollationTest.marks_of_length, Unicode.CollationTest.contractions_and_expansions
+  #f71e7ca2374c5cd6
+1.3/prose-4 reader
+  #997f5efd52f11c9f
+1.3/table-1 Unicode.CollationTest.contractions_and_expansions, Unicode.CollationTest.marks_of_length
+  #75f260e7a5f0aeb3
+1.3/prose-5 reader
+  #e93ef48ea31aa9d3
+1.3/prose-6 reader
+  #28793da9784384fd
+1.3/table-2 Unicode.CollationTest.accents_from_the_end
+  #e89054fbb655a20b
+1.4/prose-1 reader
+  #141c81cae16a6af1
+1.4/prose-2 reader
+  #1ec2566db034bd12
+1.4/prose-3 Unicode.Collation.Settings
+  #520196a3509106eb
+1.4/prose-4 reader
+  #9af6be2c19a309fc
+1.4/prose-5 Unicode.Collation.Settings
+  #8f0af9e3dc3625d9
+1.4/requirement-1 out it says what others may consider
+  #e216a8a393c0409a
+1.4/requirement-2 out it says what others may consider
+  #c5e3bbb18e37da6b
+1.4/requirement-3 out it says what others may consider
+  #2fd42c0a5afcab88
+1.4/prose-6 reader
+  #bdbe46873aed1e79
+1.4/prose-7 reader
+  #29d470f268414318
+1.4/requirement-4 out it says what others may consider
+  #8ed9d8fa7e54e8f6
+1.4/prose-8 reader
+  #728ecb9d42a734c8
+1.5/requirement-1 Unicode.Collation.isMatch
+  #81e26808b336c15f
+1.5/prose-1 reader
+  #4c860b36cdc868a7
+1.5/prose-2 reader
+  #7c7f01baa1e5b7c1
+1.6/requirement-1 reader
+  #da7cee81ea7be958
+1.6/prose-1 reader
+  #0db9cd10399fdde8
+1.6/table-1 Unicode.CollationTest.names_in_two_parts
+  #965d3ed399be0c1e
+1.6/prose-2 reader
+  #7d8217ebd3992937
+1.6/prose-3 reader
+  #2b023ec05f020ba5
+1.6/prose-4 Unicode.CollationTest.names_in_two_parts
+  #ab19ae885838244f
+1.7/prose-1 reader
+  #5b88ba17981f6f90
+1.7/prose-2 head
+  #bbc0d61c4e83009e
+1.7/prose-3 Unicode.Collation.Collator.compare
+  #a3db6292d6250042
+1.7/prose-4 reader
+  #a4db98000c31c59f
+1.7/prose-5 reader
+  #1de63ab5a556cf3b
+1.8/prose-1 reader
+  #e37756a52bbc36f7
+1.8/prose-2 reader
+  #2041fa07f635f753
+1.8/prose-3 reader
+  #9a5c437fc0fff40f
+1.8/prose-4 reader
+  #5366f085c77475da
+1.8/requirement-1 reader
+  #87ebd640a0da285e
+1.8/prose-5 reader
+  #d0942af39660a0ac
+1.8/prose-6 reader
+  #9839a139390cd56a
+1.8/prose-7 reader
+  #2621137902257352
+1.8/requirement-2 reader
+  #ebed51e266f6b195
+1.8/prose-8 reader
+  #2d1d348f78515a97
+1.8/prose-9 reader
+  #bc1d16e6f808d3fc
+1.8/prose-10 reader
+  #558f95139c519991
+1.8/prose-11 reader
+  #1e4916d33b29c8e8
+1.8/prose-12 reader
+  #8af72806ebd4f14e
+1.8/prose-13 reader
+  #1f1517ee7beb4c57
+1.8/prose-14 reader
+  #46ac12cdaec40117
+1.8/prose-15 reader
+  #ecb1a045de4e4b90
+heading-16/prose-1 reader
+  #317f4176c14d601c
+heading-17/requirement-1 Unicode.Collation.Settings, Unicode.Collation.Collator.compare_identical
+  #e3474f0aa564f822
+heading-17/prose-1 reader
+  #a15d0710e9362706
+heading-17/prose-2 reader
+  #24e615662a050a6f
+heading-17/requirement-2 reader
+  #46432a8cd6036ec2
+1.9/prose-1 reader
+  #8fa9bd4d8ce45e64
+1.9/prose-2 Unicode.Collation.sortKey, Unicode.Collation.Collator.compare
+  #455dd7dd76380dc1
+1.9/prose-3 reader
+  #fe0b4b5733647f39
+1.9/prose-4 Unicode.Collation.Settings
+  #2a8a986dd642993d
+1.9/prose-5 reader
+  #1781a21736b3216e
+1.9/prose-6 reader
+  #22874131a81c7f1f
+1.9/prose-7 reader
+  #b079a454d61766ef
+1.9/requirement-1 Unicode.Collation.Settings
+  #3a40b34848e53de3
+1.9/prose-8 reader
+  #91b2be3a8a8d2217
+1.9/requirement-2 out it says what others may consider
+  #538a50408bf8821b
+1.9/requirement-3 Unicode.Collation.ElementTable.tailored
+  #535a11a2722cf915
+1.9.1/prose-1 reader
+  #ab804657bcb85890
+1.9.1/prose-2 reader
+  #06e4db2c59a0e180
+1.9.1/prose-3 reader
+  #c0ec57077b885d54
+1.9.1/prose-4 reader
+  #5c1f08f2663c3b03
+1.9.1/prose-5 reader
+  #729a848636815d8d
+1.9.1/prose-6 reader
+  #bd732a90e069d738
+1.9.1/prose-7 reader
+  #413f1c62933d4ee9
+1.9.1/prose-8 Unicode.Collation.Collator.compare
+  #0c074603f381837c
+1.9.1/prose-9 Unicode.Collation.implicitElements
+  #d2fdbcf10956a4dd
+1.9.2/prose-1 reader
+  #8f333743c4f09e75
+1.9.2/prose-2 reader
+  #5b96006627761375
+1.9.2/prose-3 reader
+  #2d91affd71eb9fce
+1.9.2/requirement-1 reader
+  #c90751dff5f273c0
+1.9.2/prose-4 reader
+  #b67b04d1fbee570d
+1.9.2/requirement-2 reader
+  #579d15bb91966ac6
+1.9.2/prose-5 reader
+  #db42b6ef06e4d78b
+1.9.2/requirement-3 reader
+  #35bcaab5787361b3
+1.9.2/prose-6 reader
+  #c0846361ffe699d7
+2/requirement-1 Unicode.Collation.Collator.compare
+  #f677a01530a3e94c
+2/prose-1 reader
+  #d5d83d540f903518
+2/requirement-2 Unicode.Collation.Collator.compare
+  #c84dc486c2364ecb
+2.1/prose-1 head
+  #5b5b03f55c2bf1b0
+2.1/requirement-1 Unicode.Collation.Collator.compare, Unicode.Collation.sortKey, Unicode.Collation.ElementTable.elements
+  #69b9e97559013e1b
+2.1/requirement-2 Unicode.Collation.Collator.compare_of_areEquivalent
+  #d3e4588090583a24
+2.1/requirement-3 Unicode.Collation.Settings, Unicode.Collation.Weights.at
+  #d36a9c2c95145d66
+2.1/requirement-4 Unicode.Collation.Settings, Unicode.Collation.Weights.at
+  #8e18b9401cd80b9f
+2.1/requirement-5 Unicode.Collation.Settings, Unicode.Collation.weightsFrom, Unicode.Collation.backwardWeights, Unicode.Collation.keyLevels
+  #f27be8da3a14edc7
+2.1/requirement-6 Unicode.Collation.Settings, Unicode.CollationTest.accents_from_the_end
+  #30d25460052e173d
+2.1/requirement-7 Unicode.CollationTest.versions_of_the_table
+  #a0b5d7255c168cd6
+2.1/prose-2 Unicode.Collation.ofDatabase
+  #8e08b366bfa0ea50
+2.1/requirement-8 Unicode.Collation.isMatch, Unicode.Collation.MatchKind
+  #aab23b9f1427b1da
+2.2/requirement-1 Unicode.String.collate
+  #f7cdfab3f4d6d46a
+2.2/prose-1 reader
+  #f34a98ca34d18bfc
+2.2/requirement-2 reader
+  #49fe9004b89f1e88
+3/prose-1 reader
+  #c55f32a60e49370c
+3.1/prose-1 reader
+  #225e571808a203cc
+3.1/prose-2 Unicode.Collation.Weights, Unicode.CollationElement
+  #42622bc64bc30521
+3.1/prose-3 Unicode.Collation.Weights, Unicode.CollationElement
+  #570b50d6430ee645
+3.1/prose-4 reader
+  #433a00a3fc805992
+3.1/prose-5 Unicode.Collation.Weights.at
+  #ce23e787f36e5119
+3.1/prose-6 Unicode.Collation.Weights.at
+  #e836bfe01d940ccb
+3.1/prose-7 reader
+  #63c576ab8189d0ab
+3.1/prose-8 reader
+  #05f6c0b316661566
+3.1/prose-9 Unicode.Collation.Weights
+  #5708324d41f31da0
+3.1/prose-10 Unicode.Collation.Weights
+  #969ecb307ce6b9e6
+3.1/prose-11 Unicode.Collation.Weights
+  #145d2056edf1def3
+3.1/prose-12 Unicode.Collation.Weights
+  #810da4966a018061
+3.1/prose-13 Unicode.Collation.Weights
+  #eeaf242a88ba3ea9
+3.1/prose-14 Unicode.Collation.Weights
+  #bde61f18507b3680
+3.1/prose-15 Unicode.Collation.Weights
+  #b4e4c9361f94f02f
+3.1/prose-16 Unicode.Collation.Weights
+  #e52d25459eb3cd2d
+3.1/requirement-1 Unicode.Collation.Weights.at
+  #53938e3bfe13e687
+3.1/prose-17 Unicode.Collation.Weights.at
+  #2a97b41b97df290f
+3.2/prose-1 Unicode.Collation.Weights
+  #05ac0623a436bb65
+3.2/prose-2 reader
+  #feda6f351a9ef227
+3.2/prose-3 Unicode.Collation.forwardWeights, Unicode.Collation.not_mem_forwardWeights
+  #d8b7b62d15a37e45
+3.2/prose-4 reader
+  #750c1c21d1dddff7
+3.2/prose-5 Unicode.Collation.Weights.IsPrimary
+  #41396cce9ebe85a7
+3.2/prose-6 Unicode.Collation.Weights.IsSecondary
+  #2d9ddd476f2ed92e
+3.2/prose-7 Unicode.Collation.Weights.IsTertiary
+  #be7987b0c237c168
+3.2/prose-8 Unicode.Collation.Weights.IsQuaternary
+  #49e3f597f0260eb9
+3.2/prose-9 Unicode.Collation.Weights.IsCompletelyIgnorable
+  #9d31a05f6b07227d
+3.2/prose-10 Unicode.Collation.Weights.IsIgnorable
+  #2f5ab3eb6b4826fa
+3.2/prose-11 Unicode.Collation.Weights.ignorable_iff
+  #582056f89111934a
+3.2/prose-12 Unicode.Collation.Weights.ignorableLevels
+  #3219407b969f4c63
+3.2/prose-13 Unicode.Collation.Weights.kinds_by_level
+  #8f0f611dc51d9f27
+3.2/prose-14 Unicode.Collation.isRight, Unicode.Collation.isWellFormed_ofDatabase
+  #54004ccba7cd1a4a
+3.2/prose-15 Unicode.Collation.weightsFrom, Unicode.Collation.elements_are_right
+  #870dc4930aa15518
+3.2/prose-16 Unicode.CollationTest.reserved_weights
+  #72601d2adbb45354
+3.2/prose-17 Unicode.Collation.Weights.kinds_by_level, Unicode.CollationTest.accents_behind_punctuation
+  #0e7d9884d3842622
+3.2/table-1 Unicode.Collation.Weights.kinds_by_level
+  #293a6299ea9d17fd
+3.2/prose-18 Unicode.Collation.Weights.kinds_by_three_levels
+  #10b03c4148020bc2
+3.2/table-2 Unicode.Collation.Weights.kinds_by_three_levels
+  #90e8f3f3436a5324
+3.3/prose-1 reader
+  #30de2470c4edcb0b
+3.3/prose-2 Unicode.Collation.Mapping
+  #9ee1e456d331a519
+3.3/prose-3 Unicode.Collation.ElementTable
+  #0da0746274dffdc8
+3.3/prose-4 Unicode.Collation.implicitElements
+  #271b739af895c4c1
+3.3/prose-5 reader
+  #4212ee1b05a72346
+3.3/prose-6 Unicode.Collation.Mapping.IsSimple
+  #ed42539a7baede16
+3.3/prose-7 Unicode.Collation.Mapping.IsExpansion
+  #f5f5d846aee04e95
+3.3/prose-8 Unicode.Collation.Mapping.IsManyToOne
+  #5c2ef4d8fc599ed3
+3.3/prose-9 Unicode.Collation.Mapping.IsManyToMany
+  #7baaaee39cc1f97e
+3.3/prose-10 Unicode.Collation.Mapping.IsContraction, Unicode.Collation.Mapping.is_of_one_kind
+  #ca1d52c6a32cf03e
+3.3/requirement-1 Unicode.Collation.ElementTable.next, Unicode.Collation.ElementTable.longestMatch
+  #a58689d44f6db88f
+3.3.1/prose-1 reader
+  #8ace7cf09c57c429
+3.3.1/prose-2 reader
+  #d693d32080b8f287
+3.3.1/table-1 reader
+  #66380998cc53caa3
+3.3.2/prose-1 reader
+  #6e451c49ba329d09
+3.3.2/table-1 reader
+  #4b4b86b49cfdd512
+3.3.2/prose-2 Unicode.CollationTest.contractions_and_expansions
+  #70d94a31582421c8
+3.3.3/prose-1 reader
+  #defa8798a6b0476d
+3.3.3/table-1 reader
+  #efd2e5fba054cc3a
+3.3.3/prose-2 Unicode.CollationTest.contractions_and_expansions
+  #b5edbe7f1be1c02d
+3.3.4/prose-1 Unicode.CollationTest.vowels_in_front
+  #03de4616c8a69690
+3.3.4/requirement-1 Unicode.CollationTest.contractions_and_expansions
+  #1846aa4e30624ef0
+3.4/prose-1 Unicode.Collation.ElementTable
+  #12f8471c59ffc265
+3.4/prose-2 Unicode.Collation.ElementTable
+  #f7fdee2b4f282f22
+3.4/prose-3 Unicode.Collation.ElementTable
+  #d6051ac8e69b33d0
+3.4/prose-4 Unicode.Collation.ElementTable, Unicode.Collation.implicitElements
+  #a66ba3d8751274e5
+3.4/prose-5 Unicode.Collation.ElementTable, Unicode.Collation.implicitElements
+  #c085f976ce98dd72
+3.4/requirement-1 reader
+  #19e83fa1607299a2
+3.4/requirement-2 reader
+  #8f7df25ad8074387
+3.4/prose-6 issue uts10-slips; Unicode.Collation.ElementTable.IsMinimumAt, Unicode.CollationTest.least_second_weight
+  #786516ecd1c2661b
+3.4/prose-7 Unicode.Collation.ElementTable.IsMinimumAt
+  #90c823ecc6f5dbe6
+3.4/prose-8 Unicode.Collation.ElementTable.IsMaximumAt
+  #63092441ee7ec8c6
+3.4/prose-9 Unicode.Collation.ElementTable.IsMaximumAt
+  #026cd5d1b901857e
+3.5/prose-1 reader
+  #d831ee95effb0fbf
+3.5/prose-2 Unicode.Collation.ElementTable.next, Unicode.Collation.ElementTable.longestMatch
+  #e8f1908213fe9747
+3.5/prose-3 reader
+  #5b33277156c3c2e3
+3.5/prose-4 Unicode.Collation.ElementTable.next, Unicode.Collation.ElementTable.longestMatch
+  #9ddb55c1abdc470f
+3.5/prose-5 Unicode.Collation.ElementTable.longestMatch
+  #71e64299e35f48dd
+3.5/prose-6 Unicode.Collation.ElementTable.longestMatch
+  #3b4fb24b9112ee2e
+3.5/prose-7 Unicode.Collation.ElementTable.extended
+  #38c2f4d27ff34051
+3.5/requirement-1 Unicode.Collation.ElementTable.extended, Unicode.Collation.Collator.compare_of_areEquivalent
+  #4bf954326249a97c
+3.5/prose-8 reader
+  #20c253bd1dce82d5
+3.5/requirement-2 Unicode.CollationTest.contractions_with_marks_between
+  #fe767a237db2ab94
+3.5/prose-9 Unicode.Database.isStarter
+  #b3f9a1060f2e4d41
+3.5/requirement-3 Unicode.Database.isStarter
+  #da3f1eb83192b7b9
+3.5/prose-10 Unicode.Database.isBlocked
+  #10bee4c87240987a
+3.5/prose-11 Unicode.Database.isBlocked
+  #ba416aa016fd04d9
+3.5/prose-12 Unicode.Collation.ElementTable.isUnblocked
+  #ac2b53a861ddd805
+3.5/prose-13 Unicode.Collation.ElementTable.isUnblocked
+  #74ed4b52e7e2b92f
+3.5/prose-14 issue contractions-behind-blocked-marks; Unicode.Collation.ElementTable.extended
+  #7c6df0f19dcfa8e8
+3.5/prose-15 Unicode.CollationTest.contractions_with_marks_between, Unicode.CollationTest.marks_kept_in_order
+  #7743f4a289b7d615
+3.6/prose-1 reader
+  #eefe52e87261d2a1
+3.6/prose-2 Unicode.Collation.sortKey
+  #a6b40d5a3d1a9b6b
+3.6/prose-3 Unicode.Collation.Collator.compare
+  #6c1e2573b1101207
+3.6/prose-4 reader
+  #a4916cf882f83321
+3.6/prose-5 Unicode.Collation.sortKey, Unicode.Collation.not_mem_keyLevels
+  #a547f40fddbd2228
+3.6/prose-6 Unicode.Collation.sortKey, Unicode.Collation.not_mem_keyLevels
+  #35cb3a720b5d29ef
+3.7/prose-1 reader
+  #f672a061796e7250
+3.7.1/prose-1 Unicode.Collation.Weights.EqualTo
+  #4530cc3d5e325683
+3.7.1/prose-2 Unicode.Collation.Weights.EqualTo
+  #8b335d7119b0673e
+3.7.1/prose-3 Unicode.Collation.Weights.EqualTo
+  #20d0e17400093386
+3.7.1/prose-4 Unicode.Collation.Weights.EqualTo
+  #5720b7ef660c77b1
+3.7.2/prose-1 Unicode.Collation.Weights.LessTo
+  #9678891dd983200d
+3.7.2/prose-2 Unicode.Collation.Weights.LessTo
+  #9aaf2d2ee660c8db
+3.7.2/prose-3 Unicode.Collation.Weights.LessTo
+  #a91105f99d1cd175
+3.7.2/prose-4 Unicode.Collation.Weights.LessTo
+  #2942f5785e522ebd
+3.7.2/prose-5 Unicode.Collation.Weights.LessTo
+  #0edc569657b9d8f6
+3.7.2/prose-6 Unicode.Collation.Weights.LessTo
+  #e810300533bf5a31
+3.7.2/prose-7 Unicode.Collation.Weights.LessTo
+  #9f3daf54ab4d4e9d
+3.7.2/prose-8 Unicode.Collation.Weights.LessTo
+  #aa29e988285771e7
+3.7.2/prose-9 Unicode.Collation.Weights.LessTo
+  #3cf67df84079aa93
+3.7.2/prose-10 Unicode.Collation.Weights.LessTo
+  #2937fcbf3de887c3
+3.7.2/prose-11 Unicode.Collation.Weights.LessTo, Unicode.Collation.Weights.compared_to
+  #a3abb74e7a4c9d19
+3.7.3/prose-1 reader
+  #e518ff28c048a706
+3.7.3/prose-2 reader
+  #493b81584ebb5c21
+3.7.3/table-1 Unicode.Collation.Weights.EqualTo
+  #1ed1d59004a70040
+3.7.3/prose-3 reader
+  #040ea2c71df03747
+3.7.3/prose-4 reader
+  #fce9ca14218f73c3
+3.7.3/table-2 Unicode.Collation.Weights.LessTo
+  #4bdbf798ff869de8
+3.7.3/prose-5 Unicode.Collation.Weights.compared_to
+  #d067ea8b8e25903b
+3.7.3/prose-6 Unicode.Collation.Weights.compared_to
+  #7c56f4e21a7ff25f
+3.7.3/prose-7 Unicode.Collation.Weights.compared_to
+  #1d03b0a1496bf340
+3.7.3/prose-8 Unicode.Collation.Weights.compared_to
+  #96e2a4055fd8e9fd
+3.7.4/prose-1 reader
+  #1bc50bde5a58229f
+3.7.4/prose-2 reader
+  #a8e973e788276b84
+3.7.4/table-1 Unicode.Collation.Collator.compare, Unicode.Collation.Settings
+  #579f343468dbb317
+3.7.4/requirement-1 reader
+  #e939739f09d0423b
+3.7.4/prose-3 reader
+  #085a483d8571ac2a
+3.7.4/table-2 reader
+  #8cd398e60774f3f4
+3.8/requirement-1 Unicode.Collation.Settings
+  #893b486a03cccff6
+3.8.1/requirement-1 Unicode.Collation.Settings, Unicode.CollationTest.accents_from_the_end
+  #1afeff5c63aaa6c9
+3.8.1/prose-1 Unicode.Collation.Settings, Unicode.Collation.backwardWeights
+  #d6fcab57edc22f68
+3.8.1/prose-2 Unicode.Collation.Settings
+  #2bed106297e00413
+3.8.1/prose-3 Unicode.Collation.Settings
+  #8be8979c9752ada4
+4/requirement-1 Unicode.Collation.weightsFrom
+  #7b64db0b058b5ac9
+4/prose-1 Unicode.Collation.weightsFrom
+  #21f53a4632b10c14
+4/prose-2 issue uts10-slips; Unicode.Collation.VariableWeighting
+  #d3bf4e89c58b554e
+4/prose-3 Unicode.Collation.VariableWeighting, Unicode.Collation.weightsFrom
+  #49906ac95391b434
+4/prose-4 Unicode.Collation.VariableWeighting, Unicode.Collation.weightsFrom
+  #08d2adb3b75a6d05
+4/prose-5 Unicode.Collation.VariableWeighting, Unicode.Collation.weightsFrom
+  #a88cf13905c4611c
+4/prose-6 Unicode.CollationTest.accents_behind_punctuation
+  #b7e1bce0262dfe3d
+4/prose-7 Unicode.CollationTest.accents_behind_punctuation
+  #e3d4bbd9b764b256
+4/prose-8 Unicode.Collation.highest, Unicode.Collation.elements_are_right
+  #1a458d2979d3469d
+4/requirement-2 Unicode.Collation.VariableWeighting, Unicode.Collation.trimmed
+  #88645f0b438ad632
+4/prose-9 reader
+  #af38f87842f58a37
+4/prose-10 head
+  #0c87187a9953f953
+4/table-1 Unicode.Collation.weightsFrom, Unicode.CollationTest.accents_behind_punctuation, Unicode.CollationTest.fourth_weights
+  #427145357f24a851
+4/prose-11 reader
+  #131ed8461f046dfe
+4.1/prose-1 reader
+  #2c25ca76242e6ebd
+4.1/prose-2 reader
+  #8e4d1a85d03a19fa
+4.1/table-1 Unicode.CollationTest.ways_to_weigh_punctuation, Unicode.CollationTest.symbols_by_setting
+  #4200fec3f4c29bef
+4.1/prose-3 reader
+  #8e2895a662e1fdd0
+4.1/prose-4 Unicode.CollationTest.ways_to_weigh_punctuation, Unicode.CollationTest.symbols_by_setting
+  #4871fb3e256d14a1
+4.1/prose-5 Unicode.CollationTest.ways_to_weigh_punctuation, Unicode.CollationTest.symbols_by_setting
+  #6ffc9b92c226e335
+4.1/prose-6 head
+  #1f6a5fd307eccf25
+4.1/prose-7 Unicode.CollationTest.ways_to_weigh_punctuation, Unicode.CollationTest.symbols_by_setting
+  #73be717eb097a6bc
+4.1/prose-8 reader
+  #23a40ddb17ffed5c
+4.2/prose-1 Unicode.Collation.ElementTable.IsWellFormed, Unicode.Collation.isWellFormed_ofDatabase
+  #ca8ca740882cfc46
+4.2/prose-2 Unicode.CollationTest.reserved_weights
+  #05e55972e713ba0a
+5/requirement-1 head
+  #fa8c5ef48c14e271
+5/prose-1 Unicode.CollationElement
+  #c38ca7c18662d0bb
+5/requirement-2 Unicode.CollationElement
+  #0c28f4971aef0e06
+5/requirement-3 Unicode.Collation.ElementTable
+  #fdf32680330d8b78
+5/prose-2 head
+  #2df1b7426e8c3df2
+5/prose-3 Unicode.Collation.ElementTable.IsWellFormed, Unicode.Collation.isWellFormed_ofDatabase
+  #537699588f8e0954
+5/prose-4 Unicode.Collation.ElementTable.IsWellFormed, Unicode.Collation.isWellFormed_ofDatabase
+  #e08f314a3aed2012
+5/prose-5 reader
+  #46a14693c5161b1e
+5/requirement-4 Unicode.Collation.ElementTable.IsWellFormed, Unicode.Collation.isWellFormed_ofDatabase
+  #7e15c2d36b9842d9
+5/requirement-5 Unicode.Collation.ElementTable.IsWellFormed, Unicode.Collation.isWellFormed_ofDatabase
+  #31c49d4755f8a757
+5/prose-6 Unicode.Collation.ElementTable.IsWellFormed, Unicode.Collation.isWellFormed_ofDatabase
+  #4190e6d8f28c7797
+5/prose-7 Unicode.Collation.ElementTable.IsWellFormed, Unicode.Collation.isWellFormed_ofDatabase
+  #23956217ae646c6a
+5/prose-8 Unicode.Collation.ElementTable.IsWellFormed, Unicode.Collation.isWellFormed_ofDatabase
+  #23955c17ae646238
+5/prose-9 reader
+  #46a14693c5161b1e
+5/prose-10 Unicode.Collation.ElementTable.IsWellFormed, Unicode.Collation.isWellFormed_ofDatabase
+  #6ea40104fe73cff5
+5/prose-11 Unicode.Collation.ElementTable.IsWellFormed, Unicode.Collation.isWellFormed_ofDatabase
+  #20687bd84dced9aa
+5/prose-12 Unicode.Collation.ElementTable.IsWellFormed, Unicode.Collation.isWellFormed_ofDatabase
+  #3b36e9ad2f70663d
+5/requirement-6 Unicode.Collation.ElementTable.IsWellFormed, Unicode.Collation.isWellFormed_ofDatabase, Unicode.Collation.withoutPrefixes
+  #769698378bbb1fe7
+5/requirement-7 Unicode.Collation.ElementTable.IsWellFormed
+  #ee4f4cb74ccc0ad2
+6/prose-1 Unicode.Collation.ofDatabase, Unicode.Database.collationEntry?
+  #9de08cd68e4c362d
+6/requirement-1 reader
+  #f1e1666e5e88d0e0
+6.1/requirement-1 Unicode.Collation.Collator.compare_of_areEquivalent, Unicode.CollationTest.contractions_with_marks_between
+  #1e3d767c6c56ece0
+6.1.1/prose-1 Unicode.CollationTest.vowels_in_front
+  #9df5b37ea30c80bb
+6.1.1/prose-2 Unicode.CollationTest.vowels_in_front
+  #3ee501fe4027eaa1
+6.1.1/requirement-1 Unicode.Collation.ElementTable.tailored, Unicode.CollationTest.removed_contractions
+  #f40d45bc84db377a
+6.1.2/requirement-1 reader
+  #1fe20ffa1c46b56c
+6.2/prose-1 reader
+  #16a05efce1853193
+6.2/requirement-1 Unicode.CollationTest.tertiary_weights_of_table_17
+  #a889902c8168b619
+6.3/prose-1 Unicode.CollationTest.groups_in_order
+  #c7db7de6171c6609
+6.3/prose-2 Unicode.CollationTest.groups_in_order
+  #70cce1db62fae3cc
+6.3/requirement-1 reader
+  #5305798638f435eb
+6.3/prose-3 Unicode.CollationTest.groups_in_order
+  #c28910ea2bb6631a
+6.3/prose-4 head
+  #dcc8af93a06dbc60
+6.3/table-1 issue uts10-slips; Unicode.CollationTest.groups_in_order, Unicode.Collation.elements_are_right, Unicode.CollationTest.no_other_weights
+  #848fa6d4895c14bd
+6.3/prose-5 Unicode.Collation.ElementTable.tailored
+  #4711fb8d96a31a99
+6.5/prose-1 reader
+  #1aaec37faf2a8fd2
+6.5/requirement-1 reader
+  #38aca20aa7680b3e
+6.6/prose-1 Unicode.CollationTest.least_second_weight, Unicode.CollationTest.variants_by_level, Unicode.Collation.isRight, Unicode.Collation.elements_are_right
+  #dfe095d8243b7eb0
+6.6/prose-2 reader
+  #b62fa83811e2d486
+6.7/requirement-1 Unicode.Collation.withoutPrefixes, Unicode.Collation.isWellFormed_ofDatabase
+  #f768668239e35e39
+6.7/prose-1 reader
+  #2daff2b3cca380c5
+6.7/prose-2 reader
+  #a008611d75a404ef
+6.7/prose-3 reader
+  #01bfcb097c7dd4a2
+6.8/requirement-1 Unicode.CollationTest.versions_of_the_table
+  #094ecd3fa36bf9ba
+6.8/requirement-2 reader
+  #381810c0ac7d311c
+6.8/prose-1 reader
+  #8c286254c19933f7
+6.8/prose-2 reader
+  #d6ac812a5ce7de21
+6.8/requirement-3 reader
+  #44becd1763bf830b
+6.8/prose-3 Unicode.CollationTest.versions_of_the_table
+  #500c092f0bb82a11
+6.8/prose-4 reader
+  #c68b295ddcd09579
+7/prose-1 Unicode.Collation.Collator.compare
+  #eab8769a15aa8953
+7.1/prose-1 Unicode.Collation.ElementTable.elements
+  #12924a028a50bdd6
+7.1/prose-2 Unicode.Collation.ElementTable.elements
+  #e747b519e379505c
+7.1/requirement-1 Unicode.Collation.ElementTable.elements
+  #a35094b6e17e305f
+7.2/prose-1 Unicode.Collation.ElementTable.elements, Unicode.Collation.ElementTable.elementsFrom
+  #52c61aa5a8b309bc
+7.2/prose-2 reader
+  #010bcc0d933e75b2
+7.2/prose-3 reader
+  #40135dfda21d79a4
+7.2/table-1 Unicode.CollationTest.an_array_and_its_key
+  #e67fb214eff28bfc
+7.2/prose-4 Unicode.Collation.ElementTable.elements, Unicode.Collation.ElementTable.elementsFrom
+  #c1684c926d6c8a5c
+7.2/prose-5 Unicode.Collation.ElementTable.longestMatch
+  #00ec4d34d294ca9d
+7.2/prose-6 Unicode.Collation.ElementTable.extended
+  #3e8500999ff7a8b5
+7.2/prose-7 Unicode.Collation.ElementTable.extended, Unicode.Collation.ElementTable.isUnblocked
+  #fcb3a7698fdc502e
+7.2/prose-8 Unicode.Collation.ElementTable.extended
+  #5f0f227442839c97
+7.2/prose-9 Unicode.Collation.ElementTable.extended
+  #7d0602aab693a55c
+7.2/prose-10 Unicode.Collation.ElementTable.next, Unicode.Collation.implicitElements
+  #f74ad80133153112
+7.2/prose-11 Unicode.Collation.weightsFrom
+  #a28c1dfc0da131b6
+7.2/prose-12 Unicode.Collation.ElementTable.elementsFrom
+  #1e07318f1018e760
+7.2/prose-13 Unicode.Collation.ElementTable.elementsFrom
+  #4880b174084dcc29
+7.2/prose-14 Unicode.Collation.ElementTable.elementsFrom
+  #3672e30a2a479ab4
+7.2/prose-15 Unicode.CollationTest.contractions_with_marks_between
+  #ad204a6f0aba17ef
+7.2/requirement-1 Unicode.Collation.ElementTable.extended
+  #e90cadae7ab441c7
+7.2/prose-16 Unicode.CollationTest.contractions_with_marks_between
+  #5dc5e0f5980fa571
+7.2/prose-17 head
+  #4bf17842164cb9b5
+7.2/requirement-2 Unicode.Collation.ElementTable.longestMatch, Unicode.CollationTest.matches_without_a_prefix
+  #98f7198d8ea18feb
+7.2/requirement-3 Unicode.Collation.ElementTable.extended, Unicode.CollationTest.matches_without_a_prefix
+  #eefa01fc8f00c4a2
+7.2/prose-18 reader
+  #a9f852abbe41e25a
+7.3/prose-1 Unicode.Collation.sortKey, Unicode.Collation.forwardWeights
+  #3d6032f46c8cb782
+7.3/prose-2 head
+  #3500da046e1ceac5
+7.3/table-1 Unicode.CollationTest.an_array_and_its_key
+  #de53df9447b4fb56
+7.3/requirement-1 Unicode.Collation.keyLevels, Unicode.Collation.backwardWeights
+  #c2c3bcb9b24b941e
+7.3/requirement-2 Unicode.Collation.Settings, Unicode.Collation.keyLevels
+  #fa9039e709d2645c
+7.3/prose-3 head
+  #b16e81b6e30a2dc7
+7.3/prose-4 Unicode.Collation.keyLevels
+  #87c7acbc2933f667
+7.3/prose-5 Unicode.Collation.sortKey
+  #d33124487d4f85aa
+7.3/prose-6 Unicode.Collation.sortKey, Unicode.Collation.Collator.compare_eq_levels
+  #e6e7266137f3b3d6
+7.3/prose-7 Unicode.Collation.orderedWeights, Unicode.Collation.forwardWeights
+  #9600dab57cb15cd0
+7.3/prose-8 Unicode.Collation.orderedWeights, Unicode.Collation.forwardWeights
+  #2605920c136d3d71
+7.3/prose-9 Unicode.Collation.orderedWeights, Unicode.Collation.forwardWeights
+  #5801f4f7d6f6999c
+7.3/prose-10 Unicode.Collation.orderedWeights, Unicode.Collation.backwardWeights
+  #4e2d83c2a863e3bf
+7.3/prose-11 Unicode.Collation.orderedWeights, Unicode.Collation.backwardWeights
+  #9bc456ee6732df95
+7.3/prose-12 Unicode.Collation.orderedWeights, Unicode.Collation.backwardWeights
+  #927f994a8be7f378
+7.3/prose-13 Unicode.Collation.orderedWeights, Unicode.Collation.backwardWeights
+  #acfb65e752fa67a4
+7.3/requirement-3 Unicode.Collation.backwardWeights, Unicode.CollationTest.accents_from_the_end
+  #1016700271a556f0
+7.3/requirement-4 issue sort-keys-without-a-separator; Unicode.Collation.keyLevels, Unicode.Collation.identicalWeight
+  #40477621dc117842
+7.3/prose-14 reader
+  #509ba09a348e5386
+7.4/prose-1 Unicode.Collation.Collator.compare, Unicode.Collation.Collator.compare_eq_levels
+  #7a0c9a9d51436eed
+7.4/prose-2 Unicode.Collation.Collator.compare, Unicode.Collation.Collator.compare_eq_levels
+  #c9c811604a4d3913
+7.4/prose-3 Unicode.Collation.Collator.compare, Unicode.Collation.Collator.compare_eq_levels
+  #5a87def7d40fabb5
+7.4/prose-4 Unicode.Collation.Collator.compare, Unicode.Collation.Collator.compare_eq_levels
+  #78ce68dde92592f6
+7.4/prose-5 head
+  #5176fc08e614acd8
+7.4/table-1 Unicode.CollationTest.differences_by_level, Unicode.CollationTest.an_array_and_its_key
+  #d7ffb913fb1df094
+7.4/prose-6 Unicode.CollationTest.differences_by_level
+  #60a145a20b9d0df1
+7.4/prose-7 Unicode.CollationTest.differences_by_level
+  #d65124abfddd6305
+7.4/prose-8 Unicode.CollationTest.differences_by_level
+  #a301ce9dfed52233
+7.4/prose-9 Unicode.CollationTest.differences_by_level
+  #99c1c5a65cb1e892
+7.5/prose-1 Unicode.Collation.ElementTable.IsWellFormed
+  #ae7a5a1fcc495538
+7.5/prose-2 Unicode.CollationTest.lost_places_of_accents
+  #574c3ff34295b3d5
+7.5/table-1 Unicode.CollationTest.lost_places_of_accents
+  #f91fd092aba225eb
+7.5/prose-3 Unicode.CollationTest.lost_places_of_accents
+  #f4a9f749a36f2d21
+7.5/table-2 issue uts10-slips; Unicode.CollationTest.lost_places_of_accents
+  #bf3847895b034de3
+7.5/prose-4 Unicode.Collation.ElementTable.IsWellFormed
+  #89a9a8e73774107e
+7.5/prose-5 Unicode.CollationTest.ill_formed_tables_sort_wrongly
+  #9c7c32a77f4de479
+7.5/prose-6 Unicode.CollationTest.ill_formed_tables_sort_wrongly
+  #e4dc6732c537ea2d
+7.5/prose-7 Unicode.CollationTest.ill_formed_tables_sort_wrongly
+  #ec75f4c27c92399e
+7.5/prose-8 Unicode.CollationTest.ill_formed_tables_sort_wrongly
+  #5a931ee93733fccb
+8/requirement-1 reader
+  #76a34f40c7d3e2ac
+8/prose-1 reader
+  #7c3cf7ef573efd1a
+8.1/prose-1 reader
+  #ed8bd97c90701ce0
+8.1/requirement-1 Unicode.Collation.Settings
+  #15bd224604a38873
+8.1/prose-2 reader
+  #497dfdf31cb8049f
+8.2/prose-1 reader
+  #442b0a9f6d0c0e92
+8.2/prose-2 reader
+  #c38382fd52a35097
+8.2/table-1 reader
+  #56e487a96f144f82
+8.2/prose-3 reader
+  #aa404a20561974cc
+8.2/prose-4 reader
+  #54668ad94526da7d
+8.2/prose-5 reader
+  #0283d541fd410d8e
+8.2/prose-6 reader
+  #c44fbfcb96acc587
+8.2/prose-7 reader
+  #70f52edd33bd8ab6
+8.2/prose-8 reader
+  #cbdda631b3a6b740
+8.2/prose-9 reader
+  #0be23ff6f06c2205
+8.2/table-2 issue uts10-slips
+  #37c70d15e257206b
+8.2/prose-10 reader
+  #682ccac5f28e87ee
+8.3/prose-1 Unicode.CollationTest.marks_kept_in_order
+  #1686112019217927
+8.3/prose-2 Unicode.CollationTest.contractions_with_marks_between
+  #e2f21172b818cbb0
+8.3/prose-3 reader
+  #be0bce6b4ec3f012
+8.3/requirement-1 Unicode.Collation.ElementTable.tailored
+  #160ab08ec9ccf4bc
+8.4/requirement-1 out it says what others may consider
+  #a34a1fceb3d073ae
+8.4/prose-1 reader
+  #b450db2e3a9c8e08
+8.4/prose-2 reader
+  #0f01ae9a90aa02bd
+8.4/prose-3 reader
+  #9ae6a748862eecc5
+8.4/prose-4 reader
+  #d2e889f6a9f05097
+8.4/prose-5 reader
+  #479432e6df347eed
+8.4/prose-6 reader
+  #e0ee48540b928d71
+9/requirement-1 out it says what others may consider
+  #d492a15bade941ac
+9.1/prose-1 out it says what others may consider
+  #ffc62014946d22a1
+9.1.1/prose-1 out it says what others may consider
+  #1108b9489ac497a4
+9.1.1/prose-2 out it says what others may consider
+  #8ec6fd0ff838d3e2
+9.1.1/table-1 out it says what others may consider
+  #c09accbb4169f937
+9.1.1/prose-3 out it says what others may consider
+  #105ceffd10b5b364
+9.1.2/prose-1 out it says what others may consider
+  #ca8820a8a8cb068b
+9.1.2/prose-2 out it says what others may consider
+  #d1bf744b65bc01dc
+9.1.2/table-1 out it says what others may consider
+  #ce202282b6304d69
+9.1.3/requirement-1 out it says what others may consider
+  #86e8b894d59093e5
+9.1.3/table-1 out it says what others may consider
+  #fcf067a6257976ff
+9.1.4/prose-1 out it says what others may consider
+  #93d957190ac9a87f
+9.1.4/prose-2 out it says what others may consider
+  #27134f29398cd1fd
+9.1.4/prose-3 out it says what others may consider
+  #e736238799e50a87
+9.1.4/prose-4 out it says what others may consider
+  #3f37f28631ae5394
+9.1.4/prose-5 out it says what others may consider
+  #6ac780bc07267275
+9.1.4/prose-6 out it says what others may consider
+  #913bb7955e01b8a4
+9.1.4/prose-7 out it says what others may consider
+  #c4868c8d1baf2750
+9.1.4/prose-8 out it says what others may consider
+  #3cf70a5f4c59dae8
+9.1.4/prose-9 out it says what others may consider
+  #c39b39e74f640065
+9.1.4/prose-10 out it says what others may consider
+  #5041b0d32bcef27c
+9.1.4/prose-11 out it says what others may consider
+  #0338eec5526eb6da
+9.1.4/prose-12 out it says what others may consider
+  #82cc3bc2e2ef9c92
+9.1.4/prose-13 out it says what others may consider
+  #2b2f13c9f40fa3c1
+9.1.4/table-1 out it says what others may consider
+  #1f178ac0e2b62e3d
+9.1.4/requirement-1 out it says what others may consider
+  #73ae3b143385f2c9
+9.1.4/prose-14 out it says what others may consider
+  #758950c092c7632d
+9.1.4/prose-15 out it says what others may consider
+  #803108d0b39b9c25
+9.1.4/prose-16 out it says what others may consider
+  #46b4ea0e8026175b
+9.2/prose-1 out it says what others may consider
+  #c13a9ac3ad0bae34
+9.2/prose-2 out it says what others may consider
+  #1b19bd41c343ba17
+9.2/prose-3 out it says what others may consider
+  #f30a5bc6068724ac
+9.2/prose-4 out it says what others may consider
+  #a761f4de0f147e68
+9.2/prose-5 out it says what others may consider
+  #ec0be3b41076250d
+9.2/prose-6 out it says what others may consider
+  #1dd73f626e017b16
+9.2/prose-7 Unicode.Collation.derived
+  #a4892a17a1170056
+9.2/prose-8 Unicode.CollationTest.weights_in_two_elements
+  #f8ca637077605667
+9.2/prose-9 out it says what others may consider
+  #b54365c560c0d29a
+9.2/prose-10 out it says what others may consider
+  #8324b15b22b01e1f
+9.3/requirement-1 out it says what others may consider
+  #f50ddb08c95201ef
+9.3.1/prose-1 out it says what others may consider
+  #eb8a9aea7aa10fea
+9.3.2/prose-1 out it says what others may consider
+  #10052befb4ca0e56
+9.3.2/prose-2 out it says what others may consider
+  #82115cee55809f3f
+9.3.2/prose-3 out it says what others may consider
+  #107d908437a31e4e
+9.3.2/prose-4 out it says what others may consider
+  #d9d91f1b940009f1
+9.3.2/prose-5 out it says what others may consider
+  #92b97951a0174d98
+9.3.2/prose-6 out it says what others may consider
+  #c82a82adf72dadba
+9.3.2/prose-7 out it says what others may consider
+  #923a4d0bcbc9c190
+9.3.2/prose-8 out it says what others may consider
+  #bd65b68afecf64fa
+9.3.2/requirement-1 out it says what others may consider
+  #297f303956050979
+9.3.3/requirement-1 out it says what others may consider
+  #e6bac15d7f67f440
+9.3.4/prose-1 out it says what others may consider
+  #6a4efda57d9acde1
+9.4/requirement-1 out it says what others may consider
+  #2eb5041388e32365
+9.4/prose-1 out it says what others may consider
+  #3b138c0c49a51eff
+9.4/prose-2 out it says what others may consider
+  #d27e22ccff9aec97
+9.4/prose-3 issue uts10-slips; Unicode.CollationTest.no_zero_bytes
+  #c899f635df2525d6
+9.4/prose-4 out it says what others may consider
+  #dee326e043ff4859
+9.4/prose-5 out it says what others may consider
+  #40f9be0a82187769
+9.5/requirement-1 Unicode.Collation.Collator.compare
+  #8482c02388d4e43e
+9.5/prose-1 out it says what others may consider
+  #eff35bd434bca2ca
+9.5/requirement-2 out it says what others may consider
+  #594f7d263e250928
+9.5/prose-2 out it says what others may consider
+  #2fdb1988f0a4b683
+9.5/prose-3 out it says what others may consider
+  #8d47b5602f647436
+9.6/requirement-1 out it says what others may consider
+  #02a8e5cef42ee467
+9.7/prose-1 out it says what others may consider
+  #ef4c865ff143cc03
+9.7/prose-2 out it says what others may consider
+  #d56be1ede06b68d7
+9.7/prose-3 out it says what others may consider
+  #0a7b0332bed34a8d
+9.7/prose-4 out it says what others may consider
+  #ecde96eba4659db8
+9.7/prose-5 out it says what others may consider
+  #f8b0c6f6453e98fa
+9.7/prose-6 out it says what others may consider
+  #e34ff84318b13ba5
+9.8/requirement-1 out it says what others may consider
+  #e21a5126f67ec53c
+9.9/requirement-1 Unicode.Collation.ElementTable.clusters
+  #82bf40e5d30bab48
+9.9/requirement-2 Unicode.Collation.ElementTable.clusters
+  #2413c30732319525
+9.9/prose-1 Unicode.CollationTest.clusters_with_the_accent_first
+  #2cab0f8cbc1f2c64
+9.9/prose-2 Unicode.CollationTest.clusters_of_a_text
+  #158a9220df0e3ba5
+9.9/prose-3 Unicode.CollationTest.clusters_of_a_text
+  #c5b6f83669ce6208
+9.9/prose-4 Unicode.CollationTest.clusters_of_a_text
+  #dfb35d36788649a5
+9.9/prose-5 Unicode.CollationTest.clusters_of_a_text
+  #ae5e808645ad8a72
+9.9/prose-6 Unicode.CollationTest.clusters_with_the_accent_first
+  #d7fde18358a32b1e
+9.9/prose-7 reader
+  #01356f7127535717
+9.10/prose-1 reader
+  #d247bd60e048b5fd
+9.10/prose-2 reader
+  #357ba6d9c89730d0
+9.10/prose-3 reader
+  #520fa68f0c4ed232
+10/prose-1 reader
+  #e2d18e0aa77b8c3f
+10.1/prose-1 Unicode.Collation.implicitElements
+  #08b8dd70acf127e2
+10.1.1/requirement-1 Unicode.CollationTest.surrogates_have_weights
+  #c6005d3658061e8d
+10.1.1/requirement-2 Unicode.CollationTest.surrogates_have_weights
+  #4992d05d0d1b9046
+10.1.1/requirement-3 reader
+  #a7d0a025d99bbd78
+10.1.1/prose-1 out it says what others may consider
+  #ce063591b61d41ca
+10.1.1/prose-2 Unicode.CollationTest.surrogates_have_weights
+  #4b61474d85c21201
+10.1.2/prose-1 Unicode.Collation.implicitElements
+  #60b87ae4390c098e
+10.1.3/prose-1 Unicode.Collation.implicitElements, Unicode.CollationTest.groups_in_order
+  #139fdcabeb04cb34
+10.1.3/requirement-1 out it says what others may consider
+  #a3802903e34d50c5
+10.1.3/prose-2 Unicode.Collation.implicitElements, Unicode.Collation.derived
+  #d95a706f66ec7679
+10.1.3/prose-3 Unicode.Collation.implicitElements, Unicode.Collation.derived
+  #51ba325ebbe714b9
+10.1.3/prose-4 Unicode.Collation.implicitElements
+  #a5c63d71efc410e8
+10.1.3/prose-5 Unicode.Collation.weightsFrom
+  #0c928011368ed415
+10.1.3/prose-6 Unicode.Collation.ElementTable.elements
+  #30761ff49829a9ee
+10.1.3/prose-7 head
+  #b5ec67c0ec8a1684
+10.1.3/table-1 Unicode.Collation.implicitElements, Unicode.CollationTest.weights_of_table_16
+  #ca2a55021f3e248a
+10.1.3/prose-8 reader
+  #a6fa6f6cf36413d2
+10.1.3/prose-9 reader
+  #7e11b07a88ae2b39
+10.1.4/prose-1 Unicode.CollationTest.no_other_weights
+  #00c0f5474cac58c9
+10.1.4/prose-2 reader
+  #31906f819962291e
+10.1.4/table-1 reader
+  #aedf4fcd1240091c
+10.1.4/requirement-1 reader
+  #7546337f0b85ad35
+10.1.4/prose-3 reader
+  #e3bbb5837a3bf999
+10.1.5/prose-1 Unicode.CollationTest.reserved_weights
+  #9242416a594e8ec0
+10.1.5/prose-2 Unicode.CollationTest.reserved_weights
+  #b27ab0ddb8a89be6
+10.1.5/prose-3 Unicode.CollationTest.reserved_weights
+  #cfe48780210bdd49
+10.1.5/requirement-1 Unicode.CollationTest.reserved_weights
+  #e4f4bd9a40aeda79
+10.1.5/requirement-2 Unicode.Collation.identicalWeight
+  #7c6f8660755b7871
+10.1.5/prose-4 Unicode.CollationTest.names_in_two_parts
+  #1a2f7c423ff51216
+10.1.5/prose-5 Unicode.Collation.backwardWeights, Unicode.CollationTest.accents_from_the_end
+  #e31bd88d9719f313
+10.1.5/prose-6 reader
+  #48760fa339d1be28
+10.1.5/prose-7 Unicode.CollationTest.reserved_weights
+  #49e30e0616cfaab0
+10.1.6/requirement-1 out it says what others may consider
+  #9d42be98f305925c
+10.1.6/prose-1 reader
+  #c9ef55577785c767
+10.1.6/prose-2 reader
+  #ad206e68002402df
+10.1.6/table-1 out it says what others may consider
+  #20c81c0b4a568221
+10.1.6/prose-3 out it says what others may consider
+  #d749cf69929dd788
+10.1.6/prose-4 out it says what others may consider
+  #ed61ff1fafed70ce
+10.1.6/prose-5 out it says what others may consider
+  #78a73de3ccff356b
+10.1.6/prose-6 out it says what others may consider
+  #fb8fa97f4c874a8f
+10.1.6/requirement-2 out it says what others may consider
+  #5145a4f5b6ec7ae0
+10.1.6/prose-7 out it says what others may consider
+  #8df4523dee0f6f95
+10.1.6/requirement-3 out it says what others may consider
+  #7778d83bd76b1e78
+10.1.6/prose-8 out it says what others may consider
+  #f4cf9d3e353cd936
+10.1.6/prose-9 out it says what others may consider
+  #83417c69ce3c1fe4
+10.1.6/prose-10 out it says what others may consider
+  #9ae5abcf84da261c
+10.1.6/prose-11 out it says what others may consider
+  #85844c0d11ab9070
+10.1.6/prose-12 out it says what others may consider
+  #59a8766b953812c1
+10.1.6/prose-13 out it says what others may consider
+  #77ab2e70aebe9ddd
+10.1.6/prose-14 out it says what others may consider
+  #b1e83d8410cb2518
+10.1.6/prose-15 out it says what others may consider
+  #bd782aae3205c9b4
+10.1.6/prose-16 out it says what others may consider
+  #158dbdeb6ab4ad0b
+10.1.6/prose-17 out it says what others may consider
+  #7a0bfc71d594975c
+10.1.6/prose-18 out it says what others may consider
+  #1f4fb925333ef1ff
+10.1.6/table-2 out it says what others may consider
+  #52c3bc1c30722fdc
+10.1.6/prose-19 out it says what others may consider
+  #d060e0f1f58f0fb0
+10.1.6/table-3 out it says what others may consider
+  #b5baa3fcaa60cc09
+10.1.6/prose-20 out it says what others may consider
+  #2d4c707bbc385193
+10.1.6/prose-21 out it says what others may consider
+  #511271cdd93838d3
+10.1.6/prose-22 out it says what others may consider
+  #c4b2f26c8113b585
+10.1.6/table-4 out it says what others may consider
+  #4c6203d8856826b2
+10.1.6/prose-23 out it says what others may consider
+  #d060e0f1f58f0fb0
+10.1.6/table-5 out it says what others may consider
+  #9fc5cbf1c96c646d
+10.1.6/prose-24 out it says what others may consider
+  #95728f85256e359f
+10.1.6/prose-25 out it says what others may consider
+  #fa28304659a6cee6
+10.1.6/prose-26 out it says what others may consider
+  #36543b39163918dc
+10.1.6/table-6 out it says what others may consider
+  #79c3ed5ba52fef6b
+10.1.6/prose-27 out it says what others may consider
+  #a4e8b180d0bb76c4
+10.1.6/table-7 out it says what others may consider
+  #1094c902ce808d43
+10.1.6/prose-28 out it says what others may consider
+  #d060e0f1f58f0fb0
+10.1.6/table-8 out it says what others may consider
+  #69125bd1ce637db9
+10.1.6/prose-29 out it says what others may consider
+  #51469495f7108d22
+10.2/prose-1 Unicode.CollationTest.tertiary_weights_of_table_17, Unicode.CollationTest.no_other_weights
+  #15e247521d0b874e
+10.2/prose-2 reader
+  #c629d86b50b583b7
+10.2/prose-3 head
+  #701a9e7ff67bfbdd
+10.2/table-1 issue uts10-slips; Unicode.CollationTest.tertiary_weights_of_table_17, Unicode.CollationTest.no_other_weights
+  #d1b8feb682fd59c6
+10.2/prose-4 Unicode.CollationTest.tertiary_weights_of_table_17
+  #87a846186b18c4dd
+11/requirement-1 Unicode.Collation.isMatch
+  #f98176ae6b6cf379
+11/prose-1 Unicode.Collation.isMatch
+  #3a22f0583f652136
+11/prose-2 Unicode.Collation.contains
+  #261bd585dedc3d44
+11/prose-3 Unicode.Collation.contains
+  #f846de639845babd
+11/prose-4 Unicode.Collation.startsWith
+  #1527f39e3d96ba83
+11/prose-5 Unicode.Collation.endsWith
+  #155119ce64fc34b0
+11/prose-6 Unicode.Collation.isMatch, Unicode.Collation.Settings
+  #59222b51c218519b
+11/prose-7 head
+  #6967376f7a931006
+11/prose-8 Unicode.Collation.between
+  #4c224545157fc376
+11/prose-9 Unicode.Collation.Boundary
+  #6afadcae40599040
+11/prose-10 Unicode.Collation.isMatch
+  #2d58281c1a105a3d
+11/prose-11 Unicode.Collation.isMatch
+  #75d7d35e61e921b9
+11/prose-12 Unicode.Collation.isMatch
+  #4064cfad4cac1c83
+11/prose-13 Unicode.Collation.isMatch
+  #a76af901b5d2e17c
+11/prose-14 Unicode.Collation.IsCanonicalMatch
+  #736db83c090223b7
+11/prose-15 Unicode.CollationTest.a_canonical_match
+  #fe3c6aefb1818d02
+11/prose-16 head
+  #c48b9292b8c131d2
+11/prose-17 Unicode.Collation.isMatch
+  #423faa486d0323a0
+11/prose-18 Unicode.Collation.isMinimalMatch
+  #79f9ab404e84d465
+11/prose-19 Unicode.Collation.isMaximalMatch
+  #103f263c0340e25b
+11/prose-20 head
+  #e50cec1a24d4f256
+11/prose-21 head
+  #309f4d4bc034c534
+11/prose-22 reader
+  #948d9f4956146a57
+11/prose-24 head
+  #7f91d91bf5feaf55
+11/table-2 Unicode.CollationTest.ends_of_a_match
+  #646c3b04d3bc1a67
+11/prose-25 Unicode.CollationTest.ends_of_a_match
+  #5ff7c7f24fec9ba6
+11/prose-26 Unicode.Collation.nextMatch
+  #551047943e5cab9d
+11/prose-27 Unicode.Collation.previousMatch
+  #76951d1f88898311
+11/prose-29 Unicode.Collation.startsWith, Unicode.Collation.endsWith
+  #0d1831f7e1d6707e
+11/requirement-2 out it says what others may consider
+  #89499cb83b74ed37
+11.1/prose-1 out it says what others may consider
+  #b909af1c29f25480
+11.1/prose-2 out it says what others may consider
+  #eb06ba9573976774
+11.1/prose-3 out it says what others may consider
+  #08dfd2378c973964
+11.1/prose-4 out it says what others may consider
+  #1a21c094652f7bd9
+11.1/prose-5 out it says what others may consider
+  #eede569dcfa175bf
+11.1/prose-6 out it says what others may consider
+  #18aa7c3fa510bb8d
+11.1/table-1 out it says what others may consider
+  #bcd22d0d5f67fde7
+11.1/prose-7 out it says what others may consider
+  #06541ad2fcfd0c1a
+11.1/requirement-1 out it says what others may consider
+  #7dd69abd0358ba10
+11.1/prose-8 out it says what others may consider
+  #c46537f974b6170f
+11.1/requirement-2 out it says what others may consider
+  #bb0183f43668b1ec
+11.1/requirement-3 out it says what others may consider
+  #94d62d237f7afe11
+11.2/prose-1 Unicode.Collation.isAsymmetricMatch
+  #201c84a6f5122250
+11.2/prose-2 Unicode.Collation.plainWeights
+  #2166b08292403ee9
+11.2/prose-3 Unicode.Collation.plainWeights
+  #98b3d4036cedcfb5
+11.2/prose-4 head
+  #77edb37fde119cdf
+11.2/table-1 Unicode.CollationTest.asymmetric_matches, Unicode.CollationTest.asymmetric_matches_of_kana
+  #fd9a9a7ba328c26d
+11.2/prose-5 head
+  #9dcb608a686b60ed
+11.2/table-2 Unicode.CollationTest.asymmetric_matches
+  #ada223665c4e7abe
+12/prose-1 reader
+  #58b69afc4a8145fe
+12/prose-2 reader
+  #b707d56714aa0012
+12/prose-3 reader
+  #ca56a3c88ea88803
+12.1/prose-1 reader
+  #bdac592ea214bfef
+12.1/prose-2 reader
+  #ed2ef41e4313fc76
+12.1/prose-3 Unicode.Collation.implicitElements, Unicode.CollationTest.weights_of_table_16
+  #aa1028d287468f1f
+12.1/prose-4 reader
+  #90f2e2f44db066c8
+12.1/prose-5 Unicode.CollationElement.isVariable, Unicode.CollationTest.reserved_weights
+  #c137653d9eb9f2b8
+12.1/requirement-1 reader
+  #264df6c786e6b126
+12.1/requirement-2 reader
+  #8d92021e85187ef2
+12.1/prose-6 out it says what others may consider
+  #d0eebc9fc42feb0a
+12.2/prose-1 reader
+  #c17a04f29d85723e
+12.2/prose-2 reader
+  #8bb78fe1ad9fc0d0
+12.2/prose-3 reader
+  #2a93ab4405b34cc6
+12.2/prose-4 reader
+  #411456718a8ac22d
+12.2/prose-5 reader
+  #377db7a7d909fb1b
+12.2/prose-6 reader
+  #9fb9ad449a3c8aab
+12.2/prose-7 reader
+  #a78b9d212656f13b
+12.2/prose-8 reader
+  #809a0829cc53c89a
+heading-103/prose-1 reader
+  #e1a5c828ae717637
+heading-103/prose-2 reader
+  #4526e0d46c1d5fb5
+heading-103/prose-3 reader
+  #b70a7919e1c697ef
+heading-103/prose-4 reader
+  #3a363b084beb07f3
+heading-103/requirement-1 reader
+  #85334fe9bc02c1ad
+heading-103/prose-5 reader
+  #c64339ec8de82001
+heading-103/prose-6 reader
+  #6f8694e9d9b728bb
+heading-104/prose-1 reader
+  #8ff4277e56921be8
+heading-104/requirement-1 reader
+  #50b7dd769dcc8cc1
+appendix-a/prose-1 reader
+  #26fb15d23dd51c17
+a.1/requirement-1 reader
+  #260d4c03535e68a9
+a.1/prose-1 reader
+  #03dd40a154c88c31
+a.1/prose-2 reader
+  #0da71b9de8559ac4
+a.1/prose-3 reader
+  #ef5eddb7750e1c69
+a.1/prose-4 reader
+  #22bece2c41e46215
+a.1/prose-5 reader
+  #729a3da2751f7360
+a.1/table-1 reader
+  #455c8b4e4d04a5f2
+a.1/prose-6 reader
+  #aabc1de94006ec56
+a.1/prose-7 reader
+  #e6fcf0fd90c4869b
+a.1/table-2 reader
+  #5bb5080679191d20
+a.1/prose-8 reader
+  #864de94a013421f3
+a.1/prose-9 reader
+  #2ebcfda30e664036
+a.1/table-3 reader
+  #6709c1ebb02de37a
+a.1/prose-10 reader
+  #eb045d1a4b999c76
+a.1/prose-11 reader
+  #051c4caab9aee2ba
+a.1.1/prose-1 reader
+  #66afaabd90ddaad0
+a.1.1/prose-2 reader
+  #a887823a9111e98c
+a.1.1/prose-3 reader
+  #ef1e2546289429cf
+a.1.1/table-1 reader
+  #72b4440e05f276c0
+a.1.1/prose-4 reader
+  #d4bb3fa60d3b99e5
+a.2/prose-1 reader
+  #1dded3fc6100aef0
+a.2/requirement-1 reader
+  #e2e4ec29b8a1b415
+a.2/prose-2 reader
+  #6503bd7faec4ba8e
+a.2/prose-3 reader
+  #9083cc1eae85de63
+a.2/table-1 reader
+  #96bb1956974685c4
+a.2/prose-4 reader
+  #e2634849f9b26349
+a.2/prose-5 reader
+  #031258549ba1fd5f
+a.3/prose-1 reader
+  #80bfd158df788733
+a.3/prose-2 reader
+  #fb4e90cb4b729585
+a.3.1/prose-1 reader
+  #6b1fd0965ca13fd1
+a.3.1/requirement-1 reader
+  #90d54b5fee21fc9b
+a.3.1/prose-2 reader
+  #4add9b1f4116739e
+a.3.1/prose-3 reader
+  #6f049396a137eff7
+a.3.1/prose-4 reader
+  #eaf66c2b73158e35
+a.3.1/prose-5 reader
+  #729a3da2751f7360
+a.3.1/table-1 reader
+  #455c8b4e4d04a5f2
+a.3.1/requirement-2 reader
+  #f99fe58291af8794
+a.3.1/prose-6 reader
+  #78ccc82ab66ef100
+a.3.1/table-2 reader
+  #5bb5080679191d20
+a.3.1/requirement-3 reader
+  #a34ce763d8df6248
+a.3.1/prose-7 reader
+  #4f4650cc081c3909
+a.3.1/table-3 reader
+  #14eca61a79f0c15a
+a.3.1/prose-8 reader
+  #fc47babcfb2b7cd4
+a.3.2/prose-1 reader
+  #4f5959b4b11887f2
+a.3.2/prose-2 reader
+  #64eece27ae59fc73
+a.3.2/requirement-1 reader
+  #7821bdc0e959a24e
+a.3.2/prose-3 Unicode.Collation.Collator.compare_identical
+  #e73a68731a31d5a2
+a.4/requirement-1 reader
+  #54cde627313c93c6
+a.4/prose-1 reader
+  #cf41f925058ee23b
+a.4/prose-2 reader
+  #94dcdd59c9f4c3fa
+a.4/prose-3 reader
+  #79c401c211e4883a
+a.4/prose-4 reader
+  #49b21a9391f9e04a
+a.4/prose-5 reader
+  #3ce9db1fde85b3bf
+a.4/requirement-2 reader
+  #a5313b4941b08006
+a.4/requirement-3 reader
+  #6b9ba6fa63dd9e22
+a.4/requirement-4 reader
+  #88859913372cc3c2
+a.4/prose-6 reader
+  #a1cdc0d58835a0d1
+appendix-b/prose-1 reader
+  #4960313b66bd3817
+appendix-b/prose-2 reader
+  #7395620a11a3959d
+appendix-b/prose-3 reader
+  #1df317f5f161ad9c
+appendix-b/prose-4 reader
+  #2eae13177420fc50
+appendix-b/prose-5 reader
+  #19d96f212646d316
+appendix-b/table-1 reader
+  #24ca4f4276c2fc1b
+heading-116/requirement-1 reader
+  #587ea4c3305a3387
+heading-117/prose-1 Unicode.Collation.identicalWeight, Unicode.Collation.backwardWeights, Unicode.CollationTest.reserved_weights
+  #7861eb781a716d49
+heading-117/prose-2 Unicode.CollationTest.weights_of_table_16
+  #30aeac3273347e0b
+heading-117/requirement-1 reader
+  #975f079e267316f3
+heading-118/prose-1 Unicode.CollationTest.weights_of_table_16
+  #58c69d1386e491cc
+heading-118/prose-2 Unicode.CollationTest.weights_of_table_16
+  #8b1407d6f85f058e
+heading-119/prose-1 Unicode.CollationTest.weights_of_table_16
+  #df8c7dbe0cb55996
+heading-120/prose-1 Unicode.CollationTest.weights_of_table_16
+  #7c979dfb2f95d342
+heading-121/requirement-1 Unicode.CollationTest.contractions_of_cyrillic
+  #345f3266714baa97
+heading-122/requirement-1 reader
+  #9dfac2f02ccbeeb4
+heading-123/prose-1 reader
+  #f34a98ca34d18bfc
+heading-123/requirement-1 reader
+  #4f074145ec2d8b5b
+heading-123/prose-2 Unicode.CollationTest.reserved_weights
+  #ea27c6404257bb36
+heading-123/requirement-2 Unicode.Collation.weightsFrom
+  #a4b9473160bce580
+heading-123/prose-3 reader
+  #013f9632dcde4006
+heading-124/requirement-1 reader
+  #8f579a31019331d4
+heading-124/prose-1 reader
+  #63bee453213e0ddb
+heading-125/requirement-1 reader
+  #121edfec8914eb8b
+heading-125/requirement-2 reader
+  #02b92e31aad79237
+heading-126/requirement-1 Unicode.CollationTest.surrogates_have_weights
+  #cefc8bfd9c7ffc1b
+heading-126/requirement-2 Unicode.Collation.implicitElements
+  #23c1cd0c192ccde3
+heading-126/requirement-3 reader
+  #aec9f8b47a4cf302
+heading-127/prose-1 Unicode.CollationTest.not_assigned_in_a_block_of_ideographs
+  #be1f3f543b3669f5
+heading-127/requirement-1 reader
+  #0e0525f3e0a60a3f
+heading-128/prose-1 reader
+  #1d4c718a53512824
+heading-129/prose-1 reader
+  #3e3a82b648681fcc
+heading-129/prose-2 reader
+  #03d460c8420cf0ba
+heading-129/prose-3 reader
+  #e7863f6ed3762e04
+heading-129/prose-4 reader
+  #764a064065932e6c
+heading-129/prose-5 reader
+  #dca5415a299c4003
+heading-129/prose-6 reader
+  #585d8f08fbedc13d
+heading-129/prose-7 reader
+  #41df3ee26801b523
+heading-129/prose-8 reader
+  #ee8d341b35aa833d
+heading-129/prose-9 reader
+  #256b273bafead8cd
+heading-129/prose-10 reader
+  #f60b551da2054d04
+heading-129/prose-11 reader
+  #b7a82ab0da31b018

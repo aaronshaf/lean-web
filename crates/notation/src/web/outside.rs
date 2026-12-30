@@ -14,6 +14,8 @@
 //!   All assertions, diagrams, examples, and notes are non-normative, as are
 //! ```
 //!
+//! A text whose words may not be here has `#` and their number in the place of its words (`units::marks::number_of`).
+//!
 //! Whichever it is, a second agent has to read it. `readings.txt` has who did, with a number for the words of the text and for what they
 //! are read as. When one of the two changes, the unit waits for a second reader again.
 
@@ -100,6 +102,16 @@ fn beginning(says: &str) -> String {
         out += word;
     }
     out
+}
+
+/// What stands under the mark of a unit in the place of its words, where those may not be here.
+fn number_in_their_place(says: &str) -> String {
+    format!("#{:016x}", marks::number_of(&on_a_line(says)))
+}
+
+/// Whether the words of a unit are what stands under its mark: their beginning, or their number.
+fn are_its_words(says: &str, under: &str) -> bool {
+    on_a_line(says).starts_with(under) || number_in_their_place(says) == under
 }
 
 /// The marks of a text, by unit, each with the beginning of its words.
@@ -566,7 +578,7 @@ impl<'a> Outside<'a> {
             let (mark, name, says) = match (&own, general) {
                 (Some((mark, begins)), _) => {
                     ensure!(
-                        words.starts_with(begins.as_str()),
+                        are_its_words(&words, begins),
                         "{}: the words of {} are others: {}",
                         web.data.join("marks.txt").display(),
                         unit.unit,
@@ -887,8 +899,9 @@ fn is_asked(unit: &str, names: &[&str]) -> bool {
     names.iter().any(|name| unit == *name || unit.split('/').next() == Some(name))
 }
 
-/// `web mark <text> <file>`: marks as `marks.txt` has them, a unit with its mark and some of its first words in the next line. They have to be
-/// there, because the number of a unit is only its place. `-` in the place of the mark takes one away.
+/// `web mark <text> <file>`: marks as `marks.txt` has them, a unit with its mark and some of its first words in the next line, or `#` and the
+/// number of all of them. One of the two has to be there, because the number of a unit is only its place. `-` in the place of the mark takes
+/// one away.
 pub fn mark(outside: &Outside, web: &Web, lines: &str) -> Result<()> {
     let units = outside.units(web)?;
     let mut all = marks_of(web)?;
@@ -906,16 +919,21 @@ pub fn mark(outside: &Outside, web: &Web, lines: &str) -> Result<()> {
             .and_then(|line| line.strip_prefix("  "))
             .with_context(|| format!("no words under {unit}"))?;
         ensure!(
-            on_a_line(&read.unit.says).starts_with(words),
-            "{unit} has other words: {}",
-            beginning(&read.unit.says)
+            are_its_words(&read.unit.says, words),
+            "{unit} has other words: {}, which is {}",
+            beginning(&read.unit.says),
+            number_in_their_place(&read.unit.says)
         );
         ensure!(read.unit.kind != "algorithm", "{unit} is a list of steps, which has an entry");
         if mark == "-" {
             all.remove(unit);
         } else {
             marks(mark)?;
-            all.insert(unit.to_string(), (mark.to_string(), beginning(&read.unit.says)));
+            let shown = match words.strip_prefix('#') {
+                Some(_) => number_in_their_place(&read.unit.says),
+                None => beginning(&read.unit.says),
+            };
+            all.insert(unit.to_string(), (mark.to_string(), shown));
         }
         count += 1;
     }
@@ -1228,6 +1246,13 @@ mod tests {
             (project.state("nodes/requirement-1"), project.state("nodes/prose-2")),
             (SECOND.into(), SECOND.into())
         );
+        // The words of some texts may not be here, and then their number is.
+        let number = number_in_their_place("A user agent must keep every node.");
+        assert!(number.len() == 17 && mark("nodes/requirement-1 Web.keep\n  #0123456789abcdef\n").is_err());
+        mark(&format!("nodes/requirement-1 Web.keep\n  {number}\n")).expect("it is the number of the words");
+        let with_number = format!("nodes/requirement-1 Web.keep\n  {number}\nnodes/prose-2 choice\n");
+        assert!(project.read("a/marks.txt").contains(&with_number));
+        assert_eq!(project.state("nodes/requirement-1"), SECOND);
         let agree = |units: &[&str]| project.with(PAGE, |outside, web| agree(outside, "reader", web, units));
         agree(&["nodes"]).expect("they are read");
         assert_eq!(
