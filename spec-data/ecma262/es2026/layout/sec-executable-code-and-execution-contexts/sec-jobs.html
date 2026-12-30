@@ -151,7 +151,7 @@
       <ul>
         <li>If _realm_ is not *null*, each time _job_ is invoked the implementation must perform implementation-defined steps such that execution is prepared to evaluate ECMAScript code at the time of _job_'s invocation.</li>
         <li>Let _scriptOrModule_ be GetActiveScriptOrModule() at the time HostEnqueuePromiseJob is invoked. If _realm_ is not *null*, each time _job_ is invoked the implementation must perform implementation-defined steps such that _scriptOrModule_ is the active script or module at the time of _job_'s invocation.</li>
-        <li>{{= Host.Laws.enqueue_schedules, Host.Laws.jobs_are_fifo}}Jobs must run in the same order as the HostEnqueuePromiseJob invocations that scheduled them.</li>
+        <li>{{= Host.Test.schedules, Host.Laws.jobs_are_fifo, Host.Test.the_main_loop}}Jobs must run in the same order as the HostEnqueuePromiseJob invocations that scheduled them.</li>
       </ul>
 
       <emu-note>

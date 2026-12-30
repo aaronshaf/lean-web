@@ -10,7 +10,7 @@
     <p>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-createbuiltinfunction}}The initial value of a built-in function object's [[Prototype]] internal slot is %Function.prototype%, unless otherwise specified.</p>
     <p>{{= EcmaEngine.RealmTest.objects_are_their_entries, EcmaEngine.ObjectKindTest.an_object_is_of_its_kind}}A built-in function object must have a [[Call]] internal method that conforms to the definition in <emu-xref href="#sec-built-in-function-objects-call-thisargument-argumentslist"></emu-xref>.</p>
     <p>{{= EcmaEngine.RealmTest.objects_are_their_entries, EcmaEngine.ObjectKindTest.an_object_is_of_its_kind; steps sec-newpromisecapability}}A built-in function object has a [[Construct]] internal method if and only if it is described as a “constructor”, or some algorithm in this specification explicitly sets its [[Construct]] internal method. Such a [[Construct]] internal method must conform to the definition in <emu-xref href="#sec-built-in-function-objects-construct-argumentslist-newtarget"></emu-xref>.</p>
-    <p>{{= choice sec-ecmascript-standard-built-in-objects}}An implementation may provide additional built-in function objects that are not defined in this specification.</p>
+    <p>{{= choice sec-built-in-function-objects}}An implementation may provide additional built-in function objects that are not defined in this specification.</p>
 
     <emu-clause id="sec-built-in-function-objects-call-thisargument-argumentslist" type="internal method">
       <h1>
