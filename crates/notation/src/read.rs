@@ -636,6 +636,7 @@ fn prepared(links: Option<(&Vocabulary, &str)>, own: Option<&Own>, tokens: Vec<T
 /// not with a type.
 fn sensible(term: &Term) -> bool {
     let is_value = |t: &Term| t.is("tvalue");
+    let is_node = |t: &Term| t.is("child") || t.is("thisnode");
     let odd = match term {
         Term::Node("isa", parts) => {
             is_value(&parts[1])
@@ -645,7 +646,17 @@ fn sensible(term: &Term) -> bool {
         Term::Node("some" | "every", parts) if parts[0].text() == "c" => !is_about_a_code_point(&parts[2]),
         // “either a or b” has two sides.
         Term::Node("teither" | "and" | "or", parts) => parts[0].parts().len() < 2,
-        Term::Node("isoneof", parts) => parts[1].parts().len() < 2,
+        Term::Node("isoneof", parts) => {
+            parts[1].parts().len() < 2
+                || is_node(&parts[0]) && parts[1].parts().iter().any(|t| t.is("string"))
+        }
+        // The text of a Parse Node is what can be a String, and what has code points. No node is one.
+        Term::Node("is", parts) => is_node(&parts[0]) && parts[1].is("string"),
+        Term::Node("call", parts) if parts[0].text() == "CodePointsToString" => {
+            parts[1].parts().first().is_some_and(is_node)
+        }
+        // `! F(_x_).[[Y]]` is about the call: no field ends abruptly.
+        Term::Node("bang" | "try", parts) => parts[0].is("field") && parts[0].parts()[0].is("call"),
         // “Perform ClearKeptObjects()” does what it says, and does not call what that gives.
         Term::Node("apply", parts) if parts[0].is("call") => true,
         // “running _node_'s x” runs x and not _node_, and a list of steps is run by its name.
@@ -4141,5 +4152,58 @@ $a + $b
         };
         assert_eq!(largest(words), ["perform AppendAnAttribute(attribute, element)"]);
         assert_eq!(largest("Append _x_ to _list_."), ["#append(x, list)"]);
+    }
+
+    /// spec 010 FR3: of two readings, one says something that is never so, and the other counts: a Parse Node is no String and has no code
+    /// points, its text has; and it is a call that can end abruptly, not a field of what it gives.
+    #[test]
+    fn what_is_never_so_is_no_reading() {
+        let book = "\
+[unnamed]
+CodePointsToString: a Parse Node is compared by its text
+
+[atom]
+@var($x)
+  _$x_
+@child($n, )
+  |$n|
+@string($s)
+  *\"$s\"*
+$x.[[$f]]
+  $x:atom.[[$f]]
+$f($xs...)
+  $f($xs{,})
+CodePointsToString(#sourceText(|$n|))
+  CodePointsToString(|$n|) {source-text}
+
+[prefix]
+! $x
+  ! $x:prefix
+? $x
+  ? $x:prefix
+(! $x).[[$f]]
+  ! $x:atom.[[$f]] {field-of-the-value}
+(? $x).[[$f]]
+  ? $x:atom.[[$f]] {field-of-the-value}
+
+[test]
+$x is $y
+  $x is $y
+CodePointsToString(#sourceText(|$n|)) is $s
+  |$n| is $s {source-text}
+";
+        let book = Phrasebook::parse(book).expect("the phrasebook reads");
+        let names = Names::of(&["CodePointsToString", "F"]);
+        for (category, words, means) in [
+            ("test", "|A| is *\"b\"*", "CodePointsToString(#sourceText(|A|)) is \"b\""),
+            ("test", "_a_ is *\"b\"*", "a is \"b\""),
+            ("single", "CodePointsToString(|A|)", "CodePointsToString(#sourceText(|A|))"),
+            ("prefix", "! F(_x_).[[Y]]", "(! F(x)).[[Y]]"),
+            ("prefix", "? F(_x_).[[Y]]", "(? F(x)).[[Y]]"),
+        ] {
+            let found = read(&book, &names, category, words).expect("it reads");
+            let found: Vec<String> = found.iter().map(crate::print::any).collect();
+            assert_eq!(found, [means], "{words}");
+        }
     }
 }

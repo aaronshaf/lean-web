@@ -1243,40 +1243,42 @@ pub fn read_pattern(category: &str, text: &str) -> Result<Term> {
 }
 
 /// A constructor with its arguments written out, for what the notation has no syntax of its own:
-/// `@child($n, 1)`, `@isa($x, @teither($ts))`. An argument is a place, a constructor or a word.
+/// `@child($n, 1)`, `@isa($x, @teither($ts))`, `@prim(neg, [@var($x)])`. An argument is a place, a constructor, a list or a word.
 fn constructor(text: &str) -> Result<(Term, &str)> {
-    let (name, mut rest) = text[1..].split_once('(').context("`@name(` expected")?;
+    let (name, rest) = text[1..].split_once('(').context("`@name(` expected")?;
     let sorts = signature(name).with_context(|| format!("no constructor `{name}`"))?;
-    let mut args = Vec::new();
-    loop {
-        rest = rest.trim_start();
-        if let Some(after) = rest.strip_prefix(')')
-            && args.is_empty()
-        {
-            rest = after;
-            break;
-        }
-        if rest.starts_with('@') {
-            let (arg, after) = constructor(rest)?;
-            args.push(arg);
-            rest = after;
-        } else {
-            let end = rest.find([',', ')']).context("an argument without end")?;
-            args.push(match rest[..end].strip_prefix('$') {
-                Some(place) => Term::Meta(place.to_string()),
-                None => Term::word(&rest[..end]),
-            });
-            rest = &rest[end..];
-        }
-        if let Some(after) = rest.strip_prefix(')') {
-            rest = after;
-            break;
-        }
-        rest = rest.strip_prefix(',').context("`,` or `)` expected")?;
-    }
+    let (args, rest) = arguments(rest, ')')?;
     let short = name == "param" && args.len() == 2;
     ensure!(args.len() == sorts.len() || short, "`{name}` has {} arguments", sorts.len());
     Ok((Term::node(name, args), rest))
+}
+
+/// Arguments with a comma between any two, up to the mark that ends them.
+fn arguments(text: &str, end: char) -> Result<(Vec<Term>, &str)> {
+    let mut rest = text.trim_start();
+    let mut args = Vec::new();
+    if let Some(after) = rest.strip_prefix(end) {
+        return Ok((args, after));
+    }
+    loop {
+        rest = rest.trim_start();
+        let (arg, after) = if rest.starts_with('@') {
+            constructor(rest)?
+        } else if let Some(items) = rest.strip_prefix('[') {
+            let (items, after) = arguments(items, ']')?;
+            (Term::List(items), after)
+        } else {
+            // A word can have brackets of its own: `ordinary object.[[Get]]`.
+            let (word, after) = rest.split_at(rest.find([',', end]).context("an argument without end")?);
+            let place = word.strip_prefix('$').map(|place| Term::Meta(place.to_string()));
+            (place.unwrap_or_else(|| Term::word(word)), after)
+        };
+        args.push(arg);
+        if let Some(after) = after.strip_prefix(end) {
+            return Ok((args, after));
+        }
+        rest = after.strip_prefix(',').with_context(|| format!("`,` or `{end}` expected"))?;
+    }
 }
 
 /// The sort of each place of a pattern.
@@ -1601,6 +1603,23 @@ some a in $xs satisfies (some b in $xs satisfies (a is not b))
         let read = read::read(&book, &crate::names::Names::default(), "cond", &words).expect("it reads");
         assert_eq!(read, std::slice::from_ref(&term));
         assert_eq!(book.solve(&term, "both", &words), Some(vec![]));
+    }
+
+    /// spec 010 FR2: a meaning that the notation has no syntax of its own for is written with constructors, and an argument of one can be a list.
+    #[test]
+    fn a_constructor_has_lists() {
+        let text = format!("{BOOK}\n[line]\n@set($x, @prim(neg, [@var($n)]))\n  Set $x:atom to minus $n.\n");
+        let book = Phrasebook::parse(&text).expect("the phrasebook reads");
+        let term = parse::line("set a = - b").expect("a step").0;
+        assert_eq!(book.print(&term, "line", &vec![]).expect("it has words"), "Set _a_ to minus b.");
+        for (wrong, why) in [
+            ("@set($x, @prim(neg, @var($n)", "`,` or `)` expected"),
+            ("@set($x, @prim(neg, [@var($n)))", "`,` or `]` expected"),
+            ("@set($x)", "`set` has 2 arguments"),
+        ] {
+            let error = read_pattern("line", wrong).expect_err("it is no pattern").to_string();
+            assert!(error.contains(why) || error.contains("without end"), "{wrong}: {error}");
+        }
     }
 
     /// spec 010 FR2: a table that steps look something up in, with the numbers of its columns, and whether steps name them.
