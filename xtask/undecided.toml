@@ -6,6 +6,8 @@
 # What the memory model says of all programs: that each has an execution, and that one without a data race behaves as if its events came one after the other.
 "sec-valid-executions/prose-8" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
 "sec-data-race-freedom/prose-2" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+# That an implementation has everything that the text asks for can be said only when it has, and holds back none of the other texts of ECMA-262.
+"sec-conformance/requirement-1" = "the coordinator, Dec 30 2026: it is about all of the text together, and is said when everything else of ECMA-262 is through"
 
 [wasm]
 # What the standard states about all programs, and the sentence of the embedding that follows from it.
