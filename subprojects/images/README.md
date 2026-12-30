@@ -35,9 +35,13 @@ def firstRow (file : ByteArray) : Option (Nat × List Pixel) :=
 -- of a file that is cut short, what is there
 #eval (firstRow (file.extract 0 48), (read (file.extract 0 48)).2)
 -- (some (2, []), Images.Png.Stopped.needsInput)
+
+-- no image that is wider or higher than you like
+#eval ((read file).1.static? { side := some 1 }).isSome
+-- false
 ```
 
-`animation?` gives the frames of an animated file and `play` what each of them shows, `colorSpace?` which chunk says what the colors are, and `texts` its texts.
+A few bytes can ask for billions of pixels, so give a limit for files that you don't know. `animation?` gives the frames of an animated file and `play` what each of them shows, `colorSpace?` which chunk says what the colors are, and `texts` its texts.
 
 **Write one.** An encoder is free to choose the filters, the size of the chunks and how to compress. Nothing here compresses yet, so this one only stores:
 
@@ -160,7 +164,7 @@ example (file : ByteArray) (chunks : Array Chunk) (h : datastream.of file = some
   ((Images.Png.datastream_iff file chunks).1 h).2
 ```
 
-`Images.Png.reference_round_trip` goes further: whatever a picture has, and in whichever of PNG's color types and depths it is written, the picture that comes back is the same.
+`Images.Png.png_grows` says that more bytes never show fewer pixels: each one that is there stays as it is. `Images.Png.reference_round_trip` goes further than the round trip above: whatever a picture has, and in whichever of PNG's color types and depths it is written, the picture that comes back is the same.
 
 **Not there yet:** the other formats. Pixels are as the file has them, and no color is converted. What browsers do otherwise than the standard nobody has looked at here.
 
