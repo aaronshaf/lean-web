@@ -270,8 +270,10 @@ fn is_crate_root(path: &str) -> bool {
     )
 }
 
-/// What is made from a text and has none of its words, so that no license goes with it (`crates/units`).
+/// What is made from a text whose words may not be here, and has none of them, so that no license goes with it (`crates/units`). A text whose words may
+/// be here has no such rules, and how its sentences begin stands under its marks.
 const WITHOUT_WORDS: &str = "rules.txt";
+const WITH_THESE: [&str; 2] = ["marks.txt", "readings.txt"];
 
 /// `cargo xtask spec-data --check`: every version of a standard has its license beside it, because
 /// the text there is the standard's (spec 003 FR14).
@@ -289,6 +291,12 @@ fn check_spec_data(tree: &Tree) -> (Vec<Finding>, usize) {
     for (path, inside) in layout::under(tree, "spec-data/") {
         match inside.split('/').collect::<Vec<_>>()[..] {
             [_, _, WITHOUT_WORDS] => {}
+            [standard, version, file]
+                if WITH_THESE.contains(&file)
+                    && tree.files.contains_key(&format!(
+                        "{}spec-data/{standard}/{version}/{WITHOUT_WORDS}",
+                        layout::part(path).0
+                    )) => {}
             [standard, version, _, ..] => {
                 versions.insert(format!("{}spec-data/{standard}/{version}", layout::part(path).0));
             }
@@ -474,10 +482,17 @@ mod tests {
             ("spec-data/README.md", ""),
             // The numbers of a text's sentences are none of its words.
             ("spec-data/c/1/rules.txt", "1\t1\t5\t0"),
+            ("spec-data/c/1/marks.txt", "1/1 reader"),
+            ("spec-data/c/1/readings.txt", "1/1 0 net"),
             ("spec-data/a/2/rules.txt", "1\t1\t5\t0"),
+            // Under the marks of a text that is quoted stand its words.
+            ("spec-data/d/1/marks.txt", "1/1 reader\n  It is so."),
         ]);
         let (findings, versions) = check_spec_data(&tree);
-        assert_eq!(found(findings), ["spec-data/README.md", "spec-data/a/2", "spec-data/b/1"]);
-        assert_eq!(versions, 3);
+        assert_eq!(
+            found(findings),
+            ["spec-data/README.md", "spec-data/a/2", "spec-data/b/1", "spec-data/d/1"]
+        );
+        assert_eq!(versions, 4);
     }
 }

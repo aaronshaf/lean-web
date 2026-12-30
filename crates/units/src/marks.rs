@@ -82,6 +82,8 @@ const REASONS: &[&str] = &[
     "how long something takes is not part of what a program does",
     "it says how standards are to be written",
     "it says what others may consider",
+    "what a server does is a choice",
+    "what an intermediary does is outside of the browser",
 ];
 
 /// What a mark says.
@@ -675,11 +677,21 @@ impl Readings {
 
     /// The same, with other words at the top.
     pub fn write_with(&self, data: &Path, head: &str) -> Result<()> {
+        write(&data.join("readings.txt"), &self.show(head))
+    }
+
+    /// The file, with these words at the top.
+    pub fn show(&self, head: &str) -> String {
         let mut text = head.to_string();
         for (unit, (number, lane)) in &self.0 {
             text += &format!("{unit} {number:016x} {lane}\n");
         }
-        write(&data.join("readings.txt"), &text)
+        text
+    }
+
+    /// The lane that has read the unit as it is.
+    pub fn by(&self, unit: &str, number: u64) -> Option<&str> {
+        self.0.get(unit).filter(|(read, _)| *read == number).map(|(_, lane)| lane.as_str())
     }
 
     /// Whether somebody has read the unit as it is.

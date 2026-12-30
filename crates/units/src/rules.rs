@@ -8,7 +8,7 @@
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, bail, ensure};
 
@@ -140,21 +140,28 @@ impl Rules {
     }
 }
 
-/// The files of rules of a part of the project, each with its text and version.
-pub fn of_a_project(project: &Path) -> Result<Vec<(String, String, Rules)>> {
+/// The directories `spec-data/<text>/<version>` of a part of the project, each with both names.
+pub fn versions_of(project: &Path) -> Result<Vec<(String, String, PathBuf)>> {
     let mut found = Vec::new();
     let data = project.join("spec-data");
     let below = |directory: &Path| if directory.is_dir() { entries(directory) } else { Ok(vec![]) };
     let name = |path: &Path| path.file_name().unwrap_or_default().to_string_lossy().into_owned();
     for text in below(&data)? {
-        for version in below(&text)? {
-            let path = version.join(FILE);
-            if path.is_file() {
-                let own =
-                    std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-                let rules = Rules::parse(&own).with_context(|| format!("in {}", path.display()))?;
-                found.push((name(&text), name(&version), rules));
-            }
+        found.extend(below(&text)?.into_iter().map(|version| (name(&text), name(&version), version)));
+    }
+    Ok(found)
+}
+
+/// The files of rules of a part of the project, each with its text and version.
+pub fn of_a_project(project: &Path) -> Result<Vec<(String, String, Rules)>> {
+    let mut found = Vec::new();
+    for (text, version, directory) in versions_of(project)? {
+        let path = directory.join(FILE);
+        if path.is_file() {
+            let own =
+                std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+            let rules = Rules::parse(&own).with_context(|| format!("in {}", path.display()))?;
+            found.push((text, version, rules));
         }
     }
     Ok(found)
@@ -196,14 +203,14 @@ pub fn bound(
 }
 
 /// Whether a library or the page of open points names a rule.
-fn is_named(tree: &Tree, of: &str, section: &str, rule: usize) -> bool {
+pub(crate) fn is_named(tree: &Tree, of: &str, section: &str, rule: usize) -> bool {
     tree.told_of_rule(of, section, rule).is_some_and(|told| told.is_by(Role::Library))
 }
 
 /// A unit as somebody sees it who has the text: what it says, the comments that cite it, and each rule beside those that name it. Of a text
 /// that is quoted, the sentences that nobody quotes. This is for a screen and never for a file of the repository.
 pub fn show(root: &Path, tree: &Tree, of: &Counted, said: &Said) -> Result<String> {
-    let Said { unit, section, passage } = said;
+    let Said { unit, section, passage, .. } = said;
     let mut out = format!("{}, {}\n", of.text, unit.unit);
     passage.text().lines().for_each(|line| out += &format!("    {line}\n"));
     let waits = if unit.waits.is_empty() { "nothing".to_string() } else { unit.waits.join(", ") };

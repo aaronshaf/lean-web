@@ -3,9 +3,9 @@
 
 use std::collections::BTreeSet;
 
-use rfc_text::notation::{Construct, Named, constructs, form};
+use rfc_text::notation::{Construct, Named, construct_of_each, constructs, form};
 use rfc_text::pages::{Paragraph, paragraphs};
-use rfc_text::units::{PROSE, is_about_a_text, is_of_data, kind, says_nothing_of_its_subject};
+use rfc_text::units::{EXAMPLES, PROSE, is_about_a_text, is_of_data, kind, says_nothing_of_its_subject};
 use units::citations::{Labels, references as called};
 use units::rules::{Bound, bound};
 use units::sentences::{Form, Passage};
@@ -109,7 +109,7 @@ pub fn units(of: &Text, document: &Document, corrections: &[Correction], tree: &
             uses: correction.sections.clone(),
             excluded: None,
         };
-        found.push(Said { unit, section: name, passage: Passage::default() });
+        found.push(Said { unit, section: name, ..Said::default() });
     }
     // X.520 has two clauses with the number 9.1.7.
     let names: Vec<String> = found.iter().map(|own| own.unit.unit.clone()).collect();
@@ -258,14 +258,20 @@ impl Reader<'_> {
         }
         let mut passage = self.empty.clone();
         let mut prose = String::new();
-        for (paragraph, left) in &paragraphs {
+        let is_algorithm = name.starts_with("Algorithm ");
+        let (paragraphs, places): (Vec<Paragraph>, Vec<f64>) = paragraphs.into_iter().unzip();
+        let own = paragraphs.iter().zip(places).zip(construct_of_each(&paragraphs, named));
+        for ((paragraph, left), construct) in own {
             let text = document.joined(&paragraph.text());
-            passage.push_at(&text, form(paragraph, named), *left);
+            passage.push_at(&text, form(paragraph, named), left);
+            let is_picture = text.contains(PICTURE).then_some(Construct::Figure);
+            let construct = if is_algorithm { Some(Construct::Steps) } else { construct.or(is_picture) };
+            if let Some(construct) = construct {
+                passage.is_of(kind(&[construct].into(), &Passage::default(), false), construct.waits());
+            }
             prose += &text;
             prose.push('\n');
         }
-        let is_algorithm = name.starts_with("Algorithm ");
-        let paragraphs: Vec<Paragraph> = paragraphs.into_iter().map(|(paragraph, _)| paragraph).collect();
         let mut constructs = constructs(&paragraphs, named);
         if is_algorithm {
             constructs.insert(Construct::Steps);
@@ -285,12 +291,16 @@ impl Reader<'_> {
             if is_prose {
                 waits = [PROSE].into();
             } else if is_data {
-                waits.insert("examples and test vectors");
+                waits.insert(EXAMPLES);
             } else if waits.is_empty() {
                 waits.insert("a definition in words");
             }
         }
         let uses = self.uses(name, &prose);
+        let of_parts = match tree.is_marked(&of.name) {
+            true => passage.parts().into_iter().map(|(_, says)| self.uses(name, says)).collect(),
+            false => vec![],
+        };
         let unit = Unit {
             text: of.name.clone(),
             kind: if is_prose { Kind::Prose } else { kind(&constructs, &passage, is_data) },
@@ -299,7 +309,7 @@ impl Reader<'_> {
             excluded: tree.left_out(&of.cited, name).map(str::to_string),
             unit: format!("{}{name}", of.part),
         };
-        Some(Said { unit, section: name.to_string(), passage })
+        Some(Said { unit, section: name.to_string(), passage, is_cited, uses: of_parts })
     }
 
     /// What a unit names: other sections and algorithms, and other texts. `[?]` stands in front of a section that is not there.

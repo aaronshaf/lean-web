@@ -3,7 +3,11 @@
 //! - `coverage`: a line of JSON for every unit of these texts, one for the files of each that were read, and for each that has a file of rules
 //!   one with all that is wrong with it and with the comments that name them (spec 004 FR25);
 //! - `rules <text>`: the file of the rules of a text whose words may not be here (`rules`);
-//! - `show <text>:<unit>`: a unit and those below it, with each rule beside the comments that name it, for who holds these to the text.
+//! - `sentences <text>`: each part of the text with its name, by which a mark calls it (`marked`);
+//! - `marks <text> <file>`: the file of the marks of a text, with those of a file that somebody has written;
+//! - `sign <text> <lane> [<unit> …] [--but <unit> …]`: the file of the readings of a text when a lane has read these marks;
+//! - `show <text> [<unit> …]`: these units and those below them, with each rule beside the comments that name it, and with the marks and the Lean
+//!   that they name, for who holds these to the text; without a name, all that have a mark which nobody else has read.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write as _;
@@ -11,17 +15,24 @@ use std::path::Path;
 
 use anyhow::{Context as _, Result, bail, ensure};
 
+use crate::marked::{self, Shown};
+use crate::marks::Signed;
 use crate::rules::{self, Other, Rules};
 use crate::sentences::Passage;
 use crate::tree::Tree;
 use crate::unit::{Inputs, Unit, inputs, read_line, wrong_line};
 
 /// A unit with what it says.
+#[derive(Default)]
 pub struct Said {
     pub unit: Unit,
     /// The name by which comments cite it, `5.1.7`.
     pub section: String,
     pub passage: Passage,
+    /// Whether something cites the section, so that what nobody can quote of it is done.
+    pub is_cited: bool,
+    /// What each part of the passage refers to, as `Unit::uses` has it; only of a text that has marks (`Tree::is_marked`).
+    pub uses: Vec<BTreeSet<String>>,
 }
 
 /// What is read of one file.
@@ -48,18 +59,24 @@ pub fn run(
     match others[..] {
         ["coverage"] => {
             let tree = Tree::read(root)?;
-            let all = read(&inputs, &tree)?;
+            let mut all = read(&inputs, &tree)?;
+            let texts: BTreeSet<String> = all.iter().map(|own| own.text.clone()).collect();
+            for text in &texts {
+                let version = version(&inputs, text)?;
+                let is_marked = tree.directory_of_marks(text, version).is_some();
+                // Also when nothing is wrong: `coverage` refuses a file of rules of which nobody says that it was held to its text.
+                if is_marked || tree.files_of_rules(text).is_some() {
+                    let mut wrong = wrong(&tree, text, version, &all)?;
+                    wrong.extend(marked::apply(root, &tree, (text, version), &mut all)?);
+                    writeln!(out, "{}", wrong_line(text, &wrong))?;
+                }
+            }
             let mut files: BTreeMap<&str, BTreeMap<String, usize>> = BTreeMap::new();
             for own in &all {
                 files.entry(&own.text).or_default().insert(own.file.clone(), own.units.len());
             }
             for (text, files) in files {
                 writeln!(out, "{}", read_line(text, &files))?;
-                // Also when nothing is wrong: `coverage` refuses a file of rules of which nobody says that it was held to its text.
-                if tree.files_of_rules(text).is_some() {
-                    let wrong = wrong(&tree, text, version(&inputs, text)?, &all)?;
-                    writeln!(out, "{}", wrong_line(text, &wrong))?;
-                }
             }
             for own in all.iter().flat_map(|own| &own.units) {
                 writeln!(out, "{}", own.unit.line()?)?;
@@ -69,24 +86,36 @@ pub fn run(
             let all = read(&inputs, &Tree::read(root)?)?;
             write!(out, "{}", rules_of(text, &all)?.write(text, version(&inputs, text)?))?;
         }
-        ["show", place] => {
-            let (text, unit) =
-                place.split_once(':').context("`show` needs a text and a unit, `x690:8.1.3`")?;
-            let tree = Tree::read(root)?;
-            let below = format!("{unit}.");
-            let is_it = |said: &&Said| said.unit.unit == unit || said.unit.unit.starts_with(&below);
-            let mut is_there = false;
-            for own in read(&inputs, &tree)?.iter().filter(|own| own.text == text) {
-                for said in own.units.iter().filter(is_it) {
-                    is_there = true;
-                    writeln!(out, "{}", rules::show(root, &tree, own, said)?)?;
+        ["sentences", text] => {
+            // Each with its name, by which a mark calls it: the unit and its place in that.
+            for own in read(&inputs, &Tree::read(root)?)?.iter().filter(|own| own.text == text) {
+                for Said { unit, passage, .. } in &own.units {
+                    for (i, (form, part)) in passage.parts().into_iter().enumerate() {
+                        writeln!(out, "{}/{}\t{form:?}\t{part}", unit.unit, i + 1)?;
+                    }
                 }
             }
-            ensure!(is_there, "{text} has no unit `{unit}`");
+        }
+        ["marks", text, file] => {
+            let tree = Tree::read(root)?;
+            let given = std::fs::read_to_string(file).with_context(|| format!("reading {file}"))?;
+            let of = (text, version(&inputs, text)?);
+            write!(out, "{}", marked::with(root, &tree, of, &read(&inputs, &tree)?, &given)?)?;
+        }
+        ["sign", text, lane, ref names @ ..] => {
+            let tree = Tree::read(root)?;
+            let (of, signed) = ((text, version(&inputs, text)?), Signed::of(names)?);
+            write!(out, "{}", marked::sign(root, &tree, of, &read(&inputs, &tree)?, lane, &signed)?)?;
+        }
+        ["show", text, ref names @ ..] => {
+            let tree = Tree::read(root)?;
+            let all = read(&inputs, &tree)?;
+            let shown = Shown::of(root, &tree, (text, version(&inputs, text)?), &all)?;
+            write!(out, "{}", shown.show(names)?)?;
         }
         _ => bail!(
-            "the commands are `{package} coverage`, `{package} rules <text>` and `{package} show <text>:<unit>`, each with \
-             `--input <text>=<directory> …`"
+            "the commands are `{package} coverage`, `rules <text>`, `sentences <text>`, `marks <text> <file>`, \
+             `sign <text> <lane> [<unit> …] [--but <unit> …]` and `show <text> [<unit> …]`, each with `--input <text>=<directory> …`"
         ),
     }
     Ok(())
@@ -193,7 +222,7 @@ mod tests {
                 uses: vec![],
                 excluded: None,
             };
-            Said { section: unit.unit.clone(), unit, passage }
+            Said { section: unit.unit.clone(), unit, passage, ..Said::default() }
         };
         let read = |units: Vec<Said>| {
             vec![Counted { text: "x690".into(), cited: "x690".into(), file: "x690.pdf".into(), units }]

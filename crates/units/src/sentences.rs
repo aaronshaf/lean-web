@@ -1,9 +1,10 @@
 //! What a passage of a text says that binds: what must, should or may be. And which of it is quoted somewhere.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
 use crate::citations::{Citation, citations};
+use crate::unit::Kind;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Binding {
@@ -53,6 +54,8 @@ pub struct Passage {
     text: String,
     /// What each paragraph is made of, and how far to the right it begins, in points.
     paragraphs: Vec<(Form, f64)>,
+    /// What those of a construct are, by their numbers, and what they wait for: a table, a step.
+    constructs: BTreeMap<usize, (Kind, &'static str)>,
     words: Vec<Word>,
     /// The words that bind, by their numbers.
     bindings: Vec<(usize, Binding)>,
@@ -118,6 +121,18 @@ impl Passage {
                 self.bindings.push((i, binding));
             }
         }
+    }
+
+    /// Say that the last paragraph is of a construct: what kind of unit it is by itself, and what it waits for.
+    pub fn is_of(&mut self, kind: Kind, waits: &'static str) {
+        if let Some(last) = self.paragraphs.len().checked_sub(1) {
+            self.constructs.insert(last, (kind, waits));
+        }
+    }
+
+    /// Of which construct a paragraph is.
+    pub fn construct(&self, paragraph: usize) -> Option<(Kind, &'static str)> {
+        self.constructs.get(&paragraph).copied()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -196,21 +211,53 @@ impl Passage {
         start..start + own.trim().len()
     }
 
+    /// Everything that the passage says, in its order: each sentence of its prose, and each paragraph that is no prose as a whole.
+    pub fn parts(&self) -> Vec<(Form, &str)> {
+        let own = self.places_of_parts().into_iter();
+        own.map(|(paragraph, place)| (self.paragraphs[paragraph].0, &self.text[place])).collect()
+    }
+
+    /// Where these parts are, each with the number of its paragraph.
+    pub fn places_of_parts(&self) -> Vec<(usize, Range<usize>)> {
+        let mut found = Vec::new();
+        let mut from = 0;
+        for (i, (line, (form, _))) in self.text.lines().zip(&self.paragraphs).enumerate() {
+            let mut start = 0;
+            let ends = if *form == Form::Prose { sentence_ends(line) } else { vec![] };
+            for end in ends.into_iter().chain([line.len()]) {
+                let own = &line[start..end];
+                let at = from + start + (own.len() - own.trim_start().len());
+                if !own.trim().is_empty() {
+                    found.push((i, at..at + own.trim().len()));
+                }
+                start = end;
+            }
+            from += line.len() + 1;
+        }
+        found
+    }
+
     /// The rules of the passage: its sentences that bind, in their order. An item of a list stands with the sentence that announces it, as
     /// `If the encoding is primitive, then:`, and one that announces a list stands with those of its items that are no rules by themselves:
     /// `A sender shall:` says nothing without them. When all of them are rules, it stands with each and is none itself.
     pub fn rules(&self) -> Vec<Rule> {
-        self.rules_and_more().0
+        self.rules_and_places().0
     }
 
     /// Whether the passage says something that is part of no rule.
     pub fn says_more(&self) -> bool {
-        self.rules_and_more().1
+        self.rules_and_places().1.iter().any(|(_, rules)| rules.is_empty())
     }
 
-    fn rules_and_more(&self) -> (Vec<Rule>, bool) {
+    /// Where each sentence is, with the rules that say it, by their numbers from 1. One that only announces rules is said with each of them, and one
+    /// that belongs to none has none.
+    pub fn places_of_rules(&self) -> Vec<Placed> {
+        self.rules_and_places().1
+    }
+
+    fn rules_and_places(&self) -> (Vec<Rule>, Vec<Placed>) {
         let mut found: Vec<Rule> = Vec::new();
-        let mut has_more = false;
+        let mut places: Vec<(Range<usize>, Option<usize>)> = Vec::new();
         let mut lists = Lists::default();
         let mut at = 0;
         for (line, &(form, left)) in self.text.lines().zip(&self.paragraphs) {
@@ -228,7 +275,8 @@ impl Passage {
             let mut start = 0;
             for end in sentence_ends(line).into_iter().chain([line.len()]) {
                 let own = line[start..end].trim();
-                let bindings = self.bindings_at(from + start..from + end);
+                let place = from + start..from + end;
+                let bindings = self.bindings_at(place.clone());
                 start = end;
                 if own.is_empty() {
                     continue;
@@ -246,9 +294,8 @@ impl Passage {
                 {
                     rule = Some(of);
                     found[of].items += &format!("\n{own}");
-                } else {
-                    has_more = true;
                 }
+                places.push((place, rule));
                 last = announces(own, form).then(|| Announced { text: own.to_string(), rule });
             }
             // A note between a sentence and its list changes nothing.
@@ -256,14 +303,35 @@ impl Passage {
                 lists.before = Some(Before { announced: last, left, depth: lists.now.len() });
             }
         }
-        found.retain(|rule| !rule.has_rules || !rule.items.is_empty());
-        (found, has_more)
+        let is_one: Vec<bool> = found.iter().map(|rule| !rule.has_rules || !rule.items.is_empty()).collect();
+        let number = |rule: usize| is_one[..=rule].iter().filter(|is_one| **is_one).count();
+        let numbers = |rule: usize| -> Vec<usize> {
+            let before = format!("{}\n", found[rule].own);
+            let is_with = |other: &usize| is_one[*other] && found[*other].before.contains(&before);
+            match is_one[rule] {
+                true => vec![number(rule)],
+                false => (0..found.len()).filter(is_with).map(number).collect(),
+            }
+        };
+        let places = places.into_iter().map(|(place, rule)| (place, rule.map_or(vec![], numbers))).collect();
+        let mut is_one = is_one.iter();
+        found.retain(|_| is_one.next() == Some(&true));
+        (found, places)
     }
 
     /// What the words in a part of the text bind to.
     fn bindings_at(&self, place: Range<usize>) -> BTreeSet<Binding> {
         let is_there = |(i, _): &&(usize, Binding)| place.contains(&self.words[*i].place.start);
         self.bindings.iter().filter(is_there).map(|(_, binding)| *binding).collect()
+    }
+
+    /// Where the sentences are that bind, and of each whether every word of it that does is in one of the quotations.
+    pub fn places_that_bind(&self, quotations: &[Quotation]) -> Vec<(Range<usize>, Binding, bool)> {
+        let is_quoted = if self.bindings.is_empty() { vec![] } else { self.quoted(quotations) };
+        let of = |(i, binding): &(usize, Binding)| {
+            (self.sentence_at(self.words[*i].place.start), *binding, is_quoted[*i])
+        };
+        self.bindings.iter().map(of).collect()
     }
 
     /// Every sentence that binds, with all that it says.
@@ -357,6 +425,17 @@ impl Passage {
         tokens.into_iter().zip(is_quoted).collect()
     }
 
+    /// Of each part, whether all of it is in the quotations.
+    pub fn parts_said(&self, quotations: &[&Quotation]) -> Vec<bool> {
+        let tokens = if quotations.is_empty() { vec![] } else { self.tokens_quoted(quotations) };
+        let is_said = |place: &Range<usize>| {
+            let own = tokens.iter().filter(|(token, _)| token.is_in(place));
+            let mut own = own.filter(|(token, _)| token.says_something(&self.text)).peekable();
+            own.peek().is_some() && own.all(|(_, is_quoted)| *is_quoted)
+        };
+        self.places_of_parts().iter().map(|(_, place)| is_said(place)).collect()
+    }
+
     /// Which words are in one of the quotations.
     fn quoted(&self, quotations: &[Quotation]) -> Vec<bool> {
         let mut is_quoted = vec![false; self.words.len()];
@@ -399,6 +478,9 @@ impl Passage {
         found
     }
 }
+
+/// Where a sentence is, with the rules that say it.
+pub type Placed = (Range<usize>, Vec<usize>);
 
 /// A sentence that says what must, should or may be.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -798,6 +880,39 @@ mod tests {
 
     fn bindings(paragraph: &str) -> Vec<Binding> {
         passage(paragraph).sentences().into_iter().map(|(binding, _)| binding).collect()
+    }
+
+    /// spec 004 FR25: a text that has marks counts by its sentences: each has its place, what is no prose is one part, and one that only announces rules is
+    /// said with each of them.
+    #[test]
+    fn a_passage_has_parts() {
+        let mut own = Passage::default();
+        own.push("It is so (see 4. or e.g. 5).  The lid shall be blue. What of it? ", Form::Prose);
+        own.push("Lid ::= INTEGER -- it must be. It is.", Form::Notation);
+        own.push("The key shall be so:", Form::Prose);
+        own.push("a) it must be new;", Form::Prose);
+        own.push("b) red.", Form::Prose);
+        let parts: Vec<&str> = own.parts().into_iter().map(|(_, part)| part).collect();
+        let expected = [
+            "It is so (see 4. or e.g. 5).",
+            "The lid shall be blue.",
+            "What of it?",
+            "Lid ::= INTEGER -- it must be. It is.",
+            "The key shall be so:",
+            "a) it must be new;",
+            "b) red.",
+        ];
+        assert_eq!(parts, expected);
+        let rules: Vec<Vec<usize>> = own.places_of_rules().into_iter().map(|(_, rules)| rules).collect();
+        assert_eq!(rules, [vec![], vec![1], vec![], vec![2], vec![], vec![3], vec![4], vec![3]]);
+        assert_eq!(own.rules().len(), 4);
+        // One that announces nothing but rules is none of them, and stands with each.
+        let mut own = Passage::default();
+        for line in ["The key shall be so:", "a) it must be new;", "b) it must be red."] {
+            own.push(line, Form::Prose);
+        }
+        let rules: Vec<Vec<usize>> = own.places_of_rules().into_iter().map(|(_, rules)| rules).collect();
+        assert_eq!((rules, own.rules().len()), (vec![vec![1, 2], vec![1], vec![2]], 2));
     }
 
     /// spec 004 FR25: which sentences say what must, should or may be.

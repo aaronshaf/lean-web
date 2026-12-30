@@ -7,6 +7,7 @@ use anyhow::{Context as _, Result, ensure};
 
 use crate::citations::{Citation, Cited, citations, text_of_a_file};
 use crate::lean;
+use crate::marked;
 use crate::rules::{self, Rules};
 use crate::sentences::{Quotation, SHORT, placed, quotations};
 
@@ -57,6 +58,10 @@ pub struct Tree {
     stray: BTreeSet<(String, String, String)>,
     /// The files of rules, by the text and its version.
     files_of_rules: BTreeMap<String, BTreeMap<String, Rules>>,
+    /// The directories that have a file of marks, `spec-data/<text>/<version>`, by both names.
+    marked: BTreeMap<(String, String), PathBuf>,
+    /// The sections that the page of open points names.
+    open: BTreeSet<(String, String)>,
     /// What each text is quoted with: the quotations of every comment that names it, or that is in a file about it.
     quotations: BTreeMap<String, Vec<Quotation>>,
     /// The quotations that name a place right behind them, of tests too: where each comment is, the quotation, and the places.
@@ -82,6 +87,11 @@ impl Tree {
         for project in &projects {
             for (text, version, rules) in rules::of_a_project(project)? {
                 tree.add_rules(&text, &version, rules);
+            }
+            for (text, version, directory) in rules::versions_of(project)? {
+                if directory.join(marked::FILE).is_file() {
+                    tree.marked.insert((text, version), directory);
+                }
             }
             let (modules, specs) = (project.join("lean"), project.join("specs"));
             if modules.is_dir() {
@@ -241,6 +251,9 @@ impl Tree {
             let at = format!("{OPEN_POINTS}:{}", line + 1);
             self.tell_rules(&cited, Role::Library, &at);
             self.tell_stray(&cited.texts.iter().map(String::as_str).collect(), &cited.stray, &at);
+            let sections =
+                cited.places.iter().filter_map(|place| Some((place.text.clone(), place.section.clone()?)));
+            self.open.extend(sections);
             let quoted = quotations(paragraph, None);
             for text in cited.texts {
                 self.quotations.entry(text).or_default().extend(quoted.iter().cloned());
@@ -278,6 +291,21 @@ impl Tree {
     pub fn stray<'a>(&'a self, text: &'a str) -> impl Iterator<Item = (&'a str, &'a str)> {
         let of_text = self.stray.iter().filter(move |(of, ..)| of == text);
         of_text.map(|(_, at, rule)| (at.as_str(), rule.as_str()))
+    }
+
+    /// Whether a text has a file of marks, for whichever version.
+    pub fn is_marked(&self, text: &str) -> bool {
+        self.marked.keys().any(|(of, _)| of == text)
+    }
+
+    /// The directory of a version of a text, when it has a file of marks.
+    pub fn directory_of_marks(&self, text: &str, version: &str) -> Option<&Path> {
+        self.marked.get(&(text.to_string(), version.to_string())).map(PathBuf::as_path)
+    }
+
+    /// Whether the page of open points names a section, or a rule of it.
+    pub fn is_open(&self, text: &str, section: &str) -> bool {
+        self.open.contains(&(text.to_string(), section.to_string()))
     }
 
     /// The files of rules of a text, by its versions; none where its words may be here.

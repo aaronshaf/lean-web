@@ -6,6 +6,7 @@
 
 pub mod citations;
 pub mod lean;
+pub mod marked;
 pub mod marks;
 mod program;
 pub mod rules;

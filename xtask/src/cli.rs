@@ -40,6 +40,8 @@ pub enum Arg {
     Flag { name: &'static str, help: &'static str },
     /// `--name <value>` or `--name=<value>`
     Value { name: &'static str, value: &'static str, help: &'static str },
+    /// `--name <value> …`: all that stands behind it, up to the next option.
+    Values { name: &'static str, value: &'static str, help: &'static str },
     /// Arguments that are not options.
     Positional {
         name: &'static str,
@@ -133,11 +135,13 @@ fn parse_args(command: &Command, argv: &[String]) -> Result<Args, String> {
     let mut positional = (0, 0, &[][..]);
     for arg in command.args {
         match arg {
-            Arg::Flag { name, .. } | Arg::Value { name, .. } => args.declared.push(name),
+            Arg::Flag { name, .. } | Arg::Value { name, .. } | Arg::Values { name, .. } => {
+                args.declared.push(name)
+            }
             Arg::Positional { min, max, one_of, .. } => positional = (*min, *max, one_of),
         }
     }
-    let mut it = argv.iter();
+    let mut it = argv.iter().peekable();
     while let Some(a) = it.next() {
         let Some(option) = a.strip_prefix("--") else {
             args.positional.push(a.clone());
@@ -148,7 +152,9 @@ fn parse_args(command: &Command, argv: &[String]) -> Result<Args, String> {
             None => (option, None),
         };
         let declared = command.args.iter().find(|arg| match arg {
-            Arg::Flag { name: n, .. } | Arg::Value { name: n, .. } => *n == name,
+            Arg::Flag { name: n, .. } | Arg::Value { name: n, .. } | Arg::Values { name: n, .. } => {
+                *n == name
+            }
             Arg::Positional { .. } => false,
         });
         match declared {
@@ -163,6 +169,16 @@ fn parse_args(command: &Command, argv: &[String]) -> Result<Args, String> {
                     .or_else(|| it.next().cloned())
                     .ok_or_else(|| format!("--{name} needs a value: --{name} <{value}>"))?;
                 args.options.entry(name).or_default().push(v);
+            }
+            Some(Arg::Values { name, value, .. }) => {
+                let all = args.options.entry(name).or_default();
+                all.extend(inline);
+                while let Some(next) = it.next_if(|next| !next.starts_with("--")) {
+                    all.push(next.clone());
+                }
+                if all.is_empty() {
+                    return Err(format!("--{name} needs a value: --{name} <{value}> …"));
+                }
             }
             _ => return Err(format!("unknown option --{name}")),
         }
@@ -206,6 +222,7 @@ pub fn help_for(command: &Command) -> String {
         let (left, help) = match arg {
             Arg::Flag { name, help } => (format!("--{name}"), *help),
             Arg::Value { name, value, help } => (format!("--{name} <{value}>"), *help),
+            Arg::Values { name, value, help } => (format!("--{name} <{value}>..."), *help),
             Arg::Positional { name, help, min, max, .. } => {
                 let one = if *max > 1 { format!("<{name}>...") } else { format!("<{name}>") };
                 (if *min == 0 { format!("[{one}]") } else { one }, *help)
@@ -267,6 +284,31 @@ mod tests {
         assert_eq!(a.positional, ["language/statements"]);
         assert_eq!(args("demo --base=v1").unwrap().value("base"), Some("v1"));
         assert!(!args("demo").unwrap().flag("check"));
+    }
+
+    /// spec 003 FR6: an option can have several values, up to the next option.
+    #[test]
+    fn some_options_have_several_values() {
+        let command = Command {
+            name: "sign",
+            summary: "",
+            serves: &[],
+            args: &[
+                Arg::Values { name: "but", value: "unit", help: "" },
+                Arg::Value { name: "by", value: "lane", help: "" },
+                Arg::Positional { name: "unit", help: "", min: 0, max: usize::MAX, one_of: &[] },
+            ],
+            run: |_, _| Ok(Verdict::Pass),
+        };
+        let read = |line: &str| {
+            let argv: Vec<String> = line.split_whitespace().map(str::to_string).collect();
+            parse_args(&command, &argv)
+        };
+        let args = read("a b --but c d --by net").unwrap();
+        assert_eq!((args.positional.join(" "), args.values("but").join(" ")), ("a b".into(), "c d".into()));
+        assert_eq!(args.value("by"), Some("net"));
+        assert!(read("a --but --by net").is_err());
+        assert!(help_for(&command).contains("--but <unit>..."));
     }
 
     /// spec 003 FR6, spec 002 FR13: nothing on the command line is silently ignored.

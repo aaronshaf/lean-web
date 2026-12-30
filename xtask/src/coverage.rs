@@ -185,12 +185,22 @@ impl Unit {
             && self.waits.iter().all(|what| what.starts_with(SECOND_READER))
     }
 
+    /// Whether it is left out since it asks for nothing, and not by a decision.
+    fn is_nothing(&self) -> bool {
+        self.excluded.as_ref().is_some_and(|why| !is_a_decision(why))
+    }
+
     /// Whether it is a paragraph that nobody has looked at yet. One that somebody has is a unit like any other.
     fn is_unseen(&self) -> bool {
         self.excluded.is_none()
             && self.kind == Some(Kind::Prose)
             && self.waits.iter().any(|what| what == UNSEEN)
     }
+}
+
+/// Whether what leaves something out is a decision: `spec 063 DEC-3`.
+fn is_a_decision(why: &str) -> bool {
+    why.starts_with("spec ") && why.contains(" DEC-")
 }
 
 /// How far a unit is, for who asks what is to be written (spec 006 FR14).
@@ -317,22 +327,8 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
         return check(repo, &base);
     }
     let known = Known::of(repo)?;
-    if let Some(what) = args.value("show") {
-        ensure!(args.positional.is_empty(), "`--show` is about one text");
-        print!("{}", known.ask_of(repo, "show", what)?);
-        return Ok(Verdict::Pass);
-    }
-    if let Some(name) = args.value("rules") {
-        ensure!(args.positional.is_empty(), "`--rules` is about one text");
-        let rules = known.ask_of(repo, "rules", name)?;
-        let path = known.place_of_rules(name)?;
-        for line in known.what_rules_change(name, &path, &rules) {
-            println!("{line}");
-        }
-        let path = repo.path(&path);
-        std::fs::create_dir_all(path.parent().context("a file is in a directory")?)?;
-        std::fs::write(&path, rules).with_context(|| format!("writing {}", path.display()))?;
-        return Ok(Verdict::Pass);
+    if let Some(verdict) = of_one_text(repo, args, &known)? {
+        return Ok(verdict);
     }
     for name in &args.positional {
         let is_one = known.rows.iter().any(|row| row.subsystem == *name);
@@ -465,30 +461,42 @@ impl Known {
         Ok((text, reader.with_context(|| format!("no crate reads {name}"))?))
     }
 
-    /// What the reader of a text says to `rules <text>`, or to `show <text>:<unit>`: the crate that counts its units.
-    fn ask_of(&self, repo: &Repo, command: &str, what: &str) -> Result<String> {
+    /// What the reader of a text says to `<command> <text> <word> …`: the crate that counts its units.
+    fn ask_of(&self, repo: &Repo, command: &str, name: &str, words: &[&str]) -> Result<String> {
         let all = readers_in(&self.tree)?;
-        let (text, reader) = self.reader_of(&all, what.split(':').next().unwrap_or_default())?;
+        let (text, reader) = self.reader_of(&all, name)?;
         let mut program = Programs::build(repo)?.command(&reader.package);
-        program.args([command, what]);
+        program.args([command, name]).args(words);
         ask(program, self.versions.set(DEFAULT_SET)?, reader, &[text])
     }
 
-    /// Where the file of the rules of a text goes: `spec-data/<text>/<version>/rules.txt` in the part of the project that has the spec of its
-    /// subsystem.
-    fn place_of_rules(&self, name: &str) -> Result<String> {
+    /// Where a file that is made of a text goes, `spec-data/<text>/<version>/<file>`: where it is already, or in the part of the project that has the
+    /// spec of its subsystem. Who has read the marks of a text stands beside these.
+    fn place_of(&self, name: &str, file: &str) -> Result<String> {
         let version = self.versions.set(DEFAULT_SET)?.version(name)?;
-        let inside = format!("spec-data/{name}/{version}/rules.txt");
-        let is_there = |path: &&String| layout::part(path).1 == inside;
+        let inside = |file: &str| format!("spec-data/{name}/{version}/{file}");
+        let of_marks = if file == "readings.txt" { "marks.txt" } else { file };
+        let is_there = |path: &&String| layout::part(path).1 == inside(of_marks);
         if let Some(path) = self.tree.files.keys().find(is_there) {
-            return Ok(path.clone());
+            return Ok(format!("{}{}", layout::part(path).0, inside(file)));
         }
         let subsystem = self.there.iter().find(|text| text.name == name).map(|text| &text.subsystem);
         let row = self.rows.iter().find(|row| Some(&row.subsystem) == subsystem);
         let specs = specs::read(&self.tree).0;
         let spec = row.and_then(|row| row.specs.iter().find_map(|spec| specs.get(spec)));
         let spec = spec.with_context(|| format!("no spec is about {name}"))?;
-        Ok(format!("{}{inside}", layout::part(&spec.path).0))
+        Ok(format!("{}{}", layout::part(&spec.path).0, inside(file)))
+    }
+
+    /// How many lines a file of marks or of readings has, and how many of these it had not before.
+    fn how_many(&self, path: &str, now: &str) -> Vec<String> {
+        let lines = |text: &str| -> BTreeSet<String> {
+            let is_one = |line: &&str| !line.starts_with(['#', ' ']) && !line.is_empty();
+            text.lines().filter(is_one).map(str::to_string).collect()
+        };
+        let (now, before) = (lines(now), lines(self.tree.files.get(path).map_or("", String::as_str)));
+        let (new, gone) = (now.difference(&before).count(), before.difference(&now).count());
+        vec![format!("{path}: {} lines, {} new and {} gone", grouped(now.len()), grouped(new), grouped(gone))]
     }
 
     /// How much is in the file of the rules of a text, and which units are other ones than in the file that is there. Who has written down
@@ -659,24 +667,17 @@ impl Texts {
         let line = reader.counts.words.get(name).or_else(|| reader.counts.words.get("*"));
         let Some(line) = line else { return Ok(None) };
         let programs = Programs::build(repo)?;
-        let run = |units: &[&str]| -> Result<String> {
-            let mut program = programs.command(&reader.package);
-            let is_of_one = line.iter().any(|word| word.contains("<unit>"));
-            for word in line {
-                match word.as_str() {
-                    "<units>" => program.args(units),
-                    word => program.arg(word.replace("<text>", name).replace("<unit>", units[0])),
-                };
-            }
-            // Who is asked for one unit is asked as for all of them: with its inputs.
-            match is_of_one {
-                true => ask(program, known.versions.set(DEFAULT_SET)?, reader, &[text]),
-                false => repo::output(&mut program),
-            }
-        };
-        match line.iter().any(|word| word == "<units>") {
-            true => run(units).map(Some),
-            false => units.iter().map(|unit| run(&[unit])).collect::<Result<String>>().map(Some),
+        let mut program = programs.command(&reader.package);
+        for word in line {
+            match word.as_str() {
+                "<units>" => program.args(units),
+                "<inputs>" => &mut program,
+                word => program.arg(word.replace("<text>", name)),
+            };
+        }
+        match line.iter().any(|word| word == "<inputs>") {
+            true => ask(program, known.versions.set(DEFAULT_SET)?, reader, &[text]).map(Some),
+            false => repo::output(&mut program).map(Some),
         }
     }
 }
@@ -2101,7 +2102,9 @@ impl Counted {
     fn new(rows: Vec<Row>, units: Vec<Unit>, texts: &[Text], whose: &Whose) -> Result<Counted> {
         let of_text: BTreeMap<&str, &str> =
             texts.iter().map(|text| (text.name.as_str(), text.subsystem.as_str())).collect();
+        // The units that are of another subsystem, by the text and the name; a name stands for its sentences too, where these are units.
         let mut elsewhere: BTreeMap<(String, String), &str> = BTreeMap::new();
+        let mut is_there: BTreeSet<(String, String)> = BTreeSet::new();
         for (subsystem, texts) in &whose.units {
             for (text, units) in texts {
                 let own =
@@ -2126,7 +2129,13 @@ impl Counted {
             );
             let own =
                 of_text.get(&unit.text[..]).with_context(|| format!("no text is called `{}`", unit.text))?;
-            let named = elsewhere.remove(&(unit.text.clone(), unit.unit.clone())).map(str::to_string);
+            let whole = unit.unit.rsplit_once('/').filter(|_| is_a_part(&unit.unit)).map(|(whole, _)| whole);
+            let names = [Some(&unit.unit[..]), whole].into_iter().flatten();
+            let place = names
+                .map(|name| (unit.text.clone(), name.to_string()))
+                .find(|place| elsewhere.contains_key(place));
+            let named = place.as_ref().map(|place| elsewhere[place].to_string());
+            is_there.extend(place);
             let subsystem = named.or(unit.subsystem.clone()).unwrap_or_else(|| own.to_string());
             ensure!(
                 rows.iter().any(|row| row.subsystem == subsystem),
@@ -2148,7 +2157,8 @@ impl Counted {
         }
         // Of a text that is not fetched there are none.
         let has_units = |text: &str| found.iter().any(|(_, unit)| unit.text == text);
-        if let Some((text, unit)) = elsewhere.keys().find(|(text, _)| has_units(text)) {
+        let mut gone = elsewhere.keys().filter(|place| !is_there.contains(place));
+        if let Some((text, unit)) = gone.find(|(text, _)| has_units(text)) {
             bail!("{WHOSE}: `{text}` has no unit `{unit}`");
         }
         let is_closed = closed(&found);
@@ -2179,8 +2189,7 @@ impl Counted {
     /// Whether a decision gives a unit up, which its reader has read there. A line that leaves a whole text out names a decision too, whatever
     /// that says of the text: it gives up nothing that was done.
     fn is_given_up(&self, unit: &Unit) -> bool {
-        let is_by_a_decision =
-            unit.excluded.as_ref().is_some_and(|why| why.starts_with("spec ") && why.contains(" DEC-"));
+        let is_by_a_decision = unit.excluded.as_ref().is_some_and(|why| is_a_decision(why));
         is_by_a_decision && !self.left_out.contains(&unit.text)
     }
 
@@ -2313,7 +2322,8 @@ impl Counted {
 }
 
 /// Which units are closed: transcribed, with everything that they call, and what that calls. The number of a section means what is
-/// below it too, and the name of a text all of it. A name without a unit leaves the caller open, for nobody knows whether what it calls is there.
+/// below it too, its name its sentences where these are units (`5.3/2`), and the name of a text all of it. A sentence that needs nothing holds nobody
+/// back. A name without a unit leaves the caller open, for nobody knows whether what it calls is there.
 fn closed(units: &[(String, Unit)]) -> Vec<bool> {
     let places: BTreeMap<(&str, &str), usize> =
         units.iter().enumerate().map(|(i, (_, unit))| ((&unit.text[..], &unit.unit[..]), i)).collect();
@@ -2329,18 +2339,24 @@ fn closed(units: &[(String, Unit)]) -> Vec<bool> {
                 other.unwrap_or((&unit.text[..], &used[..]))
             };
             let mut called: Vec<usize> = places.get(&(text, name)).copied().into_iter().collect();
+            let starts = |start: String| -> Vec<usize> {
+                let own = places.range((text, &start[..])..);
+                let own = own.take_while(|((of, name), _)| *of == text && name.starts_with(&start));
+                own.map(|(_, callee)| *callee).collect()
+            };
             if is_a_number(name) {
-                let below = format!("{name}.");
-                let sections = places.range((text, &below[..])..);
-                let sections = sections.take_while(|((of, name), _)| *of == text && name.starts_with(&below));
-                called.extend(sections.map(|(_, callee)| *callee));
+                called.extend(starts(format!("{name}.")));
             }
+            let is_part = |callee: &usize| is_a_part(&units[*callee].1.unit);
+            called.extend(starts(format!("{name}/")).into_iter().filter(is_part));
+            let is_there = !called.is_empty();
+            called.retain(|callee| !is_part(callee) || !units[*callee].1.is_nothing());
             // `rfc6066` means all of that text that is to do.
             if called.is_empty() && texts.contains(&used[..]) {
                 let all = places.range((&used[..], "")..).take_while(|((of, _), _)| *of == used);
                 called.extend(all.map(|(_, unit)| *unit).filter(|unit| units[*unit].1.excluded.is_none()));
             }
-            is_closed[i] &= !called.is_empty();
+            is_closed[i] &= is_there || !called.is_empty();
             called.into_iter().for_each(|callee| callers[callee].push(i));
         }
     }
@@ -2354,6 +2370,64 @@ fn closed(units: &[(String, Unit)]) -> Vec<bool> {
         }
     }
     is_closed
+}
+
+/// Whether a unit is a sentence of one by its place there, `5.3/2`.
+fn is_a_part(name: &str) -> bool {
+    let place = name.rsplit_once('/').map(|(_, place)| place);
+    place.is_some_and(|place| !place.is_empty() && place.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+/// `coverage --show`, `--sentences`, `--rules`, `--mark` and `--sign`: what one text says, and what is said of it. None of these when it is asked for
+/// nothing of one text.
+fn of_one_text(repo: &Repo, args: &Args, known: &Known) -> Result<Option<Verdict>> {
+    const ASKS: [&str; 5] = ["show", "sentences", "rules", "mark", "sign"];
+    let asked: Vec<(&str, &str)> = ASKS.iter().filter_map(|ask| Some((*ask, args.value(ask)?))).collect();
+    let by = args.value("by");
+    ensure!(
+        by.is_some() == args.value("sign").is_some() && (by.is_some() || args.values("but").is_empty()),
+        "`--sign <text> --by <lane> [<unit> …] [--but <unit> …]` says who has read what"
+    );
+    let [(ask, name)] = asked[..] else {
+        ensure!(
+            asked.is_empty(),
+            "one of `--show`, `--sentences`, `--rules`, `--mark` and `--sign` at a time"
+        );
+        return Ok(None);
+    };
+    // `--show x690:8.1.3`, as messages have it.
+    let (name, unit) = name.split_once(':').map_or((name, None), |(name, unit)| (name, Some(unit)));
+    let words: Vec<&str> = unit.into_iter().chain(args.positional.iter().map(String::as_str)).collect();
+    let but = args.values("but").iter().map(String::as_str);
+    let but: Vec<&str> = but.clone().next().map(|_| "--but").into_iter().chain(but).collect();
+    let (command, file, words) = match (ask, by) {
+        ("show", _) => ("show", None, words),
+        ("mark", _) => {
+            ensure!(words.len() == 1 && unit.is_none(), "`--mark <text> <file>` takes one file of marks");
+            ("marks", Some("marks.txt"), words)
+        }
+        ("sign", Some(by)) => ("sign", Some("readings.txt"), [vec![by], words, but].concat()),
+        _ => {
+            ensure!(words.is_empty(), "`--{ask}` is about one text");
+            (ask, (ask == "rules").then_some("rules.txt"), words)
+        }
+    };
+    let said = known.ask_of(repo, command, name, &words)?;
+    let Some(file) = file else {
+        print!("{said}");
+        return Ok(Some(Verdict::Pass));
+    };
+    let path = known.place_of(name, file)?;
+    let changes = if ask == "rules" {
+        known.what_rules_change(name, &path, &said)
+    } else {
+        known.how_many(&path, &said)
+    };
+    changes.iter().for_each(|line| println!("{line}"));
+    let path = repo.path(&path);
+    std::fs::create_dir_all(path.parent().context("a file is in a directory")?)?;
+    std::fs::write(&path, said).with_context(|| format!("writing {}", path.display()))?;
+    Ok(Some(Verdict::Pass))
 }
 
 /// Whether a name is that of a section of a numbered text: `5.1.7`, `A`, `B.2`.
@@ -2835,6 +2909,19 @@ mod tests {
         };
         assert!(of_all("") && of_all(",\"excluded\":\"thanks\"") && !of_all(",\"waits\":[\"a table\"]"));
         assert!(!calls("dfn-throw") && !calls("one:dfn-throw") && !calls("other:2") && !calls(""));
+        // Where a text counts by its sentences, the name of a unit means these, but for those that need nothing; one that a decision leaves out does.
+        let of_sentences = |used: &str, one: &str, other: &str| {
+            let caller = format!(r#"{{"text":"one","unit":"a","kind":"data","uses":["{used}"]}}"#);
+            let first = format!(r#"{{"text":"one","unit":"2/1","kind":"prose",{one}}}"#);
+            let second = format!(r#"{{"text":"one","unit":"2/2","kind":"requirement",{other}}}"#);
+            of(&format!("{caller}\n{first}\n{second}"))[0]
+        };
+        let (nothing, done) = (r#""excluded":"it explains, and asks for nothing""#, r#""waits":[]"#);
+        let (open, given_up) = (r#""waits":["a table"]"#, r#""excluded":"spec 001 DEC-3""#);
+        assert!(of_sentences("2", nothing, done) && of_sentences("2/2", nothing, done));
+        assert!(of_sentences("2/1", nothing, open) && of_sentences("2", nothing, nothing));
+        assert!(!of_sentences("2", nothing, open) && !of_sentences("2", given_up, done));
+        assert!(!of_sentences("3", nothing, done));
     }
 
     /// Two texts by `LINES` with these changes, and their pins.
@@ -3785,7 +3872,7 @@ mod tests {
             there: vec![text("one", "Shapes"), text("two", "Words"), text("three", "Shapes")],
             gone: vec![],
         };
-        let place = |name: &str| known.place_of_rules(name).unwrap();
+        let place = |name: &str| known.place_of(name, "rules.txt").unwrap();
         assert_eq!(place("one"), "subprojects/crypto/spec-data/one/7/rules.txt");
         assert_eq!(place("two"), "spec-data/two/7/rules.txt");
         assert_eq!(place("three"), "subprojects/net/spec-data/three/7/rules.txt");
@@ -3802,7 +3889,8 @@ mod tests {
             .replace("a = \"https://example.com/a\"", &format!("a = \"sha256:{}\"", "0".repeat(64)));
         let versions = Versions::parse(Path::new("/nowhere"), &by_hand, "[latest]\nfour = \"7\"\n").unwrap();
         let known = Known { versions, there: vec![], gone: vec![text("four", "Shapes")], ..known };
-        let why = known.ask_of(&Repo { root: "/nowhere".into() }, "rules", "four").unwrap_err().to_string();
+        let nowhere = Repo { root: "/nowhere".into() };
+        let why = known.ask_of(&nowhere, "rules", "four", &[]).unwrap_err().to_string();
         let how = "four is not here: get your own copy from https://example.com/shop, and run `cargo xtask fetch four --from <file>`";
         assert_eq!(why, how);
     }

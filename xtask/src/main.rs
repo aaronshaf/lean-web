@@ -120,17 +120,36 @@ pub const COMMANDS: &[Command] = &[
             },
             Arg::Value {
                 name: "show",
-                value: "text>:<unit",
-                help: "show a unit of a text and those below it, with the comments that name it and its rules, for who holds these to the text",
+                value: "text",
+                help: "show units of a text (`<unit>...`) and those below them with what accounts for them: the comments that name them and their rules, or \
+                       their marks with the Lean that these name; without one, all whose marks wait for a second reader",
             },
             Arg::Value {
                 name: "rules",
                 value: "text",
                 help: "write the file of the rules of a text whose words may not be here, `spec-data/<text>/<version>/rules.txt`",
             },
+            Arg::Value {
+                name: "sentences",
+                value: "text",
+                help: "print every sentence of a text with its name, `5.3/2`, by which a mark calls it",
+            },
+            Arg::Value {
+                name: "mark",
+                value: "text",
+                help: "put the marks of a file (`<file>`) into `spec-data/<text>/<version>/marks.txt`: a unit or a sentence with its mark in each line; when \
+                       one is wrong, none is taken",
+            },
+            Arg::Value {
+                name: "sign",
+                value: "text",
+                help: "say that the lane `--by` has read the marks of these units (`<unit>...`), or of all, and held them to the text",
+            },
+            Arg::Value { name: "by", value: "lane", help: "with `--sign`: who has read them" },
+            Arg::Values { name: "but", value: "unit", help: "with `--sign`: those that are not signed" },
             Arg::Positional {
                 name: "subsystem",
-                help: "a row of spec 006's map, for its texts and all that they wait for; every subsystem without one",
+                help: "a row of spec 006's map, for its texts and all that they wait for; every subsystem without one. What a text is asked for stands here too",
                 min: 0,
                 max: usize::MAX,
                 one_of: &[],

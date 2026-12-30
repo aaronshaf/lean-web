@@ -4,13 +4,13 @@
 use std::collections::BTreeSet;
 
 use anyhow::Result;
-use units::citations::references as called;
+use units::citations::{Citation, references as called};
 use units::rules::{Bound, bound};
 use units::sentences::{Form, Passage};
 use units::{Kind, Role, Said, Tree, Unit};
 
 use crate::errata::Erratum;
-use crate::notation::{Construct, Named, constructs, form};
+use crate::notation::{Construct, Named, construct_of_each, constructs, form};
 use crate::pages::indentation;
 use crate::reading::{Account, Reading};
 use crate::references::{self, References};
@@ -119,7 +119,7 @@ pub fn units(of: &Text, errata: &[Erratum], tree: &Tree) -> Vec<Said> {
             uses: erratum.section.iter().cloned().collect(),
             excluded: None,
         };
-        found.push(Said { unit, section, passage: Passage::default() });
+        found.push(Said { unit, section, ..Said::default() });
     }
     found
 }
@@ -205,11 +205,8 @@ pub fn of_reading(
 /// What a section waits for in which something is defined that nobody has.
 const WORDS: &str = "a definition in words";
 
-/// What an example waits for that no test runs.
-const EXAMPLES: &str = "examples and test vectors";
-
-/// What a section waits for in which no word says that it asks for something.
-pub const PROSE: &str = "somebody to look at it";
+/// What an example waits for that no test runs, and what a section does in which no word says that it asks for something.
+pub use units::marked::{EXAMPLES, PROSE};
 
 /// Whether a section only thanks or refers, and so is no part of what the text says.
 pub fn is_apart(section: &Section) -> bool {
@@ -227,11 +224,15 @@ fn unit(
     tree: &Tree,
 ) -> Option<Said> {
     let mut prose = String::new();
-    for paragraph in &section.paragraphs {
+    for (paragraph, construct) in section.paragraphs.iter().zip(construct_of_each(&section.paragraphs, named))
+    {
         let text = paragraph.text();
         // A column of a page is some 6 points wide.
         let left = paragraph.lines.first().map_or(0, |line| indentation(line)) as f64 * 6.0;
         passage.push_at(&text, form(paragraph, named), left);
+        if let Some(construct) = construct {
+            passage.is_of(kind(&[construct].into(), &Passage::default(), false), construct.waits());
+        }
         prose += &text;
         prose.push('\n');
     }
@@ -255,29 +256,33 @@ fn unit(
             waits.insert(WORDS);
         }
     }
-    let uses: BTreeSet<String> = called(&prose, of.cited, &references.labels)
-        .into_iter()
-        .filter_map(|place| match place.section {
-            // A section that this text has not is one of another, which it names in other words.
-            Some(other) if place.text == of.cited && rfc.section(&other).is_none() => {
-                Some(format!("[?]:{other}"))
-            }
-            Some(other) if place.text == of.cited => (other != section.name).then_some(other),
-            // A text that only gives more information is no part of what the section says; a place in one is.
-            None if place.text == of.cited || references.informative.contains(&place.text) => None,
-            None => Some(place.text),
-            Some(other) => Some(format!("{}:{other}", place.text)),
-        })
-        .collect();
+    let name = |place: Citation| match place.section {
+        // A section that this text has not is one of another, which it names in other words.
+        Some(other) if place.text == of.cited && rfc.section(&other).is_none() => {
+            Some(format!("[?]:{other}"))
+        }
+        Some(other) if place.text == of.cited => (other != section.name).then_some(other),
+        // A text that only gives more information is no part of what the section says; a place in one is.
+        None if place.text == of.cited || references.informative.contains(&place.text) => None,
+        None => Some(place.text),
+        Some(other) => Some(format!("{}:{other}", place.text)),
+    };
+    let uses = |says: &str| -> BTreeSet<String> {
+        called(says, of.cited, &references.labels).into_iter().filter_map(name).collect()
+    };
+    let of_parts = match tree.is_marked(of.name) {
+        true => passage.parts().into_iter().map(|(_, says)| uses(says)).collect(),
+        false => vec![],
+    };
     let unit = Unit {
         text: of.name.to_string(),
         unit: section.name.clone(),
         kind: if is_prose { Kind::Prose } else { kind(&constructs, &passage, is_data) },
         waits: waits.into_iter().map(str::to_string).collect(),
-        uses: uses.into_iter().collect(),
+        uses: uses(&prose).into_iter().collect(),
         excluded: tree.left_out(of.cited, &section.name).map(str::to_string),
     };
-    Some(Said { unit, section: section.name.clone(), passage })
+    Some(Said { unit, section: section.name.clone(), passage, is_cited, uses: of_parts })
 }
 
 /// The kind of a unit that has these notations and says this.

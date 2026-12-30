@@ -84,6 +84,19 @@ pub fn constructs(paragraphs: &[Paragraph], named: Named) -> BTreeSet<Construct>
     found
 }
 
+/// Of which construct each of some paragraphs is, for a text whose parts are units by themselves; none for prose. A step is one of several.
+pub fn construct_of_each(paragraphs: &[Paragraph], named: Named) -> Vec<Option<Construct>> {
+    let is_of_steps = |i: usize| {
+        is_step(&paragraphs[i])
+            && (i > 0 && is_step(&paragraphs[i - 1]) || paragraphs.get(i + 1).is_some_and(is_step))
+    };
+    let of = |i: usize| match paragraphs[i].is_prose() {
+        true => is_of_steps(i).then_some(Construct::Steps),
+        false => Some(construct(&paragraphs[i], named).unwrap_or(Construct::Figure)),
+    };
+    (0..paragraphs.len()).map(of).collect()
+}
+
 /// What a paragraph is made of. In a notation, comments say what must be as sentences do; in code they are for who reads it.
 pub fn form(paragraph: &Paragraph, named: Named) -> Form {
     if let Some(form) = paragraph.form {

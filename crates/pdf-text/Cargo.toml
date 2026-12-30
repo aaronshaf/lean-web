@@ -29,4 +29,4 @@ inputs = [
     "x680", "x681", "x682", "x683", "x690",
 ]
 reads = ["adobe-core14-metrics", "adobe-glyph-list", "encoding", "nist-corrections", "x690-erratum"]
-words = { "*" = ["show", "<text>:<unit>"] }
+words = { "*" = ["show", "<text>", "<units>", "<inputs>"] }
