@@ -10467,6 +10467,16 @@ files = { "rfc2978.txt" = "https://www.rfc-editor.org/rfc/rfc2978.txt" }
 hash = "sha256:7b05f2508989f73a27c9561a83ea9d122261cb9852d325e09758843f3068ead1"
 license = """the Internet Society's, which permits copying it and implementing it ("Full Copyright Statement")"""
 
+[rfc3454]
+title = "RFC 3454, Preparation of Internationalized Strings (stringprep)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc3454.versions.2002-12]
+files = { "rfc3454.txt" = "https://www.rfc-editor.org/rfc/rfc3454.txt" }
+hash = "sha256:911e2b1907281ee62bace71a58c530cd4e75007ace1afff449be9b8ad2619dae"
+license = """the Internet Society's, which permits copying it and implementing it ("Full Copyright Statement")"""
+
 [rfc3758]
 title = "RFC 3758, Stream Control Transmission Protocol (SCTP) Partial Reliability Extension"
 used-by = ["coverage"]
@@ -10536,6 +10546,16 @@ latest = { fixed = "an RFC does not change" }
 files = { "rfc3611.txt" = "https://www.rfc-editor.org/rfc/rfc3611.txt" }
 hash = "sha256:7131b89034e5730993dc4bc03b62e623e9416ab2b0c3b540eaed66b0cf95bbe6"
 license = """the Internet Society's, which permits copying it and implementing it ("Full Copyright Statement")"""
+
+[rfc4013]
+title = "RFC 4013, SASLprep: Stringprep Profile for User Names and Passwords"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc4013.versions.2005-02]
+files = { "rfc4013.txt" = "https://www.rfc-editor.org/rfc/rfc4013.txt" }
+hash = "sha256:5a16ec8eb7bfe4ef4bc999013f4cbf6b1b0c03347c5101e99f60d4cfbad48a51"
+license = "BCP 78's, which permits copying it and implementing it (\"Full Copyright Statement\")"
 
 [rfc5506]
 title = "RFC 5506, Support for Reduced-Size Real-Time Transport Control Protocol (RTCP): Opportunities and Consequences"
