@@ -76,11 +76,22 @@ compressed with a window size of at least 8 MB or 1.25 times the size of the dic
 def dczWindow (dictionarySize : Nat) : Nat :=
   min Gen.Zstd.mostDczWindow (max Gen.Zstd.leastDczWindow (Gen.Zstd.dczWindowHundredths * dictionarySize / 100))
 
-/-- What a body with the content coding `Gen.Zstd.dcz` decodes to. "The window size used will be encoded in the content (currently, this can be
-expressed in powers of two only) and it MUST be lower than this limit. An implementation MAY treat a window size that exceeds the limit as a
-decoding error" (§5), which this one does by its limit. A window of the limit itself is taken: 8 MB is a power of two, and nothing below it
-could be if it were not. "The 40-byte header is a Zstandard skippable frame (little-endian 0x184D2A5E) with a 32-byte length (little-endian
-0x00000020) that is compatible with existing Zstandard decoders" (§5): `dcz_header_is_skipped`. -/
+/-- Whether a window is lower than the limit, which may end in a quarter of a byte. -/
+abbrev isBelowLimit (window dictionarySize : Nat) : Prop :=
+  window < Gen.Zstd.mostDczWindow ∧
+    (window < Gen.Zstd.leastDczWindow ∨ 100 * window < Gen.Zstd.dczWindowHundredths * dictionarySize)
+
+theorem isBelowLimit.le {window dictionarySize : Nat} (h : isBelowLimit window dictionarySize) : window ≤ dczWindow dictionarySize := by
+  obtain ⟨h1, h2⟩ := h
+  have : Gen.Zstd.dczWindowHundredths = 125 := rfl
+  unfold dczWindow
+  omega
+
+/-- What a body with the content coding `Gen.Zstd.dcz` decodes to. "An implementation MAY treat a window size that exceeds the limit as a
+decoding error" (§5), which this one does by its limit. A window of the limit itself exceeds nothing, and clients have to be able to read
+"a window size of at least 8 MB", so it is taken, though no server may send it (`SendsDcz`, `docs/open-points.md`). "The 40-byte header is
+a Zstandard skippable frame (little-endian 0x184D2A5E) with a 32-byte length (little-endian 0x00000020) that is compatible with existing
+Zstandard decoders" (§5): `dcz_header_is_skipped`. -/
 def dcz (body : ByteArray) (dictionary : Raw) (limits : Limits := {}) (rules : Zstd.Rules := .standard) :
     Decoded (Error Compression.Zstd.Error) :=
   behindHeader Gen.Zstd.dczMagic dictionary body fun stream =>
@@ -134,11 +145,12 @@ structure SendsDcb (dictionary : Raw) (rules : Brotli.Rules) (input : ByteArray)
   compresses : Brotli.Compresses rules dictionary.content input bits
   window : (Brotli.format rules dictionary.content).asked (pack bits) ≤ Gen.Brotli.dcbWindow
 
-/-- And as `dcz`. -/
-structure SendsDcz (dictionary : Raw) (known : Zstd.Dictionary) (rules : Zstd.Rules) (input : ByteArray) (bits : List Bool) : Prop where
+/-- And as `dcz`. "The window size used will be encoded in the content (currently, this can be expressed in powers of two only) and it MUST be
+lower than this limit" (§5). What is in brackets is wrong: a Window_Descriptor has eighths of a power of two too
+(`docs/spec-issues/dictionary-zstandard-windows.md`), and a frame with one segment any size. -/
+structure SendsDcz (dictionary : Raw) (known : Zstd.Dictionary) (rules : Zstd.Rules) (input stream : ByteArray) : Prop where
   isUsable : Zstd.Dictionary.raw dictionary.content rules = .ok known
-  compresses : Zstd.Compresses rules known input bits
-  window : (Zstd.format rules known).asked (pack bits) ≤ dczWindow dictionary.content.size
+  frames : ∃ n, isBelowLimit n dictionary.content.size ∧ Zstd.CompressesWithin rules known n input stream
 
 theorem finds_skip {ε : Type} (n pos : Nat) (bits : List Bool) (h : bits.length = n) : Finds (skip n : Reader ε Unit) pos bits () := by
   intro data hd
@@ -196,5 +208,41 @@ theorem dcz_header_is_skipped (rules : Zstd.Rules) (known : Zstd.Dictionary) (ha
   show (⟨.empty, _, _⟩ : Decoded _) = _
   rw [ByteArray.size_append, h]
   rfl
+
+/-! ## What is sent is read -/
+
+/-- spec 062 FR3, FR4, FR9: whatever a server may send as `dcb` decodes to the resource. -/
+theorem sent_dcb_decodes {dictionary : Raw} {rules : Brotli.Rules} {input : ByteArray} {bits : List Bool}
+    (hh : dictionary.hash.size = Gen.Brotli.dictionaryHashBytes) (h : SendsDcb dictionary rules input bits) :
+    dcb (withHeader Gen.Brotli.dcbMagic dictionary (pack bits)) dictionary {} rules =
+      ⟨input, Gen.Brotli.dcbMagic.length + Gen.Brotli.dictionaryHashBytes + (pack bits).size, .done⟩ := by
+  have all := Brotli.compressed_streams_decode h.compresses
+  have obeys := Brotli.brotli_obeys { window := some Gen.Brotli.dcbWindow } rules dictionary.content
+  have same := obeys.same (data := pack bits) fun l hl => by
+    cases l with
+    | output => exact nomatch (obeys.output hl).1
+    | ratio => obtain ⟨_, hr, _⟩ := obeys.ratio hl; cases hr
+    | window =>
+      obtain ⟨n, hn, ha⟩ := obeys.window.1 hl
+      cases hn
+      exact absurd ha (Nat.not_lt.2 h.window)
+  refine (behindHeader_withHeader hh (d := ⟨input, (pack bits).size, .done⟩) ?_ rfl)
+  rw [show min Gen.Brotli.dcbWindow (({} : Limits).window.getD Gen.Brotli.dcbWindow) = Gen.Brotli.dcbWindow from Nat.min_self _]
+  exact congrArg Except.ok (same.symm.trans all)
+
+/-- spec 062 FR3, FR4, FR9: whatever a server may send as `dcz` decodes to the resource. -/
+theorem sent_dcz_decodes {dictionary : Raw} {known : Zstd.Dictionary} {rules : Zstd.Rules} {input stream : ByteArray}
+    (hh : dictionary.hash.size = Gen.Brotli.dictionaryHashBytes) (h : SendsDcz dictionary known rules input stream) :
+    dcz (withHeader Gen.Zstd.dczMagic dictionary stream) dictionary {} rules =
+      ⟨input, Gen.Zstd.dczMagic.length + Gen.Brotli.dictionaryHashBytes + stream.size, .done⟩ := by
+  obtain ⟨n, hn, hs⟩ := h.frames
+  have within : Zstd.CompressesWithin rules known (dczWindow dictionary.content.size) input stream :=
+    hs.mono fun ⟨bits, h, hw, hb⟩ => ⟨bits, h, Nat.le_trans hw hn.le, hb⟩
+  refine behindHeader_withHeader hh (d := ⟨input, stream.size, .done⟩) ?_ rfl
+  rw [h.isUsable]
+  dsimp only
+  rw [show min (dczWindow dictionary.content.size) (({} : Limits).window.getD (dczWindow dictionary.content.size)) =
+    dczWindow dictionary.content.size from Nat.min_self _]
+  exact congrArg Except.ok (Zstd.compressed_within_decodes within)
 
 end Compression.DictionaryCoding

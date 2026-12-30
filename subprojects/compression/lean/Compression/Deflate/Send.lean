@@ -96,9 +96,15 @@ theorem MessageBlocks.goes {pos : Nat} {out out' : ByteArray} {bits : List Bool}
   | nil => exact .here
   | more hb _ ih =>
     obtain ⟨bits₁, out₁, s, bits₂, p, rfl, hg, rfl, hf⟩ := hb.goes
+    replace hg := Goes.into (F := written reaches rules window) (G := formatWithin reaches rules window) (fun h => Finds.of_holding h)
+      (fun _ => rfl) hg
+    replace hf := hf.of_holding
     exact ((goes_in_message hg).trans (.one (finds_map hf (finds_pure _ _)))).trans ih
   | @last pos out bits out₁ padding bits' out' hb hp _ ih =>
     obtain ⟨bits₁, out₁, s, bits₂, p, rfl, hg, rfl, hf⟩ := hb.goes
+    replace hg := Goes.into (F := written reaches rules window) (G := formatWithin reaches rules window) (fun h => Finds.of_holding h)
+      (fun _ => rfl) hg
+    replace hf := hf.of_holding
     have ends : Finds ((blocks reaches rules window).next s out₁) (pos + bits₁.length) (bits₂ ++ List.replicate padding false)
         (.more p .header) := by
       refine finds_bind hf (finds_map (finds_align ?_) (finds_pure _ _))
@@ -195,16 +201,6 @@ generate any data when its buffer is empty, an empty uncompressed DEFLATE block 
 (§7.2.3.6) the octet 0, which is `payloadOf []`. -/
 def payloadOf (first : List Bool) : ByteArray := pack (first ++ headerOf false 0)
 
-/-- Bits of 0 at the end change nothing when the last byte has them already. -/
-theorem pack_zeros (bits : List Bool) (n : Nat) (h : bits.length + n = 8 * ((bits.length + 7) / 8)) :
-    pack (bits ++ List.replicate n false) = pack bits := by
-  refine ext_bits (by rw [pack_size, pack_size, List.length_append, List.length_replicate]; omega) fun i _ => ?_
-  rw [bit_pack, bit_pack, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD]
-  by_cases hi : i < bits.length
-  · rw [List.getElem?_append_left hi]
-  · rw [List.getElem?_append_right (Nat.le_of_not_lt hi), List.getElem?_eq_none (Nat.le_of_not_lt hi), List.getElem?_replicate]
-    split <;> rfl
-
 /-- spec 062 FR3, FR12: that is one of the payloads that there are. -/
 theorem compressed_payloadOf {agreement : Agreement} {first : List Bool} {input : ByteArray}
     (h : MessageBlocks rules agreement.reaches window 0 .empty first input) :
@@ -214,5 +210,54 @@ theorem compressed_payloadOf {agreement : Agreement} {first : List Bool} {input 
     Gen.Deflate.headerBits)) false, h, by rw [List.length_replicate]; omega, ?_⟩
   unfold payloadOf
   rw [pack_zeros _ _ (by rw [List.length_append, headerOf, numberBits_length]; omega)]
+
+/-! ## Notes for implementations (§7.3) -/
+
+/-- The bits of a block without bytes, from a place on: "On most common software development platforms, the DEFLATE compression library
+provides a method for aligning compressed data to byte boundaries using an empty DEFLATE block with no compression. For example, zlib
+[zlib] does this when "Z_SYNC_FLUSH" is passed to the deflate function" (§7.3). -/
+def alignment (pos : Nat) : List Bool :=
+  let head := pos + Gen.Deflate.headerBits
+  headerOf false 0 ++ List.replicate (8 * ((head + 7) / 8) - head) false ++ numberBits 32 (2 ^ 16 * 65535)
+
+/-- spec 062 FR3, FR12: that is a block which adds nothing, and ends where a byte does, wherever it begins. -/
+theorem alignment_aligns (rules : Rules) (reaches : (length distance : Nat) → Bool) (window out : ByteArray) (pos : Nat) :
+    Block rules reaches window pos out false (alignment pos) out ∧ (pos + (alignment pos).length) % 8 = 0 := by
+  have h3 : Gen.Deflate.headerBits = 3 := rfl
+  constructor
+  · have := Block.stored (rules := rules) (reaches := reaches) (history := window) (pos := pos) (out := out) (last := false)
+      (bytes := .empty) (fill := List.replicate (8 * ((pos + 3 + 7) / 8) - (pos + 3)) false) (by decide)
+      (by rw [List.length_replicate, h3]; omega)
+    rw [show bytesBits .empty = [] from rfl, List.append_nil, ByteArray.append_empty] at this
+    exact this
+  · unfold alignment
+    dsimp only
+    rw [List.length_append, List.length_append, headerOf, numberBits_length, numberBits_length, List.length_replicate, h3]
+    omega
+
+/-- spec 062 FR12: without its last four octets what is written up to such a block is the payload that `payloadOf` gives: the second and
+the third step of §7.2.1 are done by who flushes and takes them off. -/
+theorem aligned_payload (first : List Bool) : pack (first ++ alignment first.length) = payloadOf first ++ tail := by
+  have h3 : Gen.Deflate.headerBits = 3 := rfl
+  have length : (first ++ headerOf false 0).length = first.length + 3 := by rw [List.length_append, headerOf, numberBits_length, h3]
+  unfold alignment payloadOf
+  dsimp only
+  rw [h3, ← List.append_assoc, ← List.append_assoc, pack_append (by rw [List.length_append, length, List.length_replicate]; omega),
+    pack_zeros _ _ (by rw [length]; omega)]
+  exact congrArg _ tail_bits
+
+/-- Whether an agreement has a window of the size that is recommended: "To obtain a useful compression ratio, an LZ77 sliding window size of
+1,024 or more is RECOMMENDED" (§7.3).
+
+Whether a message is compressed at all is a choice too: "If a side disallows context takeover, its endpoint can easily figure out whether or
+not a certain message will be shorter if compressed. Otherwise, it's not easy to know whether future messages will benefit from having a
+certain message compressed. Implementors may employ some heuristics to determine this" (§7.3). -/
+def Agreement.isRecommended (a : Agreement) : Bool := Gen.Deflate.Messages.recommendedWindow ≤ a.window
+
+/-- spec 062 FR12: these are the ones with a value of 10 or more. -/
+theorem recommended_iff (a : Agreement) : a.isRecommended = true ↔ 10 ≤ a.windowBits := by
+  unfold Agreement.isRecommended Agreement.window
+  rw [decide_eq_true_eq, show Gen.Deflate.Messages.recommendedWindow = 2 ^ 10 from rfl]
+  exact Nat.pow_le_pow_iff_right (by decide)
 
 end Compression.Deflate

@@ -19,7 +19,7 @@ checks = [
 
 # What `cargo xtask coverage` gives to `compression-tables coverage` (spec 004 FR25).
 [package.metadata.coverage]
-inputs = ["rfc1950", "rfc1951", "rfc1952", "rfc7692", "rfc7932", "rfc8878", "rfc9659", "rfc9841", "rfc9842"]
+inputs = ["rfc1950", "rfc1951", "rfc1952", "rfc7692", "rfc7932", "rfc8878", "rfc9659", "rfc9841", "rfc9842", "xxhash"]
 reads = ["rfc-errata"]
 words = { "*" = ["rfc-text", "show", "<text>", "<units>", "<inputs>"] }
 

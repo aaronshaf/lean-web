@@ -118,6 +118,16 @@ theorem ext_bits {a b : ByteArray} (hs : a.size = b.size) (h : ∀ i, i < 8 * a.
       Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le x.toNat_lt (Nat.pow_le_pow_right (by decide) (by omega)))
     rw [high, high]
 
+/-- Bits of 0 at the end change nothing when the last byte has them already. -/
+theorem pack_zeros (bits : List Bool) (n : Nat) (h : bits.length + n = 8 * ((bits.length + 7) / 8)) :
+    pack (bits ++ List.replicate n false) = pack bits := by
+  refine ext_bits (by rw [pack_size, pack_size, List.length_append, List.length_replicate]; omega) fun i _ => ?_
+  rw [bit_pack, bit_pack, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD]
+  by_cases hi : i < bits.length
+  · rw [List.getElem?_append_left hi]
+  · rw [List.getElem?_append_right (Nat.le_of_not_lt hi), List.getElem?_eq_none (Nat.le_of_not_lt hi), List.getElem?_replicate]
+    split <;> rfl
+
 /-- Bits that end where a byte does are packed by themselves. -/
 theorem pack_append {a : List Bool} (h : a.length % 8 = 0) (b : List Bool) : pack (a ++ b) = pack a ++ pack b := by
   have hs : (pack a).size = a.length / 8 := by rw [pack_size]; omega

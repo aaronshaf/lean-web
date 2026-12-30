@@ -387,6 +387,41 @@ theorem decodeAll_append (hF : F.Lawful) (hG : G.Lawful) (h : F.Repeats G isBetw
     G.decodeAll isBetween (first ++ rest) = ⟨(F.decode first).output ++ file.output, first.size + file.used, file.ended⟩ :=
   InFile.unique (faithful hF {}) (files_are_streams hF hG h _) (.after hd hu h0 (files_are_streams hF hG h rest))
 
+/-- What may be written for an input as streams one after the other, one at least, when `each` says what may be written as one. -/
+inductive _root_.Compression.InSeries (each : (input stream : ByteArray) → Prop) : (input data : ByteArray) → Prop where
+  | one {input stream} : each input stream → InSeries each input stream
+  | more {input stream input' data} : each input stream → InSeries each input' data → InSeries each (input ++ input') (stream ++ data)
+
+theorem _root_.Compression.InSeries.mono {each each' : (input stream : ByteArray) → Prop}
+    (h : ∀ {input stream}, each input stream → each' input stream) {input data : ByteArray} (hs : InSeries each input data) :
+    InSeries each' input data := by
+  induction hs with
+  | one hs => exact .one (h hs)
+  | more hs _ ih => exact .more (h hs) ih
+
+/-- spec 062 FR3, FR4: such a file decodes to all of the input, when each stream of it decodes to its part. -/
+theorem _root_.Compression.InSeries.decodes (hF : F.Lawful) (hG : G.Lawful) (h : F.Repeats G isBetween place)
+    {each : (input stream : ByteArray) → Prop} (whole : ∀ {input stream}, each input stream →
+      F.decode stream = ⟨input, stream.size, .done⟩) {input data : ByteArray} (hs : InSeries each input data) :
+    G.decodeAll isBetween data = ⟨input, data.size, .done⟩ ∧ 0 < data.size := by
+  have whole {input stream} (hs : each input stream) : F.decode stream = ⟨input, stream.size, .done⟩ ∧ 0 < stream.size := by
+    refine ⟨whole hs, Nat.pos_of_ne_zero fun h0 => ?_⟩
+    have hd : (F.runFrom {} stream 0 .empty F.start).why = .done := congrArg Decoded.ended (whole hs)
+    have hw := h.waits stream
+    rw [h0, Nat.mul_zero] at hw
+    rw [runFrom_needsInput hw] at hd
+    cases hd
+  induction hs with
+  | @one input stream hs =>
+    have ⟨hd, h0⟩ := whole hs
+    refine ⟨?_, h0⟩
+    rw [← hd]
+    exact InFile.unique (faithful hF {}) (files_are_streams hF hG h stream) (.single fun _ => by rw [hd])
+  | @more input stream input' data hs _ ih =>
+    have ⟨hd, h0⟩ := whole hs
+    refine ⟨?_, by rw [ByteArray.size_append]; omega⟩
+    rw [decodeAll_append hF hG h (by rw [hd]) (by rw [hd]) ih.2, hd, ih.1, ByteArray.size_append]
+
 /-- A limit that does not stop a file changes nothing. -/
 theorem run_without_limits (hG : G.Lawful) {data : ByteArray} {limits : Limits}
     (h : ∀ l, (G.decodeAll isBetween data limits).ended ≠ .limit l) :
@@ -724,6 +759,68 @@ theorem window_in_files (hF : F.Lawful) (hG : G.Lawful) (hg : G.GoesOn) (hs : G.
     · refine ⟨before.size, by rw [ByteArray.size_append]; omega, .inr ?_, ?_⟩
       · rw [extract_first]; exact hd
       · rw [askedAt_append hF hs h hw h0]; exact ha
+
+/-- What a whole stream asks for is the same whatever follows it. -/
+theorem asked_append (hF : F.Lawful) {data : ByteArray} (hd : (F.decode data).ended = .done) (more : ByteArray) :
+    F.asked (data ++ more) = F.asked data := by
+  replace hd : (F.runFrom {} data 0 .empty F.start).why = .done := hd
+  unfold asked askedAt
+  rw [Nat.mul_zero]
+  cases hn : F.next F.start .empty data 0 with
+  | needsInput => rw [runFrom_needsInput hn] at hd; cases hd
+  | error e => rw [runFrom_error hn] at hd; cases hd
+  | ok element pos =>
+    have inside := (hF.steady F.start .empty).inside (Nat.zero_le _) hn
+    have agree : Agree data (data ++ more) (8 * data.size) :=
+      agree_of_extract (Nat.le_refl _) (by rw [extract_first, ByteArray.extract_zero_size])
+    rw [(hF.steady F.start .empty).same hn (agree.mono (by omega))]
+
+/-- A file of whole streams asks for no more than the one of them that asks for the most. -/
+theorem _root_.Compression.InSeries.asks (hF : F.Lawful) (h : F.Repeats G isBetween place) {each : (input stream : ByteArray) → Prop}
+    {n : Nat} (whole : ∀ {input stream}, each input stream → F.decode stream = ⟨input, stream.size, .done⟩ ∧ F.asked stream ≤ n)
+    {decode : ByteArray → Decoded ε} {input data : ByteArray} (hs : InSeries each input data) : ¬ F.AsksInFile decode data n := by
+  have same {a b : ByteArray} (he : (F.decode a).ended = .done) (hu : (F.decode a).used = a.size) :
+      F.decode (a ++ b) = F.decode a :=
+    (faithful hF {}).same (by rw [he]; rfl) (by rw [hu, extract_first, ByteArray.extract_zero_size])
+  -- A whole stream that such a file begins with is its first one.
+  have rest {input data : ByteArray} (hs : InSeries each input data) {a b : ByteArray} (hab : data = a ++ b)
+      (he : (F.decode a).ended = .done) (hu : (F.decode a).used = a.size) : b.size = 0 ∨ ∃ input', InSeries each input' b := by
+    have used := congrArg Decoded.used (same (b := b) he hu)
+    rw [hu, ← hab] at used
+    cases hs with
+    | one hs =>
+      rw [(whole hs).1] at used
+      have := congrArg ByteArray.size hab
+      rw [ByteArray.size_append] at this
+      exact .inl (by dsimp only at used; omega)
+    | @more _ stream input' data' hs hs' =>
+      have ⟨hw, _⟩ := whole hs
+      rw [same (by rw [hw]) (by rw [hw]), hw] at used
+      have second := congrArg (fun d : ByteArray => d.extract a.size d.size) hab
+      rw [extract_rest, ← show stream.size = a.size from used, extract_rest] at second
+      exact .inr ⟨input', second ▸ hs'⟩
+  have first {input data : ByteArray} (hs : InSeries each input data) : F.asked data ≤ n := by
+    cases hs with
+    | one hs => exact (whole hs).2
+    | more hs _ => rw [asked_append hF (by rw [(whole hs).1])]; exact (whole hs).2
+  rintro (ha | ⟨before, after, rfl, he, hi, ha⟩)
+  · exact absurd ha (Nat.not_lt.2 (first hs))
+  · generalize decode before = d at he hi
+    induction hi generalizing input with
+    | single hu =>
+      rcases rest hs rfl he (hu he) with h0 | ⟨_, hs'⟩
+      · -- Nothing asks for nothing.
+        have := h.waits after
+        rw [h0, Nat.mul_zero] at this
+        unfold asked askedAt at ha
+        rw [Nat.mul_zero, this] at ha
+        exact absurd ha (Nat.not_lt_zero _)
+      · exact absurd ha (Nat.not_lt.2 (first hs'))
+    | @after first' more d h1 h2 h3 _ ih =>
+      rcases rest hs (ByteArray.append_assoc) h1 h2 with h0 | ⟨_, hs'⟩
+      · rw [ByteArray.size_append] at h0
+        omega
+      · exact ih hs' he
 
 end Format
 

@@ -17,7 +17,7 @@ between a header of two bytes and the Adler-32 checksum of what it decodes to. "
 all the specifications presented here" (§1.4). "A compliant decompressor must check CMF, FLG, and ADLER32, and provide an error
 indication if any of these have incorrect values" (§2.3).
 
-What the text says to compressors is not here yet (§1.4, §2.3).
+What the text says to compressors is in `Compression.Deflate.Wrapped` (§1.4, §2.3).
 -/
 
 namespace Compression.Zlib

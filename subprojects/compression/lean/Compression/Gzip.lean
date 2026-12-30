@@ -18,7 +18,7 @@ of a series of "members" (compressed data sets)" (§2.2). A member is a DEFLATE 
 of what it decodes to. "Unless otherwise indicated below, a compliant decompressor must be able to accept and decompress any file
 that conforms to all the specifications presented here" (§1.4).
 
-What the text says to compressors is not here yet (§1.4, §2.3.1.2). "The material in the appendices is not part of the
+What the text says to compressors is in `Compression.Deflate.Wrapped` (§1.4, §2.3.1.2). "The material in the appendices is not part of the
 specification per se and is not relevant to compliance" (§1.4), and nor is §7, about the program gzip. -/
 
 namespace Compression.Gzip

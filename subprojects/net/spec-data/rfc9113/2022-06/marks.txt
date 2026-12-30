@@ -41,30 +41,34 @@
 2/4 reader
   The client is the TCP connection initiator.
 2/5 reader
-  The basic protocol unit in HTTP/2 is a frame (Section 4.1). Each frame
+  The basic protocol unit in HTTP/2 is a frame (Section 4.1).
 2/6 reader
-  Multiplexing of requests is achieved by having each HTTP request/
+  Each frame type serves a different purpose.
 2/7 reader
-  Streams are largely independent of each other, so a blocked or stalled
+  For example, HEADERS and DATA frames form the basis of HTTP requests and
 2/8 reader
-  Effective use of multiplexing depends on flow control and prioritization.
+  Multiplexing of requests is achieved by having each HTTP request/
 2/9 reader
-  Flow control (Section 5.2) ensures that it is possible to efficiently use
+  Streams are largely independent of each other, so a blocked or stalled
 2/10 reader
-  Prioritization (Section 5.3) ensures that limited resources are used most
+  Effective use of multiplexing depends on flow control and prioritization.
 2/11 reader
-  This revision of HTTP/2 deprecates the priority signaling scheme from
+  Flow control (Section 5.2) ensures that it is possible to efficiently use
 2/12 reader
-  Because HTTP fields used in a connection can contain large amounts of
+  Prioritization (Section 5.3) ensures that limited resources are used most
 2/13 reader
-  This has especially advantageous impact upon request sizes in the common
+  This revision of HTTP/2 deprecates the priority signaling scheme from
 2/14 reader
-  Finally, HTTP/2 adds a new, optional interaction mode whereby a server
+  Because HTTP fields used in a connection can contain large amounts of
 2/15 reader
-  This is intended to allow a server to speculatively send data to a client
+  This has especially advantageous impact upon request sizes in the common
 2/16 reader
-  The server does this by synthesizing a request, which it sends as a
+  Finally, HTTP/2 adds a new, optional interaction mode whereby a server
 2/17 reader
+  This is intended to allow a server to speculatively send data to a client
+2/18 reader
+  The server does this by synthesizing a request, which it sends as a
+2/19 reader
   The server is then able to send a response to the synthetic request on a
 2.1/1 reader
   The HTTP/2 specification is split into four parts:

@@ -10,7 +10,8 @@ nothing that the format has is missing, and whoever writes a stream shows of eac
 which `Compression.Writer` has the means for.
 
 What a text forbids to compressors and lets decompressors take is said for each format: `Deflate.Compresses`, `Zlib.Compresses`,
-`Gzip.Compresses`, `Brotli.Compresses`, `Zstd.Compresses`.
+`Gzip.Compresses`, `Brotli.Compresses`, `Zstd.Compresses`. Where that is about single elements, `Format.holding` is a format that has
+fewer streams than the decoder takes, so that a stream can be tried with it.
 -/
 
 namespace Compression
@@ -39,6 +40,82 @@ theorem finds_of_ok {r : Reader ε α} (hr : r.Steady) {data : ByteArray} {pos p
   have := hs (i - pos) (by omega)
   rw [between_getD data pos pos' (by omega), show pos + (i - pos) = i by omega] at this
   exact this.symm
+
+/-- Between two positions are the bits that are known to be there. -/
+theorem between_of_hasBits {data : ByteArray} {pos : Nat} {bits : List Bool} (h : HasBits data pos bits) :
+    between data pos (pos + bits.length) = bits := by
+  refine List.ext_getElem (by rw [between_length]; omega) fun i h1 h2 => ?_
+  have := h.same i h2
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2] at this
+  rw [show bits[i] = bit data (pos + i) from this.symm]
+  simp [between]
+
+theorem between_same {data data' : ByteArray} {pos pos' : Nat} (h : Same data data' pos pos') :
+    between data pos pos' = between data' pos pos' := by
+  unfold between
+  refine List.map_congr_left fun i hi => ?_
+  have := List.mem_range.1 hi
+  exact h.same _ (by omega) (by omega)
+
+/-- A reader that finds only what `ok` says of the bits, and fails for others. -/
+def holding (r : Reader ε α) (ok : (bits : List Bool) → Bool) (why : ε) : Reader ε α := fun data pos =>
+  match r data pos with
+  | .ok a pos' => if ok (between data pos pos') then .ok a pos' else .error why
+  | .needsInput => .needsInput
+  | .error e => .error e
+
+theorem holding_ok {r : Reader ε α} {ok : List Bool → Bool} {why : ε} {data : ByteArray} {pos pos' : Nat} {a : α} :
+    r.holding ok why data pos = .ok a pos' ↔ r data pos = .ok a pos' ∧ ok (between data pos pos') = true := by
+  unfold holding
+  cases r data pos with
+  | needsInput | error => simp
+  | ok a' pos₁ =>
+    dsimp only
+    constructor
+    · intro h
+      split at h
+      · next ho => cases h; exact ⟨rfl, ho⟩
+      · cases h
+    · rintro ⟨h, ho⟩
+      cases h
+      rw [ite_eq_left ho]
+
+theorem steady_holding {r : Reader ε α} (hr : r.Steady) (ok : List Bool → Bool) (why : ε) : (r.holding ok why).Steady where
+  forward h := hr.forward (holding_ok.1 h).1
+  inside hp h := hr.inside hp (holding_ok.1 h).1
+  passes h hs := holding_ok.2 ⟨hr.passes (holding_ok.1 h).1 hs, between_same hs ▸ (holding_ok.1 h).2⟩
+  error {data data' pos e} hp h ha := by
+    unfold holding at h ⊢
+    cases hd : r data pos with
+    | needsInput => rw [hd] at h; cases h
+    | error e' => rw [hd] at h; rw [hr.error hp hd ha]; exact h
+    | ok a pos' =>
+      have same := (ha.mono (hr.inside hp hd)).sameFrom pos
+      rw [hd] at h
+      rw [hr.passes hd same]
+      dsimp only at h ⊢
+      rw [← between_same same]
+      exact h
+  moved before data pos := by
+    unfold holding
+    rw [hr.moved]
+    cases r data pos with
+    | needsInput | error => rfl
+    | ok a pos' =>
+      have : between (before ++ data) (8 * before.size + pos) (8 * before.size + pos') = between data pos pos' := by
+        unfold between
+        rw [show 8 * before.size + pos' - (8 * before.size + pos) = pos' - pos by omega]
+        exact List.map_congr_left fun i _ => by rw [Nat.add_assoc, bit_append]
+      dsimp only [Read.moved]
+      rw [this]
+      split <;> rfl
+
+theorem finds_holding {r : Reader ε α} {ok : List Bool → Bool} {why : ε} {pos : Nat} {bits : List Bool} {a : α}
+    (h : Finds r pos bits a) (hb : ok bits = true) : Finds (r.holding ok why) pos bits a := fun data hd =>
+  holding_ok.2 ⟨h data hd, by rwa [between_of_hasBits hd]⟩
+
+theorem Finds.of_holding {r : Reader ε α} {ok : List Bool → Bool} {why : ε} {pos : Nat} {bits : List Bool} {a : α}
+    (h : Finds (r.holding ok why) pos bits a) : Finds r pos bits a := fun data hd => (holding_ok.1 (h data hd)).1
 
 /-- The same bits stand for the same after more whole bytes. -/
 theorem Finds.moved {r : Reader ε α} (hr : r.Steady) {pos : Nat} {bits : List Bool} {a : α} (h : Finds r pos bits a) (n : Nat) :
@@ -156,6 +233,29 @@ theorem Elements.allows (hF : F.Lawful) {input : ByteArray} {bits : List Bool} (
   obtain ⟨first, out, s, last, p, h1, h2, h3, rfl⟩ := h
   rw [← h3]
   exact decode_of_goes hF h1 h2
+
+/-- A format without the elements of which `ok` says no, by the state and the output before them. -/
+def holding (F : Format σ ε) (ok : σ → (out : ByteArray) → (bits : List Bool) → Bool) (why : ε) : Format σ ε :=
+  { F with next := fun s out => (F.next s out).holding (ok s out) why }
+
+/-- What a format goes through another one goes through, when that reads each element as this one does. -/
+theorem Goes.into {G : Format σ ε} (h : ∀ {s out pos bits e}, Reader.Finds (F.next s out) pos bits e → Reader.Finds (G.next s out) pos bits e)
+    (settle : ∀ s, G.settle s = F.settle s) {pos : Nat} {out out' : ByteArray} {s s' : σ} {bits : List Bool}
+    (hg : Goes F pos out s bits out' s') : Goes G pos out s bits out' s' := by
+  induction hg with
+  | here => exact .here
+  | step hn _ ih => exact .step (h hn) (by rw [settle]; exact ih)
+
+theorem Elements.into {G : Format σ ε} (h : ∀ {s out pos bits e}, Reader.Finds (F.next s out) pos bits e → Reader.Finds (G.next s out) pos bits e)
+    (start : G.start = F.start) (settle : ∀ s, G.settle s = F.settle s) {input : ByteArray} {bits : List Bool} (he : F.Elements input bits) :
+    G.Elements input bits := by
+  obtain ⟨first, out, s, last, p, h1, h2, h3, h4⟩ := he
+  exact ⟨first, out, s, last, p, start ▸ h1.into h settle, h h2, h3, h4⟩
+
+/-- What is left are streams of the format. -/
+theorem Elements.of_holding {ok : σ → ByteArray → List Bool → Bool} {why : ε} {input : ByteArray} {bits : List Bool}
+    (h : (F.holding ok why).Elements input bits) : F.Elements input bits :=
+  Elements.into (F := F.holding ok why) (G := F) (fun h => Reader.Finds.of_holding h) rfl (fun _ => rfl) h
 
 /-! ## Bytes that are only stored -/
 

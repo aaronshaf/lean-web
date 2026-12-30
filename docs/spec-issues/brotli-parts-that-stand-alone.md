@@ -10,6 +10,6 @@
 
 **A stream.** `0c00 0000 8050 faff ffff ffff ffff 1361 2116 8804 30` is `C1` alone, behind the byte with the window: a meta-block of one literal with two trees, which are for the context 0 and for all others. It gives `a`. Behind the byte `x`, `0000 1078 0000 0080 50fa ffff ffff ffff ff13 6121 1688 0430`, the same meta-block gives `b`, for the context of `x` is another one.
 
-**What the transcription does.** `Compression.Brotli.StandsAlone` says what a part has to be like: whatever is before it, it gives the same bytes. `Compression.Brotli.parts_are_independent` is what §11.3 claims, for such parts, and `Compression.Brotli.Test.contexts_reach_back` has the two streams. §11.3 is no part of the format, so no decoder does anything else.
+**What the transcription does.** `Compression.Brotli.StandsAlone` says what a part has to be like: whatever is before it, it gives the same bytes. `Compression.Brotli.parts_are_independent` is what §11.3 claims, for such parts, and `Compression.Brotli.ContainerTest.contexts_reach_back` has the two streams. §11.3 is no part of the format, so no decoder does anything else.
 
 **Known elsewhere.** The RFC Editor's errata of RFC 7932, as of Feb 12 2026, have none about this section. It is kept for the batch that goes out when the port is complete (spec 002 DEC-5).

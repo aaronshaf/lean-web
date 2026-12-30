@@ -139,7 +139,29 @@ example (data : ByteArray) : (Gzip.decode data { output := some 1000 }).output.s
   ((Gzip.gzip_is_faithful { output := some 1000 } .standard).allows data).1 1000 rfl
 ```
 
-**What isn't here yet:** compressing. All of this decodes. Encoders come next, with the theorem that decoding what they write gives back what went in, and then the compressed messages of WebSocket and HTTP's content codings; [the plan](specs/062-compression/plan.md) has the order.
+**Writing** is a choice, so for each format there is a relation that has everything that a compressor may write for an input: `Deflate.Compresses`, `Zlib.Compresses`, `Gzip.Compresses`, `Brotli.Compresses`, `Zstd.Compresses`, with the theorem that it decodes to that input. A compressor of your own is right when what it writes is in there. These are:
+
+```lean
+import Compression.Brotli.Compress
+import Compression.Deflate.Search
+import Compression.Zstd.Compress
+open Compression
+
+def poem := "a rose is a rose is a rose is a rose".toUTF8
+
+-- DEFLATE by the algorithm of RFC 1951 §4
+#eval (poem.size, (Deflate.compress poem).size, (Deflate.decode (Deflate.compress poem)).output == poem)
+-- (36, 14, true)
+
+-- the others only store so far
+#eval (Zstd.store poem).size
+-- 48
+
+example (input : ByteArray) : (Zstd.decode (Zstd.store input)).output = input := by
+  rw [show Zstd.decode (Zstd.store input) = _ from (Zstd.stored_frames_decode input).1]
+```
+
+**What isn't here yet:** encoders that write the bytes of an engine's `CompressionStream`, and HTTP's content codings but for `dcb` and `dcz` (`Compression.DictionaryCoding`); [the plan](specs/062-compression/plan.md) has the order.
 
 ## What is in this folder
 

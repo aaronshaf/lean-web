@@ -27,7 +27,8 @@ a block, except for uncompressible blocks, which are limited as noted above. Eac
 in the compressed data is represented using a Huffman code, using one code tree for literals and lengths and a separate code tree
 for distances. The code trees for each block appear in a compact form just before the compressed data for that block" (§2)
 
-What the text says to compressors is not here yet (§1.4, §3.3), nor is the algorithm of §4.
+What the text says to compressors is in `Compression.Deflate.Compress` (§1.4, §3.3), and the algorithm of §4 in
+`Compression.Deflate.Search`.
 -/
 
 namespace Compression.Deflate

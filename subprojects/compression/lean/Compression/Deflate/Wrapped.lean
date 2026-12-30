@@ -15,24 +15,21 @@ open Reader Format
 
 /-! ## DEFLATE inside of a format -/
 
-/-- What a compressor writes from a place on, with the bits before it: blocks, and a last one. -/
-def Deflate.CompressesAt (rules : Deflate.Rules) (history : ByteArray) (pos : Nat) (input : ByteArray) (bits : List Bool) : Prop :=
-  ∃ first out last, Deflate.Blocks rules (fun _ _ => true) history pos .empty first out ∧
-    Deflate.Block rules (fun _ _ => true) history (pos + first.length) out true last input ∧ bits = first ++ last
+/-- What a compressor writes from a place on, with the bits before it: blocks, and a last one. `reaches` says what it may copy. -/
+def Deflate.CompressesAt (rules : Deflate.Rules) (reaches : (length distance : Nat) → Bool) (history : ByteArray) (pos : Nat)
+    (input : ByteArray) (bits : List Bool) : Prop :=
+  ∃ first out last, Deflate.Blocks rules reaches history pos .empty first out ∧
+    Deflate.Block rules reaches history (pos + first.length) out true last input ∧ bits = first ++ last
 
 /-- How a DEFLATE stream is gone through in another format, whose state after it is `after`. -/
-theorem Deflate.CompressesAt.goes {τ ε' : Type} {G : Format τ ε'} {rules : Deflate.Rules} {history input : ByteArray} {pos : Nat}
-    {bits : List Bool} (h : Deflate.CompressesAt rules history pos input bits) {f : Deflate.Error → ε'} {outer : Deflate.State → τ}
-    {after : τ} (hn : ∀ s out, G.next (outer s) out =
-      ((Deflate.next rules history 0 s out).within f >>= fun e => pure (e.inside outer after)))
+theorem Deflate.CompressesAt.goes {τ ε' : Type} {G : Format τ ε'} {rules : Deflate.Rules}
+    {reaches : (length distance : Nat) → Bool} {history input : ByteArray} {pos : Nat} {bits : List Bool}
+    (h : Deflate.CompressesAt rules reaches history pos input bits) {outer : Deflate.State → τ} {after : τ}
+    (step : ∀ {s out pos bits e}, Finds ((Deflate.written reaches rules history).next s out) pos bits e →
+      Finds (G.next (outer s) out) pos bits (e.inside outer after))
     (hs : ∀ s, G.settle s = s) : Goes G pos .empty (outer .header) bits input after := by
   obtain ⟨first, out, last, hb, hl, rfl⟩ := h
-  have step {s : Deflate.State} {out : ByteArray} {pos : Nat} {bits : List Bool} {e : Next Deflate.State}
-      (h : Finds ((Deflate.formatWithin (fun _ _ => true) rules history).next s out) pos bits e) :
-      Finds (G.next (outer s) out) pos bits (e.inside outer after) := by
-    rw [hn]
-    exact finds_map (finds_within f h) (finds_pure _ _)
-  have inner := @Goes.inside _ _ (Deflate.formatWithin (fun _ _ => true) rules history) _ _ G outer (fun h => step h)
+  have inner := @Goes.inside _ _ (Deflate.written reaches rules history) _ _ G outer (fun h => step h)
     (fun s => by rw [hs]; rfl)
   obtain ⟨bits₁, out₁, s, bits₂, p, rfl, hg, rfl, hf⟩ := hl.goes
   have ends := Goes.one (F := G) (step hf)
@@ -43,8 +40,8 @@ theorem Deflate.CompressesAt.goes {τ ε' : Type} {G : Format τ ε'} {rules : D
   exact ends
 
 /-- What is written from the start of a byte on is the same as from the start of a stream. -/
-theorem Deflate.Compresses.at_zero {rules : Deflate.Rules} {history input : ByteArray} {bits : List Bool} :
-    Deflate.Compresses rules (fun _ _ => true) history input bits ↔ Deflate.CompressesAt rules history 0 input bits := by
+theorem Deflate.Compresses.at_zero {rules : Deflate.Rules} {reaches : (length distance : Nat) → Bool} {history input : ByteArray}
+    {bits : List Bool} : Deflate.Compresses rules reaches history input bits ↔ Deflate.CompressesAt rules reaches history 0 input bits := by
   unfold Deflate.Compresses Deflate.CompressesAt
   simp only [Nat.zero_add]
 
@@ -56,24 +53,29 @@ namespace Zlib
 ADLER32, but need not support preset dictionaries. When the zlib data format is used as part of another standard data format, the
 compressor may use only preset dictionaries that are specified by this other data format. If this other format does not use the
 preset dictionary feature, the compressor must not set the FDICT flag" (RFC 1950 §2.3). `dictionaries` are those that the other
-format specifies, and `level` is one of the four that FLEVEL can say. -/
-inductive HeaderBits (dictionaries : List ByteArray) : (dictionary : ByteArray) → List Bool → Prop where
-  | plain {info level check} : info ≤ Gen.Zlib.mostCINFO → level < 4 → check < 32 →
+format specifies, `info` is CINFO, and `level` is one of the four that FLEVEL can say. -/
+inductive HeaderBits (dictionaries : List ByteArray) (info : Nat) : (dictionary : ByteArray) → List Bool → Prop where
+  | plain {level check} : info ≤ Gen.Zlib.mostCINFO → level < 4 → check < 32 →
     (256 * (8 + 16 * info) + (check + 64 * level)) % Gen.Zlib.checkMultiple = 0 →
-    HeaderBits dictionaries .empty (numberBits 8 (8 + 16 * info) ++ numberBits 8 (check + 64 * level))
+    HeaderBits dictionaries info .empty (numberBits 8 (8 + 16 * info) ++ numberBits 8 (check + 64 * level))
   /-- The identifier has to be that of one dictionary: "The decompressor can use this identifier to determine which dictionary has
   been used by the compressor" (§2.2). -/
-  | preset {info level check dictionary} : info ≤ Gen.Zlib.mostCINFO → level < 4 → check < 32 →
+  | preset {level check dictionary} : info ≤ Gen.Zlib.mostCINFO → level < 4 → check < 32 →
     (256 * (8 + 16 * info) + (check + 32 + 64 * level)) % Gen.Zlib.checkMultiple = 0 →
     dictionaries.find? (Adler32.of · == Adler32.of dictionary) = some dictionary →
-    HeaderBits dictionaries dictionary (numberBits 8 (8 + 16 * info) ++ numberBits 8 (check + 32 + 64 * level) ++
+    HeaderBits dictionaries info dictionary (numberBits 8 (8 + 16 * info) ++ numberBits 8 (check + 32 + 64 * level) ++
       bigEndianBits Gen.Zlib.dictidBytes (Adler32.of dictionary).toNat)
 
+/-- Whether a copy stays in the window that the header says: "For CM = 8, CINFO is the base-2 logarithm of the LZ77 window size, minus
+eight (CINFO=7 indicates a 32K window size)" (§2.2). -/
+def reaches (info : Nat) (_length distance : Nat) : Bool := distance ≤ 2 ^ (info + 8)
+
 /-- What a compressor may write for an input: "a compliant compressor must produce data sets that conform to all the
-specifications presented here" (RFC 1950 §1.4). -/
+specifications presented here" (RFC 1950 §1.4). It copies nothing from farther back than the window that it says, though a decoder
+takes such a copy (`docs/open-points.md`). -/
 def Compresses (rules : Deflate.Rules) (dictionaries : List ByteArray) (input : ByteArray) (bits : List Bool) : Prop :=
-  ∃ dictionary head body fill, HeaderBits dictionaries dictionary head ∧
-    Deflate.CompressesAt rules dictionary head.length input body ∧
+  ∃ info dictionary head body fill, HeaderBits dictionaries info dictionary head ∧
+    Deflate.CompressesAt rules (reaches info) dictionary head.length input body ∧
     head.length + body.length + fill.length = 8 * ((head.length + body.length + 7) / 8) ∧
     bits = head ++ body ++ fill ++ bigEndianBits Gen.Zlib.adler32Bytes (Adler32.of input).toNat
 
@@ -92,23 +94,21 @@ theorem header_bytes {info level check preset : Nat} (h1 : info ≤ Gen.Zlib.mos
   have ⟨d, e⟩ := flags_byte level h2 check h3 preset h4
   ⟨a, d, b, c, e⟩
 
-theorem HeaderBits.finds {dictionaries : List ByteArray} {dictionary : ByteArray} {bits : List Bool}
-    (h : HeaderBits dictionaries dictionary bits) :
-    ∃ window, Finds (header dictionaries) 0 bits (.more .nothing (.body window dictionary .header)) := by
+theorem HeaderBits.finds {dictionaries : List ByteArray} {info : Nat} {dictionary : ByteArray} {bits : List Bool}
+    (h : HeaderBits dictionaries info dictionary bits) :
+    Finds (header dictionaries) 0 bits (.more .nothing (.body (2 ^ (info + 8)) dictionary .header)) := by
   cases h with
-  | @plain info level check h1 h2 h3 h4 =>
+  | @plain level check h1 h2 h3 h4 =>
     have ⟨b1, b2, b3, b4, b5⟩ := header_bytes (preset := 0) h1 h2 h3 (by decide)
     rw [Nat.mul_zero, Nat.add_zero] at b2 b5
-    refine ⟨2 ^ (info + 8), ?_⟩
     unfold header
     refine finds_bind (finds_number b1 0) (finds_map (finds_number b2 _) ?_)
     dsimp only
     rw [b3, b4, b5, ite_eq_right (by simp [h4]), ite_eq_right (by simp), ite_eq_right (by omega), ite_eq_left rfl]
     exact finds_pure _ _
-  | @preset info level check _ h1 h2 h3 h4 h5 =>
+  | @preset level check _ h1 h2 h3 h4 h5 =>
     have ⟨b1, b2, b3, b4, b5⟩ := header_bytes (preset := 1) h1 h2 h3 (by decide)
     rw [Nat.mul_one] at b2 b5
-    refine ⟨2 ^ (info + 8), ?_⟩
     unfold header
     rw [List.append_assoc]
     refine finds_bind (finds_number b1 0) (finds_bind (finds_number b2 _) ?_)
@@ -121,19 +121,23 @@ theorem HeaderBits.finds {dictionaries : List ByteArray} {dictionary : ByteArray
       rw [this, h5]
       exact finds_pure _ _
 
-/-- spec 062 FR3, FR4: whatever a compressor writes as a zlib stream decodes to its input. -/
-theorem compressed_streams_decode {rules : Deflate.Rules} {dictionaries : List ByteArray} {input : ByteArray} {bits : List Bool}
-    (h : Compresses rules dictionaries input bits) :
-    decode (pack bits) {} rules dictionaries = ⟨input, (pack bits).size, .done⟩ := by
-  obtain ⟨dictionary, head, body, fill, h1, h2, h3, rfl⟩ := h
-  obtain ⟨window, h1⟩ := h1.finds
-  have start : Goes (format rules dictionaries) 0 .empty .header head .empty (.body window dictionary .header) 
-    := Goes.one (F := format rules dictionaries) (s := .header) (out := .empty) h1
-  have mid := start.trans (h2.goes (G := format rules dictionaries) (f := Error.deflate) (outer := .body window dictionary)
-    (after := .trailer) (fun _ _ => rfl) (fun _ => rfl) |> fun h => by rwa [Nat.zero_add])
-  refine decode_goes_last (lawful rules dictionaries) mid (p := .nothing) (last := fill ++
-    bigEndianBits Gen.Zlib.adler32Bytes (Adler32.of input).toNat) ?_ (by simp only [List.append_assoc])
-  show Finds (trailer input) _ _ _
+/-- A stream that a compressor writes is made of elements of a format, when that reads the header and the trailer as this one does, and
+what is between them as `Deflate.written` does with the window of the header. -/
+theorem Compresses.elements {rules : Deflate.Rules} {dictionaries : List ByteArray} {input : ByteArray} {bits : List Bool}
+    (h : Compresses rules dictionaries input bits) {G : Format State Error} (start : G.start = .header) (settle : ∀ s, G.settle s = s)
+    (first : G.next .header .empty = header dictionaries) (last : ∀ out, G.next .trailer out = trailer out)
+    (step : ∀ {info dictionary s out pos bits e}, Finds ((Deflate.written (reaches info) rules dictionary).next s out) pos bits e →
+      Finds (G.next (.body (2 ^ (info + 8)) dictionary s) out) pos bits (e.inside (.body (2 ^ (info + 8)) dictionary) .trailer)) :
+    G.Elements input bits := by
+  obtain ⟨info, dictionary, head, body, fill, h1, h2, h3, rfl⟩ := h
+  have begin : Goes G 0 .empty .header head .empty (.body (2 ^ (info + 8)) dictionary .header) := by
+    have := Goes.one (F := G) (s := .header) (out := .empty) (by rw [first]; exact h1.finds)
+    rwa [settle] at this
+  have mid := begin.trans (h2.goes step settle |> fun h => by rwa [Nat.zero_add])
+  rw [← start] at mid
+  refine ⟨_, _, _, fill ++ bigEndianBits Gen.Zlib.adler32Bytes (Adler32.of input).toNat, .nothing, mid, ?_, rfl,
+    by simp only [List.append_assoc]⟩
+  rw [last]
   unfold trailer
   rw [List.length_append]
   refine finds_bind (finds_align h3) (finds_map (finds_bigEndian Gen.Zlib.adler32Bytes _ 0 _ ?_) ?_)
@@ -142,6 +146,131 @@ theorem compressed_streams_decode {rules : Deflate.Rules} {dictionaries : List B
     have : (Adler32.of input).toNat.toUInt32 = Adler32.of input := by simp
     rw [this, ite_eq_left rfl]
     exact finds_pure _ _
+
+/-- spec 062 FR3, FR4: whatever a compressor writes as a zlib stream decodes to its input. -/
+theorem compressed_streams_decode {rules : Deflate.Rules} {dictionaries : List ByteArray} {input : ByteArray} {bits : List Bool}
+    (h : Compresses rules dictionaries input bits) :
+    decode (pack bits) {} rules dictionaries = ⟨input, (pack bits).size, .done⟩ :=
+  (h.elements (G := format rules dictionaries) rfl (fun _ => rfl) rfl (fun _ => rfl) fun h =>
+    finds_map (finds_within _ (Deflate.finds_farther h.of_holding)) (finds_pure _ _)).allows (lawful rules dictionaries)
+
+/-- The next element of a stream for whoever keeps only the window that the header says, and takes only what a compressor may write. -/
+def nextWritten (rules : Deflate.Rules) (dictionaries : List ByteArray) : State → (out : ByteArray) → Reader Error (Next State)
+  | .body window dictionary s, out => do
+    return (← ((Deflate.written (fun _ distance => distance ≤ window) rules dictionary).next s out).within .deflate).inside
+      (.body window dictionary) .trailer
+  | s, out => next rules dictionaries s out
+
+/-- The streams that a compressor may write, as a format of their own. -/
+def written (rules : Deflate.Rules) (dictionaries : List ByteArray) : Format State Error :=
+  { format rules dictionaries with next := nextWritten rules dictionaries }
+
+theorem lawful_written (rules : Deflate.Rules) (dictionaries : List ByteArray) : (written rules dictionaries).Lawful := by
+  have steady (s : State) (out : ByteArray) : (nextWritten rules dictionaries s out).Steady := by
+    cases s with
+    | body window dictionary s =>
+      have := steady_within (f := Error.deflate) (steady_holding (Deflate.steady_nextWithin (fun _ distance => distance ≤ window)
+        rules dictionary 0 s out) (Deflate.isWritable rules s out) .literalLengths)
+      exact steady_bind this fun _ => steady_pure _
+    | header => exact steady_next rules dictionaries .header out
+    | trailer => exact steady_next rules dictionaries .trailer out
+  have eager (s : State) (out : ByteArray) : (nextWritten rules dictionaries s out).Eager := by
+    cases s with
+    | body window dictionary s =>
+      have own : ((Deflate.written (fun _ distance => distance ≤ window) rules dictionary).next s out).Eager := fun h =>
+        Deflate.eager_nextWithin _ rules dictionary 0 s out (holding_ok.1 h).1
+      show (((Deflate.written (fun _ distance => distance ≤ window) rules dictionary).next s out).within Error.deflate >>=
+        fun e => pure (e.inside (State.body window dictionary) State.trailer)).Eager
+      exact eager_bind (eager_within own) fun _ => steady_pure _
+    | header => exact eager_next rules dictionaries .header out
+    | trailer => exact eager_next rules dictionaries .trailer out
+  refine ⟨fun s out => (steady s out).settled, fun {s out data pos p s' pos'} hp h => ?_⟩
+  have := eager s out h
+  have := (steady s out).inside hp h
+  show 8 * data.size - pos' < 8 * data.size - pos
+  omega
+
+/-- spec 062 FR3: whoever keeps only as much of the output as CINFO says reads every stream that a compressor may write. So whether some
+bytes are such a stream can be tried. -/
+theorem compressed_streams_are_written {rules : Deflate.Rules} {dictionaries : List ByteArray} {input : ByteArray} {bits : List Bool}
+    (h : Compresses rules dictionaries input bits) :
+    (written rules dictionaries).decode (pack bits) = ⟨input, (pack bits).size, .done⟩ :=
+  (h.elements (G := written rules dictionaries) rfl (fun _ => rfl) rfl (fun _ => rfl) fun h =>
+    finds_map (finds_within _ h) (finds_pure _ _)).allows (lawful_written rules dictionaries)
+
+/-! ### The compressed data alone -/
+
+/-- What stands between the header and ADLER32 of a zlib stream without a dictionary: "Some platforms may only provide methods to output
+and process compressed data with a zlib header and an Adler-32 checksum. On such platforms, developers need to write stub code to remove
+and complement the zlib and Adler-32 checksum by themselves" (RFC 7692 §7.3). -/
+def remove (stream : ByteArray) : ByteArray := stream.extract 2 (stream.size - Gen.Zlib.adler32Bytes)
+
+/-- And a DEFLATE stream with both of them, for its output: a header for 32 KB, and the checksum. -/
+def complement (stream output : ByteArray) : ByteArray :=
+  [0x78, 0x01].toByteArray ++ stream ++ pack (bigEndianBits Gen.Zlib.adler32Bytes (Adler32.of output).toNat)
+
+theorem adler_length (output : ByteArray) : (bigEndianBits Gen.Zlib.adler32Bytes (Adler32.of output).toNat).length = 32 := by
+  have : ∀ (count n : Nat), (bigEndianBits count n).length = 8 * count := fun count n => by
+    induction count with
+    | zero => rfl
+    | succ count ih => rw [bigEndianBits, List.length_append, numberBits_length, ih]; omega
+  exact this _ _
+
+/-- spec 062 FR3, FR12: what is left of a zlib stream decodes to its output. -/
+theorem removed_streams_decode {rules : Deflate.Rules} {input : ByteArray} {bits : List Bool} (h : Compresses rules [] input bits) :
+    Deflate.decode (remove (pack bits)) {} rules = ⟨input, (remove (pack bits)).size, .done⟩ := by
+  obtain ⟨info, dictionary, head, body, fill, h1, ⟨first, out, last, hb, hl, rfl⟩, h3, rfl⟩ := h
+  have ⟨h16, he⟩ : head.length = 16 ∧ dictionary = .empty := by
+    cases h1 with
+    | plain => exact ⟨by rw [List.length_append, numberBits_length, numberBits_length], rfl⟩
+    | preset _ _ _ _ h5 => cases h5
+  subst he
+  have h8 : (first ++ last ++ fill).length % 8 = 0 := by rw [List.length_append]; omega
+  have parts : pack (head ++ (first ++ last) ++ fill ++ bigEndianBits Gen.Zlib.adler32Bytes (Adler32.of input).toNat) =
+      pack head ++ (pack (first ++ last ++ fill) ++ pack (bigEndianBits Gen.Zlib.adler32Bytes (Adler32.of input).toNat)) := by
+    rw [List.append_assoc, List.append_assoc, pack_append (by omega), ← List.append_assoc (first ++ last), pack_append h8]
+  have s1 : (pack head).size = 2 := by rw [pack_size, h16]
+  have s3 : (pack (bigEndianBits Gen.Zlib.adler32Bytes (Adler32.of input).toNat)).size = Gen.Zlib.adler32Bytes := by
+    rw [pack_size, adler_length]; rfl
+  have left : remove (pack (head ++ (first ++ last) ++ fill ++ bigEndianBits Gen.Zlib.adler32Bytes (Adler32.of input).toNat)) =
+      pack (first ++ last ++ fill) := by
+    unfold remove
+    rw [parts, ByteArray.size_append, ByteArray.size_append, s3, ← Nat.add_assoc, Nat.add_sub_cancel]
+    rw [show (2 : Nat) = (pack head).size + 0 from s1.symm]
+    exact ByteArray.extract_append_size_add.trans extract_first
+  rw [left]
+  rw [h16] at hb hl
+  have all : Deflate.Compresses rules (reaches info) .empty input (first ++ last) :=
+    ⟨first, out, last, (Deflate.Blocks.moves 2).1 hb, (Deflate.Block.moves 2).1 hl, rfl⟩
+  refine (Format.allows_iff (Deflate.lawful rules .empty) (fun s out => Deflate.steady_next rules .empty 0 s out)).2
+    ⟨_, all.areElements, (hasBits_append.1 (hasBits_pack _)).1, ?_⟩
+  rw [pack_size, List.length_append (bs := fill)]
+  omega
+
+/-- spec 062 FR3, FR12: and a DEFLATE stream with both is one that a compressor may write as a zlib stream. -/
+theorem complemented_streams_decode {rules : Deflate.Rules} {input : ByteArray} {bits : List Bool}
+    (h : Deflate.Compresses rules (reaches 7) .empty input bits) :
+    decode (complement (pack bits) input) {} rules = ⟨input, (complement (pack bits) input).size, .done⟩ := by
+  obtain ⟨first, out, last, hb, hl, rfl⟩ := h
+  let fill := List.replicate (8 * (((first ++ last).length + 7) / 8) - (first ++ last).length) false
+  have length : (first ++ last).length + fill.length = 8 * (((first ++ last).length + 7) / 8) := by
+    rw [List.length_replicate]; omega
+  have own : Compresses rules [] input (numberBits 8 (8 + 16 * 7) ++ numberBits 8 (1 + 64 * 0) ++ (first ++ last) ++ fill ++
+      bigEndianBits Gen.Zlib.adler32Bytes (Adler32.of input).toNat) := by
+    refine ⟨7, .empty, _, _, fill, .plain (by decide) (by decide) (by decide) (by decide), ⟨first, out, last, ?_, ?_, rfl⟩, ?_, rfl⟩
+    · exact (Deflate.Blocks.moves 2).2 hb
+    · exact (Deflate.Block.moves 2).2 hl
+    · rw [List.length_append, numberBits_length, numberBits_length]; omega
+  have same : complement (pack (first ++ last)) input = pack (numberBits 8 (8 + 16 * 7) ++ numberBits 8 (1 + 64 * 0) ++ (first ++ last) ++
+      fill ++ bigEndianBits Gen.Zlib.adler32Bytes (Adler32.of input).toNat) := by
+    have padded : pack (first ++ last ++ fill) = pack (first ++ last) := pack_zeros _ _ (by omega)
+    unfold complement
+    rw [List.append_assoc _ (first ++ last), pack_append (a := _ ++ (_ ++ fill)) (by
+        rw [List.length_append, List.length_append, List.length_append (bs := fill), numberBits_length, numberBits_length]; omega),
+      pack_append (a := numberBits 8 _ ++ _) (by rw [List.length_append, numberBits_length, numberBits_length]), padded]
+    rfl
+  rw [same]
+  exact compressed_streams_decode own
 
 end Zlib
 
@@ -168,14 +297,34 @@ structure Choice where
   hasCheck : Bool := false
 deriving DecidableEq
 
-/-- What fits into the fields, and that the two texts are "zero-terminated" (§2.3.1). -/
+/-- Whether a compressor may set XFL to this: "The "deflate" method (CM = 8) sets these flags as follows: XFL = 2 - compressor used maximum
+compression, slowest algorithm XFL = 4 - compressor used fastest algorithm" (§2.3.1), and 0 is the default value (§2.3.1.2). -/
+def isExtraFlags (n : Nat) : Bool := n = 0 || n = Gen.Gzip.maximumXFL || n = Gen.Gzip.fastestXFL
+
+/-- Whether it may set OS to this: "The currently defined values are as follows:" (§2.3.1). -/
+def isSystem (n : Nat) : Bool := (Gen.Gzip.systems.map (·.1)).contains n
+
+/-- Whether some bytes may be the extra field: "It consists of a series of subfields, each of the form" that `subfieldsFrom` reads, and
+"Subfield IDs with SI2 = 0 are reserved for future use" (§2.3.1.1). -/
+def isExtra (bytes : ByteArray) : Bool := (subfieldsFrom bytes (bytes.size + 1) 0).any (·.all (·.id.2 ≠ 0))
+
+/-- What the text has for the fields, and that the two texts are "zero-terminated" (§2.3.1). -/
 structure Choice.Fits (c : Choice) : Prop where
   time : c.time < 2 ^ 32
-  extraFlags : c.extraFlags < 2 ^ 8
-  system : c.system < 2 ^ 8
-  extra : ∀ bytes, c.extra = some bytes → bytes.size < 2 ^ 16
+  extraFlags : isExtraFlags c.extraFlags = true
+  system : isSystem c.system = true
+  extra : ∀ bytes, c.extra = some bytes → bytes.size < 2 ^ 16 ∧ isExtra bytes = true
+  /-- "The name must consist of ISO 8859-1 (LATIN-1) characters", and so must the comment (§2.3.1). Every byte is one here (`latin1`),
+  control characters among them, of which the text asks for one: the line feed. -/
   name : ∀ bytes, c.name = some bytes → ∀ b ∈ bytes.data.toList, b ≠ 0
   comment : ∀ bytes, c.comment = some bytes → ∀ b ∈ bytes.data.toList, b ≠ 0
+
+theorem Choice.Fits.bytes {c : Choice} (h : c.Fits) : c.extraFlags < 2 ^ 8 ∧ c.system < 2 ^ 8 := by
+  have flags : Gen.Gzip.maximumXFL < 2 ^ 8 ∧ Gen.Gzip.fastestXFL < 2 ^ 8 := by decide
+  have systems : ∀ s ∈ Gen.Gzip.systems.map (·.1), s < 2 ^ 8 := by decide
+  have h1 := h.extraFlags
+  simp only [isExtraFlags, Bool.or_eq_true, decide_eq_true_eq] at h1
+  exact ⟨by omega, systems _ (List.contains_iff_mem.1 h.system)⟩
 
 /-- FLG, whose reserved bits are zero. -/
 def Choice.flags (c : Choice) : Nat :=
@@ -225,7 +374,7 @@ inductive HeaderBits (c : Choice) : List Bool → Header → Prop where
 /-- What a compressor may write for an input as one member: "a compliant compressor must produce files that conform to all the
 specifications presented here" (RFC 1952 §1.4). -/
 def Compresses (rules : Deflate.Rules) (c : Choice) (input : ByteArray) (bits : List Bool) : Prop :=
-  c.Fits ∧ ∃ head h body fill, HeaderBits c head h ∧ Deflate.CompressesAt rules .empty head.length input body ∧
+  c.Fits ∧ ∃ head h body fill, HeaderBits c head h ∧ Deflate.CompressesAt rules (fun _ _ => true) .empty head.length input body ∧
     head.length + body.length + fill.length = 8 * ((head.length + body.length + 7) / 8) ∧
     bits = head ++ body ++ fill ++ numberBits 32 (Crc32.of input).toNat ++ numberBits 32 (input.size % 2 ^ 32)
 
@@ -247,8 +396,7 @@ theorem first_says {c : Choice} (hc : c.Fits) :
       Gen.Gzip.OS.of c.first = c.system := by
   have hf : c.flags < 2 ^ 8 := Nat.lt_of_lt_of_le c.flags_say.1 (by decide)
   have h1 := hc.time
-  have h2 := hc.extraFlags
-  have h3 := hc.system
+  have ⟨h2, h3⟩ := hc.bytes
   have field (low count : Nat) (rest a b : Nat) (hr : rest < 2 ^ low) (ha : a < 2 ^ count) :
       (Field.mk low count).of (rest + 2 ^ low * (a + 2 ^ count * b)) = a := by
     unfold Field.of
@@ -273,8 +421,7 @@ theorem finds_header {c : Choice} (hc : c.Fits) : Finds header 0 (numberBits 80 
     (.more .nothing (if Gen.Gzip.FEXTRA.of c.flags = 1 then .extraLength c.start else afterExtra c.start)) := by
   have hf : c.flags < 2 ^ 5 := c.flags_say.1
   have h1 := hc.time
-  have h2 := hc.extraFlags
-  have h3 := hc.system
+  have ⟨h2, h3⟩ := hc.bytes
   have ⟨s1, s2, s3, s4⟩ := first_says hc
   have parts : numberBits 80 c.first = numberBits 16 (31 + 2 ^ 8 * 139) ++ (numberBits 16 (8 + 2 ^ 8 * c.flags) ++
       numberBits 48 (c.time + 2 ^ 32 * (c.extraFlags + 2 ^ 8 * c.system))) := by
@@ -438,7 +585,7 @@ theorem HeaderBits.goes {c : Choice} (hc : c.Fits) {bits : List Bool} {h₃ : He
     | some bytes =>
       rw [hx] at he
       rw [he.1, he.2, ite_eq_left (by rfl)]
-      have size := hc.extra bytes hx
+      have size := (hc.extra bytes hx).1
       have fold := Part.extra.fold bytes.data.toList (c.start.with 2 bytes.size)
       rw [show Part.extra.get (c.start.with 2 bytes.size) = .empty from rfl, whole_bytes, ByteArray.empty_append] at fold
       refine .step (p := .nothing) (s₁ := match bytes.size with
@@ -523,8 +670,8 @@ theorem compressed_members_decode {c : Choice} {input : ByteArray} {bits : List 
   obtain ⟨hc, head, h, body, fill, h1, h2, h3, rfl⟩ := h
   have start := h1.goes (rules := rules) hc
   have mid := start.trans (by
-    have := h2.goes (G := format rules) (f := Error.deflate) (outer := .body h) (after := .trailer h) (fun _ _ => rfl)
-      (fun _ => rfl)
+    have := h2.goes (G := format rules) (outer := .body h) (after := .trailer h) (fun h =>
+      finds_map (finds_within Error.deflate (Deflate.finds_farther h.of_holding)) (finds_pure _ _)) (fun _ => rfl)
     rwa [Nat.zero_add])
   refine decode_goes_last (lawful rules) mid (p := .nothing) (last := fill ++ (numberBits 32 (Crc32.of input).toNat ++
     numberBits 32 (input.size % 2 ^ 32))) ?_ (by simp only [List.append_assoc])
@@ -538,6 +685,16 @@ theorem compressed_members_decode {c : Choice} {input : ByteArray} {bits : List 
   refine finds_map (finds_number (n := 32) (Nat.mod_lt _ (by decide)) _) ?_
   rw [ite_eq_right (by simp)]
   exact finds_pure _ _
+
+/-- What a compressor may write as a file: "A gzip file consists of a series of "members" (compressed data sets)" (§2.2), each with a
+header of its own. -/
+def CompressesFile (rules : Deflate.Rules) : (input data : ByteArray) → Prop :=
+  InSeries fun input member => ∃ c bits, Compresses rules c input bits ∧ member = pack bits
+
+/-- spec 062 FR3, FR4: a file of such members decodes to all of its input. -/
+theorem compressed_files_decode {input data : ByteArray} (h : CompressesFile rules input data) :
+    decodeFile data {} rules = ⟨input, data.size, .done⟩ :=
+  (h.decodes (lawful rules) (lawful_files rules) (repeats rules) fun ⟨_, _, h, hb⟩ => hb ▸ compressed_members_decode h).1
 
 end Gzip
 

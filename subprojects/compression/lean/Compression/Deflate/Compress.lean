@@ -1,3 +1,4 @@
+import Compression.Allowed
 import Compression.Deflate.Laws
 import Compression.Writer
 
@@ -42,10 +43,57 @@ theorem Symbol.piece_far {history out : ByteArray} {length distance : Nat} (h : 
     (copy length distance).piece history out = .bytes (copyFrom history out 0 distance length .empty) := ite_eq_right h
 
 /-- The bits for a value of an alphabet with extra bits: its code, and "extra bits" that say how far it is from the first value
-of the code (§3.2.5). -/
+of the code (§3.2.5). A row of the table ends where the next one begins, so there is one code for each value: 258 is code 285, and
+not code 284 with five bits of 1, whose row ends at 257. Decoders take that too (`docs/open-points.md`). -/
 structure Coded (c : Code) (rows : Array (Nat × Nat)) (first value : Nat) (bits : List Bool) : Prop where
   is : ∃ i base extra code, rows[i]? = some (base, extra) ∧ base ≤ value ∧ value - base < 2 ^ extra ∧
-    c.Leads code (first + i) ∧ bits = code ++ numberBits extra (value - base)
+    (∀ next ∈ rows[i + 1]?, value < next.1) ∧ c.Leads code (first + i) ∧ bits = code ++ numberBits extra (value - base)
+
+/-- spec 062 FR3: whoever writes a value takes the same symbol for it, and the same extra bits. -/
+theorem Coded.once {c : Code} {rows : Array (Nat × Nat)} {first value : Nat} {bits bits' : List Bool}
+    (up : ∀ i < rows.size, ∀ j < rows.size, i < j → rows[i]!.1 < rows[j]!.1) (h : Coded c rows first value bits)
+    (h' : Coded c rows first value bits') :
+    ∃ s more code code', c.Leads code s ∧ c.Leads code' s ∧ bits = code ++ more ∧ bits' = code' ++ more := by
+  obtain ⟨i, base, extra, code, hr, hb, he, hn, hl, rfl⟩ := h
+  obtain ⟨j, base', extra', code', hr', hb', he', hn', hl', rfl⟩ := h'
+  have row {i : Nat} {p : Nat × Nat} (h : rows[i]? = some p) : i < rows.size ∧ rows[i]! = p :=
+    ⟨(Array.getElem?_eq_some_iff.1 h).1, by rw [getElem!_def, h]⟩
+  -- A row that is not the last one with values that small ends before the next one begins.
+  have below {i j : Nat} {base base' : Nat} {extra extra' : Nat} (hr : rows[i]? = some (base, extra))
+      (hr' : rows[j]? = some (base', extra')) (hb' : base' ≤ value) (hn : ∀ next ∈ rows[i + 1]?, value < next.1) : ¬ i < j := fun hij => by
+    have ⟨hj, ej⟩ := row hr'
+    have hnext : rows[i + 1]? = some rows[i + 1]! := by
+      rw [getElem!_def, Array.getElem?_eq_getElem (by omega)]
+    have := hn _ (by rw [hnext]; rfl)
+    rcases Nat.lt_or_eq_of_le (show i + 1 ≤ j from hij) with h | h
+    · have := up _ (by omega) _ hj h
+      rw [ej] at this
+      dsimp only at this
+      omega
+    · rw [h, ej] at this
+      dsimp only at this
+      omega
+  have : i = j := by
+    have := below hr hr' hb' hn
+    have := below hr' hr hb hn'
+    omega
+  subst this
+  cases hr.symm.trans hr'
+  exact ⟨_, _, _, _, hl, hl', rfl, rfl⟩
+
+/-- The rows of both tables begin with ever larger values. -/
+theorem rows_go_up : (∀ i < 29, ∀ j < 29, i < j → Gen.Deflate.lengths[i]!.1 < Gen.Deflate.lengths[j]!.1) ∧
+    (∀ i < 30, ∀ j < 30, i < j → Gen.Deflate.distances[i]!.1 < Gen.Deflate.distances[j]!.1) ∧
+    Gen.Deflate.lengths.size = 29 ∧ Gen.Deflate.distances.size = 30 := by decide +kernel
+
+/-- spec 062 FR3: there is one symbol for each length and for each distance, with one value of its extra bits. -/
+theorem lengths_and_distances_have_one_symbol {codes : Codes} {value : Nat} {bits bits' : List Bool} :
+    (Coded codes.literals Gen.Deflate.lengths Gen.Deflate.firstLength value bits →
+      Coded codes.literals Gen.Deflate.lengths Gen.Deflate.firstLength value bits' →
+      ∃ s more code code', codes.literals.Leads code s ∧ codes.literals.Leads code' s ∧ bits = code ++ more ∧ bits' = code' ++ more) ∧
+    (Coded codes.distances Gen.Deflate.distances 0 value bits → Coded codes.distances Gen.Deflate.distances 0 value bits' →
+      ∃ s more code code', codes.distances.Leads code s ∧ codes.distances.Leads code' s ∧ bits = code ++ more ∧ bits' = code' ++ more) :=
+  ⟨Coded.once (by rw [rows_go_up.2.2.1]; exact rows_go_up.1), Coded.once (by rw [rows_go_up.2.2.2]; exact rows_go_up.2.1)⟩
 
 /-- The bits for a symbol: "encoded data blocks in the "deflate" format consist of sequences of symbols drawn from three
 conceptually distinct alphabets: either literal bytes, from the alphabet of byte values (0..255), or <length, backward distance>
@@ -65,317 +113,6 @@ inductive EncodesAll (codes : Codes) (reaches : (length distance : Nat) → Bool
   | cons {out s ss bits bits' out'} : Encodes codes reaches history out s bits →
     EncodesAll codes reaches history ((s.piece history out).add out) ss bits' out' →
     EncodesAll codes reaches history out (s :: ss) (bits ++ bits') out'
-
-/-! ## Blocks -/
-
-/-- The three bits of a header. -/
-def headerOf (last : Bool) (type : Nat) : List Bool := numberBits Gen.Deflate.headerBits (last.toNat + 2 * type)
-
-/-- What a compressor has to write to describe the codes of a block: anything that a decoder reads as these codes, wherever it
-stands. `DynamicCodes` says what that is (§3.2.7). -/
-def Describes (rules : Rules) (codes : Codes) (bits : List Bool) : Prop := ∀ pos, Finds (dynamicCodes rules) pos bits codes
-
-/-- The bits of a block that begins at a position, and what the output is after it. -/
-inductive Block (rules : Rules) (reaches : (length distance : Nat) → Bool) (history : ByteArray) (pos : Nat) (out : ByteArray)
-    (last : Bool) : List Bool → (out' : ByteArray) → Prop where
-  /-- "Any bits of input up to the next byte boundary are ignored. The rest of the block consists of the following information:"
-  LEN, NLEN, and "LEN bytes of literal data" (§3.2.4). -/
-  | stored {bytes : ByteArray} {fill : List Bool} : bytes.size < 2 ^ 16 →
-    pos + Gen.Deflate.headerBits + fill.length = 8 * ((pos + Gen.Deflate.headerBits + 7) / 8) →
-    Block rules reaches history pos out last
-      (headerOf last 0 ++ fill ++ numberBits 32 (bytes.size + 2 ^ 16 * (65535 - bytes.size)) ++ bytesBits bytes) (out ++ bytes)
-  /-- A block with the fixed codes (§3.2.6): symbols, and the end of the block. -/
-  | fixed {symbols bits code out'} : EncodesAll fixedCodes reaches history out symbols bits out' →
-    fixedCodes.literals.Leads code Gen.Deflate.endOfBlock →
-    Block rules reaches history pos out last (headerOf last 1 ++ bits ++ code) out'
-  /-- A block with codes of its own (§3.2.7). -/
-  | dynamic {codes description symbols bits code out'} : Describes rules codes description →
-    EncodesAll codes reaches history out symbols bits out' → codes.literals.Leads code Gen.Deflate.endOfBlock →
-    Block rules reaches history pos out last (headerOf last 2 ++ description ++ bits ++ code) out'
-
-/-- The bits of some blocks, none of which is the last one. -/
-inductive Blocks (rules : Rules) (reaches : (length distance : Nat) → Bool) (history : ByteArray) :
-    (pos : Nat) → (out : ByteArray) → List Bool → (out' : ByteArray) → Prop where
-  | nil {pos out} : Blocks rules reaches history pos out [] out
-  | cons {pos out bits out₁ bits' out'} : Block rules reaches history pos out false bits out₁ →
-    Blocks rules reaches history (pos + bits.length) out₁ bits' out' →
-    Blocks rules reaches history pos out (bits ++ bits') out'
-
-/-- What a compressor may write for an input: some blocks and a last one, "BFINAL is set if and only if this is the last block of
-the data set" (§3.2.3). "Unless otherwise indicated below, a compliant decompressor must be able to accept and decompress any data
-set that conforms to all the specifications presented here; a compliant compressor must produce data sets that conform to all the
-specifications presented here" (§1.4): these. -/
-def Compresses (rules : Rules) (reaches : (length distance : Nat) → Bool) (history input : ByteArray) (bits : List Bool) : Prop :=
-  ∃ first out last, Blocks rules reaches history 0 .empty first out ∧ Block rules reaches history first.length out true last input ∧
-    bits = first ++ last
-
-/-! ## They decode to the input -/
-
-variable {rules : Rules} {reaches : (length distance : Nat) → Bool} {history : ByteArray}
-
-/-- An element of a block is read as what was meant. -/
-theorem Encodes.finds {codes : Codes} {out : ByteArray} {s : Symbol} {bits : List Bool} (h : Encodes codes reaches history out s bits)
-    (last : Bool) (pos : Nat) :
-    Finds (element reaches codes last history 0 out) pos bits (.more (s.piece history out) (.coded codes last)) := by
-  cases h with
-  | @literal b code hl =>
-    unfold element
-    refine finds_map (Code.finds_read hl pos) ?_
-    have : b.toNat < Gen.Deflate.endOfBlock := b.toNat_lt
-    dsimp only
-    rw [ite_eq_left this]
-    show Finds (pure _) _ _ _
-    have : b.toNat.toUInt8 = b := by simp
-    rw [this]
-    exact finds_pure _ _
-  | @copy length distance bits bits' h1 h2 hr hd =>
-    unfold element
-    obtain ⟨i, base, extra, code, hrow, hb, he, hl, rfl⟩ := h1
-    obtain ⟨j, base', extra', code', hrow', hb', he', hl', rfl⟩ := h2
-    rw [List.append_assoc]
-    refine finds_bind (Code.finds_read hl pos) ?_
-    dsimp only
-    have hi : ¬ Gen.Deflate.firstLength + i < Gen.Deflate.endOfBlock := by
-      have h1 : Gen.Deflate.firstLength = 257 := rfl
-      have h2 : Gen.Deflate.endOfBlock = 256 := rfl
-      omega
-    have hi' : ¬ Gen.Deflate.firstLength + i = Gen.Deflate.endOfBlock := by
-      have h1 : Gen.Deflate.firstLength = 257 := rfl
-      have h2 : Gen.Deflate.endOfBlock = 256 := rfl
-      omega
-    rw [ite_eq_right hi, ite_eq_right hi']
-    unfold lengthOf
-    rw [Nat.add_sub_cancel_left, hrow]
-    dsimp only
-    refine finds_bind (finds_number he _) (finds_bind (Code.finds_read hl' _) ?_)
-    dsimp only
-    unfold distanceOf
-    rw [Nat.zero_add, hrow']
-    dsimp only
-    refine finds_map (finds_number he' _) ?_
-    rw [Nat.add_sub_cancel' hb, Nat.add_sub_cancel' hb', hr]
-    rw [ite_eq_right (by simp), Nat.sub_zero]
-    by_cases h : distance ≤ out.size
-    · rw [ite_eq_left h, Symbol.piece_near h]; exact finds_pure _ _
-    · rw [ite_eq_right h, Symbol.piece_far h, ite_eq_left hd]; exact finds_pure _ _
-
-/-- The format in which copies are held to `reaches`. -/
-@[inline] def formatWithin (reaches : (length distance : Nat) → Bool) (rules : Rules) (history : ByteArray) : Format State Error where
-  start := .header
-  next := nextWithin reaches rules history 0
-  budget left _ := left
-
-theorem lawful_within (reaches : Nat → Nat → Bool) (rules : Rules) (history : ByteArray) :
-    (formatWithin reaches rules history).Lawful where
-  steady s out := (steady_nextWithin reaches rules history 0 s out).settled
-  budget {s out data pos p s' pos'} hp h := by
-    have := eager_nextWithin reaches rules history 0 s out h
-    have := (steady_nextWithin reaches rules history 0 s out).inside hp h
-    show 8 * data.size - pos' < 8 * data.size - pos
-    omega
-
-theorem EncodesAll.goes {codes : Codes} {out out' : ByteArray} {symbols : List Symbol} {bits : List Bool}
-    (h : EncodesAll codes reaches history out symbols bits out') (last : Bool) : ∀ pos,
-    Goes (formatWithin reaches rules history) pos out (.coded codes last) bits out' (.coded codes last) := by
-  induction h with
-  | nil => exact fun _ => .here
-  | cons hs _ ih => exact fun pos => .step (hs.finds last pos) (ih _)
-
-/-- The end of a block is read as that. -/
-theorem finds_end {codes : Codes} {code : List Bool} (h : codes.literals.Leads code Gen.Deflate.endOfBlock) (last : Bool)
-    (out : ByteArray) (pos : Nat) :
-    Finds ((formatWithin reaches rules history).next (.coded codes last) out) pos code (endOfBlock last .nothing) := by
-  show Finds (element reaches codes last history 0 out) pos code _
-  unfold element
-  refine finds_map (Code.finds_read h pos) ?_
-  dsimp only
-  rw [ite_eq_right (Nat.lt_irrefl _), ite_eq_left rfl]
-  exact finds_pure _ _
-
-theorem header_of (last : Bool) (type : Nat) (h : type < 4) :
-    last.toNat + 2 * type < 2 ^ Gen.Deflate.headerBits ∧ (Gen.Deflate.BFINAL.of (last.toNat + 2 * type) == 1) = last ∧
-      Gen.Deflate.BTYPE.of (last.toNat + 2 * type) = type := by
-  have : ∀ last : Bool, ∀ type < 4, last.toNat + 2 * type < 2 ^ Gen.Deflate.headerBits ∧
-      (Gen.Deflate.BFINAL.of (last.toNat + 2 * type) == 1) = last ∧ Gen.Deflate.BTYPE.of (last.toNat + 2 * type) = type := by
-    decide +kernel
-  exact this last type h
-
-/-- The lengths of a stored block are read as what they are. -/
-theorem stored_lengths {n : Nat} (h : n < 2 ^ 16) :
-    n + 2 ^ 16 * (65535 - n) < 2 ^ (8 * Gen.Deflate.lengthBytes) ∧ Gen.Deflate.LEN.of (n + 2 ^ 16 * (65535 - n)) = n ∧
-      Gen.Deflate.NLEN.of (n + 2 ^ 16 * (65535 - n)) = 65535 - n := by
-  have h1 : (2 : Nat) ^ (8 * Gen.Deflate.lengthBytes) = 2 ^ 16 * 2 ^ 16 := by decide +kernel
-  refine ⟨?_, ?_, ?_⟩
-  · rw [h1]; omega
-  · show ((n + 2 ^ 16 * (65535 - n)) >>> 0) % (1 <<< 16) = n
-    rw [Nat.shiftRight_zero, Nat.one_shiftLeft]
-    omega
-  · show ((n + 2 ^ 16 * (65535 - n)) >>> 16) % (1 <<< 16) = 65535 - n
-    rw [Nat.shiftRight_eq_div_pow, Nat.one_shiftLeft, Nat.add_mul_div_left _ _ (Nat.two_pow_pos 16), Nat.div_eq_of_lt h, Nat.zero_add,
-      Nat.mod_eq_of_lt (by omega)]
-
-/-- The bytes of a stored block are read one by one. -/
-theorem goes_stored (last : Bool) : ∀ (bytes : List UInt8) (b : UInt8) (out : ByteArray) (pos : Nat),
-    ∃ s : State, Goes (formatWithin reaches rules history) pos out (.stored bytes.length last)
-      ((b :: bytes).dropLast.flatMap fun b => numberBits 8 b.toNat) (out ++ (b :: bytes).dropLast.toByteArray) s ∧
-      ∀ out, Finds (nextWithin reaches rules history 0 s out) (pos + 8 * bytes.length)
-        (numberBits 8 ((b :: bytes).getLast nofun).toNat) (endOfBlock last (.byte ((b :: bytes).getLast nofun)))
-  | [], b, out, pos => by
-    refine ⟨.stored 0 last, ?_, fun out => ?_⟩
-    · have : out ++ ([] : List UInt8).toByteArray = out := ByteArray.append_empty
-      rw [show ([b] : List UInt8).dropLast = [] from rfl, this]
-      exact .here
-    · unfold nextWithin
-      refine finds_map (finds_number b.toNat_lt _) ?_
-      show Finds (pure _) _ _ _
-      have : b.toNat.toUInt8 = b := by simp
-      rw [this]
-      exact finds_pure _ _
-  | c :: bytes, b, out, pos => by
-    obtain ⟨s, h1, h2⟩ := goes_stored last bytes c (out.push b) (pos + 8)
-    refine ⟨s, ?_, fun out => ?_⟩
-    · have hn : Finds ((formatWithin reaches rules history).next (.stored (bytes.length + 1) last) out) pos (numberBits 8 b.toNat)
-          (.more (.byte b) (.stored bytes.length last)) := by
-        show Finds (nextWithin reaches rules history 0 (.stored (bytes.length + 1) last) out) _ _ _
-        unfold nextWithin
-        refine finds_map (finds_number b.toNat_lt _) ?_
-        show Finds (pure _) _ _ _
-        have : b.toNat.toUInt8 = b := by simp
-        rw [this]
-        exact finds_pure _ _
-      have := Goes.step hn (by rw [numberBits_length]; exact h1)
-      rw [show (b :: c :: bytes).dropLast = b :: (c :: bytes).dropLast from rfl, List.flatMap_cons]
-      have same : out ++ (b :: (c :: bytes).dropLast).toByteArray = out.push b ++ (c :: bytes).dropLast.toByteArray := by
-        rw [← ByteArray.append_toByteArray_singleton, ByteArray.append_assoc, ← List.toByteArray_append]
-        rfl
-      rw [same]
-      exact this
-    · have := h2 out
-      rw [show pos + 8 * (c :: bytes).length = pos + 8 + 8 * bytes.length by rw [List.length_cons]; omega]
-      exact this
-
-/-- How a block is read: from its header up to its last element, which `Goes` has not. -/
-theorem Block.goes {pos : Nat} {out out' : ByteArray} {last : Bool} {bits : List Bool}
-    (h : Block rules reaches history pos out last bits out') :
-    ∃ bits₁ out₁ s bits₂ p, bits = bits₁ ++ bits₂ ∧
-      Goes (formatWithin reaches rules history) pos out .header bits₁ out₁ s ∧ p.add out₁ = out' ∧
-      Finds ((formatWithin reaches rules history).next s out₁) (pos + bits₁.length) bits₂ (endOfBlock last p) := by
-  -- The three bits of the header say the type of the block.
-  have head {type : Nat} (ht : type < 4) {bits : List Bool} {e : Next State} (h : Finds (match Gen.Deflate.BlockType.of type with
-      | .stored => (do
-        .align
-        let lengths ← .number (8 * Gen.Deflate.lengthBytes)
-        let length := Gen.Deflate.LEN.of lengths
-        if length + Gen.Deflate.NLEN.of lengths ≠ 65535 then .fail .storedLengths
-        else match length with
-          | 0 => pure (endOfBlock last .nothing)
-          | more + 1 => pure (.more .nothing (.stored more last)))
-      | .fixed => pure (.more .nothing (.coded fixedCodes last))
-      | .dynamic => return .more .nothing (.coded (← dynamicCodes rules) last)
-      | .reserved => .fail .reservedBlockType) (pos + (headerOf last type).length) bits e) :
-      Finds ((formatWithin reaches rules history).next .header out) pos (headerOf last type ++ bits) e := by
-    have ⟨h1, h2, h3⟩ := header_of last type ht
-    show Finds (header rules) _ _ _
-    unfold header
-    refine finds_bind (finds_number h1 pos) ?_
-    dsimp only
-    rw [h2, h3]
-    exact h
-  cases h with
-  | @stored bytes fill hs hf =>
-    have ⟨h1, h2, h3⟩ := stored_lengths hs
-    have lengths {e : Next State} (he : (match bytes.size with
-        | 0 => pure (endOfBlock last .nothing)
-        | more + 1 => pure (.more .nothing (.stored more last))) = (pure e : Reader Error (Next State))) :
-        Finds ((formatWithin reaches rules history).next .header out) pos
-          (headerOf last 0 ++ (fill ++ numberBits 32 (bytes.size + 2 ^ 16 * (65535 - bytes.size)))) e := by
-      refine head (by decide) ?_
-      show Finds (do .align; _) _ _ _
-      refine finds_bind (finds_align (by rw [headerOf, numberBits_length]; exact hf)) ?_
-      refine finds_map (finds_number h1 _) ?_
-      dsimp only
-      rw [h2, h3, ite_eq_right (by omega), he]
-      exact finds_pure _ _
-    have whole : bytes.data.toList.toByteArray = bytes := by
-      apply ByteArray.ext
-      rw [List.data_toByteArray, Array.toArray_toList]
-    have size : bytes.data.toList.length = bytes.size := by rw [Array.length_toList]; rfl
-    cases hb : bytes.data.toList with
-    | nil =>
-      rw [hb] at whole
-      have empty : bytes = .empty := whole.symm
-      subst empty
-      refine ⟨[], out, .header, _, .nothing, (List.nil_append _).symm, .here, (ByteArray.append_empty).symm, ?_⟩
-      have := lengths (e := endOfBlock last .nothing) rfl
-      rw [show bytesBits .empty = [] from rfl, List.append_nil]
-      rw [List.append_assoc]
-      exact this
-    | cons b bs =>
-      rw [hb] at whole size
-      -- What the bytes but the last one add, and then the last one.
-      have split : bytesBits bytes = ((b :: bs).dropLast.flatMap fun b => numberBits 8 b.toNat) ++
-          numberBits 8 ((b :: bs).getLast nofun).toNat := by
-        unfold bytesBits
-        rw [hb]
-        conv => lhs; rw [← List.dropLast_concat_getLast (l := b :: bs) nofun]
-        rw [List.flatMap_append, List.flatMap_singleton]
-      have start := lengths (e := .more .nothing (.stored bs.length last)) (by rw [← size]; rfl)
-      obtain ⟨s, h4, h5⟩ := goes_stored (rules := rules) (reaches := reaches) (history := history) last bs b out (pos +
-        (headerOf last 0 ++ (fill ++ numberBits 32 (bytes.size + 2 ^ 16 * (65535 - bytes.size)))).length)
-      have go := Goes.step start h4
-      refine ⟨_, _, s, numberBits 8 ((b :: bs).getLast nofun).toNat, .byte ((b :: bs).getLast nofun), ?_, go, ?_, ?_⟩
-      · rw [split]
-        simp only [List.append_assoc]
-      · show (out ++ _).push _ = _
-        rw [← ByteArray.append_toByteArray_singleton, ByteArray.append_assoc, ← List.toByteArray_append,
-          List.dropLast_concat_getLast, whole]
-      · have := h5 (out ++ (b :: bs).dropLast.toByteArray)
-        have count : ((b :: bs).dropLast.flatMap fun b => numberBits 8 b.toNat).length = 8 * bs.length := by
-          have all : ∀ l : List UInt8, (l.flatMap fun b => numberBits 8 b.toNat).length = 8 * l.length := fun l => by
-            induction l with
-            | nil => rfl
-            | cons c l ih => rw [List.flatMap_cons, List.length_append, ih, numberBits_length, List.length_cons]; omega
-          rw [all, List.length_dropLast, List.length_cons, Nat.add_sub_cancel]
-        rw [List.length_append, count, ← Nat.add_assoc]
-        exact this
-  | @fixed symbols bits code _ hs hc =>
-    refine ⟨headerOf last 1 ++ bits, out', .coded fixedCodes last, code, .nothing, rfl, ?_,
-      (rfl : Piece.nothing.add out' = out'), finds_end hc last out' _⟩
-    · have := head (type := 1) (by decide) (bits := []) (finds_pure _ _)
-      rw [List.append_nil] at this
-      exact .step this (hs.goes last _)
-  | @dynamic codes description symbols bits code _ hd hs hc =>
-    refine ⟨headerOf last 2 ++ description ++ bits, out', .coded codes last, code, .nothing, rfl, ?_,
-      (rfl : Piece.nothing.add out' = out'), finds_end hc last out' _⟩
-    · have := head (type := 2) (by decide) (bits := description) (finds_map (hd _) (finds_pure _ _))
-      exact .step this (hs.goes last _)
-
-/-- Blocks that are not the last one are gone through. -/
-theorem Blocks.goes {pos : Nat} {out out' : ByteArray} {bits : List Bool} (h : Blocks rules reaches history pos out bits out') :
-    Goes (formatWithin reaches rules history) pos out .header bits out' .header := by
-  induction h with
-  | nil => exact .here
-  | cons hb _ ih =>
-    obtain ⟨bits₁, out₁, s, bits₂, p, rfl, hg, rfl, hf⟩ := hb.goes
-    exact (hg.trans (.one hf)).trans ih
-
-/-- spec 062 FR3, FR4: whatever a compressor writes for an input, with any split into blocks, any codes and any copies, decodes to
-that input, and uses all of the bytes that it wrote. -/
-theorem compressed_streams_decode_within {input : ByteArray} {bits : List Bool}
-    (h : Compresses rules reaches history input bits) :
-    (formatWithin reaches rules history).decode (pack bits) = ⟨input, (pack bits).size, .done⟩ := by
-  obtain ⟨first, out, last, hb, hl, rfl⟩ := h
-  obtain ⟨bits₁, out₁, s, bits₂, p, rfl, hg, rfl, hf⟩ := hl.goes
-  rw [← List.append_assoc]
-  refine decode_of_goes (lawful_within reaches rules history) (hb.goes.trans (by rwa [Nat.zero_add])) ?_
-  rw [List.length_append]
-  exact hf
-
-/-- spec 062 FR3, FR4: the same for the decoder of DEFLATE, which takes every distance that there is. -/
-theorem encoded_streams_decode_to_their_input {input : ByteArray} {bits : List Bool}
-    (h : Compresses rules (fun _ _ => true) history input bits) :
-    decode (pack bits) {} rules history = ⟨input, (pack bits).size, .done⟩ :=
-  compressed_streams_decode_within h
 
 /-! ## Codes of a block (§3.2.7) -/
 
@@ -453,7 +190,9 @@ theorem LengthsBits.finds {code : Code} {read lengths : List Nat} {bits : List B
       rw [show least + more = least + more - 1 + 1 by omega, List.replicate_succ', List.append_assoc, Nat.add_sub_cancel]; rfl]
     rwa [List.reverse_append, List.reverse_replicate, List.append_assoc] at this
 
-/-- What a compressor writes for the codes of a block: "5 Bits: HLIT, # of Literal/Length codes - 257 (257 - 286)", "5 Bits:
+/-- What a compressor writes for the codes of a block. A code for literals and lengths leaves no bits without a symbol, for in its tree
+each node has "two edges descending" (§3.2.1), and the text makes an exception for distances alone. Decoders take a single code of one
+bit there too (`docs/open-points.md`). It is "5 Bits: HLIT, # of Literal/Length codes - 257 (257 - 286)", "5 Bits:
 HDIST, # of Distance codes - 1 (1 - 32)", "4 Bits: HCLEN, # of Code Length codes - 4 (4 - 19)", then "(HCLEN + 4) x 3 bits: code
 lengths for the code length alphabet", and the two sequences of code lengths "encoded using the code length Huffman code"
 (§3.2.7). -/
@@ -467,7 +206,8 @@ structure DynamicCodes (rules : Rules) (codes : Codes) (bits : List Bool) : Prop
     (∀ s ∈ Gen.Deflate.order.drop count, lengthLengths.getD s 0 = 0) ∧
     (∀ pos, Finds (codeLengthCode lengthLengths) pos [] code) ∧
     LengthsBits code [] (literals ++ distances) bits₁ ∧
-    literals.getD Gen.Deflate.endOfBlock 0 ≠ 0 ∧ codeOf literals = some codes.literals ∧ codeOf distances = some codes.distances ∧
+    literals.getD Gen.Deflate.endOfBlock 0 ≠ 0 ∧ codeOf literals = some codes.literals ∧ codes.literals.isComplete = true ∧
+    codeOf distances = some codes.distances ∧
     bits = numberBits Gen.Deflate.countBits ((literals.length - Gen.Deflate.HLIT.least) +
         2 ^ 5 * ((distances.length - Gen.Deflate.HDIST.least) + 2 ^ 5 * (count - Gen.Deflate.HCLEN.least))) ++
       lengthLengthBits lengthLengths count ++ bits₁
@@ -545,9 +285,14 @@ theorem counts_of {l d c : Nat} (hl : l < 2 ^ 5) (hd : d < 2 ^ 5) (hc : c < 2 ^ 
     rw [Nat.shiftRight_eq_div_pow, Nat.one_shiftLeft]; omega
 
 /-- spec 062 FR3: what the text lets a compressor write for the codes of a block is read as these codes. -/
-theorem DynamicCodes.describes {codes : Codes} {bits : List Bool} (h : DynamicCodes rules codes bits) :
-    Describes rules codes bits := by
-  obtain ⟨literals, distances, lengthLengths, count, code, bits₁, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14,
+theorem DynamicCodes.isComplete {rules : Rules} {codes : Codes} {bits : List Bool} (h : DynamicCodes rules codes bits) :
+    codes.literals.isComplete = true := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := h
+  exact h
+
+theorem DynamicCodes.describes {rules : Rules} {codes : Codes} {bits : List Bool} (h : DynamicCodes rules codes bits) :
+    ∀ pos, Finds (dynamicCodes rules) pos bits codes := by
+  obtain ⟨literals, distances, lengthLengths, count, code, bits₁, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, _, h14,
     rfl⟩ := h
   intro pos
   have d1 : Gen.Deflate.HLIT.least = 257 := rfl
@@ -593,6 +338,527 @@ theorem DynamicCodes.describes {codes : Codes} {bits : List Bool} (h : DynamicCo
   dsimp only
   rw [h14]
   exact finds_pure _ _
+
+/-! ## Blocks -/
+
+/-- The three bits of a header. -/
+def headerOf (last : Bool) (type : Nat) : List Bool := numberBits Gen.Deflate.headerBits (last.toNat + 2 * type)
+
+/-- The bits of a block that begins at a position, and what the output is after it. -/
+inductive Block (rules : Rules) (reaches : (length distance : Nat) → Bool) (history : ByteArray) (pos : Nat) (out : ByteArray)
+    (last : Bool) : List Bool → (out' : ByteArray) → Prop where
+  /-- "Any bits of input up to the next byte boundary are ignored. The rest of the block consists of the following information:"
+  LEN, NLEN, and "LEN bytes of literal data" (§3.2.4). -/
+  | stored {bytes : ByteArray} {fill : List Bool} : bytes.size < 2 ^ 16 →
+    pos + Gen.Deflate.headerBits + fill.length = 8 * ((pos + Gen.Deflate.headerBits + 7) / 8) →
+    Block rules reaches history pos out last
+      (headerOf last 0 ++ fill ++ numberBits 32 (bytes.size + 2 ^ 16 * (65535 - bytes.size)) ++ bytesBits bytes) (out ++ bytes)
+  /-- A block with the fixed codes (§3.2.6): symbols, and the end of the block. -/
+  | fixed {symbols bits code out'} : EncodesAll fixedCodes reaches history out symbols bits out' →
+    fixedCodes.literals.Leads code Gen.Deflate.endOfBlock →
+    Block rules reaches history pos out last (headerOf last 1 ++ bits ++ code) out'
+  /-- A block with codes of its own (§3.2.7). -/
+  | dynamic {codes description symbols bits code out'} : DynamicCodes rules codes description →
+    EncodesAll codes reaches history out symbols bits out' → codes.literals.Leads code Gen.Deflate.endOfBlock →
+    Block rules reaches history pos out last (headerOf last 2 ++ description ++ bits ++ code) out'
+
+/-- The bits of some blocks, none of which is the last one. -/
+inductive Blocks (rules : Rules) (reaches : (length distance : Nat) → Bool) (history : ByteArray) :
+    (pos : Nat) → (out : ByteArray) → List Bool → (out' : ByteArray) → Prop where
+  | nil {pos out} : Blocks rules reaches history pos out [] out
+  | cons {pos out bits out₁ bits' out'} : Block rules reaches history pos out false bits out₁ →
+    Blocks rules reaches history (pos + bits.length) out₁ bits' out' →
+    Blocks rules reaches history pos out (bits ++ bits') out'
+
+/-- What a compressor may write for an input: some blocks and a last one, "BFINAL is set if and only if this is the last block of
+the data set" (§3.2.3). "Unless otherwise indicated below, a compliant decompressor must be able to accept and decompress any data
+set that conforms to all the specifications presented here; a compliant compressor must produce data sets that conform to all the
+specifications presented here" (§1.4): these. -/
+def Compresses (rules : Rules) (reaches : (length distance : Nat) → Bool) (history input : ByteArray) (bits : List Bool) : Prop :=
+  ∃ first out last, Blocks rules reaches history 0 .empty first out ∧ Block rules reaches history first.length out true last input ∧
+    bits = first ++ last
+
+/-- The format in which copies are held to `reaches`. -/
+@[inline] def formatWithin (reaches : (length distance : Nat) → Bool) (rules : Rules) (history : ByteArray) : Format State Error where
+  start := .header
+  next := nextWithin reaches rules history 0
+  budget left _ := left
+
+variable {rules : Rules} {reaches : (length distance : Nat) → Bool} {history : ByteArray}
+
+/-- What is found by whoever keeps only a part of the output is found by the decoder, which takes every distance. -/
+theorem finds_farther {s : State} {out : ByteArray} {pos : Nat} {bits : List Bool} {e : Next State}
+    (h : Finds ((formatWithin reaches rules history).next s out) pos bits e) : Finds ((format rules history).next s out) pos bits e := by
+  have mono {α : Type} {r : Reader Error α} {f g : α → Reader Error (Next State)}
+      (hf : ∀ a data pos e pos', f a data pos = .ok e pos' → g a data pos = .ok e pos') (data : ByteArray) (pos : Nat) (e : Next State)
+      (pos' : Nat) (h : (r >>= f) data pos = .ok e pos') : (r >>= g) data pos = .ok e pos' := by
+    obtain ⟨a, mid, h1, h2⟩ := bind_ok h
+    show Reader.bind r g data pos = _
+    unfold Reader.bind
+    rw [h1]
+    exact hf _ _ _ _ _ h2
+  intro data hd
+  replace h := h data hd
+  cases s with
+  | header | stored => exact h
+  | coded codes last =>
+    show element (fun _ _ => true) codes last history 0 out data pos = _
+    replace h : element reaches codes last history 0 out data pos = _ := h
+    unfold element at h ⊢
+    refine mono (fun value data pos e pos' h => ?_) _ _ _ _ h
+    cases value with
+    | none => exact h
+    | some value =>
+      dsimp only at h ⊢
+      split at h
+      · next hv => rw [ite_eq_left hv]; exact h
+      next hv =>
+      rw [ite_eq_right hv]
+      split at h
+      · next hv => rw [ite_eq_left hv]; exact h
+      next hv =>
+      rw [ite_eq_right hv]
+      cases hl : lengthOf value with
+      | none => rw [hl] at h; exact h
+      | some row =>
+        rw [hl] at h
+        refine mono (fun length => mono fun code data pos e pos' h => ?_) _ _ _ _ h
+        cases code with
+        | none => exact h
+        | some code =>
+          dsimp only at h ⊢
+          cases hr : distanceOf code with
+          | none => rw [hr] at h; exact h
+          | some row' =>
+            rw [hr] at h
+            refine mono (fun distance data pos e pos' h => ?_) _ _ _ _ h
+            split at h
+            · cases h
+            · exact h
+
+/-! ## They decode to the input -/
+
+/-- An element of a block is read as what was meant. -/
+theorem Encodes.finds {codes : Codes} {out : ByteArray} {s : Symbol} {bits : List Bool} (h : Encodes codes reaches history out s bits)
+    (last : Bool) (pos : Nat) :
+    Finds (element reaches codes last history 0 out) pos bits (.more (s.piece history out) (.coded codes last)) := by
+  cases h with
+  | @literal b code hl =>
+    unfold element
+    refine finds_map (Code.finds_read hl pos) ?_
+    have : b.toNat < Gen.Deflate.endOfBlock := b.toNat_lt
+    dsimp only
+    rw [ite_eq_left this]
+    show Finds (pure _) _ _ _
+    have : b.toNat.toUInt8 = b := by simp
+    rw [this]
+    exact finds_pure _ _
+  | @copy length distance bits bits' h1 h2 hr hd =>
+    unfold element
+    obtain ⟨i, base, extra, code, hrow, hb, he, _, hl, rfl⟩ := h1
+    obtain ⟨j, base', extra', code', hrow', hb', he', _, hl', rfl⟩ := h2
+    rw [List.append_assoc]
+    refine finds_bind (Code.finds_read hl pos) ?_
+    dsimp only
+    have hi : ¬ Gen.Deflate.firstLength + i < Gen.Deflate.endOfBlock := by
+      have h1 : Gen.Deflate.firstLength = 257 := rfl
+      have h2 : Gen.Deflate.endOfBlock = 256 := rfl
+      omega
+    have hi' : ¬ Gen.Deflate.firstLength + i = Gen.Deflate.endOfBlock := by
+      have h1 : Gen.Deflate.firstLength = 257 := rfl
+      have h2 : Gen.Deflate.endOfBlock = 256 := rfl
+      omega
+    rw [ite_eq_right hi, ite_eq_right hi']
+    unfold lengthOf
+    rw [Nat.add_sub_cancel_left, hrow]
+    dsimp only
+    refine finds_bind (finds_number he _) (finds_bind (Code.finds_read hl' _) ?_)
+    dsimp only
+    unfold distanceOf
+    rw [Nat.zero_add, hrow']
+    dsimp only
+    refine finds_map (finds_number he' _) ?_
+    rw [Nat.add_sub_cancel' hb, Nat.add_sub_cancel' hb', hr]
+    rw [ite_eq_right (by simp), Nat.sub_zero]
+    by_cases h : distance ≤ out.size
+    · rw [ite_eq_left h, Symbol.piece_near h]; exact finds_pure _ _
+    · rw [ite_eq_right h, Symbol.piece_far h, ite_eq_left hd]; exact finds_pure _ _
+
+theorem lawful_within (reaches : Nat → Nat → Bool) (rules : Rules) (history : ByteArray) :
+    (formatWithin reaches rules history).Lawful where
+  steady s out := (steady_nextWithin reaches rules history 0 s out).settled
+  budget {s out data pos p s' pos'} hp h := by
+    have := eager_nextWithin reaches rules history 0 s out h
+    have := (steady_nextWithin reaches rules history 0 s out).inside hp h
+    show 8 * data.size - pos' < 8 * data.size - pos
+    omega
+
+/-! ### What decoders take, and compressors may not write -/
+
+/-- The codes that a block describes, when it has any. -/
+def codesIn (rules : Rules) : Reader Error (Option Codes) := do
+  match Gen.Deflate.BlockType.of (Gen.Deflate.BTYPE.of (← .number Gen.Deflate.headerBits)) with
+  | .dynamic => return some (← dynamicCodes rules)
+  | _ => return none
+
+/-- The length that an element of a block has, when it is one, with the number of its row. -/
+def lengthIn (codes : Codes) : Reader Error (Option (Nat × Nat)) := do
+  let some value ← codes.literals.read | return none
+  if value < Gen.Deflate.firstLength then return none
+  else
+    let some (base, extra) := lengthOf value | return none
+    return some (value - Gen.Deflate.firstLength, base + (← .number extra))
+
+/-- Whether the codes that a block describes leave no bits without a symbol of literals and lengths (`DynamicCodes`). -/
+def codesAreComplete : Read Error (Option Codes) → Bool
+  | .ok (some codes) _ => codes.literals.isComplete
+  | _ => true
+
+/-- Whether a length ends before the next row begins (`Coded`). -/
+def lengthIsInRow : Read Error (Option (Nat × Nat)) → Bool
+  | .ok (some (i, length)) _ => (Gen.Deflate.lengths[i + 1]?).all (length < ·.1)
+  | _ => true
+
+/-- Whether a compressor may write an element with these bits. Decoders take two things that the text does not have: a code for literals
+and lengths that is a single one of one bit, and a length whose extra bits go over the end of its row. -/
+def isWritable (rules : Rules) : State → (out : ByteArray) → (bits : List Bool) → Bool
+  | .header, _, bits => codesAreComplete (codesIn rules (pack bits) 0)
+  | .coded codes _, _, bits => lengthIsInRow (lengthIn codes (pack bits) 0)
+  | .stored .., _, _ => true
+
+/-- The streams that a compressor may write, as a format of their own: `compressed_streams_are_written`. -/
+def written (reaches : (length distance : Nat) → Bool) (rules : Rules) (history : ByteArray) : Format State Error :=
+  (formatWithin reaches rules history).holding (isWritable rules) .literalLengths
+
+theorem lawful_written (reaches : Nat → Nat → Bool) (rules : Rules) (history : ByteArray) : (written reaches rules history).Lawful where
+  steady s out := (steady_holding (steady_nextWithin reaches rules history 0 s out) _ _).settled
+  budget hp h := (lawful_within reaches rules history).budget hp (holding_ok.1 h).1
+
+/-- What a reader finds in the first ones of some bits. -/
+theorem reads_first {α : Type} {r : Reader Error α} {a : α} {bits : List Bool} (h : Finds r 0 bits a) (more : List Bool) :
+    ∃ pos, r (pack (bits ++ more)) 0 = .ok a pos := ⟨_, h _ (hasBits_append.1 (hasBits_pack _)).1⟩
+
+theorem Encodes.isWritable {codes : Codes} {out : ByteArray} {s : Symbol} {bits : List Bool} (h : Encodes codes reaches history out s bits)
+    (last : Bool) (out' : ByteArray) : isWritable rules (.coded codes last) out' bits = true := by
+  show lengthIsInRow (lengthIn codes (pack bits) 0) = true
+  cases h with
+  | @literal b _ hl =>
+    have : Finds (lengthIn codes) 0 bits none := by
+      unfold lengthIn
+      refine finds_map (Code.finds_read hl 0) ?_
+      dsimp only
+      have : b.toNat < Gen.Deflate.firstLength := Nat.lt_trans b.toNat_lt (by decide)
+      rw [ite_eq_left this]
+      exact finds_pure _ _
+    obtain ⟨_, h⟩ := reads_first this []
+    rw [List.append_nil] at h
+    rw [h]
+    rfl
+  | @copy length distance bits bits' h1 _ _ _ =>
+    obtain ⟨i, base, extra, code, hrow, hb, he, hn, hl, rfl⟩ := h1
+    have : Finds (lengthIn codes) 0 (code ++ numberBits extra (length - base)) (some (i, length)) := by
+      unfold lengthIn
+      refine finds_bind (Code.finds_read hl 0) ?_
+      dsimp only
+      rw [ite_eq_right (by omega)]
+      unfold lengthOf
+      rw [Nat.add_sub_cancel_left, hrow]
+      dsimp only
+      refine finds_map (finds_number he _) ?_
+      rw [Nat.add_sub_cancel' hb]
+      exact finds_pure _ _
+    obtain ⟨_, h⟩ := reads_first this bits'
+    rw [h]
+    show (Gen.Deflate.lengths[i + 1]?).all (length < ·.1) = true
+    cases hr : Gen.Deflate.lengths[i + 1]? with
+    | none => rfl
+    | some next => exact decide_eq_true (hn next (by rw [hr]; rfl))
+
+theorem end_isWritable {codes : Codes} {bits : List Bool} (h : codes.literals.Leads bits Gen.Deflate.endOfBlock) (last : Bool)
+    (out : ByteArray) : isWritable rules (.coded codes last) out bits = true := by
+  show lengthIsInRow (lengthIn codes (pack bits) 0) = true
+  have : Finds (lengthIn codes) 0 bits none := by
+    unfold lengthIn
+    refine finds_map (Code.finds_read h 0) ?_
+    dsimp only
+    rw [ite_eq_left (by decide)]
+    exact finds_pure _ _
+  obtain ⟨_, h⟩ := reads_first this []
+  rw [List.append_nil] at h
+  rw [h]
+  rfl
+
+theorem EncodesAll.goes {codes : Codes} {out out' : ByteArray} {symbols : List Symbol} {bits : List Bool}
+    (h : EncodesAll codes reaches history out symbols bits out') (last : Bool) : ∀ pos,
+    Goes (written reaches rules history) pos out (.coded codes last) bits out' (.coded codes last) := by
+  induction h with
+  | nil => exact fun _ => .here
+  | cons hs _ ih => exact fun pos => .step (finds_holding (hs.finds last pos) (hs.isWritable last _)) (ih _)
+
+/-- The end of a block is read as that. -/
+theorem finds_end {codes : Codes} {code : List Bool} (h : codes.literals.Leads code Gen.Deflate.endOfBlock) (last : Bool)
+    (out : ByteArray) (pos : Nat) :
+    Finds ((written reaches rules history).next (.coded codes last) out) pos code (endOfBlock last .nothing) := by
+  refine finds_holding ?_ (end_isWritable h last out)
+  show Finds (element reaches codes last history 0 out) pos code _
+  unfold element
+  refine finds_map (Code.finds_read h pos) ?_
+  dsimp only
+  rw [ite_eq_right (Nat.lt_irrefl _), ite_eq_left rfl]
+  exact finds_pure _ _
+
+theorem header_of (last : Bool) (type : Nat) (h : type < 4) :
+    last.toNat + 2 * type < 2 ^ Gen.Deflate.headerBits ∧ (Gen.Deflate.BFINAL.of (last.toNat + 2 * type) == 1) = last ∧
+      Gen.Deflate.BTYPE.of (last.toNat + 2 * type) = type := by
+  have : ∀ last : Bool, ∀ type < 4, last.toNat + 2 * type < 2 ^ Gen.Deflate.headerBits ∧
+      (Gen.Deflate.BFINAL.of (last.toNat + 2 * type) == 1) = last ∧ Gen.Deflate.BTYPE.of (last.toNat + 2 * type) = type := by
+    decide +kernel
+  exact this last type h
+
+/-- A block with no codes of its own may be written, and one whose code for literals and lengths is complete. -/
+theorem header_isWritable (last : Bool) {type : Nat} (ht : type < 4) (bits : List Bool) (out : ByteArray)
+    (h : Gen.Deflate.BlockType.of type ≠ .dynamic ∨ ∃ codes, (∀ pos, Finds (dynamicCodes rules) pos bits codes) ∧
+      codes.literals.isComplete = true) : isWritable rules .header out (headerOf last type ++ bits) = true := by
+  have ⟨h1, _, h3⟩ := header_of last type ht
+  show codesAreComplete (codesIn rules (pack (headerOf last type ++ bits)) 0) = true
+  by_cases ht : Gen.Deflate.BlockType.of type = .dynamic
+  · obtain ⟨codes, hd, hc⟩ := h.resolve_left (fun h => h ht)
+    have : Finds (codesIn rules) 0 (headerOf last type ++ bits) (some codes) := by
+      unfold codesIn
+      refine finds_bind (finds_number h1 0) ?_
+      rw [h3, ht]
+      exact finds_map (hd _) (finds_pure _ _)
+    obtain ⟨_, h⟩ := reads_first this []
+    rw [List.append_nil] at h
+    rw [h]
+    exact hc
+  · have : Finds (codesIn rules) 0 (headerOf last type) none := by
+      unfold codesIn
+      refine finds_map (finds_number h1 0) ?_
+      rw [h3]
+      generalize Gen.Deflate.BlockType.of type = kind at ht
+      cases kind with
+      | dynamic => exact absurd rfl ht
+      | stored | fixed | reserved => exact finds_pure _ _
+    obtain ⟨_, h⟩ := reads_first this bits
+    rw [h]
+    rfl
+
+/-- The lengths of a stored block are read as what they are. -/
+theorem stored_lengths {n : Nat} (h : n < 2 ^ 16) :
+    n + 2 ^ 16 * (65535 - n) < 2 ^ (8 * Gen.Deflate.lengthBytes) ∧ Gen.Deflate.LEN.of (n + 2 ^ 16 * (65535 - n)) = n ∧
+      Gen.Deflate.NLEN.of (n + 2 ^ 16 * (65535 - n)) = 65535 - n := by
+  have h1 : (2 : Nat) ^ (8 * Gen.Deflate.lengthBytes) = 2 ^ 16 * 2 ^ 16 := by decide +kernel
+  refine ⟨?_, ?_, ?_⟩
+  · rw [h1]; omega
+  · show ((n + 2 ^ 16 * (65535 - n)) >>> 0) % (1 <<< 16) = n
+    rw [Nat.shiftRight_zero, Nat.one_shiftLeft]
+    omega
+  · show ((n + 2 ^ 16 * (65535 - n)) >>> 16) % (1 <<< 16) = 65535 - n
+    rw [Nat.shiftRight_eq_div_pow, Nat.one_shiftLeft, Nat.add_mul_div_left _ _ (Nat.two_pow_pos 16), Nat.div_eq_of_lt h, Nat.zero_add,
+      Nat.mod_eq_of_lt (by omega)]
+
+/-- The bytes of a stored block are read one by one. -/
+theorem goes_stored (last : Bool) : ∀ (bytes : List UInt8) (b : UInt8) (out : ByteArray) (pos : Nat),
+    ∃ s : State, Goes (written reaches rules history) pos out (.stored bytes.length last)
+      ((b :: bytes).dropLast.flatMap fun b => numberBits 8 b.toNat) (out ++ (b :: bytes).dropLast.toByteArray) s ∧
+      ∀ out, Finds ((written reaches rules history).next s out) (pos + 8 * bytes.length)
+        (numberBits 8 ((b :: bytes).getLast nofun).toNat) (endOfBlock last (.byte ((b :: bytes).getLast nofun)))
+  | [], b, out, pos => by
+    refine ⟨.stored 0 last, ?_, fun out => ?_⟩
+    · have : out ++ ([] : List UInt8).toByteArray = out := ByteArray.append_empty
+      rw [show ([b] : List UInt8).dropLast = [] from rfl, this]
+      exact .here
+    · refine finds_holding ?_ rfl
+      show Finds (nextWithin reaches rules history 0 (.stored 0 last) out) _ _ _
+      unfold nextWithin
+      refine finds_map (finds_number b.toNat_lt _) ?_
+      show Finds (pure _) _ _ _
+      have : b.toNat.toUInt8 = b := by simp
+      rw [this]
+      exact finds_pure _ _
+  | c :: bytes, b, out, pos => by
+    obtain ⟨s, h1, h2⟩ := goes_stored last bytes c (out.push b) (pos + 8)
+    refine ⟨s, ?_, fun out => ?_⟩
+    · have hn : Finds ((written reaches rules history).next (.stored (bytes.length + 1) last) out) pos (numberBits 8 b.toNat)
+          (.more (.byte b) (.stored bytes.length last)) := by
+        refine finds_holding ?_ rfl
+        show Finds (nextWithin reaches rules history 0 (.stored (bytes.length + 1) last) out) _ _ _
+        unfold nextWithin
+        refine finds_map (finds_number b.toNat_lt _) ?_
+        show Finds (pure _) _ _ _
+        have : b.toNat.toUInt8 = b := by simp
+        rw [this]
+        exact finds_pure _ _
+      have := Goes.step hn (by rw [numberBits_length]; exact h1)
+      rw [show (b :: c :: bytes).dropLast = b :: (c :: bytes).dropLast from rfl, List.flatMap_cons]
+      have same : out ++ (b :: (c :: bytes).dropLast).toByteArray = out.push b ++ (c :: bytes).dropLast.toByteArray := by
+        rw [← ByteArray.append_toByteArray_singleton, ByteArray.append_assoc, ← List.toByteArray_append]
+        rfl
+      rw [same]
+      exact this
+    · have := h2 out
+      rw [show pos + 8 * (c :: bytes).length = pos + 8 + 8 * bytes.length by rw [List.length_cons]; omega]
+      exact this
+
+/-- How a block is read: from its header up to its last element, which `Goes` has not. -/
+theorem Block.goes {pos : Nat} {out out' : ByteArray} {last : Bool} {bits : List Bool}
+    (h : Block rules reaches history pos out last bits out') :
+    ∃ bits₁ out₁ s bits₂ p, bits = bits₁ ++ bits₂ ∧
+      Goes (written reaches rules history) pos out .header bits₁ out₁ s ∧ p.add out₁ = out' ∧
+      Finds ((written reaches rules history).next s out₁) (pos + bits₁.length) bits₂ (endOfBlock last p) := by
+  -- The three bits of the header say the type of the block.
+  have head {type : Nat} (ht : type < 4) {bits : List Bool} {e : Next State} (h : Finds (match Gen.Deflate.BlockType.of type with
+      | .stored => (do
+        .align
+        let lengths ← .number (8 * Gen.Deflate.lengthBytes)
+        let length := Gen.Deflate.LEN.of lengths
+        if length + Gen.Deflate.NLEN.of lengths ≠ 65535 then .fail .storedLengths
+        else match length with
+          | 0 => pure (endOfBlock last .nothing)
+          | more + 1 => pure (.more .nothing (.stored more last)))
+      | .fixed => pure (.more .nothing (.coded fixedCodes last))
+      | .dynamic => return .more .nothing (.coded (← dynamicCodes rules) last)
+      | .reserved => .fail .reservedBlockType) (pos + (headerOf last type).length) bits e)
+      (hw : Gen.Deflate.BlockType.of type ≠ .dynamic ∨ ∃ codes, (∀ pos, Finds (dynamicCodes rules) pos bits codes) ∧
+        codes.literals.isComplete = true) :
+      Finds ((written reaches rules history).next .header out) pos (headerOf last type ++ bits) e := by
+    have ⟨h1, h2, h3⟩ := header_of last type ht
+    refine finds_holding ?_ (header_isWritable last ht bits out hw)
+    show Finds (header rules) _ _ _
+    unfold header
+    refine finds_bind (finds_number h1 pos) ?_
+    dsimp only
+    rw [h2, h3]
+    exact h
+  cases h with
+  | @stored bytes fill hs hf =>
+    have ⟨h1, h2, h3⟩ := stored_lengths hs
+    have lengths {e : Next State} (he : (match bytes.size with
+        | 0 => pure (endOfBlock last .nothing)
+        | more + 1 => pure (.more .nothing (.stored more last))) = (pure e : Reader Error (Next State))) :
+        Finds ((written reaches rules history).next .header out) pos
+          (headerOf last 0 ++ (fill ++ numberBits 32 (bytes.size + 2 ^ 16 * (65535 - bytes.size)))) e := by
+      refine head (by decide) ?_ (.inl (by decide))
+      show Finds (do .align; _) _ _ _
+      refine finds_bind (finds_align (by rw [headerOf, numberBits_length]; exact hf)) ?_
+      refine finds_map (finds_number h1 _) ?_
+      dsimp only
+      rw [h2, h3, ite_eq_right (by omega), he]
+      exact finds_pure _ _
+    have whole : bytes.data.toList.toByteArray = bytes := by
+      apply ByteArray.ext
+      rw [List.data_toByteArray, Array.toArray_toList]
+    have size : bytes.data.toList.length = bytes.size := by rw [Array.length_toList]; rfl
+    cases hb : bytes.data.toList with
+    | nil =>
+      rw [hb] at whole
+      have empty : bytes = .empty := whole.symm
+      subst empty
+      refine ⟨[], out, .header, _, .nothing, (List.nil_append _).symm, .here, (ByteArray.append_empty).symm, ?_⟩
+      have := lengths (e := endOfBlock last .nothing) rfl
+      rw [show bytesBits .empty = [] from rfl, List.append_nil]
+      rw [List.append_assoc]
+      exact this
+    | cons b bs =>
+      rw [hb] at whole size
+      -- What the bytes but the last one add, and then the last one.
+      have split : bytesBits bytes = ((b :: bs).dropLast.flatMap fun b => numberBits 8 b.toNat) ++
+          numberBits 8 ((b :: bs).getLast nofun).toNat := by
+        unfold bytesBits
+        rw [hb]
+        conv => lhs; rw [← List.dropLast_concat_getLast (l := b :: bs) nofun]
+        rw [List.flatMap_append, List.flatMap_singleton]
+      have start := lengths (e := .more .nothing (.stored bs.length last)) (by rw [← size]; rfl)
+      obtain ⟨s, h4, h5⟩ := goes_stored (rules := rules) (reaches := reaches) (history := history) last bs b out (pos +
+        (headerOf last 0 ++ (fill ++ numberBits 32 (bytes.size + 2 ^ 16 * (65535 - bytes.size)))).length)
+      have go := Goes.step start h4
+      refine ⟨_, _, s, numberBits 8 ((b :: bs).getLast nofun).toNat, .byte ((b :: bs).getLast nofun), ?_, go, ?_, ?_⟩
+      · rw [split]
+        simp only [List.append_assoc]
+      · show (out ++ _).push _ = _
+        rw [← ByteArray.append_toByteArray_singleton, ByteArray.append_assoc, ← List.toByteArray_append,
+          List.dropLast_concat_getLast, whole]
+      · have := h5 (out ++ (b :: bs).dropLast.toByteArray)
+        have count : ((b :: bs).dropLast.flatMap fun b => numberBits 8 b.toNat).length = 8 * bs.length := by
+          have all : ∀ l : List UInt8, (l.flatMap fun b => numberBits 8 b.toNat).length = 8 * l.length := fun l => by
+            induction l with
+            | nil => rfl
+            | cons c l ih => rw [List.flatMap_cons, List.length_append, ih, numberBits_length, List.length_cons]; omega
+          rw [all, List.length_dropLast, List.length_cons, Nat.add_sub_cancel]
+        rw [List.length_append, count, ← Nat.add_assoc]
+        exact this
+  | @fixed symbols bits code _ hs hc =>
+    refine ⟨headerOf last 1 ++ bits, out', .coded fixedCodes last, code, .nothing, rfl, ?_,
+      (rfl : Piece.nothing.add out' = out'), finds_end hc last out' _⟩
+    · have := head (type := 1) (by decide) (bits := []) (finds_pure _ _) (.inl (by decide))
+      rw [List.append_nil] at this
+      exact .step this (hs.goes last _)
+  | @dynamic codes description symbols bits code _ hd hs hc =>
+    refine ⟨headerOf last 2 ++ description ++ bits, out', .coded codes last, code, .nothing, rfl, ?_,
+      (rfl : Piece.nothing.add out' = out'), finds_end hc last out' _⟩
+    · have := head (type := 2) (by decide) (bits := description) (finds_map (hd.describes _) (finds_pure _ _))
+        (.inr ⟨codes, hd.describes, hd.isComplete⟩)
+      exact .step this (hs.goes last _)
+
+/-- Blocks that are not the last one are gone through. -/
+theorem Blocks.goes {pos : Nat} {out out' : ByteArray} {bits : List Bool} (h : Blocks rules reaches history pos out bits out') :
+    Goes (written reaches rules history) pos out .header bits out' .header := by
+  induction h with
+  | nil => exact .here
+  | cons hb _ ih =>
+    obtain ⟨bits₁, out₁, s, bits₂, p, rfl, hg, rfl, hf⟩ := hb.goes
+    exact (hg.trans (.one hf)).trans ih
+
+/-- Whatever a compressor writes is made of elements that it may write. -/
+theorem Compresses.elements {input : ByteArray} {bits : List Bool} (h : Compresses rules reaches history input bits) :
+    (written reaches rules history).Elements input bits := by
+  obtain ⟨first, out, last, hb, hl, rfl⟩ := h
+  obtain ⟨bits₁, out₁, s, bits₂, p, rfl, hg, rfl, hf⟩ := hl.goes
+  refine ⟨first ++ bits₁, out₁, s, bits₂, p, hb.goes.trans (by rwa [Nat.zero_add]), ?_, rfl, by rw [List.append_assoc]⟩
+  rw [List.length_append]
+  exact hf
+
+/-- spec 062 FR3: so `written` takes it, and whether some bytes are such a stream can be tried. -/
+theorem compressed_streams_are_written {input : ByteArray} {bits : List Bool} (h : Compresses rules reaches history input bits) :
+    (written reaches rules history).decode (pack bits) = ⟨input, (pack bits).size, .done⟩ :=
+  h.elements.allows (lawful_written reaches rules history)
+
+/-- spec 062 FR3, FR4: whatever a compressor writes for an input, with any split into blocks, any codes and any copies, decodes to
+that input, and uses all of the bytes that it wrote. -/
+theorem compressed_streams_decode_within {input : ByteArray} {bits : List Bool}
+    (h : Compresses rules reaches history input bits) :
+    (formatWithin reaches rules history).decode (pack bits) = ⟨input, (pack bits).size, .done⟩ :=
+  h.elements.of_holding.allows (lawful_within reaches rules history)
+
+/-- Whatever a compressor writes is made of elements of DEFLATE. -/
+theorem Compresses.areElements {input : ByteArray} {bits : List Bool} (h : Compresses rules reaches history input bits) :
+    (format rules history).Elements input bits :=
+  Elements.into (F := formatWithin reaches rules history) (G := format rules history) (fun h => finds_farther h) rfl (fun _ => rfl)
+    h.elements.of_holding
+
+/-- spec 062 FR3, FR4: the same for the decoder of DEFLATE, which takes every distance that there is. -/
+theorem encoded_streams_decode_to_their_input {input : ByteArray} {bits : List Bool} (h : Compresses rules reaches history input bits) :
+    decode (pack bits) {} rules history = ⟨input, (pack bits).size, .done⟩ := h.areElements.allows (lawful rules history)
+
+/-- Where a block begins matters only for where a byte ends, so whole bytes before it change nothing. -/
+theorem Block.moves (n : Nat) {pos : Nat} {out out' : ByteArray} {last : Bool} {bits : List Bool} :
+    Block rules reaches history (8 * n + pos) out last bits out' ↔ Block rules reaches history pos out last bits out' := by
+  constructor <;> intro h <;> cases h with
+  | stored hs hf => exact .stored hs (by omega)
+  | fixed hs hc => exact .fixed hs hc
+  | dynamic hd hs hc => exact .dynamic hd hs hc
+
+theorem Blocks.moves (n : Nat) {pos : Nat} {out out' : ByteArray} {bits : List Bool} :
+    Blocks rules reaches history (8 * n + pos) out bits out' ↔ Blocks rules reaches history pos out bits out' := by
+  constructor <;> intro h
+  · generalize hp : 8 * n + pos = pos' at h
+    induction h generalizing pos with
+    | nil => exact .nil
+    | cons hb _ ih => subst hp; exact .cons ((Block.moves n).1 hb) (ih (by omega))
+  · induction h with
+    | nil => exact .nil
+    | @cons pos _ bits _ _ _ hb _ ih => exact .cons ((Block.moves n).2 hb) (by rw [Nat.add_assoc]; exact ih)
 
 /-! ## A compressor that only stores -/
 
@@ -661,7 +927,7 @@ theorem store_compresses (input : ByteArray) :
 /-- spec 062 FR4: what is stored decodes to what it was. -/
 theorem stored_blocks_decode_to_their_contents (input : ByteArray) :
     decode (store input) {} rules history = ⟨input, (store input).size, .done⟩ :=
-  encoded_streams_decode_to_their_input (store_compresses input)
+  encoded_streams_decode_to_their_input (store_compresses (reaches := fun _ _ => false) input)
 
 theorem storeBits_length (n : Nat) : ∀ input : ByteArray, (storeBits n input).length = 8 * (input.size + 5 * (n + 1)) := by
   induction n with

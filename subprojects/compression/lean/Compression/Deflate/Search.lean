@@ -10,7 +10,7 @@ below); since many variations of LZ77 are patented, it is strongly recommended t
 general algorithm presented here, which is known not to be patented per se. The material in this section is not part of the
 definition of the specification per se, and a compressor need not follow it in order to be compliant" (§4).
 
-It is the algorithm that zlib has, with its parameters, and here is that: `search` splits an input into literal bytes and copies as
+Here is that algorithm, with the parameters that the text names: `search` splits an input into literal bytes and copies as
 §4 describes it, `compress` writes them with the fixed codes, and `searched_streams_decode` says that the stream decodes to the
 input. What it writes does not have to be what an engine writes: that is spec 062 FR17's.
 -/
@@ -22,12 +22,13 @@ structure Effort where
   /-- "To avoid a worst-case situation, very long hash chains are arbitrarily truncated at a certain length, determined by a
   run-time parameter" (§4): how many strings of a chain are compared. -/
   chain : Nat
-  /-- A match
-  that is at least so long is taken without a second search: "In the normal case, if the current match is "long enough", the
-  compressor reduces the search for a longer match, thus speeding up the process." Without lazy matching it is 0, and "If
-  compression ratio is most important, the compressor attempts a complete second search regardless of the length of the first
-  match" (§4): then it is above the longest one. -/
+  /-- A match that is at least so long is taken without a second search. Without lazy matching it is 0. -/
   lazy : Nat
+  /-- After a match that is at least so long, a quarter of the strings is compared: "In the normal case, if the current match is "long
+  enough", the compressor reduces the search for a longer match, thus speeding up the process." "If compression ratio is most important,
+  the compressor attempts a complete second search regardless of the length of the first match" (§4): then this and `lazy` are above the
+  longest one. The text does not say by how much the search is reduced. -/
+  good : Nat
   /-- "If speed is most important, the compressor inserts new strings in the hash table only when no match was found, or when the
   match is not "too long". This degrades the compression ratio but saves time since there are both fewer insertions and fewer
   searches" (§4): the longest match whose strings are inserted. -/
@@ -101,7 +102,8 @@ def search (reaches : (length distance : Nat) → Bool) (effort : Effort) (input
       | none => literal :: search reaches effort input fuel (at_ + 1) (chains.with input at_)
       | some (length, distance) =>
         let chains' := chains.with input at_
-        let isLonger := length < effort.lazy && match matchAt reaches effort input chains' (at_ + 1) with
+        let second := if effort.good ≤ length then { effort with chain := effort.chain / 4 } else effort
+        let isLonger := length < effort.lazy && match matchAt reaches second input chains' (at_ + 1) with
           | some (next, _) => length < next
           | none => false
         if isLonger then literal :: search reaches effort input fuel (at_ + 1) chains'
@@ -259,12 +261,12 @@ def Fit (most : Nat) : (from_ : Nat) → (rows : List (Nat × Nat)) → Bool
 theorem rowOf_spec {most value : Nat} (hv : value ≤ most) : ∀ (rows : List (Nat × Nat)) (from_ i : Nat)
     (found : Option (Nat × Nat × Nat)), Fit most from_ rows = true → (rows.headD (value + 1, 0)).1 ≤ value →
     ∃ j base extra, rowOf value rows i found = some (i + j, base, extra) ∧ rows[j]? = some (base, extra) ∧ base ≤ value ∧
-      value - base < 2 ^ extra
+      value - base < 2 ^ extra ∧ ∀ next ∈ rows[j + 1]?, value < next.1
   | [], _, _, _, _, h => absurd h (Nat.not_succ_le_self _)
   | [(base, extra)], _, i, _, hf, h => by
     have h : base ≤ value := h
     have hf : most < base + 2 ^ extra := of_decide_eq_true hf
-    refine ⟨0, base, extra, ?_, rfl, h, by omega⟩
+    refine ⟨0, base, extra, ?_, rfl, h, by omega, nofun⟩
     unfold rowOf
     rw [ite_eq_left h]
     rfl
@@ -275,9 +277,9 @@ theorem rowOf_spec {most value : Nat} (hv : value ≤ most) : ∀ (rows : List (
     unfold rowOf
     rw [ite_eq_left h]
     by_cases h' : base' ≤ value
-    · obtain ⟨j, b, e, h1, h2, h3, h4⟩ := rowOf_spec hv ((base', extra') :: rows) base' (i + 1) (some (i, base, extra)) hf.2 h'
-      exact ⟨j + 1, b, e, by rw [h1]; congr 2; omega, h2, h3, h4⟩
-    · refine ⟨0, base, extra, ?_, rfl, h, by omega⟩
+    · obtain ⟨j, b, e, h1, h2, h3, h4, h5⟩ := rowOf_spec hv ((base', extra') :: rows) base' (i + 1) (some (i, base, extra)) hf.2 h'
+      exact ⟨j + 1, b, e, by rw [h1]; congr 2; omega, h2, h3, h4, h5⟩
+    · refine ⟨0, base, extra, ?_, rfl, h, by omega, fun next hn => by cases hn; exact Nat.lt_of_not_le h'⟩
       unfold rowOf
       rw [ite_eq_right h']
       rfl
@@ -306,7 +308,7 @@ def fixedBits : Symbol → List Bool
       codedBits fixedDistanceCodes Gen.Deflate.distances 0 distance
 
 /-- The stream for an input with one block with the fixed codes, by the algorithm of §4. -/
-def compress (input : ByteArray) (effort : Effort := { chain := 32, lazy := 16, insert := 258 })
+def compress (input : ByteArray) (effort : Effort := { chain := 32, lazy := 16, good := 8, insert := 258 })
     (reaches : (length distance : Nat) → Bool := fun _ _ => true) : ByteArray :=
   pack (headerOf true 1 ++ (search reaches effort input input.size 0 {}).flatMap fixedBits ++
     fixedLiteralBits Gen.Deflate.endOfBlock)
@@ -354,12 +356,12 @@ theorem coded_bits {c : Code} {codes : List (Nat × List Bool)} {rows : Array (N
     (hc : ∀ i < rows.size, c.Leads ((codes.lookup (first + i)).getD []) (first + i)) (hf : Fit most least rows.toList = true)
     (hv : value ≤ most) (hl : (rows.toList.headD (value + 1, 0)).1 ≤ value) :
     Coded c rows first value (codedBits codes rows first value) := by
-  obtain ⟨j, base, extra, h1, h2, h3, h4⟩ := rowOf_spec hv rows.toList least 0 none hf hl
-  rw [Array.getElem?_toList] at h2
+  obtain ⟨j, base, extra, h1, h2, h3, h4, h5⟩ := rowOf_spec hv rows.toList least 0 none hf hl
+  rw [Array.getElem?_toList] at h2 h5
   have hj := (Array.getElem?_eq_some_iff.1 h2).1
   unfold codedBits codedAs
   rw [h1, Nat.zero_add]
-  exact ⟨j, base, extra, _, h2, h3, h4, hc j hj, rfl⟩
+  exact ⟨j, base, extra, _, h2, h3, h4, h5, hc j hj, rfl⟩
 
 theorem fixed_encodes {reaches : Nat → Nat → Bool} {input : ByteArray} {at_ : Nat} {symbols : List Symbol}
     (h : Splits reaches input at_ symbols) :

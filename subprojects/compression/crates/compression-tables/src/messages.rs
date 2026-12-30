@@ -109,6 +109,10 @@ fn parameters(rfc: &mut Reading, out: &mut Module) -> Result<()> {
     let about = "\"a decimal integer value without leading zeroes between 8 to 15\" (§7.1.2.1, §7.1.2.2): the first one.";
     out.define("leastWindowBits", about, "Nat", least);
     out.define("mostWindowBits", "The last one of these values (§7.1.2.1, §7.1.2.2).", "Nat", most);
+    let useful =
+        "To obtain a useful compression ratio, an LZ77 sliding window size of {n} or more is RECOMMENDED.";
+    let [window] = rfc.numbers::<1>("§7.3", useful)?;
+    out.define("recommendedWindow", "The least window that is recommended (§7.3).", "Nat", window);
     Ok(())
 }
 
@@ -317,8 +321,7 @@ fn left_out(rfc: &mut Reading) -> Result<()> {
         rfc.skip(section, EXAMPLE, beginnings)?;
     }
     rfc.skip("§7", INTRODUCES, &["This section defines a specific PMCE"])?;
-    for section in
-        ["§1", "§2", "§3", "§4", "§5", "§5.1", "§5.2", "§6", "§6.1", "§6.2", "§7.3", "§8", "§9.1", "§9.2"]
+    for section in ["§1", "§2", "§3", "§4", "§5", "§5.1", "§5.2", "§6", "§6.1", "§6.2", "§8", "§9.1", "§9.2"]
     {
         rfc.skip_section(section, OF_NET)?;
     }
