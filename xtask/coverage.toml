@@ -420,7 +420,6 @@ zstd = "test vectors, and a library to compare with"
 
 # Runs of a suite that are for another subsystem than the suite's own, by what they say: `<suite>: <reason>`.
 [runs]
-"test262: Temporal is in es2027" = "Temporal"
 
 # Units of a text that are for another subsystem than the text's own.
 [units."Compression"]

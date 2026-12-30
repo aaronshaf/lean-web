@@ -56,7 +56,6 @@
 "TheRange" = "our name for an operation of Infra, section 5.1.3"
 "timeZoneIdentifiers" = "the name of a primitive of the machine"
 "UTF8Decode" = "our name for an algorithm of the Encoding Standard"
-"withTime" = "a parameter of an operation of our own, for the dates that ECMA-262 §21.4.4 leaves to the implementation"
 "wrong arguments" = "of an error message of our own, about a line of a file of choices"
 
 # Of fonts (spec 064).
@@ -94,6 +93,7 @@
 "unsupported: " = "of a message of `lean-web-fonts`"
 
 [numbers]
+"86399999999999" = "a nanosecond less than 86400 seconds: the largest offset that Temporal's InterpretISODateTimeOffset takes, whose section says where the interval ends"
 "17976931348623157" = "the digits of Number.MAX_VALUE: 1.7976931348623157 × 10^308 (ECMA-262 §21.1.2.7)"
 "0x3fd62e42" = "fdlibm's e_exp.c and s_expm1.c: the high word of 0.5 ln 2"
 "0x3fd5555555555555" = "fdlibm's e_log.c: 0.33333333333333333, a third"
@@ -131,7 +131,7 @@ modules = ["lean/EcmaEngine/Profile.lean", "lean/Host/Test/Program.lean", "lean/
 why = "the name of a profile, for what test262 asserts (spec 002 FR1), and of the host of the runner (spec 004 FR18)"
 
 [suites.unicode]
-modules = ["lean/Ecma/Gen/Es2026/AnnexB/Program.lean", "lean/Ecma/Gen/Es2026/Clauses/RegexpRegularExpressionObjects.lean", "lean/Ecma/Gen/Es2026/Program.lean"]
+modules = ["lean/Ecma/Gen/Es2026/AnnexB/Later/Program.lean", "lean/Ecma/Gen/Es2026/AnnexB/Program.lean", "lean/Ecma/Gen/Es2026/Clauses/RegexpRegularExpressionObjects.lean", "lean/Ecma/Gen/Es2026/Program.lean"]
 why = "the name of a property of regular expressions, for their flag `u` (ECMA-262 §22.2.6.18)"
 
 [suites.wuffs]

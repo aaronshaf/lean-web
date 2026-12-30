@@ -327,6 +327,91 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`, `replace_asks_another_regexp`; `tests/profiles/sticky-replace-from-the-start.js`, `split-after-a-change.js` and `split-without-a-method.js`.
 
+## Temporal
+
+Each difference here is a correction in `spec-data/ecma262/temporal/corrections.txt`, with the name in brackets, of the proposal's text of Dec 21 2026, which all profiles but `strict-spec` have (spec 010 FR10). The words of this text are not in the repository (spec 003 FR14), so its sections are named by their ids and its steps by their numbers. A page in `docs/spec-issues/` has what they say in our words, a small program and what is known about it upstream. “All three engines” are V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672@main, which ran the page's program on Dec 29 2026.
+
+### Numbers are converted where they meet others (ten steps of seven operations, which the page lists)
+
+- **The reference**: these steps give a Number to what takes a mathematical value, compare a BigInt with an integer, or divide two BigInts to get a fraction. ECMA-262 has these conversions written out everywhere (§5.2.6).
+- **Here** ([temporal-numbers](docs/spec-issues/temporal-numbers.md)): the conversion stands in each of them, and what was converted to an integer is not made a Number again.
+- **Why**: read as they are, the steps have no value, and the quotient of BigInts is 0 for every instant between two others.
+- **All three engines** print what the page's program prints with the conversions.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; test262: of the 9,236 runs of `built-ins/Temporal`, 2,746 do not pass without the correction and pass with it.
+
+### A difference in days comes to an end (`sec-temporal-isodatesurpasses`, step 5)
+
+- **The reference**: to find how many days are between two dates, a loop adds one after the other until ISODateSurpasses says that it is too many. That operation never says so when no months are to be added.
+- **Here** ([temporal-days-without-months](docs/spec-issues/temporal-days-without-months.md)): it ends there only when no weeks and no days are to be added either.
+- **Why**: read as written, every `until` and `since` in days or weeks never ends.
+- **All three engines** give the days between the two dates.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; test262: of the 9,236 runs of `built-ins/Temporal`, 470 run out of steps without the correction and pass with it.
+
+### A whole number of months has no week more (`sec-temporal-computenudgewindow`, step 7)
+
+- **The reference**: when the unit that a duration is rounded to is zero, the rounding starts at the beginning of the whole duration, also when a larger unit is not zero.
+- **Here** ([temporal-rounding-from-nothing](docs/spec-issues/temporal-rounding-from-nothing.md)): it does so only when all units are zero, and else at the end of the larger ones.
+- **Why**: read as written, one month rounded up to weeks is a month and a week. TC39 agreed on this change in May 2026 (tc39/proposal-temporal#3316, #3319), and the text of Dec 21 2026 does not have it yet.
+- **All three engines** give a month, and so does test262 ask for it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; test262: of the 9,236 runs of `built-ins/Temporal`, 20 fail without the correction and pass with it.
+
+### A time keeps the fields that `with` is not given (`sec-temporal.plaintime.prototype.with`, steps 5, 7, 9, 11, 13 and 15)
+
+- **The reference**: `Temporal.PlainTime.prototype.with` asks of each field whether it is *undefined*, and takes that of the old time then. A field that is missing is ~unset~.
+- **Here** ([temporal-unset-fields](docs/spec-issues/temporal-unset-fields.md)): it asks whether the field is ~unset~.
+- **Why**: read as written, no field of the old time is ever taken, and the calculation stops at ~unset~.
+- **All three engines** keep the fields that are not given.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; test262: of the 9,236 runs of `built-ins/Temporal`, 16 do not pass without the correction and pass with it.
+
+### A duration that is too long for a date throws (`sec-temporal.duration.prototype.round`, step 28.d; `sec-temporal.duration.prototype.total`, step 13.d)
+
+- **The reference**: a call that makes a Record of the days of a duration has `!` in front, which says that it does not throw. For a negative duration of almost 2<sup>53</sup> seconds it does: the days are rounded down, and are one too many then.
+- **Here** ([temporal-long-durations](docs/spec-issues/temporal-long-durations.md)): the call has `?`, so the *RangeError* reaches the program.
+- **Why**: an assertion that is false stops a run (spec 010 FR6).
+- **All three engines** throw a *RangeError*, and test262 asks for it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; test262: of the 9,236 runs of `built-ins/Temporal`, 4 stop without the correction and pass with it.
+
+### A number is read from its own part of a string (`sec-temporal-parsetemporaldurationstring`, steps 12.c and 14.c; `sec-temporal-parseisodatetime`, step 7)
+
+- **The reference**: the fraction of the hours of a duration is whatever fraction stands somewhere in the part with the hours, which has the minutes and the seconds in it; and the minutes, the seconds and their fraction of a time are the first in the whole string, where the offset from UTC has some, too.
+- **Here** ([temporal-parts-of-a-string](docs/spec-issues/temporal-parts-of-a-string.md)): the fraction is that of the part itself, and the time is read from what the grammar calls the time.
+- **Why**: read as written, `PT1H2.25M` stops at an assertion, and `2020-01-01T12+05:30` is half past twelve.
+- **All three engines** read each number from its own part.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; test262: of the 9,236 runs of `built-ins/Temporal`, 56 do not pass without the correction and pass with it.
+
+### An hour alone is a time in one way (`sec-temporal-iso8601grammar`, the production of `TimeSpec`)
+
+- **The reference**: a time is written with colons or without, and the grammar has both. A time that is only an hour is both at once, so that it has two trees.
+- **Here** ([temporal-hour-alone](docs/spec-issues/temporal-hour-alone.md)): it is the one with colons.
+- **Why**: the operation that parses a string gives one tree (ECMA-262 §11.1.6), and nobody can see which: both have the same hour.
+- **All three engines** take such a time.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; test262: of the 9,236 runs of `built-ins/Temporal`, 1,904 cannot be run without the correction, since our parser refuses a text with two trees, and pass with it.
+
+### The space in front of a time is U+0020 (`sec-temporal-iso8601grammar`, the production of `DateTimeSeparator`)
+
+- **The reference**: the production has the abbreviation `<SP>`, which neither ECMA-262 nor the proposal defines.
+- **Here** ([temporal-space](docs/spec-issues/temporal-space.md)): it is the character U+0020.
+- **Why**: an earlier edition of ECMA-262 had the abbreviation for that character.
+- **All three engines** take a space there, and refuse a tab and a no-break space.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; test262: the tests of `built-ins/Temporal` with a space in the place of the `T`. Without the correction nothing is generated.
+
+### The larger of two units is one of the two (`sec-temporal-largeroftwotemporalunits`, step 1)
+
+- **The reference**: the operation returns the first unit in a table that is one of its arguments, and has no step for when neither is there.
+- **Here** ([temporal-larger-unit](docs/spec-issues/temporal-larger-unit.md)): an assertion stands after the loop: this is never reached.
+- **Why**: every algorithm that returns something has to do so wherever its steps end (spec 010 FR3). Its arguments are always units of the table, so no program can see the difference.
+- **All three engines** have the units in this order.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026. It is of the kind that he approved himself that day: "AsyncBlockStart accepts `empty`" above, where no program can see the difference either.
+- **Tests**: `corrections_have_a_page_and_fit`; test262: no run of `built-ins/Temporal` stops at the assertion. Without the correction nothing is generated.
+
 ## Proper tail calls, by profile
 
 - **Reference:** ECMA-262, §15.10 and §15.10.3 (PrepareForTailCall). A call in tail position in strict mode code gives up the execution context of the function it ends, so any number of such calls fits on the stack. The same holds for the calls that `Function.prototype.call`, `Function.prototype.apply` and `Reflect.apply` make.

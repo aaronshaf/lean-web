@@ -1,0 +1,12 @@
+# What this text is, and what it adds to (docs/notation.md, "Later texts").
+title: Temporal
+input: tc39-temporal
+file: spec.html
+edition: es2026
+without: sec-temporal-intl amends ECMA-402
+instead: UTCOffset of sec-time-zone-offset-strings #667a3db4d1306faf
+differs: sec-systemtimezoneidentifier #748e681278c77857
+differs: sec-timestring #cbce06c0e539b631
+differs: sec-isoffsettimezoneidentifier #30587adecb312258
+differs: sec-parsedatetimeutcoffset #91890f232b079386
+differs: sec-temporal-date #eb37c28c5322958b

@@ -8112,7 +8112,7 @@ license = "CC0-1.0 (LICENSE)"
 # tc39.es (gh-pages be7bb89c, "Deploying to gh-pages from @ b22a3454") is made from this commit.
 [tc39-temporal]
 title = "Temporal"
-used-by = ["coverage"]
+used-by = ["coverage", "gen"]
 latest = { head = "https://github.com/tc39/proposal-temporal" }
 
 [tc39-temporal.versions.2026-12-21]

@@ -100,7 +100,7 @@ checks = ["profiles"]
 # What a run of test262 goes through, and what the profiles print: the semantics, its parser and its test host, by what the runner
 # imports; the runner of the suites; and what is expected. The slices are those of M1 (spec 006).
 [[rule]]
-reaches = ["Run.Test262"]
+reaches = ["Run.Later"]
 paths = ["xtask/src/gates.rs", "xtask/landing.toml", "tests/expectations/test262/**"]
 crates = ["conformance"]
 tools = ["suites"]

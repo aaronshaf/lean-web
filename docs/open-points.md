@@ -78,6 +78,16 @@ The standard sets no limits; engines have them (spec 011 FR8).
 | §21.4.4.41.3 TimeZoneString | A time zone name in parentheses, or none | `(Coordinated Universal Time)` for UTC (*seen*) | ? | ? | profile (`utcName`): V8's in the three engine profiles, none in `test262` |
 | §21.4.4 toLocaleString and its two companions | Any locale's format | ECMA-402's in English: `12/28/2026, 1:05:00 PM` (*seen*). The years before 1 are those of BC, without a sign | The same (*seen*) | The same (*seen*) | same everywhere, for the default locale (*seen*: 150 dates, the same in all three engines and here); unsupported with a locale or options (spec 017) |
 
+## Temporal
+
+By the ids of the sections of the proposal (spec 010 FR10). All three engines have it.
+
+| Section | What the text leaves open | All three engines | Run |
+|---|---|---|---|
+| `sec-availablecalendars` | Which calendars there are besides that of ISO 8601 | The same fifteen of Unicode's CLDR, and two of them by an older name, too (*seen*: `tests/profiles/temporal-calendars.js`) | that of ISO 8601 alone yet, in every profile |
+| `sec-time-zone-identifiers` | Any zones, with rules that change over time, as for Date (§21.4.1.19) | Those of the time zone database (*seen*: `tests/profiles/temporal-time-zones.js`) | UTC and offsets alone yet, in every profile |
+| `sec-hostsystemutcepochnanoseconds` | The current time, and how precise it is | ? | choice, in every profile, to the nanosecond |
+
 ## Arrays
 
 | Clause | What the standard allows | `v8` | `spidermonkey` | `javascriptcore` | Run |

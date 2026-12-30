@@ -1,6 +1,6 @@
 // not yet: v8, spidermonkey, javascriptcore
-// Properties of the built-in objects that no edition has, or that an engine has not (`Math.sumPrecise`). An `f` is a
-// function, an `a` an accessor, and an `o` any other value.
+// Properties of the built-in objects that no edition has, or that an engine has not (`Math.sumPrecise`). The two of Temporal, which all three
+// engines have, are here, too. An `f` is a function, an `a` an accessor, and an `o` any other value.
 const sort = (object, name) => {
   const property = Object.getOwnPropertyDescriptor(object, name);
   return property === undefined ? '-' : 'value' in property ? (typeof property.value === 'function' ? 'f' : 'o') : 'a';
@@ -48,7 +48,7 @@ test262:
 "---" "-"
 "---------"
 "-" "-" "--" "-"
-"-" "-"
-"----" "-"
+"-" "f"
+"-o--" "-"
 "-"
 */

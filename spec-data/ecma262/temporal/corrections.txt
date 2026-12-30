@@ -1,0 +1,171 @@
+# What is generated differently from how Temporal writes it (docs/notation.md, "Corrections").
+
+correction temporal-larger-unit
+  in sec-temporal-largeroftwotemporalunits LargerOfTwoTemporalUnits
+  step 1 #7194ff233ee7da67
+  becomes
+    for each row in #tableColumn(~table-temporal-units~, 1)
+      let unit = row
+      if u1 is unit then return unit
+      if u2 is unit then return unit
+    assert not #isReached()
+
+correction temporal-space
+  in sec-temporal-iso8601grammar
+  production DateTimeSeparator, alternative 1 #fd627319fb2a59f2
+  becomes
+    ` `
+
+correction temporal-hour-alone
+  in sec-temporal-iso8601grammar
+  production TimeSpec, alternative 1 #6b0bffd88024372f
+  becomes
+    [+Extended] Hour
+
+correction temporal-numbers
+  in sec-temporal-getisopartsfromepoch GetISOPartsFromEpoch
+  step 4 #368c9ac4fbc6529b
+  becomes
+    let year = EpochTimeToEpochYear(#toMath(epochMilliseconds))
+
+correction temporal-numbers
+  in sec-temporal-getisopartsfromepoch GetISOPartsFromEpoch
+  step 5 #e5c8395b7e3610a8
+  becomes
+    let month = EpochTimeToMonthInYear(#toMath(epochMilliseconds)) + 1
+
+correction temporal-numbers
+  in sec-temporal-getisopartsfromepoch GetISOPartsFromEpoch
+  step 6 #740b348c3b7990de
+  becomes
+    let day = EpochTimeToDate(#toMath(epochMilliseconds))
+
+correction temporal-numbers
+  in sec-temporal-getroundingincrementoption GetRoundingIncrementOption
+  step 2 #c34c5bdc54228395
+  becomes
+    if value is undefined then return 1
+
+correction temporal-numbers
+  in sec-temporal-preparecalendarfields PrepareCalendarFields
+  step 9.3.3.2 #961e198106d0b6ce
+  becomes
+    assert value is an integer
+
+correction temporal-numbers
+  in sec-temporal-preparecalendarfields PrepareCalendarFields
+  step 9.3.4.2 #961e198106d0b6ce
+  becomes
+    assert value is an integer
+
+correction temporal-numbers
+  in sec-temporal-interpretisodatetimeoffset InterpretISODateTimeOffset
+  step 10.1 #41c55bc8c2ffb927
+  becomes
+    let candidateOffset = #toMath(utcEpochNanoseconds - candidate)
+
+correction temporal-numbers
+  in sec-temporal-nudgetocalendarunit NudgeToCalendarUnit
+  step 14 #ab9037d31ecc2e3a
+  becomes
+    let progress = #toMath(destEpochNs - startEpochNs) / #toMath(endEpochNs - startEpochNs)
+
+correction temporal-numbers
+  in sec-temporal-differencezoneddatetime DifferenceZonedDateTime
+  step 5 #09fd18f04367d7cd
+  becomes
+    if #toMath(ns2 - ns1) < 0 then let sign = 1 else let sign = - 1
+
+correction temporal-numbers
+  in sec-temporal-bubblerelativeduration BubbleRelativeDuration
+  step 6.2.8 #9ca273d374f7d232
+  becomes
+    let beyondEnd = #toMath(nudgedEpochNs - endEpochNs)
+
+correction temporal-unset-fields
+  in sec-temporal.plaintime.prototype.with Temporal.PlainTime.prototype.with
+  step 5 #542d85330d212690
+  becomes
+    if partialTime.[[Hour]] is not ~unset~ then
+      let hour = partialTime.[[Hour]]
+
+correction temporal-unset-fields
+  in sec-temporal.plaintime.prototype.with Temporal.PlainTime.prototype.with
+  step 7 #d84c5136110d4862
+  becomes
+    if partialTime.[[Minute]] is not ~unset~ then
+      let minute = partialTime.[[Minute]]
+
+correction temporal-unset-fields
+  in sec-temporal.plaintime.prototype.with Temporal.PlainTime.prototype.with
+  step 9 #a7111cb0ab2dab06
+  becomes
+    if partialTime.[[Second]] is not ~unset~ then
+      let second = partialTime.[[Second]]
+
+correction temporal-unset-fields
+  in sec-temporal.plaintime.prototype.with Temporal.PlainTime.prototype.with
+  step 11 #92da43be604cdc9b
+  becomes
+    if partialTime.[[Millisecond]] is not ~unset~ then
+      let millisecond = partialTime.[[Millisecond]]
+
+correction temporal-unset-fields
+  in sec-temporal.plaintime.prototype.with Temporal.PlainTime.prototype.with
+  step 13 #abe5f2bc38de41c0
+  becomes
+    if partialTime.[[Microsecond]] is not ~unset~ then
+      let microsecond = partialTime.[[Microsecond]]
+
+correction temporal-unset-fields
+  in sec-temporal.plaintime.prototype.with Temporal.PlainTime.prototype.with
+  step 15 #967ff3fedbe8356c
+  becomes
+    if partialTime.[[Nanosecond]] is not ~unset~ then
+      let nanosecond = partialTime.[[Nanosecond]]
+
+correction temporal-long-durations
+  in sec-temporal.duration.prototype.round Temporal.Duration.prototype.round
+  step 28.4 #c4d27d78973602e1
+  becomes
+    let dateDuration = ? AdjustDateDurationRecord(internalDuration.[[Date]], targetTime.[[Days]])
+
+correction temporal-long-durations
+  in sec-temporal.duration.prototype.total Temporal.Duration.prototype.total
+  step 13.4 #c4d27d78973602e1
+  becomes
+    let dateDuration = ? AdjustDateDurationRecord(internalDuration.[[Date]], targetTime.[[Days]])
+
+correction temporal-parts-of-a-string
+  in sec-temporal-parsetemporaldurationstring ParseTemporalDurationString
+  step 12.3 #bc74905e6e1392aa
+  becomes
+    let fHours = ``
+    for each child in #children(hoursNode)
+      if child is a |TemporalDecimalFraction| then set fHours = #sourceText(child)
+
+correction temporal-parts-of-a-string
+  in sec-temporal-parsetemporaldurationstring ParseTemporalDurationString
+  step 14.3 #88c9cde4e093969e
+  becomes
+    let fMinutes = ``
+    for each child in #children(minutesNode)
+      if child is a |TemporalDecimalFraction| then set fMinutes = #sourceText(child)
+
+correction temporal-parts-of-a-string
+  in sec-temporal-parseisodatetime ParseISODateTime
+  step 7 #d698d8f87604b70e
+  becomes
+    let year = SourceTextIn(symbol |DateYear|, parseResult); let month = SourceTextIn(symbol |DateMonth|, parseResult); let day = SourceTextIn(symbol |DateDay|, parseResult); let hour = TextInTime(symbol |Hour|, parseResult); let minute = TextInTime(symbol |MinuteSecond|, parseResult); let second = TextInTime(symbol |TimeSecond|, parseResult); let fSeconds = TextInTime(symbol |TemporalDecimalFraction|, parseResult)
+
+correction temporal-days-without-months
+  in sec-temporal-isodatesurpasses ISODateSurpasses
+  step 5 #da0592e3b327d2dc
+  becomes
+    if months = 0 and weeks = 0 and days = 0 then return false
+
+correction temporal-rounding-from-nothing
+  in sec-temporal-computenudgewindow ComputeNudgeWindow
+  step 7 #fa514e773553f0a3
+  becomes
+    if DateDurationSign(startDateDuration) = 0 then …

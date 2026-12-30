@@ -1,0 +1,482 @@
+# The words that Temporal uses beside those of ES2026, each by its place in the text: its terms do not let us write them down
+# (docs/notation.md, "Words by their place"). `notation words --edition temporal` prints them.
+
+[tables]
+table-temporal-units: 1 2 3 4 5 6
+table-unsigned-rounding-modes: 1 2 3
+table-temporal-rounding-modes: 1 2 by name
+table-temporal-calendar-fields-record-fields: 1 3 4 5 6
+table-temporal-temporaltimelike-record-fields: 1 2 by name
+
+[host]
+sec-temporal-calendarextrafields: implementation operation NonISOExtraFields(calendar: calendar type, fields: List of calendar field key): List of calendar field key
+
+[unnamed]
+ParseText: two early errors of sec-temporal-iso8601grammar-static-semantics-early-errors are about the text of two parts together
+TimeAndOffset: the text of those two parts
+TextInTime: for the correction `temporal-parts-of-a-string`
+CodePointsToString: a Parse Node is compared with a String by its text (§13.31)
+EpochTimeOfMonth: the time that sec-isodatetoepochdays asks for
+LargestYear: the year that sec-date-equations asks for, as an integer (docs/spec-issues/temporal-numbers.md)
+ASCIILowercase: the letters A to Z as small letters (§6.1.4)
+WithoutTrailingZeros: the digits that sec-temporal-formatfractionalseconds keeps
+RemainderOf: the function that sec-mathematical-operations adds
+SignOf: one line for three cases, in sec-temporal-nudgetodayortime and sec-temporal-bubblerelativeduration
+IndexIn: the number of a row of a table, from 0
+UnsignedRoundingModeOf: the row of a table with two values
+SourceTextIn: the text of a part that may be missing
+HaveTheSameOffset: what sec-temporal-timezoneequals asserts of two offsets, and it is false when one of them is none
+LastLocalTimeBefore: what sec-temporal-disambiguatepossibleepochnanoseconds asks for before a local time that is left out
+FirstLocalTimeAfter: the same after it
+NonISOExtraFields: sec-temporal-calendarextrafields leaves them to the implementation
+PropertyKeysOf: the cells of a column, for some of the rows
+
+[typenames]
+calendar type = String
+month code = String
+rounding mode = ~ceil~ | ~floor~ | ~expand~ | ~trunc~ | ~half-ceil~ | ~half-floor~ | ~half-expand~ | ~half-trunc~ | ~half-even~
+unsigned rounding mode = ~zero~ | ~infinity~ | ~half-zero~ | ~half-infinity~ | ~half-even~
+Temporal unit = date unit | time unit
+time unit = ~hour~ | ~minute~ | ~second~ | ~millisecond~ | ~microsecond~ | ~nanosecond~
+date unit = ~year~ | ~month~ | ~week~ | ~day~
+time duration = integer from -9007199254740991999999999 to 9007199254740991999999999
+available time zone identifier = String
+available named time zone identifier = String
+named time zone identifier = String
+primary time zone identifier = String
+offset time zone identifier = String
+float64-representable integer = integer
+global object = Object
+ISO Date Record
+Time Record
+ISO Date-Time Record
+ISO Year-Month Record
+Year-Week Record
+Date Duration Record
+Internal Duration Record
+partial Duration Record
+Calendar Date Record
+Calendar Fields Record
+Duration Nudge Result Record
+ISO Date-Time Parse Record
+ISO String Time Zone Parse Record
+Time Zone Identifier Parse Record
+TemporalTimeLike Record
+Temporal.Duration = Object with slot [[InitializedTemporalDuration]]
+Temporal.Instant = Object with slot [[InitializedTemporalInstant]]
+Temporal.PlainDate = Object with slot [[InitializedTemporalDate]]
+Temporal.PlainDateTime = Object with slot [[InitializedTemporalDateTime]]
+Temporal.PlainMonthDay = Object with slot [[InitializedTemporalMonthDay]]
+Temporal.PlainTime = Object with slot [[InitializedTemporalTime]]
+Temporal.PlainYearMonth = Object with slot [[InitializedTemporalYearMonth]]
+Temporal.ZonedDateTime = Object with slot [[InitializedTemporalZonedDateTime]]
+calendar field key = ~era~ | ~era-year~ | ~year~ | ~month~ | ~month-code~ | ~day~ | ~hour~ | ~minute~ | ~second~ | ~millisecond~ | ~microsecond~ | ~nanosecond~ | ~offset~ | ~time-zone~
+
+[kind]
+language value
+  @sec-temporal-totemporaltimezoneidentifier:4.25-43 #81a798d6e0ae50c2 {short}
+unsigned rounding mode
+  @sec-applyunsignedroundingmode:7.32-155 #39bfa49eb16a79e7 {from-column}
+$t except $u
+  @sec-temporal-partial-duration-records:6.63-91 $t:kind=63-67 $u:onetype=81-91 #57b59778755e9275 {that-is-not}
+integer from $a to $b
+  @sec-temporal-iso-date-records:25.5-42 $a:single=24 $b:single=30-31 #b0a4b6f12369d079 {between-comma}
+  @sec-temporal-iso-date-records:25.5-42 $a:single=24 $b:single=30-32 #b0a4b6f12369d079 {between}
+integer from -1439 to 1439
+  @sec-temporal-formatoffsettimezoneidentifier:4.18-72 #91496d5c3102197d
+integer from 1 to 1000000000
+  @sec-temporal-getroundingincrementoption:5.42-110 #054edc89e6ec3b35
+integer from 1 to 1000000000
+  @sec-temporal-getdifferencesettings:10.197-257 #28c2fa6b76c7d57a {interval}
+integer from -86399999999999 to 86399999999999
+  @sec-temporal-interpretisodatetimeoffset:7.22-126 #2acc3fa6be56d435
+throw
+  @sec-temporal-totemporaltime:6.66-83 #85bb8faa5386e69a {capital}
+
+[type]
+integer from -1439 to 1439 | ~empty~
+  @sec-temporal-time-zone-identifier-parse-records:22.5-71 #684847c84da313d3 {interval-or}
+Time Record | ~start-of-day~
+  @sec-temporal-iso-date-time-parse-records:39.5-65 #1b892dec6da77661 {days}
+
+[onetype]
+-1
+  @sec-temporal-comparesurpasses:4.16-17 #07d00b07b497d12b
+
+[types]
+calendar field key
+  @sec-temporal-preparecalendarfields:6.33-148 #63a0b715680884f3 {from-column}
+
+[fact]
+value($p, $v)
+  @sec-temporal-%symbol.tostringtag%:3.4-85 $p=29-48 $v=73-84 #a55db78a59a3ac1c {the-string}
+constructor(%$n%)
+  @sec-temporal-plaindate-constructor:3.4-37 $n=8-25 #b4e569e99417be38 {plain}
+is(%$n%)
+  @sec-temporal-objects:5.5-50 $n=35-42 #3194dae26cfc8481 {the-intrinsic}
+object(%$n%)
+  @sec-temporal-objects:3.4-23 $n=8-15 #d113fe45ed040f5d {no-dfn}
+object(%Temporal.PlainDate.prototype%)
+  @sec-properties-of-the-temporal-plaindate-prototype-object:4.4-42 #19e66f99a2c41c55
+object(%Temporal.PlainTime.prototype%)
+  @sec-properties-of-the-temporal-plaintime-prototype-object:4.4-42 #c9e43dfc78e09752
+object(%Temporal.PlainDateTime.prototype%)
+  @sec-properties-of-the-temporal-plaindatetime-prototype-object:4.4-46 #4f2261e96a4b1996
+object(%Temporal.ZonedDateTime.prototype%)
+  @sec-properties-of-the-temporal-zoneddatetime-prototype-object:4.4-46 #b3dd03813dca7d88
+object(%Temporal.Duration.prototype%)
+  @sec-properties-of-the-temporal-duration-prototype-object:4.4-41 #0bcf38835032227d
+object(%Temporal.Instant.prototype%)
+  @sec-properties-of-the-temporal-instant-prototype-object:4.4-40 #900c74738fcb0c46
+object(%Temporal.PlainYearMonth.prototype%)
+  @sec-properties-of-the-temporal-plainyearmonth-prototype-object:4.4-47 #6953001eded41cda
+object(%Temporal.PlainMonthDay.prototype%)
+  @sec-properties-of-the-temporal-plainmonthday-prototype-object:4.4-46 #011eb18869e4247d
+
+[asides]
+"@sec-temporal.plainmonthday:7.48-95 #78fca640fc4eb694"
+
+[equation]
+return $x
+  @sec-temporal-objects:1.1 $x=1 #af63b14c8601a37b
+if $c then return $x
+  @sec-hostsystemutcepochnanoseconds:21.21-36 $x=21-29 $c=34-36 #7071f73b961b2ce0
+return LargestYear($t)
+  @sec-date-equations:18.96-190 $t=178-190 #b5e213a77d39c094
+
+[atom]
+« »
+  @sec-temporal-totemporaldate:29.106-107 #9a0906cf49d48599 {tight}
+``
+  @sec-temporal-parseisodatetime:39.308-339 #2059ccabde3d0691 {code-points}
+86400
+  @sec-isvalidduration:33.44-49 #eeb405ca5504bee3 {comma}
+9007199254740991999999999
+  @sec-temporal-internal-duration-records:10.57-89 #89e1eaa5d24ceb5e {comma}
+
+[atom]
+Year-Week Record { [[$f]]: $v, [[$g]]: $w }
+  @sec-temporal-isoweekofyear:29.11-78 $f=32-35 $v=40-54 $g=59-62 $w=67-76 #13d6770d56009751 {full-stop}
+
+[single]
+#tableValue(~$t~, 1, $u, 5)
+  @sec-temporal-roundtime:28.24-172 $t=103-122 $u=167-172 #1487f211f4502edf
+#tableValue(~$t~, 1, $u, 4)
+  @sec-temporal-temporalunitcategory:12.11-152 $t=79-98 $u=122-127 #a322cdf202a8ace3
+#tableValue(~$t~, 1, $u, 6)
+  @sec-temporal-maximumtemporaldurationroundingincrement:12.11-179 $t=106-125 $u=149-154 #ac8fcf3d0743f0c0
+#tableValue(~table-temporal-rounding-modes~, 1, $m, 2)
+  @sec-temporal-getroundingmodeoption:14.28-129 $m=90-99 #d84117f9f0ef5ec2
+#tableValue(~table-temporal-rounding-modes~, 2, $s, 1)
+  @sec-temporal-getroundingmodeoption:16.11-115 $s=69-81 #2b635d822f13b64c
+#tableColumn(~$t~, 2)
+  @sec-temporal-getroundingmodeoption:13.28-145 $t=104-132 #9560313ea4e8f436
+#listConcat(#tableColumn(~$t~, 2), #tableColumn(~$t~, 3))
+  @sec-temporal-gettemporalunitvaluedoption:15.28-199 $t=144-163 #115f2fcdcce12beb
+IndexIn($x, #tableColumn(~$t~, 1))
+  @sec-temporal-bubblerelativeduration:22.30-155 $t=79-98 $x=143-155 #c0a0776c8ce6dc2d
+#tableColumn(~$t~, 1)[$i]
+  @sec-temporal-bubblerelativeduration:27.18-148 $t=70-89 $i=138-148 #5105bcd7a530e661
+UnsignedRoundingModeOf($m, $s)
+  @sec-getunsignedroundingmode:13.11-255 $m=197-210 $s=250-255 #1303c74a567cce6c
+#tableValue(~$t~, 4, $p, 5)
+  @sec-temporal-preparecalendarfields:30.17-197 $t=77-120 $p=188-197 #072e9b536d6e023b
+#recordOfAll(~$r~, $v)
+  @sec-temporal-totemporaltimerecord:15.20-73 $r:title=26-48 $v=73 #8d830a80420cf517
+  @sec-temporal-calendarmergefields:16.20-74 $r:title=22-43 $v=68-74 #e4c1dfaa22e5f492 {all-fields}
+  @sec-temporal-preparecalendarfields:26.20-76 $r:title=22-43 $v=70-76 #1cea08873aa5793a {all-fields-equal}
+  @sec-temporal-isodatetofields:14.20-81 $r:title=29-50 $v=75-81 #5730f6fd326a9cc5 {empty}
+#recordOfAll(~partial Duration Record~, $v)
+  @sec-temporal-totemporalpartialdurationrecord:13.20-83 $v=73-83 #5386ccd29eb8d9d8 {partial}
+#stringConcat($xs...)
+  @sec-temporal-temporaldurationtostring:16.22-74 $xs{,and}=50-74 #3dc7d55987f62f77 {two-words}
+#stringConcat($a, $b, $c)
+  @sec-temporal-temporaldurationtostring:18.22-126 $a=50-59 $b=62-118 $c=124-126 #8f3a6216b25f866a {no-comma}
+CreateTimeRecord($a, $b, $c, $d, $e, $f)
+  @sec-temporal.plaintime:13.18-105 $a=35-40 $b=43-50 $c=53-60 $d=63-75 $e=78-90 $f=92-104 #b827e07b51a040b5 {no-space}
+#radixString($x, 10)
+  @sec-temporal-temporaldurationtostring:16.50-104 $x:single=50-74 #f1b74020056d4eb7 {only-formatted}
+ASCIILowercase($s)
+  @sec-temporal-canonicalizecalendar:13.36-62 $s:single=59-62 #e5c454e628d16775
+WithoutTrailingZeros($s)
+  @sec-temporal-formatfractionalseconds:19.28-120 $s=50-65 #ae7b00e6552bec47
+RemainderOf($x, $y)
+  @sec-temporal-timedurationfromcomponents:16.140-179 $x=150-162 $y=165-178 #ab9a11b88ac3c681
+#itemsIn(symbol |$n|, $x)[0]
+  @sec-parsetimezoneidentifier:17.45-108 $n=50-65 $x=96-108 #70c6c18addc3e44c {node}
+  @sec-temporal-parsetemporaldurationstring:18.23-85 $n=29-45 $x=76-85 #d7a2844c15a1ccf8 {that-node}
+$a - $b
+  @sec-applyunsignedroundingmode:20.16-44 $a:sum=25-27 $b:product=31-34 #03253c9bf644c5fe {equation}
+($a / ($b - $c)) modulo 2
+  @sec-applyunsignedroundingmode:28.25-74 $a:product=35-38 $b:sum=43-46 $c:product=50-53 #04a10b794c3024dc {equation}
+CodePointsToString(#sourceText(|$n|))
+  @sec-temporal-iso8601grammar-static-semantics-isvaliddate:10.35-64 $n=55-62 #90bf40ba06a9ec09 {source-text}
+#currentTimeInNanoseconds()
+  @sec-hostsystemutcepochnanoseconds:27.16-88 #31e5a671278b8e3f
+
+[prefix]
+(! $x).[[$f]]
+  @sec-temporal.now.plaindateiso:6.11-56 $x:atom=13-44 $f=48-54 #7458f878befa0edd {field-of-the-value}
+
+[product]
+$a * $b
+  @sec-temporal-isodatesurpasses:33.60-81 $a:product=60-71 $b:power=75-81 #713c959c9be7f5a6 {asterisk}
+
+[test]
+$a < $b
+  @sec-temporal-totalrelativeduration:19.7-42 $a=7-38 $b=42 #e6fbc626837bb4cc {bare}
+$a = $b
+  @sec-applyunsignedroundingmode:24.12-32 $a=12-15 $b=29-32 #e8efa0aa6cff0471 {words}
+$a is not $b and #first(#sortedStrings(« $a, $b »)) is $b
+  @sec-temporal-comparesurpasses:22.7-76 $a=7-19 $b=55-76 #de972de3e7815514
+#codeUnitAt($s, 3) is $u
+  @sec-temporal-parsemonthcode:21.12-56 t=12 $s=36-46 $u=51-56 #ef9108ed442e2266 {fourth}
+ASCIILowercase($a) is ASCIILowercase($b)
+  @sec-getavailablenamedtimezoneidentifier:16.7-89 $a=7-29 $b=70-89 #8759b7266b6d6730
+every x in #listConcat($a, $b) satisfies ($r does not contain x or exactly one r in $r satisfies (r is x))
+  @sec-temporal-preparecalendarfields:21.47-163 $r=47-66 $a=116-135 $b=141-163 #f134394f9b03442a
+not #hasDuplicates($xs)
+  @sec-temporal-preparecalendarfields:25.12-54 $xs=12-23 #a22edca60a32d1d7 {no-duplicate-elements}
+$f($xs...) is true
+  @sec-temporal.now.instant:6.13-39 $f=13-33 $xs{,}=35-38 #4623c4420e1f7f8e {called}
+#listLength(#itemsIn(symbol |$n|, $x)) > 1
+  @sec-temporal-totemporalzoneddatetime:53.7-74 $x=7-25 $n=51-62 #1260ed3581987cf2 {more-nodes}
+not ($a <= $x and $x <= $b)
+  @sec-temporal-nudgetocalendarunit:28.7-62 $a=7-20 $x=24-36 $b=40-51 #2dce4c86ce333ec5 {chain-false}
+$x is one of ($a, $b)
+  @sec-temporal-differencetemporalplaindate:23.7-82 $x=7-33 $a=38-46 $b=51-82 #ab3d272f23e01119 {bare}
+  @sec-temporal-temporaldurationtostring:29.7-110 $x=7-44 $a=56-94 $b=99-110 #df537139423a2b2c {one-of}
+CodePointsToString(#sourceText(|$n|)) is $s
+  @sec-temporal-iso8601grammar-static-semantics-isvalidmonthday:13.7-25 $n=8-14 $s=20-25 #d7813357b5bcefdd {source-text}
+CodePointsToString(#sourceText(this |$n|)) is $s
+  @sec-temporal-iso8601grammar-static-semantics-isvalidmonthday:13.7-25 $n=8-14 $s=20-25 #d7813357b5bcefdd {source-text-of-this, unread}
+CodePointsToString(#sourceText(|$n|)) is one of ($a, $b, $c, $d, $e)
+  @sec-temporal-iso8601grammar-static-semantics-isvalidmonthday:13.7-83 $n=8-14 $a=20-51 $b=54-59 $c=62-67 $d=70-75 $e=78-83 #150326b22daf5933 {source-text-list}
+
+$x has slot [[$f]] or $x has slot [[$g]] or $x has slot [[$h]] or $x has slot [[$i]] or $x has slot [[$j]]
+  @sec-temporal-totemporalcalendaridentifier:14.47-258 $x=47-68 $f=79-101 $g=108-134 $h=141-167 $i=174-201 $j=211-242 #5b5db620a18bb8d6
+$x has slot [[$f]] or $x has slot [[$g]] or $x has slot [[$h]] or $x has slot [[$i]] or $x has slot [[$j]] or $x has slot [[$k]]
+  @sec-temporal-ispartialtemporalobject:13.7-232 $x=7-13 $f=24-46 $g=53-79 $h=86-112 $i=119-141 $j=148-175 $k=185-216 #cd9157bc55dd165f
+
+[both]
+some d in « EpochTimeToDayInYear(t) » satisfies ($a <= d and d < $b)
+  @sec-date-equations:28.8-44 $a=8 $b=43-44 #58cd9a3c9e44440b
+$a and $b and $c
+  @sec-temporal-differencetemporalplaindate:12.69-129 $a:test=69-82 $b:test=88-117 $c:test=123-129 #0c44d9fb2b1e60cb {and-and}
+$x is not $c and $y is not $c
+  @sec-properties-of-temporal-plainyearmonth-instances:31.91-138 $x=91-98 $y=104-119 $c=129-138 #1d97ebc7741cf099 {are-not}
+$x is not $c and $y is not $c and $z is not $c
+  @sec-temporal-calendardatetoiso:19.12-86 $x=12-28 $y=31-48 $z=55-70 $c=80-86 #e481b9ba15463118 {are-not}
+#isEmpty($x) and #isEmpty($y)
+  @sec-temporal-parsetemporaldurationstring:64.35-69 $x=35-44 $y=50-59 #0d94a8f34407da97 {are-empty}
+#isEmpty($x) and #isEmpty($y) and #isEmpty($z) and #isEmpty($w)
+  @sec-temporal-parsetemporaldurationstring:64.12-69 $x=12-20 $y=23-32 $z=35-43 $w=50-59 #6a023b9db44f3555 {are-empty}
+$a < $x and $x < $b
+  @sec-applyunsignedroundingmode:16.12-34 $a=12-15 $x=22-24 $b=31-34 #f17d7e4abeeb23e4 {strict-chain}
+
+[either]
+@or($cs)
+  @sec-temporal-objects:1.1 $cs:both{, or}=1 #af63b14c8601a37b {each-or}
+($a or $b) and not ($a and $b)
+  @sec-temporal-totemporalinstant:19.12-126 e=12 $a:test=19-71 $b:test=76-112 #ce829210acf5174e {not-both}
+$x has slot [[$f]] or $x has slot [[$g]]
+  @sec-temporal-totemporalinstant:13.7-104 $x=7-12 $f=23-48 $g=57-88 #74b4c8694ef9fb91 {or-slots-an}
+
+[cond]
+@and($cs)
+  @sec-temporal-objects:1.1 $cs:either{, and}=1 #af63b14c8601a37b {each-and}
+if $c then $d
+  @sec-temporal.now.zoneddatetimeiso:5.4-49 $c=7-43 $d=46-49 #826394b7a144cb35 {no-then}
+HaveTheSameOffset($a, $b) is false
+  @sec-temporal-timezoneequals:20.12-124 $a=15-19 $b=25-29 #5f74bc3309a1edbf
+
+[line]
+let $x = #floor($q)
+  @sec-temporal-roundnumbertoincrement:21.4-63 $x=9-10 $x=47-48 $q=53-62 #81874889a8c48740 {largest}
+let $x = #floor($q) + 1
+  @sec-temporal-roundnumbertoincrement:22.4-64 $x=9-10 $x=48-49 $q=54-63 #e708844885fd3592
+let $t = EpochTimeOfMonth($y, $m)
+  @sec-isodatetoepochdays:16.4-149 $t=17 $t=52 $y=58-71 $t=98 $m=104-118 $t=142 #d147eea31efa9846
+let $x = SignOf($d)
+  @sec-temporal-nudgetodayortime:26.4-129 $d=7-16 $x=31-42 $d=60-69 $x=81-92 $x=111-122 #bd1ea58b1f191b02
+let $a = $v; let $b = $v; let $c = $v; let $d = $v; let $e = $v; let $f = $v
+  @sec-temporal-temporaldurationfrominternal:19.4-86 $a=9-12 $b=17-21 $c=26-32 $d=37-43 $e=48-59 $f=68-79 $v=85 #4f560c5c13496d23
+if $c then let $x = $a else let $x = $b
+  @sec-temporal-temporaldurationtostring:35.4-106 $x=9-16 $a=22-56 $c=61-73 $b=90-105 #c3f8a13d93130cb8 {if-otherwise}
+if $c then let $x = $a else let $x = $b
+  @sec-temporal-formatcalendarannotation:18.4-92 $c=7-34 $x=42-45 $a=51-55 $x=68-71 $b=76-91 #b0c273adc3c711a4 {unmarked}
+@set($x, @prim(neg, [@var($n)]))
+  @sec-isvalidduration:26.4-20 $x:atom=8-13 $n=19 #905f3644b5d56015 {unmarked}
+@set($x, @prim(add, [$a, @var($n)]))
+  @sec-temporal-balancetime:17.4-67 $x:atom=8-20 $a:sum=25-37 $n=41-66 #e94d40fc9fe7ad26 {unmarked}
+for each $x in $xs
+  @sec-durationsign:12.4-275 $x=20 $xs=26-271 #bcc25c8efd2ef1c4 {value}
+  @sec-temporal-getpossibleepochnanoseconds:23.4-70 $x=20-35 $xs=41-66 #beddfd8e2fc296d5 {value-in}
+  @sec-temporal-preparecalendarfields:29.4-65 $x=28-35 $xs=41-61 #bfd517362540b046 {property-name}
+for each $x in #itemsIn(symbol |$n|, $y)
+  @sec-temporal-parseisodatetime:21.4-83 $n=14-23 $x=38-47 $y=67-79 #5ddb811f6306b359 {contained}
+if #listLength(#itemsIn(symbol |$n|, $y)) >= 1 then let $x = #sourceText(#itemsIn(symbol |$n|, $y)[0]) else let $x = ``
+  @sec-temporal-parsetemporaldurationstring:16.4-151 $x=9-12 $n=50-58 $y=89-98 #1f96f2f79a6f2032
+let $a = SourceTextIn(symbol |$p|, $x); let $b = SourceTextIn(symbol |$q|, $x); let $c = SourceTextIn(symbol |$r|, $x); let $d = SourceTextIn(symbol |$s|, $x); let $e = SourceTextIn(symbol |$t|, $x); let $f = SourceTextIn(symbol |$u|, $x); let $g = SourceTextIn(symbol |$v|, $x)
+  @sec-temporal-parseisodatetime:39.4-355 $a=17-20 $b=25-29 $c=34-36 $d=41-44 $e=49-54 $f=59-64 $g=73-80 $p=129-136 $q=141-149 $r=154-160 $s=175-178 $t=193-204 $u=209-218 $v=237-259 $x=290-302 #2fd810b45f76a969
+if #isInTable(~$t~, 1, $x) then let $c = #tableValue(~$t~, 1, $x, 4) else throw RangeError
+  @sec-temporal-validatetemporalunitvaluedoption:16.4-216 $c=9-16 $t=88-107 $x=152-158 #537c3b41f2649134
+if #isInTable(~$t~, 2, $x) then return #tableValue(~$t~, 2, $x, 1) else return #tableValue(~$t~, 3, $x, 1)
+  @sec-temporal-gettemporalunitvaluedoption:25.4-199 $t=63-82 $x=127-133 #78700bbd8951dac3
+let $x = #sortedStrings(PropertyKeysOf($f))
+  @sec-temporal-preparecalendarfields:28.4-271 $x=9-27 $f=208-219 #059c2cf598df4795
+let $x = #tableValue(~table-temporal-calendar-fields-record-fields~, 4, property, 6)
+  @sec-temporal-preparecalendarfields:34.4-60 $x=9-18 #26faf7e47f59656b
+#setFieldNamed($r, #tableValue(~table-temporal-calendar-fields-record-fields~, 4, property, 1), $v)
+  @sec-temporal-preparecalendarfields:51.4-96 $r=8-15 $v=89-95 #d562bf96bd0ada95
+#setFieldNamed($r, #tableValue(~table-temporal-calendar-fields-record-fields~, 4, property, 1), #tableValue(~table-temporal-calendar-fields-record-fields~, 4, property, 3))
+  @sec-temporal-preparecalendarfields:54.4-136 $r=8-15 #af632ee1835f8b18
+# A row of this table is known by its enumeration key.
+for each row in #tableColumn(~table-temporal-calendar-fields-record-fields~, 5)
+  @sec-temporal-calendarfieldkeyspresent:13.4-120 #178bda46d4317804
+let $k = row
+  @sec-temporal-calendarfieldkeyspresent:15.4-78 $k=9-22 #0a59ee507d42f207 {enumeration-key}
+  @sec-temporal-largeroftwotemporalunits:14.4-60 $k=9-12 #46e255f1cd8ae516 {value-column}
+let $v = #fieldNamed($o, #tableValue(~table-temporal-calendar-fields-record-fields~, 5, row, 1))
+  @sec-temporal-calendarfieldkeyspresent:14.4-90 $v=9-13 $o=19-26 #381058db7db261b7
+#setFieldNamed($r, #tableValue(~table-temporal-calendar-fields-record-fields~, 5, row, 1), $v)
+  @sec-temporal-calendarmergefields:22.4-95 $r=8-15 $v=84-94 #d34bef868161bce1
+let result = #recordOfAll(~partial Duration Record~, 0)
+  @sec-temporal-totemporalduration:17.4-74 #81fc853a8090da75
+let $x = LastLocalTimeBefore($z, $t)
+  @sec-temporal-disambiguatepossibleepochnanoseconds:24.4-188 $x=9-14 $x=91-96 $t=100-112 $z=154-163 $x=167-172 #911621d14b09356f
+let $x = FirstLocalTimeAfter($z, $t)
+  @sec-temporal-disambiguatepossibleepochnanoseconds:25.4-186 $x=9-13 $x=92-96 $t=100-112 $z=153-162 $x=166-170 #8168bcee681ff92b
+let $x = GetNamedTimeZoneEpochNanoseconds($z, FirstLocalTimeAfter($z, $t))
+  @sec-temporal-getstartofday:17.34-440 $x=39-58 $z=97-106 $t=215-227 $x=326-345 #ecd21e52959e411d
+let $i = #instantsBefore($z, $t)
+  @sec-utc-t:28.25-334 $i=30-51 $z=90-115 $t=212-214 $i=227-248 #8dcbc0fb2bfe20dd {record}
+return NonISOExtraFields(calendar, fields)
+  @sec-temporal-calendarextrafields:14.4-60 #59a998723de1ad24
+let $x = #systemTimeZone()
+  @sec-systemtimezoneidentifier:12.4-218 $x=9-28 #ef45c6bacfaf4db7
+for each row in #tableColumn(~table-temporal-units~, 1)
+  @sec-temporal-largeroftwotemporalunits:13.4-112 #3a09bfc4053af9b8
+
+[error]
+error if ParseText(TimeAndOffset(thisNode), symbol |$n|) is a Parse Node
+  @sec-temporal-iso8601grammar-static-semantics-early-errors:9.1-102 $n=68-83 #c0c1ed700f31a142
+
+# What the words above mean, in steps of our own.
+
+[operations]
+clause sec-date-equations
+
+  operation LargestYear(t: mathematical value): integer
+    let y = 1970 + #floor(t * 400 / (146097 * #toMath(@msPerDay)))
+    while EpochTimeForYear(y + 1) <= t
+      set y = y + 1
+    while EpochTimeForYear(y) > t
+      set y = y - 1
+    return y
+
+  operation EpochTimeOfMonth(year: integer, month: integer from 0 to 11): integer
+    let days = « 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 »[month]
+    if month > 1 then set days = days + MathematicalInLeapYear(EpochTimeForYear(year))
+    return EpochTimeForYear(year) + days * #toMath(@msPerDay)
+
+clause sec-ecmascript-language-types-string-type
+
+  operation ASCIILowercase(S: String): String
+    let R = ""
+    for each c in #codeUnits(S)
+      let n = #numericValue(c)
+      if 0x0041 <= n and n <= 0x005A then set n = n + 32
+      set R = #stringConcat(R, #toString(#toCodeUnit(n)))
+    return R
+
+clause sec-mathematical-operations
+
+  operation RemainderOf(x: mathematical value, y: mathematical value): mathematical value
+    if x < 0 then return - (#abs(x) modulo y)
+    return #abs(x) modulo y
+
+  operation SignOf(x: mathematical value): -1 | 0 | 1
+    if x < 0 then return -1
+    if x > 0 then return 1
+    return 0
+
+clause sec-temporal-abstract-ops
+
+  operation WithoutTrailingZeros(S: String): String
+    let end = #stringLength(S)
+    while end > 0 and #substring(S, end - 1, end) is "0"
+      set end = end - 1
+    return #substring(S, 0, end)
+
+  operation SourceTextIn(symbol: grammar symbol, node: Parse Node): source text
+    let found = #itemsIn(symbol, node)
+    if #isEmpty(found) then return ``
+    return #sourceText(found[0])
+
+  operation TextInTime(symbol: grammar symbol, node: Parse Node): source text
+    let times = #itemsIn(symbol |Time|, node)
+    if #isEmpty(times) then return ``
+    return SourceTextIn(symbol, times[0])
+
+  operation TimeAndOffset(node: Parse Node): String
+    let time = CodePointsToString(SourceTextIn(symbol |Time|, node))
+    return #stringConcat(time, CodePointsToString(SourceTextIn(symbol |DateTimeUTCOffset|, node)))
+
+  operation IndexIn(x: anything, xs: List): integer
+    let i = 0
+    while xs[i] is not x
+      set i = i + 1
+    return i
+
+  operation UnsignedRoundingModeOf(roundingMode: rounding mode, sign: ~negative~ | ~positive~): unsigned rounding mode
+    let modes = #tableColumn(~table-unsigned-rounding-modes~, 1)
+    let signs = #tableColumn(~table-unsigned-rounding-modes~, 2)
+    let i = 0
+    while modes[i] is not roundingMode or signs[i] is not sign
+      set i = i + 1
+    return #tableColumn(~table-unsigned-rounding-modes~, 3)[i]
+
+  operation PropertyKeysOf(keys: List of calendar field key): List of String
+    let names = « »
+    for each key in keys
+      #append(#tableValue(~table-temporal-calendar-fields-record-fields~, 5, key, 4), names)
+    return names
+
+clause sec-temporal-disambiguatepossibleepochnanoseconds
+
+# A transition leaves the local time out. It is less than a day from that time read as one of UTC, since every offset is less than a day. So it
+# is found when a whole day is left out, too, as in Pacific/Apia in 2011. That no other one is as near is to be looked at with spec 017's zones.
+  operation TransitionOver(timeZone: named time zone identifier, isoDateTime: ISO Date-Time Record): BigInt
+    let day = #toBigInt(@nsPerDay)
+    let local = GetUTCEpochNanoseconds(isoDateTime)
+    let transition = GetNamedTimeZoneNextTransition(timeZone, local - day)
+    while GetUTCEpochNanoseconds(GetISODateTimeFor(timeZone, transition)) < local
+      set transition = GetNamedTimeZoneNextTransition(timeZone, transition)
+    return transition
+
+  operation LastLocalTimeBefore(timeZone: named time zone identifier, isoDateTime: ISO Date-Time Record): ISO Date-Time Record
+    return GetISODateTimeFor(timeZone, TransitionOver(timeZone, isoDateTime) - 1ℤ)
+
+  operation FirstLocalTimeAfter(timeZone: named time zone identifier, isoDateTime: ISO Date-Time Record): ISO Date-Time Record
+    return GetISODateTimeFor(timeZone, TransitionOver(timeZone, isoDateTime))
+
+clause sec-temporal-timezoneequals
+
+  operation HaveTheSameOffset(one: available time zone identifier, two: available time zone identifier): Boolean
+    if IsOffsetTimeZoneIdentifier(one) is false or IsOffsetTimeZoneIdentifier(two) is false then return false
+    let parsedOne = ! ParseTimeZoneIdentifier(one)
+    let parsedTwo = ! ParseTimeZoneIdentifier(two)
+    if parsedOne.[[OffsetMinutes]] is parsedTwo.[[OffsetMinutes]] then return true else return false
+
+clause sec-temporal-canonicalizecalendar
+
+# ECMA-402's, for the key "ca" (Unicode Technical Standard #35).
+  operation CanonicalizeUValue(ukey: String, uvalue: String): String
+    return ASCIILowercase(uvalue)
+
+[implementation]
+clause sec-availablecalendars
+
+  implementation operation AvailableCalendars(): List of calendar type
+    return « "iso8601" »

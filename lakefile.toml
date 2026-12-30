@@ -186,7 +186,7 @@ globs = ["Pdf.+"]
 [[lean_exe]]
 name = "lean-web-run"
 srcDir = "lean"
-root = "Run.Test262"
+root = "Run.Later"
 
 # Calculations with Numbers, for the comparison with Node (spec 012 FR10).
 [[lean_exe]]

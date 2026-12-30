@@ -7,7 +7,7 @@ import Protocol.Batch
 import Run.Turns
 
 /-!
-# `lean-web-run`: one test262 test at a time
+# What `lean-web-run` does: one test262 test at a time
 
 Runs a script with the test host and answers in JSON (spec 004 FR18):
 
@@ -41,16 +41,19 @@ variable {p : Profile}
 /-- The model: ECMA-262's data, with the answers of a profile (spec 012 FR8). -/
 abbrev M (p : Profile) : Model := EcmaEngine.model p
 
-/-- ES2026 and the test host's algorithms, ready to run. A profile says whether Annex B is on, as engines have it (spec
-012 FR9): then the program and its parser are the ones with the annex. -/
-def program? (p : Profile) : Except String Machine.Program :=
-  let (es, parser) := match p.annexB with
-    | true => (Ecma.Gen.Es2026.AnnexB.program, EcmaParse.Es2026.AnnexB.edition.ops)
-    | false => (Ecma.Gen.Es2026.program, EcmaParse.Es2026.edition.ops)
+/-- A program of the language and the test host's algorithms, ready to run with its parser. -/
+def withHost (es : Notation.Program) (parser : ParserOps) : Except String Machine.Program :=
   match Notation.Program.link [es, Host.Test.program] with
   | .ok p => .ok (lower p parser)
   | .error (.definedTwice n) => .error s!"{Name.toString n} is defined twice"
   | .error (.notDeclared n) => .error s!"{Name.toString n} is not declared"
+
+/-- ES2026, ready to run. A profile says whether Annex B is on, as engines have it (spec 012 FR9): then the program and its parser are the
+ones with the annex. The texts that came after ES2026 are not in it: `Run.Later.program?` has them. -/
+def program? (p : Profile) : Except String Machine.Program :=
+  match p.annexB with
+  | true => withHost Ecma.Gen.Es2026.AnnexB.program EcmaParse.Es2026.AnnexB.edition.ops
+  | false => withHost Ecma.Gen.Es2026.program EcmaParse.Es2026.edition.ops
 
 /-! ## Answers -/
 
@@ -377,8 +380,8 @@ def readArgs : List String → Request → Except String Request
     if a.startsWith "--" || !r.test.isEmpty then .error s!"unexpected `{a}`"
     else readArgs as { r with test := a }
 
-/-- What the runner is asked for, whatever thread it runs on. -/
-def answerAll (args : List String) : IO UInt32 := do
+/-- What the runner is asked for, whatever thread it runs on. `program?` is what it runs with a profile. -/
+def answerAll (program? : Profile → Except String Machine.Program) (args : List String) : IO UInt32 := do
   let fail (why : String) : IO UInt32 := do
     IO.eprintln s!"lean-web-run: {why}\n{usage}"
     return 2
@@ -408,6 +411,3 @@ def answerAll (args : List String) : IO UInt32 := do
   | _ => fail "no host"
 
 end Run.Test262
-
-open Run.Test262 in
-def main (args : List String) : IO UInt32 := answerAll args

@@ -1,0 +1,9 @@
+# The sentences outside of lists whose mark a second agent has read: the unit, the number of the words, the mark and the Lean that it
+# named then, and the lane of the reader. `notation read --by <lane> <unit> …` writes it. When the number of a sentence changes, it has
+# to be read again. A sentence of the phrasebook has its words as its name.
+It_performs_the_following_steps_when_called: 8d2f5b541319b1b6 notation
+The_…_object_({x}) 6e466a3f168c4e26 notation
+This_function_performs_the_following_steps_when_called: 896520b130fdc1eb notation
+This_method_performs_the_following_steps_when_called: 8b859772be8cc714 notation
+description 988dd3c0e57329b7 notation
+has_the_following_properties: b46b59458ec33e06 notation
