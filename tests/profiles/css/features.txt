@@ -53,6 +53,7 @@ animation-triggers-1	value	event-trigger: --a keypress
 animation-triggers-1	value	event-trigger: --a pointerenter / pointerleave
 animation-triggers-1	interface	AnimationTrigger
 animation-triggers-1	interface	TimelineTriggerRange
+animation-triggers-1	value	timeline-trigger-range: cover
 aom	member	document.body.computedRole
 aom	member	document.body.computedName
 compat	property	-webkit-align-content: inherit
@@ -1563,6 +1564,7 @@ css-conditional-5	interface	CSSSupportsConditionRule
 css-conditional-5	interface	CSSConditionRule
 css-conditional-5	interface	CSSMediaRule
 css-conditional-5	interface	CSSSupportsRule
+css-conditional-5	rule	@supports-condition --a (color: red);
 css-contain-2	property	contain: inherit
 css-contain-2	value	contain: none
 css-contain-2	value	contain: strict
@@ -1756,6 +1758,9 @@ css-font-loading	interface	FontFacePalette
 css-font-loading	interface	FontFacePalettes
 css-font-loading	interface	FontFaceSetLoadEvent
 css-font-loading	interface	FontFaceSet
+css-font-loading-3	member	FontFace.prototype.features
+css-font-loading-3	member	FontFace.prototype.variations
+css-font-loading-3	member	FontFace.prototype.palettes
 css-fonts-4	property	font: inherit
 css-fonts-4	value	font: caption
 css-fonts-4	value	font: icon
@@ -1968,6 +1973,7 @@ css-fonts-4	descriptor	@font-feature-values a { font-display: swap }
 css-fonts-4	descriptor	@font-palette-values --a { base-palette: 1 }
 css-fonts-4	descriptor	@font-palette-values --a { font-family: a }
 css-fonts-4	descriptor	@font-palette-values --a { override-colors: 0 red }
+css-fonts-4	descriptor	@font-face { font-family: a; src: url(b); font-named-instance: "c" }
 css-fonts-5	property	font-size-adjust: inherit
 css-fonts-5	value	font-size-adjust: none
 css-fonts-5	value	font-size-adjust: from-font
@@ -1988,6 +1994,9 @@ css-fonts-5	interface	CSSFontFeatureValuesRule
 css-fonts-5	interface	CSSFontFeatureValuesMap
 css-fonts-5	interface	CSSFontPaletteValuesRule
 css-fonts-5	member	document.fonts
+css-fonts-5	descriptor	@font-face { font-family: a; src: url(b); font-size: 12px }
+css-fonts-5	descriptor	@font-face { font-family: a; src: url(b); superscript-position-override: 1% }
+css-fonts-5	descriptor	@font-face { font-family: a; src: url(b); subscript-size-override: 1% }
 css-forms-1	property	field-sizing: inherit
 css-forms-1	value	field-sizing: fixed
 css-forms-1	value	field-sizing: content
@@ -2020,6 +2029,11 @@ css-forms-1	selector	::step-up
 css-forms-1	selector	:high-value
 css-forms-1	selector	:low-value
 css-forms-1	selector	:optimal-value
+css-forms-1	selector	::thumb
+css-forms-1	selector	::track
+css-forms-1	selector	::fill
+css-forms-1	selector	::field-text
+css-forms-1	value	width: control-value(px)
 css-gaps-1	property	column-gap: inherit
 css-gaps-1	value	column-gap: normal
 css-gaps-1	value	column-gap: hairline
@@ -2234,6 +2248,7 @@ css-gcpm-3	value	content: leader(".")
 css-gcpm-3	value	content: target-counter("#a", page)
 css-gcpm-3	page	:nth(1)
 css-gcpm-3	rule	@page { @footnote { float: bottom } }
+css-gcpm-3	page	:nth(2)
 css-gcpm-4	property	copy-into: inherit
 css-gcpm-4	value	copy-into: none
 css-gcpm-4	selector	:first-of-page
@@ -2296,6 +2311,8 @@ css-grid-3	value	display: masonry
 css-grid-3	value	grid-template-rows: masonry
 css-grid-3	value	flow-tolerance: 1em
 css-grid-3	value	grid-lanes-direction: row
+css-grid-3	value	item-flow: row
+css-grid-3	value	item-pack: dense
 css-highlight-api-1	interface	Highlight
 css-highlight-api-1	interface	HighlightRegistry
 css-highlight-api-1	member	CSS.highlights
@@ -2352,6 +2369,9 @@ css-images-4	value	background-image: repeating-conic-gradient(red, blue 10%)
 css-images-4	value	background-image: repeating-linear-gradient(red, blue 1px)
 css-images-4	value	background-image: repeating-radial-gradient(red, blue 1px)
 css-images-4	value	background-image: stripes(red, blue)
+css-images-4	value	background-image: image("a.png", red)
+css-images-4	value	background-image: image(url(a.png), red)
+css-images-4	member	CSS.elementSources
 css-images-5	property	object-view-box: inherit
 css-images-5	value	object-view-box: none
 css-images-5	value	object-view-box: inset(1px)
@@ -2513,6 +2533,8 @@ css-logical-1	property	padding-block-start: inherit
 css-logical-1	property	padding-inline: inherit
 css-logical-1	property	padding-inline-end: inherit
 css-logical-1	property	padding-inline-start: inherit
+css-logical-1	page	:recto
+css-logical-1	value	margin: logical 1px
 css-masking-1	property	clip: inherit
 css-masking-1	value	clip: auto
 css-masking-1	property	clip-path: inherit
@@ -2691,6 +2713,7 @@ css-multicol-2	value	columns: fit-content
 css-multicol-2	selector	::column
 css-namespaces-3	rule	@namespace a url(b);
 css-nav	interface	NavigationEvent
+css-nav	member	Element.prototype.spatialNavigationSearch
 css-navigation-1	rule	@location --a { pattern: url-pattern("/b"); }
 css-navigation-1	selector	:link-to(--a)
 css-navigation-1	selector	:navigation-source
@@ -2811,6 +2834,7 @@ css-overflow-4	value	text-overflow: fade(1px)
 css-overflow-4	value	overflow-clip-margin: content-box 1px
 css-overflow-4	value	scrollbar-gutter: stable both-edges
 css-overflow-4	value	block-ellipsis: "a"
+css-overflow-4	selector	::nth-fragment(2)
 css-overflow-5	property	scroll-axis-lock: inherit
 css-overflow-5	value	scroll-axis-lock: auto
 css-overflow-5	value	scroll-axis-lock: none
@@ -2893,6 +2917,7 @@ css-page-3	descriptor	@page { marks: crop }
 css-page-3	descriptor	@page { page-margin-safety: clamp }
 css-page-3	descriptor	@page { page-orientation: rotate-left }
 css-page-3	descriptor	@page { size: a4 }
+css-page-3	value	page-break-before: recto
 css-page-floats-3	property	clear: inherit
 css-page-floats-3	value	clear: inline-start
 css-page-floats-3	value	clear: inline-end
@@ -3045,6 +3070,7 @@ css-round-display-1	value	border-boundary: none
 css-round-display-1	value	border-boundary: parent
 css-round-display-1	value	border-boundary: display
 css-round-display-1	media	(shape)
+css-round-display-1	media	(shape: round)
 css-routing	rule	@route --a { pattern: "/a" }
 css-ruby-1	property	ruby-align: inherit
 css-ruby-1	value	ruby-align: start
@@ -3306,6 +3332,7 @@ css-sizing-4	value	size: max-content
 css-sizing-4	value	size: fit-content
 css-sizing-4	value	aspect-ratio: auto 1 / 2
 css-sizing-4	value	contain-intrinsic-size: auto 1px
+css-sizing-4	value	min-size: 1px
 css-spatial-1	property	environment: inherit
 css-spatial-1	value	environment: auto
 css-spatial-1	value	environment: none
@@ -4107,6 +4134,7 @@ css-ui-4	value	window-drag: move
 css-ui-4	value	cursor: url(a) 1 2, auto
 css-ui-4	value	accent-color: red
 css-ui-4	value	caret-color: transparent
+css-ui-4	value	outline-color: invert
 css-values-4	value	width: 1rcap
 css-values-4	value	width: 1ric
 css-values-4	value	width: 1rex
@@ -4171,6 +4199,13 @@ css-values-5	value	transform: transform-mix(scale(1) 10%, scale(2) 90%)
 css-values-5	value	background-image: url("a" cross-origin(anonymous))
 css-values-5	value	background-image: url("a" integrity("sha256-aa"))
 css-values-5	value	background-image: url("a" referrer-policy(no-referrer))
+css-values-5	value	width: toggle(1px, 2px)
+css-values-5	value	width: mix(50%; 1px; 2px)
+css-values-5	value	width: calc-mix(50%, 1px, 2px)
+css-values-5	value	width: first-valid(1px; 2px)
+css-values-5	value	opacity: media-progress(width, 0px, 3px)
+css-values-5	value	opacity: container-progress(width, 0px, 3px)
+css-values-5	value	width: inherit(--a, 1px)
 css-variables-1	value	width: var(--a, 1px)
 css-variables-1	value	--a: b
 css-view-transitions-1	value	view-transition-name: a
@@ -4240,6 +4275,7 @@ css-writing-modes-4	value	writing-mode: vertical-lr
 css-writing-modes-4	value	writing-mode: sideways-rl
 css-writing-modes-4	value	writing-mode: sideways-lr
 css-writing-modes-4	value	text-combine-upright: digits 2
+css-writing-modes-4	value	glyph-orientation-vertical: 0deg
 css2	property	page-break-after: inherit
 css2	value	page-break-after: auto
 css2	value	page-break-after: always
@@ -4298,8 +4334,12 @@ cssom-view-1	member	document.body.currentCSSZoom
 cssom-view-1	member	document.body.getBoxQuads
 cssom-view-1	member	document.body.convertPointFromNode
 cssom-view-1	member	document.body.scrollIntoView
+cssom-view-1	member	Element.prototype.getBoxQuads
 device-posture	interface	DevicePosture
 dom	member	document.body.moveBefore
+dom-level-2-style	member	CSSStyleDeclaration.prototype.getPropertyCSSValue
+dom-level-2-style	interface	CSSPrimitiveValue
+dom-level-2-style	interface	CSSValueList
 dom-overlays	selector	:xr-overlay
 element-timing	interface	PerformanceElementTiming
 event-timing	interface	PerformanceEventTiming
@@ -4555,6 +4595,7 @@ mediaqueries-5	media	(width)
 mediaqueries-5	interface	CSSCustomMediaRule
 mediaqueries-5	interface	PreferenceManager
 mediaqueries-5	interface	PreferenceObject
+mediaqueries-5	member	navigator.preferences
 motion-1	property	offset: inherit
 motion-1	value	offset: normal
 motion-1	value	offset: auto
@@ -4780,6 +4821,8 @@ selectors-5	selector	:state(a)
 selectors-5	selector	a || b
 selectors-5	selector	a /b/ c
 selectors-5	selector	:local-link(1)
+selectors-5	selector	:nth-last-col(2)
+selectors-5	selector	label /for/ input
 soft-navigations	interface	InteractionContentfulPaint
 soft-navigations	interface	PerformanceSoftNavigation
 SVG	interface	SVGElement
@@ -4944,6 +4987,7 @@ web-animations-2	interface	DocumentTimeline
 web-animations-2	interface	Animation
 web-animations-2	interface	AnimationEffect
 web-animations-2	interface	KeyframeEffect
+web-animations-2	member	AnimationEffect.prototype.parent
 webvtt	selector	::cue
 webvtt	selector	::cue-region
 webvtt	selector	::cue-region(a)

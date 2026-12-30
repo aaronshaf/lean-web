@@ -53,6 +53,7 @@ no	animation-triggers-1	value	event-trigger: --a keypress
 no	animation-triggers-1	value	event-trigger: --a pointerenter / pointerleave
 yes	animation-triggers-1	interface	AnimationTrigger
 yes	animation-triggers-1	interface	TimelineTriggerRange
+no	animation-triggers-1	value	timeline-trigger-range: cover
 no	aom	member	document.body.computedRole
 no	aom	member	document.body.computedName
 yes	compat	property	-webkit-align-content: inherit
@@ -1563,6 +1564,7 @@ no	css-conditional-5	interface	CSSSupportsConditionRule
 yes	css-conditional-5	interface	CSSConditionRule
 yes	css-conditional-5	interface	CSSMediaRule
 yes	css-conditional-5	interface	CSSSupportsRule
+no	css-conditional-5	rule	@supports-condition --a (color: red);
 yes	css-contain-2	property	contain: inherit
 yes	css-contain-2	value	contain: none
 yes	css-contain-2	value	contain: strict
@@ -1756,6 +1758,9 @@ no	css-font-loading	interface	FontFacePalette
 no	css-font-loading	interface	FontFacePalettes
 yes	css-font-loading	interface	FontFaceSetLoadEvent
 yes	css-font-loading	interface	FontFaceSet
+no	css-font-loading-3	member	FontFace.prototype.features
+no	css-font-loading-3	member	FontFace.prototype.variations
+no	css-font-loading-3	member	FontFace.prototype.palettes
 yes	css-fonts-4	property	font: inherit
 yes	css-fonts-4	value	font: caption
 yes	css-fonts-4	value	font: icon
@@ -1968,6 +1973,7 @@ no	css-fonts-4	descriptor	@font-feature-values a { font-display: swap }
 yes	css-fonts-4	descriptor	@font-palette-values --a { base-palette: 1 }
 yes	css-fonts-4	descriptor	@font-palette-values --a { font-family: a }
 yes	css-fonts-4	descriptor	@font-palette-values --a { override-colors: 0 red }
+no	css-fonts-4	descriptor	@font-face { font-family: a; src: url(b); font-named-instance: "c" }
 yes	css-fonts-5	property	font-size-adjust: inherit
 yes	css-fonts-5	value	font-size-adjust: none
 yes	css-fonts-5	value	font-size-adjust: from-font
@@ -1988,6 +1994,9 @@ yes	css-fonts-5	interface	CSSFontFeatureValuesRule
 no	css-fonts-5	interface	CSSFontFeatureValuesMap
 yes	css-fonts-5	interface	CSSFontPaletteValuesRule
 yes	css-fonts-5	member	document.fonts
+no	css-fonts-5	descriptor	@font-face { font-family: a; src: url(b); font-size: 12px }
+no	css-fonts-5	descriptor	@font-face { font-family: a; src: url(b); superscript-position-override: 1% }
+no	css-fonts-5	descriptor	@font-face { font-family: a; src: url(b); subscript-size-override: 1% }
 yes	css-forms-1	property	field-sizing: inherit
 yes	css-forms-1	value	field-sizing: fixed
 yes	css-forms-1	value	field-sizing: content
@@ -2020,6 +2029,11 @@ no	css-forms-1	selector	::step-up
 no	css-forms-1	selector	:high-value
 no	css-forms-1	selector	:low-value
 no	css-forms-1	selector	:optimal-value
+no	css-forms-1	selector	::thumb
+no	css-forms-1	selector	::track
+no	css-forms-1	selector	::fill
+no	css-forms-1	selector	::field-text
+no	css-forms-1	value	width: control-value(px)
 yes	css-gaps-1	property	column-gap: inherit
 yes	css-gaps-1	value	column-gap: normal
 no	css-gaps-1	value	column-gap: hairline
@@ -2234,6 +2248,7 @@ no	css-gcpm-3	value	content: leader(".")
 no	css-gcpm-3	value	content: target-counter("#a", page)
 no	css-gcpm-3	page	:nth(1)
 no	css-gcpm-3	rule	@page { @footnote { float: bottom } }
+no	css-gcpm-3	page	:nth(2)
 no	css-gcpm-4	property	copy-into: inherit
 no	css-gcpm-4	value	copy-into: none
 no	css-gcpm-4	selector	:first-of-page
@@ -2296,6 +2311,8 @@ no	css-grid-3	value	display: masonry
 no	css-grid-3	value	grid-template-rows: masonry
 no	css-grid-3	value	flow-tolerance: 1em
 no	css-grid-3	value	grid-lanes-direction: row
+no	css-grid-3	value	item-flow: row
+no	css-grid-3	value	item-pack: dense
 yes	css-highlight-api-1	interface	Highlight
 yes	css-highlight-api-1	interface	HighlightRegistry
 yes	css-highlight-api-1	member	CSS.highlights
@@ -2352,6 +2369,9 @@ yes	css-images-4	value	background-image: repeating-conic-gradient(red, blue 10%)
 yes	css-images-4	value	background-image: repeating-linear-gradient(red, blue 1px)
 yes	css-images-4	value	background-image: repeating-radial-gradient(red, blue 1px)
 no	css-images-4	value	background-image: stripes(red, blue)
+no	css-images-4	value	background-image: image("a.png", red)
+no	css-images-4	value	background-image: image(url(a.png), red)
+no	css-images-4	member	CSS.elementSources
 yes	css-images-5	property	object-view-box: inherit
 yes	css-images-5	value	object-view-box: none
 yes	css-images-5	value	object-view-box: inset(1px)
@@ -2513,6 +2533,8 @@ yes	css-logical-1	property	padding-block-start: inherit
 yes	css-logical-1	property	padding-inline: inherit
 yes	css-logical-1	property	padding-inline-end: inherit
 yes	css-logical-1	property	padding-inline-start: inherit
+no	css-logical-1	page	:recto
+no	css-logical-1	value	margin: logical 1px
 yes	css-masking-1	property	clip: inherit
 yes	css-masking-1	value	clip: auto
 yes	css-masking-1	property	clip-path: inherit
@@ -2691,6 +2713,7 @@ no	css-multicol-2	value	columns: fit-content
 yes	css-multicol-2	selector	::column
 yes	css-namespaces-3	rule	@namespace a url(b);
 no	css-nav	interface	NavigationEvent
+no	css-nav	member	Element.prototype.spatialNavigationSearch
 no	css-navigation-1	rule	@location --a { pattern: url-pattern("/b"); }
 no	css-navigation-1	selector	:link-to(--a)
 yes	css-navigation-1	selector	:navigation-source
@@ -2811,6 +2834,7 @@ no	css-overflow-4	value	text-overflow: fade(1px)
 yes	css-overflow-4	value	overflow-clip-margin: content-box 1px
 yes	css-overflow-4	value	scrollbar-gutter: stable both-edges
 no	css-overflow-4	value	block-ellipsis: "a"
+no	css-overflow-4	selector	::nth-fragment(2)
 yes	css-overflow-5	property	scroll-axis-lock: inherit
 yes	css-overflow-5	value	scroll-axis-lock: auto
 yes	css-overflow-5	value	scroll-axis-lock: none
@@ -2893,6 +2917,7 @@ no	css-page-3	descriptor	@page { marks: crop }
 yes	css-page-3	descriptor	@page { page-margin-safety: clamp }
 yes	css-page-3	descriptor	@page { page-orientation: rotate-left }
 yes	css-page-3	descriptor	@page { size: a4 }
+no	css-page-3	value	page-break-before: recto
 yes	css-page-floats-3	property	clear: inherit
 yes	css-page-floats-3	value	clear: inline-start
 yes	css-page-floats-3	value	clear: inline-end
@@ -3045,6 +3070,7 @@ no	css-round-display-1	value	border-boundary: none
 no	css-round-display-1	value	border-boundary: parent
 no	css-round-display-1	value	border-boundary: display
 no	css-round-display-1	media	(shape)
+no	css-round-display-1	media	(shape: round)
 no	css-routing	rule	@route --a { pattern: "/a" }
 yes	css-ruby-1	property	ruby-align: inherit
 yes	css-ruby-1	value	ruby-align: start
@@ -3306,6 +3332,7 @@ no	css-sizing-4	value	size: max-content
 no	css-sizing-4	value	size: fit-content
 yes	css-sizing-4	value	aspect-ratio: auto 1 / 2
 yes	css-sizing-4	value	contain-intrinsic-size: auto 1px
+no	css-sizing-4	value	min-size: 1px
 no	css-spatial-1	property	environment: inherit
 no	css-spatial-1	value	environment: auto
 no	css-spatial-1	value	environment: none
@@ -4107,6 +4134,7 @@ yes	css-ui-4	value	window-drag: move
 yes	css-ui-4	value	cursor: url(a) 1 2, auto
 yes	css-ui-4	value	accent-color: red
 yes	css-ui-4	value	caret-color: transparent
+no	css-ui-4	value	outline-color: invert
 yes	css-values-4	value	width: 1rcap
 yes	css-values-4	value	width: 1ric
 yes	css-values-4	value	width: 1rex
@@ -4171,6 +4199,13 @@ no	css-values-5	value	transform: transform-mix(scale(1) 10%, scale(2) 90%)
 yes	css-values-5	value	background-image: url("a" cross-origin(anonymous))
 yes	css-values-5	value	background-image: url("a" integrity("sha256-aa"))
 yes	css-values-5	value	background-image: url("a" referrer-policy(no-referrer))
+no	css-values-5	value	width: toggle(1px, 2px)
+no	css-values-5	value	width: mix(50%; 1px; 2px)
+no	css-values-5	value	width: calc-mix(50%, 1px, 2px)
+no	css-values-5	value	width: first-valid(1px; 2px)
+no	css-values-5	value	opacity: media-progress(width, 0px, 3px)
+no	css-values-5	value	opacity: container-progress(width, 0px, 3px)
+no	css-values-5	value	width: inherit(--a, 1px)
 yes	css-variables-1	value	width: var(--a, 1px)
 yes	css-variables-1	value	--a: b
 yes	css-view-transitions-1	value	view-transition-name: a
@@ -4240,6 +4275,7 @@ yes	css-writing-modes-4	value	writing-mode: vertical-lr
 yes	css-writing-modes-4	value	writing-mode: sideways-rl
 yes	css-writing-modes-4	value	writing-mode: sideways-lr
 no	css-writing-modes-4	value	text-combine-upright: digits 2
+no	css-writing-modes-4	value	glyph-orientation-vertical: 0deg
 yes	css2	property	page-break-after: inherit
 yes	css2	value	page-break-after: auto
 yes	css2	value	page-break-after: always
@@ -4298,8 +4334,12 @@ yes	cssom-view-1	member	document.body.currentCSSZoom
 no	cssom-view-1	member	document.body.getBoxQuads
 no	cssom-view-1	member	document.body.convertPointFromNode
 yes	cssom-view-1	member	document.body.scrollIntoView
+no	cssom-view-1	member	Element.prototype.getBoxQuads
 yes	device-posture	interface	DevicePosture
 yes	dom	member	document.body.moveBefore
+no	dom-level-2-style	member	CSSStyleDeclaration.prototype.getPropertyCSSValue
+no	dom-level-2-style	interface	CSSPrimitiveValue
+no	dom-level-2-style	interface	CSSValueList
 yes	dom-overlays	selector	:xr-overlay
 yes	element-timing	interface	PerformanceElementTiming
 yes	event-timing	interface	PerformanceEventTiming
@@ -4555,6 +4595,7 @@ yes	mediaqueries-5	media	(width)
 no	mediaqueries-5	interface	CSSCustomMediaRule
 no	mediaqueries-5	interface	PreferenceManager
 no	mediaqueries-5	interface	PreferenceObject
+no	mediaqueries-5	member	navigator.preferences
 yes	motion-1	property	offset: inherit
 yes	motion-1	value	offset: normal
 yes	motion-1	value	offset: auto
@@ -4780,6 +4821,8 @@ yes	selectors-5	selector	:state(a)
 no	selectors-5	selector	a || b
 no	selectors-5	selector	a /b/ c
 no	selectors-5	selector	:local-link(1)
+no	selectors-5	selector	:nth-last-col(2)
+no	selectors-5	selector	label /for/ input
 yes	soft-navigations	interface	InteractionContentfulPaint
 yes	soft-navigations	interface	PerformanceSoftNavigation
 yes	SVG	interface	SVGElement
@@ -4944,6 +4987,7 @@ yes	web-animations-2	interface	DocumentTimeline
 yes	web-animations-2	interface	Animation
 yes	web-animations-2	interface	AnimationEffect
 yes	web-animations-2	interface	KeyframeEffect
+no	web-animations-2	member	AnimationEffect.prototype.parent
 yes	webvtt	selector	::cue
 no	webvtt	selector	::cue-region
 no	webvtt	selector	::cue-region(a)

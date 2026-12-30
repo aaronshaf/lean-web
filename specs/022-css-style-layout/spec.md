@@ -108,7 +108,7 @@ The CSS Working Group's specifications, each at its latest published version (sp
 | FR16 | `TODO update_the_rendering_order` | unit |
 | FR17 | `TODO theorem Visual.no_shift_above_fold` (a sample page and update); `TODO task_steps_are_observed`; `TODO theorem Css.forced_layout_only_on_read` | proof, unit |
 | FR18 | `TODO xtask differential chromium --layout`, `TODO xtask differential firefox --layout`; `TODO ua_choices_are_profile_parameters` | differential, unit |
-| FR19 | `TODO profile_only_modules_refused_elsewhere` | unit |
+| FR19 | `TODO xtask ask-browsers` (`tests/profiles/css/`: 4,996 features, asked of all three browsers); `TODO profile_only_modules_refused_elsewhere` | differential, unit |
 | FR24 | `TODO xtask differential <browser> --controls` (sizes and frames of every control in every state), `TODO documents_that_a_browser_makes` | differential |
 | FR20 | `TODO suite wpt/accname`, `TODO suite wpt/wai-aria`, `TODO suite wpt/html-aam`; `TODO accessibility_tree_matches_chromium` | conformance, differential |
 | FR21 | `review: each phase's milestone in spec 006 checked by its exit criteria` | review |
@@ -144,3 +144,52 @@ vjeux, Dec 28 2026, 13:08 Paris: "Please make sure that all the specs you are wr
 ### DEC-7 — The browser's own controls come from the browsers' source
 
 The inventory of Dec 30 2026 (spec 020 DEC-10) found that nothing in the plan says how a button, a slider, a scroll bar or the player's controls look, though every frame with one of them depends on it, and layout on their sizes: asked of the three pinned browsers, a range input is 129 by 16 pixels in Chromium, 160 by 20 in Firefox and 129 by 20 in WebKit, and `<audio controls>` 300 by 54, 300 by 40 and 250 by 31. No standard defines them, so the engines' sources are the text, as Node's is for Node (spec 021 DEC-6); all three are under licenses that spec 003 FR14 allows. It comes after layout (FR21), in the order of its units: the sizes first, which pages see, then the drawing. Coordinator's decision, Dec 30 2026.
+
+### DEC-8 — What is left out of the texts
+
+**The rule** (spec 006 DEC-16). A section counts when one of the three pinned browsers does what it says with its default settings, also when only one of them does (FR19), or when a text that counts asks for it. What none of them does is left out, and so is what another text of ours defines once more. `spec-data/scope.txt` has this section by section, each line with its reason; `cargo xtask coverage` counts by it. Any line can go again: all of these texts are among the inputs.
+
+**How it was asked.** On Dec 30 2026 a page of ours (`tests/profiles/css/`) asked Chromium 159.0.8154.112, Firefox 162.0.2 and WebKitGTK 2413 for 4,996 things that these texts define: every property and its keywords, selectors, rules and their descriptors, functions, features of media, interfaces with their attributes and methods. The answers of each are beside the page, and those that DEC-8's table names are among the questions. Some 500 more were tried by hand. "No engine" below says that all three refused it. Whoever repeats WebKit's needs more than its pinned build: the libraries of the system that it is made for. In doubt a section counts.
+
+**What no engine has.** FR19 has a module back as soon as a release ships it.
+
+| Technology | What it is | Looked for, and found | Texts | Sentences |
+|---|---|---|---|---|
+| Layouts in JavaScript | A page brings a way of its own to lay out boxes | `display: layout(a)`, `CSS.layoutWorklet`: no engine | CSS Layout API 1 | 176 |
+| Animations beside the page | JavaScript that moves things while the page is busy | `CSS.animationWorklet`, `WorkletAnimation`: no engine | CSS Animation Worklet 1 | 102 |
+| Animations in groups | Several animations as one, together or one after the other, and effects that a function draws | `GroupEffect`, `SequenceEffect`, `AnimationEffect.parent`: no engine | Web Animations 2, a part | 80 |
+| Animations by an event or by the pointer | An animation that starts with a click without JavaScript, or that follows the mouse. Triggers by the scroll position are in | `event-trigger`, `timeline-trigger-range`, `pointer-timeline`, `PointerTimeline`: no engine | CSS Animation Triggers 1, a part; Pointer-driven Animations 1 | 123 |
+| Moving with the arrow keys | How a television goes from link to link | `spatialNavigationSearch()` and three properties: no engine | CSS Spatial Navigation 1 | 142 |
+| Text in and around any shape | Text that flows inside of a circle, around a box in the middle of a page, or along a round screen. Shapes of floats and `viewport-fit` are in | `wrap-flow`, `wrap-through`, `shape-inside`, `(shape: round)`, `border-boundary`: no engine | CSS Exclusions 1; CSS Shapes 2; CSS Round Display 1, a part | 144, and 20 sections |
+| Books on paper | Running heads, footnotes, dots up to a page number, "see page 12", bookmarks of a PDF, marks for the knife, left and right pages by the direction of the book. `@page` with its sizes and margins is in | `string-set`, `running()`, `leader()`, `target-counter()`, `bookmark-level`, `marks`, `bleed`, `:recto`, `:nth()` of a page: no engine | CSS Generated Content for Paged Media 3; parts of CSS Generated Content 3, CSS Paged Media 3 and CSS Logical Properties 1 | 277 |
+| Lines on one grid | Lines of text that stand at the same height in all columns | `block-step`, `line-height-step`: no engine | CSS Rhythmic Sizing 1 | 75 |
+| Speech | How a voice reads a page: who speaks, how loud, how fast, with which pauses | only `speak` in Chromium and `speak-as` in WebKit, which are in | CSS Speech 1, the rest | 178 |
+| A parser for scripts | CSS that a page has read for itself | `CSS.parseStylesheet`: no engine | CSS Parser API | 3 sections |
+| Parts of form controls | A slider's thumb and track, the parts of a date, by names that all browsers share. `appearance: base-select` and what engines have of `::picker()` are in | `::thumb`, `::track`, `::field-text`, `::step-up`, `control-value()`, `slider-orientation`, `:low-value`: no engine | CSS Forms 1, a part | 70 |
+| Text with an outline | An image or a pattern inside of letters and in their outline. SVG 2 has the others of these properties for the same letters, and WebKit's `stroke-color` for HTML is in | `fill-image`, `stroke-image`, `stroke-align` and the others of these sections: no engine | CSS Fill and Stroke 3, the rest | 172 |
+| Borders and shadows in parts | A border only at the corners, each part of a shadow as a property | `border-limit`, `border-clip`, `box-shadow-color` and the others of these sections: no engine | CSS Borders 4, a part | 56 |
+| Pieces of a box as boxes | One box that goes on in others, each with a style of its own (regions) | `continue: fragments`, `::nth-fragment()`, `region-fragment`: no engine | parts of CSS Overflow 4 and 5 and CSS Fragmentation 4 | 73 |
+| Conditions with names | `@when` with `@else`, media queries that a page defines, features of a television or of glasses, and settings that a page changes | `@when`, `@supports-condition`, `@custom-media`, `environment-blending`, `video-color-gamut`, `prefers-reduced-data`, `navigator.preferences`: no engine | parts of CSS Conditional Rules 5 and Media Queries 5 | 124 |
+| Selectors for the columns of a table and links by an id | The cells of the second column, the field that a label is for, links into the same site | `\|\|`, `:nth-col()`, `/for/`, `:local-link`: no engine | Selectors 5, a part | 19 |
+| Colors as objects | `CSSRGB`, `CSSHSL` and their kind | `CSSColorValue`: no engine | CSS Typed OM 1, a part | 68 |
+| Images from other places | `image()` with an address and another image in case it fails, an element as an image, images with stripes, how many dots an image has | `image(url(a))`, `CSS.elementSources`, `stripes()`, `image-resolution`: no engine | CSS Images 4, a part | 38 |
+| More functions for values | Values that go from one to the next for each level of a list, mixtures, the first value that is valid | `toggle()`, `mix()`, `first-valid()`, `media-progress()`, `container-progress()`: no engine | CSS Values 5, a part | 41 |
+| More of text | Spaces between words of Japanese, lines that begin with one word more, numbers under each other by their point, gaps in lines under a text | `word-space-transform`, `wrap-before`, `text-align: "."`, `text-group-align`, `line-padding`, `text-decoration-skip-box` and the others of these sections: no engine | parts of CSS Text 4 and CSS Text Decoration 4 | 108 |
+| More of layout | One shorthand for the flow of flex and grid, sizes that contain what floats, how a line is filled, ruby that merges, headings in the line of their text, markers on the other side | `item-flow`, `min-intrinsic-sizing`, `width: contain`, `column-width: min-content`, `inline-sizing`, `initial-letter-wrap`, `ruby-merge`, `display: run-in`, `marker-side`: no engine | parts of CSS Grid 3, CSS Sizing 3 and 4, CSS Inline 3, CSS Ruby 1, CSS Display 4 and CSS Lists 3 | 132 |
+| Single properties and methods | | the shorthand `caret`, `nav-up`, `:snapped`, `background-repeat-x`, four descriptors of `@font-face`, `FontFace.features`, `getBoxQuads()`: no engine | parts of CSS User Interface 4, CSS Scroll Snap 2, CSS Backgrounds 4, CSS Fonts 4 and 5, CSS Font Loading 3 and CSSOM View 1 | 52 |
+| When a part of a page was painted | The same as `element-timing`, which is in, for whole parts of a page | `PerformanceContainerTiming`: no engine | Container Timing | 129 |
+
+**What another text of ours has**, which is where it is written:
+
+| What | Texts | Sentences |
+|---|---|---|
+| Levels that a newer one of the same module replaces | CSS Box 3, Fragmentation 3, Containment 1, Display 3, Easing 1, Grid 1, Multi-column 1, Text 3, Text Decoration 3, User Interface 3 and Writing Modes 3; Media Queries 4; WAI-ARIA 1.2 but for how elements get its attributes | 3,741 |
+| Sections that went into another module, or that two have. The one that engines follow counts | parts of CSS Containment 3, Backgrounds 3 and 4, Borders 4, Overflow 3 and 4, Images 4, Fonts 4, Logical Properties 1, Cascading 5 and Positioned Layout 3, and the triggers of Web Animations 2 | 495 |
+| CSS 2, section by section where newer modules say that they replace it: syntax, selectors, the cascade, margins, borders, positions, lists, pages, colors, fonts, text. What stays is what no module defines: block and inline layout with floats, how margins collapse, widths and heights, tables, and the order of painting | CSS 2.1 | 1,243 |
+| The first object model for style, but what WebKit still has of it (`getPropertyCSSValue` and its objects) | DOM Level 2 Style | 901 |
+| `@viewport`, which no engine has; the `meta` element for it is in | CSS Device Adaptation 1 | 65 sections |
+| The last chapter of each module, on what conforms to it. It asks the same of a browser in all; they differ in how they show examples, and in what the W3C asks before a recommendation | 75 texts; CSS Values 4 has it for all | 900 |
+
+**What is for people:** what authors may write with ARIA (ARIA in HTML, 33 sentences; what a browser makes of it is in HTML AAM and counts), and what texts say of their own open questions and drafts (39).
+
+That is 9,731 of the 29,393 sentences of these 114 texts, and 88 sections of three texts whose sentences nobody has read apart. Proposed by the notation lane, with every line read by the coordinator before; coordinator's decision, Dec 30 2026.
