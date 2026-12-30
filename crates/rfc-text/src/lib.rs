@@ -35,10 +35,13 @@ pub fn coverage(root: &Path, inputs: &[(String, PathBuf)]) -> Result<Vec<Unit>> 
     let (_, directory) =
         list.with_context(|| format!("no `--input {}=…`: errata are units too", errata::INPUT))?;
     let errata = errata::read(directory)?;
+    let names: Vec<&str> = inputs.iter().map(|(name, _)| name.as_str()).collect();
+    let numbers = errata::numbers(directory, &names)?;
     let tree = Tree::read(root)?;
     let mut found = Vec::new();
     for (name, directory) in inputs.iter().filter(|(name, _)| name != errata::INPUT) {
         let (text, cited) = text(name, directory)?;
+        let text = errata::with_numbers(text, numbers.get(name.as_str()).map_or(&[], Vec::as_slice))?;
         let rfc = Rfc::read(&text);
         let missing: Vec<&str> = rfc.missing.iter().map(|entry| entry.title.as_str()).collect();
         ensure!(missing.is_empty(), "{name}: the table of contents has what the text has not: {missing:?}");
@@ -92,6 +95,8 @@ const DRAFT: &str = "draft.txt";
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use versions::{DEFAULT_SET, Versions};
 
     use super::*;
@@ -133,7 +138,8 @@ mod tests {
 
     /// spec 004 FR25: of every RFC and draft that is pinned and here, each section of its table of contents is found, and each word
     /// that binds is in some section, or before the first one. What stands at the margin with a number like `5.1` is a section, and
-    /// so is what the text refers to, but for a few places where it means another text.
+    /// so is what the text refers to, but for a few places where it means another text. The number of a section can be a mistake that the RFC
+    /// Editor corrected, as in RFC 2046.
     #[test]
     fn nothing_of_a_pinned_text_is_lost() {
         let versions = Versions::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")).unwrap();
@@ -143,10 +149,15 @@ mod tests {
             pin.files.contains_key(DRAFT)
                 || name.starts_with("rfc") && pin.files.contains_key(&format!("{name}.txt"))
         };
-        for (name, ..) in set.own().filter(|(name, _, pin)| is_one(name, pin)) {
+        let names: Vec<&str> =
+            set.own().filter(|(name, _, pin)| is_one(name, pin)).map(|(name, ..)| name).collect();
+        let list = set.if_there(errata::INPUT).unwrap();
+        let numbers = list.map_or_else(BTreeMap::new, |list| errata::numbers(&list, &names).unwrap());
+        for name in names {
             // What is not fetched can't be looked at.
             let Some(directory) = set.if_there(name).unwrap() else { continue };
             let (text, _) = text(name, &directory).unwrap();
+            let text = errata::with_numbers(text, numbers.get(name).map_or(&[], Vec::as_slice)).unwrap();
             let rfc = Rfc::read(&text);
             wrong.extend(rfc.missing.iter().map(|entry| format!("{name}: no section `{}`", entry.title)));
             let paragraphs = rfc.sections.iter().flat_map(|section| &section.paragraphs).chain(&rfc.front);

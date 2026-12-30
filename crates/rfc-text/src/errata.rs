@@ -74,6 +74,51 @@ pub struct Published {
     pub becomes: String,
 }
 
+/// The title of a section with its number in the text, and with that which it has by an erratum: RFC 2046 has two sections 9, and the first one
+/// is 8 (erratum 509).
+pub type Renumbered = (String, String);
+
+/// The numbers of sections that verified errata correct, by the names of the texts.
+pub fn numbers(directory: &Path, texts: &[&str]) -> Result<BTreeMap<String, Vec<Renumbered>>> {
+    let mut found: BTreeMap<String, Vec<Renumbered>> = BTreeMap::new();
+    for own in published(directory, None, texts)?.into_values() {
+        if let Some(titles) = renumbered(&own) {
+            found.entry(own.text).or_default().push(titles);
+        }
+    }
+    Ok(found)
+}
+
+fn renumbered(own: &Published) -> Option<Renumbered> {
+    let [written, becomes] = [own.written.trim(), own.becomes.trim()];
+    // `9.` and `Security Considerations`
+    let parts = |title: &str| -> Option<(Number, String)> {
+        let (number, words) = title.split_once(char::is_whitespace).filter(|_| !title.contains('\n'))?;
+        let digits = number.strip_suffix('.')?;
+        Some((Number::parse(digits)?, words.trim().to_string()))
+    };
+    let ((before, title), (after, same)) = (parts(written)?, parts(becomes)?);
+    let is_one = own.status == Status::Verified && before != after && title == same;
+    is_one.then(|| (written.to_string(), becomes.to_string()))
+}
+
+/// A text with these numbers, each at its title, which stands at the margin once.
+pub fn with_numbers(text: String, numbers: &[Renumbered]) -> Result<String> {
+    let mut lines: Vec<&str> = text.split('\n').collect();
+    if numbers.is_empty() {
+        return Ok(text);
+    }
+    for (written, becomes) in numbers {
+        let is_it = |line: &&str| line.trim_end() == written;
+        ensure!(
+            lines.iter().filter(|line| is_it(line)).count() == 1,
+            "`{written}` is no title of one section"
+        );
+        lines.iter_mut().filter(|line| is_it(line)).for_each(|line| *line = becomes);
+    }
+    Ok(lines.join("\n"))
+}
+
 /// The errata of some texts with their words, by their numbers: those of the list, and those that have a page, where the pages are here.
 pub fn published(list: &Path, pages: Option<&Path>, texts: &[&str]) -> Result<BTreeMap<u32, Published>> {
     let mut found = BTreeMap::new();
@@ -195,6 +240,39 @@ mod tests {
             ("Status:", "State:"),
         ] {
             assert!(of_page("rfc1", &page.replace(from, to)).is_err(), "{to}");
+        }
+    }
+
+    /// spec 003 FR7, spec 004 FR25: a section has the number that a verified erratum gives it, and only one with the same title gets one.
+    #[test]
+    fn numbers_of_sections_are_corrected() {
+        let own = [("9.  Two".to_string(), "8.  Two".to_string())];
+        let text = "\n7.  One\n\n   Words of 9.  Two\n\n9.  Two\n\n9.  Three\n".to_string();
+        let numbered = with_numbers(text.clone(), &own).unwrap();
+        assert_eq!(numbered, text.replace("\n9.  Two", "\n8.  Two"));
+        assert_eq!(with_numbers(text.clone(), &[]).unwrap(), text);
+        assert!(with_numbers(numbered, &own).is_err());
+        assert!(with_numbers(format!("{text}9.  Two\n"), &own).is_err());
+        let title = |status, written: &str, becomes: &str| {
+            renumbered(&Published {
+                text: "rfc1".into(),
+                status,
+                written: written.into(),
+                becomes: becomes.into(),
+            })
+        };
+        assert_eq!(
+            title(Status::Verified, " 9.  Two\r\n", "8. Two"),
+            Some(("9.  Two".into(), "8. Two".into()))
+        );
+        for (status, written, becomes) in [
+            (Status::Held, "9.  Two", "8.  Two"),
+            (Status::Verified, "9.  Two", "8.  Three"),
+            (Status::Verified, "9.  Two", "9.  Two"),
+            (Status::Verified, "9.  Two\n\n   Words", "8.  Two\n\n   Words"),
+            (Status::Verified, "MD2 to Historic Status", "MD4 to Historic Status"),
+        ] {
+            assert_eq!(title(status, written, becomes), None, "{written}");
         }
     }
 

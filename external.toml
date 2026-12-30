@@ -10264,6 +10264,16 @@ files = { "rfc8187.txt" = "https://www.rfc-editor.org/rfc/rfc8187.txt" }
 hash = "sha256:f0756b4c9a5b6ffb9111ef2315f916bdce4c7d19bef9665c39ba7fea41200612"
 license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
 
+[rfc2046]
+title = "RFC 2046, Multipurpose Internet Mail Extensions (MIME) Part Two: Media Types"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc2046.versions.1996-11]
+files = { "rfc2046.txt" = "https://www.rfc-editor.org/rfc/rfc2046.txt" }
+hash = "sha256:63f717fe6f1c370c1385fca0dc24feacced3523df0d299764bff42f9d3f2633e"
+license = 'distribution is unlimited ("Status of This Memo")'
+
 [rfc2183]
 title = "RFC 2183, Communicating Presentation Information in Internet Messages: The Content-Disposition Header Field"
 used-by = ["coverage"]
