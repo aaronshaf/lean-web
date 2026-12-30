@@ -6,7 +6,7 @@ import Shaders.Wgsl.Gen.ExamplesTest
 # Tests of what a tree is read as
 
 A module is written out again from its parts, and has to have the tokens that it had, each at its place, but for those that say nothing: a comma behind the last one of
-a list, a colon behind the selectors of a `case`, and a semicolon that ends nothing.
+a list, a colon behind the selectors of a `case`, the `case` before a `default` that is alone, and a semicolon that ends nothing.
 -/
 
 namespace Shaders.Test.Wgsl.Abstract
@@ -65,7 +65,7 @@ def ofAttribute (a : Attribute) : List Written :=
   let parts := match a.name, names with
     | some .diagnostic, severity :: rule => [[ofName severity], ofNames "." rule]
     | _, names => names.map ([ofName ·]) ++ ofExprs a.arguments
-  at_ "@" a.place :: name :: if parts.isEmpty then [] else between "(" ")" (separated "," parts)
+  at_ "@" a.place :: name :: if a.hasParens then between "(" ")" (separated "," parts) else []
 
 def ofAttributes (all : List Attribute) : List Written := all.flatMap ofAttribute
 
@@ -169,22 +169,29 @@ def ofModule (m : Module) : List Written := m.directives.flatMap ofDirective ++ 
 
 /-! ## What a module had -/
 
-/-- The tokens of a text without those that say nothing. `parens` is how many parentheses are open, for in the header of a `for` every semicolon counts, and `last` is
-what stands before. -/
-def withoutSilent (parens : Nat) (last : String) : List (String × Place) → List (String × Place)
+/-- The tokens of a text without those that say nothing. `parens` is how many parentheses are open, for in the header of a `for` every semicolon counts, `isSelector` says
+that the token is behind a `case`, and `last` is what stands before. Where a `case` says nothing, the `default` behind it has its place, which is that of the clause. -/
+def withoutSilent (parens : Nat) (isSelector : Bool) (last : String) : List (String × Place) → List (String × Place)
   | [] => []
+  | ("case", place) :: ("default", place') :: rest =>
+    if (rest.head?.map (·.1)).getD "" ∈ ["{", ":", "@"] then ("default", place) :: withoutSilent parens true "default" rest
+    else ("case", place) :: ("default", place') :: withoutSilent parens true "default" rest
   | (text, place) :: rest =>
     let next := (rest.head?.map (·.1)).getD ""
-    if text = "," ∧ next ∈ [")", ">", "}", ";", "{"] ∨ text = ":" ∧ next = "{" ∨ text = ";" ∧ parens = 0 ∧ last ∈ ["", "{", "}", ";"] then
-      withoutSilent parens last rest
-    else
-      (text, place) :: withoutSilent (if text = "(" then parens + 1 else if text = ")" then parens - 1 else parens) text rest
+    let isSilent : Bool := match text with
+      | "," => next ∈ [")", ">", "}", ";", "{"] ∨ isSelector ∧ next ∈ [":", "@"]
+      | ":" => next = "{" ∨ next = "@"
+      | ";" => parens = 0 ∧ last ∈ ["", "{", "}", ";"]
+      | _ => false
+    let parens := if text = "(" then parens + 1 else if text = ")" then parens - 1 else parens
+    let rest := withoutSilent parens (text = "case" ∨ isSelector ∧ text ∉ ["{", "@"]) (if isSilent then last else text) rest
+    if isSilent then rest else (text, place) :: rest
 
 /-- Whether a module has its own tokens at their own places when it is written out from its parts, and `none` if it is none. -/
 def goesAround (text : String) : Option Bool := match parse text with
   | .error _ => none
   | .ok tree => some ((abstract tree).any fun m =>
-      let own := withoutSilent 0 "" (tree.leaves.map fun (_, text, place) => (text, place))
+      let own := withoutSilent 0 false "" (tree.leaves.map fun (_, text, place) => (text, place))
       let written := ofModule m
       written.map (·.1) = own.map (·.1) ∧ (written.zip own).all fun ((_, found), (_, place)) => found.all (· = place))
 
@@ -205,10 +212,10 @@ def forms : List String := [
     "fn f() @diagnostic(off, a.b) { ; { ; } let a = -b.c[1][2].d * !e + (~f / *g) - &h; let i: T = f(1, 2,); var<function> j: i32; var k = array<i32, 2>(1, 2); const l = 3; }",
     "fn f() { a = 1; *b.c += 2; (d)[1] <<= 3; _ = e; f++; g[0]--; h(); i<j>(k); return; discard; const_assert a < b; const_assert a < b && c > d; }",
     "fn f() { if a {} if b {} else {} if c {} else if d {} else if e { return 1; } else { f(); } @diagnostic(off, x) if g { let a = 1; } }",
-    "fn f() { switch a { case 1: {} case 2, 3, {} case 4, default { break; } } switch (b) @diagnostic(off, x) { default: {} } @diagnostic(off, y) switch c { default {} } }",
+    "fn f() { switch a { case 1: {} case 2, 3, {} case 4, default { break; } } switch (b) @diagnostic(off, x) { default: {} } @diagnostic(off, y) switch c { default {} } switch d { case default {} case default: @diagnostic(off, x) {} case 1, default, @diagnostic(off, x) {} } }",
     "fn f() { loop {} loop { a(); continuing {} } loop @diagnostic(off, x) { continue; continuing @diagnostic(off, y) { b(); break if c; } } @diagnostic(off, z) loop { break; } }",
     "fn f() { for (;;) {} for (a = 1; ; ) {} for (; b; ) {} for (;; c++) {} for (var d = 1; d < 2; d++) {} for (e(); ; f()) {} @diagnostic(off, x) for (;;) @diagnostic(off, y) {} }",
-    "fn f() { while a {} @diagnostic(off, x) while a < b @diagnostic(off, y) { continue; } } @fragment fn g() {} @compute @workgroup_size(1, 2, 3) fn h() {} @vertex fn i() {} @foo(1, 2) fn j() {}",
+    "fn f() { while a {} @diagnostic(off, x) while a < b @diagnostic(off, y) { continue; } } @fragment fn g() {} @compute @workgroup_size(1, 2, 3) fn h() {} @vertex fn i() {} @foo@foo(1, 2) @foo() @foo fn j() {}",
     "fn f() { let a = b | c | d; let e = f & g; let h = i ^ j; let k = l << m; let n = o >> p; let q = r <= s; let t = u != v; let w = x || y || z; let aa = b % c; let d = e == f; let h = 0x1p3 + 1.5h; }"
   ]
 
@@ -253,7 +260,8 @@ def mentions : List (String × List String) := [
     ("fn f() { for (var i = 1; ; g(i)) { let g = 1; } }", ["g"]), ("fn f() { while a { let a = 1; _ = a; } }", ["a"]),
     ("fn f() { loop { let a = 1; continuing { let b = a; break if b > c; } } }", ["c"]), ("fn f() { loop { continuing { let b = 1; } } _ = b; }", ["b"]),
     ("fn f() { switch x { case y: { let z = 1; _ = z; } default { _ = z; } } }", ["x", "y", "z"]),
-    ("fn f() { if a { let b = 1; } else if b {} else { _ = c; } }", ["a", "b", "c"]), ("fn f() { @diagnostic(off, q) if true {} }", []),
+    ("fn f() { if a { let b = 1; } else if b {} else { _ = c; } }", ["a", "b", "c"]), ("fn f() { @diagnostic(off, q) if true {} }", []), ("fn f() { @size(a) if true { @size(b) loop { break; } } }", ["a", "b"]),
+    ("fn f() @size(a) { @size(b) for (;;) @size(c) {} @size(d) while x {} @size(e) switch y @size(g) { default {} } }", ["a", "b", "c", "d", "x", "e", "y", "g"]),
     ("fn f() { var<function> a = array<T, n>(b); a[c].d += e; g(h, *i); }", ["function", "array", "T", "n", "b", "c", "e", "g", "h", "i"])
   ]
 

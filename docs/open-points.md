@@ -258,13 +258,18 @@ Where the texts that `subprojects/net/` follows (spec 069) leave a client a choi
 
 ## WebGPU Shading Language
 
-Where WGSL lets an implementation choose. "?" means that nobody has looked at the browsers yet.
+Where WGSL lets an implementation choose. A number keeps the bounds of everything that is allowed in its place (spec 067 FR2, DEC-8), and the last column has the value that is gone on with. "?" means that nobody has looked at the browsers yet.
 
 | Section | What it leaves open | The browsers | Here |
 |---|---|---|---|
 | §2.2 Errors | Whether a shader is refused that satisfies every requirement, because it is too complex or because of a defect | Chromium 159.0.8154.112 refuses more than 127 parentheses in one another, and Firefox 162.0.2 more than 198 (*seen*, with WebGPU on SwiftShader, Dec 30 2026) | None is refused |
 | §2.4 Limits | Whether a module is taken that goes beyond the limits of the table | Of blocks in one another, both take 127, which is the limit, and no more (*seen*, in the same way). The other limits: ? | It is taken |
 | §3.3 Comments | Which comment is meant where two begin at one place: in `/*/*/ */ */` the first five characters are one, and so are all of them | Chromium 159.0.8154.112 and Firefox 162.0.2: all of them (*seen*, in the same way) | All of them |
+| §3.5.2 Numeric Literals | Which of two numbers a literal stands for that has more than 20 digits, or 16 in hexadecimal | ? | The one nearest to the middle of the two that it is cut to: `1.00000005960464477539063f` is 1 |
+| §8.2 Indeterminate values | Any value of the type | ? | The zero value |
+| §15.7.2 Differences from IEEE-754, §15.7.3 Floating Point Rounding and Overflow, §15.7.4 Floating Point Accuracy | How a result is rounded, whether a subnormal number becomes 0, and how far a result is from the exact one within the table's bounds | ? | The nearest number, and no subnormal number becomes 0 |
+| §15.7.5 Reassociation and Fusion | The order of operations, and whether two become one | ? | The order in which they stand, one after the other |
+| §17.5.34 `frexp` | The exponent of 0 | ? | 0 |
 
 ## AV1
 

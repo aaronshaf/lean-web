@@ -49,6 +49,8 @@ structure Attribute where
   place : Place
   arguments : List Expr
   names : List Name
+  /-- Whether it has parentheses, which can be empty behind a name that the text does not know. -/
+  hasParens : Bool := false
 deriving Repr, Inhabited
 
 /-- What a declaration of a variable or a value begins with (§7). -/

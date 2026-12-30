@@ -49,27 +49,27 @@ def Stmt.mentions (bound : List String) : Stmt → List String
   | .assign _ a _ b => free bound (a.mentions ++ b.mentions)
   | .«if» all _ e body none => free bound (ofAttributes all ++ e.mentions) ++ body.mentions bound
   | .«if» all _ e body (some rest) => free bound (ofAttributes all ++ e.mentions) ++ body.mentions bound ++ rest.mentions bound
-  | .switch all _ e _ clauses => free bound (ofAttributes all ++ e.mentions) ++ ofClauses bound clauses
-  | .loop _ _ (.mk _ _ statements) none => ofStatements bound statements []
-  | .loop _ _ (.mk _ _ statements) (some (.mk _ body breakIf)) =>
+  | .switch all _ e own clauses => free bound (ofAttributes (all ++ own) ++ e.mentions) ++ ofClauses bound clauses
+  | .loop all _ (.mk own _ statements) none => free bound (ofAttributes (all ++ own)) ++ ofStatements bound statements []
+  | .loop all _ (.mk own _ statements) (some (.mk _ body breakIf)) =>
     let inside := declaredBy statements ++ bound
-    ofStatements bound statements [] ++ body.mentions inside ++
+    free bound (ofAttributes (all ++ own)) ++ ofStatements bound statements [] ++ body.mentions inside ++
       -- What the last block declares is in scope for the condition behind it.
       free (body.declares ++ inside) (ofOption breakIf)
-  | .«for» _ _ none condition none body => free bound (ofOption condition) ++ body.mentions bound
-  | .«for» _ _ none condition (some update) body => free bound (ofOption condition) ++ update.mentions bound ++ body.mentions bound
-  | .«for» _ _ (some first) condition none body =>
+  | .«for» all _ none condition none body => free bound (ofAttributes all ++ ofOption condition) ++ body.mentions bound
+  | .«for» all _ none condition (some update) body => free bound (ofAttributes all ++ ofOption condition) ++ update.mentions bound ++ body.mentions bound
+  | .«for» all _ (some first) condition none body =>
     let inside := first.declares ++ bound
-    first.mentions bound ++ free inside (ofOption condition) ++ body.mentions inside
-  | .«for» _ _ (some first) condition (some update) body =>
+    free bound (ofAttributes all) ++ first.mentions bound ++ free inside (ofOption condition) ++ body.mentions inside
+  | .«for» all _ (some first) condition (some update) body =>
     let inside := first.declares ++ bound
-    first.mentions bound ++ free inside (ofOption condition) ++ update.mentions inside ++ body.mentions inside
-  | .«while» _ _ e body => free bound e.mentions ++ body.mentions bound
+    free bound (ofAttributes all) ++ first.mentions bound ++ free inside (ofOption condition) ++ update.mentions inside ++ body.mentions inside
+  | .«while» all _ e body => free bound (ofAttributes all ++ e.mentions) ++ body.mentions bound
   | .declare b => free bound b.mentions
   | .compound body => body.mentions bound
 
 def Block.mentions (bound : List String) : Block → List String
-  | .mk _ _ statements => ofStatements bound statements []
+  | .mk all _ statements => free bound (ofAttributes all) ++ ofStatements bound statements []
 
 def ofStatements (bound : List String) : List Stmt → List String → List String
   | [], sum => sum

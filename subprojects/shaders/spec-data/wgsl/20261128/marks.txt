@@ -2,6 +2,8 @@
 # (docs/notation.md, "Sentences outside the lists"). `wgsl-gen mark` writes the words, and `wgsl-gen coverage` compares them.
 parsing/1 Shaders.Wgsl.parse, Shaders.Wgsl.treeOf, Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.nextToken, Shaders.Wgsl.nextToken_is_longest, Shaders.Syntax.goesOn, Shaders.Wgsl.removeComments, Shaders.Wgsl.withoutComments, Shaders.Wgsl.templateLists
   Parsing Remove comments: • Replace the first comment with a space code
+overload-resolution-section Shaders.Wgsl.resolve, Shaders.Wgsl.Candidate.isPreferred
+  Overload resolution for _P_ proceeds as follows, with the goal of finding
 floating-point-conversion/1 Shaders.Wgsl.toFloat
   Otherwise the conversion proceeds as follows: Set _X'_ to the original
 intro/prose-1 reader
@@ -170,6 +172,10 @@ terms-and-notation/prose-28 Raster.Real.truncate
   for real number _x_, computes the nearest whole number whose absolute
 terms-and-notation/prose-29 Raster.Real.truncate
   truncate(_x_) = ⌊_x_⌋ if _x_ ≥ 0, and ⌈_x_⌉ if _x_ < 0.
+roundup Shaders.Wgsl.roundUp
+  The roundUp function is defined for positive integers _k_ and _n_ as:
+terms-and-notation/prose-30 Shaders.Wgsl.roundUp
+  roundUp(_k_, _n_) = ⌈_n_ ÷ _k_⌉ × _k_
 transpose Shaders.Wgsl.transposed
   The transpose of an _c_-column _r_-row matrix _A_ is the _r_-column
 terms-and-notation/prose-32 Shaders.Wgsl.transposed
@@ -862,12 +868,18 @@ enable-extensions-sec/requirement-2 data syntax-translation_unit, syntax-enable_
   Like other directives, if an enable directive is present, it must appear
 enable-extensions-sec/prose-6 head
   The valid enable-extensions are listed in the following table.
+enable-extensions-sec/table-1/cell-24 Shaders.Wgsl.atomicFunctions, Shaders.Wgsl.Asked.ask; data atomic-types
+  The built-in functions atomicStoreMin and atomicStoreMax are valid to use
 language-extensions-sec/prose-1 reader
   Language extensions embody functionality which could reasonably be
 language-extensions-sec/prose-3 reader
   A WGSL module can use a requires-directive to signal the potential for
 language-extensions-sec/requirement-1 data syntax-translation_unit, syntax-language_extension_name
   Like other directives, if a requires-directive is present, it must appear
+language-extensions-sec/table-1/cell-12 Shaders.Wgsl.Types.requiredAlign, Shaders.Wgsl.Types.obeysLayout
+  Allow buffers in the uniform address space to use the same memory layout
+language-extensions-sec/table-1/cell-32 Shaders.Wgsl.atomicFunctions, Shaders.Wgsl.Asked.ask; data atomic-types
+  Supports the atomicStoreMin and atomicStoreMax built-in functions on
 declaration data syntax-global_decl
   A declaration associates an identifier with one of the following kinds of
 declaration-and-scope/prose-12 head
@@ -916,10 +928,20 @@ types/prose-13 reader
   the spelling is different for structure types, or types containing
 types/prose-14 reader
   Some WGSL types are only used for analyzing a source program and for
+expression Shaders.Wgsl.Term, Shaders.Wgsl.Expr
+  A WGSL value is computed by evaluating an expression. An expression is a
 type-checking-section/prose-1 head
   The particular value produced by an expression evaluation depends on:
+type-assertion Shaders.Wgsl.Fact
+  A type assertion is a mapping from some WGSL source expression to a WGSL
+type-checking-section/prose-2 Shaders.Wgsl.Fact
+  e: T
+type-checking-section/prose-3 Shaders.Wgsl.Fact
+  is a type assertion meaning T is the static type of WGSL expression e.
 type-checking-section/requirement-1 reader
   Statements often use expressions, and may place requirements on the
+syntactic-phrase Shaders.Wgsl.Phrase, Shaders.Wgsl.Rule
+  Type checking can be performed by recursively applying type rules to
 type-rule Shaders.Wgsl.Rule
   Type checking can be performed by recursively applying type rules to
 type-rule-conclusion Shaders.Wgsl.Rule.conclusions
@@ -946,10 +968,28 @@ type-checking-section/prose-12 Shaders.Wgsl.Premise
   Conditions on the other schematic parameters, if any.
 type-checking-section/prose-13 Shaders.Wgsl.Premise
   Optionally, other static context.
+type-parameters Shaders.Wgsl.Substitution
+  Type rules may have type parameters in their preconditions and
+parameterized Shaders.Wgsl.Substitution
+  Type rules may have type parameters in their preconditions and
+fully-elaborated Shaders.Wgsl.Substitution.apply
+  Type rules may have type parameters in their preconditions and
+substitution Shaders.Wgsl.Substitution
+  Type rules may have type parameters in their preconditions and
 type-checking-section/prose-14 reader
   For example, here is the type rule for logical negation (an expression of
 type-checking-section/prose-15 reader
   This is a parameterized rule, because it contains the type parameter _T_,
+overload Shaders.Wgsl.Candidate
+  Each fully elaborated rule we can produce from a parameterized rule by
+type-rule-applies-to-a-syntactic-phrase Shaders.Wgsl.candidates
+  A type rule applies to a syntactic phrase when:
+type-checking-section/prose-16 Shaders.Wgsl.candidates, Shaders.Wgsl.Asked.askAll
+  The rule's conclusion matches a valid parse of the syntactic phrase, and
+type-checking-section/prose-17 Shaders.Wgsl.candidates, Shaders.Wgsl.Asked.askAll
+  The rule's preconditions are satisfied.
+type-checking-section/prose-18 Shaders.Wgsl.candidates, Shaders.Wgsl.Asked.askAll
+  A parameterized type rule applies to an expression if there exists a
 type-checking-section/prose-19 reader
   Consider the expression, `1u+2u`. It has two literal subexpressions: `1u`
 type-checking-section/prose-20 reader
@@ -966,8 +1006,18 @@ type-checking-section/prose-29 reader
   Continuing the example above, only one type rule applies to the
 statically-typed-language reader
   WGSL is a statically typed language because type checking a WGSL module
+type-rule-tables Shaders.Wgsl.expressionRules
+  The WGSL type rules for expressions are organized into type rule tables,
 conversion-rank/prose-1 head
   When a type assertion _e_:_T_ is used as a type rule precondition, it is
+conversion-rank/prose-2 Shaders.Wgsl.Asked.typed, Shaders.Wgsl.conversionRank
+  _e_ is already of type _T_, or
+conversion-rank/prose-3 Shaders.Wgsl.Asked.typed, Shaders.Wgsl.conversionRank
+  _e_ is of type _S_, and type _S_ is automatically convertible to type
+conversionrank Shaders.Wgsl.conversionRank
+  The rule is codified by the ConversionRank function over pairs of types,
+feasible-automatic-conversion Shaders.Wgsl.conversionRank, Shaders.Wgsl.Value.convert
+  A feasible automatic conversion converts a value from type Src to type
 conversion-rank/table-1/cell-20 Shaders.Wgsl.convertScalar, Shaders.Wgsl.toFloat
   See § 15.7.6 Floating Point Conversion
 conversion-rank/table-1/cell-24 Shaders.Wgsl.convertScalar, Shaders.Wgsl.toFloat
@@ -982,8 +1032,46 @@ conversion-rank/table-1/cell-40 Shaders.Wgsl.convertScalar
   Behaves as AbstractInt to AbstractFloat, and then AbstractFloat to f32
 conversion-rank/table-1/cell-44 Shaders.Wgsl.convertScalar
   Behaves as AbstractInt to AbstractFloat, and then AbstractFloat to f16
+conversion-rank/table-1/cell-48 Shaders.Wgsl.rankWith
+  Inherit conversion rank from component type.
+conversion-rank/table-1/cell-52 Shaders.Wgsl.rankWith
+  Inherit conversion rank from component type.
+conversion-rank/table-1/cell-56 Shaders.Wgsl.rankWith
+  Inherit conversion rank from component type. Note: Only fixed-size arrays
+conversion-rank/table-1/cell-92 Shaders.Wgsl.rankWith
+  Convert a fixed-size buffer pointer argument to a smaller sized pointer
+conversion-rank/table-1/cell-96 Shaders.Wgsl.rankWith
+  Convert a fixed-size buffer pointer argument to a runtime-sized buffer
+conversion-rank/table-1/cell-100 Shaders.Wgsl.conversionRank
+  There are no automatic conversions between other types.
+concretization Shaders.Wgsl.concretization
+  The type `T` is the concretization of type `S` if:
+conversion-rank/prose-5 Shaders.Wgsl.concretization
+  `T` is concrete, and
+conversion-rank/prose-6 Shaders.Wgsl.concretization
+  `T` is not a reference type, and
+conversion-rank/prose-7 Shaders.Wgsl.concretization
+  `T` is not a swizzle view type, and
+conversion-rank/prose-8 Shaders.Wgsl.concretization
+  ConversionRank(`S`, `T`) is finite, and
+conversion-rank/prose-9 Shaders.Wgsl.concretization
+  For any other type `T2` satisfying the above criteria,
+overload-resolution Shaders.Wgsl.resolve
+  When more than one type rule applies to a syntactic phrase, a
+overload-candidates Shaders.Wgsl.candidates
+  Consider a syntactic phrase _P_, and all type rules that apply to _P_.
+overload-resolution-section/prose-1 Shaders.Wgsl.candidates, Shaders.Wgsl.Asked.askAll
+  Its preconditions have been met either directly or through automatic
+overload-resolution-section/prose-2 Shaders.Wgsl.candidates, Shaders.Wgsl.Asked.askAll
+  Its conclusion has:
+overload-resolution-section/prose-3 Shaders.Wgsl.candidates, Shaders.Wgsl.Asked.askAll
+  A syntactic form matching a valid parse of _P_, and
+overload-resolution-section/prose-4 Shaders.Wgsl.candidates, Shaders.Wgsl.Asked.askAll
+  A type assertion corresponding to each top-level expression in _P_.
 plain-types-section/prose-1 reader
   Plain types are types for the machine representation of boolean values,
+plain-type Shaders.Wgsl.Types.isIn
+  A plain type is either a scalar type, an atomic type, or a composite
 abstract-types/requirement-1 reader
   Certain expressions are evaluated at shader-creation time, and with a
 abstract-numeric-types Shaders.Wgsl.Scalar.abstractInt, Shaders.Wgsl.Scalar.abstractFloat
@@ -994,6 +1082,10 @@ abstractfloat Shaders.Wgsl.Scalar.format?
   The AbstractFloat type is the set of finite floating point numbers
 abstract-types/requirement-2 Shaders.Wgsl.ofExact, Shaders.Wgsl.finish
   An evaluation of an expression in one of these types must not overflow or
+type-abstract Shaders.Wgsl.Types.isIn, Shaders.Wgsl.Types.traits
+  A type is abstract if it is an abstract numeric type or contains an
+type-concrete Shaders.Wgsl.Types.isIn, Shaders.Wgsl.Types.traits
+  A type is abstract if it is an abstract numeric type or contains an
 abstract-types/prose-2 reader
   A numeric literal without a suffix denotes a value in an abstract numeric
 abstract-types/prose-3 Shaders.Wgsl.literalValue
@@ -1088,6 +1180,12 @@ f32 Shaders.Wgsl.Scalar.format?
   The f32 type is the set of 32-bit floating point values of the binary32
 floating-point-types/prose-1 data floating-point-types
   The following table lists certain extreme values for floating point
+scalar Shaders.Wgsl.Types.isIn, Shaders.Wgsl.Scalar
+  The scalar types are bool, AbstractInt, AbstractFloat, i32, u32, f32, and
+numeric-scalar Shaders.Wgsl.Types.isIn
+  The numeric scalar types are AbstractInt, AbstractFloat, i32, u32, f32,
+integer-scalar Shaders.Wgsl.Types.isIn, Shaders.Wgsl.Scalar.isInteger
+  The integer scalar types are AbstractInt, i32, and u32.
 scalar-conversion Shaders.Wgsl.convertScalar
   A scalar conversion maps a value in one scalar type to a value in a
 scalar-types/prose-1 Shaders.Wgsl.convertScalar, Shaders.Wgsl.Value.convert
@@ -1096,6 +1194,8 @@ scalar-types/prose-2 Shaders.Wgsl.convertScalar, Shaders.Wgsl.Value.convert
   When converting a const-expression in an abstract numeric type to another
 vector Shaders.Wgsl.Ty.vec
   A vector is a grouped sequence of 2, 3, or 4 scalar components.
+numeric-vector Shaders.Wgsl.Types.isIn
+  A vector is a numeric vector if its component type is a numeric scalar.
 vector-types/prose-1 reader
   Key use cases of a vector include:
 vector-types/prose-2 reader
@@ -1134,6 +1234,10 @@ array-types/prose-3 head
   If _N_ is not greater than zero:
 array-types/prose-13 head
   Two array types are the same if and only if all of the following are
+structure Shaders.Wgsl.Structure
+  A structure is a named grouping of named member values.
+member Shaders.Wgsl.Member
+  A structure is a named grouping of named member values.
 struct-types/prose-2 Shaders.Wgsl.Ty.struct
   Two structure types are the same if and only if they have the same name.
 struct-types/prose-10 head
@@ -1142,8 +1246,62 @@ struct-types/prose-14 head
   The following attributes can be applied to structure members:
 composite-types/prose-1 head
   The composite types are:
+nesting-depth Shaders.Wgsl.Types.traits, Shaders.Wgsl.Traits.depth
+  For a composite type _T_, the nesting depth of _T_, written
+composite-types/prose-6 Shaders.Wgsl.Types.traits
+  1 for a vector type
+composite-types/prose-7 Shaders.Wgsl.Types.traits
+  2 for a matrix type
+composite-types/prose-8 Shaders.Wgsl.Types.traits
+  1 + NestDepth(_E_) for an array type with element type _E_
+composite-types/prose-9 Shaders.Wgsl.Types.traits
+  1 + max(NestDepth(M<sub>1</sub>),..., NestDepth(M<sub>N</sub>)) if _T_ is
 constructible-types/prose-1 reader
   Many kinds of values can be created, loaded, stored, passed into
+constructible Shaders.Wgsl.Types.traits, Shaders.Wgsl.Types.isIn
+  A type is constructible if it is one of:
+constructible-types/prose-2 Shaders.Wgsl.Types.traits
+  a scalar type
+constructible-types/prose-3 Shaders.Wgsl.Types.traits
+  a vector type
+constructible-types/prose-4 Shaders.Wgsl.Types.traits
+  a matrix type
+constructible-types/prose-5 Shaders.Wgsl.Types.traits
+  a fixed-size array type, if it has creation-fixed footprint and its
+constructible-types/prose-6 Shaders.Wgsl.Types.traits
+  a structure type, if all its members are constructible.
+creation-fixed-footprint Shaders.Wgsl.Types.traits
+  A type has a creation-fixed footprint if its concretization has a size
+fixed-footprint Shaders.Wgsl.Types.traits
+  A type has a fixed footprint if its size is fully determined at pipeline
+fixed-footprint-types/prose-1 Shaders.Wgsl.Types.traits
+  The types with creation-fixed footprint are:
+fixed-footprint-types/prose-2 Shaders.Wgsl.Types.traits
+  a scalar type
+fixed-footprint-types/prose-3 Shaders.Wgsl.Types.traits
+  a vector type
+fixed-footprint-types/prose-4 Shaders.Wgsl.Types.traits
+  a matrix type
+fixed-footprint-types/prose-5 Shaders.Wgsl.Types.traits
+  an atomic type
+fixed-footprint-types/prose-6 Shaders.Wgsl.Types.traits
+  a fixed-size array type, when:
+fixed-footprint-types/prose-7 Shaders.Wgsl.Types.traits
+  its element count is a const-expression.
+fixed-footprint-types/prose-8 Shaders.Wgsl.Types.traits
+  a structure type, if all its members have creation-fixed footprint.
+fixed-footprint-types/prose-9 Shaders.Wgsl.Types.traits
+  a fixed-size buffer type, when:
+fixed-footprint-types/prose-10 Shaders.Wgsl.Types.traits
+  its size is a const-expression.
+fixed-footprint-types/prose-11 Shaders.Wgsl.Types.traits
+  The types with a fixed footprint are any of:
+fixed-footprint-types/prose-12 Shaders.Wgsl.Types.traits
+  a type with creation-fixed footprint
+fixed-footprint-types/prose-13 Shaders.Wgsl.Types.traits
+  a fixed-size array type (without further constraining its element count)
+fixed-footprint-types/prose-14 Shaders.Wgsl.Types.traits
+  a fixed-size buffer type (without further constraining its size)
 buffer Shaders.Wgsl.Ty.buffer
   A buffer value denotes memory whose contents can be interpreted as
 buffer-types/prose-3 head
@@ -1164,6 +1322,44 @@ memory-views/prose-1 reader
   In addition to calculating with plain values, a WGSL program will also
 memory-views/prose-4 Shaders.Wgsl.Ty.ref
   an access mode.
+storable Shaders.Wgsl.Types.traits, Shaders.Wgsl.Types.isIn
+  A type is storable if it is both concrete and one of:
+storable-types/prose-1 Shaders.Wgsl.Types.traits
+  a scalar type
+storable-types/prose-2 Shaders.Wgsl.Types.traits
+  a vector type
+storable-types/prose-3 Shaders.Wgsl.Types.traits
+  a matrix type
+storable-types/prose-4 Shaders.Wgsl.Types.traits
+  an atomic type
+storable-types/prose-5 Shaders.Wgsl.Types.traits
+  an array type
+storable-types/prose-6 Shaders.Wgsl.Types.traits
+  a structure type
+storable-types/prose-7 Shaders.Wgsl.Types.traits
+  a texture type
+storable-types/prose-8 Shaders.Wgsl.Types.traits
+  a sampler type
+storable-types/prose-9 Shaders.Wgsl.Types.traits
+  a buffer type
+host-shareable Shaders.Wgsl.Types.traits, Shaders.Wgsl.Types.isIn
+  A type is host-shareable if it is both concrete and one of:
+host-shareable-types/prose-1 Shaders.Wgsl.Types.traits
+  a numeric scalar type
+host-shareable-types/prose-2 Shaders.Wgsl.Types.traits
+  a numeric vector type
+host-shareable-types/prose-3 Shaders.Wgsl.Types.traits
+  a matrix type
+host-shareable-types/prose-4 Shaders.Wgsl.Types.traits
+  an atomic type
+host-shareable-types/prose-5 Shaders.Wgsl.Types.traits
+  a fixed-size array type, if it has creation-fixed footprint and its
+host-shareable-types/prose-6 Shaders.Wgsl.Types.traits
+  a runtime-sized array type, if its element type is host-shareable
+host-shareable-types/prose-7 Shaders.Wgsl.Types.traits
+  a structure type, if all its members are host-shareable
+host-shareable-types/prose-8 Shaders.Wgsl.Types.traits
+  a buffer type
 ref-ptr-types/prose-1 Shaders.Wgsl.Ty.ref, Shaders.Wgsl.Ty.ptr
   WGSL has two kinds of types for representing memory views: reference
 ref-ptr-types/prose-2 Shaders.Wgsl.Ty.ptr
@@ -1176,10 +1372,14 @@ ref-ptr-types/prose-5 head
   A pointer type is spelled with parameterization by:
 swizzle-view-types/prose-1 reader
   Swizzle views can be used to access a subset of the components of a
+swizzle-view-types/prose-2 Shaders.Wgsl.expressionRules
+  Swizzle views are enabled by the swizzle_assignment language extension.
 swizzle-view-types/prose-18 head
   Swizzle views have swizzle view types:
 swizzle-view-types/prose-19 head
   A swizzle view is formed by:
+swizzle-view-types/prose-22 Shaders.Wgsl.Term.swizzle
+  By these rules, the _IndexList_ part of a swizzle view is fully
 swizzle-view-types/prose-23 reader
   See § 8.6 Swizzle View Expression for details.
 originating-variable-section/prose-6 reader
@@ -1204,12 +1404,16 @@ ref-ptr-use-cases/prose-25 reader
   Using a let-declaration with pointer type, to form a short name for part
 ref-ptr-use-cases/prose-26 reader
   Using a formal parameter of a function to refer to the memory of a
+ref-ptr-use-cases/requirement-3 Shaders.Wgsl.fitsParameters
+  The call to such a function must supply a pointer value for that operand.
 forming-references-and-pointers/prose-1 head
   A reference value is formed in one of the following ways:
 forming-references-and-pointers/prose-4 head
   Use a named component expression on a memory view to a composite, or on a
 forming-references-and-pointers/prose-7 head
   Use an indexing expression on a memory view to a composite, or on a
+forming-references-and-pointers/prose-12 Shaders.Wgsl.expressionRules
+  In all cases, the access mode of the result is the same as the access
 forming-references-and-pointers/prose-13 head
   A pointer value is formed in one of the following ways:
 forming-references-and-pointers/prose-21 data bufferview-builtin, bufferarrayview-builtin
@@ -1220,6 +1424,8 @@ texture-sampler-types/prose-18 reader
   As a consequence, a shader does not have direct access to the texel
 texture-sampler-types/prose-19 head
   Within the shader:
+texture-sampler-types/prose-22 Shaders.Wgsl.functionCandidates
+  In this way, the set of supported operations for a texture type is
 texture-types Shaders.Wgsl.Texture
   The texture types are the set of types defined in:
 texture-sampler-types/prose-23 Shaders.Wgsl.Texture
@@ -1246,6 +1452,8 @@ sampler-type/prose-6 Shaders.Wgsl.Ty.sampler
   sampler_comparison
 sampler-type/prose-7 reader
   Samplers are parameterized when created in the WebGPU API. They cannot be
+sampler-type/prose-8 Shaders.Wgsl.conversionRank, Shaders.Wgsl.functionCandidates
+  Samplers can only be used by the texture built-in functions.
 alltypes Shaders.Wgsl.Ty.allTypes
   The AllTypes type is the set of all WGSL types.
 alltypes-type/prose-2 reader
@@ -1278,6 +1486,8 @@ var-vs-value/prose-7 reader
   This will generally result in the best overall performance of a shader.
 value-decls/prose-2 head
   WGSL provides multiple kinds of value declarations. The value for each
+variable Shaders.Wgsl.GlobalVariable, Shaders.Wgsl.Command.declare
+  A variable is a named reference to memory that can contain a value of a
 var-decls/prose-1 head
   A variable declaration:
 var-decls/prose-13 head
@@ -1406,6 +1616,8 @@ literal-expressions/table-1/cell-27 Shaders.Wgsl.literalValue
   16-bit floating point literal value.
 composite-value-decomposition-expr/prose-1 head
   This section describes expressions for:
+decomposition-base Shaders.Wgsl.Term.component, Shaders.Wgsl.Term.index, Shaders.Wgsl.Term.member
+  For this discussion, the composite value, or the memory view to the
 composite-value-decomposition-expr/prose-5 head
   There are two ways of forming such expressions:
 composite-value-decomposition-expr/prose-6 data syntax-component_or_swizzle_specifier
@@ -1414,12 +1626,60 @@ composite-value-decomposition-expr/prose-9 data syntax-component_or_swizzle_spec
   The expression for the base is followed by `'['` (U+005B), then the
 composite-value-decomposition-expr/prose-10 data syntax-component_or_swizzle_specifier
   Syntactically, these two forms are embodied by uses of the
+swizzle Shaders.Wgsl.swizzleIndices
+  Using a swizzle name, a context-dependent name written as a sequence of
+vector-access-expr/prose-3 Shaders.Wgsl.swizzleIndices
+  The color set of convenience names: `r`, `g`, `b`, `a` for vector
+vector-access-expr/prose-4 Shaders.Wgsl.swizzleIndices
+  The dimensional set of convenience names: `x`, `y`, `z`, `w` for vector
+vector-access-expr/prose-5 Shaders.Wgsl.swizzleIndices
+  The convenience names are accessed using the `.` notation. (e.g.
 vector-access-expr/prose-6 data vector-single-component, vector-multi-component
   The result type depends on the number of letters provided. Assuming a
+vector-single-component/table-1/cell-6 Shaders.Wgsl.Value.at
+  Select the first component of e This is a single-letter swizzle.
+vector-single-component/table-1/cell-9 Shaders.Wgsl.Value.at
+  Select the second component of e This is a single-letter swizzle.
+vector-single-component/table-1/cell-12 Shaders.Wgsl.Value.at
+  Select the third component of e This is a single-letter swizzle.
+vector-single-component/table-1/cell-15 Shaders.Wgsl.Value.at
+  Select the fourth component of e This is a single-letter swizzle.
 component-reference-from-vector-memory-view/prose-1 head
   The expressions in this section form a reference to a single component of
+swizzle-view-expr/prose-1 Shaders.Wgsl.expressionRules
+  Swizzle view expressions are enabled by the swizzle_assignment language
 swizzle-view-expr/prose-2 head
   A swizzle view is formed by:
+swizzle-view-expr/prose-5 Shaders.Wgsl.Term.swizzle
+  By these rules, the index list part of a swizzle view is fully determined
+swizzle-index-function Shaders.Wgsl.swizzleIndices
+  In this section the swizzle index function SI is defined as:
+swizzle-view-expr/prose-6 Shaders.Wgsl.swizzleIndices
+  SI(`x`) = 0
+swizzle-view-expr/prose-7 Shaders.Wgsl.swizzleIndices
+  SI(`y`) = 1
+swizzle-view-expr/prose-8 Shaders.Wgsl.swizzleIndices
+  SI(`z`) = 2
+swizzle-view-expr/prose-9 Shaders.Wgsl.swizzleIndices
+  SI(`w`) = 3
+swizzle-view-expr/prose-10 Shaders.Wgsl.swizzleIndices
+  SI(`r`) = 0
+swizzle-view-expr/prose-11 Shaders.Wgsl.swizzleIndices
+  SI(`g`) = 1
+swizzle-view-expr/prose-12 Shaders.Wgsl.swizzleIndices
+  SI(`b`) = 2
+swizzle-view-expr/prose-13 Shaders.Wgsl.swizzleIndices
+  SI(`a`) = 3
+swizzle-name-z-represents-the-k-indices--idx0--idxk1 Shaders.Wgsl.swizzleIndices
+  We say a swizzle name _Z_ represents the _K_ indices «
+swizzle-view-expr/prose-14 Shaders.Wgsl.swizzleIndices
+  One of the following is true:
+swizzle-view-expr/prose-15 Shaders.Wgsl.swizzleIndices
+  Each letter in _Z_ is `x`, `y`, `z`, or `w`, or
+swizzle-view-expr/prose-16 Shaders.Wgsl.swizzleIndices
+  Each letter in _Z_ is `r`, `g`, `b`, or `a`
+swizzle-view-expr/prose-17 Shaders.Wgsl.swizzleIndices
+  Each _Idx_<sub>_i_</sub> equals SI(_L_), where _L_ is the _i_'th letter
 logical-expr/table-1/cell-6 Shaders.Wgsl.scalars
   Logical negation. The result is true when e is false and false when e is
 logical-expr/table-2/cell-12 Shaders.Wgsl.boolOperator
@@ -1434,6 +1694,10 @@ arithmetic-expr/table-2/cell-9 Shaders.Wgsl.integerOperator, Shaders.Wgsl.operat
   Subtraction Component-wise when T is a vector. If T is a floating point
 arithmetic-expr/table-2/cell-12 Shaders.Wgsl.integerOperator, Shaders.Wgsl.operation
   Multiplication. Component-wise when T is a vector. If T is a floating
+arithmetic-expr/table-2/cell-15 Shaders.Wgsl.integerOperator, Shaders.Wgsl.operation, Shaders.Wgsl.refuse
+  Division. Component-wise when T is a vector. If T is a signed integer
+arithmetic-expr/table-2/cell-18 Shaders.Wgsl.integerOperator, Shaders.Wgsl.refuse, Shaders.Wgsl.apply
+  Remainder. Component-wise when T is a vector. If T is a signed integer
 arithmetic-expr/table-4/cell-6 Shaders.Wgsl.apply
   Matrix addition: results are computed component-wise, column i of the
 arithmetic-expr/table-4/cell-8 Shaders.Wgsl.apply
@@ -1468,8 +1732,12 @@ bit-expr/table-2/cell-9 Shaders.Wgsl.integerOperator
   Bitwise-and. Component-wise when T is a vector.
 bit-expr/table-2/cell-12 Shaders.Wgsl.integerOperator
   Bitwise-exclusive-or. Component-wise when T is a vector.
+bit-expr/table-3/cell-6 Shaders.Wgsl.integerOperator, Shaders.Wgsl.refuse
+  Shift left (shifted value is concrete): Shift e1 left, inserting zero
 bit-expr/table-3/cell-9 Shaders.Wgsl.integerOperator
   Shift left (shifted value abstract): Shift e1 left, inserting zero bits
+bit-expr/table-3/cell-12 Shaders.Wgsl.integerOperator, Shaders.Wgsl.refuse
+  Shift right (shifted value is concrete). Shift e1 right, discarding the
 bit-expr/table-3/cell-15 Shaders.Wgsl.integerOperator
   Shift right (abstract). Shift e1 right, discarding the least significant
 enum-expr/table-1/cell-6 reader
@@ -1510,8 +1778,14 @@ operator-precedence-associativity/prose-15 reader
   The following table summarizes operator precedence, associativity, and
 compound-statement-section/requirement-1 data syntax-continuing_compound_statement
   The continuing_compound_statement is a special form of compound statement
+left-hand-side Shaders.Wgsl.Command.assign
+  The text to the left of the operator token is the left-hand side, and the
+right-hand-side Shaders.Wgsl.Command.assign
+  The text to the left of the operator token is the left-hand side, and the
 simple-assignment-section/prose-1 reader
   In the simplest case, the left hand side is the name of a variable. See
+swizzle-assignment-section/prose-1 Shaders.Wgsl.expressionRules
+  This section only applies when the swizzle_assignment language extension
 phony-assignment-section/prose-1 reader
   A phony-assignment is useful for:
 phony-assignment-section/prose-2 reader
@@ -1622,6 +1896,8 @@ function-calls/prose-4 head
   In summary, when calling a function:
 function-calls/prose-8 head
   A called function returns as follows:
+call-site Shaders.Wgsl.Site
+  The location of a function call is referred to as a call site,
 const-funcs/prose-1 reader
   It is a shader-creation error if the function contains any expressions
 aliasing/prose-1 reader
@@ -1682,6 +1958,8 @@ interpolation-sampling-first Shaders.Wgsl.InterpolationSampling
   first
 interpolation-sampling-either Shaders.Wgsl.InterpolationSampling
   either
+resource Shaders.Wgsl.GlobalVariable
+  A resource is an object which provides access to data external to a
 resource-interface/prose-1 head
   There are four kinds of resources:
 memory/requirement-1 reader
@@ -1704,12 +1982,74 @@ memory-layouts/prose-5 reader
   An 8-bit byte is the most basic unit of host-shareable memory. The terms
 memory-layouts/prose-6 reader
   We will use the following notation, where _T_ is a host-shareable or
+alignof Shaders.Wgsl.Types.alignOf
+  AlignOf(_T_) is the alignment of _T_, when _T_ is a not a buffer.
+alignofmember Shaders.Wgsl.Member, Shaders.Wgsl.Types.measureMember
+  AlignOfMember(_S_, _i_) is the alignment of the _i_'th member of _S_.
+sizeof Shaders.Wgsl.Types.measure
+  SizeOf(_T_) is the byte-size of _T_.
+sizeofmember Shaders.Wgsl.Member, Shaders.Wgsl.Types.measureMember
+  SizeOfMember(_S_, _i_) is the size of the _i_'th member of _S_.
+strideof Shaders.Wgsl.Types.strideOf
+  StrideOf(_A_) is the element stride of _A_, defined as the number of
+element-stride Shaders.Wgsl.Types.strideOf
+  StrideOf(_A_) is the element stride of _A_, defined as the number of
+memory-layouts/prose-7 Shaders.Wgsl.Types.strideOf
+  StrideOf(array<_E_, _N_>) = roundUp(AlignOf(E), SizeOf(E))
+alignment-and-size/prose-1 Shaders.Wgsl.Types.measure
+  Each host-shareable or fixed footprint data type _T_ has a size. Except
+alignment Shaders.Wgsl.Types.measure
+  The alignment of a type is a constraint on where values of that type may
+byte-size Shaders.Wgsl.Types.measure
+  The byte-size of a type or structure member is the number of contiguous
 alignment-and-size/prose-2 data alignment-and-size
   Alignment and size of host-shareable and fixed footprint types are
+structure-member-layout/prose-1 Shaders.Wgsl.Types.offsets
+  The internal layout of a structure is computed from the sizes and
+layout-attributes Shaders.Wgsl.Types.measureMember
+  This default internal layout can be overriden by using layout attributes,
+structure-member-layout/prose-2 Shaders.Wgsl.Types.measureMember, Shaders.Wgsl.Types.offsets
+  size
+structure-member-layout/prose-3 Shaders.Wgsl.Types.measureMember, Shaders.Wgsl.Types.offsets
+  align
+structure-member-layout/prose-4 Shaders.Wgsl.Types.measureMember, Shaders.Wgsl.Types.offsets
+  The _i_'th member of structure type _S_ has a size and alignment, denoted
+structure-member-layout/prose-5 Shaders.Wgsl.Types.measureMember, Shaders.Wgsl.Types.offsets
+  SizeOfMember(_S_, _i_) is _k_ if the _i_'th member of _S_ has attribute
+structure-member-layout/prose-6 Shaders.Wgsl.Types.measureMember, Shaders.Wgsl.Types.offsets
+  AlignOfMember(_S_, _i_) is _k_ if the _i_'th member of _S_ has attribute
+structure-member-layout/prose-8 Shaders.Wgsl.Types.offsets
+  The first structure member always has a zero byte offset from the start
+structure-member-layout/prose-9 Shaders.Wgsl.Types.offsets
+  OffsetOfMember(_S_, 1) = 0
+structure-member-layout/prose-10 Shaders.Wgsl.Types.offsets
+  Each subsequent member is placed at the lowest offset that satisfies the
+structure-member-layout/prose-11 Shaders.Wgsl.Types.offsets
+  OffsetOfMember(_S_, _i_) = roundUp(AlignOfMember(_S_, _i_ ),
 internal-value-layout/prose-1 head
   This section describes how the internals of a host-shareable value are
+internal-value-layout/requirement-1 Shaders.Wgsl.Types.offsets, Shaders.Wgsl.Types.strideOf
+  The buffer byte offset at which a value is placed must satisfy the type
 address-space-layout-constraints/prose-1 head
   The storage and uniform address spaces have different layout constraints
+address-space-layout-constraints/prose-2 Shaders.Wgsl.Types.obeysLayout, Shaders.Wgsl.Types.requiredAlign
+  All address spaces except uniform have the same constraints as the
+requiredalignof Shaders.Wgsl.Types.requiredAlign
+  In this section we define RequiredAlignOf(_S_, _C_) as the byte offset
+address-space-layout-constraints/requirement-2 Shaders.Wgsl.Types.obeysLayout
+  Structure members of type _T_ must have a byte offset from the start of
+address-space-layout-constraints/prose-3 Shaders.Wgsl.Types.obeysLayout
+  OffsetOfMember(_S_, _i_) = _k_ × RequiredAlignOf(_T_, C) Where _k_ is a
+address-space-layout-constraints/requirement-3 Shaders.Wgsl.Types.obeysLayout
+  Arrays of element type _T_ must have an element stride that is a multiple
+address-space-layout-constraints/prose-4 Shaders.Wgsl.Types.obeysLayout
+  StrideOf(array<_T_, _N_>) = _k_ × RequiredAlignOf(_T_, C)
+address-space-layout-constraints/prose-5 Shaders.Wgsl.Types.obeysLayout
+  When uniform_buffer_standard_layout is not supported, the uniform address
+address-space-layout-constraints/prose-6 Shaders.Wgsl.Types.obeysLayout
+  Array elements are aligned to 16 byte boundaries. That is,
+address-space-layout-constraints/requirement-4 Shaders.Wgsl.Types.obeysLayout
+  If a structure member itself has a structure type `S`, then the number of
 memory-operation/prose-2 head
   A read access occurs when an invocation executes one of the following:
 memory-operation/prose-15 head
@@ -2104,6 +2444,10 @@ reassociation-and-fusion/prose-3 Shaders.Wgsl.Operations.add, Shaders.Wgsl.Opera
   `(a * b) / c` reassociates to `(a / c) * b`
 reassociation-and-fusion/requirement-1 reader
   However, the result may not be the same when computed in floating point.
+reassociation-and-fusion/requirement-2 Shaders.Wgsl.Operations.range, Shaders.Wgsl.everyOrder; choice
+  An implementation may reassociate operations.
+reassociation-and-fusion/requirement-3 Shaders.Wgsl.Operations.range; choice
+  An implementation may fuse operations if the transformed expression is at
 floating-point-conversion/prose-1 head
   This section describes the details of a scalar conversion where either
 floating-point-conversion/requirement-1 head
@@ -2218,6 +2562,8 @@ syntactic-tokens/prose-11 Shaders.Wgsl.parser
   In the standard parser formulation given in § 3.1 Parsing, this token
 syntactic-tokens/prose-12 reader
   In the alternative parsing formulation given in § 3.1 Parsing, this
+builtin-functions/prose-1 Shaders.Wgsl.functionCandidates
+  A built-in function is a family of functions, all with the same name, but
 builtin-functions/prose-2 head
   Each overload is described below via:
 builtin-functions/prose-3 Shaders.Wgsl.Function
@@ -2252,6 +2598,124 @@ zero-value-builtin-function/prose-11 Shaders.Wgsl.Value.zeroWith, Shaders.Wgsl.A
   The zero value of an AbstractInt is 0.
 zero-value-builtin-function/prose-12 Shaders.Wgsl.Value.zeroWith, Shaders.Wgsl.Approx.zero
   The zero value of an AbstractFloat is 0.0.
+value-constructor-builtin-function/prose-1 Shaders.Wgsl.construct
+  The built-in functions defined in following subsections create a
+value-constructor-builtin-function/prose-2 Shaders.Wgsl.construct
+  Copying an existing value of the same type (i.e. the identity function),
+value-constructor-builtin-function/prose-3 Shaders.Wgsl.construct
+  Creating a composite value from an explicit list of components.
+value-constructor-builtin-function/prose-4 Shaders.Wgsl.construct
+  Converting from another value type.
+value-constructor-builtin-function/prose-5 Shaders.Wgsl.construct, Shaders.Wgsl.functionCandidates
+  The vector and matrix forms construct vector and matrix values from
+array-builtin/table-1/cell-6 Shaders.Wgsl.construct
+  Construction of an array from elements.
+array-builtin/table-2/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.functionCandidates
+  Construction of an array from elements. The component type is inferred
+bool-builtin/table-1/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.convertScalar
+  Construct a bool value. If T is bool, this is an identity operation.
+f16-builtin/table-1/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.convertScalar
+  Construct an f16 value. If T is f16, this is an identity operation. If T
+f32-builtin/table-1/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.convertScalar
+  Construct an f32 value. If T is f32, this is an identity operation. If T
+i32-builtin/table-1/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.convertScalar
+  Construct an i32 value. If T is i32, this is an identity operation. If T
+mat2x2-builtin/table-1/cell-6 Shaders.Wgsl.construct
+  Constructor for a 2x2 column-major matrix. If T does not match S, a
+mat2x2-builtin/table-2/cell-6 Shaders.Wgsl.construct
+  Construct a 2x2 column-major matrix from column vectors.
+mat2x2-builtin/table-3/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.columnsOf
+  Construct a 2x2 column-major matrix from elements. Same as
+mat2x3-builtin/table-1/cell-6 Shaders.Wgsl.construct
+  Constructor for a 2x3 column-major matrix. If T does not match S, a
+mat2x3-builtin/table-2/cell-6 Shaders.Wgsl.construct
+  Construct a 2x3 column-major matrix from column vectors.
+mat2x3-builtin/table-3/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.columnsOf
+  Construct a 2x3 column-major matrix from elements. Same as
+mat2x4-builtin/table-1/cell-6 Shaders.Wgsl.construct
+  Constructor for a 2x4 column-major matrix. If T does not match S, a
+mat2x4-builtin/table-2/cell-6 Shaders.Wgsl.construct
+  Construct a 2x4 column-major matrix from column vectors.
+mat2x4-builtin/table-3/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.columnsOf
+  Construct a 2x4 column-major matrix from elements. Same as
+mat3x2-builtin/table-1/cell-6 Shaders.Wgsl.construct
+  Constructor for a 3x2 column-major matrix. If T does not match S, a
+mat3x2-builtin/table-2/cell-6 Shaders.Wgsl.construct
+  Construct a 3x2 column-major matrix from column vectors.
+mat3x2-builtin/table-3/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.columnsOf
+  Construct a 3x2 column-major matrix from elements. Same as
+mat3x3-builtin/table-1/cell-6 Shaders.Wgsl.construct
+  Constructor for a 3x3 column-major matrix. If T does not match S, a
+mat3x3-builtin/table-2/cell-6 Shaders.Wgsl.construct
+  Construct a 3x3 column-major matrix from column vectors.
+mat3x3-builtin/table-3/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.columnsOf
+  Construct a 3x3 column-major matrix from elements. Same as
+mat3x4-builtin/table-1/cell-6 Shaders.Wgsl.construct
+  Constructor for a 3x4 column-major matrix. If T does not match S, a
+mat3x4-builtin/table-2/cell-6 Shaders.Wgsl.construct
+  Construct a 3x4 column-major matrix from column vectors.
+mat3x4-builtin/table-3/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.columnsOf
+  Construct a 3x4 column-major matrix from elements. Same as
+mat4x2-builtin/table-1/cell-6 Shaders.Wgsl.construct
+  Constructor for a 4x2 column-major matrix. If T does not match S, a
+mat4x2-builtin/table-2/cell-6 Shaders.Wgsl.construct
+  Construct a 4x2 column-major matrix from column vectors.
+mat4x2-builtin/table-3/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.columnsOf
+  Construct a 4x2 column-major matrix from elements. Same as
+mat4x3-builtin/table-1/cell-6 Shaders.Wgsl.construct
+  Constructor for a 4x3 column-major matrix. If T does not match S, a
+mat4x3-builtin/table-2/cell-6 Shaders.Wgsl.construct
+  Construct a 4x3 column-major matrix from column vectors.
+mat4x3-builtin/table-3/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.columnsOf
+  Construct a 4x3 column-major matrix from elements. Same as
+mat4x4-builtin/table-1/cell-6 Shaders.Wgsl.construct
+  Constructor for a 4x4 column-major matrix. If T does not match S, a
+mat4x4-builtin/table-2/cell-6 Shaders.Wgsl.construct
+  Construct a 4x4 column-major matrix from column vectors.
+mat4x4-builtin/table-3/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.columnsOf
+  Construct a 4x4 column-major matrix from elements. Same as
+u32-builtin/table-1/cell-6 Shaders.Wgsl.construct, Shaders.Wgsl.convertScalar
+  Construct a u32 value. If T is u32, this is an identity operation. If T
+vec2-builtin/table-1/cell-6 Shaders.Wgsl.construct
+  Construction of a two-component vector with e as both components.
+vec2-builtin/table-2/cell-6 Shaders.Wgsl.construct
+  Component-wise construction of a two-component vector with e.x and e.y as
+vec2-builtin/table-3/cell-6 Shaders.Wgsl.construct
+  Component-wise construction of a two-component vector with e1 and e2 as
+vec2-builtin/table-4/cell-6 Shaders.Wgsl.construct
+  Returns the value vec2(0,0).
+vec3-builtin/table-1/cell-6 Shaders.Wgsl.construct
+  Construction of a three-component vector with e as all components.
+vec3-builtin/table-2/cell-6 Shaders.Wgsl.construct
+  Component-wise construction of a three-component vector with e.x, e.y,
+vec3-builtin/table-3/cell-6 Shaders.Wgsl.construct
+  Component-wise construction of a three-component vector with e1, e2, and
+vec3-builtin/table-4/cell-6 Shaders.Wgsl.construct
+  Component-wise construction of a three-component vector with v1.x, v1.y,
+vec3-builtin/table-5/cell-6 Shaders.Wgsl.construct
+  Component-wise construction of a three-component vector with e1, v1.x,
+vec3-builtin/table-6/cell-6 Shaders.Wgsl.construct
+  Returns the value vec3(0,0,0).
+vec4-builtin/table-1/cell-6 Shaders.Wgsl.construct
+  Construction of a four-component vector with e as all components.
+vec4-builtin/table-2/cell-6 Shaders.Wgsl.construct
+  Component-wise construction of a four-component vector with e.x, e.y,
+vec4-builtin/table-3/cell-6 Shaders.Wgsl.construct
+  Component-wise construction of a four-component vector with e1, e2, e3,
+vec4-builtin/table-4/cell-6 Shaders.Wgsl.construct
+  Component-wise construction of a four-component vector with e1, v1.x,
+vec4-builtin/table-5/cell-6 Shaders.Wgsl.construct
+  Component-wise construction of a four-component vector with e1, e2, v1.x,
+vec4-builtin/table-6/cell-6 Shaders.Wgsl.construct
+  Component-wise construction of a four-component vector with v1.x, v1.y,
+vec4-builtin/table-7/cell-6 Shaders.Wgsl.construct
+  Component-wise construction of a four-component vector with v1.x, v1.y,
+vec4-builtin/table-8/cell-6 Shaders.Wgsl.construct
+  Component-wise construction of a four-component vector with v1.x, v1.y,
+vec4-builtin/table-9/cell-6 Shaders.Wgsl.construct
+  Component-wise construction of a four-component vector with e1, v1.x,
+vec4-builtin/table-10/cell-6 Shaders.Wgsl.construct
+  Returns the value vec4(0,0,0,0).
 bitcast-builtin/prose-1 Shaders.Wgsl.bitcast
   A `bitcast` built-in function is used to reinterpret the bit
 bitcast-builtin/prose-2 Shaders.Wgsl.bitcast
@@ -2302,6 +2766,8 @@ atan2-builtin/table-1/cell-6 Shaders.Wgsl.operation
   Returns an angle, in radians, in the interval [-π, π] whose tangent is
 ceil-builtin/table-1/cell-6 Shaders.Wgsl.operation
   Returns the ceiling of e. Component-wise when T is a vector.
+clamp/table-1/cell-6 Shaders.Wgsl.integerFunction, Shaders.Wgsl.operation, Shaders.Wgsl.Accuracy.allows, Shaders.Wgsl.refuse
+  Restricts the value of e within a range. If T is an integer type, then
 cos-builtin/table-1/cell-6 Shaders.Wgsl.operation
   Returns the cosine of e, where e is in radians. Component-wise when T is
 cosh-builtin/table-1/cell-6 Shaders.Wgsl.floats, Shaders.Wgsl.evalFormula
@@ -2334,6 +2800,10 @@ exp-builtin/table-1/cell-6 Shaders.Wgsl.operation
   Returns the natural exponentiation of e1 (e.g. e^{e1}). Component-wise
 exp2-builtin/table-1/cell-6 Shaders.Wgsl.operation
   Returns 2 raised to the power e (e.g. 2^{e}). Component-wise when T is a
+extractBits-signed-builtin/table-1/cell-6 Shaders.Wgsl.integerFunction, Shaders.Wgsl.refuse
+  Reads bits from an integer, with sign extension. When T is a scalar type,
+extractBits-unsigned-builtin/table-1/cell-6 Shaders.Wgsl.integerFunction, Shaders.Wgsl.refuse
+  Reads bits from an integer, without sign extension. When T is a scalar
 faceForward-builtin/table-1/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.evalFormula
   Returns e1 if dot(e2, e3) is negative, and -e1 otherwise.
 faceForward-builtin/table-1/cell-8 Shaders.Wgsl.apply, Shaders.Wgsl.Operation.special
@@ -2364,8 +2834,12 @@ frexp-builtin/table-5/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.Ty.parts
   Splits components ei of e into a fraction and an exponent. When ei is
 frexp-builtin/table-6/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.Ty.parts
   Splits components ei of e into a fraction and an exponent. When ei is
+insertBits-builtin/table-1/cell-6 Shaders.Wgsl.integerFunction, Shaders.Wgsl.refuse
+  Sets bits in an integer. When T is a scalar type, then: w is the bit
 inverseSqrt-builtin/table-1/cell-6 Shaders.Wgsl.operation
   Returns the reciprocal of sqrt(e). Component-wise when T is a vector.
+ldexp-builtin/table-1/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.refuse
+  Returns e1 * 2^{e2}, except: The result may be zero if e2 + bias ≤ 0.
 length-builtin/table-1/cell-6 Shaders.Wgsl.apply
   Returns the length of e. Evaluates to the absolute value of e if T is
 log-builtin/table-1/cell-6 Shaders.Wgsl.operation
@@ -2422,6 +2896,8 @@ sin-builtin/table-1/cell-6 Shaders.Wgsl.operation
   Returns the sine of e, where e is in radians. Component-wise when T is a
 sinh-builtin/table-1/cell-6 Shaders.Wgsl.floats, Shaders.Wgsl.evalFormula
   Returns the hyperbolic sine of a, where a is a hyperbolic angle.
+smoothstep-builtin/table-1/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.refuse
+  Returns the smooth Hermite interpolation between 0 and 1. Component-wise
 sqrt-builtin/table-1/cell-6 Shaders.Wgsl.operation
   Returns the square root of e. Component-wise when T is a vector.
 step-builtin/table-1/cell-6 Shaders.Wgsl.operation
@@ -2438,6 +2914,14 @@ derivative-builtin-functions/prose-1 reader
   See § 15.6.2 Derivatives.
 derivative-builtin-functions/prose-2 head
   Calls to these functions:
+atomic-builtin-functions/requirement-2 Shaders.Wgsl.atomicFunctions, Shaders.Wgsl.Asked.ask
+  The address space `AS` of the `atomic_ptr` parameter in all atomic
+atomic-builtin-functions/requirement-3 Shaders.Wgsl.atomicFunctions, Shaders.Wgsl.Asked.ask
+  Unless otherwise specified, _T_ must be either u32 or i32.
+atomic-store-min-max/prose-1 Shaders.Wgsl.atomicFunctions; data atomic-store-min, atomic-store-max
+  These functions all require the atomic_vec2u_min_max language feature.
+atomic-store-min-max/prose-2 Shaders.Wgsl.atomicFunctions; data atomic-store-min, atomic-store-max
+  The functions do not return a value.
 pack-builtin-functions/prose-1 reader
   Data packing builtin functions can be used to encode values using data
 pack-builtin-functions/prose-2 reader
@@ -2486,6 +2970,20 @@ quad-builtin-functions/prose-1 reader
   See § 15.6.4 Quad Operations.
 quad-builtin-functions/prose-2 head
   Calls to these functions:
+arrayoffset Shaders.Wgsl.arrayAtEnd
+  Define ArrayOffset(_T_) as:
+buffer-view-builtin-functions/prose-3 Shaders.Wgsl.arrayAtEnd
+  OffsetOfMember(_T_, _lastMemberIndex_), if _T_ is a structure whose last
+buffer-view-builtin-functions/prose-4 Shaders.Wgsl.arrayAtEnd
+  0, otherwise
+mintypesize Shaders.Wgsl.leastSize
+  Define MinTypeSize(_T_) as:
+buffer-view-builtin-functions/prose-5 Shaders.Wgsl.leastSize
+  SizeOf(_T_), if _T_ has a fixed footprint
+buffer-view-builtin-functions/prose-6 Shaders.Wgsl.leastSize
+  StrideOf(_T_), if _T_ is a runtime-sized array
+buffer-view-builtin-functions/prose-7 Shaders.Wgsl.leastSize
+  ArrayOffset(_T_) + StrideOf(array<_E_>) if _T_ is a structure whose last
 w3c-conformant-algorithms/requirement-1 reader
   Requirements phrased in the imperative as part of algorithms (such as
 w3c-conformant-algorithms/prose-1 reader

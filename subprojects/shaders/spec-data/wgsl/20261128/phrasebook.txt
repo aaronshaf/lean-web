@@ -288,16 +288,17 @@ The depth modes (§3.8.9).
   abstract
 [.concrete]
   concrete
+# §17.1.2.4 says “a concrete scalar type” of the argument of `f32`, and means any, as beside `f16`, `i32` and `u32`: docs/spec-issues/wgsl-slips.md.
 [.scalar]
   scalar
   a scalar type
+  a concrete scalar type
 [.vector]
   vector
 [.struct]
   a structure type
 [.concrete, .scalar]
   a concrete scalar
-  a concrete scalar type
 [.concrete, .integerScalar]
   a concrete integer scalar
 [.concrete, .numericScalar]
@@ -1592,8 +1593,11 @@ The behaviors of statements, and what the uniformity analysis makes of statement
   {v:value}
 ({v}, .when (.meets (.part "s1") {b} true))
   {v:value} if the behavior of s1 intersects {b:behaviors}
-({v}, .when (.has {b} (.part "s1") true))
-  {v:value} if {b:behavior} is in the behavior of s1
+(.out "s1", .when (.has .next (.part "s1") true))
+  Vout(s1) if Next is in the behavior of s1
+# This one says s1, and means s2, whose `break if` goes there: docs/spec-issues/wgsl-slips.md.
+(.out "s2", .when (.has .break (.part "s2") true))
+  Vout(s2) if Break is in the behavior of s1
 ({v}, .leaving {b} "s1" "s2")
   {v:value} for all s_{{i}} in s1 whose behavior is {{{b:behavior}}} and transfer control to s2
 ({v}, .leaving {b} "s1" "next")

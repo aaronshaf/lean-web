@@ -4,7 +4,7 @@ What a GPU computes for WebGL and WebGPU: GLSL ES and WGSL, and the pipelines of
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
-**What is there:** the parser of WGSL with the module that its tree says, its operators and numeric functions with bounds for every result that the standard allows, and its type rules and tables as data. **What is not there yet:** checking the types of a module, running one, GLSL ES, and the pipelines.
+**What is there:** the parser of WGSL with the module that its tree says, its operators and numeric functions with bounds for every result that the standard allows, its types with their layouts and the rules that apply to an expression, and its tables as data. **What is not there yet:** checking the types of a module, running one, GLSL ES, and the pipelines.
 
 ## Use it from Lean
 
@@ -102,6 +102,22 @@ def third : Option (Rat × Rat) := match evaluate { isEarly := false } "/" [.sca
 -- 1 / 3 in `f32` can be off by 2.5 units in the last place, each of which is 2⁻²⁵: these are the first and the last number within them
 #eval third.map fun (low, high) => ((1 / 3 - low) * 2 ^ 25, (high - 1 / 3) * 2 ^ 25)
 -- some ((5 : Rat)/3, (7 : Rat)/3)
+```
+
+**`Types` says how values lie in memory** (§14.4), which a program has to know that writes the buffers of a shader:
+
+```lean
+import Shaders.Wgsl.Layout
+open Shaders.Wgsl
+
+-- struct Light { position: vec3<f32>, power: f32, color: vec3<f32> }
+def vector : Ty := .vec (.is 3) (.is .f32)
+def light : Structure := ({} : Types).declare "Light"
+  [{ name := "position", type := vector }, { name := "power", type := .scalar .f32 }, { name := "color", type := vector }]
+
+-- the offset of each member, and the alignment and the size of the whole
+#eval (light.offsets, light.layout)
+-- ([0, 12, 16], some (16, 32))
 ```
 
 **The standard's tables are lists.** `Gen.functions` has every built-in function with the ways to call it and what its type parameters stand for, `Gen.rules` the type rules of expressions, `Gen.texelFormats` the formats of storage textures, and so on:

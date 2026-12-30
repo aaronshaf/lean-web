@@ -329,12 +329,12 @@ def build (n : Nonterminal) (parts : List Part) : Part :=
   match attributeOf n, parts with
   | some name, token .attr _ place :: rest =>
     let own := attributeParts rest
-    attr ⟨some name, place, own.1, own.2⟩
+    attr ⟨some name, place, own.1, own.2, !own.1.isEmpty || !own.2.isEmpty⟩
   | some _, _ => broken
   | none, parts =>
     if n = .attribute then match parts with
       | [attr is] => attr is
-      | token .attr _ place :: token _ text place' :: rest => attr ⟨none, place, (attributeParts rest).1, [⟨text, place'⟩]⟩
+      | token .attr _ place :: token _ text place' :: rest => attr ⟨none, place, (attributeParts rest).1, [⟨text, place'⟩], !rest.isEmpty⟩
       | _ => broken
     else if isExpression n then match buildExpr n parts, parts with
       | some part, _ => part

@@ -17,6 +17,12 @@ inductive Enumerant where
   | format (is : TexelFormat)
 deriving DecidableEq, Repr
 
+/-- As a module writes it. -/
+def Enumerant.name : Enumerant → String
+  | .access a => a.name
+  | .space s => s.name
+  | .format f => f.name
+
 /-- What the bits of a channel are, whose value is called `v`. -/
 inductive Stored where
   /-- An integer between two, which can be `v`. -/
