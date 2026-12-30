@@ -47,7 +47,7 @@ const SHOWN: usize = 25;
 struct Whose {
     /// Texts by their subsystem: an input, or `<input>/<path>` for a part of it.
     texts: BTreeMap<String, Vec<String>>,
-    /// Texts that are several parts of an input, `<input>/<name>`, each with their paths in it.
+    /// Texts that are several parts of an input, `<input>/<name>`, or the input itself where only these are its text, each with their paths in it.
     #[serde(default)]
     parts: BTreeMap<String, Vec<String>>,
     /// Inputs that are no texts, each with why. `<input>/<path>` is a part of one, or of several where the input has a `*`, and an input of which
@@ -233,7 +233,7 @@ impl Text {
     /// Where its reader finds it.
     fn place(&self) -> PathBuf {
         match &self.parts[..] {
-            [part] if !part.path.contains('*') && !part.path.is_empty() => self.directory.join(&part.path),
+            [part] if !self.is_whole_input() && !part.path.contains('*') => self.directory.join(&part.path),
             _ => self.directory.clone(),
         }
     }
@@ -1815,7 +1815,7 @@ fn whose_is_each(
     }
     for (name, parts) in &whose.parts {
         let is_named = whose.texts.values().flatten().any(|text| text == name);
-        ensure!(is_named && name.contains('/'), "{WHOSE}: `{name}` has parts, and is no text of a subsystem");
+        ensure!(is_named, "{WHOSE}: `{name}` has parts, and is no text of a subsystem");
         ensure!(!parts.is_empty(), "{WHOSE}: `{name}` has no parts");
     }
     for name in whose.no_text.keys().chain(whose.left_out.keys()) {
@@ -1863,7 +1863,7 @@ fn whose_is_each(
         let parts_of = |text: Option<&String>| -> Vec<Part> {
             let of = |path: &str| Part { path: path.to_string(), is_of_several: false };
             let path = text.and_then(|text| text.split_once('/')).map_or("", |(_, path)| path);
-            match text.and_then(|text| whose.parts.get(text)) {
+            match whose.parts.get(text.map_or(name, String::as_str)) {
                 Some(paths) => paths.iter().map(|path| of(path)).collect(),
                 None => vec![of(path)],
             }
@@ -2104,7 +2104,8 @@ fn read(
         let (mut of_reader, read, wrong) = said(package, &own, with_rules, &lines)?;
         findings.extend(wrong);
         for text in own {
-            let left = left_of(package, text, read.get(&text.name))?;
+            let is_copy = whose.copies.contains_key(&text.name);
+            let left = left_of(package, text, read.get(&text.name), is_copy)?;
             if !left.is_empty() {
                 of_reader.extend(sections(text, &left, &copied(text)?)?);
             }
@@ -2116,8 +2117,13 @@ fn read(
 
 /// The files of a text that its reader has not read. A text can be of the right kind, and written in a way that the crate does not know yet:
 /// then it has read none. One in which it found something has to be a file of the text, and one in which it found
-/// nothing has to be none: a line of `[no-text]` says why nothing is in it.
-fn left_of(package: &str, text: &Text, read: Option<&BTreeMap<String, usize>>) -> Result<Vec<String>> {
+/// nothing has to be none: a line of `[no-text]` says why nothing is in it. Only a copy of other texts has files in which it changes nothing.
+fn left_of(
+    package: &str,
+    text: &Text,
+    read: Option<&BTreeMap<String, usize>>,
+    is_copy: bool,
+) -> Result<Vec<String>> {
     let mut left = text.files()?;
     let mut empty = Vec::new();
     for (path, units) in read.into_iter().flatten() {
@@ -2127,6 +2133,7 @@ fn left_of(package: &str, text: &Text, read: Option<&BTreeMap<String, usize>>) -
             text.name
         );
         match (units, left.iter().position(|own| own == path)) {
+            (0, Some(at)) if is_copy => drop(left.remove(at)),
             (0, Some(_)) => empty.push(&path[..]),
             (0, None) => {}
             (_, Some(at)) => drop(left.remove(at)),
@@ -4377,6 +4384,10 @@ mod tests {
             ]
         );
         let lists = "[no-text]\nsuite = \"tests\"\nthree = \"it is a list\"\n";
+        // Of a whole input only some parts can be its text.
+        let some = "[texts]\n\"Shapes\" = [\"three\"]\n[parts]\nthree = [\"a\", \"b\"]\n\
+                    [no-text]\n\"three/a/old\" = \"it is old\"\nsuite = \"tests\"\n[left-out]\n[not-pinned]\n";
+        assert_eq!(of(some).unwrap()[1], row("three", "Shapes", &["a", "b"]));
         let without = of(&format!("[texts]\n[left-out]\n[not-pinned]\n{lists}")).unwrap();
         assert_eq!(without, [row("one", "Shapes", &[]), row("two", "Words", &[])]);
         for (wrong, why) in [
@@ -4611,14 +4622,18 @@ mod tests {
             std::fs::write(place.join(name), "x").unwrap();
         }
         let one = Text { directory: place.clone(), ..text("one", "Shapes") };
-        let left = |read: Option<&[(&str, usize)]>| {
+        let left_by = |read: Option<&[(&str, usize)]>, is_copy: bool| {
             let read =
                 read.map(|files| files.iter().map(|(name, units)| (name.to_string(), *units)).collect());
-            left_of("pages", &one, read.as_ref())
+            left_of("pages", &one, read.as_ref(), is_copy)
         };
+        let left = |read: Option<&[(&str, usize)]>| left_by(read, false);
         assert_eq!(left(Some(&[("a.html", 3)])).unwrap(), ["b.html"]);
         assert_eq!(left(Some(&[("b.html", 1), ("a.html", 3)])).unwrap(), [""; 0]);
         assert_eq!(left(None).unwrap(), ["a.html", "b.html"]);
+        // A copy that changes nothing in a file has nothing of its own there. One that is not said to be read is still left.
+        assert_eq!(left_by(Some(&[("a.html", 1), ("b.html", 0)]), true).unwrap(), [""; 0]);
+        assert_eq!(left_by(Some(&[("a.html", 1)]), true).unwrap(), ["b.html"]);
         // The license is no text, so that nothing has to be in it.
         assert_eq!(left(Some(&[("a.html", 3), ("LICENSE", 0)])).unwrap(), ["b.html"]);
         for (wrong, why) in [
