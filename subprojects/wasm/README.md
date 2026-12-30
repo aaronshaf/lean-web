@@ -6,11 +6,54 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 ## Use it from Lean
 
-**A module can be read from its bytes; it can't be checked or run yet.** The definitions of the WebAssembly standard are here too, generated from its own formal source: its types and modules, its grammars, its validation and execution rules, and its arithmetic. You can write modules as Lean values, calculate, and prove things.
+**You can read a module from its text or its bytes, check it, and run it.** The definitions of the WebAssembly standard are here too, generated from its own formal source: its types and modules, its grammars, its validation and execution rules, and its arithmetic. So you can also prove things about them.
+
+Reading from bytes and the arithmetic are proved to be what the standard says. The parser of the text, the check and the machine are not yet: they give the answer of the standard's own test suite for each of its 65,535 commands.
 
 How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Wasm`.
 
-**Read a module.** `Binary.decode` takes the bytes of a `.wasm` file, and gives the module or says what is wrong with them, and where:
+**Run a module.** Its text is parsed, checked and instantiated, and then a function that it exports is called:
+
+```lean
+import Wasm.Machine.Instance
+import Wasm.Text.Parser
+import Wasm.Validation.Modules
+
+open Wasm Machine
+
+/-- What a function that a module exports gives for these arguments. -/
+def call (text name : String) (arguments : List Val) : Except String String := do
+  let m ← (Text.parse text).mapError toString
+  let _ ← (validate m).mapError toString
+  let P := Profile.deterministic
+  let (i, start) ← (instantiate P {} m []).mapError toString
+  let .done store (.values _) := run P List.head? 1000 start | throw "the module has no instance"
+  let some c := callExport store i name arguments | throw "no such function"
+  match run P List.head? 100000 c with
+  | .done _ outcome => return toString outcome
+  | _ => throw "it goes on"
+
+def factorial := "(module
+  (func $f (export \"f\") (param $n i64) (result i64)
+    (if (result i64) (i64.eqz (local.get $n))
+      (then (i64.const 1))
+      (else (i64.mul (local.get $n) (call $f (i64.sub (local.get $n) (i64.const 1))))))))"
+
+#eval call factorial "f" [.CONST .I64 20]
+-- Except.ok "[i64 2432902008176640000]"
+#eval call "(func (export \"f\") (param i32) (result i32) (i32.div_s (i32.const 1) (local.get 0)))" "f" [i32 0]
+-- Except.ok "trap: an integer is divided by 0"
+#eval call "(func (export \"f\") (result f32) (f32.demote_f64 (f64.const 0.1)))" "f" []
+-- Except.ok "[f32 13421773/134217728]"
+#eval call "(func (export \"f\") (result i32) (i64.const 1))" "f" []
+-- Except.error "[i32] is needed, and [i64] is there"
+#eval call "(func (export \"f\") (i32.push 1))" "f" []
+-- Except.error "the format does not have the word i32.push (at character 20)"
+```
+
+`run` goes on until the end, or for as many steps as you say, and answers with `Next`: `.done`, a call of a function that you have to answer (`.host`), or that it is not at its end yet (`.step`). Where the standard leaves something open, such as whether a memory grows, it asks: `List.head?` takes the first choice. `Outcome` tells values, traps, exceptions and a full stack apart, and each trap has its own name (`Trap.memoryBounds`). `Profile` has what the operators may choose, and room for frames, pages and table entries, which has no limit unless you give one.
+
+**Read a module from its bytes.** `Binary.decode` takes the bytes of a `.wasm` file, and gives the module or says what is wrong with them, and where:
 
 ```lean
 import Wasm.Binary.Modules
@@ -69,7 +112,7 @@ def tenth : Option (fN 32) := Spec.float_ 32 (1 / 10)
 
 A name in `Spec` is the standard's own: `$iadd_` is `Spec.iadd_`, and `N` comes first, so `Spec.iadd_ 64` is `i64.add`. A number of N bits is Lean's own `BitVec N`; 0xfffffffd is -3. The outer `some` says that the standard has an answer, and the inner `none` is the trap. Where it allows several answers, such as the NaN of 0/0, you get all of them in a list.
 
-**Use a store as an embedder does.** `Wasm.Embed` has the operations of the standard's embedding interface, each under its name there. What a run would need, such as `func_invoke`, is a relation for now: you can state and prove what it gives, and can't run it.
+**Use a store as an embedder does.** `Wasm.Embed` has the operations of the standard's embedding interface, each under its name there. What needs a run, such as `func_invoke`, is a relation: you can state and prove what it gives. To run it, use the machine above, which has a store of its own.
 
 ```lean
 import Wasm.Embed
@@ -108,7 +151,7 @@ example (a : iN 32) : Spec.ishl_ 32 a 1 = some (Spec.iadd_ 32 a a) := by
 
 For floats, `Wasm.Numbers.float_iff` says that `Spec.float_` rounds as the standard defines it, for every rational number, and `Wasm.Nans.mem_nans` which NaNs an operation can give.
 
-**What can be calculated today:** every operation on integers, floats and vectors, and every conversion, exactly as the standard defines them. Where its text contradicts itself, [DIFFERENCES.md](../../DIFFERENCES.md#webassembly) says what runs here. **Not there yet:** a function that reads a module from its text, one that checks a module, and one that runs it. They come in that order.
+**What can be calculated today:** every operation on integers, floats and vectors, and every conversion, exactly as the standard defines them. Every module of the standard can be read, checked and run. Where the standard allows several results, a run takes the first one; the machine can only try the others where they are few, not each of the 2^52 NaNs that an operation on a NaN may give. Where its text contradicts itself, [DIFFERENCES.md](../../DIFFERENCES.md#webassembly) says what runs here. **Not there yet:** the proofs about the parser, the check and the machine; names, custom sections and branch hints that a text has as annotations, which are read and dropped; and threads, the JavaScript API and the proposals.
 
 - [Spec 016](specs/016-webassembly/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Wasm/` is its library, `Wasm`. It imports nothing but Lean's own library.
