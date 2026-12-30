@@ -340,6 +340,28 @@ theorem mixedOperands (x : Math) (a : M.Number) (n : M.BigInt) :
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
   cases x <;> exact ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
+/-- §5.2.6: "=", "≥" and their like are "determined by the type of the operands", too: the order of the extended mathematical values, that of
+IEEE 754-2019, where *NaN* is neither equal to nor ordered with anything, and that of the integers. For mixed operands they "are not defined":
+the machine stops. -/
+theorem comparisonOperators (x y : Math) (a b : M.Number) (m n : M.BigInt) :
+    (compareValues .lt (.math x : Value M) (.math y) = .ok (x.lt y) ∧ compareValues .ge (.math x : Value M) (.math y) = .ok (y.le x) ∧
+      compareValues .eq (.math x : Value M) (.math y) = .ok (Math.same x y)) ∧
+    (∀ op, compareValues op (.num a : Value M) (.num b) = .ok (match op with
+      | .lt => M.numLt a b
+      | .gt => M.numLt b a
+      | .le => !(M.numIs a M.numNaN || M.numIs b M.numNaN) && !M.numLt b a
+      | .ge => !(M.numIs a M.numNaN || M.numIs b M.numNaN) && !M.numLt a b
+      | .eq => !(M.numIs a M.numNaN || M.numIs b M.numNaN) && !M.numLt a b && !M.numLt b a
+      | .ne => M.numIs a M.numNaN || M.numIs b M.numNaN || M.numLt a b || M.numLt b a)) ∧
+    (compareValues .lt (.big m : Value M) (.big n) = .ok (decide (M.bigInt m < M.bigInt n)) ∧
+      compareValues .ge (.big m : Value M) (.big n) = .ok (decide (M.bigInt n ≤ M.bigInt m)) ∧
+      compareValues .eq (.big m : Value M) (.big n) = .ok (decide (M.bigInt m = M.bigInt n))) ∧
+    ∀ op, ∀ p ∈ ([(.math x, .num a), (.num a, .math x), (.math x, .big n), (.big n, .math x), (.num a, .big n), (.big n, .num a)] :
+      List (Value M × Value M)), compareValues op p.1 p.2 = badTest := by
+  refine ⟨by cases x <;> exact ⟨rfl, rfl, rfl⟩, fun op => by cases op <;> rfl, ⟨rfl, rfl, rfl⟩, fun op => ?_⟩
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+  cases x <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
 /-- `min` and `max` go through their arguments, and there is no way past one that is no mathematical value. -/
 theorem fold_none (g : Math → Math → Math) {v : Value M} (hv : ∀ x, v ≠ .math x) : ∀ (vs : List (Value M)) (a : Math), v ∈ vs → Prim.fold g a vs = none
   | w :: vs, a, hw => by

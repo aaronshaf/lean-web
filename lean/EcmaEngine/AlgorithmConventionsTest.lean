@@ -90,12 +90,12 @@ theorem throw_an_exception :
       code [.throw_ 1 n%"TypeError"] = code [.return_ 1 (made error)] := ⟨⟨_, rfl⟩, rfl⟩
 
 /-- spec 011 FR4 (§5.2.4.3): "Let _result_ be ? _record_." is "equivalent to" the assertion, the return of an abrupt completion and the value of a
-normal one, for a normal completion and for an abrupt one. -/
+normal one, for a normal completion and for an abrupt one. The text has "return _record_" in its second step, without a call of Completion. -/
 theorem question_mark : [n%"Other", n%"Broken"].all (fun f =>
     let after := [.return_ 4 (.prim .add [var n%"result", num 1])]
     decide (ending ([.let_ 1 n%"record" (call f), .let_ 2 n%"result" (.returnIfAbrupt (var n%"record"))] ++ after) true =
       ending ([.let_ 1 n%"record" (call f), .assert 2 (.isA (var n%"record") (.record n%"Completion Record")),
-        .if_ 3 (.isA (var n%"record") (.completion .abrupt .any)) [.return_ 0x0300 (.call n%"Completion" [var n%"record"])] [],
+        .if_ 3 (.isA (var n%"record") (.completion .abrupt .any)) [.return_ 0x0300 (var n%"record")] [],
         .let_ 4 n%"result" (.field (var n%"record") n%"Value")] ++ after) true)) = true ∧
     ending [.let_ 1 n%"record" (call n%"Other"), .return_ 2 (.returnIfAbrupt (var n%"record"))] true = .returns 1008000006 0 0 ∧
     ending [.let_ 1 n%"record" (call n%"Broken"), .return_ 2 (.returnIfAbrupt (var n%"record"))] true = .returns 2009000007 0 0 := by
@@ -121,7 +121,7 @@ theorem in_another_context : [n%"Other", n%"Broken"].all (fun f =>
     decide (short = ending ([.let_ 1 n%"tmp1" (call f), .let_ 2 n%"tmp2" (.returnIfAbrupt (var n%"tmp1")),
       .perform 3 (call n%"AO" [var n%"tmp2"])] ++ after) true) &&
     decide (short = ending ([.let_ 1 n%"tmp1" (call f), .assert 2 (.isA (var n%"tmp1") (.record n%"Completion Record")),
-      .if_ 3 (.isA (var n%"tmp1") (.completion .abrupt .any)) [.return_ 0x0300 (.call n%"Completion" [var n%"tmp1"])] [],
+      .if_ 3 (.isA (var n%"tmp1") (.completion .abrupt .any)) [.return_ 0x0300 (var n%"tmp1")] [],
       .let_ 4 n%"tmp2" (.field (var n%"tmp1") n%"Value"), .perform 5 (call n%"AO" [var n%"tmp2"])] ++ after) true)) = true ∧
     ending [.perform 1 (call n%"AO" [.returnIfAbrupt (call n%"Broken")]), .return_ 2 (num 1)] true = .returns 2009000007 0 0 := by
   decide +kernel
