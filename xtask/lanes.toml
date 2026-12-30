@@ -59,9 +59,7 @@ steps = [["opentype", "woff", "woff2", "ift"], "Fonts: *"]
 
 [raster-images]
 steps = [
-    # These three were written together, before a text had to be measured first.
-    ["Canvas, SVG and frames: html", "geometry", "svg2"],
-    "Canvas, SVG and frames: *",
+    ["Canvas, SVG and frames: *", "geometry"],
     ["compositing", "compositing-2"],
     ["css-color", "css-color-5", "css-color-hdr"],
     "Raster: *",
