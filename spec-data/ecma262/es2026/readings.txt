@@ -1626,6 +1626,7 @@ sec-regexp-regular-expression-objects/prose-1 7cd1f9a83b341450 intl
 sec-regexp-string-iterator-objects/definition-1 1bcd7bf5031c343c machine
 sec-regexp.escape/prose-1 d764c7396f4c43bb intl
 sec-regexp.prototype.exec/prose-1 fd6e0fb3d8b9254a machine
+sec-regular-expressions-patterns/prose-1 c51bf330e34367e1 notation
 sec-relations-of-candidate-executions/prose-1 77c471703a8d462d machine
 sec-requireinternalslot/prose-2 4b37a7c6f2e4e258 machine
 sec-requireobjectcoercible/prose-2 a8913e39324f0542 machine
