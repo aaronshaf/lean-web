@@ -200,7 +200,8 @@ impl Steps {
         self.left_out.push(why);
     }
 
-    /// Say how it went. Past the limit it has failed, whatever the steps found.
+    /// Say how it went: whether every step passed, and whether that took longer than it may. One that is only slow is no reason to hold back what
+    /// it checked; whoever owns the check makes it faster (spec 002 FR10, spec 007 DEC-7).
     pub fn finish(self, what: &str, limit: Option<Duration>) -> Verdict {
         let total = self.started.elapsed();
         println!("== {what}");
@@ -219,12 +220,13 @@ impl Steps {
             if good { "passed" } else { "FAILED" },
             total.as_secs_f64(),
             match limit {
-                Some(limit) if !in_time => format!(", past the limit of {} s: FAILED", limit.as_secs()),
+                Some(limit) if !in_time =>
+                    format!(", PAST THE LIMIT of {} s, which is to be repaired first", limit.as_secs()),
                 Some(limit) => format!(" (limit {} s)", limit.as_secs()),
                 None => String::new(),
             }
         );
-        Verdict::pass_if(good && in_time)
+        Verdict::pass_if(good)
     }
 }
 
@@ -253,8 +255,8 @@ fn started(mut job: Job, has: usize, logs: &Path) -> Result<Running> {
 mod tests {
     use super::*;
 
-    /// spec 002 FR10, spec 003 FR6: a check past its time limit fails, and so does one with a step that failed or
-    /// could not run; the steps after it still run.
+    /// spec 007 FR1, spec 002 FR10, spec 003 FR6: a check with a step that failed or could not run fails, whatever its time, and the steps after it still run; one
+    /// whose steps have all passed passes, also past its limit.
     #[test]
     fn steps_fail_late_and_together() {
         let run = |verdicts: Vec<Result<Verdict>>, limit: Option<Duration>| {
@@ -270,7 +272,8 @@ mod tests {
         assert_eq!(run(vec![Ok(Verdict::Pass), Ok(Verdict::Pass)], minute), Verdict::Pass);
         assert_eq!(run(vec![Ok(Verdict::Fail), Ok(Verdict::Pass)], minute), Verdict::Fail);
         assert_eq!(run(vec![Err(anyhow::anyhow!("no")), Ok(Verdict::Pass)], minute), Verdict::Fail);
-        assert_eq!(run(vec![Ok(Verdict::Pass)], Some(Duration::ZERO)), Verdict::Fail);
+        assert_eq!(run(vec![Ok(Verdict::Pass)], Some(Duration::ZERO)), Verdict::Pass);
+        assert_eq!(run(vec![Ok(Verdict::Fail)], Some(Duration::ZERO)), Verdict::Fail);
         assert_eq!(run(vec![Ok(Verdict::Pass)], None), Verdict::Pass);
     }
 

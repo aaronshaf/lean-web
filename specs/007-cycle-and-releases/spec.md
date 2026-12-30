@@ -21,7 +21,7 @@ Spec 004 FR10 says what the three checks run: a landing check per change, a cycl
 
 ### The land queue
 
-- **FR1 — Land as they come, in batches.** Every hand-off that is read (spec 002 FR11) and carries its lines (spec 002 FR17) MUST join the land queue. When a landing ends, the next MUST start at once with everything in the queue, as one batch rebased on the newest `main`, never waiting for a schedule; when the queue is empty, the next hand-off that joins it MUST start a landing alone. A batch whose landing check fails MUST be split: a failure that names a change sends that change back to its lane with the failure, and the others land without it in the same round; a batch that fails by the landing check's time limit alone (five minutes, spec 002 FR10), with no change at fault, MUST be cut into smaller batches. The landing check on the rebased batch is what counts; the `Ran:` lines of a hand-off say what ran on its commits before the rebase. Pushing follows each passing batch at once (spec 006 FR10).
+- **FR1 — Land as they come, in batches.** Every hand-off that is read (spec 002 FR11) and carries its lines (spec 002 FR17) MUST join the land queue. When a landing ends, the next MUST start at once with everything in the queue, as one batch rebased on the newest `main`, never waiting for a schedule; when the queue is empty, the next hand-off that joins it MUST start a landing alone. What is in the queue MUST NOT wait for a hand-off that is not, nor for another version of the check: a check is in use until the one that replaces it has landed, through the same queue. When a batch has not been pushed 30 minutes after its last reading, the coordinator MUST land it before any other work (DEC-7). A batch whose landing check fails MUST be split: a failure that names a change sends that change back to its lane with the failure, and the others land without it in the same round. A batch that passes every step lands, also when that took longer than the landing check's limit (spec 002 FR10). A change of the check itself MUST also have passed as the base of another commit, since it can pass its own landing and break the next one. The landing check on the rebased batch is what counts; the `Ran:` lines of a hand-off say what ran on its commits before the rebase. Pushing follows each passing batch at once (spec 006 FR10).
 
 ### The cycle
 
@@ -49,7 +49,7 @@ Spec 004 FR10 says what the three checks run: a landing check per change, a cycl
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO land_queue_batches_what_is_ready` (each landing takes everything ready when the previous ended); `review: a failing batch split by its cause, or cut smaller when it failed by time alone` | unit, review |
+| FR1 | `TODO land_queue_batches_what_is_ready` (each landing takes everything ready when the previous ended); `steps_fail_late_and_together` (a check that is only slow passes); `review: a failing batch split by its cause; the time of each push against that of its last reading; a change of the check run as the base of another commit` | unit, review |
 | FR2 | `TODO cycle_schedule_is_followed` (the reports' start times against the rule); `TODO daily_cycle_reports_drift` | integration |
 | FR3 | `TODO stopped_cycle_jobs_restart` (a landing stops them; their time before the stop counts for nothing) | unit |
 | FR4 | `TODO cycle_reports_their_time` (each report has its wall time and each check's) | unit |
@@ -89,3 +89,7 @@ vjeux, Dec 28 2026, 15:32 Paris, when the coordinator proposed landing every hal
 ### DEC-6 — Releases as Lake packages
 
 vjeux, Dec 28 2026, 17:58 Paris: "Is all of this published on lake?" It was not: Reservoir did not index the repository (it asks for at least two GitHub stars, which are not the project's to give), and requiring the repository could not build, since generated Lean is not committed (spec 003 DEC-2) and no release was tagged yet. FR12 now makes every release a Lake package that builds with Lean alone, with the generated modules in the tagged commit only, which keeps DEC-2's reasons whole on `main`. Coordinator's decision, Dec 28 2026.
+
+### DEC-7 — What is ready goes up at once, whatever the check does
+
+On Dec 30 2026 nothing went to GitHub for almost three hours, while 43 commits, most of them read and checked, waited for a faster landing check, whose first versions had faults of their own. vjeux, 06:51 Paris: "This is unacceptable that we don't ship to givehub for 3 hours. Fix the process now". The check in use had passed them; it was only slower than its limit, which counted as a failure. So a slow check lands what it passes and is repaired beside (spec 002 FR10), nothing in the queue waits for a check that is not there yet, and 30 minutes is the most that a batch may wait. The queue itself is DEC-5's. Coordinator's wording, Dec 30 2026.
