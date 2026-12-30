@@ -245,6 +245,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "images-texts"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "rfc-text",
+ "units",
+ "versions",
+]
+
+[[package]]
 name = "indexmap"
 version = "2.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

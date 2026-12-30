@@ -1,0 +1,25 @@
+[package]
+name = "images-texts"
+description = "The texts of the image formats, read whole: their tables, fields and code as Lean, and what of them the library has (spec 066 FR18)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Images/Gen/"
+checks = ["lean/Images/**.lean"]
+
+# What `cargo xtask coverage` gives to `images-texts coverage` (spec 004 FR25).
+[package.metadata.coverage]
+inputs = ["png"]
+
+[dependencies]
+anyhow.workspace = true
+rfc-text.workspace = true
+units.workspace = true
+versions.workspace = true
+
+[lints]
+workspace = true

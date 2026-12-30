@@ -44,7 +44,7 @@ Of these, HEIF, MIAF, JPEG XL, gain maps and T.83 are sold. What a sold standard
 
 What the other lanes code against (spec 006 FR5); this section follows the code in the same commit.
 
-**What is there.** How values stand in bytes is a `Raster.Layout`, for every format (FR18).
+**What is there.** How values stand in bytes is a `Raster.Layout`, for every format (FR18). A format's tables, fields, formulas and code are in `Images.Gen.<Format>`, generated, under the names of its text, and what is written from its sentences is in `Images.<Format>`:
 
 ```lean
 namespace Raster
@@ -59,6 +59,19 @@ structure Layout (e : Extent) (α : Type) where
 theorem Layout.of_iff (l : Layout e α) : l.of data = some x ↔ l.fits x ∧ l.write x = data
 def Layout.readAt (l : Layout e α) (data : ByteArray) (i stop : Nat) : Option (α × Nat)   -- at a place that a file names; none behind its end
 
+namespace Images.Gen.Png        -- PNG 3
+
+structure IHDR where (width height bitDepth colorType compressionMethod filterMethod interlaceMethod : Nat)
+def IHDR.layout : Layout .own IHDR                      -- and so for the data of every chunk that the text defines
+inductive ChunkData where | IHDR (data : IHDR) | …
+def ChunkData.layout (chunkType : ChunkType) (colorType : Nat) : Layout .rest ChunkData
+def FilterType.recon : FilterType → (x a b c : UInt8) → UInt8
+def criticalChunks : List (Images.Png.Rule ChunkType)   -- the rules of the order of chunks, as data
+
+namespace Images.Png
+
+def chunks (file : ByteArray) : Option (List (Chunk × Option ChunkData))
+def broken (rules : List (Rule T)) (types : List (Option T)) : List T
 ```
 
 **What comes**, on the types for pixels of spec 065 FR11:
@@ -148,7 +161,7 @@ def Encoding (type : MimeType) (quality : Option Rat) (bitmap : Raster.Bitmap) (
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO suite images/pngsuite`; `TODO png_chunk_rules_cases`; `TODO apng_frames_cases` | conformance, unit |
+| FR1 | the examples and rules of the text: `Images.PngTablesTest.a_file_is_its_chunks`, `Images.PngTablesTest.data_depend_on_the_color_type`, `Images.PngTablesTest.texts_and_entries_are_whole`, `Images.PngTablesTest.chunk_types_are_letters`, `Images.PngTablesTest.property_bits_are_as_drawn`, `Images.PngTablesTest.animations_are_in_order`, `Images.PngTablesTest.rules_refuse_what_is_against_them`, `Images.PngTablesTest.srgb_is_ccir709`, `Images.PngTablesTest.zlib_is_that_of_its_standard`; `TODO suite images/pngsuite`; `TODO png_chunk_rules_cases`; `TODO apng_frames_cases` | conformance, unit |
 | FR2 | `TODO gif_frames_cases`; `TODO gif_defects_match_profile` | unit, differential |
 | FR3 | `TODO suite images/jpeg`; `TODO idct_per_profile_matches`; `TODO jpeg_markers_cases` | conformance, differential, unit |
 | FR4 | `TODO suite images/webp` | conformance |
@@ -164,8 +177,8 @@ def Encoding (type : MimeType) (quality : Option Rat) (bitmap : Raster.Bitmap) (
 | FR14 | `TODO encoded_files_decode_to_their_bitmap`; `TODO encoders_match_profile` | unit, differential |
 | FR15 | `TODO every_profile_entry_names_its_source` | unit |
 | FR16 | `TODO suite images/jxl` | conformance |
-| FR17 | `TODO theorem Images.png_filters_undo`; `TODO theorem Images.webp_transforms_undo`; `TODO theorem Images.png_round_trip`; `TODO theorem Images.decode_of_pieces` | proof |
-| FR18 | `theorem Raster.Layout.of_iff`, `theorem Raster.Layout.readAt_iff`; `Raster.LayoutTest.numbers_have_two_orders`, `Raster.LayoutTest.fields_stand_inside_of_bytes`, `Raster.LayoutTest.parts_have_their_length`, `Raster.LayoutTest.fields_follow_one_another`, `Raster.LayoutTest.heads_have_several_parts`, `Raster.LayoutTest.places_are_inside_of_the_file`; `TODO xtask gen --check` | proof, unit |
+| FR17 | `theorem Images.Gen.Png.FilterType.recon_filt`, `theorem Images.Gen.Png.FilterType.filt_recon` (PNG's filters); `TODO theorem Images.webp_transforms_undo`; `TODO theorem Images.png_round_trip`; `TODO theorem Images.decode_of_pieces` | proof |
+| FR18 | `xtask gen --check` (every file is what its text gives, every change of what is read is noticed, and every quotation is in its place); `theorem Raster.Layout.of_iff`, `theorem Raster.Layout.readAt_iff`, `theorem Images.Png.dataOf_iff`, `theorem Images.Png.datastream_iff`; `Raster.LayoutTest.numbers_have_two_orders`, `Raster.LayoutTest.fields_stand_inside_of_bytes`, `Raster.LayoutTest.parts_have_their_length`, `Raster.LayoutTest.fields_follow_one_another`, `Raster.LayoutTest.heads_have_several_parts`, `Raster.LayoutTest.places_are_inside_of_the_file`; the examples of PNG 3: `Images.PngTablesTest.mastering_displays_are_stored_as_printed`, `Images.PngTablesTest.a_mastering_display_is_its_examples`, `Images.PngTablesTest.light_levels_are_stored_as_printed`, `Images.PngTablesTest.code_points_are_read`; the reader: `a_page_is_printed_back`, `other_pages_are_refused`, `pages_have_sections`, `other_elements_are_refused`, `tables_have_cells`, `other_drawings_are_refused`, `fields_have_sizes`, `other_tables_are_refused`, `formulas_are_printed_back`, `formulas_are_about_bytes`, `rules_say_where_chunks_stand`; the generator: `names_are_words_of_the_text`, `structures_have_layouts`, `cases_have_layouts`, `lines_are_short`; `corrections_of_images_have_a_page_and_an_entry` | proof, unit |
 
 ## Decision log
 
