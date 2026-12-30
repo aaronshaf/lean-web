@@ -7205,6 +7205,16 @@ files = { "DerivedCoreProperties.txt" = "https://www.unicode.org/Public/14.0.0/u
 hash = "sha256:10eee6864925b0d872da05ab9c48656c97548f12f970d33415a67c549605c537"
 license = "Unicode-3.0 (https://www.unicode.org/license.txt)"
 
+[unicode-stringprep]
+title = "The data of Unicode 3.2, the version that stringprep names"
+used-by = ["gen"]
+latest = { fixed = "RFC 3454 §1.2 names this version" }
+
+[unicode-stringprep.versions."3.2.0"]
+files = { "UnicodeData.txt" = "https://www.unicode.org/Public/3.2-Update/UnicodeData-3.2.0.txt", "CompositionExclusions.txt" = "https://www.unicode.org/Public/3.2-Update/CompositionExclusions-3.2.0.txt", "CaseFolding.txt" = "https://www.unicode.org/Public/3.2-Update/CaseFolding-3.2.0.txt", "PropList.txt" = "https://www.unicode.org/Public/3.2-Update/PropList-3.2.0.txt" }
+hash = "sha256:4fb928a11942f905104aab3f5347de43093cd40a78d927550fc0dd6f3f5eaa59"
+license = "Unicode-3.0 (https://www.unicode.org/license.txt)"
+
 [wgsl]
 title = "WebGPU Shading Language"
 used-by = ["coverage", "gen"]
@@ -10485,6 +10495,26 @@ latest = { fixed = "an RFC does not change" }
 [rfc3758.versions.2004-05]
 files = { "rfc3758.txt" = "https://www.rfc-editor.org/rfc/rfc3758.txt" }
 hash = "sha256:d9676ce92a60d7854e5b55a98f65768bc99e6a56ffd0307a4dbb7af4ce3827aa"
+license = """BCP 78's, which permits copying it and implementing it ("Full Copyright Statement")"""
+
+[rfc4820]
+title = "RFC 4820, Padding Chunk and Parameter for the Stream Control Transmission Protocol (SCTP)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc4820.versions.2007-03]
+files = { "rfc4820.txt" = "https://www.rfc-editor.org/rfc/rfc4820.txt" }
+hash = "sha256:e4fd0892065a70d845705de88db5be2ab6b607f308dc70aa02091856b462e493"
+license = """BCP 78's, which permits copying it and implementing it ("Full Copyright Statement")"""
+
+[rfc4895]
+title = "RFC 4895, Authenticated Chunks for the Stream Control Transmission Protocol (SCTP)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc4895.versions.2007-08]
+files = { "rfc4895.txt" = "https://www.rfc-editor.org/rfc/rfc4895.txt" }
+hash = "sha256:58162241889dbf30a3d6038c36a5c96fe99ddabe3310863c5a7956afb7b86365"
 license = """BCP 78's, which permits copying it and implementing it ("Full Copyright Statement")"""
 
 [rfc5061]

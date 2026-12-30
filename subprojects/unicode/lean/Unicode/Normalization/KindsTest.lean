@@ -216,7 +216,7 @@ theorem older_versions_examples :
       [[[0x96FB], [0x964B], [0x964B], [0x964B]], [[0x2136A], [0x2136A], [0x36FC], [0x36FC]]] ∧
     reference.normalizeAsIn (3, 2) .nfc [0x61, 0x358, 0x302] = [0x61, 0x358, 0x302] ∧
     reference.normalizeAsIn (4, 1) .nfc [0x61, 0x358, 0x302] = [0xE2, 0x358] ∧
-    ["3.2.0", "12.10", "3", "x.y", ""].map versionOf = [some (3, 2), some (12, 10), none, none, none] := by
+    ["4.0.1", "12.10", "3", "x.y", ""].map versionOf = [some (4, 0), some (12, 10), none, none, none] := by
   decide +kernel
 
 /-- spec 061 FR2: UAX #15 §11.5, table 10: a vowel sign of Oriya, a mark and the other vowel sign, as the words of the

@@ -9,7 +9,7 @@ that, §11.3 says how a later one gives what the older one gave: `normalizeAsIn`
 
 namespace Unicode
 
-/-- The first two numbers of a version: "3.2.0" and "3.2" are `(3, 2)`. What has no number is no version. -/
+/-- The first two numbers of a version: "4.0.1" and "4.0" are `(4, 0)`. What has no number is no version. -/
 def versionOf (name : String) : Option (Nat × Nat) :=
   let number (digits : List Char) : Option Nat :=
     if digits.isEmpty || !digits.all Char.isDigit then none
