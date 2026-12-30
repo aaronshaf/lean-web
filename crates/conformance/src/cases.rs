@@ -51,6 +51,14 @@ pub trait Suite: Sync {
     /// not there yet is skipped, and one that stops at a limit is a timeout (spec 004 FR4, FR17).
     fn judge(&self, case: &Case, answer: &Value) -> Verdict;
 
+    /// A case as it goes: what it asks the program, and what is said of the answers. A case asks once, but for a suite that says otherwise
+    /// here: one whose questions depend on the answers before. All of a case are asked of one program.
+    fn converse(&self, case: &Case, program: &mut Asked<'_>) -> Result<Verdict, Over> {
+        let case = self.ready(case).with_context(|| format!("making the request of {}", case.id))?;
+        let answer = program.ask(&case.request)?;
+        Ok(self.judge(&case, &answer))
+    }
+
     /// What is in the inputs and is no case, each with why (spec 002 FR13): `Cause::left_out`.
     fn left_out(&self, _inputs: &Inputs) -> Result<Vec<(String, Cause)>> {
         Ok(Vec::new())
@@ -65,6 +73,42 @@ pub struct Case {
     pub request: Value,
     /// What the suite says is right. It is only for `judge`.
     pub expected: Value,
+}
+
+/// The Lean program, for a case that asks it. It keeps how the case ended when there was no answer, so that no suite can say anything else of it.
+pub struct Asked<'a> {
+    worker: &'a mut Worker,
+    ended: Option<Ended>,
+}
+
+/// Why a suite says nothing of a case: the case is over, for there was no answer; or it could not be asked at all, and there is no result.
+pub struct Over(Option<anyhow::Error>);
+
+impl From<anyhow::Error> for Over {
+    fn from(why: anyhow::Error) -> Over {
+        Over(Some(why))
+    }
+}
+
+impl Asked<'_> {
+    /// The answer to a request. The case is over when there is none, because something is not there yet, at a limit, or when the program breaks;
+    /// nothing is asked after that.
+    pub fn ask(&mut self, request: &Value) -> Result<Value, Over> {
+        if self.ended.is_some() {
+            return Err(Over(None));
+        }
+        let outcome: Outcome<Value> = self.worker.ask(request)?;
+        let is_cut_short = outcome.is_cut_short();
+        let verdict = match outcome {
+            Outcome::Answer(answer) => match stopped(&answer) {
+                Some(verdict) => verdict,
+                None => return Ok(answer),
+            },
+            other => without_answer(&other),
+        };
+        self.ended = Some(Ended { verdict, steps: None, is_cut_short });
+        Err(Over(None))
+    }
 }
 
 /// Where the cases come from.
@@ -179,13 +223,14 @@ impl Runs for Loaded<'_> {
 
     fn run(&self, worker: &mut Worker, run: &usize, _: &Limits) -> Result<Ended> {
         let case = &self.cases[*run];
-        let case = self.suite.ready(case).with_context(|| format!("making the request of {}", case.id))?;
-        let outcome: Outcome<Value> = worker.ask(&case.request)?;
-        let verdict = match &outcome {
-            Outcome::Answer(answer) => stopped(answer).unwrap_or_else(|| self.suite.judge(&case, answer)),
-            other => without_answer(other),
-        };
-        Ok(Ended { verdict, steps: None, is_cut_short: outcome.is_cut_short() })
+        let mut program = Asked { worker, ended: None };
+        let said = self.suite.converse(case, &mut program);
+        match (program.ended, said) {
+            (Some(ended), _) => Ok(ended),
+            (None, Ok(verdict)) => Ok(Ended { verdict, steps: None, is_cut_short: false }),
+            (None, Err(Over(Some(why)))) => Err(why),
+            (None, Err(Over(None))) => bail!("{} is over, and nothing ended it", case.id),
+        }
     }
 }
 
@@ -446,6 +491,55 @@ done
         assert_eq!(crate::show_counts(&summary.counts), "2 runs: 1 pass, 1 fail");
         let why = format!("{:#}", place.run(&Late, &["a/2"]).unwrap_err());
         assert!(why.contains("making the request of a/2: no text"), "{why}");
+    }
+
+    /// spec 060 FR3, spec 004 FR4: a case can ask again with what it was told. Where there is no answer, the case is over with what that means, whatever
+    /// its suite says of it.
+    #[test]
+    fn a_case_can_ask_again() {
+        struct Talk;
+        impl Suite for Talk {
+            fn name(&self) -> &str {
+                "demo"
+            }
+
+            fn cases(&self, _: &Inputs) -> Result<Vec<Case>> {
+                let case = |second: &&str| Case {
+                    id: format!("a/{second}"),
+                    request: json!(["good", second]),
+                    expected: json!([1, 2]),
+                };
+                Ok(["wrong", "good", "todo", "dead", "dead/taken"].iter().map(case).collect())
+            }
+
+            fn judge(&self, _: &Case, _: &Value) -> Verdict {
+                Verdict::fail("nobody asks for this")
+            }
+
+            fn converse(&self, case: &Case, program: &mut Asked<'_>) -> Result<Verdict, Over> {
+                let mut told = Vec::new();
+                for ask in case.request.as_array().context("no questions")? {
+                    let answer = program.ask(&json!({ "ask": ask, "told": told }));
+                    // A suite that takes no answer for a good one.
+                    if case.id == "a/dead/taken" && answer.is_err() {
+                        return Ok(Verdict::pass());
+                    }
+                    told.push(answer?["is"].clone());
+                }
+                Ok(if json!(told) == case.expected {
+                    Verdict::pass()
+                } else {
+                    Verdict::fail("other numbers")
+                })
+            }
+        }
+        let place = Place::new("again");
+        std::fs::create_dir_all(place.0.join("expectations")).unwrap();
+        std::fs::write(place.0.join("expectations/latest.txt"), "run a\n").unwrap();
+        let summary = place.run(&Talk, &[]).unwrap();
+        assert_eq!(crate::show_counts(&summary.counts), "5 runs: 1 pass, 1 fail, 2 crash, 1 skip");
+        let said: Vec<&str> = summary.reasons.iter().map(|reason| reason.cause.why.as_str()).collect();
+        assert!(said.contains(&"other numbers") && said.contains(&"unsupported: curves"), "{said:?}");
     }
 
     /// spec 060 FR3, spec 003 FR12: a suite can have cases for each version that the set has: its own, and that of its profiles.

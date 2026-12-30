@@ -66,7 +66,7 @@ What a browser has besides JavaScript is in `subprojects/`, a folder for each pa
 
 `cargo xtask conformance crypto/cavp [<slice>]` runs a suite: cases that a crate reads from what others publish, each answered by a Lean program of the sub-project. The landing runs it when a change reaches that program, the crate or the sub-project's `tests/`, and both cycles have it. It takes four things:
 
-1. **The crate** implements `conformance::Suite`: the suite's name, its cases, and whether an answer is right. Its `main` is `conformance::main(&[&Cavp])`. A case has an id that is a path, such as `sha2/SHA256ShortMsg/12`, and a slice is the beginning of ids. Cases that fail for the same reason are listed together, so a reason leaves out the numbers of the case.
+1. **The crate** implements `conformance::Suite`: the suite's name, its cases, and whether an answer is right. Its `main` is `conformance::main(&[&Cavp])`. A case has an id that is a path, such as `sha2/SHA256ShortMsg/12`, and a slice is the beginning of ids. Cases that fail for the same reason are listed together, so a reason leaves out the numbers of the case. A case is one request, unless the suite's `converse` says otherwise: there a case can ask again with what it was told.
 2. **Its `Cargo.toml`** says which suites it has:
 
    ```toml
