@@ -1,0 +1,1218 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The Hypertext Transfer Protocol (HTTP) is a stateless application- level
+1/2 reader
+  HTTP/1.1 is defined by:
+1/3 reader
+  * This document
+1/4 reader
+  * "HTTP Semantics" [HTTP]
+1/5 reader
+  * "HTTP Caching" [CACHING]
+1/6 reader
+  This document specifies how HTTP semantics are conveyed using the
+1/7 reader
+  Its goal is to define the complete set of requirements for HTTP/1.1
+1/8 reader
+  This document obsoletes the portions of RFC 7230 related to HTTP/1.1
+1/9 reader
+  The other parts of RFC 7230 are obsoleted by "HTTP Semantics" [HTTP].
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.1/2 reader
+  Conformance criteria and considerations regarding error handling are
+1.2/1 Net.Grammar.Http1.HTTP_message
+  This specification uses the Augmented Backus-Naur Form (ABNF) notation of
+1.2/2 Net.Grammar.Http1.HTTP_message
+  It also uses a list extension, defined in Section 5.6.1 of [HTTP], that
+1.2/3 reader
+  Appendix A shows the collected grammar with all list operators expanded
+1.2/4 reader
+  As a convention, ABNF rule names prefixed with "obs-" denote obsolete
+1.2/5 Net.Grammar.Http1.HTTP_message
+  The following core rules are included by reference, as defined in
+1.2/6 reader
+  The rules below are defined in [HTTP]:
+1.2/7 Net.Grammar.Http1.BWS, Net.Grammar.Http1.OWS, Net.Grammar.Http1.RWS, Net.Grammar.Http1.absolute_path, Net.Grammar.Http1.field_name, Net.Grammar.Http1.field_value, Net.Grammar.Http1.obs_text, Net.Grammar.Http1.quoted_string, Net.Grammar.Http1.token, Net.Grammar.Http1.transfer_coding
+  BWS = <BWS, see [HTTP], Section 5.6.3> OWS = <OWS, see [HTTP], Section
+1.2/8 reader
+  The rules below are defined in [URI]:
+1.2/9 Net.Grammar.Http1.absolute_URI, Net.Grammar.Http1.authority, Net.Grammar.Http1.uri_host, Net.Grammar.Http1.port, Net.Grammar.Http1.query
+  absolute-URI = <absolute-URI, see [URI], Section 4.3> authority =
+2/1 reader
+  HTTP/1.1 clients and servers communicate by sending messages.
+2/2 reader
+  See Section 3 of [HTTP] for the general terminology and core concepts of
+2.1/1 Net.Http1.head, Net.Http1.Asked.write
+  An HTTP/1.1 message consists of a start-line followed by a CRLF and a
+2.1/2 Net.Grammar.Http1.HTTP_message
+  HTTP-message = start-line CRLF *( field-line CRLF ) CRLF [ message-body ]
+2.1/3 reader
+  A message can be either a request from client to server or a response
+2.1/4 reader
+  Syntactically, the two types of messages differ only in the start-line,
+2.1/5 Net.Grammar.Http1.start_line
+  start-line = request-line / status-line
+2.1/6 reader
+  In theory, a client could receive requests and a server could receive
+2.1/7 reader
+  In practice, servers are implemented to only expect a request (a response
+2.1/8 reader
+  HTTP makes use of some protocol elements similar to the Multipurpose
+2.1/9 reader
+  See Appendix B for the differences between HTTP and MIME messages.
+2.2/1 Net.Http1.head, Net.Http1.Reading.take
+  The normal procedure for parsing an HTTP message is to read the
+2.2/2 Net.Http1.head, Net.Http1.Reading.take
+  If a message body has been indicated, then it is read as a stream until
+2.2/3 Net.Http1.head, Net.Http1.Reading.take
+  A recipient MUST parse an HTTP message as a sequence of octets in an
+2.2/4 reader
+  Parsing an HTTP message as a stream of Unicode characters, without regard
+2.2/5 reader
+  String-based parsers can only be safely used within protocol elements
+2.2/6 Net.Http1.line, Net.Http1.Reader
+  Although the line terminator for the start-line and fields is the
+2.2/7 Net.Http1.Asked.isValid, Net.Http1.Sending.isValid
+  A sender MUST NOT generate a bare CR (a CR character not immediately
+2.2/8 Net.Http1.withoutCr, Net.Http1.Reader, Net.Http1.statusLine
+  A recipient of such a bare CR MUST consider that element to be invalid or
+2.2/9 reader
+  Older HTTP/1.0 user agent implementations might send an extra CRLF after
+2.2/10 Net.Http1.Asked.write
+  An HTTP/1.1 user agent MUST NOT preface or follow a request with an extra
+2.2/11 Net.Http1.Asked.headers
+  If terminating the request message body with a line-ending is desired,
+2.2/12 out what a server does is a choice
+  In the interest of robustness, a server that is expecting to receive and
+2.2/13 Net.Http1.Asked.write
+  A sender MUST NOT send whitespace between the start-line and the first
+2.2/14 Net.Http1.fieldLines, Net.Http1.Reader
+  A recipient that receives whitespace between the start-line and the first
+2.2/15 reader
+  Rejection or removal of invalid whitespace-preceded lines is necessary to
+2.2/16 out what a server does is a choice
+  When a server listening only for HTTP request messages, or processing
+2.3/1 reader
+  HTTP uses a "<major>.<minor>" numbering scheme to indicate versions of
+2.3/2 reader
+  This specification defines version "1.1".
+2.3/3 reader
+  Section 2.5 of [HTTP] specifies the semantics of HTTP version numbers.
+2.3/4 Net.Http1.version?, Net.Http1.writeVersion
+  The version of an HTTP/1.x message is indicated by an HTTP-version field
+2.3/5 Net.Http1.version?, Net.Http1.writeVersion
+  HTTP-version is case-sensitive.
+2.3/6 Net.Grammar.Http1.HTTP_version, Net.Grammar.Http1.HTTP_name
+  HTTP-version = HTTP-name "/" DIGIT "." DIGIT HTTP-name = %s"HTTP"
+2.3/7 reader
+  When an HTTP/1.1 message is sent to an HTTP/1.0 recipient [HTTP/1.0] or a
+2.3/8 reader
+  This specification places recipient-version requirements on some new
+2.3/9 out what an intermediary does is outside of the browser
+  Intermediaries that process HTTP messages (i.e., all intermediaries other
+2.3/10 out what an intermediary does is outside of the browser
+  In other words, an intermediary is not allowed to blindly forward the
+2.3/11 reader
+  Forwarding an HTTP message without rewriting the HTTP- version might
+2.3/12 out what a server does is a choice
+  A server MAY send an HTTP/1.0 response to an HTTP/1.1 request if it is
+2.3/13 out what a server does is a choice
+  Such protocol downgrades SHOULD NOT be performed unless triggered by
+3/1 Net.Http1.Asked.write
+  A request-line begins with a method token, followed by a single space
+3/2 Net.Grammar.Http1.request_line
+  request-line = method SP request-target SP HTTP-version
+3/3 Net.Http1.Reader, Net.Http1.isSpace
+  Although the request-line grammar rule requires that each of the
+3/4 reader
+  However, lenient parsing can result in request smuggling security
+3/5 reader
+  HTTP does not place a predefined limit on the length of a request- line,
+3/6 out what a server does is a choice
+  A server that receives a method longer than any that it implements SHOULD
+3/7 out what a server does is a choice
+  A server that receives a request- target longer than any URI it wishes to
+3/8 reader
+  Various ad hoc limitations on request-line length are found in practice.
+3/9 Net.Http1.Reader
+  It is RECOMMENDED that all HTTP senders and recipients support, at a
+3.1/1 reader
+  The method token indicates the request method to be performed on the
+3.1/2 Net.Http1.Asked
+  The request method is case-sensitive.
+3.1/3 Net.Grammar.Http1.method
+  method = token
+3.1/4 reader
+  The request methods defined by this specification can be found in Section
+3.2/1 reader
+  The request-target identifies the target resource upon which to apply the
+3.2/2 Net.Http.targetFor, Net.Http.Target
+  The client derives a request-target from its desired target URI.
+3.2/3 Net.Http.targetFor, Net.Http.Target
+  There are four distinct formats for the request-target, depending on both
+3.2/4 Net.Grammar.Http1.request_target
+  request-target = origin-form / absolute-form / authority-form /
+3.2/5 Net.Http1.Asked.isValid
+  No whitespace is allowed in the request-target.
+3.2/6 reader
+  Unfortunately, some user agents fail to properly encode or exclude
+3.2/7 out what a server does is a choice
+  Recipients of an invalid request-line SHOULD respond with either a 400
+3.2/8 out what a server does is a choice
+  A recipient SHOULD NOT attempt to autocorrect and then process the
+3.2/9 Net.Http1.Asked.headers
+  A client MUST send a Host header field (Section 7.2 of [HTTP]) in all
+3.2/10 Net.Http.hostOf
+  If the target URI includes an authority component, then a client MUST
+3.2/11 Net.Http.hostOf
+  If the authority component is missing or undefined for the target URI,
+3.2/12 out what a server does is a choice
+  A server MUST respond with a 400 (Bad Request) status code to any
+3.2.1/1 reader
+  The most common form of request-target is the "origin-form".
+3.2.1/2 Net.Grammar.Http1.origin_form
+  origin-form = absolute-path [ "?" query ]
+3.2.1/3 Net.Http.targetFor
+  When making a request directly to an origin server, other than a CONNECT
+3.2.1/4 Net.Http.targetFor
+  If the target URI's path component is empty, the client MUST send "/" as
+3.2.1/5 Net.Http1.Asked.headers
+  A Host header field is also sent, as defined in Section 7.2 of [HTTP].
+3.2.1/6 head
+  For example, a client wishing to retrieve a representation of the
+3.2.1/7 Net.Examples.Rfc9112.requests
+  http://www.example.org/where?q=now
+3.2.1/8 head
+  directly from the origin server would open (or reuse) a TCP connection to
+3.2.1/9 Net.Examples.Rfc9112.requests
+  GET /where?q=now HTTP/1.1 Host: www.example.org
+3.2.1/10 reader
+  followed by the remainder of the request message.
+3.2.2/1 Net.Http.targetFor
+  When making a request to a proxy, other than a CONNECT or server-wide
+3.2.2/2 Net.Grammar.Http1.absolute_form
+  absolute-form = absolute-URI
+3.2.2/3 reader
+  The proxy is requested to either service that request from a valid cache,
+3.2.2/4 reader
+  Requirements on such "forwarding" of messages are defined in Section 7.6
+3.2.2/5 head
+  An example absolute-form of request-line would be:
+3.2.2/6 Net.Examples.Rfc9112.requests
+  GET http://www.example.org/pub/WWW/TheProject.html HTTP/1.1
+3.2.2/7 Net.Http1.Asked.headers
+  A client MUST send a Host header field in an HTTP/1.1 request even if the
+3.2.2/8 out what an intermediary does is outside of the browser
+  When a proxy receives a request with an absolute-form of request- target,
+3.2.2/9 out what an intermediary does is outside of the browser
+  A proxy that forwards such a request MUST generate a new Host field value
+3.2.2/10 out what a server does is a choice
+  When an origin server receives a request with an absolute-form of
+3.2.2/11 Net.Http1.Asked.headers
+  Note that if the request-target does not have an authority component, an
+3.2.2/12 out what a server does is a choice
+  A server MUST accept the absolute-form in requests even though most
+3.2.3/1 Net.Http.targetFor
+  The "authority-form" of request-target is only used for CONNECT requests
+3.2.3/2 Net.Http.targetFor
+  It consists of only the uri-host and port number of the tunnel
+3.2.3/3 Net.Grammar.Http1.authority_form
+  authority-form = uri-host ":" port
+3.2.3/4 Net.Http.targetFor
+  When making a CONNECT request to establish a tunnel through one or more
+3.2.3/5 Net.Http.targetFor
+  The client obtains the host and port from the target URI's authority
+3.2.3/6 head
+  For example, a CONNECT request to "http://www.example.com" looks like the
+3.2.3/7 Net.Examples.Rfc9112.requests
+  CONNECT www.example.com:80 HTTP/1.1 Host: www.example.com
+3.2.4/1 reader
+  The "asterisk-form" of request-target is only used for a server-wide
+3.2.4/2 Net.Grammar.Http1.asterisk_form
+  asterisk-form = "*"
+3.2.4/3 Net.Http.targetFor
+  When a client wishes to request OPTIONS for the server as a whole, as
+3.2.4/4 head
+  For example,
+3.2.4/5 Net.Examples.Rfc9112.requests
+  OPTIONS * HTTP/1.1
+3.2.4/6 out what an intermediary does is outside of the browser
+  If a proxy receives an OPTIONS request with an absolute-form of
+3.2.4/7 head
+  For example, the request
+3.2.4/8 out what an intermediary does is outside of the browser
+  OPTIONS http://www.example.org:8001 HTTP/1.1
+3.2.4/9 head
+  would be forwarded by the final proxy as
+3.2.4/10 Net.Examples.Shown9112.messages
+  OPTIONS * HTTP/1.1 Host: www.example.org:8001
+3.2.4/11 reader
+  after connecting to port 8001 of host "www.example.org".
+3.3/1 out what a server does is a choice
+  The target URI is the request-target when the request-target is in
+3.3/2 out what a server does is a choice
+  In that case, a server will parse the URI into its generic components for
+3.3/3 head
+  Otherwise, the server reconstructs the target URI from the connection
+3.3/4 out what a server does is a choice
+  * If the server's configuration provides for a fixed URI scheme, or a
+3.3/5 out what a server does is a choice
+  This is common in large-scale deployments because a gateway server will
+3.3/6 out what a server does is a choice
+  Otherwise, if the request is received over a secured connection, the
+3.3/7 out what a server does is a choice
+  * If the request-target is in authority-form, the target URI's authority
+3.3/8 out what a server does is a choice
+  Otherwise, the target URI's authority component is the field value of the
+3.3/9 out what a server does is a choice
+  If there is no Host header field or if its field value is empty or
+3.3/10 out what a server does is a choice
+  * If the request-target is in authority-form or asterisk-form, the target
+3.3/11 out what a server does is a choice
+  Otherwise, the target URI's combined path and query component is the
+3.3/12 out what a server does is a choice
+  * The components of a reconstructed target URI, once determined as above,
+3.3/13 head
+  Example 1: The following message received over a secure connection
+3.3/14 out what a server does is a choice
+  GET /pub/WWW/TheProject.html HTTP/1.1 Host: www.example.org
+3.3/15 head
+  has a target URI of
+3.3/16 out what a server does is a choice
+  https://www.example.org/pub/WWW/TheProject.html
+3.3/17 head
+  Example 2: The following message received over an insecure connection
+3.3/18 out what a server does is a choice
+  OPTIONS * HTTP/1.1 Host: www.example.org:8080
+3.3/19 head
+  has a target URI of
+3.3/20 out what a server does is a choice
+  http://www.example.org:8080
+3.3/21 out what a server does is a choice
+  If the target URI's authority component is empty and its URI scheme
+3.3/22 out what a server does is a choice
+  Context might include connection details like address and port, what
+3.3/23 out what a server does is a choice
+  An empty authority is replaced with the configured default before further
+3.3/24 out what a server does is a choice
+  Supplying a default name for authority within the context of a secured
+3.3/25 out what a server does is a choice
+  A server that can uniquely identify an authority from the request context
+3.3/26 out what a server does is a choice
+  Alternatively, it might be better to redirect the request to a safe
+3.3/27 reader
+  Note that reconstructing the client's target URI is only half of the
+3.3/28 reader
+  The other half is determining whether that target URI identifies a
+4/1 Net.Http1.statusLine
+  The first line of a response message is the status-line, consisting of
+4/2 Net.Grammar.Http1.status_line
+  status-line = HTTP-version SP status-code SP [ reason-phrase ]
+4/3 Net.Http1.statusLine, Net.Http1.isSpace
+  Although the status-line grammar rule requires that each of the component
+4/4 reader
+  However, lenient parsing can result in response splitting security
+4/5 reader
+  The status-code element is a 3-digit integer code describing the result
+4/6 Net.Http.understood
+  A recipient parses and interprets the remainder of the response message
+4/7 Net.Grammar.Http1.status_code
+  status-code = 3DIGIT
+4/8 reader
+  HTTP's core status codes are defined in Section 15 of [HTTP], along with
+4/9 reader
+  The reason-phrase element exists for the sole purpose of providing a
+4/10 Net.Grammar.Http1.reason_phrase
+  reason-phrase = 1*( HTAB / SP / VCHAR / obs-text )
+4/11 Net.Http1.statusLine
+  A client SHOULD ignore the reason-phrase content because it is not a
+4/12 out what a server does is a choice
+  A server MUST send the space that separates the status-code from the
+5/1 Net.Http1.fieldLine
+  Each field line consists of a case-insensitive field name followed by a
+5/2 Net.Grammar.Http1.field_line
+  field-line = field-name ":" OWS field-value OWS
+5/3 reader
+  Rules for parsing within field values are defined in Section 5.5 of
+5/4 reader
+  This section covers the generic syntax for header field inclusion within,
+5.1/1 Net.Http1.fieldLine
+  Messages are parsed using a generic algorithm, independent of the
+5.1/2 reader
+  The contents within a given field line value are not parsed until a later
+5.1/3 Net.Http1.fieldLine
+  No whitespace is allowed between the field name and colon.
+5.1/4 reader
+  In the past, differences in the handling of such whitespace have led to
+5.1/5 out what a server does is a choice
+  A server MUST reject, with a response status code of 400 (Bad Request),
+5.1/6 out what an intermediary does is outside of the browser
+  A proxy MUST remove any such whitespace from a response message before
+5.1/7 reader
+  A field line value might be preceded and/or followed by optional
+5.1/8 Net.Http1.fieldLine
+  The field line value does not include that leading or trailing
+5.2/1 reader
+  Historically, HTTP/1.x field values could be extended over multiple lines
+5.2/2 reader
+  This specification deprecates such line folding except within the
+5.2/3 Net.Grammar.Http1.obs_fold
+  obs-fold = OWS CRLF RWS ; obsolete line folding
+5.2/4 Net.Http1.Asked.isValid
+  A sender MUST NOT generate a message that includes line folding (i.e.,
+5.2/5 out what a server does is a choice
+  A server that receives an obs-fold in a request message that is not
+5.2/6 out what an intermediary does is outside of the browser
+  A proxy or gateway that receives an obs-fold in a response message that
+5.2/7 Net.Http1.fieldLines
+  A user agent that receives an obs-fold in a response message that is not
+6/1 reader
+  The message body (if any) of an HTTP/1.1 message is used to carry content
+6/2 Net.Http1.leftCodings
+  The message body is identical to the content unless a transfer coding has
+6/3 Net.Grammar.Http1.message_body
+  message-body = *OCTET
+6/4 reader
+  The rules for determining when a message body is present in an HTTP/1.1
+6/5 Net.Http1.Asked.headers
+  The presence of a message body in a request is signaled by a
+6/6 Net.Http1.Asked.headers
+  Request message framing is independent of method semantics.
+6/7 Net.Http1.lengthOf
+  The presence of a message body in a response, as detailed in Section 6.3,
+6/8 reader
+  This corresponds to when response content is allowed by HTTP semantics
+6.1/1 Net.Http1.codings
+  The Transfer-Encoding header field lists the transfer coding names
+6.1/2 reader
+  Transfer codings are defined in Section 7.
+6.1/3 Net.Grammar.Http1.Transfer_Encoding
+  Transfer-Encoding = #transfer-coding ; defined in [HTTP], Section 10.1.4
+6.1/4 reader
+  Transfer-Encoding is analogous to the Content-Transfer-Encoding field of
+6.1/5 reader
+  However, safe transport has a different focus for an 8bit-clean transfer
+6.1/6 reader
+  In HTTP's case, Transfer-Encoding is primarily intended to accurately
+6.1/7 reader
+  It also serves to distinguish encodings that are only applied in transit
+6.1/8 Net.Http1.chunks
+  A recipient MUST be able to parse the chunked transfer coding (Section
+6.1/9 Net.Http1.Asked.headers, Net.Http1.Sending, Net.Http1.Sending.isValid
+  A sender MUST NOT apply the chunked transfer coding more than once to a
+6.1/10 Net.Http1.Asked.headers, Net.Http1.Sending, Net.Http1.Sending.isValid
+  If any transfer coding other than chunked is applied to a request's
+6.1/11 Net.Http1.lengthOf
+  If any transfer coding other than chunked is applied to a response's
+6.1/12 head
+  For example,
+6.1/13 Net.Examples.Shown9112.fields
+  Transfer-Encoding: gzip, chunked
+6.1/14 Net.Http1.leftCodings
+  indicates that the content has been compressed using the gzip coding and
+6.1/15 Net.Http1.leftCodings
+  Unlike Content-Encoding (Section 8.4.1 of [HTTP]), Transfer-Encoding is a
+6.1/16 reader
+  Any recipient along the request/response chain MAY decode the received
+6.1/17 reader
+  Additional information about the encoding parameters can be provided by
+6.1/18 out what a server does is a choice
+  Transfer-Encoding MAY be sent in a response to a HEAD request or in a 304
+6.1/19 reader
+  This indication is not required, however, because any recipient on the
+6.1/20 out what a server does is a choice
+  A server MUST NOT send a Transfer-Encoding header field in any response
+6.1/21 out what a server does is a choice
+  A server MUST NOT send a Transfer-Encoding header field in any 2xx
+6.1/22 out what a server does is a choice
+  A server that receives a request message with a transfer coding it does
+6.1/23 reader
+  Transfer-Encoding was added in HTTP/1.1.
+6.1/24 reader
+  It is generally assumed that implementations advertising only HTTP/1.0
+6.1/25 Net.Http1.Sending.isValid, Net.Http1.Server.isNew
+  A client MUST NOT send a request containing Transfer-Encoding unless it
+6.1/26 out what a server does is a choice
+  A server MUST NOT send a response containing Transfer- Encoding unless
+6.1/27 reader
+  Early implementations of Transfer-Encoding would occasionally send both a
+6.1/28 reader
+  This is why Transfer-Encoding is defined as overriding Content-Length, as
+6.1/29 reader
+  Unfortunately, forwarding such a message can lead to vulnerabilities
+6.1/30 out what a server does is a choice
+  A server MAY reject a request that contains both Content-Length and
+6.1/31 out what a server does is a choice
+  Regardless, the server MUST close the connection after responding to such
+6.1/32 Net.Http1.lengthOf, Net.Http1.leftCodings, Net.Http1.persists
+  A server or client that receives an HTTP/1.0 message containing a
+6.1/33 reader
+  The message sender might have retained a portion of the message, in
+6.2/1 Net.Http1.lengthOf
+  When a message does not have a Transfer-Encoding header field, a
+6.2/2 Net.Http1.lengthOf
+  For messages that do include content, the Content-Length field value
+6.2/3 reader
+  For messages that do not include content, the Content-Length indicates
+6.2/4 Net.Http1.Asked.headers
+  A sender MUST NOT send a Content-Length header field in any message that
+6.2/5 reader
+  | *Note:* HTTP's use of Content-Length for message framing | differs
+6.3/1 Net.Http1.lengthOf
+  The length of a message body is determined by one of the following (in
+6.3/2 head
+  1.
+6.3/3 Net.Http1.lengthOf
+  Any response to a HEAD request and any response with a 1xx
+6.3/4 head
+  2.
+6.3/5 Net.Http1.lengthOf
+  Any 2xx (Successful) response to a CONNECT request implies that the
+6.3/6 Net.Http1.lengthOf
+  A client MUST ignore any Content-Length or Transfer-Encoding header
+6.3/7 head
+  3.
+6.3/8 Net.Http1.lengthOf
+  If a message is received with both a Transfer-Encoding and a
+6.3/9 Net.Http1.Reader, Net.Http1.lengthOf
+  Such a message might indicate an attempt to perform request smuggling
+6.3/10 out what an intermediary does is outside of the browser
+  An intermediary that chooses to forward the message MUST first remove the
+6.3/11 head
+  4.
+6.3/12 Net.Http1.lengthOf
+  If a Transfer-Encoding header field is present and the chunked transfer
+6.3/13 Net.Http1.lengthOf
+  If a Transfer-Encoding header field is present in a response and the
+6.3/14 out what a server does is a choice
+  If a Transfer-Encoding header field is present in a request and the
+6.3/15 head
+  5.
+6.3/16 Net.Http1.lengthOf
+  If a message is received without Transfer-Encoding and with an invalid
+6.3/17 out what a server does is a choice
+  If the unrecoverable error is in a request message, the server MUST
+6.3/18 out what an intermediary does is outside of the browser
+  If it is in a response message received by a proxy, the proxy MUST close
+6.3/19 Net.Http1.Connection.read
+  If it is in a response message received by a user agent, the user agent
+6.3/20 head
+  6.
+6.3/21 Net.Http1.lengthOf
+  If a valid Content-Length header field is present without
+6.3/22 Net.Http1.Reading.isComplete
+  If the sender closes the connection or the recipient times out before the
+6.3/23 head
+  7.
+6.3/24 Net.Http1.Asked.headers, Net.Http1.Sending
+  If this is a request message and none of the above are true, then the
+6.3/25 head
+  8.
+6.3/26 Net.Http1.lengthOf
+  Otherwise, this is a response message without a declared message body
+6.3/27 out what a server does is a choice
+  Since there is no way to distinguish a successfully completed, close-
+6.3/28 reader
+  The close-delimiting feature exists primarily for backwards compatibility
+6.3/29 reader
+  | *Note:* Request messages are never close-delimited because they | are
+6.3/30 out what a server does is a choice
+  A server MAY reject a request that contains a message body but not a
+6.3/31 Net.Http1.Asked.headers, Net.Http1.Sending
+  Unless a transfer coding other than chunked has been applied, a client
+6.3/32 reader
+  This is typically because such services are implemented via a gateway
+6.3/33 Net.Http1.Asked.headers, Net.Http1.Sending
+  A user agent that sends a request that contains a message body MUST send
+6.3/34 Net.Http1.Sending.isValid, Net.Http1.Server.isNew
+  A client MUST NOT use the chunked transfer coding unless it knows the
+6.3/35 Net.Http1.Connection.read
+  If the final response to the last request on a connection has been
+6.3/36 Net.Http1.Connection.read
+  A client MUST NOT process, cache, or forward such extra data as a
+7/1 reader
+  Transfer coding names are used to indicate an encoding transformation
+7/2 reader
+  This differs from a content coding in that the transfer coding is a
+7/3 Net.Http1.codings, Net.Http1.Coding.known?
+  All transfer-coding names are case-insensitive and ought to be registered
+7/4 Net.Http1.codings, Net.Http1.Coding.known?
+  They are used in the Transfer-Encoding (Section 6.1) and TE (Section
+7.1/1 Net.Http1.chunks, Net.Http1.writeChunks
+  The chunked transfer coding wraps content in order to transfer it as a
+7.1/2 reader
+  Chunked enables content streams of unknown size to be transferred as a
+7.1/3 Net.Grammar.Http1.chunked_body
+  chunked-body = *chunk last-chunk trailer-section CRLF
+7.1/4 Net.Grammar.Http1.chunk, Net.Grammar.Http1.chunk_size, Net.Grammar.Http1.last_chunk
+  chunk = chunk-size [ chunk-ext ] CRLF chunk-data CRLF chunk-size =
+7.1/5 Net.Grammar.Http1.chunk_data
+  chunk-data = 1*OCTET ; a sequence of chunk-size octets
+7.1/6 Net.Http1.chunks, Net.Http1.writeChunks
+  The chunk-size field is a string of hex digits indicating the size of the
+7.1/7 Net.Http1.chunks, Net.Http1.writeChunks
+  The chunked transfer coding is complete when a chunk with a chunk-size of
+7.1/8 Net.Http1.chunks, Net.Http1.writeChunks
+  A recipient MUST be able to parse and decode the chunked transfer coding.
+7.1/9 reader
+  HTTP/1.1 does not define any means to limit the size of a chunked
+7.1/10 reader
+  Additionally, very large chunk sizes may cause overflows or loss of
+7.1/11 Net.Http1.hexadecimal?
+  Therefore, recipients MUST anticipate potentially large hexadecimal
+7.1/12 Net.Http1.Coding.isWrong, Net.Http1.lengthOf, Net.Http1.Reader
+  The chunked coding does not define any parameters.
+7.1/13 Net.Http1.Coding.isWrong, Net.Http1.lengthOf, Net.Http1.Reader
+  Their presence SHOULD be treated as an error.
+7.1.1/1 reader
+  The chunked coding allows each chunk to include zero or more chunk
+7.1.1/2 Net.Grammar.Http1.chunk_ext
+  chunk-ext = *( BWS ";" BWS chunk-ext-name [ BWS "=" BWS chunk-ext-val ] )
+7.1.1/3 Net.Grammar.Http1.chunk_ext_name, Net.Grammar.Http1.chunk_ext_val
+  chunk-ext-name = token chunk-ext-val = token / quoted-string
+7.1.1/4 reader
+  The chunked coding is specific to each connection and is likely to be
+7.1.1/5 reader
+  Hence, the use of chunk extensions is generally limited to specialized
+7.1.1/6 Net.Http1.chunkSize
+  A recipient MUST ignore unrecognized chunk extensions.
+7.1.1/7 out what a server does is a choice
+  A server ought to limit the total length of chunk extensions received in
+7.1.2/1 reader
+  A trailer section allows the sender to include additional fields at the
+7.1.2/2 reader
+  The proper use and limitations of trailer fields are defined in Section
+7.1.2/3 Net.Grammar.Http1.trailer_section
+  trailer-section = *( field-line CRLF )
+7.1.2/4 Net.Http1.Reading.response
+  A recipient that removes the chunked coding from a message MAY
+7.1.2/5 Net.Http1.Reading.response
+  A recipient that retains a received trailer field MUST either store/
+7.1.2/6 Net.Http1.Reading.response
+  A recipient MUST NOT merge a received trailer field into the header
+7.1.3/1 head
+  A process for decoding the chunked transfer coding can be represented in
+7.1.3/2 Net.Http1.chunks, Net.Http1.Reading.take
+  length := 0 read chunk-size, chunk-ext (if any), and CRLF while
+7.2/1 head
+  The following transfer coding names for compression are defined by the
+7.2/2 Net.Http1.Coding.known?
+  compress (and x-compress) See Section 8.4.1.1 of [HTTP].
+7.2/3 Net.Http1.Coding.known?
+  deflate See Section 8.4.1.2 of [HTTP].
+7.2/4 Net.Http1.Coding.known?
+  gzip (and x-gzip) See Section 8.4.1.3 of [HTTP].
+7.2/5 Net.Http1.Coding.isWrong, Net.Http1.lengthOf, Net.Http1.Reader
+  The compression codings do not define any parameters.
+7.2/6 Net.Http1.Coding.isWrong, Net.Http1.lengthOf, Net.Http1.Reader
+  The presence of parameters with any of these compression codings SHOULD
+7.3/1 out it says how standards are to be written
+  The "HTTP Transfer Coding Registry" defines the namespace for transfer
+7.3/2 out it says how standards are to be written
+  It is maintained at <https://www.iana.org/assignments/http-parameters>.
+7.3/3 out it says how standards are to be written
+  Registrations MUST include the following fields:
+7.3/4 out it says how standards are to be written
+  * Name
+7.3/5 out it says how standards are to be written
+  * Description
+7.3/6 out it says how standards are to be written
+  * Pointer to specification text
+7.3/7 out it says how standards are to be written
+  Names of transfer codings MUST NOT overlap with names of content codings
+7.3/8 reader
+  The TE header field (Section 10.1.4 of [HTTP]) uses a pseudo- parameter
+7.3/9 out it says how standards are to be written
+  Future registrations of transfer codings SHOULD NOT define parameters
+7.3/10 out it says how standards are to be written
+  Values to be added to this namespace require IETF Review (see Section 4.8
+7.3/11 out it says how standards are to be written
+  Use of program names for the identification of encoding formats is not
+7.4/1 reader
+  The TE field (Section 10.1.4 of [HTTP]) is used in HTTP/1.1 to indicate
+7.4/2 Net.Http1.Asked.isValid
+  A client MUST NOT send the chunked transfer coding name in TE; chunked is
+7.4/3 head
+  Three examples of TE use are below.
+7.4/4 Net.Examples.Shown9112.fields
+  TE: deflate TE: TE: trailers, deflate;q=0.5
+7.4/5 Net.Http.transferCodings, Net.Http.withConnectionOptions
+  When multiple transfer codings are acceptable, the client MAY rank the
+7.4/6 Net.Http.transferCodings, Net.Http.withConnectionOptions
+  The rank value is a real number in the range 0 through 1, where 0.001 is
+7.4/7 Net.Http.transferCodings, Net.Http.withConnectionOptions
+  If the TE field value is empty or if no TE field is present, the only
+7.4/8 Net.Http.transferCodings, Net.Http.withConnectionOptions
+  A message with no transfer coding is always acceptable.
+7.4/9 Net.Http.transferCodings, Net.Http.withConnectionOptions
+  The keyword "trailers" indicates that the sender will not discard trailer
+7.4/10 Net.Http.transferCodings, Net.Http.withConnectionOptions
+  Since the TE header field only applies to the immediate connection, a
+8/1 out what a server does is a choice
+  A server that receives an incomplete request message, usually due to a
+8/2 Net.Http1.Reading.response
+  A client that receives an incomplete response message, which can occur
+8/3 reader
+  Cache requirements for incomplete responses are defined in Section 3.3 of
+8/4 Net.Http1.Connection.ended
+  If a response terminates in the middle of the header section (before the
+8/5 Net.Http1.Reading.isComplete
+  A message body that uses the chunked transfer coding is incomplete if the
+8/6 Net.Http1.Reading.isComplete
+  A message that uses a valid Content-Length is incomplete if the size of
+8/7 Net.Http1.Reading.isComplete
+  A response that has neither chunked transfer coding nor Content-Length is
+9/1 reader
+  HTTP messaging is independent of the underlying transport- or
+9/2 reader
+  HTTP only presumes a reliable transport with in-order delivery of
+9/3 reader
+  The mapping of HTTP request and response structures onto the data units
+9/4 reader
+  As described in Section 7.3 of [HTTP], the specific connection protocols
+9/5 reader
+  For example, the "http" URI scheme (Section 4.2.1 of [HTTP]) indicates a
+9/6 reader
+  HTTP implementations are expected to engage in connection management,
+9/7 reader
+  Most clients maintain multiple connections in parallel, including more
+9/8 reader
+  Most servers are designed to maintain thousands of concurrent
+9.1/1 reader
+  It is beyond the scope of this specification to describe how connections
+9.1/2 Net.Http1.Connection
+  Each HTTP connection maps to one underlying transport connection.
+9.2/1 Net.Http1.Connection, Net.Http1.Connection.read
+  HTTP/1.1 does not include a request identifier for associating a given
+9.2/2 Net.Http1.Connection, Net.Http1.Connection.read
+  Hence, it relies on the order of response arrival to correspond exactly
+9.2/3 Net.Http1.Connection, Net.Http1.Connection.read
+  More than one response message per request only occurs when one or more
+9.2/4 Net.Http1.Connection, Net.Http1.Connection.read
+  A client that has more than one outstanding request on a connection MUST
+9.2/5 Net.Http1.Connection, Net.Http1.Connection.read
+  If a client receives data on a connection that doesn't have outstanding
+9.3/1 reader
+  HTTP/1.1 defaults to the use of "persistent connections", allowing
+9.3/2 Net.Http1.persists
+  HTTP implementations SHOULD support persistent connections.
+9.3/3 Net.Http1.persists
+  A recipient determines whether a connection is persistent or not based on
+9.3/4 Net.Http1.persists
+  * If the "close" connection option is present (Section 9.6), the
+9.3/5 Net.Http1.persists
+  * If the received protocol is HTTP/1.1 (or later), the connection will
+9.3/6 Net.Http1.persists
+  * If the received protocol is HTTP/1.0, the "keep-alive" connection
+9.3/7 Net.Http1.persists
+  * The connection will close after the current response.
+9.3/8 Net.Http1.Asked.withHabit, Net.Http1.Habit
+  A client that does not support persistent connections MUST send the
+9.3/9 out what a server does is a choice
+  A server that does not support persistent connections MUST send the
+9.3/10 Net.Http1.Connection.canSend, Net.Http1.Connection.read
+  A client MAY send additional requests on a persistent connection until it
+9.3/11 Net.Http1.persists
+  In order to remain persistent, all messages on a connection need to have
+9.3/12 out what a server does is a choice
+  A server MUST read the entire request message body or close the
+9.3/13 Net.Http1.persists
+  Likewise, a client MUST read the entire response message body if it
+9.3/14 out what an intermediary does is outside of the browser
+  A proxy server MUST NOT maintain a persistent connection with an HTTP/1.0
+9.3/15 reader
+  See Appendix C.2.2 for more information on backwards compatibility with
+9.3.1/1 reader
+  Connections can be closed at any time, with or without intention.
+9.3.1/2 reader
+  Implementations ought to anticipate the need to recover from asynchronous
+9.3.1/3 reader
+  The conditions under which a client can automatically retry a sequence of
+9.3.2/1 Net.Http1.Connection.canSend
+  A client that supports persistent connections MAY "pipeline" its requests
+9.3.2/2 out what a server does is a choice
+  A server MAY process a sequence of pipelined requests in parallel if they
+9.3.2/3 Net.Http1.Connection.read, Net.Http1.Connection.ended, Net.Http1.canRetry
+  A client that pipelines requests SHOULD retry unanswered requests if the
+9.3.2/4 Net.Http1.Connection, Net.Http1.Connection.canSend
+  When retrying pipelined requests after a failed connection (a connection
+9.3.2/5 reader
+  Idempotent methods (Section 9.2.2 of [HTTP]) are significant to
+9.3.2/6 Net.Http1.Connection.canSend
+  A user agent SHOULD NOT pipeline requests after a non-idempotent method,
+9.3.2/7 out what an intermediary does is outside of the browser
+  An intermediary that receives pipelined requests MAY pipeline those
+9.3.2/8 out what an intermediary does is outside of the browser
+  If the inbound connection fails before receiving a response, the
+9.4/1 Net.Http1.mayConnect
+  A client ought to limit the number of simultaneous open connections that
+9.4/2 reader
+  Previous revisions of HTTP gave a specific number of connections as a
+9.4/3 Net.Http1.mayConnect
+  As a result, this specification does not mandate a particular maximum
+9.4/4 reader
+  Multiple connections are typically used to avoid the "head-of-line
+9.4/5 reader
+  However, each connection consumes server resources.
+9.4/6 reader
+  Furthermore, using multiple connections can cause undesirable side
+9.4/7 reader
+  Using larger numbers of connections can also cause side effects in
+9.4/8 reader
+  Note that a server might reject traffic that it deems abusive or
+9.5/1 reader
+  Servers will usually have some timeout value beyond which they will no
+9.5/2 reader
+  Proxy servers might make this a higher value since it is likely that the
+9.5/3 reader
+  The use of persistent connections places no requirements on the length
+9.5/4 Net.Http1.closing
+  A client or server that wishes to time out SHOULD issue a graceful close
+9.5/5 Net.Http1.whenEnded
+  Implementations SHOULD constantly monitor open connections for a received
+9.5/6 Net.Http1.closing
+  A client, server, or proxy MAY close the transport connection at any
+9.5/7 reader
+  For example, a client might have started to send a new request at the
+9.5/8 reader
+  From the server's point of view, the connection is being closed while it
+9.5/9 out what a server does is a choice
+  A server SHOULD sustain persistent connections, when possible, and allow
+9.5/10 reader
+  The latter technique can exacerbate network congestion or server load.
+9.5/11 Net.Http1.whileSending
+  A client sending a message body SHOULD monitor the network connection for
+9.5/12 Net.Http1.whileSending
+  If the client sees a response that indicates the server does not wish to
+9.6/1 Net.Http1.Connection.sent, Net.Http1.persists
+  The "close" connection option is defined as a signal that the sender will
+9.6/2 Net.Http1.Connection.sent, Net.Http1.persists
+  A sender SHOULD send a Connection header field (Section 7.6.1 of [HTTP])
+9.6/3 head
+  For example,
+9.6/4 Net.Examples.Shown9112.fields
+  Connection: close
+9.6/5 Net.Http1.Connection.sent, Net.Http1.persists
+  as a request header field indicates that this is the last request that
+9.6/6 reader
+  Note that the field name "Close" is reserved, since using that name as a
+9.6/7 Net.Http1.Connection.sent, Net.Http1.persists
+  A client that sends a "close" connection option MUST NOT send further
+9.6/8 out what a server does is a choice
+  A server that receives a "close" connection option MUST initiate closure
+9.6/9 out what a server does is a choice
+  The server SHOULD send a "close" connection option in its final response
+9.6/10 out what a server does is a choice
+  The server MUST NOT process any further requests received on that
+9.6/11 out what a server does is a choice
+  A server that sends a "close" connection option MUST initiate closure of
+9.6/12 out what a server does is a choice
+  The server MUST NOT process any further requests received on that
+9.6/13 Net.Http1.Connection.read, Net.Http1.Connection.canSend
+  A client that receives a "close" connection option MUST cease sending
+9.6/14 reader
+  If a server performs an immediate close of a TCP connection, there is a
+9.6/15 reader
+  If the server receives additional data from the client on a fully closed
+9.6/16 out what a server does is a choice
+  To avoid the TCP reset problem, servers typically close a connection in
+9.6/17 out what a server does is a choice
+  First, the server performs a half-close by closing only the write side of
+9.6/18 out what a server does is a choice
+  The server then continues to read from the connection until it receives a
+9.6/19 out what a server does is a choice
+  Finally, the server fully closes the connection.
+9.6/20 reader
+  It is unknown whether the reset problem is exclusive to TCP or might also
+9.6/21 reader
+  Note that a TCP connection that is half-closed by the client does not
+9.6/22 reader
+  In general, transport signals cannot be relied upon to signal edge cases,
+9.7/1 reader
+  Conceptually, HTTP/TLS is simply sending HTTP messages over a connection
+9.7/2 Net.Http1.mayBegin
+  The HTTP client also acts as the TLS client.
+9.7/3 Net.Http1.mayBegin
+  It initiates a connection to the server on the appropriate port and sends
+9.7/4 Net.Http1.mayBegin
+  When the TLS handshake has finished, the client may then initiate the
+9.7/5 Net.Http1.mayBegin
+  All HTTP data MUST be sent as TLS "application data" but is otherwise
+9.8/1 reader
+  TLS uses an exchange of closure alerts prior to (non-error) connection
+9.8/2 Net.Http1.Reading.isComplete, Net.Http1.Ending
+  When a valid closure alert is received, an implementation can be assured
+9.8/3 Net.Http1.Reading.isComplete, Net.Http1.Ending
+  When an implementation knows that it has sent or received all the message
+9.8/4 Net.Http1.Reading.isComplete, Net.Http1.Ending
+  An incomplete close does not call into question the security of the data
+9.8/5 Net.Http1.Reading.isComplete, Net.Http1.Ending
+  As TLS is not directly aware of HTTP message framing, it is necessary to
+9.8/6 reader
+  Handling of incomplete messages is defined in Section 8.
+9.8/7 Net.Http1.Reading.isComplete, Net.Http1.Ending
+  When encountering an incomplete close, a client SHOULD treat as completed
+9.8/8 Net.Http1.Reading.isComplete, Net.Http1.Ending
+  1. as much data as specified in the Content-Length header field or
+9.8/9 Net.Http1.Reading.isComplete, Net.Http1.Ending
+  2. the terminal zero-length chunk (when Transfer-Encoding of chunked is
+9.8/10 Net.Http1.Reading.isComplete, Net.Http1.Ending
+  A response that has neither chunked transfer coding nor Content- Length
+9.8/11 reader
+  Treating an incomplete message as complete could expose implementations
+9.8/12 Net.Http1.whenEnded, Net.Http1.Connection.ended
+  A client detecting an incomplete close SHOULD recover gracefully.
+9.8/13 Net.Http1.closing
+  Clients MUST send a closure alert before closing the connection.
+9.8/14 Net.Http1.closing
+  Clients that do not expect to receive any more data MAY choose not to
+9.8/15 out what a server does is a choice
+  Servers SHOULD be prepared to receive an incomplete close from the
+9.8/16 out what a server does is a choice
+  Servers MUST attempt to initiate an exchange of closure alerts with the
+9.8/17 out what a server does is a choice
+  Servers MAY close the connection after sending the closure alert, thus
+10.1/1 reader
+  The "message/http" media type can be used to enclose a single HTTP
+10.1/2 reader
+  Because of the line length limitations, field values within
+10.1/3 Net.Http1.messageHead
+  A recipient of "message/http" data MUST replace any obsolete line folding
+10.1/4 reader
+  Type name: message
+10.1/5 reader
+  Subtype name: http
+10.1/6 reader
+  Required parameters: N/A
+10.1/7 Net.Http1.messageKind
+  Optional parameters: version, msgtype
+10.1/8 Net.Http1.messageKind
+  version: The HTTP-version number of the enclosed message (e.g., "1.1").
+10.1/9 Net.Http1.messageKind
+  If not present, the version can be determined from the first line of the
+10.1/10 Net.Http1.messageKind
+  msgtype: The message type -- "request" or "response".
+10.1/11 Net.Http1.messageKind
+  If not present, the type can be determined from the first line of the
+10.1/12 reader
+  Encoding considerations: only "7bit", "8bit", or "binary" are permitted
+10.1/13 reader
+  Security considerations: see Section 11
+10.1/14 reader
+  Interoperability considerations: N/A
+10.1/15 reader
+  Published specification: RFC 9112 (see Section 10.1).
+10.1/16 reader
+  Applications that use this media type: N/A
+10.1/17 reader
+  Fragment identifier considerations: N/A
+10.1/18 reader
+  Additional information: Magic number(s): N/A
+10.1/19 reader
+  Deprecated alias names for this type: N/A
+10.1/20 reader
+  File extension(s): N/A
+10.1/21 reader
+  Macintosh file type code(s): N/A
+10.1/22 reader
+  Person and email address to contact for further information: See Aut
+10.1/23 reader
+  Intended usage: COMMON
+10.1/24 reader
+  Restrictions on usage: N/A
+10.1/25 reader
+  Author: See Authors' Addresses section.
+10.1/26 reader
+  Change controller: IESG
+10.2/1 reader
+  The "application/http" media type can be used to enclose a pipeline of
+10.2/2 reader
+  Type name: application
+10.2/3 reader
+  Subtype name: http
+10.2/4 reader
+  Required parameters: N/A
+10.2/5 reader
+  Optional parameters: version, msgtype
+10.2/6 reader
+  version: The HTTP-version number of the enclosed messages (e.g., "1.1").
+10.2/7 reader
+  If not present, the version can be determined from the first line of the
+10.2/8 reader
+  msgtype: The message type -- "request" or "response".
+10.2/9 reader
+  If not present, the type can be determined from the first line of the
+10.2/10 reader
+  Encoding considerations: HTTP messages enclosed by this type are in
+10.2/11 reader
+  Security considerations: see Section 11
+10.2/12 reader
+  Interoperability considerations: N/A
+10.2/13 reader
+  Published specification: RFC 9112 (see Section 10.2).
+10.2/14 reader
+  Applications that use this media type: N/A
+10.2/15 reader
+  Fragment identifier considerations: N/A
+10.2/16 reader
+  Additional information: Deprecated alias names for this type: N/A
+10.2/17 reader
+  Magic number(s): N/A
+10.2/18 reader
+  File extension(s): N/A
+10.2/19 reader
+  Macintosh file type code(s): N/A
+10.2/20 reader
+  Person and email address to contact for further information: See Aut
+10.2/21 reader
+  Intended usage: COMMON
+10.2/22 reader
+  Restrictions on usage: N/A
+10.2/23 reader
+  Author: See Authors' Addresses section.
+10.2/24 reader
+  Change controller: IESG
+11/1 reader
+  This section is meant to inform developers, information providers, and
+11/2 reader
+  Security considerations about HTTP semantics, content, and routing are
+11.1/1 reader
+  Response splitting (a.k.a.
+11.1/2 reader
+  CRLF injection) is a common technique, used in various attacks on Web
+11.1/3 reader
+  This technique can be particularly damaging when the requests pass
+11.1/4 reader
+  Response splitting exploits a vulnerability in servers (usually within an
+11.1/5 reader
+  If the decoded data is crafted to look like the response has ended and a
+11.1/6 reader
+  The attacker can then make any other request on the same persistent
+11.1/7 reader
+  For example, a parameter within the request-target might be read by an
+11.1/8 reader
+  If the parameter is decoded by the application and not properly encoded
+11.1/9 reader
+  A common defense against response splitting is to filter requests for
+11.1/10 reader
+  However, that assumes the application server is only performing URI
+11.2/1 reader
+  Request smuggling ([Linhart]) is a technique that exploits differences in
+11.2/2 reader
+  Like response splitting, request smuggling can lead to a variety of
+11.2/3 reader
+  This specification has introduced new requirements on request parsing,
+11.3/1 reader
+  HTTP does not define a specific mechanism for ensuring message integrity,
+11.3/2 reader
+  Historically, the lack of a single integrity mechanism has been justified
+11.3/3 reader
+  However, the prevalence of HTTP as an information access mechanism has
+11.3/4 reader
+  The mechanisms provided with the "https" scheme, such as authenticated
+11.3/5 reader
+  Care is needed, however, to ensure that connection closure cannot be used
+11.3/6 reader
+  User agents might refuse to accept incomplete messages or treat them
+11.3/7 reader
+  For example, a browser being used to view medical history or drug
+11.3/8 reader
+  Such mechanisms might be selectively enabled via user agent extensions or
+11.3/9 reader
+  The "http" scheme provides no protection against accidental or malicious
+11.3/10 reader
+  Extensions to the protocol might be used to mitigate the risk of unwanted
+11.3/11 reader
+  Integrity might be assured by using message authentication codes or
+11.4/1 reader
+  HTTP relies on underlying transport protocols to provide message
+11.4/2 reader
+  HTTP has been specifically designed to be independent of the transport
+11.4/3 reader
+  The "https" scheme can be used to identify resources that require a
+12/1 reader
+  The change controller for the following registrations is: "IETF
+12.1/1 reader
+  IANA has added the following field names to the "Hypertext Transfer
+12.1/2 Net.Http.Registry.http1Fields
+  +===================+===========+=========+============+ | Field Name |
+12.1/3 reader
+  Table 1
+12.2/1 reader
+  IANA has updated the "Media Types" registry at
+12.3/1 reader
+  IANA has updated the "HTTP Transfer Coding Registry" at
+12.3/2 Net.Http.Registry.transferCodings
+  +============+===========================================+=========+ |
+12.3/3 reader
+  Table 2
+12.3/4 reader
+  | *Note:* the coding name "trailers" is reserved because its use | would
+12.4/1 reader
+  IANA has updated the "TLS Application-Layer Protocol Negotiation (ALPN)
+12.4/2 Net.Http.Registry.protocolIds
+  +==========+=============================+===========+ | Protocol |
+12.4/3 reader
+  Table 3
+A/1 reader
+  In the collected ABNF below, list rules are expanded per Section 5.6.1 of
+A/2 Net.Grammar.Http1.BWS
+  BWS = <BWS, see [HTTP], Section 5.6.3>
+A/3 Net.Grammar.Http1.HTTP_message, Net.Grammar.Http1.HTTP_name, Net.Grammar.Http1.HTTP_version
+  HTTP-message = start-line CRLF *( field-line CRLF ) CRLF [ message-body ]
+A/4 Net.Grammar.Http1.OWS
+  OWS = <OWS, see [HTTP], Section 5.6.3>
+A/5 Net.Grammar.Http1.RWS
+  RWS = <RWS, see [HTTP], Section 5.6.3>
+A/6 Net.Grammar.Http1.Transfer_Encoding
+  Transfer-Encoding = [ transfer-coding *( OWS "," OWS transfer-coding ) ]
+A/7 Net.Grammar.Http1.absolute_URI, Net.Grammar.Http1.absolute_form, Net.Grammar.Http1.absolute_path, Net.Grammar.Http1.asterisk_form, Net.Grammar.Http1.authority, Net.Grammar.Http1.authority_form
+  absolute-URI = <absolute-URI, see [URI], Section 4.3> absolute-form =
+A/8 Net.Grammar.Http1.chunk, Net.Grammar.Http1.chunk_data, Net.Grammar.Http1.chunk_ext, Net.Grammar.Http1.chunk_ext_name, Net.Grammar.Http1.chunk_ext_val, Net.Grammar.Http1.chunk_size, Net.Grammar.Http1.chunked_body
+  chunk = chunk-size [ chunk-ext ] CRLF chunk-data CRLF chunk-data =
+A/9 Net.Grammar.Http1.field_line, Net.Grammar.Http1.field_name, Net.Grammar.Http1.field_value
+  field-line = field-name ":" OWS field-value OWS field-name = <field-name,
+A/10 Net.Grammar.Http1.last_chunk
+  last-chunk = 1*"0" [ chunk-ext ] CRLF
+A/11 Net.Grammar.Http1.message_body, Net.Grammar.Http1.method
+  message-body = *OCTET method = token
+A/12 Net.Grammar.Http1.obs_fold, Net.Grammar.Http1.obs_text, Net.Grammar.Http1.origin_form
+  obs-fold = OWS CRLF RWS obs-text = <obs-text, see [HTTP], Section 5.6.4>
+A/13 Net.Grammar.Http1.port
+  port = <port, see [URI], Section 3.2.3>
+A/14 Net.Grammar.Http1.query, Net.Grammar.Http1.quoted_string
+  query = <query, see [URI], Section 3.4> quoted-string = <quoted-string,
+A/15 Net.Grammar.Http1.reason_phrase, Net.Grammar.Http1.request_line, Net.Grammar.Http1.request_target
+  reason-phrase = 1*( HTAB / SP / VCHAR / obs-text ) request-line = method
+A/16 Net.Grammar.Http1.start_line, Net.Grammar.Http1.status_code, Net.Grammar.Http1.status_line
+  start-line = request-line / status-line status-code = 3DIGIT status-line
+A/17 Net.Grammar.Http1.token, Net.Grammar.Http1.trailer_section, Net.Grammar.Http1.transfer_coding
+  token = <token, see [HTTP], Section 5.6.2> trailer-section = *(
+A/18 Net.Grammar.Http1.uri_host
+  uri-host = <host, see [URI], Section 3.2.2>
+B/1 reader
+  HTTP/1.1 uses many of the constructs defined for the Internet Message
+B/2 reader
+  However, some of these constructs have been reinterpreted to better fit
+B/3 reader
+  These differences were carefully chosen to optimize performance over
+B/4 reader
+  This appendix describes specific areas where HTTP differs from MIME.
+B/5 out what an intermediary does is outside of the browser
+  Proxies and gateways to and from strict MIME environments need to be
+B.1/1 reader
+  HTTP is not a MIME-compliant protocol.
+B.1/2 reader
+  However, messages can include a single MIME-Version header field to
+B.1/3 reader
+  Use of the MIME- Version header field indicates that the message is in
+B.1/4 out what an intermediary does is outside of the browser
+  Senders are responsible for ensuring full conformance (where possible)
+B.2/1 reader
+  MIME requires that an Internet mail body part be converted to canonical
+B.2/2 Net.Http1.Reading.take
+  In contrast, HTTP does not care whether CRLF, bare CR, or bare LF are
+B.2/3 out what an intermediary does is outside of the browser
+  A proxy or gateway from HTTP to a strict MIME environment ought to
+B.2/4 reader
+  Note, however, this might be complicated by the presence of a
+B.2/5 reader
+  Conversion will break any cryptographic checksums applied to the original
+B.2/6 reader
+  Therefore, the canonical form is recommended for any content that uses
+B.3/1 reader
+  HTTP/1.1 uses a restricted set of date formats (Section 5.6.7 of [HTTP])
+B.3/2 out what an intermediary does is outside of the browser
+  Proxies and gateways from other protocols ought to ensure that any Date
+B.4/1 reader
+  MIME does not include any concept equivalent to HTTP's Content- Encoding
+B.4/2 out what an intermediary does is outside of the browser
+  Since this acts as a modifier on the media type, proxies and gateways
+B.4/3 reader
+  (Some experimental applications of Content-Type for Internet mail have
+B.4/4 reader
+  However, this parameter is not part of the MIME standards.)
+B.5/1 reader
+  HTTP does not use the Content-Transfer-Encoding field of MIME.
+B.5/2 out what an intermediary does is outside of the browser
+  Proxies and gateways from MIME-compliant protocols to HTTP need to remove
+B.5/3 out what an intermediary does is outside of the browser
+  Proxies and gateways from HTTP to MIME-compliant protocols are
+B.5/4 out what an intermediary does is outside of the browser
+  Such a proxy or gateway ought to transform and label the data with an
+B.6/1 reader
+  HTTP implementations that share code with MHTML [RFC2557] implementations
+B.6/2 reader
+  Since HTTP does not have this limitation, HTTP does not fold long lines.
+B.6/3 reader
+  MHTML messages being transported by HTTP follow all conventions of MHTML,
+C.1/1 reader
+  Since HTTP/0.9 did not support header fields in a request, there is no
+C.1/2 out what a server does is a choice
+  Any server that implements name-based virtual hosts ought to disable
+C.1/3 reader
+  Most requests that appear to be HTTP/0.9 are, in fact, badly constructed
+C.2.1/1 reader
+  The requirements that clients and servers support the Host header field
+C.2.1/2 reader
+  Older HTTP/1.0 clients assumed a one-to-one relationship of IP addresses
+C.2.1/3 reader
+  The Host header field was introduced during the development of HTTP/1.1
+C.2.1/4 reader
+  At the time of this writing, most HTTP-based services are dependent upon
+C.2.2/1 reader
+  In HTTP/1.0, each connection is established by the client prior to the
+C.2.2/2 reader
+  However, some implementations implement the explicitly negotiated
+C.2.2/3 reader
+  Some clients and servers might wish to be compatible with these previous
+C.2.2/4 reader
+  However, some experimental implementations of HTTP/1.0 persistent
+C.2.2/5 reader
+  One attempted solution was the introduction of a Proxy-Connection header
+C.2.2/6 reader
+  In practice, this was also unworkable, because proxies are often deployed
+C.2.2/7 Net.Http1.Asked.isValid
+  As a result, clients are encouraged not to send the Proxy-Connection
+C.2.2/8 Net.Http1.Asked.withHabit, Net.Http1.Habit
+  Clients are also encouraged to consider the use of "Connection: keep-
+C.2.3/1 reader
+  HTTP/1.1 introduces the Transfer-Encoding header field (Section 6.1).
+C.2.3/2 out what an intermediary does is outside of the browser
+  Transfer codings need to be decoded prior to forwarding an HTTP message
+C.3/1 reader
+  Most of the sections introducing HTTP's design goals, history,
+C.3/2 reader
+  This document has been reduced to just the messaging syntax and
+C.3/3 reader
+  Bare CRs have been prohibited outside of content.
+C.3/4 reader
+  (Section 2.2)
+C.3/5 reader
+  The ABNF definition of authority-form has changed from the more general
+C.3/6 reader
+  (Section 3.2.3)
+C.3/7 reader
+  Recipients are required to avoid smuggling/splitting attacks when
+C.3/8 reader
+  (Section 6.1)
+C.3/9 reader
+  In the ABNF for chunked extensions, (bad) whitespace around ";" and "="
+C.3/10 reader
+  Whitespace was removed in [RFC7230], but that change was found to break
+C.3/11 reader
+  (Section 7.1.1)
+C.3/12 reader
+  Trailer field semantics now transcend the specifics of chunked transfer
+C.3/13 reader
+  The decoding algorithm for chunked (Section 7.1.3) has been updated to
+C.3/14 reader
+  The trailer part is now called the trailer section to be more consistent
+C.3/15 reader
+  (Section 7.1.2)
+C.3/16 reader
+  Transfer coding parameters called "q" are disallowed in order to avoid
+C.3/17 reader
+  (Section 7.3)

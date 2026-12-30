@@ -2,7 +2,7 @@
 
 The network below Fetch: the bytes that a browser sends, and how it reads what comes back. HTTP/1.1, 2 and 3, QUIC, TLS, DNS, WebSocket, the transports of WebRTC, and cookies.
 
-**What is here so far:** the messages of TLS and DTLS, 1.2 and 1.3, with those of the RFCs that add to them, Encrypted Client Hello and Certificate Transparency among them; and the packets and frames of QUIC, HTTP/2 and HTTP/3, with the streams and capsules of WebTransport; and the packets of SCTP that carry the data channels of WebRTC. The grammars of what is written as text: the fields of HTTP, addresses, the description of a session for WebRTC. And of HTTP the structured fields and HPACK. All of it is made from the RFCs' own definitions when you build. Nothing connects to anything yet.
+**What is here so far:** the messages of TLS and DTLS, 1.2 and 1.3, with those of the RFCs that add to them, Encrypted Client Hello and Certificate Transparency among them; and the packets and frames of QUIC, HTTP/2 and HTTP/3, with the streams and capsules of WebTransport; and the packets of SCTP that carry the data channels of WebRTC. The grammars of what is written as text: the fields of HTTP, addresses, the description of a session for WebRTC. And of HTTP version 1.1, HPACK and structured fields, as a client has them. All of it is made from the RFCs' own definitions when you build. Nothing connects to anything yet.
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
@@ -150,7 +150,36 @@ example (text : Bytes) : (Uri.URI.find text).isSome = true ↔ ∃ found, Uri.UR
   Abnf.find_isSome
 ```
 
-**HTTP is functions of values.** `Net.Structured` reads and writes the fields that are lists, dictionaries or items, and `Net.Hpack` is the compression of fields:
+**HTTP is functions of values.** A connection is a value too: each step takes what came, and gives the next connection with what there is to know. Nothing in it waits, or looks at a clock:
+
+```lean
+import Net.Http.Http1
+open Net Net.Http
+
+/-- What a client asks for, as the bytes of HTTP/1.1. -/
+def request (uri : String) : Option String := do
+  let uri := Uri.parse uri.toUTF8
+  let target ← targetFor "GET".toUTF8 uri false false
+  String.fromUTF8? (Http1.Asked.write { method := "GET".toUTF8, target, host := hostOf uri, fields := [field "Accept" "*/*"] })
+
+#eval request "http://example.org/a?b#c"
+-- some "GET /a?b HTTP/1.1\x0d\nHost: example.org\x0d\nAccept: */*\x0d\n\x0d\n"
+
+/-- What comes back, in two pieces. -/
+def answers : List Http1.Event :=
+  let sent := ({} : Http1.Connection).sent
+    { method := "GET".toUTF8, target := .origin "/a?b".toUTF8 none, host := .empty, fields := [] }
+  let (own, first) := sent.received
+    "HTTP/1.1 200 OK\r\nCache-Control: max-age=60\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhe".toUTF8
+  first ++ (own.received "llo\r\n0\r\n\r\n".toUTF8).2
+
+#eval answers.map fun
+  | .response own => (own.status, String.fromUTF8? own.content)
+  | _ => (0, none)
+-- [(200, some "hello")]
+```
+
+`Net.Http` has what all versions share: addresses, methods and status codes, the fields and what they say. `Net.Http1` has a connection, `Net.Hpack` the compression of fields, and `Net.Structured` the fields that are lists, dictionaries or items:
 
 ```lean
 import Compression.Bytes
@@ -163,7 +192,7 @@ open Net Net.Http
 -- some (57, [":method=GET", ":scheme=http", ":path=/", ":authority=www.example.com"])
 ```
 
-**Not there yet:** the rest: HTTP's messages, connections and cache, keys and records of TLS, QUIC's connection, HTTP/3, names, cookies, and the other protocols. The [plan](specs/069-network-protocols/plan.md) says in which order they come.
+**Not there yet:** the rest: the cache, HTTP/2's connection, keys and records of TLS, QUIC's connection, HTTP/3, names, cookies, and the other protocols. The [plan](specs/069-network-protocols/plan.md) says in which order they come.
 
 ## What is where
 
