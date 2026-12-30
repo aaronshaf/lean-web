@@ -42,6 +42,43 @@ def points (data : ByteArray) (values : List (Tag × Int)) (glyph : Nat) : Read 
 
 An outline has exact coordinates: rational numbers in the font's own units, y upwards, as the standard says, before any engine rounds them. `outline.ends` has the last point of each contour, and `p.kind` says whether a point is on the curve or controls it.
 
+**Draw a glyph.** `font.path` gives a glyph as a path at a size, in pixels and y downwards, and the library [`Raster`](../raster/README.md) says how much of each pixel that covers:
+
+```lean
+import Fonts.Glyph
+import Raster.Curve
+
+open Fonts
+
+/-- A glyph in rows of signs, a darker one where it covers more of a pixel. -/
+def draw (data : ByteArray) (glyph : Nat) (pixelsPerEm : Rat) (width above below : Nat) : Read (List String) := do
+  let font ← Font.ofFile data
+  let path ← font.path (← font.instance []) glyph pixelsPerEm
+  return (List.range (above + below)).map fun (row : Nat) => String.ofList <| (List.range width).map fun (column : Nat) =>
+    let (low, high) := path.coverage .nonzero column (row - above) 4
+    ".:-=+*#%@".toList[((low + high) * 4).floor.toNat]!
+
+-- glyph 68 is the letter a, here at 20 pixels per em
+#eval do
+  match draw (← IO.FS.readBinFile "NotoSans.ttf") 68 20 11 11 1 with
+  | .ok rows => rows.forM IO.println
+  | .error why => IO.println (repr why)
+-- ..:+#%#*:..
+-- ..*%*+*%%..
+-- .......=@=.
+-- .......:@+.
+-- ....--=+@+.
+-- ..*%%%##@+.
+-- .*%+...:@+.
+-- .%#....:@+.
+-- .%#....+@+.
+-- .#%+:-*#%+.
+-- .:#@@%*.#+.
+-- ...::......
+```
+
+A curve is halved four times here; `(low, high)` are two bounds of what it covers, and with one halving more they come closer to each other. A font can begin a contour with any of its points, and `Fonts.inside_of_contour_closed` proves that the same is inside.
+
 **Read a table.** The structures of OpenType have readers in the modules of `Fonts.Gen`, and their fields have the standard's names. `Fonts.Gen.Gpos` is for the table `GPOS`:
 
 ```lean
@@ -94,7 +131,7 @@ example (ranges : Ranges) (ordered : InOrder ranges) (glyph : Nat) :
   coverageIndex_isIndex ranges ordered glyph
 ```
 
-**Not there yet:** which glyph a character has, shaping, hinting, colors, WOFF and WOFF2, and drawing a glyph's pixels.
+**Not there yet:** which glyph a character has, shaping, hinting, colors, WOFF and WOFF2, and the pixels that a browser draws, which has its own way to compute them.
 
 ## What is in this folder
 
@@ -111,7 +148,7 @@ example (ranges : Ranges) (ordered : InOrder ranges) (glyph : Nat) :
 | Variable fonts: axes and `avar`, regions and their scalars, the two kinds of stores, `gvar`, `cvar`, `HVAR`, `VVAR`, `MVAR` | `Fonts.Variations.*` |
 | TrueType outlines: `glyf` and `loca`, and the glyph that they mean at an instance | `Fonts.TrueType.*` |
 | CFF outlines: `CFF ` and `CFF2` with their operators, charsets and encodings, the interpreter of charstrings, and the glyph that they mean | `Fonts.Cff.*` |
-| The outline of a glyph, for both kinds | `Fonts.Glyph` |
+| The outline of a glyph, for both kinds, and its path at a size; what the points of an outline mean, and that a contour is the same wherever it begins | `Fonts.Glyph`, `Fonts.Path`, `Fonts.Contour` |
 | Layout, its beginning: which glyphs a table is about, and their classes | `Fonts.Layout.Glyphs` |
 
 What the tables of layout, color, bitmaps, mathematics and characters mean is still to come, step by step in [the plan](specs/064-fonts/plan.md): so far they are read, and nothing is done with them.

@@ -414,8 +414,9 @@ def step (env : Env) (b : Bytes) (offset : Nat) (s : State) : Read Next := do
     if CharString.hflex ≤ operator ∧ operator ≤ CharString.flex1 then return .go 1 (← flex env s operator)
     -- CFF2: an operator that nobody knows does nothing but clear the stack
     else if env.cff2 then return .go 1 { s with stack := #[] }
-    -- `dotsection` does nothing (Appendix C)
-    else if operator = CharString.dotsection then do let (_, s) ← s.take env (· = 0); return .go 1 s
+    -- `dotsection` does nothing but clear the stack, as its definition says (Appendix C). It is none of the operators that take the width
+    -- (§4.1, Note 4)
+    else if operator = CharString.dotsection then return .go 1 { s with stack := #[] }
     else return .go 1 (← compute env s operator)
   | _ =>
     if env.cff2 then match b0 with

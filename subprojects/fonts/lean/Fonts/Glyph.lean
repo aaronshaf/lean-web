@@ -1,5 +1,6 @@
 import Fonts.Cff.Charstring
 import Fonts.Gen.Bitmap
+import Fonts.Path
 import Fonts.TrueType.Exact
 import Fonts.Variations.Space
 
@@ -93,5 +94,15 @@ def Outlines.get (o : Outlines) (glyph : Nat) (options : OutlineOptions := {}) :
 /-- The outline of a glyph at an instance. -/
 def Font.outline (f : Font) (instance_ : Coordinates) (glyph : Nat) (options : OutlineOptions := {}) : Read (Outline Rat) := do
   (← f.outlines instance_ options.mostBits).get glyph options
+
+/-! ## The path -/
+
+/-- The path of a glyph at a size in pixels per em: in pixels, x to the right and y down, with the glyph's origin at (0, 0). The nonzero
+rule says what is inside of it, for every kind of outline (`docs/open-points.md` says why). -/
+def Font.path (f : Font) (instance_ : Coordinates) (glyph : Nat) (pixelsPerEm : Rat) (options : OutlineOptions := {}) : Read Raster.Path := do
+  let options := { options with size? := some (options.size?.getD (pixelsPerEm, pixelsPerEm)) }
+  let path ← (← f.outline instance_ glyph options).path
+  let scale := pixelsPerEm / (← f.head).unitsPerEm
+  return path.transform { a := scale, d := scale }
 
 end Fonts

@@ -2,8 +2,7 @@
 # Outlines
 
 The outline of a glyph: closed contours of points. A point is on the curve, or a control point of a quadratic curve
-(TrueType) or of a cubic one (CFF). Between two control points of quadratic curves there is a point on the curve that
-the font does not list, halfway between them ("TrueType Fundamentals").
+(TrueType) or of a cubic one (CFF). `Fonts.Path` says what the points mean together.
 -/
 
 namespace Fonts

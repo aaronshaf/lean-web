@@ -28,7 +28,7 @@ Lane: fonts. The order of work is that of the units each step unlocks, across th
 8. **Mathematics, matching, fallback and loading** (FR7, FR14, FR18, FR19, FR22): `MATH` and the algorithm that stretches glyphs; CSS Fonts' matching, `@font-face`, `font-display` with time as choices, synthesized styles, and each profile's fallback lists. Shown by `math_table_matches_harfbuzz` and by the `css/css-fonts` directory of WPT.
 9. **Browsers** (FR9, FR22). Text drawn by each pinned browser against its profile. Shown by `xtask differential chromium --text`.
 
-Beside these goes what is there of the outlines: their exact coverage as a path of `Raster` (FR8), which owns coverage, and the outlines as FreeType loads them without hints (FR2, FR3), which `outlines_match_freetype` and `variable_instances_match_freetype` compare with the library. The one example that `fonts/examples` leaves out, a whole table `CFF2`, comes with these, when its DICTs and charstrings can be shown token by token. The interface of FR24 grows with the steps: outlines and metrics are there, shaping comes with 4, masks with 7, matching with 8.
+Beside these goes what is there of the outlines. A glyph is a path of `Raster` at a size, whose exact coverage that library computes (FR8). Next are the outlines as FreeType loads them without hints (FR2, FR3), which `outlines_match_freetype` and `variable_instances_match_freetype` compare with the library. The one example that `fonts/examples` leaves out, a whole table `CFF2`, comes with these, when its DICTs and charstrings can be shown token by token. The interface of FR24 grows with the steps: outlines and metrics are there, shaping comes with 4, masks with 7, matching with 8.
 
 ## Decisions
 

@@ -130,9 +130,13 @@ theorem stems_and_counters :
     fault (steps [n 1, n 2, 3, n 1, n 2, 1]) = some (.broken "a stem after what has to follow it") := by
   decide +kernel
 
-/-- spec 064 FR2: `dotsection` does nothing (Appendix C), and an operator that is not defined is a fault. -/
+/-- spec 064 FR2: `dotsection` does nothing but clear the stack (Appendix C): the numbers before it are neither those of the next operator
+nor the width, and four of them make no glyph of two. An operator that is not defined is a fault. -/
 theorem other_operators :
-    path [] [12, 0] = some [] ∧ fault (runs [n 0, 22, 12, 99, 14]) = some (.broken "an operator that is not defined") ∧
+    path [] [12, 0] = some [] ∧ path [3, 4] [12, 0, n 5, 6] = some [.lineTo 5 0] ∧
+    ((runs [n 9, 12, 0, n 1, 22, 14]).toOption.map fun s => (s.width?, s.steps.toList)) = some (none, [.moveTo 1 0]) ∧
+    ((runs [n 0, n 0, n 65, n 66, 12, 0, 14]).toOption.map fun s => (s.accent?.isSome, s.steps.toList)) = some (false, []) ∧
+    fault (runs [n 0, 22, 12, 99, 14]) = some (.broken "an operator that is not defined") ∧
     fault (runs [n 0, 22, 2, 14]) = some (.broken "an operator that is not defined") := by
   decide +kernel
 
