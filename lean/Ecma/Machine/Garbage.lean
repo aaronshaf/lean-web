@@ -1180,6 +1180,15 @@ theorem field_of_alive {roots : List Ref} {chosen : List (Value M)} {registries 
   · exact absurd ha (((together_spec ht).1 _ h).2 o ho)
   · exact absurd h hf
 
+/-- §9.9.2: everything in `S` is out of reach. "In practice, engines use conservative approximations such as reachability" for the second condition of liveness, "There exists a valid
+future hypothetical WeakRef-oblivious execution with respect to _S_ that observes the identity of any value in _S_." `taken_is_out_of_reach` says that a collection takes such values only.
+That no execution (`Liveness.ObliviousReaches`) gets to one of them again is not proved. -/
+def IsOutOfReach (home : Name) (σ : M.Store) (roots : List Ref) (S : Value M → Prop) : Prop := ∀ v, S v → ∀ o ∈ v.refs, ¬Alive home σ roots o
+
+/-- §9.9.2, §9.9.3: what a collection takes is out of reach. -/
+theorem taken_is_out_of_reach {roots : List Ref} {chosen : List (Value M)} {t : Taking M} (h : together home σ roots chosen = some t) :
+    IsOutOfReach home σ roots fun v => t.isTaken v = true := fun v hv => ((together_spec h).1 v hv).2
+
 /-- §9.9.2: "Any element in _S_ is included in any agent's [[KeptAlive]] List" makes a set live. -/
 theorem alive_of_keptAlive {callers : List (Frame M.toSorts)} {context : List Ref} {agent l o : Ref} {more : List Ref} {v : Value M}
     (ha : isForeign home σ agent = false) (hl : M.field σ agent n%"KeptAlive" = .list l) (hl' : isForeign home σ l = false)

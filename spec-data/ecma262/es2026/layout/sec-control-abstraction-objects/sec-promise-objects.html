@@ -1,7 +1,7 @@
   <emu-clause id="sec-promise-objects">
     <h1>Promise Objects</h1>
     <p>{{= steps sec-promise-executor, sec-promise.prototype.then, sec-createresolvingfunctions}}A Promise is an object that is used as a placeholder for the eventual results of a deferred (and possibly asynchronous) computation.</p>
-    <p>{{= data table-internal-slots-of-promise-instances; steps sec-fulfillpromise, sec-rejectpromise, sec-promise-executor}}Any Promise is in one of three mutually exclusive states: <em>fulfilled</em>, <em>rejected</em>, and <em>pending</em>:</p>
+    <p>{{= EcmaEngine.UsesTest.uses_are_listed; data table-internal-slots-of-promise-instances; steps sec-fulfillpromise, sec-rejectpromise, sec-promise-executor, sec-createresolvingfunctions}}Any Promise is in one of three mutually exclusive states: <em>fulfilled</em>, <em>rejected</em>, and <em>pending</em>:</p>
     <ul>
       <li>{{= steps sec-performpromisethen, sec-fulfillpromise}}
         A promise `p` is fulfilled if `p.then(f, r)` will immediately enqueue a Job to call the function `f`.
@@ -14,7 +14,7 @@
       </li>
     </ul>
     <p>{{= steps sec-fulfillpromise, sec-rejectpromise}}A promise is said to be <em>settled</em> if it is not pending, i.e. if it is either fulfilled or rejected.</p>
-    <p>{{= steps sec-createresolvingfunctions}}A promise is <em>resolved</em> if it is settled or if it has been “locked in” to match the state of another promise. Attempting to resolve or reject a resolved promise has no effect. A promise is <em>unresolved</em> if it is not resolved. An unresolved promise is always in the pending state. A resolved promise may be pending, fulfilled or rejected.</p>
+    <p>{{= EcmaEngine.UsesTest.uses_are_listed; steps sec-createresolvingfunctions, sec-promise-executor, sec-newpromiseresolvethenablejob}}A promise is <em>resolved</em> if it is settled or if it has been “locked in” to match the state of another promise. Attempting to resolve or reject a resolved promise has no effect. A promise is <em>unresolved</em> if it is not resolved. An unresolved promise is always in the pending state. A resolved promise may be pending, fulfilled or rejected.</p>
 
     <emu-clause id="sec-promise-abstract-operations">
       <h1>Promise Abstract Operations</h1>
@@ -546,7 +546,7 @@
 
     <emu-clause id="sec-properties-of-promise-instances">
       <h1>Properties of Promise Instances</h1>
-      <p>{{= steps sec-promise-executor, sec-ordinarycreatefromconstructor; data table-internal-slots-of-promise-instances}}Promise instances are ordinary objects that inherit properties from the Promise prototype object (the intrinsic, %Promise.prototype%). Promise instances are initially created with the internal slots described in <emu-xref href="#table-internal-slots-of-promise-instances"></emu-xref>.</p>
+      <p>{{= steps sec-promise-executor, sec-ordinarycreatefromconstructor; data table-internal-slots-of-promise-instances; issue what-instances-are}}Promise instances are ordinary objects that inherit properties from the Promise prototype object (the intrinsic, %Promise.prototype%). Promise instances are initially created with the internal slots described in <emu-xref href="#table-internal-slots-of-promise-instances"></emu-xref>.</p>
       <emu-table id="table-internal-slots-of-promise-instances" caption="{{members Internal Slots of * Instances}}" oldids="table-59">
         <table>
           <thead>

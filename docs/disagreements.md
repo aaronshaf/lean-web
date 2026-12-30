@@ -51,6 +51,7 @@ Found by comparing the engines with the semantics (spec 004 FR6). The versions a
 
 | Case | What the standard says | What V8 does | Not yet here |
 |---|---|---|---|
+| – | the job of a promise reaction ends with what [[Resolve]] throws, and [[Reject]] is not called (§27.2.2.1). [[Resolve]] can be a function that the constructor of a program gave | V8 calls [[Reject]] with the exception (docs/spec-issues/jobs-that-end-with-an-exception.md has the program). A case has to wait until the comparison can take an error that nothing catches: JavaScriptCore's shell ends with it | `v8` |
 | `key-converted-twice` | `o[key]++` and `o[key] += 1` convert the key once and keep it (§6.2.5.5) | converts it twice | `v8` |
 | `with-initializer-first` | in `with (o) { var x = y; }`, `x` is resolved before `y` (§14.3.2.1) | `y` first | `v8` |
 | `class-keys-before-heritage` | `class extends 0 { [key]… }` throws before the key is computed (§15.7.14) | computes the key first | `v8` |

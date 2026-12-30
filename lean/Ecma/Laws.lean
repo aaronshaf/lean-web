@@ -55,6 +55,85 @@ def NumberValueFor (x : Rat) (v : NumberView) : Prop :=
     v = if q = 2 ^ 1024 then .posInf else if q = -2 ^ 1024 then .negInf
         else if q = 0 ∧ x < 0 then .negZero else .real q
 
+/-- An "exact real mathematical quantity (which might even be an irrational number such as π)" (§6.1.6.1), by what it says of the rational numbers: which are less than it, and
+which are greater. -/
+structure Quantity where
+  isAbove : Rat → Prop
+  isBelow : Rat → Prop
+
+/-- A rational number, and the square root of one that is not negative. -/
+def Quantity.ofRat (x : Rat) : Quantity := ⟨fun q => q < x, fun q => x < q⟩
+def Quantity.sqrt (x : Rat) : Quantity := ⟨fun q => q < 0 ∨ q * q < x, fun q => 0 ≤ q ∧ x < q * q⟩
+
+/-- `q` is "the member of this set that is closest in value to _x_" (§6.1.6.1), said without the distance, which has no number of its own here: `r` is closer when _x_ is on its side
+of the middle between the two, and as close when _x_ is that middle. -/
+structure Quantity.Chosen (x : Quantity) (q : Rat) : Prop where
+  candidate : Candidate q
+  closest : ∀ r, Candidate r → (q < r → ¬x.isAbove ((q + r) / 2)) ∧ (r < q → ¬x.isBelow ((q + r) / 2))
+  even : ∀ r, Candidate r → r ≠ q → ¬x.isAbove ((q + r) / 2) → ¬x.isBelow ((q + r) / 2) → ¬OddSignificand q
+
+/-- "The Number value for _x_" is `v`, for any real _x_. -/
+def Quantity.HasNumberValue (x : Quantity) (v : NumberView) : Prop :=
+  ∃ q, x.Chosen q ∧ ((q = 2 ^ 1024 ∧ v = .posInf) ∨ (q = -2 ^ 1024 ∧ v = .negInf) ∨ (q = 0 ∧ x.isBelow 0 ∧ v = .negZero) ∨
+    (q ≠ 2 ^ 1024 ∧ q ≠ -2 ^ 1024 ∧ ¬(q = 0 ∧ x.isBelow 0) ∧ v = .real q))
+
+theorem abs_sub_le_iff (x q r : Rat) : (x - q).abs ≤ (x - r).abs ↔ (q < r → ¬(q + r) / 2 < x) ∧ (r < q → ¬x < (q + r) / 2) := by
+  have hq : q ≤ x ∨ x ≤ q := Rat.le_total
+  have hr : r ≤ x ∨ x ≤ r := Rat.le_total
+  rcases hq with hq | hq <;> rcases hr with hr | hr
+  · rw [Rat.abs_of_nonneg (by grind), Rat.abs_of_nonneg (by grind)]; grind
+  · rw [Rat.abs_of_nonneg (by grind), Rat.abs_of_nonpos (by grind)]; grind
+  · rw [Rat.abs_of_nonpos (by grind), Rat.abs_of_nonneg (by grind)]; grind
+  · rw [Rat.abs_of_nonpos (by grind), Rat.abs_of_nonpos (by grind)]; grind
+
+theorem abs_sub_eq_iff (x q r : Rat) (h : r ≠ q) : (x - r).abs = (x - q).abs ↔ ¬(q + r) / 2 < x ∧ ¬x < (q + r) / 2 := by
+  have hq : q ≤ x ∨ x ≤ q := Rat.le_total
+  have hr : r ≤ x ∨ x ≤ r := Rat.le_total
+  rcases hq with hq | hq <;> rcases hr with hr | hr
+  · rw [Rat.abs_of_nonneg (by grind), Rat.abs_of_nonneg (by grind)]; grind
+  · rw [Rat.abs_of_nonpos (by grind), Rat.abs_of_nonneg (by grind)]; grind
+  · rw [Rat.abs_of_nonneg (by grind), Rat.abs_of_nonpos (by grind)]; grind
+  · rw [Rat.abs_of_nonpos (by grind), Rat.abs_of_nonpos (by grind)]; grind
+
+theorem Quantity.chosen_ofRat (x q : Rat) : (Quantity.ofRat x).Chosen q ↔ Ecma.Chosen x q := by
+  constructor
+  · intro h
+    refine ⟨h.candidate, fun r hr => (abs_sub_le_iff x q r).mpr (h.closest r hr), fun r hr hne he => ?_⟩
+    have := (abs_sub_eq_iff x q r hne).mp he
+    exact h.even r hr hne this.1 this.2
+  · intro h
+    exact ⟨h.candidate, fun r hr => (abs_sub_le_iff x q r).mp (h.closest r hr),
+      fun r hr hne h1 h2 => h.even r hr hne ((abs_sub_eq_iff x q r hne).mpr ⟨h1, h2⟩)⟩
+
+/-- §6.1.6.1: for a rational number this is `NumberValueFor`, by which the laws below say what the operations on Numbers give. -/
+theorem Quantity.hasNumberValue_ofRat (x : Rat) (v : NumberView) : (Quantity.ofRat x).HasNumberValue v ↔ NumberValueFor x v := by
+  have h2 : (2 ^ 1024 : Rat) ≠ (-2 ^ 1024 : Rat) := by decide +kernel
+  have h0' : (0 : Rat) ≠ (-2 ^ 1024 : Rat) := by decide +kernel
+  have h0 : (0 : Rat) ≠ (2 ^ 1024 : Rat) := by decide +kernel
+  unfold Quantity.HasNumberValue NumberValueFor
+  refine exists_congr fun q => ?_
+  rw [chosen_ofRat]
+  refine and_congr_right fun _ => ?_
+  show _ ∨ _ ∨ (q = 0 ∧ x < 0 ∧ _) ∨ (_ ∧ _ ∧ ¬(q = 0 ∧ x < 0) ∧ _) ↔ _
+  by_cases h : q = 2 ^ 1024
+  · have hn : q ≠ 0 := fun h' => h0 (h'.symm.trans h)
+    have hm : q ≠ -2 ^ 1024 := fun h' => h2 (h.symm.trans h')
+    simp only [h, ite_true, true_and, ne_eq, not_true_eq_false, false_and, or_false]
+    exact ⟨fun hv => hv.elim id fun hv => hv.elim (fun hv => absurd (h ▸ hv.1) hm) fun hv => absurd (h ▸ hv.1) hn, .inl⟩
+  · by_cases h' : q = -2 ^ 1024
+    · have hn : q ≠ 0 := fun h'' => h0' (h''.symm.trans h')
+      rw [ite_eq_right h, ite_eq_left h']
+      exact ⟨fun hv => hv.elim (fun hv => absurd hv.1 h) fun hv => hv.elim (·.2) fun hv => hv.elim (fun hv => absurd hv.1 hn) fun hv => absurd h' hv.2.1,
+        fun hv => .inr (.inl ⟨h', hv⟩)⟩
+    · rw [ite_eq_right h, ite_eq_right h']
+      by_cases hz : q = 0 ∧ x < 0
+      · rw [ite_eq_left hz]
+        exact ⟨fun hv => hv.elim (fun hv => absurd hv.1 h) fun hv => hv.elim (fun hv => absurd hv.1 h') fun hv => hv.elim (·.2.2) fun hv => absurd hz hv.2.2.1,
+          fun hv => .inr (.inr (.inl ⟨hz.1, hz.2, hv⟩))⟩
+      · rw [ite_eq_right hz]
+        exact ⟨fun hv => hv.elim (fun hv => absurd hv.1 h) fun hv => hv.elim (fun hv => absurd hv.1 h') fun hv =>
+          hv.elim (fun hv => absurd ⟨hv.1, hv.2.1⟩ hz) (·.2.2.2), fun hv => .inr (.inr (.inr ⟨h, h', hz, hv⟩))⟩
+
 namespace NumberView
 
 /-- ℝ(_x_) for a finite Number, and 0 for the others, where it "is not defined" (§5.2.6). -/

@@ -175,6 +175,34 @@ theorem methods_that_are_not_generic : programs.all (fun P =>
     all n%"Number.prototype" n%"ThisNumberValue" none [] && all n%"BigInt.prototype" n%"ThisBigIntValue" none [] &&
       all n%"Date.prototype" n%"RequireInternalSlot" (some n%"DateValue") [.string u%"toJSON", .symbol n%"Symbol.toPrimitive"]) = true := by decide +kernel
 
+/-- Whether some steps ask RequireObjectCoercible for a value first of all: "Perform ? RequireObjectCoercible(_O_)". -/
+def asksForACoercible (value : Expr → Bool) : List Notation.Step → Bool
+  | .let_ _ _ (.returnIfAbrupt (.call f [e])) :: _ | .perform _ (.returnIfAbrupt (.call f [e])) :: _ => Nat.beq f n%"RequireObjectCoercible" && value e
+  | _ => false
+
+/-- Whether a method takes any *this* value but *undefined* and *null*. TrimString (§22.1.3.32.1) and CreateHTML (§B.2.2.2.1) ask for that in the place of the methods that
+hand the value on to them. -/
+def isForAnyObject (P : Notation.Program) (a : Alg) : Bool :=
+  let isVar (x : Name) : Expr → Bool := fun | .var y => Nat.beq x y | _ => false
+  let isThis : Expr → Bool := fun | .thisValue => true | _ => false
+  match stepsOf a with
+  | .let_ _ x .thisValue :: rest => asksForACoercible (isVar x) rest || match rest with
+    | .return_ _ (.returnIfAbrupt (.call f (.var y :: _))) :: _ => Nat.beq x y && match P.algs.find? f with
+      | some b => match b.params with
+        | p :: _ => asksForACoercible (isVar p.name) (stepsOf b)
+        | [] => false
+      | none => false
+    | _ => false
+  | ss => asksForACoercible isThis ss
+
+/-- spec 010 FR12 (§22.1.3): two methods of the String prototype object ask for a String, `toString` and `valueOf`. All the others take any value but *undefined* and
+*null*, those too of which no note says so (docs/spec-issues/what-instances-are.md). -/
+theorem methods_of_strings : programs.all (fun P => (methodsOf P n%"String.prototype").all fun (k, f) => match P.algs.find? f with
+    | some a =>
+      let isForStrings := [PropKey.string u%"toString", .string u%"valueOf"].contains k
+      isNotGeneric n%"ThisStringValue" none a == isForStrings && isForAnyObject P a != isForStrings
+    | none => false) = true := by decide +kernel
+
 /-! ## Parameters for ECMA-402 -/
 
 /-- The aliases in some steps. -/

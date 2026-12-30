@@ -101,7 +101,7 @@
       <emu-alg>
         {{steps}}
       </emu-alg>
-      <p>{{= Host.Jobs.makeJobCallback, Host.Hooks.makeJobCallback}}ECMAScript hosts that are not web browsers must use the default implementation of HostMakeJobCallback.</p>
+      <p>{{= Host.Hooks.makeJobCallback, Host.Jobs.makeJobCallback, Host.Jobs.makeJobCallback_returns}}ECMAScript hosts that are not web browsers must use the default implementation of HostMakeJobCallback.</p>
       <emu-note>
         <p>This is called at the time that the callback is passed to the function that is responsible for its being eventually scheduled and run. For example, `promise.then(thenAction)` calls MakeJobCallback on `thenAction` at the time of invoking `Promise.prototype.then`, not at the time of scheduling the reaction Job.</p>
       </emu-note>
@@ -124,7 +124,7 @@
       <emu-alg>
         {{steps}}
       </emu-alg>
-      <p>{{= Host.Jobs.callJobCallback, Host.Hooks.callJobCallback}}ECMAScript hosts that are not web browsers must use the default implementation of HostCallJobCallback.</p>
+      <p>{{= Host.Hooks.callJobCallback, Host.Jobs.callJobCallback, Host.Jobs.callJobCallback_calls}}ECMAScript hosts that are not web browsers must use the default implementation of HostCallJobCallback.</p>
     </emu-clause>
 
     <emu-clause id="sec-hostenqueuegenericjob" type="host-defined abstract operation">

@@ -26,7 +26,7 @@
     <emu-clause id="sec-liveness">
       <h1>Liveness</h1>
 
-      <p>For some set of objects and/or symbols _S_ a <dfn>hypothetical WeakRef-oblivious</dfn> execution with respect to _S_ is an execution whereby the abstract operation WeakRefDeref of a WeakRef whose referent is an element of _S_ always returns *undefined*.</p>
+      <p>{{= Ecma.Machine.Liveness.ObliviousReaches, Ecma.Machine.Liveness.ObliviousStep, Ecma.Machine.Liveness.Derefs, Ecma.Machine.Liveness.deref_is_undefined, Ecma.Machine.Liveness.oblivious_to_nothing}}For some set of objects and/or symbols _S_ a <dfn>hypothetical WeakRef-oblivious</dfn> execution with respect to _S_ is an execution whereby the abstract operation WeakRefDeref of a WeakRef whose referent is an element of _S_ always returns *undefined*.</p>
 
       <emu-note>
         WeakRef-obliviousness, together with liveness, capture two notions. One, that a WeakRef itself does not keep its referent alive. Two, that cycles in liveness does not imply that a value is live. To be concrete, if determining _v_'s liveness depends on determining the liveness of a WeakRef referent, _r_, _r_'s liveness cannot assume _v_'s liveness, which would be circular reasoning.
@@ -44,7 +44,7 @@
         <li>{{= Ecma.Machine.Garbage.alive_of_keptAlive}}
           Any element in _S_ is included in any agent's [[KeptAlive]] List.
         </li>
-        <li>
+        <li>{{= Ecma.Machine.Garbage.IsOutOfReach, Ecma.Machine.Garbage.taken_is_out_of_reach; choice sec-weakref-execution}}
           There exists a valid future hypothetical WeakRef-oblivious execution with respect to _S_ that observes the identity of any value in _S_.
         </li>
       </ul>

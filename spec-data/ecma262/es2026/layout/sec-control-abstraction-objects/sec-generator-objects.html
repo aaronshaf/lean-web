@@ -1,7 +1,7 @@
   <emu-clause id="sec-generator-objects">
     <h1>Generator Objects</h1>
-    <p>{{= EcmaEngine.RealmTest.iterator_prototypes; steps sec-runtime-semantics-evaluategeneratorbody, sec-generator.prototype.next, sec-generator.prototype.return, sec-generator.prototype.throw}}A Generator is created by calling a generator function and conforms to both the iterator interface and the iterable interface.</p>
-    <p>{{= EcmaEngine.RealmTest.iterator_prototypes; steps sec-runtime-semantics-evaluategeneratorbody, sec-runtime-semantics-instantiategeneratorfunctionobject, sec-runtime-semantics-instantiategeneratorfunctionexpression, sec-ordinarycreatefromconstructor}}Generator instances directly inherit properties from the initial value of the *"prototype"* property of the generator function that created the instance. Generator instances indirectly inherit properties from %GeneratorPrototype%.</p>
+    <p>{{= EcmaEngine.RealmTest.iterator_prototypes; steps sec-runtime-semantics-evaluategeneratorbody, sec-generator.prototype.next, sec-generator.prototype.return, sec-generator.prototype.throw; issue what-instances-are}}A Generator is created by calling a generator function and conforms to both the iterator interface and the iterable interface.</p>
+    <p>{{= EcmaEngine.RealmTest.iterator_prototypes; steps sec-runtime-semantics-evaluategeneratorbody, sec-runtime-semantics-instantiategeneratorfunctionobject, sec-runtime-semantics-instantiategeneratorfunctionexpression, sec-ordinarycreatefromconstructor; issue what-instances-are}}Generator instances directly inherit properties from the initial value of the *"prototype"* property of the generator function that created the instance. Generator instances indirectly inherit properties from %GeneratorPrototype%.</p>
 
     <emu-clause id="sec-properties-of-generator-prototype">
       <h1>The %GeneratorPrototype% Object</h1>
@@ -11,7 +11,7 @@
         <li>{{fact}}</li>
         <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}is not a Generator instance and does not have a [[GeneratorState]] internal slot.</li>
         <li>{{fact}}</li>
-        <li>{{= EcmaEngine.RealmTest.iterator_prototypes; steps sec-runtime-semantics-evaluategeneratorbody}}has properties that are indirectly inherited by all Generator instances.</li>
+        <li>{{= EcmaEngine.RealmTest.iterator_prototypes; steps sec-runtime-semantics-evaluategeneratorbody; issue what-instances-are}}has properties that are indirectly inherited by all Generator instances.</li>
       </ul>
 
       <emu-clause id="sec-generator.prototype.constructor">

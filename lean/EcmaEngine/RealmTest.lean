@@ -339,6 +339,14 @@ def isGlobal (P : Notation.Program) (x : Name) : Bool := P.globals.any fun
   | .data _ (.lit (.intrinsic y)) .. => Nat.beq x y
   | _ => false
 
+/-- spec 010 FR12 (§19.3, §26.1.1, §26.2.1): "is the initial value of the *"WeakRef"* property of the global object", and so for each constructor that ES2026 lists for the global object
+in §19.3: the property with its name has the intrinsic object, and is not enumerable. -/
+theorem constructors_are_global : programs.all (fun P => (typedArrays ++ nativeErrors ++ [n%"Array", n%"ArrayBuffer", n%"BigInt", n%"Boolean", n%"DataView", n%"Date", n%"Error",
+    n%"FinalizationRegistry", n%"Function", n%"Iterator", n%"Map", n%"Number", n%"Object", n%"Promise", n%"Proxy", n%"RegExp", n%"Set", n%"SharedArrayBuffer", n%"String",
+    n%"Symbol", n%"WeakMap", n%"WeakRef", n%"WeakSet"]).all fun x => P.globals.any fun
+      | .data (.string s) (.lit (.intrinsic y)) true false true => Nat.beq x y && s.units == Name.bytes x
+      | _ => false) = true := by decide +kernel
+
 /-- spec 010 FR12 (§23.2, §23.2.1, §23.2.5): "There is a distinct _TypedArray_ constructor, listed in" Table 67, "for each of the supported element types. Each constructor in"
 it "has a corresponding distinct prototype object": there are twelve, each "an intrinsic object that has the structure described below", with a prototype of its own that
 inherits from %TypedArray.prototype%, and each is a property of the global object. %TypedArray% "does not have a global name or appear as a property of the global object". -/

@@ -3,7 +3,7 @@
 
     <emu-clause id="sec-fixed-length-and-growable-sharedarraybuffer-objects">
       <h1>Fixed-length and Growable SharedArrayBuffer Objects</h1>
-      <p>{{= steps sec-isgrowablesharedarraybuffer, sec-sharedarraybuffer.prototype.grow}}A <dfn>fixed-length SharedArrayBuffer</dfn> is a SharedArrayBuffer whose byte length cannot change after creation.</p>
+      <p>{{= EcmaEngine.UsesTest.uses_are_listed; steps sec-isfixedlengtharraybuffer, sec-sharedarraybuffer.prototype.grow, sec-isgrowablesharedarraybuffer}}A <dfn>fixed-length SharedArrayBuffer</dfn> is a SharedArrayBuffer whose byte length cannot change after creation.</p>
       <p>{{= steps sec-isgrowablesharedarraybuffer, sec-sharedarraybuffer.prototype.grow}}A <dfn>growable SharedArrayBuffer</dfn> is a SharedArrayBuffer whose byte length may increase after creation via calls to <emu-xref href="#sec-sharedarraybuffer.prototype.grow" title></emu-xref>.</p>
       <p>{{= steps sec-sharedarraybuffer-length, sec-allocatesharedarraybuffer}}The kind of SharedArrayBuffer object that is created depends on the arguments passed to <emu-xref href="#sec-sharedarraybuffer-length" title></emu-xref>.</p>
     </emu-clause>
@@ -191,7 +191,7 @@
 
     <emu-clause id="sec-properties-of-the-sharedarraybuffer-instances">
       <h1>Properties of SharedArrayBuffer Instances</h1>
-      <p>{{= steps sec-allocatesharedarraybuffer; EcmaEngine.ObjectsTest.slots_are_given}}SharedArrayBuffer instances inherit properties from the SharedArrayBuffer prototype object. SharedArrayBuffer instances each have an [[ArrayBufferData]] internal slot. SharedArrayBuffer instances which are not growable each have an [[ArrayBufferByteLength]] internal slot. SharedArrayBuffer instances which are growable each have an [[ArrayBufferByteLengthData]] internal slot and an [[ArrayBufferMaxByteLength]] internal slot.</p>
+      <p>{{= steps sec-allocatesharedarraybuffer; EcmaEngine.ObjectsTest.slots_are_given; issue what-instances-are}}SharedArrayBuffer instances inherit properties from the SharedArrayBuffer prototype object. SharedArrayBuffer instances each have an [[ArrayBufferData]] internal slot. SharedArrayBuffer instances which are not growable each have an [[ArrayBufferByteLength]] internal slot. SharedArrayBuffer instances which are growable each have an [[ArrayBufferByteLengthData]] internal slot and an [[ArrayBufferMaxByteLength]] internal slot.</p>
 
       <emu-note>
         <p>SharedArrayBuffer instances, unlike ArrayBuffer instances, are never detached.</p>

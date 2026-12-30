@@ -17,7 +17,7 @@
                 <li>{{= steps sec-newfunctionenvironment, sec-prepareforordinarycall, sec-functiondeclarationinstantiation, sec-bindthisvalue, sec-getsuperbase}}
                   <p>A <em>Function Environment Record</em> corresponds to the invocation of an ECMAScript function object, and contains bindings for the top-level declarations within that function. It may establish a new `this` binding. It also captures the state necessary to support `super` method invocations.</p>
                 </li>
-                <li>{{= steps sec-newmoduleenvironment, sec-source-text-module-record-initialize-environment, sec-createimportbinding}}
+                <li>{{= EcmaEngine.UsesTest.uses_are_listed; steps sec-newmoduleenvironment, sec-source-text-module-record-initialize-environment, sec-smr-Link, sec-createimportbinding}}
                   <p>A <em>Module Environment Record</em> contains the bindings for the top-level declarations of a |Module|. It also contains the bindings that are explicitly imported by the |Module|. Its [[OuterEnv]] is a Global Environment Record.</p>
                 </li>
               </ul>
@@ -311,7 +311,7 @@
 
         <emu-clause id="sec-declarative-environment-records-getthisbinding">
           <h1>GetThisBinding ( )</h1>
-          <p>{{= EcmaEngine.SchemaTest.methods_have_steps; steps sec-getthisenvironment, sec-resolvethisbinding, sec-declarative-environment-records-hasthisbinding}}The GetThisBinding concrete method of a Declarative Environment Record is never used within this specification.</p>
+          <p>{{= EcmaEngine.SchemaTest.methods_have_steps, EcmaEngine.UsesTest.uses_are_listed; steps sec-getthisenvironment, sec-resolvethisbinding, sec-declarative-environment-records-hasthisbinding}}The GetThisBinding concrete method of a Declarative Environment Record is never used within this specification.</p>
         </emu-clause>
 
         <emu-clause id="sec-declarative-environment-records-hassuperbinding" type="concrete method">
@@ -422,7 +422,7 @@
 
         <emu-clause id="sec-object-environment-records-createimmutablebinding-n-s">
           <h1>CreateImmutableBinding ( _N_, _S_ )</h1>
-          <p>{{= EcmaEngine.SchemaTest.methods_have_steps; steps sec-global-environment-records-createimmutablebinding-n-s}}The CreateImmutableBinding concrete method of an Object Environment Record is never used within this specification.</p>
+          <p>{{= EcmaEngine.SchemaTest.methods_have_steps, EcmaEngine.UsesTest.uses_are_listed; steps sec-global-environment-records-createimmutablebinding-n-s, sec-blockdeclarationinstantiation}}The CreateImmutableBinding concrete method of an Object Environment Record is never used within this specification.</p>
         </emu-clause>
 
         <emu-clause id="sec-object-environment-records-initializebinding-n-v" type="concrete method">
@@ -508,7 +508,7 @@
 
         <emu-clause id="sec-object-environment-records-getthisbinding">
           <h1>GetThisBinding ( )</h1>
-          <p>{{= EcmaEngine.SchemaTest.methods_have_steps; steps sec-getthisenvironment, sec-resolvethisbinding, sec-object-environment-records-hasthisbinding}}The GetThisBinding concrete method of an Object Environment Record is never used within this specification.</p>
+          <p>{{= EcmaEngine.SchemaTest.methods_have_steps, EcmaEngine.UsesTest.uses_are_listed; steps sec-getthisenvironment, sec-resolvethisbinding, sec-object-environment-records-hasthisbinding}}The GetThisBinding concrete method of an Object Environment Record is never used within this specification.</p>
         </emu-clause>
 
         <emu-clause id="sec-object-environment-records-hassuperbinding" type="concrete method">
@@ -994,7 +994,7 @@
 
         <emu-clause id="sec-module-environment-records-deletebinding-n">
           <h1>DeleteBinding ( _N_ )</h1>
-          <p>{{= steps sec-delete-operator-runtime-semantics-evaluation, sec-global-environment-records-deletebinding-n}}The DeleteBinding concrete method of a Module Environment Record is never used within this specification.</p>
+          <p>{{= EcmaEngine.UsesTest.uses_are_listed; steps sec-delete-operator-runtime-semantics-evaluation, sec-delete-operator-static-semantics-early-errors, sec-global-environment-records-deletebinding-n}}The DeleteBinding concrete method of a Module Environment Record is never used within this specification.</p>
           <emu-note>
             <p>Module Environment Records are only used within strict code and an early error rule prevents the delete operator, in strict code, from being applied to a Reference Record that would resolve to a Module Environment Record binding. See <emu-xref href="#sec-delete-operator-static-semantics-early-errors"></emu-xref>.</p>
           </emu-note>

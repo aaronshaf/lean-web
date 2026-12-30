@@ -1,6 +1,6 @@
   <emu-clause id="sec-module-namespace-objects">
     <h1>Module Namespace Objects</h1>
-    <p>{{= steps sec-getmodulenamespace, sec-modulenamespacecreate, sec-source-text-module-record-initialize-environment}}A Module Namespace Object is a module namespace exotic object that provides runtime property-based access to a module's exported bindings. There is no constructor function for Module Namespace Objects. Instead, such an object is created for each module that is imported by an |ImportDeclaration| that contains a |NameSpaceImport|.</p>
+    <p>{{= EcmaEngine.UsesTest.uses_are_listed; steps sec-getmodulenamespace, sec-modulenamespacecreate, sec-source-text-module-record-initialize-environment, sec-ContinueDynamicImport, sec-module-namespace-exotic-objects-get-p-receiver}}A Module Namespace Object is a module namespace exotic object that provides runtime property-based access to a module's exported bindings. There is no constructor function for Module Namespace Objects. Instead, such an object is created for each module that is imported by an |ImportDeclaration| that contains a |NameSpaceImport|.</p>
     <p>{{= head}}In addition to the properties specified in <emu-xref href="#sec-module-namespace-exotic-objects"></emu-xref> each Module Namespace Object has the following own property:</p>
 
     <emu-clause oldids="sec-@@tostringtag" id="sec-%symbol.tostringtag%">

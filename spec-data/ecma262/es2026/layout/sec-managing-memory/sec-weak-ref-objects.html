@@ -7,7 +7,7 @@
       <p>{{fact}}</p>
       <ul>
         <li>{{fact}}</li>
-        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries}}
+        <li>{{= EcmaEngine.RealmTest.constructors_are_global}}
           is the initial value of the *"WeakRef"* property of the global object.
         </li>
         <li>{{= steps sec-weak-ref-target}}
@@ -16,7 +16,7 @@
         <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-weak-ref-target}}
           is not intended to be called as a function and will throw an exception when called in that manner.
         </li>
-        <li>{{= EcmaEngine.RealmTest.subclasses; steps sec-weak-ref-target}}
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-weak-ref-target}}
           may be used as the value in an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified `WeakRef` behaviour must include a `super` call to the `WeakRef` constructor to create and initialize the subclass instance with the internal state necessary to support the `WeakRef.prototype` built-in methods.
         </li>
       </ul>
@@ -117,6 +117,6 @@
 
     <emu-clause id="sec-properties-of-weak-ref-instances">
       <h1>Properties of WeakRef Instances</h1>
-      <p>{{= steps sec-weak-ref-target, sec-ordinarycreatefromconstructor}}WeakRef instances are ordinary objects that inherit properties from the WeakRef prototype object. WeakRef instances also have a [[WeakRefTarget]] internal slot.</p>
+      <p>{{= steps sec-weak-ref-target, sec-ordinarycreatefromconstructor; issue what-instances-are}}WeakRef instances are ordinary objects that inherit properties from the WeakRef prototype object. WeakRef instances also have a [[WeakRefTarget]] internal slot.</p>
     </emu-clause>
   </emu-clause>

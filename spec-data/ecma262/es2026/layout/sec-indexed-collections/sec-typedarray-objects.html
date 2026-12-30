@@ -500,7 +500,7 @@
         <emu-alg>
           {{steps}}
         </emu-alg>
-        <p>{{= EcmaEngine.FunctionsTest.methods_that_are_not_generic; steps}}This function is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+        <p>{{= steps}}This function is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
       </emu-clause>
 
       <emu-clause id="sec-%typedarray%.prototype.map" type="built-in function">
@@ -909,6 +909,6 @@
 
     <emu-clause id="sec-properties-of-typedarray-instances">
       <h1>Properties of _TypedArray_ Instances</h1>
-      <p>{{= steps sec-allocatetypedarray, sec-typedarraycreate; EcmaEngine.ObjectsTest.slots_are_given}}_TypedArray_ instances are TypedArrays. Each _TypedArray_ instance inherits properties from the corresponding _TypedArray_ prototype object. Each _TypedArray_ instance has the following internal slots: [[ViewedArrayBuffer]], [[TypedArrayName]], [[ContentType]], [[ByteLength]], [[ByteOffset]], and [[ArrayLength]].</p>
+      <p>{{= steps sec-allocatetypedarray, sec-typedarraycreate; EcmaEngine.ObjectsTest.slots_are_given; issue what-instances-are}}_TypedArray_ instances are TypedArrays. Each _TypedArray_ instance inherits properties from the corresponding _TypedArray_ prototype object. Each _TypedArray_ instance has the following internal slots: [[ViewedArrayBuffer]], [[TypedArrayName]], [[ContentType]], [[ByteLength]], [[ByteOffset]], and [[ArrayLength]].</p>
     </emu-clause>
   </emu-clause>

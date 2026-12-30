@@ -21,7 +21,7 @@
 
     <emu-clause id="sec-fixed-length-and-resizable-arraybuffer-objects">
       <h1>Fixed-length and Resizable ArrayBuffer Objects</h1>
-      <p>{{= steps sec-isfixedlengtharraybuffer, sec-arraybuffer.prototype.resize}}A <dfn>fixed-length ArrayBuffer</dfn> is an ArrayBuffer whose byte length cannot change after creation.</p>
+      <p>{{= EcmaEngine.UsesTest.uses_are_listed; steps sec-isfixedlengtharraybuffer, sec-arraybuffer.prototype.resize, sec-detacharraybuffer; issue what-instances-are}}A <dfn>fixed-length ArrayBuffer</dfn> is an ArrayBuffer whose byte length cannot change after creation.</p>
       <p>{{= steps sec-isfixedlengtharraybuffer, sec-arraybuffer.prototype.resize}}A <dfn>resizable ArrayBuffer</dfn> is an ArrayBuffer whose byte length may change after creation via calls to <emu-xref href="#sec-arraybuffer.prototype.resize" title></emu-xref>.</p>
       <p>{{= steps sec-arraybuffer-length, sec-allocatearraybuffer}}The kind of ArrayBuffer object that is created depends on the arguments passed to <emu-xref href="#sec-arraybuffer-length" title></emu-xref>.</p>
     </emu-clause>
@@ -404,8 +404,8 @@
 
     <emu-clause id="sec-properties-of-the-arraybuffer-instances">
       <h1>Properties of ArrayBuffer Instances</h1>
-      <p>{{= steps sec-allocatearraybuffer; EcmaEngine.ObjectsTest.slots_are_given}}ArrayBuffer instances inherit properties from the ArrayBuffer prototype object. ArrayBuffer instances each have an [[ArrayBufferData]] internal slot, an [[ArrayBufferByteLength]] internal slot, and an [[ArrayBufferDetachKey]] internal slot. ArrayBuffer instances which are resizable each have an [[ArrayBufferMaxByteLength]] internal slot.</p>
-      <p>{{= steps sec-isdetachedbuffer, sec-detacharraybuffer, sec-getvaluefrombuffer, sec-setvalueinbuffer, sec-isvalidintegerindex, sec-isviewoutofbounds}}ArrayBuffer instances whose [[ArrayBufferData]] is *null* are considered to be detached and all operators to access or modify data contained in the ArrayBuffer instance will fail.</p>
+      <p>{{= steps sec-allocatearraybuffer; EcmaEngine.ObjectsTest.slots_are_given; issue what-instances-are}}ArrayBuffer instances inherit properties from the ArrayBuffer prototype object. ArrayBuffer instances each have an [[ArrayBufferData]] internal slot, an [[ArrayBufferByteLength]] internal slot, and an [[ArrayBufferDetachKey]] internal slot. ArrayBuffer instances which are resizable each have an [[ArrayBufferMaxByteLength]] internal slot.</p>
+      <p>{{= steps sec-isdetachedbuffer, sec-detacharraybuffer, sec-getvaluefrombuffer, sec-setvalueinbuffer, sec-isvalidintegerindex, sec-isviewoutofbounds; issue what-instances-are}}ArrayBuffer instances whose [[ArrayBufferData]] is *null* are considered to be detached and all operators to access or modify data contained in the ArrayBuffer instance will fail.</p>
       <p>{{= EcmaEngine.UsesTest.uses_are_listed; steps sec-detacharraybuffer}}ArrayBuffer instances whose [[ArrayBufferDetachKey]] is set to a value other than *undefined* need to have all DetachArrayBuffer calls passing that same "detach key" as an argument, otherwise a TypeError will result. This internal slot is only ever set by certain embedding environments, not by algorithms in this specification.</p>
     </emu-clause>
 

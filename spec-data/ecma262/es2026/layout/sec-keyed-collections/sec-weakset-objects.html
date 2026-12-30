@@ -1,7 +1,7 @@
   <emu-clause id="sec-weakset-objects">
     <h1>WeakSet Objects</h1>
     <p>{{= Ecma.Machine.Garbage.collect; steps sec-weakset-iterable, sec-weakset.prototype.add, sec-weakset.prototype.delete, sec-weakset.prototype.has}}WeakSets are collections of objects and/or symbols. A distinct object or symbol may only occur once as an element of a WeakSet's collection. A WeakSet may be queried to see if it contains a specific value, but no mechanism is provided for enumerating the values it holds. In certain conditions, values which are not live are removed as WeakSet elements, as described in <emu-xref href="#sec-weakref-execution"></emu-xref>.</p>
-    <p>{{= choice sec-weakref-execution}}An implementation may impose an arbitrarily determined latency between the time a value contained in a WeakSet becomes inaccessible and the time when the value is removed from the WeakSet. If this latency was observable to ECMAScript program, it would be a source of indeterminacy that could impact program execution. For that reason, an ECMAScript implementation must not provide any means to determine if a WeakSet contains a particular value that does not require the observer to present the observed value.</p>
+    <p>{{= EcmaEngine.UsesTest.uses_are_listed; choice sec-weakref-execution}}An implementation may impose an arbitrarily determined latency between the time a value contained in a WeakSet becomes inaccessible and the time when the value is removed from the WeakSet. If this latency was observable to ECMAScript program, it would be a source of indeterminacy that could impact program execution. For that reason, an ECMAScript implementation must not provide any means to determine if a WeakSet contains a particular value that does not require the observer to present the observed value.</p>
     <p>{{= out how long something takes is not part of what a program does}}WeakSets must be implemented using either hash tables or other mechanisms that, on average, provide access times that are sublinear on the number of elements in the collection. The data structure used in this specification is only intended to describe the required observable semantics of WeakSets. It is not intended to be a viable implementation model.</p>
     <emu-note>
       <p>See the NOTE in <emu-xref href="#sec-weakmap-objects"></emu-xref>.</p>
@@ -93,6 +93,6 @@
 
     <emu-clause id="sec-properties-of-weakset-instances">
       <h1>Properties of WeakSet Instances</h1>
-      <p>{{= steps sec-weakset-iterable, sec-ordinarycreatefromconstructor}}WeakSet instances are ordinary objects that inherit properties from the WeakSet prototype object. WeakSet instances also have a [[WeakSetData]] internal slot.</p>
+      <p>{{= steps sec-weakset-iterable, sec-ordinarycreatefromconstructor; issue what-instances-are}}WeakSet instances are ordinary objects that inherit properties from the WeakSet prototype object. WeakSet instances also have a [[WeakSetData]] internal slot.</p>
     </emu-clause>
   </emu-clause>

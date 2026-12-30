@@ -1,13 +1,13 @@
   <emu-clause id="sec-forward-progress">
     <h1>Forward Progress</h1>
     <p>{{= Host.Cluster.Step}}For an agent to <em>make forward progress</em> is for it to perform an evaluation step according to this specification.</p>
-    <p>An agent becomes <em>blocked</em> when its running execution context waits synchronously and indefinitely for an external event. Only agents whose Agent Record's [[CanBlock]] field is *true* can become blocked in this sense. An <em>unblocked</em> agent is one that is not blocked.</p>
+    <p>{{= Host.Cluster.IsUnblocked, Host.Cluster.Waits, Host.Cluster.unblocked_of_step, Host.Cluster.step_of_unblocked, Host.Waiting.suspended_is_blocked, Host.Waiting.suspended_until_goes_on; steps sec-dowait, sec-agentcansuspend}}An agent becomes <em>blocked</em> when its running execution context waits synchronously and indefinitely for an external event. Only agents whose Agent Record's [[CanBlock]] field is *true* can become blocked in this sense. An <em>unblocked</em> agent is one that is not blocked.</p>
 
-    <p>Implementations must ensure that:</p>
+    <p>{{= head}}Implementations must ensure that:</p>
     <ul>
-      <li>every unblocked agent with a dedicated executing thread eventually makes forward progress</li>
-      <li>in a set of agents that share an executing thread, one agent eventually makes forward progress</li>
-      <li>{{= EcmaEngine.UsesTest.uses_are_listed; steps sec-dowait}}an agent does not cause another agent to become blocked except via explicit APIs that provide blocking.</li>
+      <li>{{= Host.Cluster.Endless.IsFair, Host.Cluster.IsUnblocked}}every unblocked agent with a dedicated executing thread eventually makes forward progress</li>
+      <li>{{= Host.Cluster.Endless.IsFairTo, Host.Cluster.Endless.isFair_iff, Host.Cluster.IsUnblocked}}in a set of agents that share an executing thread, one agent eventually makes forward progress</li>
+      <li>{{= EcmaEngine.UsesTest.uses_are_listed; steps sec-dowait, sec-suspendthisagent}}an agent does not cause another agent to become blocked except via explicit APIs that provide blocking.</li>
     </ul>
 
     <emu-note>

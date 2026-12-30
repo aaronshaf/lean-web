@@ -38,21 +38,31 @@ theorem identity_escapes : programs.all (fun P =>
       | [.terminal [c]] => !(0x41 ≤ c && c ≤ 0x5A || 0x61 ≤ c && c ≤ 0x7A)
       | _ => false) = true := by decide +kernel
 
-/-- The terminals and nonterminals of an alternative, in order. -/
-def said (a : Alternative) : List (List Nat ⊕ Name) := a.symbols.filterMap fun s => match s.body with
-  | .terminal text => some (.inl text)
-  | s => s.nonterminal?.map .inr
+/-- A symbol of an alternative: a terminal, a nonterminal, `[lookahead ∉ N]`, or something else. -/
+inductive Said where
+  | text (units : List Nat)
+  | nt (x : Name)
+  | notBefore (x : Name)
+  | other
+deriving BEq
+
+/-- The symbols of an alternative, in order. -/
+def said (a : Alternative) : List Said := a.symbols.map fun s => match s.body with
+  | .terminal text => .text text
+  | .nonterminal x _ => .nt x
+  | .lookaheadNonterminal false x => .notBefore x
+  | _ => .other
 
 /-- spec 010 FR12 (§17.1): "|TemplateEscapeSequence| must not be extended to include |LegacyOctalEscapeSequence| or |NonOctalDecimalEscapeSequence|", nor is |ImportCall| to be
-extended: it has the two forms of §13.3.10. -/
+extended: it has the two forms of §13.3.10. A `\0` in a template has no digit behind it, which would be the start of the first two. -/
 theorem templates_and_import_calls : programs.all (fun P =>
     (alternatives P n%"TemplateEscapeSequence").map said ==
-      [[.inr n%"CharacterEscapeSequence"], [.inl u%"0".units], [.inr n%"HexEscapeSequence"], [.inr n%"UnicodeEscapeSequence"]] &&
-    (alternatives P n%"CharacterEscapeSequence").map said == [[.inr n%"SingleEscapeCharacter"], [.inr n%"NonEscapeCharacter"]] &&
+      [[.nt n%"CharacterEscapeSequence"], [.text u%"0".units, .notBefore n%"DecimalDigit"], [.nt n%"HexEscapeSequence"], [.nt n%"UnicodeEscapeSequence"]] &&
+    (alternatives P n%"CharacterEscapeSequence").map said == [[.nt n%"SingleEscapeCharacter"], [.nt n%"NonEscapeCharacter"]] &&
     (alternatives P n%"ImportCall").map said ==
-      [[.inl u%"import".units, .inl u%"(".units, .inr n%"AssignmentExpression", .inl u%",".units, .inl u%")".units],
-        [.inl u%"import".units, .inl u%"(".units, .inr n%"AssignmentExpression", .inl u%",".units, .inr n%"AssignmentExpression", .inl u%",".units,
-          .inl u%")".units]]) = true := by decide +kernel
+      [[.text u%"import".units, .text u%"(".units, .nt n%"AssignmentExpression", .text u%",".units, .text u%")".units],
+        [.text u%"import".units, .text u%"(".units, .nt n%"AssignmentExpression", .text u%",".units, .nt n%"AssignmentExpression", .text u%",".units,
+          .text u%")".units]]) = true := by decide +kernel
 
 /-! ### What follows a |BindingIdentifier| -/
 

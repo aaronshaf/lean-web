@@ -1,8 +1,8 @@
   <emu-clause id="sec-asyncgenerator-objects">
     <h1>AsyncGenerator Objects</h1>
-    <p>{{= EcmaEngine.RealmTest.iterator_prototypes; steps sec-runtime-semantics-evaluateasyncgeneratorbody, sec-asyncgenerator-prototype-next, sec-asyncgenerator-prototype-return, sec-asyncgenerator-prototype-throw}}An AsyncGenerator is created by calling an async generator function and conforms to both the async iterator interface and the async iterable interface.</p>
+    <p>{{= EcmaEngine.RealmTest.iterator_prototypes; steps sec-runtime-semantics-evaluateasyncgeneratorbody, sec-asyncgenerator-prototype-next, sec-asyncgenerator-prototype-return, sec-asyncgenerator-prototype-throw; issue what-instances-are}}An AsyncGenerator is created by calling an async generator function and conforms to both the async iterator interface and the async iterable interface.</p>
 
-    <p>{{= EcmaEngine.RealmTest.iterator_prototypes; steps sec-runtime-semantics-evaluateasyncgeneratorbody, sec-runtime-semantics-instantiateasyncgeneratorfunctionobject, sec-runtime-semantics-instantiateasyncgeneratorfunctionexpression, sec-ordinarycreatefromconstructor}}AsyncGenerator instances directly inherit properties from the initial value of the *"prototype"* property of the async generator function that created the instance. AsyncGenerator instances indirectly inherit properties from %AsyncGeneratorPrototype%.</p>
+    <p>{{= EcmaEngine.RealmTest.iterator_prototypes; steps sec-runtime-semantics-evaluateasyncgeneratorbody, sec-runtime-semantics-instantiateasyncgeneratorfunctionobject, sec-runtime-semantics-instantiateasyncgeneratorfunctionexpression, sec-ordinarycreatefromconstructor; issue what-instances-are}}AsyncGenerator instances directly inherit properties from the initial value of the *"prototype"* property of the async generator function that created the instance. AsyncGenerator instances indirectly inherit properties from %AsyncGeneratorPrototype%.</p>
 
     <emu-clause id="sec-properties-of-asyncgenerator-prototype">
       <h1>The %AsyncGeneratorPrototype% Object</h1>
@@ -12,7 +12,7 @@
         <li>{{fact}}</li>
         <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}is not an AsyncGenerator instance and does not have an [[AsyncGeneratorState]] internal slot.</li>
         <li>{{fact}}</li>
-        <li>{{= EcmaEngine.RealmTest.iterator_prototypes; steps sec-runtime-semantics-evaluateasyncgeneratorbody}}has properties that are indirectly inherited by all AsyncGenerator instances.</li>
+        <li>{{= EcmaEngine.RealmTest.iterator_prototypes; steps sec-runtime-semantics-evaluateasyncgeneratorbody; issue what-instances-are}}has properties that are indirectly inherited by all AsyncGenerator instances.</li>
       </ul>
 
       <emu-clause id="sec-asyncgenerator-prototype-constructor">

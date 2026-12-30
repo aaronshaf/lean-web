@@ -131,6 +131,9 @@ def table : List (Name × List Name) := [
   (use .does n%"createProperty", [n%"ValidateAndApplyPropertyDescriptor", n%"ModuleNamespaceCreate"]),
   (use .does n%"changeProperty", [n%"ValidateAndApplyPropertyDescriptor"]),
   (use .does n%"removeProperty", [n%"OrdinaryDelete"]),
+  -- §10.4.4: an arguments object is made with the slot, and the two operations that make it set it: to *undefined* for an ordinary one.
+  (use .gives n%"ParameterMap", [n%"CreateUnmappedArgumentsObject", n%"CreateMappedArgumentsObject"]),
+  (use .sets n%"ParameterMap", [n%"CreateUnmappedArgumentsObject", n%"CreateMappedArgumentsObject"]),
   -- §10.4.4: "the [[ParameterMap]] internal slot is only used by `Object.prototype.toString` … to identify them as such".
   (use .asks n%"ParameterMap", [n%"%Object.prototype.toString%"]),
   (use .reads n%"ParameterMap", [n%"CreateUnmappedArgumentsObject", n%"CreateMappedArgumentsObject", n%"arguments exotic object.[[GetOwnProperty]]",
@@ -169,6 +172,52 @@ def table : List (Name × List Name) := [
     n%"Source Text Module Record.InitializeEnvironment"]),
   -- §20.5.5.6: "one of the global URI handling functions was used in a way that is incompatible with its definition".
   (use .makesError n%"URIError", [n%"Encode", n%"Decode"]),
+  -- §9.1.1.1.10, §9.1.1.2.10: GetThisBinding "is never used within this specification" for a Declarative or an Object Environment Record: an environment gets it from
+  -- GetThisEnvironment (§9.4.3), whose environments have a *this* binding, and these two have none. §9.1.1.2.3 says it of CreateImmutableBinding of an Object Environment
+  -- Record: BlockDeclarationInstantiation and the others call it for a new Declarative Environment Record or a global one, whose [[DeclarativeRecord]] gets it.
+  -- §9.1.1.5.3: and of DeleteBinding of a Module Environment Record, which `delete x` would ask for (§13.5.1.2), an early error in strict mode code (§13.5.1.1).
+  (use .callsMethod n%"GetThisBinding", [n%"ResolveThisBinding", n%"ECMAScript function object.[[Construct]]", n%"Evaluation@SuperProperty.1",
+    n%"Evaluation@SuperProperty.2"]),
+  (use .callsMethod n%"CreateImmutableBinding", [n%"EvalDeclarationInstantiation", n%"BlockDeclarationInstantiation", n%"GlobalDeclarationInstantiation",
+    n%"FunctionDeclarationInstantiation", n%"Source Text Module Record.InitializeEnvironment", n%"Global Environment Record.CreateImmutableBinding",
+    n%"ForLoopEvaluation@ForStatement.3", n%"ClassDefinitionEvaluation@ClassTail.1", n%"ForDeclarationBindingInstantiation@ForDeclaration.1",
+    n%"InstantiateAsyncFunctionExpression@AsyncFunctionExpression.1+2", n%"InstantiateOrdinaryFunctionExpression@FunctionExpression.1+1",
+    n%"InstantiateGeneratorFunctionExpression@GeneratorExpression.1+2", n%"InstantiateAsyncGeneratorFunctionExpression@AsyncGeneratorExpression.1+3"]),
+  (use .callsMethod n%"DeleteBinding", [n%"Global Environment Record.DeleteBinding", n%"Evaluation@UnaryExpression.2"]),
+  -- §9.1.1: a Module Environment Record is made for a module when it is linked.
+  (use .calls n%"NewModuleEnvironment", [n%"Synthetic Module Record.Link", n%"Source Text Module Record.InitializeEnvironment"]),
+  -- §9.8: "an agent does not cause another agent to become blocked except via explicit APIs that provide blocking".
+  (use .calls n%"SuspendThisAgent", [n%"DoWait"]),
+  (use .calls n%"DoWait", [n%"%Atomics.wait%", n%"%Atomics.waitAsync%"]),
+  -- §10.4.7: "[[Prototype]] internal slot that will not change once it is initialized": its [[SetPrototypeOf]] asks SetImmutablePrototype.
+  (use .calls n%"OrdinarySetPrototypeOf", [n%"ordinary object.[[SetPrototypeOf]]"]),
+  (use .calls n%"SetImmutablePrototype", [n%"module namespace exotic object.[[SetPrototypeOf]]", n%"immutable prototype exotic object.[[SetPrototypeOf]]"]),
+  -- §10.4.6, §28.3: "such an object is created for each module that is imported by" a |NameSpaceImport|; `import()` and a name that stands for a namespace ask for it too.
+  (use .calls n%"ModuleNamespaceCreate", [n%"GetModuleNamespace"]),
+  (use .calls n%"GetModuleNamespace", [n%"ContinueDynamicImport", n%"module namespace exotic object.[[Get]]", n%"Source Text Module Record.InitializeEnvironment"]),
+  -- §25.1.3, §25.2.2: the length of a fixed-length buffer.
+  (use .sets n%"ArrayBufferByteLength", [n%"DetachArrayBuffer", n%"AllocateArrayBuffer", n%"AllocateSharedArrayBuffer", n%"%ArrayBuffer.prototype.resize%"]),
+  (use .sets n%"ArrayBufferByteLengthData", [n%"AllocateSharedArrayBuffer"]),
+  -- §27.2: a promise is settled once: only the functions of CreateResolvingFunctions fulfill or reject it, and they ask [[Value]] of _alreadyResolved_ first.
+  (use .sets n%"PromiseState", [n%"%Promise%", n%"RejectPromise", n%"FulfillPromise"]),
+  (use .calls n%"FulfillPromise", [n%"CreateResolvingFunctions"]),
+  (use .calls n%"RejectPromise", [n%"CreateResolvingFunctions"]),
+  (use .calls n%"CreateResolvingFunctions", [n%"%Promise%", n%"NewPromiseResolveThenableJob"]),
+  -- §27.3.4, §27.4.4, §27.7.4: "The value of the [[IsClassConstructor]] internal slot for all such instances is *false*": *true* is for classes only, and only a class and a
+  -- |FunctionDeclaration| or |FunctionExpression|, also one of `Function(…)`, get a [[Construct]].
+  (use .sets n%"IsClassConstructor", [n%"MakeClassConstructor", n%"OrdinaryFunctionCreate"]),
+  (use .calls n%"MakeClassConstructor", [n%"ClassDefinitionEvaluation@ClassTail.1"]),
+  (use .calls n%"MakeConstructor", [n%"CreateDynamicFunction", n%"ClassDefinitionEvaluation@ClassTail.1", n%"InstantiateOrdinaryFunctionObject@FunctionDeclaration.1",
+    n%"InstantiateOrdinaryFunctionObject@FunctionDeclaration.2", n%"InstantiateOrdinaryFunctionExpression@FunctionExpression.1-1",
+    n%"InstantiateOrdinaryFunctionExpression@FunctionExpression.1+1"]),
+  -- §24.3, §24.4: "an ECMAScript implementation must not provide any means to observe a key of a WeakMap that does not require the observer to present the observed key", nor to see
+  -- whether a WeakSet has a value without it: these look into the two, and each of them gets the key or the value as an argument.
+  (use .reads n%"WeakMapData", [n%"%WeakMap%", n%"%WeakMap.prototype.get%", n%"%WeakMap.prototype.has%", n%"%WeakMap.prototype.set%", n%"%WeakMap.prototype.delete%",
+    n%"%WeakMap.prototype.getOrInsert%", n%"%WeakMap.prototype.getOrInsertComputed%"]),
+  (use .reads n%"WeakSetData", [n%"%WeakSet%", n%"%WeakSet.prototype.add%", n%"%WeakSet.prototype.has%", n%"%WeakSet.prototype.delete%"]),
+  -- §9.9.2: only WeakRefDeref looks at what a WeakRef refers to, and only `deref` asks for it.
+  (use .calls n%"WeakRefDeref", [n%"%WeakRef.prototype.deref%"]),
+  (use .reads n%"WeakRefTarget", [n%"%WeakRef%", n%"WeakRefDeref", n%"CleanupFinalizationRegistry"]),
   -- §25.1.7: "This internal slot is only ever set by certain embedding environments, not by algorithms in this specification."
   (use .sets n%"ArrayBufferDetachKey", [])]
 

@@ -78,7 +78,7 @@
         <li>{{fact}}</li>
         <li>{{fact}}</li>
       </ul>
-      <p>{{= EcmaEngine.FunctionsTest.methods_that_are_not_generic}}Unless explicitly stated otherwise, the methods of the String prototype object defined below are not generic and the *this* value passed to them must be either a String value or an object that has a [[StringData]] internal slot that has been initialized to a String value.</p>
+      <p>{{= EcmaEngine.FunctionsTest.methods_of_strings; issue what-instances-are}}Unless explicitly stated otherwise, the methods of the String prototype object defined below are not generic and the *this* value passed to them must be either a String value or an object that has a [[StringData]] internal slot that has been initialized to a String value.</p>
 
       <emu-clause id="sec-string.prototype.at" type="built-in function">
         <h1>{{header}}</h1>
@@ -619,7 +619,7 @@
 
     <emu-clause id="sec-properties-of-string-instances">
       <h1>Properties of String Instances</h1>
-      <p>{{= steps sec-string-constructor-string-value, sec-stringcreate}}String instances are String exotic objects and have the internal methods specified for such objects. String instances inherit properties from the String prototype object. String instances also have a [[StringData]] internal slot. The [[StringData]] internal slot is the String value represented by this String object.</p>
+      <p>{{= steps sec-string-constructor-string-value, sec-stringcreate; issue what-instances-are}}String instances are String exotic objects and have the internal methods specified for such objects. String instances inherit properties from the String prototype object. String instances also have a [[StringData]] internal slot. The [[StringData]] internal slot is the String value represented by this String object.</p>
       <p>{{= steps sec-stringcreate, sec-stringgetownproperty, sec-string-exotic-objects-ownpropertykeys}}String instances have a *"length"* property, and a set of enumerable properties with integer-indexed names.</p>
 
       <emu-clause id="sec-properties-of-string-instances-length">

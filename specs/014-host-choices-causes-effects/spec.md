@@ -403,7 +403,7 @@ For both: numbers are integers, never with a point or an exponent; a fraction (t
 | FR12 | `TODO theorem Web.no_order_is_lost`; `TODO parallel_steps_are_classified` (Annex C against the texts) | proof, unit |
 | FR13 | `TODO theorem Host.fair_runs_exist` (every fairness assumption holds of some run of every page), `TODO fairness_is_needed` (a property that holds with each and fails without) | proof, unit |
 | FR14 | `TODO theorem Web.clock_never_goes_back`; `TODO wall_clock_is_adjusted` | proof, unit |
-| FR15 | `theorem Host.Test.AgentTest.every_step_names_its_agent`; `TODO theorem Host.quiet_steps_commute` | unit, proof |
+| FR15 | `theorem Host.Test.AgentTest.every_step_names_its_agent`; `TODO theorem Host.quiet_steps_commute`; `theorem Host.Cluster.step_is_its_own`, `theorem Host.Cluster.Endless.isFair_iff`, `theorem Host.Cluster.Endless.active_again`, `theorem Host.Cluster.unblocked_of_step`, `theorem Host.Cluster.step_of_unblocked` (which agents go on), `theorem Host.Waiting.suspended_is_blocked`, `theorem Host.Waiting.suspended_until_goes_on` (which are blocked) | unit, proof |
 | FR16 | `TODO cause_of_coalesced_mutations`, `TODO every_join_is_a_point` (the texts' "already queued" against `points.txt`) | unit, integration |
 | FR17 | `TODO callbacks_without_a_cause_stop`; `TODO xtask effects --audit` | unit, integration |
 | FR18 | `TODO theorem Host.ledger_is_invisible` | proof |

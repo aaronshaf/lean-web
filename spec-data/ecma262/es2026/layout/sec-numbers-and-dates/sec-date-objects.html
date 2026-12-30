@@ -3,7 +3,7 @@
 
     <emu-clause id="sec-overview-of-date-objects-and-definitions-of-abstract-operations">
       <h1>Overview of Date Objects and Definitions of Abstract Operations</h1>
-      <p>{{= steps sec-day, sec-timewithinday, sec-hourfromtime, sec-minfromtime, sec-secfromtime, sec-msfromtime}}The following abstract operations operate on time values (defined in <emu-xref href="#sec-time-values-and-time-range"></emu-xref>). Note that, in every case, if any argument to one of these functions is *NaN*, the result will be *NaN*.</p>
+      <p>{{= steps sec-day, sec-timewithinday, sec-hourfromtime, sec-minfromtime, sec-secfromtime, sec-msfromtime, sec-maketime, sec-makeday, sec-makedate, sec-makefullyear, sec-timeclip}}The following abstract operations operate on time values (defined in <emu-xref href="#sec-time-values-and-time-range"></emu-xref>). Note that, in every case, if any argument to one of these functions is *NaN*, the result will be *NaN*.</p>
 
       <emu-clause id="sec-time-values-and-time-range">
         <h1>Time Values and Time Range</h1>
@@ -1432,6 +1432,6 @@ THH:mm:ss.sss
 
     <emu-clause id="sec-properties-of-date-instances">
       <h1>Properties of Date Instances</h1>
-      <p>{{= steps sec-date, sec-ordinarycreatefromconstructor}}Date instances are ordinary objects that inherit properties from the Date prototype object. Date instances also have a [[DateValue]] internal slot. The [[DateValue]] internal slot is the time value represented by this Date.</p>
+      <p>{{= steps sec-date, sec-ordinarycreatefromconstructor; issue what-instances-are}}Date instances are ordinary objects that inherit properties from the Date prototype object. Date instances also have a [[DateValue]] internal slot. The [[DateValue]] internal slot is the time value represented by this Date.</p>
     </emu-clause>
   </emu-clause>

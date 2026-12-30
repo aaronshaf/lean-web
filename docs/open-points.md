@@ -67,7 +67,7 @@ The standard sets no limits; engines have them (spec 011 FR8).
 |---|---|---|---|---|---|
 | §21.3.2 `acos`, `acosh`, `asin`, `asinh`, `atan`, `atanh`, `atan2`, `cbrt`, `cos`, `cosh`, `exp`, `expm1`, `hypot`, `log`, `log1p`, `log10`, `log2`, `sin`, `sinh`, `tan`, `tanh` | An approximation, except for the special cases that the standard lists | Its own code, most of it ports of fdlibm | ? | ? | profile (`mathFunctions`): `v8` and `test262` compute as V8 does, to the last bit (*seen*: 69,000 comparisons), in `EcmaEngine.V8.Fdlibm`. Unsupported in the other two |
 | §21.3.2.33 `sqrt` | Nothing: the Number nearest to the root | The nearest (*seen*) | The nearest | The nearest | same everywhere: `EcmaEngine.Binary64.view_sqrt` |
-| §21.3.2.28 `random` | Any Number from 0 to 1 | | | | choice, in every profile |
+| §21.3.2.28 `random` | Any Number from 0 to 1. The functions of two realms "must produce a distinct sequence of values" | Two realms give different ones (*seen*); with `--random-seed` the same | Different ones (*seen*) | Different ones (*seen*) | choice, in every profile. All realms take their numbers from one stream, so there are runs in which two realms get the same ones, which the text excludes |
 
 ## Dates and locales
 
@@ -128,6 +128,8 @@ By the sections of its 13th edition. What an answer has to be like is `Intl.Lawf
 
 | Clause | What the standard allows | Run |
 |---|---|---|
+| §6.1.7.3 Invariants of the Essential Internal Methods | A host may have exotic objects of its own, which "must also maintain these invariants" | host; the test host has none, and no other environment has one yet: those of the web's texts (`Window`, `Location`, legacy platform objects) have the steps that Web IDL and HTML give them |
+| §9.8 Forward Progress | Which agent goes on, as long as each one that can go on does so at some time | choice (`interleave`); a run that a check looks at can leave an agent waiting for ever, and `Host.Cluster.Endless.IsFair` says which don't. The runner gives every agent its turn |
 | §9.3.1 InitializeHostDefinedRealm, steps 12 to 14 | The global object and the global *this* value | host |
 | §19 The Global Object | It "may have host-defined properties in addition to the properties defined in this specification. This may include a property whose value is the global object itself" | host; the test host adds `print` and `$262`, as test262 asks of a host. `globalThis` is the object itself in every host, by §19.1.1. V8 adds six properties by itself (`Intl`, `console`, `WebAssembly`, and three classes for `using`), JavaScriptCore the same without `console`; Node's global object has 80 that ES2026 doesn't define, and one of them, `global`, is the object itself (*seen*) |
 | §9.5 Jobs | Steps before and after each job, the order of jobs from different sources, error reports | host; the order of Promise jobs is the standard's. In the test host a job of HostEnqueueGenericJob or HostEnqueueTimeoutJob that is ready goes after the next Promise job |
