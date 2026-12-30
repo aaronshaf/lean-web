@@ -563,7 +563,32 @@ impl Writer {
                 self.out.push_str(&format!("</{name}>"));
             }
             "br" => self.out.push(' '),
+            // The symbols of a grammar in a sentence, as Web IDL has them: |InterfaceRest|, |identifier| and `interface`.
+            "emu-nt" => self.between("|", &element.children),
+            "emu-t" if element.has_class("regex") => self.between("|", &element.children),
+            "emu-t" => {
+                self.out.push(CODE[0]);
+                self.nodes(&element.children);
+                self.out.push(CODE[1]);
+            }
             _ => self.nodes(&element.children),
+        }
+    }
+
+    /// Something in its marks. A link around all of it stays around them.
+    fn between(&mut self, mark: &str, nodes: &[Node]) {
+        match nodes {
+            [Node::Element(link)] if link.name == "a" && !link.attribute("href").is_empty() => {
+                let mark = || Node::Text(mark.to_string().into());
+                let marked: Vec<Node> =
+                    [mark()].into_iter().chain(link.children.iter().cloned()).chain([mark()]).collect();
+                self.link(link.attribute("href").to_string(), &marked);
+            }
+            nodes => {
+                self.out.push_str(mark);
+                self.nodes(nodes);
+                self.out.push_str(mark);
+            }
         }
     }
 
@@ -1597,9 +1622,53 @@ fn is_example(element: &Element) -> bool {
 /// Whether an element is a part of a line. One that holds a block is none.
 fn is_inline(element: &Element) -> bool {
     const INLINE: &[&str] = &[
-        "a", "abbr", "acronym", "b", "bdi", "bdo", "big", "br", "c-", "cite", "code", "data", "del", "dfn",
-        "em", "font", "i", "img", "ins", "kbd", "mark", "math", "object", "q", "rb", "rp", "rt", "ruby", "s",
-        "samp", "small", "span", "strike", "strong", "sub", "sup", "svg", "time", "tt", "u", "var", "wbr",
+        "a",
+        "abbr",
+        "acronym",
+        "b",
+        "bdi",
+        "bdo",
+        "big",
+        "br",
+        "c-",
+        "cite",
+        "code",
+        "data",
+        "del",
+        "dfn",
+        "em",
+        "emu-const",
+        "emu-nt",
+        "emu-t",
+        "emu-val",
+        "font",
+        "i",
+        "img",
+        "ins",
+        "kbd",
+        "label",
+        "mark",
+        "math",
+        "object",
+        "q",
+        "rb",
+        "rp",
+        "rt",
+        "ruby",
+        "s",
+        "samp",
+        "small",
+        "span",
+        "strike",
+        "strong",
+        "sub",
+        "sup",
+        "svg",
+        "time",
+        "tt",
+        "u",
+        "var",
+        "wbr",
     ];
     let is_part = |node: &Node| matches!(node, Node::Element(child) if !is_inline(child));
     INLINE.contains(&element.name.as_str())
@@ -3028,6 +3097,20 @@ mod tests {
         assert_eq!(page.lists().len(), 1);
         let others: Vec<String> = page.others().iter().map(|other| other.text.to_string()).collect();
         assert_eq!(others, ["To do it:", "What", "Return shows.", "| One |", "Is it?"]);
+        assert_eq!(page.lost(), vec![]);
+    }
+
+    /// spec 004 FR25: the symbols of a grammar are words of the sentence that they stand in, as Web IDL has them, and do not end it.
+    #[test]
+    fn a_sentence_has_the_symbols_of_a_grammar_in_it() {
+        let text = "<h2 id=s>Names</h2><p>It is an <emu-t class=regex><a href=#prod-identifier>identifier</a></emu-t> token after the \
+            <emu-t>interface</emu-t> keyword of an <emu-nt>InterfaceRest</emu-nt>.</p>";
+        let page = Standard::of(page(text).expect("a page"));
+        let said: Vec<String> = page.others().iter().map(|other| other.text.to_string()).collect();
+        assert_eq!(
+            said,
+            ["It is an |identifier| token after the `interface` keyword of an |InterfaceRest|."]
+        );
         assert_eq!(page.lost(), vec![]);
     }
 
