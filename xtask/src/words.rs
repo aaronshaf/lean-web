@@ -18,7 +18,8 @@ use versions::{DEFAULT_SET, Version, Versions};
 
 use crate::cli::{Args, Verdict};
 use crate::modules::{self, Module};
-use crate::repo::{self, Repo};
+use crate::programs::Programs;
+use crate::repo::Repo;
 use crate::tree::{self, Finding, Tree};
 use crate::{commits, coverage, fetch, generate, layout, processes};
 
@@ -32,7 +33,7 @@ const PINS: &str = "external.toml";
 const KEPT: &str = "target/words";
 
 /// The crate that compares, and the inputs by which it reads PDFs.
-const PACKAGE: &str = "words";
+pub const PACKAGE: &str = "words";
 const NAMES: [&str; 3] = ["adobe-core14-metrics", "adobe-glyph-list", "encoding"];
 
 #[derive(Debug, Default, Deserialize)]
@@ -126,7 +127,7 @@ pub fn words(repo: &Repo, args: &Args) -> Result<Verdict> {
     }
     let (verdict, without) = check(repo, &base)?;
     if let Some(without) = without {
-        println!("words: {without}");
+        println!("{without}");
     }
     Ok(verdict)
 }
@@ -360,10 +361,7 @@ pub fn plain(repo: &Repo, pdf: &Path) -> Result<PathBuf> {
 
 /// The program that compares, built now.
 fn built(repo: &Repo) -> Result<PathBuf> {
-    let is_built =
-        repo::run(repo::cargo(repo).args(["build", "--quiet", "--release", "--package", PACKAGE]))?;
-    ensure!(is_built, "{PACKAGE} does not build");
-    Ok(repo.path("target/release").join(PACKAGE))
+    Ok(Programs::build(repo)?.path(PACKAGE))
 }
 
 #[cfg(test)]

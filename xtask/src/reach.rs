@@ -10,6 +10,7 @@ use versions::Versions;
 
 use crate::generate::Program;
 use crate::modules::{self, Module};
+use crate::programs::Programs;
 use crate::repo::{self, Repo};
 use crate::tree::Tree;
 use crate::{generate, layout, literals, second_tree};
@@ -390,14 +391,15 @@ pub fn generated(repo: &Repo, base: &str, changed: &Differences) -> Result<BTree
         Ok(modules::load(tree)?.into_iter().filter(is_own).collect())
     };
     let written = || -> Result<Vec<Module>> {
+        let programs = Programs::build(repo)?;
         let tree = second_tree::open(repo, second_tree::BASE)?;
         second_tree::go_to(repo, &tree, commit.trim())?;
         // One that is new has nothing there.
         let own = of_changed(&tree)?;
         // The program of a crate that is no other one writes there as it is.
         let program = |package: &str| match changed.crates.contains(package) {
-            true => Program::Built(second_tree::cargo(&tree.root)),
-            false => Program::There(repo.path("target/release").join(package)),
+            true => Program::Its(second_tree::cargo(&tree.root)),
+            false => Program::Ours(programs.command(package)),
         };
         generate::write_there(&tree, &own, &program)?;
         modules_of(&tree, &own)

@@ -493,7 +493,7 @@ pub fn is_transcribed(data: &Path) -> bool {
 
 /// What a function gives for each item, on all processors.
 pub fn in_parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let n = std::thread::available_parallelism().map_or(1, |n| n.get()).min(items.len().max(1));
+    let n = processors::share().min(items.len().max(1));
     // Each thread takes the next one: some texts are a hundred times as long as others.
     let next = AtomicUsize::new(0);
     let mut out: Vec<(usize, R)> = std::thread::scope(|scope| {

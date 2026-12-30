@@ -1,14 +1,15 @@
 //! The two that draw: a Lean program that answers line by line, and a browser that writes what it drew into its page.
 
 use std::collections::BTreeMap;
+use std::convert::Infallible;
 use std::fmt;
 use std::io::{BufRead as _, BufReader, Read as _, Write as _};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use std::sync::mpsc::RecvTimeoutError;
 use std::time::Duration;
 
 use anyhow::{Context as _, Result, bail, ensure};
+use processors::Received;
 use serde_json::{Value, json};
 
 use crate::scene::Scene;
@@ -24,7 +25,7 @@ pub struct Sides {
     pub pages: PathBuf,
 }
 
-/// The longest that a scene may take, and a page of them in the browser.
+/// The longest that a scene may take, and a page of them in the browser, without what the program waits for a processor.
 const LONGEST: Duration = Duration::from_secs(60);
 
 /// The answer for a scene that ends the program.
@@ -140,14 +141,15 @@ impl Sides {
             BufReader::new(stdout).lines().map_while(Result::ok).all(|line| sender.send(line).is_ok())
         });
         for _ in scenes {
-            match receiver.recv_timeout(LONGEST) {
-                Ok(line) => drawn.push(drawing(&line)?),
-                Err(RecvTimeoutError::Timeout) => {
+            let received = processors::receive(&receiver, child.id(), LONGEST, || Ok::<_, Infallible>(()));
+            match received.unwrap_or(Received::Nobody) {
+                Received::It(line) => drawn.push(drawing(&line)?),
+                Received::TooLate => {
                     child.kill()?;
                     child.wait()?;
                     return Ok(Some(too_long()));
                 }
-                Err(RecvTimeoutError::Disconnected) => return Ok(Some(ended(&child.wait()?.to_string()))),
+                Received::Nobody => return Ok(Some(ended(&child.wait()?.to_string()))),
             }
         }
         let status = child.wait()?;
@@ -187,7 +189,8 @@ impl Sides {
             let mut text = String::new();
             sender.send(stdout.read_to_string(&mut text).map(|_| text))
         });
-        let Ok(text) = receiver.recv_timeout(LONGEST) else {
+        let received = processors::receive(&receiver, child.id(), LONGEST, || Ok::<_, Infallible>(()));
+        let Ok(Received::It(text)) = received else {
             child.kill()?;
             child.wait()?;
             return Ok(None);

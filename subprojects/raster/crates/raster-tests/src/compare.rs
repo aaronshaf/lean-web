@@ -110,7 +110,7 @@ fn search(options: &Options) -> Result<bool> {
     let left_out: Mutex<BTreeMap<String, usize>> = Mutex::default();
     let found: Mutex<Vec<Different>> = Mutex::default();
     let next = AtomicU64::new(0);
-    let threads = std::thread::available_parallelism().map_or(1, usize::from);
+    let threads = processors::share();
     let work = || -> Result<()> {
         loop {
             let page = next.fetch_add(1, Ordering::Relaxed);

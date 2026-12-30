@@ -31,6 +31,7 @@ inputs = ["node"]
 [dependencies]
 anyhow.workspace = true
 conformance.workspace = true
+processors.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 

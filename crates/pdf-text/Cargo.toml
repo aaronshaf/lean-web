@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 anyhow.workspace = true
 flate2.workspace = true
+processors.workspace = true
 rfc-text.workspace = true
 units.workspace = true
 zip.workspace = true

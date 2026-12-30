@@ -29,11 +29,13 @@ mod own_comparisons;
 mod own_suites;
 mod pin;
 mod processes;
+mod programs;
 mod public_check;
 mod reach;
 mod readmes;
 mod replay;
 mod repo;
+mod rust_tests;
 mod second_tree;
 mod spec_check;
 mod specs;
@@ -226,6 +228,13 @@ pub const COMMANDS: &[Command] = &[
                 help: "build with stock Lean, in a place of its own: what judges the theorems looks at that",
             },
             Arg::Flag { name: "from-nothing", help: "with `--stock`: build everything again" },
+            Arg::Flag { name: "both", help: "build with both Leans at the same time, as a landing does" },
+            Arg::Value {
+                name: "also",
+                value: "target",
+                help: "with `--both`: what slean builds too, a program or `+` with a module; it can be there more than once",
+            },
+            Arg::Flag { name: "no-library", help: "with `--both`: only that" },
             Arg::Positional {
                 name: "target",
                 help: "Lake targets, such as `Ecma` or `Ecma.Machine.Step`; all libraries without one",
@@ -340,6 +349,10 @@ pub const COMMANDS: &[Command] = &[
                 help: "how many runners at once; one per processor without it",
             },
             IF_PRESENT,
+            Arg::Flag {
+                name: "landing",
+                help: "as a landing runs it: these slices, or those that its crate names for a landing; a line of the expectations that is not true any more fails it",
+            },
             Arg::Value {
                 name: "budget",
                 value: "occasion",
@@ -466,6 +479,19 @@ pub const COMMANDS: &[Command] = &[
             VERSIONS,
         ],
         run: gates::full_check,
+    },
+    Command {
+        name: "tests",
+        summary: "Run the tests of the crates, the programs of all of them at the same time.",
+        serves: &[Req(3, 5), Req(2, 10)],
+        args: &[Arg::Positional {
+            name: "crate",
+            help: "crates of the workspace; all without one",
+            min: 0,
+            max: usize::MAX,
+            one_of: &[],
+        }],
+        run: rust_tests::tests,
     },
     Command {
         name: "versions",

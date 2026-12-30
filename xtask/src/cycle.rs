@@ -100,7 +100,7 @@ fn checks(set: &str, own_suites: &[OwnSuite]) -> Vec<Check> {
         check("words", "words", Line::xtask(&["words"])),
         check("format", "rust: format", Line::cargo(FORMAT)),
         check("clippy", "rust: clippy", Line::cargo(CLIPPY)),
-        check("rust-tests", "rust: tests", Line::cargo(TESTS)),
+        check("rust-tests", "rust: tests", Line::xtask(TESTS)),
         check("build", "lean: every library builds", Line::xtask(&["build"])),
         check("stock", "lean: stock Lean builds them", Line::xtask(&["build", "--stock", "--from-nothing"])),
         check("axioms", "lean: axioms", Line::xtask(&["axioms", "--summary"])),
@@ -145,8 +145,8 @@ fn checks_of(sub_project: &str, set: &str, packages: &[String], own_suites: &[Ow
         let clippy = ["clippy", "--quiet", "--all-targets"].into_iter().chain(named.iter().copied());
         let clippy: Vec<&str> = clippy.chain(["--", "-D", "warnings"]).collect();
         checks.push(own("clippy", "rust: clippy", Line::cargo(&clippy)));
-        let tests: Vec<&str> = ["test", "--quiet"].into_iter().chain(named).collect();
-        checks.push(own("rust-tests", "rust: tests", Line::cargo(&tests)));
+        let tests: Vec<&str> = TESTS.iter().copied().chain(packages.iter().map(String::as_str)).collect();
+        checks.push(own("rust-tests", "rust: tests", Line::xtask(&tests)));
     }
     checks.push(own("build", "lean: its libraries build", of_libraries(&["build"])));
     let by_stock = of_libraries(&["build", "--stock", "--from-nothing"]);
@@ -569,7 +569,7 @@ mod tests {
                 if of_lean.contains(&id(check).as_str()) {
                     assert!(libraries.iter().all(|library| has(library)), "{words:?}");
                 }
-                assert_eq!(has("test") || has("clippy"), has("tables") && has("vectors"), "{words:?}");
+                assert_eq!(has("tests") || has("clippy"), has("tables") && has("vectors"), "{words:?}");
             }
             assert!(checks_of(name, "latest", &[], &[]).iter().all(|check| !check.name.contains("clippy")));
         }

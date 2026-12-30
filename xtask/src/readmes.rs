@@ -132,8 +132,11 @@ pub fn readmes(repo: &Repo, args: &Args) -> Result<Verdict> {
     hold(repo, &tree, &chosen, args.flag("update"))
 }
 
-/// The README of a system, by its name: a library, a sub-project, or the whole project.
+/// The README of a system, by its name: a library, a sub-project, or the whole project; or by its path.
 fn path_of(name: &str) -> Result<String> {
+    if name.ends_with(&format!("/{ROOT}")) {
+        return Ok(name.to_string());
+    }
     if name == ROOT || name == "lean-web" {
         return Ok(ROOT.to_string());
     }
@@ -312,6 +315,21 @@ pub fn of_plan(tree: &Tree, changed: &Differences, reaches: &dyn Fn(&str) -> boo
                 .any(|example| imports(example).any(|module| reaches(&module)))
     };
     with_examples(tree).into_iter().filter(is_other).collect()
+}
+
+/// The modules of ours that the examples of these files import, but for those that are made from a text that is not here.
+pub fn imported(repo: &Repo, tree: &Tree, readmes: &BTreeSet<String>) -> Result<BTreeSet<String>> {
+    if readmes.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+    let lacking = generate::lacking(repo)?;
+    let known: BTreeSet<String> = modules::present(repo)?.into_iter().map(|module| module.name).collect();
+    let examples = readmes.iter().flat_map(|path| examples(path, &tree.files[path]));
+    let modules = examples.flat_map(|example| imports(&example).collect::<Vec<_>>());
+    let is_there = |module: &String| {
+        known.contains(module) && !lacking.libraries.contains(module.split('.').next().unwrap_or_default())
+    };
+    Ok(modules.filter(is_there).collect())
 }
 
 /// The libraries that the examples of this file import.

@@ -3,13 +3,13 @@
 //! `Gen/` directories to what they write.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
 use std::process::Command;
 
 use anyhow::{Context as _, Result, bail, ensure};
 
 use crate::cli::{Args, Verdict};
 use crate::modules::{self, Module};
+use crate::programs::Programs;
 use crate::reach::Differences;
 use crate::repo::{self, Repo};
 use crate::tree::Tree;
@@ -105,8 +105,10 @@ pub fn sources(tree: &Tree) -> Vec<(String, String)> {
 pub fn generate(repo: &Repo, args: &Args) -> Result<Verdict> {
     let mut good = if args.flag("check") { check(repo, None)? } else { write(repo)? } == Verdict::Pass;
     if args.flag("coverage") {
+        let (programs, args) = (Programs::build(repo)?, ["gen", "--coverage"]);
         for generator in generators(&Tree::load(repo)?)?.iter().filter(|g| g.transcribes) {
-            good &= run(repo, generator, &["gen", "--coverage"])? == Verdict::Pass;
+            let status = programs.command(&generator.package).args(args).status().context("starting it")?;
+            good &= verdict(generator, &args, status)? == Verdict::Pass;
         }
     }
     Ok(Verdict::pass_if(good))
@@ -144,23 +146,15 @@ pub fn holding(tree: &Tree, files: &[String]) -> Result<BTreeSet<String>> {
     Ok(generators(tree)?.into_iter().filter(reads).map(|generator| generator.package).collect())
 }
 
-/// The program of a generator, where Cargo puts it.
-pub fn program(repo: &Repo, package: &str) -> PathBuf {
-    repo.path("target/release").join(package)
-}
-
 /// The crates that generate Lean, each with the directories that it writes.
 pub fn packages(tree: &Tree) -> Result<BTreeMap<String, Vec<String>>> {
     Ok(generators(tree)?.into_iter().map(|generator| (generator.package, generator.writes)).collect())
 }
 
-/// Have the programs of these packages, as this checkout has built them, write in another place, which has what they read; those that
-/// don't, each with what it says.
-pub fn write_in(repo: &Repo, place: &Repo, packages: &[&str]) -> Result<BTreeMap<String, String>> {
+/// Have the programs of these packages write in another place, which has what they read; those that don't, each with what it says.
+pub fn write_in(programs: &Programs, place: &Repo, packages: &[&str]) -> Result<BTreeMap<String, String>> {
     let write = |package: &str| -> Result<Option<String>> {
-        let program = program(repo, package);
-        ensure!(program.is_file(), "{} is not built: `cargo xtask gen` builds it", program.display());
-        let output = Command::new(&program).arg("gen").current_dir(&place.root).output();
+        let output = programs.command(package).arg("gen").current_dir(&place.root).output();
         let output = output.with_context(|| format!("running {package}"))?;
         let said = String::from_utf8_lossy(&output.stderr).trim().to_string();
         Ok((!output.status.success()).then_some(said))
@@ -436,6 +430,10 @@ pub fn write_for(repo: &Repo, targets: &[&str]) -> Result<Verdict> {
     };
     let libraries: Option<BTreeSet<String>> = targets.iter().map(library).collect::<Result<_>>()?;
     let Some(libraries) = libraries.filter(|libraries| !libraries.is_empty()) else { return write(repo) };
+    if is_there() {
+        lacking(repo)?.refuse(&with_imports(&imports_of(&modules::load(repo)?), &libraries))?;
+        return Ok(Verdict::Pass);
+    }
     // Of a text that is not here, nothing that an earlier copy has made stays.
     let (_, lacking) = there(repo)?;
     let mut written = BTreeSet::new();
@@ -449,10 +447,28 @@ pub fn write_for(repo: &Repo, targets: &[&str]) -> Result<Verdict> {
             remove_left_over(repo, &generators(&tree)?)?;
             return Ok(Verdict::Pass);
         }
-        if write_these(repo, &next)? == Verdict::Fail {
+        if write_these(repo, &next, false)? == Verdict::Fail {
             return Ok(Verdict::Fail);
         }
     }
+}
+
+/// A landing says with this to the steps that it starts that it has written what is generated, and which process it is. They run side by side, and
+/// nobody writes a module while another one reads it. It counts only for a process that this landing itself has started.
+const WRITTEN_BY: &str = "LEAN_WEB_GENERATED_BY";
+
+/// Tell a command that this process starts that everything is written.
+pub fn is_written(command: &mut Command) -> &mut Command {
+    command.env(WRITTEN_BY, std::process::id().to_string())
+}
+
+fn has_written(said: Option<&str>, parent: u32) -> bool {
+    said.is_some_and(|said| said == parent.to_string())
+}
+
+/// Whether whoever has started this process has written everything, and nothing is to be written now.
+fn is_there() -> bool {
+    has_written(std::env::var(WRITTEN_BY).ok().as_deref(), std::os::unix::process::parent_id())
 }
 
 /// The generators that can write here. What the others wrote when their text was here is removed: it would be read as if it were of now.
@@ -473,8 +489,11 @@ fn there(repo: &Repo) -> Result<(Vec<Generator>, Lacking)> {
 /// Write everything that can be made here, and remove what no generator writes: git ignores generated files, so those of
 /// another branch stay behind when the branch changes, and Lake would build them.
 pub fn write(repo: &Repo) -> Result<Verdict> {
+    if is_there() {
+        return Ok(Verdict::Pass);
+    }
     let (generators, lacking) = there(repo)?;
-    let verdict = write_these(repo, &generators)?;
+    let verdict = write_these(repo, &generators, true)?;
     if verdict == Verdict::Pass {
         remove_left_over(repo, &generators)?;
     }
@@ -484,20 +503,18 @@ pub fn write(repo: &Repo) -> Result<Verdict> {
     Ok(verdict)
 }
 
-/// Have these generators write, all at the same time, each saying what it has to say in one piece.
-fn write_these(repo: &Repo, generators: &[Generator]) -> Result<Verdict> {
-    // Cargo builds one after the other in any case, and all of them at once is quicker.
-    let mut build = repo::cargo(repo);
-    build.args(["build", "--quiet", "--release"]);
-    for generator in generators {
-        build.args(["--package", &generator.package]);
-    }
-    if !repo::run(&mut build)? {
-        println!("the generators do not build");
-        return Ok(Verdict::Fail);
-    }
+/// Have these generators write, all at the same time, each saying what it has to say in one piece. With `is_all` they are all that there are, and
+/// built with the other programs that a check needs; without it only these are built.
+fn write_these(repo: &Repo, generators: &[Generator], is_all: bool) -> Result<Verdict> {
+    let programs = match is_all {
+        true => Programs::build(repo)?,
+        false => {
+            let packages = generators.iter().map(|generator| generator.package.clone()).collect();
+            Programs::build_these(repo, &packages)?
+        }
+    };
     let mut good = true;
-    for ended in at_once(repo, generators, &["gen"]) {
+    for ended in at_once(&programs, generators, &["gen"]) {
         let (verdict, said) = ended?;
         good &= verdict == Verdict::Pass;
         print!("{said}");
@@ -506,9 +523,9 @@ fn write_these(repo: &Repo, generators: &[Generator]) -> Result<Verdict> {
 }
 
 /// What each of these generators finds and says, all running at the same time.
-fn at_once(repo: &Repo, generators: &[Generator], args: &[&str]) -> Vec<Result<(Verdict, String)>> {
+fn at_once(programs: &Programs, generators: &[Generator], args: &[&str]) -> Vec<Result<(Verdict, String)>> {
     std::thread::scope(|scope| {
-        let start = |generator| scope.spawn(move || said(repo, generator, args));
+        let start = |generator| scope.spawn(move || said(programs, generator, args));
         let running: Vec<_> = generators.iter().map(start).collect();
         running.into_iter().map(|one| one.join().expect("no generator panics here")).collect()
     })
@@ -517,9 +534,9 @@ fn at_once(repo: &Repo, generators: &[Generator], args: &[&str]) -> Vec<Result<(
 /// How a generator is run in another tree.
 pub enum Program {
     /// By that tree's own cargo, which builds it.
-    Built(Command),
-    /// One that is built.
-    There(PathBuf),
+    Its(Command),
+    /// The one of this checkout.
+    Ours(Command),
 }
 
 /// Have generators write in another tree, each with the directories that it writes, saying nothing; an error when one does not. What an
@@ -536,11 +553,11 @@ pub fn write_there(
                 .with_context(|| format!("removing {}", directory.display()))?;
         }
         let mut command = match program(package) {
-            Program::Built(mut cargo) => {
+            Program::Its(mut cargo) => {
                 cargo.args(["run", "--quiet", "--release", "--package", package, "--"]);
                 cargo
             }
-            Program::There(path) => Command::new(path),
+            Program::Ours(command) => command,
         };
         command.current_dir(&tree.root).arg("gen");
         repo::output(&mut command)?;
@@ -552,13 +569,16 @@ pub fn write_there(
 pub fn write_quietly(tree: &Repo, cargo: &dyn Fn() -> Command) -> Result<()> {
     let (there, _) = there(tree)?;
     let own: Vec<_> = there.into_iter().map(|generator| (generator.package, generator.writes)).collect();
-    write_there(tree, &own, &|_| Program::Built(cargo()))
+    write_there(tree, &own, &|_| Program::Its(cargo()))
 }
 
 /// Write everything in this checkout, for a command that is about something else. It says nothing; an error has what a generator said.
 pub fn write_silently(repo: &Repo) -> Result<()> {
+    if is_there() {
+        return Ok(());
+    }
     let (generators, _) = there(repo)?;
-    for said in at_once(repo, &generators, &["gen"]) {
+    for said in at_once(&Programs::build(repo)?, &generators, &["gen"]) {
         let (verdict, text) = said?;
         ensure!(verdict == Verdict::Pass, "a generator does not write:\n{text}");
     }
@@ -583,7 +603,7 @@ pub fn check(repo: &Repo, these: Option<&BTreeSet<String>>) -> Result<Verdict> {
     let mut wrong = Vec::new();
     let (mut generators, _) = there(repo)?;
     generators.retain(|generator| these.is_none_or(|these| these.contains(&generator.package)));
-    let said = at_once(repo, &generators, &["gen", "--check"]);
+    let said = at_once(&Programs::build(repo)?, &generators, &["gen", "--check"]);
     for (generator, said) in generators.iter().zip(said) {
         let (verdict, text) = said?;
         print!("{text}");
@@ -599,6 +619,24 @@ pub fn check(repo: &Repo, these: Option<&BTreeSet<String>>) -> Result<Verdict> {
     Ok(Verdict::pass_if(wrong.is_empty()))
 }
 
+/// The check of each generator, or of each of these, as a command.
+pub fn checks(
+    repo: &Repo,
+    programs: &Programs,
+    these: Option<&BTreeSet<String>>,
+) -> Result<Vec<(String, Command)>> {
+    let lacking = lacking(repo)?;
+    let is_asked =
+        |package: &String| these.is_none_or(|these| these.contains(package)) && !lacking.has(package);
+    let own = generators(&Tree::load(repo)?)?.into_iter().map(|generator| generator.package).filter(is_asked);
+    let command = |package: String| {
+        let mut command = programs.command(&package);
+        command.args(["gen", "--check"]);
+        (package, command)
+    };
+    Ok(own.map(command).collect())
+}
+
 /// Whether a file is generated, by where it is: git ignores those.
 pub fn is_generated(path: &str) -> bool {
     layout::inside(path, "lean/").is_some_and(|inside| inside.contains("/Gen/"))
@@ -609,19 +647,9 @@ fn is_left_over(path: &str, generators: &[Generator]) -> bool {
     is_generated(path) && !written.any(|directory| path.starts_with(directory))
 }
 
-fn command(repo: &Repo, generator: &Generator, args: &[&str]) -> std::process::Command {
-    let mut command = repo::cargo(repo);
-    command.args(["run", "--quiet", "--release", "--package", generator.package.as_str(), "--"]).args(args);
-    command
-}
-
-fn run(repo: &Repo, generator: &Generator, args: &[&str]) -> Result<Verdict> {
-    verdict(generator, args, command(repo, generator, args).status().context("running cargo")?)
-}
-
 /// What a generator finds, and what it says.
-fn said(repo: &Repo, generator: &Generator, args: &[&str]) -> Result<(Verdict, String)> {
-    let output = command(repo, generator, args).output().context("running cargo")?;
+fn said(programs: &Programs, generator: &Generator, args: &[&str]) -> Result<(Verdict, String)> {
+    let output = programs.command(&generator.package).args(args).output().context("starting it")?;
     let text =
         [output.stdout, output.stderr].map(|text| String::from_utf8_lossy(&text).into_owned()).concat();
     let verdict = verdict(generator, args, output.status).with_context(|| text.clone())?;
@@ -869,6 +897,18 @@ mod tests {
         assert!(old.says().unwrap().contains("sold 1 is here, but not as external.toml pins it"));
         std::fs::remove_dir_all(&directory).unwrap();
         assert_eq!(lake::or_all(repo, &[]).unwrap(), Vec::<String>::new());
+    }
+
+    /// spec 004 FR10, spec 003 FR8: the steps that a landing starts write nothing, for it has; and whoever else finds the variable writes.
+    #[test]
+    fn only_the_children_of_a_landing_go_without_writing() {
+        assert!(has_written(Some("12"), 12));
+        assert!(!has_written(Some("12"), 13) && !has_written(None, 12) && !has_written(Some(""), 12));
+        let mut command = Command::new("sh");
+        let said =
+            repo::output(is_written(&mut command).args(["-c", "echo $LEAN_WEB_GENERATED_BY $PPID"])).unwrap();
+        let (said, parent) = said.trim().split_once(' ').unwrap();
+        assert_eq!(said, parent);
     }
 
     /// spec 003 FR8: a generator can write in several directories. All of them are its own, and none is in another one.

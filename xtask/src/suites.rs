@@ -29,6 +29,10 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
     if args.flag("report") {
         return report(repo, set);
     }
+    if args.flag("landing") {
+        let [suite, slices @ ..] = &args.positional[..] else { bail!("which suite: {}", SUITES.join(", ")) };
+        return landing(repo, set, suite, slices);
+    }
     let [suite, slices @ ..] = &args.positional[..] else { bail!("which suite: {}", SUITES.join(", ")) };
     let own = own_suites::is_name(suite).then(|| own_suites::find(repo, suite)).transpose()?;
     ensure!(suite == "test262" || own.is_some(), "the suite `{suite}` has no runner");
@@ -86,6 +90,19 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
         None => test262(repo, set, settings)?,
     };
     Ok(Verdict::pass_if(summary.unexpected == 0))
+}
+
+/// What a landing runs of a suite: nothing unexpected, and no line left in the expectations that is not true any more (spec 004 FR5).
+fn landing(repo: &Repo, set: &str, suite: &str, slices: &[String]) -> Result<Verdict> {
+    if own_suites::is_name(suite) {
+        ensure!(slices.is_empty(), "the crate of {suite} names what a landing runs of it");
+        return own_suites::find(repo, suite)?.landing(repo, set);
+    }
+    ensure!(suite == "test262", "the suite `{suite}` has no runner");
+    let whole = Settings::whole(repo, suite, set)?;
+    let settings = Settings { slices: slices.to_vec(), occasion: Occasion::Landing, ..whole };
+    let summary = test262(repo, set, settings)?;
+    Ok(Verdict::pass_if(summary.unexpected == 0 && summary.stale == 0))
 }
 
 pub struct Settings {

@@ -70,7 +70,7 @@ impl Passes {
 
 /// Do this for each, by as many threads as there are processors, and give the results in their order.
 fn at_once<T: Sync, R: Send>(all: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let threads = std::thread::available_parallelism().map_or(1, usize::from).min(all.len().max(1));
+    let threads = processors::share().min(all.len().max(1));
     let next = AtomicUsize::new(0);
     let done = Mutex::new(Vec::with_capacity(all.len()));
     std::thread::scope(|scope| {

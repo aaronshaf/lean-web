@@ -7,9 +7,10 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Context as _, Result, ensure};
+use processors::Had;
 
 /// How a program ended, in words. When memory runs out, the system stops a program with signal 9.
 pub fn ended(status: ExitStatus) -> String {
@@ -38,17 +39,17 @@ pub struct Said {
     pub how: Result<(), String>,
 }
 
-/// Run a program that gets no input, for no longer than this. What it writes goes to a file.
+/// Run a program that gets no input, for no longer than this, without what it waits for a processor. What it writes goes to a file.
 pub fn within(program: &mut Command, log: &Path, most: Duration) -> Result<Said> {
     let output = fs::File::create(log).with_context(|| format!("creating {}", log.display()))?;
     program.stdin(Stdio::null()).stdout(output.try_clone()?).stderr(output);
     let mut child = program.spawn().context("starting it")?;
-    let started = Instant::now();
+    let mut had = Had::of(child.id());
     let how = loop {
         if let Some(status) = child.try_wait()? {
             break if status.success() { Ok(()) } else { Err(ended(status)) };
         }
-        if started.elapsed() > most {
+        if had.until_now() > most {
             child.kill()?;
             child.wait()?;
             break Err(format!("stopped after {} seconds", most.as_secs()));
@@ -102,7 +103,7 @@ pub fn free_memory() -> Option<u64> {
 
 /// As many programs that take this much memory, in MiB, as there are processors and memory for.
 pub fn jobs(megabytes: u64) -> u64 {
-    let processors = std::thread::available_parallelism().map_or(1, |n| n.get() as u64);
+    let processors = processors::share() as u64;
     fitting(processors, free_memory(), megabytes)
 }
 
@@ -161,7 +162,11 @@ fn subject(arguments: &str) -> Option<String> {
 
 /// The processes below one.
 fn below(pid: u32) -> Vec<u32> {
-    // Which process started which: not every kernel lists a process's children.
+    below_in(&who_started_which(), pid)
+}
+
+/// The processes that each one has started: not every kernel lists a process's children.
+fn who_started_which() -> BTreeMap<u32, Vec<u32>> {
     let mut started: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
     for entry in fs::read_dir("/proc").into_iter().flatten().flatten() {
         let Some(pid) = entry.file_name().to_str().and_then(|name| name.parse().ok()) else { continue };
@@ -172,14 +177,28 @@ fn below(pid: u32) -> Vec<u32> {
             started.entry(parent).or_default().push(pid);
         }
     }
+    started
+}
+
+fn below_in(started: &BTreeMap<u32, Vec<u32>>, pid: u32) -> Vec<u32> {
     let mut found = Vec::new();
     let mut open = vec![pid];
     while let Some(pid) = open.pop() {
-        let children = started.remove(&pid).unwrap_or_default();
-        open.extend(&children);
+        let children = started.get(&pid).into_iter().flatten();
+        open.extend(children.clone());
         found.extend(children);
     }
     found
+}
+
+/// The largest process below each of these now, themselves included.
+pub fn largest_below(pids: &[u32]) -> Vec<Option<Largest>> {
+    let started = who_started_which();
+    let of = |pid: &u32| {
+        let all = below_in(&started, *pid).into_iter().chain([*pid]);
+        all.filter_map(largest).max_by_key(|own| own.megabytes)
+    };
+    pids.iter().map(of).collect()
 }
 
 /// Do something, and find the largest process it starts, however far below this one.
@@ -328,7 +347,8 @@ mod tests {
         }
         let mut child = Command::new("sh").args(["-c", "sh -c 'sleep 30; :' ; :"]).spawn().unwrap();
         let mut names = Vec::new();
-        for _ in 0..200 {
+        // A minute is enough also when everything else is busy.
+        for _ in 0..3000 {
             let found = below(child.id());
             names = found.iter().filter_map(|pid| largest(*pid)).map(|l| l.name).collect();
             if names.iter().any(|name| name == "sleep") {

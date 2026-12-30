@@ -5,10 +5,11 @@
 use std::io::{BufRead as _, BufReader, Read as _, Write as _};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, sync_channel};
-use std::time::{Duration, Instant};
+use std::sync::mpsc::{Receiver, sync_channel};
+use std::time::Duration;
 
 use anyhow::{Context as _, Result};
+use processors::{Had, Received};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -32,7 +33,7 @@ impl Program {
 }
 
 /// What stops a run. The steps stop it from inside, at the same step on every machine; time and memory are
-/// behind them, and stop it from outside.
+/// behind them, and stop it from outside. What it waits for a processor on a machine that is busy with other things is no part of its time.
 #[derive(Clone, Copy, Debug)]
 pub struct Limits {
     pub steps: u64,
@@ -218,26 +219,20 @@ impl Process {
     }
 
     fn answer<A: DeserializeOwned>(&mut self, limits: Limits) -> Outcome<A> {
-        let deadline = Instant::now() + limits.time;
-        loop {
-            let left = deadline.saturating_duration_since(Instant::now());
-            if left.is_zero() {
-                return Outcome::OutOfTime;
-            }
-            match self.lines.recv_timeout(left.min(Duration::from_millis(100))) {
-                Ok(Ok(line)) => {
-                    return match serde_json::from_str(&line) {
-                        Ok(answer) => Outcome::Answer(answer),
-                        Err(why) => Outcome::Broken(format!("`{}` is no answer: {why}", excerpt(&line))),
-                    };
-                }
-                Ok(Err(why)) => return Outcome::Broken(format!("its answer cannot be read: {why}")),
-                Err(RecvTimeoutError::Disconnected) => return Outcome::Broken(String::new()),
-                Err(RecvTimeoutError::Timeout) => {}
-            }
-            if let Some(used) = memory(self.child.id()).filter(|used| *used > limits.memory) {
-                return Outcome::OutOfMemory(used);
-            }
+        let process = self.child.id();
+        let look = || match memory(process).filter(|used| *used > limits.memory) {
+            Some(used) => Err(used),
+            None => Ok(()),
+        };
+        match processors::receive(&self.lines, process, limits.time, look) {
+            Ok(Received::It(Ok(line))) => match serde_json::from_str(&line) {
+                Ok(answer) => Outcome::Answer(answer),
+                Err(why) => Outcome::Broken(format!("`{}` is no answer: {why}", excerpt(&line))),
+            },
+            Ok(Received::It(Err(why))) => Outcome::Broken(format!("its answer cannot be read: {why}")),
+            Ok(Received::Nobody) => Outcome::Broken(String::new()),
+            Ok(Received::TooLate) => Outcome::OutOfTime,
+            Err(used) => Outcome::OutOfMemory(used),
         }
     }
 
@@ -251,8 +246,9 @@ impl Process {
     /// last line of its standard error, or the one before a backtrace, whose addresses are others each time.
     fn end(mut self, why: &str) -> String {
         // It closed its output, so it is ending: give it the time to do it by itself.
-        let deadline = Instant::now() + Duration::from_secs(2);
-        while why.is_empty() && matches!(self.child.try_wait(), Ok(None)) && Instant::now() < deadline {
+        let mut had = Had::of(self.child.id());
+        let most = Duration::from_secs(2);
+        while why.is_empty() && matches!(self.child.try_wait(), Ok(None)) && had.until_now() < most {
             std::thread::sleep(Duration::from_millis(5));
         }
         let how = match self.child.try_wait() {
@@ -261,7 +257,8 @@ impl Process {
             _ => why.to_string(),
         };
         let _ = self.child.kill();
-        let errors = self.errors.recv_timeout(Duration::from_secs(1)).unwrap_or_default();
+        // It is gone, and what it wrote is there: this only waits for the thread that reads it, or for one that it has left behind with its output.
+        let errors = self.errors.recv_timeout(Duration::from_secs(10)).unwrap_or_default();
         let _ = self.child.wait();
         match errors.lines().take_while(|line| *line != "backtrace:").last() {
             Some(last) => format!("{how}: {}", excerpt(last)),
@@ -295,7 +292,8 @@ mod tests {
     fn stand_in(script: &str) -> Worker {
         let script = format!("while read -r line; do {script}; done");
         let program = Program { path: "sh".into(), args: vec!["-c".into(), script] };
-        Worker::new(program, Limits { steps: 1, time: Duration::from_millis(400), memory: 4096 })
+        // Long enough for what `sh` starts, which can wait for a processor while `sh` only waits for it.
+        Worker::new(program, Limits { steps: 1, time: Duration::from_secs(60), memory: 4096 })
     }
 
     fn request() -> Request {
@@ -386,7 +384,8 @@ mod tests {
     /// that outcome for its request, and the next request gets a new runner.
     #[test]
     fn broken_runners_are_replaced() {
-        let mut hangs = stand_in("exec sleep 5");
+        let mut hangs = stand_in("exec sleep 60");
+        hangs.limits.time = Duration::from_millis(400);
         assert_eq!(hangs.ask::<Answer>(&request()).unwrap(), Outcome::OutOfTime);
         let mut crashes = stand_in("echo oops >&2; kill -9 $$");
         for _ in 0..2 {
@@ -400,8 +399,8 @@ mod tests {
             matches!(nonsense.ask::<Answer>(&request()).unwrap(), Outcome::Broken(why) if why.contains("`hello`"))
         );
         if memory(std::process::id()).is_some() {
-            let mut big = stand_in("exec sleep 5");
-            big.limits = Limits { steps: 1, time: Duration::from_secs(5), memory: 0 };
+            let mut big = stand_in("exec sleep 60");
+            big.limits.memory = 0;
             assert!(matches!(big.ask::<Answer>(&request()).unwrap(), Outcome::OutOfMemory(_)));
         }
     }
@@ -410,10 +409,13 @@ mod tests {
     /// taken for the answer to the next.
     #[test]
     fn answers_are_not_shifted() {
-        let mut twice = stand_in(&format!("echo '{ANSWER}'; echo '{ANSWER}'"));
+        let mut twice = stand_in(&format!("printf '%s\\n%s\\n' '{ANSWER}' '{ANSWER}'"));
         assert!(matches!(twice.ask::<Answer>(&request()).unwrap(), Outcome::Answer(_)));
-        // The second line is on its way.
-        std::thread::sleep(Duration::from_millis(100));
+        // The second line came with the first one, and this process needs a moment to take it.
+        let mut had = Had::of(std::process::id());
+        while had.until_now() < Duration::from_millis(100) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
         match twice.ask::<Answer>(&request()).unwrap() {
             Outcome::Broken(why) => assert!(why.contains("when nothing was asked"), "{why}"),
             other => panic!("{other:?}"),

@@ -120,7 +120,7 @@ fn search(options: &Options, runner: &Program, node: &Program) -> Result<bool> {
     // And how many were not the same as another one: a count of streams says nothing when they are.
     let seen: Mutex<HashSet<u64>> = Mutex::default();
     let finds = AtomicUsize::new(0);
-    let threads = std::thread::available_parallelism().map_or(1, usize::from);
+    let threads = processors::share();
     std::thread::scope(|scope| {
         let workers: Vec<_> = (0..threads)
             .map(|thread| {

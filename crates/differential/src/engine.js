@@ -4,9 +4,6 @@
 // jobs it left. Between the scripts of a test that has several, the engine also does what garbage collection left to do.
 'use strict';
 
-// Behind the step budget, which only the semantics counts.
-const TIMEOUT = 5000;
-
 // The text of the global object is up to the host, and in the shells it says what Node's says. A program that goes over
 // the properties of an error's constructor does not see what an engine adds to `Error`.
 const plain = (global) => {
@@ -45,9 +42,8 @@ const node = () => {
     checkModule: (source) => void new vm.SourceTextModule(source),
     // Without `displayErrors: false` it reads `stack` of what is thrown, which a program can see.
     run: (realm, source) =>
-      void new vm.Script(source).runInContext(realm, { timeout: TIMEOUT, displayErrors: false }),
+      void new vm.Script(source).runInContext(realm, { displayErrors: false }),
     finish: () => {},
-    isTimeout: (error) => error?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT',
     read: (file) => fs.readFileSync(file, 'utf8'),
     collect: () => void collect(),
     // The callbacks of each registry are a task of the event loop of their own, and each posts the next one, so a program
@@ -79,7 +75,6 @@ const node = () => {
 const shell = (engine) => {
   const { print, readline, setTimeout } = globalThis;
   return {
-    isTimeout: () => false,
     later: (next) => void setTimeout(() => void setTimeout(next, 0), 0),
     serve: (answer) => {
       const go = () => {
@@ -209,7 +204,7 @@ const answering = function* ({ test, mode, preludes, steps, parse }) {
       // the program did. The jobs run all the same, so that the next program does not have them.
       const result = ended('throw', place);
       engine.finish();
-      return engine.isTimeout(error) ? { ...result, completion: 'out-of-steps' } : { ...result, error: show(error) };
+      return { ...result, error: show(error) };
     }
     engine.finish();
   }

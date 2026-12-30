@@ -256,7 +256,9 @@ impl Stock {
             std::fs::read_dir(&directory).with_context(|| format!("reading {}", directory.display()))?
         {
             let entry = entry?;
-            if entry.file_name().to_string_lossy().starts_with(&format!("{name}-")) {
+            // Another process can have made the same one just now, and run it.
+            if entry.file_name().to_string_lossy().starts_with(&format!("{name}-")) && entry.path() != program
+            {
                 std::fs::remove_file(entry.path())
                     .with_context(|| format!("removing {}", entry.path().display()))?;
             }
@@ -273,9 +275,11 @@ impl Stock {
         let own = repo.path(OUTPUT).join("lakefile.toml");
         lake::leave_no_others(&repo.path(&build), &self.program("lean"))?;
         std::fs::create_dir_all(repo.path(OUTPUT)).with_context(|| format!("creating {OUTPUT}"))?;
-        // Before every table, where the keys of the whole package are.
-        std::fs::write(&own, format!("buildDir = \"{build}\"\n{lakefile}"))
-            .with_context(|| format!("writing {}", own.display()))?;
+        // Before every table, where the keys of the whole package are. Another process can be reading it, and it is the same for both.
+        let text = format!("buildDir = \"{build}\"\n{lakefile}");
+        if !std::fs::read_to_string(&own).is_ok_and(|there| there == text) {
+            std::fs::write(&own, text).with_context(|| format!("writing {}", own.display()))?;
+        }
         let mut command = self.toolchain.lake(repo, threads);
         command
             .arg("--file")

@@ -76,6 +76,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "conformance",
+ "processors",
  "serde",
  "serde_json",
 ]
@@ -85,6 +86,7 @@ name = "conformance"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "processors",
  "serde",
  "serde_json",
  "toml",
@@ -331,6 +333,7 @@ name = "notation"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "processors",
  "serde_json",
  "units",
  "versions",
@@ -359,6 +362,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "flate2",
+ "processors",
  "rfc-text",
  "units",
  "versions",
@@ -381,6 +385,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "processors"
+version = "0.0.0"
+
+[[package]]
 name = "quote"
 version = "1.0.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -401,6 +409,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "conformance",
+ "processors",
  "serde_json",
 ]
 
@@ -410,6 +419,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "flate2",
+ "processors",
  "serde",
  "serde_json",
  "units",
@@ -714,6 +724,7 @@ dependencies = [
  "anyhow",
  "flate2",
  "pdf-text",
+ "processors",
  "serde",
  "serde_json",
 ]
@@ -724,6 +735,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "conformance",
+ "processors",
  "serde",
  "serde_json",
  "sha2",

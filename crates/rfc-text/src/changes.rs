@@ -66,7 +66,7 @@ pub fn unnoticed_by<T, const N: usize>(
         }
     };
     std::thread::scope(|scope| {
-        for _ in 0..std::thread::available_parallelism().map_or(1, usize::from) {
+        for _ in 0..processors::share() {
             scope.spawn(work);
         }
     });

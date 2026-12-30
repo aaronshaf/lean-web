@@ -1,0 +1,13 @@
+[package]
+name = "processors"
+description = "Processors that several programs share: how many one may keep busy, and how long another one could run (spec 004 FR10)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

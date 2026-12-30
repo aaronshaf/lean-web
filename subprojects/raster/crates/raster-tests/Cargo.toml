@@ -14,6 +14,7 @@ inputs = ["chromium"]
 [dependencies]
 anyhow.workspace = true
 conformance.workspace = true
+processors.workspace = true
 # Numbers are read to the last bit.
 serde_json = { workspace = true, features = ["float_roundtrip"] }
 

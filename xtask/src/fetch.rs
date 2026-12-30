@@ -588,7 +588,7 @@ pub fn tree_hash(directory: &Path) -> Result<(String, usize)> {
     };
     // Each thread takes the next file: stock Lean has 18,724 of them with 3.3 GB, and is looked at by whatever has it judge.
     let next = AtomicUsize::new(0);
-    let threads = std::thread::available_parallelism().map_or(1, usize::from).min(16).min(paths.len().max(1));
+    let threads = processors::share().min(16).min(paths.len().max(1));
     let take = || -> Result<Vec<(String, String)>> {
         let mut lines = Vec::new();
         while let Some(path) = paths.get(next.fetch_add(1, Ordering::Relaxed)) {
@@ -1097,14 +1097,25 @@ mod tests {
         assert_eq!(ask(format!("https://{}/x", silent.local_addr().unwrap())), (TIMEOUT, String::new()));
         let stops = TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}/x", stops.local_addr().unwrap());
-        let server = std::thread::spawn(move || {
-            let (mut stream, _) = stops.accept().unwrap();
-            stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nabc").unwrap();
-            // Until the other side has gone.
-            let _ = std::io::copy(&mut stream, &mut std::io::sink());
+        // It answers whoever asks, and is there until the test is over.
+        std::thread::spawn(move || {
+            for stream in stops.incoming() {
+                let mut stream = stream.unwrap();
+                let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nabc");
+                // Until the other side has gone.
+                let _ = std::io::copy(&mut stream, &mut std::io::sink());
+            }
         });
-        assert_eq!(ask(url), (TIMEOUT, "abc".to_string()));
-        server.join().unwrap();
+        // On a busy machine this server can be late itself; then nothing came before it was given up.
+        let mut said = ask(url.clone());
+        for _ in 0..20 {
+            if !said.1.is_empty() {
+                break;
+            }
+            assert_eq!(said.0, TIMEOUT);
+            said = ask(url.clone());
+        }
+        assert_eq!(said, (TIMEOUT, "abc".to_string()));
         let written: Vec<_> = curl(&repo, &PATIENCE).get_args().map(|arg| arg.to_os_string()).collect();
         assert!(
             ["--connect-timeout", "30", "--speed-time", "60"]

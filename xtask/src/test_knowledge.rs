@@ -31,6 +31,7 @@ use crate::literals::{
     without_escapes, without_references, words,
 };
 use crate::modules::{self, Module};
+use crate::programs::Programs;
 use crate::repo::Repo;
 use crate::tree::{self, Finding, Tree};
 use crate::{deps, differential, fetch, generate, processes};
@@ -167,11 +168,6 @@ pub fn test_knowledge(repo: &Repo, args: &Args) -> Result<Verdict> {
     check(repo, args.value("versions").unwrap_or(versions::DEFAULT_SET), &modules)
 }
 
-/// Check the modules there are, for a caller that has written the generated ones or changed none.
-pub fn check_present(repo: &Repo, set: &str) -> Result<Verdict> {
-    check(repo, set, &modules::present(repo)?)
-}
-
 fn check(repo: &Repo, set: &str, modules: &[Module]) -> Result<Verdict> {
     let text = std::fs::read_to_string(repo.path(LIST)).with_context(|| format!("reading {LIST}"))?;
     let mut listed = Listed::read(&text).with_context(|| format!("reading {LIST}"))?;
@@ -180,8 +176,9 @@ fn check(repo: &Repo, set: &str, modules: &[Module]) -> Result<Verdict> {
     let tree = Tree::load(repo)?;
     let (generators, mut findings) = of_generators(&tree)?;
     let said = said(modules, &generators);
-    let write = |place: &Repo, packages: &[&str]| generate::write_in(repo, place, packages);
-    findings.extend(write_without_tests(repo, &tree, modules, write)?);
+    let programs = Programs::build(repo)?;
+    let write = |place: &Repo, packages: &[&str]| generate::write_in(&programs, place, packages);
+    findings.extend(write_without_tests(repo, &programs, &tree, modules, write)?);
     findings.extend(compare(&said, &corpus, &listed)?);
     findings.extend(names_of_suites(modules, &corpus.suites, &listed));
     let verdict = tree::report("test-knowledge", &mut findings);
@@ -328,6 +325,7 @@ const WRITTEN: &str = "target/test-knowledge/generators.json";
 /// are the same and it may read the same.
 fn write_without_tests(
     repo: &Repo,
+    programs: &Programs,
     tree: &Tree,
     modules: &[Module],
     write: impl Fn(&Repo, &[&str]) -> Result<BTreeMap<String, String>> + Sync,
@@ -344,7 +342,7 @@ fn write_without_tests(
         let own = own.map(|module| format!("{} {}\n", module.path, fetch::sha256(module.text.as_bytes())));
         let says = allowed.of(&reads[package]).says;
         // Another one can read something else and write the same.
-        let program = std::fs::read(generate::program(repo, package)).unwrap_or_default();
+        let program = std::fs::read(programs.path(package)).unwrap_or_default();
         let program = fetch::sha256(&program);
         fetch::sha256(format!("{program}\n{says}{}", own.collect::<String>()).as_bytes())
     };
@@ -1832,6 +1830,7 @@ mod tests {
     #[test]
     fn a_generator_reads_no_test() {
         let (repo, tree, modules) = with_a_generator("reads-no-test");
+        let programs = Programs::as_they_are(&repo);
         let asked = AtomicUsize::new(0);
         let check = |modules: &[Module], reads: &[&str]| -> Vec<String> {
             let write = |place: &Repo, packages: &[&str]| -> Result<BTreeMap<String, String>> {
@@ -1845,7 +1844,7 @@ mod tests {
                 std::fs::write(directory.join("A.lean"), format!("def a := [{}]\n", all.join(", ")))?;
                 Ok(BTreeMap::new())
             };
-            let found = write_without_tests(&repo, &tree, modules, write).unwrap();
+            let found = write_without_tests(&repo, &programs, &tree, modules, write).unwrap();
             found.into_iter().map(|finding| format!("{}: {}", finding.path, finding.message)).collect()
         };
         let (data, test) = ("external/unicode/1/Data.txt", "external/unicode/1/NormalizationTest.txt");
@@ -1856,7 +1855,7 @@ mod tests {
         assert_eq!(asked.load(Ordering::Relaxed), 0);
         // Another program can read something else and write the same.
         std::fs::create_dir_all(repo.path("target/release")).unwrap();
-        std::fs::write(generate::program(&repo, "tables"), "another one").unwrap();
+        std::fs::write(programs.path("tables"), "another one").unwrap();
         assert_eq!(check(&modules, &[data]), Vec::<String>::new());
         assert_eq!(asked.swap(0, Ordering::Relaxed), 1);
         let others = [Module::new(&modules[0].path, "def a := [49374, 57005, 51966, 47806]\n")];
@@ -1882,7 +1881,7 @@ mod tests {
             let failed = (!is_there).then(|| ("tables".to_string(), "no Data.txt".to_string()));
             Ok(failed.into_iter().collect())
         };
-        let found = write_without_tests(&repo, &silent, &others, write).unwrap();
+        let found = write_without_tests(&repo, &programs, &silent, &others, write).unwrap();
         assert!(found.len() == 1 && found[0].message.ends_with("no Data.txt"), "{found:?}");
         // An input that generators and a suite read has to say what of it is a test.
         let external = std::fs::read_to_string(repo.path("external.toml")).unwrap().replace("unicode", "ucd");

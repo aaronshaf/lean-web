@@ -1,11 +1,14 @@
 //! Checks made of other checks: each step runs even when one before it failed, and the end says how
 //! long each took, how much memory its largest process had, and what failed.
 
+use std::path::Path;
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 
-use anyhow::Result;
+use anyhow::{Context as _, Result};
 
 use crate::cli::Verdict;
+use crate::lake;
 use crate::processes::{self, Largest};
 
 pub struct Steps {
@@ -30,6 +33,43 @@ pub enum Ended {
     CouldNotRun,
 }
 
+/// A step that a process of its own runs, beside others: a command that somebody can also run by hand.
+pub struct Job {
+    pub name: String,
+    pub command: Command,
+    /// The steps that have to pass before it starts, for it needs what they make. One that is not in the same run is not waited for.
+    pub after: Vec<&'static str>,
+    /// How many processors it can keep busy: more of them do not make it quicker.
+    pub processors: usize,
+}
+
+impl Job {
+    pub fn new(name: &str, command: Command, after: &[&'static str], processors: usize) -> Job {
+        Job { name: name.to_string(), command, after: after.to_vec(), processors }
+    }
+}
+
+/// A job that is running.
+struct Running {
+    job: Job,
+    /// How many processors it has.
+    has: usize,
+    child: Child,
+    started: Instant,
+    largest: Option<Largest>,
+}
+
+/// The least that a step begins with when it asks for more, as a part of what it asks for: with less it would take too long, and what is free is
+/// kept until there is so much.
+const ENOUGH: usize = 2;
+
+/// What a step says that begins with this is something that it goes without.
+const WITHOUT: &str = "without ";
+
+/// How often somebody looks whether a job is over, and how often how much memory the running ones have.
+const LOOK: Duration = Duration::from_millis(20);
+const LOOK_AT_MEMORY: Duration = Duration::from_millis(200);
+
 impl Steps {
     pub fn start() -> Steps {
         Steps { started: Instant::now(), done: Vec::new(), left_out: Vec::new() }
@@ -50,6 +90,108 @@ impl Steps {
         };
         self.done.push(Step { name: name.to_string(), time: started.elapsed(), largest, ended });
         ended
+    }
+
+    /// Run jobs side by side on so many processors: each as soon as what it comes after has passed, and as there are processors for it. It is told how
+    /// many it has, and together they never have more than there are, so that each is about as quick as alone, and a limit on its time means what
+    /// it says. What one writes is shown when it is over, in one piece, so that nobody has to take lines apart; while it runs, that is in a file of
+    /// `logs`. One that cannot run, for whatever reason, is a step that could not, and the others go on.
+    pub fn at_once(&mut self, jobs: Vec<Job>, processors: usize, logs: &Path) -> Result<()> {
+        std::fs::create_dir_all(logs).with_context(|| format!("creating {}", logs.display()))?;
+        let names: Vec<String> = jobs.iter().map(|job| job.name.clone()).collect();
+        let before = self.done.len();
+        let mut waiting = jobs;
+        for job in &mut waiting {
+            job.after.retain(|name| names.iter().any(|own| own == name));
+        }
+        let mut running: Vec<Running> = Vec::new();
+        let mut looked_at = Instant::now();
+        while !waiting.is_empty() || !running.is_empty() {
+            let over = self.done.len();
+            let mut left = Vec::new();
+            // Whoever waits for more than is free keeps what is free from those behind it.
+            let mut free = processors.max(1).saturating_sub(running.iter().map(|one| one.has).sum());
+            for job in std::mem::take(&mut waiting) {
+                let ended = |name: &&str| {
+                    self.done[before..].iter().find(|step| step.name == *name).map(|step| step.ended)
+                };
+                let is_wrong = |need: &&&str| ended(need).is_some_and(|ended| ended != Ended::Passed);
+                if let Some(need) = job.after.iter().find(is_wrong) {
+                    let why = format!("it needs what `{need}` makes");
+                    self.could_not_run(job.name, &why);
+                    continue;
+                }
+                if job.after.iter().any(|need| ended(need).is_none()) {
+                    left.push(job);
+                    continue;
+                }
+                let most = job.processors.clamp(1, processors.max(1));
+                if free < most.div_ceil(ENOUGH) {
+                    free = 0;
+                    left.push(job);
+                    continue;
+                }
+                let has = most.min(free);
+                let name = job.name.clone();
+                match started(job, has, logs) {
+                    Ok(one) => running.push(one),
+                    Err(why) => self.could_not_run(name, &format!("{why:#}")),
+                }
+                free -= has;
+            }
+            waiting = left;
+            if running.is_empty() && !waiting.is_empty() && self.done.len() == over {
+                let all = names_of(&waiting);
+                for job in std::mem::take(&mut waiting) {
+                    self.could_not_run(job.name, &format!("these wait for each other: {all}"));
+                }
+            }
+            std::thread::sleep(LOOK);
+            if looked_at.elapsed() >= LOOK_AT_MEMORY {
+                let pids: Vec<u32> = running.iter().map(|one| one.child.id()).collect();
+                for (one, now) in running.iter_mut().zip(processes::largest_below(&pids)) {
+                    let both = [one.largest.take(), now].into_iter().flatten();
+                    one.largest = both.max_by_key(|own| own.megabytes);
+                }
+                looked_at = Instant::now();
+            }
+            for mut one in std::mem::take(&mut running) {
+                match one.child.try_wait() {
+                    Ok(None) => running.push(one),
+                    Ok(Some(status)) => self.is_over(one, status, logs),
+                    Err(why) => {
+                        self.could_not_run(one.job.name, &format!("nobody knows how it ended: {why}"))
+                    }
+                }
+            }
+        }
+        // As they were asked for, so that two runs can be compared line by line.
+        self.done[before..].sort_by_key(|step| names.iter().position(|name| *name == step.name));
+        Ok(())
+    }
+
+    fn could_not_run(&mut self, name: String, why: &str) {
+        println!("== {name}\n{name}: could not run: {why}");
+        self.done.push(Step { name, time: Duration::ZERO, largest: None, ended: Ended::CouldNotRun });
+    }
+
+    /// Show what a job wrote, and how it ended: 0 for all is well, 1 for something wrong, and anything else for one that could not run.
+    fn is_over(&mut self, one: Running, status: ExitStatus, logs: &Path) {
+        let Running { job, started, largest, .. } = one;
+        println!("== {}", job.name);
+        let said = std::fs::read(log(logs, &job.name)).unwrap_or_default();
+        let said = String::from_utf8_lossy(&said);
+        print!("{said}");
+        let ended = match status.code() {
+            Some(0) => Ended::Passed,
+            Some(1) => Ended::Failed,
+            _ => {
+                println!("{}: could not run: {}", job.name, processes::ended(status));
+                Ended::CouldNotRun
+            }
+        };
+        self.left_out.extend(said.lines().filter(|line| line.starts_with(WITHOUT)).map(str::to_string));
+        self.done.push(Step { name: job.name, time: started.elapsed(), largest, ended });
     }
 
     /// Go without a step, and say why, now and at the end: it is no failure, and nobody should take it for a pass.
@@ -86,6 +228,27 @@ impl Steps {
     }
 }
 
+fn names_of(jobs: &[Job]) -> String {
+    jobs.iter().map(|job| job.name.as_str()).collect::<Vec<_>>().join(", ")
+}
+
+/// Where a job writes while it runs.
+fn log(logs: &Path, name: &str) -> std::path::PathBuf {
+    logs.join(format!("{}.txt", name.replace(|c: char| !c.is_ascii_alphanumeric(), "-")))
+}
+
+fn started(mut job: Job, has: usize, logs: &Path) -> Result<Running> {
+    let output = std::fs::File::create(log(logs, &job.name))
+        .with_context(|| format!("writing in {}", logs.display()))?;
+    job.command.stdin(Stdio::null()).stdout(output.try_clone()?).stderr(output);
+    // Whoever starts threads or programs goes by one of these: our own tools and what they start, cargo with its compilers, and Lean.
+    for name in [processors::SHARE, "CARGO_BUILD_JOBS", "RUST_TEST_THREADS", lake::THREADS] {
+        job.command.env(name, has.to_string());
+    }
+    let child = job.command.spawn().with_context(|| format!("starting {}", job.name))?;
+    Ok(Running { job, has, child, started: Instant::now(), largest: None })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -109,6 +272,123 @@ mod tests {
         assert_eq!(run(vec![Err(anyhow::anyhow!("no")), Ok(Verdict::Pass)], minute), Verdict::Fail);
         assert_eq!(run(vec![Ok(Verdict::Pass)], Some(Duration::ZERO)), Verdict::Fail);
         assert_eq!(run(vec![Ok(Verdict::Pass)], None), Verdict::Pass);
+    }
+
+    /// spec 004 FR10, spec 002 FR10, FR13: steps that are processes run side by side, but for one that needs what another one makes; each says how it ended, and
+    /// one whose need has failed is not run and no pass. What a step goes without stands at the end again.
+    #[test]
+    fn steps_run_side_by_side() {
+        let place = std::env::temp_dir().join(format!("lean-web-steps-{}", std::process::id()));
+        std::fs::create_dir_all(&place).unwrap();
+        // Each writes when it starts and when it ends.
+        let job = |name: &str, script: &str, after: &[&'static str]| {
+            let mut command = Command::new("sh");
+            let script = format!("echo +{name} >> order; ({script}); e=$?; echo -{name} >> order; exit $e");
+            command.args(["-c", &script]).current_dir(&place);
+            Job::new(name, command, after, 1)
+        };
+        // Two that wait for each other's word end only when both run.
+        let meet = |own: &str, other: &str| {
+            format!(
+                "touch {own}; n=0; while [ ! -e {other} ]; do sleep 0.01; n=$((n+1)); [ $n -lt 9000 ] || exit 7; done"
+            )
+        };
+        let run = |jobs: Vec<Job>, processors: usize| {
+            let _ = std::fs::remove_file(place.join("order"));
+            let mut steps = Steps::start();
+            let done = steps.at_once(jobs, processors, &place.join("logs"));
+            let ended: Vec<(String, Ended)> =
+                steps.done.iter().map(|step| (step.name.clone(), step.ended)).collect();
+            let order = std::fs::read_to_string(place.join("order")).unwrap_or_default();
+            (done, ended, order.lines().map(str::to_string).collect::<Vec<_>>(), steps.left_out)
+        };
+        let (done, ended, order, left_out) = run(
+            vec![
+                job("d", "exit 2", &["a"]),
+                job("a", &meet("x", "y"), &[]),
+                job("b", &meet("y", "x"), &["never asked for"]),
+                job("c", "echo well; echo without a text; exit 1", &["a", "b"]),
+                job("e", "true", &["b", "c"]),
+            ],
+            9,
+        );
+        assert!(done.is_ok());
+        let of = |name: &str, ended: Ended| (name.to_string(), ended);
+        let expected = [
+            of("d", Ended::CouldNotRun),
+            of("a", Ended::Passed),
+            of("b", Ended::Passed),
+            of("c", Ended::Failed),
+            of("e", Ended::CouldNotRun),
+        ];
+        assert_eq!(ended, expected);
+        assert_eq!(left_out, ["without a text"]);
+        let at = |line: &str| order.iter().position(|own| own == line);
+        assert!(at("+c") > at("-a") && at("+c") > at("-b") && at("+d") > at("-a"), "{order:?}");
+        assert_eq!(at("+e"), None);
+        // With one processor one at a time, in the order that they have.
+        let (_, _, order, _) = run(vec![job("a", "sleep 0.05", &[]), job("b", "true", &[])], 1);
+        assert_eq!(order, ["+a", "-a", "+b", "-b"]);
+        // Whatever keeps one from running is said, and none of the others waits for it: a need that was not run itself, a program that is not
+        // there, and two that wait for each other.
+        let nobody = Job::new("d", Command::new(place.join("nobody")), &[], 1);
+        let all = vec![
+            job("a", "true", &["b"]),
+            job("b", "true", &["c"]),
+            job("c", "exit 1", &[]),
+            nobody,
+            job("e", "true", &[]),
+        ];
+        let (_, ended, ..) = run(all, 9);
+        let not = Ended::CouldNotRun;
+        let expected =
+            [of("a", not), of("b", not), of("c", Ended::Failed), of("d", not), of("e", Ended::Passed)];
+        assert_eq!(ended, expected);
+        let (_, ended, ..) =
+            run(vec![job("a", "true", &["b"]), job("b", "true", &["a"]), job("c", "true", &[])], 9);
+        assert_eq!(ended, [of("a", not), of("b", not), of("c", Ended::Passed)]);
+        std::fs::remove_dir_all(&place).unwrap();
+    }
+
+    /// spec 004 FR10: together the steps that run never have more processors than there are, each is told how many it has, and no more than it can
+    /// use; one that begins with less has at least half of that; and one that waits for many is not kept waiting by small ones behind it.
+    #[test]
+    fn steps_share_the_processors() {
+        let place = std::env::temp_dir().join(format!("lean-web-shares-{}", std::process::id()));
+        std::fs::create_dir_all(&place).unwrap();
+        let job = |name: &str, time: &str, processors: usize| {
+            let mut command = Command::new("sh");
+            let own = "$LEAN_WEB_PROCESSORS $CARGO_BUILD_JOBS $RUST_TEST_THREADS $LEAN_NUM_THREADS";
+            let script =
+                format!("echo \"+ {name} {own}\" >> order; sleep {time}; echo \"- {name} {own}\" >> order");
+            command.args(["-c", &script]).current_dir(&place);
+            Job::new(name, command, &[], processors)
+        };
+        let mut jobs = vec![job("first", "0.3", 5), job("most", "0.1", 9), job("all", "0.1", usize::MAX)];
+        jobs.extend((0..9).map(|i| job(&format!("small{i}"), "0.05", 1 + i % 4)));
+        let wants: Vec<(String, usize)> =
+            jobs.iter().map(|job| (job.name.clone(), job.processors.min(10))).collect();
+        let mut steps = Steps::start();
+        steps.at_once(jobs, 10, &place.join("logs")).unwrap();
+        assert!(steps.done.iter().all(|step| step.ended == Ended::Passed) && steps.done.len() == 12);
+        let order = std::fs::read_to_string(place.join("order")).unwrap();
+        std::fs::remove_dir_all(&place).unwrap();
+        let mut running = 0;
+        let mut started = Vec::new();
+        for line in order.lines() {
+            let [what, name, has @ ..] = &line.split(' ').collect::<Vec<_>>()[..] else { panic!("{line}") };
+            let count: usize = has[0].parse().unwrap();
+            assert!(has.iter().all(|other| other == &has[0]) && has.len() == 4, "{line}");
+            let wants = wants.iter().find(|(own, _)| own == name).unwrap().1;
+            assert!((wants.div_ceil(2)..=wants).contains(&count), "{line}, of {wants}");
+            match *what {
+                "+" => (running += count, started.push(name.to_string())).0,
+                _ => running -= count,
+            }
+            assert!(running <= 10, "{running} at `{line}`:\n{order}");
+        }
+        // The three large ones do not wait for the small ones that stand behind them.
+        assert!(started[..3].iter().all(|name| !name.starts_with("small")), "{order}");
     }
 
     /// spec 003 FR7, spec 002 FR13: what a check goes without does not fail it, and is not one of its steps.

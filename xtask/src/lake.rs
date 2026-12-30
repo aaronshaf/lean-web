@@ -33,6 +33,16 @@ pub fn build(repo: &Repo, args: &Args) -> Result<Verdict> {
         return stock::build(repo, &targets, args.flag("from-nothing"));
     }
     ensure!(!args.flag("from-nothing"), "`--from-nothing` is for `--stock`");
+    let also: BTreeSet<&str> = args.values("also").iter().map(String::as_str).collect();
+    if args.flag("both") {
+        ensure!(!args.flag("allow-warnings"), "what judges the theorems takes no warnings");
+        // Without a library, nothing is judged, and only what is asked for by name is built.
+        return match args.flag("no-library") {
+            true => lake(repo, STRICT, &also.into_iter().collect::<Vec<_>>()),
+            false => build_both(repo, &targets, &also),
+        };
+    }
+    ensure!(also.is_empty() && !args.flag("no-library"), "`--also` and `--no-library` are for `--both`");
     let options: &[&str] = if args.flag("allow-warnings") { &[] } else { &["--wfail"] };
     lake(repo, options, &targets)
 }
@@ -229,6 +239,8 @@ const MODULE: u64 = 1_536;
 
 #[cfg(test)]
 mod tests {
+    use std::sync::{Condvar, Mutex};
+
     use super::*;
 
     /// spec 002 FR10, spec 004 FR10: the two builds of a landing go at the same time where there are threads for both, which they
@@ -236,19 +248,32 @@ mod tests {
     #[test]
     fn both_leans_build_at_once_where_there_is_room() {
         for (threads, each, is_at_once) in [(160, 80, true), (16, 8, true), (15, 15, false), (1, 1, false)] {
-            let going = std::sync::atomic::AtomicUsize::new(0);
+            // How many have started, how many are going, and whether two were at the same time.
+            let builds = Mutex::new((0, 0, false));
+            let other_is_there = Condvar::new();
             let build = |threads: u64| {
-                going.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                std::thread::sleep(Duration::from_millis(200));
-                let beside = going.load(std::sync::atomic::Ordering::SeqCst);
-                std::thread::sleep(Duration::from_millis(200));
-                going.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
-                (threads, beside)
+                let mut state = builds.lock().unwrap();
+                state.0 += 1;
+                state.1 += 1;
+                state.2 |= state.1 == 2;
+                other_is_there.notify_all();
+                if is_at_once {
+                    // It is not over before the other one has started.
+                    let long = Duration::from_secs(60);
+                    state = other_is_there.wait_timeout_while(state, long, |state| state.0 < 2).unwrap().0;
+                } else {
+                    drop(state);
+                    std::thread::sleep(Duration::from_millis(50));
+                    state = builds.lock().unwrap();
+                }
+                state.1 -= 1;
+                threads
             };
-            let ((one, time), (other, _)) = both(threads, build, build);
-            let beside = if is_at_once { 2 } else { 1 };
-            assert_eq!((one, other), ((each, beside), (each, beside)), "{threads}");
-            assert!(time >= Duration::from_millis(400));
+            let ((one, first), (other, second)) = both(threads, build, build);
+            assert_eq!((one, other), (each, each), "{threads}");
+            assert_eq!(builds.into_inner().unwrap(), (2, 0, is_at_once), "{threads}");
+            // Each says how long it took itself.
+            assert!(is_at_once || first.min(second) >= Duration::from_millis(50), "{first:?}, {second:?}");
         }
     }
 

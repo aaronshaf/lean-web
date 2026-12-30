@@ -19,6 +19,7 @@ flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 notation = { path = "crates/notation" }
 numbers = { path = "crates/numbers" }
 pdf-text = { path = "crates/pdf-text" }
+processors = { path = "crates/processors" }
 rfc-text = { path = "crates/rfc-text" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

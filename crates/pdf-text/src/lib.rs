@@ -69,7 +69,7 @@ pub fn coverage(root: &Path, inputs: &[(String, PathBuf)]) -> Result<Vec<Counted
         Ok(units::units(text, &document, &corrections, &tree))
     };
     // A long one takes a second.
-    let threads = std::thread::available_parallelism().map_or(1, usize::from);
+    let threads = processors::share();
     let next = std::sync::atomic::AtomicUsize::new(0);
     let mut found: Vec<(usize, Result<Vec<Unit>>)> = std::thread::scope(|scope| {
         let work = || {

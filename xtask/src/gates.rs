@@ -2,24 +2,25 @@
 //! `cargo xtask full-check --landing`, before it lands (spec 002 FR10, spec 003 FR6, spec 004 FR10).
 
 use std::collections::BTreeSet;
+use std::process::Command;
 use std::time::Duration;
 
 use anyhow::{Context as _, Result, bail, ensure};
-use conformance::Occasion;
 use serde::Deserialize;
 use versions::Versions;
 
 use crate::cli::{Args, Verdict};
 use crate::modules::{self, Module};
 use crate::own_suites::{self, OwnSuite};
+use crate::programs::Programs;
 use crate::reach::{self, Differences};
 use crate::repo::{self, Repo};
-use crate::steps::Steps;
+use crate::steps::{Ended, Job, Steps};
 use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
-    axioms, commits, coverage, cycle, deps, differential, fetch, files, generate, lake, layout, public_check,
-    readmes, replay, spec_check, specs, stock, test_knowledge, words,
+    commits, cycle, deps, fetch, files, generate, lake, layout, processes, public_check, readmes, spec_check,
+    specs,
 };
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
@@ -76,9 +77,9 @@ fn cargo(repo: &Repo, args: &[&str]) -> Result<Verdict> {
 
 pub const FORMAT: &[&str] = &["fmt", "--all", "--check"];
 pub const CLIPPY: &[&str] = &["clippy", "--quiet", "--workspace", "--all-targets", "--", "-D", "warnings"];
-pub const TESTS: &[&str] = &["test", "--quiet", "--workspace"];
+pub const TESTS: &[&str] = &["tests"];
 /// Those of `cargo xtask` read the specs, the pages, the modules and everything else of the repository, so that no file is without them.
-const TESTS_OF_TOOLS: &[&str] = &["test", "--quiet", "--package", "xtask"];
+const TESTS_OF_TOOLS: &[&str] = &["tests", "xtask"];
 
 fn format(repo: &Repo) -> Result<Verdict> {
     cargo(repo, FORMAT)
@@ -112,8 +113,10 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     let mut steps = Steps::start();
     files_and_specs(repo, &base, true, &mut steps);
     // Before `deps`, and before what a change reaches: what is generated imports too, and it is not there on a fresh
-    // checkout.
-    steps.step("gen", || generate::write(repo));
+    // checkout. Without it, whatever comes after would look at what was written before.
+    if steps.step("gen", || generate::write(repo)) != Ended::Passed {
+        return Ok(steps.finish("full-check --landing", Some(LANDING_LIMIT)));
+    }
     let plan = if changed.files.is_empty() {
         println!("nothing changed since {base}: every check of {MAP} runs");
         map.everything()
@@ -157,67 +160,147 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     if let Some(others) = changed.show() {
         println!("what else is another one: {others}");
     }
-    let has = |check: Check| plan.checks.contains(&check);
-    if let Some(generators) = plan.generators() {
-        steps.step("gen --check", || generate::check(repo, generators));
-    }
-    steps.step("deps --external", || deps::check_present(repo));
-    let mut without = None;
-    steps.step("words", || {
-        let (verdict, others) = words::check(repo, &base)?;
-        without = others;
-        Ok(verdict)
-    });
-    if let Some(others) = without {
-        steps.go_without(others);
-    }
-    if has(Check::Rust) {
-        steps.step("rust: format", || format(repo));
-        steps.step("rust: clippy", || clippy(repo));
-        steps.step("rust: tests", || cargo(repo, TESTS));
-    } else {
-        // They look at files of every kind.
-        steps.step("rust: tests of the tools", || cargo(repo, TESTS_OF_TOOLS));
-    }
-    if plan.has_lean() {
-        let libraries = plan.libraries();
-        // slean's build is what runs, and stock Lean's what the theorems are judged by (spec 005 FR11).
-        let programs = plan.programs(&own);
-        steps.step("lean: both Leans build", || lake::build_both(repo, &libraries, &programs));
-        steps.step("lean: axioms", || axioms::check_libraries(repo, &libraries, true));
-        steps.step("lean: replay", || {
-            let built = stock::built(repo, &libraries)?;
-            let modules = built.modules.iter().map(|module| module.name.clone());
-            let refused =
-                replay::again(repo, &built, modules.filter(|module| plan.reaches(module)).collect())?;
-            Ok(Verdict::pass_if(refused.is_empty()))
-        });
-    }
-    let examples = readmes::of_plan(&tree, &changed, &|module| plan.reaches(module));
-    if !examples.is_empty() {
-        steps.step("readmes", || readmes::hold(repo, &tree, &examples, false));
-    }
-    if has(Check::TestKnowledge) {
-        steps.step("test-knowledge", || test_knowledge::check_present(repo, set));
-    }
-    if has(Check::Coverage) {
-        steps.step("coverage --check", || coverage::check(repo, &base));
-    }
-    if has(Check::Profiles) {
-        steps.step("profiles", || differential::hold_profiles(repo, set, Vec::new(), false));
-    }
-    if !plan.test262.is_empty() {
-        steps.step("test262", || test262(repo, set, &plan.test262));
-    }
-    for suite in own {
-        steps.step(&suite.name, || suite.landing(repo, set));
-    }
+    let (programs, has_room) = (&Programs::build(repo)?, has_room());
+    let jobs = Jobs { repo, programs, plan: &plan, tree: &tree, own: &own, base: &base, set, has_room };
+    let jobs = jobs.all(&changed)?;
+    steps.at_once(jobs, processors::all(), &repo.path(LOGS))?;
     if !left.is_empty() {
         let left: Vec<&str> = left.iter().map(|suite| suite.name.as_str()).collect();
         println!("left to the cycle, which the change reaches too: {}", left.join(", "));
     }
     println!("public-check is not part of this: whoever pushes the change runs it (spec 006 FR10)");
     Ok(steps.finish("full-check --landing", Some(LANDING_LIMIT)))
+}
+
+/// Where the steps of a landing write while they run.
+const LOGS: &str = "target/landing/logs";
+
+/// The step that others wait for: what they run and look at is built in it.
+const BUILDS: &str = "lean: both Leans build";
+
+/// Whether the steps of a landing run beside each other: where there are processors and memory for the builds, `replay`, the tests and the suites
+/// together. On one with 174 processors they take 60 GB. On a smaller machine they run one after the other, each with all processors.
+fn has_room() -> bool {
+    processors::all() >= 64 && processes::free_memory().is_none_or(|free| free >= 96 << 10)
+}
+
+/// The steps of a landing after its first ones. Each is a command that somebody can run again by hand, and reads what is there: what is generated
+/// was written before they start.
+struct Jobs<'a> {
+    repo: &'a Repo,
+    programs: &'a Programs,
+    plan: &'a Plan,
+    tree: &'a Tree,
+    own: &'a [OwnSuite],
+    base: &'a str,
+    set: &'a str,
+    has_room: bool,
+}
+
+impl Jobs<'_> {
+    /// What others wait for comes first, and then what takes longest. The number of each says how many processors it can keep busy: with the double of
+    /// them it is hardly quicker (measured on Dec 30 2026, with everything built).
+    fn all(&self, changed: &Differences) -> Result<Vec<Job>> {
+        let Jobs { repo, programs, plan, tree, own, base, set, has_room } = *self;
+        let has = |check: Check| plan.checks.contains(&check);
+        let job = |name: &str, command: Command, after: &[&'static str], processors: usize| {
+            Job::new(name, command, after, if has_room { processors } else { usize::MAX })
+        };
+        let mut jobs = Vec::new();
+        let libraries = plan.libraries();
+        let examples = readmes::of_plan(tree, changed, &|module| plan.reaches(module));
+        // What slean builds besides: whatever a later step runs or imports, so that none of them builds while others read what is built.
+        let mut also: BTreeSet<String> = plan.programs(own).into_iter().map(str::to_string).collect();
+        also.extend(readmes::imported(repo, tree, &examples)?.into_iter().map(|module| format!("+{module}")));
+        if plan.has_lean() || !also.is_empty() {
+            // slean's build is what runs, and stock Lean's what the theorems are judged by (spec 005 FR11). When no module is another one, only
+            // what is asked for by name is built.
+            let also: Vec<&str> = also.iter().flat_map(|target| ["--also", target.as_str()]).collect();
+            let none = if plan.has_lean() { &[][..] } else { &["--no-library"] };
+            let build = self.xtask(&[&["build", "--both"], none, &also[..], &libraries[..]].concat())?;
+            // Each of the two gets half. Stock Lean, with a process for each module, takes 189 s with a thread for each of 174 processors, 139 s
+            // with 87, and 144 s with 58.
+            jobs.push(job(BUILDS, build, &[], processors::all() * 2 / 3));
+        }
+        if has(Check::Coverage) {
+            jobs.push(job(
+                "coverage --check",
+                self.xtask(&["coverage", "--check", "--base", base])?,
+                &[],
+                12,
+            ));
+        }
+        for (package, command) in plan
+            .generators()
+            .map(|these| generate::checks(repo, programs, these))
+            .transpose()?
+            .into_iter()
+            .flatten()
+        {
+            jobs.push(job(&format!("gen --check: {package}"), command, &[], 16));
+        }
+        if has(Check::Rust) {
+            jobs.push(job("rust: tests", self.xtask(TESTS)?, &[], 24));
+            jobs.push(job("rust: clippy", self.cargo(CLIPPY), &[], 12));
+            jobs.push(job("rust: format", self.cargo(FORMAT), &[], 1));
+        } else {
+            // They look at files of every kind.
+            jobs.push(job("rust: tests of the tools", self.xtask(TESTS_OF_TOOLS)?, &[], 24));
+        }
+        jobs.push(job("words", self.xtask(&["words", "--base", base])?, &[], 12));
+        if has(Check::TestKnowledge) {
+            jobs.push(job("test-knowledge", self.xtask(&["test-knowledge", "--versions", set])?, &[], 8));
+        }
+        jobs.push(job("deps --external", self.xtask(&["deps", "--external"])?, &[], 1));
+        if plan.has_lean() {
+            let axioms = self.xtask(&[&["axioms", "--summary"], &libraries[..]].concat())?;
+            jobs.push(job("lean: axioms", axioms, &[BUILDS], 2));
+            let mut replay = self.xtask(&["replay"])?;
+            let modules = modules::present(repo)?.into_iter().map(|module| module.name);
+            let reached: Vec<String> = modules.filter(|module| plan.reaches(module)).collect();
+            if reached.is_empty() {
+                println!("no module is replayed: the change reaches none that is there");
+            } else {
+                if plan.lean != Modules::All {
+                    replay.args(reached);
+                }
+                jobs.push(job("lean: replay", replay, &[BUILDS], 64));
+            }
+        }
+        if !examples.is_empty() {
+            let mut readmes = self.xtask(&["readmes"])?;
+            readmes.args(examples);
+            jobs.push(job("readmes", readmes, &[BUILDS], 16));
+        }
+        if has(Check::Profiles) {
+            jobs.push(job("profiles", self.xtask(&["profiles", "--versions", set])?, &[BUILDS], 48));
+        }
+        let suite = ["conformance", "--landing", "--versions", set];
+        if !plan.test262.is_empty() {
+            let mut run = self.xtask(&suite)?;
+            run.arg("test262").args(&plan.test262);
+            jobs.push(job("test262", run, &[BUILDS], 32));
+        }
+        for own in own {
+            jobs.push(job(&own.name, self.xtask(&[&suite[..], &[&own.name]].concat())?, &[BUILDS], 32));
+        }
+        Ok(jobs)
+    }
+
+    /// This program with another command, on this checkout.
+    fn xtask(&self, args: &[&str]) -> Result<Command> {
+        let mut command = Command::new(std::env::current_exe().context("finding this program")?);
+        // It finds the checkout by its package, as when cargo runs it.
+        command.args(args).current_dir(&self.repo.root).env("CARGO_MANIFEST_DIR", self.repo.path("xtask"));
+        generate::is_written(&mut command);
+        Ok(command)
+    }
+
+    fn cargo(&self, args: &[&str]) -> Command {
+        let mut command = repo::cargo(self.repo);
+        command.args(args);
+        command
+    }
 }
 
 /// `cargo xtask versions --check`: every version set there is, built and tested (spec 003 FR13). The
@@ -236,16 +319,6 @@ pub fn versions_check(repo: &Repo, args: &Args) -> Result<Verdict> {
         });
     }
     Ok(steps.finish("versions --check", None))
-}
-
-/// Slices of test262, with a landing's budget: nothing unexpected, and no line left in the expectations that is
-/// not true any more (spec 004 FR5).
-fn test262(repo: &Repo, set: &str, slices: &BTreeSet<String>) -> Result<Verdict> {
-    let whole = Settings::whole(repo, "test262", set)?;
-    let settings =
-        Settings { slices: slices.iter().cloned().collect(), occasion: Occasion::Landing, ..whole };
-    let summary = suites::test262(repo, set, settings)?;
-    Ok(Verdict::pass_if(summary.unexpected == 0 && summary.stale == 0))
 }
 
 /// The files that differ from `base`, in commits and in the working tree.
@@ -523,6 +596,8 @@ pub fn matches(pattern: &str, path: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use super::*;
     use crate::reach::Lake;
 
@@ -654,6 +729,86 @@ mod tests {
         assert!(Map::read("[[rule]]\npaths = []\nchecks = [\"rusty\"]").is_err());
     }
 
+    /// spec 004 FR10: each step of a landing is a command that is there, whatever a change reaches, and one that looks at what is built or runs it
+    /// comes after the builds.
+    #[test]
+    fn each_step_is_a_command() {
+        let repo = Repo::find().unwrap();
+        let (tree, programs) = (Tree::load(&repo).unwrap(), Programs::as_they_are(&repo));
+        let own = own_suites::all(&tree).unwrap();
+        let own: Vec<OwnSuite> = own.into_iter().filter(OwnSuite::is_in_landings).collect();
+        let of = |plan: &Plan,
+                  own: &[OwnSuite],
+                  changed: &Differences|
+         -> Vec<(String, Vec<String>, Vec<&'static str>)> {
+            let (repo, programs, tree) = (&repo, &programs, &tree);
+            let jobs = Jobs { repo, programs, plan, tree, own, base: "HEAD", set: "latest", has_room: true };
+            let jobs = jobs.all(changed).unwrap();
+            let words = |command: &Command| {
+                command.get_args().map(|arg| arg.to_string_lossy().into_owned()).collect()
+            };
+            jobs.into_iter().map(|job| (job.name, words(&job.command), job.after)).collect()
+        };
+        let everything = committed_map().everything();
+        let is_all = Differences { tools: set(&["readmes"]), ..Differences::default() };
+        let all = of(&everything, &own, &is_all);
+        for (name, words, after) in &all {
+            if !name.starts_with("gen --check") && !matches!(name.as_str(), "rust: format" | "rust: clippy") {
+                assert!(
+                    matches!(crate::cli::parse(crate::COMMANDS, words), Ok(crate::cli::Request::Run(..))),
+                    "{words:?}"
+                );
+            }
+            let needs =
+                ["axioms", "replay", "readmes", "profiles", "conformance"].contains(&words[0].as_str());
+            assert_eq!(after == &[BUILDS], needs, "{name}");
+        }
+        let has = |name: &str| all.iter().any(|(own, ..)| own == name);
+        assert!(
+            [
+                "words",
+                "deps --external",
+                "rust: tests",
+                BUILDS,
+                "lean: replay",
+                "coverage --check",
+                "test262"
+            ]
+            .into_iter()
+            .all(has)
+        );
+        assert!(own.iter().all(|suite| has(&suite.name)));
+        let (_, build, _) = all.iter().find(|(name, ..)| name == BUILDS).unwrap();
+        assert!(own.iter().all(|suite| build.iter().any(|word| word == suite.runner())), "{build:?}");
+        assert_eq!(all.iter().map(|(name, ..)| name).collect::<BTreeSet<_>>().len(), all.len());
+        // Without a module that is another one, a suite's program is built, and no library is judged.
+        let nothing =
+            Plan { generators: Some(BTreeSet::new()), reached: Some(BTreeSet::new()), ..Plan::default() };
+        let none = of(&nothing, &own[..1], &Differences::default());
+        let names: Vec<&str> = none.iter().map(|(name, ..)| name.as_str()).collect();
+        assert_eq!(
+            names,
+            [BUILDS, "rust: tests of the tools", "words", "deps --external", own[0].name.as_str()]
+        );
+        assert_eq!(none[0].1, ["build", "--both", "--no-library", "--also", own[0].runner()]);
+        // Of a library, the modules that the change reaches are replayed, and the others not; and when it reaches none that is there, as when a
+        // module is gone, none is.
+        let replayed = |module: &str| {
+            let plan = Plan { reached: Some(set(&[module])), ..nothing.clone() };
+            let steps = of(&plan, &[], &Differences::default());
+            steps.into_iter().find(|(name, ..)| name == "lean: replay").map(|(_, words, _)| words)
+        };
+        assert_eq!(replayed("Protocol.Json").unwrap(), ["replay", "Protocol.Json"]);
+        assert_eq!(replayed("Protocol.Gone"), None);
+        // What the examples of a changed README import is built before anything reads what is built.
+        let readme = Differences { files: vec!["README.md".to_string()], ..Differences::default() };
+        let steps = of(&nothing, &[], &readme);
+        let (_, build, _) = steps.iter().find(|(name, ..)| name == BUILDS).unwrap();
+        assert!(build.iter().any(|word| word.starts_with('+')), "{build:?}");
+        let names: Vec<&str> = steps.iter().map(|(name, ..)| name.as_str()).collect();
+        assert!(names.contains(&"readmes") && !names.contains(&"lean: replay"), "{names:?}");
+    }
+
     /// spec 004 FR10, spec 002 FR10: what later steps run is built while stock Lean still builds: the runner of test262 when one of
     /// its slices is asked for or the profiles are, and the programs of the sub-projects' suites.
     #[test]
@@ -765,9 +920,17 @@ mod tests {
             assert!(others.is_subset(&known), "{path}: {others:?}");
             assert_eq!(libraries, "Ecma", "{path}");
         }
-        for (path, _) in
-            layout::under(&tree, "spec-data/").filter(|(path, _)| layout::part(path).0.is_empty())
-        {
+        // One file of each kind in each directory: what differs is the same for the others, and there are hundreds.
+        let of_main = layout::under(&tree, "spec-data/").filter(|(path, _)| layout::part(path).0.is_empty());
+        let kind = |path: &str| {
+            (
+                path.rsplit_once('/').map(|(place, _)| place.to_string()),
+                path.rsplit_once('.').map(|(_, end)| end.to_string()),
+            )
+        };
+        let kinds: BTreeMap<_, &str> = of_main.map(|(path, _)| (kind(path), path)).collect();
+        assert!(kinds.len() > 5);
+        for path in kinds.into_values() {
             assert_eq!(
                 of(path),
                 (set(&["node-source", "notation", "unicode"]), "Ecma".to_string()),

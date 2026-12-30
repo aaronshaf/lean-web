@@ -19,6 +19,7 @@ use crate::citations::{Citation, citations};
 use crate::cli::{Args, Verdict};
 use crate::layout::{self, Counts};
 use crate::map::{self, Row};
+use crate::programs::Programs;
 use crate::repo::{self, Repo};
 use crate::specs::{self, Entry, Spec};
 use crate::tree::{self, Finding, Tree};
@@ -273,8 +274,8 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
     if let Some(file) = args.value("counts") {
         ensure!(args.positional.is_empty() && !args.flag("check"), "`--counts` is about every text");
         let known = Known::of(repo)?;
-        let counted =
-            known.count(repo, &readers_in(&known.tree)?, &|package| of_this_checkout(repo, package))?;
+        let programs = Programs::build(repo)?;
+        let counted = known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
         write(Path::new(file), &Tally::of(&known, &counted)?)?;
         return Ok(Verdict::Pass);
     }
@@ -293,7 +294,8 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
         args.positional.is_empty() || args.positional.contains(&text.subsystem)
     })?;
     let no_text = no_text(&known)?;
-    let counted = known.count(repo, &readers_in(&known.tree)?, &|package| of_this_checkout(repo, package))?;
+    let programs = Programs::build(repo)?;
+    let counted = known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
     print!("{}", counted.show(&args.positional, &known.there));
     let set = known.versions.set(DEFAULT_SET)?;
     let specs = specs::read(&known.tree).0;
@@ -402,12 +404,6 @@ impl Known {
 /// Starts the program of a crate, at the root of the checkout whose texts it counts.
 type Start<'a> = dyn Fn(&str) -> Command + Sync + 'a;
 
-fn of_this_checkout(repo: &Repo, package: &str) -> Command {
-    let mut command = repo::cargo(repo);
-    command.args(["run", "--quiet", "--release", "--package", package, "--"]);
-    command
-}
-
 /// The units of a text that are done.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -485,7 +481,8 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
     let messages: Vec<String> =
         commits::since(repo, base)?.into_iter().map(|commit| commit.message).collect();
     let said = Said::read(&messages)?;
-    let counted = known.count(repo, &readers_in(&known.tree)?, &|package| of_this_checkout(repo, package))?;
+    let programs = Programs::build(repo)?;
+    let counted = known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
     let now = Tally::of(&known, &counted)?;
     keep(repo, &now)?;
     let at_base =
@@ -495,7 +492,7 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
     let is_same =
         |name: &&String| newer(name, &now.done).is_none() && said.recounted.contains_key(text_of(name));
     let again = match before.names().any(|name| is_same(&name)) {
-        true => by_ours(repo, &known, &commit)?.done,
+        true => by_ours(repo, &programs, &known, &commit)?.done,
         false => AllDone::new(),
     };
     findings.extend(said.recount(&mut before, &now.done, &again));
@@ -769,15 +766,14 @@ fn by_itself(commit: &str, tree: &Repo, kept: &Path, cargo: &dyn Fn(&Path) -> Co
     read_counts(kept)
 }
 
-/// What this checkout makes of the base: this program, and its own readers, which were built when it was counted, with what it says of the files
-/// that have no text in them. A reader that the base does not have reads its texts there, too.
-fn by_ours(repo: &Repo, ours: &Known, commit: &str) -> Result<Tally> {
+/// What this checkout makes of the base: this program, and its own readers, with what it says of the files that have no text in them. A reader that the base does not have reads its texts there, too.
+fn by_ours(repo: &Repo, programs: &Programs, ours: &Known, commit: &str) -> Result<Tally> {
     let tree = second_tree::open(repo, second_tree::BASE)?;
     second_tree::go_to(repo, &tree, commit)?;
     generate::write_quietly(&tree, &|| second_tree::cargo(&tree.root))?;
     let known = Known::of(&tree)?.read_by(&tree, ours)?;
     let counted = known.count(&tree, &readers_in(&ours.tree)?, &|package| {
-        let mut command = Command::new(repo.path("target/release").join(package));
+        let mut command = programs.command(package);
         command.current_dir(&tree.root);
         command
     })?;
