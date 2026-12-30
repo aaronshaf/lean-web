@@ -10,7 +10,7 @@
         <li>{{fact}}</li>
         <li>{{fact}}</li>
         <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-error-message}}creates and initializes a new Error object when called as a function rather than as a constructor. Thus the function call `Error(…)` is equivalent to the object creation expression `new Error(…)` with the same arguments.</li>
-        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-error-message}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Error behaviour must include a `super` call to the Error constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-error-message; issue what-instances-are}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Error behaviour must include a `super` call to the Error constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
       </ul>
 
       <emu-clause id="sec-error-message" type="built-in function">
@@ -135,7 +135,7 @@
         <p>{{fact}}</p>
         <ul>
           <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-nativeerror}}creates and initializes a new _NativeError_ object when called as a function rather than as a constructor. A call of the object as a function is equivalent to calling it as a constructor with the same arguments. Thus the function call <code><var>NativeError</var>(&hellip;)</code> is equivalent to the object creation expression <code>new <var>NativeError</var>(&hellip;)</code> with the same arguments.</li>
-          <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-nativeerror}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified _NativeError_ behaviour must include a `super` call to the _NativeError_ constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
+          <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-nativeerror; issue what-instances-are}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified _NativeError_ behaviour must include a `super` call to the _NativeError_ constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
         </ul>
 
         <emu-clause id="sec-nativeerror" type="built-in function">
@@ -205,7 +205,7 @@
           <li>{{fact}}</li>
           <li>{{fact}}</li>
           <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-aggregate-error}}creates and initializes a new AggregateError object when called as a function rather than as a constructor. Thus the function call `AggregateError(…)` is equivalent to the object creation expression `new AggregateError(…)` with the same arguments.</li>
-          <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-aggregate-error}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified AggregateError behaviour must include a `super` call to the AggregateError constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
+          <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-aggregate-error; issue what-instances-are}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified AggregateError behaviour must include a `super` call to the AggregateError constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
         </ul>
 
         <emu-clause id="sec-aggregate-error" type="built-in function">

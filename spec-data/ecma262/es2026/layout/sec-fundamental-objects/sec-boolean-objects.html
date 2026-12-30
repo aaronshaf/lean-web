@@ -9,7 +9,7 @@
         <li>{{fact}}</li>
         <li>{{= steps sec-boolean-constructor-boolean-value}}creates and initializes a new Boolean object when called as a constructor.</li>
         <li>{{= steps sec-boolean-constructor-boolean-value}}performs a type conversion when called as a function rather than as a constructor.</li>
-        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-boolean-constructor-boolean-value}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Boolean behaviour must include a `super` call to the Boolean constructor to create and initialize the subclass instance with a [[BooleanData]] internal slot.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-boolean-constructor-boolean-value; issue what-instances-are}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Boolean behaviour must include a `super` call to the Boolean constructor to create and initialize the subclass instance with a [[BooleanData]] internal slot.</li>
       </ul>
 
       <emu-clause id="sec-boolean-constructor-boolean-value" type="built-in function">

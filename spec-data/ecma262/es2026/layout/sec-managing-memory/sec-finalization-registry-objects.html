@@ -16,7 +16,7 @@
         <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-finalization-registry-cleanup-callback}}
           is not intended to be called as a function and will throw an exception when called in that manner.
         </li>
-        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-finalization-registry-cleanup-callback}}
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-finalization-registry-cleanup-callback; issue what-instances-are}}
           may be used as the value in an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified `FinalizationRegistry` behaviour must include a `super` call to the `FinalizationRegistry` constructor to create and initialize the subclass instance with the internal state necessary to support the `FinalizationRegistry.prototype` built-in methods.
         </li>
       </ul>

@@ -3,7 +3,7 @@
 
     <emu-clause id="sec-overview-of-date-objects-and-definitions-of-abstract-operations">
       <h1>Overview of Date Objects and Definitions of Abstract Operations</h1>
-      <p>{{= steps sec-day, sec-timewithinday, sec-hourfromtime, sec-minfromtime, sec-secfromtime, sec-msfromtime, sec-maketime, sec-makeday, sec-makedate, sec-makefullyear, sec-timeclip}}The following abstract operations operate on time values (defined in <emu-xref href="#sec-time-values-and-time-range"></emu-xref>). Note that, in every case, if any argument to one of these functions is *NaN*, the result will be *NaN*.</p>
+      <p>{{= EcmaEngine.HeaderTest.date_operations_keep_nan; steps sec-maketime, sec-makeday, sec-makedate, sec-makefullyear, sec-timeclip, sec-utc-t}}The following abstract operations operate on time values (defined in <emu-xref href="#sec-time-values-and-time-range"></emu-xref>). Note that, in every case, if any argument to one of these functions is *NaN*, the result will be *NaN*.</p>
 
       <emu-clause id="sec-time-values-and-time-range">
         <h1>Time Values and Time Range</h1>
@@ -720,7 +720,7 @@ THH:mm:ss.sss
         <li>{{= steps sec-date}}creates and initializes a new Date when called as a constructor.</li>
         <li>{{= steps sec-date}}returns a String representing the current time (UTC) when called as a function rather than as a constructor.</li>
         <li>{{= steps sec-date}}is a function whose behaviour differs based upon the number and types of its arguments.</li>
-        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-date}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Date behaviour must include a `super` call to the Date constructor to create and initialize the subclass instance with a [[DateValue]] internal slot.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-date; issue what-instances-are}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Date behaviour must include a `super` call to the Date constructor to create and initialize the subclass instance with a [[DateValue]] internal slot.</li>
       </ul>
 
       <emu-clause id="sec-date" oldids="sec-date-constructor-date,sec-date-value,sec-date-year-month-date-hours-minutes-seconds-ms" type="built-in function">

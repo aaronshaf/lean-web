@@ -15,7 +15,7 @@
         <li>{{fact}}</li>
         <li>{{= steps sec-weakset-iterable}}creates and initializes a new WeakSet when called as a constructor.</li>
         <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-weakset-iterable}}is not intended to be called as a function and will throw an exception when called in that manner.</li>
-        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-weakset-iterable}}may be used as the value in an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified WeakSet behaviour must include a `super` call to the WeakSet constructor to create and initialize the subclass instance with the internal state necessary to support the `WeakSet.prototype` built-in methods.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-weakset-iterable; issue what-instances-are}}may be used as the value in an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified WeakSet behaviour must include a `super` call to the WeakSet constructor to create and initialize the subclass instance with the internal state necessary to support the `WeakSet.prototype` built-in methods.</li>
       </ul>
 
       <emu-clause id="sec-weakset-iterable" type="built-in function">

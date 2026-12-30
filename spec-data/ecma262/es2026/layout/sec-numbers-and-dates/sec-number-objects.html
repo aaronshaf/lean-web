@@ -9,7 +9,7 @@
         <li>{{fact}}</li>
         <li>{{= steps sec-number-constructor-number-value}}creates and initializes a new Number object when called as a constructor.</li>
         <li>{{= steps sec-number-constructor-number-value}}performs a type conversion when called as a function rather than as a constructor.</li>
-        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-number-constructor-number-value}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Number behaviour must include a `super` call to the Number constructor to create and initialize the subclass instance with a [[NumberData]] internal slot.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-number-constructor-number-value; issue what-instances-are}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Number behaviour must include a `super` call to the Number constructor to create and initialize the subclass instance with a [[NumberData]] internal slot.</li>
       </ul>
 
       <emu-clause id="sec-number-constructor-number-value" type="built-in function">

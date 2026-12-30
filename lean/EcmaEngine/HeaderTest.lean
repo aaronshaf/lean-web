@@ -118,6 +118,28 @@ theorem conversions_take_language_values : programs.all (fun P => conversions.al
 
 /-! ## Wrong data -/
 
+/-! ## Dates (§21.4.1) -/
+
+/-- Whether the first step of an algorithm returns *NaN* when one of its parameters is *NaN*: "If _hour_ is not finite, _min_ is not finite, … return *NaN*", for each of them. -/
+def givesNaNForNaN (a : Alg) : Bool := match a.body with
+  | .steps (.if_ _ c [.return_ _ (.lit (.number .nan))] [] :: _) =>
+    let asked : Cond → List Name
+      | .not (.pred .isFinite [.var x]) | .is (.var x) (.lit (.number .nan)) => [x]
+      | .or cs => cs.flatMap fun | .not (.pred .isFinite [.var x]) => [x] | _ => []
+      | _ => []
+    a.params.all fun p => (asked c).contains p.name
+  | _ => false
+
+/-- The abstract operations that §21.4.1 defines on time values, and on the numbers that they are made of. -/
+def onTimeValues : List Name := [n%"Day", n%"TimeWithinDay", n%"DaysInYear", n%"DayFromYear", n%"TimeFromYear", n%"YearFromTime", n%"DayWithinYear", n%"InLeapYear", n%"MonthFromTime",
+  n%"DateFromTime", n%"WeekDay", n%"HourFromTime", n%"MinFromTime", n%"SecFromTime", n%"msFromTime", n%"LocalTime", n%"UTC", n%"MakeTime", n%"MakeDay", n%"MakeDate", n%"MakeFullYear", n%"TimeClip"]
+
+/-- spec 010 FR12 (§21.4.1): "in every case, if any argument to one of these functions is *NaN*, the result will be *NaN*". Each of them returns *NaN* for it in its first step, or takes a finite
+time value or an integral Number, and so no *NaN*, by its header. (What the notation keeps of "a finite time value" is that it is an integral Number.) -/
+theorem date_operations_keep_nan : programs.all (fun P => onTimeValues.all fun f => match P.algs.find? f with
+    | some a => !a.params.isEmpty && (givesNaNForNaN a || a.params.all fun p => match p.type with | .kind .integralNumber => true | _ => false)
+    | none => false) = true := by decide +kernel
+
 /-- spec 010 FR12, spec 005 FR13 (§6.1.7.3, §6.2.4): `returned` refuses a return completion and a value that is in no completion; `others` finds a completion of another kind that is
 returned after a loop or in one branch; and `isNormalReturn` refuses the return type of another method. -/
 theorem other_headers_are_refused :

@@ -172,10 +172,11 @@ def table : List (Name × List Name) := [
     n%"Source Text Module Record.InitializeEnvironment"]),
   -- §20.5.5.6: "one of the global URI handling functions was used in a way that is incompatible with its definition".
   (use .makesError n%"URIError", [n%"Encode", n%"Decode"]),
-  -- §9.1.1.1.10, §9.1.1.2.10: GetThisBinding "is never used within this specification" for a Declarative or an Object Environment Record: an environment gets it from
-  -- GetThisEnvironment (§9.4.3), whose environments have a *this* binding, and these two have none. §9.1.1.2.3 says it of CreateImmutableBinding of an Object Environment
+  -- §9.1.1.1.9, §9.1.1.2.9: GetThisBinding "is never used within this specification" for a Declarative or an Object Environment Record. Three rules ask for it of what
+  -- GetThisEnvironment (§9.4.3) gives, which has a *this* binding, and these two have none. [[Construct]] (§10.2.2) asks the environment that PrepareForOrdinaryCall made, a Function
+  -- Environment Record. §9.1.1.2.3 says it of CreateImmutableBinding of an Object Environment
   -- Record: BlockDeclarationInstantiation and the others call it for a new Declarative Environment Record or a global one, whose [[DeclarativeRecord]] gets it.
-  -- §9.1.1.5.3: and of DeleteBinding of a Module Environment Record, which `delete x` would ask for (§13.5.1.2), an early error in strict mode code (§13.5.1.1).
+  -- §9.1.1.5.2: and of DeleteBinding of a Module Environment Record, which `delete x` would ask for (§13.5.1.2), an early error in strict mode code (§13.5.1.1).
   (use .callsMethod n%"GetThisBinding", [n%"ResolveThisBinding", n%"ECMAScript function object.[[Construct]]", n%"Evaluation@SuperProperty.1",
     n%"Evaluation@SuperProperty.2"]),
   (use .callsMethod n%"CreateImmutableBinding", [n%"EvalDeclarationInstantiation", n%"BlockDeclarationInstantiation", n%"GlobalDeclarationInstantiation",
@@ -186,6 +187,11 @@ def table : List (Name × List Name) := [
   (use .callsMethod n%"DeleteBinding", [n%"Global Environment Record.DeleteBinding", n%"Evaluation@UnaryExpression.2"]),
   -- §9.1.1: a Module Environment Record is made for a module when it is linked.
   (use .calls n%"NewModuleEnvironment", [n%"Synthetic Module Record.Link", n%"Source Text Module Record.InitializeEnvironment"]),
+  -- §9.5.2: a host that is no web browser has the default of HostMakeJobCallback, whose [[HostDefined]] is ~empty~. The host here keeps in that field who registered the callback, and no step
+  -- can tell: the one that reads a field of this name reads it of a GraphLoadingState Record, "for communication with the host".
+  (use .reads n%"HostDefined", [n%"InnerModuleLoading"]),
+  (use .asks n%"HostDefined", []),
+  (use .sets n%"HostDefined", []),
   -- §9.8: "an agent does not cause another agent to become blocked except via explicit APIs that provide blocking".
   (use .calls n%"SuspendThisAgent", [n%"DoWait"]),
   (use .calls n%"DoWait", [n%"%Atomics.wait%", n%"%Atomics.waitAsync%"]),
@@ -195,7 +201,7 @@ def table : List (Name × List Name) := [
   -- §10.4.6, §28.3: "such an object is created for each module that is imported by" a |NameSpaceImport|; `import()` and a name that stands for a namespace ask for it too.
   (use .calls n%"ModuleNamespaceCreate", [n%"GetModuleNamespace"]),
   (use .calls n%"GetModuleNamespace", [n%"ContinueDynamicImport", n%"module namespace exotic object.[[Get]]", n%"Source Text Module Record.InitializeEnvironment"]),
-  -- §25.1.3, §25.2.2: the length of a fixed-length buffer.
+  -- §25.1.2, §25.2.1: the length of a fixed-length buffer.
   (use .sets n%"ArrayBufferByteLength", [n%"DetachArrayBuffer", n%"AllocateArrayBuffer", n%"AllocateSharedArrayBuffer", n%"%ArrayBuffer.prototype.resize%"]),
   (use .sets n%"ArrayBufferByteLengthData", [n%"AllocateSharedArrayBuffer"]),
   -- §27.2: a promise is settled once: only the functions of CreateResolvingFunctions fulfill or reject it, and they ask [[Value]] of _alreadyResolved_ first.

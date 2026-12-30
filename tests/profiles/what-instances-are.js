@@ -12,6 +12,8 @@ log(first.isPrototypeOf(numbers()), Object.getPrototypeOf(first).isPrototypeOf(n
 try { late; } catch (e) { log(e.name); }
 let late;
 log(new Object(log) === log);
+const subclass = (C) => class extends C { constructor(...args) { return Reflect.construct(C, args, new.target); } };
+log(...[class extends Map {}, subclass(Map)].map((C) => new C([[1, 2]]).get(1)), ...[Set, Array, Date, Error, Function].map((C) => new (subclass(C))() instanceof C), new (subclass(Promise))(() => {}) instanceof Promise);
 const bound = log.bind();
 log("prototype" in bound, typeof new (function () {}.bind())());
 log(Object.getOwnPropertyDescriptor(class {}, "prototype").writable, typeof class { static name = 1; }.name);
@@ -29,6 +31,7 @@ false false false false false
 false false
 "ReferenceError"
 true
+2 2 true true true true true true
 false "object"
 false "number"
 Infinity

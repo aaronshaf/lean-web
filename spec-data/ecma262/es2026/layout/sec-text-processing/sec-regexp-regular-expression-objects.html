@@ -1875,7 +1875,7 @@
         <li>{{fact}}</li>
         <li>{{= steps sec-regexp-pattern-flags}}creates and initializes a new RegExp object when called as a constructor.</li>
         <li>{{= steps sec-regexp-pattern-flags}}when called as a function rather than as a constructor, returns either a new RegExp object, or the argument itself if the only argument is a RegExp object.</li>
-        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-regexp-pattern-flags}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified RegExp behaviour must include a `super` call to the RegExp constructor to create and initialize subclass instances with the necessary internal slots.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-regexp-pattern-flags; issue what-instances-are}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified RegExp behaviour must include a `super` call to the RegExp constructor to create and initialize subclass instances with the necessary internal slots.</li>
       </ul>
 
       <emu-clause id="sec-regexp-pattern-flags" type="built-in function">
