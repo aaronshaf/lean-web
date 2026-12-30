@@ -314,9 +314,37 @@ impl Idl {
         whole.chain(self.partials.values().flatten()).flat_map(|one| &one.members)
     }
 
+    /// The names of the interfaces, mixins and namespaces whose member leads to the same definition as this one, but for its own: “The ⟦`x`⟧ attribute”
+    /// is defined once for `DOMPointReadOnly` and `DOMPoint` (Geometry §2), and its steps are those of both. In alphabetical order.
+    pub fn also<'a>(&'a self, member: &'a Member) -> Vec<&'a str> {
+        let is_one = |other: &&Member| {
+            other.link == member.link
+                && other.name() == member.name()
+                && other.is_static == member.is_static
+                && other.of != member.of
+        };
+        let found: std::collections::BTreeSet<&str> = match member.link.is_empty() {
+            true => Default::default(),
+            false => self.members().filter(is_one).map(|other| other.of.as_str()).collect(),
+        };
+        found.into_iter().collect()
+    }
+
     /// The names of the interfaces, in alphabetical order.
     pub fn interfaces(&self) -> impl Iterator<Item = &Interface> {
         self.interfaces.values()
+    }
+
+    /// The names of what an object can be, each with the interface, mixin or callback interface that it names. An interface can have more than one:
+    /// `[LegacyWindowAlias=SVGPoint] interface DOMPoint` (Web IDL §3.4.8).
+    pub fn names_of_interfaces(&self) -> impl Iterator<Item = (&str, &str)> {
+        let all = [&self.interfaces, &self.mixins, &self.callback_interfaces];
+        let own = all.into_iter().flat_map(|map| map.keys().map(|name| (name.as_str(), name.as_str())));
+        let others = self.interfaces.values().flat_map(|one| {
+            let aliases = one.extended.iter().filter(|extended| extended.name == "LegacyWindowAlias");
+            aliases.flat_map(|extended| &extended.values).map(|alias| (alias.as_str(), one.name.as_str()))
+        });
+        own.chain(others)
     }
 
     /// The mixins that an interface includes.
@@ -877,5 +905,27 @@ mod tests {
         assert_eq!(map.members[1].kind, MemberKind::Collection("setlike".into()));
         assert_eq!(map.members[2].kind, MemberKind::Stringifier);
         assert!(map.members[4].is_static);
+    }
+
+    /// spec 020 FR1, FR2: an interface can have other names on `Window` (Web IDL §3.4.8), and one definition can be that of the same member of several
+    /// interfaces: “The ⟦`x`⟧ attribute” of `DOMPointReadOnly` and `DOMPoint` (Geometry §2).
+    #[test]
+    fn names_and_definitions_that_interfaces_share_are_known() {
+        let idl = read(
+            "interface Fixed { readonly attribute double <a href=#x>x</a>; static Fixed <a href=#of>of</a>(); };\n\
+             [LegacyWindowAlias=(OldPoint,Older)] interface Point : Fixed { attribute double <a href=#x>x</a>; attribute double <a href=#x>y</a>; \
+             Point <a href=#of>of</a>(); };\n\
+             interface Other { attribute double x; }; interface mixin More {}; callback interface Back { undefined go(); };",
+        );
+        let names: BTreeMap<&str, &str> = idl.names_of_interfaces().collect();
+        assert_eq!((names["Point"], names["OldPoint"], names["Older"]), ("Point", "Point", "Point"));
+        assert_eq!((names["More"], names["Back"], names.len()), ("More", "Back", 7));
+        let of = |name: &str| {
+            idl.members_of(name).map(|member| (member.name(), idl.also(member))).collect::<Vec<_>>()
+        };
+        // What one of them has as a static member is another thing, and so is a member with another name.
+        assert_eq!(of("Fixed"), [("x", vec!["Point"]), ("of", vec![])]);
+        assert_eq!(of("Point"), [("x", vec!["Fixed"]), ("y", vec![]), ("of", vec![])]);
+        assert_eq!(of("Other"), [("x", vec![])]);
     }
 }

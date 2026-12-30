@@ -362,6 +362,19 @@ fn of_idl(term: &Term, vocabulary: &Vocabulary) -> Term {
         Term::Node("not", parts) if let Some(has) = has_entry(&parts[0]) => {
             Term::node("is", vec![has, Term::node("false", vec![])])
         }
+        // `SVGPoint` is another name of `DOMPoint`, whose objects have the slot.
+        Term::Node("tslot", parts) if parts[0].text() == "Object" => {
+            let name = vocabulary.interface_named(parts[1].text()).unwrap_or(parts[1].text());
+            Term::node("tslot", vec![parts[0].clone(), Term::word(name)])
+        }
+        Term::Node("call", parts)
+            if parts[0].text() == "TheInterface"
+                && let [Term::Node("string", name)] = parts[1].parts()
+                && let Some(own) = vocabulary.interface_named(name[0].text()) =>
+        {
+            let own = Term::node("string", vec![Term::word(own)]);
+            Term::node("call", vec![parts[0].clone(), Term::List(vec![own])])
+        }
         Term::Node("isa", parts) => {
             let name = match &parts[1] {
                 Term::Node("tslot", of) => Some(of[1].text()).filter(|name| vocabulary.is_a_value_type(name)),
@@ -444,7 +457,16 @@ fn in_place(term: &Term) -> Term {
                 Term::Node("steps", parts) => parts[0].parts().to_vec(),
                 one => vec![one],
             });
-            Term::node("steps", vec![Term::List(flat.collect())])
+            let mut steps: Vec<Term> = flat.collect();
+            // “throw a `QuotaExceededError` and terminate the algorithm”: the second only says what the first does.
+            let ends = Term::node("return", vec![Term::node("enum", vec![Term::word("unused")])]);
+            if steps.last() == Some(&ends) && steps.iter().rev().nth(1).is_some_and(parse::leaves) {
+                steps.pop();
+            }
+            match steps.len() {
+                1 => steps.remove(0),
+                _ => Term::node("steps", vec![Term::List(steps)]),
+            }
         }
         Term::Node(head, parts) => Term::Node(head, parts.iter().map(in_place).collect()),
         Term::List(parts) => Term::List(parts.iter().map(in_place).collect()),
@@ -462,6 +484,18 @@ fn calls_for_each(term: &Term) -> bool {
     };
     matches!(term, Term::Node("steps", parts) if same_call(parts[0].parts()))
         || term.parts().iter().any(calls_for_each)
+}
+
+/// Whether a reading asks for an object with the slot of an interface that nothing declares. A type of values stands there until `finished`.
+fn asks_for_no_interface(term: &Term, vocabulary: &Vocabulary) -> bool {
+    match term {
+        Term::Node("tslot", parts) if parts[0].text() == "Object" => {
+            let name = parts[1].text();
+            let is_there = vocabulary.interface_named(name).is_some() || vocabulary.is_a_value_type(name);
+            !matches!(parts[1], Term::Meta(_)) && !is_there
+        }
+        _ => term.parts().iter().any(|part| asks_for_no_interface(part, vocabulary)),
+    }
 }
 
 /// “either a or b” and “is one of …” with only one side.
@@ -831,6 +865,10 @@ impl Reader<'_> {
             }
             // In a text of the web `[[x]]` alone is what the object has, but in a list of names (`linked`).
             if self.links.is_some() && read.term.is("fieldname") && !self.is_a_slots_name(at) {
+                return;
+            }
+            // “is a `u`” asks for an element, and no object has a slot of that name: a kind of object is an interface that some IDL declares.
+            if self.links.is_some_and(|(vocabulary, _)| asks_for_no_interface(&read.term, vocabulary)) {
                 return;
             }
             if reads.len() < READINGS {
@@ -2338,6 +2376,7 @@ impl Reader<'_> {
             if negated {
                 place += 1;
             }
+            let start = place;
             let article = self.plain_at(place).to_string();
             if matches!(article.as_str(), "a" | "an" | "the") {
                 place += 1;
@@ -2357,34 +2396,7 @@ impl Reader<'_> {
                     "test",
                 ));
             }
-            // “_x_ is a ⟦`p`⟧ element”, “is an ⟦`a`⟧ or ⟦`area`⟧ element” (HTML §4.6.5).
-            {
-                let mut names = Vec::new();
-                let mut at = place;
-                while let Some((Meaning::Element(name), end)) = self.link(at) {
-                    names.push(Term::node("string", vec![Term::word(name.clone())]));
-                    at = end;
-                    while matches!(self.plain_at(at), "," | "or" | "a" | "an") {
-                        at += 1;
-                    }
-                }
-                if !names.is_empty() && matches!(self.plain_at(at), "element") {
-                    let args = std::iter::once(subject.term.clone()).chain(names).collect();
-                    let is = Term::node("call", vec![Term::word("IsAnHTMLElementNamed"), Term::List(args)]);
-                    let term = Term::node("is", vec![is, answer.clone()]);
-                    out.push((
-                        Read {
-                            end: at + 1,
-                            term,
-                            level: 0,
-                            open: CLOSED,
-                            cost: subject.cost + LINK,
-                            of: false,
-                        },
-                        "test",
-                    ));
-                }
-            }
+            out.extend(self.elements_named(&subject, start, negated).map(|read| (read, "test")));
             // “_x_ is a ⟦network error⟧”: its definition in words says which are. A section about a kind of thing defines it too: “is an
             // ⟦environment settings object⟧”.
             let kind = match self.link(place) {
@@ -2426,6 +2438,55 @@ impl Reader<'_> {
             }
         }
         out
+    }
+
+    /// “_x_ is a ⟦`p`⟧ element”, “is an ⟦`a`⟧ or ⟦`area`⟧ element” (HTML §4.6.5), “is an ⟦`iframe`⟧”, “is either a ⟦`thead`⟧ or a ⟦`tbody`⟧”: what
+    /// stands at `start`, behind “is” or “is not”. The text that defines an element says which namespace it is in.
+    fn elements_named(&self, subject: &Read, start: usize, negated: bool) -> Option<Read> {
+        let mut at = start;
+        let (is_either, is_neither) =
+            (self.plain_at(at) == "either", !negated && self.plain_at(at) == "neither");
+        at += usize::from(is_either || is_neither);
+        at += usize::from(matches!(self.plain_at(at), "a" | "an" | "the"));
+        let (mut names, mut end, mut kind) = (Vec::new(), start, None);
+        while let Some((Meaning::Element(name), after)) = self.link(at) {
+            let own = self.element_kind(at)?;
+            if *kind.get_or_insert(own) != own {
+                return None;
+            }
+            names.push(Term::node("string", vec![Term::word(name.clone())]));
+            (at, end) = (after, after);
+            while matches!(self.plain_at(at), "," | "or" | "nor" | "a" | "an") {
+                at += 1;
+            }
+        }
+        // “either” and “neither” are for several.
+        if names.is_empty() || (is_either || is_neither) && names.len() < 2 {
+            return None;
+        }
+        // “an ⟦`iframe`⟧ ⟦`srcdoc`⟧ document” is none.
+        let ends = [",", ".", ":", ";", ")", "and", "or", "but", "then", "that", "whose", "with"];
+        match self.plain_at(end) {
+            "element" | "elements" => end += 1,
+            word if self.tokens.get(end).is_none() || ends.contains(&word) => {}
+            _ => return None,
+        }
+        let kind = kind?;
+        let (name, given) = match names.len() {
+            1 => (format!("IsAn{kind}ElementNamed"), names.remove(0)),
+            _ => (format!("IsAn{kind}ElementNamedOneOf"), Term::node("list", vec![Term::List(names)])),
+        };
+        let is = Term::node("call", vec![Term::word(name), Term::List(vec![subject.term.clone(), given])]);
+        let answer = Term::node(if negated || is_neither { "false" } else { "true" }, vec![]);
+        let term = Term::node("is", vec![is, answer]);
+        Some(Read { end, term, level: 0, open: CLOSED, cost: subject.cost + LINK, of: false })
+    }
+
+    /// The kind of the element that the link at a token leads to: `HTML`, `SVG`, `MathML`.
+    fn element_kind(&self, at: usize) -> Option<&'static str> {
+        let (_, standard) = self.links?;
+        let target = vocabulary::target(standard, &self.tokens.get(at)?.link.as_ref()?.target);
+        vocabulary::element_kind(&target)
     }
 
     /// “_x_'s ⟦`type`⟧ attribute is in the ⟦Checkbox⟧ state”, “… is not in the ⟦A⟧ state or the ⟦B⟧ state”: which state its value stands for
@@ -4210,6 +4271,96 @@ CodePointsToString(#sourceText(|$n|)) is $s
             let found = read(&book, &names, category, words).expect("it reads");
             let found: Vec<String> = found.iter().map(crate::print::any).collect();
             assert_eq!(found, [means], "{words}");
+        }
+    }
+
+    /// A vocabulary with a text that defines some elements, one that defines others, and some IDL.
+    fn elements() -> Vocabulary {
+        let mut vocabulary = Vocabulary::default();
+        for (text, names) in [
+            ("html", &["a", "area", "iframe", "thead", "tbody", "u"][..]),
+            ("svg2", &["a", "text", "tspan"]),
+            ("ropes", &["rope"]),
+        ] {
+            let page: String = names
+                .iter()
+                .map(|name| format!("<p>The <dfn id=the-{name} data-dfn-type=element><code>{name}</code></dfn> element.</p>"))
+                .collect();
+            let page = notation::whatwg::Standard::parse(&page).expect("the page reads");
+            vocabulary.add(text, &page.definitions());
+        }
+        let mut idl = notation::idl::Idl::default();
+        idl.read_text(
+            "[LegacyWindowAlias=SVGPoint] interface DOMPoint { attribute double x; }; interface HTMLCanvasElement { attribute long width; };",
+        )
+        .expect("it reads");
+        vocabulary.declared(&idl);
+        vocabulary
+    }
+
+    /// spec 020 FR1: `SVGPoint` is another name of `DOMPoint` (Web IDL §3.4.8): the objects have the slot of the interface, and the constructor is its.
+    #[test]
+    fn another_name_of_an_interface_is_that_interface() {
+        let vocabulary = elements();
+        let shown =
+            |text: &str| print::cond(&finished(&vocabulary, &crate::parse::cond(text).expect("it reads")));
+        assert_eq!(shown("x is an Object with slot [[SVGPoint]]"), "x is an Object with slot [[DOMPoint]]");
+        assert_eq!(shown("x is TheInterface(\"SVGPoint\")"), "x is TheInterface(\"DOMPoint\")");
+        assert_eq!(shown("x is TheInterface(y)"), "x is TheInterface(y)");
+        // No IDL has these: that they are missing is said elsewhere.
+        assert_eq!(shown("x is an Object with slot [[SVGRope]]"), "x is an Object with slot [[SVGRope]]");
+        let asks =
+            |text: &str| asks_for_no_interface(&crate::parse::cond(text).expect("it reads"), &vocabulary);
+        assert!(
+            asks("x is an Object with slot [[u]]")
+                && asks("x is null or x is not an Object with slot [[canvas]]")
+        );
+        assert!(
+            !asks("x is an Object with slot [[SVGPoint]]") && !asks("x is an Object with slot [[double]]")
+        );
+    }
+
+    /// spec 020 FR1: an element is asked for by its name and by the text that defines it, and one of several by a list, “either” or not. “an
+    /// ⟦`iframe`⟧” alone is an element too, and “an ⟦`iframe`⟧ ⟦`srcdoc`⟧ document” is none.
+    #[test]
+    fn elements_are_asked_for_by_their_names() {
+        let vocabulary = elements();
+        let book = "[atom]\n@var($x)\n  _$x_\n[either]\n$a or $b\n  $a:either or $b:both\n[line]\nif $c then return x\n  If $c, then return.\n";
+        let book = Phrasebook::parse(book).expect("it reads");
+        let read = |words: &str| {
+            let language = Language { book: &book, vocabulary: &vocabulary, standard: "dom", own: None };
+            let found = every(language, "line", &Text::marked(&format!("If {words}, then return.")))
+                .expect("it is short");
+            found.first().map(|(term, _)| print::step(term).replace("if ", "").replace(" then return x", ""))
+        };
+        for (words, expected) in [
+            ("_x_ is a ⟦`thead`⟧(html#the-thead) element", "IsAnHTMLElementNamed(x, \"thead\") is true"),
+            ("_x_ is not an ⟦`iframe`⟧(html#the-iframe)", "IsAnHTMLElementNamed(x, \"iframe\") is false"),
+            ("_x_ is an ⟦`a`⟧(svg2#the-a) element", "IsAnSVGElementNamed(x, \"a\") is true"),
+            (
+                "_x_ is an ⟦`a`⟧(html#the-a) or ⟦`area`⟧(html#the-area) element",
+                "IsAnHTMLElementNamedOneOf(x, « \"a\", \"area\" ») is true",
+            ),
+            (
+                "_x_ is either a ⟦`text`⟧(svg2#the-text) or a ⟦`tspan`⟧(svg2#the-tspan)",
+                "IsAnSVGElementNamedOneOf(x, « \"text\", \"tspan\" ») is true",
+            ),
+            (
+                "_x_ is neither an ⟦`a`⟧(html#the-a) nor an ⟦`area`⟧(html#the-area) element",
+                "IsAnHTMLElementNamedOneOf(x, « \"a\", \"area\" ») is false",
+            ),
+        ] {
+            assert_eq!(read(words).as_deref(), Some(expected), "{words}");
+        }
+        for words in [
+            "_x_ is an ⟦`iframe`⟧(html#the-iframe) document",
+            "_x_ is either a ⟦`thead`⟧(html#the-thead) element",
+            // Nobody said of which namespace the elements of this text are.
+            "_x_ is a ⟦`rope`⟧(ropes#the-rope) element",
+            // HTML's and SVG's are two kinds, and no question of one name asks for both.
+            "_x_ is an ⟦`a`⟧(html#the-a) or an ⟦`text`⟧(svg2#the-text) element",
+        ] {
+            assert_eq!(read(words), None, "{words}");
         }
     }
 }

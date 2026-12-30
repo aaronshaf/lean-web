@@ -10,7 +10,7 @@ use notation::idl::{Argument, Idl, Member, MemberKind};
 use notation::prose::{Kind, Mark, Text};
 use notation::whatwg::Listed;
 
-use crate::file::{self, Clause, Item};
+use crate::file::{self, Clause, Header, Item};
 use crate::read::Own;
 use crate::term::{Line, Term, UNTRANSCRIBED};
 use crate::vocabulary::{self, Meaning, Vocabulary};
@@ -38,12 +38,23 @@ pub struct Heading {
     pub throws: bool,
     /// The values that the introduction gives to optional parameters.
     pub defaults: Vec<(String, String)>,
+    /// The other interfaces and mixins that have the member with these steps.
+    pub also: Vec<String>,
 }
+
+/// The fact in a header that names them: `where also("DOMPoint")`.
+pub const ALSO: &str = "also";
 
 impl Heading {
     /// Whose steps they are.
     pub fn own(&self) -> Option<Own> {
         own(&self.name, self.params.iter().map(|(name, optional)| (name.as_str(), *optional)))
+    }
+
+    /// The interface of a member.
+    fn of(&self) -> &str {
+        let plain = self.name.rsplit_once(' ').map_or(self.name.as_str(), |(_, name)| name);
+        plain.split('.').next().unwrap_or(plain)
     }
 
     fn text(&self) -> String {
@@ -225,7 +236,7 @@ fn of_member(
     };
     // The IDL says which member it is, by the definition that the member's name leads to.
     if let Some(found) = members.by_link.get(format!("{standard}#{id}").as_str()) {
-        return Some(steps_of(found, kind));
+        return Some(steps_of(members.idl, found, kind));
     }
     if !is_code && !id.starts_with("dom-") {
         return None;
@@ -234,17 +245,27 @@ fn of_member(
     if is_new {
         let found =
             members.idl.members_of(member).find(|m| matches!(m.kind, MemberKind::Constructor { .. }))?;
-        return Some(steps_of(found, kind));
+        return Some(steps_of(members.idl, found, kind));
     }
     let interface = owner(members.idl, id, of, member)?;
     let found = members.idl.members_of(&interface).find(|m| m.name() == member)?;
     matches!(found.kind, MemberKind::Attribute { .. } | MemberKind::Operation { .. })
-        .then(|| steps_of(found, kind))
+        .then(|| steps_of(members.idl, found, kind))
 }
 
-/// The header of the steps of a member: `new Event(thisObject, type, optional eventInitDict)`, `set Node.nodeValue(thisObject, givenValue)`.
-fn steps_of(member: &Member, kind: &str) -> Heading {
-    let (of, name) = (&member.of, member.name());
+/// The header of the steps of a member: `new Event(thisObject, type, optional eventInitDict)`, `set Node.nodeValue(thisObject, givenValue)`. A setter is
+/// only that of the members that can be set: `DOMPointReadOnly` has none.
+fn steps_of(idl: &Idl, member: &Member, kind: &str) -> Heading {
+    let mut all = vec![member.of.as_str()];
+    all.extend(idl.also(member));
+    let can_be_set = |of: &&str| {
+        let own = idl.members_of(of).find(|other| other.link == member.link && other.name() == member.name());
+        !matches!(own.map(|own| &own.kind), Some(MemberKind::Attribute { read_only: true, .. }))
+    };
+    if kind == "set" && all.iter().any(can_be_set) {
+        all.retain(can_be_set);
+    }
+    let (of, name) = (all[0], member.name());
     let mut params = if member.is_static { vec![] } else { vec![("thisObject".to_string(), false)] };
     let is_static = if member.is_static { "static " } else { "" };
     let name = match &member.kind {
@@ -263,7 +284,31 @@ fn steps_of(member: &Member, kind: &str) -> Heading {
             format!("{kind} {of}.{name}")
         }
     };
-    Heading { name, params, throws: false, defaults: vec![] }
+    let also = all[1..].iter().map(|of| of.to_string()).collect();
+    Heading { name, params, throws: false, defaults: vec![], also }
+}
+
+/// The interfaces that a header names beside its own.
+fn also_of(header: &Header) -> impl Iterator<Item = &str> {
+    let facts = header.facts.iter().filter(|fact| fact.parts()[0].text() == ALSO);
+    facts.flat_map(|fact| fact.parts()[1].parts()).map(|name| name.parts()[0].text())
+}
+
+/// What is wrong with the interfaces that a header names beside its own, when the IDL says something else.
+pub fn wrongly_also(idl: &Idl, header: &Header) -> Option<String> {
+    let own = own(&header.name, std::iter::empty())?;
+    let kind = header.name.split(' ').next().filter(|word| matches!(*word, "set")).unwrap_or("get");
+    let called = header.name.rsplit_once('.').map(|(_, name)| name);
+    let is_one = |member: &&Member| match called {
+        Some(name) => member.name() == name && member.is_static == header.name.contains("static "),
+        None => matches!(member.kind, MemberKind::Constructor { .. }),
+    };
+    let member = idl.members_of(&own.interface).find(is_one)?;
+    let expected = steps_of(idl, member, kind);
+    let expected: BTreeSet<&str> = expected.also.iter().map(String::as_str).chain([expected.of()]).collect();
+    let found: BTreeSet<&str> = also_of(header).chain([own.interface.as_str()]).collect();
+    (expected != found)
+        .then(|| format!("its definition is that of {expected:?}, and its header names {found:?}"))
 }
 
 /// The header that the words of an algorithm give it.
@@ -274,7 +319,7 @@ fn of_words(words: &Vocabulary, standard: &str, listed: &Listed) -> Heading {
     match words.meaning(&key) {
         Some(Meaning::Operation(op) | Meaning::Condition(op)) => {
             let params = op.params.iter().map(|p| (p.alias.clone(), p.optional)).collect();
-            Heading { name: op.name.clone(), params, throws: op.throws, defaults: vec![] }
+            Heading { name: op.name.clone(), params, throws: op.throws, defaults: vec![], also: vec![] }
         }
         // What has steps and is spoken of as a thing is computed by them.
         _ => {
@@ -302,7 +347,7 @@ fn of_words(words: &Vocabulary, standard: &str, listed: &Listed) -> Heading {
                     params.extend(more.into_iter().map(|alias| (alias, false)));
                 }
             }
-            Heading { name, params, throws: false, defaults: vec![] }
+            Heading { name, params, throws: false, defaults: vec![], also: vec![] }
         }
     }
 }
@@ -424,7 +469,12 @@ fn terms_of(params: &[(String, bool)]) -> Vec<Term> {
 
 /// The entry of a list of steps, from its header and its steps.
 pub fn entry(listed: &Listed, heading: &Heading, lines: Vec<Line>) -> anyhow::Result<Clause> {
-    let header = file::header(&heading.text())?;
+    let mut header = file::header(&heading.text())?;
+    if !heading.also.is_empty() {
+        let of =
+            heading.also.iter().map(|name| Term::node("string", vec![Term::word(name.clone())])).collect();
+        header.facts.push(Term::node("fact", vec![Term::word(ALSO), Term::List(of)]));
+    }
     Ok(Clause { id: listed.id.clone(), items: vec![Item::Algorithm(header, lines)], of: None })
 }
 

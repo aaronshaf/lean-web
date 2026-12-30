@@ -32,6 +32,24 @@ pub fn target(standard: &str, link: &str) -> String {
     if link.starts_with('#') { format!("{standard}{link}") } else { link }
 }
 
+/// The namespace of an element, by the text that defines it, as the names of operations have it: `HTML`, `SVG`, `MathML`. None for a text of which
+/// nobody has said yet which elements it defines: a sentence about one of these is not read, and `gen --check` names it.
+pub fn element_kind(target: &str) -> Option<&'static str> {
+    match target.split('#').next().unwrap_or_default() {
+        "mathml-core" => Some("MathML"),
+        "svg11" | "svg2" | "svg-paths" | "svg-animations" | "svg-strokes" | "svg-markers"
+        | "filter-effects" | "filter-effects-2" | "css-masking" => Some("SVG"),
+        "html"
+        | "html51"
+        | "html-ruby-extensions"
+        | "fenced-frame"
+        | "geolocation-element"
+        | "install-element"
+        | "mediacapture-extensions" => Some("HTML"),
+        _ => None,
+    }
+}
+
 /// What a link to a definition means.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Meaning {
@@ -202,6 +220,8 @@ pub struct Vocabulary {
     values: BTreeSet<String>,
     /// For each interface of IDL, what its objects are: that one, those it inherits from, and the mixins of them all.
     kinds: BTreeMap<String, Vec<String>>,
+    /// The names of all interfaces, mixins and callback interfaces, each with the one that it names.
+    interfaces: BTreeMap<String, String>,
 }
 
 /// A name of words: `create an element` is `CreateAnElement`.
@@ -881,6 +901,8 @@ impl Vocabulary {
         self.dictionaries.extend(idl.dictionaries.keys().cloned());
         self.values
             .extend(idl.callbacks.keys().chain(idl.enumerations.keys()).chain(idl.typedefs.keys()).cloned());
+        let names = idl.names_of_interfaces().map(|(name, of)| (name.to_string(), of.to_string()));
+        self.interfaces.extend(names);
         for interface in idl.interfaces() {
             let mut kinds = vec![interface.name.clone()];
             let mut at = Some(interface);
@@ -895,6 +917,11 @@ impl Vocabulary {
             }
             self.kinds.insert(interface.name.clone(), kinds);
         }
+    }
+
+    /// The interface that a name names, or the mixin or the callback interface: `DOMPoint` for itself and for `SVGPoint`.
+    pub fn interface_named(&self, name: &str) -> Option<&str> {
+        self.interfaces.get(name).map(String::as_str)
     }
 
     /// Whether an object of an interface is one of another one too: the interface itself, those that it inherits from, and their mixins.

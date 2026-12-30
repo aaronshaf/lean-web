@@ -133,7 +133,7 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "foreachat" => &[Name, Expr, Name],
         "ifthenelse" => &[Cond, Step, Step],
         "else" | "repeat" | "anyorder" | "parts" | "break" | "continue" | "landing" => &[],
-        "elsedo" | "goeson" => &[Step],
+        "elsedo" | "goeson" | "earlier" => &[Step],
         "error" => &[Cond],
         "mustcover" => &[Expr, Name],
         "rulesof" => &[Name],

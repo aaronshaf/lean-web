@@ -42,6 +42,7 @@ mod dictionary;
 mod draft;
 mod edition;
 mod file;
+mod given;
 mod instances;
 mod json;
 mod known;

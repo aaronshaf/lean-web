@@ -51,7 +51,7 @@ struct Names {
 }
 
 /// The condition of a branch and what is on its line.
-fn branch(step: &Term) -> Option<(Option<&Term>, Option<&Term>)> {
+pub fn branch(step: &Term) -> Option<(Option<&Term>, Option<&Term>)> {
     match step {
         Term::Node("if" | "elseif", parts) => Some((Some(&parts[0]), None)),
         Term::Node("ifthen" | "elseifthen" | "ifgoeson" | "elseifgoeson", parts) => {

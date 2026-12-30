@@ -862,8 +862,11 @@ impl Parser {
                 let goes_on = if first == "if" { "ifgoeson" } else { "elseifgoeson" };
                 return Ok((Term::node(goes_on, vec![condition, step]), true));
             }
-            if second.is_none() && self.take_word("else") {
-                return Ok((Term::node("ifthenelse", vec![condition, step, self.steps()?]), false));
+            if self.take_word("else") {
+                let whole = Term::node("ifthenelse", vec![condition, step, self.steps()?]);
+                // “Otherwise, _x_ is the second. Return it if it is there, and if not, return _y_.”
+                let line = if second.is_none() { whole } else { Term::node("elsedo", vec![whole]) };
+                return Ok((line, false));
             }
             // “If _c_, then queue a task to run the following steps:” has the steps of the closure under it.
             let opens = closure_of(&step).is_some();
@@ -880,6 +883,11 @@ impl Parser {
             let step = self.steps()?;
             let opens = closure_of(&step).is_some();
             return Ok((Term::node("elsedo", vec![step]), opens));
+        }
+        if self.is_word("earlier") && matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "set") {
+            // `earlier set x = e`: what a paragraph behind some steps says of a value that one of them gave (`before.rs`).
+            self.at += 1;
+            return Ok((Term::node("earlier", vec![self.steps()?]), false));
         }
         if self.is_word("abort") && matches!(self.peek_at(1), Some(Tok::Name(n)) if n == "when") {
             // `abort when c`: the steps under it, with a test in front of each that ends them (Infra §3.7).
@@ -1062,6 +1070,12 @@ impl Parser {
         }
         let mut steps = vec![first];
         while self.take_symbol(";") {
+            // `if x is ~failure~ then return x; let (a, b) = x` has both steps under the condition: the second is for `else`.
+            ensure!(
+                !steps.last().is_some_and(leaves),
+                "nothing runs after a step that leaves, in `{}`",
+                self.line
+            );
             // `let x = f(); if x is ~empty~ then return y`: an “if” can only be the last one.
             if self.is_word("if") {
                 let (last, opens) = self.line_start()?;
@@ -1144,6 +1158,11 @@ impl Parser {
             tok => bail!("expected a step, found {tok:?} in `{}`", self.line),
         }
     }
+}
+
+/// Whether nothing runs after a step, on the same line.
+pub fn leaves(step: &Term) -> bool {
+    matches!(step, Term::Node("return" | "throw" | "jumpto" | "break" | "continue", _))
 }
 
 /// The text of a note, with `\"` for `"` undone.
@@ -1508,6 +1527,31 @@ mod tests {
         }
         for text in ["x = 1", "let x", "if a is b", "return", "x"] {
             assert!(line(text).is_err(), "{text}");
+        }
+    }
+
+    /// spec 010 FR2: nothing stands behind a step that leaves, on the same line: it would never run. What is meant is said with `else`, which can
+    /// stand behind the second condition too.
+    #[test]
+    fn nothing_stands_behind_a_step_that_leaves() {
+        for text in [
+            "return x; let y = x",
+            "if x is ~failure~ then return ~failure~; let (a, b) = x",
+            "throw TypeError; set x = y",
+            "if x is null then set y = 1; continue; set y = 2",
+            "jump to \"end\"; perform Op(x)",
+            "for each x in xs do break; perform Op(x)",
+        ] {
+            let error = line(text).expect_err(text).to_string();
+            assert!(error.contains("nothing runs after a step that leaves"), "{error}");
+        }
+        for text in [
+            "if x is ~failure~ then return ~failure~ else let (a, b) = x",
+            "else if #listLength(x) > 1 then return x[1] else return y",
+            "let y = x; return y",
+        ] {
+            let (term, _) = line(text).unwrap_or_else(|e| panic!("{e:#}"));
+            assert_eq!(print::step(&term), text);
         }
     }
 }

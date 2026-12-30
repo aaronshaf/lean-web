@@ -380,6 +380,7 @@ pub fn step(term: &Term) -> String {
         ("until", [condition]) => format!("until {}", cond(condition)),
         // The generator adds the alias that says whether they were aborted.
         ("abortwhen", [condition, ..]) => format!("abort when {}", cond(condition)),
+        ("earlier", [step]) => format!("earlier {}", self::step(step)),
         ("jumpto", [label]) => format!("jump to \"{}\"", label.text()),
         ("repeat" | "break" | "continue" | "landing" | UNTRANSCRIBED, []) => head.to_string(),
         // Only the generated Lean has it, and the tests of what it is made of.
@@ -547,6 +548,7 @@ const STEPS: &[&str] = &[
     SEVERAL,
     "parts",
     "goeson",
+    "earlier",
     "bytype",
     "case",
     "foreach",
@@ -578,3 +580,61 @@ const CONDITIONS: &[&str] = &[
     "derives",
     "pred",
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::{any, step};
+
+    /// spec 010 FR2: a message can name every step, by its line.
+    #[test]
+    fn every_step_can_be_shown() {
+        for line in [
+            "let x = 1",
+            "let (x, y) = z",
+            "set x = 1",
+            "earlier set x = Least(x)",
+            "return x",
+            "perform Op(x)",
+            "assert x is null",
+            "throw TypeError",
+            "note \"what it is for\"",
+            "#append(x, y)",
+            "let x = 1; let y = 2",
+            "if x is null then",
+            "if x is null then return y",
+            "if x is null then return y else return z",
+            "if x is null then return y else if y is null then return x else return z",
+            "if x is null then let y = 1 and then",
+            "else if x is null then",
+            "else if x is null then return y",
+            "else if x is null then let y = 1 and then",
+            "else",
+            "else return x",
+            "let x = 1 and then",
+            "while x is null",
+            "while x is null do set x = 1",
+            "repeat",
+            "abort when x is null",
+            "in one step",
+            "in parts",
+            "by type of x in ~sec-a~",
+            "case Number",
+            "for each x in y",
+            "for each (x, y) in z",
+            "for each x in y do perform Op(x)",
+            "for each x in y satisfying (x is null)",
+            "for each x in y with the next at z",
+            "repeat followed by set x = 1",
+            "catch E of x",
+            "in any order",
+            "landing",
+            "until x is null",
+            "break",
+            "continue",
+        ] {
+            let (term, _) = crate::parse::line(line).unwrap_or_else(|e| panic!("{e:#}: {line}"));
+            assert_eq!(step(&term), line);
+            assert_eq!(any(&term), line);
+        }
+    }
+}

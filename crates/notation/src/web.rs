@@ -2737,16 +2737,24 @@ struct Lists {
     steps: String,
     operations: String,
     words: String,
+    begun: String,
 }
 
 impl Lists {
     const HEAD: &str = "# What is missing here (spec 004 FR17, FR25): the steps that are left out, by algorithm and place, the operations that the algorithms\n\
          # call and nothing defines, and the words of the text that neither a step nor a unit has. A run that gets to such a step or\n\
          # operation stops and names it. `notation web lists` writes this list, and `gen --check` compares it.\n";
+    /// What stands in front of the aliases that a text begins with “Set”, which are not missing.
+    const BEGUN: &str = "# The aliases that the text begins with “Set” and not with “Let”: whoever reads the steps sees here that no name is one with a mistake.\n";
 
     fn add(&mut self, entry: &Entry, found: &Found) {
-        let [Item::Algorithm(header, _)] = entry.clause.items.as_slice() else { return };
+        let [Item::Algorithm(header, lines)] = entry.clause.items.as_slice() else { return };
         let name = &header.name;
+        let begun = aliases::introduce(&header.params, &mut lines.clone());
+        if !begun.is_empty() {
+            let begun: Vec<&str> = begun.iter().map(String::as_str).collect();
+            self.begun.push_str(&format!("{name}: {}\n", begun.join(", ")));
+        }
         if !found.left_out.is_empty() {
             let places: Vec<&str> = found.left_out.iter().map(|(place, _)| place.as_str()).collect();
             self.steps.push_str(&format!("{name}: {}\n", places.join(", ")));
@@ -2767,9 +2775,15 @@ impl Lists {
     /// The file with its text.
     fn file(&self, data: &Path) -> (PathBuf, String) {
         let mut out = Lists::HEAD.to_string();
-        let parts = [("steps", &self.steps), ("operations", &self.operations), ("words", &self.words)];
+        let parts = [
+            ("steps", &self.steps),
+            ("operations", &self.operations),
+            ("words", &self.words),
+            ("begun with set", &self.begun),
+        ];
         for (name, lines) in parts.into_iter().filter(|(_, lines)| !lines.is_empty()) {
-            out += &format!("\n[{name}]\n{lines}");
+            let says = if name == "begun with set" { Lists::BEGUN } else { "" };
+            out += &format!("\n{says}[{name}]\n{lines}");
         }
         (data.join("missing.txt"), out)
     }
@@ -2791,6 +2805,14 @@ fn check(library: &Library, names: &[&str], what: Show) -> Result<bool> {
     let mut ok = true;
     let words = vocabulary(library)?;
     let defined = names::Names::of(library, Path::new("."))?;
+    let idl = all_idl(library)?;
+    // Whoever pins a text that defines elements says which namespace they are in, for “is an ⟦`a`⟧ element” asks for that too.
+    for (target, _) in words.iter().filter(|(_, meaning)| matches!(meaning, Meaning::Element(_))) {
+        if vocabulary::element_kind(target).is_none() {
+            println!("{target} is an element, and `element_kind` does not say of which namespace");
+            ok = false;
+        }
+    }
     for web in library.wanted(names)? {
         if !library::is_transcribed(&web.data) {
             continue;
@@ -2805,8 +2827,11 @@ fn check(library: &Library, names: &[&str], what: Show) -> Result<bool> {
             for entry in &section.entries {
                 algorithms += 1;
                 quoted += usize::from(entry.source != Source::Clause);
-                let found = check_entry(web.language(&words), page, entry)
+                let mut found = check_entry(web.language(&words), page, entry)
                     .with_context(|| format!("{name}/{}: {}", section.name, entry.clause.id))?;
+                if let [Item::Algorithm(header, _)] = entry.clause.items.as_slice() {
+                    found.wrong.extend(bulk::wrongly_also(&idl, header));
+                }
                 lists.add(entry, &found);
                 for message in &found.wrong {
                     println!("{name}/{}: {}: {message}", section.name, entry.clause.id);
@@ -3441,6 +3466,11 @@ mod tests {
             lists.add(entry, &check(&book, Some(&page), entry).expect("compared"));
         }
         assert_eq!(lists.steps, "Append: 3\nRoot: 1.1\n");
+        // An alias that a text begins with “Set” is one that somebody has to look at.
+        let set = "own a: b\n\n  operation Last(xs)\n    set n = 0\n    return xs[n]\n";
+        let mut begun = Lists::default();
+        parse(set).expect("it reads").iter().for_each(|entry| begun.add(entry, &Found::default()));
+        assert!(begun.file(Path::new("a")).1.ends_with("\n[begun with set]\nLast: n\n"));
         let lists = Lists { words: "s: Mind this.\n".to_string(), ..lists };
         let (_, text) = lists.file(Path::new("a"));
         assert!(text.ends_with("\n[steps]\nAppend: 3\nRoot: 1.1\n\n[words]\ns: Mind this.\n"), "{text}");

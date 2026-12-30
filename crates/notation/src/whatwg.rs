@@ -1857,6 +1857,25 @@ fn appropriate(step: &mut Step, one: &Shared) {
     step.body.iter_mut().for_each(|inner| appropriate(inner, one));
 }
 
+/// “For ⟦`fillText()`⟧, this's fill style must be applied to the shapes …. For ⟦`strokeText()`⟧, the reverse holds: …” (HTML §4.12.5.1.10), in
+/// a list that both methods share: each has the sentence that is for it, and not that for the other.
+fn for_others(step: &mut Step, one: &Shared, all: &[Shared]) {
+    let start = |one: &Shared| {
+        let name = one.words.trim_start_matches('`').split(['(', '`']).next().unwrap_or_default();
+        format!("For `{name}()`, ")
+    };
+    if step.text.contains(&start(one)) {
+        for other in all.iter().filter(|other| other.id != one.id && start(other) != start(one)) {
+            if let Some(from) = step.text.find(&start(other)) {
+                let end = cases::end_of_sentence(&step.text, from);
+                let (before, after) = (step.text.slice(0, from), step.text.slice(end, step.text.len()));
+                step.text = Text::of(&[&before, &after]).trimmed();
+            }
+        }
+    }
+    step.body.iter_mut().for_each(|inner| for_others(inner, one, all));
+}
+
 /// Takes the steps out of a list that are other algorithms: the Geometry Interfaces Module has “Their deserialization steps, given
 /// _serialized_ and _value_, are:” (Web IDL §2.8.3) with its list behind the last of the serialization steps, inside of their list.
 fn other_algorithms(steps: &mut Vec<Step>) -> Vec<Step> {
@@ -2514,7 +2533,8 @@ impl Standard {
         }
     }
 
-    /// The text of the paragraph around a definition, or of a step of an algorithm: `id#2.1`.
+    /// The text of the paragraph around a definition, or of a step of an algorithm: `id#2.1`. What a term is, its description says, with whatever
+    /// paragraphs that has: “⟦SVG elements⟧ | Any element in the SVG namespace.” (SVG 2 §5.1.3)
     pub fn paragraph(&self, id: &str) -> Result<Text> {
         match id.contains('#') {
             true => Ok(self.algorithm(id)?.intro),
@@ -2529,6 +2549,22 @@ impl Standard {
                 match next {
                     Some(Node::Element(list)) if list.name == "ul" && text.ends_with(':') => {
                         Ok(Text::of(&[&text, &" ", &Text::join(&points(list), " ")]))
+                    }
+                    _ if paragraph.name == "dt" => {
+                        let more = parent.children[place + 1..].iter().filter_map(|node| match node {
+                            Node::Element(element) if !aside(element) => Some(element),
+                            _ => None,
+                        });
+                        // Terms one after the other have one description.
+                        let mut more = more.skip_while(|element| element.name == "dt").peekable();
+                        match more.next_if(|element| element.name == "dd") {
+                            Some(description) => Ok(Text::of(&[
+                                &prose(&paragraph.children),
+                                &" | ",
+                                &step(&description.children).text,
+                            ])),
+                            None => Ok(text),
+                        }
                     }
                     _ => Ok(text),
                 }
@@ -2588,7 +2624,10 @@ impl Standard {
         {
             let all = algorithms_of(paragraph);
             if let Some(one) = all.iter().find(|one| one.id == id).filter(|_| all.len() > 1) {
-                found.steps.iter_mut().for_each(|step| appropriate(step, one));
+                found.steps.iter_mut().for_each(|step| {
+                    appropriate(step, one);
+                    for_others(step, one, &all);
+                });
             }
         }
         Ok(found)
@@ -2841,7 +2880,7 @@ fn is_algorithm(element: &Element) -> bool {
 }
 
 /// Whether an element is a heading.
-fn is_heading(element: &Element) -> bool {
+pub(crate) fn is_heading(element: &Element) -> bool {
     matches!(element.name.as_str(), "h1" | "h2" | "h3" | "h4" | "h5" | "h6")
 }
 
@@ -3124,6 +3163,23 @@ mod tests {
         }
     }
 
+    /// spec 020 FR1: what a definition in a list of terms says is in the description behind it, which several terms can have together.
+    #[test]
+    fn a_term_has_the_words_of_its_description() {
+        let page = Standard::parse(
+            "<dl><dt><dfn id=a>SVG elements</dfn></dt> <dd>Any element in the SVG namespace.</dd><dt><dfn id=b>one</dfn><dt><dfn id=c>another</dfn>\
+             <dd class=note><p>Why.</p></dd><dd><p>It is this.</p><p>And that.</p></dd><dd>No more.</dd><dt><dfn id=d>last</dfn></dt></dl>",
+        );
+        let page = page.expect("the page reads");
+        let text = |id: &str| page.paragraph(id).expect("it is there").to_string();
+        assert_eq!(text("a"), "SVG elements | Any element in the SVG namespace.");
+        assert_eq!(
+            (text("b"), text("c")),
+            ("one | It is this. And that.".into(), "another | It is this. And that.".into())
+        );
+        assert_eq!(text("d"), "last");
+    }
+
     /// spec 020 FR1: a heading names the steps that follow it, and not those of another heading in the same section. A heading
     /// without steps names none.
     #[test]
@@ -3230,5 +3286,34 @@ mod tests {
                     <li>y,</ul><p>then return.</ol>";
         let algorithm = Standard::parse(text).unwrap().algorithm("a").unwrap();
         assert_eq!(algorithm.steps[0].text, "If any are true: • _x_ is null; • y, then return.");
+    }
+
+    /// spec 020 FR1: of a step that says something for each of two methods with one list, each has the sentence that is for it (HTML §4.12.5.1.10).
+    #[test]
+    fn a_sentence_for_one_method_is_not_the_others() {
+        let page = page(
+            "<p>The <dfn data-dfn-for=T data-dfn-type=method id=f><code>fillText()</code></dfn> and \
+             <dfn data-dfn-for=T data-dfn-type=method id=s><code>strokeText()</code></dfn> methods, when invoked, must run the following steps:\
+             <ol><li>Do it.<li>Paint the shapes. For <code>fillText()</code>, fill them, e.g. with red. For <code>strokeText()</code>, stroke them.\
+             <li>For <code>fillText()</code>, return.</ol>",
+        );
+        let page = Standard::of(page.expect("a page"));
+        let steps = |id: &str| -> Vec<String> {
+            let one = page.lists().iter().find(|listed| listed.id == id).expect("each method has the list");
+            one.algorithm.steps.iter().map(|step| step.text.to_string()).collect()
+        };
+        assert_eq!(
+            steps("f"),
+            [
+                "Do it.",
+                "Paint the shapes. For `fillText()`, fill them, e.g. with red.",
+                "For `fillText()`, return."
+            ]
+        );
+        // A step with a sentence for the other one only stays: whoever reads it says what it is.
+        assert_eq!(
+            steps("s"),
+            ["Do it.", "Paint the shapes. For `strokeText()`, stroke them.", "For `fillText()`, return."]
+        );
     }
 }

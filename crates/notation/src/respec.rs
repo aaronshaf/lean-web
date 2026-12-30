@@ -17,6 +17,7 @@ struct Term {
     of: Vec<String>,
     text: String,
     target: String,
+    is_element: bool,
 }
 
 /// Whether a page is a source that ReSpec has not run over.
@@ -99,12 +100,19 @@ pub fn name_definitions(tree: &mut Element) {
 impl Terms {
     /// Add the definitions of a text.
     pub fn add(&mut self, name: &str, tree: &Element) {
+        self.add_under("", name, tree);
+    }
+
+    /// Those of an element under a heading with this id: “The ⟦`u`⟧ element” (HTML §4.5.22) has its id on the heading and none on the definition.
+    fn add_under(&mut self, heading: &str, name: &str, tree: &Element) {
         if tree.name == "dfn" {
+            let is_element = tree.attribute("data-dfn-type") == "element";
             let id = std::iter::once(tree).chain(tree.children.iter().filter_map(|node| match node {
                 Node::Element(child) => Some(child),
                 Node::Text(_) => None,
             }));
             let id = id.map(|element| element.attribute("id")).find(|id| !id.is_empty());
+            let id = id.or_else(|| (is_element && !heading.is_empty()).then_some(heading));
             let cited = cited(tree);
             if let Some(target) = cited.or_else(|| id.map(|id| format!("{name}#{id}")))
                 && tree.attribute("data-noexport").is_empty()
@@ -120,16 +128,28 @@ impl Terms {
                         of: of.clone(),
                         text: name.to_string(),
                         target: target.clone(),
+                        is_element,
                     });
                 }
             }
             return;
         }
+        let is_heading = matches!(tree.name.as_str(), "h2" | "h3" | "h4" | "h5" | "h6");
+        let heading = if is_heading { tree.attribute("id") } else { heading };
         for node in &tree.children {
             if let Node::Element(child) = node {
-                self.add(name, child);
+                self.add_under(heading, name, child);
             }
         }
+    }
+
+    /// Where an element is defined: in the text itself, or in the first of the others that does.
+    fn element(&self, name: &str, element: &str) -> Option<String> {
+        let all = self.by_term.get(&plain(element))?;
+        let own = all.iter().find(|one| one.is_element && one.text == name);
+        let found = own.or_else(|| all.iter().find(|one| one.is_element))?;
+        let here = found.target.strip_prefix(name).filter(|rest| rest.starts_with('#'));
+        Some(here.unwrap_or(&found.target).to_string())
     }
 
     /// Where a term is defined: in the text itself, or in the first of the others that says it for the same thing.
@@ -281,6 +301,15 @@ fn made_of(open: &str, inside: &str, name: &str, terms: &Terms) -> Option<Vec<No
             let shown = if shown.is_empty() { term.trim() } else { shown.trim() };
             Some(link(of, term, vec![text(shown)]))
         }
+        // `[^u^]` is an element, and `[^meta/http-equiv^]` one of its attributes.
+        "[^" if !inside.contains('/') => {
+            let shown = vec![text(inside)];
+            let shown = match terms.element(name, inside) {
+                Some(target) => vec![element("a", &[("href", &target)], shown)],
+                None => link(None, inside, shown),
+            };
+            Some(vec![element("code", &[], shown)])
+        }
         "[^" => {
             let last = inside.rsplit('/').next().unwrap_or(inside);
             Some(vec![element(
@@ -357,5 +386,26 @@ mod tests {
         let targets: Vec<&str> = steps[0].links().iter().map(|link| link.target.as_str()).collect();
         assert_eq!(targets, ["infra#list-append", "#dfn-r-ndef-message"]);
         assert_eq!(&*steps[1], "Read it with a *\"AbortError\"* `DOMException`, `1`, *\"on\"*, or a | b |.");
+    }
+
+    /// spec 020 FR1: `[^u^]` is the element, which HTML defines under a heading that has the id, and not another thing with its name.
+    #[test]
+    fn an_element_is_found_by_its_name() {
+        let html = whatwg::page(
+            "<p>The <dfn id=dom-font data-dfn-for=T data-dfn-type=attribute><code>font</code></dfn>.<h4 id=the-u-element>4.5.22 The \
+             <dfn data-dfn-type=element><code>u</code></dfn> element</h4><p><dfn id=u>u</dfn> and <dfn id=font data-dfn-type=element>font</dfn>.",
+        );
+        let mut page = whatwg::page(
+            "<p>To <dfn id=do>do it</dfn>:<ol><li>If |x| is a [^u^] element, return null.<li>If |x| is a [^font^], return null.</ol>",
+        )
+        .expect("a page");
+        let mut terms = Terms::default();
+        terms.add("html", &html.expect("a page"));
+        expand(&mut page, "x", &terms);
+        let page = whatwg::Standard::of(page);
+        let steps = &page.lists()[0].algorithm.steps;
+        let targets: Vec<&str> =
+            steps.iter().flat_map(|step| step.text.links()).map(|link| link.target.as_str()).collect();
+        assert_eq!(targets, ["html#the-u-element", "html#font"]);
     }
 }

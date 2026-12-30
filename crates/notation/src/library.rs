@@ -159,6 +159,18 @@ pub fn read(versions: &Versions, set: &VersionSet, texts: &[Pinned]) -> Result<V
             scope.spawn(move || resolve(tree, &text.name, homes, ids));
         }
     });
+    let headed: HashMap<&str, Headed> = texts
+        .iter()
+        .map(|text| text.name.as_str())
+        .zip(in_parallel(&trees, headed))
+        .filter(|(_, headed)| !headed.is_empty())
+        .collect();
+    std::thread::scope(|scope| {
+        let headed = &headed;
+        for (text, tree) in texts.iter().zip(&mut trees) {
+            scope.spawn(move || into_headings(tree, &text.name, headed));
+        }
+    });
     // The texts that are pinned as sources, whose links lead to the definitions of all.
     let sources: Vec<usize> =
         in_parallel(texts, is_source).into_iter().enumerate().filter_map(|(i, is)| is.then_some(i)).collect();
@@ -247,6 +259,66 @@ fn ids_of(tree: &Element) -> HashSet<String> {
         }
     });
     out
+}
+
+/// The headings with an id of their own in which every definition has one too: the ids of these, each with its words.
+type Headed = HashMap<String, Vec<(String, String)>>;
+
+fn headed(tree: &Element) -> Headed {
+    let mut out = Headed::new();
+    walk(tree, &mut |element| {
+        let id = element.attribute("id");
+        if id.is_empty() || !crate::whatwg::is_heading(element) {
+            return;
+        }
+        let mut found = Vec::new();
+        walk(element, &mut |inside| {
+            if inside.name == "dfn" {
+                found.push((inside.attribute("id").to_string(), words_of(inside)));
+            }
+        });
+        if !found.is_empty() && found.iter().all(|(own, _)| !own.is_empty()) {
+            out.insert(id.to_string(), found);
+        }
+    });
+    out
+}
+
+/// The words of an element, with one space between them.
+fn words_of(element: &Element) -> String {
+    fn plain(element: &Element, out: &mut String) {
+        for node in &element.children {
+            match node {
+                Node::Text(text) => *out += &text.words,
+                Node::Element(child) => plain(child, out),
+            }
+        }
+    }
+    let mut out = String::new();
+    plain(element, &mut out);
+    out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// A link that leads to a heading and says the words of a definition in it means that one: “a ⟦`canvas`⟧ element” leads to the section “The
+/// ⟦`canvas`⟧ element” (HTML §4.12.5), and what is defined there has an id of its own.
+fn into_headings(element: &mut Element, name: &str, headed: &HashMap<&str, Headed>) {
+    let words = words_of(element);
+    if let Some((_, link)) = element.attributes.iter_mut().find(|(name, _)| name == "href")
+        && let Some((text, id)) = link.split_once('#')
+        && !text.contains("://")
+    {
+        let of = if text.is_empty() { name } else { text };
+        let own = headed.get(of).and_then(|headed| headed.get(id)).into_iter().flatten();
+        let mut same = own.filter(|(_, own)| own.eq_ignore_ascii_case(&words));
+        if let (Some((id, _)), None) = (same.next(), same.next()) {
+            *link = format!("{text}#{id}");
+        }
+    }
+    for node in &mut element.children {
+        if let Node::Element(child) = node {
+            into_headings(child, name, headed);
+        }
+    }
 }
 
 /// Name each link of a text by the definition that it leads to. One in the text itself stays as it is, without the page.
@@ -617,5 +689,39 @@ mod tests {
         assert_eq!(texts.iter().map(|text| text.name.as_str()).collect::<Vec<_>>(), ["ropes"]);
         let error = read(&versions, &set, &texts).err().expect("it is not here").to_string();
         assert!(error.contains("ropes 1 is not fetched"), "{error}");
+    }
+
+    /// spec 020 FR1: a link to a heading means the definition in it whose words the link has, where the definitions there have ids of their own:
+    /// “a ⟦`canvas`⟧ element” leads to HTML's section about it. Any other link stays as it is.
+    #[test]
+    fn a_link_to_a_heading_means_the_definition_that_it_names() {
+        let read = |page: &str| crate::whatwg::page(page).expect("the page reads");
+        let html = read(
+            "<h4 id=the-canvas-element>4.12.5 The <dfn id=canvas><code>canvas</code></dfn> element</h4>\
+             <h4 id=the-u-element>4.5.22 The <dfn><code>u</code></dfn> element</h4>\
+             <h4 id=both>The <dfn id=thead>thead</dfn> and <dfn id=tbody>tbody</dfn> elements, and <dfn id=t2>tbody</dfn></h4>",
+        );
+        let headed = HashMap::from([("html", headed(&html))]);
+        assert_eq!(headed["html"].len(), 2, "one definition has no id of its own");
+        let mut page = read(
+            "<p><a href=html#the-canvas-element><code>Canvas</code></a> <a href=html#the-canvas-element>the element</a> \
+             <a href=html#the-u-element>u</a> <a href=html#both>thead</a> <a href=html#both>tbody</a> <a href=dom#the-canvas-element>canvas</a>",
+        );
+        into_headings(&mut page, "dom", &headed);
+        let mut links = Vec::new();
+        walk(&page, &mut |element| {
+            links.extend((element.name == "a").then(|| element.attribute("href").to_string()))
+        });
+        assert_eq!(
+            links,
+            [
+                "html#canvas",
+                "html#the-canvas-element",
+                "html#the-u-element",
+                "html#thead",
+                "html#both",
+                "dom#the-canvas-element"
+            ]
+        );
     }
 }

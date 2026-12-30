@@ -182,19 +182,28 @@ struct Lead {
 
 /// The sentences of a text, by where a full stop has a capital letter or a parenthesis behind it.
 fn sentences(text: &Text) -> Vec<Text> {
+    let mut out = Vec::new();
+    let mut from = 0;
+    loop {
+        let end = end_of_sentence(text, from);
+        if end == text.len() {
+            out.push(text.slice(from, end));
+            return out;
+        }
+        out.push(text.slice(from, end - 1));
+        from = end;
+    }
+}
+
+/// Where the sentence after the one at a place begins, or the end of the text: “e.g. ” ends none.
+pub fn end_of_sentence(text: &str, from: usize) -> usize {
     let is_end = |at: &usize| {
         text[at + 2..].starts_with(|c: char| c.is_ascii_uppercase() || c == '(' || c == '_')
             && !text[..*at].ends_with("e.g")
             && !text[..*at].ends_with("i.e")
     };
-    let mut out = Vec::new();
-    let mut from = 0;
-    for at in text.match_indices(". ").map(|(at, _)| at).filter(is_end) {
-        out.push(text.slice(from, at + 1));
-        from = at + 2;
-    }
-    out.push(text.slice(from, text.len()));
-    out
+    let mut ends = text[from..].match_indices(". ").map(|(at, _)| from + at).filter(is_end);
+    ends.next().map_or(text.len(), |at| at + 2)
 }
 
 /// What stands in front of an instruction, when that is nothing or a line for other steps: “If _p_ is null, then ”, “For each _x_ of _xs_, ”.

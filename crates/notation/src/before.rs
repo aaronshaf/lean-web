@@ -14,6 +14,10 @@
 //!   where the condition is false, and it has those after the whole “if” too. Such a line has to end its own case (“return _p_ and …”), or they
 //!   would run twice there.
 //! - `#aborted()` says that the condition of the `abort when` in front of the line ended its steps.
+//! - `#following()` is the closure that the next step behind it makes: “Call the following procedure with the 'text' element node.” (SVG 2 §11.5)
+//!   The closure is made right before the call then, under the number that its step has.
+//! - `earlier set x = Op(x)` is what a paragraph behind some steps says of a value that one of them gave: “User agents may limit values of _σ_ to
+//!   an implementation-specific maximum value” (HTML §4.12.5.1.19), behind the step that uses _σ_. It is done right after _x_ has its value.
 //!
 //! The step before is the one in front of it in the same list, and has to call something. Where that is not so, the words mean something else, and
 //! the steps are refused.
@@ -22,6 +26,7 @@ use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail, ensure};
 
+use crate::given::given_by;
 use crate::term::{BEFORE, Line, SEVERAL, Term};
 
 /// The steps after a line with `rest()`, which have their numbers in the list that they are in: the place of that list in the algorithm and the
@@ -734,8 +739,141 @@ fn rest_elsewhere(lines: &[Line], is_whole: bool, path: &[usize], out: &mut Vec<
     }
 }
 
+/// `earlier set x = e` belongs to the last step in front of it that gives _x_ a value. Its own line says nothing more. That step has to be in the
+/// same list: behind one that is under a condition or in a loop, _x_ can still have the value of another step, which would stay as it is. The
+/// places of those for which there is no such step.
+fn say_earlier(lines: &mut [Line], path: &[usize], wrong: &mut Vec<Vec<usize>>) {
+    for i in 0..lines.len() {
+        let place: Vec<usize> = path.iter().copied().chain([i + 1]).collect();
+        say_earlier(&mut lines[i].body, &place, wrong);
+        let Term::Node("earlier", parts) = &lines[i].step else { continue };
+        let set = parts[0].clone();
+        let gives = |line: &Line| match (&line.step, &set) {
+            (Term::Node("let", own), Term::Node("set", parts)) => parts[0] == var(own[0].text()),
+            (Term::Node("set", own), Term::Node("set", parts)) => parts[0] == own[0],
+            _ => false,
+        };
+        let name = &set.parts()[0];
+        match lines[..i].iter().rposition(|line| may_give(line, name)).filter(|at| gives(&lines[*at])) {
+            Some(at) => {
+                lines[at].step = steps(vec![lines[at].step.clone(), set]);
+                lines[i].step = Term::node("note", vec![Term::word("It is said of an earlier step.")]);
+            }
+            None => wrong.push(place),
+        }
+    }
+}
+
+/// Whether a line, or a step under it, can give a name a value.
+fn may_give(line: &Line, name: &Term) -> bool {
+    given_by(&line.step).iter().any(|given| *name == var(given))
+        || line.body.iter().any(|inner| may_give(inner, name))
+}
+
+/// The steps with `#following()`, each with the place of the next one that makes a closure and gives it a name. Those that have none go to `wrong`.
+fn procedures(
+    all: &[Line],
+    lines: &[Line],
+    path: &[usize],
+    waiting: &mut Vec<Vec<usize>>,
+    out: &mut Vec<Procedure>,
+    wrong: &mut Vec<Vec<usize>>,
+) {
+    for (i, line) in lines.iter().enumerate() {
+        let place: Vec<usize> = path.iter().copied().chain([i + 1]).collect();
+        let is_one = |line: &Line| has_prim(&line.step, "following");
+        if is_one(line) {
+            waiting.push(place.clone());
+        } else if let Term::Node("let", parts) = &line.step
+            && parts[1].is("closure")
+            && !waiting.is_empty()
+        {
+            let name = parts[0].text().to_string();
+            // The steps behind a condition or in a loop do not always run, and the closure would not always be there.
+            let is_always = |call: &Vec<usize>| {
+                let same = call.iter().zip(&place).take_while(|(a, b)| a == b).count();
+                (same + 1..call.len()).all(|end| found_at(all, &call[..end]).step.is("parts"))
+            };
+            let (calls, others) = std::mem::take(waiting).into_iter().partition(is_always);
+            out.push(Procedure { calls, at: place.clone(), name });
+            wrong.extend(others);
+        }
+        if has(&line.step, &["closure"]) {
+            // The steps of a closure run at another time.
+            let mut own = Vec::new();
+            procedures(all, &line.body, &place, &mut own, out, wrong);
+            wrong.append(&mut own);
+        } else if line.step.is(SEVERAL) && line.body.iter().any(is_one) {
+            wrong.push(place);
+        } else {
+            procedures(all, &line.body, &place, waiting, out, wrong);
+        }
+    }
+}
+
+/// A closure that steps in front of it call: the places of the calls, that of the closure, and its name.
+struct Procedure {
+    calls: Vec<Vec<usize>>,
+    at: Vec<usize>,
+    name: String,
+}
+
+fn has_prim(term: &Term, name: &str) -> bool {
+    matches!(term, Term::Node("prim", parts) if parts[0].text() == name)
+        || term.parts().iter().any(|part| has_prim(part, name))
+}
+
+fn with_prim(term: &Term, name: &str, value: &Term) -> Term {
+    match term {
+        Term::Node("prim", parts) if parts[0].text() == name => value.clone(),
+        Term::Node(head, parts) => {
+            Term::Node(head, parts.iter().map(|part| with_prim(part, name, value)).collect())
+        }
+        Term::List(parts) => Term::List(parts.iter().map(|part| with_prim(part, name, value)).collect()),
+        other => other.clone(),
+    }
+}
+
+/// The line at a place, which is there.
+fn found_at<'l>(lines: &'l [Line], place: &[usize]) -> &'l Line {
+    let (first, rest) = place.split_first().expect("a place has a number");
+    if rest.is_empty() { &lines[first - 1] } else { found_at(&lines[first - 1].body, rest) }
+}
+
+/// The same, to change it.
+fn at_place<'l>(lines: &'l mut [Line], place: &[usize]) -> &'l mut Line {
+    let (first, rest) = place.split_first().expect("a place has a number");
+    let line = &mut lines[first - 1];
+    if rest.is_empty() { line } else { at_place(&mut line.body, rest) }
+}
+
+/// Make each closure that the steps before it call where the first of them does. The places of those that nothing follows.
+fn say_procedures(lines: &mut [Line]) -> Vec<Vec<usize>> {
+    let (mut waiting, mut found, mut wrong) = (Vec::new(), Vec::new(), Vec::new());
+    procedures(lines, lines, &[], &mut waiting, &mut found, &mut wrong);
+    wrong.append(&mut waiting);
+    for Procedure { calls, at, name } in found.into_iter().filter(|found| !found.calls.is_empty()) {
+        let said = Line::of(Term::node("note", vec![Term::word("It is said for an earlier step.")]));
+        let made = std::mem::replace(at_place(lines, &at), said);
+        let (last, list) = at.split_last().expect("a place has a number");
+        for call in &calls {
+            let line = at_place(lines, call);
+            line.step = with_prim(&line.step, "following", &var(&name));
+        }
+        let first = at_place(lines, &calls[0]);
+        let own = Line { label: None, step: first.step.clone(), body: std::mem::take(&mut first.body) };
+        first.step = Term::node(SEVERAL, vec![]);
+        first.body = vec![following(list, *last, vec![made]), own];
+    }
+    wrong
+}
+
 /// Put in what the words about the step before and the steps after stand for.
 pub fn settle(lines: &mut Vec<Line>) -> Result<()> {
+    let mut wrong = say_procedures(lines);
+    ensure!(wrong.is_empty(), "no step behind {wrong:?} has the procedure that it calls");
+    say_earlier(lines, &[], &mut wrong);
+    ensure!(wrong.is_empty(), "no step in front of {wrong:?} gives the value that it is about");
     take_the_rest(lines, Some(&[]), &[], 1)?;
     Settling { made: BTreeSet::new(), wrong: None }.list(lines, &About::default(), &[], 1)
 }
@@ -743,8 +881,12 @@ pub fn settle(lines: &mut Vec<Line>) -> Result<()> {
 /// The places of the lines that say something of a step that is not in front of them.
 pub fn unanswered(lines: &[Line]) -> Vec<Vec<usize>> {
     let mut settling = Settling { made: BTreeSet::new(), wrong: Some(vec![]) };
-    rest_elsewhere(lines, true, &[], settling.wrong.as_mut().expect("just made"));
-    match settling.list(&mut lines.to_vec(), &About::default(), &[], 1).context("only looked for") {
+    let mut lines = lines.to_vec();
+    let wrong = settling.wrong.as_mut().expect("just made");
+    wrong.extend(say_procedures(&mut lines));
+    say_earlier(&mut lines, &[], wrong);
+    rest_elsewhere(&lines, true, &[], settling.wrong.as_mut().expect("just made"));
+    match settling.list(&mut lines, &About::default(), &[], 1).context("only looked for") {
         Ok(()) => settling.wrong.unwrap_or_default(),
         Err(_) => (1..=lines.len()).map(|n| vec![n]).collect(),
     }
@@ -823,6 +965,66 @@ mod tests {
             let mut out = String::new();
             shown(&lines, 0, &mut out);
             assert_eq!(out, expected, "{steps}");
+        }
+    }
+
+    /// spec 020 FR1: “Call the following procedure” is about the closure that the next step makes, also in the list around it, and “User agents may
+    /// limit _x_” about the last step that gave _x_ a value.
+    #[test]
+    fn words_about_other_steps_get_what_they_mean() {
+        for (steps, expected) in [
+            (
+                "in parts\n  let z = x\n  perform #following().(z)\nlet walk = closure(node)\n  perform walk.(node)\nreturn y",
+                "in parts\n  let z = x\n  in one step\n    from step 2\n      let walk = closure(node)\n        perform walk.(node)\n    perform walk.(z)\n\
+                 note \"It is said for an earlier step.\"\nreturn y\n",
+            ),
+            (
+                "if x is null then\n  let z = 1\n  perform Op(z)\n  earlier set z = Least(z)\nreturn y",
+                "if x is null then\n  let z = 1; set z = Least(z)\n  perform Op(z)\n  note \"It is said of an earlier step.\"\nreturn y\n",
+            ),
+        ] {
+            let mut lines = steps_of(steps);
+            assert_eq!(unanswered(&lines), Vec::<Vec<usize>>::new(), "{steps}");
+            settle(&mut lines).unwrap_or_else(|e| panic!("{e:#}\n{steps}"));
+            let mut out = String::new();
+            shown(&lines, 0, &mut out);
+            assert_eq!(out, expected, "{steps}");
+        }
+        for (steps, place) in [
+            ("perform #following().(x)\nreturn y", vec![1]),
+            // The one that is made later is another step's: this one runs at another time.
+            (
+                "let f = closure()\n  perform #following().(x)\nlet g = closure()\n  return x\nreturn f",
+                vec![1, 1],
+            ),
+            ("let g = closure()\n  return x\nperform #following().(x)", vec![2]),
+            (
+                "if x is null then\n  perform #following().(x)\nlet g = closure()\n  return x\nreturn g",
+                vec![1, 1],
+            ),
+            (
+                "for each z in x\n  perform #following().(z)\nlet g = closure()\n  return x\nreturn g",
+                vec![1, 1],
+            ),
+            ("if x is null then\n  let z = 1\nearlier set z = Least(z)", vec![2]),
+            // A step between the two gives it a value too, but not always: what the first one gave would stay as it is.
+            ("let z = 1\nif x is null then set z = 2\nperform Op(z)\nearlier set z = Least(z)", vec![4]),
+            ("let z = 1\nif x is null then\n  set z = 2\nperform Op(z)\nearlier set z = Least(z)", vec![4]),
+            ("let z = 1\nfor each y in x\n  set z = y\nperform Op(z)\nearlier set z = Least(z)", vec![4]),
+            ("let z = 1\nlet f = closure()\n  set z = 2\nperform f.()\nearlier set z = Least(z)", vec![4]),
+            (
+                "let z = 1\nif x is null then let (y, z) = Op(x)\nperform Op(z)\nearlier set z = Least(z)",
+                vec![4],
+            ),
+            ("let z = 1\nlet (z, y) = Op(x)\nperform Op(z)\nearlier set z = Least(z)", vec![4]),
+            (
+                "let z = 1\nlet y = ? Op(x) or jump to \"end\" with z\nearlier set z = Least(z)\n[end] return z",
+                vec![3],
+            ),
+            ("let z = 1\nfor each (y, z) in x\n  perform Op(z)\nearlier set z = Least(z)", vec![3]),
+        ] {
+            assert_eq!(unanswered(&steps_of(steps)), [place], "{steps}");
+            assert!(settle(&mut steps_of(steps)).is_err(), "{steps}");
         }
     }
 

@@ -195,7 +195,7 @@ An alternative of a production has an id, `IfStatement.2`: the nonterminal and t
 | `landing` (block) | At this point _z_ will be set to …, with the steps from there on. (Web IDL) |
 | `#append(x, xs)` | an action of the notation (see [Primitives](#primitives)) |
 | `IfAbruptCloseIterator(value, iteratorRecord)` | a shorthand |
-| `s; t` | two steps on one line |
+| `s; t` | two steps on one line. Nothing stands behind one that leaves (`return`, `throw`, `break`, `continue`, `jump to`): it would never run, and is refused. `if c then return x else t` says what is meant |
 
 `[step-label] s` is a step with an id, or in a web standard one that others jump to. In the generated Lean a list with such steps is a loop over the pieces that start at them (`Scope` in `crates/notation/src/lean.rs`), so the machine needs nothing for it. A closure's steps are under the step that makes it:
 
@@ -330,7 +330,9 @@ What differs from ECMA-262's transcription:
 
 - **The largest phrase is meant.** These standards leave to the reader what a thing is (“append _attribute_ to _element_” is not about a list), so of several readings the one with the fewest phrases counts. Two that are equally large are still an error.
 - **`[slots]` and `[attributes]`** in a phrasebook list what an object has (“_event_'s dispatch flag”, “_event_'s `type` attribute”), a line each. A phrasebook goes on with that of the Infra Standard.
-- **What a closure captures** is found out, and an algorithm without a last “return” returns `~unused~`. An alias that a closure takes and that some step sets is one place for all of them, a Record with the field `[[value]]` in the generated Lean.
+- **What a closure captures** is found out, and an algorithm without a last “return” returns `~unused~`. An alias that a closure takes and that some step sets is one place for all of them, a Record with the field `[[value]]` in the generated Lean. A closure can also take an alias that only a later step gives a value, or itself, as the steps of Streams' _pullAlgorithm_ perform _pullAlgorithm_: that Record is there before the first step.
+- **A text can begin an alias with “Set”.** The first step that sets one which nothing lets be something is the one that defines it, unless a step before it speaks of the alias or is left out. It is refused when nothing reads the alias, for that is what a name with a mistake looks like, and when a step reads it where a run can come without a value for it: every way there is followed, through conditions, loops and jumps (`crates/notation/src/given.rs`). The aliases that begin so stand in `missing.txt`, under `[begun with set]`.
+- **Several members can share a definition**: “The ⟦`x`⟧ attribute” of `DOMPointReadOnly` and of `DOMPoint` (Geometry §2). Its steps are written once, `operation get DOMPointReadOnly.x(thisObject)` with `where also("DOMPoint")` under it, and each interface has the member with them. `gen --check` compares the names with the IDL.
 - **Nothing gets lost on the way to the Lean.** The generator refuses a closure without steps, steps under a line that has no place for them, and a step that uses a name after a loop over things with the same name: a loop writes over it (`crates/notation/src/loops.rs`).
 - **A step that is left out** is `untranscribed`, and a run that gets there stops with its place; `note "(left out) …"` stands for steps that nothing can see, with the reason.
 
@@ -429,6 +431,8 @@ A line of the list has the sentence's number, its place, the sentence, and behin
 | the items of _xs_ that …, the one that … | `all x in xs satisfying (…)`, `the x in xs satisfying (…)` |
 | the element's `src` attribute | `AttributeWith(element, null, "src")`, which is null when it has none |
 | the global object, the settings object, the realm of _x_ | `x.[[Realm]].[[GlobalObject]]`, `x.[[Realm]].[[HostDefined]]`, `x.[[Realm]]` |
+| _x_ is an `a` element, is either a `thead` or a `tbody` | `IsAnHTMLElementNamed(x, "a") is true`, `IsAnHTMLElementNamedOneOf(x, « "thead", "tbody" ») is true`. The link says which text defines the element, and with that whether it is `IsAnSVGElementNamed` |
+| the steps of a method or a getter of _x_ | `? algorithm "DOMMatrix.scaleSelf".(x, 2)`, `? algorithm "get SVGLength.value".(x)`, with the object first. An argument that is an alias without a value stays one that is not given |
 
 ### Steps
 
@@ -467,6 +471,8 @@ A step can say something of the one in front of it, in the same list or in the s
 | If it returns false, … | `if #result() is false then …` |
 | … and let _x_ be the result, "that value" | `let x = #result()` |
 | Otherwise, set it to _x_. | `else set #target() = x`: what the last step sets |
+| Call the following procedure with _x_. | `perform #following().(x)`: the closure that the next step makes, also when that is in the list around this one (SVG 2 §11.5) |
+| User agents may limit _x_ to … (a paragraph behind some steps) | `earlier set x = AtMostAnImplementationSpecificMaximum(x)`: it runs right after the last step before it that gave _x_ a value (HTML §4.12.5.1.19). That step has to be in the same list, or the line is refused |
 
 The generator keeps the completion of the step before in an alias and puts it in where these words stand (`crates/notation/src/before.rs`). A step whose words are about no step in front of it is left out, with the number of its place.
 
