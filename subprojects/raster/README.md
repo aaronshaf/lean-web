@@ -104,6 +104,34 @@ example (a b c : Point) (h : cross a b c = 0) (x y : Int) : coverage .nonzero (t
   grind
 ```
 
+**Which bytes stand for a value,** for the files that pictures, fonts and profiles are in. `Images` has the chunks of PNG so, and a form of your own is put together from the same parts:
+
+```lean
+import Raster.Layout
+
+open Raster
+
+/-- A size in four bytes, with the lowest byte of each number first. -/
+structure Size where
+  width : Nat
+  height : Nat
+deriving Repr, DecidableEq
+
+def Size.layout : Layout .own Size :=
+  .map (.pair (.little 2) (.little 2)) (fun (width, height) => ⟨width, height⟩) fun x => (x.width, x.height)
+
+#eval Size.layout.write { width := 260, height := 2 }
+-- [4, 1, 2, 0]
+#eval Size.layout.of ⟨#[4, 1, 2, 0]⟩
+-- some { width := 260, height := 2 }
+#eval Size.layout.of ⟨#[4, 1, 2]⟩
+-- none
+
+-- every layout reads a value from its own bytes and from no others
+example (data : ByteArray) (size : Size) (h : Size.layout.of data = some size) : Size.layout.write size = data :=
+  (Size.layout.of_iff.1 h).2
+```
+
 **Not there yet:** everything is drawn in black. There are no colors, no blending, no clips, no shadows, no filters and no images, no `Path2D` and no `isPointInPath`. A canvas that is too large for Chromium, with more than 65,535 pixels in a row or a column or more than 2²⁸ in all, is drawn here and stays empty there. What Firefox and WebKit draw is not here either.
 
 - [Spec 065](specs/065-raster-and-color/spec.md) says what it has to do, and which tests hold it to that.

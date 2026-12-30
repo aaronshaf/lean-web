@@ -44,6 +44,24 @@ Of these, HEIF, MIAF, JPEG XL, gain maps and T.83 are sold. What a sold standard
 
 What the other lanes code against (spec 006 FR5); this section follows the code in the same commit.
 
+**What is there.** How values stand in bytes is a `Raster.Layout`, for every format (FR18).
+
+```lean
+namespace Raster
+
+/-- A form of bytes: which values it has, the bytes of each, and what is read. `.own` ends by itself, and `.rest` goes to the end. -/
+structure Layout (e : Extent) (α : Type) where
+  fits : α → Bool
+  write : α → ByteArray
+  read (data : ByteArray) (i stop : Nat) : Option (α × Nat)
+  -- and two laws: what is written is read, and what is read is written the same
+
+theorem Layout.of_iff (l : Layout e α) : l.of data = some x ↔ l.fits x ∧ l.write x = data
+
+```
+
+**What comes**, on the types for pixels of spec 065 FR11:
+
 ```lean
 namespace Images
 
@@ -123,6 +141,7 @@ def Encoding (type : MimeType) (quality : Option Rat) (bitmap : Raster.Bitmap) (
 - **FR15 — Profiles.** Each profile MUST state for its pinned browser, per format: the decoder, its revision and build options, the switches in force (Chromium 159 has two JPEG decoders and two ICO decoders), whether SIMD changes any result, the reduced sizes and planes it decodes to, all limits of FR9, all choices of FR2 to FR14, and formats that only its platform decodes (HEIC, TIFF or PDF in a browser of a closed platform), which are compared and never transcribed. Each entry MUST name the file and function it follows, or say how it was measured.
 - **FR16 — JPEG XL.** For the profiles that ship it (the pinned Chromium 159 decodes it with its default switches), ISO/IEC 18181 MUST be decoded: the bare codestream and the container with `jxlc`, `jxlp`, `jxll`, `jxli`, `Exif`, `xml `, `jumb`, `brob`, `jbrd` and `jhgm`; the image header (sizes, bit depths, integer and floating-point samples, orientation, preview, animation, extra channels, color encoding or compressed ICC profile, tone mapping); frames (blend modes, references, crops, durations, passes, permuted groups, upsampling); entropy coding with its histograms, clusters and LZ77; Modular mode with its trees, predictors and transforms (reversible color, palette, squeeze); VarDCT with every transform size, chroma from luma and adaptive quantization; XYB; patches, splines and noise; both restoration filters; levels 5 and 10. Lossless images MUST be exact; others MUST be the profile's decoder's, or within the bounds of part 3 where it is not known. The JPEG file that `jbrd` describes MUST be rebuilt byte for byte.
 - **FR17 — Theorems.** It MUST be proved that each filter of PNG and each reversible transform of WebP and JPEG XL is undone by its inverse; that decoding the files of FR14's PNG encoder gives the bitmap back; that every decoder's output has the size its header says; and that what decoding gives for all bytes does not depend on their division into pieces, for the formats where that is so. Theorems SHOULD bound the difference between a profile's IDCT and the exact one.
+- **FR18 — The texts, read whole.** Every text of the table above that is pinned MUST be read whole by a reader, before anything is written from it (spec 002 FR18): every table, field, formula and piece of code of it becomes Lean, or is left out with a reason that is listed. What is read MUST be printed back and be the same, what the reader doesn't know MUST be refused, and the change of any word of what is read MUST be noticed (`cargo xtask gen --check`, spec 003 FR8). How values stand in bytes MUST be a `Raster.Layout`: it reads a value exactly from the bytes that it writes for it, which is proved once for the type and holds for every structure. A layout is only about form; what a text asks of the values besides ("0 is not a valid value") is a definition of its own, so that a reader can tell what is no such structure from what is one with a value that is not allowed. Examples that a text prints MUST be run. What a comment or a page quotes MUST be in the section that it names, and a correction MUST have its page, with what a report of the mistake would say, and its entry in `DIFFERENCES.md`. The units of a page are its tables, its pieces of code and its paragraphs (spec 004 FR25): one is done when each of its sentences is read, or quoted by the library where it does what it says. A text that is cited by its numbers only (spec 003 FR14) MUST be read in the same way when the library is built, and one that is sold in a library of its own (DEC-6).
 
 ## Verification plan
 
@@ -145,6 +164,7 @@ def Encoding (type : MimeType) (quality : Option Rat) (bitmap : Raster.Bitmap) (
 | FR15 | `TODO every_profile_entry_names_its_source` | unit |
 | FR16 | `TODO suite images/jxl` | conformance |
 | FR17 | `TODO theorem Images.png_filters_undo`; `TODO theorem Images.webp_transforms_undo`; `TODO theorem Images.png_round_trip`; `TODO theorem Images.decode_of_pieces` | proof |
+| FR18 | `theorem Raster.Layout.of_iff`; `Raster.LayoutTest.numbers_have_two_orders`, `Raster.LayoutTest.fields_stand_inside_of_bytes`, `Raster.LayoutTest.parts_have_their_length`, `Raster.LayoutTest.fields_follow_one_another`; `TODO xtask gen --check` | proof, unit |
 
 ## Decision log
 
@@ -163,3 +183,15 @@ vjeux, Dec 28 2026: "Please make sure that all the specs you are writing are com
 ### DEC-4 — VP8's key frames in Codecs, sold standards from their reference software
 
 WebP's lossy frames are VP8 key frames (RFC 6386), which spec 068 needs too, and `Codecs` cannot import `Images` (spec 003 FR2): they live in `Codecs`, and media writes them with the rest of VP8, first when images asks for them. HEIF, MIAF, JPEG XL, gain maps (ISO 21496-1) and ITU-T T.83's test data are sold; until vjeux says he wants them bought, their requirements are read from AVIF's own free text and from the permissively licensed reference decoders (libavif, CrabbyAvif, jxl-rs, libjxl, spec 003 FR14), and the code says which it follows. The raster-images lane's recommendations; coordinator's decision, Dec 28 2026.
+
+### DEC-5 — Text first, with one type for how values stand in bytes
+
+vjeux's words, as the coordinator relayed them when this lane began (Dec 29 2026): "make sure they are operating efficiently and translate from the spec first instead of the dance of building the code and have to map back after". So the units of each text are sorted by their form; the forms that are tables, fields, formulas and code are read by a program for all of the text at once and generated (FR18), what they mean is proved once for the form, and the rest is written sentence by sentence; suites and browsers come last, to measure. Most of what these formats say formally is which bytes stand for which values. `Raster.Layout` is the one type for that: `Raster` is the lowest library of `Images`, `Codecs` and ICC profiles, and imports nothing. It is a pair of functions with two laws and not only a parser, because a canvas writes files too (FR14), and because the laws are what makes a wrong field show. Offsets that lead to other bytes stay outside of the type: a table of offsets is a layout, and what one leads to is another. Agreed with raster-images and media, Dec 30 2026.
+
+### DEC-6 — What is sold goes into libraries of their own
+
+There are private copies of HEIF, MIAF, gain maps, and parts 1 to 3 of JPEG XL now (`[held]` in `xtask/coverage.toml`), so what they say is read from their texts, and no longer from reference software as DEC-4 had it. Each buyer gets a copy of their own, so nobody else can build what is generated from one. What is made from a sold text is therefore a library that nothing else imports (`JpegXl` beside `Images`, and the same for the boxes of HEIF and MIAF), and whoever uses `Images` without it gets the formats whose texts are free. Tooling's proposal, Dec 30 2026.
+
+### DEC-7 — Who writes what is shared with codecs
+
+`Images` and `Codecs` need the same boxes: ISO/IEC 14496-12's syntax description language is that of HEIF, MIAF, AVIF and AV1's binding. The media lane writes the one reader for it, and the images lane gives it the texts of images. VP8's key frames are media's, too, with the rest of VP8 (DEC-4). Agreed with media, Dec 30 2026.
