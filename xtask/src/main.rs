@@ -34,6 +34,7 @@ mod processes;
 mod programs;
 mod public_check;
 mod queue;
+mod rate;
 mod reach;
 mod readmes;
 mod replay;
@@ -52,6 +53,7 @@ mod tree;
 mod units_first;
 mod whole;
 mod words;
+mod written;
 
 use std::process::ExitCode;
 
@@ -166,6 +168,16 @@ pub const COMMANDS: &[Command] = &[
             Arg::Flag {
                 name: "words",
                 help: "print what these units say too, where the reader of their text shows it",
+            },
+            Arg::Value {
+                name: "since",
+                value: "when",
+                help: "how many units each lane has written and signed since a time, `30 minutes ago`, or a commit, by its branch",
+            },
+            Arg::Value {
+                name: "refs",
+                value: "prefix",
+                help: "where the branches of the lanes are, instead of refs/remotes/hub/",
             },
             Arg::Positional {
                 name: "lane",

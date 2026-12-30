@@ -8,13 +8,11 @@ use anyhow::Result;
 
 use crate::cli::{Args, Verdict};
 use crate::commits::{self, Commit};
-use crate::coverage::{self, Listed, Listing, State, Texts, UNSEEN, grouped};
+use crate::coverage::{self, Listed, Listing, State, Texts, grouped};
 use crate::lanes::{self, Lane, Lanes, Step};
 use crate::repo::{self, Repo};
 use crate::tree::{self, Finding};
-
-/// What a unit of a text waits for that no crate reads begins with this.
-const READER: &str = "a reader of ";
+use crate::written::{Moved, by_name};
 
 /// `cargo xtask units-first`.
 pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -199,74 +197,34 @@ fn is_repair(line: &str) -> bool {
     })
 }
 
-/// How a step has moved: its units at the commit that a hand-off starts from, against those that are here, by their names. One that a new reader cuts in
-/// another way is neither.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-struct Moved {
-    /// Units that were to be written and are written now, and those of them that are left out.
-    written: usize,
-    left_out: usize,
-    /// Units that still wait, for less than before.
-    waits_less: usize,
-    /// Paragraphs that nobody had looked at, and that somebody has now.
-    seen: usize,
-    /// Texts whose units all waited for somebody to read their kind of text, and that are read now.
-    has_reader: usize,
-    /// How many are to be written now.
-    left: usize,
+/// How many commits a step carries that has moved so. A unit that was written carries one, and so does each that waits for less or that somebody has looked at. What
+/// a new reader brings, whose units have other names, carries all that came with it; and what a reader takes by itself carries nothing.
+fn carries(moved: &Moved) -> usize {
+    let Moved { written, left_out, waits_less, seen, has_reader, .. } = *moved;
+    if has_reader > 0 { usize::MAX } else { written + left_out + waits_less + seen }
 }
 
-type Units<'a> = BTreeMap<(&'a str, &'a str), &'a State>;
-
-impl Moved {
-    fn of(before: &Units<'_>, now: &Units<'_>) -> Moved {
-        let mut moved = Moved::default();
-        for (name, old) in before {
-            let (State::ToWrite(old), Some(new)) = (old, now.get(name)) else { continue };
-            match new {
-                State::Done | State::ReadOnce => moved.written += 1,
-                State::LeftOut(_) => {
-                    moved.written += 1;
-                    moved.left_out += 1;
-                }
-                State::ToWrite(new) => {
-                    if old.contains(UNSEEN) && !new.contains(UNSEEN) {
-                        moved.seen += 1;
-                    } else if new.len() < old.len() && new.is_subset(old) {
-                        moved.waits_less += 1;
-                    }
-                }
-            }
-        }
-        let waits_for_reader = |state: &State| matches!(state, State::ToWrite(waits) if waits.iter().any(|what| what.starts_with(READER)));
-        let texts = |units: &Units<'_>, waits: bool| -> BTreeSet<String> {
-            let own = units.iter().filter(|(_, state)| waits_for_reader(state) == waits);
-            own.map(|((text, _), _)| text.to_string()).collect()
-        };
-        let (unread, read) = (texts(before, true), texts(before, false));
-        let (still, now_read) = (texts(now, true), texts(now, false));
-        let is_new =
-            |text: &&String| !read.contains(*text) && !still.contains(*text) && now_read.contains(*text);
-        moved.has_reader = unread.iter().filter(is_new).count();
-        moved.left = now.values().filter(|state| matches!(state, State::ToWrite(_))).count();
-        moved
-    }
-
-    /// How many commits this carries. A unit that was written carries one, and so does each of the others; what a new reader brings, whose units have other names,
-    /// carries all that came with it.
-    fn carries(&self) -> usize {
-        if self.has_reader > 0 { usize::MAX } else { self.written + self.waits_less + self.seen }
-    }
-
-    fn show(&self) -> String {
-        let written = self.written - self.left_out;
-        let all = [written, self.left_out, self.waits_less, self.seen, self.has_reader, self.left];
-        let [written, left_out, waits_less, seen, has_reader, left] = all.map(grouped);
-        format!(
-            "{written} units written; {left_out} left out; {waits_less} wait for less; {seen} paragraphs looked at; {has_reader} texts have \
-             a reader now; {left} units are left"
-        )
-    }
+fn show(moved: &Moved) -> String {
+    let Moved { written, left_out, waits_less, seen, taken, new, back, has_reader, left } = *moved;
+    let mut said = vec![
+        format!("{} units written", grouped(written)),
+        format!("{} left out", grouped(left_out)),
+        format!("{} wait for less", grouped(waits_less)),
+        format!("{} paragraphs looked at", grouped(seen)),
+    ];
+    let others = [
+        (taken, "are taken by the reader itself since something of their text is transcribed"),
+        (new, "are found written under names that were not there"),
+        (back, "are open again or gone"),
+        (has_reader, "texts have a reader now"),
+    ];
+    said.extend(
+        others
+            .iter()
+            .filter(|(count, _)| *count > 0)
+            .map(|(count, what)| format!("{} {what}", grouped(*count))),
+    );
+    format!("{}; {} units are left", said.join("; "), grouped(left))
 }
 
 /// One lane's part of a landing.
@@ -334,8 +292,8 @@ impl Judge<'_> {
             return Ok(judged);
         }
         let (old, new) = (step.units(&before.units), step.units(&now.units));
-        let moved = Moved::of(&by_name(&old), &by_name(&new));
-        judged.says.push(format!("{name}: {step}: {}", moved.show()));
+        let moved = Moved::of(&by_name(old.iter().copied()), &by_name(new.iter().copied()));
+        judged.says.push(format!("{name}: {step}: {}", show(&moved)));
         // A line is for its own commit: one repair would carry fifty commits of something else.
         let mut unlocked = BTreeSet::new();
         let mut late = Vec::new();
@@ -343,7 +301,7 @@ impl Judge<'_> {
         for (commit, ways) in commits.iter().zip(&ways).rev() {
             for way in ways {
                 if let Some(what) =
-                    self.is_not_so(way, &old, (moved.carries() == 0).then_some(earlier), &mut unlocked)?
+                    self.is_not_so(way, &old, (carries(&moved) == 0).then_some(earlier), &mut unlocked)?
                 {
                     late.push(found(commit, format!("{what} (spec 006 FR14)")));
                 }
@@ -353,9 +311,9 @@ impl Judge<'_> {
             }
         }
         // One unit does not carry a hundred commits of something else.
-        if without.len() > moved.carries() {
+        if without.len() > carries(&moved) {
             let left = grouped(old.iter().filter(|unit| matches!(unit.state, State::ToWrite(_))).count());
-            let count = match moved.carries() {
+            let count = match carries(&moved) {
                 0 => "writes no unit".to_string(),
                 carries => format!(
                     "is one of {} that say nothing else, and together they write {} units",
@@ -447,10 +405,6 @@ impl Judge<'_> {
 
 fn found(commit: &Commit, what: String) -> Finding {
     Finding::new(&format!("commit {}", commit.hash), 0, what)
-}
-
-fn by_name<'a>(units: &[&'a Listed]) -> Units<'a> {
-    units.iter().map(|unit| ((unit.text.as_str(), unit.unit.as_str()), &unit.state)).collect()
 }
 
 /// The newest commit before a base in which this lane unlocked the same, with the units that waited for it there. It is counted by its own program.
@@ -592,7 +546,7 @@ mod tests {
         assert_eq!(
             says,
             [
-                "media: av1: 0 units written; 1 left out; 0 wait for less; 0 paragraphs looked at; 0 texts have a reader now; 3 units are left"
+                "media: av1: 0 units written; 1 left out; 0 wait for less; 0 paragraphs looked at; 3 units are left"
             ]
         );
     }
@@ -609,7 +563,11 @@ mod tests {
         // One that has only become shorter is not read by anybody.
         let shorter = listing(&["av1:one.md a reader of texts in Markdown"]);
         assert_eq!(judged(&before, &shorter, &["Take a new version"], None).0.len(), 1);
-        // Nor is one that is gone.
+        // What the reader takes by itself, once something of the text is transcribed, carries nothing.
+        let before = listing(&["av1:1 a table", "av1:2 the transcription of its text"]);
+        let taken = listing(&["av1:1 a table", "av1:2 read once"]);
+        assert_eq!(judged(&before, &taken, &["Transcribe a line"], None).0.len(), 1);
+        // Nor does a text that is gone.
         assert_eq!(judged(&before, &listing(&["vp8:1 done"]), &["Take it out"], None).0.len(), 1);
     }
 

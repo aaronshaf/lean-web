@@ -566,6 +566,28 @@ pub fn listed_at(repo: &Repo, commit: &str) -> Result<Option<Listing>> {
     Ok(at_base(repo, commit.trim(), count)?.listed())
 }
 
+/// What some texts of another commit have, by its own readers, in a tree of its own that stays with what was built there. It is kept by what the commit has,
+/// and the caller always asks for the same texts there.
+pub fn listed_of(
+    repo: &Repo,
+    directory: &str,
+    commit: &str,
+    is_asked: &dyn Fn(&str, &str) -> bool,
+) -> Result<Listing> {
+    let hash =
+        repo::output(repo.command("git").args(["rev-parse", "--verify", &format!("{commit}^{{tree}}")]))?;
+    let kept = repo.path(directory).with_extension("counts").join(format!("{}.json", hash.trim()));
+    if kept.is_file() {
+        return Ok(read_counts(&kept)?.listed().unwrap_or_default());
+    }
+    let tree = second_tree::open(repo, directory)?;
+    second_tree::go_to(repo, &tree, commit)?;
+    let texts = Texts::of(&tree)?;
+    let counts = Tally::of(&texts.0, &texts.counted(&tree, is_asked)?)?;
+    write(&kept, &counts)?;
+    Ok(counts.listed().unwrap_or_default())
+}
+
 /// What this checkout has of the texts that are asked for: as `coverage --check` has kept it of the same tree, or counted now, by the readers of these alone.
 pub fn listed_here(repo: &Repo, texts: &Texts, is_asked: &dyn Fn(&str, &str) -> bool) -> Result<Listing> {
     let kept = kept(repo, "HEAD^{tree}")?;
@@ -1116,7 +1138,7 @@ fn at_base(repo: &Repo, commit: &str, count: &Counting<'_>) -> Result<Tally> {
             Tally::read(&text).with_context(|| format!("reading the counts of {commit} in {from}"))?;
         if !has_come(repo, commit, &counts.gone)? {
             println!(
-                "the counts of {} are those of {from}: `{}=own` counts them here",
+                "the counts of {} are those of {from}, so this is no landing check: for one, `{}=own` counts them here",
                 &commit[..10.min(commit.len())],
                 counts::VARIABLE
             );

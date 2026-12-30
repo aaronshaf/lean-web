@@ -1,0 +1,152 @@
+//! What has become of the units of some texts from one commit to another (spec 006 FR14): what `units-first` judges a hand-off by, and what
+//! `next --since` says of each lane. Units are compared by their names. A reader that takes a text apart in another way gives them other ones, and then nobody can
+//! say of a unit that somebody wrote it: these are counted apart.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::coverage::{Listed, State, UNSEEN};
+
+/// What a unit of a text waits for that no crate reads begins with this.
+const READER: &str = "a reader of ";
+
+/// What a unit waits for that a reader takes by itself, a definition with a phrase or a block of IDL, as long as nothing of its text is transcribed. The first
+/// entry of the text makes all of these count as written, and they are no work of anybody.
+const FIRST_ENTRY: &str = "the transcription of its text";
+
+/// Units by their texts and names, each with how far it is.
+pub type Units<'a> = BTreeMap<(&'a str, &'a str), &'a State>;
+
+pub fn by_name<'a>(units: impl IntoIterator<Item = &'a Listed>) -> Units<'a> {
+    units.into_iter().map(|unit| ((unit.text.as_str(), unit.unit.as_str()), &unit.state)).collect()
+}
+
+/// How many units have moved, each in one of these ways.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Moved {
+    /// They were to be written, and are written now.
+    pub written: usize,
+    /// They were to be written, and are left out now with their reasons.
+    pub left_out: usize,
+    /// They still wait, for less than before.
+    pub waits_less: usize,
+    /// Paragraphs that nobody had looked at, and that are to be written now.
+    pub seen: usize,
+    /// A reader takes them by itself, now that something of their text is transcribed.
+    pub taken: usize,
+    /// They were not there, and are written or left out: a reader takes their text apart in another way.
+    pub new: usize,
+    /// They were written, and are to be written again or not there any more.
+    pub back: usize,
+    /// Texts whose units all waited for somebody to read their kind of text, and that are read now.
+    pub has_reader: usize,
+    /// How many are to be written now.
+    pub left: usize,
+}
+
+impl Moved {
+    pub fn of(before: &Units<'_>, now: &Units<'_>) -> Moved {
+        let mut moved = Moved::default();
+        for (name, new) in now {
+            match (before.get(name), new) {
+                (Some(State::ToWrite(old)), State::Done | State::ReadOnce) => {
+                    let is_taken = old.len() == 1 && old.contains(FIRST_ENTRY);
+                    *(if is_taken { &mut moved.taken } else { &mut moved.written }) += 1;
+                }
+                (Some(State::ToWrite(_)), State::LeftOut(_)) => moved.left_out += 1,
+                (Some(State::ToWrite(old)), State::ToWrite(new)) => {
+                    if old.contains(UNSEEN) && !new.contains(UNSEEN) {
+                        moved.seen += 1;
+                    } else if new.len() < old.len() && new.is_subset(old) {
+                        moved.waits_less += 1;
+                    }
+                }
+                (Some(_), State::ToWrite(_)) => moved.back += 1,
+                (None, State::Done | State::ReadOnce | State::LeftOut(_)) => moved.new += 1,
+                (None, State::ToWrite(_)) | (Some(_), _) => {}
+            }
+        }
+        let is_open = |state: &State| matches!(state, State::ToWrite(_));
+        moved.back += before.iter().filter(|(name, old)| !is_open(old) && !now.contains_key(*name)).count();
+        moved.left = now.values().filter(|state| is_open(state)).count();
+        moved.has_reader = read_first(before, now);
+        moved
+    }
+}
+
+/// How many texts have a reader now that had none: all of their units waited for one, and none does.
+fn read_first(before: &Units<'_>, now: &Units<'_>) -> usize {
+    let waits = |state: &State| matches!(state, State::ToWrite(waits) if waits.iter().any(|what| what.starts_with(READER)));
+    let texts = |units: &Units<'_>, is_unread: bool| -> BTreeSet<String> {
+        let own = units.iter().filter(|(_, state)| waits(state) == is_unread);
+        own.map(|((text, _), _)| text.to_string()).collect()
+    };
+    let (unread, read) = (texts(before, true), texts(before, false));
+    let (still, now_read) = (texts(now, true), texts(now, false));
+    unread
+        .iter()
+        .filter(|text| !read.contains(*text) && !still.contains(*text) && now_read.contains(*text))
+        .count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 006 FR14: what somebody wrote is told from what a reader finds by itself, from what is left out, and from what is open again.
+    #[test]
+    fn units_move_in_one_way_each() {
+        let waits = |what: &[&str]| State::ToWrite(what.iter().map(ToString::to_string).collect());
+        let out = || State::LeftOut("spec 068 DEC-3".into());
+        let listed = |units: &[(&str, State)]| -> Vec<Listed> {
+            let one = |(place, state): &(&str, State)| {
+                let (text, unit) = place.split_once(':').unwrap();
+                Listed {
+                    text: text.into(),
+                    unit: unit.into(),
+                    subsystem: "Codecs".into(),
+                    state: state.clone(),
+                }
+            };
+            units.iter().map(one).collect()
+        };
+        let before = listed(&[
+            ("a:1", waits(&["a table"])),
+            ("a:2", waits(&["a table"])),
+            ("a:3", waits(&["a table", "a formula"])),
+            ("a:4", waits(&[UNSEEN])),
+            ("a:5", waits(&[FIRST_ENTRY])),
+            ("a:6", State::ReadOnce),
+            ("a:7", State::Done),
+            ("a:8", State::ReadOnce),
+            ("a:9", waits(&["a table"])),
+            ("b:x", waits(&["a reader of PDFs"])),
+        ]);
+        let now = listed(&[
+            ("a:1", State::ReadOnce),
+            ("a:2", out()),
+            ("a:3", waits(&["a formula"])),
+            ("a:4", waits(&["a sentence"])),
+            ("a:5", State::ReadOnce),
+            ("a:6", waits(&["a table"])),
+            ("a:8", State::Done),
+            ("a:9", waits(&["a figure"])),
+            ("a:10", State::Done),
+            ("a:11", waits(&["a table"])),
+            ("b:1", waits(&["a table"])),
+        ]);
+        let moved = Moved::of(&by_name(&before), &by_name(&now));
+        let expected = Moved {
+            written: 1,
+            left_out: 1,
+            waits_less: 1,
+            seen: 1,
+            taken: 1,
+            new: 1,
+            back: 2,
+            has_reader: 1,
+            left: 6,
+        };
+        assert_eq!(moved, expected);
+        assert_eq!(Moved::of(&by_name(&now), &by_name(&now)), Moved { left: 6, ..Moved::default() });
+    }
+}

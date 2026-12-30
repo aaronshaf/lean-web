@@ -10,6 +10,7 @@ use serde::Deserialize;
 
 use crate::cli::{Args, Verdict};
 use crate::coverage::{self, Listed, State, Texts, UNSEEN, grouped};
+use crate::rate;
 use crate::repo::Repo;
 
 /// Where the order is.
@@ -131,6 +132,11 @@ impl Lanes {
         }
     }
 
+    /// The lanes that have texts to write.
+    pub fn writing(&self) -> impl Iterator<Item = (&String, &Lane)> {
+        self.0.iter().filter(|(_, lane)| lane.free.is_none())
+    }
+
     /// Whether a lane has texts to write.
     pub fn is_writing(&self, name: &str) -> bool {
         self.0.get(name).is_some_and(|lane| lane.free.is_none())
@@ -204,6 +210,11 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
     let texts = Texts::of(repo)?;
     let wrong = lanes.wrong(&texts);
     ensure!(wrong.is_empty(), "{FILE}: {}", wrong.join("; "));
+    if let Some(when) = args.value("since") {
+        ensure!(args.positional.is_empty() && !args.flag("words"), "`--since` is about all lanes");
+        print!("{}", rate::since(repo, &lanes, &texts, when, args.value("refs").unwrap_or(rate::REFS))?);
+        return Ok(Verdict::Pass);
+    }
     let [name] = &args.positional[..] else {
         ensure!(!args.flag("words"), "`--words` is about the units of one lane");
         let missing = |step: &Step| texts.missing(&|text, subsystem| step.is_for(text, subsystem));
