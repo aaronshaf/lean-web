@@ -251,6 +251,14 @@ The answer here is the whole set that the specification allows (`P : Choices`), 
 
 The specification lets each execution of an operation give another NaN (“NaN Propagation”). Seen so far: a sum of a NaN and a number is that NaN, made quiet, and `∞ - ∞` and `0 · ∞ + 1` are the canonical NaN with a minus sign, in all three. Which of several NaNs an operation gives was only looked at for the fused multiply-add: V8 and SpiderMonkey give the first one, and so does JavaScriptCore until the function is compiled, and then the third one. Every other operation is still to be measured.
 
+## Unicode Collation Algorithm
+
+Where UTS #10, version 18.0.0, says two things that exclude each other (spec 061). Its other slips have a [page](spec-issues/uts10-slips.md).
+
+| Place | What the text has | Here |
+|---|---|---|
+| §11, UTS10-DS4a, the fourth step: where a medial match ends | As the step is printed, it looks for the largest offset for which an empty part of the text is the same as an empty part of the pattern: each medial match would go to the end of the text. In figure 5 the match ends where the text and the pattern differ behind the letters, which is what the step gives when both parts begin where the minimal match and the minimal pattern end, as the third step has it for the beginning. 17.0.0 has the same step and the same figure | As in the figure, `Unicode.Collation.medialMatch`. No engine has such a search for a program to call |
+
 ## Compressed formats
 
 Where the texts that `subprojects/compression/` follows (spec 062) leave a decoder without an answer, and all decoders give the same one, or the choice is ours. Where they give different ones, or do otherwise than the text, a section of [disagreements.md](disagreements.md#rfc-1951-deflate) has it. Seen with the zlib 1.4, the Brotli 1.2.1 and the Zstandard 1.6.0 in Node 26.15.1, and in Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413, on Dec 29 2026. Which error a stream has that has several, and how many bytes it takes to see it, is as in the reference decoder.

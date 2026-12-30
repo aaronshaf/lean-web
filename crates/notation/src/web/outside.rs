@@ -905,10 +905,11 @@ fn is_asked(unit: &str, names: &[&str]) -> bool {
 
 /// `web mark <text> <file>`: marks as `marks.txt` has them, a unit with its mark and some of its first words in the next line, or `#` and the
 /// number of all of them. One of the two has to be there, because the number of a unit is only its place. `-` in the place of the mark takes
-/// one away.
+/// one away. A text of which `marks.txt` has numbers is one whose words may not be here, so it gets no words, whatever the file has.
 pub fn mark(outside: &Outside, web: &Web, lines: &str) -> Result<()> {
     let units = outside.units(web)?;
     let mut all = marks_of(web)?;
+    let has_numbers = all.values().any(|(_, words)| words.starts_with('#'));
     let mut count = 0;
     let mut lines = lines.lines().filter(|line| !line.trim().is_empty() && !line.starts_with('#'));
     while let Some(line) = lines.next() {
@@ -933,9 +934,9 @@ pub fn mark(outside: &Outside, web: &Web, lines: &str) -> Result<()> {
             all.remove(unit);
         } else {
             marks(mark)?;
-            let shown = match words.strip_prefix('#') {
-                Some(_) => number_in_their_place(&read.unit.says),
-                None => beginning(&read.unit.says),
+            let shown = match has_numbers || words.starts_with('#') {
+                true => number_in_their_place(&read.unit.says),
+                false => beginning(&read.unit.says),
             };
             all.insert(unit.to_string(), (mark.to_string(), shown));
         }
@@ -1257,6 +1258,10 @@ mod tests {
         let with_number = format!("nodes/requirement-1 Web.keep\n  {number}\nnodes/prose-2 choice\n");
         assert!(project.read("a/marks.txt").contains(&with_number));
         assert_eq!(project.state("nodes/requirement-1"), SECOND);
+        // Such a text gets a number for the next one, too, whatever the file with the marks has.
+        let other = number_in_their_place("How long it keeps one is not said.");
+        mark("nodes/prose-2 choice\n  How long\n").expect("they are its words");
+        assert!(project.read("a/marks.txt").ends_with(&format!("nodes/prose-2 choice\n  {other}\n")));
         let agree = |units: &[&str]| project.with(PAGE, |outside, web| agree(outside, "reader", web, units));
         agree(&["nodes"]).expect("they are read");
         assert_eq!(

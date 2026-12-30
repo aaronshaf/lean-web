@@ -90,6 +90,20 @@
   #7a051cb785e511ca
 11/1/item-6 Unicode.Collation.IsCanonicalMatch, Unicode.Collation.Boundary
   #639107b0ba8c6c5c
+11/2/item-1 Unicode.Collation.isMinimalMatch, Unicode.Collation.matchesOf
+  #43f0c7a000abaae8
+11/2/item-2 Unicode.Collation.minimalPattern
+  #bf499e7bbe95af19
+11/2/item-3 Unicode.Collation.minimalPattern
+  #a31e976b543742f4
+11/2/item-4 Unicode.Collation.minimalPattern
+  #2ee89fd8ed5b939d
+11/2/item-5 Unicode.Collation.medialMatch
+  #40d2a027708c5494
+11/2/item-6 issue uts10-slips; Unicode.Collation.medialMatch
+  #8778902591422179
+11/2/item-7 Unicode.Collation.medialMatch
+  #69ed72dd206b656c
 11/3/item-1 Unicode.CollationTest.exceptions_from_folding
   #6c14b76af1b5d092
 11/3/item-2 Unicode.CollationTest.exceptions_from_folding
@@ -1340,8 +1354,12 @@ heading-17/requirement-2 reader
   #e50cec1a24d4f256
 11/prose-21 head
   #309f4d4bc034c534
+11/table-1 Unicode.CollationTest.minimal_medial_and_maximal
+  #c6cbf28caa4a2d2e
 11/prose-22 reader
   #948d9f4956146a57
+11/prose-23 Unicode.Collation.isMatch_of_mem_matchesOf, Unicode.CollationTest.ends_of_a_match, Unicode.CollationTest.medial_matches_where_they_may_be
+  #e3732caab5c0ea8d
 11/prose-24 head
   #7f91d91bf5feaf55
 11/table-2 Unicode.CollationTest.ends_of_a_match
@@ -1352,6 +1370,8 @@ heading-17/requirement-2 reader
   #551047943e5cab9d
 11/prose-27 Unicode.Collation.previousMatch
   #76951d1f88898311
+11/prose-28 Unicode.Collation.MatchKind, Unicode.Collation.nextMatch, Unicode.Collation.previousMatch
+  #ac5ffdfaecb27e04
 11/prose-29 Unicode.Collation.startsWith, Unicode.Collation.endsWith
   #0d1831f7e1d6707e
 11/requirement-2 out it says what others may consider

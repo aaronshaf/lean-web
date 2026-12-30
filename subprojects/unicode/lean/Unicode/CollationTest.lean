@@ -152,10 +152,41 @@ theorem names_in_two_parts :
 
 def codePlaces (all : List Place) : List (Nat × Nat) := all.map fun p => (p.start, p.stop)
 
-/-- spec 061 FR5: a pattern without case and punctuation, as in figure 5: the smallest match and the largest one. -/
-theorem minimal_and_maximal :
-    let find := matchesOf (collator { strength := 2 }) (fun _ => true) "?!mno!?".codePoints "jkl;!Mno;-pqr".codePoints
-    (codePlaces (find .minimal), codePlaces (find .maximal)) = ([(5, 8)], [(3, 10)]) := by
+/-- spec 061 FR5: a pattern without case and punctuation, as in figure 5, by its five rows: the smallest match, the medial one, which has the mark in front of the
+letters that the pattern has there, too, and not the one behind them, and the largest one. -/
+theorem minimal_medial_and_maximal :
+    let find := matchesOf (collator { strength := 2 }) (fun _ _ => true) "?!mno!?".codePoints "jkl;!Mno;-pqr".codePoints
+    (codePlaces (find .minimal), codePlaces (find .medial), codePlaces (find .maximal)) = ([(5, 8)], [(4, 8)], [(3, 10)]) := by
+  decide +kernel
+
+/-- spec 061 FR5: a medial match has on each side as much of the pattern as the text has there, next to the letters (UTS10-DS4a): two marks or one, and nothing
+where another one stands between. Marks in another order are the same when they are canonically equivalent. -/
+theorem sides_of_a_medial_match :
+    let find (pattern text : String) :=
+      codePlaces (matchesOf (collator { strength := 1 }) (fun _ _ => true) pattern.codePoints text.codePoints .medial)
+    [find "?!m!?" "?!m!?", find "?!m!?" "!!m!!", find "?!m!?" "?-m-?", find "?!m!?" ";?!M!?;", find "m" "!m!"] =
+      [[(0, 5)], [(1, 4)], [(2, 3)], [(1, 6)], [(1, 2)]] ∧
+    [find "m\u0301\u0323" "m\u0323\u0301", find "m\u0301\u0323" "m\u0323", find "?!" "a?!"] =
+      [[(0, 3)], [(0, 1)], [(0, 0), (1, 1), (2, 2), (1, 3)]] := by
+  decide +kernel
+
+/-- A condition for the ends of a match: that no mark is cut off from what it stands on. -/
+def withMarks : Boundary := fun text offset => (text[offset]?).all fun c => !reference.isCombining c
+
+/-- spec 061 FR5: with a condition the offsets of a medial match, too, are only those that meet it. Without 1 and 4 the match has two marks on each side, without 0
+one in front. Without 0 and 5 it is the smallest one, for then nothing of the pattern can be left out, whose end is 5. -/
+theorem medial_matches_where_they_may_be :
+    let find (isBoundary : Boundary) :=
+      codePlaces (matchesOf (collator { strength := 1 }) isBoundary "?!m!?".codePoints "?!m!?".codePoints .medial)
+    [find fun _ offset => offset != 1 && offset != 4, find fun _ offset => offset != 0, find fun _ offset => offset != 0 && offset != 5] =
+      [[(0, 5)], [(1, 5)], [(2, 3)]] := by
+  decide +kernel
+
+/-- spec 061 FR5: the part of the pattern that counts has to meet the condition, too (UTS10-DS4a, its second step): a pattern whose last letter has a mark is not cut in
+front of the mark, so what stands behind it belongs to a medial match. Each pattern is found in itself, all of it. -/
+theorem no_mark_is_cut_off_in_the_pattern :
+    ["m\u0302!", "!m\u0302!", "m\u0302 n\u0301?"].map (fun s =>
+      codePlaces (matchesOf (collator { strength := 1 }) withMarks s.codePoints s.codePoints .medial)) = [[(0, 3)], [(0, 4)], [(0, 6)]] := by
   decide +kernel
 
 /-- spec 061 FR5: the four ends of figure 6, by the first level alone, and the two that are left where no mark may be cut
@@ -163,32 +194,32 @@ off. -/
 theorem ends_of_a_match :
     let text := "mno\u0327-\u030Ap".codePoints
     let find (isBoundary : Boundary) := allMatches (collator { strength := 1 }) isBoundary "mno".codePoints text
-    codePlaces (find fun _ => true) = [(0, 3), (0, 4), (0, 5), (0, 6)] ∧
-    codePlaces (find fun offset => (text[offset]?).all fun c => !reference.isCombining c) = [(0, 4), (0, 6)] := by
+    codePlaces (find fun _ _ => true) = [(0, 3), (0, 4), (0, 5), (0, 6)] ∧
+    codePlaces (find withMarks) = [(0, 4), (0, 6)] := by
   decide +kernel
 
 /-- spec 061 FR5: a match begins and ends only where it may (DS2), and the smallest one is the smallest of those, also when it
 has a character more on each side. -/
 theorem matches_where_they_may_be :
-    codePlaces (allMatches (collator { strength := 1 }) (· != 1) "mn".codePoints "-mn".codePoints) = [(0, 3)] ∧
-    codePlaces (matchesOf (collator { strength := 1 }) (fun o => o != 1 && o != 3) "mn".codePoints "-mn-".codePoints .minimal) = [(0, 4)] := by
+    codePlaces (allMatches (collator { strength := 1 }) (fun _ o => o != 1) "mn".codePoints "-mn".codePoints) = [(0, 3)] ∧
+    codePlaces (matchesOf (collator { strength := 1 }) (fun _ o => o != 1 && o != 3) "mn".codePoints "-mn-".codePoints .minimal) = [(0, 4)] := by
   decide +kernel
 
 /-- spec 061 FR5: the example of DS3: a dot below stands between a letter and its accent, so the letter with the accent is not
 in the text as it is written, and in an equivalent one. -/
 theorem a_canonical_match :
     let (pattern, text) := ("\u00C9".codePoints, "E\u0323\u0301".codePoints)
-    allMatches (collator) (fun _ => true) pattern text = [] ∧
-    IsCanonicalMatch (collator) pattern text ⟨0, 3⟩ := by
+    allMatches (collator) (fun _ _ => true) pattern text = [] ∧
+    IsCanonicalMatch (collator) (fun _ _ => true) pattern text ⟨0, 3⟩ := by
   refine ⟨by decide +kernel, "E\u0301\u0323".codePoints, ⟨0, 2⟩, by decide +kernel, by decide +kernel⟩
 
 /-- spec 061 FR5: the first match from an offset on, and the last one before (DS6, DS7). -/
 theorem searching_both_ways :
     let c := collator { strength := 1 }
     let (pattern, text) := ("a".codePoints, "xAx\u00E1x".codePoints)
-    (List.range 5).map (fun i => (nextMatch c (fun _ => true) pattern text .minimal i).map (·.start)) =
+    (List.range 5).map (fun i => (nextMatch c (fun _ _ => true) pattern text .minimal i).map (·.start)) =
       [some 1, some 1, some 3, some 3, none] ∧
-    (List.range 5).map (fun i => (previousMatch c (fun _ => true) pattern text .minimal i).map (·.start)) =
+    (List.range 5).map (fun i => (previousMatch c (fun _ _ => true) pattern text .minimal i).map (·.start)) =
       [none, some 1, some 1, some 3, some 3] := by
   decide +kernel
 
