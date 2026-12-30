@@ -33,6 +33,20 @@ def execution : Expr := .field (.prim .agentRecord []) n%"CandidateExecution"
 /-- 4 bytes in a new block. -/
 def own : Expr := .field (.call n%"CreateSharedByteDataBlock" [num 4]) n%"Value"
 
+/-- Stores bytes in a block with one event, which reads nothing. -/
+def store (name order : Name) (index : Int) (payload : List Int) : Alg :=
+  alg name [n%"block"] [
+    .let_ 1 n%"event" (.record n%"WriteSharedMemory" [n%"Order", n%"NoTear", n%"Block", n%"ByteIndex", n%"ElementSize", n%"Payload"]
+      [.lit (.enum order), .lit (.bool true), var n%"block", num index, num payload.length, bytes payload]),
+    .act 2 .append [var n%"event", .field (.field (.prim .agentRecord []) n%"EventsRecord") n%"EventList"], .return_ 3 (.lit .undefined)]
+
+/-- Loads bytes of a block with one event. -/
+def load (name order : Name) (index size : Int) : Alg :=
+  alg name [n%"block"] [
+    .let_ 1 n%"event" (.record n%"ReadSharedMemory" [n%"Order", n%"NoTear", n%"Block", n%"ByteIndex", n%"ElementSize"]
+      [.lit (.enum order), .lit (.bool true), var n%"block", num index, num size]),
+    .act 2 .append [var n%"event", .field (.field (.prim .agentRecord []) n%"EventsRecord") n%"EventList"], .return_ 3 (.lit .undefined)]
+
 def program : Machine.Program :=
   lower { algs := .ofEntries (([Ecma.Gen.Es2026.«CreateSharedByteDataBlock», Ecma.Gen.Es2026.«CopyDataBlockBytes»,
       Ecma.Gen.Es2026.«AtomicCompareExchangeInSharedBlock», Ecma.Gen.Es2026.«ByteListEqual»,
@@ -53,6 +67,8 @@ def program : Machine.Program :=
         [var n%"block", num 4, num 4, bytes [0, 0, 0, 0], bytes [1, 0, 0, 0]])],
       alg n%"SetHalf" [n%"block"] [.return_ 1 (.call n%"AtomicCompareExchangeInSharedBlock"
         [var n%"block", num 4, num 2, bytes [0, 0], bytes [1, 0]])],
+      store n%"StorePlain" n%"unordered" 4 [1, 0, 0, 0], store n%"StoreWhole" n%"seq-cst" 4 [2, 0, 0, 0], store n%"StoreHalf" n%"seq-cst" 4 [3, 0],
+      store n%"StoreOther" n%"unordered" 0 [1, 0, 0, 0], load n%"LoadPlain" n%"unordered" 4 4, load n%"LoadWhole" n%"seq-cst" 4 4, load n%"LoadHalf" n%"seq-cst" 4 2,
       alg n%"SeeFlag" [n%"block"] [.return_ 1 (.call n%"AtomicCompareExchangeInSharedBlock"
         [var n%"block", num 4, num 4, bytes [2, 0, 0, 0], bytes [1, 0, 0, 0]])]]).map fun (a : Alg) => (a.id, a)) } PrimTest.parser
 
@@ -143,6 +159,25 @@ theorem agents_that_race :
     isRace [.run false n%"Write", .run true n%"Write"] = some true ∧
     isRace [.run true n%"SeeFlag", .run false n%"Write", .run false n%"SetFlag", .run true n%"Read"] = some true ∧
     isRace [.run false n%"SetFlag", .run true n%"SetHalf"] = some true := by
+  decide +kernel
+
+/-- spec 013 FR6 (§29.9): what an agent writes later doesn't hide an earlier write that is in a data race: a plain one behind an atomic one, or an atomic one of four bytes behind
+one of two. After a write that everything races with that raced with the earlier one, that is found with the later one: a plain write, or an atomic one of the same bytes. -/
+theorem later_writes_hide_no_race :
+    isRace [.run false n%"StorePlain", .run false n%"StoreWhole", .run true n%"StoreWhole"] = some true ∧
+    isRace [.run false n%"StoreWhole", .run false n%"StoreHalf", .run true n%"StoreHalf"] = some true ∧
+    isRace [.run false n%"StoreHalf", .run false n%"StorePlain", .run true n%"StoreHalf"] = some true ∧
+    isRace [.run false n%"StoreWhole", .run false n%"StoreWhole", .run true n%"StoreWhole"] = some false ∧
+    isRace [.run false n%"StorePlain", .run false n%"StoreWhole", .hears true, .run true n%"StoreWhole"] = some false := by
+  decide +kernel
+
+/-- spec 013 FR6 (§29.8): an earlier read is in no race with another agent's write, since neither reads from the other, and nor are writes of other bytes: these runs go on. -/
+theorem no_race_is_made_up :
+    [[.run false n%"StoreOther", .run true n%"StoreWhole"], [.run false n%"LoadPlain", .run true n%"StoreWhole"],
+      [.run false n%"LoadPlain", .run false n%"LoadWhole", .run true n%"StoreWhole"], [.run false n%"LoadWhole", .run true n%"StoreHalf"],
+      [.run false n%"LoadWhole", .run false n%"LoadHalf", .run true n%"StoreHalf"], [.run false n%"StoreWhole", .run true n%"StoreWhole"]].all
+        (isRace · == some false) = true ∧
+    [[.run false n%"StorePlain", .run true n%"StoreWhole"], [.run false n%"StoreWhole", .run true n%"StoreHalf"]].all (isRace · == some true) = true := by
   decide +kernel
 
 end EcmaEngine.SharedTest
