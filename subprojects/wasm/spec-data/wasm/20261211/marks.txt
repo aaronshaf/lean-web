@@ -1274,6 +1274,9 @@ text/conventions:_Conventions,_Contexts,_paragraph_4 Wasm.IdCtxt, Wasm.Spec.Ttyp
 text/conventions:_Conventions,_Contexts,_paragraph_5 Wasm.Spec.Idctxt_ok, Wasm.Test.Corrections.fields_are_unique_in_a_type
 text/conventions:_Conventions,_Contexts,_Conventions,_paragraph_1 Wasm.Spec.concat_idctxt
 text/conventions:_Conventions,_Lists,_paragraph_1 Wasm.Spec.Tlist
+text/conventions:_Conventions,_paragraph_2 Wasm.Text.IsText, Wasm.Spec.Tmodule; issue wasm-words-beside-rules
+text/conventions:_Conventions,_Grammar,_paragraph_13 Wasm.Text.IsText, Wasm.Lexeme, Wasm.Spec.Tnumtype
+text/conventions:_Conventions,_Abbreviations,_paragraph_3 Wasm.Text.Completed, Wasm.Text.Inserted, Wasm.Spec.Tdecldots_
 
 # text/instructions
 text/instructions:_Instructions,_paragraph_1 Wasm.Spec.Tinstr_
@@ -1307,11 +1310,18 @@ text/lexical:_Lexical_Format,_Characters,_paragraph_1 Wasm.Spec.Tsource, Wasm.Sp
 text/lexical:_Lexical_Format,_Characters,_paragraph_2,_a_note reader
 text/lexical:_Lexical_Format,_White_Space,_paragraph_1 Wasm.Spec.Tspace, Wasm.Spec.Tformat
 text/lexical:_Lexical_Format,_Comments,_paragraph_1 Wasm.Spec.Tcomment, Wasm.Spec.Tlinecomment, Wasm.Spec.Tblockcomment
+text/lexical:_Lexical_Format,_Comments,_paragraph_2 Wasm.Spec.Teof, Wasm.Text.behindBlock_iff
 text/lexical:_Lexical_Format,_Comments,_paragraph_3,_a_note Wasm.Spec.Tlinechar, Wasm.Spec.Tblockchar
 text/lexical:_Lexical_Format,_Annotations,_paragraph_1 Wasm.Spec.Tannot, Wasm.Spec.Tannotid, Wasm.Spec.Tspace
 text/lexical:_Lexical_Format,_Annotations,_paragraph_2 Wasm.Spec.Tannot, Wasm.Spec.Tannotitem, Wasm.Test.Corrections.annotations_are_nested
 text/lexical:_Lexical_Format,_Annotations,_paragraph_3,_a_note reader
 text/lexical:_Lexical_Format,_Annotations,_paragraph_4,_a_note reader
+text/lexical:_Lexical_Format,_Tokens,_paragraph_1 Wasm.Text.Tokens, Wasm.Spec.Ttoken
+text/lexical:_Lexical_Format,_Tokens,_paragraph_2 Wasm.Text.IsNext, Wasm.Text.Tokens
+text/lexical:_Lexical_Format,_Tokens,_paragraph_3 Wasm.Spec.Tkeyword, Wasm.Text.IsText
+text/lexical:_Lexical_Format,_Tokens,_paragraph_4 Wasm.Spec.Treserved, Wasm.Text.IsText
+text/lexical:_Lexical_Format,_Tokens,_paragraph_5,_a_note Wasm.Text.IsNext, Wasm.Spec.Treserved; issue wasm-words-beside-rules
+text/lexical:_Lexical_Format,_White_Space,_paragraph_2 Wasm.Text.Tokens
 
 # text/modules
 text/modules:_Modules,_paragraph_1 Wasm.Spec.Tdecl_, Wasm.Spec.Tdecldots_
@@ -1374,6 +1384,8 @@ text/types:_Types,_Type_Uses,_paragraph_3 Wasm.Spec.Ttypeuse_
 text/types:_Types,_Type_Uses,_paragraph_5,_a_note Wasm.Spec.Ttypeuse_
 text/types:_Types,_Type_Uses,_Abbreviations,_paragraph_1 Wasm.Spec.Ttypeuse_.abbrev_param
 text/types:_Types,_Type_Uses,_paragraph_4,_a_note Wasm.Spec.Ttypeuse_.typeidx, Wasm.Spec.Ttypeuse_.result
+text/types:_Types,_Type_Uses,_Abbreviations,_paragraph_2 Wasm.Text.Inserted, Wasm.Text.Completed, Wasm.Spec.Ttypeuse_.abbrev_param
+text/types:_Types,_Type_Uses,_Abbreviations,_paragraph_3 Wasm.Text.Inserted, Wasm.Text.Completed, Wasm.Spec.Ttypeuse_.abbrev_param
 
 # text/values
 text/values:_Values,_Integers,_paragraph_1 Wasm.Spec.TuN, Wasm.Spec.Tnum, Wasm.Spec.Thexnum

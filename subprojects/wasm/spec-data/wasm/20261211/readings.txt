@@ -1193,6 +1193,7 @@ syntax/values:_Values,_Vectors,_paragraph_1 be161798bd48dc11 gpu
 syntax/values:_Values,_paragraph_1 7354fea6cb2cc51d gpu
 text/conventions:_Conventions,_Abbreviations,_paragraph_1 c96a62659f370906 gpu
 text/conventions:_Conventions,_Abbreviations,_paragraph_2 7e0e5476e4ff75ca gpu
+text/conventions:_Conventions,_Abbreviations,_paragraph_3 a4d9802cfa0d6603 gpu
 text/conventions:_Conventions,_Contexts,_Conventions,_paragraph_1 b279c0fb8bbf4a48 gpu
 text/conventions:_Conventions,_Contexts,_paragraph_1 94148872d22e13ba gpu
 text/conventions:_Conventions,_Contexts,_paragraph_2 cbe74bd519762ca5 gpu
@@ -1203,6 +1204,7 @@ text/conventions:_Conventions,_Grammar,_paragraph_1 1f04c3be0075120d gpu
 text/conventions:_Conventions,_Grammar,_paragraph_10 4876cf7af5f6f1e8 gpu
 text/conventions:_Conventions,_Grammar,_paragraph_11 90b986097b844501 gpu
 text/conventions:_Conventions,_Grammar,_paragraph_12 0578c343d576f689 gpu
+text/conventions:_Conventions,_Grammar,_paragraph_13 ed8a67a2bb266477 gpu
 text/conventions:_Conventions,_Grammar,_paragraph_14,_a_note 7240bc3974bb5c88 gpu
 text/conventions:_Conventions,_Grammar,_paragraph_15,_a_note b69d6e0ba2466392 gpu
 text/conventions:_Conventions,_Grammar,_paragraph_16,_a_note 4f4ca63b0260a860 gpu
@@ -1216,6 +1218,7 @@ text/conventions:_Conventions,_Grammar,_paragraph_8 2b7ef313ea78d42e gpu
 text/conventions:_Conventions,_Grammar,_paragraph_9 be41267c0b8315c5 gpu
 text/conventions:_Conventions,_Lists,_paragraph_1 a234be67c2e9f573 gpu
 text/conventions:_Conventions,_paragraph_1 44e0508d581a4955 gpu
+text/conventions:_Conventions,_paragraph_2 66121431cdceb361 gpu
 text/conventions:_Conventions,_paragraph_3 e39a398d2fc1de2d gpu
 text/conventions:_Conventions,_paragraph_4 f5aef333112ff4e8 gpu
 text/instructions:_Instructions,_Control_Instructions,_Abbreviations,_paragraph_1 91fb27009ddda792 gpu
@@ -1250,8 +1253,15 @@ text/lexical:_Lexical_Format,_Annotations,_paragraph_4,_a_note 44eb85ae703c7441 
 text/lexical:_Lexical_Format,_Characters,_paragraph_1 a884361229920ce4 gpu
 text/lexical:_Lexical_Format,_Characters,_paragraph_2,_a_note caf075406aa58eb9 gpu
 text/lexical:_Lexical_Format,_Comments,_paragraph_1 3e3c2fe39a7442a9 gpu
+text/lexical:_Lexical_Format,_Comments,_paragraph_2 9b9b24e7ed7ccf1d gpu
 text/lexical:_Lexical_Format,_Comments,_paragraph_3,_a_note 33d03ae9378f9682 gpu
+text/lexical:_Lexical_Format,_Tokens,_paragraph_1 fff6040ce18a4fd0 gpu
+text/lexical:_Lexical_Format,_Tokens,_paragraph_2 d4e62c2540bbb595 gpu
+text/lexical:_Lexical_Format,_Tokens,_paragraph_3 f7aae4957fa76fbf gpu
+text/lexical:_Lexical_Format,_Tokens,_paragraph_4 e5ca362409c8b126 gpu
+text/lexical:_Lexical_Format,_Tokens,_paragraph_5,_a_note 83e24d1a2e99d4c2 gpu
 text/lexical:_Lexical_Format,_White_Space,_paragraph_1 99e2dae28588bc60 gpu
+text/lexical:_Lexical_Format,_White_Space,_paragraph_2 1850f916454aa126 gpu
 text/modules:_Modules,_Data_Segments,_Abbreviations,_paragraph_1 012cd47e25b482d6 gpu
 text/modules:_Modules,_Data_Segments,_Abbreviations,_paragraph_2 dabd2de0e195b3c9 gpu
 text/modules:_Modules,_Data_Segments,_Abbreviations,_paragraph_3 964f460beeebbcc1 gpu
@@ -1305,6 +1315,8 @@ text/types:_Types,_Recursive_Types,_Abbreviations,_paragraph_2 69e4966e4bd0e5dc 
 text/types:_Types,_Recursive_Types,_paragraph_1 6ac4838274ea018e gpu
 text/types:_Types,_Reference_Types,_Abbreviations,_paragraph_1 4a9c3c57f6239c3e gpu
 text/types:_Types,_Type_Uses,_Abbreviations,_paragraph_1 6d87df24c1307dcd gpu
+text/types:_Types,_Type_Uses,_Abbreviations,_paragraph_2 89bda74758ed3202 gpu
+text/types:_Types,_Type_Uses,_Abbreviations,_paragraph_3 c3daf01eae69900a gpu
 text/types:_Types,_Type_Uses,_paragraph_1 97242df49d6e41d2 gpu
 text/types:_Types,_Type_Uses,_paragraph_2,_a_note 5f1f38c9970e4629 gpu
 text/types:_Types,_Type_Uses,_paragraph_3 626fbf14332de1fc gpu
