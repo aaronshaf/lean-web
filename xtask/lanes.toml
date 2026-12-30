@@ -28,10 +28,8 @@ steps = [["Intl: *", "uts10"], "Security policies: *", "Workers, storage and dev
 
 [check]
 steps = [
-    "encoding",
-    "infra",
-    "webidl",
-    "url",
+    # Written together: what is left of Encoding is operations of Web IDL that all of them call.
+    ["encoding", "infra", "webidl", "url"],
     "dom",
     "fetch",
     # Without HTML, which parser writes.
