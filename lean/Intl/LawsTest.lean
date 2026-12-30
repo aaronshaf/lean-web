@@ -95,6 +95,7 @@ def english : Answers where
   numberingSystems := withDigits
   collations := []
   calendars := ["iso8601"]
+  calendarAliases := [("ethiopic-amete-alem", "ethioaa"), ("islamicc", "islamic-civil")]
   available _ := ["en"]
   data service _ _ := match service with
     | "Collator" => collator
@@ -233,7 +234,8 @@ theorem names_are_names :
     (["latn", "phonebk", "islamic-civil"].map isName, ["", "Latn", "iso8601", "-a", "a--b"].map isName) = ([true, true, true], [false, false, false, false, false]) ∧
     (["EUR", "eur", "EURO", "E1R"].map isCurrency) = [true, false, false, false] ∧
     (["day", "mile-per-hour", "mile-scandinavian", "per-day", "day-per-", "light-year"].map isUnit) = [true, true, true, false, false, false] ∧
-    (["0", "-1", "12", "0.5", "", "-", ".5", "1."].map isNumeral) = [true, true, true, true, false, false, false, false] ∧
+    ["0", "-1", "0.5", "1e+21", "1e-7", "NaN", "-Infinity", "5e-324"].map isNumeral = List.replicate 8 true ∧
+    ["", "-", ".5", "1.", "01", "-0", "1.50", "1e21", "-NaN"].map isNumeral = List.replicate 9 false ∧
     isIncreasing ["ab", "b", "ba"] = true ∧ isIncreasing ["b", "ab"] = false ∧ isIncreasing ["a", "a"] = false := by decide +kernel
 
 end Intl.LawsTest

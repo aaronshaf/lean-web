@@ -1,4 +1,5 @@
 import Ecma.Utf16
+import EcmaEngine.Binary64.Digits
 import Intl.Gen.Ecma402.IntlDisplaynamesAbstracts
 import Intl.Gen.Ecma402.MeasurementUnitIdentifiers
 import Intl.Gen.Ecma402.NumberformatAbstracts
@@ -117,10 +118,42 @@ def isCurrency (s : String) : Bool := s.toList.length == 3 && s.toList.all (·.i
 def isDigits (s : List Char) : Bool := !s.isEmpty && s.all (·.isDigit)
 /-- An integer in decimal digits. -/
 def isInteger (s : String) : Bool := match s.toList with | '-' :: rest => isDigits rest | all => isDigits all
-/-- What `Number::toString` gives for a number with few digits: an integer, or one with a fraction. -/
-def isNumeral (s : String) : Bool := isInteger s || match cut ['.'] s.toList with
-  | some (before, after) => isInteger (String.ofList before) && isDigits after
-  | none => false
+/-- The number that some digits stand for. -/
+def digitsValue (s : List Char) : Nat := s.foldl (fun n c => 10 * n + (c.toNat - '0'.toNat)) 0
+
+open EcmaEngine in
+/-- The Number for decimal digits without a sign, with a fraction and a power of ten where they have them. -/
+def number? (s : List Char) : Option Binary64 :=
+  let (digits, power) := (cut ['e'] s).getD (s, ['+', '0'])
+  let (whole, part) := (cut ['.'] digits).getD (digits, [])
+  let power? : Option Int := match power with
+    | '-' :: p => if isDigits p then some (-(digitsValue p : Int)) else none
+    | '+' :: p => if isDigits p then some (digitsValue p : Int) else none
+    | _ => none
+  power?.bind fun e => if isDigits (whole ++ part) then some (.ofMath (Ecma.decimalValue false (digitsValue (whole ++ part)) (e - part.length))) else none
+
+open EcmaEngine in
+/-- What `Number::toString` gives for a Number that is not negative, in radix 10 (ECMA-262 §6.1.6.1.20). -/
+def numeral : Binary64 → List Char
+  | .nan => ['N', 'a', 'N']
+  | .inf _ => ['I', 'n', 'f', 'i', 'n', 'i', 't', 'y']
+  | .finite _ 0 _ _ => ['0']
+  | x => match x.digits 10 with
+    | (n, k, s) =>
+      let digits := Nat.toDigits 10 s
+      let zeros (count : Int) := List.replicate count.toNat '0'
+      if n < -5 || 21 < n then
+        digits.take 1 ++ (if k = 1 then [] else '.' :: digits.drop 1) ++ ['e', if n - 1 < 0 then '-' else '+'] ++ Nat.toDigits 10 (n - 1).natAbs
+      else if k ≤ n then digits ++ zeros (n - k)
+      else if 0 < n then digits.take n.toNat ++ '.' :: digits.drop n.toNat
+      else '0' :: '.' :: zeros (-n) ++ digits
+
+/-- Whether ToString of a Number gives this: whether it is what the Number that it stands for gives. No negative one gives a 0. -/
+def isNumeral (s : String) : Bool :=
+  let isOne (s : List Char) := s == numeral .nan || s == numeral (.inf false) || (number? s).any (numeral · == s)
+  match s.toList with
+  | '-' :: rest => isOne rest && rest != numeral .nan && rest != ['0']
+  | all => isOne all
 
 /-- The Strings in the first column of a table of the text. -/
 def column (table : List (Ecma.Notation.Lit × Ecma.Notation.Lit)) : List String := table.filterMap fun
@@ -211,6 +244,8 @@ structure Answers where
   numberingSystems : List String
   collations : List String
   calendars : List String
+  /-- The other names of calendars, each with the canonical one (§9.2.2, for the key `ca`). -/
+  calendarAliases : List (String × String)
   /-- [[AvailableLocales]] of a service constructor (§9.1). -/
   available : (service : String) → List String
   /-- What [[LocaleData]] of one has for a locale, or one of the two slots that Intl.Collator has. -/
@@ -402,17 +437,17 @@ structure Lawful (A : Answers) (equivalent : List Nat → List Nat → Prop) (is
   numbering_systems : isIncreasing A.numberingSystems ∧ (∀ n ∈ A.numberingSystems, isPlainName n) ∧ ∀ n ∈ withDigits, n ∈ A.numberingSystems
   /-- §6.8, §6.8.1 -/
   collations : isIncreasing A.collations ∧ ∀ c ∈ A.collations, isName c
-  /-- §6.9, §6.9.1: with a calendar all other names are there that have it as their canonical form. -/
+  /-- §6.9, §6.9.1: with a calendar all of its other names are there, and with one of these the calendar. -/
   calendars : isIncreasing A.calendars ∧ (∀ c ∈ A.calendars, isName c ∨ c = "iso8601") ∧ "iso8601" ∈ A.calendars ∧
-    ("islamicc" ∈ A.calendars ↔ "islamic-civil" ∈ A.calendars)
+    ∀ p ∈ A.calendarAliases, p.1 ∈ A.calendars ↔ p.2 ∈ A.calendars
   /-- §9, §9.1: an Available Locales List. -/
   available_locales : ∀ s ∈ services, (A.available s).Nodup ∧ A.defaultLocale ∈ A.available s ∧
     ∀ t ∈ A.available s, A.isMatchedBy "unicode_bcp47_locale_id" t ∧ A.canonical t = t ∧ A.extension t = none
   /-- §9.1: "a less narrow language tag" goes with one of several subtags. -/
   fallbacks : ∀ s ∈ services, ∀ t ∈ A.available s, ∀ language more, subtags t = language :: more → more ≠ [] →
     (∃ u ∈ A.available s, ∃ fewer, subtags u = language :: fewer ∧ fewer.Sublist more ∧ fewer ≠ more) ∧
-    ∀ script region, more = [script, region] → A.isMatchedBy "unicode_script_subtag" (.ofList script) → A.isMatchedBy "unicode_region_subtag" (.ofList region) →
-      ∃ u ∈ A.available s, subtags u = [language, region]
+    ∀ script region rest, more = script :: region :: rest → A.isMatchedBy "unicode_script_subtag" (.ofList script) →
+      A.isMatchedBy "unicode_region_subtag" (.ofList region) → ∃ u ∈ A.available s, subtags u = [language, region]
   /-- §9.1: the data has a field for each locale, and there one for each relevant key, with a List of values. -/
   locale_data : ∀ s ∈ services, ∀ slot ∈ slotsOf s, ∀ t ∈ A.available s, ∀ key ∈ relevantKeys s, (A.data s slot t).has key (isListOfTypes A key)
   /-- §9.2.4: what is found is available, with the extension sequence of a locale that was asked for. -/

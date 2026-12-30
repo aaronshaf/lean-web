@@ -117,6 +117,7 @@ sec-Intl.Locale.prototype.region/prose-1 58e3c6864dd5b2f1 parser
 sec-Intl.Locale.prototype.script/prose-1 3cdc66fbcde1e9ec parser
 sec-Intl.Locale.prototype.variants/prose-1 224b3bb89dda6583 parser
 sec-Intl.Locale/requirement-1 7bd5a98611c4158f parser
+sec-Intl.RelativeTimeFormat-internal-slots/prose-1 f8565612110ebafa parser
 sec-Intl.RelativeTimeFormat-internal-slots/requirement-5 c8056e4ee651b49e parser
 sec-Intl.RelativeTimeFormat-internal-slots/requirement-6 1442902798049de9 parser
 sec-Intl.RelativeTimeFormat-internal-slots/requirement-7 83b2696cabbd965c parser
@@ -126,12 +127,13 @@ sec-Intl.RelativeTimeFormat.supportedLocalesOf/prose-1 c09da606b06c9d81 parser
 sec-Intl.RelativeTimeFormat/requirement-1 c5d50b70488d8692 parser
 sec-PartitionRelativeTimePattern/prose-2 847cc9dd88774e52 parser
 sec-applyunsignedroundingmode/prose-2 75728a0041d22365 parser
+sec-availablecalendars/requirement-1 6d283b1819104688 parser
 sec-availablecanonicalcollations/prose-2 df00e9fccde58e8d parser
 sec-availablecanonicalcurrencies/prose-2 fe4e53b689dbe7d6 parser
 sec-availablecanonicalnumberingsystems/requirement-1 92f48ca03ca572b1 parser
 sec-availableprimarytimezoneidentifiers/prose-2 8c48d2361c550022 parser
 sec-bestfitformatmatcher/prose-2 ba1cf5b7bb24ea0d parser
-sec-calendar-types/definition-1 5a380a42f63018d4 parser
+sec-calendar-types/definition-1 b1245b64b1dc6af7 parser
 sec-calendarsoflocale/prose-2 5704a646349a1dba parser
 sec-canonicalcodefordisplaynames/prose-2 f634ff6b7e3be289 parser
 sec-canonicalizeunicodelocaleid/prose-2 5569253fe9d0fd73 parser
@@ -285,8 +287,9 @@ sec-internal-slots/prose-1 f32fb8c619f3f7c9 parser
 sec-internal-slots/prose-2 5c153a3881180331 parser
 sec-internal-slots/prose-3 82a7c3fb5be38582 parser
 sec-internal-slots/prose-4 732c36c399ed645a parser
-sec-internal-slots/requirement-2 5391d9ce54827757 parser
-sec-internal-slots/requirement-3 33788439d03ef173 parser
+sec-internal-slots/requirement-1 84bc2b43cc3ab4a2 parser
+sec-internal-slots/requirement-2 be84f40d3b3675f9 parser
+sec-internal-slots/requirement-3 7a144769b45b1f3d parser
 sec-intl-collator-constructor/prose-1 cf310562391ca771 parser
 sec-intl-collator-internal-slots/requirement-4 46a2f3adb01f1744 parser
 sec-intl-collator-internal-slots/requirement-5 e947977c6099945e parser

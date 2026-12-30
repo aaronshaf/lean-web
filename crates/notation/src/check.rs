@@ -150,7 +150,9 @@ pub fn untranscribed(lines: &[String]) -> usize {
                 .any(|said| tag.contains(said));
             count += usize::from(table);
         }
-        if table && tag.starts_with("{{key}}") {
+        // The caption can stand on a line of its own.
+        let is_caption = tag.starts_with("<emu-caption>") && tag.contains("{{members ");
+        if table && (tag.starts_with("{{key}}") || is_caption) {
             table = false;
             count -= 1;
         }
@@ -716,6 +718,13 @@ Repeated($x)
             // The first lines are of the error, and the second list of steps is of nothing.
             (format!("{error}\n{steps}"), 1),
             (steps.to_string(), 1),
+            // A table whose caption stands on a line of its own.
+            (
+                "<emu-table id=\"table-a\">\n<emu-caption>{{members *}}</emu-caption>\n<table>\n{{rows}}"
+                    .to_string(),
+                0,
+            ),
+            ("<emu-table id=\"table-a\">\n<emu-caption>Hats</emu-caption>\n<table>\n<tr>".to_string(), 1),
         ] {
             assert_eq!(untranscribed(&lines(&text)), count, "{text}");
         }
