@@ -110,12 +110,11 @@ theorem isRight_ofNumber {low high number : Nat} (h : isRightNumber low high num
   rw [Nat.testBit_zero]
   congr 1
 
-/-- Every element that a number stands for is as `isRight` asks, when the number is looked at and the pool is. -/
-theorem isRight_of_number (h : elementsAreRight db = true) {number : Nat}
-    (hn : (Nat.ble 0x80000000 number || isRightNumber (variableBounds db).1 (variableBounds db).2 number) = true) :
-    ∀ e ∈ db.collationElements number, isRight (variableBounds db).1 (variableBounds db).2 e = true := by
-  simp only [elementsAreRight, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨_, hp⟩, _⟩, hc⟩ := h
+/-- What is so of the elements of the table when it is so of every number: `q` is asked of those that stand for an element, and `p` of the elements. -/
+theorem of_numbers {p : CollationElement → Prop} {q : Nat → Bool} (hq : ∀ number, q number = true → p (.ofNumber number)) (h0 : p (.ofNumber 0))
+    (hw : Nat.blt 0 db.collationPoolTable.digits = true ∧ db.collationPoolTable.root.hasLeaves db.collationPoolTable.digits (Nat.mul 2 db.collationPoolTable.half) = true)
+    (hc : db.collationPoolTable.check (fun _ number => q number) = true) {number : Nat} (hn : (Nat.ble 0x80000000 number || q number) = true) :
+    ∀ e ∈ db.collationElements number, p e := by
   intro e he
   unfold Database.collationElements at he
   split at he
@@ -123,7 +122,7 @@ theorem isRight_of_number (h : elementsAreRight db = true) {number : Nat}
     rw [List.mem_singleton.1 he]
     rw [Bool.or_eq_true, Nat.ble_eq] at hn
     rw [Nat.blt_eq] at hb
-    exact isRight_ofNumber (hn.resolve_left (by omega))
+    exact hq _ (hn.resolve_left (by omega))
   · obtain ⟨n, hm, rfl⟩ := List.mem_map.1 he
     obtain ⟨i, rfl⟩ : ∃ i, db.collationPoolTable.get i = n := by
       generalize Nat.mod _ 32 = count at hm
@@ -134,19 +133,18 @@ theorem isRight_of_number (h : elementsAreRight db = true) {number : Nat}
         rcases List.mem_cons.1 hm with rfl | hm
         · exact ⟨start, rfl⟩
         · exact ih _ hm
-    by_cases h0 : db.collationPoolTable.get i = 0
-    · rw [h0]; rfl
-    · exact isRight_ofNumber (Table.check_spec hp.1 hp.2 hc h0)
+    by_cases h0' : db.collationPoolTable.get i = 0
+    · rw [h0']; exact h0
+    · exact hq _ (Table.check_spec hw.1 hw.2 hc h0')
 
-/-- Every element of the default table is as `isRight` asks. -/
-theorem isRight_of_lists (h : db ∈ editions) {e : CollationElement} (he : (ofDatabase db).Lists e) :
-    isRight (variableBounds db).1 (variableBounds db).2 e = true := by
+/-- The same of every element that the default table lists, by its three parts: the characters, the pool and the contractions. -/
+theorem of_tables (h : db ∈ editions) {p : CollationElement → Prop} {q : Nat → Bool} (hq : ∀ number, q number = true → p (.ofNumber number)) (h0 : p (.ofNumber 0))
+    (ht : db.collationTable.check (fun _ number => Nat.ble 0x80000000 number || q number) = true)
+    (hc : db.collationPoolTable.check (fun _ number => q number) = true)
+    (hs : (db.contractions.toList.all fun (_, number) => Nat.ble 0x80000000 number || q number) = true) {e : CollationElement} (he : (ofDatabase db).Lists e) : p e := by
   obtain ⟨text, elements, hf, he⟩ := he
-  have hall := elements_are_right db h
-  have hc := hall
-  have hs := contractions_are_right db h
-  simp only [elementsAreRight, Bool.and_eq_true] at hc
-  simp only [contractionsAreRight, List.all_eq_true, Bool.and_eq_true] at hs
+  have hr := elements_are_right db h
+  simp only [elementsAreRight, Bool.and_eq_true] at hr
   have hf : db.collationEntry? text = some elements := hf
   unfold Database.collationEntry? at hf
   split at hf
@@ -155,13 +153,22 @@ theorem isRight_of_lists (h : db ∈ editions) {e : CollationElement} (he : (ofD
     · cases hf
     · next hn =>
       cases hf
-      exact isRight_of_number hall (Table.check_spec hc.1.1.1.1 hc.1.1.1.2 hc.1.2 hn) e he
+      exact of_numbers hq h0 hr.1.1.2 hc (Table.check_spec hr.1.1.1.1 hr.1.1.1.2 ht hn) e he
   · split at hf
     · cases hf
     · next hn =>
       cases hf
       have hm := (Strings.find_iff (Database.strings_are_ordered db h).1 _ hn).1 rfl
-      exact isRight_of_number hall (hs _ hm).1 e he
+      exact of_numbers hq h0 hr.1.1.2 hc (List.all_eq_true.1 hs _ hm) e he
+
+/-- Every element of the default table is as `isRight` asks. -/
+theorem isRight_of_lists (h : db ∈ editions) {e : CollationElement} (he : (ofDatabase db).Lists e) :
+    isRight (variableBounds db).1 (variableBounds db).2 e = true := by
+  have hr := elements_are_right db h
+  have hs := contractions_are_right db h
+  simp only [elementsAreRight, Bool.and_eq_true] at hr
+  simp only [contractionsAreRight, List.all_eq_true, Bool.and_eq_true] at hs
+  exact of_tables h (p := fun e => isRight (variableBounds db).1 (variableBounds db).2 e = true) (fun _ => isRight_ofNumber) rfl hr.1.2 hr.2 (List.all_eq_true.2 fun x hx => (hs x hx).1) he
 
 /-- What `isRight` says, one by one. -/
 theorem of_isRight {low high : Nat} {e : CollationElement} (h : isRight low high e = true) :

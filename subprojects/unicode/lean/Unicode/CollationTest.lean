@@ -306,6 +306,27 @@ theorem no_other_weights : ∀ db ∈ editions,
       db.collationPoolTable.check (fun _ number => isOfTheTables number)) = true :=
   Database.of_editions (by decide +kernel) (by decide +kernel)
 
+/-- The same of the contractions, whose numbers are in a list of their own. -/
+theorem no_other_weights_of_contractions : ∀ db ∈ editions,
+    (db.contractions.toList.all fun (_, number) => Nat.ble 0x80000000 number || isOfTheTables number) = true := by decide +kernel
+
+/-- spec 061 FR5: the least third weight that is not 0 is 2 (UTS10-D26). `variants_by_level` says that a small letter without a mark has it (§6.6). -/
+theorem least_third_weight {db : Database} (h : db ∈ editions) : (ofDatabase db).IsMinimumAt (·.tertiary) 2 := by
+  have hm : ∀ db ∈ editions, ((db.collationEntry? [0x6D]).getD []).any (·.tertiary == 2) = true := by decide +kernel
+  obtain ⟨e, he, hs⟩ := List.any_eq_true.1 (hm db h)
+  refine ⟨⟨e, ?_, beq_iff_eq.1 hs⟩, by decide, fun e he hn => ?_⟩
+  · cases hf : db.collationEntry? [0x6D] with
+    | none => rw [hf] at he; exact absurd he List.not_mem_nil
+    | some elements => rw [hf] at he; exact ⟨[0x6D], elements, hf, he⟩
+  · have hc := no_other_weights db h
+    rw [Bool.and_eq_true] at hc
+    have h1 : e.tertiary ≠ 1 := of_tables h (p := fun e => e.tertiary ≠ 1) (q := isOfTheTables) (fun number hq h1 => by
+      simp only [isOfTheTables, Database.withNumber_eq, Bool.and_eq_true, Bool.not_eq_true'] at hq
+      exact absurd hq.1.1.2 (by rw [show Nat.mod (Nat.div number 0x4000000) 0x20 = 1 from h1]; decide)) (by decide) hc.1 hc.2
+      (no_other_weights_of_contractions db h) he
+    simp only at hn ⊢
+    omega
+
 /-- spec 061 FR5: table 17, a character for each row but the two that no character has. The last row but one is for a unit whose second letter is a
 capital, and U+0365 has the weight of its kind among the marks. -/
 theorem tertiary_weights_of_table_17 :

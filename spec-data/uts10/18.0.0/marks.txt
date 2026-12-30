@@ -762,7 +762,7 @@ heading-17/requirement-2 reader
   #1aaec37faf2a8fd2
 6.5/requirement-1 reader
   #38aca20aa7680b3e
-6.6/prose-1 Unicode.CollationTest.least_second_weight, Unicode.CollationTest.variants_by_level, Unicode.Collation.isRight, Unicode.Collation.elements_are_right
+6.6/prose-1 Unicode.CollationTest.least_second_weight, Unicode.CollationTest.least_third_weight, Unicode.CollationTest.variants_by_level, Unicode.Collation.isRight, Unicode.Collation.elements_are_right
   #dfe095d8243b7eb0
 6.6/prose-2 reader
   #b62fa83811e2d486
