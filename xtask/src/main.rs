@@ -10,6 +10,7 @@ mod citations;
 mod cli;
 mod commits;
 mod compare_builds;
+mod counts;
 mod coverage;
 mod cycle;
 mod deps;
@@ -112,6 +113,10 @@ pub const COMMANDS: &[Command] = &[
                 name: "counts",
                 value: "file",
                 help: "write which units of every text are done, as the check of a later commit reads it",
+            },
+            Arg::Flag {
+                name: "share",
+                help: "put the counts of the newest commit on the branch `counts`, so that nobody else has to make them",
             },
             Arg::Value {
                 name: "show",

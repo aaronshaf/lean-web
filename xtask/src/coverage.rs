@@ -23,7 +23,7 @@ use crate::programs::Programs;
 use crate::repo::{self, Repo};
 use crate::specs::{self, Entry, Spec};
 use crate::tree::{self, Finding, Tree};
-use crate::{commits, fetch, generate, own_suites, second_tree, suites, texts};
+use crate::{commits, counts, fetch, generate, own_suites, second_tree, suites, texts};
 
 /// What the specs do not say.
 const WHOSE: &str = "xtask/coverage.toml";
@@ -307,6 +307,10 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
         write(Path::new(file), &Tally::of(&known, &counted)?)?;
         return Ok(Verdict::Pass);
     }
+    if args.flag("share") {
+        ensure!(args.positional.is_empty() && !args.flag("check"), "`--share` is about every text");
+        return share(repo);
+    }
     if args.flag("check") {
         ensure!(args.positional.is_empty(), "`--check` is about every text");
         let base = args.value("base").map_or_else(|| repo.merge_base(), |rev| Ok(rev.to_string()))?;
@@ -554,8 +558,8 @@ pub fn listed_at(repo: &Repo, commit: &str) -> Result<Option<Listing>> {
     Ok(at_base(repo, commit.trim(), count)?.listed())
 }
 
-/// What this checkout has: as `coverage --check` has kept it of the same tree, or counted now.
-pub fn listed_here(repo: &Repo) -> Result<Listing> {
+/// What this checkout has of the texts that are asked for: as `coverage --check` has kept it of the same tree, or counted now, by the readers of these alone.
+pub fn listed_here(repo: &Repo, texts: &Texts, is_asked: &dyn Fn(&str, &str) -> bool) -> Result<Listing> {
     let kept = kept(repo, "HEAD^{tree}")?;
     if is_clean(repo)? && kept.is_file() {
         let counts = read_counts(&kept)?;
@@ -564,13 +568,21 @@ pub fn listed_here(repo: &Repo) -> Result<Listing> {
             return Ok(listed);
         }
     }
-    generate::write_silently(repo)?;
-    let known = Known::of(repo)?;
-    let programs = Programs::build(repo)?;
-    let (counted, _) = known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
-    let counts = Tally::of(&known, &counted)?;
-    keep(repo, &counts)?;
-    Ok(counts.listed().unwrap_or_default())
+    Ok(Tally::of(&texts.0, &texts.counted(repo, is_asked)?)?.listed().unwrap_or_default())
+}
+
+/// Give the counts of `HEAD` to everybody else (`counts.rs`): those that this checkout has kept, or made now.
+fn share(repo: &Repo) -> Result<Verdict> {
+    ensure!(is_clean(repo)?, "something here is in no commit, and counts are for one");
+    let kept = kept(repo, "HEAD^{tree}")?;
+    if !kept.is_file() {
+        let (known, programs) = (Known::of(repo)?, Programs::build(repo)?);
+        let (counted, _) =
+            known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
+        write(&kept, &Tally::of(&known, &counted)?)?;
+    }
+    println!("{}", counts::share(repo, &kept)?);
+    Ok(Verdict::Pass)
 }
 
 /// The texts of a checkout, for who asks for the units of some of them (`lanes.rs`).
@@ -610,6 +622,20 @@ impl Texts {
 
     /// The units of the texts that are asked for: text by text, and those of each in the order in which its reader has them. Only their readers run.
     pub fn units(&self, repo: &Repo, is_asked: &dyn Fn(&str, &str) -> bool) -> Result<Vec<Listed>> {
+        let counted = self.counted(repo, is_asked)?;
+        let unsaid = self.0.unsaid(&counted);
+        ensure!(unsaid.is_empty(), "{WHOSE}: {}", unsaid.join("; "));
+        let mut found: Vec<Listed> = Vec::new();
+        for (subsystem, unit) in counted.units {
+            let state = unit.state();
+            found.push(Listed { text: unit.text, unit: unit.unit, subsystem, state });
+        }
+        let place = |name: &str| self.0.there.iter().position(|text| text.name == name);
+        found.sort_by_cached_key(|unit| place(&unit.text));
+        Ok(found)
+    }
+
+    fn counted(&self, repo: &Repo, is_asked: &dyn Fn(&str, &str) -> bool) -> Result<Counted> {
         // Comments of generated modules say what is written too.
         generate::write_silently(repo)?;
         let Texts(known) = self;
@@ -622,17 +648,7 @@ impl Texts {
         let all = readers_in(&known.tree)?;
         let cannot: &mut Cannot<'_> = &mut |_, _, why| Err(why);
         let (units, _) = read(&all, set, &texts, &known.whose, &BTreeMap::new(), &start, cannot)?;
-        let counted = Counted::new(known.rows.clone(), units, &known.there, &known.whose)?;
-        let unsaid = known.unsaid(&counted);
-        ensure!(unsaid.is_empty(), "{WHOSE}: {}", unsaid.join("; "));
-        let mut found: Vec<Listed> = Vec::new();
-        for (subsystem, unit) in counted.units {
-            let state = unit.state();
-            found.push(Listed { text: unit.text, unit: unit.unit, subsystem, state });
-        }
-        let place = |name: &str| texts.iter().position(|text| text.name == name);
-        found.sort_by_cached_key(|unit| place(&unit.text));
-        Ok(found)
+        Counted::new(known.rows.clone(), units, &known.there, &known.whose)
     }
 
     /// What these units of a text say, as its reader shows them; none when that has no command for it.
@@ -777,6 +793,10 @@ impl States {
 }
 
 impl Tally {
+    fn read(text: &str) -> Result<Tally> {
+        Ok(serde_json::from_str(text)?)
+    }
+
     fn of(known: &Known, counted: &Counted) -> Result<Tally> {
         let set = known.versions.set(DEFAULT_SET)?;
         let name = |text: &Text| Ok(format!("{} {}", text.name, set.version(&text.input)?));
@@ -1079,12 +1099,26 @@ impl Said {
 /// Counts what a commit has, in its own tree, and may leave that in a file for the next time.
 type Counting<'a> = dyn Fn(&str, &Repo, &Path) -> Result<Tally> + 'a;
 
-/// What the base has. It is counted once, unless a text has come since that was not there.
+/// What the base has. It is counted once, unless a text has come since that was not there; and not here when somebody else's count of it is there
+/// (`counts.rs`).
 fn at_base(repo: &Repo, commit: &str, count: &Counting<'_>) -> Result<Tally> {
-    let kept = kept(repo, &format!("{commit}^{{tree}}"))?;
+    let tree = format!("{commit}^{{tree}}");
+    let kept = kept(repo, &tree)?;
     if kept.is_file() {
         let counts = read_counts(&kept)?;
         if !has_come(repo, commit, &counts.gone)? {
+            return Ok(counts);
+        }
+    }
+    if let Some((from, text)) = counts::shared(repo, &tree)? {
+        let counts =
+            Tally::read(&text).with_context(|| format!("reading the counts of {commit} in {from}"))?;
+        if !has_come(repo, commit, &counts.gone)? {
+            println!(
+                "the counts of {} are those of {from}: `{}=own` counts them here",
+                &commit[..10.min(commit.len())],
+                counts::VARIABLE
+            );
             return Ok(counts);
         }
     }
@@ -1201,7 +1235,7 @@ fn kept(repo: &Repo, tree: &str) -> Result<PathBuf> {
 
 fn read_counts(path: &Path) -> Result<Tally> {
     let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-    serde_json::from_str(&text).with_context(|| format!("reading {}", path.display()))
+    Tally::read(&text).with_context(|| format!("reading {}", path.display()))
 }
 
 fn write(path: &Path, counts: &Tally) -> Result<()> {

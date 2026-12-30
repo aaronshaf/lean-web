@@ -36,10 +36,21 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
         println!("without the counts of {base}: its own program does not say yet how far each unit is");
         return Ok(tree::report("units first", &mut findings));
     };
-    let now = coverage::listed_here(repo)?;
     let texts = Texts::of(repo)?;
     let mut subsystems: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     texts.names().for_each(|(text, subsystem)| subsystems.entry(text).or_default().push(subsystem));
+    // The texts that decide: those of the step that each lane is at, and those that somebody says to have read for others.
+    let steps = of_texts
+        .iter()
+        .map(|(name, _)| Ok(lanes.lane(name)?.steps.iter().find(|step| is_open(step, &before))));
+    let steps: Vec<&Step> = steps.collect::<Result<Vec<_>>>()?.into_iter().flatten().collect();
+    let read = |way: Way| if let Way::SecondReading(text) = way { Some(text) } else { None };
+    let read: BTreeSet<String> =
+        commits.iter().flat_map(|commit| Way::of(&commit.message).0).filter_map(read).collect();
+    let is_asked = |text: &str, subsystem: &str| {
+        read.contains(text) || steps.iter().any(|step| step.is_for(text, subsystem))
+    };
+    let now = coverage::listed_here(repo, &texts, &is_asked)?;
     if let Some(names) = of_one_text(&of_texts, &lanes, &before) {
         println!("{names} write the same: what one of them wrote counts for each");
     }
@@ -53,13 +64,17 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
     Ok(tree::report("units first", &mut findings))
 }
 
+/// Whether a step has a unit that nobody has written.
+fn is_open(step: &Step, all: &Listing) -> bool {
+    step.units(&all.units).iter().any(|unit| matches!(unit.state, State::ToWrite(_)))
+}
+
 /// The lanes of a landing that are at the same step. The counts do not say whose a unit is.
 fn of_one_text(handed: &[(&String, &Vec<&Commit>)], lanes: &Lanes, before: &Listing) -> Option<String> {
-    let is_open =
-        |step: &&Step| step.units(&before.units).iter().any(|unit| matches!(unit.state, State::ToWrite(_)));
     let mut at: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     for (name, _) in handed {
-        let step = lanes.lane(name).ok().and_then(|lane| lane.steps.iter().find(is_open));
+        let step =
+            lanes.lane(name).ok().and_then(|lane| lane.steps.iter().find(|step| is_open(step, before)));
         at.entry(step.map(Step::to_string).unwrap_or_default()).or_default().push(name);
     }
     let same = at.into_iter().find(|(step, names)| !step.is_empty() && names.len() > 1);
@@ -303,10 +318,7 @@ impl Judge<'_> {
             };
             gone.filter(is_it).cloned().collect::<Vec<_>>()
         };
-        let is_open = |step: &&Step| {
-            let mut units = step.units(&before.units).into_iter();
-            !is_gone(step).is_empty() || units.any(|unit| matches!(unit.state, State::ToWrite(_)))
-        };
+        let is_open = |step: &&Step| !is_gone(step).is_empty() || is_open(step, before);
         let Some(step) = lane.steps.iter().find(is_open) else {
             judged.says.push(format!(
                 "{name} had written every unit of its texts: what it hands over measures them"
