@@ -45,25 +45,46 @@ def text (s : M.Str) : String := .ofList (characters (M.strUnits s))
 
 /-! ## Byte sequences
 
-A byte sequence (Infra §4.4) is a List of its bytes. -/
+A byte sequence (Infra §4.5) is a source text whose code points are its bytes. So two with the same bytes are the same value, which the
+standards ask with “is” and “contains”, and none is a String. -/
 
 /-- A new List. -/
 def newList (vs : List (Value M)) (σ : M.Store) : Value M × M.Store :=
   match M.alloc σ n%"List" [] with
   | (r, σ) => (.list r, M.setElems σ r vs)
 
-/-- A new byte sequence. -/
-def newBytes (bytes : ByteArray) (σ : M.Store) : Value M × M.Store :=
-  newList (bytes.data.toList.map fun b => .math (.int (.ofNat b.toNat))) σ
+/-- The byte sequence with these bytes. -/
+def bytes (bs : ByteArray) : Value M := .text (M.strOfUnits (bs.data.toList.map (·.toNat)))
 
 /-- The bytes of a byte sequence; `none` for anything else. -/
-def bytesOf (σ : M.Store) : Value M → Option (List Nat)
-  | .list r => (M.elems σ r).mapM fun
-    | .math (.int (.ofNat b)) => match Nat.blt b 256 with
-      | true => some b
-      | false => none
-    | _ => none
+def bytesOf : Value M → Option (List Nat)
+  | .text s => match (M.strUnits s).all fun b => Nat.blt b 256 with
+    | true => some (M.strUnits s)
+    | false => none
   | _ => none
+
+/-- The bytes that some values are: a byte, or a byte sequence. -/
+def bytesOfParts : List (Value M) → Option (List Nat)
+  | [] => some []
+  | v :: vs => match v, bytesOfParts vs with
+    | .math (.int (.ofNat b)), some bs => match Nat.blt b 256 with
+      | true => some (b :: bs)
+      | false => none
+    | v, some bs => (bytesOf v).map (· ++ bs)
+    | _, none => none
+
+/-- `BytesOf ( sequence )`: “For each byte _byte_ of _sequence_” goes through this List. -/
+def listOfBytes (sequence : Value M) : Op M (State M) := fun _ σ s => match bytesOf sequence with
+  | some bs => match newList (bs.map fun b => .math (.int (.ofNat b))) σ with
+    | (v, σ) => .value v σ s
+  | none => .stop (.stuck n%"BytesOf" 0 n%"not a byte sequence")
+
+/-- `ByteSequenceOf ( parts )`: the byte sequence with the bytes in a List, and those of the byte sequences in it, one after the other. -/
+def byteSequenceOf (parts : Value M) : Op M (State M) := fun _ σ s => match parts with
+  | .list r => match bytesOfParts (M.elems σ r) with
+    | some bs => .value (.text (M.strOfUnits bs)) σ s
+    | none => .stop (.stuck n%"ByteSequenceOf" 0 n%"not bytes")
+  | _ => .stop (.stuck n%"ByteSequenceOf" 0 n%"not a List")
 
 /-! ## What waits -/
 
@@ -125,23 +146,19 @@ end State
 /-- The headers of a response: a List of Lists, each with a name and a value. -/
 def newHeaders : List (ByteArray × ByteArray) → M.Store → List (Value M) × M.Store
   | [], σ => ([], σ)
-  | (name, value) :: rest, σ => match newBytes name σ with
-    | (n, σ) => match newBytes value σ with
-      | (v, σ) => match newList [n, v] σ with
-        | (pair, σ) => match newHeaders rest σ with
-          | (pairs, σ) => (pair :: pairs, σ)
+  | (name, value) :: rest, σ => match newList [bytes name, bytes value] σ with
+    | (pair, σ) => match newHeaders rest σ with
+      | (pairs, σ) => (pair :: pairs, σ)
 
 /-- What the network answers: ~network error~, or a Record with what an HTTP response has, in byte sequences. -/
 def answer (r : ResponseSpec) (σ : M.Store) : Value M × M.Store :=
   match r with
   | .networkError => (.enum n%"network error", σ)
-  | .response r => match newBytes r.statusText σ with
-    | (message, σ) => match newHeaders r.headers σ with
-      | (pairs, σ) => match newList pairs σ with
-        | (headers, σ) => match newBytes r.body σ with
-          | (body, σ) => match M.alloc σ n%"Record" [(n%"status", .math (.int (.ofNat r.status))),
-              (n%"status message", message), (n%"headers", headers), (n%"body", body)] with
-            | (r, σ) => (.record r, σ)
+  | .response r => match newHeaders r.headers σ with
+    | (pairs, σ) => match newList pairs σ with
+      | (headers, σ) => match M.alloc σ n%"Record" [(n%"status", .math (.int (.ofNat r.status))),
+          (n%"status message", bytes r.statusText), (n%"headers", headers), (n%"body", bytes r.body)] with
+        | (r, σ) => (.record r, σ)
 
 /-- A closure with one more argument given. -/
 def give (v : Value M) : Value M → Value M
@@ -305,7 +322,7 @@ def theUserGoesOn (steps : Value M) : Op M (State M) :=
 
 /-- `WaitForAnAnswer ( method, url, steps )`: the network has the request. `steps` take the answer. -/
 def waitForAnAnswer (method : Value M) (url : M.Str) (steps : Value M) : Op M (State M) := fun step σ s =>
-  match bytesOf σ method with
+  match bytesOf method with
   | none => .stop (.stuck n%"WaitForAnAnswer" 0 n%"the method is no byte sequence")
   | some method => startSteps (·.made) n%"networking task source"
       (fun _ => .request (.ofUnits method) (packed url)) steps step σ s
@@ -324,7 +341,7 @@ def newUniqueInternalValue : Op M (State M) := fun _ σ s =>
 /-- `LogARequest ( destination, initiatorType, method, url )`: a request leaves the page (spec 020 FR8, spec 014 FR5). The method is a
 byte sequence, the others are Strings. -/
 def logARequest (destination initiator : M.Str) (method : Value M) (url : M.Str) : Op M (State M) := fun step σ s =>
-  match bytesOf σ method with
+  match bytesOf method with
   | none => .stop (.stuck n%"LogARequest" 0 n%"the method is no byte sequence")
   | some method =>
     let kind := RequestKind.fetch (text destination) (text initiator)
@@ -538,7 +555,7 @@ def oneArg (a : Value M) : List (Name × Op M (State M)) :=
   [(n%"#hostReferences", hostReferences a), (n%"#garbageToTake", garbageToTake a),
    (n%"EnqueueAMicrotask", enqueueAMicrotask a), (n%"KeepTheCause", keepTheCause a), (n%"EnterTheCause", enterTheCause a),
    (n%"EnterTheCauses", match a with | .list r => enterTheCauses r | _ => wrong n%"EnterTheCauses" n%"not a List"),
-   (n%"TheUserGoesOn", theUserGoesOn a),
+   (n%"TheUserGoesOn", theUserGoesOn a), (n%"BytesOf", listOfBytes a), (n%"ByteSequenceOf", byteSequenceOf a),
    (n%"KeepTheDocument", match a with | .obj o => keepTheDocument o | _ => wrong n%"KeepTheDocument" n%"not an object"),
    (n%"TakeTheFirstRunnableTask", match a with
       | .enum source => takeTheFirstRunnableTask source

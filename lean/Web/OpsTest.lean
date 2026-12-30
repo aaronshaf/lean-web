@@ -52,7 +52,8 @@ def operations : List (Name × List (Value M)) :=
    (n%"KeepTheCause", [.record 0]), (n%"EnterTheCause", [.record 0]), (n%"LeaveTheCause", []), (n%"EnterTheCauses", [.list 0]),
    (n%"LogAnError", [.enum n%"exception", .undefined, s]), (n%"ThePageToOpen", []), (n%"KeepTheDocument", [.obj 0]),
    (n%"UnicodeToASCII", [s, b, b, b, b, b, b, b]), (n%"#currentTime", []), (n%"#currentTimeInNanoseconds", []),
-   (n%"#random", []), (n%"#registersForCleanup", []),
+   (n%"#random", []), (n%"#registersForCleanup", []), (n%"CollectGarbageBetweenTasks", []), (n%"BytesOf", [.text (M.strOfUnits [0x61])]),
+   (n%"ByteSequenceOf", [.list 0]),
    (n%"#hostReferences", [b]), (n%"#garbageToTake", [.list 0])]
 
 /-- Each is there by its name, and with another number of arguments it is not. -/
@@ -187,8 +188,8 @@ theorem response_answers_open_request :
 theorem no_route_no_response :
     offered { parallel := [save], server := [⟨u%"POST", u%"https://a.example/save", [ok]⟩] } = [] := by decide +kernel
 
-/-- The bytes that a value of the algorithms holds, and those in its elements. -/
-def bytesIn (σ : M.Store) (v : Value M) : List Nat := (bytesOf σ v).getD [999]
+/-- The bytes that a value of the algorithms holds. -/
+def bytesIn (v : Value M) : List Nat := (bytesOf v).getD [999]
 
 /-- spec 020 FR9: a response is handed over in byte sequences: its status message, the names and values of its headers, and a body
 of any bytes. -/
@@ -199,12 +200,31 @@ theorem response_is_bytes :
       | (.record r, σ) =>
         let headers := match M.field σ r n%"headers" with
           | .list l => (M.elems σ l).map fun
-            | .list pair => (M.elems σ pair).map (bytesIn σ)
+            | .list pair => (M.elems σ pair).map bytesIn
             | _ => []
           | _ => []
-        (bytesIn σ (M.field σ r n%"status message"), headers, bytesIn σ (M.field σ r n%"body"))
+        (bytesIn (M.field σ r n%"status message"), headers, bytesIn (M.field σ r n%"body"))
       | _ => ([], [], [])) =
       ([0x4E, 0x6F, 0x74, 0x20, 0x46, 0x6F, 0x75, 0x6E, 0x64], [[[0x58], [0xE9]]], [0, 255, 0xC3]) := by decide +kernel
+
+/-- spec 020 FR9: the host reads out of a byte sequence the bytes that it was made of, whichever they are. -/
+theorem bytes_are_kept (bs : ByteArray) : bytesOf (bytes bs : Value M) = some (bs.data.toList.map (·.toNat)) := by
+  have small : ∀ u ∈ bs.data.toList.map (·.toNat), u < 256 := by
+    simp only [List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+    exact fun b _ => b.toNat_lt
+  have units := M.laws.strUnits_of _ fun u h => Nat.lt_trans (small u h) (by decide : 256 < 65536)
+  have all : (bs.data.toList.map (·.toNat)).all (Nat.blt · 256) = true := List.all_eq_true.2 fun u h => by simpa using small u h
+  simp only [bytesOf, bytes, units, all]
+
+/-- spec 020 FR2: a byte sequence is compared by its bytes (Infra §4.5), and it is not the String with the same units. What it is made
+of is a List of bytes and of byte sequences, and any other value in it stops a run. -/
+theorem byte_sequences_are_values :
+    Machine.isSame (bytes "GET".toUTF8 : Value M) (bytes "GET".toUTF8) = true ∧ Machine.isSame (bytes "GET".toUTF8 : Value M) (bytes "PUT".toUTF8) = false ∧
+    Machine.isSame (bytes "GET".toUTF8 : Value M) (.str (M.strLit u%"GET")) = false ∧ bytesOf (.str (M.strLit u%"GET") : Value M) = none ∧
+    bytesOf (.text (M.strOfUnits [0x100]) : Value M) = none ∧
+    bytesOfParts ([bytes "a=".toUTF8, .math (.int 0x62)] : List (Value M)) = some [0x61, 0x3D, 0x62] ∧
+    bytesOfParts ([.math (.int 256)] : List (Value M)) = none ∧ bytesOfParts ([.str (M.strLit u%"a")] : List (Value M)) = none := by
+  decide +kernel
 
 /-! ## User events -/
 
@@ -322,11 +342,9 @@ theorem cause_of_rejections :
 
 /-- spec 020 FR8: a request is in the effects log when it leaves the page, with its cause and its step. -/
 theorem request_logs_effect :
-    (match newBytes "GET".toUTF8 M.empty with
-      | (method, σ) =>
-        match logARequest (M.strLit u%"") (M.strLit u%"fetch") method (M.strLit u%"https://a.example/save") 7 σ { ledger } with
-        | .value _ _ s => s.ledger.effects.map fun e => (e.effect, e.cause, e.step)
-        | _ => []) = [(.request (.fetch "" "fetch") "GET" "https://a.example/save", 1, 7)] := by decide +kernel
+    (match logARequest (M.strLit u%"") (M.strLit u%"fetch") (bytes "GET".toUTF8) (M.strLit u%"https://a.example/save") 7 M.empty { ledger } with
+      | .value _ _ s => s.ledger.effects.map fun e => (e.effect, e.cause, e.step)
+      | _ => []) = [(.request (.fetch "" "fetch") "GET" "https://a.example/save", 1, 7)] := by decide +kernel
 
 /-- A *TypeError* object with the message "bad", in a new store. Its class is a property of its prototype, which is given. -/
 def typeError (name : Property M.toSorts) : Value M × M.Store :=

@@ -596,6 +596,22 @@ theorem good_logAnError (kind : Name) (thrown : Value M) (string : M.Str) : Good
     · exact .inr ⟨_, _, _, rfl, keeps_reported s _ _ _ _ _⟩
     · exact .inl ⟨_, rfl⟩
 
+theorem good_listOfBytes {need : M.Store → Need} (sequence : Value M) : Good (listOfBytes sequence) need :=
+  .same fun _ _ _ => by
+    unfold listOfBytes
+    split
+    · exact .inr ⟨_, _, rfl⟩
+    · exact .inl ⟨_, rfl⟩
+
+theorem good_byteSequenceOf {need : M.Store → Need} (parts : Value M) : Good (byteSequenceOf parts) need :=
+  .same fun _ _ _ => by
+    unfold byteSequenceOf
+    split
+    · split
+      · exact .inr ⟨_, _, rfl⟩
+      · exact .inl ⟨_, rfl⟩
+    · exact .inl ⟨_, rfl⟩
+
 theorem good_hostReferences {need : M.Store → Need} (isRequested : Value M) : Good (hostReferences isRequested) need :=
   .same fun _ _ _ => by
     unfold hostReferences
@@ -650,7 +666,7 @@ theorem good_own {alg : AlgId} {args : List (Value M)} {f : Op M (State M)} (h :
     · exact good_collectGarbageBetweenTasks
   · refine good_named ?_ h
     simp only [oneArg, List.mem_cons, List.not_mem_nil, or_false]
-    rintro p (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
+    rintro p (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
     · exact good_hostReferences _
     · exact good_garbageToTake _
     · exact good_enqueueAMicrotask _
@@ -660,6 +676,8 @@ theorem good_own {alg : AlgId} {args : List (Value M)} {f : Op M (State M)} (h :
       · exact good_enterTheCauses _
       · exact .wrong _ _
     · exact good_startSteps _ _ _ _ made_is_new
+    · exact good_listOfBytes _
+    · exact good_byteSequenceOf _
     · dsimp only; split
       · exact .aside fun _ _ _ => ⟨_, _, _, rfl, rfl, rfl, rfl, rfl, Nat.le_refl _⟩
       · exact .wrong _ _
