@@ -23,10 +23,12 @@ const KEPT: usize = 20;
 
 /// The counts of a tree on one of these branches, with its name; none when nobody has them, or nobody else's are asked for.
 pub fn shared(repo: &Repo, tree: &str) -> Result<Option<(String, String)>> {
-    if std::env::var_os(VARIABLE).is_some_and(|whose| whose == "own") {
-        return Ok(None);
-    }
-    look_up(repo, tree)
+    if is_own() { Ok(None) } else { look_up(repo, tree) }
+}
+
+/// Whether this is a machine that lands, which counts everything itself.
+pub fn is_own() -> bool {
+    std::env::var_os(VARIABLE).is_some_and(|whose| whose == "own")
 }
 
 fn look_up(repo: &Repo, tree: &str) -> Result<Option<(String, String)>> {

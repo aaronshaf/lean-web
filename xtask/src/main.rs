@@ -4,6 +4,7 @@
 //! `COMMANDS` is the table of commands; a command is added by adding a row, with the requirements
 //! it serves. Exit status: 0 passed, 1 found something wrong, 2 could not run.
 
+mod answers;
 mod axioms;
 mod bisect;
 mod citations;

@@ -23,7 +23,7 @@ use crate::programs::Programs;
 use crate::repo::{self, Repo};
 use crate::specs::{self, Entry, Spec};
 use crate::tree::{self, Finding, Tree};
-use crate::{commits, counts, fetch, generate, own_suites, second_tree, suites, texts};
+use crate::{answers, commits, counts, fetch, generate, own_suites, second_tree, suites, texts};
 
 /// What the specs do not say.
 const WHOSE: &str = "xtask/coverage.toml";
@@ -1678,9 +1678,8 @@ fn read(
     let all_lines: Vec<Result<String>> = std::thread::scope(|scope| {
         let mut asked = Vec::new();
         for (reader, own) in &of_each {
-            let mut program = start(&reader.package);
-            program.arg("coverage");
-            asked.push(scope.spawn(move || ask(program, set, reader, own)));
+            let program = start(&reader.package);
+            asked.push(scope.spawn(move || ask_for_units(program, set, reader, own)));
         }
         asked.into_iter().map(|reader| reader.join().expect("no thread panicked")).collect()
     });
@@ -1829,15 +1828,40 @@ fn said(
 
 /// What a reader prints about its texts.
 fn ask(mut command: Command, set: VersionSet<'_>, reader: &Reader, texts: &[&Text]) -> Result<String> {
-    let mut given: Vec<(&str, PathBuf)> =
-        texts.iter().map(|text| (text.name.as_str(), text.place())).collect();
-    for name in &reader.counts.reads {
-        given.push((name, set.directory(name)?));
+    add_inputs(&mut command, &given(set, reader, texts)?)?;
+    repo::output(&mut command)
+}
+
+/// The units of these texts, as their reader prints them, or as it has printed them before when all that it can see was the same.
+fn ask_for_units(
+    mut command: Command,
+    set: VersionSet<'_>,
+    reader: &Reader,
+    texts: &[&Text],
+) -> Result<String> {
+    let given = given(set, reader, texts)?;
+    command.arg("coverage");
+    add_inputs(&mut command, &given)?;
+    match &reader.counts.sees {
+        // What lands is counted from the texts themselves, whatever somebody has kept.
+        Some(sees) if counts::is_own() => answers::in_the_checkout(&command, sees, &given),
+        Some(sees) => answers::ask(&command, sees, &given),
+        None => repo::output(&mut command),
     }
+}
+
+/// What a reader of these texts is given: each with its directory, and what it reads beside them.
+fn given(set: VersionSet<'_>, reader: &Reader, texts: &[&Text]) -> Result<Vec<(String, PathBuf)>> {
+    let texts = texts.iter().map(|text| Ok((text.name.clone(), text.place())));
+    let beside = reader.counts.reads.iter().map(|name| Ok((name.clone(), set.directory(name)?)));
+    texts.chain(beside).collect()
+}
+
+fn add_inputs(command: &mut Command, given: &[(String, PathBuf)]) -> Result<()> {
     for (name, directory) in given {
         command.arg("--input").arg(format!("{name}={}", directory.to_str().context("not UTF-8")?));
     }
-    repo::output(&mut command)
+    Ok(())
 }
 
 /// The paths of the files of a directory, in their order.

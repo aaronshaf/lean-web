@@ -21,6 +21,7 @@ inputs = ["ecma262"]
 every = ["*.html"]
 words = { ecma262 = ["units", "<units>"], "*" = ["web", "units", "<text>", "<units>"] }
 beside = { ecma262 = ["units", "--lean", "<units>"] }
+sees = ["external.toml", "versions.toml", "spec-data", "lean", "docs/open-points.md", "docs/spec-issues"]
 
 [lints]
 workspace = true

@@ -173,6 +173,10 @@ pub struct Counts {
     /// What it reads beside them, and is no text whose units count.
     #[serde(default)]
     pub reads: Vec<String>,
+    /// All that it reads of the repository besides these: paths from its root, a directory with all that is in it. It runs where nothing else can be read, and what it
+    /// has answered is taken again as long as this is the same (`answers.rs`). Without it, it is asked each time.
+    #[serde(default)]
+    pub sees: Option<Vec<String>>,
     /// What its program is asked for what units say (`cargo xtask next --words`), by the text, or `*` for every other one. `<text>` stands for the name of
     /// the text and `<units>` for those of the units, and `<inputs>` for the inputs, as for `coverage`.
     #[serde(default)]
