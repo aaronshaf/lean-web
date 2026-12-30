@@ -58,6 +58,11 @@ def Access.past (e : Access) : List Nat := join e.seen (only e.agent (e.position
 def Access.isBefore (e : Access) (agent : Nat) (seen : List Nat) : Bool :=
   Nat.beq e.agent agent || Nat.blt e.position (count seen e.agent)
 
+/-- Whether an event happens before another one (§29.6.6): in the order of their agent, or because the other one's agent had seen
+it. `isBefore` is the same for what an agent does next, which is behind everything that it has done. -/
+def Access.happensBefore (w k : Access) : Bool :=
+  Nat.beq w.agent k.agent && Nat.blt w.position k.position || Nat.blt w.position (count k.seen w.agent)
+
 /-- "_R_ and _W_ have equal memory ranges" (§29.6.5), for two events of one block. -/
 def Access.sameRange (e d : Access) : Bool := Nat.beq e.start d.start && Nat.beq e.size d.size
 
@@ -285,24 +290,25 @@ theorem keep_is_short {e : Access} {ks ks' : List Access} (h : keep e ks = some 
 
 /-- What is kept of all writes of a byte: some of them, and for each other one a write that is after it and in a data race with everything that it is in one with. -/
 def Covers (ks all : List Access) : Prop := (∀ k ∈ ks, k ∈ all) ∧
-  ∀ w ∈ all, ∃ k ∈ ks, w = k ∨ w.isBefore k.agent k.seen = true ∧ ∀ d : Access, d.races w = true → d.races k = true
+  ∀ w ∈ all, ∃ k ∈ ks, w = k ∨ w.happensBefore k = true ∧ ∀ d : Access, d.races w = true → d.races k = true
 
 /-- spec 013 FR6 (§29.8, §29.9): a new write `e` stops the run exactly when it is in a data race with one of all the writes of the byte up to now, not only with one of those that are
-kept; and if it isn't, what is kept covers all of them again. `ht` says that happens-before goes on over a write (§29.6.6). -/
+kept; and if it isn't, what is kept covers all of them again. `Past.Good.finds_every_race` has what `ht` and `hb` ask for. -/
 theorem finds_every_race {all ks : List Access} {e : Access} (hc : Covers ks all)
-    (ht : ∀ w ∈ all, ∀ k ∈ all, w.isBefore k.agent k.seen = true → k.isBefore e.agent e.seen = true → w.isBefore e.agent e.seen = true) :
+    (ht : ∀ w ∈ all, ∀ k ∈ all, w.happensBefore k = true → k.isBefore e.agent e.seen = true → w.isBefore e.agent e.seen = true)
+    (hb : ∀ k ∈ all, k.isBefore e.agent e.seen = true → k.happensBefore e = true) :
     (keep e ks = none ↔ ∃ w ∈ all, w.isBefore e.agent e.seen = false ∧ e.races w = true) ∧ ∀ ks', keep e ks = some ks' → Covers (e :: ks') (e :: all) := by
   constructor
   · rw [keep_none]
     constructor
     · rintro ⟨k, hk, h⟩; exact ⟨k, hc.1 k hk, h⟩
-    · rintro ⟨w, hw, hb, hr⟩
+    · rintro ⟨w, hw, hn, hr⟩
       obtain ⟨k, hk, rfl | ⟨hwk, hd⟩⟩ := hc.2 w hw
-      · exact ⟨w, hk, hb, hr⟩
+      · exact ⟨w, hk, hn, hr⟩
       · refine ⟨k, hk, ?_, hd e hr⟩
         cases hke : k.isBefore e.agent e.seen with
         | false => rfl
-        | true => rw [ht w hw k (hc.1 k hk) hwk hke] at hb; cases hb
+        | true => rw [ht w hw k (hc.1 k hk) hwk hke] at hn; cases hn
   · intro ks' h
     have hm := mem_keep e ks ks' h
     refine ⟨fun k hk => ?_, fun w hw => ?_⟩
@@ -315,12 +321,182 @@ theorem finds_every_race {all ks : List Access} {e : Access} (hc : Covers ks all
         cases hs : (k.isBefore e.agent e.seen && e.standsFor k) with
         | false => exact ⟨k, List.mem_cons_of_mem _ ((hm k).mpr ⟨hk, hs⟩), hwk⟩
         | true =>
-          obtain ⟨hb, hst⟩ := Bool.and_eq_true_iff.mp hs
+          obtain ⟨hke, hst⟩ := Bool.and_eq_true_iff.mp hs
           have hd := (Access.standsFor_iff e k).mp hst
           refine ⟨e, List.mem_cons_self, .inr ?_⟩
           rcases hwk with rfl | ⟨hwk, hr⟩
-          · exact ⟨hb, hd⟩
-          · exact ⟨ht w hw k (hc.1 k hk) hwk hb, fun d h => hd d (hr d h)⟩
+          · exact ⟨hb w hw hke, hd⟩
+          · exact ⟨hb w hw (ht w hw k (hc.1 k hk) hwk hke), fun d h => hd d (hr d h)⟩
+
+/-! ### What agents have seen
+
+An agent hears of other events in two ways: it reads from one, or the host lets it know. Both times it hears of everything that
+was before that event, too, so happens-before goes on over each event of a run. -/
+
+/-- What agents have done and seen: all events up to now, how many each agent has, and what each one has seen (its [[Seen]]). -/
+structure Past where
+  events : List Access
+  length : Nat → Nat
+  seen : Nat → List Nat
+
+/-- Whether whoever has seen what a clock says has also seen what those events had seen. -/
+def Past.Goes (P : Past) (clock : List Nat) : Prop :=
+  ∀ x ∈ P.events, x.position < count clock x.agent → ∀ i, count x.seen i ≤ count clock i
+
+/-- What holds of the events of a run at every time. -/
+structure Past.Good (P : Past) : Prop where
+  /-- Each event has a place of its own in its agent, below their number, … -/
+  placed : ∀ x ∈ P.events, x.position < P.length x.agent
+  /-- … an agent has seen what each of its events has, and a later one what an earlier one has, … -/
+  grows : ∀ x ∈ P.events, ∀ i, count x.seen i ≤ count (P.seen x.agent) i
+  ordered : ∀ x ∈ P.events, ∀ y ∈ P.events, x.agent = y.agent → x.position ≤ y.position → ∀ i, count x.seen i ≤ count y.seen i
+  /-- … nobody has seen what isn't there yet, … -/
+  bounded : ∀ a i, count (P.seen a) i ≤ P.length i
+  /-- … and happens-before goes on from one to the next. -/
+  goes : ∀ a, P.Goes (P.seen a)
+  goesOf : ∀ x ∈ P.events, P.Goes x.seen
+
+variable {P : Past}
+
+/-- spec 013 FR6 (§29.6.6): in a good past happens-before goes on over an event, to what an agent does next. -/
+theorem Past.Good.trans (h : P.Good) {w k : Access} (hk : k ∈ P.events) {a : Nat} (hwk : w.happensBefore k = true)
+    (hka : k.isBefore a (P.seen a) = true) : w.isBefore a (P.seen a) = true := by
+  simp only [Access.happensBefore, Access.isBefore, Bool.or_eq_true, Bool.and_eq_true, Nat.beq_eq, Nat.blt_eq] at hwk hka ⊢
+  rcases hwk with ⟨ha, hp⟩ | hs
+  · rcases hka with he | hs
+    · exact .inl (ha.trans he)
+    · right; rw [ha]; omega
+  · right
+    rcases hka with he | hk'
+    · subst he; exact Nat.lt_of_lt_of_le hs (h.grows k hk _)
+    · exact Nat.lt_of_lt_of_le hs (h.goes a k hk hk' _)
+
+/-- What an event had seen, with the event itself: whoever hears of the event has seen all that is before it. -/
+theorem Past.Good.goes_past (h : P.Good) {w : Access} (hw : w ∈ P.events) : P.Goes w.past := by
+  intro x hx hp i
+  simp only [Access.past, count_join, count_only] at hp ⊢
+  by_cases hs : x.position < count w.seen x.agent
+  · have := h.goesOf w hw x hx hs i; omega
+  · have : x.agent = w.agent ∧ x.position ≤ w.position := by
+      split at hp
+      · next he => exact ⟨he, by omega⟩
+      · omega
+    have := h.ordered x hx w hw this.1 this.2 i; omega
+
+/-- … and it says nothing of events that aren't there yet. -/
+theorem Past.Good.bounded_past (h : P.Good) {w : Access} (hw : w ∈ P.events) (i : Nat) : count w.past i ≤ P.length i := by
+  have hp := h.placed w hw; have hg := h.grows w hw i; have hb := h.bounded w.agent i
+  simp only [Access.past, count_join, count_only]; split
+  · next he => subst he; omega
+  · omega
+
+/-- The same for what an agent has done and seen, of which the host lets another one know (§29.6.4). -/
+theorem Past.Good.goes_done (h : P.Good) (a : Nat) : P.Goes (join (P.seen a) (only a (P.length a))) := by
+  intro x hx hp i
+  simp only [count_join, count_only] at hp ⊢
+  by_cases hs : x.position < count (P.seen a) x.agent
+  · have := h.goes a x hx hs i; omega
+  · have he : x.agent = a := by split at hp <;> first | assumption | omega
+    have := h.grows x hx i; rw [he] at this; omega
+
+theorem Past.Good.bounded_done (h : P.Good) (a i : Nat) : count (join (P.seen a) (only a (P.length a))) i ≤ P.length i := by
+  have hb := h.bounded a i
+  simp only [count_join, count_only]; split
+  · next he => subst he; omega
+  · omega
+
+/-- The same for what two clocks say together. -/
+theorem Past.Goes.join {c d : List Nat} (hc : P.Goes c) (hd : P.Goes d) : P.Goes (join c d) := by
+  intro x hx hp i
+  simp only [count_join] at hp ⊢
+  by_cases h : x.position < Memory.count c x.agent
+  · have := hc x hx h i; omega
+  · have := hd x hx (by omega) i; omega
+
+/-- The past after an agent has seen more: what the host lets it know, or what it read from. -/
+def Past.hear (P : Past) (a : Nat) (clock : List Nat) : Past := { P with seen := fun b => if b = a then join (P.seen a) clock else P.seen b }
+
+/-- … and after it has done an event. -/
+def Past.does (P : Past) (e : Access) : Past where
+  events := e :: P.events
+  length i := if i = e.agent then P.length i + 1 else P.length i
+  seen := P.seen
+
+/-- spec 013 FR6 (§29.6.6): a good past stays good when an agent hears of an event (`goes_past`), or of what another agent had done
+and seen (`goes_done`). -/
+theorem Past.Good.hear (h : P.Good) (a : Nat) {clock : List Nat} (hg : P.Goes clock) (hb : ∀ i, count clock i ≤ P.length i) :
+    (P.hear a clock).Good where
+  placed := h.placed
+  ordered := h.ordered
+  goesOf := h.goesOf
+  grows x hx i := by
+    have := h.grows x hx i
+    simp only [Past.hear]; split
+    · next he => rw [he] at this; rw [count_join]; omega
+    · exact this
+  bounded b i := by
+    simp only [Past.hear]; split
+    · rw [count_join]; have := h.bounded a i; have := hb i; omega
+    · exact h.bounded b i
+  goes b := by
+    simp only [Past.hear]; split
+    · exact (h.goes a).join hg
+    · exact h.goes b
+
+/-- A clock says nothing of the next event, so it stays as it is: the host can let an agent know of something long after it was. -/
+theorem Past.Goes.does {clock : List Nat} (hg : P.Goes clock) (hb : ∀ i, count clock i ≤ P.length i) {e : Access} (hp : e.position = P.length e.agent) :
+    (P.does e).Goes clock ∧ ∀ i, count clock i ≤ (P.does e).length i := by
+  refine ⟨fun x hx hl i => ?_, fun i => ?_⟩
+  · rcases List.mem_cons.mp hx with rfl | hx
+    · have := hb x.agent; omega
+    · exact hg x hx hl i
+  · have := hb i; simp only [Past.does]; split <;> omega
+
+/-- spec 013 FR6 (§29.6.6): a good past stays good when an agent does its next event. -/
+theorem Past.Good.does (h : P.Good) {e : Access} (hp : e.position = P.length e.agent) (hs : e.seen = P.seen e.agent) : (P.does e).Good := by
+  have new (clock : List Nat) (hb : ∀ i, count clock i ≤ P.length i) (hg : P.Goes clock) : (P.does e).Goes clock := (hg.does hb hp).1
+  refine ⟨fun x hx => ?_, fun x hx i => ?_, fun x hx y hy ha hl i => ?_, fun a i => ?_, fun a => new _ (h.bounded a) (h.goes a), fun x hx => ?_⟩
+  · simp only [Past.does]
+    rcases List.mem_cons.mp hx with rfl | hx
+    · rw [ite_eq_left rfl]; omega
+    · have := h.placed x hx; split <;> omega
+  · simp only [Past.does]
+    rcases List.mem_cons.mp hx with rfl | hx
+    · rw [hs]; exact Nat.le_refl _
+    · exact h.grows x hx i
+  · rcases List.mem_cons.mp hx with hxe | hx' <;> rcases List.mem_cons.mp hy with hye | hy'
+    · rw [hxe, hye]; exact Nat.le_refl _
+    · have := h.placed y hy'; rw [← ha, hxe] at this; rw [hxe] at hl; omega
+    · rw [hye, hs]; rw [hye] at ha; rw [← ha]; exact h.grows x hx' i
+    · exact h.ordered x hx' y hy' ha hl i
+  · simp only [Past.does]; have := h.bounded a i; split <;> omega
+  · rcases List.mem_cons.mp hx with rfl | hx
+    · rw [hs]; exact new _ (h.bounded _) (h.goes _)
+    · refine new _ (fun i => ?_) (h.goesOf x hx)
+      have := h.grows x hx i; have := h.bounded x.agent i; omega
+
+/-- spec 013 FR6: at the start nothing has been done. -/
+theorem Past.good_nil : Past.Good ⟨[], fun _ => 0, fun _ => []⟩ where
+  placed := by simp
+  grows := by simp
+  ordered := by simp
+  bounded := by simp [count]
+  goes := by simp [Past.Goes]
+  goesOf := by simp
+
+/-- spec 013 FR6 (§29.8, §29.9): in a run a new write `e` of a byte is refused exactly when it is in a data race with one of all the
+writes `all` of that byte up to now, and otherwise what is kept of them goes on to be enough. The past of a run is good: from
+`Past.good_nil` on by `Past.Good.hear` and `Past.Good.does`. -/
+theorem Past.Good.finds_every_race (h : P.Good) {all ks : List Access} {e : Access} (hp : e.position = P.length e.agent) (hs : e.seen = P.seen e.agent)
+    (ha : ∀ w ∈ all, w ∈ P.events) (hc : Covers ks all) :
+    (keep e ks = none ↔ ∃ w ∈ all, w.isBefore e.agent e.seen = false ∧ e.races w = true) ∧ ∀ ks', keep e ks = some ks' → Covers (e :: ks') (e :: all) := by
+  refine Memory.finds_every_race hc (fun w _ k hk hwk hke => ?_) fun k hk hke => ?_
+  · rw [hs] at hke ⊢; exact h.trans (ha k hk) hwk hke
+  · have := h.placed k (ha k hk)
+    simp only [Access.isBefore, Access.happensBefore, Bool.or_eq_true, Bool.and_eq_true, Nat.beq_eq, Nat.blt_eq] at hke ⊢
+    rcases hke with he | hl
+    · rw [he] at this; exact .inl ⟨he, by omega⟩
+    · exact .inr hl
 
 /-- The store after the event at `r` wrote `n` bytes from index `i` on; *none* for a data race. -/
 def writeBytes (r : Ref) (writes : Ref) (e : Access) (seen : List Nat) : (n i : Nat) → M.Store → Option M.Store

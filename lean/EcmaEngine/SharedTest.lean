@@ -180,4 +180,15 @@ theorem no_race_is_made_up :
     [[.run false n%"StorePlain", .run true n%"StoreWhole"], [.run false n%"StoreWhole", .run true n%"StoreHalf"]].all (isRace · == some true) = true := by
   decide +kernel
 
+/-- spec 013 FR6, spec 005 FR13 (§29.6.6): between two events of the past the order inside their agent counts. One agent stores
+twice, and another one has read what the first store wrote: the first store is before what that one does next, and the second
+isn't. `isBefore` says of both that they are before each other, since it is for what an agent does next, and happens-before would
+not go on with it. -/
+theorem order_in_one_agent :
+    let first : Memory.Access := ⟨0, 0, [], true, 0, 4⟩
+    let second : Memory.Access := ⟨0, 1, [], true, 0, 4⟩
+    (first.happensBefore second, second.happensBefore first) = (true, false) ∧ second.isBefore first.agent first.seen = true ∧
+      (first.isBefore 1 [1], second.isBefore 1 [1]) = (true, false) := by
+  decide +kernel
+
 end EcmaEngine.SharedTest
