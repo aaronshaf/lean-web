@@ -27,7 +27,7 @@ lean = ["Ecma", "EcmaParse", "EcmaEngine"]
 texts = ["Temporal: tc39-temporal", "Temporal: *"]
 
 [temporal.suites]
-"test262/built-ins/Temporal" = "9,164 runs, and 82 tests of what no edition has"
+"test262/built-ins/Temporal" = "9,236 runs, and 82 tests of what no edition has"
 "test262/intl402/Temporal" = "2,071 tests, which are 4,142 runs"
 
 [temporal.comparisons]
