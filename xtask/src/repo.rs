@@ -106,7 +106,10 @@ impl Scratch {
     pub fn commit(&self, files: &[(&str, Option<&str>)], message: &str) -> String {
         for (name, line) in files {
             match line {
-                Some(line) => std::fs::write(self.0.path(name), format!("{line}\n")).unwrap(),
+                Some(line) => {
+                    std::fs::create_dir_all(self.0.path(name).parent().unwrap()).unwrap();
+                    std::fs::write(self.0.path(name), format!("{line}\n")).unwrap();
+                }
                 None => std::fs::remove_file(self.0.path(name)).unwrap(),
             }
         }

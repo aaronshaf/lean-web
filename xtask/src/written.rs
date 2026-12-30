@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::coverage::{CALLER, Listed, State, UNSEEN};
+use crate::layout;
 
 /// What a unit of a text waits for that no crate reads begins with this.
 const READER: &str = "a reader of ";
@@ -18,6 +19,15 @@ pub type Units<'a> = BTreeMap<(&'a str, &'a str), &'a State>;
 
 pub fn by_name<'a>(units: impl IntoIterator<Item = &'a Listed>) -> Units<'a> {
     units.into_iter().map(|unit| ((unit.text.as_str(), unit.unit.as_str()), &unit.state)).collect()
+}
+
+/// The text that a file is work on: `css-values-4` for `spec-data/css-values-4/20240312/marks.txt`, in any part of the project. Who has read a text, what it is and its
+/// license are no work on it.
+pub fn text_of(path: &str) -> Option<&str> {
+    let (text, rest) = layout::inside(path, "spec-data/")?.split_once('/')?;
+    let file = rest.rsplit('/').next()?;
+    let is_about = ["readings.txt", "about.txt"].contains(&file) || file.starts_with("LICENSE");
+    (!is_about).then_some(text)
 }
 
 /// How many units have moved, each in one of these ways.

@@ -11,7 +11,7 @@ use anyhow::Result;
 use crate::cli::{Args, Verdict};
 use crate::commits::{self, Commit};
 use crate::coverage::{self, Explains, Listed, Listing, State, Texts, grouped};
-use crate::lanes::{self, At, Lacks, Lane, Lanes, Step};
+use crate::lanes::{self, At, Lacks, Lane, Lanes, Part, Step};
 use crate::layout;
 use crate::measures::{self, Gate, Progress};
 use crate::repo::{self, Repo};
@@ -28,10 +28,16 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
     };
     let (handed, mut findings) = by_lanes(&commits, &lanes);
     let of_texts: Vec<_> = handed.iter().filter(|(name, _)| lanes.is_writing(name)).collect();
+    let mut of_others: Vec<&Commit> = Vec::new();
     for (name, own) in handed.iter().filter(|(name, _)| !lanes.is_writing(name)) {
         println!("{name}: {} commits, of a lane that writes no text", own.len());
+        of_others.extend(own);
     }
-    if of_texts.is_empty() {
+    if commits.iter().any(|commit| commit.changed.iter().any(|path| path == lanes::FILE)) {
+        let wrong = Lanes::of(repo)?.wrong(&Texts::of(repo)?);
+        findings.extend(wrong.into_iter().map(|what| Finding::new(lanes::FILE, 0, what)));
+    }
+    if of_texts.is_empty() && written_in(&of_others).is_empty() {
         return Ok(tree::report("units first", &mut findings));
     }
     let Some(before) = coverage::listed_at(repo, &base)? else {
@@ -70,12 +76,15 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
     let read = |way: Way| if let Way::SecondReading(text) = way { Some(text) } else { None };
     let read: BTreeSet<String> =
         commits.iter().flat_map(|commit| Way::of(&commit.message).0).filter_map(read).collect();
+    let of_others_texts = written_in(&of_others);
     let is_asked = |text: &str, subsystem: &str| {
         read.contains(text)
             || waited_for.contains(text)
+            || of_others_texts.contains(text)
             || steps.iter().chain(&later).any(|step| step.is_for(text, subsystem))
     };
     let now = coverage::listed_here(repo, &texts, &is_asked)?;
+    findings.extend(ahead_of_its_lane(&of_others, &lanes, &before, &now));
     if let Some(names) = of_one_text(&of_texts, &lanes, &before) {
         println!("{names} write the same: what one of them wrote counts for each");
     }
@@ -88,6 +97,54 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
         findings.extend(judged.findings);
     }
     Ok(tree::report("units first", &mut findings))
+}
+
+/// The texts whose transcriptions or marks some commits change, `css-values-4` for `spec-data/css-values-4/20240312/marks.txt`. Who has read a text is no work on it.
+fn written_in(commits: &[&Commit]) -> BTreeSet<String> {
+    let changed = commits.iter().flat_map(|commit| &commit.changed);
+    changed.filter_map(|path| written::text_of(path)).map(str::to_string).collect()
+}
+
+/// What the lanes without texts bring of a text whose own lane has something to finish before it, the coordinator among them: whoever lands it, nobody begins a part
+/// before the one in front of it is finished (spec 006 FR1, DEC-19).
+fn ahead_of_its_lane(commits: &[&Commit], lanes: &Lanes, before: &Listing, now: &Listing) -> Vec<Finding> {
+    let mut found = Vec::new();
+    let mut parts: BTreeMap<&str, Option<Part<'_>>> = BTreeMap::new();
+    for text in written_in(commits) {
+        let of = |all: &'_ Listing| -> Vec<Listed> {
+            all.units.iter().filter(|unit| unit.text == text).cloned().collect()
+        };
+        let (old, new) = (of(before), of(now));
+        let subsystems: BTreeSet<&str> = new.iter().map(|unit| unit.subsystem.as_str()).collect();
+        for subsystem in subsystems {
+            let own = |all: &'_ [Listed]| -> Vec<Listed> {
+                all.iter().filter(|unit| unit.subsystem == subsystem).cloned().collect()
+            };
+            let (old, new) = (own(&old), own(&new));
+            let moved = Moved::of(&by_name(&old), &by_name(&new));
+            let written = moved.written + moved.marked;
+            let whose = lanes.of_text(&text, subsystem);
+            for lane in &whose {
+                let of_lane = || lanes.lane(lane).ok()?.part(lane, &before.units, &before.measured);
+                parts.entry(lane).or_insert_with(of_lane);
+            }
+            let is_there = |lane: &&str| parts[*lane].as_ref().is_none_or(|part| part.has(&text, subsystem));
+            if written == 0 || whose.is_empty() || whose.iter().any(is_there) {
+                continue;
+            }
+            let last = commits.iter().rev().find(|commit| written_in(&[commit]).contains(&text));
+            let lane = whose[0];
+            let part = parts[lane].as_ref().map(ToString::to_string).unwrap_or_default();
+            found.extend(last.map(|commit| {
+                let what = format!(
+                    "writes {} units of {text}, which {lane} begins when its part is finished: {part}. That holds for whoever lands it (spec 006 FR1, DEC-19)",
+                    grouped(written)
+                );
+                self::found(commit, what)
+            }));
+        }
+    }
+    found
 }
 
 /// What is asked of a text no more, without a commit that says that the coordinator has read it: who is to be measured does not say by what.
@@ -134,12 +191,13 @@ fn order_at(repo: &Repo, base: &str) -> Result<Option<Lanes>> {
     Ok(Some(lanes))
 }
 
-/// Whether a landing has to know the counts: when a lane that writes texts hands something over.
+/// Whether a landing has to know the counts: when a lane that writes texts hands something over, or another one changes what is written of a text.
 pub fn needs_counts(repo: &Repo, base: &str) -> Result<bool> {
     let Some(lanes) = order_at(repo, base)? else { return Ok(false) };
     let commits = commits::since(repo, base)?;
     let (handed, _) = by_lanes(&commits, &lanes);
-    Ok(handed.keys().any(|name| lanes.is_writing(name)))
+    Ok(handed.keys().any(|name| lanes.is_writing(name))
+        || !written_in(&commits.iter().collect::<Vec<_>>()).is_empty())
 }
 
 /// What each commit has to say, by itself: `cargo xtask pre-push` asks for it too.
@@ -1241,6 +1299,38 @@ mod tests {
         );
         assert_eq!(judged(&open, &read, &reads, None).0, [""; 0]);
         assert_eq!(judged(&open, &open, &reads, None).0.len(), 1);
+    }
+
+    /// spec 006 FR1: what the coordinator lands is held to the order as well. Units of a text whose lane is at another part are refused, whatever the commit says; those of
+    /// the part where it is are not, nor a signature, a section that does not count, or a repair that writes no unit.
+    #[test]
+    fn whoever_lands_it_the_order_holds() {
+        let lanes = Lanes::read("[tooling]\nfree = \"builds\"\n[media]\nsteps = [\"av1\", \"vp8\"]").unwrap();
+        let before = apart(&["av1:1 a table", "vp8:1 a table", "vp8:2 a table"]);
+        let of = |now: &[&str], changed: &[&str]| -> Vec<String> {
+            let commits = [commit("1", "Land it", changed)];
+            let found = ahead_of_its_lane(&commits.iter().collect::<Vec<_>>(), &lanes, &before, &apart(now));
+            found.into_iter().map(|own| own.message).collect()
+        };
+        let marks = "subprojects/codecs/spec-data/vp8/1/marks.txt";
+        let written = ["av1:1 a table", "vp8:1 done", "vp8:2 read once"];
+        let found = of(&written, &[marks]);
+        assert!(
+            found.len() == 1
+                && found[0].starts_with(
+                    "writes 2 units of vp8, which media begins when its part is finished: Codecs"
+                ),
+            "{found:?}"
+        );
+        // The same by who has read it, of the part where the lane is, or without a unit.
+        assert_eq!(of(&written, &["subprojects/codecs/spec-data/vp8/1/readings.txt"]), [""; 0]);
+        assert_eq!(of(&["av1:1 done", "vp8:1 a table"], &["spec-data/av1/1/marks.txt"]), [""; 0]);
+        assert_eq!(of(&["av1:1 a table", "vp8:1 a figure", "vp8:2 a table"], &[marks]), [""; 0]);
+        // Once AV1 is written and measured, VP8 is the lane's part.
+        let done = apart(&["av1:1 done", "vp8:1 a table", "vp8:2 a table"]);
+        let commits = [commit("1", "Land it", &[marks])];
+        let now = apart(&["av1:1 done", "vp8:1 done", "vp8:2 done"]);
+        assert!(ahead_of_its_lane(&commits.iter().collect::<Vec<_>>(), &lanes, &done, &now).is_empty());
     }
 
     /// spec 006 FR14: every commit names its lane, once, and one that the order has; a lane that writes texts does not change the order.

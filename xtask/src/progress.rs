@@ -17,11 +17,11 @@ use sha2::{Digest as _, Sha256};
 use units::scope;
 
 use crate::cli::{Args, Verdict};
-use crate::coverage::{self, AllStates, Listed, State, UNSEEN, grouped};
-use crate::lanes::Lanes;
+use crate::coverage::{self, AllStates, Listed, State, Texts, UNSEEN, grouped};
+use crate::lanes::{self, Lanes, Part, Step};
 use crate::repo::{self, Repo};
 use crate::tree::Tree;
-use crate::written::{FIRST_ENTRY, Moved, by_name};
+use crate::written::{self, FIRST_ENTRY, Moved, by_name};
 use crate::{counts, map};
 
 /// Where the branches of all lanes are, unless somebody says another place.
@@ -503,6 +503,9 @@ struct Count {
     /// The lane whose branch says how far a unit is, where that is not what main has.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_texts")]
     by: BTreeMap<(String, String), String>,
+    /// The texts of the part that each lane has to finish before anything else (spec 006 FR1), so that whoever looks at what an agent does between two pushes knows them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    parts: BTreeMap<String, BTreeSet<String>>,
 }
 
 /// Whose branch has each unit, as it is written: the units by text and lane.
@@ -899,7 +902,95 @@ fn sources(count: &Count) -> String {
     out
 }
 
-/// `cargo xtask progress`: how far everything is, and with `--since` what has been done since.
+/// The texts on which the branches of each lane have done something since an earlier count: files of theirs that are not as they were then, and not as main has them.
+fn worked_on(repo: &Repo, then: Option<&Count>, now: &Count) -> Result<BTreeMap<String, BTreeSet<String>>> {
+    let changed = |from: &str, to: &str| -> Result<BTreeSet<String>> {
+        let files = git(repo, &["diff", "--name-only", "--no-renames", from, to])?;
+        Ok(files.lines().map(str::to_string).collect())
+    };
+    let mut found: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for own in &now.branches {
+        let mut files = changed(&left_main(repo, &now.main, &own.commit)?, &own.commit)?;
+        let before = then.and_then(|then| then.branches.iter().find(|before| before.name == own.name));
+        // One whose commit is not here any more counts whole.
+        if let Some(Ok(since)) = before.map(|before| changed(&before.commit, &own.commit)) {
+            files.retain(|file| since.contains(file));
+        }
+        let texts = files.iter().filter_map(|file| written::text_of(file)).map(str::to_string);
+        found.entry(own.lane.clone()).or_default().extend(texts);
+    }
+    Ok(found)
+}
+
+/// Who has worked on something else than the part that they have to finish first (spec 006 FR1, DEC-19), since an earlier count: units of another text that they have
+/// written or said to ask for nothing, on a branch or on main, whoever landed them, and texts that come later in their own order. Reading for others is no such work.
+fn outside(
+    lanes: &Lanes,
+    parts: &BTreeMap<&str, Part<'_>>,
+    then: &Count,
+    now: &Count,
+    worked_on: &BTreeMap<String, BTreeSet<String>>,
+) -> Vec<String> {
+    let (old, new) = (then.units(), now.units());
+    let was_open: BTreeSet<Name<'_>> = old.iter().filter(|unit| is_open(&unit.state)).map(name).collect();
+    let owners = Owners::of(lanes, new.iter());
+    let has = |lane: &str, unit: &Listed| {
+        // One that has finished all of its order has no part to leave.
+        parts.get(lane).is_none_or(|part| part.has(&unit.text, &unit.subsystem))
+    };
+    let mut written: BTreeMap<&str, BTreeMap<&str, usize>> = BTreeMap::new();
+    for unit in &new {
+        let is_written = matches!(unit.state, State::Done | State::ReadOnce | State::NothingYet);
+        if !is_written || !was_open.contains(&name(unit)) {
+            continue;
+        }
+        let of = |count: &'_ Count| count.by.get(&(unit.text.clone(), unit.unit.clone())).cloned();
+        // Where main has it now, it is the work of the lane that has the text.
+        let whose = of(now).or_else(|| of(then)).map_or_else(|| owners.lanes(unit).to_vec(), |own| vec![own]);
+        if whose.iter().any(|lane| has(lane, unit)) {
+            continue;
+        }
+        for lane in whose.iter().filter_map(|lane| parts.get_key_value(lane.as_str())).map(|(lane, _)| *lane)
+        {
+            *written.entry(lane).or_default().entry(unit.text.as_str()).or_default() += 1;
+        }
+    }
+    let mut found = Vec::new();
+    for (lane, part) in parts {
+        let steps = &lanes.lane(lane).map(|lane| lane.steps.as_slice()).unwrap_or_default();
+        let is_later = |text: &str| {
+            let of = |unit: &&Listed| unit.text == text;
+            let is_in = |step: &Step, unit: &Listed| step.is_for(&unit.text, &unit.subsystem);
+            let own: Vec<&Listed> = new.iter().filter(of).collect();
+            !own.iter().any(|unit| has(lane, unit))
+                && own.iter().any(|unit| steps.iter().any(|step| is_in(step, unit)))
+        };
+        let units = written.remove(lane).unwrap_or_default();
+        let files = worked_on.get(*lane).into_iter().flatten().filter(|text| is_later(text));
+        let files: Vec<&str> = files.map(String::as_str).filter(|text| !units.contains_key(text)).collect();
+        let mut units: Vec<(&str, usize)> = units.into_iter().collect();
+        units.sort_by_key(|(_, units)| std::cmp::Reverse(*units));
+        let more = units.split_off(units.len().min(5));
+        let mut what: Vec<String> =
+            units.iter().map(|(text, units)| format!("{} units of {text}", grouped(*units))).collect();
+        if !more.is_empty() {
+            let units = more.iter().map(|(_, units)| units).sum();
+            what.push(format!("{} units of {} more texts", grouped(units), more.len()));
+        }
+        if !files.is_empty() {
+            what.push(format!("files of {}", files.join(", ")));
+        }
+        if !what.is_empty() {
+            found.push(format!(
+                "{lane} has to finish {part}. Since then it has worked on {}",
+                what.join(", ")
+            ));
+        }
+    }
+    found
+}
+
+/// `cargo xtask progress`: how far everything is, and with `--since` what has been done since. Who works outside of their part comes first.
 pub fn progress(repo: &Repo, args: &Args) -> Result<Verdict> {
     let (clock, lanes) = (clock()?, Lanes::of(repo)?);
     let all = kept(repo)?;
@@ -907,23 +998,42 @@ pub fn progress(repo: &Repo, args: &Args) -> Result<Verdict> {
     let last = all.last_key_value().map(|(_, hash)| read_kept(repo, hash)).transpose()?;
     let main = git(repo, &["rev-parse", MAIN])?;
     let refs = branches(repo, &lanes, args.value("refs").unwrap_or(REFS))?;
-    let now = Count::of(repo, &lanes, clock, &main, &refs, last.as_ref())?;
+    let mut now = Count::of(repo, &lanes, clock, &main, &refs, last.as_ref())?;
     let subsystems: Vec<String> =
         map::rows(&Tree::load(repo)?)?.into_iter().map(|row| row.subsystem).collect();
     let units = now.units();
+    // The nearest one that counted by the same units.
+    let mut then = None;
+    let mut times: Vec<(&u64, &String)> = all.iter().collect();
+    times.sort_by_key(|(time, _)| time.abs_diff(since.unwrap_or(clock)));
+    for (_, hash) in times {
+        let one = read_kept(repo, hash)?;
+        if one.is_by_sentences {
+            then = Some(one);
+            break;
+        }
+    }
+    let measured = lanes::gate_of(repo, &Texts::of(repo)?, &lanes)?.all(&units);
+    let parts: BTreeMap<&str, Part<'_>> = lanes
+        .writing()
+        .filter_map(|(name, lane)| Some((name.as_str(), lane.part(name, &units, &measured)?)))
+        .collect();
+    for (lane, part) in &parts {
+        let own = units.iter().filter(|unit| part.has(&unit.text, &unit.subsystem));
+        now.parts.insert(lane.to_string(), own.map(|unit| unit.text.clone()).collect());
+    }
+    let worked_on = worked_on(repo, then.as_ref(), &now)?;
+    let nothing = Count { states: now.states.clone(), ..Count::default() };
+    let outside = outside(&lanes, &parts, then.as_ref().unwrap_or(&nothing), &now, &worked_on);
+    match &outside[..] {
+        [] => println!("Everybody is at the part that they have to finish (spec 006 FR1, DEC-19).\n"),
+        all => println!(
+            "OUTSIDE OF THEIR PART, which comes to its end before anything else, suites included (spec 006 FR1, DEC-19):\n- {}\n",
+            all.join("\n- ")
+        ),
+    }
     print!("{}{}", table(&subsystems, &units), sources(&now));
     if let Some(asked) = since {
-        // The nearest one that counted by the same units.
-        let mut times: Vec<(&u64, &String)> = all.iter().collect();
-        times.sort_by_key(|(time, _)| time.abs_diff(asked));
-        let mut then = None;
-        for (_, hash) in times {
-            let one = read_kept(repo, hash)?;
-            if one.is_by_sentences {
-                then = Some(one);
-                break;
-            }
-        }
         match then {
             Some(then) => print!("\n{}", rate(&then, &now, &lanes, asked)),
             None => {
@@ -936,7 +1046,7 @@ pub fn progress(repo: &Repo, args: &Args) -> Result<Verdict> {
     keep(repo, all, &now)?;
     println!("\nKept on {HERE}: `git push <the hub> counted` gives it to everybody.");
     // What stands for something else says how old it is; the total is right only without it.
-    Ok(Verdict::pass_if(now.uncounted.is_empty() && now.missing.is_empty()))
+    Ok(Verdict::pass_if(now.uncounted.is_empty() && now.missing.is_empty() && outside.is_empty()))
 }
 
 #[cfg(test)]
@@ -1236,6 +1346,93 @@ mod tests {
             assert!(said.contains(line), "{line}\n{said}");
         }
         assert!(!sources(&Count::default()).contains("NOT COUNTED"));
+    }
+
+    /// spec 006 FR1: who works on something else than the part that they have to finish is named, by the units that they have written there, by the files of a text that
+    /// comes later in their order, and also where somebody else has landed it. Reading for others, and what is written of one's own part, is not.
+    #[test]
+    fn who_leaves_a_part_is_named() {
+        let order =
+            "[media]\nsteps = [\"av1\", \"html\"]\n[net]\nsteps = [\"rfc1\"]\n[tooling]\nfree = \"tools\"";
+        let lanes = Lanes::read(order).unwrap();
+        let count = |lines: &[&str], by: &[(&str, &str, &str)]| Count {
+            states: coverage::states_of(&units(lines).iter().map(plain).collect::<Vec<_>>()),
+            by: by
+                .iter()
+                .map(|(text, unit, lane)| ((text.to_string(), unit.to_string()), lane.to_string()))
+                .collect(),
+            ..Count::default()
+        };
+        let then = count(&["av1:1 a table", "av1:2 a table", "html:1 -", "html:2 -", "rfc1:1 -"], &[]);
+        let of = |now: &Count, files: &[(&str, &str)]| {
+            let own = now.units();
+            let measured = crate::measures::All::new();
+            let parts = lanes
+                .writing()
+                .filter_map(|(name, lane)| Some((name.as_str(), lane.part(name, &own, &measured)?)));
+            let mut worked_on: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+            files.iter().for_each(|(lane, text)| {
+                _ = worked_on.entry(lane.to_string()).or_default().insert(text.to_string())
+            });
+            outside(&lanes, &parts.collect(), &then, now, &worked_on)
+        };
+        let part = "media has to finish Codecs, with 1 units to be written and 0 things to be measured. Since then it has worked on";
+        // On its branch: AV1 is its part, and HTML is not.
+        let now = ["av1:1 done", "av1:2 a table", "html:1 once", "html:2 nothing", "rfc1:1 -"];
+        let by = [("av1", "1", "media"), ("html", "1", "media"), ("html", "2", "media")];
+        assert_eq!(of(&count(&now, &by), &[]), [format!("{part} 2 units of html")]);
+        // The same when it has landed, by whoever that was.
+        assert_eq!(of(&count(&now, &[]), &[]), [format!("{part} 2 units of html")]);
+        // Files alone, before anything counts; those of a text that is not in its order, or of its part, say nothing.
+        let half = ["av1:1 done", "av1:2 a table", "html:1 -", "html:2 a figure", "rfc1:1 -"];
+        let files = [("media", "html"), ("media", "av1"), ("media", "rfc1"), ("net", "html")];
+        assert_eq!(of(&count(&half, &[]), &files), [format!("{part} files of html")]);
+        assert_eq!(of(&count(&half, &[]), &files[1..]), [""; 0]);
+        // Who helps another lane before its own part is finished.
+        let helped = ["av1:1 a table", "av1:2 a table", "html:1 -", "html:2 -", "rfc1:1 done"];
+        let found = of(&count(&helped, &[("rfc1", "1", "media")]), &[]);
+        assert!(found.len() == 1 && found[0].ends_with("worked on 1 units of rfc1"), "{found:?}");
+        // One that is through with its part goes on to the next.
+        let through = ["av1:1 done", "av1:2 done", "html:1 once", "html:2 -", "rfc1:1 -"];
+        assert_eq!(of(&count(&through, &[("html", "1", "media")]), &[("media", "html")]), [""; 0]);
+    }
+
+    /// spec 006 FR1: the texts that a branch has worked on since the last count are those of files that are not as they were then and not as main has them.
+    #[test]
+    fn what_a_branch_works_on_is_in_its_files() {
+        let scratch = Scratch::new("worked-on");
+        let repo = &scratch.0;
+        let (one, two) = ("spec-data/av1/1/marks.txt", "subprojects/a/spec-data/html/1/marks.txt");
+        scratch.commit(&[(one, Some("1")), (two, Some("1"))], "One");
+        let head = || git(repo, &["rev-parse", "HEAD"]).unwrap();
+        let main = head();
+        scratch.commit(&[(one, Some("2"))], "Two");
+        let then = head();
+        scratch.commit(
+            &[
+                (two, Some("2")),
+                ("spec-data/rfc1/1/readings.txt", Some("a")),
+                ("spec-data/scope.txt", Some("a")),
+            ],
+            "Three",
+        );
+        let of = |commit: &str| Counted {
+            lane: "media".into(),
+            name: "state/media".into(),
+            commit: commit.into(),
+            time: 1,
+            changed: 0,
+        };
+        let count =
+            |commit: &str| Count { main: main.clone(), branches: vec![of(commit)], ..Count::default() };
+        let texts =
+            |then: Option<&Count>| worked_on(repo, then, &count(&head())).unwrap().remove("media").unwrap();
+        assert_eq!(texts(Some(&count(&then))), ["html".to_string()].into());
+        assert_eq!(texts(None), ["av1".to_string(), "html".to_string()].into());
+        assert_eq!(
+            texts(Some(&count("0123456789abcdef0123456789abcdef01234567"))),
+            ["av1".to_string(), "html".to_string()].into()
+        );
     }
 
     /// spec 006 FR15: counts are kept with their times on a branch that comes with a fetch: one that is made right after another takes its place, and the newest stay.

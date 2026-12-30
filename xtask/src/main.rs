@@ -240,7 +240,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         name: "progress",
         summary: "How far the whole project is: every text by what is on main and on the branches of all lanes, unit by unit, and what could not be counted.",
-        serves: &[Req(6, 13), Req(6, 15)],
+        serves: &[Req(6, 1), Req(6, 13), Req(6, 15)],
         args: &[
             Arg::Value {
                 name: "since",
@@ -257,8 +257,8 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "units-first",
-        summary: "Refuse a hand-off of a lane that writes no unit of its text while one is to be written, and brings, repairs and reads nothing.",
-        serves: &[Req(6, 14)],
+        summary: "Refuse a hand-off of a lane that writes no unit of its text while one is to be written, and brings, repairs and reads nothing; and units of a text whose lane has something to finish first, whoever lands them.",
+        serves: &[Req(6, 1), Req(6, 14)],
         args: &[BASE],
         run: units_first::units_first,
     },

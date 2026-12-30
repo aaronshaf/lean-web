@@ -192,8 +192,8 @@ impl Lanes {
     }
 
     /// What is wrong with the names, held against the texts that there are: one that fits none, and one that a lane has twice. It may name a text
-    /// first and all of its subsystem later.
-    fn wrong(&self, texts: &Texts) -> Vec<String> {
+    /// first and all of its subsystem later. And what joins two parts, so that somebody could begin the second one before the first is finished (spec 006 FR1, DEC-19).
+    pub fn wrong(&self, texts: &Texts) -> Vec<String> {
         let mut found = Vec::new();
         for (lane, Lane { steps, .. }) in &self.0 {
             let mut seen = BTreeSet::new();
@@ -205,9 +205,54 @@ impl Lanes {
                     found.push(format!("{lane}: `{name}` is there twice"));
                 }
             }
+            found.extend(joins_parts(lane, steps, texts).into_iter().map(|what| format!("{lane}: {what}")));
         }
         found
     }
+}
+
+/// Texts of another subsystem that a lane writes together with its part, for neither can be measured without the other. Nothing else joins two parts, and only vjeux
+/// adds to these (spec 006 DEC-19).
+const TOGETHER: [(&str, &str, &str); 2] = [
+    ("gpu", "webgpu", "one suite is about WGSL and WebGPU"),
+    ("intl", "uts10", "ECMA-402 leaves to it how strings are sorted"),
+];
+
+/// Where an order lets a lane begin a part before the one in front of it is finished: a step with texts of two subsystems, a `*` for more than one, and a subsystem
+/// that others stand between.
+fn joins_parts(lane: &str, steps: &[Step], texts: &Texts) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut parts: Vec<&str> = Vec::new();
+    for step in steps {
+        let of = |name: &Name| -> BTreeSet<&str> {
+            let own = texts.names().filter(|(text, subsystem)| name.is_for(text, subsystem));
+            own.map(|(_, subsystem)| subsystem).collect()
+        };
+        for name in step.names().iter().filter(|name| !name.is_one() && of(name).len() > 1) {
+            found.push(format!("`{name}` has texts of more than one subsystem"));
+        }
+        // The subsystem that most of its names have; of several, the one of the first name.
+        let mut all: Vec<&str> = step.names().iter().flat_map(of).collect();
+        all.dedup();
+        let has = |part: &str| step.names().iter().filter(|name| of(name).contains(part)).count();
+        let Some(part) = all.iter().rev().max_by_key(|part| has(part)).copied() else { continue };
+        let is_known = |name: &Name| TOGETHER.iter().any(|(own, text, _)| *own == lane && name.text == *text);
+        for name in step.names().iter().filter(|name| !of(name).contains(part) && !is_known(name)) {
+            found.push(format!(
+                "`{name}` is written together with {part}, which has to be finished before anything else begins (spec 006 FR1, DEC-19)"
+            ));
+        }
+        if parts.last() == Some(&part) {
+            continue;
+        }
+        if parts.contains(&part) {
+            found.push(format!(
+                "`{step}` goes back to {part} after another subsystem, which comes when all of {part} is finished (spec 006 FR1, DEC-19)"
+            ));
+        }
+        parts.push(part);
+    }
+    found
 }
 
 /// How many units there are of each state.
@@ -375,10 +420,8 @@ impl Lane {
     pub fn at(&self, name: &str, all: &[Listed], measured: &All) -> Option<At> {
         let is_to_write =
             |step: &Step| step.units(all).iter().any(|unit| matches!(unit.state, State::ToWrite(_)));
-        let subsystems = |step: usize| -> BTreeSet<&str> {
-            self.steps[step].units(all).into_iter().map(|unit| unit.subsystem.as_str()).collect()
-        };
-        let is_beside = |one: usize, other: usize| !subsystems(one).is_disjoint(&subsystems(other));
+        let is_beside =
+            |one: usize, other: usize| !self.subsystems(one, all).is_disjoint(&self.subsystems(other, all));
         let lacks = |step: &usize| Lacks::of(name, &self.steps[*step], all, measured).is_open();
         let lacking: Vec<usize> = (0..self.steps.len()).filter(lacks).collect();
         let next = self.steps.iter().position(is_to_write);
@@ -391,6 +434,58 @@ impl Lane {
         let measures =
             before(next.unwrap_or(self.steps.len())).filter(|step| is_beside(first, *step)).collect();
         Some(At { step: first, writes: false, measures })
+    }
+
+    fn subsystems<'a>(&self, step: usize, all: &'a [Listed]) -> BTreeSet<&'a str> {
+        self.steps[step].units(all).into_iter().map(|unit| unit.subsystem.as_str()).collect()
+    }
+
+    /// The part that a lane has to finish before it does anything else (spec 006 FR1, DEC-19): all steps of the subsystem where it is. None when all of its order is
+    /// finished.
+    pub fn part(&self, name: &str, all: &[Listed], measured: &All) -> Option<Part<'_>> {
+        let own = self.subsystems(self.at(name, all, measured)?.step, all);
+        let is_own = |step: &usize| !self.subsystems(*step, all).is_disjoint(&own);
+        let steps: Vec<&Step> = (0..self.steps.len()).filter(is_own).map(|step| &self.steps[step]).collect();
+        let is_left = |unit: &&&Listed| matches!(unit.state, State::ToWrite(_));
+        let left = steps.iter().flat_map(|step| step.units(all)).collect::<Vec<_>>();
+        let left: BTreeSet<(&str, &str)> =
+            left.iter().filter(is_left).map(|unit| (unit.text.as_str(), unit.unit.as_str())).collect();
+        let lacks = steps.iter().map(|step| Lacks::of(name, step, all, measured).by_name().len()).sum();
+        let subsystems = own.iter().copied().collect::<Vec<_>>().join(" with ");
+        let first = (0..self.steps.len()).find(is_own).unwrap_or_default();
+        let finished = self.steps[..first].iter().collect();
+        Some(Part { subsystems, steps, finished, left: left.len(), lacks })
+    }
+}
+
+/// What a lane has to finish before anything else.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Part<'a> {
+    /// What it is called: its subsystem, or the two of texts that are measured together.
+    pub subsystems: String,
+    pub steps: Vec<&'a Step>,
+    /// The steps in front of it, which are finished.
+    pub finished: Vec<&'a Step>,
+    /// How many units of it are to be written, and how many suites, comparisons and mutations it lacks.
+    pub left: usize,
+    pub lacks: usize,
+}
+
+impl Part<'_> {
+    /// Whether what is a subsystem's of a text is in it, or in what the lane has finished before it, where something can be repaired.
+    pub fn has(&self, text: &str, subsystem: &str) -> bool {
+        self.finished.iter().chain(&self.steps).any(|step| step.is_for(text, subsystem))
+    }
+}
+
+impl std::fmt::Display for Part<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Part { subsystems, left, lacks, .. } = self;
+        write!(
+            f,
+            "{subsystems}, with {} units to be written and {lacks} things to be measured",
+            grouped(*left)
+        )
     }
 }
 
@@ -498,7 +593,7 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
 }
 
 /// What measures the texts of this checkout.
-fn gate_of(repo: &Repo, texts: &Texts, lanes: &Lanes) -> Result<Gate> {
+pub fn gate_of(repo: &Repo, texts: &Texts, lanes: &Lanes) -> Result<Gate> {
     let tree = Tree::load(repo)?;
     let gate = Gate::of(repo, &tree, &Explains::of(&tree))?;
     let wrong: Vec<String> = gate.wrong(repo, texts, lanes)?.iter().map(ToString::to_string).collect();
@@ -813,10 +908,86 @@ mod tests {
         let texts = Texts::of(&Repo::find().unwrap()).unwrap();
         assert_eq!(Lanes::of(&Repo::find().unwrap()).unwrap().wrong(&texts), Vec::<String>::new());
         let of = |steps: &str| Lanes::read(&format!("[one]\nsteps = [{steps}]")).unwrap().wrong(&texts);
-        assert_eq!(of(r#""rfc8878", ["rfc7932", "rfc19*"], "Compression: *""#), Vec::<String>::new());
+        assert_eq!(of(r#""rfc8878", ["rfc7932", "rfc195*"], "Compression: *""#), Vec::<String>::new());
         assert_eq!(of(r#""Canvas, SVG and frames: html", "Web platform: html""#), Vec::<String>::new());
         let wrong = r#""rfc8878", "rfc1", "Nothing: html", "Compression: ecma*", "Shaders: html", "rfc8878""#;
         assert_eq!(of(wrong).len(), 5);
+    }
+
+    /// spec 006 FR1: no order lets a lane begin a part before the one in front of it is finished. A step has texts of one subsystem, but for the two that vjeux knows of,
+    /// a `*` is for one subsystem, and all steps of a subsystem stand one behind the other.
+    #[test]
+    fn no_order_joins_two_parts() {
+        let texts = Texts::of(&Repo::find().unwrap()).unwrap();
+        let of = |lane: &str, steps: &str| {
+            Lanes::read(&format!("[{lane}]\nsteps = [{steps}]")).unwrap().wrong(&texts)
+        };
+        for (lane, steps) in [
+            ("one", r#""rfc8878", "Compression: *", "uax29", "Unicode: *""#),
+            ("one", r#"["rfc8878", "Compression: *"], ["uax29", "Unicode: *"]"#),
+            ("gpu", r#"["wgsl", "webgpu"], "Shaders: *", ["webgl1", "webgl2"], "WebGL and WebGPU: *""#),
+            ("intl", r#"["Intl: *", "uts10"]"#),
+        ] {
+            assert_eq!(of(lane, steps), Vec::<String>::new(), "{lane}: {steps}");
+        }
+        for (lane, steps, why) in [
+            // What was in the order on Dec 30 2026 from 22:37 on.
+            (
+                "notation",
+                r#"["ecma262", "ECMA-262: *", "CSS, layout and rendering: *"]"#,
+                "`CSS, layout and rendering: *` is written together with ECMA-262",
+            ),
+            (
+                "notation",
+                r#"["ecma262", "css-values-4"]"#,
+                "`css-values-4` is written together with ECMA-262",
+            ),
+            ("one", r#"["wgsl", "webgpu"]"#, "`webgpu` is written together with Shaders"),
+            ("gpu", r#"["wgsl", "uts10"]"#, "`uts10` is written together with Shaders"),
+            ("one", r#""*""#, "`*` has texts of more than one subsystem"),
+            (
+                "one",
+                r#""geometry", "Raster: *", "Canvas, SVG and frames: *""#,
+                "goes back to Canvas, SVG and frames after another subsystem",
+            ),
+        ] {
+            let found = of(lane, steps);
+            assert!(found.iter().any(|what| what.contains(why)), "{lane}: {steps}: {found:?}");
+        }
+    }
+
+    /// spec 006 FR1: the part of a lane is all of the subsystem where it is, whichever of its steps that is, until it is written and measured; then it is the next one.
+    #[test]
+    fn the_part_of_a_lane_is_finished_first() {
+        let lanes = Lanes::read("[a]\nsteps = [\"av1\", \"vp8\", \"html\"]").unwrap();
+        let of = |written: [bool; 3], lacking: &[&str]| {
+            let texts = ["Codecs|av1:1", "Codecs|vp8:1", "Web platform|html:1"];
+            let state = |is_written: bool| if is_written { State::Done } else { waits(&["a table"]) };
+            let all: Vec<Listed> =
+                texts.iter().zip(written).map(|(place, is_written)| unit(place, state(is_written))).collect();
+            let measured = |unit: &Listed| {
+                let lacks = if lacking.contains(&unit.text.as_str()) { vec![Lack::Nothing] } else { vec![] };
+                let own = Measured { entry: unit.text.clone(), lacks, ..Measured::default() };
+                (unit.text.clone(), BTreeMap::from([(unit.subsystem.clone(), own)]))
+            };
+            let measured: All = all.iter().map(measured).collect();
+            let part = lanes.lane("a").unwrap().part("a", &all, &measured)?;
+            let has = [("av1", "Codecs"), ("vp8", "Codecs"), ("html", "Web platform")];
+            Some((part.to_string(), has.map(|(text, subsystem)| part.has(text, subsystem))))
+        };
+        let part = |subsystem: &str, left: usize, lacks: usize| {
+            format!("{subsystem}, with {left} units to be written and {lacks} things to be measured")
+        };
+        let all = ["av1", "vp8", "html"];
+        // What measures a text is asked for when that is written, and what is finished can still be repaired.
+        assert_eq!(of([false; 3], &[]), Some((part("Codecs", 2, 0), [true, true, false])));
+        assert_eq!(of([true, false, false], &all), Some((part("Codecs", 1, 1), [true, true, false])));
+        assert_eq!(of([true, true, false], &["vp8"]), Some((part("Codecs", 0, 1), [true, true, false])));
+        assert_eq!(
+            of([true, true, false], &["html"]),
+            Some((part("Web platform", 1, 0), [true, true, true]))
+        );
+        assert_eq!(of([true; 3], &[]), None);
     }
 
     /// spec 006 FR13, FR14: a text that a lane has by its name is no part of what another one has by a `*`, and one that two lanes name is of both.
