@@ -1637,10 +1637,10 @@ sec-rules-of-automatic-semicolon-insertion/prose-2 acb52f0aaf758528 parser
 sec-rules-of-automatic-semicolon-insertion/prose-3 4c2cf3bcce9fea57 parser
 sec-rules-of-automatic-semicolon-insertion/prose-4 fe69eade677f8e2e parser
 sec-rules-of-automatic-semicolon-insertion/prose-5 9f3c85b1ac7a7ac1 parser
-sec-rules-of-automatic-semicolon-insertion/prose-6 f4b6aebab803ab19 notation
+sec-rules-of-automatic-semicolon-insertion/prose-6 8b32ccb228fff2d3 parser
 sec-rules-of-automatic-semicolon-insertion/prose-7 0e5a434d2392574b parser
 sec-rules-of-automatic-semicolon-insertion/prose-8 c2de8cbab23b23d8 parser
-sec-rules-of-automatic-semicolon-insertion/prose-9 ea972676146bdce6 notation
+sec-rules-of-automatic-semicolon-insertion/prose-9 a413dd19175fb114 parser
 sec-runtime-errors-for-function-call-assignment-targets/prose-1 45ead1dba8a58014 notation
 sec-runtime-errors-for-function-call-assignment-targets/prose-2 fb4e64a7398c0aa3 parser
 sec-runtime-semantics-caseclauseisselected/prose-2 8aa4dbcd62642db9 machine

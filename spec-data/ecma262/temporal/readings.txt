@@ -141,8 +141,8 @@ sec-getutcepochnanoseconds/prose-2 3c9a2bc5a86e3935 intl
 sec-hostsystemutcepochnanoseconds/prose-2 13313fd76db46d41 intl
 sec-hostsystemutcepochnanoseconds/prose-3 e297be416dab0f94 intl
 sec-hostsystemutcepochnanoseconds/requirement-1 f73c6c0e84233af1 intl
-sec-hostsystemutcepochnanoseconds/requirement-2 86f2217b248f89ea intl
-sec-hostsystemutcepochnanoseconds/requirement-3 df9340e42d44e835 intl
+sec-hostsystemutcepochnanoseconds/requirement-2 78f8575b836ed633 parser
+sec-hostsystemutcepochnanoseconds/requirement-3 5a8cdf36a4fe4b0e parser
 sec-isodatetoepochdays/prose-2 ddf17408bc03aee3 intl
 sec-isoffsettimezoneidentifier/prose-2 a04cead301f21039 intl
 sec-isvalidduration/prose-2 b5e2a0453593c00c intl
@@ -483,7 +483,7 @@ sec-temporal-iso-year-month-records/definition-1 d3c156df0b1829a6 intl
 sec-temporal-iso-year-month-records/prose-1 0f2b3e2137ea5da7 intl
 sec-temporal-iso-year-month-records/table-1/cell-1-3 fd03c68f97695153 intl
 sec-temporal-iso-year-month-records/table-1/cell-2-3 6d458db45ad5c849 intl
-sec-temporal-iso8601grammar/definition-1 d5ebb43c19111fd4 intl
+sec-temporal-iso8601grammar/definition-1 18f6d05cae65ff62 parser
 sec-temporal-iso8601grammar/prose-1 3cae2d64c6677d9e intl
 sec-temporal-iso8601grammar/prose-10 0d5705fd2e336fb1 intl
 sec-temporal-iso8601grammar/prose-11 1410104edba3ae4e intl
