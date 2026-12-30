@@ -79,7 +79,7 @@ theorem done_host {c c' : Config M H} {v : Value M} (h : step P H c = .done v c'
     split at h
     case h_2 => cases h
     split at h
-    · rcases asked_cases (H := H) alg pc L dst fs cx ag s (k + 1) p _ d (bindArgs _ _ _ _) with ⟨_, he⟩ | ⟨_, _, _, he⟩ <;> (rw [he] at h; cases h)
+    · rcases asked_cases (H := H) alg pc L dst fs cx ag s (k + 1) p _ _ d (bindArgs _ _ _ _) with ⟨_, he⟩ | ⟨_, _, _, he⟩ <;> (rw [he] at h; cases h)
     · unfold answered at h
       split at h
       · cases h
@@ -126,7 +126,7 @@ theorem needs_from_op {c c₀ : Config M H} {k : H.Choice → Option (Config M H
     split at h
     case h_2 => cases h
     split at h
-    · rcases asked_cases (H := H) alg pc L dst fs cx ag s (n + 1) p _ d (bindArgs _ _ _ _) with ⟨_, he⟩ | ⟨_, _, _, he⟩ <;> (rw [he] at h; cases h)
+    · rcases asked_cases (H := H) alg pc L dst fs cx ag s (n + 1) p _ _ d (bindArgs _ _ _ _) with ⟨_, he⟩ | ⟨_, _, _, he⟩ <;> (rw [he] at h; cases h)
     · unfold answered at h
       split at h
       · cases h

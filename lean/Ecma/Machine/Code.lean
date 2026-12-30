@@ -261,6 +261,8 @@ steps return, so a run with it goes where a run of the steps goes. -/
 inductive Shortcut where
   /-- StringValue of an |IdentifierName| (§13.1.2) -/
   | identifierName
+  /-- IsInTailPosition (§15.10.1) -/
+  | tailPosition
 deriving DecidableEq, Repr, Inhabited
 
 /-- An algorithm as the machine runs it. -/

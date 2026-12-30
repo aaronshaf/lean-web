@@ -22,7 +22,7 @@ stack_grows_only_in
   Ecma.Lower Ecma.Notation Ecma.Memo.Tree.build Ecma.Machine.Prim.numbersInTable Ecma.Machine.Realm
   -- the tree of a source text
   Ecma.ParseNode Ecma.Machine.findRule Ecma.Machine.findOnly Ecma.Machine.countNodes Ecma.Machine.Prim.presentKids Ecma.Machine.kidsOf Ecma.Machine.Walk
-  Ecma.Machine.legacyFunctions Ecma.Machine.legacyFunctionsIn
+  Ecma.Machine.legacyFunctions Ecma.Machine.legacyFunctionsIn Ecma.Machine.saysOf Ecma.Machine.bothOfList
   -- a tree whose depth is the number of digits of an address, or of a character
   EcmaEngine.Cells EcmaEngine.Trie EcmaEngine.Unicode Ecma.Unicode.decompose
   -- a fixed number of units, bits or parts: 256, 8 and 20

@@ -13,22 +13,23 @@ linked and lowered: a text that changes one of these algorithms does not build u
 namespace Run.ShortcutsTest
 open Ecma EcmaEngine EcmaEngine.KernelTest
 open EcmaEngine.ComparisonCorrect (HasThem)
-open EcmaEngine.ShortcutCorrect (HasNames operations alternatives rulesAt)
+open EcmaEngine.ShortcutCorrect (HasNames HasShortcuts operations alternatives rulesAt)
 
 /-- What the two proofs speak of: the definitions of the algorithms, and the rules of the operations. -/
 def partsOf (P : Machine.Program) : List (Option Machine.Def) × List (List (Option (Option (List Machine.Rule) × Option Machine.Rule))) :=
-  ((comparing ++ naming).map P.def?, operations.map fun op => alternatives.map (rulesAt P op))
+  ((comparing ++ naming ++ tailing).map P.def?, operations.map fun op => alternatives.map (rulesAt P op))
 
 /-- The same of what linking and lowering give, whatever the parser. -/
 def linkedParts (es : Notation.Program) (parser : ParserOps) :=
   (Test262.withHost es parser).toOption.map partsOf
 
-theorem of_parts {P : Machine.Program} (h : partsOf P = partsOf Es2026) : HasThem P ∧ HasNames P.plain := by
-  have steps := List.map_inj_left.1 (show (comparing ++ naming).map P.def? = (comparing ++ naming).map Es2026.def? from congrArg Prod.fst h)
+theorem of_parts {P : Machine.Program} (h : partsOf P = partsOf Es2026) : HasThem P ∧ HasShortcuts P := by
+  have steps := List.map_inj_left.1 (show (comparing ++ naming ++ tailing).map P.def? = (comparing ++ naming ++ tailing).map Es2026.def? from congrArg Prod.fst h)
   have rules := List.map_inj_left.1 (show operations.map (fun op => alternatives.map (rulesAt P op)) =
     operations.map (fun op => alternatives.map (rulesAt Es2026 op)) from congrArg Prod.snd h)
-  refine ⟨fun a ha => steps a (List.mem_append_left _ ha), fun a ha => ?_, fun op ho alt ha => List.map_inj_left.1 (rules op ho) alt ha⟩
-  rw [ShortcutCorrect.def?_plain, steps a (List.mem_append_right _ ha)]
+  refine ⟨fun a ha => steps a (List.mem_append_left _ (List.mem_append_left _ ha)), ⟨fun a ha => ?_, fun op ho alt ha => List.map_inj_left.1 (rules op ho) alt ha⟩, fun a ha => ?_⟩
+  · rw [ShortcutCorrect.def?_plain, steps a (List.mem_append_left _ (List.mem_append_right _ ha))]
+  · rw [ShortcutCorrect.def?_plain, steps a (List.mem_append_right _ ha)]
 
 set_option maxRecDepth 100000
 
@@ -39,7 +40,7 @@ theorem withAnnexB (parser : ParserOps) : linkedParts Ecma.Gen.Es2026.AnnexB.pro
 theorem withLaterTexts (parser : ParserOps) : linkedParts Ecma.Gen.Es2026.AnnexB.Later.program parser = some (partsOf Es2026) := rfl
 
 theorem of_linked {es : Notation.Program} {parser : ParserOps} {P : Machine.Program} (h : linkedParts es parser = some (partsOf Es2026))
-    (hp : Test262.withHost es parser = .ok P) : HasThem P ∧ HasNames P.plain := by
+    (hp : Test262.withHost es parser = .ok P) : HasThem P ∧ HasShortcuts P := by
   unfold linkedParts at h
   rw [hp] at h
   exact of_parts (Option.some.inj h)
@@ -47,8 +48,8 @@ theorem of_linked {es : Notation.Program} {parser : ParserOps} {P : Machine.Prog
 /-- spec 011 FR4, spec 002 FR3: whatever profile runs, with the texts after ES2026 and without them, the program has the steps of ES2026 for the comparisons
 that are expressions and for what a shortcut has in one step. So `gives_compared` and `answers_are_the_steps` hold of everything that runs. -/
 theorem what_runs_has_the_steps (x : Profile) (P : Machine.Program) (h : Later.program? x = .ok P ∨ Test262.program? x = .ok P) :
-    HasThem P ∧ HasNames P.plain := by
-  have old : Test262.program? x = .ok P → HasThem P ∧ HasNames P.plain := by
+    HasThem P ∧ HasShortcuts P := by
+  have old : Test262.program? x = .ok P → HasThem P ∧ HasShortcuts P := by
     intro h
     unfold Test262.program? at h
     split at h

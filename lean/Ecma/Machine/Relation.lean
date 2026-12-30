@@ -69,7 +69,7 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (ht : resolve (env P c fs) σ f vs = .ok t)
       (hp : P.def? t.alg = some (.proc q))
       (hb : bindArgs t.lenient q.params t.args σ = .ok vs' σ')
-      (hk : q.known c.context vs' σ' = (none, σ'')) :
+      (hk : q.known P c.context vs' σ' = (none, σ'')) :
       Step P H c none { tick c with
         frames := .alg q.id 0 (initialLocals vs' q.size) d :: .alg alg (pc + 1) L dst :: fs, store := σ'' }
   /-- A call of one whose result is known without its steps (`Shortcut.answer`). -/
@@ -80,7 +80,7 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (ht : resolve (env P c fs) σ f vs = .ok t)
       (hp : P.def? t.alg = some (.proc q))
       (hb : bindArgs t.lenient q.params t.args σ = .ok vs' σ')
-      (hk : q.known c.context vs' σ' = (some v, σ'')) :
+      (hk : q.known P c.context vs' σ' = (some v, σ'')) :
       Step P H c none { tick c with frames := .alg alg (pc + 1) (setLocal L d v) dst :: fs, store := σ'' }
   /-- A function call that goes over a limit throws an error (spec 011 FR8). -/
   | callTooMuch {c alg pc L dst fs p d f args vs σ which e σ'}
@@ -300,9 +300,9 @@ theorem exec_limit_host {alg pc L dst} {fs : List (Frame M.toSorts)} {cx ag k p}
     split at hr
     · cases hr
     · next hb => obtain ⟨x, rfl⟩ := bindArgs_fail hb; cases hr
-  have ask : ∀ {q d} {s : H.State} {ps lenient args σ}, asked alg pc L dst fs cx ag s k p q d (bindArgs lenient ps args σ) ≠
+  have ask : ∀ {P : Program} {q d} {s : H.State} {ps lenient args σ}, asked alg pc L dst fs cx ag s k p P q d (bindArgs lenient ps args σ) ≠
       .stop (.limit which) c₁ := by
-    intro q d s ps lenient args σ hr
+    intro P q d s ps lenient args σ hr
     unfold asked at hr
     split at hr
     · split at hr <;> cases hr
@@ -723,7 +723,7 @@ theorem of_needs {c c₀ : Config M H} {f} (h : step P H c = .needs c₀ f) :
     case h_2 => cases h
     next t ht =>
     split at h
-    · rcases asked_cases (H := H) id pc L dst fs cx ag hs (k + 1) p _ d (bindArgs _ _ t.args σ) with ⟨_, he⟩ | ⟨_, _, _, he⟩ <;> (rw [he] at h; cases h)
+    · rcases asked_cases (H := H) id pc L dst fs cx ag hs (k + 1) p _ _ d (bindArgs _ _ t.args σ) with ⟨_, he⟩ | ⟨_, _, _, he⟩ <;> (rw [he] at h; cases h)
     · next hp =>
       unfold answered at h
       split at h

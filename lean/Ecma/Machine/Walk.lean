@@ -477,11 +477,11 @@ theorem Walk.Of.call {tree : Ref} {i b p x y : Nat} {st : Bool} {ks cs : List Pa
   show enter a (w.isa + 1) L dst below cx ag (m + 1) p' P H h w.t σ σ (resolve ⟨P, below, cx, ag⟩ σ (.sdo w.op) _) = _
   rw [hres]
   show (match P.def? a with
-    | some (.proc q) => asked a (w.isa + 1) L dst below cx ag h (m + 1) p' q w.t (bindArgs false q.params _ σ)
+    | some (.proc q) => asked a (w.isa + 1) L dst below cx ag h (m + 1) p' P q w.t (bindArgs false q.params _ σ)
     | some .host => _
     | none => _) = _
   rw [hq]
-  show asked a (w.isa + 1) L dst below cx ag h (m + 1) p' q w.t (bindArgs false q.params _ σ) = _
+  show asked a (w.isa + 1) L dst below cx ag h (m + 1) p' P q w.t (bindArgs false q.params _ σ) = _
   have hb : bindArgs false q.params (w.values tree s (.node i b p st x y ks cs)) σ = .ok (w.values tree s (.node i b p st x y ks cs)) σ := by
     rw [hparams]; unfold Walk.params Walk.values; cases w.extra <;> rfl
   rw [hb]

@@ -48,50 +48,6 @@ def schemaMethod (P : Program) (m : Name) : (fuel : Nat) → (schema : Name) →
         | some p => schemaMethod P m fuel p
         | none => none
 
-/-- The first rule that is for a node with these children. -/
-def ruleFor (kids : List ParseNode) : List Rule → Option Rule
-  | [] => none
-  | r :: rs => match presentAs kids r.optionals with
-    | true => some r
-    | false => ruleFor kids rs
-
-/-- How many of the children are instances of nonterminals. -/
-def countNodes : List ParseNode → Nat
-  | [] => 0
-  | .node .. :: ks => countNodes ks + 1
-  | _ :: ks => countNodes ks
-
-/-- The rule for an alternative and these children, if the operation has one. -/
-def ruleOf (op : SdoTable) (alt : Name) (kids : List ParseNode) : Option Rule :=
-  match op.rules.find? alt with
-  | some rs => ruleFor kids rs
-  | none => none
-
-mutual
-/-- The rule a syntax-directed operation applies to a Parse Node, and the node it is applied to. Without
-a rule for the node's alternative that is the default definition of the operation if it has one, and
-otherwise the rule for the only instance of a nonterminal among the children: "all chain productions have
-an implicit definition for every operation … The implicit definition simply reapplies the same operation
-with the same parameters, if any, to the chain production's sole right-hand side nonterminal and then
-returns the result" (§5.2.3). -/
-def findRule (op : SdoTable) : ParseNode → Option (Rule × ParseNode)
-  | .node i a p s x y ks cs =>
-    match ruleOf op a ks with
-    | some r => some (r, .node i a p s x y ks cs)
-    | none => match op.otherwise with
-      | some r => some (r, .node i a p s x y ks cs)
-      | none => match Nat.beq (countNodes ks) 1 with
-        | true => findOnly op ks
-        | false => none
-  | _ => none
-/-- `findRule` for the only instance of a nonterminal in the list. -/
-def findOnly (op : SdoTable) : List ParseNode → Option (Rule × ParseNode)
-  | [] => none
-  | k :: ks => match findRule op k with
-    | some r => some r
-    | none => findOnly op ks
-end
-
 /-- Whether the steps of a closure are the behaviour of a built-in function and refer to its *this* value or
 NewTarget. -/
 def isBehaviour (P : Program) (a : AlgId) : Bool :=
@@ -302,22 +258,22 @@ def started (q : Proc) (d : Nat) : Res M (List (Value M)) → StepResult M H
 
 /-- What the algorithm returns for these values of its parameters, when that is known without its steps (`Shortcut.answer`), and the store after it.
 Without an answer the store is as it was. -/
-def Proc.known (q : Proc) (cx : List Ref) (vs : List (Value M)) (σ : M.Store) : Option (Value M) × M.Store :=
+def Proc.known (q : Proc) (P : Program) (cx : List Ref) (vs : List (Value M)) (σ : M.Store) : Option (Value M) × M.Store :=
   match q.shortcut with
   | none => (none, σ)
-  | some s => s.answer cx vs σ
+  | some s => s.answer P cx vs σ
 
 /-- Start an algorithm that has steps, unless its result is known: then this step puts it in the local `d`. -/
-def asked (q : Proc) (d : Nat) : Res M (List (Value M)) → StepResult M H
-  | .ok vs σ => match q.known cx vs σ with
+def asked (P : Program) (q : Proc) (d : Nat) : Res M (List (Value M)) → StepResult M H
+  | .ok vs σ => match q.known P cx vs σ with
     | (none, σ) => started alg pc L dst fs cx ag h k p q d (.ok vs σ)
     | (some v, σ) => goOnWith alg pc L dst fs cx ag h k d v σ
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
 /-- What `asked` gives: the next configuration, or a stop where the arguments did not fit. -/
-theorem asked_cases (q : Proc) (d : Nat) (r : Res M (List (Value M))) :
-    (∃ c, asked alg pc L dst fs cx ag h k p q d r = .next c) ∨
-      ∃ why σ, r = .fail why σ ∧ asked alg pc L dst fs cx ag h k p q d r = stopHere alg pc L dst fs cx ag h k p why σ := by
+theorem asked_cases (P : Program) (q : Proc) (d : Nat) (r : Res M (List (Value M))) :
+    (∃ c, asked alg pc L dst fs cx ag h k p P q d r = .next c) ∨
+      ∃ why σ, r = .fail why σ ∧ asked alg pc L dst fs cx ag h k p P q d r = stopHere alg pc L dst fs cx ag h k p why σ := by
   cases r with
   | ok vs σ =>
     unfold asked
@@ -350,7 +306,7 @@ def enter (P : Program) (H : HostOps M) (h : H.State) (d : Nat) (σ₀ σ : M.St
     Except Fault (Target M) → StepResult M H
   | .ok t => match P.def? t.alg with
     | some (.proc q) =>
-      asked alg pc L dst fs cx ag h k p q d (bindArgs t.lenient q.params t.args σ)
+      asked alg pc L dst fs cx ag h k p P q d (bindArgs t.lenient q.params t.args σ)
     | some .host => answered alg pc L dst fs cx ag k p P d σ₀ h (H.op t.alg t.args k σ h)
     | none => stopHere alg pc L dst fs cx ag h k p (.unsupported t.alg) σ
   | .error why => stopHere alg pc L dst fs cx ag h k p why σ
