@@ -871,7 +871,7 @@ clause dom-offscreencanvas-converttoblob: The `convertToBlob`(_options_) method 
     if thisObject.[[Detached]] is true then return ? APromiseRejectedWith(NewDOMException("InvalidStateError"), #currentRealm())
     if thisObject.[[context mode]] is ~2d~ and thisObject.[[bitmap]].[[origin-clean]] is false then return ? APromiseRejectedWith(NewDOMException("SecurityError"), #currentRealm())
     if HasNoPixels(thisObject.[[bitmap]]) is true then return ? APromiseRejectedWith(NewDOMException("IndexSizeError"), #currentRealm())
-    let bitmap = #copy(thisObject.[[bitmap]])
+    let bitmap = CopyOfABitmap(thisObject.[[bitmap]])
     let result = ? ANewPromise(#currentRealm())
     let global = thisObject.[[Realm]].[[GlobalObject]]
     perform InParallel(closure())

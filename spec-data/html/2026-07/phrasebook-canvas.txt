@@ -371,6 +371,10 @@ if IsNotOriginClean(image) is true then set pattern.[[not origin-clean]] = true
   If _image_ is not origin-clean, then mark _pattern_ as not origin-clean.
 set thisObject.[[transformation matrix]] = The2DMatrixOf(matrix)
   Reset the pattern's transformation matrix to _matrix_.
+let bitmap = CopyOfABitmap(thisObject.[[bitmap]])
+  Let _bitmap_ be a copy of this's bitmap.
+set serialized.[[BitmapData]] = CopyOfABitmap(value.[[bitmap]])
+  Set _serialized_.[[BitmapData]] to a copy of _value_'s bitmap data.
 let pixels = ThePixelsInTheRectangle(thisObject, x, y, w, h)
   Let _pixels_ be the set of pixels in the specified rectangle that also intersect the current clipping region.
 perform ClearThePixels(thisObject.[[output bitmap]], pixels)

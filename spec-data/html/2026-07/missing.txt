@@ -65,7 +65,7 @@ PaintTheShapesOfGlyphs: CanvasText.fillText, CanvasText.strokeText
 ParseACSSColorValue: CanvasGradient.addColorStop, InitialCanvasFillStrokeStyles, set CanvasFillStrokeStyles.fillStyle, set CanvasFillStrokeStyles.strokeStyle, set CanvasShadowStyles.shadowColor
 ParseAFilterValueList: TheResultOfTheFilter, set CanvasFilters.filter
 ParseSomethingAccordingToACSSGrammar: InitialSpacing, TheFontOf, set CanvasTextDrawingStyles.font, set CanvasTextDrawingStyles.letterSpacing, set CanvasTextDrawingStyles.wordSpacing
-Pi: DrawTheArcOfACornerTo, IsAWholeNumberOfTurns, IsTheWholeCircumference, TheCSSConicGradientOf
+Pi: AddTheArcOfAnEllipse, DrawTheArcOfACornerTo, TheAngleThatAnArcCovers, TheCSSConicGradientOf, TheEndAngleAheadOfTheStart
 PlaceCopiesOfTheImage: WhatIsRenderedOfAPattern
 PlacedOnATransparentBlackPlane: CroppedToTheSourceRectangleWithFormatting
 PremultipliedAsForDrawing: CroppedToTheSourceRectangleWithFormatting
@@ -83,7 +83,6 @@ ScaledByTheNearestNeighbor: ScaledPixelated
 SerializeAColorForHTML: get CanvasFillStrokeStyles.fillStyle, get CanvasFillStrokeStyles.strokeStyle, get CanvasShadowStyles.shadowColor
 SetAnAttributeValue: SetBitmapDimensions
 SetTheColorComponents: TheShadowOf
-SetThePixel: ClearThePixels, CompositeWithinTheClippingRegion, FillTheBitmap, FixTheAlphaOf, SetThePixelsOfTheDirtyRectangle
 SetThePixelValues: CanvasImageData.getImageData
 SetThePixelsOutsideToTransparentBlack: CanvasImageData.getImageData
 ShortestNonNegativeInteger: SetBitmapDimensions
@@ -131,11 +130,9 @@ TheMediaDataOf: CreateAnImageBitmap, IsFullyDecodable, IsNotOriginClean, TheSour
 TheMediaOf: IsBeingUsedAsRelevantCanvasFallbackContent
 TheNaturalHeightOf: CheckTheUsabilityOfTheImageArgument, TheSourceDimensionsOf
 TheNaturalWidthOf: CheckTheUsabilityOfTheImageArgument, TheSourceDimensionsOf
-ThePartOfThePixelInside: ThePartInTheClippingRegion
+ThePartOfThePixelInside: ThePartInTheClippingRegion, ThePixelsInTheRectangle
 ThePathOfSVGPathData: new Path2D
-ThePixelAt: CompositeWithinTheClippingRegion, FixTheAlphaOf, TheColorOfAStyleAt
 ThePixelDataOfAVideoFrame: CreateAnImageBitmap, TheSourceImageOf
-ThePixelsInTheRectangle: CanvasRect.clearRect
 TheRectangleOnThePlane: CroppedToTheSourceRectangleWithFormatting
 TheRectangleWithTheCorners: CanvasImageData.getImageData, CroppedToTheSourceRectangleWithFormatting
 TheResultOfReading: CreateAnImageBitmap

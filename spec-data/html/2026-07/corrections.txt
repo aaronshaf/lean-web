@@ -170,6 +170,13 @@ correction canvas-ellipse-without-a-radius
     if ellipse.[[major-axis radius]] is 0 then return « ellipse.[[center]][0] - ellipse.[[minor-axis radius]] * TheSineOf(angle) * TheSineOf(ellipse.[[rotation]]), ellipse.[[center]][1] + ellipse.[[minor-axis radius]] * TheSineOf(angle) * TheCosineOf(ellipse.[[rotation]]) »
     return WhereTheChordCrossesTheCircumference(chord, ellipse)
 
+correction canvas-arc-behind-its-start
+  in ellipse-method-steps EllipseMethodSteps
+  step 4
+    perform AddTheArcOfAnEllipse(canvasPath, x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise)
+  becomes
+    perform AddTheArcOfAnEllipse(canvasPath, x, y, radiusX, radiusY, rotation, startAngle, TheEndAngleAheadOfTheStart(startAngle, endAngle, counterclockwise), counterclockwise)
+
 correction canvas-singular-matrix
   in drawing-model PaintAShapeOrImage
   step 1

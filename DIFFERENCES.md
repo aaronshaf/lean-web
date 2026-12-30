@@ -1401,6 +1401,15 @@ The reference is RFC 6386, and in it the program of §20, which defines the form
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
+### An arc whose end is whole turns behind its start is a circle (HTML §4.12.5.1.6, the ellipse method steps, step 4)
+
+- **The reference**: an arc from `2 * Math.PI` to 0 goes on from its start point to its end point, which are the same but for the last bit of the double: it covers 2.4 · 10⁻¹⁶.
+- **Here** ([canvas-arc-behind-its-start](docs/spec-issues/canvas-arc-behind-its-start.md)): single precision says whether such an arc is a whole circle or nothing. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
+- **Why**: pages draw their circles like this, and by the text they would not see them.
+- **Browsers**: Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2 draw the same for 798 of 800 arcs, which they ran on Dec 30 2026, and so does this. The other two are in `docs/disagreements.md`.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `Web.Html.CanvasTest.arcs_go_on_to_an_end_behind_their_start`; `corrections_of_the_web_standards_have_a_page_and_fit`.
+
 ### An ellipse with a radius of 0 is a line (HTML §4.12.5.1.6, the determine the point on an ellipse steps, step 4)
 
 - **The reference**: a point on an ellipse is found by its eccentric circle, whose radius is that of the major axis. When this is 0, each angle gives the center.

@@ -138,11 +138,13 @@ helper concept-canvas-alpha: “its alpha component must be fixed to 1.0 (fully 
     for each pixel in ThePixelsOf(bitmap)
       perform SetThePixel(bitmap, pixel, AsAPixelOf(bitmap, ThePixelAt(bitmap, pixel)))
 
-helper the-canvas-settings: a bitmap of transparent black pixels, in rows from the top, with a component's red, green, blue and alpha one behind the other, each a byte for “unorm8” and two for “float16”
+helper the-canvas-settings: a bitmap of transparent black pixels, in rows from the top, with a pixel's red, green, blue and alpha one behind the other, each a byte for “unorm8” and two for “float16”. When there is no room for so many bytes, it has no pixels (docs/open-points.md)
 
   operation NewTransparentBlackBitmap(width, height, colorType, colorSpace)
     if colorType is "float16" then let size = 8 else let size = 4
-    return bitmap { [[width]]: width, [[height]]: height, [[color type]]: colorType, [[color space]]: colorSpace, [[premultiplied]]: true, [[origin-clean]]: true, [[alpha is fixed]]: false, [[data]]: ! CreateByteDataBlock(size * width * height) }
+    let block = Completion(CreateByteDataBlock(size * width * height))
+    if block is a throw then let data = ~none~ else let data = block.[[Value]]
+    return bitmap { [[width]]: width, [[height]]: height, [[color type]]: colorType, [[color space]]: colorSpace, [[premultiplied]]: true, [[origin-clean]]: true, [[alpha is fixed]]: false, [[data]]: data }
 
 helper concept-canvas-color-type: “the color type of the output bitmap”, which has nothing on it yet when its context is made
 
@@ -168,16 +170,51 @@ helper reset-the-rendering-context-to-its-default-state: one color for all pixel
     for each pixel in ThePixelsOf(bitmap)
       perform SetThePixel(bitmap, pixel, AsAPixelOf(bitmap, color))
 
+helper dom-context-2d-clearrect: “the set of pixels in the specified rectangle that also intersect the current clipping region”: of a pixel that an edge of the rectangle or of the region crosses, the part that is in both, as in the drawing model (docs/open-points.md)
+
+  operation ThePixelsInTheRectangle(context, x, y, w, h)
+    let rectangle = TheRectangleAsAPath(context, x, y, w, h)
+    let pixels = « »
+    for each pixel in ThePixelsOf(context.[[output bitmap]])
+      let part = ThePartOfThePixelInside(rectangle, "nonzero", pixel) * ThePartInTheClippingRegion(context.[[clipping region]], pixel)
+      if part > 0 then #append(share { [[pixel]]: pixel, [[part]]: part }, pixels)
+    return pixels
+
 helper dom-context-2d-clearrect: “Clear the pixels in _pixels_ to a transparent black, erasing any previous image.”
 
   operation ClearThePixels(bitmap, pixels)
-    for each pixel in pixels
-      perform SetThePixel(bitmap, pixel, AsAPixelOf(bitmap, « 0, 0, 0, 0 »))
+    for each share in pixels
+      let before = ThePixelAt(bitmap, share.[[pixel]])
+      perform SetThePixel(bitmap, share.[[pixel]], AsAPixelOf(bitmap, MixedByThePart(before, « 0, 0, 0, 0 », share.[[part]])))
+
+helper concept-canvas-color-type: a pixel of a bitmap as it is stored: its red, green, blue and alpha. A component of a “unorm8” bitmap is a byte, of which 255 stands for 1, and one of a “float16” bitmap is a number of 16 bits. A bitmap without pixels is transparent black
+
+  operation ThePixelAt(bitmap, pixel)
+    if bitmap.[[data]] is ~none~ then return « 0, 0, 0, 0 »
+    let first = 4 * (pixel[1] * bitmap.[[width]] + pixel[0])
+    let components = « »
+    for each i in #integersFromTo(first, first + 3)
+      if bitmap.[[color type]] is "float16" then #append(#toMath(#floatFromBytes(« bitmap.[[data]][2 * i], bitmap.[[data]][2 * i + 1] », ~binary16~)), components)
+      else #append(bitmap.[[data]][i] / 255, components)
+    return components
+
+helper concept-canvas-color-type: a pixel gets these components, each as the number of its color type that is closest
+
+  operation SetThePixel(bitmap, pixel, color)
+    if bitmap.[[data]] is ~none~ then return ~unused~
+    let first = 4 * (pixel[1] * bitmap.[[width]] + pixel[0])
+    for each i in #integersFromTo(0, 3)
+      if bitmap.[[color type]] is "float16" then
+        let bytes = #floatToBytes(#toNumber(color[i]), ~binary16~)
+        set bitmap.[[data]][2 * (first + i)] = bytes[0]
+        set bitmap.[[data]][2 * (first + i) + 1] = bytes[1]
+      else set bitmap.[[data]][first + i] = #floor(255 * #clamp(color[i], 0, 1) + 1 / 2)
 
 helper 2dcontext: the pixels of a bitmap, row by row from the top, each as its two coordinates
 
   operation ThePixelsOf(bitmap)
     let pixels = « »
+    if bitmap.[[data]] is ~none~ then return pixels
     let y = 0
     while y < bitmap.[[height]]
       let x = 0
@@ -214,7 +251,7 @@ helper dom-canvas-todataurl: “has no pixels (i.e. either its horizontal dimens
 
   operation HasNoPixels(bitmap)
     if bitmap is ~empty~ then return true
-    if bitmap.[[width]] is 0 or bitmap.[[height]] is 0 then return true
+    if bitmap.[[width]] is 0 or bitmap.[[height]] is 0 or bitmap.[[data]] is ~none~ then return true
     return false
 
 helper dom-canvas-toblob: “a copy of this `canvas` element's bitmap”: it has its own data
@@ -224,7 +261,7 @@ helper dom-canvas-toblob: “a copy of this `canvas` element's bitmap”: it has
     set copy.[[premultiplied]] = bitmap.[[premultiplied]]
     set copy.[[origin-clean]] = bitmap.[[origin-clean]]
     set copy.[[alpha is fixed]] = bitmap.[[alpha is fixed]]
-    perform CopyDataBlockBytes(copy.[[data]], 0, bitmap.[[data]], 0, #byteCount(bitmap.[[data]]))
+    if copy.[[data]] is not ~none~ and bitmap.[[data]] is not ~none~ then perform CopyDataBlockBytes(copy.[[data]], 0, bitmap.[[data]], 0, #byteCount(bitmap.[[data]]))
     return copy
 
 helper dom-canvas-transfercontroltooffscreen: “a new `OffscreenCanvas` object with its width and height equal to the values of the `width` and `height` content attributes of this `canvas` element”
@@ -1452,7 +1489,7 @@ prose drawing-model: When compositing onto the output bitmap, pixels that would 
       if part > 0 then
         let before = ThePixelAt(bitmap, pixel)
         let color = CompositedBy(context.[[current compositing and blending operator]], ThePixelAt(image, pixel), ConvertFromPremultiplied(before))
-        perform SetThePixel(bitmap, pixel, MixedByThePart(before, AsStoredInTheOutputBitmap(AsAPixelOf(bitmap, color)), part))
+        perform SetThePixel(bitmap, pixel, AsAPixelOf(bitmap, MixedByThePart(before, AsStoredInTheOutputBitmap(color), part)))
 
 helper drawing-model: a clipping region is the paths that it was made of, each with its fill rule. Of a pixel that an edge of a path crosses, the part inside of the path is in the region, and of several paths the parts are multiplied (docs/open-points.md)
 

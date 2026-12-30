@@ -57,7 +57,7 @@ clause the-imagebitmap-interface:serialization-steps: Their serialization steps,
 
   operation TheImageBitmapInterfaceSerializationSteps(value, serialized)
     if value.[[bitmap]].[[origin-clean]] is false then return ThrowCompletion(NewDOMException("DataCloneError"))
-    set serialized.[[BitmapData]] = #copy(value.[[bitmap]])
+    set serialized.[[BitmapData]] = CopyOfABitmap(value.[[bitmap]])
 
 clause the-imagebitmap-interface:deserialization-steps: Their deserialization steps, given _serialized_, _value_, and _targetRealm_, are:
 

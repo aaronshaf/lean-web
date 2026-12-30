@@ -46,8 +46,6 @@
   ⟦*"y"*⟧(geometry#dom-dompointinit-y)
 #abs($a)
   the absolute magnitude of $a
-#copy($a)
-  a copy of $a
 #listLength($a)
   $a's size
 $a + $b
@@ -73,7 +71,6 @@ $a.[[bitmap mode]]
   $a's ⟦bitmap mode⟧(#concept-imagebitmaprenderingcontext-bitmap-mode)
 $a.[[bitmap]]
   $a's ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data)
-  $a's ⟦bitmap⟧(#offscreencanvas-bitmap)
 $a.[[canvas context mode]]
   $a's ⟦context mode⟧(#concept-canvas-context-mode)
 $a.[[color space]]
@@ -714,6 +711,8 @@ let $a = "ltr"
   Let _$a_ be '⟦ltr⟧(#concept-ltr)'.
 let $a = "rtl"
   Let _$a_ be '⟦rtl⟧(#concept-rtl)'.
+let $a = CopyOfABitmap(thisObject.[[bitmap]])
+  Let _$a_ be a copy of ⟦this⟧(webidl#this)'s ⟦bitmap⟧(#offscreencanvas-bitmap).
 let $a = FollowTheCanvasRenderingOfWebGPU(thisObject, options)
   Let _$a_ be the result of following the instructions given in WebGPU's ⟦Canvas Rendering⟧(webgpu#canvas-rendering) section.
 let $a = FollowTheContextCreationOfWebGL(thisObject, contextId, options)
@@ -1038,6 +1037,8 @@ set $a = WithSpacesForASCIIWhitespace($a)
   Replace all ⟦ASCII whitespace⟧(infra#ascii-whitespace) in $a with U+0020 SPACE characters.
 set $a.[[$c]] = $b.[[placeholder canvas element]]
   Set $a.[[$c]] to be a weak reference to $b's ⟦placeholder `canvas` element⟧(#offscreencanvas-placeholder), if $b has one, or null if it does not.
+set $a.[[$c]] = CopyOfABitmap($b.[[bitmap]])
+  Set $a.[[$c]] to a copy of $b's ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data).
 set $a.[[alpha]] = $b["alpha"]; if $a.[[output bitmap]] is not null then perform FixTheAlphaOf($a.[[output bitmap]], $b["alpha"])
   Set $a's ⟦alpha⟧(#concept-canvas-alpha) to $b[⟦*"alpha"*⟧(=dom-canvasrenderingcontext2dsettings-alpha)].
 set $a.[[alpha]] = true
