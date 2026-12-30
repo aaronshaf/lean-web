@@ -820,45 +820,85 @@ fn meaning(definition: &Definition) -> Option<Meaning> {
     }
 }
 
+/// What a definition of a standard says of itself.
+pub struct OfItself {
+    key: String,
+    words: Option<Vec<Token>>,
+    around: BTreeSet<String>,
+    owners: Vec<String>,
+    passed: Option<Vec<String>>,
+    meaning: Option<Meaning>,
+}
+
+impl OfItself {
+    pub fn read(standard: &str, definition: &Definition) -> OfItself {
+        let key = format!("{standard}#{}", definition.id);
+        let mut read = OfItself {
+            key,
+            words: None,
+            around: BTreeSet::new(),
+            owners: vec![],
+            passed: None,
+            meaning: None,
+        };
+        if PRIMITIVE.contains(&read.key.as_str()) {
+            return read;
+        }
+        if let Some(parts) = parts(definition) {
+            // “⟦mode⟧” of a text track is a “text track mode” too.
+            let mut words = parts.words;
+            words.extend(notation::prose::tokens(&definition.of.replace(',', " ")));
+            read.words = Some(words);
+            read.around = definition.text.tokens().iter().map(|token| stem(&token.kind)).collect();
+            read.owners = definition
+                .of
+                .split(',')
+                .map(|of| of.trim().to_lowercase())
+                .filter(|of| !of.is_empty())
+                .collect();
+            if let Some((_, after)) = definition.text.split_once("algorithm is passed ") {
+                let sentence = after.split(". ").next().unwrap_or(after);
+                let outside: String = sentence
+                    .split('(')
+                    .enumerate()
+                    .map(
+                        |(i, part)| {
+                            if i == 0 { part } else { part.split_once(')').map_or("", |(_, rest)| rest) }
+                        },
+                    )
+                    .collect();
+                read.passed = Some(outside.split('_').skip(1).step_by(2).map(str::to_string).collect());
+            }
+        }
+        read.meaning = meaning(definition);
+        read
+    }
+}
+
 impl Vocabulary {
     /// Read the definitions of a standard.
+    #[cfg(test)]
     pub fn add(&mut self, standard: &str, definitions: &[Definition]) {
-        for definition in definitions {
-            let key = format!("{standard}#{}", definition.id);
+        self.add_read(definitions.iter().map(|definition| OfItself::read(standard, definition)));
+    }
+
+    /// Take definitions that were read (`OfItself::read`), which can be done beside each other: of two with one id the first counts.
+    pub fn add_read(&mut self, definitions: impl IntoIterator<Item = OfItself>) {
+        for OfItself { key, words, around, owners, passed, meaning } in definitions {
             if PRIMITIVE.contains(&key.as_str()) {
                 continue;
             }
-            if let Some(parts) = parts(definition) {
-                // “⟦mode⟧” of a text track is a “text track mode” too.
-                let mut words = parts.words;
-                words.extend(notation::prose::tokens(&definition.of.replace(',', " ")));
+            if let Some(words) = words {
                 self.words.entry(key.clone()).or_insert(words);
-                let around = definition.text.tokens().iter().map(|token| stem(&token.kind)).collect();
                 self.around.entry(key.clone()).or_insert(around);
-                let owners: Vec<String> = definition
-                    .of
-                    .split(',')
-                    .map(|of| of.trim().to_lowercase())
-                    .filter(|of| !of.is_empty())
-                    .collect();
-                if !owners.is_empty() {
-                    self.owners.entry(key.clone()).or_insert(owners);
-                }
-                if let Some((_, after)) = definition.text.split_once("algorithm is passed ") {
-                    let sentence = after.split(". ").next().unwrap_or(after);
-                    let outside: String =
-                        sentence
-                            .split('(')
-                            .enumerate()
-                            .map(|(i, part)| {
-                                if i == 0 { part } else { part.split_once(')').map_or("", |(_, rest)| rest) }
-                            })
-                            .collect();
-                    let aliases = outside.split('_').skip(1).step_by(2).map(str::to_string).collect();
-                    self.passed.entry(key.clone()).or_insert(aliases);
-                }
             }
-            if let Some(meaning) = meaning(definition) {
+            if !owners.is_empty() {
+                self.owners.entry(key.clone()).or_insert(owners);
+            }
+            if let Some(passed) = passed {
+                self.passed.entry(key.clone()).or_insert(passed);
+            }
+            if let Some(meaning) = meaning {
                 self.meanings.entry(key).or_insert(meaning);
             }
         }

@@ -80,7 +80,7 @@ use crate::read::{self, Language, Own};
 use crate::realm;
 use crate::term::{BEFORE, Line, SEVERAL, Term, UNTRANSCRIBED, untranscribed};
 use crate::trace::Cost;
-use crate::vocabulary::{self, Meaning, Vocabulary};
+use crate::vocabulary::{self, Meaning, OfItself, Vocabulary};
 
 /// The standard whose words every web standard uses.
 const INFRA: &str = "infra";
@@ -1093,11 +1093,17 @@ fn vocabulary(library: &Library) -> Result<Arc<Vocabulary>> {
 fn meanings(library: &Library) -> Result<Vocabulary> {
     let mut out = Vocabulary::default();
     let texts = library.wanted(&[])?;
-    let definitions =
-        in_parallel(&texts, |web| web.standard.as_ref().map(Standard::definitions).unwrap_or_default());
-    for (web, definitions) in texts.into_iter().zip(definitions) {
+    // The texts beside each other, and then the definitions of all of them: one text has a third of these.
+    let definitions: Vec<(&str, whatwg::Definition)> = in_parallel(&texts, |web| {
+        let own = web.standard.as_ref().map(Standard::definitions).unwrap_or_default();
+        own.into_iter().map(|definition| (web.name.as_str(), definition)).collect::<Vec<_>>()
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    out.add_read(in_parallel(&definitions, |(name, definition)| OfItself::read(name, definition)));
+    for web in texts {
         let name = &web.name;
-        out.add(name, &definitions);
         out.titled(name, web.standard()?.lists());
         let own = if web.data.is_dir() { Phrasebook::of(&web.data)? } else { Phrasebook::default() };
         out.said(name, &own.definitions).with_context(|| format!("in {name}"))?;
