@@ -1,0 +1,4 @@
+clause textdecoder-do-not-flush-flag: A `TextDecoder` object has an associated do not flush
+
+  fields TextDecoder
+    [[do not flush]]: Boolean default false

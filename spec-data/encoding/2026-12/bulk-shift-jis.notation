@@ -1,0 +1,38 @@
+clause shift_jis-decoder: Shift_JIS's decoder's handler, given _ioQueue_ and _byte_, runs these steps:
+
+  operation ShiftJISDecoder(coder, ioQueue, byte)
+    if byte is ~end-of-queue~ and coder.[[Shift JIS leading]] is not 0x00 then set coder.[[Shift JIS leading]] = 0x00; return ~error~
+    if byte is ~end-of-queue~ and coder.[[Shift JIS leading]] is 0x00 then return ~finished~
+    if coder.[[Shift JIS leading]] is not 0x00 then
+      let leading = coder.[[Shift JIS leading]]
+      set coder.[[Shift JIS leading]] = 0x00
+      let pointer = null
+      if byte < 0x7F then let offset = 0x40 else let offset = 0x41
+      if leading < 0xA0 then let leadingOffset = 0x81 else let leadingOffset = 0xC1
+      if byte >= 0x40 and byte <= 0x7E or byte >= 0x80 and byte <= 0xFC then set pointer = (leading - leadingOffset) * 188 + byte - offset
+      if pointer is not null and pointer >= 8836 and pointer <= 10715 then return 0xE000 - 8836 + pointer
+      if pointer is null then let codePoint = null else let codePoint = IndexCodePoint(pointer, ~index jis0208~)
+      if codePoint is not null then return codePoint
+      if IsAnASCIIByte(byte) is true then perform Restore(byte, ioQueue)
+      return ~error~
+    if IsAnASCIIByte(byte) is true or byte is 0x80 then return byte
+    if byte >= 0xA1 and byte <= 0xDF then return 0xFF61 - 0xA1 + byte
+    if byte >= 0x81 and byte <= 0x9F or byte >= 0xE0 and byte <= 0xFC then set coder.[[Shift JIS leading]] = byte; return ~continue~
+    return ~error~
+
+clause shift_jis-encoder: Shift_JIS's encoder's handler, given _unused_ and _codePoint_, runs these steps:
+
+  operation ShiftJISEncoder(coder, unused, codePoint)
+    if codePoint is ~end-of-queue~ then return ~finished~
+    if IsAnASCIICodePoint(codePoint) is true or codePoint is <U+0080 CODE POINT> then return codePoint
+    if codePoint is <U+00A5 (¥)> then return 0x5C
+    if codePoint is <U+203E (‾)> then return 0x7E
+    if codePoint >= <U+FF61 (｡)> and codePoint <= <U+FF9F (ﾟ)> then return codePoint - 0xFF61 + 0xA1
+    if codePoint is <U+2212 (−)> then set codePoint = <U+FF0D (－)>
+    let pointer = IndexShiftJISPointer(codePoint)
+    if pointer is null then return Record { [[code point]]: codePoint }
+    let leading = #floor(pointer / 188)
+    if leading < 0x1F then let leadingOffset = 0x81 else let leadingOffset = 0xC1
+    let trailing = pointer modulo 188
+    if trailing < 0x3F then let offset = 0x40 else let offset = 0x41
+    return « leading + leadingOffset, trailing + offset »

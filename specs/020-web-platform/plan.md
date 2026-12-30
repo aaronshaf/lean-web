@@ -14,6 +14,7 @@ The web environment, in two parts: the algorithms of the standards, which the ag
 | `lean/Web/State.lean` | the state of the host: the task queues, the microtask queue, steps in parallel, the clock, what the scenario still allows, the ledger (spec 014 FR10); `State.offers`, what may happen next | check |
 | `lean/Web/Ops.lean` | the operations that the algorithms call by name, one step of the machine each | check |
 | `lean/Web/Domains.lean`, `lean/Web/DomainsTest.lean` | ToASCII for domains in ASCII, until spec 061 FR11 has the whole operation, and its tests | check |
+| `crates/notation/src/indexes.rs`, `lean/Web/Indexes.lean`, `lean/Web/IndexesTest.lean` | the names, labels and indexes of the Encoding Standard, made from its page and from the files beside it, the operations that look them up, and their tests in the kernel. `Web.environment` gets them with the first text that a program runs | check |
 | `lean/Web/Laws.lean` | the environment as a `Host.Host`, with `Web.hostLaws` (spec 014 FR2) | check |
 | `lean/Web/Choices.lean` | which choices are accepted (`Web.need_exact`, `Web.choices_complete`, spec 050 FR3), and what the offered ones are and do (`Web.State.timer_is_due`, `Web.fired_timer_runs`, …) | check |
 | `lean/Web/OrdersTest.lean` | the orders of tasks by the text and by the operations, compared on small programs | check |

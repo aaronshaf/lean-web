@@ -1,0 +1,14 @@
+clause dom-textdecoder-encoding: The `encoding` getter steps are to
+
+  operation get TextDecoderCommon.encoding(thisObject)
+    return AsciiLowercase(NameOfAnEncoding(thisObject.[[encoding]]))
+
+clause dom-textdecoder-fatal: The `fatal` getter steps are to
+
+  operation get TextDecoderCommon.fatal(thisObject)
+    if thisObject.[[error mode]] is "fatal" then return true else return false
+
+clause dom-textdecoder-ignorebom: The `ignoreBOM` getter steps are to
+
+  operation get TextDecoderCommon.ignoreBOM(thisObject)
+    return thisObject.[[ignore BOM]]

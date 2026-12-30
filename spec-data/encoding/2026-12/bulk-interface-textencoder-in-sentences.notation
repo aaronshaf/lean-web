@@ -1,0 +1,4 @@
+clause dom-textencoder: The `new TextEncoder()` constructor steps are to
+
+  operation new TextEncoder(thisObject)
+    note "nothing"

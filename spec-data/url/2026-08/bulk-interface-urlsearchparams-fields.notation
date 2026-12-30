@@ -1,0 +1,9 @@
+clause concept-urlsearchparams-list: A `URLSearchParams` object has an associated:
+
+  fields URLSearchParams
+    [[list]]: List of Record default « »
+
+clause concept-urlsearchparams-url-object: A `URLSearchParams` object has an associated:
+
+  fields URLSearchParams
+    [[URL object]]: (null | Object with slot [[URL]]) default null

@@ -1,0 +1,428 @@
+# URLs (§4.1, §4.2): the Record, and what the standard says about one in a sentence.
+
+prose concept-url: A URL is a struct that represents a universal identifier.
+  ignores given: only a text that says “a new URL whose …” gives something
+
+  operation a new URL(given)
+    return URL { [[scheme]]: "", [[username]]: "", [[password]]: "", [[host]]: null, [[port]]: null, [[path]]: « », [[query]]: null, [[fragment]]: null, [[blob URL entry]]: null }
+
+prose url-path: A URL path is either a URL path segment or a list of zero or more URL path segments.
+
+  operation IsAURLPath(value)
+    if value is a List and every segment in value satisfies (IsAURLPathSegment(segment) is true) then return true
+    return IsAURLPathSegment(value)
+
+prose url-path-segment: A URL path segment is an ASCII string.
+
+  operation IsAURLPathSegment(value)
+    if value is a String and IsAnASCIIString(value) is true then return true
+    return false
+
+prose special-scheme: A special scheme is an ASCII string that is listed in the first column of the following table.
+
+  operation IsASpecialScheme(string)
+    if string is one of ("ftp", "file", "http", "https", "ws", "wss") then return true
+    return false
+
+prose special-scheme: The default port for a special scheme is listed in the second column on the same row. The default port for any other ASCII string is null.
+
+  operation DefaultPort(string)
+    if string is "ftp" then return 21
+    if string is one of ("http", "ws") then return 80
+    if string is one of ("https", "wss") then return 443
+    return null
+
+prose include-credentials: A URL includes credentials if its username or password is not the empty string.
+
+  operation IncludesCredentials(url)
+    if url.[[username]] is not "" or url.[[password]] is not "" then return true
+    return false
+
+prose url-opaque-path: A URL has an opaque path if its path is a URL path segment.
+
+  operation HasAnOpaquePath(url)
+    if url.[[path]] is a String then return true
+    return false
+
+prose single-dot-path-segment: A single-dot URL path segment is a URL path segment that is *"."* or an ASCII case-insensitive match for *"%2e"*.
+
+  operation IsASingleDotURLPathSegment(segment)
+    if segment is "." or AsciiLowercase(segment) is "%2e" then return true
+    return false
+
+prose double-dot-path-segment: A double-dot URL path segment is a URL path segment that is *".."* or an ASCII case-insensitive match for *".%2e"*, *"%2e."*, or *"%2e%2e"*.
+
+  operation IsADoubleDotURLPathSegment(segment)
+    if segment is ".." or AsciiLowercase(segment) is one of (".%2e", "%2e.", "%2e%2e") then return true
+    return false
+
+prose windows-drive-letter: A Windows drive letter is two code points, of which the first is an ASCII alpha and the second is either U+003A (:) or U+007C (|).
+
+  operation IsAWindowsDriveLetter(string)
+    if CodePointLength(string) is not 2 then return false
+    if IsAnASCIIAlpha(CodePointAtPointer(string, 0)) is true and CodePointAtPointer(string, 1) is one of (<U+003A :>, <U+007C |>) then return true
+    return false
+
+prose normalized-windows-drive-letter: A normalized Windows drive letter is a Windows drive letter of which the second code point is U+003A (:).
+
+  operation IsANormalizedWindowsDriveLetter(string)
+    if IsAWindowsDriveLetter(string) is true and CodePointAtPointer(string, 1) is <U+003A :> then return true
+    return false
+
+prose start-with-a-windows-drive-letter: A string starts with a Windows drive letter if all of the following are true:
+
+  operation StartsWithAWindowsDriveLetter(string)
+    if CodePointLength(string) < 2 then return false
+    if IsAWindowsDriveLetter(CodePointsFromTo(string, 0, 2)) is false then return false
+    if CodePointLength(string) is 2 or CodePointAtPointer(string, 2) is one of (<U+002F />, <U+005C \>, <U+003F ?>, <U+0023 #>) then return true
+    return false
+
+clause is-special: A URL is special … A URL is not special if its scheme is not a special scheme.
+
+  operation IsSpecial(url)
+    if IsASpecialScheme(url.[[scheme]]) is true then return true else return false
+
+prose is-not-special: A URL is not special if its scheme is not a special scheme.
+
+  operation IsNotSpecial(url)
+    if IsASpecialScheme(url.[[scheme]]) is false then return true
+    return false
+
+clause cannot-have-a-username-password-port: A URL cannot have a username/password/port
+
+  operation CannotHaveAUsernamePasswordPort(url)
+    if url.[[host]] is one of (null, "") or url.[[scheme]] is "file" then return true else return false
+
+clause url-code-points: The URL code points
+
+  operation IsAURLCodePoint(c)
+    if IsAnASCIIAlphanumeric(c) is true or c is one of (<U+0021 (!)>, <U+0024 ($)>, <U+0026 (&)>, <U+0027 (')>, <U+0028 LEFT PARENTHESIS>, <U+0029 RIGHT PARENTHESIS>, <U+002A (*)>, <U+002B (+)>, <U+002C (,)>, <U+002D (-)>, <U+002E (.)>, <U+002F (/)>, <U+003A (:)>, <U+003B (;)>, <U+003D (=)>, <U+003F (?)>, <U+0040 (@)>, <U+005F (_)>, <U+007E (~)>) or c is a code point and c >= <U+00A0 CODE POINT> and c <= <U+10FFFD CODE POINT> and IsASurrogate(c) is false and IsANoncharacter(c) is false then return true else return false
+
+# A pointer counts the code points of its string (§1.2).
+
+prose pointer: Initially it points to the start of _input_. If it is −1 it points nowhere. If it is greater than or equal to _input_'s code point length, it points to the EOF code point.
+
+  operation CodePointAtPointer(input, pointer)
+    assert pointer >= 0
+    if pointer >= CodePointLength(input) then return ~EOF code point~
+    return CodePointWithIndex(input, pointer)
+
+prose remaining: When a pointer is used, remaining references the code point substring from the pointer + 1 to the end of the string, as long as c is not the EOF code point.
+
+  operation RemainingAfterPointer(input, pointer)
+    assert CodePointAtPointer(input, pointer) is not ~EOF code point~
+    return CodePointSubstringToTheEnd(input, pointer + 1)
+
+open validation-error: User agents, especially conformance checkers, are encouraged to report them somewhere.
+  chosen: nothing is reported, and no page can see that
+
+  operation ValidationError(error)
+    return ~unused~
+
+# Percent-encoded bytes (§1.3). A percent-encode set is the condition whether a code point is in it.
+
+helper string-percent-encode-after-encoding: “_percentEncodeSet_ includes all non-ASCII code points”. Each set of §1.3 has those of the C0 control percent-encode set, which are “all code points greater than U+007E (~)”, so it is asked of the condition and not of a million code points
+
+  operation EveryNonASCIICodePointIsIn(percentEncodeSet)
+    if percentEncodeSet is one of (algorithm "IsInTheC0ControlPercentEncodeSet", algorithm "IsInTheFragmentPercentEncodeSet", algorithm "IsInTheQueryPercentEncodeSet", algorithm "IsInTheSpecialQueryPercentEncodeSet", algorithm "IsInThePathPercentEncodeSet", algorithm "IsInTheUserinfoPercentEncodeSet", algorithm "IsInTheComponentPercentEncodeSet", algorithm "IsInTheApplicationXWwwFormUrlencodedPercentEncodeSet") then return true
+    if every c in #integersFromTo(0x80, 0x10FFFF) satisfies (percentEncodeSet.(c) is true) then return true
+    return false
+
+clause percent-encode: To percent-encode a byte _byte_,
+
+  operation PercentEncodeAByte(byte)
+    return ConcatenationOf(« <U+0025 (%)>, TwoUpperHexDigits(byte) »)
+
+clause c0-control-percent-encode-set: The C0 control percent-encode set
+
+  operation IsInTheC0ControlPercentEncodeSet(c)
+    if IsAC0Control(c) is true or c is a code point and c > <U+007E (~)> then return true else return false
+
+clause fragment-percent-encode-set: The fragment percent-encode set
+
+  operation IsInTheFragmentPercentEncodeSet(c)
+    if algorithm "IsInTheC0ControlPercentEncodeSet".(c) is true or (c is <U+0020 SPACE> or c is <U+0022 (")> or c is <U+003C (<)> or c is <U+003E GREATER-THAN SIGN> or c is <U+0060 (`)>) then return true else return false
+
+clause query-percent-encode-set: The query percent-encode set
+
+  operation IsInTheQueryPercentEncodeSet(c)
+    if algorithm "IsInTheC0ControlPercentEncodeSet".(c) is true or (c is <U+0020 SPACE> or c is <U+0022 (")> or c is <U+0023 (#)> or c is <U+003C (<)> or c is <U+003E GREATER-THAN SIGN>) then return true else return false
+
+clause special-query-percent-encode-set: The special-query percent-encode set
+
+  operation IsInTheSpecialQueryPercentEncodeSet(c)
+    if algorithm "IsInTheQueryPercentEncodeSet".(c) is true or c is <U+0027 (')> then return true else return false
+
+clause path-percent-encode-set: The path percent-encode set
+
+  operation IsInThePathPercentEncodeSet(c)
+    if algorithm "IsInTheQueryPercentEncodeSet".(c) is true or (c is <U+003F (?)> or c is <U+005E (^)> or c is <U+0060 (`)> or c is <U+007B ({)> or c is <U+007D (})>) then return true else return false
+
+clause userinfo-percent-encode-set: The userinfo percent-encode set
+
+  operation IsInTheUserinfoPercentEncodeSet(c)
+    if algorithm "IsInThePathPercentEncodeSet".(c) is true or (c is <U+002F (/)> or c is <U+003A (:)> or c is <U+003B (;)> or c is <U+003D (=)> or c is <U+0040 (@)> or c is a code point and c >= <U+005B ([)> and c <= <U+005D (])> or c is <U+007C (|)>) then return true else return false
+
+clause component-percent-encode-set: The component percent-encode set
+
+  operation IsInTheComponentPercentEncodeSet(c)
+    if algorithm "IsInTheUserinfoPercentEncodeSet".(c) is true or (c is a code point and c >= <U+0024 ($)> and c <= <U+0026 (&)> or c is <U+002B (+)> or c is <U+002C (,)>) then return true else return false
+
+clause application-x-www-form-urlencoded-percent-encode-set: The `application/x-www-form-urlencoded` percent-encode set
+
+  operation IsInTheApplicationXWwwFormUrlencodedPercentEncodeSet(c)
+    if algorithm "IsInTheComponentPercentEncodeSet".(c) is true or (c is <U+0021 (!)> or c is a code point and c >= <U+0027 (')> and c <= <U+0029 RIGHT PARENTHESIS> or c is <U+007E (~)>) then return true else return false
+
+clause utf-8-percent-encode: To UTF-8 percent-encode a scalar value _scalarValue_ using a _percentEncodeSet_,
+
+  operation UTF8PercentEncodeAScalarValue(scalarValue, percentEncodeSet)
+    return PercentEncodeAfterEncoding(~UTF-8~, ConcatenationOf(« scalarValue »), percentEncodeSet)
+
+clause string-utf-8-percent-encode: To UTF-8 percent-encode a scalar value string _input_ using a _percentEncodeSet_,
+
+  operation UTF8PercentEncode(input, percentEncodeSet)
+    return PercentEncodeAfterEncoding(~UTF-8~, input, percentEncodeSet)
+
+prose percent-encoded-byte: A percent-encoded byte is a string consisting of U+0025 (%) followed by two ASCII hex digits.
+
+  operation ContainsAPercentEncodedByte(string)
+    let rest = StringToCodePoints(string)
+    if some i in #integersFromTo(0, #listLength(rest) - 3) satisfies (rest[i] is <U+0025 (%)> and IsAnASCIIHexDigit(rest[i + 1]) is true and IsAnASCIIHexDigit(rest[i + 2]) is true) then return true
+    return false
+
+prose concept-basic-url-parser#9.17.2.2: If c is U+0025 (%) and remaining does not start with two ASCII hex digits, invalid-URL-unit validation error.
+
+  operation StartsWithTwoASCIIHexDigits(string)
+    let rest = StringToCodePoints(string)
+    if #listLength(rest) >= 2 and IsAnASCIIHexDigit(rest[0]) is true and IsAnASCIIHexDigit(rest[1]) is true then return true
+    return false
+
+prose concept-opaque-host-parser#3: If _input_ contains a U+0025 (%) and the two code points following it are not ASCII hex digits, invalid-URL-unit validation error.
+
+  operation HasAPercentSignWithoutHexDigits(string)
+    let rest = StringToCodePoints(string)
+    if some i in #integersFromTo(0, #listLength(rest) - 1) satisfies (rest[i] is <U+0025 (%)> and StartsWithTwoASCIIHexDigits(CodePointSubstringToTheEnd(string, i + 1)) is false) then return true
+    return false
+
+# The bytes of a byte sequence, as percent-decoding and form data look at them.
+
+prose percent-decode#2.2: Otherwise, if _byte_ is 0x25 (%) and the next two bytes after _byte_ in _input_ are not in the ranges 0x30 (0) to 0x39 (9), 0x41 (A) to 0x46 (F), and 0x61 (a) to 0x66 (f), all inclusive, append _byte_ to _output_.
+
+  operation NextBytes(sequence, next, count)
+    let bytes = BytesOf(sequence)
+    return #take(#drop(bytes, next), #min(count, #listLength(bytes) - next))
+
+# Fewer bytes than are asked for are not in the ranges. The ranges are a List: the first and the last byte of each.
+
+prose percent-decode#2.2: Otherwise, if _byte_ is 0x25 (%) and the next two bytes after _byte_ in _input_ are not in the ranges 0x30 (0) to 0x39 (9), 0x41 (A) to 0x46 (F), and 0x61 (a) to 0x66 (f), all inclusive, append _byte_ to _output_.
+
+  operation AreInTheRanges(bytes, count, ranges)
+    if #listLength(bytes) is count and every byte in bytes satisfies (some i in #integersFromTo(0, #listLength(ranges) / 2 - 1) satisfies (byte >= ranges[2 * i] and byte <= ranges[2 * i + 1])) then return true
+    return false
+
+prose concept-urlencoded-parser#1: Let _sequences_ be the result of splitting _input_ on 0x26 (&).
+
+  operation SplitAtEachByte(sequence, separator)
+    let sequences = « »
+    let part = « »
+    for each byte in BytesOf(sequence)
+      if byte is separator then
+        #append(ByteSequenceOf(part), sequences)
+        set part = « »
+      else #append(byte, part)
+    #append(ByteSequenceOf(part), sequences)
+    return sequences
+
+prose concept-urlencoded-parser#3.2: let _name_ be the bytes from the start of _bytes_ up to but excluding its first 0x3D (=)
+
+  operation BytesBeforeTheFirst(sequence, byte)
+    let bytes = BytesOf(sequence)
+    return ByteSequenceOf(#take(bytes, #indexOf(bytes, byte)))
+
+prose concept-urlencoded-parser#3.2: let _value_ be the bytes, if any, after the first 0x3D (=) up to the end of _bytes_
+
+  operation BytesAfterTheFirst(sequence, byte)
+    let bytes = BytesOf(sequence)
+    return ByteSequenceOf(#drop(bytes, #indexOf(bytes, byte) + 1))
+
+prose concept-urlencoded-parser#3.4: Replace any 0x2B (+) in _name_ and _value_ with 0x20 (SP).
+
+  operation WithEachByteReplaced(sequence, old, new)
+    let result = « »
+    for each byte in BytesOf(sequence)
+      if byte is old then #append(new, result) else #append(byte, result)
+    return ByteSequenceOf(result)
+
+# Hosts (§3.1 to §3.3). A String is a domain, an opaque host or the empty host. What asks for a domain gets the host of a URL with a special
+# scheme, which is no opaque host.
+
+prose concept-host: A host is a domain, an IP address, an opaque host, or an empty host.
+
+  operation IsAHost(value)
+    if value is a String and IsAnASCIIString(value) is true or IsAnIPAddress(value) is true then return true
+    return false
+
+prose ip-address: An IP address is an IPv4 address or an IPv6 address.
+
+  operation IsAnIPAddress(host)
+    if IsAnIPv4Address(host) is true or IsAnIPv6Address(host) is true then return true
+    return false
+
+prose opaque-host: An opaque host is a non-empty ASCII string that can be used for further processing.
+
+  operation IsAnOpaqueHost(host)
+    return IsADomain(host)
+
+prose domain-label: The domain labels of a domain _domain_ are the result of strictly splitting _domain_ on U+002E (.).
+
+  operation DomainLabels(domain)
+    return StrictlySplit(domain, <U+002E (.)>)
+
+prose concept-domain: A domain is a non-empty ASCII string that identifies a realm within a network.
+
+  operation IsADomain(host)
+    if host is a String and host is not "" and IsAnASCIIString(host) is true then return true
+    return false
+
+prose concept-ipv4: An IPv4 address is a 32-bit unsigned integer that identifies a network address.
+
+  operation IsAnIPv4Address(host)
+    if host is an integer then return true
+    return false
+
+prose concept-ipv6: This integer is composed of a list of 8 16-bit unsigned integers, also known as an IPv6 address's pieces.
+
+  operation IsAnIPv6Address(host)
+    if host is a List then return true
+    return false
+
+prose concept-ipv6: This integer is composed of a list of 8 16-bit unsigned integers, also known as an IPv6 address's pieces.
+
+  operation Pieces(address)
+    return address
+
+prose empty-host: An empty host is the empty string.
+
+  operation IsAnEmptyHost(host)
+    if host is "" then return true
+    return false
+
+clause forbidden-host-code-point: A forbidden host code point
+
+  operation IsAForbiddenHostCodePoint(c)
+    if c is one of (<U+0000 NULL>, <U+0009 TAB>, <U+000A LF>, <U+000D CR>, <U+0020 SPACE>, <U+0023 (#)>, <U+002F (/)>, <U+003A (:)>, <U+003C (<)>, <U+003E GREATER-THAN SIGN>, <U+003F (?)>, <U+0040 (@)>, <U+005B ([)>, <U+005C (\)>, <U+005D (])>, <U+005E (^)>, <U+007C (|)>) then return true else return false
+
+clause forbidden-domain-code-point: A forbidden domain code point
+
+  operation IsAForbiddenDomainCodePoint(c)
+    if IsAForbiddenHostCodePoint(c) is true or IsAC0Control(c) is true or c is <U+0025 (%)> or c is <U+007F DELETE> then return true else return false
+
+prose concept-host-equals: To determine whether a host _A_ equals host _B_, return true if _A_ is _B_, and false otherwise.
+
+  operation HostEquals(A, B)
+    if A is a List and B is a List and every i in #integersFromTo(0, 7) satisfies (A[i] is B[i]) then return true
+    if A is B then return true
+    return false
+
+prose domain-parser-toascii: The domain parser ToASCII algorithm, given a scalar value string _domain_ and a boolean _beStrict_, returns the result of running Unicode ToASCII with domain_name set to _domain_, CheckHyphens set to _beStrict_, CheckBidi set to true, CheckJoiners set to true, UseSTD3ASCIIRules set to _beStrict_, Transitional_Processing set to false, VerifyDnsLength set to _beStrict_, and IgnoreInvalidPunycode set to false.
+
+  operation DomainParserToASCII(domain, beStrict)
+    return UnicodeToASCII(domain, beStrict, true, true, beStrict, false, beStrict, false)
+
+prose concept-host-parser#1.2: Return the result of IPv6 parsing _input_ with its leading U+005B ([) and trailing U+005D (]) removed.
+
+  operation WithoutItsLeadingAndTrailing(string, leading, trailing)
+    let rest = StringToCodePoints(string)
+    assert rest[0] is leading and #last(rest) is trailing
+    return CodePointSubstring(string, 1, CodePointLength(string) - 2)
+
+prose serialize-an-integer: To serialize an integer, represent it as the shortest possible decimal number.
+
+  operation SerializeAnInteger(integer)
+    return #radixString(integer, 10)
+
+prose ipv4-number-parser#8: Let _output_ be the mathematical integer value that is represented by _input_ in radix-_R_ notation, using ASCII hex digits for digits with values 0 through 15.
+
+  operation IntegerRepresentedBy(string, R)
+    return #integerInRadix(string, R)
+
+prose ipv4-number-parser#7: If _input_ contains a code point that is not a radix-_R_ digit, then return failure.
+
+  operation IsARadixDigit(c, R)
+    if IsAnASCIIHexDigit(c) is true and IntegerRepresentedBy(ConcatenationOf(« c »), 16) < R then return true
+    return false
+
+# URLs (§4.4, §4.7).
+
+clause set-the-username: To set the username given a _url_ and _username_,
+
+  operation SetTheUsername(url, username)
+    set url.[[username]] = UTF8PercentEncode(username, algorithm "IsInTheUserinfoPercentEncodeSet")
+
+clause set-the-password: To set the password given a _url_ and _password_,
+
+  operation SetThePassword(url, password)
+    set url.[[password]] = UTF8PercentEncode(password, algorithm "IsInTheUserinfoPercentEncodeSet")
+
+open concept-url-origin#3.1: Unfortunate as it is, this is left as an exercise to the reader. When in doubt, return a new opaque origin.
+  chosen: a new opaque origin
+
+  operation OriginOfAFileURL(url)
+    return NewUniqueInternalValue()
+
+# Form data (§5) and `URLSearchParams` (§6.2). A tuple of a name and a value is a Record with these fields.
+
+clause concept-urlencoded-string-parser: The `application/x-www-form-urlencoded` string parser takes a scalar value string _input_,
+
+  operation ApplicationXWwwFormUrlencodedStringParser(input)
+    return ApplicationXWwwFormUrlencodedParser(UTF8Encode(input))
+
+prose dom-urlsearchparams-sort#1: Set this's list to the result of sorting in ascending order this's list, with _a_ being less than _b_ if _a_'s name is code unit less than _b_'s name.
+
+  operation IsTupleLessThan(a, b)
+    return IsCodeUnitLessThan(a.[[name]], b.[[name]])
+
+prose dom-urlsearchparams-delete#1: If _value_ is given, then remove all tuples whose name is _name_ and value is _value_ from this's list.
+
+  operation TuplesWithout(list, name, optional value)
+    let others = « »
+    for each tuple in list
+      if tuple.[[name]] is not name or value is present and tuple.[[value]] is not value then #append(tuple, others)
+    return others
+
+prose dom-urlsearchparams-set#1: If this's list contains any tuples whose name is _name_, then set the value of the first such tuple to _value_ and remove the others.
+
+  operation SetTheFirstTuple(list, name, value)
+    for each tuple in list
+      if tuple.[[name]] is name then
+        set tuple.[[value]] = value
+        return ~unused~
+
+prose dom-urlsearchparams-set#1: If this's list contains any tuples whose name is _name_, then set the value of the first such tuple to _value_ and remove the others.
+
+  operation WithoutTheOtherTuples(list, name)
+    let kept = « »
+    for each tuple in list
+      if tuple.[[name]] is not name or not (some known in kept satisfies (known.[[name]] is name)) then #append(tuple, kept)
+    return kept
+
+prose percent-encode: To percent-encode a byte _byte_, return a string consisting of U+0025 (%), followed by two ASCII upper hex digits representing _byte_.
+
+  operation TwoUpperHexDigits(byte)
+    if byte < 0x10 then return ConcatenationOf(« "0", #uppercaseHex(byte) »)
+    return #uppercaseHex(byte)
+
+prose dom-urlsearchparams-get: The `get`(_name_) method steps are to return the value of the first tuple whose name is _name_ in this's list, if there is such a tuple; otherwise null.
+
+  operation ValueOfTheFirstTuple(list, name)
+    for each tuple in list
+      if tuple.[[name]] is name then return tuple.[[value]]
+    return null
+
+prose dom-urlsearchparams-getall: The `getAll`(_name_) method steps are to return the values of all tuples whose name is _name_ in this's list, in list order; otherwise the empty sequence.
+
+  operation ValuesOfAllTuples(list, name)
+    let values = « »
+    for each tuple in list
+      if tuple.[[name]] is name then #append(tuple.[[value]], values)
+    return values

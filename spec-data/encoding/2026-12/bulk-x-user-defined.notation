@@ -1,0 +1,14 @@
+clause x-user-defined-decoder: x-user-defined's decoder's handler, given _unused_ and _byte_, runs these steps:
+
+  operation XUserDefinedDecoder(coder, unused, byte)
+    if byte is ~end-of-queue~ then return ~finished~
+    if IsAnASCIIByte(byte) is true then return byte
+    return 0xF780 + byte - 0x80
+
+clause x-user-defined-encoder: x-user-defined's encoder's handler, given _unused_ and _codePoint_, runs these steps:
+
+  operation XUserDefinedEncoder(coder, unused, codePoint)
+    if codePoint is ~end-of-queue~ then return ~finished~
+    if IsAnASCIICodePoint(codePoint) is true then return codePoint
+    if codePoint >= <U+F780 CODE POINT> and codePoint <= <U+F7FF CODE POINT> then return codePoint - 0xF780 + 0x80
+    return Record { [[code point]]: codePoint }

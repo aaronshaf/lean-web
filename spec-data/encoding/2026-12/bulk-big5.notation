@@ -1,0 +1,31 @@
+clause big5-decoder: Big5's decoder's handler, given _ioQueue_ and _byte_, runs these steps:
+
+  operation Big5Decoder(coder, ioQueue, byte)
+    if byte is ~end-of-queue~ and coder.[[Big5 leading]] is not 0x00 then set coder.[[Big5 leading]] = 0x00; return ~error~
+    if byte is ~end-of-queue~ and coder.[[Big5 leading]] is 0x00 then return ~finished~
+    if coder.[[Big5 leading]] is not 0x00 then
+      let leading = coder.[[Big5 leading]]
+      set coder.[[Big5 leading]] = 0x00
+      let pointer = null
+      if byte < 0x7F then let offset = 0x40 else let offset = 0x62
+      if byte >= 0x40 and byte <= 0x7E or byte >= 0xA1 and byte <= 0xFE then set pointer = (leading - 0x81) * 157 + (byte - offset)
+      let rows = « « 1133, « <U+00CA CODE POINT>, <U+0304 CODE POINT> », "Ê̄ (LATIN CAPITAL LETTER E WITH CIRCUMFLEX AND MACRON)" », « 1135, « <U+00CA CODE POINT>, <U+030C CODE POINT> », "Ê̌ (LATIN CAPITAL LETTER E WITH CIRCUMFLEX AND CARON)" », « 1164, « <U+00EA CODE POINT>, <U+0304 CODE POINT> », "ê̄ (LATIN SMALL LETTER E WITH CIRCUMFLEX AND MACRON)" », « 1166, « <U+00EA CODE POINT>, <U+030C CODE POINT> », "ê̌ (LATIN SMALL LETTER E WITH CIRCUMFLEX AND CARON)" » »; if some row in rows satisfies (row[0] is pointer) then return (the row in rows satisfying (row[0] is pointer))[1]
+      if pointer is null then let codePoint = null else let codePoint = IndexCodePoint(pointer, ~index Big5~)
+      if codePoint is not null then return codePoint
+      if IsAnASCIIByte(byte) is true then perform Restore(byte, ioQueue)
+      return ~error~
+    if IsAnASCIIByte(byte) is true then return byte
+    if byte >= 0x81 and byte <= 0xFE then set coder.[[Big5 leading]] = byte; return ~continue~
+    return ~error~
+
+clause big5-encoder: Big5's encoder's handler, given _unused_ and _codePoint_, runs these steps:
+
+  operation Big5Encoder(coder, unused, codePoint)
+    if codePoint is ~end-of-queue~ then return ~finished~
+    if IsAnASCIICodePoint(codePoint) is true then return codePoint
+    let pointer = IndexBig5Pointer(codePoint)
+    if pointer is null then return Record { [[code point]]: codePoint }
+    let leading = #floor(pointer / 157) + 0x81
+    let trailing = pointer modulo 157
+    if trailing < 0x3F then let offset = 0x40 else let offset = 0x62
+    return « leading, trailing + offset »

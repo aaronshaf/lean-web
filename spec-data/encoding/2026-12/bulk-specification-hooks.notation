@@ -1,0 +1,22 @@
+clause utf-8-decode: To UTF-8 decode _ioQueue_ (an I/O queue of bytes) given _output_ (an I/O queue of scalar values) with default « »:
+
+  operation UTF8Decode(ioQueue, optional output = « »)
+    let buffer = ByteSequenceOf(Peek(3, ioQueue))
+    in one step
+      if buffer is ByteSequenceOf(« 0xEF, 0xBB, 0xBF ») then perform Read(3, ioQueue)
+      note "(Do nothing with those bytes.)"
+    perform ProcessAQueue(AnInstanceOfTheDecoderOf(~UTF-8~), ioQueue, output, "replacement")
+    return output
+
+clause utf-8-decode-without-bom: To UTF-8 decode without BOM _ioQueue_ (an I/O queue of bytes) given _output_ (an I/O queue of scalar values) with default « »:
+
+  operation UTF8DecodeWithoutBOM(ioQueue, optional output = « »)
+    perform ProcessAQueue(AnInstanceOfTheDecoderOf(~UTF-8~), ioQueue, output, "replacement")
+    return output
+
+clause utf-8-decode-without-bom-or-fail: To UTF-8 decode without BOM or fail _ioQueue_ (an I/O queue of bytes) given _output_ (an I/O queue of scalar values) with default « »:
+
+  operation UTF8DecodeWithoutBOMOrFail(ioQueue, optional output = « »)
+    let potentialError = ProcessAQueue(AnInstanceOfTheDecoderOf(~UTF-8~), ioQueue, output, "fatal")
+    if IsAnError(potentialError) is true then return ~failure~
+    return output

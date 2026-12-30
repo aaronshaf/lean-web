@@ -1,0 +1,28 @@
+clause euc-kr-decoder: EUC-KR's decoder's handler, given _ioQueue_ and _byte_, runs these steps:
+
+  operation EUCKRDecoder(coder, ioQueue, byte)
+    if byte is ~end-of-queue~ and coder.[[EUC-KR leading]] is not 0x00 then set coder.[[EUC-KR leading]] = 0x00; return ~error~
+    if byte is ~end-of-queue~ and coder.[[EUC-KR leading]] is 0x00 then return ~finished~
+    if coder.[[EUC-KR leading]] is not 0x00 then
+      let leading = coder.[[EUC-KR leading]]
+      set coder.[[EUC-KR leading]] = 0x00
+      let pointer = null
+      if byte >= 0x41 and byte <= 0xFE then set pointer = (leading - 0x81) * 190 + (byte - 0x41)
+      if pointer is null then let codePoint = null else let codePoint = IndexCodePoint(pointer, ~index EUC-KR~)
+      if codePoint is not null then return codePoint
+      if IsAnASCIIByte(byte) is true then perform Restore(byte, ioQueue)
+      return ~error~
+    if IsAnASCIIByte(byte) is true then return byte
+    if byte >= 0x81 and byte <= 0xFE then set coder.[[EUC-KR leading]] = byte; return ~continue~
+    return ~error~
+
+clause euc-kr-encoder: EUC-KR's encoder's handler, given _unused_ and _codePoint_, runs these steps:
+
+  operation EUCKREncoder(coder, unused, codePoint)
+    if codePoint is ~end-of-queue~ then return ~finished~
+    if IsAnASCIICodePoint(codePoint) is true then return codePoint
+    let pointer = IndexPointer(codePoint, ~index EUC-KR~)
+    if pointer is null then return Record { [[code point]]: codePoint }
+    let leading = #floor(pointer / 190) + 0x81
+    let trailing = pointer modulo 190 + 0x41
+    return « leading, trailing »

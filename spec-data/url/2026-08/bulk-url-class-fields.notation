@@ -1,0 +1,9 @@
+clause concept-url-url: A `URL` object has an associated:
+
+  fields URL
+    [[URL]]: URL
+
+clause concept-url-query-object: A `URL` object has an associated:
+
+  fields URL
+    [[query object]]: Object with slot [[URLSearchParams]]

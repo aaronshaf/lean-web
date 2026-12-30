@@ -115,6 +115,25 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
+## Encoding Standard
+
+### The hooks for other standards take strings and byte sequences (Encoding §6 and §6.1), and three bytes are a queue with an end (§7.6)
+
+- **The reference**: UTF-8 decode, UTF-8 decode without BOM, UTF-8 decode without BOM or fail, UTF-8 encode, decode and encode take an I/O queue and give one back.
+- **Here** ([hooks-that-take-queues](docs/spec-issues/hooks-that-take-queues.md)): what is no I/O queue becomes one first, and what comes back is the string or the byte sequence of what was pushed to the output. The lone surrogate at the end of a `TextEncoderStream` becomes the three bytes of U+FFFD with an end-of-queue behind them. The corrections are in `spec-data/encoding/2026-12/corrections.txt`, and hold in every profile.
+- **Why**: Infra, URL, Fetch and HTML give these hooks byte sequences and strings and go on with what comes back as a string or a byte sequence, and no text converts them. A page cannot see the queues.
+- **Approval**: vjeux's rule above, Dec 28 2026, as the decisions inbox applied it to the web the same day. Coordinator's decision that it covers this place: Dec 30 2026.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### The queue of a `TextDecoderStream` has an end (Encoding §7.5, set up a text decoder stream, step 6)
+
+- **The reference**: the queue is “a new I/O queue”, and nothing ever pushes end-of-queue to it, so the last read of the first chunk waits for ever.
+- **Here** ([stream-decoder-without-an-end](docs/spec-issues/stream-decoder-without-an-end.md)): it begins as « end-of-queue », like the queue of a `TextDecoder`. The correction is in `spec-data/encoding/2026-12/corrections.txt`, and holds in every profile.
+- **Why**: read as written, no `TextDecoderStream` gives anything.
+- **Who does so**: Chromium, Firefox and WebKit give each chunk what it decodes to, run on Dec 30 2026.
+- **Approval**: vjeux's rule above, Dec 28 2026, as the decisions inbox applied it to the web the same day. Coordinator's decision that it covers this place: Dec 30 2026.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
 ## ECMA-262
 
 Each difference here is a correction in `spec-data/ecma262/es2026/corrections.txt`, with the name in brackets: the transcription says what the standard says, and the generated Lean has another step in its place. A page in `docs/spec-issues/` has the steps, a small program and what is known about it upstream. “All three engines” are V8 (Node 26.15.1), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main, which ran the page's program on Dec 28 2026. Each entry holds in every profile unless it says otherwise.

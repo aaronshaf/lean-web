@@ -1,0 +1,17 @@
+clause host-public-suffix: To obtain the public suffix of a host _host_, run these steps. They return null or a domain representing a portion of _host_ that is included on the Public Suffix List.
+
+  operation PublicSuffix(host)
+    if IsADomain(host) is false then return null
+    if EndsWith(host, ".") is true then let trailingDot = "." else let trailingDot = ""
+    let publicSuffix = PublicSuffixByTheList(host)
+    assert IsAnASCIIString(publicSuffix) is true and EndsWith(publicSuffix, trailingDot) is true
+    return publicSuffix
+
+clause host-registrable-domain: To obtain the registrable domain of a host _host_, run these steps. They return null or a domain formed by _host_'s public suffix and the domain label preceding it, if any.
+
+  operation RegistrableDomain(host)
+    if PublicSuffix(host) is null or HostEquals(PublicSuffix(host), host) is true then return null
+    if EndsWith(host, ".") is true then let trailingDot = "." else let trailingDot = ""
+    let registrableDomain = RegistrableDomainByTheList(host)
+    assert IsAnASCIIString(registrableDomain) is true and EndsWith(registrableDomain, trailingDot) is true
+    return registrableDomain

@@ -1,0 +1,50 @@
+clause dom-textdecoderstream: The `new` `TextDecoderStream`(_label_, _options_) constructor steps are:
+
+  operation new TextDecoderStream(thisObject, label, options)
+    let encoding = GetAnEncoding(label)
+    if encoding is one of (~failure~, ~replacement~) then throw RangeError
+    if options["fatal"] is true then let errorMode = "fatal" else let errorMode = "replacement"
+    perform ? SetUpATextDecoderStream(thisObject, encoding, errorMode, options["ignoreBOM"])
+
+clause set-up-a-text-decoder-stream: To set up a text decoder stream given _stream_ (a `TextDecoderStream` object), _encoding_ (an encoding) with default UTF-8, _errorMode_ (an error mode) with default *"replacement"*, and _ignoreBOM_ (a boolean) with default false:
+
+  operation SetUpATextDecoderStream(stream, optional encoding = ~UTF-8~, optional errorMode = "replacement", optional ignoreBOM = false): normal | throw
+    assert encoding is not ~replacement~
+    set stream.[[encoding]] = encoding
+    set stream.[[error mode]] = errorMode
+    set stream.[[ignore BOM]] = ignoreBOM
+    set stream.[[decoder]] = AnInstanceOfTheDecoderOf(encoding)
+    set stream.[[I O queue]] = « »
+    let transformAlgorithm = steps(given chunk: perform ? DecodeAndEnqueueAChunk(stream, chunk))
+    let flushAlgorithm = steps(perform ? FlushAndEnqueue(stream))
+    let transformStream = NewObject(TheInterface("TransformStream"))
+    perform ? SetUpInStreams3(transformStream, transformAlgorithm, flushAlgorithm)
+    set stream.[[transform]] = transformStream
+
+clause decode-and-enqueue-a-chunk: The decode and enqueue a chunk algorithm, given _decoder_ (a `TextDecoderStream` object) and _chunk_, runs these steps:
+
+  operation DecodeAndEnqueueAChunk(decoder, chunk): normal | throw
+    let bufferSource = ? ConvertToIDL(chunk, TheIDLType("AllowSharedBufferSource"))
+    perform PushEach(bufferSource, decoder.[[I O queue]])
+    let output = « ~end-of-queue~ »
+    repeat
+      let item = ReadAnItem(decoder.[[I O queue]])
+      if item is ~end-of-queue~ then
+        let outputChunk = SerializeIOQueue(decoder, output)
+        if outputChunk is not "" then perform EnqueueTheJavaScriptValueInStreams(outputChunk, decoder.[[transform]])
+        return ~unused~
+      let result = ProcessAnItem(item, decoder.[[decoder]], decoder.[[I O queue]], output, decoder.[[error mode]])
+      if IsAnError(result) is true then throw TypeError
+
+clause flush-and-enqueue: The flush and enqueue algorithm, which handles the end of data from the input `ReadableStream` object, given _decoder_ (a `TextDecoderStream` object), runs these steps:
+
+  operation FlushAndEnqueue(decoder): normal | throw
+    let output = « ~end-of-queue~ »
+    repeat
+      let item = ReadAnItem(decoder.[[I O queue]])
+      let result = ProcessAnItem(item, decoder.[[decoder]], decoder.[[I O queue]], output, decoder.[[error mode]])
+      if result is ~finished~ then
+        let outputChunk = SerializeIOQueue(decoder, output)
+        if outputChunk is not "" then perform EnqueueTheJavaScriptValueInStreams(outputChunk, decoder.[[transform]])
+        return ~unused~
+      else if IsAnError(result) is true then throw TypeError

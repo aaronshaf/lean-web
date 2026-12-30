@@ -1,0 +1,27 @@
+clause index-gb18030-ranges-code-point: The index gb18030 ranges code point for _pointer_ is the return value of these steps:
+
+  operation IndexGb18030RangesCodePoint(pointer)
+    if pointer > 39419 and pointer < 189000 or pointer > 1237575 then return null
+    if pointer is 7457 then return <U+E7C7 CODE POINT>
+    let entry = LastRangeUpToThePointer(pointer); let offset = entry.[[pointer]]; let codePointOffset = entry.[[code point]]
+    return codePointOffset + pointer - offset
+
+clause index-gb18030-ranges-pointer: The index gb18030 ranges pointer for _codePoint_ is the return value of these steps:
+
+  operation IndexGb18030RangesPointer(codePoint)
+    if codePoint is <U+E7C7 CODE POINT> then return 7457
+    let entry = LastRangeUpToTheCodePoint(codePoint); let offset = entry.[[code point]]; let pointerOffset = entry.[[pointer]]
+    return pointerOffset + codePoint - offset
+
+clause index-shift_jis-pointer: The index Shift_JIS pointer for _codePoint_ is the return value of these steps:
+
+  operation IndexShiftJISPointer(codePoint)
+    let index = IndexWithout(~index jis0208~, 8272, 8835)
+    return IndexPointer(codePoint, index)
+
+clause index-big5-pointer: The index Big5 pointer for _codePoint_ is the return value of these steps:
+
+  operation IndexBig5Pointer(codePoint)
+    let index = IndexWithout(~index Big5~, 0, (0xA1 - 0x81) * 157 - 1)
+    if codePoint is one of (<U+2550 (═)>, <U+255E (╞)>, <U+2561 (╡)>, <U+256A (╪)>, <U+5341 (十)>, <U+5345 (卅)>) then return LastIndexPointer(codePoint, index)
+    return IndexPointer(codePoint, index)

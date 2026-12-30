@@ -1,0 +1,31 @@
+clause dom-textencoder-encode: The `encode`(_input_) method steps are:
+
+  operation TextEncoder.encode(thisObject, input)
+    set input = ConvertToAnIOQueue(input)
+    let output = « ~end-of-queue~ »
+    repeat
+      let item = ReadAnItem(input)
+      let result = ProcessAnItem(item, AnInstanceOfTheEncoderOf(~UTF-8~), input, output, "fatal")
+      assert IsAnError(result) is false
+      if result is ~finished~ then return ? CreateAUint8ArrayObject(output, thisObject.[[Realm]])
+
+clause dom-textencoder-encodeinto: The `encodeInto`(_source_, _destination_) method steps are:
+
+  operation TextEncoder.encodeInto(thisObject, source, destination)
+    let read = 0
+    let written = 0
+    let encoder = AnInstanceOfTheEncoderOf(~UTF-8~)
+    let unused = « ~end-of-queue~ »
+    set source = ConvertToAnIOQueue(source)
+    repeat
+      let item = ReadAnItem(source)
+      let result = encoder.[[handler]].(encoder, unused, item)
+      if result is ~finished~ then break
+      else
+        if ? ByteLength(destination) - written >= #listLength(TheItemsOf(result)) then
+          if item > <U+FFFF CODE POINT> then set read = read + 2
+          else set read = read + 1
+          perform ? WriteAByteSequenceInWebidl(ByteSequenceOf(TheItemsOf(result)), destination, written)
+          set written = written + #listLength(TheItemsOf(result))
+        else break
+    return NewDictionary("TextEncoderEncodeIntoResult", MapOf(« "read", read », « "written", written »))

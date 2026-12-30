@@ -1,0 +1,6 @@
+clause concept-url-equals: To determine whether a URL _A_ equals URL _B_, with an optional boolean _excludeFragments_ (default false), run these steps:
+
+  operation EqualsURL(A, B, optional excludeFragments = false)
+    let serializedA = URLSerializer(A, excludeFragments)
+    let serializedB = URLSerializer(B, excludeFragments)
+    if serializedA is serializedB then return true else return false

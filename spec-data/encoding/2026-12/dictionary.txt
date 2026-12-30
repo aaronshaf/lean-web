@@ -1,0 +1,704 @@
+# What the words of this text's steps mean here: under each meaning the wordings that say it, with a place for each part ($a) and
+# with the links of the words. The steps are printed back with them, and what is printed is the published text (docs/notation.md,
+# "The dictionary of a text"). `notation web lists` writes this file, and `gen --check` compares it.
+#
+# In a web standard these words of the notation call what the Infra Standard defines (spec-data/infra/): x[i] is ItemAt, set x[i] = v is
+# SetItemAt, x contains i is IsAnItemOf, #isEmpty(x) is HasNoItems, #listLength(x) is SizeOf, #copy(x) is CloneOf, #remove(i, x) is
+# RemoveItem, and for each (k, v) in x goes through PairsOf(x).
+
+[expr]
+""
+  the empty string
+"fatal"
+  ⟦*"fatal"*⟧(#dom-textdecoderoptions-fatal)
+"ignoreBOM"
+  ⟦*"ignoreBOM"*⟧(#dom-textdecoderoptions-ignorebom)
+"read"
+  ⟦*"read"*⟧(#dom-textencoderencodeintoresult-read)
+"stream"
+  ⟦*"stream"*⟧(#dom-textdecodeoptions-stream)
+"written"
+  ⟦*"written"*⟧(#dom-textencoderencodeintoresult-written)
+#bitAnd($a, $b)
+  $a & $b
+  ($a & $b)
+#bitOr($a, $b)
+  $a | $b
+#floor($a / $b)
+  $a / $b
+#floor($a / 2 ^ $b)
+  $a >> $b
+  ($a >> $b)
+#listLength($a)
+  $a's ⟦size⟧(infra#list-size)
+#listLength(TheItemsOf($a))
+  the number of bytes in $a
+$a
+  a byte whose value is $a
+  a code point whose value is $a
+  code point $a
+$a * $b
+  $a × $b
+  ($a × $b)
+$a * 2 ^ $b
+  ($a << $b)
+$a + $b
+  $a + $b
+  a byte whose value is $a + $b
+  a code point whose value is $a + $b
+$a - $b
+  $a − $b
+  ($a - $b)
+  ($a − $b)
+  a code point whose value is $a − $b
+  a pointer whose value is $a − $b
+$a modulo $b
+  $a % $b
+$a.[[BOM seen]]
+  $a's ⟦BOM seen⟧(#textdecoder-bom-seen-flag)
+$a.[[I O queue]]
+  $a's ⟦I/O queue⟧(#textdecodercommon-i-o-queue)
+$a.[[Realm]]
+  $a's ⟦relevant realm⟧(html#concept-relevant-realm)
+$a.[[decoder]]
+  $a's ⟦decoder⟧(#textdecodercommon-decoder)
+$a.[[do not flush]]
+  $a's ⟦do not flush⟧(#textdecoder-do-not-flush-flag)
+$a.[[encoder]]
+  $a's ⟦encoder⟧(#textencoderstream-encoder)
+$a.[[encoding]]
+  $a's ⟦encoding⟧(#textdecoder-encoding)
+$a.[[error mode]]
+  $a's ⟦error mode⟧(#textdecoder-error-mode)
+$a.[[handler]].($a, $b, $c)
+  the result of running $a's ⟦handler⟧(#handler) on $b and $c
+$a.[[ignore BOM]]
+  $a's ⟦ignore BOM⟧(#textdecoder-ignore-bom-flag)
+$a.[[leading surrogate]]
+  $a's ⟦leading surrogate⟧(#textencoderstream-pending-high-surrogate)
+$a.[[transform]]
+  $a's ⟦transform⟧(streams#generictransformstream-transform)
+$a[$b]
+  $a[$b]
+$a[0]
+  $a[0]
+0x5C
+  byte 0x5C
+0x7E
+  byte 0x7E
+0x80
+  byte 0x80
+7457
+  pointer 7457
+<U+000E CODE POINT>
+  U+000E
+<U+000F CODE POINT>
+  U+000F
+<U+001B CODE POINT>
+  U+001B
+<U+0080 CODE POINT>
+  U+0080
+<U+00A5 (¥)>
+  U+00A5 (¥)
+  code point U+00A5 (¥)
+<U+07FF CODE POINT>
+  U+07FF
+<U+0800 CODE POINT>
+  U+0800
+<U+10000 CODE POINT>
+  U+10000
+<U+10FFFF CODE POINT>
+  U+10FFFF
+<U+203E (‾)>
+  U+203E (‾)
+  code point U+203E (‾)
+<U+20AC (€)>
+  U+20AC (€)
+  code point U+20AC (€)
+<U+2212 (−)>
+  U+2212 (−)
+<U+2550 (═)>
+  U+2550 (═)
+<U+255E (╞)>
+  U+255E (╞)
+<U+2561 (╡)>
+  U+2561 (╡)
+<U+256A (╪)>
+  U+256A (╪)
+<U+5341 (十)>
+  U+5341 (十)
+<U+5345 (卅)>
+  U+5345 (卅)
+<U+E5E5 CODE POINT>
+  U+E5E5
+<U+E7C7 CODE POINT>
+  U+E7C7
+  code point U+E7C7
+<U+F780 CODE POINT>
+  U+F780
+<U+F7FF CODE POINT>
+  U+F7FF
+<U+FEFF BOM>
+  U+FEFF BOM
+<U+FF0D (－)>
+  U+FF0D (－)
+<U+FF61 (｡)>
+  U+FF61 (｡)
+<U+FF9F (ﾟ)>
+  U+FF9F (ﾟ)
+<U+FFFD (�)>
+  U+FFFD (�)
+<U+FFFF CODE POINT>
+  U+FFFF
+? ByteLength($a)
+  $a's ⟦byte length⟧(webidl#buffersource-byte-length)
+? ConvertToIDL($a, TheIDLType("AllowSharedBufferSource"))
+  the result of ⟦converting⟧(webidl#dfn-convert-ecmascript-to-idl-value) $a to an ⟦`AllowSharedBufferSource`⟧(webidl#AllowSharedBufferSource)
+? ConvertToIDL($a, TheIDLType("DOMString"))
+  the result of ⟦converting⟧(webidl#dfn-convert-ecmascript-to-idl-value) $a to a ⟦`DOMString`⟧(webidl#idl-DOMString)
+? CreateAUint8ArrayObject($a, $b)
+  the result of ⟦creating a `Uint8Array` object⟧(#create-a-uint8array-object) given $a and $b
+AnInstanceOfTheDecoderOf($a)
+  a new instance of $a's ⟦decoder⟧(#decoder)
+  an instance of $a's ⟦decoder⟧(#decoder)
+AnInstanceOfTheEncoderOf($a)
+  an instance of $a's ⟦encoder⟧(#encoder)
+AnInstanceOfTheEncoderOf(~UTF-8~)
+  an instance of the ⟦UTF-8 encoder⟧(#utf-8-encoder)
+AsciiLowercase($a)
+  $a, ⟦ASCII lowercased⟧(infra#ascii-lowercase)
+BOMSniff($a)
+  the result of ⟦BOM sniffing⟧(#bom-sniff) $a
+ByteSequenceOf(ItemsUntilTheEnd($a))
+  the result of ⟦converting⟧(#from-i-o-queue-convert) $a into a byte sequence
+ByteSequenceOf(Peek(3, $a))
+  the result of ⟦peeking⟧(#i-o-queue-peek) 3 bytes from $a, converted to a byte sequence
+  the result of ⟦peeking⟧(#i-o-queue-peek) three bytes from $a, converted to a byte sequence
+ByteSequenceOf(« $a »)
+  a byte sequence whose first byte is $a
+BytesOf($a)
+  bytes $a, in order
+ConvertCodeUnitToScalarValue($a, $b, $c)
+  the result of executing the ⟦convert code unit to scalar value⟧(#convert-code-unit-to-scalar-value) algorithm with $a, $b and $c
+CreateAnArrayBufferView("Uint8Array", $a, $b)
+  the result of ⟦creating⟧(webidl#arraybufferview-create) a ⟦`Uint8Array`⟧(webidl#idl-Uint8Array) object from $a in $b
+GetAnEncoder($a)
+  the result of ⟦getting an encoder⟧(#get-an-encoder) from $a
+GetAnEncoding($a)
+  the result of ⟦getting an encoding⟧(#concept-encoding-get) from $a
+IndexBig5Pointer($a)
+  the ⟦index Big5 pointer⟧(#index-big5-pointer) for $a
+IndexCodePoint($a, $b)
+  the ⟦index code point⟧(#index-code-point) for $a in $b
+IndexGb18030RangesCodePoint($a)
+  the ⟦index gb18030 ranges code point⟧(#index-gb18030-ranges-code-point) for $a
+IndexGb18030RangesPointer($a)
+  the ⟦index gb18030 ranges pointer⟧(#index-gb18030-ranges-pointer) for $a
+IndexPointer($a, $b)
+  the ⟦index pointer⟧(#index-pointer) for $a in $b
+IndexShiftJISPointer($a)
+  the ⟦index Shift_JIS pointer⟧(#index-shift_jis-pointer) for $a
+IndexWithout($a, $b, $c)
+  $a excluding all entries whose pointer is in the range $b to $c, inclusive
+IndexWithout($a, 0, $b - 1)
+  $a excluding all entries whose pointer is less than $b
+LastIndexPointer($a, $b)
+  the last pointer corresponding to $a in $b
+NameOfAnEncoding($a)
+  $a's ⟦name⟧(#name)
+NewDictionary("TextEncoderEncodeIntoResult", MapOf(« $a, $b », « $c, $d »))
+  «[ $a → $b, $c → $d ]»
+NewObject(TheInterface("TransformStream"))
+  a ⟦new⟧(webidl#new) ⟦`TransformStream`⟧(streams#transformstream)
+ProcessAQueue($a, $b, $c, $d)
+  the result of ⟦processing a queue⟧(#concept-encoding-run) with $a, $b, $c, and $d
+ProcessAnItem($a, $b, $c, $d, $e)
+  the result of ⟦processing an item⟧(#concept-encoding-process) with $a, $b, $c, $d, and $e
+ReadAnItem($a)
+  the result of ⟦reading⟧(#concept-stream-read) an item from $a
+  the result of ⟦reading⟧(#concept-stream-read) from $a
+Record { [[code point]]: $a }
+  ⟦error⟧(#error) with $a
+ScalarValueFromSurrogates($a, $b)
+  a ⟦scalar value from surrogates⟧(#scalar-value-from-surrogates) given $a and $b
+SerializeIOQueue($a, $b)
+  the result of running ⟦serialize I/O queue⟧(#concept-td-serialize) with $a and $b
+TheExclusiveRange($a, $b)
+  ⟦the range⟧(infra#the-exclusive-range) $a to $b, exclusive
+coder.[[Big5 leading]]
+  ⟦Big5 leading⟧(#big5-lead)
+coder.[[EUC-JP jis0212]]
+  ⟦EUC-JP jis0212⟧(#euc-jp-jis0212-flag)
+coder.[[EUC-JP leading]]
+  ⟦EUC-JP leading⟧(#euc-jp-lead)
+coder.[[EUC-KR leading]]
+  ⟦EUC-KR leading⟧(#euc-kr-lead)
+coder.[[ISO-2022-JP decoder output state]]
+  ⟦ISO-2022-JP decoder output state⟧(#iso-2022-jp-decoder-output-state)
+coder.[[ISO-2022-JP decoder state]]
+  the ⟦ISO-2022-JP decoder state⟧(#iso-2022-jp-decoder-state)
+  ⟦ISO-2022-JP decoder state⟧(#iso-2022-jp-decoder-state)
+coder.[[ISO-2022-JP encoder state]]
+  ⟦ISO-2022-JP encoder state⟧(#iso-2022-jp-encoder-state)
+coder.[[ISO-2022-JP leading]]
+  ⟦ISO-2022-JP leading⟧(#iso-2022-jp-lead)
+coder.[[ISO-2022-JP output]]
+  the value of ⟦ISO-2022-JP output⟧(#iso-2022-jp-output-flag)
+  ⟦ISO-2022-JP output⟧(#iso-2022-jp-output-flag)
+coder.[[Shift JIS leading]]
+  ⟦Shift_JIS leading⟧(#shift_jis-lead)
+coder.[[UTF-16 leading byte]]
+  ⟦UTF-16 leading byte⟧(#utf-16-lead-byte)
+coder.[[UTF-16 leading surrogate]]
+  ⟦UTF-16 leading surrogate⟧(#utf-16-lead-surrogate)
+coder.[[UTF-8 bytes needed]]
+  ⟦UTF-8 bytes needed⟧(#utf-8-bytes-needed)
+coder.[[UTF-8 bytes seen]]
+  ⟦UTF-8 bytes seen⟧(#utf-8-bytes-seen)
+coder.[[UTF-8 code point]]
+  ⟦UTF-8 code point⟧(#utf-8-code-point)
+coder.[[UTF-8 lower boundary]]
+  ⟦UTF-8 lower boundary⟧(#utf-8-lower-boundary)
+coder.[[UTF-8 upper boundary]]
+  ⟦UTF-8 upper boundary⟧(#utf-8-upper-boundary)
+coder.[[gb18030 first]]
+  ⟦gb18030 first⟧(#gb18030-first)
+coder.[[gb18030 second]]
+  ⟦gb18030 second⟧(#gb18030-second)
+coder.[[gb18030 third]]
+  ⟦gb18030 third⟧(#gb18030-third)
+coder.[[index single-byte]]
+  ⟦index single-byte⟧(#index-single-byte)
+coder.[[is GBK]]
+  ⟦is GBK⟧(#gbk-flag)
+coder.[[is UTF-16BE decoder]]
+  ⟦is UTF-16BE decoder⟧(#utf-16be-decoder-flag)
+coder.[[replacement error returned]]
+  ⟦replacement error returned⟧(#replacement-error-returned-flag)
+false
+  false
+null
+  null
+steps($a)
+  an algorithm which $a
+  an algorithm which takes no arguments and $a
+steps(given $b: $a)
+  an algorithm which takes a _$b_ argument and $a
+thisObject
+  ⟦this⟧(webidl#this)
+true
+  true
+~ASCII~
+  ⟦ASCII⟧(#iso-2022-jp-decoder-ascii)
+  ⟦ASCII⟧(#iso-2022-jp-encoder-ascii)
+  ⟦ASCII⟧(=iso-2022-jp-decoder-ascii)
+~Roman~
+  ⟦Roman⟧(#iso-2022-jp-decoder-roman)
+  ⟦Roman⟧(#iso-2022-jp-encoder-roman)
+  ⟦Roman⟧(=iso-2022-jp-decoder-roman)
+~UTF-8~
+  ⟦UTF-8⟧(#utf-8)
+~continue~
+  ⟦continue⟧(#continue)
+~end-of-queue~
+  ⟦end-of-queue⟧(#end-of-stream)
+~error~
+  ⟦error⟧(#error)
+~escape start~
+  ⟦Escape start⟧(=iso-2022-jp-decoder-escape-start)
+  ⟦escape start⟧(#iso-2022-jp-decoder-escape-start)
+~escape~
+  ⟦Escape⟧(=iso-2022-jp-decoder-escape)
+  ⟦escape⟧(#iso-2022-jp-decoder-escape)
+~failure~
+  failure
+~finished~
+  ⟦finished⟧(#finished)
+~index Big5~
+  ⟦index Big5⟧(#index-big5)
+~index EUC-KR~
+  ⟦index EUC-KR⟧(#index-euc-kr)
+~index gb18030~
+  ⟦index gb18030⟧(#index-gb18030)
+~index jis0208~
+  ⟦index jis0208⟧(#index-jis0208)
+~jis0208~
+  ⟦jis0208⟧(#iso-2022-jp-encoder-jis0208)
+~katakana~
+  ⟦katakana⟧(#iso-2022-jp-decoder-katakana)
+  ⟦katakana⟧(=iso-2022-jp-decoder-katakana)
+~leading byte~
+  ⟦Leading byte⟧(=iso-2022-jp-decoder-lead-byte)
+  ⟦leading byte⟧(#iso-2022-jp-decoder-lead-byte)
+~replacement~
+  ⟦replacement⟧(#replacement)
+~trailing byte~
+  ⟦Trailing byte⟧(=iso-2022-jp-decoder-trail-byte)
+  ⟦trailing byte⟧(#iso-2022-jp-decoder-trail-byte)
+« $a »
+  the ⟦I/O queue⟧(#concept-stream) of bytes « $a »
+  the ⟦I/O queue⟧(#concept-stream) of scalar values « $a »
+« $a, $b »
+  two bytes whose values are $a and $b
+  « $a, $b »
+« $a, $b, $c »
+  three bytes $a $b $c
+  « $a, $b, $c »
+« $a, $b, $c, $d »
+  four bytes whose values are $a, $b, $c, $d
+« »
+  « »
+
+[cond]
+#isEmpty($a)
+  $a ⟦is empty⟧(infra#list-is-empty)
+$a < $b
+  $a is less than $b
+$a > $b
+  $a is greater than $b
+$a > $b and $a < $c
+  $a is greater than $b and less than $c
+$a >= $b
+  $a is equal to or greater than $b
+  $a is greater than or equal to $b
+$a >= $b and $a <= $c
+  $a is in the range $b to $c, inclusive
+$a >= $b and $a <= $c or $a >= $d and $a <= $e
+  $a is in the range $b to $c, inclusive, or $d to $e, inclusive
+$a and $b
+  $a and $b
+  $a, and $b
+$a and $b >= $c and $b <= $d
+  $a and $b is in the range $c to $d, inclusive
+$a and $b is 0x00 and $c is 0x00 and $d is 0x00
+  $a and $b, $c, and $d are 0x00
+$a and $b is null and $c is null
+  $a and $b and $c are null
+$a and ($b is not 0x00 or $c is not 0x00 or $d is not 0x00)
+  $a, and $b, $c, or $d is not 0x00
+$a and ($b is not null or $c is not null)
+  $a and either $b or $c is non-null
+$a contains $b
+  $a ⟦contains⟧(infra#list-contain) $b
+$a is $b
+  $a is $b
+$a is $b or $a is $c or $a >= $d and $a <= $e
+  $a is $b, $c, or in the range $d to $e, inclusive
+$a is ByteSequenceOf(« $b, $c, $d »)
+  $a is $b $c $d
+$a is a List or $a is an integer
+  $a is one or more ⟦items⟧(infra#list-item)
+$a is not $b
+  $a is not $b
+  $a is not equal to $b
+$a is not null
+  $a is non-null
+$a is not one of ($b, ~UTF-16BE~, ~UTF-16LE~)
+  $a is not $b or ⟦UTF-16BE/LE⟧(#utf-16be-le)
+$a is one of ($b, $c)
+  $a is $b or $c
+  $a is either $b or $c
+$a is one of ($b, $c, $d)
+  $a is $b, $c, or $d
+$a is one of ($b, $c, $d, $e, $f, $g)
+  $a is $b, $c, $d, $e, $f, or $g
+$a is one of ($b, ~UTF-16BE~, ~UTF-16LE~)
+  $a is $b or ⟦UTF-16BE/LE⟧(#utf-16be-le)
+$a is present
+  $a is given
+$a or $b
+  $a or $b
+  $a, or $b
+$a.[[kind]] is not ~decoder~
+  $a is not a ⟦decoder⟧(#decoder) instance
+$a.[[kind]] is not ~encoder~
+  $a is not an ⟦encoder⟧(#encoder) instance
+IsALeadingSurrogate($a) is true
+  $a is a ⟦leading surrogate⟧(infra#leading-surrogate)
+IsASurrogate($a) is false
+  $a is not a ⟦surrogate⟧(infra#surrogate)
+IsATrailingSurrogate($a) is true
+  $a is a ⟦trailing surrogate⟧(infra#trailing-surrogate)
+IsAnASCIIByte($a) is true
+  $a is an ⟦ASCII byte⟧(infra#ascii-byte)
+IsAnASCIIByte($a) is true or $a is $b
+  $a is an ⟦ASCII byte⟧(infra#ascii-byte) or $b
+IsAnASCIICodePoint($a) is true
+  $a is an ⟦ASCII code point⟧(infra#ascii-code-point)
+IsAnASCIICodePoint($a) is true or $a is $b
+  $a is an ⟦ASCII code point⟧(infra#ascii-code-point) or $b
+IsAnError($a) is false
+  $a is not an ⟦error⟧(#error)
+IsAnError($a) is true
+  $a is an ⟦error⟧(#error)
+  $a is ⟦error⟧(#error)
+not #isEmpty($a)
+  $a ⟦is not empty⟧(infra#list-is-empty)
+not ($a >= $b and $a <= $c)
+  $a is not in the range $b to $c, inclusive
+
+[step]
+#append(#last($b), $b); set $b[#listLength($b) - 2] = $a
+  ⟦insert⟧(infra#list-insert) $a before the last ⟦item⟧(infra#list-item) in $b
+#append($a, $b)
+  ⟦append⟧(infra#list-append) $a to $b
+$a; $b
+  $a and $b
+$a; $b; $c
+  $a, $b, and $c
+$a; set $b = $c; $d
+  $a, $b to $c, and $d
+$a; set $b = $c; set $d = $e
+  $a, $b to $c, and $d to $e
+break
+  ⟦break⟧(infra#iteration-break)
+continue
+  ⟦continue⟧(infra#iteration-continue)
+let $b = $a
+  Let _$b_ be $a
+note "nothing"
+  do nothing
+perform ? DecodeAndEnqueueAChunk($a, $b)
+  runs the ⟦decode and enqueue a chunk⟧(#decode-and-enqueue-a-chunk) algorithm with $a and $b
+perform ? EncodeAndEnqueueAChunk($a, $b)
+  runs the ⟦encode and enqueue a chunk⟧(#encode-and-enqueue-a-chunk) algorithm with $a and $b
+perform ? EncodeAndFlush($a)
+  runs the ⟦encode and flush⟧(#encode-and-flush) algorithm with $a
+perform ? FlushAndEnqueue($a)
+  runs the ⟦flush and enqueue⟧(#flush-and-enqueue) algorithm with $a
+perform EnqueueTheJavaScriptValueInStreams($a, $b)
+  ⟦enqueue⟧(streams#transformstream-enqueue) $a in $b
+perform ProcessAnItem($a, $b, $c, $d, $e)
+  ⟦process an item⟧(#concept-encoding-process) with $a, $b, $c, $d, and $e
+perform PushEach($a, $b)
+  ⟦push⟧(#concept-stream-push) a ⟦copy of⟧(webidl#dfn-get-buffer-source-copy) $a to $b
+perform Read(3, $a)
+  ⟦read⟧(#concept-stream-read) three bytes from $a
+perform Restore($a, $b)
+  ⟦Restore⟧(#concept-stream-prepend) $a to $b
+  ⟦restore⟧(#concept-stream-prepend) $a to $b
+return $a
+  return $a
+return ~failure~
+  return failure
+set $a = $a + $b
+  increment $a by $b
+set $a = $a + 1
+  increment $a by 1
+set $a = $b
+  Set $a to $b
+  set $a to $b
+set $a = $c; set $b = $c; $d
+  set $a and $b to $c, and $d
+set $a = $d; set $b = $d; set $c = $d; $e
+  set $a, $b, and $c to $d, and $e
+throw RangeError
+  ⟦throw⟧(webidl#dfn-throw) a ⟦`RangeError`⟧(webidl#exceptiondef-rangeerror)
+throw TypeError
+  ⟦throw⟧(webidl#dfn-throw) a ⟦`TypeError`⟧(webidl#exceptiondef-typeerror)
+
+[line]
+#append($b, $a)
+  ⟦Append⟧(infra#list-append) to $a $b.
+#remove($a, $b)
+  ⟦Remove⟧(infra#list-remove) $a from $b.
+$a; $b
+  $a and $b.
+$a; set $b = $c; $d
+  $a, $b to $c and $d.
+  $a, $b to $c, and $d.
+$a; set $b = $c; set $d = $e; $f
+  $a, $b to $c, $d to $e, and $f.
+$a; set $b = $d; set $c = $d; $e
+  $a, set $b and $c to $d, and $e.
+assert $a
+  ⟦Assert⟧(infra#assert): $a.
+assert $a is not a List or $a does not contain ~end-of-queue~
+  ⟦Assert⟧(infra#assert): $a is not a ⟦list⟧(infra#list) or it does not ⟦contain⟧(infra#list-contain) ⟦end-of-queue⟧(#end-of-stream).
+assert $a.[[kind]] is not ~decoder~ or every c in TheItemsOf($b) satisfies (IsASurrogate(c) is false)
+  ⟦Assert⟧(infra#assert): $a is not a ⟦decoder⟧(#decoder) instance or $b does not contain any ⟦surrogates⟧(infra#surrogate).
+else
+  Otherwise:
+  ↪ Otherwise
+else $a
+  Otherwise, $a.
+else if $a then
+  Otherwise, if $a, switch on _mode_ and run the associated steps:
+  Otherwise, if $a:
+  ↪ $a
+else if $a then $b
+  Otherwise, if $a, $b.
+else if $b is $a then
+  ↪ $a {$b is not named}
+else if $c >= $a and $c <= $b then
+  ↪ $a to $b, inclusive {$c is not named}
+else if $c is a byte value and $c >= $a and $c <= $b then
+  ↪ $a to $b {$c is not named}
+else if $f is a byte value and $f >= $a and $f <= $b and $f is not one of ($c, $d, $e) then
+  ↪ $a to $b, excluding $c, $d, and $e {$f is not named}
+else if $h is a byte value and $h >= $a and $h <= $b and $h is not one of ($c, $d, $e, $f, $g) then
+  ↪ $a to $b, excluding $c, $d, $e, $f, and $g {$h is not named}
+for each $b in $a
+  ⟦For each⟧(infra#list-iterate) _$b_ in $a:
+for each repetition in #integersFromTo(1, $a)
+  Perform the following step $a times:
+if $a >= 0xA1 and $a <= 0xFE and $b >= 0xA1 and $b <= 0xFE then if coder.[[EUC-JP jis0212]] is false then set $c = IndexCodePoint(($a - 0xA1) * 94 + $b - 0xA1, ~index jis0208~) else set $c = IndexCodePoint(($a - 0xA1) * 94 + $b - 0xA1, ~index jis0212~)
+  If $a and $b are both in the range 0xA1 to 0xFE, inclusive, then set $c to the ⟦index code point⟧(#index-code-point) for ($a − 0xA1) × 94 + $b − 0xA1 in ⟦index jis0208⟧(#index-jis0208) if ⟦EUC-JP jis0212⟧(#euc-jp-jis0212-flag) is false and in ⟦index jis0212⟧(#index-jis0212) otherwise.
+if $a >= <U+FF61 (｡)> and $a <= <U+FF9F (ﾟ)> then set $a = IndexCodePoint($a - 0xFF61, ~index ISO-2022-JP katakana~)
+  If $a is in the range U+FF61 (｡) to U+FF9F (ﾟ), inclusive, then set it to the ⟦index code point⟧(#index-code-point) for $a − 0xFF61 in ⟦index ISO-2022-JP katakana⟧(#index-iso-2022-jp-katakana).
+if $a is $b then
+  ⟦ISO-2022-JP⟧(#iso-2022-jp)'s ⟦decoder⟧(#decoder)'s ⟦handler⟧(#handler), given _ioQueue_ and _byte_, runs these steps, switching on $a: ↪ $b
+if $a is $b then set $a = $c
+  If $a is $b, then set it to $c.
+if $a is not null and $a >= 8836 and $a <= 10715 then return 0xE000 - 8836 + $a
+  If $a is in the range 8836 to 10715, inclusive, then return a code point whose value is 0xE000 − 8836 + $a.
+if $a then
+  If $a, based on _byte_:
+  If $a:
+  ↪ $a
+if $a then $b
+  If $a, $b.
+  If $a, then $b.
+if $a then $b else $c
+  If $a, then $b; otherwise, $c.
+if $a then perform WaitUntil(steps(if #listLength($c) >= $b then return true else return false))
+  If $a, then wait until its ⟦size⟧(infra#list-size) is at least $b. {$c is not named}
+if $a then return true else return false
+  The ⟦`fatal`⟧(=dom-textdecoder-fatal) getter steps are to return true if $a; otherwise false.
+if $a.[[encoding]] is one of (~UTF-8~, ~UTF-16BE~, ~UTF-16LE~) and $a.[[ignore BOM]] is false and $a.[[BOM seen]] is false then
+  If $a's ⟦encoding⟧(#textdecoder-encoding) is ⟦UTF-8⟧(#utf-8) or ⟦UTF-16BE/LE⟧(#utf-16be-le), and $a's ⟦ignore BOM⟧(#textdecoder-ignore-bom-flag) and ⟦BOM seen⟧(#textdecoder-bom-seen-flag) are false:
+if $b is $a then
+  ↪ $a {$b is not named}
+if $b is ~UTF-8~ then perform Read(3, $a) else perform Read(2, $a)
+  ⟦Read⟧(#concept-stream-read) three bytes from $a, if $b is ⟦UTF-8⟧(#utf-8); otherwise ⟦read⟧(#concept-stream-read) two bytes.
+if $b then let $d = $a else let $d = $c
+  Let _$d_ be $a if $b, otherwise $c.
+  Let _$d_ be $a if $b; otherwise $c.
+if $b then return $a else return $c
+  Return $a, if $b, and $c otherwise.
+if $c >= $a and $c <= $b then
+  ↪ $a to $b, inclusive {$c is not named}
+if $c is a byte value and $c >= $a and $c <= $b then
+  ↪ $a to $b {$c is not named}
+if IsAnError($a) is true then return $a.[[code point]]
+  If $a is an ⟦error⟧(#error), then return ⟦error⟧(#error)'s ⟦code point⟧(infra#code-point)'s ⟦value⟧(infra#code-point-value).
+if coder.[[ISO-2022-JP encoder state]] is ~Roman~ and (IsAnASCIICodePoint($a) is true and $a is not one of (<U+005C (\)>, <U+007E (~)>) or $a is one of (<U+00A5 (¥)>, <U+203E (‾)>)) then
+  If ⟦ISO-2022-JP encoder state⟧(#iso-2022-jp-encoder-state) is ⟦Roman⟧(#iso-2022-jp-encoder-roman) and $a is an ⟦ASCII code point⟧(infra#ascii-code-point), excluding U+005C (\) and U+007E (~), or is U+00A5 (¥) or U+203E (‾):
+if coder.[[is UTF-16BE decoder]] is true then let $c = « $a, $b » else let $c = « $b, $a »
+  Let _$c_ be a ⟦list⟧(infra#list) of two bytes whose values are $a and $b, if ⟦is UTF-16BE decoder⟧(#utf-16be-decoder-flag) is true; otherwise $b and $a.
+if not #isEmpty($a) and #last($a) is ~end-of-queue~ then
+  If the last ⟦item⟧(infra#list-item) in $a is ⟦end-of-queue⟧(#end-of-stream):
+in parts
+  Based on _byte_:
+  Let _codeUnit_ be the result of:
+  Let _count_ and _offset_ be based on the range _codePoint_ is in:
+let $b = $a
+  Let _$b_ be $a.
+let codeUnit = $a
+  $a.
+let count = $a; let offset = $b
+  $a and $b
+let entry = LastRangeUpToTheCodePoint($a); let $b = entry.[[code point]]; let $c = entry.[[pointer]]
+  Let _$b_ be the last code point in ⟦index gb18030 ranges⟧(#index-gb18030-ranges) that is less than or equal to $a and let _$c_ be its corresponding pointer.
+let entry = LastRangeUpToThePointer($a); let $b = entry.[[pointer]]; let $c = entry.[[code point]]
+  Let _$b_ be the last pointer in ⟦index gb18030 ranges⟧(#index-gb18030-ranges) that is less than or equal to $a and let _$c_ be its corresponding code point.
+let item = $a[0]; #removeFirst($a); return item
+  ⟦Remove⟧(infra#list-remove) $a[0] and return it.
+let queue = TheItemsOf($a); #append(~end-of-queue~, queue); return queue
+  Return an ⟦I/O queue⟧(#concept-stream) containing the ⟦items⟧(infra#list-item) in $a, in order, followed by ⟦end-of-queue⟧(#end-of-stream).
+let rows = « « 1133, « <U+00CA CODE POINT>, <U+0304 CODE POINT> », "Ê̄ (LATIN CAPITAL LETTER E WITH CIRCUMFLEX AND MACRON)" », « 1135, « <U+00CA CODE POINT>, <U+030C CODE POINT> », "Ê̌ (LATIN CAPITAL LETTER E WITH CIRCUMFLEX AND CARON)" », « 1164, « <U+00EA CODE POINT>, <U+0304 CODE POINT> », "ê̄ (LATIN SMALL LETTER E WITH CIRCUMFLEX AND MACRON)" », « 1166, « <U+00EA CODE POINT>, <U+030C CODE POINT> », "ê̌ (LATIN SMALL LETTER E WITH CIRCUMFLEX AND CARON)" » »; if some row in rows satisfies (row[0] is $a) then return (the row in rows satisfying (row[0] is $a))[1]
+  If there is a row in the table below whose first column is $a, then return the two code points listed in its second column (the third column is irrelevant): ‖ Pointer ‖ Code points ‖ Notes ‖ | 1133 | U+00CA U+0304 | Ê̄ (LATIN CAPITAL LETTER E WITH CIRCUMFLEX AND MACRON) | | 1135 | U+00CA U+030C | Ê̌ (LATIN CAPITAL LETTER E WITH CIRCUMFLEX AND CARON) | | 1164 | U+00EA U+0304 | ê̄ (LATIN SMALL LETTER E WITH CIRCUMFLEX AND MACRON) | | 1166 | U+00EA U+030C | ê̌ (LATIN SMALL LETTER E WITH CIRCUMFLEX AND CARON) |
+let rows = « « <U+E78D CODE POINT>, « 0xA6, 0xD9 » », « <U+E78E CODE POINT>, « 0xA6, 0xDA » », « <U+E78F CODE POINT>, « 0xA6, 0xDB » », « <U+E790 CODE POINT>, « 0xA6, 0xDC » », « <U+E791 CODE POINT>, « 0xA6, 0xDD » », « <U+E792 CODE POINT>, « 0xA6, 0xDE » », « <U+E793 CODE POINT>, « 0xA6, 0xDF » », « <U+E794 CODE POINT>, « 0xA6, 0xEC » », « <U+E795 CODE POINT>, « 0xA6, 0xED » », « <U+E796 CODE POINT>, « 0xA6, 0xF3 » », « <U+E81E CODE POINT>, « 0xFE, 0x59 » », « <U+E826 CODE POINT>, « 0xFE, 0x61 » », « <U+E82B CODE POINT>, « 0xFE, 0x66 » », « <U+E82C CODE POINT>, « 0xFE, 0x67 » », « <U+E832 CODE POINT>, « 0xFE, 0x6D » », « <U+E843 CODE POINT>, « 0xFE, 0x7E » », « <U+E854 CODE POINT>, « 0xFE, 0x90 » », « <U+E864 CODE POINT>, « 0xFE, 0xA0 » » »; if some row in rows satisfies (row[0] is $a) then return (the row in rows satisfying (row[0] is $a))[1]
+  If there is a row in the table below whose first column is $a, then return the two bytes on the same row listed in the second column: ‖ Code point ‖ Bytes ‖ | U+E78D | 0xA6 0xD9 | | U+E78E | 0xA6 0xDA | | U+E78F | 0xA6 0xDB | | U+E790 | 0xA6 0xDC | | U+E791 | 0xA6 0xDD | | U+E792 | 0xA6 0xDE | | U+E793 | 0xA6 0xDF | | U+E794 | 0xA6 0xEC | | U+E795 | 0xA6 0xED | | U+E796 | 0xA6 0xF3 | | U+E81E | 0xFE 0x59 | | U+E826 | 0xFE 0x61 | | U+E82B | 0xFE 0x66 | | U+E82C | 0xFE 0x67 | | U+E832 | 0xFE 0x6D | | U+E843 | 0xFE 0x7E | | U+E854 | 0xFE 0x90 | | U+E864 | 0xFE 0xA0 |
+let rows = « « « 0xEF, 0xBB, 0xBF », ~UTF-8~ », « « 0xFE, 0xFF », ~UTF-16BE~ », « « 0xFF, 0xFE », ~UTF-16LE~ » »; if some row in rows satisfies (ByteSequenceStartsWith($a, ByteSequenceOf(row[0])) is true) then return (the row in rows satisfying (ByteSequenceStartsWith($a, ByteSequenceOf(row[0])) is true))[1] else return null
+  For each of the rows in the table below, starting with the first one and going down, if $a ⟦starts with⟧(infra#byte-sequence-starts-with) the bytes given in the first column, then return the ⟦encoding⟧(#encoding) given in the cell in the second column of that row. Otherwise, return null. ‖ Byte order mark ‖ Encoding ‖ | 0xEF 0xBB 0xBF | ⟦UTF-8⟧(#utf-8) | | 0xFE 0xFF | ⟦UTF-16BE⟧(#utf-16be) | | 0xFF 0xFE | ⟦UTF-16LE⟧(#utf-16le) |
+note "nothing"
+  The ⟦`new TextEncoder()`⟧(=dom-textencoder) constructor steps are to do nothing.
+perform ? SetUpATextDecoderStream($a, $b, $c, $d)
+  ⟦Set up a text decoder stream⟧(#set-up-a-text-decoder-stream) with $a, $b, $c, and $d.
+perform ? SetUpInStreams3($a, $b, $c)
+  ⟦Set up⟧(streams#transformstream-set-up) $a with ⟦$b⟧(streams#transformstream-set-up-transformalgorithm) set to $b and ⟦$c⟧(streams#transformstream-set-up-flushalgorithm) set to $c.
+perform ? WriteAByteSequenceInWebidl(ByteSequenceOf(TheItemsOf($a)), $b, $c)
+  ⟦Write⟧(webidl#arraybufferview-write) the bytes in $a into $b, with ⟦startingOffset⟧(webidl#arraybufferview-write-startingoffset) set to $c.
+perform EnqueueTheJavaScriptValueInStreams($a, $b)
+  ⟦Enqueue⟧(streams#transformstream-enqueue) $a into $b.
+perform ProcessAQueue($a, $b, $c, $d)
+  ⟦Process a queue⟧(#concept-encoding-run) with $a, $b, $c, and $d.
+perform PushEach($a, $b)
+  ⟦Push⟧(#concept-stream-push) $a to $b.
+  ⟦Push⟧(#concept-stream-push) a ⟦copy of⟧(webidl#dfn-get-buffer-source-copy) $a to $b.
+perform PushEach(IsomorphicEncode(ConcatenationOf(« "&#", #radixString($a.[[code point]], 10), ";" »)), $b)
+  ⟦Push⟧(#concept-stream-push) 0x26 (&), 0x23 (#), followed by the shortest sequence of 0x30 (0) to 0x39 (9), inclusive, representing $a's ⟦code point⟧(infra#code-point)'s ⟦value⟧(infra#code-point-value) in base ten, followed by 0x3B (;) to $b.
+perform Restore($a, $b)
+  ⟦Restore⟧(#concept-stream-prepend) $a to $b.
+perform WaitUntil(steps(if $a or $b then return true else return false))
+  Wait until either $a, or $b, whichever comes first.
+repeat
+  While true:
+return $a
+  Return $a.
+  The ⟦`encoding`⟧(=dom-textdecoder-encoding) getter steps are to return $a.
+  The ⟦`encoding`⟧(=dom-textencoder-encoding) getter steps are to return $a.
+  The ⟦`ignoreBOM`⟧(=dom-textdecoder-ignorebom) getter steps are to return $a.
+return EncodingWithTheLabel($a)
+  If $a is an ⟦ASCII case-insensitive⟧(infra#ascii-case-insensitive) match for any of the labels listed in the table below, then return the corresponding ⟦encoding⟧(#encoding); otherwise return failure.
+return ~unused~
+  Return.
+set $a = $a + $b
+  Increment $a by $b.
+set $a = $a + 1
+  Increase $a by one.
+set $a = $a - 1
+  Decrease $a by one.
+set $a = $b
+  Set $a to $b
+  Set $a to $b.
+set $a = $b; set $c = $d
+  Set $a to $b and $c to $d.
+set $a = $c; set $b = $c
+  Set $a and $b to $c.
+set $a = $d; set $b = $d; set $c = $d
+  Set $a, $b, and $c to $d.
+set $a = $d; set $b = $d; set $c = $d; $e; $f
+  Set $a, $b, and $c to $d, $e, and $f.
+set $a = Appended($a, $b)
+  Append to $a $b.
+set $a = ByteSequenceOf(ItemsUntilTheEnd($a))
+  ⟦Convert⟧(#from-i-o-queue-convert) $a into a byte sequence.
+set $a = ConvertToAnIOQueue($a)
+  ⟦Convert⟧(#to-i-o-queue-convert) $a to an ⟦I/O queue⟧(#concept-stream) of scalar values.
+set $a = ConvertToAnIOQueue(CodeUnitsOf($a))
+  ⟦Convert⟧(#to-i-o-queue-convert) $a to an ⟦I/O queue⟧(#concept-stream) of ⟦code units⟧(infra#code-unit).
+set $a = « »
+  Set $a to a new ⟦I/O queue⟧(#concept-stream).
+set $b = Appended($b, $a)
+  Append $a to $b.
+set $b = WithoutLeadingAndTrailing($b, « $a »)
+  Remove any leading and trailing $a from $b.
+throw TypeError
+  ⟦Throw⟧(webidl#dfn-throw) a ⟦`TypeError`⟧(webidl#exceptiondef-typeerror).
+while $a
+  While $a:
+
+[plural]
+algorithm "IsASCIIWhitespace"
+  ⟦ASCII whitespace⟧(infra#ascii-whitespace)
+
+[holds]
+$a default $b
+  A boolean, initially false. {$a is not named} {$b is not named}
+  Null or a ⟦leading surrogate⟧(infra#leading-surrogate), initially null. {$a is not named} {$b is not named}
+Boolean default false
+  , which is a boolean, initially false.
+List of anything
+  An ⟦I/O queue⟧(#concept-stream) of bytes.
+Record
+  A ⟦decoder⟧(#decoder) instance.
+  An ⟦encoder⟧(#encoder) instance.
+anything
+  An ⟦encoding⟧(#encoding).
+anything default $a
+  An ⟦error mode⟧(#error-mode), initially $a.
+
+[notes]
+(Do nothing with those bytes.)

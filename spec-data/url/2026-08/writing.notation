@@ -1,0 +1,312 @@
+# How a host and a URL are written (§3.4, §4.3). Each definition says what a string has to be, so each is asked of a string. Where one part follows another,
+# the string is cut at the code point that separates them: a URL unit excludes U+0023 (#), so a fragment begins at the first one; no part in front of a query
+# has a U+003F (?), a scheme has no U+003A (:), and a host only has one between brackets.
+
+helper url-units: the code points of a string from one place up to another
+
+  operation Part(string, from, to)
+    if from > to then return ""
+    return CodePointsFromTo(string, from, to)
+
+helper url-units: the place of the first code point of a string that is _c_, from a place on, or ~none~
+
+  operation PlaceOf(string, c, from)
+    let points = StringToCodePoints(string)
+    for each i in TheExclusiveRange(from, #listLength(points))
+      if points[i] is c then return i
+    return ~none~
+
+helper url-units: whether a string begins with another one
+
+  operation BeginsWith(string, start)
+    if StartsWith(string, start) is true then return true else return false
+
+helper url-units: the strings between the U+002F (/) or the U+003A (:) of a string
+
+  operation PartsBetween(string, c)
+    return StrictlySplit(string, c)
+
+prose url-units: The URL units are URL code points and percent-encoded bytes.
+
+  operation ConsistsOfURLUnits(string)
+    let points = StringToCodePoints(string)
+    let i = 0
+    while i < #listLength(points)
+      if points[i] is <U+0025 (%)> then
+        if i + 2 >= #listLength(points) or IsAnASCIIHexDigit(points[i + 1]) is false or IsAnASCIIHexDigit(points[i + 2]) is false then return false
+        set i = i + 3
+      else
+        if IsAURLCodePoint(points[i]) is false then return false
+        set i = i + 1
+    return true
+
+helper url-units: “excluding U+002F (/) and U+003F (?)”, “excluding forbidden host code points”
+
+  operation HasNoneOf(string, excluded)
+    if some c in StringToCodePoints(string) satisfies (excluded contains c) then return false
+    return true
+
+# Hosts (§3.4).
+
+prose valid-host-string: A valid host string must be a valid domain string, a valid IPv4-address string, or: U+005B ([), followed by a valid IPv6-address string, followed by U+005D (]).
+
+  operation IsAValidHostString(string)
+    if IsAValidDomainString(string) is true or IsAValidIPv4AddressString(string) is true then return true
+    return IsAValidIPv6AddressStringInBrackets(string)
+
+helper valid-host-string: “U+005B ([), followed by a valid IPv6-address string, followed by U+005D (])”
+
+  operation IsAValidIPv6AddressStringInBrackets(string)
+    let n = CodePointLength(string)
+    if n < 2 or CodePointWithIndex(string, 0) is not <U+005B ([)> or CodePointWithIndex(string, n - 1) is not <U+005D (])> then return false
+    return IsAValidIPv6AddressString(Part(string, 1, n - 1))
+
+prose valid-domain-string: A valid domain string must be a string that is a valid domain.
+
+  operation IsAValidDomainString(string)
+    return IsValidDomain(string)
+
+prose valid-ipv4-address-string: A valid IPv4-address string must be four shortest possible strings of ASCII digits, representing a decimal number in the range 0 to 255, inclusive, separated from each other by U+002E (.).
+
+  operation IsAValidIPv4AddressString(string)
+    let parts = PartsBetween(string, <U+002E (.)>)
+    if #listLength(parts) is not 4 then return false
+    if every part in parts satisfies (IsAShortestNumber(part, 10, 255) is true) then return true
+    return false
+
+helper valid-ipv4-address-string: “shortest possible strings of ASCII digits, representing a decimal number in the range 0 to 255”, “a shortest possible string of ASCII hex digits, representing a hexadecimal number in the range 0 to 0xFFFF”
+
+  operation IsAShortestNumber(string, radix, most)
+    if string is "" or some c in StringToCodePoints(string) satisfies (IsARadixDigit(c, radix) is false) then return false
+    if CodePointLength(string) > 1 and CodePointWithIndex(string, 0) is <U+0030 (0)> then return false
+    if IntegerRepresentedBy(string, radix) > most then return false
+    return true
+
+prose valid-ipv6-address-string: A valid IPv6-address string must be one of the following: • a valid IPv6-pieces string with effective piece length 8. • a valid IPv6-pieces-and-IPv4 string with effective piece length 8. • U+003A U+003A (::), optionally preceded by a valid IPv6-pieces string, and optionally followed by either a valid IPv6-pieces string or a valid IPv6-pieces-and-IPv4 string, such that the sum of the effective piece lengths of the preceding and following strings is at most 7.
+
+  operation IsAValidIPv6AddressString(string)
+    if IsAValidIPv6PiecesString(string) is true or IsAValidIPv6PiecesAndIPv4String(string) is true then
+      if EffectivePieceLength(string) is 8 then return true else return false
+    let place = PlaceOfTheDoubleColon(string)
+    if place is ~none~ then return false
+    let before = Part(string, 0, place)
+    let after = Part(string, place + 2, CodePointLength(string))
+    if before is not "" and IsAValidIPv6PiecesString(before) is false then return false
+    if after is not "" and IsAValidIPv6PiecesString(after) is false and IsAValidIPv6PiecesAndIPv4String(after) is false then return false
+    if EffectivePieceLength(before) + EffectivePieceLength(after) <= 7 then return true
+    return false
+
+helper valid-ipv6-address-string: where “U+003A U+003A (::)” begins, or ~none~
+
+  operation PlaceOfTheDoubleColon(string)
+    for each i in TheExclusiveRange(0, CodePointLength(string) - 1)
+      if CodePointsFromTo(string, i, i + 2) is "::" then return i
+    return ~none~
+
+prose valid-ipv6-pieces-and-ipv4-string: A valid IPv6-pieces-and-IPv4 string is either a valid IPv6-pieces string, followed by U+003A (:), followed by a valid IPv4-address string; or a valid IPv4-address string alone.
+
+  operation IsAValidIPv6PiecesAndIPv4String(string)
+    if IsAValidIPv4AddressString(string) is true then return true
+    let parts = PartsBetween(string, <U+003A (:)>)
+    if #listLength(parts) < 2 or IsAValidIPv4AddressString(#last(parts)) is false then return false
+    return EachIsAValidIPv6Piece(#take(parts, #listLength(parts) - 1))
+
+prose valid-ipv6-pieces-string: A valid IPv6-pieces string is one or more valid IPv6-piece strings, separated from each other by U+003A (:).
+
+  operation IsAValidIPv6PiecesString(string)
+    return EachIsAValidIPv6Piece(PartsBetween(string, <U+003A (:)>))
+
+prose valid-ipv6-piece-string: A valid IPv6-piece string is a shortest possible string of ASCII hex digits, representing a hexadecimal number in the range 0 to 0xFFFF, inclusive.
+
+  operation EachIsAValidIPv6Piece(parts)
+    if every part in parts satisfies (IsAShortestNumber(part, 16, 0xFFFF) is true) then return true
+    return false
+
+prose effective-piece-length: The effective piece length of a valid IPv6-pieces string is the number of valid IPv6-piece strings it contains. The effective piece length of a valid IPv6-pieces-and-IPv4 string is the number of valid IPv6-piece strings it contains, plus 2.
+
+  operation EffectivePieceLength(string)
+    if string is "" then return 0
+    let parts = PartsBetween(string, <U+003A (:)>)
+    if IsAValidIPv4AddressString(#last(parts)) is true then return #listLength(parts) - 1 + 2
+    return #listLength(parts)
+
+prose valid-opaque-host-string: A valid opaque-host string must be one of the following: • one or more URL units excluding forbidden host code points • U+005B ([), followed by a valid IPv6-address string, followed by U+005D (]).
+
+  operation IsAValidOpaqueHostString(string)
+    if IsAValidIPv6AddressStringInBrackets(string) is true then return true
+    if string is "" or ConsistsOfURLUnits(string) is false then return false
+    if some c in StringToCodePoints(string) satisfies (IsAForbiddenHostCodePoint(c) is true) then return false
+    return true
+
+# URLs (§4.3).
+
+prose valid-url-string: A valid URL string must be either a relative-URL-with-fragment string or an absolute-URL-with-fragment string.
+
+  operation IsAValidURLString(string, base)
+    if IsAnAbsoluteURLWithFragmentString(string) is true then return true
+    if base is null then return false
+    return IsARelativeURLWithFragmentString(string, base)
+
+helper url-fragment-string: a string without what follows its first U+0023 (#), and what follows it, or ~none~. “… optionally followed by U+0023 (#) and a URL-fragment string”
+
+  operation CutAt(string, c)
+    let place = PlaceOf(string, c, 0)
+    if place is ~none~ then return « string, ~none~ »
+    return « Part(string, 0, place), Part(string, place + 1, CodePointLength(string)) »
+
+prose absolute-url-with-fragment-string: An absolute-URL-with-fragment string must be an absolute-URL string, optionally followed by U+0023 (#) and a URL-fragment string.
+
+  operation IsAnAbsoluteURLWithFragmentString(string)
+    let (url, fragment) = CutAt(string, <U+0023 (#)>)
+    if fragment is not ~none~ and IsAURLFragmentString(fragment) is false then return false
+    return IsAnAbsoluteURLString(url)
+
+prose absolute-url-string: An absolute-URL string must be one of the following: • a URL-scheme string that is an ASCII case-insensitive match for a special scheme and not an ASCII case-insensitive match for *"file"*, followed by U+003A (:) and a scheme-relative-special-URL string • a URL-scheme string that is not an ASCII case-insensitive match for a special scheme, followed by U+003A (:) and one of: a scheme-relative-URL string, a path-absolute-non-authority-URL string, or an opaque-path-URL string • a URL-scheme string that is an ASCII case-insensitive match for *"file"*, followed by U+003A (:) and a scheme-relative-file-URL string
+
+  operation IsAnAbsoluteURLString(string)
+    let (url, query) = CutAt(string, <U+003F (?)>)
+    if query is not ~none~ and IsAURLQueryString(query) is false then return false
+    let (scheme, rest) = CutAt(url, <U+003A (:)>)
+    if rest is ~none~ or IsAURLSchemeString(scheme) is false then return false
+    set scheme = AsciiLowercase(scheme)
+    if scheme is "file" then return IsASchemeRelativeFileURLString(rest)
+    if IsASpecialScheme(scheme) is true then return IsASchemeRelativeSpecialURLString(rest)
+    if IsASchemeRelativeURLString(rest) is true or IsAPathAbsoluteNonAuthorityURLString(rest) is true then return true
+    return IsAnOpaquePathURLString(rest)
+
+prose url-scheme-string: A URL-scheme string must be one ASCII alpha, followed by zero or more of ASCII alphanumeric, U+002B (+), U+002D (-), and U+002E (.).
+
+  operation IsAURLSchemeString(string)
+    let points = StringToCodePoints(string)
+    if #isEmpty(points) or IsAnASCIIAlpha(points[0]) is false then return false
+    if every c in points satisfies (IsAnASCIIAlphanumeric(c) is true or c is one of (<U+002B (+)>, <U+002D (-)>, <U+002E (.)>)) then return true
+    return false
+
+prose relative-url-with-fragment-string: A relative-URL-with-fragment string must be U+0023 (#) followed by a URL-fragment string, if base URL has an opaque path; otherwise, a relative-URL string, optionally followed by U+0023 (#) and a URL-fragment string.
+
+  operation IsARelativeURLWithFragmentString(string, base)
+    let (url, fragment) = CutAt(string, <U+0023 (#)>)
+    if fragment is not ~none~ and IsAURLFragmentString(fragment) is false then return false
+    if HasAnOpaquePath(base) is false then return IsARelativeURLString(url, base)
+    if url is "" and fragment is not ~none~ then return true
+    return false
+
+prose relative-url-string: A relative-URL string must be: • a path-absolute-non-authority-URL string, • a path-relative-scheme-less-URL string, • or, switching on base URL's scheme: ↪
+
+  operation IsARelativeURLString(string, base)
+    let (url, query) = CutAt(string, <U+003F (?)>)
+    if query is not ~none~ and IsAURLQueryString(query) is false then return false
+    if IsAPathAbsoluteNonAuthorityURLString(url) is true or IsAPathRelativeSchemeLessURLString(url) is true then return true
+    return IsARelativeURLStringOfTheScheme(url, base)
+
+prose scheme-relative-special-url-string: A scheme-relative-special-URL string must be *"//"*, followed by a valid host string, optionally followed by U+003A (:) and a URL-port string, optionally followed by a path-absolute-URL string.
+
+  operation IsASchemeRelativeSpecialURLString(string)
+    if BeginsWith(string, "//") is false then return false
+    let (host, port, path) = HostPortAndPath(string)
+    if IsAValidHostString(host) is false or IsAURLPortString(port) is false then return false
+    if path is "" then return true
+    return IsAPathAbsoluteURLString(path)
+
+helper scheme-relative-special-url-string: the parts of what follows *"//"*: the host up to the first U+003A (:) that is not between brackets, the port behind it, *""* without one, and the path from the first U+002F (/) on
+
+  operation HostPortAndPath(string)
+    let n = CodePointLength(string)
+    let slash = PlaceOf(string, <U+002F (/)>, 2)
+    if slash is ~none~ then set slash = n
+    let from = 2
+    let closing = PlaceOf(string, <U+005D (])>, 2)
+    if closing is not ~none~ and closing < slash then set from = closing
+    let colon = PlaceOf(string, <U+003A (:)>, from)
+    if colon is ~none~ or colon > slash then return « Part(string, 2, slash), "", Part(string, slash, n) »
+    return « Part(string, 2, colon), Part(string, colon + 1, slash), Part(string, slash, n) »
+
+prose url-port-string: A URL-port string must be one of the following: • the empty string • one or more ASCII digits representing a decimal number that is a 16-bit unsigned integer.
+
+  operation IsAURLPortString(string)
+    if string is "" then return true
+    if some c in StringToCodePoints(string) satisfies (IsAnASCIIDigit(c) is false) then return false
+    if IntegerRepresentedBy(string, 10) <= 65535 then return true
+    return false
+
+prose scheme-relative-url-string: A scheme-relative-URL string must be *"//"*, followed by an opaque-host-and-port string, optionally followed by a path-absolute-URL string.
+
+  operation IsASchemeRelativeURLString(string)
+    if BeginsWith(string, "//") is false then return false
+    let (host, port, path) = HostPortAndPath(string)
+    if IsAnOpaqueHostAndPortString(Part(string, 2, CodePointLength(string) - CodePointLength(path)), host, port) is false then return false
+    if path is "" then return true
+    return IsAPathAbsoluteURLString(path)
+
+prose opaque-host-and-port-string: An opaque-host-and-port string must be either the empty string or: a valid opaque-host string, optionally followed by U+003A (:) and a URL-port string.
+
+  operation IsAnOpaqueHostAndPortString(string, host, port)
+    if string is "" then return true
+    if IsAValidOpaqueHostString(host) is true and IsAURLPortString(port) is true then return true
+    return false
+
+prose scheme-relative-file-url-string: A scheme-relative-file-URL string must be *"//"*, optionally followed by one of the following: • a valid host string, optionally followed by a path-absolute-URL string • a path-absolute-URL string.
+
+  operation IsASchemeRelativeFileURLString(string)
+    if BeginsWith(string, "//") is false then return false
+    let n = CodePointLength(string)
+    if n is 2 then return true
+    let slash = PlaceOf(string, <U+002F (/)>, 2)
+    if slash is ~none~ then set slash = n
+    if slash > 2 and IsAValidHostString(Part(string, 2, slash)) is false then return false
+    if slash is n then return true
+    return IsAPathAbsoluteURLString(Part(string, slash, n))
+
+prose path-absolute-url-string: A path-absolute-URL string must be U+002F (/), followed by zero or more URL-path-segment strings, separated from each other by U+002F (/).
+
+  operation IsAPathAbsoluteURLString(string)
+    if BeginsWith(string, "/") is false then return false
+    return EachIsAURLPathSegmentString(Part(string, 1, CodePointLength(string)))
+
+helper path-absolute-url-string: “zero or more URL-path-segment strings, separated from each other by U+002F (/)”
+
+  operation EachIsAURLPathSegmentString(string)
+    if every segment in PartsBetween(string, <U+002F (/)>) satisfies (IsAURLPathSegmentString(segment) is true) then return true
+    return false
+
+prose path-absolute-non-authority-url-string: A path-absolute-non-authority-URL string must be a path-absolute-URL string that does not start with two U+002F (/) code points.
+
+  operation IsAPathAbsoluteNonAuthorityURLString(string)
+    if IsAPathAbsoluteURLString(string) is true and BeginsWith(string, "//") is false then return true
+    return false
+
+prose path-relative-url-string: A path-relative-URL string must be zero or more URL-path-segment strings, separated from each other by U+002F (/), and not start with U+002F (/).
+
+  operation IsAPathRelativeURLString(string)
+    if BeginsWith(string, "/") is true then return false
+    return EachIsAURLPathSegmentString(string)
+
+prose path-relative-scheme-less-url-string: A path-relative-scheme-less-URL string must be a path-relative-URL string that does not start with: a URL-scheme string, followed by U+003A (:).
+
+  operation IsAPathRelativeSchemeLessURLString(string)
+    let (scheme, rest) = CutAt(string, <U+003A (:)>)
+    if rest is not ~none~ and IsAURLSchemeString(scheme) is true then return false
+    return IsAPathRelativeURLString(string)
+
+prose opaque-path-url-string: An opaque-path-URL string must be zero or more URL units excluding U+003F (?), the first of which (if any) is not U+002F (/).
+
+  operation IsAnOpaquePathURLString(string)
+    if BeginsWith(string, "/") is true or HasNoneOf(string, « <U+003F (?)> ») is false then return false
+    return ConsistsOfURLUnits(string)
+
+prose url-path-segment-string: A URL-path-segment string must be one of the following: • zero or more URL units excluding U+002F (/) and U+003F (?), that together are not a single-dot URL path segment or a double-dot URL path segment. • a single-dot URL path segment • a double-dot URL path segment.
+
+  operation IsAURLPathSegmentString(string)
+    if IsASingleDotURLPathSegment(string) is true or IsADoubleDotURLPathSegment(string) is true then return true
+    if HasNoneOf(string, « <U+002F (/)>, <U+003F (?)> ») is false then return false
+    return ConsistsOfURLUnits(string)
+
+prose url-query-string: A URL-query string must be zero or more URL units.
+
+  operation IsAURLQueryString(string)
+    return ConsistsOfURLUnits(string)
+
+prose url-fragment-string: A URL-fragment string must be zero or more URL units.
+
+  operation IsAURLFragmentString(string)
+    return ConsistsOfURLUnits(string)

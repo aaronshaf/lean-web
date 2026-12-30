@@ -1,0 +1,39 @@
+clause percent-decode: To percent-decode a byte sequence _input_, run these steps:
+
+  operation PercentDecodeAByteSequence(input)
+    let output = ByteSequenceOf(« »)
+    for each byte in BytesOf(input) with the next at next
+      if byte is not 0x25 then set output = Appended(output, byte)
+      else if byte is 0x25 and AreInTheRanges(NextBytes(input, next, 2), 2, « 0x30, 0x39, 0x41, 0x46, 0x61, 0x66 ») is false then set output = Appended(output, byte)
+      else
+        let bytePoint = IntegerRepresentedBy(UTF8DecodeWithoutBOM(ByteSequenceOf(NextBytes(input, next, 2))), 16)
+        set output = Appended(output, bytePoint)
+        set next = next + 2
+    return output
+
+clause string-percent-decode: To percent-decode a scalar value string _input_:
+
+  operation PercentDecodeAScalarValueString(input)
+    let bytes = UTF8Encode(input)
+    return PercentDecodeAByteSequence(bytes)
+
+clause string-percent-encode-after-encoding: To percent-encode after encoding, given an encoding _encoding_, scalar value string _input_, and a percent-encode set _percentEncodeSet_:
+
+  operation PercentEncodeAfterEncoding(encoding, input, percentEncodeSet)
+    assert encoding is ~UTF-8~ or percentEncodeSet is one of (algorithm "IsInTheSpecialQueryPercentEncodeSet", algorithm "IsInTheApplicationXWwwFormUrlencodedPercentEncodeSet")
+    if percentEncodeSet is algorithm "IsInTheApplicationXWwwFormUrlencodedPercentEncodeSet" then let spaceAsPlus = true else let spaceAsPlus = false
+    let encoder = GetAnEncoder(encoding)
+    let inputQueue = ConvertToAnIOQueue(input)
+    let output = ""
+    let potentialError = 0
+    while potentialError is not null
+      let encodeOutput = « »
+      set potentialError = EncodeOrFail(inputQueue, encoder, encodeOutput)
+      for each byte in BytesOf(ByteSequenceOf(ItemsUntilTheEnd(encodeOutput)))
+        if spaceAsPlus is true and byte is 0x20 then set output = Appended(output, <U+002B (+)>); continue
+        let isomorph = byte
+        assert EveryNonASCIICodePointIsIn(percentEncodeSet) is true
+        if percentEncodeSet.(isomorph) is false then set output = Appended(output, isomorph)
+        else set output = Appended(output, PercentEncodeAByte(byte))
+      if potentialError is not null then set output = Appended(output, ConcatenationOf(« "%26%23", #radixString(potentialError, 10), "%3B" »))
+    return output

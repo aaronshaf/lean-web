@@ -1,0 +1,5 @@
+clause concept-encoding-get: To get an encoding from _label_ (a string):
+
+  operation GetAnEncoding(label)
+    set label = WithoutLeadingAndTrailing(label, « algorithm "IsASCIIWhitespace" »)
+    return EncodingWithTheLabel(label)

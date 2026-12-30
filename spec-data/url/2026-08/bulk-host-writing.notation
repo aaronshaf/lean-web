@@ -1,0 +1,7 @@
+clause valid-domain: A string _input_ is a valid domain if these steps return true:
+
+  operation IsValidDomain(input)
+    let domain = DomainParser(input, true)
+    if domain is ~failure~ then return false
+    if EndsInANumberChecker(domain) is true then return false
+    return true

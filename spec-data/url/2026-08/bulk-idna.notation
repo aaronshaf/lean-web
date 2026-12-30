@@ -1,0 +1,23 @@
+clause concept-domain-to-ascii: The domain parser algorithm, given a scalar value string _domain_ and a boolean _beStrict_, runs these steps. They return failure or a domain.
+
+  operation DomainParser(domain, beStrict)
+    let strictResult = DomainParserToASCII(domain, true)
+    if strictResult is ~failure~ then perform ValidationError(~domain-to-ASCII~)
+    if beStrict is true then
+      if strictResult is ~failure~ then return ~failure~
+      return strictResult
+    let result = null
+    if IsAnASCIIString(domain) is true then set result = AsciiLowercase(domain)
+    else
+      set result = DomainParserToASCII(domain, false)
+      if result is ~failure~ then return ~failure~
+    if result is "" then return ~failure~
+    if some c in StringToCodePoints(result) satisfies (IsAForbiddenDomainCodePoint(c) is true) then return ~failure~
+    return result
+
+clause concept-domain-to-unicode: The domain to Unicode algorithm, given a domain _domain_, runs these steps:
+
+  operation DomainToUnicode(domain)
+    let result = UnicodeToUnicode(domain, false, true, true, false, false, false)
+    if result is ~failure~ then return domain
+    return result

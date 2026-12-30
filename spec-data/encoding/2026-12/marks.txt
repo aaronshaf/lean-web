@@ -1,0 +1,148 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+preface/prose-1 reader
+  The UTF-8 encoding is the most appropriate encoding for interchange of
+preface/prose-2 reader
+  The other (legacy) encodings have been defined to some extent in the
+preface/prose-3 reader
+  In particular, this specification defines all those encodings, their
+preface/prose-4 reader
+  User agents have also significantly deviated from the labels listed in
+security-background/prose-1 reader
+  There is a set of encoding security issues when the producer and consumer
+security-background/requirement-1 reader
+  This is a larger issue for encodings that map anything that is an ASCII
+security-background/prose-2 reader
+  Encoders used by URLs found in HTML and HTML's form feature can also
+security-background/prose-3 reader
+  The problems outlined here go away when exclusively using UTF-8, which is
+terminology/prose-1 reader
+  This specification depends on the Infra Standard.
+terminology/prose-2 reader
+  Hexadecimal numbers are prefixed with *"0x"*.
+terminology/prose-3 words $a:single / $b:atom; words $a:single % $b:atom; words $a:single & $b:atom; words $a:single | $b:atom; words $a:single << $n:atom; words $a:single >> $n:atom
+  In equations, all numbers are integers, addition is represented by *"+"*,
+terminology/requirement-1 Ecma.Terms.integer
+  For logical right shifts operands must have at least twenty-one bits
+terminology/prose-4 steps concept-stream-push
+  To push a sequence of items to _ioQueue_ (an I/O queue) is to push each
+terminology/prose-5 reader
+  The Infra standard is expected to define some infrastructure around type
+encoding data names-and-labels/table-1
+  An encoding defines a mapping from a scalar value sequence to a byte
+name Web.Indexes.nameOf
+  An encoding defines a mapping from a scalar value sequence to a byte
+error-mode steps concept-encoding-run, concept-encoding-process, encode, encode-or-fail
+  An error mode as used below is *"replacement"* or *"fatal"* for a decoder
+names-and-labels/requirement-1 data names-and-labels/table-1
+  The table below lists all encodings and their labels user agents must
+names-and-labels/requirement-2 out it asks something of authors, and nothing of who reads what they make
+  Authors must use the UTF-8 encoding and must use its (ASCII
+names-and-labels/requirement-3 out it says how standards are to be written
+  New protocols and formats, as well as existing formats deployed in new
+names-and-labels/table-1 Web.Indexes.nameOf, Web.Indexes.encodingOf
+  ‖ Name ‖ Labels ‖ ‖ The Encoding ‖ | UTF-8 |
+index Web.Indexes.files, Web.Indexes.Index.point
+  Most legacy encodings make use of an index. An index is an ordered list
+indexes/prose-1 data indexes/table-1
+  To find the pointers and their corresponding code points in an index, let
+index-code-point Web.Indexes.Index.point
+  The index code point for _pointer_ in _index_ is the code point
+index-pointer Web.Indexes.Index.pointer
+  The index pointer for _codePoint_ in _index_ is the first pointer
+indexes/prose-2 head
+  These are the indexes defined by this specification, excluding index
+indexes/table-1 Web.Indexes.files, Web.Indexes.firstOfRanges
+  ‖ Index ‖ Index ‖ Index ‖ Index ‖ Notes ‖ | index Big5 |
+api/requirement-1 out it says what others may consider
+  This section uses terminology from Web IDL. Browser user agents must
+interface-mixin-textdecodercommon/prose-1 head
+  The `TextDecoderCommon` interface mixin defines common getters that are
+interface-mixin-textdecodercommon/prose-2 steps dom-textdecoder, set-up-a-text-decoder-stream
+  An encoding.
+interface-mixin-textdecodercommon/prose-3 steps dom-textdecoder-decode, set-up-a-text-decoder-stream
+  A decoder instance.
+interface-mixin-textdecodercommon/prose-4 steps dom-textdecoder-decode, set-up-a-text-decoder-stream
+  An I/O queue of bytes.
+interface-mixin-textdecodercommon/prose-5 data textdecoder-ignore-bom-flag
+  A boolean, initially false.
+interface-mixin-textdecodercommon/prose-6 data textdecoder-bom-seen-flag
+  A boolean, initially false.
+interface-mixin-textdecodercommon/prose-7 data textdecoder-error-mode
+  An error mode, initially *"replacement"*.
+interface-textdecoder/requirement-1 text webidl#dfn-get-buffer-source-copy
+  The memory exposed by `SharedArrayBuffer` objects does not adhere to data
+interface-mixin-textencodercommon/prose-1 reader
+  The `TextEncoderCommon` interface mixin defines common getters that are
+interface-textencoder/prose-1 reader
+  See the warning for `SharedArrayBuffer` objects above.
+interface-textdecoderstream/prose-1 reader
+  See the warning for `SharedArrayBuffer` objects above.
+interface-textencoderstream/prose-1 head
+  A `TextEncoderStream` object has an associated:
+interface-textencoderstream/prose-2 steps dom-textencoderstream
+  An encoder instance.
+interface-textencoderstream/prose-3 data textencoderstream-pending-high-surrogate
+  Null or a leading surrogate, initially null.
+utf-8-decoder/prose-1 head
+  UTF-8's decoder has an associated:
+utf-8-decoder/prose-2 steps decoder
+  Each a number, initially 0.
+utf-8-decoder/prose-3 steps decoder
+  A byte, initially 0x80.
+utf-8-decoder/prose-4 steps decoder
+  A byte, initially 0xBF.
+single-byte-encoding Web.Indexes.files; steps decoder, encoder, single-byte-decoder, single-byte-encoder
+  An encoding where each byte is either a single code point or nothing, is
+legacy-single-byte-encodings/table-1 Web.Indexes.files
+  | IBM866 | index-ibm866.txt | index IBM866 visualization | index IBM866
+gbk-decoder/prose-1 steps decoder
+  GBK's decoder is gb18030's decoder.
+gbk-encoder/prose-1 steps encoder
+  GBK's encoder is gb18030's encoder with its is GBK set to true.
+gb18030-decoder/prose-1 head
+  gb18030's decoder has an associated:
+gb18030-decoder/prose-2 steps decoder
+  Each a byte, initially 0x00.
+euc-jp-decoder/prose-1 head
+  EUC-JP's decoder has an associated:
+euc-jp-decoder/prose-2 steps decoder
+  A boolean, initially false.
+euc-jp-decoder/prose-3 steps decoder
+  A byte, initially 0x00.
+iso-2022-jp-decoder/prose-1 head
+  ISO-2022-JP's decoder has an associated:
+iso-2022-jp-decoder/prose-2 steps iso-2022-jp-decoder-state+1
+  ISO-2022-JP decoder state
+iso-2022-jp-decoder/prose-3 steps decoder
+  A state, initially ASCII.
+iso-2022-jp-decoder/prose-4 steps decoder
+  A state, initially ASCII.
+iso-2022-jp-decoder/prose-5 steps decoder
+  A byte, initially 0x00.
+iso-2022-jp-decoder/prose-6 steps decoder
+  A boolean, initially false.
+utf-16be-le steps get-an-output-encoding, get-an-encoder, concept-td-serialize
+  UTF-16BE/LE is UTF-16BE or UTF-16LE.
+shared-utf-16-decoder/prose-1 head
+  shared UTF-16 decoder has an associated:
+shared-utf-16-decoder/prose-2 steps decoder
+  Null or a byte, initially null.
+shared-utf-16-decoder/prose-3 steps decoder
+  Null or a leading surrogate, initially null.
+shared-utf-16-decoder/prose-4 steps decoder
+  A boolean, initially false.
+utf-16be-decoder/prose-1 steps decoder
+  UTF-16BE's decoder is shared UTF-16 decoder with its is UTF-16BE decoder
+utf-16le-decoder/prose-1 steps decoder
+  UTF-16LE's decoder is shared UTF-16 decoder.
+browser-ui/requirement-1 out it says what others may consider
+  Browsers are encouraged to not enable overriding the encoding of a
+implementation-considerations/prose-1 out it says what others may consider
+  Instead of supporting I/O queues with arbitrary restore, the decoders for
+implementation-considerations/prose-2 out it says what others may consider
+  The ability to unread the current byte.
+implementation-considerations/prose-3 out it says what others may consider
+  A single-byte buffer for gb18030 (an ASCII byte) and ISO-2022-JP (0x24 or
+implementation-considerations/prose-4 out it says what others may consider
+  The ISO-2022-JP encoder needs ISO-2022-JP encoder state as additional

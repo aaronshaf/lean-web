@@ -1,0 +1,56 @@
+clause gb18030-decoder: gb18030's decoder's handler, given _ioQueue_ and _byte_, runs these steps:
+
+  operation Gb18030Decoder(coder, ioQueue, byte)
+    if byte is ~end-of-queue~ and coder.[[gb18030 first]] is 0x00 and coder.[[gb18030 second]] is 0x00 and coder.[[gb18030 third]] is 0x00 then return ~finished~
+    if byte is ~end-of-queue~ and (coder.[[gb18030 first]] is not 0x00 or coder.[[gb18030 second]] is not 0x00 or coder.[[gb18030 third]] is not 0x00) then set coder.[[gb18030 first]] = 0x00; set coder.[[gb18030 second]] = 0x00; set coder.[[gb18030 third]] = 0x00; return ~error~
+    if coder.[[gb18030 third]] is not 0x00 then
+      if not (byte >= 0x30 and byte <= 0x39) then
+        perform Restore(« coder.[[gb18030 second]], coder.[[gb18030 third]], byte », ioQueue)
+        set coder.[[gb18030 first]] = 0x00; set coder.[[gb18030 second]] = 0x00; set coder.[[gb18030 third]] = 0x00
+        return ~error~
+      let codePoint = IndexGb18030RangesCodePoint((coder.[[gb18030 first]] - 0x81) * (10 * 126 * 10) + (coder.[[gb18030 second]] - 0x30) * (10 * 126) + (coder.[[gb18030 third]] - 0x81) * 10 + byte - 0x30)
+      set coder.[[gb18030 first]] = 0x00; set coder.[[gb18030 second]] = 0x00; set coder.[[gb18030 third]] = 0x00
+      if codePoint is null then return ~error~
+      return codePoint
+    if coder.[[gb18030 second]] is not 0x00 then
+      if byte >= 0x81 and byte <= 0xFE then set coder.[[gb18030 third]] = byte; return ~continue~
+      perform Restore(« coder.[[gb18030 second]], byte », ioQueue); set coder.[[gb18030 first]] = 0x00; set coder.[[gb18030 second]] = 0x00; return ~error~
+    if coder.[[gb18030 first]] is not 0x00 then
+      if byte >= 0x30 and byte <= 0x39 then set coder.[[gb18030 second]] = byte; return ~continue~
+      let leading = coder.[[gb18030 first]]
+      set coder.[[gb18030 first]] = 0x00
+      let pointer = null
+      if byte < 0x7F then let offset = 0x40 else let offset = 0x41
+      if byte >= 0x40 and byte <= 0x7E or byte >= 0x80 and byte <= 0xFE then set pointer = (leading - 0x81) * 190 + (byte - offset)
+      if pointer is null then let codePoint = null else let codePoint = IndexCodePoint(pointer, ~index gb18030~)
+      if codePoint is not null then return codePoint
+      if IsAnASCIIByte(byte) is true then perform Restore(byte, ioQueue)
+      return ~error~
+    if IsAnASCIIByte(byte) is true then return byte
+    if byte is 0x80 then return <U+20AC (€)>
+    if byte >= 0x81 and byte <= 0xFE then set coder.[[gb18030 first]] = byte; return ~continue~
+    return ~error~
+
+clause gb18030-encoder: gb18030's encoder's handler, given _unused_ and _codePoint_, runs these steps:
+
+  operation Gb18030Encoder(coder, unused, codePoint)
+    if codePoint is ~end-of-queue~ then return ~finished~
+    if IsAnASCIICodePoint(codePoint) is true then return codePoint
+    if codePoint is <U+E5E5 CODE POINT> then return Record { [[code point]]: codePoint }
+    if coder.[[is GBK]] is true and codePoint is <U+20AC (€)> then return 0x80
+    let rows = « « <U+E78D CODE POINT>, « 0xA6, 0xD9 » », « <U+E78E CODE POINT>, « 0xA6, 0xDA » », « <U+E78F CODE POINT>, « 0xA6, 0xDB » », « <U+E790 CODE POINT>, « 0xA6, 0xDC » », « <U+E791 CODE POINT>, « 0xA6, 0xDD » », « <U+E792 CODE POINT>, « 0xA6, 0xDE » », « <U+E793 CODE POINT>, « 0xA6, 0xDF » », « <U+E794 CODE POINT>, « 0xA6, 0xEC » », « <U+E795 CODE POINT>, « 0xA6, 0xED » », « <U+E796 CODE POINT>, « 0xA6, 0xF3 » », « <U+E81E CODE POINT>, « 0xFE, 0x59 » », « <U+E826 CODE POINT>, « 0xFE, 0x61 » », « <U+E82B CODE POINT>, « 0xFE, 0x66 » », « <U+E82C CODE POINT>, « 0xFE, 0x67 » », « <U+E832 CODE POINT>, « 0xFE, 0x6D » », « <U+E843 CODE POINT>, « 0xFE, 0x7E » », « <U+E854 CODE POINT>, « 0xFE, 0x90 » », « <U+E864 CODE POINT>, « 0xFE, 0xA0 » » »; if some row in rows satisfies (row[0] is codePoint) then return (the row in rows satisfying (row[0] is codePoint))[1]
+    let pointer = IndexPointer(codePoint, ~index gb18030~)
+    if pointer is not null then
+      let leading = #floor(pointer / 190) + 0x81
+      let trailing = pointer modulo 190
+      if trailing < 0x3F then let offset = 0x40 else let offset = 0x41
+      return « leading, trailing + offset »
+    if coder.[[is GBK]] is true then return Record { [[code point]]: codePoint }
+    set pointer = IndexGb18030RangesPointer(codePoint)
+    let byte1 = #floor(pointer / (10 * 126 * 10))
+    set pointer = pointer modulo (10 * 126 * 10)
+    let byte2 = #floor(pointer / (10 * 126))
+    set pointer = pointer modulo (10 * 126)
+    let byte3 = #floor(pointer / 10)
+    let byte4 = pointer modulo 10
+    return « byte1 + 0x81, byte2 + 0x30, byte3 + 0x81, byte4 + 0x30 »

@@ -1,0 +1,92 @@
+# What is generated differently from how the Encoding Standard writes it, because its hooks take I/O queues and nobody who calls them has one, or
+# because a queue without an end would wait for ever (spec 010 FR7). Each has a page in docs/spec-issues/ and an entry in DIFFERENCES.md. The
+# transcription itself says what the text says.
+
+correction hooks-that-take-queues
+  in utf-8-decode UTF8Decode
+  step 1
+    let buffer = ByteSequenceOf(Peek(3, ioQueue))
+  becomes
+    set ioQueue = AsAnIOQueue(ioQueue)
+    let buffer = ByteSequenceOf(Peek(3, ioQueue))
+
+correction hooks-that-take-queues
+  in utf-8-decode UTF8Decode
+  step 4
+    return output
+  becomes
+    return TheStringIn(output)
+
+correction hooks-that-take-queues
+  in utf-8-decode-without-bom UTF8DecodeWithoutBOM
+  step 1
+    perform ProcessAQueue(AnInstanceOfTheDecoderOf(~UTF-8~), ioQueue, output, "replacement")
+  becomes
+    set ioQueue = AsAnIOQueue(ioQueue)
+    perform ProcessAQueue(AnInstanceOfTheDecoderOf(~UTF-8~), ioQueue, output, "replacement")
+
+correction hooks-that-take-queues
+  in utf-8-decode-without-bom UTF8DecodeWithoutBOM
+  step 2
+    return output
+  becomes
+    return TheStringIn(output)
+
+correction hooks-that-take-queues
+  in utf-8-decode-without-bom-or-fail UTF8DecodeWithoutBOMOrFail
+  step 1
+    let potentialError = ProcessAQueue(AnInstanceOfTheDecoderOf(~UTF-8~), ioQueue, output, "fatal")
+  becomes
+    set ioQueue = AsAnIOQueue(ioQueue)
+    let potentialError = ProcessAQueue(AnInstanceOfTheDecoderOf(~UTF-8~), ioQueue, output, "fatal")
+
+correction hooks-that-take-queues
+  in utf-8-decode-without-bom-or-fail UTF8DecodeWithoutBOMOrFail
+  step 3
+    return output
+  becomes
+    return TheStringIn(output)
+
+correction hooks-that-take-queues
+  in decode DecodeInEncoding
+  step 1
+    let BOMEncoding = BOMSniff(ioQueue)
+  becomes
+    set ioQueue = AsAnIOQueue(ioQueue)
+    let BOMEncoding = BOMSniff(ioQueue)
+
+correction hooks-that-take-queues
+  in decode DecodeInEncoding
+  step 4
+    return output
+  becomes
+    return TheStringIn(output)
+
+correction hooks-that-take-queues
+  in encode EncodeInEncoding
+  step 1
+    let encoder = GetAnEncoder(encoding)
+  becomes
+    set ioQueue = AsAnIOQueue(ioQueue)
+    let encoder = GetAnEncoder(encoding)
+
+correction hooks-that-take-queues
+  in encode EncodeInEncoding
+  step 3
+    return output
+  becomes
+    return TheBytesIn(output)
+
+correction hooks-that-take-queues
+  in encode-and-flush EncodeAndFlush
+  step 1.1
+    let chunk = ? CreateAUint8ArrayObject(« 0xEF, 0xBF, 0xBD », encoder.[[Realm]])
+  becomes
+    let chunk = ? CreateAUint8ArrayObject(« 0xEF, 0xBF, 0xBD, ~end-of-queue~ », encoder.[[Realm]])
+
+correction stream-decoder-without-an-end
+  in set-up-a-text-decoder-stream SetUpATextDecoderStream
+  step 6
+    set stream.[[I O queue]] = « »
+  becomes
+    set stream.[[I O queue]] = « ~end-of-queue~ »

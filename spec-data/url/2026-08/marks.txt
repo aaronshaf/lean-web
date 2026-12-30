@@ -1,0 +1,152 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+goals/prose-1 reader
+  The URL standard takes the following approach towards making URLs fully
+goals/prose-2 reader
+  Align RFC 3986 and RFC 3987 with contemporary implementations and
+goals/prose-3 reader
+  Standardize on the term URL. URI and IRI are just confusing. In practice
+goals/prose-4 reader
+  Supplanting Origin of a URI [sic].
+goals/prose-5 reader
+  Define URL's existing JavaScript API in full detail and add enhancements
+goals/prose-6 reader
+  Ensure the combination of parser, serializer, and API guarantee
+infrastructure/prose-1 reader
+  This specification depends on Infra.
+infrastructure/prose-2 reader
+  Some terms used in this specification are defined in the following
+infrastructure/prose-3 reader
+  Encoding
+infrastructure/prose-4 reader
+  File API
+infrastructure/prose-5 reader
+  HTML
+infrastructure/prose-6 reader
+  Unicode IDNA Compatibility Processing
+infrastructure/prose-7 reader
+  Web IDL
+writing/table-1 steps concept-domain-to-ascii, concept-host-parser, concept-ipv4-parser, ipv4-number-parser, concept-ipv6-parser, concept-opaque-host-parser, concept-basic-url-parser
+  ‖ Error type ‖ Error description ‖ Failure ‖ ‖ IDNA ‖ |
+percent-encoded-bytes/requirement-1 reader
+  Using anything but UTF-8 decode without BOM when _input_ contains bytes
+percent-encode-set steps c0-control-percent-encode-set, string-percent-encode-after-encoding
+  A percent-encode set is a set of code points.
+security-considerations/prose-1 reader
+  The security of a URL is a function of its environment. Care is to be
+security-considerations/prose-2 reader
+  When rendering and allocating new URLs *"spoofing"* needs to be
+security-considerations/requirement-1 reader
+  When passing a URL from party _A_ to _B_, both need to carefully consider
+hosts-(domains-and-ip-addresses)/prose-1 reader
+  At a high level, a host, valid host string, host parser, and host
+hosts-(domains-and-ip-addresses)/prose-2 reader
+  The host parser takes an arbitrary scalar value string and returns either
+hosts-(domains-and-ip-addresses)/prose-3 reader
+  A host can be seen as the in-memory representation.
+hosts-(domains-and-ip-addresses)/prose-4 reader
+  A valid host string defines what input would not trigger a validation
+hosts-(domains-and-ip-addresses)/prose-5 reader
+  The host serializer takes a host and returns an ASCII string. (If that
+host-miscellaneous/requirement-1 out it says how standards are to be written
+  Specifications should prefer the origin concept for security decisions.
+host-writing/prose-1 reader
+  Ideally we define this in terms of a sequence of code points that make up
+host-writing/prose-2 steps valid-ipv6-address-string
+  a valid IPv6-pieces string with effective piece length 8.
+host-writing/prose-3 steps valid-ipv6-address-string
+  a valid IPv6-pieces-and-IPv4 string with effective piece length 8.
+host-writing/prose-4 steps valid-ipv6-address-string
+  U+003A U+003A (::), optionally preceded by a valid IPv6-pieces string,
+host-writing/prose-5 steps valid-opaque-host-string
+  one or more URL units excluding forbidden host code points
+host-writing/prose-6 steps valid-opaque-host-string
+  U+005B ([), followed by a valid IPv6-address string, followed by U+005D
+host-equivalence/prose-1 reader
+  Certificate comparison requires a host equivalence check that ignores the
+urls/prose-1 reader
+  At a high level, a URL, valid URL string, URL parser, and URL serializer
+urls/prose-2 reader
+  The URL parser takes an arbitrary scalar value string and returns either
+urls/prose-3 reader
+  A URL can be seen as the in-memory representation.
+urls/prose-4 reader
+  A valid URL string defines what input would not trigger a validation
+urls/prose-5 reader
+  The URL serializer takes a URL and returns an ASCII string. (If that
+url-miscellaneous/table-1 steps special-scheme
+  ‖ Special scheme ‖ Default port ‖ | *"ftp"* | 21 | | *"file"* |
+concept-base-url steps concept-basic-url-parser
+  A URL can be designated as base URL.
+url-miscellaneous/prose-1 steps start-with-a-windows-drive-letter
+  its length is greater than or equal to 2
+url-miscellaneous/prose-2 steps start-with-a-windows-drive-letter
+  its first two code points are a Windows drive letter
+url-miscellaneous/prose-3 steps start-with-a-windows-drive-letter
+  its length is 2 or its third code point is U+002F (/), U+005C (\), U+003F
+url-writing/prose-1 steps absolute-url-string
+  a URL-scheme string that is an ASCII case-insensitive match for a special
+url-writing/prose-2 steps absolute-url-string
+  a URL-scheme string that is not an ASCII case-insensitive match for a
+url-writing/prose-3 steps absolute-url-string
+  a URL-scheme string that is an ASCII case-insensitive match for *"file"*,
+url-writing/prose-4 steps absolute-url-string
+  any optionally followed by U+003F (?) and a URL-query string.
+url-scheme-string steps url-scheme-string
+  A URL-scheme string must be one ASCII alpha, followed by zero or more of
+url-writing/prose-5 steps relative-url-string
+  a path-absolute-non-authority-URL string,
+url-writing/prose-6 steps relative-url-string
+  a path-relative-scheme-less-URL string,
+url-writing/prose-7 steps relative-url-string
+  any optionally followed by U+003F (?) and a URL-query string.
+url-writing/prose-8 steps url-port-string
+  the empty string
+url-writing/prose-9 steps url-port-string
+  one or more ASCII digits representing a decimal number that is a 16-bit
+url-writing/prose-10 steps scheme-relative-file-url-string
+  a valid host string, optionally followed by a path-absolute-URL string
+url-writing/prose-11 steps scheme-relative-file-url-string
+  a path-absolute-URL string.
+url-writing/prose-12 steps url-path-segment-string
+  zero or more URL units excluding U+002F (/) and U+003F (?), that together
+url-writing/prose-13 steps url-path-segment-string
+  a single-dot URL path segment
+url-writing/prose-14 steps url-path-segment-string
+  a double-dot URL path segment.
+url-rendering/requirement-1 out it says what others may consider
+  A URL should be rendered in its serialized form, with modifications
+url-rendering-simplification/prose-1 out it says what others may consider
+  Remove components that can provide opportunities for spoofing or distract
+url-rendering-simplification/requirement-1 out it says what others may consider
+  Browsers may render only a URL's host in places where it is important for
+url-rendering-simplification/requirement-2 out it says what others may consider
+  Browsers should not render a URL's username and password, as they can be
+url-rendering-simplification/requirement-3 out it says what others may consider
+  Browsers may render a URL without its scheme if the display surface only
+url-rendering-elision/requirement-1 out it says what others may consider
+  In a space-constrained display, URLs should be elided carefully to avoid
+url-rendering-elision/requirement-2 out it says what others may consider
+  Browsers should ensure that at least the registrable domain can be shown
+url-rendering-elision/requirement-3 out it says what others may consider
+  When the full host cannot be rendered, browsers should elide domain
+url-rendering-i18n/requirement-1 out it says what others may consider
+  Internationalized domain names (IDNs), special characters, and
+url-rendering-i18n/requirement-2 out it says what others may consider
+  If URL's host is a domain, browsers should render it by running domain to
+url-rendering-i18n/requirement-3 out it says what others may consider
+  URLs are particularly prone to confusion between host and path when they
+url-rendering-i18n/requirement-4 out it says what others may consider
+  Browsers should render bidirectional text as if it were in a
+concept-urlencoded steps concept-urlencoded-parser, concept-urlencoded-serializer
+  The `application/x-www-form-urlencoded` format provides a way to encode a
+api/requirement-1 out it says what others may consider
+  This section uses terminology from Web IDL. Browser user agents must
+url-class/prose-1 head
+  A `URL` object has an associated:
+interface-urlsearchparams/prose-1 head
+  A `URLSearchParams` object has an associated:
+url-apis-elsewhere/requirement-1 out it says how standards are to be written
+  A standard that exposes URLs, should expose the URL as a string (by
+url-apis-elsewhere/requirement-2 out it says how standards are to be written
+  If a standard decides to use a variant of the name *"URL"* for a feature

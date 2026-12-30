@@ -1,0 +1,23 @@
+clause shared-utf-16-decoder: shared UTF-16 decoder's handler, given _ioQueue_ and _byte_, runs these steps:
+
+  operation SharedUTF16Decoder(coder, ioQueue, byte)
+    if byte is ~end-of-queue~ and (coder.[[UTF-16 leading byte]] is not null or coder.[[UTF-16 leading surrogate]] is not null) then set coder.[[UTF-16 leading byte]] = null; set coder.[[UTF-16 leading surrogate]] = null; return ~error~
+    if byte is ~end-of-queue~ and coder.[[UTF-16 leading byte]] is null and coder.[[UTF-16 leading surrogate]] is null then return ~finished~
+    if coder.[[UTF-16 leading byte]] is null then set coder.[[UTF-16 leading byte]] = byte; return ~continue~
+    in parts
+      if coder.[[is UTF-16BE decoder]] is true then
+        let codeUnit = coder.[[UTF-16 leading byte]] * 2 ^ 8 + byte
+      else if coder.[[is UTF-16BE decoder]] is false then
+        let codeUnit = byte * 2 ^ 8 + coder.[[UTF-16 leading byte]]
+    set coder.[[UTF-16 leading byte]] = null
+    if coder.[[UTF-16 leading surrogate]] is not null then
+      let leadingSurrogate = coder.[[UTF-16 leading surrogate]]
+      set coder.[[UTF-16 leading surrogate]] = null
+      if IsATrailingSurrogate(codeUnit) is true then return ScalarValueFromSurrogates(leadingSurrogate, codeUnit)
+      let byte1 = #floor(codeUnit / 2 ^ 8)
+      let byte2 = #bitAnd(codeUnit, 0x00FF)
+      if coder.[[is UTF-16BE decoder]] is true then let bytes = « byte1, byte2 » else let bytes = « byte2, byte1 »
+      perform Restore(bytes, ioQueue); return ~error~
+    if IsALeadingSurrogate(codeUnit) is true then set coder.[[UTF-16 leading surrogate]] = codeUnit; return ~continue~
+    if IsATrailingSurrogate(codeUnit) is true then return ~error~
+    return codeUnit

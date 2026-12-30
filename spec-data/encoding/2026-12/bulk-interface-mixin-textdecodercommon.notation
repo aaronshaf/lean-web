@@ -1,0 +1,11 @@
+clause concept-td-serialize: The serialize I/O queue algorithm, given _decoder_ (a `TextDecoderCommon`) and _ioQueue_ (an I/O queue of scalar values), runs these steps:
+
+  operation SerializeIOQueue(decoder, ioQueue)
+    let output = ""
+    repeat
+      let item = ReadAnItem(ioQueue)
+      if item is ~end-of-queue~ then return output
+      if decoder.[[encoding]] is one of (~UTF-8~, ~UTF-16BE~, ~UTF-16LE~) and decoder.[[ignore BOM]] is false and decoder.[[BOM seen]] is false then
+        set decoder.[[BOM seen]] = true
+        if item is <U+FEFF BOM> then continue
+      set output = Appended(output, item)

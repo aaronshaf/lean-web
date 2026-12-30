@@ -1,0 +1,9 @@
+clause url-writing/1: or, switching on base URL's scheme:
+
+  operation IsARelativeURLStringOfTheScheme(string, base)
+    if IsASpecialScheme(base.[[scheme]]) is true and base.[[scheme]] is not "file" then
+      return IsASchemeRelativeSpecialURLString(string)
+    else if base.[[scheme]] is "file" then
+      return IsASchemeRelativeFileURLString(string)
+    else
+      return IsASchemeRelativeURLString(string)

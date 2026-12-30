@@ -1,0 +1,138 @@
+clause api-url-parser: The API URL parser takes a scalar value string _url_ and an optional null-or-scalar value string _base_ (default null), and then runs these steps:
+
+  operation APIURLParser(url, optional base = null)
+    let parsedBase = null
+    if base is not null then
+      set parsedBase = BasicURLParser(base)
+      if parsedBase is ~failure~ then return ~failure~
+    return BasicURLParser(url, parsedBase)
+
+clause url-initialize: To initialize a `URL` object _url_ with a URL _urlRecord_:
+
+  operation InitializeAURLObject(url, urlRecord): normal | throw
+    if urlRecord.[[query]] is not null then let query = urlRecord.[[query]] else let query = ""
+    set url.[[URL]] = urlRecord
+    set url.[[query object]] = NewObject(TheInterface("URLSearchParams"))
+    perform ? InitializeAURLSearchParamsObject(url.[[query object]], query)
+    set url.[[query object]].[[URL object]] = url
+
+clause dom-url-url: The `new` `URL`(_url_, _base_) constructor steps are:
+
+  operation new URL(thisObject, url, optional base)
+    let parsedURL = APIURLParser(url, base)
+    if parsedURL is ~failure~ then throw TypeError
+    perform ? InitializeAURLObject(thisObject, parsedURL)
+
+clause dom-url-parse: The static `parse`(_url_, _base_) method steps are:
+
+  operation static URL.parse(url, optional base)
+    let parsedURL = APIURLParser(url, base)
+    if parsedURL is ~failure~ then return null
+    let url = NewObject(TheInterface("URL"))
+    perform ? InitializeAURLObject(url, parsedURL)
+    return url
+
+clause dom-url-canparse: The static `canParse`(_url_, _base_) method steps are:
+
+  operation static URL.canParse(url, optional base)
+    let parsedURL = APIURLParser(url, base)
+    if parsedURL is ~failure~ then return false
+    return true
+
+clause url-class/6: The `href` setter steps are:
+
+  operation set URL.href(thisObject, givenValue)
+    let parsedURL = BasicURLParser(givenValue)
+    if parsedURL is ~failure~ then throw TypeError
+    set thisObject.[[URL]] = parsedURL
+    set thisObject.[[query object]].[[list]] = Emptied(thisObject.[[query object]].[[list]])
+    let query = thisObject.[[URL]].[[query]]
+    if query is not null then set thisObject.[[query object]].[[list]] = ApplicationXWwwFormUrlencodedStringParser(query)
+
+clause url-class/7: The `username` setter steps are:
+
+  operation set URL.username(thisObject, givenValue)
+    if CannotHaveAUsernamePasswordPort(thisObject.[[URL]]) is true then return ~unused~
+    perform SetTheUsername(thisObject.[[URL]], givenValue)
+
+clause url-class/8: The `password` setter steps are:
+
+  operation set URL.password(thisObject, givenValue)
+    if CannotHaveAUsernamePasswordPort(thisObject.[[URL]]) is true then return ~unused~
+    perform SetThePassword(thisObject.[[URL]], givenValue)
+
+clause dom-url-host: The `host` getter steps are:
+
+  operation get URL.host(thisObject)
+    let url = thisObject.[[URL]]
+    if url.[[host]] is null then return ""
+    if url.[[port]] is null then return HostSerializer(url.[[host]])
+    return ConcatenationOf(« HostSerializer(url.[[host]]), <U+003A (:)>, SerializeAnInteger(url.[[port]]) »)
+
+clause url-class/10: The `host` setter steps are:
+
+  operation set URL.host(thisObject, givenValue)
+    if HasAnOpaquePath(thisObject.[[URL]]) is true then return ~unused~
+    perform BasicURLParser(givenValue, ~not given~, ~not given~, thisObject.[[URL]], ~host state~)
+
+clause dom-url-hostname: The `hostname` getter steps are:
+
+  operation get URL.hostname(thisObject)
+    if thisObject.[[URL]].[[host]] is null then return ""
+    return HostSerializer(thisObject.[[URL]].[[host]])
+
+clause url-class/12: The `hostname` setter steps are:
+
+  operation set URL.hostname(thisObject, givenValue)
+    if HasAnOpaquePath(thisObject.[[URL]]) is true then return ~unused~
+    perform BasicURLParser(givenValue, ~not given~, ~not given~, thisObject.[[URL]], ~hostname state~)
+
+clause dom-url-port: The `port` getter steps are:
+
+  operation get URL.port(thisObject)
+    if thisObject.[[URL]].[[port]] is null then return ""
+    return SerializeAnInteger(thisObject.[[URL]].[[port]])
+
+clause url-class/14: The `port` setter steps are:
+
+  operation set URL.port(thisObject, givenValue)
+    if CannotHaveAUsernamePasswordPort(thisObject.[[URL]]) is true then return ~unused~
+    if givenValue is "" then set thisObject.[[URL]].[[port]] = null
+    else perform BasicURLParser(givenValue, ~not given~, ~not given~, thisObject.[[URL]], ~port state~)
+
+clause url-class/15: The `pathname` setter steps are:
+
+  operation set URL.pathname(thisObject, givenValue)
+    if HasAnOpaquePath(thisObject.[[URL]]) is true then return ~unused~
+    set thisObject.[[URL]].[[path]] = Emptied(thisObject.[[URL]].[[path]])
+    perform BasicURLParser(givenValue, ~not given~, ~not given~, thisObject.[[URL]], ~path start state~)
+
+clause dom-url-search: The `search` getter steps are:
+
+  operation get URL.search(thisObject)
+    if thisObject.[[URL]].[[query]] is one of (null, "") then return ""
+    return ConcatenationOf(« <U+003F (?)>, thisObject.[[URL]].[[query]] »)
+
+clause url-class/17: The `search` setter steps are:
+
+  operation set URL.search(thisObject, givenValue)
+    let url = thisObject.[[URL]]
+    if givenValue is "" then set url.[[query]] = null; set thisObject.[[query object]].[[list]] = Emptied(thisObject.[[query object]].[[list]]); return ~unused~
+    let input = WithoutASingleLeading(givenValue, ConcatenationOf(« <U+003F (?)> »))
+    set url.[[query]] = ""
+    perform BasicURLParser(input, ~not given~, ~not given~, url, ~query state~)
+    set thisObject.[[query object]].[[list]] = ApplicationXWwwFormUrlencodedStringParser(input)
+
+clause dom-url-hash: The `hash` getter steps are:
+
+  operation get URL.hash(thisObject)
+    if thisObject.[[URL]].[[fragment]] is one of (null, "") then return ""
+    return ConcatenationOf(« <U+0023 (#)>, thisObject.[[URL]].[[fragment]] »)
+
+clause url-class/19: The `hash` setter steps are:
+
+  operation set URL.hash(thisObject, givenValue)
+    if givenValue is "" then set thisObject.[[URL]].[[fragment]] = null; return ~unused~
+    let input = WithoutASingleLeading(givenValue, ConcatenationOf(« <U+0023 (#)> »))
+    set thisObject.[[URL]].[[fragment]] = ""
+    perform BasicURLParser(input, ~not given~, ~not given~, thisObject.[[URL]], ~fragment state~)

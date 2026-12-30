@@ -1,0 +1,12 @@
+clause concept-urlencoded-serializer: The `application/x-www-form-urlencoded` serializer takes a list of name-value tuples _tuples_, with an optional encoding _encoding_ (default UTF-8), and then runs these steps. They return an ASCII string.
+
+  operation ApplicationXWwwFormUrlencodedSerializer(tuples, optional encoding = ~UTF-8~)
+    set encoding = GetAnOutputEncoding(encoding)
+    let output = ""
+    for each tuple in tuples
+      assert IsAScalarValueString(tuple.[[name]]) is true and IsAScalarValueString(tuple.[[value]]) is true
+      let name = PercentEncodeAfterEncoding(encoding, tuple.[[name]], algorithm "IsInTheApplicationXWwwFormUrlencodedPercentEncodeSet")
+      let value = PercentEncodeAfterEncoding(encoding, tuple.[[value]], algorithm "IsInTheApplicationXWwwFormUrlencodedPercentEncodeSet")
+      if output is not "" then set output = Appended(output, <U+0026 (&)>)
+      set output = Appended(output, ConcatenationOf(« name, <U+003D (=)>, value »))
+    return output

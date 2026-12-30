@@ -1,0 +1,8 @@
+clause single-byte-encoder: Single-byte encodings's encoder's handler, given _unused_ and _codePoint_, runs these steps:
+
+  operation SingleByteEncoder(coder, unused, codePoint)
+    if codePoint is ~end-of-queue~ then return ~finished~
+    if IsAnASCIICodePoint(codePoint) is true then return codePoint
+    let pointer = IndexPointer(codePoint, coder.[[index single-byte]])
+    if pointer is null then return Record { [[code point]]: codePoint }
+    return pointer + 0x80

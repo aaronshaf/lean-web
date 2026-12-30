@@ -1,0 +1,321 @@
+# The words of the URL Standard. The words every web standard uses are in the phrasebook of the Infra Standard.
+#
+# A URL is a Record with a field for each part. A path is a List of Strings or, when it is opaque, a String. An IPv4
+# address is a mathematical value, an IPv6 address the List of its eight pieces, and any other host a String.
+#
+# “When a pointer is used, c references the code point the pointer points to”: `CodePointAtPointer(input, pointer)`, which
+# is ~EOF code point~ behind the end. A pointer counts code points. A validation error is not seen by a page: `ValidationError`
+# gets which one it is.
+
+[slots]
+scheme
+username
+password
+host
+port
+path
+query
+fragment
+blob URL entry
+environment
+origin
+pieces
+
+# The words for a pointer. The steps that use one have the aliases _pointer_ and _input_.
+
+[atom]
+CodePointAtPointer(input, pointer)
+  ⟦c⟧(url#c)
+~EOF code point~
+  the ⟦EOF⟧(url#eof-code-point) code point
+
+[single]
+RemainingAfterPointer(input, pointer)
+  ⟦remaining⟧(url#remaining)
+CodePointSubstringToTheEnd($s, $a)
+  the ⟦code⟧(infra#code-point-substring-to-the-end-of-the-string) point substring from $a to the end of $s
+
+[expr]
+0
+  a ⟦pointer⟧(url#pointer) for _input_
+« 0, 0, 0, 0, 0, 0, 0, 0 »
+  a new ⟦IPv6⟧(url#concept-ipv6) address whose ⟦pieces⟧(url#concept-ipv6-piece) are all 0
+« »
+  an empty ⟦I/O⟧(encoding#concept-stream) queue
+ConvertToAnIOQueue($x)
+  $x:single ⟦converted⟧(encoding#to-i-o-queue-convert) to an I/O queue
+IPv6Parser(WithoutItsLeadingAndTrailing($s, $a, $b))
+  the result of ⟦IPv6⟧(url#concept-ipv6-parser) parsing $s with its leading $a and trailing $b removed
+HostParser($s, IsNotSpecial($u))
+  the result of ⟦host⟧(url#concept-host-parser) parsing $s with $u ⟦is⟧(url#is-not-special) not special
+PublicSuffixByTheList($h)
+  the public suffix determined by running the Public Suffix List algorithm with $h as domain
+RegistrableDomainByTheList($h)
+  the registrable domain determined by running the Public Suffix List algorithm with $h as domain
+NewUniqueInternalValue()
+  a new ⟦opaque⟧(html#concept-origin-opaque) origin
+tuple origin { [[scheme]]: $a, [[host]]: $b, [[port]]: $c, [[domain]]: $d }
+  the ⟦tuple⟧(html#concept-origin-tuple) origin ($a, $b, $c, $d)
+
+# A validation error stands in a step beside what else the step does.
+
+[step]
+perform BasicURLParser(ConcatenationOf(« $xs... »), ~not given~, ~not given~, $u, $s)
+  ⟦basic⟧(url#concept-basic-url-parser) URL parse $xs{followed}, with $u as ⟦url⟧(url#basic-url-parser-url) and $s as ⟦state⟧(url#basic-url-parser-state-override) override
+#append(Record { [[name]]: $a, [[value]]: $b }, $xs)
+  ⟦append⟧(infra#list-append) ($a, $b) to $xs
+set $s = ConcatenationOf(« CodePointSubstring($s, 0, 1), $c, CodePointSubstringToTheEnd($s, 2) »)
+  replace the second code point in $s with $c
+perform ValidationError($e)
+  $e:atom ⟦validation⟧(url#validation-error) error
+$s; $t
+  $s, $t
+  $s, and $t
+perform ShortenAUrlSPath($u)
+  ⟦shorten⟧(url#shorten-a-urls-path) $u:single's path
+
+# What a definition says about its URL.
+
+[single]
+url.[[host]]
+  its ⟦host⟧(url#concept-url-host)
+url.[[scheme]]
+  its ⟦scheme⟧(url#concept-url-scheme)
+TwoUpperHexDigits($b)
+  two ⟦ASCII⟧(infra#ascii-upper-hex-digit) upper hex digits representing $b
+ValueOfTheFirstTuple($xs, $n)
+  the value of the first ⟦tuple⟧(infra#tuple) whose name is $n in $xs, if there is such a ⟦tuple⟧(infra#tuple); otherwise null
+ValuesOfAllTuples($xs, $n)
+  the values of all ⟦tuples⟧(infra#tuple) whose name is $n in $xs, in list order; otherwise the empty sequence
+ConcatenationOf(« $c »)
+  $c as a string
+
+# The sets: “the C0 control percent-encode set and U+0020 SPACE, …, and U+0060 (`)”.
+
+[class]
+$s.(c) is true
+  the $s:atom
+c is a code point and c > $x
+  all code points greater than $x:atom
+c is a code point and c >= $a and c <= $b
+  $a:atom to $b:atom, inclusive
+
+[classes]
+$a or @or($cs)
+  $a:class and $cs:class{,and}
+
+[line]
+if @or($cs) then return true else return false
+  Is a percent-encode set consisting of $cs:class{,and}.
+if $c then return true else return false
+  Is a percent-encode set consisting of $c:classes. {sets}
+return ConcatenationOf(« $xs... »)
+  Return a string consisting of $xs{followed}.
+return ApplicationXWwwFormUrlencodedParser(UTF8Encode(input))
+  UTF-8 encodes it, and then returns the result of `application/x-www-form-urlencoded` parsing it.
+if $c or c is one of ($xs...) or c is a code point and c >= $a and c <= $b and IsASurrogate(c) is false and IsANoncharacter(c) is false then return true else return false
+  Are $c:class, $xs:atom{,}, and code points in the range $a:atom to $b:atom, inclusive, excluding surrogates and noncharacters.
+if IsASpecialScheme(url.[[scheme]]) is true then return true else return false
+  If its scheme is a special scheme.
+for each byte in BytesOf(ConvertToAByteSequence($x))
+  For each _byte_ of $x:single converted to a byte sequence:
+
+[test]
+IsAURLCodePoint($c) is false and $c is not $x
+  $c is not a ⟦URL⟧(url#url-code-points) code point and not $x:atom
+HasAnOpaquePath($u) is true
+  $u has an ⟦opaque⟧(url#url-opaque-path) path
+HasAnOpaquePath($u) is false
+  $u does not have an ⟦opaque⟧(url#url-opaque-path) path
+EndsInANumberChecker($d) is true
+  $d ⟦ends⟧(url#ends-in-a-number-checker) in a number
+EndsInANumberChecker($d) is true
+  running the ⟦ends⟧(url#ends-in-a-number-checker) in a number checker on $d returns true
+StartsWithAWindowsDriveLetter($s) is false
+  $s does not ⟦start⟧(url#start-with-a-windows-drive-letter) with a Windows drive letter
+StartsWithTwoASCIIHexDigits($s) is false
+  $s does not start with two ⟦ASCII⟧(infra#ascii-hex-digit) hex digits
+IncludesCredentials($u) is true or $u.[[port]] is not null
+  $u ⟦includes⟧(url#include-credentials) credentials or has a non-null ⟦port⟧(url#concept-url-port)
+$u.[[scheme]] is $s and IsAnEmptyHost($u.[[host]]) is true
+  $u:single's ⟦scheme⟧(url#concept-url-scheme) is $s and its ⟦host⟧(url#concept-url-host) is an ⟦empty⟧(url#empty-host) host
+$x is ~failure~
+  $x is a failure value
+ContainsAPercentEncodedByte($s) is true
+  $s contains a ⟦percent-encoded⟧(url#percent-encoded-byte) byte
+HasAPercentSignWithoutHexDigits($s) is true
+  $s contains a U+0025 (%) and the two code points following it are not ⟦ASCII⟧(infra#ascii-hex-digit) hex digits
+IPv4NumberParser($s) is not ~failure~
+  parsing $s as an ⟦IPv4⟧(url#ipv4-number-parser) number does not return failure
+CodePointLength($s) >= 2 and CodePointsFromTo($s, 0, 2) is one of ($xs...)
+  $s contains at least two code points and the first two code points are either $xs{,or}
+CodePointLength($s) >= 2 and CodePointWithIndex($s, 0) is $x
+  $s contains at least two code points and the first code point is $x
+some c in StringToCodePoints($s) satisfies (IsARadixDigit(c, $r) is false)
+  $s contains a code point that is not a ⟦radix⟧(infra#ascii-digit)-$r:atom digit
+  $s contains a code point that is not a radix-$r:atom digit {plain}
+IsAnASCIIString($s) is true and EndsWith($s, $t) is true
+  $s is an ⟦ASCII⟧(infra#ascii-string) string that ⟦ends⟧(infra#string-ends-with) with $t
+percentEncodeSet.($c) is false
+  $c is not in _percentEncodeSet_
+not ($c) and not ($d)
+  neither $c:test, nor $d:both
+$c and not ($d) and not ($e)
+  $c:test and if neither $d:test, nor $e:both
+init is a List
+  _init_ is a sequence
+IsAScalarValueString($a) is true and IsAScalarValueString($b) is true
+  $a and $b are ⟦scalar⟧(infra#scalar-value-string) value strings
+
+[line]
+else assert host is a String; return host
+  Otherwise, _host_ is a domain, opaque host, or empty host, return _host_.
+if not #isEmpty(path) then #removeLast(path)
+  Remove _path_'s last item, if any.
+for each byte in BytesOf(input) with the next at next
+  For each byte _byte_ in _input_:
+else if byte is 0x25 and AreInTheRanges(NextBytes(input, next, 2), 2, « $a, $b, $c, $d, $e, $f ») is false then set output = Appended(output, byte)
+  Otherwise, if _byte_ is 0x25 (%) and the next two bytes after _byte_ in _input_ are not in the ranges $a to $b, $c to $d, and $e to $f, all inclusive, append _byte_ to _output_.
+let bytePoint = IntegerRepresentedBy(UTF8DecodeWithoutBOM(ByteSequenceOf(NextBytes(input, next, 2))), 16)
+  Let _bytePoint_ be the two bytes after _byte_ in _input_, decoded, and then interpreted as a hexadecimal number.
+set next = next + 2
+  Skip the next two bytes in _input_.
+let n = address
+  Let _n_ be the value of _address_.
+repeat followed by if pointer >= CodePointLength(input) then break else set pointer = pointer + 1
+  Keep running the following state machine by switching on _state_. If after a run _pointer_ points to the EOF code point, go to the next step. Otherwise, increase _pointer_ by 1 and continue with the state machine.
+else if stateOverride is not present then set buffer = ""; set state = ~no scheme state~; set pointer = 0; continue
+  Otherwise, if _stateOverride_ is not given, set _buffer_ to the empty string, _state_ to no scheme state, and start over (from the first code point in _input_).
+assert IsSpecial(base) is true and HasAnOpaquePath(base) is false
+  Assert: _base_ is special (and therefore does not have an opaque path).
+for each codePoint in StringToCodePoints(buffer)
+  For each _codePoint_ in _buffer_:
+let result = UnicodeToUnicode($a, $b, $c, $d, $e, $f, $g)
+  Let _result_ be the result of running Unicode ToUnicode with domain_name set to $a, CheckHyphens set to $b, CheckBidi set to $c, CheckJoiners set to $d, UseSTD3ASCIIRules set to $e, Transitional_Processing set to $f, and IgnoreInvalidPunycode set to $g.
+if result is ~failure~ then return domain
+  If an error was recorded, then return _domain_.
+return OriginOfAFileURL(url)
+  Unfortunate as it is, this is left as an exercise to the reader. When in doubt, return a new opaque origin.
+let output = « »
+  Let _output_ be an initially empty list of name-value tuples where both name and value hold a string.
+let sequences = SplitAtEachByte(input, $b)
+  Let _sequences_ be the result of splitting _input_ on $b.
+assert EveryNonASCIICodePointIsIn(percentEncodeSet) is true
+  Assert: _percentEncodeSet_ includes all non-ASCII code points.
+else let name = bytes; let value = ByteSequenceOf(« »)
+  Otherwise, let _name_ have the value of _bytes_ and let _value_ be the empty byte sequence.
+if BytesOf(bytes) contains 0x3D then let name = BytesBeforeTheFirst(bytes, 0x3D); let value = BytesAfterTheFirst(bytes, 0x3D)
+  If _bytes_ contains a 0x3D (=), then let _name_ be the bytes from the start of _bytes_ up to but excluding its first 0x3D (=), and let _value_ be the bytes, if any, after the first 0x3D (=) up to the end of _bytes_. If 0x3D (=) is the first byte, then _name_ will be the empty byte sequence. If it is the last, then _value_ will be the empty byte sequence.
+set name = WithEachByteReplaced(name, $a, $b); set value = WithEachByteReplaced(value, $a, $b)
+  Replace any $a in _name_ and _value_ with $b.
+let nameString = UTF8DecodeWithoutBOM(PercentDecodeAByteSequence(name)); let valueString = UTF8DecodeWithoutBOM(PercentDecodeAByteSequence(value))
+  Let _nameString_ and _valueString_ be the result of running UTF-8 decode without BOM on the percent-decoding of _name_ and _value_, respectively.
+else if init is an ordered map then
+  Otherwise, if _init_ is a record:
+if value is present then set thisObject.[[list]] = TuplesWithout(thisObject.[[list]], name, value)
+  If _value_ is given, then remove all tuples whose name is _name_ and value is _value_ from this's list.
+else set thisObject.[[list]] = TuplesWithout(thisObject.[[list]], name)
+  Otherwise, remove all tuples whose name is _name_ from this's list.
+if value is present and some t in thisObject.[[list]] satisfies (t.[[name]] is name and t.[[value]] is value) then return true
+  If _value_ is given and there is a tuple whose name is _name_ and value is _value_ in this's list, then return true.
+if value is not present and some t in thisObject.[[list]] satisfies (t.[[name]] is name) then return true
+  If _value_ is not given and there is a tuple whose name is _name_ in this's list, then return true.
+if some t in thisObject.[[list]] satisfies (t.[[name]] is name) then perform SetTheFirstTuple(thisObject.[[list]], name, value); set thisObject.[[list]] = WithoutTheOtherTuples(thisObject.[[list]], name)
+  If this's list contains any tuples whose name is _name_, then set the value of the first such tuple to _value_ and remove the others.
+set thisObject.[[list]] = SortInAscendingOrder(thisObject.[[list]], algorithm "IsTupleLessThan")
+  Set this's list to the result of sorting in ascending order this's list, with _a_ being less than _b_ if _a_'s name is code unit less than _b_'s name.
+
+# Its lists of cases in the middle of a sentence (§4.3): “… or, switching on _base URL_'s scheme: ↪ … a scheme-relative-URL string”. The list is asked of a
+# string, with the base URL.
+
+[line]
+if IsASpecialScheme(base.[[scheme]]) is true and base.[[scheme]] is not "file" then
+  If base URL's scheme is a special scheme that is not *"file"*:
+else if base.[[scheme]] is "file" then
+  Otherwise, if base URL's scheme is *"file"*:
+return IsASchemeRelativeSpecialURLString(string)
+  a scheme-relative-special-URL string
+return IsASchemeRelativeFileURLString(string)
+  a scheme-relative-file-URL string
+return IsASchemeRelativeURLString(string)
+  a scheme-relative-URL string
+let inputQueue = ConvertToAnIOQueue(input)
+  Let _inputQueue_ be _input_ converted to an I/O queue.
+let encodeOutput = « »
+  Let _encodeOutput_ be an empty I/O queue.
+for each byte in BytesOf(ByteSequenceOf(ItemsUntilTheEnd(encodeOutput)))
+  For each _byte_ of _encodeOutput_ converted to a byte sequence:
+if encoding is not ~UTF-8~ and (IsNotSpecial(url) is true or url.[[scheme]] is one of ("ws", "wss")) then set encoding = ~UTF-8~
+  If _encoding_ is not UTF-8 and one of the following is true: • _url_ is not special • _url_'s scheme is *"ws"* or *"wss"* then set _encoding_ to UTF-8.
+return SerializationOfAnOrigin(OriginOfURL(thisObject.[[URL]]))
+  Return the serialization of this's URL's origin.
+
+# What the validation errors and the percent-encode sets are for the words that link to them. A set is the condition that asks whether a code
+# point is in it, since some have all code points above a certain one.
+
+[holds]
+List of Record default « »
+  a list of ⟦tuples⟧(infra#tuple) each consisting of a name and a value, initially empty.
+
+[single]
+AsciiLowercase(ConcatenationOf(« CodePointAtPointer(input, pointer) »))
+  ⟦c⟧(url#c), ⟦lowercased⟧(infra#ascii-lowercase) {c-lowercased}
+
+[definitions]
+concept-url-equals: operation EqualsURL(A, B, optional excludeFragments = false)
+eof-code-point: value ~EOF code point~
+c: value CodePointAtPointer(input, pointer)
+url-writing/1: operation IsARelativeURLStringOfTheScheme(string, base)
+validation-error-domain-to-ascii: value ~domain-to-ASCII~
+domain-percent-encoded: value ~domain-percent-encoded~
+host-invalid-code-point: value ~host-invalid-code-point~
+ipv4-empty-part: value ~IPv4-empty-part~
+ipv4-too-few-parts: value ~IPv4-too-few-parts~
+ipv4-too-many-parts: value ~IPv4-too-many-parts~
+ipv4-non-numeric-part: value ~IPv4-non-numeric-part~
+ipv4-non-decimal-part: value ~IPv4-non-decimal-part~
+ipv4-out-of-range-part: value ~IPv4-out-of-range-part~
+ipv4-non-ascii-input: value ~IPv4-non-ASCII-input~
+ipv6-unclosed: value ~IPv6-unclosed~
+ipv6-invalid-compression: value ~IPv6-invalid-compression~
+ipv6-too-many-pieces: value ~IPv6-too-many-pieces~
+ipv6-multiple-compression: value ~IPv6-multiple-compression~
+ipv6-invalid-code-point: value ~IPv6-invalid-code-point~
+ipv6-too-few-pieces: value ~IPv6-too-few-pieces~
+ipv6-piece-leading-zero: value ~IPv6-piece-leading-zero~
+ipv4-in-ipv6-too-many-pieces: value ~IPv4-in-IPv6-too-many-pieces~
+ipv4-in-ipv6-invalid-code-point: value ~IPv4-in-IPv6-invalid-code-point~
+ipv4-in-ipv6-out-of-range-part: value ~IPv4-in-IPv6-out-of-range-part~
+ipv4-in-ipv6-too-few-parts: value ~IPv4-in-IPv6-too-few-parts~
+invalid-url-unit: value ~invalid-URL-unit~
+special-scheme-missing-following-solidus: value ~special-scheme-missing-following-solidus~
+missing-scheme-non-relative-url: value ~missing-scheme-non-relative-URL~
+invalid-reverse-solidus: value ~invalid-reverse-solidus~
+invalid-credentials: value ~invalid-credentials~
+host-missing: value ~host-missing~
+port-out-of-range: value ~port-out-of-range~
+port-invalid: value ~port-invalid~
+file-invalid-windows-drive-letter: value ~file-invalid-Windows-drive-letter~
+file-invalid-windows-drive-letter-host: value ~file-invalid-Windows-drive-letter-host~
+c0-control-percent-encode-set: value algorithm "IsInTheC0ControlPercentEncodeSet"
+fragment-percent-encode-set: value algorithm "IsInTheFragmentPercentEncodeSet"
+query-percent-encode-set: value algorithm "IsInTheQueryPercentEncodeSet"
+special-query-percent-encode-set: value algorithm "IsInTheSpecialQueryPercentEncodeSet"
+path-percent-encode-set: value algorithm "IsInThePathPercentEncodeSet"
+userinfo-percent-encode-set: value algorithm "IsInTheUserinfoPercentEncodeSet"
+component-percent-encode-set: value algorithm "IsInTheComponentPercentEncodeSet"
+application-x-www-form-urlencoded-percent-encode-set: value algorithm "IsInTheApplicationXWwwFormUrlencodedPercentEncodeSet"
+default-port: operation DefaultPort(string)
+domain-parser-toascii: operation DomainParserToASCII(domain, beStrict)
+concept-urlencoded-string-parser: operation ApplicationXWwwFormUrlencodedStringParser(input)
+concept-host-equals: condition HostEquals(A, B)
+serialize-an-integer: operation SerializeAnInteger(integer)
+concept-url-origin: operation OriginOfURL(url)
+concept-ipv6-piece: operation Pieces(address)
+concept-domain: condition IsADomain(host)
+concept-ipv4: condition IsAnIPv4Address(host)
+concept-ipv6: condition IsAnIPv6Address(host)
+empty-host: condition IsAnEmptyHost(host)
+forbidden-host-code-point: condition IsAForbiddenHostCodePoint(c)
+forbidden-domain-code-point: condition IsAForbiddenDomainCodePoint(c)
+utf-8-percent-encode: operation UTF8PercentEncodeAScalarValue(scalarValue, percentEncodeSet)

@@ -1,0 +1,79 @@
+# Members that a sentence says (§6). What an interface is described with has the interface's name behind it.
+
+prose url-class: Objects implementing the `URL` interface's extract an origin steps are to return this's URL's origin.
+
+  operation extract an origin steps of URL(thisObject)
+    return OriginOfURL(thisObject.[[URL]])
+
+prose interface-urlsearchparams: The value pairs to iterate over are this's list's tuples with the key being the name and the value being the value.
+
+  operation value pairs to iterate over of URLSearchParams(thisObject)
+    let pairs = « »
+    for each tuple in thisObject.[[list]]
+      #append(Record { [[key]]: tuple.[[name]], [[value]]: tuple.[[value]] }, pairs)
+    return pairs
+
+prose urlsearchparams-stringification-behavior: The stringification behavior steps are to return the serialization of this's list.
+
+  operation stringification behavior of URLSearchParams(thisObject)
+    return ApplicationXWwwFormUrlencodedSerializer(thisObject.[[list]])
+
+clause dom-url-href: The `href` getter steps and the `toJSON()` method steps are to
+
+  operation get URL.href(thisObject)
+    return URLSerializer(thisObject.[[URL]])
+
+clause dom-url-tojson: The `href` getter steps and the `toJSON()` method steps are to
+
+  operation URL.toJSON(thisObject)
+    return URLSerializer(thisObject.[[URL]])
+
+clause dom-url-origin: The `origin` getter steps are to
+
+  operation get URL.origin(thisObject)
+    return SerializationOfAnOrigin(OriginOfURL(thisObject.[[URL]]))
+
+clause dom-url-protocol: The `protocol` getter steps are to
+
+  operation get URL.protocol(thisObject)
+    return ConcatenationOf(« thisObject.[[URL]].[[scheme]], <U+003A (:)> »)
+
+clause url-class/prose-3: The `protocol` setter steps are to
+
+  operation set URL.protocol(thisObject, givenValue)
+    perform BasicURLParser(ConcatenationOf(« givenValue, <U+003A (:)> »), ~not given~, ~not given~, thisObject.[[URL]], ~scheme start state~)
+
+clause dom-url-username: The `username` getter steps are to
+
+  operation get URL.username(thisObject)
+    return thisObject.[[URL]].[[username]]
+
+clause dom-url-password: The `password` getter steps are to
+
+  operation get URL.password(thisObject)
+    return thisObject.[[URL]].[[password]]
+
+clause dom-url-pathname: The `pathname` getter steps are to
+
+  operation get URL.pathname(thisObject)
+    return URLPathSerializer(thisObject.[[URL]])
+
+clause dom-url-searchparams: The `searchParams` getter steps are to
+
+  operation get URL.searchParams(thisObject)
+    return thisObject.[[query object]]
+
+clause dom-urlsearchparams-size: The `size` getter steps are to
+
+  operation get URLSearchParams.size(thisObject)
+    return #listLength(thisObject.[[list]])
+
+clause dom-urlsearchparams-get: The `get`(_name_) method steps are to
+
+  operation URLSearchParams.get(thisObject, name)
+    return ValueOfTheFirstTuple(thisObject.[[list]], name)
+
+clause dom-urlsearchparams-getall: The `getAll`(_name_) method steps are to
+
+  operation URLSearchParams.getAll(thisObject, name)
+    return ValuesOfAllTuples(thisObject.[[list]], name)

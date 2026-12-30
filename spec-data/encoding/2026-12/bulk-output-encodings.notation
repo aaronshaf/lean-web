@@ -1,0 +1,5 @@
+clause get-an-output-encoding: To get an output encoding from _encoding_ (an encoding):
+
+  operation GetAnOutputEncoding(encoding)
+    if encoding is one of (~replacement~, ~UTF-16BE~, ~UTF-16LE~) then return ~UTF-8~
+    return encoding

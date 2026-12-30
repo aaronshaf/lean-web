@@ -1,0 +1,113 @@
+# What the text defines in a sentence (§3 to §6). An I/O queue is a List, and what is read from one, pushed to it or restored is an item: a byte, a
+# scalar value or a code unit, each as its number.
+
+helper concept-stream-push: “To push a sequence of items to _ioQueue_ (an I/O queue) is to push each item in the sequence to _ioQueue_, in the given order.” One item is the only one of its sequence
+
+  operation PushEach(what, ioQueue)
+    for each item in TheItemsOf(what)
+      perform Push(item, ioQueue)
+
+prose concept-stream-prepend: To restore an item other than end-of-queue to an I/O queue, perform the list prepend operation.
+
+  operation Restore(what, ioQueue)
+    for each item in #reverse(TheItemsOf(what))
+      #prepend(item, ioQueue)
+
+prose from-i-o-queue-convert: To convert _ioQueue_ (an I/O queue) into a list, string, or byte sequence, return the result of reading an indefinite number of items from _ioQueue_.
+
+  operation ItemsUntilTheEnd(ioQueue)
+    let items = « »
+    repeat
+      let item = ReadAnItem(ioQueue)
+      if item is ~end-of-queue~ then return items
+      #append(item, items)
+
+prose scalar-value-from-surrogates: To obtain a scalar value from surrogates, given _leading_ (a leading surrogate) and _trailing_ (a trailing surrogate), return 0x10000 + ((_leading_ − 0xD800) << 10) + (_trailing_ − 0xDC00).
+
+  operation ScalarValueFromSurrogates(leading, trailing)
+    return 0x10000 + (leading - 0xD800) * 2 ^ 10 + (trailing - 0xDC00)
+
+prose utf-8-encode: To UTF-8 encode _ioQueue_ (an I/O queue of scalar values) given _output_ (an I/O queue of bytes) with default « », return the result of encoding _ioQueue_ with encoding UTF-8 and _output_.
+
+  operation UTF8Encode(ioQueue, optional output = « »)
+    return EncodeInEncoding(ioQueue, ~UTF-8~, output)
+
+helper to-i-o-queue-convert: the items of a list, of a byte sequence or of a string, whose items are its scalar values, or the one item that a handler gives
+
+  operation TheItemsOf(input)
+    if input is a List then return CloneOf(input)
+    if input is a byte sequence then return BytesOf(input)
+    if input is a String then return StringToCodePoints(input)
+    return « input »
+
+helper concept-stream-read: “wait until its size is at least 1”: nothing waits when the condition holds already. Where it does not, whoever waits stands in parallel and goes on when somebody else has made it true, which is for the host
+
+  operation WaitUntil(condition)
+    if condition.() is true then return ~unused~
+    perform WaitUntilSomebodyMakesItTrue(condition)
+
+helper specification-hooks: “The Infra standard is expected to define some infrastructure around type conversions” (§3): what another text gives a hook of §6, as an I/O queue
+
+  operation AsAnIOQueue(input)
+    if input is a List then return input
+    return ConvertToAnIOQueue(input)
+
+helper specification-hooks: what another text takes from an encoding hook of §6: the bytes that were pushed to its output
+
+  operation TheBytesIn(output)
+    return ByteSequenceOf(ItemsUntilTheEnd(#copy(output)))
+
+helper specification-hooks: what another text takes from a decoding hook of §6: the string of the scalar values that were pushed to its output
+
+  operation TheStringIn(output)
+    return ConcatenationOf(ItemsUntilTheEnd(#copy(output)))
+
+helper encode-and-enqueue-a-chunk: “Convert _input_ to an I/O queue of code units.” The items are the code units of the string
+
+  operation CodeUnitsOf(input)
+    return #codeUnits(input)
+
+helper error: “an error”, alone or “with” the code point that an encoder has no bytes for
+
+  operation IsAnError(result)
+    if result is ~error~ then return true
+    if result is a Record then return true
+    return false
+
+helper index-pointer: “_index_ excluding all entries whose pointer is in the range …”: what is left of an index is a Record with the index and the first and the last pointer that are taken away
+
+  operation IndexWithout(index, first, last)
+    return Record { [[index]]: index, [[from]]: first, [[to]]: last }
+
+# The instances of decoders and encoders, each with its handler and with the first value that the text gives each part of its state (§8 to §14).
+
+prose decoder: Each encoding has an associated decoder and most of them have an associated encoder.
+
+  operation AnInstanceOfTheDecoderOf(encoding)
+    if encoding is ~UTF-8~ then return Record { [[kind]]: ~decoder~, [[handler]]: algorithm "UTF8Decoder", [[UTF-8 code point]]: 0, [[UTF-8 bytes seen]]: 0, [[UTF-8 bytes needed]]: 0, [[UTF-8 lower boundary]]: 0x80, [[UTF-8 upper boundary]]: 0xBF }
+    if encoding is one of (~GBK~, ~gb18030~) then return Record { [[kind]]: ~decoder~, [[handler]]: algorithm "Gb18030Decoder", [[gb18030 first]]: 0x00, [[gb18030 second]]: 0x00, [[gb18030 third]]: 0x00 }
+    if encoding is ~Big5~ then return Record { [[kind]]: ~decoder~, [[handler]]: algorithm "Big5Decoder", [[Big5 leading]]: 0x00 }
+    if encoding is ~EUC-JP~ then return Record { [[kind]]: ~decoder~, [[handler]]: algorithm "EUCJPDecoder", [[EUC-JP jis0212]]: false, [[EUC-JP leading]]: 0x00 }
+    if encoding is ~ISO-2022-JP~ then return Record { [[kind]]: ~decoder~, [[handler]]: algorithm "ISO2022JPDecoder", [[ISO-2022-JP decoder state]]: ~ASCII~, [[ISO-2022-JP decoder output state]]: ~ASCII~, [[ISO-2022-JP leading]]: 0x00, [[ISO-2022-JP output]]: false }
+    if encoding is ~Shift JIS~ then return Record { [[kind]]: ~decoder~, [[handler]]: algorithm "ShiftJISDecoder", [[Shift JIS leading]]: 0x00 }
+    if encoding is ~EUC-KR~ then return Record { [[kind]]: ~decoder~, [[handler]]: algorithm "EUCKRDecoder", [[EUC-KR leading]]: 0x00 }
+    if encoding is ~replacement~ then return Record { [[kind]]: ~decoder~, [[handler]]: algorithm "ReplacementDecoder", [[replacement error returned]]: false }
+    if encoding is ~UTF-16BE~ then return Record { [[kind]]: ~decoder~, [[handler]]: algorithm "SharedUTF16Decoder", [[UTF-16 leading byte]]: null, [[UTF-16 leading surrogate]]: null, [[is UTF-16BE decoder]]: true }
+    if encoding is ~UTF-16LE~ then return Record { [[kind]]: ~decoder~, [[handler]]: algorithm "SharedUTF16Decoder", [[UTF-16 leading byte]]: null, [[UTF-16 leading surrogate]]: null, [[is UTF-16BE decoder]]: false }
+    if encoding is ~x-user-defined~ then return Record { [[kind]]: ~decoder~, [[handler]]: algorithm "XUserDefinedDecoder" }
+    return Record { [[kind]]: ~decoder~, [[handler]]: algorithm "SingleByteDecoder", [[index single-byte]]: encoding }
+
+prose encoder: Each encoding has an associated decoder and most of them have an associated encoder.
+
+  operation AnInstanceOfTheEncoderOf(encoding)
+    if encoding is ~UTF-8~ then return Record { [[kind]]: ~encoder~, [[handler]]: algorithm "UTF8Encoder" }
+    if encoding is ~GBK~ then return Record { [[kind]]: ~encoder~, [[handler]]: algorithm "Gb18030Encoder", [[is GBK]]: true }
+    if encoding is ~gb18030~ then return Record { [[kind]]: ~encoder~, [[handler]]: algorithm "Gb18030Encoder", [[is GBK]]: false }
+    if encoding is ~Big5~ then return Record { [[kind]]: ~encoder~, [[handler]]: algorithm "Big5Encoder" }
+    if encoding is ~EUC-JP~ then return Record { [[kind]]: ~encoder~, [[handler]]: algorithm "EUCJPEncoder" }
+    if encoding is ~ISO-2022-JP~ then return Record { [[kind]]: ~encoder~, [[handler]]: algorithm "ISO2022JPEncoder", [[ISO-2022-JP encoder state]]: ~ASCII~ }
+    if encoding is ~Shift JIS~ then return Record { [[kind]]: ~encoder~, [[handler]]: algorithm "ShiftJISEncoder" }
+    if encoding is ~EUC-KR~ then return Record { [[kind]]: ~encoder~, [[handler]]: algorithm "EUCKREncoder" }
+    if encoding is ~x-user-defined~ then return Record { [[kind]]: ~encoder~, [[handler]]: algorithm "XUserDefinedEncoder" }
+    assert encoding is not one of (~replacement~, ~UTF-16BE~, ~UTF-16LE~)
+    return Record { [[kind]]: ~encoder~, [[handler]]: algorithm "SingleByteEncoder", [[index single-byte]]: encoding }

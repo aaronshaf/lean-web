@@ -1,0 +1,7 @@
+clause shorten-a-urls-path: To shorten a _url_'s path:
+
+  operation ShortenAUrlSPath(url)
+    assert HasAnOpaquePath(url) is false
+    let path = url.[[path]]
+    if url.[[scheme]] is "file" and #listLength(path) is 1 and IsANormalizedWindowsDriveLetter(path[0]) is true then return ~unused~
+    if not #isEmpty(path) then #removeLast(path)

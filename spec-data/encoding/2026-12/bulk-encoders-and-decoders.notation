@@ -1,0 +1,28 @@
+clause concept-encoding-run: To process a queue given _encoderDecoder_ (an encoding's decoder or encoder instance), _input_ (an I/O queue), _output_ (an I/O queue), and _mode_ (an error mode):
+
+  operation ProcessAQueue(encoderDecoder, input, output, mode)
+    repeat
+      let result = ProcessAnItem(ReadAnItem(input), encoderDecoder, input, output, mode)
+      if result is not ~continue~ then return result
+
+clause concept-encoding-process: To process an item given _item_, _encoderDecoder_ (an encoding's encoder or decoder instance), _input_ (an I/O queue), _output_ (an I/O queue), and _mode_ (an error mode):
+
+  operation ProcessAnItem(item, encoderDecoder, input, output, mode)
+    assert encoderDecoder.[[kind]] is not ~encoder~ or mode is not "replacement"
+    assert encoderDecoder.[[kind]] is not ~decoder~ or mode is not "html"
+    assert encoderDecoder.[[kind]] is not ~encoder~ or IsASurrogate(item) is false
+    let result = encoderDecoder.[[handler]].(encoderDecoder, input, item)
+    if result is ~finished~ then
+      perform PushEach(~end-of-queue~, output)
+      return result
+    else if result is a List or result is an integer then
+      assert encoderDecoder.[[kind]] is not ~decoder~ or every c in TheItemsOf(result) satisfies (IsASurrogate(c) is false)
+      perform PushEach(result, output)
+    else if IsAnError(result) is true then
+      if mode is "replacement" then
+        perform PushEach(<U+FFFD (�)>, output)
+      else if mode is "html" then
+        perform PushEach(IsomorphicEncode(ConcatenationOf(« "&#", #radixString(result.[[code point]], 10), ";" »)), output)
+      else if mode is "fatal" then
+        return result
+    return ~continue~

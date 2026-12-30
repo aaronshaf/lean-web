@@ -1,0 +1,13 @@
+clause concept-urlencoded-parser: The `application/x-www-form-urlencoded` parser takes a byte sequence _input_, and then runs these steps:
+
+  operation ApplicationXWwwFormUrlencodedParser(input)
+    let sequences = SplitAtEachByte(input, 0x26)
+    let output = « »
+    for each bytes in sequences
+      if bytes is ByteSequenceOf(« ») then continue
+      if BytesOf(bytes) contains 0x3D then let name = BytesBeforeTheFirst(bytes, 0x3D); let value = BytesAfterTheFirst(bytes, 0x3D)
+      else let name = bytes; let value = ByteSequenceOf(« »)
+      set name = WithEachByteReplaced(name, 0x2B, 0x20); set value = WithEachByteReplaced(value, 0x2B, 0x20)
+      let nameString = UTF8DecodeWithoutBOM(PercentDecodeAByteSequence(name)); let valueString = UTF8DecodeWithoutBOM(PercentDecodeAByteSequence(value))
+      #append(Record { [[name]]: nameString, [[value]]: valueString }, output)
+    return output

@@ -1,0 +1,46 @@
+clause dom-textencoderstream: The `new TextEncoderStream()` constructor steps are:
+
+  operation new TextEncoderStream(thisObject)
+    set thisObject.[[encoder]] = AnInstanceOfTheEncoderOf(~UTF-8~)
+    let transformAlgorithm = steps(given chunk: perform ? EncodeAndEnqueueAChunk(thisObject, chunk))
+    let flushAlgorithm = steps(perform ? EncodeAndFlush(thisObject))
+    let transformStream = NewObject(TheInterface("TransformStream"))
+    perform ? SetUpInStreams3(transformStream, transformAlgorithm, flushAlgorithm)
+    set thisObject.[[transform]] = transformStream
+
+clause encode-and-enqueue-a-chunk: The encode and enqueue a chunk algorithm, given _encoder_ (a `TextEncoderStream` object) and _chunk_, runs these steps:
+
+  operation EncodeAndEnqueueAChunk(encoder, chunk): normal | throw
+    let input = ? ConvertToIDL(chunk, TheIDLType("DOMString"))
+    set input = ConvertToAnIOQueue(CodeUnitsOf(input))
+    let output = « ~end-of-queue~ »
+    repeat
+      let item = ReadAnItem(input)
+      if item is ~end-of-queue~ then
+        set output = ByteSequenceOf(ItemsUntilTheEnd(output))
+        if not #isEmpty(output) then
+          let chunk = ? CreateAUint8ArrayObject(output, encoder.[[Realm]])
+          perform EnqueueTheJavaScriptValueInStreams(chunk, encoder.[[transform]])
+        return ~unused~
+      let result = ConvertCodeUnitToScalarValue(encoder, item, input)
+      if result is not ~continue~ then perform ProcessAnItem(result, encoder.[[encoder]], input, output, "fatal")
+
+clause convert-code-unit-to-scalar-value: The convert code unit to scalar value algorithm, given _encoder_ (a `TextEncoderStream` object), _item_ (a code unit), and _input_ (an I/O queue of code units), runs these steps:
+
+  operation ConvertCodeUnitToScalarValue(encoder, item, input)
+    if encoder.[[leading surrogate]] is not null then
+      let leadingSurrogate = encoder.[[leading surrogate]]
+      set encoder.[[leading surrogate]] = null
+      if IsATrailingSurrogate(item) is true then return ScalarValueFromSurrogates(leadingSurrogate, item)
+      perform Restore(item, input)
+      return <U+FFFD (�)>
+    if IsALeadingSurrogate(item) is true then set encoder.[[leading surrogate]] = item; return ~continue~
+    if IsATrailingSurrogate(item) is true then return <U+FFFD (�)>
+    return item
+
+clause encode-and-flush: The encode and flush algorithm, given _encoder_ (a `TextEncoderStream` object), runs these steps:
+
+  operation EncodeAndFlush(encoder): normal | throw
+    if encoder.[[leading surrogate]] is not null then
+      let chunk = ? CreateAUint8ArrayObject(« 0xEF, 0xBF, 0xBD », encoder.[[Realm]])
+      perform EnqueueTheJavaScriptValueInStreams(chunk, encoder.[[transform]])

@@ -1,0 +1,9 @@
+clause textencoderstream-encoder: A `TextEncoderStream` object has an associated:
+
+  fields TextEncoderStream
+    [[encoder]]: Record
+
+clause textencoderstream-pending-high-surrogate: A `TextEncoderStream` object has an associated:
+
+  fields TextEncoderStream
+    [[leading surrogate]]: (null | LeadingSurrogate) default null

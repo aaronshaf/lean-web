@@ -1,0 +1,135 @@
+clause concept-host-parser: The host parser takes a scalar value string _input_ with an optional boolean _isOpaque_ (default false), and then runs these steps. They return failure or a host.
+
+  operation HostParser(input, optional isOpaque = false)
+    if StartsWith(input, ConcatenationOf(« <U+005B ([)> »)) is true then
+      if EndsWith(input, ConcatenationOf(« <U+005D (])> »)) is false then perform ValidationError(~IPv6-unclosed~); return ~failure~
+      return IPv6Parser(WithoutItsLeadingAndTrailing(input, <U+005B ([)>, <U+005D (])>))
+    if isOpaque is true then return OpaqueHostParser(input)
+    assert input is not ""
+    if ContainsAPercentEncodedByte(input) is true then perform ValidationError(~domain-percent-encoded~)
+    let domain = UTF8DecodeWithoutBOM(PercentDecodeAScalarValueString(input))
+    let asciiDomain = DomainParser(domain, false)
+    if asciiDomain is ~failure~ then return ~failure~
+    if EndsInANumberChecker(asciiDomain) is true then
+      if IsAnASCIIString(domain) is false then perform ValidationError(~IPv4-non-ASCII-input~)
+      return IPv4Parser(asciiDomain)
+    return asciiDomain
+
+clause ends-in-a-number-checker: The ends in a number checker takes an ASCII string _input_ and then runs these steps. They return a boolean.
+
+  operation EndsInANumberChecker(input)
+    assert input is not ""
+    let parts = StrictlySplit(input, <U+002E (.)>)
+    if #last(parts) is "" then #removeLast(parts)
+    let last = #last(parts)
+    if last is not "" and every c in StringToCodePoints(last) satisfies (IsOneOf(c, « algorithm "IsAnASCIIDigit" ») is true) then return true
+    if IPv4NumberParser(last) is not ~failure~ then return true
+    return false
+
+clause concept-ipv4-parser: The IPv4 parser takes an ASCII string _input_ and then runs these steps. They return failure or an IPv4 address.
+
+  operation IPv4Parser(input)
+    let parts = StrictlySplit(input, <U+002E (.)>)
+    if #last(parts) is "" then
+      perform ValidationError(~IPv4-empty-part~)
+      if #listLength(parts) > 1 then #removeLast(parts)
+    if #listLength(parts) < 4 then perform ValidationError(~IPv4-too-few-parts~)
+    if #listLength(parts) > 4 then perform ValidationError(~IPv4-too-many-parts~); return ~failure~
+    let numbers = « »
+    for each part in parts
+      let result = IPv4NumberParser(part)
+      if result is ~failure~ then perform ValidationError(~IPv4-non-numeric-part~); return ~failure~
+      if result[1] is true then perform ValidationError(~IPv4-non-decimal-part~)
+      #append(result[0], numbers)
+    if some x in numbers satisfies (x > 255) then perform ValidationError(~IPv4-out-of-range-part~)
+    if some x in #allButLast(numbers) satisfies (x > 255) then return ~failure~
+    if #last(numbers) >= 256 ^ (5 - #listLength(numbers)) then return ~failure~
+    let ipv4 = #last(numbers)
+    #removeLast(numbers)
+    let counter = 0
+    for each n in numbers
+      set ipv4 = ipv4 + n * 256 ^ (3 - counter)
+      set counter = counter + 1
+    return ipv4
+
+clause ipv4-number-parser: The IPv4 number parser takes an ASCII string _input_ and then runs these steps. They return failure or a tuple of a number and a boolean.
+
+  operation IPv4NumberParser(input)
+    if input is "" then return ~failure~
+    let validationError = false
+    let R = 10
+    if CodePointLength(input) >= 2 and CodePointsFromTo(input, 0, 2) is one of ("0X", "0x") then
+      set validationError = true
+      set input = StringWithoutItsStart(input, 2)
+      set R = 16
+    else if CodePointLength(input) >= 2 and CodePointWithIndex(input, 0) is <U+0030 (0)> then
+      set validationError = true
+      set input = StringWithoutItsStart(input, 1)
+      set R = 8
+    if input is "" then return « 0, true »
+    if some c in StringToCodePoints(input) satisfies (IsARadixDigit(c, R) is false) then return ~failure~
+    let output = IntegerRepresentedBy(input, R)
+    return « output, validationError »
+
+clause concept-ipv6-parser: The IPv6 parser takes a scalar value string _input_ and then runs these steps. They return failure or an IPv6 address.
+
+  operation IPv6Parser(input)
+    let address = « 0, 0, 0, 0, 0, 0, 0, 0 »
+    let pieceIndex = 0
+    let compress = null
+    let pointer = 0
+    if CodePointAtPointer(input, pointer) is <U+003A (:)> then
+      if StartsWith(RemainingAfterPointer(input, pointer), ConcatenationOf(« <U+003A (:)> »)) is false then perform ValidationError(~IPv6-invalid-compression~); return ~failure~
+      set pointer = pointer + 2
+      set pieceIndex = pieceIndex + 1; set compress = pieceIndex
+    while CodePointAtPointer(input, pointer) is not ~EOF code point~
+      if pieceIndex is 8 then perform ValidationError(~IPv6-too-many-pieces~); return ~failure~
+      if CodePointAtPointer(input, pointer) is <U+003A (:)> then
+        if compress is not null then perform ValidationError(~IPv6-multiple-compression~); return ~failure~
+        set pointer = pointer + 1; set pieceIndex = pieceIndex + 1; set compress = pieceIndex; continue
+      let value = 0; let length = 0
+      while length < 4 and IsAnASCIIHexDigit(CodePointAtPointer(input, pointer)) is true do set value = value * 0x10 + IntegerRepresentedBy(ConcatenationOf(« CodePointAtPointer(input, pointer) »), 16); set pointer = pointer + 1; set length = length + 1
+      if CodePointAtPointer(input, pointer) is <U+002E (.)> then
+        if length is 0 then perform ValidationError(~IPv4-in-IPv6-invalid-code-point~); return ~failure~
+        set pointer = pointer - length
+        if pieceIndex > 6 then perform ValidationError(~IPv4-in-IPv6-too-many-pieces~); return ~failure~
+        let numbersSeen = 0
+        while CodePointAtPointer(input, pointer) is not ~EOF code point~
+          let ipv4Piece = null
+          if numbersSeen > 0 then
+            if CodePointAtPointer(input, pointer) is <U+002E (.)> and numbersSeen < 4 then set pointer = pointer + 1
+            else perform ValidationError(~IPv4-in-IPv6-invalid-code-point~); return ~failure~
+          if IsAnASCIIDigit(CodePointAtPointer(input, pointer)) is false then perform ValidationError(~IPv4-in-IPv6-invalid-code-point~); return ~failure~
+          while IsAnASCIIDigit(CodePointAtPointer(input, pointer)) is true
+            let number = IntegerRepresentedBy(ConcatenationOf(« CodePointAtPointer(input, pointer) »), 10)
+            if ipv4Piece is null then set ipv4Piece = number
+            else if ipv4Piece is 0 then perform ValidationError(~IPv4-in-IPv6-invalid-code-point~); return ~failure~
+            else set ipv4Piece = ipv4Piece * 10 + number
+            if ipv4Piece > 255 then perform ValidationError(~IPv4-in-IPv6-out-of-range-part~); return ~failure~
+            set pointer = pointer + 1
+          set address[pieceIndex] = address[pieceIndex] * 0x100 + ipv4Piece
+          set numbersSeen = numbersSeen + 1
+          if numbersSeen is one of (2, 4) then set pieceIndex = pieceIndex + 1
+        if numbersSeen is not 4 then perform ValidationError(~IPv4-in-IPv6-too-few-parts~); return ~failure~
+        break
+      else if CodePointAtPointer(input, pointer) is <U+003A (:)> then
+        set pointer = pointer + 1
+        if CodePointAtPointer(input, pointer) is ~EOF code point~ then perform ValidationError(~IPv6-invalid-code-point~); return ~failure~
+      else if CodePointAtPointer(input, pointer) is not ~EOF code point~ then perform ValidationError(~IPv6-invalid-code-point~); return ~failure~
+      if length > 1 and value < 0x10 ^ (length - 1) then perform ValidationError(~IPv6-piece-leading-zero~)
+      set address[pieceIndex] = value
+      set pieceIndex = pieceIndex + 1
+    if compress is not null then
+      let swaps = pieceIndex - compress
+      set pieceIndex = 7
+      while pieceIndex is not 0 and swaps > 0 do let swapped = address[pieceIndex]; set address[pieceIndex] = address[compress + swaps - 1]; set address[compress + swaps - 1] = swapped; set pieceIndex = pieceIndex - 1; set swaps = swaps - 1
+    else if compress is null and pieceIndex is not 8 then perform ValidationError(~IPv6-too-few-pieces~); return ~failure~
+    return address
+
+clause concept-opaque-host-parser: The opaque-host parser takes a scalar value string _input_, and then runs these steps. They return failure or an opaque host.
+
+  operation OpaqueHostParser(input)
+    if some c in StringToCodePoints(input) satisfies (IsAForbiddenHostCodePoint(c) is true) then perform ValidationError(~host-invalid-code-point~); return ~failure~
+    if some c in StringToCodePoints(input) satisfies (c is a code point and IsAURLCodePoint(c) is not true and c is not <U+0025 (%)>) then perform ValidationError(~invalid-URL-unit~)
+    if HasAPercentSignWithoutHexDigits(input) is true then perform ValidationError(~invalid-URL-unit~)
+    return UTF8PercentEncode(input, algorithm "IsInTheC0ControlPercentEncodeSet")

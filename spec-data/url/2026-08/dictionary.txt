@@ -1,0 +1,1042 @@
+# What the words of this text's steps mean here: under each meaning the wordings that say it, with a place for each part ($a) and
+# with the links of the words. The steps are printed back with them, and what is printed is the published text (docs/notation.md,
+# "The dictionary of a text"). `notation web lists` writes this file, and `gen --check` compares it.
+#
+# In a web standard these words of the notation call what the Infra Standard defines (spec-data/infra/): x[i] is ItemAt, set x[i] = v is
+# SetItemAt, x contains i is IsAnItemOf, #isEmpty(x) is HasNoItems, #listLength(x) is SizeOf, #copy(x) is CloneOf, #remove(i, x) is
+# RemoveItem, and for each (k, v) in x goes through PairsOf(x).
+
+[expr]
+""
+  the empty string
+#copy($a)
+  a ⟦clone⟧(infra#list-clone) of $a
+#floor($a)
+  floor($a)
+#last($a)
+  the last ⟦item⟧(infra#list-item) in $a
+#listLength($a)
+  $a's ⟦size⟧(infra#list-size)
+#lowercaseHex($a)
+  $a, represented as the shortest possible lowercase hexadecimal number
+#radixString($a, 10)
+  the shortest sequence of ⟦ASCII digits⟧(infra#ascii-digit) representing $a in base ten
+$a
+  a byte whose value is $a
+  a ⟦code point⟧(infra#code-point) whose ⟦value⟧(infra#code-point-value) is $a's ⟦value⟧(infra#byte-value)
+$a * $b
+  $a × $b
+$a + $b
+  $a + $b
+$a - $b
+  $a − $b
+$a / $b
+  $a / $b
+$a ^ $b
+  $a<sup>$b</sup>
+  $a<sup>($b)</sup>
+$a modulo $b
+  $a % $b
+$a.[[URL object]]
+  $a's ⟦URL object⟧(#concept-urlsearchparams-url-object)
+$a.[[URL]]
+  $a's ⟦URL⟧(#concept-url-url)
+$a.[[blob URL entry]]
+  $a's ⟦blob URL entry⟧(#concept-url-blob-entry)
+$a.[[environment]]
+  $a's ⟦environment⟧(file-api#blob-url-entry-environment)
+$a.[[fragment]]
+  $a's ⟦fragment⟧(#concept-url-fragment)
+$a.[[host]]
+  $a's ⟦host⟧(#concept-url-host)
+$a.[[list]]
+  $a's ⟦list⟧(#concept-urlsearchparams-list)
+$a.[[name]]
+  $a's name
+$a.[[origin]]
+  $a's ⟦origin⟧(html#concept-settings-object-origin)
+$a.[[password]]
+  $a's ⟦password⟧(#concept-url-password)
+$a.[[path]]
+  $a's ⟦path⟧(#concept-url-path)
+$a.[[port]]
+  $a's ⟦port⟧(#concept-url-port)
+$a.[[query object]]
+  $a's ⟦query object⟧(#concept-url-query-object)
+$a.[[query]]
+  $a's ⟦query⟧(#concept-url-query)
+$a.[[scheme]]
+  $a's ⟦scheme⟧(#concept-url-scheme)
+$a.[[username]]
+  $a's ⟦username⟧(#concept-url-username)
+$a.[[value]]
+  $a's value
+$a[$b]
+  $a[$b]
+$a[0]
+  $a[0]
+$a[1]
+  $a[1]
+0
+  a ⟦pointer⟧(#pointer) for _input_
+0x20
+  0x20 (SP)
+0x25
+  0x25 (%)
+0x26
+  0x26 (&)
+0x2B
+  0x2B (+)
+0x30
+  0x30 (0)
+0x39
+  0x39 (9)
+0x41
+  0x41 (A)
+0x46
+  0x46 (F)
+0x61
+  0x61 (a)
+0x66
+  0x66 (f)
+<U+0000 NULL>
+  U+0000 NULL
+<U+0009 TAB>
+  U+0009 TAB
+<U+000A LF>
+  U+000A LF
+<U+000D CR>
+  U+000D CR
+<U+0020 SPACE>
+  U+0020 SPACE
+<U+0021 (!)>
+  U+0021 (!)
+<U+0022 (")>
+  U+0022 (")
+<U+0023 (#)>
+  U+0023 (#)
+<U+0024 ($)>
+  U+0024 ($)
+<U+0025 (%)>
+  U+0025 (%)
+<U+0026 (&)>
+  U+0026 (&)
+<U+0027 (')>
+  U+0027 (')
+<U+0028 LEFT PARENTHESIS>
+  U+0028 LEFT PARENTHESIS
+<U+0029 RIGHT PARENTHESIS>
+  U+0029 RIGHT PARENTHESIS
+<U+002A (*)>
+  U+002A (*)
+<U+002B (+)>
+  U+002B (+)
+<U+002C (,)>
+  U+002C (,)
+<U+002D (-)>
+  U+002D (-)
+<U+002E (.)>
+  U+002E (.)
+  a U+002E (.)
+<U+002F (/)>
+  U+002F (/)
+  an U+002F (/)
+<U+0030 (0)>
+  U+0030 (0)
+<U+003A (:)>
+  U+003A (:)
+<U+003B (;)>
+  U+003B (;)
+<U+003C (<)>
+  U+003C (<)
+<U+003D (=)>
+  U+003D (=)
+<U+003E GREATER-THAN SIGN>
+  U+003E (>)
+<U+003F (?)>
+  U+003F (?)
+<U+0040 (@)>
+  U+0040 (@)
+<U+005B ([)>
+  U+005B ([)
+<U+005C (\)>
+  U+005C (\)
+<U+005D (])>
+  U+005D (])
+<U+005E (^)>
+  U+005E (^)
+<U+005F (_)>
+  U+005F (_)
+<U+0060 (`)>
+  U+0060 (`)
+<U+007B ({)>
+  U+007B ({)
+<U+007C (|)>
+  U+007C (|)
+<U+007D (})>
+  U+007D (})
+<U+007E (~)>
+  U+007E (~)
+<U+007F DELETE>
+  U+007F DELETE
+<U+00A0 CODE POINT>
+  U+00A0
+<U+10FFFD CODE POINT>
+  U+10FFFD
+APIURLParser($a, $b)
+  the result of running the ⟦API URL parser⟧(#api-url-parser) on $a with $b, if given
+ApplicationXWwwFormUrlencodedSerializer($a)
+  the ⟦serialization⟧(#concept-urlencoded-serializer) of $a
+ApplicationXWwwFormUrlencodedStringParser($a)
+  the result of ⟦parsing⟧(#concept-urlencoded-string-parser) $a
+AsciiLowercase($a)
+  $a, ⟦lowercased⟧(infra#ascii-lowercase)
+AsciiLowercase(ConcatenationOf(« CodePointAtPointer(input, pointer) »))
+  ⟦c⟧(#c), ⟦lowercased⟧(infra#ascii-lowercase)
+BasicURLParser($a)
+  the result of running the ⟦basic URL parser⟧(#concept-basic-url-parser) on $a
+  the result of ⟦parsing⟧(#concept-basic-url-parser) $a
+BasicURLParser($a, $b)
+  the result of running the ⟦basic URL parser⟧(#concept-basic-url-parser) on $a with $b
+BasicURLParser($a, $b, $c)
+  the result of running the ⟦basic URL parser⟧(#concept-basic-url-parser) on $a with $b and $c
+ByteSequenceOf(« »)
+  an empty ⟦byte sequence⟧(infra#byte-sequence)
+  the empty byte sequence
+CodePointAtPointer(input, pointer)
+  ⟦c⟧(#c)
+CodePointLength($a)
+  $a's ⟦code point length⟧(infra#string-code-point-length)
+CodePointSubstringToTheEnd($b, $a)
+  the ⟦code point substring⟧(infra#code-point-substring-to-the-end-of-the-string) from $a to the end of $b
+ConcatenationOf(« $a »)
+  $a as a ⟦string⟧(infra#string)
+ConcatenationOf(« $a, $b »)
+  $a and $b concatenated
+DefaultPort($a)
+  $a's ⟦default port⟧(#default-port)
+DomainParser($a, $b)
+  the result of running ⟦domain parser⟧(#concept-domain-to-ascii) with $a and $b
+DomainParserToASCII($a, $b)
+  the result of running ⟦domain parser ToASCII⟧(#domain-parser-toascii) with $a and $b
+EncodeOrFail($a, $b, $c)
+  the result of running ⟦encode or fail⟧(encoding#encode-or-fail) with $a, $b, and $c
+FindTheIPv6AddressCompressedPieceIndex($a)
+  the result of ⟦finding the IPv6 address compressed piece index⟧(#find-the-ipv6-address-compressed-piece-index) given $a
+GetAnEncoder($a)
+  the result of ⟦getting an encoder⟧(encoding#get-an-encoder) from $a
+GetAnOutputEncoding($a)
+  the result of ⟦getting an output encoding⟧(encoding#get-an-output-encoding) from $a
+HostParser($a, IsNotSpecial($b))
+  the result of ⟦host parsing⟧(#concept-host-parser) $a with $b ⟦is not special⟧(#is-not-special)
+HostSerializer($a)
+  $a, ⟦serialized⟧(#concept-host-serializer)
+IPv4NumberParser($a)
+  the result of ⟦parsing⟧(#ipv4-number-parser) $a
+IPv4Parser($a)
+  the result of ⟦IPv4 parsing⟧(#concept-ipv4-parser) $a
+IPv4Serializer($a)
+  the result of running the ⟦IPv4 serializer⟧(#concept-ipv4-serializer) on $a
+IPv6Parser(WithoutItsLeadingAndTrailing($a, $b, $c))
+  the result of ⟦IPv6 parsing⟧(#concept-ipv6-parser) $a with its leading $b and trailing $c removed
+IPv6Serializer($a)
+  the result of running the ⟦IPv6 serializer⟧(#concept-ipv6-serializer) on $a
+IndicesOf($a)
+  $a's ⟦indices⟧(infra#list-get-the-indices)
+IntegerRepresentedBy($a, $b)
+  the mathematical integer value that is represented by $a in radix-$b notation, using ⟦ASCII hex digits⟧(infra#ascii-hex-digit) for digits with values 0 through 15
+IntegerRepresentedBy($a, 10)
+  the mathematical integer value that is represented by $a in radix-10 using ⟦ASCII digits⟧(infra#ascii-digit) for digits with values 0 through 9
+IntegerRepresentedBy(ConcatenationOf(« $a »), 10)
+  $a interpreted as decimal number
+IntegerRepresentedBy(ConcatenationOf(« $a »), 16)
+  $a interpreted as a hexadecimal number
+NewObject(TheInterface("URL"))
+  a new ⟦`URL`⟧(#url) object
+NewObject(TheInterface("URLSearchParams"))
+  a new ⟦`URLSearchParams`⟧(#urlsearchparams) object
+NewUniqueInternalValue()
+  a new ⟦opaque origin⟧(html#concept-origin-opaque)
+OpaqueHostParser($a)
+  the result of ⟦opaque-host parsing⟧(#concept-opaque-host-parser) $a
+OriginOfURL($a)
+  $a's ⟦origin⟧(#concept-url-origin)
+PercentDecodeAByteSequence($a)
+  the ⟦percent-decoding⟧(#percent-decode) of $a
+PercentDecodeAScalarValueString($a)
+  the ⟦percent-decoding⟧(#string-percent-decode) of $a
+PercentEncodeAfterEncoding($a, $b, $c)
+  the result of running ⟦percent-encode after encoding⟧(#string-percent-encode-after-encoding) with $a, $b, and $c
+Pieces($a)
+  $a's ⟦pieces⟧(#concept-ipv6-piece)
+PublicSuffix($a)
+  $a's ⟦public suffix⟧(#host-public-suffix)
+PublicSuffixByTheList($a)
+  the public suffix determined by running the ⟦Public Suffix List algorithm⟧(https://github.com/publicsuffix/list/wiki/Format#formal-algorithm) with $a as domain
+RegistrableDomainByTheList($a)
+  the registrable domain determined by running the ⟦Public Suffix List algorithm⟧(https://github.com/publicsuffix/list/wiki/Format#formal-algorithm) with $a as domain
+RemainingAfterPointer(input, pointer)
+  ⟦remaining⟧(#remaining)
+ResolveABlobURL($a)
+  the result of ⟦resolving the blob URL⟧(file-api#blob-url-resolve) $a
+SerializeAnInteger($a)
+  $a, ⟦serialized⟧(#serialize-an-integer)
+StrictlySplit($a, $b)
+  the result of ⟦strictly splitting⟧(infra#strictly-split) $a on $b
+TheRange($a, $b)
+  the range $a to $b, inclusive
+TwoUpperHexDigits($a)
+  two ⟦ASCII upper hex digits⟧(infra#ascii-upper-hex-digit) representing $a
+URLPathSerializer($a)
+  the result of ⟦URL path serializing⟧(#url-path-serializer) $a
+URLSerializer($a)
+  the ⟦serialization⟧(#concept-url-serializer) of $a
+URLSerializer($a, $b)
+  the result of ⟦serializing⟧(#concept-url-serializer) $a, with ⟦exclude fragment⟧(#url-serializer-exclude-fragment) set to $b
+UTF8DecodeWithoutBOM($a)
+  the result of running ⟦UTF-8 decode without BOM⟧(encoding#utf-8-decode-without-bom) on $a
+UTF8Encode($a)
+  the ⟦UTF-8 encoding⟧(encoding#utf-8-encode) of $a
+UTF8PercentEncode($a, $b)
+  the result of running ⟦UTF-8 percent-encode⟧(#string-utf-8-percent-encode) on $a using $b
+UTF8PercentEncodeAScalarValue($a, $b)
+  the result of running ⟦UTF-8 percent-encode⟧(#utf-8-percent-encode) $a using $b
+ValueOfTheFirstTuple($b, $a)
+  the value of the first ⟦tuple⟧(infra#tuple) whose name is $a in $b, if there is such a ⟦tuple⟧(infra#tuple); otherwise null
+ValuesOfAllTuples($b, $a)
+  the values of all ⟦tuples⟧(infra#tuple) whose name is $a in $b, in list order; otherwise the empty sequence
+WithoutASingleLeading($a, ConcatenationOf(« $b »))
+  $a with a single leading $b removed, if any
+algorithm "IsInTheApplicationXWwwFormUrlencodedPercentEncodeSet"
+  the ⟦`application/x-www-form-urlencoded` percent-encode set⟧(#application-x-www-form-urlencoded-percent-encode-set)
+  ⟦`application/x-www-form-urlencoded` percent-encode set⟧(#application-x-www-form-urlencoded-percent-encode-set)
+algorithm "IsInTheC0ControlPercentEncodeSet"
+  the ⟦C0 control percent-encode set⟧(#c0-control-percent-encode-set)
+  ⟦C0 control percent-encode set⟧(#c0-control-percent-encode-set)
+algorithm "IsInTheComponentPercentEncodeSet"
+  ⟦component percent-encode set⟧(#component-percent-encode-set)
+algorithm "IsInTheFragmentPercentEncodeSet"
+  the ⟦fragment percent-encode set⟧(#fragment-percent-encode-set)
+algorithm "IsInThePathPercentEncodeSet"
+  the ⟦path percent-encode set⟧(#path-percent-encode-set)
+  ⟦path percent-encode set⟧(#path-percent-encode-set)
+algorithm "IsInTheQueryPercentEncodeSet"
+  the ⟦query percent-encode set⟧(#query-percent-encode-set)
+  ⟦query percent-encode set⟧(#query-percent-encode-set)
+algorithm "IsInTheSpecialQueryPercentEncodeSet"
+  the ⟦special-query percent-encode set⟧(#special-query-percent-encode-set)
+  ⟦special-query percent-encode set⟧(#special-query-percent-encode-set)
+algorithm "IsInTheUserinfoPercentEncodeSet"
+  the ⟦userinfo percent-encode set⟧(#userinfo-percent-encode-set)
+  ⟦userinfo percent-encode set⟧(#userinfo-percent-encode-set)
+false
+  false
+givenValue
+  the given value
+new URL { }
+  a new ⟦URL⟧(#concept-url)
+null
+  null
+thisObject
+  ⟦this⟧(webidl#this)
+true
+  true
+tuple origin { [[scheme]]: $a, [[host]]: $b, [[port]]: $c, [[domain]]: $d }
+  the ⟦tuple origin⟧(html#concept-origin-tuple) ($a, $b, $c, $d)
+url.[[host]]
+  its ⟦host⟧(#concept-url-host)
+url.[[scheme]]
+  its ⟦scheme⟧(#concept-url-scheme)
+~EOF code point~
+  the ⟦EOF code point⟧(#eof-code-point)
+~IPv4-empty-part~
+  ⟦IPv4-empty-part⟧(#ipv4-empty-part)
+~IPv4-in-IPv6-invalid-code-point~
+  ⟦IPv4-in-IPv6-invalid-code-point⟧(#ipv4-in-ipv6-invalid-code-point)
+~IPv4-in-IPv6-out-of-range-part~
+  ⟦IPv4-in-IPv6-out-of-range-part⟧(#ipv4-in-ipv6-out-of-range-part)
+~IPv4-in-IPv6-too-few-parts~
+  ⟦IPv4-in-IPv6-too-few-parts⟧(#ipv4-in-ipv6-too-few-parts)
+~IPv4-in-IPv6-too-many-pieces~
+  ⟦IPv4-in-IPv6-too-many-pieces⟧(#ipv4-in-ipv6-too-many-pieces)
+~IPv4-non-ASCII-input~
+  ⟦IPv4-non-ASCII-input⟧(#ipv4-non-ascii-input)
+~IPv4-non-decimal-part~
+  ⟦IPv4-non-decimal-part⟧(#ipv4-non-decimal-part)
+~IPv4-non-numeric-part~
+  ⟦IPv4-non-numeric-part⟧(#ipv4-non-numeric-part)
+~IPv4-out-of-range-part~
+  ⟦IPv4-out-of-range-part⟧(#ipv4-out-of-range-part)
+~IPv4-too-few-parts~
+  ⟦IPv4-too-few-parts⟧(#ipv4-too-few-parts)
+~IPv4-too-many-parts~
+  ⟦IPv4-too-many-parts⟧(#ipv4-too-many-parts)
+~IPv6-invalid-code-point~
+  ⟦IPv6-invalid-code-point⟧(#ipv6-invalid-code-point)
+~IPv6-invalid-compression~
+  ⟦IPv6-invalid-compression⟧(#ipv6-invalid-compression)
+~IPv6-multiple-compression~
+  ⟦IPv6-multiple-compression⟧(#ipv6-multiple-compression)
+~IPv6-piece-leading-zero~
+  ⟦IPv6-piece-leading-zero⟧(#ipv6-piece-leading-zero)
+~IPv6-too-few-pieces~
+  ⟦IPv6-too-few-pieces⟧(#ipv6-too-few-pieces)
+~IPv6-too-many-pieces~
+  ⟦IPv6-too-many-pieces⟧(#ipv6-too-many-pieces)
+~IPv6-unclosed~
+  ⟦IPv6-unclosed⟧(#ipv6-unclosed)
+~UTF-8~
+  ⟦UTF-8⟧(encoding#utf-8)
+~authority state~
+  ⟦authority state⟧(#authority-state)
+  ⟦authority state⟧(=authority-state)
+~domain-percent-encoded~
+  ⟦domain-percent-encoded⟧(#domain-percent-encoded)
+~domain-to-ASCII~
+  ⟦domain-to-ASCII⟧(#validation-error-domain-to-ascii)
+~failure~
+  failure
+~file host state~
+  ⟦file host state⟧(#file-host-state)
+  ⟦file host state⟧(=file-host-state)
+~file slash state~
+  ⟦file slash state⟧(#file-slash-state)
+  ⟦file slash state⟧(=file-slash-state)
+~file state~
+  ⟦file state⟧(#file-state)
+  ⟦file state⟧(=file-state)
+~file-invalid-Windows-drive-letter-host~
+  ⟦file-invalid-Windows-drive-letter-host⟧(#file-invalid-windows-drive-letter-host)
+~file-invalid-Windows-drive-letter~
+  ⟦File-invalid-Windows-drive-letter⟧(#file-invalid-windows-drive-letter)
+~fragment state~
+  ⟦fragment state⟧(#fragment-state)
+  ⟦fragment state⟧(=fragment-state)
+~host state~
+  ⟦host state⟧(#host-state)
+  ⟦host state⟧(=host-state)
+~host-invalid-code-point~
+  ⟦host-invalid-code-point⟧(#host-invalid-code-point)
+~host-missing~
+  ⟦host-missing⟧(#host-missing)
+~hostname state~
+  ⟦hostname state⟧(#hostname-state)
+  ⟦hostname state⟧(=hostname-state)
+~invalid-URL-unit~
+  ⟦Invalid-URL-unit⟧(#invalid-url-unit)
+  ⟦invalid-URL-unit⟧(#invalid-url-unit)
+~invalid-credentials~
+  ⟦Invalid-credentials⟧(#invalid-credentials)
+~invalid-reverse-solidus~
+  ⟦invalid-reverse-solidus⟧(#invalid-reverse-solidus)
+~missing-scheme-non-relative-URL~
+  ⟦missing-scheme-non-relative-URL⟧(#missing-scheme-non-relative-url)
+~no scheme state~
+  ⟦no scheme state⟧(#no-scheme-state)
+  ⟦no scheme state⟧(=no-scheme-state)
+~opaque path state~
+  ⟦opaque path state⟧(#cannot-be-a-base-url-path-state)
+  ⟦opaque path state⟧(=cannot-be-a-base-url-path-state)
+~path or authority state~
+  ⟦path or authority state⟧(#path-or-authority-state)
+  ⟦path or authority state⟧(=path-or-authority-state)
+~path start state~
+  ⟦path start state⟧(#path-start-state)
+  ⟦path start state⟧(=path-start-state)
+~path state~
+  ⟦path state⟧(#path-state)
+  ⟦path state⟧(=path-state)
+~port state~
+  ⟦port state⟧(#port-state)
+  ⟦port state⟧(=port-state)
+~port-invalid~
+  ⟦port-invalid⟧(#port-invalid)
+~port-out-of-range~
+  ⟦port-out-of-range⟧(#port-out-of-range)
+~query state~
+  ⟦query state⟧(#query-state)
+  ⟦query state⟧(=query-state)
+~relative slash state~
+  ⟦relative slash state⟧(#relative-slash-state)
+  ⟦relative slash state⟧(=relative-slash-state)
+~relative state~
+  ⟦relative state⟧(#relative-state)
+  ⟦relative state⟧(=relative-state)
+~scheme start state~
+  ⟦scheme start state⟧(#scheme-start-state)
+  ⟦scheme start state⟧(=scheme-start-state)
+~scheme state~
+  ⟦scheme state⟧(#scheme-state)
+  ⟦scheme state⟧(=scheme-state)
+~special authority ignore slashes state~
+  ⟦special authority ignore slashes state⟧(#special-authority-ignore-slashes-state)
+  ⟦special authority ignore slashes state⟧(=special-authority-ignore-slashes-state)
+~special authority slashes state~
+  ⟦special authority slashes state⟧(#special-authority-slashes-state)
+  ⟦special authority slashes state⟧(=special-authority-slashes-state)
+~special relative or authority state~
+  ⟦special relative or authority state⟧(#special-relative-or-authority-state)
+  ⟦special relative or authority state⟧(=special-relative-or-authority-state)
+~special-scheme-missing-following-solidus~
+  ⟦special-scheme-missing-following-solidus⟧(#special-scheme-missing-following-solidus)
+« $a, $b »
+  ($a, $b)
+« 0, 0, 0, 0, 0, 0, 0, 0 »
+  a new ⟦IPv6 address⟧(#concept-ipv6) whose ⟦pieces⟧(#concept-ipv6-piece) are all 0
+« »
+  an empty ⟦list⟧(infra#list)
+  « »
+
+[cond]
+#isEmpty($a)
+  $a ⟦is empty⟧(infra#list-is-empty)
+$a < $b
+  $a is less than $b
+$a > $b
+  $a is greater than $b
+$a >= $b
+  $a is greater than or equal to $b
+$a and $b
+  $a and $b
+  $a, and $b
+$a and $b and $c
+  $a, $b, and $c
+$a and $b and $c and $d
+  $a, $b, $c, and $d
+$a and not $b and not $c
+  $a and if neither $b, nor $c
+$a is ""
+  $a is the empty string
+$a is $b
+  $a is $b
+$a is a $b
+  $a is $b
+$a is a $b and StartsWith($a, ConcatenationOf(« $c »)) is true
+  $a is $b and starts with $c
+$a is a List
+  $a is a ⟦sequence⟧(webidl#idl-sequence)
+$a is not "" and every c in StringToCodePoints($a) satisfies (IsOneOf(c, « $b ») is true)
+  $a is not the empty string and contains only $b
+$a is not $b
+  $a is not $b
+$a is not null
+  $a is non-null
+$a is not one of ($b, $c)
+  $a is neither $b nor $c
+$a is not present
+  $a is not given
+$a is one of ($b, $c)
+  $a is $b or $c
+  $a is either $b or $c
+$a is one of ($b, $c, $d)
+  $a is $b, $c, or $d
+$a is one of ($b, $c, $d, $e)
+  $a is $b, $c, $d, or $e
+$a is one of ($b, $c, $d, $e, $f)
+  $a is $b, $c, $d, $e, or $f
+$a is present
+  $a is given
+$a is ~failure~
+  $a is a failure value
+$a or $b
+  $a or $b
+  $a, or $b
+  either $a or $b
+  one of the following is true: • $a • $b
+$a or $b or $c
+  one of the following is true: • $a • $b • $c
+  one of the following is true: • $a; • $b; or • $c
+$a.[[scheme]] is $b and IsAnEmptyHost($a.[[host]]) is true
+  $a's ⟦scheme⟧(#concept-url-scheme) is $b and its ⟦host⟧(#concept-url-host) is an ⟦empty host⟧(#empty-host)
+$b.($a) is false
+  $a is not in $b
+CannotHaveAUsernamePasswordPort($a) is true
+  $a ⟦cannot have a username/password/port⟧(#cannot-have-a-username-password-port)
+CodePointLength($a) >= 2 and CodePointWithIndex($a, 0) is $b
+  $a contains at least two code points and the first code point is $b
+CodePointLength($a) >= 2 and CodePointsFromTo($a, 0, 2) is one of ($b, $c)
+  $a contains at least two code points and the first two code points are either $b or $c
+ContainsAPercentEncodedByte($a) is true
+  $a contains a ⟦percent-encoded byte⟧(#percent-encoded-byte)
+EndsInANumberChecker($a) is true
+  $a ⟦ends in a number⟧(#ends-in-a-number-checker)
+  running the ⟦ends in a number checker⟧(#ends-in-a-number-checker) on $a returns true
+EndsWith($a, $b) is true
+  $a ⟦ends with⟧(infra#string-ends-with) $b
+EndsWith($a, ConcatenationOf(« $b »)) is false
+  $a does not end with $b
+HasAPercentSignWithoutHexDigits($a) is true
+  $a contains a U+0025 (%) and the two ⟦code points⟧(infra#code-point) following it are not ⟦ASCII hex digits⟧(infra#ascii-hex-digit)
+HasAnOpaquePath($a) is false
+  $a does not have an ⟦opaque path⟧(#url-opaque-path)
+HasAnOpaquePath($a) is true
+  $a has an ⟦opaque path⟧(#url-opaque-path)
+HasLeadingOrTrailing($a, « $b ») is true
+  $a contains any leading or trailing $b
+HostEquals($a, $b) is true
+  $a ⟦equals⟧(#concept-host-equals) $b
+IPv4NumberParser($a) is not ~failure~
+  parsing $a as an ⟦IPv4 number⟧(#ipv4-number-parser) does not return failure
+IncludesCredentials($a) is true
+  $a ⟦includes credentials⟧(#include-credentials)
+IncludesCredentials($a) is true or $a.[[port]] is not null
+  $a ⟦includes credentials⟧(#include-credentials) or has a non-null ⟦port⟧(#concept-url-port)
+IsADomain($a) is false
+  $a is not a ⟦domain⟧(#concept-domain)
+IsADoubleDotURLPathSegment($a) is true
+  $a is a ⟦double-dot URL path segment⟧(#double-dot-path-segment)
+IsANormalizedWindowsDriveLetter($a) is true
+  $a is a ⟦normalized Windows drive letter⟧(#normalized-windows-drive-letter)
+IsAScalarValueString($a) is true and IsAScalarValueString($b) is true
+  $a and $b are ⟦scalar value strings⟧(infra#scalar-value-string)
+IsASingleDotURLPathSegment($a) is false
+  $a is not a ⟦single-dot URL path segment⟧(#single-dot-path-segment)
+IsASingleDotURLPathSegment($a) is true
+  $a is a ⟦single-dot URL path segment⟧(#single-dot-path-segment)
+IsASpecialScheme($a) is false
+  $a is not a ⟦special scheme⟧(#special-scheme)
+IsASpecialScheme($a) is true
+  $a is a ⟦special scheme⟧(#special-scheme)
+IsAWindowsDriveLetter($a) is true
+  $a is a ⟦Windows drive letter⟧(#windows-drive-letter)
+IsAnASCIIAlpha($a) is true
+  $a is an ⟦ASCII alpha⟧(infra#ascii-alpha)
+IsAnASCIIDigit($a) is false
+  $a is not an ⟦ASCII digit⟧(infra#ascii-digit)
+IsAnASCIIDigit($a) is true
+  $a is an ⟦ASCII digit⟧(infra#ascii-digit)
+IsAnASCIIHexDigit($a) is true
+  $a is an ⟦ASCII hex digit⟧(infra#ascii-hex-digit)
+IsAnASCIIString($a) is false
+  $a is not an ⟦ASCII string⟧(infra#ascii-string)
+IsAnASCIIString($a) is true
+  $a is an ⟦ASCII string⟧(infra#ascii-string)
+IsAnASCIIString($a) is true and EndsWith($a, $b) is true
+  $a is an ⟦ASCII string⟧(infra#ascii-string) that ⟦ends with⟧(infra#string-ends-with) $b
+IsAnIPv4Address($a) is true
+  $a is an ⟦IPv4 address⟧(#concept-ipv4)
+IsAnIPv6Address($a) is true
+  $a is an ⟦IPv6 address⟧(#concept-ipv6)
+IsSpecial($a) is true
+  $a ⟦is special⟧(#is-special)
+StartsWith($a, $b) is false
+  $a does not start with $b
+StartsWith($a, ConcatenationOf(« $b »)) is false
+  $a does not start with $b
+StartsWith($a, ConcatenationOf(« $b »)) is true
+  $a starts with $b
+StartsWithAWindowsDriveLetter($a) is false
+  $a does not ⟦start with a Windows drive letter⟧(#start-with-a-windows-drive-letter)
+StartsWithTwoASCIIHexDigits($a) is false
+  $a does not start with two ⟦ASCII hex digits⟧(infra#ascii-hex-digit)
+not $a and not $b
+  neither $a, nor $b
+not ($a >= 0 and $a < 65536)
+  $a is not a ⟦16-bit unsigned integer⟧(infra#16-bit-unsigned-integer)
+some c in StringToCodePoints($a) satisfies ($b)
+  $a contains $b
+some c in StringToCodePoints($a) satisfies (IsARadixDigit(c, $b) is false)
+  $a contains a code point that is not a radix-$b digit
+some c in StringToCodePoints($a) satisfies (IsOneOf(c, « $b ») is true)
+  $a contains any $b
+some c in « $a » satisfies ($b or c is one of ($c, $d, $e))
+  $a is $b, $c, $d, or $e
+some it in « $a » satisfies (IsAURLCodePoint(it) is false and it is not $b)
+  $a is not a ⟦URL code point⟧(#url-code-points) and not $b
+some it in « $a » satisfies (StartsWith(it, ConcatenationOf(« $b »)) is true or StartsWith(it, ConcatenationOf(« $c »)) is true)
+  $a starts with $b or $c
+some x in #allButLast($a) satisfies (x > $b)
+  any but the last ⟦item⟧(infra#list-item) in $a is greater than $b
+some x in $a satisfies (x > $b)
+  any item in $a is greater than $b
+
+[type]
+String
+  a string
+
+[step]
+#append($a, $b)
+  ⟦append⟧(infra#list-append) $a to $b
+#append(Record { [[name]]: $a, [[value]]: $b }, $c)
+  ⟦append⟧(infra#list-append) ($a, $b) to $c
+#removeLast($a)
+  ⟦remove⟧(infra#list-remove) the last ⟦item⟧(infra#list-item) from $a
+$a; $b
+  $a and $b
+  $a, $b
+  $a, and $b
+$a; $b; $c
+  $a, $b and $c
+  $a, $b, and $c
+$a; set $b = $b + $d; set $c = $c + $d
+  $a, and increase $b and $c by $d
+$a; set $b = $c
+  $a, and $b to $c
+$a; set $b = $c; set $d = $e; set $f = $g; $h
+  $a, $b to $c, $d to $e, $f to $g, and $h
+$a; set $b = $c; set $d = $e; set $f = $g; set $h = $i; $j
+  $a, $b to $c, $d to $e, $f to $g, $h to $i, and then, $j
+continue
+  ⟦continue⟧(infra#iteration-continue)
+let swapped = $a; set $a = $b; set $b = swapped; set $c = $c - $e; set $d = $d - $e
+  swap $a with $b, and then decrease both $c and $d by $e
+perform BasicURLParser($a, ~not given~, ~not given~, $b, $c)
+  ⟦basic URL parse⟧(#concept-basic-url-parser) $a with $b as ⟦url⟧(#basic-url-parser-url) and $c as ⟦state override⟧(#basic-url-parser-state-override)
+perform PercentEncodeAByte($a)
+  ⟦percent-encode⟧(#percent-encode) $a
+perform PercentEncodeAfterEncoding($a, $b, $c)
+  ⟦Percent-encode after encoding⟧(#string-percent-encode-after-encoding), with $a, $b, and $c
+perform ShortenAUrlSPath($a)
+  ⟦shorten⟧(#shorten-a-urls-path) $a's ⟦path⟧(#concept-url-path)
+perform UTF8PercentEncodeAScalarValue($a, $b)
+  ⟦UTF-8 percent-encode⟧(#utf-8-percent-encode) $a using $b
+perform ValidationError($a)
+  $a ⟦validation error⟧(#validation-error)
+return $a
+  return $a
+return ConcatenationOf(« $a, $b, $c »)
+  return $a, followed by $b, followed by $c
+return ~failure~
+  return failure
+return ~unused~
+  return
+set $a = $a + $b
+  Increase $a by $b
+  increase $a by $b
+set $a = $a - $b
+  Decrease $a by $b
+  decrease $a by $b
+set $a = $b
+  Set $a to $b
+  set $a to $b
+set $a = $b; set $c = $d
+  set $a to $b and $c to $d
+set $a = ConcatenationOf(« CodePointSubstring($a, 0, 1), $b, CodePointSubstringToTheEnd($a, 2) »)
+  replace the second code point in $a with $b
+set $a = Emptied($a)
+  ⟦empty⟧(infra#list-empty) $a
+set $a = StringWithoutItsStart($a, 1)
+  remove the first code point from $a
+set $b = Appended($b, $a)
+  $a and append the result to $b
+  append $a to $b
+  append $a, to $b
+set $b = Prepended($b, $a)
+  prepend $a to $b
+set $c = Appended($c, ConcatenationOf(« $a, $b »))
+  append $a followed by $b to $c
+  append $a followed by $b, to $c
+  append $a, followed by $b, to $c
+set $d = Appended($d, ConcatenationOf(« $a, $b, $c »))
+  append $a, followed by $b, followed by $c, to $d
+throw TypeError
+  ⟦throw⟧(webidl#dfn-throw) a ⟦`TypeError`⟧(webidl#exceptiondef-typeerror)
+
+[line]
+#append($a, $b)
+  ⟦Append⟧(infra#list-append) $a to $b.
+#append(Record { [[name]]: $a, [[value]]: $b }, $c)
+  ⟦Append⟧(infra#list-append) ($a, $b) to $c.
+  ⟦append⟧(infra#list-append) ($a, $b) to $c.
+#removeLast($a)
+  ⟦Remove⟧(infra#list-remove) the last ⟦item⟧(infra#list-item) from $a.
+$a; $b
+  $a and $b.
+  $a and then $b.
+  $a, and $b.
+$a; $b; $c
+  $a, $b, and $c.
+$a; set $b = $c; set $d = $e
+  $a, $b to $c, and $d to $e.
+$a; set $b = $c; set $d = $e; set $f = $g; set $h = $i; set $j = $k
+  $a, $b to $c, $d to $e, $f to $g, $h to $i, and $j to $k.
+assert $a
+  Assert: $a.
+  ⟦Assert⟧(infra#assert): $a.
+assert EveryNonASCIICodePointIsIn($a) is true
+  Assert: $a includes all ⟦non-ASCII code points⟧(infra#ascii-code-point).
+assert IsSpecial($a) is true and HasAnOpaquePath($a) is false
+  ⟦Assert⟧(infra#assert): $a ⟦is special⟧(#is-special) (and therefore does not have an ⟦opaque path⟧(#url-opaque-path)).
+break
+  ⟦Break⟧(infra#iteration-break).
+else
+  Otherwise, run these steps:
+  Otherwise:
+  ↪ Otherwise
+else $a
+  Otherwise, $a.
+else assert $a is a String; return $a
+  Otherwise, $a is a ⟦domain⟧(#concept-domain), ⟦opaque host⟧(#opaque-host), or ⟦empty host⟧(#empty-host), return $a.
+else if $a is an ordered map then
+  Otherwise, if $a is a ⟦record⟧(webidl#idl-record), then
+else if $a is not present then set $b = ""; set $c = ~no scheme state~; set pointer = 0; continue
+  Otherwise, if $a is not given, set $b to the empty string, $c to ⟦no scheme state⟧(#no-scheme-state), and start over (from the first code point in _input_).
+else if $a then
+  Otherwise, if $a then:
+  Otherwise, if $a, then:
+  Otherwise, if $a:
+else if $a then $b
+  Otherwise, if $a, $b.
+  Otherwise, if $a, then $b.
+else if $a then $b and then
+  Otherwise, if $a then $b, and:
+else if $b is $a then
+  ↪ $a {$b is not named}
+else if $c is one of ($a, $b) then
+  ↪ $a ↪ $b {$c is not named}
+else if $f is one of ($a, $b, $c, $d, $e) then
+  ↪ $a ↪ $b ↪ $c ↪ $d ↪ $e {$f is not named}
+else if $g is 0x25 and AreInTheRanges(NextBytes($h, next, 2), 2, « $a, $b, $c, $d, $e, $f ») is false then set $i = Appended($i, $g)
+  Otherwise, if $g is 0x25 (%) and the next two bytes after $g in $h are not in the ranges $a to $b, $c to $d, and $e to $f, all inclusive, append $g to $i.
+else if base.[[scheme]] is $a then
+  ↪ $a
+else let $b = $a; let $c = ByteSequenceOf(« »)
+  Otherwise, let _$b_ have the value of $a and let _$c_ be the empty byte sequence.
+else set thisObject.[[list]] = TuplesWithout(thisObject.[[list]], $a)
+  Otherwise, ⟦remove⟧(infra#list-remove) all ⟦tuples⟧(infra#tuple) whose name is $a from ⟦this⟧(webidl#this)'s ⟦list⟧(#concept-urlsearchparams-list).
+for each $b in $a
+  ⟦For each⟧(infra#list-iterate) _$b_ in $a:
+  ⟦For each⟧(infra#list-iterate) _$b_ of $a:
+  ⟦For each⟧(infra#list-iterate) byte sequence _$b_ in $a:
+  ⟦for each⟧(infra#list-iterate) _$b_ of $a:
+for each $b in BytesOf($a) with the next at next
+  For each byte _$b_ in $a:
+for each $b in BytesOf(ByteSequenceOf(ItemsUntilTheEnd($a)))
+  For each _$b_ of $a converted to a byte sequence:
+for each $b in StringToCodePoints($a)
+  For each _$b_ in $a:
+for each ($b, $c) in $a
+  ⟦for each⟧(infra#map-iterate) _$b_ → _$c_ of $a,
+if $a is $b then
+  The ⟦origin⟧(=concept-url-origin) of a ⟦URL⟧(#concept-url) _url_ is the ⟦origin⟧(html#concept-origin) returned by running these steps, switching on $a: ↪ $b
+if $a is not null then let $c = $a else let $c = $b
+  Let _$c_ be $a, if that is non-null; otherwise $b.
+if $a is not present and some t in thisObject.[[list]] satisfies (t.[[name]] is $b) then return true
+  If $a is not given and there is a ⟦tuple⟧(infra#tuple) whose name is $b in ⟦this⟧(webidl#this)'s ⟦list⟧(#concept-urlsearchparams-list), then return true.
+if $a is not ~UTF-8~ and (IsNotSpecial($b) is true or $b.[[scheme]] is one of ($c, $d)) then set $a = ~UTF-8~
+  If $a is not ⟦UTF-8⟧(encoding#utf-8) and one of the following is true: • $b ⟦is not special⟧(#is-not-special) • $b's ⟦scheme⟧(#concept-url-scheme) is $c or $d then set $a to ⟦UTF-8⟧(encoding#utf-8).
+if $a is present and some t in thisObject.[[list]] satisfies (t.[[name]] is $b and t.[[value]] is $a) then return true
+  If $a is given and there is a ⟦tuple⟧(infra#tuple) whose name is $b and value is $a in ⟦this⟧(webidl#this)'s ⟦list⟧(#concept-urlsearchparams-list), then return true.
+if $a is present then let $c = $a else let $c = $b
+  Let _$c_ be $a if given, or $b otherwise.
+if $a is present then set thisObject.[[list]] = TuplesWithout(thisObject.[[list]], $b, $a)
+  If $a is given, then ⟦remove⟧(infra#list-remove) all ⟦tuples⟧(infra#tuple) whose name is $b and value is $a from ⟦this⟧(webidl#this)'s ⟦list⟧(#concept-urlsearchparams-list).
+if $a or $b then return true else return false
+  The ⟦C0 control percent-encode set⟧(=c0-control-percent-encode-set) is a ⟦percent-encode set⟧(#percent-encode-set) consisting of $a and $b.
+  The ⟦special-query percent-encode set⟧(=special-query-percent-encode-set) is a ⟦percent-encode set⟧(#percent-encode-set) consisting of $a and $b.
+if $a or c is one of ($b, $c, $d, $e, $f, $g, $h, $i, $j, $k, $l, $m, $n, $o, $p, $q, $r, $s, $t) or c is a code point and c >= $u and c <= $v and IsASurrogate(c) is false and IsANoncharacter(c) is false then return true else return false
+  The ⟦URL code points⟧(=url-code-points) are $a, $b, $c, $d, $e, $f, $g, $h, $i, $j, $k, $l, $m, $n, $o, $p, $q, $r, $s, $t, and ⟦code points⟧(infra#code-point) in the range $u to $v, inclusive, excluding ⟦surrogates⟧(infra#surrogate) and ⟦noncharacters⟧(infra#noncharacter).
+if $a then
+  If $a then:
+  If $a, then
+  If $a, then:
+  If $a:
+if $a then $b
+  If $a, $b.
+  If $a, then $b.
+if $a then $b and then
+  If $a, then $b and then:
+if $a then return true else return false
+  A ⟦URL⟧(#concept-url) ⟦cannot have a username/password/port⟧(=cannot-have-a-username-password-port) if $a.
+  A ⟦forbidden domain code point⟧(=forbidden-domain-code-point) is $a.
+  A ⟦forbidden host code point⟧(=forbidden-host-code-point) is $a.
+  Return true if $a; otherwise false.
+  The ⟦`application/x-www-form-urlencoded` percent-encode set⟧(=application-x-www-form-urlencoded-percent-encode-set) is a ⟦percent-encode set⟧(#percent-encode-set) consisting of $a.
+  The ⟦component percent-encode set⟧(=component-percent-encode-set) is a ⟦percent-encode set⟧(#percent-encode-set) consisting of $a.
+  The ⟦fragment percent-encode set⟧(=fragment-percent-encode-set) is a ⟦percent-encode set⟧(#percent-encode-set) consisting of $a.
+  The ⟦path percent-encode set⟧(=path-percent-encode-set) is a ⟦percent-encode set⟧(#percent-encode-set) consisting of $a.
+  The ⟦query percent-encode set⟧(=query-percent-encode-set) is a ⟦percent-encode set⟧(#percent-encode-set) consisting of $a.
+  The ⟦userinfo percent-encode set⟧(=userinfo-percent-encode-set) is a ⟦percent-encode set⟧(#percent-encode-set) consisting of $a.
+if $b is $a then
+  ↪ $a {$b is not named}
+if $b then let $d = $a else let $d = $c
+  Let _$d_ be $a if $b; otherwise $c.
+if $b then set $a = null else set $a = $c
+  Set $a to null, if $b; otherwise to $c.
+if BytesOf($a) contains 0x3D then let $b = BytesBeforeTheFirst($a, 0x3D); let $c = BytesAfterTheFirst($a, 0x3D)
+  If $a contains a 0x3D (=), then let _$b_ be the bytes from the start of $a up to but excluding its first 0x3D (=), and let _$c_ be the bytes, if any, after the first 0x3D (=) up to the end of $a. If 0x3D (=) is the first byte, then _$b_ will be the empty byte sequence. If it is the last, then _$c_ will be the empty byte sequence.
+if IsASpecialScheme(base.[[scheme]]) is true and base.[[scheme]] is not $a then
+  or, switching on ⟦base URL⟧(#concept-base-url)'s ⟦scheme⟧(#concept-url-scheme): ↪ A ⟦special scheme⟧(#special-scheme) that is not $a
+if IsASpecialScheme(url.[[scheme]]) is true then return true else return false
+  A ⟦URL⟧(#concept-url) ⟦is special⟧(=is-special) if its ⟦scheme⟧(#concept-url-scheme) is a ⟦special scheme⟧(#special-scheme). A ⟦URL⟧(#concept-url) ⟦is not special⟧(=is-not-special) if its ⟦scheme⟧(#concept-url-scheme) is not a ⟦special scheme⟧(#special-scheme).
+if not #isEmpty($a) then #removeLast($a)
+  ⟦Remove⟧(infra#list-remove) $a's last item, if any.
+if result is ~failure~ then return $a
+  If an error was recorded, then return $a.
+if some t in thisObject.[[list]] satisfies (t.[[name]] is $a) then perform SetTheFirstTuple(thisObject.[[list]], $a, $b); set thisObject.[[list]] = WithoutTheOtherTuples(thisObject.[[list]], $a)
+  If ⟦this⟧(webidl#this)'s ⟦list⟧(#concept-urlsearchparams-list) ⟦contains⟧(infra#list-contain) any ⟦tuples⟧(infra#tuple) whose name is $a, then set the value of the first such ⟦tuple⟧(infra#tuple) to $b and ⟦remove⟧(infra#list-remove) the others.
+let $a = « »
+  Let _$a_ be an empty ⟦I/O queue⟧(encoding#concept-stream).
+  Let _$a_ be an initially empty ⟦list⟧(infra#list) of name-value tuples where both name and value hold a string.
+let $b = $a
+  Let _$b_ be $a.
+  Let _$b_ be the value of $a.
+let $b = $a; let $c = $a
+  Let _$b_ and _$c_ be $a.
+let $b = $a; let $c = $a; let $d = $a
+  Let _$b_, _$c_, and _$d_ be $a.
+let $b = ConvertToAnIOQueue($a)
+  Let _$b_ be $a converted to an ⟦I/O queue⟧(encoding#concept-stream).
+let $b = IntegerRepresentedBy(UTF8DecodeWithoutBOM(ByteSequenceOf(NextBytes($a, next, 2))), 16)
+  Let _$b_ be the two bytes after _byte_ in $a, ⟦decoded⟧(infra#isomorphic-decode), and then interpreted as a hexadecimal number.
+let $c = SplitAtEachByte($b, $a)
+  Let _$c_ be the result of splitting $b on $a.
+let $c = UTF8DecodeWithoutBOM(PercentDecodeAByteSequence($a)); let $d = UTF8DecodeWithoutBOM(PercentDecodeAByteSequence($b))
+  Let _$c_ and _$d_ be the result of running ⟦UTF-8 decode without BOM⟧(encoding#utf-8-decode-without-bom) on the ⟦percent-decoding⟧(#percent-decode) of $a and $b, respectively.
+let $d = UnicodeToUnicode($a, $b, $c, $c, $b, $b, $b)
+  Let _$d_ be the result of running ⟦Unicode ToUnicode⟧(https://www.unicode.org/reports/tr46/#ToUnicode) with domain_name set to $a, CheckHyphens set to $b, CheckBidi set to $c, CheckJoiners set to $c, UseSTD3ASCIIRules set to $b, Transitional_Processing set to $b, and IgnoreInvalidPunycode set to $b.
+let given = $b; if given is not ~failure~ then set $a = given else set $a = null
+  Set $a to $b, if that did not return failure, and null otherwise.
+perform ? InitializeAURLObject($a, $b)
+  ⟦Initialize⟧(#url-initialize) $a with $b.
+perform ? InitializeAURLSearchParamsObject($a, $b)
+  ⟦Initialize⟧(#urlsearchparams-initialize) $a with $b.
+perform BasicURLParser($a, ~not given~, ~not given~, $b, $c)
+  ⟦Basic URL parse⟧(#concept-basic-url-parser) $a with $b as ⟦url⟧(#basic-url-parser-url) and $c as ⟦state override⟧(#basic-url-parser-state-override).
+perform BasicURLParser(ConcatenationOf(« $a, $b »), ~not given~, ~not given~, $c, $d)
+  The ⟦`protocol`⟧(#dom-url-protocol) setter steps are to ⟦basic URL parse⟧(#concept-basic-url-parser) $a, followed by $b, with $c as ⟦url⟧(#basic-url-parser-url) and $d as ⟦state override⟧(#basic-url-parser-state-override).
+perform SetThePassword($a, $b)
+  ⟦Set the password⟧(#set-the-password) given $a and $b.
+perform SetTheUsername($a, $b)
+  ⟦Set the username⟧(#set-the-username) given $a and $b.
+perform ShortenAUrlSPath($a)
+  ⟦Shorten⟧(#shorten-a-urls-path) $a's ⟦path⟧(#concept-url-path).
+perform UpdateAURLSearchParamsObject($a)
+  ⟦Update⟧(#concept-urlsearchparams-update) $a.
+perform ValidationError($a)
+  $a ⟦validation error⟧(#validation-error).
+repeat followed by if $a >= CodePointLength(input) then break else set $a = $a + 1
+  Keep running the following state machine by switching on _state_. If after a run $a points to the ⟦EOF code point⟧(#eof-code-point), go to the next step. Otherwise, increase $a by 1 and continue with the state machine.
+return $a
+  Return $a.
+  The ⟦`getAll`(_name_)⟧(=dom-urlsearchparams-getall) method steps are to return $a.
+  The ⟦`get`(_name_)⟧(=dom-urlsearchparams-get) method steps are to return $a.
+  The ⟦`href`⟧(=dom-url-href) getter steps and the ⟦`toJSON()`⟧(=dom-url-tojson) method steps are to return $a.
+  The ⟦`password`⟧(=dom-url-password) getter steps are to return $a.
+  The ⟦`pathname`⟧(=dom-url-pathname) getter steps are to return $a.
+  The ⟦`searchParams`⟧(=dom-url-searchparams) getter steps are to return $a.
+  The ⟦`size`⟧(=dom-urlsearchparams-size) getter steps are to return $a.
+  The ⟦`username`⟧(=dom-url-username) getter steps are to return $a.
+  To ⟦UTF-8 percent-encode⟧(=string-utf-8-percent-encode) a ⟦scalar value string⟧(infra#scalar-value-string) _input_ using a _percentEncodeSet_, return $a.
+  To ⟦UTF-8 percent-encode⟧(=utf-8-percent-encode) a ⟦scalar value⟧(infra#scalar-value) _scalarValue_ using a _percentEncodeSet_, return $a.
+return ApplicationXWwwFormUrlencodedParser(UTF8Encode($a))
+  The ⟦`application/x-www-form-urlencoded` string parser⟧(=concept-urlencoded-string-parser) takes a ⟦scalar value string⟧(infra#scalar-value-string) $a, ⟦UTF-8 encodes⟧(encoding#utf-8-encode) it, and then returns the result of ⟦`application/x-www-form-urlencoded` parsing⟧(#concept-urlencoded-parser) it.
+return ConcatenationOf(« $a, $b »)
+  Return $a, followed by $b.
+  The ⟦`protocol`⟧(=dom-url-protocol) getter steps are to return $a, followed by $b.
+  To ⟦percent-encode⟧(=percent-encode) a ⟦byte⟧(infra#byte) _byte_, return a ⟦string⟧(infra#string) consisting of $a, followed by $b.
+return ConcatenationOf(« $a, $b, $c »)
+  Return $a, followed by $b and $c.
+return IsASchemeRelativeFileURLString(string)
+  a ⟦scheme-relative-file-URL string⟧(#scheme-relative-file-url-string)
+return IsASchemeRelativeSpecialURLString(string)
+  a ⟦scheme-relative-special-URL string⟧(#scheme-relative-special-url-string)
+return IsASchemeRelativeURLString(string)
+  a ⟦scheme-relative-URL string⟧(#scheme-relative-url-string)
+return OriginOfAFileURL(url)
+  Unfortunate as it is, this is left as an exercise to the reader. When in doubt, return a new ⟦opaque origin⟧(html#concept-origin-opaque).
+return SerializationOfAnOrigin(OriginOfURL(thisObject.[[URL]]))
+  The ⟦`origin`⟧(=dom-url-origin) getter steps are to return the ⟦serialization⟧(html#ascii-serialisation-of-an-origin) of ⟦this⟧(webidl#this)'s ⟦URL⟧(#concept-url-url)'s ⟦origin⟧(#concept-url-origin).
+return ~unused~
+  Return.
+return « $a, $b »
+  Return ($a, $b).
+set $a = $a + $b
+  Increase $a by $b.
+  Increment $a by $b.
+set $a = $a + $c; set $b = $b + $c; $d; $e
+  Increase $a and $b by $c, $d, and then $e.
+set $a = $a + 1
+  Increment $a by 1.
+set $a = $a - $b
+  Decrease $a by $b.
+set $a = $b
+  Set $a to $b.
+  To ⟦set the password⟧(=set-the-password) given a _url_ and _password_, set $a to $b.
+  To ⟦set the username⟧(=set-the-username) given a _url_ and _username_, set $a to $b.
+set $a = $b; set $c = $d
+  Set $a to $b and $c to $d.
+set $a = Emptied($a)
+  Empty $a.
+  ⟦Empty⟧(infra#list-empty) $a.
+set $a = StringWithoutItsStart($a, 1)
+  Remove the first code point from $a.
+set $a = StringWithoutItsStart($a, 2)
+  Remove the first two code points from $a.
+set $b = Appended($b, $a)
+  $a and append the result to $b.
+  $a, and append the result to $b.
+  Append $a to $b.
+  Append $a, to $b.
+set $b = Prepended($b, $a)
+  Prepend $a, to $b.
+set $b = WithoutLeadingAndTrailing($b, « $a »)
+  Remove any leading and trailing $a from $b.
+set $b = WithoutTheCodePointsOf($b, « $a »)
+  Remove all $a from $b.
+set $c = Appended($c, ConcatenationOf(« $a, $b »))
+  append $a followed by $b to $c.
+set $c = WithEachByteReplaced($c, $a, $b); set $d = WithEachByteReplaced($d, $a, $b)
+  Replace any $a in $c and $d with $b.
+set $d = Appended($d, ConcatenationOf(« $a, $b, $c »))
+  Append $a, followed by $b, followed by $c, to $d.
+set next = next + 2
+  Skip the next two bytes in _input_.
+set thisObject.[[list]] = SortInAscendingOrder(thisObject.[[list]], algorithm "IsTupleLessThan")
+  Set ⟦this⟧(webidl#this)'s ⟦list⟧(#concept-urlsearchparams-list) to the result of ⟦sorting in ascending order⟧(infra#list-sort-in-ascending-order) ⟦this⟧(webidl#this)'s ⟦list⟧(#concept-urlsearchparams-list), with _a_ being less than _b_ if _a_'s name is ⟦code unit less than⟧(infra#code-unit-less-than) _b_'s name.
+while $a
+  While $a:
+while $a do $b
+  While $a, $b.
+
+[classes]
+$a or $b or $c or $d
+  $a, $b, $c, or $d
+$a or ($b or $c or $d or $e or $f or $g or $h)
+  $a and $b, $c, $d, $e, $f, $g, and $h
+$a or ($b or $c or $d or $e or $f)
+  $a and $b, $c, $d, $e, and $f
+$a or ($b or $c or $d)
+  $a and $b, $c, and $d
+$a.(c) is true
+  the $a
+IsAC0Control(c) is true
+  a ⟦C0 control⟧(infra#c0-control)
+  ⟦C0 controls⟧(infra#c0-control)
+IsAForbiddenDomainCodePoint(c) is true
+  a ⟦forbidden domain code point⟧(#forbidden-domain-code-point)
+IsAForbiddenHostCodePoint(c) is true
+  a ⟦forbidden host code point⟧(#forbidden-host-code-point)
+IsAURLCodePoint(c) is true
+  a ⟦URL code point⟧(#url-code-points)
+IsAnASCIIAlphanumeric(c) is true
+  an ⟦ASCII alphanumeric⟧(infra#ascii-alphanumeric)
+  ⟦ASCII alphanumeric⟧(infra#ascii-alphanumeric)
+c is $a
+  $a
+c is a code point and c > $a
+  all ⟦code points⟧(infra#code-point) greater than $a
+c is a code point and c >= $a and c <= $b
+  $a to $b, inclusive
+c is a code point and not $a and c is not $b
+  a ⟦code point⟧(infra#code-point) that is not $a and not $b
+c is one of ($a, $b, $c, $d, $e, $f, $g, $h, $i, $j, $k, $l, $m, $n, $o, $p, $q)
+  $a, $b, $c, $d, $e, $f, $g, $h, $i, $j, $k, $l, $m, $n, $o, $p, or $q
+
+[plural]
+algorithm "IsAC0ControlOrSpace"
+  ⟦C0 control or space⟧(infra#c0-control-or-space)
+algorithm "IsAnASCIIDigit"
+  ⟦ASCII digits⟧(infra#ascii-digit)
+algorithm "IsAnASCIITabOrNewline"
+  ⟦ASCII tab or newline⟧(infra#ascii-tab-or-newline)
+
+[holds]
+$a default $b
+  null or a ⟦`URL`⟧(#url) object, initially null. {$a is not named} {$b is not named}
+List of Record default « »
+  a ⟦list⟧(infra#list) of ⟦tuples⟧(infra#tuple) each consisting of a name and a value, initially empty.
+Object with slot [[URLSearchParams]]
+  a ⟦`URLSearchParams`⟧(#urlsearchparams) object.
+URL
+  a ⟦URL⟧(#concept-url).

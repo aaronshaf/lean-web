@@ -1,0 +1,24 @@
+clause dom-textdecoder: The `new` `TextDecoder`(_label_, _options_) constructor steps are:
+
+  operation new TextDecoder(thisObject, label, options)
+    let encoding = GetAnEncoding(label)
+    if encoding is one of (~failure~, ~replacement~) then throw RangeError
+    set thisObject.[[encoding]] = encoding
+    if options["fatal"] is true then set thisObject.[[error mode]] = "fatal"
+    set thisObject.[[ignore BOM]] = options["ignoreBOM"]
+
+clause dom-textdecoder-decode: The `decode`(_input_, _options_) method steps are:
+
+  operation TextDecoder.decode(thisObject, optional input, options)
+    if thisObject.[[do not flush]] is false then set thisObject.[[decoder]] = AnInstanceOfTheDecoderOf(thisObject.[[encoding]]); set thisObject.[[I O queue]] = « ~end-of-queue~ »; set thisObject.[[BOM seen]] = false
+    set thisObject.[[do not flush]] = options["stream"]
+    if input is present then perform PushEach(input, thisObject.[[I O queue]])
+    let output = « ~end-of-queue~ »
+    repeat
+      let item = ReadAnItem(thisObject.[[I O queue]])
+      if item is ~end-of-queue~ and thisObject.[[do not flush]] is true then return SerializeIOQueue(thisObject, output)
+      let result = ProcessAnItem(item, thisObject.[[decoder]], thisObject.[[I O queue]], output, thisObject.[[error mode]])
+      if result is ~finished~ then return SerializeIOQueue(thisObject, output)
+      if IsAnError(result) is true then
+        set thisObject.[[do not flush]] = false
+        throw TypeError

@@ -1,0 +1,52 @@
+clause concept-host-serializer: The host serializer takes a host _host_ and then runs these steps. They return an ASCII string.
+
+  operation HostSerializer(host)
+    if IsAnIPv4Address(host) is true then return IPv4Serializer(host)
+    else if IsAnIPv6Address(host) is true then return ConcatenationOf(« <U+005B ([)>, IPv6Serializer(host), <U+005D (])> »)
+    else assert host is a String; return host
+
+clause concept-ipv4-serializer: The IPv4 serializer takes an IPv4 address _address_ and then runs these steps. They return an ASCII string.
+
+  operation IPv4Serializer(address)
+    let output = ""
+    let n = address
+    for each i in TheRange(1, 4)
+      set output = Prepended(output, SerializeAnInteger(n modulo 256))
+      if i is not 4 then set output = Prepended(output, <U+002E (.)>)
+      set n = #floor(n / 256)
+    return output
+
+clause concept-ipv6-serializer: The IPv6 serializer takes an IPv6 address _address_ and then runs these steps. They return an ASCII string.
+
+  operation IPv6Serializer(address)
+    let output = ""
+    let compress = FindTheIPv6AddressCompressedPieceIndex(address)
+    let ignore0 = false
+    for each pieceIndex in IndicesOf(Pieces(address))
+      if ignore0 is true and address[pieceIndex] is 0 then continue
+      else if ignore0 is true then set ignore0 = false
+      if compress is pieceIndex then
+        if pieceIndex is 0 then let separator = "::" else let separator = <U+003A (:)>
+        set output = Appended(output, separator)
+        set ignore0 = true; continue
+      set output = Appended(output, #lowercaseHex(address[pieceIndex]))
+      if pieceIndex is not 7 then set output = Appended(output, <U+003A (:)>)
+    return output
+
+clause find-the-ipv6-address-compressed-piece-index: To find the IPv6 address compressed piece index given an IPv6 address _address_:
+
+  operation FindTheIPv6AddressCompressedPieceIndex(address)
+    let longestIndex = null
+    let longestSize = 1
+    let foundIndex = null
+    let foundSize = 0
+    for each pieceIndex in IndicesOf(Pieces(address))
+      if Pieces(address)[pieceIndex] is not 0 then
+        if foundSize > longestSize then set longestIndex = foundIndex; set longestSize = foundSize
+        set foundIndex = null
+        set foundSize = 0
+      else
+        if foundIndex is null then set foundIndex = pieceIndex
+        set foundSize = foundSize + 1
+    if foundSize > longestSize then return foundIndex
+    return longestIndex

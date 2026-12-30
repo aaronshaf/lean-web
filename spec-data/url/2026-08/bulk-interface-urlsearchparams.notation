@@ -1,0 +1,60 @@
+clause urlsearchparams-initialize: To initialize a `URLSearchParams` object _query_ with _init_:
+
+  operation InitializeAURLSearchParamsObject(query, init): normal | throw
+    if init is a List then
+      for each innerSequence in init
+        if #listLength(innerSequence) is not 2 then throw TypeError
+        #append(Record { [[name]]: innerSequence[0], [[value]]: innerSequence[1] }, query.[[list]])
+    else if init is an ordered map then
+      for each (name, value) in init
+        #append(Record { [[name]]: name, [[value]]: value }, query.[[list]])
+    else
+      assert init is a String
+      set query.[[list]] = ApplicationXWwwFormUrlencodedStringParser(init)
+
+clause concept-urlsearchparams-update: To update a `URLSearchParams` object _query_:
+
+  operation UpdateAURLSearchParamsObject(query)
+    if query.[[URL object]] is null then return ~unused~
+    let serializedQuery = ApplicationXWwwFormUrlencodedSerializer(query.[[list]])
+    if serializedQuery is "" then set serializedQuery = null
+    set query.[[URL object]].[[URL]].[[query]] = serializedQuery
+
+clause dom-urlsearchparams-urlsearchparams: The `new` `URLSearchParams`(_init_) constructor steps are:
+
+  operation new URLSearchParams(thisObject, init)
+    if init is a String and StartsWith(init, ConcatenationOf(« <U+003F (?)> »)) is true then set init = StringWithoutItsStart(init, 1)
+    perform ? InitializeAURLSearchParamsObject(thisObject, init)
+
+clause dom-urlsearchparams-append: The `append`(_name_, _value_) method steps are:
+
+  operation URLSearchParams.append(thisObject, name, value)
+    #append(Record { [[name]]: name, [[value]]: value }, thisObject.[[list]])
+    perform UpdateAURLSearchParamsObject(thisObject)
+
+clause dom-urlsearchparams-delete: The `delete`(_name_, _value_) method steps are:
+
+  operation URLSearchParams.delete(thisObject, name, optional value)
+    if value is present then set thisObject.[[list]] = TuplesWithout(thisObject.[[list]], name, value)
+    else set thisObject.[[list]] = TuplesWithout(thisObject.[[list]], name)
+    perform UpdateAURLSearchParamsObject(thisObject)
+
+clause dom-urlsearchparams-has: The `has`(_name_, _value_) method steps are:
+
+  operation URLSearchParams.has(thisObject, name, optional value)
+    if value is present and some t in thisObject.[[list]] satisfies (t.[[name]] is name and t.[[value]] is value) then return true
+    if value is not present and some t in thisObject.[[list]] satisfies (t.[[name]] is name) then return true
+    return false
+
+clause dom-urlsearchparams-set: The `set`(_name_, _value_) method steps are:
+
+  operation URLSearchParams.set(thisObject, name, value)
+    if some t in thisObject.[[list]] satisfies (t.[[name]] is name) then perform SetTheFirstTuple(thisObject.[[list]], name, value); set thisObject.[[list]] = WithoutTheOtherTuples(thisObject.[[list]], name)
+    else #append(Record { [[name]]: name, [[value]]: value }, thisObject.[[list]])
+    perform UpdateAURLSearchParamsObject(thisObject)
+
+clause dom-urlsearchparams-sort: The `sort()` method steps are:
+
+  operation URLSearchParams.sort(thisObject)
+    set thisObject.[[list]] = SortInAscendingOrder(thisObject.[[list]], algorithm "IsTupleLessThan")
+    perform UpdateAURLSearchParamsObject(thisObject)

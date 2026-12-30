@@ -94,7 +94,7 @@ def ascii (domain : String) : String :=
 **Not there yet:**
 
 - A page: `document`, events, `fetch`, and every other object of the web.
-- Of the Infra Standard, what makes a JavaScript object from a JSON text, or reads one: that runs once pages do. UTF-8 comes with the Encoding Standard.
+- Of the Infra Standard, what makes a JavaScript object from a JSON text, or reads one: that runs once pages do. The Encoding and URL Standards are written, and no program runs them yet.
 - A domain with letters beyond ASCII, as you can see above.
 
 How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Web`. `cargo xtask coverage` says how much of each web standard is written.

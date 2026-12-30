@@ -1,0 +1,232 @@
+clause concept-url-parser: The URL parser takes a scalar value string _input_, with an optional null or base URL _base_ (default null) and an optional encoding _encoding_ (default UTF-8), and then runs these steps:
+
+  operation URLParser(input, optional base = null, optional encoding = ~UTF-8~)
+    let url = BasicURLParser(input, base, encoding)
+    if url is ~failure~ then return ~failure~
+    if url.[[scheme]] is not "blob" then return url
+    let given = ResolveABlobURL(url); if given is not ~failure~ then set url.[[blob URL entry]] = given else set url.[[blob URL entry]] = null
+    return url
+
+clause concept-basic-url-parser: The basic URL parser takes a scalar value string _input_, with an optional null or base URL _base_ (default null), an optional encoding _encoding_ (default UTF-8), an optional URL _url_, and an optional state override _stateOverride_, and then runs these steps:
+
+  operation BasicURLParser(input, optional base = null, optional encoding = ~UTF-8~, optional url, optional stateOverride)
+    if url is not present then
+      set url = new URL { }
+      if HasLeadingOrTrailing(input, « algorithm "IsAC0ControlOrSpace" ») is true then perform ValidationError(~invalid-URL-unit~)
+      set input = WithoutLeadingAndTrailing(input, « algorithm "IsAC0ControlOrSpace" »)
+    if some c in StringToCodePoints(input) satisfies (IsOneOf(c, « algorithm "IsAnASCIITabOrNewline" ») is true) then perform ValidationError(~invalid-URL-unit~)
+    set input = WithoutTheCodePointsOf(input, « algorithm "IsAnASCIITabOrNewline" »)
+    if stateOverride is present then let state = stateOverride else let state = ~scheme start state~
+    set encoding = GetAnOutputEncoding(encoding)
+    let buffer = ""
+    let atSignSeen = false; let insideBrackets = false; let passwordTokenSeen = false
+    let pointer = 0
+    repeat followed by if pointer >= CodePointLength(input) then break else set pointer = pointer + 1
+      if state is ~scheme start state~ then
+        if IsAnASCIIAlpha(CodePointAtPointer(input, pointer)) is true then set buffer = Appended(buffer, AsciiLowercase(ConcatenationOf(« CodePointAtPointer(input, pointer) »))); set state = ~scheme state~
+        else if stateOverride is not present then set state = ~no scheme state~; set pointer = pointer - 1
+        else return ~failure~
+      else if state is ~scheme state~ then
+        if some c in « CodePointAtPointer(input, pointer) » satisfies (IsAnASCIIAlphanumeric(c) is true or c is one of (<U+002B (+)>, <U+002D (-)>, <U+002E (.)>)) then set buffer = Appended(buffer, AsciiLowercase(ConcatenationOf(« CodePointAtPointer(input, pointer) »)))
+        else if CodePointAtPointer(input, pointer) is <U+003A (:)> then
+          if stateOverride is present then
+            if IsASpecialScheme(url.[[scheme]]) is true and IsASpecialScheme(buffer) is false then return ~unused~
+            if IsASpecialScheme(url.[[scheme]]) is false and IsASpecialScheme(buffer) is true then return ~unused~
+            if (IncludesCredentials(url) is true or url.[[port]] is not null) and buffer is "file" then return ~unused~
+            if url.[[scheme]] is "file" and IsAnEmptyHost(url.[[host]]) is true then return ~unused~
+          set url.[[scheme]] = buffer
+          if stateOverride is present then
+            if url.[[port]] is DefaultPort(url.[[scheme]]) then set url.[[port]] = null
+            return ~unused~
+          set buffer = ""
+          if url.[[scheme]] is "file" then
+            if StartsWith(RemainingAfterPointer(input, pointer), "//") is false then perform ValidationError(~special-scheme-missing-following-solidus~)
+            set state = ~file state~
+          else if IsSpecial(url) is true and base is not null and base.[[scheme]] is url.[[scheme]] then
+            assert IsSpecial(base) is true and HasAnOpaquePath(base) is false
+            set state = ~special relative or authority state~
+          else if IsSpecial(url) is true then set state = ~special authority slashes state~
+          else if StartsWith(RemainingAfterPointer(input, pointer), ConcatenationOf(« <U+002F (/)> »)) is true then set state = ~path or authority state~; set pointer = pointer + 1
+          else set url.[[path]] = ""; set state = ~opaque path state~
+        else if stateOverride is not present then set buffer = ""; set state = ~no scheme state~; set pointer = 0; continue
+        else return ~failure~
+      else if state is ~no scheme state~ then
+        if base is null or HasAnOpaquePath(base) is true and CodePointAtPointer(input, pointer) is not <U+0023 (#)> then perform ValidationError(~missing-scheme-non-relative-URL~); return ~failure~
+        else if HasAnOpaquePath(base) is true and CodePointAtPointer(input, pointer) is <U+0023 (#)> then set url.[[scheme]] = base.[[scheme]]; set url.[[path]] = base.[[path]]; set url.[[query]] = base.[[query]]; set url.[[fragment]] = ""; set state = ~fragment state~
+        else if base.[[scheme]] is not "file" then set state = ~relative state~; set pointer = pointer - 1
+        else set state = ~file state~; set pointer = pointer - 1
+      else if state is ~special relative or authority state~ then
+        if CodePointAtPointer(input, pointer) is <U+002F (/)> and StartsWith(RemainingAfterPointer(input, pointer), ConcatenationOf(« <U+002F (/)> »)) is true then set state = ~special authority ignore slashes state~; set pointer = pointer + 1
+        else perform ValidationError(~special-scheme-missing-following-solidus~); set state = ~relative state~; set pointer = pointer - 1
+      else if state is ~path or authority state~ then
+        if CodePointAtPointer(input, pointer) is <U+002F (/)> then set state = ~authority state~
+        else set state = ~path state~; set pointer = pointer - 1
+      else if state is ~relative state~ then
+        assert base.[[scheme]] is not "file"
+        set url.[[scheme]] = base.[[scheme]]
+        if CodePointAtPointer(input, pointer) is <U+002F (/)> then set state = ~relative slash state~
+        else if IsSpecial(url) is true and CodePointAtPointer(input, pointer) is <U+005C (\)> then perform ValidationError(~invalid-reverse-solidus~); set state = ~relative slash state~
+        else
+          set url.[[username]] = base.[[username]]; set url.[[password]] = base.[[password]]; set url.[[host]] = base.[[host]]; set url.[[port]] = base.[[port]]; set url.[[path]] = #copy(base.[[path]]); set url.[[query]] = base.[[query]]
+          if CodePointAtPointer(input, pointer) is <U+003F (?)> then set url.[[query]] = ""; set state = ~query state~
+          else if CodePointAtPointer(input, pointer) is <U+0023 (#)> then set url.[[fragment]] = ""; set state = ~fragment state~
+          else if CodePointAtPointer(input, pointer) is not ~EOF code point~ then
+            set url.[[query]] = null
+            perform ShortenAUrlSPath(url)
+            set state = ~path state~; set pointer = pointer - 1
+      else if state is ~relative slash state~ then
+        if IsSpecial(url) is true and CodePointAtPointer(input, pointer) is one of (<U+002F (/)>, <U+005C (\)>) then
+          if CodePointAtPointer(input, pointer) is <U+005C (\)> then perform ValidationError(~invalid-reverse-solidus~)
+          set state = ~special authority ignore slashes state~
+        else if CodePointAtPointer(input, pointer) is <U+002F (/)> then set state = ~authority state~
+        else set url.[[username]] = base.[[username]]; set url.[[password]] = base.[[password]]; set url.[[host]] = base.[[host]]; set url.[[port]] = base.[[port]]; set state = ~path state~; set pointer = pointer - 1
+      else if state is ~special authority slashes state~ then
+        if CodePointAtPointer(input, pointer) is <U+002F (/)> and StartsWith(RemainingAfterPointer(input, pointer), ConcatenationOf(« <U+002F (/)> »)) is true then set state = ~special authority ignore slashes state~; set pointer = pointer + 1
+        else perform ValidationError(~special-scheme-missing-following-solidus~); set state = ~special authority ignore slashes state~; set pointer = pointer - 1
+      else if state is ~special authority ignore slashes state~ then
+        if CodePointAtPointer(input, pointer) is not one of (<U+002F (/)>, <U+005C (\)>) then set state = ~authority state~; set pointer = pointer - 1
+        else perform ValidationError(~special-scheme-missing-following-solidus~)
+      else if state is ~authority state~ then
+        if CodePointAtPointer(input, pointer) is <U+0040 (@)> then
+          perform ValidationError(~invalid-credentials~)
+          if atSignSeen is true then set buffer = Prepended(buffer, "%40")
+          set atSignSeen = true
+          for each codePoint in StringToCodePoints(buffer)
+            if codePoint is <U+003A (:)> and passwordTokenSeen is false then set passwordTokenSeen = true; continue
+            let encodedCodePoints = UTF8PercentEncodeAScalarValue(codePoint, algorithm "IsInTheUserinfoPercentEncodeSet")
+            if passwordTokenSeen is true then set url.[[password]] = Appended(url.[[password]], encodedCodePoints)
+            else set url.[[username]] = Appended(url.[[username]], encodedCodePoints)
+          set buffer = ""
+        else if CodePointAtPointer(input, pointer) is one of (~EOF code point~, <U+002F (/)>, <U+003F (?)>, <U+0023 (#)>) or IsSpecial(url) is true and CodePointAtPointer(input, pointer) is <U+005C (\)> then
+          if atSignSeen is true and buffer is "" then perform ValidationError(~host-missing~); return ~failure~
+          set pointer = pointer - (CodePointLength(buffer) + 1); set buffer = ""; set state = ~host state~
+        else set buffer = Appended(buffer, CodePointAtPointer(input, pointer))
+      else if state is one of (~host state~, ~hostname state~) then
+        if stateOverride is present and url.[[scheme]] is "file" then set pointer = pointer - 1; set state = ~file host state~
+        else if CodePointAtPointer(input, pointer) is <U+003A (:)> and insideBrackets is false then
+          if buffer is "" then perform ValidationError(~host-missing~); return ~failure~
+          if stateOverride is present and stateOverride is ~hostname state~ then return ~failure~
+          let host = HostParser(buffer, IsNotSpecial(url))
+          if host is ~failure~ then return ~failure~
+          set url.[[host]] = host; set buffer = ""; set state = ~port state~
+        else if CodePointAtPointer(input, pointer) is one of (~EOF code point~, <U+002F (/)>, <U+003F (?)>, <U+0023 (#)>) or IsSpecial(url) is true and CodePointAtPointer(input, pointer) is <U+005C (\)> then set pointer = pointer - 1 and then
+          if IsSpecial(url) is true and buffer is "" then perform ValidationError(~host-missing~); return ~failure~
+          else if stateOverride is present and buffer is "" and (IncludesCredentials(url) is true or url.[[port]] is not null) then return ~failure~
+          let host = HostParser(buffer, IsNotSpecial(url))
+          if host is ~failure~ then return ~failure~
+          set url.[[host]] = host; set buffer = ""; set state = ~path start state~
+          if stateOverride is present then return ~unused~
+        else
+          if CodePointAtPointer(input, pointer) is <U+005B ([)> then set insideBrackets = true
+          if CodePointAtPointer(input, pointer) is <U+005D (])> then set insideBrackets = false
+          set buffer = Appended(buffer, CodePointAtPointer(input, pointer))
+      else if state is ~port state~ then
+        if IsAnASCIIDigit(CodePointAtPointer(input, pointer)) is true then set buffer = Appended(buffer, CodePointAtPointer(input, pointer))
+        else if CodePointAtPointer(input, pointer) is one of (~EOF code point~, <U+002F (/)>, <U+003F (?)>, <U+0023 (#)>) or IsSpecial(url) is true and CodePointAtPointer(input, pointer) is <U+005C (\)> or stateOverride is present then
+          if buffer is not "" then
+            let port = IntegerRepresentedBy(buffer, 10)
+            if not (port >= 0 and port < 65536) then perform ValidationError(~port-out-of-range~); return ~failure~
+            if port is DefaultPort(url.[[scheme]]) then set url.[[port]] = null else set url.[[port]] = port
+            set buffer = ""
+            if stateOverride is present then return ~unused~
+          if stateOverride is present then return ~failure~
+          set state = ~path start state~; set pointer = pointer - 1
+        else perform ValidationError(~port-invalid~); return ~failure~
+      else if state is ~file state~ then
+        set url.[[scheme]] = "file"
+        set url.[[host]] = ""
+        if CodePointAtPointer(input, pointer) is one of (<U+002F (/)>, <U+005C (\)>) then
+          if CodePointAtPointer(input, pointer) is <U+005C (\)> then perform ValidationError(~invalid-reverse-solidus~)
+          set state = ~file slash state~
+        else if base is not null and base.[[scheme]] is "file" then
+          set url.[[host]] = base.[[host]]; set url.[[path]] = #copy(base.[[path]]); set url.[[query]] = base.[[query]]
+          if CodePointAtPointer(input, pointer) is <U+003F (?)> then set url.[[query]] = ""; set state = ~query state~
+          else if CodePointAtPointer(input, pointer) is <U+0023 (#)> then set url.[[fragment]] = ""; set state = ~fragment state~
+          else if CodePointAtPointer(input, pointer) is not ~EOF code point~ then
+            set url.[[query]] = null
+            if StartsWithAWindowsDriveLetter(CodePointSubstringToTheEnd(input, pointer)) is false then perform ShortenAUrlSPath(url)
+            else
+              perform ValidationError(~file-invalid-Windows-drive-letter~)
+              set url.[[path]] = « »
+            set state = ~path state~; set pointer = pointer - 1
+        else set state = ~path state~; set pointer = pointer - 1
+      else if state is ~file slash state~ then
+        if CodePointAtPointer(input, pointer) is one of (<U+002F (/)>, <U+005C (\)>) then
+          if CodePointAtPointer(input, pointer) is <U+005C (\)> then perform ValidationError(~invalid-reverse-solidus~)
+          set state = ~file host state~
+        else
+          if base is not null and base.[[scheme]] is "file" then
+            set url.[[host]] = base.[[host]]
+            if StartsWithAWindowsDriveLetter(CodePointSubstringToTheEnd(input, pointer)) is false and IsANormalizedWindowsDriveLetter(base.[[path]][0]) is true then #append(base.[[path]][0], url.[[path]])
+          set state = ~path state~; set pointer = pointer - 1
+      else if state is ~file host state~ then
+        if CodePointAtPointer(input, pointer) is one of (~EOF code point~, <U+002F (/)>, <U+005C (\)>, <U+003F (?)>, <U+0023 (#)>) then set pointer = pointer - 1 and then
+          if stateOverride is not present and IsAWindowsDriveLetter(buffer) is true then perform ValidationError(~file-invalid-Windows-drive-letter-host~); set state = ~path state~
+          else if buffer is "" then
+            set url.[[host]] = ""
+            if stateOverride is present then return ~unused~
+            set state = ~path start state~
+          else
+            let host = HostParser(buffer, IsNotSpecial(url))
+            if host is ~failure~ then return ~failure~
+            if host is "localhost" then set host = ""
+            set url.[[host]] = host
+            if stateOverride is present then return ~unused~
+            set buffer = ""; set state = ~path start state~
+        else set buffer = Appended(buffer, CodePointAtPointer(input, pointer))
+      else if state is ~path start state~ then
+        if IsSpecial(url) is true then
+          if CodePointAtPointer(input, pointer) is <U+005C (\)> then perform ValidationError(~invalid-reverse-solidus~)
+          set state = ~path state~
+          if CodePointAtPointer(input, pointer) is not one of (<U+002F (/)>, <U+005C (\)>) then set pointer = pointer - 1
+        else if stateOverride is not present and CodePointAtPointer(input, pointer) is <U+003F (?)> then set url.[[query]] = ""; set state = ~query state~
+        else if stateOverride is not present and CodePointAtPointer(input, pointer) is <U+0023 (#)> then set url.[[fragment]] = ""; set state = ~fragment state~
+        else if CodePointAtPointer(input, pointer) is not ~EOF code point~ then
+          set state = ~path state~
+          if CodePointAtPointer(input, pointer) is not <U+002F (/)> then set pointer = pointer - 1
+        else if stateOverride is present and url.[[host]] is null then #append("", url.[[path]])
+      else if state is ~path state~ then
+        if CodePointAtPointer(input, pointer) is one of (~EOF code point~, <U+002F (/)>) or IsSpecial(url) is true and CodePointAtPointer(input, pointer) is <U+005C (\)> or stateOverride is not present and CodePointAtPointer(input, pointer) is one of (<U+003F (?)>, <U+0023 (#)>) then
+          if IsSpecial(url) is true and CodePointAtPointer(input, pointer) is <U+005C (\)> then perform ValidationError(~invalid-reverse-solidus~)
+          if IsADoubleDotURLPathSegment(buffer) is true then
+            perform ShortenAUrlSPath(url)
+            if CodePointAtPointer(input, pointer) is not <U+002F (/)> and not (IsSpecial(url) is true and CodePointAtPointer(input, pointer) is <U+005C (\)>) then #append("", url.[[path]])
+          else if IsASingleDotURLPathSegment(buffer) is true and CodePointAtPointer(input, pointer) is not <U+002F (/)> and not (IsSpecial(url) is true and CodePointAtPointer(input, pointer) is <U+005C (\)>) then #append("", url.[[path]])
+          else if IsASingleDotURLPathSegment(buffer) is false then
+            if url.[[scheme]] is "file" and #isEmpty(url.[[path]]) and IsAWindowsDriveLetter(buffer) is true then set buffer = ConcatenationOf(« CodePointSubstring(buffer, 0, 1), <U+003A (:)>, CodePointSubstringToTheEnd(buffer, 2) »)
+            #append(buffer, url.[[path]])
+          set buffer = ""
+          if CodePointAtPointer(input, pointer) is <U+003F (?)> then set url.[[query]] = ""; set state = ~query state~
+          if CodePointAtPointer(input, pointer) is <U+0023 (#)> then set url.[[fragment]] = ""; set state = ~fragment state~
+        else
+          if some it in « CodePointAtPointer(input, pointer) » satisfies (IsAURLCodePoint(it) is false and it is not <U+0025 (%)>) then perform ValidationError(~invalid-URL-unit~)
+          if CodePointAtPointer(input, pointer) is <U+0025 (%)> and StartsWithTwoASCIIHexDigits(RemainingAfterPointer(input, pointer)) is false then perform ValidationError(~invalid-URL-unit~)
+          set buffer = Appended(buffer, UTF8PercentEncodeAScalarValue(CodePointAtPointer(input, pointer), algorithm "IsInThePathPercentEncodeSet"))
+      else if state is ~opaque path state~ then
+        if CodePointAtPointer(input, pointer) is <U+003F (?)> then set url.[[query]] = ""; set state = ~query state~
+        else if CodePointAtPointer(input, pointer) is <U+0023 (#)> then set url.[[fragment]] = ""; set state = ~fragment state~
+        else if CodePointAtPointer(input, pointer) is <U+0020 SPACE> then
+          perform ValidationError(~invalid-URL-unit~)
+          if some it in « RemainingAfterPointer(input, pointer) » satisfies (StartsWith(it, ConcatenationOf(« <U+003F (?)> »)) is true or StartsWith(it, ConcatenationOf(« <U+0023 (#)> »)) is true) then set url.[[path]] = Appended(url.[[path]], "%20")
+          else set url.[[path]] = Appended(url.[[path]], <U+0020 SPACE>)
+        else if CodePointAtPointer(input, pointer) is not ~EOF code point~ then
+          if some it in « CodePointAtPointer(input, pointer) » satisfies (IsAURLCodePoint(it) is false and it is not <U+0025 (%)>) then perform ValidationError(~invalid-URL-unit~)
+          if CodePointAtPointer(input, pointer) is <U+0025 (%)> and StartsWithTwoASCIIHexDigits(RemainingAfterPointer(input, pointer)) is false then perform ValidationError(~invalid-URL-unit~)
+          set url.[[path]] = Appended(url.[[path]], UTF8PercentEncodeAScalarValue(CodePointAtPointer(input, pointer), algorithm "IsInTheC0ControlPercentEncodeSet"))
+      else if state is ~query state~ then
+        if encoding is not ~UTF-8~ and (IsNotSpecial(url) is true or url.[[scheme]] is one of ("ws", "wss")) then set encoding = ~UTF-8~
+        if stateOverride is not present and CodePointAtPointer(input, pointer) is <U+0023 (#)> or CodePointAtPointer(input, pointer) is ~EOF code point~ then
+          if IsSpecial(url) is true then let queryPercentEncodeSet = algorithm "IsInTheSpecialQueryPercentEncodeSet" else let queryPercentEncodeSet = algorithm "IsInTheQueryPercentEncodeSet"
+          set url.[[query]] = Appended(url.[[query]], PercentEncodeAfterEncoding(encoding, buffer, queryPercentEncodeSet))
+          set buffer = ""
+          if CodePointAtPointer(input, pointer) is <U+0023 (#)> then set url.[[fragment]] = ""; set state = ~fragment state~
+        else if CodePointAtPointer(input, pointer) is not ~EOF code point~ then
+          if some it in « CodePointAtPointer(input, pointer) » satisfies (IsAURLCodePoint(it) is false and it is not <U+0025 (%)>) then perform ValidationError(~invalid-URL-unit~)
+          if CodePointAtPointer(input, pointer) is <U+0025 (%)> and StartsWithTwoASCIIHexDigits(RemainingAfterPointer(input, pointer)) is false then perform ValidationError(~invalid-URL-unit~)
+          set buffer = Appended(buffer, CodePointAtPointer(input, pointer))
+      else if state is ~fragment state~ then
+        if CodePointAtPointer(input, pointer) is not ~EOF code point~ then
+          if some it in « CodePointAtPointer(input, pointer) » satisfies (IsAURLCodePoint(it) is false and it is not <U+0025 (%)>) then perform ValidationError(~invalid-URL-unit~)
+          if CodePointAtPointer(input, pointer) is <U+0025 (%)> and StartsWithTwoASCIIHexDigits(RemainingAfterPointer(input, pointer)) is false then perform ValidationError(~invalid-URL-unit~)
+          set url.[[fragment]] = Appended(url.[[fragment]], UTF8PercentEncodeAScalarValue(CodePointAtPointer(input, pointer), algorithm "IsInTheFragmentPercentEncodeSet"))
+    return url

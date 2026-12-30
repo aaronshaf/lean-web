@@ -1,0 +1,331 @@
+# The words of the Encoding Standard, for the notation.
+#
+# An encoding is its name as an enumerated value, `~UTF-8~`. An instance of a decoder or an encoder is a Record with its state, its
+# handler, and in [[kind]] which of the two it is. The steps of a handler say their state without saying whose it is: it is of the
+# instance that they are given, `coder`. What a handler gives is a code point, a byte or a List of them, `~finished~`, `~continue~` or
+# an error: `~error~`, or a Record with the code point that the error has.
+#
+# An I/O queue is a List whose last item is `~end-of-queue~` when no more items come (§3).
+
+[definitions]
+utf-8: value ~UTF-8~
+gbk: value ~GBK~
+gb18030: value ~gb18030~
+big5: value ~Big5~
+euc-jp: value ~EUC-JP~
+iso-2022-jp: value ~ISO-2022-JP~
+shift_jis: value ~Shift JIS~
+euc-kr: value ~EUC-KR~
+replacement: value ~replacement~
+utf-16be: value ~UTF-16BE~
+utf-16le: value ~UTF-16LE~
+x-user-defined: value ~x-user-defined~
+ibm866: value ~IBM866~
+iso-8859-2: value ~ISO-8859-2~
+iso-8859-3: value ~ISO-8859-3~
+iso-8859-4: value ~ISO-8859-4~
+iso-8859-5: value ~ISO-8859-5~
+iso-8859-6: value ~ISO-8859-6~
+iso-8859-7: value ~ISO-8859-7~
+iso-8859-8: value ~ISO-8859-8~
+iso-8859-8-i: value ~ISO-8859-8-I~
+iso-8859-10: value ~ISO-8859-10~
+iso-8859-13: value ~ISO-8859-13~
+iso-8859-14: value ~ISO-8859-14~
+iso-8859-15: value ~ISO-8859-15~
+iso-8859-16: value ~ISO-8859-16~
+koi8-r: value ~KOI8-R~
+koi8-u: value ~KOI8-U~
+macintosh: value ~macintosh~
+windows-874: value ~windows-874~
+windows-1250: value ~windows-1250~
+windows-1251: value ~windows-1251~
+windows-1252: value ~windows-1252~
+windows-1253: value ~windows-1253~
+windows-1254: value ~windows-1254~
+windows-1255: value ~windows-1255~
+windows-1256: value ~windows-1256~
+windows-1257: value ~windows-1257~
+windows-1258: value ~windows-1258~
+x-mac-cyrillic: value ~x-mac-cyrillic~
+end-of-stream: value ~end-of-queue~
+finished: value ~finished~
+error: value ~error~
+continue: value ~continue~
+iso-2022-jp-decoder-ascii: value ~ASCII~
+iso-2022-jp-decoder-roman: value ~Roman~
+iso-2022-jp-decoder-katakana: value ~katakana~
+iso-2022-jp-decoder-lead-byte: value ~leading byte~
+iso-2022-jp-decoder-trail-byte: value ~trailing byte~
+iso-2022-jp-decoder-escape-start: value ~escape start~
+iso-2022-jp-decoder-escape: value ~escape~
+iso-2022-jp-encoder-ascii: value ~ASCII~
+iso-2022-jp-encoder-roman: value ~Roman~
+iso-2022-jp-encoder-jis0208: value ~jis0208~
+index-big5: value ~index Big5~
+index-euc-kr: value ~index EUC-KR~
+index-gb18030: value ~index gb18030~
+index-gb18030-ranges: value ~index gb18030 ranges~
+index-jis0208: value ~index jis0208~
+index-jis0212: value ~index jis0212~
+index-iso-2022-jp-katakana: value ~index ISO-2022-JP katakana~
+utf-8-code-point: value coder.[[UTF-8 code point]]
+utf-8-bytes-seen: value coder.[[UTF-8 bytes seen]]
+utf-8-bytes-needed: value coder.[[UTF-8 bytes needed]]
+utf-8-lower-boundary: value coder.[[UTF-8 lower boundary]]
+utf-8-upper-boundary: value coder.[[UTF-8 upper boundary]]
+gb18030-first: value coder.[[gb18030 first]]
+gb18030-second: value coder.[[gb18030 second]]
+gb18030-third: value coder.[[gb18030 third]]
+gbk-flag: value coder.[[is GBK]]
+big5-lead: value coder.[[Big5 leading]]
+euc-jp-jis0212-flag: value coder.[[EUC-JP jis0212]]
+euc-jp-lead: value coder.[[EUC-JP leading]]
+iso-2022-jp-decoder-state: value coder.[[ISO-2022-JP decoder state]]
+iso-2022-jp-decoder-output-state: value coder.[[ISO-2022-JP decoder output state]]
+iso-2022-jp-lead: value coder.[[ISO-2022-JP leading]]
+iso-2022-jp-output-flag: value coder.[[ISO-2022-JP output]]
+iso-2022-jp-encoder-state: value coder.[[ISO-2022-JP encoder state]]
+shift_jis-lead: value coder.[[Shift JIS leading]]
+euc-kr-lead: value coder.[[EUC-KR leading]]
+replacement-error-returned-flag: value coder.[[replacement error returned]]
+utf-16-lead-byte: value coder.[[UTF-16 leading byte]]
+utf-16-lead-surrogate: value coder.[[UTF-16 leading surrogate]]
+utf-16be-decoder-flag: value coder.[[is UTF-16BE decoder]]
+index-single-byte: value coder.[[index single-byte]]
+name: operation NameOfAnEncoding(encoding)
+index-code-point: operation IndexCodePoint(pointer, index)
+index-pointer: operation IndexPointer(codePoint, index)
+handler: field handler
+textdecodercommon-i-o-queue: field I O queue
+concept-stream-push: operation Push(item, ioQueue)
+concept-stream-prepend: operation Restore(what, ioQueue)
+concept-stream-read: operation ReadAnItem(ioQueue)
+i-o-queue-peek: operation Peek(number, ioQueue)
+from-i-o-queue-convert: operation ItemsUntilTheEnd(ioQueue)
+to-i-o-queue-convert: operation ConvertToAnIOQueue(input)
+utf-8-decoder: operation UTF8Decoder(coder, ioQueue, byte)
+utf-8-encoder: operation UTF8Encoder(coder, unused, codePoint)
+single-byte-decoder: operation SingleByteDecoder(coder, unused, byte)
+single-byte-encoder: operation SingleByteEncoder(coder, unused, codePoint)
+gb18030-decoder: operation Gb18030Decoder(coder, ioQueue, byte)
+gb18030-encoder: operation Gb18030Encoder(coder, unused, codePoint)
+big5-decoder: operation Big5Decoder(coder, ioQueue, byte)
+big5-encoder: operation Big5Encoder(coder, unused, codePoint)
+euc-jp-decoder: operation EUCJPDecoder(coder, ioQueue, byte)
+euc-jp-encoder: operation EUCJPEncoder(coder, unused, codePoint)
+iso-2022-jp-decoder: operation ISO2022JPDecoder(coder, ioQueue, byte)
+iso-2022-jp-decoder-state+1: operation ISO2022JPDecoder(coder, ioQueue, byte)
+iso-2022-jp-encoder: operation ISO2022JPEncoder(coder, ioQueue, codePoint)
+shift_jis-decoder: operation ShiftJISDecoder(coder, ioQueue, byte)
+shift_jis-encoder: operation ShiftJISEncoder(coder, unused, codePoint)
+euc-kr-decoder: operation EUCKRDecoder(coder, ioQueue, byte)
+euc-kr-encoder: operation EUCKREncoder(coder, unused, codePoint)
+replacement-decoder: operation ReplacementDecoder(coder, unused, byte)
+shared-utf-16-decoder: operation SharedUTF16Decoder(coder, ioQueue, byte)
+x-user-defined-decoder: operation XUserDefinedDecoder(coder, unused, byte)
+x-user-defined-encoder: operation XUserDefinedEncoder(coder, unused, codePoint)
+
+# What the tables of the text answer, those of its page and the files beside it: the encodings with their names and labels, and the indexes
+# (`lean/Web/Indexes.lean`).
+
+[host]
+name: host operation NameOfAnEncoding(encoding)
+names-and-labels: host operation EncodingWithTheLabel(label)
+index-code-point: host operation IndexCodePoint(pointer, index)
+index-pointer: host operation IndexPointer(codePoint, index)
+index-pointer: host operation LastIndexPointer(codePoint, index)
+index-gb18030-ranges-code-point: host operation LastRangeUpToThePointer(pointer)
+index-gb18030-ranges-pointer: host operation LastRangeUpToTheCodePoint(codePoint)
+
+# In equations “/” gives the quotient of integers (§3).
+
+[holds]
+anything
+  An ⟦encoding⟧(encoding#encoding). {encoding}
+Record
+  A ⟦decoder⟧(encoding#decoder) instance. {decoder}
+  An ⟦encoder⟧(encoding#encoder) instance. {encoder}
+List of anything
+  An ⟦I/O queue⟧(encoding#concept-stream) of bytes. {queue}
+anything default "replacement"
+  An ⟦error mode⟧(encoding#error-mode), initially *"replacement"*. {error-mode}
+Boolean default false
+  , which is a boolean, initially false. {which-is-a-boolean}
+
+[single]
+#floor($a / $b)
+  $a:single / $b:atom {quotient}
+$x
+  the ⟦I/O queue⟧(encoding#concept-stream) of bytes $x {of-bytes}
+  the ⟦I/O queue⟧(encoding#concept-stream) of scalar values $x {of-scalar-values}
+AnInstanceOfTheDecoderOf($e)
+  an instance of $e:single's ⟦decoder⟧(encoding#decoder) {decoder}
+  a new instance of $e:single's ⟦decoder⟧(encoding#decoder) {new-decoder}
+AnInstanceOfTheEncoderOf($e)
+  an instance of $e:single's ⟦encoder⟧(encoding#encoder) {encoder}
+AnInstanceOfTheEncoderOf(~UTF-8~)
+  an instance of the ⟦UTF-8⟧(encoding#utf-8-encoder) encoder {utf-8-encoder}
+$d.[[handler]].($d, $q, $x)
+  the result of running $d:single's ⟦handler⟧(encoding#handler) on $q and $x {handler}
+Record { [[code point]]: $c }
+  ⟦error⟧(encoding#error) with $c:atom {error-with}
+« $a, $b »
+  two bytes whose values are $a and $b {two}
+« $a, $b, $c, $d »
+  four bytes whose values are $a, $b, $c, $d {four}
+« $a, $b, $c »
+  three bytes $a:atom $b:atom $c:atom {three}
+$b
+  byte $b:atom {byte}
+$c
+  code point $c:atom {code-point}
+$p
+  pointer $p:atom {pointer}
+$p
+  a pointer whose value is $p {pointer-whose}
+IndexCodePoint($p, $i)
+  the ⟦index⟧(encoding#index-code-point) code point for $p in $i {code-point-in}
+IndexPointer($c, $i)
+  the ⟦index⟧(encoding#index-pointer) pointer for $c in $i {pointer-in}
+IndexWithout($i, $a, $b)
+  $i:single excluding all entries whose pointer is in the range $a to $b, inclusive {without-range}
+IndexWithout($i, 0, $b - 1)
+  $i:single excluding all entries whose pointer is less than $b {without-less}
+LastIndexPointer($c, $i)
+  the last pointer corresponding to $c in $i {last}
+ByteSequenceOf(Peek(3, $q))
+  the result of ⟦peeking⟧(encoding#i-o-queue-peek) three bytes from $q, converted to a byte sequence {peek-three}
+  the result of ⟦peeking⟧(encoding#i-o-queue-peek) 3 bytes from $q, converted to a byte sequence {peek-3}
+#listLength(TheItemsOf($x))
+  the number of bytes in $x {number-of-bytes}
+
+[test]
+$x is a byte value and $x >= $a and $x <= $b
+  $x is $a:atom to $b:atom {range}
+$x is a byte value and $x >= $a and $x <= $b and $x is not one of ($ys...)
+  $x is $a:atom to $b:atom, excluding $ys{,and} {range-excluding}
+IsAnError($x) is true
+  $x is ⟦error⟧(encoding#error) {error}
+  $x is an ⟦error⟧(encoding#error) {an-error}
+IsAnError($x) is false
+  $x is not an ⟦error⟧(encoding#error) {an-error-not}
+$x is a List or $x is an integer
+  $x is one or more items {items}
+$e is one of (~UTF-16BE~, ~UTF-16LE~)
+  $e is ⟦UTF-16BE/LE⟧(encoding#utf-16be-le) {utf-16}
+$e is one of ($x, ~UTF-16BE~, ~UTF-16LE~)
+  $e is $x:atom or ⟦UTF-16BE/LE⟧(encoding#utf-16be-le) {or-utf-16}
+$e is not one of ($x, ~UTF-16BE~, ~UTF-16LE~)
+  $e is not $x:atom or ⟦UTF-16BE/LE⟧(encoding#utf-16be-le) {or-utf-16-not}
+$x.[[kind]] is not ~encoder~
+  $x is not an ⟦encoder⟧(encoding#encoder) instance {encoder-not}
+$x.[[kind]] is not ~decoder~
+  $x is not a ⟦decoder⟧(encoding#decoder) instance {decoder-not}
+
+[step]
+let item = $q[0]; #removeFirst($q); return item
+  remove $q:single[0] and return it {remove-and-return}
+perform PushEach($x, $q)
+  ⟦push⟧(encoding#concept-stream-push) $x to $q {push-each}
+  ⟦push⟧(encoding#concept-stream-push) a copy of $x to $q {push-a-copy}
+set $x = « »
+  set $x to a new ⟦I/O queue⟧(encoding#concept-stream) {new-queue}
+perform Read($n, $q)
+  ⟦read⟧(encoding#concept-stream-read) $n:atom bytes from $q {read}
+perform Read(3, $q)
+  ⟦read⟧(encoding#concept-stream-read) three bytes from $q {read-three}
+perform WaitUntil(steps(if $c or $d then return true else return false))
+  wait until either $c:both, or $d:both, whichever comes first {either}
+set $x = ConvertToAnIOQueue($x)
+  ⟦convert⟧(encoding#to-i-o-queue-convert) $x to an ⟦I/O queue⟧(encoding#concept-stream) of scalar values {to-scalar-values}
+set $x = ConvertToAnIOQueue(CodeUnitsOf($x))
+  ⟦convert⟧(encoding#to-i-o-queue-convert) $x to an ⟦I/O queue⟧(encoding#concept-stream) of code units {to-code-units}
+set $x = ByteSequenceOf(ItemsUntilTheEnd($x))
+  ⟦convert⟧(encoding#from-i-o-queue-convert) $x into a byte sequence {to-bytes}
+
+[single]
+ReadAnItem($q)
+  the result of ⟦reading⟧(encoding#concept-stream-read) an item from $q {read-item}
+ByteSequenceOf(ItemsUntilTheEnd($q))
+  the result of ⟦converting⟧(encoding#from-i-o-queue-convert) $q into a byte sequence {converting-to-bytes}
+ScalarValueFromSurrogates($a, $b)
+  a ⟦scalar value from surrogates⟧(encoding#scalar-value-from-surrogates) given $a and $b {from-surrogates}
+ByteSequenceOf(« $b »)
+  a byte sequence whose first byte is $b {first-byte}
+BytesOf($b)
+  bytes $b:atom, in order {in-order}
+coder.[[ISO-2022-JP output]]
+  the value of ⟦ISO-2022-JP⟧(encoding#iso-2022-jp-output-flag) output {output}
+
+[test]
+$x is ByteSequenceOf(« $a, $b, $c »)
+  $x is $a:atom $b:atom $c:atom {three-bytes}
+
+[both]
+$c and $a is 0x00 and $b is 0x00 and $d is 0x00
+  $c:test and $a, $b, and $d are 0x00 {three-zero}
+$c and ($a is not 0x00 or $b is not 0x00 or $d is not 0x00)
+  $c:test, and $a, $b, or $d is not 0x00 {three-not-zero}
+$c and $a is null and $b is null
+  $c:test and $a and $b are null {and-both-null}
+$c and ($a is not null or $b is not null)
+  $c:test and either $a or $b is non-null {and-either-non-null}
+
+[either]
+IsAnASCIIByte($x) is true or $x is $y
+  $x is an ⟦ASCII byte⟧(infra#ascii-byte) or $y:atom {ascii-byte-or}
+IsAnASCIICodePoint($x) is true or $x is $y
+  $x is an ⟦ASCII code point⟧(infra#ascii-code-point) or $y:atom {ascii-or}
+
+# Sentences of their own.
+
+[line]
+# The index can have no pointer for the two bytes, and null is in no range.
+if pointer is not null and pointer >= 8836 and pointer <= 10715 then return 0xE000 - 8836 + pointer
+  If _pointer_ is in the range 8836 to 10715, inclusive, then return a code point whose value is 0xE000 − 8836 + _pointer_.
+assert input is not a List or input does not contain ~end-of-queue~
+  Assert: _input_ is not a list or it does not contain end-of-queue.
+let queue = TheItemsOf(input); #append(~end-of-queue~, queue); return queue
+  Return an I/O queue containing the items in _input_, in order, followed by end-of-queue.
+assert encoderDecoder.[[kind]] is not ~decoder~ or every c in TheItemsOf(result) satisfies (IsASurrogate(c) is false)
+  Assert: _encoderDecoder_ is not a decoder instance or _result_ does not contain any surrogates.
+perform PushEach(IsomorphicEncode(ConcatenationOf(« "&#", #radixString(result.[[code point]], 10), ";" »)), output)
+  Push 0x26 (&), 0x23 (#), followed by the shortest sequence of 0x30 (0) to 0x39 (9), inclusive, representing _result_'s code point's value in base ten, followed by 0x3B (;) to _output_.
+if not #isEmpty(ioQueue) and #last(ioQueue) is ~end-of-queue~ then
+  If the last item in _ioQueue_ is end-of-queue:
+return EncodingWithTheLabel(label)
+  If _label_ is an ASCII case-insensitive match for any of the labels listed in the table below, then return the corresponding encoding; otherwise return failure.
+let entry = LastRangeUpToThePointer(pointer); let offset = entry.[[pointer]]; let codePointOffset = entry.[[code point]]
+  Let _offset_ be the last pointer in index gb18030 ranges that is less than or equal to _pointer_ and let _codePointOffset_ be its corresponding code point.
+let entry = LastRangeUpToTheCodePoint(codePoint); let offset = entry.[[code point]]; let pointerOffset = entry.[[pointer]]
+  Let _offset_ be the last code point in index gb18030 ranges that is less than or equal to _codePoint_ and let _pointerOffset_ be its corresponding pointer.
+if BOMEncoding is ~UTF-8~ then perform Read(3, ioQueue) else perform Read(2, ioQueue)
+  Read three bytes from _ioQueue_, if _BOMEncoding_ is UTF-8; otherwise read two bytes.
+if IsAnError(potentialError) is true then return potentialError.[[code point]]
+  If _potentialError_ is an error, then return error's code point's value.
+if decoder.[[encoding]] is one of (~UTF-8~, ~UTF-16BE~, ~UTF-16LE~) and decoder.[[ignore BOM]] is false and decoder.[[BOM seen]] is false then
+  If _decoder_'s encoding is UTF-8 or UTF-16BE/LE, and _decoder_'s ignore BOM and BOM seen are false:
+perform ? WriteAByteSequenceInWebidl(ByteSequenceOf(TheItemsOf(result)), destination, written)
+  Write the bytes in _result_ into _destination_, with startingOffset set to _written_.
+if leading >= 0xA1 and leading <= 0xFE and byte >= 0xA1 and byte <= 0xFE then if coder.[[EUC-JP jis0212]] is false then set codePoint = IndexCodePoint((leading - 0xA1) * 94 + byte - 0xA1, ~index jis0208~) else set codePoint = IndexCodePoint((leading - 0xA1) * 94 + byte - 0xA1, ~index jis0212~)
+  If _leading_ and _byte_ are both in the range 0xA1 to 0xFE, inclusive, then set _codePoint_ to the index code point for (_leading_ − 0xA1) × 94 + _byte_ − 0xA1 in index jis0208 if EUC-JP jis0212 is false and in index jis0212 otherwise.
+if coder.[[ISO-2022-JP encoder state]] is ~Roman~ and (IsAnASCIICodePoint(codePoint) is true and codePoint is not one of (<U+005C (\)>, <U+007E (~)>) or codePoint is one of (<U+00A5 (¥)>, <U+203E (‾)>)) then
+  If ISO-2022-JP encoder state is Roman and _codePoint_ is an ASCII code point, excluding U+005C (\) and U+007E (~), or is U+00A5 (¥) or U+203E (‾):
+if codePoint >= <U+FF61 (｡)> and codePoint <= <U+FF9F (ﾟ)> then set codePoint = IndexCodePoint(codePoint - 0xFF61, ~index ISO-2022-JP katakana~)
+  If _codePoint_ is in the range U+FF61 (｡) to U+FF9F (ﾟ), inclusive, then set it to the index code point for _codePoint_ − 0xFF61 in index ISO-2022-JP katakana.
+if coder.[[is UTF-16BE decoder]] is true then let bytes = « byte1, byte2 » else let bytes = « byte2, byte1 »
+  Let _bytes_ be a list of two bytes whose values are _byte1_ and _byte2_, if is UTF-16BE decoder is true; otherwise _byte2_ and _byte1_.
+
+# Tables under a step, as a List with a List of the cells of each row.
+
+let rows = $t; if some row in rows satisfies (ByteSequenceStartsWith(BOM, ByteSequenceOf(row[0])) is true) then return (the row in rows satisfying (ByteSequenceStartsWith(BOM, ByteSequenceOf(row[0])) is true))[1] else return null
+  For each of the rows in the table below, starting with the first one and going down, if _BOM_ starts with the bytes given in the first column, then return the encoding given in the cell in the second column of that row. Otherwise, return null. ‖ Byte order mark ‖ Encoding ‖ $t:table
+let rows = $t; if some row in rows satisfies (row[0] is $x) then return (the row in rows satisfying (row[0] is $x))[1]
+  If there is a row in the table below whose first column is $x, then return the two bytes on the same row listed in the second column: ‖ Code point ‖ Bytes ‖ $t:table {bytes}
+  If there is a row in the table below whose first column is $x, then return the two code points listed in its second column (the third column is irrelevant): ‖ Pointer ‖ Code points ‖ Notes ‖ $t:table {code-points}
+
+# Sentences of steps that only explain something, word for word (docs/notation.md).
+
+[notes]
+(Do nothing with those bytes.)

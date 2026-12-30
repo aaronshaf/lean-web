@@ -1,0 +1,4 @@
+clause dom-textencoder-encoding: The `encoding` getter steps are to
+
+  operation get TextEncoderCommon.encoding(thisObject)
+    return "utf-8"

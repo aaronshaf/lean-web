@@ -1,0 +1,29 @@
+clause textdecoder-encoding: The `TextDecoderCommon` interface mixin defines common getters that are shared between `TextDecoder` and `TextDecoderStream` objects. These objects have an associated:
+
+  fields TextDecoderCommon
+    [[encoding]]
+
+clause textdecodercommon-decoder: The `TextDecoderCommon` interface mixin defines common getters that are shared between `TextDecoder` and `TextDecoderStream` objects. These objects have an associated:
+
+  fields TextDecoderCommon
+    [[decoder]]: Record
+
+clause textdecodercommon-i-o-queue: The `TextDecoderCommon` interface mixin defines common getters that are shared between `TextDecoder` and `TextDecoderStream` objects. These objects have an associated:
+
+  fields TextDecoderCommon
+    [[I O queue]]: List of anything
+
+clause textdecoder-ignore-bom-flag: The `TextDecoderCommon` interface mixin defines common getters that are shared between `TextDecoder` and `TextDecoderStream` objects. These objects have an associated:
+
+  fields TextDecoderCommon
+    [[ignore BOM]]: Boolean default false
+
+clause textdecoder-bom-seen-flag: The `TextDecoderCommon` interface mixin defines common getters that are shared between `TextDecoder` and `TextDecoderStream` objects. These objects have an associated:
+
+  fields TextDecoderCommon
+    [[BOM seen]]: Boolean default false
+
+clause textdecoder-error-mode: The `TextDecoderCommon` interface mixin defines common getters that are shared between `TextDecoder` and `TextDecoderStream` objects. These objects have an associated:
+
+  fields TextDecoderCommon
+    [[error mode]]: anything default "replacement"

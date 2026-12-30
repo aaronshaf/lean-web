@@ -1,0 +1,45 @@
+clause concept-stream-read: To read an item from _ioQueue_ (an I/O queue):
+
+  operation ReadAnItem(ioQueue)
+    if #isEmpty(ioQueue) then perform WaitUntil(steps(if #listLength(ioQueue) >= 1 then return true else return false))
+    if ioQueue[0] is ~end-of-queue~ then return ~end-of-queue~
+    let item = ioQueue[0]; #removeFirst(ioQueue); return item
+
+clause terminology/2: To read _number_ (a number) items from _ioQueue_:
+
+  operation Read(number, ioQueue)
+    let readItems = « »
+    for each repetition in #integersFromTo(1, number)
+      #append(ReadAnItem(ioQueue), readItems)
+    #remove(~end-of-queue~, readItems)
+    return readItems
+
+clause i-o-queue-peek: To peek _number_ (a number) items from _ioQueue_ (an I/O queue):
+
+  operation Peek(number, ioQueue)
+    perform WaitUntil(steps(if #listLength(ioQueue) >= number or ioQueue contains ~end-of-queue~ then return true else return false))
+    let prefix = « »
+    for each n in TheExclusiveRange(0, number)
+      if ioQueue[n] is ~end-of-queue~ then break
+      else #append(ioQueue[n], prefix)
+    return prefix
+
+clause concept-stream-push: To push _item_ to _ioQueue_ (an I/O queue):
+
+  operation Push(item, ioQueue)
+    if not #isEmpty(ioQueue) and #last(ioQueue) is ~end-of-queue~ then
+      if item is ~end-of-queue~ then note "nothing"
+      else #append(#last(ioQueue), ioQueue); set ioQueue[#listLength(ioQueue) - 2] = item
+    else #append(item, ioQueue)
+
+clause to-i-o-queue-convert: To convert _input_ (a list, a string, or a byte sequence) into an I/O queue:
+
+  operation ConvertToAnIOQueue(input)
+    assert input is not a List or input does not contain ~end-of-queue~
+    let queue = TheItemsOf(input); #append(~end-of-queue~, queue); return queue
+
+clause create-a-uint8array-object: To create a `Uint8Array` object, given _ioQueue_ (an I/O queue) and _realm_ (a realm):
+
+  operation CreateAUint8ArrayObject(ioQueue, realm): normal | throw
+    let bytes = ByteSequenceOf(ItemsUntilTheEnd(ioQueue))
+    return CreateAnArrayBufferView("Uint8Array", bytes, realm)

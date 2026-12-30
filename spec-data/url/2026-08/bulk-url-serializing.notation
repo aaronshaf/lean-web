@@ -1,0 +1,26 @@
+clause concept-url-serializer: The URL serializer takes a URL _url_, with an optional boolean _excludeFragment_ (default false), and then runs these steps. They return an ASCII string.
+
+  operation URLSerializer(url, optional excludeFragment = false)
+    let output = ConcatenationOf(« url.[[scheme]], <U+003A (:)> »)
+    if url.[[host]] is not null then
+      set output = Appended(output, "//")
+      if IncludesCredentials(url) is true then
+        set output = Appended(output, url.[[username]])
+        if url.[[password]] is not "" then set output = Appended(output, ConcatenationOf(« <U+003A (:)>, url.[[password]] »))
+        set output = Appended(output, <U+0040 (@)>)
+      set output = Appended(output, HostSerializer(url.[[host]]))
+      if url.[[port]] is not null then set output = Appended(output, ConcatenationOf(« <U+003A (:)>, SerializeAnInteger(url.[[port]]) »))
+    if url.[[host]] is null and HasAnOpaquePath(url) is false and #listLength(url.[[path]]) > 1 and url.[[path]][0] is "" then set output = Appended(output, ConcatenationOf(« <U+002F (/)>, <U+002E (.)> »))
+    set output = Appended(output, URLPathSerializer(url))
+    if url.[[query]] is not null then set output = Appended(output, ConcatenationOf(« <U+003F (?)>, url.[[query]] »))
+    if excludeFragment is false and url.[[fragment]] is not null then set output = Appended(output, ConcatenationOf(« <U+0023 (#)>, url.[[fragment]] »))
+    return output
+
+clause url-path-serializer: The URL path serializer takes a URL _url_ and then runs these steps. They return an ASCII string.
+
+  operation URLPathSerializer(url)
+    if HasAnOpaquePath(url) is true then return url.[[path]]
+    let output = ""
+    for each segment in url.[[path]]
+      set output = Appended(output, ConcatenationOf(« <U+002F (/)>, segment »))
+    return output

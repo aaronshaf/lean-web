@@ -1,0 +1,6 @@
+clause replacement-decoder: replacement's decoder's handler, given _unused_ and _byte_, runs these steps:
+
+  operation ReplacementDecoder(coder, unused, byte)
+    if byte is ~end-of-queue~ then return ~finished~
+    if coder.[[replacement error returned]] is false then set coder.[[replacement error returned]] = true; return ~error~
+    return ~finished~

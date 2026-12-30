@@ -1,0 +1,8 @@
+clause single-byte-decoder: Single-byte encodings's decoder's handler, given _unused_ and _byte_, runs these steps:
+
+  operation SingleByteDecoder(coder, unused, byte)
+    if byte is ~end-of-queue~ then return ~finished~
+    if IsAnASCIIByte(byte) is true then return byte
+    let codePoint = IndexCodePoint(byte - 0x80, coder.[[index single-byte]])
+    if codePoint is null then return ~error~
+    return codePoint

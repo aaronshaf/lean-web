@@ -1,0 +1,38 @@
+clause decode: To decode _ioQueue_ (an I/O queue of bytes) given _encoding_ (an encoding) and _output_ (an I/O queue of scalar values) with default « »:
+
+  operation DecodeInEncoding(ioQueue, encoding, optional output = « »)
+    let BOMEncoding = BOMSniff(ioQueue)
+    if BOMEncoding is not null then
+      set encoding = BOMEncoding
+      in one step
+        if BOMEncoding is ~UTF-8~ then perform Read(3, ioQueue) else perform Read(2, ioQueue)
+        note "(Do nothing with those bytes.)"
+    perform ProcessAQueue(AnInstanceOfTheDecoderOf(encoding), ioQueue, output, "replacement")
+    return output
+
+clause bom-sniff: To BOM sniff _ioQueue_ (an I/O queue of bytes):
+
+  operation BOMSniff(ioQueue)
+    let BOM = ByteSequenceOf(Peek(3, ioQueue))
+    let rows = « « « 0xEF, 0xBB, 0xBF », ~UTF-8~ », « « 0xFE, 0xFF », ~UTF-16BE~ », « « 0xFF, 0xFE », ~UTF-16LE~ » »; if some row in rows satisfies (ByteSequenceStartsWith(BOM, ByteSequenceOf(row[0])) is true) then return (the row in rows satisfying (ByteSequenceStartsWith(BOM, ByteSequenceOf(row[0])) is true))[1] else return null
+
+clause encode: To encode _ioQueue_ (an I/O queue of scalar values) given _encoding_ (an encoding) and _output_ (an I/O queue of bytes) with default « »:
+
+  operation EncodeInEncoding(ioQueue, encoding, optional output = « »)
+    let encoder = GetAnEncoder(encoding)
+    perform ProcessAQueue(encoder, ioQueue, output, "html")
+    return output
+
+clause get-an-encoder: To get an encoder from _encoding_ (an encoding):
+
+  operation GetAnEncoder(encoding)
+    assert encoding is not one of (~replacement~, ~UTF-16BE~, ~UTF-16LE~)
+    return AnInstanceOfTheEncoderOf(encoding)
+
+clause encode-or-fail: To encode or fail _ioQueue_ (an I/O queue of scalar values) given _encoder_ (an encoder instance) and _output_ (an I/O queue of bytes):
+
+  operation EncodeOrFail(ioQueue, encoder, output)
+    let potentialError = ProcessAQueue(encoder, ioQueue, output, "fatal")
+    perform PushEach(~end-of-queue~, output)
+    if IsAnError(potentialError) is true then return potentialError.[[code point]]
+    return null
