@@ -129,7 +129,8 @@ fn token(rest: &str, fresh: bool) -> Result<(Tok, usize)> {
         return Ok((Tok::Intrinsic(text), len));
     }
     if let Some((text, len)) = between(rest, "[[", "]]")
-        && text.chars().all(|c| c.is_ascii_alphanumeric() || "$%.@ -".contains(c))
+        // The heading of a column can be the name of a field: `[[Year (Days 1–29)]]`.
+        && text.chars().all(|c| c.is_ascii_alphanumeric() || "$%.@ -()–".contains(c))
     {
         return Ok((Tok::Field(text), len));
     }

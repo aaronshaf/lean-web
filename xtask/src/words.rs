@@ -550,6 +550,8 @@ mod tests {
             ("uax31", false),
             ("unicode", true),
             ("tc39-temporal", false),
+            // Its repository is under the MIT license, and its text says something else.
+            ("tc39-intl-era-monthcode", false),
         ] {
             let input = versions.inputs().find(|(own, _)| *own == name).unwrap().1;
             let license = &input.versions.values().next().unwrap().license;

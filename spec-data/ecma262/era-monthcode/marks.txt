@@ -1,0 +1,85 @@
+# What makes the sentences of Intl era and monthCode true here (docs/notation.md, "Sentences outside the lists").
+
+normative-references/definition-1 Run.TemporalTest.later
+normative-references/prose-1 reader
+normative-references/prose-10 issue latest-version-of-unicode
+normative-references/prose-11 reader
+normative-references/prose-12 reader
+normative-references/prose-13 reader
+normative-references/prose-14 reader
+normative-references/prose-15 reader
+normative-references/prose-2 reader
+normative-references/prose-3 reader
+normative-references/prose-4 reader
+normative-references/prose-5 reader
+normative-references/prose-6 reader
+normative-references/prose-7 reader
+normative-references/prose-8 issue latest-version-of-unicode
+normative-references/prose-9 issue latest-version-of-unicode
+normative-references/requirement-1 issue latest-version-of-unicode
+sec-ecma402-calendar-types/definition-1 data table-calendar-types; EcmaEngine.Calendars.Rule.Lawful, EcmaEngine.Calendars.ruleOf_lawful; choice; issue era-monthcode-steps
+sec-ecma402-calendar-types/prose-1 EcmaEngine.Calendars.ruleOf_lawful, EcmaEngine.CalendarsTest.like_iso
+sec-ecma402-calendar-types/requirement-1 steps sup-availablecalendars; data table-calendar-types; Run.TemporalTest.calendars_are_in_order, Run.OtherCalendarsTest.other_names; issue era-monthcode-steps
+sec-ecma402-calendar-types/table-1/cell-1-2 EcmaEngine.Calendars.buddhist, EcmaEngine.CalendarsTest.like_iso, EcmaEngine.CalendarsTest.eras_by_day
+sec-ecma402-calendar-types/table-1/cell-10-2 EcmaEngine.Calendars.indian, EcmaEngine.Calendars.indian_lawful, EcmaEngine.CalendarsTest.indian_years
+sec-ecma402-calendar-types/table-1/cell-11-2 EcmaEngine.Calendars.islamicCivil, EcmaEngine.CalendarsTest.by_a_table_of_years
+sec-ecma402-calendar-types/table-1/cell-12-2 EcmaEngine.Calendars.islamicTbla, EcmaEngine.CalendarsTest.by_a_table_of_years
+sec-ecma402-calendar-types/table-1/cell-13-2 EcmaEngine.Calendars.islamicUmalqura, EcmaEngine.Calendars.islamicUmalqura_lawful, EcmaEngine.CalendarsTest.of_mecca
+sec-ecma402-calendar-types/table-1/cell-14-2 Run.OtherCalendarsTest.other_names
+sec-ecma402-calendar-types/table-1/cell-15-2 text tc39-temporal#sec-temporal-calendar-date-records
+sec-ecma402-calendar-types/table-1/cell-16-2 EcmaEngine.Calendars.japanese, EcmaEngine.Calendars.erasOfJapan, EcmaEngine.CalendarsTest.like_iso, EcmaEngine.CalendarsTest.eras_by_day
+sec-ecma402-calendar-types/table-1/cell-17-2 EcmaEngine.Calendars.persian, EcmaEngine.Calendars.persian_lawful, EcmaEngine.CalendarsTest.persian_leap_years; choice
+sec-ecma402-calendar-types/table-1/cell-18-2 EcmaEngine.Calendars.roc, EcmaEngine.CalendarsTest.like_iso, EcmaEngine.CalendarsTest.eras_by_day
+sec-ecma402-calendar-types/table-1/cell-2-2 EcmaEngine.Calendars.chinese, EcmaEngine.Calendars.chinese_lawful, EcmaEngine.CalendarsTest.by_the_moon_and_the_sun; choice
+sec-ecma402-calendar-types/table-1/cell-3-2 EcmaEngine.Calendars.coptic, EcmaEngine.CalendarsTest.of_alexandria
+sec-ecma402-calendar-types/table-1/cell-4-2 EcmaEngine.Calendars.dangi, EcmaEngine.Calendars.dangi_lawful, EcmaEngine.CalendarsTest.by_the_moon_and_the_sun; choice
+sec-ecma402-calendar-types/table-1/cell-5-2 EcmaEngine.Calendars.ethioaa, EcmaEngine.CalendarsTest.of_alexandria
+sec-ecma402-calendar-types/table-1/cell-6-2 EcmaEngine.Calendars.ethiopic, EcmaEngine.CalendarsTest.of_alexandria
+sec-ecma402-calendar-types/table-1/cell-7-2 Run.OtherCalendarsTest.other_names
+sec-ecma402-calendar-types/table-1/cell-8-2 EcmaEngine.Calendars.gregory, EcmaEngine.CalendarsTest.like_iso, EcmaEngine.CalendarsTest.eras_by_day, EcmaEngine.Calendars.calendarDate
+sec-ecma402-calendar-types/table-1/cell-9-2 EcmaEngine.Calendars.hebrew, EcmaEngine.Calendars.hebrew_lawful, EcmaEngine.CalendarsTest.hebrew_months
+sec-temporal-balancenonisodate/requirement-1 steps
+sec-temporal-calendardatearithmeticyear/prose-2 steps
+sec-temporal-calendardatearithmeticyearforerayear/prose-2 steps
+sec-temporal-calendardateera/prose-2 steps
+sec-temporal-calendardateerayear/prose-2 steps
+sec-temporal-calendardaysinmonth/prose-2 steps
+sec-temporal-calendarhasmidyeareras/prose-2 steps
+sec-temporal-calendarintegerstoiso/prose-2 steps
+sec-temporal-calendarmonthsinyear/prose-2 steps
+sec-temporal-calendarsupportsera/prose-2 data table-eras
+sec-temporal-calendarsupportsera/prose-3 data table-eras; issue era-monthcode-steps
+sec-temporal-calendarsupportsera/prose-4 steps sec-temporal-calendardatearithmeticyearforerayear
+sec-temporal-canonicalizeeraincalendar/prose-2 data table-eras
+sec-temporal-constrainmonthcode/prose-2 steps
+sec-temporal-monthcodetoordinal/requirement-1 steps
+sec-temporal-nonisodatesurpasses/prose-2 steps
+sec-temporal-yearcontainsmonthcode/prose-2 steps
+sup-temporal-calendar-date-records/definition-1 data; text tc39-temporal#sec-temporal-calendarisotodate; EcmaEngine.Calendars.calendarDate, EcmaEngine.Calendars.ruleOf_lawful, EcmaEngine.Calendars.Rule.Lawful.partsOf_spec
+sup-temporal-calendar-date-records/prose-1 data
+sup-temporal-calendar-date-records/table-1/cell-1-3 steps sec-temporal-calendardateera; EcmaEngine.Calendars.eraOf, Run.OtherCalendarsTest.years_of_dates
+sup-temporal-calendar-date-records/table-1/cell-10-3 EcmaEngine.Calendars.calendarDate, Run.OtherCalendarsTest.days_of_the_week
+sup-temporal-calendar-date-records/table-1/cell-11-3 EcmaEngine.Calendars.Rule.partsOf, EcmaEngine.Calendars.Rule.Lawful.partsOf_spec
+sup-temporal-calendar-date-records/table-1/cell-12-3 EcmaEngine.Calendars.Rule.partsOf, EcmaEngine.Calendars.Rule.Lawful.next
+sup-temporal-calendar-date-records/table-1/cell-13-3 EcmaEngine.Calendars.Rule.partsOf
+sup-temporal-calendar-date-records/table-1/cell-14-3 EcmaEngine.Calendars.Rule.isLeapYear, EcmaEngine.CalendarsTest.leap_years
+sup-temporal-calendar-date-records/table-1/cell-2-3 steps sec-temporal-calendardateerayear; EcmaEngine.Calendars.eraOf, Run.OtherCalendarsTest.years_of_dates
+sup-temporal-calendar-date-records/table-1/cell-3-3 steps sec-temporal-calendardatearithmeticyear; EcmaEngine.Calendars.Rule.yearOf, Run.OtherCalendarsTest.years_of_dates
+sup-temporal-calendar-date-records/table-1/cell-4-3 EcmaEngine.Calendars.Rule.partsOf, EcmaEngine.Calendars.Rule.Lawful.partsOf_spec
+sup-temporal-calendar-date-records/table-1/cell-5-3 EcmaEngine.Calendars.codeOf, EcmaEngine.Calendars.Rule.Lawful.number_of_common_year, EcmaEngine.Calendars.Rule.Lawful
+sup-temporal-calendar-date-records/table-1/cell-6-3 EcmaEngine.Calendars.Rule.partsOf, EcmaEngine.Calendars.Rule.Lawful.partsOf_spec
+sup-temporal-calendar-date-records/table-1/cell-7-3 EcmaEngine.Calendars.Rule.partsOf, Run.OtherCalendarsTest.days_of_the_week
+sup-temporal-calendar-date-records/table-1/cell-8-3 EcmaEngine.Calendars.Rule.partsOf, EcmaEngine.Calendars.Rule.Lawful.partsOf_spec
+sup-temporal-calendar-date-records/table-1/cell-9-3 EcmaEngine.Calendars.calendarDate; text tc39-temporal#sec-temporal-isoweekofyear; choice
+sup-temporal-calendarextrafields/prose-2 steps
+sup-temporal-nonisocalendardatetoiso/prose-2 steps
+sup-temporal-nonisocalendardatetoiso/prose-3 steps
+sup-temporal-nonisocalendardatetoiso/prose-4 steps
+sup-temporal-nonisodateadd/prose-2 steps
+sup-temporal-nonisodateadd/requirement-1 steps
+sup-temporal-nonisodateuntil/prose-2 steps
+sup-temporal-nonisodateuntil/prose-3 steps
+sup-temporal-nonisofieldkeystoignore/prose-2 steps
+sup-temporal-nonisomonthdaytoisoreferencedate/prose-2 steps
+sup-temporal-nonisomonthdaytoisoreferencedate/prose-3 steps
+sup-temporal-nonisoresolvefields/prose-2 steps

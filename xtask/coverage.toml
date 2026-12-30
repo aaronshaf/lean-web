@@ -51,7 +51,7 @@
     "wasm-wide-arithmetic/specification/wasm-latest",
 ]
 "Intl" = ["ecma402", "iso-4217", "rfc4647"]
-"Temporal" = ["tc39-temporal", "tzdb"]
+"Temporal" = ["tc39-temporal", "tc39-intl-era-monthcode", "tzdb"]
 "Web platform" = [
     "dom",
     "dom-level-2-style",

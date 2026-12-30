@@ -27,6 +27,8 @@ stack_grows_only_in
   EcmaEngine.Cells EcmaEngine.Trie EcmaEngine.Unicode Ecma.Unicode.decompose
   -- a fixed number of units, bits or parts: 256, 8 and 20
   Ecma.Utf16.unpackOnto Ecma.Utf16.unpack Ecma.Utf16.packOnto Ecma.Utf16.packBits Ecma.Machine.Prim.onesFrom EcmaEngine.V8.Fdlibm
+  -- the months of a year, at most 14, and the years of a table, at most 301
+  EcmaEngine.Calendars
   -- the agents of a cluster, and the causes of one event
   Ecma.Machine.Memory Host.Waiting Host.Causes
   -- values in one another: completions, and what a closure captured, when two closures are compared

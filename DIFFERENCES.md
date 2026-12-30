@@ -511,6 +511,19 @@ Each difference here is a correction in `spec-data/ecma262/temporal/corrections.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026. It is of the kind that he approved himself that day: "AsyncBlockStart accepts `empty`" above, where no program can see the difference either.
 - **Tests**: `corrections_have_a_page_and_fit`; test262: no run of `built-ins/Temporal` stops at the assertion. Without the correction nothing is generated.
 
+## Intl era and monthCode
+
+The proposal of Mar 18 2026 with the steps of the calendars that Temporal leaves open, which the same profiles have as Temporal (spec 010 FR10). Its corrections are in `spec-data/ecma262/era-monthcode/corrections.txt`, and its words are not in the repository either.
+
+### Three steps that can't run as they are written (`sec-temporal-yearcontainsmonthcode`, step 2; `sec-temporal-monthcodetoordinal`, steps 5 and 9; `sup-temporal-nonisocalendardatetoiso`, step 6)
+
+- **The reference**: one asks for a field that Temporal calls by another name, one takes a row of a table that nine of fifteen calendars don't have, and one asks for the days of a month that the year doesn't have, though the steps before it have chosen another one.
+- **Here** ([era-monthcode-steps](docs/spec-issues/era-monthcode-steps.md)): the name that Temporal has; the number in the month code for a calendar without a row; and the days of the month that was chosen. The loop of the second operation ends in an assertion, since the text says that it comes to a result.
+- **Why**: read as written, a run stops there (spec 010 FR6).
+- **All three engines** give a date for each program of the page.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; `Run.OtherCalendarsTest.clamped_dates`; test262: `intl402/Temporal`.
+
 ## ECMA-402
 
 Each difference here is a correction in `spec-data/ecma402/13/corrections.txt`, with the name in brackets, of the 13th edition, which every profile with this text has (spec 017 FR1). The words of this text are not in the repository (spec 003 FR14), so its steps are named by their numbers. A page in `docs/spec-issues/` has what they say in our words, a small program and what is known about it upstream. “All three engines” are V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672@main, which ran the page's programs on Dec 30 2026. No run of test262 has these steps yet: `intl402` comes with the data of the locales.

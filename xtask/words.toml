@@ -62,6 +62,7 @@
 "the Khronos Group's: free to implement from, not to redistribute" = "no: Khronos's specifications"
 "MIT (LICENSE.txt; the README says \"This repository is licensed under the MIT license\"); the page itself says only \"Copyright © 2015 Khronos Group\"" = "no: Khronos's specifications, WebGL's among them (decided on Dec 30 2026, for its page has only Khronos's notice)"
 "Ecma International's text and software licenses (\"Copyright & Software License\")" = "no: the proposal of Temporal"
+"MIT (LICENSE); the page itself has Ecma International's text and software licenses (\"Copyright & Software License\")" = "no: the proposal of Temporal, and that of era and monthCode in Intl beside it (decided on Dec 30 2026, for its page has only this notice)"
 "the ICC's, which gives it out free of charge and keeps all rights" = "no: the ICC's profile format of 2022"
 "Google's, as the text says" = "no: VP9"
 "the Alliance for Open Media's (http://aomedia.org/license/)" = "no: AV1 and AVIF"

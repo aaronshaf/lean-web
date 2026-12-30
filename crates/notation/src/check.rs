@@ -2102,6 +2102,49 @@ clause sec-e
         assert_eq!(wrong(&other).len(), 1);
     }
 
+    /// spec 010 FR3: a cell can be in two columns, white space can stand beside what is in it, and a heading can have a word that must not become a
+    /// link, or marks. The columns of the rows are fields with these names, for steps.
+    #[test]
+    fn a_wide_cell_is_in_two_columns() {
+        let table = "\
+  <emu-table id=\"table-hats\">
+    <table>
+      <tr>
+        <th>Way</th>
+        <th>Year (Hats 1–29)</th>
+        <th>Year (<emu-not-ref>Hat</emu-not-ref> 30)</th>
+      </tr>
+      <tr>
+        <td>~up~</td>
+        <td colspan=\"2\">1972</td>
+      </tr>
+      <tr>
+        <td> ~down~</td>
+        <td>1972</td>
+        <td>1970</td>
+      </tr>
+    </table>
+  </emu-table>
+";
+        let book = format!("{BOOK}\n[tables]\ntable-hats: 1 2 3\n");
+        let standard = standard_of(&book, &clause_with(table));
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let notation = "\
+clause sec-e
+
+  table table-hats (\"Way\", \"Year (Hats 1–29)\", \"Year (Hat 30)\")
+    ~up~ => 1972 => 1972
+    ~down~ => 1972 => 1970
+";
+        assert_eq!(file::show(&standard.parts[0].clauses), notation);
+        assert!(crate::parse::expr("x.[[Year (Hats 1–29)]]").is_ok(), "a step names the column");
+        // Another year in the second column than in the cell that is in both.
+        let mut other = standard;
+        other.parts[0].clauses =
+            file::parse(&notation.replacen("1972 => 1972", "1972 => 1973", 1)).expect("it reads");
+        assert_eq!(wrong(&other).len(), 1);
+    }
+
     /// spec 010 FR3: a rule for several alternatives that stand under one left-hand side has a line for each in the notation, and prints back.
     #[test]
     fn a_rule_has_a_line_for_each_alternative() {

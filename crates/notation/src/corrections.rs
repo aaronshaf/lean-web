@@ -14,7 +14,7 @@
 //!     assert result is ~empty~ or result is a normal(~unused~)
 //! ```
 //!
-//! `…` after a line that has steps under it says that those stay as they are: `for each x in xs …`.
+//! `…` after a line that has steps under it says that those stay as they are: `for each x in xs …`. Other steps can stand behind it.
 //!
 //! Several steps can take the place of one. They all have its number, so that a run that stops still
 //! says the standard's.
@@ -232,12 +232,13 @@ fn one(lines: &[&str]) -> Result<Correction> {
     let becomes = lines.iter().position(|line| *line == "  becomes").context("no `becomes`")?;
     let steps = |lines: &[&str]| -> Result<(Vec<Line>, bool)> {
         let lines: Vec<&str> = lines.iter().copied().filter(|line| !line.trim().is_empty()).collect();
-        if let [line] = lines.as_slice()
+        if let [line, behind @ ..] = lines.as_slice()
             && let Some(head) = line.trim().strip_suffix(" …")
         {
             let (step, opens) = parse::line(head)?;
             ensure!(opens, "`…` after a step that has none under it");
-            return Ok((vec![Line::of(step)], true));
+            let behind = if behind.is_empty() { vec![] } else { file::steps(behind, 1, 4)? };
+            return Ok(([vec![Line::of(step)], behind].concat(), true));
         }
         let steps = file::steps(&lines, 1, 4)?;
         ensure!(!steps.is_empty(), "no step");
@@ -529,6 +530,11 @@ impl Correction {
         }
         match becomes.as_slice() {
             [one] if *keeps => step.step = one.step.clone(),
+            [one, behind @ ..] if *keeps => {
+                let kept = Line { step: one.step.clone(), ..step.clone() };
+                (step.step, step.body) =
+                    (Term::node(SEVERAL, vec![]), [vec![kept], behind.to_vec()].concat());
+            }
             [one] => (step.step, step.body) = (one.step.clone(), one.body.clone()),
             several => (step.step, step.body) = (Term::node(SEVERAL, vec![]), several.to_vec()),
         }
@@ -675,6 +681,10 @@ mod tests {
         assert_eq!(kept.expect("the line is changed"), block.replace("is", "is not"));
         let gone = corrected(block, block, "    return x\n");
         assert_eq!(gone.expect("the step is changed"), "    return x\n");
+        let behind =
+            corrected(block, "    if x is \"\" then …\n", "    if x is \"\" then …\n    return \"\"\n");
+        let both = format!("{block}    return \"\"\n").replace("\n    ", "\n      ");
+        assert_eq!(behind.expect("a step comes after it"), format!("    in one step\n  {both}"));
         assert!(corrected(block, "    if x is \"\" then …\n", "    return x\n").is_err());
         assert!(corrected("    return x\n", "    return x …\n", "    return \"\" …\n").is_err());
     }

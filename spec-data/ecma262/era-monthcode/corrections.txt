@@ -1,0 +1,28 @@
+# What is generated differently from how this proposal writes it (docs/notation.md, "Corrections").
+
+correction era-monthcode-steps
+  in sec-temporal-yearcontainsmonthcode YearContainsMonthCode
+  step 2 #4c73cb7dd402fd6a
+  becomes
+    if (! ParseMonthCode(monthCode)).[[IsLeapMonth]] is false then return true
+
+correction era-monthcode-steps
+  in sec-temporal-monthcodetoordinal MonthCodeToOrdinal
+  step 5 #b8412e40c7edceec
+  becomes
+    if #tableColumn(~table-additional-month-codes~, "Calendar") does not contain calendar then
+      return (! ParseMonthCode(monthCode)).[[MonthNumber]]
+    let r = the row in #tableRows(~table-additional-month-codes~) satisfying (row.[[Calendar]] is calendar)
+
+correction era-monthcode-steps
+  in sup-temporal-nonisocalendardatetoiso NonISOCalendarDateToISO
+  step 6 #508c1cd9efa47c07
+  becomes
+    let daysInMonth = CalendarDaysInMonth(calendar, fields.[[Year]], month)
+
+correction era-monthcode-steps
+  in sec-temporal-monthcodetoordinal MonthCodeToOrdinal
+  step 9 #2c9131288566930d
+  becomes
+    while number <= 12 …
+    assert not #isReached()

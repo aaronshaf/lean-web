@@ -1,0 +1,8 @@
+# What this text is, and what it adds to (docs/notation.md, "Later texts").
+title: Intl era and monthCode
+input: tc39-intl-era-monthcode
+file: spec.emu
+edition: es2026
+after: temporal
+without: locale-and-parameter-negotiation amends ECMA-402
+without: ecma402-datetimeformat-objects amends ECMA-402

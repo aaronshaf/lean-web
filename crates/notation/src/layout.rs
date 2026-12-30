@@ -773,6 +773,7 @@ impl Filler<'_> {
             }
             // The first cell of a row is its key. `same` is for the cells after this one that the text
             // does not write again, because one of the row before is as high as both, and `under=2` for the two before it.
+            // `wide` is for a cell that is in the next column, too.
             "key" | "cell" => {
                 let next = at.left.first().copied();
                 let Some(Shown::Cell(i, mut j)) = next else { bail!("no cell is left") };
@@ -825,6 +826,15 @@ impl Filler<'_> {
                         ensure!(above == Some(cell), "cell {k} of row {i} is not the one above it");
                         at.show(Shown::Cell(i, k))?;
                     }
+                }
+                // `wide`: the cell is in the next column, too.
+                if options == "wide" {
+                    ensure!(
+                        row.get(j + 1) == Some(&row[j]),
+                        "cell {} of row {i} is not the one before it",
+                        j + 1
+                    );
+                    at.show(Shown::Cell(i, j + 1))?;
                 }
                 // `empty`: nothing is in the next cell.
                 if options == "empty" {

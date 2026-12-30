@@ -1,0 +1,205 @@
+# The words that this proposal uses beside those of ES2026 and Temporal, each by its place in the text: its terms do not let us write them
+# down (docs/notation.md, "Words by their place"). `notation words --edition era-monthcode` prints them.
+
+[tables]
+table-calendar-types: 1 by name
+table-eras: 1 2 3 4 5 6 7
+table-additional-month-codes: 1 2 3
+table-epoch-years: 1 2 by name
+chinese-dangi-iso-reference-years: 1 2 3 with plain keys
+
+[typenames]
+calendar type that has eras = String
+
+[cell]
+« $xs... »
+  $xs:atom{,}
+~none~
+  @sup-temporal-nonisomonthdaytoisoreferencedate:54.60 #5640541b8850a3f1
+« « $a, $x », « $b, $y » »
+  @sup-temporal-nonisomonthdaytoisoreferencedate:94.1-46 $a:atom=1-15 $x:atom=18-21 $b:atom=27-35 $y:atom=38-46 #75adb0673cef9145
+« « 10, $x », « 29, $y » »
+  @sup-temporal-nonisomonthdaytoisoreferencedate:174.5-45 $x:atom=16-19 $y:atom=37-45 #680ba8c815053c6d
+
+[host]
+sec-calendar-abstract-ops: implementation operation AnswerForOtherCalendar(calendar: calendar type): anything
+sec-temporal-yearcontainsmonthcode: implementation operation HasLeapMonth(calendar: calendar type, arithmeticYear: integer, monthCode: month code): Boolean
+sec-temporal-calendardateera: implementation operation EraOfDate(calendar: calendar type, date: ISO Date Record): String
+sec-temporal-calendardateerayear: implementation operation EraYearOfDate(calendar: calendar type, date: ISO Date Record): integer
+sec-temporal-calendardatearithmeticyear: implementation operation FirstDayOfYearIn(calendar: calendar type, isoYear: integer): ISO Date Record
+sec-temporal-calendardatearithmeticyear: implementation operation FirstDayOfYearWith(calendar: calendar type, date: ISO Date Record): ISO Date Record
+sec-temporal-calendardatearithmeticyear: implementation operation WholeYearsBetween(calendar: calendar type, one: ISO Date Record, two: ISO Date Record): integer
+sec-temporal-calendarintegerstoiso: implementation operation ISODateInCalendar(calendar: calendar type, arithmeticYear: integer, ordinalMonth: integer, day: integer): ISO Date Record | ~none~
+sup-temporal-nonisomonthdaytoisoreferencedate: implementation operation MostDaysInMonth(calendar: calendar type, monthCode: month code): positive integer
+
+[unnamed]
+AnswerForOtherCalendar: what an implementation answers for a calendar that is not in the table
+HasLeapMonth: the leap months of a year, which the calendar knows
+EraOfDate: the era of a date, which the calendar knows
+EraYearOfDate: the year of a date in its era
+FirstDayOfYearIn: when the year of the calendar starts that begins in an ISO year
+FirstDayOfYearWith: when the year of the calendar starts that a date is in
+WholeYearsBetween: how many years are between the first days of two
+ISODateInCalendar: the ISO date with a year, a month and a day of the calendar, if there is one
+MostDaysInMonth: how long a month can be
+StringsIn: the Strings in a cell, of which there can be none, one or several
+HasDateWithinLimits: whether a year has a date that Temporal can have
+ReferenceYearOf: the ISO year of a month and a day without a year
+LatestDateIn: the latest day of an ISO year with a month and a day of the calendar
+
+[atom]
+$a - $b
+  @sec-temporal-calendardatearithmeticyearforerayear:21.39-70 $a:sum=48 $b:product=52-60 #211f89aeefcadf55 {hyphen-equation}
+
+[types]
+calendar field key
+  @sup-temporal-calendarextrafields:5.21-138 #f807ee26a4704c77 {quoted-column}
+
+[fact]
+supersedes(~$c~)
+  @sup-temporal-nonisodateadd:18.4-114 $c=75-100 #05f3093450753b05
+  @sup-temporal-calendar-date-records:8.4-106 $c=59-92 #e049590fbdbea640 {the-one}
+
+[asides]
+"@sec-temporal-nonisodatesurpasses:37.25-84 #97f7cd93d3425be7"
+
+[claims]
+@sec-temporal-monthcodetoordinal:25.12-99 #d2483a39a690f0db
+
+[test]
+$a <= $b
+  @sec-temporal-monthcodetoordinal:26.18-33 $a=18-25 $b=32-33 #4d757c77e957c429 {entity}
+$a > $b
+  @sec-temporal-balancenonisodate:26.18-52 $a=18-32 $b=39-52 #efd1a0dedfd7990a {entity}
+#tableColumn(~$t~, "$c") contains $x
+  @sec-temporal-calendarsupportsera:14.7-95 $x=7-16 $c:title=36-43 $t=73-82 #c26a5d4bae8ace57 {listed}
+#tableColumn(~$t~, "$c") does not contain $x
+  @sec-temporal-calendardatearithmeticyear:13.7-114 $x=7-16 $c:title=40-52 $t=82-101 #840d290e8cb69653 {not-listed}
+$r.[[Leap to Common Month Transformation]] is ~empty~
+  @sec-temporal-monthcodetoordinal:22.7-70 $r=59-61 #c440b417ae8d2895
+StringsIn($r.[[$f]]) does not contain $a and StringsIn($r.[[$f]]) does not contain $b
+  @sec-temporal-monthcodetoordinal:24.12-90 $f:title=17-38 $r=51-53 $a=72-79 $b=84-90 #1765cd55c8238d8f
+$xs contains $x
+  @sup-temporal-calendarextrafields:15.7-50 $xs=7-14 $x=45-50 #690c9432dbc8bb28 {element-equal}
+
+[both]
+$x is $c and $y is $c
+  @sec-ecma402-calendar-types:42.114-142 $x=114-119 $y=125-128 $c=134-142 #4f41ccb32024af08 {are}
+
+[single]
+row.[[$f]]
+  @sec-temporal-canonicalizeeraincalendar:16.17-53 $f:title=21-28 #48c616efc87dace6
+StringsIn(row.[[$f]])
+  @sec-temporal-canonicalizeeraincalendar:20.21-98 $f:title=73-79 #a9f4b88b074f36b1 {strings-of-the-row}
+StringsIn($r.[[$f]])
+  @sec-temporal-canonicalizeeraincalendar:20.21-94 $f:title=73-79 $r=92-94 #de380ff9d1bedfc9 {strings-of}
+$r.[[$f]]
+  @sec-temporal-constrainmonthcode:23.23-96 $f:title=47-81 $r=94-96 #760f18875f34f36c {value-given}
+$r.[[Leap to Common Month Transformation]]
+  @sec-temporal-constrainmonthcode:23.23-96 $r=94-96 #760f18875f34f36c
+the row in #tableRows(~$t~) satisfying (row.[[Calendar]] is $x)
+  @sec-temporal-isvalidmonthcodeforcalendar:14.15-139 $t=43-70 $x=130-139 #2c66bf9586e27a84
+  @sec-temporal-monthcodetoordinal:21.15-130 $t=43-70 $x=95-104 #d966da9111f73b1f {which}
+the row in #tableRows(~$t~) satisfying (row.[[Calendar]] is $x and row.[[Era]] is $y)
+  @sec-temporal-calendardatearithmeticyearforerayear:17.15-166 $t=43-52 $x=112-121 $y=162-166 #b940acfa3e62314e
+the row in #tableRows(~$t~) satisfying (row.[[Month Code]] is $x)
+  @sup-temporal-nonisomonthdaytoisoreferencedate:53.17-151 $t=45-77 $x=141-151 #a0e5a92a67a50614
+AnswerForOtherCalendar(calendar)
+  @sec-temporal-calendarsupportsera:16.11-41 #8261ea18b21d4359
+
+[line]
+if cal is calendar then
+  @sec-temporal-canonicalizeeraincalendar:17.4-40 #8c87829ec426b086
+if canonicalName is era then return canonicalName
+  @sec-temporal-canonicalizeeraincalendar:19.4-64 #697c78d741aa0137
+return « »
+  @sup-temporal-calendarextrafields:17.4-24 #3271244c181f7d75 {empty}
+for each row in #tableRows(~$t~)
+  @sec-temporal-canonicalizeeraincalendar:15.4-86 $t=37-46 #431873420399ed68
+return HasLeapMonth($c, $y, $m)
+  @sec-temporal-yearcontainsmonthcode:19.4-144 $m=47-57 $y=78-93 $c=98-107 #f0468c7633358e60
+let $x = EraOfDate($c, $d)
+  @sec-temporal-calendardateera:14.4-175 $x=9-11 $d=65-70 $c=118-127 #2eaa340e6fd0e377
+let $x = EraYearOfDate($c, $d)
+  @sec-temporal-calendardateerayear:15.4-185 $x=9-15 $d=75-80 $c=128-137 #9d9904aafa11a666
+let $x = FirstDayOfYearIn($c, $y)
+  @sec-temporal-calendardatearithmeticyear:16.4-180 $x=9-17 $y=79-89 $c=122-131 #26f9201886170fed
+let $x = FirstDayOfYearWith($c, $d)
+  @sec-temporal-calendardatearithmeticyear:17.4-155 $x=9-15 $d=59-64 $c=97-106 #aad32507f3490a59
+let $x = WholeYearsBetween($c, $a, $b)
+  @sec-temporal-calendardatearithmeticyear:18.4-184 $x=9-22 $a=69-79 $b=85-93 $c=126-135 #57751a584b688479
+if ISODateInCalendar($c, $y, $m, $d) is ~none~ then throw RangeError
+  @sec-temporal-calendarintegerstoiso:18.4-121 $y=7-22 $m=25-38 $d=45-49 $c=79-88 #ee6c03fe81d6303a
+let $x = ISODateInCalendar($c, $y, $m, $d)
+  @sec-temporal-calendarintegerstoiso:19.4-236 $x=9-15 $c=68-77 $x=81-87 $y=193-208 $m=211-224 $d=231-235 #605f5194aef2497a
+if HasDateWithinLimits($c, $y) is false then throw RangeError
+  @sup-temporal-nonisomonthdaytoisoreferencedate:28.25-265 $c=100-109 $y=112-128 #0dfc29eeee51c8ed
+if $c is one of ("chinese", "dangi") then let $x = 30 else let $x = MostDaysInMonth($c, $m)
+  @sup-temporal-nonisomonthdaytoisoreferencedate:45.4-175 $c=7-16 $x=52-62 $x=83-93 $m=152-162 #29f48a81747bda55
+if $r.[[Reference Year (Days 1–29)]] is ~none~ or ($d = 30 and $r.[[Reference Year (Day 30)]] is ~none~) then
+  @sup-temporal-nonisomonthdaytoisoreferencedate:54.4-166 $r=50-54 $d=67-71 $r=149-153 #dc529d927766516f
+let $x = ReferenceYearOf($c, $m, $d)
+  @sup-temporal-nonisomonthdaytoisoreferencedate:57.4-240 $x=9-21 $m=54-64 $d=70-74 $c=99-108 #7bc7636e1050671e
+return LatestDateIn($c, $y, $m, $d)
+  @sup-temporal-nonisomonthdaytoisoreferencedate:58.4-271 $y=88-102 $c=132-141 $m=250-260 $d=266-270 #e90bd2300f27576b
+if key is ~month-code~ then #append(~month~, ignoredKeys)
+  @sup-temporal-nonisofieldkeystoignore:21.4-44 #cd22a7b0100e0c79
+#append($a, $xs); #append($b, $xs)
+  @sup-temporal-nonisofieldkeystoignore:23.4-57 $a=11-28 $b=34-39 $xs=44-56 #3f8e978ef1f2cb88
+#append($a, $xs); #append($b, $xs); #append($c, $xs)
+  @sup-temporal-nonisofieldkeystoignore:23.4-57 $a=11-15 $b=18-27 $c=34-39 $xs=44-56 #3f8e978ef1f2cb88
+
+# The List is sorted, as the table is.
+
+[prose]
+return #tableColumn(~table-calendar-types~, 1)
+  @sup-availablecalendars:5.5-508 #3a64503c953cf503
+
+# What the words above mean, in steps of our own.
+
+[operations]
+clause sec-calendar-abstract-ops
+
+  operation StringsIn(cell: ~empty~ | String | List of String): List of String
+    if cell is ~empty~ then return « »
+    if cell is a String then return « cell »
+    return cell
+
+clause sup-temporal-nonisomonthdaytoisoreferencedate
+
+# A year is much shorter than the time that Temporal has dates for, so when one of its days is in there, its first or its last is.
+  operation HasDateWithinLimits(calendar: calendar type, arithmeticYear: integer): Boolean
+    if ISODateWithinLimits(ISODateInCalendar(calendar, arithmeticYear, 1, 1)) is true then return true
+    let next = ISODateInCalendar(calendar, arithmeticYear + 1, 1, 1)
+    return ISODateWithinLimits(AddDaysToISODate(next, -1))
+
+# A cell with two years says for which calendar each is, or up to which day.
+  operation ReferenceYearOf(calendar: calendar type, monthCode: month code, day: positive integer): integer
+    if calendar is one of ("chinese", "dangi") then
+      let years = the row in #tableRows(~chinese-dangi-iso-reference-years~) satisfying (row.[[Month Code]] is monthCode)
+      let cell = years.[[Reference Year (Days 1–29)]]
+      if day = 30 then set cell = years.[[Reference Year (Day 30)]]
+      if cell is an integer then return cell
+      for each one in cell
+        if one[0] is a String and one[0] is calendar then return one[1]
+        if one[0] is an integer and day <= one[0] then return one[1]
+    let year = 1972
+    while year >= 1900 and LatestDateIn(calendar, year, monthCode, day) is ~none~
+      set year = year - 1
+    if year >= 1900 then return year
+    set year = 1973
+    while year < 2035 and LatestDateIn(calendar, year, monthCode, day) is ~none~
+      set year = year + 1
+    return year
+
+# The years of the calendar that have a day in this ISO year, the last one first: each has the month and the day once, or not at all.
+  operation LatestDateIn(calendar: calendar type, isoYear: integer, monthCode: month code, day: positive integer): ISO Date Record | ~none~
+    let first = CalendarISOToDate(calendar, CreateISODateRecord(isoYear, 1, 1)).[[Year]]
+    let year = CalendarISOToDate(calendar, CreateISODateRecord(isoYear, 12, 31)).[[Year]]
+    while year >= first
+      if YearContainsMonthCode(calendar, year, monthCode) is true then
+        let isoDate = ISODateInCalendar(calendar, year, MonthCodeToOrdinal(calendar, year, monthCode), day)
+        if isoDate is not ~none~ and isoDate.[[Year]] = isoYear then return isoDate
+      set year = year - 1
+    return ~none~
+

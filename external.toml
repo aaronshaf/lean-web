@@ -8190,6 +8190,19 @@ paths = ["LICENSE", "spec.md"]
 hash = "sha256:8f9b523ccdc7f99ff1ff72fed5445ba2b4d0158a121d31075ab8fa18c3ecef91"
 license = "CC0-1.0 (LICENSE)"
 
+# The steps of the calendars that Temporal leaves to implementations, and those of ECMA-402 for them.
+[tc39-intl-era-monthcode]
+title = "Intl era and monthCode"
+used-by = ["coverage", "gen"]
+latest = { head = "https://github.com/tc39/proposal-intl-era-monthcode" }
+
+[tc39-intl-era-monthcode.versions.2026-03-18]
+git = "https://github.com/tc39/proposal-intl-era-monthcode"
+commit = "5833eae6c9079ffbb06a9ab7cc5128ebbf6e9ac7"
+paths = ["LICENSE", "biblio.json", "spec.emu"]
+hash = "sha256:deafa856859c1451f05d17a90ee519d22f068b6198fb928751f9be4c06f41ba9"
+license = """MIT (LICENSE); the page itself has Ecma International's text and software licenses ("Copyright & Software License")"""
+
 # The source of the page, in ecmarkup like that of ECMA-262, so that notation's reader of ECMA-262 reads it. The page on
 # tc39.es (gh-pages be7bb89c, "Deploying to gh-pages from @ b22a3454") is made from this commit.
 [tc39-temporal]

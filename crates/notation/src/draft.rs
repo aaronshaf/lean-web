@@ -1417,7 +1417,9 @@ impl Drafter<'_> {
         }
         let tag = &self.lines[start];
         let ids = spec::attribute(tag, "id").into_iter();
-        let ids = ids.chain(spec::attribute(tag, "oldids").into_iter().flat_map(|old| old.split(',')));
+        // A comma is between them, and in one text a space (“Intl era and monthCode”, AvailableCalendars), which no id has.
+        let old = spec::attribute(tag, "oldids").into_iter();
+        let ids = ids.chain(old.flat_map(|old| old.split([',', ' ']).filter(|id| !id.is_empty())));
         let heading = self.lines[start..].iter().take(6).find_map(|line| line.trim().strip_prefix("<h1>"));
         let link = heading.and_then(|heading| spec::attribute(names::linked(heading).0, "href"));
         let link = link.and_then(|link| link.split_once('#')).map(|(_, id)| id);
@@ -1577,8 +1579,18 @@ impl Drafter<'_> {
             let mut parts = Vec::new();
             // Whether the row has a cell of its own already.
             let mut has_begun = false;
+            // How many more columns the cell before is in, and what it has.
+            let mut wide = (0, Term::word(""));
             for (column, (left, above)) in high.iter_mut().enumerate() {
                 let chosen = table.columns.contains(&column);
+                if wide.0 > 0 {
+                    wide.0 -= 1;
+                    ensure!(chosen, "a cell that is in column {} too, which is not looked up", column + 1);
+                    parts.push(wide.1.clone());
+                    let (_, _, hole) = holes.last_mut().expect("the table's own is first");
+                    hole[0] = hole[0].replacen("{{cell}}", "{{cell wide}}", 1);
+                    continue;
+                }
                 if *left > 0 {
                     *left -= 1;
                     if chosen {
@@ -1613,9 +1625,14 @@ impl Drafter<'_> {
                     }
                     has_begun = true;
                     holes.push(hole);
+                    wide = (cell.width - 1, term.clone());
                     *above = term.clone();
                     parts.push(term);
                 }
+                ensure!(
+                    chosen || cell.width == 1,
+                    "a cell in several columns, of which only some are looked up"
+                );
                 *left = cell.height - 1;
             }
             out.push(Term::node("row", parts));
@@ -1669,7 +1686,10 @@ impl Drafter<'_> {
             let tag = self.lines[i].trim();
             if tag.starts_with("<th>") || tag.starts_with("<th ") {
                 let width = spec::attribute(tag, "colspan").map_or(Ok(1), str::parse)?;
-                out.extend(std::iter::repeat_n(Cell::at(&self.lines, i)?.text, width));
+                // A word that must not become a link is a word all the same.
+                let text =
+                    Cell::at(&self.lines, i)?.text.replace("<emu-not-ref>", "").replace("</emu-not-ref>", "");
+                out.extend(std::iter::repeat_n(text, width));
             } else if tag == "</tr>" && !out.is_empty() {
                 break;
             }
@@ -1888,6 +1908,8 @@ struct Cell {
     text: String,
     after: String,
     height: usize,
+    /// How many columns it is in.
+    width: usize,
 }
 
 /// The cells of a row by their columns; none where a cell from above reaches down.
@@ -1937,7 +1959,7 @@ impl Cell {
         let (indent, rest) = lines[i].split_once("<tr><td>")?;
         let text = rest.strip_suffix("</td></tr>").filter(|text| !text.contains("<td"))?;
         let (before, after) = (format!("{indent}<tr><td>"), "</td></tr>".to_string());
-        Some(Cell { line: i, before, text: text.to_string(), after, height: 1 })
+        Some(Cell { line: i, before, text: text.to_string(), after, height: 1, width: 1 })
     }
 
     /// The cell whose tag is on line `i`. Its content is on that line too, or on the next.
@@ -1945,6 +1967,7 @@ impl Cell {
         let line = &lines[i];
         let (tag, rest) = line.split_once('>').context("a tag without end")?;
         let height = spec::attribute(tag, "rowspan").map_or(Ok(1), str::parse)?;
+        let width = spec::attribute(tag, "colspan").map_or(Ok(1), str::parse)?;
         let (line, mut before, mut text, mut after) = match rest {
             "" => {
                 let line = lines.get(i + 1).context("a cell without end")?;
@@ -1952,7 +1975,11 @@ impl Cell {
             }
             _ => {
                 let at = rest.rfind("</t").context("a cell without end")?;
-                (i, format!("{tag}>"), rest[..at].to_string(), rest[at..].to_string())
+                // White space beside the text is not of it.
+                let text = rest[..at].trim();
+                let (before, after) =
+                    rest[..at].split_once(text).filter(|_| !text.is_empty()).unwrap_or(("", ""));
+                (i, format!("{tag}>{before}"), text.to_string(), format!("{after}{}", &rest[at..]))
             }
         };
         for name in ["a", "emu-not-ref"] {
@@ -1965,7 +1992,7 @@ impl Cell {
                 text = inner.to_string();
             }
         }
-        Ok(Cell { line, before, text, after, height })
+        Ok(Cell { line, before, text, after, height, width })
     }
 }
 

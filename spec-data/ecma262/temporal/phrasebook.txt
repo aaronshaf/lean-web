@@ -471,9 +471,12 @@ clause sec-temporal-timezoneequals
 
 clause sec-temporal-canonicalizecalendar
 
-# ECMA-402's, for the key "ca" (Unicode Technical Standard #35).
+# ECMA-402's, for the key "ca" (Unicode Technical Standard #35): two calendars have a second name in CLDR's data.
   operation CanonicalizeUValue(ukey: String, uvalue: String): String
-    return ASCIILowercase(uvalue)
+    let id = ASCIILowercase(uvalue)
+    if id is "ethiopic-amete-alem" then return "ethioaa"
+    if id is "islamicc" then return "islamic-civil"
+    return id
 
 [implementation]
 clause sec-availablecalendars

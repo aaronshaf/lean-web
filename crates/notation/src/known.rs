@@ -159,7 +159,7 @@ impl Known {
                 let own = [clause.to_string()];
                 for id in if ids.is_empty() { &own[..] } else { ids } {
                     let number = self.ids.get(id).with_context(|| format!("the text has no `{id}`"))?;
-                    let is_open = self.choices.contains(number);
+                    let is_open = self.choices.contains(number) || self.choices.contains(id);
                     ensure!(is_open, "docs/open-points.md says nothing about §{number}, `{id}`");
                 }
             }
@@ -201,7 +201,7 @@ fn points(text: &str) -> BTreeMap<String, BTreeSet<String>> {
 }
 
 /// The sections in the first cells of some rows: `| §6.1.6.1.3 Number::exponentiate, §21.3.2.27 Math.pow |`, `| Annex B.3.6 [[IsHTMLDDA]] |`,
-/// `| Longest String, in code units (§6.1.4) |`.
+/// `| Longest String, in code units (§6.1.4) |`. A text whose numbers change from day to day has the ids of its clauses instead: ``| `sec-utc-t` |``.
 fn sections_of_rows(text: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for line in text.lines() {
@@ -211,6 +211,9 @@ fn sections_of_rows(text: &str) -> BTreeSet<String> {
             let end = rest.find(|c: char| !c.is_ascii_alphanumeric() && c != '.').unwrap_or(rest.len());
             out.insert(rest[..end].trim_end_matches('.').to_string());
         }
+        // A proposal calls a clause that takes the place of another text's `sup-`.
+        let is_id = |id: &&str| id.starts_with("sec-") || id.starts_with("sup-");
+        out.extend(cell.split('`').filter(is_id).map(str::to_string));
     }
     out
 }
@@ -224,7 +227,8 @@ fn has_section(input: &Path, id: &str) -> Result<bool> {
             for entry in std::fs::read_dir(&path).with_context(|| format!("reading {}", path.display()))? {
                 open.push(entry?.path());
             }
-        } else if path.extension().is_some_and(|end| end == "html") {
+        } else if path.extension().is_some_and(|end| end == "html" || end == "emu") {
+            // A proposal can have its whole text in `spec.emu`.
             let text = read(&path)?;
             if quoted.iter().any(|id| text.contains(id)) {
                 return Ok(true);
@@ -271,7 +275,7 @@ mod tests {
         std::fs::write(other.join("spec/page.html"), "<h1 id=\"sec-x\">X</h1>").expect("it is written");
         // A section of another text is none of this one, whatever its row begins with, and neither is one in another column.
         let page = "# Points\n\n## Limits\n\n| §4.1.2 Something | see §4.1 |\n| Longest (§4.3) | … |\n\n## Fonts\n\nThose of `subprojects/fonts/`.\n\n\
-                    | §4.1 A thing | … |\n| #5177 §4.1, `random` | … |\n\n## Dates\n\n| Annex B.2 A date | … |\n\n\
+                    | §4.1 A thing | … |\n| #5177 §4.1, `random` | … |\n\n## Dates\n\n| Annex B.2 A date | … |\n| `sec-a`, for `x` | `sec-b` |\n| `sup-a` | … |\n\n\
                     ## Other Standard\n\n| Section | |\n|---|---|\n| §4.1 A | … |\n";
         let points = Arc::new(points(page));
         assert_eq!(points.keys().collect::<Vec<_>>(), ["Dates", "Limits", "Other Standard"]);
@@ -301,6 +305,7 @@ mod tests {
             "words the thing",
             "text other#sec-x",
             "choice sec-b",
+            "choice",
             "steps; issue a-page",
             "reader",
         ] {
@@ -314,13 +319,16 @@ mod tests {
             "words a thing",
             "text another#sec-x",
             "text other#sec-y",
-            "choice",
+            "choice sec-c",
             "issue another-page",
             "steps; A.c",
         ] {
             assert!(!says(text), "{text}");
         }
-        assert_eq!(first.choices, BTreeSet::from(["4.1.2", "4.3", "B.2"].map(str::to_string)));
+        assert_eq!(
+            first.choices,
+            BTreeSet::from(["4.1.2", "4.3", "B.2", "sec-a", "sup-a"].map(str::to_string))
+        );
         // What stands under the title of a text is about that text only.
         let of_other =
             first.with(first.ids.clone(), &Phrasebook::default(), |heading| heading == "Other Standard");
