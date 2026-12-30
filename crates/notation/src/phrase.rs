@@ -389,6 +389,9 @@ pub struct Phrasebook {
     /// Sentences in the steps of a text that only explain, word for word: “This stops delaying the load event.” (HTML §4.8.11.5) They are notes
     /// there, and any other sentence is a step.
     pub notes: BTreeSet<String>,
+    /// The operations that nothing calls yet, each with the definition whose steps have to: `html#update-the-rendering`. The steps of that one are not
+    /// here yet, and the units of the operation wait for them.
+    pub callers: Vec<(String, String)>,
     /// What tables list the members of and no type is called, where some word of it is written small: `iterator interface`. The caption of
     /// a table has every word capitalized.
     pub members: Vec<String>,
@@ -441,6 +444,7 @@ const SECTIONS: &[&str] = &[
     "forms",
     "sentences",
     "notes",
+    "callers",
     "members",
     "captions",
     "tables",
@@ -507,6 +511,7 @@ impl Phrasebook {
         let mut forms = Vec::new();
         let mut sentences = Vec::new();
         let mut notes = BTreeSet::new();
+        let mut callers: Vec<(String, String)> = Vec::new();
         let mut members = Vec::new();
         let mut captions = Vec::new();
         let mut mark = String::new();
@@ -614,6 +619,13 @@ impl Phrasebook {
             if category == "notes" {
                 ensure!(!crate::coverage::asks(line), "a note that asks for something: {}", at());
                 ensure!(notes.insert(line.to_string()), "a note is there twice: {}", at());
+                continue;
+            }
+            if category == "callers" {
+                let (operation, by) = line.split_once(": ").with_context(at)?;
+                ensure!(by.contains('#') && !by.contains(' '), "a definition with its text, {}", at());
+                ensure!(callers.iter().all(|(name, _)| name != operation), "it is there twice, {}", at());
+                callers.push((operation.to_string(), by.to_string()));
                 continue;
             }
             if category == "captions" {
@@ -746,6 +758,7 @@ impl Phrasebook {
             forms,
             sentences,
             notes,
+            callers,
             members,
             linked: OnceLock::new(),
             captions,
@@ -784,10 +797,10 @@ impl Phrasebook {
         Ok(out)
     }
 
-    /// This phrasebook with the phrases of another after its own.
+    /// This phrasebook with the phrases of another after its own. Who has to call the other's operations is told once, in its own.
     pub fn then(self, more: Phrasebook) -> Phrasebook {
         let general = more.phrases.into_iter().map(|p| Phrase { general: true, ..p }).collect();
-        self.with(Phrasebook { phrases: general, ..more })
+        self.with(Phrasebook { phrases: general, callers: vec![], ..more })
     }
 
     /// Two phrasebooks as one.
@@ -804,6 +817,7 @@ impl Phrasebook {
         self.slots.extend(more.slots);
         self.sentences.extend(more.sentences);
         self.notes.extend(more.notes);
+        self.callers.extend(more.callers);
         self.members.extend(more.members);
         // What a text says itself of a name holds there: “byte sequence” means what Infra says in every text that says nothing.
         let known: Vec<String> = self.types.iter().map(|(name, _)| name.clone()).collect();

@@ -1035,7 +1035,7 @@ fn left_side(alternative: &str) -> String {
 }
 
 /// What a term calls or refers to.
-fn names_in(term: &Term, out: &mut BTreeSet<Name>) {
+pub fn names_in(term: &Term, out: &mut BTreeSet<Name>) {
     let parts = term.parts();
     let text = |i: usize| parts.get(i).map_or("", Term::text).to_string();
     let first = |i: usize| parts.get(i).and_then(|part| part.parts().first()).map(|part| part.parts());

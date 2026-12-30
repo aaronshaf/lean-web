@@ -550,6 +550,9 @@ fn execute(library: &Library, command: &str, names: &[&str]) -> Result<bool> {
     if let Some((_, show)) = shows.iter().find(|(name, _)| name == command) {
         return check(library, names, *show);
     }
+    if *command == "loose" {
+        return loose(library, names).map(|()| true);
+    }
     if *command == "rest" {
         return rest(library, names).map(|()| true);
     }
@@ -1020,6 +1023,11 @@ fn waits(language: Language, steps: &[Step], lines: &[Line], out: &mut BTreeSet<
             all_unread(language, &step.body, out);
         }
     }
+    // A remark behind the words of a step is a line of its own in front of the steps under it.
+    let lines = match lines {
+        [first, rest @ ..] if first.step.is("note") && lines.len() > steps.len() => rest,
+        _ => lines,
+    };
     for (i, step) in steps.iter().enumerate() {
         match lines.get(i) {
             Some(line) if !line.step.is(UNTRANSCRIBED) => waits(language, &step.body, &line.body, out),
@@ -3018,6 +3026,7 @@ fn check(library: &Library, names: &[&str], what: Show) -> Result<bool> {
     let mut ok = true;
     let words = vocabulary(library)?;
     let defined = names::Names::of(library, Path::new("."))?;
+    let uncalled = defined.uncalled(library)?;
     let calls = Calls::of(library)?;
     let idl = all_idl(library)?;
     // Whoever pins a text that defines elements says which namespace they are in, for “is an ⟦`a`⟧ element” asks for that too.
@@ -3070,8 +3079,9 @@ fn check(library: &Library, names: &[&str], what: Show) -> Result<bool> {
             all.wrong.len()
         );
         let calls = calls.wrong_in(web)?;
-        calls.iter().for_each(|message| println!("{name}: {message}"));
-        ok &= all.wrong.is_empty() && calls.is_empty();
+        let callers = names::wrong_callers(library, web, &uncalled[web.name.as_str()]);
+        calls.iter().chain(&callers).for_each(|message| println!("{name}: {message}"));
+        ok &= all.wrong.is_empty() && calls.is_empty() && callers.is_empty();
         lists.add_missing(&defined, web);
         let mut files = vec![lists.file(&web.data)];
         if page.is_some() {
@@ -3436,6 +3446,19 @@ fn unnamed(library: &Library) -> Result<()> {
         println!("[[{field}]]: {}", users.iter().copied().collect::<Vec<_>>().join(", "));
     }
     println!("{} fields are used and not named", found.len());
+    Ok(())
+}
+
+/// `web loose [<text> …]`: a line for each operation of the texts that no steps call and of which nobody says who has to (`names::Uncalled`),
+/// `html#concept-canvas-alpha AsThePixelOfTheContext`: the unit that defines it with its text, or `html#helper:…`, and its name.
+fn loose(library: &Library, wanted: &[&str]) -> Result<()> {
+    let all = names::Names::of(library, Path::new("."))?.uncalled(library)?;
+    for web in library.wanted(wanted)? {
+        let is_said = |name: &str| web.book.callers.iter().any(|(operation, _)| operation == name);
+        for one in all[web.name.as_str()].iter().filter(|one| one.is_loose && !is_said(&one.name)) {
+            println!("{}#{} {}", web.name, one.unit, one.name);
+        }
+    }
     Ok(())
 }
 

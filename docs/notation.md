@@ -321,7 +321,7 @@ clause concept-event-listener-flatten: To flatten _options_:
     return options.[[capture]]
 ```
 
-The id is that of the definition in the standard, and the words after it are the standard's own. An entry says where its steps come from:
+The id is that of the definition in the standard, and the words after it are the standard's own. A sentence in a paragraph that defines nothing has no id: the entry has that of its heading, `prose shadows: On getting, they must return their current value.`, and whatever calls the operation rests on the unit of that paragraph (`shadows/requirement-2`). An entry says where its steps come from:
 
 | | |
 |---|---|
@@ -344,6 +344,8 @@ What differs from ECMA-262's transcription:
 - **A step that is left out** is `untranscribed`, and a run that gets there stops with its place; `note "(left out) …"` stands for steps that nothing can see, with the reason.
 
 `cargo run --release -p notation -- web text <standard> <id>` shows what the standard says, `web draft` reads it, `web fill <standard> <file>` writes the steps of the entries that have none, and `web missing` lists the operations that are called and not defined. `missing.txt` has them too, with the steps that are left out and the words that nothing has: `web lists` writes it, and `gen --check` compares it, so that nothing goes missing without being seen.
+
+**What nothing calls does nothing yet.** A sentence can be written, read and never be asked: the operation is there, and no steps call it. The phrasebook then says under `[callers]` whose steps have to, `PushTheBitmapToThePlaceholder: html#update-the-rendering`, and the unit of the operation waits for them, `a caller: html#update-the-rendering`, whoever has read it. `gen --check` refuses the line as soon as something calls the operation. `web loose` lists the operations without a caller of which nobody says it, a line for each, `html#offscreencanvas-placeholder PushTheBitmapToThePlaceholder`. What a program calls (the members of an interface) or whoever makes an object (`initial X`) is not among them, and neither is a definition that words link to which nobody has written yet, or that no words link to: that one is there for other texts.
 
 ### Words that a text has operations for
 

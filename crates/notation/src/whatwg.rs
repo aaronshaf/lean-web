@@ -2108,6 +2108,11 @@ impl Standard {
         crate::idl::blocks(&self.root)
     }
 
+    /// Whether the page has an element with this id.
+    pub fn has(&self, id: &str) -> bool {
+        self.ids.contains_key(id)
+    }
+
     /// The paragraph around the element with an id, its place in its parent, and the parent. `id+2` is
     /// the second paragraph after it: a definition's id is on its getter, and its setter comes next.
     fn around(&self, name: &str) -> Result<(&Element, usize, &Element)> {
@@ -2741,6 +2746,19 @@ impl Standard {
     /// Whether a paragraph right under a heading says something. What belongs to a list of steps is no such paragraph.
     pub fn says_under(&self, heading: &str, words: &str) -> bool {
         self.said().iter().any(|other| other.heading == heading && other.text.contains(words))
+    }
+
+    /// Where the words of `paragraph` are in what the page says (`said`): in one paragraph, or also in the description of a term and in the points behind it.
+    pub fn places(&self, id: &str) -> BTreeSet<usize> {
+        let pieces = |text: &Text| -> BTreeSet<usize> {
+            text.runs().iter().flat_map(|run| run.of.from.iter().copied()).collect()
+        };
+        let there = self.paragraph(id).map(|text| pieces(&text)).unwrap_or_default();
+        let is_there = |other: &Other| {
+            other.text.runs().iter().any(|run| run.of.from.iter().any(|piece| there.contains(piece)))
+        };
+        let places = self.said().iter().enumerate().filter(|(_, other)| is_there(other));
+        places.map(|(at, _)| at).collect()
     }
 
     /// The text of the paragraph around a definition, or of a step of an algorithm: `id#2.1`. What a term is, its description says, with whatever

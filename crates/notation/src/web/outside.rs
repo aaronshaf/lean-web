@@ -24,6 +24,7 @@ use super::*;
 use crate::coverage::{PROSE, READING, SECOND, SENTENCE, UNWRITTEN};
 use crate::dictionary::{Claim, Dictionary};
 use crate::known::{self, Known};
+use notation::whatwg::Other;
 use units::marks::{self, Readings, Signed, in_one_word, marks};
 
 /// Why a unit is left out by its mark.
@@ -50,6 +51,9 @@ const LEFT_OUT_THERE: &str = "a step that is left out";
 const UNDEFINED: &str = "an operation that nothing defines";
 const ELSEWHERE: &str = "a definition of another text: ";
 
+/// How what a unit waits for begins whose operation nothing calls: the definition whose steps have to stands behind it.
+const CALLER: &str = "a caller: ";
+
 /// How many letters of a unit stand under its mark.
 const SHOWN: usize = 72;
 
@@ -68,8 +72,9 @@ pub struct Read {
     pub unit: Unit,
     /// What a second agent reads beside its words: the steps of an entry, a mark with the Lean that it names, or what the words mean.
     pub as_: String,
-    /// What the steps of its entries call.
+    /// What the steps of its entries call, and the operations that these define.
     called: BTreeSet<Name>,
+    defines: BTreeSet<String>,
     /// What `readings.txt` calls it, and its number there.
     name: String,
     number: u64,
@@ -119,7 +124,7 @@ fn are_its_words(says: &str, under: &str) -> bool {
 }
 
 /// The marks of a text, by unit, each with the beginning of its words.
-fn marks_of(web: &Web) -> Result<BTreeMap<String, (String, String)>> {
+pub fn marks_of(web: &Web) -> Result<BTreeMap<String, (String, String)>> {
     let path = web.data.join("marks.txt");
     let mut out = BTreeMap::new();
     let mut last: Option<(String, String)> = None;
@@ -230,6 +235,58 @@ pub fn items_without_steps(web: &Web, page: &Standard) -> Vec<(Unit, Text)> {
         }
     }
     out
+}
+
+/// The ids of the definitions in a paragraph that introduce no list of steps.
+fn own_ids<'p>(introduced: &BTreeSet<&str>, other: &'p Other) -> Vec<&'p String> {
+    other.ids.iter().filter(|id| !introduced.contains(id.as_str())).collect()
+}
+
+/// The paragraphs that an entry with a sentence quotes, by their places in what the page says (`Standard::said`). They are where the entry says: around its id, or under the
+/// heading that has it. The same words elsewhere are no quotation: `me` is a part of nearly every sentence, and what one element's `width` does is not what another's does.
+pub fn quoted_by(page: &Standard, entry: &Entry) -> BTreeSet<usize> {
+    if !matches!(entry.source, Source::Prose | Source::Open) {
+        return BTreeSet::new();
+    }
+    let id = &entry.clause.id;
+    let around = page.places(id).into_iter().filter(|at| {
+        let words = on_a_line(&page.said()[*at].text);
+        words.contains(&entry.words) || entry.words.contains(&words)
+    });
+    let under = page
+        .said()
+        .iter()
+        .enumerate()
+        .filter(|(_, other)| other.heading == *id && on_a_line(&other.text).contains(&entry.words));
+    around.chain(under.map(|(at, _)| at)).collect()
+}
+
+/// The operations that some entries define.
+fn operations<'e>(entries: impl IntoIterator<Item = &'e Entry>) -> BTreeSet<String> {
+    let items = entries.into_iter().flat_map(|entry| &entry.clause.items);
+    let name = |item: &Item| match item {
+        Item::Algorithm(header, _) => Some(header.name.clone()),
+        _ => None,
+    };
+    items.filter_map(name).collect()
+}
+
+/// The ids of the lists of steps, with and without the number of a list that shares its id.
+fn introduced(page: &Standard) -> BTreeSet<&str> {
+    let ids = page.lists().iter().map(|listed| listed.id.as_str());
+    ids.flat_map(|id| [id.split('+').next().unwrap_or_default(), id]).collect()
+}
+
+/// What stands outside of the lists of steps, but for what introduces one, which belongs to it; each with its place in what the page says.
+fn outside_of_lists(page: &Standard) -> impl Iterator<Item = (usize, &Other)> {
+    let intros: BTreeSet<&str> = page.lists().iter().map(|listed| &*listed.algorithm.intro).collect();
+    page.said().iter().enumerate().filter(move |(_, other)| !intros.contains(&*other.text))
+}
+
+/// The unit that an entry with a sentence is about: the paragraph that it quotes, or the definition or the list of steps with its id.
+pub fn unit_of(page: &Standard, entry: &Entry) -> String {
+    let quoted = quoted_by(page, entry).first().and_then(|at| page.said()[*at].name.clone());
+    quoted.unwrap_or_else(|| entry.clause.id.split('#').next().unwrap_or_default().to_string())
 }
 
 impl<'a> Outside<'a> {
@@ -399,6 +456,10 @@ impl<'a> Outside<'a> {
                 );
             }
             self.rests_on(read);
+            // What nothing calls does nothing yet, whoever has read it.
+            let loose = web.book.callers.iter().filter(|(name, _)| read.defines.contains(name));
+            let waits = loose.map(|(_, by)| format!("{CALLER}{by}"));
+            read.unit.waits.extend(waits.filter(|_| read.unit.excluded.is_none()));
         }
         let missing =
             self.of_missing(web, out.first().map(|read| read.unit.page.clone()).unwrap_or_default());
@@ -428,7 +489,8 @@ impl<'a> Outside<'a> {
                 says: format!("{} calls it", callers.into_iter().collect::<Vec<_>>().join(", ")),
                 mark: None,
             };
-            Read { name: unit.unit.clone(), number: 0, unit, as_: String::new(), called: BTreeSet::new() }
+            let (called, defines) = Default::default();
+            Read { name: unit.unit.clone(), number: 0, unit, as_: String::new(), called, defines }
         };
         self.names.missing_here(&web.name).into_iter().map(of_one).collect()
     }
@@ -483,6 +545,7 @@ impl<'a> Outside<'a> {
             unit,
             as_,
             called,
+            defines: operations(entry),
         }
     }
 
@@ -495,12 +558,7 @@ impl<'a> Outside<'a> {
         lists: &BTreeSet<String>,
     ) -> Result<Vec<Read>> {
         let name = &web.name;
-        let introduced: BTreeSet<&str> = lists
-            .iter()
-            .map(|id| id.split('+').next().unwrap_or_default())
-            .chain(lists.iter().map(String::as_str))
-            .collect();
-        let intros: BTreeSet<&str> = page.lists().iter().map(|listed| &*listed.algorithm.intro).collect();
+        let introduced = introduced(page);
         let mut marked = marks_of(web)?;
         let mut out: Vec<Read> = Vec::new();
         let mut counts: BTreeMap<(String, &'static str), usize> = BTreeMap::new();
@@ -509,15 +567,11 @@ impl<'a> Outside<'a> {
             *n += 1;
             *n
         };
-        // The units with what each is about: the id of a definition, or nothing.
-        let mut found: Vec<(Unit, Option<String>, Text)> = Vec::new();
+        // The units with what each is about: the id of a definition, or nothing; and with its place in what the page says.
+        let mut found: Vec<(Unit, Option<String>, Text, Option<usize>)> = Vec::new();
         let mut ids: BTreeMap<String, String> = page.numbers();
-        found.extend(items_without_steps(web, page).into_iter().map(|(unit, item)| (unit, None, item)));
-        for other in page.others() {
-            // What introduces a list of steps belongs to it.
-            if intros.contains(&*other.text) {
-                continue;
-            }
+        found.extend(items_without_steps(web, page).into_iter().map(|(unit, item)| (unit, None, item, None)));
+        for (at, other) in outside_of_lists(page) {
             // Something in a section that is informative, or an index, unless what is to be done calls it.
             let is_called = other.ids.iter().any(|id| self.library.called.contains(&format!("{name}#{id}")));
             let excluded = other.aside.filter(|_| !is_called);
@@ -535,7 +589,8 @@ impl<'a> Outside<'a> {
             };
             let mut numbered = |kind: &'static str, waits: &str| {
                 let n = number_under(&other.heading, kind);
-                (one(format!("{}/{kind}-{n}", other.heading), kind, waits), None, other.text.clone())
+                let unit = one(format!("{}/{kind}-{n}", other.heading), kind, waits);
+                (unit, None, other.text.clone(), Some(at))
             };
             let asks = sentences(&other.text).iter().any(|sentence| coverage::asks(sentence));
             match other.kind {
@@ -557,22 +612,21 @@ impl<'a> Outside<'a> {
                 OtherKind::Table => found.push(numbered("table", "a table")),
                 OtherKind::Css => found.push(numbered("data", "a style sheet")),
                 OtherKind::Code => {
-                    let (unit, id, text) = numbered("data", "");
-                    found.push((Unit { excluded: excluded.or(Some(coverage::CODE)), ..unit }, id, text));
+                    let (unit, ..) = numbered("data", "");
+                    let unit = Unit { excluded: excluded.or(Some(coverage::CODE)), ..unit };
+                    found.push((unit, None, other.text.clone(), Some(at)));
                 }
                 OtherKind::Paragraph => {
-                    let own: Vec<&String> =
-                        other.ids.iter().filter(|id| !introduced.contains(id.as_str())).collect();
-                    match asks {
-                        _ if !own.is_empty() => {}
-                        true => found.push(numbered("requirement", SENTENCE)),
-                        false => found.push(numbered("prose", PROSE)),
+                    if let Some(name) = &other.name {
+                        let (kind, waits) = if asks { ("requirement", SENTENCE) } else { ("prose", PROSE) };
+                        found.push((one(name.clone(), kind, waits), None, other.text.clone(), Some(at)));
                     }
-                    for id in own {
+                    for id in own_ids(&introduced, other) {
                         // Two definitions in one heading have the heading's id.
                         let n = number_under(id, "definition");
                         let unit = if n == 1 { id.clone() } else { format!("{id}+{n}") };
-                        found.push((one(unit, "definition", ""), Some(id.clone()), other.text.clone()));
+                        let unit = one(unit, "definition", "");
+                        found.push((unit, Some(id.clone()), other.text.clone(), Some(at)));
                     }
                 }
             }
@@ -591,7 +645,7 @@ impl<'a> Outside<'a> {
                 says: words,
                 mark: None,
             };
-            found.push((unit, None, Text::default()));
+            found.push((unit, None, Text::default(), None));
         }
         let number_of = |unit: &Unit| {
             ids.get(unit.unit.split('/').next().unwrap_or_default()).cloned().unwrap_or_default()
@@ -602,13 +656,15 @@ impl<'a> Outside<'a> {
         ids.extend(lists.iter().map(|id| (id.clone(), String::new())));
         let title = web.title.rsplit_once(", ").map_or(web.title.as_str(), |(title, _)| title);
         let known = self.known.with(ids, &web.book, |heading| heading == title);
-        for (mut unit, id, text) in found {
+        let quoted: Vec<BTreeSet<usize>> = entries.iter().map(|entry| quoted_by(page, entry)).collect();
+        for (mut unit, id, text, at) in found {
             let words = on_a_line(&unit.says);
             // Its section says why nobody has to read it.
             if unit.excluded.is_some_and(|why| why != coverage::CODE) {
                 let (name, number) = (unit.unit.clone(), marks::number_of(&words));
                 unit.waits.clear();
-                out.push(Read { unit, as_: String::new(), name, number, called: BTreeSet::new() });
+                let (called, defines) = Default::default();
+                out.push(Read { unit, as_: String::new(), name, number, called, defines });
                 continue;
             }
             let own = marked.remove(&unit.unit);
@@ -661,11 +717,12 @@ impl<'a> Outside<'a> {
                     std::iter::once(mark.as_str()).chain(known.lean_of(&all)).collect::<Vec<_>>().join("\n");
                 let number = known.number(&says, &mark, &all);
                 unit.mark = Some(mark);
-                out.push(Read { unit, as_, name, number, called: BTreeSet::new() });
+                let (called, defines) = Default::default();
+                out.push(Read { unit, as_, name, number, called, defines });
                 continue;
             }
-            // The entries that quote it: that of the definition, or those with the same words.
-            let quotes = |entry: &&Entry| {
+            // The entries that quote it: that of the definition, or those with its words.
+            let quotes = |(entry, quoted): &(&Entry, &BTreeSet<usize>)| {
                 // “The ⟦`x`⟧ setter steps are to …” has no definition of its own, and its entry has the id of the sentence.
                 let is_of_it =
                     id.as_ref().is_some_and(|id| entry.clause.id.split(['#', '+']).next() == Some(id))
@@ -673,13 +730,12 @@ impl<'a> Outside<'a> {
                 match entry.source {
                     // The steps of an entry with the words of a sentence are the rest of the sentence.
                     Source::Clause => is_of_it && !lists.contains(&entry.clause.id),
-                    Source::Prose | Source::Open => {
-                        is_of_it || words.contains(&entry.words) || entry.words.contains(&words)
-                    }
+                    Source::Prose | Source::Open => is_of_it || at.is_some_and(|at| quoted.contains(&at)),
                     Source::Own | Source::Helper => false,
                 }
             };
-            let own: Vec<&Entry> = entries.iter().filter(quotes).collect();
+            let own: Vec<&Entry> =
+                entries.iter().zip(&quoted).filter(quotes).map(|(entry, _)| entry).collect();
             // Every sentence that asks for something has to be in one of them.
             let is_quoted = |sentence: &Text| {
                 own.iter().any(|entry| {
@@ -723,7 +779,9 @@ impl<'a> Outside<'a> {
             }
             let as_ = as_.join("\n");
             let called = own.iter().flat_map(|entry| self.names.called_by(&web.name, entry)).collect();
-            out.push(Read { name, number: marks::number_of(&format!("{words}\n{as_}")), unit, as_, called });
+            let defines = operations(own.iter().copied());
+            let number = marks::number_of(&format!("{words}\n{as_}"));
+            out.push(Read { name, number, unit, as_, called, defines });
         }
         ensure!(
             marked.is_empty(),
@@ -1130,7 +1188,7 @@ mod tests {
             page: &str,
             act: impl Fn(&Outside, &Web) -> Result<T>,
         ) -> Result<T> {
-            self.with_all(book, Standard::parse(page)?, act)
+            self.with_all(book, Some(Standard::parse(page)?), act)
         }
 
         fn with_standard<T>(
@@ -1138,13 +1196,14 @@ mod tests {
             standard: Standard,
             act: impl Fn(&Outside, &Web) -> Result<T>,
         ) -> Result<T> {
-            self.with_all(BOOK, standard, act)
+            self.with_all(BOOK, Some(standard), act)
         }
 
+        /// Without its page a text has what is transcribed of it, as `web missing` reads it.
         fn with_all<T>(
             &self,
             book: &str,
-            standard: Standard,
+            standard: Option<Standard>,
             act: impl Fn(&Outside, &Web) -> Result<T>,
         ) -> Result<T> {
             let inputs = Versions::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))?;
@@ -1152,13 +1211,15 @@ mod tests {
                 name: "a".into(),
                 title: "A Standard, 1".into(),
                 version: "1".into(),
-                standard: Some(standard),
+                standard,
                 book: Phrasebook::parse(book)?,
                 data: self.0.join("a"),
             };
             let mut words = Vocabulary::default();
-            words.add("a", &web.standard()?.definitions());
-            words.titled("a", web.standard()?.lists());
+            if let Some(page) = &web.standard {
+                words.add("a", &page.definitions());
+                words.titled("a", page.lists());
+            }
             words.said("a", &web.book.definitions)?;
             // Beside it stands a second text where a test has written one, which says `OTHER`.
             let mut webs = vec![web];
@@ -1242,6 +1303,111 @@ mod tests {
             ("nodes/prose-2", PROSE),
         ];
         assert_eq!(project.units(), expected.map(|(unit, waits)| (unit.to_string(), waits.to_string())));
+    }
+
+    /// spec 004 FR25, spec 020 FR1: a sentence without an id is quoted by its heading, and what calls the operation rests on the unit of that paragraph.
+    #[test]
+    fn a_paragraph_without_an_id_is_quoted_by_its_heading() {
+        let project = Project::new("heading");
+        let entry = "prose nodes: A user agent must keep every node.\n\n  operation Keep(node)\n    return TheSame(node)\n";
+        let steps = ENTRIES.replace("    return RootOf(node)\n", "    return RootOf(Keep(node))\n");
+        project.write("a/entries.notation", &format!("{steps}\n{entry}"));
+        assert_eq!(project.state("nodes/requirement-1"), "a second reader; a second reader of a helper");
+        assert_eq!(project.state("nodes/prose-2"), PROSE);
+        let units = project.with(PAGE, |outside, web| outside.units(web)).expect("they read");
+        let top = units.iter().find(|read| read.unit.unit == "top").expect("it is there");
+        assert!(top.unit.uses.contains("a:nodes/requirement-1"), "{:?}", top.unit.uses);
+        // The words have to be there.
+        let wrong = entry.replace("must keep every", "keeps every");
+        project.write("a/entries.notation", &format!("{steps}\n{wrong}"));
+        assert_eq!(project.state("nodes/requirement-1"), SENTENCE);
+    }
+
+    /// spec 004 FR25: what an entry quotes is where its id says. A term whose word is somewhere in the entry (`me`), and the same sentence under another
+    /// heading, have nobody's steps by that. The unit of an operation in a list of steps is that list, the second one under its id too.
+    #[test]
+    fn the_same_words_elsewhere_are_not_quoted() {
+        let project = Project::new("elsewhere");
+        let page = format!(
+            "{PAGE}<p>These are nodes: <ul><li>It has a name.<li>It has a place.</ul><dl><dt><dfn id=me>me</dfn><dd>One of them.</dl>\
+             <h2 id=trees>Trees</h2><p>A user agent must keep every node.<p>node<p>Some do it so:<p>Another, <var>x</var>:<ol><li>Return <var>x</var>.</ol>\
+             <p>The steps to <dfn id=both>do both</dfn> of <var>x</var>:<ol><li>Return <var>x</var>.</ol><p>Then, of <var>x</var>:<ol><li>Return what it is.</ol>"
+        );
+        let entry = |id: &str, words: &str, op: &str| {
+            format!("\nprose {id}: {words}\n\n  operation {op}(node)\n    return node\n")
+        };
+        let entries = [
+            entry("nodes", "A user agent must keep every node.", "Keep"),
+            entry("nodes", "These are nodes:", "Are"),
+            entry("me", "me | One of them.", "Me"),
+        ];
+        project.write("a/entries.notation", &(ENTRIES.to_string() + &entries.concat()));
+        let units = project.with(&page, |outside, web| outside.units(web)).expect("they read");
+        let state = |unit: &str| {
+            let read = units.iter().find(|read| read.unit.unit == unit);
+            let waits = &read.unwrap_or_else(|| panic!("no unit {unit}")).unit.waits;
+            waits.iter().cloned().collect::<Vec<_>>().join("; ")
+        };
+        assert_eq!(state("nodes/requirement-1"), SECOND);
+        assert_eq!((state("trees/requirement-1"), state("trees/prose-1")), (SENTENCE.into(), PROSE.into()));
+        assert_eq!((state("nodes/prose-3"), state("nodes/prose-4")), (SECOND.into(), PROSE.into()));
+        assert_eq!((state("me"), state("nodes/prose-6")), (SECOND.into(), SECOND.into()));
+        let of = |id: &str, words: &str| {
+            let entry = parse(&entry(id, words, "Any")).expect("it reads").remove(0);
+            unit_of(&Standard::parse(&page).expect("a page"), &entry)
+        };
+        assert_eq!(of("nodes", "A user agent must keep every node."), "nodes/requirement-1");
+        assert_eq!(of("me", "me | One of them."), "me");
+        assert_eq!(
+            (of("both+2#1", "Return what it is."), of("both#1", "Return x.")),
+            ("both+2".into(), "both".into())
+        );
+    }
+
+    /// spec 004 FR25, spec 006 FR16: an operation that no steps call does nothing yet. The phrasebook says whose steps have to call it, and its unit waits for
+    /// them, also when somebody has read it. `web loose` has those of which nobody says it, and a line that is not true any more is refused.
+    #[test]
+    fn what_nothing_calls_waits_for_its_caller() {
+        let project = Project::new("callers");
+        let ask = |book: &str| {
+            let of = |outside: &Outside, web: &Web| {
+                let uncalled = outside.names.uncalled(outside.library)?.remove("a").expect("the text");
+                let wrong = names::wrong_callers(outside.library, web, &uncalled);
+                let loose = uncalled.iter().filter(|one| one.is_loose).map(|one| one.name.clone()).collect();
+                let units =
+                    outside.units(web)?.into_iter().find(|read| read.unit.unit == "nodes/requirement-1");
+                anyhow::Ok((units.expect("it is there").unit.waits, loose, wrong))
+            };
+            project.with_book(book, PAGE, of).expect("they read")
+        };
+        let waits = |all: &[&str]| all.iter().map(ToString::to_string).collect::<BTreeSet<_>>();
+        let none: Vec<String> = Vec::new();
+        // Nothing calls the operation of the sentence, and nobody can link to it. The top is there for others.
+        let keep =
+            "prose nodes: A user agent must keep every node.\n\n  operation Keep(node)\n    return node\n";
+        project.write("a/entries.notation", &format!("{ENTRIES}\n{keep}"));
+        assert_eq!(ask(BOOK), (waits(&[SECOND]), vec!["Keep".to_string()], none.clone()));
+        let says = format!("{BOOK}[callers]\nKeep: a#top\n");
+        assert_eq!(ask(&says), (waits(&[SECOND, "a caller: a#top"]), vec!["Keep".to_string()], none.clone()));
+        let agreed = project.with_book(&says, PAGE, |outside, web| agree(outside, "somebody", web, &[]));
+        agreed.expect("it is signed");
+        assert_eq!(ask(&says).0, waits(&["a caller: a#top"]));
+        // What calls itself is still called by nothing.
+        let again = keep.replace("return node", "return Keep(node)");
+        project.write("a/entries.notation", &format!("{ENTRIES}\n{again}"));
+        assert_eq!(ask(BOOK).1, ["Keep"]);
+        // Something calls it now, so the line is wrong, and one without a definition or an operation is wrong as well.
+        let called = ENTRIES.replace("    return RootOf(node)\n", "    return RootOf(Keep(node))\n");
+        project.write("a/entries.notation", &format!("{called}\n{keep}"));
+        let (_, loose, wrong) = ask(&says);
+        assert_eq!((loose, wrong.len()), (none.clone(), 1), "{wrong:?}");
+        assert!(wrong[0].contains("Keep, which something calls"), "{wrong:?}");
+        project.write("a/entries.notation", &format!("{ENTRIES}\n{keep}"));
+        let wrong = ask(&format!("{BOOK}[callers]\nKeep: a#nowhere\nNobody: a#top\n")).2;
+        assert_eq!(wrong.len(), 2, "{wrong:?}");
+        assert!(wrong[0].contains("which no text has") && wrong[1].contains("no entry defines"), "{wrong:?}");
+        assert!(Phrasebook::parse("[callers]\nKeep: top\n").is_err(), "the definition has no text");
+        assert!(Phrasebook::parse("[callers]\nKeep: a#top\nKeep: a#root\n").is_err(), "it is there twice");
     }
 
     /// spec 004 FR25, spec 006 FR14: a block of IDL that the reader takes is written when its text has a transcription, and waits for that before; what has a
@@ -1581,6 +1747,23 @@ mod tests {
         assert_eq!(project.with(PAGE, of_second).unwrap(), (1, vec![]));
         states("return RootOf(node)");
         assert_eq!(project.with(PAGE, of_second).unwrap(), (1, vec!["Missing".to_string()]));
+    }
+
+    /// spec 020 FR1, spec 004 FR25: whoever asks which operations are missing reads no page, and hears the same: what an entry defines is known by its name
+    /// without the paragraph that it quotes.
+    #[test]
+    fn names_are_known_without_the_page() {
+        let project = Project::new("names");
+        let steps = ENTRIES.replace("return RootOf(node)", "return RootOf(Missing(Keep(node)))");
+        let keep =
+            "prose nodes: A user agent must keep every node.\n\n  operation Keep(node)\n    return node\n";
+        project.write("a/entries.notation", &format!("{steps}\n{keep}"));
+        let missing = |outside: &Outside, web: &Web| {
+            Ok(outside.names.missing(&web.name).into_keys().collect::<Vec<String>>())
+        };
+        for page in [Some(Standard::parse(PAGE).expect("it reads")), None] {
+            assert_eq!(project.with_all(BOOK, page, missing).expect("they read"), ["Missing"]);
+        }
     }
 
     /// spec 004 FR25: a link into ECMA-262 leads to the units of what it is to, and one to what is not there leaves its unit open.

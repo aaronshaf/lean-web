@@ -7,6 +7,8 @@
 
 use super::*;
 use crate::calls::{self, Defined, Name, Sort};
+use crate::clauses::names_in;
+use crate::layout::all_steps;
 use units::marks::{self, Readings};
 
 /// How the name of a step begins that is left out, which a run stops at (`stop_where_left_out`).
@@ -52,6 +54,22 @@ pub struct Rests {
     pub leaves_out: bool,
 }
 
+/// An operation that no steps call.
+pub struct Uncalled {
+    pub name: String,
+    /// The unit that defines it, or the helper that it is.
+    pub unit: String,
+    /// Whether somebody has to say who calls it. That goes for what stands under no name of its own, and for a definition that words link to and whose links
+    /// are all in words that are written. A link in words that nobody has written yet becomes a call, and a definition without a link is there for others.
+    pub is_loose: bool,
+}
+
+/// Whether only steps can call an algorithm. A program calls the members of an interface, whoever makes an object gives it its state (`initial X`), and
+/// ECMA-262 calls what it leaves to a host.
+fn is_for_steps(header: &Header) -> bool {
+    header.kind == Kind::Operation && !header.name.contains(['.', ' '])
+}
+
 /// Whether some steps are left out.
 pub fn leaves_out(lines: &[Line]) -> bool {
     lines.iter().any(|line| line.step.is(UNTRANSCRIBED) || leaves_out(&line.body))
@@ -94,8 +112,12 @@ impl<'a> Names<'a> {
                 }
                 let is_by_steps = entry.source == Source::Clause;
                 if !defined.contains_key(&name) || is_by_steps && !by_steps.contains(&name) {
-                    let id = entry.clause.id.split('#').next().unwrap_or(&entry.clause.id);
-                    defined.insert(name.clone(), format!("{}:{id}", web.name));
+                    let unit = match (is_by_steps, &web.standard) {
+                        (false, Some(page)) => outside::unit_of(page, &entry),
+                        // Whoever asks without the pages wants to know which names there are, and not where.
+                        _ => entry.clause.id.split('#').next().unwrap_or(&entry.clause.id).to_string(),
+                    };
+                    defined.insert(name.clone(), format!("{}:{unit}", web.name));
                 }
                 if is_by_steps {
                     by_steps.insert(name);
@@ -198,4 +220,117 @@ impl<'a> Names<'a> {
         }
         own
     }
+
+    /// The operations that no steps call, by their texts: neither before the corrections nor with them, in whatever text, but for those of the operation itself.
+    pub fn uncalled<'l>(&self, library: &'l Library) -> Result<BTreeMap<&'l str, Vec<Uncalled>>> {
+        let words = vocabulary(library)?;
+        let of_each = in_parallel(&library.webs, |web| {
+            let entries: Vec<Entry> =
+                web.sections()?.into_iter().flat_map(|section| section.entries).collect();
+            let mut called = BTreeSet::new();
+            for (header, lines) in entries.iter().filter_map(algorithm) {
+                let (mut terms, mut names) = (Vec::new(), BTreeSet::new());
+                all_steps(lines, &mut terms);
+                terms.iter().for_each(|term| names_in(term, &mut names));
+                names.extend(self.calls[web.name.as_str()].get(&header.name).into_iter().flatten().cloned());
+                let others = names.into_iter().filter(|(_, name)| *name != header.name);
+                called.extend(others.filter(|(sort, _)| *sort == Sort::Operation).map(|(_, name)| name));
+            }
+            let links = Links::of(web, &entries).with_context(|| format!("in {}", web.name))?;
+            anyhow::Ok((entries, called, links))
+        });
+        let of_each = of_each.into_iter().collect::<Result<Vec<_>>>()?;
+        let is_called = |name: &str| of_each.iter().any(|(_, called, _)| called.contains(name));
+        let mut out = BTreeMap::new();
+        for (web, (entries, ..)) in library.webs.iter().zip(&of_each) {
+            let mut uncalled = Vec::new();
+            for entry in entries {
+                let Some((Header { name, .. }, _)) =
+                    algorithm(entry).filter(|(header, _)| is_for_steps(header) && !is_called(&header.name))
+                else {
+                    continue;
+                };
+                let own =
+                    self.defined.get(name).and_then(|unit| unit.strip_prefix(&format!("{}:", web.name)));
+                let unit = match entry.source {
+                    Source::Helper | Source::Own => Helper::line(name),
+                    _ => own.unwrap_or(&entry.clause.id).to_string(),
+                };
+                let target = format!("{}#{unit}", web.name);
+                // Whoever links to it means it. Nobody can link to a list or a paragraph without an id.
+                let is_meant = web.standard.as_ref().is_some_and(|page| page.has(&unit))
+                    && matches!(
+                        words.meaning(&target),
+                        Some(Meaning::Operation(op) | Meaning::Condition(op)) if op.name == *name
+                    );
+                let is_linked = |written: bool| of_each.iter().any(|(.., links)| links.has(&target, written));
+                let is_loose = !is_meant || is_linked(true) && !is_linked(false);
+                uncalled.push(Uncalled { name: name.clone(), unit, is_loose });
+            }
+            out.insert(web.name.as_str(), uncalled);
+        }
+        Ok(out)
+    }
+}
+
+/// The definitions that the words of a text link to, but for the words of the definition itself.
+#[derive(Default)]
+struct Links {
+    /// In words that have an entry or a mark, and in the others.
+    written: BTreeSet<String>,
+    open: BTreeSet<String>,
+}
+
+impl Links {
+    fn of(web: &Web, entries: &[Entry]) -> Result<Links> {
+        let mut out = Links::default();
+        let Some(page) = &web.standard else { return Ok(out) };
+        let marks = outside::marks_of(web)?;
+        let ids: BTreeSet<&str> = entries.iter().map(|entry| entry.clause.id.as_str()).collect();
+        for listed in page.lists() {
+            let mut texts = Vec::new();
+            texts_of(&listed.algorithm.steps, &mut texts);
+            let of_it = if ids.contains(listed.id.as_str()) { &mut out.written } else { &mut out.open };
+            let targets = texts.iter().flat_map(|text| vocabulary::targets(&web.name, text));
+            of_it.extend(targets.filter(|target| *target != format!("{}#{}", web.name, listed.id)));
+        }
+        let quoted: BTreeSet<usize> =
+            entries.iter().flat_map(|entry| outside::quoted_by(page, entry)).collect();
+        for (at, other) in page.said().iter().enumerate().filter(|(_, other)| other.aside.is_none()) {
+            let mut targets = vocabulary::targets(&web.name, &other.text);
+            targets.retain(|target| other.ids.iter().all(|id| *target != format!("{}#{id}", web.name)));
+            if targets.is_empty() {
+                continue;
+            }
+            let is_marked = other.name.as_ref().is_some_and(|name| marks.contains_key(name));
+            let has_steps = other.ids.iter().any(|id| ids.contains(id.as_str()));
+            let is_written = is_marked || has_steps || quoted.contains(&at);
+            if is_written { &mut out.written } else { &mut out.open }.extend(targets);
+        }
+        Ok(out)
+    }
+
+    fn has(&self, target: &str, written: bool) -> bool {
+        if written { &self.written } else { &self.open }.contains(target)
+    }
+}
+
+/// What is wrong with who the phrasebook of a text says has to call its operations: a line goes when something calls the operation.
+pub fn wrong_callers(library: &Library, web: &Web, uncalled: &[Uncalled]) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
+    for (name, by) in &web.book.callers {
+        if !seen.insert(name) {
+            out.push(format!("[callers] has {name} twice"));
+        }
+        if !uncalled.iter().any(|one| one.name == *name) {
+            out.push(format!("[callers] has {name}, which something calls or no entry defines"));
+        }
+        let (text, id) = by.split_once('#').unwrap_or_default();
+        let page = library.webs.iter().find(|web| web.name == text).and_then(|web| web.standard.as_ref());
+        if !page.is_some_and(|page| page.has(id)) {
+            out.push(format!("[callers] has {name} with {by}, which no text has"));
+        }
+    }
+    out
 }
