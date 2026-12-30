@@ -1,0 +1,34 @@
+# Places in WebAssembly's appendices and text format where words, rules and the source differ
+
+**Clause**: the WebAssembly core specification at the commit of the W3C draft of Dec 11 2026 ([`c92c47aa`](https://github.com/WebAssembly/spec/tree/c92c47aa986f7e88a1bf355a17aaeeaa401f23ca)), `document/core/`.
+
+**What the text says.** Beside rules that it writes itself or that come from the source, the document has words. In these places the two are not the same:
+
+| Place | The words, or the document's rule | The rule |
+|---|---|---|
+| `appendix/properties.rst`, line 378, memory instances | “The length of `b*` must equal `m` multiplied by the page size”, where `m` is the maximum | `\|b*\| = n · 64 Ki`, the minimum, in the formula below it and in the source |
+| `appendix/properties.rst`, line 523, data instances | “The data instance is valid”, without a condition | the source asks for fewer than 2^32 bytes, and of the references of an element instance the same |
+| `appendix/properties.rst`, structure and array instances | the defined type “must be valid under the empty context” | the source has no such premise in `Structinst_ok` and `Arrayinst_ok` |
+| `appendix/properties.rst`, module instances | no word on where exports lead | the source asks that the address of each export is one of the instance's own |
+| `appendix/properties.rst`, frames | “Each value `val_i` must be valid”: every local has a value | a local can be unset in the source, `Localval_ok/unset`, as in the chapter on execution |
+| `appendix/properties.rst`, lines 1212 and 1230, store extension | “The memory type must remain unchanged”, “The table type must remain unchanged” | the source lets the minimum grow, `[n..m?]` to `[n'..m?]` with `n <= n'`, and `memory.grow` and `table.grow` do raise it (`$growmem`, `$growtable`) |
+| `appendix/properties.rst`, lines 1042 and 1044, `HANDLER_n` | the instructions “must be valid with some type `[t_1*] → [t_2*]`”, and the handler has the same type | the formula below it and the source (`Instr_ok2/handler`) have `[] → [t*]` |
+| `appendix/properties.rst`, lines 1561 and 1565, composition | “`C ⊢ instr_1* : [t*] →_x_2* [t_2*]`”, and “the output type of `instr_1*` is a subtype of the input type of `instr_1*`” | the second one is `instr_2*`, as the words before it have it |
+| `appendix/properties.rst`, line 1573, decomposition | the second part is valid under the same `C` as the whole, and its formula names `instr_1*` for it, too | it can read a local that the first part sets, so it is valid where the locals `x_1*` are set, as the rule for sequences has it (`Instrs_ok/seq`) |
+| `appendix/properties.rst`, line 1574, decomposition | `x* = x_1* x_2*` | by subsumption (`Instrs_ok/sub`) a type can leave out locals that are set: `(LOCAL.SET 0) (LOCAL.GET 0)` with an unset local is valid with `[t] → [t]` and no locals, and no two parts with empty `x_1*` and `x_2*` are. The type with `x_1* x_2*` is a subtype of the one with `x*` |
+| `appendix/properties.rst`, lines 1491 to 1497, closed principal forward types | the sequence is valid with `[t_1*] →_x* [α* t*]`, and `[t'_2*] = [σ(α*) t*]` for every result type `[t'_2*]` | the first holds with the variable only behind an instruction that never returns: `(NOP)` with `[] → [α*]` would have every result. And by subsumption `(REF.NULL NONE)` is valid with `[] → [REF NULL NONE]` and with `[] → [REF NULL ANY]`, so the one is a subtype of the other, and need not be the same |
+| `appendix/properties.rst`, line 1489, principal types | “`instrtype_min` is unique up to the choice of type variables” | `(UNREACHABLE) (SELECT)` has `[α*] → [β* α_numvectype]` and `[α*] → [β* BOT]`, and both are principal. Of two such types, each closed type of the one has a smaller one of the other |
+| `appendix/properties.rst`, line 1542, disjoint hierarchies | the greatest lower bound of two types is `BOT` or `REF BOT` “if and only if they do not have a least upper bound” | `BOT` and `I32` have the lower bound `BOT` and the upper bound `I32`. It can hold of other types than `BOT` and `REF BOT` themselves |
+| `valid/instructions.rst`, line 56, a note | `(UNREACHABLE) (BINOP I32 ADD)` “is valid by assuming type `eps -> I32` for the `UNREACHABLE` instruction” | the sum takes two numbers, so the type has to be `eps -> I32 I32` |
+| `appendix/changes.rst`, line 651 | “Identifiers can be escaped as `@"…"`” | an identifier begins with `$`, `$"…"` (`Tid`), and `@"…"` is the id of an annotation |
+| `exec/modules.rst`, line 222, a note | “Evaluation of constant expressions does not affect the store.” | `struct.new`, `array.new` and four others are constant (`Instr_const`), and their steps add an instance to the store; `$evalglobals` gives a new state for this reason |
+| `appendix/custom.rst`, lines 368 to 380, `\Tsec` | twelve sections, without `tag` | the tag section is one of the known sections, `Btagsec` |
+| `appendix/custom.rst`, line 389 | “That section must exist and be non-empty in the binary encoding of the annotated module” | the example right below places sections `(after import)` and `(after data)`, and its module has neither |
+| `text/lexical.rst`, line 52, a note on tokens | “all tokens must be separated by either parentheses, white space, or comments” | by the longest match `nop;;x` is one reserved token, for `Treserved` has `;` among its signs |
+| `text/conventions.rst`, on productions | “Each production of this grammar has at most one synthesized attribute” | `select`, block types and line comments have two readings (`Wasm.Test.TwoMeanings`) |
+
+**What the transcription does.** The first ten follow the source, and so do the notes and the list of changes. The four theorems at the end of the first appendix are stated in `Wasm.Principal` so that they can hold; none of them is proved yet. `Wasm.Spec.Tsec` has the twelve words of the document and `Wasm.Sec` all thirteen sections; `Wasm.placed` orders sections as the example does, and `Wasm.Placement.MayStand` is the sentence that the example breaks. A comment begins wherever `;;` or `(;` stands outside of a string (`Wasm.Text.IsNext`), as the core suite has it in `token.wast`.
+
+**What others do.** SpiderMonkey 162.0.2 reads `(func nop;;x` with a comment, and takes `(@custom "E" (after import) "eee")` in a module without imports, and `(@custom "a" (before tag) "x")`. A memory and a table of 1 with a maximum of 5 have 2 after `grow(1)`. The core suite's `custom_annot.wast` has `(before global)` with a global. The others were not asked.
+
+**Known elsewhere.** Not searched yet.
