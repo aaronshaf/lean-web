@@ -94,13 +94,18 @@ pub fn profiles(repo: &Repo, args: &Args) -> Result<Verdict> {
 pub fn hold_profiles(repo: &Repo, set: &str, named: Vec<String>, update: bool) -> Result<Verdict> {
     let mut paths = whole_paths(&named)?;
     if paths.is_empty() {
-        let directory = repo.path(PROGRAMS);
-        let entries =
-            std::fs::read_dir(&directory).with_context(|| format!("reading {}", directory.display()))?;
-        for entry in entries {
-            let path = entry?.path();
-            if path.extension().is_some_and(|extension| extension == "js") {
-                paths.push(path.to_str().context("a path is not UTF-8")?.to_string());
+        // Those of another text than ECMA-262 have a folder of their own.
+        let mut directories = vec![repo.path(PROGRAMS)];
+        while let Some(directory) = directories.pop() {
+            let entries =
+                std::fs::read_dir(&directory).with_context(|| format!("reading {}", directory.display()))?;
+            for entry in entries {
+                let path = entry?.path();
+                if path.is_dir() {
+                    directories.push(path);
+                } else if path.extension().is_some_and(|extension| extension == "js") {
+                    paths.push(path.to_str().context("a path is not UTF-8")?.to_string());
+                }
             }
         }
         paths.sort();
