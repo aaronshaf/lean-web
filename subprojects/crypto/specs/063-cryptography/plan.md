@@ -28,7 +28,7 @@ The suites (task 3) grow with each piece.
 2. **HMAC, HKDF and PBKDF2** (FR1). Shown by the examples of RFC 4231, RFC 5869 and RFC 6070, `suite crypto/cavp` and `suite crypto/wycheproof`.
 3. **The suites** (FR6): the readers of NIST's response files, of its newer JSON files and of Wycheproof's, the pins in `external.toml`, and the Lean program that answers. Shown by `suite crypto/cavp`, `suite crypto/wycheproof` and `every_file_of_a_suite_is_read_or_listed`.
 4. **AES** (FR2, FR5) and its modes: CBC, CTR, GCM, key wrap. Shown by the examples of the standards, both suites, and `theorem Crypto.Aes.invCipher_cipher` with the same for every mode.
-5. **ChaCha20-Poly1305** (FR2, FR5). Shown the same way.
+5. **ChaCha20-Poly1305** (FR2, FR5). Shown the same way. And RC4, for PDF: `theorem Crypto.Rc4.apply_apply` and `Crypto.Test.Rc4.rfc6229_vectors`.
 6. **Prime fields** (FR5): numbers modulo a prime, inverses, square roots, powers. The primes of the curves and the orders of their groups are proved prime from certificates that the kernel checks (Pocklington's criterion). Shown by `theorem Crypto.Prime.pocklington`, `theorem Crypto.Field.mul_inv`.
 7. **P-256, P-384 and P-521** (FR3, FR5, FR14): points and their addition, the encodings of points, ECDH and ECDSA. Shown by `theorem Crypto.Point.add_on_curve` and `theorem Crypto.Point.double_on_curve`, `suite crypto/cavp` and `suite crypto/wycheproof`; then the group's laws, and `theorem Crypto.Ecdsa.verify_sign`.
 8. **X25519 and Ed25519** (FR3, FR5), with the rules of verification as an argument. Shown by `theorem Crypto.Edwards.add_on_curve` and `suite crypto/wycheproof`.

@@ -144,7 +144,7 @@ example (key nonce text aad sealed : ByteArray) (h : ChaCha20Poly1305.encrypt ke
   ChaCha20Poly1305.decrypt_encrypt h
 ```
 
-There are also CBC, CTR and key wrap (`Crypto.Cipher.Cbc`, `Crypto.Cipher.Ctr`, `Crypto.Cipher.KeyWrap`), HKDF (`Crypto.Kdf.Hkdf`), ECDH on P-256, P-384 and P-521 (`Crypto.Curve.Ecdh`), RSA (`Crypto.Rsa.Schemes`) and ML-DSA (`Crypto.Lattice.MlDsa`).
+There are also CBC, CTR and key wrap (`Crypto.Cipher.Cbc`, `Crypto.Cipher.Ctr`, `Crypto.Cipher.KeyWrap`), RC4 for old files (`Crypto.Cipher.Rc4`), HKDF (`Crypto.Kdf.Hkdf`), ECDH on P-256, P-384 and P-521 (`Crypto.Curve.Ecdh`), RSA (`Crypto.Rsa.Schemes`) and ML-DSA (`Crypto.Lattice.MlDsa`).
 
 **Not there yet:** key formats and certificates, TLS, X448 and Ed448, SLH-DSA, SM2 to SM4, Argon2, OCB, and most of what only Node has; the [plan](specs/063-cryptography/plan.md) has the whole list. This library says what the right answers are, to compare with and to prove things about. It isn't made to keep secrets from somebody who measures how long it takes.
 

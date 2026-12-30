@@ -83,6 +83,7 @@ corrections = ["rfc-errata", "rfc-errata-later"]
 # Single texts, where their license says something else for others: an Internet-Draft needs a line of its own, once somebody has read its
 # "Copyright Notice".
 [texts]
+arcfour-draft = "no: nobody has decided on it"
 ecma402 = "no: ECMA-402"
 concrete-hybrid-kems = "yes: its notice is the newer RFCs' word for word"
 hpke-pq = "yes: its notice is the newer RFCs' word for word"

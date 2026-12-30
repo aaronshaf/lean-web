@@ -72,12 +72,19 @@ fn text(name: &str, directory: &Path) -> Result<(String, String)> {
     if is_rfc(name) {
         return Ok((text, name.to_string()));
     }
-    // Its first page has its name in a line of its own.
-    let own =
-        text.lines().take(40).map(str::trim).find(|line| line.starts_with("draft-") && !line.contains(' '));
-    let own = without_version(own.with_context(|| format!("{name}: no name of a draft on its first page"))?)
-        .to_string();
+    let own = draft_name(&text).with_context(|| format!("{name}: no name of a draft on its first page"))?;
+    let own = own.to_string();
     Ok((text, own))
+}
+
+/// The name of a draft without its version, which its first page has in a line of its own; the old ones have it between `<` and `>`.
+fn draft_name(text: &str) -> Option<&str> {
+    let names = text.lines().take(40).map(|line| {
+        let line = line.trim();
+        line.strip_prefix('<').and_then(|line| line.strip_suffix('>')).unwrap_or(line)
+    });
+    let own = names.map(|name| name.strip_suffix(".txt").unwrap_or(name));
+    own.into_iter().find(|name| name.starts_with("draft-") && !name.contains(' ')).map(without_version)
 }
 
 /// The file of an input that is a draft.
@@ -88,6 +95,24 @@ mod tests {
     use versions::{DEFAULT_SET, Versions};
 
     use super::*;
+
+    /// spec 003 FR8: a draft is cited by the name on its first page, without the version, and old ones have it in brackets with `.txt`.
+    #[test]
+    fn drafts_say_their_names() {
+        let named = |line: &str| {
+            let text = format!(
+                "Network Working Group      A. Author\n\n          A Title\n          {line}\n\nAbstract\n"
+            );
+            draft_name(&text).map(str::to_string)
+        };
+        assert_eq!(named("draft-ietf-tls-mldsa-06").as_deref(), Some("draft-ietf-tls-mldsa"));
+        let own = Some("draft-author-old-cipher");
+        assert_eq!(named("<draft-author-old-cipher-03.txt>").as_deref(), own);
+        assert_eq!(named("draft-author-old-cipher-03.txt").as_deref(), own);
+        for line in ["A draft-ietf-tls-mldsa-06", "draft-ietf-tls-mldsa-06 is it", "<A Title>"] {
+            assert_eq!(named(line), None, "{line}");
+        }
+    }
 
     /// The words in capitals that bind, in a text.
     fn binding(text: &str) -> usize {

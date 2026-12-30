@@ -9,7 +9,13 @@ use crate::sections::numbered;
 pub fn lines(text: &str) -> Vec<String> {
     // A break is a line of its own, also where the next page begins right behind it.
     let text = text.replace(['\r', '\u{feff}'], "").replace(BREAK, "\u{c}\n");
-    let all: Vec<&str> = text.split('\n').collect();
+    let mut all: Vec<&str> = text.split('\n').collect();
+    // Some old drafts have pages with a margin, which every line of theirs has. What a text means by its columns begins behind it.
+    let has_pages = all.iter().any(|line| is_footer(line));
+    let margin = all.iter().filter(|line| has_pages && !is_empty(line)).map(|line| indentation(line)).min();
+    for line in all.iter_mut().filter(|line| !is_empty(line)) {
+        *line = &line[margin.unwrap_or(0)..];
+    }
     let mut out: Vec<String> = Vec::new();
     let mut i = 0;
     while i < all.len() {
@@ -48,21 +54,24 @@ fn is_empty(line: &str) -> bool {
     line.trim().is_empty()
 }
 
-/// `Josefsson & Liusvaara         Informational                     [Page 12]`
+/// `Josefsson & Liusvaara         Informational                     [Page 12]`, and in an old draft `Kaukonen,Thayer             Page [4]`.
 fn is_footer(line: &str) -> bool {
     let line = line.trim_end();
-    line.strip_suffix(']').and_then(|line| line.rsplit_once("[Page ")).is_some_and(|(_, number)| {
-        let number = number.trim();
-        !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit() || b"ivxl".contains(&b))
-    })
+    line.strip_suffix(']')
+        .and_then(|line| line.rsplit_once("[Page ").or(line.rsplit_once("  Page [")))
+        .is_some_and(|(_, number)| {
+            let number = number.trim();
+            !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit() || b"ivxl".contains(&b))
+        })
 }
 
 /// `RFC 8032                 EdDSA: Ed25519 and Ed448            January 2017`, and in a draft
-/// `Internet-Draft                 hybrid-kems                     July 2026`.
+/// `Internet-Draft                 hybrid-kems                     July 2026`, or `Internet Draft`.
 fn is_header(line: &str) -> bool {
     let line = line.trim_end();
     let of_rfc = line.strip_prefix("RFC ").map(|rest| rest.trim_start_matches(|c: char| c.is_ascii_digit()));
-    let after = of_rfc.or(line.strip_prefix("Internet-Draft"));
+    let of_draft = line.strip_prefix("Internet").and_then(|line| line.strip_prefix(['-', ' ']));
+    let after = of_rfc.or(of_draft.and_then(|line| line.strip_prefix("Draft")));
     let year = line.rsplit(' ').next().unwrap_or_default();
     after.is_some_and(|after| after.starts_with("  "))
         && year.len() == 4
@@ -288,6 +297,10 @@ mod tests {
         // The header of a draft.
         let text = "   one\n\nX         [Page 1]\n\u{c}\nInternet-Draft      hybrid-kems      July 2026\n\n   two.\n";
         assert_eq!(read(text)[0].text(), "   one\n   two.");
+        // An old draft, all of it behind a margin.
+        let text = "     one\n\n  X       Page [1]\n\u{c}\n\n  Internet Draft      ARCFOUR      July, 1999\n\n     two.\n\n  1. Three\n";
+        let own: Vec<String> = read(text).iter().map(Paragraph::text).collect();
+        assert_eq!(own, ["   one\n   two.", "1. Three"]);
         // One without a header: what comes after it is text.
         assert_eq!(read("   one\n\nX             [Page 1]\n\u{c}\n   two.\n")[0].text(), "   one\n   two.");
         assert_eq!(read("   one\n\u{c}   two.\n")[0].text(), "   one\n   two.");

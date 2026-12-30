@@ -2503,6 +2503,16 @@ files = { "rfc6070.txt" = "https://www.rfc-editor.org/rfc/rfc6070.txt" }
 hash = "sha256:9a22d5bd23fcef6fd7b2c7453cdcea1912b5a352bfe736d3cc111c97be800dfd"
 license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
 
+[rfc6229]
+title = "RFC 6229, Test Vectors for the Stream Cipher RC4"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6229.versions.2011-05]
+files = { "rfc6229.txt" = "https://www.rfc-editor.org/rfc/rfc6229.txt" }
+hash = "sha256:d0a2c5b07b82fcf9deba14fb934f5f549bbc735fa86538bee97668d157e11196"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
 [rfc6234]
 title = "RFC 6234, US Secure Hash Algorithms (SHA and SHA-based HMAC and HKDF)"
 used-by = ["coverage"]
@@ -3564,6 +3574,16 @@ latest = { fixed = "it expired in 2018" }
 files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-ribose-cfrg-sm4-10.txt" }
 hash = "sha256:26d368243b8c5e259985f65bd39302fda041a9edef560b7fdca888929807f209"
 license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[arcfour-draft]
+title = "draft-kaukonen-cipher-arcfour, A Stream Cipher Encryption Algorithm \"Arcfour\""
+used-by = ["coverage"]
+latest = { fixed = "it expired in 1999" }
+
+[arcfour-draft.versions."03"]
+files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-kaukonen-cipher-arcfour-03.txt" }
+hash = "sha256:8eb2ae92486830d76e85a16df9d7e38700259ca3f2b6eaf77f722a4e04bbbeed"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
 
 [ripemd160]
 title = "RIPEMD-160: A Strengthened Version of RIPEMD, the paper of its authors"
