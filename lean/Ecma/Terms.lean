@@ -1139,6 +1139,20 @@ theorem races (e d : Memory.Access) (i : Nat) (he : InRange e i) (hd : InRange d
   have : ∃ i, InRange e i ∧ InRange d i := ⟨i, he, hd⟩
   cases e.isSeqCst <;> cases d.isSeqCst <;> cases e.sameRange d <;> simp [this]
 
+/-! ## Kinds of source code (§11.2) -/
+
+/-- The nonterminals whose instances are no part of the code around them (§11.2). -/
+def nestedCode : List Name := [n%"FunctionDeclaration", n%"FunctionExpression", n%"GeneratorDeclaration", n%"GeneratorExpression", n%"AsyncFunctionDeclaration",
+  n%"AsyncFunctionExpression", n%"AsyncGeneratorDeclaration", n%"AsyncGeneratorExpression", n%"MethodDefinition", n%"ArrowFunction", n%"AsyncArrowFunction",
+  n%"ClassDeclaration", n%"ClassExpression"]
+
+/-- §11.2: `m` is in the code whose node is `n`. "Global code is source text that is treated as an ECMAScript |Script|", "Module code is source text that is code that is provided as a
+|ModuleBody|", and neither includes "any source text that is parsed as part of a" function or a class. No step asks for it: what the semantics has of the kind of a code is whether it is
+strict mode code (§11.2.2), and each node says that of itself (`ParseNode.strict`). -/
+inductive InCode (n : ParseNode) : ParseNode → Prop where
+  | whole : InCode n n
+  | part {p m : ParseNode} (h : InCode n p) (hm : m ∈ p.kids) (own : nestedCode.contains m.nonterminal = false) : InCode n m
+
 /-! ## Sorting (§23.1.3.30.1) -/
 
 /-- The objects of "_obj_ or any object on _obj_'s prototype chain" (§23.1.3.30.1). -/
@@ -1173,6 +1187,19 @@ structure ConsistentComparator {α : Type} (S : α → Prop) (obj : Ref) (Calls 
   /-- "If _a_ >C _b_ and _b_ >C _c_, then _a_ >C _c_ (transitivity of >C)" -/
   greater_trans : ∀ a b c, S a → S b → S c → NumberView.Lt (.real 0) (compare a b) → NumberView.Lt (.real 0) (compare b c) →
     NumberView.Lt (.real 0) (compare a c)
+
+/-- §23.1.3.30.1: what the sort order has to be. `old` is _items_ before the sort and `new` after it, which the text writes old[_j_] and new[_j_]; `compare a b` is the Number that _SortCompare_(_a_, _b_) returns.
+"There must be some mathematical permutation π of the non-negative integers less than _itemCount_": `π` takes them to each other, and no two to the same one. -/
+structure IsSortOf {α : Type} (new old : List α) (compare : α → α → NumberView) (π : Nat → Nat) : Prop where
+  length : new.length = old.length
+  below : ∀ j, j < old.length → π j < old.length
+  injective : ∀ j k, j < old.length → k < old.length → π j = π k → j = k
+  /-- "for every non-negative integer _j_ less than _itemCount_, the element old[_j_] is exactly the same as new[π(_j_)]" -/
+  same : ∀ j, j < old.length → old[j]? = new[π j]?
+  /-- "for all non-negative integers _j_ and _k_, each less than _itemCount_, if ℝ(_SortCompare_(old[_j_], old[_k_])) < 0, then π(_j_) < π(_k_)" -/
+  ordered : ∀ j k a b, old[j]? = some a → old[k]? = some b → (compare a b).Lt (.real 0) → π j < π k
+  /-- "for all non-negative integers _j_ and _k_ such that _j_ < _k_ < _itemCount_, if ℝ(_SortCompare_(old[_j_], old[_k_])) = 0, then π(_j_) < π(_k_); i.e., the sort is stable" -/
+  stable : ∀ j k a b, j < k → old[j]? = some a → old[k]? = some b → (compare a b).isZero = true → π j < π k
 
 /-- §23.1.3.30.1: "this implies that exactly one of _a_ <C _b_, _a_ =C _b_, and _a_ >C _b_ will be true for a given pair of _a_ and _b_." -/
 theorem exactlyOne (x : NumberView) (h : x ≠ .nan) :

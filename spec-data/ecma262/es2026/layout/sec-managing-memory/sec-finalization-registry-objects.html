@@ -7,7 +7,7 @@
       <p>{{fact}}</p>
       <ul>
         <li>{{fact}}</li>
-        <li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries}}
           is the initial value of the *"FinalizationRegistry"* property of the global object.
         </li>
         <li>{{= steps sec-finalization-registry-cleanup-callback}}
@@ -16,7 +16,7 @@
         <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-finalization-registry-cleanup-callback}}
           is not intended to be called as a function and will throw an exception when called in that manner.
         </li>
-        <li>
+        <li>{{= EcmaEngine.RealmTest.subclasses; steps sec-finalization-registry-cleanup-callback}}
           may be used as the value in an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified `FinalizationRegistry` behaviour must include a `super` call to the `FinalizationRegistry` constructor to create and initialize the subclass instance with the internal state necessary to support the `FinalizationRegistry.prototype` built-in methods.
         </li>
       </ul>
@@ -34,7 +34,7 @@
       <h1>Properties of the FinalizationRegistry Constructor</h1>
       <p>{{fact}}</p>
       <ul>
-        <li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries}}
           has a [[Prototype]] internal slot whose value is %Function.prototype%.
         </li>
         <li>has the following properties:</li>
@@ -52,11 +52,11 @@
       <p>{{= data}}The <dfn>FinalizationRegistry prototype object</dfn>:</p>
       <ul>
         <li>{{fact}}</li>
-        <li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries}}
           has a [[Prototype]] internal slot whose value is %Object.prototype%.
         </li>
         <li>{{fact}}</li>
-        <li>
+        <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}
           does not have [[Cells]] and [[CleanupCallback]] internal slots.
         </li>
       </ul>

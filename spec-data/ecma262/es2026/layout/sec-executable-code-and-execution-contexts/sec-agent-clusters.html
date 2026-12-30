@@ -15,15 +15,15 @@
       <p>The agents in a cluster need not all be alive at some particular point in time. If agent <b>A</b> creates another agent <b>B</b>, after which <b>A</b> terminates and <b>B</b> creates agent <b>C</b>, the three agents are in the same cluster if <b>A</b> could share some memory with <b>B</b> and <b>B</b> could share some memory with <b>C</b>.</p>
     </emu-note>
 
-    <p>All agents within a cluster must have the same value for the [[LittleEndian]] field in their respective Agent Records.</p>
+    <p>{{= Ecma.Machine.createAgent, EcmaEngine.FieldTest.fields_that_no_step_sets}}All agents within a cluster must have the same value for the [[LittleEndian]] field in their respective Agent Records.</p>
 
     <emu-note>
       <p>If different agents within an agent cluster have different values of [[LittleEndian]] it becomes hard to use shared memory for multi-byte data.</p>
     </emu-note>
 
-    <p>All agents within a cluster must have the same values for the [[IsLockFree1]] field in their respective Agent Records; similarly for the [[IsLockFree2]] and [[IsLockFree8]] fields.</p>
+    <p>{{= Ecma.Machine.createAgent, EcmaEngine.FieldTest.fields_that_no_step_sets}}All agents within a cluster must have the same values for the [[IsLockFree1]] field in their respective Agent Records; similarly for the [[IsLockFree2]] and [[IsLockFree8]] fields.</p>
 
-    <p>All agents within a cluster must have different values for the [[Signifier]] field in their respective Agent Records.</p>
+    <p>{{= Ecma.Machine.start, Host.Cluster.begin}}All agents within a cluster must have different values for the [[Signifier]] field in their respective Agent Records.</p>
 
     <p>An embedding may deactivate (stop forward progress) or activate (resume forward progress) an agent without the agent's knowledge or cooperation. If the embedding does so, it must not leave some agents in the cluster active while other agents in the cluster are deactivated indefinitely.</p>
 
@@ -39,14 +39,14 @@
       <p>Examples of that type of termination are: operating systems or users terminating agents that are running in separate processes; the embedding itself terminating an agent that is running in-process with the other agents when per-agent resource accounting indicates that the agent is runaway.</p>
     </emu-note>
 
-    <p>Each of the following specification values, and values transitively reachable from them, belong to exactly one agent cluster.</p>
+    <p>{{= head}}Each of the following specification values, and values transitively reachable from them, belong to exactly one agent cluster.</p>
     <ul>
-      <li>candidate execution Record</li>
-      <li>Shared Data Block</li>
-      <li>WaiterList Record</li>
+      <li>{{= Host.Cluster}}candidate execution Record</li>
+      <li>{{= Host.Cluster}}Shared Data Block</li>
+      <li>{{= Host.Cluster}}WaiterList Record</li>
     </ul>
 
-    <p>Prior to any evaluation of any ECMAScript code by any agent in a cluster, the [[CandidateExecution]] field of the Agent Record for all agents in the cluster is set to the initial candidate execution. The initial candidate execution is an empty candidate execution whose [[EventsRecords]] field is a List containing, for each agent, an Agent Events Record whose [[AgentSignifier]] field is that agent's agent signifier, and whose [[EventList]] and [[AgentSynchronizesWith]] fields are empty Lists.</p>
+    <p>{{= Ecma.MemoryModel.CandidateExecution.initial, Ecma.MemoryModel.CandidateExecution.IsEmpty}}Prior to any evaluation of any ECMAScript code by any agent in a cluster, the [[CandidateExecution]] field of the Agent Record for all agents in the cluster is set to the initial candidate execution. The initial candidate execution is an empty candidate execution whose [[EventsRecords]] field is a List containing, for each agent, an Agent Events Record whose [[AgentSignifier]] field is that agent's agent signifier, and whose [[EventList]] and [[AgentSynchronizesWith]] fields are empty Lists.</p>
 
     <emu-note>
       <p>All agents in an agent cluster share the same candidate execution in its Agent Record's [[CandidateExecution]] field. The candidate execution is a specification mechanism used by the memory model.</p>

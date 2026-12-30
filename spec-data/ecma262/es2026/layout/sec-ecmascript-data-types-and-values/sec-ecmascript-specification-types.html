@@ -118,7 +118,7 @@
         <li>{{= Ecma.Terms.completion}}a <dfn variants="normal completions containing">normal completion containing</dfn> some type of value refers to a normal completion that has a value of that type in its [[Value]] field.</li>
       </ul>
       <p>{{= EcmaEngine.HeaderTest.completions_of_functions}}Callable objects that are defined in this specification only return a normal completion or a throw completion. Returning any other kind of Completion Record is considered an editorial error.</p>
-      <p>Implementation-defined callable objects must return either a normal completion or a throw completion.</p>
+      <p>{{= Host.Test.functions_of_the_host}}Implementation-defined callable objects must return either a normal completion or a throw completion.</p>
 
       <emu-clause id="sec-normalcompletion" type="abstract operation">
         <h1>
@@ -394,7 +394,7 @@
       <h1>The Abstract Closure Specification Type</h1>
       <p>{{= Ecma.Terms.abstractClosure, Ecma.Terms.invokeClosure}}The <dfn variants="Abstract Closures">Abstract Closure</dfn> specification type is used to refer to algorithm steps together with a collection of values. Abstract Closures are meta-values and are invoked using function application style such as _closure_(_arg1_, _arg2_). Like abstract operations, invocations perform the algorithm steps described by the Abstract Closure.</p>
       <p>{{= EcmaEngine.AlgorithmConventionsTest.closures, Ecma.Terms.abstractClosure}}In algorithm steps that create an Abstract Closure, values are captured with the verb "capture" followed by a list of aliases. When an Abstract Closure is created, it captures the value that is associated with each alias at that time. In steps that specify the algorithm to be performed when an Abstract Closure is called, each captured value is referred to by the alias that was used to capture the value.</p>
-      <p>If an Abstract Closure returns a Completion Record, that Completion Record must be either a normal completion or a throw completion.</p>
+      <p>{{= issue closures-that-return-a-return-completion}}If an Abstract Closure returns a Completion Record, that Completion Record must be either a normal completion or a throw completion.</p>
       <p>{{= EcmaEngine.AlgorithmConventionsTest.closures, Ecma.Terms.abstractClosure}}Abstract Closures are created inline as part of other algorithms, shown in the following example.</p>
       <emu-alg example>
         1. Let _addend_ be 41.

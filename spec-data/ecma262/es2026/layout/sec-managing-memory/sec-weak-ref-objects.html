@@ -7,7 +7,7 @@
       <p>{{fact}}</p>
       <ul>
         <li>{{fact}}</li>
-        <li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries}}
           is the initial value of the *"WeakRef"* property of the global object.
         </li>
         <li>{{= steps sec-weak-ref-target}}
@@ -16,7 +16,7 @@
         <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-weak-ref-target}}
           is not intended to be called as a function and will throw an exception when called in that manner.
         </li>
-        <li>
+        <li>{{= EcmaEngine.RealmTest.subclasses; steps sec-weak-ref-target}}
           may be used as the value in an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified `WeakRef` behaviour must include a `super` call to the `WeakRef` constructor to create and initialize the subclass instance with the internal state necessary to support the `WeakRef.prototype` built-in methods.
         </li>
       </ul>
@@ -34,7 +34,7 @@
       <h1>Properties of the WeakRef Constructor</h1>
       <p>{{fact}}</p>
       <ul>
-        <li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries}}
           has a [[Prototype]] internal slot whose value is %Function.prototype%.
         </li>
         <li>has the following properties:</li>
@@ -52,7 +52,7 @@
       <p>{{= data}}The <dfn>WeakRef prototype object</dfn>:</p>
       <ul>
         <li>{{fact}}</li>
-        <li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries}}
           has a [[Prototype]] internal slot whose value is %Object.prototype%.
         </li>
         <li>{{fact}}</li>

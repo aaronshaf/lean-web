@@ -6,8 +6,8 @@
       <p>{{= head}}The descriptions below in this section, <emu-xref href="#sec-atomics-object"></emu-xref>, and <emu-xref href="#sec-memory-model"></emu-xref> use the read-modify-write modification function internal data structure.</p>
       <p>{{closure}}</p>
       <ul>
-        <li>They perform all their algorithm steps atomically.</li>
-        <li>Their individual algorithm steps are not observable.</li>
+        <li>{{= Ecma.Lower.setInEvent, Host.Cluster.mayStep}}They perform all their algorithm steps atomically.</li>
+        <li>{{= Ecma.Lower.setInEvent, Host.Cluster.mayStep; steps sec-atomics.add, sec-atomics.and, sec-atomics.compareexchange, sec-atomics.exchange, sec-atomics.or, sec-atomics.sub, sec-atomics.xor}}Their individual algorithm steps are not observable.</li>
       </ul>
       <emu-note>
         <p>To aid verifying that a read-modify-write modification function's algorithm steps constitute a pure, mathematical function, the following editorial conventions are recommended:</p>
@@ -126,8 +126,8 @@
 
         <p>{{= head}}The implementation of HostResizeArrayBuffer must conform to the following requirements:</p>
         <ul>
-          <li>The abstract operation does not detach _buffer_.</li>
-          <li>If the abstract operation completes normally with ~handled~, _buffer_.[[ArrayBufferByteLength]] is _newByteLength_.</li>
+          <li>{{= choice}}The abstract operation does not detach _buffer_.</li>
+          <li>{{= choice}}If the abstract operation completes normally with ~handled~, _buffer_.[[ArrayBufferByteLength]] is _newByteLength_.</li>
         </ul>
 
         <p>{{= Host.Hooks.resizeArrayBuffer}}The default implementation of HostResizeArrayBuffer is to return NormalCompletion(~unhandled~).</p>

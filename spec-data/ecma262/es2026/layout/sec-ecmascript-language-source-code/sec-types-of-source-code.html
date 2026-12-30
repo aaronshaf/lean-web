@@ -2,24 +2,24 @@
     <h1>Types of Source Code</h1>
     <p>{{= head}}There are four types of ECMAScript code:</p>
     <ul>
-      <li>
+      <li>{{= Ecma.Terms.InCode, Ecma.Terms.nestedCode}}
         <dfn>Global code</dfn> is source text that is treated as an ECMAScript |Script|. The global code of a particular |Script| does not include any source text that is parsed as part of a |FunctionDeclaration|, |FunctionExpression|, |GeneratorDeclaration|, |GeneratorExpression|, |AsyncFunctionDeclaration|, |AsyncFunctionExpression|, |AsyncGeneratorDeclaration|, |AsyncGeneratorExpression|, |MethodDefinition|, |ArrowFunction|, |AsyncArrowFunction|, |ClassDeclaration|, or |ClassExpression|.
       </li>
       <li>{{= steps sec-performeval}}
         <dfn>Eval code</dfn> is the source text supplied to the built-in `eval` function. More precisely, if the parameter to the built-in `eval` function is a String, it is treated as an ECMAScript |Script|. The eval code for a particular invocation of `eval` is the global code portion of that |Script|.
       </li>
-      <li>
+      <li>{{= Ecma.Terms.InCode, Ecma.Terms.nestedCode, EcmaParse.Es2026.StrictTest.classes_and_functions}}
         <p><dfn>Function code</dfn> is source text that is parsed to supply the value of the [[ECMAScriptCode]] and [[FormalParameters]] internal slots (see <emu-xref href="#sec-ecmascript-function-objects"></emu-xref>) of an ECMAScript function object. The function code of a particular ECMAScript function does not include any source text that is parsed as the function code of a nested |FunctionDeclaration|, |FunctionExpression|, |GeneratorDeclaration|, |GeneratorExpression|, |AsyncFunctionDeclaration|, |AsyncFunctionExpression|, |AsyncGeneratorDeclaration|, |AsyncGeneratorExpression|, |MethodDefinition|, |ArrowFunction|, |AsyncArrowFunction|, |ClassDeclaration|, or |ClassExpression|.</p>
         <p>In addition, if the source text referred to above is parsed as:</p>
         <ul>
-          <li>the |FormalParameters| and |FunctionBody| of a |FunctionDeclaration| or |FunctionExpression|,</li>
-          <li>the |FormalParameters| and |GeneratorBody| of a |GeneratorDeclaration| or |GeneratorExpression|,</li>
-          <li>the |FormalParameters| and |AsyncFunctionBody| of an |AsyncFunctionDeclaration| or |AsyncFunctionExpression|, or</li>
-          <li>the |FormalParameters| and |AsyncGeneratorBody| of an |AsyncGeneratorDeclaration| or |AsyncGeneratorExpression|,</li>
+          <li>{{= EcmaParse.Es2026.StrictTest.functionsOfText, EcmaParse.Es2026.StrictTest.classes_and_functions}}the |FormalParameters| and |FunctionBody| of a |FunctionDeclaration| or |FunctionExpression|,</li>
+          <li>{{= EcmaParse.Es2026.StrictTest.functionsOfText, EcmaParse.Es2026.StrictTest.classes_and_functions}}the |FormalParameters| and |GeneratorBody| of a |GeneratorDeclaration| or |GeneratorExpression|,</li>
+          <li>{{= EcmaParse.Es2026.StrictTest.functionsOfText, EcmaParse.Es2026.StrictTest.classes_and_functions}}the |FormalParameters| and |AsyncFunctionBody| of an |AsyncFunctionDeclaration| or |AsyncFunctionExpression|, or</li>
+          <li>{{= EcmaParse.Es2026.StrictTest.functionsOfText, EcmaParse.Es2026.StrictTest.classes_and_functions}}the |FormalParameters| and |AsyncGeneratorBody| of an |AsyncGeneratorDeclaration| or |AsyncGeneratorExpression|,</li>
         </ul>
-        <p>then the source text matched by the |BindingIdentifier| (if any) of that declaration or expression is also included in the function code of the corresponding function.</p>
+        <p>{{= EcmaParse.Es2026.StrictTest.functionsOfText, EcmaParse.Es2026.StrictTest.classes_and_functions}}then the source text matched by the |BindingIdentifier| (if any) of that declaration or expression is also included in the function code of the corresponding function.</p>
       </li>
-      <li>
+      <li>{{= Ecma.Terms.InCode, Ecma.Terms.nestedCode}}
         <dfn>Module code</dfn> is source text that is code that is provided as a |ModuleBody|. It is the code that is directly evaluated when a module is initialized. The module code of a particular module does not include any source text that is parsed as part of a nested |FunctionDeclaration|, |FunctionExpression|, |GeneratorDeclaration|, |GeneratorExpression|, |AsyncFunctionDeclaration|, |AsyncFunctionExpression|, |AsyncGeneratorDeclaration|, |AsyncGeneratorExpression|, |MethodDefinition|, |ArrowFunction|, |AsyncArrowFunction|, |ClassDeclaration|, or |ClassExpression|.
       </li>
     </ul>
@@ -79,6 +79,6 @@
 
     <emu-clause id="sec-non-ecmascript-functions">
       <h1>Non-ECMAScript Functions</h1>
-      <p>An ECMAScript implementation may support the evaluation of function exotic objects whose evaluative behaviour is expressed in some host-defined form of executable code other than ECMAScript source text. Whether a function object is defined within ECMAScript code or is a built-in function is not observable from the perspective of ECMAScript code that calls or is called by such a function object.</p>
+      <p>{{= EcmaEngine.UsesTest.uses_are_listed; steps sec-call, sec-construct}}An ECMAScript implementation may support the evaluation of function exotic objects whose evaluative behaviour is expressed in some host-defined form of executable code other than ECMAScript source text. Whether a function object is defined within ECMAScript code or is a built-in function is not observable from the perspective of ECMAScript code that calls or is called by such a function object.</p>
     </emu-clause>
   </emu-clause>

@@ -2,6 +2,7 @@ import Ecma.Gen.Es2026.AnnexB.Program
 import Ecma.Machine.Goes
 import Ecma.Terms
 import EcmaEngine.Everywhere
+import EcmaEngine.HeaderTest
 import EcmaEngine.KernelProgram
 import Host.Test.Laws
 import Host.Test.Program
@@ -439,6 +440,12 @@ one of the test host. And no step of ES2026 invokes the job of a Record: that is
 theorem jobs_have_no_parameters :
     (∀ a ∈ algs Ecma.Gen.Es2026.AnnexB.program, onlyMakesJobs a = true) ∧ ofTheHost.flatMap (found jobs) = [0] :=
   ⟨jobs_of_ecma262, by decide +kernel⟩
+
+/-- spec 010 FR12 (§6.2.4): "Implementation-defined callable objects must return either a normal completion or a throw completion." The functions of the test host are the only ones that ES2026 does
+not define: each returns a Completion Record, and no step of one makes a Completion Record of another kind and returns it. -/
+theorem functions_of_the_host :
+    let functions := ofTheHost.filter EcmaEngine.HeaderTest.isFunctionOrMethod
+    functions.isEmpty = false ∧ functions.all (fun a => a.completion && (EcmaEngine.HeaderTest.others (stepsOf a)).isEmpty) = true := by decide +kernel
 
 /-- spec 014 FR2 (§9.5): “Only one Job may be actively undergoing evaluation at any point in time in an agent.” `TestHost.RunJob` is the only
 algorithm of the test host that invokes one, without arguments; `TestHost.RunTasks` is the only one that calls it and the only one that takes jobs.

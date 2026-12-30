@@ -2104,21 +2104,21 @@
 
         <p>{{= head}}An implementation of HostLoadImportedModule must conform to the following requirements:</p>
         <ul>
-          <li>
+          <li>{{= Host.Test.loadImportedModule, Host.Test.loadModule}}
             The host environment must perform FinishLoadingImportedModule(_referrer_, _moduleRequest_, _payload_, _result_), where _result_ is either a normal completion containing the loaded Module Record or a throw completion, either synchronously or asynchronously.
           </li>
-          <li>
+          <li>{{= head}}
             <p>If this operation is called multiple times with two (_referrer_, _moduleRequest_) pairs such that:</p>
             <ul>
-              <li>the first _referrer_ is the same as the second _referrer_;</li>
-              <li>ModuleRequestsEqual(the first _moduleRequest_, the second _moduleRequest_) is *true*;</li>
+              <li>{{= Host.Test.loadModule}}the first _referrer_ is the same as the second _referrer_;</li>
+              <li>{{= Host.Test.loadModule}}ModuleRequestsEqual(the first _moduleRequest_, the second _moduleRequest_) is *true*;</li>
             </ul>
-            <p>and it performs FinishLoadingImportedModule(_referrer_, _moduleRequest_, _payload_, _result_) where _result_ is a normal completion, then it must perform FinishLoadingImportedModule(_referrer_, _moduleRequest_, _payload_, _result_) with the same _result_ each time.</p>
+            <p>{{= Host.Test.loadImportedModule, Host.Test.loadModule}}and it performs FinishLoadingImportedModule(_referrer_, _moduleRequest_, _payload_, _result_) where _result_ is a normal completion, then it must perform FinishLoadingImportedModule(_referrer_, _moduleRequest_, _payload_, _result_) with the same _result_ each time.</p>
           </li>
-          <li>
+          <li>{{= Host.Test.loadModule}}
             <p>If _moduleRequest_.[[Attributes]] has an entry _entry_ such that _entry_.[[Key]] is *"type"* and _entry_.[[Value]] is *"json"*, when the host environment performs FinishLoadingImportedModule(_referrer_, _moduleRequest_, _payload_, _result_), _result_ must either be the Completion Record returned by an invocation of ParseJSONModule or a throw completion.</p>
           </li>
-          <li>
+          <li>{{= Host.Test.loadImportedModule}}
             The operation must treat _payload_ as an opaque value to be passed through to FinishLoadingImportedModule.
           </li>
         </ul>

@@ -9,7 +9,7 @@
       <li>{{= EcmaEngine.RealmTest.not_functions, EcmaEngine.RealmTest.objects_are_their_entries}}does not have a [[Construct]] internal method; it cannot be used as a constructor with the `new` operator.</li>
       <li>{{= EcmaEngine.RealmTest.not_functions, EcmaEngine.RealmTest.objects_are_their_entries}}does not have a [[Call]] internal method; it cannot be invoked as a function.</li>
     </ul>
-    <p>The Atomics object provides functions that operate indivisibly (atomically) on shared memory array cells as well as functions that let agents wait for and dispatch primitive events. When used with discipline, the Atomics functions allow multi-agent programs that communicate through shared memory to execute in a well-understood order even on parallel CPUs. The rules that govern shared-memory communication are provided by the memory model, defined below.</p>
+    <p>{{= reader}}The Atomics object provides functions that operate indivisibly (atomically) on shared memory array cells as well as functions that let agents wait for and dispatch primitive events. When used with discipline, the Atomics functions allow multi-agent programs that communicate through shared memory to execute in a well-understood order even on parallel CPUs. The rules that govern shared-memory communication are provided by the memory model, defined below.</p>
     <emu-note>
       <p>For informative guidelines for programming and implementing shared memory in ECMAScript, please see the notes at the end of the memory model section.</p>
     </emu-note>
@@ -198,7 +198,7 @@
         <emu-alg>
           {{steps}}
         </emu-alg>
-        <p>EnterCriticalSection has <dfn>contention</dfn> when an agent attempting to enter the critical section must wait for another agent to leave it. When there is no contention, FIFO order of EnterCriticalSection calls is observable. When there is contention, an implementation may choose an arbitrary order but may not cause an agent to wait indefinitely.</p>
+        <p>{{= Host.Waiting.enterCriticalSection, Host.Waiting.enterCriticalSection_does; choice sec-agent-clusters}}EnterCriticalSection has <dfn>contention</dfn> when an agent attempting to enter the critical section must wait for another agent to leave it. When there is no contention, FIFO order of EnterCriticalSection calls is observable. When there is contention, an implementation may choose an arbitrary order but may not cause an agent to wait indefinitely.</p>
       </emu-clause>
 
       <emu-clause id="sec-leavecriticalsection" type="abstract operation">

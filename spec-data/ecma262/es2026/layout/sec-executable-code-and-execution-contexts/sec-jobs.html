@@ -1,19 +1,19 @@
   <emu-clause id="sec-jobs" oldids="sec-jobs-and-job-queues,sec-enqueuejob,sec-runjobs,job-queue">
     <h1>Jobs and Host Operations to Enqueue Jobs</h1>
-    <p>A <dfn id="job" variants="Jobs">Job</dfn> is an Abstract Closure with no parameters that initiates an ECMAScript computation when no other ECMAScript computation is currently in progress.</p>
-    <p>Jobs are scheduled for execution by ECMAScript host environments in a particular agent. This specification describes the host hooks HostEnqueueGenericJob, HostEnqueueFinalizationRegistryCleanupJob, HostEnqueuePromiseJob, and HostEnqueueTimeoutJob to schedule jobs. The host hooks in this specification are organized by the additional constraints imposed on the scheduling of jobs. Hosts may define additional abstract operations which schedule jobs. Such operations accept a Job Abstract Closure and a realm (a Realm Record or *null*) as parameters. If a Realm Record is provided, these operations schedule the job to be performed at some future time in the provided realm, in the agent that owns the realm. If *null* is provided instead for the realm, then the job does not evaluate ECMAScript code. Their implementations must conform to the following requirements:</p>
+    <p>{{= Host.Test.job_starts, Host.Test.job_ends, Host.Test.jobs_have_no_parameters, Host.Test.only_RunJob_invokes_jobs}}A <dfn id="job" variants="Jobs">Job</dfn> is an Abstract Closure with no parameters that initiates an ECMAScript computation when no other ECMAScript computation is currently in progress.</p>
+    <p>{{= Host.Test.enqueueGenericJob, Host.Test.enqueueTimeoutJob, Host.Test.schedulePromiseJob, Host.Test.enqueueCleanupJob}}Jobs are scheduled for execution by ECMAScript host environments in a particular agent. This specification describes the host hooks HostEnqueueGenericJob, HostEnqueueFinalizationRegistryCleanupJob, HostEnqueuePromiseJob, and HostEnqueueTimeoutJob to schedule jobs. The host hooks in this specification are organized by the additional constraints imposed on the scheduling of jobs. Hosts may define additional abstract operations which schedule jobs. Such operations accept a Job Abstract Closure and a realm (a Realm Record or *null*) as parameters. If a Realm Record is provided, these operations schedule the job to be performed at some future time in the provided realm, in the agent that owns the realm. If *null* is provided instead for the realm, then the job does not evaluate ECMAScript code. Their implementations must conform to the following requirements:</p>
 
     <ul>
-      <li>At some future point in time, when there is no running context in the agent for which the job is scheduled and that agent's execution context stack is empty, the implementation must:
+      <li>{{= choice; Host.Test.no_job_on_a_context, Host.Test.job_starts}}At some future point in time, when there is no running context in the agent for which the job is scheduled and that agent's execution context stack is empty, the implementation must:
         <ol>
           <li>Perform any host-defined preparation steps.</li>
-          <li><emu-not-ref>Invoke</emu-not-ref> the Job Abstract Closure.</li>
-          <li>Perform any host-defined cleanup steps, after which the execution context stack must be empty.</li>
+          <li>{{= Host.Test.only_RunJob_invokes_jobs, Host.Test.job_starts}}<emu-not-ref>Invoke</emu-not-ref> the Job Abstract Closure.</li>
+          <li>{{= choice; Host.Test.job_ends}}Perform any host-defined cleanup steps, after which the execution context stack must be empty.</li>
         </ol>
       </li>
-      <li>Only one Job may be actively undergoing evaluation at any point in time in an agent.</li>
-      <li>Once evaluation of a Job starts, it must run to completion before evaluation of any other Job starts in an agent.</li>
-      <li>The Abstract Closure must return a normal completion, implementing its own handling of errors.</li>
+      <li>{{= Host.Test.no_job_on_a_context}}Only one Job may be actively undergoing evaluation at any point in time in an agent.</li>
+      <li>{{= Host.Test.no_job_on_a_context, Host.Test.job_ends}}Once evaluation of a Job starts, it must run to completion before evaluation of any other Job starts in an agent.</li>
+      <li>{{= issue jobs-that-end-with-an-exception}}The Abstract Closure must return a normal completion, implementing its own handling of errors.</li>
     </ul>
 
     <emu-note>
@@ -37,7 +37,7 @@
       <p>The specific choice of Realm is up to the host environment. This initial execution context and Realm is only in use before any callback function is invoked. When a callback function related to a Job, like a Promise handler, is invoked, the invocation pushes its own execution context and Realm.</p>
     </emu-note>
 
-    <p>Particular kinds of Jobs have additional conformance requirements.</p>
+    <p>{{= head}}Particular kinds of Jobs have additional conformance requirements.</p>
 
     <emu-clause id="sec-jobcallback-records">
       <h1>JobCallback Records</h1>
@@ -101,7 +101,7 @@
       <emu-alg>
         {{steps}}
       </emu-alg>
-      <p>ECMAScript hosts that are not web browsers must use the default implementation of HostMakeJobCallback.</p>
+      <p>{{= Host.Jobs.makeJobCallback, Host.Hooks.makeJobCallback}}ECMAScript hosts that are not web browsers must use the default implementation of HostMakeJobCallback.</p>
       <emu-note>
         <p>This is called at the time that the callback is passed to the function that is responsible for its being eventually scheduled and run. For example, `promise.then(thenAction)` calls MakeJobCallback on `thenAction` at the time of invoking `Promise.prototype.then`, not at the time of scheduling the reaction Job.</p>
       </emu-note>
@@ -124,7 +124,7 @@
       <emu-alg>
         {{steps}}
       </emu-alg>
-      <p>ECMAScript hosts that are not web browsers must use the default implementation of HostCallJobCallback.</p>
+      <p>{{= Host.Jobs.callJobCallback, Host.Hooks.callJobCallback}}ECMAScript hosts that are not web browsers must use the default implementation of HostCallJobCallback.</p>
     </emu-clause>
 
     <emu-clause id="sec-hostenqueuegenericjob" type="host-defined abstract operation">
@@ -133,9 +133,9 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It schedules _job_ in the realm _realm_ in the agent signified by _realm_.[[AgentSignifier]] to be performed at some future time. The Abstract Closures used with this algorithm are intended to be scheduled without additional constraints, such as priority and ordering.</dd>
+        <dd>{{= Host.Test.enqueueGenericJob, Host.Test.takeTask}}It schedules _job_ in the realm _realm_ in the agent signified by _realm_.[[AgentSignifier]] to be performed at some future time. The Abstract Closures used with this algorithm are intended to be scheduled without additional constraints, such as priority and ordering.</dd>
       </dl>
-      <p>An implementation of HostEnqueueGenericJob must conform to the requirements in <emu-xref href="#sec-jobs"></emu-xref>.</p>
+      <p>{{= Host.Test.job_starts, Host.Test.job_ends, Host.Test.no_job_on_a_context; choice sec-jobs}}An implementation of HostEnqueueGenericJob must conform to the requirements in <emu-xref href="#sec-jobs"></emu-xref>.</p>
     </emu-clause>
 
     <emu-clause id="sec-hostenqueuepromisejob" type="host-defined abstract operation">
@@ -149,8 +149,8 @@
 
       <p>{{= head}}An implementation of HostEnqueuePromiseJob must conform to the requirements in <emu-xref href="#sec-jobs"></emu-xref> as well as the following:</p>
       <ul>
-        <li>If _realm_ is not *null*, each time _job_ is invoked the implementation must perform implementation-defined steps such that execution is prepared to evaluate ECMAScript code at the time of _job_'s invocation.</li>
-        <li>Let _scriptOrModule_ be GetActiveScriptOrModule() at the time HostEnqueuePromiseJob is invoked. If _realm_ is not *null*, each time _job_ is invoked the implementation must perform implementation-defined steps such that _scriptOrModule_ is the active script or module at the time of _job_'s invocation.</li>
+        <li>{{= Host.Test.job_starts}}If _realm_ is not *null*, each time _job_ is invoked the implementation must perform implementation-defined steps such that execution is prepared to evaluate ECMAScript code at the time of _job_'s invocation.</li>
+        <li>{{= Host.Test.job_starts}}Let _scriptOrModule_ be GetActiveScriptOrModule() at the time HostEnqueuePromiseJob is invoked. If _realm_ is not *null*, each time _job_ is invoked the implementation must perform implementation-defined steps such that _scriptOrModule_ is the active script or module at the time of _job_'s invocation.</li>
         <li>{{= Host.Test.schedules, Host.Laws.jobs_are_fifo, Host.Test.the_main_loop}}Jobs must run in the same order as the HostEnqueuePromiseJob invocations that scheduled them.</li>
       </ul>
 
@@ -165,8 +165,8 @@
       </h1>
       <dl class="header">
         <dt>description</dt>
-        <dd>It schedules _timeoutJob_ in the realm _realm_ in the agent signified by _realm_.[[AgentSignifier]] to be performed after at least _milliseconds_ milliseconds.</dd>
+        <dd>{{= Host.Test.enqueueTimeoutJob, Host.Test.firstDue, Host.Test.takeTask}}It schedules _timeoutJob_ in the realm _realm_ in the agent signified by _realm_.[[AgentSignifier]] to be performed after at least _milliseconds_ milliseconds.</dd>
       </dl>
-      <p>An implementation of HostEnqueueTimeoutJob must conform to the requirements in <emu-xref href="#sec-jobs"></emu-xref>.</p>
+      <p>{{= Host.Test.job_starts, Host.Test.job_ends, Host.Test.no_job_on_a_context; choice sec-jobs}}An implementation of HostEnqueueTimeoutJob must conform to the requirements in <emu-xref href="#sec-jobs"></emu-xref>.</p>
     </emu-clause>
   </emu-clause>
