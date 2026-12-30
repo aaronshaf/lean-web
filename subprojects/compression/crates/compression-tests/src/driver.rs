@@ -1,0 +1,132 @@
+//! The implementations that the authors of the formats wrote, compiled from their pinned sources together with `driver.c` (spec 003 FR5, spec 062
+//! FR5). Only comparisons and the making of a suite's cases need them, and with them a C compiler (`CC`, or `cc`).
+
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
+use std::path::Path;
+use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use anyhow::{Context as _, Result, ensure};
+use conformance::{Program, Worker};
+
+use crate::case::answer;
+use crate::node::LIMITS;
+
+const DRIVER: &str = include_str!("driver.c");
+
+/// One of them: what `driver.c` calls it, the directories whose files in C are compiled, and those that files are included from.
+pub struct Reference {
+    name: &'static str,
+    sources: &'static [&'static str],
+    includes: &'static [&'static str],
+}
+
+pub const XXHASH: Reference = Reference { name: "XXHASH", sources: &[], includes: &["."] };
+pub const ZLIB: Reference = Reference { name: "ZLIB", sources: &["."], includes: &["."] };
+
+impl Reference {
+    /// The driver with the sources in a directory. It is compiled once, beside this program.
+    pub fn build(&self, source: &Path) -> Result<Program> {
+        let source = source.canonicalize().with_context(|| format!("no sources in {}", source.display()))?;
+        let compiler = std::env::var("CC").unwrap_or_else(|_| "cc".to_string());
+        let mut key = DefaultHasher::new();
+        (&compiler, &source, self.name, DRIVER).hash(&mut key);
+        let here = std::env::current_exe().context("where this program is")?;
+        let here = here.parent().context("a program is in a directory")?;
+        let directory = here.join(format!("{}-{:016x}", self.name.to_lowercase(), key.finish()));
+        let program = directory.join("driver");
+        if !program.is_file() {
+            eprintln!("compiling {} in {}", source.display(), directory.display());
+            self.compile(&compiler, &source, &directory, &program)?;
+        }
+        Ok(Program { path: program, args: Vec::new() })
+    }
+
+    /// Compile every file, as many at a time as there are processors, and link them. The program gets its name when all of it is there.
+    fn compile(&self, compiler: &str, source: &Path, directory: &Path, program: &Path) -> Result<()> {
+        // Several of these programs may be started at once, and each compiles for itself then.
+        let own = directory.with_extension(std::process::id().to_string());
+        std::fs::create_dir_all(&own).with_context(|| format!("creating {}", own.display()))?;
+        let driver = own.join("driver.c");
+        std::fs::write(&driver, DRIVER)?;
+        let mut files = vec![driver];
+        for sources in self.sources {
+            for entry in
+                std::fs::read_dir(source.join(sources)).with_context(|| format!("reading {sources}"))?
+            {
+                files.push(entry?.path());
+            }
+        }
+        files.retain(|file| file.extension().is_some_and(|ending| ending == "c"));
+        let next = AtomicUsize::new(0);
+        let object = |i: usize| own.join(format!("{i}.o"));
+        let one = || -> Result<()> {
+            loop {
+                let i = next.fetch_add(1, Ordering::Relaxed);
+                let Some(file) = files.get(i) else { return Ok(()) };
+                let mut command = Command::new(compiler);
+                command.args(["-O2", "-w", "-c"]).arg(format!("-D{}", self.name));
+                command.args(
+                    self.includes.iter().map(|include| format!("-I{}", source.join(include).display())),
+                );
+                run(command.arg(file).arg("-o").arg(object(i)))?;
+            }
+        };
+        std::thread::scope(|scope| {
+            let threads: Vec<_> = (0..processors::share()).map(|_| scope.spawn(one)).collect();
+            threads.into_iter().try_for_each(|thread| thread.join().expect("compiling does not panic"))
+        })?;
+        let linked = own.join("driver");
+        run(Command::new(compiler).args((0..files.len()).map(object)).args(["-lm", "-o"]).arg(&linked))?;
+        std::fs::create_dir_all(directory)?;
+        std::fs::rename(&linked, program).with_context(|| format!("creating {}", program.display()))?;
+        std::fs::remove_dir_all(&own).with_context(|| format!("removing {}", own.display()))
+    }
+}
+
+pub fn run(command: &mut Command) -> Result<()> {
+    let shown = format!("{command:?}");
+    let output = command.output().with_context(|| format!("starting {shown}"))?;
+    ensure!(output.status.success(), "{shown}: {}", String::from_utf8_lossy(&output.stderr));
+    Ok(())
+}
+
+/// A driver that runs.
+pub struct Driver(Worker);
+
+impl Driver {
+    pub fn new(program: Program) -> Driver {
+        Driver(Worker::new(program, LIMITS))
+    }
+
+    /// What it says to a question, both in words with spaces between them.
+    pub fn ask(&mut self, question: &str) -> Result<String> {
+        answer(self.0.ask(&question)?)
+    }
+}
+
+/// Bytes as the driver has them.
+pub fn word(bytes: &[u8]) -> String {
+    match bytes {
+        [] => "-".to_string(),
+        bytes => bytes.iter().map(|byte| format!("{byte:02x}")).collect(),
+    }
+}
+
+/// The bytes of a word of the driver.
+pub fn unword(word: &str) -> Result<Vec<u8>> {
+    if word == "-" { Ok(Vec::new()) } else { crate::case::read_hex(word) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 062 FR5: bytes go to the driver as digits, and none as a dash.
+    #[test]
+    fn bytes_are_words() {
+        assert_eq!((word(&[0, 0xab]), word(&[])), ("00ab".to_string(), "-".to_string()));
+        assert_eq!((unword("00ab").unwrap(), unword("-").unwrap()), (vec![0, 0xab], Vec::new()));
+        assert!(unword("0").is_err() && unword("xy").is_err());
+    }
+}

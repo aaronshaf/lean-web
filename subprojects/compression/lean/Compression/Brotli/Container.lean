@@ -200,13 +200,12 @@ def Progress.share (p : Progress) (env : Environment) (type : ChunkType) (refere
     let bytes ← p.find env type r
     if r.isSerialized then
       match SharedStream.read bytes with
-      | .ok shared => return (some shared, shared.bytes)
+      | .ok shared => return (true, shared)
       | .error e => throw (.shared e)
-    else return (none, bytes)
-  let own := (found.findSome? (·.1)).getD .empty
-  if Gen.Brotli.Shared.mostPrefixes < found.countP fun (serialized, bytes) => serialized.isNone || bytes.size ≠ 0 then
+    else return (false, ({ bytes } : Shared))
+  if Gen.Brotli.Shared.mostPrefixes < found.countP fun (isSerialized, shared) => !isSerialized || shared.bytes.size ≠ 0 then
     throw .tooManyDictionaries
-  return { own with bytes := found.foldl (fun all (_, bytes) => all ++ bytes) .empty }
+  return .join (found.map (·.2))
 
 /-- The contents of a chunk, uncompressed, and the decoder of a stream that goes on after it. "The compressed data has following format
 depending on CODEC:" (§8.2)

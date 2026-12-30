@@ -363,9 +363,10 @@ theorem coded_bits {c : Code} {codes : List (Nat × List Bool)} {rows : Array (N
   rw [h1, Nat.zero_add]
   exact ⟨j, base, extra, _, h2, h3, h4, h5, hc j hj, rfl⟩
 
-theorem fixed_encodes {reaches : Nat → Nat → Bool} {input : ByteArray} {at_ : Nat} {symbols : List Symbol}
+/-- The bits of a split, after a text that both sides know: no copy of it reaches there. -/
+theorem fixed_encodes {reaches : Nat → Nat → Bool} {history input : ByteArray} {at_ : Nat} {symbols : List Symbol}
     (h : Splits reaches input at_ symbols) :
-    EncodesAll fixedCodes reaches .empty (input.extract 0 at_) symbols (symbols.flatMap fixedBits) input := by
+    EncodesAll fixedCodes reaches history (input.extract 0 at_) symbols (symbols.flatMap fixedBits) input := by
   induction h with
   | nil =>
     have : input.extract 0 input.size = input := ByteArray.extract_zero_size
@@ -406,14 +407,25 @@ theorem ends_fixed : fixedCodes.literals.Leads (fixedLiteralBits Gen.Deflate.end
   generalize Gen.Deflate.endOfBlock = s at h
   exact leads_fixed_literal h
 
+/-- The bits for what the algorithm of §4 finds in an input give all of it, after any text that both sides know. -/
+theorem searched_encodes (reaches : Nat → Nat → Bool) (effort : Effort) (history input : ByteArray) :
+    EncodesAll fixedCodes reaches history .empty (search reaches effort input input.size 0 {})
+      ((search reaches effort input input.size 0 {}).flatMap fixedBits) input := by
+  have := fixed_encodes (history := history) (search_splits (reaches := reaches) (effort := effort) (input := input) input.size 0 {}
+    (Nat.zero_le _) (Nat.sub_le _ _))
+  rwa [ByteArray.extract_same] at this
+
+/-- What the algorithm of §4 finds in an input, in one block with the fixed codes, wherever that begins and whatever both sides know before. -/
+theorem searched_block (rules : Rules) (reaches : Nat → Nat → Bool) (effort : Effort) (history input : ByteArray) (pos : Nat) (last : Bool) :
+    Block rules reaches history pos .empty last (headerOf last 1 ++ (search reaches effort input input.size 0 {}).flatMap fixedBits ++
+      fixedLiteralBits Gen.Deflate.endOfBlock) input :=
+  .fixed (searched_encodes reaches effort history input) ends_fixed
+
 /-- spec 062 FR3: what the algorithm of §4 writes is one of the streams that a compressor may write. -/
 theorem searched_compresses (rules : Rules) (reaches : Nat → Nat → Bool) (effort : Effort) (input : ByteArray) :
     Compresses rules reaches .empty input (headerOf true 1 ++ (search reaches effort input input.size 0 {}).flatMap fixedBits ++
       fixedLiteralBits Gen.Deflate.endOfBlock) := by
-  have := fixed_encodes (search_splits (reaches := reaches) (effort := effort) (input := input) input.size 0 {} (Nat.zero_le _)
-    (Nat.sub_le _ _))
-  rw [ByteArray.extract_same] at this
-  exact one_fixed_block this ends_fixed
+  exact one_fixed_block (searched_encodes reaches effort .empty input) ends_fixed
 
 /-- spec 062 FR3, FR4: with any effort and any limit on what is copied, the stream decodes to the input. -/
 theorem searched_streams_decode (rules : Rules) (reaches : Nat → Nat → Bool) (effort : Effort) (input : ByteArray) :

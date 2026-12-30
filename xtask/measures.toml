@@ -108,6 +108,29 @@ lean = ["Compression"]
 [compression.comparisons]
 "compression/node" = "random and damaged streams of all six formats in Node's zlib, Brotli and Zstandard"
 
+[rfc7692]
+# Section 7. Its six examples are in `compression/vectors`; its frames and the header of its handshake are measured with WebSocket.
+texts = ["Compression: rfc7692"]
+lean = [
+    "Compression.Consumption", "Compression.Decode", "Compression.Deflate", "Compression.Files", "Compression.Format", "Compression.Gen.Deflate",
+    "Compression.Output", "Compression.PrefixCode", "Compression.Reader", "Compression.Steady", "Compression.Writer",
+]
+
+[rfc7692.suites]
+"compression/messages" = "216 cases of the Autobahn test suite, all that have compressed messages (12.* and 13.*), each with a server and with a client of ours"
+
+[rfc7692.comparisons]
+"compression/messages" = "connections of messages in fragments, with each window from 2⁸ to 2¹⁵ and with or without takeover, that zlib and writers of our own compress, right and damaged, in zlib"
+
+[xxhash]
+lean = ["Compression.Bytes", "Compression.Gen.XxHash", "Compression.XxHash"]
+
+[xxhash.suites]
+"compression/xxhash" = "721 cases with all 45,771 digests that xxHash's own tests have of its four functions, with seeds and with secrets"
+
+[xxhash.comparisons]
+"compression/xxhash" = "random bytes of each length that the text tells apart, with random seeds and secrets, in xxHash's own C"
+
 [wasm]
 lean = ["Wasm"]
 

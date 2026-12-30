@@ -1,4 +1,4 @@
-import Compression.Deflate.Messages
+import Compression.Deflate.Send
 import Compression.Gen.Deflate.MessageExamples
 import Compression.Test
 
@@ -69,6 +69,43 @@ theorem messages_end_with_their_blocks :
   decide +kernel
 
 /-! ## Decoders that are wrong (spec 005 FR13) -/
+
+/-- What a decoder of a message in fragments has to say: what it says of all of them as one (`fragments_are_one`). -/
+def JoinsFragments (decode : List ByteArray → Limits → Rules → Agreement → ByteArray → Decoded Error) : Prop :=
+  ∀ fragments limits rules agreement window, decode fragments limits rules agreement window =
+    message (fragments.foldl (· ++ ·) .empty) limits rules agreement window
+
+/-- A decoder that reads one message, made of the fragments. -/
+def reading (whole : List ByteArray → ByteArray) (fragments : List ByteArray) (limits : Limits) (rules : Rules) (agreement : Agreement)
+    (window : ByteArray) : Decoded Error := message (whole fragments) limits rules agreement window
+
+/-- "Hello" in two fragments, cut inside of a letter. -/
+def cut : List ByteArray := [⟨#[0xF2, 0x48, 0xCD]⟩, ⟨#[0xC9, 0xC9, 0x07, 0x00]⟩]
+
+/-- spec 005 FR13, spec 062 FR12: decoders that put the four octets behind every fragment, that begin again with each, and that take the first for
+the message. -/
+theorem wrong_fragments_are_refused :
+    JoinsFragments (fun fragments limits rules agreement window => message.ofFragments fragments limits rules agreement window) ∧
+    ¬ JoinsFragments (reading fun fragments => fragments.foldl (fun all piece => all ++ piece ++ tail) .empty) ∧
+    ¬ JoinsFragments (reading fun fragments => fragments.getLastD .empty) ∧
+    ¬ JoinsFragments (reading fun fragments => fragments.headD .empty) := by
+  refine ⟨fragments_are_one, fun h => ?_, fun h => ?_, fun h => ?_⟩ <;>
+    exact absurd (h cut {} .standard {} .empty) (by decide +kernel)
+
+/-- What a compressor of messages has to give: whoever reads them one by one gets what was meant (`compress_is_read`). -/
+def IsRead (compress : Agreement → ByteArray → ByteArray) : Prop :=
+  ∀ (rules : Rules) (a : Agreement) (inputs : List ByteArray) (window : ByteArray),
+    (messages {} rules a window (inputs.map (compress a))).map (fun d => (d.output, d.ended)) = inputs.map (·, .done)
+
+/-- spec 005 FR13, spec 062 FR4, FR12: compressors whose payload begins with the last block of a stream, whose payload is one byte short, and that send
+the bytes as they are. A message without bytes shows each of them: `02 00` is what stands for it. -/
+theorem wrong_compressors_are_refused :
+    IsRead (fun a input => a.compress input) ∧
+    ¬ IsRead (fun a input => ⟨(a.compress input).data.modify 0 (· ||| 1)⟩) ∧
+    ¬ IsRead (fun a input => (a.compress input).extract 0 ((a.compress input).size - 1)) ∧
+    ¬ IsRead (fun _ input => input) := by
+  refine ⟨fun rules a inputs window => compress_is_read rules a _ inputs window, fun h => ?_, fun h => ?_, fun h => ?_⟩ <;>
+    exact absurd (h .standard {} [.empty] .empty) (by decide +kernel)
 
 /-- Messages with another window for the next one. -/
 def keeping (next : Agreement → (window output : ByteArray) → ByteArray) (limits : Limits) (rules : Rules)

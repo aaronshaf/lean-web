@@ -6,15 +6,19 @@
 //! does. `compression-tests profiles --runner <program> --input node=<directory> <file>…` says what the library and its references
 //! give for cases of `tests/profiles/`.
 
+mod autobahn;
 mod bits;
 mod brotli;
 mod case;
 mod compare;
+mod decoders;
 mod deflate;
+mod driver;
 mod edges;
 mod encoders;
 mod errata;
 mod golden;
+mod messages;
 mod node;
 mod profiles;
 mod random;
@@ -22,6 +26,7 @@ mod rfc7692;
 mod vectors;
 mod words;
 mod wuffs;
+mod xxhash;
 mod zstd;
 
 use std::process::ExitCode;
@@ -36,5 +41,6 @@ fn main() -> ExitCode {
     }
     let made = encoders::Encoders::of("encoders", encoders::made);
     let published = encoders::Encoders::of("corpora", encoders::published);
-    conformance::main(&[&vectors::Vectors, &made, &published, &words::Words])
+    let messages = autobahn::Autobahn::default();
+    conformance::main(&[&vectors::Vectors, &made, &published, &words::Words, &xxhash::Digests, &messages])
 }

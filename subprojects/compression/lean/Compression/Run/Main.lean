@@ -1,8 +1,11 @@
-import Compression.Brotli.Stream
+import Compression.Brotli.Container
+import Compression.Deflate.Negotiation
+import Compression.Deflate.Send
+import Compression.DictionaryCoding
 import Compression.Gzip
 import Compression.Lzw.Expand
+import Compression.XxHash.Digest
 import Compression.Zlib
-import Compression.Zstd.Frame
 import Protocol.Batch
 
 /-!
@@ -20,6 +23,22 @@ import Protocol.Batch
   the output. With `"crc64": true` it gives the CRC-64 too, which the names of some published streams have, and with
   `"show": <bytes>` the `"output"` itself, if it is no longer than that. Each of the images of a file has an answer of its own
   in `"images"`.
+
+What is no stream by itself has a format and an answer of its own:
+
+* `"brotli-shared"` has `"dictionaries"`, each `{"serialized": …, "data": …}` (RFC 9841 §3, §5), and `"large": true` for large windows. The answer
+  is that of a stream, or ends with `refused.` and what is wrong with a dictionary. The rules `"reference-crossing"` are those of the
+  reference decoder but for the end of the LZ77 dictionary, which a copy may cross as the text says.
+* `"container"` is a file in the framing format (§8), with `"known"`, the dictionaries that the user has, each `{"hash": …, "data": …}`. The
+  answer has its `"resources"` and its `"metadata"`.
+* `"messages"` are payloads of one side in `"payloads"`, each of them bytes or a list of fragments, with `"bits"` for the window, `"noTakeover"`
+  (RFC 7692 §7.2.2). The answer has the `"messages"`, up to the first that is none. With the window of the messages before them in `"past"`, it has
+  that of the next ones too.
+* `"compress-messages"` has `"inputs"` and the same agreement, and gives `"payloads"` that say them (§7.2.1).
+* `"negotiation"` has an `"offer"`, and the `"response"` to it if there is one: parameters, each `[<name>, <value or null>]`. The answer is
+  what a server says to the offer, and what the client makes of the response (§7.1).
+* `"dcb"` and `"dcz"` are bodies (RFC 9842) with their `"dictionary"` and its `"hash"`.
+* `"xxhash"` has the `"digest"`: `xxh32`, `xxh64`, `xxh3` or `xxh128`, and the `"seed"` or the `"secret"` or both.
 -/
 
 namespace Compression.Run
@@ -89,10 +108,125 @@ def optional {α : Type} (name : String) (as : Json → Option α) (request : Js
 def image? (image : Json) : Option (Nat × ByteArray × Nat) := do
   return (← image.field? "size" >>= Json.nat?, ← image.field? "data" >>= Json.hex?, ← image.field? "area" >>= Json.nat?)
 
+/-- Items of a list, each by what reads it. -/
+def items {α : Type} (name : String) (item : Json → Option α) (request : Json) : Except String (List α) :=
+  request.get name fun all => all.arr? >>= (·.mapM item)
+
+/-- A field that is true. -/
+def isSet (name : String) (request : Json) : Bool := (request.field? name >>= Json.bool?).getD false
+
+/-! ## Shared dictionaries and files (RFC 9841) -/
+
+/-- What `Compression.Brotli.decode` makes of a stream with some dictionaries, or what is wrong with the first of these that is none. -/
+def shared (request : Json) (data : ByteArray) (rules : Brotli.Rules) : Except String (Except String Brotli.Shared) := do
+  let all ← items "dictionaries" (fun d => do return (← d.field? "serialized" >>= Json.bool?, ← d.field? "data" >>= Json.hex?)) request
+  let _ := (data, rules)
+  return do
+    let read ← all.mapM fun (isSerialized, bytes) =>
+      if isSerialized then (Brotli.SharedStream.read bytes).mapError fun e => s!"refused.{nameOf e}" else .ok { bytes }
+    return .join read
+
+/-- The fields of metadata. -/
+def fieldsOf (all : List Brotli.Container.Attribute) : Json :=
+  .arr (all.map fun a => .arr [.ofHex a.code.toByteArray, .ofHex a.contents])
+
+/-- What is in a file. -/
+def container (request : Json) (data : ByteArray) (rules : Brotli.Rules) (limits : Limits) : Except String Json := do
+  let known ← items "known" (fun d => do return (← d.field? "hash" >>= Json.hex?, ← d.field? "data" >>= Json.hex?)) request
+  let env : Brotli.Container.Environment :=
+    { dictionary := fun code => (known.find? (·.1 = code)).map (·.2), rules, limits }
+  return match Brotli.Container.read data env with
+  | .error e => .obj [("ended", .str s!"error.{nameOf e}")]
+  | .ok file => .obj [("ended", .str "done"), ("metadata", fieldsOf file.metadata), ("resources", .arr (file.resources.map fun r => .obj
+      [("data", .ofHex r.contents), ("hidden", .bool r.isHidden), ("hash", (r.hash.map Json.ofHex).getD .null),
+        ("metadata", fieldsOf r.metadata), ("footer", fieldsOf r.footer)]))]
+
+/-! ## Messages of WebSocket (RFC 7692) -/
+
+/-- What was agreed on for one side. -/
+def agreement (request : Json) : Except String Deflate.Agreement := do
+  return { windowBits := ← request.get "bits" Json.nat?, noTakeover := isSet "noTakeover" request }
+
+/-- The messages up to the first that is none, for nobody reads a connection that has failed, and the window after them. -/
+def messages (limits : Limits) (rules : Deflate.Rules) (a : Deflate.Agreement) :
+    (window : ByteArray) → List (List ByteArray) → List Json × ByteArray
+  | window, [] => ([], window)
+  | window, fragments :: payloads =>
+    let d := Deflate.message.ofFragments fragments limits rules a window
+    let own := .obj [("ended", .str (ending d.ended)), ("size", .num d.output.size), ("crc32", .num (Crc32.of d.output).toNat)]
+    match d.ended with
+    | .done =>
+      let (others, window) := messages limits rules a (a.next window d.output) payloads
+      (own :: others, window)
+    | _ => ([own], window)
+
+/-- The fragments of a payload: a list of them, or all of it as one. -/
+def fragments? (payload : Json) : Option (List ByteArray) :=
+  match payload.arr? with
+  | some all => all.mapM Json.hex?
+  | none => do return [← payload.hex?]
+
+/-- The parameters of an offer or a response. -/
+def parameters (name : String) (request : Json) : Except String (Option Deflate.Parameters) :=
+  match request.field? name with
+  | none | some .null => .ok none
+  | some _ => some <$> items name (fun p => do
+      match ← p.arr? with
+      | [name, value] => return (← name.str?, ← if value == .null then some none else some <$> value.str?)
+      | _ => none) request
+
+/-- What the parameters of an extension say. -/
+def said (s : Deflate.Said) : Json :=
+  .arr (s.parameters.map fun (name, value) => .arr [.str name, (value.map Json.str).getD .null])
+
+/-- What was agreed on for the server's messages and for the client's. -/
+def agreed (both : Deflate.Agreement × Deflate.Agreement) : Json :=
+  .arr ([both.1, both.2].map fun a => .obj [("bits", .num a.windowBits), ("noTakeover", .bool a.noTakeover)])
+
+/-- What a server answers to an offer, and what the client makes of the response. -/
+def negotiation (request : Json) : Except String Json := do
+  let some offer ← parameters "offer" request | .error "no offer"
+  let response ← parameters "response" request
+  let failed (e : Deflate.ParameterError) : Json := .str s!"error.{nameOf e}"
+  match Deflate.Said.of .offer offer with
+  | .error e => return .obj [("answer", failed e)]
+  | .ok offer =>
+    let answer := (Deflate.Server.answer {} offer).elim Json.null said
+    let heard : Json := match response with
+      | none => .null
+      | some response => match Deflate.Said.of .response response >>= Deflate.agreed offer with
+        | .error e => failed e
+        | .ok both => agreed both
+    return .obj [("answer", answer), ("agreed", heard)]
+
+/-! ## Digests -/
+
+/-- What a digest of xxHash is of some bytes, in hexadecimal digits with the highest first. -/
+def digest (request : Json) (data : ByteArray) : Except String String := do
+  let digits (count n : Nat) : String := let own := String.ofList (Nat.toDigits 16 n); "".pushn '0' (count - own.length) ++ own
+  let seed ← optional "seed" Json.nat? request
+  let secret ← optional "secret" Json.hex? request
+  let key : XxHash.Key ← match secret, seed with
+    | none, seed => pure (.seed (seed.getD 0).toUInt64)
+    | some own, seed =>
+      if h : 136 ≤ own.size then pure (match seed with | none => .secret own h | some seed => .both own h seed.toUInt64)
+      else .error "a secret that is too short"
+  match ← request.get "digest" Json.str? with
+  | "xxh32" => return digits 8 (XxHash.digest32 data (seed.getD 0).toUInt32).toNat
+  | "xxh64" => return digits 16 (XxHash.digest64 data (seed.getD 0).toUInt64).toNat
+  | "xxh3" => return digits 16 (XxHash.digest3 data key).toNat
+  | "xxh128" => let (low, high) := XxHash.digest128 data key; return digits 16 high.toNat ++ digits 16 low.toNat
+  | other => .error s!"no digest `{other}`"
+
+/-! ## The answer to a request -/
+
+/-- The formats whose requests have no `"data"`. -/
+def withoutData : List String := ["gif", "messages", "compress-messages", "negotiation"]
+
 /-- The answer to a request. -/
 def respond (request : Json) : Except String (IO Json) := do
   let format ← request.get "format" Json.str?
-  let data ← if format = "gif" then pure .empty else request.get "data" Json.hex?
+  let data ← if withoutData.contains format then pure .empty else request.get "data" Json.hex?
   let limits : Limits := { output := ← optional "output" Json.nat? request, window := ← optional "window" Json.nat? request }
   let dictionary ← optional "dictionary" Json.hex? request
   let named := (← optional "rules" Json.str? request).getD "standard"
@@ -100,9 +234,9 @@ def respond (request : Json) : Except String (IO Json) := do
     | "wuffs" => pure Lzw.Rules.wuffs
     | "firefox" => pure Lzw.Rules.firefox
     | "webkit" => pure Lzw.Rules.webkit
-    | "standard" | "reference" => pure Lzw.Rules.standard
+    | "standard" | "reference" | "reference-crossing" => pure Lzw.Rules.standard
     | other => .error s!"no rules `{other}`"
-  let isReference := named == "reference"
+  let isReference := named == "reference" || named == "reference-crossing"
   let rules : Deflate.Rules := if isReference then .zlib else .standard
   let hasCrc64 := (request.field? "crc64").isSome
   let shown ← optional "show" Json.nat? request
@@ -116,6 +250,35 @@ def respond (request : Json) : Except String (IO Json) := do
   | "brotli" => answer (Brotli.decode · limits (if isReference then .reference else .standard) (dictionary.getD .empty))
   | "brotli-large" =>
     answer (Brotli.decode · limits (if isReference then .referenceLarge else .shared) (dictionary.getD .empty))
+  | "brotli-shared" =>
+    let large := isSet "large" request
+    let rules : Brotli.Rules := match isReference, large with
+      | true, true => .referenceLarge
+      | true, false => .reference
+      | false, true => .shared
+      | false, false => .standard
+    let rules := { rules with copiesCross := rules.copiesCross || named == "reference-crossing" }
+    match ← shared request data rules with
+    | .error why => return pure (.obj [("ended", .str why), ("used", .num 0), ("seen", .num 0), ("size", .num 0), ("crc32", .num 0)])
+    | .ok known => answer (Brotli.decode · limits rules known)
+  | "container" =>
+    let answered ← container request data (if isReference then { Brotli.Rules.shared with isHeldToUse := false } else .shared) limits
+    return pure answered
+  | "messages" =>
+    let payloads ← items "payloads" fragments? request
+    let past ← optional "past" Json.hex? request
+    let (all, window) := messages limits rules (← agreement request) (past.getD .empty) payloads
+    return pure (.obj (("messages", .arr all) :: if past.isSome then [("past", .ofHex window)] else []))
+  | "compress-messages" =>
+    let a ← agreement request
+    return pure (.obj [("payloads", .arr ((← items "inputs" Json.hex? request).map fun input => .ofHex (a.compress input)))])
+  | "negotiation" => let answered ← negotiation request; return pure answered
+  | "dcb" | "dcz" =>
+    let raw : DictionaryCoding.Raw := { content := dictionary.getD .empty, hash := ← request.get "hash" Json.hex? }
+    if format = "dcb" then
+      answer (DictionaryCoding.dcb · raw limits (if isReference then { Brotli.Rules.shared with isHeldToUse := false } else .shared))
+    else answer (DictionaryCoding.dcz · raw limits (if isReference then .reference else .standard))
+  | "xxhash" => let digits ← digest request data; return pure (.obj [("digest", .str digits)])
   | "lzw" =>
     let size ← request.get "size" Json.nat?
     answer (Lzw.decode size · limits lzw)

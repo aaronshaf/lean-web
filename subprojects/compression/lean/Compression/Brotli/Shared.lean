@@ -199,6 +199,11 @@ def Shared.empty : Shared := {}
 /-- An LZ77 dictionary alone. -/
 instance : Coe ByteArray Shared := ⟨fun bytes => { bytes }⟩
 
+/-- Some dictionaries that are set together: "Multiple LZ77 dictionaries can be set" (§3), whose bytes stand one after the other, and one of them
+at most has static dictionaries of its own (§8.2). -/
+def Shared.join (all : List Shared) : Shared :=
+  { (all.find? fun s => s.dictionaries ≠ [{}] || s.contexts.isSome).getD .empty with bytes := all.foldl (· ++ ·.bytes) .empty }
+
 /-- The dictionaries in the order for a context. "The literal Context ID is used as the index in the lookup tables to select the word
 list and transforms to use. If the dictionary is not context dependent, this ID is implicitly 0 instead. If a distance goes beyond
 the dictionary for the current ID and multiple word/transform list combinations are defined, then the next dictionary is used in

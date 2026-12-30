@@ -1742,6 +1742,46 @@ paths = ["LICENSE", "contrib/puff/Makefile", "contrib/puff/zeros.raw", "test/inf
 hash = "sha256:ad103082dfceb7567cc864c3f60dee2432dad0df11c92ffd785c6842544e3fbc"
 license = "Zlib (LICENSE)"
 
+# Programs that do the same as the library, compiled and compared with (spec 062 FR5), and the tests of those that are written in other languages.
+[zlib-source]
+title = "zlib, which decompresses the messages of WebSocket in browsers and in Node"
+used-by = ["differential compression/messages", "conformance compression/messages"]
+latest = { tags = "https://github.com/madler/zlib", pattern = "refs/tags/v{version}\n" }
+
+[zlib-source.versions."1.4"]
+git = "https://github.com/madler/zlib"
+commit = "99623ef7097352da7993ba614161fd6a311e046e"
+paths = [
+  "LICENSE", "adler32.c", "crc32.c", "crc32.h", "deflate.c", "deflate.h", "gzguts.h", "inffast.c", "inffast.h", "inffixed.h", "inflate.c", "inflate.h",
+  "inftrees.c", "inftrees.h", "trees.c", "trees.h", "zconf.h", "zlib.h", "zutil.c", "zutil.h",
+]
+hash = "sha256:cf919ea85a24935a88a537ecee25616a53bc28c3f52a0c028f52328a258d5c3f"
+license = "Zlib (LICENSE)"
+
+[xxhash-source]
+title = "xxHash's reference implementation in C, with the digests that its tests ask for"
+used-by = ["differential compression/xxhash", "conformance compression/xxhash"]
+latest = { tags = "https://github.com/Cyan4973/xxHash", pattern = "refs/tags/v{version}\n" }
+
+[xxhash-source.versions."0.8.4"]
+git = "https://github.com/Cyan4973/xxHash"
+commit = "c87183a77d67f7d37e3d2d1b7eaac5e7c695e4f0"
+paths = ["LICENSE", "xxhash.h", "tests/sanity_test_vectors.h"]
+hash = "sha256:92ca54d9b9a58fba3a4d542e012d5b207e161f5d6fe35f6a64d3b81928362ce0"
+license = "BSD-2-Clause (LICENSE)"
+
+[autobahn-testsuite]
+title = "The Autobahn test suite for WebSocket: its cases with compressed messages, 12.* and 13.*, and the texts that these send"
+used-by = ["conformance compression/messages"]
+latest = { tags = "https://github.com/crossbario/autobahn-testsuite", pattern = "refs/tags/v{version}\n" }
+
+[autobahn-testsuite.versions."25.10.1"]
+git = "https://github.com/crossbario/autobahn-testsuite"
+commit = "6ed6f439dc7ed0d7432fe2cf7481b110905ecc5c"
+paths = ["LICENSE", "autobahntestsuite/autobahntestsuite/case/case12_x_x.py", "autobahntestsuite/autobahntestsuite/testdata"]
+hash = "sha256:32ff203bc4403fa798e4fe43ebceab4ca57d8abebaf348e9dfee2dbd3cfd7747"
+license = "Apache-2.0 (LICENSE)"
+
 # How drawing becomes pixels (spec 065), and the pages that CSS and SVG draw. A version is a dated publication of the W3C.
 [geometry]
 title = "Geometry Interfaces Module Level 1"

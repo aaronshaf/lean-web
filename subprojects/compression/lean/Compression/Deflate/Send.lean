@@ -1,5 +1,5 @@
-import Compression.Deflate.Compress
 import Compression.Deflate.Messages
+import Compression.Deflate.Search
 
 /-!
 # What may be sent as a compressed message (RFC 7692 §7.2.1)
@@ -210,6 +210,38 @@ theorem compressed_payloadOf {agreement : Agreement} {first : List Bool} {input 
     Gen.Deflate.headerBits)) false, h, by rw [List.length_replicate]; omega, ?_⟩
   unfold payloadOf
   rw [pack_zeros _ _ (by rw [List.length_append, headerOf, numberBits_length]; omega)]
+
+/-- The bits of a message in one block with the fixed codes, whose copies are what the algorithm of RFC 1951 §4 finds in the message itself:
+no copy leaves the window that was agreed on. -/
+def Agreement.blockOf (a : Agreement) (effort : Effort) (input : ByteArray) : List Bool :=
+  headerOf false 1 ++ (search a.reaches effort input input.size 0 {}).flatMap fixedBits ++ fixedLiteralBits Gen.Deflate.endOfBlock
+
+/-- A payload for a message, with that block. "Otherwise, the client MAY take over the LZ77 sliding window used to build the last compressed
+message." (§7.2.1) This compressor does not: its messages are read whatever the agreement says of takeover. -/
+def Agreement.compress (a : Agreement) (input : ByteArray)
+    (effort : Effort := { chain := 32, lazy := 16, good := 8, insert := 258 }) : ByteArray :=
+  payloadOf (a.blockOf effort input)
+
+/-- spec 062 FR3, FR12: that is one of the payloads that there are for the message, after any window. -/
+theorem compressed_compress (rules : Rules) (a : Agreement) (effort : Effort) (window input : ByteArray) :
+    Compressed rules a window input (a.compress input effort) := by
+  have block : Block rules a.reaches window 0 .empty false (a.blockOf effort input) input := searched_block rules _ effort window input 0 false
+  generalize hb : a.blockOf effort input = bits at block
+  have more : MessageBlocks rules a.reaches window 0 .empty (bits ++ []) input := .more block .nil
+  rw [List.append_nil] at more
+  have := compressed_payloadOf more
+  rw [← hb] at this
+  exact this
+
+/-- spec 062 FR4, FR12: messages that are compressed one by one are read as what was meant, by whoever keeps the window and by whoever forgets
+it. -/
+theorem compress_is_read (rules : Rules) (a : Agreement) (effort : Effort) (inputs : List ByteArray) (window : ByteArray) :
+    (messages {} rules a window (inputs.map (a.compress · effort))).map (fun d => (d.output, d.ended)) = inputs.map (·, .done) := by
+  have : CompressedAll rules a window inputs (inputs.map (a.compress · effort)) := by
+    induction inputs generalizing window with
+    | nil => exact .nil
+    | cons input inputs ih => exact .cons (compressed_compress rules a effort window input) (ih _)
+  exact sent_messages_are_read this
 
 /-! ## Notes for implementations (§7.3) -/
 

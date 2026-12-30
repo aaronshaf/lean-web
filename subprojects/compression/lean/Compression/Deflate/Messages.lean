@@ -76,6 +76,23 @@ def message (payload : ByteArray) (limits : Limits := {}) (rules : Rules := .sta
     (window : ByteArray := .empty) : Decoded Error :=
   (blocks agreement.reaches rules window).decodeAll (· matches .header) (payload ++ tail) limits
 
+/-- The run over some more pieces of a payload, each when it is there. -/
+def goOnWith (F : Format State Error) (limits : Limits) : (data : ByteArray) → (stop : Stop State Error) → (pieces : List ByteArray) →
+    ByteArray × Stop State Error
+  | data, stop, [] => (data, stop)
+  | data, stop, piece :: pieces => goOnWith F limits (data ++ piece) (stop.goOn F limits (data ++ piece)) pieces
+
+/-- What a message decodes to that comes in fragments, each of which is decompressed when it is there. The four octets follow the last one.
+`fragments_are_one` says that this is `message` of the whole payload. -/
+def message.ofFragments (fragments : List ByteArray) (limits : Limits := {}) (rules : Rules := .standard) (agreement : Agreement := {})
+    (window : ByteArray := .empty) : Decoded Error :=
+  let F := blocks agreement.reaches rules window
+  let (data, stop) := goOnWith F limits .empty (F.runFrom limits .empty 0 .empty F.start) (fragments ++ [tail])
+  let isWhole := match stop.why with
+    | .needsInput => stop.state matches .header && 0 < stop.pos && stop.pos = 8 * data.size
+    | _ => false
+  ⟨stop.out, (stop.pos + 7) / 8, if isWhole then .done else stop.why⟩
+
 /-- The window for the message after one that has `output`: the last bytes of everything before it, or nothing. "If the "agreed
 parameters" contain the "server_no_context_takeover" extension parameter, the client MAY decompress each new message with an empty
 LZ77 sliding window. Otherwise, the client MUST decompress each new message using the LZ77 sliding window used to process the last
@@ -128,6 +145,26 @@ theorem blocks_go_on (reaches : Nat → Nat → Bool) (rules : Rules) (past : By
   | last =>
     obtain ⟨_, _, _, h⟩ := bind_ok h
     cases h
+
+theorem goOnWith_run {F : Format State Error} (hF : F.Lawful) (limits : Limits) : ∀ (pieces : List ByteArray) (data : ByteArray),
+    goOnWith F limits data (F.runFrom limits data 0 .empty F.start) pieces =
+      (pieces.foldl (· ++ ·) data, F.runFrom limits (pieces.foldl (· ++ ·) data) 0 .empty F.start)
+  | [], _ => rfl
+  | piece :: pieces, data => by
+    unfold goOnWith
+    rw [← Format.decode_more hF data piece limits]
+    exact goOnWith_run hF limits pieces (data ++ piece)
+
+/-- spec 062 FR12: a message decodes to the same in fragments as in one piece, wherever they are cut. -/
+theorem fragments_are_one (fragments : List ByteArray) (limits : Limits) (rules : Rules) (agreement : Agreement) (window : ByteArray) :
+    message.ofFragments fragments limits rules agreement window =
+      message (fragments.foldl (· ++ ·) .empty) limits rules agreement window := by
+  have run := goOnWith_run (lawful_blocks agreement.reaches rules window) limits (fragments ++ [tail]) .empty
+  rw [List.foldl_append] at run
+  simp only [message.ofFragments, message, Format.decodeAll, run, List.foldl_cons, List.foldl_nil]
+  generalize (blocks agreement.reaches rules window).runFrom limits _ 0 .empty _ = stop
+  obtain ⟨why, pos, out, state⟩ := stop
+  cases why <;> cases state <;> rfl
 
 /-- spec 062 FR2, FR12: limits stop a message when it says more, and change nothing else. -/
 theorem message_obeys (limits : Limits) (rules : Rules) (agreement : Agreement) (window : ByteArray) :
