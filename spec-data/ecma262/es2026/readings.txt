@@ -1044,8 +1044,6 @@ sec-literals-regular-expression-literals/prose-1 8f0ce10004aceb35 parser
 sec-literals-regular-expression-literals/requirement-1 39335bd7fbf2e905 parser
 sec-literals-string-literals/prose-1 3e485c8fc01d8160 parser
 sec-liveness/definition-1 f642a1496a4f2f40 notation
-sec-liveness/definition-2 72f3308dd262f8ac machine
-sec-liveness/prose-1 6679f6050e018804 machine
 sec-localtime/requirement-1 3714b47080e49342 machine
 sec-lookahead-restrictions/prose-1 5e66eb8e1a415001 parser
 sec-lookahead-restrictions/prose-2 7a69dc60908ace56 parser
@@ -1587,7 +1585,6 @@ sec-proxy-object-internal-methods-and-internal-slots/prose-1 00e301ff513e0a47 ma
 sec-proxy-object-internal-methods-and-internal-slots/prose-2 7d33ba4d6245e4a0 machine
 sec-proxy-object-internal-methods-and-internal-slots/requirement-1 a0fde76ce479f73a machine
 sec-proxy-object-internal-methods-and-internal-slots/requirement-2 8a6f5c10aff07677 machine
-sec-proxy-object-internal-methods-and-internal-slots/requirement-3 963d53517b443145 machine
 sec-proxy.revocable/prose-1 e618da759f2d59c3 machine
 sec-proxycreate/prose-2 22217a77966a15f2 machine
 sec-quotejsonstring/prose-2 f27fd5799e33ba95 machine
