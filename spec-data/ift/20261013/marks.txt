@@ -1,0 +1,460 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+extend-font-subset Fonts.Incremental.extend, Fonts.Incremental.Progress.next, Fonts.Incremental.Progress.add, Fonts.Incremental.choose, Fonts.Incremental.candidates, Fonts.Incremental.mapsOf
+  The algorithm: Set _extendedFontSubset_ to _fontSubset_. Load the 'IFT '
+abstract-opdef-check-entry-intersection+3 Fonts.Incremental.PatchMap.intersections, Fonts.Incremental.Definition.intersects, Fonts.Incremental.Segment.intersects
+  The algorithm: For each set in _subsetDefinition_ (code points, feature
+abstract-opdef-load-patch-file+3 Fonts.Incremental.requestFor, Fonts.Incremental.Body.loaded
+  The algorithm: Parse _patchURLString_ into a URL Record using URL
+conform-required-selection-criteria Fonts.Incremental.select, Fonts.Incremental.selections, Fonts.Incremental.Candidate.common
+  The following selection criteria minimizes round trips and must be used
+fully-expanding-a-font Fonts.Incremental.fullyExpanded
+  The algorithm: Invoke Extend an Incremental Font Subset with
+ift-and-compression/1 Fonts.Incremental.mayTransformGlyphs, Fonts.Incremental.survives
+  For special care needs to be taken. If an incremental font will be
+interpreting-patch-map Fonts.Incremental.PatchMap.read, Fonts.Incremental.MapHeader.read
+  The algorithm: Check that the _patchMap_ has format equal to 2 and is
+abstract-opdef-interpret-patch-map-entry+3 Fonts.Incremental.entryAt, Fonts.Incremental.urlsAt, Fonts.Incremental.chain
+  The algorithm: For the all steps whenever data is loaded from
+sparse-bit-set-decoding Fonts.Incremental.BitSet.decode, Fonts.Incremental.BitSet.levels, Fonts.Incremental.BitSet.bits
+  The algorithm, using a FIFO (first in first out) queue _Q_: Remove the
+url-templates Fonts.Incremental.Template.expand, Fonts.Incremental.Template.expandFrom
+  The algorithm: Initialize _URLString_ to an empty byte array.
+apply-table-keyed Fonts.Incremental.applyTableKeyed, Fonts.Incremental.readTableKeyed, Fonts.Incremental.checkCompatibility, Fonts.Incremental.decodeStream, Fonts.Incremental.fontWith
+  The algorithm: Initialize _extendedFontSubset_ to be an empty font with
+apply-glyph-keyed Fonts.Incremental.applyGlyphKeyed, Fonts.Incremental.readGlyphKeyed, Fonts.Incremental.newGlyf, Fonts.Incremental.newGvar, Fonts.Incremental.newCharStrings, Fonts.Incremental.removeEntries
+  The algorithm: Check that the _patch_ is valid according to the
+encoding Fonts.Incremental.isValid, Fonts.Incremental.isConsistent, Fonts.Incremental.nexts, Fonts.Incremental.keepsItsPromise, Fonts.Incremental.isEquivalent, Fonts.Incremental.isPreserving
+  An encoder is a tool which produces an incremental font and set of
+sec Fonts.Incremental.mostPatches, Fonts.Incremental.mostInvalidating, Fonts.Incremental.candidates, Fonts.Incremental.requestFor
+  One security concern is that IFT fonts could potentially generate a large
+incremental-font Fonts.Incremental.mapsOf
+  An incremental font is a regular font that is reformatted to include
+opt-in/requirement-1 text css-fonts-4#font-tech-definitions
+  Web pages can choose to opt-in to incremental transfer for a font via the
+opt-in/requirement-2 out it asks something of authors, and nothing of who reads what they make
+  As shown in the second example, unicode-range can be used in conjuction
+opt-in/prose-1 head
+  An alternative approach is to use the which can make selections based on
+offline-usage/requirement-1 Fonts.Incremental.fullyExpanded
+  In some cases a user agent may wish to save a web page for offline use.
+font-subset Fonts.Incremental.Definition
+  A font subset is a modified version of a font file that contains only the
+font-subset-dfn/prose-1 Fonts.Incremental.Definition
+  the code points,
+font-subset-dfn/prose-2 Fonts.Incremental.Definition
+  layout features,
+font-subset-dfn/prose-3 Fonts.Incremental.Definition
+  and design-variation space.
+font-subset-dfn/requirement-1 Fonts.Incremental.isPreserving, Fonts.Incremental.Segment
+  supported by the original font. When a properly constructed font subset
+font-subset-definition Fonts.Incremental.Definition
+  A font subset definition describes the minimum data (code points, layout
+font-patch Fonts.Incremental.apply
+  A font patch is a file which encodes changes to be made to an IFT-encoded
+patch-format Fonts.Incremental.PatchFormat, Fonts.Incremental.apply
+  A patch format is a specified encoding of changes to be applied relative
+patch-application-algorithm Fonts.Incremental.apply
+  A patch format is a specified encoding of changes to be applied relative
+patch-map Fonts.Incremental.PatchMap
+  A patch map is an open type table which encodes a collection of mappings
+patch-map-entries Fonts.Incremental.Entry
+  A patch map is an open type table which encodes a collection of mappings
+patch-map-dfn/table-1 Fonts.Incremental.Entry, Fonts.Incremental.PatchMap
+  ‖ Key ‖ Value ‖ | • font subset definition: defines the base
+patch-map-dfn/prose-1 reader
+  More details of the format of patch maps can be found in § 5 Extensions
+data-types/prose-1 Fonts.Bytes.u16, Fonts.Bytes.u24, Fonts.Bytes.u32
+  Encoded data structures in the remainder of this specification are
+extending-font-subset/prose-1 Fonts.Incremental.extend
+  This section defines the algorithm that a client uses to extend an
+extending-font-subset/prose-2 Fonts.Incremental.mapsOf
+  parses the font subset's patch mappings into a list of available patches.
+extending-font-subset/prose-3 Fonts.Incremental.candidates
+  checks if any available patches match the content to be rendered.
+extending-font-subset/prose-4 Fonts.Incremental.choose, Fonts.Incremental.Progress.add
+  selects one available patch, loads it, and then applies it.
+extending-font-subset/requirement-1 Fonts.Incremental.Progress.next, Fonts.Incremental.extend
+  This process repeats until no more relevant patches remain. Since a patch
+font-patch-invalidations/prose-1 Fonts.Incremental.Invalidation, Fonts.Incremental.checkCompatibility
+  The patch mappings embedded in a font subset encode an invalidation mode
+font-patch-invalidations/prose-2 head
+  There are three invalidation modes:
+full-invalidation Fonts.Incremental.Invalidation, Fonts.Incremental.staysOfUse, Fonts.Incremental.keepsItsPromise
+  Full Invalidation: when this patch is applied all other patches currently
+partial-invalidation Fonts.Incremental.Invalidation, Fonts.Incremental.staysOfUse, Fonts.Incremental.keepsItsPromise
+  Partial Invalidation: when this patch is applied all other patches in the
+no-invalidation Fonts.Incremental.Invalidation, Fonts.Incremental.staysOfUse, Fonts.Incremental.keepsItsPromise
+  No Invalidation: no other patches will be invalidated by the application
+font-patch-invalidations/prose-3 Fonts.Incremental.PatchFormat.invalidation
+  The invalidation mode of a specific patch is encoded in its format
+default-layout-features/requirement-1 Fonts.Incremental.featuresOf
+  Most text shapers have a set of layout features which are always enabled
+extend-font-subset/prose-1 Fonts.Incremental.extend, Fonts.Incremental.Choice
+  The following algorithm is used by a client to extend an incremental font
+extend-font-subset/requirement-1 Fonts.Incremental.Choice, Fonts.Incremental.choose
+  First, patch mapping entries may list more than one URL string, where
+extend-font-subset/prose-2 Fonts.Incremental.staysOfUse, Fonts.Incremental.inOrder
+  Second, § 4.1 Patch Invalidations is used to determine which patches
+abstract-opdef-extend-an-incremental-font-subset Fonts.Incremental.extended
+  Extend an Incremental Font Subset
+extend-font-subset/prose-3 head
+  The inputs to this algorithm are:
+extend-font-subset/prose-4 Fonts.Incremental.Progress
+  _fontSubset_: an incremental font subset.
+extend-font-subset/prose-5 Fonts.Incremental.requestFor
+  _initialFontURL_: a URL which identifies the location of the initial
+extend-font-subset/prose-6 Fonts.Incremental.Target
+  _targetSubsetDefinition_: the font subset definition that the client
+extend-font-subset/prose-7 head
+  The algorithm outputs:
+extend-font-subset/requirement-2 Fonts.Incremental.extended, Fonts.Incremental.Outcome
+  _extendedFontSubset_: an extended version of _fontSubset_. May or may not
+extend-font-subset/prose-8 head
+  Check entry intersection
+extend-font-subset/prose-9 head
+  The inputs to this algorithm are:
+extend-font-subset/prose-10 Fonts.Incremental.Entry
+  _mappingEntry_: a patch map entry.
+extend-font-subset/prose-11 Fonts.Incremental.Definition
+  _subsetDefinition_: a font subset definition.
+extend-font-subset/prose-12 head
+  The algorithm outputs:
+extend-font-subset/prose-13 Fonts.Incremental.PatchMap.intersects
+  _intersects_: true if _subsetDefinition_ intersects _mappingEntry_,
+extend-font-subset/prose-14 head
+  Load patch file
+extend-font-subset/prose-15 head
+  The inputs to this algorithm are:
+extend-font-subset/requirement-3 Fonts.Incremental.requestFor
+  _patchURLString_: A string ( encoded) identifying the patch file to load.
+extend-font-subset/prose-16 Fonts.Incremental.requestFor
+  _initialFontURL_: a URL which identifies the location of the initial
+extend-font-subset/prose-17 head
+  The algorithm outputs:
+extend-font-subset/prose-18 Fonts.Incremental.Body.loaded
+  _patchFile_: the content (bytes) identified by _patchURLString_.
+abstract-opdef-handle-errors Fonts.Incremental.Outcome, Fonts.Incremental.Progress.add
+  Handle errors
+extend-font-subset/requirement-4 Fonts.Incremental.Outcome, Fonts.Incremental.shown, Fonts.Incremental.supports
+  If the extending the font subset process has failed with an error, then
+extend-font-subset/requirement-5 Fonts.Incremental.Progress.add, Fonts.Incremental.choose
+  If the error occurred during Load patch file, then the client may
+extend-font-subset/requirement-6 Fonts.Incremental.extend
+  In the case of all other errors the client must not attempt to further
+invalidating-patch-selection/requirement-1 Fonts.Incremental.select
+  During execution of the Extend an Incremental Font Subset algorithm in
+target-subset-definitions/requirement-1 Fonts.Incremental.definitionOf, Fonts.Incremental.extended
+  The Extend an Incremental Font Subset algorithm takes as an input a
+target-subset-definitions/prose-1 Fonts.Incremental.definitionOf
+  Each span of text which generates a subset definition is built from only
+shaping-unit Fonts.Incremental.Letter
+  Where a shaping unit is a span of text which the client will process
+ift-font-coverage/requirement-1 Fonts.Incremental.shown
+  Given some incremental font (whether the initial font or one that has
+ift-font-coverage/requirement-2 Fonts.Incremental.supports
+  During fallback processing a client would typically check the font's cmap
+ift-font-coverage/prose-1 Fonts.Incremental.shown
+  Split the content up into the shaping units (see § 4.5 Target Subset
+ift-font-coverage/prose-2 head
+  For each shaping unit there are two checks:
+ift-font-coverage/prose-3 Fonts.Incremental.supports
+  First, if for any code point in the shaping unit there is not a cmap
+ift-font-coverage/prose-4 Fonts.Incremental.supports
+  Second, compute the corresponding font subset definition and execute the
+ift-font-coverage/prose-5 Fonts.Incremental.shown
+  Any shaping units that passed both checks can be rendered in their
+ift-font-coverage/requirement-3 Fonts.Incremental.supportedSpans
+  The client may also wish to know what the font can render at a more
+ift-font-coverage/requirement-4 Fonts.Incremental.supportedSpans
+  Any text from the shaping unit which is not covered by one of the
+fully-expanding-a-font/prose-1 Fonts.Incremental.fullyExpanded
+  This sections defines an algorithm that can be used to transform an
+abstract-opdef-fully-expand-a-font-subset Fonts.Incremental.fullyExpanded
+  Fully Expand a Font Subset
+fully-expanding-a-font/prose-2 head
+  The inputs to this algorithm are:
+fully-expanding-a-font/prose-3 Fonts.Incremental.fullyExpanded
+  _fontSubset_: an incremental font subset.
+fully-expanding-a-font/prose-4 head
+  The algorithm outputs:
+fully-expanding-a-font/prose-5 Fonts.Incremental.fullyExpanded
+  _expandedFont_: an font that is not incremental.
+caching-incremental-fonts/prose-1 Fonts.Incremental.extended
+  Incremental fonts that have been extended contain all of the state needed
+font-format-extensions/requirement-1 Fonts.Incremental.mapsOf, Fonts.Incremental.rules
+  An incremental font follows the existing format, but includes two new
+ift-and-compression/prose-1 Fonts.Incremental.unpacked, Fonts.Incremental.survives
+  It is common when using fonts on the web to compress them with a
+ift-and-compression/prose-2 Fonts.Incremental.survives
+  The bytes of each table are unmodified by the process of encoding then
+ift-and-compression/prose-3 Fonts.Incremental.unpacked
+  Since the incremental font transfer extension algorithm (§ 4 Extending a
+cff/prose-1 head
+  For incremental fonts that contain glyph outlines stored in a CFF or CFF2
+cff/requirement-1 Fonts.Incremental.rules, Fonts.Incremental.endOfCharStrings
+  CFF and CFF2 tables in an incremental font must have the CharStrings
+cff/requirement-2 Fonts.Incremental.rules, Fonts.Incremental.otherElements
+  CFF and CFF2 tables in an incremental font must not have any other data
+cff/requirement-3 Fonts.Incremental.rules, Fonts.Incremental.charStringTables, Fonts.Incremental.ownCharStrings
+  The 'IFT ' patch map table must contain an offset (cffCharStringsOffset
+cff/prose-2 Fonts.Incremental.newCharStrings
+  These three requirements allow for the glyph keyed patch application
+cff/requirement-4 out it asks something of authors, and nothing of who reads what they make
+  CFF or CFF2 subroutinization is compatible with the incremental font
+patch-map-table/prose-1 Fonts.Incremental.PatchMap.read, Fonts.Incremental.Progress.next
+  This section describes the encoding of the patch map and defines an
+patch-map-table-encoding Fonts.Incremental.MapHeader
+  Patch Map Table encoding:
+patch-map-table/table-1 Fonts.Incremental.MapHeader.read, Fonts.Incremental.writeMap, Fonts.Incremental.compatibilityIdAt, Fonts.Incremental.areNew
+  ‖ Type ‖ Name ‖ Description ‖ | uint8 | format | Set to 2,
+mapping-entries Fonts.Incremental.PatchMap.read
+  Mapping Entries encoding:
+patch-map-table/table-2 Fonts.Incremental.PatchMap.read
+  ‖ Type ‖ Name ‖ Description ‖ | uint8 | entries[variable] | Byte
+mapping-entry Fonts.Incremental.entryAt
+  Mapping Entry encoding:
+patch-map-table/table-3 Fonts.Incremental.entryAt, Fonts.Incremental.urlsAt, Fonts.Incremental.putEntry
+  ‖ Type ‖ Name ‖ Description ‖ | uint8 | formatFlags | A bit
+patch-map-table/requirement-1 out it asks something of authors, and nothing of who reads what they make
+  If an encoder is producing patches that will be stored on a file system
+design-space-segment Fonts.Incremental.Segment
+  Design Space Segment encoding:
+patch-map-table/table-4 Fonts.Incremental.Segment, Fonts.Incremental.entryAt
+  ‖ Type ‖ Name ‖ Description ‖ | Tag | tag | Axis tag value. | |
+interpreting-patch-map/prose-1 Fonts.Incremental.PatchMap.read
+  This algorithm is used to convert a patch map into a list of patch map
+abstract-opdef-interpret-patch-map Fonts.Incremental.PatchMap.read
+  Interpret Patch Map
+interpreting-patch-map/prose-2 head
+  The inputs to this algorithm are:
+interpreting-patch-map/prose-3 Fonts.Incremental.PatchMap.read
+  _patchMap_: a Patch Map Table.
+interpreting-patch-map/prose-4 head
+  The algorithm outputs:
+interpreting-patch-map/prose-5 Fonts.Incremental.PatchMap
+  _entryList_: a list of patch map entries.
+interpreting-patch-map/prose-6 head
+  Interpret Patch Map Entry
+interpreting-patch-map/prose-7 head
+  The inputs to this algorithm are:
+interpreting-patch-map/prose-8 Fonts.Incremental.entryAt
+  _priorEntryList_: a list of entries prior to this one.
+interpreting-patch-map/prose-9 Fonts.Incremental.entryAt
+  _entryBytes_: a byte array that contains an encoded Mapping Entry.
+interpreting-patch-map/requirement-1 Fonts.Incremental.urlsAt
+  _idStringBytes_ (optional): a byte array the contains entry ID strings.
+interpreting-patch-map/prose-10 Fonts.Incremental.Cursor
+  _lastEntryId_: the last generated entry id.
+interpreting-patch-map/prose-11 Fonts.Incremental.entryAt
+  _defaultPatchFormat_: the default patch format if one isn't specified.
+interpreting-patch-map/prose-12 Fonts.Incremental.urlsAt
+  _urlTemplate_: the URL template used to locate patches.
+interpreting-patch-map/prose-13 head
+  The algorithm outputs:
+interpreting-patch-map/prose-14 Fonts.Incremental.Cursor
+  _entryId_: the last generated numeric or string id of this entry.
+interpreting-patch-map/prose-15 Fonts.Incremental.Entry
+  _entry_: a single entry.
+interpreting-patch-map/prose-16 Fonts.Incremental.Cursor
+  _consumedBytes_: the number of bytes used to encode the entry.
+interpreting-patch-map/prose-17 Fonts.Incremental.Cursor
+  _consumedIdStringBytes_: the number of bytes used to encode the entry id
+interpreting-patch-map/requirement-2 Fonts.Incremental.Entry
+  _ignored_: if true, then this entry should be ignored.
+remove-entries-patch-map/prose-1 Fonts.Incremental.removeEntries
+  This algorithm is used to remove entries from a patch map. This removal
+abstract-opdef-remove-entries-from-a-patch-map Fonts.Incremental.removeEntries
+  Remove Entries from a Patch Map
+remove-entries-patch-map/prose-2 head
+  The inputs to this algorithm are:
+remove-entries-patch-map/requirement-1 Fonts.Incremental.removeEntries
+  _patchMap_: a Patch Map Table. May be modified by this procedure.
+remove-entries-patch-map/prose-3 Fonts.Incremental.removeEntries
+  _patchURLString_: URL string for a patch which identifies the entries to
+remove-entries-patch-map/prose-4 Fonts.Incremental.removeEntries
+  This algorithm is a modified version of Interpret Patch Map, invoke
+remove-entries-patch-map/prose-5 Fonts.Incremental.removeEntries
+  During step 8 and 9 of Interpret Patch Map Entry: compare the URL string
+remove-entries-patch-map/prose-6 Fonts.Incremental.removeEntries
+  The return value of Interpret Patch Map is not used.
+sparse-bit-set-decoding/prose-1 Fonts.Incremental.BitSet.decode, Fonts.Incremental.BitSet.nodesOf
+  A sparse bit set is a data structure which compactly stores a set of
+sparse-bit-set-decoding/prose-2 Fonts.Incremental.BitSet.charactersOf
+  In the context of a Patch Map Table a sparse bit set is used to store a
+sparse-bit-set Fonts.Incremental.BitSet.decode
+  Sparse Bit Set encoding:
+sparse-bit-set-decoding/table-1 Fonts.Incremental.BitSet.decode, Fonts.Incremental.BitSet.encode
+  ‖ Type ‖ Name ‖ Description ‖ | uint8 | header | Bits 0 (least
+sparse-bit-set-decoding/requirement-1 Fonts.Incremental.BitSet.decode
+  The exact length of _treeData_ is initially unknown, it's length is
+branch-factor-encoding Fonts.Incremental.BitSet.decode
+  Branch Factor Encoding:
+sparse-bit-set-decoding/table-2 Fonts.Incremental.BitSet.decode, Fonts.Incremental.BitSet.encode
+  ‖ Bit 1 ‖ Bit 0 ‖ Branch Factor (B) ‖ Maximum Height (H) ‖ | 0
+sparse-bit-set-decoding/prose-3 Fonts.Incremental.BitSet.decode
+  Sparse bit sets that have an encoded height (H) which is larger than the
+abstract-opdef-decoding-sparse-bit-set-treedata Fonts.Incremental.BitSet.decode
+  Decoding sparse bit set treeData
+sparse-bit-set-decoding/prose-4 head
+  The inputs to this algorithm are:
+sparse-bit-set-decoding/prose-5 Fonts.Incremental.BitSet.decode
+  _treeData_: array of bytes to be decoded.
+sparse-bit-set-decoding/prose-6 Fonts.Incremental.BitSet.decode
+  _bias_: unsigned integer value added to each decoded set member.
+sparse-bit-set-decoding/prose-7 head
+  The algorithm outputs:
+sparse-bit-set-decoding/prose-8 Fonts.Incremental.Numbers
+  _S_: a set of unsigned integers.
+url-templates/prose-1 Fonts.Incremental.Template.expand
+  URL templates are used to compress the URL strings associated with each
+url-templates/prose-2 Fonts.Incremental.Template.expandFrom
+  URL templates are encoded as a series of one byte op codes that either
+url-templates/prose-3 head
+  The algorithm for decoding and expanding a URL template follows.
+abstract-opdef-expand-url-template Fonts.Incremental.Template.expand
+  Expand URL Template
+url-templates/prose-4 head
+  The inputs to this algorithm are:
+url-templates/prose-5 Fonts.Incremental.Template.expand
+  _urlTemplateBytes_: an array of bytes the contains the URL template.
+url-templates/requirement-1 Fonts.Incremental.EntryId
+  _entryID_: the ID of an entry. May be either an unsigned integer or an
+url-templates/prose-6 head
+  The algorithm outputs:
+url-templates/prose-7 Fonts.Incremental.Template.expand
+  _URLString_: an array of bytes representing the URL string. Encoded as.
+url-templates/prose-8 head
+  Op Code Reference Table
+url-templates/table-1 Fonts.Incremental.Template.expandFrom, Fonts.Incremental.Template.variable?
+  ‖ Name ‖ Op Code Value ‖ Insertion Operation ‖ | Insert id32 |
+url-templates/prose-9 head
+  Expansion Variables
+url-templates/table-2 Fonts.Incremental.Template.variable?, Fonts.Incremental.Template.bytesOf, Fonts.Incremental.Template.base32hex, Fonts.Incremental.Template.base64url
+  ‖ Variable ‖ Value ‖ | _id32_ | The input _entryID_ encoded as a
+font-patch-formats/prose-1 Fonts.Incremental.apply
+  In incremental font transfer font subsets are extended by applying
+font-patch-formats-summary/prose-1 head
+  The following patch formats are defined by this specification:
+font-patch-formats-summary/prose-2 Fonts.Incremental.applyTableKeyed
+  § 6.2 Table Keyed: a collection of brotli encoded binary diffs that use
+font-patch-formats-summary/prose-3 Fonts.Incremental.applyGlyphKeyed
+  § 6.3 Glyph Keyed: a collection of opaque binary blobs, each associated
+font-patch-formats-summary/prose-4 reader
+  More detailed descriptions of each algorithm can be found in the
+font-patch-formats-summary/prose-5 head
+  The following format numbers are used to identify the patch format and
+font-patch-formats-summary/table-1 Fonts.Incremental.PatchFormat.of?, Fonts.Incremental.PatchFormat.invalidation
+  ‖ Format Number ‖ Name ‖ Invalidation ‖ | 1 | § 6.2 Table Keyed
+table-keyed/requirement-1 Fonts.Incremental.readTableKeyed, Fonts.Incremental.applyTableKeyed
+  A table keyed patch contains a collection of patches which are applied to
+table-keyed-patch Fonts.Incremental.readTableKeyed
+  Table keyed patch encoding:
+table-keyed/table-1 Fonts.Incremental.readTableKeyed, Fonts.Incremental.writeTableKeyed
+  ‖ Type ‖ Name ‖ Description ‖ | Tag | format | Identifies the
+table-keyed/prose-1 Fonts.Incremental.readTableKeyed
+  The difference between two consecutive offsets in the patches array gives
+tablepatch Fonts.Incremental.TablePatch
+  TablePatch encoding:
+table-keyed/table-2 Fonts.Incremental.TablePatch, Fonts.Incremental.readTableKeyed
+  ‖ Type ‖ Name ‖ Description ‖ | Tag | tag | The tag that
+apply-table-keyed/prose-1 Fonts.Incremental.applyTableKeyed
+  This patch application algorithm is used to apply a table keyed patch to
+abstract-opdef-apply-table-keyed-patch Fonts.Incremental.applyTableKeyed
+  Apply table keyed patch
+apply-table-keyed/prose-2 head
+  The inputs to this algorithm are:
+apply-table-keyed/prose-3 Fonts.Incremental.applyTableKeyed
+  _baseFontSubset_: a font subset which is to be extended.
+apply-table-keyed/prose-4 Fonts.Incremental.applyTableKeyed
+  _patch_: a table keyed patch to be applied to _baseFontSubset_.
+apply-table-keyed/prose-5 Fonts.Incremental.applyTableKeyed
+  _compatibilityId_: The ID number from the 'IFT ' or 'IFTX' table of
+apply-table-keyed/prose-6 head
+  The algorithm outputs:
+apply-table-keyed/prose-7 Fonts.Incremental.applyTableKeyed
+  _extendedFontSubset_: a font subset that has been extended by the
+glyph-keyed/prose-1 Fonts.Incremental.applyGlyphKeyed
+  A glyph keyed patch contains a collection of data chunks that are each
+glyph-keyed-patch Fonts.Incremental.readGlyphKeyed
+  Glyph keyed patch encoding:
+glyph-keyed/table-1 Fonts.Incremental.readGlyphKeyed, Fonts.Incremental.writeGlyphKeyed
+  ‖ Type ‖ Name ‖ Description ‖ | Tag | format | Identifies the
+glyphpatches Fonts.Incremental.GlyphPatches
+  GlyphPatches encoding:
+glyph-keyed/table-2 Fonts.Incremental.GlyphPatches.read, Fonts.Incremental.writeGlyphKeyed
+  ‖ Type ‖ Name ‖ Description ‖ | uint32 | glyphCount | The number
+glyph-keyed/prose-2 Fonts.Incremental.GlyphPatches.read
+  The difference between two consecutive offsets in the glyphDataOffsets
+apply-glyph-keyed/prose-1 Fonts.Incremental.applyGlyphKeyed
+  This patch application algorithm is used to apply a glyph keyed patch to
+abstract-opdef-apply-glyph-keyed-patch Fonts.Incremental.applyGlyphKeyed
+  Apply glyph keyed patch
+apply-glyph-keyed/prose-2 head
+  The inputs to this algorithm are:
+apply-glyph-keyed/prose-3 Fonts.Incremental.applyGlyphKeyed
+  _baseFontSubset_: a font subset which is to be extended.
+apply-glyph-keyed/prose-4 Fonts.Incremental.applyGlyphKeyed
+  _patch_: a glyph keyed patch to be applied to _baseFontSubset_.
+apply-glyph-keyed/prose-5 Fonts.Incremental.applyGlyphKeyed
+  _patchURLString_: the URL string where the patch data is located.
+apply-glyph-keyed/prose-6 Fonts.Incremental.applyGlyphKeyed
+  _compatibilityId_: The compatibility ID from the 'IFT ' or 'IFTX' table
+apply-glyph-keyed/prose-7 head
+  The algorithm outputs:
+apply-glyph-keyed/prose-8 Fonts.Incremental.applyGlyphKeyed
+  _extendedFontSubset_: a font subset that has been extended by the
+encoding/prose-1 Fonts.Incremental.isEquivalent, Fonts.Incremental.isPreserving
+  When an encoder is used to transform an existing font file into and
+encoding/requirement-1 reader
+  This may be important for cases where a foundry or other rights-owner of
+encoding/requirement-2 Fonts.Incremental.isValid
+  However, nothing about these requirements on encoding conformance is
+content-inference-from-character-set/prose-1 reader
+  IFT exposes, to the server hosting a Web font, information on the set of
+content-inference-from-character-set/requirement-1 reader
+  For some languages, which use a very large character set (Chinese and
+content-inference-from-character-set/prose-2 reader
+  More specifically, a IFT font includes a collection of unicode code point
+content-inference-from-character-set/requirement-2 Fonts.Incremental.Discretion, Fonts.Incremental.Discretion.target, Fonts.Incremental.Discretion.extra
+  CSS Fonts 4 § 15.1 What information might this feature expose to Web
+content-inference-from-character-set/prose-3 reader
+  CSS Fonts 4 § 15.8 What data does this specification expose to an
+content-inference-from-character-set/requirement-3 out it asks something of authors, and nothing of who reads what they make
+  When a content and/or site author chooses to use an IFT font, they
+encoding-privacy/prose-1 reader
+  The way that IFT fonts are encoded has a significant impact on the how
+encoding-privacy/prose-2 reader
+  An IFT font is broken down into a collection of patches with associated
+encoding-privacy/prose-3 Fonts.Incremental.PatchMap.groups
+  Each unique code point, feature, and design space configuration supported
+encoding-privacy/requirement-1 out it asks something of authors, and nothing of who reads what they make
+  The typical frequency of occurrence of a code point or feature affects
+encoding-privacy/prose-4 reader
+  Simulations conducted during the development of this specification found
+encoding-privacy/requirement-2 Fonts.Incremental.PatchMap.groups, Fonts.Incremental.PatchMap.groupSizes, Fonts.Incremental.PatchMap.tooTelling
+  Encoders should assess each condition in produced encodings and determine
+encoding-privacy/prose-5 Fonts.Incremental.PatchMap.groupSizes
+  `A or B or C or D`: has an effective group size of 4 and meets the
+encoding-privacy/prose-6 Fonts.Incremental.PatchMap.groupSizes
+  `A and B and C AND D`: has an effective group size of 1 and does not meet
+encoding-privacy/prose-7 Fonts.Incremental.PatchMap.groupSizes
+  `(A or B or C or D) AND (E or F)`: has an effective group size of 2 due
+encoding-privacy/requirement-3 Fonts.Incremental.PatchMap.tooTelling
+  Encoders should provide configuration controls for the level of privacy
+encoding-privacy/requirement-4 out it is about a user interface, which no program can see
+  When an encoder provides such flexibility in the degree to which a given
+per-origin/requirement-1 head
+  As required by:
+per-origin/requirement-2 text css-fonts-4#web-fonts
+  *"A Web Font must not be accessible in any other Document from the one
+per-origin/prose-1 text css-fonts-4#web-fonts
+  Since IFT fonts are treated the same as regular fonts in CSS (§ 2 Opt-In
+per-origin/prose-2 head
+  Similar requirements apply to font palette values:
+per-origin/requirement-3 text css-fonts-4#font-palette-values
+  *"An author-defined font color palette must only be available to the
+w3c-conformant-algorithms/requirement-1 reader
+  Requirements phrased in the imperative as part of algorithms (such as
+w3c-conformant-algorithms/prose-1 reader
+  Conformance requirements phrased as algorithms or specific steps can be

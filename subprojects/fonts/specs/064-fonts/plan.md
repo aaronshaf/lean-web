@@ -13,7 +13,7 @@ Lane: fonts. The order of work is that of the units each step unlocks, across th
 | Adobe's #5177 | operators of charstrings | 47 of 47 |
 | Adobe's #5176 | formats of tables; operators of DICTs | 15 of 15; 52 of 52 by name, and 14 of them used |
 | Apple's TrueType manual | structures of tables that OpenType does not have | 0 of 107, and four tables that are described in another form |
-| WOFF 1 and 2 | structures | 0 of 8 |
+| WOFF 1.0, WOFF 2.0, Incremental Font Transfer | units of the texts | all 442, each read a second time |
 | HarfBuzz's tests of shaping (its own, Adobe's, Unicode's) | lines | 0 of 5,835, of 276 and of 753 |
 | OTS's fonts, good, bad and fuzzed | fonts | 0 of 426 |
 | WPT's `css/WOFF2` | files | 0 of 909 |

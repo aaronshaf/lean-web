@@ -1,0 +1,282 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+SimpleGlyph Fonts.Woff.Two.glyphOf, Fonts.Woff.Two.Triplet.read, Fonts.Woff.Two.putPoints
+  For a simple glyph (when nContour > 0), the process continues as follows:
+Introduction-0/prose-1 reader
+  This document specifies the WOFF2 font packaging format. This format was
+Notation_1/requirement-1 reader
+  The all-uppercase key words *"MUST"*, *"MUST NOT"*, *"REQUIRED"*,
+Notation_1/prose-1 reader
+  This document includes sections of text that are called out as *"Notes"*
+Notation_1/prose-2 reader
+  This document also uses hexadecimal numerical notation *"0x..."* to
+General-0/requirement-1 text css-fonts-4#font-face-rule
+  The primary purpose of the WOFF2 format is to efficiently package fonts
+General-0/requirement-2 reader
+  The input font file may contain a number of various font data tables
+FileStructure-0/requirement-1 Fonts.Woff.Two.unpack, Fonts.Woff.Two.pack
+  The structure of WOFF2 files is similar to that of SFNT and WOFF 1.0 font
+FileStructure-0/requirement-2 Fonts.Woff.Two.unpack, Fonts.Woff.mustFollow
+  A complete WOFF2 file consists of several blocks of data: a 48-byte
+FileStructure-0/table-1 Fonts.Woff.Two.unpack, Fonts.Woff.Two.assemble
+  ‖ WOFF2 File ‖ | WOFF2Header | File header with basic font type and
+DataTypes-0/table-1 Fonts.Woff.Two.read255, Fonts.Woff.Two.readBase128, Fonts.Bytes.i16
+  ‖ Data Types ‖ | UInt8 | 8-bit unsigned integer. | | Int16 | 16-bit
+255UInt16-0/requirement-1 Fonts.Woff.Two.read255, Fonts.Woff.Two.put255
+  255UInt16 is a variable-length encoding of an unsigned integer in the
+255UInt16-0/requirement-2 Fonts.Woff.Two.read255, Fonts.Woff.Two.put255
+  Note that the encoding is not unique. For example, the value 506 can be
+UIntBase128-0/prose-1 Fonts.Woff.Two.readBase128
+  UIntBase128 is a different variable length encoding of unsigned integers,
+UIntBase128-0/requirement-1 Fonts.Woff.Two.readBase128, Fonts.Woff.Two.putBase128
+  UIntBase128 encoding format allows a possibility of sub-optimal encoding,
+woff20Header-0/prose-1 head
+  The WOFF 2.0 header includes an identifying signature and provides the
+woff20Header-0/table-1 Fonts.Woff.Two.Header, Fonts.Woff.Two.Header.read
+  ‖ WOFF2 Header ‖ | UInt32 | signature | 0x774F4632 'wOF2' | | UInt32
+woff20Header-0/requirement-1 Fonts.Woff.Two.Header.read, Fonts.Woff.Two.unpack, Fonts.Woff.Two.assemble
+  The interpretation of the WOFF2 Header is the same as the WOFF Header in
+font_directory-0/requirement-1 Fonts.Woff.Two.Directory, Fonts.Woff.Two.Directory.read
+  The font directory section consists of the table directory, containing a
+table_dir_format-0/prose-1 Fonts.Woff.Two.Entry, Fonts.Woff.Two.Entry.read
+  The table directory is an array of WOFF2 table directory entries, as
+table_dir_format-0/prose-2 Fonts.Woff.Two.partsOf, Fonts.Woff.directoryOf
+  Contrary to the way how table directory entries are specified in the
+table_dir_format-0/requirement-1 Fonts.Woff.Two.recordsOf, Fonts.Woff.Two.isInOrder
+  In order to simplify the font decoding process an encoder MUST reorder
+table_dir_format-0/prose-3 head
+  The format of each individual table directory entry is as follows:
+table_dir_format-0/table-1 Fonts.Woff.Two.Entry, Fonts.Woff.Two.Entry.read
+  ‖ TableDirectoryEntry ‖ | UInt8 | flags | table type and flags | |
+table_dir_format-0/prose-4 Fonts.Woff.Two.Entry.read, Fonts.Woff.Two.isNull
+  The interpretation of the flags field is as follows. Bits [0..5] contain
+table_dir_format-0/requirement-2 Fonts.Woff.Two.Entry.read
+  Where more than one transformation version is defined for a given table
+table_dir_format-0/requirement-3 Fonts.Woff.Two.putEntry, Fonts.Woff.Two.Entry.read
+  Whether a font table is encoded with a known table tag or explicitly
+table_dir_format-0/requirement-4 Fonts.Woff.Two.Entry.read
+  There is a predefined extension mechanism for any custom table tag that
+table_dir_format-0/table-2 Fonts.Woff.Two.Entry.read, Fonts.Woff.Two.putEntry
+  ‖ Known Table Tags ‖ ‖ Flag ‖ Tag ‖ Flag ‖ Tag ‖ Flag ‖
+table_dir_format-0/requirement-5 Fonts.Woff.Two.Entry.read, Fonts.Woff.Two.putEntry
+  Following the flags (and the optional tag field) are one or two length
+table_dir_format-0/prose-5 Fonts.Woff.Two.Entry.read
+  The transformLength field is present in the table directory entry if, and
+collection_dir_format-0/prose-1 Fonts.Woff.Two.isCollection, Fonts.Woff.Two.Directory.read
+  The collection directory is present only if the input font is a
+collection_dir_format-0/prose-2 Fonts.Woff.Two.packCollection
+  If input font is a collection, the table directory contains a single
+collection_dir_format-0/prose-3 head
+  The Collection directory starts with the Collection Header followed by an
+collection_dir_format-0/table-1 Fonts.Woff.Two.Directory.read, Fonts.Woff.Two.packCollection
+  ‖ CollectionHeader ‖ | UInt32 | version | The Version of the TTC
+collection_dir_format-0/prose-4 head
+  Collection font entries specify each font in the collection (defined by
+collection_dir_format-0/table-2 Fonts.Woff.Two.FontEntry, Fonts.Woff.Two.FontEntry.read
+  ‖ CollectionFontEntry ‖ | 255UInt16 | numTables | The number of
+collection_dir_format-0/requirement-1 Fonts.Woff.Two.packCollection
+  A table whose offset is referred to by multiple Offset Tables in the
+collection_dir_format-0/requirement-2 Fonts.Woff.Two.packCollection
+  If an input font file is a font collection that contains multiple unique
+collection_dir_format-0/requirement-3 Fonts.Woff.Two.packCollection
+  An encoder, when processing a font collection, MUST preserve the same
+collection_dir_format-0/requirement-4 Fonts.Woff.Two.collectionOf, Fonts.Woff.Two.unpack
+  A decoder MUST restore the collection with the same number of fonts and
+collection_dir_format-0/requirement-5 Fonts.Woff.Two.unpack, Fonts.Woff.Two.collectionOf
+  A decoder, when processing a font collection, MUST recreate the same
+table_format-0/requirement-1 Fonts.Woff.Two.partsOf, Fonts.Woff.Two.unpack
+  The CompressedFontData field in a WOFF2 file contains the concatenation
+table_format-0/requirement-2 Fonts.Woff.Two.unpack
+  The process of decoding the table data in a WOFF2 font file can be
+table_format-0/requirement-3 Fonts.Woff.Two.Entry.size, Fonts.Woff.Two.tablesOf
+  Certain tables (such as glyf, loca and hmtx tables, identified by their
+table_format-0/requirement-4 Fonts.Woff.Two.fontWith, Fonts.Woff.Two.collectionOf, Fonts.Woff.Two.tablesOf
+  The decompressed and reconstructed table data MUST be stored in the
+table_format-0/requirement-5 Fonts.Woff.Two.partsOf
+  The sum of the origLength (for non-transformed tables) and
+table_format-0/prose-1 Fonts.Woff.Two.tablesOf
+  According to the curent version of the WOFF2, a transform can be applied
+table_format-0/requirement-6 Fonts.Woff.Two.recordsOf, Fonts.Woff.Two.pack
+  The WOFF 2.0 transformations applied to certain tables are designed to
+table_format-0/requirement-7 Fonts.Woff.Two.withFlag, Fonts.Woff.Two.plain
+  The WOFF 2.0 encoders MUST also set bit 11 of the 'flags' field of the
+glyf_table_format-0/requirement-1 Fonts.Woff.Two.isNull, Fonts.Woff.Two.tablesOf
+  The glyf table data can be presented in the WOFF2 file in one of two
+glyf_table_format-0/prose-1 reader
+  The version *"0"* of the glyf table transformation (as defined by the
+glyf_table_format-0/requirement-2 Fonts.Woff.Two.tablesOf
+  Regardless of the implementation details of the glyph record
+glyf_table_format-0/prose-2 Fonts.Woff.Two.Streams, Fonts.Woff.Two.readGlyf
+  For greater compression effectiveness, the glyf table is split into
+glyf_table_format-0/table-1 Fonts.Woff.Two.GlyfHeader, Fonts.Woff.Two.Streams, Fonts.Woff.Two.readGlyf, Fonts.Woff.Two.overlapSize
+  ‖ Transformed glyf Table ‖ ‖ Data Type ‖ Semantic ‖ Description
+glyf_table_format-0/prose-3 reader
+  The format is best characterized by describing the decoding process,
+glyf_table_format-0/requirement-3 Fonts.Woff.Two.Written.add, Fonts.Woff.Two.writeGlyf
+  Included in the Transformed glyf Table is a bboxBitmap indicating for
+glyf_table_format-0/requirement-4 Fonts.Woff.Two.glyphOf, Fonts.Woff.Two.bitOf, Fonts.Woff.Two.bitmapSize
+  A decoder MUST perform similar calculations if the bounding box is to be
+glyf_table_format-0/prose-4 Fonts.Woff.Two.glyfOf
+  Upon reading the Transformed glyf Table, the decoding process iterates
+ReconstructingGlyhs-0/prose-1 head
+  The reconstruction process begins by performing the following step to
+ReconstructingGlyhs-0/prose-2 Fonts.Woff.Two.glyphOf
+  Read a Int16 from the nContour stream. Store this in the numberOfContours
+EmptyGlyph-0/requirement-1 Fonts.Woff.Two.glyphOf, Fonts.Woff.Two.glyfOf
+  Reconstruction of an empty glyph (when nContour = 0) is a simple step
+SimpleGlyph/requirement-1 Fonts.Woff.Two.writeGlyf, Fonts.Woff.Two.Written.add, Fonts.Woff.Two.bytesOfBits
+  The optionFlags field bit 0 indicates the presence of the additional
+SimpleGlyph/requirement-2 Fonts.Woff.Two.readGlyf, Fonts.Woff.Two.glyphOf, Fonts.Woff.Two.putPoints
+  The decoder MUST check the optionFlags bit0 value to determine whether
+CompositeGlyph0/prose-1 head
+  For a composite glyph (nContour == -1), the following steps take the
+CompositeGlyph0/requirement-1 Fonts.Woff.Two.copyComponents, Fonts.Woff.Two.componentSize
+  1a. Read a UInt16 from compositeStream. This is interpreted as a
+CompositeGlyph0/prose-2 Fonts.Woff.Two.copyComponents
+  2a. Read the number of argument bytes as determined in step 1a from the
+CompositeGlyph0/prose-3 Fonts.Woff.Two.glyphOf, Fonts.Woff.Two.copyComponents
+  3a. If any of the flag words had the FLAG_WE_HAVE_INSTRUCTIONS bit (bit
+BoundingBox/prose-1 Fonts.Woff.Two.glyphOf
+  For both simple and composite glyphs, if the corresponding bit in the
+BoundingBox/requirement-1 Fonts.Woff.Two.glyphOf
+  A composite glyph MUST have an explicitly supplied bounding box. The
+triplet_decoding-0/prose-1 Fonts.Woff.Two.Triplet.read, Fonts.Woff.Two.glyphOf
+  Simple glyph data structure defines all contours that comprise a glyph
+triplet_decoding-0/prose-2 Fonts.Woff.Two.Triplet.read, Fonts.Woff.Two.glyphOf
+  The most significant bit of a flag indicates whether the point is on- or
+triplet_decoding-0/prose-3 head
+  Each of the 128 index values define the following properties and
+triplet_decoding-0/prose-4 Fonts.Woff.Two.Triplet
+  Byte count (total number of bytes used for this set of coordinate values
+triplet_decoding-0/prose-5 Fonts.Woff.Two.Triplet
+  Number of bits used to represent X coordinate value (X bits).
+triplet_decoding-0/prose-6 Fonts.Woff.Two.Triplet
+  Number of bits used to represent Y coordinate value (Y bits).
+triplet_decoding-0/prose-7 Fonts.Woff.Two.Triplet
+  An additional incremental amount to be added to X bits value (delta X).
+triplet_decoding-0/prose-8 Fonts.Woff.Two.Triplet
+  An additional incremental amount to be added to Y bits value (delta Y).
+triplet_decoding-0/prose-9 Fonts.Woff.Two.Triplet
+  The sign of X coordinate value (X sign).
+triplet_decoding-0/prose-10 Fonts.Woff.Two.Triplet
+  The sign of Y coordinate value (Y sign).
+triplet_decoding-0/prose-11 Fonts.Woff.Two.Triplet.of
+  Please note that “Byte Count” field reflects total size of the
+triplet_decoding-0/table-1 Fonts.Woff.Two.Triplet.of, Fonts.Woff.Two.tripletFor?
+  ‖ Triplet Encoding ‖ ‖ Index ‖ Byte Count ‖ X bits ‖ Y bits
+triplet_decoding-0/prose-12 reader
+  For additional information and background on the triplet encoding please
+loca_table_format-0/requirement-1 Fonts.Woff.Two.tablesOf, Fonts.Woff.Two.entryOf
+  The loca table data can be presented in the WOFF2 file in one of two
+loca_table_format-0/prose-1 head
+  The version *"0"* of the loca table transformation (as defined by the
+loca_table_format-0/requirement-2 Fonts.Woff.Two.tablesOf, Fonts.Woff.Two.glyfOf
+  The transformLength of the transformed loca table MUST always be zero.
+loca_table_format-0/requirement-3 Fonts.Woff.Two.glyfOf
+  The loca table MUST be reconstructed when the glyf table is decoded. The
+hmtx_table_format-0/requirement-1 Fonts.Woff.Two.isNull, Fonts.Woff.Two.tablesOf
+  The hmtx table data can be presented in the WOFF2 file in one of two
+hmtx_table_format-0/prose-1 reader
+  The transformation version *"1"* exploits the built-in redundancy of the
+hmtx_table_format-0/table-1 Fonts.Woff.Two.hmtxOf, Fonts.Woff.Two.writeHmtx?
+  ‖ Transformed hmtx table format ‖ ‖ Data Type ‖ Semantic ‖
+hmtx_table_format-0/requirement-2 Fonts.Woff.Two.writeHmtx?, Fonts.Woff.Two.packCollection
+  If the hmtx table transform is both applicable and desired, the encoder
+hmtx_table_format-0/requirement-3 Fonts.Woff.Two.hmtxOf
+  When the table directory flags indicate that the hmtx transform is
+table_order-0/prose-1 head
+  The following constraints on valid WOFF2 files are intended to facilitate
+table_order-0/requirement-1 Fonts.Woff.Two.isInOrder, Fonts.Woff.Two.recordsOf
+  The loca table MUST follow the glyf table in the table directory. When
+Metadata-0/requirement-1 text woff#Metadata
+  The WOFF2 file MAY contain a block of extended metadata. The
+Metadata-0/requirement-2 Fonts.Woff.Two.unpack, Fonts.Woff.Two.assemble
+  However, while in a WOFF 1 file the extended metadata block is stored
+Metadata-0/requirement-3 Fonts.Woff.Two.unpack, Fonts.Woff.Two.assemble, Fonts.Woff.mustFollow
+  The metadata block MUST follow immediately after the compressed font data
+Private-0/requirement-1 Fonts.Woff.Two.Unpacked
+  The WOFF2 file MAY include a block of arbitrary data, allowing font
+Private-0/requirement-2 Fonts.Woff.Two.unpack, Fonts.Woff.Two.assemble, Fonts.Woff.mustFollow
+  The private data block, if present, MUST be the last block in the WOFF
+IMT-0/prose-1 reader
+  This appendix registers a new Internet Media type, under the font top
+IMT-0/prose-2 reader
+  WOFF 2.0
+IMT-0/prose-3 head
+  Type name:
+IMT-0/prose-4 Fonts.Woff.mediaTypes
+  font
+IMT-0/prose-5 head
+  Subtype name:
+IMT-0/prose-6 Fonts.Woff.mediaTypes
+  woff2
+IMT-0/requirement-1 head
+  Required parameters:
+IMT-0/prose-7 reader
+  None.
+IMT-0/requirement-2 head
+  Optional parameters:
+IMT-0/prose-8 reader
+  None.
+IMT-0/prose-9 head
+  Encoding considerations:
+IMT-0/prose-10 reader
+  Binary.
+IMT-0/prose-11 head
+  Interoperability considerations:
+IMT-0/requirement-3 reader
+  WOFF 2.0 is an improvement on WOFF 1.0. The two formats have different
+IMT-0/prose-12 head
+  Published specification:
+IMT-0/prose-13 reader
+  This media type registration is extracted from the WOFF 2.0 specification
+IMT-0/prose-14 head
+  Applications that use this media type:
+IMT-0/prose-15 reader
+  WOFF 2.0 is used by Web browsers, often in conjunction with HTML and CSS.
+IMT-0/prose-16 head
+  Additional information:
+IMT-0/prose-17 head
+  Magic number(s):
+IMT-0/requirement-4 Fonts.Woff.Two.signature, Fonts.Woff.Two.Header.read
+  The signature field in the WOFF header MUST contain the *"magic number"*
+IMT-0/prose-18 head
+  File extension(s):
+IMT-0/prose-19 reader
+  woff2
+IMT-0/prose-20 head
+  Macintosh file type code(s):
+IMT-0/prose-21 reader
+  (no code specified)
+IMT-0/prose-22 head
+  Macintosh Universal Type Identifier code:
+IMT-0/prose-23 reader
+  org.w3c.woff2
+IMT-0/prose-24 head
+  @font-face Format:
+IMT-0/prose-25 Fonts.Woff.faceFormats
+  woff2
+IMT-0/prose-26 head
+  Fragment Identifiers
+IMT-0/prose-27 reader
+  See Section 4.2 of [RFC8081]
+IMT-0/prose-28 head
+  Person & email address to contact for further information:
+IMT-0/prose-29 reader
+  Chris Lilley (www-font@w3.org).
+IMT-0/prose-30 head
+  Intended usage:
+IMT-0/prose-31 reader
+  COMMON
+IMT-0/prose-32 head
+  Restrictions on usage:
+IMT-0/prose-33 reader
+  None
+IMT-0/prose-34 head
+  Author:
+IMT-0/prose-35 reader
+  The WOFF2 specification is a work product of the World Wide Web
+IMT-0/prose-36 head
+  Change controller:
+IMT-0/prose-37 reader
+  The W3C has change control over this specification.

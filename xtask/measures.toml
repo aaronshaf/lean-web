@@ -210,3 +210,33 @@ lean = ["Web"]
 
 [svg2.by-lane]
 "wpt/svg" = "check"
+
+[woff]
+lean = ["Fonts.Woff.One", "Fonts.Woff.Wire", "Fonts.Woff.Metadata", "Fonts.Woff.Xml"]
+
+[woff.suites]
+"fonts/woff" = "622 fonts of the W3C's suite for WOFF 1.0 at c509acda: 303 of `Format`, 295 of `UserAgent` and 24 of `AuthoringTool`"
+
+[woff.comparisons]
+"fonts/woff" = "fonts of the corpus in files that a program writes and then changes by a byte, in OTS, which Chromium and Firefox read them with"
+
+[woff2]
+lean = ["Fonts.Woff.Two", "Fonts.Woff.Wire", "Fonts.Woff.Metadata", "Fonts.Woff.Xml"]
+
+[woff2.suites]
+"fonts/woff2" = "487 fonts of the W3C's suite for WOFF 2.0, whose generators are at c509acda and whose files at 1fd8cd58: 296 of `Format`, 167 of `Decoder` and 24 of `AuthoringTool`"
+"wpt/css/WOFF2" = "599 pages of WPT's `css/WOFF2` with 299 fonts"
+
+[woff2.comparisons]
+"fonts/woff2" = "fonts of the corpus in files that Google's `woff2` 116d85ce writes, and the same files changed by a byte, in that decoder, which the browsers have"
+
+[woff2.after]
+# Text in a page has to be shaped, laid out and drawn.
+"wpt/css/WOFF2" = "css-fonts-4"
+
+[ift]
+lean = ["Fonts.Incremental"]
+suites = "none: the text's repository and WPT have no tests of it, and the encoder's own are for its code"
+
+[ift.comparisons]
+"fonts/ift" = "fonts that the working group's encoder 46bc01c4 cuts into patches, extended for random sets of characters, features and axes, in fontations 47a30161"

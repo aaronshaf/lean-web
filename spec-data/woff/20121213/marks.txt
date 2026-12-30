@@ -1,0 +1,424 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+conform-langselect Fonts.Woff.Metadata.choose, Fonts.Woff.Metadata.languageOf
+  The user agent SHOULD choose which of the available text elements to
+Introduction/requirement-1 reader
+  This document specifies a simple compressed file format for fonts,
+Introduction/requirement-2 Fonts.Woff.One.unpack, Fonts.Woff.One.pack
+  The WOFF format is a container for the table-based sfnt structure used in
+Introduction/requirement-3 Fonts.Woff.One.pack, Fonts.Woff.isWellFormed
+  The structure and contents of decoded font data exactly match those of a
+Notation/requirement-1 reader
+  The all-uppercase key words *"MUST"*, *"MUST NOT"*, *"REQUIRED"*,
+Notation/prose-1 reader
+  This document includes sections of text that are called out as *"Notes"*
+General/requirement-1 text css-fonts-4#font-face-rule
+  The primary purpose of the WOFF format is to package fonts linked to Web
+OverallStructure/prose-1 reader
+  The structure of WOFF files is similar to the structure of sfnt fonts: a
+OverallStructure/requirement-1 Fonts.Woff.One.pack, Fonts.Woff.One.unpack
+  The main body of the file consists of the same collection of font data
+OverallStructure/requirement-2 Fonts.Woff.mustFollow, Fonts.Woff.isPadding
+  A complete WOFF file consists of several blocks: a 44-byte header,
+OverallStructure/table-1 Fonts.Woff.One.pack, Fonts.Woff.One.unpack
+  ‖ WOFF File ‖ | WOFFHeader | File header with basic font type and
+OverallStructure/prose-2 head
+  Data values stored in the WOFF Header and WOFF Table Directory sections
+OverallStructure/table-2 Fonts.Bytes.u32, Fonts.Bytes.u16, Fonts.Woff.put32, Fonts.Woff.put16
+  ‖ Data types ‖ | UInt32 | 32-bit (4-byte) unsigned integer in
+OverallStructure/prose-3 Fonts.Woff.Block
+  All sizes and offsets described in this document are assumed to be in
+WOFFHeader/prose-1 head
+  The header includes an identifying signature and indicates the specific
+WOFFHeader/table-1 Fonts.Woff.One.Header, Fonts.Woff.One.Header.read
+  ‖ WOFFHeader ‖ | UInt32 | signature | 0x774F4646 'wOFF' | | UInt32 |
+WOFFHeader/requirement-1 Fonts.Woff.One.Header.read, Fonts.Woff.One.signature
+  The signature field in the WOFF header MUST contain the *"magic number"*
+WOFFHeader/prose-2 Fonts.Woff.One.Header
+  The flavor field corresponds to the *"sfnt version"* field found at the
+WOFFHeader/requirement-2 Fonts.Woff.One.Header
+  The WOFF majorVersion and minorVersion fields specify the version number
+WOFFHeader/requirement-3 Fonts.Woff.One.sfntSize, Fonts.Woff.One.unpack
+  The totalSfntSize field is the sum of the uncompressed font table sizes,
+WOFFHeader/requirement-4 Fonts.searchFields, Fonts.Woff.directoryOf
+  The sfnt header includes three fields (searchRange, entrySelector and
+WOFFHeader/requirement-5 Fonts.Woff.Extras.of, Fonts.Woff.mustFollow
+  If either or both of the metadata or private blocks is not present, the
+WOFFHeader/requirement-6 Fonts.Woff.One.Header.read, Fonts.Woff.One.pack
+  The header includes a reserved field; this MUST be set to zero. If this
+TableDirectory/prose-1 Fonts.Woff.One.Entry.read
+  The table directory is an array of WOFF table directory entries, as
+TableDirectory/table-1 Fonts.Woff.One.Entry, Fonts.Woff.One.Entry.read
+  ‖ WOFF TableDirectoryEntry ‖ | UInt32 | tag | 4-byte sfnt table
+TableDirectory/prose-2 Fonts.Woff.One.Entry
+  The format of tag values are defined by the specifications for sfnt
+TableDirectory/requirement-1 Fonts.Woff.round4, Fonts.Woff.pad4, Fonts.Woff.mustFollow, Fonts.Woff.One.unpack
+  The sfnt format specifications require that font tables be aligned on
+TableDirectory/requirement-2 Fonts.Woff.mustFollow, Fonts.Woff.Block.isBefore
+  If the offset and compLength values indicate a byte range that overlaps
+TableDirectory/requirement-3 Fonts.Woff.One.Entry.data, Fonts.Woff.One.pack
+  If the length of a compressed font table would be the same as or greater
+TableDirectory/requirement-4 Fonts.Woff.directoryOf, Fonts.Woff.One.pack
+  The sfnt font specifications require that table directory entries are
+TableDirectory/requirement-5 Fonts.Woff.isWellFormed, Fonts.Woff.One.pack
+  sfnt fonts store a checksum for each table in the table directory, and an
+TableDirectory/prose-3 reader
+  A WOFF file contains the same set of font tables as the input font from
+TableDirectory/prose-4 Fonts.Woff.isWellFormed
+  A well-formed input font does not have structural anomalies such as
+TableDirectory/requirement-6 head
+  To ensure that lossless round-trip conversion from sfnt to WOFF and back
+TableDirectory/prose-5 head
+  Font table padding
+TableDirectory/requirement-7 Fonts.Woff.isWellFormed
+  The OpenType/OFF specification is not entirely clear about whether all
+TableDirectory/prose-6 head
+  No *"hidden"* data
+TableDirectory/prose-7 Fonts.Woff.isWellFormed
+  The OpenType/OFF specification does not explicitly prohibit the presence
+TableDirectory/prose-8 head
+  Header fields are correct
+TableDirectory/requirement-8 Fonts.Woff.isWellFormed
+  The OpenType/OFF header fields (searchRange, entrySelector, rangeShift)
+TableDirectory/prose-9 head
+  Checksums are correct
+TableDirectory/requirement-9 Fonts.Woff.isWellFormed
+  The WOFF specification says that table checksums must be validated (and
+TableDirectory/prose-10 head
+  No overlapping tables
+TableDirectory/requirement-10 Fonts.Woff.isWellFormed
+  The offset and length values in the input sfnt table directory must not
+TableDirectory/requirement-11 Fonts.Woff.One.pack, Fonts.Woff.isWellFormed
+  The result of creating a WOFF file and then decoding this to regenerate
+DataTables/requirement-1 Fonts.Woff.One.Entry.data, Fonts.Woff.One.inflate, Fonts.Woff.One.pack
+  The font data tables in the WOFF file are exactly the same as the tables
+DataTables/requirement-2 Fonts.Woff.mustFollow, Fonts.Woff.One.pack
+  The font data tables MUST be stored immediately following the table
+DataTables/requirement-3 Fonts.Woff.One.pack, Fonts.Woff.One.unpack
+  Font tables in WOFF files MUST be stored in the same order as the
+Metadata/requirement-1 Fonts.Woff.One.unpack, Fonts.Woff.Extras
+  The WOFF file MAY include a block of extended metadata. This may be more
+Metadata/requirement-2 Fonts.Woff.One.Unpacked, Fonts.Woff.One.unpack, Fonts.Woff.Metadata.told
+  The presence (or absence) and content of the metadata block MUST NOT
+Metadata/requirement-3 Fonts.Woff.One.pack
+  If present, the metadata MUST be compressed; it is never stored in
+Metadata/requirement-4 Fonts.Woff.mustFollow, Fonts.Woff.One.pack
+  The metadata block MUST follow immediately after the last font table. As
+Metadata/requirement-5 Fonts.Woff.Metadata.read, Fonts.Woff.Xml.document?, Fonts.Woff.Xml.withLines
+  The extended metadata MUST be well-formed XML encoded in UTF-8.
+Metadata/requirement-6 Fonts.Woff.Metadata.read, Fonts.Woff.One.unpack
+  The schema for the extended metadata XML is described below. If the
+Metadata/prose-1 reader
+  This description is also available as a RelaxNG schema. In the event of a
+Metadata/requirement-7 Fonts.Woff.Metadata.languageOf
+  Several elements store their data in text child elements; this is to
+Metadata/requirement-8 Fonts.Woff.Metadata.choose, Fonts.Woff.Metadata.ranges
+  The syntax of values of the xml:lang attribute can be found in BCP47
+Metadata/requirement-9 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  Such localizable elements are indicated by the statement *"This element
+Metadata/prose-2 head
+  metadata element
+Metadata/requirement-10 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  The main element. This element is REQUIRED.
+Metadata/table-1 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ attributes ‖ | version | A version number indicating the format
+Metadata/requirement-11 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  All first-level child elements of the metadata are OPTIONAL, and may
+Metadata/requirement-12 Fonts.Woff.Metadata.shown, Fonts.Woff.Metadata.choose
+  The extension element is intended to allow vendors to include metadata
+Metadata/prose-3 head
+  uniqueid element
+Metadata/requirement-13 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  A unique identifier string for the font. This element is recommended, but
+Metadata/table-2 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ attributes ‖ | id | The identification string. This attribute is
+Metadata/requirement-14 reader
+  The string defined in the uniqueid element is not guaranteed to be truly
+Metadata/prose-4 head
+  vendor element
+Metadata/requirement-15 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  Information about the font vendor. This element is recommended, but not
+Metadata/table-3 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ attributes ‖ | name | The name of the font vendor. This attribute
+Metadata/prose-5 head
+  credits element
+Metadata/requirement-16 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  Credit information for the font. This can include any type of credit the
+Metadata/table-4 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ children ‖ | credit | One or more child elements |
+Metadata/prose-6 head
+  credit element
+Metadata/requirement-17 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  A single credit record. If present, it MUST be a child of the credits
+Metadata/table-5 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ attributes ‖ | name | The name of the entity being credited. This
+Metadata/prose-7 head
+  description element
+Metadata/requirement-18 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  An arbitrary text description of the font's design, its history, etc.
+Metadata/table-6 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ attributes ‖ | url | The url for more information about the font
+Metadata/prose-8 head
+  license element
+Metadata/requirement-19 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  Licensing information for the font. This element is OPTIONAL. If present,
+Metadata/table-7 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ attributes ‖ | url | The url for the license, more information
+Metadata/prose-9 head
+  copyright element
+Metadata/requirement-20 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  The copyright for the font. This element is OPTIONAL. If present, it MUST
+Metadata/table-8 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ children ‖ | text | One or more child elements containing character
+Metadata/prose-10 head
+  trademark element
+Metadata/requirement-21 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  The trademark for the font. This element is OPTIONAL. If present, it MUST
+Metadata/table-9 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ children ‖ | text | One or more child elements containing character
+Metadata/prose-11 head
+  licensee element
+Metadata/requirement-22 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  The licensee of the font. This element is OPTIONAL. If present, it MUST
+Metadata/table-10 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ attributes ‖ | name | The name of the licensee. This attribute is
+Metadata/prose-12 reader
+  Although the metadata elements and structure defined above are expected
+Metadata/prose-13 head
+  extension element
+Metadata/requirement-23 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  A container element for extended metadata provided by the vendor. Zero or
+Metadata/table-11 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ attributes ‖ | id | An arbitrary identifier defined by the vendor.
+Metadata/prose-14 head
+  item element
+Metadata/requirement-24 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  At least one item element MUST be present in each extension container.
+Metadata/table-12 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ attributes ‖ | id | An arbitrary identifier defined by the vendor.
+Metadata/prose-15 head
+  name element
+Metadata/requirement-25 Fonts.Woff.Metadata.shown, Fonts.Woff.Metadata.choose
+  Zero or more name elements may be used to provide a human-friendly name
+Metadata/requirement-26 Fonts.Woff.Metadata.shown, Fonts.Woff.Metadata.choose
+  One or more name elements are also used to provide a human-friendly name
+Metadata/table-13 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ attributes ‖ | xml:lang | A language tag as defined in BCP47
+Metadata/prose-16 head
+  value element
+Metadata/requirement-27 Fonts.Woff.Metadata.shown, Fonts.Woff.Metadata.choose
+  One or more value elements are used to provide the value of a specific
+Metadata/table-14 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ attributes ‖ | xml:lang | A language tag as defined in BCP47
+Metadata/requirement-28 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  Where text elements are used to contain (localizable) content, further
+Metadata/prose-17 head
+  text element
+Metadata/requirement-29 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  An element used to contain a particular localization of a metadata
+Metadata/table-15 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ attributes ‖ | xml:lang | A language tag (as specified in BCP47
+Metadata/prose-18 head
+  div element
+Metadata/prose-19 reader
+  A block-level element used, for example, to contain a paragraph.
+Metadata/table-16 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ attributes ‖ | dir | The text direction, either ltr (for *"left to
+Metadata/prose-20 head
+  span element
+Metadata/prose-21 reader
+  An inline element used, for example, to indicate a run of text with a
+Metadata/table-17 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  ‖ attributes ‖ | dir | The text direction, either ltr (for *"left to
+Metadata/prose-22 Fonts.Woff.Metadata.schema, Fonts.Woff.Metadata.check
+  The text elements used to hold (localizable) text for a number of the
+Metadata/prose-23 reader
+  Appendix A includes several examples of the content of the metadata
+Private/requirement-1 Fonts.Woff.One.Unpacked
+  The WOFF file MAY include a block of arbitrary data, allowing font
+Private/requirement-2 Fonts.Woff.mustFollow, Fonts.Woff.One.pack
+  The private data block, if present, MUST be the last block in the WOFF
+appendix-a/prose-1 reader
+  This appendix is purely informative, not a normative part of the WOFF
+appendix-a/prose-2 reader
+  This *"dummy"* metadata block illustrates the use of the metadata
+appendix-a/prose-3 reader
+  A real-life example of a simple metadata block (reproduced by permission
+appendix-a/prose-4 reader
+  Another example of a metadata block (reproduced by permission of Ascender
+appendix-a/prose-5 reader
+  Here is an example of how the div element could be used, modified from a
+appendix-a/prose-6 reader
+  The original metadata file contained:
+appendix-a/prose-7 reader
+  Using the div element, this could become:
+appendix-b/prose-1 reader
+  This appendix registers a new MIME media type, in conformance with BCP 13
+appendix-b/prose-2 head
+  Type name:
+appendix-b/prose-3 Fonts.Woff.mediaTypes
+  application
+appendix-b/prose-4 head
+  Subtype name:
+appendix-b/prose-5 Fonts.Woff.mediaTypes
+  font-woff
+appendix-b/requirement-1 head
+  Required parameters:
+appendix-b/prose-6 reader
+  None.
+appendix-b/requirement-2 head
+  Optional parameters:
+appendix-b/prose-7 reader
+  None.
+appendix-b/prose-8 head
+  Encoding considerations:
+appendix-b/prose-9 reader
+  binary.
+appendix-b/prose-10 head
+  Security considerations:
+appendix-b/requirement-3 reader
+  Fonts are interpreted data structures that represent collections of glyph
+appendix-b/requirement-4 reader
+  WOFF is based on the table-based SFNT (scalable font) format which is
+appendix-b/requirement-5 reader
+  WOFF fonts may contain 'hints' for the alignment of graphical elements of
+appendix-b/requirement-6 reader
+  Widespread use of fonts as necessary component of visual content
+appendix-b/requirement-7 Fonts.Woff.One.inflate
+  WOFF uses gzip compression. The WOFF header contains the uncompressed
+appendix-b/requirement-8 reader
+  WOFF does not provide privacy protections internally; if needed, these
+appendix-b/requirement-9 Fonts.Woff.One.Unpacked
+  WOFF has a private data block facility, which may contain arbitrary
+appendix-b/prose-11 head
+  Interoperability considerations:
+appendix-b/prose-12 head
+  Published specification:
+appendix-b/prose-13 reader
+  This media type registration is extracted from the WOFF specification at
+appendix-b/prose-14 head
+  Applications that use this media type:
+appendix-b/prose-15 reader
+  WOFF is used by Web browsers, often in conjunction with HTML and CSS.
+appendix-b/prose-16 head
+  Additional information:
+appendix-b/prose-17 head
+  Magic number(s):
+appendix-b/requirement-10 Fonts.Woff.One.signature, Fonts.Woff.One.Header.read
+  The signature field in the WOFF header MUST contain the *"magic number"*
+appendix-b/prose-18 head
+  File extension(s):
+appendix-b/prose-19 reader
+  woff
+appendix-b/prose-20 head
+  Macintosh file type code(s):
+appendix-b/prose-21 reader
+  (no code specified)
+appendix-b/prose-22 head
+  Macintosh Universal Type Identifier code:
+appendix-b/prose-23 reader
+  org.w3c.woff
+appendix-b/prose-24 head
+  Fragment Identifiers
+appendix-b/prose-25 reader
+  none.
+appendix-b/prose-26 head
+  Person & email address to contact for further information:
+appendix-b/prose-27 reader
+  Chris Lilley (www-font@w3.org).
+appendix-b/prose-28 head
+  Intended usage:
+appendix-b/prose-29 reader
+  COMMON
+appendix-b/prose-30 head
+  Restrictions on usage:
+appendix-b/prose-31 reader
+  None
+appendix-b/prose-32 head
+  Author:
+appendix-b/prose-33 reader
+  The WOFF specification is a work product of the World Wide Web
+appendix-b/prose-34 head
+  Change controller:
+appendix-b/prose-35 reader
+  The W3C has change control over this specification.
+changes/requirement-1 reader
+  The following changes have been made, relative to the 27 July 2010 First
+changes/prose-1 reader
+  Clarified that WOFF is a font packaging or wrapper format, not a new font
+changes/prose-2 reader
+  Clarified padding and byte-alignment requirements throughout
+changes/prose-3 reader
+  Preferred the term 'input font' rather than 'original file' to describe
+changes/prose-4 reader
+  Clarified that any subsetting, checksum-correction, or DSIG invalidating
+changes/prose-5 reader
+  Clarified meaning of totalSfntSize.
+changes/prose-6 reader
+  Defined what is meant by a well formed input font.
+changes/requirement-2 reader
+  Clarified meaning of 'invalid metadata' - must be well-formed,
+changes/requirement-3 reader
+  Clarified which elements and attributes in the XML are required; for
+changes/prose-7 reader
+  Clarified that the id attribute is not of type ID in the XML sense
+changes/prose-8 reader
+  Added link to a RelaxNG grammar, which tries to express the same
+changes/prose-9 reader
+  Added reminder to check for overflow when decompressing.
+changes/requirement-4 reader
+  Added a Media Type registration template as required by W3C Media Type
+changes/prose-10 reader
+  Separated normative and informative references.
+changes/prose-11 reader
+  Switched to upper-case for RFC-2119 keywords.
+changes/prose-12 reader
+  Added id and class attributes to all testable assertions.
+changes/prose-13 reader
+  Added some non-normative explanatory notes.
+changes/prose-14 reader
+  Minor clarifications to wording throughout.
+changes/prose-15 reader
+  Some re-ordering of text to group related assertions or to improve
+changes/prose-16 reader
+  Added this Changes appendix.
+changes/prose-17 reader
+  The following changes were made as a result of Last Call:
+changes/prose-18 reader
+  Language attributes now reference BCP47, and use xml:lang.
+changes/requirement-5 reader
+  Added optional div and span elements that can be used to provide
+changes/prose-19 reader
+  Added dir and class attributes to metadata elements.
+changes/prose-20 reader
+  Removed summary of conformance requirements (duplicated material from the
+changes/prose-21 reader
+  Somewhat rearranged and clarified description of the metadata format.
+changes/prose-22 reader
+  Noted that same-origin requirements are at risk, in the expectation that
+changes/prose-23 reader
+  Mention the need to compute the binary search fields when reconstructing
+changes/prose-24 reader
+  Require that metadata be encoded in UTF-8, rather than allowing either
+changes/prose-25 reader
+  A color-coded diff between the editors draft used to prepare the Last
+changes/prose-26 reader
+  The following changes were made after publication of the Candidate
+changes/prose-27 reader
+  Removed (previously at-risk) text specifying same-origin requirements for
+changes/prose-28 reader
+  Moved CSS3-Fonts from normative to informative section, due to removal of
+changes/requirement-6 reader
+  Corrected erroneous use of MUST in a general introductory statement
+changes/prose-29 reader
+  A color-coded diff between the editors draft used to prepare the
+changes/prose-30 reader
+  The following changes were made after publication of the Proposed
+changes/prose-31 reader
+  The security considerations section of the Media Type Registration
+errata-in-woff-1.0-w3c-recommendation-of-2012-dec-13/prose-1 head
+  2017-Feb-28 Internet Media Type
+errata-in-woff-1.0-w3c-recommendation-of-2012-dec-13/prose-2 Fonts.Woff.mediaTypes
+  Due to the new font top-level type introduced by RFC 8081, the type
+errata-in-woff-1.0-w3c-recommendation-of-2012-dec-13/prose-3 Fonts.Woff.mediaTypes
+  It is replaced by the more intuitive font/woff from RFC 8081.

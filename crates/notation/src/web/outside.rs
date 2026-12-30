@@ -431,6 +431,38 @@ impl<'a> Outside<'a> {
             out.push(read?);
         }
         let listed = out.iter().map(|read| read.unit.unit.clone()).collect();
+        // A sub-project's library can do what a list says: then its mark names the Lean, as that of any other sentence does.
+        if entries.is_empty() {
+            let marked = marks_of(web)?;
+            let known = self.known.with(BTreeMap::new(), &web.book, |_| false);
+            for read in &mut out {
+                let Some((mark, begins)) = marked.get(&read.unit.unit) else { continue };
+                let says = on_a_line(&read.unit.says);
+                ensure!(
+                    says.starts_with(begins.as_str()),
+                    "{}: the words of {} are others: {}",
+                    web.data.join("marks.txt").display(),
+                    read.unit.unit,
+                    beginning(&says)
+                );
+                let all = marks(mark).with_context(|| format!("{}: {}", web.name, read.unit.unit))?;
+                let is_lean = matches!(all[..], [marks::Mark::Lean(_)]);
+                ensure!(
+                    is_lean,
+                    "{}: the list {} is done by Lean and nothing else",
+                    web.name,
+                    read.unit.unit
+                );
+                known
+                    .check(&all, "")
+                    .with_context(|| format!("{}: the mark of {}", web.name, read.unit.unit))?;
+                let own = std::iter::once(mark.as_str()).chain(known.lean_of(&all));
+                read.as_ = own.collect::<Vec<_>>().join("\n");
+                read.number = known.number(&says, mark, &all);
+                read.unit.mark = Some(mark.clone());
+                read.unit.waits = BTreeSet::from([SECOND.to_string()]);
+            }
+        }
         out.extend(self.of_others(web, page, (&entries, &corrections), &listed)?);
         // Who has read which.
         for read in &mut out {
@@ -550,6 +582,9 @@ impl<'a> Outside<'a> {
         let name = &web.name;
         let introduced = introduced(page);
         let mut marked = marks_of(web)?;
+        if entries.is_empty() {
+            marked.retain(|unit, _| !lists.contains(unit));
+        }
         let mut out: Vec<Read> = Vec::new();
         let mut counts: BTreeMap<(String, &'static str), usize> = BTreeMap::new();
         let mut number_under = |heading: &str, kind: &'static str| {
@@ -1024,10 +1059,14 @@ pub fn mark(outside: &Outside, web: &Web, lines: &str) -> Result<()> {
     let mut all = marks_of(web)?;
     let has_numbers = all.values().any(|(_, words)| words.starts_with('#'));
     let mut count = 0;
+    let has_entries = web.sections()?.iter().any(|section| !section.entries.is_empty());
     let read_of = |unit: &str| {
         let read = units.iter().find(|read| read.unit.unit == unit);
         let read = read.with_context(|| format!("{} has no unit `{unit}`", web.name))?;
-        ensure!(read.unit.kind != "algorithm", "{unit} is a list of steps, which has an entry");
+        ensure!(
+            read.unit.kind != "algorithm" || !has_entries,
+            "{unit} is a list of steps, which has an entry"
+        );
         Ok(read)
     };
     let mut lines = lines.lines().filter(|line| !line.trim().is_empty() && !line.starts_with('#')).peekable();

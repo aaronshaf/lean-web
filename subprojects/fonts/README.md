@@ -131,7 +131,31 @@ example (ranges : Ranges) (ordered : InOrder ranges) (glyph : Nat) :
   coverageIndex_isIndex ranges ordered glyph
 ```
 
-**Not there yet:** which glyph a character has, shaping, hinting, colors, WOFF and WOFF2, and the pixels that a browser draws, which has its own way to compute them.
+**Open a font that a page brought.** WOFF 1.0 and WOFF 2.0 are fonts that are compressed: `Woff.One.unpack` and `Woff.Two.unpack` give the font back, and each condition for which the standards refuse a file is a fault. `pack` goes the other way, with a compressor that you give it, of zlib for the first and of Brotli for the second:
+
+```lean
+import Fonts.Woff.One
+
+open Fonts
+
+/-- A stream of zlib that only stores, for up to 65,535 bytes. -/
+def stored (data : ByteArray) : ByteArray :=
+  let (a, b) := data.foldl (init := (1, 0)) fun (a, b) x => let a := (a + x.toNat) % 65521; (a, (b + a) % 65521)
+  let (n, rest) := (data.size, 0xFFFF - data.size)
+  Woff.put32 (⟨#[0x78, 1, 1, .ofNat n, .ofNat (n / 0x100), .ofNat rest, .ofNat (rest / 0x100)]⟩ ++ data) (b * 0x10000 + a)
+
+/-- A font with a single table of null bytes. -/
+def font : ByteArray := Woff.fontOf 0x00010000 [{ tag := .of "post", data := .mk (Array.replicate 32 0), checksum := 0 }]
+
+#eval (Woff.One.pack stored font >>= Woff.One.unpack).toOption.map fun file => (file.header.numTables, file.font == font)
+-- some (1, true)
+#eval match Woff.One.unpack font with | .ok _ => none | .error why => some why
+-- some (Fonts.Fault.broken "no WOFF file")
+```
+
+`Fonts.Incremental` has W3C's Incremental Font Transfer: which patches a font asks for when a page needs more characters, and the font with these patches applied (`Incremental.extended`).
+
+**Not there yet:** which glyph a character has, shaping, hinting, colors, and the pixels that a browser draws, which has its own way to compute them.
 
 ## What is in this folder
 

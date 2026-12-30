@@ -1,7 +1,8 @@
 #![forbid(unsafe_code)]
 //! `fonts-tables`: the structures and the tables of numbers of the OpenType specification, as Lean (spec 064 FR23; spec 003 FR8).
 //!
-//! - `take` writes the rows of the pages in `external/opentype/` into `spec-data/opentype/<version>/`.
+//! - `take` writes the rows of the pages in `external/opentype/` into `spec-data/opentype/<version>/`, and those of the tables of WOFF 2.0 and Incremental Font Transfer into
+//!   `spec-data/woff2/` and `spec-data/ift/`.
 //! - `gen` makes the modules from these rows, and from what the pages say in prose, which is in `prose.txt` by hand; and one from the
 //!   tables of Adobe's notes on CFF, whose rows are in `spec-data/cff/`.
 //! - `gen --check` compares the modules with what `gen` writes, and where the pages are there, the rows with those that `take` finds.
@@ -9,11 +10,13 @@
 //! The suites `fonts/structures` and `fonts/values` compare what the modules say with the pages again.
 
 mod data;
+mod ift;
 mod lean;
 mod model;
 mod notes;
 mod prose;
 mod rows;
+mod woff;
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -32,6 +35,12 @@ const NOTES: &str = "subprojects/fonts/spec-data/cff/";
 /// The files of the rows.
 const STRUCTURES: &str = "structures.txt";
 const NUMBERS: &str = "numbers.txt";
+/// The rows of WOFF 2.0, by its version.
+const WOFF2: &str = "subprojects/fonts/spec-data/woff2";
+const WOFF2_ROWS: &str = "woff2.txt";
+/// And those of Incremental Font Transfer.
+const IFT: &str = "subprojects/fonts/spec-data/ift";
+const IFT_ROWS: &str = "ift.txt";
 
 const PROSE: &str = include_str!("prose.txt");
 
@@ -56,15 +65,29 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
     let out = root.join(OUT);
     let rows = root.join(ROWS).join(set.version("opentype")?);
     let notes = root.join(NOTES).join(set.version("cff")?);
+    let woff_rows = root.join(WOFF2).join(set.version("woff2")?);
+    let ift_rows = root.join(IFT).join(set.version("ift")?);
     let made = || -> Result<Files> {
         let mut modules = modules(&read(&rows, STRUCTURES)?, &read(&rows, NUMBERS)?, PROSE)?;
         let of = |name: &str| read(&notes, &format!("{name}.txt"));
         modules.push(("CffNotes.lean".to_string(), notes::module(&of(notes::CFF)?, &of(notes::TYPE_2)?)?));
+        let woff = woff_rows.join(WOFF2_ROWS);
+        let woff = std::fs::read_to_string(&woff).with_context(|| format!("reading {}", woff.display()))?;
+        modules.push(("Woff.lean".to_string(), woff::module(&woff)?));
+        let ift = ift_rows.join(IFT_ROWS);
+        let ift = std::fs::read_to_string(&ift).with_context(|| format!("reading {}", ift.display()))?;
+        modules.push(("Incremental.lean".to_string(), ift::module(&ift)?));
         Ok(modules)
     };
     match arguments {
         ["take"] => {
             write(&rows, &taken(&fonts_pages::pages(&set.directory("opentype")?)?)?)?;
+            if let Some(woff) = set.if_there("woff2")? {
+                write(&woff_rows, &page_taken(&woff, WOFF2_ROWS, woff::take)?)?;
+            }
+            if let Some(ift) = set.if_there("ift")? {
+                write(&ift_rows, &page_taken(&ift, IFT_ROWS, ift::take)?)?;
+            }
             Ok(true)
         }
         ["gen"] => {
@@ -79,10 +102,23 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
                 // Their server has only the newest ones.
                 println!("fonts-tables: NOT COMPARED: the pages of OpenType are not there");
             }
+            if let Some(woff) = set.if_there("woff2")? {
+                is_good &= is_written(&woff_rows, &page_taken(&woff, WOFF2_ROWS, woff::take)?);
+            }
+            if let Some(ift) = set.if_there("ift")? {
+                is_good &= is_written(&ift_rows, &page_taken(&ift, IFT_ROWS, ift::take)?);
+            }
             Ok(is_good)
         }
         _ => bail!("the commands are `fonts-tables take` and `fonts-tables gen [--check]`"),
     }
+}
+
+/// What `take` finds in a text that is one page, as the file with its rows.
+fn page_taken(directory: &Path, name: &str, take: fn(&str) -> Result<String>) -> Result<Files> {
+    let path = directory.join("spec.html");
+    let page = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+    Ok(vec![(name.to_string(), take(&page)?)])
 }
 
 /// Files by their names, each with its text.
@@ -160,8 +196,10 @@ mod tests {
             copy(Path::new(file));
         }
         for (rows, files) in [
-            (Path::new(ROWS).join(set.version("opentype").unwrap()), [STRUCTURES, NUMBERS]),
-            (Path::new(NOTES).join(set.version("cff").unwrap()), ["5176.txt", "5177.txt"]),
+            (Path::new(ROWS).join(set.version("opentype").unwrap()), &[STRUCTURES, NUMBERS][..]),
+            (Path::new(NOTES).join(set.version("cff").unwrap()), &["5176.txt", "5177.txt"]),
+            (Path::new(WOFF2).join(set.version("woff2").unwrap()), &[WOFF2_ROWS]),
+            (Path::new(IFT).join(set.version("ift").unwrap()), &[IFT_ROWS]),
         ] {
             files.iter().for_each(|file| copy(&rows.join(file)));
         }
