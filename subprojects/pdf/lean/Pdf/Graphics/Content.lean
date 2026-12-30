@@ -16,15 +16,38 @@ def isOperator (name : String) : Bool := name == "ID" || name == "EI" || Gen.ope
 
 namespace Machine
 
-/-- The operators for everything but text (table 56; table 73; 8.4.4). -/
+/-- The operators of table 73, which choose colors. Where colors say nothing they do nothing, whatever stands before them (8.6.8,
+0x53f628e2): no name among the resources is looked for then, and no default space. -/
+def setColor (context : Context) (machine : Machine) (operator : String) (operands : List Object) : Except Stop Machine := do
+  if machine.isUncolored then return machine
+  let numbers := operands.filterMap Object.number?
+  let device (isStroke : Bool) (name : String) (count : Nat) : Except Stop Machine := do
+    if numbers.length ≠ count || operands.length ≠ count then throw (wrong operator)
+    color isStroke (← deviceColor context name numbers)
+  match operator, operands with
+  -- Table 73: 0x1b61d2e6, 0x245826cb; 8.6.3: 0x02044ad9, 0x35fb2a95
+  | "CS", [.name name] | "cs", [.name name] =>
+    let space ← ColorSpace.named context.place context.spaces name context.limits
+    color (operator == "CS") { space, values := space.initial }
+  -- 0xbc636dcc, 0x0f42aa81
+  | "SC", _ | "SCN", _ => color true (← withColor context operator operands machine.state.stroking)
+  | "sc", _ | "scn", _ => color false (← withColor context operator operands machine.state.nonstroking)
+  -- 0x9de0b12c, 0x3674f6f3, 0x98bb7ae0, 0x38f2ab67
+  | "G", _ => device true "DeviceGray" 1
+  | "g", _ => device false "DeviceGray" 1
+  | "RG", _ => device true "DeviceRGB" 3
+  | "rg", _ => device false "DeviceRGB" 3
+  | "K", _ => device true "DeviceCMYK" 4
+  | "k", _ => device false "DeviceCMYK" 4
+  | _, _ => throw (wrong operator)
+where
+  color (isStroke : Bool) (color : Color) : Except Stop Machine :=
+    .ok (machine.withState fun state => if isStroke then { state with stroking := color } else { state with nonstroking := color })
+
+/-- The operators for everything but text and colors (table 56; 8.4.4). -/
 def setState (context : Context) (machine : Machine) (operator : String) (operands : List Object) : Except Stop Machine := do
   let numbers := operands.filterMap Object.number?
-  let isNumbers := numbers.length = operands.length
   let pen (f : Pen → Pen) : Machine := machine.withState fun state => { state with pen := f state.pen }
-  -- 8.6.8, 0x53f628e2
-  let color (isStroke : Bool) (color : Color) : Machine :=
-    if machine.isUncolored then machine else machine.withState fun state => if isStroke then { state with stroking := color }
-    else { state with nonstroking := color }
   match operator, operands with
   -- 8.4.2
   | "q", [] => return { machine with pairs := .saved machine.state machine.textMatrix machine.lineMatrix :: machine.pairs }
@@ -47,9 +70,10 @@ def setState (context : Context) (machine : Machine) (operator : String) (operan
   | "d", [.array dashes, phase] => match dashes.mapM Object.number?, phase.number? with
     | some dashes, some phase => if Pen.areDashes dashes then return pen fun p => { p with dashes, phase } else throw (wrong operator)
     | _, _ => throw (wrong operator)
-  -- 0xb7f79255; 8.6.5.8, 0x75c35dcf
-  | "ri", [.name name] => return if machine.isUncolored then machine
-    else machine.withState fun state => { state with intent := Intent.of name }
+  -- 0xb7f79255; 8.6.5.8, 0x75c35dcf; 8.6.8, 0x53f628e2
+  | "ri", _ => if machine.isUncolored then return machine else match operands with
+    | [.name name] => return machine.withState fun state => { state with intent := Intent.of name }
+    | _ => throw (wrong operator)
   -- 0x02552a8b
   | "i", [_] => match numbers with
     | [f] => return machine.withState fun state => { state with flatness := Range.clip (0, 100) f }
@@ -58,22 +82,6 @@ def setState (context : Context) (machine : Machine) (operator : String) (operan
   | "gs", [.name name] =>
     let entries := (context.place.follow (← context.resource "ExtGState" name)).entries
     return machine.withState fun state => state.apply context.place context.atPage (machine.level == .text) machine.isUncolored entries
-  -- Table 73: 0x1b61d2e6, 0x245826cb; 8.6.3: 0x02044ad9, 0x35fb2a95
-  | "CS", [.name name] | "cs", [.name name] =>
-    let space ← ColorSpace.named context.place context.spaces name context.limits
-    return color (operator == "CS") { space, values := space.initial }
-  | "SC", _ | "SCN", _ =>
-    if machine.isUncolored then return machine else return color true (← withColor context operator operands machine.state.stroking)
-  -- 0xbc636dcc, 0x0f42aa81
-  | "sc", _ | "scn", _ =>
-    if machine.isUncolored then return machine else return color false (← withColor context operator operands machine.state.nonstroking)
-  -- 0x9de0b12c, 0x3674f6f3, 0x98bb7ae0, 0x38f2ab67
-  | "G", [_] | "g", [_] =>
-    if isNumbers then return color (operator == "G") (← deviceColor context "DeviceGray" numbers) else throw (wrong operator)
-  | "RG", [_, _, _] | "rg", [_, _, _] => if isNumbers then
-    return color (operator == "RG") (← deviceColor context "DeviceRGB" numbers) else throw (wrong operator)
-  | "K", [_, _, _, _] | "k", [_, _, _, _] =>
-    if isNumbers then return color (operator == "K") (← deviceColor context "DeviceCMYK" numbers) else throw (wrong operator)
   | _, _ => throw (wrong operator)
 
 /-- What an image paints (8.9.3, 0x8520d37a; 8.9.6.1, 0xd2c81a9e). `sh`, images and other things about color say nothing where colors do not
@@ -94,7 +102,7 @@ def paintImage (context : Context) (machine : Machine) (entries : Dictionary) (d
 
 /-- The alternate image to show for one with `Alternates` (8.9.5.4: 0x3747c473, 0x05e0ef63, 0x6eb5e25e, 0x434cf069, 0x1ad2d96d, 0x0fc69269,
 0x0aa759ef, 0x8d128d8d; table 89, 0x2fa80d4b): `none` where the base image is it. -/
-def alternate? (context : Context) (isPrinting : Bool) (entries : Dictionary) : Except Stop (Option Object) := do
+def alternate? (context : Context) (entries : Dictionary) : Except Stop (Option Object) := do
   let get := Gen.Image.get context.place entries
   match get Gen.Image.Alternates, get Gen.Image.OC with
   | some (.array items), none =>
@@ -102,8 +110,8 @@ def alternate? (context : Context) (isPrinting : Bool) (entries : Dictionary) : 
     let forPrinting := all.find? fun one => Gen.AlternateImage.get context.place one Gen.AlternateImage.DefaultForPrinting
         == some (.boolean true)
     let image (one : Dictionary) := Gen.AlternateImage.get context.place one Gen.AlternateImage.Image
-    match isPrinting, forPrinting with
-    | true, some one => return image one
+    match context.occasion, forPrinting with
+    | .print, some one => return image one
     | _, _ =>
       for one in all do
         if let some group := context.place.find? one "OC" then if ← isVisible context (some group) then return image one
@@ -231,7 +239,7 @@ def paintObject (context : Context) : (depth : Nat) → (machine : Machine) → 
     let isSeen ← isVisible context (context.place.find? entries "OC")
     let own := { machine with marks := [] }
     let painted ← match (context.place.find? entries "Subtype").map context.place.follow with
-      | some (.name "Image") => if !isSeen then pure own else match ← alternate? context false entries with
+      | some (.name "Image") => if !isSeen then pure own else match ← alternate? context entries with
         | some other => match context.place.follow other with
           | .stream entries data => paintImage context own entries data
           | _ => throw (.wrong ⟨0, .image⟩)
@@ -345,6 +353,7 @@ def step (context : Context) : (depth : Nat) → (machine : Machine) → (operat
         | some path => return { machine with path }
         | none => throw (wrong operator)
       else if Level.isIn operator "Text state" || Level.isIn operator "Text positioning" then setText context machine operator operands
+      else if Level.isIn operator "Colour" then setColor context machine operator operands
       else setState context machine operator operands
 
 /-- The marks of a content stream that begins with a state. -/

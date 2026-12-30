@@ -168,7 +168,8 @@ def exportValue (field : Field) (place : Place) : String :=
 
 /-- The states of all widgets of a field after a click on one of them, and the value that the field has then. A push button keeps none. A
 check box is the other one, with all that have the same name (0xdf544764); a radio button turns the others off (0x5dc94ac5), but for those
-with its name where `RadiosInUnison` is set, and stays on if one of them has to be (0x52eb9a6a). -/
+with its name where `RadiosInUnison` is set, and stays on if one of them has to be (0x52eb9a6a). That none of them is turned off but by
+another one (0x7022a6cb) is said of all of them, and what the flag says (0xe55eb5ba) comes after it. -/
 def clicked (field : Field) (place : Place) (which : Nat) : List String × String :=
   let states := field.widgets.map fun (_, widget) => field.stateOf place widget
   let names := field.widgets.map fun (_, widget) => (onState? place widget).getD "Yes"

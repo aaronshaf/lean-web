@@ -87,7 +87,7 @@ def Page.preferredZoom (page : Page) (file : File) : Rat := ((page.get file Gen.
 
 /-- All that a page shows (6.3.2.2, 0x05b354d1): its content, and on it its annotations in their order, each with its appearance, or with
 what is drawn for one that has none. -/
-def Page.allMarks (page : Page) (file : File) (reading : Page.Reading) (isPrinting : Bool) (matrix : Transform) (box : Rectangle)
+def Page.allMarks (page : Page) (file : File) (reading : Page.Reading) (matrix : Transform) (box : Rectangle)
     : Except Stop (List Mark) := do
   let (machine, context, marks) ← page.marks file reading matrix box
   let place := context.place
@@ -98,7 +98,7 @@ def Page.allMarks (page : Page) (file : File) (reading : Page.Reading) (isPrinti
   let own ← (page.annotations file).mapM fun annotation => do
     let appearance := annotation.appearance? place .normal
     let isOn ← Machine.isVisible context (place.find? annotation.entries "OC")
-    if !annotation.isShown place isPrinting appearance.isSome isOn then return []
+    if !annotation.isShown place (reading.occasion = .print) appearance.isSome isOn then return []
     match appearance with
     | some form => annotation.marks context machine.state (annotation.unscaled place quarters zoom) form annotation.area
     | none => return annotation.drawnMarks place machine.state

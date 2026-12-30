@@ -44,14 +44,14 @@ def Tree.cells (tree : Tree) (above : List Element) (table : Element) : List Cel
     else if ["THead", "TBody", "TFoot"].contains (type kid) then ((children kid).filter fun one => type one == "TR").map (·, [kid, table])
     else []
   placed (rows.map fun (row, between) => ((children row).filter fun cell => ["TH", "TD"].contains (type cell)).map fun cell =>
-    let number (key : String) : Nat := match tree.attribute? [] key (row :: between ++ above) cell with
+    let number (key : String) : Nat := match tree.attribute? [] "Table" key (row :: between ++ above) cell with
       | some (.integer n) => n.toNat
       | _ => 1
     (cell, type cell == "TH", number "RowSpan", number "ColSpan"))
 
 /-- Which rows and columns a header is for (table 384: 0x618ce2c4, 0x64a3acd9): `Row`, `Column` or `Both`, and without its word by where it
 is. -/
-def Tree.scope (tree : Tree) (cell : Cell) : String := match tree.attribute? [] "Scope" [] cell.element with
+def Tree.scope (tree : Tree) (cell : Cell) : String := match tree.attribute? [] "Table" "Scope" [] cell.element with
   | some (.name name) => name
   | _ => match cell.row, cell.column with
     | 0, 0 => "Both"
@@ -60,13 +60,14 @@ def Tree.scope (tree : Tree) (cell : Cell) : String := match tree.attribute? [] 
     | _, _ => "Both"
 
 /-- The names of the headers that a cell has itself (table 384, 0x21f85be2). -/
-def Tree.ownHeaders (tree : Tree) (cell : Cell) : List ByteArray := match tree.attribute? [] "Headers" [] cell.element with
+def Tree.ownHeaders (tree : Tree) (cell : Cell) : List ByteArray := match tree.attribute? [] "Table" "Headers" [] cell.element with
   | some (.array items) => items.filterMap fun item => match tree.place.follow item with | .string name => some name | _ => none
   | _ => []
 
 /-- All headers of a cell, the nearest first, those of its row and those of its column. Where cells name them, they are these and those that
-these name in their turn (0x8c10d20d). Elsewhere they are looked for from the cell to the edge of the table (14.8.4.8.3): up to a data cell
-behind a header, or to a header that names others itself, which then count. `isNamed` says whether an element has a name. -/
+these name in their turn (0x8c10d20d), and one with the scope `Both` is a header for both (0xb87714ce). Elsewhere they are looked for from
+the cell to the edge of the table (14.8.4.8.3): up to a data cell behind a header, or to a header that names others itself, which then
+count. `isNamed` says whether an element has a name. -/
 def Tree.headers (tree : Tree) (cells : List Cell) (cell : Cell) : List Cell × List Cell :=
   let identifierOf (one : Cell) : Option ByteArray := match (tree.place.find? one.element.entries "ID").map tree.place.follow with
     | some (.string name) => some name
@@ -81,7 +82,7 @@ def Tree.headers (tree : Tree) (cells : List Cell) (cell : Cell) : List Cell × 
   let explicit := named (tree.ownHeaders cell)
   if !explicit.isEmpty then
     let all := spread (cells.length * cells.length + explicit.length + 1) [] explicit
-    (all.filter fun one => tree.scope one != "Column", all.filter fun one => tree.scope one == "Column")
+    (all.filter fun one => tree.scope one != "Column", all.filter fun one => tree.scope one != "Row")
   else
     let search (isRow : Bool) : List Cell :=
       let before := if isRow then cells.filter fun one => one.row ≤ cell.row && cell.row < one.row + one.rows
@@ -130,11 +131,15 @@ def listLabel (numbering : String) (index : Nat) : Bool × String :=
   | "Unordered" => (false, "•")
   | _ => (false, "")
 
+/-- How a list is numbered (table 382): one in another one is as that one, unless it says something else. `None` is a list without any. -/
+def Tree.numbering (tree : Tree) (above : List Element) (list : Element) : String :=
+  nameIn (tree.attribute? [] "List" "ListNumbering" above list) "None"
+
 /-- Which list a list goes on with (table 382): the one that it names, or the last one before it beside it. -/
 def Tree.continued? (tree : Tree) (beside : List Element) (list : Element) : Except Fault (Option (Nat × Nat)) :=
   let isList (element : Element) : Bool := (tree.role element).1 == "L"
-  if tree.attribute? [] "ContinuedList" [] list != some (.boolean true) then .ok none
-  else match tree.attribute? [] "ContinuedFrom" [] list with
+  if tree.attribute? [] "List" "ContinuedList" [] list != some (.boolean true) then .ok none
+  else match tree.attribute? [] "List" "ContinuedFrom" [] list with
     | some (.string name) => tree.named? name
     | _ => .ok (((beside.takeWhile fun one => one.identifier != list.identifier).reverse.find? isList).bind (·.identifier))
 
@@ -149,7 +154,7 @@ structure PrintedField where
 deriving Repr, DecidableEq
 
 def Tree.printedField? (tree : Tree) (element : Element) : Option PrintedField :=
-  let find (key : String) : Option Object := tree.attribute? [] key [] element
+  let find (key : String) : Option Object := tree.attribute? [] "PrintField" key [] element
   match find "Role" with
   | some (.name role) => some { role, state := nameIn (find "Checked" <|> find "checked") "off"
                                 description := (textOf? (find "Desc")).getD "" }
@@ -178,6 +183,12 @@ def Artifact.read (place : Place) (entries : Dictionary) : Artifact :=
     attached := match get Gen.ArtifactProperties.Attached with
       | some (.array items) => items.map fun item => nameIn (some (place.follow item))
       | _ => [] }
+
+/-- What an `Artifact` element says of itself by its attributes (table 385). They have the names of table 363, but nothing for edges. -/
+def Tree.artifact (tree : Tree) (forFormat : List String) (element : Element) : Artifact :=
+  .read tree.place (Gen.ArtifactAttributes.entries.filterMap fun entry => match entry.key with
+    | .name key => (tree.attribute? forFormat "Artifact" key [] element).map (key, ·)
+    | _ => none)
 
 /-- Where a background lies on a page: all of it, or its own box. -/
 def Artifact.covers (artifact : Artifact) (crop : Rectangle) : Option Rectangle :=

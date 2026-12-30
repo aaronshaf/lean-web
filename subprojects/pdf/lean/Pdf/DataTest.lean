@@ -4,6 +4,7 @@ import Pdf.Gen.Data.Interaction
 import Pdf.Gen.Data.Operators
 import Pdf.Gen.Data.Structure
 import Pdf.Gen.Data.Syntax
+import Pdf.Gen.Multimedia
 
 /-!
 # The tables of ISO 32000-2 against each other
@@ -107,5 +108,18 @@ theorem relations_are_the_same_on_both_sides :
         (find child.1).all fun inner => inner.parents.lookup outer.name == some child.2)
       ∧ ∀ inner ∈ Gen.structureRelations, ∀ parent ∈ inner.parents,
         (find parent.1).any fun outer => outer.children.lookup inner.name == some parent.2 := by decide +kernel
+
+/-- Since which versions something is there. -/
+def sinceOf (needs : List Need) : List Version := needs.filterMap fun | .since version => some version | _ => none
+
+/-- spec 070 FR3: a version that stands beside other words in parentheses, or behind what a value means, is one: that of an action (table
+201), of a kind of model (table 311) and of the entries of table F.2. -/
+def versions_beside_words : Bool :=
+  ((Gen.actionTypes.find? (·.name == "RichMediaExecute")).map (sinceOf ·.needs)) == some [⟨2, 0⟩]
+    && (Gen.Stream3D.Subtype.values.map fun value => (value.object, value.since)) == [(.name "U3D", none), (.name "PRC", some ⟨2, 0⟩)]
+    && (["C", "R", "B"].map fun name => (Gen.hintTables.find? (·.name == name)).map (sinceOf ·.needs)) ==
+      [some [⟨1, 3⟩], some [⟨1, 5⟩], some [⟨1, 5⟩]]
+
+#guard versions_beside_words
 
 end Pdf.DataTest

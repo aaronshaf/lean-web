@@ -420,8 +420,8 @@ def Players.read (place : Place) (entries : Dictionary) : Players :=
   { must := good must, may := if (good must).isEmpty then good may else []
     mustNot := (not ++ must.filter (!·.2) ++ may.filter (!·.2)).map (·.1) }
 
-/-- Whether a player on the machine may be used (13.2.7.2.2, 0x976d881e), by the players of the clip and of the parameters (13.2.3.2,
-0x62a67971; table 285, 0x96ae2773). -/
+/-- Whether a player on the machine may be used (13.2.7.2.2: 0x976d881e, 0x39c4e5c2), by the players of the clip and of the parameters
+(13.2.3.2, 0x62a67971; table 285, 0x96ae2773). -/
 def isPlayerAllowed (place : Place) (ofClip ofParameters : Players) (hasType supportsType : Bool) (name : String) (version : List Nat)
     (system : String) : Bool :=
   let isIn (all : List Dictionary) : Bool := all.any fun identifier => isSoftware? place identifier name version system == some true

@@ -88,17 +88,21 @@ structure Reading where
   unicode : Font.GlyphList
   predefined : String → Option CMap := fun _ => none
   surroundings : OptionalContent.Surroundings := {}
+  /-- For what the page is shown: on a screen, on paper, or in another format. -/
+  occasion : OptionalContent.Occasion := .view
   limits : Limits := {}
 
 /-- The states of the optional content when a document is shown (8.11.4.5; 8.11.4.1, 0xd1b2aa2e): those of the default configuration, and
 then what the usage of the groups says for looking at it. When that changes, as the size does, they are asked again (0x32fcda3e), and a
-group that was switched by hand stays as it was (0x2644f3c4). For printing and for another format it is the same on top of the states of
-now, for as long as that takes (0x5af187b3, 0x01c83ac7). -/
+group that was switched by hand stays as it was (0x2644f3c4). For printing and for another format it is the same on top of these states, for
+as long as that takes (0xb005689b, 0x5af187b3; 0x29d870c2, 0x01c83ac7). -/
 def statesFor (place : Place) (properties : Dictionary) (occasion : OptionalContent.Occasion) (surroundings : OptionalContent.Surroundings)
     (byHand : GroupStates) : GroupStates :=
   let configuration := (((place.find? properties "D").map place.follow).map Object.entries).getD []
-  let all := OptionalContent.adjusted place properties configuration occasion surroundings (OptionalContent.initial place properties)
-  all.map fun (group, isOn) => (group, (byHand.lookup group).getD isOn)
+  let adjusted := OptionalContent.adjusted place properties configuration
+  let seen := (adjusted .view surroundings (OptionalContent.initial place properties)).map fun (group, isOn) =>
+    (group, (byHand.lookup group).getD isOn)
+  if occasion = .view then seen else adjusted occasion surroundings seen
 
 /-- The marks of a page, for a transformation to the device. -/
 def marks (page : Page) (file : File) (reading : Reading) (matrix : Transform) (box : Rectangle) : Except Stop
@@ -110,7 +114,8 @@ def marks (page : Page) (file : File) (reading : Reading) (matrix : Transform) (
     unicode := reading.unicode
     predefined := reading.predefined
     optional := (OptionalContent.properties? place file.catalog).map fun properties =>
-      (properties, statesFor place properties .view reading.surroundings []) }
+      (properties, statesFor place properties reading.occasion reading.surroundings [])
+    occasion := reading.occasion }
   let marks ← Machine.runStream context reading.limits.depth first false (← page.content file reading.limits)
   return ({ state := first }, context, marks)
 

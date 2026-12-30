@@ -260,6 +260,61 @@ def polyline (points : List Point) (t : Transform) (isClosed : Bool) : Raster.Pa
   | [] => []
   | first :: rest => [{ start := t.apply first, segments := rest.map fun p => .line (t.apply p), closed := isClosed }]
 
+/-- A rectangle whose corners are quarters of an ellipse with these radii, and square where one of them is 0 (table 166: 0x3ead043e,
+0x29a97590). -/
+def rounded (r : Rectangle) (corners : Rat × Rat) : Raster.Path :=
+  let (h, v) := (min corners.1 (r.width / 2), min corners.2 (r.height / 2))
+  if h ≤ 0 || v ≤ 0 then polyline r.corners {} true
+  else
+    -- What is left of a radius at the control points of a quarter of a circle.
+    let k : Rat := 1 - 2761423749 / 5000000000
+    let corner (x y : Rat) (dx dy : Rat) (dx' dy' : Rat) : List Raster.Segment :=
+      [.line ⟨x + h * dx, y + v * dy⟩,
+        .cubic ⟨x + k * h * dx, y + k * v * dy⟩ ⟨x + k * h * dx', y + k * v * dy'⟩ ⟨x + h * dx', y + v * dy'⟩]
+    [{ start := ⟨r.left + h, r.bottom⟩, closed := true
+       segments := corner r.right r.bottom (-1) 0 0 1 ++ corner r.right r.top 0 (-1) (-1) 0 ++ corner r.left r.top 1 0 0 (-1)
+        ++ corner r.left r.bottom 0 1 1 0 }]
+
+/-- How far it is from one point to another, to a thousandth. -/
+def distance (p q : Point) : Rat :=
+  ((Function.root ((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y)) * 1024 + 1 / 2).floor : Rat) / 1024
+
+/-- An outline that looks like a cloud (table 169, 0x867985ac): arcs that bend outwards, one beside the other. How large they are for which
+intensity is a choice of ours, eight units from one end to the other for each 1 (`docs/open-points.md`). -/
+def clouded (intensity : Rat) (path : Raster.Path) : Raster.Path :=
+  if intensity ≤ 0 then path
+  else path.map fun contour =>
+    let pieces := Raster.Path.pieces [contour]
+    -- Twice the area: above 0 where the inside is on the left.
+    let area := (Raster.flattenAll 4 pieces).foldl (fun sum edge => sum + (edge.a.x * edge.b.y - edge.b.x * edge.a.y)) 0
+    let side : Rat := if area < 0 then -1 else 1
+    let points := pieces.flatMap fun piece =>
+      let edges := (piece.flatten 4).map fun edge => (edge, distance edge.a edge.b)
+      let length := edges.foldl (fun sum (_, length) => sum + length) 0
+      let count := max 1 (length / (8 * intensity) + 1 / 2).floor.toNat
+      if length = 0 then [] else (List.range count).map fun (i : Nat) => pointAt edges (length * i / count)
+    match points with
+    | [] => contour
+    | first :: rest =>
+      let arc (p q : Point) : Raster.Segment :=
+        let (x, y) := (2 / 3 * side * (q.y - p.y), 2 / 3 * side * (p.x - q.x))
+        .cubic ⟨p.x + x, p.y + y⟩ ⟨q.x + x, q.y + y⟩ q
+      { start := first, segments := (points.zip (rest ++ [first])).map fun (p, q) => arc p q, closed := true }
+where
+  /-- The point so far along some edges. -/
+  pointAt : List (Raster.Edge × Rat) → Rat → Point
+    | [], _ => ⟨0, 0⟩
+    | (edge, length) :: rest, far =>
+      if far ≤ length || rest.isEmpty then
+        let part := if length = 0 then 0 else min 1 (far / length)
+        ⟨edge.a.x + (edge.b.x - edge.a.x) * part, edge.a.y + (edge.b.y - edge.a.y) * part⟩
+      else pointAt rest (far - length)
+
+/-- A color with less light, for the side of an edge that is turned away from it. -/
+def darker (color : Color) : Color := match color.space, color.values with
+  | .cmyk, [c, m, y, k] => { color with values := [c, m, y, (1 + k) / 2] }
+  | _, values => { color with values := values.map (· / 2) }
+
 /-- What a rectangle is after `RD` (tables 177, 180 and 183: 0xb4ef2d13, 0xc492b4d9, 0x648f3cf4, 0x8eb5e8ab, 0x3b6fdbac). -/
 def inside (annotation : Annotation) (place : Place) : Rectangle :=
   let area := annotation.area
@@ -309,28 +364,45 @@ def direction (p q : Point) : Rat × Rat :=
   if length = 0 then (1, 0) else (dx / length, dy / length)
 
 /-- What is drawn for an annotation without an appearance, from its entries, or nothing for a type that a viewer has icons, players or text
-for (`docs/open-points.md`). The constants `CA` and `ca` count here (table 166: 0xbe9e9f00, 0xdddbc404, 0xef79d4b8). A border lies inside of
-the rectangle (12.5.4, 0x3f92757d). -/
+for. Which color a line has without `C` is a choice of ours, black, and yellow for a highlight (`docs/open-points.md`). The constants `CA`
+and `ca` count here (table 166: 0xbe9e9f00, 0xdddbc404, 0xef79d4b8). A border lies inside of the rectangle (12.5.4, 0x3f92757d). -/
 def drawnMarks (annotation : Annotation) (place : Place) (state : GraphicsState) : List Mark :=
   let border := annotation.border place
   let number (key : String) : Option Rat := ((place.find? annotation.entries key).map place.follow).bind Object.number?
   let numbers (key : String) : List Rat := ((place.find? annotation.entries key).bind (Function.numbers? place)).getD []
   let ca := ColorSpace.unit.clip ((number "CA").getD 1)
   let fillAlpha := ColorSpace.unit.clip ((number "ca").getD ca)
-  let lineColor := color? place (annotation.get place Gen.Annotation.C)
+  let lineColor : Option Color := match annotation.get place Gen.Annotation.C with
+    | none => some (if annotation.type == "Highlight" then { space := .rgb, values := [1, 1, 0] } else {})
+    | object => color? place object
   let inner := color? place (place.find? annotation.entries "IC")
   let pen : Pen := { width := border.width, dashes := if Pen.areDashes border.dashes then border.dashes else [] }
   let t := state.matrix
   let look : Look := { clip := state.clip }
-  let stroke (path : Raster.Path) : List Mark := match lineColor with
+  let strokeIn (color : Option Color) (path : Raster.Path) : List Mark := match color with
     | some color => if border.width = 0 then []
       else [.object (.stroke pen t path) (.color color.space color.values) { look with alpha := ca }]
     | none => []
+  let stroke := strokeIn lineColor
   let fill (path : Raster.Path) (color : Option Color) (blend : BlendMode := .normal) : List Mark := match color with
     | some color => [.object (.fill .nonzero path) (.color color.space color.values) { look with alpha := fillAlpha, blend }]
     | none => []
   let half := border.width / 2
   let within (r : Rectangle) : Rectangle := ⟨r.left + half, r.bottom + half, r.right - half, r.top - half⟩
+  -- An outline in the space of the page, with the effect that `BE` asks for (table 169).
+  let effected (path : Raster.Path) : Raster.Path := Raster.Path.transform t (clouded (border.cloud.getD 0) path)
+  -- A border around a rectangle by its style (table 168: 0x1ca73d0d, 0x8ebb7c0a, 0xc8eb6b7d, 0xffb7b0d5, 0x814bbe40). One that is raised
+  -- has its light from above on the left.
+  let bordered (r : Rectangle) : List Mark :=
+    let r := within r
+    let edges (color : Option Color) (points : List Point) := strokeIn color (polyline points t false)
+    let (above, below) : List Point × List Point :=
+      ([⟨r.left, r.bottom⟩, ⟨r.left, r.top⟩, ⟨r.right, r.top⟩], [⟨r.right, r.top⟩, ⟨r.right, r.bottom⟩, ⟨r.left, r.bottom⟩])
+    match border.style with
+    | "U" => edges lineColor [⟨r.left, r.bottom⟩, ⟨r.right, r.bottom⟩]
+    | "B" => edges lineColor above ++ edges (lineColor.map darker) below
+    | "I" => edges (lineColor.map darker) above ++ edges lineColor below
+    | _ => stroke (effected (rounded r border.corners))
   let endings (from' to' : Point) (style : String) : List Mark :=
     let (dx, dy) := direction from' to'
     match ending style to' dx dy border.width t with
@@ -347,9 +419,18 @@ def drawnMarks (annotation : Annotation) (place : Place) (state : GraphicsState)
     | _ => []
   let between (p q : Point) (part : Rat) : Point := ⟨p.x + (q.x - p.x) * part, p.y + (q.y - p.y) * part⟩
   match annotation.type with
+  -- 12.5.6.6; table 177 and Figure 79: the border of what is left for the text (0x3dcaf0e8), and the callout line from the point that it is
+  -- about to there, with its ending at that point (0xc1186d77, 0x456e5544, 0x2eaf875a, 0x784cb098, 0x584df014). Only the intent for it has
+  -- one (0xfe0042d2).
+  | "FreeText" =>
+    bordered (annotation.inside place) ++
+      match (place.find? annotation.entries "IT").map place.follow, pointsOf (numbers "CL") with
+      | some (.name "FreeTextCallout"), a :: b :: rest =>
+        stroke (polyline (a :: b :: rest) t false) ++ endings b a (styles.headD "None")
+      | _, _ => []
   -- 12.5.6.8: 0x5c713969, 0x74b30c46
-  | "Square" => let path := (within (annotation.inside place)).path t; fill path inner ++ stroke path
-  | "Circle" => let path := ellipse (within (annotation.inside place)) t; fill path inner ++ stroke path
+  | "Square" => let path := effected (polyline (within (annotation.inside place)).corners {} true); fill path inner ++ stroke path
+  | "Circle" => let path := effected (ellipse (within (annotation.inside place)) {}); fill path inner ++ stroke path
   -- Table 178, 0xb1215dcc, 0x5bae90f5, 0x7dd506e6, 0x2344e7e2; Figure 80: with leader lines `L` has their ends, and the line is `LL` beside
   -- it.
   | "Line" => match pointsOf (numbers "L") with
@@ -369,8 +450,9 @@ def drawnMarks (annotation : Annotation) (place : Place) (state : GraphicsState)
     let isPolygon := annotation.type == "Polygon"
     let points := pointsOf (numbers "Vertices")
     let path := match (place.find? annotation.entries "Path").map place.follow with
-      | some (.array items) => (drawn place t items).map fun contour => { contour with closed := contour.closed || isPolygon }
-      | _ => polyline points t isPolygon
+      | some (.array items) => (drawn place {} items).map fun contour => { contour with closed := contour.closed || isPolygon }
+      | _ => polyline points {} isPolygon
+    let path := if isPolygon then effected path else Raster.Path.transform t path
     let ends := if isPolygon then [] else match points, points.reverse with
       | a :: b :: _, z :: y :: _ => endings b a (styles.headD "None") ++ endings y z (styles.getD 1 "None")
       | _, _ => []
@@ -389,11 +471,15 @@ def drawnMarks (annotation : Annotation) (place : Place) (state : GraphicsState)
     let (dx, dy) := direction a b
     stroke (polyline ((List.range 33).map fun (i : Nat) => let p := between a b ((i : Rat) / 32); if i % 2 = 0 then p
       else ⟨p.x - dy * border.width, p.y + dx * border.width⟩) t false)
-  -- Table 166: a border and nothing else.
-  | "Link" => match lineColor with
-    | some _ => stroke ((within annotation.area).path t)
-    | none => if border.width = 0 || !annotation.entries.any (fun (key, _) => key == "Border" || key == "BS") then [] else
-        [.object (.stroke pen t ((within annotation.area).path t)) (.color .gray [0]) look]
+  -- Table 166: a border and nothing else, also where nothing is said of it (12.5.4, 0x85bf27ab). A line below is one below each of its
+  -- quadrilaterals (table 176, 0x7b4cd429), inside of them.
+  | "Link" =>
+    let all := quads (numbers "QuadPoints")
+    if border.style == "U" && !all.isEmpty && all.all (fun (a, b, c, d) => [a, b, c, d].all annotation.area.has) then
+      all.flatMap fun (a, b, _, d) =>
+        let (dx, dy) := direction a d
+        stroke (polyline ([a, b].map fun p => ⟨p.x + half * dx, p.y + half * dy⟩) t false)
+    else bordered annotation.area
   | _ => []
 
 /-! ## In which order they are visited (12.5.1) -/

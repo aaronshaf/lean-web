@@ -196,6 +196,20 @@ fn entry(row: &[Cell], phrases: &Phrases) -> Result<Entry> {
                 let object = own.strip_prefix("{ object := ").and_then(|rest| rest.split([',', '}']).next());
                 defaults.push((format!(".value {}", object.unwrap_or_default().trim()), sentence.to_vec()));
                 is_read = true;
+            } else if let Some(own) = own.as_ref()
+                && let Some((inside, [])) = in_parentheses(sentence)
+                && let Some(reading) = phrases.whole("needs", inside)?
+                && let Some(version) =
+                    reading.term.strip_prefix(".since ").filter(|_| reading.left.is_empty())
+            {
+                // The version of a value stands behind what it means.
+                let with = own.replace(" }", &format!(", since := some {version} }}"));
+                entry
+                    .values
+                    .iter_mut()
+                    .filter(|value| *value == own)
+                    .for_each(|value| value.clone_from(&with));
+                is_read = true;
             } else if is_inside {
                 // It is about the entry of that dictionary.
             } else if let Some(reading) = phrases.whole("default", sentence)? {
@@ -603,7 +617,8 @@ mod tests {
         );
     }
 
-    /// spec 070 FR3: values that a later version adds are in the list, and it has no end where the text lets others add some.
+    /// spec 070 FR3: values that a later version adds are in the list, and it has no end where the text lets others add some. The version of a
+    /// value can stand behind what it means.
     #[test]
     fn values_come_later() {
         let of = |text: &str| {
@@ -622,6 +637,11 @@ mod tests {
             of("There can be others behind these."),
             ([left, right].map(str::to_string).to_vec(), false)
         );
+        let value = ["(_Free_) One of these:", "_Left_ on the one side.", "_Up_ on top of it. (from 2.0 on)"];
+        let entry = read(vec![row(&[&["*A*"], &["name"], &value])], None).unwrap().remove(0);
+        assert_eq!(entry.values, [left, up]);
+        let prose: Vec<String> = entry.prose.iter().map(|sentence| print(sentence)).collect();
+        assert_eq!(prose, ["on the one side.", "on top of it."]);
     }
 
     /// spec 070 FR3: what is for something only is required of nothing else.

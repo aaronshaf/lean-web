@@ -202,9 +202,9 @@ def fold (bytes : ByteArray) (limits : Limits) (use : String → Except Stop CMa
     | .dataEnd => return map
     | .word operator => fold bytes limits use fuel pos (← map.step operands operator use)
 
-/-- The CMap in a stream (table 118: 0x397e35c8, 0x57c86010, 0xa1b85beb, 0x81515590; 9.7.5.1, 0xdff609a8; 9.7.5.3, 0x8abfb7e6; 9.7.5.4,
-0x8b95ac44; 9.7.2, 0xf874b405), or one that a name means, which `predefined` has (0x63a895f1, 0x41bd3939; 9.7.5.2: 0xb6335dfe,
-0x4b81454b). -/
+/-- The CMap in a stream (table 118: 0x397e35c8, 0x57c86010, 0xa1b85beb; 9.7.5.1, 0xdff609a8; 9.7.5.3, 0x8abfb7e6; 9.7.5.4, 0x8b95ac44;
+9.7.2, 0xf874b405), or one that a name means, which `predefined` has (0x63a895f1, 0x41bd3939; 9.7.5.2: 0xb6335dfe, 0x4b81454b). With
+`UseCMap` it has all of that other one but for what it says itself, whether or not its data name that one, too (0x81515590). -/
 def read (place : Place) (predefined : String → Option CMap) (limits : Limits) : (depth : Nat) → Object → Except Stop CMap
   | 0, _ => .error (.limit "CMaps that use each other")
   | depth + 1, object => do
@@ -219,8 +219,8 @@ def read (place : Place) (predefined : String → Option CMap) (limits : Limits)
     | .stream entries data =>
       let base ← (Gen.CMapStream.get place entries Gen.CMapStream.UseCMap).mapM (read place predefined limits depth ·)
       let data ← decoded place entries data limits
-      let use (name : String) : Except Stop CMap := match base with | some map => .ok map | none => named name
-      let map ← fold data limits use (data.size + 1) 0 {}
+      let use (name : String) : Except Stop CMap := match base with | some _ => .ok {} | none => named name
+      let map ← fold data limits use (data.size + 1) 0 { base.getD {} with isVertical := false }
       return match Gen.CMapStream.get place entries Gen.CMapStream.WMode with
         | some (.integer 1) => { map with isVertical := true }
         | _ => map

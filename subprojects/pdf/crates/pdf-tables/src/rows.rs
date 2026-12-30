@@ -635,21 +635,24 @@ fn prose(words: &[Word], phrases: &Phrases, row: &mut Row) {
         let is_quoted = |part: &[Word]| {
             part.len() > 2 && [&part[0], &part[part.len() - 1]].iter().all(|w| w.text == "\"")
         };
-        let read = |part| match phrases.whole("needs", part).ok().flatten() {
-            Some(reading) if reading.left.is_empty() => Some(Ok(reading)),
-            _ if is_quoted(part) => Some(Err(part)),
-            _ => None,
+        let parts: Vec<&[Word]> = inside.split(|word| word.text == ";").collect();
+        let read = |part: &[Word]| {
+            phrases.whole("needs", part).ok().flatten().filter(|reading| reading.left.is_empty())
         };
-        let parts = inside.split(|word| word.text == ";").map(read).collect::<Option<Vec<_>>>();
-        let Some(parts) = parts else { break };
+        let needs: Vec<Option<Reading>> = parts.iter().map(|part| read(part)).collect();
+        // One that says no need is only beside a need a part of these, as `(PDF 2.0; one kind only)`.
+        let is_one = needs.iter().any(Option::is_some);
+        if !is_one && !parts.iter().all(|part| is_quoted(part)) {
+            break;
+        }
         row.say("(");
-        for (at, part) in parts.into_iter().enumerate() {
+        for (at, (part, need)) in parts.into_iter().zip(&needs).enumerate() {
             row.say(if at > 0 { ";" } else { "" });
-            match part {
-                Ok(reading) => row.need(&reading),
-                Err(quoted) => {
-                    row.say_words(quoted);
-                    row.prose.push(quoted.to_vec());
+            match need {
+                Some(reading) => row.need(reading),
+                None => {
+                    row.say_words(part);
+                    row.prose.push(part.to_vec());
                 }
             }
         }
@@ -868,6 +871,19 @@ mod tests {
                 number("Go."),
                 number("(from 1.7 on) Stay.")
             )
+        );
+        assert_eq!(
+            read("9 a Place prose", &["(from 2.0 on; one kind only) Say it."]),
+            format!(
+                "needs := [.since ⟨2, 0⟩], prose := [{}, {}]",
+                number("one kind only"),
+                number("Say it.")
+            )
+        );
+        // Without any need these are words as others.
+        assert_eq!(
+            read("9 a Place prose", &["(one kind only) Say it."]),
+            format!("prose := [{}]", number("(one kind only) Say it."))
         );
     }
 

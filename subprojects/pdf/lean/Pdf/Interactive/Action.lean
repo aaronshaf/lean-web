@@ -302,6 +302,43 @@ def Trigger.key : Trigger → String
   | opened => "O" | closed => "C" | keystroke => "K" | format => "F" | validate => "V" | calculate => "C"
   | willClose => "WC" | willSave => "WS" | didSave => "DS" | willPrint => "WP" | didPrint => "DP"
 
+/-- What happens to a pointing device (12.6.3: 0x57d91fe6, 0x8a907600, 0x15088bdb): it goes to an annotation or to none, or its button is
+pressed or released. -/
+inductive PointerEvent where
+  | moves (to : Option Nat)
+  | presses
+  | releases
+deriving Repr, DecidableEq
+
+/-- What is known of such a device: which annotation is below it, which one it has entered and not left yet, whether its button is down, and
+the annotation in which it was pressed. -/
+structure Pointer where
+  over : Option Nat := none
+  entered : Option Nat := none
+  isDown : Bool := false
+  pressed : Option Nat := none
+deriving Repr, DecidableEq
+
+/-- What an annotation below the pointer gets when it can be entered, which is only while the button is up (0x520a384b). -/
+def Pointer.entering (pointer : Pointer) : Pointer × List (Nat × Trigger) :=
+  if pointer.isDown || pointer.over = pointer.entered then (pointer, [])
+  else ({ pointer with entered := pointer.over }, pointer.over.toList.map (·, Trigger.enter))
+
+/-- What makes actions happen then, each with its annotation, one after the other. Only what was entered is left (0x667068be), and that
+before another one is entered (0xc99b3638). The button is released on an annotation only if it was pressed there, which it has entered then
+(0x5c769e8d). -/
+def Pointer.after (pointer : Pointer) (event : PointerEvent) : Pointer × List (Nat × Trigger) :=
+  match event with
+  | .moves to =>
+    let stays := to = pointer.entered
+    let left := if stays then [] else pointer.entered.toList.map (·, Trigger.exit)
+    let (next, more) := Pointer.entering { pointer with over := to, entered := if stays then to else none }
+    (next, left ++ more)
+  | .presses => ({ pointer with isDown := true, pressed := pointer.entered }, pointer.entered.toList.map (·, Trigger.down))
+  | .releases =>
+    let (next, more) := Pointer.entering { pointer with isDown := false, pressed := none }
+    (next, more ++ if pointer.pressed = pointer.over then pointer.pressed.toList.map (·, Trigger.up) else [])
+
 /-- The action that a dictionary has for a trigger, in its `AA` (table 31, 0x9e2183fb). `A` of an annotation comes before `U` (tables 176
 and 190: 0x277bcd70, 0xea2ecfb0). -/
 def triggered? (place : Place) (entries : Dictionary) (trigger : Trigger) : Option Object :=

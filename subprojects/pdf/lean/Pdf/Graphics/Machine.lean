@@ -122,6 +122,8 @@ structure Context where
   predefined : String → Option CMap
   /-- The optional content of the document and which of it is on, or nothing (8.11.4.2). -/
   optional : Option (Dictionary × GroupStates)
+  /-- For what it is shown: an image can have another one for the printer (8.9.5.4). -/
+  occasion : OptionalContent.Occasion := .view
 
 /-- Where a content stream is. -/
 structure Machine where

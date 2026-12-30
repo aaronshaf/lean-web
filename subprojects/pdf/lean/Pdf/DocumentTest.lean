@@ -65,7 +65,7 @@ def colorAt (file : File) (x y : Rat) : Option (List Rat) := do
   let box ← page.shownBox? file
   let (matrix, _, _) := Page.toDevice box 0 1
   let (_, context, _) ← (page.marks file reading matrix box).toOption
-  let marks ← (page.allMarks file reading false matrix box).toOption
+  let marks ← (page.allMarks file reading matrix box).toOption
   let layers ← (Layer.ofMarks context 100000 marks).toOption
   let target : Target := { device := screen, place := context.place }
   (Render.pageAt target [1, 1, 1] false none layers 1000 ⟨x, 100 - y⟩).toOption
@@ -95,6 +95,77 @@ def annotations_are_shown : Bool :=
     && colors 2 [(30, 30), (40, 70)] == some [white, green] && leads == some (true, false, "https://a.example/")
 
 #guard annotations_are_shown
+
+/-- spec 070 FR16: a free text with a callout has its line from the point that it is about over the knee to the text, with its ending at
+that point, and the border of what `RD` leaves for the text (12.5.6.6, table 177, Figure 79). One with another intent has no such line. -/
+def callouts_are_drawn : Bool :=
+  let own (intent : String) (more : Dictionary) : Option File := file? [] [("Annots", .array [.reference 10 0])]
+    [.dictionary ([("Type", name "Annot"), ("Subtype", name "FreeText"), ("Rect", integers [0, 0, 100, 100]),
+      ("RD", integers [50, 60, 10, 10]), ("DA", text "/F 10 Tf"), ("C", integers [1, 0, 0]), ("IT", name intent),
+      ("CL", integers [10, 80, 30, 50, 50, 50])] ++ more)]
+  let border (width : Int) : Dictionary := [("BS", .dictionary [("W", .integer width)])]
+  let colors (file : Option File) (points : List (Rat × Rat)) := file.bind fun file => points.mapM fun (x, y) => colorAt file x y
+  -- The line goes through `(20, 65)` and `(40, 50)`, and its ending is `3` to each side. `RD` has left, top, right and below, so the text
+  -- has `[50 10 90 40]`.
+  let line : List (Rat × Rat) := [(20, 65), (40, 50), (50, 45)]
+  colors (own "FreeTextCallout" []) line == some [red, red, white] && colors (own "FreeText" []) line == some [white, white, white]
+    && colors (own "FreeTextCallout" [("LE", name "Square")]) [(8, 82), (91, 25)] == some [red, white]
+    && colors (own "FreeTextCallout" []) [(8, 82)] == some [white]
+    && colors (own "FreeTextTypeWriter" (border 2)) (line ++ [(51, 25), (89, 25), (70, 39), (70, 25)]) ==
+      some [white, white, white, red, red, red, white]
+    && colors (own "FreeText" (border 0)) [(51, 25), (70, 39)] == some [white, white]
+
+#guard callouts_are_drawn
+
+/-- spec 070 FR16: the border of a link (12.5.4, tables 166, 168 and 176): a solid line of width 1 where nothing is said of it, in the
+color of `C`, with round corners by `Border`, below by the style `U`, which is below each quadrilateral, and with one side darker than the
+other by `B` and `I`. An array without any color draws nothing. The outline of a polygon can be that of a cloud (table 169). -/
+def borders_are_drawn : Bool :=
+  let own (type : String) (more : Dictionary) : Option File := file? [] [("Annots", .array [.reference 10 0])]
+    [.dictionary ([("Type", name "Annot"), ("Subtype", name type), ("Rect", integers [20, 20, 80, 80])] ++ more)]
+  let colors (type : String) (more : Dictionary) (points : List (Rat × Rat)) :=
+    (own type more).bind fun file => points.mapM fun (x, y) => colorAt file x y
+  let style (name' : String) (more : Dictionary := []) : String × Object :=
+    ("BS", .dictionary ([("W", .integer 4), ("S", name name')] ++ more))
+  let color := ("C", integers [1, 0, 0])
+  let dark : List Rat := [1 / 2, 0, 0]
+  -- The middles of the edges at the left, above, at the right and below, and the corner below on the left.
+  let around (at' : Rat) : List (Rat × Rat) := [(20 + at', 50), (50, 80 - at'), (80 - at', 50), (50, 20 + at'), (20 + at', 20 + at')]
+  let quads := ("QuadPoints", integers [30, 40, 70, 40, 70, 60, 30, 60])
+  let square := ("Vertices", integers [30, 30, 70, 30, 70, 70, 30, 70])
+  colors "Link" [] (around (1 / 2) ++ [(22, 50)]) == some [black, black, black, black, black, white]
+    && colors "Link" [("Border", integers [0, 0, 0])] (around (1 / 2)) == some [white, white, white, white, white]
+    && colors "Link" [color, ("Border", integers [10, 10, 4])] (around 2) == some [red, red, red, red, white]
+    && colors "Link" [color, style "S"] (around 2) == some [red, red, red, red, red]
+    && colors "Link" [color, style "U"] (around 2) == some [white, white, white, red, red]
+    && colors "Link" [color, style "U", quads] [(50, 42), (50, 22), (50, 39)] == some [red, white, white]
+    && colors "Link" [color, style "B"] [(22, 50), (50, 78), (78, 50), (50, 22)] == some [red, red, dark, dark]
+    && colors "Link" [color, style "I"] [(22, 50), (50, 78), (78, 50), (50, 22)] == some [dark, dark, red, red]
+    && colors "Link" [style "S", ("C", .array [])] (around 2) == some [white, white, white, white, white]
+    && colors "Link" [color, style "D" [("D", integers [10])]] [(22, 25), (22, 35)] == some [red, white]
+    -- Arcs of 8 along each side of 40 are 4 high, and end 32 from its beginning on.
+    && colors "Polygon" [color, square] [(30, 50), (26, 50)] == some [red, white]
+    && colors "Polygon" [color, square, ("BE", .dictionary [("S", name "C"), ("I", .integer 1)])]
+      [(30, 50), (26, 50), (50, 26), (74, 50), (50, 74)] == some [white, red, red, red, red]
+
+#guard borders_are_drawn
+
+/-- spec 070 FR16: what a pointing device makes happen (12.6.3): nothing is entered while the button is down, only what was entered is left,
+and before the next one is entered, and the button goes up only where it went down. -/
+def pointers_make_events : Bool :=
+  let run (events : List Action.PointerEvent) : List (Nat × Action.Trigger) :=
+    (events.foldl (init := (({} : Action.Pointer), [])) fun (pointer, all) event =>
+      let (next, more) := pointer.after event
+      (next, all ++ more)).2
+  run [.moves (some 1), .presses, .releases, .moves none] == [(1, .enter), (1, .down), (1, .up), (1, .exit)]
+    && run [.moves (some 1), .moves (some 2), .moves (some 2)] == [(1, .enter), (1, .exit), (2, .enter)]
+    && run [.presses, .moves (some 1), .releases, .moves none] == [(1, .enter), (1, .exit)]
+    && run [.moves (some 1), .presses, .moves none, .moves (some 2), .releases] == [(1, .enter), (1, .down), (1, .exit), (2, .enter)]
+    && run [.moves none, .presses, .releases] == []
+    && run [.moves (some 1), .presses, .moves none, .moves (some 1), .releases]
+      == [(1, .enter), (1, .down), (1, .exit), (1, .enter), (1, .up)]
+
+#guard pointers_make_events
 
 /-- spec 070 FR16: the fields of a form with their names and values, the state of a box to check, and a form after it is reset (12.7). -/
 def forms_have_fields : Bool :=
@@ -146,5 +217,56 @@ def texts_are_read : Bool :=
     && roles == some (["Document", "H1", "P"], some (13, 0))
 
 #guard texts_are_read
+
+/-- A table with a header above and one at the left, and one cell, whose attributes these are; and a list in another one. -/
+def structure? (ofCell ofCorner : List Object) : Option Structure.Tree := do
+  let element (type : String) (above : Nat) (kids : List Nat) (more : Dictionary := []) : Object := .dictionary ([
+    ("Type", name "StructElem"), ("S", name type), ("P", .reference above 0), ("K", .array (kids.map (.reference · 0)))] ++ more)
+  let id (value : String) : String × Object := ("ID", text value)
+  let file ← file? [("StructTreeRoot", .reference 10 0)] [] [
+    .dictionary [("Type", name "StructTreeRoot"), ("K", .array [.reference 11 0, .reference 18 0])],
+    element "Table" 10 [12, 15],
+    element "TR" 11 [13, 14], element "TH" 12 [] [id "corner", ("A", .array ofCorner)], element "TH" 12 [] [id "top"],
+    element "TR" 11 [16, 17], element "TH" 15 [] [id "left"], element "TD" 15 [] [("A", .array ofCell)],
+    element "L" 10 [19] [("A", .dictionary [("O", name "List"), ("ListNumbering", name "Decimal"), ("ContinuedList", .boolean true)])],
+    element "L" 18 []]
+  file.structure?
+
+/-- spec 070 FR25: an attribute counts from its own owner and from one that is none of the five common ones, and from no other of these
+(14.8.5.4.1 to 14.8.5.8); the tables say which ones go down the tree; and a header that a cell names is one of its row, of its column, or of
+both, by its scope (table 384, 0xb87714ce). -/
+def attributes_have_their_owners : Bool :=
+  let owned (owner : String) (entries : Dictionary) : Object := .dictionary (("O", name owner) :: entries)
+  let find (ofCell : List Object) (forFormat : List String) (common key : String) : Option (Option Int) := do
+    let tree ← structure? ofCell []
+    let (cell, _) ← tree.all.find? fun (element, _) => element.type == "TD"
+    return (tree.attribute? forFormat common key [] cell).bind fun | .integer n => some n | _ => none
+  let span (owner : String) (n : Int) := owned owner [("RowSpan", .integer n)]
+  let headersOf (ofCell ofCorner : List Object) : Option (List (List (Nat × Nat))) := do
+    let tree ← structure? ofCell ofCorner
+    let table ← tree.elements.head?
+    let cells := tree.cells [] table
+    let cell ← cells.find? fun one => one.element.type == "TD"
+    let (ofRow, ofColumn) := tree.headers cells cell
+    return [ofRow, ofColumn].map (·.map fun one => (one.row, one.column))
+  let named (names : List String) := owned "Table" [("Headers", .array (names.map text))]
+  let withScope (scope : String) := [owned "Table" [("Scope", name scope)]]
+  let numberings := do
+    let tree ← structure? [] []
+    let outer ← tree.elements[1]?
+    let inner ← outer.kids.findSome? fun | .inl kid => some kid | .inr _ => none
+    return ([tree.numbering [] outer, tree.numbering [outer] inner],
+      [tree.attribute? [] "List" "ContinuedList" [] outer, tree.attribute? [] "List" "ContinuedList" [outer] inner].map (·.isSome))
+  find [span "Table" 2] [] "Table" "RowSpan" == some (some 2) && find [span "Layout" 2] [] "Table" "RowSpan" == some none
+    && find [span "Table" 2, span "List" 3] ["List"] "Table" "RowSpan" == some (some 2)
+    && find [span "Table" 2, span "HTML-5.00" 3] ["HTML-5.00"] "Table" "RowSpan" == some (some 3)
+    && find [span "Table" 2, span "HTML-5.00" 3] [] "Table" "RowSpan" == some (some 2)
+    && headersOf [] [] == some [[(1, 0)], [(0, 1)]]
+    && headersOf [named ["corner", "left"]] [] == some [[(0, 0), (1, 0)], [(0, 0)]]
+    && headersOf [named ["corner", "left"]] (withScope "Row") == some [[(0, 0), (1, 0)], []]
+    && headersOf [named ["corner", "left"]] (withScope "Column") == some [[(1, 0)], [(0, 0)]]
+    && numberings == some (["Decimal", "Decimal"], [true, false])
+
+#guard attributes_have_their_owners
 
 end Pdf.DocumentTest

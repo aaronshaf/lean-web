@@ -110,9 +110,9 @@
 14.8.4.8.7 Pdf.Gen.artifactStructureTypes
 14.8.5.4.2 Pdf.Gen.LayoutAttributes
 14.8.5.4.4 Pdf.Gen.InlineLayoutAttributes
-14.8.5.6 Pdf.Gen.PrintFieldAttributes, Pdf.Gen.attributeOwners
-14.8.5.7 Pdf.Gen.TableAttributes, Pdf.Gen.attributeOwners
-14.8.5.8 Pdf.Gen.ArtifactAttributes, Pdf.Gen.attributeOwners
+14.8.5.6 Pdf.Gen.PrintFieldAttributes, Pdf.Structure.mayOwn, Pdf.Structure.Tree.printedField?
+14.8.5.7 Pdf.Gen.TableAttributes, Pdf.Structure.mayOwn, Pdf.Structure.Tree.cells
+14.8.5.8 Pdf.Gen.ArtifactAttributes, Pdf.Structure.mayOwn, Pdf.Structure.Tree.artifact
 14.9.1 head
 14.10.4.1 Pdf.Gen.ContentSet
 14.11.1 head
@@ -265,7 +265,7 @@ issue_#418 reader
 # Tables without a caption, or that are read with their clause
 table_42 Pdf.Gen.arithmeticOperators, Pdf.Gen.relationalOperators, Pdf.Gen.conditionalOperators, Pdf.Gen.stackOperators
 table_7.10.5.2/1 Pdf.Gen.arithmeticOperators, Pdf.Gen.relationalOperators, Pdf.Gen.conditionalOperators, Pdf.Gen.stackOperators
-table_8.6.8/1 Pdf.Machine.setState, Pdf.Machine.isUncolored
+table_8.6.8/1 Pdf.Machine.setColor, Pdf.Machine.setState, Pdf.Machine.isUncolored
 table_8.6.8/2 Pdf.GraphicsState.colorKeys, Pdf.GraphicsState.apply
 table_8.7.4.5.5/1 Pdf.Shading.MeshData.freeForm, Pdf.Shading.MeshData.edge_flags_of_figure
 table_8.7.4.5.6/1 Pdf.Shading.MeshData.lattice
@@ -275,7 +275,7 @@ table_8.7.4.5.7/2 Pdf.Shading.MeshData.patches
 table_8.7.4.5.8/1 Pdf.Patch, Pdf.Shading.MeshData.order
 table_8.7.4.5.8/2 Pdf.Shading.MeshData.order, Pdf.Gen.tensorPatchData
 table_146 Pdf.overprinted, Pdf.Inking
-table_260 Pdf.SignatureFormat, Pdf.SignatureFormat.digests, Pdf.SignatureFormat.keys
+table_260 Pdf.SignatureFormat, Pdf.SignatureFormat.digests, Pdf.SignatureFormat.keys, Pdf.SignatureFormat.deprecated?
 table_C.1/1 Pdf.Limits
 
 # Corrections that say something in no table, by the numbers of their objects

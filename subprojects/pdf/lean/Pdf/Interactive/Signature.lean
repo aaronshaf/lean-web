@@ -51,11 +51,26 @@ def SignatureFormat.of? : String → Option SignatureFormat
   | "ETSI.RFC3161" => some timestamp
   | _ => none
 
-/-- The hash functions that a format can have, with the version that each came with (table 260): for PKCS #1 the object itself says which
-one it is, whatever the name of the format says, and the format with a digest inside always has SHA-1 there. -/
-def SignatureFormat.digests : SignatureFormat → List (String × Version)
-  | cmsSha1 => [("SHA1", ⟨1, 3⟩)]
-  | _ => [("SHA1", ⟨1, 3⟩), ("SHA256", ⟨1, 6⟩), ("SHA384", ⟨1, 7⟩), ("SHA512", ⟨1, 7⟩), ("RIPEMD160", ⟨1, 7⟩)]
+/-- The hash functions that a format can have, each with the version that it came with and, for SHA-1, the one since which nobody ought to
+use it (table 260, note d): for PKCS #1 the object itself says which one it is, whatever the name of the format says, and the format with a
+digest inside always has SHA-1 there. -/
+def SignatureFormat.digests : SignatureFormat → List (String × Version × Option Version)
+  | cmsSha1 => [("SHA1", ⟨1, 3⟩, none)]
+  | rsaSha1 => ("SHA1", ⟨1, 3⟩, none) :: others
+  | _ => ("SHA1", ⟨1, 3⟩, some ⟨2, 0⟩) :: others
+where
+  others : List (String × Version × Option Version) :=
+    [("SHA256", ⟨1, 6⟩, none), ("SHA384", ⟨1, 7⟩, none), ("SHA512", ⟨1, 7⟩, none), ("RIPEMD160", ⟨1, 7⟩, none)]
+
+/-- Since when nobody ought to write a format (table 260, note c). Files that have it are read as before (3, 0xa0df8dd8). -/
+def SignatureFormat.deprecated? : SignatureFormat → Option Version
+  | rsaSha1 | cmsSha1 => some ⟨2, 0⟩
+  | _ => none
+
+/-- spec 070 FR16: since 2.0 nobody ought to use SHA-1, be it by its own name or in the format, and no other hash function ends (table 260). -/
+theorem sha1_ends_with_two : ∀ format ∈ [SignatureFormat.rsaSha1, .cmsDetached, .cmsSha1, .cades, .timestamp],
+    (format.deprecated? = some ⟨2, 0⟩ ∨ format.digests.lookup "SHA1" = some (⟨1, 3⟩, some ⟨2, 0⟩))
+      ∧ ∀ digest ∈ format.digests, digest.1 ≠ "SHA1" → digest.2.2 = none := by decide +kernel
 
 /-- The kinds of keys that a format can have, each with its greatest size in bits and since when (table 260). An elliptic curve has none. -/
 def SignatureFormat.keys : SignatureFormat → List (String × Option Nat × Version)

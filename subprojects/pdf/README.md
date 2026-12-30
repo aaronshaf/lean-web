@@ -187,4 +187,4 @@ def names (flags : Nat) : List String :=
 -- some "Euro"
 ```
 
-**What the tables do not say.** A sentence of its own in a cell is no term. Each entry has the numbers of its sentences in `prose`, 3,962 in all, and so has each row of the other tables, 1,548. Where the code does what one of them asks for, a comment has its number. `cargo run -p pdf-tables -- read table 29` shows a table with them from your copy, and `read open all` those that no code names yet: today these are only of the three formats of pictures that are still to come.
+**What the tables do not say.** A sentence of its own in a cell is no term. Each entry has the numbers of its sentences in `prose`, 3,961 in all, and so has each row of the other tables, 1,552. Where the code does what one of them asks for, a comment has its number. `cargo run -p pdf-tables -- read table 29` shows a table with them from your copy, and `read open all` those that no code names yet: today these are only of the three formats of pictures that are still to come.

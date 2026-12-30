@@ -26,6 +26,8 @@ structure Program where
   /-- The glyph for a code in a subtable of `cmap`, by its platform and its encoding (9.6.5.4: 0x3af81395). Only a simple font needs one
   (9.9.1: 0xff186710, 0x0092ae5c). -/
   mapped? : (platform encoding code : Nat) → Option Nat
+  /-- Whether the program has such a subtable. -/
+  hasMap : (platform encoding : Nat) → Bool
   /-- The glyph with a name in `post` (9.6.5.4: 0xe669c871, 0xf72a0c55). -/
   postNamed? : String → Option Nat
   /-- The glyph of a character of a collection, where the program is one with such characters (9.7.4.2, 0x37b6aa39). -/
@@ -125,7 +127,8 @@ def nameIn? (encoding : String) (code : Nat) : Option String :=
   let latin (codeOf : LatinCharacter → Option Nat) := (Gen.latinCharacters.find? fun one => codeOf one == some code).map (·.name)
   match encoding with
   | "StandardEncoding" => latin (·.standard)
-  | "MacRomanEncoding" => latin (·.macRoman)
+  -- D.2, 0x697d1367: a space at 312 (octal), too.
+  | "MacRomanEncoding" => latin (·.macRoman) <|> (if code = 0o312 then some "space" else none)
   -- D.2: every code of `WinAnsiEncoding` from 41 (octal) on that nothing has is a bullet, 255 is a hyphen and 240 a space.
   | "WinAnsiEncoding" => latin (·.winAnsi) <|> (if code = 0o240 then some "space" else if code = 0o255 then some "hyphen"
     else if 0o40 < code then some "bullet" else none)
@@ -169,20 +172,26 @@ structure GlyphList where
   named? : String → Option Nat
   ofCollection? : (registry ordering : String) → Nat → Option Nat := fun _ _ _ => none
 
+/-- The code of a name in the encoding of Mac OS (9.6.5.4, 0x5af8e351): that of `MacRomanEncoding`, but with the entries of table 113, of
+which the Euro stands where the other one has the sign for any currency. -/
+def macOsCode? (name : String) : Option Nat :=
+  match Gen.macOsRomanAdditions.find? (·.name == name) with
+  | some one => some one.code
+  | none => ((Gen.latinCharacters.find? (·.name == name)).bind (·.macRoman)).filter fun code => Gen.macOsRomanAdditions.all (·.code != code)
+
 /-- The glyph of a code in a TrueType font (9.6.5.4: 0xdbfd71c7). With an encoding for a Latin font the code has a name (0x8747d5d5,
-0x0bba04e5, 0xbb5e9490, 0x8157c4e5, 0x39e95d83, 0x8423aeb1), and that leads to a glyph through Unicode (0xed0d6834, 0x044e498e), or through
-the codes of Mac OS (0xcf038772, 0x148ada77), or by itself (0xa6aacf68). Without any, and in a symbolic font, the code itself is looked up
-(0x371eea64, 0xf7e31547, 0x222fbf13, 0x7c802147). -/
+0x0bba04e5, 0xbb5e9490, 0x8157c4e5, 0x39e95d83, 0x8423aeb1), and that leads to a glyph through Unicode (0xed0d6834, 0x044e498e), or in a
+program without a subtable for that through the codes of Mac OS (0x4b42fee8, 0xcf038772, 0x148ada77), and where this one has none by itself
+(0xa6aacf68). Without any, and in a symbolic font, the code itself is looked up in the subtable for symbols, and only where there is none in
+that for Mac OS (0x371eea64, 0xf7e31547, 0x222fbf13, 0x7c802147). -/
 def trueTypeGlyph? (encoding : Encoding) (isSymbolic : Bool) (unicode : GlyphList) (program : Program) (code : Nat) : Option Nat :=
   if encoding.isGiven && !isSymbolic then do
     let name ← encoding.differences.reverse.lookup code <|> (encoding.base.bind (nameIn? · code)) <|> nameIn? "StandardEncoding" code
-    let byUnicode := (unicode.named? name).bind (program.mapped? 3 1)
-    let macRoman := (Gen.macOsRomanAdditions.find? (·.name == name)).map (·.code)
-        <|> (Gen.latinCharacters.find? (·.name == name)).bind (·.macRoman)
-    let byMac := macRoman.bind (program.mapped? 1 0)
-    byUnicode <|> byMac <|> program.postNamed? name
-  else
-    ([0, 0xF000, 0xF100, 0xF200].findSome? fun high => program.mapped? 3 0 (high + code)) <|> program.mapped? 1 0 code
+    let mapped := if program.hasMap 3 1 then (unicode.named? name).bind (program.mapped? 3 1)
+      else (macOsCode? name).bind (program.mapped? 1 0)
+    mapped <|> program.postNamed? name
+  else if program.hasMap 3 0 then [0, 0xF000, 0xF100, 0xF200].findSome? fun high => program.mapped? 3 0 (high + code)
+  else program.mapped? 1 0 code
 
 /-! ## What a string shows -/
 
@@ -328,7 +337,8 @@ def descriptorOf (place : Place) (object : Option Object) (limits : Limits) : Ex
     weight := (get Gen.FontDescriptor.FontWeight).bind Object.number?
     missingWidth := number place Gen.FontDescriptor entries Gen.FontDescriptor.MissingWidth }, program)
 
-/-- The font that a dictionary is (9.2.2: 0xb2f74cc8, 0x32afdd85; 9.5: 0xd975aa5d; 9.6.1, 0x6d2f28e7). -/
+/-- The font that a dictionary is (9.2.2: 0xb2f74cc8, 0x32afdd85; 9.5: 0xd975aa5d; 9.6.1, 0x6d2f28e7). A CIDFont by itself is none (9.7.4.1,
+0x8395c34a). -/
 def read (place : Place) (predefined : String → Option CMap) (object : Object) (limits : Limits := {}) : Except Stop Font := do
   let entries := (place.follow object).entries
   let subtype := match (place.find? entries "Subtype").map place.follow with | some (.name name) => name | _ => ""

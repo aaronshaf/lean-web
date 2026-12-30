@@ -207,8 +207,8 @@ def Tree.roleFrom (tree : Tree) : (fuel : Nat) → (seen : List (String × Optio
 def Tree.role (tree : Tree) (element : Element) : String × Space :=
   tree.roleFrom 100 [(element.type, element.namespace')] element.type element.namespace'
 
-/-- How an element stands on a page: a type that can be a part of a line is that inside of a block, and a block elsewhere (14.8.4.1:
-0x3704476f, 0xff8760b6). -/
+/-- How an element stands on a page: a type that can be a part of a line is that inside of a block, and a block elsewhere, and others are
+always blocks (14.8.4.1: 0x0b931d13, 0x3704476f, 0xff8760b6). -/
 inductive Level where
   | document
   | grouping
@@ -366,20 +366,35 @@ def Tree.userProperties (tree : Tree) (element : Element) : List UserProperty :=
 /-- The owners of table 376 whose attributes every program knows. -/
 def commonOwners : List String := ["Layout", "List", "PrintField", "Table", "Artifact"]
 
-/-- The value of an attribute (14.8.5.1, 0x7bb44577; 14.8.5.2: 0xf1bc5530, 0x9b2416a9; 14.8.5.3: 0x73639b74, 0x35d98369; 14.8.5.4.1,
-0x3c21f636): for a format that has owners of its own these come first, then the common ones of the element, then those of its classes, and
-for one that goes down the tree what the element above has. -/
-def Tree.attribute? (tree : Tree) (forFormat : List String) (name : String) : (above : List Element) → Element → Option Object
+/-- Whether an owner has the attributes of one of the common ones: it is that one, or none of the five (14.8.5.4.1, 0x3c21f636; 14.8.5.5,
+0x381a8490; 14.8.5.6, 0xcf467786; 14.8.5.7, 0x862bf10d; 14.8.5.8, 0x6fe3c7c2). -/
+def mayOwn (common owner : String) : Bool := owner == common || !commonOwners.contains owner
+
+/-- Whether an attribute goes down the tree: what its row says in tables 382 to 385, and for the layout in table 377. -/
+def isInheritable (common name : String) : Bool :=
+  let rows (table : Table) : Bool := table.entries.any fun entry =>
+    entry.key == .name name && entry.needs.any fun | .inheritable => true | _ => false
+  match common with
+  | "Layout" => (Gen.layoutAttributes.find? (·.name == name)).any (·.isInheritable)
+  | "List" => rows Gen.ListAttributes
+  | "PrintField" => rows Gen.PrintFieldAttributes
+  | "Table" => rows Gen.TableAttributes
+  | "Artifact" => rows Gen.ArtifactAttributes
+  | _ => false
+
+/-- The value of an attribute of one of the common owners (14.8.5.1, 0x7bb44577; 14.8.5.2: 0xf1bc5530, 0x9b2416a9; 14.8.5.3: 0x73639b74,
+0x35d98369; `mayOwn`): for a format that has owners of its own these come first, then the common one of the element, then those of its
+classes, and for one that goes down the tree what the element above has. -/
+def Tree.attribute? (tree : Tree) (forFormat : List String) (common name : String) : (above : List Element) → Element → Option Object
   | above, element =>
     let all := tree.attributes element
     let find (isGood : Attributes → Bool) : Option Object := (all.filter isGood).findSome? fun one =>
       (tree.place.find? one.entries name).map tree.place.follow
-    let own := find (fun one => !one.isOfClass && forFormat.contains one.owner)
-        <|> find (fun one => !one.isOfClass && (commonOwners.contains one.owner))
-      <|> find (fun one => one.isOfClass && (forFormat.contains one.owner || commonOwners.contains one.owner))
-    let isInheritable := (Gen.layoutAttributes.find? (·.name == name)).any (·.isInheritable)
-    own <|> match isInheritable, above with
-      | true, parent :: rest => tree.attribute? forFormat name rest parent
+    let isOfFormat (one : Attributes) : Bool := forFormat.contains one.owner && mayOwn common one.owner
+    let own := find (fun one => !one.isOfClass && isOfFormat one) <|> find (fun one => !one.isOfClass && one.owner == common)
+      <|> find (fun one => one.isOfClass && (isOfFormat one || one.owner == common))
+    own <|> match isInheritable common name, above with
+      | true, parent :: rest => tree.attribute? forFormat common name rest parent
       | _, _ => none
 
 end Structure

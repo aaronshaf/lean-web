@@ -22,6 +22,7 @@ def squares : Program where
   named? | "a" => some 1 | "b" => some 2 | _ => none
   builtIn? | 0x61 => some "a" | 0x62 => some "b" | _ => none
   mapped? _ _ _ := none
+  hasMap _ _ := false
   postNamed? _ := none
   ofCid? _ := none
   hasCids := false
@@ -60,7 +61,7 @@ def Case.bytes (own : Case) : ByteArray :=
 
 /-- The colors at some points of the device, whose first axis goes to the right and whose second one goes down; nothing where the page
 can't be read. -/
-def Case.at (own : Case) (points : List (Rat × Rat)) : Option (List (List Rat)) := do
+def Case.at (own : Case) (points : List (Rat × Rat)) (reading : Page.Reading := reading) : Option (List (List Rat)) := do
   let file ← (File.read own.bytes).toOption
   let page ← (← file.pages.toOption).head?
   let sheet ← (page.sheet file reading screen 1).toOption
@@ -141,6 +142,25 @@ def colors_are_of_their_space : Bool :=
 
 #guard colors_are_of_their_space
 
+/-- spec 070 FR13: where colors say nothing, in a cell without its own and in a glyph behind `d1`, every operator for them is left out, also
+one whose space nobody has and one with other numbers than it takes, and so are images and shadings (8.6.8: 0x53f628e2, 0x584c4fc1).
+Elsewhere each of these is an error. -/
+def colors_say_nothing_where_none_count : Bool :=
+  let wrongs := ["/Nowhere cs", "/Nowhere CS", "1 2 scn", "(a) SCN", "/Nowhere sc", "1 0 rg", "0 RG", "g", "(a) G", "1 1 k", "K", "1 ri",
+    "/Nowhere sh", "BI /W 1 /H 1 /CS /G /BPC 8 ID \x00 EI"]
+  let cell (draws : String) : Object := .stream [("PatternType", .integer 1), ("PaintType", .integer 2), ("TilingType", .integer 1),
+    ("BBox", integers [0, 0, 10, 10]), ("XStep", .integer 10), ("YStep", .integer 10), ("Resources", .dictionary [])] draws.toUTF8
+  let inCell (draws : String) : Case := { draws := "/U cs 0 0 1 /N scn 0 0 100 100 re f"
+                                          resources := [("ColorSpace", .dictionary [("U", .array [name "Pattern", name "DeviceRGB"])]),
+                                            ("Pattern", .dictionary [("N", .reference 5 0)])]
+                                          others := [cell (draws ++ " 0 0 5 5 re f")] }
+  let isRefused (draws : String) : Bool := (Case.mk (draws ++ " 0 0 5 5 re f") [] [] [] []).at [(1, 1)] == none
+  wrongs.all (fun draws => (inCell draws).has [(2, 2, blue), (7, 7, white)])
+    && (inCell "1 0 0 rg /DeviceGray cs 0 sc").has [(2, 2, blue), (7, 7, white)]
+    && (wrongs.filter (!isRefused ·)) == ["BI /W 1 /H 1 /CS /G /BPC 8 ID \x00 EI"]
+
+#guard colors_say_nothing_where_none_count
+
 /-- A shading from red on the left to blue on the right, between 20 and 80. -/
 def across (extend : Bool) : Object := .dictionary [("ShadingType", .integer 2), ("ColorSpace", name "DeviceRGB"),
   ("Coords", integers [20, 0, 80, 0]), ("Extend", .array [.boolean extend, .boolean extend]),
@@ -199,6 +219,34 @@ def images_are_painted : Bool :=
       [image gray [0, 0xff, 0x33, 0xff]]
 
 #guard images_are_painted
+
+/-- spec 070 FR13: an image with alternates (8.9.5.4): on paper the one that is for that, and elsewhere the first whose optional content is
+seen, or the image itself. A group that is seen only on paper is by its usage (8.11.4.5: 0xb005689b, 0x5af187b3). -/
+def alternates_are_shown : Bool :=
+  let image (level : UInt8) (more : Dictionary := []) : Object := .stream ([("Type", name "XObject"), ("Subtype", name "Image"),
+    ("Width", .integer 1), ("Height", .integer 1), ("ColorSpace", name "DeviceGray"), ("BitsPerComponent", .integer 8)] ++ more) ⟨#[level]⟩
+  let own (alternates : List Object) (off : List Object := []) (applied : List Object := []) : Case := {
+    draws := "100 0 0 100 0 0 cm /X Do", resources := [("XObject", .dictionary [("X", .reference 5 0)])]
+    catalog := [("OCProperties", .dictionary [("OCGs", .array [.reference 8 0]),
+      ("D", .dictionary [("OFF", .array off), ("AS", .array applied)])])]
+    others := [image 0 [("Alternates", .array alternates)], image 255, image 51,
+      .dictionary [("Type", name "OCG"), ("Name", .string "a".toUTF8),
+        ("Usage", .dictionary [("Print", .dictionary [("PrintState", name "ON")])])]] }
+  let one (number : Nat) (more : Dictionary) : Object := .dictionary (("Image", .reference number 0) :: more)
+  let forPaper := one 6 [("DefaultForPrinting", .boolean true)]
+  let grouped := one 7 [("OC", .reference 8 0)]
+  let paper := { reading with occasion := .print }
+  let is (own : Case) (reading : Page.Reading) (color : List Rat) : Bool := own.at [(50, 50)] reading == some [color]
+  let dark : List Rat := [1 / 5, 1 / 5, 1 / 5]
+  is (own [forPaper]) reading black && is (own [forPaper]) paper white && is (own [grouped, forPaper]) reading dark
+    && is (own [grouped, forPaper]) paper white && is (own [grouped] [.reference 8 0]) reading black
+    && is (own [grouped] [.reference 8 0]) paper black
+    && is (own [grouped] [.reference 8 0] [.dictionary [("Event", name "Print"), ("OCGs", .array [.reference 8 0]),
+      ("Category", .array [name "Print"])]]) paper dark
+    && is (own [grouped] [.reference 8 0] [.dictionary [("Event", name "Print"), ("OCGs", .array [.reference 8 0]),
+      ("Category", .array [name "Print"])]]) reading black
+
+#guard alternates_are_shown
 
 /-- spec 070 FR12: a form is painted in its own space, no more of it than its box has, and the state is what it was behind it (8.10). A form
 that paints itself ends with a limit. -/

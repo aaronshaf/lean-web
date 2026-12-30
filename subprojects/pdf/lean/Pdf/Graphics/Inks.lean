@@ -71,6 +71,9 @@ def converted (context : InkContext) (space : ColorSpace) (color : List Rat) : E
 through. -/
 def together (isSubtractive : Bool) (a b : List Rat) : List Rat := (a.zip b).map fun (a, b) => if isSubtractive then union a b else a * b
 
+/-- Whether the device has an ink by its name, so that it is painted with that. A screen has none (8.6.6.5, 0xee96645e). -/
+def has (context : InkContext) (name : String) : Bool := context.device.space.isSubtractive && (context.mixing.place? name).isSome
+
 /-- A color with names, some of which the device does not have, in a space of the subtype `NChannel` (8.6.6.5: 0xbb3c033e, 0x32648799,
 0xc278832a, 0x6cf2e418): each ink that is not there by its own space, the components of a process together by the space of that. All spaces
 of a document go this one way, so that an ink looks alike in each (8.6.6.5: 0xa21199ce, 0x19442ce0). -/
@@ -81,7 +84,7 @@ def apart (context : InkContext) (names : List String) (color : List Rat) (attri
   let blank := mixing.nothing.take mixing.space.size
   let inks ← (Inks.read context.place [] attributes).mapError .wrong
   let named := names.zip color
-  let missing := named.filter fun (name, _) => name != "None" && (mixing.place? name).isNone
+  let missing := named.filter fun (name, _) => name != "None" && !context.has name
   let (space, parts) : ColorSpace × List String := inks.process.getD (.cmyk, ["Cyan", "Magenta", "Yellow", "Black"])
   let ofProcess ← if missing.any fun (name, _) => parts.contains name then
       context.converted space (parts.map fun part => (missing.lookup part).getD (if space.isSubtractive then 0 else 1))
@@ -93,29 +96,30 @@ def apart (context : InkContext) (names : List String) (color : List Rat) (attri
 
 /-- The color of an object in a group, and the places of the inks that it names, if it paints these themselves (8.6.6.4: 0xc21f7d10,
 0x525ba61e, 0xfe17f9f3, 0xacfff504, 0xc4544000, 0xe9b18d98; 8.6.6.5: 0x7326cc03, 0x85963cbc, 0x94a7197c, 0xc1bb76c7, 0x7e35e5f9, 0x9e705f9c;
-11.7.3: 0x621f7b82, 0x0890fb50). On a screen that never happens. -/
+11.7.3: 0x621f7b82, 0x0890fb50). On a screen that never happens, but the inks of an `NChannel` space are taken one by one there, too
+(0x32648799). -/
 def colorOf (context : InkContext) (space : ColorSpace) (color : List Rat) : Except FunctionFailure (List Rat × Option (List Nat)) := do
   let mixing := context.mixing
   let plain : Except FunctionFailure (List Rat × Option (List Nat)) := do
     return ((← context.converted space color) ++ mixing.inks.map fun _ => 0, none)
-  if !context.device.space.isSubtractive then plain
-  else
-    let direct (names : List String) (first : List Rat) : List Rat × Option (List Nat) :=
-      let places := (names.zip color).filterMap fun (name, tint) => (mixing.place? name).map (·, tint)
-      (first.mapIdx fun i x => (places.lookup i).getD x, some (places.map (·.1)))
-    match space with
-    | .separation "All" .. =>
+  let direct (names : List String) (first : List Rat) : List Rat × Option (List Nat) :=
+    let places := (names.zip color).filterMap fun (name, tint) => (mixing.place? name).map (·, tint)
+    (first.mapIdx fun i x => (places.lookup i).getD x, some (places.map (·.1)))
+  match space with
+  | .separation "All" .. =>
+    if !context.device.space.isSubtractive then plain
+    else
       let tint := color.headD 0
       return ((List.range mixing.space.size).map (fun _ => if mixing.space.isSubtractive then tint else 1 - tint)
           ++ mixing.inks.map fun _ => tint, some (List.range (mixing.space.size + mixing.inks.length)))
-    | .separation name .. => if (mixing.place? name).isSome then return direct [name] mixing.nothing else plain
-    | .deviceN names _ _ attributes =>
-      let isThere (name : String) := name == "None" || (mixing.place? name).isSome
-      if names.all isThere then return direct names mixing.nothing
-      else if attributes.lookup "Subtype" == some (.name "NChannel") && names.any fun name => name != "None" && isThere name then
-        return direct names ((← context.apart names color attributes) ++ mixing.inks.map fun _ => 0)
-      else plain
-    | _ => plain
+  | .separation name .. => if context.has name then return direct [name] mixing.nothing else plain
+  | .deviceN names _ _ attributes =>
+    if names.all fun name => name == "None" || context.has name then return direct names mixing.nothing
+    else if attributes.lookup "Subtype" == some (.name "NChannel") then
+      let own := (← context.apart names color attributes) ++ mixing.inks.map fun _ => 0
+      return if names.any context.has then direct names own else (own, none)
+    else plain
+  | _ => plain
 
 end InkContext
 

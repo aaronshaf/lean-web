@@ -65,10 +65,11 @@ def Edges.read {α : Type} (place : Place) (one : Object → α) (default : α) 
 
 /-! ## The attributes of an element -/
 
-/-- All attributes of a table that an element has, however it got them; those that it has not have the values of the table. -/
+/-- All attributes of a table for the layout that an element has, however it got them; those that it has not have the values of the table.
+-/
 def Tree.resolved (tree : Tree) (forFormat : List String) (above : List Element) (element : Element) (table : Table) : Dictionary :=
   table.entries.filterMap fun entry => match entry.key with
-    | .name key => (tree.attribute? forFormat key above element).map (key, ·)
+    | .name key => (tree.attribute? forFormat "Layout" key above element).map (key, ·)
     | _ => none
 
 /-- How an element is to be laid out (14.8.5.4; tables 378 to 381). -/
@@ -132,7 +133,7 @@ def Tree.layout (tree : Tree) (forFormat : List String) (above : List Element) (
   let isCell := type == "TH" || type == "TD"
   let isSized := isCell || ["Figure", "Formula", "Form", "Table"].contains type
   let name (object : Object) : String := nameIn (some object)
-  let own (key : String) : Bool := (tree.attribute? forFormat key above element).isSome
+  let own (key : String) : Bool := (tree.attribute? forFormat "Layout" key above element).isSome
   let placement := match general Gen.LayoutAttributes.Placement with
     | some (.name name) => name
     | _ => if isBlock then "Block" else "Inline"
