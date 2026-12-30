@@ -231,15 +231,21 @@ fn other_bracket(open: &str) -> Option<&'static str> {
 
 /// How many tokens are a short run.
 const SHORT: usize = 6;
+/// Of a text with no more tokens than this, every run is tried alone.
+const FEW: usize = 24;
+
+/// What a word with an escape can become when it matters that it has one: a word that is reserved in all code, and those that are in some.
+const ESCAPED: [&str; 4] = ["\\u0069f", "l\\u0065t", "aw\\u0061it", "yi\\u0065ld"];
 
 /// Make a text as small as it gets while `is_wanted` holds, in at most `tries` tries: without some of its tokens, without a
-/// pair of brackets or what is around it, and with plain tokens for others.
+/// pair of brackets or what is around it, a run of tokens alone or as the value of a name, and with plain tokens for others.
 pub fn reduce(text: &str, tries: usize, is_wanted: impl FnMut(&str) -> bool) -> String {
     let mut work = Reduction { tokens: tokens(text), tries, is_wanted };
     loop {
         let before = work.tokens.clone();
         work.leave_out();
         work.unwrap();
+        work.take_alone();
         work.declare();
         work.simplify();
         if work.tokens == before || work.tries == 0 {
@@ -289,20 +295,22 @@ impl<F: FnMut(&str) -> bool> Reduction<F> {
         }
     }
 
+    /// Where the bracket at a place is closed, if there is one.
+    fn close(&self, at: usize) -> Option<usize> {
+        let (open, close) = (&self.tokens[at], other_bracket(&self.tokens[at])?);
+        let mut depth = 0;
+        (at..self.tokens.len()).find(|i| {
+            depth += i32::from(self.tokens[*i] == *open) - i32::from(self.tokens[*i] == close);
+            depth == 0
+        })
+    }
+
     /// Leave out what is around a pair of brackets, the two with everything in them, what is in them, or only the two; or
-    /// put a name in the place of all.
+    /// put a name in the place of all, or a pair that is in them. What is in parentheses is as good as the value of a name.
     fn unwrap(&mut self) {
         let mut at = 0;
         while at < self.tokens.len() {
-            let mut depth = 0;
-            let close = other_bracket(&self.tokens[at]).and_then(|close| {
-                let open = &self.tokens[at];
-                (at..self.tokens.len()).find(|i| {
-                    depth += i32::from(self.tokens[*i] == *open) - i32::from(self.tokens[*i] == close);
-                    depth == 0
-                })
-            });
-            if let Some(close) = close {
+            if let Some(close) = self.close(at) {
                 if self.take(self.tokens[at..=close].to_vec()) {
                     at = 0;
                     continue;
@@ -314,9 +322,37 @@ impl<F: FnMut(&str) -> bool> Reduction<F> {
                 {
                     continue;
                 }
+                let pairs =
+                    (at + 1..close).filter_map(|open| Some(self.tokens[open..=self.close(open)?].to_vec()));
+                let mut others: Vec<Vec<String>> = pairs.collect();
+                if self.tokens[at] == "(" {
+                    others.push(value(&self.tokens[at + 1..close]));
+                }
+                let is_other = |other: &Vec<String>| {
+                    let other: Vec<&str> = other.iter().map(String::as_str).collect();
+                    self.replace(at..close + 1, &other)
+                };
+                if others.iter().any(is_other) {
+                    continue;
+                }
                 self.replace(at + 1..close, &[]);
             }
             at += 1;
+        }
+    }
+
+    /// Take the shortest run of tokens that does alone, or as the value of a name.
+    fn take_alone(&mut self) {
+        let count = self.tokens.len();
+        if count > FEW {
+            return;
+        }
+        for (length, at) in (1..count).flat_map(|length| (0..=count - length).map(move |at| (length, at))) {
+            let run = self.tokens[at..at + length].to_vec();
+            let is_less = length + 2 <= count;
+            if is_balanced(&run) && (self.take(run.clone()) || is_less && self.take(value(&run))) {
+                return;
+            }
         }
     }
 
@@ -337,6 +373,11 @@ impl<F: FnMut(&str) -> bool> Reduction<F> {
         let mut at = 0;
         while at < self.tokens.len() {
             let token = self.tokens[at].clone();
+            let bare = [unescaped(&token)];
+            let bare = bare.each_ref().map(String::as_str);
+            let escaped = ESCAPED.map(|word| [word]);
+            let words: Vec<&[&str]> =
+                [&["a"][..], &bare].into_iter().chain(escaped.iter().map(|word| &word[..])).collect();
             let simpler: &[&[&str]] = match token.chars().next() {
                 Some(c) if c.is_whitespace() || token.starts_with("//") || token.starts_with("/*") => {
                     if plain(&token) == Some("\n") { &[&[], &[" "], &["\n"]] } else { &[&[], &[" "]] }
@@ -345,10 +386,13 @@ impl<F: FnMut(&str) -> bool> Reduction<F> {
                 Some('#') => &[&["a"], &["#a"]],
                 Some(c) if c.is_ascii_digit() => &[&["a"], &["0"]],
                 _ if token == "let" || token == "const" => &[&["a"], &["var"]],
+                Some(c) if is_part_of_a_word(c) && token.contains('\\') => &words,
                 Some(c) if is_part_of_a_word(c) => &[&["a"]],
-                Some(';') => &[&["a"]],
+                Some(';' | '`') => &[&["a"]],
                 _ if token.ends_with('=') => &[&["="]],
                 _ if token == "--" => &[&["++"]],
+                // Not the start of a comment, it is two tokens.
+                _ if token == "-->" => &[&["--", ">"]],
                 _ => &[],
             };
             for simple in simpler {
@@ -359,6 +403,24 @@ impl<F: FnMut(&str) -> bool> Reduction<F> {
             at += 1;
         }
     }
+}
+
+/// Whether every bracket among some tokens is closed.
+fn is_balanced(tokens: &[String]) -> bool {
+    let mut open: Vec<&str> = Vec::new();
+    for token in tokens {
+        match other_bracket(token) {
+            Some(close) => open.push(close),
+            None if matches!(token.as_str(), ")" | "]" | "}") && open.pop() != Some(token) => return false,
+            None => {}
+        }
+    }
+    open.is_empty()
+}
+
+/// Tokens as the value of a name.
+fn value(tokens: &[String]) -> Vec<String> {
+    ["a", "="].iter().map(ToString::to_string).chain(tokens.iter().cloned()).collect()
 }
 
 /// Tokens with others in the place of some, and with a space where two words would become one.
@@ -433,6 +495,12 @@ mod tests {
             balanced(text) && !text.contains("){}=") && text.contains("()=") && !text.starts_with("{}")
         };
         assert_eq!(reduce("function*a({}=b()=c){}", 1000, assigns), "()=");
+        // A word with an escape goes for one without, if that does, and otherwise for the first of a few.
+        let has_an_escape = |text: &str| text.contains("\\u");
+        assert_eq!(reduce("x={fin\\u0061lly}", 1000, has_an_escape), "\\u0069f");
+        let is_let = |text: &str| unescaped(text) == "let";
+        assert_eq!(reduce("l\\u{65}t", 1000, is_let), "let");
+        assert_eq!(reduce("l\\u{65}t", 1000, |text| is_let(text) && has_an_escape(text)), "l\\u0065t");
         // Two tokens go that neither can go without, and a declaration is plainer. No two words become one.
         let is_sum = |text: &str| ["a+b", "c=a+b"].contains(&text);
         assert_eq!(reduce("c=a+b", 1000, is_sum), "a+b");
@@ -444,5 +512,16 @@ mod tests {
         assert_eq!(reduce("--b(function(){})", 1000, is_call), "++a()");
         let is_function = |text: &str| ["function*b(){}", "function b(){}", "function a(){}"].contains(&text);
         assert_eq!(reduce("function*b(){}", 1000, is_function), "function a(){}");
+        // A run of tokens that says it alone, also from the middle of a statement, or as the value of a name.
+        let is_call = |text: &str| ["switch(b){case b()=b:}", "b()=b", "a()=b", "a()=a"].contains(&text);
+        assert_eq!(reduce("switch(b){case b()=b:}", 1000, is_call), "a()=a");
+        let is_value = |text: &str| ["while(b)void {if};", "({if})", "a={if}"].contains(&text);
+        assert_eq!(reduce("while(b)void {if};", 1000, is_value), "a={if}");
+        assert_eq!(reduce("({if})", 1000, is_value), "a={if}");
+        // `-->` is two tokens after a call, and one bracket goes for the one around it.
+        let steps = |text: &str| ["f()-->g", "f()--", "f()++", "a()-->g", "a()--", "a()++"].contains(&text);
+        assert_eq!(reduce("f()-->g", 1000, steps), "a()++");
+        let is_pattern = |text: &str| ["({a:{if}}=b)", "({if}=b)", "a={if}=b", "a={if}=a"].contains(&text);
+        assert_eq!(reduce("({a:{if}}=b)", 1000, is_pattern), "a={if}=a");
     }
 }

@@ -68,12 +68,15 @@ const NAMES: [&str; 22] = [
     "enum",
 ];
 /// The same with an escape, and others that need more than ASCII.
-const ODD_NAMES: [&str; 9] = [
+const ODD_NAMES: [&str; 12] = [
     "\\u0061wait",
+    "yi\\u0065ld",
     "l\\u{65}t",
     "\\u0061",
     "stat\\u0069c",
     "\\u{61}sync",
+    "\\u0065val",
+    "\\u0074his",
     "π",
     "𠮷",
     "a\\u200c",
