@@ -276,6 +276,17 @@ What its two parsers do otherwise than the core specification, or than each othe
 | An annotation with an id in quotation marks and no space after it: `(@"x"y)` | reads it | reads it | refuses it |
 | A text with nothing in it | a module without anything | the same | refuses it |
 
+## WebAssembly, its binary format
+
+What the engines do otherwise than the core specification at the commit of the W3C draft of Dec 11 2026: V8 in Node 26.15.1, SpiderMonkey 162.0.2 and JavaScriptCore 331672, all seen on Dec 30 2026. The first three rows are all that 1,100,000 modules showed that an engine takes and the grammar doesn't, but for shared memories, which are a proposal: 840,000 made by chance, and 260,000 valid ones with one change. No profile reads modules yet.
+
+| Case | What the specification says | What they do | Not yet here |
+|---|---|---|---|
+| `wasm/attribute-in-two-bytes` | the attribute of a tag is the byte `0x00` (`Btagtype`) | V8 and SpiderMonkey read a number there, so they take `80 00` too | `v8`, `spidermonkey`, `javascriptcore` |
+| `wasm/heap-type-in-two-bytes` | an abstract heap type is one byte (`Babsheaptype`) | V8 and JavaScriptCore read a number with a sign in `ref.null` and take `f0 7f` for `70`. In the type of a global all three refuse it | `v8`, `spidermonkey`, `javascriptcore` |
+| `wasm/elements-that-are-numbers` | the elements of a segment have a reference type (`Belem`) | V8 takes a passive or declarative segment of type `i32`, also with elements in it | `v8`, `spidermonkey`, `javascriptcore` |
+| `wasm/bodies-checked-at-the-call` | “compile a WebAssembly module” decodes and validates the whole module, and `new WebAssembly.Module` throws a CompileError if that fails (JS API). The appendix of the core specification lets an implementation validate a function at its first call, which then is a trap; it says nothing like that of decoding | JavaScriptCore's constructor takes a module with a body that is no code or not valid, and each call throws a CompileError. Its `validate` answers at once | `v8`, `spidermonkey`, `javascriptcore` |
+
 ## WebAssembly, its relaxed vector operations
 
 What the engines do otherwise than the core specification at the commit of the W3C draft of Dec 11 2026: V8 in Node 26.15.1, SpiderMonkey 162.0.2 and JavaScriptCore 331672. All was seen on x86-64 only, on Dec 29 2026. What the specification leaves open, and what each engine does there, is in [open-points.md](open-points.md#webassembly). Nothing here runs WebAssembly yet, so no profile does any of this (spec 016 FR3).
