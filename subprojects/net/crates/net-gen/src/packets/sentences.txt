@@ -1,4 +1,4 @@
-# What sentences say of the fields that nine RFCs draw in QUIC's notation, and what the notation leaves to them.
+# What sentences say of the fields that RFCs and drafts draw in QUIC's notation, and what the notation leaves to them.
 #
 # A block is about the structures of a section and of those inside of it, and of the others that are named behind `also`. A field is
 # given with what is said of it, and below that is the sentence, with `{n}` in the place of a number that is taken from it:
@@ -17,6 +17,7 @@
 #   Type: bit LEN {n} for Length          this bit of it says whether Length is there
 #   Type: bit FIN {n}                     this bit of it says something else
 #   ACK Flag: bit {n}                     where it is in its byte
+#   Type: WT_CLOSE_SESSION is {n}         the number that this name stands for
 #   Type: shortest                        it takes as few bytes as it can
 #   Fixed Bit: free                       it can have another value than the one that is drawn
 #   Reserved: zero                        it is zero when nobody says what it means
@@ -201,7 +202,7 @@ rfc9113 6.10
   END_HEADERS Flag: bit {n}
     END_HEADERS ({n}): When set, the END_HEADERS flag indicates that this frame ends a field block (Section 4.3).
 
-rfc9114 7.1, also rfc9114 7.2, rfc9218 7.2
+rfc9114 7.1, also rfc9114 7.2, rfc9218 7.2, rfc9412 2.1
   Length: bytes behind Length
     A variable-length integer that describes the length in bytes of the Frame Payload.
 
@@ -209,6 +210,30 @@ rfc9218 7.2
   Type: means
     PRIORITY_UPDATE with a frame type of 0xF0700 is used for request streams, while PRIORITY_UPDATE with a frame type of 0xF0701 is used for push streams.
 
-rfc9297 3.2, also rfc9297 3.5
+rfc9297 3.2, also rfc9297 3.5, webtrans-http3 4.7, webtrans-http3 5.6, webtrans-http3 6, webtrans-http2 6
   Capsule Length: bytes behind Capsule Length
     The length, in bytes, of the Capsule Value field, which follows this field, encoded as a variable-length integer.
+
+rfc9412 2.1
+  Origin-Len: bytes of ASCII-Origin
+    An unsigned, 16-bit integer indicating the length, in octets, of the ASCII-Origin field.
+
+webtrans-http3 4.7
+  Type: WT_DRAIN_SESSION is {n}
+    To shut down a single WebTransport session, either endpoint can send a WT_DRAIN_SESSION ({n}) capsule.
+
+webtrans-http3 5.6.2
+  Type: means
+    A WT_MAX_STREAMS capsule with a type of 0x190B4D3F applies to bidirectional streams, and a WT_MAX_STREAMS capsule with a type of 0x190B4D40 applies to unidirectional streams.
+
+webtrans-http3 5.6.3
+  Type: means
+    A WT_STREAMS_BLOCKED capsule of type 0x190B4D43 is used to indicate reaching the bidirectional stream limit, and a WT_STREAMS_BLOCKED capsule of type 0x190B4D44 is used to indicate reaching the unidirectional stream limit.
+
+webtrans-http3 6
+  Type: WT_CLOSE_SESSION is {n}
+    To terminate a session with a detailed error message, an application MAY provide such a message for the WebTransport endpoint to send in an HTTP capsule [HTTP-DATAGRAM] of type WT_CLOSE_SESSION ({n}).
+
+webtrans-http2 6.4
+  Type: means
+    Stream data consists of any number of 0x190B4D3C capsules followed by a terminal 0x190B4D3B capsule.

@@ -1,5 +1,5 @@
-//! The packets and frames of QUIC, HTTP/2 and HTTP/3, and the capsules of HTTP, which RFCs draw in QUIC's notation (spec 069 FR1, FR2,
-//! FR8, FR9). The notation says how long a field is, but not which field says how long another one is, nor when an optional one is
+//! The packets and frames of QUIC, HTTP/2 and HTTP/3, the capsules of HTTP, and WebTransport, which RFCs and drafts draw in QUIC's notation
+//! (spec 069 FR1, FR2, FR8, FR9, FR15). The notation says how long a field is, but not which field says how long another one is, nor when an optional one is
 //! there: "The purpose of this format is to summarize, not define, protocol elements" (RFC 9000, 1.3). Sentences say it, and each of
 //! them is found in its text and quoted where it is used (`sentences`).
 
@@ -12,15 +12,16 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result, ensure};
 use rfc_text::layouts::Structure;
+use rfc_text::phrases::number;
 use rfc_text::reading::Reading;
 
 use self::packet::{Filled, Others, Packet, fixed};
-use self::sentences::Sentence;
+use self::sentences::{Says, Sentence};
 use crate::lean::{self, Files};
 use crate::whole;
 
 /// The texts, each with the namespace for what it draws.
-pub const SOURCES: [(&str, &str); 10] = [
+pub const SOURCES: [(&str, &str); 13] = [
     ("rfc8999", "Quic.Invariants"),
     ("rfc9000", "Quic"),
     ("rfc9221", "Quic"),
@@ -30,14 +31,17 @@ pub const SOURCES: [(&str, &str); 10] = [
     ("rfc9113", "Http2"),
     ("rfc9114", "Http3"),
     ("rfc9218", "Http3"),
+    ("rfc9412", "Http3"),
     ("rfc9297", "Http"),
+    ("webtrans-http3", "WebTransport"),
+    ("webtrans-http2", "WebTransport"),
 ];
 
 /// Structures that say in their name where they belong. There they are called without that.
 const PREFIXES: [(&str, &str); 2] = [("HTTP/2 ", "Http2"), ("HTTP/3 ", "Http3")];
 
 /// The namespaces, each with its module and what it has.
-const SPACES: [(&str, &str, &str); 6] = [
+const SPACES: [(&str, &str, &str); 7] = [
     ("Quic.Invariants", "QuicInvariants", "What packets of every version of QUIC have (RFC 8999)."),
     ("Quic", "Quic", "The packets and frames of QUIC version 1 (RFC 9000), with those that other RFCs add."),
     (
@@ -47,9 +51,22 @@ const SPACES: [(&str, &str, &str); 6] = [
          computed from.",
     ),
     ("Http2", "Http2", "The frames of HTTP/2 (RFC 9113), with the one that RFC 9218 adds."),
-    ("Http3", "Http3", "The frames of HTTP/3 (RFC 9114), with the one that RFC 9218 adds."),
+    ("Http3", "Http3", "The frames of HTTP/3 (RFC 9114), with those that RFC 9218 and RFC 9412 add."),
     ("Http", "Capsules", "The capsules that a stream of any version of HTTP can have (RFC 9297)."),
+    (
+        "WebTransport",
+        "WebTransport",
+        "The streams and capsules of WebTransport over HTTP/3 and over HTTP/2 (draft-ietf-webtrans-http3, draft-ietf-webtrans-http2).",
+    ),
 ];
+
+/// A structure that a text shows once more and that another namespace has: the text, its name there, and the namespace and the name of the
+/// other one.
+const ELSEWHERE: [(&str, &str, &str, &str); 1] =
+    [("webtrans-http2", "DATAGRAM Capsule", "Http", "Datagram Capsule")];
+
+/// Structures of which no sentence says how long their fields are: `Label Length` stands before `Label`.
+const LENGTHS_BY_NAME: [(&str, &str); 1] = [("webtrans-http3", "WebTransport Exporter Context")];
 
 /// Structures that are none of a packet: those that show how the notation is written, and the one that says what every frame of QUIC
 /// begins with, which is one of all kinds of them.
@@ -72,12 +89,14 @@ const SHOWN: [(&str, &str); 3] = [
 const ANY_FRAME: &str = "Frame";
 
 /// Names that a text has for a field, and what the sentences call it.
-const CALLED: [(&str, &str, &str); 5] = [
+const CALLED: [(&str, &str, &str); 7] = [
     ("rfc9001", "DCID Len", "Destination Connection ID Length"),
     ("rfc9001", "SCID Len", "Source Connection ID Length"),
     ("rfc9001", "ODCID Length", "Original Destination Connection ID Length"),
     ("rfc9113", "Unused Flag", "Unused Flags"),
     ("rfc9297", "Length", "Capsule Length"),
+    ("webtrans-http3", "Length", "Capsule Length"),
+    ("webtrans-http2", "Length", "Capsule Length"),
 ];
 
 /// What RFC 9001 calls three fields that are one after the other, and that only comments tell apart.
@@ -96,12 +115,21 @@ pub struct Said {
 }
 
 pub fn read(name: &str, text: &mut Reading) -> Result<Said> {
-    let structures = text.structures()?;
-    let of = |own: &Sentence| text.says(&format!("§{}", own.place.section), &own.words);
-    let values =
-        sentences::all()?.iter().filter(|own| own.place.text == name).map(of).collect::<Result<_>>()?;
+    let mut structures = text.structures()?;
     let sentences = sentences::all()?;
-    let of_sentences = sentences.iter().filter(|own| own.place.text == name).map(|own| &own.place.section);
+    let of_text = || sentences.iter().filter(|own| own.place.text == name);
+    let of = |own: &Sentence| text.says(&format!("§{}", own.place.section), &own.words);
+    let values: Vec<Vec<String>> = of_text().map(of).collect::<Result<_>>()?;
+    // What a name stands for is said once, and everything that is called so has that number.
+    let fields = structures.iter_mut().flat_map(|(_, all)| all).flat_map(|own| &mut own.fields);
+    for value in fields.filter_map(|field| field.value.as_mut()) {
+        let is_it =
+            |own: &Sentence| matches!((&own.says, &value.name), (Says::Name(own), Some(name)) if own == name);
+        if let Some((_, values)) = of_text().zip(&values).find(|(own, _)| is_it(own)) {
+            value.first = number(values.first().context("a name without its number")?)?;
+        }
+    }
+    let of_sentences = of_text().map(|own| &own.place.section);
     whole::check(name, text, structures.iter().map(|(section, _)| section).chain(of_sentences))?;
     text.ask_for_no_more();
     Ok(Said { structures, values })
@@ -117,9 +145,9 @@ pub fn count(all: &[Said]) -> String {
     )
 }
 
-/// `RFC 9000`
+/// `RFC 9000`, and a draft by its name without the version.
 fn cited(text: &str) -> String {
-    format!("RFC {}", text.trim_start_matches("rfc"))
+    text.strip_prefix("rfc").map_or_else(|| format!("draft-ietf-{text}"), |number| format!("RFC {number}"))
 }
 
 /// `RFC 9000, 17.2.2`, and `see RFC 9000, 17.2` for a section that says more, so that nobody takes it for done.
@@ -145,10 +173,11 @@ fn placed<'a>(space: &'static str, own: &'a str) -> (&'static str, &'a str) {
     prefixes.find_map(|(prefix, space)| Some((*space, own.strip_prefix(prefix)?))).unwrap_or((space, own))
 }
 
-/// The structures of all texts, by their namespaces.
+/// The structures of all texts, by their namespaces, but for those that only show something, each of which has to be there.
 fn packets<'a, T: Borrow<Said>>(
     all: &'a [T],
     sentences: &'a [Sentence],
+    only_shown: &[(&str, &str)],
 ) -> Result<BTreeMap<&'static str, Vec<Packet<'a>>>> {
     let mut filled: Filled = Vec::new();
     for ((text, _), said) in SOURCES.iter().zip(all) {
@@ -161,19 +190,28 @@ fn packets<'a, T: Borrow<Said>>(
     for ((text, space), said) in SOURCES.iter().zip(all) {
         for (section, structures) in &said.borrow().structures {
             for drawn in structures {
-                if SHOWN.contains(&(*text, &drawn.print().join(" "))) {
+                if only_shown.contains(&(*text, &drawn.print().join(" "))) {
                     shown += 1;
                     continue;
                 }
-                let (space, own) = placed(space, &drawn.name);
+                let elsewhere = ELSEWHERE.iter().find(|own| own.0 == *text && own.1 == drawn.name);
+                let (space, own) = elsewhere.map_or_else(|| placed(space, &drawn.name), |own| (own.2, own.3));
+                // What several texts have stands once.
+                let known = found.get_mut(space).and_then(|all| all.iter_mut().find(|one| one.called == own));
+                if let Some(known) = known {
+                    let is_same = known.drawn.print()[1..] == drawn.print()[1..] && known.text != *text;
+                    ensure!(is_same, "{} is another one in {} and in {text}", drawn.name, known.text);
+                    known.is_in(text, section);
+                    continue;
+                }
+                ensure!(elsewhere.is_none(), "{space} has no {own}");
                 let of_text = said.borrow().structures.iter().flat_map(|(_, own)| own);
-                let packet =
-                    Packet::new((text, section, drawn), camel(own), &filled, &of_text.collect::<Vec<_>>())?;
+                let packet = Packet::new((text, section, drawn), own, &filled, &of_text.collect::<Vec<_>>())?;
                 found.entry(space).or_default().push(packet);
             }
         }
     }
-    ensure!(shown == SHOWN.len(), "a structure that only shows something is another one");
+    ensure!(shown == only_shown.len(), "a structure that only shows something is another one");
     let is_used = |own: &Sentence| found.values().flatten().any(|packet| packet.uses(own));
     if let Some(unused) = sentences.iter().find(|own| !is_used(own)) {
         anyhow::bail!("no structure has the field of {unused:?}");
@@ -185,12 +223,22 @@ fn packets<'a, T: Borrow<Said>>(
 /// of a drawing is only seen in what is made of it.
 pub fn files<T: Borrow<Said>>(all: &[T], is_shown: bool) -> Result<Files> {
     let sentences = sentences::all()?;
-    let packets = packets(all, &sentences)?;
+    let packets = packets(all, &sentences, &SHOWN)?;
     let mut files = Vec::new();
     for (space, module, about) in SPACES {
         let own = packets.get(space).with_context(|| format!("{space} is empty"))?;
-        let body = body(space, own, is_shown).with_context(|| space.to_string())?;
-        let imports = ["Net.Wire.VarInt".to_string()];
+        // What stands in another namespace is one of the frames or capsules here all the same.
+        let mut imports = vec!["Net.Wire.VarInt".to_string()];
+        let mut elsewhere = Vec::new();
+        for (text, _, other, name) in ELSEWHERE {
+            if SOURCES.contains(&(text, space)) {
+                let found = packets[other].iter().find(|packet| packet.called == name);
+                elsewhere.push((other, found.with_context(|| format!("{other} has no {name}"))?));
+                let (_, module, _) = SPACES.iter().find(|own| own.0 == other).context("no such namespace")?;
+                imports.insert(0, format!("Net.Gen.Packets.{module}"));
+            }
+        }
+        let body = body(space, own, &elsewhere, is_shown).with_context(|| space.to_string())?;
         files.push(lean::module(
             &format!("Packets/{module}"),
             &imports,
@@ -203,16 +251,17 @@ pub fn files<T: Borrow<Said>>(all: &[T], is_shown: bool) -> Result<Files> {
     Ok(files)
 }
 
-/// The structures of a namespace, each behind those that it uses, with all its frames as one type.
-fn body(space: &str, packets: &[Packet], is_shown: bool) -> Result<String> {
-    let of = |packet: &Packet| (packet.drawn.name.clone(), (packet.name.clone(), fixed(packet.drawn)));
+/// The structures of a namespace, each behind those that it uses, with all its frames as one type. `elsewhere` are frames that stand in another
+/// namespace.
+fn body(space: &str, packets: &[Packet], elsewhere: &[(&str, &Packet)], is_shown: bool) -> Result<String> {
+    let of = |packet: &Packet| (packet.called.to_string(), (packet.name.clone(), fixed(packet.drawn)));
     let mut others: Others = packets.iter().map(of).collect();
     // The structures whose bytes another one counts, and which do not always have as many.
     let counted = packets.iter().filter(|packet| packet.counts_all()).flat_map(|packet| packet.used(&others));
     let counted: BTreeSet<String> = counted.filter(|own| others[own].1.is_none()).collect();
-    let mut frames = frames::Frames::of(space, packets)?;
-    if frames.is_some() {
-        others.insert(ANY_FRAME.into(), (ANY_FRAME.into(), None));
+    let mut frames = frames::Frames::of(space, packets, elsewhere)?;
+    if let Some(frames) = &frames {
+        others.insert(frames.name().into(), (frames.name().into(), None));
     }
     let mut body = String::new();
     let mut shapes = BTreeMap::new();
@@ -224,14 +273,14 @@ fn body(space: &str, packets: &[Packet], is_shown: bool) -> Result<String> {
             let own = || format!("{}, {}: {}", packet.text, packet.section, packet.drawn.name);
             let layout = packet.layout(&others, is_shown).with_context(own)?;
             body += &layout.lean().with_context(own)?;
-            if counted.contains(&packet.drawn.name) {
+            if counted.contains(packet.called) {
                 body += &layout.size()?;
             }
-            shapes.insert(packet.drawn.name.clone(), layout.shape()?);
+            shapes.insert(packet.called.to_string(), layout.shape()?);
         } else {
             let frames = frames.take().context("structures use each other")?;
             body += &frames.lean(&shapes)?;
-            shapes.insert(ANY_FRAME.into(), crate::layout::Shape::Part);
+            shapes.insert(frames.name().into(), crate::layout::Shape::Part);
         }
     }
     Ok(body)
@@ -257,9 +306,9 @@ mod tests {
         let all = structures.iter().flat_map(|(section, all)| all.iter().map(move |own| (section, own)));
         let of_text: Vec<&Structure> = structures.iter().flat_map(|(_, all)| all).collect();
         let packets: Vec<Packet> = all
-            .map(|(section, own)| Packet::new((text, section, own), camel(&own.name), &filled, &of_text))
+            .map(|(section, own)| Packet::new((text, section, own), &own.name, &filled, &of_text))
             .collect::<Result<_>>()?;
-        body(space, &packets, false)
+        body(space, &packets, &[], false)
     }
 
     /// spec 069 FR1: a field can be that of another structure, and is as long as it is there (RFC 9000, 18.2).
@@ -409,6 +458,82 @@ def OwnPacket.codec : Codec OwnPacket :=
                     .map_or_else(String::new, |why| format!("{why:#}"))
             );
             assert!(found.contains(why), "{drawn}: `{found}`");
+        }
+    }
+
+    /// What two texts say, each of a section 1, as what is made of them. The other texts say nothing.
+    fn together(texts: &[(&str, &str)]) -> Result<BTreeMap<&'static str, Vec<(String, String)>>> {
+        let all: Vec<Said> = SOURCES
+            .iter()
+            .map(|(name, _)| {
+                let own = texts.iter().filter(|(text, _)| text == name).flat_map(|(_, own)| own.lines());
+                let lines: String = own.map(|line| format!("   {line}\n")).collect();
+                let text = format!("\n1.  A\n\n{lines}");
+                Ok(Said { structures: Reading::new(&text).structures()?, values: Vec::new() })
+            })
+            .collect::<Result<_>>()?;
+        let found = packets(&all, &[], &[])?;
+        let of = |packet: &Packet| (packet.called.to_string(), packet.place().to_string());
+        Ok(found.iter().map(|(space, all)| (*space, all.iter().map(of).collect())).collect())
+    }
+
+    /// spec 069 FR1: a structure that several texts draw stands once and names them all, and one that another namespace has stands there. When
+    /// the two are not the same, they are refused.
+    #[test]
+    fn what_several_texts_draw_stands_once() {
+        let one = "Own Capsule {\n  Type (i) = 0x05,\n}\n";
+        let datagram = |name: &str| format!("\n{name} Capsule {{\n  Type (i) = 0x00,\n}}\n");
+        let own = format!("{one}{}", datagram("DATAGRAM"));
+        let texts = |last: &str| {
+            together(&[("rfc9297", &datagram("Datagram")), ("webtrans-http3", one), ("webtrans-http2", last)])
+        };
+        let found = texts(&own).unwrap();
+        assert_eq!(
+            found["WebTransport"],
+            [(
+                "Own Capsule".to_string(),
+                "see draft-ietf-webtrans-http3, 1; see draft-ietf-webtrans-http2, 1".to_string()
+            )]
+        );
+        assert_eq!(
+            found["Http"],
+            [(
+                "Datagram Capsule".to_string(),
+                "see RFC 9297, 1; see draft-ietf-webtrans-http2, 1".to_string()
+            )]
+        );
+        for (from, to) in [("0x05", "0x06"), ("0x00", "0x01")] {
+            let why = format!("{:#}", texts(&own.replace(from, to)).unwrap_err());
+            assert!(why.contains("is another one in"), "{why}");
+        }
+    }
+
+    /// spec 069 FR1: a value can be a name whose number a sentence says, and without that sentence nobody can write it.
+    #[test]
+    fn names_have_their_numbers_from_sentences() {
+        let drawn = "A {\n  Type (i) = WT_A,\n  B (8),\n}\n";
+        let sentence = "rfc9000 1\n  Type: WT_A is {n}\n    Its type is WT_A ({n}).\n";
+        let why = format!("{:#}", written("Other", drawn, "", &[]).unwrap_err());
+        assert!(why.contains("nobody says what WT_A is"), "{why}");
+        // What reads the text puts the number there.
+        let mut reading = Reading::new(&format!("\n1.  A\n\n{}", drawn.replace('\n', "\n   ")));
+        let read = reading.structures().unwrap();
+        assert_eq!(read[0].1[0].fields[0].value.as_ref().unwrap().name.as_deref(), Some("WT_A"));
+        assert!(written("Other", drawn, sentence, &["0x07"]).unwrap().contains("Its type is WT_A (0x07)."));
+    }
+
+    /// spec 069 FR1, FR15: capsules are one type as frames are, and one that nobody knows is that of RFC 9297.
+    #[test]
+    fn capsules_are_one_type() {
+        let drawn = "ONE Capsule {\n  Type (i) = 0x01,\n}\n\nTWO Capsule {\n  Type (i) = 0x02..0x03,\n}\n";
+        let lean = written("WebTransport", drawn, "", &[]).unwrap();
+        for own in [
+            "inductive Capsule where\n  | one (capsule : ONECapsule)\n".replace("ONEC", "OneC"),
+            "  | unknown (capsule : Http.Capsule)\n".to_string(),
+            "    | _ => (Http.Capsule.codec.called \"Capsule\").map .unknown (fun | .unknown capsule => some capsule | _ => none)\n"
+                .to_string(),
+        ] {
+            assert!(lean.contains(&own), "{own}: {lean}");
         }
     }
 

@@ -35,6 +35,8 @@ pub enum Extent {
 pub struct Value {
     pub first: u64,
     pub last: Option<u64>,
+    /// `= WT_CLOSE_SESSION`: a name, whose number the text says somewhere else. Until somebody has it, `first` is 0.
+    pub name: Option<String>,
     written: String,
 }
 
@@ -88,8 +90,13 @@ impl Value {
             Some((first, last)) => (first, Some(last)),
             None => (text, None),
         };
+        let is_name = text.starts_with(|c: char| c.is_ascii_uppercase())
+            && text.chars().all(|c| c.is_ascii_uppercase() || c == '_');
+        if is_name {
+            return Ok(Value { first: 0, last: None, name: Some(text.into()), written: text.into() });
+        }
         let last = last.map(number).transpose()?;
-        let value = Value { first: number(first)?, last, written: text.to_string() };
+        let value = Value { first: number(first)?, last, name: None, written: text.to_string() };
         ensure!(value.last.is_none_or(|last| value.first < last), "`{text}` is no range");
         Ok(value)
     }
@@ -231,6 +238,11 @@ mod tests {
         let value = of(9).value.as_ref().unwrap();
         assert!(value.has(8) && value.has(15) && !value.has(16) && !value.has(7));
         assert_eq!(of(10).comment, Some((9, "Protected".to_string())));
+        let named = Structure::read(&[paragraph("A Capsule {\n  Type (i) = WT_A,\n  Length (i) = 0\n}")])
+            .unwrap()
+            .unwrap()
+            .0;
+        assert_eq!(named.fields[0].value.as_ref().and_then(|value| value.name.as_deref()), Some("WT_A"));
     }
 
     /// spec 069 FR1, spec 003 FR8: a structure can have empty lines, and ends with its brace.
@@ -250,6 +262,7 @@ mod tests {
             ("Frame {\n  Type (i)\n  Length (i),\n}", "no comma behind Type"),
             ("Frame {\n  Type,\n}", "`Type` is no field"),
             ("Frame {\n  Type (i) = 0x0f..0x08,\n}", "is no range"),
+            ("Frame {\n  Type (i) = Wt_a,\n}", "`Wt_a` is no number"),
             ("Frame {\n  Type (x),\n}", "is no number of bits"),
             ("Frame {\n  Type  (i),\n}", "`Type ` is no name"),
             ("Frame {\n  Type (i),", "no last brace"),

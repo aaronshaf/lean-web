@@ -8,7 +8,7 @@ use rfc_text::layouts::{Extent, Field as Drawn, Structure};
 use rfc_text::phrases::number;
 
 use super::sentences::{Says, Sentence};
-use super::{ANY_FRAME, CALLED, ENCRYPTED, IN_PARTS, PADDING, at};
+use super::{ANY_FRAME, CALLED, ENCRYPTED, IN_PARTS, LENGTHS_BY_NAME, PADDING, at, camel};
 use crate::layout::{self, Expression, Field, Kind, Layout, Node, On, Role, Shape, Size};
 use crate::lean::bracketed;
 
@@ -26,6 +26,8 @@ pub struct Packet<'a> {
     /// Where it is, as the library says it.
     place: String,
     pub drawn: &'a Structure,
+    /// What the text calls it, without the protocol: `HTTP/3 Origin-Entry` is `Origin-Entry`.
+    pub called: &'a str,
     /// Its name in Lean.
     pub name: String,
     fields: Vec<Named<'a>>,
@@ -103,10 +105,14 @@ impl<'a> Packet<'a> {
     /// `of_text` are all structures of its text.
     pub fn new(
         (text, section, drawn): (&'static str, &'a str, &'a Structure),
-        name: String,
+        called: &'a str,
         filled: &Filled<'a>,
         of_text: &[&'a Structure],
     ) -> Result<Packet<'a>> {
+        for name in drawn.fields.iter().filter_map(|field| field.value.as_ref()?.name.as_ref()) {
+            let is_it = |own: &Sentence| own.place.text == text && own.says == Says::Name(name.clone());
+            ensure!(filled.iter().any(|(own, _)| is_it(own)), "nobody says what {name} is");
+        }
         let mut fields: Vec<Named> = Vec::new();
         for field in &drawn.fields {
             let own = match &field.comment {
@@ -147,7 +153,25 @@ impl<'a> Packet<'a> {
         for field in fields.iter_mut().filter(|field| counted.contains(&field.called)) {
             field.said.retain(|own| *own.says != Says::Known);
         }
-        Ok(Packet { text, section, place: at(text, section), drawn, name, fields })
+        Ok(Packet { text, section, place: at(text, section), drawn, called, name: camel(called), fields })
+    }
+
+    /// Where it is, as the library says it.
+    #[cfg(test)]
+    pub fn place(&self) -> &str {
+        &self.place
+    }
+
+    /// Another text has it too.
+    pub fn is_in(&mut self, text: &str, section: &str) {
+        self.place += &format!("; {}", at(text, section));
+    }
+
+    /// The field that says how many bytes this one has, by its name: `Label Length` before `Label`.
+    fn count_by_name(&self, own: &Named) -> Option<&Named<'a>> {
+        let is_one = LENGTHS_BY_NAME.contains(&(self.text, self.called));
+        let count = self.fields.iter().find(|field| field.called == format!("{} Length", own.called));
+        count.filter(|_| is_one)
     }
 
     /// Whether a sentence speaks of one of its fields.
@@ -212,6 +236,7 @@ impl<'a> Packet<'a> {
             Says::Bytes(of, less) if *of == own.called => Some(*less),
             _ => None,
         });
+        let count = count.or_else(|| Some((self.count_by_name(own)?, 0)));
         let Some((count, less)) = count else {
             for said in &own.said {
                 if let (Says::With(other), Some(all)) = (said.says, said.number) {
@@ -500,6 +525,11 @@ impl<'a> Packet<'a> {
                     _ => continue,
                 };
                 set(&mut nodes, &by.name, &value);
+            }
+        }
+        for own in &self.fields {
+            if let Some(count) = self.count_by_name(own) {
+                set(&mut nodes, &count.name, &format!("{}.size", own.own()));
             }
         }
         // What is said of the fields that Lean does not have.

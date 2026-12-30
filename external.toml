@@ -10536,7 +10536,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc9412]
 title = "RFC 9412, The ORIGIN Extension in HTTP/3"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9412.versions.2023-06]
@@ -10546,7 +10546,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [webtrans-http3]
 title = "draft-ietf-webtrans-http3, WebTransport over HTTP/3"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { page = "https://datatracker.ietf.org/doc/draft-ietf-webtrans-http3/", pattern = "draft-ietf-webtrans-http3-{version}" }
 
 [webtrans-http3.versions.17]
@@ -10556,7 +10556,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [webtrans-http2]
 title = "draft-ietf-webtrans-http2, WebTransport over HTTP/2"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { page = "https://datatracker.ietf.org/doc/draft-ietf-webtrans-http2/", pattern = "draft-ietf-webtrans-http2-{version}" }
 
 [webtrans-http2.versions.16]

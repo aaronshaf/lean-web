@@ -26,6 +26,8 @@ pub enum Says {
     Type(bool),
     /// It has a bit that is called so, and that says whether this field is there.
     Bit(String, Option<String>),
+    /// The number that this name stands for.
+    Name(String),
     Mask,
     Shortest,
     Free,
@@ -117,6 +119,8 @@ impl Says {
                     Says::Times(field)
                 } else if let Some(of) = begins("as in ") {
                     Says::Like(of)
+                } else if let Some(name) = text.strip_suffix(" is {n}") {
+                    Says::Name(name.into())
                 } else if let Some(field) = begins("{n} bytes with ") {
                     Says::With(field)
                 } else if let Some(field) = begins("with ") {
