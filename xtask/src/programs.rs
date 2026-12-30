@@ -13,6 +13,9 @@ use crate::repo::{self, Repo};
 use crate::tree::Tree;
 use crate::{generate, layout, words};
 
+/// Where they are in a checkout.
+pub const PLACE: &str = "target/release";
+
 /// The programs of a checkout, built now. There is no other way to start one: what lies in `target/release` can be of an earlier commit, and in a
 /// tree where nobody has built anything there is none.
 #[derive(Clone)]
@@ -43,7 +46,7 @@ impl Programs {
 
     /// The program of a crate.
     pub fn path(&self, package: &str) -> PathBuf {
-        self.root.join("target/release").join(package)
+        self.root.join(PLACE).join(package)
     }
 
     /// The program of a crate, started at the root of its checkout.

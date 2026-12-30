@@ -15,15 +15,27 @@ pub const BASE: &str = "target/landing/base";
 /// The tree in this directory of the checkout.
 pub fn open(repo: &Repo, directory: &str) -> Result<Repo> {
     let tree = Repo { root: repo.path(directory) };
-    let is_whole = || repo::output(tree.command("git").args(["rev-parse", "HEAD"])).is_ok();
-    if !tree.path(".git").exists() || !is_whole() {
-        // What is left of one that was not finished, or that git has forgotten.
+    if !tree.path(".git").exists() || !is_its_own(&tree) {
+        // What is left of one that was not finished, or that git has forgotten; or a copy of the one of another checkout, whose commit and index it
+        // would share.
         let _ = std::fs::remove_dir_all(&tree.root);
         repo::output(repo.command("git").args(["worktree", "prune"]))?;
         let add = ["worktree", "add", "--quiet", "--force", "--detach"];
         repo::output(repo.command("git").args(add).arg(&tree.root).arg("HEAD"))?;
     }
     Ok(tree)
+}
+
+/// Whether git knows this tree, and as one that is here.
+fn is_its_own(tree: &Repo) -> bool {
+    let known = || -> Result<bool> {
+        let own =
+            repo::output(tree.command("git").args(["rev-parse", "--path-format=absolute", "--git-dir"]))?;
+        repo::output(tree.command("git").args(["rev-parse", "HEAD"]))?;
+        let place = std::fs::read_to_string(Path::new(own.trim()).join("gitdir"))?;
+        Ok(Path::new(place.trim()).canonicalize()? == tree.path(".git").canonicalize()?)
+    };
+    known().unwrap_or(false)
 }
 
 /// Have the tree be at a commit, with the inputs that this one pins as the checkout has them. Where they cannot be found, what reads
@@ -60,6 +72,30 @@ fn is_ours(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::repo::Scratch;
+
+    /// spec 004 FR10, spec 003 FR6: a checkout that was copied with its `target/` gets a second tree of its own, so that what one of them checks out
+    /// there is not checked out for the other; one that stays keeps its tree, with what was built there.
+    #[test]
+    fn a_copied_second_tree_is_made_again() {
+        let scratch = Scratch::new("second-tree");
+        let first = scratch.commit(&[("a", Some("one")), (".gitignore", Some("target/"))], "One");
+        scratch.commit(&[("a", Some("two"))], "Two");
+        let one = open(&scratch.0, "target/tree").unwrap();
+        std::fs::write(one.path("built"), "").unwrap();
+        assert!(open(&scratch.0, "target/tree").unwrap().path("built").is_file());
+        scratch.git(&["worktree", "add", "--quiet", "--detach", "target/copy"]);
+        let copy = Repo { root: scratch.0.path("target/copy") };
+        std::fs::create_dir_all(copy.path("target/tree")).unwrap();
+        for name in [".git", "a", "built"] {
+            std::fs::copy(one.path(name), copy.path("target/tree").join(name)).unwrap();
+        }
+        let other = open(&copy, "target/tree").unwrap();
+        assert!(!other.path("built").exists());
+        repo::output(other.command("git").args(["checkout", "--quiet", "--detach", &first])).unwrap();
+        let a = |tree: &Repo| repo::output(tree.command("git").args(["show", "HEAD:a"])).unwrap();
+        assert_eq!((a(&one), a(&other)), ("two\n".to_string(), "one\n".to_string()));
+    }
 
     /// spec 004 FR10: what a commit is tried with is its own: this build's toolchain, package and place to
     /// build do not reach it, and what the machine needs does.

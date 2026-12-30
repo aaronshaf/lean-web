@@ -28,6 +28,7 @@ mod lean;
 mod literals;
 mod map;
 mod modules;
+mod moved;
 mod own_comparisons;
 mod own_suites;
 mod pin;
@@ -624,9 +625,18 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    match repo::Repo::find().and_then(|repo| (command.run)(&repo, &args)) {
-        Ok(Verdict::Pass) => ExitCode::SUCCESS,
-        Ok(Verdict::Fail) => ExitCode::from(1),
+    let run = || {
+        let repo = repo::Repo::find()?;
+        if moved::forget_others(&repo, moved::BUILT_IN)? {
+            return moved::again(&repo, &argv);
+        }
+        Ok(match (command.run)(&repo, &args)? {
+            Verdict::Pass => ExitCode::SUCCESS,
+            Verdict::Fail => ExitCode::from(1),
+        })
+    };
+    match run() {
+        Ok(status) => status,
         Err(error) => {
             eprintln!("cargo xtask {}: {error:#}", command.name);
             ExitCode::from(2)
