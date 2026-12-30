@@ -115,6 +115,36 @@ def dateOfDay (day : Int) : Int × Nat × Nat :=
   let m := monthFrom y d 11
   (y, m, (d - daysBeforeMonth y m).toNat + 1)
 
+/-- The month that `monthFrom` finds is the last one that starts on the day of the year or before it: the next one starts later. -/
+theorem monthFrom_spec (y d : Int) (h : 0 ≤ d) : ∀ n, daysBeforeMonth y (monthFrom y d n) ≤ d ∧ monthFrom y d n ≤ n ∧
+    (monthFrom y d n < n → d < daysBeforeMonth y (monthFrom y d n + 1))
+  | 0 => ⟨by simpa [monthFrom, daysBeforeMonth] using h, Nat.le_refl _, fun h => absurd h (Nat.lt_irrefl _)⟩
+  | n + 1 => by
+    unfold monthFrom
+    cases hd : decide (daysBeforeMonth y (n + 1) ≤ d) with
+    | true => exact ⟨of_decide_eq_true hd, Nat.le_refl _, fun h => absurd h (Nat.lt_irrefl _)⟩
+    | false =>
+      have ⟨h₁, h₂, h₃⟩ := monthFrom_spec y d h n
+      refine ⟨h₁, by simp only; omega, fun _ => ?_⟩
+      simp only
+      rcases Nat.lt_or_eq_of_le h₂ with hlt | heq
+      · exact h₃ hlt
+      · rw [heq]; have := of_decide_eq_false hd; omega
+
+/-- spec 010 FR10 (Temporal, `sec-temporal-iso-date-records`): the date of a day is one that there is: its month, which counts from 0, is one of
+twelve, and the month has its day, which counts from 1. -/
+theorem dateOfDay_valid (day : Int) : (dateOfDay day).2.1 ≤ 11 ∧ 1 ≤ (dateOfDay day).2.2 ∧
+    ((dateOfDay day).2.1 = 11 → (dateOfDay day).2.2 ≤ 31) ∧
+    ((dateOfDay day).2.1 < 11 → ((dateOfDay day).2.2 : Int) ≤
+      daysBeforeMonth (dateOfDay day).1 ((dateOfDay day).2.1 + 1) - daysBeforeMonth (dateOfDay day).1 (dateOfDay day).2.1) := by
+  have ⟨h₁, h₂⟩ := yearOfDay_spec day
+  have hd := december (yearOfDay day)
+  have ⟨m₁, m₂, m₃⟩ := monthFrom_spec (yearOfDay day) (day - dayFromYear (yearOfDay day)) (by omega) 11
+  simp only [dateOfDay]
+  refine ⟨m₂, by omega, fun h => ?_, fun h => ?_⟩
+  · rw [h] at m₁ ⊢; omega
+  · have := m₃ h; omega
+
 /-- How many milliseconds a day has. -/
 def msPerDay : Int := 86400000
 

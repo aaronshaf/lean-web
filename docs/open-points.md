@@ -86,9 +86,18 @@ By the ids of the sections of the proposal (spec 010 FR10). All three engines ha
 
 | Section | What the text leaves open | All three engines | Run |
 |---|---|---|---|
-| `sec-availablecalendars` | Which calendars there are besides that of ISO 8601 | The same fifteen of Unicode's CLDR, and two of them by an older name, too (*seen*: `tests/profiles/temporal-calendars.js`) | that of ISO 8601 alone yet, in every profile |
+| `sec-availablecalendars` | Which calendars there are besides that of ISO 8601 | The same fifteen of Unicode's CLDR, and two of them by an older name, too (*seen*: `tests/profiles/temporal-calendars.js`) | same everywhere: these fifteen, `EcmaEngine.Calendars.ruleOf`, as the proposal "Intl era and monthCode" lists them |
 | `sec-time-zone-identifiers` | Any zones, with rules that change over time, as for Date (§21.4.1.19) | Those of the time zone database (*seen*: `tests/profiles/temporal-time-zones.js`) | UTC and offsets alone yet, in every profile |
 | `sec-hostsystemutcepochnanoseconds` | The current time, and how precise it is | ? | choice, in every profile, to the nanosecond |
+
+## Intl era and monthCode
+
+By the ids of the sections of the proposal, which describes the calendars that Temporal leaves open.
+
+| Section | What the text leaves open | All three engines | Run |
+|---|---|---|---|
+| `sec-ecma402-calendar-types` | The years of the calendars of China, Korea and Iran that nobody has published: before 1900 and after 2100 or 2050, and before 1206 and after 1498 | V8 and SpiderMonkey the same, for every year from -2500 to 3500 (*seen*). JavaScriptCore has other new moons and leap months for China and Korea, and another leap year for Iran before year 0 (*seen*: `tests/profiles/temporal-years-that-nobody-published.js`) | same everywhere: as V8 and SpiderMonkey. For China and Korea new moons and terms at equal distances, for Iran eight leap years in 33 years |
+| `sup-temporal-calendar-date-records` | Which calendars number their weeks | None of the fifteen (*seen*) | same everywhere: none |
 
 ## ECMA-402
 
@@ -105,7 +114,7 @@ By the sections of its 13th edition. What an answer has to be like is `Intl.Lawf
 | §10.3.3.2 | The order of strings, and the numbers that say it | ICU's collation, the root of CLDR with the tailoring of the locale (UTS #10, UTS #35 Part 5); -1, 0 and 1 (*seen*) | profile |
 | §11.5.3 | How the best format is found | ICU's generator of patterns | profile |
 | §11.2.3, §11.5.5 | The formats of dates, and the words in them | CLDR's | profile |
-| §11.5.12 | How another calendar than the Gregorian one counts | ICU's calendars; the same fifteen, *seen* | profile |
+| §11.5.12 | How another calendar than the Gregorian one counts | ICU's calendars; the same fifteen, *seen* | same everywhere: `EcmaEngine.Calendars`, as the proposal "Intl era and monthCode" describes them |
 | §12.2.3 | The names of languages, regions, scripts, currencies, calendars and fields | CLDR's | profile |
 | §13.2.3 | The separators of hours, minutes and seconds, and how many digits an hour has | CLDR's | profile |
 | §14.2.3, §14.5.2 | The patterns of lists, and which one is taken | CLDR's, with the two rules of ICU for Spanish and Hebrew | profile |
