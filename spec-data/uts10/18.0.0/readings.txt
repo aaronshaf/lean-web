@@ -487,6 +487,7 @@
 6.4/1/item-6 5cd4a1f6c7e12a1e wasm
 6.5/prose-1 cddcf4e9f26ab32b wasm
 6.5/requirement-1 3798d1c45b1c85a7 wasm
+6.6/prose-1 a3cea636b63cd331 wasm
 6.6/prose-2 38dd2a8873e2540f wasm
 6.7/prose-1 1da318ffb15f5e0e wasm
 6.7/prose-2 f0ee60de07efe940 wasm
