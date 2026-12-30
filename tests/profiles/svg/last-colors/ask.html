@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8">
+<title>How a browser writes colors, and what it draws of those outside of sRGB</title>
+<!--
+  Spec 065 DEC-5: which forms of CSS Color 4 and 5 it takes, and what a canvas gets.
+
+  Served by HTTP in any browser, with `image/svg+xml` for the files that end in `.svg`, it sends its answers as JSON to `/answer`.
+  What each browser sent on Dec 30 2026 stands beside it. How wide a text is depends on the fonts of the machine.
+-->
+<body><div id="d" style="color-scheme: dark"></div><script>
+const say = {};
+for (const line of ["background-image: light-dark(url(a), url(b))", "background-image: light-dark(none, url(b))", "color: contrast-color(red)", "color: color-mix(in --own, red, blue)", "color: color(from red --own r g b)", "color: alpha(from red / 50%)", "color: rgb(from currentcolor r g b)", "color: Background", "color: ThreeDFace", "color: InfoText", "mask-border-mode: alpha", "mask-border: url(a) 1 / 2px / 1px round alpha", "mask: none, url(a) no-clip view-box", "backdrop-filter: url(#a)", "filter: opacity(2)", "filter: blur(-1px)", "background-image: filter(url(a), blur(1px))", "background-image: -webkit-filter(url(a), blur(1px))", "flood-opacity: 50%", "color: rgb(calc(infinity) 0 0)", "color: hsl(none 1% 2%)"]) say[line] = CSS.supports(line);
+const own = (value) => { const e = document.createElement("p"); document.body.append(e); e.style.color = value; return e.style.color + " | " + getComputedStyle(e).color; };
+for (const value of ["color(display-p3 2 0 0)", "lab(150 0 0)", "lab(50 -200 900)", "oklch(0.5 -1 700)", "rgb(-10 300 12.5)", "hsl(700 200% 50%)", "hsl(none 50% 50%)", "rgb(none 0 0)", "color-mix(in hsl, red, blue 30%)", "color-mix(in oklch, white, blue)", "rgb(from red g r b)", "transparent", "RED", "Canvas", "color(srgb 0.123456789 0 0)", "rgb(1 2 3 / 0.123456789)", "contrast-color(#777)", "light-dark(red, blue)"]) say["color " + value] = own(value);
+const p = document.createElement("p"); p.style.opacity = "150%"; document.body.append(p); say["opacity 150%"] = p.style.opacity + " | " + getComputedStyle(p).opacity;
+const c = Object.assign(document.createElement("canvas"), { width: 2, height: 2 }).getContext("2d"); for (const value of ["color(display-p3 1 0 0)", "oklch(0.7 0.4 150)", "lab(90 -120 80)", "color(rec2020 0 1 0)", "color(srgb 1.2 -0.2 0.5)"]) { c.fillStyle = value; c.fillRect(0, 0, 2, 2); say["drawn " + value] = [...c.getImageData(0, 0, 1, 1).data].join(); }
+fetch("/answer", { method: "POST", body: JSON.stringify(say) });
+</script>

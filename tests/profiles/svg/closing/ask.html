@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8">
+<title>Paths that end with a `z` in the place of a corner, and colors outside of sRGB in a picture</title>
+<!--
+  Spec 065 DEC-5: what SVG Paths adds, and whether a picture maps such colors as a canvas does.
+
+  Served by HTTP in any browser, with `image/svg+xml` for the files that end in `.svg`, it sends its answers as JSON to `/answer`.
+  What each browser sent on Dec 30 2026 stands beside it. How wide a text is depends on the fonts of the machine.
+-->
+<body><script>
+const say = {};
+const path = (d) => { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); return p; };
+for (const d of ["m 100,100 a 50,50 0 0 1 100,0 50,50 0 0 1 z", "M 0 0 L 10 0 L z", "M 0 0 C 10 0 10 10 z", "M0 0 R 10 0 20 0 30 0 40 0", "M0 0 B 45 h 10", "M 0 0 b 90 l 10 0", "M 0 0 h 10 v 10 z"]) { try { say[d] = path(d).getTotalLength(); } catch (e) { say[d] = e.name; } }
+const drawn = (color) => new Promise((done) => {
+  const picture = new Image();
+  picture.onerror = () => done("no picture");
+  picture.onload = () => { const c = Object.assign(document.createElement("canvas"), { width: 4, height: 4 }).getContext("2d"); try { c.drawImage(picture, 0, 0); done([...c.getImageData(1, 1, 1, 1).data].join()); } catch (e) { done(e.name); } };
+  picture.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" style="fill: ${color}"/></svg>`);
+});
+(async () => {
+  for (const color of ["color(display-p3 1 0 0)", "oklch(0.7 0.4 150)", "lab(90 -120 80)", "color(rec2020 0 1 0)", "color(srgb 1.2 -0.2 0.5)", "oklch(0.5 0.4 264)", "oklch(0.95 0.4 110)", "lch(50 132 303)", "oklch(1.2 0.1 30)", "oklab(-0.1 0.2 0)", "color(xyz 0.9 0.2 0.1)", "color(prophoto-rgb 0 0.9 0.2)"]) say["fill " + color] = await drawn(color);
+  await fetch("/answer", { method: "POST", body: JSON.stringify(say) });
+})();
+</script>

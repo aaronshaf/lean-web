@@ -54,3 +54,31 @@ svg11 without Inheritance, InterfaceElementTimeControl, AnimationElementsIntro, 
 svg11 without SVGDOMOverview, SVGObjectInitialization, RelationshipWithDOM2Events, ElementsInTheSVGDOM, SVGDOMNamingConventions, InvalidValues, ReadOnlyNodes, CSSDOMIntro, CSSDOMFeaturesWithCSSSupport: in svg2, dom, cssom-1, dom-level-2-style: what the objects of SVG are
 svg11 without ErrorProcessing, RangeClamping, PathElementImplementationNotes, ArcSyntax, ArcOutOfRangeParameters, ArcParameterizationAlternatives, ArcConversionCenterToEndpoint, ArcConversionEndpointToCenter, ArcCorrectionOutOfRangeRadii, TextSelectionImplementationNotes, PrintingImplementationNotes, ConformingSVGDocuments, ConformingSVGDOMSubtree, ConformingSVGStandAloneFiles, ConformingSVGGenerators, ConformingSVGServers, ConformingSVGInterpreters, ConformingSVGViewers, AvailableLanguages, mime-intro, mime-registration: in svg2: its notes for implementations, conformance and media type
 
+# SVG Paths. A path is SVG 2's; what is new here are curves through points, a direction that commands turn by, and path data as a list of segments. Firefox has the last.
+svg-paths without Introduction, TermEquivalentPath, ModuleInteractions, PathElement, elementdef-path, PathDataGeneralInformation, PathDataMovetoCommands, PathDataClosePathCommand, PathDataLinetoCommands, PathDataCubicBezierCommands, PathDataQuadraticBezierCommands, PathDataEllipticalArcCommands, PathDataBNF, PathDataErrorHandling, DistanceAlongAPath, InterfaceSVGPathElement/prose-1..14, InterfaceSVGPathElement/requirement-1..1: in svg2: its chapter on paths. What this one adds, a `z` that stands for the last corner of a curve, is in no engine: `M 0 0 C 10 0 10 10 z` draws nothing
+svg-paths without PathData/table-1..2, PathDataCatmullRomCommand, PathDataBearingCommands: nothing that a browser or Node does reaches it: every engine ends a path at an `R` or a `B`
+svg-paths without normrefs, ChangesSinceSVG2: it only introduces, compares or registers
+
+# SVG Integration was never finished; SVG 2's chapter on conformance has its modes, and OpenType's `SVG ` table says what a glyph's document may do.
+svg-integration only -: in svg2, opentype, css-images-4: which documents run scripts, animate, load other files and take input
+
+# SVG Animations
+svg-animations without SVGElement/table-1..2, SVGElement/structure-1..2, SVGElement/prose-2..8, SVGElement/prose-13..14, SVGElement/requirement-1..2: nothing that a browser or Node does reaches it: no engine has `playbackorder` or `timelinebegin`
+svg-animations without normrefs, nonnormrefs, ChangesSinceSVG11: it only introduces, compares or registers
+
+# Masks
+css-masking without the-mask-border-mode: nothing that a browser or Node does reaches it: no engine has `mask-border-mode`; the other `mask-border` properties are in WebKit
+
+# Colors
+css-color without css-gamut-mapping, GMA-Binary-local-MINDE, pseudo-binsearch, GMA-EdgeSeeker, pseudo-edgeseeker, GMA-Raytrace, pseudo-raytrace, raytrace-footnotes, color-difference-code: nothing that a browser or Node does reaches it: every engine cuts each component off at 0 and 1, on a canvas and in a picture, which `GM-clip` says
+css-color-5 without custom-color, at-profile, cal-cmyk, cmyk-to-lab, lab-to-cmyk, device-cmyk, cmyk-rgb, interpolation-space, resolving-device-cmyk-values, serial-custom-color, serializing-device-cmyk-values, apis, relative-color-function/prose-1..1, relative-color-function/requirement-1..1, relative-color-function/requirement-3..3, relative-color-function/prose-7..7, relative-color-function/prose-9..11: nothing that a browser or Node does reaches it: no engine has `device-cmyk()`, `@color-profile` or a color space with a name of one's own
+css-color-hdr without color-syntax, hdr-color-function, headroom-interpolation, DI-HDR, color-function, predefined-HDR, serializing-color-values, color-conversion-code, deltaE: nothing that a browser or Node does reaches it: no engine has `color-hdr()`, `ictcp()`, `jzazbz()`, `jzczhz()` or a `rec2100` color space
+
+# W3C's chapter on conformance, which all of these have
+filter-effects without conformance: in css-values-4: it asks the same, in older words
+css-masking without w3c-conformance: in css-values-4: it asks the same
+filter-effects-2 without w3c-conformance: in css-values-4: it asks the same
+compositing without w3c-conformance: in css-values-4: it asks the same
+css-color without w3c-conformance: in css-values-4: it asks the same
+css-color-5 without w3c-conformance: in css-values-4: it asks the same
+css-color-hdr without w3c-conformance: in css-values-4: it asks the same

@@ -303,11 +303,22 @@ Colors have logarithms and roots, strokes and arcs have angles, PDF's functions 
 | Waiting for all files | A file that isn't drawn before all that it names has come | `externalResourcesRequired`: every engine draws at once | SVG 1.1 | 17 |
 | Turned letters in a horizontal line | | `glyph-orientation-horizontal`: no engine | SVG 1.1 | 6 |
 | Single names | | `xmllang`, `xmlspace`, `SVGException`, `version`, `svg:transform`, and how Java calls all of this: no engine | SVG 1.1 | 58 |
+| Colors of inks | A page that names how much of each ink a printer uses, with the profile of that printer | `device-cmyk()`, `@color-profile`, `color(--own …)`: no engine | CSS Color 5, a part | 98 |
+| Colors brighter than white | Colors for screens that can shine brighter than paper. `dynamic-range-limit`, which says how bright a page may be, is in Chromium and counts | `color-hdr()`, `ictcp()`, `jzazbz()`, `jzczhz()`, `color(rec2100-pq …)` and its two companions: no engine | CSS Color HDR 1, the rest | 96 |
+| The nearest color that a screen has | Three ways to find it that keep the hue, and how far two colors are from each other. Cutting off each component, which engines do, is in | `color(display-p3 1 0 0)`, `oklch(0.7 0.4 150)` and eleven more on a canvas and as the `fill` of a picture: every engine cuts off | CSS Color 4, a part | 47 |
+| A clock that starts early or runs only forward | | `timelinebegin`, `playbackorder`: no engine | SVG Animations 2, a part | 15 |
+| Curves through points, and commands that turn the others | | `R` and `B` in a path: every engine ends the path there | SVG Paths, a part | 13 |
+| How a border's mask is read | | `mask-border-mode`: no engine. The other `mask-border` properties are in WebKit | CSS Masking 1, a part | 8 |
 
 **What another text of ours has**, which is where it is written:
 
 | What | Texts | Sentences |
 |---|---|---|
 | The other chapters of SVG 1.1, in SVG 2, Filter Effects, SVG Animations, CSS Masking, CSS's modules, HTML and Web IDL | SVG 1.1 | 6,538 |
+| Paths once more, in SVG 2. What is new and one engine has, path data as a list, counts | SVG Paths | 139 |
+| Which documents run scripts, move, load files and take input, in SVG 2, OpenType and CSS Images 4 | SVG Integration | 71 |
+| The last chapter of each module, on what conforms to it. CSS Values 4 has it for all | Filter Effects 1 and 2, CSS Masking 1, Compositing 1, CSS Color 4 and 5, CSS Color HDR 1 | 106 |
 
-**What asks for nothing:** introductions, indexes and lists of references (424 sentences of SVG 1.1), and advice for people who write files (26).
+**What asks for nothing:** introductions, indexes and lists of references (424 sentences of SVG 1.1 and 8 of SVG Paths), and advice for people who write files (26 of SVG 1.1).
+
+That is 9,275 of the 13,140 sentences of these eleven texts.

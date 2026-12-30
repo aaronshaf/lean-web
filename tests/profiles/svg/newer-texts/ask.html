@@ -1,0 +1,66 @@
+<!doctype html><meta charset="utf-8">
+<title>Which names of the newer texts about SVG, masks, filters and colors a browser has</title>
+<!--
+  Spec 065 DEC-5: SVG Paths, SVG Animations, Filter Effects, CSS Masking, Compositing, CSS Color 4 and 5 and CSS Color HDR.
+
+  Served by HTTP in any browser, with `image/svg+xml` for the files that end in `.svg`, it sends its answers as JSON to `/answer`.
+  What each browser sent on Dec 30 2026 stands beside it. How wide a text is depends on the fonts of the machine.
+-->
+<body><script>
+// What engines have of the newer texts about SVG, masks, filters and colors: which of their names are there.
+const svg = "http://www.w3.org/2000/svg", say = {};
+const make = (name, attributes = {}) => { const element = document.createElementNS(svg, name); for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value); return element; };
+const ask = (group, name, program) => { let answer; try { answer = String(program()); } catch (error) { answer = error.name; } (say[group] ??= {})[name] = answer; };
+const parse = (text) => { const holder = document.createElement("div"); holder.innerHTML = text; document.body.append(holder); return holder.firstElementChild; };
+const css = (group, ...lines) => { for (const line of lines) ask(group, line, () => CSS.supports(line)); };
+const there = (group, ...names) => { for (const name of names) ask(group, name, () => typeof window[name] !== "undefined"); };
+// SVG Paths
+const path = make("path", { d: "M1 2L9 2L9 9h1z" });
+ask("paths", "getPathData", () => JSON.stringify(path.getPathData()));
+ask("paths", "getPathData normalized", () => JSON.stringify(path.getPathData({ normalize: true })));
+ask("paths", "setPathData", () => { path.setPathData([{ type: "M", values: [1, 1] }, { type: "h", values: [3] }]); return path.getAttribute("d"); });
+ask("paths", "getPathSegmentAtLength", () => typeof path.getPathSegmentAtLength);
+ask("paths", "Catmull-Rom", () => make("path", { d: "M0 0R9 0 9 9 0 9" }).getTotalLength());
+ask("paths", "bearing", () => make("path", { d: "M0 0B90h9" }).getTotalLength());
+ask("paths", "z as a segment", () => make("path", { d: "M0 0L9 0C9 9 0 9 z" }).getTotalLength().toFixed(2));
+// SVG Animations
+there("animations", "SVGAnimationElement", "SVGAnimateElement", "SVGSetElement", "SVGAnimateMotionElement", "SVGMPathElement", "SVGAnimateTransformElement", "SVGDiscardElement", "TimeEvent");
+ask("animations", "discard", () => make("discard").constructor.name);
+const animate = make("animate");
+for (const name of ["targetElement", "onbegin", "onend", "onrepeat", "getStartTime", "getCurrentTime", "getSimpleDuration", "beginElement", "beginElementAt", "endElement", "endElementAt", "requiredExtensions", "systemLanguage", "href"]) ask("animations", name, () => name in animate);
+{ const root = parse(`<svg width="60" height="20"><style>.c { }</style><rect id="r" width="1" height="1"><set attributeName="width" to="5" begin="-1s"/><animate attributeName="height" from="2" to="4" dur="4s" begin="-2s" fill="freeze"/></rect>
+<rect id="acc" x="1"><animate attributeName="x" from="0" to="10" dur="1s" begin="-3.5s" repeatCount="9" accumulate="sum"/></rect><rect id="add" x="1"><animate attributeName="x" from="0" to="10" dur="2s" begin="-1s" additive="sum"/></rect>
+<rect id="spl" x="0"><animate attributeName="x" values="0;10" dur="2s" begin="-1s" calcMode="spline" keyTimes="0;1" keySplines="1 0 1 0"/></rect><rect id="pac" x="0"><animate attributeName="x" values="0;1;10" dur="2s" begin="-1s" calcMode="paced"/></rect><rect id="dis" x="0"><animate attributeName="x" values="0;4;10" dur="3s" begin="-1.5s" calcMode="discrete"/></rect>
+<rect id="css" x="0" fill="black"><animate attributeType="CSS" attributeName="fill" values="red;red" dur="2s" begin="-1s"/></rect><rect id="xml" x="0" fill="black"><animate attributeType="XML" attributeName="fill" values="red;red" dur="2s" begin="-1s"/></rect><rect id="max" x="0"><animate attributeName="x" from="0" to="10" dur="4s" max="1s" begin="-2s" fill="freeze"/></rect><rect id="min" x="0"><animate attributeName="x" from="0" to="10" dur="1s" end="-1.5s" min="9s" begin="-2s"/></rect>
+<rect id="mot"><animateMotion path="M0 0L10 0" dur="2s" begin="-1s" rotate="auto"/></rect><rect id="tra" transform="translate(1)"><animateTransform attributeName="transform" type="scale" from="1" to="3" dur="2s" begin="-1s" additive="sum"/></rect></svg>`);
+  root.pauseAnimations(); root.setCurrentTime(0);
+  for (const id of ["r", "acc", "add", "spl", "pac", "dis", "max", "min"]) ask("animations", "at 0 " + id, () => [root.querySelector("#" + id).x.animVal.value.toFixed(2), root.querySelector("#" + id).width.animVal.value, root.querySelector("#" + id).height.animVal.value].join());
+  for (const id of ["css", "xml"]) ask("animations", "attributeType " + id, () => getComputedStyle(root.querySelector("#" + id)).fill);
+  for (const id of ["mot", "tra"]) ask("animations", "at 0 " + id, () => { const m = root.querySelector("#" + id).getCTM(); return [m.a, m.b, m.c, m.d, m.e, m.f].map((x) => x.toFixed(2)).join(); });
+  for (const begin of ["1s", "0:02", "00:01:02.5", "1.5h", "30min", "indefinite", "a.begin+1s", "a.click", "b.repeat(2)", "click+1s", "accessKey(a)", "wallclock(2020-01-01)", "+1s", "1s 2s", "1s;", ";1s", "1s; x"]) ask("animations", "begin=" + begin, () => { const own = make("animate", { begin, attributeName: "x", to: "4", dur: "1s" }); root.querySelector("#r").append(own); try { return own.getStartTime(); } finally { own.remove(); } });
+}
+// Filter Effects
+there("filters", "SVGFilterElement", "SVGFEDropShadowElement", "SVGFEBlendElement", "SVGFEImageElement", "SVGFETurbulenceElement");
+css("filters", "filter: blur(1px)", "filter: brightness(1)", "filter: contrast(1)", "filter: drop-shadow(1px 1px)", "filter: grayscale(1)", "filter: hue-rotate(1deg)", "filter: invert(1)", "filter: opacity(1)", "filter: saturate(1)", "filter: sepia(1)", "filter: url(#a)", "filter: url(#a) blur(1px)", "filter: blur()", "backdrop-filter: blur(1px)", "background-image: filter(url(a), blur(1px))", "flood-color: red", "flood-opacity: 0.5", "lighting-color: red", "color-interpolation-filters: linearRGB");
+for (const [element, ...names] of [["filter", "filterUnits", "primitiveUnits", "x", "filterResX", "href"], ["feBlend", "in1", "in2", "mode", "noComposite"], ["feColorMatrix", "type", "values"], ["feComposite", "operator", "k1"], ["feConvolveMatrix", "orderX", "kernelMatrix", "divisor", "bias", "targetX", "edgeMode", "kernelUnitLengthX", "preserveAlpha"], ["feDiffuseLighting", "surfaceScale", "diffuseConstant", "kernelUnitLengthX"], ["feSpecularLighting", "surfaceScale", "specularConstant", "specularExponent", "kernelUnitLengthX"], ["feDisplacementMap", "scale", "xChannelSelector"], ["feDropShadow", "dx", "stdDeviationX", "setStdDeviation"], ["feGaussianBlur", "stdDeviationX", "setStdDeviation", "edgeMode"], ["feImage", "preserveAspectRatio", "crossOrigin", "href"], ["feMorphology", "operator", "radiusX"], ["feTurbulence", "baseFrequencyX", "numOctaves", "seed", "stitchTiles", "type"], ["feSpotLight", "pointsAtX", "limitingConeAngle"], ["feFlood", "result", "x"]]) ask("filters", element, () => names.filter((name) => !(name in make(element))).join(" ") || "all");
+const pixels = (own, box = `<rect width="20" height="20" fill="#00f" filter="url(#own)"/>`) => { const text = `<svg xmlns="${svg}" width="20" height="20"><filter id="own" x="0" y="0" width="1" height="1">${own}</filter>${box}</svg>`; return text; };
+const drawn = [];
+const later = (group, name, text) => drawn.push(new Promise((done) => { const image = new Image(); image.onload = () => { const c = Object.assign(document.createElement("canvas"), { width: 20, height: 20 }).getContext("2d"); c.drawImage(image, 0, 0); (say[group] ??= {})[name] = [...c.getImageData(10, 10, 1, 1).data].join(); done(); }; image.onerror = () => { (say[group] ??= {})[name] = "error"; done(); }; image.src = "data:image/svg+xml," + encodeURIComponent(text); setTimeout(done, 4000); }));
+later("filters", "BackgroundImage", pixels(`<feOffset in="BackgroundImage"/>`)); later("filters", "FillPaint", pixels(`<feOffset in="FillPaint"/>`)); later("filters", "StrokePaint", pixels(`<feOffset in="StrokePaint"/>`));
+later("filters", "result that isn't there", pixels(`<feOffset in="nothing"/>`)); later("filters", "no primitives", pixels("")); later("filters", "filter that isn't there", `<svg xmlns="${svg}" width="20" height="20"><rect width="20" height="20" fill="#00f" filter="url(#no)"/></svg>`);
+later("filters", "no-composite", pixels(`<feFlood flood-color="#f00" flood-opacity="0.5" result="a"/><feBlend mode="multiply" no-composite="no-composite" in="SourceGraphic" in2="a"/>`)); later("filters", "composite", pixels(`<feFlood flood-color="#f00" flood-opacity="0.5" result="a"/><feBlend mode="multiply" in="SourceGraphic" in2="a"/>`));
+later("filters", "feBlend color-dodge", pixels(`<feFlood flood-color="#840" result="a"/><feBlend mode="color-dodge" in="SourceGraphic" in2="a"/>`)); later("filters", "lighter", pixels(`<feFlood flood-color="#840" result="a"/><feComposite operator="lighter" in="SourceGraphic" in2="a"/>`));
+later("filters", "edgeMode wrap", pixels(`<feGaussianBlur stdDeviation="9" edgeMode="wrap"/>`)); later("filters", "edgeMode duplicate", pixels(`<feGaussianBlur stdDeviation="9" edgeMode="duplicate"/>`)); later("filters", "blur", pixels(`<feGaussianBlur stdDeviation="9"/>`));
+// CSS Masking
+there("masking", "SVGClipPathElement", "SVGMaskElement");
+css("masking", "clip-path: inset(1px)", "clip-path: circle(1px) view-box", "clip-path: fill-box", "clip-path: stroke-box", "clip-path: margin-box", "clip-path: border-box circle(1px)", "clip-path: url(#a)", "clip-path: url(#a) view-box", "clip-rule: evenodd", "clip: rect(1px, 2px, 3px, 4px)", "clip: rect(1px 2px 3px 4px)", "mask-image: url(a)", "mask-image: url(#a), linear-gradient(red, blue)", "mask-mode: luminance", "mask-repeat: round", "mask-position: 1px 2px", "mask-clip: no-clip", "mask-clip: fill-box", "mask-clip: view-box", "mask-origin: stroke-box", "mask-size: cover", "mask-composite: exclude", "mask-type: alpha", "mask: url(a) luminance", "mask-border: url(a) 1", "mask-border-source: url(a)", "mask-border-slice: 1 fill", "mask-border-width: 1px", "mask-border-outset: 1px", "mask-border-repeat: round", "mask-border-mode: luminance", "-webkit-mask-box-image: url(a) 1", "mask-border: url(a) 1 alpha");
+// Compositing
+css("compositing", "mix-blend-mode: multiply", "mix-blend-mode: hue", "mix-blend-mode: plus-lighter", "mix-blend-mode: plus-darker", "isolation: isolate", "background-blend-mode: multiply, screen", "background-blend-mode: plus-lighter");
+for (const name of ["source-over", "copy", "clear", "lighter", "plus-lighter", "plus-darker", "darker", "xor", "destination", "hue"]) ask("compositing", "canvas " + name, () => { const c = document.createElement("canvas").getContext("2d"); c.globalCompositeOperation = "destination-in"; c.globalCompositeOperation = name; return c.globalCompositeOperation === name; });
+// CSS Color
+css("color", ..."red|#1234|rgb(1 2 3 / 50%)|rgb(1, 2, 3)|rgba(1 2 3)|rgb(none 0 0)|rgb(1.5 2 3)|rgb(10% 2 3)|hsl(1 2% 3%)|hsl(1 2 3)|hwb(1 2% 3%)|hwb(1 2 3)|lab(1% 2 3)|lch(1 2 3)|oklab(1 2 3)|oklch(1 2 3)|color(srgb 1 2 3)|color(srgb-linear 1 2 3)|color(display-p3 1 2 3)|color(display-p3-linear 1 2 3)|color(a98-rgb 1 2 3)|color(prophoto-rgb 1 2 3)|color(rec2020 1 2 3)|color(xyz 1 2 3)|color(xyz-d50 1 2 3)|color(xyz-d65 1 2 3)|color(srgb 1 2 3 / none)|currentColor|transparent|Canvas|AccentColor|ActiveText|color-mix(in srgb, red, blue)|color-mix(in oklch longer hue, red 10%, blue)|color-mix(in lab, red, blue, green)|color-mix(red, blue)|rgb(from red r g b)|color(from red srgb r g b)|oklch(from red l c calc(h + 1))|light-dark(red, blue)|contrast-color(red)|contrast-color(red max)|device-cmyk(1 0 0 0)|color(--own 1 2 3)|color-layers(red, blue)|alpha(from red / 50%)|color(rec2100-pq 1 2 3)|color(rec2100-hlg 1 2 3)|color(rec2100-linear 1 2 3)|color-hdr(red 1, blue 2)|hdr-color(red 1, blue 2)|ictcp(1 2 3)|jzazbz(1 2 3)|jzczhz(1 2 3)|color(jzazbz 1 2 3)|color(ictcp 1 2 3)".split("|").map((value) => "color: " + value), "dynamic-range-limit: standard", "dynamic-range-limit: constrained", "dynamic-range-limit: constrained-high", "dynamic-range-limit: dynamic-range-limit-mix(standard 10%, no-limit 20%)", "opacity: 50%", "color-adjust: exact", "print-color-adjust: exact", "forced-color-adjust: none", "color-scheme: only light");
+ask("color", "@color-profile", () => { const style = document.createElement("style"); style.textContent = "@color-profile --own { src: url(a) }"; document.head.append(style); return style.sheet.cssRules.length; });
+there("color", "CSSColorProfileRule", "ColorSpace");
+ask("svg", "defer", () => { const image = make("image", { preserveAspectRatio: "defer xMinYMin slice" }); return image.preserveAspectRatio.baseVal.align; });
+Promise.all(drawn).then(() => fetch("/answer", { method: "POST", body: JSON.stringify(say) }));
+</script>
