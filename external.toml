@@ -11077,3 +11077,55 @@ commit = "abe23d00fcfe819ee1acd842e257562a570d945f"
 paths = ["COPYING.adoc", "LICENSE.adoc", "LICENSES", "chapters", "config", "dataformat.adoc", "images"]
 hash = "sha256:9e061edaef5c13cfca4c34246040a1a2b8bd8f3b5fd33927d2f040b80bf4f0fb"
 license = "CC-BY-4.0 (COPYING.adoc)"
+
+# What the extensions of WebGL are, by the texts that they name: 48 of OpenGL's registry, and three that only ANGLE has, the input `angle-extensions`.
+[gl-extensions]
+title = "Khronos: the extensions of OpenGL and OpenGL ES that WebGL's extensions name"
+used-by = ["coverage"]
+latest = { head = "https://github.com/KhronosGroup/OpenGL-Registry" }
+
+[gl-extensions.versions.2026-10-06]
+git = "https://github.com/KhronosGroup/OpenGL-Registry"
+commit = "6af574a14089ccfee87efe230ebcdd8742859813"
+paths = [
+  "extensions/AMD/AMD_compressed_ATC_texture.txt", "extensions/ANGLE/ANGLE_depth_texture.txt",
+  "extensions/ANGLE/ANGLE_instanced_arrays.txt", "extensions/ARB/ARB_texture_rectangle.txt",
+  "extensions/EXT/EXT_blend_func_extended.txt", "extensions/EXT/EXT_blend_minmax.txt",
+  "extensions/EXT/EXT_clip_control.txt", "extensions/EXT/EXT_clip_cull_distance.txt",
+  "extensions/EXT/EXT_color_buffer_float.txt", "extensions/EXT/EXT_color_buffer_half_float.txt",
+  "extensions/EXT/EXT_conservative_depth.txt", "extensions/EXT/EXT_depth_clamp.txt",
+  "extensions/EXT/EXT_disjoint_timer_query.txt", "extensions/EXT/EXT_draw_buffers.txt",
+  "extensions/EXT/EXT_float_blend.txt", "extensions/EXT/EXT_frag_depth.txt",
+  "extensions/EXT/EXT_polygon_offset_clamp.txt", "extensions/EXT/EXT_render_snorm.txt",
+  "extensions/EXT/EXT_shader_framebuffer_fetch.txt", "extensions/EXT/EXT_shader_texture_lod.txt",
+  "extensions/EXT/EXT_sRGB.txt", "extensions/EXT/EXT_texture_compression_bptc.txt",
+  "extensions/EXT/EXT_texture_compression_rgtc.txt", "extensions/EXT/EXT_texture_compression_s3tc_srgb.txt",
+  "extensions/EXT/EXT_texture_filter_anisotropic.txt", "extensions/EXT/EXT_texture_mirror_clamp_to_edge.txt",
+  "extensions/EXT/EXT_texture_norm16.txt", "extensions/EXT/EXT_texture_storage.txt",
+  "extensions/IMG/IMG_texture_compression_pvrtc.txt", "extensions/KHR/KHR_parallel_shader_compile.txt",
+  "extensions/NV/NV_EGL_stream_consumer_external.txt", "extensions/NV/NV_shader_noperspective_interpolation.txt",
+  "extensions/OES/OES_compressed_ETC1_RGB8_texture.txt", "extensions/OES/OES_depth24.txt",
+  "extensions/OES/OES_depth_texture.txt", "extensions/OES/OES_draw_buffers_indexed.txt",
+  "extensions/OES/OES_EGL_image_external.txt", "extensions/OES/OES_element_index_uint.txt",
+  "extensions/OES/OES_fbo_render_mipmap.txt", "extensions/OES/OES_packed_depth_stencil.txt",
+  "extensions/OES/OES_sample_variables.txt", "extensions/OES/OES_shader_multisample_interpolation.txt",
+  "extensions/OES/OES_standard_derivatives.txt", "extensions/OES/OES_texture_float_linear.txt",
+  "extensions/OES/OES_texture_float.txt", "extensions/OES/OES_vertex_array_object.txt",
+  "extensions/QCOM/QCOM_render_shared_exponent.txt", "extensions/OVR/OVR_multiview2.txt",
+]
+hash = "sha256:c8d35f87977f0a114e094c4fe95dd7df4a0bc65b599111b5f5b067afe4398ce4"
+license = "the Khronos Group's: free to implement from, not to redistribute"
+
+[angle-extensions]
+title = "ANGLE: three extensions of OpenGL ES that WebGL's extensions name"
+used-by = ["coverage"]
+latest = { head = "https://github.com/google/angle" }
+
+[angle-extensions.versions.2026-12-30]
+git = "https://github.com/google/angle"
+commit = "fe1f92f428b4c125a5ed2876d7ff7406df16b692"
+paths = [
+  "LICENSE", "extensions/ANGLE_base_vertex_base_instance.txt", "extensions/ANGLE_multi_draw.txt", "extensions/ANGLE_provoking_vertex.txt",
+]
+hash = "sha256:efaee57060a95ece22a2efb4cd04468a8751eca32b5eb9c80f4fe67de9d47a38"
+license = "BSD-3-Clause (LICENSE)"

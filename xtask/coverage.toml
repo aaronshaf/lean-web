@@ -102,7 +102,7 @@
     "webtransport",
     "writing-assistance-apis",
 ]
-"WebGL and WebGPU" = ["khronos-data-format", "khronos-gles", "webgl-extensions", "webgl1", "webgl2", "webgpu"]
+"WebGL and WebGPU" = ["angle-extensions", "gl-extensions", "khronos-data-format", "khronos-gles", "webgl-extensions", "webgl1", "webgl2", "webgpu"]
 "Media and audio" = [
     "chromium-media-encryption",
     "eme-hdcp-version-registry",
