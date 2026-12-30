@@ -145,7 +145,7 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 
 | Subsystem | Specs | Agent now | Checkpoint |
 |---|---|---|---|
-| ECMA-262 | 010–015 | notation (the text's open units: definitions, tables, laws and sentences), machine (machine, exact model, and the causes of every test262 run that doesn't pass) | M2 |
+| ECMA-262 | 010–015 | notation (the text's open units: definitions, tables, laws and sentences), machine (machine, exact model, the causes of every test262 run that doesn't pass, and its speed: DEC-17) | M2 |
 | WebAssembly | 016 | wasm (all of it, to complete: the core language, the text format, the decoder, the JS API and the Web API) | M14 |
 | Intl | 017 | intl | M15 |
 | Temporal | 010 FR10, 013 (shipped by all three engines; its calendars and time zones with 017) | parser | M2 |
@@ -153,7 +153,7 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 | Node | 021 | node (from Node's source, spec 021 DEC-6) | M4 |
 | CSS, layout and rendering | 022 | notation, once ECMA-262 is complete (DEC-9, DEC-14); its reader has read every text once | M11, M12 |
 | Canvas, SVG and frames | 023 | raster-images (the sentences of HTML's canvas, SVG and geometry, nearly complete); the rest after Raster (DEC-9) | M18 |
-| Workers, storage and devices | 024 | machine, once ECMA-262 is complete (DEC-14) | M10, M13 |
+| Workers, storage and devices | 024 | intl, after the security policies (DEC-14, DEC-17) | M10, M13 |
 | WebGL and WebGPU | 026 | gpu, after Shaders | M19 |
 | Media and audio | 027 | media, after Codecs | M20 |
 | Security policies | 029 | intl, once Intl is complete (DEC-14) | M21 |
@@ -281,3 +281,7 @@ From 14:00 to 16:00 Paris on Dec 30 2026 the lanes that could be counted wrote 1
 ### DEC-16 — Of a text, what a browser or Node reaches
 
 A text that is counted by its sentences shows how much of it no browser does: half of H.264 is scalable, multiview and three-dimensional video, and most of X.509 is about directories. So a section of a text counts when a browser or the pinned Node does what it says, or when a text that counts asks for it; and where that is in doubt, it counts. Any other section is left out with why: another text, which counts, defines the same; the pinned program refuses it, which somebody has tried; or nothing that a browser or Node does reaches it, with what was looked for. Whoever writes the text makes the list, section by section. The coordinator reads each line before anything is left out. It stands in the decision log of the subsystem's spec, and vjeux gets it by technology and can take back any line of it. What was written of such a section stays. By the first of these lists 55,319 of cryptography's 90,035 sentences count. Decided by the coordinator, Dec 30 2026.
+
+### DEC-17 — One agent for speed, until what is written can run
+
+A loop that builds a String of 5,000 characters took 9.0 seconds on Dec 30 2026, and 4.3 after the first proved shortcut on the same machine; on another one it takes 3.1 seconds now, where V8 needs half a millisecond the first time and 0.03 once it is warm. 82 of 179 runs of test262 that had come to the limit of steps still don't end with a billion of them, Node takes 250 million steps to start, and what is written of the web platform runs on the same machine. So machine stays with ECMA-262 after its last unit, one proved shortcut after the other in the order of what each saves (names, the characters of a text, tail positions, variables, elements of an array, the copies of a loop), and says after each what the same loop costs; and then what the next factor of ten is, whether that is spec 030's functions or something else. The workers, storage and devices, which it had by DEC-14, go to intl, whose texts are written since 19:12 and which has the security policies before them. vjeux was told at 19:33 that speed is what the coordinator fears most, and answered at 19:53: "As long as we're keeping that pace I'm happy." Decided by the coordinator by FR1 and FR13, Dec 30 2026.

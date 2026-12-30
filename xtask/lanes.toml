@@ -11,17 +11,19 @@ free = "builds what the others work with"
 free = "specs, landings and what is read"
 
 [notation]
+# CSS begins with one pass over what its modules have in common: which sections do not count, and marks by rules for all of them.
 steps = ["ecma262", "ECMA-262: *", "CSS, layout and rendering: *"]
 
 [machine]
-steps = ["ecma262", "ECMA-262: *", "Workers, storage and devices: *"]
+# What makes ECMA-262 fast enough to run what is written, each with its proof (spec 001 FR10, spec 002 FR3).
+steps = ["ecma262", "ECMA-262: *"]
 
 [parser]
 steps = ["Temporal: tc39-temporal", "Temporal: *", "Web platform: html"]
 
 [intl]
 # What ECMA-402 leaves to an implementation is in UTS #35 and UTS #10, so all texts of Intl are measured together, Temporal's chapter for ECMA-402 among them.
-steps = [["Intl: *", "uts10"], "Security policies: *"]
+steps = [["Intl: *", "uts10"], "Security policies: *", "Workers, storage and devices: *"]
 
 [check]
 steps = [
