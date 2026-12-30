@@ -5,7 +5,7 @@
 //!
 //! - an entry of the kind `prose` or `open` that quotes it, with steps;
 //! - what the reader takes from the sentence itself: “An _event_ has an associated ⟦path⟧ (a list)” is a field;
-//! - a mark in `marks.txt` beside the transcription: the unit with its mark (`crate::marks`), and under it how its words begin, since the
+//! - a mark in `marks.txt` beside the transcription: the unit with its mark (`units::marks`), and under it how its words begin, since the
 //!   name of a unit is only its place under a heading;
 //! - a sentence that means the same wherever it stands, which has its mark once under `[sentences]` in the phrasebook.
 //!
@@ -21,7 +21,7 @@ use super::names::{Helper, Names, leaves_out};
 use super::*;
 use crate::coverage::{PROSE, READING, SECOND, SENTENCE};
 use crate::known::{self, Known};
-use notation::marks::{self, Readings, marks};
+use units::marks::{self, Readings, marks};
 
 /// Why a unit is left out by its mark.
 const READER: &str = "it explains, and asks for nothing";

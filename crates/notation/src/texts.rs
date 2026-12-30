@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, ensure};
 use notation::library::in_parallel;
-use notation::marks::marks;
+use units::marks::marks;
 
 use crate::check;
 use crate::clauses::{lines_of, with_marks};

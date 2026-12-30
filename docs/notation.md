@@ -511,7 +511,7 @@ Definitions, requirements and other paragraphs that are no data have a mark in t
 | `issue descriptions-in-tables` | The text says something else elsewhere, so not all of the sentence is true here. The page of `docs/spec-issues/` with that name says what is not. |
 | `reader` | It explains something to whoever reads the text, and asks for nothing. |
 | `head` | It only introduces what stands under it, which has its own units. |
-| `out <reason>` | It is not to be done; the reasons are a list in `crates/notation/src/marks.rs`. |
+| `out <reason>` | It is not to be done; the reasons are a list in `crates/units/src/marks.rs`. |
 
 Several can stand behind each other with `; `. The last three stand alone. Every word of a clause is in a unit, but for headings, notes and examples: `gen --check` tells of others. Words beside data need a mark too, in front of it: `<dd>{{= Ecma.Machine.Realm.functionMethods}}{{for}} (when the method is present)</dd>`. A text of the web has its marks in `marks.txt` beside the transcription: a line `<unit> <mark>`, and under it, with two spaces in front, how the words of the unit begin, since its number is only its place. `web mark <text> <file>` takes the same lines. The words in a table that is data are units by their cells, `sec-cyclic-module-records/table-1/cell-7-3` in row 7 and column 3, with the mark behind the tag: `<td>{{= steps sec-parsemodule}}`. A sentence that means the same wherever it stands has its mark in the phrasebook's `[sentences]`: a line with the mark, and the words under it, where `…` is any text without a tag and `{x}` a reference. The mark can have `{x}` too, for the id that is referred to: `data {x}`.
 

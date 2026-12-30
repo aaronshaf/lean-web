@@ -1,7 +1,7 @@
-//! `notation units`, `mark` and `read`: the units of ECMA-262 with their marks (`notation::marks`), for whoever writes or reads them.
+//! `notation units`, `mark` and `read`: the units of ECMA-262 with their marks (`units::marks`), for whoever writes or reads them.
 
 use anyhow::{Context, Result, ensure};
-use notation::marks::marks;
+use units::marks::marks;
 
 use crate::clauses::{Units, general_of, lines_of, name_of_sentence, with_marks, with_reference};
 use crate::coverage::{SECOND, Unit};

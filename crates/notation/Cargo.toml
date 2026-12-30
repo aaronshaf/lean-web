@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 anyhow.workspace = true
 serde_json.workspace = true
+units.workspace = true
 versions.workspace = true
 
 # What `cargo xtask coverage` gives to `notation coverage` (spec 004 FR25): ECMA-262, and every text of the web that no other crate names.

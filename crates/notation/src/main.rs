@@ -22,7 +22,7 @@
 //! it by places (`places.rs`).
 //!
 //! `units` prints the units of ECMA-262 with their text and their marks, `mark` writes marks into the layouts, and `read` says that a
-//! lane has read them (`notation::marks`).
+//! lane has read them (`units::marks`).
 //!
 //! Exit status: 0 all is well, 1 something was found, 2 could not run.
 

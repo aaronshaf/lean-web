@@ -5,7 +5,6 @@ pub mod cases;
 pub mod grammar;
 pub mod idl;
 pub mod library;
-pub mod marks;
 pub mod prose;
 pub mod respec;
 pub mod whatwg;

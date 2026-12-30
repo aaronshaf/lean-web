@@ -1,5 +1,5 @@
 //! What the marks of a text can name, and whether it is there (spec 010 FR12): the project's Lean, the clauses and tables of the text, its
-//! phrasebook, the other inputs, the rows of `docs/open-points.md` and the pages of `docs/spec-issues/`. `notation::marks` has the marks.
+//! phrasebook, the other inputs, the rows of `docs/open-points.md` and the pages of `docs/spec-issues/`. `units::marks` has the marks.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use ::versions::{self, Versions};
 use anyhow::{Context, Result, ensure};
-use notation::marks::{Declarations, Mark, number_of};
+use units::marks::{Declarations, Mark, number_of};
 
 use crate::edition::read;
 use crate::phrase::Phrasebook;
@@ -224,7 +224,7 @@ fn has_section(input: &Path, id: &str) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
-    use notation::marks::marks;
+    use units::marks::marks;
 
     use super::*;
 
