@@ -590,7 +590,7 @@ fn compare(
         Literal::Text(text) if generate::is_generated(&said[literal].0) => words_of_a_name(text, &extensions),
         _ => None,
     };
-    let words: Vec<Key> = said.keys().filter_map(names).flatten().collect();
+    let words: Vec<Key> = said.keys().filter_map(names).flatten().flat_map(Word::keys).collect();
     let in_texts = look(&corpus.texts, &Index::of(in_tests.keys().chain(&words)))?;
     let in_copies = look(&corpus.own_copies, &Index::of(in_tests.keys().chain(&words)))?;
     let is_in_a_text = |literal: &Literal, key: &Key| {
@@ -615,7 +615,9 @@ fn compare(
         }
         // One finding for a literal, although it can be looked for in several forms.
         let Some((place, test)) = wrong.filter(|_| last != Some(literal)) else { continue };
-        if names(literal).is_some_and(|words| words.iter().all(|word| is_in_a_text(literal, word))) {
+        if names(literal)
+            .is_some_and(|words| words.iter().all(|word| word.is_in(&|key| is_in_a_text(literal, key))))
+        {
             continue;
         }
         last = Some(literal);
@@ -646,12 +648,44 @@ fn compare(
     Ok(findings)
 }
 
+/// A word of a name: as a text has it, or put together from several of its words, `currentState` from “current state”.
+struct Word {
+    whole: Key,
+    /// These words, each as the name has it and with a small letter first; only one when it is not put together.
+    pieces: Vec<[Key; 2]>,
+}
+
+impl Word {
+    fn of(word: &str) -> Word {
+        let bytes = word.as_bytes();
+        let starts =
+            (1..bytes.len()).filter(|i| !bytes[i - 1].is_ascii_uppercase() && bytes[*i].is_ascii_uppercase());
+        let places: Vec<usize> = [0].into_iter().chain(starts).chain([bytes.len()]).collect();
+        let key = |piece: &[u8]| Key::Word(piece.to_vec());
+        let spelled = |place: &[usize]| {
+            let piece = &bytes[place[0]..place[1]];
+            [key(piece), key(&[&[piece[0].to_ascii_lowercase()], &piece[1..]].concat())]
+        };
+        Word { whole: key(bytes), pieces: places.windows(2).map(spelled).collect() }
+    }
+
+    fn keys(self) -> impl Iterator<Item = Key> {
+        [self.whole].into_iter().chain(self.pieces.into_iter().flatten())
+    }
+
+    fn is_in(&self, is_in_a_text: &dyn Fn(&Key) -> bool) -> bool {
+        let has_piece = |spelled: &[Key; 2]| spelled.iter().any(is_in_a_text);
+        is_in_a_text(&self.whole) || self.pieces.len() > 1 && self.pieces.iter().all(has_piece)
+    }
+}
+
 /// The words of a name that a generator puts together from a text, by the standard's own rules: `%Array.prototype.sort%`
 /// (§6.1.7.4), `get dotAll` (§18), `BoundNames@ForBinding.2`, and `Evaluation@DefaultClause.1-2` for an alternative without
-/// what is optional in it. What is called like a file of a test is no such name.
-fn words_of_a_name(text: &str, extensions: &HashSet<&str>) -> Option<Vec<Key>> {
+/// what is optional in it; and by those of the notation, `new DOMQuad` and `currentState` (docs/notation.md). What is called
+/// like a file of a test is no such name.
+fn words_of_a_name(text: &str, extensions: &HashSet<&str>) -> Option<Vec<Word>> {
     let name = text.strip_prefix('%').and_then(|text| text.strip_suffix('%')).unwrap_or(text);
-    let name = ["get ", "set "].iter().find_map(|kind| name.strip_prefix(kind)).unwrap_or(name);
+    let name = ["get ", "set ", "new "].iter().find_map(|kind| name.strip_prefix(kind)).unwrap_or(name);
     let is_alternative = |last: &str| {
         last.starts_with(|c: char| c.is_ascii_digit())
             && last.bytes().all(|byte| byte.is_ascii_digit() || b"+-".contains(&byte))
@@ -661,10 +695,13 @@ fn words_of_a_name(text: &str, extensions: &HashSet<&str>) -> Option<Vec<Key>> {
     let is_word = |word: &&str| {
         !word.is_empty() && word.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"_$".contains(&byte))
     };
-    // One word is a name of the text only as it is.
+    if !words.iter().all(is_word) || extensions.contains(words.last()?) {
+        return None;
+    }
     let is_composed = name != text || words.len() > 1;
-    let is_name = is_composed && words.iter().all(is_word) && !extensions.contains(words.last()?);
-    is_name.then(|| words.into_iter().map(|word| Key::Word(word.as_bytes().to_vec())).collect())
+    let words: Vec<Word> = words.into_iter().map(Word::of).collect();
+    // One word is a name of the text only as it is, unless it is put together from several.
+    (is_composed || words[0].pieces.len() > 1).then_some(words)
 }
 
 impl Corpus {
@@ -1285,7 +1322,7 @@ mod tests {
     const TESTS: &[(&str, &str)] = &[
         (
             JS,
-            "assert.sameValue(f('an odd input'), \"what it gives\"); g(0x3fd62e42); h('t\\u00e9l\\xe9phone\\n'); 'a < b && c'; 'get dotAll'; 'table.js'; 'no cause'; 'callCount'; 'no causes at'",
+            "assert.sameValue(f('an odd input'), \"what it gives\"); g(0x3fd62e42); h('t\\u00e9l\\xe9phone\\n'); 'a < b && c'; 'get dotAll'; 'table.js'; 'no cause'; 'callCount'; 'no causes at'; 'whatGives'; 'whatAnswers'",
         ),
         (
             VECTORS,
@@ -1588,10 +1625,23 @@ mod tests {
         let (generated, written) = ("lean/Ecma/Gen/Es2026/A.lean", "lean/Ecma/A.lean");
         assert_eq!((refused(generated, "get dotAll"), refused(written, "get dotAll")), (0, 1));
         assert_eq!((refused(generated, "table.js"), refused(generated, "an odd input")), (1, 1));
+        // “whatGives” from “what” and “gives”, and one with a word that no text has.
+        assert_eq!((refused(generated, "whatGives"), refused(written, "whatGives")), (0, 1));
+        assert_eq!(refused(generated, "whatAnswers"), 1);
         let words = |text: &str| words_of_a_name(text, &["js"].into()).map(|words| words.len());
-        let names =
-            ["%A.prototype.b%", "set __proto__", "B@F.2", "B@F.1+2-3", "one", "a b", "a..b", "a.js", "1.2"];
-        let expected = [Some(3), Some(1), Some(2), Some(2), None, None, None, None, Some(1)];
+        let names = [
+            "%A.prototype.b%",
+            "set __proto__",
+            "B@F.2",
+            "B@F.1+2-3",
+            "one",
+            "a b",
+            "a..b",
+            "a.js",
+            "1.2",
+            "aB",
+        ];
+        let expected = [Some(3), Some(1), Some(2), Some(2), None, None, None, None, Some(1), Some(1)];
         assert_eq!(names.map(words), expected);
         // One that is in both is one that somebody wrote.
         let modules = [generated, written].map(|path| Module::new(path, "def a := \"get dotAll\""));
