@@ -72,6 +72,28 @@ namespace Images.Png
 
 def chunks (file : ByteArray) : Option (List (Chunk × Option ChunkData))
 def broken (rules : List (Rule T)) (types : List (Option T)) : List T
+
+structure Header where (width height : Nat) (type : ImageType) (bitDepth : Nat) (interlaced : Bool)
+structure Pixel where (red green blue alpha : Nat)      -- by the depth of the image, not multiplied by alpha
+structure Image where (header : Header) (palette : Array PLTE.Entry) (transparency : Option tRNS) (scanlines : ByteArray)
+def Image.pixel (image : Image) (x y : Nat) : Pixel
+
+/-- What a decoder has of any bytes: the chunks that count, and every problem with the number of its chunk. -/
+structure Reading where (known : Option Known) (chunks : Array ChunkData) (problems : Array Problem) …
+inductive Stopped where | atEnd | needsInput | fatal
+def read (file : ByteArray) : Reading × Stopped
+def Reading.static? : Reading → Option Decoded          -- the image, as far as it is there
+def Reading.animation? : Reading → Stopped → Option Animation
+def Animation.play : Animation → (width height : Nat) → List (Buffer × Rat)   -- what each frame shows, and for how long
+def Reading.colorSpace? (r : Reading) (isUnderstood : ChunkType → Bool) : Option ColorSpace   -- by the chunk that has precedence
+def Reading.texts : Reading → List Text
+def conforms (file : ByteArray) : Bool                  -- by the whole of a file, not as a decoder comes to know it
+
+/-- What an encoder is free to choose: how to compress, the filter types, the sizes of the chunks. -/
+structure Encoder where (compress : ByteArray → ByteArray) (filters : Header → ByteArray → Nat → FilterType) (part : Nat)
+def Image.encode (image : Image) (encoder : Encoder) (others : List ChunkData) : ByteArray
+/-- A reference image (PNG 3 §4.2), and the PNG image for it by the color type, the depth and the scaling that an encoder chooses. -/
+def Reference.represent (r : Reference) (c : Choice) : Option Represented
 ```
 
 **What comes**, on the types for pixels of spec 065 FR11:
@@ -161,24 +183,24 @@ def Encoding (type : MimeType) (quality : Option Rat) (bitmap : Raster.Bitmap) (
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | the examples and rules of the text: `Images.PngTablesTest.a_file_is_its_chunks`, `Images.PngTablesTest.data_depend_on_the_color_type`, `Images.PngTablesTest.texts_and_entries_are_whole`, `Images.PngTablesTest.chunk_types_are_letters`, `Images.PngTablesTest.property_bits_are_as_drawn`, `Images.PngTablesTest.animations_are_in_order`, `Images.PngTablesTest.rules_refuse_what_is_against_them`, `Images.PngTablesTest.srgb_is_ccir709`, `Images.PngTablesTest.zlib_is_that_of_its_standard`; `TODO suite images/pngsuite`; `TODO png_chunk_rules_cases`; `TODO apng_frames_cases` | conformance, unit |
+| FR1 | the examples and rules of the text: `Images.PngTablesTest.a_file_is_its_chunks`, `Images.PngTablesTest.data_depend_on_the_color_type`, `Images.PngTablesTest.texts_and_entries_are_whole`, `Images.PngTablesTest.chunk_types_are_letters`, `Images.PngTablesTest.property_bits_are_as_drawn`, `Images.PngTablesTest.animations_are_in_order`, `Images.PngTablesTest.rules_refuse_what_is_against_them`, `Images.PngTablesTest.advice_is_no_rule`, `Images.PngTablesTest.a_header_says_what_data_are`, `Images.PngTablesTest.srgb_is_ccir709`, `Images.PngTablesTest.zlib_is_that_of_its_standard`; pixels: `Images.PngTest.passes_are_those_of_the_examples`, `Images.PngTest.small_images_have_empty_passes`, `Images.PngTest.replication_is_that_of_the_example`, `Images.PngTest.a_file_has_its_pixels`, `Images.PngTest.viewers_are_told`, `Images.PngTest.samples_go_to_the_frame_buffer`, `theorem Images.Png.Reference.reference_represent`, `theorem Images.Png.Reference.exists_represent`; animations and whole files: `Images.PngAnimationTest.frames_are_drawn_and_disposed_of`, `Images.PngAnimationTest.files_conform_or_not`; `TODO suite images/pngsuite` | conformance, unit, proof |
 | FR2 | `TODO gif_frames_cases`; `TODO gif_defects_match_profile` | unit, differential |
 | FR3 | `TODO suite images/jpeg`; `TODO idct_per_profile_matches`; `TODO jpeg_markers_cases` | conformance, differential, unit |
 | FR4 | `TODO suite images/webp` | conformance |
 | FR5 | `TODO suite images/avif`; `TODO sample_transform_cases` | conformance, unit |
 | FR6 | `TODO suite images/bmpsuite`; `TODO icon_entries_cases` | conformance, unit |
-| FR7 | `TODO orientation_and_density_cases`; `TODO icc_pieces_cases` | unit |
-| FR8 | `TODO partial_images_match_profile` | differential |
-| FR9 | `TODO malformed_images_match_profile`; `TODO images_stop_at_a_limit` | differential, unit |
+| FR7 | texts of PNG: `Images.PngTest.texts_are_read`, `Images.PngTest.texts_are_written`; `TODO orientation_and_density_cases`; `TODO icc_pieces_cases` | unit |
+| FR8 | PNG: `Images.PngTest.images_fade_in`, `Images.PngTest.damaged_image_data_stay`; `TODO partial_images_match_profile` | unit, differential |
+| FR9 | PNG: `Images.PngTest.a_file_that_is_cut_needs_more`, `Images.PngTest.chunks_that_are_wrong_are_named`, `Images.PngTest.places_and_sizes_are_looked_at`, `Images.PngTest.places_are_those_of_all_rules`, `Images.PngTest.values_are_looked_at`, `Images.PngTest.problems_of_image_data_are_named`, `Images.PngAnimationTest.problems_of_animations_are_named`; `TODO malformed_images_match_profile`; `TODO images_stop_at_a_limit` | differential, unit |
 | FR10 | `TODO xtask differential chromium --images` | differential |
 | FR11 | `TODO sniffing_table_cases`; `TODO sniffing_matches_profile` | unit, differential |
-| FR12 | `TODO animation_timeline_cases`; `TODO animations_match_profile` | unit, differential |
-| FR13 | `TODO samples_to_colors_cases`; `TODO gain_map_cases` | unit |
-| FR14 | `TODO encoded_files_decode_to_their_bitmap`; `TODO encoders_match_profile` | unit, differential |
+| FR12 | PNG: `Images.PngAnimationTest.frames_are_drawn_and_disposed_of`; `TODO animation_timeline_cases`; `TODO animations_match_profile` | unit, differential |
+| FR13 | PNG: `Images.PngTest.the_first_color_chunk_counts`; `TODO samples_to_colors_cases`; `TODO gain_map_cases` | unit |
+| FR14 | `theorem Images.Png.png_round_trip`, `theorem Images.Png.reference_round_trip`, `Images.PngTest.texts_are_written`, `Images.PngTest.editors_keep_what_is_safe`; `TODO encoders_match_profile` | proof, unit, differential |
 | FR15 | `TODO every_profile_entry_names_its_source` | unit |
 | FR16 | `TODO suite images/jxl` | conformance |
-| FR17 | `theorem Images.Gen.Png.FilterType.recon_filt`, `theorem Images.Gen.Png.FilterType.filt_recon` (PNG's filters); `TODO theorem Images.webp_transforms_undo`; `TODO theorem Images.png_round_trip`; `TODO theorem Images.decode_of_pieces` | proof |
-| FR18 | `xtask gen --check` (every file is what its text gives, every change of what is read is noticed, and every quotation is in its place); `theorem Raster.Layout.of_iff`, `theorem Raster.Layout.readAt_iff`, `theorem Images.Png.dataOf_iff`, `theorem Images.Png.datastream_iff`; `Raster.LayoutTest.numbers_have_two_orders`, `Raster.LayoutTest.fields_stand_inside_of_bytes`, `Raster.LayoutTest.parts_have_their_length`, `Raster.LayoutTest.fields_follow_one_another`, `Raster.LayoutTest.heads_have_several_parts`, `Raster.LayoutTest.places_are_inside_of_the_file`; the examples of PNG 3: `Images.PngTablesTest.mastering_displays_are_stored_as_printed`, `Images.PngTablesTest.a_mastering_display_is_its_examples`, `Images.PngTablesTest.light_levels_are_stored_as_printed`, `Images.PngTablesTest.code_points_are_read`; the reader: `a_page_is_printed_back`, `other_pages_are_refused`, `pages_have_sections`, `other_elements_are_refused`, `tables_have_cells`, `other_drawings_are_refused`, `fields_have_sizes`, `other_tables_are_refused`, `formulas_are_printed_back`, `formulas_are_about_bytes`, `rules_say_where_chunks_stand`; the generator: `names_are_words_of_the_text`, `structures_have_layouts`, `cases_have_layouts`, `lines_are_short`; `corrections_of_images_have_a_page_and_an_entry` | proof, unit |
+| FR17 | `theorem Images.Gen.Png.FilterType.recon_filt`, `theorem Images.Gen.Png.FilterType.filt_recon`, `theorem Images.Png.Header.reconstruct_filter` (PNG's filters), `theorem Images.Png.Header.sample_scanlines` (its samples and passes), `theorem Images.Png.Header.size_decompress`, `theorem Images.Png.png_round_trip` and `theorem Images.Png.reference_round_trip`; `TODO theorem Images.webp_transforms_undo`; `TODO theorem Images.decode_of_pieces` | proof |
+| FR18 | `xtask gen --check` (every file is what its text gives, every change of what is read is noticed, and every quotation is in its place); `theorem Raster.Layout.of_iff`, `theorem Raster.Layout.readAt_iff`, `theorem Images.Png.dataOf_iff`, `theorem Images.Png.datastream_iff`; `Raster.LayoutTest.numbers_have_two_orders`, `Raster.LayoutTest.fields_stand_inside_of_bytes`, `Raster.LayoutTest.parts_have_their_length`, `Raster.LayoutTest.fields_follow_one_another`, `Raster.LayoutTest.heads_have_several_parts`, `Raster.LayoutTest.places_are_inside_of_the_file`; the examples of PNG 3: `Images.PngTablesTest.mastering_displays_are_stored_as_printed`, `Images.PngTablesTest.a_mastering_display_is_its_examples`, `Images.PngTablesTest.light_levels_are_stored_as_printed`, `Images.PngTablesTest.code_points_are_read`; the reader: `a_page_is_printed_back`, `other_pages_are_refused`, `pages_have_sections`, `other_elements_are_refused`, `tables_have_cells`, `other_drawings_are_refused`, `fields_have_sizes`, `other_tables_are_refused`, `formulas_are_printed_back`, `formulas_are_lean`, `formulas_are_about_bytes`, `rules_say_where_chunks_stand`, `loops_are_lists`, `registrations_have_answers`, `units_are_read_or_left_out`; the generator: `names_are_words_of_the_text`, `structures_have_layouts`, `cases_have_layouts`, `lines_are_short`; `corrections_of_images_have_a_page_and_an_entry` | proof, unit |
 
 ## Decision log
 

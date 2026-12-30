@@ -62,7 +62,7 @@ To try a file inside of lean-web itself, without a project: `lake env lean MyFil
 | [Cryptography](subprojects/crypto/README.md) | `Crypto` | hashes, MACs, ciphers, signatures, key agreement |
 | [Fonts](subprojects/fonts/README.md) | `Fonts` | reads font files and gives the outlines of glyphs |
 | [Drawing](subprojects/raster/README.md) | `Raster` | exact coverage of a path, and a canvas as Chromium draws it |
-| [Images](subprojects/images/README.md) | `Images` | reads and writes the chunks of PNG files; no pixels yet |
+| [Images](subprojects/images/README.md) | `Images` | reads and writes PNG and APNG; no other format yet |
 | [Node](lean/Node/README.md) | `Node` | what Node's own JavaScript gets from C++, as a list; no program runs yet |
 | [WebAssembly](subprojects/wasm/README.md) | `Wasm` | the standard's definitions and arithmetic; no module runs yet |
 | [Media codecs](subprojects/codecs/README.md) | `Codecs` | the syntax, pseudo-code and tables of AV1's specification, as data; nothing is decoded yet |

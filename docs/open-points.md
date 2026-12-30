@@ -224,3 +224,17 @@ Places that ISO 32000-2 leaves open. "?" means that nobody has looked at the vie
 |---|---|---|---|
 | 7.3.7, two entries of a dictionary with one key | They must not be there. Nothing says what a reader does with them | ? | The first one counts |
 | Table 383, `Checked` and `checked` in one dictionary | Both are the same entry, the second one as older versions wrote it. Nothing about both | ? | `Checked` counts |
+
+## Image formats
+
+Where the texts that `subprojects/images/` follows (spec 066) leave a decoder without an answer. No browser's decoder was looked at yet: that comes when each format is complete, and then this table says what they do.
+
+| Where | What the text says | What decoders do | Here |
+|---|---|---|---|
+| PNG 3 §11.3.6.2, a frame that is blended over pixels which are transparent themselves | “a simple OVER operation as described in Alpha Channel Processing”, whose formula in §13.16 is for a background that is opaque | ? | Porter and Duff's operator, which is that formula on an opaque background (`Pixel.over`), each sample to the nearest one |
+| PNG 3 §13.16, whether samples are blended as they are or by their intensity | “This computation should be performed with intensity samples (not gamma-encoded samples).” | ? | Whoever plays an animation says which (`Light`) |
+| PNG 3 §13.1, image data in a chunk whose check value turns out wrong | A decoder can “optionally continue displaying any image data already visible to the user” | ? | They stay, and nothing after them is read, so more bytes never show fewer pixels |
+| PNG 3 §13.1, a scanline with a filter type that there is none of | It is an error | ? | The scanlines before it are there, and none from it on |
+| PNG 3 §13.1, a critical chunk that is damaged or has something wrong | It “may be regarded as a fatal error”, and an image viewer “can ignore an invalid PLTE chunk in a truecolor image” | ? | It ends the reading, but for a palette that only suggests colors (`Reading.isFatal`) |
+| PNG 3 §11.3.2.6, `cICP` with a full range flag from 2 to 255 | What 0 and 1 mean | ? | The chunk is not used, as one with a value that nobody knows |
+| PNG 3 §13.2, a chunk that is no critical one and has something wrong | It “can be handled by ignoring the whole chunk as though it were an unknown chunk type” | ? | So it is, but for what is only recommended to an encoder, which is noted |

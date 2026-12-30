@@ -8,6 +8,66 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Images`.
 
+**The pixels of a PNG file.** `read` takes any bytes: what there is of a file, how the reading ended, and everything that is wrong with it.
+
+```lean
+import Compression.Bytes
+import Images.Png.Decode
+
+open Images.Png
+
+/-- A red pixel, and a blue one that is half transparent. -/
+def file := Compression.hex "8950 4e47 0d0a 1a0a 0000 000d 4948 4452 0000 0002 0000 0001 0806 0000 00f4 227f 8a
+  0000 0014 4944 4154 7801 0109 00f6 ff00 ff00 00ff 0000 ff80 0f7a 037e 4a6e 700c 0000 0000 4945 4e44 ae42 6082"
+
+/-- The width of a picture, how many of its pixels in the first row are there, and these. -/
+def firstRow (file : ByteArray) : Option (Nat × List Pixel) :=
+  (read file).1.static?.map fun decoded =>
+    let image := decoded.image
+    let there := (List.range image.header.width).filter fun x => image.header.isThere image.scanlines x 0
+    (image.header.width, there.map fun x => image.pixel x 0)
+
+#eval firstRow file
+-- some (2, [{ red := 255, green := 0, blue := 0, alpha := 255 }, { red := 0, green := 0, blue := 255, alpha := 128 }])
+#eval ((read file).1.problems, (read file).2)
+-- (#[], Images.Png.Stopped.atEnd)
+
+-- of a file that is cut short, what is there
+#eval (firstRow (file.extract 0 48), (read (file.extract 0 48)).2)
+-- (some (2, []), Images.Png.Stopped.needsInput)
+```
+
+`animation?` gives the frames of an animated file and `play` what each of them shows, `colorSpace?` which chunk says what the colors are, and `texts` its texts.
+
+**Write one.** An encoder is free to choose the filters, the size of the chunks and how to compress. Nothing here compresses yet, so this one only stores:
+
+```lean
+import Compression.Adler32
+import Images.Png.Encode
+import Images.Png.Text
+
+open Raster Images.Png
+
+/-- A zlib stream that only stores, for up to 65535 bytes. -/
+def store (data : ByteArray) : ByteArray :=
+  ⟨#[0x78, 0x01, 1]⟩ ++ littleEndianBytes .empty 2 data.size ++ littleEndianBytes .empty 2 (65535 - data.size) ++ data ++
+    bigEndianBytes 4 (Compression.Adler32.of data).toNat
+
+/-- 4 by 2 pixels, from black on the left to red on the right. -/
+def picture : Image :=
+  let header : Header := { width := 4, height := 2, type := .truecolor, bitDepth := 8, interlaced := false }
+  { header, scanlines := header.scanlines fun x _ sample => if sample = 0 then x * 85 else 0 }
+
+def file := picture.encode { compress := store } [.tEXt { keyword := "Title".toUTF8, textString := "Red".toUTF8 }]
+
+#eval file.size
+-- 115
+#eval (read file).1.static?.map fun decoded => decoded.image.pixel 2 1
+-- some { red := 170, green := 0, blue := 0, alpha := 255 }
+#eval (read file).1.texts
+-- [{ keyword := "Title", language := "", translated := "", text := "Red" }]
+```
+
 **What is in a PNG file,** chunk by chunk, each with the fields that the standard gives it:
 
 ```lean
@@ -83,13 +143,15 @@ def wrong := Images.Png.broken (criticalChunks ++ ancillaryChunks)
 -- [Images.Gen.Png.ChunkType.IDAT, Images.Gen.Png.ChunkType.IEND, Images.Gen.Png.ChunkType.gAMA]
 ```
 
-**In a proof of your own:** a filter is undone by its inverse, and a file has only one reading.
+**In a proof of your own:** what an encoder writes is what a decoder reads, a filter is undone by its inverse, and a file has only one reading.
 
 ```lean
-import Images.Png.Chunks
-import Images.Png.Filters
+import Images.Png.EncodeLaws
 
-open Images.Gen.Png
+open Images.Png Images.Gen.Png
+
+example (image : Image) (valid : image.IsValid) (encoder : Encoder) (zlib : MakesZlib encoder.compress) : (read (image.encode encoder)).2 = .atEnd :=
+  (png_round_trip (depths := none) valid zlib nofun).1
 
 example (x left up corner : UInt8) : FilterType.paeth.recon (FilterType.paeth.filt x left up corner) left up corner = x :=
   FilterType.recon_filt ..
@@ -98,7 +160,9 @@ example (file : ByteArray) (chunks : Array Chunk) (h : datastream.of file = some
   ((Images.Png.datastream_iff file chunks).1 h).2
 ```
 
-**Not there yet:** pixels. The checksums of the chunks are not compared, what is compressed stays compressed, and there is no other format than PNG.
+`Images.Png.reference_round_trip` goes further: whatever a picture has, and in whichever of PNG's color types and depths it is written, the picture that comes back is the same.
+
+**Not there yet:** the other formats. Pixels are as the file has them, and no color is converted. What browsers do otherwise than the standard nobody has looked at here.
 
 - [Spec 066](specs/066-images/spec.md) says what it has to do, and which tests hold it to that; its [plan](specs/066-images/plan.md) says what comes next.
 - `lean/Images/` is its library, `Images`. It may import `Compression`, `Raster` and `Codecs`, and Lean's own library. What is in `Gen/` is made from the text of the standard when the library is built.
