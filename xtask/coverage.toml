@@ -102,7 +102,7 @@
     "webtransport",
     "writing-assistance-apis",
 ]
-"WebGL and WebGPU" = ["khronos-gles", "webgl-extensions", "webgl1", "webgl2", "webgpu"]
+"WebGL and WebGPU" = ["khronos-data-format", "khronos-gles", "webgl-extensions", "webgl1", "webgl2", "webgpu"]
 "Media and audio" = [
     "chromium-media-encryption",
     "eme-hdcp-version-registry",
@@ -418,6 +418,8 @@ firefox = "a browser to compare with"
 font-corpus = "fonts to read"
 harfbuzz = "tests, and a library to compare with"
 javascriptcore = "an engine to compare with"
+"khronos-data-format/LICENSES" = "the licenses of its files"
+"khronos-data-format/config" = "what the page is built with"
 lean = "what checks the proofs"
 nist-corrections = "corrections, which are read with the texts that they correct"
 node = "Node's own JavaScript, which runs as it is, its documentation, its tests and the program: what `lib` asks of C++ counts in `node-source` (spec 021 DEC-6)"
@@ -497,6 +499,7 @@ vp8-test-vectors = "test vectors"
 webgpu-cts = "a suite"
 webkit = "a browser to compare with"
 windows-rs = "how wide the numbers of C's structures are, and the values of its constants, for the reader of Microsoft's pages"
+webgl-cts = "a suite"
 wpt = "a suite"
 wpt-interfaces = "the IDL of texts that are counted themselves"
 wuffs = "test vectors"

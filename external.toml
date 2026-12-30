@@ -11051,3 +11051,29 @@ license = "W3C Document License"
 "interpSpline02.png" = "https://www.w3.org/TR/2001/REC-smil-animation-20010904/interpSpline02.png"
 "interpSpline03.png" = "https://www.w3.org/TR/2001/REC-smil-animation-20010904/interpSpline03.png"
 "interpSpline04.png" = "https://www.w3.org/TR/2001/REC-smil-animation-20010904/interpSpline04.png"
+
+# Khronos's tests of WebGL. The WebGL pages at the same commit are the inputs `webgl1`, `webgl2` and `webgl-extensions`.
+[webgl-cts]
+title = "WebGL conformance tests"
+used-by = ["conformance webgl-cts"]
+latest = { head = "https://github.com/KhronosGroup/WebGL" }
+
+[webgl-cts.versions.2026-12-23]
+git = "https://github.com/KhronosGroup/WebGL"
+commit = "2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b"
+paths = ["LICENSE.txt", "sdk/tests"]
+hash = "sha256:3958a387b60872fbb45662ef5bdde0e24d83ffa8d08831c9dbdae5217db388ad"
+license = "MIT (LICENSE.txt)"
+
+# The layouts of the compressed texture formats that WebGL's and WebGPU's extensions name. Khronos publishes it as a page under terms of its own; its sources are CC-BY-4.0.
+[khronos-data-format]
+title = "Khronos Data Format Specification"
+used-by = ["coverage"]
+latest = { head = "https://github.com/KhronosGroup/DataFormat" }
+
+[khronos-data-format.versions.2026-12-29]
+git = "https://github.com/KhronosGroup/DataFormat"
+commit = "abe23d00fcfe819ee1acd842e257562a570d945f"
+paths = ["COPYING.adoc", "LICENSE.adoc", "LICENSES", "chapters", "config", "dataformat.adoc", "images"]
+hash = "sha256:9e061edaef5c13cfca4c34246040a1a2b8bd8f3b5fd33927d2f040b80bf4f0fb"
+license = "CC-BY-4.0 (COPYING.adoc)"
