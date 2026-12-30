@@ -148,26 +148,26 @@ def bytesOf (image : Decoded) (isTransformed : Bool) : ByteArray :=
       (if isTransformed then untransformed sample else sample).foldl (fun output value => output.push value.toNat.toUInt8) output
 
 /-- Why the filter doesn't take an image, by the note and by 7.4.8, if there is a reason. -/
-def refusal? (segments : List (Marker × ByteArray)) (coding : Coding) (header : FrameHeader) : Option String :=
+def refusal? (segments : List (Marker × ByteArray)) (coding : Coding) (header : FrameHeader) : Option JpegRefusal :=
   -- Several scans are for a progressive frame only (the note, section 6).
   let scans := (segments.filter (·.1 = .sos)).length
-  if !isTaken coding header then some "a frame that the filter doesn't take"
-  else if scans ≠ 1 && coding.process ≠ .progressive then some "several scans of a frame that is not progressive"
-  else (segments.find? (!isKnown ·.1)).map fun (marker, _) => s!"the marker {reprStr marker}"
+  if !isTaken coding header then some .frame
+  else if scans ≠ 1 && coding.process ≠ .progressive then some .scans
+  else (segments.find? (!isKnown ·.1)).map (.marker ·.1)
 
 /-- The data of an image, and how many bytes it has read: up to its last marker. An entry of table 13 is the only parameter (0x9a33c809). -/
 def decode (place : Place) (parameters : Dictionary) (data : ByteArray) (limits : Limits) : Except Stop (ByteArray × Nat) := do
-  let refuse {α : Type} (why : String) : Except Stop α := throw (.wrong ⟨0, .jpeg why⟩)
+  let refuse {α : Type} (why : JpegRefusal) : Except Stop α := throw (.wrong ⟨0, .jpeg why⟩)
   let segments := segmentsOf data
-  let [(coding, header)] := frames data | refuse "not one frame"
+  let [(coding, header)] := frames data | refuse .frames
   if let some why := refusal? segments coding header then refuse why
   let components := header.components.size
   if limits.data < header.X * header.Y * components then throw (.limit "decoded data")
   match Images.Jpeg.decode data with
   | .error .input => throw (.wrong ⟨data.size, .dataEnd⟩)
-  | .error why => refuse (reprStr why)
+  | .error why => refuse (.stop why)
   | .ok image =>
-    if let some problem := image.problems.find? (!isAllowed coding ·) then refuse (reprStr problem)
+    if let some problem := image.problems.find? (!isAllowed coding ·) then refuse (.problem problem)
     if !image.isWhole then throw (.wrong ⟨data.size, .dataEnd⟩)
     let parameter := match Gen.DctParameters.get place parameters Gen.DctParameters.ColorTransform with
       | some (.integer n) => some n.toNat

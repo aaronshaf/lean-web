@@ -108,7 +108,7 @@ def frames_are_taken_or_refused : Bool :=
   let refuses (file : ByteArray) (wrong : Wrong) : Bool := match decoded file with
     | .error (.wrong fault) => fault.wrong = wrong
     | _ => false
-  let frame := Wrong.jpeg "a frame that the filter doesn't take"
+  let frame := Wrong.jpeg .frame
   let after := gray.file ++ "endstream".toUTF8
   let each : Array Pass := #[together 1, { members := #[(1, 1, 1)] }]
   takes gray && takes { gray with plan := fun plan => { plan with coding := coding .sequential } }
@@ -118,10 +118,10 @@ def frames_are_taken_or_refused : Bool :=
     && refuses { gray with plan := fun plan => { plan with coding := coding .sequential true } }.file frame
     && refuses { gray with plan := fun plan => { plan with linesLater := true } }.file frame
     && refuses { gray with components := two, plan := fun plan => { plan with passes := each } }.file
-      (.jpeg "several scans of a frame that is not progressive")
+      (.jpeg .scans)
     && refuses { gray with components := List.replicate 5 (one, [77]) }.file frame
-    && refuses (gray.file.extract 0 (gray.file.size - 2)) .dataEnd && refuses "none".toUTF8 (.jpeg "not one frame")
-    && refuses .empty (.jpeg "not one frame")
+    && refuses (gray.file.extract 0 (gray.file.size - 2)) .dataEnd && refuses "none".toUTF8 (.jpeg .frames)
+    && refuses .empty (.jpeg .frames)
 
 #guard frames_are_taken_or_refused
 

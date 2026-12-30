@@ -1,3 +1,5 @@
+import Images.Jpeg.State
+
 /-!
 # What is wrong with a file
 
@@ -6,6 +8,21 @@ such a file is their own, and is not here yet (spec 070 FR4).
 -/
 
 namespace Pdf
+
+/-- Why the filter for JPEG does not take an image (7.4.8). -/
+inductive JpegRefusal where
+  /-- It has no frame, or several. -/
+  | frames
+  /-- A frame of another kind than the filter takes: its process, its precision, its components or its number of lines. -/
+  | frame
+  /-- Several scans of a frame that is not progressive. -/
+  | scans
+  /-- A marker that the filter doesn't know. -/
+  | marker (marker : Images.Gen.Jpeg.Marker)
+  /-- What ended its decoding by ITU-T T.81, or what else is wrong with it there. -/
+  | stop (why : Images.Jpeg.Stop)
+  | problem (what : Images.Jpeg.Problem)
+deriving Repr, DecidableEq
 
 /-- What the text doesn't allow, with its clause. -/
 inductive Wrong where
@@ -61,8 +78,8 @@ inductive Wrong where
   | data
   /-- Data that end before they say so (7.4). -/
   | dataEnd
-  /-- An image in JPEG that the filter doesn't take, or that is none (7.4.8), with what is wrong by ITU-T T.81 where it is that. -/
-  | jpeg (why : String)
+  /-- An image in JPEG that the filter doesn't take, or that is none (7.4.8). -/
+  | jpeg (why : JpegRefusal)
   /-- A filter that the standard does not have (table 6). -/
   | filter (name : String)
   /-- An encryption dictionary that is none, or data that are encrypted otherwise than it says (7.6). -/
