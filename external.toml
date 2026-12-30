@@ -1671,7 +1671,7 @@ license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section
 
 [gif89a]
 title = "Graphics Interchange Format, version 89a"
-read-by = "people"
+used-by = ["gen", "coverage"]
 latest = { fixed = "the last version of the format, of 31 July 1990" }
 
 [gif89a.versions."1990-07"]

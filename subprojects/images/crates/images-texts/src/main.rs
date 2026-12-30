@@ -13,6 +13,7 @@
 mod coverage;
 mod fields;
 mod formula;
+mod gif;
 mod html;
 mod jpeg;
 mod lean;
@@ -33,6 +34,7 @@ use rfc_text::documents::{self, Documents};
 use rfc_text::reading::Reading;
 use units::Tree;
 use units::citations::Citation;
+use units::marks::Signed;
 use versions::{DEFAULT_SET, Versions};
 
 use crate::marks::{Known, Marks, Said, Tied};
@@ -41,22 +43,40 @@ use crate::page::Page;
 /// The Lean files of a text, by their names in the directory.
 type Files = Vec<(String, String)>;
 
-/// A text, by its name in `external.toml`: a page, or a PDF.
+/// How a text is published, and whether its words may stand here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Form {
+    /// A page of the W3C, whose words the library quotes.
+    Page,
+    /// A PDF of the ITU, which is taken apart into tables and drawings by what its pages paint.
+    Pdf,
+    /// GIF89a: lines with pages.
+    Lines,
+}
+
+impl Form {
+    /// Whether nothing of its words may be here, so that its paragraphs have marks (`marks`).
+    fn has_marks(self) -> bool {
+        self != Form::Page
+    }
+}
+
+/// A text, by its name in `external.toml`.
 struct Text {
     name: &'static str,
     file: &'static str,
-    /// Whether it is taken apart into tables and drawings by what its pages paint.
-    is_pdf: bool,
+    form: Form,
     /// The folder of the modules that are written from it, below `LIBRARY`.
     library: &'static str,
     read: fn(&mut Reading) -> Result<Files>,
 }
 
 const TEXTS: &[Text] = &[
-    Text { name: "png", file: "spec.html", is_pdf: false, library: "Png", read: png::files },
-    Text { name: "t81", file: "t81.pdf", is_pdf: true, library: "Jpeg", read: jpeg::files },
-    Text { name: "t871", file: "t871.pdf", is_pdf: true, library: "Jpeg", read: |_| Ok(Vec::new()) },
-    Text { name: "t872", file: "t872.pdf", is_pdf: true, library: "Jpeg", read: |_| Ok(Vec::new()) },
+    Text { name: "png", file: "spec.html", form: Form::Page, library: "Png", read: png::files },
+    Text { name: "t81", file: "t81.pdf", form: Form::Pdf, library: "Jpeg", read: jpeg::files },
+    Text { name: "t871", file: "t871.pdf", form: Form::Pdf, library: "Jpeg", read: |_| Ok(Vec::new()) },
+    Text { name: "t872", file: "t872.pdf", form: Form::Pdf, library: "Jpeg", read: |_| Ok(Vec::new()) },
+    Text { name: "gif89a", file: "gif89a.txt", form: Form::Lines, library: "Gif", read: gif::files },
 ];
 
 /// Where the corrections of a text would be, `<text>/<version>/corrections.txt`, from the root of the repository. PNG has none: where it says a
@@ -147,8 +167,10 @@ fn run(arguments: &[String]) -> Result<bool> {
         }
         // `words.txt` with the numbers of the words as the text has them. Whoever writes them down has read the words.
         ["words"] => {
-            let text =
-                TEXTS.iter().find(|text| text.is_pdf).context("no text has words that may not be here")?;
+            let text = TEXTS
+                .iter()
+                .find(|text| text.form == Form::Pdf)
+                .context("no text has words that may not be here")?;
             let page = text.page(&directory(text)?.0)?;
             print!("{}", jpeg::settled(&mut Reading::of_sections(page.text, &[])?)?);
             Ok(true)
@@ -211,18 +233,28 @@ fn run(arguments: &[String]) -> Result<bool> {
         ["agree", lane, name, ref asked @ ..] if !asked.is_empty() => {
             let (text, version, waiting) = of_text(name, &directory)?;
             let (mut marks, known) = (Marks::read(&text.data(&version))?, text.known()?);
-            let mut read = Vec::new();
-            for (unit, words) in listed(asked, &waiting)? {
-                let own = marks.tie(&known, unit, words)?;
-                read.extend(own.map(|own| (unit.clone(), own.number)));
+            let signed = Signed::of(asked)?;
+            let (mut open, mut without) = (Vec::new(), Vec::new());
+            for (unit, words) in listed(&signed.names, &waiting)? {
+                match marks.tie(&known, unit, words)? {
+                    None => without.push(unit.as_str()),
+                    Some(own) if own.is_read => {}
+                    Some(own) => open.push((unit.clone(), (unit.clone(), own.number))),
+                }
             }
-            marks.agree(lane, &read, &waiting.iter().map(|(unit, _)| unit.clone()).collect())?;
-            println!("{name}: {lane} has read {} units", read.len());
+            ensure!(without.is_empty(), "nobody has said what these units are: {}", without.join(", "));
+            let is_named = |unit: &str, name: &str| {
+                marks::named(name, &waiting).is_ok_and(|all| all.iter().any(|(own, _)| own == unit))
+            };
+            let (read, left) = signed.of_waiting(&open, is_named)?;
+            let count = read.len();
+            marks.agree(lane, read, &waiting.iter().map(|(unit, _)| unit.clone()).collect())?;
+            println!("{name}: {lane} has read {count} units, and {left} are left as they were");
             Ok(true)
         }
         _ => bail!(
             "the commands are `gen [--check]`, `coverage --input <text>=<directory>`, `left-out`, `open`, `words`, `units <text> [--open | --unread] [<unit> …]`, \
-             `mark <text> <file>` and `agree <lane> <text> <unit> …`"
+             `mark <text> <file>` and `agree <lane> <text> <unit> … [--but <unit> …]`"
         ),
     }
 }
@@ -232,7 +264,7 @@ fn of_text(
     name: &str,
     directory: &dyn Fn(&Text) -> Result<(PathBuf, String)>,
 ) -> Result<(&'static Text, String, Vec<Said>)> {
-    let text = TEXTS.iter().find(|text| text.name == name && text.is_pdf);
+    let text = TEXTS.iter().find(|text| text.name == name && text.form.has_marks());
     let text = text.with_context(|| format!("`{name}` is no text whose units have marks"))?;
     let place = directory(text)?;
     let (page, reading, _) = text.read(&place)?;
@@ -272,7 +304,7 @@ impl Text {
 
     /// Its units, with their marks if it has some.
     fn units(&self, version: &str, page: &Page, reading: &Reading, tree: &Tree) -> Result<Vec<units::Unit>> {
-        if self.is_pdf {
+        if self.form.has_marks() {
             let marks = Marks::read(&self.data(version))?;
             let unused = marks.unused(&coverage::waiting(self.name, page, reading, tree));
             ensure!(unused.is_empty(), "{} has marks of units that wait for none: {unused:?}", self.name);
@@ -284,7 +316,7 @@ impl Text {
     /// The text itself.
     fn page(&self, directory: &Path) -> Result<Page> {
         let path = directory.join(self.file);
-        if self.is_pdf {
+        if self.form == Form::Pdf {
             let versions = Versions::load(Path::new("."))?;
             let set = versions.set(DEFAULT_SET)?;
             let names = Names::read(
@@ -298,6 +330,9 @@ impl Text {
             ));
         }
         let source = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        if self.form == Form::Lines {
+            return Ok(Page::of(gif::text::read(&source).with_context(|| path.display().to_string())?));
+        }
         Page::read(&html::read(&source)?).with_context(|| path.display().to_string())
     }
 

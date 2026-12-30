@@ -1,0 +1,261 @@
+# What each paragraph of this text is here: the unit, a number for its words, and its mark (docs/notation.md, "Sentences outside the
+# lists"). `images-texts mark <text> <file>` writes it, and `images-texts units <text>` shows the words, for they may not stand here.
+cover.paragraph-1 3e9073d9 head
+cover.paragraph-2 c1108dfb Compression.Lzw.next, Compression.Lzw.State.enter
+cover.paragraph-3 2d70516f Images.Gif.Compressor.value, Compression.Lzw.State.enter, Compression.Lzw.State.grow
+cover.paragraph-4 0be443c0 Compression.Lzw.State.enter, Compression.Lzw.State.grow
+cover.paragraph-5 4f00c968 Images.Gif.Compressor.value, Compression.Lzw.State.enter
+cover.paragraph-6 4f5a53c1 head
+cover.paragraph-7 52ac7832 reader
+cover.paragraph-8 437df760 reader
+1.paragraph-1 c88329af reader
+2.paragraph-1 cf0ff3a0 reader
+2.paragraph-2 4c5583a2 Images.Gif.Reading.problems, Images.Gif.Problem, Images.Gif.Image.codesProblem?
+3.paragraph-1 f950229e reader
+3.paragraph-2 08ef41b4 out it is a condition of the license, and the documentation has what that asks for
+3.paragraph-3 26167caa out it is a condition of the license, and the documentation has what that asks for
+3.paragraph-4 bd1e9120 reader
+3.paragraph-5 94119e93 reader
+3.paragraph-6 8b6c088d reader
+4.paragraph-1 c8bcdf88 reader
+5.paragraph-1 3de1502e reader
+5.paragraph-2 fb28a58b out it says what others may consider
+5.paragraph-3 3adf2afb reader
+5.paragraph-4 4f221dd3 out it says what others may consider
+6.paragraph-1 8a9f4d71 Images.Gif.Stream.version, Images.Gif.Block.version
+7.paragraph-1 3f18fc84 head
+7.paragraph-2 01fb5d05 head
+7.paragraph-3 e4a03357 Images.Gif.Stream, Images.Gif.Stream.write
+7.paragraph-4 034dd523 Images.Gif.Stream.version
+7.paragraph-5 3ce47cce out it says what others may consider
+7.paragraph-6 043a4162 out it says what others may consider
+7.paragraph-7 6d9c9782 Images.Gif.Stream.settled, Images.Gif.Image.settled, Images.Gif.Image.problems, Images.Gif.Block.problems, Images.Gif.Stream.version
+8.paragraph-1 bb4db34c Images.Gif.Stream.play, Images.Gif.Play.block
+8.paragraph-2 7cd20015 head
+8.paragraph-3 23efbcd8 Images.Gif.Play.graphic, Images.Gif.Frame
+8.paragraph-4 fa6c6d59 Images.Gif.Screen.start, Images.Gif.Stream.play
+9.paragraph-1 def6bfbc reader
+10.paragraph-1 ed858c48 reader
+11.paragraph-1 f4bf7ae3 Images.Gif.Decoder, Images.Gif.Decoder.active, Images.Gif.Stream.play
+11.paragraph-2 fdf67ed6 Images.Gif.Decoder, Images.Gif.Stream.play, Images.Gif.Stream.isInOrder
+12.paragraph-1 d8268ef5 Images.Gif.Play.block, Images.Gen.Gif.BlockKind.of, Images.Gif.Block.kind, Images.Gif.readBlocks
+13.paragraph-1 c5ce00d1 Images.Gif.subBlock, Images.Gen.Gif.GraphicControlExtension.layout, Images.Gen.Gif.PlainTextExtension.layout, Images.Gen.Gif.ApplicationExtension.layout, Images.Gif.readBlocks
+14.paragraph-1 407e44c5 out it says what others may consider
+15.paragraph-1 9157692b Images.Gif.subBlock, Images.Gif.subBlocks
+15.paragraph-2 ca40aa4d reader
+15.paragraph-3 00aedf14 head
+15.paragraph-4 86bcd51a Images.Gif.subBlock
+15.paragraph-5 fa80755e Images.Gif.subBlock
+15.paragraph-6 8928a183 reader
+15.paragraph-7 8787f804 reader
+16.paragraph-1 d8f38d25 Images.Gif.subBlocks
+16.paragraph-2 ca40aa4d reader
+16.paragraph-3 00aedf14 head
+16.paragraph-4 b1ba91e6 Images.Gen.Gif.blockTerminator, Images.Gif.subBlocks
+16.paragraph-5 b9022d70 Images.Gif.subBlocks
+16.paragraph-6 2bab009c Images.Gif.subBlocks
+16.paragraph-7 8787f804 reader
+17.paragraph-1 4d461dad Images.Gen.Gif.Header.layout, Images.Gif.Stream.layout, Images.Gif.read
+17.paragraph-2 f477f703 Images.Gif.Stream.layout
+17.paragraph-3 00aedf14 head
+17.paragraph-4 45f8abaf Images.Gen.Gif.signature, Images.Gen.Gif.Header.layout
+17.paragraph-5 2953dc4a Images.Gen.Gif.Header, Images.Gif.Stream.version
+17.paragraph-6 bcd55b48 Images.Gif.v87, Images.Gif.v89
+17.paragraph-7 2d893ab4 Images.Gif.isLater
+17.paragraph-8 2e9145c1 Images.Gif.Stream
+17.paragraph-9 94d63aa7 head
+17.paragraph-10 689f09f5 out it says what others may consider
+17.paragraph-11 65f60989 Images.Gif.Stream.version, Images.Gif.Stream.settled, Images.Gif.isLater, Images.Gif.Stream.append, Images.Gif.read, Images.Gif.Reading.problems
+18.paragraph-1 4a9bf929 Images.Gif.Screen, Images.Gif.Screen.at_
+18.paragraph-2 93a21fb2 Images.Gif.Stream.layout
+18.paragraph-3 f6816a1f Images.Gif.Stream.layout
+18.paragraph-4 00aedf14 head
+18.paragraph-5 1f186603 Images.Gen.Gif.LogicalScreenDescriptor, Images.Gif.Screen.start, Images.Gif.Stream.play
+18.paragraph-6 2437f70e Images.Gen.Gif.LogicalScreenDescriptor, Images.Gif.Screen.start, Images.Gif.Stream.play
+18.paragraph-7 7e242150 Images.Gif.Stream.layout, Images.Gif.tableIf, Images.Gif.Stream.background
+18.paragraph-8 84616eba Images.Gif.Stream.layout, Images.Gif.tableIf, Images.Gif.Stream.background
+18.paragraph-9 6f8ad8b6 Images.Gen.Gif.LogicalScreenDescriptor
+18.paragraph-10 4ef654cc Images.Gen.Gif.LogicalScreenDescriptor
+18.paragraph-11 b48c4674 Images.Gen.Gif.LogicalScreenDescriptor
+18.paragraph-12 5d57bb5d Images.Gif.entries, Images.Gif.tableIf
+18.paragraph-13 9b4dba25 Images.Gif.Stream.background, Images.Gif.Screen.color, Images.Gif.Reading.problems
+18.paragraph-14 51fd0c36 Images.Gif.aspectRatio
+18.paragraph-15 bbebc11b Images.Gif.aspectRatio
+18.paragraph-16 e53991b6 Images.Gif.aspectRatio
+18.paragraph-17 2817e707 Images.Gif.aspectRatio
+18.paragraph-18 1e2dec60 Images.Gif.Stream.play
+18.paragraph-19 d8517eff reader
+19.paragraph-1 3d4fb0f9 Images.Gif.tableIf, Images.Gif.entries, Images.Gif.Color.layout, Images.Gif.Decoder.active
+19.paragraph-2 55027633 Images.Gif.Stream.layout
+19.paragraph-3 81f5135d Images.Gen.Gif.Block.version
+19.paragraph-4 00aedf14 head
+19.paragraph-5 1e2dec60 Images.Gif.Stream.play, Images.Gif.Decoder.active
+19.paragraph-6 8787f804 reader
+20.paragraph-1 e6c1f3c6 Images.Gif.Image.layout, Images.Gif.Image.problems
+20.paragraph-2 39511648 Images.Gif.Image.draw, Images.Gif.Image.layout, Images.Gif.Play.graphic
+20.paragraph-3 c464d451 Images.Gif.Image.layout, Images.Gif.Stream.layout
+20.paragraph-4 ca40aa4d Images.Gen.Gif.Block.version
+20.paragraph-5 00aedf14 head
+20.paragraph-6 6dec165c Images.Gen.Gif.Block.label?, Images.Gif.Block.layout
+20.paragraph-7 05c6a481 Images.Gif.Image.draw
+20.paragraph-8 79aae5ea Images.Gif.Image.draw
+20.paragraph-9 1d23a997 Images.Gen.Gif.ImageDescriptor, Images.Gif.Image.draw
+20.paragraph-10 82960e7b Images.Gen.Gif.ImageDescriptor, Images.Gif.Image.draw
+20.paragraph-11 696f8119 Images.Gif.Image.layout, Images.Gif.tableIf, Images.Gif.Decoder.active
+20.paragraph-12 b7e8b25d Images.Gif.Image.layout, Images.Gif.tableIf, Images.Gif.Decoder.active
+20.paragraph-13 a6a7be03 Images.Gif.rows, Images.Gif.Image.draw
+20.paragraph-14 a2f27075 Images.Gif.rows, Images.Gif.Image.draw
+20.paragraph-15 fb8cd650 Images.Gen.Gif.ImageDescriptor
+20.paragraph-16 b48c4674 Images.Gen.Gif.ImageDescriptor
+20.paragraph-17 ea26ec33 Images.Gif.entries, Images.Gif.tableIf, Images.Gif.Image.problems
+20.paragraph-18 7bf2aed1 Images.Gif.Play.graphic
+20.paragraph-19 8787f804 reader
+21.paragraph-1 de2cc3a4 Images.Gif.tableIf, Images.Gif.entries, Images.Gif.Color.layout, Images.Gif.Decoder.active, Images.Gif.Image.layout
+21.paragraph-2 ca40aa4d Images.Gen.Gif.Block.version
+21.paragraph-3 00aedf14 head
+21.paragraph-4 6a90f77b Images.Gif.Decoder.active
+21.paragraph-5 d8517eff reader
+22.paragraph-1 087be362 Images.Gif.Image.values, Images.Gif.Image.draw, Images.Gif.Image.problems, Compression.Lzw.decode
+22.paragraph-2 ca40aa4d Images.Gen.Gif.Block.version
+22.paragraph-3 56921de2 head
+22.paragraph-4 f0f01673 Images.Gif.Image.values, Compression.Lzw.State.new
+22.paragraph-5 8835c276 Images.Gif.Play.block
+22.paragraph-6 d8517eff reader
+23.paragraph-1 f4e52ec1 Images.Gen.Gif.GraphicControlExtension.layout, Images.Gif.Play.graphic, Images.Gif.Play.block
+23.paragraph-2 431eba79 Images.Gif.Stream.isInOrder, Images.Gif.Stream.layout
+23.paragraph-3 d9071c4d Images.Gen.Gif.Block.version
+23.paragraph-4 00aedf14 head
+23.paragraph-5 5e8dd1fd Images.Gen.Gif.extensionIntroducer, Images.Gif.Block.layout
+23.paragraph-6 9a8500d2 Images.Gen.Gif.Block.label?, Images.Gif.Block.extension
+23.paragraph-7 ce45b180 Images.Gen.Gif.GraphicControlExtension.layout
+23.paragraph-8 e33c7917 head
+23.paragraph-9 869a96af Images.Gif.Disposal, Images.Gif.Disposal.of?, Images.Gif.Play.graphic, Images.Gif.Screen.restored
+23.paragraph-10 4c731781 Images.Gif.Frame, Images.Gif.Frame.end?
+23.paragraph-11 5d3b6264 Images.Gif.Frame, Images.Gif.Frame.end?
+23.paragraph-12 f1158db2 Images.Gif.Frame, Images.Gif.Frame.end?
+23.paragraph-13 c2e927e0 Images.Gif.transparentIndex, Images.Gen.Gif.GraphicControlExtension.layout
+23.paragraph-14 2807176d Images.Gif.transparentIndex, Images.Gen.Gif.GraphicControlExtension.layout
+23.paragraph-15 292f2909 Images.Gif.Frame.end?, Images.Gif.Frame
+23.paragraph-16 c81a3026 Images.Gif.transparentIndex, Images.Gif.Screen.draw
+23.paragraph-17 eeaf3d21 Images.Gen.Gif.GraphicControlExtension.layout
+23.paragraph-18 c5fe36c4 Images.Gif.Play.graphic, Images.Gif.Play.block
+23.paragraph-19 20f98ea4 head
+23.paragraph-20 600eb4fe out it says what others may consider
+23.paragraph-21 f695d9d2 Images.Gif.Frame.end?, Images.Gif.Block.problems
+24.paragraph-1 0c91d2a3 Images.Gif.Play.block, Images.Gen.Gif.CommentExtension
+24.paragraph-2 a6f8f579 Images.Gif.Stream.layout
+24.paragraph-3 d9071c4d Images.Gen.Gif.Block.version
+24.paragraph-4 00aedf14 head
+24.paragraph-5 5e8dd1fd Images.Gen.Gif.extensionIntroducer, Images.Gif.Block.layout
+24.paragraph-6 4ffee294 Images.Gen.Gif.Block.label?, Images.Gif.Block.extension
+24.paragraph-7 7c8f0f8d Images.Gen.Gif.CommentExtension.layout, Images.Gif.subBlocks
+24.paragraph-8 3beb30e4 Images.Gen.Gif.CommentExtension.layout, Images.Gif.subBlocks
+24.paragraph-9 dc916b7b Images.Gif.Play.block
+24.paragraph-10 20f98ea4 head
+24.paragraph-11 789d5a34 Images.Gif.Block.problems
+24.paragraph-12 c5307b1b Images.Gif.Stream.names, Images.Gif.Play.block
+25.paragraph-1 61bfda38 Images.Gif.drawText, Images.Gif.cells, Images.Gif.Decoder.active, Images.Gif.Block.problems, Images.Gif.Play.graphic, Images.Gif.Stream.append
+25.paragraph-2 d9071c4d Images.Gen.Gif.Block.version
+25.paragraph-3 00aedf14 head
+25.paragraph-4 5e8dd1fd Images.Gen.Gif.extensionIntroducer, Images.Gif.Block.layout
+25.paragraph-5 f882ce85 Images.Gen.Gif.Block.label?, Images.Gif.Block.extension
+25.paragraph-6 e3311e90 Images.Gen.Gif.PlainTextExtension.layout
+25.paragraph-7 d2975ebf Images.Gen.Gif.PlainTextExtension, Images.Gif.drawText
+25.paragraph-8 820acd23 Images.Gen.Gif.PlainTextExtension, Images.Gif.drawText
+25.paragraph-9 66c0788d Images.Gen.Gif.PlainTextExtension, Images.Gif.drawText
+25.paragraph-10 55410e3a Images.Gen.Gif.PlainTextExtension, Images.Gif.drawText
+25.paragraph-11 2351d59d Images.Gen.Gif.PlainTextExtension, Images.Gif.drawText
+25.paragraph-12 ef498454 Images.Gen.Gif.PlainTextExtension, Images.Gif.drawText
+25.paragraph-13 2f88cd90 Images.Gen.Gif.PlainTextExtension, Images.Gif.drawText, Images.Gif.Block.problems, Images.Gif.Stream.append
+25.paragraph-14 37cec7e3 Images.Gen.Gif.PlainTextExtension, Images.Gif.drawText, Images.Gif.Block.problems, Images.Gif.Stream.append
+25.paragraph-15 b3fa6723 Images.Gen.Gif.PlainTextExtension.layout, Images.Gif.subBlocks
+25.paragraph-16 27908b78 Images.Gen.Gif.PlainTextExtension.layout, Images.Gif.subBlocks
+25.paragraph-17 f0b9eaf4 Images.Gif.Play.graphic, Images.Gif.drawText
+25.paragraph-18 e90965d2 Images.Gif.letterOf, Images.Gif.Font, Images.Gif.Block.problems
+26.paragraph-1 15e187c6 Images.Gen.Gif.ApplicationExtension.layout, Images.Gif.Block.extension
+26.paragraph-2 d9071c4d Images.Gen.Gif.Block.version
+26.paragraph-3 00aedf14 head
+26.paragraph-4 9ff32101 Images.Gen.Gif.extensionIntroducer, Images.Gif.Block.layout
+26.paragraph-5 e3c6a508 Images.Gen.Gif.Block.label?, Images.Gif.Block.extension
+26.paragraph-6 4c7b1b84 Images.Gen.Gif.ApplicationExtension.layout
+26.paragraph-7 994dd3e3 Images.Gen.Gif.ApplicationExtension, Images.Gif.Block.problems
+26.paragraph-8 5d34024a Images.Gen.Gif.ApplicationExtension
+26.paragraph-9 dc916b7b Images.Gif.Play.block
+26.paragraph-10 8787f804 reader
+27.paragraph-1 3963a194 Images.Gen.Gif.Block.label?, Images.Gif.Stream.layout
+27.paragraph-2 ca40aa4d Images.Gen.Gif.Block.version
+27.paragraph-3 00aedf14 head
+27.paragraph-4 61fb76d9 Images.Gif.Stream.layout, Images.Gif.readBlocks
+27.paragraph-5 d8517eff reader
+A.paragraph-6 2ffd96e4 head
+A.paragraph-7 d5be978e Images.Gen.Gif.Block.version, Images.Gif.Stream.version
+B.paragraph-1 bdf2991c reader
+B.table-1 a8513844 Images.Gen.Gif.Phrase, Images.Gif.leftOf
+B.paragraph-2 c27dc998 head
+B.paragraph-3 f5e53b03 Images.Gen.Gif.grammar, Images.Gif.leftOf, Images.Gif.Stream.isInOrder
+B.paragraph-4 d3bcc291 Images.Gen.Gif.grammar, Images.Gif.leftOf, Images.Gif.Stream.isInOrder
+B.paragraph-5 8b537a91 head
+B.paragraph-13 61b3872a Images.Gif.Stream.isInOrder, Images.Gif.Stream.play
+C.paragraph-1 a3c1b286 Images.Gif.Decoder.active
+C.paragraph-2 f9941683 reader
+C.paragraph-3 c0454ede Images.Gif.Stream.layout
+C.paragraph-4 7b5de32b reader
+C.paragraph-5 c6bd0daf reader
+C.paragraph-6 112cec43 Images.Gen.Gif.extensionIntroducer, Images.Gif.Block.layout
+C.paragraph-7 9b5b442a Images.Gen.Gif.extensionIntroducer, Images.Gif.Block.layout
+C.paragraph-8 1dc3e910 Images.Gif.Graphic
+C.paragraph-9 e2a1c4b9 reader
+C.paragraph-10 3dea76d4 reader
+D.paragraph-1 d5da1df4 reader
+D.paragraph-2 7b1464d7 Images.Gen.Gif.LogicalScreenDescriptor.layout, Images.Gen.Gif.ImageDescriptor.layout, Images.Gen.Gif.GraphicControlExtension.layout, Images.Gen.Gif.PlainTextExtension.layout
+D.paragraph-3 3d776bb6 Images.Gif.Decoder.active, Images.Gif.Screen.draw
+D.paragraph-4 b7bcce16 Images.Gif.Color.layout
+D.paragraph-5 5f47f05c Images.Gif.Decoder.active, Images.Gif.Decoder, Images.Gif.Stream.play
+D.paragraph-6 ff48bff3 Images.Gif.Block.layout, Images.Gif.Block.extension, Images.Gif.Play.block, Images.Gif.Dialogue.sent
+D.paragraph-7 7aaaaeb8 Images.Gif.Stream.settled, Images.Gif.Image.settled, Images.Gif.Image.problems, Images.Gif.Block.problems
+E.paragraph-1 14ca485e Images.Gif.rows
+E.paragraph-3 083d3ef1 reader
+E.paragraph-4 0eb69053 reader
+F.paragraph-1 89eeb332 reader
+F.paragraph-2 c67db2af Images.Gif.Compressor.value, Images.Gif.codesOf, Compression.Lzw.next, Compression.Lzw.State.enter, Compression.Lzw.State.grow
+F.paragraph-3 2b833958 head
+F.table-1 2776fb16 Images.Gif.Image.layout, Images.Gif.subBlocks, Images.Gif.codesOf
+F.paragraph-4 fc2577be head
+F.paragraph-5 70d6c7ca Images.Gif.codeSizeFor
+F.paragraph-6 385faea9 Images.Gif.codesOf
+F.paragraph-7 0f0564e1 Images.Gif.Packer.add
+F.paragraph-8 e30b265e Images.Gif.packed, Images.Gif.subBlocks
+F.paragraph-9 3672da8f head
+F.paragraph-10 8b474337 Images.Gif.codeSizeFor, Images.Gif.Compressor.clear, Compression.Lzw.State.new
+F.paragraph-11 cf720e56 head
+F.paragraph-12 677d8ec4 reader
+F.paragraph-13 93afb2c1 head
+F.paragraph-14 f670e1fd Compression.Lzw.clearCode, Compression.Lzw.next, Images.Gif.Compressor.clear, Images.Gif.codesOf, Images.Gif.Image.beginsWithClear
+F.paragraph-15 2d8a6375 Compression.Lzw.next, Images.Gif.codesOf, Images.Gif.Image.codesProblem?
+F.paragraph-16 804b0da8 Compression.Lzw.firstCode, Images.Gif.Compressor.clear
+F.paragraph-17 131e2fec Compression.Lzw.State.grow, Compression.Lzw.State.new, Images.Gif.Compressor.value, Images.Gif.Compressor.clear
+F.paragraph-18 72214f3d head
+F.paragraph-19 bb403e33 Images.Gif.Packer.add, Compression.Lzw.readCode
+F.paragraph-20 ca461d35 head
+F.table-2 a59aa610 Images.Gif.Packer.add, Images.Gif.Packer.finish
+F.paragraph-21 5792d2a1 Images.Gif.Packer.add
+F.paragraph-22 3ec6b1a3 head
+F.paragraph-23 7ace705c Images.Gif.packed, Images.Gif.subBlocks, Images.Gif.readBlocks
+F.paragraph-24 5d0c933e head
+F.paragraph-25 e4f56180 reader
+G.paragraph-1 b4ca3e66 reader
+G.paragraph-2 be2c0689 head
+G.paragraph-3 c80f9498 head
+G.paragraph-4 3bc49c6b Images.Gen.Gif.enquiry, Images.Gif.Dialogue.Order.read?
+G.paragraph-6 7a7c3a6a head
+G.paragraph-7 53a998a3 Images.Gif.Dialogue.Capabilities, Images.Gif.Dialogue.Capabilities.write
+G.paragraph-9 9142aacc Images.Gif.Dialogue.Device, Images.Gif.Dialogue.Capabilities, Images.Gif.Dialogue.Capabilities.write, Images.Gif.Dialogue.Capabilities.read?
+G.paragraph-10 3a93f99e Images.Gif.Dialogue.Capabilities.write, Images.Gif.Dialogue.Capabilities.read?
+G.paragraph-11 71a88b7c Images.Gen.Gif.answer, Images.Gif.Dialogue.Capabilities.read?
+G.paragraph-13 c402bd94 head
+G.paragraph-14 b23551f2 Images.Gen.Gif.onScreen, Images.Gen.Gif.onPrinter, Images.Gif.Dialogue.Order.read?
+G.paragraph-15 f2b4eda6 Images.Gen.Gif.onScreen, Images.Gif.Dialogue.Order.read?
+G.paragraph-17 459c75cf Images.Gen.Gif.onPrinter, Images.Gif.Dialogue.Order.read?
+G.paragraph-19 4985cac1 Images.Gen.Gif.onScreen, Images.Gen.Gif.onPrinter
+G.paragraph-20 6476031a head
+G.paragraph-21 e8f679b2 Images.Gif.Dialogue.sent

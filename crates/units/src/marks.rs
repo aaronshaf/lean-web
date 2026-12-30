@@ -80,6 +80,7 @@ impl<'a> Signed<'a> {
 /// Why something that the text asks for is not to be done.
 const REASONS: &[&str] = &[
     "how long something takes is not part of what a program does",
+    "it is a condition of the license, and the documentation has what that asks for",
     "it says how standards are to be written",
     "it says what others may consider",
     "what a server does is a choice",

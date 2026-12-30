@@ -773,6 +773,106 @@ def many (l : Layout .own α) : Layout .rest (Array α) where
       obtain ⟨h4, h5⟩ := h1 x (List.mem_toArray.1 hx)
       exact Bool.and_eq_true_iff.2 ⟨h4, decide_eq_true h5⟩
 
+/-! ## Up to a mark -/
+
+/-- Values from byte `i` on, behind those that were read before, up to a byte that no value begins with: the mark of their end. There are at most `fuel` steps. It answers where what
+follows the mark begins. -/
+def readUpTo (mark : UInt8) (l : Layout .own α) (data : ByteArray) (stop : Nat) : (fuel i : Nat) → Array α → Option (Array α × Nat)
+  | 0, _, _ => none
+  | fuel + 1, i, out =>
+    if i < stop then
+      if data[i]! = mark then some (out, i + 1)
+      else match l.read data i stop with
+        | none => none
+        | some (x, j) => if i < j then readUpTo mark l data stop fuel j (out.push x) else none
+    else none
+
+/-- Whether a value can stand in front of the mark: it has a byte, and does not begin with the mark. -/
+private def Begins (mark : UInt8) (l : Layout .own α) (x : α) : Prop := l.fits x ∧ 0 < (l.write x).size ∧ (l.write x)[0]! ≠ mark
+
+private theorem getElem!_begin (before b after : ByteArray) (h : 0 < b.size) : (before ++ b ++ after)[before.size]! = b[0]! := by
+  rw [getElem!_pos (before ++ b ++ after) before.size (by simp only [ByteArray.size_append]; omega), getElem!_pos b 0 h,
+    ByteArray.getElem_append_left (by simp only [ByteArray.size_append]; omega), ByteArray.getElem_append_right (Nat.le_refl _)]
+  simp only [Nat.sub_self]
+
+theorem readUpTo_write (mark : UInt8) (l : Layout .own α) {xs : List α} (h : ∀ x ∈ xs, Begins mark l x) (before after : ByteArray) {stop fuel : Nat}
+    (hf : (writeAll l xs).size < fuel) (h1 : before.size + (writeAll l xs).size < stop)
+    (h2 : stop ≤ (before ++ (writeAll l xs ++ [mark].toByteArray) ++ after).size) (out : Array α) :
+    readUpTo mark l (before ++ (writeAll l xs ++ [mark].toByteArray) ++ after) stop fuel before.size out =
+      some (out ++ xs.toArray, before.size + (writeAll l xs).size + 1) := by
+  induction xs generalizing before fuel out with
+  | nil =>
+    obtain ⟨fuel, rfl⟩ : ∃ n, fuel = n + 1 := ⟨fuel - 1, by omega⟩
+    simp only [writeAll, ByteArray.empty_append, ByteArray.size_empty, Nat.add_zero, Array.append_empty] at h1 ⊢
+    rw [readUpTo, ite_eq_left h1, ByteArray.append_assoc, getElem!_middle, ite_eq_left rfl]
+  | cons x xs ih =>
+    obtain ⟨hx, h0, hm⟩ := h x (List.mem_cons_self ..)
+    simp only [writeAll, ByteArray.size_append] at hf h1 h2
+    obtain ⟨fuel, rfl⟩ : ∃ n, fuel = n + 1 := ⟨fuel - 1, by omega⟩
+    have hb := getElem!_begin before (l.write x) (writeAll l xs ++ [mark].toByteArray ++ after) h0
+    have hr := l.read_write hx before (writeAll l xs ++ [mark].toByteArray ++ after) stop (by omega) (by simp only [ByteArray.size_append]; omega) nofun
+    have hs := ih (fun y hy => h y (List.mem_cons_of_mem _ hy)) (before ++ l.write x) (fuel := fuel) (by omega) (by simp only [ByteArray.size_append]; omega)
+      (by simp only [ByteArray.size_append]; omega) (out.push x)
+    simp only [← ByteArray.append_assoc] at hb hr hs
+    rw [ByteArray.size_append] at hs
+    simp only [readUpTo, writeAll, ← ByteArray.append_assoc, ByteArray.size_append, ← Nat.add_assoc, hb, hr, hs, push_toArray, ite_eq_right hm,
+      ite_eq_left (show before.size < stop by omega), ite_eq_left (show before.size < before.size + (l.write x).size by omega)]
+
+theorem write_readUpTo (mark : UInt8) (l : Layout .own α) {data : ByteArray} {stop fuel i j : Nat} {out all : Array α} (hs : stop ≤ data.size)
+    (h : readUpTo mark l data stop fuel i out = some (all, j)) :
+    ∃ xs : List α, all = out ++ xs.toArray ∧ (∀ x ∈ xs, Begins mark l x) ∧ i ≤ j ∧ j ≤ stop ∧ data.extract i j = writeAll l xs ++ [mark].toByteArray := by
+  induction fuel generalizing i out with
+  | zero => cases h
+  | succ fuel ih =>
+    rw [readUpTo] at h
+    split at h
+    · next hi =>
+      split at h
+      · next hm =>
+        cases h
+        refine ⟨[], by simp only [Array.append_empty], nofun, by omega, by omega, ?_⟩
+        rw [writeAll, ByteArray.empty_append, ByteArray.extract_add_one (by omega), ← getElem!_pos data i (by omega), hm]
+      · next hm =>
+        split at h
+        · cases h
+        · next x k hx =>
+          split at h
+          · next hk =>
+            obtain ⟨h1, h2, h3, h4, -⟩ := l.write_read hs hx
+            obtain ⟨xs, rfl, h5, h6, h7, h8⟩ := ih h
+            have size : (l.write x).size = k - i := by rw [← h4, ByteArray.size_extract]; omega
+            refine ⟨x :: xs, push_toArray .., fun y hy => ?_, by omega, h7, ?_⟩
+            · rcases List.mem_cons.1 hy with rfl | hy
+              · refine ⟨h1, by omega, ?_⟩
+                have : (l.write y)[0]! = data[i]! := by
+                  rw [getElem!_pos (l.write y) 0 (by omega), getElem!_pos data i (by omega)]
+                  simp only [← h4, ByteArray.getElem_extract, Nat.add_zero]
+                rw [this]; exact hm
+              · exact h5 y hy
+            · rw [ByteArray.extract_eq_extract_append_extract k h2 h6, h4, h8, writeAll, ByteArray.append_assoc]
+          · cases h
+    · cases h
+
+/-- Values one after the other, and behind the last one the mark of their end. Each has a byte at least, and does not begin with the mark. -/
+def upTo (mark : UInt8) (l : Layout .own α) : Layout .own (Array α) where
+  fits xs := xs.all fun x => l.fits x && 0 < (l.write x).size && (l.write x)[0]! != mark
+  write xs := writeArray l xs ++ [mark].toByteArray
+  read data i stop := readUpTo mark l data stop (stop - i) i #[]
+  read_write {xs} h before after stop h1 h2 _ := by
+    rw [writeArray_eq, ByteArray.size_append, List.size_toByteArray, List.length_singleton] at h1
+    rw [writeArray_eq] at h2 ⊢
+    simp only [Array.all_eq_true_iff_forall_mem, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, and_assoc] at h
+    have := readUpTo_write mark l (xs := xs.toList) (fun x hx => h x (Array.mem_toList_iff.1 hx)) before after (stop := stop) (fuel := stop - before.size)
+      (by omega) (by omega) h2 #[]
+    rw [Array.empty_append, Array.toArray_toList] at this
+    rw [this, ByteArray.size_append, List.size_toByteArray, List.length_singleton, Nat.add_assoc]
+  write_read {data i stop xs j} hs h := by
+    obtain ⟨xs, rfl, h1, h2, h3, h4⟩ := write_readUpTo mark l hs h
+    rw [writeArray_eq, Array.empty_append]
+    refine ⟨Array.all_eq_true_iff_forall_mem.2 fun x hx => ?_, h2, h3, h4, nofun⟩
+    obtain ⟨h5, h6, h7⟩ := h1 x (List.mem_toArray.1 hx)
+    simp only [h5, h6, h7, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, not_false_eq_true, and_self]
+
 /-! ## Names for fields -/
 
 /-- The same bytes for values of another type, with one for each. -/
@@ -816,6 +916,14 @@ def case (l : Layout e α) (to : α → β) (back : β → Option α) (back_to :
       obtain ⟨h1, h2, h3, h4, h5⟩ := l.write_read hs ha
       simp only [back_to a]
       exact ⟨h1, h2, h3, h4, h5⟩
+
+/-! ## Marks around a value -/
+
+/-- What is always the same, such as a mark, and behind it a value. -/
+def behind (mark : Layout .own Unit) (l : Layout e α) : Layout e α := .map (.pair mark l) (·.2) fun x => ((), x)
+
+/-- A value, and behind it what is always the same. -/
+def before (l : Layout .own α) (mark : Layout e Unit) : Layout e α := .map (.pair l mark) (·.1) fun x => (x, ())
 
 /-! ## All of some bytes -/
 

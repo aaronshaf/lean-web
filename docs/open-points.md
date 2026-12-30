@@ -353,6 +353,15 @@ Where the texts that `subprojects/images/` follows (spec 066) leave a decoder wi
 | T.81 §K.8, blocks whose first AC coefficients are not known yet | An example shows how to predict them, and asks nobody to do so | Chromium's libjpeg-turbo does so for progressive files that are not whole yet, with other numbers | Not done by `decode`; the example is `Images.Jpeg.Smoothing` |
 | T.872 §6.5.2, what stands between the identifier of a profile's segment and the profile | The profile follows at once, and several segments are put one behind the other | The ICC's own specification (ICC.1:2010, §B.4) has two bytes there, the number of a piece and how many there are, and libjpeg-turbo reads these | The ICC's numbers where every piece has right ones, and else the text's rule: all bytes of the pieces as they come (`Files.joined`) |
 | T.872 §6.5.3, a transform of Adobe's segment that does not go with the number of components | Nothing | ? | The image has no colors (`Files.colors?`) |
+| GIF89a §23, a method of disposal from 4 to 7 | They are to be defined | ? | The graphic stays, as if the file said nothing of it |
+| GIF89a §18, §23, the background color of a file without a Global Color Table, or with an index beyond it | The index means nothing without a table, and nothing about one beyond it | ? | There is no color (`Screen.color`). It is up to whoever shows the screen what stands there |
+| GIF89a §23, which area of a text is restored to the background or to what was there before | It is what the graphic used, and a text has a grid, of which parts of cells are discarded | ? | The area of its whole cells |
+| GIF89a §12, a control in front of a block that nobody knows | Labels say by their ranges what kind such a block has, and one that draws ends what the control is for | ? | So it does. All others change nothing, also those whose label is one of a control |
+| GIF89a §12, an extension with the label of the trailer | It is taken out of the labels of blocks that draw, and nothing says what it is instead | ? | It is one for control, as the trailer itself, and changes nothing |
+| GIF89a §23, two controls in front of one graphic | There is one at most, and nothing says which of two counts | ? | The second one |
+| GIF89a §17, a file whose version nobody knows, or an extension of another size than its label says | A decoder should process it as well as it can | ? | It goes on: an extension of another size is passed over by its sub-blocks |
+| GIF89a §22, an image with fewer values than pixels, with a wrong code, or with a value beyond its table | Nothing | ? | The values in front of the wrong code are drawn, and a value without a color leaves its pixel as it is |
+| GIF89a §25, the font of a text | It is up to the decoder | ? | Whoever plays a file gives one (`Decoder.font`). Without it all cells are empty |
 | PNG 3 §13.2, a chunk that is no critical one and has something wrong | It “can be handled by ignoring the whole chunk as though it were an unknown chunk type” | ? | So it is, but for what is only recommended to an encoder, which is noted |
 
 ## Network protocols

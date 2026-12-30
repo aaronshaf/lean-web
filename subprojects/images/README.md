@@ -101,6 +101,38 @@ def file : ByteArray := (encode gray baseline).toOption.getD .empty
 
 Each component comes in its own size, for a file can have fewer samples of its colors than of its luminance. `Files.said` says what a file tells about its colors in the segments of JFIF, the ICC and Adobe, and `Files.toRgb` converts them.
 
+**A GIF file,** with an image in two colors, written and read again. `play` draws its images one after the other, and gives the screen after each of them with how long it stays.
+
+```lean
+import Images.Gif.Check
+
+open Images.Gif
+
+/-- 4 by 2 pixels, black and white in turn. -/
+def checkered : Image :=
+  encoded { imageLeftPosition := 0, imageTopPosition := 0, imageWidth := 4, imageHeight := 2, localColorTableFlag := false, interlaceFlag := false,
+            sortFlag := false, reserved := 0, sizeOfLocalColorTable := 0 }
+    none (codeSizeFor 2) ⟨#[0, 1, 0, 1, 1, 0, 1, 0]⟩
+
+def gif : Option ByteArray := Stream.write {
+  screen := { logicalScreenWidth := 4, logicalScreenHeight := 2, globalColorTableFlag := true, colorResolution := 0, sortFlag := false,
+              sizeOfGlobalColorTable := 0, backgroundColorIndex := 0, pixelAspectRatio := 0 }
+  colors := some #[⟨0, 0, 0⟩, ⟨255, 255, 255⟩]
+  blocks := #[.image checkered] }
+
+#eval gif.map (·.size)
+-- some 36
+/-- How much red the screen has at each pixel, for each frame, and how long the frame stays. -/
+def reds (file : ByteArray) : Option (Array (Array Nat × Nat)) :=
+  (read file).toOption.bind fun r => (r.stream.play {} { side := some 1000 }).toOption.map fun (p, _) =>
+    p.frames.map fun frame => (frame.shown.pixels.map fun color => (color.map (·.red)).getD 0, frame.delay)
+
+#eval gif.bind reds
+-- some #[(#[0, 255, 0, 255, 255, 0, 255, 0], 0)]
+#eval gif.bind fun file => (read (file.extract 0 30)).toOption.map (·.problems)
+-- some [Images.Gif.Problem.stopped (Images.Gif.Stop.end), Images.Gif.Problem.codes none, Images.Gif.Problem.clear]
+```
+
 **What is in a PNG file,** chunk by chunk, each with the fields that the standard gives it:
 
 ```lean
@@ -195,11 +227,13 @@ example (file : ByteArray) (chunks : Array Chunk) (h : datastream.of file = some
 
 `Images.Png.png_grows` says that more bytes never show fewer pixels: each one that is there stays as it is. `Images.Png.reference_round_trip` goes further than the round trip above: whatever a picture has, and in whichever of PNG's color types and depths it is written, the picture that comes back is the same.
 
-**Not there yet:** the other formats, and what browsers do otherwise than the standards. Pixels of a PNG are as the file has them, and no color is converted. No suite of JPEG files has run yet, and nothing here is fast.
+**Not there yet:** the other formats, and what browsers do otherwise than the standards. Pixels of a PNG are as the file has them, and no color is converted. No suite of files has run in this repository yet, and nothing here is fast.
 
 - [Spec 066](specs/066-images/spec.md) says what it has to do, and which tests hold it to that; its [plan](specs/066-images/plan.md) says what comes next.
 - `lean/Images/` is its library, `Images`. It may import `Compression`, `Raster` and `Codecs`, and Lean's own library. What is in `Gen/` is made from the text of the standard when the library is built.
 - `crates/images-texts/` reads the texts. `spec-data/` has the license of each text that is quoted. `tests/` is for its own cases and what its suites are expected to do, once there are some.
+
+GIF is a service mark of CompuServe, who own the format: [their notice](spec-data/gif89a/1990-07/LICENSE.md).
 
 To build it and to check it alone, from the root of the repository:
 

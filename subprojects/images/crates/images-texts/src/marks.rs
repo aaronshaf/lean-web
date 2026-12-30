@@ -20,6 +20,9 @@ use crate::jpeg::flow::number;
 
 const FILE: &str = "marks.txt";
 
+/// Where the library is whose names a mark can have beside those of this one, from the root of the repository.
+const COMPRESSION: &str = "subprojects/compression/lean/Compression";
+
 const HEAD: &str = "\
 # What each paragraph of this text is here: the unit, a number for its words, and its mark (docs/notation.md, \"Sentences outside the
 # lists\"). `images-texts mark <text> <file>` writes it, and `images-texts units <text>` shows the words, for they may not stand here.
@@ -53,8 +56,19 @@ impl Known {
         let points =
             std::fs::read_to_string(root.join("docs/open-points.md")).context("docs/open-points.md")?;
         let mut lean = Declarations::of(&root.join(library))?;
+        // A compressed part of an image is read by the library of compression.
+        lean.read(&root.join(COMPRESSION))?;
         generated.iter().for_each(|(_, text)| lean.add(text));
         Ok(Known { lean, issues, points })
+    }
+
+    /// Whether `docs/open-points.md` has a row of a place. `T.81 §A.3.3` is none of `T.81 §A.3`, nor of `T.81 §A.3.31`.
+    fn has_point(&self, place: &str) -> bool {
+        self.points.match_indices(place).any(|(at, _)| {
+            let rest =
+                self.points[at + place.len()..].strip_prefix('.').unwrap_or(&self.points[at + place.len()..]);
+            !rest.starts_with(|c: char| c.is_alphanumeric())
+        })
     }
 
     /// Fail unless a mark of a unit names what there is.
@@ -76,7 +90,7 @@ impl Known {
                     "a choice names its place in docs/open-points.md, as `T.81 §A.3.3`"
                 );
                 let place = places.join(", ");
-                ensure!(self.points.contains(&place), "docs/open-points.md says nothing about {place}");
+                ensure!(self.has_point(&place), "docs/open-points.md says nothing about {place}");
             }
             Mark::Words(_) | Mark::Steps(_) | Mark::Data(_) => bail!("texts of images have no such marks"),
             Mark::Text(_) | Mark::Reader | Mark::Head | Mark::Out(_) => {}
@@ -232,8 +246,8 @@ impl Marks {
     }
 
     /// Say that a lane has read these units as they are.
-    pub fn agree(&mut self, lane: &str, read: &[(String, u64)], there: &BTreeSet<String>) -> Result<()> {
-        read.iter().for_each(|(unit, number)| self.readings.add(unit, *number, lane));
+    pub fn agree(&mut self, lane: &str, read: BTreeMap<String, u64>, there: &BTreeSet<String>) -> Result<()> {
+        self.readings.sign(read, lane);
         self.readings.keep(there);
         self.readings.write_with(&self.data, HEAD_OF_READINGS)
     }
@@ -265,6 +279,28 @@ pub fn named<'a>(name: &str, units: &'a [Said]) -> Result<Vec<&'a Said>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 066 FR18: a choice names the section that has a row, and not one around it or behind it.
+    #[test]
+    fn choices_have_a_row_of_their_own() {
+        let known = Known {
+            points:
+                "| T.81 §A.3.3, how exact | a |\n| T.81 §B.2.4.1 and §B.2.4.2, a table | b |\n| T.81 §K. c"
+                    .into(),
+            ..Known::default()
+        };
+        for (place, is_there) in [
+            ("T.81 §A.3.3", true),
+            ("T.81 §A.3", false),
+            ("T.81 §A", false),
+            ("T.81 §A.3.31", false),
+            ("T.81 §B.2.4.1 and §B.2.4.2", true),
+            ("T.81 §B.2.4", false),
+            ("T.81 §K", true),
+        ] {
+            assert_eq!(known.check(&Mark::Choice(vec![place.to_string()])).is_ok(), is_there, "{place}");
+        }
+    }
 
     /// spec 066 FR18: a mark is one of the words that its unit has, names what there is, and is read when somebody says so of the same words, mark and Lean.
     #[test]
@@ -298,7 +334,7 @@ mod tests {
         assert!(marks.tie(&known, "1.paragraph-2", "It shall not be.").is_err());
         assert!(marks.tie(&Known::default(), "1.paragraph-2", "It shall be.").is_err());
         let there = units.iter().map(|(unit, _)| unit.clone()).collect();
-        marks.agree("pdf", &[("1.paragraph-2".to_string(), own.number)], &there).unwrap();
+        marks.agree("pdf", BTreeMap::from([("1.paragraph-2".to_string(), own.number)]), &there).unwrap();
         let marks = Marks::read(&data).unwrap();
         assert!(marks.tie(&known, "1.paragraph-2", "It shall be.").unwrap().unwrap().is_read);
         assert!(!marks.tie(&known, "2.table-1", "a b").unwrap().unwrap().is_read);
