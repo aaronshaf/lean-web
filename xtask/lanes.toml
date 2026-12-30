@@ -11,8 +11,9 @@ free = "builds what the others work with"
 free = "specs, landings and what is read"
 
 [notation]
-# CSS begins with one pass over what its modules have in common: which sections do not count, and marks by rules for all of them.
-steps = ["ecma262", "ECMA-262: *", "CSS, layout and rendering: *"]
+# CSS begins with one pass over what its modules have in common: which sections do not count, and marks by rules for all of them. It is one step with ECMA-262, of
+# which one sentence is left: that a conforming implementation has all that the text asks for, which can only be said at the end.
+steps = [["ecma262", "ECMA-262: *", "CSS, layout and rendering: *"]]
 
 [machine]
 # What makes ECMA-262 fast enough to run what is written, each with its proof (spec 001 FR10, spec 002 FR3).
