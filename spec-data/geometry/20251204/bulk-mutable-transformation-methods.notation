@@ -1,0 +1,94 @@
+clause dom-dommatrix-multiplyself: `multiplySelf`(_other_)
+
+  operation DOMMatrix.multiplySelf(thisObject, other)
+    let otherObject = ? CreateADOMMatrixFromADictionary(other)
+    perform PostMultiply(thisObject, otherObject)
+    if otherObject.[[is 2D]] is false then set thisObject.[[is 2D]] = false
+    return thisObject
+
+clause dom-dommatrix-premultiplyself: `preMultiplySelf`(_other_)
+
+  operation DOMMatrix.preMultiplySelf(thisObject, other)
+    let otherObject = ? CreateADOMMatrixFromADictionary(other)
+    perform PreMultiply(thisObject, otherObject)
+    if otherObject.[[is 2D]] is false then set thisObject.[[is 2D]] = false
+    return thisObject
+
+clause dom-dommatrix-translateself: `translateSelf`(_tx_, _ty_, _tz_)
+
+  operation DOMMatrix.translateSelf(thisObject, tx, ty, tz)
+    perform PostMultiply(thisObject, The3DTranslationMatrix(tx, ty, tz))
+    if tz is present and tz is not 0 then set thisObject.[[is 2D]] = false
+    return thisObject
+
+clause dom-dommatrix-scaleself: `scaleSelf`(_scaleX_, _scaleY_, _scaleZ_, _originX_, _originY_, _originZ_)
+
+  operation DOMMatrix.scaleSelf(thisObject, scaleX, optional scaleY, scaleZ, originX, originY, originZ)
+    perform algorithm "DOMMatrix.translateSelf".(thisObject, originX, originY, originZ)
+    if scaleY is not present then set scaleY = scaleX
+    perform PostMultiply(thisObject, The3DScaleMatrix(scaleX, scaleY, scaleZ))
+    set originX = - originX; set originY = - originY; set originZ = - originZ
+    perform algorithm "DOMMatrix.translateSelf".(thisObject, originX, originY, originZ)
+    if scaleZ is not 1 then set thisObject.[[is 2D]] = false
+    return thisObject
+
+clause dom-dommatrix-scale3dself: `scale3dSelf`(_scale_, _originX_, _originY_, _originZ_)
+
+  operation DOMMatrix.scale3dSelf(thisObject, scale, originX, originY, originZ)
+    perform algorithm "DOMMatrix.translateSelf".(thisObject, originX, originY, originZ)
+    perform PostMultiply(thisObject, The3DScaleMatrix(scale, scale, scale))
+    perform algorithm "DOMMatrix.translateSelf".(thisObject, - originX, - originY, - originZ)
+    if scale is not 1 then set thisObject.[[is 2D]] = false
+    return thisObject
+
+clause dom-dommatrix-rotateself: `rotateSelf`(_rotX_, _rotY_, _rotZ_)
+
+  operation DOMMatrix.rotateSelf(thisObject, rotX, optional rotY, optional rotZ)
+    if rotY is not present and rotZ is not present then set rotZ = rotX; set rotX = 0; set rotY = 0
+    if rotY is not present then set rotY = 0
+    if rotZ is not present then set rotZ = 0
+    if rotX is not 0 or rotY is not 0 then set thisObject.[[is 2D]] = false
+    perform PostMultiply(thisObject, The3DRotationMatrix(0, 0, 1, rotZ))
+    perform PostMultiply(thisObject, The3DRotationMatrix(0, 1, 0, rotY))
+    perform PostMultiply(thisObject, The3DRotationMatrix(1, 0, 0, rotX))
+    return thisObject
+
+clause dom-dommatrix-rotatefromvectorself: `rotateFromVectorSelf`(_x_, _y_)
+
+  operation DOMMatrix.rotateFromVectorSelf(thisObject, x, y)
+    if x is 0 and y is 0 then perform PostMultiply(thisObject, The2DRotationMatrix(0)) else perform PostMultiply(thisObject, The2DRotationMatrix(TheClockwiseAngleInDegreesFromTheXAxisTo(x, y)))
+    return thisObject
+
+clause dom-dommatrix-rotateaxisangleself: `rotateAxisAngleSelf`(_x_, _y_, _z_, _angle_)
+
+  operation DOMMatrix.rotateAxisAngleSelf(thisObject, x, y, z, angle)
+    perform PostMultiply(thisObject, The3DRotationMatrix(x, y, z, angle))
+    if x is not 0 or y is not 0 then set thisObject.[[is 2D]] = false
+    return thisObject
+
+clause dom-dommatrix-skewxself: `skewXSelf`(_sx_)
+
+  operation DOMMatrix.skewXSelf(thisObject, sx)
+    perform PostMultiply(thisObject, The2DSkewXMatrix(sx))
+    return thisObject
+
+clause dom-dommatrix-skewyself: `skewYSelf`(_sy_)
+
+  operation DOMMatrix.skewYSelf(thisObject, sy)
+    perform PostMultiply(thisObject, The2DSkewYMatrix(sy))
+    return thisObject
+
+clause dom-dommatrix-invertself: `invertSelf()`
+
+  operation DOMMatrix.invertSelf(thisObject)
+    let isInvertible = IsInvertible(thisObject); if isInvertible is true then perform SetTheElementsInColumnMajorOrder(thisObject, TheElementsInColumnMajorOrder(TheInverseOf(thisObject)))
+    if isInvertible is false then perform SetTheElementsInColumnMajorOrder(thisObject, « NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽 »); set thisObject.[[is 2D]] = false
+    return thisObject
+
+clause dom-dommatrix-setmatrixvalue: `setMatrixValue`(_transformList_)
+
+  operation DOMMatrix.setMatrixValue(thisObject, transformList)
+    let parsed = ParseAStringIntoAnAbstractMatrix(transformList); if parsed is ~failure~ then return ThrowCompletion(NewDOMException("SyntaxError")) else let matrix = parsed[0]; let the2dTransform = parsed[1]
+    set thisObject.[[is 2D]] = the2dTransform
+    perform SetTheElementsInColumnMajorOrder(thisObject, TheElementsInColumnMajorOrder(matrix))
+    return thisObject

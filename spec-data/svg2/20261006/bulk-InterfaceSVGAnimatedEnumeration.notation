@@ -1,0 +1,13 @@
+clause __svg__SVGAnimatedEnumeration__baseVal: For SVGAnimatedEnumeration objects that reflect an animatable attribute that takes only a keyword value, the baseVal and animVal IDL attributes represents the current non-animated value of the reflected attribute. For orientType, they represent the type of the current non-animated value of the reflected 'orient' attribute. On getting baseVal or animVal, the following steps are run:
+
+  operation get SVGAnimatedEnumeration.baseVal(thisObject)
+    let value = TheCurrentNonAnimatedValueOf(thisObject.[[reflected attribute]])
+    return TheNumericTypeValueOf(thisObject.[[reflected attribute]], value)
+
+clause InterfaceSVGAnimatedEnumeration/2: On setting baseVal, the following steps are run:
+
+  operation set SVGAnimatedEnumeration.baseVal(thisObject, givenValue)
+    let value = givenValue
+    if value is 0 or IsANumericTypeValueOf(value, thisObject.[[reflected attribute]]) is false then throw TypeError
+    else if thisObject.[[reflecting IDL attribute]] is "orientType" and value is 2 then perform SetTheReflectedAttribute(thisObject, "0")
+    else perform SetTheReflectedAttribute(thisObject, TheKeywordOfTheNumericTypeValue(thisObject.[[reflected attribute]], value))

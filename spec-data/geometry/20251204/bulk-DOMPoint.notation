@@ -1,0 +1,33 @@
+clause dom-dompoint-dompoint: The `DOMPointReadOnly`(_x_, _y_, _z_, _w_) and `DOMPoint`(_x_, _y_, _z_, _w_) constructors, when invoked, must run the following steps:
+
+  operation new DOMPoint(thisObject, x, y, z, w)
+    let point = NewObject(TheInterface("DOMPoint"))
+    set point.[[x coordinate]] = x; set point.[[y coordinate]] = y; set point.[[z coordinate]] = z; set point.[[w perspective]] = w
+    return point
+
+clause dom-dompointreadonly-dompointreadonly: The `DOMPointReadOnly`(_x_, _y_, _z_, _w_) and `DOMPoint`(_x_, _y_, _z_, _w_) constructors, when invoked, must run the following steps:
+
+  operation new DOMPointReadOnly(thisObject, x, y, z, w)
+    let point = NewObject(TheInterface("DOMPointReadOnly"))
+    set point.[[x coordinate]] = x; set point.[[y coordinate]] = y; set point.[[z coordinate]] = z; set point.[[w perspective]] = w
+    return point
+
+clause create-a-dompoint-from-the-dictionary: To create a `DOMPointReadOnly` from a dictionary _other_, or to create a `DOMPoint` from a dictionary _other_, follow these steps:
+
+  operation CreateADOMPointFromADictionary(other)
+    let point = NewObject(TheInterface("DOMPoint"))
+    set point.[[x coordinate]] = other["x"]; set point.[[y coordinate]] = other["y"]; set point.[[z coordinate]] = other["z"]; set point.[[w perspective]] = other["w"]
+    return point
+
+clause create-a-dompointreadonly-from-the-dictionary: To create a `DOMPointReadOnly` from a dictionary _other_, or to create a `DOMPoint` from a dictionary _other_, follow these steps:
+
+  operation CreateADOMPointReadOnlyFromADictionary(other)
+    let point = NewObject(TheInterface("DOMPointReadOnly"))
+    set point.[[x coordinate]] = other["x"]; set point.[[y coordinate]] = other["y"]; set point.[[z coordinate]] = other["z"]; set point.[[w perspective]] = other["w"]
+    return point
+
+clause dom-dompointreadonly-matrixtransform: The `matrixTransform`(_matrix_) method, when invoked, must run the following steps:
+
+  operation DOMPointReadOnly.matrixTransform(thisObject, matrix)
+    let matrixObject = ? CreateADOMMatrixFromADictionary(matrix)
+    return TransformAPointWithAMatrix(thisObject, matrixObject)

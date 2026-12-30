@@ -1,0 +1,311 @@
+# What sentences of the Geometry Interfaces Module say, one by one.
+#
+# A 4x4 abstract matrix has the elements of a `DOMMatrix`, `m11 element` to `m44 element`, and is no object. Two matrices are multiplied by
+# operations whose names are the words of §6: "post-multiply", "pre-multiply".
+
+[definitions]
+matrix-is-2d: field is 2D
+nan-safe-minimum: operation NaNSafeMinimum(values)
+nan-safe-maximum: operation NaNSafeMaximum(values)
+post-multiply: operation PostMultiply(matrix, by)
+pre-multiply: operation PreMultiply(matrix, by)
+parse-a-string-into-an-abstract-matrix: operation ParseAStringIntoAnAbstractMatrix(transformList)
+dommatrixreadonly-stringification-behavior: operation StringificationBehaviorOfDOMMatrixReadOnly(thisObject)
+structured-serialization: operation TheSerializationStepsOfDOMPoint(value, serialized)
+structured-serialization/2: operation TheDeserializationStepsOfDOMPoint(serialized, value)
+structured-serialization/3: operation TheSerializationStepsOfDOMRect(value, serialized)
+structured-serialization/4: operation TheDeserializationStepsOfDOMRect(serialized, value)
+structured-serialization/5: operation TheSerializationStepsOfDOMQuad(value, serialized)
+structured-serialization/6: operation TheDeserializationStepsOfDOMQuad(serialized, value)
+structured-serialization/7: operation TheSerializationStepsOfDOMMatrix(value, serialized)
+structured-serialization/8: operation TheDeserializationStepsOfDOMMatrix(serialized, value)
+
+[line]
+set point.[[x coordinate]] = x; set point.[[y coordinate]] = y; set point.[[z coordinate]] = z; set point.[[w perspective]] = w
+  Set _point_'s variables x coordinate to _x_, y coordinate to _y_, z coordinate to _z_ and w perspective to _w_.
+set point.[[x coordinate]] = other["x"]; set point.[[y coordinate]] = other["y"]; set point.[[z coordinate]] = other["z"]; set point.[[w perspective]] = other["w"]
+  Set _point_'s variables x coordinate to _other_'s `x` dictionary member, y coordinate to _other_'s `y` dictionary member, z coordinate to _other_'s `z` dictionary member and w perspective to _other_'s `w` dictionary member.
+return TransformAPointWithAMatrix(thisObject, matrixObject)
+  Return the result of invoking transform a point with a matrix, given the current point and _matrixObject_. The current point does not get modified.
+let pointVector = « x, y, z, w »
+  Let _pointVector_ be a new column vector with the elements being _x_, _y_, _z_, and _w_, respectively. x y z w.
+set pointVector = TheProductWithAColumnVector(matrix, pointVector)
+  Set _pointVector_ to _pointVector_ pre-multiplied by _matrix_.
+set transformedPoint.[[y coordinate]] = pointVector[1]
+  Set _transformedPoint_'s y coordinate to _pointVector_'s second element.
+set transformedPoint.[[z coordinate]] = pointVector[2]
+  Set _transformedPoint_'s z coordinate to _pointVector_'s third element.
+set transformedPoint.[[w perspective]] = pointVector[3]
+  Set _transformedPoint_'s w perspective to _pointVector_'s fourth element.
+set rect.[[x coordinate]] = x; set rect.[[y coordinate]] = y; set rect.[[width dimension]] = width; set rect.[[height dimension]] = height
+  Set _rect_'s variables x coordinate to _x_, y coordinate to _y_, width dimension to _width_ and height dimension to _height_.
+set rect.[[x coordinate]] = other["x"]; set rect.[[y coordinate]] = other["y"]; set rect.[[width dimension]] = other["width"]; set rect.[[height dimension]] = other["height"]
+  Set _rect_'s variables x coordinate to _other_'s `x` dictionary member, y coordinate to _other_'s `y` dictionary member, width dimension to _other_'s `width` dictionary member and height dimension to _other_'s `height` dictionary member.
+let point1 = CreateADOMPointFromADictionary(p1)
+  Let _point1_ be a new `DOMPoint` object with its attributes set to the values of the namesake dictionary members in _p1_.
+let point2 = CreateADOMPointFromADictionary(p2)
+  Let _point2_ be a new `DOMPoint` object with its attributes set to the values of the namesake dictionary members in _p2_.
+let point3 = CreateADOMPointFromADictionary(p3)
+  Let _point3_ be a new `DOMPoint` object with its attributes set to the values of the namesake dictionary members in _p3_.
+let point4 = CreateADOMPointFromADictionary(p4)
+  Let _point4_ be a new `DOMPoint` object with its attributes set to the values of the namesake dictionary members in _p4_.
+let quad = NewObject(TheInterface("DOMQuad")); set quad.[[point 1]] = point1; set quad.[[point 2]] = point2; set quad.[[point 3]] = point3; set quad.[[point 4]] = point4; return quad
+  Return a new `DOMQuad` with point 1 set to _point1_, point 2 set to _point2_, point 3 set to _point3_ and point 4 set to _point4_.
+let x = other["x"]; let y = other["y"]; let width = other["width"]; let height = other["height"]
+  Let _x_, _y_, _width_ and _height_ be the value of _other_'s `x`, `y`, `width` and `height` dictionary members, respectively.
+let point1 = NewObject(TheInterface("DOMPoint")); set point1.[[x coordinate]] = x; set point1.[[y coordinate]] = y; set point1.[[z coordinate]] = 0; set point1.[[w perspective]] = 1
+  Let _point1_ be a new `DOMPoint` object with x coordinate set to _x_, y coordinate set to _y_, z coordinate set to 0 and w perspective set to 1.
+let point2 = NewObject(TheInterface("DOMPoint")); set point2.[[x coordinate]] = x + width; set point2.[[y coordinate]] = y; set point2.[[z coordinate]] = 0; set point2.[[w perspective]] = 1
+  Let _point2_ be a new `DOMPoint` object with x coordinate set to _x_ + _width_, y coordinate set to _y_, z coordinate set to 0 and w perspective set to 1.
+let point3 = NewObject(TheInterface("DOMPoint")); set point3.[[x coordinate]] = x + width; set point3.[[y coordinate]] = y + height; set point3.[[z coordinate]] = 0; set point3.[[w perspective]] = 1
+  Let _point3_ be a new `DOMPoint` object with x coordinate set to _x_ + _width_, y coordinate set to _y_ + _height_, z coordinate set to 0 and w perspective set to 1.
+let point4 = NewObject(TheInterface("DOMPoint")); set point4.[[x coordinate]] = x; set point4.[[y coordinate]] = y + height; set point4.[[z coordinate]] = 0; set point4.[[w perspective]] = 1
+  Let _point4_ be a new `DOMPoint` object with x coordinate set to _x_, y coordinate set to _y_ + _height_, z coordinate set to 0 and w perspective set to 1.
+if MapHas(other, "p1") is true then let point1 = CreateADOMPointFromADictionary(other["p1"])
+  Let _point1_ be the result of invoking create a `DOMPoint` from the dictionary `p1` dictionary member of _other_, if it exists.
+if MapHas(other, "p2") is true then let point2 = CreateADOMPointFromADictionary(other["p2"])
+  Let _point2_ be the result of invoking create a `DOMPoint` from the dictionary `p2` dictionary member of _other_, if it exists.
+if MapHas(other, "p3") is true then let point3 = CreateADOMPointFromADictionary(other["p3"])
+  Let _point3_ be the result of invoking create a `DOMPoint` from the dictionary `p3` dictionary member of _other_, if it exists.
+if MapHas(other, "p4") is true then let point4 = CreateADOMPointFromADictionary(other["p4"])
+  Let _point4_ be the result of invoking create a `DOMPoint` from the dictionary `p4` dictionary member of _other_, if it exists.
+let bounds = NewObject(TheInterface("DOMRect"))
+  Let _bounds_ be a `DOMRect` object.
+let left = NaNSafeMinimum(« thisObject.[[point 1]].[[x coordinate]], thisObject.[[point 2]].[[x coordinate]], thisObject.[[point 3]].[[x coordinate]], thisObject.[[point 4]].[[x coordinate]] »)
+  Let _left_ be the NaN-safe minimum of point 1's x coordinate, point 2's x coordinate, point 3's x coordinate and point 4's x coordinate.
+let top = NaNSafeMinimum(« thisObject.[[point 1]].[[y coordinate]], thisObject.[[point 2]].[[y coordinate]], thisObject.[[point 3]].[[y coordinate]], thisObject.[[point 4]].[[y coordinate]] »)
+  Let _top_ be the NaN-safe minimum of point 1's y coordinate, point 2's y coordinate, point 3's y coordinate and point 4's y coordinate.
+let right = NaNSafeMaximum(« thisObject.[[point 1]].[[x coordinate]], thisObject.[[point 2]].[[x coordinate]], thisObject.[[point 3]].[[x coordinate]], thisObject.[[point 4]].[[x coordinate]] »)
+  Let _right_ be the NaN-safe maximum of point 1's x coordinate, point 2's x coordinate, point 3's x coordinate and point 4's x coordinate.
+let bottom = NaNSafeMaximum(« thisObject.[[point 1]].[[y coordinate]], thisObject.[[point 2]].[[y coordinate]], thisObject.[[point 3]].[[y coordinate]], thisObject.[[point 4]].[[y coordinate]] »)
+  Let _bottom_ be the NaN-safe maximum of point 1's y coordinate, point 2's y coordinate, point 3's y coordinate and point 4's y coordinate.
+if (MapHas(dict, "a") is true and MapHas(dict, "m11") is true and SameValueZero(dict["a"], dict["m11"]) is false) or (MapHas(dict, "b") is true and MapHas(dict, "m12") is true and SameValueZero(dict["b"], dict["m12"]) is false) or (MapHas(dict, "c") is true and MapHas(dict, "m21") is true and SameValueZero(dict["c"], dict["m21"]) is false) or (MapHas(dict, "d") is true and MapHas(dict, "m22") is true and SameValueZero(dict["d"], dict["m22"]) is false) or (MapHas(dict, "e") is true and MapHas(dict, "m41") is true and SameValueZero(dict["e"], dict["m41"]) is false) or (MapHas(dict, "f") is true and MapHas(dict, "m42") is true and SameValueZero(dict["f"], dict["m42"]) is false) then throw TypeError
+  If if at least one of the following conditions are true for _dict_, then throw a `TypeError` exception and abort these steps. • `a` and `m11` are both present and SameValueZero(`a`, `m11`) is `false`. • `b` and `m12` are both present and SameValueZero(`b`, `m12`) is `false`. • `c` and `m21` are both present and SameValueZero(`c`, `m21`) is `false`. • `d` and `m22` are both present and SameValueZero(`d`, `m22`) is `false`. • `e` and `m41` are both present and SameValueZero(`e`, `m41`) is `false`. • `f` and `m42` are both present and SameValueZero(`f`, `m42`) is `false`.
+if MapHas(dict, "m11") is false then if MapHas(dict, "a") is true then set dict["m11"] = dict["a"] else set dict["m11"] = 1
+  If `m11` is not present then set it to the value of member `a`, or value 1 if `a` is also not present.
+if MapHas(dict, "m12") is false then if MapHas(dict, "b") is true then set dict["m12"] = dict["b"] else set dict["m12"] = 0
+  If `m12` is not present then set it to the value of member `b`, or value 0 if `b` is also not present.
+if MapHas(dict, "m21") is false then if MapHas(dict, "c") is true then set dict["m21"] = dict["c"] else set dict["m21"] = 0
+  If `m21` is not present then set it to the value of member `c`, or value 0 if `c` is also not present.
+if MapHas(dict, "m22") is false then if MapHas(dict, "d") is true then set dict["m22"] = dict["d"] else set dict["m22"] = 1
+  If `m22` is not present then set it to the value of member `d`, or value 1 if `d` is also not present.
+if MapHas(dict, "m41") is false then if MapHas(dict, "e") is true then set dict["m41"] = dict["e"] else set dict["m41"] = 0
+  If `m41` is not present then set it to the value of member `e`, or value 0 if `e` is also not present.
+if MapHas(dict, "m42") is false then if MapHas(dict, "f") is true then set dict["m42"] = dict["f"] else set dict["m42"] = 0
+  If `m42` is not present then set it to the value of member `f`, or value 0 if `f` is also not present.
+if MapHas(dict, "is2D") is true and dict["is2D"] is true and (dict["m13"] is not 0 or dict["m14"] is not 0 or dict["m23"] is not 0 or dict["m24"] is not 0 or dict["m31"] is not 0 or dict["m32"] is not 0 or dict["m34"] is not 0 or dict["m43"] is not 0 or dict["m33"] is not 1 or dict["m44"] is not 1) then throw TypeError
+  If `is2D` is `true` and: at least one of `m13`, `m14`, `m23`, `m24`, `m31`, `m32`, `m34`, `m43` are present with a value other than 0 or -0, or at least one of `m33`, `m44` are present with a value other than 1, then throw a `TypeError` exception and abort these steps.
+if MapHas(dict, "is2D") is false and (dict["m13"] is not 0 or dict["m14"] is not 0 or dict["m23"] is not 0 or dict["m24"] is not 0 or dict["m31"] is not 0 or dict["m32"] is not 0 or dict["m34"] is not 0 or dict["m43"] is not 0 or dict["m33"] is not 1 or dict["m44"] is not 1) then set dict["is2D"] = false
+  If `is2D` is not present and at least one of `m13`, `m14`, `m23`, `m24`, `m31`, `m32`, `m34`, `m43` are present with a value other than 0 or -0, or at least one of `m33`, `m44` are present with a value other than 1, set `is2D` to `false`.
+if MapHas(dict, "is2D") is false then set dict["is2D"] = true
+  If `is2D` is still not present, set it to `true`.
+if transformList is "" then set transformList = "matrix(1, 0, 0, 1, 0, 0)"
+  If _transformList_ is the empty string, set it to the string *"matrix(1, 0, 0, 1, 0, 0)"*.
+let parsedValue = ParseSomethingAccordingToACSSGrammar(transformList, TheGrammarOfTheProperty("transform")); if parsedValue is ~failure~ or HasALengthWithoutAnAbsoluteUnit(parsedValue) is true or IsAKeywordOtherThanNone(parsedValue) is true then return ~failure~
+  Parse _transformList_ into _parsedValue_ given the grammar for the CSS transform property. The result will be a <transform-list>, the keyword none, or failure. If _parsedValue_ is failure, or any <transform-function> has <length> values without absolute length units, or any keyword other than none is used, then return failure.
+if parsedValue is ~none~ then set parsedValue = « The4x4IdentityMatrix() »
+  If _parsedValue_ is none, set _parsedValue_ to a <transform-list> containing a single identity matrix.
+let the2dTransform = ~unknown~
+  Let _the2dTransform_ track the 2D/3D dimension status of _parsedValue_.
+if ConsistsOfAnyThreeDimensionalTransformFunctions(parsedValue) is true then
+  If _parsedValue_ consists of any three-dimensional transform functions:
+let matrix = TheProductFromLeftToRight(matrices)
+  Let _matrix_ be a 4x4 abstract matrix as shown in the initial figure of this section. Post-multiply all matrices from left to right and set _matrix_ to this product.
+let matrix = NewObject(type)
+  Let _matrix_ be a new instance of _type_.
+set matrix.[[m11 element]] = init[0]; set matrix.[[m12 element]] = init[1]; set matrix.[[m21 element]] = init[2]; set matrix.[[m22 element]] = init[3]; set matrix.[[m41 element]] = init[4]; set matrix.[[m42 element]] = init[5]
+  Set m11 element, m12 element, m21 element, m22 element, m41 element and m42 element to the values of _init_ in order starting with the first value.
+set matrix.[[m13 element]] = 0; set matrix.[[m14 element]] = 0; set matrix.[[m23 element]] = 0; set matrix.[[m24 element]] = 0; set matrix.[[m31 element]] = 0; set matrix.[[m32 element]] = 0; set matrix.[[m34 element]] = 0; set matrix.[[m43 element]] = 0
+  Set m13 element, m14 element, m23 element, m24 element, m31 element, m32 element, m34 element, and m43 element to 0.
+set matrix.[[m33 element]] = 1; set matrix.[[m44 element]] = 1
+  Set m33 element and m44 element to 1.
+set matrix.[[m11 element]] = init[0]; set matrix.[[m12 element]] = init[1]; set matrix.[[m13 element]] = init[2]; set matrix.[[m14 element]] = init[3]; set matrix.[[m21 element]] = init[4]; set matrix.[[m22 element]] = init[5]; set matrix.[[m23 element]] = init[6]; set matrix.[[m24 element]] = init[7]; set matrix.[[m31 element]] = init[8]; set matrix.[[m32 element]] = init[9]; set matrix.[[m33 element]] = init[10]; set matrix.[[m34 element]] = init[11]; set matrix.[[m41 element]] = init[12]; set matrix.[[m42 element]] = init[13]; set matrix.[[m43 element]] = init[14]; set matrix.[[m44 element]] = init[15]
+  Set m11 element to m44 element to the values of _init_ in column-major order.
+return CreateA2dMatrix(TheInterface("DOMMatrix"), « 1, 0, 0, 1, 0, 0 »)
+  Return the result of invoking create a 2d matrix of type `DOMMatrix`, with the sequence [1, 0, 0, 1, 0, 0].
+if TheCurrentGlobalObject() is not an Object with slot [[Window]] then throw TypeError
+  If current global object is not a `Window` object, then throw a `TypeError` exception.
+let parsed = ParseAStringIntoAnAbstractMatrix(init); if parsed is ~failure~ then return ThrowCompletion(NewDOMException("SyntaxError")) else let matrix = parsed[0]; let the2dTransform = parsed[1]
+  Parse _init_ into an abstract matrix, and let _matrix_ and _the2dTransform_ be the result. If the result is failure, then throw a *"SyntaxError"* `DOMException`.
+else if init is a List and #listLength(init) is 6 then
+  Otherwise, if _init_ is a sequence with 6 elements:
+else if init is a List and #listLength(init) is 16 then
+  Otherwise, if _init_ is a sequence with 16 elements:
+return CreateA2dMatrix(TheInterface("DOMMatrix"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m41 element]], matrix.[[m42 element]] »)
+  Return the result of invoking create a 2d matrix of type `DOMMatrix`, with a sequence of numbers, the values being the elements _m11_, _m12_, _m21_, _m22_, _m41_ and _m42_ of _matrix_.
+return CreateA3dMatrix(TheInterface("DOMMatrix"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m13 element]], matrix.[[m14 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m23 element]], matrix.[[m24 element]], matrix.[[m31 element]], matrix.[[m32 element]], matrix.[[m33 element]], matrix.[[m34 element]], matrix.[[m41 element]], matrix.[[m42 element]], matrix.[[m43 element]], matrix.[[m44 element]] »)
+  Return the result of invoking create a 3d matrix of type `DOMMatrix`, with a sequence of numbers, the values being the 16 elements of _matrix_.
+return CreateA2dMatrix(TheInterface("DOMMatrix"), init)
+  Return the result of invoking create a 2d matrix of type `DOMMatrix`, with the sequence _init_.
+return CreateA3dMatrix(TheInterface("DOMMatrix"), init)
+  Return the result of invoking create a 3d matrix of type `DOMMatrix`, with the sequence _init_.
+return CreateA2dMatrix(TheInterface("DOMMatrix"), « other["m11"], other["m12"], other["m21"], other["m22"], other["m41"], other["m42"] »)
+  Return the result of invoking create a 2d matrix of type `DOMMatrix`, with a sequence of numbers, the values being the 6 elements `m11`, `m12`, `m21`, `m22`, `m41` and `m42` of _other_ in the given order.
+return CreateA3dMatrix(TheInterface("DOMMatrix"), « other["m11"], other["m12"], other["m13"], other["m14"], other["m21"], other["m22"], other["m23"], other["m24"], other["m31"], other["m32"], other["m33"], other["m34"], other["m41"], other["m42"], other["m43"], other["m44"] »)
+  Return the result of invoking create a 3d matrix of type `DOMMatrix`, with a sequence of numbers, the values being the 16 elements `m11`, `m12`, `m13`,..., `m44` of _other_ in the given order.
+return CreateA2dMatrix(TheInterface("DOMMatrix"), TheValuesOf(array32))
+  Return the result of invoking create a 2d matrix of type `DOMMatrix`, with a sequence of numbers taking the values from _array32_ in the provided order.
+return CreateA3dMatrix(TheInterface("DOMMatrix"), TheValuesOf(array32))
+  Return the result of invoking create a 3d matrix of type `DOMMatrix`, with a sequence of numbers taking the values from _array32_ in the provided order.
+return CreateA2dMatrix(TheInterface("DOMMatrix"), TheValuesOf(array64))
+  Return the result of invoking create a 2d matrix of type `DOMMatrix`, with a sequence of numbers taking the values from _array64_ in the provided order.
+return CreateA3dMatrix(TheInterface("DOMMatrix"), TheValuesOf(array64))
+  Return the result of invoking create a 3d matrix of type `DOMMatrix`, with a sequence of numbers taking the values from _array64_ in the provided order.
+return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), « 1, 0, 0, 1, 0, 0 »)
+  Return the result of invoking create a 2d matrix of type `DOMMatrixReadOnly`, with the sequence [1, 0, 0, 1, 0, 0].
+return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m41 element]], matrix.[[m42 element]] »)
+  Return the result of invoking create a 2d matrix of type `DOMMatrixReadOnly`, with a sequence of numbers, the values being the elements _m11_, _m12_, _m21_, _m22_, _m41_ and _m42_ of _matrix_.
+return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m13 element]], matrix.[[m14 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m23 element]], matrix.[[m24 element]], matrix.[[m31 element]], matrix.[[m32 element]], matrix.[[m33 element]], matrix.[[m34 element]], matrix.[[m41 element]], matrix.[[m42 element]], matrix.[[m43 element]], matrix.[[m44 element]] »)
+  Return the result of invoking create a 3d matrix of type `DOMMatrixReadOnly`, with a sequence of numbers, the values being the 16 elements of _matrix_.
+return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), init)
+  Return the result of invoking create a 2d matrix of type `DOMMatrixReadOnly`, with the sequence _init_.
+return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), init)
+  Return the result of invoking create a 3d matrix of type `DOMMatrixReadOnly`, with the sequence _init_.
+return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), « other["m11"], other["m12"], other["m21"], other["m22"], other["m41"], other["m42"] »)
+  Return the result of invoking create a 2d matrix of type `DOMMatrixReadOnly`, with a sequence of numbers, the values being the 6 elements `m11`, `m12`, `m21`, `m22`, `m41` and `m42` of _other_ in the given order.
+return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), « other["m11"], other["m12"], other["m13"], other["m14"], other["m21"], other["m22"], other["m23"], other["m24"], other["m31"], other["m32"], other["m33"], other["m34"], other["m41"], other["m42"], other["m43"], other["m44"] »)
+  Return the result of invoking create a 3d matrix of type `DOMMatrixReadOnly`, with a sequence of numbers, the values being the 16 elements `m11`, `m12`, `m13`,..., `m44` of _other_ in the given order.
+return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), TheValuesOf(array32))
+  Return the result of invoking create a 2d matrix of type `DOMMatrixReadOnly`, with a sequence of numbers taking the values from _array32_ in the provided order.
+return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), TheValuesOf(array32))
+  Return the result of invoking create a 3d matrix of type `DOMMatrixReadOnly`, with a sequence of numbers taking the values from _array32_ in the provided order.
+return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), TheValuesOf(array64))
+  Return the result of invoking create a 2d matrix of type `DOMMatrixReadOnly`, with a sequence of numbers taking the values from _array64_ in the provided order.
+return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), TheValuesOf(array64))
+  Return the result of invoking create a 3d matrix of type `DOMMatrixReadOnly`, with a sequence of numbers taking the values from _array64_ in the provided order.
+if other["is2D"] is true then
+  If the `is2D` dictionary member of _other_ is `true`:
+if #listLength(TheValuesOf(array32)) is 6 then
+  If _array32_ has 6 elements:
+else if #listLength(TheValuesOf(array32)) is 16 then
+  Otherwise, if _array32_ has 16 elements:
+if #listLength(TheValuesOf(array64)) is 6 then
+  If _array64_ has 6 elements:
+let result = ANewDOMMatrixWithTheValuesOf(thisObject)
+  Let _result_ be the resulting matrix initialized to the values of the current matrix.
+if scaleY is not present then set scaleY = scaleX
+  If _scaleY_ is missing, set _scaleY_ to the value of _scaleX_.
+perform PostMultiply(result, CreateA2dMatrix(TheInterface("DOMMatrix"), « -1, 0, 0, 1, 0, 0 »))
+  Post-multiply _result_ with `new DOMMatrix([-1, 0, 0, 1, 0, 0])`.
+perform PostMultiply(result, CreateA2dMatrix(TheInterface("DOMMatrix"), « 1, 0, 0, -1, 0, 0 »))
+  Post-multiply _result_ with `new DOMMatrix([1, 0, 0, -1, 0, 0])`.
+perform PostMultiply(thisObject, otherObject)
+  The _otherObject_ matrix gets post-multiplied to the current matrix.
+perform PreMultiply(thisObject, otherObject)
+  The _otherObject_ matrix gets pre-multiplied to the current matrix.
+if otherObject.[[is 2D]] is false then set thisObject.[[is 2D]] = false
+  If is 2D of _otherObject_ is `false`, set is 2D of the current matrix to `false`.
+return thisObject
+  Return the current matrix.
+perform PostMultiply(thisObject, The3DTranslationMatrix(tx, ty, tz))
+  Post-multiply a translation transformation on the current matrix. The 3D translation matrix is described in CSS Transforms.
+if tz is present and tz is not 0 then set thisObject.[[is 2D]] = false
+  If _tz_ is specified and not 0 or -0, set is 2D of the current matrix to `false`.
+perform PostMultiply(thisObject, The3DScaleMatrix(scaleX, scaleY, scaleZ))
+  Post-multiply a non-uniform scale transformation on the current matrix. The 3D scale matrix is described in CSS Transforms with _sx_ = _scaleX_, _sy_ = _scaleY_ and _sz_ = _scaleZ_.
+set originX = -originX; set originY = -originY; set originZ = -originZ
+  Negate _originX_, _originY_ and _originZ_.
+if scaleZ is not 1 then set thisObject.[[is 2D]] = false
+  If _scaleZ_ is not 1, set is 2D of the current matrix to `false`.
+perform PostMultiply(thisObject, The3DScaleMatrix(scale, scale, scale))
+  Post-multiply a uniform 3D scale transformation (`m11` = `m22` = `m33` = _scale_) on the current matrix. The 3D scale matrix is described in CSS Transforms with _sx_ = _sy_ = _sz_ = _scale_.
+if scale is not 1 then set thisObject.[[is 2D]] = false
+  If _scale_ is not 1, set is 2D of the current matrix to `false`.
+if rotY is not present and rotZ is not present then set rotZ = rotX; set rotX = 0; set rotY = 0
+  If _rotY_ and _rotZ_ are both missing, set _rotZ_ to the value of _rotX_ and set _rotX_ and _rotY_ to 0.
+if rotY is not present then set rotY = 0
+  If _rotY_ is still missing, set _rotY_ to 0.
+if rotZ is not present then set rotZ = 0
+  If _rotZ_ is still missing, set _rotZ_ to 0.
+if rotX is not 0 or rotY is not 0 then set thisObject.[[is 2D]] = false
+  If _rotX_ or _rotY_ are not 0 or -0, set is 2D of the current matrix to `false`.
+perform PostMultiply(thisObject, The3DRotationMatrix(0, 0, 1, rotZ))
+  Post-multiply a rotation transformation on the current matrix around the vector 0, 0, 1 by the specified rotation _rotZ_ in degrees. The 3D rotation matrix is described in CSS Transforms with _alpha_ = _rotZ_ in degrees.
+perform PostMultiply(thisObject, The3DRotationMatrix(0, 1, 0, rotY))
+  Post-multiply a rotation transformation on the current matrix around the vector 0, 1, 0 by the specified rotation _rotY_ in degrees. The 3D rotation matrix is described in CSS Transforms with _alpha_ = _rotY_ in degrees.
+perform PostMultiply(thisObject, The3DRotationMatrix(1, 0, 0, rotX))
+  Post-multiply a rotation transformation on the current matrix around the vector 1, 0, 0 by the specified rotation _rotX_ in degrees. The 3D rotation matrix is described in CSS Transforms with _alpha_ = _rotX_ in degrees.
+if x is 0 and y is 0 then perform PostMultiply(thisObject, The2DRotationMatrix(0)) else perform PostMultiply(thisObject, The2DRotationMatrix(TheClockwiseAngleInDegreesFromTheXAxisTo(x, y)))
+  Post-multiply a rotation transformation on the current matrix. The rotation angle is determined by the angle between the vector (1,0)<sup>T</sup> and (_x_,_y_)<sup>T</sup> in the clockwise direction. If _x_ and _y_ should both be 0 or -0, the angle is specified as 0. The 2D rotation matrix is described in CSS Transforms where `alpha` is the angle between the vector (1,0)<sup>T</sup> and (_x_,_y_)<sup>T</sup> in degrees.
+perform PostMultiply(thisObject, The3DRotationMatrix(x, y, z, angle))
+  Post-multiply a rotation transformation on the current matrix around the specified vector _x_, _y_, _z_ by the specified rotation _angle_ in degrees. The 3D rotation matrix is described in CSS Transforms with _alpha_ = _angle_ in degrees.
+if x is not 0 or y is not 0 then set thisObject.[[is 2D]] = false
+  If _x_ or _y_ are not 0 or -0, set is 2D of the current matrix to `false`.
+perform PostMultiply(thisObject, The2DSkewXMatrix(sx))
+  Post-multiply a skewX transformation on the current matrix by the specified angle _sx_ in degrees. The 2D skewX matrix is described in CSS Transforms with _alpha_ = _sx_ in degrees.
+perform PostMultiply(thisObject, The2DSkewYMatrix(sy))
+  Post-multiply a skewX transformation on the current matrix by the specified angle _sy_ in degrees. The 2D skewY matrix is described in CSS Transforms with _beta_ = _sy_ in degrees.
+let isInvertible = IsInvertible(thisObject); if isInvertible is true then perform SetTheElementsInColumnMajorOrder(thisObject, TheElementsInColumnMajorOrder(TheInverseOf(thisObject)))
+  Invert the current matrix.
+if isInvertible is false then perform SetTheElementsInColumnMajorOrder(thisObject, « NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽 »); set thisObject.[[is 2D]] = false
+  If the current matrix is not invertible set all attributes to NaN and set is 2D to `false`.
+let parsed = ParseAStringIntoAnAbstractMatrix(transformList); if parsed is ~failure~ then return ThrowCompletion(NewDOMException("SyntaxError")) else let matrix = parsed[0]; let the2dTransform = parsed[1]
+  Parse _transformList_ into an abstract matrix, and let _matrix_ and _the2dTransform_ be the result. If the result is failure, then throw a *"SyntaxError"* `DOMException`.
+set thisObject.[[is 2D]] = the2dTransform
+  Set is 2D to the value of _the2dTransform_.
+perform SetTheElementsInColumnMajorOrder(thisObject, TheElementsInColumnMajorOrder(matrix))
+  Set m11 element through m44 element to the element values of _matrix_ in column-major order.
+
+[line]
+let matrices = The4x4AbstractMatricesOf(parsedValue)
+  Transform all <transform-function>s to 4x4 abstract matrices by following the “Mathematical Description of Transform Functions”.
+perform algorithm "DOMMatrix.translateSelf".(result, tx, ty, tz)
+  Perform a `translateSelf()` transformation on _result_ with the arguments _tx_, _ty_, _tz_.
+perform algorithm "DOMMatrix.scaleSelf".(result, scaleX, scaleY, scaleZ, originX, originY, originZ)
+  Perform a `scaleSelf()` transformation on _result_ with the arguments _scaleX_, _scaleY_, _scaleZ_, _originX_, _originY_, _originZ_.
+perform algorithm "DOMMatrix.scaleSelf".(result, scaleX, scaleY, 1, 0, 0, 0)
+  Perform a `scaleSelf()` transformation on _result_ with the arguments _scaleX_, _scaleY_, 1, 0, 0, 0.
+perform algorithm "DOMMatrix.scale3dSelf".(result, scale, originX, originY, originZ)
+  Perform a `scale3dSelf()` transformation on _result_ with the arguments _scale_, _originX_, _originY_, _originZ_.
+perform algorithm "DOMMatrix.rotateSelf".(result, rotX, rotY, rotZ)
+  Perform a `rotateSelf()` transformation on _result_ with the arguments _rotX_, _rotY_, _rotZ_.
+perform algorithm "DOMMatrix.rotateFromVectorSelf".(result, x, y)
+  Perform a `rotateFromVectorSelf()` transformation on _result_ with the arguments _x_, _y_.
+perform algorithm "DOMMatrix.rotateAxisAngleSelf".(result, x, y, z, angle)
+  Perform a `rotateAxisAngleSelf()` transformation on _result_ with the arguments _x_, _y_, _z_, _angle_.
+perform algorithm "DOMMatrix.skewXSelf".(result, sx)
+  Perform a `skewXSelf()` transformation on _result_ with the argument _sx_.
+perform algorithm "DOMMatrix.skewYSelf".(result, sy)
+  Perform a `skewYSelf()` transformation on _result_ with the argument _sy_.
+perform ? algorithm "DOMMatrix.multiplySelf".(result, other)
+  Perform a `multiplySelf()` transformation on _result_ with the argument _other_.
+perform algorithm "DOMMatrix.invertSelf".(result)
+  Perform a `invertSelf()` transformation on _result_.
+if some element in TheElementsInColumnMajorOrder(thisObject) satisfies (element is one of (NaN𝔽, +∞𝔽, -∞𝔽)) then return ThrowCompletion(NewDOMException("InvalidStateError"))
+  If one or more of m11 element through m44 element are a non-finite value, then throw an *"InvalidStateError"* `DOMException`.
+set string = Appended(string, ! ToString(thisObject.[[m11 element]]))
+  Append ! ToString(m11 element) to _string_.
+set string = Appended(string, ! ToString(thisObject.[[m12 element]]))
+  Append ! ToString(m12 element) to _string_.
+set string = Appended(string, ! ToString(thisObject.[[m21 element]]))
+  Append ! ToString(m21 element) to _string_.
+set string = Appended(string, ! ToString(thisObject.[[m22 element]]))
+  Append ! ToString(m22 element) to _string_.
+set string = Appended(string, ! ToString(thisObject.[[m41 element]]))
+  Append ! ToString(m41 element) to _string_.
+set string = Appended(string, ! ToString(thisObject.[[m42 element]]))
+  Append ! ToString(m42 element) to _string_.
+set string = Appended(string, ! ToString(thisObject.[[m13 element]]))
+  Append ! ToString(m13 element) to _string_.
+set string = Appended(string, ! ToString(thisObject.[[m14 element]]))
+  Append ! ToString(m14 element) to _string_.
+set string = Appended(string, ! ToString(thisObject.[[m23 element]]))
+  Append ! ToString(m23 element) to _string_.
+set string = Appended(string, ! ToString(thisObject.[[m24 element]]))
+  Append ! ToString(m24 element) to _string_.
+set string = Appended(string, ! ToString(thisObject.[[m43 element]]))
+  Append ! ToString(m43 element) to _string_.
+set string = Appended(string, ! ToString(thisObject.[[m44 element]]))
+  Append ! ToString(m44 element) to _string_.
+perform algorithm "DOMMatrix.translateSelf".(thisObject, originX, originY, originZ)
+  Perform a `translateSelf()` transformation on the current matrix with the arguments _originX_, _originY_, _originZ_.
+perform algorithm "DOMMatrix.translateSelf".(thisObject, originX, originY, originZ)
+  Apply a `translateSelf()` transformation to the current matrix with the arguments _originX_, _originY_, _originZ_.
+perform algorithm "DOMMatrix.translateSelf".(thisObject, -originX, -originY, -originZ)
+  Apply a `translateSelf()` transformation to the current matrix with the arguments -_originX_, -_originY_, -_originZ_.
+set matrix.[[is 2D]] = true
+  Set is 2D to `true`.
+set matrix.[[is 2D]] = false
+  Set is 2D to `false`.
+if thisObject.[[is 2D]] is true then
+  If is 2D is `true`, then:

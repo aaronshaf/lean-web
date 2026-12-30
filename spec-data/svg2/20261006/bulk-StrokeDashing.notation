@@ -1,0 +1,7 @@
+clause interpolationDashPattern: stroke-dasharray values are not additive. For interpolation, stroke-dasharray values are combined as follows:
+
+  operation CombineTwoDashPatterns(start, end)
+    if start is ~none~ or start is ~invalid~ or end is ~none~ or end is ~invalid~ then
+      return CombinedDiscretely(start, end)
+    else
+      let (a, b) = RepeatedToTheSameLength(start, end); return CombinedByComputedValue(a, b)

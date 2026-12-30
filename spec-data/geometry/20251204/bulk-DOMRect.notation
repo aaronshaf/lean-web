@@ -1,0 +1,27 @@
+clause dom-domrect-domrect: The `DOMRectReadOnly`(_x_, _y_, _width_, _height_) and `DOMRect`(_x_, _y_, _width_, _height_) constructors, when invoked, must run the following steps:
+
+  operation new DOMRect(thisObject, x, y, width, height)
+    let rect = NewObject(TheInterface("DOMRect"))
+    set rect.[[x coordinate]] = x; set rect.[[y coordinate]] = y; set rect.[[width dimension]] = width; set rect.[[height dimension]] = height
+    return rect
+
+clause dom-domrectreadonly-domrectreadonly: The `DOMRectReadOnly`(_x_, _y_, _width_, _height_) and `DOMRect`(_x_, _y_, _width_, _height_) constructors, when invoked, must run the following steps:
+
+  operation new DOMRectReadOnly(thisObject, x, y, width, height)
+    let rect = NewObject(TheInterface("DOMRectReadOnly"))
+    set rect.[[x coordinate]] = x; set rect.[[y coordinate]] = y; set rect.[[width dimension]] = width; set rect.[[height dimension]] = height
+    return rect
+
+clause create-a-domrect-from-the-dictionary: To create a `DOMRectReadOnly` from a dictionary _other_, or to create a `DOMRect` from a dictionary _other_, follow these steps:
+
+  operation CreateADOMRectFromADictionary(other)
+    let rect = NewObject(TheInterface("DOMRect"))
+    set rect.[[x coordinate]] = other["x"]; set rect.[[y coordinate]] = other["y"]; set rect.[[width dimension]] = other["width"]; set rect.[[height dimension]] = other["height"]
+    return rect
+
+clause create-a-domrectreadonly-from-the-dictionary: To create a `DOMRectReadOnly` from a dictionary _other_, or to create a `DOMRect` from a dictionary _other_, follow these steps:
+
+  operation CreateADOMRectReadOnlyFromADictionary(other)
+    let rect = NewObject(TheInterface("DOMRectReadOnly"))
+    set rect.[[x coordinate]] = other["x"]; set rect.[[y coordinate]] = other["y"]; set rect.[[width dimension]] = other["width"]; set rect.[[height dimension]] = other["height"]
+    return rect

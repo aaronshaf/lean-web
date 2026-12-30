@@ -1,0 +1,9 @@
+clause feColorMatrixElement/1: The initial value for values.
+
+  operation TheDefaultValuesOf(type)
+    if type is "matrix" then
+      return TheIdentityColorMatrix()
+    else if type is "saturate" then
+      return « 1 »
+    else if type is "hueRotate" then
+      return « 0 »

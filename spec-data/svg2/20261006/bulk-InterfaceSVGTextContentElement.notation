@@ -1,0 +1,94 @@
+clause __svg__SVGTextContentElement__getNumberOfChars: The getNumberOfChars method returns the total number of addressable characters available for rendering within the current element, regardless of whether they will be rendered. When getNumberOfChars() is called, the following steps are run:
+
+  operation SVGTextContentElement.getNumberOfChars(thisObject)
+    let node = thisObject
+    if IsATextNode(node) is true then return #listLength(TheTextWithNormalizedWhitespaceOf(node))
+    if IsAnElement(node) is true and IsNotRendered(node) is true then return 0 else if IsAnElement(node) is true then return TheSumOf(MappedWith(TheChildNodesOf(node), steps(given child: return ? algorithm "SVGTextContentElement.getNumberOfChars".(child))))
+    return 0
+
+clause __svg__SVGTextContentElement__getComputedTextLength: The getComputedTextLength method is used to compute a *"length"* for the text within the element. When getComputedTextLength() is called, the following steps are run:
+
+  operation SVGTextContentElement.getComputedTextLength(thisObject)
+    let count = ? algorithm "SVGTextContentElement.getNumberOfChars".(thisObject)
+    let length = ? algorithm "SVGTextContentElement.getSubStringLength".(thisObject, 0, count)
+    return length
+
+clause __svg__SVGTextContentElement__getSubStringLength: The getSubStringLength method is used to compute the formatted text advance distance for a substring of text within the element. When getSubStringLength(_charnum_, _nchars_) is called, the following steps are run:
+
+  operation SVGTextContentElement.getSubStringLength(thisObject, charnum, nchars)
+    let characters = TheAddressableCharactersIn(thisObject)
+    if charnum > #listLength(characters) - 1 or nchars < 0 then return ThrowCompletion(NewDOMException("IndexSizeError"))
+    let length = 0
+    for each character in TheItemsWithAnIndexBetween(characters, charnum, charnum + nchars)
+      if IsTheFirstCharacterOfATypographicCharacter(character) is true then
+        set length = length + TheAdvanceWithKerningOf(character)
+        if TheSpaceAddedAfter(character) is present then set length = length + TheSpaceAddedAfter(character)
+    return length
+
+clause TermFindTypographicCharacterForCharacter: To find the typographic character for a character at index _index_ within an element _element_, the following steps are run:
+
+  operation FindTheTypographicCharacterForACharacter(charnum, thisObject)
+    let characters = TheAddressableCharactersIn(thisObject)
+    let last = #listLength(characters) - 1
+    while charnum < last and CorrespondsToATypographicCharacterInTheLayout(characters[charnum]) is false
+      set charnum = charnum + 1
+    if charnum > last then return null
+    else return TheTypographicCharacterThatCorrespondsTo(characters[charnum])
+
+clause __svg__SVGTextContentElement__getStartPositionOfChar: The getStartPositionOfChar method is used to get the position of a typographic character after text layout has been performed. When getStartPositionOfChar(_charnum_) is called, the following steps are run:
+
+  operation SVGTextContentElement.getStartPositionOfChar(thisObject, charnum)
+    let cluster = FindTheTypographicCharacterForACharacter(charnum, thisObject)
+    if cluster is null then return ThrowCompletion(NewDOMException("IndexSizeError"))
+    let p = TheStartingAlignmentPointOf(cluster, charnum, thisObject)
+    return ANewDetachedSVGPoint(p.[[x]], p.[[y]])
+
+clause __svg__SVGTextContentElement__getEndPositionOfChar: The getEndPositionOfChar method is used to get the trailing position of a typographic character after text layout has been performed. When getEndPositionOfChar(_charnum_) is called, the following steps are run:
+
+  operation SVGTextContentElement.getEndPositionOfChar(thisObject, charnum)
+    let cluster = FindTheTypographicCharacterForACharacter(charnum, thisObject)
+    if cluster is null then return ThrowCompletion(NewDOMException("IndexSizeError"))
+    let p = TheEndingAlignmentPointOf(cluster, charnum, thisObject)
+    let direction = TheUnitVectorOfTheAdvanceOf(cluster)
+    let advance = TheAdvanceOf(cluster)
+    set p = PointPlus(p, advance, direction)
+    return ANewDetachedSVGPoint(p.[[x]], p.[[y]])
+
+clause __svg__SVGTextContentElement__getExtentOfChar: The getExtentOfChar method is used to compute a tight bounding box of the glyph cell that corresponds to a given typographic character. When getExtentOfChar(_charnum_) is called, the following steps are run:
+
+  operation SVGTextContentElement.getExtentOfChar(thisObject, charnum)
+    let cluster = FindTheTypographicCharacterForACharacter(charnum, thisObject)
+    if cluster is null then return ThrowCompletion(NewDOMException("IndexSizeError"))
+    let quad = TheGlyphCellOf(cluster, thisObject)
+    let rect = TheTightestBoundingBoxAround(quad, thisObject)
+    return ANewSVGRect(rect)
+
+clause __svg__SVGTextContentElement__getRotationOfChar: The getRotationOfChar method is used to get the rotation of typographic character. When getRotationOfChar(_charnum_) is called, the following steps are run:
+
+  operation SVGTextContentElement.getRotationOfChar(thisObject, charnum)
+    let cluster = FindTheTypographicCharacterForACharacter(charnum, thisObject)
+    if cluster is null then return ThrowCompletion(NewDOMException("IndexSizeError"))
+    let direction = TheAngleInDegreesOfTheAdvanceOf(cluster)
+    return direction
+
+clause __svg__SVGTextContentElement__getCharNumAtPosition: The getCharNumAtPosition method is used to find which character caused a text glyph to be rendered at a given position in the coordinate system. Because the relationship between characters and glyphs is not one-to-one, only the first character of the relevant typographic character is returned When getCharNumAtPosition(_point_) is called, the following steps are run:
+
+  operation SVGTextContentElement.getCharNumAtPosition(thisObject, point)
+    let characters = TheCharactersIn(thisObject)
+    let last = #listLength(characters) - 1
+    let charnum = 0
+    let result = - 1
+    while charnum < last
+      if IsTheFirstCharacterOfATypographicCharacter(characters[charnum]) is true and IsWithinTheGlyphCellOf(point, characters[charnum], thisObject) is true then set result = charnum
+    return result
+
+clause __svg__SVGTextContentElement__selectSubString+1: Selects a substring of the text in this element, beginning at character index _charnum_ and extending forwards _nchars_ characters. The following steps must be followed when this method is called:
+
+  operation SVGTextContentElement.selectSubString(thisObject, charnum, nchars)
+    let node = thisObject
+    let count = TheNumberOfCharactersIn(thisObject)
+    let end = charnum + nchars
+    if charnum >= count or end >= count then return ThrowCompletion(NewDOMException("IndexSizeError"))
+    perform RemoveAllRangesOfTheSelectionOf(thisObject.[[node document]])
+    perform SetTheDirectionOfTheSelectionOf(thisObject.[[node document]], ~forwards~)
+    perform AddARangeToTheSelectionOf(thisObject.[[node document]], « node, charnum », « node, end »)

@@ -1,0 +1,76 @@
+clause InterfaceSVGSVGElement: On getting currentScale, the following steps are run:
+
+  operation get SVGSVGElement.currentScale(thisObject)
+    if IsTheOutermostSVGElement(thisObject) is false then return 1
+    let (a, b, c, d, e, f) = TheMagnificationAndPanningTransformFor(thisObject)
+    return a
+
+clause InterfaceSVGSVGElement/2: On setting currentScale, the following steps are run:
+
+  operation set SVGSVGElement.currentScale(thisObject, givenValue)
+    if IsTheOutermostSVGElement(thisObject) is false then return ~unused~
+    let scale = givenValue
+    let (a, b, c, d, e, f) = TheMagnificationAndPanningTransformFor(thisObject)
+    set thisObject.[[node document]].[[magnification and panning transform]] = « scale, 0, 0, scale, e, f »
+
+clause InterfaceSVGSVGElement/3: Whenever the document's magnification and panning transform changes in response to user interaction or whenever the outermost svg element changes, the following steps are run:
+
+  operation UpdateTheCurrentTranslationOfADocument(thisObject)
+    let (a, b, c, d, e, f) = TheMagnificationAndPanningTransformFor(thisObject)
+    let element = TheOutermostSVGElement(thisObject)
+    set element.[[current translate point object]].[[x coordinate]] = e; set element.[[current translate point object]].[[y coordinate]] = f
+
+clause TermFindIntersectingOrEnclosedDescendants: To find the intersecting or enclosed descendants of a given element _element_ with a given rectangle _rectangle_ using _ancestor_ as the element in whose coordinate space _rectangle_ is to be interpreted, the following steps are run:
+
+  operation FindTheIntersectingOrEnclosedDescendants(kind, element, rectangle, ancestor)
+    let result = « »
+    if IsNotDisplayed(element) is true then return result
+    for each child in TheChildElementsOf(element)
+      if IsAnSVGElementNamed(child, "svg") is true or IsAnSVGElementNamed(child, "g") is true then
+        let descendants = FindTheIntersectingOrEnclosedDescendants(kind, child, rectangle, ancestor)
+        for each descendant in descendants do #append(descendant, result)
+      else if IsAnSVGElementNamed(child, "use") is true then
+        let root = child.[[shadow root]]
+        let descendants = FindTheIntersectingOrEnclosedDescendants(kind, root, rectangle, ancestor)
+        if not #isEmpty(descendants) then set result = Appended(result, child)
+      else if IsAGraphicsElement(child) is true then
+        let region = TheShapeThatIsSensitiveToHitDetection(child)
+        set region = TransformedInto(region, child, ancestor)
+        if kind is ~intersecting~ and LiesPartiallyOrFullyWithin(region, rectangle) is true then #append(child, result)
+        else if kind is ~enclosed~ and LiesFullyWithin(region, rectangle) is true then #append(child, result)
+    return result
+
+clause TermFindNonContainerGraphicsElements: To find the non-container graphics elements within a given element _element_, the following steps are run:
+
+  operation FindTheNonContainerGraphicsElements(element)
+    let result = « »
+    if IsAnSVGElementNamed(element, "svg") is true or IsAnSVGElementNamed(element, "g") is true then
+      for each child in TheChildElementsOf(element)
+        let descendants = FindTheNonContainerGraphicsElements(child)
+        for each descendant in descendants do #append(descendant, result)
+    else if IsAGraphicsElement(element) is true then #append(element, result)
+    return result
+
+clause InterfaceSVGSVGElement/6: When getIntersectionList(_rect_, _referenceElement_) or getEnclosureList(_rect_, _referenceElement_) is called, the following steps are run:
+
+  operation GetIntersectionListOrGetEnclosureList(thisObject, method, rect, referenceElement)
+    let descendants = « » and then
+      if method is "getIntersectionList" then
+        let descendants = FindTheIntersectingOrEnclosedDescendants(~intersecting~, thisObject, rect, thisObject)
+      else if method is "getEnclosureList" then
+        let descendants = FindTheIntersectingOrEnclosedDescendants(~enclosed~, thisObject, rect, thisObject)
+    if referenceElement is not null then set descendants = all descendant in descendants satisfying (IsAnAncestorOf(referenceElement, descendant) is true)
+    return AStaticNodeListOf(descendants)
+
+clause InterfaceSVGSVGElement/7: When checkIntersection(_element_, _rect_) or checkEnclosure(_element_, _rect_) is called, the following steps are run:
+
+  operation CheckIntersectionOrCheckEnclosure(thisObject, method, element, rect)
+    let descendants = « » and then
+      if method is "getIntersectionList" then
+        let descendants = FindTheIntersectingOrEnclosedDescendants(~intersecting~, thisObject, rect, thisObject)
+      else if method is "getEnclosureList" then
+        let descendants = FindTheIntersectingOrEnclosedDescendants(~enclosed~, thisObject, rect, thisObject)
+    let elements = FindTheNonContainerGraphicsElements(element)
+    if #isEmpty(elements) then return false
+    if some one in elements satisfies (descendants does not contain one) then return false
+    return true

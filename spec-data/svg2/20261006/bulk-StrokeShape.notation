@@ -1,0 +1,78 @@
+clause StrokeShape: 13.5.7. Computing the shape of the stroke
+
+  operation ComputeTheShapeOfTheStroke(element)
+    let shape = AnEmptyShape()
+    if TheStrokeWidthOf(element) > 0 then
+      in one step
+        note "a scale factor for the dash pattern"
+        if IsATextChunk(element) is true or AttributeWith(element, null, "pathLength") is null then let scale = 1
+        else
+          let length = TheComputedLengthOfThePathOf(element)
+          let authorlength = TheAuthorsPathLengthOf(element)
+          let scale = authorlength / length
+      let path = TheEquivalentPathOf(element)
+      for each subpath in TheSubpathsOf(path)
+        let positions = TheDashPositions(subpath, element)
+        for each (start, end) in positions
+          set start = start * scale; set end = end * scale
+          let dash = TheShapeWithinADistanceOfASubpath(subpath, start, end, TheStrokeWidthOf(element))
+          set dash = TheUnionOf(dash, TheCapShape(~starting~, subpath, start))
+          set dash = TheUnionOf(dash, TheCapShape(~ending~, subpath, end))
+          let index = TheIndexOfThePathSegmentAt(subpath, start); let last = TheIndexOfThePathSegmentAt(subpath, end)
+          while index < last
+            set dash = TheUnionOf(dash, TheLineJoinShape(subpath, index))
+            set index = index + 1
+          set shape = TheUnionOf(shape, stroke)
+    return shape
+
+clause TermDashPositions: The dash positions for a given subpath of the equivalent path of a 'path' or basic shape is a sequence of pairs of values, which represent the starting and ending distance along the subpath for each of the dashes that form the subpath's stroke. It is determined as follows:
+
+  operation TheDashPositions(subpath, element)
+    let pathlength = TheLengthOfTheSubpath(subpath)
+    let dashes = TheEvenNumberOfDashesOf(element)
+    let count = #listLength(dashes)
+    let sum = TheSumOf(dashes)
+    if sum = 0 then return « « 0, pathlength » »
+    let positions = « »
+    let offset = TheDashOffsetOf(element)
+    if offset < 0 then set offset = sum - #abs(offset)
+    set offset = offset modulo sum
+    let index = TheSmallestIndexWithASumOfAtLeast(dashes, offset)
+    let dashlength = #min(TheSumOfTheFirst(dashes, index + 1) - offset, pathlength)
+    if index modulo 2 = 0 then #append(« 0, dashlength », positions)
+    let position = dashlength
+    while position < pathlength
+      set index = (index + 1) modulo count
+      let dashlength = #min(dashes[index], pathlength - position)
+      if index modulo 2 = 0 then #append(« position, position + dashlength », positions)
+      set position = position + dashlength
+    return positions
+
+clause TermCapShape: The starting and ending cap shapes at a given _position_ along a subpath are determined as follows:
+
+  operation TheCapShape(kind, subpath, position)
+    if TheStrokeLinecapOf(subpath) is ~butt~ then return AnEmptyShape()
+    else if TheStrokeLinecapOf(subpath) is ~round~ then
+      if kind is ~starting~ then return TheSemicircleAtTheStartOf(subpath, position)
+      else return TheSemicircleAtTheEndOf(subpath, position)
+    else
+      if kind is ~starting~ then return TheRectangleAtTheStartOf(subpath, position)
+      else return TheRectangleAtTheEndOf(subpath, position)
+
+clause TermLineJoinShape: The line join shape for a given segment of a subpath is determined as follows:
+
+  operation TheLineJoinShape(subpath, segment)
+    let P = TheEndPointOf(segment)
+    if TheUnitTangentAtTheEndOf(segment) is TheUnitTangentAtTheStartOf(TheSegmentAfter(subpath, segment)) then return AnEmptyShape()
+    let A = TheLineAlongTheEndOf(segment)
+    let B = TheLineAlongTheStartOf(TheSegmentAfter(subpath, segment))
+    let Aleft = TheParallelLineAt(A, TheStrokeWidthOf(subpath) / 2, ~left~); let Aright = TheParallelLineAt(A, TheStrokeWidthOf(subpath) / 2, ~right~)
+    let Bleft = TheParallelLineAt(B, TheStrokeWidthOf(subpath) / 2, ~left~); let Bright = TheParallelLineAt(B, TheStrokeWidthOf(subpath) / 2, ~right~)
+    in parts
+      if IsTheSmallerAngleOnTheRight(A, B) is true then let P1 = ThePointClosestTo(Aleft, P); let P2 = ThePointClosestTo(Bleft, P); let P3 = TheIntersectionOfLines(Aleft, Bleft)
+      else let P1 = ThePointClosestTo(Aright, P); let P2 = ThePointClosestTo(Bright, P); let P3 = TheIntersectionOfLines(Aright, Bright)
+    let bevel = TheTriangle(P, P1, P2)
+    if TheStrokeLinejoinOf(subpath) is ~round~ then return TheUnionOf(bevel, TheCircularSector(TheStrokeWidthOf(subpath), P, P1, P2))
+    if TheStrokeLinejoinOf(subpath) is ~miter~ then let lineJoinRegion = TheUnionOf(bevel, TheTriangle(P1, P2, P3))
+    let theta = TheAngleBetween(A, B); if 1 / Sine(theta / 2) <= TheStrokeMiterlimitOf(subpath) then return lineJoinRegion
+    return bevel

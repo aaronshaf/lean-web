@@ -1,0 +1,17 @@
+clause InterfaceSVGAElement: The set the url algorithm for an SVGAElement:
+
+  operation SetTheURLOfAnSVGAElement(thisObject)
+    set thisObject.[[url]] = null
+    let url = ~failure~
+    if AttributeWith(thisObject, null, "href") is not null then
+      set url = EncodingParseAURL(AttributeWith(thisObject, null, "href").[[value]], thisObject.[[node document]])
+    else if AttributeWith(thisObject, TheNamespaceOf("xlink"), "href") is not null then
+      set url = EncodingParseAURL(AttributeWith(thisObject, TheNamespaceOf("xlink"), "href").[[value]], thisObject.[[node document]])
+    if url is not ~failure~ then set thisObject.[[url]] = url
+
+clause InterfaceSVGAElement/2: To update href for an SVGAElement:
+
+  operation UpdateHrefOfAnSVGAElement(thisObject)
+    if AttributeWith(thisObject, TheNamespaceOf("xlink"), "href") is not null then
+      perform SetAnAttributeValue(thisObject, "href", URLSerializer(thisObject.[[url]]), "xlink", TheNamespaceOf("xlink"))
+    else perform SetAnAttributeValue(thisObject, "href", URLSerializer(thisObject.[[url]]))

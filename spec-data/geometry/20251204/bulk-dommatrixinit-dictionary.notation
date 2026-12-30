@@ -1,0 +1,18 @@
+clause matrix-validate-and-fixup-2d: To validate and fixup (2D) a `DOMMatrix2DInit` or `DOMMatrixInit` dictionary _dict_, run the following steps:
+
+  operation ValidateAndFixup2D(dict): normal | throw
+    if MapHas(dict, "a") is true and MapHas(dict, "m11") is true and SameValueZero(dict["a"], dict["m11"]) is false or MapHas(dict, "b") is true and MapHas(dict, "m12") is true and SameValueZero(dict["b"], dict["m12"]) is false or MapHas(dict, "c") is true and MapHas(dict, "m21") is true and SameValueZero(dict["c"], dict["m21"]) is false or MapHas(dict, "d") is true and MapHas(dict, "m22") is true and SameValueZero(dict["d"], dict["m22"]) is false or MapHas(dict, "e") is true and MapHas(dict, "m41") is true and SameValueZero(dict["e"], dict["m41"]) is false or MapHas(dict, "f") is true and MapHas(dict, "m42") is true and SameValueZero(dict["f"], dict["m42"]) is false then throw TypeError
+    if MapHas(dict, "m11") is false then if MapHas(dict, "a") is true then set dict["m11"] = dict["a"] else set dict["m11"] = 1
+    if MapHas(dict, "m12") is false then if MapHas(dict, "b") is true then set dict["m12"] = dict["b"] else set dict["m12"] = 0
+    if MapHas(dict, "m21") is false then if MapHas(dict, "c") is true then set dict["m21"] = dict["c"] else set dict["m21"] = 0
+    if MapHas(dict, "m22") is false then if MapHas(dict, "d") is true then set dict["m22"] = dict["d"] else set dict["m22"] = 1
+    if MapHas(dict, "m41") is false then if MapHas(dict, "e") is true then set dict["m41"] = dict["e"] else set dict["m41"] = 0
+    if MapHas(dict, "m42") is false then if MapHas(dict, "f") is true then set dict["m42"] = dict["f"] else set dict["m42"] = 0
+
+clause matrix-validate-and-fixup: To validate and fixup a `DOMMatrixInit` dictionary _dict_, run the following steps:
+
+  operation ValidateAndFixup(dict): normal | throw
+    perform ? ValidateAndFixup2D(dict)
+    if MapHas(dict, "is2D") is true and dict["is2D"] is true and (dict["m13"] is not 0 or dict["m14"] is not 0 or dict["m23"] is not 0 or dict["m24"] is not 0 or dict["m31"] is not 0 or dict["m32"] is not 0 or dict["m34"] is not 0 or dict["m43"] is not 0 or dict["m33"] is not 1 or dict["m44"] is not 1) then throw TypeError
+    if MapHas(dict, "is2D") is false and (dict["m13"] is not 0 or dict["m14"] is not 0 or dict["m23"] is not 0 or dict["m24"] is not 0 or dict["m31"] is not 0 or dict["m32"] is not 0 or dict["m34"] is not 0 or dict["m43"] is not 0 or dict["m33"] is not 1 or dict["m44"] is not 1) then set dict["is2D"] = false
+    if MapHas(dict, "is2D") is false then set dict["is2D"] = true

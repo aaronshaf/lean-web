@@ -1,0 +1,63 @@
+# What the words of this text's steps mean here: under each meaning the wordings that say it, with a place for each part ($a) and
+# with the links of the words. The steps are printed back with them, and what is printed is the published text (docs/notation.md,
+# "The dictionary of a text"). `notation web lists` writes this file, and `gen --check` compares it.
+#
+# In a web standard these words of the notation call what the Infra Standard defines (spec-data/infra/): x[i] is ItemAt, set x[i] = v is
+# SetItemAt, x contains i is IsAnItemOf, #isEmpty(x) is HasNoItems, #listLength(x) is SizeOf, #copy(x) is CloneOf, #remove(i, x) is
+# RemoveItem, and for each (k, v) in x goes through PairsOf(x).
+
+[line]
+else
+  ↪ Otherwise
+else if a is not ~none~ and b is not ~none~ and HasNoURL(a) is true and HasNoURL(b) is true and #listLength(a) is not #listLength(b) and HaveTheSameFunctionsInTheSameOrder(a, b) is true then
+  ↪ If both filters have a ⟦<filter-value-list>⟧(#typedef-filter-value-list) of different length without ⟦<url>⟧(#typedef-filter-url) and for each ⟦<filter-function>⟧(#typedef-filter-function) for which there is a corresponding item in each list
+else if a is ~none~ and b is not ~none~ and HasNoURL(b) is true or b is ~none~ and a is not ~none~ and HasNoURL(a) is true then
+  ↪ If one filter is none and the other is a ⟦<filter-value-list>⟧(#typedef-filter-value-list) without ⟦<url>⟧(#typedef-filter-url)
+else if name is "drop-shadow" then
+  ↪ ⟦<drop-shadow()>⟧(#funcdef-filter-drop-shadow)
+else if name is "hue-rotate" then
+  ↪ ⟦<hue-rotate()>⟧(#funcdef-filter-hue-rotate)
+else if name is one of ("brightness", "contrast", "grayscale", "invert", "opacity", "saturate", "sepia") then
+  ↪ ⟦<brightness()>⟧(#funcdef-filter-brightness) ↪ ⟦<contrast()>⟧(#funcdef-filter-contrast) ↪ ⟦<grayscale()>⟧(#funcdef-filter-grayscale) ↪ ⟦<invert()>⟧(#funcdef-filter-invert) ↪ ⟦<opacity()>⟧(#funcdef-filter-opacity) ↪ ⟦<saturate()>⟧(#funcdef-filter-saturate) ↪ ⟦<sepia()>⟧(#funcdef-filter-sepia)
+else if type is "hueRotate" then
+  ↪ if `type=*"hueRotate"*`
+else if type is "saturate" then
+  ↪ if `type=*"saturate"*`
+if a is not ~none~ and b is not ~none~ and HasNoURL(a) is true and HasNoURL(b) is true and #listLength(a) = #listLength(b) and HaveTheSameFunctionsInTheSameOrder(a, b) is true then
+  ↪ If both filters have a ⟦<filter-value-list>⟧(#typedef-filter-value-list) of same length without ⟦<url>⟧(#typedef-filter-url) and for each ⟦<filter-function>⟧(#typedef-filter-function) for which there is a corresponding item in each list
+if a is ~none~ then set a = TheInitialFunctionsOf(b) else set b = TheInitialFunctionsOf(a)
+  Replace none with the corresponding ⟦<filter-value-list>⟧(#typedef-filter-value-list) of the other filter. The new ⟦<filter-function>⟧(#typedef-filter-function)s must be initialized to their initial values for interpolation.
+if name is "blur" then
+  ↪ ⟦<blur()>⟧(#funcdef-filter-blur)
+if type is "matrix" then
+  ↪ if `type=*"matrix"*`
+let (longA, longB) = WithInitialFunctionsAppendedToTheShorter(a, b); set a = longA; set b = longB
+  Append the missing equivalent ⟦<filter-function>⟧(#typedef-filter-function)s from the longer list to the end of the shorter list. The new added <filter-function>s must be initialized to their initial values for interpolation.
+let blurred = FeGaussianBlur(TheAlphaChannelOf(input), element.[[stdDeviation]])
+  Take the alpha channel of the input to the ⟦feDropShadow⟧(#elementdef-fedropshadow) filter primitive and the ⟦stdDeviation⟧(#element-attrdef-fedropshadow-stddeviation) on the feDropShadow and do processing as if the following ⟦feGaussianBlur⟧(#elementdef-fegaussianblur) was applied: `&lt;feGaussianBlur in=*"alpha-channel-of-feDropShadow-in"* stdDeviation=*"stdDeviation-of-feDropShadow"*/> `
+let flood = FeFlood(TheFloodColorOf(element), TheFloodOpacityOf(element))
+  Do processing as if an ⟦feFlood⟧(#elementdef-feflood) element with ⟦flood-color⟧(#propdef-flood-color) and ⟦flood-opacity⟧(#propdef-flood-opacity) as specified on the ⟦feDropShadow⟧(#elementdef-fedropshadow) was applied: `&lt;feFlood flood-color=*"flood-color-of-feDropShadow"* flood-opacity=*"flood-opacity-of-feDropShadow"*/> `
+let offsetBlur = FeOffset(blurred, element.[[dx]], element.[[dy]])
+  Offset the result of step 1 by ⟦dx⟧(#element-attrdef-fedropshadow-dx) and ⟦dy⟧(#element-attrdef-fedropshadow-dy) as specified on the ⟦feDropShadow⟧(#elementdef-fedropshadow) element, equivalent to applying an ⟦feOffset⟧(#elementdef-feoffset) with these parameters: `&lt;feOffset dx=*"dx-of-feDropShadow"* dy=*"dy-of-feDropShadow"* result=*"offsetblur"*/> `
+let shadow = FeComposite("in", flood, offsetBlur)
+  Composite the result of the ⟦feFlood⟧(#elementdef-feflood) in step 3 with the result of the ⟦feOffset⟧(#elementdef-feoffset) in step 2 as if an ⟦feComposite⟧(#elementdef-fecomposite) filter primitive with `operator=*"in"*` was applied: `&lt;feComposite in2=*"offsetblur"* operator=*"in"*/> `
+return FeMerge(« shadow, input »)
+  Finally merge the result of the previous step, doing processing as if the following ⟦feMerge⟧(#elementdef-femerge) was performed: `&lt;feMerge> &lt;feMergeNode/> &lt;feMergeNode in=*"in-of-feDropShadow"*/> &lt;/feMerge> `
+return InterpolatedAsALength(Va, Vb, p)
+  Interpolate values as length ⟦by computed value⟧(web-animations-1#by-computed-value).
+return InterpolatedAsANumber(TheNumberOfAPercentage(Va), TheNumberOfAPercentage(Vb), p)
+  Convert percentage values to numbers with 0% being relative to 0 and 100% relative to 1. Interpolate values as number ⟦by computed value⟧(web-animations-1#by-computed-value).
+return InterpolatedAsANumber(Va, Vb, p)
+  Interpolate values as number ⟦by computed value⟧(web-animations-1#by-computed-value).
+return InterpolatedAsAShadowList(Va, Vb, p)
+  Interpolate values as shadow list as ⟦repeatable list⟧(web-animations-1#repeatable-list).
+return InterpolatedDiscretely(a, b, p)
+  Use discrete interpolation.
+return InterpolatedFunctionByFunction(a, b, p)
+  Interpolate each ⟦<filter-function>⟧(#typedef-filter-function) pair following the rules in section ⟦Interpolation of Filter Functions⟧(#interpolation-of-filter-functions).
+return TheIdentityColorMatrix()
+  defaults to the identity matrix
+return « 0 »
+  defaults to the value 0 which results in the identity matrix.
+return « 1 »
+  defaults to the value 1

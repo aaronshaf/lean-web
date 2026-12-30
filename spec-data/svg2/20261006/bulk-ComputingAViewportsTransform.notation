@@ -1,0 +1,17 @@
+clause ComputingAViewportsTransform: This process converts the min-x, min-y, width and height values of a viewBox attribute, the position and size of the element on which the viewBox attribute is defined, and the value of the preserveAspectRatio attribute on that element into a translation and a scale that is applied to content contained by the element.
+
+  operation ComputeTheEquivalentTransformOfAnSVGViewport(element)
+    let (vbX, vbY, vbWidth, vbHeight) = TheValuesOfTheViewBoxAttributeOf(element)
+    let (eX, eY, eWidth, eHeight) = ThePositionAndSizeOf(element)
+    let align = TheAlignValueOfPreserveAspectRatioOf(element)
+    let meetOrSlice = TheMeetOrSliceValueOfPreserveAspectRatioOf(element)
+    let scaleX = eWidth / vbWidth
+    let scaleY = eHeight / vbHeight
+    if align is not "none" and meetOrSlice is "meet" then set scaleX = #min(scaleX, scaleY); set scaleY = scaleX
+    else if align is not "none" and meetOrSlice is "slice" then set scaleX = #max(scaleX, scaleY); set scaleY = scaleX
+    let translateX = eX - vbX * scaleX
+    let translateY = eY - vbY * scaleY
+    if ContainsTheString(align, "xMid") is true then set translateX = translateX + (eWidth - vbWidth * scaleX) / 2
+    if ContainsTheString(align, "xMax") is true then set translateX = translateX + (eWidth - vbWidth * scaleX)
+    if ContainsTheString(align, "YMid") is true then set translateY = translateY + (eHeight - vbHeight * scaleY) / 2
+    if ContainsTheString(align, "YMax") is true then set translateY = translateY + (eHeight - vbHeight * scaleY)

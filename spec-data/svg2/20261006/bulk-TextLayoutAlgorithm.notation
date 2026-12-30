@@ -1,0 +1,169 @@
+clause TextLayoutAlgorithm/1: The SVG specific text layout algorithm is as follows:
+
+  operation TheSVGSpecificTextLayoutAlgorithm(text)
+    in parts
+      let root = TheTypographicCharacterPositionsOf(text)
+      let count = TheNumberOfDOMCharactersIn(text)
+      in one step
+        let result = #listOf(count, ~uninitialized~)
+        for each index in TheExclusiveRange(0, count) do set result[index] = new character information { [[global index number]]: index, [[x]]: ~unspecified~, [[y]]: ~unspecified~, [[rotate]]: ~unspecified~, [[hidden]]: false, [[addressable]]: true, [[middle]]: false, [[anchored chunk]]: false }
+        if #isEmpty(result) then return result
+      let CSSPositions = #listOf(count, Point(0, 0))
+      let horizontal = IsTheWritingModeHorizontal(text)
+    for each i in TheIndexesOf(result)
+      if IsNotAddressable(text, i) is true then set result[i].[[addressable]] = false
+      if IsALaterCharacterOfATypographicCharacter(root, i) is true then set result[i].[[middle]] = true
+      if IsAtTheBeginningOfALine(root, i) is true then set result[i].[[anchored chunk]] = true
+      if result[i].[[addressable]] is true and result[i].[[middle]] is false then set CSSPositions[i] = ThePositionOfTheTypographicCharacter(root, i) else if i > 0 then set CSSPositions[i] = CSSPositions[i - 1]
+    in parts
+      in parts
+        let resolveX = #listOf(count, ~unspecified~); let resolveY = #listOf(count, ~unspecified~); let resolveDx = #listOf(count, ~unspecified~); let resolveDy = #listOf(count, ~unspecified~)
+        set inTextPath = false
+        perform #following().(text)
+      let resolveCharacterPositioning = closure(node)
+        if IsAnSVGElementNamed(node, "text") is true or IsAnSVGElementNamed(node, "tspan") is true then
+          let index = TheGlobalIndexNumberOfTheFirstCharacterIn(node)
+          let x = TheListOfValuesOf(node, "x"); let y = TheListOfValuesOf(node, "y"); let dx = TheListOfValuesOf(node, "dx"); let dy = TheListOfValuesOf(node, "dy"); let rotate = TheListOfValuesOf(node, "rotate")
+          if inTextPath is false then let newChunkCount = #max(#listLength(x), #listLength(y)) else if horizontal is true then let newChunkCount = #listLength(x) else let newChunkCount = #listLength(y)
+          let length = TheNumberOfDOMCharactersIn(node)
+          let i = 0; let j = 0
+          while j < length
+            if result[index + j].[[addressable]] is true then
+              if i < newCheckCount then set result[index + j].[[anchored chunk]] = true else set result[index + j].[[anchored chunk]] = false
+              if i < #listLength(x) then set resolveX[index + j] = x[i]
+              if inTextPath is true and horizontal is false then set resolveX[index] = ~unspecified~
+              if i < #listLength(y) then set resolveY[index + j] = y[i]
+              if inTextPath is true and horizontal is true then set resolveY[index] = ~unspecified~
+              if i < #listLength(dx) then set resolveDx[index + j] = dy[i]
+              if i < #listLength(dy) then set resolveDy[index + j] = dy[i]
+              if i < #listLength(rotate) then set result[index + j].[[rotate]] = rotate[i] else if #listLength(rotate) is not 0 then set result[index + j] = result[index + j - 1]
+              set i = i + 1
+            set j = j + 1
+        if IsAnSVGElementNamed(node, "textPath") is true then
+          let index = TheGlobalIndexNumberOfTheFirstCharacterIn(node)
+          set result[index].[[anchored chunk]] = true
+          set inTextPath = true
+        for each child in TheChildNodesOf(node)
+          perform resolveCharacterPositioning.(child)
+        if IsAnSVGElementNamed(node, "textPath") is true then
+          set inTextPath = false
+    in parts
+      let shift = Point(0, 0)
+      for each i in TheIndexesOf(result)
+        in one step
+          if resolveDx[i] is ~unspecified~ then set resolveDx[i] = 0
+          if resolveDy[i] is ~unspecified~ then set resolveDy[i] = 0
+        set shift.[[x]] = shift.[[x]] + resolveDx[i]; set shift.[[y]] = shift.[[y]] + resolveDy[i]
+        set result[i].[[x]] = CSSPositions[i].[[x]] + shift.[[x]]; set result[i].[[y]] = CSSPositions[i].[[y]] + shift.[[y]]
+    in parts
+      in parts
+        let resolvedDescendantNodesOf = steps(given node: return all one in TheDescendantsOf(node) satisfying (HasAValidTextLength(one) is true and not some other in TheDescendantsOf(node) satisfies (HasAValidTextLength(other) is true and IsAnAncestorOf(other, one) is true)))
+        perform #following().(text)
+      let resolveTextLength = closure(node)
+        for each child in TheChildNodesOf(node)
+          perform resolveTextLength.(child)
+        if (IsAnSVGElementNamed(node, "text") is true or IsAnSVGElementNamed(node, "tspan") is true) and HasAValidTextLength(node) is true then
+          let a = +∞; let b = -∞
+          let i = TheGlobalIndexNumberOfTheFirstCharacterIn(node); let j = TheGlobalIndexNumberOfTheLastCharacterIn(node)
+          for each k in TheAddressableIndexesFrom(result, i, j)
+            if IsALinefeedOrCarriageReturn(text, k) is true then return ~unused~
+            if horizontal is true then let pos = result[k].[[x]] else let pos = result[k].[[y]]
+            let advance = TheAdvanceOfTheTypographicCharacterAt(root, k)
+            set a = #min(a, pos, pos + advance)
+            set b = #max(b, pos, pos + advance)
+          if a is not +∞ then
+            let delta = TheComputedTextLengthOf(node) - (b - a)
+            let n = TheNumberOfTypographicCharactersIn(node, resolvedDescendantNodesOf.(node))
+            set n = n + #listLength(resolvedDescendantNodesOf.(node)) - 1
+            let d = delta / n
+            let shift = 0
+            for each k in TheNumbersFrom(i, j)
+              if horizontal is true then set result[k].[[x]] = result[k].[[x]] + shift else set result[k].[[y]] = result[k].[[y]] + shift
+              if result[k].[[middle]] is false and IsInAResolvedDescendantNodeButNotItsFirstCharacter(k, resolvedDescendantNodesOf.(node)) is false then set shift = shift + d
+    in parts
+      let shift = Point(0, 0)
+      let index = 1
+      while index < count
+        if resolveX[index] is not ~unspecified~ then set shift.[[x]] = resolveX[index] - result[index].[[x]]
+        if resolveY[index] is not ~unspecified~ then set shift.[[y]] = resolveY[index] - result[index].[[y]]
+        set result[index].[[x]] = result[index].[[x]] + shift.[[x]]; set result[index].[[y]] = result[index].[[y]] + shift.[[y]]
+        if result[index].[[middle]] is true and result[index].[[anchored chunk]] is true then
+          set result[index].[[anchored chunk]] = false
+          if index + 1 < count then set result[index + 1].[[anchored chunk]] = true
+        set index = index + 1
+    in parts
+      for each (i, j) in TheAnchoredChunksOf(result)
+        in parts
+          let a = +∞; let b = -∞
+          for each k in TheAddressableIndexesFrom(result, i, j)
+            if horizontal is true then let pos = result[k].[[x]] else let pos = result[k].[[y]]
+            let advance = TheAdvanceOfTheTypographicCharacterAt(root, k)
+            set a = #min(a, pos, pos + advance)
+            set b = #max(b, pos, pos + advance)
+          if a is not +∞ then
+            if horizontal is true then let shift = result[i].[[x]] else let shift = result[i].[[y]]
+            in parts
+              if TheTextAnchorAndDirectionAt(text, i) is one of (~start ltr~, ~end rtl~) then
+                set shift = shift - a
+              else if TheTextAnchorAndDirectionAt(text, i) is one of (~start rtl~, ~end ltr~) then
+                set shift = shift - b
+              else if TheTextAnchorAndDirectionAt(text, i) is one of (~middle ltr~, ~middle rtl~) then
+                set shift = shift - (a + b) / 2
+            for each k in TheNumbersFrom(i, j)
+              if horizontal is true then set result[k].[[x]] = result[k].[[x]] + shift else set result[k].[[y]] = result[k].[[y]] + shift
+    in parts
+      let index = 0
+      let inPath = false
+      let afterPath = false
+      let pathEnd = Point(0, 0)
+      while index < count
+        if IsWithinATextPath(text, i) is true and CorrespondsToATypographicCharacter(root, i) is true then
+          set inPath = true
+          if result[index].[[middle]] is false then
+            let path = TheEquivalentPathReferencedByTheTextPathAround(text, index)
+            if TheSideOfTheTextPathAround(text, index) is "right" then set path = ReversedPath(path)
+            let length = TheLengthOfAPath(path)
+            let offset = TheStartOffsetOfTheTextPathAround(text, index)
+            let advance = TheAdvanceOfTheTypographicCharacterAt(root, k)
+            let x = result[index].[[x]]; let y = result[index].[[y]]; let angle = result[index].[[rotate]]
+            in parts
+              if horizontal is true then
+                let mid = x + advance / 2 + offset
+              else if horizontal is false then
+                let mid = y + advance / 2 + offset
+            if IsAClosedSubpath(path) is false and (mid < 0 or mid > length) then set result[index].[[hidden]] = true
+            if IsAClosedSubpath(path) is true then
+              if TheTextAnchorAndDirectionAt(text, index) is one of (~start ltr~, ~end rtl~) then
+                if mid - offset < 0 or mid - offset > length then set result[index].[[hidden]] = true
+              else if TheTextAnchorAndDirectionAt(text, index) is one of (~middle ltr~, ~middle rtl~) then
+                if mid - offset < - length / 2 or mid - offset > length / 2 then set result[index].[[hidden]] = true
+              else if TheTextAnchorAndDirectionAt(text, index) is one of (~start rtl~, ~end ltr~) then
+                if mid - offset < - length or mid - offset > 0 then set result[index].[[hidden]] = true
+              set mid = mid modulo length
+            if result[index].[[hidden]] is false then
+              let point = ThePositionAlongAPath(path, mid); let t = TheUnitTangentAlongAPath(path, mid)
+              in parts
+                if horizontal is true then
+                  let n = TheUnitVectorTurnedBy(t, 90)
+                  let o = TheHorizontalDistanceFromTheCenterOfTheGlyphToTheAlignmentPoint(root, index)
+                  perform SetThePositionIn(result[index], PointPlus(point, - o, t, y, n))
+                  let r = TheAngleFromThePositiveXAxisTo(t)
+                  set result[index].[[rotate]] = angle + r
+                else if horizontal is false then
+                  let n = TheUnitVectorTurnedBy(t, -90)
+                  let o = TheVerticalDistanceFromTheCenterOfTheGlyphToTheAlignmentPoint(root, index)
+                  perform SetThePositionIn(result[index], PointPlus(point, - o, t, x, n))
+                  let r = TheAngleFromThePositiveYAxisTo(t)
+                  set result[index].[[rotate]] = angle + r
+          else
+            set result[index].[[x]] = result[index - 1].[[x]]; set result[index].[[y]] = result[index - 1].[[y]]; set result[index].[[rotate]] = result[index - 1].[[rotate]]
+        if IsWithinATextPath(text, i) is false and CorrespondsToATypographicCharacter(root, i) is true then
+          if inPath is true then
+            let inPath = false
+            set afterPath = true
+            set pathEnd = TheVectorBetween(TheEndPointOfThePathOfTheLastTextPathBefore(text, index), result[index])
+          if afterPath is true then
+            if result[index].[[anchored chunk]] is true then set afterPath = false
+            else set result[index].[[x]] = result[index].[[x]] + pathEnd.[[x]]; set result[index].[[y]] = result[index].[[y]] + pathEnd.[[y]]
+        set index = index + 1
+    return result

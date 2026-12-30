@@ -1,0 +1,61 @@
+# What sentences of the Filter Effects Module say, one by one.
+
+[definitions]
+feColorMatrixElement/1: operation TheDefaultValuesOf(type)
+interpolation-of-filter-functions+1: operation InterpolateAFilterFunction(name, Va, Vb, p)
+interpolation-of-filters+1: operation InterpolateFilters(a, b, p)
+feDropShadowElement: operation TheResultOfFeDropShadow(input, element)
+
+[line]
+if name is "blur" then
+  ↪ <blur()>
+return InterpolatedAsALength(Va, Vb, p)
+  Interpolate values as length by computed value.
+else if name is one of ("brightness", "contrast", "grayscale", "invert", "opacity", "saturate", "sepia") then
+  ↪ <brightness()> ↪ <contrast()> ↪ <grayscale()> ↪ <invert()> ↪ <opacity()> ↪ <saturate()> ↪ <sepia()>
+return InterpolatedAsANumber(TheNumberOfAPercentage(Va), TheNumberOfAPercentage(Vb), p)
+  Convert percentage values to numbers with 0% being relative to 0 and 100% relative to 1. Interpolate values as number by computed value.
+else if name is "hue-rotate" then
+  ↪ <hue-rotate()>
+return InterpolatedAsANumber(Va, Vb, p)
+  Interpolate values as number by computed value.
+else if name is "drop-shadow" then
+  ↪ <drop-shadow()>
+return InterpolatedAsAShadowList(Va, Vb, p)
+  Interpolate values as shadow list as repeatable list.
+if type is "matrix" then
+  ↪ if `type=*"matrix"*`
+return TheIdentityColorMatrix()
+  defaults to the identity matrix
+else if type is "saturate" then
+  ↪ if `type=*"saturate"*`
+return « 1 »
+  defaults to the value 1
+else if type is "hueRotate" then
+  ↪ if `type=*"hueRotate"*`
+return « 0 »
+  defaults to the value 0 which results in the identity matrix.
+let blurred = FeGaussianBlur(TheAlphaChannelOf(input), element.[[stdDeviation]])
+  Take the alpha channel of the input to the feDropShadow filter primitive and the stdDeviation on the feDropShadow and do processing as if the following feGaussianBlur was applied: `<feGaussianBlur in=*"alpha-channel-of-feDropShadow-in"* stdDeviation=*"stdDeviation-of-feDropShadow"*/> `.
+let offsetBlur = FeOffset(blurred, element.[[dx]], element.[[dy]])
+  Offset the result of step 1 by dx and dy as specified on the feDropShadow element, equivalent to applying an feOffset with these parameters: `<feOffset dx=*"dx-of-feDropShadow"* dy=*"dy-of-feDropShadow"* result=*"offsetblur"*/> `.
+let flood = FeFlood(TheFloodColorOf(element), TheFloodOpacityOf(element))
+  Do processing as if an feFlood element with flood-color and flood-opacity as specified on the feDropShadow was applied: `<feFlood flood-color=*"flood-color-of-feDropShadow"* flood-opacity=*"flood-opacity-of-feDropShadow"*/> `.
+let shadow = FeComposite("in", flood, offsetBlur)
+  Composite the result of the feFlood in step 3 with the result of the feOffset in step 2 as if an feComposite filter primitive with `operator=*"in"*` was applied: `<feComposite in2=*"offsetblur"* operator=*"in"*/> `.
+return FeMerge(« shadow, input »)
+  Finally merge the result of the previous step, doing processing as if the following feMerge was performed: `<feMerge> <feMergeNode/> <feMergeNode in=*"in-of-feDropShadow"*/> </feMerge> `.
+if a is not ~none~ and b is not ~none~ and HasNoURL(a) is true and HasNoURL(b) is true and #listLength(a) = #listLength(b) and HaveTheSameFunctionsInTheSameOrder(a, b) is true then
+  If both filters have a <filter-value-list> of same length without <url> and for each <filter-function> for which there is a corresponding item in each list:
+return InterpolatedFunctionByFunction(a, b, p)
+  Interpolate each <filter-function> pair following the rules in section Interpolation of Filter Functions.
+else if a is not ~none~ and b is not ~none~ and HasNoURL(a) is true and HasNoURL(b) is true and #listLength(a) is not #listLength(b) and HaveTheSameFunctionsInTheSameOrder(a, b) is true then
+  Otherwise, if both filters have a <filter-value-list> of different length without <url> and for each <filter-function> for which there is a corresponding item in each list:
+let (longA, longB) = WithInitialFunctionsAppendedToTheShorter(a, b); set a = longA; set b = longB
+  Append the missing equivalent <filter-function>s from the longer list to the end of the shorter list. The new added <filter-function>s must be initialized to their initial values for interpolation.
+else if (a is ~none~ and b is not ~none~ and HasNoURL(b) is true) or (b is ~none~ and a is not ~none~ and HasNoURL(a) is true) then
+  Otherwise, if one filter is none and the other is a <filter-value-list> without <url>:
+if a is ~none~ then set a = TheInitialFunctionsOf(b) else set b = TheInitialFunctionsOf(a)
+  Replace none with the corresponding <filter-value-list> of the other filter. The new <filter-function>s must be initialized to their initial values for interpolation.
+return InterpolatedDiscretely(a, b, p)
+  Use discrete interpolation.

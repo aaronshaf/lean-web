@@ -956,6 +956,143 @@ The reference is RFC 6386, and in it the program of §20, which defines the form
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision, Dec 30 2026, that it covers a correction for which decoders were run that show the reading.
 - **Tests**: the case `rfc6386/short-frames`; `corrections_of_vp8_have_a_page_and_an_entry`.
 
+## Pictures and geometry
+
+### `fromFloat64Array` takes 16 numbers (Geometry Interfaces 1 §6.3, step 2)
+
+- **The reference**: step 2 of `DOMMatrix.fromFloat64Array` and `DOMMatrixReadOnly.fromFloat64Array` asks whether _array32_ has 16 elements. The methods have _array64_ only.
+- **Here** ([matrix-from-float64-array](docs/spec-issues/matrix-from-float64-array.md)): the step asks for the length of _array64_. The correction is in `spec-data/geometry/20251204/corrections.txt`, and holds in every profile.
+- **Why**: read as written, nothing says what happens for an array with 16 elements. The draft after this version has it so.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 29 2026, make a 3D matrix of 16 numbers.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### The string of a 3D matrix has sixteen numbers (Geometry Interfaces 1 §6.5, step 4)
+
+- **The reference**: the string of a matrix that is not 2D has `m11` to `m24` and `m41` to `m44`.
+- **Here** ([dommatrix-string](docs/spec-issues/dommatrix-string.md)): it has `m31` to `m34` too. The correction is in `spec-data/geometry/20251204/corrections.txt`, and holds in every profile.
+- **Why**: read as written, the string is no transform of CSS, though the text says that it is one. The draft after this version has it so.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 30 2026, write all sixteen.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### A quad without a point has the origin there (Geometry Interfaces 1 §5, steps 1 to 4)
+
+- **The reference**: each point of a quad is made of a member of the dictionary “if it exists”. Nothing says what it is when it does not.
+- **Here** ([domquad-without-points](docs/spec-issues/domquad-without-points.md)): it is a new `DOMPoint`. The correction is in `spec-data/geometry/20251204/corrections.txt`, and holds in every profile.
+- **Why**: the dictionary requires none of its members, and the attributes of a quad are points and never *null*.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 30 2026, have (0, 0, 0, 1) for each point that is not given.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### The text of a canvas takes the language and direction of its own context (HTML §4.12.5.1.5, steps 5.1 and 7.3.1)
+
+- **The reference**: for *"inherit"*, the text preparation algorithm asks for “_object_'s font style source object”, and has no _object_.
+- **Here** ([canvas-text-source-object](docs/spec-issues/canvas-text-source-object.md)): the steps ask _target_, the context whose text is drawn. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
+- **Why**: read as written, no text can be drawn with the values that a context starts with. The newest text of the standard has it so.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 29 2026, draw text from right to left on a canvas with `direction: rtl`.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### Every subpath of a canvas has its dashes (HTML §4.12.5.1.4, trace a path, step 8.20)
+
+- **The reference**: a subpath that ends in a gap ends the loop over all subpaths, so those behind it stay solid.
+- **Here** ([canvas-dashes-of-later-subpaths](docs/spec-issues/canvas-dashes-of-later-subpaths.md)): the loop goes on with the next subpath. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
+- **Why**: the substep for a dash that goes beyond the end says it so. A change of the standard with the same words is open.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 30 2026, dash the second line as the first one.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### Dashes of length 0 only are none (HTML §4.12.5.1.4, trace a path, step 6)
+
+- **The reference**: a dash list with zeros only is not empty, and the substeps for the dashes never end.
+- **Here** ([canvas-dashes-of-zero](docs/spec-issues/canvas-dashes-of-zero.md)): the path is traced without dashes. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
+- **Why**: read as written, `setLineDash([0, 0])` stops a page for ever. A change of the standard with the same words is open.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 30 2026, draw a solid line.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### A curve goes on from the last point of a canvas path (HTML §4.12.5.1.6, `quadraticCurveTo`, `bezierCurveTo`, `arcTo`, step 2)
+
+- **The reference**: the need new subpath flag of a path is set when the path is created, and only “ensure there is a subpath” unsets it. So the first curve behind a `moveTo` begins a subpath of its own.
+- **Here** ([canvas-need-new-subpath](docs/spec-issues/canvas-need-new-subpath.md)): the three methods ensure that there is a subpath where the path has none. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
+- **Why**: read as written, a curve begins at its control point and not at the point that `moveTo` gave. `lineTo` asks whether the path has no subpaths.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 30 2026, begin the curve at the last point, and in an empty path at the control point.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### `createImageData(imageData)` takes the color space of its argument (HTML §4.12.5.1.16, step 2)
+
+- **The reference**: the color space and the pixel format of the new object are “this's”, and a context has neither attribute.
+- **Here** ([canvas-create-image-data](docs/spec-issues/canvas-create-image-data.md)): they are those of _imageData_. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
+- **Why**: read as written, the step asks for something that is not there. The introduction of the method says it so, and the standard has the words of the correction since Oct 25 2026.
+- **Browsers**: Chromium 159.0.8154.112, which ran the page's program on Dec 30 2026, takes the color space of the argument. Firefox 162.0.2 has no color spaces in `ImageData`.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### `checkIntersection` and `checkEnclosure` look for their own names (SVG 2 §5.13.2, step 1)
+
+- **The reference**: the steps of both methods find descendants “depending on what method we are in”, with cases for `getIntersectionList` and `getEnclosureList` only.
+- **Here** ([svg-check-intersection](docs/spec-issues/svg-check-intersection.md)): the cases are the two methods themselves. The correction is in `spec-data/svg2/20261006/corrections.txt`, and holds in every profile.
+- **Why**: read as written, both return *false* for every element that draws something.
+- **Browsers**: Chromium 159.0.8154.112, which ran the page's program on Dec 29 2026, answers by the two methods. Firefox 162.0.2 has neither of them.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### `selectSubString` can select the last character (SVG 2 §11.13.1, step 4)
+
+- **The reference**: the method throws an IndexSizeError when _charnum_ + _nchars_ is the number of characters or more.
+- **Here** ([svg-select-sub-string](docs/spec-issues/svg-select-sub-string.md)): it throws only when _charnum_ is, and a selection stops at the last character. The correction is in `spec-data/svg2/20261006/corrections.txt`, and holds in every profile.
+- **Why**: read as written, the last character of a text can not be selected.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 29 2026, do this, also for `selectSubString(0, 10)` of six characters.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### The layout of SVG's text uses the names that its steps have made (SVG 2 §11.5)
+
+- **The reference**: nine steps name something that is not there or that belongs to another step: _new_check_count_, `dy` for `dx`, a loop's variable outside of the loop, 1 for the first character.
+- **Here** ([svg-text-layout](docs/spec-issues/svg-text-layout.md)): each has the name that is meant; the page lists them. The correction is in `spec-data/svg2/20261006/corrections.txt`, and holds in every profile.
+- **Why**: read as written, a run stops at the first text, and with that name put right the `x` and `y` of a first character would do nothing.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 29 2026, place characters by `x`, `dx`, `dy` and `rotate` as the corrected steps do. Firefox adds `y` for text on a horizontal path, which the text ignores and Chromium too.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### The stroke of an SVG shape is as wide as `stroke-width` (SVG 2 §13.5.7)
+
+- **The reference**: a stroke has all points within `stroke-width` of the path; it is made as the union with a shape that is not there; `pathLength` makes a dash shorter where it is to make it longer; a closed subpath without dashes gets two caps and no join at its start; the line join region is asked for where none was made.
+- **Here** ([svg-stroke-shape](docs/spec-issues/svg-stroke-shape.md)): half of the width on each side, the union of the dashes, `pathLength` the other way around, a join and no caps for a closed subpath without dashes, and the miter only for `miter`. The correction is in `spec-data/svg2/20261006/corrections.txt`, and holds in every profile.
+- **Why**: read as written, a run stops, and the shape is not that of the text's own properties `stroke-width`, `stroke-linecap` and `pathLength`.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 29 2026, answer `isPointInStroke` as the corrected steps do.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### `getCharNumAtPosition` goes through all characters (SVG 2 §11.13.1, step 5)
+
+- **The reference**: a loop “while _charnum_ < _last_” has no step that changes _charnum_, and _last_ is the index of the last character.
+- **Here** ([svg-get-char-num-at-position](docs/spec-issues/svg-get-char-num-at-position.md)): it goes on up to _last_, and adds 1 each time. The correction is in `spec-data/svg2/20261006/corrections.txt`, and holds in every profile.
+- **Why**: read as written, the method never ends for a text with two characters or more.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 30 2026, find each of six characters, and -1 beside them.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### `consolidate` multiplies the transforms before it removes them (SVG 2 §8.14.2, steps 3 and 5)
+
+- **The reference**: step 3 empties the list, and step 5 multiplies the matrices of all transforms in it.
+- **Here** ([svg-consolidate](docs/spec-issues/svg-consolidate.md)): the product is made before the list is emptied. The correction is in `spec-data/svg2/20261006/corrections.txt`, and holds in every profile.
+- **Why**: read as written, the product is always the identity matrix. A change of the text with the same order is open.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 30 2026, give the product of both transforms. Chromium leaves the attribute as it was, which the text does not.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### `removeItem` changes the attribute (SVG 2 §4.5.4)
+
+- **The reference**: `removeItem` detaches an item and removes it from the list. Every other method that changes the list reserializes the attribute.
+- **Here** ([svg-remove-item](docs/spec-issues/svg-remove-item.md)): so does `removeItem`. The correction is in `spec-data/svg2/20261006/corrections.txt`, and holds in every profile.
+- **Why**: read as written, the attribute has an item more than the list that reflects it. A change of the text with this step is open.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 30 2026, change the attribute, for points, lengths and transforms.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
 ## WGSL
 
 The reference is the W3C Candidate Recommendation Draft of Nov 28 2026. A correction of its grammar is in `subprojects/shaders/spec-data/wgsl/20261128/corrections.txt`, with the name in brackets: the reader reads the page as it is, and the generated grammar has these changes, for every profile. The other entries are by profile (`Shaders.Wgsl.Profile`): `standard` does what the text says, and that of a browser what the browser does. Chromium 159.0.8154.112 and Firefox 162.0.2 were run. WebKit's build for Linux has no WebGPU, so its profile is by its source at 89ba57fa, until somebody runs a build that has it.

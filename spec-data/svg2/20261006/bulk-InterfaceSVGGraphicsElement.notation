@@ -1,0 +1,19 @@
+clause __svg__SVGGraphicsElement__getCTM: The getCTM method is used to get the matrix that transforms the current element's coordinate system to its SVG viewport's coordinate system. When getCTM() is called, the following steps are run:
+
+  operation SVGGraphicsElement.getCTM(thisObject)
+    if IsInADocument(thisObject) is false then return null
+    if IsANonRenderedElement(thisObject) is true and CanTheStyleBeResolved(thisObject) is false then return null
+    in parts
+      if IsTheOutermostSVGElement(thisObject) is true then
+        let ctm = TheMatrixFromTheElementToTheViewportOfTheDocument(thisObject)
+      else
+        let ctm = TheMatrixFromTheElementToItsViewport(thisObject)
+    return ANewDetachedSVGMatrix(ctm)
+
+clause __svg__SVGGraphicsElement__getScreenCTM: The getScreenCTM method is used to get the matrix that transforms the current element's coordinate system to the coordinate system of the SVG viewport for the SVG document fragment. When getScreenCTM() is called, the following steps are run:
+
+  operation SVGGraphicsElement.getScreenCTM(thisObject)
+    if IsInADocument(thisObject) is false then return null
+    if IsANonRenderedElement(thisObject) is true and CanTheStyleBeResolved(thisObject) is false then return null
+    let ctm = TheMatrixFromTheElementToTheViewportOfTheDocument(thisObject)
+    return ANewDetachedSVGMatrix(ctm)

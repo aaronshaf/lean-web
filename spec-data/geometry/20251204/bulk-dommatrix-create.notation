@@ -1,0 +1,129 @@
+clause create-a-2d-matrix: To create a 2d matrix of type _type_ being either `DOMMatrixReadOnly` or `DOMMatrix`, with a sequence _init_ of 6 elements, follow these steps:
+
+  operation CreateA2dMatrix(type, init)
+    let matrix = NewObject(type)
+    set matrix.[[m11 element]] = init[0]; set matrix.[[m12 element]] = init[1]; set matrix.[[m21 element]] = init[2]; set matrix.[[m22 element]] = init[3]; set matrix.[[m41 element]] = init[4]; set matrix.[[m42 element]] = init[5]
+    set matrix.[[m13 element]] = 0; set matrix.[[m14 element]] = 0; set matrix.[[m23 element]] = 0; set matrix.[[m24 element]] = 0; set matrix.[[m31 element]] = 0; set matrix.[[m32 element]] = 0; set matrix.[[m34 element]] = 0; set matrix.[[m43 element]] = 0
+    set matrix.[[m33 element]] = 1; set matrix.[[m44 element]] = 1
+    set matrix.[[is 2D]] = true
+    return matrix
+
+clause create-a-3d-matrix: To create a 3d matrix with _type_ being either `DOMMatrixReadOnly` or `DOMMatrix`, with a sequence _init_ of 16 elements, follow these steps:
+
+  operation CreateA3dMatrix(type, init)
+    let matrix = NewObject(type)
+    set matrix.[[m11 element]] = init[0]; set matrix.[[m12 element]] = init[1]; set matrix.[[m13 element]] = init[2]; set matrix.[[m14 element]] = init[3]; set matrix.[[m21 element]] = init[4]; set matrix.[[m22 element]] = init[5]; set matrix.[[m23 element]] = init[6]; set matrix.[[m24 element]] = init[7]; set matrix.[[m31 element]] = init[8]; set matrix.[[m32 element]] = init[9]; set matrix.[[m33 element]] = init[10]; set matrix.[[m34 element]] = init[11]; set matrix.[[m41 element]] = init[12]; set matrix.[[m42 element]] = init[13]; set matrix.[[m43 element]] = init[14]; set matrix.[[m44 element]] = init[15]
+    set matrix.[[is 2D]] = false
+    return matrix
+
+clause dom-dommatrix-dommatrix: The `DOMMatrixReadOnly`(_init_) and the `DOMMatrix`(_init_) constructors must follow these steps:
+
+  operation new DOMMatrix(thisObject, optional init)
+    if init is not present then
+      return CreateA2dMatrix(TheInterface("DOMMatrix"), « 1, 0, 0, 1, 0, 0 »)
+    else if IsAValueOfTheIDLType(init, TheIDLType("DOMString")) is true then
+      if TheCurrentGlobalObject() is not an Object with slot [[Window]] then throw TypeError
+      let parsed = ParseAStringIntoAnAbstractMatrix(init); if parsed is ~failure~ then return ThrowCompletion(NewDOMException("SyntaxError")) else let matrix = parsed[0]; let the2dTransform = parsed[1]
+      in parts
+        if the2dTransform is true then
+          return CreateA2dMatrix(TheInterface("DOMMatrix"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m41 element]], matrix.[[m42 element]] »)
+        else
+          return CreateA3dMatrix(TheInterface("DOMMatrix"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m13 element]], matrix.[[m14 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m23 element]], matrix.[[m24 element]], matrix.[[m31 element]], matrix.[[m32 element]], matrix.[[m33 element]], matrix.[[m34 element]], matrix.[[m41 element]], matrix.[[m42 element]], matrix.[[m43 element]], matrix.[[m44 element]] »)
+    else if init is a List and #listLength(init) is 6 then
+      return CreateA2dMatrix(TheInterface("DOMMatrix"), init)
+    else if init is a List and #listLength(init) is 16 then
+      return CreateA3dMatrix(TheInterface("DOMMatrix"), init)
+    else
+      throw TypeError
+
+clause dom-dommatrixreadonly-dommatrixreadonly: The `DOMMatrixReadOnly`(_init_) and the `DOMMatrix`(_init_) constructors must follow these steps:
+
+  operation new DOMMatrixReadOnly(thisObject, optional init)
+    if init is not present then
+      return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), « 1, 0, 0, 1, 0, 0 »)
+    else if IsAValueOfTheIDLType(init, TheIDLType("DOMString")) is true then
+      if TheCurrentGlobalObject() is not an Object with slot [[Window]] then throw TypeError
+      let parsed = ParseAStringIntoAnAbstractMatrix(init); if parsed is ~failure~ then return ThrowCompletion(NewDOMException("SyntaxError")) else let matrix = parsed[0]; let the2dTransform = parsed[1]
+      in parts
+        if the2dTransform is true then
+          return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m41 element]], matrix.[[m42 element]] »)
+        else
+          return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m13 element]], matrix.[[m14 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m23 element]], matrix.[[m24 element]], matrix.[[m31 element]], matrix.[[m32 element]], matrix.[[m33 element]], matrix.[[m34 element]], matrix.[[m41 element]], matrix.[[m42 element]], matrix.[[m43 element]], matrix.[[m44 element]] »)
+    else if init is a List and #listLength(init) is 6 then
+      return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), init)
+    else if init is a List and #listLength(init) is 16 then
+      return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), init)
+    else
+      throw TypeError
+
+clause create-a-dommatrix-from-the-2d-dictionary: To create a `DOMMatrixReadOnly` from a 2D dictionary _other_ or to create a `DOMMatrix` from a 2D dictionary _other_, follow these steps:
+
+  operation CreateADOMMatrixFromA2DDictionary(other): normal | throw
+    perform ? ValidateAndFixup2D(other)
+    return CreateA2dMatrix(TheInterface("DOMMatrix"), « other["m11"], other["m12"], other["m21"], other["m22"], other["m41"], other["m42"] »)
+
+clause create-a-dommatrixreadonly-from-the-2d-dictionary: To create a `DOMMatrixReadOnly` from a 2D dictionary _other_ or to create a `DOMMatrix` from a 2D dictionary _other_, follow these steps:
+
+  operation CreateADOMMatrixReadOnlyFromA2DDictionary(other): normal | throw
+    perform ? ValidateAndFixup2D(other)
+    return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), « other["m11"], other["m12"], other["m21"], other["m22"], other["m41"], other["m42"] »)
+
+clause create-a-dommatrix-from-the-dictionary: To create a `DOMMatrixReadOnly` from a dictionary _other_ or to create a `DOMMatrix` from a dictionary _other_, follow these steps:
+
+  operation CreateADOMMatrixFromADictionary(other): normal | throw
+    perform ? ValidateAndFixup(other)
+    in parts
+      if other["is2D"] is true then
+        return CreateA2dMatrix(TheInterface("DOMMatrix"), « other["m11"], other["m12"], other["m21"], other["m22"], other["m41"], other["m42"] »)
+      else
+        return CreateA3dMatrix(TheInterface("DOMMatrix"), « other["m11"], other["m12"], other["m13"], other["m14"], other["m21"], other["m22"], other["m23"], other["m24"], other["m31"], other["m32"], other["m33"], other["m34"], other["m41"], other["m42"], other["m43"], other["m44"] »)
+
+clause create-a-dommatrixreadonly-from-the-dictionary: To create a `DOMMatrixReadOnly` from a dictionary _other_ or to create a `DOMMatrix` from a dictionary _other_, follow these steps:
+
+  operation CreateADOMMatrixReadOnlyFromADictionary(other): normal | throw
+    perform ? ValidateAndFixup(other)
+    in parts
+      if other["is2D"] is true then
+        return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), « other["m11"], other["m12"], other["m21"], other["m22"], other["m41"], other["m42"] »)
+      else
+        return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), « other["m11"], other["m12"], other["m13"], other["m14"], other["m21"], other["m22"], other["m23"], other["m24"], other["m31"], other["m32"], other["m33"], other["m34"], other["m41"], other["m42"], other["m43"], other["m44"] »)
+
+clause dom-dommatrix-fromfloat32array: The `fromFloat32Array`(_array32_) static method on `DOMMatrixReadOnly` and the `fromFloat32Array`(_array32_) static method on `DOMMatrix` must follow these steps:
+
+  operation static DOMMatrix.fromFloat32Array(array32)
+    if #listLength(TheValuesOf(array32)) is 6 then
+      return CreateA2dMatrix(TheInterface("DOMMatrix"), TheValuesOf(array32))
+    else if #listLength(TheValuesOf(array32)) is 16 then
+      return CreateA3dMatrix(TheInterface("DOMMatrix"), TheValuesOf(array32))
+    else
+      throw TypeError
+
+clause dom-dommatrixreadonly-fromfloat32array: The `fromFloat32Array`(_array32_) static method on `DOMMatrixReadOnly` and the `fromFloat32Array`(_array32_) static method on `DOMMatrix` must follow these steps:
+
+  operation static DOMMatrixReadOnly.fromFloat32Array(array32)
+    if #listLength(TheValuesOf(array32)) is 6 then
+      return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), TheValuesOf(array32))
+    else if #listLength(TheValuesOf(array32)) is 16 then
+      return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), TheValuesOf(array32))
+    else
+      throw TypeError
+
+clause dom-dommatrix-fromfloat64array: The `fromFloat64Array`(_array64_) static method on `DOMMatrixReadOnly` and the `fromFloat64Array`(_array64_) static method on `DOMMatrix` must follow these steps:
+
+  operation static DOMMatrix.fromFloat64Array(array64)
+    if #listLength(TheValuesOf(array64)) is 6 then
+      return CreateA2dMatrix(TheInterface("DOMMatrix"), TheValuesOf(array64))
+    else if #listLength(TheValuesOf(array32)) is 16 then
+      return CreateA3dMatrix(TheInterface("DOMMatrix"), TheValuesOf(array64))
+    else
+      throw TypeError
+
+clause dom-dommatrixreadonly-fromfloat64array: The `fromFloat64Array`(_array64_) static method on `DOMMatrixReadOnly` and the `fromFloat64Array`(_array64_) static method on `DOMMatrix` must follow these steps:
+
+  operation static DOMMatrixReadOnly.fromFloat64Array(array64)
+    if #listLength(TheValuesOf(array64)) is 6 then
+      return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), TheValuesOf(array64))
+    else if #listLength(TheValuesOf(array32)) is 16 then
+      return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), TheValuesOf(array64))
+    else
+      throw TypeError

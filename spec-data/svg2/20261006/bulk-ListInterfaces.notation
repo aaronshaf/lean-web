@@ -1,0 +1,140 @@
+clause TermSynchronizeList: A list interface object is synchronized by running the following steps:
+
+  operation SynchronizeAListInterfaceObject(list)
+    if IsPresentAndCanBeParsed(list.[[reflected attribute]]) is true then let value = TheBaseValueOf(list.[[reflected attribute]]) else let value = TheInitialValueOrAnEmptyListOf(list.[[reflected attribute]])
+    let length = #listLength(list.[[list]])
+    if value is ~none~ then let newLength = 0 else let newLength = #listLength(value)
+    if TheElementTypeOf(list) is one of ("SVGNumber", "SVGLength", "SVGPoint", "SVGTransform") then
+      if length > newLength then
+        for each object in TheItemsFrom(list.[[list]], newLength) do perform DetachAListElementObject(object)
+        set list.[[list]] = TheItemsBefore(list.[[list]], newLength)
+        set length = newLength
+      while length < newLength
+        let item = NewObject(TheInterface(TheElementTypeOf(list)))
+        perform AttachAListElementObject(item, list)
+        #append(item, list.[[list]])
+        set length = length + 1
+      let index = 0
+      while index < length
+        let item = list.[[list]][index]
+        let v = value[index]
+        perform SetTheValueOf(item, v)
+        if item is an Object with slot [[SVGTransform]] then perform SynchronizeTheMatrixObject(item)
+        set index = index + 1
+    else
+      set list.[[list]] = value
+
+clause TermDetach: Whenever a list element object is to be detached, the following steps are run, depending on the list element type:
+
+  operation DetachAListElementObject(object)
+    if object is an Object with slot [[SVGNumber]] then
+      set object.[[associated element]] = ~none~; set object.[[read only]] = false; set object.[[reflects]] = ~nothing~
+    else if object is an Object with slot [[SVGLength]] then
+      set object.[[associated element]] = ~none~; set object.[[read only]] = false; set object.[[directionality]] = ~unspecified~; set object.[[reflects]] = ~nothing~
+    else if object is an Object with slot [[DOMPoint]] then
+      set object.[[associated element]] = ~none~; set object.[[read only]] = false; set object.[[reflects]] = ~nothing~
+    else if object is an Object with slot [[SVGTransform]] then
+      set object.[[associated element]] = ~none~; set object.[[read only]] = false; set object.[[reflects]] = ~nothing~
+    else if object is a String then
+      note "nothing"
+
+clause ListInterfaces/3: 4.5.4. List interfaces
+
+  operation AttachAListElementObject(object, list)
+    if object is an Object with slot [[SVGNumber]] then
+      set object.[[associated element]] = list.[[associated element]] and then
+        if list.[[IDL attribute]] is "baseVal" then
+          set object.[[reflects]] = ~an element of the base value~; set object.[[reflected attribute]] = list.[[reflected attribute]]
+        else if list.[[IDL attribute]] is "animVal" then
+          set object.[[reflects]] = ~an element of the base value~; set object.[[reflected attribute]] = list.[[reflected attribute]]
+    else if object is an Object with slot [[SVGLength]] then
+      set object.[[associated element]] = list.[[associated element]]; set object.[[directionality]] = TheDirectionalityOfAnAttribute(list.[[reflected attribute]]) and then
+        if list.[[IDL attribute]] is "baseVal" then
+          set object.[[reflects]] = ~an element of the base value~; set object.[[reflected attribute]] = list.[[reflected attribute]]
+        else if list.[[IDL attribute]] is "animVal" then
+          set object.[[reflects]] = ~an element of the base value~; set object.[[reflected attribute]] = list.[[reflected attribute]]; set object.[[read only]] = true
+    else if object is an Object with slot [[DOMPoint]] then
+      set object.[[associated element]] = list.[[associated element]] and then
+        if list.[[IDL attribute]] is "baseVal" then
+          set object.[[reflects]] = ~an element of the base value~; set object.[[reflected attribute]] = list.[[reflected attribute]]
+        else if list.[[IDL attribute]] is "animVal" then
+          set object.[[reflects]] = ~an element of the base value~; set object.[[reflected attribute]] = list.[[reflected attribute]]
+    else if object is an Object with slot [[SVGTransform]] then
+      set object.[[associated element]] = list.[[associated element]]; set object.[[reflects]] = ~an element of a presentation attribute value~; set object.[[reflected attribute]] = list.[[reflected attribute]]
+    else if object is a String then
+      note "nothing"
+
+clause __svg__SVGNameList__clear: The clear method is used to remove all items in the list. When clear() is called, the following steps are run:
+
+  operation SVGLengthList.clear(thisObject)
+    where also("SVGNumberList", "SVGPointList", "SVGStringList", "SVGTransformList")
+    if thisObject.[[read only]] is true then return ThrowCompletion(NewDOMException("NoModificationAllowedError"))
+    for each element in thisObject.[[list]] do perform DetachAListElementObject(element); set thisObject.[[list]] = « »
+    if thisObject.[[reflected attribute]] is present then perform ReserializeAReflectedContentAttribute(thisObject.[[reflected attribute]])
+
+clause __svg__SVGNameList__initialize: The initialize method is used to clear the list and add a single, specified value to it. When initialize(_newItem_) is called, the following steps are run:
+
+  operation SVGLengthList.initialize(thisObject, newItem)
+    where also("SVGNumberList", "SVGPointList", "SVGStringList", "SVGTransformList")
+    if thisObject.[[read only]] is true then return ThrowCompletion(NewDOMException("NoModificationAllowedError"))
+    for each element in thisObject.[[list]] do perform DetachAListElementObject(element); set thisObject.[[list]] = « »
+    if newItem is an Object and newItem.[[reflects]] is not ~nothing~ then set newItem = ANewObjectWithTheValueOf(newItem)
+    perform AttachAListElementObject(newItem, thisObject)
+    #append(newItem, thisObject.[[list]])
+    if thisObject.[[reflected attribute]] is present then perform ReserializeAReflectedContentAttribute(thisObject.[[reflected attribute]])
+    return newItem
+
+clause __svg__SVGNameList__getItem: The getItem method is used to get an item from the list at the specified position. When getItem(_index_) is called, the following steps are run:
+
+  operation SVGLengthList.getItem(thisObject, index)
+    where also("SVGNumberList", "SVGPointList", "SVGStringList", "SVGTransformList")
+    if index >= #listLength(thisObject.[[list]]) then return ThrowCompletion(NewDOMException("IndexSizeError"))
+    return thisObject.[[list]][index]
+
+clause __svg__SVGNameList__insertItemBefore: The insertItemBefore method is used to insert an element into the list at a specific position. When insertItemBefore(_newItem_, _index_) is called, the following steps are run:
+
+  operation SVGLengthList.insertItemBefore(thisObject, newItem, index)
+    where also("SVGNumberList", "SVGPointList", "SVGStringList", "SVGTransformList")
+    if thisObject.[[read only]] is true then return ThrowCompletion(NewDOMException("NoModificationAllowedError"))
+    if newItem is an Object and newItem.[[reflects]] is not ~nothing~ then set newItem = ANewObjectWithTheValueOf(newItem)
+    if index > #listLength(thisObject.[[list]]) then set index = #listLength(thisObject.[[list]])
+    #insertAt(newItem, thisObject.[[list]], index)
+    perform AttachAListElementObject(newItem, thisObject)
+    if thisObject.[[reflected attribute]] is present then perform ReserializeAReflectedContentAttribute(thisObject.[[reflected attribute]])
+    return newItem
+
+clause __svg__SVGNameList__replaceItem: The replaceItem method is used to replace an existing item in the list with a new item. When replaceItem(_newItem_, _index_) is called, the following steps are run:
+
+  operation SVGLengthList.replaceItem(thisObject, newItem, index)
+    where also("SVGNumberList", "SVGPointList", "SVGStringList", "SVGTransformList")
+    if thisObject.[[read only]] is true then return ThrowCompletion(NewDOMException("NoModificationAllowedError"))
+    if index >= #listLength(thisObject.[[list]]) then return ThrowCompletion(NewDOMException("IndexSizeError"))
+    if newItem is an Object and newItem.[[reflects]] is not ~nothing~ then set newItem = ANewObjectWithTheValueOf(newItem)
+    perform DetachAListElementObject(thisObject.[[list]][index])
+    set thisObject.[[list]][index] = newItem
+    perform AttachAListElementObject(newItem, thisObject)
+    if thisObject.[[reflected attribute]] is present then perform ReserializeAReflectedContentAttribute(thisObject.[[reflected attribute]])
+    return newItem
+
+clause __svg__SVGNameList__removeItem: The removeItem method is used to remove an item from the list. When removeItem(_index_) is called, the following steps are run:
+
+  operation SVGLengthList.removeItem(thisObject, index)
+    where also("SVGNumberList", "SVGPointList", "SVGStringList", "SVGTransformList")
+    if thisObject.[[read only]] is true then return ThrowCompletion(NewDOMException("NoModificationAllowedError"))
+    if index >= #listLength(thisObject.[[list]]) then return ThrowCompletion(NewDOMException("IndexSizeError"))
+    let item = thisObject.[[list]][index]
+    perform DetachAListElementObject(item)
+    set thisObject.[[list]] = #listConcat(#take(thisObject.[[list]], index), #drop(thisObject.[[list]], index + 1))
+    return item
+
+clause __svg__SVGNameList__appendItem: The appendItem method is used to append an item to the end of the list. When appendItem(_newItem_) is called, the following steps are run:
+
+  operation SVGLengthList.appendItem(thisObject, newItem)
+    where also("SVGNumberList", "SVGPointList", "SVGStringList", "SVGTransformList")
+    if thisObject.[[read only]] is true then return ThrowCompletion(NewDOMException("NoModificationAllowedError"))
+    if newItem is an Object and newItem.[[reflects]] is not ~nothing~ then set newItem = ANewObjectWithTheValueOf(newItem)
+    let index = #listLength(thisObject.[[list]])
+    #append(newItem, thisObject.[[list]])
+    perform AttachAListElementObject(newItem, thisObject)
+    if thisObject.[[reflected attribute]] is present then perform ReserializeAReflectedContentAttribute(thisObject.[[reflected attribute]])
+    return newItem

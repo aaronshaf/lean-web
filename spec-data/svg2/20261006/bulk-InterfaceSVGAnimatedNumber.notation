@@ -1,0 +1,23 @@
+clause __svg__SVGAnimatedNumber__baseVal: For SVGAnimatedNumber objects that reflect an animatable attribute that takes a single number value, the baseVal and animVal IDL attributes represent the current non-animated value of the reflected attribute. For those that reflect one number of an attribute that takes a number followed by an optional second number, they represent the current non-animated value of one of the two numbers. On getting baseVal or animVal, the following steps are run:
+
+  operation get SVGAnimatedNumber.baseVal(thisObject)
+    let value = TheCurrentNonAnimatedValueOf(thisObject.[[reflected attribute]])
+    if TakesASecondNumber(thisObject.[[reflected attribute]]) is true then
+      if thisObject.[[which it reflects]] is ~first~ then return value[0]
+      else if #listLength(value) > 1 then return value[1] else return TheImplicitSecondValueOf(thisObject.[[reflected attribute]], value)
+    else return value
+
+clause InterfaceSVGAnimatedNumber/2: On setting baseVal, the following steps are run:
+
+  operation set SVGAnimatedNumber.baseVal(thisObject, givenValue)
+    let value = givenValue
+    let newValue = « »
+    if TakesASecondNumber(thisObject.[[reflected attribute]]) is true then
+      let current = TheCurrentNonAnimatedValueOf(thisObject.[[reflected attribute]])
+      let first = current[0]
+      if #listLength(current) > 1 then let second = current[1] else let second = TheImplicitSecondValueOf(thisObject.[[reflected attribute]], current)
+      if thisObject.[[which it reflects]] is ~first~ then set first = value else set second = value
+      set newValue = Appended(newValue, first)
+      set newValue = Appended(newValue, second)
+    else #append(value, newValue)
+    perform SetTheReflectedAttribute(thisObject, StringConcatenate(NumbersInCSSSyntaxClosestTo(newValue), " "))

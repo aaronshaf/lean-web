@@ -1,0 +1,117 @@
+clause structured-serialization: The serialization steps for `DOMPointReadOnly` and `DOMPoint`, given _value_ and _serialized_, are:
+
+  operation TheSerializationStepsOfDOMPoint(value, serialized)
+    set serialized.[[X]] = value.[[x coordinate]]
+    set serialized.[[Y]] = value.[[y coordinate]]
+    set serialized.[[Z]] = value.[[z coordinate]]
+    set serialized.[[W]] = value.[[w perspective]]
+
+clause structured-serialization/2: Their deserialization steps, given _serialized_ and _value_, are:
+
+  operation TheDeserializationStepsOfDOMPoint(serialized, value)
+    set value.[[x coordinate]] = serialized.[[X]]
+    set value.[[y coordinate]] = serialized.[[Y]]
+    set value.[[z coordinate]] = serialized.[[Z]]
+    set value.[[w perspective]] = serialized.[[W]]
+
+clause structured-serialization/3: The serialization steps for `DOMRectReadOnly` and `DOMRect`, given _value_ and _serialized_, are:
+
+  operation TheSerializationStepsOfDOMRect(value, serialized)
+    set serialized.[[X]] = value.[[x coordinate]]
+    set serialized.[[Y]] = value.[[y coordinate]]
+    set serialized.[[Width]] = value.[[width dimension]]
+    set serialized.[[Height]] = value.[[height dimension]]
+
+clause structured-serialization/4: Their deserialization steps, given _serialized_ and _value_, are:
+
+  operation TheDeserializationStepsOfDOMRect(serialized, value)
+    set value.[[x coordinate]] = serialized.[[X]]
+    set value.[[y coordinate]] = serialized.[[Y]]
+    set value.[[width dimension]] = serialized.[[Width]]
+    set value.[[height dimension]] = serialized.[[Height]]
+
+clause structured-serialization/5: The serialization steps for `DOMQuad`, given _value_ and _serialized_, are:
+
+  operation TheSerializationStepsOfDOMQuad(value, serialized)
+    set serialized.[[P1]] = SubSerialization(value.[[point 1]])
+    set serialized.[[P2]] = SubSerialization(value.[[point 2]])
+    set serialized.[[P3]] = SubSerialization(value.[[point 3]])
+    set serialized.[[P4]] = SubSerialization(value.[[point 4]])
+
+clause structured-serialization/6: Their deserialization steps, given _serialized_ and _value_, are:
+
+  operation TheDeserializationStepsOfDOMQuad(serialized, value)
+    set value.[[point 1]] = SubDeserialization(serialized.[[P1]])
+    set value.[[point 2]] = SubDeserialization(serialized.[[P2]])
+    set value.[[point 3]] = SubDeserialization(serialized.[[P3]])
+    set value.[[point 4]] = SubDeserialization(serialized.[[P4]])
+
+clause structured-serialization/8: Their deserialization steps, given _serialized_ and _value_, are:
+
+  operation TheDeserializationStepsOfDOMMatrix(serialized, value)
+    if serialized.[[Is2D]] is true then
+      set value.[[m11 element]] = serialized.[[M11]]
+      set value.[[m12 element]] = serialized.[[M12]]
+      set value.[[m13 element]] = 0
+      set value.[[m14 element]] = 0
+      set value.[[m21 element]] = serialized.[[M21]]
+      set value.[[m22 element]] = serialized.[[M22]]
+      set value.[[m23 element]] = 0
+      set value.[[m24 element]] = 0
+      set value.[[m31 element]] = 0
+      set value.[[m32 element]] = 0
+      set value.[[m33 element]] = 1
+      set value.[[m34 element]] = 0
+      set value.[[m41 element]] = serialized.[[M41]]
+      set value.[[m42 element]] = serialized.[[M42]]
+      set value.[[m43 element]] = 0
+      set value.[[m44 element]] = 1
+      set value.[[is 2D]] = true
+    else
+      set value.[[m11 element]] = serialized.[[M11]]
+      set value.[[m12 element]] = serialized.[[M12]]
+      set value.[[m13 element]] = serialized.[[M13]]
+      set value.[[m14 element]] = serialized.[[M14]]
+      set value.[[m21 element]] = serialized.[[M21]]
+      set value.[[m22 element]] = serialized.[[M22]]
+      set value.[[m23 element]] = serialized.[[M23]]
+      set value.[[m24 element]] = serialized.[[M24]]
+      set value.[[m31 element]] = serialized.[[M31]]
+      set value.[[m32 element]] = serialized.[[M32]]
+      set value.[[m33 element]] = serialized.[[M33]]
+      set value.[[m34 element]] = serialized.[[M34]]
+      set value.[[m41 element]] = serialized.[[M41]]
+      set value.[[m42 element]] = serialized.[[M42]]
+      set value.[[m43 element]] = serialized.[[M43]]
+      set value.[[m44 element]] = serialized.[[M44]]
+      set value.[[is 2D]] = false
+
+clause structured-serialization/7: The serialization steps for `DOMMatrixReadOnly` and `DOMMatrix`, given _value_ and _serialized_, are:
+
+  operation TheSerializationStepsOfDOMMatrix(value, serialized)
+    if value.[[is 2D]] is true then
+      set serialized.[[M11]] = value.[[m11 element]]
+      set serialized.[[M12]] = value.[[m12 element]]
+      set serialized.[[M21]] = value.[[m21 element]]
+      set serialized.[[M22]] = value.[[m22 element]]
+      set serialized.[[M41]] = value.[[m41 element]]
+      set serialized.[[M42]] = value.[[m42 element]]
+      set serialized.[[Is2D]] = true
+    else
+      set serialized.[[M11]] = value.[[m11 element]]
+      set serialized.[[M12]] = value.[[m12 element]]
+      set serialized.[[M13]] = value.[[m13 element]]
+      set serialized.[[M14]] = value.[[m14 element]]
+      set serialized.[[M21]] = value.[[m21 element]]
+      set serialized.[[M22]] = value.[[m22 element]]
+      set serialized.[[M23]] = value.[[m23 element]]
+      set serialized.[[M24]] = value.[[m24 element]]
+      set serialized.[[M31]] = value.[[m31 element]]
+      set serialized.[[M32]] = value.[[m32 element]]
+      set serialized.[[M33]] = value.[[m33 element]]
+      set serialized.[[M34]] = value.[[m34 element]]
+      set serialized.[[M41]] = value.[[m41 element]]
+      set serialized.[[M42]] = value.[[m42 element]]
+      set serialized.[[M43]] = value.[[m43 element]]
+      set serialized.[[M44]] = value.[[m44 element]]
+      set serialized.[[Is2D]] = false

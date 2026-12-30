@@ -1,0 +1,47 @@
+clause __svg__SVGTransform__type: The type IDL attribute represents the type of transform item that the SVGTransform's value is. On getting type, the following steps are run:
+
+  operation get SVGTransform.type(thisObject)
+    if IsATransformFunctionOf(thisObject.[[value]], « ~matrix~, ~translate~, ~scale~, ~rotate~, ~skewX~, ~skewY~ ») is true then return TheConstantOfTheTransformTypeTable(thisObject.[[value]])
+    else return 0
+
+clause __svg__SVGTransform__angle: The angle IDL attribute represents the angle parameter of a rotate(…), skewX(…) or skewY(…) transform function. On getting, the following steps are run:
+
+  operation get SVGTransform.angle(thisObject)
+    if IsATransformFunctionOf(thisObject.[[value]], « ~rotate~, ~skewX~, ~skewY~ ») is true then return TheAngleArgumentInDegreesOf(thisObject.[[value]])
+    else return 0
+
+clause __svg__SVGTransform__setMatrix: The setMatrix method is used to set the SVGTransform to a given matrix value. When setMatrix(_matrix_) is called, the following steps are run:
+
+  operation SVGTransform.setMatrix(thisObject, matrix)
+    if thisObject.[[read only]] is true then return ThrowCompletion(NewDOMException("NoModificationAllowedError"))
+    let newMatrix = ? CreateADOMMatrixReadOnlyFromADictionary(matrix)
+    if newMatrix.[[is 2D]] is true then set thisObject.[[value]] = TheTransformFunctionOf(~matrix~, newMatrix)
+    else set thisObject.[[value]] = TheTransformFunctionOf(~matrix3d~, newMatrix)
+    perform SynchronizeTheMatrixObject(thisObject)
+    if thisObject.[[reflects]] is ~a presentation attribute value~ then perform ReserializeAReflectedContentAttribute(thisObject.[[reflected attribute]])
+
+clause __svg__SVGTransform__setTranslate: The setTranslate, setScale, setRotate, setSkewX and setSkewY methods are used to set the SVGTransform to a new transform function value. When one of these methods is called, the following steps are run:
+
+  operation SetAnSVGTransform(thisObject, method, optional tx, optional ty, optional sx, optional sy, optional angle, optional cx, optional cy)
+    if thisObject.[[read only]] is true then return ThrowCompletion(NewDOMException("NoModificationAllowedError"))
+    in parts
+      if method is "setTranslate" then
+        set thisObject.[[value]] = ATransformFunction(~translate~, « tx, ty »)
+      else if method is "setScale" then
+        set thisObject.[[value]] = ATransformFunction(~scale~, « sx, sy »)
+      else if method is "setRotate" then
+        set thisObject.[[value]] = ATransformFunction(~rotate~, « angle, cx, cy »)
+      else if method is "setSkewX" then
+        set thisObject.[[value]] = ATransformFunction(~skewX~, « angle »)
+      else if method is "setSkewY" then
+        set thisObject.[[value]] = ATransformFunction(~skewY~, « angle »)
+    perform SynchronizeTheMatrixObject(thisObject)
+    if thisObject.[[reflects]] is ~an element of a presentation attribute value~ then perform ReserializeAReflectedContentAttribute(thisObject.[[reflected attribute]])
+
+clause ReadOnlyMatrix+1: When assigning to any of a writable SVGMatrix's IDL attributes, or when invoking any of its mutable transform methods, the following steps are run after updating the internal matrix value:
+
+  operation AfterAssigningToAnAttributeOfAnSVGMatrix(matrix)
+    if matrix.[[reflects]] is ~an SVGTransform~ then let thisObject = matrix.[[reflected SVGTransform]] and then
+      if matrix.[[is 2D]] is true then set thisObject.[[value]] = TheTransformFunctionOf(~matrix~, matrix)
+      else set thisObject.[[value]] = TheTransformFunctionOf(~matrix3d~, matrix)
+      if thisObject.[[reflects]] is ~an element of a presentation attribute value~ then perform ReserializeAReflectedContentAttribute(thisObject.[[reflected attribute]])

@@ -1,0 +1,38 @@
+clause dom-domquad-domquad: The `DOMQuad`(_p1_, _p2_, _p3_, _p4_) constructor, when invoked, must run the following steps:
+
+  operation new DOMQuad(thisObject, p1, p2, p3, p4)
+    let point1 = CreateADOMPointFromADictionary(p1)
+    let point2 = CreateADOMPointFromADictionary(p2)
+    let point3 = CreateADOMPointFromADictionary(p3)
+    let point4 = CreateADOMPointFromADictionary(p4)
+    let quad = NewObject(TheInterface("DOMQuad")); set quad.[[point 1]] = point1; set quad.[[point 2]] = point2; set quad.[[point 3]] = point3; set quad.[[point 4]] = point4; return quad
+
+clause create-a-domquad-from-the-domrectinit-dictionary: To create a `DOMQuad` from a `DOMRectInit` dictionary _other_, follow these steps:
+
+  operation CreateADOMQuadFromADOMRectInitDictionary(other)
+    let x = other["x"]; let y = other["y"]; let width = other["width"]; let height = other["height"]
+    let point1 = NewObject(TheInterface("DOMPoint")); set point1.[[x coordinate]] = x; set point1.[[y coordinate]] = y; set point1.[[z coordinate]] = 0; set point1.[[w perspective]] = 1
+    let point2 = NewObject(TheInterface("DOMPoint")); set point2.[[x coordinate]] = x + width; set point2.[[y coordinate]] = y; set point2.[[z coordinate]] = 0; set point2.[[w perspective]] = 1
+    let point3 = NewObject(TheInterface("DOMPoint")); set point3.[[x coordinate]] = x + width; set point3.[[y coordinate]] = y + height; set point3.[[z coordinate]] = 0; set point3.[[w perspective]] = 1
+    let point4 = NewObject(TheInterface("DOMPoint")); set point4.[[x coordinate]] = x; set point4.[[y coordinate]] = y + height; set point4.[[z coordinate]] = 0; set point4.[[w perspective]] = 1
+    let quad = NewObject(TheInterface("DOMQuad")); set quad.[[point 1]] = point1; set quad.[[point 2]] = point2; set quad.[[point 3]] = point3; set quad.[[point 4]] = point4; return quad
+
+clause create-a-domquad-from-the-domquadinit-dictionary: To create a `DOMQuad` from a `DOMQuadInit` dictionary _other_, follow these steps:
+
+  operation CreateADOMQuadFromADOMQuadInitDictionary(other)
+    if MapHas(other, "p1") is true then let point1 = CreateADOMPointFromADictionary(other["p1"])
+    if MapHas(other, "p2") is true then let point2 = CreateADOMPointFromADictionary(other["p2"])
+    if MapHas(other, "p3") is true then let point3 = CreateADOMPointFromADictionary(other["p3"])
+    if MapHas(other, "p4") is true then let point4 = CreateADOMPointFromADictionary(other["p4"])
+    let quad = NewObject(TheInterface("DOMQuad")); set quad.[[point 1]] = point1; set quad.[[point 2]] = point2; set quad.[[point 3]] = point3; set quad.[[point 4]] = point4; return quad
+
+clause dom-domquad-getbounds: The `getBounds()` method, when invoked, must run the following algorithm:
+
+  operation DOMQuad.getBounds(thisObject)
+    let bounds = NewObject(TheInterface("DOMRect"))
+    let left = NaNSafeMinimum(« thisObject.[[point 1]].[[x coordinate]], thisObject.[[point 2]].[[x coordinate]], thisObject.[[point 3]].[[x coordinate]], thisObject.[[point 4]].[[x coordinate]] »)
+    let top = NaNSafeMinimum(« thisObject.[[point 1]].[[y coordinate]], thisObject.[[point 2]].[[y coordinate]], thisObject.[[point 3]].[[y coordinate]], thisObject.[[point 4]].[[y coordinate]] »)
+    let right = NaNSafeMaximum(« thisObject.[[point 1]].[[x coordinate]], thisObject.[[point 2]].[[x coordinate]], thisObject.[[point 3]].[[x coordinate]], thisObject.[[point 4]].[[x coordinate]] »)
+    let bottom = NaNSafeMaximum(« thisObject.[[point 1]].[[y coordinate]], thisObject.[[point 2]].[[y coordinate]], thisObject.[[point 3]].[[y coordinate]], thisObject.[[point 4]].[[y coordinate]] »)
+    set bounds.[[x coordinate]] = left; set bounds.[[y coordinate]] = top; set bounds.[[width dimension]] = right - left; set bounds.[[height dimension]] = bottom - top
+    return bounds

@@ -1,0 +1,8 @@
+# The words of the HTML Standard that no single part of it has for itself. Those of the canvas are in phrasebook-canvas.txt, and the words
+# that every web standard uses in the phrasebook of the Infra Standard.
+
+# Sentences of steps that only explain something, word for word (docs/notation.md).
+
+[notes]
+Nothing is painted.
+These substeps mutate the subpaths in _path_ in vivo.

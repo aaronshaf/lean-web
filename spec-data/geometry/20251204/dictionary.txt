@@ -1,0 +1,408 @@
+# What the words of this text's steps mean here: under each meaning the wordings that say it, with a place for each part ($a) and
+# with the links of the words. The steps are printed back with them, and what is printed is the published text (docs/notation.md,
+# "The dictionary of a text"). `notation web lists` writes this file, and `gen --check` compares it.
+#
+# In a web standard these words of the notation call what the Infra Standard defines (spec-data/infra/): x[i] is ItemAt, set x[i] = v is
+# SetItemAt, x contains i is IsAnItemOf, #isEmpty(x) is HasNoItems, #listLength(x) is SizeOf, #copy(x) is CloneOf, #remove(i, x) is
+# RemoveItem, and for each (k, v) in x goes through PairsOf(x).
+
+[expr]
+""
+  the empty string
+#first($a)
+  $a's first element
+$a - $b
+  $a - $b
+$a.[[$b]]
+  $a.[[$b]]
+$a.[[height dimension]]
+  $a's ⟦height dimension⟧(#rectangle-height-dimension)
+  ⟦height dimension⟧(#rectangle-height-dimension) of $a
+$a.[[is 2D]]
+  $a's ⟦is 2D⟧(#matrix-is-2d)
+$a.[[m11 element]]
+  $a's ⟦m11 element⟧(#matrix-m11-element)
+$a.[[m12 element]]
+  $a's ⟦m12 element⟧(#matrix-m12-element)
+$a.[[m13 element]]
+  $a's ⟦m13 element⟧(#matrix-m13-element)
+$a.[[m14 element]]
+  $a's ⟦m14 element⟧(#matrix-m14-element)
+$a.[[m21 element]]
+  $a's ⟦m21 element⟧(#matrix-m21-element)
+$a.[[m22 element]]
+  $a's ⟦m22 element⟧(#matrix-m22-element)
+$a.[[m23 element]]
+  $a's ⟦m23 element⟧(#matrix-m23-element)
+$a.[[m24 element]]
+  $a's ⟦m24 element⟧(#matrix-m24-element)
+$a.[[m31 element]]
+  $a's ⟦m31 element⟧(#matrix-m31-element)
+$a.[[m32 element]]
+  $a's ⟦m32 element⟧(#matrix-m32-element)
+$a.[[m33 element]]
+  $a's ⟦m33 element⟧(#matrix-m33-element)
+$a.[[m34 element]]
+  $a's ⟦m34 element⟧(#matrix-m34-element)
+$a.[[m41 element]]
+  $a's ⟦m41 element⟧(#matrix-m41-element)
+$a.[[m42 element]]
+  $a's ⟦m42 element⟧(#matrix-m42-element)
+$a.[[m43 element]]
+  $a's ⟦m43 element⟧(#matrix-m43-element)
+$a.[[m44 element]]
+  $a's ⟦m44 element⟧(#matrix-m44-element)
+$a.[[point 1]]
+  $a's ⟦point 1⟧(#quadrilateral-point-1)
+$a.[[point 2]]
+  $a's ⟦point 2⟧(#quadrilateral-point-2)
+$a.[[point 3]]
+  $a's ⟦point 3⟧(#quadrilateral-point-3)
+$a.[[point 4]]
+  $a's ⟦point 4⟧(#quadrilateral-point-4)
+$a.[[w perspective]]
+  $a's ⟦w perspective⟧(#point-w-perspective)
+$a.[[width dimension]]
+  $a's ⟦width dimension⟧(#rectangle-width-dimension)
+  ⟦width dimension⟧(#rectangle-width-dimension) of $a
+$a.[[x coordinate]]
+  $a's ⟦x coordinate⟧(#point-x-coordinate)
+  $a's ⟦x coordinate⟧(#rectangle-x-coordinate)
+  ⟦x coordinate⟧(#rectangle-x-coordinate) of $a
+$a.[[y coordinate]]
+  $a's ⟦y coordinate⟧(#point-y-coordinate)
+  $a's ⟦y coordinate⟧(#rectangle-y-coordinate)
+  ⟦y coordinate⟧(#rectangle-y-coordinate) of $a
+$a.[[z coordinate]]
+  $a's ⟦z coordinate⟧(#point-z-coordinate)
+? CreateADOMMatrixFromADictionary($a)
+  the result of invoking ⟦create a `DOMMatrix` from the dictionary⟧(#create-a-dommatrix-from-the-dictionary) $a
+NewObject(TheInterface("DOMPoint"))
+  a new ⟦`DOMPoint`⟧(#dompoint) object
+NewObject(TheInterface("DOMPointReadOnly"))
+  a new ⟦`DOMPointReadOnly`⟧(#dompointreadonly)
+NewObject(TheInterface("DOMRectReadOnly"))
+  a new ⟦`DOMRectReadOnly`⟧(#domrectreadonly)
+SubDeserialization($a)
+  the ⟦sub-deserialization⟧(html#sub-deserialization) of $a
+SubSerialization($a)
+  the ⟦sub-serialization⟧(html#sub-serialization) of $a
+false
+  `false`
+true
+  `true`
+
+[cond]
+$a is $b
+  $a is $b
+$a is not present
+  $a is omitted
+IsAValueOfTheIDLType($a, TheIDLType("DOMString")) is true
+  $a is a ⟦`DOMString`⟧(webidl#idl-DOMString)
+
+[step]
+set $a = $b
+  Set $a to $b
+
+[line]
+$a and then
+  $a
+$a; set $b = $c; set $d = $e; set $f = $g
+  $a, $b to $c, $d to $e and $f to $g.
+else
+  Otherwise:
+  ↪ Otherwise
+else if #listLength(TheValuesOf($a)) is 16 then
+  ↪ If $a has 16 elements
+else if $a is a List and #listLength($a) is 16 then
+  ↪ If $a is a sequence with 16 elements
+else if $a is a List and #listLength($a) is 6 then
+  ↪ If $a is a sequence with 6 elements
+else if $a then
+  ↪ If $a
+if #listLength(TheValuesOf($a)) is 6 then
+  ↪ If $a has 6 elements
+if $a is "" then set $a = $b
+  If $a is the empty string, set it to the string $b.
+if $a is 0 and $b is 0 then perform PostMultiply(thisObject, The2DRotationMatrix(0)) else perform PostMultiply(thisObject, The2DRotationMatrix(TheClockwiseAngleInDegreesFromTheXAxisTo($a, $b)))
+  ⟦Post-multiply⟧(#post-multiply) a rotation transformation on the current matrix. The rotation angle is determined by the angle between the vector (1,0)<sup>T</sup> and ($a,$b)<sup>T</sup> in the clockwise direction. If $a and $b should both be 0 or -0, the angle is specified as 0. The 2D rotation matrix is ⟦described⟧(css-transforms#RotateDefined) in CSS Transforms where `alpha` is the angle between the vector (1,0)<sup>T</sup> and ($a,$b)<sup>T</sup> in degrees.
+if $a is not 0 or $b is not 0 then set thisObject.[[is 2D]] = false
+  If $a or $b are not 0 or -0, set ⟦is 2D⟧(#matrix-is-2d) of the current matrix to `false`.
+if $a is not 1 then set thisObject.[[is 2D]] = false
+  If $a is not 1, set ⟦is 2D⟧(#matrix-is-2d) of the current matrix to `false`.
+if $a is not present and $b is not present then set $b = $c; set $c = 0; set $a = 0
+  If $a and $b are both missing, set $b to the value of $c and set $c and $a to 0.
+if $a is not present then set $a = $b
+  If $a is missing, set $a to the value of $b.
+if $a is not present then set $a = 0
+  If $a is still missing, set $a to 0.
+if $a is present and $a is not 0 then set thisObject.[[is 2D]] = false
+  If $a is specified and not 0 or -0, set ⟦is 2D⟧(#matrix-is-2d) of the current matrix to `false`.
+if $a is ~none~ then set $a = « The4x4IdentityMatrix() »
+  If $a is none, set $a to a ⟦<transform-list>⟧(css-transforms#typedef-transform-list) containing a single identity matrix.
+if $a then
+  If $a:
+  ↪ If $a
+if $a.[[is 2D]] is false then set thisObject.[[is 2D]] = false
+  If ⟦is 2D⟧(#matrix-is-2d) of $a is `false`, set is 2D of the current matrix to `false`.
+if $a["is2D"] is true then
+  ↪ If the ⟦`is2D`⟧(#dom-dommatrixinit-is2d) dictionary member of $a is `true`
+if ConsistsOfAnyThreeDimensionalTransformFunctions($a) is true then
+  ↪ If $a consists of any ⟦three-dimensional transform functions⟧(css-transforms#transform-primitives)
+if MapHas($a, "a") is true and MapHas($a, "m11") is true and SameValueZero($a["a"], $a["m11"]) is false or MapHas($a, "b") is true and MapHas($a, "m12") is true and SameValueZero($a["b"], $a["m12"]) is false or MapHas($a, "c") is true and MapHas($a, "m21") is true and SameValueZero($a["c"], $a["m21"]) is false or MapHas($a, "d") is true and MapHas($a, "m22") is true and SameValueZero($a["d"], $a["m22"]) is false or MapHas($a, "e") is true and MapHas($a, "m41") is true and SameValueZero($a["e"], $a["m41"]) is false or MapHas($a, "f") is true and MapHas($a, "m42") is true and SameValueZero($a["f"], $a["m42"]) is false then throw TypeError
+  If if at least one of the following conditions are true for $a, then throw a ⟦`TypeError`⟧(webidl#exceptiondef-typeerror) exception and abort these steps. • ⟦`a`⟧(#dom-dommatrix2dinit-a) and ⟦`m11`⟧(#dom-dommatrix2dinit-m11) are both present and ⟦SameValueZero⟧(ecma262#sec-samevaluezero)(⟦`a`⟧(#dom-dommatrix2dinit-a), ⟦`m11`⟧(#dom-dommatrix2dinit-m11)) is `false`. • ⟦`b`⟧(#dom-dommatrix2dinit-b) and ⟦`m12`⟧(#dom-dommatrix2dinit-m12) are both present and ⟦SameValueZero⟧(ecma262#sec-samevaluezero)(⟦`b`⟧(#dom-dommatrix2dinit-b), ⟦`m12`⟧(#dom-dommatrix2dinit-m12)) is `false`. • ⟦`c`⟧(#dom-dommatrix2dinit-c) and ⟦`m21`⟧(#dom-dommatrix2dinit-m21) are both present and ⟦SameValueZero⟧(ecma262#sec-samevaluezero)(⟦`c`⟧(#dom-dommatrix2dinit-c), ⟦`m21`⟧(#dom-dommatrix2dinit-m21)) is `false`. • ⟦`d`⟧(#dom-dommatrix2dinit-d) and ⟦`m22`⟧(#dom-dommatrix2dinit-m22) are both present and ⟦SameValueZero⟧(ecma262#sec-samevaluezero)(⟦`d`⟧(#dom-dommatrix2dinit-d), ⟦`m22`⟧(#dom-dommatrix2dinit-m22)) is `false`. • ⟦`e`⟧(#dom-dommatrix2dinit-e) and ⟦`m41`⟧(#dom-dommatrix2dinit-m41) are both present and ⟦SameValueZero⟧(ecma262#sec-samevaluezero)(⟦`e`⟧(#dom-dommatrix2dinit-e), ⟦`m41`⟧(#dom-dommatrix2dinit-m41)) is `false`. • ⟦`f`⟧(#dom-dommatrix2dinit-f) and ⟦`m42`⟧(#dom-dommatrix2dinit-m42) are both present and ⟦SameValueZero⟧(ecma262#sec-samevaluezero)(⟦`f`⟧(#dom-dommatrix2dinit-f), ⟦`m42`⟧(#dom-dommatrix2dinit-m42)) is `false`.
+if MapHas($a, "p1") is true then let $b = CreateADOMPointFromADictionary($a["p1"])
+  Let _$b_ be the result of invoking ⟦create a `DOMPoint` from the dictionary⟧(#create-a-dompoint-from-the-dictionary) ⟦`p1`⟧(#dom-domquadinit-p1) dictionary member of $a, if it exists.
+if MapHas($a, "p2") is true then let $b = CreateADOMPointFromADictionary($a["p2"])
+  Let _$b_ be the result of invoking ⟦create a `DOMPoint` from the dictionary⟧(#create-a-dompoint-from-the-dictionary) ⟦`p2`⟧(#dom-domquadinit-p2) dictionary member of $a, if it exists.
+if MapHas($a, "p3") is true then let $b = CreateADOMPointFromADictionary($a["p3"])
+  Let _$b_ be the result of invoking ⟦create a `DOMPoint` from the dictionary⟧(#create-a-dompoint-from-the-dictionary) ⟦`p3`⟧(#dom-domquadinit-p3) dictionary member of $a, if it exists.
+if MapHas($a, "p4") is true then let $b = CreateADOMPointFromADictionary($a["p4"])
+  Let _$b_ be the result of invoking ⟦create a `DOMPoint` from the dictionary⟧(#create-a-dompoint-from-the-dictionary) ⟦`p4`⟧(#dom-domquadinit-p4) dictionary member of $a, if it exists.
+if MapHas(dict, "is2D") is false and (dict["m13"] is not 0 or dict["m14"] is not 0 or dict["m23"] is not 0 or dict["m24"] is not 0 or dict["m31"] is not 0 or dict["m32"] is not 0 or dict["m34"] is not 0 or dict["m43"] is not 0 or dict["m33"] is not 1 or dict["m44"] is not 1) then set dict["is2D"] = false
+  If ⟦`is2D`⟧(#dom-dommatrixinit-is2d) is not present and at least one of ⟦`m13`⟧(#dom-dommatrixinit-m13), ⟦`m14`⟧(#dom-dommatrixinit-m14), ⟦`m23`⟧(#dom-dommatrixinit-m23), ⟦`m24`⟧(#dom-dommatrixinit-m24), ⟦`m31`⟧(#dom-dommatrixinit-m31), ⟦`m32`⟧(#dom-dommatrixinit-m32), ⟦`m34`⟧(#dom-dommatrixinit-m34), ⟦`m43`⟧(#dom-dommatrixinit-m43) are present with a value other than 0 or -0, or at least one of ⟦`m33`⟧(#dom-dommatrixinit-m33), ⟦`m44`⟧(#dom-dommatrixinit-m44) are present with a value other than 1, set ⟦`is2D`⟧(#dom-dommatrixinit-is2d) to `false`.
+if MapHas(dict, "is2D") is false then set dict["is2D"] = true
+  If ⟦`is2D`⟧(#dom-dommatrixinit-is2d) is still not present, set it to `true`.
+if MapHas(dict, "is2D") is true and dict["is2D"] is true and (dict["m13"] is not 0 or dict["m14"] is not 0 or dict["m23"] is not 0 or dict["m24"] is not 0 or dict["m31"] is not 0 or dict["m32"] is not 0 or dict["m34"] is not 0 or dict["m43"] is not 0 or dict["m33"] is not 1 or dict["m44"] is not 1) then throw TypeError
+  If ⟦`is2D`⟧(#dom-dommatrixinit-is2d) is `true` and: at least one of ⟦`m13`⟧(#dom-dommatrixinit-m13), ⟦`m14`⟧(#dom-dommatrixinit-m14), ⟦`m23`⟧(#dom-dommatrixinit-m23), ⟦`m24`⟧(#dom-dommatrixinit-m24), ⟦`m31`⟧(#dom-dommatrixinit-m31), ⟦`m32`⟧(#dom-dommatrixinit-m32), ⟦`m34`⟧(#dom-dommatrixinit-m34), ⟦`m43`⟧(#dom-dommatrixinit-m43) are present with a value other than 0 or -0, or at least one of ⟦`m33`⟧(#dom-dommatrixinit-m33), ⟦`m44`⟧(#dom-dommatrixinit-m44) are present with a value other than 1, then throw a ⟦`TypeError`⟧(webidl#exceptiondef-typeerror) exception and abort these steps.
+if MapHas(dict, "m11") is false then if MapHas(dict, "a") is true then set dict["m11"] = dict["a"] else set dict["m11"] = 1
+  If ⟦`m11`⟧(#dom-dommatrix2dinit-m11) is not present then set it to the value of member ⟦`a`⟧(#dom-dommatrix2dinit-a), or value 1 if ⟦`a`⟧(#dom-dommatrix2dinit-a) is also not present.
+if MapHas(dict, "m12") is false then if MapHas(dict, "b") is true then set dict["m12"] = dict["b"] else set dict["m12"] = 0
+  If ⟦`m12`⟧(#dom-dommatrix2dinit-m12) is not present then set it to the value of member ⟦`b`⟧(#dom-dommatrix2dinit-b), or value 0 if ⟦`b`⟧(#dom-dommatrix2dinit-b) is also not present.
+if MapHas(dict, "m21") is false then if MapHas(dict, "c") is true then set dict["m21"] = dict["c"] else set dict["m21"] = 0
+  If ⟦`m21`⟧(#dom-dommatrix2dinit-m21) is not present then set it to the value of member ⟦`c`⟧(#dom-dommatrix2dinit-c), or value 0 if ⟦`c`⟧(#dom-dommatrix2dinit-c) is also not present.
+if MapHas(dict, "m22") is false then if MapHas(dict, "d") is true then set dict["m22"] = dict["d"] else set dict["m22"] = 1
+  If ⟦`m22`⟧(#dom-dommatrix2dinit-m22) is not present then set it to the value of member ⟦`d`⟧(#dom-dommatrix2dinit-d), or value 1 if ⟦`d`⟧(#dom-dommatrix2dinit-d) is also not present.
+if MapHas(dict, "m41") is false then if MapHas(dict, "e") is true then set dict["m41"] = dict["e"] else set dict["m41"] = 0
+  If ⟦`m41`⟧(#dom-dommatrix2dinit-m41) is not present then set it to the value of member ⟦`e`⟧(#dom-dommatrix2dinit-e), or value 0 if ⟦`e`⟧(#dom-dommatrix2dinit-e) is also not present.
+if MapHas(dict, "m42") is false then if MapHas(dict, "f") is true then set dict["m42"] = dict["f"] else set dict["m42"] = 0
+  If ⟦`m42`⟧(#dom-dommatrix2dinit-m42) is not present then set it to the value of member ⟦`f`⟧(#dom-dommatrix2dinit-f), or value 0 if ⟦`f`⟧(#dom-dommatrix2dinit-f) is also not present.
+if TheCurrentGlobalObject() is not an Object with slot [[Window]] then throw TypeError
+  If ⟦current global object⟧(html#current-global-object) is not a ⟦`Window`⟧(html#window) object, then throw a ⟦`TypeError`⟧(webidl#exceptiondef-typeerror) exception.
+if isInvertible is false then perform SetTheElementsInColumnMajorOrder(thisObject, « NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽, NaN𝔽 »); set thisObject.[[is 2D]] = false
+  If the current matrix is not invertible set all attributes to ⟦NaN⟧(css-values-4#valdef-calc-nan) and set ⟦is 2D⟧(#matrix-is-2d) to `false`.
+if some element in TheElementsInColumnMajorOrder(thisObject) satisfies (element is one of (NaN𝔽, +∞𝔽, -∞𝔽)) then return ThrowCompletion(NewDOMException("InvalidStateError"))
+  If one or more of ⟦m11 element⟧(#matrix-m11-element) through ⟦m44 element⟧(#matrix-m44-element) are a non-finite value, then throw an ⟦*"InvalidStateError"*⟧(webidl#invalidstateerror) ⟦`DOMException`⟧(webidl#idl-DOMException).
+if thisObject.[[is 2D]] is true then
+  If ⟦is 2D⟧(#matrix-is-2d) is `true`, then:
+let $a = ANewDOMMatrixWithTheValuesOf(thisObject)
+  Let _$a_ be the resulting matrix initialized to the values of the current matrix.
+let $a = NaNSafeMaximum(« thisObject.[[point 1]].[[x coordinate]], thisObject.[[point 2]].[[x coordinate]], thisObject.[[point 3]].[[x coordinate]], thisObject.[[point 4]].[[x coordinate]] »)
+  Let _$a_ be the ⟦NaN-safe maximum⟧(#nan-safe-maximum) of ⟦point 1⟧(#quadrilateral-point-1)'s ⟦x coordinate⟧(#point-x-coordinate), ⟦point 2⟧(#quadrilateral-point-2)'s x coordinate, ⟦point 3⟧(#quadrilateral-point-3)'s x coordinate and ⟦point 4⟧(#quadrilateral-point-4)'s x coordinate.
+let $a = NaNSafeMaximum(« thisObject.[[point 1]].[[y coordinate]], thisObject.[[point 2]].[[y coordinate]], thisObject.[[point 3]].[[y coordinate]], thisObject.[[point 4]].[[y coordinate]] »)
+  Let _$a_ be the ⟦NaN-safe maximum⟧(#nan-safe-maximum) of ⟦point 1⟧(#quadrilateral-point-1)'s ⟦y coordinate⟧(#point-y-coordinate), ⟦point 2⟧(#quadrilateral-point-2)'s y coordinate, ⟦point 3⟧(#quadrilateral-point-3)'s y coordinate and ⟦point 4⟧(#quadrilateral-point-4)'s y coordinate.
+let $a = NaNSafeMinimum(« thisObject.[[point 1]].[[x coordinate]], thisObject.[[point 2]].[[x coordinate]], thisObject.[[point 3]].[[x coordinate]], thisObject.[[point 4]].[[x coordinate]] »)
+  Let _$a_ be the ⟦NaN-safe minimum⟧(#nan-safe-minimum) of ⟦point 1⟧(#quadrilateral-point-1)'s ⟦x coordinate⟧(#point-x-coordinate), ⟦point 2⟧(#quadrilateral-point-2)'s x coordinate, ⟦point 3⟧(#quadrilateral-point-3)'s x coordinate and ⟦point 4⟧(#quadrilateral-point-4)'s x coordinate.
+let $a = NaNSafeMinimum(« thisObject.[[point 1]].[[y coordinate]], thisObject.[[point 2]].[[y coordinate]], thisObject.[[point 3]].[[y coordinate]], thisObject.[[point 4]].[[y coordinate]] »)
+  Let _$a_ be the ⟦NaN-safe minimum⟧(#nan-safe-minimum) of ⟦point 1⟧(#quadrilateral-point-1)'s ⟦y coordinate⟧(#point-y-coordinate), ⟦point 2⟧(#quadrilateral-point-2)'s y coordinate, ⟦point 3⟧(#quadrilateral-point-3)'s y coordinate and ⟦point 4⟧(#quadrilateral-point-4)'s y coordinate.
+let $a = NewObject(TheInterface("DOMPoint"))
+  Let _$a_ be a new ⟦`DOMPointReadOnly`⟧(#dompointreadonly) or ⟦`DOMPoint`⟧(#dompoint) as appropriate.
+  Let _$a_ be a new ⟦`DOMPointReadOnly`⟧(#dompointreadonly) or ⟦`DOMPoint`⟧(#dompoint) object as appropriate.
+let $a = NewObject(TheInterface("DOMPointReadOnly"))
+  Let _$a_ be a new ⟦`DOMPointReadOnly`⟧(#dompointreadonly) or ⟦`DOMPoint`⟧(#dompoint) object as appropriate.
+let $a = NewObject(TheInterface("DOMRect"))
+  Let _$a_ be a new ⟦`DOMRectReadOnly`⟧(#domrectreadonly) or ⟦`DOMRect`⟧(#domrect) as appropriate.
+  Let _$a_ be a new ⟦`DOMRectReadOnly`⟧(#domrectreadonly) or ⟦`DOMRect`⟧(#domrect) object as appropriate.
+  Let _$a_ be a ⟦`DOMRect`⟧(#domrect) object.
+let $a = NewObject(TheInterface("DOMRectReadOnly"))
+  Let _$a_ be a new ⟦`DOMRectReadOnly`⟧(#domrectreadonly) or ⟦`DOMRect`⟧(#domrect) object as appropriate.
+let $a = TheProductFromLeftToRight(matrices)
+  Let _$a_ be a ⟦4x4 abstract matrix⟧(#4x4-abstract-matrix) as shown in the initial figure of this section. ⟦Post-multiply⟧(#post-multiply) all matrices from left to right and set _$a_ to this product.
+let $a = ~unknown~
+  Let _$a_ track the 2D/3D dimension status of _parsedValue_.
+let $b = $a
+  Let _$b_ be $a or ⟦`DOMPoint`⟧(#dompoint) as appropriate.
+  Let _$b_ be $a or ⟦`DOMRect`⟧(#domrect) as appropriate.
+  Let _$b_ be $a.
+let $b = $a["x"]; let $c = $a["y"]; let $d = $a["width"]; let $e = $a["height"]
+  Let _$b_, _$c_, _$d_ and _$e_ be the value of $a's ⟦`x`⟧(#dom-domrectinit-x), ⟦`y`⟧(#dom-domrectinit-y), ⟦`width`⟧(#dom-domrectinit-width) and ⟦`height`⟧(#dom-domrectinit-height) dictionary members, respectively.
+let $b = CreateADOMPointFromADictionary($a)
+  Let _$b_ be a new ⟦`DOMPoint`⟧(#dompoint) object with its attributes set to the values of the namesake dictionary members in $a.
+let $b = NewObject($a)
+  Let _$b_ be a new instance of $a.
+let $c = ParseSomethingAccordingToACSSGrammar($a, TheGrammarOfTheProperty("transform")); if $b is ~failure~ or HasALengthWithoutAnAbsoluteUnit($b) is true or IsAKeywordOtherThanNone($b) is true then return ~failure~
+  ⟦Parse⟧(css-syntax-3#css-parse-something-according-to-a-css-grammar) $a into $b given the grammar for the CSS ⟦transform⟧(css-transforms#propdef-transform) property. The result will be a ⟦<transform-list>⟧(css-transforms#typedef-transform-list), the keyword none, or failure. If _$c_ is failure, or any ⟦<transform-function>⟧(css-transforms-2#typedef-transform-function) has ⟦<length>⟧(css-values-4#length-value) values without ⟦absolute length⟧(css-values-4#absolute-length) units, or any keyword other than none is used, then return failure.
+let $e = « $a, $b, $c, $d »
+  Let _$e_ be a new column vector with the elements being $a, $b, $c, and $d, respectively. x y z w
+let isInvertible = IsInvertible(thisObject); if isInvertible is true then perform SetTheElementsInColumnMajorOrder(thisObject, TheElementsInColumnMajorOrder(TheInverseOf(thisObject)))
+  Invert the current matrix.
+let matrices = The4x4AbstractMatricesOf(parsedValue)
+  Transform all ⟦<transform-function>⟧(css-transforms-2#typedef-transform-function)s to ⟦4x4 abstract matrices⟧(#4x4-abstract-matrix) by following the “⟦Mathematical Description of Transform Functions⟧(css-transforms#mathematical-description)”.
+let parsed = ParseAStringIntoAnAbstractMatrix($a); if parsed is ~failure~ then return ThrowCompletion(NewDOMException("SyntaxError")) else let $b = parsed[0]; let $c = parsed[1]
+  ⟦Parse $a into an abstract matrix⟧(#parse-a-string-into-an-abstract-matrix), and let _$b_ and _$c_ be the result. If the result is failure, then throw a ⟦*"SyntaxError"*⟧(webidl#syntaxerror) ⟦`DOMException`⟧(webidl#idl-DOMException).
+let point1 = NewObject(TheInterface("DOMPoint")); set $a.[[x coordinate]] = $b; set $a.[[y coordinate]] = $c; set $a.[[z coordinate]] = 0; set $a.[[w perspective]] = 1
+  Let $a be a new ⟦`DOMPoint`⟧(#dompoint) object with ⟦x coordinate⟧(#point-x-coordinate) set to $b, ⟦y coordinate⟧(#point-y-coordinate) set to $c, ⟦z coordinate⟧(#point-z-coordinate) set to 0 and ⟦w perspective⟧(#point-w-perspective) set to 1.
+let point2 = NewObject(TheInterface("DOMPoint")); set $a.[[x coordinate]] = $b + $c; set $a.[[y coordinate]] = $d; set $a.[[z coordinate]] = 0; set $a.[[w perspective]] = 1
+  Let $a be a new ⟦`DOMPoint`⟧(#dompoint) object with ⟦x coordinate⟧(#point-x-coordinate) set to $b + $c, ⟦y coordinate⟧(#point-y-coordinate) set to $d, ⟦z coordinate⟧(#point-z-coordinate) set to 0 and ⟦w perspective⟧(#point-w-perspective) set to 1.
+let point3 = NewObject(TheInterface("DOMPoint")); set $a.[[x coordinate]] = $b + $c; set $a.[[y coordinate]] = $d + $e; set $a.[[z coordinate]] = 0; set $a.[[w perspective]] = 1
+  Let $a be a new ⟦`DOMPoint`⟧(#dompoint) object with ⟦x coordinate⟧(#point-x-coordinate) set to $b + $c, ⟦y coordinate⟧(#point-y-coordinate) set to $d + $e, ⟦z coordinate⟧(#point-z-coordinate) set to 0 and ⟦w perspective⟧(#point-w-perspective) set to 1.
+let point4 = NewObject(TheInterface("DOMPoint")); set $a.[[x coordinate]] = $b; set $a.[[y coordinate]] = $c + $d; set $a.[[z coordinate]] = 0; set $a.[[w perspective]] = 1
+  Let $a be a new ⟦`DOMPoint`⟧(#dompoint) object with ⟦x coordinate⟧(#point-x-coordinate) set to $b, ⟦y coordinate⟧(#point-y-coordinate) set to $c + $d, ⟦z coordinate⟧(#point-z-coordinate) set to 0 and ⟦w perspective⟧(#point-w-perspective) set to 1.
+let quad = NewObject(TheInterface("DOMQuad")); set quad.[[point 1]] = $a; set quad.[[point 2]] = $b; set quad.[[point 3]] = $c; set quad.[[point 4]] = $d; return quad
+  Return a new ⟦`DOMQuad`⟧(#domquad) with ⟦point 1⟧(#quadrilateral-point-1) set to $a, ⟦point 2⟧(#quadrilateral-point-2) set to $b, ⟦point 3⟧(#quadrilateral-point-3) set to $c and ⟦point 4⟧(#quadrilateral-point-4) set to $d.
+perform ? ValidateAndFixup($a)
+  ⟦Validate and fixup⟧(#matrix-validate-and-fixup) $a.
+perform ? ValidateAndFixup2D($a)
+  ⟦Validate and fixup (2D)⟧(#matrix-validate-and-fixup-2d) $a.
+perform ? algorithm "DOMMatrix.multiplySelf".($a, $b)
+  Perform a ⟦`multiplySelf()`⟧(#dom-dommatrix-multiplyself) transformation on $a with the argument $b.
+perform PostMultiply($a, CreateA2dMatrix(TheInterface("DOMMatrix"), « -1, 0, 0, 1, 0, 0 »))
+  ⟦Post-multiply⟧(#post-multiply) $a with `new DOMMatrix([-1, 0, 0, 1, 0, 0])`.
+perform PostMultiply($a, CreateA2dMatrix(TheInterface("DOMMatrix"), « 1, 0, 0, -1, 0, 0 »))
+  ⟦Post-multiply⟧(#post-multiply) $a with `new DOMMatrix([1, 0, 0, -1, 0, 0])`.
+perform PostMultiply(thisObject, $a)
+  The $a matrix gets post-multiplied to the current matrix.
+perform PostMultiply(thisObject, The2DSkewXMatrix($a))
+  ⟦Post-multiply⟧(#post-multiply) a skewX transformation on the current matrix by the specified angle $a in degrees. The 2D skewX matrix is ⟦described⟧(css-transforms#SkewXDefined) in CSS Transforms with _alpha_ = $a in degrees.
+perform PostMultiply(thisObject, The2DSkewYMatrix($a))
+  ⟦Post-multiply⟧(#post-multiply) a skewX transformation on the current matrix by the specified angle $a in degrees. The 2D skewY matrix is ⟦described⟧(css-transforms#SkewYDefined) in CSS Transforms with _beta_ = $a in degrees.
+perform PostMultiply(thisObject, The3DRotationMatrix($a, $b, $c, $d))
+  ⟦Post-multiply⟧(#post-multiply) a rotation transformation on the current matrix around the specified vector $a, $b, $c by the specified rotation $d in degrees. The 3D rotation matrix is ⟦described⟧(css-transforms#RotateDefined) in CSS Transforms with _alpha_ = $d in degrees.
+perform PostMultiply(thisObject, The3DRotationMatrix(0, 0, 1, $a))
+  ⟦Post-multiply⟧(#post-multiply) a rotation transformation on the current matrix around the vector 0, 0, 1 by the specified rotation $a in degrees. The 3D rotation matrix is ⟦described⟧(css-transforms#RotateDefined) in CSS Transforms with _alpha_ = $a in degrees.
+perform PostMultiply(thisObject, The3DRotationMatrix(0, 1, 0, $a))
+  ⟦Post-multiply⟧(#post-multiply) a rotation transformation on the current matrix around the vector 0, 1, 0 by the specified rotation $a in degrees. The 3D rotation matrix is ⟦described⟧(css-transforms#RotateDefined) in CSS Transforms with _alpha_ = $a in degrees.
+perform PostMultiply(thisObject, The3DRotationMatrix(1, 0, 0, $a))
+  ⟦Post-multiply⟧(#post-multiply) a rotation transformation on the current matrix around the vector 1, 0, 0 by the specified rotation $a in degrees. The 3D rotation matrix is ⟦described⟧(css-transforms#RotateDefined) in CSS Transforms with _alpha_ = $a in degrees.
+perform PostMultiply(thisObject, The3DScaleMatrix($a, $a, $a))
+  ⟦Post-multiply⟧(#post-multiply) a uniform 3D scale transformation (⟦`m11`⟧(#dom-dommatrixreadonly-m11) = ⟦`m22`⟧(#dom-dommatrixreadonly-m22) = ⟦`m33`⟧(#dom-dommatrixreadonly-m33) = $a) on the current matrix. The 3D scale matrix is ⟦described⟧(css-transforms#ScaleDefined) in CSS Transforms with _sx_ = _sy_ = _sz_ = $a.
+perform PostMultiply(thisObject, The3DScaleMatrix($a, $b, $c))
+  ⟦Post-multiply⟧(#post-multiply) a non-uniform scale transformation on the current matrix. The 3D scale matrix is ⟦described⟧(css-transforms#ScaleDefined) in CSS Transforms with _sx_ = $a, _sy_ = $b and _sz_ = $c.
+perform PostMultiply(thisObject, The3DTranslationMatrix(tx, ty, tz))
+  ⟦Post-multiply⟧(#post-multiply) a translation transformation on the current matrix. The 3D translation matrix is ⟦described⟧(css-transforms#TranslateDefined) in CSS Transforms.
+perform PreMultiply(thisObject, $a)
+  The $a matrix gets pre-multiplied to the current matrix.
+perform SetTheElementsInColumnMajorOrder(thisObject, TheElementsInColumnMajorOrder($a))
+  Set ⟦m11 element⟧(#matrix-m11-element) through ⟦m44 element⟧(#matrix-m44-element) to the element values of $a in column-major order.
+perform algorithm "DOMMatrix.invertSelf".($a)
+  Perform a ⟦`invertSelf()`⟧(#dom-dommatrix-invertself) transformation on $a.
+perform algorithm "DOMMatrix.rotateAxisAngleSelf".($a, $b, $c, $d, $e)
+  Perform a ⟦`rotateAxisAngleSelf()`⟧(#dom-dommatrix-rotateaxisangleself) transformation on $a with the arguments $b, $c, $d, $e.
+perform algorithm "DOMMatrix.rotateFromVectorSelf".($a, $b, $c)
+  Perform a ⟦`rotateFromVectorSelf()`⟧(#dom-dommatrix-rotatefromvectorself) transformation on $a with the arguments $b, $c.
+perform algorithm "DOMMatrix.rotateSelf".($a, $b, $c, $d)
+  Perform a ⟦`rotateSelf()`⟧(#dom-dommatrix-rotateself) transformation on $a with the arguments $b, $c, $d.
+perform algorithm "DOMMatrix.scale3dSelf".($a, $b, $c, $d, $e)
+  Perform a ⟦`scale3dSelf()`⟧(#dom-dommatrix-scale3dself) transformation on $a with the arguments $b, $c, $d, $e.
+perform algorithm "DOMMatrix.scaleSelf".($a, $b, $c, $d, $e, $f, $g)
+  Perform a ⟦`scaleSelf()`⟧(#dom-dommatrix-scaleself) transformation on $a with the arguments $b, $c, $d, $e, $f, $g.
+perform algorithm "DOMMatrix.scaleSelf".($a, $b, $c, 1, 0, 0, 0)
+  Perform a ⟦`scaleSelf()`⟧(#dom-dommatrix-scaleself) transformation on $a with the arguments $b, $c, 1, 0, 0, 0.
+perform algorithm "DOMMatrix.skewXSelf".($a, $b)
+  Perform a ⟦`skewXSelf()`⟧(#dom-dommatrix-skewxself) transformation on $a with the argument $b.
+perform algorithm "DOMMatrix.skewYSelf".($a, $b)
+  Perform a ⟦`skewYSelf()`⟧(#dom-dommatrix-skewyself) transformation on $a with the argument $b.
+perform algorithm "DOMMatrix.translateSelf".($a, $b, $c, $d)
+  Perform a ⟦`translateSelf()`⟧(#dom-dommatrix-translateself) transformation on $a with the arguments $b, $c, $d.
+perform algorithm "DOMMatrix.translateSelf".(thisObject, $a, $b, $c)
+  Apply a ⟦`translateSelf()`⟧(#dom-dommatrix-translateself) transformation to the current matrix with the arguments $a, $b, $c.
+  Perform a ⟦`translateSelf()`⟧(#dom-dommatrix-translateself) transformation on the current matrix with the arguments $a, $b, $c.
+perform algorithm "DOMMatrix.translateSelf".(thisObject, - $a, - $b, - $c)
+  Apply a ⟦`translateSelf()`⟧(#dom-dommatrix-translateself) transformation to the current matrix with the arguments -$a, -$b, -$c.
+return $a
+  Return $a
+  Return $a.
+return CreateA2dMatrix(TheInterface("DOMMatrix"), $a)
+  Return the result of invoking ⟦create a 2d matrix⟧(#create-a-2d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with the sequence $a.
+return CreateA2dMatrix(TheInterface("DOMMatrix"), TheValuesOf($a))
+  Return the result of invoking ⟦create a 2d matrix⟧(#create-a-2d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with a sequence of numbers taking the values from $a in the provided order.
+return CreateA2dMatrix(TheInterface("DOMMatrix"), « $a.[[m11 element]], $a.[[m12 element]], $a.[[m21 element]], $a.[[m22 element]], $a.[[m41 element]], $a.[[m42 element]] »)
+  Return the result of invoking ⟦create a 2d matrix⟧(#create-a-2d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with a sequence of numbers, the values being the elements _m11_, _m12_, _m21_, _m22_, _m41_ and _m42_ of $a.
+return CreateA2dMatrix(TheInterface("DOMMatrix"), « $a["m11"], $a["m12"], $a["m21"], $a["m22"], $a["m41"], $a["m42"] »)
+  Return the result of invoking ⟦create a 2d matrix⟧(#create-a-2d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with a sequence of numbers, the values being the 6 elements ⟦`m11`⟧(#dom-dommatrix2dinit-m11), ⟦`m12`⟧(#dom-dommatrix2dinit-m12), ⟦`m21`⟧(#dom-dommatrix2dinit-m21), ⟦`m22`⟧(#dom-dommatrix2dinit-m22), ⟦`m41`⟧(#dom-dommatrix2dinit-m41) and ⟦`m42`⟧(#dom-dommatrix2dinit-m42) of $a in the given order.
+return CreateA2dMatrix(TheInterface("DOMMatrix"), « 1, 0, 0, 1, 0, 0 »)
+  Return the result of invoking ⟦create a 2d matrix⟧(#create-a-2d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with the sequence [1, 0, 0, 1, 0, 0].
+return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), $a)
+  Return the result of invoking ⟦create a 2d matrix⟧(#create-a-2d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with the sequence $a.
+return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), TheValuesOf($a))
+  Return the result of invoking ⟦create a 2d matrix⟧(#create-a-2d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with a sequence of numbers taking the values from $a in the provided order.
+return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), « $a.[[m11 element]], $a.[[m12 element]], $a.[[m21 element]], $a.[[m22 element]], $a.[[m41 element]], $a.[[m42 element]] »)
+  Return the result of invoking ⟦create a 2d matrix⟧(#create-a-2d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with a sequence of numbers, the values being the elements _m11_, _m12_, _m21_, _m22_, _m41_ and _m42_ of $a.
+return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), « $a["m11"], $a["m12"], $a["m21"], $a["m22"], $a["m41"], $a["m42"] »)
+  Return the result of invoking ⟦create a 2d matrix⟧(#create-a-2d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with a sequence of numbers, the values being the 6 elements ⟦`m11`⟧(#dom-dommatrix2dinit-m11), ⟦`m12`⟧(#dom-dommatrix2dinit-m12), ⟦`m21`⟧(#dom-dommatrix2dinit-m21), ⟦`m22`⟧(#dom-dommatrix2dinit-m22), ⟦`m41`⟧(#dom-dommatrix2dinit-m41) and ⟦`m42`⟧(#dom-dommatrix2dinit-m42) of $a in the given order.
+return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), « 1, 0, 0, 1, 0, 0 »)
+  Return the result of invoking ⟦create a 2d matrix⟧(#create-a-2d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with the sequence [1, 0, 0, 1, 0, 0].
+return CreateA3dMatrix(TheInterface("DOMMatrix"), $a)
+  Return the result of invoking ⟦create a 3d matrix⟧(#create-a-3d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with the sequence $a.
+return CreateA3dMatrix(TheInterface("DOMMatrix"), TheValuesOf($a))
+  Return the result of invoking ⟦create a 3d matrix⟧(#create-a-3d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with a sequence of numbers taking the values from $a in the provided order.
+return CreateA3dMatrix(TheInterface("DOMMatrix"), « $a.[[m11 element]], $a.[[m12 element]], $a.[[m13 element]], $a.[[m14 element]], $a.[[m21 element]], $a.[[m22 element]], $a.[[m23 element]], $a.[[m24 element]], $a.[[m31 element]], $a.[[m32 element]], $a.[[m33 element]], $a.[[m34 element]], $a.[[m41 element]], $a.[[m42 element]], $a.[[m43 element]], $a.[[m44 element]] »)
+  Return the result of invoking ⟦create a 3d matrix⟧(#create-a-3d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with a sequence of numbers, the values being the 16 elements of $a.
+return CreateA3dMatrix(TheInterface("DOMMatrix"), « $a["m11"], $a["m12"], $a["m13"], $a["m14"], $a["m21"], $a["m22"], $a["m23"], $a["m24"], $a["m31"], $a["m32"], $a["m33"], $a["m34"], $a["m41"], $a["m42"], $a["m43"], $a["m44"] »)
+  Return the result of invoking ⟦create a 3d matrix⟧(#create-a-3d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with a sequence of numbers, the values being the 16 elements ⟦`m11`⟧(#dom-dommatrix2dinit-m11), ⟦`m12`⟧(#dom-dommatrix2dinit-m12), ⟦`m13`⟧(#dom-dommatrixinit-m13),..., ⟦`m44`⟧(#dom-dommatrixinit-m44) of $a in the given order.
+return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), $a)
+  Return the result of invoking ⟦create a 3d matrix⟧(#create-a-3d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with the sequence $a.
+return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), TheValuesOf($a))
+  Return the result of invoking ⟦create a 3d matrix⟧(#create-a-3d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with a sequence of numbers taking the values from $a in the provided order.
+return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), « $a.[[m11 element]], $a.[[m12 element]], $a.[[m13 element]], $a.[[m14 element]], $a.[[m21 element]], $a.[[m22 element]], $a.[[m23 element]], $a.[[m24 element]], $a.[[m31 element]], $a.[[m32 element]], $a.[[m33 element]], $a.[[m34 element]], $a.[[m41 element]], $a.[[m42 element]], $a.[[m43 element]], $a.[[m44 element]] »)
+  Return the result of invoking ⟦create a 3d matrix⟧(#create-a-3d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with a sequence of numbers, the values being the 16 elements of $a.
+return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), « $a["m11"], $a["m12"], $a["m13"], $a["m14"], $a["m21"], $a["m22"], $a["m23"], $a["m24"], $a["m31"], $a["m32"], $a["m33"], $a["m34"], $a["m41"], $a["m42"], $a["m43"], $a["m44"] »)
+  Return the result of invoking ⟦create a 3d matrix⟧(#create-a-3d-matrix) of type ⟦`DOMMatrixReadOnly`⟧(#dommatrixreadonly) or ⟦`DOMMatrix`⟧(#dommatrix) as appropriate, with a sequence of numbers, the values being the 16 elements ⟦`m11`⟧(#dom-dommatrix2dinit-m11), ⟦`m12`⟧(#dom-dommatrix2dinit-m12), ⟦`m13`⟧(#dom-dommatrixinit-m13),..., ⟦`m44`⟧(#dom-dommatrixinit-m44) of $a in the given order.
+return TransformAPointWithAMatrix(thisObject, $a)
+  Return the result of invoking ⟦transform a point with a matrix⟧(#transform-a-point-with-a-matrix), given the current point and $a. The current point does not get modified.
+return thisObject
+  Return the current matrix.
+return « $a, $b »
+  Return $a and $b.
+set $a = $b
+  Set $a to $b.
+set $a = - $a; set $b = - $b; set $c = - $c
+  Negate $a, $b and $c.
+set $a = Appended($a, ! ToString(thisObject.[[m11 element]]))
+  Append ⟦!⟧(ecma262#sec-algorithm-conventions) ⟦ToString⟧(ecma262#sec-tostring)(⟦m11 element⟧(#matrix-m11-element)) to $a.
+set $a = Appended($a, ! ToString(thisObject.[[m12 element]]))
+  Append ⟦!⟧(ecma262#sec-algorithm-conventions) ⟦ToString⟧(ecma262#sec-tostring)(⟦m12 element⟧(#matrix-m12-element)) to $a.
+set $a = Appended($a, ! ToString(thisObject.[[m13 element]]))
+  Append ⟦!⟧(ecma262#sec-algorithm-conventions) ⟦ToString⟧(ecma262#sec-tostring)(⟦m13 element⟧(#matrix-m13-element)) to $a.
+set $a = Appended($a, ! ToString(thisObject.[[m14 element]]))
+  Append ⟦!⟧(ecma262#sec-algorithm-conventions) ⟦ToString⟧(ecma262#sec-tostring)(⟦m14 element⟧(#matrix-m14-element)) to $a.
+set $a = Appended($a, ! ToString(thisObject.[[m21 element]]))
+  Append ⟦!⟧(ecma262#sec-algorithm-conventions) ⟦ToString⟧(ecma262#sec-tostring)(⟦m21 element⟧(#matrix-m21-element)) to $a.
+set $a = Appended($a, ! ToString(thisObject.[[m22 element]]))
+  Append ⟦!⟧(ecma262#sec-algorithm-conventions) ⟦ToString⟧(ecma262#sec-tostring)(⟦m22 element⟧(#matrix-m22-element)) to $a.
+set $a = Appended($a, ! ToString(thisObject.[[m23 element]]))
+  Append ⟦!⟧(ecma262#sec-algorithm-conventions) ⟦ToString⟧(ecma262#sec-tostring)(⟦m23 element⟧(#matrix-m23-element)) to $a.
+set $a = Appended($a, ! ToString(thisObject.[[m24 element]]))
+  Append ⟦!⟧(ecma262#sec-algorithm-conventions) ⟦ToString⟧(ecma262#sec-tostring)(⟦m24 element⟧(#matrix-m24-element)) to $a.
+set $a = Appended($a, ! ToString(thisObject.[[m41 element]]))
+  Append ⟦!⟧(ecma262#sec-algorithm-conventions) ⟦ToString⟧(ecma262#sec-tostring)(⟦m41 element⟧(#matrix-m41-element)) to $a.
+set $a = Appended($a, ! ToString(thisObject.[[m42 element]]))
+  Append ⟦!⟧(ecma262#sec-algorithm-conventions) ⟦ToString⟧(ecma262#sec-tostring)(⟦m42 element⟧(#matrix-m42-element)) to $a.
+set $a = Appended($a, ! ToString(thisObject.[[m43 element]]))
+  Append ⟦!⟧(ecma262#sec-algorithm-conventions) ⟦ToString⟧(ecma262#sec-tostring)(⟦m43 element⟧(#matrix-m43-element)) to $a.
+set $a = Appended($a, ! ToString(thisObject.[[m44 element]]))
+  Append ⟦!⟧(ecma262#sec-algorithm-conventions) ⟦ToString⟧(ecma262#sec-tostring)(⟦m44 element⟧(#matrix-m44-element)) to $a.
+set $a = TheProductWithAColumnVector($b, $a)
+  Set $a to $a ⟦pre-multiplied⟧(#pre-multiply) by $b.
+set $a.[[w perspective]] = $b[3]
+  Set $a's ⟦w perspective⟧(#point-w-perspective) to $b's fourth element.
+set $a.[[x coordinate]] = $b; set $a.[[y coordinate]] = $c; set $a.[[width dimension]] = $d; set $a.[[height dimension]] = $e
+  Set $a's variables ⟦x coordinate⟧(#rectangle-x-coordinate) to $b, ⟦y coordinate⟧(#rectangle-y-coordinate) to $c, ⟦width dimension⟧(#rectangle-width-dimension) to $d and ⟦height dimension⟧(#rectangle-height-dimension) to $e.
+set $a.[[x coordinate]] = $b; set $a.[[y coordinate]] = $c; set $a.[[z coordinate]] = $d; set $a.[[w perspective]] = $e
+  Set $a's variables ⟦x coordinate⟧(#point-x-coordinate) to $b, ⟦y coordinate⟧(#point-y-coordinate) to $c, ⟦z coordinate⟧(#point-z-coordinate) to $d and ⟦w perspective⟧(#point-w-perspective) to $e.
+set $a.[[x coordinate]] = $b["x"]; set $a.[[y coordinate]] = $b["y"]; set $a.[[width dimension]] = $b["width"]; set $a.[[height dimension]] = $b["height"]
+  Set $a's variables ⟦x coordinate⟧(#rectangle-x-coordinate) to $b's ⟦`x`⟧(#dom-domrectinit-x) dictionary member, ⟦y coordinate⟧(#rectangle-y-coordinate) to $b's ⟦`y`⟧(#dom-domrectinit-y) dictionary member, ⟦width dimension⟧(#rectangle-width-dimension) to $b's ⟦`width`⟧(#dom-domrectinit-width) dictionary member and ⟦height dimension⟧(#rectangle-height-dimension) to $b's ⟦`height`⟧(#dom-domrectinit-height) dictionary member.
+set $a.[[x coordinate]] = $b["x"]; set $a.[[y coordinate]] = $b["y"]; set $a.[[z coordinate]] = $b["z"]; set $a.[[w perspective]] = $b["w"]
+  Set $a's variables ⟦x coordinate⟧(#point-x-coordinate) to $b's ⟦`x`⟧(#dom-dompointinit-x) dictionary member, ⟦y coordinate⟧(#point-y-coordinate) to $b's ⟦`y`⟧(#dom-dompointinit-y) dictionary member, ⟦z coordinate⟧(#point-z-coordinate) to $b's ⟦`z`⟧(#dom-dompointinit-z) dictionary member and ⟦w perspective⟧(#point-w-perspective) to $b's ⟦`w`⟧(#dom-dompointinit-w) dictionary member.
+set $a.[[y coordinate]] = $b[1]
+  Set $a's ⟦y coordinate⟧(#point-y-coordinate) to $b's second element.
+set $a.[[z coordinate]] = $b[2]
+  Set $a's ⟦z coordinate⟧(#point-z-coordinate) to $b's third element.
+set $b = Appended($b, $a)
+  Append $a to $b.
+set matrix.[[is 2D]] = false
+  Set ⟦is 2D⟧(#matrix-is-2d) to `false`.
+set matrix.[[is 2D]] = true
+  Set ⟦is 2D⟧(#matrix-is-2d) to `true`.
+set matrix.[[m11 element]] = $a[0]; set matrix.[[m12 element]] = $a[1]; set matrix.[[m13 element]] = $a[2]; set matrix.[[m14 element]] = $a[3]; set matrix.[[m21 element]] = $a[4]; set matrix.[[m22 element]] = $a[5]; set matrix.[[m23 element]] = $a[6]; set matrix.[[m24 element]] = $a[7]; set matrix.[[m31 element]] = $a[8]; set matrix.[[m32 element]] = $a[9]; set matrix.[[m33 element]] = $a[10]; set matrix.[[m34 element]] = $a[11]; set matrix.[[m41 element]] = $a[12]; set matrix.[[m42 element]] = $a[13]; set matrix.[[m43 element]] = $a[14]; set matrix.[[m44 element]] = $a[15]
+  Set ⟦m11 element⟧(#matrix-m11-element) to ⟦m44 element⟧(#matrix-m44-element) to the values of $a in column-major order.
+set matrix.[[m11 element]] = $a[0]; set matrix.[[m12 element]] = $a[1]; set matrix.[[m21 element]] = $a[2]; set matrix.[[m22 element]] = $a[3]; set matrix.[[m41 element]] = $a[4]; set matrix.[[m42 element]] = $a[5]
+  Set ⟦m11 element⟧(#matrix-m11-element), ⟦m12 element⟧(#matrix-m12-element), ⟦m21 element⟧(#matrix-m21-element), ⟦m22 element⟧(#matrix-m22-element), ⟦m41 element⟧(#matrix-m41-element) and ⟦m42 element⟧(#matrix-m42-element) to the values of $a in order starting with the first value.
+set matrix.[[m13 element]] = 0; set matrix.[[m14 element]] = 0; set matrix.[[m23 element]] = 0; set matrix.[[m24 element]] = 0; set matrix.[[m31 element]] = 0; set matrix.[[m32 element]] = 0; set matrix.[[m34 element]] = 0; set matrix.[[m43 element]] = 0
+  Set ⟦m13 element⟧(#matrix-m13-element), ⟦m14 element⟧(#matrix-m14-element), ⟦m23 element⟧(#matrix-m23-element), ⟦m24 element⟧(#matrix-m24-element), ⟦m31 element⟧(#matrix-m31-element), ⟦m32 element⟧(#matrix-m32-element), ⟦m34 element⟧(#matrix-m34-element), and ⟦m43 element⟧(#matrix-m43-element) to 0.
+set matrix.[[m33 element]] = 1; set matrix.[[m44 element]] = 1
+  Set ⟦m33 element⟧(#matrix-m33-element) and ⟦m44 element⟧(#matrix-m44-element) to 1.
+set thisObject.[[is 2D]] = $a
+  Set ⟦is 2D⟧(#matrix-is-2d) to the value of $a.
+throw TypeError
+  Throw a ⟦`TypeError`⟧(webidl#exceptiondef-typeerror) exception.

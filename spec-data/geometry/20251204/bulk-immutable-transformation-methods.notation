@@ -1,0 +1,138 @@
+clause dom-dommatrixreadonly-translate: `translate`(_tx_, _ty_, _tz_)
+
+  operation DOMMatrixReadOnly.translate(thisObject, tx, ty, tz)
+    let result = ANewDOMMatrixWithTheValuesOf(thisObject)
+    perform algorithm "DOMMatrix.translateSelf".(result, tx, ty, tz)
+    return result
+
+clause dom-dommatrixreadonly-scale: `scale`(_scaleX_, _scaleY_, _scaleZ_, _originX_, _originY_, _originZ_)
+
+  operation DOMMatrixReadOnly.scale(thisObject, scaleX, optional scaleY, scaleZ, originX, originY, originZ)
+    if scaleY is not present then set scaleY = scaleX
+    let result = ANewDOMMatrixWithTheValuesOf(thisObject)
+    perform algorithm "DOMMatrix.scaleSelf".(result, scaleX, scaleY, scaleZ, originX, originY, originZ)
+    return result
+
+clause dom-dommatrixreadonly-scalenonuniform: `scaleNonUniform`(_scaleX_, _scaleY_)
+
+  operation DOMMatrixReadOnly.scaleNonUniform(thisObject, scaleX, scaleY)
+    let result = ANewDOMMatrixWithTheValuesOf(thisObject)
+    perform algorithm "DOMMatrix.scaleSelf".(result, scaleX, scaleY, 1, 0, 0, 0)
+    return result
+
+clause dom-dommatrixreadonly-scale3d: `scale3d`(_scale_, _originX_, _originY_, _originZ_)
+
+  operation DOMMatrixReadOnly.scale3d(thisObject, scale, originX, originY, originZ)
+    let result = ANewDOMMatrixWithTheValuesOf(thisObject)
+    perform algorithm "DOMMatrix.scale3dSelf".(result, scale, originX, originY, originZ)
+    return result
+
+clause dom-dommatrixreadonly-rotate: `rotate`(_rotX_, _rotY_, _rotZ_)
+
+  operation DOMMatrixReadOnly.rotate(thisObject, rotX, optional rotY, optional rotZ)
+    let result = ANewDOMMatrixWithTheValuesOf(thisObject)
+    perform algorithm "DOMMatrix.rotateSelf".(result, rotX, rotY, rotZ)
+    return result
+
+clause dom-dommatrixreadonly-rotatefromvector: `rotateFromVector`(_x_, _y_)
+
+  operation DOMMatrixReadOnly.rotateFromVector(thisObject, x, y)
+    let result = ANewDOMMatrixWithTheValuesOf(thisObject)
+    perform algorithm "DOMMatrix.rotateFromVectorSelf".(result, x, y)
+    return result
+
+clause dom-dommatrixreadonly-rotateaxisangle: `rotateAxisAngle`(_x_, _y_, _z_, _angle_)
+
+  operation DOMMatrixReadOnly.rotateAxisAngle(thisObject, x, y, z, angle)
+    let result = ANewDOMMatrixWithTheValuesOf(thisObject)
+    perform algorithm "DOMMatrix.rotateAxisAngleSelf".(result, x, y, z, angle)
+    return result
+
+clause dom-dommatrixreadonly-skewx: `skewX`(_sx_)
+
+  operation DOMMatrixReadOnly.skewX(thisObject, sx)
+    let result = ANewDOMMatrixWithTheValuesOf(thisObject)
+    perform algorithm "DOMMatrix.skewXSelf".(result, sx)
+    return result
+
+clause dom-dommatrixreadonly-skewy: `skewY`(_sy_)
+
+  operation DOMMatrixReadOnly.skewY(thisObject, sy)
+    let result = ANewDOMMatrixWithTheValuesOf(thisObject)
+    perform algorithm "DOMMatrix.skewYSelf".(result, sy)
+    return result
+
+clause dom-dommatrixreadonly-multiply: `multiply`(_other_)
+
+  operation DOMMatrixReadOnly.multiply(thisObject, other)
+    let result = ANewDOMMatrixWithTheValuesOf(thisObject)
+    perform ? algorithm "DOMMatrix.multiplySelf".(result, other)
+    return result
+
+clause dom-dommatrixreadonly-flipx: `flipX()`
+
+  operation DOMMatrixReadOnly.flipX(thisObject)
+    let result = ANewDOMMatrixWithTheValuesOf(thisObject)
+    perform PostMultiply(result, CreateA2dMatrix(TheInterface("DOMMatrix"), « -1, 0, 0, 1, 0, 0 »))
+    return result
+
+clause dom-dommatrixreadonly-flipy: `flipY()`
+
+  operation DOMMatrixReadOnly.flipY(thisObject)
+    let result = ANewDOMMatrixWithTheValuesOf(thisObject)
+    perform PostMultiply(result, CreateA2dMatrix(TheInterface("DOMMatrix"), « 1, 0, 0, -1, 0, 0 »))
+    return result
+
+clause dom-dommatrixreadonly-inverse: `inverse()`
+
+  operation DOMMatrixReadOnly.inverse(thisObject)
+    let result = ANewDOMMatrixWithTheValuesOf(thisObject)
+    perform algorithm "DOMMatrix.invertSelf".(result)
+    return result
+
+clause dommatrixreadonly-stringification-behavior: stringification behavior
+
+  operation StringificationBehaviorOfDOMMatrixReadOnly(thisObject)
+    if some element in TheElementsInColumnMajorOrder(thisObject) satisfies (element is one of (NaN𝔽, +∞𝔽, -∞𝔽)) then return ThrowCompletion(NewDOMException("InvalidStateError"))
+    let string = ""
+    if thisObject.[[is 2D]] is true then
+      set string = Appended(string, "matrix(")
+      set string = Appended(string, ! ToString(thisObject.[[m11 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m12 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m21 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m22 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m41 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m42 element]]))
+      set string = Appended(string, ")")
+    else
+      set string = Appended(string, "matrix3d(")
+      set string = Appended(string, ! ToString(thisObject.[[m11 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m12 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m13 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m14 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m21 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m22 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m23 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m24 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m41 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m42 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m43 element]]))
+      set string = Appended(string, ", ")
+      set string = Appended(string, ! ToString(thisObject.[[m44 element]]))
+      set string = Appended(string, ")")
+    return string

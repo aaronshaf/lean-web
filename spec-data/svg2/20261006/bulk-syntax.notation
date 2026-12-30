@@ -1,0 +1,9 @@
+clause presentation-attribute-css-value: When a presentation attribute defined using the CSS Value Definition Syntax is parsed, this is done as follows:
+
+  operation ParseAPresentationAttribute(attribute)
+    let value = attribute.[[value]]
+    let grammar = TheGrammarOfTheAttributeDefinitionTable(attribute)
+    set grammar = GrammarWithInPlaceOf(grammar, "<length>", "[<length> | <number>]")
+    set grammar = GrammarWithInPlaceOf(grammar, "<length-percentage>", "[<length-percentage> | <number>]")
+    set grammar = GrammarWithInPlaceOf(grammar, "<angle>", "[<angle> | <number>]")
+    return ParseSomethingAccordingToACSSGrammar(value, grammar)

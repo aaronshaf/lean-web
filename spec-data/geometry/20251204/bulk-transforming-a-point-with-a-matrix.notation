@@ -1,0 +1,15 @@
+clause transform-a-point-with-a-matrix: To transform a point with a matrix, given _point_ and _matrix_:
+
+  operation TransformAPointWithAMatrix(point, matrix)
+    let x = point.[[x coordinate]]
+    let y = point.[[y coordinate]]
+    let z = point.[[z coordinate]]
+    let w = point.[[w perspective]]
+    let pointVector = « x, y, z, w »
+    set pointVector = TheProductWithAColumnVector(matrix, pointVector)
+    let transformedPoint = NewObject(TheInterface("DOMPoint"))
+    set transformedPoint.[[x coordinate]] = #first(pointVector)
+    set transformedPoint.[[y coordinate]] = pointVector[1]
+    set transformedPoint.[[z coordinate]] = pointVector[2]
+    set transformedPoint.[[w perspective]] = pointVector[3]
+    return transformedPoint

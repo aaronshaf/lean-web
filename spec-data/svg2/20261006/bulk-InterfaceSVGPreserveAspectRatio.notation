@@ -1,0 +1,34 @@
+clause InterfaceSVGPreserveAspectRatio/1: 8.14.4. Interface SVGPreserveAspectRatio
+
+  operation get SVGPreserveAspectRatio.align(thisObject)
+    let value = TheCurrentNonAnimatedValueOf(thisObject.[[reflected attribute]])
+    return TheConstantOfTheAlignmentTable(value)
+
+clause InterfaceSVGPreserveAspectRatio: On setting align, the following steps are run:
+
+  operation set SVGPreserveAspectRatio.align(thisObject, value)
+    if thisObject.[[read only]] is true then return ThrowCompletion(NewDOMException("NoModificationAllowedError"))
+    if value is 0 or TheKeywordOfTheAlignmentTable(value) is ~none~ then throw TypeError
+    let string = TheKeywordOfTheAlignmentTable(value)
+    set string = Appended(string, <U+0020 SPACE>)
+    let meetOrSlice = ? algorithm "get SVGPreserveAspectRatio.meetOrSlice".(thisObject)
+    set string = Appended(string, TheKeywordOfTheMeetOrSliceTable(meetOrSlice))
+    perform SetTheReflectedAttribute(thisObject, string)
+
+clause InterfaceSVGPreserveAspectRatio/3: 8.14.4. Interface SVGPreserveAspectRatio
+
+  operation get SVGPreserveAspectRatio.meetOrSlice(thisObject)
+    let value = TheCurrentNonAnimatedValueOf(thisObject.[[reflected attribute]])
+    if HasAMeetOrSliceValue(value) is false then return 1
+    return TheConstantOfTheMeetOrSliceTable(value)
+
+clause __svg__SVGPreserveAspectRatio__meetOrSlice+1: On setting meetOrSlice, the following steps are run:
+
+  operation set SVGPreserveAspectRatio.meetOrSlice(thisObject, value)
+    if thisObject.[[read only]] is true then return ThrowCompletion(NewDOMException("NoModificationAllowedError"))
+    if value is 0 or TheKeywordOfTheMeetOrSliceTable(value) is ~none~ then throw TypeError
+    let align = ? algorithm "get SVGPreserveAspectRatio.align".(thisObject)
+    let string = TheKeywordOfTheAlignmentTable(align)
+    set string = Appended(string, <U+0020 SPACE>)
+    set string = Appended(string, TheKeywordOfTheMeetOrSliceTable(value))
+    perform SetTheReflectedAttribute(thisObject, string)

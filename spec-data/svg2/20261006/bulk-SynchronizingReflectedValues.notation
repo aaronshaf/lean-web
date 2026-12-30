@@ -1,0 +1,51 @@
+clause TermSynchronize: Whenever a reflected content attribute's base value changes, then the reflecting object must be synchronized, immediately after the value changed, by running the following steps:
+
+  operation SynchronizeAReflectingObject(object)
+    if IsAListInterfaceObject(object) is true then perform SynchronizeAListInterfaceObject(object)
+    else set object.[[value]] = TheBaseValueOf(object.[[reflected attribute]])
+
+clause TermReserialize: When a reflected content attribute is to be reserialized, optionally using a specific value, the following steps must be performed:
+
+  operation ReserializeAReflectedContentAttribute(attribute, optional specificValue)
+    if specificValue is present then let value = specificValue else let value = TheValueOfTheReflectingIDLAttributeOf(attribute)
+    in parts
+      if value is an Object with slot [[SVGAnimatedBoolean]] or value is an Object with slot [[SVGAnimatedNumber]] or value is an Object with slot [[SVGAnimatedLength]] or value is an Object with slot [[SVGAnimatedAngle]] or value is an Object with slot [[SVGAnimatedRect]] or value is an Object with slot [[SVGAnimatedString]] or value is an Object with slot [[SVGAnimatedNumberList]] or value is an Object with slot [[SVGAnimatedLengthList]] or value is an Object with slot [[SVGAnimatedTransformList]] then
+        perform ReserializeAReflectedContentAttribute(attribute, BaseValOf(value))
+      else if value is an Object with slot [[SVGAnimatedEnumeration]] then
+        let number = BaseValOf(value)
+        if number is 0 then let keyword = "" else let keyword = TheKeywordOfTheNumericTypeValue(attribute, number)
+        set attribute.[[value]] = keyword
+      else if value is a Boolean then
+        if value is true then set attribute.[[value]] = "true" else set attribute.[[value]] = "false"
+      else if value is a Number then
+        set attribute.[[value]] = ANumberInCSSSyntaxClosestTo(value)
+      else if value is an Object with slot [[SVGLength]] then
+        if value is an Object with slot [[SVGLength]] then set attribute.[[value]] = ? algorithm "get SVGLength.valueAsString".(value) else set attribute.[[value]] = ? algorithm "get SVGAngle.valueAsString".(value)
+      else if value is an Object with slot [[SVGAngle]] then
+        if value is an Object with slot [[SVGLength]] then set attribute.[[value]] = ? algorithm "get SVGLength.valueAsString".(value) else set attribute.[[value]] = ? algorithm "get SVGAngle.valueAsString".(value)
+      else if value is an Object with slot [[DOMRect]] then
+        let components = « ? algorithm "get DOMRectReadOnly.x".(value), ? algorithm "get DOMRectReadOnly.y".(value), ? algorithm "get DOMRectReadOnly.width".(value), ? algorithm "get DOMRectReadOnly.height".(value) »
+        let serializedComponents = NumbersInCSSSyntaxClosestTo(components)
+        set attribute.[[value]] = StringConcatenate(serializedComponents, " ")
+      else if value is a String then
+        set attribute.[[value]] = value
+      else if value is an Object with slot [[SVGNumberList]] or value is an Object with slot [[SVGLengthList]] or value is an Object with slot [[SVGPointList]] or value is an Object with slot [[SVGTransformList]] or value is an Object with slot [[SVGStringList]] then
+        let elements = TheValuesIn(value)
+        let serializedElements = MappedWith(elements, closure(element))
+          if element is an Object with slot [[SVGNumber]] then
+            return ANumberInCSSSyntaxClosestTo(element.[[value]])
+          else if element is an Object with slot [[SVGLength]] then
+            return ? algorithm "get SVGLength.valueAsString".(element)
+          else if element is an Object with slot [[DOMPoint]] then
+            in parts
+              let string = ""
+              let x = element.[[x coordinate]]; let y = element.[[y coordinate]]
+              set string = Appended(string, ANumberInCSSSyntaxClosestTo(x))
+              set string = Appended(string, <U+002C COMMA>)
+              set string = Appended(string, ANumberInCSSSyntaxClosestTo(y))
+              return string
+          else if element is an Object with slot [[SVGTransform]] then
+            return TheSerializationOfAMatrixObject(element.[[matrix object]])
+          else if element is a String then
+            return element
+        set attribute.[[value]] = StringConcatenate(serializedElements, " ")

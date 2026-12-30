@@ -1,0 +1,119 @@
+clause __svg__SVGLength__unitType: The unitType IDL attribute represents the type of value that the SVGLength's value is. On getting unitType, the following steps are run:
+
+  operation get SVGLength.unitType(thisObject)
+    if HasALengthUnitTypeConstant(thisObject.[[value]]) is true then return TheConstantOfTheLengthUnitTypeTable(thisObject.[[value]])
+    else return 0
+
+clause __svg__SVGLength__value: The value IDL attribute represents the SVGLength's value in user units. On getting value, the following steps are run:
+
+  operation get SVGLength.value(thisObject)
+    let value = thisObject.[[value]]
+    if IsACSSNumber(value) is true then return TheNumberOf(value)
+    in parts
+      if thisObject.[[associated element]] is ~none~ then
+        let viewportSize = 100
+      else if thisObject.[[associated element]] is not ~none~ and thisObject.[[directionality]] is ~horizontal~ then
+        let viewportSize = TheWidthOfTheSVGViewportOf(thisObject.[[associated element]])
+      else if thisObject.[[associated element]] is not ~none~ and thisObject.[[directionality]] is ~vertical~ then
+        let viewportSize = TheHeightOfTheSVGViewportOf(thisObject.[[associated element]])
+      else if thisObject.[[associated element]] is not ~none~ and thisObject.[[directionality]] is ~unspecified~ then
+        let viewportSize = TheLengthOfTheSVGViewportDiagonalOf(thisObject.[[associated element]])
+    in parts
+      if thisObject.[[associated element]] is ~none~ then
+        let fontSize = TheAbsoluteLengthOfTheInitialFontSize()
+      else if thisObject.[[associated element]] is not ~none~ then
+        let fontSize = TheComputedFontSizeOf(thisObject.[[associated element]])
+    if CanBeConvertedToAnAbsoluteLength(value, thisObject.[[associated element]]) is true then return ConvertedToAnAbsoluteLength(value, viewportSize, fontSize) else return 0
+
+clause InterfaceSVGLength/4: On setting value, the following steps are run:
+
+  operation set SVGLength.value(thisObject, givenValue)
+    if thisObject.[[read only]] is true then return ThrowCompletion(NewDOMException("NoModificationAllowedError"))
+    let value = givenValue
+    set thisObject.[[value]] = ACSSNumber(value)
+    if thisObject.[[reflects]] is one of (~the base value~, ~a presentation attribute value~, ~an element of the base value~) then perform ReserializeAReflectedContentAttribute(thisObject.[[reflected attribute]])
+
+clause __svg__SVGLength__valueInSpecifiedUnits: The valueInSpecifiedUnits IDL attribute represents the numeric factor of the SVGLength's value. On getting valueInSpecifiedUnits, the following steps are run:
+
+  operation get SVGLength.valueInSpecifiedUnits(thisObject)
+    let value = thisObject.[[value]]
+    if IsACSSNumber(value) is true then return TheNumberOf(value)
+    else if IsACSSPercentage(value) is true or IsAScalarCSSLength(value) is true then return TheNumericFactorOf(value)
+    else return 0
+
+clause InterfaceSVGLength/6: On setting valueInSpecifiedUnits, the following steps are run:
+
+  operation set SVGLength.valueInSpecifiedUnits(thisObject, givenValue)
+    if thisObject.[[read only]] is true then return ThrowCompletion(NewDOMException("NoModificationAllowedError"))
+    let value = givenValue
+    if IsACSSNumber(thisObject.[[value]]) is true then set thisObject.[[value]] = ACSSNumber(value)
+    else if IsACSSPercentage(thisObject.[[value]]) is true or IsAScalarCSSLength(thisObject.[[value]]) is true then set thisObject.[[value]] = WithTheNumericFactor(thisObject.[[value]], value)
+    else set thisObject.[[value]] = ACSSNumber(value)
+    if thisObject.[[reflects]] is one of (~the base value~, ~an element of the base value~) then perform ReserializeAReflectedContentAttribute(thisObject.[[reflected attribute]])
+
+clause __svg__SVGLength__valueAsString: The valueAsString IDL attribute represents the SVGLength's value as a string. On getting valueAsString, the following steps are run:
+
+  operation get SVGLength.valueAsString(thisObject)
+    let value = thisObject.[[value]]
+    let string = ""
+    if IsACSSNumber(value) is true or IsACSSPercentage(value) is true or IsAScalarCSSLength(value) is true then
+      if IsACSSNumber(value) is true then let factor = TheNumberOf(value) else let factor = TheNumericFactorOf(value)
+      set string = Appended(string, ANumberInCSSSyntaxClosestTo(factor))
+      if IsACSSPercentage(value) is true then set string = Appended(string, <U+0025 PERCENT SIGN>)
+      else if IsACSSLength(value) is true then set string = Appended(string, TheCanonicalSpellingOfTheUnitOf(value))
+      return string
+    else return ALengthInCSSSyntaxClosestTo(value)
+
+clause InterfaceSVGLength/8: On setting valueAsString, the following steps are run:
+
+  operation set SVGLength.valueAsString(thisObject, givenValue)
+    if thisObject.[[read only]] is true then return ThrowCompletion(NewDOMException("NoModificationAllowedError"))
+    let value = givenValue
+    let parsed = ParseSomethingAccordingToACSSGrammar(value, "[ <number> | <length> | <percentage> ]")
+    if parsed is ~failure~ then return ThrowCompletion(NewDOMException("SyntaxError"))
+    else set thisObject.[[value]] = parsed
+    if thisObject.[[reflects]] is one of (~the base value~, ~an element of the base value~) then perform ReserializeAReflectedContentAttribute(thisObject.[[reflected attribute]])
+
+clause __svg__SVGLength__newValueSpecifiedUnits: The newValueSpecifiedUnits method is used to set the SVGLength's value in a typed manner. When newValueSpecifiedUnits(unitType, valueInSpecifiedUnits) is called, the following steps are run:
+
+  operation SVGLength.newValueSpecifiedUnits(thisObject, unitType, valueInSpecifiedUnits)
+    if thisObject.[[read only]] is true then return ThrowCompletion(NewDOMException("NoModificationAllowedError"))
+    if unitType is 0 or IsInTheUnitTypeTable(thisObject, unitType) is false then return ThrowCompletion(NewDOMException("NotSupportedError"))
+    in parts
+      if unitType is 1 then
+        set thisObject.[[value]] = ACSSNumber(valueInSpecifiedUnits)
+      else if unitType is 2 then
+        set thisObject.[[value]] = ACSSPercentage(valueInSpecifiedUnits)
+      else
+        set thisObject.[[value]] = ACSSLength(valueInSpecifiedUnits, TheUnitOfTheLengthUnitTypeTable(unitType))
+    if thisObject.[[reflects]] is one of (~the base value~, ~an element of the base value~) then perform ReserializeAReflectedContentAttribute(thisObject.[[reflected attribute]])
+
+clause __svg__SVGLength__convertToSpecifiedUnits: The convertToSpecifiedUnits method is used to convert the SVGLength's value to a specific type. When convertToSpecifiedUnits(unitType) is called, the following steps are run:
+
+  operation SVGLength.convertToSpecifiedUnits(thisObject, unitType)
+    if thisObject.[[read only]] is true then return ThrowCompletion(NewDOMException("NoModificationAllowedError"))
+    if unitType is 0 or IsInTheUnitTypeTable(thisObject, unitType) is false then return ThrowCompletion(NewDOMException("NotSupportedError"))
+    let absolute = ? algorithm "get SVGLength.value".(thisObject)
+    if unitType is 1 then
+      set thisObject.[[value]] = ACSSNumber(absolute)
+    else if unitType is 2 then
+      in parts
+        if thisObject.[[associated element]] is ~none~ then
+          let viewportSize = 100
+        else if thisObject.[[associated element]] is not ~none~ and thisObject.[[directionality]] is ~horizontal~ then
+          let viewportSize = TheWidthOfTheSVGViewportOf(thisObject.[[associated element]])
+        else if thisObject.[[associated element]] is not ~none~ and thisObject.[[directionality]] is ~vertical~ then
+          let viewportSize = TheHeightOfTheSVGViewportOf(thisObject.[[associated element]])
+        else if thisObject.[[associated element]] is not ~none~ and thisObject.[[directionality]] is ~unspecified~ then
+          let viewportSize = TheLengthOfTheSVGViewportDiagonalOf(thisObject.[[associated element]])
+      set thisObject.[[value]] = ACSSPercentage(absolute / viewportSize * 100)
+    else if unitType is one of (3, 4) then
+      in parts
+        if thisObject.[[associated element]] is ~none~ then
+          let fontSize = TheAbsoluteLengthOfTheInitialFontSize()
+        else if thisObject.[[associated element]] is not ~none~ then
+          let fontSize = TheComputedFontSizeOf(thisObject.[[associated element]])
+      set thisObject.[[value]] = ConvertedToAFontRelativeLength(absolute, TheUnitOfTheLengthUnitTypeTable(unitType), fontSize)
+    else
+      set thisObject.[[value]] = ConvertedToALength(absolute, TheUnitOfTheLengthUnitTypeTable(unitType))
+    if thisObject.[[reflects]] is one of (~the base value~, ~an element of the base value~) then perform ReserializeAReflectedContentAttribute(thisObject.[[reflected attribute]])

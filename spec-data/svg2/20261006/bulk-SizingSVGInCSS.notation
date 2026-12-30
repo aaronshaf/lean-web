@@ -1,0 +1,12 @@
+clause SizingSVGInCSS: The intrinsic aspect ratio must be calculated using the following algorithm. If the algorithm returns null, then there is no intrinsic aspect ratio.
+
+  operation TheIntrinsicAspectRatioOf(element)
+    if IsAnAbsoluteValue(TheWidthPropertyOf(element)) is true and IsAnAbsoluteValue(TheHeightPropertyOf(element)) is true then
+      return TheWidthPropertyOf(element) / TheHeightPropertyOf(element)
+    if IsAnSVGViewActive(element.[[node document]]) is true then
+      let viewbox = TheViewBoxOfTheActiveSVGView(element.[[node document]])
+      return viewbox.[[width]] / viewbox.[[height]]
+    if IsTheViewBoxCorrectlySpecified(element) is true then
+      let viewbox = TheViewBoxOf(element)
+      return viewbox.[[width]] / viewbox.[[height]]
+    return null

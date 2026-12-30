@@ -1,0 +1,13 @@
+clause interpolation-of-filters+1: For interpolation between one filter and a second, the steps corresponding to the first matching condition in the following list must be run:
+
+  operation InterpolateFilters(a, b, p)
+    if a is not ~none~ and b is not ~none~ and HasNoURL(a) is true and HasNoURL(b) is true and #listLength(a) = #listLength(b) and HaveTheSameFunctionsInTheSameOrder(a, b) is true then
+      return InterpolatedFunctionByFunction(a, b, p)
+    else if a is not ~none~ and b is not ~none~ and HasNoURL(a) is true and HasNoURL(b) is true and #listLength(a) is not #listLength(b) and HaveTheSameFunctionsInTheSameOrder(a, b) is true then
+      let (longA, longB) = WithInitialFunctionsAppendedToTheShorter(a, b); set a = longA; set b = longB
+      return InterpolatedFunctionByFunction(a, b, p)
+    else if a is ~none~ and b is not ~none~ and HasNoURL(b) is true or b is ~none~ and a is not ~none~ and HasNoURL(a) is true then
+      if a is ~none~ then set a = TheInitialFunctionsOf(b) else set b = TheInitialFunctionsOf(a)
+      return InterpolatedFunctionByFunction(a, b, p)
+    else
+      return InterpolatedDiscretely(a, b, p)

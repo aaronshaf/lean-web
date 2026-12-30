@@ -1,0 +1,8 @@
+clause feDropShadowElement: The above divided into steps:
+
+  operation TheResultOfFeDropShadow(input, element)
+    let blurred = FeGaussianBlur(TheAlphaChannelOf(input), element.[[stdDeviation]])
+    let offsetBlur = FeOffset(blurred, element.[[dx]], element.[[dy]])
+    let flood = FeFlood(TheFloodColorOf(element), TheFloodOpacityOf(element))
+    let shadow = FeComposite("in", flood, offsetBlur)
+    return FeMerge(« shadow, input »)

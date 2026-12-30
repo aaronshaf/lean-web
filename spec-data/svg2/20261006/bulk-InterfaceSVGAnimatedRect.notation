@@ -1,0 +1,6 @@
+clause InterfaceSVGAnimatedRect: Upon creation of the baseVal or animVal SVGRect objects, and afterwards whenever the reflected content attribute is added, removed, or changed, the following steps are run:
+
+  operation UpdateTheRectanglesOfAnSVGAnimatedRect(thisObject)
+    let value = TheCurrentNonAnimatedValueOf(thisObject.[[reflected attribute]])
+    let (x, y, width, height) = value
+    for each rect in TheRectanglesOf(thisObject) do set rect.[[x coordinate]] = x; set rect.[[y coordinate]] = y; set rect.[[width dimension]] = width; set rect.[[height dimension]] = height

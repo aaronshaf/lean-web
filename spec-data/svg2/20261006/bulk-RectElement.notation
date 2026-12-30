@@ -1,0 +1,26 @@
+clause RectElement: The used values for the x- and y-axis rounded corner radii may be determined implicitly from the other dimension (using the `auto` value), and are also subject to clamping so that the lengths of the straight segments of the rectangle are never negative. The used values for rx and ry are determined from the computed values by following these steps in order:
+
+  operation TheUsedValuesOfRxAndRy(element)
+    if TheComputedRxOf(element) is ~auto~ and TheComputedRyOf(element) is ~auto~ then return « 0, 0 »
+    else
+      if TheComputedRyOf(element) is ~auto~ then let rx = ResolvedAgainst(TheComputedRxOf(element), TheUsedWidthOf(element)); let ry = rx
+      else if TheComputedRxOf(element) is ~auto~ then let ry = ResolvedAgainst(TheComputedRyOf(element), TheUsedHeightOf(element)); let rx = ry
+      else let rx = ResolvedAgainst(TheComputedRxOf(element), TheUsedWidthOf(element)); let ry = ResolvedAgainst(TheComputedRyOf(element), TheUsedHeightOf(element))
+    in parts
+      if rx > TheUsedWidthOf(element) / 2 then set rx = TheUsedWidthOf(element) / 2
+      if ry > TheUsedHeightOf(element) / 2 then set ry = TheUsedHeightOf(element) / 2
+      return « rx, ry »
+
+clause RectElement/2: Mathematically, a 'rect' element is mapped to an equivalent 'path' element as follows, after generating absolute used values _x_, _y_, _width_, _height_, _rx_, and _rx_ in user units for the user coordinate system, for each of the equivalent geometric properties following the rules specified above and in Units:
+
+  operation TheEquivalentPathOfARect(x, y, width, height, rx, ry)
+    let path = « »; #append(« ~moveto~, x + rx, y », path)
+    #append(« ~horizontal lineto~, x + width - rx », path)
+    if rx > 0 and ry > 0 then #append(« ~elliptical arc~, rx, ry, 0, 0, 1, x + width, y + ry », path)
+    #append(« ~vertical lineto~, y + height - ry », path)
+    if rx > 0 and ry > 0 then #append(« ~elliptical arc~, rx, ry, 0, 0, 1, x + width - rx, y + height », path)
+    #append(« ~horizontal lineto~, x + rx », path)
+    if rx > 0 and ry > 0 then #append(« ~elliptical arc~, rx, ry, 0, 0, 1, x, y + height - ry », path)
+    #append(« ~vertical lineto~, y + ry », path)
+    if rx > 0 and ry > 0 then #append(« ~elliptical arc~, rx, ry, 0, 0, 1, x + rx, y », path)
+    #append(« ~closepath~ », path); return path

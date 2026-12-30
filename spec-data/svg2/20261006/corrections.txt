@@ -1,0 +1,176 @@
+# What is generated differently from how SVG 2 writes it, because the text names something that is not there, or because what it says is not
+# what its own prose and the browsers do (spec 010 FR7). Each has a page in docs/spec-issues/ and an entry in DIFFERENCES.md. The
+# transcription itself says what the text says.
+
+correction svg-check-intersection
+  in InterfaceSVGSVGElement/7 CheckIntersectionOrCheckEnclosure
+  step 1.1
+    if method is "getIntersectionList" then …
+  becomes
+    if method is "checkIntersection" then …
+
+correction svg-check-intersection
+  in InterfaceSVGSVGElement/7 CheckIntersectionOrCheckEnclosure
+  step 1.2
+    else if method is "getEnclosureList" then …
+  becomes
+    else if method is "checkEnclosure" then …
+
+correction svg-select-sub-string
+  in __svg__SVGTextContentElement__selectSubString+1 SVGTextContentElement.selectSubString
+  step 4
+    if charnum >= count or end >= count then return ThrowCompletion(NewDOMException("IndexSizeError"))
+  becomes
+    if charnum >= count then return ThrowCompletion(NewDOMException("IndexSizeError"))
+    if end > count then set end = count
+
+correction svg-text-layout
+  in TextLayoutAlgorithm/1 TheSVGSpecificTextLayoutAlgorithm
+  step 3.2.1.6.1.1
+    if i < newCheckCount then set result[index + j].[[anchored chunk]] = true else set result[index + j].[[anchored chunk]] = false
+  becomes
+    if i < newChunkCount then set result[index + j].[[anchored chunk]] = true else set result[index + j].[[anchored chunk]] = false
+
+correction svg-text-layout
+  in TextLayoutAlgorithm/1 TheSVGSpecificTextLayoutAlgorithm
+  step 3.2.1.6.1.3
+    if inTextPath is true and horizontal is false then set resolveX[index] = ~unspecified~
+  becomes
+    if inTextPath is true and horizontal is false then set resolveX[index + j] = ~unspecified~
+
+correction svg-text-layout
+  in TextLayoutAlgorithm/1 TheSVGSpecificTextLayoutAlgorithm
+  step 3.2.1.6.1.5
+    if inTextPath is true and horizontal is true then set resolveY[index] = ~unspecified~
+  becomes
+    if inTextPath is true and horizontal is true then set resolveY[index + j] = ~unspecified~
+
+correction svg-text-layout
+  in TextLayoutAlgorithm/1 TheSVGSpecificTextLayoutAlgorithm
+  step 3.2.1.6.1.6
+    if i < #listLength(dx) then set resolveDx[index + j] = dy[i]
+  becomes
+    if i < #listLength(dx) then set resolveDx[index + j] = dx[i]
+
+correction svg-text-layout
+  in TextLayoutAlgorithm/1 TheSVGSpecificTextLayoutAlgorithm
+  step 3.2.1.6.1.8
+    if i < #listLength(rotate) then set result[index + j].[[rotate]] = rotate[i] else if #listLength(rotate) is not 0 then set result[index + j] = result[index + j - 1]
+  becomes
+    if i < #listLength(rotate) then set result[index + j].[[rotate]] = rotate[i] else if #listLength(rotate) is not 0 then set result[index + j].[[rotate]] = result[index + j - 1].[[rotate]]
+
+correction svg-text-layout
+  in TextLayoutAlgorithm/1 TheSVGSpecificTextLayoutAlgorithm
+  step 6.2
+    let index = 1
+  becomes
+    let index = 0
+
+correction svg-text-layout
+  in TextLayoutAlgorithm/1 TheSVGSpecificTextLayoutAlgorithm
+  step 8.5.1
+    if IsWithinATextPath(text, i) is true and CorrespondsToATypographicCharacter(root, i) is true then …
+  becomes
+    if IsWithinATextPath(text, index) is true and CorrespondsToATypographicCharacter(root, index) is true then …
+
+correction svg-text-layout
+  in TextLayoutAlgorithm/1 TheSVGSpecificTextLayoutAlgorithm
+  step 8.5.1.2.5
+    let advance = TheAdvanceOfTheTypographicCharacterAt(root, k)
+  becomes
+    let advance = TheAdvanceOfTheTypographicCharacterAt(root, index)
+
+correction svg-text-layout
+  in TextLayoutAlgorithm/1 TheSVGSpecificTextLayoutAlgorithm
+  step 8.5.2
+    if IsWithinATextPath(text, i) is false and CorrespondsToATypographicCharacter(root, i) is true then …
+  becomes
+    if IsWithinATextPath(text, index) is false and CorrespondsToATypographicCharacter(root, index) is true then …
+
+correction svg-stroke-shape
+  in StrokeShape ComputeTheShapeOfTheStroke
+  step 2.3.2.1
+    set start = start * scale; set end = end * scale
+  becomes
+    set start = start / scale; set end = end / scale
+
+correction svg-stroke-shape
+  in StrokeShape ComputeTheShapeOfTheStroke
+  step 2.3.2.2
+    let dash = TheShapeWithinADistanceOfASubpath(subpath, start, end, TheStrokeWidthOf(element))
+  becomes
+    let dash = TheShapeWithinADistanceOfASubpath(subpath, start, end, TheStrokeWidthOf(element) / 2)
+
+correction svg-stroke-shape
+  in StrokeShape ComputeTheShapeOfTheStroke
+  step 2.3.2.3
+    set dash = TheUnionOf(dash, TheCapShape(~starting~, subpath, start))
+  becomes
+    if IsAClosedSubpath(subpath) is false or HasDashes(element) is true then set dash = TheUnionOf(dash, TheCapShape(~starting~, subpath, start))
+
+correction svg-stroke-shape
+  in StrokeShape ComputeTheShapeOfTheStroke
+  step 2.3.2.4
+    set dash = TheUnionOf(dash, TheCapShape(~ending~, subpath, end))
+  becomes
+    if IsAClosedSubpath(subpath) is false or HasDashes(element) is true then set dash = TheUnionOf(dash, TheCapShape(~ending~, subpath, end))
+
+correction svg-stroke-shape
+  in StrokeShape ComputeTheShapeOfTheStroke
+  step 2.3.2.7
+    set shape = TheUnionOf(shape, stroke)
+  becomes
+    if IsAClosedSubpath(subpath) is true and HasDashes(element) is false then set dash = TheUnionOf(dash, TheLineJoinShape(subpath, last))
+    set shape = TheUnionOf(shape, dash)
+
+correction svg-stroke-shape
+  in TermDashPositions TheDashPositions
+  step 1
+    let pathlength = TheLengthOfTheSubpath(subpath)
+  becomes
+    let pathlength = TheLengthOfTheSubpathInTheAuthorsUnits(subpath, element)
+
+correction svg-stroke-shape
+  in TermLineJoinShape TheLineJoinShape
+  step 11
+    let theta = TheAngleBetween(A, B); if 1 / Sine(theta / 2) <= TheStrokeMiterlimitOf(subpath) then return lineJoinRegion
+  becomes
+    let theta = TheAngleBetween(A, B); if TheStrokeLinejoinOf(subpath) is ~miter~ and 1 / Sine(theta / 2) <= TheStrokeMiterlimitOf(subpath) then return lineJoinRegion
+
+correction svg-get-char-num-at-position
+  in __svg__SVGTextContentElement__getCharNumAtPosition SVGTextContentElement.getCharNumAtPosition
+  step 5
+    while charnum < last …
+  becomes
+    while charnum <= last …
+
+correction svg-get-char-num-at-position
+  in __svg__SVGTextContentElement__getCharNumAtPosition SVGTextContentElement.getCharNumAtPosition
+  step 5.1
+    if IsTheFirstCharacterOfATypographicCharacter(characters[charnum]) is true and IsWithinTheGlyphCellOf(point, characters[charnum], thisObject) is true then set result = charnum
+  becomes
+    if IsTheFirstCharacterOfATypographicCharacter(characters[charnum]) is true and IsWithinTheGlyphCellOf(point, characters[charnum], thisObject) is true then set result = charnum
+    set charnum = charnum + 1
+
+correction svg-consolidate
+  in __svg__SVGTransformList__consolidate SVGTransformList.consolidate
+  step 3
+    for each element in thisObject.[[list]] do perform DetachAListElementObject(element); set thisObject.[[list]] = « »
+  becomes
+    let matrix = TheProductOfTheMatrixObjectsOf(thisObject.[[list]])
+    for each element in thisObject.[[list]] do perform DetachAListElementObject(element); set thisObject.[[list]] = « »
+
+correction svg-consolidate
+  in __svg__SVGTransformList__consolidate SVGTransformList.consolidate
+  step 5
+    let matrix = TheProductOfTheMatrixObjectsOf(thisObject.[[list]])
+  becomes
+    note "This is step 3."
+
+correction svg-remove-item
+  in __svg__SVGNameList__removeItem SVGLengthList.removeItem
+  step 6
+    return item
+  becomes
+    if thisObject.[[reflected attribute]] is present then perform ReserializeAReflectedContentAttribute(thisObject.[[reflected attribute]])
+    return item

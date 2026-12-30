@@ -1,0 +1,14 @@
+clause parse-a-string-into-an-abstract-matrix: To parse a string into an abstract matrix, given a string _transformList_, means to run the following steps. It will either return a 4x4 abstract matrix and a boolean _the2dTransform_, or failure.
+
+  operation ParseAStringIntoAnAbstractMatrix(transformList)
+    if transformList is "" then set transformList = "matrix(1, 0, 0, 1, 0, 0)"
+    let parsedValue = ParseSomethingAccordingToACSSGrammar(transformList, TheGrammarOfTheProperty("transform")); if parsedValue is ~failure~ or HasALengthWithoutAnAbsoluteUnit(parsedValue) is true or IsAKeywordOtherThanNone(parsedValue) is true then return ~failure~
+    if parsedValue is ~none~ then set parsedValue = « The4x4IdentityMatrix() »
+    let the2dTransform = ~unknown~ and then
+      if ConsistsOfAnyThreeDimensionalTransformFunctions(parsedValue) is true then
+        set the2dTransform = false
+      else
+        set the2dTransform = true
+    let matrices = The4x4AbstractMatricesOf(parsedValue)
+    let matrix = TheProductFromLeftToRight(matrices)
+    return « matrix, the2dTransform »

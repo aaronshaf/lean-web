@@ -1,0 +1,8 @@
+clause AssignToDOMPoint: When assigning to a writable SVGPoint's x, y, w or z IDL attribute, the following steps are run after updating the internal coordinate value:
+
+  operation AfterAssigningToAnAttributeOfAnSVGPoint(thisObject)
+    if thisObject.[[reflects]] is ~an element of the base value~ then perform ReserializeAReflectedContentAttribute(thisObject.[[reflected attribute]], TheSVGPointListThatReflectsTheBaseValueOf(thisObject.[[reflected attribute]]))
+    else if thisObject.[[reflects]] is ~the current translation~ and IsTheOutermostSVGElement(thisObject.[[associated element]]) is true then
+      let (a, b, c, d, e, f) = TheMagnificationAndPanningTransformFor(thisObject)
+      let x = thisObject.[[x coordinate]]; let y = thisObject.[[y coordinate]]
+      set thisObject.[[associated element]].[[node document]].[[magnification and panning transform]] = « a, 0, 0, d, x, y »

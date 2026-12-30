@@ -1,10 +1,14 @@
-# Copyright and license of what is quoted from this text
+# Copyright and license of the files in this directory
 
-This software or document includes material copied from or derived from [Geometry Interfaces Module Level 1](https://www.w3.org/TR/2025/CRD-geometry-1-20251204/), a W3C Candidate Recommendation Draft of December 4 2025. Copyright © 2025 World Wide Web Consortium.
+These files support an implementation in software. They include material copied from or derived from [Geometry Interfaces Module Level 1](https://www.w3.org/TR/2025/CRD-geometry-1-20251204/), a W3C Candidate Recommendation Draft of December 4 2025. Copyright © 2025 World Wide Web Consortium.
 
-Sentences and wordings of this text are quoted in this repository: in comments, pages and tests, each with its section, and in the phrasebook of the Infra Standard (`spec-data/infra/`), which has what the texts of the web say in the same words. Nothing in them is changed but that a name in a quotation can stand for another one.
+The changes are:
 
-The material is under the notice and license below, and not under the MIT license of the rest of the repository.
+- the `.notation` files say what the document's algorithms do in the notation of this project ([docs/notation.md](../../../docs/notation.md)), under the words that introduce them;
+- `phrasebook-sentences.txt` and `dictionary.txt` list the document's sentences beside their notation;
+- `corrections.txt` has the steps that this project runs in another form than the document writes them, each with a page that says why.
+
+The material is under the notice and license below, and not under the MIT license of the rest of the repository. The title, the link and the state of the document are above.
 
 > Copyright © 2025 World Wide Web Consortium. W3C® liability, trademark and permissive document license rules apply.
 

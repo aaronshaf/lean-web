@@ -1,0 +1,39 @@
+# What is missing here (spec 004 FR17, FR25): the steps that are left out, by algorithm and place, the operations that the algorithms
+# call and nothing defines, and the words of the text that neither a step nor a unit has. A run that gets to such a step or
+# operation stops and names it. `notation web lists` writes this list, and `gen --check` compares it.
+
+[operations]
+ANewDOMMatrixWithTheValuesOf: DOMMatrixReadOnly.flipX, DOMMatrixReadOnly.flipY, DOMMatrixReadOnly.inverse, DOMMatrixReadOnly.multiply, DOMMatrixReadOnly.rotate, DOMMatrixReadOnly.rotateAxisAngle, DOMMatrixReadOnly.rotateFromVector, DOMMatrixReadOnly.scale, DOMMatrixReadOnly.scale3d, DOMMatrixReadOnly.scaleNonUniform, DOMMatrixReadOnly.skewX, DOMMatrixReadOnly.skewY, DOMMatrixReadOnly.translate
+ConsistsOfAnyThreeDimensionalTransformFunctions: ParseAStringIntoAnAbstractMatrix
+HasALengthWithoutAnAbsoluteUnit: ParseAStringIntoAnAbstractMatrix
+IsAKeywordOtherThanNone: ParseAStringIntoAnAbstractMatrix
+IsAValueOfTheIDLType: new DOMMatrix, new DOMMatrixReadOnly
+IsInvertible: DOMMatrix.invertSelf
+NaNSafeMaximum: DOMQuad.getBounds
+NaNSafeMinimum: DOMQuad.getBounds
+NewDOMException: DOMMatrix.setMatrixValue, StringificationBehaviorOfDOMMatrixReadOnly, new DOMMatrix, new DOMMatrixReadOnly
+NewObject: CreateA2dMatrix, CreateA3dMatrix, CreateADOMPointFromADictionary, CreateADOMPointReadOnlyFromADictionary, CreateADOMQuadFromADOMQuadInitDictionary, CreateADOMQuadFromADOMRectInitDictionary, CreateADOMRectFromADictionary, CreateADOMRectReadOnlyFromADictionary, DOMQuad.getBounds, TransformAPointWithAMatrix, new DOMPoint, new DOMPointReadOnly, new DOMQuad, new DOMRect, new DOMRectReadOnly
+ParseSomethingAccordingToACSSGrammar: ParseAStringIntoAnAbstractMatrix
+PostMultiply: DOMMatrix.multiplySelf, DOMMatrix.rotateAxisAngleSelf, DOMMatrix.rotateFromVectorSelf, DOMMatrix.rotateSelf, DOMMatrix.scale3dSelf, DOMMatrix.scaleSelf, DOMMatrix.skewXSelf, DOMMatrix.skewYSelf, DOMMatrix.translateSelf, DOMMatrixReadOnly.flipX, DOMMatrixReadOnly.flipY
+PreMultiply: DOMMatrix.preMultiplySelf
+SetTheElementsInColumnMajorOrder: DOMMatrix.invertSelf, DOMMatrix.setMatrixValue
+SubDeserialization: TheDeserializationStepsOfDOMQuad
+SubSerialization: TheSerializationStepsOfDOMQuad
+The2DRotationMatrix: DOMMatrix.rotateFromVectorSelf
+The2DSkewXMatrix: DOMMatrix.skewXSelf
+The2DSkewYMatrix: DOMMatrix.skewYSelf
+The3DRotationMatrix: DOMMatrix.rotateAxisAngleSelf, DOMMatrix.rotateSelf
+The3DScaleMatrix: DOMMatrix.scale3dSelf, DOMMatrix.scaleSelf
+The3DTranslationMatrix: DOMMatrix.translateSelf
+The4x4AbstractMatricesOf: ParseAStringIntoAnAbstractMatrix
+The4x4IdentityMatrix: ParseAStringIntoAnAbstractMatrix
+TheClockwiseAngleInDegreesFromTheXAxisTo: DOMMatrix.rotateFromVectorSelf
+TheCurrentGlobalObject: new DOMMatrix, new DOMMatrixReadOnly
+TheElementsInColumnMajorOrder: DOMMatrix.invertSelf, DOMMatrix.setMatrixValue, StringificationBehaviorOfDOMMatrixReadOnly
+TheGrammarOfTheProperty: ParseAStringIntoAnAbstractMatrix
+TheIDLType: new DOMMatrix, new DOMMatrixReadOnly
+TheInterface: CreateADOMMatrixFromA2DDictionary, CreateADOMMatrixFromADictionary, CreateADOMMatrixReadOnlyFromA2DDictionary, CreateADOMMatrixReadOnlyFromADictionary, CreateADOMPointFromADictionary, CreateADOMPointReadOnlyFromADictionary, CreateADOMQuadFromADOMQuadInitDictionary, CreateADOMQuadFromADOMRectInitDictionary, CreateADOMRectFromADictionary, CreateADOMRectReadOnlyFromADictionary, DOMMatrixReadOnly.flipX, DOMMatrixReadOnly.flipY, DOMQuad.getBounds, TransformAPointWithAMatrix, new DOMMatrix, new DOMMatrixReadOnly, new DOMPoint, new DOMPointReadOnly, new DOMQuad, new DOMRect, new DOMRectReadOnly, static DOMMatrix.fromFloat32Array, static DOMMatrix.fromFloat64Array, static DOMMatrixReadOnly.fromFloat32Array, static DOMMatrixReadOnly.fromFloat64Array
+TheInverseOf: DOMMatrix.invertSelf
+TheProductFromLeftToRight: ParseAStringIntoAnAbstractMatrix
+TheProductWithAColumnVector: TransformAPointWithAMatrix
+TheValuesOf: static DOMMatrix.fromFloat32Array, static DOMMatrix.fromFloat64Array, static DOMMatrixReadOnly.fromFloat32Array, static DOMMatrixReadOnly.fromFloat64Array

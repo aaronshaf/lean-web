@@ -1,0 +1,57 @@
+# Definitions that the steps refer to.
+
+# SVG elements (§5.1.4). “An ‘a’ element” is one of these: HTML has elements of the same name.
+
+prose TermSVGElements: Any element in the SVG namespace.
+
+  operation IsAnSVGElementNamed(node, name)
+    if node is an Object with slot [[Element]] and node.[[namespace]] is "http://www.w3.org/2000/svg" and node.[[local name]] is name then return true
+    return false
+
+prose TermSVGElements: Any element in the SVG namespace.
+
+  operation IsAnSVGElementNamedOneOf(node, names)
+    if node is an Object with slot [[Element]] and node.[[namespace]] is "http://www.w3.org/2000/svg" and names contains node.[[local name]] then return true
+    return false
+
+# What an object starts with: it is detached, nobody has designated it as read only, and it has no element.
+
+prose NumberAssociatedElement: Unless otherwise described, an SVGNumber object is not associated with any element.
+
+  operation initial SVGNumber(object)
+    set object.[[SVGNumber]] = true
+    set object.[[associated element]] = ~none~
+    set object.[[read only]] = false
+    set object.[[reflects]] = ~nothing~
+
+prose LengthAssociatedElement: Unless otherwise described, an SVGLength object is not associated with any element and has unspecified directionality.
+
+  operation initial SVGLength(object)
+    set object.[[SVGLength]] = true
+    set object.[[associated element]] = ~none~
+    set object.[[directionality]] = ~unspecified~
+    set object.[[read only]] = false
+    set object.[[reflects]] = ~nothing~
+
+prose AngleAssociatedElement: Unless otherwise described, an SVGAngle object is not associated with any element.
+
+  operation initial SVGAngle(object)
+    set object.[[SVGAngle]] = true
+    set object.[[associated element]] = ~none~
+    set object.[[read only]] = false
+    set object.[[reflects]] = ~nothing~
+
+prose TransformAssociatedElement: Unless otherwise described, an SVGTransform object is not associated with any element.
+
+  operation initial SVGTransform(object)
+    set object.[[SVGTransform]] = true
+    set object.[[associated element]] = ~none~
+    set object.[[read only]] = false
+    set object.[[reflects]] = ~nothing~
+
+prose PointAssociatedElement: Unless otherwise described, a SVGPoint object is not associated with any element.
+
+  operation initial DOMPoint of svg2(object)
+    set object.[[associated element]] = ~none~
+    set object.[[read only]] = false
+    set object.[[reflects]] = ~nothing~
