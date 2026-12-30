@@ -211,6 +211,73 @@ lean = ["Web"]
 [svg2.by-lane]
 "wpt/svg" = "check"
 
+[svg11]
+# What an engine still does of it and no newer text has (spec 065 DEC-5).
+lean = ["Web"]
+
+[svg11.suites]
+"wpt/svg/import" = "513 files of the W3C's own suite for SVG 1.1, as WPT has them: 511 are drawings that a person compares"
+
+[svg11.comparisons]
+"web/svg11" = "files of SVG fonts with kerning and missing glyphs, `tref`, and calls of the interfaces that only SVG 1.1 has, in WebKit, and in Chromium and Firefox what these have of them"
+
+[svg11.by-lane]
+"wpt/svg/import" = "check"
+
+[svg-animations]
+lean = ["Web"]
+
+[svg-animations.suites]
+"wpt/svg/animations" = "342 test files of WPT"
+
+[svg-animations.comparisons]
+"web/svg-animations" = "random animation elements, their lists of begins and ends, repetitions, key times and splines, added and accumulated, with their intervals and values at random times, in Chromium and Firefox"
+
+[svg-animations.by-lane]
+"wpt/svg/animations" = "check"
+
+[svg-paths]
+lean = ["Web"]
+
+[svg-paths.suites]
+"wpt/svg/path" = "75 test files of WPT"
+
+[svg-paths.comparisons]
+"web/svg-paths" = "random path data of every command, right and wrong, with `getPathData`, `setPathData` and `getPathSegmentAtLength`, in Firefox, the only one that has them"
+
+[svg-paths.by-lane]
+"wpt/svg/path" = "check"
+
+[svg-integration]
+lean = ["Web"]
+suites = "none: what it asks for is in SVG 2, OpenType and CSS Images 4, so all of it is left out"
+comparisons = "none: what it asks for is in SVG 2, OpenType and CSS Images 4, so all of it is left out"
+
+[filter-effects]
+texts = ["filter-effects", "filter-effects-2"]
+lean = ["Web"]
+
+[filter-effects.suites]
+"wpt/css/filter-effects" = "485 test files of WPT, as wpt.fyi's runs of Dec 30, 2026 have them"
+
+[filter-effects.comparisons]
+"web/filters" = "chains of random primitives, attributes, regions and units over random pictures, and lists of filter functions, by their pixels in Chromium and Firefox"
+
+[filter-effects.by-lane]
+"wpt/css/filter-effects" = "check"
+
+[css-masking]
+lean = ["Web"]
+
+[css-masking.suites]
+"wpt/css/css-masking" = "530 test files of WPT, as wpt.fyi's runs of Dec 30, 2026 have them"
+
+[css-masking.comparisons]
+"web/masks" = "random clipping paths, masks with their modes, units, positions, sizes and layers, by what they leave and hit, in Chromium and Firefox"
+
+[css-masking.by-lane]
+"wpt/css/css-masking" = "check"
+
 [woff]
 lean = ["Fonts.Woff.One", "Fonts.Woff.Wire", "Fonts.Woff.Metadata", "Fonts.Woff.Xml"]
 
