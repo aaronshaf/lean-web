@@ -227,11 +227,13 @@ Places that ISO 32000-2 leaves open. "?" means that nobody has looked at the vie
 
 ## Image formats
 
-Where the texts that `subprojects/images/` follows (spec 066) leave a decoder without an answer. No browser's decoder was looked at yet: that comes when each format is complete, and then this table says what they do.
+Where the texts that `subprojects/images/` follows (spec 066) leave a decoder without an answer. What browsers do is mostly not known yet: that comes when each format is complete. A line that says it is from runs of Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413 on Dec 30 2026.
 
 | Where | What the text says | What decoders do | Here |
 |---|---|---|---|
 | PNG 3 §11.3.6.2, a frame that is blended over pixels which are transparent themselves | “a simple OVER operation as described in Alpha Channel Processing”, whose formula in §13.16 is for a background that is opaque | ? | Porter and Duff's operator, which is that formula on an opaque background (`Pixel.over`), each sample to the nearest one |
+| PNG 3 §13.1, a frame of an animation with an index that the palette has no color for | It is an error (§11.2.2), the pixel is opaque black, which is “now required by this specification”, and when “any error is encountered” an animation should stop | All three play on | It plays on, since there is a way to go on that is required (`DataProblem.endsAnimation`) |
+| PNG 3 §11.3.6.2, how long a frame shows at least | A decoder should render the next one “as quickly as possible, though viewers may impose a reasonable lower bound” | All three show a frame with a delay of less than 11 ms for 100 ms, and every other as long as it says. Chromium's `ImageDecoder` gives such a delay as it is, cut to milliseconds, and Firefox's gives 100 ms | `Frame.delay` is what the chunk says, and whoever plays the frames has the bound |
 | PNG 3 §13.16, whether samples are blended as they are or by their intensity | “This computation should be performed with intensity samples (not gamma-encoded samples).” | ? | Whoever plays an animation says which (`Light`) |
 | PNG 3 §13.1, image data in a chunk whose check value turns out wrong | A decoder can “optionally continue displaying any image data already visible to the user” | ? | They stay, and nothing after them is read, so more bytes never show fewer pixels |
 | PNG 3 §13.1, a scanline with a filter type that there is none of | It is an error | ? | The scanlines before it are there, and none from it on |

@@ -110,10 +110,18 @@ def Reading.frameOf (r : Reading) (known : Header) (frame : Compressed) : Frame 
   let header := { known with width := frame.control.width, height := frame.control.height }
   { control := frame.control, decoded := r.decode header frame.data }
 
-/-- What is wrong with the image data of a frame, but for bytes behind them, which a decoder ignores (`DataProblem.unusedBytes`). Where more data can come, nothing is wrong when some are not
-there. -/
+/-- Whether something that is wrong with the image data of a frame ends an animation. Bytes behind them do not, which a decoder ignores (`DataProblem.unusedBytes`), and neither does an index
+that the palette has no color for: how a decoder goes on there "is now required by this specification" (§13.1), so there is nothing to stop for. Where more data can come, it is no end when some
+are not there. -/
+def DataProblem.endsAnimation (problem : DataProblem) (canGrow : Bool) : Bool :=
+  match problem with
+  | .unusedBytes | .indexBeyondPalette => false
+  | .needsInput => !canGrow
+  | _ => true
+
+/-- What is wrong with the image data of a frame and ends the animation. -/
 def Frame.problem? (frame : Frame) (canGrow : Bool) : Option DataProblem :=
-  frame.decoded.problems.find? fun problem => problem != .unusedBytes && !(canGrow && problem = .needsInput)
+  frame.decoded.problems.find? (·.endsAnimation canGrow)
 
 /-- The first thing that is wrong with the image data of some frames, `count` of which came before. Only the last one can grow. -/
 def firstOf (canGrow : Bool) : List Frame → (count : Nat := 0) → Option AnimationProblem

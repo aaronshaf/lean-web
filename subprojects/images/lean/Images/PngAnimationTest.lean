@@ -64,6 +64,16 @@ theorem animations_end_at_a_damaged_frame :
     played ((second (good.extract 0 8)).take 6) .needsInput = some { frames := [first] } ∧ played (animation.take 5) .needsInput = some { frames := [first] } := by
   decide +kernel
 
+/-- spec 066 FR1, FR9, FR12: an index that the palette has no color for ends no animation: the frame has opaque black there, and the ones behind it play. No such file conforms. -/
+theorem animations_go_on_behind_an_index_without_a_color :
+    let control (n : Nat) : ChunkData := .fcTL ⟨n, 2, 1, 0, 0, 1, 1, 0, 0⟩
+    let line (a b : UInt8) := store ⟨#[0, a, b]⟩
+    let r : Reading := { known := some { header := ⟨2, 1, 8, 3, 0, 0, 0⟩, colors := 2 }, chunks := #[.IHDR ⟨2, 1, 8, 3, 0, 0, 0⟩, .PLTE ⟨#[⟨255, 0, 0⟩, ⟨0, 255, 0⟩]⟩, .acTL ⟨3, 0⟩,
+      control 0, .IDAT ⟨line 0 1⟩, control 1, .fdAT ⟨2, line 1 200⟩, control 3, .fdAT ⟨4, line 1 0⟩, .IEND {}] }
+    (r.animation? .atEnd).map (fun a => ((a.play 2 1).map fun (buffer, _) => buffer.pixels.toList.map fun p => (p.red, p.green, p.alpha), a.problem)) =
+      some ([[(255, 0, 255), (0, 255, 255)], [(0, 255, 255), (0, 0, 255)], [(0, 255, 255), (255, 0, 255)]], none) := by
+  decide +kernel
+
 /-- spec 066 FR9, FR12: a frame more than there shall be is none, and with a limit there is no animation that has more. -/
 theorem animations_have_their_number_of_frames :
     played (animation.set 1 (.acTL ⟨1, 0⟩)) = some ⟨[first], none, some (.frameCount 1 4)⟩ ∧ played animation .atEnd { frames := some 3 } = none ∧

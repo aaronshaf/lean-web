@@ -209,6 +209,14 @@ What browsers make of an image whose codes GIF89a does not describe (its appendi
 | `gif89a/code-size-of-9` | an image has at most 8 bits for a value | Firefox takes sizes up to 12 and WebKit up to 11, where values lose their upper bits. Chromium shows nothing of the image | |
 | `gif89a/code-size-of-12` | the same | only Firefox takes 12 | |
 
+## PNG 3, the third edition
+
+What browsers do otherwise than the text (June 24 2025). Seen in Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413 on Dec 30 2026. There are no cases yet: the suites of images come when the formats are complete (spec 066).
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| – | An index that the palette has no color for is a pixel in opaque black, which is “now required by this specification” (§13.1) | Chromium shows the last color of the palette, in an image and in a frame of an animation. Firefox and WebKit do as the text says | |
+
 ## WebAssembly, its text format
 
 What its two parsers do otherwise than the core specification, or than each other: the reference interpreter at the commit of the W3C draft of Dec 11 2026, and the shell of SpiderMonkey 162.0.2. V8 and JavaScriptCore have no such parser. The specification is meant with its corrections ([DIFFERENCES.md](../DIFFERENCES.md#webassembly)), and the generated Lean does as it says. All seen on Dec 29 2026; the programs come with the runner of the core suite (spec 016 FR8).

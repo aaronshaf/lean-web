@@ -62,7 +62,8 @@ def conforms (file : ByteArray) : Bool :=
           (criticalChunks ++ ancillaryChunks).all (fun rule => rule.holds types) &&
           obey { header := own, colors := palette.size } all &&
           isWhole && problems.all (· = .unusedBytes) && !(Image.mk header palette none scanlines).hasIndexBeyond &&
-          (({ known := some { header := own }, chunks := all.toArray } : Reading).animation? .atEnd).all fun animation => animation.problem.isNone
+          (({ known := some { header := own }, chunks := all.toArray } : Reading).animation? .atEnd).all fun animation =>
+            animation.problem.isNone && animation.frames.all (!·.decoded.image.hasIndexBeyond)
     | _, _ => false
 
 /-! ## Decoders, encoders and editors
