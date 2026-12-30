@@ -126,14 +126,29 @@ pub fn newest(repo: &Repo) -> Result<u64> {
 /// its requirement (spec 005 FR14), and no hand-off says that a requirement is complete whose row still has a `TODO`.
 pub const WHOLE_FROM: u64 = 1_798_524_000;
 
+/// The files that have who has read which marks (`units::marks`).
+const READINGS: &str = "readings.txt";
+
+/// Whether a commit has signatures and nothing else: somebody says there of units that another one wrote that they are right. It is a reading itself, so that
+/// nobody has to read it again, and it builds no requirement (spec 006 FR14, `Second-reading:`).
+pub fn is_a_reading(commit: &Commit) -> bool {
+    let is_one = |path: &String| path.rsplit('/').next() == Some(READINGS) && path.contains("spec-data/");
+    !commit.changed.is_empty()
+        && commit.changed.iter().all(is_one)
+        && has_line(&commit.message, "Second-reading:")
+}
+
 /// What lands was read by another contributor, and says what ran on exactly this commit and what did not (spec 002
-/// FR11): each commit has `Read-by: <lane>`, and the last one `Ran:` and `Not-run:` too.
+/// FR11): each commit has `Read-by: <lane>`, and the last one `Ran:` and `Not-run:` too. One that only signs what others wrote is itself the reading.
 pub fn check_read(commits: &[Commit]) -> Vec<Finding> {
     let mut findings = Vec::new();
     for (i, commit) in commits.iter().enumerate().filter(|(_, commit)| commit.time >= READ_FROM) {
         let labels: &[&str] =
             if i + 1 == commits.len() { &["Read-by:", "Ran:", "Not-run:"] } else { &["Read-by:"] };
-        for label in labels.iter().filter(|label| !has_line(&commit.message, label)) {
+        let is_a_reading = is_a_reading(commit);
+        let labels: Vec<&&str> =
+            labels.iter().filter(|label| !is_a_reading || **label != "Read-by:").collect();
+        for label in labels.into_iter().filter(|label| !has_line(&commit.message, label)) {
             let message = match labelled(&commit.message, label).first() {
                 Some(text) => format!("says `{label} {text}`, which says nothing yet (spec 002 FR11)"),
                 None => format!("has no `{label}` line, and cannot land without it (spec 002 FR11)"),
@@ -221,7 +236,8 @@ pub fn check_requirements(commits: &[Commit], specs: &BTreeMap<u16, Spec>) -> Ve
             }
             said.extend(named);
         }
-        if commit.time < READ_FROM || commit.changed.iter().all(|path| path.ends_with(".md")) {
+        let is_of_pages = commit.changed.iter().all(|path| path.ends_with(".md"));
+        if commit.time < READ_FROM || is_of_pages || is_a_reading(commit) {
             continue;
         }
         let named = requirements(commit.message.lines().next().unwrap_or_default());
@@ -335,6 +351,31 @@ mod tests {
     fn commit(message: &str, time: u64) -> Commit {
         let (hash, message) = ("abc".into(), message.into());
         Commit { hash, message, parents: 1, changed: vec![], added: vec![], expected: 0, time }
+    }
+
+    /// spec 002 FR11, FR17, spec 006 FR14: a commit that only signs units of another lane is a reading: nobody has to have read it, and it says nothing of a
+    /// requirement. With anything else in it, or without saying whose units these are, it is one like any other.
+    #[test]
+    fn a_commit_of_signatures_is_a_reading() {
+        let of = |message: &str, changed: &[&str]| {
+            let changed = changed.iter().map(ToString::to_string).collect();
+            let commit = Commit { changed, ..commit(message, READ_FROM) };
+            let findings = [
+                check_read(std::slice::from_ref(&commit)),
+                check_requirements(std::slice::from_ref(&commit), &BTreeMap::new()),
+            ];
+            findings.concat().into_iter().map(|finding| finding.message).collect::<Vec<_>>()
+        };
+        let signs = "Read WGSL (spec 004 FR25)\n\nSecond-reading: wgsl\nRan: nothing\nNot-run: the check";
+        let (readings, marks) = (
+            "subprojects/shaders/spec-data/wgsl/1/readings.txt",
+            "subprojects/shaders/spec-data/wgsl/1/marks.txt",
+        );
+        assert_eq!(of(signs, &[readings]), [""; 0]);
+        assert_eq!(of(signs, &[readings, marks]).len(), 2);
+        assert_eq!(of(signs, &["subprojects/codecs/crates/codecs-notation/src/readings.txt"]).len(), 2);
+        assert_eq!(of(&signs.replace("Second-reading: wgsl\n", ""), &[readings]).len(), 2);
+        assert_eq!(of("Read WGSL\n\nSecond-reading: wgsl", &[readings]).len(), 2);
     }
 
     /// spec 002 FR11, spec 006 FR11: what lands says who has read each commit, and of the last one what ran on it and
