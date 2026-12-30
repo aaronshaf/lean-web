@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
 use rfc_text::reading::{Account, Reading};
+use units::marks::{SECOND, SECOND_OF_NOTHING};
 use units::sentences::{Form, Passage};
 use units::{Kind, Tree, Unit};
 
@@ -13,9 +14,6 @@ use crate::page::{Page, Place, Role};
 
 /// What a paragraph waits for in which no word says that it asks for something.
 const PROSE: &str = "somebody to look at it";
-
-/// What a unit waits for that has a mark.
-const SECOND: &str = "a second reader";
 
 /// Why no drawing has to be here (§15 of PNG 3, for all of its diagrams).
 const DRAWING: &str = "the text says that diagrams ask for nothing";
@@ -81,7 +79,8 @@ pub fn waiting(name: &str, page: &Page, reading: &Reading, tree: &Tree) -> Vec<S
 
 /// A unit that has a mark: it waits for a second reader, and is done or left out when it has one.
 fn tied(unit: &mut Unit, tied: Tied) {
-    unit.waits = if tied.is_read { vec![] } else { vec![SECOND.to_string()] };
+    let second = if tied.excluded.is_some() { SECOND_OF_NOTHING } else { SECOND };
+    unit.waits = if tied.is_read { vec![] } else { vec![second.to_string()] };
     unit.excluded = tied.excluded.filter(|_| tied.is_read);
     unit.uses = tied.uses;
 }

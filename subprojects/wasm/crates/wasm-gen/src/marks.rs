@@ -19,12 +19,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
-use units::marks::{Declarations, Mark, Once, Readings, Signed, marks, number_of};
+use units::marks::{
+    Declarations, Mark, Once, Readings, Signed, is_second, marks, nothing, number_of, second,
+};
 
 use crate::coverage::Unit;
-
-/// What a unit waits for that has a mark which nobody else has read.
-const SECOND: &str = "a second reader";
 
 /// The words at the top of `readings.txt`.
 const HEAD: &str = "\
@@ -72,7 +71,11 @@ impl Marked {
             left.remove(&name);
             ensure!(!unit.says.is_empty(), "{}: a definition of the source has no mark", unit.name);
             let number = self.number(unit, mark).with_context(|| format!("the mark of {}", unit.name))?;
-            unit.waits = if self.readings.has(&name, number) { None } else { Some(SECOND) };
+            let own = marks(mark)?;
+            (unit.waits, unit.excluded) = match self.readings.has(&name, number) {
+                true => (None, nothing(&own)),
+                false => (Some(second(&own)), None),
+            };
         }
         ensure!(left.is_empty(), "marks.txt has units that are not there: {left:?}");
         let gone = self.readings.gone(&self.by_unit.keys().cloned().collect());
@@ -124,7 +127,7 @@ impl Marked {
                 continue;
             }
             let mark = self.by_unit.get(&name).map_or("-", String::as_str);
-            println!("{name}\t{}\t{}\t{mark}", unit.kind, unit.waits.unwrap_or("done"));
+            println!("{name}\t{}\t{}\t{mark}", unit.kind, unit.waits.or(unit.excluded).unwrap_or("done"));
             unit.says.lines().for_each(|line| println!("    {line}"));
             if lean && mark != "-" {
                 for said in self.lean_of(mark)? {
@@ -154,7 +157,8 @@ impl Marked {
         }
         let is_asked = |name: &str| signed.names.iter().any(|asked| is_named(name, asked));
         let mut waiting = Vec::new();
-        for (unit, name) in marked().filter(|(unit, name)| unit.waits == Some(SECOND) && is_asked(name)) {
+        let is_open = |unit: &Unit| unit.waits.is_some_and(is_second);
+        for (unit, name) in marked().filter(|(unit, name)| is_open(unit) && is_asked(name)) {
             let number = self.number(unit, &self.by_unit[&name])?;
             waiting.push((name.clone(), (name, number)));
         }
@@ -186,12 +190,14 @@ fn parse(text: &str) -> Result<BTreeMap<String, String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use units::marks::{SECOND, SECOND_OF_NOTHING};
 
     fn unit(says: &str) -> Unit {
         Unit {
             name: "exec/x: A, b".into(),
             kind: "prose",
             waits: Some("reading"),
+            excluded: None,
             uses: vec![],
             says: says.into(),
         }
@@ -225,6 +231,17 @@ mod tests {
         first.readings.add("exec/x:_A,_b", number, "crypto");
         assert_eq!(waits(&first, "It is 1."), None);
         assert_eq!(waits(&first, "It is 2."), Some(SECOND));
+        // What a mark says to ask for nothing is not written: it waits for somebody who says so too, and is left out then.
+        let mut nothing = marked("exec/x:_A,_b reader\n", "");
+        assert_eq!(waits(&nothing, "It is 1."), Some(SECOND_OF_NOTHING));
+        let number = nothing.number(&unit("It is 1."), "reader").unwrap();
+        nothing.readings.add("exec/x:_A,_b", number, "crypto");
+        let state = |marked: &Marked| {
+            let mut units = [unit("It is 1.")];
+            marked.apply(&mut units).unwrap();
+            (units[0].waits, units[0].excluded.is_some())
+        };
+        assert_eq!((state(&nothing), state(&first)), ((None, true), (None, false)));
         let other = marked(mark, "namespace Wasm\ndef f := 2\nend Wasm\n");
         let other = Marked { readings: first.readings, ..other };
         assert_eq!(waits(&other, "It is 1."), Some(SECOND));

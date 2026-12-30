@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Result, ensure};
-use units::marks::Declarations;
+use units::marks::{Declarations, SECOND, SECOND_OF_NOTHING};
 use units::sentences::{Binding, Form, Passage};
 use units::{Kind as Of, Unit};
 
@@ -39,8 +39,6 @@ const FORMULA: &str = "a formula";
 const UNSEEN: &str = "somebody to look at it";
 const STREAMS: &str = "a check of what streams keep to";
 const INFORMATIVE: &str = "the text says that it is informative";
-/// What a unit waits for that nobody but its writer has read, as `cargo xtask coverage` knows it.
-const SECOND_READER: &str = "a second reader";
 const READER: &str = "it explains something to the person who reads (`marks.txt`)";
 const HEAD: &str = "it introduces what stands under it, which has its own unit (`marks.txt`)";
 const REMARK: &str = "it says nothing that is done (`readings.txt` names it)";
@@ -123,7 +121,7 @@ fn of_av1(directory: &Path) -> Result<(Vec<Unit>, BTreeMap<String, usize>)> {
                 }
             };
             if unit.waits.is_empty() && !is_read {
-                unit.waits.push(SECOND_READER.into());
+                unit.waits.push(if out.is_some() { SECOND_OF_NOTHING } else { SECOND }.into());
             } else if unit.waits.is_empty() {
                 unit.excluded = out.map(str::to_string);
             }

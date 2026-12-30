@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, ensure};
 use notation::library;
 use serde_json::{Value, json};
+use units::marks::is_second;
 use versions::Versions;
 
 use crate::web;
@@ -28,7 +29,7 @@ use crate::edition::Edition;
 use crate::layers;
 
 /// What a unit waits for that somebody has read once.
-pub const SECOND: &str = "a second reader";
+pub use units::marks::SECOND;
 
 /// What a unit waits for whose words the reader can take, in a text of which nothing is transcribed: there is no Lean that a second reader could read.
 pub const UNWRITTEN: &str = "the transcription of its text";
@@ -65,6 +66,11 @@ pub struct Unit {
 }
 
 impl Unit {
+    /// Whether somebody has written or marked it, and nobody else has read that yet.
+    pub fn is_unread(&self) -> bool {
+        self.waits.iter().any(|what| is_second(what))
+    }
+
     fn line(&self) -> Value {
         let mut out = json!({"text": self.text, "unit": self.unit, "kind": self.kind, "waits": self.waits, "uses": self.uses});
         if let Some(why) = self.excluded {

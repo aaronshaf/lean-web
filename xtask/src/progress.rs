@@ -203,6 +203,8 @@ struct Numbers {
     read_once: usize,
     /// Left out since they ask for nothing: whoever has looked at them says so, or the text does.
     nothing: usize,
+    /// Those of which one agent says so, and that nobody else has read yet.
+    nothing_yet: usize,
     /// Left out since their section does not count: by a decision, or by a line of `spec-data/scope.txt`.
     apart: usize,
     left: usize,
@@ -217,6 +219,7 @@ impl Numbers {
             match &unit.state {
                 State::Done => all.done += 1,
                 State::ReadOnce => all.read_once += 1,
+                State::NothingYet => all.nothing_yet += 1,
                 State::LeftOut(why) if coverage::is_apart(why) => all.apart += 1,
                 State::LeftOut(_) => all.nothing += 1,
                 State::Undecided(_) => all.left += 1,
@@ -231,14 +234,15 @@ impl Numbers {
 
     /// What somebody has looked at: how many of these ask for nothing says how much of the rest will.
     fn shown(&self) -> String {
-        let Numbers { done, read_once, nothing, apart, left, unseen } = *self;
+        let Numbers { done, read_once, nothing, nothing_yet, apart, left, unseen } = *self;
         let share = |part: usize, all: usize| {
             let share = part * 1000 / all.max(1);
             format!("{}.{} %", share / 10, share % 10)
         };
-        let written = done + read_once;
+        let (written, nothing) = (done + read_once, nothing + nothing_yet);
         let seen = written + nothing + left - unseen;
-        let cells = [written + nothing + apart + left, written, read_once, nothing, apart, left, unseen];
+        let all = written + nothing + apart + left;
+        let cells = [all, written, read_once, nothing, nothing_yet, apart, left, unseen];
         format!(
             "{} | {} | {} |",
             cells.map(grouped).join(" | "),
@@ -263,8 +267,8 @@ fn not_taken_apart(units: &[Listed]) -> BTreeSet<&str> {
 /// A row for each subsystem of the map, those without a unit too, and one for all of them; and the texts that are in none.
 fn table(subsystems: &[String], units: &[Listed]) -> String {
     let mut out = String::from(
-        "| Subsystem | Units | Written | Of these read once | Ask for nothing | Do not count | To be written | Of these not looked at | Written of what counts | Of what was looked at, asks for nothing |\n\
-         |---|---|---|---|---|---|---|---|---|---|\n",
+        "| Subsystem | Units | Written | Of these read once | Ask for nothing | Of these read once | Do not count | To be written | Of these not looked at | Written of what counts | Of what was looked at, asks for nothing |\n\
+         |---|---|---|---|---|---|---|---|---|---|---|\n",
     );
     let apart = not_taken_apart(units);
     let counted = || units.iter().filter(|unit| !apart.contains(unit.text.as_str()));
@@ -796,8 +800,8 @@ fn rate(then: &Count, now: &Count, lanes: &Lanes, asked: u64) -> String {
         minutes,
         if then.time.abs_diff(asked) > 600 { ", the nearest count that was kept" } else { "" }
     );
-    out.push_str("| Lane | Written | Left out | Looked at | Found by a reader | Open again | Signed for others |\n|---|---|---|---|---|---|---|\n");
-    let mut sums = [0; 6];
+    out.push_str("| Lane | Written | Said to ask for nothing | Left out | Looked at | Found by a reader | Open again | Signed for others |\n|---|---|---|---|---|---|---|---|\n");
+    let mut sums = [0; 7];
     let names: BTreeSet<&str> =
         of_lane.keys().map(String::as_str).chain(now.signed.keys().map(String::as_str)).collect();
     // What a lane had done before the first count and that count did not see is no work of the time between them.
@@ -806,10 +810,10 @@ fn rate(then: &Count, now: &Count, lanes: &Lanes, asked: u64) -> String {
     for lane in names {
         let [then, now] = of_lane.get(lane).cloned().unwrap_or_default();
         let moved = Moved::of(&by_name(then), &by_name(now));
-        let Moved { written, left_out, seen, taken, new, back, .. } = moved;
-        let cells = [written, left_out, seen, taken + new, back, signed(lane)];
+        let Moved { written, left_out, marked, seen, taken, new, back, .. } = moved;
+        let cells = [written, marked, left_out, seen, taken + new, back, signed(lane)];
         let is_seen = !was_not_seen.contains_key(lane);
-        if cells != [0; 6] {
+        if cells != [0; 7] {
             let shown = match (lane, is_seen) {
                 ("", _) => "nobody's".to_string(),
                 (lane, true) => lane.to_string(),
@@ -951,6 +955,7 @@ mod tests {
             let state = match state {
                 "done" => State::Done,
                 "once" => State::ReadOnce,
+                "nothing" => State::NothingYet,
                 "out" => State::LeftOut("spec 001 DEC-3".into()),
                 "asked" => State::Undecided("vjeux".into()),
                 "-" => State::ToWrite([UNSEEN.to_string()].into()),
@@ -986,6 +991,7 @@ mod tests {
             let state = match &unit.state {
                 State::Done => "done".to_string(),
                 State::ReadOnce => "once".to_string(),
+                State::NothingYet => "nothing".to_string(),
                 State::LeftOut(_) => "out".to_string(),
                 State::Undecided(_) => "asked".to_string(),
                 State::ToWrite(waits) => waits.iter().cloned().collect::<Vec<_>>().join(", "),
@@ -1100,21 +1106,22 @@ mod tests {
             "h264:h264.pdf a reader of PDFs",
             "csv:1 a reader of data",
             "csv:2 a reader of data",
+            "av1:6 nothing",
         ]);
         all.push(Listed { state: State::LeftOut("people do it: others".into()), ..all[2].clone() });
-        all[10].unit = "9".into();
+        all[11].unit = "9".into();
         all[2].state = State::LeftOut("it explains, and asks for nothing".into());
         let rows = ["Codecs", "Web", "Nothing"].map(str::to_string);
         let out = table(&rows, &all);
         let lines: Vec<&str> = out.lines().skip(2).collect();
-        // One unit stands for all of a text that no program can take apart: it is no number, and is named.
+        // One unit stands for all of a text that no program can take apart: it is no number, and is named. What one agent says to ask for nothing is not written.
         assert_eq!(
             lines,
             [
-                "| Codecs | 8 | 2 | 1 | 1 | 1 | 4 | 1 | 33.3 % | 16.6 % |",
-                "| Web | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 50.0 % | 0.0 % |",
-                "| Nothing | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 % | 0.0 % |",
-                "| **All** | 10 | 3 | 1 | 1 | 1 | 5 | 1 | 37.5 % | 12.5 % |",
+                "| Codecs | 9 | 2 | 1 | 2 | 1 | 1 | 4 | 1 | 33.3 % | 28.5 % |",
+                "| Web | 2 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 50.0 % | 0.0 % |",
+                "| Nothing | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 % | 0.0 % |",
+                "| **All** | 11 | 3 | 1 | 2 | 1 | 1 | 5 | 1 | 37.5 % | 22.2 % |",
                 "",
                 "In no number, for no program reads them yet, so that nobody knows how much they say: 1 texts.",
                 "- Codecs: h264",
@@ -1126,7 +1133,7 @@ mod tests {
         // What is kept of a count says the same.
         assert_eq!(table(&rows, &all.iter().map(plain).collect::<Vec<_>>()), out);
         // One whose lines are none, though a decision leaves a section out, owes them; the largest comes first.
-        all[10].state = State::LeftOut("spec 001 DEC-3".into());
+        all[11].state = State::LeftOut("spec 001 DEC-3".into());
         let out = table(&rows, &all);
         assert!(
             out.ends_with(
@@ -1297,7 +1304,7 @@ mod tests {
         let lanes = Lanes::read(LANES).unwrap();
         let then = count(
             3600,
-            &["av1:1 a table", "av1:2 -", "av1:3 -", "av1:4 done", "rfc1:1 -", "iso:1 -"],
+            &["av1:1 a table", "av1:2 -", "av1:3 -", "av1:4 done", "av1:5 -", "rfc1:1 -", "iso:1 -"],
             &["iso"],
             &[("net", "a b")],
         );
@@ -1308,6 +1315,7 @@ mod tests {
                 "av1:2 a table",
                 "av1:3 out",
                 "av1:4 a figure",
+                "av1:5 nothing",
                 "rfc1:1 once",
                 "iso:1 done",
                 "new:1 done",
@@ -1319,10 +1327,11 @@ mod tests {
         let said = rate(&then, &now, &lanes, 3600);
         for line in [
             "From 60 minutes ago, by what is on all branches:",
-            "| media | 2 | 1 | 1 | 0 | 1 | 1 |",
-            "| net | 0 | 0 | 0 | 0 | 0 | 2 |",
-            "| **All** | 2 | 1 | 1 | 0 | 1 | 3 |",
-            "| **An hour** | 2 | 1 | 1 | 0 | 1 | 3 |",
+            // What somebody says to ask for nothing is not written.
+            "| media | 2 | 1 | 1 | 1 | 0 | 1 | 1 |",
+            "| net | 0 | 0 | 0 | 0 | 0 | 0 | 2 |",
+            "| **All** | 2 | 1 | 1 | 1 | 0 | 1 | 3 |",
+            "| **An hour** | 2 | 1 | 1 | 1 | 0 | 1 | 3 |",
         ] {
             assert!(said.contains(line), "{line}\n{said}");
         }
@@ -1340,8 +1349,8 @@ mod tests {
         now.uncounted = vec![not("media"), not("net")];
         let said = rate(&before, &now, &lanes, 3600);
         for line in [
-            "| media, and more than in this time | 2 | 1 | 1 | 0 | 1 | 1 |",
-            "| **An hour** | 0 | 0 | 0 | 0 | 0 | 2 |",
+            "| media, and more than in this time | 2 | 1 | 1 | 1 | 0 | 1 | 1 |",
+            "| **An hour** | 0 | 0 | 0 | 0 | 0 | 0 | 2 |",
             "media is in neither of the last two rows: state/media could not be counted then",
             "net has done more than that: state/net does not count now.",
         ] {

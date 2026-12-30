@@ -9,11 +9,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, ensure};
+use units::marks::{SECOND, SECOND_OF_NOTHING};
 use units::sentences::{Binding, Form as Prose, Passage};
 use units::{Kind, Unit, lean};
 
 use crate::entries::{Entry, Reference, below, of_a_cell, references, said, sentences};
-use crate::marks::{Marked, SECOND};
+use crate::marks::Marked;
 use crate::rows::{self, Row};
 use crate::text::{Form, Paragraph, Section};
 use crate::words::{Word, number, print, words};
@@ -226,9 +227,17 @@ impl Cited {
     }
 }
 
-fn unit(unit: String, kind: Kind, waits: &BTreeSet<&str>, uses: BTreeSet<String>) -> Unit {
+/// A unit, which is left out with a reason where that is all that somebody wrote about it, and nobody waits for more.
+fn unit(
+    unit: String,
+    kind: Kind,
+    waits: &BTreeSet<&str>,
+    uses: BTreeSet<String>,
+    nothing: Option<&'static str>,
+) -> Unit {
+    let excluded = nothing.filter(|_| waits.is_empty()).map(str::to_string);
     let waits = waits.iter().map(|what| (*what).to_string()).collect();
-    Unit { text: TEXT.to_string(), unit, kind, waits, uses: uses.into_iter().collect(), excluded: None }
+    Unit { text: TEXT.to_string(), unit, kind, waits, uses: uses.into_iter().collect(), excluded }
 }
 
 fn units(text: &Text, cited: &Cited, marked: &Marked) -> Result<Vec<Unit>> {
@@ -269,7 +278,9 @@ fn units(text: &Text, cited: &Cited, marked: &Marked) -> Result<Vec<Unit>> {
         } else {
             (BTreeSet::new(), Vec::new())
         };
-        found.push(unit(name.clone(), Kind::Table, &waits, uses(&refers, &name)));
+        // Its rows are there as terms, unless it is one that waits for its clauses.
+        let nothing = marked.nothing(&name).filter(|_| is_open(number));
+        found.push(unit(name.clone(), Kind::Table, &waits, uses(&refers, &name), nothing));
     }
     // What is in front of clause 1 is about the text and not about PDF, and so is what has no number.
     let of_pdf = |clause: &str| !clause.is_empty() && !clause.starts_with("0.");
@@ -278,7 +289,9 @@ fn units(text: &Text, cited: &Cited, marked: &Marked) -> Result<Vec<Unit>> {
     let corrections = text.whole.corrections.iter();
     found.extend(corrections.filter_map(|section| of_a_section(name_of(section), section, cited, marked)));
     let remark = |object: &u32, kind, waits: &BTreeSet<&str>| {
-        unit(format!("remark {object}"), kind, waits, BTreeSet::new())
+        let name = format!("remark {object}");
+        let nothing = marked.nothing(&name);
+        unit(name, kind, waits, BTreeSet::new(), nothing)
     };
     let sentences = text.remarks.sentences.iter();
     found.extend(sentences.map(|(object, _)| {
@@ -329,18 +342,27 @@ fn of_a_section(name: String, section: &Section, cited: &Cited, marked: &Marked)
     let open = figures.iter().filter(|figure| !cited.figures.contains(*figure));
     waits.extend(open.filter_map(|figure| marked.waits(figure, FIGURE)));
     let is_binding = all.iter().any(|sentence| binds(sentence).is_some());
-    if !is_binding && !all.iter().any(|sentence| cited.has(sentence)) {
+    let is_cited = all.iter().any(|sentence| cited.has(sentence));
+    if !is_binding && !is_cited {
         waits = match marked.waits(&name, PROSE) {
             // Its figures are parts of what somebody has looked at.
-            Some(SECOND) => BTreeSet::from([SECOND]),
+            Some(second @ (SECOND | SECOND_OF_NOTHING)) => BTreeSet::from([second]),
             Some(other) => BTreeSet::from([other]),
             None => waits,
         };
     }
+    // One in which something binds asks for nothing when all of that and its figures are said to.
+    let nothing = if is_binding {
+        let asks = all.iter().filter(|sentence| binds(sentence).is_some()).map(|sentence| said(sentence));
+        let why: Option<Vec<_>> = asks.chain(figures).map(|thing| marked.nothing(&thing)).collect();
+        why.and_then(|why| why.first().copied())
+    } else {
+        marked.nothing(&name)
+    };
     let refers: Vec<Reference> = all.iter().flat_map(|sentence| references(sentence)).collect();
     let kind = if is_binding { Kind::Requirement } else { Kind::Prose };
     let uses = uses(&refers, &name);
-    Some(unit(name, kind, &waits, uses))
+    Some(unit(name, kind, &waits, uses, nothing.filter(|_| !is_cited)))
 }
 
 /// `Figure 5 — …`: the name of a figure, of the paragraph that is its caption.

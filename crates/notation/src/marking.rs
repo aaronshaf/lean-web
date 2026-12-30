@@ -4,7 +4,7 @@ use anyhow::{Context, Result, ensure};
 use units::marks::{Once, Signed, marks};
 
 use crate::clauses::{Units, general_of, lines_of, name_of_sentence, with_marks, with_reference};
-use crate::coverage::{SECOND, Unit};
+use crate::coverage::Unit;
 use crate::edition::{Transcribed, parts};
 use crate::layout::Words;
 use crate::texts::marks_of;
@@ -45,7 +45,7 @@ pub fn print(units: &Units, names: &[&str], asked: &Asked) -> Result<()> {
             }
         }
         if !is_asked && (!names.is_empty() || unit.waits.is_empty() || unit.excluded.is_some())
-            || asked.unread && !(unit.mark.is_some() && unit.waits.contains(SECOND))
+            || asked.unread && !(unit.mark.is_some() && unit.is_unread())
         {
             continue;
         }
@@ -79,7 +79,7 @@ pub fn check(units: &Units) -> Result<bool> {
         println!("readings.txt has what is not there any more: {}", gone.join(", "));
     }
     let marked = all.iter().filter(|unit| unit.mark.is_some()).count();
-    let open = all.iter().filter(|unit| unit.mark.is_some() && unit.waits.contains(SECOND)).count();
+    let open = all.iter().filter(|unit| unit.mark.is_some() && unit.is_unread()).count();
     let name = &units.read.edition.name;
     println!("{name}: {marked} sentences have a mark, {open} of them wait for a second reader");
     Ok(gone.is_empty())
@@ -140,7 +140,7 @@ pub fn read(units: &mut Units, lane: &str, names: &[&str]) -> Result<()> {
     }
     let is_asked = |unit: &Unit| signed.names.iter().any(|name| is_it(&unit.unit, name));
     let mut waiting = Vec::new();
-    for (unit, mark) in marked().filter(|(unit, _)| unit.waits.contains(SECOND) && is_asked(unit)) {
+    for (unit, mark) in marked().filter(|(unit, _)| unit.is_unread() && is_asked(unit)) {
         let marks = marks(mark)?;
         let general = general_of(book, &unit.says).filter(|(of, _)| with_reference(of, &unit.says) == mark);
         let reading = match general {

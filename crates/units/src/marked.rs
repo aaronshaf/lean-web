@@ -28,7 +28,7 @@ use std::path::Path;
 
 use anyhow::{Context as _, Result, bail, ensure};
 
-use crate::marks::{Declarations, Mark, Readings, Signed, Waiting, marks, number_of};
+use crate::marks::{Declarations, Mark, Readings, Signed, Waiting, marks, nothing, number_of, second};
 use crate::program::{Counted, Said};
 use crate::rules;
 use crate::sentences::{Form, Quotation};
@@ -39,17 +39,11 @@ use crate::unit::{Kind, Unit};
 pub const FILE: &str = "marks.txt";
 pub const READINGS: &str = "readings.txt";
 
-/// What a unit waits for whose marks nobody else has read, and what one does whose mark says that it needs nothing: nobody has written anything for that.
-pub const SECOND: &str = "a second reader";
-pub const SECOND_OF_NOTHING: &str = "a second reader of what asks for nothing";
+pub use crate::marks::{SECOND, SECOND_OF_NOTHING};
 
 /// What a sentence waits for that no word of binds, and what an example does.
 pub const PROSE: &str = "somebody to look at it";
 pub const EXAMPLES: &str = "examples and test vectors";
-
-/// Why a unit is left out by its marks.
-const READER: &str = "it explains, and asks for nothing";
-const HEAD: &str = "it only introduces what stands under it";
 
 /// How many letters of the words stand under a mark.
 const SHOWN: usize = 72;
@@ -314,17 +308,11 @@ impl Marked<'_> {
         }
         let Some(name) = names.iter().find(|name| numbers.contains_key(name)) else { return };
         let own = marks(&self.markings[name].mark).unwrap_or_default();
-        let reason = match own[..] {
-            [Mark::Reader] => Some(READER),
-            [Mark::Head] => Some(HEAD),
-            [Mark::Out(why)] => Some(why),
-            _ => None,
-        };
         if !self.is_read(name, numbers) {
-            unit.waits = vec![if reason.is_some() { SECOND_OF_NOTHING } else { SECOND }.to_string()];
+            unit.waits = vec![second(&own).to_string()];
         } else if !unit.waits.is_empty() {
             unit.waits.clear();
-            unit.excluded = reason.map(str::to_string);
+            unit.excluded = nothing(&own).map(str::to_string);
         }
     }
 
@@ -830,10 +818,11 @@ mod tests {
         }
         assert_eq!(project.units(MARKS), (once.to_vec(), vec![]));
         project.sign(&["3", "4", "--but", "3/2"]).unwrap();
+        let reader = nothing(&[Mark::Reader]).unwrap();
         let read = |but: usize| {
             let mut read = once.clone();
             for (i, now) in [
-                (0, format!("3/1 ({READER})")),
+                (0, format!("3/1 ({reader})")),
                 (1, "3/2 done".into()),
                 (4, "4/1 done".into()),
                 (5, "erratum 7 done".into()),
@@ -987,8 +976,9 @@ mod tests {
         project.write("spec-data/rfc9000/1/marks.txt", MARKS);
         project.sign(&["3"]).unwrap();
         let mut marked = open;
+        let reader = nothing(&[Mark::Reader]).unwrap();
         for (i, line) in [
-            (0, format!("3/1\tprose\t({READER})\treader\tA box is a thing.")),
+            (0, format!("3/1\tprose\t({reader})\treader\tA box is a thing.")),
             (1, "3/2\trequirement\t\tBox.lid\tIts lid MUST be blue.".into()),
             (4, format!("4/1\tprose\t{SECOND}\tchoice\tHow long is open.")),
             (5, format!("erratum_7\tdefinition\t{SECOND}\tissue keys\t")),

@@ -683,7 +683,8 @@ impl Stands<'_> {
             let stand = all.entry((text, subsystem)).or_insert(Stand { is_written: true, is_read: true });
             let is_written = !matches!(state, State::ToWrite(_));
             stand.is_written &= is_written;
-            stand.is_read &= is_written && !matches!(state, State::ReadOnce | State::Undecided(_));
+            stand.is_read &=
+                is_written && !matches!(state, State::ReadOnce | State::NothingYet | State::Undecided(_));
         }
         Stands(all)
     }

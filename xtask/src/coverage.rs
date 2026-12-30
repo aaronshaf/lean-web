@@ -175,7 +175,7 @@ impl Scoped {
                 continue;
             }
             // Whoever has marked it as something that asks for nothing has written nothing for it.
-            let is_ours = unit.is_transcribed() || unit.is_read_once() && unit.waits != [SECOND_OF_NOTHING];
+            let is_ours = unit.is_transcribed() || unit.is_read_once();
             if is_ours {
                 let section = unit.unit.rsplit_once('/').filter(|_| is_a_part(&unit.unit));
                 let section = section.map_or(unit.unit.as_str(), |(section, _)| section).to_string();
@@ -304,11 +304,17 @@ impl Unit {
         self.excluded.is_none() && self.waits.is_empty()
     }
 
-    /// Whether it waits for nothing but a second reader, of itself or of what it calls (`a second reader of a helper`).
+    /// Whether it waits for nothing but a second reader, of itself or of what it calls (`a second reader of a helper`), and something is written for it.
     fn is_read_once(&self) -> bool {
         self.excluded.is_none()
             && !self.waits.is_empty()
+            && !self.is_nothing_yet()
             && self.waits.iter().all(|what| what.starts_with(SECOND_READER))
+    }
+
+    /// Whether somebody says that it asks for nothing, and nobody else has read that yet.
+    fn is_nothing_yet(&self) -> bool {
+        self.excluded.is_none() && self.waits == [SECOND_OF_NOTHING]
     }
 
     /// Whether it is left out since it asks for nothing, and not by a decision.
@@ -349,6 +355,8 @@ pub enum State {
     Done,
     /// It waits for nothing but a second reader: it is written.
     ReadOnce,
+    /// Somebody has marked it as something that asks for nothing, and nobody else has read that yet: there is nothing to write, and nothing is written.
+    NothingYet,
     /// With why, or a paragraph that asks for nothing.
     LeftOut(String),
     /// With what it waits for.
@@ -366,6 +374,7 @@ impl Unit {
         match &self.excluded {
             Some(why) => State::LeftOut(why.clone()),
             None if self.waits.is_empty() => State::Done,
+            None if self.is_nothing_yet() => State::NothingYet,
             None if self.is_read_once() => State::ReadOnce,
             None => match self.caller() {
                 Some(caller) => State::Undecided(caller.to_string()),
@@ -1138,6 +1147,9 @@ pub fn units_of(all: &AllStates) -> Vec<Listed> {
 pub struct States {
     done: BTreeSet<String>,
     read_once: BTreeSet<String>,
+    /// Those that one agent says to ask for nothing. A count from before has them among `read_once`.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    nothing_yet: BTreeSet<String>,
     /// By why they are left out.
     left_out: BTreeMap<String, BTreeSet<String>>,
     /// By what they wait for: one can wait for several things.
@@ -1152,6 +1164,7 @@ impl States {
         match state {
             State::Done => drop(self.done.insert(name)),
             State::ReadOnce => drop(self.read_once.insert(name)),
+            State::NothingYet => drop(self.nothing_yet.insert(name)),
             State::LeftOut(why) => drop(self.left_out.entry(why).or_default().insert(name)),
             State::Undecided(asked) => drop(self.undecided.entry(asked).or_default().insert(name)),
             State::ToWrite(waits) => {
@@ -1166,6 +1179,7 @@ impl States {
         let mut found = BTreeMap::new();
         found.extend(self.done.iter().map(|unit| (unit.as_str(), State::Done)));
         found.extend(self.read_once.iter().map(|unit| (unit.as_str(), State::ReadOnce)));
+        found.extend(self.nothing_yet.iter().map(|unit| (unit.as_str(), State::NothingYet)));
         for (why, units) in &self.left_out {
             found.extend(units.iter().map(|unit| (unit.as_str(), State::LeftOut(why.clone()))));
         }
@@ -2789,7 +2803,7 @@ impl Counted {
                 let is_known = !self.without_calls.contains(&unit.text);
                 count.add(Count {
                     units: 1,
-                    read_once: usize::from(unit.is_read_once()),
+                    read_once: usize::from(unit.is_read_once() || unit.is_nothing_yet()),
                     transcribed: usize::from(unit.is_transcribed()),
                     closed: usize::from(*is_closed && is_known),
                     unknown: usize::from(unit.is_transcribed() && !is_known),
@@ -4320,6 +4334,12 @@ mod tests {
         assert!(matches!(of(&["an operation that nothing defines"]), State::ToWrite(_)));
         assert!(matches!(of(&["a table", caller]), State::ToWrite(_)));
         assert_eq!(of(&["a second reader"]), State::ReadOnce);
+        assert_eq!(of(&["a second reader", "a second reader of a helper"]), State::ReadOnce);
+        // What one agent says to ask for nothing is not written.
+        assert_eq!(of(&[SECOND_OF_NOTHING]), State::NothingYet);
+        let mut states = States::default();
+        states.add("9".into(), State::NothingYet);
+        assert_eq!(states.units()["9"], State::NothingYet);
     }
 
     /// spec 004 FR25: runs of a suite can be for another subsystem than the suite's own, by what they say: Temporal's in test262.

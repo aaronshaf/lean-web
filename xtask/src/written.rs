@@ -27,6 +27,8 @@ pub struct Moved {
     pub written: usize,
     /// They were to be written, and are left out now with their reasons.
     pub left_out: usize,
+    /// They were to be written, and somebody says now that they ask for nothing, which nobody else has read yet.
+    pub marked: usize,
     /// They still wait, for less than before.
     pub waits_less: usize,
     /// Paragraphs that nobody had looked at, and that are to be written now.
@@ -57,6 +59,9 @@ impl Moved {
                     moved.written += 1;
                 }
                 (Some(State::ToWrite(_)), State::LeftOut(_) | State::Undecided(_)) => moved.left_out += 1,
+                (Some(State::ToWrite(_)), State::NothingYet) => moved.marked += 1,
+                // Somebody had said that it asks for nothing, and it does something after all.
+                (Some(State::NothingYet), State::Done | State::ReadOnce) => moved.written += 1,
                 (Some(State::ToWrite(old)), State::ToWrite(new)) => {
                     if old.contains(UNSEEN) && !new.contains(UNSEEN) {
                         moved.seen += 1;
@@ -65,7 +70,9 @@ impl Moved {
                     }
                 }
                 (Some(_), State::ToWrite(_)) => moved.back += 1,
-                (None, State::Done | State::ReadOnce | State::LeftOut(_)) => moved.new += 1,
+                (None, State::Done | State::ReadOnce | State::NothingYet | State::LeftOut(_)) => {
+                    moved.new += 1
+                }
                 (None, State::ToWrite(_) | State::Undecided(_)) | (Some(_), _) => {}
             }
         }
@@ -124,6 +131,9 @@ mod tests {
             ("a:8", State::ReadOnce),
             ("a:9", waits(&["a table"])),
             ("a:12", waits(&["a table"])),
+            ("a:13", waits(&[UNSEEN])),
+            ("a:14", State::NothingYet),
+            ("a:15", State::NothingYet),
             ("b:x", waits(&["a reader of PDFs"])),
         ]);
         let now = listed(&[
@@ -138,12 +148,17 @@ mod tests {
             ("a:10", State::Done),
             ("a:11", waits(&["a table"])),
             ("a:12", State::Undecided("a caller: b#1".into())),
+            // A mark that says that something asks for nothing writes nothing, and neither does who reads it.
+            ("a:13", State::NothingYet),
+            ("a:14", out()),
+            ("a:15", State::ReadOnce),
             ("b:1", waits(&["a table"])),
         ]);
         let moved = Moved::of(&by_name(&before), &by_name(&now));
         let expected = Moved {
-            written: 2,
+            written: 3,
             left_out: 1,
+            marked: 1,
             waits_less: 1,
             seen: 1,
             taken: 1,

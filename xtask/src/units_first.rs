@@ -241,14 +241,15 @@ fn is_repair(line: &str) -> bool {
 /// How many commits a step carries that has moved so. A unit that was written carries one, and so does each that waits for less or that somebody has looked at. What
 /// a new reader brings, whose units have other names, carries all that came with it; and what a reader takes by itself carries nothing.
 fn carries(moved: &Moved) -> usize {
-    let Moved { written, left_out, waits_less, seen, has_reader, .. } = *moved;
-    if has_reader > 0 { usize::MAX } else { written + left_out + waits_less + seen }
+    let Moved { written, left_out, marked, waits_less, seen, has_reader, .. } = *moved;
+    if has_reader > 0 { usize::MAX } else { written + left_out + marked + waits_less + seen }
 }
 
 fn show(moved: &Moved) -> String {
-    let Moved { written, left_out, waits_less, seen, taken, new, back, has_reader, left } = *moved;
+    let Moved { written, left_out, marked, waits_less, seen, taken, new, back, has_reader, left } = *moved;
     let mut said = vec![
         format!("{} units written", grouped(written)),
+        format!("{} said to ask for nothing", grouped(marked)),
         format!("{} left out", grouped(left_out)),
         format!("{} wait for less", grouped(waits_less)),
         format!("{} paragraphs looked at", grouped(seen)),
@@ -591,7 +592,7 @@ impl Judge<'_> {
         for unit in now.units.iter().filter(|unit| is_later(unit)) {
             // That a section does not count is said of every text at once, and writes nothing.
             let is_written = match &unit.state {
-                State::Done | State::ReadOnce => true,
+                State::Done | State::ReadOnce | State::NothingYet => true,
                 State::LeftOut(why) => !coverage::is_apart(why),
                 State::ToWrite(_) | State::Undecided(_) => false,
             };
@@ -661,8 +662,8 @@ impl Judge<'_> {
             }
             Way::SecondReading(text) => {
                 let of = |all: &Listing| -> BTreeSet<String> {
-                    let own =
-                        all.units.iter().filter(|unit| unit.text == *text && unit.state == State::ReadOnce);
+                    let is_unread = |unit: &Listed| matches!(unit.state, State::ReadOnce | State::NothingYet);
+                    let own = all.units.iter().filter(|unit| unit.text == *text && is_unread(unit));
                     own.map(|unit| unit.unit.clone()).collect()
                 };
                 let (old, new) = (of(self.before), of(self.now));
@@ -891,7 +892,7 @@ mod tests {
         assert_eq!(
             says,
             [
-                "media: av1: 0 units written; 1 left out; 0 wait for less; 0 paragraphs looked at; 3 units are left"
+                "media: av1: 0 units written; 0 said to ask for nothing; 1 left out; 0 wait for less; 0 paragraphs looked at; 3 units are left"
             ]
         );
     }

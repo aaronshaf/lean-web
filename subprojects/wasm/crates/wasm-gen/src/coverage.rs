@@ -48,6 +48,8 @@ pub struct Unit {
     pub name: String,
     pub kind: &'static str,
     pub waits: Option<&'static str>,
+    /// Why there is nothing to do, where a mark says so and a second agent has read that.
+    pub excluded: Option<&'static str>,
     pub uses: Vec<String>,
     /// The words of the document, and none for a definition of the source.
     pub says: String,
@@ -138,7 +140,7 @@ fn definitions(
         let Some(waits) = waits(status) else { continue };
         *read.entry(source.files.0[usize::from(d.at.left.file)].clone()).or_default() += 1;
         let name = if matches!(d.it, DecD(..)) { format!("${}", x.it) } else { x.it.to_string() };
-        out.push(Unit { name, kind, waits, uses: used(correct), says: String::new() });
+        out.push(Unit { name, kind, waits, excluded: None, uses: used(correct), says: String::new() });
     }
     // What defines nothing is no unit, so nothing needs it.
     let names: BTreeSet<String> = out.iter().map(|unit| unit.name.clone()).collect();
@@ -272,7 +274,8 @@ fn document(file: &str, text: &str, functions: &Functions) -> Result<Vec<Unit>> 
     let mut out = Vec::new();
     let mut add = |name: String, kind: &'static str, waits: &'static str, says: &str| {
         let says = says.to_string();
-        out.push(Unit { name: format!("{file}: {name}"), kind, waits: Some(waits), uses: vec![], says });
+        let name = format!("{file}: {name}");
+        out.push(Unit { name, kind, waits: Some(waits), excluded: None, uses: vec![], says });
     };
     let name = file.rsplit('/').next().unwrap_or(file);
     if name.starts_with("index-") {

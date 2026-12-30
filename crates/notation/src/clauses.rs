@@ -10,11 +10,11 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
 use notation::library::in_parallel;
-use units::marks::{Mark, Readings, marks};
+use units::marks::{Mark, Readings, marks, nothing, second};
 use versions::Versions;
 
 use crate::calls::{self, Defined, Families, Name, Sort, named, of_algorithm};
-use crate::coverage::{PROSE, SECOND, SENTENCE, Unit, asks};
+use crate::coverage::{PROSE, SENTENCE, Unit, asks};
 use crate::edition::{Edition, Transcribed};
 use crate::file::{Clause, Item, Kind};
 use crate::known::{self, Known};
@@ -27,8 +27,6 @@ use crate::texts::Read;
 
 /// Why a part of the text is not to be done.
 const INFORMATIVE: &str = "the text says that the section is not normative";
-const READER: &str = "it explains, and asks for nothing";
-const HEAD: &str = "it only introduces what stands under it";
 
 /// The lines of a clause that are in no clause inside it, each with its place in the file.
 pub type Own = Vec<(usize, String)>;
@@ -428,7 +426,7 @@ impl<'a> Marked<'a> {
                 library.readings.has(&name_of_sentence(words), number)
             }
         };
-        (!is_read).then_some(SECOND)
+        (!is_read).then_some(second(&self.marks))
     }
 
     /// Fail unless what the marks name is there, and say of a unit what they say. `introduces` is for one that says that it introduces
@@ -448,13 +446,7 @@ impl<'a> Marked<'a> {
         let there = there.and_then(|()| if self.marks[0] == Mark::Head { introduces() } else { Ok(()) });
         there.with_context(|| format!("the mark of {}", new.unit))?;
         // It is only left out when somebody else says so, too.
-        new.excluded = match self.marks[0] {
-            _ if !new.waits.is_empty() => None,
-            Mark::Reader => Some(READER),
-            Mark::Head => Some(HEAD),
-            Mark::Out(why) => Some(why),
-            _ => None,
-        };
+        new.excluded = nothing(&self.marks).filter(|_| new.waits.is_empty());
         // Somebody has looked at it.
         if new.kind == "prose" && new.excluded.is_none() {
             new.kind = "requirement";

@@ -21,13 +21,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, bail, ensure};
-use units::marks::{Declarations, Mark, Readings, marks, number_of};
+use units::marks::{Declarations, Mark, Readings, SECOND, SECOND_OF_NOTHING, marks, nothing, number_of};
 
 use crate::Text;
 use crate::coverage::marked_things;
-
-/// What waits that has a mark which nobody else has read.
-pub const SECOND: &str = "a second reader";
 
 /// Where the marks and the readings are, in the tree that is counted: its marks name its own Lean, and another commit has others.
 const DIRECTORY: &str = "subprojects/pdf/crates/pdf-tables/src";
@@ -53,6 +50,8 @@ pub struct Marked {
     by_name: BTreeMap<String, String>,
     /// Those that a second agent has read as they are.
     read: BTreeSet<String>,
+    /// Why there is nothing to do for those whose mark says so.
+    nothing: BTreeMap<String, &'static str>,
 }
 
 /// The marks with all that a second agent reads: the words, and what the Lean says.
@@ -128,14 +127,15 @@ impl Whole {
 impl Marked {
     pub fn read(text: &Text) -> Result<Marked> {
         let whole = Whole::read(text)?;
-        let mut read = BTreeSet::new();
-        for name in whole.marks.keys() {
+        let (mut read, mut without) = (BTreeSet::new(), BTreeMap::new());
+        for (name, mark) in &whole.marks {
             let number = whole.number(name)?;
             if whole.readings.has(name, number) {
                 read.insert(name.clone());
             }
+            without.extend(nothing(&marks(mark)?).map(|why| (name.clone(), why)));
         }
-        Ok(Marked { by_name: whole.marks, read })
+        Ok(Marked { by_name: whole.marks, read, nothing: without })
     }
 
     pub fn has(&self, thing: &str) -> bool {
@@ -150,8 +150,14 @@ impl Marked {
         } else if self.read.contains(&name) {
             None
         } else {
-            Some(SECOND)
+            Some(if self.nothing.contains_key(&name) { SECOND_OF_NOTHING } else { SECOND })
         }
+    }
+
+    /// Why there is nothing to do for a thing, where its mark says so and a second agent has read that.
+    pub fn nothing(&self, thing: &str) -> Option<&'static str> {
+        let name = name_of(thing);
+        self.nothing.get(&name).copied().filter(|_| self.read.contains(&name))
     }
 }
 
@@ -201,14 +207,16 @@ mod tests {
     #[test]
     fn marks_wait_for_a_second_reader() {
         let marked = Marked {
-            by_name: parse("# About them.\n7.1 head\nFigure_5 reader\n").unwrap(),
+            by_name: parse("# About them.\n7.1 head\n7.2 choice\nFigure_5 reader\n").unwrap(),
             read: BTreeSet::from(["Figure_5".to_string()]),
+            nothing: BTreeMap::from([("7.1".to_string(), "a head"), ("Figure_5".to_string(), "a remark")]),
         };
         let waits = |name: &str| marked.waits(name, "a figure");
         assert_eq!(
-            (waits("7.1"), waits("Figure 5"), waits("Figure 6")),
-            (Some(SECOND), None, Some("a figure"))
+            (waits("7.1"), waits("7.2"), waits("Figure 5"), waits("Figure 6")),
+            (Some(SECOND_OF_NOTHING), Some(SECOND), None, Some("a figure"))
         );
+        assert_eq!((marked.nothing("7.1"), marked.nothing("Figure 5")), (None, Some("a remark")));
         assert!(parse("7.1 head\n7.1 reader\n").is_err() && parse("7.1 no mark\n").is_err());
     }
 

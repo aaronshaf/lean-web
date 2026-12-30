@@ -161,15 +161,11 @@ impl Marks {
         let all = marks::marks(mark).with_context(|| unit.to_string())?;
         let mut lean = Vec::new();
         let mut uses = Vec::new();
-        let mut excluded = None;
         for one in &all {
             known.check(one).with_context(|| format!("the mark of {unit}"))?;
             match one {
                 Mark::Lean(names) => lean.extend(names.iter().filter_map(|name| known.lean.said(name))),
                 Mark::Text(section) => uses.push(section.replacen('#', ":", 1)),
-                Mark::Reader => excluded = Some("it explains, and asks for nothing".to_string()),
-                Mark::Head => excluded = Some("it only introduces what stands under it".to_string()),
-                Mark::Out(why) => excluded = Some(why.to_string()),
                 _ => {}
             }
         }
@@ -180,7 +176,7 @@ impl Marks {
             lean,
             number,
             is_read: self.readings.has(unit, number),
-            excluded,
+            excluded: marks::nothing(&all).map(str::to_string),
             uses,
         }))
     }

@@ -387,12 +387,7 @@ impl Marks {
         // The line of a comment is no part of what is read.
         let read: Vec<&str> = as_.lines().filter(|line| !is_place(line)).collect();
         let number = number_of(&format!("{says}\n{}", read.join("\n")));
-        let excluded = all.iter().find_map(|mark| match mark {
-            Mark::Reader => Some("it explains, and asks for nothing".to_string()),
-            Mark::Head => Some("it only introduces what stands under it".to_string()),
-            Mark::Out(why) => Some(why.to_string()),
-            _ => None,
-        });
+        let excluded = marks::nothing(&all).map(str::to_string);
         let uses = all.iter().flat_map(|mark| match mark {
             Mark::Data(ids) => ids.iter().map(|id| format!("wgsl:{id}")).collect(),
             Mark::Text(section) => vec![section.replacen('#', ":", 1)],

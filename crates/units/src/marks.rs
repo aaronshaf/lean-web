@@ -91,6 +91,31 @@ const REASONS: &[&str] = &[
     "it asks something of tools that check or write documents, or of user agents that are no browser",
 ];
 
+/// What a unit waits for whose marks nobody else has read, and what one does whose mark says that it needs nothing: nobody has written anything for that, so that it
+/// is no unit that is written.
+pub const SECOND: &str = "a second reader";
+pub const SECOND_OF_NOTHING: &str = "a second reader of what asks for nothing";
+
+/// Why there is nothing to do, where a mark says so: such a mark stands alone.
+pub fn nothing(marks: &[Mark]) -> Option<&'static str> {
+    match marks {
+        [Mark::Reader] => Some("it explains, and asks for nothing"),
+        [Mark::Head] => Some("it only introduces what stands under it"),
+        [Mark::Out(why)] => Some(why),
+        _ => None,
+    }
+}
+
+/// What a unit with these marks waits for until a second agent has read them.
+pub fn second(marks: &[Mark]) -> &'static str {
+    if nothing(marks).is_some() { SECOND_OF_NOTHING } else { SECOND }
+}
+
+/// Whether it is one of the two.
+pub fn is_second(waits: &str) -> bool {
+    waits == SECOND || waits == SECOND_OF_NOTHING
+}
+
 /// What a mark says.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Mark {
@@ -830,6 +855,32 @@ fn in_words(names: &BTreeSet<String>) -> BTreeSet<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 006 FR13, spec 004 FR25: a mark that says that there is nothing to do writes nothing, so its unit waits for another reader than one with something in it.
+    #[test]
+    fn what_asks_for_nothing_is_not_written() {
+        let of = |mark: &str| {
+            let own = marks(mark).unwrap();
+            (second(&own), nothing(&own).is_some())
+        };
+        for mark in ["reader", "head", "out what a server does is a choice"] {
+            assert_eq!(of(mark), (SECOND_OF_NOTHING, true), "{mark}");
+        }
+        for mark in [
+            "Box.lid",
+            "steps",
+            "data table-x",
+            "text ecma402#sec-x",
+            "choice",
+            "issue keys",
+            "Box.lid; choice",
+        ] {
+            assert_eq!(of(mark), (SECOND, false), "{mark}");
+        }
+        assert!(
+            is_second(SECOND) && is_second(SECOND_OF_NOTHING) && !is_second("a second reader of a helper")
+        );
+    }
 
     /// spec 006 FR15: who signs with an option that nobody knows signs nothing: `--butt <unit>` would sign what is wrong, and `--help` everything.
     #[test]

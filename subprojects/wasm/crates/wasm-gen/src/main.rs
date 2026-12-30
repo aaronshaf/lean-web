@@ -225,9 +225,12 @@ fn show_units(directory: &Path) -> Result<bool> {
     println!("{}", serde_json::json!({"text": "wasm", "read": read}));
     for unit in units {
         let waits: Vec<&str> = unit.waits.into_iter().collect();
-        let line = serde_json::json!({
+        let mut line = serde_json::json!({
             "text": "wasm", "unit": unit.name, "kind": unit.kind, "waits": waits, "uses": unit.uses,
         });
+        if let Some(why) = unit.excluded {
+            line["excluded"] = why.into();
+        }
         println!("{line}");
     }
     Ok(true)

@@ -215,6 +215,8 @@ impl Lanes {
 struct Numbers {
     done: usize,
     read_once: usize,
+    /// Those that somebody says to ask for nothing, and that nobody else has read yet.
+    nothing_yet: usize,
     left_out: usize,
     to_write: usize,
     /// Those of them that are paragraphs which nobody has looked at.
@@ -230,6 +232,7 @@ impl Numbers {
             match &unit.state {
                 State::Done => all.done += 1,
                 State::ReadOnce => all.read_once += 1,
+                State::NothingYet => all.nothing_yet += 1,
                 State::LeftOut(_) => all.left_out += 1,
                 State::Undecided(_) => all.undecided += 1,
                 State::ToWrite(waits) => {
@@ -241,9 +244,15 @@ impl Numbers {
         all
     }
 
-    /// Those to be written, and of these the ones that nobody has looked at; those that are done, that wait for a second reader, and that are left out.
-    fn shown(&self) -> [String; 5] {
-        [self.to_write, self.unseen, self.done, self.read_once, self.left_out].map(grouped)
+    /// Those to be written, and of these the ones that nobody has looked at; those that are done, those that are written and wait for a second reader, those that ask for
+    /// nothing and wait for one, and those that are left out.
+    fn shown(&self) -> [String; 6] {
+        [self.to_write, self.unseen, self.done, self.read_once, self.nothing_yet, self.left_out].map(grouped)
+    }
+
+    /// What a second reader has to read.
+    fn unread(&self) -> usize {
+        self.read_once + self.nothing_yet
     }
 }
 
@@ -453,7 +462,7 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
             }
             continue;
         }
-        let waits = match numbers.read_once {
+        let waits = match numbers.unread() {
             0 => String::new(),
             count => format!("  {} units wait for a second reader\n", grouped(count)),
         };
@@ -526,7 +535,13 @@ fn waiting(
     let is_asked = |text: &str, subsystem: &str| lane.steps.iter().any(|step| step.is_for(text, subsystem));
     let all = texts.units(repo, &is_asked)?;
     let units = read_once(&lane.steps, &all);
-    println!("{} units that {name} has written wait for nothing but a second reader", grouped(units.len()));
+    let nothing = units.iter().filter(|unit| unit.state == State::NothingYet).count();
+    println!(
+        "{} units of {name} wait for nothing but a second reader: {} are written, and {} are said to ask for nothing",
+        grouped(units.len()),
+        grouped(units.len() - nothing),
+        grouped(nothing)
+    );
     let by_text = by_text(units.into_iter().take(most));
     for (text, units) in &by_text {
         println!("\n{text}, the first {}:\n    {}", grouped(units.len()), units.join("\n    "));
@@ -541,7 +556,8 @@ fn waiting(
 fn read_once<'a>(steps: &[Step], all: &'a [Listed]) -> Vec<&'a Listed> {
     let mut seen = BTreeSet::new();
     let units = steps.iter().flat_map(|step| step.units(all));
-    units.filter(|unit| unit.state == State::ReadOnce && seen.insert((&unit.text, &unit.unit))).collect()
+    let is_unread = |unit: &&Listed| matches!(unit.state, State::ReadOnce | State::NothingYet);
+    units.filter(|unit| is_unread(unit) && seen.insert((&unit.text, &unit.unit))).collect()
 }
 
 /// The names of units by their texts, both in the order that they come in.
@@ -599,7 +615,7 @@ fn nobody_writes(lanes: &Lanes, all: &[Listed], texts: &Texts) -> String {
 /// How far a step is, in a few lines.
 fn said(units: &[&Listed]) -> String {
     let numbers = Numbers::of(units);
-    let [to_write, unseen, done, read_once, left_out] = numbers.shown();
+    let [to_write, unseen, done, read_once, nothing_yet, left_out] = numbers.shown();
     // What a lane can do nothing for, by what that waits for: who has to call it, a definition of another text, or a decision.
     let mut of_others: BTreeMap<(&str, &str), usize> = BTreeMap::new();
     for unit in units {
@@ -633,7 +649,8 @@ fn said(units: &[&Listed]) -> String {
     }
     format!(
         "{to_write} units are to be written, {unseen} of them paragraphs that nobody has looked at.\n\
-         {done} are done, {read_once} wait for nothing but a second reader, and {left_out} are left out with their reasons.\n{waiting}"
+         {done} are done, {read_once} are written and wait for a second reader, {nothing_yet} are said to ask for nothing and wait for one too, and {left_out} are left out with \
+         their reasons.\n{waiting}"
     )
 }
 
@@ -705,12 +722,12 @@ fn where_each_is(
     measured: &All,
 ) -> String {
     let mut out = String::from(
-        "| Lane | Writes | To be written | Of these not looked at | Done | Wait for a second reader | Left out |\n|---|---|---|---|---|---|---|\n",
+        "| Lane | Writes | To be written | Of these not looked at | Done | Written, wait for a second reader | Ask for nothing, wait for one | Left out |\n|---|---|---|---|---|---|---|---|\n",
     );
     for (name, lane) in &lanes.0 {
         let Lane { steps, free } = lane;
         if let Some(why) = free {
-            let _ = writeln!(out, "| {name} | no text: {why} | | | | | |");
+            let _ = writeln!(out, "| {name} | no text: {why} | | | | | | |");
             continue;
         }
         let at = lane.at(name, all, measured);
@@ -718,11 +735,11 @@ fn where_each_is(
         if let Some((i, missing)) = gone.filter(|(i, _)| at.as_ref().is_none_or(|at| *i <= at.step)) {
             let what = missing.join("; ");
             let _ =
-                writeln!(out, "| {name} | {} ({} of {}): {what} | | | | | |", steps[i], i + 1, steps.len());
+                writeln!(out, "| {name} | {} ({} of {}): {what} | | | | | | |", steps[i], i + 1, steps.len());
             continue;
         }
         let Some(At { step, measures, .. }) = at else {
-            let _ = writeln!(out, "| {name} | every text is written and measured | | | | | |");
+            let _ = writeln!(out, "| {name} | every text is written and measured | | | | | | |");
             continue;
         };
         let things: usize =
@@ -828,9 +845,18 @@ mod tests {
     /// at is not.
     #[test]
     fn written_is_told_from_read() {
-        let all = units();
+        let mut all = units();
+        all.push(unit("Codecs|av1:6", State::NothingYet));
         let own: Vec<&Listed> = all.iter().filter(|unit| unit.text == "av1").collect();
-        let numbers = Numbers { done: 1, read_once: 1, left_out: 1, to_write: 2, unseen: 1, undecided: 0 };
+        let numbers = Numbers {
+            done: 1,
+            read_once: 1,
+            nothing_yet: 1,
+            left_out: 1,
+            to_write: 2,
+            unseen: 1,
+            undecided: 0,
+        };
         assert_eq!(Numbers::of(&own), numbers);
     }
 
@@ -874,9 +900,10 @@ mod tests {
         let mut all = units();
         all.push(unit("Codecs|vp8:3", State::ReadOnce));
         all.push(unit("Codecs|vp8:4", waits(&["a second reader", "a table"])));
+        all.push(unit("Codecs|vp8:5", State::NothingYet));
         let lanes = Lanes::read("[one]\nsteps = [\"vp8\", \"Codecs: *\"]").unwrap();
         let found = read_once(&lanes.lane("one").unwrap().steps, &all);
-        assert_eq!(by_text(found.into_iter()), [("vp8", vec!["3"]), ("av1", vec!["4"])]);
+        assert_eq!(by_text(found.into_iter()), [("vp8", vec!["3", "5"]), ("av1", vec!["4"])]);
     }
 
     /// spec 006 FR14, FR16: a lane writes all texts of a subsystem, one after the other, before anything has to measure them, and all of them are measured before the
@@ -932,10 +959,10 @@ mod tests {
         let shown = where_each_is(&Lanes::read(lanes).unwrap(), &units(), &|_| Vec::new(), &All::new());
         let rows: Vec<&str> = shown.lines().skip(2).collect();
         let all = [
-            "| a | av1 (1 of 2) | 2 | 1 | 1 | 1 | 1 |",
-            "| b | vp8, html (2 of 2) | 4 | 0 | 0 | 0 | 0 |",
-            "| c | no text: builds | | | | | |",
-            "| d | every text is written and measured | | | | | |",
+            "| a | av1 (1 of 2) | 2 | 1 | 1 | 1 | 0 | 1 |",
+            "| b | vp8, html (2 of 2) | 4 | 0 | 0 | 0 | 0 | 0 |",
+            "| c | no text: builds | | | | | | |",
+            "| d | every text is written and measured | | | | | | |",
         ];
         assert_eq!(rows, all);
     }

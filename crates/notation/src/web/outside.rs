@@ -27,10 +27,6 @@ use crate::known::{self, Known};
 use notation::whatwg::Other;
 use units::marks::{self, Readings, Signed, in_one_word, marks};
 
-/// Why a unit is left out by its mark.
-const READER: &str = "it explains, and asks for nothing";
-const HEAD: &str = "it only introduces what stands under it";
-
 /// What a unit waits for whose steps call a helper that no second agent has read yet.
 const HELPER: &str = "a second reader of a helper";
 
@@ -441,19 +437,10 @@ impl<'a> Outside<'a> {
             if entries.is_empty() && read.unit.mark.is_none() && read.unit.waits.contains(SECOND) {
                 read.unit.waits = BTreeSet::from([UNWRITTEN.to_string()]);
             }
-            if read.unit.waits.len() == 1
-                && read.unit.waits.contains(SECOND)
-                && readings.has(&read.name, read.number)
-            {
+            if read.unit.waits.len() == 1 && read.unit.is_unread() && readings.has(&read.name, read.number) {
                 read.unit.waits.clear();
-                read.unit.excluded = read.unit.excluded.or(
-                    match read.unit.mark.as_deref().map(marks).transpose()?.as_deref() {
-                        Some([marks::Mark::Reader]) => Some(READER),
-                        Some([marks::Mark::Head]) => Some(HEAD),
-                        Some([marks::Mark::Out(why)]) => Some(why),
-                        _ => None,
-                    },
-                );
+                let own = read.unit.mark.as_deref().map(marks).transpose()?.unwrap_or_default();
+                read.unit.excluded = read.unit.excluded.or(marks::nothing(&own));
             }
             self.rests_on(read);
             // What nothing calls does nothing yet, whoever has read it.
@@ -695,7 +682,7 @@ impl<'a> Outside<'a> {
                 known
                     .check(&all, unit.unit.split('/').next().unwrap_or_default())
                     .with_context(|| format!("{}: the mark of {}", web.name, unit.unit))?;
-                unit.waits = BTreeSet::from([SECOND.to_string()]);
+                unit.waits = BTreeSet::from([marks::second(&all).to_string()]);
                 for one in &all {
                     match one {
                         marks::Mark::Steps(ids) | marks::Mark::Data(ids) => {
@@ -1097,7 +1084,7 @@ pub fn agree(outside: &Outside, lane: &str, web: &Web, names: &[&str]) -> Result
     let of_unit = |read: &Read| (read.unit.unit.clone(), (read.name.clone(), read.number));
     let own = units.iter().filter(|read| {
         let is_named = !signed.names.is_empty() && is_asked(&read.unit.unit, &signed.names);
-        read.unit.waits.contains(SECOND) || read.unit.waits.contains(WORDINGS) && is_named
+        read.unit.is_unread() || read.unit.waits.contains(WORDINGS) && is_named
     });
     let helpers = outside.helpers(web).filter(|(_, helper)| !helper.is_read);
     let helpers = helpers.map(|(name, helper)| (Helper::line(name), (Helper::line(name), helper.number())));
@@ -1297,7 +1284,7 @@ mod tests {
         let project = Project::new("wait");
         let expected = [
             ("top", WORDINGS),
-            ("nodes/prose-1", SECOND),
+            ("nodes/prose-1", marks::SECOND_OF_NOTHING),
             ("root", "a second reader; a second reader of a helper"),
             ("nodes/requirement-1", SENTENCE),
             ("nodes/prose-2", PROSE),
@@ -1425,9 +1412,9 @@ mod tests {
                 .map(|read| Vec::from_iter(read.unit.waits.clone()).join("; "))
                 .collect()
         };
-        assert_eq!(states(), [SECOND, SECOND]);
+        assert_eq!(states(), [marks::SECOND_OF_NOTHING, SECOND]);
         std::fs::remove_file(project.0.join("a/entries.notation")).expect("it was there");
-        assert_eq!(states(), [SECOND, UNWRITTEN]);
+        assert_eq!(states(), [marks::SECOND_OF_NOTHING, UNWRITTEN]);
     }
 
     /// spec 004 FR25: the units of a page are its lists of steps, definitions, requirements, tables, blocks of IDL and of grammars, and every
@@ -1527,7 +1514,7 @@ mod tests {
         agree(&["nodes"]).expect("they are read");
         assert_eq!(
             (project.state("nodes/requirement-1"), project.state("nodes/prose-1")),
-            (String::new(), format!("out: {READER}"))
+            (String::new(), format!("out: {}", marks::nothing(&[marks::Mark::Reader]).expect("it says so")))
         );
         // The definition, its Lean or the words of the page change, and it is open again.
         project.write("lean/Web/Ops.lean", "namespace Web\n/-- It keeps them. -/\ndef keep := 2\nend Web\n");

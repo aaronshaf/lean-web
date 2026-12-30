@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Result, ensure};
 use notation::whatwg::{self, DEFINES, OtherKind, Standard, Step};
+use units::marks::{SECOND, SECOND_OF_NOTHING};
 use units::{Kind, Unit};
 
 use crate::grammar::Item;
@@ -26,9 +27,6 @@ const RESERVED: &str = "_reserved";
 
 /// The section that repeats for IANA what the text says elsewhere, with who may be asked (Appendix A).
 const REGISTRATION: &str = "text-wgsl-media-type";
-
-/// What a unit waits for that is tied to its Lean and that nobody else has looked at.
-const SECOND: &str = "a second reader";
 
 /// A unit with its words, and what it is here.
 pub struct Read {
@@ -71,7 +69,8 @@ pub fn units(page: &str, text: &Text, marks: &mut Marks) -> Result<Vec<Read>> {
         let tied = marks.tie(&unit.unit, heading, texts)?;
         if let Some(tied) = &tied {
             unit.uses.extend(tied.uses.iter().cloned());
-            unit.waits = if tied.is_read { vec![] } else { vec![SECOND.to_string()] };
+            let second = if tied.excluded.is_some() { SECOND_OF_NOTHING } else { SECOND };
+            unit.waits = if tied.is_read { vec![] } else { vec![second.to_string()] };
             unit.excluded = tied.excluded.clone().filter(|_| tied.is_read);
             if unit.kind == Kind::Prose && tied.excluded.is_none() {
                 unit.kind = Kind::Requirement;
