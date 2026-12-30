@@ -7904,6 +7904,16 @@ files = { "rfc8879.txt" = "https://www.rfc-editor.org/rfc/rfc8879.txt" }
 hash = "sha256:4a1f276a36f0b015b87ffa6416e0731007aef702a199fdc35e343b2631c13a7c"
 license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
 
+[rfc8996]
+title = "RFC 8996, Deprecating TLS 1.0 and TLS 1.1"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8996.versions.2021-03]
+files = { "rfc8996.txt" = "https://www.rfc-editor.org/rfc/rfc8996.txt" }
+hash = "sha256:a5598d58a31758535400f489e71193cc6f2f48085591ed733902c19938eb0ac3"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
 [rfc8999]
 title = "RFC 8999, Version-Independent Properties of QUIC"
 used-by = ["gen", "coverage"]
@@ -8052,6 +8062,16 @@ latest = { fixed = "an RFC does not change" }
 [rfc9297.versions.2022-08]
 files = { "rfc9297.txt" = "https://www.rfc-editor.org/rfc/rfc9297.txt" }
 hash = "sha256:d51292e153c19bc03a847eaf9edab0b5d1b50887728e07429b07820782405e5d"
+license = """IETF Trust's Legal Provisions, with Revised BSD for code (its section "Copyright Notice")"""
+
+[rfc9325]
+title = "RFC 9325, Recommendations for Secure Use of Transport Layer Security (TLS) and Datagram Transport Layer Security (DTLS)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9325.versions.2022-11]
+files = { "rfc9325.txt" = "https://www.rfc-editor.org/rfc/rfc9325.txt" }
+hash = "sha256:1308df5ca6db1be2ada51aefb68e1c5d5a5ff6994e06f7dc85d4ea9704696187"
 license = """IETF Trust's Legal Provisions, with Revised BSD for code (its section "Copyright Notice")"""
 
 [rfc9345]

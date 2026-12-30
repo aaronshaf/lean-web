@@ -2188,6 +2188,8 @@
   That is, all requests sent via a proxy reuse the connection to the proxy.
 9.2/1 Net.Http2.Secured, Net.Http2.Secured.isGood
   Implementations of HTTP/2 MUST use TLS version 1.2 [TLS12] or higher for
+9.2/2 Net.Tls.Offered.departures, Net.Tls.Advice, Net.Tls.Advice.isRequired, Net.Http2.Secured.isGood
+  The general TLS usage guidance in [TLSBCP] SHOULD be followed, with some
 9.2/3 Net.Http2.serverName?
   The TLS implementation MUST support the Server Name Indication (SNI)
 9.2/4 Net.Http2.serverName?
