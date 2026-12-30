@@ -265,8 +265,8 @@ pub fn check(tree: &Tree) -> Vec<Finding> {
         ));
     }
     // A pattern that no file has would have the check run for nothing that changes, and nobody would know.
-    for own in self::crates(tree).unwrap_or_default() {
-        let folder = folder(own.sub_project);
+    for own in self::all_crates(tree).unwrap_or_default() {
+        let folder = if own.sub_project.is_empty() { String::new() } else { folder(own.sub_project) };
         for pattern in own.metadata.generates.iter().flat_map(|own| &own.checks) {
             let is_one = |path: &String| gates::matches(&generate::from_the_root(&folder, pattern), path);
             if !tree.files.keys().any(is_one) {

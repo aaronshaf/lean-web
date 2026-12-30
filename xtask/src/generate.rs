@@ -47,7 +47,7 @@ const GENERATORS: &[(&str, &[&str], bool, &[&str])] = &[
     ("node-source", &["lean/Node/Gen/"], false, &["node-source"]),
 ];
 
-/// Every generator: those of the sub-projects are the crates that say so in their `Cargo.toml`.
+/// Every generator: those above, and the crates of the main project and of the sub-projects that say so in their `Cargo.toml`.
 fn generators(tree: &Tree) -> Result<Vec<Generator>> {
     let of_main = GENERATORS.iter().map(|&(package, writes, transcribes, reads)| Generator {
         package: package.to_string(),
@@ -58,12 +58,14 @@ fn generators(tree: &Tree) -> Result<Vec<Generator>> {
     });
     let of_crate = |own: layout::Crate| {
         let layout::Generates { writes, transcribes, reads, checks } = own.metadata.generates?;
-        let folder = layout::folder(own.sub_project);
+        // The main project's own folder is the root.
+        let folder = if own.sub_project.is_empty() { String::new() } else { layout::folder(own.sub_project) };
         let writes = vec![format!("{folder}{writes}")];
         let checks = checks.iter().map(|pattern| from_the_root(&folder, pattern)).collect();
         Some(Generator { package: own.name, writes, transcribes, reads, checks })
     };
-    let all: Vec<Generator> = of_main.chain(layout::crates(tree)?.into_iter().filter_map(of_crate)).collect();
+    let all: Vec<Generator> =
+        of_main.chain(layout::all_crates(tree)?.into_iter().filter_map(of_crate)).collect();
     write_apart(&all)?;
     Ok(all)
 }
@@ -1014,5 +1016,10 @@ mod tests {
         let all = generators(&Tree::of(&[one])).unwrap();
         assert!(!is_left_over("subprojects/net/lean/Net/Gen/A.lean", &all));
         assert!(is_left_over("subprojects/fonts/lean/Fonts/Gen/A.lean", &all));
+        // One of the main project says it in the same way, and `progress` finds it so on every branch.
+        let own = ("crates/cldr/Cargo.toml", manifest("cldr", "lean/Intl/Data/Gen/"));
+        let all = generators(&Tree::of(&[(own.0, &own.1)])).unwrap();
+        assert_eq!(all.last().unwrap().writes, ["lean/Intl/Data/Gen/"]);
+        assert!(!is_left_over("lean/Intl/Data/Gen/A.lean", &all));
     }
 }
