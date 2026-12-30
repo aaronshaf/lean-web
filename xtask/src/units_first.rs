@@ -1,7 +1,8 @@
-//! Whether what a lane hands over writes units of its text (spec 006 FR14, DEC-11): `cargo xtask units-first`, a step of every landing. A lane is at the
-//! first step of its order that is not through, by the order, the counts and the files of the commit that the hand-off starts from. While a unit of that is to be
-//! written, what the lane hands over writes some, or each of its commits has a line that says what else it is, and that is held to the counts too. When all are
-//! written and something still has to measure them (FR16), it brings some of that further, and units of the next text carry nothing.
+//! Whether what a lane hands over writes units of its text (spec 006 FR14, DEC-11, DEC-15): `cargo xtask units-first`, a step of every landing. Where a lane is goes by
+//! the order, the counts and the files of the commit that the hand-off starts from (`Lane::at`). While a text of its subsystem has a unit that nobody has written, what the
+//! lane hands over writes some, or each of its commits has a line that says what else it is, and that is held to the counts too; what brings a suite of a written text
+//! further still lands. When all texts of the subsystem are written and something has to measure them (FR16), the lane brings some of that further, and units of
+//! the next subsystem carry nothing.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -10,7 +11,7 @@ use anyhow::Result;
 use crate::cli::{Args, Verdict};
 use crate::commits::{self, Commit};
 use crate::coverage::{self, Explains, Listed, Listing, State, Texts, grouped};
-use crate::lanes::{self, Lacks, Lane, Lanes, Step};
+use crate::lanes::{self, At, Lacks, Lane, Lanes, Step};
 use crate::measures::{self, Gate, Progress};
 use crate::repo::{self, Repo};
 use crate::tree::{self, Finding, Tree};
@@ -44,18 +45,22 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
     let gate = Gate::of(repo, &tree, &Explains::of(&tree))?;
     findings.extend(gate.wrong(repo, &texts)?);
     findings.extend(less_asked(&commits, &before, &gate));
-    // The texts that decide: those of the step that each lane is at, those that something of these waits for, and those that somebody says to have read for others.
-    let steps = of_texts
-        .iter()
-        .map(|(name, _)| Ok(lanes.lane(name)?.steps.iter().find(|step| is_open(step, &before))));
+    // The texts that decide: those of the steps that each lane writes or measures, those that something of these waits for, and those that somebody says to have read
+    // for others.
+    let steps = of_texts.iter().map(|(name, _)| {
+        let lane = lanes.lane(name)?;
+        let at = lane.at(&before.units, &before.measured);
+        let own = at.into_iter().flat_map(|at| at.measures.into_iter().chain([at.step]));
+        Ok(own.map(|own| &lane.steps[own]).collect::<Vec<_>>())
+    });
     let steps: Vec<&Step> = steps.collect::<Result<Vec<_>>>()?.into_iter().flatten().collect();
-    // A lane that measures a step writes nothing of the later ones: these are counted, too.
+    // A lane that measures what is written writes nothing of the later steps: these are counted, too.
     let later: Vec<&Step> = of_texts
         .iter()
         .filter_map(|(name, _)| lanes.lane(name).ok())
         .filter_map(|lane| {
-            let at = lane.steps.iter().position(|step| is_open(step, &before))?;
-            (!is_to_write(&lane.steps[at], &before)).then(|| &lane.steps[at + 1..])
+            let at = lane.at(&before.units, &before.measured)?;
+            (!at.writes).then(|| &lane.steps[at.step + 1..])
         })
         .flatten()
         .collect();
@@ -102,22 +107,12 @@ fn less_asked(commits: &[Commit], before: &Listing, gate: &Gate) -> Vec<Finding>
     measures::less_asked(&before.asked, &gate.asked()).into_iter().map(say).collect()
 }
 
-/// Whether a step has a unit that nobody has written.
-fn is_to_write(step: &Step, all: &Listing) -> bool {
-    step.units(&all.units).iter().any(|unit| matches!(unit.state, State::ToWrite(_)))
-}
-
-/// Whether its lane has something to do for a step before the next one.
-fn is_open(step: &Step, all: &Listing) -> bool {
-    is_to_write(step, all) || Lacks::of(step, &all.units, &all.measured).is_open()
-}
-
 /// The lanes of a landing that are at the same step. The counts do not say whose a unit is.
 fn of_one_text(handed: &[(&String, &Vec<&Commit>)], lanes: &Lanes, before: &Listing) -> Option<String> {
     let mut at: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     for (name, _) in handed {
         let lane = lanes.lane(name).ok();
-        let step = lane.and_then(|lane| lane.steps.iter().find(|step| is_open(step, before)));
+        let step = lane.and_then(|lane| Some(&lane.steps[lane.at(&before.units, &before.measured)?.step]));
         at.entry(step.map(Step::to_string).unwrap_or_default()).or_default().push(name);
     }
     let same = at.into_iter().find(|(step, names)| !step.is_empty() && names.len() > 1);
@@ -290,28 +285,38 @@ struct Judged {
 }
 
 impl Judged {
-    /// Units of a later step are refused while this one is not through, whatever else comes with them and whatever line says what it is. What a program has read along
-    /// in another text is no work on that one, and is only said.
-    fn later(&mut self, judge: &Judge<'_>, step: &Step, commits: &[&Commit]) {
-        let Later { written, along } = judge.of_later_steps(step, commits);
+    /// Units of a later step are refused while the lane is not there, whatever else comes with them and whatever line says what it is: a text is written to its end before
+    /// the next, and a subsystem is measured before the next. What a program has read along in another text is no work on that one, and is only said.
+    fn later(&mut self, judge: &Judge<'_>, at: &At, commits: &[&Commit]) {
+        // Whoever has written this step to its end in the same hand-off is at the next one, or measures it with those before it.
+        let Judge { lane, now, .. } = *judge;
+        let of = |at: At| at.measures.last().copied().unwrap_or(at.step).max(at.step);
+        let is_now = lane.at(&now.units, &now.measured).map_or(lane.steps.len(), of);
+        let end = at.step.max(is_now);
+        let Later { written, along } = judge.of_later_steps(end, commits);
         let show = |units: &BTreeMap<String, usize>| {
             let each = units.iter().map(|(text, units)| format!("{} of {text}", grouped(*units)));
             each.collect::<Vec<_>>().join(", ")
         };
         if let Some(commit) = commits.last().filter(|_| !written.is_empty()) {
-            let left = step.units(&judge.now.units);
+            let step = lane.steps.get(end).map(Step::to_string).unwrap_or_default();
+            let left = lane.steps.get(end).map(|step| step.units(&now.units)).unwrap_or_default();
             let left = left.iter().filter(|unit| matches!(unit.state, State::ToWrite(_))).count();
-            let lacks = match left {
-                0 => format!("It lacks:\n{}", Lacks::of(step, &judge.now.units, &judge.now.measured).show()),
-                left => format!("{} units of it are to be written", grouped(left)),
-            };
-            self.findings.push(found(
-                commit,
-                format!(
-                    "comes with units of a later step: {}. {step} is not through, and the next text comes after that (spec 006 FR16). {lacks}",
-                    show(&written)
+            let why = match left {
+                0 => format!(
+                    "{step} has to be measured first, with all that is written of its subsystem, and the next one comes after that (spec 006 FR16). It lacks:\n{}",
+                    at.measures
+                        .iter()
+                        .map(|own| Lacks::of(&lane.steps[*own], &now.units, &now.measured).show())
+                        .collect::<String>()
                 ),
-            ));
+                left => format!(
+                    "{step} is not written to its end, and the next text comes after that (spec 006 FR14). {} units of it are to be written",
+                    grouped(left)
+                ),
+            };
+            self.findings
+                .push(found(commit, format!("comes with units of a later step: {}. {why}", show(&written))));
         }
         if !along.is_empty() {
             let name = judge.name;
@@ -342,6 +347,58 @@ struct Unlocked {
     then: Listing,
 }
 
+/// What some steps lack to be measured, before a hand-off and after it.
+struct Measuring<'a> {
+    steps: Vec<&'a Step>,
+    old: Vec<Lacks>,
+    new: Vec<Lacks>,
+}
+
+impl<'a> Measuring<'a> {
+    fn of(steps: Vec<&'a Step>, before: &Listing, now: &Listing) -> Measuring<'a> {
+        let of = |all: &Listing| -> Vec<Lacks> {
+            steps.iter().map(|step| Lacks::of(step, &all.units, &all.measured)).collect()
+        };
+        let (old, new) = (of(before), of(now));
+        Measuring { steps, old, new }
+    }
+
+    fn by_name(lacks: &[Lacks]) -> BTreeMap<(&str, &str), Progress> {
+        lacks.iter().flat_map(Lacks::by_name).collect()
+    }
+
+    /// What has come further.
+    fn further(&self) -> Vec<String> {
+        further(&Self::by_name(&self.old), &Self::by_name(&self.new))
+    }
+
+    fn lacked(&self, entry: &str, what: &str) -> bool {
+        Self::by_name(&self.old).contains_key(&(entry, what))
+    }
+
+    /// What is wrong with a commit that says that it builds what a suite or a comparison needs, `Unlocks: <entry>: <suite>`: nothing lacks that, or an earlier commit
+    /// said the same and it has come no further since.
+    fn is_not_so(&self, entry: &str, what: &str, earlier: &Earlier<'_>) -> Result<Option<String>> {
+        let old = Self::by_name(&self.old);
+        let Some(was) = old.get(&(entry, what)) else {
+            return Ok(Some(format!("says that it unlocks {what} of {entry}, which does not lack that")));
+        };
+        Ok(earlier(entry, what)?.and_then(|Unlocked { commit, then }| {
+            let then = Measuring::of(self.steps.clone(), &then, &then);
+            let is_same = Self::by_name(&then.old).get(&(entry, what)) == Some(was);
+            is_same.then(|| {
+                format!("unlocks {what} of {entry} again: {commit} did, and it has come no further since")
+            })
+        }))
+    }
+}
+
+impl std::fmt::Display for Measuring<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.steps.iter().map(ToString::to_string).collect::<Vec<_>>().join(", "))
+    }
+}
+
 impl Judge<'_> {
     fn judge(&self, commits: &[&Commit], earlier: &Earlier<'_>) -> Result<Judged> {
         let Judge { name, lane, before, now, .. } = *self;
@@ -364,22 +421,25 @@ impl Judge<'_> {
             };
             gone.filter(is_it).cloned().collect::<Vec<_>>()
         };
-        let is_next = |step: &&Step| !is_gone(step).is_empty() || is_open(step, before);
-        let Some(step) = lane.steps.iter().find(is_next) else {
-            judged.says.push(format!("{name} had written and measured every text of its order"));
-            return Ok(judged);
-        };
-        let gone = is_gone(step);
-        if !gone.is_empty() {
+        let at = lane.at(&before.units, &before.measured);
+        let mut gone = lane.steps.iter().enumerate().map(|(i, step)| (i, step, is_gone(step)));
+        let gone = gone.find(|(.., gone)| !gone.is_empty());
+        if let Some((_, step, gone)) = gone.filter(|(i, ..)| at.as_ref().is_none_or(|at| *i <= at.step)) {
             let gone = gone.join(", ");
             judged
                 .says
                 .push(format!("without a judgment on {name}, which writes {step}: {gone} is not here"));
             return Ok(judged);
         }
-        judged.later(self, step, commits);
-        if !is_to_write(step, before) {
-            let measured = self.measures(step, commits, &ways, earlier)?;
+        let Some(at) = at else {
+            judged.says.push(format!("{name} had written and measured every text of its order"));
+            return Ok(judged);
+        };
+        judged.later(self, &at, commits);
+        let step = &lane.steps[at.step];
+        let measuring = Measuring::of(at.measures.iter().map(|own| &lane.steps[*own]).collect(), before, now);
+        if !at.writes {
+            let measured = self.measures(&measuring, commits, &ways, earlier)?;
             judged.says.extend(measured.says);
             judged.findings.extend(measured.findings);
             return Ok(judged);
@@ -387,24 +447,34 @@ impl Judge<'_> {
         let (old, new) = (step.units(&before.units), step.units(&now.units));
         let moved = Moved::of(&by_name(old.iter().copied()), &by_name(new.iter().copied()));
         judged.says.push(format!("{name}: {step}: {}", show(&moved)));
+        // What measures a text that is written and was begun before the others had to be written first is not thrown away.
+        let further = measuring.further();
+        if !further.is_empty() {
+            judged.says.push(format!("{name}: measured further: {}", further.join(", ")));
+        }
         // A line is for its own commit: one repair would carry fifty commits of something else.
         let mut unlocked = BTreeSet::new();
         let mut late = Vec::new();
         let mut without: Vec<&Commit> = Vec::new();
         for (commit, ways) in commits.iter().zip(&ways).rev() {
             for way in ways {
-                if let Some(what) =
-                    self.is_not_so(way, &old, (carries(&moved) == 0).then_some(earlier), &mut unlocked)?
-                {
-                    late.push(found(commit, format!("{what} (spec 006 FR14)")));
-                }
+                let wrong = match way {
+                    Way::Unlocks(entry, what) if measuring.lacked(entry, what) => {
+                        measuring.is_not_so(entry, what, earlier)?
+                    }
+                    way => {
+                        let earlier = (carries(&moved) == 0).then_some(earlier);
+                        self.is_not_so(way, &old, earlier, &mut unlocked)?
+                    }
+                };
+                late.extend(wrong.map(|what| found(commit, format!("{what} (spec 006 FR14)"))));
             }
             if ways.is_empty() {
                 without.push(commit);
             }
         }
         // One unit does not carry a hundred commits of something else.
-        if without.len() > carries(&moved) {
+        if without.len() > carries(&moved) && further.is_empty() {
             let left = grouped(old.iter().filter(|unit| matches!(unit.state, State::ToWrite(_))).count());
             let count = match carries(&moved) {
                 0 => "writes no unit".to_string(),
@@ -429,44 +499,35 @@ impl Judge<'_> {
         Ok(judged)
     }
 
-    /// The same for a step whose units are all written and that something has to measure yet (FR16): what is handed over brings some of that further, or repairs what
-    /// a suite has found, or reads for others, or builds what a suite needs, `Unlocks: <entry>: <suite>`, once until that has come further. Units of a later step are
-    /// refused, whatever else is brought.
+    /// The same for a subsystem whose texts are all written and that something has to measure yet (FR16): what is handed over brings some of that further, or repairs
+    /// what a suite has found, or reads for others, or builds what a suite needs, `Unlocks: <entry>: <suite>`, once until that has come further. Units of the next
+    /// subsystem are refused, whatever else is brought.
     fn measures(
         &self,
-        step: &Step,
+        measuring: &Measuring<'_>,
         commits: &[&Commit],
         ways: &[Vec<Way>],
         earlier: &Earlier<'_>,
     ) -> Result<Judged> {
-        let Judge { name, before, now, .. } = *self;
-        let lacks = |all: &Listing| Lacks::of(step, &all.units, &all.measured);
-        let (old, new) = (lacks(before), lacks(now));
-        let (was, is) = (old.by_name(), new.by_name());
-        let further = further(&was, &is);
+        let Judge { name, before, .. } = *self;
+        let further = measuring.further();
         let mut judged = Judged::default();
         let how = match &further[..] {
             [] => "nothing that measures it has come further".to_string(),
             _ => format!("measured further: {}", further.join(", ")),
         };
-        judged.says.push(format!("{name}: {step} is written, and {how}; {} things are left", is.len()));
+        let left = Measuring::by_name(&measuring.new).len();
+        judged.says.push(format!("{name}: {measuring} is written, and {how}; {left} things are left"));
+        let units: Vec<&Listed> = measuring.steps.iter().flat_map(|step| step.units(&before.units)).collect();
         for (commit, ways) in commits.iter().zip(ways) {
             let mut is_said = false;
             for way in ways {
                 let wrong = match way {
                     Way::Repair => None,
                     Way::SecondReading(_) | Way::Recounted(_) => {
-                        self.is_not_so(way, &step.units(&before.units), None, &mut BTreeSet::new())?
+                        self.is_not_so(way, &units, None, &mut BTreeSet::new())?
                     }
-                    Way::Unlocks(entry, what) => match was.get(&(entry.as_str(), what.as_str())) {
-                        None => Some(format!("says that it unlocks {what} of {entry}, which does not lack that")),
-                        Some(was) => earlier(entry, what)?.and_then(|Unlocked { commit, then }| {
-                            let is_same = lacks(&then).by_name().get(&(entry.as_str(), what.as_str())) == Some(was);
-                            is_same.then(|| {
-                                format!("unlocks {what} of {entry} again: {commit} did, and it has come no further since")
-                            })
-                        }),
-                    },
+                    Way::Unlocks(entry, what) => measuring.is_not_so(entry, what, earlier)?,
                 };
                 is_said |= wrong.is_none();
                 judged.findings.extend(wrong.map(|what| found(commit, format!("{what} (spec 006 FR16)"))));
@@ -476,10 +537,10 @@ impl Judge<'_> {
                 judged.findings.push(found(
                     commit,
                     format!(
-                        "brings nothing further that measures {step}. Every unit of it is written, and it is through when these are done, before the next text:\n{}  \
+                        "brings nothing further that measures {measuring}. Every unit of the subsystem is written, and it is through when these are done, before the next one:\n{}  \
                          `cargo xtask next {name}` shows them. What else can land has a line that says so: `Unlocks: <entry>: <suite>` for what a suite needs, \
                          `Repair: <what was asked> gave <what came>; <text>, <section> says <what>`, or `Second-reading: <text>` (spec 006 FR16)",
-                        old.show()
+                        measuring.old.iter().map(Lacks::show).collect::<String>()
                     ),
                 ));
             }
@@ -487,19 +548,17 @@ impl Judge<'_> {
         Ok(judged)
     }
 
-    /// How many units of the lane's later steps this hand-off has written. What another lane's order has too can be that one's, and what a reader takes by itself with
+    /// How many units of the steps behind one this hand-off has written. What another lane's order has too can be that one's, and what a reader takes by itself with
     /// the first entry of a text is nobody's.
-    fn of_later_steps(&self, step: &Step, commits: &[&Commit]) -> Later {
+    fn of_later_steps(&self, at: usize, commits: &[&Commit]) -> Later {
         let Judge { lane, lanes, before, now, .. } = *self;
         let has =
             |steps: &[Step], unit: &Listed| steps.iter().any(|own| own.is_for(&unit.text, &unit.subsystem));
-        let at = lane.steps.iter().position(|own| own == step).unwrap_or(0);
+        let (own, behind) = lane.steps.split_at((at + 1).min(lane.steps.len()));
         let others: Vec<&Lane> =
             lanes.writing().map(|(_, other)| other).filter(|other| !std::ptr::eq(*other, lane)).collect();
         let is_later = |unit: &Listed| {
-            has(&lane.steps[at + 1..], unit)
-                && !has(&lane.steps[..=at], unit)
-                && !others.iter().any(|other| has(&other.steps, unit))
+            has(behind, unit) && !has(own, unit) && !others.iter().any(|other| has(&other.steps, unit))
         };
         let is_open = |state: &State| matches!(state, State::ToWrite(waits) if !(waits.len() == 1 && waits.contains(written::FIRST_ENTRY)));
         let of_before = before.units.iter().filter(|unit| is_open(&unit.state));
@@ -665,6 +724,14 @@ mod tests {
         Listing { units: units.iter().map(unit).collect(), ..Listing::default() }
     }
 
+    /// The same where every text but AV1 is of another subsystem.
+    fn apart(units: &[&str]) -> Listing {
+        let mut all = listing(units);
+        let others = all.units.iter_mut().filter(|unit| unit.text != "av1");
+        others.for_each(|unit| unit.subsystem = "Media and audio".into());
+        all
+    }
+
     const ORDER: &str = "[media]\nsteps = [\"av1\", [\"vp8\", \"opus\"]]\n[gpu]\nsteps = [\"wgsl\"]\n[tooling]\nfree = \"tools\"";
     const BEFORE: [&str; 6] = [
         "av1:1 a table, a formula",
@@ -806,14 +873,14 @@ mod tests {
         );
     }
 
-    /// spec 006 FR16: the next text waits until this one is through. A text whose units are all written is measured first: what is handed over brings a suite or a
-    /// comparison further, or says what else it is. Units of a later step are refused whatever else comes with them, and what only others can do holds nobody back.
+    /// spec 006 FR16: the next subsystem waits until this one is through. What is written of it is measured first: what is handed over brings a suite or a comparison
+    /// further, or says what else it is. Units of a later step are refused whatever else comes with them, and what only others can do holds nobody back.
     #[test]
     fn units_first_holds_the_next_text() {
         let lanes = Lanes::read(ORDER).unwrap();
         let subsystems = BTreeMap::from(["av1", "vp8", "opus"].map(|text| (text, vec!["Codecs"])));
-        let written = listing(&["av1:1 done", "av1:2 read once", "vp8:1 a table", "opus:1 a table"]);
-        let next = listing(&["av1:1 done", "av1:2 read once", "vp8:1 done", "opus:1 a table"]);
+        let written = apart(&["av1:1 done", "av1:2 read once", "vp8:1 a table", "opus:1 a table"]);
+        let next = apart(&["av1:1 done", "av1:2 read once", "vp8:1 done", "opus:1 a table"]);
         let with = |all: &Listing, gate: &Gate| Listing { measured: gate.all(&all.units), ..all.clone() };
         let judged = |now: &Listing, gates: (&Gate, &Gate), messages: &[&str], unlocked: Option<&Gate>| {
             let commits: Vec<Commit> = messages
@@ -880,8 +947,47 @@ mod tests {
         assert_eq!(judged(&written, (&two, &two), &["B\n\nUnlocks: av1: codecs/other"], None).0.len(), 1);
         // A text that lacks only its second reader stops nobody: the lane writes the next one.
         assert_eq!(judged(&next, (&through, &through), &["Write VP8"], None).0, [""; 0]);
+        // Whoever brings the last of what measures it can begin the next one with that.
+        assert_eq!(judged(&next, (&two, &through), &["Run it to its end, and write VP8"], None).0, [""; 0]);
         let found = judged(&written, (&through, &through), &["Run more"], None).0;
         assert!(found[0].contains("media writes vp8, opus, of which 2 are to be written"), "{found:?}");
+    }
+
+    /// spec 006 FR14, FR16: all texts of a subsystem are written before any of them has to be measured. A suite of one that is written holds nobody back, and what brings
+    /// one further that was begun lands all the same.
+    #[test]
+    fn a_subsystem_is_measured_when_it_is_written() {
+        let written = ["av1:1 done", "av1:2 read once", "vp8:1 a table", "opus:1 a table"];
+        let next = ["av1:1 done", "av1:2 read once", "vp8:1 done", "opus:1 a table"];
+        let measured = |passing: usize, open: usize| measures::gate_of(&[], &measures::suite(passing, open));
+        let with = |units: &[&str], gate: &Gate| {
+            let all = listing(units);
+            Listing { measured: gate.all(&all.units), ..all }
+        };
+        let (two, one) = (measured(100, 2), measured(101, 1));
+        let of = |now: &[&str], gates: (&Gate, &Gate), message: &str, unlocked: Option<&Gate>| {
+            let then = unlocked.map(|gate| Unlocked { commit: "abc".into(), then: with(&written, gate) });
+            judged(&with(&written, gates.0), &with(now, gates.1), &[message], then)
+        };
+        assert_eq!(of(&next, (&two, &two), "Write VP8", None).0, [""; 0]);
+        let (found, says) = of(&written, (&two, &one), "Repair a run", None);
+        assert_eq!(found, [""; 0]);
+        assert!(says.iter().any(|line| line.contains("measured further: codecs/av1 for av1")), "{says:?}");
+        let (found, _) = of(&written, (&two, &two), "Run it again", None);
+        assert!(
+            found.len() == 1 && found[0].contains("writes no unit: media writes vp8, opus, of which 2 are"),
+            "{found:?}"
+        );
+        // What builds a suite of a written text says so, once until it has come further.
+        let builds = "Build a runner\n\nUnlocks: av1: codecs/av1";
+        assert_eq!(of(&written, (&two, &two), builds, None).0, [""; 0]);
+        assert_eq!(of(&written, (&two, &two), builds, Some(&two)).0.len(), 1);
+        // With the last unit of the subsystem they are all to be measured, and that holds back the next one alone.
+        let all = ["av1:1 done", "av1:2 read once", "vp8:1 done", "opus:1 done"];
+        let (found, says) = judged(&with(&all, &two), &with(&all, &two), &["Write something else"], None);
+        assert!(found.len() == 1 && found[0].contains("measures av1, vp8, opus"), "{found:?}");
+        assert!(says[0].starts_with("media: av1, vp8, opus is written"), "{says:?}");
+        assert_eq!(judged(&with(&all, &two), &with(&all, &one), &["Repair a run"], None).0, [""; 0]);
     }
 
     /// spec 006 FR16: nor is a later text begun while this one has units to be written, whatever a commit writes of this one or says that it is. What a changed reader

@@ -1,7 +1,8 @@
 # Which texts each lane writes, in which order (spec 006 FR14). A step is a text, or several that are written together, by the names that
-# `cargo xtask coverage <subsystem>` prints; `<subsystem>: <text>` is what is that subsystem's of a text, and `*` any part of a name. A lane is at its
-# first step that has a unit which nobody has written, or that lacks something which measures it (`xtask/measures.toml`); `cargo xtask next <lane>`
-# shows what is next there, and a landing refuses what does something else. Only tooling and the coordinator change this file.
+# `cargo xtask coverage <subsystem>` prints; `<subsystem>: <text>` is what is that subsystem's of a text, and `*` any part of a name. A lane writes the
+# first step that has a unit which nobody has written, and when no text of its subsystem has one, it does what measures them (`xtask/measures.toml`), before
+# the next subsystem (DEC-15). `cargo xtask next <lane>` shows what is next there, and a landing refuses what does something else. Only tooling and the
+# coordinator change this file.
 
 [tooling]
 free = "builds what the others work with"
@@ -24,7 +25,6 @@ steps = [["Intl: *", "uts10"], "Security policies: *"]
 
 [check]
 steps = [
-    # Encoding was in the middle when suites and comparisons came before the next text (spec 006 FR16).
     "encoding",
     "infra",
     "webidl",
