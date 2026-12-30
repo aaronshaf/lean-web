@@ -626,6 +626,70 @@ pub fn number_of(text: &str) -> u64 {
         .fold(0xCBF2_9CE4_8422_2325, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01B3))
 }
 
+/// How many lines a declaration has at least for which it is worth saying that it is above.
+const LONG: usize = 4;
+
+/// The Lean that marks name, for who reads units on a screen. Many of them name the same declarations, so each stands there in full once, and
+/// with the line that names it from then on.
+#[derive(Default)]
+pub struct Once(BTreeSet<u64>);
+
+impl Once {
+    /// This Lean, without what was in full above.
+    pub fn show(&mut self, lean: &str) -> String {
+        let mut out: Vec<String> = Vec::new();
+        for declaration in declarations(lean) {
+            let is_new = self.0.insert(number_of(&declaration.join("\n")));
+            if is_new || declaration.len() < LONG {
+                out.extend(declaration.iter().map(ToString::to_string));
+            } else {
+                let name = declaration.iter().find(|line| declares(line)).unwrap_or(&declaration[0]);
+                out.push(format!("(as above) {name}"));
+            }
+        }
+        out.join("\n")
+    }
+}
+
+/// Whether a line begins a declaration.
+fn declares(line: &str) -> bool {
+    const WORDS: &[&str] = &[
+        "abbrev",
+        "axiom",
+        "class",
+        "def",
+        "example",
+        "inductive",
+        "instance",
+        "opaque",
+        "structure",
+        "theorem",
+    ];
+    let before = ["private ", "protected ", "noncomputable ", "partial ", "unsafe "];
+    let line = before.iter().fold(line, |line, word| line.strip_prefix(word).unwrap_or(line));
+    line.split(' ').next().is_some_and(|word| WORDS.contains(&word))
+}
+
+/// The lines of some Lean by its declarations, each with the comment and the attributes above it.
+fn declarations(lean: &str) -> Vec<Vec<&str>> {
+    let mut all: Vec<Vec<&str>> = Vec::new();
+    let mut has_name = true;
+    let mut is_comment = false;
+    for line in lean.lines() {
+        let begins = !is_comment && (declares(line) || line.starts_with("/--") || line.starts_with("@["));
+        match all.last_mut() {
+            Some(last) if !(begins && has_name) => last.push(line),
+            _ => {
+                all.push(vec![line]);
+                has_name = false;
+            }
+        }
+        has_name |= !is_comment && declares(line);
+        is_comment = (is_comment || line.starts_with("/--")) && !line.contains("-/");
+    }
+    all
+}
+
 /// The text of a file.
 fn read(path: &Path) -> Result<String> {
     std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
@@ -732,6 +796,22 @@ impl Readings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 006 FR15: who reads a lot of units sees each declaration in full once, and its name from then on; what is short stands there again.
+    #[test]
+    fn lean_is_shown_once() {
+        let long = "/-- §1: “A.\n    def of the text.” -/\ndef a : Nat :=\n  let b := 1\n  b";
+        let short = "@[simp]\ntheorem c : a = 1 := rfl";
+        let mut once = Once::default();
+        assert_eq!(once.show(&format!("{long}\n{short}")), format!("{long}\n{short}"));
+        assert_eq!(
+            once.show(&format!("A.c, A.a\n{short}\n{long}")),
+            format!("A.c, A.a\n{short}\n(as above) def a : Nat :=")
+        );
+        assert_eq!(once.show(&long.replace("b := 1", "b := 2")), long.replace("b := 1", "b := 2"));
+        assert_eq!(once.show(""), "");
+        assert!(!declares("define x") && declares("private theorem x"));
+    }
 
     /// spec 010 FR12, spec 006 FR15: a second reader signs all units that are named but for some, and names none for nothing.
     #[test]

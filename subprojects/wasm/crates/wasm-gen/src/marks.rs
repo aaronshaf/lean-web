@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
-use units::marks::{Declarations, Mark, Readings, Signed, marks, number_of};
+use units::marks::{Declarations, Mark, Once, Readings, Signed, marks, number_of};
 
 use crate::coverage::Unit;
 
@@ -115,6 +115,7 @@ impl Marked {
 
     /// Print units with their marks: those whose names start so, or all of the document's that wait. With `lean`, what the mark names.
     pub fn print(&self, units: &[Unit], starts: &[&str], lean: bool) -> Result<()> {
+        let mut once = Once::default();
         for unit in units.iter().filter(|unit| !unit.says.is_empty()) {
             let name = name_of(&unit.name);
             let is_asked = starts.iter().any(|start| name.starts_with(start));
@@ -125,10 +126,9 @@ impl Marked {
             println!("{name}\t{}\t{}\t{mark}", unit.kind, unit.waits.unwrap_or("done"));
             unit.says.lines().for_each(|line| println!("    {line}"));
             if lean && mark != "-" {
-                self.lean_of(mark)?
-                    .iter()
-                    .flat_map(|said| said.lines())
-                    .for_each(|line| println!("      | {line}"));
+                for said in self.lean_of(mark)? {
+                    once.show(said).lines().for_each(|line| println!("      | {line}"));
+                }
             }
         }
         Ok(())

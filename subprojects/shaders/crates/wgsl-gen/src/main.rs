@@ -178,7 +178,7 @@ fn show(arguments: &[String]) -> Result<bool> {
             _ => bail!("`units` has no options {options:?}"),
         })
     };
-    let mut before = "";
+    let mut once = units::marks::Once::default();
     for read in all.iter().filter(|read| is_asked(&read.unit.unit, &names)) {
         if !is_wanted(read)? {
             continue;
@@ -187,11 +187,8 @@ fn show(arguments: &[String]) -> Result<bool> {
             read.unit.excluded.as_ref().map_or_else(|| read.unit.waits.join("; "), |why| format!("({why})"));
         match (&read.tied, &read.missing) {
             (Some(tied), _) if !names.is_empty() => {
-                // Many steps of an algorithm have the same Lean.
-                let shown = if tied.as_ == before { "the same" } else { tied.as_.as_str() };
-                let shown = shown.replace('\n', "\n    ");
+                let shown = once.show(&tied.as_).replace('\n', "\n    ");
                 println!("== {}: {state}\n{}\n  → {shown}\n", read.unit.unit, read.says.trim_end());
-                before = &tied.as_;
             }
             (_, Some(missing)) if options == ["--partial"] => println!("{}: {missing}", read.unit.unit),
             (tied, _) => println!(

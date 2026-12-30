@@ -839,6 +839,7 @@ pub fn units(versions: &Versions, names: &BTreeSet<&str>) -> Result<Vec<Unit>> {
 /// `web units <text> [<unit> …]`: a line for each unit, with what it waits for, its mark and its words; for named ones, or those under a
 /// heading, everything that a second agent reads.
 pub fn print(outside: &Outside, web: &Web, names: &[&str]) -> Result<()> {
+    let mut once = marks::Once::default();
     for read in outside.units(web)? {
         let Read { unit, as_, .. } = &read;
         let waits: Vec<&str> = unit.waits.iter().map(String::as_str).collect();
@@ -857,7 +858,7 @@ pub fn print(outside: &Outside, web: &Web, names: &[&str]) -> Result<()> {
                 unit.unit,
                 unit.kind,
                 unit.says.trim_end(),
-                as_.trim_end().replace('\n', "\n    ").replacen("", "  → ", 1)
+                once.show(as_.trim_end()).replace('\n', "\n    ").replacen("", "  → ", 1)
             );
         }
     }

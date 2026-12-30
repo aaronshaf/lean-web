@@ -1,7 +1,7 @@
 //! `notation units`, `mark` and `read`: the units of ECMA-262 with their marks (`units::marks`), for whoever writes or reads them.
 
 use anyhow::{Context, Result, ensure};
-use units::marks::{Signed, marks};
+use units::marks::{Once, Signed, marks};
 
 use crate::clauses::{Units, general_of, lines_of, name_of_sentence, with_marks, with_reference};
 use crate::coverage::{SECOND, Unit};
@@ -34,6 +34,7 @@ pub struct Asked {
 /// what it waits for or why it is left out, its mark, and what it says.
 pub fn print(units: &Units, names: &[&str], asked: &Asked) -> Result<()> {
     let mut out = String::new();
+    let mut once = Once::default();
     let mut found = vec![false; names.len()];
     for unit in units.all()? {
         let number = units.library.known.number_of(&unit.unit);
@@ -58,7 +59,7 @@ pub fn print(units: &Units, names: &[&str], asked: &Asked) -> Result<()> {
             && let Some(mark) = &unit.mark
         {
             let said = units.library.known.lean_of(&marks(mark)?).join("\n");
-            said.lines().for_each(|line| out += &format!("    {line}\n"));
+            once.show(&said).lines().for_each(|line| out += &format!("    {line}\n"));
         }
     }
     print!("{out}");
